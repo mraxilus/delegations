@@ -60,9 +60,10 @@ proc massOf(
 
 
 const
-  APART = Metres(1.10)  ## Set one distance laws below that do not care where couple stand use.
-    ##   Was where that hold left joints freest standing still, back when that was
-    ##     how standing was chosen.
+  APART = Metres(1.10)
+    ## Set one distance laws below that do not care where couple stand use.
+    ##   Was where that hold left joints freest standing still, back when that was how standing was
+    ##       chosen.
     ##   It is now only place to build couple at.
   CLIMB_READ = Radians(1e-12)
     ## Bound how far wall's edge may read off its climb on wedge: arithmetic alone.

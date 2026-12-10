@@ -88,8 +88,9 @@ const
                       ##     turned under, winding follow's shoulder to its end by 1.24 turns.
                       ##   Measured: cross-name crown hold stops at 1.24 at 0.6, at 1.46 at nought,
                       ##     and turns free at this.
-  THROUGH* = Metres(0.01)  ## Mark overlap this deep as arm through body: twice
-                      ##   engine's slop, where contact holding is never seen.
+  THROUGH* = Metres(0.01)
+    ## Mark overlap this deep as arm through body: twice engine's slop, where contact holding is
+    ##     never seen.
   TIE = 30.0  ## Set hertz joined hands hold at: half engine's default, and
                       ##   and softest thing in couple after shoulder girdle, so
                       ##   hold forced past what arms can do gives at hands, in
@@ -174,8 +175,8 @@ type
     is_away: bool
       ## Tell whether couple rest Face-to-back, as `build` was asked, so how far they have wound
       ##     is read from that rest (`twistRest`).
-    rest_tip: seq[array[2, Metres]]  ## Locate where each joined hand settled at rest, per
-                                  ##   connection and end, from which it rises.
+    rest_tip: seq[array[2, Metres]]
+      ## Locate where each joined hand settled at rest, per connection and end, from which it rises.
     who: array[Body, Figure]
     ties: seq[engine.JointId]
     depth*: array[4, Metres]  ## Measure how far past each wrist its join sits, lead's left first.
@@ -341,10 +342,10 @@ const
   FACE_FORE* = Metres(0.06)  ## Hold distance face's sphere sits ahead of head's axis.
   FACE_DOWN* = Metres(0.04)
     ## Hold distance face's sphere sits under head's centre, midway brow to chin.
-  ##   Sphere covers face alone (Architect, 2026-10-04): its front reaches 12 cm ahead of
-  ##     head's axis, where nose sits by ANSUR II head length 0.20 / 0.19 m, and it is 12 cm
-  ##     across.  Head itself is its own capsule, so arm clear of both is clear of face.
-  ##     Estimate and not tape.
+    ##   Sphere covers face alone (Architect, 2026-10-04): its front reaches 12 cm ahead of head's
+    ##       axis, where nose sits by ANSUR II head length 0.20 / 0.19 m, and it is 12 cm across.
+    ##   Head itself is its own capsule, so arm clear of both is clear of face.
+    ##   Estimate and not tape.
 
 func faceCapsule*(rig: Rig): tuple[a, z: Vector, radius: Metres] =
   ## Build face as one sphere ahead of head, in body's own terms: x right, y fore, z up.
@@ -357,9 +358,10 @@ const
   HANG_BEND = toRadians(10'deg)
     ## Set bend of elbow hanging free at side: relaxed arm hangs near straight.
     ##   Assumed.
-  GIRDLE_RADIUS* = Metres(0.06)  ## Set radius of shoulder's capsule, neck's side to shoulder joint:
-                   ##   deltoid and trapezius, estimate and not tape.
-                   ##   Architect's to measure.
+  GIRDLE_RADIUS* = Metres(0.06)
+    ## Set radius of shoulder's capsule, neck's side to shoulder joint: deltoid and trapezius,
+    ##     estimate and not tape.
+    ##   Architect's to measure.
   COLLAR_HERTZ = 4.5  ## Set hertz of spring holding each collarbone hinge where tape
                    ##   puts shoulder.
                    ##   Engine sizes hinge's spring from inertias of two bodies it joins, so this is
@@ -380,15 +382,14 @@ const
   COLLAR_LEAN = 40.0  ## Set newton metres per radian collarbone is turned back once
                    ##   into its ease: seven at ease's end.
                    ##   Assumed.
-  COLLAR_RADIUS = Metres(0.06)  ## Set radius of collarbone's own capsule, which meets nothing:
-                   ##   girdle's own, so collarbone weighs what girdle does, 2.35 kg.
-                   ##   At one centimetre, fiftieth of that, both girdles stay on
-                   ##     their hinges, but each shoulder of free couple at rest rises
-                   ##     15 degrees, against 7.
-                   ##   Measured 2026-10-09.
-                   ##   Architect: bodies are too rigid, arms get dislocated because of it --
-                   ##     shoulder joint sat nine centimetres outside every capsule of its own body,
-                   ##     and nothing of it could give.
+  COLLAR_RADIUS = Metres(0.06)
+    ## Set radius of collarbone's own capsule, which meets nothing: girdle's own, so collarbone
+    ##     weighs what girdle does, 2.35 kg.
+    ##   At one centimetre, fiftieth of that, both girdles stay on their hinges, but each shoulder
+    ##       of free couple at rest rises 15 degrees, against 7.
+    ##   Measured 2026-10-09.
+    ##   Architect: bodies are too rigid, arms get dislocated because of it -- shoulder joint sat
+    ##       nine centimetres outside every capsule of its own body, and nothing of it could give.
   WAIST_LEAN = 60.0  ## Set newton metres per radian chest is turned back toward
     ##   square once yawed into waist's ease: fifteen at ease's end, about what
     ##   trunk's passive stiffness gives near end of thoracic rotation.
@@ -2085,13 +2086,13 @@ const
   FACING* = 0.05  ## Bound fraction of way up (`up`), within which couple count as facing and
                  ##   hands are asked into torso band: wound whole turn, couple
                  ##   come back within float of face to face, not to it.
-  OVER* = Metres(0.05)  ## Hold distance joined hand may sit over torso band's top facing,
-                 ##   assumed.
-                 ##   Plans held low carry joined hand to 1.361 m, 11 mm over 1.35; same-name chain
-                 ##     come round to face to face carries its first hand at 1.04 m, report's kept
-                 ##     readings 2026-11-03.
-  SAG* = Metres(0.03)  ## Hold distance joined hand may sit under its band's edge, once
-                 ##   risen, lift being spring against comfort and not wall.
+  OVER* = Metres(0.05)
+    ## Hold distance joined hand may sit over torso band's top facing, assumed.
+    ##   Plans held low carry joined hand to 1.361 m, 11 mm over 1.35; same-name chain come round to
+    ##       face to face carries its first hand at 1.04 m, report's kept readings 2026-11-03.
+  SAG* = Metres(0.03)
+    ## Hold distance joined hand may sit under its band's edge, once risen, lift being spring
+    ##     against comfort and not wall.
 
 const
   ELBOWS_APART* = Metres(-0.02)
@@ -2102,13 +2103,14 @@ const
   ELBOW_END* = Metres(0.045)
     ## Hold distance before elbow within which other arm may lie on upper arm: one arm's radius,
     ##     where arms cross just before elbow.
-  ##   Each dancer's own two arms cross at hands or forearms, up to just before elbow, and
-  ##     their elbows rarely if ever cross over (Architect, 2026-10-04).  Partners' arms are
-  ##     free of rule: crossed half turn lays lead's forearm on follow's upper arm.
-  ##   Measured 2026-10-04: D02 without rule passes follow's elbows 37 mm, and lays follow's
-  ##     upper arms on each other 9 cm before elbow.  Crossed half turn stands follow's elbows
-  ##     side by side, 9 to 17 mm past, and other forearm 2 to 3 cm before elbow; A17 and C03,
-  ##     1 cm before it.
+    ##   Each dancer's own two arms cross at hands or forearms, up to just before elbow, and their
+    ##       elbows rarely if ever cross over (Architect, 2026-10-04).
+    ##   Partners' arms are free of rule: crossed half turn lays lead's forearm on follow's upper
+    ##       arm.
+    ##   Measured 2026-10-04: D02 without rule passes follow's elbows 37 mm, and lays follow's upper
+    ##       arms on each other 9 cm before elbow.
+    ##     Crossed half turn stands follow's elbows side by side, 9 to 17 mm past, and other forearm
+    ##         2 to 3 cm before elbow; A17 and C03, 1 cm before it.
 
 proc elbow(couple: Couple, who: Body, arm: Arm): Vector =
   ## Locate elbow in world: where forearm hangs from.

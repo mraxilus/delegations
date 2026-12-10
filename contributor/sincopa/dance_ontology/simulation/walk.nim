@@ -40,10 +40,12 @@ const
   STEP* = 0.02'turns  ## Set turns walked between two moments.
   BEATS* = 200  ## Count engine steps per moment.  Slow enough to stay quasi-static.
   MOST* = 2.5'turns  ## Bound turns tried each way before sweep gives up.
-  SEEK* = Metres(0.02)  ## Set step between standing distances tried.
+  SEEK* = Metres(0.02)
+    ## Set step between standing distances tried.
     ##   Whole sweep is run at each distance, so search is what this costs.
     ##   Measured landscape is plateaus four centimetres wide, so grid half of one cannot step over
-    ##     one; finer than that buys under twentieth of turn, which is below anything any card asks.
+    ##       one; finer than that buys under twentieth of turn, which is below anything any card
+    ##       asks.
   ROOM* = Metres(1.0)  ## Set how far out from clear air search looks.
   SMOOTHER* = 2.0  ## Set ratio: stance further out is taken over nearer one that carries turn as
                   ##   far only for arms moving this many times less between moments.
@@ -52,9 +54,9 @@ const
                   ##     thirty five per cent, last bits amplified.
                   ##   Choosing between such stances within five millimetres chose stances two steps
                   ##     apart for one hold seen in mirror, and again for one hold built twice.
-  LOOK* = Metres(0.1)  ## Set distance further out looked once turn runs free, for stance
-                 ##   moving arms less: free way is not walked over whole `ROOM`,
-                 ##   fifty walks where one did.
+  LOOK* = Metres(0.1)
+    ## Set distance further out looked once turn runs free, for stance moving arms less: free way is
+    ##     not walked over whole `ROOM`, fifty walks where one did.
 
 
 type
