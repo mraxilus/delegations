@@ -136,6 +136,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i le pagbu cu du le traji clani linji poi fanmo pu zo na mu'u lu ke barda melbi ke'e li'u
     ##   .i pa brivla poi ponse no selci'a cu jmina vo'a
     ##   .i ro se vasru be lo kurfa pe pa selci'a cu se vimcu mu'u `(e.g. territory)`
+  COPIES_GROWTH_MOST = 2.5
+    ## jdice lo traji barda ni lo klani be lo nu fukpi cu zenba ca lo nu le selci'a cu re roi clani
+    ##   .i lo pixra poi mapti `VII.10` cu zenba le klani re roi
+    ##   .i lo pixra poi le nu fukpi cu se srera cu zenba le klani vo roi
   TANRU_LEAST = 2
     ## jdice lo traji cmalu klani be lo tanru poi jarco le selci'a be lo pagbu be vo'a
     ##   .i le tanru cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
@@ -339,6 +343,14 @@ let
 proc queryAll(selector: cstring): seq[JsObject]
     {.importjs: "Array.from(document.querySelectorAll(#))".}
   ## dunda ro dacti poi mapti `selector`
+proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
+  "window.copiesOuter = 0; window.copiesDepth = 0; nimCopy = function(d, s, t) { " &
+  "if (window.copiesDepth === 0) window.copiesOuter += 1; window.copiesDepth += 1; " &
+  "try { return window.copiesHeld(d, s, t); } finally { window.copiesDepth -= 1; } }; })()".}
+  ## cfari lo nu kancu ro nu fukpi pe `nimCopy` poi no drata nu fukpi cu vasru ke'a
+proc copiesCounted(): int {.importjs:
+  "(function() { nimCopy = window.copiesHeld; return window.copiesOuter; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## dunda pa nupre be le bavla'i nu pixra
@@ -2109,6 +2121,25 @@ proc runSuite() {.async.} =
   expectThat $editor.innerHTML.to(cstring) != marked, "mouse over box marks its words"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Touch over word, row or box changes nothing, so tap acts, and mouse over each marks it"
+
+  # le klani be lo nu fukpi ca pa nu pixra cu zenba ta'i le ni clani be le selci'a
+  discard DOCUMENT.querySelector("[data-reading=\"meaning\"]").click()
+  let
+    text_single = paragraphsLong()[0..1].join(" ")
+    model_single = cstring(text_single).toModel(true)
+    model_double = cstring(text_single & " " & text_single).toModel(true)
+  copiesWatched()
+  drawn(model_single, none((int, int, bool)))
+  let copies_single = copiesCounted()
+  copiesWatched()
+  drawn(model_double, none((int, int, bool)))
+  let copies_double = copiesCounted()
+  expectThat copies_single > 0, "counter sees copies of one draw: " & $copies_single
+  expectThat copies_double.float <= COPIES_GROWTH_MOST * copies_single.float,
+      "draw of text twice as long copies at most " & $COPIES_GROWTH_MOST & " times as much: " &
+      $copies_single & " and " & $copies_double
+  await settled()
+  ended "Draw of text twice as long copies at most 2.5 times as much, so no draw grows as square"
 
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
   let frame = DOCUMENT.createElement("iframe")
