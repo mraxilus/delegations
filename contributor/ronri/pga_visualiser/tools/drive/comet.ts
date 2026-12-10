@@ -94,6 +94,16 @@ export async function driveComet(page: Page): Promise<void> {
     head_first = await headOf(page, horizon);
     if (head_first === null) await waitFrames(page, 2);
   }
+  // Read head again within same frame: instrument that moves comet measures its own reading.
+  const head_again = await headOf(page, horizon);
+  report(
+    'reading the head twice in one frame reads one head',
+    head_first !== null && head_again !== null &&
+      Math.hypot(
+        (head_again[0] ?? 0) - (head_first[0] ?? 0), (head_again[1] ?? 0) - (head_first[1] ?? 0),
+      ) === 0,
+    `head ${JSON.stringify(head_first)} then ${JSON.stringify(head_again)}`,
+  );
   // Simulated span: how far head travels over span of page's own time is measurement, and
   //   pace it is checked against is pixels second.
   await advance(page, 500);
