@@ -1229,8 +1229,8 @@ const SLOPE_SEAM = 1.0
   ##     meridian is 0.92 to 0.97 of degree of arc.
 
 func edgeWall(φ: Radians): Radians =
-  ## Read edge wall holds arm to on meridian `φ`, radians: shoulder's (`shoulder.edge`), but no
-  ##   further from pole than men's edge at seam at 270, climbing `SLOPE_SEAM` back from it.
+  ## Read edge wall holds arm to on meridian `φ`: shoulder's (`shoulder.edge`), but no
+  ##     further from pole than men's edge at seam at 270, climbing `SLOPE_SEAM` back from it.
   ##   Shoulder's edge steps down there, 8.6 degrees, from adults' to men's.  Wall held to step
   ##     meets arm carried across it only once it has crossed, past give at once, and judge
   ##     stops walk at next moment.  Judge reads shoulder's edge as ruled (`isPastEdge`); this

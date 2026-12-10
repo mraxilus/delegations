@@ -141,6 +141,7 @@ func `-`*(a: Degrees): Degrees {.borrow.}
   ## Negate angle, since each side of body mirrors other.
 func `*`*(by: float, angle: Degrees): Degrees = Degrees(by * float(angle))
   ## Scale angle by ratio or sign, since frames of motion are fractions of whole.
+  ##   Trace of shoulder's edge halves its crossings with it too.
 func `/`*(a, b: Degrees): float = float(a) / float(b)
   ## Read ratio of two angles, since part of turn is fraction of whole.
 func `<`*(a, b: Degrees): bool {.borrow.}

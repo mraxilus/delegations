@@ -64,7 +64,7 @@ const
     ##     how standing was chosen.
     ##   It is now only place to build couple at.
   CLIMB_READ = Radians(1e-12)
-    ## Bound radians wall's edge may read off its climb on wedge: arithmetic alone.
+    ## Bound how far wall's edge may read off its climb on wedge: arithmetic alone.
   FLOOR_CROSSINGS = 48
     ## Set floor of crossings of seam at 270 law at seam reads, so it reads some: in 50 walks of
     ##   left to left above, 96 with wall on step and 109 with its slope, 2026-10-12.  Floor is half

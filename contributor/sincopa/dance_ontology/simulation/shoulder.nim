@@ -170,18 +170,18 @@ const
     ##     vertical behind back joins main body (-66 to -44), main body is kept.  Over 100.9
     ##     degrees never binds on lower front quarter, so reading near vertical reaches no law.
   BREAK_ADULTS* = 3'deg
-    ## Hold break in adults' union along meridian narrower than this, which is closed.
+    ## Bound width under which break in adults' union along meridian is closed.
     ##   Such break lies inside figure's reading error: about two pixels, 1.25 degrees, each side.
   STRIDE_ADULTS = 0.25'deg
     ## Set how far trace steps out along meridian: run or break of union narrower may go unseen.
   HALVINGS_ADULTS = 24
     ## Count times trace halves each crossing it steps over, to stride over 2^24: under
     ##   1e-7 degrees.
-  STEP_ADULTS = 1'deg  ## Set meridian between knots traced first.
+  STEP_ADULTS = 1'deg  ## Set step of meridian between knots traced first.
   CHORD_ADULTS = 0.01'deg
     ## Bound how far chord of two knots may miss trace at its middle before knot goes there.
   NARROWEST_ADULTS = 1e-6'deg
-    ## Bound meridian no two knots are split under: width jump in edge is laid across.
+    ## Bound width of meridian no two knots are split under: width jump in edge is laid across.
   GIVE_EDGE* = toRadians(2'deg)
     ## Set how far arm, held or free, may lie past edge and still hold: two degrees.
     ##   As judge gives swing past either end: `rigid.GIVE` of its twenty degree ease.
