@@ -27,6 +27,7 @@ const
   SAMPLES_CLIPPED = 300  ## Count segments clipped law draws, seeded.
   SAMPLES_GRIP = 50  ## Count depths grip law reads freedom at, palm to fingertips evenly.
   SAMPLES_MIRROR = 200  ## Count placings mirror law reads on both arms, seeded.
+  SAMPLES_FOLDED = 200  ## Count wrists folded law lays nearer shoulder than arm unfolds, seeded.
   FLOOR_CLIPPED = 200
     ## Set floor of those that meet torso band, so its wide error is read: 226 at seed 11,
     ##   2026-10-02.
@@ -182,6 +183,32 @@ suite "Internal: One arm, forward and back":
     check Metres(distance(chain.pose.shoulder, chain.pose.elbow)) =~ HUMAN.upper
     check chain.pose.elbow.x =~ shoulder_point.x and chain.pose.elbow.y =~ shoulder_point.y
     check chain.pose.elbow.z < shoulder_point.z
+
+
+  test "an arm folded back on its upper arm has no elbow's plane, so reads no twist":
+    ## Hold twist nought where upper arm and forearm lie on one line (`limb.twistShoulder`).
+    ##   Folded back, as too straight, two links give no plane to read twist off.
+    ##   Mistake as found: `twistShoulder` unwrapped elbow's plane behind `bend > STRAIGHT` alone
+    ##       (`simulation/limb.nim:215` of `ca32be0eb`), which bounds bend from below only.
+    ##     Folded arm's cross product fell under `LENGTH_LEAST`, so reading joints failed.
+    ##   Domain: wrist nearer shoulder than `upper - fore`, where `posed` folds arm back, nought
+    ##       included, any way round from shoulder, hand any way, on both arms; seeded.
+    var seeded = initRand(17)
+    for arm in [LEFT, RIGHT]:
+      let shoulder_point = shoulder(HUMAN, stance, arm)
+      for k in 0..<SAMPLES_FOLDED:
+        let
+          away = unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))).get
+          hand_direction =
+            unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))).get
+          reach = (if k == 0: 0.0 else: seeded.rand(0.0..float(HUMAN.upper - HUMAN.fore)))
+          depth = gripAtPalm(HUMAN)
+          join_point = shoulder_point + away * Metres(reach) + hand_direction * depth
+          chain = posed(HUMAN, shoulder_point, join_point, hand_direction, depth, Radians(0.3))
+          arm_joints = joints(stance, arm, chain.pose)
+        checkpoint "wrist " & $reach & " m from shoulder, on arm " & $arm
+        check arm_joints.twist =~ Radians(0.0)
+        check toRadians(175'deg) < arm_joints.bend
 
 
   test "the joints read back what they were set to":
