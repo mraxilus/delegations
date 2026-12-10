@@ -33,7 +33,7 @@ from ../simulation/plan import Path, STRIDE
 from ../simulation/rigid {.all.} import asEngine, asWorldLength, edgeWall, inertiaUpper, RAISE,
   SLOPE_SEAM
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
-from ../simulation/walk {.all.} import atSwan, cut
+from ../simulation/walk {.all.} import atSwan, CROSSINGS_SWAN, cut, isSwanDrawn
 import ../src/dance_ontology/measure
 
 
@@ -84,6 +84,7 @@ const
     ## Bound cosine between two lines that lie on one side of hand: within thirty degrees.
     ##   Other side is near half turn away.
   SAMPLES_DOOR = 1000  ## Count lengths door law crosses to engine and back, seeded.
+  SAMPLES_HOOP = 200  ## Count ways round swan's reading law moves hoop's last shoulder, seeded.
   SLACK = toRadians(3'deg)
     ## Allow slack: engine's limits are solved, not clamped.
     ##   So joint may stand this far past its end for one step and come back.
@@ -452,6 +453,41 @@ suite "Internal: Two dancers in rigid body engine":
       checkpoint &"{n} strides, wound {path.winds[^1]}, swan at {swan.get.turns}"
       let found = path.atSwan(swan)
       check found.isSome and float(found.get) == float(path.winds[^1])  # Exact: wind itself.
+
+
+  test "a hoop whose shoulders stand one above other in plan draws no swan":
+    ## Hold swan's reading where hoop runs no length in plan (`walk.isSwanDrawn`).
+    ##   Straight pole is crossed three times by hoop that winds more, so hoop's run alone decides.
+    ##   Hoop's shoulders within tolerance of one point in plan give no run, so no swan is drawn.
+    ##   Twice tolerance apart give run past pole's, so swan is drawn.
+    ##   Domain: hoop's last shoulder off its first in plan by nought, half and twice tolerance at
+    ##       scale of body, any way round; seeded.
+    func toArms(points: array[7, Vector]): array[2, ArmPose] =
+      ## Split polyline of one connection into its two arms, joined at its middle point.
+      [ArmPose(shoulder: points[0], elbow: points[1], wrist: points[2], join: points[3]),
+       ArmPose(shoulder: points[6], elbow: points[5], wrist: points[4], join: points[3])]
+
+    let
+      edge = TOLERANCE_ABS * SCALE_BODY
+      links = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
+                Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
+    var
+      seeded = initRand(29)
+      pole: array[7, Vector]
+    for k in 0..6: pole[k] = (-1.0 + float(k) / 3.0, 0.0, 0.0)
+    for _ in 0..<SAMPLES_HOOP:
+      let bearing = seeded.rand(0.0..2.0 * PI)
+      for (offset, is_drawn) in [(0.0, false), (0.5, false), (2.0, true)]:
+        let
+          (x, y) = (offset * edge * cos(bearing), -0.5 + offset * edge * sin(bearing))
+          hoop: array[7, Vector] = [
+            (0.0, -0.5, -0.3), (-0.5, 0.5, 0.2), (0.1, -0.5, -0.2), (0.5, 0.5, 0.2),
+            (1.5, 0.5, 0.1), (1.5, -0.5, -0.1), (x, y, 0.3)
+          ]
+          arms: Arms = @[toArms(pole), toArms(hoop)]
+        checkpoint &"hoop's shoulders {offset} tolerance apart in plan, bearing {bearing}"
+        check crossings(arms).len == CROSSINGS_SWAN
+        check isSwanDrawn(arms, links, Arm.Left) == is_drawn
 
 
   test "at rest every joint is free to move either way":
