@@ -30,7 +30,7 @@
 ##       tree stays, and wrapping reads line left behind in next round. Doc `##` and block comment
 ##       stay, as does line inside token spanning lines, where line above lies inside that token.
 ##     Doc Nim reads not, after `#` and two spaces, moves from bare section keyword alone, where
-##     STYLE.md §5 puts it above keyword; elsewhere doc position places it (D1 b of #1020).
+##         STYLE.md §5 puts it above keyword; elsewhere doc position places it (D1 b of #1020).
 ##   Tab inside one-line string that is neither raw nor long is written `\t`: escape reads as
 ##       same byte, so string is unchanged.
 ##   No fixer: other tab, since its width is guess, and raw or long string reads `\t` as two

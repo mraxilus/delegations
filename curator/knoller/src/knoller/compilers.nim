@@ -243,7 +243,7 @@ proc resolve*(pin: string, running: Compiler, root: string): Option[string] =
   ## Read `bin` of toolchain serving pin, fetching or building it when absent.
   ##   `none` is failure; `some("")` names compiler on PATH, which CI installs per job and
   ##       so always takes first branch. Two outcomes stay apart, since empty string means
-  ##   PATH everywhere else here and would otherwise read as success.
+  ##       PATH everywhere else here and would otherwise read as success.
   if pin.isServedBy(running): return some("")
   let bin = binCached(root, pin)
   if pin.isServedBy(compilerAt(bin / NIM)): return some(bin)

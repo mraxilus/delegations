@@ -264,7 +264,8 @@ func checkFormatting*(
   ##       comment read where comments drop articles (`should_drop_articles`), and outline reads
   ##       sentences where caller says so (`should_read_sentences`).
   ##   In every dialect too, from names of package (`names`): V.2 name cut, V.8 landmark alias and
-  ##   STYLE.md §5 calls of constructor, beside its compound `to<Target>`, which reads file alone.
+  ##       STYLE.md §5 calls of constructor.
+  ##     Compound `to<Target>` beside those calls reads file alone.
   let fence = source.fence
   if fence.fault >= 0: return checkFence(path, fence)
   let found = checkFormattingUnfenced(
