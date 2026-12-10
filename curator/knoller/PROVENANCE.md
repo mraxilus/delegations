@@ -3007,7 +3007,9 @@ line by its depth, that is its step less the step of the first line of its sente
 - A line at depth zero that opens with a capital of any script (`isCapital`) continues its sentence
   or opens a claim. The hand alone tells which, as the Architect ruled in D1 b on #1280. Knoller
   reports it for the hand (`isAmbiguous`), and the fix keeps it as a sibling of the first line.
-  Below `:` or `…` it opens a claim, as a list does, and takes no report. In the first paragraph of
+  Where that first line stands off its step, the capital line takes a report of its own step too, so
+  each move counts.
+- Below `:` or `…` it opens a claim, as a list does, and takes no report. In the first paragraph of
   a doc, a line at the step of the summary reads as part of the summary. There the one report of
   `doc-summary` stands for it, however many lines the summary runs on.
 - Each other line continues, unless the line above ends in `:` or `…`. After those, a claim may
@@ -3088,18 +3090,26 @@ cites an article of its own (D1 c of #563).
 - In the first paragraph of a doc, a line at the summary step after a line that closes a sentence
   is a second summary. It moves two spaces past where the text of the summary starts, with the
   lines below it.
-- A line at the summary step after a second summary, while its sentence runs on, wraps that
-  sentence. It moves with the second summary, and so do the nuances below it. Left at the summary
-  step, it would read as a summary that runs on, and comment form would cut the sentence (#1221).
-- Verified by `suites/test_outlines.nim` and `suites/test_chain.nim`, and on a copy of
-  `dance_ontology` at `664bb39ab`, 2026-12-08. There `knoller --check` with `comment-form` and
-  `doc-summary` printed `605 findings in 68 files: 75 auto, 530 manual; 5 files unsettled` with
-  knoller 0.7.1. With knoller 0.7.2, it printed `570 findings in 68 files: 69 auto, 501 manual`.
-- On that copy, a driver reads each `.nim` file once. It prints each report of `checkClaims`, and
-  each `doc-summary` report of `checkOutlines`. It gives 580 findings with 0.7.1 and 570 with
-  0.7.2, and none that 0.7.1 does not give. The 10 dropped stand at a summary that ends its
-  sentence, as at line 58 of `rotation.nim`. Of the 500 summaries that still run on, none ends its
+- Below a second summary whose sentence runs on, a line at the summary step reads as it reads below
+  any sentence (#1221). A lowercase line continues that sentence, so it moves with the second
+  summary, four spaces past its text, with the nuances below it. A capital line goes to the hand, as
+  ruled in D1 b on #1280. It stands as the sibling of the second summary, and moves with it. Left at
+  the summary step, such a line would read as a summary that runs on, and comment form would cut the
   sentence.
+- A summary that ends its sentence never reads as one that runs on. A line at the summary step below
+  a sentence end is a second summary. So is a claim below `:` or `…` of a sentence that is not the
+  summary's. Any other line there below such a sentence that runs on goes to the hand, with no move.
+  Moved two spaces deep, it could stand where it continues a nuance, so a second fix would move it
+  again.
+- A line that the run on of the summary takes joins the sentence of the summary. So a capital line
+  below it takes no report of its own.
+- Verified by `suites/test_outlines.nim` and `suites/test_chain.nim`. The suites alone hold the
+  reading below a second summary, since no file below changes with it. Over the folders that the
+  check of outlines above reads, knoller built at `db0457b57` and at `dd8d8da81` print the same
+  12,467 reports, 2026-12-11. On a copy of `dance_ontology` at `664bb39ab`,
+  `knoller --check --form:line --rules:comment-form,doc-summary` over its 90 Nim files printed
+  `570 findings in 68 files: 7 auto, 563 manual`. Knoller built at `db0457b57` and at `751734632` of
+  `main` print the same lines.
 - Below a summary that runs on, a lowercase line at the summary step is a continuation. The fix
   moves it four spaces deeper. A line there that opens with a capital stays for hand, since the
   hand alone knows where the summary ends.
