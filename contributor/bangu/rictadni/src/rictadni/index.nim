@@ -3,8 +3,8 @@
 ##   File holds one header line, then one line per entity: name, tab, then each tag as tanru
 ##     (`datni+vreji`), space apart. Entities sort by name, and tags keep order they were added.
 ##
-##     rictadni index 1
-##     notes/plan.md<TAB>notci datni+vreji
+##     `rictadni index 1`
+##     `notes/plan.md<TAB>notci datni+vreji`.
 ##
 ##   Header names project; reader takes header of file written before project took name
 ##     `rictadni` too (`HEADERS_INDEX_READ`), and writer writes new one alone, as D1 on #946 ruled.

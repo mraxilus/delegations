@@ -151,8 +151,8 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
     workspace*: string
       ## Workspace ID header of `claude` names; empty sends none. Key scoped to no workspace
       ##   needs it on every request, and gets 400 without it:
-      ##     https://platform.claude.com/docs/en/api/overview
-      ##     https://platform.claude.com/docs/en/manage-claude/authentication
+      ##     `https://platform.claude.com/docs/en/api/overview`,
+      ##     `https://platform.claude.com/docs/en/manage-claude/authentication`.
 
   Reply* = object  ## Define one reply as read: status, headers kept, body up to its cap.
     status*: int  ## Status code.
@@ -260,10 +260,10 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
   MODELS_FALLBACK_NONE = ["claude-haiku-5-5"]
     ## Models of Claude with no server-side fallback, so body asks fallback of every other one.
     ##   Claude Haiku 5.5 has none, by refusals and fallback page and by migration guide:
-    ##     https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
-    ##     https://platform.claude.com/docs/en/about-claude/models/migration-guide
+    ##     `https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback`,
+    ##     `https://platform.claude.com/docs/en/about-claude/models/migration-guide`.
     ##   Other model asks, since `"default"` on model with none runs requested model alone:
-    ##     https://platform.claude.com/docs/en/api/beta/messages
+    ##     `https://platform.claude.com/docs/en/api/beta/messages`.
   TOKENS_MAX = 16_000
     ## Most tokens of answer, thinking included; guidance for request without streaming.
   VERSION_ANTHROPIC = "2026-10-21"  ## Version of Messages API body is written for.
@@ -276,7 +276,7 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
   ID_SESSION_OLD = "lojban_tagger"
     ## Session body named before rename (#946), which replay still takes (`requestsRead`).
     ##   Cost: requests of one account go to one endpoint while it answers, never spread.
-    ##     https://openrouter.ai/docs/guides/best-practices/prompt-caching
+    ##     `https://openrouter.ai/docs/guides/best-practices/prompt-caching`.
   RUNES_SHOWN* = 200  ## Most characters of outside text report shows.
   RUNES_ANSWER_SHOWN* = 80
     ## Most characters of malformed answer, or of faulty line of exchange file, report shows.
@@ -397,7 +397,7 @@ func constructPattern(): string {.compileTime.} =
   ## Build pattern each gismu of answer matches: five letters, as CVC/CV and CCVCV hold them
   ##   (CLL 4.4), each consonant or vowel of `LETTERS`, i.e. no `y` and no apostrophe, sorted.
   ##   Quantifier `{5}` is simple, which structured outputs of Claude take (verified 2026-10-31):
-  ##     https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+  ##     `https://platform.claude.com/docs/en/build-with-claude/structured-outputs`.
   result = "^["
   for character in char.low..char.high:
     if character in ricysoho.LETTERS - {'y', '\''}: result.add character

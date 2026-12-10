@@ -2159,7 +2159,7 @@ suite "Internal: Reply":
 
   test "refusal names category, then recommended model, then explanation, each where given":
     # Read refusal as example of refusals and fallback page gives it, at
-    #   https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
+    #   `https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback`.
     let
       cyber = "This request was declined because it could enable cyber harm."
       found = toReply(

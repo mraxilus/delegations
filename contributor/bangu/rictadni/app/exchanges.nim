@@ -778,15 +778,15 @@ proc send*(
   ##     scheme, other than `http` in any case;
   ##     `@` past authority, which user part holding `/`, `?` or `#` unencoded leaves there,
   ##       problem echoing nothing;
-  ##     port `std/uri` reads, other than `isPort` takes where port splits from host, problem
+  ##     Port `std/uri` reads, other than `isPort` takes where port splits from host, problem
   ##       naming port as RFC 3986 section 3.2 splits it (`readPort`), never as joined;
-  ##     authority `isAuthority` refuses, problem naming it past user part;
+  ##     Authority `isAuthority` refuses, problem naming it past user part;
   ##     user part, for https URL alone, since client repeats its login inside tunnel, problem
   ##       naming host of proxy.
   ##   Client sees scheme of URL and of proxy URL lowercased.
   ##   Client sees host of https URL without one dot closing it, as pin holds it.
-  ##   https URL pins its host on `context`, so certificate naming other host is refused; no
-  ##     context, or host TLS cannot pin, sends nothing.
+  ##   URL of scheme https pins its host on `context`, so certificate naming other host is
+  ##     refused; no context, or host TLS cannot pin, sends nothing.
   ##   Agent, encoding and bearer are its own, whatever caller headers name.
 
   proc race(a, b: FutureBase): Future[void] =

@@ -252,7 +252,7 @@ func readCommand(arguments: openArray[string]): Commanded =
   ##     by scheme, host, port and path alone (`dropSecrets`), never passage, so mistyped port or
   ##     host never goes out as paid request; problem states `RULE_PORT` where port alone fails
   ##     (`isPortFaulty`), else `RULE_AUTHORITY`.
-  ##   `--serve` or `--serve:<port>`, port in 1..65535, serves tag page and takes no text, since
+  ##   `--serve` or `--serve:<port>`, port in `1..65535`, serves tag page and takes no text, since
   ##     page posts each; text after it is usage error, so no word goes out unasked.
   var
     command = Command(mode: Mode.Live)

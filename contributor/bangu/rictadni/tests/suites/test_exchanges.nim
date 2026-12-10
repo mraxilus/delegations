@@ -1325,8 +1325,8 @@ suite "Internal: Exchange":
     check checksum("123456789") == 0xE306_9283'u32  # check value of CRC-32C
     check checksum("\x00".repeat(32)) == 0x8A91_36AA'u32  # B.4: 32 bytes of zeroes
     check checksum("\xFF".repeat(32)) == 0x62A8_AB43'u32  # B.4: 32 bytes of ones
-    check checksum(bytesCounted(0x00, 0x1F)) == 0x46DD_794E'u32  # B.4: incrementing 00..1f
-    check checksum(bytesCounted(0x1F, 0x00)) == 0x113F_DB5C'u32  # B.4: decrementing 1f..00
+    check checksum(bytesCounted(0x00, 0x1F)) == 0x46DD_794E'u32  # B.4: incrementing `00..1f`
+    check checksum(bytesCounted(0x1F, 0x00)) == 0x113F_DB5C'u32  # B.4: decrementing `1f..00`
     check checksum(COMMAND_READ) == 0xD996_3A56'u32  # B.4: SCSI Read (10) command PDU
     check checksum("") == 0'u32  # empty message: register inverted, then inverted back
     check reverseBits(POLYNOMIAL_CASTAGNOLI) == POLYNOMIAL_REFERENCE  # 12.1: bits reversed
