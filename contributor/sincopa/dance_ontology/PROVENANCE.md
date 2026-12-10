@@ -1889,13 +1889,17 @@ It reads *modelled* only once they have, by name in `CONFIRMED` beside `KEPT`.
 
 A confirmation is of one still, so a confirmed cell whose still moves comes out of the list. The
 badge sits outside every drawing and moves no fixture. What the simulation reaches today is
-counted off the built page, rather than written here. No cell is confirmed, and each waits for the
-Architect to hold its still again (#440).
+counted off the built page, rather than written here. The A cards, A01 to A17, are confirmed, at
+the stills of `4a0ff5fe2` (#1270). Each other cell waits for the Architect to hold its still again
+(#440).
 
 **Each confirmed cell is held to the still it was confirmed on.** `design/confirmed-fixtures.json`
 holds a hash of the points of that still, in `rig.json`, for each ask of the cell. The build of the
 Reference stops when a confirmed cell shows another still, or carries no fixture. A reflected twin
 answers to the still of the twin it mirrors. A twin that no other cell answers keeps its own still.
+
+So two cells can share a fixture. A03 and A13, A05 and A07, and A16 and A17 are mirror twins.
+In A04 and A14, A06 and A08, and A10 and A12, the two cards have stills with equal points.
 
 `tools/build.nim confirmed` writes the fixtures from the built page, as `fixtures` does for the
 drawings. To run it again would hand the confirmation to the new still, so it runs only when a cell
@@ -1903,8 +1907,7 @@ is confirmed. Cost: a change that moves a confirmed still fails the build until 
 that still again.
 
 Verified by `suites/test_marks.nim`, which builds the Reference. Red first: another hash for A05
-stops the build, and so does no fixture for B04. With no cell confirmed, the check runs on none
-until the Architect confirms one.
+stops the build, and so does no fixture for B04. The check runs on each confirmed card.
 
 **The stills that the C cards show stand as they are, and a watch reports each move (#611).** The
 Architect kept C01 to C07 at a first look, and they are not confirmed. Every law holds their moments
@@ -3823,9 +3826,9 @@ the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cram
   distances, 0.66 m. At 39 others a joined hand leaves its band, and at 9 the arms of one dancer
   cross above the elbow. At 0.48 m an upper arm lies past the edge. Measured 2026-10-11 by a probe
   outside the tree. Before the edge of the shoulder, it held from 2 of 50, 0.82 and 0.84 m.
-- **Every still awaits the confirmation of the Architect against their own body.** They have said
-  that many are wrong, and will say what is wrong with each, card by card on the viewer. The badges
-  read *unconfirmed* until then.
+- **Every still but those of the A cards awaits the confirmation of the Architect against their own
+  body.** They have said that many are wrong, and will say what is wrong with each, card by card on
+  the viewer. The badges read *unconfirmed* until then.
 - **The floor held low and high.** `simulation/verdicts.md` prints each claim of the floor
   there beside the answer of the simulation and what stops it (Against the floor). Where the two
   disagree, the ruling is the Architect's. So is whether a high lock goes a whole turn, and what
