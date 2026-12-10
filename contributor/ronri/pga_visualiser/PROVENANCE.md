@@ -1635,8 +1635,7 @@ live page measured at load on a layout without the placing stamps.
 ## Colour palette
 
 Five hues are assignable, `Rose`, `Copper`, `Olive`, `Jade` and `Cobalt`, beside `Backdrop`,
-`AxisX/Y/Z`, `Grid`, `Guide`, `Outline` and `Invalid`. One `Ink` enum holds them all
-(`mesh.LUT_RGBA_BY_INK`).
+`AxisX/Y/Z`, `Grid`, `Guide`, `Outline` and `Invalid`, in one `Ink` enum (`mesh.LUT_RGBA_BY_INK`).
 
 **`Invalid` is a reserved magenta**, so a reader who sees it knows that an object is wrong. The drag
 band wears it over a pair that makes nothing (Interaction model), and nothing else does. The
@@ -1656,8 +1655,7 @@ in `INK_CATEGORICAL_FIRST`, `COUNT_INK_CATEGORICAL`, `inkCategorical` and `categ
 both pickers and `inkCycled` derive from it. The structural inks are declared first and the
 categorical run last, so the run is one block, which a `static: doAssert` on the count holds.
 
-The floors below were derived under the `check_palette` of the prototype, which measured them on
-every run there. Nothing here measures them again, so a hue moved here is a hue unchecked.
+The suite `Mesh` measures each floor below on every run, from `LUT_RGBA_BY_INK` itself.
 
 1. Every pair among the five clears normal-vision ΔE ≥ 15 and ≥ 20° of hue. Lightness can never
    stand in for a difference of hue. `Jade` against `Copper` at CVD ΔE 7.6 sits inside the band of 6
@@ -1670,33 +1668,35 @@ every run there. Nothing here measures them again, so a hue moved here is a hue 
    teal, blue and violet.
 3. Every assignable hue clears CVD ΔE ≥ 13 from `Invalid`. The worst are `Cobalt` at 14.4 and `Rose`
    at 15.2.
-4. Furniture clears ΔE ≥ 8.0 against `Backdrop`. The axes land between 15.7 and 25.3.
+4. Furniture clears ΔE ≥ 8.0 against `Backdrop`. The axes land between 15.8 and 25.3.
 
 **The one declared exception.** `Jade` and `Cobalt` separate by only **3.7 ΔE under tritanopia**,
 and the project carries that rather than repaints. The pair clears 12.7 under red-green deficiency
 and 15.8 to typical vision. Tritanopia affects fewer than one reader in ten thousand, and every
 object carries shape, position and label.
 
-The floors were measured under **Machado, Oliveira and Fernandes (2009) at severity 1.0**.
-Viénot-1999 puts `Jade` against `Cobalt` at 0.9 ΔE where Machado puts it at 12.7, so the model is
-part of the standard. Red-green deficiency carries the floors, as the minimum of protan and deutan,
-and tritanopia is measured on its own.
+The floors were measured under **Machado, Oliveira and Fernandes (2009) at severity 1.0**, on linear
+light and clamped into gamut. ΔE is distance in OKLab scaled by 100. Viénot-1999 puts `Jade` against
+`Cobalt` at 0.9 ΔE where Machado puts it at 12.7, so the model is part of the standard. A CVD ΔE
+is the lesser of protan and deutan, and tritanopia is measured on its own.
 
 **Axis colours are dimmed and desaturated at compile time** through `axisTinted`, from
-`MUTE_AXIS_TOWARD_GREY` at 0.45 and `SCALE_AXIS_LUMINANCE` at 0.50. The constants are the source,
-and not documentation of literals applied by hand. The floors settled them, and not the eye. A
-luminance of 0.62 read well and *failed*, because the dimming walked the green and blue axes onto
-the luminance of `Rose`. That is 3.5 and 3.3 ΔE under red-green, against the floor of 4.0.
+`MUTE_AXIS_TOWARD_GREY` at 0.45 and `SCALE_AXIS_LUMINANCE` at 0.50. The floors settled them, and not
+the eye. A luminance of 0.62 read well and *failed*: the green and blue axes fell to 3.5 and 3.3 ΔE
+from `Rose` under red-green. `AxisZ` leans 2.6° of hue from standard blue toward violet, at the same
+lightness and chroma, so `Cobalt` clears it by 20.4° and not 17.0. Rejected: a turn of `Cobalt`
+toward cyan, which narrows the declared exception to 3.5.
 
 `Ink.Outline` is kept although nothing draws with it. To remove an entry next to the categorical run
 shifts every later ordinal and corrupts the colours of a saved scene file. **Seed hues** are not
 arbitrary: `ground` keeps the olive of `INK_SEED_GROUND`, and `o` the copper of `INK_SEED_ORIGIN`.
 
-*Checked.* Verified then, by the `check_palette` of the prototype: every floor above, and the
-failures of the seven-hue set and of the one floor. Verified by a render: the axis dimming, and that
-a grid alpha of 0.55 read as absent (Geometry and drawing). Assumed: the prevalence figure for
-tritanopia, which comes from the literature. **Unverified here**: no tool in this repository
-measures a floor again.
+*Checked.* Verified by `suites.nim`, suite `Mesh`: every floor above, the exception at no less than
+3.7, and the six figures above, within their rounding. Verified by the `check_palette` of the
+prototype: the failures of the seven-hue set and of the one floor. Verified by a render: the axis
+dimming, and that a grid alpha of 0.55 read as absent (Geometry and drawing). Verified by hand with
+a Nim program not kept, 2026-12-10: that CIE76 and CIEDE2000 in place of OKLab miss the figures.
+Assumed: the prevalence of tritanopia, from the literature.
 
 ## Geometry and drawing
 
@@ -4983,7 +4983,6 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - A camera move is not undoable on its own.
 - The residual steps of the comet at fast orbit rates are unexplained (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
-- No tool in this repository measures the palette floors again (Colour palette).
 - The frame-time tail on real hardware is undiagnosed, and this container cannot see it.
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
