@@ -1362,6 +1362,19 @@ func downsampleInto(
 
 #[ Input Handling ]#
 
+func isKeyOfView(event: Event, is_panel_keyed: bool): bool =
+  ## Tell whether event is key press that view keeps from Dear ImGui.
+  ##   Every press but Tab and modifier, until widget holds keys (`is_panel_keyed`).
+  ##     Tab is how keys reach widget.
+  ##     Modifier reaches it, so control-click types into field and shift drags faster.
+  ##   Navigation otherwise takes arrow that orbits and lands on widget, and view then drops
+  ##     every key; Escape would shed two things at once, since Dear ImGui closes menu too.
+  ##   Every release passes, so Dear ImGui never holds key reader let go of.
+  ##     It drops release of key it holds up (`AddKeyAnalogEvent`), so that costs nothing.
+  event.kind == uint32(EventKind.KeyDown) and not is_panel_keyed and
+    event.key.scancode != uint32(Scancode.Tab) and event.key.scancode notin SCANCODES_MODIFIER
+
+
 func keyFor(scancode: uint32): Option[Key] =
   ## Translate one SDL scancode into key view knows it by, if it is one.
   ##   Only numbering is this build's own; what each key does is
@@ -3026,7 +3039,7 @@ proc runInteractive(
 
     var event: Event
     while sdl3.pollEvent(addr event):
-      gui.processEvent(addr event)
+      if not event.isKeyOfView(gui.wantsKeys()): gui.processEvent(addr event)
       handleEvent(
         event,
         camera,

@@ -150,6 +150,9 @@ const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
   MODIFIER_COMMAND* = 0x0C00'u16
     ## Test key event's modifiers for either command key.
     ##   What reader on macOS presses where everyone else presses control.
+  SCANCODES_MODIFIER* = 224'u32..231'u32
+    ## Span modifier keys: control, shift, alt and command, left four then right four.
+    ##   USB HID usage IDs `0xE0` to `0xE7`; each end is checked against header.
   INIT_VIDEO* = 0x20'u32  ## Ask `init` for video and event subsystems.
   WINDOW_OPENGL* = 0x02'u64  ## Ask `createWindow` for window OpenGL context can be bound to.
   WINDOW_RESIZABLE* = 0x20'u64  ## Ask `createWindow` for window user may resize.
@@ -283,6 +286,8 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(Scancode.Left), "SDL_SCANCODE_LEFT"),
   (int(Scancode.Down), "SDL_SCANCODE_DOWN"),
   (int(Scancode.Up), "SDL_SCANCODE_UP"),
+  (int(SCANCODES_MODIFIER.a), "SDL_SCANCODE_LCTRL"),
+  (int(SCANCODES_MODIFIER.b), "SDL_SCANCODE_RGUI"),
   (int(MODIFIER_CONTROL), "SDL_KMOD_CTRL"),
   (int(MODIFIER_SHIFT), "SDL_KMOD_SHIFT"),
   (int(MODIFIER_ALT), "SDL_KMOD_ALT"),
