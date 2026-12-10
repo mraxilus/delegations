@@ -20,8 +20,9 @@
 ##   Rejected: list of directories with no suite, which leaves prose of listed project read by
 ##     nothing.
 ##   Cost: bare `knoller` command knows no list, so it drops `a` of lojban from comment of listed
-##       project, and reads `gy.` of lojban as end of sentence; delegate of that project runs
-##       `koch fix` instead.
+##       project, and reads its outline by sentences of English, where lojban line below line of
+##       no closing mark continues, `.i` line among them; delegate of that project runs `koch fix`
+##       instead.
 ##   Cost: entry demanding no suite gives no finding where tree lacks its suite, so suite could
 ##     go unseen; entry demands suite once project holds it, as
 ##     `curator/audit/tests/suites/test_prose_own.nim` holds.
