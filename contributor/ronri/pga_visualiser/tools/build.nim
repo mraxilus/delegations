@@ -22,6 +22,8 @@
 ##   | assets   | fetch vendored font faces page embeds, and verify each against its pin |
 ##   | head     | hold library's pin to head of its repository; finding where head moved |
 ##   | system   | print system packages build needs, one per line, for caller to install |
+##   | endian   | run C suite on big-endian host: cross-compile it for s390x, run it     |
+##   |          | under QEMU                                                             |
 ##   | clean    | remove `build`, `binaries` and `nimcache`                              |
 ##   |----------|------------------------------------------------------------------------|
 ##   Everything lands under `build/`, which root `.gitignore` covers at any depth.
@@ -39,6 +41,7 @@
 ##   Cost: `web` needs node and npm alongside Nim; `assets` and `browser`, and `drive`
 ##     through both, need network on cold tree and none on warm one.
 ##   Cost: `assets` and `web` need `sha256sum`, for reason `digestOf` gives.
+##   Cost: `endian` needs network on cold tree, and cross compiler and QEMU that `system` names.
 ##   Cost: `desktop` needs system libraries `PACKAGES_SYSTEM` names, and network on cold tree: it
 ##     fetches SDL3 and Dear ImGui itself, and refuses to build against wrong version of either.
 ##   Cost: `driven` needs display; it borrows Xvfb where environment names none.
@@ -243,6 +246,9 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("zlib1g-dev", "deflate and CRC PNG export in `src/desktop/image.nim` writes"),
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
     ("libgl1-mesa-dri", "software GL those headless runs render through"),
+    ("dpkg", "`dpkg-deb`, which unpacks zlib of s390x that `endian` links against"),
+    ("gcc-s390x-linux-gnu", "cross compiler `endian` builds C suite with, for big-endian s390x"),
+    ("qemu-user", "`qemu-s390x`, which runs that suite on big-endian host `endian` emulates"),
   ]
     ## List system packages build needs present before it runs, with what each is for
     ##   (CONTRIBUTOR.md, "System dependencies"). Nim packages are in nimble file and pinned
@@ -257,7 +263,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   -- only SDL2 -- so SDL3 is built and installed from source too. Both are pinned to
     ##   commit rather than to package manager; see `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<declare|types|web|mockup|drive|desktop|driven|assets|head|system|clean>\n"
+      "<declare|types|web|mockup|drive|desktop|driven|assets|head|system|endian|clean>\n"
     ## Hold text printed on usage error.
 
 
@@ -1008,6 +1014,70 @@ proc clean() =
 
 
 
+#[ Big-Endian Host ]#
+
+const  #  Pin zlib of s390x, and name where big-endian products land.
+  URL_ZLIB_BIG_ENDIAN = "https://ports.ubuntu.com/ubuntu-ports/pool/main/z/zlib/"
+    ## Name pool of Ubuntu ports that carries zlib built for s390x.
+  PACKAGES_ZLIB_BIG_ENDIAN = [
+    ("zlib1g_1.3.dfsg-3.1ubuntu2.3_s390x.deb",
+      "565bbccebe897dabd1a5f6fb2eaa3a35574406da2451565ce10860abb2f04060"),
+    ("zlib1g-dev_1.3.dfsg-3.1ubuntu2.3_s390x.deb",
+      "30f56b104808839b435e777c9a0adccdbdbb8e6428dd28d84368ea08ac77c7d3"),
+  ]
+    ## Pin zlib C suite links on big-endian host, by file and SHA-256 that ports index gives.
+    ##   Unpacked under `build/` and never installed, so apt adds no architecture to machine.
+    ##   Same release as `zlib1g-dev` of Ubuntu 24.04 for amd64, so headers host holds match.
+  BUILD_BIG_ENDIAN = BUILD / "big_endian"  ## Name directory big-endian products land in.
+
+
+proc digestFile(path: string): string =
+  ## Read SHA-256 of file, as `sha256sum` prints it; empty where file is absent or unread.
+  if not fileExists(path): return ""
+  let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
+  if code != 0: return ""
+  output.split(' ')[0]
+
+
+proc endian() =
+  ## Run C suite on big-endian host: cross-compile it for s390x, then run it under QEMU.
+  ##   Scene file is little-endian by rule, so only big-endian host reaches its byte swap.
+  ##     PNG and GIF encoders write fixed byte orders too, and whole suite holds them alike.
+  ##   s390x because Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
+  ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
+  ##   Cost: measured once, 2026-12-10: compile 36 s, then 2 min 45 s under QEMU 8.2.2.
+  ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
+  let root = BUILD_BIG_ENDIAN / "root"
+  createDir root
+
+  # Fetch each package once, and refuse any byte its pin does not name.
+  for (name, digest) in PACKAGES_ZLIB_BIG_ENDIAN:
+    let path = BUILD_BIG_ENDIAN / name
+    if digestFile(path) != digest:
+      run("curl", [
+        "--fail", "--silent", "--show-error", "--output", path, URL_ZLIB_BIG_ENDIAN & name,
+      ])
+    if digestFile(path) != digest:
+      raise newException(
+        OSError,
+        "Package `" & name & "` is not what its pin names; got `" & digestFile(path) & "`.",
+      )
+    run("dpkg-deb", ["-x", path, root])
+
+  # Cross-compile whole C suite for s390x, against zlib just unpacked.
+  run("nim", [
+    "c", "--hints:off", "-d:testing", "--cpu:s390x", "--os:linux",
+    "--gcc.exe:s390x-linux-gnu-gcc", "--gcc.linkerexe:s390x-linux-gnu-gcc", "--passL:-static",
+    "--passL:-L" & root / "usr" / "lib" / "s390x-linux-gnu",
+    "--nimcache:" & BUILD_BIG_ENDIAN / "nimcache", "-o:" & BUILD_BIG_ENDIAN / "test_4d",
+    "tests" / "test_4d.nim",
+  ])
+
+  # Run suite on big-endian host; `run` raises where any test fails.
+  run("qemu-s390x", [BUILD_BIG_ENDIAN / "test_4d"])
+
+
+
 #[ Library Head ]#
 
 proc git(arguments: openArray[string]): (string, int) =
@@ -1068,6 +1138,7 @@ proc main(): int =
     of "assets": assets()
     of "head": head()
     of "system": system()
+    of "endian": endian()
     of "clean": clean()
     else:
       stderr.write USAGE
