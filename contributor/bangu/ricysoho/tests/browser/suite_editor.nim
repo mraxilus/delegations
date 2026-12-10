@@ -191,14 +191,18 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa bridi poi le selbri be ke'a cu ponse lo sumti pe zo be .e zo bei to `#1256` toi
   TEXT_BAJRA = "lo sutra bajra be lo tumla cu klama"
     ## pa sumti poi le tertau be le tanru be ke'a cu ponse pa sumti pe zo be to `#1256` toi
-  TEXT_DU = "mi du do"  ## pa bridi poi le selbri be ke'a cu ponse no glico selci'a
+  TEXT_DU = "mi du do"  ## pa bridi poi le selbri be ke'a cu cmavo be `GOhA`
+  TEXT_ME = "mi me la djan."  ## pa bridi poi le selbri be ke'a cu ponse no glico selci'a
+  TEXT_LINKED_TAGGED = "lo pendo be ca lo prulamdei cu klama"
+    ## pa sumti poi le selbri be ke'a cu ponse pa sumti pe zo be poi tcita lidne ke'a
+    ##   .i ri zvati no stuzi be le selbri to `CLL 5.7` toi
   TEXT_GIHO_LINKED = "mi sipna gi'o pendo be do"
     ## pa bridi poi le remoi selbri be ke'a cu ponse pa sumti pe zo be to `#1256` toi
   TEXT_SE_DESCRIBED = "mi viska lo se zdani be do"
     ## pa sumti poi le selbri be ke'a cu ponse zo se .e pa sumti pe zo be to `#1256` toi
-  TEXTS_LINKED = [TEXT_BAJRA, TEXT_DU, TEXT_GIHO_LINKED, TEXT_SE_DESCRIBED, TEXT_PENDO, TEXT_MELBI,
-      TEXT_TAVLA]
-    ## lo selci'a poi zo be .a lo kunti selci'a cu galfi le cmene be lo linji be ke'a to `#1256` toi
+  TEXTS_LINKED = [TEXT_BAJRA, TEXT_DU, TEXT_ME, TEXT_GIHO_LINKED, TEXT_SE_DESCRIBED,
+      TEXT_LINKED_TAGGED, TEXT_PENDO, TEXT_MELBI, TEXT_TAVLA]
+    ## lo selci'a poi zo be .a pa cmavo selbri cu galfi le cmene be lo linji be ke'a to `#1256` toi
   PARAGRAPHS_LONG = [("eliogabalus", 9), ("eliogabalus", 19), ("eliogabalus", 22),
       ("lo jbobau", 20)]
     ## le prosa .e le namcu be lo ju'agri pe `PARAGRAPHS_WIKIPEDIA` poi le cipra cu jarco ke'a
@@ -281,8 +285,14 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
         "run › ● x1 runner ● x2 surface ○ x3 limbs ○ x4 gait"),
       (TEXT_BAJRA, Category.Tanru, "bajra", "fast run",
         "fast run › ● x1 runner ● x2 surface ○ x3 limbs ○ x4 gait"),
-      (TEXT_DU, Category.Bridi, "du", "claim › ●●", "claim › ● x1 ● x2"),
-      (TEXT_DU, Category.Selbri, "du", "", "● x1 ● x2"),
+      (TEXT_DU, Category.Bridi, "du", "claim › same identity as › ●●",
+        "claim › same identity as › ● x1 ● x2"),
+      (TEXT_DU, Category.Selbri, "du", "same identity as", "same identity as › ● x1 ● x2"),
+      (TEXT_ME, Category.Bridi, "me", "claim › ●", "claim › ● x1"),
+      (TEXT_ME, Category.Selbri, "me", "", "● x1"),
+      (TEXT_LINKED_TAGGED, Category.Linked, "be", "of friend", ""),
+      (TEXT_LINKED_TAGGED, Category.Selbri, "pendo", "friend › ●○",
+        "friend › ● x1 friend ○ x2 experiencer"),
       (TEXT_GIHO_LINKED, Category.Selbri, "pendo", "friend › ●●",
         "friend › ● x1 friend ● x2 experiencer"),
       (TEXT_SE_DESCRIBED, Category.Selbri, "zdani", "nest › ●●",
@@ -308,9 +318,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   DOTTED_LEAST = 20
     ## jdice lo traji cmalu klani be lo bridi poi jarco le sinxa be ro stuzi be vo'a
     ##   .i `IX.3` cu cpedu ri
-  LINKED_LEAST = 8
+  LINKED_LEAST = 9
     ## jdice lo traji cmalu klani be lo linji pe zo be poi jarco le selci'a be vo'a to `#1256` toi
-    ##   .i xa jufra pe `TEXTS_LINKED` .e re jufra pe `TEXTS_HELD` cu ponse zo be
+    ##   .i ze jufra pe `TEXTS_LINKED` .e re jufra pe `TEXTS_HELD` cu ponse zo be
   PLACED_LEAST = 5
     ## jdice lo traji cmalu klani be lo linji poi zo be cu rinka lo nu ri simsa pa bridi
     ##     to `#1256` toi
@@ -556,6 +566,30 @@ func isShownAbove(model: Model, bar: int): bool =
     bridi = model.bars[bridi].parent
   bridi >= 0 and Category(model.bars[bridi].category) == Category.Bridi and
       model.selbriFirst(bridi) == some(selbri)
+
+
+func textBar(model: Model, bar: int): string =
+  ## dunda ro valsi pe le linji `bar` ta'i le porsi
+  for i in model.bars[bar].first..min(model.bars[bar].last, model.words.high):
+    if result.len > 0: result.add ' '
+    result.add $model.words[i].spoken
+
+
+func numbersNameless(model: Model, chosen: seq[string], bar: int): seq[string] =
+  ## dunda ro namcu be lo stuzi poi pa se cuxna selci'a ne'i le bridi be le linji `bar` cu jarco
+  ##     ke'a sepi'o no cmene to `#1256` toi
+  ##   .i mu'u `x1` pe `● x1 ● x2` pe zo du
+  var bridi = bar
+  while bridi >= 0 and Category(model.bars[bridi].category) != Category.Bridi:
+    bridi = model.bars[bridi].parent
+  let span = if bridi >= 0: model.bars[bridi].first..model.bars[bridi].last
+    else: 0..model.words.high
+  for k, other in model.bars:
+    if other.first notin span or other.last notin span: continue
+    let words = chosen[k].split(' ')
+    for i, word in words:
+      if word.len == 2 and word[0] == 'x' and word[1] in '1'..'9' and word notin result and
+          (i == words.high or words[i+1] in [DOT_FILLED, DOT_UNSAID]): result.add word
 
 
 func headBefore(model: Model, bar, last: int): Option[int] =
@@ -1443,11 +1477,14 @@ proc runSuite() {.async.} =
       @TEXTS_LINKED & paragraphs:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
-    let model = current()
+    let
+      model = current()
+      chosen = toSeq(0..<model.bars.len).mapIt(labelChosen(it))
     for k, bar in model.bars:
       let
         category = Category(bar.category)
         role = $LESSON_KIND[category].lojban
+        context = (if text.len > 30: text[0..29] & "…" else: text) & " / " & model.textBar(k)
       if model.isSplit(k):
         let
           inner = toSeq(0..<model.bars.len).filterIt(model.bars[it].parent == k and
@@ -1463,7 +1500,7 @@ proc runSuite() {.async.} =
             names.allIt((let name = it; numbers.anyIt((it & " " & name).isPlace))) and
             numbers.allIt((let number = it; names.anyIt((number & " " & it).isPlace))))),
             "tag of FA names each different number once, each a place, and its sumti name of " &
-            "each place alone: " & text & ", " & labelAt(k) & ", " & labelAt(inner[0])
+            "each place alone: " & context & ", " & labelAt(k) & ", " & labelAt(inner[0])
         inc tags_checked
         inc places_checked
         continue
@@ -1474,15 +1511,15 @@ proc runSuite() {.async.} =
       case category
       of Category.Tanru:
         expectThat label.len > 0 and label != role and not label.isPlace and not label.isDotted,
-            "tanru names gloss of its parts: " & text & ", " & label
+            "tanru names gloss of its parts: " & context & ", " & label
         inc tanru_checked
       of Category.Tail:
-        expectThat label == role, "bar of tail names its role: " & text & ", " & label
+        expectThat label == role, "bar of tail names its role: " & context & ", " & label
       of Category.Unit:
         let is_placed = is_linked and not model.isShownAbove(k)
         expectThat (if is_placed: label.isDotted else: label == role),
             "tanru unit names its gloss and dots where be joins it and no bridi shows its " &
-            "places, and else its role: " & text & ", " & label
+            "places, and else its role: " & context & ", " & label
         if is_placed: inc placed_checked
       of Category.Linked:
         let
@@ -1493,43 +1530,50 @@ proc runSuite() {.async.} =
         if is_role and english.contains({'(', '['}): continue
         let gloss = if is_role: glossFirst(english) else: parent.split(MARK_KIND)[0]
         expectThat label == "of " & gloss and gloss.len > 0,
-            "be names of and gloss of word that it joins: " & text & ", " & label & ", " & parent
+            "be names of and gloss of word that it joins: " & context & ", " & label & ", " & parent
         inc linked_checked
       of Category.Bridi:
-        let moods = [$Mood.Claim, $Mood.Question, $Mood.Command]
-        expectThat label == role or label.split(MARK_KIND)[0] in moods or label.isDotted,
-            "bridi names its kind or its dots, and else its role: " & text & ", " & label
+        let
+          moods = [$Mood.Claim, $Mood.Question, $Mood.Command]
+          selbri = model.selbriFirst(k)
+        expectThat label == role or label.split(MARK_KIND)[0] in moods or label.isDotted or
+            (selbri.isSome and label == labelAt(selbri.get)),
+            "bridi names its kind or its dots, or gloss of its selbri where no place is known, " &
+            "and else its role: " & context & ", " & label
         if label.isDotted: inc dotted
       of Category.Selbri, Category.Tag, Category.Tagged, Category.Number:
         let is_placed = is_linked and not model.isShownAbove(k)
         expectThat label == role or (not label.isPlace and label.isDotted == is_placed),
             "selbri, tag and number name their gloss with no dots, or their role, and selbri " &
-            "that be joins shows dots where no bridi shows its places: " & text & ", " & label
+            "that be joins shows dots where no bridi shows its places: " & context & ", " & label
         if is_placed: inc placed_checked
         let english = englishAt(bar.first)
         if category != Category.Selbri or bar.first != bar.last or english.len == 0 or
             english.contains({'(', '['}): continue
         expectThat label == glossFirst(english),
-            "selbri of one word names first gloss of its word: " & text & ", " & label & ", " &
+            "selbri of one word names first gloss of its word: " & context & ", " & label & ", " &
             english
         inc glossed_checked
       of Category.Abstraction:
         expectThat some(label) == nounAbstraction($model.words[bar.first].spoken),
-            "abstraction names its kind: " & text & ", " & label
+            "abstraction names its kind: " & context & ", " & label
       of Category.Clause:
         expectThat label == role or (label.len > 0 and ' ' notin label),
-            "clause names first word of its gloss, or its role: " & text & ", " & label
+            "clause names first word of its gloss, or its role: " & context & ", " & label
       of Category.Free:
         expectThat label == role or $model.words[bar.first].gloss == "COI",
-            "free bar names gloss only after COI, and else its role: " & text & ", " & label
+            "free bar names gloss only after COI, and else its role: " & context & ", " & label
       of Category.Sumti:
         if label == role or model.isSplit(bar.parent): continue
         let is_modal = bar.parent >= 0 and
             Category(model.bars[bar.parent].category) == Category.Tagged and
             toSeq(model.bars[bar.parent].first ..< bar.first).anyIt(
               $model.words[it].gloss == "BAI")
-        expectThat label.isPlace or (is_modal and not label.isDotted),
-            "sumti names its place, place of its BAI, or else its role: " & text & ", " & label
+        let nameless = model.numbersNameless(chosen, k)
+        expectThat label.split(" · ").allIt(it.isPlace or it in nameless) or
+            (is_modal and not label.isDotted),
+            "sumti names its place, or its number where no name exists, place of its BAI, or " &
+            "else its role: " & context & ", " & label
         if label.isPlace: inc places_checked
   expectThat places_checked >= PLACES_LEAST,
       "sumti that name their place meet floor: " & $places_checked
