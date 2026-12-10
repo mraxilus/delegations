@@ -287,7 +287,7 @@ const LUT_INK_BY_ROLE*: array[Role, Ink] = [
   ##   `mesh.Ink` offers five assignable inks.
   ##     Four go to kinds of *body* and fifth to everything derived: line and disc are
   ##     told apart by shape, while two dots need hue.
-  ##   Which body gets which was settled by `tools/check_palette`.
+  ##   Which body gets which follows palette floors, which `test_mesh.nim` holds.
   ##     `Olive` is darkest ink and on *body* disappears, so it goes on derived side,
   ##     forcing bodies onto `Rose`, `Copper`, `Jade`, `Cobalt`.
   ##     `Jade`/`Cobalt` is palette's one declared exception (3.7 under tritanopia), so it

@@ -692,10 +692,10 @@ const LUT_RGBA_BY_INK: array[Ink, Rgba] = [
   Ink.Jade: Rgba(red: 0.133, green: 0.655, blue: 0.478, alpha: 1.0),
   Ink.Cobalt: Rgba(red: 0.357, green: 0.565, blue: 0.780, alpha: 1.0),
 ]  ## Map palette index to colour: five assignable hues, magenta `Invalid` held out of run.
-  ##   Held to floors `REQUIREMENTS.md` states by `tools/check_palette`, which reads this
-  ##   table itself: typical vision, red-green deficiency, tritanopia, and every hue
-  ##   against `Invalid` and each axis.
-  ##     One declared exception, `Jade`/`Cobalt` under tritanopia, argued in that tool.
+  ##   Held to floors record states by `test_mesh.nim`, which reads this table itself:
+  ##   typical vision, red-green deficiency, tritanopia, and every hue against `Invalid`
+  ##   and each axis.
+  ##     One declared exception, `Jade`/`Cobalt` under tritanopia, argued in record.
   ##   Every assignable hue is held clear of `Invalid`: fine as categorical peer is not
   ##   fine once magenta means wrong, and blue and magenta converge under deuteranopia.
   ##   Do not fill remaining arc back to eight: seven-hue set measured two greens
