@@ -246,9 +246,6 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("zlib1g-dev", "deflate and CRC PNG export in `src/desktop/image.nim` writes"),
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
     ("libgl1-mesa-dri", "software GL those headless runs render through"),
-    ("dpkg", "`dpkg-deb`, which unpacks zlib of s390x that `endian` links against"),
-    ("gcc-s390x-linux-gnu", "cross compiler `endian` builds C suite with, for big-endian s390x"),
-    ("qemu-user", "`qemu-s390x`, which runs that suite on big-endian host `endian` emulates"),
   ]
     ## List system packages build needs present before it runs, with what each is for
     ##   (CONTRIBUTOR.md, "System dependencies"). Nim packages are in nimble file and pinned
@@ -1028,6 +1025,13 @@ const  #  Pin zlib of s390x, and name where big-endian products land.
     ## Pin zlib C suite links on big-endian host, by file and SHA-256 that ports index gives.
     ##   Unpacked under `build/` and never installed, so apt adds no architecture to machine.
     ##   Same release as `zlib1g-dev` of Ubuntu 24.04 for amd64, so headers host holds match.
+  PACKAGES_SYSTEM_BIG_ENDIAN = [
+    ("dpkg", "dpkg-deb", "unpack zlib of s390x that suite links against"),
+    ("gcc-s390x-linux-gnu", "s390x-linux-gnu-gcc", "cross-compile C suite for big-endian s390x"),
+    ("qemu-user", "qemu-s390x", "run that suite on big-endian host it emulates"),
+  ]
+    ## List system packages `endian` alone needs, with program each gives and what for.
+    ##   Kept out of `PACKAGES_SYSTEM`, so CI installs no cross compiler that no runner runs.
   BUILD_BIG_ENDIAN = BUILD / "big_endian"  ## Name directory big-endian products land in.
 
 
@@ -1049,6 +1053,13 @@ proc endian() =
   ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
   let root = BUILD_BIG_ENDIAN / "root"
   createDir root
+
+  # Name each program missing, and package that gives it, before any fetch.
+  for (package, program, _) in PACKAGES_SYSTEM_BIG_ENDIAN:
+    if findExe(program).len == 0:
+      raise newException(
+        OSError, "Program `" & program & "` is missing; install package `" & package & "`."
+      )
 
   # Fetch each package once, and refuse any byte its pin does not name.
   for (name, digest) in PACKAGES_ZLIB_BIG_ENDIAN:
