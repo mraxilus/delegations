@@ -340,6 +340,9 @@ const  # ro cmene .e ro batke
   MARK_KIND* = " › "
     ## le sinxa poi fendi le klesi be pa jufra .e le selbri to `#1256` toi
     ##   .i le sinxa po'u `·` cu simsa pa sinxa be pa stuzi
+  MARK_PLACES* = MARK_KIND
+    ## le sinxa poi fendi le selci'a .e le sinxa be ro stuzi mu'u `see › ●●○` to `#1256` toi
+    ##   .i le jatna cu cuxna le sinxa pe `MARK_KIND` ji'a
 
 
 

@@ -869,18 +869,19 @@ proc mood(model: Model, bridi: int): Mood =
 
 
 func kinded(kind, text: string): string =
-  ## jmina le klesi be pa jufra pu le selci'a be le bridi mu'u `claim › see ●●○` to `#1256` toi
+  ## jmina le klesi be pa jufra pu le selci'a be le bridi mu'u `claim › see › ●●○` to `#1256` toi
   ##   .i lo kunti klesi cu sinxa pa bridi poi pagbu pa drata linji
   if kind.len == 0: text elif text.len == 0: kind else: kind & MARK_KIND & text
 
 
 proc placed(model: Model, texts: var Texts, bridi: int) =
   ## ciska le selci'a be le bridi `bridi` .e ro selbri be ri to `#1256` toi
-  ##   .i le bridi cu jarco le selci'a be le pamoi selbri .e pa sinxa ro stuzi mu'u `see ●●○`
+  ##   .i le bridi cu jarco le selci'a be le pamoi selbri .e pa sinxa ro stuzi mu'u `see › ●●○`
   ##       to `D1 b` toi
-  ##   .i pa jufra cu jmina le klesi be vo'a pu ri mu'u `claim › see ●●○` to `D3 b` toi
+  ##   .i `MARK_PLACES` cu fendi le selci'a .e le sinxa
+  ##   .i pa jufra cu jmina le klesi be vo'a pu ri mu'u `claim › see › ●●○` to `D3 b` toi
   ##   .i ro se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi ta'i le sinxa .e le namcu .e
-  ##       le cmene mu'u `see ● x1 seer ● x2 seen thing ○ x3 conditions`
+  ##       le cmene mu'u `see › ● x1 seer ● x2 seen thing ○ x3 conditions`
   ##   .i se ki'u bo no sinxa cu se rapli
   ##   .i ca lo nu no da cu se cuxna kei le bridi cu zbasu le cmene ca lo nu pixra
   ##       to `formsRest` toi
@@ -907,9 +908,9 @@ proc placed(model: Model, texts: var Texts, bridi: int) =
         if bar.isSome: names.add (found.position, bar.get, model.nameShown(found))
       let count = arity(spoken, conversions, filled)
       if count > 0:
-        let whole = gloss & " " &
+        let whole = gloss & MARK_PLACES &
             placesSpelled(LANGUAGE_SHOWN, spoken, conversions, count, filled, filled)
-        compact.add " " & dots(count, filled)
+        compact.add MARK_PLACES & dots(count, filled)
         texts.chosen[selbri] = cstring(whole)
         if at == 0:
           texts.chosen[bridi] = cstring(kinded(kind, whole))
@@ -919,11 +920,84 @@ proc placed(model: Model, texts: var Texts, bridi: int) =
     if at == 0: texts.rest[bridi] = cstring(kinded(kind, compact))
 
 
+proc spelledAlone(model: Model, texts: var Texts, bar, word: int, as_bridi: bool) =
+  ## le linji `bar` cu jarco ro stuzi be le valsi `word` ca lo nu ri se cuxna to `#1256` toi
+  ##   .i ri jarco le selci'a .e `MARK_PLACES` .e ro stuzi mu'u
+  ##       `friend › ● x1 friend ● x2 experiencer`
+  ##   .i lo se skicu be pa sumti pe `LE` cu zvati le pamoi stuzi to `#1256D5 b` toi
+  ##   .ija le cmene be ri cu se vimcu ca lo nu no da cu se cuxna
+  ##   .i va'o lo nu `as_bridi` jetnu kei le linji cu jarco le sinxa ca lo nu no da cu se cuxna
+  ##       mu'u `friend › ●●`
+  let
+    gloss = if Category(model.bars[bar].category) == Category.Unit: $model.glossTanru(bar)
+      else: model.meaning(bar)
+    spoken = $model.words[word].spoken
+    conversions = model.conversions(word)
+  var
+    filled: seq[int]
+    names: seq[(int, int, string)]
+  for found in model.places:
+    if found.head != word: continue
+    let is_referent = found.basis == ord(places.Basis.Description)
+    if not (found.basis.isBridiPlace or is_referent): continue
+    if found.position notin filled: filled.add found.position
+    let sumti = model.sumtiBar(found)
+    if is_referent: names.add (found.position, sumti.get(-1), "")
+    elif sumti.isSome: names.add (found.position, sumti.get, model.nameShown(found))
+  let count = arity(spoken, conversions, filled)
+  if count == 0: return
+  texts.chosen[bar] = cstring(gloss & MARK_PLACES &
+      placesSpelled(LANGUAGE_SHOWN, spoken, conversions, count, filled, filled))
+  if not as_bridi: return
+  let compact = gloss & MARK_PLACES & dots(count, filled)
+  texts.rest[bar] = cstring(compact)
+  texts.spellings[bar] = some(Spelling(compact: compact, kind: "", gloss: gloss, spoken: spoken,
+      conversions: conversions, count: count, filled: filled, names: names))
+
+
+proc describedPlaced(model: Model, texts: var Texts, selbri: int) =
+  ## le selbri pe pa sumti pe `LE` cu jarco ro stuzi ca lo nu ri se cuxna to `#1256D5 b` toi
+  ##   .i va'o lo nu zo be cu jorne pa sumti ri kei ri simsa pa bridi to `#1256` toi
+  let head = model.head(selbri)
+  if head.isNone or not model.places.anyIt(it.head == head.get and
+      it.basis == ord(places.Basis.Description)): return
+  model.spelledAlone(texts, selbri, head.get, as_bridi = model.places.anyIt(
+      it.head == head.get and it.basis == ord(places.Basis.Linked)))
+
+
+proc linkedPlaced(model: Model, texts: var Texts, linked: int) =
+  ## le linji pe zo be cu jarco `of` .e le selci'a be le valsi poi zo be cu jorne ke'a
+  ##     to `#1256D7 a` toi
+  ##   .i pa linji pe pa valsi poi no bridi cu jarco le stuzi be ke'a ku'o cu simsa pa bridi
+  ##   .i le pamoi stuzi be pa seltau cu kunti ki'u lo nu no sumti .e no javni cu punji da ri
+  let
+    owner = model.bars[linked].parent
+    span = model.bars[linked]
+  if owner < 0: return
+  var word = -1
+  for place in model.places:
+    if place.basis == ord(places.Basis.Linked) and place.first >= span.first and
+        place.last <= span.last:
+      word = place.head
+      break
+  if word < 0: return
+  let gloss = if Category(model.bars[owner].category) == Category.Unit: $model.glossTanru(owner)
+    else: model.meaning(owner)
+  if gloss.len > 0: texts.rest[linked] = cstring("of " & gloss)
+  if model.places.anyIt(it.head == word and it.basis == ord(places.Basis.Description)): return
+  for k, bar in model.bars:
+    if Category(bar.category) == Category.Bridi and
+        model.selbriBars(k).anyIt(model.head(it) == some(word)): return
+  model.spelledAlone(texts, owner, word, as_bridi = true)
+
+
 proc labelNames(model: Model): Texts =
   ## le selci'a be ro linji poi le se ciska cu jarco ke'a to `#1256` toi
   ##   .i ro sumti .e ro tcita pe `FA` cu ponse le se dunda be `placeNames`
   ##   .i va'o lo nu `IS_MEANING` jetnu kei ro drata linji cu ponse le se dunda be `meaning`
   ##   .i ba bo ro bridi .e ro selbri cu ponse le se dunda be `placed`
+  ##   .i ba bo ro linji pe zo be .e ro selbri pe pa sumti cu ponse le se dunda be `linkedPlaced`
+  ##       .a `describedPlaced`
   ##   .i pa linji poi ponse lo kunti selci'a cu jarco le klesi be vo'a
   let count = model.bars.len
   result = Texts(rest: model.placeNames, chosen: newSeqWith(count, cstring("")),
@@ -933,6 +1007,11 @@ proc labelNames(model: Model): Texts =
     if result.rest[k].lengthUnits == 0: result.rest[k] = cstring(model.meaning(k))
   for k, bar in model.bars:
     if Category(bar.category) == Category.Bridi: model.placed(result, k)
+  for k, bar in model.bars:
+    case Category(bar.category)
+    of Category.Linked: model.linkedPlaced(result, k)
+    of Category.Selbri, Category.Tanru: model.describedPlaced(result, k)
+    else: discard
 
 
 proc columns(model: Model, chains: seq[seq[int]], texts: Texts): JsObject =
@@ -1799,7 +1878,7 @@ proc formsRest(view: View, bridi: int): seq[string] =
     if name.len == 0 or view.labels.anyIt(it.is_alive and it.key.find(prefix) == 0 and
         it.shown.find(name) >= 0): kept.keepItIf(it != position)
   for places in [kept, newSeq[int]()]:
-    let form = kinded(spelling.kind, spelling.gloss & " " & placesSpelled(LANGUAGE_SHOWN,
+    let form = kinded(spelling.kind, spelling.gloss & MARK_PLACES & placesSpelled(LANGUAGE_SHOWN,
         spelling.spoken, spelling.conversions, spelling.count, spelling.filled, places))
     if form notin result and form != spelling.compact: result.add form
 
