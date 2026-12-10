@@ -280,14 +280,14 @@ change. It reports a suite that an entry demands and the tree lacks at that suit
 project. So a branch of that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
-any.** `koch fix` passes knoller `should_drop_articles = false` for each file of a listed project,
-and the note of each fence of that file takes the same mode. That mode drops the verb of a doc too.
-The record of knoller describes the mode as the policy of its caller, under Articles.
+any.** For a file of a listed project, `koch fix` and each note of a fence pass knoller
+`should_drop_articles` and `should_read_sentences` false. The static pass passes the second. The
+first drops the verb of a doc too. By the second, the outline reads indent alone (D3 a on #1235).
 
 - Rejected: the list in knoller, a tool for any repository, so it would hold a policy of this one.
 - Rejected: a list of directories with no suite. The prose of each such project then has no reader.
-- Cost: the bare `knoller` command knows no list, so it deletes `a` from a comment of lojban. A
-  delegate of a listed project runs `koch fix`, and not `knoller` alone.
+- Cost: the bare `knoller` command knows no list, so it deletes `a` of lojban and reads its
+  outline as English. A delegate of a listed project runs `koch fix`, not `knoller` alone.
 - Cost: an entry that demands no suite gives no finding where the tree lacks its suite. So an
   entry demands its suite once its project holds one.
 - Cost: each rules change re-stamps the record of each listed project. So it runs the suites and
@@ -303,8 +303,8 @@ The record of knoller describes the mode as the policy of its caller, under Arti
   record of the listed project gives no finding of English. In `rictadni` it gives one. A
   record that lacks its header table or a field, or a glossary that lacks a heading, still fails.
 - Verified by `suites/test_prose.nim`, `suites/test_fixes.nim` and `suites/test_audit.nim`: the
-  comment of lojban passes in Nim, cfg and TypeScript, and `koch fix` keeps its `a`. The note of
-  a fence counts no article there, and the same source elsewhere keeps each finding and each fix.
+  comment of lojban passes in Nim, cfg and TypeScript, and `koch fix` keeps its `a` and its outline.
+  The note of a fence counts neither, and the same source elsewhere keeps each finding and fix.
 - Verified by `suites/test_plan.nim`: each record of the listed project selects it, rules
   propagation selects it alone, and an importer of that project reads no record.
 - Verified by `suites/test_audit.nim`: the static pass reports an entry whose project is gone.
@@ -2877,8 +2877,8 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   of `koch fix` reads the rules that its caller passes, and `Context` carries them past
   `initContext`. So `suites/test_fixes.nim` passes every rule but one to each gate.
 
-**Koch gives knoller the facts of each file that its text does not hold.** They are the mode of
-its articles (`## Prose in its own language`), the nimble file of its project, whether it is drive
+**Koch gives knoller the facts of each file that its text does not hold.** They are its modes
+of articles and sentences (`## Prose in its own language`), its nimble file, whether it is drive
 code, and the options of its compile. Each comes from the layout or the habits of this repository,
 so knoller holds none of them. The record of knoller says what it reads from each (`Layout of a
 package` there).
