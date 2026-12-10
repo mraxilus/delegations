@@ -18,18 +18,20 @@ import std/[options, strformat]
 
 import ../simulation/[body, hold, rig, walk]
 from ../simulation/plan import Style
+from ../src/dance_ontology/measure import Radians
 from ./rig {.all.} import BANDS, SHOWN, sweptSwan
 
 
 func indexStyle(style: Style): Option[int] =
   ## Find which of `STYLES` planner went about turn by, where one is.
   ##   Exact, angle too: planner copies its style from that table, to last bit.
+  ##   Every field is compared, so field added to `Style` is compared too.
   for k, candidate in STYLES:
-    if candidate.gather == style.gather and candidate.leap == style.leap and
-        candidate.stay == style.stay and candidate.seed == style.seed and
-        float(candidate.margin) == float(style.margin) and candidate.room == style.room and
-        candidate.clearance == style.clearance and candidate.slack == style.slack:
-      return some(int(k))
+    var is_same = true
+    for a, b in fields(candidate, style):
+      when a is Radians: is_same = is_same and float(a) == float(b)
+      else: is_same = is_same and a == b
+    if is_same: return some(int(k))
 
 
 proc main() =
