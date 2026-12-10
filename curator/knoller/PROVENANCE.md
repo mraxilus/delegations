@@ -2995,7 +2995,12 @@ line by its depth, that is its step less the step of the first line of its sente
 - A line that opens in lowercase continues at any depth, after `:` and `…` too, since a claim
   opens with a capital (VI.10). So the fix moves a lowercase line at depth zero four spaces
   deeper. Line 70 of `articles.nim` of knoller at `4686e2149` stood so.
-- A line at depth zero that opens with a capital opens a claim, as a sibling of the first line.
+- A line at depth zero that opens with a capital of any script (`isCapital`) continues its sentence
+  or opens a claim. The hand alone tells which, as the Architect ruled in D1 b on #1280. Knoller
+  reports it for the hand (`isAmbiguous`), and the fix keeps it as a sibling of the first line.
+  Below `:` or `…` it opens a claim, as a list does, and takes no report. In the first paragraph of
+  a doc, a line at the step of the summary reads as part of the summary. There the one report of
+  `doc-summary` stands for it, however many lines the summary runs on.
 - Each other line continues, unless the line above ends in `:` or `…`. After those, a claim may
   open, as a list does. So a line that opens with a backtick, a bracket or a digit continues, and
   so does a capital at two spaces deep. `PRIMITIVES` and `GEONORM` of `suites/test_outlines.nim`
@@ -3005,30 +3010,35 @@ line by its depth, that is its step less the step of the first line of its sente
   on. One finding of `doc-summary` reports it, and the fix clears both.
 - Rejected: a continuation wherever the line above runs on. It reads each list after `:` as a
   continuation, and each item of a list after `;` that opens with a capital.
-- Rejected: a capital at depth zero as a continuation. A scratch program outside this repository
-  read each Nim file of the tree at `5954e25f3` outside `contributor/bangu/` through
-  `outlines.nim`, 2026-12-10. It listed 42 such lines below a line that runs on. Read by hand, 31
-  continue their sentence, most on a proper noun, as Nim, Earth or OpenGL. 11 open a claim: an
-  item of a list after `;`, a sentence that closes inside a backtick span, or a line below code.
-  A move would write each of those 11 as a continuation, which changes what the comment says.
-- Cost: a continuation at depth zero that opens with a capital stays, and the outline does not
-  report it. Where the line above it stands deeper, as a continuation does, the claim check reads
-  the claim as ended on that line. It then reports a cut, or its fix writes a period where the
-  sentence does not end. Line 245 of `compilers.nim` of knoller at `d01ed48bc` shows that period.
-  So the hand moves each such line of knoller, as in `chain.nim`, `compilers.nim` and `form.nim`.
+- Rejected: a fix that moves a capital at depth zero as a continuation (D1 c on #1280). A scratch
+  program outside this repository read each Nim file of the tree at `5954e25f3` outside
+  `contributor/bangu/` through `outlines.nim`, 2026-12-10. It listed 42 such lines below a line that
+  runs on. Read by hand, 31 continue their sentence, most on a proper noun, as Nim, Earth or OpenGL.
+  11 open a claim: an item of a list after `;`, a sentence that closes inside a backtick span, or a
+  line below code. A move would write each of those 11 as a continuation, which changes what the
+  comment says.
+- Cost: a continuation at depth zero that opens with a capital stays until the hand moves it.
+  Where the line above it stands deeper, as a continuation does, the claim check reads the claim
+  as ended on that line. It then reports a cut, or its fix writes a period where the sentence does
+  not end. Line 245 of `compilers.nim` of knoller at `d01ed48bc` shows that period. Knoller holds
+  no such line, since the check below reports none in `curator/knoller`.
 - Cost: a continuation at two spaces that opens with no lowercase below `:` or `…` reads as a
   nuance, and stays there.
-- Verified by `suites/test_outlines.nim`, tests of continuation: their cases quote
+- Verified by `suites/test_outlines.nim`, tests of continuation. Their cases quote
   `pga/operators.nim` of the PGA library at `3d9696e`, and `articles.nim` and `wrapping.nim` of
-  knoller at `4686e2149`. Each case names its cut.
-- Verified by breaks, 2026-12-10. One edit of `outlines.nim` breaks one condition of
-  `isContinuation` or `isSentenceEnd`, or one step of `outline` that places a continuation or
-  reads the mode. For each such break, `nim c -r tests/suites/test_outlines.nim` fails a test.
+  knoller at `4686e2149`. A case of a capital quotes `image.nim` of `pga_visualiser` at `85ff80641`.
+  Each case names its cut.
+- Verified by breaks, 2026-12-10. Each break is one edit of `outlines.nim`. It breaks one condition
+  of `isContinuation`, `isAmbiguous`, `isCapital` or `isSentenceEnd`, or one step of `outline`. That
+  step places a continuation, reports a capital or reads the mode. For each such break,
+  `nim c -r tests/suites/test_outlines.nim` fails a test.
 - Verified by `knoller --check --form:line --rules:doc-outline,doc-summary` over the folders that
   `ls -d contributor/*/* curator/*` lists outside `contributor/bangu/`, and `koch.nim`, with
-  knoller built at `19c1af317`, 2026-12-10. It gives 12,448 reports of `doc-outline`, 867 of them
-  for the hand, and none of `doc-summary`. Of 40 moves drawn at random with seed 1235, each
-  continues its sentence, read by hand.
+  knoller built at `46240cbc4`, 2026-12-10. It gives 12,486 reports of `doc-outline`, 906 of them
+  for the hand, and none of `doc-summary`. Knoller built at its parent gives 39 fewer, each for
+  the hand. They are the 42 lines of the scratch program above, less the 3 of knoller.
+- Verified by hand: of 40 moves drawn at random with seed 1235 from the same check with knoller
+  built at `19c1af317`, each continues its sentence.
 - No check of `koch check` reads this rule yet. The static pass reads the summary alone, and the
   outline waits with step 4 of #443 (`prose.nim` of `curator/audit`).
 - The fixer sets each line two or four spaces past where the text of its parent starts, as the
