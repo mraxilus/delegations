@@ -1033,7 +1033,7 @@ const  #  Pin zlib of s390x, and name where big-endian products land.
   BUILD_BIG_ENDIAN = BUILD / "big_endian"  ## Name directory big-endian products land in.
 
 
-proc digestFile(path: string): string =
+proc digest(path: string): string =
   ## Read SHA-256 of file, as `sha256sum` prints it; empty where file is absent or unread.
   if not fileExists(path): return ""
   let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
@@ -1060,16 +1060,16 @@ proc endian() =
       )
 
   # Fetch each package once, and refuse any byte its pin does not name.
-  for (name, digest) in PACKAGES_ZLIB_BIG_ENDIAN:
+  for (name, digest_pinned) in PACKAGES_ZLIB_BIG_ENDIAN:
     let path = BUILD_BIG_ENDIAN / name
-    if digestFile(path) != digest:
+    if digest(path) != digest_pinned:
       run("curl", [
         "--fail", "--silent", "--show-error", "--output", path, URL_ZLIB_BIG_ENDIAN & name,
       ])
-    if digestFile(path) != digest:
+    if digest(path) != digest_pinned:
       raise newException(
         OSError,
-        "Package `" & name & "` is not what its pin names; got `" & digestFile(path) & "`.",
+        "Package `" & name & "` is not what its pin names; got `" & digest(path) & "`.",
       )
     run("dpkg-deb", ["-x", path, root])
 
