@@ -123,6 +123,14 @@ const  #  TODO: Document.
       "    # where hand marked split, which then stays one group to line (X.3).\n"
     ## Quote lines 355 and 356 of `src/knoller/wrapping.nim` of knoller at `4686e2149`: line 356
     ##     continues its sentence at its step.
+  IMAGE =
+      "## Encode framebuffer readback as PNG file.\n##\n" &
+      "## PNG is written out by hand rather than pulled in as image library.\n" &
+      "##   Format below compression is four length-tagged chunks.\n" &
+      "##   Deflate and CRC come from zlib, codec worth depending on, already present wherever\n" &
+      "##   OpenGL is.\n"
+    ## Quote lines 1 to 6 of `src/desktop/image.nim` of `pga_visualiser` at `85ff80641`: line 6
+    ##     continues its sentence at its step, on proper noun.
 
 
 func nuance(spaces: int): string =
@@ -137,6 +145,15 @@ func continuation(step, start, spaces: int): string =
   "line that continues sentence indents four spaces past where its sentence's text starts; got `" &
       $step & "` spaces after `#`, sentence's text at `" & $start & "`; expect `" & $spaces &
       "`; help: indent the line four spaces past where the text of its sentence starts"
+
+
+func capital(text: string, step: int, marker = "#"): string =
+  ## Read short text of line opening with capital at step of sentence that runs on: its text, step
+  ##     and marker, with help.
+  "line that opens with capital at step of sentence that runs on continues it four spaces " &
+      "deeper, or opens claim below end of that sentence; got `" & text & "` at `" & $step &
+      "` spaces after `" & marker & "`; help: indent the line four spaces past where the text " &
+      "of its sentence starts, or end that sentence on the line above"
 
 
 func fixed(source: string, should_read_sentences = true): string =
@@ -275,7 +292,6 @@ suite "Outlines":
       check given.fixed == moved
       check moved.isSettled
     for kept in [
-      "# Fit one thing for\n# Nim users.\n",  # capital opens claim (VI.10)
       "# Fit one thing.\n# other thing.\n",  # sentence end opens claim; claim check cuts it
       "# Fit options:\n# - one,\n# - two.\n",  # bullet opens claim
       "# Fit in two steps:\n# `first`, then rest.\n",  # claim may open after `:`
@@ -283,6 +299,60 @@ suite "Outlines":
     ]:
       checkpoint kept
       check kept.isSettled
+
+
+  test "capital at step of first line of sentence that runs on stays for hand, and reports":
+    # Ruling `D1 b` of #1280: such line continues its sentence, as on proper noun, or opens claim,
+    #     as item of list after `;` does, and hand alone tells which.
+    #   Case as found: line 6 of `image.nim` of `pga_visualiser` (`IMAGE`), and lines 9 and 11 of
+    #       `sums_exact.nim` of `curator/audit`, items after `;`, among 42 such lines outside
+    #       `bangu` at `5954e25f3`.
+    #   Domain: paragraph of doc, nuance of doc and of `#` comment, `#` comment, line below
+    #       continuation, item after `;` and capital outside ASCII report; `:`, `…`, sentence end,
+    #       bullet, line shallower than its sentence, summary that runs on over two lines or three,
+    #       which reports so already, and own language, where indent alone decides, report none.
+    check checkOutlines("a.nim", IMAGE).mapIt((it.line, it.rule, it.brief)) == @[
+      (6, Rule.OutlineDoc, capital("OpenGL is.", 3, "##")),
+    ]  # line 6 of `image.nim`
+    check IMAGE.fixed == IMAGE  # hand alone tells continuation from claim
+    check fixOutlines("a.nim", IMAGE).fixed.len == 0
+    for (given, text, step) in [
+      ("# Fit one thing for\n# Nim users.\n", "Nim users.", 1),  # `#` comment
+      ("# Fit.\n#   Nuance for\n#   Nim users.\n", "Nim users.", 3),  # nuance
+      ("# Fit and\n#     other for\n# Nim users.\n", "Nim users.", 1),  # below continuation
+      ("# Fit:\n#   Finite rounds;\n#   NaN stays.\n", "NaN stays.", 3),  # item after `;`
+      ("# Fit one thing for\n# Émile users.\n", "Émile users.", 1),  # capital outside ASCII
+    ]:
+      checkpoint given
+      check checkOutlines("a.nim", given).mapIt((it.line, it.rule, it.brief)) == @[
+        (given.count('\n'), Rule.OutlineDoc, capital(text, step)),
+      ]
+      check given.fixed == given
+    let
+      paragraph = "## Do.\n##\n## Paragraph for\n## Nim users.\n"
+      nuance = "proc f() =\n  ## Do.\n  ##   Nuance for\n  ##   Nim users.\n  discard\n"
+    check checkOutlines("a.nim", paragraph).mapIt((it.line, it.brief)) == @[
+      (4, capital("Nim users.", 1, "##")),
+    ]  # summary step, past first paragraph
+    check checkOutlines("a.nim", nuance).mapIt((it.line, it.brief)) == @[
+      (4, capital("Nim users.", 3, "##")),
+    ]  # first paragraph, past summary step
+    for kept in [
+      "# Fit in two steps:\n# First this, then that.\n",  # claim may open after `:`
+      "# Fit in two steps…\n# First this, then that.\n",  # and after `…`
+      "# Fit one thing.\n# Other thing.\n",  # sentence end
+      "# Fit one thing for\n# - Nim users.\n",  # bullet opens claim
+      "# Fit.\n#   Nuance that runs\n# Other claim.\n",  # shallower than its sentence
+    ]:
+      checkpoint kept
+      check kept.isSettled
+    check "# Fit one thing for\n# Nim users.\n".isSettled(should_read_sentences = false)
+    for runs in [
+      "proc f() =\n  ## Do one thing for\n  ## Nim users.\n  discard\n",
+      "proc f() =\n  ## Do one thing for\n  ## Nim and\n  ## Go users.\n  discard\n",
+    ]:
+      checkpoint runs
+      check checkOutlines("a.nim", runs).mapIt(it.rule) == @[Rule.SummaryDoc]  # one report
 
 
   test "where comments keep their own language, indent alone tells continuation from nuance":
