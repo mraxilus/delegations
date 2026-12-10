@@ -515,12 +515,12 @@ narrates, and the length of a section does.
 
 **The header may carry a `Pruned` row that names the commit before the last prune.** The check reads
 the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the file
-itself, under `check-files` and `check`. A shallow clone leaves unread a row whose commit `HEAD`
-does not reach (#1273). Where the branch holds its base, the chain of rows from the row must reach
-the commit that the row of the base names. So it passes each prune of the base (#1208).
+itself, under `check-files` and `check`. Where the branch holds its base, the chain of rows must
+reach the commit of the base row. So it passes each prune of the base (#1208).
 
-- Koch names each row that a shallow clone leaves unread, and a wrong row passes there. CI fetches
-  every commit, so it reads each row. Rejected: a fetch in the check, which needs the network.
+- Shallow clones leave a row unread where `HEAD` reaches neither its commit nor the base's (#1273).
+- Cost: a wrong row passes there, unread, at the cut or past a bound git lacks; CI reads each one.
+- Rejected: a fetch in the check, which needs the network.
 - Rejected: a bound by ancestry alone. A later edit that keeps the row of the branch passes it,
   and its chain skips each prune of the base.
 - A branch that lacks its base takes no bound. It has lost nothing yet, and the row of the base is
@@ -529,14 +529,14 @@ the commit that the row of the base names. So it passes each prune of the base (
   project, with the stamp in its header. History is git's, and the row says where.
 - Cost: line forms, and never a Markdown parse. A heading inside an HTML comment counts, and
   front matter is not skipped. No governed provenance file carries either.
-- Cost: one `git show` and two `merge-base` for each step of the chain, and one for HEAD. A commit
-  that a shallow clone lacks passes that bound.
+- Cost: one `git show` and two `merge-base` for each step of the chain, and one for HEAD. One
+  `rev-parse` runs for each check, and a shallow clone adds one `merge-base` for each row it misses.
 - Cost: a branch that prunes lines that its base lacks, and then merges a base that pruned too,
   holds no chain that reaches both prunes. So such a branch makes its prune after the merge.
 - Verified by `suites/test_audit.nim` on a throwaway repository. After the base prunes, a row that
   a merge of the base keeps from its branch is a finding. So is a later edit that keeps that row.
   A row whose chain reaches the row of the base passes, and so does a branch that lacks its base.
-  In a clone of depth 2, a row beyond that depth is unread, and a row within it is read.
+  In a shallow clone, a row past the cut is unread, and so is one whose base row lies past it.
 
 **The log of a record follows renames where the plain log misses the row.** A move of a project
 carries its records to a new path, and a `Pruned` row may name a commit from before the move. So
