@@ -1609,8 +1609,8 @@ The couple keep their rest as a flag (`Couple.is_away`), which `build` sets as i
 reads the flag, and `wound` reads the twist of the rest from it (`restTwist`). Rejected: the rest
 read back from its twist, as `rest_twist != 0.0`, which is an exact compare of a float that stands
 for a state (issue 1068). Verified by `test_rigid.nim`, red first at build time. Each rest keeps its
-flag, and the rise is whole from the rest Face-to-back. The law holds at each wind from -0.5 to 1.5
-turns.
+flag, and the rise is whole from the rest Face-to-back. The law holds at seven winds from -0.5 to
+1.5 turns.
 
 Verified by `test_rigid.nim`. `up` is nought face to face, and one from a quarter turn away, at
 every twist up to a turn and a half. The cross-name chain at rest and the same-name chain wound to
@@ -3404,21 +3404,23 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   no check stops it.
 - IV.2: some angles of the simulation stay plain `float` (Radians of the simulation):
   - The coordinates of a plan (`plan.Plan`) hold metres and radians in one vector, since the solver
-    steps them alike. So do the bounds of `plan.initBounds`, and the rotations that `rigid.steer`,
-    `rigid.poseVector`, `rigid.turnAbout` and `rigid.turnVector` read from a plan. A rotation vector
-    is radians times an axis. An angle takes `Radians` where it leaves the plan
-    (`plan.facingChest`, `plan.placeArm`, `plan.waists`). Cost: a coordinate in radians can reach a
-    slot of metres inside the plan, and no check stops it.
+    steps them alike. So do the bounds of `plan.initBounds`. So do the rotations that `rigid.steer`
+    and `rigid.turnAbout` read from a plan, and that `rigid.poseVector` and `rigid.turnVector` write
+    into one. A rotation vector is radians times an axis. An angle takes `Radians` where it leaves
+    the plan (`plan.facingChest`, `plan.placeArm`, `plan.waists`). Cost: a coordinate in radians can
+    reach a slot of metres inside the plan, and no check stops it.
   - `shoulder.edgeTraced` writes out its crossings of degrees and radians, since compile time pays
     for each call. Through `toRadians` and `toDegrees`, `nim check` of `simulation/shoulder.nim`
-    took 1.48 s to 1.65 s, and written out it took 0.96 s to 1.24 s. That is three runs each, with
-    Nim 2.4.0, on four cores of a 2.1 GHz Xeon, on 2026-12-10. Cost: those crossings are written by
-    hand, apart from the named ones.
+    took 1.48 s to 1.89 s, and written out it took 0.96 s to 1.37 s. That is two series of three
+    pairs, with Nim 2.4.0, on four cores of a 2.1 GHz Xeon, on 2026-12-10. The named form was slower
+    in each pair. Cost: those crossings are written by hand, apart from the named ones.
   - The rig viewer (`design/rig_view.nim`) reads the angles of `design/rig.json` as plain numbers,
     and writes them in degrees by hand. Cost: an angle of the viewer can reach a slot of metres, and
     no check stops it.
   - The second reading of `suites/test_shoulder.nim` works in plain floats, so that it reads the
     edge apart from the types of the module. Cost: it converts degrees and radians by hand.
+  - `vector.linkedBy` sums four arcsines into a solid angle as plain floats, since the sum never
+    leaves the routine. Cost: an angle there can reach a slot of metres, and no check stops it.
 - IV.2: the halves at which the report reads each sweep (`readings.HALVES`) are plain `int`, where
   a count of halves is `HalfTurns`. Cost: a count of quarters in that list reads twice as far, and
   no check stops it.
@@ -3810,9 +3812,10 @@ degrees or a wind as an angle, and `toDegrees` and `toTurns` read an angle out.
 `verdicts.wholeDegrees` writes each end of a joint for the report.
 
 The engine takes radians of single precision through `rigid.asEngine`, and gives them through
-`rigid.asWorld`. These are the two doors of a vector too, so no plain float of the engine reaches a
-slot of an angle. A torque reads its angle as `float(angle)`, since a torque is newton metres and
-not an angle.
+`rigid.asWorld`. These are the two doors of a vector too. Each angle crosses through them, and so
+does each angle of a plan (`rigid.steer`, `rigid.poseVector`). So no plain float of the engine
+reaches a slot of an angle. A torque reads its angle as `float(angle)`, since a torque is newton
+metres and not an angle.
 
 **Each crossing keeps the arithmetic that the simulation had as plain float, to the last bit.**
 `toRadians` reads degrees as `x * PI / 180.0`, and a wind as `2.0 * PI * wind`. Verified by
@@ -3827,8 +3830,8 @@ side.
 
 Each other sum keeps its operations, but for two forms that give the same bits. Those are a product
 with its two factors swapped, and a half taken as a product with 0.5 (`shoulder.edgeTraced`,
-`shoulder.knotsTraced`). Verified by the record of this tree, on 2026-12-10. It wrote each recording
-as `main` holds it, but the stamps.
+`shoulder.knotsTraced`). Verified by the record of this tree, for each path that the record runs,
+on 2026-12-10. It wrote each recording as `935d227cb` holds it, but the stamps.
 
 Two exact compares of angles stay, and each says why beside it. `rigid.isLeavingCrown` takes the
 tie of a sign as leaving, and near nought either answer holds the hands alike. `design/floors.nim`
