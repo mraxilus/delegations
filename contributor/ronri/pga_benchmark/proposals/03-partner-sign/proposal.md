@@ -84,7 +84,37 @@ read, the sign is exact when every term of the operand has the same grade.
 - **Private typed steps.** Each of the two templates writes the signature of its form twice, under
   `when as_private:`, since Nim puts the export marker in the signature.
 - **No table of three operands.** The partner is cubic, so no one table of two operands holds it.
-  A table of three operands would, and the emitter reads none.
+  One table of three operands would hold it (#921D56 c). On a whole operand it spends more
+  multiplies than the two tables. On an operand of one grade it saves 1 multiply at most, and at
+  grades 2 and 3 of cga5d it spends 13 to 28 more. That table expands both steps into one cubic
+  sum, merges equal terms and drops the terms that cancel. It computes each product of a pair
+  once, as P13 does (Evidence):
+
+  | Operand        | Multiplies, two tables | Multiplies, one table |
+  |----------------|------------------------|-----------------------|
+  | cga3d, whole   | 36                     | 40 to 45              |
+  | cga4d, whole   | 108                    | 144 to 183            |
+  | cga5d, whole   | 324                    | 554 to 749            |
+  | cga5d, grade 0 | 0                      | 0                     |
+  | cga5d, grade 1 | 13                     | 13                    |
+  | cga5d, grade 2 | 34                     | 47 to 62              |
+  | cga5d, grade 3 | 34                     | 55 to 62              |
+  | cga5d, grade 4 | 13                     | 12 to 13              |
+  | cga5d, grade 5 | 1                      | 0                     |
+
+  The two tables already compute each product of a pair once, and the second table reads it for
+  each coefficient of the carrier. One table loses that reuse, and at cga5d its sum holds 957
+  cubic terms. The range comes from three ways to split each cubic term into a pair and one
+  factor. P13 keeps the order of fewer operations, which is the low end.
+
+  A split chosen for each term can spend less than the low end, but no probe counted it, and no
+  probe counted adds. Each row of one grade counts a typed form, which reads the two tables over
+  the bases of that grade alone. The C of the suite holds the typed forms of grades 1 and 2, at 13
+  and 34 multiplies. The count gives the other grades.
+- **Products of zero.** The whole partner multiplies each pair of coefficients that its tables
+  name, but an operand with a partner has one grade. So at cga5d, 229 of its 324 multiplies read a
+  factor that is zero on each operand of one grade. A typed form of one grade spends 0 to 34 of
+  them, by the table above. So a typed operand is expected to run faster, but no bench timed it.
 
 ## Open decisions
 
@@ -131,6 +161,12 @@ when IS_CONFORMAL:
 
 At cga5d the 324 multiplies of the partner are the bound of its chain: 162 for each folded table.
 At pin the partner takes 518.
+
+The count of one table of three operands is a probe outside the suites, on 2026-12-10, at commit
+`802988393`, with Nim 2.4.0. It applied this proposal on its stack and emitted the C of the suite
+at cga3d, cga4d and cga5d. It then read the terms of both steps from that C, and expanded them
+into one cubic sum. On one operand of each grade from 1 to 4 at cga5d, the read chain gives the
+value of `⊛` exactly. Its cubic sum gives that value within 10⁻¹⁴.
 
 The cost of the check is a pair of builds of this proposal, with the check and without it, on one
 machine. The bench of the project timed both, 41 runs in turn for each take, on 2026-12-08, on a
