@@ -680,7 +680,8 @@ const LUT_RGBA_BY_INK: array[Ink, Rgba] = [
   Ink.AxisY: axisTinted(Rgba(red: 0.26, green: 0.80, blue: 0.26, alpha: 1.0)),
   # Lean z axis 2.6 degrees of hue from standard blue toward violet, at same lightness and chroma.
   #   `Cobalt` then clears it by 20.4 degrees, floor 2; at standard blue it reads 17.0.
-  #   Cost: tinted axis moves 0.4 on scale of floors, fifth of step CSS Color 4 calls noticeable.
+  #   Cost: tinted axis moves 0.4 to typical vision and 0.5 under tritanopia, on scale of floors.
+  #     CSS Color 4 calls step of 2 noticeable.
   Ink.AxisZ: axisTinted(Rgba(red: 0.274, green: 0.412, blue: 0.900, alpha: 1.0)),
   Ink.Grid: Rgba(red: 0.180, green: 0.204, blue: 0.259, alpha: 1.0),
   Ink.Guide: Rgba(red: 0.286, green: 0.322, blue: 0.400, alpha: 1.0),
