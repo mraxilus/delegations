@@ -5,6 +5,177 @@
 import ./fixtures
 
 
+type  #  Define deficiency that model simulates, and reading of difference that floors name.
+  Deficiency {.pure.} = enum  ## Define full colour-vision deficiency, at severity 1.0.
+    Protanopia, Deuteranopia, Tritanopia
+  Reading {.pure.} = enum  ## Define reading of difference that palette floors name.
+    Typical,  ## Read difference as typical vision sees it.
+    RedGreen,  ## Read lesser of protanopia and deuteranopia, as record takes red-green.
+    Tritanopia,  ## Read difference under tritanopia, which record measures on its own.
+
+
+const LUT_MATRIX_BY_DEFICIENCY: array[Deficiency, array[3, array[3, float]]] = [
+  Deficiency.Protanopia: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  Deficiency.Deuteranopia: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.011820, 0.042940, 0.968881],
+  ],
+  Deficiency.Tritanopia: [
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.303900],
+  ],
+]
+  ## Map deficiency to its matrix on linear RGB, at severity 1.0.
+  ##   Machado, Oliveira and Fernandes (2009): model record names for every floor.
+  ##     Viénot (1999) puts `Jade` against `Cobalt` at 0.9 where this puts 12.7.
+
+
+const  #  Convert linear RGB into OKLab of Ottosson (2020), through its cone responses.
+  MATRIX_CONES = [
+    [0.4122214708, 0.5363325363, 0.0514459929],
+    [0.2119034982, 0.6806995451, 0.1073969566],
+    [0.0883024619, 0.2817188376, 0.6299787005],
+  ]
+  MATRIX_PERCEPTUAL = [
+    [0.2104542553, 0.7936177850, -0.0040720468],
+    [1.9779984951, -2.4285922050, 0.4505937099],
+    [0.0259040371, 0.7827717662, -0.8086757660],
+  ]
+  SCALE_PERCEPTUAL = 100.0  ## Scale OKLab by 100, so one unit is one step of record's figures.
+
+
+const  #  Name each floor of palette, as record states it (`PROVENANCE.md`, Colour palette).
+  DIFFERENCE_HUES_LEAST = 15.0  ## Keep five hues apart to typical vision, floor 1.
+  DIFFERENCE_HUES_DEFICIENT_LEAST = 6.0
+    ## Keep five hues apart under each deficiency, floor 1.
+    ##   Band of 6 to 8 is legal with secondary encoding: shape and screen position are that.
+  DIFFERENCE_EXCEPTION_LEAST = 3.7
+    ## Hold declared exception, `Jade` against `Cobalt` under tritanopia, where record took it.
+  GAP_HUE_LEAST = 20.0  ## Keep hues apart in hue, among five and against each axis, floors 1 and 2.
+  DIFFERENCE_AXES_LEAST = 4.0  ## Keep each hue off each axis under every reading, floor 2.
+  DIFFERENCE_INVALID_LEAST = 13.0  ## Keep each hue off reserved magenta under red-green, floor 3.
+  DIFFERENCE_BACKDROP_LEAST = 8.0  ## Keep furniture off backdrop to typical vision, floor 4.
+  ROUNDING_FIGURE = 0.05  ## Allow half step of one decimal, to which record gives each figure.
+  ROUNDING_CHANNEL = 0.0005
+    ## Allow half step of three places, to which `LUT_RGBA_BY_INK` gives each channel.
+    ##   Record does not say which rounding of each colour prototype read.
+    ##     `Cobalt` as `#5b90c7` puts its pair with `Invalid` at 14.44, at three places 14.46.
+
+
+const  #  Hold colours record took its figures on, so later move of palette keeps them.
+  ROSE_RECORDED = Rgba(red: 0.690, green: 0.090, blue: 0.373, alpha: 1.0)
+  COPPER_RECORDED = Rgba(red: 0.812, green: 0.451, blue: 0.275, alpha: 1.0)
+  JADE_RECORDED = Rgba(red: 0.133, green: 0.655, blue: 0.478, alpha: 1.0)
+  COBALT_RECORDED = Rgba(red: 0.357, green: 0.565, blue: 0.780, alpha: 1.0)
+  INVALID_RECORDED = Rgba(red: 0.612, green: 0.000, blue: 0.722, alpha: 1.0)
+  FIGURES_RECORDED = [
+    (a: COBALT_RECORDED, b: INVALID_RECORDED, reading: Reading.RedGreen, figure: 14.4),
+    (a: ROSE_RECORDED, b: INVALID_RECORDED, reading: Reading.RedGreen, figure: 15.2),
+    (a: JADE_RECORDED, b: COPPER_RECORDED, reading: Reading.RedGreen, figure: 7.6),
+    (a: JADE_RECORDED, b: COBALT_RECORDED, reading: Reading.Tritanopia, figure: 3.7),
+    (a: JADE_RECORDED, b: COBALT_RECORDED, reading: Reading.RedGreen, figure: 12.7),
+    (a: JADE_RECORDED, b: COBALT_RECORDED, reading: Reading.Typical, figure: 15.8),
+  ]
+
+
+func product(matrix: array[3, array[3, float]], vector: array[3, float]): array[3, float] =
+  ## Multiply vector by matrix, row by row.
+  for row in 0..2:
+    result[row] = matrix[row][0] * vector[0] + matrix[row][1] * vector[1] +
+        matrix[row][2] * vector[2]
+
+
+func toLinear(colour: Rgba): array[3, float] =
+  ## Decode encoded sRGB channels of colour into linear light.
+
+  func decoded(channel: float32): float =
+    ## Decode one channel through sRGB transfer curve.
+    let encoded = float(channel)
+    if encoded <= 0.04045: encoded / 12.92 else: pow((encoded + 0.055) / 1.055, 2.4)
+
+  [decoded(colour.red), decoded(colour.green), decoded(colour.blue)]
+
+
+func toPerceptual(linear: array[3, float]): array[3, float] =
+  ## Convert linear RGB into OKLab, scaled by `SCALE_PERCEPTUAL`.
+  let
+    cones = product(MATRIX_CONES, linear)
+    lab = product(MATRIX_PERCEPTUAL, [cbrt(cones[0]), cbrt(cones[1]), cbrt(cones[2])])
+  [SCALE_PERCEPTUAL * lab[0], SCALE_PERCEPTUAL * lab[1], SCALE_PERCEPTUAL * lab[2]]
+
+
+func seen(colour: Rgba, deficiency: Deficiency): array[3, float] =
+  ## Read colour as reader of `deficiency` sees it, in OKLab.
+  ##   Simulates on linear light, then clamps into gamut, as display would.
+  let simulated = product(LUT_MATRIX_BY_DEFICIENCY[deficiency], colour.toLinear)
+  toPerceptual([
+    clamp(simulated[0], 0.0, 1.0),
+    clamp(simulated[1], 0.0, 1.0),
+    clamp(simulated[2], 0.0, 1.0),
+  ])
+
+
+func difference(a, b: Rgba, reading: Reading): float =
+  ## Measure distance between two colours in OKLab, as reader of `reading` sees them.
+
+  func apart(p, q: array[3, float]): float =
+    ## Measure Euclidean distance between two places in OKLab.
+    sqrt((p[0] - q[0])^2 + (p[1] - q[1])^2 + (p[2] - q[2])^2)
+
+  case reading
+  of Reading.Typical: apart(a.toLinear.toPerceptual, b.toLinear.toPerceptual)
+  of Reading.RedGreen:
+    min(
+      apart(a.seen(Deficiency.Protanopia), b.seen(Deficiency.Protanopia)),
+      apart(a.seen(Deficiency.Deuteranopia), b.seen(Deficiency.Deuteranopia))
+    )
+  of Reading.Tritanopia: apart(a.seen(Deficiency.Tritanopia), b.seen(Deficiency.Tritanopia))
+
+
+func cornered(colour: Rgba, corner: int): Rgba =
+  ## Move each channel of colour half step of rounding, up or down as bits of `corner` say.
+
+  func moved(channel: float32, is_up: bool): float32 =
+    ## Move one channel down or up by `ROUNDING_CHANNEL`.
+    channel + float32(if is_up: ROUNDING_CHANNEL else: -ROUNDING_CHANNEL)
+
+  Rgba(
+    red: moved(colour.red, (corner and 1) != 0),
+    green: moved(colour.green, (corner and 2) != 0),
+    blue: moved(colour.blue, (corner and 4) != 0),
+    alpha: colour.alpha,
+  )
+
+
+func spreadRounding(a, b: Rgba, reading: Reading): float =
+  ## Measure most that rounding of both colours moves their difference.
+  ##   Walks eight corners of cube of each colour, one bit to channel, so 64 pairs.
+  ##     Expected to hold extreme: difference is near linear across one step of rounding.
+  let nominal = difference(a, b, reading)
+  for corner_a in 0..7:
+    for corner_b in 0..7:
+      let moved = difference(a.cornered(corner_a), b.cornered(corner_b), reading)
+      result = max(result, abs(moved - nominal))
+
+
+func hue(colour: Rgba): float =
+  ## Read hue of colour to typical vision, as angle in degrees of OKLab.
+  let lab = colour.toLinear.toPerceptual
+  radToDeg(arctan2(lab[2], lab[1]))
+
+
+func gapHue(a, b: Rgba): float =
+  ## Measure least angle between hues of two colours, in degrees.
+  let turn = abs(a.hue - b.hue)
+  min(turn, 360.0 - turn)
+
+
 
 suite "Mesh":
   const
@@ -1958,3 +2129,54 @@ suite "Mesh":
       check categoricalIndex(inkCycled(index)) < COUNT_INK_CATEGORICAL
     check inkCycled(0) == INK_CATEGORICAL_FIRST
     check inkCycled(COUNT_INK_CATEGORICAL) == inkCycled(0)
+
+
+  test "the measure of difference gives each figure the record took from the prototype":
+    # Prove floors below read model record read; other model reads other figures.
+    for (a, b, reading, figure) in FIGURES_RECORDED:
+      let bound = ROUNDING_FIGURE + spreadRounding(a, b, reading)
+      check abs(difference(a, b, reading) - figure) <= bound  # Colour palette.
+
+
+  test "the five hues stay apart to typical vision, in difference and in hue":
+    for index_a in 0..<COUNT_INK_CATEGORICAL:
+      for index_b in index_a + 1 ..< COUNT_INK_CATEGORICAL:
+        let (a, b) = (inkCategorical(index_a).colour, inkCategorical(index_b).colour)
+        check difference(a, b, Reading.Typical) >= DIFFERENCE_HUES_LEAST  # Floor 1.
+        check gapHue(a, b) >= GAP_HUE_LEAST  # Floor 1.
+
+
+  test "the five hues stay apart under each deficiency, past one declared exception":
+    for index_a in 0..<COUNT_INK_CATEGORICAL:
+      for index_b in index_a + 1 ..< COUNT_INK_CATEGORICAL:
+        let
+          (ink_a, ink_b) = (inkCategorical(index_a), inkCategorical(index_b))
+          (a, b) = (ink_a.colour, ink_b.colour)
+        check difference(a, b, Reading.RedGreen) >= DIFFERENCE_HUES_DEFICIENT_LEAST  # Floor 1.
+        # Carry `Jade` against `Cobalt` under tritanopia, as record declares, and no lower.
+        if {ink_a, ink_b} == {Ink.Jade, Ink.Cobalt}:
+          check difference(a, b, Reading.Tritanopia) >= DIFFERENCE_EXCEPTION_LEAST  # Exception.
+          continue
+        check difference(a, b, Reading.Tritanopia) >= DIFFERENCE_HUES_DEFICIENT_LEAST  # Floor 1.
+
+
+  test "each hue clears each axis in hue, and in difference under every reading":
+    for index in 0..<COUNT_INK_CATEGORICAL:
+      for axis in [Ink.AxisX, Ink.AxisY, Ink.AxisZ]:
+        let (hue_object, hue_axis) = (inkCategorical(index).colour, axis.colour)
+        check gapHue(hue_object, hue_axis) >= GAP_HUE_LEAST  # Floor 2.
+        for reading in Reading:
+          check difference(hue_object, hue_axis, reading) >= DIFFERENCE_AXES_LEAST  # Floor 2.
+
+
+  test "each hue clears the reserved magenta under red-green deficiency":
+    for index in 0..<COUNT_INK_CATEGORICAL:
+      let hue_object = inkCategorical(index).colour
+      check difference(hue_object, Ink.Invalid.colour, Reading.RedGreen) >=
+          DIFFERENCE_INVALID_LEAST  # Floor 3.
+
+
+  test "every ink of furniture clears the backdrop to typical vision":
+    for furniture in Ink.AxisX..Ink.Outline:
+      check difference(furniture.colour, Ink.Backdrop.colour, Reading.Typical) >=
+          DIFFERENCE_BACKDROP_LEAST  # Floor 4.
