@@ -377,15 +377,17 @@ suite "Internal: How far one connection winds and runs":
 
 
   test "polyline whose ends stand one above other in plan runs no length there":
-    ## Hold zero policy of run in plan (`vector.runInPlan`): straight line in plan between ends is
-    ##   its unit, so ends within tolerance of one point in plan give none, and ends further apart
-    ##   give finite run.
+    ## Hold zero policy of run in plan (`vector.runInPlan`).
+    ##   Straight line in plan between ends is its unit, so ends within tolerance of one point in
+    ##       plan give none, and ends further apart give finite run.
     ##   Mistake as found: `vector.runInPlan` (`simulation/vector.nim:254` of `802988393`) divided
-    ##     by that line with no policy for nought, so ends one above other gave `inf` where
-    ##     polyline ran in plan, and `nan` where it stood still there.  Either flowed into
-    ##     `walk.isSwanDrawn`, which read `inf` as hoop running further, and `nan` as never.
-    ##   Domain: seeded polylines of seven points, last over first, offset in plan by half or twice
-    ##     tolerance at scale of body, any way round; and same polylines still in plan.
+    ##       by that line with no policy for nought.
+    ##     So ends one above other gave `inf` where polyline ran in plan, and `nan` where it stood
+    ##         still there.
+    ##     Either flowed into `walk.isSwanDrawn`, which read `inf` as hoop running further, and
+    ##         `nan` as never.
+    ##   Domain: seeded polylines of seven points, last over first, offset in plan by nought, half
+    ##       or twice tolerance at scale of body, any way round; and same polylines still in plan.
     let edge = TOLERANCE_ABS * SCALE_BODY
     var seeded = initRand(SEED_MEASURES)
     for _ in 0..<SAMPLES_MEASURES:
@@ -393,7 +395,7 @@ suite "Internal: How far one connection winds and runs":
       for k in 0..5:
         points[k] = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
       let (bearing, height) = (seeded.rand(0.0..2.0 * PI), seeded.rand(-1.0..1.0))
-      for (offset, is_run) in [(0.5 * edge, false), (2.0 * edge, true)]:
+      for (offset, is_run) in [(0.0, false), (0.5 * edge, false), (2.0 * edge, true)]:
         points[6] =
           (points[0].x + offset * cos(bearing), points[0].y + offset * sin(bearing), height)
         let run = runInPlan(points)
