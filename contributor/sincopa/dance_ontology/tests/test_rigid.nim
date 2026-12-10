@@ -30,7 +30,7 @@ import std/[atomics, cpuinfo, math, options, os, random, strformat, strutils, ta
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
 from ../simulation/plan import Path, STRIDE
-from ../simulation/rigid {.all.} import edgeWall, inertiaUpper, SLOPE_SEAM
+from ../simulation/rigid {.all.} import edgeWall, inertiaUpper, RAISE, SLOPE_SEAM
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
 from ../simulation/walk {.all.} import atSwan, cut
 import ../src/dance_ontology/measure
@@ -1492,6 +1492,29 @@ suite "Internal: Every still stands at ease":
     check turned_away.up == 1.0
     check turned_away.height == 1.0
     turned_away.free()
+
+
+  test "couple rest away as built at every wind, and hands of rest away are risen whole":
+    ## Hold whether couple rest Face-to-back to what `build` was asked (`Couple.is_away`), and
+    ##     `risen` to it.
+    ##   `risen` read that rest as `rest_twist != 0.0` at `rigid.nim:1032`: exact compare of
+    ##       float standing for state (issue 1068, simulation row 31).
+    ##   Stance is turned after build, so rest stays where wind is read from, either way round.
+    for is_away in [false, true]:
+      var couple = build(
+        HUMAN,
+        restStance(HUMAN, 0.44, is_away),
+        Band.Torso,
+        answers.CHAIN,
+        Body.Two,
+        is_away,
+      )
+      for wind in [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]:
+        couple.stance = turned(restStance(HUMAN, 0.44, is_away), Body.Two, wind)
+        check couple.is_away == is_away
+        if is_away: check couple.risen == 1.0  # Exact: whole from rest away.
+        else: check couple.risen =~ min(1.0, abs(wind) / RAISE)
+      couple.free()
 
 
   test "facing couple rest their joined hands at mid torso":
