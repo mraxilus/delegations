@@ -97,6 +97,12 @@ const  #  TODO: Document.
     "poi lo tcidu be lo mivyselci'a cu dunda ke'a\n##       ku'o gi'e pixra le selci'a\n" &
     "##   .i se ki'u bo le pixra cu jarco lo selvau be le se ciska po'o\n"
     ## Quote lines 13 to 17 of `src/browser/draw.nim` of `ricysoho` at `cdb3759af`, in lojban.
+  SUPPORT =
+    "type\n  Kind = enum\n    Support\n" &
+    "      ## Name antiwedge of operand with wedge of origin against its weight dual, i.e.\n" &
+    "      ##   `m ∨ (𝐞ₙ ∧ m☆)`, counted from one folded table rather than as sum of steps.\n"
+    ## Quote lines 56 to 58 of `src/pga_benchmark/bound.nim` of `pga_benchmark` at `4b400b6db`,
+    ##     under type that holds them: continuation two spaces past sentence that `i.e.` runs on.
 
 
 func nuance(spaces: int): string =
@@ -211,6 +217,31 @@ suite "Outlines":
     let wide = "# Fit and\n#   " & "w".repeat(95) & "\n"  # move to step 5 gives 101 characters
     check checkOutlines("a.nim", wide).mapIt(it.line) == @[2]
     check wide.fixed == wide
+
+
+  test "`i.e.` and `e.g.` close no sentence, and period inside closing quote or bracket does":
+    # Case as found: outline read sentence that runs on past `i.e.` as closed, so line below it
+    #     read as nuance, and fix moved continuation four spaces deep back to two; `claims.nim`
+    #     read both ends right, as critic of #1235 found. Lines 57 and 58 of `bound.nim` of
+    #     `pga_benchmark` hold such continuation two spaces deep (`SUPPORT`).
+    #   Domain: `i.e.` and `e.g.` before continuation at four and at two, period inside closing
+    #       quote and bracket before nuance, and end of summary of generated doc.
+    check checkOutlines("a.nim", SUPPORT).mapIt((it.line, it.brief)) == @[
+      (5, continuation(3, 1, 5).replace("after `#`", "after `##`")),
+    ]  # line 58 of `bound.nim`
+    check SUPPORT.fixed == SUPPORT.replace("##   `m", "##     `m")
+    check SUPPORT.fixed.isSettled
+    for kept in [
+      "## Do.\n##   Read file that flag names, i.e.\n##       `nim.cfg` or `config.nims`, once.\n",
+      "## Do.\n##   Name each folder, e.g.\n##       `src/` and `tests/`.\n",
+      "## Do.\n##   Quote Architect: \"it looks jagged.\"\n##     Nuance of it.\n",
+      "## Do.\n##   Read lexer once (see `lexer.nim`.)\n##     Nuance of it.\n",
+      "emitFunc(name = \"f\", docs = \"Get \\\"x.\\\"\")\n",  # period inside quote ends summary
+    ]:
+      checkpoint kept
+      check kept.isSettled
+    let generated = "emitFunc(name = \"f\", docs = \"Get x, i.e.\")\n"
+    check checkOutlines("a.nim", generated).mapIt(it.rule) == @[Rule.SummaryDoc]  # runs on
 
 
   test "tag is text of its line, so lines below stand past tag, nuance two and continuation four":
