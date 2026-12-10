@@ -989,6 +989,7 @@ suite "Internal: Suggester":
       except OSError: poll(MS_POLL)
     check is_up  # server listens before any request
 
+    # Post text, as page of browser posts it, and read page served back.
     let
       client = newHttpClient()
       shown = page.replace(
