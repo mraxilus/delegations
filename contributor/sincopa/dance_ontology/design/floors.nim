@@ -18,18 +18,18 @@ import std/[options, strformat]
 
 import ../simulation/[body, hold, rig, walk]
 from ../simulation/plan import Style
-from ../src/dance_ontology/measure import Radians
+from ../src/dance_ontology/measure import Metres, Radians
 from ./rig {.all.} import BANDS, SHOWN, sweptSwan
 
 
 func indexStyle(style: Style): Option[int] =
   ## Find which of `STYLES` planner went about turn by, where one is.
-  ##   Exact, angle too: planner copies its style from that table, to last bit.
+  ##   Exact, angle and length too: planner copies its style from that table, to last bit.
   ##   Every field is compared, so field added to `Style` is compared too.
   for k, candidate in STYLES:
     var is_same = true
     for a, b in fields(candidate, style):
-      when a is Radians: is_same = is_same and float(a) == float(b)
+      when a is Radians | Metres: is_same = is_same and float(a) == float(b)
       else: is_same = is_same and a == b
     if is_same: return some(int(k))
 
@@ -50,7 +50,7 @@ proc main() =
       floor =
         if way.found_rest and not way.is_stopped: "MOST" else: &"{float(turnsHeld(way)):.4f}'turns"
     echo &"(card: \"{cut.name} · {BANDS[ord(cut.band)]}\", positive: {floor}),  # style " &
-        &"{style_shown} from {way.apart:.3f} m, {way.moments.len} moments"
+        &"{style_shown} from {float(way.apart):.3f} m, {way.moments.len} moments"
 
 
 when isMainModule:

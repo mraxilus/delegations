@@ -9,15 +9,16 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, random, unittest]
+import std/[math, options, random, unittest]
 
 import ../../simulation/[body, contact, limb, rig, vector]
-from ../../src/dance_ontology/measure import `'deg`, `'turns`, `+`, `-`, `<`, `=~`, abs, cos,
-  Degrees, isAtLeast, Radians, sin, toRadians, TOLERANCE_ABS, Turns
+from ../../simulation/vector {.all.} import LENGTH_LEAST
+from ../../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`,
+  `=~`, abs, cos, Degrees, isAtLeast, Metres, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 
 
 const
-  APART = 0.40
+  APART = Metres(0.40)
   LEFT = Arm.Left
   RIGHT = Arm.Right
   SAMPLES_ELBOW = 200  ## Count joins and hands elbow law draws, seeded.
@@ -26,6 +27,7 @@ const
   SAMPLES_CLIPPED = 300  ## Count segments clipped law draws, seeded.
   SAMPLES_GRIP = 50  ## Count depths grip law reads freedom at, palm to fingertips evenly.
   SAMPLES_MIRROR = 200  ## Count placings mirror law reads on both arms, seeded.
+  SAMPLES_FOLDED = 200  ## Count wrists folded law lays nearer shoulder than arm unfolds, seeded.
   FLOOR_CLIPPED = 200
     ## Set floor of those that meet torso band, so its wide error is read: 226 at seed 11,
     ##   2026-10-02.
@@ -39,8 +41,8 @@ suite "Internal: The rig":
         a = halfBreadth(HUMAN, part)
         b = halfDepth(HUMAN, part)
         h = ((a - b) / (a + b))^2
-        round = PI * (a + b) * (1.0 + 3.0 * h / (10.0 + sqrt(4.0 - 3.0 * h)))
-      check abs(round - HUMAN.round[part]) < 1e-3
+        round = PI * (1.0 + 3.0 * h / (10.0 + sqrt(4.0 - 3.0 * h))) * (a + b)
+      check abs(round - HUMAN.round[part]) < Metres(1e-3)
     check halfBreadth(HUMAN, Part.Neck) =~ HUMAN.round[Part.Neck] / (2.0 * PI)
     check halfDepth(HUMAN, Part.Torso) < halfBreadth(HUMAN, Part.Torso)
 
@@ -48,12 +50,12 @@ suite "Internal: The rig":
   test "the span is the three links to hooked fingertips, and the bands are ordered":
     ## Pin span to tape, 0.31 and 0.25 and fingertips hooked 0.175 past wrist: law that read
     ##   span's own sum back could not fail.
-    check abs(span(HUMAN) - 0.735) < 5e-4
+    check abs(span(HUMAN) - Metres(0.735)) < Metres(5e-4)
     check gripAtPalm(HUMAN) < gripAtTips(HUMAN)
     check gripAtTips(HUMAN) < HUMAN.hand
     check HUMAN.band[Band.Torso].upper < HUMAN.band[Band.Neck].lower
     check HUMAN.band[Band.Neck].upper <= HUMAN.band[Band.Crown].lower
-    check HUMAN.band[Band.Crown].lower >= HUMAN.top[Part.Head] + HUMAN.limb - 1e-9
+    check HUMAN.band[Band.Crown].lower >= HUMAN.top[Part.Head] + HUMAN.limb - Metres(1e-9)
     for part in Part:
       check rig.bottom(HUMAN, part) < HUMAN.top[part]
 
@@ -61,8 +63,8 @@ suite "Internal: The rig":
   test "a hand's section is a stadium of the tape's round and breadth":
     ## Check flat palm and back with round edges: two flats and one circle of hand's thickness.
     let thick = handThick(HUMAN)
-    check abs(2.0 * (HUMAN.hand_broad - thick) + PI * thick - HUMAN.hand_round) < 1e-9
-    check thick > 0.025 and thick < 0.035  # about three centimetres, as hand is
+    check abs(2.0 * (HUMAN.hand_broad - thick) + PI * thick - HUMAN.hand_round) < Metres(1e-9)
+    check thick > Metres(0.025) and thick < Metres(0.035)  # about three centimetres, as hand is
 
 
   test "a grip locks palm to palm, frees at the fingertips, and frees more as it holds less deep":
@@ -79,7 +81,7 @@ suite "Internal: The rig":
     for k in 1..SAMPLES_GRIP:
       let
         depth = gripAtPalm(HUMAN) +
-            (gripAtTips(HUMAN) - gripAtPalm(HUMAN)) * float(k) / float(SAMPLES_GRIP)
+            float(k) / float(SAMPLES_GRIP) * (gripAtTips(HUMAN) - gripAtPalm(HUMAN))
         (cone, twist) = gripFreedom(HUMAN, depth)
       check cone > last_cone and twist > last_twist
       last_cone = cone
@@ -97,7 +99,7 @@ suite "Internal: The rig":
         shoulder_point,
         lifted(shoulder_point, -HUMAN.upper),
         is_own = true,
-      ).gap >= 0.0
+      ).gap >= Metres(0.0)
 
 
   test "two bodies stand no closer than chest to chest":
@@ -106,20 +108,21 @@ suite "Internal: The rig":
     let
       apart = touching(HUMAN)
       height = (rig.bottom(HUMAN, Part.Torso) + HUMAN.top[Part.Torso]) / 2.0
-      chest: Vector = (x: 0.0, y: apart - halfDepth(HUMAN, Part.Torso), z: height)
-    check bodyGap(HUMAN, facing(HUMAN, apart)[Body.One], chest, chest, is_own = true).gap =~ 0.0
+      chest: Vector = (x: 0.0, y: float(apart - halfDepth(HUMAN, Part.Torso)), z: float(height))
+    check bodyGap(HUMAN, facing(HUMAN, apart)[Body.One], chest, chest, is_own = true).gap =~
+        Metres(0.0)
 
 
   test "each shoulder stands a quarter turn off the way its body faces, at shoulder height":
     # Body one stands at origin and faces body two along y, so its left lies toward -x; body two
     #   faces back, so its left lies toward +x.
     let stance = facing(HUMAN, APART)
-    for (body, ahead, along) in [(Body.One, 1.0, 0.0), (Body.Two, -1.0, APART)]:
+    for (body, ahead, along) in [(Body.One, 1.0, Metres(0.0)), (Body.Two, -1.0, APART)]:
       for (arm, side) in [(LEFT, -1.0), (RIGHT, 1.0)]:
         let point = shoulder(HUMAN, stance[body], arm)
-        check point.x =~ side * ahead * HUMAN.shoulder_out
-        check point.y =~ along
-        check point.z =~ HUMAN.shoulder_up
+        check Metres(point.x) =~ side * ahead * HUMAN.shoulder_out
+        check Metres(point.y) =~ along
+        check Metres(point.z) =~ HUMAN.shoulder_up
 
 
 
@@ -147,8 +150,8 @@ suite "Internal: One arm, forward and back":
             random.rand(-1.0..1.0),
             random.rand(-1.0..1.0),
           ),
-        )
-        depth = random.rand(gripAtPalm(HUMAN)..gripAtTips(HUMAN))
+        ).get
+        depth = Metres(random.rand(float(gripAtPalm(HUMAN))..float(gripAtTips(HUMAN))))
         chain = posed(
           HUMAN,
           shoulder_point,
@@ -160,10 +163,52 @@ suite "Internal: One arm, forward and back":
       if chain.stretch <= HUMAN.upper + HUMAN.fore and
           chain.stretch >= abs(HUMAN.upper - HUMAN.fore):
         inc reached
-        check distance(chain.pose.shoulder, chain.pose.elbow) =~ HUMAN.upper
-        check distance(chain.pose.elbow, chain.pose.wrist) =~ HUMAN.fore
-      check distance(chain.pose.wrist, chain.pose.join) =~ depth
+        check Metres(distance(chain.pose.shoulder, chain.pose.elbow)) =~ HUMAN.upper
+        check Metres(distance(chain.pose.elbow, chain.pose.wrist)) =~ HUMAN.fore
+      check Metres(distance(chain.pose.wrist, chain.pose.join)) =~ depth
     check reached >= FLOOR_ELBOW
+
+
+  test "where wrist meets shoulder, elbow's circle has no axis, and elbow hangs straight down":
+    # Shoulder to wrist has no direction there, so circle names none (`limb.Circle.axis`), and arm
+    #   is laid straight down from shoulder, its upper arm whole.
+    let
+      shoulder_point = shoulder(HUMAN, stance, LEFT)
+      (hand_direction, depth) = ((0.0, 1.0, 0.0), gripAtPalm(HUMAN))
+      join_point = shoulder_point + hand_direction * depth
+      circle = initCircle(HUMAN, shoulder_point, join_point, hand_direction, depth)
+      chain = posed(HUMAN, shoulder_point, join_point, hand_direction, depth, Radians(0.3))
+    check circle.axis.isNone
+    check chain.stretch =~ Metres(0.0)
+    check Metres(distance(chain.pose.shoulder, chain.pose.elbow)) =~ HUMAN.upper
+    check chain.pose.elbow.x =~ shoulder_point.x and chain.pose.elbow.y =~ shoulder_point.y
+    check chain.pose.elbow.z < shoulder_point.z
+
+
+  test "an arm folded back on its upper arm has no elbow's plane, so reads no twist":
+    ## Hold twist nought where upper arm and forearm lie on one line (`limb.twistShoulder`).
+    ##   Folded back, as too straight, two links give no plane to read twist off.
+    ##   Mistake as found: `twistShoulder` unwrapped elbow's plane behind `bend > STRAIGHT` alone
+    ##       (`simulation/limb.nim:215` of `ca32be0eb`), which bounds bend from below only.
+    ##     Folded arm's cross product fell under `LENGTH_LEAST`, so reading joints failed.
+    ##   Domain: wrist nearer shoulder than `upper - fore`, where `posed` folds arm back, nought
+    ##       included, any way round from shoulder, hand any way, on both arms; seeded.
+    var seeded = initRand(17)
+    for arm in [LEFT, RIGHT]:
+      let shoulder_point = shoulder(HUMAN, stance, arm)
+      for k in 0..<SAMPLES_FOLDED:
+        let
+          away = unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))).get
+          hand_direction =
+            unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))).get
+          reach = (if k == 0: 0.0 else: seeded.rand(0.0..float(HUMAN.upper - HUMAN.fore)))
+          depth = gripAtPalm(HUMAN)
+          join_point = shoulder_point + away * Metres(reach) + hand_direction * depth
+          chain = posed(HUMAN, shoulder_point, join_point, hand_direction, depth, Radians(0.3))
+          arm_joints = joints(stance, arm, chain.pose)
+        checkpoint "wrist " & $reach & " m from shoulder, on arm " & $arm
+        check arm_joints.twist =~ Radians(0.0)
+        check toRadians(175'deg) < arm_joints.bend
 
 
   test "the joints read back what they were set to":
@@ -179,7 +224,7 @@ suite "Internal: One arm, forward and back":
                     (cos(toRadians(elevation)) * sin(toRadians(azimuth)),
                               cos(toRadians(elevation)) * cos(toRadians(azimuth)),
                               sin(toRadians(elevation))),
-                  )
+                  ).get
                   pose = placed(
                     HUMAN,
                     stance,
@@ -204,8 +249,8 @@ suite "Internal: One arm, forward and back":
     for arm in Arm:
       let
         (twist, bend, wrist, roll) = (Radians(0.3), Radians(1.2), Radians(0.2), Radians(0.0))
-        above = placed(HUMAN, stance, arm, unit((0.0, 1.0, 0.02)), twist, bend, wrist, roll)
-        below = placed(HUMAN, stance, arm, unit((0.0, 1.0, -0.02)), twist, bend, wrist, roll)
+        above = placed(HUMAN, stance, arm, unit((0.0, 1.0, 0.02)).get, twist, bend, wrist, roll)
+        below = placed(HUMAN, stance, arm, unit((0.0, 1.0, -0.02)).get, twist, bend, wrist, roll)
         above_angles = joints(stance, arm, above)
         below_angles = joints(stance, arm, below)
       check abs(above_angles.twist - below_angles.twist) < Radians(0.05)
@@ -287,8 +332,9 @@ suite "Internal: Nothing passes through anybody":
   test "over the crown there is nothing to hit":
     let
       stance = facing(HUMAN, APART)[Body.Two]
-      top = HUMAN.top[Part.Head] + HUMAN.limb + 0.001
-    check bodyGap(HUMAN, stance, (0.0, 0.0, top), (0.0, 0.8, top), is_own = false).gap == Inf
+      top = float(HUMAN.top[Part.Head] + HUMAN.limb + Metres(0.001))
+    check float(bodyGap(HUMAN, stance, (0.0, 0.0, top), (0.0, 0.8, top), is_own = false).gap) ==
+        Inf  # Exact: nothing to hit reads infinity.
 
 
 
@@ -303,6 +349,18 @@ suite "Internal: Tolerance of the simulation":
       (origin, far) = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     check closest(origin, (inside, 0.0, 0.0), far, far).t == 0.0
     check closest(origin, (outside, 0.0, 0.0), far, far).t == 1.0
+
+
+  test "a vector under its least length has no direction, and one over it has unit direction":
+    # Policy of zero length is in return type (Article IV.4): `unit` gives none under
+    #   `vector.LENGTH_LEAST`, so no caller reads nought vector as direction.  Each length stands
+    #   half or twice bound off it, since bound decides there.
+    check unit((0.0, 0.0, 0.0)).isNone
+    for direction in [(1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (1.0 / 3.0, 2.0 / 3.0, -2.0 / 3.0)]:
+      check unit(direction * (0.5 * LENGTH_LEAST)).isNone
+      let found = unit(direction * (2.0 * LENGTH_LEAST))
+      check found.isSome and norm(found.get) =~ 1.0
+      check dot(found.get, direction) =~ 1.0
 
 
   test "a value reaches its bound within tolerance at scale of bound, and infinity only upward":

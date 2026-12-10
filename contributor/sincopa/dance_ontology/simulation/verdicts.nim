@@ -17,7 +17,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[json, jsonutils, math, options, sets, strformat, strutils, tables, wordwrap]
 
 import ./[body, hold, readings, rig, rigid, walk, words]
-from ../src/dance_ontology/measure import `'turns`, `-`, Radians, toDegrees, Turns
+from ../src/dance_ontology/measure import `'turns`, `*`, `-`, Metres, Radians, toDegrees, Turns
 
 
 const
@@ -73,7 +73,7 @@ func blockLine(way: WayRead, sign: string, should_say_apart = true): string =
   ## Say where sweep blocks one way and why, and how far apart couple stood for it.
   ##   Kept short: two of these sit in one table row under audit's hundred columns.
   ##   Stance is dropped where row names it, since repeating it there says nothing.
-  let stood = if should_say_apart: &", {decimals(way.apart)} m apart" else: ""
+  let stood = if should_say_apart: &", {decimals(float(way.apart))} m apart" else: ""
   if not way.is_stopped:
     return &"{sign}: free to {decimals(float(MOST))} turns{stood}"
   &"{sign}{decimals(float(way.at))}{stood}: {whyText(way)}"
@@ -85,7 +85,7 @@ func blocks(sweep: SweepRead): string =
 func restName(is_away: bool): string =
   ## Name facing couple rest at, read off stance simulation stands them in.
   ##   Distance puts no one at other side of other, so any distance names it.
-  facingName(restStance(HUMAN, 1.0, is_away)).get
+  facingName(restStance(HUMAN, Metres(1.0), is_away)).get
 
 
 
@@ -100,7 +100,7 @@ var
   RUNGS_WANTED: seq[RungAsk]
   KEYS_USED: HashSet[string]  ## Collect keys render read, so file keeps nothing no render reads.
 
-proc sweepReading(band: Band, links: seq[Link], is_away = false, apart = 0.0): SweepRead =
+proc sweepReading(band: Band, links: seq[Link], is_away = false, apart = Metres(0.0)): SweepRead =
   ## Get kept reading of sweep, follow turning; lacking it, ask for it and render blank for now.
   let
     ask = initSweepAsk(band, links, Body.Two, is_away, apart)
@@ -130,20 +130,23 @@ proc rigTable(): string =
     "joints are the AAOS ranges held to what a dancer will do without pain.",
   )
   result.add "| measure | value |\n|---|---|\n"
-  result.add &"| torso round | {HUMAN.round[Part.Torso]} m, an ellipse " &
-      &"{decimals(2 * halfBreadth(HUMAN, Part.Torso))} across and " &
-      &"{decimals(2 * halfDepth(HUMAN, Part.Torso))} deep, hip {HUMAN.hip} to " &
-      &"{HUMAN.top[Part.Torso]} m |\n"
-  result.add &"| neck round | {HUMAN.round[Part.Neck]} m, radius " &
-      &"{formatFloat(halfBreadth(HUMAN, Part.Neck), ffDecimal, 3)}, to {HUMAN.top[Part.Neck]} m |\n"
-  result.add &"| head round | {HUMAN.round[Part.Head]} m, radius " &
-      &"{formatFloat(halfBreadth(HUMAN, Part.Head), ffDecimal, 3)}, to {HUMAN.top[Part.Head]} m |\n"
-  result.add &"| shoulders | {HUMAN.shoulder_out} m out, {HUMAN.shoulder_up} m up |\n"
-  result.add &"| arm | upper {HUMAN.upper}, forearm {HUMAN.fore}, hand {HUMAN.hand}: " &
-      &"span {decimals(span(HUMAN))} m to join of finger grip; limb radius {HUMAN.limb} |\n"
-  result.add &"| hand | carried {HUMAN.carry} and held " &
-      &"{formatFloat(gripAtPalm(HUMAN), ffDecimal, 3)} to " &
-      &"{formatFloat(gripAtTips(HUMAN), ffDecimal, 3)} past wrist |\n"
+  result.add &"| torso round | {float(HUMAN.round[Part.Torso])} m, an ellipse " &
+      &"{decimals(float(2 * halfBreadth(HUMAN, Part.Torso)))} across and " &
+      &"{decimals(float(2 * halfDepth(HUMAN, Part.Torso)))} deep, hip {float(HUMAN.hip)} to " &
+      &"{float(HUMAN.top[Part.Torso])} m |\n"
+  result.add &"| neck round | {float(HUMAN.round[Part.Neck])} m, radius " &
+      &"{formatFloat(float(halfBreadth(HUMAN, Part.Neck)), ffDecimal, 3)}, to " &
+      &"{float(HUMAN.top[Part.Neck])} m |\n"
+  result.add &"| head round | {float(HUMAN.round[Part.Head])} m, radius " &
+      &"{formatFloat(float(halfBreadth(HUMAN, Part.Head)), ffDecimal, 3)}, to " &
+      &"{float(HUMAN.top[Part.Head])} m |\n"
+  result.add &"| shoulders | {float(HUMAN.shoulder_out)} m out, {float(HUMAN.shoulder_up)} m up |\n"
+  result.add &"| arm | upper {float(HUMAN.upper)}, forearm {float(HUMAN.fore)}, " &
+      &"hand {float(HUMAN.hand)}: span {decimals(float(span(HUMAN)))} m to join of finger grip; " &
+      &"limb radius {float(HUMAN.limb)} |\n"
+  result.add &"| hand | carried {float(HUMAN.carry)} and held " &
+      &"{formatFloat(float(gripAtPalm(HUMAN)), ffDecimal, 3)} to " &
+      &"{formatFloat(float(gripAtTips(HUMAN)), ffDecimal, 3)} past wrist |\n"
   let
     behind = toDegreesWhole(HUMAN.range[Dof.Extend].upper)
     twist_in = toDegreesWhole(-HUMAN.range[Dof.Twist].lower)
@@ -156,9 +159,11 @@ proc rigTable(): string =
   result.add &"| elbow | 0 to {bend} degrees |\n"
   result.add &"| wrist | a {wrist} degree cone |\n"
   result.add &"| waist | {waist} degrees each way, sprung to square |\n"
-  result.add &"| hands | low {HUMAN.band[Band.Torso].lower}-{HUMAN.band[Band.Torso].upper}, " &
-      &"high {HUMAN.band[Band.Neck].lower}-{HUMAN.band[Band.Neck].upper}, " &
-      &"above {HUMAN.band[Band.Crown].lower}-{HUMAN.band[Band.Crown].upper} m |\n"
+  let (torso, neck, crown) =
+    (HUMAN.band[Band.Torso], HUMAN.band[Band.Neck], HUMAN.band[Band.Crown])
+  result.add &"| hands | low {float(torso.lower)}-{float(torso.upper)}, " &
+      &"high {float(neck.lower)}-{float(neck.upper)}, " &
+      &"above {float(crown.lower)}-{float(crown.upper)} m |\n"
   result.add "| stance | chosen for each turn, from clear of each other outward |\n\n"
 
 
@@ -189,7 +194,7 @@ proc singleHolds(): string =
           continue
         result.add &"| {half(half_turns)} | {said(glance.lies[0][Body.Two], band)} | " &
             &"{said(glance.lies[0][Body.One], band)} | {strainWord(glance.strain)} | " &
-            &"{decimals(glance.hand_height)} m |\n"
+            &"{decimals(float(glance.hand_height))} m |\n"
       result.add "\n"
 
 
@@ -270,12 +275,12 @@ proc chain(): string =
     for (turn, rung) in RUNGS:
       # Read off stance rung winds couple to, whether pose holds there or not.
       let
-        facing = facingName(turned(restStance(HUMAN, 1.0), Body.Two, turn)).get
+        facing = facingName(turned(restStance(HUMAN, Metres(1.0)), Body.Two, turn)).get
         rung_read = rungReading(band, turn)
       if rung_read.found_pose:
         result.add &"| {word} | {rung} ({decimals(float(turn))}) | {facing} | yes | " &
             &"{strainWord(rung_read.strain)} | {rung_read.crossed} | " &
-            &"{decimals(rung_read.apart)} m |\n"
+            &"{decimals(float(rung_read.apart))} m |\n"
       else:
         result.add &"| {word} | {rung} ({decimals(float(turn))}) | {facing} | no | | | " &
             "no pose holds |\n"
@@ -296,12 +301,13 @@ proc standing(): string =
     chosen = sweepReading(Band.Torso, links)
   result.add &"| chosen | {blockLine(chosen.negative, \"-\")} | " &
       &"{blockLine(chosen.positive, \"+\")} |\n"
-  for apart in [0.36, 0.50, 0.70]:
+  for apart in [Metres(0.36), Metres(0.50), Metres(0.70)]:
     let sweep = sweepReading(Band.Torso, links, apart = apart)
     if not sweep.found_rest:
-      result.add &"| {apart} m | no rest | |\n"
+      result.add &"| {float(apart)} m | no rest | |\n"
       continue
-    result.add &"| {apart} m | {blockLine(sweep.negative, \"-\", should_say_apart = false)} | " &
+    result.add &"| {float(apart)} m | " &
+        &"{blockLine(sweep.negative, \"-\", should_say_apart = false)} | " &
         &"{blockLine(sweep.positive, \"+\", should_say_apart = false)} |\n"
   result.add "\n"
 

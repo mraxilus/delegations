@@ -22,18 +22,18 @@
 import std/math
 
 import ./[body, rig, vector]
-from ../src/dance_ontology/measure import isNought
+from ../src/dance_ontology/measure import `*`, `+`, `-`, `<`, isNought, Metres
 
 
 type
   Touch* = object  ## Define nearest link comes to body, and to which part.
     part*: Part
-    gap*: float  ## Hold clearance in metres; negative is through skin.
+    gap*: Metres  ## Hold clearance; negative is through skin.
 
   PartShape* = object  ## Define one part's section and band, ready for test.
-    half_breadth*: float  ## Hold half its breadth.
+    half_breadth*: Metres  ## Hold half its breadth.
     flat*: float  ## Hold depth over breadth.
-    bottom*, top*: float  ## Hold band, widened by limb's radius each way.
+    bottom*, top*: Metres  ## Hold band, widened by limb's radius each way.
 
   BodyShape* = object  ## Define one body as contact test sees it.
     axes*: Axes
@@ -52,7 +52,7 @@ func toBodyShape*(rig: Rig, stance: Stance): BodyShape =
     )
 
 
-func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): float =
+func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): Metres =
   ## Measure clearance of link `a`-`b` from one part of body whose axes these
   ##   are, before any pad; infinite where link is not at its height.
   ##   Section is ellipse, so link is taken into body's own
@@ -63,8 +63,8 @@ func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): float =
   ##   Spelt out in scalars, and link wholly above or below band is answered
   ##     before it is taken into body's terms at all.  Reader runs it at most
   ##     four times for each arm that lies on its body (`isPressingBody`).
-  if max(a.z, b.z) < part_shape.bottom or min(a.z, b.z) > part_shape.top:
-    return Inf
+  if Metres(max(a.z, b.z)) < part_shape.bottom or Metres(min(a.z, b.z)) > part_shape.top:
+    return Metres(Inf)
   let
     delta_a_x = a.x - axes.origin.x
     delta_a_y = a.y - axes.origin.y
@@ -74,17 +74,17 @@ func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): float =
                (delta_a_x * axes.fore.x + delta_a_y * axes.fore.y) / part_shape.flat, a.z)
     local_b: Vector = (delta_b_x * axes.right.x + delta_b_y * axes.right.y,
                (delta_b_x * axes.fore.x + delta_b_y * axes.fore.y) / part_shape.flat, b.z)
-    near = axisNear(local_a, local_b, part_shape.bottom, part_shape.top)
+    near = axisNear(local_a, local_b, float(part_shape.bottom), float(part_shape.top))
   if near.distance == Inf:
-    return Inf
+    return Metres(Inf)
   let k = if isNought(near.distance, SCALE_BODY): 1.0
           else: sqrt(
             near.near_x * near.near_x +
             part_shape.flat * part_shape.flat * near.near_y * near.near_y,
           ) / near.distance
-  (near.distance - part_shape.half_breadth) * k
+  k * (Metres(near.distance) - part_shape.half_breadth)
 
-func partGap*(rig: Rig; axes: Axes; part: Part; a, b: Vector): float =
+func partGap*(rig: Rig; axes: Axes; part: Part; a, b: Vector): Metres =
   ## Measure same clearance, with part's shape worked out here.
   let shape = PartShape(
     half_breadth: halfBreadth(rig, part),
@@ -97,11 +97,11 @@ func partGap*(rig: Rig; axes: Axes; part: Part; a, b: Vector): float =
 
 func bodyGap*(rig: Rig; shape: BodyShape; a, b: Vector; is_own: bool): Touch =
   ## Find least clearance of link `a`-`b` from one body's three parts.
-  result = Touch(part: Part.Torso, gap: Inf)
-  let pad = if is_own: 0.0 else: rig.limb
+  result = Touch(part: Part.Torso, gap: Metres(Inf))
+  let pad = if is_own: Metres(0.0) else: rig.limb
   for part in Part:
     let clearance = partGap(shape.axes, shape.parts[part], a, b)
-    if clearance < Inf:
+    if clearance < Metres(Inf):
       let gap = clearance - pad
       if gap < result.gap:
         result = Touch(part: part, gap: gap)
@@ -116,7 +116,7 @@ func isPressingBody*(rig: Rig, stance: Stance, pose: tuple[elbow, wrist, join: V
   ##   Upper arm always hangs against flank, so it is not asked;
   ##     what says arm is wound rather than merely led there is part
   ##     of it past elbow.
-  const near = 0.01
+  const near = Metres(0.01)
   let shape = toBodyShape(rig, stance)
   for (a, b) in [(pose.elbow, pose.wrist), (pose.wrist, pose.join)]:
     for part in [Part.Torso, Part.Neck]:
