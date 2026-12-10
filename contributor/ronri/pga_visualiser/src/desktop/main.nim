@@ -439,6 +439,9 @@ type  #  Define options of command line, and state of each scripted drive.
   EscapeDrive = object  ## Define what `--drive-escape` carries between frames, for its verdict.
     seen: seq[string]
       ## Record what stood before first press, then after each, as `LETTERS_STANDING` spells it.
+    standing_list: array[2, string]
+      ## Record what stood with edit's colour list open, before Escape and after it.
+    is_list_open: array[2, bool]  ## Record whether any popup stood open, before and after.
 
   ChordDrive = object  ## Define what `--drive-chords` carries between frames, for its verdict.
     eye_rest, eye_raised, eye_lowered, eye_alted: Position
@@ -2369,6 +2372,8 @@ proc driveEscape(
   ##       of its own.
   ##   One press for each frame, read next frame, once its layout has run.
   ##   One press more than things standing, which must shed nothing.
+  ##   Then edit stands again with its colour list open and no navigation cursor, as pointer
+  ##     leaves it, and one press must close list alone.
   const frame_first = 2  # Past startup, so first frame's layout has settled.
   let step = count_drawn - frame_first
   if step < 0: return
@@ -2414,6 +2419,20 @@ proc driveEscape(
     if step == step_last: return
     pushKey(window, Scancode.Escape, 27'u32, 0, true)  # Escape is ASCII escape.
     pushKey(window, Scancode.Escape, 27'u32, 0, false)
+  elif step == step_last + 1:
+    panel.selection.selectOnly(picked.get)
+    panel.beginSession(scene, picked)
+  elif step == step_last + 2:
+    panel.is_list_ink_forced = true
+  elif step == step_last + 3:
+    panel.is_list_ink_forced = false  # Opened once; Escape must be what shuts it.
+    drive.standing_list[0] = lettersStanding(panel, interaction)
+    drive.is_list_open[0] = gui.isPopupOpen()
+    pushKey(window, Scancode.Escape, 27'u32, 0, true)
+    pushKey(window, Scancode.Escape, 27'u32, 0, false)
+  elif step == step_last + 4:
+    drive.standing_list[1] = lettersStanding(panel, interaction)
+    drive.is_list_open[1] = gui.isPopupOpen()
 
 
 proc driveChords(
@@ -2758,6 +2777,13 @@ proc verdictDriven(
         "selection",
       is_ordered,
       readings,
+    )
+    # Check Escape closes list pointer opened, and sheds nothing standing under it.
+    let (standing, is_open) = (escape_drive.standing_list, escape_drive.is_list_open)
+    report(
+      "escape closes a list the pointer opened, and sheds nothing under it",
+      is_open[0] and not is_open[1] and len(standing[0]) > 0 and standing[1] == standing[0],
+      &"list open {is_open[0]} then {is_open[1]}, standing {standing[0]} then {standing[1]}",
     )
   if options.is_chords_driven:
     # Check control alone lowers and alt refuses, and undo and redo read key printed, as

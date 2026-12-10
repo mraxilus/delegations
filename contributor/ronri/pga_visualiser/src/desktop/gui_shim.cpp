@@ -201,6 +201,10 @@ bool guiWantsKeys() {
   return ImGui::GetIO().WantTextInput || ImGui::IsAnyItemFocused();
 }
 
+// Tell whether any popup stands open, at any level: list pointer opened, or top menu.
+//   Pointer leaves navigation cursor hidden, so open list is no focused item for `guiWantsKeys`.
+bool guiIsPopupOpen() { return ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup); }
+
 float guiFramerate() { return ImGui::GetIO().Framerate; }
 
 void guiFrameBegin() {
@@ -445,6 +449,14 @@ void guiOpenNext() { ImGui::SetNextItemOpen(true); }
 
 bool guiCombo(const char* label, int* index, const char* const items[], int count) {
   return ImGui::Combo(label, index, items, count);
+}
+
+// Open list of combo drawn next under `label`, with no click, for scripted run.
+//   Combo names its popup `##ComboPopup` under its own ID, so pushing label reaches it.
+void guiOpenCombo(const char* label) {
+  ImGui::PushID(label);
+  ImGui::OpenPopup("##ComboPopup");
+  ImGui::PopID();
 }
 
 bool guiColorEdit3(const char* label, float* values) {

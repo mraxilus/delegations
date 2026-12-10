@@ -126,6 +126,9 @@ proc wantsKeys*(): bool {.sideEffect, importc: "guiWantsKeys".}
   ## Report whether key belongs to Dear ImGui rather than 3D view.
   ##   See shim on why this is not `wantsKeyboard`.
 
+proc isPopupOpen*(): bool {.sideEffect, importc: "guiIsPopupOpen".}
+  ## Report whether any popup stands open: list pointer opened, or top menu.
+
 proc framerate*(): cfloat {.sideEffect, importc: "guiFramerate".}
   ## Report Dear ImGui's smoothed frames per second.
 
@@ -263,6 +266,9 @@ proc combo*(
   label: cstring, index: ptr cint, entries: ptr cstring, count: cint
 ): bool {.sideEffect, importc: "guiCombo".}
   ## Draw drop-down over `items`, writing choice to `index`, reporting change.
+
+proc openCombo*(label: cstring) {.sideEffect, importc: "guiOpenCombo".}
+  ## Open list of combo drawn next under `label`, with no click, for scripted run.
 
 proc colorEdit3*(label: cstring, values: ptr cfloat): bool {.sideEffect, importc: "guiColorEdit3".}
   ## Draw colour editor over three floats, reporting whether it changed.
