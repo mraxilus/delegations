@@ -56,6 +56,11 @@ const  #  Fix samples, floor, seed, terms, exponents, ranges of tanh, vectors, a
       if basis.grade == Grade.vector: bases.incl basis
     bases
 
+type Logarithm = tuple[head, rest: Coefficient]
+  ## Define logarithm of size as |x| and rest, so difference of two subtracts each |x| first.
+  ##   Sum |x| − ln 2 rounds on grid of |x|, and two sides of power of two round ln 2 apart.
+  ##     Heads within factor 2 subtract exactly instead (Sterbenz), so gap keeps every bit.
+
 
 
 #[ Oracles ]#
@@ -276,19 +281,24 @@ func tanhRatioAnti(m: MultivectorScalars): Option[MultivectorScalars] =
   some(sinhAnti(m) ⟇ cosine_inverse_anti.get)
 
 
-func logarithmCosh(x: Coefficient): Coefficient =
-  ## Get logarithm of hyperbolic cosine past float range, i.e. |x| + ln(1 + e^(−2|x|)) − ln 2.
+func logarithmCosh(x: Coefficient): Logarithm =
+  ## Get logarithm of hyperbolic cosine past float range, i.e. |x| + (ln(1 + e^(−2|x|)) − ln 2).
   ##   Takes ln(1 + y) where log1p would serve, which Nim lacks.
   ##     Log domain asks absolute error of logarithm alone, and that stays few rounding errors.
-  abs(x) + ln(1 + math.exp(-2 * abs(x))) - ln(2.0)
+  (head: abs(x), rest: ln(1 + math.exp(-2 * abs(x))) - ln(2.0))
 
 
-func logarithmSinh(x: Coefficient): Coefficient =
+func logarithmSinh(x: Coefficient): Logarithm =
   ## Get logarithm of hyperbolic sine of |x| past float range, i.e. ln sinh |x|.
   ##   Float sinh where finite, as |x| + ln(1 − e^(−2|x|)) − ln 2 cancels for small |x|.
   ##   Else |x| − ln 2, where e^(−2|x|) underflows, so asymptote is exact to rounding.
   let value = math.sinh(abs(x))
-  if value < Inf: ln(value) else: abs(x) - ln(2.0)
+  (head: abs(x), rest: (if value < Inf: ln(value) - abs(x) else: -ln(2.0)))
+
+
+func difference(a, b: Logarithm): Coefficient =
+  ## Subtract logarithms, heads first, so gap between sizes keeps every bit.
+  (a.head - b.head) + (a.rest - b.rest)
 
 
 func tanhLogarithmic(s, t: Coefficient): MultivectorScalars =
@@ -297,25 +307,31 @@ func tanhLogarithmic(s, t: Coefficient): MultivectorScalars =
   ##   Each factor enters as logarithm of its size, so no step overflows or underflows early.
   ##   Sum of squares is larger square times 1 + e^(−2 gap) of logarithms, so it cancels nowhere.
   ##   Each part within about 2e-13 of exact, relative, over float range.
-  ##     Measured 2026-12-10 against mpmath at 60 digits, on 102 020 pairs at rga4d, cga3d, cga5d.
+  ##     Measured 2026-12-10 against mpmath at 80 digits, on 144 055 pairs at rga4d, cga3d, cga5d.
+  ##       Pairs on both sides of each power of two from 2²⁰ to 2⁵⁴ among them.
   let
     (logarithm_cosine, logarithm_sine, product) =
       when SQUARES_WEDGE_DOT.base == -1:
-        (ln(abs(math.cos(t))), ln(abs(math.sin(t))), math.sin(t) * math.cos(t))
-      elif SQUARES_WEDGE_DOT.base == 0: (0.0, ln(abs(t)), t)
+        (
+          (head: 0.0, rest: ln(abs(math.cos(t)))),
+          (head: 0.0, rest: ln(abs(math.sin(t)))),
+          math.sin(t) * math.cos(t),
+        )
+      elif SQUARES_WEDGE_DOT.base == 0: ((head: 0.0, rest: 0.0), (head: 0.0, rest: ln(abs(t))), t)
       else: (logarithmCosh(t), logarithmSinh(t), t)
     logarithm_sinh = logarithmSinh(s)
-    logarithm_larger = max(logarithm_sinh, logarithm_cosine)
-    logarithm_excess = ln(1 + math.exp(-2 * abs(logarithm_sinh - logarithm_cosine)))
+    gap = difference(logarithm_sinh, logarithm_cosine)
+    logarithm_larger = if gap >= 0: logarithm_sinh else: logarithm_cosine
+    logarithm_excess = ln(1 + math.exp(-2 * abs(gap)))
   initMultivectorScalars(
     copySign(
-      math.exp((logarithm_sinh - logarithm_larger) + (logarithmCosh(s) - logarithm_larger) -
-          logarithm_excess),
+      math.exp(difference(logarithm_sinh, logarithm_larger) +
+          difference(logarithmCosh(s), logarithm_larger) - logarithm_excess),
       s,
     ),
     copySign(
-      math.exp((logarithm_sine - logarithm_larger) + (logarithm_cosine - logarithm_larger) -
-          logarithm_excess),
+      math.exp(difference(logarithm_sine, logarithm_larger) +
+          difference(logarithm_cosine, logarithm_larger) - logarithm_excess),
       product,
     ),
   )
@@ -955,7 +971,7 @@ proc holdTangentHyperbolicPoles(): int =
 
 proc holdTangentHyperbolicParts(): int =
   ## Hold each part of hyperbolic tangent to own tolerance where parts lie decades apart.
-  ##   Dual or complex: s uniform to 711, past float range of cosh, and |t| from 10⁻¹² to largest.
+  ##   Dual or complex: s uniform to 711, past float range of cosh, |t| from 10⁻¹² to half largest.
   ##     There sech² s scales part on 𝟙 decades below part on 𝟏, and 1 − tanh² s cancels it.
   ##   Split: one part up to 10¹⁶ times smaller than other, which runs from 10⁻¹² to 711.
   ##     There tanh(s + t) ± tanh(s − t) on idempotents cancels smaller part.
@@ -971,11 +987,13 @@ proc holdTangentHyperbolicParts(): int =
     if rand(1.0) < 0.5: -1.0 else: 1.0
 
   # Construct edges: points where 1 − tanh² s or idempotents cancel, then extremes of float range.
+  #   Then pairs across 2³³ and 2⁵², where |x| − ln 2 rounds ln 2 apart on each side of power.
   let largest = maximumPositiveValue(Coefficient)
   var pairs = @[
     (20.0, 1e20), (19.0, 1e9), (12.0, 1e20), (5.0, 1e-6), (1e-6, 5.0), (3.0, 1e-10),
     (10.0, 1e-3), (0.5, 1e-8), (12.0, 12.0), (400.0, 1e300), (700.0, largest),
     (largest, largest), (largest, -largest), (1e300, 1e300),
+    (8589934591.5, 8589934592.5), (4503599627370494.0, 4503599627370498.0),
   ]
 
   # Construct seeded pairs, signs and scales as doc gives, below half of largest float.
