@@ -17,8 +17,8 @@
 ##     there, as `a` of lojban joins two names as `or`; VI.1 binds no doc there (`D1 a` on
 ##     issue #1165), and its own language decides capitals and periods (VI.10), while backticks
 ##     bind it as every comment.
-##     Outline reads its comments by indent alone there (`should_read_sentences`, `D3 a` of #1235),
-##         so it reads no summary of doc either.
+##     Static pass reads no outline there, so no summary of doc either; `koch fix` reads outline
+##         by indent alone there (`should_read_sentences` of `fixes.nim`, `D3 a` of #1235).
 ##
 ##   Cost: label `A` (as in "Appendix `A`") is flagged unless written in backticks.
 ##   Cost: only English articles; other languages' articles pass.
@@ -36,18 +36,16 @@ import ./[comments, findings, kinds, prose_own]
 
 func checkSentences(path, source: string; is_own: bool): seq[Report] =
   ## Report each claim of comment off its form (VI.10), and each summary of doc running on with no
-  ##     period (VI.1), off fenced lines; backticks alone where comments keep their own language,
-  ##     whose outline reads indent alone and no summary (`should_read_sentences`).
+  ##     period (VI.1), off fenced lines; backticks alone where comments keep their own language.
   ##   Fence fix cannot read is reported in their place.
   let fence = source.fence
   if fence.fault >= 0: return checkFence(path, fence)
   let
     view = source.masked(fence)
-    claims = if is_own: checkBackticks(path, view) else: checkClaims(path, view)
-    summaries = checkOutlines(path, view, should_read_sentences = not is_own).filterIt(
-      it.rule == Rule.SummaryDoc
-    )
-  (claims & summaries).filterIt(it.line - 1 notin fence.lines)
+    found =
+      if is_own: checkBackticks(path, view)
+      else: checkClaims(path, view) & checkOutlines(path, view).filterIt(it.rule == Rule.SummaryDoc)
+  found.filterIt(it.line - 1 notin fence.lines)
 
 
 func checkProse*(path, source: string; syntax: Syntax): seq[Finding] =
