@@ -12,7 +12,8 @@
 import std/[math, random, unittest]
 
 import ../../simulation/[body, contact, limb, rig, vector]
-from ../../src/dance_ontology/measure import `'turns`, `=~`, isAtLeast, TOLERANCE_ABS, Turns
+from ../../src/dance_ontology/measure import `'deg`, `'turns`, `+`, `-`, `<`, `=~`, abs, cos,
+  Degrees, isAtLeast, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 
 
 const
@@ -70,8 +71,10 @@ suite "Internal: The rig":
     let
       (palm_cone, palm_twist) = gripFreedom(HUMAN, gripAtPalm(HUMAN))
       (tips_cone, tips_twist) = gripFreedom(HUMAN, gripAtTips(HUMAN))
-    check abs(palm_cone - GRIP_CONE_PALM) < 1e-9 and abs(palm_twist - GRIP_TWIST_PALM) < 1e-9
-    check abs(tips_cone - PI) < 1e-9 and abs(tips_twist - PI) < 1e-9
+    check abs(palm_cone - GRIP_CONE_PALM) < Radians(1e-9)
+    check abs(palm_twist - GRIP_TWIST_PALM) < Radians(1e-9)
+    check abs(tips_cone - Radians(PI)) < Radians(1e-9)
+    check abs(tips_twist - Radians(PI)) < Radians(1e-9)
     var (last_cone, last_twist) = (palm_cone, palm_twist)
     for k in 1..SAMPLES_GRIP:
       let
@@ -147,7 +150,12 @@ suite "Internal: One arm, forward and back":
         )
         depth = random.rand(gripAtPalm(HUMAN)..gripAtTips(HUMAN))
         chain = posed(
-          HUMAN, shoulder_point, join_point, hand_direction, depth, random.rand(0.0 .. 2.0 * PI)
+          HUMAN,
+          shoulder_point,
+          join_point,
+          hand_direction,
+          depth,
+          Radians(random.rand(0.0 .. 2.0 * PI)),
         )
       if chain.stretch <= HUMAN.upper + HUMAN.fore and
           chain.stretch >= abs(HUMAN.upper - HUMAN.fore):
@@ -161,31 +169,31 @@ suite "Internal: One arm, forward and back":
   test "the joints read back what they were set to":
     var worst = 0.0
     for arm in Arm:
-      for azimuth in [-60.0, -20.0, 20.0, 60.0, 120.0]:
-        for elevation in [-70.0, -30.0, 10.0, 50.0]:
-          for twist in [-50.0, 0.0, 60.0]:
-            for bend in [20.0, 70.0, 120.0]:
-              for wrist in [0.0, 30.0]:
+      for azimuth in [-60'deg, -20'deg, 20'deg, 60'deg, 120'deg]:
+        for elevation in [-70'deg, -30'deg, 10'deg, 50'deg]:
+          for twist in [-50'deg, 0'deg, 60'deg]:
+            for bend in [20'deg, 70'deg, 120'deg]:
+              for wrist in [0'deg, 30'deg]:
                 let
                   upper_direction = unit(
-                    (cos(elevation * PI / 180.0) * sin(azimuth * PI / 180.0),
-                              cos(elevation * PI / 180.0) * cos(azimuth * PI / 180.0),
-                              sin(elevation * PI / 180.0)),
+                    (cos(toRadians(elevation)) * sin(toRadians(azimuth)),
+                              cos(toRadians(elevation)) * cos(toRadians(azimuth)),
+                              sin(toRadians(elevation))),
                   )
                   pose = placed(
                     HUMAN,
                     stance,
                     arm,
                     upper_direction,
-                    twist * PI / 180.0,
-                    bend * PI / 180.0,
-                    wrist * PI / 180.0,
-                    0.7,
+                    toRadians(twist),
+                    toRadians(bend),
+                    toRadians(wrist),
+                    Radians(0.7),
                   )
                   joint_angles = joints(stance, arm, pose)
-                worst = max(worst, abs(joint_angles.twist - twist * PI / 180.0))
-                worst = max(worst, abs(joint_angles.bend - bend * PI / 180.0))
-                worst = max(worst, abs(joint_angles.wrist - wrist * PI / 180.0))
+                worst = max(worst, float(abs(joint_angles.twist - toRadians(twist))))
+                worst = max(worst, float(abs(joint_angles.bend - toRadians(bend))))
+                worst = max(worst, float(abs(joint_angles.wrist - toRadians(wrist))))
                 worst = max(worst, abs(sin(joint_angles.elevation) - upper_direction.z))
                 worst = max(worst, abs(-sin(joint_angles.extend) - upper_direction.y))
                 worst = max(worst, abs(-sin(joint_angles.across) - upper_direction.x))
@@ -195,11 +203,12 @@ suite "Internal: One arm, forward and back":
   test "the twist reads the same across the arm pointing forward":
     for arm in Arm:
       let
-        above = placed(HUMAN, stance, arm, unit((0.0, 1.0, 0.02)), 0.3, 1.2, 0.2, 0.0)
-        below = placed(HUMAN, stance, arm, unit((0.0, 1.0, -0.02)), 0.3, 1.2, 0.2, 0.0)
+        (twist, bend, wrist, roll) = (Radians(0.3), Radians(1.2), Radians(0.2), Radians(0.0))
+        above = placed(HUMAN, stance, arm, unit((0.0, 1.0, 0.02)), twist, bend, wrist, roll)
+        below = placed(HUMAN, stance, arm, unit((0.0, 1.0, -0.02)), twist, bend, wrist, roll)
         above_angles = joints(stance, arm, above)
         below_angles = joints(stance, arm, below)
-      check abs(above_angles.twist - below_angles.twist) < 0.05
+      check abs(above_angles.twist - below_angles.twist) < Radians(0.05)
 
 
   test "the left arm is the right arm in a mirror":
@@ -211,8 +220,8 @@ suite "Internal: One arm, forward and back":
         (azimuth, elevation) = (random.rand(-PI..PI), random.rand(-1.2..1.2))
         upper_direction = (cos(elevation) * sin(azimuth), cos(elevation) * cos(azimuth),
           sin(elevation))
-        (twist, bend) = (random.rand(-1.2..1.2), random.rand(0.2..2.6))
-        (wrist, roll) = (random.rand(0.0..1.0), random.rand(-PI..PI))
+        (twist, bend) = (Radians(random.rand(-1.2..1.2)), Radians(random.rand(0.2..2.6)))
+        (wrist, roll) = (Radians(random.rand(0.0..1.0)), Radians(random.rand(-PI..PI)))
         right_arm_angles = joints(
           stance,
           RIGHT,
@@ -223,23 +232,24 @@ suite "Internal: One arm, forward and back":
           LEFT,
           placed(HUMAN, stance, LEFT, upper_direction, twist, bend, wrist, roll),
         )
-      check right_arm_angles.extend =~ left_arm_angles.extend
-      check right_arm_angles.across =~ left_arm_angles.across
-      check right_arm_angles.elevation =~ left_arm_angles.elevation
-      check right_arm_angles.twist =~ left_arm_angles.twist
-      check right_arm_angles.bend =~ left_arm_angles.bend
-      check right_arm_angles.wrist =~ left_arm_angles.wrist
+      # Compare at floor of one radian: floor of whole round would loosen law.
+      check float(right_arm_angles.extend) =~ float(left_arm_angles.extend)
+      check float(right_arm_angles.across) =~ float(left_arm_angles.across)
+      check float(right_arm_angles.elevation) =~ float(left_arm_angles.elevation)
+      check float(right_arm_angles.twist) =~ float(left_arm_angles.twist)
+      check float(right_arm_angles.bend) =~ float(left_arm_angles.bend)
+      check float(right_arm_angles.wrist) =~ float(left_arm_angles.wrist)
 
 
   test "a range's margin is an ease in, nought at the edge, negative past it":
     let twist_range = HUMAN.range[Dof.Twist]
     check margin(twist_range, twist_range.upper) =~ 0.0
     check margin(twist_range, twist_range.upper - twist_range.ease_upper) =~ 1.0
-    check margin(twist_range, twist_range.upper + 0.1) < 0.0
+    check margin(twist_range, twist_range.upper + Radians(0.1)) < 0.0
     check margin(twist_range, twist_range.lower) =~ 0.0
     let bend_range = HUMAN.range[Dof.Bend]
-    check margin(bend_range, 0.0) > 1.0  # stop leant on costs nothing
-    check margin(bend_range, -0.1) < 0.0  # past stop refuses
+    check margin(bend_range, Radians(0.0)) > 1.0  # stop leant on costs nothing
+    check margin(bend_range, Radians(-0.1)) < 0.0  # past stop refuses
 
 
 

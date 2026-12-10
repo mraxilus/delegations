@@ -1,6 +1,6 @@
 ## Hold reading of report and of message of any check as finding renderer prints (`reports.nim`):
-##   sentence with first letter lowercase as summary, value after `; got ` as actual, under id
-##   of rule.
+##     sentence with first letter lowercase as summary, value after `; got ` as actual, under id
+##     of rule.
 ##   Renderer is crier's, and its suite holds each form (`curator/crier/tests/suites/`).
 
 {.experimental: "strictFuncs".}

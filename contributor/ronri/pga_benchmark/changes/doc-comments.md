@@ -23,9 +23,10 @@ to land drops or corrects that line:
 
 - P08, `compound-tables`, generates the support from a table. Then the header of
   `pga/operators.nim` that this change writes must not list `support` as written by hand.
-- P03, `partner-sign`, reads no grade in the partner. Then the line that this change adds to the
-  doc of `partner` in `pga.nim` is not true. The second to land rewrites it as
-  `Requires single-grade multivector; mixed grade has no defined partner, and gets no check.`
+- P03, `partner-sign`, reads no grade for the sign of the partner, and scans grade under
+  assertions alone. Then the line that this change adds to the doc of `partner` in `pga.nim` is
+  not true. The second to land rewrites it as
+  `Requires single-grade multivector; assertions stop on mixed grade, which has no partner.`
 - P12, `cayley-cells`, holds each cell of a table in place, with no `seq`. This change writes in
   the header of `pga.nim` that the tables hold `seq` per cell. It writes in the header of
   `pga/cayleys.nim` that each cell holds `seq`. Both lines are false once P12 lands.

@@ -18,7 +18,7 @@ import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, table
             unittest]
 
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
-from ../src/dance_ontology/measure import `'turns`, `=~`, Turns
+from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, Radians, toRadians, Turns
 
 
 const
@@ -271,7 +271,7 @@ suite "Internal: Two hands":
       for who in Body:
         result[who] = Stance(
           centre: (-stance[who].centre.x, stance[who].centre.y),
-          facing: PI - stance[who].facing,
+          facing: Radians(PI) - stance[who].facing,
         )
 
     func inMirror(point: Vector): Vector = (-point.x, point.y, point.z)
@@ -299,9 +299,10 @@ suite "Internal: Two hands":
     for degrees in countup(-106, 106, 2):
       let
         arms: Arms = @[[
-          placed(HUMAN, stance[Body.One], Arm.Left, upper_direction, degToRad(float(degrees)),
-                 1.2, 0.3, 0.0),
-          placed(HUMAN, stance[Body.Two], Arm.Right, upper_direction, 0.0, 0.8, 0.2, 0.0),
+          placed(HUMAN, stance[Body.One], Arm.Left, upper_direction,
+                 toRadians(Degrees(float(degrees))), Radians(1.2), Radians(0.3), Radians(0.0)),
+          placed(HUMAN, stance[Body.Two], Arm.Right, upper_direction, Radians(0.0), Radians(0.8),
+                 Radians(0.2), Radians(0.0)),
         ]]
         seen: Arms = @[[inMirror(arms[0][0]), inMirror(arms[0][1])]]
         tight = tightest(HUMAN, stance, links, arms)

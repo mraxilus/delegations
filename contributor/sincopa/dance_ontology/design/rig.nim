@@ -132,7 +132,7 @@ func flat(moment: Still): seq[float] =
 func angles(moment: Still): seq[float] =
   ## List every arm's five joints, one arm after another.
   for arm in moment.arms:
-    for dof in Dof: result.add arm.read[dof]
+    for dof in Dof: result.add float(arm.read[dof])
 
 func looking(moment: Still): seq[float] =
   ## List each dancer's axis and which way they look, one after other.
@@ -190,8 +190,8 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   for arm in first.arms:
     owner.add &"[{ord(arm.who)},{ord(arm.arm)}]"
     for dof in Dof:
-      lower.add figure(arm.lower[dof])
-      upper.add figure(arm.upper[dof])
+      lower.add figure(float(arm.lower[dof]))
+      upper.add figure(float(arm.upper[dof]))
   bits.add wrapped("\"arm\":[" & owner.join(",") & "]")
   bits.add wrapped("\"lower\":[" & lower.join(",") & "]")
   bits.add wrapped("\"upper\":[" & upper.join(",") & "]")

@@ -231,9 +231,8 @@ every route of the library map, with the direct constructors at pin as reference
 - **Dot doc of `doc-comments`.** Its edit that quotes `  CAYLEYS_DOT* = block:` applies after
   this proposal too. It then gives a doc to one table constant, and this proposal gives none. The
   header of `pga/cayleys.nim` states the dot already.
-- **P12, `cayley-cells`.** Two of its edits quote lines of `pga/cayleys.nim` that this proposal
-  rewrites, so whichever lands second is written again against the first. If this proposal lands
-  second, its Replace builds its cells with `toBasesSigned` under a new digest.
+- **P12, `cayley-cells`.** It lands after this proposal (D33 b), and quotes `pga/cayleys.nim` as
+  this proposal leaves it. So P12 builds each cell of this derivation with `toBasesSigned` itself.
 
 ## Evidence
 

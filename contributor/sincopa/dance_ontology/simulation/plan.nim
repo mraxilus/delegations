@@ -18,8 +18,8 @@
 import std/[bitops, math, options]
 
 import ./[body, hold, rig, vector]
-from ../src/dance_ontology/measure import `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`, abs,
-  isAtLeast, min, radians, TOLERANCE_ABS, Turns
+from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`,
+  abs, cos, isAtLeast, max, min, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 from ./shoulder import outside
 from ./rigid {.all.} import ArmPlacing, ELBOW_END, ELBOWS_APART, faceCapsule, GIRDLE_RADIUS,
   DEPTHS, handCapsules, Matrix, MATRIX_REST, ON_UPPER, relaxedCapsules, times, transposed,
@@ -56,7 +56,7 @@ type
     leap*: float  ## Bound metres any point of arm may move between two moments.
     stay*: float  ## Set weight holding each moment near last one.
     seed*: int  ## Name which of fixed starting poses rest is sought from.
-    margin*: float  ## Set radians plan keeps inside every joint's end engine holds.
+    margin*: Radians  ## Set angle plan keeps inside every joint's end engine holds.
     room*: float  ## Set metres plan keeps inside band judge holds hands to.
     clearance*: float  ## Set metres plan keeps between capsules: engine's own slop under it.
     slack*: float  ## Set weight on keeping well clear of arms and band's edges, beyond margins.
@@ -135,8 +135,9 @@ func wristTurn*(plan: Plan, i: int): Matrix =
   let base = 4 + PER_ARM * i
   turnAbout([plan[base+6], plan[base+7], plan[base+8]])
 
-func twistBall(turn: Matrix): float = arctan2(turn[1][0] - turn[0][1], turn[0][0] + turn[1][1])
+func twistBall(turn: Matrix): Radians =
   ## Read engine's twist of ball's turn about its own z (`b3GetTwistAngle`).
+  Radians(arctan2(turn[1][0] - turn[0][1], turn[0][0] + turn[1][1]))
 
 
 type
@@ -146,9 +147,9 @@ type
     palm*, fingers*: Vector  ## Hold unit out of palm, and unit along fingers.
     depth*: float  ## Measure how far past wrist hand holds.
     capsules*: array[6, Capsule]
-    twist*, bend*, cone*, extend*, protract*, elevate*: float
-    outside*: float
-      ## Hold radians upper arm lies past shoulder's edge, negative inside (`shoulder.outside`).
+    twist*, bend*, cone*, extend*, protract*, elevate*: Radians
+    outside*: Radians
+      ## Hold how far upper arm lies past shoulder's edge, negative inside (`shoulder.outside`).
     turns: array[4, Matrix]  ## Hold girdle's, upper arm's, forearm's and hand's, in body's frame.
     joints: array[3, Vector]  ## Locate shoulder, elbow and wrist, in body's frame.
 
@@ -158,15 +159,15 @@ type
     faces*: array[Body, Capsule]  ## Hold sphere ahead of each head, which every arm keeps off.
 
 
-func facingChest*(plan: Plan, who: Body, wind: Turns, is_away: bool, turner = Body.Two): float =
+func facingChest*(plan: Plan, who: Body, wind: Turns, is_away: bool, turner = Body.Two): Radians =
   ## Give way chest faces: lead along y, follow back along it, turner turned by wind.
   ##   Turner turns on own spot and partner stays where they stand, as card draws it: lead
   ##     who turns quarter has follow at side, and follow who turns quarter is still ahead.
   ##   Wind is added second, in one order for both: swan's planned still holds or not on
   ##     last bit of this sum.  Added last, D01 and D07 stood no pose.
-  let turned = (if who == turner: radians(wind) else: 0.0)
-  if who == Body.One: PI / 2.0 + turned + plan[2]
-  else: -PI / 2.0 + turned + (if is_away: PI else: 0.0) + plan[3]
+  let turned = (if who == turner: toRadians(wind) else: Radians(0.0))
+  if who == Body.One: Radians(PI / 2.0) + turned + Radians(plan[2])
+  else: Radians(-PI / 2.0) + turned + Radians(if is_away: PI else: 0.0) + Radians(plan[3])
 
 type Frame = tuple[origin, right, fore: Vector]
   ## Define where one body stands, and its right and fore.
@@ -212,8 +213,8 @@ func placeArm(
     )
     result.turns[0] = times(aboutUp(handedness * plan[base]), aboutFore(-handedness * plan[base+1]))
     result.joints[0] = root + apply(result.turns[0], reach)
-    result.protract = plan[base]
-    result.elevate = plan[base+1]
+    result.protract = Radians(plan[base])
+    result.elevate = Radians(plan[base+1])
   if first <= 1:
     result.turns[1] = times(
       result.turns[0],
@@ -221,18 +222,18 @@ func placeArm(
     )
     result.joints[1] = result.joints[0] + column(result.turns[1], 2) * rig.upper
     result.twist = twistBall(shoulderTurn(plan, i))
-    result.extend = arcsin(clamp(-column(result.turns[1], 2).y, -1.0, 1.0))
+    result.extend = Radians(arcsin(clamp(-column(result.turns[1], 2).y, -1.0, 1.0)))
     # Edge is read in body's mirrored terms, left arm in mirror (`shoulder`).
     let along = column(result.turns[1], 2)
     result.outside = outside(if handedness < 0.0: mirrored(along) else: along).angle
   if first <= 2:
     result.turns[2] = times(result.turns[1], aboutRight(plan[base+5]))
     result.joints[2] = result.joints[1] + column(result.turns[2], 2) * rig.fore
-    result.bend = plan[base+5]
+    result.bend = Radians(plan[base+5])
   if first <= 3:
     result.turns[3] = times(result.turns[2], wristTurn(plan, i))
-    result.cone = arccos(clamp(dot(column(result.turns[2], 2), column(result.turns[3], 2)),
-                               -1.0, 1.0))
+    result.cone = Radians(arccos(clamp(dot(column(result.turns[2], 2), column(result.turns[3], 2)),
+                                       -1.0, 1.0)))
   let
     (shoulder, elbow, wrist) = (result.joints[0], result.joints[1], result.joints[2])
     (upper, forearm, hand) = (result.turns[1], result.turns[2], result.turns[3])
@@ -336,14 +337,16 @@ func initProblem*(
       result.pairs.add (i, j)
 
 
-func ease(value, lower, upper, ease_lower, ease_upper: float): float =
+func ease(value, lower, upper, ease_lower, ease_upper: Radians): float =
   ## Measure squared fraction into either ease band: comfort's cost.
   var cost = 0.0
-  if ease_upper > 0.0: cost += max(0.0, value - (upper - ease_upper)) / ease_upper
-  if ease_lower > 0.0: cost += max(0.0, (lower + ease_lower) - value) / ease_lower
+  if ease_upper > Radians(0.0):
+    cost += max(Radians(0.0), value - (upper - ease_upper)) / ease_upper
+  if ease_lower > Radians(0.0):
+    cost += max(Radians(0.0), (lower + ease_lower) - value) / ease_lower
   cost * cost
 
-func twistEnds(rig: Rig, i: int): (float, float) =
+func twistEnds(rig: Rig, i: int): (Radians, Radians) =
   ## Get twist's ends: rig states right arm's ends; left arm's are mirrored.
   let twist_range = rig.range[Dof.Twist]
   if i mod 2 == 1: (twist_range.lower, twist_range.upper)
@@ -359,9 +362,9 @@ func easesArm(rig: Rig, a: ArmPlaced, i: int): array[6, float] =
     (fore, up) = (rig.collar[Collar.Fore], rig.collar[Collar.Up])
     (lower, upper) = twistEnds(rig, i)
   [ease(a.twist, lower, upper, twist_range.ease_lower, twist_range.ease_upper),
-   ease(a.bend, bend_range.lower, bend_range.upper, 0.0, bend_range.ease_upper),
-   ease(a.cone, 0.0, wrist_range.upper, 0.0, wrist_range.ease_upper),
-   ease(a.extend, -PI, extend_range.upper, 0.0, extend_range.ease_upper),
+   ease(a.bend, bend_range.lower, bend_range.upper, Radians(0.0), bend_range.ease_upper),
+   ease(a.cone, Radians(0.0), wrist_range.upper, Radians(0.0), wrist_range.ease_upper),
+   ease(a.extend, Radians(-PI), extend_range.upper, Radians(0.0), extend_range.ease_upper),
    ease(a.protract, fore.lower, fore.upper, fore.ease_lower, fore.ease_upper),
    ease(a.elevate, up.lower, up.upper, up.ease_lower, up.ease_upper)]
 
@@ -372,7 +375,7 @@ func eases(rig: Rig, placed: Placed): array[4, array[6, float]] =
 func waists(rig: Rig, plan: Plan): array[2, float] =
   ## Measure each waist's squared way into its ease.
   for k in 0..1:
-    result[k] = ease(plan[2+k], rig.waist.lower, rig.waist.upper, rig.waist.ease_lower,
+    result[k] = ease(Radians(plan[2+k]), rig.waist.lower, rig.waist.upper, rig.waist.ease_lower,
                      rig.waist.ease_upper)
 
 func comfort(eases: array[4, array[6, float]], waists: array[2, float]): float =
@@ -392,11 +395,11 @@ func marginsArm(rig: Rig, problem: Problem, a: ArmPlaced, i: int): array[4, floa
   ## Measure arm `i`'s twist, cone, extend and upper arm's direction past margin inside their ends,
   ##   squared: direction's end is shoulder's edge, which engine's wall holds (`rigid.holdSwing`).
   let (lower, upper) = twistEnds(rig, i)
-  [max(0.0, lower + problem.style.margin - a.twist)^2 +
-     max(0.0, a.twist - upper + problem.style.margin)^2,
-   max(0.0, a.cone - rig.range[Dof.Wrist].upper + problem.style.margin)^2,
-   max(0.0, a.extend - rig.range[Dof.Extend].upper + problem.style.margin)^2,
-   max(0.0, a.outside + problem.style.margin)^2]
+  [max(0.0, float(lower + problem.style.margin - a.twist))^2 +
+     max(0.0, float(a.twist - upper + problem.style.margin))^2,
+   max(0.0, float(a.cone - rig.range[Dof.Wrist].upper + problem.style.margin))^2,
+   max(0.0, float(a.extend - rig.range[Dof.Extend].upper + problem.style.margin))^2,
+   max(0.0, float(a.outside + problem.style.margin))^2]
 
 func margins(rig: Rig, problem: Problem, placed: Placed): array[4, array[4, float]] =
   ## Measure each arm's twist, cone, extend and direction past margin inside their ends, squared.
@@ -452,16 +455,16 @@ func onUpper(problem: Problem, arms: array[4, ArmPlaced], k: int): float =
       let before = (1.0 - along) * distance(capsule.a, capsule.z) + capsule.radius
       result = max(result, clamp((before - ELBOW_END) / capsule.radius, 0.0, 1.0))
 
-func gripBroken*(rig: Rig; a, b: ArmPlaced; margin: float): float =
+func gripBroken*(rig: Rig; a, b: ArmPlaced; margin: Radians): float =
   ## Measure square by which two joined hands turn against each other past what their grip lets.
   ##   Grip lets palms tilt off facing within its cone, and fingers turn off opposed within
   ##     its twist, both by how deep it holds (`rig.gripFreedom`); `margin` is kept inside
   ##     each.  Measured as cosines, so cost is smooth where hands are square.
   let (cone, twist) = gripFreedom(rig, max(a.depth, b.depth))
-  if cone < PI:
-    result += max(0.0, cos(max(0.0, cone - margin)) + dot(a.palm, b.palm))^2
-  if twist < PI:
-    result += max(0.0, cos(max(0.0, twist - margin)) + dot(a.fingers, b.fingers))^2
+  if cone < Radians(PI):
+    result += max(0.0, cos(max(Radians(0.0), cone - margin)) + dot(a.palm, b.palm))^2
+  if twist < Radians(PI):
+    result += max(0.0, cos(max(Radians(0.0), twist - margin)) + dot(a.fingers, b.fingers))^2
 
 func violation(
   rig: Rig,
@@ -534,23 +537,23 @@ func violation*(rig: Rig, problem: Problem, placed: Placed, before: seq[Capsule]
 
 type Bounds = array[SIZE, (float, float)]
 
-func initBounds(rig: Rig, margin: float, links: seq[Link]): Bounds =
+func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   ## Set each freedom's ends: collarbones, waists and elbow at engine's own, sideways held nought.
   ##   Held hand holds anywhere from palm to fingertips.  Free hand holds nothing, its depth
   ##     whole hand, and hangs relaxed, as engine builds it (`rigid.build`).
   let near = touching(rig) + 0.10
   result[0] = (near, near + 1.0)
   result[1] = (0.0, 0.0)
-  result[2] = (rig.waist.lower, rig.waist.upper)
-  result[3] = (rig.waist.lower, rig.waist.upper)
+  result[2] = (float(rig.waist.lower), float(rig.waist.upper))
+  result[3] = (float(rig.waist.lower), float(rig.waist.upper))
   for i in 0..3:
     let
       base = 4 + PER_ARM * i
       (fore, up) = (rig.collar[Collar.Fore], rig.collar[Collar.Up])
-    result[base] = (fore.lower, fore.upper)
-    result[base+1] = (up.lower, up.upper)
+    result[base] = (float(fore.lower), float(fore.upper))
+    result[base+1] = (float(up.lower), float(up.upper))
     for k in [2, 3, 4, 6, 7, 8]: result[base+k] = (-7.0, 7.0)
-    result[base+5] = (rig.range[Dof.Bend].lower, rig.range[Dof.Bend].upper - margin)
+    result[base+5] = (float(rig.range[Dof.Bend].lower), float(rig.range[Dof.Bend].upper - margin))
     result[DEPTHS+i] = (rig.hand, rig.hand)
   for link in links:
     for hand in link.ends:
@@ -1121,7 +1124,7 @@ func spread(x: float): float = x - floor(x)
 func hanging*(apart: float): Plan =
   ## Make plan that hangs every arm, elbow soft, couple `apart` metres axis to axis.
   result[0] = apart
-  for i in 0..3: result[4+PER_ARM*i+5] = 30.0 * PI / 180.0
+  for i in 0..3: result[4+PER_ARM*i+5] = float(toRadians(30'deg))
 
 proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, broken: float] =
   ## Find comfiest rest pose from several starts: couple stand where rest sits easiest.
