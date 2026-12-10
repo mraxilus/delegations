@@ -22,7 +22,7 @@ proc send(path, body: string) =
   ## Post body to server at path, and wait for its answer.
   let request = newRequest()
   request.open(cstring("POST"), cstring(path), false)
-  request.send(cstring(body))
+  request.send cstring(body)
 
 proc report*(line: string) = send("/log", line)
   ## Post one line of run.
