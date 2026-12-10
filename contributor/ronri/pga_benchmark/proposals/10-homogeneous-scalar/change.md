@@ -71,6 +71,8 @@ negative value.
 ##   Power alone is written in product, as repeated squaring holds in every algebra unchanged.
 ##     Exponent is whole alone, as Equation 3.26 proves 3.25 for positive whole n alone.
 ##     Cost: fractional or negative exponent takes root or inverse, as book takes them.
+##   Hyperbolic tangent alone takes second form when split, tanh on each idempotent itself.
+##     Cost: its form in ε² squares cosh t there, past float range from |t| of about 355.6.
 ## Each form under antiproduct is derived from its form under geometric product at compile time.
 ##   Complement swaps 𝟏 and 𝟙 and carries ⟑ to ⟇, as `constructAnti` carries `∧` to `∨`.
 ##     So `defineAnti` emits body again, with each name of `LUT_COMPLEMENT_BY_NAME` swapped.
@@ -91,6 +93,7 @@ negative value.
 ##   Each unwraps by test and `get`, as `gradeAnti` does, and never by `map`.
 ##     Closure for `map` allocates on heap where it captures, as generated C shows.
 ##   Cost: root is never none at cga4d and cga5d, yet caller there unwraps it.
+##   Cost: hyperbolic tangent is none at no float pair (expected), yet caller unwraps it.
 ##   Cost: no step guards float range, so overflow leaves ∞ or NaN in part of result.
 ## Root takes larger part by root and smaller by division, so neither cancels.
 ##   Cost: one branch on sign of s.
@@ -409,24 +412,37 @@ defineAnti(
 
 defineAnti(
   docs = """Get hyperbolic tangent of homogeneous scalar under antiproduct, i.e. tanh⟇𝐦.
-  I.e. sinh⟇𝐦 ⟇ (cosh⟇𝐦)⟇⁻¹.""",
+  I.e. sinh⟇𝐦 ⟇ (cosh⟇𝐦)⟇⁻¹, by form of tanh⟑𝐦 with s and t swapped.""",
 ):
   func tanh*(m: MultivectorScalars): Option[MultivectorScalars] =
     ## Get hyperbolic tangent of homogeneous scalar under geometric product, i.e. tanh⟑𝐦.
-    ##   I.e. sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, ratio of Equation 3.34 as tangent takes.
-    ##   None where hyperbolic cosine has no inverse (measured 2026-12-08):
-    ##     when dual or complex, as its squares pass float range, for |s| from about 355.6;
-    ##     when split-complex, as its modulus falls under tolerance at scale of its terms:
-    ##       for |s| and |t| both above about 11;
-    ##       for |s| + |t| from about 356, until both its squares pass float range.
-    ##   Some pair of NaN where float range is passed further, as no step guards it:
-    ##     when dual, and on t = 0 when complex, for |s| from about 710, where cosh s passes it;
-    ##     when split-complex, where both squares pass float range, as at 360𝟏 + 𝟙.
-    ##   Cost: none or NaN where value exists, as tanh s is ±1 past float range.
-    ##     Also none past tolerance when split, where idempotents give 0.5𝟏 + 0.5𝟙 at s = t = 12.
-    let cosine_inverse = inverse(cosh(m))
-    if cosine_inverse.isNone: return
-    some(sinh(m) ⟑ cosine_inverse.get)
+    ##   I.e. sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, ratio of Equation 3.34, in form with value wherever it has one.
+    ##   Divides both by cosh s when dual or complex, so no step passes float range:
+    ##     (tanh s 𝟏 + sech² s C(t) S(t) 𝟙) / (tanh² s + sech² s C(t)²), C and S under ε².
+    ##     Denominator sums squares, so it cancels nowhere, near pole included.
+    ##     None at pole alone, where s = 0 and cos t = 0 when complex.
+    ##       No float pair reaches it, as float cosine never vanishes (expected).
+    ##     Cost: sech² s as 1 − tanh² s cancels for large |s|, to error at scale of 𝟏 part.
+    ##       Book's form, t (1 − tanh² s) when dual, cancels alike; sech s by cosh takes call more.
+    ##   Takes tanh on each idempotent when split, as cosh² t passes float range in form above:
+    ##     (tanh(s + t) + tanh(s − t)) / 2 𝟏 + (tanh(s + t) − tanh(s − t)) / 2 𝟙; never none.
+    ##     Cost: second form of one function, where each other function is written once in ε².
+    let (s, t) = (m[Basis.scalar], m[Basis.scalarAnti])
+
+    # Take tanh on each idempotent when split, else divide sinh⟑𝐦 and cosh⟑𝐦 by cosh s.
+    when SQUARES_WEDGE_DOT.base == 1:
+      let (plus, minus) = ((s + t).tanh, (s - t).tanh)
+      some(initMultivectorScalars(s = (plus + minus) / 2, t = (plus - minus) / 2))
+    else:
+      let
+        tangent = s.tanh
+        secant_squared = 1 - tangent * tangent
+        parts = cosSin(t, SQUARES_WEDGE_DOT.base)
+        modulus_squared = tangent * tangent + secant_squared * parts.cos * parts.cos
+      if modulus_squared == 0: return  # Pole, as sum of squares is zero at its scale only there.
+      some(initMultivectorScalars(
+        s = tangent / modulus_squared, t = secant_squared * parts.sin * parts.cos / modulus_squared
+      ))
 
 
 
