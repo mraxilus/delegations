@@ -1365,9 +1365,17 @@ func downsampleInto(
 
 #[ Input Handling ]#
 
+proc isPanelKeyed(panel: Panel): bool =
+  ## Tell whether panel holds keys: widget that takes them, or list pointer opened.
+  ##   Open list holds them though no widget is focused, so Escape closes list alone, as
+  ##     Dear ImGui closes top popup on Escape.
+  ##   Top menu is popup too, but `BackOut` sheds it in its order, so it holds none.
+  gui.wantsKeys() or (gui.isPopupOpen() and not panel.is_menu_top_open)
+
+
 func isKeyOfView(event: Event, is_panel_keyed: bool): bool =
   ## Tell whether event is key press that view keeps from Dear ImGui.
-  ##   Every press but Tab and modifier, until widget holds keys (`is_panel_keyed`).
+  ##   Every press but Tab and modifier, until panel holds keys (`isPanelKeyed`).
   ##     Tab is how keys reach widget.
   ##     Modifier reaches it, so control-click types into field and shift drags faster.
   ##   Navigation otherwise takes arrow that orbits and lands on widget, and view then drops
@@ -1458,10 +1466,10 @@ proc handleEvent(
   of uint32(EventKind.Quit):
     is_running = false
   of uint32(EventKind.KeyDown):
-    # Ask `wantsKeys`, not `wantsKeyboard`.
+    # Ask `isPanelKeyed`, which reads `wantsKeys`, not `wantsKeyboard`.
     #   With navigation enabled latter is true from first frame and would swallow every
     #   key view answers; see `gui_shim.cpp`.
-    if gui.wantsKeys(): return
+    if panel.isPanelKeyed: return
     # Accept control on every platform, and command as well, for macOS.
     #   Control's own press carries modifier it is, and alone it descends, as page's does;
     #   see `Key.Control`.
@@ -3065,7 +3073,7 @@ proc runInteractive(
 
     var event: Event
     while sdl3.pollEvent(addr event):
-      if not event.isKeyOfView(gui.wantsKeys()): gui.processEvent(addr event)
+      if not event.isKeyOfView(panel.isPanelKeyed): gui.processEvent(addr event)
       handleEvent(
         event,
         camera,
@@ -3089,9 +3097,9 @@ proc runInteractive(
     # Move camera by one frame's worth of whatever is held, after events and before drawing.
     #   Elapsed time is frame time measured above, so hold travels same distance however
     #   fast machine draws.
-    #   Panel widget with keyboard takes it back: Dear ImGui swallows releases, so
-    #   anything held has to be let go of here.
-    if gui.wantsKeys(): interaction.releaseKeysAll()
+    #   Panel holding keys takes them back: Dear ImGui swallows releases, so anything held
+    #   has to be let go of here.
+    if panel.isPanelKeyed: interaction.releaseKeysAll()
     elif interaction.keys_held.len > 0:
       interaction.driveHeld(camera, seconds_frame, panel.selection.len > 0)
       panel.tween_camera.abandon()
