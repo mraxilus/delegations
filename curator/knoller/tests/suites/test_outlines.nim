@@ -103,6 +103,22 @@ const  #  TODO: Document.
     "      ##   `m ∨ (𝐞ₙ ∧ m☆)`, counted from one folded table rather than as sum of steps.\n"
     ## Quote lines 56 to 58 of `src/pga_benchmark/bound.nim` of `pga_benchmark` at `4b400b6db`,
     ##     under type that holds them: continuation two spaces past sentence that `i.e.` runs on.
+  COMMENTS =
+    "func linesComment*(source: string): seq[(int, string)] =\n" &
+    "  ## Read text comments of Nim source hold on each line, as one-based line and text: " &
+    "markers\n" &
+    "  ##     stripped, comments of one line joined, whitespace runs collapsed, line of no text " &
+    "left out.\n" &
+    "  ##   Line comment drops its run of `#`; block comment drops `#[`, `##[` and each nested\n" &
+    "  ##   opener, and `]#` with run of `#` after it, as lexer pairs them (`tokens.nim`).\n"
+    ## Quote lines 66 to 70 of `src/knoller/articles.nim` of knoller at `4686e2149`: line 70
+    ##     continues its sentence at its step.
+  SEPARATOR =
+    "    # Build each layout from head, groups and tail as written; last group takes " &
+    "separator only\n" &
+    "    # where hand marked split, which then stays one group to line (X.3).\n"
+    ## Quote lines 355 and 356 of `src/knoller/wrapping.nim` of knoller at `4686e2149`: line 356
+    ##     continues its sentence at its step.
 
 
 func nuance(spaces: int): string =
@@ -193,6 +209,8 @@ suite "Outlines":
         "## Do.\n##   Do other thing and\n##       more.\n"),  # second summary moves with its wrap
       ("#  Doc,\n#    of two lines.\nconst B* = 2\n",
         "#  Doc,\n#      of two lines.\nconst B* = 2\n"),  # doc Nim reads not
+      ("# Fit.\n#   Nuance that runs\n#   on at its step.\n",
+        "# Fit.\n#   Nuance that runs\n#       on at its step.\n"),  # step of sibling, as ruled
     ]:
       checkpoint given
       check given.fixed == moved
@@ -200,7 +218,6 @@ suite "Outlines":
     for kept in [
       "# Fit one thing.\n#   Other claim.\n",  # nuance below sentence end
       "# Fit one thing and\n#     other thing.\n#   Nuance of it.\n",
-      "# Fit.\n#   Nuance that runs\n#   on at its step.\n",  # step of sibling keeps old reading
       "# Fit one thing:\n#   First claim.\n#   `name` claims too.\n",  # claim may open after `:`
       "# Fit in two steps:\n#     `1e308`, then rest.\n",  # step of continuation tells it there
       "# TODO: Implement …\n#   Claim below it.\n",  # and after `…`
@@ -217,6 +234,49 @@ suite "Outlines":
     let wide = "# Fit and\n#   " & "w".repeat(95) & "\n"  # move to step 5 gives 101 characters
     check checkOutlines("a.nim", wide).mapIt(it.line) == @[2]
     check wide.fixed == wide
+
+
+  test "continuation at step of first line of its sentence moves four spaces past it":
+    # Ruling `D1 a` of #1235: continuation stands four spaces deeper than first line of its
+    #     sentence, never at its step; claim opens with capital (VI.10), so line in lowercase at
+    #     step of line above, whose sentence runs on, continues it. Knoller at `e73827d72` read
+    #     such line as sibling, and left it there.
+    #   Case as found: line 70 of `articles.nim` of knoller (`COMMENTS`), and line 356 of
+    #       `wrapping.nim` (`SEPARATOR`), each among 199 such lines of knoller that critic of
+    #       #1235 counted.
+    #   Domain: doc and `#` comment, line below continuation, summary that runs on, trailing doc,
+    #       `:`, backtick, and capital, bullet and sentence end, which keep line at its step.
+    check checkOutlines("a.nim", COMMENTS).mapIt((it.line, it.brief)) == @[
+      (5, continuation(3, 3, 7).replace("after `#`", "after `##`")),
+    ]  # line 70 of `articles.nim`
+    check COMMENTS.fixed == COMMENTS.replace("##   opener", "##       opener")
+    check COMMENTS.fixed.isSettled
+    check checkOutlines("a.nim", SEPARATOR).mapIt((it.line, it.brief)) == @[
+      (2, continuation(1, 1, 5)),
+    ]  # line 356 of `wrapping.nim`
+    check SEPARATOR.fixed == SEPARATOR.replace("# where", "#     where")
+    for (given, moved) in [
+      ("# Fit one thing and\n#     other thing, and\n# third.\n",
+        "# Fit one thing and\n#     other thing, and\n#     third.\n"),  # below continuation
+      ("# Fit in two steps:\n# first this, then that.\n",
+        "# Fit in two steps:\n#     first this, then that.\n"),  # lowercase after `:`
+      ("# Fit one thing and\n# `other` thing.\n",
+        "# Fit one thing and\n#     `other` thing.\n"),  # backtick opens no claim
+      ("type O = object\n  count*: int  ## Count of items,\n                ## read once.\n",
+        "type O = object\n  count*: int  ## Count of items,\n" &
+          "                ##     read once.\n"),  # trailing doc, from its own marker
+    ]:
+      checkpoint given
+      check given.fixed == moved
+      check moved.isSettled
+    for kept in [
+      "# Fit one thing for\n# Nim users.\n",  # capital opens claim (VI.10)
+      "# Fit one thing.\n# other thing.\n",  # sentence end opens claim; claim check cuts it
+      "# Fit options:\n# - one,\n# - two.\n",  # bullet opens claim
+      "# Fit in two steps:\n# `first`, then rest.\n",  # claim may open after `:`
+    ]:
+      checkpoint kept
+      check kept.isSettled
 
 
   test "`i.e.` and `e.g.` close no sentence, and period inside closing quote or bracket does":
@@ -274,7 +334,7 @@ suite "Outlines":
     check trailing.fixed.isSettled
 
 
-  test "doc holds one summary line: second moves under it, and summary run on stays for hand":
+  test "doc holds one summary line: second moves under it, and summary that runs on wraps":
     let second = "proc f() =\n  ## Do one thing.\n  ## Do other thing.\n  ##   In parts.\n" &
       "  discard\n"
     check checkOutlines("a.nim", second).mapIt((it.line, it.rule, it.brief)) == @[
@@ -283,12 +343,21 @@ suite "Outlines":
     ]
     check second.fixed == "proc f() =\n  ## Do one thing.\n  ##   Do other thing.\n" &
       "  ##     In parts.\n  discard\n"  # lines below it move with it
-    let runs = "proc f() =\n  ## Do one thing and\n  ## other thing.\n  discard\n"
+    let runs = "proc f() =\n  ## Do one thing for\n  ## Nim users.\n  discard\n"
     check checkOutlines("a.nim", runs).mapIt((it.line, it.rule, it.brief)) == @[
       (2, Rule.SummaryDoc, "summary line of doc ends its sentence, or wraps four spaces " &
-        "deeper; got `Do one thing and`" & HELP_RUN_ON),
+        "deeper; got `Do one thing for`" & HELP_RUN_ON),
     ]
-    check runs.fixed == runs  # hand alone knows where summary ends
+    check runs.fixed == runs  # capital opens claim, so hand alone knows where summary ends
+    let wraps = "proc f() =\n  ## Do one thing and\n  ## other thing.\n  discard\n"
+    check checkOutlines("a.nim", wraps).mapIt((it.line, it.rule)) == @[
+      (3, Rule.OutlineDoc), (2, Rule.SummaryDoc),
+    ]  # continuation at step of summary, as ruled on #1235, and summary that runs on
+    check wraps.fixed == "proc f() =\n  ## Do one thing and\n  ##     other thing.\n  discard\n"
+    let mixed = "proc f() =\n  ## Do one thing and\n  ## other thing for\n  ## Nim.\n  discard\n"
+    check fixOutlines("a.nim", mixed).fixed.mapIt((it.line, it.rule)) == @[
+      (3, Rule.OutlineDoc),
+    ]  # summary still runs on at its step once fixed, so it stays for hand
     for kept in [
       "proc f() =\n  ## Do one thing and\n  ##     other thing.\n  discard\n",  # wrap ruling lets
       "## Do.\n##\n## Paragraph one.\n## Paragraph two.\n",  # paragraphs after blank line
@@ -361,9 +430,14 @@ suite "Outlines":
     let second = "#  Doc.\n#  Other doc.\nconst B* = block:\n  2\n"
     check checkOutlines("a.nim", second).mapIt((it.line, it.rule)) == @[(2, Rule.SummaryDoc)]
     check second.fixed == "#  Doc.\n#    Other doc.\nconst B* = block:\n  2\n"
-    let runs = "#  Doc of one thing and\n#  other thing.\nconst B* = block:\n  2\n"
+    let runs = "#  Doc of one thing for\n#  Nim users.\nconst B* = block:\n  2\n"
     check checkOutlines("a.nim", runs).mapIt((it.line, it.rule)) == @[(1, Rule.SummaryDoc)]
     check runs.fixed == runs  # hand alone knows where summary ends
+    let wraps = "#  Doc of one thing and\n#  other thing.\nconst B* = block:\n  2\n"
+    check checkOutlines("a.nim", wraps).mapIt((it.line, it.rule)) == @[
+      (2, Rule.OutlineDoc), (1, Rule.SummaryDoc),
+    ]  # continuation at step of summary, as ruled on #1235
+    check wraps.fixed == "#  Doc of one thing and\n#      other thing.\nconst B* = block:\n  2\n"
 
 
   test "summary of generated doc ends in period, or wraps four spaces deeper to one that does":
