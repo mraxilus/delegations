@@ -170,7 +170,7 @@ type
     turning*: Body  ## Name whose head hands are carried over, at crown.
     is_away: bool
       ## Tell whether couple rest Face-to-back, as `build` was asked, so how far they have wound
-      ##     is read from that rest (`restTwist`).
+      ##     is read from that rest (`twistRest`).
     rest_tip: seq[array[2, float]]  ## Locate where each joined hand settled at rest, per
                                   ##   connection and end, from which it rises.
     who: array[Body, Figure]
@@ -1025,13 +1025,13 @@ func awayFrom*(couple: Couple): Turns =
   elif angle <= Radians(-PI): angle = angle + Radians(2.0 * PI)
   toTurns(abs(angle))
 
-func restTwist(couple: Couple): Radians = Radians(if couple.is_away: PI else: 0.0)
+func twistRest(couple: Couple): Radians = Radians(if couple.is_away: PI else: 0.0)
   ## Read twist of couple's rest, so how far they have wound is known.
 
 func wound*(couple: Couple): Turns =
   ## Measure how far couple have wound from their rest, in turns, whole turns and all.
   ##   Twist is angle, read as turns once here.
-  toTurns(abs(twist(couple.stance) - couple.restTwist))
+  toTurns(abs(twist(couple.stance) - couple.twistRest))
 
 func risen*(couple: Couple): float =
   ## Measure how far joined hands have risen from where they rest toward their band,
@@ -1066,7 +1066,7 @@ func isLeavingCrown*(couple: Couple): bool =
   ##     off follow's crown to between two bodies, at crown height, then down.
   let
     fraction = floorMod(float(toTurns(twist(couple.stance))), 1.0)
-    direction = twist(couple.stance) - couple.restTwist
+    direction = twist(couple.stance) - couple.twistRest
   if float(direction) == 0.0: return true  # Exact: tie of sign, and near nought either way holds.
   (fraction < 0.5) == (direction > Radians(0.0))
 
