@@ -165,7 +165,9 @@ type
     band*: Band
     links*: seq[Link]
     turning*: Body  ## Name whose head hands are carried over, at crown.
-    rest_twist: float  ## Hold twist of couple's rest, so how far they have wound is known.
+    is_away*: bool
+      ## Tell whether couple rest Face-to-back, as `build` was asked, so how far they have wound
+      ##     is read from that rest (`restTwist`).
     rest_tip: seq[array[2, float]]  ## Locate where each joined hand settled at rest, per
                                   ##   connection and end, from which it rises.
     who: array[Body, Figure]
@@ -900,7 +902,7 @@ proc build*(
   # are built at: still card built already wound is wound from that rest and
   # asks what turning does, and built as its own rest it asked for nothing --
   # no lift, no draw -- and four chain cards Architect keeps were lost.
-  result.rest_twist = (if is_away: PI else: 0.0)
+  result.is_away = is_away
   result.band = band
   result.links = links
   result.turning = turning
@@ -1014,10 +1016,13 @@ func awayFrom*(couple: Couple): Turns =
   elif angle <= -PI: angle += 2.0 * PI
   Turns(abs(angle) / (2.0 * PI))
 
+func restTwist(couple: Couple): float = (if couple.is_away: PI else: 0.0)
+  ## Read twist of couple's rest, so how far they have wound is known.
+
 func wound*(couple: Couple): Turns =
   ## Measure how far couple have wound from their rest, in turns, whole turns and all.
   ##   Twist is radians, read as turns once here.
-  Turns(abs(twist(couple.stance) - couple.rest_twist) / (2.0 * PI))
+  Turns(abs(twist(couple.stance) - couple.restTwist) / (2.0 * PI))
 
 func risen*(couple: Couple): float =
   ## Measure how far joined hands have risen from where they rest toward their band,
@@ -1029,7 +1034,7 @@ func risen*(couple: Couple): float =
   ##     whole turns away, hands were let down onto follow's head through second
   ##     half of every whole turn, and every diamond and swan was wound with
   ##     hands at shoulder.
-  if couple.rest_twist != 0.0: 1.0 else: min(1.0, couple.wound / RAISE)
+  if couple.is_away: 1.0 else: min(1.0, couple.wound / RAISE)
 
 func up*(couple: Couple): float =
   ## Measure how far joined hands are from resting at mid torso toward being over
@@ -1052,7 +1057,7 @@ func isLeavingCrown*(couple: Couple): bool =
   ##     off follow's crown to between two bodies, at crown height, then down.
   let
     fraction = floorMod(twist(couple.stance) / (2.0 * PI), 1.0)
-    direction = twist(couple.stance) - couple.rest_twist
+    direction = twist(couple.stance) - couple.restTwist
   if direction == 0.0: return true
   (fraction < 0.5) == (direction > 0.0)
 
