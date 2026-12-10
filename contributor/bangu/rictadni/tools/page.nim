@@ -121,13 +121,13 @@ proc fontFaces(shell: string): Table[string, string] =
         " fetch-assets " & names.quoteShellCommand)
   if code != 0:
     raise newException(OSError, "`koch fetch-assets` should serve every font face; got exit `" &
-        $code & "`: " & output.strip)
+        $code & "`: `" & output.strip & "`.")
   var paths: seq[string]
   for line in output.strip.splitLines:
     if line.strip.len > 0 and fileExists(line.strip): paths.add line.strip
   if paths.len != names.len:
-    raise newException(OSError, "`koch fetch-assets` should name one path for each of " &
-        $names.len & " font faces; got " & $paths.len & ".")
+    raise newException(OSError, "`koch fetch-assets` should name one path for each of `" &
+        $names.len & "` font faces; got `" & $paths.len & "`.")
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
@@ -186,7 +186,7 @@ proc findChromium(): string =
   if code != 0:
     stderr.writeLine "Chromium should come from `" & VARIABLE_CHROMIUM & "`, or from store of " &
         "repository, which `koch fetch-assets` serves as `" & FILE_CHROMIUM & "`; got exit `" &
-        $code & "`: " & output.strip
+        $code & "`: `" & output.strip & "`."
     return ""
   removeDir(DIRECTORY_CHROMIUM)
   createDir(DIRECTORY_CHROMIUM)
@@ -195,8 +195,8 @@ proc findChromium(): string =
     (unpacked, code_unzip) = execCmdEx(
       "unzip -q " & quoteShell(archive) & " -d " & quoteShell(DIRECTORY_CHROMIUM))
   if code_unzip != 0:
-    stderr.writeLine "Archive of Chromium should unpack; got exit `" & $code_unzip & "`: " &
-        unpacked
+    stderr.writeLine "Archive of Chromium should unpack; got exit `" & $code_unzip & "`: `" &
+        unpacked & "`."
     return ""
   PATH_CHROMIUM_UNPACKED
 
@@ -288,8 +288,8 @@ proc runDrive(): int =
       stderr.writeLine "Collector should post what control page draws."
       return 1
     if control["rules"].len > 0:
-      stderr.writeLine "Control page should declare no font face; got " & $control["rules"].len &
-          "."
+      stderr.writeLine "Control page should declare no font face; got `" & $control["rules"].len &
+          "`."
       return 1
     written[PAGE_CONTROL] = %*{"runs": control["runs"], "declared": newJArray(),
         "refused": control["refused"]}
