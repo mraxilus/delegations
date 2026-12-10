@@ -3162,7 +3162,7 @@ project, so only a name reaches it.
 - Verified by `suites/test_idioms.nim`: `return result` goes at the end of a routine, and becomes
   `return` in a branch and before more body. A wrapped signature reads as one. Each place without
   one fix keeps its line, and a report after a deleted line names the line of the source as given.
-- Verified by hand over the whole tree, 2026-10-02, as `## Layout fixes` records.
+- Assumed over the whole tree: no fix changes what code means, as `## Layout fixes` says.
 
 ## Layout fixes
 
@@ -3320,11 +3320,8 @@ leaves out is refused, and the finding stays for the hand.
 - Text refuses before the pass, as in knoller (`planText`, D1 a of #1128). `suites/test_fixes.nim`
   holds it under a served pin, on a file no backend compiles and one with a global of the new name.
 
-**The entry move alone has a second proof, on commit `c4c0d400`, which holds more entry blocks.**
-Verified by hand, 2026-10-04, with the same program and the engine of `dance_ontology`. Each entry
-block moved, and the parser read each written file to the same tree once its body returns under
-its block. `nim check` gave each written file the same result before and after, and a second run
-moved nothing.
+**Assumed: the entry move keeps what each entry block means, as `## Layout fixes` says.** Its proof
+by hand ran at a fixer that later commits changed, so the suites of knoller hold the fixer alone.
 
 ## Facts of the compiler
 
@@ -3465,8 +3462,8 @@ that holds it. The events, each one a verb argument:
   items than the last that passed. It refuses `#N` outside a link, and an article or a duty cited
   with no description. It refuses a sign-off whose turn read no queue, or sent no picture that a
   done row names (section Sign-off). It refuses a turn of `refresh` that reads a file of the charter
-  in part (section Skills). At the end of each model turn, it holds some of the steps for a subagent
-  of a kind (section Blocks of subagents).
+  in no copy whole (section Skills). At the end of each model turn, it holds some of the steps for a
+  subagent of a kind (section Blocks of subagents).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -4613,9 +4610,9 @@ is a hint, and it refuses nothing.
 
 - `prompt` reads each message of the Architect. A name of a decision, as `#1138D2`, `38D2` or `D2`,
   or one option letter alone, names `rule`. A word of status, duty or merge order names `triage`,
-  and `merged` names `merged`. The words `reread`, `re-read` and `refresh` name `refresh`. A notice
-  of the harness opens with a tag, as the end of a background task does. It takes no line, since the
-  Architect asked nothing in it.
+  and `merged` names `merged`. The words `reread`, `re-read` and `refresh` name `refresh`, and so
+  do `read` and `again` in one message. A notice of the harness opens with a tag, as the end of a
+  background task does. It takes no line, since the Architect asked nothing in it.
 - `stop` names `sign-off` where it refuses a message that holds a sign-off.
 - `start` names `sync` in its drift line, and `triage` under the carried list.
 - `edit` names `propose-term` after a write to a glossary, and `record` after a write to a record.
@@ -4643,20 +4640,23 @@ is a hint, and it refuses nothing.
 
 **`stop` refuses a turn of `refresh` where a file lacks a whole read (`GUIDE.md`, Output
 contract).** Delegates that the Architect asked to read the charter again read a diff of it. The
-files are those that `namesRefresh` gives: each root file that the port distils, and the file of
-the role. Calls of Read that did not fail cover each line of one copy, in any checkout
-(`copiesRefresh`). A call with no offset starts at line 1, and one with no limit reads 2,000 lines,
-as the description of Read says (assumed). A refusal asks for each read, and no diff.
+files are each root file that the port distils, and the file of the role (`namesRefresh`). Calls
+of Read that did not fail cover each line of one copy. A call with no offset starts at line 1, and
+one with no limit reads 2,000 lines, as the description of Read says (assumed).
 
-- The harness writes the body of a skill as an entry of type `user` that opens with its folder. So
-  a typed skill and a skill that a call loads read alike.
+- The skill and its reads count from the last message of the Architect. The body of a skill, a
+  notice and the feedback of a hook each open a turn.
+- The body of a skill is an entry of type `user` that opens with its folder, typed or called.
+  Verified by hand in transcripts of Claude Code 2.1.332 and 2.1.341, 2026-12-10.
+- A copy in another checkout counts only where its text is that of the root (`copiesRefresh`).
 - Rejected: a diff, a search, a summary, or the import of `CLAUDE.md`, which leave out text or leave
   it far back. Rejected: the name `reread`, which a model that saves context reads as a read of a
   diff. The description of `sync` opens with the merge, so a request to read again matches no diff.
-- Cost: the hook never sees that a line was taken in. The coordinator holds no branch, so reading
-  holds its file. A later skill opens a new turn, which the check skips. `prompt` also names
-  `refresh` on a message that only talks of a reread.
-- Verified by `suites/test_hooks.nim`: parts, a gap, the default limit, copies, roles and loads.
+- Cost: the hook never sees that a line was taken in, and a read before a compaction counts. The
+  coordinator holds no branch, so reading holds its file. `prompt` also names `refresh` on a
+  message that only talks of a reread.
+- Verified by `suites/test_hooks.nim`: parts, a gap, the default limit, copies, roles, loads and
+  the window. An enumeration holds each list of up to 3 reads of a file of 4 lines.
 
 ## Watching main
 
