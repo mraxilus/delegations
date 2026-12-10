@@ -296,7 +296,8 @@ suite "Outlines":
     check FORMS.isSettled(should_read_sentences = false)  # line 2 of `forms.nim`
     check DRAW.isSettled(should_read_sentences = false)  # lines 13 to 17 of `draw.nim`
     check FORMS.fixed == FORMS.replace("##     .e", "##   .e")  # `gy.` reads as end in English
-    check DRAW.fixed != DRAW  # `.i` opens no claim in English, so line below run on continues
+    let moved = DRAW.replace("##   .i", "##     .i").replace("##       ku'o", "##     ku'o")
+    check DRAW.fixed == moved  # `.i` opens no claim in English, so each line below continues
     let deep = "## la .alis. cu klama\n##       .i la .bob. cu klama\n"
     check checkOutlines("a.nim", deep, should_read_sentences = false).mapIt((it.line, it.brief)) ==
       @[
