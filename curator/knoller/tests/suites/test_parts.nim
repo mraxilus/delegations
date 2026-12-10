@@ -49,8 +49,8 @@ const  #  TODO: Document.
       "    docs = \"\"\"Get round weight squared norm of multivector,\n" &
       "  as squared size of round weight components.\"\"\",\n" &
       "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
-    ## Quote generated doc of `pga/operators.nim` that `test_outlines.nim` holds, its wrap two
-    ##     spaces deep, so summary runs on (D1 of #1235).
+    ## Hold generated doc of `pga/operators.nim` as `test_outlines.nim` quotes it, its wrap moved to
+    ##     two spaces deep, so summary runs on (D1 of #1235).
   SUM = "  let depth = offset_x * bounds.forward.x + offset_y * bounds.forward.y + " &
     "offset_z * bounds.forward.z\n"
     ## Quote line of 101 runes that no call split fits, as `test_wrapping.nim` holds it.
