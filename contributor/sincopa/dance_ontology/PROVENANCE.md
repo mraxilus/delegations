@@ -3384,15 +3384,12 @@ reddens a law.
 - The whole of `nim r koch check`, with the kept answers, the joined suites and
   `tests/test_plan.nim`: 102 s and 86 s. Those are two runs on four cores, on 2026-10-03.
 - `tools/build.nim record`, every recording from one queue, with no result kept, on four cores,
-  compile included. With every sweep of the rig planned, two runs took 33 min 19 s and 31 min 12 s.
-  They took 126 min 49 s and 119 min 4 s of user time. Those runs were on a 2.1 GHz Xeon with Nim
-  2.4.0, on 2026-12-10, and each asked all 534 jobs.
+  compile included. With every sweep of the rig planned, two runs took 27 min 47 s and 27 min 25 s,
+  at `aeb584475` and `a6bac9824`. They took 103 min 19 s and 103 min 18 s of user time. Those runs
+  were on a 2.1 GHz Xeon with Nim 2.4.0, on 2026-12-10, and each asked all 534 jobs. Static checks
+  of `koch` ran beside each for 1 to 2 minutes.
   With two sweeps planned, it took 24 min 8 s on a 2.8 GHz Xeon on 2026-10-20, and 90 min 9 s of
   user time.
-- `tools/build.nim record` of the metres of the simulation, as above: two runs took 29 min 1 s and
-  27 min 47 s. They took 110 min 10 s and 103 min 19 s of user time. Those runs were on a 2.1 GHz
-  Xeon with Nim 2.4.0, on 2026-12-10, and each asked all 534 jobs. Static checks of `koch` ran
-  beside each for about 2 to 3 minutes.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
