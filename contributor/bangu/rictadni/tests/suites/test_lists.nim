@@ -31,7 +31,7 @@ const  #  Fix seed, sample count, width and fixture lines of laws of lists.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 200  ## Count random entries, and random orders of lines, each law is checked over.
   WIDTH = 100  ## Hold column limit of Article X.1, which rendered lines keep.
-  COUNT_LINES_LUJVO = 3846  ## Hold lines of `lujvo.txt` that `DIGEST_LUJVO` pins, none blank.
+  COUNT_LINES_LUJVO = 3846  ## Count lines of `lujvo.txt` that `DIGEST_LUJVO` pins, none blank.
   CHARACTERS_TEXT = "abcdefxyz0123'/()[]$;\""  ## Hold characters random words are spelled from.
   LETTERS_LOJBAN = {'a'..'z', '\''}  ## Hold characters word of either list holds.
   TEXT_MODULE_GISMU = staticRead("../../src/rictadni/lists/gismu.nim")

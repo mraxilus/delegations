@@ -45,12 +45,13 @@ type  #  Define one random case of index, and walks that change it.
     Drawn  ## Mark random tags alone, rarely held.
 
   Step = object  ## Define one change of walk, drawn before walk reads index it changes.
-    is_adding: bool  ## Add tags, else remove them.
-    is_held: bool  ## Change entity index holds, chosen by `pick`, where index holds any.
+    is_adding: bool  ## Tell whether test adds tags, else remove them.
+    is_held: bool
+      ## Tell whether test changes entity index holds, chosen by `pick`, where index holds any.
     name: string  ## Name changed where `is_held` is false or index is empty.
     tags: seq[Tag]  ## Hold random tags added, or removed where `source` is not `Held`.
     source: Source  ## Tell where tags removed come from.
-    is_every: bool  ## Remove every tag held, else tags `mask` chooses.
+    is_every: bool  ## Tell whether test removes every tag held, else tags `mask` chooses.
     mask: int  ## Hold bits choosing which tags held are removed.
     pick: int  ## Hold natural number choosing entity held.
 
@@ -61,13 +62,14 @@ type  #  Define one random case of index, and walks that change it.
 const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Count random cases each law is checked over.
-  FLOOR_FRESH = 300  ## Hold fewest cases whose name index lacks; 380 read at `SEED`.
+  FLOOR_FRESH = 300  ## Bound from below cases whose name index lacks; 380 read at `SEED`.
   WALKS = 40  ## Count random walks of changes.
   CHANGES = 40  ## Hold changes in each random walk.
   FLOOR_CHANGING = 300
-    ## Hold fewest removals in walks that change index; 396 of 807 read at `SEED`.
-  FLOOR_DROPPING = 140  ## Hold fewest removals in walks that drop entity; 187 read at `SEED`.
-  FLOOR_SHARED = 90  ## Hold fewest removals of tag another entity holds too; 124 read at `SEED`.
+    ## Bound from below removals in walks that change index; 396 of 807 read at `SEED`.
+  FLOOR_DROPPING = 140  ## Bound from below removals in walks that drop entity; 187 read at `SEED`.
+  FLOOR_SHARED = 90
+    ## Bound from below removals of tag another entity holds too; 124 read at `SEED`.
   PIECES_NAME = ["a", "b", " ", "/", "é"]  ## Hold pieces random name is spelled from.
   LINES_BAD = ["beta datni", "beta\tdatni\tvreji", "", "\tdatni"]  ## Hold bad lines cases insert.
   TEXTS_CANONICAL = [

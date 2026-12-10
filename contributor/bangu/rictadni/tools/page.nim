@@ -50,7 +50,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   DIRECTORY_FONT_FACES = ROOT_BUILT / "font-faces"  ## Hold directory `koch drive` reads.
   PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"  ## Hold control page `koch drive` writes.
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
-    ## Tell what collector read, for `koch drive`.
+    ## Hold path of what collector read, for `koch drive`.
   DIRECTORY_FILES = "files"  ## Hold directory of font files, under `DIRECTORY_FONT_FACES`.
   PAGE_CONTROL = "control"  ## Name `written.json` gives control page.
   PAGE_TAGGER = "tagger"  ## Name `written.json` gives tag page.

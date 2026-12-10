@@ -24,7 +24,8 @@ import ../../src/rictadni/[commands, english, index, search, tags]
 const  #  Fix seed, sample counts, floors and fixtures of laws of verbs.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 800  ## Count random argument lists, and random queries, each law is checked over.
-  FLOOR_TAGGING = 160  ## Hold fewest argument lists done tagging; 215 of `SAMPLES` read at `SEED`.
+  FLOOR_TAGGING = 160
+    ## Bound from below argument lists done tagging; 215 of `SAMPLES` read at `SEED`.
   VERBS = ["tag", "untag", "find", "show", "read", "frob", "TAG"]  ## Hold verbs random lists draw.
   VERBS_TAGGING = ["tag", "untag"]  ## Hold verbs that change index, drawn half time.
   NAMES = ["cats", "notes", "photo", "missing"]  ## Hold names random lists draw.

@@ -132,7 +132,7 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
     names & names.filterIt(it.startsWith(OPENING_KEY)).mapIt(it.replace(OPENING_KEY,
         OPENING_KEY_OLD))
   MS_POLL = 5
-    ## Hold most milliseconds `poll` waits for event while child runs; exit of child ends loop, so
+    ## Bound milliseconds `poll` waits for event while child runs; exit of child ends loop, so
     ##   no verdict reads time.
   CREDENTIAL_SUITE = "credential-for-suite"  ## Hold credential live and record runs carry.
   WORKSPACE_LONG = "wrkspc_" & "a".repeat(122)  ## Hold workspace of 129 bytes, one past cap.
@@ -156,26 +156,28 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   PIECE_PAGE = "Alice was beginning to get very tired. "  ## Hold text large page repeats.
   SAMPLES_REPLAY = 200  ## Count random replays wiring law reads, seeded.
   FLOOR_REPLAYED = 180
-    ## Hold fewest random replays whose text reads as no tag and holds visible character; 199 read
-    ##   at seed `0`.
-  FLOOR_SUGGESTED = 70  ## Hold fewest random replays printing gismu; 92 read at seed `0`.
-  FLOOR_REFUSED = 90  ## Hold fewest random replays keeping none; 107 read at seed `0`.
-  FLOOR_CUT = 8  ## Hold fewest random replays whose passage is cut; 12 read at seed `0`.
+    ## Bound from below random replays whose text reads as no tag and holds visible character; 199
+    ##   read at seed `0`.
+  FLOOR_SUGGESTED = 70  ## Bound from below random replays printing gismu; 92 read at seed `0`.
+  FLOOR_REFUSED = 90  ## Bound from below random replays keeping none; 107 read at seed `0`.
+  FLOOR_CUT = 8  ## Bound from below random replays whose passage is cut; 12 read at seed `0`.
   SAMPLES_GIVEN = 200  ## Count random texts given shortcut law reads, seeded.
-  FLOOR_GIVEN = 100  ## Hold fewest random texts read as tag; 128 read at seed `0`.
-  FLOOR_ASKED = 55  ## Hold fewest random texts sent to service; 72 read at seed `0`.
+  FLOOR_GIVEN = 100  ## Bound from below random texts read as tag; 128 read at seed `0`.
+  FLOOR_ASKED = 55  ## Bound from below random texts sent to service; 72 read at seed `0`.
   SAMPLES_FLAGS = 100  ## Count random flags usage law reads, seeded.
   FLOOR_FLAGS = 80
-    ## Hold fewest random flags refused, past guard of flags usage takes; 99 read at seed `0`.
-  FLOOR_FLAGS_AFTER = 40  ## Hold fewest random flags after first word of text; 60 read at seed `0`.
+    ## Bound from below random flags refused, past guard of flags usage takes; 99 read at seed `0`.
+  FLOOR_FLAGS_AFTER = 40
+    ## Bound from below random flags after first word of text; 60 read at seed `0`.
   PIECES_FLAG = ["-", "h", "help", "record", "replay", ":", "=", " ", "dir", "R", "\xC3\xA9", "\t"]
     ## Hold pieces random flag joins after its `-`: dashes, names of help and of modes, their
     ##   separators and wrong ones, directory, capital, multibyte and whitespace.
   SAMPLES_BLANK = 100  ## Count random texts of one to three code points blank law reads, seeded.
-  FLOOR_BLANK = 50  ## Hold fewest random texts `isBlank` reads as blank; 65 read at seed `0`.
-  FLOOR_VISIBLE = 25  ## Hold fewest random texts holding visible character; 35 read at seed `0`.
+  FLOOR_BLANK = 50  ## Bound from below random texts `isBlank` reads as blank; 65 read at seed `0`.
+  FLOOR_VISIBLE = 25
+    ## Bound from below random texts holding visible character; 35 read at seed `0`.
   CODE_LOW_MAX = 0x3100
-    ## Hold highest code point of low run random texts draw from: C0, Latin, C1, general
+    ## Bound from above code point of low run random texts draw from: C0, Latin, C1, general
     ##   punctuation, spaces and marks up to ideographic space; no zero, which no argument carries.
   CODES_HIGH = [0xFEFF, 0xFFFD, 0x1F600]
     ## Hold code points past low run random texts draw too: byte order mark, replacement, emoji.
@@ -192,7 +194,7 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
     ## Hold bytes of sparse exchange and input, i.e. 8 GiB, past every cap; sparse, so disk
     ##   holds none.
   KIB_ADDRESS_MAX = 1_048_576
-    ## Hold cap of address space of run holding memory bounds, in KiB, i.e. 1 GiB: 64 MiB served
+    ## Bound address space of run holding memory bounds, in KiB, i.e. 1 GiB: 64 MiB served
     ##   binary measured 2026-10-30, debug build on x86-64; read whole, sparse file passes it.
   WORDS_PASSAGE = [
     "Alice", "was", "tired", "mi", "ciska", "<passage>", "</passage>", "&amp;", "\"sister\"",
@@ -204,8 +206,8 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   PIECE_LONG = "Alice \xC3\xA9 "
     ## Hold text long passage repeats: ASCII, then two bytes of one rune.
   COUNT_LONG_MIN = BYTES_PASSAGE_MAX div PIECE_LONG.len + 1
-    ## Hold fewest pieces long passage holds, so it outgrows `BYTES_PASSAGE_MAX`.
-  COUNT_LONG_EXTRA = 400  ## Hold most pieces long passage holds past `COUNT_LONG_MIN`.
+    ## Bound from below pieces long passage holds, so it outgrows `BYTES_PASSAGE_MAX`.
+  COUNT_LONG_EXTRA = 400  ## Bound pieces long passage holds past `COUNT_LONG_MIN`.
   WORDS_ANSWER = [
     "cukta", "datni", "vreji", "ciska", "xatra", "pixra", "tatpi", "brodi", "se", "nu", "na'e",
     "datnyvei", "Ciska", " ci,ska ", "datna", "qwzx", "lo",
@@ -289,9 +291,9 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
     ##   suite imports other (II.9).
   SAMPLES_PORTS = 100  ## Count random URL arguments port law reads, seeded.
   FLOOR_PORTS_TAKEN = 15
-    ## Hold fewest random URL arguments whose port is taken; 22 read at seed `0`.
+    ## Bound from below random URL arguments whose port is taken; 22 read at seed `0`.
   FLOOR_PORTS_REFUSED = 60
-    ## Hold fewest random URL arguments whose port is refused; 78 read at seed `0`.
+    ## Bound from below random URL arguments whose port is refused; 78 read at seed `0`.
   OPENINGS_ENDPOINT = [
     ("https://api.example.org:", true), ("HTTPS://api.example.org:", true),
     ("http://127.0.0.1:", true), ("http://[::1]:", true), ("http://api.example.org:", false),

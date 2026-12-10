@@ -31,7 +31,7 @@ import ./shown
 
 let  #  Name globals of browser page reaches.
   WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
-  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Document of page.
+  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
 
 proc settled(promise: JsObject): Future[JsObject] {.importjs:
     "#.then((v) => ({ok: true, value: v}), (e) => ({ok: false, error: e}))".}

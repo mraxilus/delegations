@@ -67,39 +67,39 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   SAMPLES_HYPHENED = 200
     ## Count random words at `BYTES_ELEMENT_MAX` bytes whose every joint 4.11 hyphenates, seeded.
   FLOOR_REASON_LONG = 100
-    ## Hold fewest random words whose reason `RUNES_SHOWN` would cut; 131 read at seed `0`.
+    ## Bound from below random words whose reason `RUNES_SHOWN` would cut; 131 read at seed `0`.
   SAMPLES_PASSAGE = 300  ## Count random passages request laws read under each service, seeded.
   SAMPLES_REPLY = 1000  ## Count random replies reading laws read under each service, seeded.
   FLOOR_SUGGESTED = 110
-    ## Hold fewest random replies keeping gismu under each service; 136 read under `claude`, 162
-    ##   under others, at seed `0`.
+    ## Bound from below random replies keeping gismu under each service; 136 read under `claude`,
+    ##   162 under others, at seed `0`.
   FLOOR_ANSWERED = 400
-    ## Hold fewest replies of `repliesKnown` and random ones holding answer under each service; 443
-    ##   read under `claude`, 820 under others, at seed `0`.
+    ## Bound from below replies of `repliesKnown` and random ones holding answer under each service;
+    ##   443 read under `claude`, 820 under others, at seed `0`.
   SAMPLES_GIVEN = 20  ## Count random lujvo of each count of words shortcut law reads, seeded.
   COUNT_WORDS_GIVEN_MAX = 18
-    ## Hold most words shortcut law joins into one lujvo: as many as `TEXT_GIVEN_LONG` holds.
+    ## Bound words shortcut law joins into one lujvo: as many as `TEXT_GIVEN_LONG` holds.
   FLOOR_GIVEN_LONG = 200
-    ## Hold fewest random lujvo past `COUNT_WORDS_MAX` words within `BYTES_ELEMENT_MAX` bytes; 238
-    ##   of 240 read at seed `0`.
+    ## Bound from below random lujvo past `COUNT_WORDS_MAX` words within `BYTES_ELEMENT_MAX` bytes;
+    ##   238 of 240 read at seed `0`.
   FLOOR_GIVEN_GISMU = 100
-    ## Hold fewest random lujvo within `COUNT_WORDS_MAX` words that shortcut reads as tag; 120 of
-    ##   120 read at seed `0`.
+    ## Bound from below random lujvo within `COUNT_WORDS_MAX` words that shortcut reads as tag; 120
+    ##   of 120 read at seed `0`.
   TEXT_GIVEN_LONG = "lotconrotybanbalbapybembedbejbesybefybevbixybimbolbogbotmlatu"
     ## Hold text reading as tag of 18 words in 61 bytes, which shortcut rendered without bound.
     ##   Sibling of `TEXT_GIVEN_LONG` in `test_suggester.nim` (II.9): each suite runs alone, and
     ##     import of one by other would run its tests too, so copy is forced.
   SAMPLES_MARKUP = 300  ## Count random markup trees reader is held to, seeded.
-  DEPTH_MARKUP_MAX = 8  ## Hold most levels of elements random tree nests.
+  DEPTH_MARKUP_MAX = 8  ## Bound levels of elements random tree nests.
   FLOOR_DEEP = 80
-    ## Hold fewest random trees nesting `DEPTH_MARKUP_MAX` levels; 98 read at seed `0`.
-  COUNT_NESTED = 100_000  ## Hold elements nested in one page, far past depth recursion could hold.
-  LEVELS_SKIPPED_MAX = 4  ## Hold most levels of one skipped element exhaustive nesting law reads.
+    ## Bound from below random trees nesting `DEPTH_MARKUP_MAX` levels; 98 read at seed `0`.
+  COUNT_NESTED = 100_000  ## Count elements nested in one page, far past depth recursion could hold.
+  LEVELS_SKIPPED_MAX = 4  ## Bound levels of one skipped element exhaustive nesting law reads.
   SAMPLES_BYTES = 1000  ## Count random byte strings repair, cut and printable laws read, seeded.
-  BYTES_SAMPLE_MAX = 4096  ## Hold most bytes of random byte string.
-  RUNES_CAP_MAX = 40  ## Hold most characters random cap of printable law allows, so cap often cuts.
-  COUNT_GISMU = 1342  ## Hold gismu of list.
-  COUNT_CMAVO = 94  ## Hold cmavo of list carrying rafsi.
+  BYTES_SAMPLE_MAX = 4096  ## Bound bytes of random byte string.
+  RUNES_CAP_MAX = 40  ## Bound characters random cap of printable law allows, so cap often cuts.
+  COUNT_GISMU = 1342  ## Count gismu of list.
+  COUNT_CMAVO = 94  ## Count cmavo of list carrying rafsi.
   MODEL_SUITE = "model-of-suite"  ## Hold model suite asks for where service has none by default.
   GLOSS_SUITE = "gloss of suite"  ## Hold gloss answer of suite gives where law reads none.
   URL_SUITE = "https://example.org/alice.html"  ## Hold page URL suite reads, at reserved domain.
@@ -122,7 +122,7 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   ID_SESSION_STICKY = "rictadni"
     ## Hold session OpenRouter body names, project choice: one for every request, as `URL_CACHING`
     ##   keeps one endpoint for one session; name of project, as D1 on #946 ruled.
-  CHARACTERS_SESSION_MAX = 256  ## Hold most characters of `session_id`, as `URL_COMPLETION` gives.
+  CHARACTERS_SESSION_MAX = 256  ## Bound characters of `session_id`, as `URL_COMPLETION` gives.
   URL_OVERVIEW = "https://platform.claude.com/docs/en/api/overview"
     ## Hold API overview: `anthropic-workspace-id` required with key scoped to no workspace.
   URL_AUTHENTICATION = "https://platform.claude.com/docs/en/manage-claude/authentication"
@@ -152,7 +152,7 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ##   ask too, as beta reference runs `"default"` on requested model alone there.
     ##   Model of suite, empty one, capitalised one and one with provider prefix are inputs suite
     ##     owns, so no page names them; each asks, project choice.
-  TOKENS_ANSWER = 16_000  ## Hold most tokens of answer each body asks, thinking included.
+  TOKENS_ANSWER = 16_000  ## Bound tokens of answer each body asks, thinking included.
   NAME_SCHEMA_ANSWER = "lojban_tags"  ## Name chat completion gives schema of answer.
   PATTERN_GISMU_SUITE = "^[abcdefgijklmnoprstuvxz]{5}$"
     ## Hold pattern of gismu schema gives: five letters, as CVC/CV and CCVCV hold them (CLL 4.4),
@@ -198,10 +198,9 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     (item: """{"gismu":["cukta"],"gloss":"g"}""", failure: Failure.Malformed,
         detail: """{"gismu":["cukta"],"gloss":"g"}"""),
   ]
-    ## Hold tags answer may hold that are no gismu of list, each with failure and detail it
-    ##   drops as:
-    ##   word reader refuses, by letter and as unlisted; cmavo of list; lujvo; item no object; and
-    ##   item whose `gismu` is no string.
+    ## Hold tags answer may hold that are no gismu of list, each with failure and detail it drops
+    ##   as: word reader refuses, by letter and as unlisted; cmavo of list; lujvo; item no object;
+    ##   and item whose `gismu` is no string.
 
   #  Hold every gismu of list, by index; cmavo carrying rafsi left out.
   WORDS_GISMU = block:
@@ -299,12 +298,12 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ##   and two.
   CHARACTERS_SPACE = {'\t', '\n', '\f', '\r', ' '}
     ## Hold ASCII whitespace of HTML: tab, line feed, form feed, carriage return, space.
-  BYTES_PRESCAN_MAX = 1024  ## Hold bytes of page prescan reads, as HTML 13.2.3.2 encourages.
+  BYTES_PRESCAN_MAX = 1024  ## Bound bytes of page prescan reads, as HTML 13.2.3.2 encourages.
   SAMPLES_PRESCAN = 1000  ## Count random heads of markup prescan law reads, seeded.
   FLOOR_PRESCAN_LABEL = 450
-    ## Hold fewest random heads whose meta names label; 538 read at seed `0`.
+    ## Bound from below random heads whose meta names label; 538 read at seed `0`.
   FLOOR_PRESCAN_PRAGMA = 40
-    ## Hold fewest random heads whose label `content` names under pragma; 50 read at seed `0`.
+    ## Bound from below random heads whose label `content` names under pragma; 50 read at seed `0`.
 
   #  Hold labels random metas name: none, each group reader decodes, UTF-16, `x-user-defined`, and
   #    labels of other encodings; each label of WHATWG Encoding Standard, so getting encoding
@@ -448,7 +447,7 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ## Hold skipped elements whose content is raw text: HTML reads no markup inside but own closing
     ##   element.
   ENDINGS_RAW = [">", " >", "\t>", "\n>", "\f>", "\r>", "/>", " x=\"y>z\">"]
-    ## Tell what closing element of raw text holds after its name: each space, `/`, `>`, and
+    ## Hold what closing element of raw text holds after its name: each space, `/`, `>`, and
     ##   attribute holding `>`.
   CHARACTERS_ENDING_RAW = {'\t', '\n', '\f', '\r', ' ', '/', '>'}
     ## Hold characters after name by which `</` and name close raw text, as HTML tokenizer
@@ -471,7 +470,7 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ## Hold characters comment texts of exhaustive law write: each one comment states read apart,
     ##   and `x` for any other.
   LENGTH_COMMENT_MAX = 6
-    ## Hold most characters of comment text exhaustive law writes; `<!--!>`, longest path to `>`
+    ## Bound characters of comment text exhaustive law writes; `<!--!>`, longest path to `>`
     ##   through states, fits.
   COMMENTS = [
     "<!-- note -->", "<!---->", "<!-- <p>x</p> &amp; -->", "<!DOCTYPE html>",

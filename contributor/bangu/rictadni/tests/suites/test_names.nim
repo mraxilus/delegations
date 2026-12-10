@@ -34,9 +34,9 @@ const  #  Locate project and parser, and fix floors and section keywords that su
     ##   restores from `atlas.lock`: search path of `nim.cfg`, so names read are names compiled.
   PATH_UMBRELLA_PARSER = DIRECTORY_PARSER / "ricysoho.nim"  ## Hold umbrella of parser.
   FLOOR_MODULES_PARSER = 14
-    ## Hold least modules umbrella of parser exports: 16 read on 2026-11-11.
-  FLOOR_NAMES_PROJECT = 52  ## Hold least names read in this project: 58 read on 2026-11-11.
-  FLOOR_NAMES_PARSER = 60  ## Hold least names read in parser: 67 read on 2026-11-11.
+    ## Bound from below modules umbrella of parser exports: 16 read on 2026-11-11.
+  FLOOR_NAMES_PROJECT = 52  ## Bound from below names read in this project: 58 read on 2026-11-11.
+  FLOOR_NAMES_PARSER = 60  ## Bound from below names read in parser: 67 read on 2026-11-11.
   KEYWORDS_SECTION = ["const", "let", "var", "type"]
     ## Hold keywords that open section of declarations at column 0.
 

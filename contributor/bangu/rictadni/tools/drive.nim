@@ -36,9 +36,10 @@ type  #  Define what page posted during one run.
 
 const  #  Fix bounds, address, flags of Chromium and media types of drive.
   TIMEOUT_PAGE = initDuration(seconds = 300)
-    ## Hold longest run of one page: far above page that loads, far below run that hangs for good.
+    ## Bound length of run of one page: far above page that loads, far below run that hangs
+    ##   for good.
   ADDRESS_LOOPBACK = "127.0.0.1"  ## Address server binds; no other machine reaches it.
-  BYTES_BODY_MAX = 1 shl 26  ## Hold largest body page may post, i.e. 64 MiB.
+  BYTES_BODY_MAX = 1 shl 26  ## Bound size of body page may post, i.e. 64 MiB.
   FLAGS_CHROMIUM = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",

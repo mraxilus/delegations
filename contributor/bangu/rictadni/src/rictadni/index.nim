@@ -3,7 +3,7 @@
 ##   File holds one header line, then one line per entity: name, tab, then each tag as tanru
 ##     (`datni+vreji`), space apart. Entities sort by name, and tags keep order they were added.
 ##
-##     `rictadni index 1`
+##     `rictadni index 1`,
 ##     `notes/plan.md<TAB>notci datni+vreji`.
 ##
 ##   Header names project; reader takes header of file written before project took name
@@ -27,7 +27,7 @@ import ./tags
 
 type  #  Define tagged thing, index, and outcome of reading index.
   Entity* = object  ## Define one tagged thing: name, and its tags.
-    name*: string  ## Name of thing, i.e. path, URL or title.
+    name*: string  ## Hold name of thing, i.e. path, URL or title.
     tags*: seq[Tag]  ## Hold tags in order added, none twice.
 
   Index* = object  ## Define every tagged entity, sorted by name.
