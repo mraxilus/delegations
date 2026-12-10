@@ -589,7 +589,8 @@ func checkOutlines*(path, source: string; should_read_sentences = true): seq[Rep
 
 func fixOutlines*(path, source: string; should_read_sentences = true): Fix =
   ## Move each line off its step, with lines below it, where no line widens past `LINE_MAX`;
-  ##     lines keep their numbers. Mode reads as `checkOutlines` reads it.
+  ##     lines keep their numbers.
+  ##   Mode reads as `checkOutlines` reads it.
   let (found, fixable, lines) = source.outlines(should_read_sentences)
   result.source = lines.join("\n")
   for k, report in found:
