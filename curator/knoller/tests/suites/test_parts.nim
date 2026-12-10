@@ -45,10 +45,10 @@ const  #  TODO: Document.
   MARKED = "import ./[algebra {.all.}]\n\nfunc twice(n: int): int = n * 2\n"
     ## Hold module whose `{.all.}` reaches nothing, and whose private routine sibling reaches.
   GENERATED =
-    "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
-    "    docs = \"\"\"Get round weight squared norm of multivector,\n" &
-    "  as squared size of round weight components.\"\"\",\n" &
-    "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
+      "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
+      "    docs = \"\"\"Get round weight squared norm of multivector,\n" &
+      "  as squared size of round weight components.\"\"\",\n" &
+      "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
     ## Quote generated doc of `pga/operators.nim` that `test_outlines.nim` holds, its wrap two
     ##     spaces deep, so summary runs on (D1 of #1235).
   SUM = "  let depth = offset_x * bounds.forward.x + offset_y * bounds.forward.y + " &

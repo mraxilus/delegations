@@ -125,9 +125,7 @@ func isAbbreviated(text: string): bool =
   ## Decide whether text ends on abbreviation whose period closes no sentence; `claims.nim`
   ##     reaches it too.
   let lower = text.body.toLowerAscii
-  ABBREVIATIONS_INLINE.anyIt(
-    lower == it or lower.endsWith(" " & it) or lower.endsWith("(" & it)
-  )
+  ABBREVIATIONS_INLINE.anyIt(lower == it or lower.endsWith(" " & it) or lower.endsWith("(" & it))
 
 
 func isSentenceEnd(text: string): bool =
@@ -144,7 +142,7 @@ func opening(text: string): int =
   if text.startsWith("- ") or text.startsWith("* "): return 2
   var k = 0
   while k < text.len and text[k] in Digits: inc k
-  if k > 0 and k + 1 < text.len and text[k] in {')', '.'} and text[k + 1] == ' ': return k + 2
+  if k > 0 and k + 1 < text.len and text[k] in {')', '.'} and text[k+1] == ' ': return k + 2
 
 
 func isBullet(text: string): bool =
@@ -369,7 +367,7 @@ func reportStep(c: Comment; given: openArray[string]; i, start: int; is_wrap: bo
   )
 
 
-func reportRunOn(c: Comment; given: openArray[string]; summary: int): Report =
+func reportRunOn(c: Comment, given: openArray[string], summary: int): Report =
   ## Report summary of doc whose sentence runs on at its own step.
   let (column, span) = c.lines[summary].placedText(given)
   initReport(
@@ -377,14 +375,14 @@ func reportRunOn(c: Comment; given: openArray[string]; summary: int): Report =
     c.lines[summary].line + 1,
     Rule.SummaryDoc,
     "Summary line of doc ends its sentence, or wraps four spaces deeper; got `" &
-        c.lines[summary].text & "`.",
+    c.lines[summary].text & "`.",
     help = "end the sentence of the summary line, or wrap it four spaces deeper",
     column = column,
     span = span,
   )
 
 
-func outline(c: Comment; given: openArray[string]; should_read_sentences: bool): Outline =
+func outline(c: Comment, given: openArray[string], should_read_sentences: bool): Outline =
   ## Read each line of comment off its step, summary of doc that is not one line, and step each
   ##     line takes once fixed; place of each finding reads lines as given.
   ##   Summary is read only where sentences are (`should_read_sentences`), since its rule reads
@@ -429,7 +427,7 @@ func outline(c: Comment; given: openArray[string]; should_read_sentences: bool):
 
     # Find parent: nearest line above at smaller step that opens its sentence (VI.2).
     var parent = -1
-    for j in countdown(i-1, 0):
+    for j in countdown(i - 1, 0):
       if not stepless[j] and heads[j] == j and c.lines[j].step < l.step:
         parent = j
         break
@@ -559,7 +557,7 @@ func outlines(
   for (line, first, after, texts) in source.docsGenerated:
     var k = 0
     while not texts[k].isSentenceEnd and k + 1 < texts.len and
-        texts[k + 1].len - texts[k + 1].strip(trailing = false).len == STEP_WRAP:
+        texts[k+1].len - texts[k+1].strip(trailing = false).len == STEP_WRAP:
       inc k
     if texts[k].isSentenceEnd: continue
     let (column, span) = source.placedIn(first, after)  # first line of literal, quotes and all

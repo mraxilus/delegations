@@ -15,8 +15,6 @@ import ../../src/knoller/[outlines, reports, tokens]
 const  #  TODO: Document.
   HELP_SECOND = "; help: indent the next claim two spaces deeper than the summary line"
     ## Give help of second summary line.
-  HELP_RUN_ON = "; help: end the sentence of the summary line, or wrap it four spaces deeper"
-    ## Give help of summary run on.
   HELP_GENERATED = "; help: end the summary line of `docs` with `.`, or wrap it four spaces " &
     "deeper inside one `\"\"\"` string"
     ## Give help of summary of generated doc.
@@ -92,36 +90,37 @@ const  #  TODO: Document.
   ESCAPED = "emitFunc(name = \"f\", docs = \"Get x,\\nand y.\")\n"
     ## Hold literal whose escape `\n` ends summary line before its period.
   DRAW =
-    "## ni'o le vi datnyvei cu tcidu lo selci'a be fi `NIF` po'o sepi'o `nif_read.nim` ta'i lo " &
-    "nu ro\n##     drata samtci cu tcidu\n##   .i le papri cu ralte lo selci'a be fi `NIF` be'o " &
-    "poi lo tcidu be lo mivyselci'a cu dunda ke'a\n##       ku'o gi'e pixra le selci'a\n" &
-    "##   .i se ki'u bo le pixra cu jarco lo selvau be le se ciska po'o\n"
+      "## ni'o le vi datnyvei cu tcidu lo selci'a be fi `NIF` po'o sepi'o `nif_read.nim` ta'i lo " &
+      "nu ro\n##     drata samtci cu tcidu\n##   .i le papri cu ralte lo selci'a be fi `NIF` " &
+      "be'o poi lo tcidu be lo mivyselci'a cu dunda ke'a\n##       ku'o gi'e pixra le selci'a\n" &
+      "##   .i se ki'u bo le pixra cu jarco lo selvau be le se ciska po'o\n"
     ## Quote lines 13 to 17 of `src/browser/draw.nim` of `ricysoho` at `cdb3759af`, in lojban.
   FORMS =
-    "## facki lo tarmi be lo jbovla .e lo rafsi ta'i lo nu `CLL 4` ciska le tarmi sepi'o zoi " &
-    "gy. C .gy.\n##     .e zoi gy. V .gy.\n##\n"
+      "## facki lo tarmi be lo jbovla .e lo rafsi ta'i lo nu `CLL 4` ciska le tarmi sepi'o zoi " &
+      "gy. C .gy.\n##     .e zoi gy. V .gy.\n##\n"
     ## Quote lines 1 to 3 of `src/ricysoho/forms.nim` of `ricysoho` at `bfd157dbc`, in lojban:
     ##     quote mark `.gy.` closes line above continuation.
   SUPPORT =
-    "type\n  Kind = enum\n    Support\n" &
-    "      ## Name antiwedge of operand with wedge of origin against its weight dual, i.e.\n" &
-    "      ##   `m ∨ (𝐞ₙ ∧ m☆)`, counted from one folded table rather than as sum of steps.\n"
+      "type\n  Kind = enum\n    Support\n" &
+      "      ## Name antiwedge of operand with wedge of origin against its weight dual, i.e.\n" &
+      "      ##   `m ∨ (𝐞ₙ ∧ m☆)`, counted from one folded table rather than as sum of steps.\n"
     ## Quote lines 56 to 58 of `src/pga_benchmark/bound.nim` of `pga_benchmark` at `4b400b6db`,
     ##     under type that holds them: continuation two spaces past sentence that `i.e.` runs on.
   COMMENTS =
-    "func linesComment*(source: string): seq[(int, string)] =\n" &
-    "  ## Read text comments of Nim source hold on each line, as one-based line and text: " &
-    "markers\n" &
-    "  ##     stripped, comments of one line joined, whitespace runs collapsed, line of no text " &
-    "left out.\n" &
-    "  ##   Line comment drops its run of `#`; block comment drops `#[`, `##[` and each nested\n" &
-    "  ##   opener, and `]#` with run of `#` after it, as lexer pairs them (`tokens.nim`).\n"
+      "func linesComment*(source: string): seq[(int, string)] =\n" &
+      "  ## Read text comments of Nim source hold on each line, as one-based line and text: " &
+      "markers\n" &
+      "  ##     stripped, comments of one line joined, whitespace runs collapsed, line of no " &
+      "text left out.\n" &
+      "  ##   Line comment drops its run of `#`; block comment drops `#[`, `##[` and each " &
+      "nested\n" &
+      "  ##   opener, and `]#` with run of `#` after it, as lexer pairs them (`tokens.nim`).\n"
     ## Quote lines 66 to 70 of `src/knoller/articles.nim` of knoller at `4686e2149`: line 70
     ##     continues its sentence at its step.
   SEPARATOR =
-    "    # Build each layout from head, groups and tail as written; last group takes " &
-    "separator only\n" &
-    "    # where hand marked split, which then stays one group to line (X.3).\n"
+      "    # Build each layout from head, groups and tail as written; last group takes " &
+      "separator only\n" &
+      "    # where hand marked split, which then stays one group to line (X.3).\n"
     ## Quote lines 355 and 356 of `src/knoller/wrapping.nim` of knoller at `4686e2149`: line 356
     ##     continues its sentence at its step.
 
@@ -136,8 +135,8 @@ func continuation(step, start, spaces: int): string =
   ## Read short text of continuation off its step at `#` marker: step it stands at, step where
   ##     text of its sentence starts, and step rule asks, with help.
   "line that continues sentence indents four spaces past where its sentence's text starts; got `" &
-    $step & "` spaces after `#`, sentence's text at `" & $start & "`; expect `" & $spaces &
-    "`; help: indent the line four spaces past where the text of its sentence starts"
+      $step & "` spaces after `#`, sentence's text at `" & $start & "`; expect `" & $spaces &
+      "`; help: indent the line four spaces past where the text of its sentence starts"
 
 
 func fixed(source: string, should_read_sentences = true): string =
@@ -269,7 +268,7 @@ suite "Outlines":
         "# Fit one thing and\n#     `other` thing.\n"),  # backtick opens no claim
       ("type O = object\n  count*: int  ## Count of items,\n                ## read once.\n",
         "type O = object\n  count*: int  ## Count of items,\n" &
-          "                ##     read once.\n"),  # trailing doc, from its own marker
+        "                ##     read once.\n"),  # trailing doc, from its own marker
     ]:
       checkpoint given
       check given.fixed == moved
@@ -300,7 +299,8 @@ suite "Outlines":
     check checkOutlines("a.nim", deep, should_read_sentences = false).mapIt((it.line, it.brief)) ==
       @[
         (2, "nuance indents two spaces past where its parent's text starts; got `7` spaces after " &
-          "`##`, parent's text at `1`" & nuance(3)),
+          "`##`, parent's text at `1`; expect `3`; help: indent the nuance two spaces past " &
+          "where the text of its parent starts"),
       ]  # step neither two nor four
     check deep.fixed(should_read_sentences = false) == deep.replace("##       .i", "##   .i")
     for kept in [
@@ -349,7 +349,7 @@ suite "Outlines":
     ]:
       check kept.isSettled
     check "# Cost: one fetch,\n#         paid once.\n".fixed ==
-      "# Cost: one fetch,\n#     paid once.\n"  # four spaces past where `Cost:` starts
+        "# Cost: one fetch,\n#     paid once.\n"  # four spaces past where `Cost:` starts
     check "## Cost: reads twice.\n## Second claim.\n".fixed ==
       "## Cost: reads twice.\n##   Second claim.\n"  # second summary, past where `Cost:` starts
 
@@ -363,7 +363,7 @@ suite "Outlines":
     let trailing = "type O = object\n  count*: int  ## Count of items,\n" &
       "                ##       read once.\n"
     check trailing.fixed == "type O = object\n  count*: int  ## Count of items,\n" &
-      "                ##     read once.\n"  # column of marker stays, as lexer joins doc
+        "                ##     read once.\n"  # column of marker stays, as lexer joins doc
     check trailing.fixed.isSettled
 
 
@@ -379,7 +379,8 @@ suite "Outlines":
     let runs = "proc f() =\n  ## Do one thing for\n  ## Nim users.\n  discard\n"
     check checkOutlines("a.nim", runs).mapIt((it.line, it.rule, it.brief)) == @[
       (2, Rule.SummaryDoc, "summary line of doc ends its sentence, or wraps four spaces " &
-        "deeper; got `Do one thing for`" & HELP_RUN_ON),
+        "deeper; got `Do one thing for`; help: end the sentence of the summary line, or wrap " &
+        "it four spaces deeper"),
     ]
     check runs.fixed == runs  # capital opens claim, so hand alone knows where summary ends
     let wraps = "proc f() =\n  ## Do one thing and\n  ## other thing.\n  discard\n"
