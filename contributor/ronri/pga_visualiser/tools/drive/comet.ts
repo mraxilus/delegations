@@ -1,6 +1,6 @@
 // Checks for marker on horizon line, and comet that runs along it; not Nim because crossing
-//   forfeits check compiler makes over bodies naming `nimSelectionMarker`, `nimSelectionPulse`
-//   and page's own `selectOnly` -- signatures `declare` derives and `page.d.ts` states.
+//   forfeits check compiler makes over bodies naming `nimSelectionMarker` and page's own
+//   `selectOnly` -- signatures `declare` derives and `page.d.ts` states.
 //   Circles of that marker run out to line's own vanishing points, and uncut one laps in
 //   hundreds of thousands of pixels of outline no camera can show: comet travelling at
 //   fixed screen pace would be off screen for all but few frames in thousand.
@@ -24,15 +24,20 @@ async function insideCanvas(page: Page, points: number[][]): Promise<boolean> {
   }, points);
 }
 
-/** Where comet's head stands now, or nothing where it has none yet. */
-async function headOf(page: Page, handle: number): Promise<number[] | null> {
-  return page.evaluate((one) => {
-    const canvas = document.getElementById('gl');
-    if (canvas === null) return null;
-    const flat = nimSelectionPulse(one, canvas.clientWidth, canvas.clientHeight, 1, false, 0);
-    if (flat.length === 0 || (flat[0] ?? 0) < 1) return null;
-    return [flat[2] as number, flat[3] as number];
-  }, handle);
+/** Where comet's head stands as page drew it, or nothing where it has none yet.
+ *
+ *  Read off overlay's pulse polygon, which is filled and unstroked, and not through
+ *  `nimSelectionPulse`: that call advances clock it reports, so each read moved comet one more
+ *  step. First point is head's corner of ribbon, as that call's first point was.
+ */
+async function headOf(page: Page): Promise<number[] | null> {
+  return page.evaluate(() => {
+    const pulse = document.querySelector('svg#overlay polygon[stroke="none"]');
+    const first = (pulse?.getAttribute('points') ?? '').split(' ')[0] ?? '';
+    if (first === '') return null;
+    const [x, y] = first.split(',').map(Number);
+    return [x ?? 0, y ?? 0];
+  });
 }
 
 /** Build plane's attitude, which is horizon line, and check how it is marked. */
@@ -91,11 +96,11 @@ export async function driveComet(page: Page): Promise<void> {
   //   catches it before there is head, which reads as off screen.
   let head_first: number[] | null = null;
   for (let waited = 0; waited < 40 && head_first === null; waited += 1) {
-    head_first = await headOf(page, horizon);
+    head_first = await headOf(page);
     if (head_first === null) await waitFrames(page, 2);
   }
   // Read head again within same frame: instrument that moves comet measures its own reading.
-  const head_again = await headOf(page, horizon);
+  const head_again = await headOf(page);
   report(
     'reading the head twice in one frame reads one head',
     head_first !== null && head_again !== null &&
@@ -107,7 +112,7 @@ export async function driveComet(page: Page): Promise<void> {
   // Simulated span: how far head travels over span of page's own time is measurement, and
   //   pace it is checked against is pixels second.
   await advance(page, 500);
-  const head_second = await headOf(page, horizon);
+  const head_second = await headOf(page);
 
   const travelled = head_first === null || head_second === null
     ? -1
