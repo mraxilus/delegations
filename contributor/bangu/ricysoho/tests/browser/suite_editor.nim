@@ -182,6 +182,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa bridi poi pa sumti cu zvati pa stuzi be le seltau po'o to `#1256` toi
     ##   .i le bridi cu ponse no sumti
   TEXT_GIHO = "mi sipna gi'o citka"  ## pa bridi poi ponse re selbri to `#1256` toi
+  TEXT_PENDO = "mi viska lo pendo be do"
+    ## pa sumti poi le selbri be ke'a cu ponse pa sumti pe zo be to `#1256` toi
+  TEXT_MELBI = "ti melbi be mi zdani"
+    ## pa bridi poi le seltau be ke'a cu ponse pa sumti pe zo be to `#1256` toi
+  TEXT_TAVLA = "la djan. cu tavla be lo glico bei mi"
+    ## pa bridi poi le selbri be ke'a cu ponse lo sumti pe zo be .e zo bei to `#1256` toi
   TEXTS_CUT = ["mi viska do", "do dunda ti mi", "mi klama le zarci", "ti xamgu be do zdani"]
     ## lo jufra poi le cipra cu jarco ke'a ta'i ro ni ganra pe `WIDTHS_CUT` to `#1256` toi
     ##   .i le romoi sumti be ro jufra cu ponse pa cmene poi clani
@@ -203,47 +209,58 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_CRAMPED = "mi viska"
     ## pa bridi poi le linji be ke'a cu clani mleca le mulno selci'a be ke'a
     ##     to `D2 b` pe `#1256` toi
-  CHOSEN_LOJBAN = "come ● x1 le se klama ● x2 le klama ○ x3 le te klama ○ x4 le ve klama " &
+  CHOSEN_LOJBAN = "come › ● x1 le se klama ● x2 le klama ○ x3 le te klama ○ x4 le ve klama " &
       "○ x5 le xe klama"
     ## le selci'a be le se cuxna selbri pe `TEXT_CLL` ta'i la lojban.
     ##   .i le glico selci'a be le brivla cu glico ki'u lo nu le liste cu ponse lo glico smuni po'o
   BAR_TEXTS = [(TEXT_RELATIVE, Category.Free, "coi", "greetings", ""),
-      (TEXT_RELATIVE, Category.Bridi, "barda", "claim › big ●○○",
-        "claim › big ● x1 big thing ○ x2 property ○ x3 standard"),
+      (TEXT_RELATIVE, Category.Bridi, "barda", "claim › big › ●○○",
+        "claim › big › ● x1 big thing ○ x2 property ○ x3 standard"),
       (TEXT_RELATIVE, Category.Clause, "poi", "restrictive", ""),
-      (TEXT_RELATIVE, Category.Bridi, "viska", "see ●●○",
-        "see ● x1 seer ● x2 seen thing ○ x3 conditions"),
+      (TEXT_RELATIVE, Category.Bridi, "viska", "see › ●●○",
+        "see › ● x1 seer ● x2 seen thing ○ x3 conditions"),
       (TEXT_RELATIVE, Category.Selbri, "viska", "see",
-        "see ● x1 seer ● x2 seen thing ○ x3 conditions"),
+        "see › ● x1 seer ● x2 seen thing ○ x3 conditions"),
       (TEXT_RELATIVE, Category.Abstraction, "nu", "event", ""),
-      (TEXT_RELATIVE, Category.Bridi, "klama", "come ○○●○○",
-        "come ○ x1 goer ○ x2 destination ● x3 origin ○ x4 route ○ x5 means"),
+      (TEXT_RELATIVE, Category.Bridi, "klama", "come › ○○●○○",
+        "come › ○ x1 goer ○ x2 destination ● x3 origin ○ x4 route ○ x5 means"),
       (TEXT_RELATIVE, Category.Tag, "pu", "past", ""),
       (TEXT_RELATIVE, Category.Number, "pa", "1", ""),
-      (TEXT_RELATIVE, Category.Bridi, "dunda", "claim › give ●●●",
-        "claim › give ● x1 giver ● x2 gift ● x3 recipient"),
+      (TEXT_RELATIVE, Category.Bridi, "dunda", "claim › give › ●●●",
+        "claim › give › ● x1 giver ● x2 gift ● x3 recipient"),
       (TEXT_MODAL, Category.Tagged, "ti'u", "associated with time", ""),
       (TEXT_MODAL, Category.Sumti, "lo", "time of day", ""),
       (TEXT_SE_MODAL, Category.Tagged, "se", "", ""),
       (TEXT_SE_MODAL, Category.Sumti, "lo", "tool", ""),
-      (TEXT_QUESTION, Category.Bridi, "klama", "question › come ●○○○○",
-        "question › come ● x1 goer ○ x2 destination ○ x3 origin ○ x4 route ○ x5 means"),
-      (TEXT_COMMAND, Category.Bridi, "klama", "command › come ●○○○○",
-        "command › come ● x1 goer ○ x2 destination ○ x3 origin ○ x4 route ○ x5 means"),
+      (TEXT_QUESTION, Category.Bridi, "klama", "question › come › ●○○○○",
+        "question › come › ● x1 goer ○ x2 destination ○ x3 origin ○ x4 route ○ x5 means"),
+      (TEXT_COMMAND, Category.Bridi, "klama", "command › come › ●○○○○",
+        "command › come › ● x1 goer ○ x2 destination ○ x3 origin ○ x4 route ○ x5 means"),
       (TEXT_NUMBER, Category.Number, "pa", "12", ""),
       (TEXT_BAI, Category.Tagged, "ne'i", "within", ""),
       (TEXT_BAI, Category.Sumti, "lo", "", ""),
-      (TEXT_SE_TAG, Category.Bridi, "klama", "claim › come ●●○○○",
-        "claim › come ● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"),
+      (TEXT_SE_TAG, Category.Bridi, "klama", "claim › come › ●●○○○",
+        "claim › come › ● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"),
       (TEXT_SE_TAG, Category.Selbri, "klama", "come",
-        "come ● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"),
+        "come › ● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"),
       (TEXT_DOI, Category.Free, "doi", "", ""),
       (TEXT_RUN, Category.Tanru, "sutra", "fast run",
-        "fast run ● x1 runner ○ x2 surface ○ x3 limbs ○ x4 gait"),
-      (TEXT_LINKED, Category.Bridi, "zdani", "claim › good nest ○○",
-        "claim › good nest ○ x1 house ○ x2 inhabitant"),
-      (TEXT_GIHO, Category.Bridi, "sipna", "claim › sleep ●", "claim › sleep ● x1 sleeper"),
-      (TEXT_GIHO, Category.Selbri, "citka", "eat", "eat ● x1 eater ○ x2 food"),
+        "fast run › ● x1 runner ○ x2 surface ○ x3 limbs ○ x4 gait"),
+      (TEXT_LINKED, Category.Bridi, "zdani", "claim › good nest › ○○",
+        "claim › good nest › ○ x1 house ○ x2 inhabitant"),
+      (TEXT_GIHO, Category.Bridi, "sipna", "claim › sleep › ●", "claim › sleep › ● x1 sleeper"),
+      (TEXT_GIHO, Category.Selbri, "citka", "eat", "eat › ● x1 eater ○ x2 food"),
+      (TEXT_PENDO, Category.Linked, "be", "of friend", ""),
+      (TEXT_PENDO, Category.Selbri, "pendo", "friend › ●●",
+        "friend › ● x1 friend ● x2 experiencer"),
+      (TEXT_MELBI, Category.Linked, "be", "of beautiful", ""),
+      (TEXT_MELBI, Category.Unit, "melbi", "beautiful › ○●○○",
+        "beautiful › ○ x1 object ● x2 observer ○ x3 aspect ○ x4 standard"),
+      (TEXT_TAVLA, Category.Linked, "be", "of talk", ""),
+      (TEXT_TAVLA, Category.Selbri, "tavla", "talk",
+        "talk › ● x1 talker ● x2 audience ● x3 topic ○ x4 language"),
+      (TEXT_RELATIVE, Category.Tanru, "zdani", "beautiful nest",
+        "beautiful nest › ● x1 house ○ x2 inhabitant"),
       (TEXTS_HELD[2], Category.Clause, "noi", "incidental", ""),
       (TEXTS_HELD[4], Category.Abstraction, "ka", "property", "")]
     ## pa selci'a .e pa klesi .e pa valsi .e le selci'a be le traji cmalu linji be le klesi poi
@@ -263,6 +280,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   DOTTED_LEAST = 20
     ## jdice lo traji cmalu klani be lo bridi poi jarco le sinxa be ro stuzi be vo'a
     ##   .i `IX.3` cu cpedu ri
+  LINKED_LEAST = 2
+    ## jdice lo traji cmalu klani be lo linji pe zo be poi jarco le selci'a be vo'a to `#1256` toi
+    ##   .i re jufra pe `TEXTS_HELD` cu ponse zo be
   MOVES_LEAST = 10
     ## jdice lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE`
     ##   .i `IX.3` cu cpedu ri
@@ -1251,7 +1271,7 @@ proc runSuite() {.async.} =
     labeled = [(Category.Selbri, wordAt("viska"), "see", "selbri"),
         (Category.Tanru, wordAt("melbi"), "beautiful nest", "tanru"),
         (Category.Unit, wordAt("melbi"), "", "tanru pagbu"),
-        (Category.Bridi, wordAt("mi"), "see ●●○", "bridi"),
+        (Category.Bridi, wordAt("mi"), "see › ●●○", "bridi"),
         (Category.Clause, wordAt("poi"), "restrictive", "poi"),
         (Category.Abstraction, wordAt("nu"), "event", "nu"),
         (Category.Selbri, wordAt("nu"), "", "selbri"),
@@ -1340,7 +1360,8 @@ proc runSuite() {.async.} =
   #   .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
   #   .i pa tanru cu jarco lo selci'a be lo valsi
   #   .i ro drata linji cu jarco le selci'a be le klesi be vo'a .a le klesi to `#1256` toi
-  var (places_checked, tags_checked, tanru_checked, glossed_checked, dotted) = (0, 0, 0, 0, 0)
+  var (places_checked, tags_checked, tanru_checked, glossed_checked, dotted, linked_checked) =
+      (0, 0, 0, 0, 0, 0)
   for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_NUMBER, TEXT_BAI, TEXT_VOCATIVE, TEXT_TAG,
       TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES, TEXT_TWO_PLACES_CONVERTED] & @TEXTS_HELD:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
@@ -1369,24 +1390,37 @@ proc runSuite() {.async.} =
         inc tags_checked
         inc places_checked
         continue
-      let label = labelAt(k)
+      let
+        label = labelAt(k)
+        is_linked = toSeq(0..<model.bars.len).anyIt(model.bars[it].parent == k and
+            Category(model.bars[it].category) == Category.Linked)
       case category
       of Category.Tanru:
         expectThat label.len > 0 and label != role and not label.isPlace and not label.isDotted,
             "tanru names gloss of its parts: " & text & ", " & label
         inc tanru_checked
-      of Category.Tail, Category.Unit, Category.Linked:
-        expectThat label == role, "bar of tail, tanru unit or be names its role: " & text & ", " &
+      of Category.Tail:
+        expectThat label == role, "bar of tail names its role: " & text & ", " & label
+      of Category.Unit:
+        expectThat label == role or (is_linked and label.isDotted),
+            "tanru unit names its role, or its gloss and dots where be joins it: " & text & ", " &
             label
+      of Category.Linked:
+        let parent = labelAt(bar.parent)
+        expectThat label.startsWith("of ") and label.len > "of ".len and
+            (parent == $LESSON_KIND[Category(model.bars[bar.parent].category)].lojban or
+            label == "of " & parent.split(MARK_KIND)[0]),
+            "be names of and gloss of word that it joins: " & text & ", " & label & ", " & parent
+        inc linked_checked
       of Category.Bridi:
         let moods = [$Mood.Claim, $Mood.Question, $Mood.Command]
         expectThat label == role or label.split(MARK_KIND)[0] in moods or label.isDotted,
             "bridi names its kind or its dots, and else its role: " & text & ", " & label
         if label.isDotted: inc dotted
       of Category.Selbri, Category.Tag, Category.Tagged, Category.Number:
-        expectThat label == role or (not label.isPlace and not label.isDotted),
-            "selbri, tag and number name their gloss with no dots, or their role: " & text & ", " &
-            label
+        expectThat label == role or (not label.isPlace and (not label.isDotted or is_linked)),
+            "selbri, tag and number name their gloss with no dots, or their role, and selbri " &
+            "that be joins may show dots: " & text & ", " & label
         let english = englishAt(bar.first)
         if category != Category.Selbri or bar.first != bar.last or english.len == 0 or
             english.contains({'(', '['}): continue
@@ -1419,6 +1453,8 @@ proc runSuite() {.async.} =
   expectThat glossed_checked >= GLOSSED_LEAST,
       "selbri of one word that name first gloss meet floor: " & $glossed_checked
   expectThat dotted >= DOTTED_LEAST, "bridi that show dots meet floor: " & $dotted
+  expectThat linked_checked >= LINKED_LEAST, "bars of be that name gloss meet floor: " &
+      $linked_checked
   # pa tanru cu jarco le selci'a be ro pagbu be vo'a ta'i le porsi be le se ciska to `#1186` toi
   for (text, word, gloss) in TANRU_GLOSSES:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
@@ -1589,7 +1625,7 @@ proc runSuite() {.async.} =
   await settled()
   let klama_cll = wordAt("klama")
   expectThat labelChosen(barInnermost(Category.Selbri, klama_cll)) == CHOSEN_LOJBAN and
-      labelAt(barInnermost(Category.Bridi, klama_cll)) == "claim › come ●●○○○",
+      labelAt(barInnermost(Category.Bridi, klama_cll)) == "claim › come › ●●○○○",
       "on Lojban page, chosen selbri names unsaid places in Lojban, and bridi keeps English " &
       "kind and gloss: " & labelChosen(barInnermost(Category.Selbri, klama_cll)) & ", " &
       labelAt(barInnermost(Category.Bridi, klama_cll))
