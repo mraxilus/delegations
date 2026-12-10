@@ -27,6 +27,9 @@
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import std/[options, os, sequtils, strutils]
 
 from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists import
