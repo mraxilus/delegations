@@ -38,7 +38,7 @@ type
 
 func facing*(rig: Rig, apart: Metres): array[Body, Stance] =
   ## Stand two face to face, `apart` axis to axis: One at origin facing +y, Two along +y facing
-  ##   back.
+  ##     back.
   [Stance(centre: (0.0, 0.0), facing: Radians(PI / 2.0)),
    Stance(centre: (0.0, float(apart)), facing: Radians(-PI / 2.0))]
 

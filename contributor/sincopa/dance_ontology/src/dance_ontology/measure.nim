@@ -1,6 +1,6 @@
 ## Name each measure of rotation and length this project keeps, so value of one unit cannot reach
-##   slot of another (Article IV.2), and compare computed angles and lengths through one tolerance
-##   (Article IV.5).
+##     slot of another (Article IV.2), and compare computed angles and lengths through one tolerance
+##     (Article IV.5).
 ##
 ##   Half turn is grain of workbook, and quarter turn is grain facing needs.  Both were plain
 ##     `int`, so count of quarters passed where count of halves was meant reads twice as far, and
@@ -25,7 +25,7 @@
 ##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
 ##     Nim lets distinct type refuse no conversion.
 ##   Simulation measures each length in metres (`Metres`), so length in slot of angle or wind is
-##     refused, and exact `==` on two lengths fails at build time.
+##       refused, and exact `==` on two lengths fails at build time.
 ##     Its `=~` takes floor of one metre, as `=~` of plain floats does (STYLE.md §4).
 ##     Each operation keeps arithmetic simulation had as float, so no length moves by one bit.
 ##     Drawing keeps its own lengths as plain floats.

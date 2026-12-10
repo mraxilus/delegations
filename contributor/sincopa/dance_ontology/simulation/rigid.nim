@@ -960,7 +960,7 @@ proc build*(
 
 proc partedAt*(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
   ## Measure how far shoulder, elbow and wrist of one arm have each been pulled apart: engine's
-  ##   joints are soft, and what they give is dislocation.
+  ##     joints are soft, and what they give is dislocation.
   let arm_rig = couple.who[who].arm[arm]
   [
     asWorldLength(engine.partedBy(arm_rig.shoulder)),
@@ -2095,12 +2095,12 @@ const
 const
   ELBOWS_APART* = Metres(-0.02)
     ## Hold distance each dancer's right elbow keeps to right of left one, along body's right:
-    ##   elbows side by side touch, and do not cross over.
+    ##     elbows side by side touch, and do not cross over.
   ON_UPPER* = Metres(0.005)
     ## Hold distance within which dancer's arm meets upper arm of their other arm.
   ELBOW_END* = Metres(0.045)
     ## Hold distance before elbow within which other arm may lie on upper arm: one arm's radius,
-    ##   where arms cross just before elbow.
+    ##     where arms cross just before elbow.
   ##   Each dancer's own two arms cross at hands or forearms, up to just before elbow, and
   ##     their elbows rarely if ever cross over (Architect, 2026-10-04).  Partners' arms are
   ##     free of rule: crossed half turn lays lead's forearm on follow's upper arm.

@@ -20,9 +20,9 @@
 ##     `FACE_LEAST`): planner meets values between bound and tolerance thousands of times each
 ##     record, and its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
 ##   Vector under `LENGTH_LEAST` has no direction, so `unit` gives none, and never nought vector
-##     as direction (Article IV.4).
+##       as direction (Article IV.4).
 ##     Cost: each caller unwraps it.  Caller that guards length first unwraps behind its guard,
-##       and link of arm unwraps on length rig gives it, so link of no length fails at once.
+##         and link of arm unwraps on length rig gives it, so link of no length fails at once.
 
 {.experimental: "strictFuncs".}
 

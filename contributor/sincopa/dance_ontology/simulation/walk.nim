@@ -91,8 +91,8 @@ type
 
   Carry* = tuple[apart: Metres, got: Turns, is_free: bool, leap: Metres]
     ## Define one walked distance summed up: how far apart couple stood, turns carried, whether
-    ##   turn ran free as far as asked, and furthest any point of held arm moved between two
-    ##   moments.
+    ##     turn ran free as far as asked, and furthest any point of held arm moved between two
+    ##     moments.
 
   Stood* = object  ## Define where couple stand for one still, and how it sits.
     is_holding*: bool
@@ -615,10 +615,10 @@ const CROSSINGS_SWAN = 3  ## Count crossings swan's card draws round straight li
 
 func isSwanDrawn(arms: Arms, links: seq[Link], straight: Arm): bool =
   ## Tell whether arms stand swan as its card draws it: three crossings, held round
-  ##   connection of lead's arm `straight`, which winds on itself less than other and runs no
-  ##   further in plan (`read.writhe`, `read.runInPlan`).
+  ##     connection of lead's arm `straight`, which winds on itself less than other and runs no
+  ##     further in plan (`read.writhe`, `read.runInPlan`).
   ##   Connection whose shoulders stand one above other in plan runs no length there, so swan is
-  ##     not read as drawn.
+  ##       not read as drawn.
   if crossings(arms).len != CROSSINGS_SWAN: return false
   let
     pole = (if links[0].ends[0].arm == straight: 0 else: 1)

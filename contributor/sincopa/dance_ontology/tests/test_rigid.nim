@@ -245,8 +245,8 @@ proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
 suite "Internal: Two dancers in rigid body engine":
   test "a length crosses to engine and back in single precision, and plain number crosses no door":
     ## Hold engine's two doors for length (`rigid.asEngine`, `rigid.asWorldLength`): engine holds
-    ##   metres in single precision, so length written and read back is nearest single to it, and
-    ##   single read and written back is itself.
+    ##     metres in single precision, so length written and read back is nearest single to it, and
+    ##     single read and written back is itself.
     ##   Plain number names no unit, so door to engine refuses it at build time.
     check not compiles(asEngine(0.5)) and compiles(asEngine(Metres(0.5)))
     var random = initRand(43)

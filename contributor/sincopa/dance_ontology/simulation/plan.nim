@@ -78,7 +78,7 @@ type
 const
   CROSS_ROOM = ON_UPPER + Metres(0.005)
     ## Hold distance plan keeps upper arm from another arm, short of its elbow's end: judge's own,
-    ##   and engine's slop under it.
+    ##     and engine's slop under it.
   ELBOW_ROOM = ELBOWS_APART + Metres(0.01)
     ## Hold distance plan keeps right elbow right of left: judge's own, and room under it.
   ROOMY = Metres(0.04)
