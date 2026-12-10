@@ -188,7 +188,7 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
     let
       a: Vector = (points[6*i].getFloat, points[6*i+1].getFloat, points[6*i+2].getFloat)
       z: Vector = (points[6*i+3].getFloat, points[6*i+4].getFloat, points[6*i+5].getFloat)
-    a - unit(z - a) * radius
+    a - unit(z - a).get * radius
 
   for (kind, items) in [("rig sweep", kept["sweeps"]), ("rig still", kept["stills"])]:
     for item in items:
@@ -243,9 +243,9 @@ func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: 
   let
     (φ_n, θ_n) = (radians(float(POLE.φ)), radians(float(POLE.θ)))
     pole: Vector = (sin(θ_n) * sin(φ_n), sin(θ_n) * cos(φ_n), -cos(θ_n))
-    across = unit(cross((0.0, 0.0, -1.0), pole))
+    across = unit(cross((0.0, 0.0, -1.0), pole)).get
     along = cross(across, pole)
-    d = unit(direction)
+    d = unit(direction).get
     θ = arccos(clamp(dot(d, pole), -1.0, 1.0))
     φ = floorMod(arctan2(dot(d, across), dot(d, along)), 2.0 * PI)
   var men = -Inf
@@ -415,7 +415,7 @@ suite "Internal: Shoulder's edge as law reads it":
         stance = Stance(centre: (random.rand(-2.0..2.0), random.rand(-2.0..2.0)),
                         facing: Radians(random.rand(-10.0..10.0)))
         direction = unit((random.rand(-1.0..1.0), random.rand(-1.0..1.0),
-                          random.rand(-1.0..1.0)))
+                          random.rand(-1.0..1.0))).get
         (twist, bend) = (Radians(random.rand(-1.5..1.5)), Radians(random.rand(0.0..2.4)))
         (wrist, roll) = (Radians(random.rand(0.0..1.0)), Radians(random.rand(-PI..PI)))
         left = placed(HUMAN, stance, Arm.Left, direction, twist, bend, wrist, roll)
@@ -493,7 +493,7 @@ suite "Internal: Shoulder's edge as law reads it":
     while corpus.len < structured + SAMPLES_AGREE:
       let candidate: Vector = (random.rand(-1.0..1.0), random.rand(-1.0..1.0),
                                random.rand(-1.0..1.0))
-      if norm(candidate) > 1e-3 and norm(candidate) <= 1.0: corpus.add unit(candidate)
+      if norm(candidate) > 1e-3 and norm(candidate) <= 1.0: corpus.add unit(candidate).get
     var agreed = 0
     for i, direction in corpus:
       let (module_read, apart) = (outside(direction), outsideApart(direction))

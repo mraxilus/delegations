@@ -19,12 +19,16 @@
 ##   Three guards keep their first bounds, under tolerance (`LENGTH_LEAST`, `DENOMINATOR_PARALLEL`,
 ##     `FACE_LEAST`): planner meets values between bound and tolerance thousands of times each
 ##     record, and its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
+##   Vector under `LENGTH_LEAST` has no direction, so `unit` gives none, and never nought vector
+##       as direction (Article IV.4).
+##     Cost: each caller unwraps it.  Caller that guards length first unwraps behind its guard,
+##         and link of arm unwraps on length rig gives it, so link of no length fails at once.
 
 {.experimental: "strictFuncs".}
 
-import std/math
+import std/[math, options]
 
-from ../src/dance_ontology/measure import cos, isNought, isNoughtSquare, Radians, sin
+from ../src/dance_ontology/measure import cos, isNought, isNoughtSquare, Metres, Radians, sin
 
 
 type Vector* = tuple[x, y, z: float]  ## Define point or direction, in metres.
@@ -36,11 +40,15 @@ const  #  Set scale of zero test, and bounds under which direction, pair or face
   SINE_PARALLEL* = 1e-6
     ## Bound sine under which two directions count as one line.
     ##   Cross of unit directions rounds to some 1e-16, so axis across them keeps ten digits.
-  LENGTH_LEAST = 1e-12  ## Bound metres under which vector has no direction, so `unit` gives nought.
+  LENGTH_LEAST = 1e-12  ## Bound metres under which vector has no direction, so `unit` gives none.
   DENOMINATOR_PARALLEL = 1e-12
     ## Bound `|a|²|b|² - (a·b)²` of two segments, metres to fourth, under which they run parallel.
   FACE_LEAST = 1e-12
     ## Bound square metres of face under which `linkedBy` reads four ends as one plane.
+
+static:  # Validate `linkedBy`'s guard: face it keeps has direction, so its unwrap holds.
+  doAssert FACE_LEAST >= LENGTH_LEAST,
+    "Face kept should have direction; got `" & $FACE_LEAST & "` under `" & $LENGTH_LEAST & "`."
 
 
 # Arithmetic of vectors, one operation to line.
@@ -48,6 +56,7 @@ func `+`*(a, b: Vector): Vector = (a.x + b.x, a.y + b.y, a.z + b.z)
 func `-`*(a, b: Vector): Vector = (a.x - b.x, a.y - b.y, a.z - b.z)
 func `-`*(a: Vector): Vector = (-a.x, -a.y, -a.z)
 func `*`*(a: Vector, k: float): Vector = (a.x * k, a.y * k, a.z * k)
+func `*`*(a: Vector, length: Metres): Vector = a * float(length)
 func dot*(a, b: Vector): float = a.x * b.x + a.y * b.y + a.z * b.z
 func cross*(a, b: Vector): Vector =
   ## Multiply vectors across, i.e. `a × b`.
@@ -61,10 +70,10 @@ func distance*(a, b: Vector): float =
     delta_z = a.z - b.z
   sqrt(delta_x * delta_x + delta_y * delta_y + delta_z * delta_z)
 
-func unit*(a: Vector): Vector =
-  ## Scale to length one; zero vector stays zero rather than becoming NaN.
+func unit*(a: Vector): Option[Vector] =
+  ## Scale to length one, or give none under `LENGTH_LEAST`, where vector has no direction.
   let n = norm(a)
-  if n < LENGTH_LEAST: (0.0, 0.0, 0.0) else: (a.x / n, a.y / n, a.z / n)
+  if n < LENGTH_LEAST: none(Vector) else: some((a.x / n, a.y / n, a.z / n))
 
 func spunBy*(v, axis: Vector; c, s: float): Vector =
   ## Turn `v` about unit `axis` by angle whose cosine and sine are
@@ -100,18 +109,19 @@ func carried*(v, from_direction, to_direction: Vector): Vector =
     var across = cross(from_direction, (1.0, 0.0, 0.0))
     if norm(across) < SINE_PARALLEL:
       across = cross(from_direction, (0.0, 1.0, 0.0))
-    return spun(v, unit(across), Radians(PI))
+    return spun(v, unit(across).get, Radians(PI))  # Guarded: one of two crosses is long.
   # Angle is atan2(s, c); its cosine and sine are c and s over their
   # hypotenuse, which is one for unit directions and is divided out anyway.
   let hypotenuse = sqrt(s * s + c * c)
   spunBy(v, (axis.x / s, axis.y / s, axis.z / s), c / hypotenuse, s / hypotenuse)
 
 func perpendicular*(a: Vector): Vector =
-  ## Pick some unit direction at right angles to `a`, chosen same way each time.
+  ## Pick some unit direction at right angles to unit `a`, chosen same way each time.
+  ##   Vector of no length has none, and fails at once.
   var b = cross(a, (0.0, 0.0, 1.0))
   if norm(b) < SINE_PARALLEL:
     b = cross(a, (1.0, 0.0, 0.0))
-  unit(b)
+  unit(b).get
 
 func angleBetween*(a, b: Vector): Radians =
   ## Measure unsigned angle between two unit vectors, safe at ends.
@@ -236,7 +246,8 @@ func linkedBy(a, b, c, d: Vector): float =
                cross(from_b_far, from_b), cross(from_b, from_a)]
   for face in faces:
     if norm(face) < FACE_LEAST: return 0.0
-  for face in faces.mitems: face = unit(face)
+  # Guarded: each face reaches `FACE_LEAST`, which reaches `LENGTH_LEAST` (static check above).
+  for face in faces.mitems: face = unit(face).get
   var solid = 0.0
   for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k + 1) mod 4]), -1.0, 1.0))
   let way = dot(cross(d - c, b - a), from_a)
@@ -251,9 +262,14 @@ func writhe*(points: openArray[Vector]): float =
     for j in i + 2 ..< points.high:
       result += 2.0 * linkedBy(points[i], points[i + 1], points[j], points[j + 1])
 
-func runInPlan*(points: openArray[Vector]): float =
+func runInPlan*(points: openArray[Vector]): Option[float] =
   ## Measure how far polyline runs in plan, in lengths of straight line in plan between its ends:
   ##   one where it runs straight there, and more as it bends.
+  ##   None where ends stand within tolerance of one point in plan, since that line is its unit.
+  let straight = hypot(points[^1].x - points[0].x, points[^1].y - points[0].y)
+  if isNought(straight, SCALE_BODY):
+    return none(float)
+  var run = 0.0
   for i in 0 ..< points.high:
-    result += hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y)
-  result /= hypot(points[^1].x - points[0].x, points[^1].y - points[0].y)
+    run += hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y)
+  some(run / straight)

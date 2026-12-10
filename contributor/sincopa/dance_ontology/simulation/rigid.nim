@@ -10,6 +10,9 @@
 ##     mirrors world, and mirrored swan is other-handed swan.
 ##     Angle crosses same two doors, so no plain float of engine reaches slot of angle.
 ##       Engine's side holds radians of single precision, and project's side holds `Radians`.
+##     Length crosses at `asEngine` and `asWorldLength`, so none reaches slot of length either.
+##       Engine's side holds metres of single precision, and project's side holds `Metres`.
+##       Point in link's own frame crosses as plain coordinates, as each `Vector` stays plain.
 ##   Joint axes are engine's own convention, read off its source rather than guessed.
 ##     Spherical joint twists about frame B's local z and cones about frame A's local
 ##     z; revolute joint hinges about frame A's local z.  So every link is built with
@@ -38,7 +41,7 @@ import std/[locks, math, options]
 
 import ./[body, hold, limb, rig, vector]
 from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `mod`,
-  abs, cos, isNought, min, Radians, sin, toRadians, toTurns, Turns
+  abs, cos, isNought, max, Metres, min, Radians, sin, toRadians, toTurns, Turns
 from ./engine import nil
 from ./shoulder import AXES_MEAN, edge, edgeMen, GIVE_EDGE, outside, SPAN_ADULTS, toPolar
 
@@ -62,7 +65,7 @@ const
   DAMPING = 4.0  ## Set linear and angular damping: arms settle, never ring.
                       ##   Measured against leaps between moments: seven times this
                       ##     took 232 mm to 204, so it is not what leaps were.
-  PARTED* = 0.02  ## Mark hands this far apart, in metres, as no longer joined.
+  PARTED* = Metres(0.02)  ## Mark hands this far apart as no longer joined.
   AT_END* = Radians(0.02)  ## Mark joint within this of its end as at its end.
   GIVE* = 0.1  ## Set how far past its end joint may sit and still hold, in that
                       ##   end's ease: under three degrees at joint, which is less than
@@ -85,7 +88,7 @@ const
                       ##     turned under, winding follow's shoulder to its end by 1.24 turns.
                       ##   Measured: cross-name crown hold stops at 1.24 at 0.6, at 1.46 at nought,
                       ##     and turns free at this.
-  THROUGH* = 0.01  ## Mark overlap this deep, in metres, as arm through body: twice
+  THROUGH* = Metres(0.01)  ## Mark overlap this deep as arm through body: twice
                       ##   engine's slop, where contact holding is never seen.
   TIE = 30.0  ## Set hertz joined hands hold at: half engine's default, and
                       ##   and softest thing in couple after shoulder girdle, so
@@ -106,7 +109,7 @@ const
                       ##     wrist 40 past its cone, twist 27 past its end.
   SETTLE* = 3000  ## Count steps given to first pose before anything is read off it.
                       ##   Measured: twist still moving at 1000, settled by 3000.
-  CLEAR* = 0.10  ## Hold least clear air between two torsos, metres.
+  CLEAR* = Metres(0.10)  ## Hold least clear air between two torsos.
   EASE* = 1.0  ## Set hertz of spring holding each joint toward its rest.
   EASE_DAMPING* = 1.0  ## Set its damping.  Soft: it biases pose, never drives it.
   HANG_HERTZ* = 5.0  ## Set hertz of shoulder's spring on arm hanging free, standing
@@ -159,7 +162,7 @@ type
     arm*: Arm  ## Name which arm, where `mark` is not `Trunk`.
     mark*: Mark
     a*, z*: engine.Vector  ## Locate its segment's two ends, in that body's own terms.
-    radius*: float  ## Measure radius round segment.
+    radius*: Metres  ## Measure radius round segment.
 
   Couple* = object  ## Define both dancers, their world, and connections between their hands.
     world: engine.WorldId
@@ -171,11 +174,11 @@ type
     is_away: bool
       ## Tell whether couple rest Face-to-back, as `build` was asked, so how far they have wound
       ##     is read from that rest (`twistRest`).
-    rest_tip: seq[array[2, float]]  ## Locate where each joined hand settled at rest, per
+    rest_tip: seq[array[2, Metres]]  ## Locate where each joined hand settled at rest, per
                                   ##   connection and end, from which it rises.
     who: array[Body, Figure]
     ties: seq[engine.JointId]
-    depth*: array[4, float]  ## Measure how far past each wrist its join sits, lead's left first.
+    depth*: array[4, Metres]  ## Measure how far past each wrist its join sits, lead's left first.
     is_steered*: bool  ## Tell whether joints are sprung to plan; carry's lift and draw left off.
     shapes*: seq[Shape]  ## List every capsule above, kept as it was handed to engine.
       ##   Recorded rather than worked out again, so anything drawing couple draws
@@ -184,7 +187,7 @@ type
   Pose* = object  ## Define where one connection's two arms lie, and what their joints read.
     arms*: array[2, ArmPose]
     twist*, bend*, wrist*: array[2, Radians]  ## Hold each arm's three joints.
-    apart*: float  ## Measure how far engine has pulled two hands apart, metres.
+    apart*: Metres  ## Measure how far engine has pulled two hands apart.
 
   Strain* = object  ## Define where couple's pose is nearest some end, over every arm,
                         ##   both waists and every shoulder girdle.
@@ -216,6 +219,13 @@ func asEngine(angle: Radians): cfloat = cfloat(float(angle))
 
 func asWorld(angle: cfloat): Radians = Radians(float(angle))
   ## Read angle engine gives, in radians, as project's.
+
+func asEngine(length: Metres): cfloat = cfloat(float(length))
+  ## Write length as engine takes it: metres, in single precision.
+
+func asWorldLength(length: cfloat): Metres = Metres(float(length))
+  ## Read length engine gives, in metres, as project's.
+  ##   Named apart from `asWorld` of angle, since Nim tells overloads by argument, not by result.
 
 
 
@@ -270,7 +280,7 @@ func quaternionProduct(a, b: engine.Quaternion): engine.Quaternion =
 
 #[ Couple Construction ]#
 
-func stadium(rig: Rig, part: Part): tuple[radius, spread: float] =
+func stadium(rig: Rig, part: Part): tuple[radius, spread: Metres] =
   ## Measure radius of section's round ends, and how far apart their two centres sit.
   ##   Tape gives round and flatness; stadium of that round at that flatness is
   ##     two capsules side by side.  Flatness of one gives spread of nought, so
@@ -278,9 +288,9 @@ func stadium(rig: Rig, part: Part): tuple[radius, spread: float] =
   let
     flatness = rig.flat[part]
     wide = rig.round[part] / (2.0 * PI * flatness + 4.0 * (1.0 - flatness))
-  (wide * flatness, 2.0 * (wide - wide * flatness))
+  (flatness * wide, 2.0 * (wide - flatness * wide))
 
-func trunkCapsules*(rig: Rig): seq[tuple[a, z: Vector, radius: float]] =
+func trunkCapsules*(rig: Rig): seq[tuple[a, z: Vector, radius: Metres]] =
   ## List every capsule of one trunk in body's own terms: x right, y fore, z up.
   ##   One list, handed to engine and to anything reading engine's world, so
   ##     what is collided and what is measured are one shape.  Reader's own
@@ -293,12 +303,13 @@ func trunkCapsules*(rig: Rig): seq[tuple[a, z: Vector, radius: float]] =
       upper = rig.top[part] - capsule_radius
       middle = (lower + upper) / 2.0
     for side in [-0.5, 0.5]:
-      result.add ((side * spread, 0.0, (if upper > lower: lower else: middle)),
-                  (side * spread, 0.0, (if upper > lower: upper else: middle)), capsule_radius)
-      if spread == 0.0:
+      result.add ((float(side * spread), 0.0, float(if upper > lower: lower else: middle)),
+                  (float(side * spread), 0.0, float(if upper > lower: upper else: middle)),
+                  capsule_radius)
+      if float(spread) == 0.0:  # Exact: flatness of one gives spread of nought, and one capsule.
         break
 
-func handCapsules*(rig: Rig, long: float): array[3, tuple[a, z: Vector, radius: float]] =
+func handCapsules*(rig: Rig, long: Metres): array[3, tuple[a, z: Vector, radius: Metres]] =
   ## Lay hand's three capsules in its link's own terms, reaching `long` past wrist (`handLong`):
   ##   z from wrist along fingers, y across knuckles, palm facing along x.
   ##   Hand's section is stadium as thick as hand (`rig.handThick`).  Three capsules side by
@@ -307,10 +318,11 @@ func handCapsules*(rig: Rig, long: float): array[3, tuple[a, z: Vector, radius: 
   let
     radius = handThick(rig) / 2.0
     spread = rig.hand_broad / 2.0 - radius
-  for k, offset in [-spread, 0.0, spread]:
-    result[k] = ((0.0, offset, radius), (0.0, offset, long - radius), radius)
+  for k, offset in [-spread, Metres(0.0), spread]:
+    result[k] = ((0.0, float(offset), float(radius)), (0.0, float(offset), float(long - radius)),
+                 radius)
 
-func relaxedCapsules*(rig: Rig, side: float): array[3, tuple[a, z: Vector, radius: float]] =
+func relaxedCapsules*(rig: Rig, side: float): array[3, tuple[a, z: Vector, radius: Metres]] =
   ## Lay free hand's three capsules in its link's own terms, laid as `handCapsules` lays them and
   ##   curled: each runs from wrist to fingertip, `rig.relaxed` away and `rig.curled` off hand's
   ##   line toward palm, which faces link's negative x for right arm (`side` one) and its x for
@@ -320,31 +332,32 @@ func relaxedCapsules*(rig: Rig, side: float): array[3, tuple[a, z: Vector, radiu
     radius = handThick(rig) / 2.0
     spread = rig.hand_broad / 2.0 - radius
     toward: Vector = (-side * sin(rig.curled), 0.0, cos(rig.curled))
-  for k, offset in [-spread, 0.0, spread]:
-    let across: Vector = (0.0, offset, 0.0)
+  for k, offset in [-spread, Metres(0.0), spread]:
+    let across: Vector = (0.0, float(offset), 0.0)
     result[k] = (across + toward * radius, across + toward * (rig.relaxed - radius), radius)
 
 const
-  FACE_RADIUS* = 0.06  ## Hold metres of face's sphere: half face's length, brow to chin.
-  FACE_FORE* = 0.06  ## Hold metres face's sphere sits ahead of head's axis.
-  FACE_DOWN* = 0.04  ## Hold metres face's sphere sits under head's centre, midway brow to chin.
+  FACE_RADIUS* = Metres(0.06)  ## Hold radius of face's sphere: half face's length, brow to chin.
+  FACE_FORE* = Metres(0.06)  ## Hold distance face's sphere sits ahead of head's axis.
+  FACE_DOWN* = Metres(0.04)
+    ## Hold distance face's sphere sits under head's centre, midway brow to chin.
   ##   Sphere covers face alone (Architect, 2026-10-04): its front reaches 12 cm ahead of
   ##     head's axis, where nose sits by ANSUR II head length 0.20 / 0.19 m, and it is 12 cm
   ##     across.  Head itself is its own capsule, so arm clear of both is clear of face.
   ##     Estimate and not tape.
 
-func faceCapsule*(rig: Rig): tuple[a, z: Vector, radius: float] =
+func faceCapsule*(rig: Rig): tuple[a, z: Vector, radius: Metres] =
   ## Build face as one sphere ahead of head, in body's own terms: x right, y fore, z up.
   let
     head = trunkCapsules(rig)[^1]
-    centre = (head.a + head.z) * 0.5 + (0.0, FACE_FORE, -FACE_DOWN)
+    centre = (head.a + head.z) * 0.5 + (0.0, float(FACE_FORE), -float(FACE_DOWN))
   (centre, centre, FACE_RADIUS)
 
 const
   HANG_BEND = toRadians(10'deg)
     ## Set bend of elbow hanging free at side: relaxed arm hangs near straight.
     ##   Assumed.
-  GIRDLE_RADIUS* = 0.06  ## Set radius of shoulder's capsule, neck's side to shoulder joint:
+  GIRDLE_RADIUS* = Metres(0.06)  ## Set radius of shoulder's capsule, neck's side to shoulder joint:
                    ##   deltoid and trapezius, estimate and not tape.
                    ##   Architect's to measure.
   COLLAR_HERTZ = 4.5  ## Set hertz of spring holding each collarbone hinge where tape
@@ -367,7 +380,7 @@ const
   COLLAR_LEAN = 40.0  ## Set newton metres per radian collarbone is turned back once
                    ##   into its ease: seven at ease's end.
                    ##   Assumed.
-  COLLAR_RADIUS = 0.06  ## Set radius of collarbone's own capsule, which meets nothing:
+  COLLAR_RADIUS = Metres(0.06)  ## Set radius of collarbone's own capsule, which meets nothing:
                    ##   girdle's own, so collarbone weighs what girdle does, 2.35 kg.
                    ##   At one centimetre, fiftieth of that, both girdles stay on
                    ##     their hinges, but each shoulder of free couple at rest rises
@@ -424,14 +437,15 @@ proc capsule(
   arm: Arm;
   mark: Mark;
   a, z: engine.Vector;
-  capsule_radius, density: float;
+  capsule_radius: Metres;
+  density: float;
   group: cint;
 ) =
   ## Hang one capsule on body, with its own group so arm's own links pass.
   ##   Kept on couple as well as handed to engine: page draws this list, so shape
   ##     drawn and shape collided are one thing said once.
   var
-    capsule = engine.Capsule(center1: a, center2: z, radius: cfloat(capsule_radius))
+    capsule = engine.Capsule(center1: a, center2: z, radius: asEngine(capsule_radius))
     shape_definition = engine.defaultShape()
   shape_definition.density = cfloat(density)
   shape_definition.material.friction = cfloat(FRICTION)
@@ -595,7 +609,7 @@ proc buildLimb(
   mark: Mark,
   at: Vector,
   turn: engine.Quaternion,
-  long: float,
+  long: Metres,
   group: cint,
 ): engine.BodyId =
   ## Build one link: its own length along its local z, hung from `at`.
@@ -631,14 +645,14 @@ proc buildLimb(
       who,
       arm,
       mark,
-      engine.initVector(0, 0, limb_radius),
-      engine.initVector(0, 0, long - limb_radius),
+      engine.initVector(0, 0, asEngine(limb_radius)),
+      engine.initVector(0, 0, asEngine(long - limb_radius)),
       limb_radius,
       DENSITY,
       group,
     )
   else:
-    let middle = engine.initVector(0, 0, long / 2.0)
+    let middle = engine.initVector(0, 0, asEngine(long / 2.0))
     capsule(couple, result, who, arm, mark, middle, middle, long / 2.0, DENSITY, group)
 
 proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
@@ -655,7 +669,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   for limb in Limb:
     result.link[limb] =
       buildLimb(couple, who, arm, MARKS[ord(limb)], at, turn, long[ord(limb)], group)
-    at = at + (0.0, 0.0, -long[ord(limb)])
+    at = at + (0.0, 0.0, -float(long[ord(limb)]))
 
   # Shoulder girdle: its own body at shoulder joint, carrying capsule from
   # neck's side out to joint, on collarbone hinged to chest at breastbone.
@@ -667,10 +681,14 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   #   and is not drawn: it is there to give body mass.
   let
     # Collarbone's inner end in body's own terms, and shoulder joint from it.
-    root: Vector = (side(arm) * halfBreadth(couple.rig, Part.Neck), 0.0, couple.rig.top[Part.Torso])
-    inner: Vector = (side(arm) * (halfBreadth(couple.rig, Part.Neck) - couple.rig.shoulder_out),
-                     0.0,
-                     couple.rig.top[Part.Torso] - couple.rig.shoulder_up)
+    root: Vector = (float(side(arm) * halfBreadth(couple.rig, Part.Neck)),
+                    0.0,
+                    float(couple.rig.top[Part.Torso]))
+    inner: Vector = (
+      float(side(arm) * (halfBreadth(couple.rig, Part.Neck) - couple.rig.shoulder_out)),
+      0.0,
+      float(couple.rig.top[Part.Torso] - couple.rig.shoulder_up),
+    )
   var link_definition = engine.defaultBody()
   link_definition.kind = engine.BODY_DYNAMIC
   link_definition.position = asPlace(toWorld(axes, root))
@@ -684,7 +702,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
     bone = engine.Capsule(
       center1: engine.initVector(0, 0, 0),
       center2: asEngine(-inner),
-      radius: COLLAR_RADIUS,
+      radius: asEngine(COLLAR_RADIUS),
     )
     shape_definition = engine.defaultShape()
   shape_definition.density = cfloat(DENSITY)
@@ -779,7 +797,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   hinge.base.body_id_a = result.link[Limb.Upper]
   hinge.base.body_id_b = result.link[Limb.Fore]
   hinge.base.local_frame_a = engine.Frame(
-    origin: engine.initVector(0, 0, cfloat(couple.rig.upper)),
+    origin: engine.initVector(0, 0, asEngine(couple.rig.upper)),
     rotation: hingeFrame(),
   )
   hinge.base.local_frame_b = engine.Frame(
@@ -804,7 +822,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   cuff.base.body_id_a = result.link[Limb.Fore]
   cuff.base.body_id_b = result.link[Limb.Palm]
   cuff.base.local_frame_a = engine.Frame(
-    origin: engine.initVector(0, 0, cfloat(couple.rig.fore)),
+    origin: engine.initVector(0, 0, asEngine(couple.rig.fore)),
     rotation: engine.IDENTITY,
   )
   cuff.base.local_frame_b = engine.Frame(
@@ -820,7 +838,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   cuff.base.constraint_hertz = cfloat(HOLD)
   result.wrist = engine.createBall(couple.world, addr cuff)
 
-func tieFrame(arm: Arm, depth: float, is_first: bool): engine.Frame =
+func tieFrame(arm: Arm, depth: Metres, is_first: bool): engine.Frame =
   ## Build tie's frame on one hand, `depth` past wrist: z out of palm, x along fingers.
   ##   Palm faces in toward body at rest, which is link's negative x for right arm and its x
   ##     for left.  Second hand's frame is turned so two frames are one held palm to palm,
@@ -829,7 +847,7 @@ func tieFrame(arm: Arm, depth: float, is_first: bool): engine.Frame =
     s = side(arm)
     toward = (if is_first: 1.0 else: -1.0)
   engine.Frame(
-    origin: engine.initVector(0, 0, depth),
+    origin: engine.initVector(0, 0, asEngine(depth)),
     rotation: toQuaternion(
       engine.initVector(0, 0, toward),
       engine.initVector(0, s, 0),
@@ -844,9 +862,9 @@ proc curl(couple: var Couple, who: Body, arm: Arm) =
   let long = handLong(couple.rig, couple.depth[2*ord(who)+ord(arm)])
   for shape in couple.shapes.mitems:
     if shape.mark != Mark.Palm or shape.who != who or shape.arm != arm: continue
-    if abs(float(shape.z.z) + shape.radius - long) < 0.002: continue
-    shape.z = engine.initVector(shape.z.x, shape.z.y, long - shape.radius)
-    var capsule = engine.Capsule(center1: shape.a, center2: shape.z, radius: cfloat(shape.radius))
+    if abs(asWorldLength(shape.z.z) + shape.radius - long) < Metres(0.002): continue
+    shape.z = engine.initVector(shape.z.x, shape.z.y, asEngine(long - shape.radius))
+    var capsule = engine.Capsule(center1: shape.a, center2: shape.z, radius: asEngine(shape.radius))
     engine.reshape(shape.id, addr capsule)
 
 proc relax(couple: var Couple, who: Body, arm: Arm) =
@@ -858,7 +876,7 @@ proc relax(couple: var Couple, who: Body, arm: Arm) =
     if shape.mark != Mark.Palm or shape.who != who or shape.arm != arm: continue
     shape.a = engine.initVector(curled[k].a.x, curled[k].a.y, curled[k].a.z)
     shape.z = engine.initVector(curled[k].z.x, curled[k].z.y, curled[k].z.z)
-    var capsule = engine.Capsule(center1: shape.a, center2: shape.z, radius: cfloat(shape.radius))
+    var capsule = engine.Capsule(center1: shape.a, center2: shape.z, radius: asEngine(shape.radius))
     engine.reshape(shape.id, addr capsule)
     inc k
 
@@ -941,14 +959,14 @@ proc build*(
     result.ties.add engine.createBall(result.world, addr tie)
   for i in 0..<links.len: setTie(result, i)
 
-proc partedAt*(couple: Couple, who: Body, arm: Arm): array[3, float] =
-  ## Measure how far shoulder, elbow and wrist of one arm have each been pulled apart,
-  ##   metres: engine's joints are soft, and what they give is dislocation.
+proc partedAt*(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
+  ## Measure how far shoulder, elbow and wrist of one arm have each been pulled apart: engine's
+  ##     joints are soft, and what they give is dislocation.
   let arm_rig = couple.who[who].arm[arm]
   [
-    float(engine.partedBy(arm_rig.shoulder)),
-    float(engine.partedBy(arm_rig.elbow)),
-    float(engine.partedBy(arm_rig.wrist)),
+    asWorldLength(engine.partedBy(arm_rig.shoulder)),
+    asWorldLength(engine.partedBy(arm_rig.elbow)),
+    asWorldLength(engine.partedBy(arm_rig.wrist)),
   ]
 
 proc chestStance*(couple: Couple, who: Body): Stance =
@@ -1084,7 +1102,7 @@ func height*(couple: Couple): float =
   elif couple.isLeavingCrown: couple.up
   else: clamp(couple.up / 0.5, 0.0, 1.0)
 
-func bandNow*(couple: Couple): tuple[lower, upper: float] =
+func bandNow*(couple: Couple): tuple[lower, upper: Metres] =
   ## Get band joined hands are held to here: asked over crown, torso band facing,
   ##   crown band away, and between by `height`.
   if couple.band != Band.Crown: return couple.rig.band[couple.band]
@@ -1092,8 +1110,8 @@ func bandNow*(couple: Couple): tuple[lower, upper: float] =
     low = couple.rig.band[Band.Torso]
     high = couple.rig.band[Band.Crown]
     height_fraction = couple.height
-  (lower: low.lower + (high.lower - low.lower) * height_fraction,
-   upper: low.upper + (high.upper - low.upper) * height_fraction)
+  (lower: low.lower + height_fraction * (high.lower - low.lower),
+   upper: low.upper + height_fraction * (high.upper - low.upper))
 
 func pointCarried(couple: Couple, who: Body, arm: Arm): Vector =
   ## Locate where hand is carried, which band is asked of (`limb.pointCarried`).
@@ -1105,7 +1123,7 @@ func pointCarried(couple: Couple, who: Body, arm: Arm): Vector =
   asWorld(
     engine.pointOf(
       couple.who[who].arm[arm].link[Limb.Palm],
-      engine.initVector(0, 0, cfloat(couple.rig.carry)),
+      engine.initVector(0, 0, asEngine(couple.rig.carry)),
     ),
   )
 
@@ -1114,7 +1132,7 @@ func join(couple: Couple, who: Body, arm: Arm): Vector =
   asWorld(
     engine.pointOf(
       couple.who[who].arm[arm].link[Limb.Palm],
-      engine.initVector(0, 0, couple.depth[2*ord(who)+ord(arm)]),
+      engine.initVector(0, 0, asEngine(couple.depth[2*ord(who)+ord(arm)])),
     ),
   )
 
@@ -1182,24 +1200,25 @@ proc carry(couple: Couple) =
       let
         arm_rig = couple.who[link.ends[k].body].arm[link.ends[k].arm]
         tip = pointCarried(couple, link.ends[k].body, link.ends[k].arm)
+        height = Metres(tip.z)
         drift = asWorld(engine.driftOf(arm_rig.link[Limb.Palm]))
       # While hand rises it is carried along its rise, held to it from both
       # sides, and nothing is asked of rise until rest has settled and been
       # read.  Risen, band is what holds, from first step: nought anywhere
       # inside it, hands pressed back toward whichever edge they left, and
       # left alone between them.
-      var offset = 0.0
+      var offset = Metres(0.0)
       if risen >= 1.0 or risen <= 0.0 or (is_crown and not is_leaving):
-        if tip.z < band.lower: offset = band.lower - tip.z
-        elif tip.z > band.upper: offset = band.upper - tip.z
+        if height < band.lower: offset = band.lower - height
+        elif height > band.upper: offset = band.upper - height
       elif couple.rest_tip.len > 0:
         # Going up, ramp is to crown band's edge, as it always was.
         let
           top = (if is_crown: couple.rig.band[Band.Crown].lower else: band.lower)
-          lower = couple.rest_tip[i][k] + (top - couple.rest_tip[i][k]) * risen
-        offset = lower - tip.z
+          lower = couple.rest_tip[i][k] + risen * (top - couple.rest_tip[i][k])
+        offset = lower - height
       let
-        lift = LIFT * offset - FALL * drift.z
+        lift = LIFT * float(offset) - FALL * drift.z
         # Drawn toward mid only as they rise, as lift is: face to face nothing
         # is asked.  Drawn at rest, over crown follow's hand was pulled to follow's own
         # axis before any turn, and follow's wrist sat at its cone from first moment.
@@ -1214,12 +1233,13 @@ func inertiaUpper(rig: Rig): float =
   ## Measure upper arm's inertia about shoulder, across its length, kilogram square metres: its
   ##   capsule (`buildLimb`) at `DENSITY`, as engine weighs it.
   ##   Cylinder and two half balls, each about capsule's middle, then carried to shoulder.
+  ##   Lengths read as plain floats, since inertia multiplies them.
   let
-    (r, h) = (rig.limb, rig.upper - 2.0 * rig.limb)
+    (r, h) = (float(rig.limb), float(rig.upper - 2.0 * rig.limb))
     (cylinder, ball) = (DENSITY * PI * r * r * h, DENSITY * 4.0 / 3.0 * PI * r^3)
     middle = cylinder * (3.0 * r * r + h * h) / 12.0 + 83.0 / 320.0 * ball * r * r +
         ball * (h / 2.0 + 3.0 * r / 8.0)^2
-  middle + (cylinder + ball) * (rig.upper / 2.0)^2
+  middle + (cylinder + ball) * (float(rig.upper) / 2.0)^2
 
 const SLOPE_SEAM = 1.0
   ## Set radians wall's edge climbs per radian of meridian, back into adults' span from seam at
@@ -1288,11 +1308,11 @@ proc holdSwing(couple: Couple) =
         elbow_point = asWorld(
           engine.pointOf(
             arm_rig.link[Limb.Upper],
-            engine.initVector(0, 0, cfloat(couple.rig.upper)),
+            engine.initVector(0, 0, asEngine(couple.rig.upper)),
           ),
         )
         upper_arm = ownTerms(axes, arm, elbow_point) - ownTerms(axes, arm, shoulder_point)
-        direction = unit(upper_arm)
+        direction = unit(upper_arm).get  # Link of length rig gives it; C read: one test, 24 bytes.
       var back: Vector = (0.0, 0.0, 0.0)
       let
         extend = Radians(arcsin(clamp(-direction.y, -1.0, 1.0)))
@@ -1329,7 +1349,7 @@ proc holdSwing(couple: Couple) =
         # and is not thrown back.  Angular velocity is pseudovector, so left arm's is mirrored as
         # torque is below.
         let
-          axis = unit(toward_pole)
+          axis = unit(toward_pole).get  # Guarded: reaches `SINE_PARALLEL`.
           spin_world = asWorld(engine.spinOf(arm_rig.link[Limb.Upper])) -
               asWorld(engine.spinOf(couple.who[who].chest))
           spin_body: Vector = (dot(spin_world, axes.right), dot(spin_world, axes.fore),
@@ -1358,11 +1378,11 @@ const  #  Set torque that turns elbow down, and bounds under which arm gives it 
     ##     twisted fifty four degrees to keep wrists straight; at two, wrists rested
     ##     seventeen degrees twisted; at this, four, and no point of any held arm
     ##     crossed 71 mm over three low and crown walks.
-  LINE_SHORTEST = 0.01
-    ## Bound metres of wrist from shoulder under which arm gives elbow no line to turn about.
+  LINE_SHORTEST = Metres(0.01)
+    ## Bound distance of wrist from shoulder under which arm gives elbow no line to turn about.
     ##   Chosen, and unmeasured.
-  OFFSET_SHORTEST = 0.01
-    ## Bound metres of elbow from that line under which elbow has no way off it to turn.
+  OFFSET_SHORTEST = Metres(0.01)
+    ## Bound distance of elbow from that line under which elbow has no way off it to turn.
     ##   Chosen, and unmeasured.
   SINE_UPRIGHT = 0.01
     ## Bound sine of that line off vertical under which down gives elbow no way to turn.
@@ -1388,22 +1408,25 @@ proc elbowDown(couple: Couple) =
         elbow_point = asWorld(
           engine.pointOf(
             arm_rig.link[Limb.Upper],
-            engine.initVector(0, 0, cfloat(couple.rig.upper)),
+            engine.initVector(0, 0, asEngine(couple.rig.upper)),
           ),
         )
         wrist_point = asWorld(
-          engine.pointOf(arm_rig.link[Limb.Fore], engine.initVector(0, 0, cfloat(couple.rig.fore))),
+          engine.pointOf(
+            arm_rig.link[Limb.Fore],
+            engine.initVector(0, 0, asEngine(couple.rig.fore)),
+          ),
         )
         line = wrist_point - shoulder_point
-      if dot(line, line) < LINE_SHORTEST * LINE_SHORTEST: continue
+      if dot(line, line) < float(LINE_SHORTEST) * float(LINE_SHORTEST): continue
       let
-        axis = unit(line)
+        axis = unit(line).get  # Guarded: reaches `LINE_SHORTEST`.
         offset = (elbow_point - shoulder_point) - axis * dot(elbow_point - shoulder_point, axis)
         down: Vector = (0.0, 0.0, -1.0)
         under = down - axis * dot(down, axis)
-      if dot(offset, offset) < OFFSET_SHORTEST * OFFSET_SHORTEST: continue
+      if dot(offset, offset) < float(OFFSET_SHORTEST) * float(OFFSET_SHORTEST): continue
       if dot(under, under) < SINE_UPRIGHT * SINE_UPRIGHT: continue
-      let turn = cross(unit(offset), unit(under))
+      let turn = cross(unit(offset).get, unit(under).get)  # Guarded: both reach their bounds.
       engine.twistBy(arm_rig.link[Limb.Upper], asEngine(turn * ELBOW_DOWN), true)
 
 const
@@ -1473,18 +1496,25 @@ proc easeOff(couple: Couple) =
         elbow_point = asWorld(
           engine.pointOf(
             arm_rig.link[Limb.Upper],
-            engine.initVector(0, 0, cfloat(couple.rig.upper)),
+            engine.initVector(0, 0, asEngine(couple.rig.upper)),
           ),
         )
         wrist_point = asWorld(
-          engine.pointOf(arm_rig.link[Limb.Fore], engine.initVector(0, 0, cfloat(couple.rig.fore))),
+          engine.pointOf(
+            arm_rig.link[Limb.Fore],
+            engine.initVector(0, 0, asEngine(couple.rig.fore)),
+          ),
         )
         tip_point = asWorld(
-          engine.pointOf(arm_rig.link[Limb.Palm], engine.initVector(0, 0, cfloat(couple.rig.hand))),
+          engine.pointOf(
+            arm_rig.link[Limb.Palm],
+            engine.initVector(0, 0, asEngine(couple.rig.hand)),
+          ),
         )
-        upper_direction = unit(elbow_point - shoulder_point)
-        fore_direction = unit(wrist_point - elbow_point)
-        hand_direction = unit(tip_point - wrist_point)
+        # Links, each of length rig gives it.
+        upper_direction = unit(elbow_point - shoulder_point).get
+        fore_direction = unit(wrist_point - elbow_point).get
+        hand_direction = unit(tip_point - wrist_point).get
       # Twist, about arm's own line, as engine reads it.  Rig states right arm's
       # ends; left is same joint, not mirrored here, so ends and eases swap.
       let
@@ -1511,7 +1541,7 @@ proc easeOff(couple: Couple) =
       if over_bend > Radians(0.0):
         let normal = cross(upper_direction, fore_direction)
         if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
-          let torque = unit(normal) * (ELBOW_LEAN * float(over_bend))
+          let torque = unit(normal).get * (ELBOW_LEAN * float(over_bend))  # Guarded: `SINE_PLANE`.
           engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque * -1.0), true)
           engine.twistBy(arm_rig.link[Limb.Upper], asEngine(torque), true)
       # Wrist, its cone: hand turned back toward forearm's line.
@@ -1522,7 +1552,7 @@ proc easeOff(couple: Couple) =
       if over_cone > Radians(0.0):
         let normal = cross(fore_direction, hand_direction)
         if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
-          let torque = unit(normal) * (WRIST_LEAN * float(over_cone))
+          let torque = unit(normal).get * (WRIST_LEAN * float(over_cone))  # Guarded: `SINE_PLANE`.
           engine.twistBy(arm_rig.link[Limb.Palm], asEngine(torque * -1.0), true)
           engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque), true)
 
@@ -1628,7 +1658,7 @@ proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
       engine.aimBall(arm_rig.wrist, wrist_turn)
       engine.stiffenBall(arm_rig.wrist, cfloat(hertz * WRIST_STEER))
   if plan.len > DEPTHS + 3:
-    for i in 0..3: couple.depth[i] = plan[DEPTHS+i]
+    for i in 0..3: couple.depth[i] = Metres(plan[DEPTHS+i])
   for i in 0..<couple.links.len: setTie(couple, i)
 
 func turnVector(r: Matrix): array[3, float] =
@@ -1703,14 +1733,14 @@ proc poseVector*(couple: Couple): array[44, float] =
       for k in 0..2: result[base+2+k] = shoulder_vector[k]
       result[base+5] = float(asWorld(engine.angleOf(arm_rig.elbow)))
       for k in 0..2: result[base+6+k] = wrist_vector[k]
-  for i in 0..3: result[DEPTHS+i] = couple.depth[i]
+  for i in 0..3: result[DEPTHS+i] = float(couple.depth[i])
 
 type ArmPlacing* = object  ## Define where one arm's five bodies stand, in world.
   root*, shoulder*, elbow*, wrist*: Vector
   collar*, girdle*, upper*, fore*, palm*: Matrix
     ## Hold each body's own three axes as columns, in world: what engine's turn of it carries
     ##   its local x, y and z onto.
-  depth*: float  ## Measure how far past wrist hand holds.
+  depth*: Metres  ## Measure how far past wrist hand holds.
 
 proc placeBodies*(couple: var Couple, chests: array[Body, Stance], arms: array[4, ArmPlacing]) =
   ## Stand couple where plan has them, every body at once, before anything is stepped:
@@ -1793,9 +1823,9 @@ proc settle*(couple: var Couple) =
   advance(couple, SETTLE)
   couple.rest_tip = @[]
   for link in couple.links:
-    var tip: array[2, float]
+    var tip: array[2, Metres]
     for k in 0..1:
-      tip[k] = pointCarried(couple, link.ends[k].body, link.ends[k].arm).z
+      tip[k] = Metres(pointCarried(couple, link.ends[k].body, link.ends[k].arm).z)
     couple.rest_tip.add tip
 
 proc turn*(couple: var Couple, who: Body, by: Turns, steps: int) =
@@ -1896,7 +1926,7 @@ proc poseLink*(couple: Couple, i: int): Pose =
     result.twist[k] = asWorld(engine.twistAngleOf(arm_rig.shoulder))
     result.bend[k] = asWorld(engine.angleOf(arm_rig.elbow))
     result.wrist[k] = asWorld(engine.coneAngleOf(arm_rig.wrist))
-  result.apart = float(engine.partedBy(couple.ties[i]))
+  result.apart = asWorldLength(engine.partedBy(couple.ties[i]))
 
 func twistEnds*(rig: Rig, arm: Arm): tuple[lower, upper: Radians] =
   ## Get humeral rotation's two ends for one arm.
@@ -1906,7 +1936,7 @@ func twistEnds*(rig: Rig, arm: Arm): tuple[lower, upper: Radians] =
   if arm == Arm.Right: (twist_range.lower, twist_range.upper)
   else: (-twist_range.upper, -twist_range.lower)
 
-proc deepest(couple: Couple): tuple[depth: float, met: Stop, whose: Option[Hand]] =
+proc deepest(couple: Couple): tuple[depth: Metres, met: Stop, whose: Option[Hand]] =
   ## Find deepest any link of any arm sits in anything, by engine's own manifolds, whether
   ##   that is body or arm, and whose arm it is; none where no link touches anything.
   ##   Asked whatever hands are doing: hold that stands with arm through body
@@ -1914,7 +1944,7 @@ proc deepest(couple: Couple): tuple[depth: float, met: Stop, whose: Option[Hand]
   ##   Every arm, held or free: free arm crushed between two torsos is arm
   ##     through body as much as held one, and asking only held arms let couple
   ##     stand with free arm inside partner and call it holding.
-  result = (0.0, Stop.None, none(Hand))
+  result = (Metres(0.0), Stop.None, none(Hand))
   # Every arm's three links, and every shoulder girdle, which squeezed between
   # two torsos is shoulder through body.
   var mine: seq[tuple[body: engine.BodyId, hand: Hand]]
@@ -1945,7 +1975,7 @@ proc deepest(couple: Couple): tuple[depth: float, met: Stop, whose: Option[Hand]
       let folds = cast[ptr UncheckedArray[engine.Manifold]](seen[touch_index].manifolds)
       for manifold_index in 0..<seen[touch_index].manifold_count:
         for point_index in 0..<folds[manifold_index].point_count:
-          let depth = -float(folds[manifold_index].points[point_index].separation)
+          let depth = -asWorldLength(folds[manifold_index].points[point_index].separation)
           if depth > result.depth:
             result = (depth, (if is_trunk: Stop.Through else: Stop.Arms), some(hand))
 
@@ -1985,7 +2015,7 @@ func roomAt*(couple: Couple, pose: Pose, i: int): float =
     result = min(result, freedom(couple.rig.range[Dof.Bend], pose.bend[k], true))
     result = min(result, freedom(couple.rig.range[Dof.Wrist], pose.wrist[k], false))
 
-func restStance*(rig: Rig, apart: float, is_away = false): array[Body, Stance] =
+func restStance*(rig: Rig, apart: Metres, is_away = false): array[Body, Stance] =
   ## Find where couple start.
   ##   Same-name pair is built Face-to-back, where its two connections run parallel and cross
   ##     nothing; face to face they cross, one over other (rule 31).
@@ -2033,7 +2063,8 @@ proc stoppedBy*(couple: Couple, i: int): tuple[why: Stop, whose: Option[Hand]] =
     if pose.wrist[k] >= couple.rig.range[Dof.Wrist].upper - AT_END:
       return (Stop.Wrist, some(hand))
   # What arm is against once hands have parted, if anything, else span.
-  if deep.depth > 0.0: (deep.met, deep.whose) else: (Stop.Span, some(couple.links[i].ends[0]))
+  if deep.depth > Metres(0.0): (deep.met, deep.whose)
+  else: (Stop.Span, some(couple.links[i].ends[0]))
 
 proc stopLink*(couple: Couple, i: int): Stop = stoppedBy(couple, i).why
   ## Find what stops this connection here, if anything does.
@@ -2054,20 +2085,23 @@ const
   FACING* = 0.05  ## Bound fraction of way up (`up`), within which couple count as facing and
                  ##   hands are asked into torso band: wound whole turn, couple
                  ##   come back within float of face to face, not to it.
-  OVER* = 0.05  ## Hold metres joined hand may sit over torso band's top facing,
+  OVER* = Metres(0.05)  ## Hold distance joined hand may sit over torso band's top facing,
                  ##   assumed.
                  ##   Plans held low carry joined hand to 1.361 m, 11 mm over 1.35; same-name chain
                  ##     come round to face to face carries its first hand at 1.04 m, report's kept
                  ##     readings 2026-11-03.
-  SAG* = 0.03  ## Hold metres joined hand may sit under its band's edge, once
+  SAG* = Metres(0.03)  ## Hold distance joined hand may sit under its band's edge, once
                  ##   risen, lift being spring against comfort and not wall.
 
 const
-  ELBOWS_APART* = -0.02  ## Hold metres each dancer's right elbow keeps to right of left one, along
-                         ##   body's right: elbows side by side touch, and do not cross over.
-  ON_UPPER* = 0.005  ## Hold metres within which dancer's arm meets upper arm of their other arm.
-  ELBOW_END* = 0.045  ## Hold metres before elbow within which other arm may lie on upper arm: one
-                      ##   arm's radius, where arms cross just before elbow.
+  ELBOWS_APART* = Metres(-0.02)
+    ## Hold distance each dancer's right elbow keeps to right of left one, along body's right:
+    ##     elbows side by side touch, and do not cross over.
+  ON_UPPER* = Metres(0.005)
+    ## Hold distance within which dancer's arm meets upper arm of their other arm.
+  ELBOW_END* = Metres(0.045)
+    ## Hold distance before elbow within which other arm may lie on upper arm: one arm's radius,
+    ##     where arms cross just before elbow.
   ##   Each dancer's own two arms cross at hands or forearms, up to just before elbow, and
   ##     their elbows rarely if ever cross over (Architect, 2026-10-04).  Partners' arms are
   ##     free of rule: crossed half turn lays lead's forearm on follow's upper arm.
@@ -2095,7 +2129,7 @@ proc crossing*(couple: Couple): Option[Hand] =
   ##   other arm against upper arm short of its elbow's end; none where no arms cross.
   for who in Body:
     let axes = couple.chestStance(who).toAxes
-    if dot(couple.elbow(who, Arm.Right) - couple.elbow(who, Arm.Left), axes.right) <
+    if Metres(dot(couple.elbow(who, Arm.Right) - couple.elbow(who, Arm.Left), axes.right)) <
         ELBOWS_APART:
       return some((body: who, arm: Arm.Right))
   for who in Body:
@@ -2107,15 +2141,15 @@ proc crossing*(couple: Couple): Option[Hand] =
           for line in [couple.lineUpper(other_who, other_arm),
                        couple.lineFore(other_who, other_arm)]:
             let met = closest(upper.a, upper.z, line.a, line.z)
-            if met.gap - 2.0 * couple.rig.limb < ON_UPPER and
-                (1.0 - met.t) * distance(upper.a, upper.z) > ELBOW_END:
+            if Metres(met.gap) - 2.0 * couple.rig.limb < ON_UPPER and
+                Metres((1.0 - met.t) * distance(upper.a, upper.z)) > ELBOW_END:
               return some((body: who, arm: arm))
   none(Hand)
 
 proc crossed*(couple: Couple): bool = couple.crossing.isSome
   ## Decide whether arms cross above elbow anywhere.
 
-proc handUnder*(couple: Couple, lower: float): Option[tuple[which: int, whose: Hand]] =
+proc handUnder*(couple: Couple, lower: Metres): Option[tuple[which: int, whose: Hand]] =
   ## Find joined hand carried furthest under `lower` past `SAG`, and connection that holds it; none
   ##   where every joined hand is within.
   ##   One rule for still (`gives`) and walk (`walk.toMoment`): carried point, as band is asked
@@ -2123,7 +2157,7 @@ proc handUnder*(couple: Couple, lower: float): Option[tuple[which: int, whose: H
   var lowest = lower - SAG
   for i, link in couple.links:
     for hand in link.ends:
-      let z = pointCarried(couple, hand.body, hand.arm).z
+      let z = Metres(pointCarried(couple, hand.body, hand.arm).z)
       if z < lowest: (lowest, result) = (z, some((i, hand)))
 
 proc gives*(couple: Couple): Stop =
@@ -2153,7 +2187,8 @@ proc gives*(couple: Couple): Stop =
     if is_facing:
       for link in couple.links:
         for hand in link.ends:
-          if pointCarried(couple, hand.body, hand.arm).z > band.upper + OVER: return Stop.Band
+          if Metres(pointCarried(couple, hand.body, hand.arm).z) > band.upper + OVER:
+            return Stop.Band
   Stop.None
 
 
@@ -2166,9 +2201,12 @@ proc collarAngles*(couple: Couple, who: Body, arm: Arm): array[Collar, Radians] 
   for k in Collar:
     result[k] = collarSign(arm, k) * asWorld(engine.angleOf(couple.who[who].arm[arm].swing[k]))
 
-proc girdleOff*(couple: Couple, who: Body, arm: Arm): float =
-  ## Measure how far one shoulder joint sits from where tape puts it on chest, metres.
-  distance(couple.armPoseNow(who, arm).shoulder, shoulder(couple.rig, couple.chestStance(who), arm))
+proc girdleOff*(couple: Couple, who: Body, arm: Arm): Metres =
+  ## Measure how far one shoulder joint sits from where tape puts it on chest.
+  Metres(distance(
+    couple.armPoseNow(who, arm).shoulder,
+    shoulder(couple.rig, couple.chestStance(who), arm),
+  ))
 
 proc strainWorst*(couple: Couple): Strain =
   ## Find how near couple's pose is to any end, and where: worst of every joint of

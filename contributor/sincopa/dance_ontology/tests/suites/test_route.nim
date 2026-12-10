@@ -19,6 +19,7 @@ import ../../src/dance_ontology/draw/[body, geometry, route]
 
 const
   SAMPLES_WIND = 1000  ## Count winds round trip law of radians draws, seeded.
+  SAMPLES_LENGTH = 1000  ## Count pairs of lengths law of metres reckons with, seeded.
   STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
   POINT_COUNT = 33  ## Count points in it, which is `ROUTE_COUNT`.
 
@@ -263,6 +264,48 @@ suite "Internal: Angles of the simulation":
       check toTurns(toRadians(wind)) =~ wind
       check toRadians(degrees(wind)) =~ toRadians(wind)
       check toDegrees(toRadians(wind)) =~ degrees(wind)
+
+
+
+suite "Internal: Lengths of the simulation":
+  test "a length in metres compares only through tolerance, with floor of one metre":
+    # Article IV.5: computed length carries rounding, so exact `==` fails at build time.
+    #   Floor of tolerance is one metre, as plain floats take it (STYLE.md §4).
+    #   Each length stands half or twice tolerance off bound, since rounding decides there.
+    #   Calls that compile stand beside each refusal, so refusal is of operation, and not of call.
+    let edge = TOLERANCE_ABS
+    check not compiles(Metres(1.0) == Metres(1.0)) and not compiles(Metres(1.0) + 1.0)
+    check compiles(Metres(1.0) =~ Metres(1.0)) and compiles(Metres(1.0) + Metres(1.0))
+    check not compiles(Metres(1.0) + Radians(1.0)) and not compiles(Metres(1.0) =~ 1'turns)
+    check Metres(0.5 * edge) =~ Metres(0.0) and not (Metres(2 * edge) =~ Metres(0.0))
+    check Metres(1.0 + 0.5 * edge) =~ Metres(1.0) and not (Metres(1.0 + 2 * edge) =~ Metres(1.0))
+    for far in [10.0, -100.0]:
+      let scaled = TOLERANCE_ABS * abs(far)
+      check Metres(far + 0.5 * scaled) =~ Metres(far)
+      check not (Metres(far + 2 * scaled) =~ Metres(far))
+
+
+  test "a length in metres keeps the arithmetic the simulation reckoned it with as plain float":
+    # Article IV.2: length crosses to plain float and back by conversion alone, and each operation
+    #   on metres is float's own, so recording simulation writes moves by no bit.
+    #   Ratio of two lengths is plain number, and only number scales or divides length.
+    check not compiles(Metres(1.0) * Metres(1.0)) and not compiles(Metres(1.0) * 2.0)
+    check compiles(2.0 * Metres(1.0)) and compiles(Metres(1.0) / 2.0)
+    check Metres(1.0) / Metres(4.0) =~ 0.25
+    var random = initRand(31)
+    for _ in 0..<SAMPLES_LENGTH:
+      let (a, b, by) = (random.rand(-3.0..3.0), random.rand(0.01..3.0), random.rand(-4.0..4.0))
+      check float(Metres(a)) == a  # Exact: conversion alone.
+      check float(Metres(a) + Metres(b)) == a + b  # Exact: float's arithmetic.
+      check float(Metres(a) - Metres(b)) == a - b  # Exact: float's arithmetic.
+      check float(by * Metres(a)) == by * a  # Exact: float's arithmetic.
+      check float(Metres(a) / b) == a / b  # Exact: float's arithmetic.
+      check Metres(a) / Metres(b) == a / b  # Exact: float's arithmetic.
+      check float(min(Metres(a), Metres(b))) == min(a, b)  # Exact: float's arithmetic.
+      check float(max(Metres(a), Metres(b))) == max(a, b)  # Exact: float's arithmetic.
+      check float(abs(Metres(a))) == abs(a) and float(-Metres(a)) == -a  # Exact: sign alone.
+      check (Metres(a) < Metres(b)) == (a < b) and (Metres(a) <= Metres(b)) == (a <= b)
+      check $Metres(a) == $a
 
 
 
