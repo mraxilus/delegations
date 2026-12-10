@@ -1,12 +1,14 @@
 ## Name each project whose prose stays in its own language, and hold each entry to tree (VI.1,
 ##   VI.5, VI.8, VI.10).
 ##   List is policy of this repository, so it lives here and never in knoller, which runs on any
-##     repository: fix passes knoller one mode of articles for each file instead
-##     (`should_drop_articles`), as names check passes words glossaries admit.
+##       repository: fix and static pass give knoller two modes of each file instead, articles
+##       (`should_drop_articles`) and sentences (`should_read_sentences`), as names check passes
+##       words glossaries admit.
 ##   Listed project keeps its three records and its comments in its own language: English check
-##     reads none of those records (`english.nim`), article check and fixer read none of its files
-##     (`prose.nim`, `fixes.nim`), and planner reads those records as its code, so change to one
-##     runs suites of its project (`plan.nim`). Every other check reads them.
+##       reads none of those records (`english.nim`), article check and fixer read none of its
+##       files, outline reads its comments by indent alone and reads no summary of doc
+##       (`prose.nim`, `fixes.nim`, `D3 a` of #1235), and planner reads those records as its code,
+##       so change to one runs suites of its project (`plan.nim`). Every other check reads them.
 ##   Entry names project, issue where Architect approves it, and suite holding its prose in its
 ##     own language, which audit demands once entry says so. Static assertion holds project
 ##     directly under `contributor/bangu/`, since language is subject of that domain alone.
@@ -18,7 +20,8 @@
 ##   Rejected: list of directories with no suite, which leaves prose of listed project read by
 ##     nothing.
 ##   Cost: bare `knoller` command knows no list, so it drops `a` of lojban from comment of listed
-##     project; delegate of that project runs `koch fix` instead.
+##       project, and reads `gy.` of lojban as end of sentence; delegate of that project runs
+##       `koch fix` instead.
 ##   Cost: entry demanding no suite gives no finding where tree lacks its suite, so suite could
 ##     go unseen; entry demands suite once project holds it, as
 ##     `curator/audit/tests/suites/test_prose_own.nim` holds.
