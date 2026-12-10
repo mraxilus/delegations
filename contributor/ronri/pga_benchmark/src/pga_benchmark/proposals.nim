@@ -36,6 +36,8 @@
 ##     program can count what JS backend does, such as its copies.
 ##   `tables` claim may name `terms`, `order` or `sorted`; sorted compares terms of each cell in
 ##     any order, so change that only reorders terms of table can still claim equal tables.
+##   `tables` or `build` claim may name `against`: `pin`, or `base` with proposal's bases applied.
+##     Claim against base bounds own change alone, where claim against pin bounds whole stack.
 ##
 ##   Argument has one shape, so every page reads in same order: summary of three labelled
 ##     paragraphs, what it is, is for and costs; then sections Problem, Idea, Alternatives,
@@ -80,14 +82,19 @@ type  # Define proposal as read from its directory, its status, and figure it em
     line*: int  ## Locate line of `proposal.md` figure stands on, for findings.
 
 
-const  # Name kinds of claim, backends, statuses, numbers, sections and link mark of proposal.
+const  # Name claim kinds, backends, sides, statuses, numbers, sections and link mark of proposal.
   KINDS_CLAIM* = ["suites", "tables", "program", "count", "build"]
     ## List claim kinds evaluation knows how to check.
   KINDS_DEFINED = ["suites", "program"]  ## List kinds whose builds take defines of their own.
+  KINDS_PRISTINE = ["tables", "build"]
+    ## List kinds that compare changed library with pristine side, so may name what that side is.
   BACKENDS = ["c", "js"]  ## List backends `program` claim can build on; C where it names none.
   TERMS_COMPARED = ["order", "sorted"]
     ## Name how `tables` claim compares cells: terms in order, or terms sorted; in order where it
     ##   names neither.
+  SIDES_PRISTINE = ["pin", "base"]
+    ## Name library pristine side of claim reads: pin, or pin with proposal's bases applied.
+    ##   Claim naming neither reads pin.
   WIDTH_NUMBER = 2  ## Count digits number is written with, zero-padded, in path and citation.
   WORDS_STATUS* = ["proposed", "implemented", "withdrawn", "deferred"]
     ## Spell each status as `claims.json` does, in `StatusProposal` order.
@@ -314,6 +321,15 @@ func parseProposal*(
         message: "Terms need `tables` claim, and `order` or `sorted`; got `" & $terms & "`.",
       )
       continue
+    let against = claim{"against"}
+    if not against.isNil and (kind notin KINDS_PRISTINE or against.kind != JString or
+        against.getStr notin SIDES_PRISTINE):
+      findings.add Finding(
+        path: directory & "/claims.json",
+        message: "Against needs `tables` or `build` claim, and `pin` or `base`; got `" & $against &
+            "`.",
+      )
+      continue
     proposal.claims.add claim
   (proposal, findings)
 
@@ -331,6 +347,11 @@ func commandBackend*(claim: JsonNode): seq[string] =
 func extensionBackend*(claim: JsonNode): string =
   ## Spell extension of program backend claim names emits; Node reads script by `.js`.
   if claim{"backend"}.getStr == "js": ".js" else: ""
+
+
+func isAgainstBase*(claim: JsonNode): bool =
+  ## Tell whether claim compares changed library with base, pin with proposal's bases applied.
+  claim{"against"}.getStr == "base"
 
 
 func programs*(proposal: Proposal): seq[string] =
