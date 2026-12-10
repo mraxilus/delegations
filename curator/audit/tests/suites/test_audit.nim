@@ -427,6 +427,45 @@ suite "Audit":
     check unread.len == 0  # whole history, read
 
 
+  test "Pruned row whose bound of base shallow clone cannot reach is unread, and never finding":
+    # Case held: commit of row of base, fetched alone, stood past cut of clone, so walk of chain
+    #   read it as no ancestor, and true row was finding (#1273). Domain: base row git lacks, and
+    #   same row fetched past cut.
+    let
+      root = repoTemp()
+      shallow = createTempDir("delegations_", "_shallow")
+      path = DIRECTORY_ALPHA & "/PROVENANCE.md"
+    defer:
+      removeDir(root)
+      removeDir(shallow)
+    root.writeInto(path, textProvenance("x"))
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(alpha): open record'")
+    root.writeInto(path, textProvenance("y"))
+    discard root.git("commit -q -am 'docs(alpha): change stamp'")
+    let named_base = root.git("rev-parse HEAD").strip
+    discard root.git("tag base " & named_base)
+    root.writeInto(path, pruned(named_base))
+    discard root.git("commit -q -am 'docs(alpha): prune record'")
+    let head_main = root.git("rev-parse HEAD").strip
+    discard root.git("checkout -q -b side")
+    root.writeInto(path, pruned(head_main))
+    discard root.git("commit -q -am 'docs(alpha): prune record again'")
+    root.writeInto("README.md", "# r\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(curator): add readme'")
+    discard shallow.git("clone -q --depth 3 -b side file://" & root & " .")
+    discard shallow.git("fetch -q --depth 1 origin main:refs/remotes/origin/main")
+    let tree = @[entry(path, pruned(head_main))]
+    var unread: seq[RowUnread]
+    check findingsPruned(shallow, tree, "origin/main", unread).len == 0  # base row git lacks
+    discard shallow.git("fetch -q --depth 1 origin tag base")
+    check findingsPruned(shallow, tree, "origin/main", unread).len == 0  # base row past cut
+    check unread == @[(path: path, named: head_main[0..7])]
+    check findingsPruned(root, tree, "main", unread).len == 0  # whole history
+    check unread.len == 1
+
+
   test "Pruned row reaches each prune that row of base reaches":
     # Case held: merge of `main` into `curator/doc-period` kept row of branch, whose chain lost
     #   six lines `main` pruned, while check read only whether row's commit touched record
