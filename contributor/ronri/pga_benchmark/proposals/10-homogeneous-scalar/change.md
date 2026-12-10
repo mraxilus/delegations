@@ -72,7 +72,7 @@ negative value.
 ##     Exponent is whole alone, as Equation 3.26 proves 3.25 for positive whole n alone.
 ##     Cost: fractional or negative exponent takes root or inverse, as book takes them.
 ##   Hyperbolic tangent alone takes second form when split, scaled by e^(2 max(|s|, |t|)).
-##     Form in ε², scaled by cosh² s, takes cosh t / cosh s there, which passes float range.
+##     Form in ε², scaled by cosh² s, takes (cosh t / cosh s)² there, which passes float range.
 ##       It gives NaN from |t| − |s| of about 355, or |t| of 710.5 (measured 2026-12-10).
 ##     Cost: two forms of one function, where each other function is written once in ε².
 ## Each form under antiproduct is derived from its form under geometric product at compile time.
@@ -422,15 +422,20 @@ defineAnti(
     ##     Denominator sums squares, so it cancels nowhere, near pole included.
     ##   Keeps value, and relative precision of each part, up to largest float.
     ##     Laws hold each part within `TOLERANCE_ABS` of reference in log domain, relative.
-    ##       On samples to largest float, floor at smallest normal float.
+    ##       On edges to largest float, seeds to half of it, floor at smallest normal float.
     ##   Divides by cosh² s when dual or complex, where |C| ≤ 1:
     ##     (tanh s 𝟏 + sech² s C S 𝟙) / (tanh² s + sech² s C²), with sech s = 1 / cosh s.
     ##     Multiplies sech s into S and into C apart, so part on 𝟙 underflows only below normal.
     ##     None at pole alone, where s = 0 and cos t = 0 when complex.
     ##       No float pair is one, as |cos t| ≥ 4.7e-19 over floats, so denominator stays positive.
     ##         Bound is Muller's, at 6381956970095103 · 2⁷⁹⁷, which no law holds (expected).
-    ##     Cost: tanh s and cosh s, as no one call keeps tanh s and sech s precise for every s.
+    ##     Cost: tanh s and cosh s, as no one call keeps both precise for every s without test.
     ##       1 − tanh² s cancels for large |s|, and tanh s from e^(−2|s|) cancels for small |s|.
+    ##     TODO: Take both from one sinh s, root and test of |sinh s|, if timing shows it faster.
+    ##       I.e. tanh s = sinh s / √(1 + sinh² s), sech s = 1 / √(1 + sinh² s), till it overflows.
+    ##       Expected 1 call when dual and 2 when complex, at worst 2.4e-16 and 3.4e-16 relative.
+    ##         Error measured in Python against mpmath, s from 1e-320 to 712, 2026-12-10.
+    ##       Needs time pair against this form, and laws of each part, before it replaces it.
     ##   Scales by e^(2 max(|s|, |t|)) when split, where C = cosh t passes float range:
     ##     (w_s tanh 2s 𝟏 + w_t tanh 2t 𝟙) / (w_s + w_t), weights in ratio of cosh 2s to cosh 2t.
     ##     cosh 2x = e^(2|x|) / (1 + |tanh 2x|), so w_s = e^(2|s| − 2M) (1 + |tanh 2t|), w_t alike.
@@ -440,8 +445,8 @@ defineAnti(
     ##     Cost: three calls, where idempotents take two but cancel smaller part.
     ##       tanh(s + t) ± tanh(s − t) loses part on 𝟙 where |t| ≪ |s|, and on 𝟏 where |s| ≪ |t|.
     ##   Calls float functions 2 times when dual, 3 when complex, 3 when split, where ratio calls
-    ##     4, 6 and 8 (measured in generated code, gcc 13.3.0, `-d:release`, 2026-12-10).
-    ##   Worst relative error of part against mpmath at 60 digits, on 102 020 pairs (measured):
+    ##       4, 6 and 8 (measured in generated code, gcc 13.3.0, `-d:release`, 2026-12-10).
+    ##   Worst relative error of part against mpmath at 80 digits, on 144 055 pairs (measured):
     ##     7.0e-16 when dual, 3.4e-15 when complex, 5.7e-14 when split, 2026-12-10.
     ##     Split rounds |s| − |t|, so its error grows with that gap, as condition of tanh does.
     ##       I.e. at most about 2.2e-16 per unit of gap (expected), 5.7e-14 at gap of 287.

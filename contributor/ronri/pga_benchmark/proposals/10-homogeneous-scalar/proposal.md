@@ -87,7 +87,7 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
   - The denominator is a sum of squares, so it does not cancel near a pole. It is zero only at a
     pole, where s = 0 and cos t = 0 under ε² = −1. No float pair gives none, as expected, and no law
     holds this over all floats. The least |cos t| over the doubles is about 4.7 × 10⁻¹⁹, at
-    6381956970095103 · 2⁷⁹⁷ (Muller). So cos² t does not underflow. tanh² s underflows only where
+    6381956970095103 · 2⁷⁹⁷ (Muller). So cos² t does not underflow. tanh² s rounds to 0 only where
     |s| is below 1.6 × 10⁻¹⁶², and there sech² s cos² t is not zero.
   - Where ε² = +1, C(t) = cosh t has no bound. So the form divides by e^(2M), where M is the larger
     of |s| and |t|. It gives (w_s tanh 2s 𝟏 + w_t tanh 2t 𝟙) / (w_s + w_t), with the weights in
@@ -247,12 +247,13 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
   At cga4d `tan` of 800𝟙 is some pair of NaN. The hyperbolic tangent keeps a value and the relative
   precision of each part up to the largest float. Its laws hold each part within 10⁻⁹ of a
   reference, relative to that part. Below the smallest normal float, about 2.2 × 10⁻³⁰⁸, that float
-  is the bound. The samples take |s| and |t| up to the largest float, as the evidence gives.
+  is the bound. The edges take |s| and |t| up to the largest float, and the seeded samples up to
+  half of it, as the evidence gives.
 - **Whole exponent alone.** A caller takes ⟑√ or the inverse for a fractional or negative exponent,
   as the book does. A real exponent can join later, if a caller needs one.
 - **Hyperbolic tangent in two forms.** Each other function is written once in ε². The hyperbolic
   tangent takes a second form where ε² = +1, and a `when` on ε² picks it at compile time:
-  - The form in ε² divides by cosh² s, so it takes cosh t / cosh s there. It gives NaN where |t|
+  - The form in ε² divides by cosh² s, so it squares cosh t / cosh s there. It gives NaN where |t|
     passes |s| by about 355, or where |t| passes 710.5. At cga3d it gave NaN at 0𝟏 + 355.7𝟙 and at
     711𝟏 + 711𝟙, in a run on 2026-12-10.
   - The idempotents tanh(s + t) and tanh(s − t) take one call fewer. Their sum and their difference
@@ -263,12 +264,14 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
   the generated code under gcc 13.3.0 and `-d:release`, read on 2026-12-10. gcc joins the sine and
   the cosine of t in one `sincos`.
   - Where ε² is 0 or −1, the form calls tanh s and cosh s. No one call keeps both tanh s and sech s
-    precise for each s. 1 − tanh² s cancels for a large |s|, and tanh s from e^(−2|s|) cancels for
-    a small |s|.
+    precise for each s without a test of the value. 1 − tanh² s cancels for a large |s|, and
+    tanh s from e^(−2|s|) cancels for a small |s|. One sinh s, a root and a test of |sinh s| keep
+    both precise, as a check in Python found. That form is expected to call 1 time where ε² = 0,
+    and 2 times where ε² = −1. No probe timed it, and a TODO in the code holds it.
   - Where ε² = +1, the form calls tanh 2s, tanh 2t and one exponential. The idempotents call 2.
   - The time of this form is unmeasured, and the evidence keeps a place for it.
-- **Precision of the hyperbolic tangent.** A probe compared each part with mpmath at 60 digits, on
-  102 020 pairs, on 2026-12-10. The worst relative error of a part is 7.0 × 10⁻¹⁶ at rga4d,
+- **Precision of the hyperbolic tangent.** A probe compared each part with mpmath at 80 digits, on
+  144 055 pairs, on 2026-12-10. The worst relative error of a part is 7.0 × 10⁻¹⁶ at rga4d,
   3.4 × 10⁻¹⁵ at cga5d and 5.7 × 10⁻¹⁴ at cga3d. Where ε² = +1, the form rounds |s| − |t|. So its
   error can grow with that gap, by at most about 2.2 × 10⁻¹⁶ for each unit. That bound is expected,
   and the worst error came at a gap of 287. The hyperbolic tangent itself is that sensitive there.
@@ -328,7 +331,9 @@ the library, or against an authority:
 - The function on each idempotent at cga3d and cga6d, for the forms under ⟑.
 - A reference of the hyperbolic tangent in the log domain, in each algebra. It takes the logarithm
   of each factor, so no step passes the float range. It shares no cancelling step with the form.
-  Against mpmath, each part of it is within 2 × 10⁻¹³ of its value, on the pairs of the probe.
+  It keeps |x| apart from the rest of each logarithm, and subtracts |s| and |t| first. So a gap
+  across a power of two keeps each bit. Against mpmath, each part of it is within 2 × 10⁻¹³ of its
+  value, on the 144 055 pairs of the probe.
 
 The laws:
 
@@ -357,10 +362,11 @@ The laws:
   law takes the float nearest each pole, then pairs at 10⁻¹² to 10⁻⁴ from it, uniform in the
   logarithm. At the float nearest the pole at π/2 𝟙, it is about 1.6 × 10¹⁶𝟙, the complex value.
 - Where the parts lie decades apart, the hyperbolic tangent equals the reference. Where ε² is 0 or
-  −1, |s| takes values up to 711, and |t| from 10⁻¹² to the largest float. Where ε² = +1, one part
-  takes values from 10⁻¹² to 711, and the other is up to 10¹⁶ times smaller. Both parts also take
-  values from 373.3 to the largest float, within 8 of each other. The law first takes edges, as
-  20𝟏 + 10²⁰𝟙, 5𝟏 + 10⁻⁶𝟙 and pairs of the largest float.
+  −1, |s| takes values up to 711, and |t| from 10⁻¹² to half the largest float. Where ε² = +1, one
+  part takes values from 10⁻¹² to 711, and the other is up to 10¹⁶ times smaller. Both parts also
+  take values from 373.3 to half the largest float, within 8 of each other. The law first takes
+  edges, as 20𝟏 + 10²⁰𝟙, 5𝟏 + 10⁻⁶𝟙, pairs of the largest float, and pairs on the two sides of 2³³
+  and 2⁵².
 - 𝐦⟑ⁿ equals the product of n copies of 𝐦 under the whole product of the library, from 𝟏. The
   exponent runs from 0 to 11 across the pairs, so 𝟎⟑⁰ = 𝟏 is a sample. Also 𝐦⟑ᵃ⁺ᵇ = 𝐦⟑ᵃ ⟑ 𝐦⟑ᵇ,
   where a is half of n, rounded down. At that exponent and at 97, 𝐦⟑ⁿ equals the authority of its
@@ -410,14 +416,19 @@ sech s in the part on 𝟙 fails the law of each part at rga4d and cga5d. A copy
 parts where ε² = +1 fails it at cga3d. A copy that takes sech² s before S and C fails the law of
 parts decades apart at rga4d, at 400𝟏 + 10³⁰⁰𝟙.
 
-A copy that scales by sech² s and sech² t where ε² = +1 gives NaN at 400𝟏 + 10³⁰⁰𝟙. The law of
-parts decades apart stops it at cga3d. A copy without the test of |s| against |t| fails the law of
-each part on the shared pairs at cga3d.
+A copy that scales by sech² s and sech² t where ε² = +1 gives NaN at 400𝟏 + 10³⁰⁰𝟙. The law of parts
+decades apart stops it at cga3d. A copy that takes the form in ε² where ε² = +1 gives NaN at about
+−0.69𝟏 − 711𝟙. The law past the range of the ratio stops it at cga3d. A copy without the test of |s|
+against |t| fails the law of each part on the shared pairs at cga3d.
 
 A copy that takes sech² s as 1 − tanh² s, and the idempotents where ε² = +1, fails the laws of each
 part. The law of parts decades apart stops it at 20𝟏 + 10²⁰𝟙 at rga4d and cga5d, and at
 5𝟏 + 10⁻⁶𝟙 at cga3d. On the shared pairs, the law of each part stops it at 1𝟏 + 10⁻¹⁰𝟙 at cga3d.
 Past the range of the ratio, that law stops it at about 2.75𝟏 + 356𝟙 at cga3d.
+
+A reference that subtracts ln 2 from |s| and from |t| apart fails a correct form, where ε² = +1.
+The two sides of a power of two round ln 2 apart, so the gap loses up to one unit of |x|. The law
+of parts decades apart stops that reference at cga3d and cga6d, at the edge across 2⁵².
 
 The laws hold at each of the nine algebras, by runs under Nim 2.4.0 on 2026-12-10. Each run took
 the library at pin with this change and its bases applied. The table comes from a run of `laws.nim`
