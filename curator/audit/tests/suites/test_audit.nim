@@ -415,11 +415,16 @@ suite "Audit":
     let latest = root.git("rev-parse HEAD").strip
     discard shallow.git("clone -q --depth 2 file://" & root & " .")
     for named in [opened, elsewhere]:
-      check findingsPruned(shallow, @[entry(path, pruned(named))]).len == 0  # beyond depth
-    check findingsPruned(shallow, @[entry(path, pruned(edited))]).len == 0  # within depth, touched
-    check findingsPruned(shallow, @[entry(path, pruned(latest))]).len == 1  # within depth, beside
-    check findingsPruned(root, @[entry(path, pruned(opened))]).len == 0  # whole history
-    check findingsPruned(root, @[entry(path, pruned(elsewhere))]).len == 1  # whole history
+      var unread: seq[RowUnread]
+      check findingsPruned(shallow, @[entry(path, pruned(named))], "origin/main", unread).len == 0
+      check unread == @[(path: path, named: named[0..7])]  # beyond depth, true or wrong
+    var unread: seq[RowUnread]
+    check findingsPruned(shallow, @[entry(path, pruned(edited))], "origin/main", unread).len == 0
+    check findingsPruned(shallow, @[entry(path, pruned(latest))], "origin/main", unread).len == 1
+    check unread.len == 0  # within depth, read
+    check findingsPruned(root, @[entry(path, pruned(opened))], "origin/main", unread).len == 0
+    check findingsPruned(root, @[entry(path, pruned(elsewhere))], "origin/main", unread).len == 1
+    check unread.len == 0  # whole history, read
 
 
   test "Pruned row reaches each prune that row of base reaches":
