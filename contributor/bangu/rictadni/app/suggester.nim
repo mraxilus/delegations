@@ -499,7 +499,7 @@ proc exchange(
     ##   resolves directory `isShared` stats; `joinPath` drops `<link>/..` lexically.
     if directory.endsWith('/'): directory & name else: directory & "/" & name
 
-  # Name exchange file of request, and path shown of it, cut and made printable.
+  # Name exchange file of request, path shown of it, cut and made printable, and bound of its bytes.
   let
     name = request.stamp & ".exchange"
     path = command.directory.joinVerbatim(name)
