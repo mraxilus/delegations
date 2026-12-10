@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | e2355b7b5cf962d1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 7aebc3cc5555ffc99658b24b0eac33a3fac2a46b |
+| Pruned  | bb4ece11d3d480896aeecd72d67f640327ab92cd |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -3174,19 +3174,10 @@ No fixer of the chain writes a range out of the form of X.9. Verified by `suites
 source in that form goes through every fixer unwritten. A split call, a joined call and a wrapped
 signature keep each range.
 
-**The whole-tree proof: no fix changes what code means.** Verified by hand, 2026-10-02, with a
-scratch program over `fixEntries`, `auditTree` and the parser of the compiler. The program fixed
-every Nim file of the tree in memory, on branch `main`, so scope refused nothing.
-
-- The fix wrote contributor files alone. The curator code took the same fixes in its own
-  commits, and the locked nimble files stayed as written.
-- The static pass reported 0 findings before and after, and a second fix wrote nothing.
-- The parser of the compiler read each changed file to the same tree as before, once order and
-  dropped types are normalised. That covers merged import brackets, sorted lists, and a type that
-  a literal default gives.
-- `nim check` read each changed file with the same result before and after, on its own pin and
-  config. A file that failed both times lacks a native library or a vendored source, or is a
-  broken prototype.
+**Assumed: no layout fix or content fix changes what code means.** Two proofs over the whole tree
+held it, at fixers that later commits of `curator/knoller/src` changed (`git log` since 2026-10-03).
+The parser of the compiler read each fixed file to the same tree, once normalised. So the claim is
+assumed until a proof runs again, and the suites of knoller hold each fixer alone.
 
 ## Content fixes
 
@@ -3295,18 +3286,7 @@ hand, with the reason as help in the words of the report of knoller (`checkBlock
   global and a local, and never measured.
 - Verified by `suites/test_names.nim` and `suites/test_fixes.nim`. The tree proof is in
   `## Semantic pass`, beside the case rename that runs with it.
-
-**The whole-tree proof of the content fixes: no fix changes what code means.** Verified by hand,
-2026-10-03, with the scratch program of `## Layout fixes`, which now asks the semantic pass too.
-It fixed every Nim file of the tree on branch `main`, with the checkouts of `koch fetch-deps`.
-
-- The fix wrote contributor files alone, and the curator code took the same fixes in its own
-  commits. A table that stays would cross 100 runes.
-- The static pass reported 0 findings before and after. A second fix wrote nothing.
-- The parser of the compiler read each changed file to the same tree as before, once
-  normalised. To the normalisation of the layout proof, it adds four steps. It drops a pair of
-  parentheses and the profiler import, reads `x.f` as `f(x)`, and drops backticks in a string.
-- `nim check` gave each changed file the same result before and after, on its own pin and config.
+- Assumed: no content fix changes what code means, as `## Layout fixes` says of both kinds.
 
 ## Semantic pass
 
@@ -3481,11 +3461,12 @@ that holds it. The events, each one a verb argument:
   and each update (section Body of a pull request). It refuses a closing keyword before an issue
   outside a line of its own.
 - `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
-  the working line. At the end of any turn, it refuses a sign-off out of shape. It also refuses one
-  whose group holds fewer items than the last sign-off that passed. And it refuses `#N` outside a
-  link, and an article or a duty cited with no description. It refuses a sign-off whose turn read no
-  queue, or sent no picture that a done row names (section Sign-off). At the end of each model turn,
-  it holds some of the steps for a subagent of a kind (section Blocks of subagents).
+  the working line. It refuses a sign-off out of shape in any turn, or one whose group holds fewer
+  items than the last that passed. It refuses `#N` outside a link, and an article or a duty cited
+  with no description. It refuses a sign-off whose turn read no queue, or sent no picture that a
+  done row names (section Sign-off). It refuses a turn of `refresh` that reads a file of the charter
+  in part (section Skills). At the end of each model turn, it holds some of the steps for a subagent
+  of a kind (section Blocks of subagents).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -4624,6 +4605,7 @@ ruled on #870. So a skill keeps its moment, its pointers, and only the steps tha
 | `enact` | A new check reddens a project | None |
 | `steward` | The harness drives a pull request | None |
 | `move` | A project takes a new folder or domain | None |
+| `refresh` | The Architect asks to read the charter again | A line that names each file read |
 
 **A hook that sees the moment of a skill names the skill, as the Architect ruled on D2 of
 #870.** A description leaves the model to notice the moment, and the hook sees it. The line
@@ -4631,8 +4613,9 @@ is a hint, and it refuses nothing.
 
 - `prompt` reads each message of the Architect. A name of a decision, as `#1138D2`, `38D2` or `D2`,
   or one option letter alone, names `rule`. A word of status, duty or merge order names `triage`,
-  and `merged` names `merged`. A notice of the harness opens with a tag, as the end of a background
-  task does. It takes no line, since the Architect asked nothing in it.
+  and `merged` names `merged`. The words `reread`, `re-read` and `refresh` name `refresh`. A notice
+  of the harness opens with a tag, as the end of a background task does. It takes no line, since the
+  Architect asked nothing in it.
 - `stop` names `sign-off` where it refuses a message that holds a sign-off.
 - `start` names `sync` in its drift line, and `triage` under the carried list.
 - `edit` names `propose-term` after a write to a glossary, and `record` after a write to a record.
@@ -4657,6 +4640,23 @@ is a hint, and it refuses nothing.
   2026-11-11.
 - Verified by hand in Claude Code at `main`, 2026-11-11: it listed `explain` among its skills,
   with its description and its moment.
+
+**`stop` refuses a turn of `refresh` where a file lacks a whole read (`GUIDE.md`, Output
+contract).** Delegates that the Architect asked to read the charter again read a diff of it. The
+files are those that `namesRefresh` gives: each root file that the port distils, and the file of
+the role. Calls of Read that did not fail cover each line of one copy, in any checkout
+(`copiesRefresh`). A call with no offset starts at line 1, and one with no limit reads 2,000 lines,
+as the description of Read says (assumed). A refusal asks for each read, and no diff.
+
+- The harness writes the body of a skill as an entry of type `user` that opens with its folder. So
+  a typed skill and a skill that a call loads read alike.
+- Rejected: a diff, a search, a summary, or the import of `CLAUDE.md`, which leave out text or leave
+  it far back. Rejected: the name `reread`, which a model that saves context reads as a read of a
+  diff. The description of `sync` opens with the merge, so a request to read again matches no diff.
+- Cost: the hook never sees that a line was taken in. The coordinator holds no branch, so reading
+  holds its file. A later skill opens a new turn, which the check skips. `prompt` also names
+  `refresh` on a message that only talks of a reread.
+- Verified by `suites/test_hooks.nim`: parts, a gap, the default limit, copies, roles and loads.
 
 ## Watching main
 
