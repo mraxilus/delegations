@@ -14,6 +14,7 @@ import ../../src/browser/[editor, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/ricysoho/layers import Category, Group
 from ../../src/ricysoho/tanru import Refusal
+from ../articles_wikipedia/articles import PARAGRAPHS_WIKIPEDIA
 import ./report
 
 
@@ -188,6 +189,22 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa bridi poi le seltau be ke'a cu ponse pa sumti pe zo be to `#1256` toi
   TEXT_TAVLA = "la djan. cu tavla be lo glico bei mi"
     ## pa bridi poi le selbri be ke'a cu ponse lo sumti pe zo be .e zo bei to `#1256` toi
+  TEXT_BAJRA = "lo sutra bajra be lo tumla cu klama"
+    ## pa sumti poi le tertau be le tanru be ke'a cu ponse pa sumti pe zo be to `#1256` toi
+  TEXT_DU = "mi du do"  ## pa bridi poi le selbri be ke'a cu ponse no glico selci'a
+  TEXT_GIHO_LINKED = "mi sipna gi'o pendo be do"
+    ## pa bridi poi le remoi selbri be ke'a cu ponse pa sumti pe zo be to `#1256` toi
+  TEXT_SE_DESCRIBED = "mi viska lo se zdani be do"
+    ## pa sumti poi le selbri be ke'a cu ponse zo se .e pa sumti pe zo be to `#1256` toi
+  TEXTS_LINKED = [TEXT_BAJRA, TEXT_DU, TEXT_GIHO_LINKED, TEXT_SE_DESCRIBED, TEXT_PENDO, TEXT_MELBI,
+      TEXT_TAVLA]
+    ## lo selci'a poi zo be .a lo kunti selci'a cu galfi le cmene be lo linji be ke'a to `#1256` toi
+  PARAGRAPHS_LONG = [("eliogabalus", 9), ("eliogabalus", 19), ("eliogabalus", 22),
+      ("lo jbobau", 20)]
+    ## le prosa .e le namcu be lo ju'agri pe `PARAGRAPHS_WIKIPEDIA` poi le cipra cu jarco ke'a
+    ##   .i ro ju'agri cu vasru lo sumti pe zo be .e lo sumti pe `LE` .e lo linji pe `NOI` .e
+    ##       lo linji pe `NU` .e lo tanru .e lo tcita
+    ##   .i ro valsi pe le ju'agri cu jbini li 68 ce li 197
   TEXTS_CUT = ["mi viska do", "do dunda ti mi", "mi klama le zarci", "ti xamgu be do zdani"]
     ## lo jufra poi le cipra cu jarco ke'a ta'i ro ni ganra pe `WIDTHS_CUT` to `#1256` toi
     ##   .i le romoi sumti be ro jufra cu ponse pa cmene poi clani
@@ -259,6 +276,17 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       (TEXT_TAVLA, Category.Linked, "be", "of talk", ""),
       (TEXT_TAVLA, Category.Selbri, "tavla", "talk",
         "talk › ● x1 talker ● x2 audience ● x3 topic ○ x4 language"),
+      (TEXT_BAJRA, Category.Linked, "be", "of run", ""),
+      (TEXT_BAJRA, Category.Unit, "bajra", "run › ●●○○",
+        "run › ● x1 runner ● x2 surface ○ x3 limbs ○ x4 gait"),
+      (TEXT_BAJRA, Category.Tanru, "bajra", "fast run",
+        "fast run › ● x1 runner ● x2 surface ○ x3 limbs ○ x4 gait"),
+      (TEXT_DU, Category.Bridi, "du", "claim › ●●", "claim › ● x1 ● x2"),
+      (TEXT_DU, Category.Selbri, "du", "", "● x1 ● x2"),
+      (TEXT_GIHO_LINKED, Category.Selbri, "pendo", "friend › ●●",
+        "friend › ● x1 friend ● x2 experiencer"),
+      (TEXT_SE_DESCRIBED, Category.Selbri, "zdani", "nest › ●●",
+        "nest › ● x1 inhabitant ● x2 house"),
       (TEXT_RELATIVE, Category.Tanru, "zdani", "beautiful nest",
         "beautiful nest › ● x1 house ○ x2 inhabitant"),
       (TEXTS_HELD[2], Category.Clause, "noi", "incidental", ""),
@@ -280,9 +308,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   DOTTED_LEAST = 20
     ## jdice lo traji cmalu klani be lo bridi poi jarco le sinxa be ro stuzi be vo'a
     ##   .i `IX.3` cu cpedu ri
-  LINKED_LEAST = 2
+  LINKED_LEAST = 8
     ## jdice lo traji cmalu klani be lo linji pe zo be poi jarco le selci'a be vo'a to `#1256` toi
-    ##   .i re jufra pe `TEXTS_HELD` cu ponse zo be
+    ##   .i xa jufra pe `TEXTS_LINKED` .e re jufra pe `TEXTS_HELD` cu ponse zo be
+  PLACED_LEAST = 5
+    ## jdice lo traji cmalu klani be lo linji poi zo be cu rinka lo nu ri simsa pa bridi
+    ##     to `#1256` toi
+    ##   .i `IX.3` cu cpedu ri
   MOVES_LEAST = 10
     ## jdice lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE`
     ##   .i `IX.3` cu cpedu ri
@@ -497,6 +529,46 @@ func isDotted(label: string): bool =
   ## jdice lo du'u le romoi valsi be `label` cu sinxa ro stuzi be pa selbri mu'u `●●○`
   let last = label.split(' ')[^1]
   last.len > 0 and last.replace(DOT_FILLED, "").replace(DOT_UNSAID, "").len == 0
+
+
+func selbriFirst(model: Model, bridi: int): Option[int] =
+  ## dunda le pamoi selbri pe le bridi `bridi` noi le bridi cu jarco le stuzi be ke'a to `#1256` toi
+  for k, other in model.bars:
+    if Category(other.category) notin {Category.Selbri, Category.Tanru}: continue
+    let parent = other.parent
+    if parent == bridi or (parent >= 0 and model.bars[parent].parent == bridi and
+        Category(model.bars[parent].category) == Category.Tail): return some(k)
+
+
+func isShownAbove(model: Model, bar: int): bool =
+  ## jdice lo du'u pa bridi cu jarco le stuzi be le selbri .a le tertau `bar` to `#1256` toi
+  ##   .i pa bridi cu jarco le stuzi be le pamoi selbri be vo'a po'o
+  ##   .i le tertau cu romoi pagbu be le tanru
+  var selbri = bar
+  if Category(model.bars[bar].category) == Category.Unit:
+    selbri = model.bars[bar].parent
+    if selbri < 0: return false
+    for other in model.bars:
+      if other.parent == selbri and Category(other.category) == Category.Unit and
+          other.first > model.bars[bar].first: return false
+  var bridi = model.bars[selbri].parent
+  if bridi >= 0 and Category(model.bars[bridi].category) == Category.Tail:
+    bridi = model.bars[bridi].parent
+  bridi >= 0 and Category(model.bars[bridi].category) == Category.Bridi and
+      model.selbriFirst(bridi) == some(selbri)
+
+
+func headBefore(model: Model, bar, last: int): Option[int] =
+  ## dunda le romoi brivla pe le linji `bar` poi lidne le valsi `last`
+  for i in model.bars[bar].first ..< last:
+    if $model.words[i].gloss == "BRIVLA": result = some(i)
+
+
+func paragraphsLong(): seq[string] =
+  ## dunda le selci'a be ro ju'agri pe `PARAGRAPHS_LONG`
+  for (article, index) in PARAGRAPHS_LONG:
+    for paragraph in PARAGRAPHS_WIKIPEDIA:
+      if paragraph.article == article and paragraph.index == index: result.add paragraph.text
 
 
 proc wordAt(text: string): int =
@@ -1362,8 +1434,13 @@ proc runSuite() {.async.} =
   #   .i ro drata linji cu jarco le selci'a be le klesi be vo'a .a le klesi to `#1256` toi
   var (places_checked, tags_checked, tanru_checked, glossed_checked, dotted, linked_checked) =
       (0, 0, 0, 0, 0, 0)
+  var placed_checked = 0
+  let paragraphs = paragraphsLong()
+  expectThat paragraphs.len == PARAGRAPHS_LONG.len,
+      "each long paragraph stands in corpus: " & $paragraphs.len
   for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_NUMBER, TEXT_BAI, TEXT_VOCATIVE, TEXT_TAG,
-      TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES, TEXT_TWO_PLACES_CONVERTED] & @TEXTS_HELD:
+      TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES, TEXT_TWO_PLACES_CONVERTED] & @TEXTS_HELD &
+      @TEXTS_LINKED & paragraphs:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
     let model = current()
@@ -1402,14 +1479,20 @@ proc runSuite() {.async.} =
       of Category.Tail:
         expectThat label == role, "bar of tail names its role: " & text & ", " & label
       of Category.Unit:
-        expectThat label == role or (is_linked and label.isDotted),
-            "tanru unit names its role, or its gloss and dots where be joins it: " & text & ", " &
-            label
+        let is_placed = is_linked and not model.isShownAbove(k)
+        expectThat (if is_placed: label.isDotted else: label == role),
+            "tanru unit names its gloss and dots where be joins it and no bridi shows its " &
+            "places, and else its role: " & text & ", " & label
+        if is_placed: inc placed_checked
       of Category.Linked:
-        let parent = labelAt(bar.parent)
-        expectThat label.startsWith("of ") and label.len > "of ".len and
-            (parent == $LESSON_KIND[Category(model.bars[bar.parent].category)].lojban or
-            label == "of " & parent.split(MARK_KIND)[0]),
+        let
+          parent = labelAt(bar.parent)
+          head = model.headBefore(bar.parent, bar.first)
+          english = if head.isSome: englishAt(head.get) else: ""
+          is_role = parent == $LESSON_KIND[Category(model.bars[bar.parent].category)].lojban
+        if is_role and english.contains({'(', '['}): continue
+        let gloss = if is_role: glossFirst(english) else: parent.split(MARK_KIND)[0]
+        expectThat label == "of " & gloss and gloss.len > 0,
             "be names of and gloss of word that it joins: " & text & ", " & label & ", " & parent
         inc linked_checked
       of Category.Bridi:
@@ -1418,9 +1501,11 @@ proc runSuite() {.async.} =
             "bridi names its kind or its dots, and else its role: " & text & ", " & label
         if label.isDotted: inc dotted
       of Category.Selbri, Category.Tag, Category.Tagged, Category.Number:
-        expectThat label == role or (not label.isPlace and (not label.isDotted or is_linked)),
+        let is_placed = is_linked and not model.isShownAbove(k)
+        expectThat label == role or (not label.isPlace and label.isDotted == is_placed),
             "selbri, tag and number name their gloss with no dots, or their role, and selbri " &
-            "that be joins may show dots: " & text & ", " & label
+            "that be joins shows dots where no bridi shows its places: " & text & ", " & label
+        if is_placed: inc placed_checked
         let english = englishAt(bar.first)
         if category != Category.Selbri or bar.first != bar.last or english.len == 0 or
             english.contains({'(', '['}): continue
@@ -1455,6 +1540,8 @@ proc runSuite() {.async.} =
   expectThat dotted >= DOTTED_LEAST, "bridi that show dots meet floor: " & $dotted
   expectThat linked_checked >= LINKED_LEAST, "bars of be that name gloss meet floor: " &
       $linked_checked
+  expectThat placed_checked >= PLACED_LEAST,
+      "bars that be makes act as bridi meet floor: " & $placed_checked
   # pa tanru cu jarco le selci'a be ro pagbu be vo'a ta'i le porsi be le se ciska to `#1186` toi
   for (text, word, gloss) in TANRU_GLOSSES:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
@@ -1592,13 +1679,12 @@ proc runSuite() {.async.} =
       drawn(cstring(text).toModel(true), none((int, int, bool)))
       await settled()
       await rowsStilled()
-      for k, bar in current().bars:
-        if Category(bar.category) != Category.Bridi: continue
+      for k in 0..<current().bars.len:
         let (shown, forms) = ($labelShown("#editor", k), labelsFitted(k))
         if shown notin forms: continue
         inc checked_cut
         expectThat k.isNamedWhereCut(shown) and (shown != forms[0] or k.isCutNamed(shown)),
-            "bridi at rest names each filled place whose own sumti cuts its name, and no other: " &
+            "bar at rest names each filled place whose own sumti cuts its name, and no other: " &
             width & ", " & text & ", " & shown & " | " & k.cutsWithin.mapIt(labelAt(it)).join(", ")
         if shown.placesNamedFilled.len > 0: inc named_cut
   text_column.style.maxWidth = cstring("")
