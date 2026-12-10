@@ -734,9 +734,13 @@ and the centre and the container count 162 at five. Those counts rest on the sam
 as the primitives, that no coefficient shares a subexpression with another.
 
 The library composes some other operations from several operators. A norm reads two coefficients.
-The four projections take a dual product and then a full product. The partner is cubic in
-its operand, so it stays a chain of two folded tables. Those are the container of a dual,
-then an antiwedge against the carrier.
+The four projections take a dual product and then a full product.
+
+The partner is cubic in its operand, so it stays a chain of two folded tables. Those are the
+container of a dual, then an antiwedge against the carrier. One table of three operands loses
+the reuse of each product of a pair, so on a whole operand it spends more. At five dimensions it
+spends 554 to 749 multiplies against the 324 of the chain, by a probe that P03 records under Costs
+(#921D56 c).
 
 Such an operation carries a chain of shapes, and its bound sums what each step demands. A
 step that carries no rule adds nothing to that sum.
