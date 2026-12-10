@@ -19,9 +19,11 @@
 ##     Line right below line of sentence that runs on may continue it (`isContinuation`), at its
 ##         first line's step too, since claim opens with capital (VI.10): line in lowercase there
 ##         continues sentence, and fix moves it four spaces deeper.
-##     Cost: continuation at step of its sentence that opens with capital reads as sibling, and one
-##         at nuance's step that opens with no lowercase below `:` or `…` reads as nuance; neither
-##         moves.
+##     Line there that opens with capital of any script (`isCapital`) continues sentence or opens
+##         claim, and hand alone tells which (`isAmbiguous`, `D1 b` of #1280): it is reported, and
+##         fix keeps it.
+##     Cost: continuation at nuance's step that opens with no lowercase below `:` or `…` reads as
+##         nuance, and does not move.
 ##     Cost: sentence that closes inside emphasis or backtick span reads as one that runs on.
 ##   Where comments keep their own language, caller says so (`should_read_sentences` false), and
 ##       indent alone decides, as Architect ruled (`D3 a` of #1235): line four spaces past text of
@@ -69,6 +71,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils]
+from std/unicode import isUpper, runeAt
 import ./[form, reports, tokens]
 
 
@@ -152,6 +155,11 @@ func isBullet(text: string): bool =
   text.opening > 0
 
 
+func isCapital(text: string): bool =
+  ## Decide whether text opens with capital letter of any script, as claim does (VI.10).
+  text.len > 0 and text.runeAt(0).isUpper
+
+
 func isContinuation(l, head, above: LineComment; should_read_sentences: bool): bool =
   ## Decide whether line continues sentence that `head` opens, right below `above`, its last line
   ##     so far.
@@ -163,13 +171,21 @@ func isContinuation(l, head, above: LineComment; should_read_sentences: bool): b
   ##     At other step, text decides: lowercase continues (VI.2), since claim opens with capital
   ##         (VI.10), and so does each other opening below line that ends in no `:` or `…`.
   ##       Claim may open after those ends, as list does.
-  ##       Capital at step of `head` opens claim, as sibling of `head` (VI.10).
+  ##       Capital at step of `head` continues none, and `isAmbiguous` reports it for hand.
   let depth = l.step - head.step
   if not should_read_sentences: return depth == STEP_WRAP
   if above.text.isSentenceEnd or l.text.isBullet or depth < 0: return false
   if depth == STEP_WRAP or l.text[0] in {'a'..'z'}: return true
-  if depth == 0 and l.text[0] in {'A'..'Z'}: return false
+  if depth == 0 and l.text.isCapital: return false
   not ENDS_LISTING.anyIt(above.text.endsWith(it))
+
+
+func isAmbiguous(l, head, above: LineComment): bool =
+  ## Decide whether line opens with capital at step of `head`, right below `above` whose sentence
+  ##     runs on, so it continues that sentence or opens claim, and hand alone tells which.
+  ##   Line below `:` or `…` opens claim, as list does, so it is none (`D1 b` of #1280).
+  l.step == head.step and l.text.isCapital and not above.text.isSentenceEnd and
+      not ENDS_LISTING.anyIt(above.text.endsWith(it))
 
 
 func runAt(text: string, at: int): int =
@@ -369,6 +385,26 @@ func reportStep(c: Comment; given: openArray[string]; i, start: int; is_wrap: bo
   )
 
 
+func reportAmbiguous(c: Comment; given: openArray[string]; i: int): Report =
+  ## Report line `i` of comment that opens with capital at step of sentence that runs on, for hand.
+  let
+    l = c.lines[i]
+    spaces = l.marker + l.width
+    (column, span) = given[l.line].placed(spaces, spaces + l.step)
+  initReport(
+    "",
+    l.line + 1,
+    Rule.OutlineDoc,
+    "Line that opens with capital at step of sentence that runs on continues it four spaces " &
+        "deeper, or opens claim below end of that sentence; got `" & l.text & "` at `" & $l.step &
+        "` spaces after `" & '#'.repeat(l.width) & "`.",
+    help = "indent the line four spaces past where the text of its sentence starts, or end that " &
+        "sentence on the line above",
+    column = column,
+    span = span,
+  )
+
+
 func reportRunOn(c: Comment, given: openArray[string], summary: int): Report =
   ## Report summary of doc whose sentence runs on at its own step.
   let (column, span) = c.lines[summary].placedText(given)
@@ -426,6 +462,13 @@ func outline(c: Comment, given: openArray[string], should_read_sentences: bool):
         result.fixable.add true
       previous = i
       continue
+
+    # Report capital at step of sentence that runs on, which hand alone tells from claim; in first
+    #     paragraph of doc, line at summary step reads as summary's, which reports so already.
+    if head >= 0 and should_read_sentences and l.isAmbiguous(c.lines[head], c.lines[i-1]) and
+        not (has_summary and is_first_paragraph and l.step == c.lines[summary].step):
+      result.found.add c.reportAmbiguous(given, i)
+      result.fixable.add false
 
     # Find parent: nearest line above at smaller step that opens its sentence (VI.2).
     var parent = -1
