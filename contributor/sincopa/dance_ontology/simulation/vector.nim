@@ -31,7 +31,9 @@ import std/[math, options]
 from ../src/dance_ontology/measure import cos, isNought, isNoughtSquare, Metres, Radians, sin
 
 
-type Vector* = tuple[x, y, z: float]  ## Define point or direction, in metres.
+type  #  Define point and segment that every module of simulation measures with.
+  Vector* = tuple[x, y, z: float]  ## Define point or direction, in metres.
+  Capsule* = tuple[a, z: Vector, radius: Metres]  ## Define segment's two ends, and radius round it.
 
 const  #  Set scale of zero test, and bounds under which direction, pair or face degenerates.
   SCALE_BODY* = 1.0
@@ -224,15 +226,6 @@ func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y
     near_y = lower_y + piece_y * t
   (sqrt(near_x * near_x + near_y * near_y), near_x, near_y)
 
-func axisGap*(a, b: Vector; centre_x, centre_y, bottom, top: float): float =
-  ## Apply `axisNear` about axis through (`centre_x`, `centre_y`), distance alone.
-  axisNear(
-    (a.x - centre_x, a.y - centre_y, a.z),
-    (b.x - centre_x, b.y - centre_y, b.z),
-    bottom,
-    top,
-  ).distance
-
 
 # Polylines: how far one winds on itself, and how far it runs in plan.
 func linkedBy(a, b, c, d: Vector): float =
@@ -253,6 +246,7 @@ func linkedBy(a, b, c, d: Vector): float =
   var solid = 0.0
   for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k + 1) mod 4]), -1.0, 1.0))
   let way = dot(cross(d - c, b - a), from_a)
+  # Exact: tie of sign alone; near it four ends near one plane, and solid near nought either way.
   if way == 0.0: 0.0 else: copySign(solid, way) / (4.0 * PI)
 
 func writhe*(points: openArray[Vector]): float =

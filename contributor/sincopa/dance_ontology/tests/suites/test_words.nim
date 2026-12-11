@@ -31,7 +31,7 @@ func turnedOn(by_lead, by_follow: int; lap = 0'turns): array[Body, Stance] =
   ##   right, as model counts, and follow `lap` whole turns more.
   ##   Simulation turns anticlockwise seen from above, so turn to right is negative.
   turned(
-    turned(facing(HUMAN, Metres(1.0)), Body.One, Turns(-float(by_lead) / 4.0)),
+    turned(standFaceToFace(Metres(1.0)), Body.One, Turns(-float(by_lead) / 4.0)),
     Body.Two,
     Turns(-float(by_follow) / 4.0) + lap,
   )
@@ -109,9 +109,9 @@ suite "Internal: The report shows every word it says":
 
 
 suite "Internal: The simulation names each facing as the model does":
-  ## Compare `words.FACINGS`, naming state two stand in from where each body sees other,
-  ##   and `rotation.facing`, naming it from each dancer's turn on spot.  Neither
-  ##   reads other, so agreement here is evidence and not echo.
+  ## Compare `words.LUT_FACING_BY_QUARTERS`, naming state two stand in from where each body
+  ##   sees other, and `rotation.facing`, naming it from each dancer's turn on spot.
+  ##   Neither reads other, so agreement here is evidence and not echo.
   test "each of sixteen states on quarter carries model's name":
     for by_lead in 0..3:
       for by_follow in 0..3:
@@ -124,7 +124,7 @@ suite "Internal: The simulation names each facing as the model does":
 
   test "no state between quarters carries name":
     for turn in [0.1'turns, 0.2'turns, 0.3'turns, 0.45'turns]:
-      check facingName(turned(facing(HUMAN, Metres(1.0)), Body.Two, turn)).isNone
+      check facingName(turned(standFaceToFace(Metres(1.0)), Body.Two, turn)).isNone
 
 
 

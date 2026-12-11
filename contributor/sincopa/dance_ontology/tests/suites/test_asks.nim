@@ -454,7 +454,7 @@ suite "Internal: What each card asks of simulation":
           let
             ask = ask_by_key[&"st_{MANNERS[manner].tag}_{single_index}_{quarter}"]
             stood = arranged(
-              turned(restStance(HUMAN, Metres(1.0), ask.isRestAway), ask.who, ask.turns),
+              turned(restStance(Metres(1.0), ask.isRestAway), ask.who, ask.turns),
             )
             drawn = relative(quarterPose(manner, quarter))
           checkpoint ask.key & ": stood " & $stood & ", drawn " & $drawn
@@ -516,7 +516,7 @@ suite "Internal: What each card asks of simulation":
             if MANNERS[candidate].tag == parts[1]: found = candidate
           found
         stood = arranged(
-          turned(restStance(HUMAN, Metres(1.0), question.is_away), question.who, question.turns),
+          turned(restStance(Metres(1.0), question.is_away), question.who, question.turns),
         )
         drawn = relative(quarterPose(manner, parseInt(parts[4])))
       inc moves
@@ -547,7 +547,7 @@ suite "Internal: Each hold rests at named facing":
     ##   Distance puts no one at other side of other.
     for ask in stillAsks():
       checkpoint ask.key
-      check facingName(restStance(HUMAN, Metres(1.0), ask.isRestAway)) == some(ask.rest.name)
+      check facingName(restStance(Metres(1.0), ask.isRestAway)) == some(ask.rest.name)
 
 
   test "simulation is asked no rest it cannot stand":

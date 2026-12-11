@@ -65,7 +65,7 @@ from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, `<=`,
   floorMod, max, Radians, sin, toDegrees, toRadians
 
 
-type
+type  #  Define direction, edge and whose effort decides each, as Engin and Chen do.
   Man* = range[1..10]  ## Define one of Engin and Chen's ten men, numbered as Table 3.1 does.
 
   Source* {.pure.} = enum  ## Define whose effort decides direction.
@@ -88,7 +88,7 @@ type
 
   Knot* = tuple[φ, θ: Degrees]  ## Define point of adults' edge: meridian, and edge on it.
 
-const
+const  #  Transcribe pole and men's coefficients, and adults' span and outline.
   POLE* = (φ: 59.29'deg, θ: 79.08'deg)
     ## Hold sample mean of ten men's joint axes, from fixed body axes (Table 3.1, p. 19).
     ##   Subject 3's θ_n prints broken; mean and deviation printed need 81.61, which suite holds.
@@ -312,13 +312,15 @@ func knotsTraced(): seq[Knot] {.compileTime.} =
     split(a, z, result)
     result.add z
 
-const
+const  #  Trace adults' edge at build time, knot by knot.
   TRACED_ADULTS = knotsTraced()
     ## List knots of adults' edge as trace finds them, at compile time alone, so `EDGES_ADULTS`
     ##   knows its length.
+
+  #  List adults' edge over `SPAN_ADULTS`, knot by knot in order of meridian, degrees: where
+  #      union of Haering's sixteen adults ends along each meridian of mean joint axes
+  #      (Fig. 15a, p. 59).
   EDGES_ADULTS* = block:
-    ## List adults' edge over `SPAN_ADULTS`, knot by knot in order of meridian, degrees: where union
-    ##   of Haering's sixteen adults ends along each meridian of mean joint axes (Fig. 15a, p. 59).
     var edges: array[TRACED_ADULTS.len, Knot]
     for i, knot in TRACED_ADULTS: edges[i] = knot
     edges
@@ -339,23 +341,26 @@ func edgeAdults*(φ: Radians): Radians =
   let (a, z) = (EDGES_ADULTS[low], EDGES_ADULTS[high])
   toRadians(a.θ + Degrees(float(z.θ - a.θ) * float(meridian - a.φ) / float(z.φ - a.φ)))
 
-func edge*(φ: Radians): Edge =
-  ## Read edge on meridian `φ`: men's, and adults' where they also decide and went further.
-  let men = edgeMen(φ)
+func edgeFromMen(φ, men: Radians): Edge =
+  ## Read edge on meridian `φ` from men's edge `men` there, so caller reading both reads men's once.
   if isSpanAdults(φ):
     let adults = edgeAdults(φ)
     if adults > men: return Edge(θ: adults, source: Source.Adults)
   Edge(θ: men, source: Source.Men)
+
+func edge*(φ: Radians): Edge = edgeFromMen(φ, edgeMen(φ))
+  ## Read edge on meridian `φ`: men's, and adults' where they also decide and went further.
 
 
 func outside*(direction: Vector): Outside =
   ## Read how far direction in body's mirrored terms lies past edge on its meridian.
   let
     polar = toPolar(direction)
-    bound = edge(polar.φ)
+    men = edgeMen(polar.φ)
+    bound = edgeFromMen(polar.φ, men)
   result.angle = polar.θ - bound.θ
   result.source =
-    if polar.θ <= edgeMen(polar.φ): Source.Men
+    if polar.θ <= men: Source.Men
     elif result.angle <= Radians(0.0): Source.Adults
     else: bound.source
 
