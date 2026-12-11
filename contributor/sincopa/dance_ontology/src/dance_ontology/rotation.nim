@@ -71,10 +71,6 @@ type
     Clockwise,
     Anticlockwise
 
-  About* {.pure.} = enum  ## Define what dancer turns around.
-    Axis,  ## Turn around their own axis, so their facing changes where they stand.
-    Orbit  ## Turn around couple's centre of mass, so they travel around it.
-
   BodySite* {.pure.} = enum  ## Define place on body arm rests on or wraps around.
     Waist, Torso, Shoulder, Neck
 
@@ -524,7 +520,7 @@ func turnsOffered*(state: FrameState): seq[Offer] =
   ##       it more than menu is that it can say what cannot be danced, and why.
   ##   On axis only.
   ##     Dancer can also turn about couple's centre of mass rather than their
-  ##       own -- `About.Orbit` -- and how much twist that stores is not
+  ##       own -- orbit -- and how much twist that stores is not
   ##       something this model has been told.
   ##     Offering orbit before knowing that would be page inventing move,
   ##       which is one thing it is for not doing.
@@ -593,16 +589,6 @@ func turnNameKept*(state: FrameState, amount: HalfTurns): string =
   ## Name turn as frame state keeps it: by size and way, or for hold that keeps orientation
   ##   alone, by size alone, since either way reaches it (`isKeepingTwist`).
   if state.isKeepingTwist: turnName(amount) else: sizeName(amount)
-
-
-func aboutName*(about: About): string =
-  ## Name what dancer turns around, as vocabulary names it.
-  ##   No page speaks these words yet; design workbench words its own
-  ##     captions.  Kept for page that stands frame states in links, which this
-  ##     module exists ahead of.
-  case about
-  of About.Axis: "on axis"
-  of About.Orbit: "on orbit"
 
 
 func levelName*(level: Level): string = ($level).toLowerAscii
