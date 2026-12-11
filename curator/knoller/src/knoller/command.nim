@@ -1,79 +1,82 @@
 ## Run knoller from shell: `knoller [--check] [--nim:path] [--form:terminal|line] [--full]
-##   [--rules:id,...] [--skip:id,...] path...`, fixing each Nim file paths name.
+##     [--rules:id,...] [--skip:id,...] path...`, fixing each Nim file paths name.
 ##   Run takes fast rules alone by default, so release build takes under 1 s on PGA library as
-##     given; `--full` takes every rule but experimental ones, `--rules` each rule it names, alone
-##     or beside `--full`, and `--skip` none it names (`rulesTaken`, ruling 7253963358 of #1017).
-##     Pass of rule run skips never runs, so expensive rule asks no compiler there (`main`). Id
-##     naming no rule, and rule both named and skipped, are usage errors, and each says which id.
+##       given; `--full` takes every rule but experimental ones, `--rules` each rule it names, alone
+##       or beside `--full`, and `--skip` none it names (`rulesTaken`, ruling 7253963358 of #1017).
+##     Pass of rule run skips never runs, so expensive rule asks no compiler there (`main`).
+##     Id naming no rule, and rule both named and skipped, are usage errors, and each says which id.
 ##   Path names file, or directory standing for `.nim`, `.nims` and `.nimble` files `git
-##     ls-files` lists under it, sorted. Named file of other extension is passed over; path
-##     naming nothing is usage error, and so is directory naming no Nim file, which says why:
-##     it lies outside git work tree, or git lists no Nim file under it (`listing`). Silent
-##     `0 findings.` would read as clean run over files never read. Git runs as direct process,
-##     its stderr read apart from paths, so warning never glues to first of them (`runGit`).
+##       ls-files` lists under it, sorted. Named file of other extension is passed over; path
+##       naming nothing is usage error, and so is directory naming no Nim file, which says why:
+##       it lies outside git work tree, or git lists no Nim file under it (`listing`). Silent
+##       `0 findings.` would read as clean run over files never read. Git runs as direct process,
+##       its stderr read apart from paths, so warning never glues to first of them (`runGit`).
 ##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`nimblesLocked`).
 ##   Fix writes only file that changes; `--check` writes none, and reports each change due.
-##   Each finding takes one group (`report.nim` of crier, #1127): rewrite is `auto`; finding
-##     left, as every check of knoller reads fixed text (`checkSource`), static pass's among them,
-##     is `manual`; fence naming each rule broken inside it with count and first line, so no fenced
-##     line goes unseen (`checkFenceHeld`), debug output, which no fix removes (`warnDebug`),
-##     and pass or prover that resolved none, are `note`. Rename refused folds into finding of
-##     its rule at its line, reason as its help, so problem prints once and counts once.
+##   Each finding takes one group (`report.nim` of crier, #1127).
+##     Rewrite is `auto`.
+##     Finding left is `manual`, as every check of knoller reads fixed text (`checkSource`),
+##         static pass's among them.
+##     Fence naming each rule broken inside it with count and first line, so no fenced line goes
+##         unseen (`checkFenceHeld`), debug output, which no fix removes (`warnDebug`), and pass or
+##         prover that resolved none, are `note`.
+##     Rename refused folds into finding of its rule at its line, reason as its help, so problem
+##         prints once and counts once.
 ##   Line form, sorted by path, line, then rule id: `path:line: <rule-id> fixed`, or `to fix`
-##     with `--check`; `path: unsettled: <message>` for file fixers do not settle, which stays
-##     as written, with no line and no rule, since fault is tool's (`Fix.unsettled`); then each
-##     finding of `manual`, then of `note`, through renderer (STYLE.md §3); then sentence
-##     terminal form closes on, with no table (`renderSentence`, ruling D2 of #1139), so last
-##     line counts each group and each unsettled file. Line `0` is whole file, so its location is
-##     path alone.
+##       with `--check`; `path: unsettled: <message>` for file fixers do not settle, which stays
+##       as written, with no line and no rule, since fault is tool's (`Fix.unsettled`); then each
+##       finding of `manual`, then of `note`, through renderer (STYLE.md §3); then sentence
+##       terminal form closes on, with no table (`renderSentence`, ruling D2 of #1139), so last
+##       line counts each group and each unsettled file. Line `0` is whole file, so its location is
+##       path alone.
 ##   Terminal form: rows of `auto` (`renderRows`), `fixed` or `auto` after count; unsettled
-##     files; block of each finding of `manual`, then of `note`, with text of its line as given;
-##     then table by rule and group and one sentence, which counts unsettled files too
-##     (`renderTally`).
+##       files; block of each finding of `manual`, then of `note`, with text of its line as given;
+##       then table by rule and group and one sentence, which counts unsettled files too
+##       (`renderTally`).
 ##   Terminal form prints at terminal, and line form in pipe or log; `--form` forces either.
 ##     Color shows at terminal alone, and `NO_COLOR` set to any text drops it (`main`).
 ##   Every line printed is line of file as given: finding left in fixed text is traced back
-##     through fix (`traced`), as each rewrite is. Finding on line fix inserts has no line as
-##     given, so it prints at line `0`, path alone, and its message echoes its text.
+##       through fix (`traced`), as each rewrite is. Finding on line fix inserts has no line as
+##       given, so it prints at line `0`, path alone, and its message echoes its text.
 ##   Exit: 0 clean; 1 finding left, file unsettled, or change due under `--check`; 2 usage
-##     error. Note changes no exit code, since fence is escape charter grants (Article X.1).
+##       error. Note changes no exit code, since fence is escape charter grants (Article X.1).
 ##   No style option: rules are constants, and fence is only escape (Article X.1).
 ##   Needless parentheses go where parser of file's compiler proves it (`proofs.nim`). Compiler
-##     of file is one `--nim` names; else compiler of pin of nearest nimble file at or above
-##     directory of file, `nim == <pin>` or `nim#<commit>`, served from PATH, cache or fetch
-##     (`compilers.nim`); else `nim` on `PATH` (`groupByCompiler`). Files of one compiler form one
-##     batch, whose prover answers them once each round.
+##       of file is one `--nim` names; else compiler of pin of nearest nimble file at or above
+##       directory of file, `nim == <pin>` or `nim#<commit>`, served from PATH, cache or fetch
+##       (`compilers.nim`); else `nim` on `PATH` (`groupByCompiler`). Files of one compiler form one
+##       batch, whose prover answers them once each round.
 ##   Pin no compiler serves, and directory holding several nimble files, whose pin nothing can
-##     trust (nimble refuses such directory), prove nothing: rule removes no group in their
-##     files, and run prints one note of rule `needless-parentheses` for each, before
-##     count. Note changes no exit code, and no other compiler stands in silently (`GUIDE.md`,
-##     Toolchain).
+##       trust (nimble refuses such directory), prove nothing: rule removes no group in their
+##       files, and run prints one note of rule `needless-parentheses` for each, before
+##       count. Note changes no exit code, and no other compiler stands in silently (`GUIDE.md`,
+##       Toolchain).
 ##   Run fixes every file, asks prover of each batch what its files asked, and fixes again each
-##     file that asked, at most `ASKS_MAX` times. Pin resolves where first file of it asks, so
-##     pin no file asks about is never fetched.
+##       file that asked, at most `ASKS_MAX` times. Pin resolves where first file of it asks, so
+##       pin no file asks about is never fetched.
 ##   Fixers read each path whole, absolute and with `.` and `..` resolved (`toAbsolute`), so test
-##     file, stub and umbrella read alike however command line names them; output prints path
-##     as named. Their rules read nimble file nearest each file, which run reads from disk at or
-##     above its directory, as it reads pin (`nimblesNearest`); directory holding several nimble
-##     files names none, as nimble refuses such directory.
+##       file, stub and umbrella read alike however command line names them; output prints path
+##       as named. Their rules read nimble file nearest each file, which run reads from disk at or
+##       above its directory, as it reads pin (`nimblesNearest`); directory holding several nimble
+##       files names none, as nimble refuses such directory.
 ##   Run reads no file as drive code and names no define for semantic pass: both are habits of
-##     caller's repository (`chain.nim`, `symbols.nim`), so fixed waits stay unread, and each
-##     file compiles as its project's configuration alone compiles it.
+##       caller's repository (`chain.nim`, `symbols.nim`), so fixed waits stay unread, and each
+##       file compiles as its project's configuration alone compiles it.
 ##   Fixers read text as commit stores it. Where checkout wrote CRLF that commit turns back into
-##     LF, as `core.autocrlf` does on Windows by default, run reads LF and writes CRLF back
-##     (`isConverted`), so no CR reads as trailing whitespace and no fix rewrites line endings.
+##       LF, as `core.autocrlf` does on Windows by default, run reads LF and writes CRLF back
+##       (`isConverted`), so no CR reads as trailing whitespace and no fix rewrites line endings.
 ##     CRLF that commit keeps is read as written, and stays finding.
 ##   `outcome` decides what run writes and prints from text alone, so suite drives it with
-##     no file; `main` reads files, runs git, writes and prints.
+##       no file; `main` reads files, runs git, writes and prints.
 ##
 ##   Cost: rule id is stable name for tool reading output, so caller citing article maps it
-##     (`curator/audit` holds `CITATIONS`).
+##       (`curator/audit` holds `CITATIONS`).
 ##   Cost: directory is read through git, so file git ignores, or does not list yet, is unread
-##     there; named file is read whatever git says.
+##       there; named file is read whatever git says.
 ##   Cost: first run on pin machine lacks fetches release, in seconds, or builds commit, in
-##     minutes, once; cache serves it after (`compilers.nim`).
+##       minutes, once; cache serves it after (`compilers.nim`).
 ##   Cost: nearest nimble file decides, so nested package pinning nothing takes `nim` on `PATH`,
-##     never pin of package around it.
+##       never pin of package around it.
 
 {.experimental: "strictFuncs".}
 
@@ -115,7 +118,7 @@ Options:
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
   ASKS_MAX = 8
     ## Bound rounds of asking parser; each answers sources chain asked, and tree settles in
-    ##   three (`PROVENANCE.md`, Content fixes).
+    ##     three (`PROVENANCE.md`, Content fixes).
   FILE_CONFIGURATION = "nim.cfg"
     ## Name configuration beside nimble file, whose search path names library package builds on.
 
@@ -141,7 +144,7 @@ type  #  TODO: Document.
 
   Listings* = object
     ## Define Nim files git lists in each project, read once in run: each pass reads listing
-    ##   pass before it read, so git runs once for each project, whatever passes run (#1128).
+    ##     pass before it read, so git runs once for each project, whatever passes run (#1128).
     files: Table[string, seq[(string, string)]]
       ## Hold path, relative to project, and text of each file, by absolute directory of project.
 
@@ -150,7 +153,7 @@ type  #  TODO: Document.
     refusal: string  ## Name directory holding several nimble files, so no pin; empty where one.
     nimble: string
       ## Locate that nimble file by path, `/` separated; empty where none stands above, or directory
-      ##   holds several, which nimble refuses.
+      ##     holds several, which nimble refuses.
 
   Part = object  ## Define what fix of one file gives, before `joined` sorts it into outcome.
     path: string  ## Hold path as named.
@@ -158,7 +161,7 @@ type  #  TODO: Document.
     written: seq[(string, string)]  ## Hold path and new text, where file changes.
     fixed, left, held: seq[Report]
       ## Rewrite, finding left with reason of refused rename as its help, and note of fence,
-      ##   debug output or pass that resolved none, unsorted.
+      ##     debug output or pass that resolved none, unsorted.
     unsettled: string  ## Say why fixers leave file as written (`Fix.unsettled`); empty if settled.
     asked: seq[string]  ## Hold source chain asked parser about and no answer holds yet.
 
@@ -169,7 +172,7 @@ type  #  TODO: Document.
 
   JobAsked = object
     ## Define one call marker pass asks before it confirms: run of `nimsuggest` of importer, or
-    ##   check of module with hints. Neither reads answer of other, so pool runs both at once.
+    ##     check of module with hints. Neither reads answer of other, so pool runs both at once.
     case is_check: bool  ## Tell whether job checks module with hints.
     of true: hints: JobHints  ## Hold module checked with hints.
     of false: run: Run  ## Hold run of `nimsuggest` of importer.
@@ -180,7 +183,7 @@ type  #  TODO: Document.
 
   Asking = object
     ## Define what marker pass reads of one project before any call, and index of each call it
-    ##   asks among calls of every project, so two projects asking one call share it.
+    ##     asks among calls of every project, so two projects asking one call share it.
     project: string  ## Name absolute directory of project.
     scope: seq[(string, string)]  ## Hold path, relative to project, and text of each file it reads.
     compiler: string  ## Name compiler checking its files.
@@ -195,7 +198,7 @@ type  #  TODO: Document.
 
   Planning = object
     ## Define rename planner holds while pool runs what each rename asks: plan done before any
-    ##   call, or rename, its scope, and each run it asks, with index of run alike among runs.
+    ##     call, or rename, its scope, and each run it asks, with index of run alike among runs.
     plan: Plan  ## Plan done, or rename waiting on its runs.
     path: string  ## Locate declaring file by path, as named; empty where plan names it already.
     project: string  ## Name absolute directory of project of declaring file.
@@ -206,8 +209,8 @@ type  #  TODO: Document.
 
   JobMarkers = object
     ## Define `{.all.}` imports of one importer that pass reads reaching nothing, which check of
-    ##   importer without each confirms. It holds no path of importer, which names no edit, so
-    ##   importer two projects confirm alike is one job.
+    ##     importer without each confirms. It holds no path of importer, which names no edit, so
+    ##     importer two projects confirm alike is one job.
     text: string  ## Hold text of importer.
     prefix, suffix: string  ## Hold text of includer around importer; empty where importer is entry.
     folder: string  ## Name absolute directory importer checks in.
@@ -223,8 +226,8 @@ type  #  TODO: Document.
 
   JobPart = object
     ## Define one file `part` fixes on thread of pool, with what it reads of run. Proofs of its
-    ##   batch and plans of run stay in caller, read in place, as each copy would hold every
-    ##   source asked.
+    ##     batch and plans of run stay in caller, read in place, as each copy would hold every
+    ##     source asked.
     path, source: string  ## Hold path as named, and text as given.
     is_check: bool  ## Tell whether run reports changes due and writes none.
     directory: string  ## Name directory path is named from.
@@ -251,8 +254,8 @@ func rulesNamed(value: string): tuple[rules: seq[Rule], unknown: seq[string]] =
 
 proc parseOptions*(arguments: openArray[string]): Option[Options] =
   ## Parse command line; `none` on unknown option, value where none belongs, `--nim` without
-  ##   one, id naming no rule, rule both named and skipped, or no path. Rules run takes are
-  ##   those `rulesTaken` reads from `--rules`, `--skip` and `--full`, each repeatable.
+  ##     one, id naming no rule, rule both named and skipped, or no path. Rules run takes are
+  ##     those `rulesTaken` reads from `--rules`, `--skip` and `--full`, each repeatable.
   var
     options = Options()
     parser = initOptParser(@arguments)
@@ -280,7 +283,7 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
 
 proc idsUnknown*(arguments: openArray[string]): seq[string] =
   ## Read each id `--rules` or `--skip` names that names no rule, in order given, so usage error
-  ##   says which.
+  ##     says which.
   var parser = initOptParser(@arguments)
   for kind, key, value in parser.getopt():
     if kind in {cmdLongOption, cmdShortOption} and key in ["rules", "skip"]:
@@ -289,7 +292,7 @@ proc idsUnknown*(arguments: openArray[string]): seq[string] =
 
 proc idsNamedAndSkipped*(arguments: openArray[string]): seq[string] =
   ## Read id of each rule `--rules` names and `--skip` names too, once, in order `--rules` names
-  ##   them, so usage error says which.
+  ##     them, so usage error says which.
   var
     parser = initOptParser(@arguments)
     named: seq[Rule]
@@ -312,8 +315,8 @@ func dialect*(path: string): Option[Dialect] =
 
 func toAbsolute*(path, directory: string): string =
   ## Read path whole, as fixers read it: absolute, from directory it is named from, with `.` and
-  ##   `..` resolved, and each separator `/` on every platform (`slashed`), since rules split
-  ##   it there to find tests, stubs and umbrella.
+  ##     `..` resolved, and each separator `/` on every platform (`slashed`), since rules split
+  ##     it there to find tests, stubs and umbrella.
   slashed(if path.isAbsolute: path.normalizedPath else: normalizedPath(directory / path))
 
 
@@ -341,8 +344,8 @@ func `<`(a, b: Report): bool =
 
 func isKeptTo(given, written: openArray[string]; line: int; report: Report): bool =
   ## Decide whether line as given reads as line fix wrote, report names, from its start to end of
-  ##   its span, so column of report stands under its rune in line as given; line fix inserted
-  ##   is kept nowhere.
+  ##     its span, so column of report stands under its rune in line as given; line fix inserted
+  ##     is kept nowhere.
   if line == 0 or line > given.len or report.line > written.len: return false
   let runes = report.column - 1 + max(report.span, 1)
   given[line - 1].runeSubStr(0, runes) == written[report.line - 1].runeSubStr(0, runes)
@@ -350,13 +353,13 @@ func isKeptTo(given, written: openArray[string]; line: int; report: Report): boo
 
 func folded(left: openArray[Report]; refused: openArray[Plan]; path: string): seq[Report] =
   ## Fold each rename refused at its declaration in file of path into each finding at its line
-  ##   whose actual value is name as declared, and that it would settle: of its rule, and of name
-  ##   cut and abbreviation where rename of case is refused, since case rename takes both in
-  ##   (`composed`). Other name of that rule on that line keeps its own help. Reason becomes help
-  ##   (`helpRefused`), so problem prints once and counts once (#1127). Name rule asks becomes
-  ##   value expected where check gives none; where it clashes, no finding expects it, since fix
-  ##   refused that very name. Refusal no finding answers stands as finding of its own. Later
-  ##   refusal wins, so cut refused on its own keeps its own reason.
+  ##     whose actual value is name as declared, and that it would settle: of its rule, and of name
+  ##     cut and abbreviation where rename of case is refused, since case rename takes both in
+  ##     (`composed`). Other name of that rule on that line keeps its own help. Reason becomes help
+  ##     (`helpRefused`), so problem prints once and counts once (#1127). Name rule asks becomes
+  ##     value expected where check gives none; where it clashes, no finding expects it, since fix
+  ##     refused that very name. Refusal no finding answers stands as finding of its own. Later
+  ##     refusal wins, so cut refused on its own keeps its own reason.
   result = @left
   for plan in refused:
     let rename = plan.rename
@@ -404,17 +407,18 @@ func part(
   rules: set[Rule];
 ): Part =
   ## Fix one file of Nim dialect, as `outcome` does: what file writes and reports, and what it
-  ##   asks parser. Renames planned whole across files, conversion semantic pass settles, and alias
-  ##   of each landmark index, are written first, from source as given; file whose candidate pass
-  ##   could not resolve keeps each conversion, with note saying why, and rename refused folds
-  ##   its reason into finding of its rule where it is declared (`folded`).
+  ##     asks parser.
+  ##   Renames planned whole across files, conversion semantic pass settles, and alias of each
+  ##       landmark index, are written first, from source as given.
+  ##   File whose candidate pass could not resolve keeps each conversion, with note saying why, and
+  ##       rename refused folds its reason into finding of its rule where it is declared (`folded`).
   ##   Rules of tests, stubs and umbrella read nimble file nearest file, read whole as path is.
   ##   Interpolated strings join only where package declares no `formatValue` (`has_format_value`).
   ##   Branch on what build fixes reads `constants` other modules of package export, and
-  ##   configuration blocks read defaults of package (`configurations`). Name cut, landmark alias
-  ##   and calls of constructor read names of package (`names`).
+  ##       configuration blocks read defaults of package (`configurations`).
+  ##   Name cut, landmark alias and calls of constructor read names of package (`names`).
   ##   Rule run skips writes no edit and no step of chain, and prints no report (`rules`), so
-  ##   fact of its pass handed in stays unread.
+  ##       fact of its pass handed in stays unread.
   let
     dialect = path.dialect.get
     layout = path.toAbsolute(directory)
@@ -573,13 +577,13 @@ func joined(
   is_colored = false,
 ): Outcome =
   ## Sort reports of each file's part into lines printed, and decide exit code: rewrite of group
-  ##   `auto`, finding left of `manual`, and fence, debug output, pass that resolved none and
-  ##   each failure of prover of `note`, through renderer in form asked (STYLE.md §3).
+  ##     `auto`, finding left of `manual`, and fence, debug output, pass that resolved none and
+  ##     each failure of prover of `note`, through renderer in form asked (STYLE.md §3).
   ##   Line form prints rewrite and unsettled file on one line each, each other finding on one
-  ##     line, then sentence of terminal form, as tool reads it (#1139). Terminal form prints
-  ##     rewrites as rows, `fixed` after run that writes them, then unsettled files, then block of
-  ##     each other finding, blank line before each, then table and sentence (`renderTally`,
-  ##     #1127).
+  ##       line, then sentence of terminal form, as tool reads it (#1139). Terminal form prints
+  ##       rewrites as rows, `fixed` after run that writes them, then unsettled files, then block of
+  ##       each other finding, blank line before each, then table and sentence (`renderTally`,
+  ##       #1127).
   var
     fixed, left, held: seq[Report]
     unsettled: seq[string]
@@ -632,7 +636,7 @@ func nimblesFormatting(
   files: openArray[(string, string)], nimbles: Table[string, string]
 ): seq[string] =
   ## Read nimble file of each package whose file of run declares `formatValue`, as `nimbles` holds
-  ##   it; empty name stands for files with no nimble file above.
+  ##     it; empty name stands for files with no nimble file above.
   for (path, source) in files:
     if path.dialect.isSome and source.isDeclaringFormatValue: result.add nimbles.getOrDefault(path)
 
@@ -641,7 +645,7 @@ func constantsPackage(
   files: openArray[(string, string)], nimbles: Table[string, string]
 ): Table[string, seq[string]] =
   ## Read constants each module of run exports, by nimble file of its package as `nimbles` holds
-  ##   it; empty name stands for files with no nimble file above.
+  ##     it; empty name stands for files with no nimble file above.
   for (path, source) in files:
     if path.dialect == some(Dialect.Module):
       result.mgetOrPut(nimbles.getOrDefault(path), @[]).add source.constantsExported
@@ -651,7 +655,7 @@ func nimblesConfigurations(
   files: openArray[(string, string)], nimbles: Table[string, string]
 ): Table[string, Configurations] =
   ## Read defaults of configurations of each package from its modules of run, by nimble file as
-  ##   `nimbles` holds it; empty name stands for files with no nimble file above.
+  ##     `nimbles` holds it; empty name stands for files with no nimble file above.
   var sources: Table[string, seq[string]]
   for (path, source) in files:
     if path.dialect != some(Dialect.Module): continue
@@ -665,8 +669,8 @@ func namesByPackage(
   libraries: Table[string, seq[string]];
 ): Table[string, NamesPackage] =
   ## Read names of each package from its modules of run, and aliases of library it builds on too
-  ##   (`libraries`), by nimble file as `nimbles` holds it; empty name stands for files with no
-  ##   nimble file above, which read as one package.
+  ##     (`libraries`), by nimble file as `nimbles` holds it; empty name stands for files with no
+  ##     nimble file above, which read as one package.
   var sources: Table[string, seq[string]]
   for (path, source) in files:
     if path.dialect != some(Dialect.Module): continue
@@ -693,19 +697,21 @@ func outcome*(
   rules = RULES_LIBRARY,
 ): Outcome =
   ## Fix each file of Nim dialect, as path and text, and decide what run writes and prints;
-  ##   file `locked` names, or of no dialect, is passed over. Fixers read each path whole from
-  ##   directory it is named from (`toAbsolute`). Parentheses go where `proofs` prove them, and
-  ##   each source no answer reaches is in `Outcome.asked`, source as given too where fence
-  ##   holds lines, since note of fence reads it. Failure of prover prints as note.
+  ##     file `locked` names, or of no dialect, is passed over. Fixers read each path whole from
+  ##     directory it is named from (`toAbsolute`). Parentheses go where `proofs` prove them, and
+  ##     each source no answer reaches is in `Outcome.asked`, source as given too where fence
+  ##     holds lines, since note of fence reads it. Failure of prover prints as note.
   ##   Conversion goes where answer of semantic pass for path settles it (`resolveConversions`), and
-  ##   rename where its plan writes path (`planRenames`). Marker goes where `uses` of path ask it
-  ##   (`resolveMarkers`), and `func` where `pures` of path prove it (`resolvePures`).
+  ##       rename where its plan writes path (`planRenames`).
+  ##   Marker goes where `uses` of path ask it (`resolveMarkers`), and `func` where `pures` of path
+  ##       prove it (`resolvePures`).
   ##   Rules of tests, stubs and umbrella read nimble file nearest each path, as `nimbles` holds
-  ##   it by path as named (`nimblesNearest`); path it lacks has none above. Branch on what build
-  ##   fixes reads constants each module of run exports, by that nimble file (`constantsPackage`),
-  ##   and configuration blocks read defaults of package by it too (`nimblesConfigurations`).
+  ##       it by path as named (`nimblesNearest`); path it lacks has none above.
+  ##   Branch on what build fixes reads constants each module of run exports, by that nimble file
+  ##       (`constantsPackage`), and configuration blocks read defaults of package by it too
+  ##       (`nimblesConfigurations`).
   ##   Name cut, landmark alias and calls of constructor read names of package by it as well,
-  ##   and aliases of library it builds on, as `libraries` holds its modules (`namesByPackage`).
+  ##       and aliases of library it builds on, as `libraries` holds its modules (`namesByPackage`).
   ##   Each rule `rules` leaves out writes and prints nothing, and its fact stays unread (`part`).
   let
     formatting = files.nimblesFormatting(nimbles)
@@ -752,13 +758,13 @@ proc outcomeProven*(
   rules = RULES_LIBRARY,
 ): Outcome =
   ## Fix files as `outcome` does, ask prover of each batch what its files asked, and fix again
-  ##   each file that asked, at most `ASKS_MAX` times; prover that fails is asked no more, and
-  ##   its failure prints as note, one for each batch. Each batch holds answers of its own,
-  ##   since two compilers can read one source otherwise. File that asked nothing read only
-  ##   sources answered, and answer once held never changes, so fixing it again would give
-  ##   same part.
+  ##     each file that asked, at most `ASKS_MAX` times; prover that fails is asked no more, and
+  ##     its failure prints as note, one for each batch. Each batch holds answers of its own,
+  ##     since two compilers can read one source otherwise. File that asked nothing read only
+  ##     sources answered, and answer once held never changes, so fixing it again would give
+  ##     same part.
   ##   Each fix runs on threads of pool (`pools.nim`), and parts keep order of files, as one
-  ##     loop gives them; proofs change only between runs of pool, in caller.
+  ##       loop gives them; proofs change only between runs of pool, in caller.
   let
     read = files.filterIt(it[0].dialect.isSome and it[0] notin locked)
     formatting = files.nimblesFormatting(nimbles)
@@ -849,9 +855,9 @@ proc pinning(directory: string, seen: var Table[string, Pinning]): Pinning =
 
 proc nimblesNearest(paths: openArray[string], directory: string): Table[string, string] =
   ## Read nimble file nearest each path, at or above its directory, keyed by path as named, each
-  ##   read whole (`toAbsolute`); path with none above, or under directory holding several,
-  ##   which nimble refuses, takes none. Lookup reads file system, so it stays here, and chain
-  ##   takes its answer.
+  ##     read whole (`toAbsolute`); path with none above, or under directory holding several,
+  ##     which nimble refuses, takes none. Lookup reads file system, so it stays here, and chain
+  ##     takes its answer.
   var seen = initTable[string, Pinning]()
   for path in paths:
     let nimble = pinning(path.toAbsolute(directory).parentDir, seen).nimble
@@ -862,11 +868,11 @@ proc groupByCompiler*(
   paths: openArray[string]; nim, directory: string; provers: ProversPin
 ): seq[Batch] =
   ## Group files by compiler proving their groups: one `nim` names, for every file; else
-  ##   compiler of pin of nearest nimble file at or above directory of file, one batch for each
-  ##   pin, `provers` giving its prover; else `nim` on `PATH`. Directory holding several nimble
-  ##   files trusts no pin, so its files take prover answering none, with note naming it.
+  ##     compiler of pin of nearest nimble file at or above directory of file, one batch for each
+  ##     pin, `provers` giving its prover; else `nim` on `PATH`. Directory holding several nimble
+  ##     files trusts no pin, so its files take prover answering none, with note naming it.
   ##   Paths read from directory they are named from (`toAbsolute`); batch keeps order of first
-  ##   path.
+  ##       path.
   if nim.len > 0: return @[Batch(paths: @paths, prover: proverCompiler(nim))]
   var
     keys: seq[string]
@@ -897,9 +903,9 @@ proc groupByCompiler*(
 
 func listing*(directory, output: string; code: int): tuple[files: seq[string], refusal: string] =
   ## Read Nim files git lists under directory, sorted, from output and exit code of `git ls-files
-  ##   -z` run there; refusal says why directory names none, and is empty where it names some.
+  ##     -z` run there; refusal says why directory names none, and is empty where it names some.
   ##   Each path reads with separator `/` (`slashed`), as git lists it, so output of one tree is
-  ##   same on every platform.
+  ##       same on every platform.
   if code != 0:
     result.refusal = "Directory lies outside git work tree, so git lists no file under it; got `" &
         directory & "`."
@@ -913,9 +919,9 @@ func listing*(directory, output: string; code: int): tuple[files: seq[string], r
 
 func isConverted*(record, autocrlf: string): bool =
   ## Decide from one record of `git ls-files --eol`, and value of `core.autocrlf`, whether
-  ##   checkout wrote CRLF that commit turns back into LF: worktree holds CRLF, index holds LF
-  ##   or no file yet, and git normalizes file, by `core.autocrlf` or by `text` or `eol`
-  ##   attribute, which `-text` overrides.
+  ##     checkout wrote CRLF that commit turns back into LF: worktree holds CRLF, index holds LF
+  ##     or no file yet, and git normalizes file, by `core.autocrlf` or by `text` or `eol`
+  ##     attribute, which `-text` overrides.
   let
     info = record.split('\t')[0]
     at = info.find("attr/")
@@ -946,16 +952,16 @@ proc runGit*(
   directory: string, arguments: openArray[string]
 ): tuple[output, failure: string, code: int] =
   ## Run git in directory as direct process with argument list, never through shell, and read
-  ##   stdout and stderr apart: output, what git says on stderr, and exit code.
+  ##     stdout and stderr apart: output, what git says on stderr, and exit code.
   ##   Git ends warning on stderr in newline rather than NUL, so stream carrying both would glue
-  ##     warning to first field of `-z` output.
+  ##       warning to first field of `-z` output.
   ##   Umbrella exports none of command line, so audit reaches this proc here, and reads trees
-  ##     and commits through it too (`tree.nim`, `merge.nim`, `sections_kept.nim`, `schemas.nim`,
-  ##     `dependencies.nim`).
+  ##       and commits through it too (`tree.nim`, `merge.nim`, `sections_kept.nim`, `schemas.nim`,
+  ##       `dependencies.nim`).
   ##   Both pipes are drained before exit is waited on, since child blocks where pipe fills.
   ##   Git is external concern Article II.8 admits here: it alone lists files repository holds,
-  ##     and conversion of line endings checkout made (`PROVENANCE.md`, Git). `SYSTEM_KOCH` of
-  ##     audit declares it.
+  ##       and conversion of line endings checkout made (`PROVENANCE.md`, Git). `SYSTEM_KOCH` of
+  ##       audit declares it.
   let process = startProcess(
     "git",
     args = @["-C", directory] & @arguments,
@@ -969,14 +975,14 @@ proc runGit*(
 
 proc listed*(directory: string): tuple[files: seq[string], refusal: string] =
   ## Read Nim files git lists under directory, sorted, or why it names none; what git writes on
-  ##   stderr never reaches path (`runGit`).
+  ##     stderr never reaches path (`runGit`).
   let (output, _, code) = runGit(directory, ["ls-files", "-z"])
   listing(directory, output, code)
 
 
 proc converted*(paths: openArray[string]): HashSet[string] =
   ## Read each path whose checkout wrote CRLF that commit turns back into LF (`isConverted`),
-  ##   asking git once in each directory; path git knows nothing of is read as written.
+  ##     asking git once in each directory; path git knows nothing of is read as written.
   var groups: seq[(string, seq[string])]
   for path in paths:
     let directory = path.parentDir
@@ -1003,7 +1009,7 @@ proc converted*(paths: openArray[string]): HashSet[string] =
 
 proc project(directory: string): string =
   ## Read nearest directory at or above directory holding nimble file, whose configuration
-  ##   compile of file there reads; directory itself where none stands above.
+  ##     compile of file there reads; directory itself where none stands above.
   var at = directory
   while true:
     for kind, path in walkDir(at):
@@ -1019,8 +1025,8 @@ proc bin(
   absolute, nim: string; seen: var Table[string, Pinning]; toolchains: var Toolchains
 ): tuple[bin, reason: string] =
   ## Read toolchain semantic pass of file at absolute path takes: one `--nim` names, else that of
-  ##   pin of nearest nimble file, as parser's is (`groupByCompiler`), else `nim` on `PATH`,
-  ##   named by empty `bin`; reason says why none serves.
+  ##     pin of nearest nimble file, as parser's is (`groupByCompiler`), else `nim` on `PATH`,
+  ##     named by empty `bin`; reason says why none serves.
   if nim.len > 0: return (nim.parentDir, "")
   let pinning = pinning(absolute.parentDir, seen)
   if pinning.refusal.len > 0:
@@ -1033,7 +1039,7 @@ proc bin(
 
 proc filesListed(project: string, listings: var Listings): seq[(string, string)] =
   ## Read path, relative to project, and text of each Nim file git lists under project, once in
-  ##   run (`Listings`).
+  ##     run (`Listings`).
   if project notin listings.files:
     let (listed, _) = project.listed
     listings.files[project] = listed.mapIt((it.relativePath(project, '/'), readFile(it)))
@@ -1047,10 +1053,10 @@ proc resolveConversions*(
   listings: var Listings;
 ): Table[string, Answer] =
   ## Resolve, through semantic pass, each file of Nim dialect holding type conversion candidate
-  ##   (`queryConversion`), keyed by path as named; file holding none is asked nothing. Pass
-  ##   runs in project of file, nearest directory holding nimble file, and reads includer
-  ##   among Nim files git lists there, as run lists them (`Listings`), with toolchain `bin`
-  ##   gives. Toolchain none serves answers file unresolved, with reason.
+  ##     (`queryConversion`), keyed by path as named; file holding none is asked nothing. Pass
+  ##     runs in project of file, nearest directory holding nimble file, and reads includer
+  ##     among Nim files git lists there, as run lists them (`Listings`), with toolchain `bin`
+  ##     gives. Toolchain none serves answers file unresolved, with reason.
   var
     requests: seq[Request]
     keys: seq[string]
@@ -1089,7 +1095,7 @@ proc scopeProject(
   project: string, files: openArray[(string, string)], directory: string, listings: var Listings
 ): seq[(string, string)] =
   ## Read path, relative to project, and text of each Nim file git lists under project, each
-  ##   file named in place of its listed text, and named file git does not list beside them.
+  ##     file named in place of its listed text, and named file git does not list beside them.
   var named = initTable[string, string]()
   for (path, source) in files:
     let absolute = path.toAbsolute(directory)
@@ -1102,7 +1108,7 @@ proc scopeProject(
 
 proc asked(job: JobAsked): AnswerAsked =
   ## Answer one call marker pass asks before it confirms, so thread of pool runs it: run of
-  ##   `nimsuggest` (`ran`), or check of module with hints, as `checkedBackend` does.
+  ##     `nimsuggest` (`ran`), or check of module with hints, as `checkedBackend` does.
   if not job.is_check: return AnswerAsked(written: job.run.ran)
   let hints = job.hints
   AnswerAsked(checked: checkedBackend(hints.text, hints.directory, hints.nim, [], true)[0])
@@ -1110,7 +1116,7 @@ proc asked(job: JobAsked): AnswerAsked =
 
 proc indexAlike(runs: var seq[Run], run: Run): int =
   ## Read index of run alike run among runs (`isAlike`), adding it where none is, so pool starts
-  ##   each process once.
+  ##     each process once.
   for k, other in runs:
     if other.isAlike(run): return k
   runs.add run
@@ -1127,7 +1133,7 @@ func indexSame[T](jobs: var seq[T], job: T): int =
 
 proc reached(job: JobMarkers): seq[(int, int)] =
   ## Answer each import of `sites` importer needs all same: importer checks clean with it, and
-  ##   not without it; none where importer checks clean on no backend.
+  ##     not without it; none where importer checks clean on no backend.
   let (before, defines) =
     checkedBackend(job.prefix & job.text & job.suffix, job.folder, job.nim, [])
   if not before.is_clean: return
@@ -1153,26 +1159,27 @@ proc resolveMarkers*(
   listings: var Listings;
 ): Table[string, Uses] =
   ## Resolve, through semantic pass, uses of private symbols and `{.all.}` imports of modules
-  ##   files name, keyed by path as named. Pass reads every Nim file git lists in project of
-  ##   file, nearest directory holding nimble file, as run lists them (`Listings`), and asks each
-  ##   module some file there opens with `{.all.}` in entry of that file, with toolchain `bin`
-  ##   gives, as project alone compiles it, since command line names no define (`symbols.nim`).
+  ##     files name, keyed by path as named. Pass reads every Nim file git lists in project of
+  ##     file, nearest directory holding nimble file, as run lists them (`Listings`), and asks each
+  ##     module some file there opens with `{.all.}` in entry of that file, with toolchain `bin`
+  ##     gives, as project alone compiles it, since command line names no define (`symbols.nim`).
   ##   Each module opened checks with hints, so symbol compiler hints none of is used by module,
-  ##   as Q2 reads it. Each `{.all.}` pass finds reaching nothing must check clean without it too,
-  ##   else it reaches what pass cannot read, as symbol template declares; file checking clean on
-  ##   no backend confirms nothing.
+  ##       as Q2 reads it.
+  ##   Each `{.all.}` pass finds reaching nothing must check clean without it too, else it reaches
+  ##       what pass cannot read, as symbol template declares.
+  ##     File checking clean on no backend confirms nothing.
   ##   `koch fix` reads uses through it too (`fixes.nim` of `curator/audit`), so both read alike.
   ##   Pool takes each call whose inputs stand ready, across projects (`pools.nim`): runs of
-  ##     `nimsuggest` of each importer and checks of each module with hints at once, since
-  ##     neither reads other, then confirmation of each importer, whose own checks run in turn.
+  ##       `nimsuggest` of each importer and checks of each module with hints at once, since
+  ##       neither reads other, then confirmation of each importer, whose own checks run in turn.
   ##     Call two projects ask alike runs once, and each reads its answer: check by its text,
-  ##     folder and compiler, and run of `nimsuggest` by its toolchain, entry and commands, in
-  ##     one folder, or two where no configuration file stands at or above entry (`isAlike`).
+  ##         folder and compiler, and run of `nimsuggest` by its toolchain, entry and commands, in
+  ##         one folder, or two where no configuration file stands at or above entry (`isAlike`).
   ##     Answers keep order of loop.
   ##     Importer whose every import reaches symbol checks nothing, since its check would
-  ##     confirm nothing.
+  ##         confirm nothing.
   ##   Cost: confirmation waits on every run and check of every project, while its own may end
-  ##     earlier; pass confirms few imports, and on PGA library at `7ef9f4db` none.
+  ##       earlier; pass confirms few imports, and on PGA library at `7ef9f4db` none.
   var
     seen = initTable[string, Pinning]()
     gathered = initTable[string, Table[string, Uses]]()  # Uses of each file, by project.
@@ -1225,7 +1232,7 @@ proc resolveMarkers*(
     asking.add one
 
   # Run every run and check of every project at once, then read uses of each project from its
-  #   answers, and hints compiler gives of each module, as it confirms which symbol it never uses.
+  #     answers, and hints compiler gives of each module, as it confirms which symbol it never uses.
   let answers = (
     runs.mapIt(JobAsked(is_check: false, run: it)) &
     checks.mapIt(JobAsked(is_check: true, hints: it))
@@ -1273,22 +1280,22 @@ proc resolvePures*(
   listings: var Listings;
 ): Table[string, Pures] =
   ## Prove, through compiler, each `proc` of modules files name that checks as `func`, and each
-  ##   `func` whose parameter type points, which stays `proc` (`isPointingAsked`), keyed by
-  ##   path as named. Candidates read across every Nim file git lists in project of file,
-  ##   nearest directory holding nimble file, as run lists them (`Listings`); each proves in its
-  ##   own directory, with toolchain `bin` gives, as project alone compiles it, since command
-  ##   line names no define (`symbols.nim`). Included file proves inside text of file including
-  ##   it.
+  ##     `func` whose parameter type points, which stays `proc` (`isPointingAsked`), keyed by
+  ##     path as named. Candidates read across every Nim file git lists in project of file,
+  ##     nearest directory holding nimble file, as run lists them (`Listings`); each proves in its
+  ##     own directory, with toolchain `bin` gives, as project alone compiles it, since command
+  ##     line names no define (`symbols.nim`). Included file proves inside text of file including
+  ##     it.
   ##   `koch fix` proves through it too (`fixes.nim` of `curator/audit`), so both prove alike.
   ##   Each file proves on thread of pool (`pools.nim`), and table takes answers in order of
-  ##     files, as loop proving one after another would give them.
+  ##       files, as loop proving one after another would give them.
   var
     seen = initTable[string, Pinning]()
     found = initTable[string, (seq[(string, string)], Table[string, seq[(int, int)]])]()
     jobs: seq[JobPure]
     placed: seq[(string, Pures, int)]
       # Path of each answer in order of files, with answer known before compiler, else index of
-      #   its job.
+      #     its job.
   for (path, source) in files:
     if path.dialect != some(Dialect.Module): continue
     let
@@ -1330,18 +1337,18 @@ proc planRenames*(
   rules = RULES_LIBRARY;
 ): seq[Plan] =
   ## Plan each rename case of name's kind (V.1, V.11), coined abbreviation (V.6) or name cut
-  ##   (V.2) asks in files of Nim dialect, as `names.nim` and `cuts.nim` read it with jargon alone
-  ##   exempt, since knoller reads no glossary; one rename settles each rule declaration breaks.
+  ##     (V.2) asks in files of Nim dialect, as `names.nim` and `cuts.nim` read it with jargon alone
+  ##     exempt, since knoller reads no glossary; one rename settles each rule declaration breaks.
   ##   Name cut reads names of package of each file, by nimble file as `nimbles` holds it.
   ##   Rename reads every Nim file git lists in project of declaring file, nearest directory
-  ##   holding nimble file, as run lists them (`Listings`), and is refused where it would write
-  ##   file not named (D2 of #558); local binding reads its own file alone. Plan's paths are
-  ##   paths as named.
+  ##       holding nimble file, as run lists them (`Listings`), and is refused where it would write
+  ##       file not named (D2 of #558); local binding reads its own file alone. Plan's paths are
+  ##       paths as named.
   ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason and
-  ##   its clash, and so is rename text refuses where pass would refuse it for that reason
-  ##   (`planText`), before reason toolchain gives.
+  ##       its clash, and so is rename text refuses where pass would refuse it for that reason
+  ##       (`planText`), before reason toolchain gives.
   ##   Pool runs what every other rename asks at once (`pools.nim`), each run alike once
-  ##     (`isAlike`), and each rename reads answers of its own queries; plans keep order of loop.
+  ##       (`isAlike`), and each rename reads answers of its own queries; plans keep order of loop.
   ##   Rule `rules` leaves out asks no rename, so case rename joins no cut where cut is left out.
   var
     seen = initTable[string, Pinning]()
@@ -1459,7 +1466,7 @@ proc locked(paths: openArray[string]): seq[string] =
 
 func pathConfigured(line: string): string =
   ## Read directory line of `nim.cfg` adds to search path: `--path:"x"`, `-p:x` or `path = "x"`;
-  ##   empty where line adds none.
+  ##     empty where line adds none.
   let text = line.strip
   for opening in ["--path", "-p", "path"]:
     if not text.startsWith(opening): continue
@@ -1470,8 +1477,8 @@ func pathConfigured(line: string): string =
 
 proc modulesLibrary*(nimbles: Table[string, string]): Table[string, seq[string]] =
   ## Read source of each module of library each package builds on, under each directory `nim.cfg`
-  ##   beside its nimble file adds to search path, by nimble file as `nimbles` holds it; path
-  ##   holding variable, or naming no directory, reads none, as library not restored does.
+  ##     beside its nimble file adds to search path, by nimble file as `nimbles` holds it; path
+  ##     holding variable, or naming no directory, reads none, as library not restored does.
   ##   `koch fix` reads library through it too (`fixes.nim` of `curator/audit`).
   for nimble in toSeq(nimbles.values).deduplicate:
     let
@@ -1516,9 +1523,9 @@ proc main*(): int =
   paths = paths.deduplicate
 
   # Resolve conversion candidates, uses of private symbols and pure routines, read nimble file
-  #   nearest each file, plan renames, group files by compiler proving their groups, then fix
-  #   them, each batch asking its own; library each package builds on gives aliases of its
-  #   landmarks. Pass of rule run skips never runs, so it asks no compiler.
+  #     nearest each file, plan renames, group files by compiler proving their groups, then fix
+  #     them, each batch asking its own; library each package builds on gives aliases of its
+  #     landmarks. Pass of rule run skips never runs, so it asks no compiler.
   var
     toolchains = initToolchains()
     listings = Listings()

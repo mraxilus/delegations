@@ -1,6 +1,6 @@
 ## Replicate command form of `commands.nim` header: dotted call statement whose one argument is
-##   call or parenthesised expression drops its double bracket; every other call stays, and fix
-##   changes nothing second time.
+##     call or parenthesised expression drops its double bracket; every other call stays, and fix
+##     changes nothing second time.
 
 {.experimental: "strictFuncs".}
 

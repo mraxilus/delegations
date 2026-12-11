@@ -12,12 +12,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, sequtils, unittest]
+import std/[math, options, random, sequtils, unittest]
 
 import ../../src/dance_ontology/draw/[body, geometry, route]
 
 
 const
+  SAMPLES_WIND = 1000  ## Count winds round trip law of radians draws, seeded.
+  SAMPLES_LENGTH = 1000  ## Count pairs of lengths law of metres reckons with, seeded.
   STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
   POINT_COUNT = 33  ## Count points in it, which is `ROUTE_COUNT`.
 
@@ -218,6 +220,92 @@ suite "Internal: Angles of the drawing":
     let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
     check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
     check compiles(wound(a, b, b, 30'deg, 180'deg))
+
+
+
+suite "Internal: Angles of the simulation":
+  test "an angle in radians compares only through tolerance, at scale of whole round":
+    # Article IV.5: computed angle carries rounding, so exact `==` fails at build time.
+    #   Facing is taken modulo round, so floor of tolerance is whole round: 2π, as `Degrees` 360.
+    #   Each angle stands half or twice tolerance off bound, since rounding decides there.
+    #   Calls that compile stand beside each refusal, so refusal is of operation, and not of call.
+    let edge = TOLERANCE_ABS * TAU
+    check not compiles(Radians(PI) == Radians(PI)) and not compiles(Radians(PI) + 1.0)
+    check compiles(Radians(PI) =~ Radians(PI)) and compiles(Radians(PI) + Radians(1.0))
+    check Radians(0.5 * edge) =~ Radians(0.0) and not (Radians(2 * edge) =~ Radians(0.0))
+    check Radians(PI + 0.5 * edge) =~ Radians(PI) and not (Radians(PI + 2 * edge) =~ Radians(PI))
+    for far in [10.0 * TAU, -100.0 * TAU]:
+      let scaled = TOLERANCE_ABS * abs(far)
+      check Radians(far + 0.5 * scaled) =~ Radians(far)
+      check not (Radians(far + 2 * scaled) =~ Radians(far))
+
+
+  test "an angle in radians crosses to degrees and turns and back, as simulation reckoned it":
+    # Article IV.2: simulation turns by radians, its tables give degrees, and couple wind in turns.
+    #   So each crosses by name alone.
+    #   `toRadians` keeps simulation's arithmetic to last bit: `x * PI / 180.0`, `2.0 * PI * wind`.
+    #     Planner is chaotic, so that bit is expected to move its path, unmeasured.
+    #   Trap: `degToRad` rounds 6 degrees one bit off it.
+    check not compiles(sin(30'deg)) and not compiles(sin(0.25'turns))
+    check compiles(sin(Radians(PI))) and compiles(sin(toRadians(30'deg)))
+    check not compiles(toRadians(30.0)) and not compiles(Radians(PI) =~ 180'deg)
+    check float(toRadians(6'deg)) == 6.0 * PI / 180.0  # Exact: simulation's arithmetic.
+    check float(toRadians(6'deg)) != degToRad(6.0)  # Trap: one bit off.
+    for whole in -720..720:
+      let angle = Degrees(float(whole))
+      check float(toRadians(angle)) == float(whole) * PI / 180.0  # Exact: simulation's arithmetic.
+      check toDegrees(toRadians(angle)) =~ angle
+      check toRadians(turns(angle)) =~ toRadians(angle)
+      check toTurns(toRadians(angle)) =~ turns(angle)
+    var random = initRand(29)
+    for _ in 0..<SAMPLES_WIND:
+      let wind = Turns(random.rand(-4.0..4.0))
+      check float(toRadians(wind)) == 2.0 * PI * float(wind)  # Exact: simulation's arithmetic.
+      check toTurns(toRadians(wind)) =~ wind
+      check toRadians(degrees(wind)) =~ toRadians(wind)
+      check toDegrees(toRadians(wind)) =~ degrees(wind)
+
+
+
+suite "Internal: Lengths of the simulation":
+  test "a length in metres compares only through tolerance, with floor of one metre":
+    # Article IV.5: computed length carries rounding, so exact `==` fails at build time.
+    #   Floor of tolerance is one metre, as plain floats take it (STYLE.md §4).
+    #   Each length stands half or twice tolerance off bound, since rounding decides there.
+    #   Calls that compile stand beside each refusal, so refusal is of operation, and not of call.
+    let edge = TOLERANCE_ABS
+    check not compiles(Metres(1.0) == Metres(1.0)) and not compiles(Metres(1.0) + 1.0)
+    check compiles(Metres(1.0) =~ Metres(1.0)) and compiles(Metres(1.0) + Metres(1.0))
+    check not compiles(Metres(1.0) + Radians(1.0)) and not compiles(Metres(1.0) =~ 1'turns)
+    check Metres(0.5 * edge) =~ Metres(0.0) and not (Metres(2 * edge) =~ Metres(0.0))
+    check Metres(1.0 + 0.5 * edge) =~ Metres(1.0) and not (Metres(1.0 + 2 * edge) =~ Metres(1.0))
+    for far in [10.0, -100.0]:
+      let scaled = TOLERANCE_ABS * abs(far)
+      check Metres(far + 0.5 * scaled) =~ Metres(far)
+      check not (Metres(far + 2 * scaled) =~ Metres(far))
+
+
+  test "a length in metres keeps the arithmetic the simulation reckoned it with as plain float":
+    # Article IV.2: length crosses to plain float and back by conversion alone, and each operation
+    #   on metres is float's own, so recording simulation writes moves by no bit.
+    #   Ratio of two lengths is plain number, and only number scales or divides length.
+    check not compiles(Metres(1.0) * Metres(1.0)) and not compiles(Metres(1.0) * 2.0)
+    check compiles(2.0 * Metres(1.0)) and compiles(Metres(1.0) / 2.0)
+    check Metres(1.0) / Metres(4.0) =~ 0.25
+    var random = initRand(31)
+    for _ in 0..<SAMPLES_LENGTH:
+      let (a, b, by) = (random.rand(-3.0..3.0), random.rand(0.01..3.0), random.rand(-4.0..4.0))
+      check float(Metres(a)) == a  # Exact: conversion alone.
+      check float(Metres(a) + Metres(b)) == a + b  # Exact: float's arithmetic.
+      check float(Metres(a) - Metres(b)) == a - b  # Exact: float's arithmetic.
+      check float(by * Metres(a)) == by * a  # Exact: float's arithmetic.
+      check float(Metres(a) / b) == a / b  # Exact: float's arithmetic.
+      check Metres(a) / Metres(b) == a / b  # Exact: float's arithmetic.
+      check float(min(Metres(a), Metres(b))) == min(a, b)  # Exact: float's arithmetic.
+      check float(max(Metres(a), Metres(b))) == max(a, b)  # Exact: float's arithmetic.
+      check float(abs(Metres(a))) == abs(a) and float(-Metres(a)) == -a  # Exact: sign alone.
+      check (Metres(a) < Metres(b)) == (a < b) and (Metres(a) <= Metres(b)) == (a <= b)
+      check $Metres(a) == $a
 
 
 

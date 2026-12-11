@@ -1,45 +1,46 @@
 ## Enforce how message echoes each value in backticks, ``"…; got `{value}`."`` (Article IV.4), and
-##   that interpolated string takes each value in braces (STYLE.md §3); fix both (`koch fix`).
+##     that interpolated string takes each value in braces (STYLE.md §3); fix both (`koch fix`).
 ##   Message is concatenation of literals and operands joined by `&`, one literal of which holds
-##     `; got `. Literal is plain, long, raw (`r"…"`), or interpolated (`&"…"`, `fmt"…"`).
+##       `; got `. Literal is plain, long, raw (`r"…"`), or interpolated (`&"…"`, `fmt"…"`).
 ##     Tail runs from `got` to concatenation's end, across lines that `&` ends.
 ##   Value is interpolation `{…}` of interpolated literal, `{{` aside, or operand that is no
-##     literal (`$count`, `name`). It stands in backticks where span that backticks of message
-##     open holds it, as message renders, counted from `got`, where earlier spans closed: so
-##     `` `{width}x{height}` `` and `` `git " & sub & "` `` hold. Every value of tail is held so.
+##       literal (`$count`, `name`). It stands in backticks where span that backticks of message
+##       open holds it, as message renders, counted from `got`, where earlier spans closed: so
+##       `` `{width}x{height}` `` and `` `git " & sub & "` `` hold. Every value of tail is held so.
 ##   Tail echoing no value ends on word (`got none.`, `got CRLF.`), and is no finding: message
-##     then says what it got.
+##       then says what it got.
 ##   Fixer inserts backtick into literal on each side of bare value: around interpolation, at
-##     end of literal before operand, and at start of literal after it. Test asserting old
-##     text of message changes with it where it builds that text same way.
+##       end of literal before operand, and at start of literal after it. Test asserting old
+##       text of message changes with it where it builds that text same way.
 ##   Operand ending concatenation has no literal after it, so fixer gives message fixed shape:
-##     backtick at end of literal before it, and `& "`."` after it, so message ends on its
-##     value. Shape needs value whose every operator binds tighter than `&`: one binding as
-##     loose or looser (`"got " & a == b`) would take appended literal into another operand,
-##     so it stays, finding and all.
+##       backtick at end of literal before it, and `& "`."` after it, so message ends on its
+##       value. Shape needs value whose every operator binds tighter than `&`: one binding as
+##       loose or looser (`"got " & a == b`) would take appended literal into another operand,
+##       so it stays, finding and all.
 ##   Checks and fixer share one reading (`tails`), so each rule is written once (Article II.1).
 ##   Each value of message stands in backticks, wherever it stands, as Architect ruled on rule 6
-##     of #443 (`checkEchoes`): message is argument of call that takes one (`CALLS_MESSAGE`), or
-##     value of pragma (`PRAGMAS_MESSAGE`) inside `{. .}`, where it holds literal. Value tail
-##     of message value reads takes no second report; value opening its claim, words after it,
-##     stays for hand.
+##       of #443 (`checkEchoes`): message is argument of call that takes one (`CALLS_MESSAGE`), or
+##       value of pragma (`PRAGMAS_MESSAGE`) inside `{. .}`, where it holds literal. Value tail
+##       of message value reads takes no second report; value opening its claim, words after it,
+##       stays for hand.
 ##   Interpolated string takes each value in braces, never by `&`, as Architect ruled on rule 21
-##     of #443 (`checkInterpolations`): concatenation holding interpolated literal and joining
-##     operand or literal to it by `&` reports, read by precedence (`segments`), split where
-##     operator binds looser than `&`. Fixer joins it into one literal: prefix of first
-##     interpolated literal kept, `$x` as `{x}`, text of plain literal with each brace doubled.
+##       of #443 (`checkInterpolations`): concatenation holding interpolated literal and joining
+##       operand or literal to it by `&` reports, read by precedence (`segments`), split where
+##       operator binds looser than `&`. Fixer joins it into one literal: prefix of first
+##       interpolated literal kept, `$x` as `{x}`, text of plain literal with each brace doubled.
 ##   Wrap of literals whose joined line would not fit `LINE_MAX`, by runes alone, passes (X.1).
 ##     Value holding quote, brace, backslash, backtick, line break or colon outside brackets,
-##     raw or long literal, escape kept literal reads otherwise, comment between operands, and
-##     join that would not fit stay for hand, report and all. Chain runs fixer only where project
-##     declares no `formatValue`, which interpolation calls in place of `$` (`chain.nim`).
+##         raw or long literal, escape kept literal reads otherwise, comment between operands, and
+##         join that would not fit stay for hand, report and all.
+##     Chain runs fixer only where project declares no `formatValue`, which interpolation calls in
+##         place of `$` (`chain.nim`).
 ##
 ##   Fixer is widener (`reports.nim`): off held line it writes backtick or shape that widens
-##     line past `LINE_MAX`, and chain wraps line after; on held line, as in its two-argument
-##     form, value whose backtick would widen narrow line stays, finding and all.
+##       line past `LINE_MAX`, and chain wraps line after; on held line, as in its two-argument
+##       form, value whose backtick would widen narrow line stays, finding and all.
 ##   Cost: scanner, never parser; format through `%` (`"$1" % [x]`) is unread.
 ##   Cost: `formatValue` of dependency is unread, and wrap holding value that would not fit
-##     stays whole, though join inside one of its lines would fit.
+##       stays whole, though join inside one of its lines would fit.
 
 {.experimental: "strictFuncs".}
 
@@ -97,7 +98,7 @@ const  #  TODO: Document.
     ## Give precedence of `&` (Nim manual, Operators), which each operator of shaped value exceeds.
   CHARS_UNREAD = {'"', '{', '}', '\\', '`', '\n'}
     ## List characters value cannot hold inside braces: each fails to compile there or reads
-    ##   otherwise.
+    ##     otherwise.
   ESCAPES_NUMERIC = {'x', 'u', 'U'} + Digits
     ## Escape letters whose character may spell brace, which interpolation then reads as value.
 
@@ -110,7 +111,7 @@ func content(t: Token, source: string): (int, int) =
 
 func pieceAt(tokens: openArray[Token], partners: openArray[int], k: int, source: string): Piece =
   ## Read operand opening at token `k`: literal, prefixed literal, or expression running to
-  ##   next `&` outside brackets, separator, closing bracket or line end `&` does not continue.
+  ##     next `&` outside brackets, separator, closing bracket or line end `&` does not continue.
   let t = tokens[k]
   if t.kind == KindToken.Text: return Piece(first: k, last: k, literal: k)
   if k + 1 < tokens.len and tokens[k + 1].kind == KindToken.Text and
@@ -145,7 +146,7 @@ func chainOn(
     while at < tokens.len and tokens[at].kind == KindToken.Comment: inc at
     if at + 1 >= tokens.len or tokens[at].spelling(source) != "&": break
     # Joining `&` stands on line its operand ends: Nim continues line binary operator ends,
-    #   never one it opens, so `&` opening line opens next statement, as `&"…"`.
+    #     never one it opens, so `&` opening line opens next statement, as `&"…"`.
     if tokens[at].line != tokens[last].lineLast(source): break
     var next = at + 1  # Comment after `&` that ends line stands before operand on next line.
     while next < tokens.len and tokens[next].kind == KindToken.Comment: inc next
@@ -172,7 +173,7 @@ func isShapeable(
   piece: Piece, tokens: openArray[Token], partners: openArray[int], source: string
 ): bool =
   ## Decide whether value may end message in shape: each operator of it binds tighter than `&`,
-  ##   so literal appended after it joins concatenation, never value.
+  ##     so literal appended after it joins concatenation, never value.
   elements(tokens, partners, piece.first, piece.last, source).allIt(
     it.kind in {KindElement.Operand, KindElement.Prefix} or
         (it.kind == KindElement.Binary and it.precedence > PRECEDENCE_CONCATENATION)
@@ -189,8 +190,8 @@ func valuesBare(
 ): seq[Value] =
   ## Read every bare value of chain past byte offset `tail`, with backticks or shape it lacks.
   ##   Backticks of literals are counted from tail, where every span of message before `got`
-  ##   has closed, interpolations aside; so value inside span another value or text opens
-  ##   (`` `{w}x{h}` ``) is held already.
+  ##       has closed, interpolations aside; so value inside span another value or text opens
+  ##       (`` `{w}x{h}` ``) is held already.
   var is_inside = false
   for p, piece in chain:
     if piece.literal < 0:
@@ -280,7 +281,7 @@ func checkMessages*(path, source: string): seq[Report] =
 
 func inserted(path, source: string; found: seq[Value]; held: Held; rule: Rule): Fix =
   ## Insert backticks or shape each value lacks; value whose insert would widen held line it
-  ##   lands on stays whole, with every other value of that line.
+  ##     lands on stays whole, with every other value of that line.
   var values = found.filterIt(it.inserts.len > 0)
   result.source = source
   if values.len == 0: return
@@ -324,7 +325,7 @@ func argument(
   tokens: openArray[Token]; partners: openArray[int]; k, index: int; source: string
 ): int =
   ## Read first token of argument `index` of call whose name is token `k`, in call form or in
-  ##   command form, over lines that comma ends; `-1` where call takes no such argument.
+  ##     command form, over lines that comma ends; `-1` where call takes no such argument.
   if k + 1 >= tokens.len: return -1
   let
     t = tokens[k]
@@ -364,7 +365,7 @@ func isInPragma(tokens: openArray[Token]; partners: openArray[int]; k: int; sour
 
 func messages(tokens: openArray[Token], partners: openArray[int], source: string): seq[seq[Piece]] =
   ## Read concatenation of each message: argument of call that takes message (`CALLS_MESSAGE`),
-  ##   or value of pragma (`PRAGMAS_MESSAGE`), where it holds literal.
+  ##     or value of pragma (`PRAGMAS_MESSAGE`), where it holds literal.
   for k, t in tokens:
     if t.kind != KindToken.Word: continue
     let name = t.spelling(source)
@@ -385,7 +386,7 @@ func opening(
   chain: seq[Piece], tokens: openArray[Token], source: string
 ): tuple[line, first: int, value, rest: string] =
   ## Read value that opens claim of message, with its line and byte, and text of its literal
-  ##   after it; empty value where message opens with text, or holds no text after value.
+  ##     after it; empty value where message opens with text, or holds no text after value.
   let head = chain[0]
   if head.literal < 0:
     if chain.len < 2 or chain[1].literal < 0: return
@@ -416,7 +417,7 @@ func echoes(
   source: string
 ): tuple[bare: seq[Value], opened: seq[tuple[line, first: int, value, rest: string]]] =
   ## Read each bare value of message that tail of message value does not read, and each value
-  ##   that opens claim of its message, with its line and byte and text after it.
+  ##     that opens claim of its message, with its line and byte and text after it.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -431,7 +432,7 @@ func echoes(
 
 func checkEchoes*(path, source: string): seq[Report] =
   ## Report bare value of message, before `got` or with none, and value that opens its claim of
-  ##   message, which stays for hand (IV.4).
+  ##     message, which stays for hand (IV.4).
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
   let (bare, opened) = source.echoes
   var found: seq[(int, int, Report)]
@@ -475,7 +476,7 @@ func fixEchoes*(path, source: string): Fix =
 
 func kindRun(run: seq[Element]; tokens: openArray[Token]; source: string): KindRun =
   ## Read what operand of concatenation is: interpolated or plain literal, value, or literal of
-  ##   other prefix, which one literal cannot hold alike.
+  ##     other prefix, which one literal cannot hold alike.
   let
     first = run[0].first
     last = run[^1].last
@@ -507,7 +508,7 @@ func joining(
   part: seq[Element]; tokens: openArray[Token]; partners: openArray[int]; source: string
 ): seq[Join] =
   ## Read concatenation one operand of looser operator spans, where it holds interpolated literal,
-  ##   with literal it joins into; none where no `&` joins it, or other operator of `&`'s level.
+  ##     with literal it joins into; none where no `&` joins it, or other operator of `&`'s level.
   var runs = @[newSeq[Element]()]
   for e in part:
     if e.kind == KindElement.Binary and e.precedence == PRECEDENCE_CONCATENATION:
@@ -586,7 +587,7 @@ func joining(
 
 func joins(source: string): seq[Join] =
   ## Read each concatenation joining operand or literal to interpolated literal by `&`, in each
-  ##   expression of each depth, split where operator binds looser than `&` (`precedence.nim`).
+  ##     expression of each depth, split where operator binds looser than `&` (`precedence.nim`).
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -602,7 +603,7 @@ func joins(source: string): seq[Join] =
 
 func isDeclaringFormatValue*(source: string): bool =
   ## Decide whether source declares routine `formatValue`, which interpolation calls in place of
-  ##   `$`, so join of value into literal could print it otherwise in its project.
+  ##     `$`, so join of value into literal could print it otherwise in its project.
   source.declarations.anyIt(
     it.kind == KindName.Routine and it.name.nimIdentNormalize == "formatValue".nimIdentNormalize
   )
@@ -627,7 +628,7 @@ func checkInterpolations*(path, source: string): seq[Report] =
 
 func fixInterpolations*(path, source: string): Fix =
   ## Join each concatenation into its one literal where it reads alike and joined line fits
-  ##   `LINE_MAX`; join of wrap removes lines it spans, and `origin` traces each line left.
+  ##     `LINE_MAX`; join of wrap removes lines it spans, and `origin` traces each line left.
   result.source = source
   var joins = source.joins.filterIt(it.text.len > 0).sortedByIt(it.first)
   if joins.len == 0: return

@@ -1,5 +1,6 @@
-## Name each measure of rotation this project keeps, so value of one unit cannot reach slot of
-##   another (Article IV.2), and compare computed angles through one tolerance (Article IV.5).
+## Name each measure of rotation and length this project keeps, so value of one unit cannot reach
+##     slot of another (Article IV.2), and compare computed angles and lengths through one tolerance
+##     (Article IV.5).
 ##
 ##   Half turn is grain of workbook, and quarter turn is grain facing needs.  Both were plain
 ##     `int`, so count of quarters passed where count of halves was meant reads twice as far, and
@@ -8,15 +9,27 @@
 ##     are only read, so they are granted their literal alone.
 ##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
 ##     Nim lets distinct type refuse no conversion.
-##   Drawing bears in degrees, and drawing, workbench and simulation wind in whole turns.
-##     `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact `==` on
-##     either fails at build time, since what each computes carries rounding: each compares
-##     through `=~`, or reaches its bound through `isAtLeast`.
-##   `degrees` and `turns` cross between two, with arithmetic each crossing had as plain float.
-##     `radians` reads wind as angle simulation faces by, i.e. 2π · wind, rounded once, since
-##       product with 2.0 is exact.
+##   Drawing bears in degrees, and simulation turns joints and bodies in radians.
+##   Drawing, workbench and simulation wind in whole turns.
+##   `Degrees`, `Radians` and `Turns` are distinct, so value of one read as other is refused.
+##   Exact `==` on each fails at build time, since what each computes carries rounding.
+##     Each compares through `=~`, or reaches its bound through `isAtLeast`.
+##   `degrees` and `turns` cross between degrees and turns, with arithmetic each had as float.
+##   `toRadians`, `toDegrees` and `toTurns` cross into radians and out, likewise.
+##     `toRadians` reads wind as 2π · wind, rounded once, since product with 2.0 is exact.
+##     `toRadians` reads degrees as `x * PI / 180.0`, as simulation wrote it by hand.
+##       Not through `degToRad`, which rounds x · (π / 180): last bit differs at 6 degrees.
+##       Planner is chaotic, so that bit is expected to move its path, unmeasured.
+##     Cost: `radians` and `fromRadians` of drawing round through `degToRad` and `radToDeg`.
+##       So one angle in degrees may cross to two radians one bit apart, one for each side.
 ##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
 ##     Nim lets distinct type refuse no conversion.
+##   Simulation measures each length in metres (`Metres`), so length in slot of angle or wind is
+##       refused, and exact `==` on two lengths fails at build time.
+##     Its `=~` takes floor of one metre, as `=~` of plain floats does (STYLE.md §4).
+##     Each operation keeps arithmetic simulation had as float, so no length moves by one bit.
+##       Held by `suites/test_route.nim` at `SAMPLES_LENGTH` seeded pairs, and by record's paths.
+##     Drawing keeps its own lengths as plain floats.
 ##   Tolerance is library's, since checks of pages compare computed angles through it, and
 ##     simulation and its rig viewer test their lengths, angles and turns through it.  Count of
 ##     decimal places comes from build, so one figure sets checks, simulation and tests alike.
@@ -49,7 +62,9 @@ const
 
 type
   Degrees* = distinct float  ## Define angle in degrees, as drawing measures bearing and wind.
+  Radians* = distinct float  ## Define angle in radians, as simulation turns joints and bodies.
   Turns* = distinct float  ## Define wind and twist in whole turns, as workbench counts them.
+  Metres* = distinct float  ## Define length in metres, as simulation measures bodies and stance.
   HalfTurns* = distinct int  ## Define count of rotation in half turns, grain workbook uses.
   QuarterTurns* = distinct int  ## Define count of rotation in quarter turns, grain facing needs.
 
@@ -134,6 +149,7 @@ func `-`*(a: Degrees): Degrees {.borrow.}
   ## Negate angle, since each side of body mirrors other.
 func `*`*(by: float, angle: Degrees): Degrees = Degrees(by * float(angle))
   ## Scale angle by ratio or sign, since frames of motion are fractions of whole.
+  ##   Trace of shoulder's edge halves its crossings with it too.
 func `/`*(a, b: Degrees): float = float(a) / float(b)
   ## Read ratio of two angles, since part of turn is fraction of whole.
 func `<`*(a, b: Degrees): bool {.borrow.}
@@ -196,5 +212,82 @@ func min*(a, b: Turns): Turns {.borrow.}
   ## Take nearer wind, since plan strides no further than turn left.
 func max*(a, b: Turns): Turns {.borrow.}
   ## Take further wind, since stance search keeps furthest turn carried.
-func radians*(amount: Turns): float {.inline.} = 2.0 * PI * float(amount)
-  ## Read wind in radians, since facing of simulation and `sin` take them.
+
+
+func toRadians*(angle: Degrees): Radians {.inline.} = Radians(float(angle) * PI / 180.0)
+  ## Read angle in degrees as radians, since tables of joints and shoulder's edge give degrees.
+func toDegrees*(angle: Radians): Degrees {.inline.} = Degrees(float(angle) * 180.0 / PI)
+  ## Read angle in radians as degrees, since report and shoulder's figure give degrees.
+func toRadians*(amount: Turns): Radians {.inline.} = Radians(2.0 * PI * float(amount))
+  ## Read wind as angle, since facing of simulation, and `sin`, take radians.
+func toTurns*(angle: Radians): Turns {.inline.} = Turns(float(angle) / (2.0 * PI))
+  ## Read angle as count of turns, since couple wind in turns.
+
+
+func `+`*(a, b: Radians): Radians {.borrow.}
+  ## Add two angles, since turn adds to facing and give adds to end.
+func `-`*(a, b: Radians): Radians {.borrow.}
+  ## Subtract angle from angle, since twist and lean are how far one angle lies from another.
+func `-`*(a: Radians): Radians {.borrow.}
+  ## Negate angle, since left arm's ends mirror right arm's.
+func `*`*(by: float, angle: Radians): Radians {.inline.} = Radians(by * float(angle))
+  ## Scale angle by ratio or sign, since grip widens with depth and each side mirrors other.
+func `/`*(a, b: Radians): float {.inline.} = float(a) / float(b)
+  ## Read ratio of two angles, since strain and margin are fractions of ease.
+func `<`*(a, b: Radians): bool {.borrow.}
+  ## Order angles, since ends bound joint.
+func `<=`*(a, b: Radians): bool {.borrow.}
+  ## Order angles, since ends bound joint.
+func abs*(angle: Radians): Radians {.borrow.}
+  ## Measure size of angle, since twist from rest counts either way.
+func min*(a, b: Radians): Radians {.borrow.}
+  ## Take nearer angle, since wall holds arm no further than men's edge.
+func max*(a, b: Radians): Radians {.borrow.}
+  ## Take further angle, since union of men's edges is furthest of ten.
+func `mod`*(angle, round: Radians): Radians {.borrow.}
+  ## Fold angle into one round, since couple face to face whatever whole turns lie between.
+func floorMod*(angle, round: Radians): Radians {.inline.} =
+  ## Fold angle into one round from nought, since meridian and bearing run round once.
+  Radians(floorMod(float(angle), float(round)))
+func sin*(angle: Radians): float {.inline.} = sin(float(angle))
+  ## Read sine of angle, since each turn of body and arm is laid through it.
+func cos*(angle: Radians): float {.inline.} = cos(float(angle))
+  ## Read cosine of angle, since each turn of body and arm is laid through it.
+func `$`*(angle: Radians): string {.borrow.}
+  ## Write angle, since message of check names what it measured.
+func `=~`*(a, b: Radians): bool {.inline.} =
+  ## Compare angles through tolerance at scale of whole round, as `Degrees` does.
+  ##   Facing is taken modulo round, so floor of tolerance scales with round, and not with unit.
+  abs(float(a) - float(b)) <= TOLERANCE_ABS * max(TAU, max(abs(float(a)), abs(float(b))))
+func `==`*(a, b: Radians): bool {.error: "compare computed angles through `=~` (Article IV.5)".}
+  ## Refuse exact equality, since computed angle carries rounding.
+
+
+func `+`*(a, b: Metres): Metres {.borrow.}
+  ## Add two lengths, since reach adds link to link and band adds room to its edge.
+func `-`*(a, b: Metres): Metres {.borrow.}
+  ## Subtract length from length, since gap is how far one length lies short of another.
+func `-`*(a: Metres): Metres {.borrow.}
+  ## Negate length, since depth into body is separation read other way.
+func `*`*(by: float, length: Metres): Metres {.inline.} = Metres(by * float(length))
+  ## Scale length by ratio or sign, since each side of body mirrors other and band rises by share.
+func `/`*(a, b: Metres): float {.inline.} = float(a) / float(b)
+  ## Read ratio of two lengths, since grip's freedom and arm's room are fractions of length.
+func `/`*(length: Metres, by: float): Metres {.inline.} = Metres(float(length) / by)
+  ## Divide length by number, since grip at palm is half palm and girth is round over 2π.
+func `<`*(a, b: Metres): bool {.borrow.}
+  ## Order lengths, since band and clearance bound length.
+func `<=`*(a, b: Metres): bool {.borrow.}
+  ## Order lengths, since band and clearance bound length.
+func abs*(length: Metres): Metres {.borrow.}
+  ## Measure size of length, since hand settled within slack either way.
+func min*(a, b: Metres): Metres {.borrow.}
+  ## Take shorter length, since hand reaches no further than its own length.
+func max*(a, b: Metres): Metres {.borrow.}
+  ## Take longer length, since deeper of two grips sets their freedom.
+func `$`*(length: Metres): string {.borrow.}
+  ## Write length, since key of kept answer and message of check name it.
+func `=~`*(a, b: Metres): bool {.inline.} = float(a) =~ float(b)
+  ## Compare lengths through tolerance of scalars, with its floor of one metre.
+func `==`*(a, b: Metres): bool {.error: "compare computed lengths through `=~` (Article IV.5)".}
+  ## Refuse exact equality, since computed length carries rounding.

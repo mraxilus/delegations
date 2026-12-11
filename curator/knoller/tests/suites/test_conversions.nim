@@ -46,9 +46,9 @@ suite "Style §5":
 
   test "dotted conversion of global becomes prefix call, which static pass leaves for now":
     # Case held: `FLOAT_TOLERANCE.float` asked nothing, since its receiver opens on capital; line
-    #   88 of `pga/algebra.nim` of PGA library at `3d9696e` (rule 15 of #443). Global is
-    #   `SCREAMING_SNAKE_CASE` (V.1), so value, never type or module. Domain: global of each shape,
-    #   alone and ending chain, beside receivers that stay.
+    #     88 of `pga/algebra.nim` of PGA library at `3d9696e` (rule 15 of #443).
+    #   Global is `SCREAMING_SNAKE_CASE` (V.1), so value, never type or module.
+    #   Domain: global of each shape, alone and ending chain, beside receivers that stay.
     let
       source = "const TOLERANCE_ABS* = Coefficient(10.pow(-FLOAT_TOLERANCE.float))\n"
       query = queryConversion("a.nim", source)

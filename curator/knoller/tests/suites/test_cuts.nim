@@ -1,10 +1,11 @@
 ## Replicate V.2 on order of words where words decide it alone: property leads its one-letter
-##   value, `anti` follows word it qualifies, and axis value goes last; rename writes that order in
-##   case of name's kind, and joins case rename of same declaration into one new name.
+##     value, `anti` follows word it qualifies, and axis value goes last.
+##   Rename writes that order in case of name's kind, and joins case rename of same declaration
+##       into one new name.
 ##   Case held: `m_norm_bulk`, `m_order`, `𝐦_grade`, `antibasis` and `left_name`, lines 371 of
-##     `pga/operators.nim`, 499 and 617 of `pga/cayleys.nim`, 392 of `tests/suites.nim` and 45
-##     of `pga/emitters.nim` of PGA library at `3d9696e` (rule 8 of #443); `test_regressions.nim`
-##     and `test_command.nim` hold renames through semantic pass.
+##       `pga/operators.nim`, 499 and 617 of `pga/cayleys.nim`, 392 of `tests/suites.nim` and 45
+##       of `pga/emitters.nim` of PGA library at `3d9696e` (rule 8 of #443); `test_regressions.nim`
+##       and `test_command.nim` hold renames through semantic pass.
 
 {.experimental: "strictFuncs".}
 
@@ -137,7 +138,7 @@ suite "Article V.2":
 
   test "cut rename refused for its new name itself clashes, and one refused for its site does not":
     # Case of critic of fixes of #1137 (#1138): new name reading as acronym was refused, yet its
-    #   finding expected it. Domain: refusal of new name itself, beside refusal of declaration.
+    #     finding expected it. Domain: refusal of new name itself, beside refusal of declaration.
     const source = "proc left_a_b_c*() = discard\nvar LEFT_NAME* {.importc: \"left\".}: cint\n"
     check renamesCut(source, AXES, WORDS, []).mapIt(
       (it.renamed, it.refusal.len > 0, it.is_clash),
@@ -146,8 +147,8 @@ suite "Article V.2":
 
   test "case rename refused for its new name itself joins no cut, so it keeps name it refuses":
     # Case of reviewer of fix of #1138: cut `xYLeft` joined case rename refused for `leftXY`, so
-    #   case finding still expected `leftXY`. Domain: case rename refused for its new name, for
-    #   its site, and not refused, each beside cut not refused.
+    #     case finding still expected `leftXY`. Domain: case rename refused for its new name, for
+    #     its site, and not refused, each beside cut not refused.
     const source = "proc left_x_y*() = discard\nproc 𝐦_grade*() = discard\n" &
       "proc left_name*() = discard\n"
     check renamesCase(source, []).composed(renamesCut(source, AXES, WORDS, [])).mapIt(
