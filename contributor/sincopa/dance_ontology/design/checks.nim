@@ -25,6 +25,13 @@ import ../src/dance_ontology/draw/[body, figure, geometry, pose, route, style]
 from ../src/dance_ontology/frame import nil
 
 
+const BREAK* = 11.0
+  ## Set margin round break that checks and `tests/suites/test_route.nim` allow.
+  ##   Here and not in drawing, since no drawing code reads it.
+  ##     `route.hidesAt` sizes each gap as shadow of crossing line, about 9.5 square on and up
+  ##       to 19.7 at `GRAZING`, and `route.gapFor` narrows it near hand.
+
+
 func decimal(value: float, places: int): string =
   ## Write float as report lines expect it.
   formatFloat(value, ffDecimal, places).strip(leading = false, chars = {'.'})

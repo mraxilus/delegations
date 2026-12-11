@@ -57,14 +57,11 @@ type  #  Define what routing takes and gives: bodies, ends, string pulled taut, 
     Across,  ## Let band go bowed clear over every mark, on side chord's normal points to.
     Opposite  ## Let band go bowed clear over every mark, on other side.
 
-const  #  List ways reach sets off, and margins that make two breaks or meetings one.
+const  #  List ways reach sets off, and margin that makes two meetings one.
   WAYS*: array[4, WayRound] = [
     (1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0),
   ]  ## List four ways reach can set off.
     ##   Which one whole move uses is settled once, before any of it is drawn -- see `wayRoundMove`.
-  BREAK* = 11.0  ## Set margin checks and tests allow round break.
-    ##   No drawing code reads it: `hidesAt` sizes each gap as shadow of crossing line, about
-    ##     9.5 square on and up to 19.7 at `GRAZING`, and `gapFor` narrows it near hand.
   SPOT_SAME* = 0.1  ## Set how far apart two meetings may lie and still be one meeting.
     ##   Point is written to one decimal (`geometry.numeral`), so two meetings this
     ##     close emit as one place and no picture can tell them apart.
@@ -848,7 +845,7 @@ func crossings*(one, other: seq[Point]): seq[Point] =
       # One point per crossing: two segments of one reach can both meet
       # same segment of other where they turn across it, and duplicate that
       # makes is same point twice, so it is sameness of point that drops it.
-      #   Not folded by `BREAK`: that drops two genuine crossings that fall closer than one
+      #   Not folded by width of break: that drops two genuine crossings that fall closer than one
       #     gap's width, and states one over-under where there are two, as on chain between
       #     diamond and swan.
       if result.len == 0 or distance(result[^1], at) > SPOT_SAME:

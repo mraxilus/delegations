@@ -15,6 +15,7 @@
 import std/[math, options, random, sequtils, unittest]
 
 import ../../src/dance_ontology/draw/[body, geometry, route]
+from ../../design/checks import BREAK
 
 
 const
