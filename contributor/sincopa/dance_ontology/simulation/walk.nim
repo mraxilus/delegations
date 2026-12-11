@@ -129,6 +129,8 @@ type Store*[T] = object
   ##   each is answered once, and thread asking what another is answering waits for it.
   ##   Routine answers from its arguments alone, so answer kept is answer it gives again,
   ##     to last bit: run that keeps them writes same bytes as one that does not.
+  ##     Expected, and held in part: laws keep nothing, and demand each kept walk to last bit
+  ##         (`tests/test_rigid.nim`, "kept answers are what simulation answers now").
   lock: Lock
   cond: Cond
   done: Table[string, T]
@@ -361,6 +363,8 @@ proc onEveryCore*[A, R](asks: seq[A], answer: proc(ask: A): R {.gcsafe, nimcall.
   ## Answer each ask, on every core at once, in order of asks.
   ##   Each ask builds its own world and frees it, so which core answers it and when
   ##     changes no answer.
+  ##     Expected, and held in part: same law walks again, on its own cores, what recorder walked
+  ##         on its (`tests/test_rigid.nim`).
   if asks.len == 1: return @[answer(asks[0])]
   var batch = Batch[A, R](asks: asks, answer: answer)
   batch.answers.setLen(asks.len)
