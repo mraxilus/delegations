@@ -19,7 +19,7 @@ import std/[options, strformat]
 import ../simulation/[body, rig, walk]
 from ../simulation/plan import Style
 from ../src/dance_ontology/measure import Metres, Radians
-from ./rig {.all.} import BANDS, SHOWN, sweptSwan, toLinks
+from ./rig {.all.} import LUT_WORD_BY_BAND, SHOWN, sweptSwan, toLinks
 
 
 func indexStyle(style: Style): Option[int] =
@@ -47,7 +47,7 @@ proc main() =
       style_shown = (if style.isSome: $style.get else: "none")
       floor =
         if way.found_rest and not way.is_stopped: "MOST" else: &"{float(turnsHeld(way)):.4f}'turns"
-    echo &"(card: \"{cut.name} · {BANDS[ord(cut.band)]}\", positive: {floor}),  # style " &
+    echo &"(card: \"{cut.name} · {LUT_WORD_BY_BAND[cut.band]}\", positive: {floor}),  # style " &
         &"{style_shown} from {float(way.apart):.3f} m, {way.moments.len} moments"
 
 

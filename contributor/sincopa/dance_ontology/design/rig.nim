@@ -35,6 +35,7 @@ import std/[math, options, os, sequtils, strformat, strutils]
 
 import ../simulation/[body, hold, rig, seen]
 from ../simulation/walk import mirrored, Swan, twinAnswering
+from ../simulation/words import BANDS
 from ../src/dance_ontology/measure import `'turns`, `<`, Turns
 import ./[asks, stamps]
 
@@ -77,8 +78,16 @@ const
   PLACE = 4  ## Count decimal places kept.
             ##   Tenth of millimetre on lengths, and finer than any reading on angles; more is noise
             ##     from solver's own jitter.
-  BANDS = ["low", "high", "above"]
-    ## Name level each band holds, as pages and record say it: viewer and its picker show these.
+
+  #  Name level each band holds, as pages and record say it: viewer and its picker show these.
+  #    Read off `words.BANDS`, which pairs each word with its band, so no word is written twice.
+  #    Reached by `design/floors` and `tests/suites/test_asks` through `{.all.}`.
+  LUT_WORD_BY_BAND = block:
+    var lut: array[Band, string]
+    for (word, band) in BANDS: lut[band] = word
+    for band in Band:
+      doAssert lut[band].len > 0, &"Band takes no word in `words.BANDS`; got `{band}`."
+    lut
 
 
 func figure(value: float): string =
@@ -154,7 +163,7 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   if mirror.len > 0:
     bits.add &"\"mirror\":\"{mirror}\""
   bits.add &"\"hold\":\"{recording.hold}\""
-  bits.add &"\"band\":\"{BANDS[ord(recording.band)]}\""
+  bits.add &"\"band\":\"{LUT_WORD_BY_BAND[recording.band]}\""
   bits.add &"\"apart\":{figure(float(recording.apart))}"
   bits.add &"\"turns\":{figure(float(recording.turns))}"
   bits.add &"\"stopped\":" & (if recording.is_stopped: "true" else: "false")
@@ -235,7 +244,7 @@ func sweptSwan(links: seq[Link]): Option[Swan] =
 func nameJob*(job: Job): string =
   ## Name of one job: still by its card's key, sweep by its hold and band.
   if job.is_still: job.ask.key
-  else: &"{SHOWN[job.cut].name}, {BANDS[ord(SHOWN[job.cut].band)]}"
+  else: &"{SHOWN[job.cut].name}, {LUT_WORD_BY_BAND[SHOWN[job.cut].band]}"
 
 func keeperTwin(ask: StillAsk, links: seq[Link], turns: Turns): string =
   ## Find card that keeps answer to reflected twin `ask`: first card that asks it unreflected,
@@ -261,7 +270,7 @@ proc recorded*(job: Job): tuple[note, text: string] =
     if keeper != ask.key:
       result.note = &"{ask.key}: mirror of {keeper}"
       result.text = &"{{\"key\":\"{ask.key}\",\n\"hold\":\"{ask.key}\",\n" &
-          &"\"band\":\"{BANDS[ord(Band.Crown)]}\",\n\"mirror\":\"{keeper}\"}}"
+          &"\"band\":\"{LUT_WORD_BY_BAND[Band.Crown]}\",\n\"mirror\":\"{keeper}\"}}"
       return
     let recording = still(
       HUMAN,
@@ -289,8 +298,9 @@ proc recorded*(job: Job): tuple[note, text: string] =
       links = cut.toLinks
       recording =
         shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away, swan = sweptSwan(links))
-    result.note = &"{cut.name}, {BANDS[ord(cut.band)]}: stood {float(recording.apart):.2f}, " &
-        &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
+    result.note =
+      &"{cut.name}, {LUT_WORD_BY_BAND[cut.band]}: stood {float(recording.apart):.2f}, " &
+          &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
     result.text = bodyOfSweep(recording)
 
 

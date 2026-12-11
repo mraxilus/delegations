@@ -8,7 +8,7 @@ import std/[algorithm, json, jsonutils, math, options, sequtils, sets, strformat
 
 import ../../design/[asks, modelled, parts, rig_page, twins, watch]
 from ../../design/rig as recording import KEPT_RIG, rigStamp
-from ../../design/rig {.all.} import BANDS, PLACE, SHOWN
+from ../../design/rig {.all.} import LUT_WORD_BY_BAND, PLACE, SHOWN
 import ../../simulation/[body, hold, limb, read, rig, vector, words]
 from ../../simulation/plan {.all.} import away, isMirrorSame, STRIDE
 from ../../simulation/readings import KEPT_READINGS, Readings
@@ -663,7 +663,8 @@ suite "Internal: Simulation against Reference":
         let links = cut.arms.mapIt(Link(ends: [(Body.One, it[0]), (Body.Two, it[1])]))
         if cut.band != Band.Crown or links != ask.links: continue
         let sweep = sweeps[i]
-        check sweep["hold"].getStr == cut.name and sweep["band"].getStr == BANDS[ord(cut.band)]
+        check sweep["hold"].getStr == cut.name and
+            sweep["band"].getStr == LUT_WORD_BY_BAND[cut.band]
         var
           nearest = 0
           furthest = 0.0
@@ -1165,11 +1166,11 @@ suite "Internal: Simulation against Reference":
       (moments, sweeps) = (0, 0)
     for sweep in parseFile(KEPT_RIG)["sweeps"]:
       let named = sweep["band"].getStr
-      if named == BANDS[ord(Band.Crown)] or not sweep.hasKey("at"): continue
+      if named == LUT_WORD_BY_BAND[Band.Crown] or not sweep.hasKey("at"): continue
       inc sweeps
       let
         card = sweep["hold"].getStr & " · " & named
-        band = HUMAN.band[(if named == BANDS[ord(Band.Torso)]: Band.Torso else: Band.Neck)]
+        band = HUMAN.band[(if named == LUT_WORD_BY_BAND[Band.Torso]: Band.Torso else: Band.Neck)]
         held = heldRig(sweep)
       for m in 0..<heldMoments(sweep):
         inc moments
