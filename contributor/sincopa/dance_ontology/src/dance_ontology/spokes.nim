@@ -235,18 +235,19 @@ func extent(here: Frame): (int, int, int, int) =
   const pad = 14
   # Frame's name is often wider than frame it names, and name is part of
   # drawing: bounds measured to pictures alone would cut words off.
+  let plate = reachPlate(NODE_WIDTH)
   var
-    left = CENTRE_X - max(NODE_WIDTH div 2 + 8, textHalf(@[here.describe]))
-    right = CENTRE_X + max(NODE_WIDTH div 2 + 8, textHalf(@[here.describe]))
+    left = CENTRE_X - max(plate.across, textHalf(@[here.describe]))
+    right = CENTRE_X + max(plate.across, textHalf(@[here.describe]))
     top = CENTRE_Y - frameHeight(NODE_WIDTH) div 2 - NAME_ROOM
-    bottom = CENTRE_Y + frameHeight(NODE_WIDTH) div 2 + 6
+    bottom = CENTRE_Y + plate.down
   for spoke in spokesFrame(here):
     let
       (x, y) = endSpoke(spoke)
       (_, label_y) = labelAt(spoke)
       # Measured at size way out grows to when it is one taken, since
       # it grows where it stands and window cut any tighter would clip it.
-      half = max(textHalf(spoke.lines & spoke.to.describe), NODE_WIDTH div 2 + 8)
+      half = max(textHalf(spoke.lines & spoke.to.describe), plate.across)
     left = min(left, x - half)
     right = max(right, x + half)
     top = min(top, y - frameHeight(NODE_WIDTH) div 2 - NAME_ROOM)

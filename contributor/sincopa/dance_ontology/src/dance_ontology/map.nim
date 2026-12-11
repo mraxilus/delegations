@@ -60,6 +60,8 @@ const
   WIDTH_CHARACTER* = 6  ## Set width one character of name takes, at size names are set in.
   PADDING_PLATE = 14  ## Leave room plate of stacked label gives its widest line, both sides.
   PADDING_NAME* = 10  ## Leave room plate of one name gives it, both sides.
+  MARGIN_PLATE = (across: 8, down: 6)  ## Leave room node's plate gives its picture, each side.
+  RADIUS_PLATE = 8  ## Round corners of node's plate, and of ring that marks frame held.
   ARC_DIP = 100  ## Set how far curve of compound move hangs below row it joins.
 
 
@@ -74,6 +76,18 @@ const NODE_ORDER* = ["--.", "-r.", "l-.", "-l.", "r-.", "lrL", "lrR", "rl."]
 
 type
   Bounds* = tuple[x, y, width, height: int]  ## Define room something takes up in drawing.
+
+
+func reachPlate*(width: int): tuple[across, down: int] =
+  ## Measure how far node's plate reaches from its centre, across and down, at this width.
+  (width div 2 + MARGIN_PLATE.across, frameHeight(width) div 2 + MARGIN_PLATE.down)
+
+
+func plateNode*(centre_x, centre_y, width: int): Bounds =
+  ## Get plate round node's picture, which ring that marks frame held is drawn to too.
+  let reach = reachPlate(width)
+  (centre_x - reach.across, centre_y - reach.down, width + 2 * MARGIN_PLATE.across,
+   frameHeight(width) + 2 * MARGIN_PLATE.down)
 
 
 func rowFrame(target: Frame): int = target.countHolds
@@ -264,11 +278,8 @@ func frameBounds*(): seq[Bounds] =
   ##     that nothing is in, and there is little enough room on this drawing
   ##     as it is.
   for target in FRAMES:
-    let
-      (centre_x, centre_y) = centreFrame(target)
-      height = frameHeight(NODE_WIDTH)
-    result.add (centre_x - NODE_WIDTH div 2 - 8, centre_y - height div 2 - 6,
-      NODE_WIDTH + 16, height + 12)
+    let (centre_x, centre_y) = centreFrame(target)
+    result.add plateNode(centre_x, centre_y, NODE_WIDTH)
     result.add nameBounds(target, centre_x, centre_y, NODE_WIDTH)
 
 
@@ -526,12 +537,14 @@ func nodeAt*(target: Frame; centre_x, centre_y, width: int; classes: string; ext
   ##   Both drawings put frames somewhere; only they know where.  Keeping
   ##     drawing of node here means two agree on what frame
   ##     looks like even though they disagree about everything else.
-  let height = frameHeight(width)
+  let
+    height = frameHeight(width)
+    plate = plateNode(centre_x, centre_y, width)
   result = "<g class=\"node " & classes & "\" data-frame=\"" & target.key &
       "\"" & extra & ">"
-  result.add "<rect class=\"node-plate\" x=\"" & $(centre_x - width div 2 - 8) &
-      "\" y=\"" & $(centre_y - height div 2 - 6) & "\" width=\"" & $(width + 16) &
-      "\" height=\"" & $(height + 12) & "\" rx=\"8\"/>"
+  result.add "<rect class=\"node-plate\" x=\"" & $plate.x & "\" y=\"" & $plate.y &
+      "\" width=\"" & $plate.width & "\" height=\"" & $plate.height & "\" rx=\"" &
+      $RADIUS_PLATE & "\"/>"
   result.add renderFramePlaced(target, centre_x - width div 2, centre_y - height div 2, width)
   # Name goes above picture, leaving space below for curves, and
   # gets plate of its own as every other name in drawing has: lines leave
@@ -564,14 +577,14 @@ func markAt*(centre_x, centre_y, width: int; extra = ""): string =
   ##     because it has to be able to leave one frame and arrive at another:
   ##     taking move is mark passing along way taken, and mark
   ##     that were part of frame could only blink from one to other.
-  ##   Drawn to shape of frame's plate, from same numbers, so that
+  ##   Drawn to shape of frame's plate, from one plate (`plateNode`), so that
   ##     both drawings say *here* with same ring in same place.
   ##     Drawing that also thickened plate underneath would be saying it
   ##     twice.
-  let height = frameHeight(width)
-  "<rect class=\"mark\" x=\"" & $(centre_x - width div 2 - 8) & "\" y=\"" &
-      $(centre_y - height div 2 - 6) & "\" width=\"" & $(width + 16) & "\" height=\"" &
-      $(height + 12) & "\" rx=\"8\"" & extra & "/>"
+  let plate = plateNode(centre_x, centre_y, width)
+  "<rect class=\"mark\" x=\"" & $plate.x & "\" y=\"" & $plate.y & "\" width=\"" &
+      $plate.width & "\" height=\"" & $plate.height & "\" rx=\"" & $RADIUS_PLATE & "\"" &
+      extra & "/>"
 
 
 func node(target: Frame; standing, was: Option[Frame]): string =
