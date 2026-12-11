@@ -774,9 +774,12 @@ suite "Internal: Two dancers in rigid body engine":
     check twinAnswering(RIGHT_TO_RIGHT, STEP, false).is_reflected
     for e in 0..1:
       let (seen, own) = (twin.moments[0].hands[0][e], raw.moments[0].hands[0][e])
-      for finger in [0, 2]:
-        let alike = dot(unit(seen[finger].a - seen[1].a).get, unit(own[finger].a - own[1].a).get)
-        checkpoint "end " & $e & ", capsule " & $finger & ": cosine " & $alike
+      for part in [PartArm.HandThumb, PartArm.HandLittle]:
+        let
+          middle = PartArm.HandMiddle
+          alike =
+            dot(unit(seen[part].a - seen[middle].a).get, unit(own[part].a - own[middle].a).get)
+        checkpoint "end " & $e & ", capsule " & $part & ": cosine " & $alike
         check alike > SAME_SIDE
 
 
@@ -981,7 +984,7 @@ func between(a, b, c, d: Vector): float =
   distance(a + first * s, c + second * t)
 
 func linkCapsules(
-  rig: Rig, pose: ArmPose, hand: array[3, tuple[a, z: Vector, radius: Metres]]
+  rig: Rig, pose: ArmPose, hand: array[PartHand, tuple[a, z: Vector, radius: Metres]]
 ): seq[tuple[p, q: Vector, radius: Metres]] =
   ## Build arm's links as engine holds them: upper arm and forearm set in from each joint by
   ##   their radius, and hand's three capsules where engine has them (`walk.Moment.hands`).

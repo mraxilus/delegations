@@ -68,7 +68,7 @@ type
     arms*: seq[array[2, ArmPose]]  ## List arms each connection joins, as one pair per connection.
     trunks*: array[Body, seq[Capsule]]  ## List every trunk capsule where engine has it.
     girdles*: array[Body, array[Arm, Capsule]]  ## Hold each shoulder's capsule.
-    hands*: seq[array[2, array[3, Capsule]]]
+    hands*: seq[array[2, array[PartHand, Capsule]]]
       ## List each joined hand's capsules, one pair per connection (`rigid.handCapsules`).
     room*: float  ## Hold least room any joint had here.
 
@@ -309,9 +309,9 @@ func reflected(
     result.arms.add [reflected(arms[0]), reflected(arms[1])]
     # Each capsule of hand is its own seen in mirror: hand's own terms mirror with it, so
     # order across hand holds.
-    var hands: array[2, array[3, Capsule]]
+    var hands: array[2, array[PartHand, Capsule]]
     for e in 0..1:
-      for finger in 0..2: hands[e][finger] = reflected(moment.hands[order[k]][e][finger])
+      for part in PartHand: hands[e][part] = reflected(moment.hands[order[k]][e][part])
     result.hands.add hands
   for who in Body:
     for t in 0..<moment.trunks[who].len:
@@ -421,14 +421,16 @@ proc toMoment(couple: Couple, at: Turns): tuple[moment: Moment, why: Stop,
   for i in 0..<couple.links.len:
     let pose = couple.poseLink(i)
     result.moment.arms.add pose.arms
-    var hands: array[2, array[3, Capsule]]
+    var hands: array[2, array[PartHand, Capsule]]
     for k, hand in couple.links[i].ends:
-      var finger = 0
+      # Shapes hold hand's capsules in `PartHand`'s order, as `rigid.buildLimb` hangs them.
+      var part = PartHand.low
       for shape in couple.shapes:
-        if shape.mark == Mark.Palm and shape.who == hand.body and shape.arm == hand.arm:
-          let ends = couple.ends(shape)
-          hands[k][finger] = (ends.a, ends.z, shape.radius)
-          inc finger
+        if shape.mark != Mark.Palm or shape.who != hand.body or shape.arm != hand.arm: continue
+        let ends = couple.ends(shape)
+        hands[k][part] = (ends.a, ends.z, shape.radius)
+        if part == PartHand.high: break
+        inc part
     result.moment.hands.add hands
     result.moment.room = min(result.moment.room, roomAt(couple, pose, i))
     if result.why == Stop.None:
@@ -841,9 +843,8 @@ func leap*(walk: Walk): Metres =
           (before.wrist, after.wrist),
         ]:
           result = max(result, Metres(distance(p, q)))
-        for finger in 0..2:
-          let (was, now) = (walk.moments[j-1].hands[i][k][finger],
-                            walk.moments[j].hands[i][k][finger])
+        for part in PartHand:
+          let (was, now) = (walk.moments[j-1].hands[i][k][part], walk.moments[j].hands[i][k][part])
           result = max(result, Metres(max(distance(was.a, now.a), distance(was.z, now.z))))
 
 func turnsHeld*(walk: Walk): Turns =
