@@ -3337,27 +3337,44 @@ Cost: a suite under `tests/suites/` is not run alone by testament. It runs as pa
 **Computed floats compare through `=~` (Article IV.5).** `measure.nim` defines it as STYLE.md §4
 does: a relative tolerance with an absolute floor. The drawing, the checks of the Reference, the
 simulation and each test compare through it. A value held to a bound takes `isAtLeast`, and a value
-held to nought takes `isNought` at the scale of what it measures. So no test adds a slack of its
-own, such as 1e-9 past a bound.
+held to nought takes `isNought` at the scale of what it measures. Where that scale is one, as for a
+sine, a strain or a dot of unit directions, `=~ 0.0` holds nought. The `=~` of an angle holds it
+at the scale of the round.
+
+`isAtLeast` takes `float` and `Turns`, the types whose bounds the library reads. A test holds a
+length or an angle to its bound through `float`. A helper that the library does not need stays out
+of it (Article IX.11).
 
 The `=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places`
 sets the count of places, and the default is 9.
 
-Verified by runs of `test_suites`, `test_read`, `test_plan` and `test_rigid` on 2026-12-11. At 9
-and at 12 places every law passes. At 15, four laws fail: `Equation 3.5.1` of
-`suites/test_shoulder.nim`, as it did before, and three that held a fixed 1e-9 until then. They are
-the mirror law of the shoulder, the reader at a knife edge and the curl of a free hand. On
-2026-12-07, at 16 places, under the precision of a double, seven laws of `test_suites` failed.
+Verified by runs of `test_suites`, `test_engine`, `test_read`, `test_plan` and `test_rigid` on
+2026-12-11. At 9 and at 12 places every law passes. At 15 places, three laws fail, since the
+rounding of their trigonometry passes 1e-15. They are `Equation 3.5.1` and the mirror law of
+`suites/test_shoulder.nim`, and the curl of a free hand in `test_plan.nim`. The reader at a knife
+edge jitters each point by a tenth of the tolerance, so it passes at 15 places too.
 
-A bound with a physical margin, such as 0.05 m, ten degrees or 1 mm of a measured girth, stays a
-bound. It is a law of its own, and not an equality. A value that a clamp, an empty sum or a stored
-literal gives exactly keeps `==`. So does a value that the engine stores and gives back, as the ends
-of each capsule and a spin. The engine keeps the single values that it was given.
+A bound with a physical margin stays a bound. Examples are 0.05 m, ten degrees, 1 mm of a measured
+girth and a milliradian of a settled chest. It is a law of its own, and not an equality. A value
+that a clamp, an empty sum or a stored literal gives exactly keeps `==`. So does a value that the
+engine stores and gives back, as the ends of each capsule and a spin. The engine keeps the single
+values that it was given.
 
-One bound comes from rounding, and not from the count of places. The reader of the joints takes
-`arccos` of a cosine that rounding leaves a few units of the last place below one. So it misses a
-joint set to nought by the root of those units. `READ_AT_NOUGHT` of `suites/test_limb.nim` allows 8
-units, and the worst read is 2.
+Some laws are looser at 9 places than the fixed slack that they replace. The writhe of a mirrored
+pose in `test_read.nim` took 1e-12, and `=~` is 1,000 times wider. An angle compared through `=~`
+takes the scale of the round, 6.3 times the floor of a scalar. That holds at the grips of
+`suites/test_limb.nim`, the mirror law of `suites/test_shoulder.nim` and the curl of
+`test_plan.nim`.
+
+The climb of the wall in `test_rigid.nim` took 1e-12, and `=~` is about 6,000 times wider. It reads
+0 at each of 952 meridians, measured 2026-12-11. More places tighten each of these laws.
+
+A bound that remains a literal names its cause where it is defined. The engine computes in single
+floats, so `test_engine.nim` allows one rounding of a single for each substep (`SINGLE`). The reader
+of the joints takes `arccos` of a cosine that rounding leaves a few units of the last place below
+one. So it misses a joint set to nought by the root of those units. `READ_AT_NOUGHT` of
+`suites/test_limb.nim` allows 8 units, and the worst read is 2. The noise of `arcsin` (`FLAT`) and
+the halving of the shoulder's module (`OUTLINE`) name their causes too.
 
 **The suites of the simulation open with `Internal:` too (Article IX.10).** The standards of the
 body give values to `simulation/rig.nim`, and no suite mirrors a chapter of them. The suites of
@@ -3779,13 +3796,18 @@ Explorer as `main` does.
 
 **A bearing runs clockwise from up, wherever it is drawn (Article IV.2).** `geometry.bearing` reads
 it so, and the angle of each spoke of the Explorer (`spokes.Spoke.angle`) takes the same `Degrees`.
-So no angle of the pages counts from the right of the page instead. The heading of a route
+`endSpoke` places a spoke through `geometry.polar`, so one function holds the convention. So no
+angle of the pages counts from the right of the page instead. The heading of a route
 (`route.headingAt`) is `Radians`, and only the difference of two headings is read (`hidesAt`), so
 where it starts is free.
 
-Verified on 2026-12-11: each of the 26 spokes lands on the same pixel as before, compiled to C and
-to JavaScript. The Reference, the rig viewer and the index of the Explorer build to the same bytes.
-The artifact page differs only in its compiled script.
+Verified on 2026-12-11. A probe places each of the 26 spokes through `endSpoke`, and through an
+angle counted from the right of the page. Compiled to C and to JavaScript, each spoke lands on the
+same pixel both ways. No coordinate stands nearer than 0.15 px to a half.
+
+`nim r tools/build.nim pages` ran at the base of the change and after it, on the same day. Both
+runs give the same SHA-256 for the Reference, the rig viewer and the index of the Explorer. The
+artifact page differs only in its compiled script.
 
 ## Turns of the simulation
 
