@@ -21,8 +21,12 @@ from ../simulation/vector import SCALE_BODY
 from ../src/dance_ontology/measure import isNoughtSquare
 
 
-const DAB = 0.04  ## Set longest dab one capsule is painted in, metres: torso in
-                  ##   eight, upper arm in six, sphere in one.
+const  #  Set longest dab, and steps from shade to light.
+  DAB = 0.04  ## Set longest dab one capsule is painted in, metres: torso in eight, upper arm in
+              ##   six, sphere in one.
+  LEVELS* = 255  ## Set steps `Shades` mixes from shade to light.
+    ##   Light between two steps takes nearer, which moves each channel at most
+    ##     `0.5 * 255 / LEVELS` before rounding: within one unit of exact mix, held by `test_drawn`.
 
 type  #  Define points viewer projects, and pieces it paints.
   Spot* = tuple[x, y, z: float]  ## Define one point in world, metres, z up.
@@ -33,6 +37,8 @@ type  #  Define points viewer projects, and pieces it paints.
     Stroke, Disc
   Piece* = tuple[capsule: int, a, z: Spot]
     ## Define part of capsule `capsule` put down as one stroke.
+  Shades* = array[0..LEVELS, string]
+    ## Define colour at each step from shade to light, mixed once for each scheme.
 
 
 func seen*(point: Spot; azimuth, elevation: float; framing: Framing): Seen =
@@ -123,3 +129,12 @@ func mixColours*(dark, light: string; t: float): string =
       b = float(parseHexInt(light[1+2*k..2+2*k]))
     parts.add $int(round(a + (b - a) * t))
   "rgb(" & parts.join(", ") & ")"
+
+func initShades*(dark, light: string): Shades =
+  ## Mix colour at each step from `dark` to `light`, so painting picks each stop and mixes none.
+  for step in 0..LEVELS:
+    result[step] = mixColours(dark, light, step / LEVELS)
+
+func level*(lit: float): int =
+  ## Find step of `Shades` nearest light `lit`, nought dark to one light.
+  int(round(lit * float(LEVELS)))
