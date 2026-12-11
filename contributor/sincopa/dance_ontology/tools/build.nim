@@ -160,6 +160,10 @@ proc compileRun(arguments: openArray[string]) =
   ## Compile and run program with args, quietly, binary into `binaries/`.
   nim(@["c", "-r"] & QUIET & @["--outdir:" & BINARIES] & @arguments)
 
+proc compileRunDanger(arguments: openArray[string]) =
+  ## Compile and run program with args, at full speed, binary into `binaries/`.
+  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES] & @arguments)
+
 
 
 #[ Commands ]#
@@ -349,7 +353,7 @@ proc modelled() =
   ##     is claim, and it is added deliberately rather than refreshed by build
   ##     into agreeing with whatever model happens to say today.
   ##   Verb asks nothing again where its stamp is unchanged (`design/stamps`).
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim", "modelled"])
+  compileRunDanger(["design/record.nim", "modelled"])
 
 
 proc rig() =
@@ -359,7 +363,7 @@ proc rig() =
   ##     stance searches over every distance couple may stand at, and every
   ##     `pages` run would pay for it.  Page folds in whatever was last recorded.
   ##   Verb records nothing again where its stamp is unchanged (`design/stamps`).
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim", "rig"])
+  compileRunDanger(["design/record.nim", "rig"])
 
 
 proc record() =
@@ -369,12 +373,12 @@ proc record() =
   ##     after other leave cores idle.  One run asks each question once, and every job that
   ##     asks it again reads answer kept (`walk.keepAnswers`).  Each result is kept as it
   ##     comes, so run stopped part way asks only what is left.
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim"])
+  compileRunDanger(["design/record.nim"])
 
 
 proc verdicts() =
   ## Rewrite `simulation/verdicts.md` from model; instrument run, not build.
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim", "verdicts"])
+  compileRunDanger(["design/record.nim", "verdicts"])
 
 
 proc answers() =
@@ -384,7 +388,7 @@ proc answers() =
   ##     that read them from here would otherwise pay for them on every run.  Run
   ##     whenever any `simulation/*.nim` changes, since law refuses answers whose stamp is
   ##     not that of tree.
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim", "answers"])
+  compileRunDanger(["design/record.nim", "answers"])
 
 
 proc floors() =
@@ -392,7 +396,7 @@ proc floors() =
   ##   law of planned sweep holds rig's recording to (`tests/suites/test_asks.TURNS_PLANNED`).
   ##   Instrument run, not build: it writes nothing, and plans every style of each rig sweep,
   ##     which costs minutes.  Run where planner or engine moves, and paste rows it prints.
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/floors.nim"])
+  compileRunDanger(["design/floors.nim"])
 
 
 func helpers(): seq[string] =
