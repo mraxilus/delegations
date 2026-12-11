@@ -2787,11 +2787,12 @@ Rejected: Commit Mono alone, which draws no `⇄`. Rejected: another mark for `p
 change the design.
 
 **Each stack of the workbench ends at its generic family, after the faces that it ships (X.8).** So
-no stack names a face that a viewer may lack. The shared sheet of `design/page.nim` reads its three
-stacks from `design/font_faces.nim`. The block of font faces alone keeps ligatures on, last in each
-page. Verified by `suites/test_font_faces.nim`, test "every stack of workbench names font families
-it ships, then generic family alone". Red first on 2026-12-11: each stack named a face of a system,
-as `Georgia` or `Menlo`, before its generic family.
+no stack names a face that a viewer may lack. The shared sheet of `design/page.nim` holds the one
+copy of the three stacks. It also copies the rule that keeps ligatures on from the block of font
+faces, because the audit holds each source that names Commit Mono to that rule. Verified by
+`suites/test_font_faces.nim`, test "every stack of workbench names font families it ships, then
+generic family alone". Red first on 2026-12-11: each stack named a face of a system, as `Georgia` or
+`Menlo`, before its generic family.
 
 **Suites write pages apart from the directories that `pages` writes.** A page that a suite writes
 carries no font faces. So `test_marks` writes under `build/suites/`, and `pages` dresses only
