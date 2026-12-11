@@ -21,7 +21,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, jsffi, options, sequtils, sets, sugar, tables, unicode]
-from std/strutils import find, join, parseEnum, replace, splitWhitespace, strip, toLowerAscii
+from std/strutils import find, join, parseEnum, parseFloat, replace, splitWhitespace, strip,
+  toLowerAscii
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
 from ../ricysoho/nif import spelling, toNif
@@ -286,6 +287,9 @@ type  # lo klesi pe le se tcidu pe le papri
     lut_unit_by_bar: seq[int]  ## le pagbu poi le cmene be ro linji cu zvati ke'a
     lut_line_by_bar: seq[int]  ## le linji poi le cmene be ro linji cu zvati ke'a
     is_unit_pending: seq[bool]  ## ro pagbu poi pa nu pixra be le cmene be ke'a cu ca'o denpa
+    rows_open: seq[seq[bool]]
+      ## ro ni gapru poi kalri ne'i ro pagbu poi se pixra to `rowsWanted` toi
+    key_named: Option[Key]  ## le cuxna poi le romoi nu cmene cu pilno ke'a
 
 
 
@@ -356,6 +360,8 @@ proc unstyled(node: JsObject, name: cstring) {.importjs: "#.style.removeProperty
 proc styleOf(node: JsObject, name: cstring): cstring
     {.importjs: "getComputedStyle(#).getPropertyValue(#)".}
   ## dunda pa ckaji pe `CSS` poi le papri cu pilno ke'a
+proc styleOwn(node: JsObject, name: cstring): cstring {.importjs: "#.style.getPropertyValue(#)".}
+  ## dunda pa ckaji pe `CSS` poi le dacti po'o cu ponse ke'a gi'e na tcidu le dizlo
 proc rect(node: JsObject): JsObject {.importjs: "#.getBoundingClientRect()".}
   ## dunda le kurfa be le dacti
 proc listened(node: JsObject, name: cstring, handler: proc(event: JsObject))
@@ -2001,6 +2007,37 @@ func reach(view: View, key: Option[Key]): (seq[int], int, int) =
   (bars, view.model.bars[chosen.index].first, view.model.bars[chosen.index].last)
 
 
+func barsNamed(view: View, key: Option[Key]): seq[bool] =
+  ## ro linji poi se cmene ca lo nu `key` cu se cuxna
+  result = newSeq[bool](view.model.bars.len)
+  for bar in view.reach(key)[0]: result[bar] = true
+  for bar in view.always: result[bar] = true
+
+
+func rowsWanted(view: View, u: int, is_named: seq[bool]): seq[bool] =
+  ## ro ni gapru poi pa cmene pe le pagbu `u` cu zvati ke'a
+  ##   .i ro pagbu be pa linji poi se cmene cu ponse pa cmene .a `MARK_MORE`
+  ##   .i se ki'u bo pa ni gapru cu kalri ne'i pa pagbu va'o lo nu pa linji pe ke'a cu se cmene
+  ##   .i pa ni gapru cu kalri ne'i pa pagbu po'o gi'e na kalri ne'i ro pagbu
+  ##   .i se ki'u bo pa nu cmene pa pagbu cu cenba le ni clani be no drata pagbu to `#1277` toi
+  result = newSeq[bool](view.model.rows)
+  for i in view.units[u].first .. view.units[u].last:
+    for bar in view.lookups.chains[i]:
+      if not is_named[bar]: continue
+      let height = view.model.bars[bar].height
+      if result.len <= height: result.setLen(height + 1)
+      result[height] = true
+
+
+proc rowsBuilt(view: View, u: int, element: JsObject, is_named: seq[bool]) =
+  ## kalri ro ni gapru pe le pagbu `u` poi pa cmene pe vo'a cu zvati ke'a pu lo nu jarco `element`
+  ##   .i se ki'u bo pa pagbu poi cnino cu cenba no ni clani ba lo nu jarco
+  let wanted = view.rowsWanted(u, is_named)
+  for row, is_open in wanted:
+    if is_open: element.styled(cstring("--h" & $row), cstring($ROW_OPEN & "px"))
+  view.rows_open[u] = wanted
+
+
 proc structured()
 
 
@@ -2137,6 +2174,7 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     moving.add segment
 
   view.built
+  view.key_named = key
   var bars = view.reach(key)[0]
   let
     whole = if key.isNone: @[] elif key.get.is_word: view.lookups.chains[key.get.index]
@@ -2145,18 +2183,12 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
 
   # ro linji poi se cmene .e ro ni gapru poi se troci cu se sinxa ne'i pa liste be lo jetnu
   #   .i ki'u bo pa nu sisku cu na tcidu ro linji
-  var
-    is_named = newSeq[bool](view.model.bars.len)
-    is_row_wanted = newSeq[bool](view.model.rows)
+  var is_named = newSeq[bool](view.model.bars.len)
   for bar in bars: is_named[bar] = true
   for bar in view.always:
     if is_named[bar]: continue
     is_named[bar] = true
     bars.add bar
-  for bar in bars:
-    let height = view.model.bars[bar].height
-    if is_row_wanted.len <= height: is_row_wanted.setLen(height + 1)
-    is_row_wanted[height] = true
 
   # pa linji poi pagbu su'o re linji be le se ciska cu ponse pa cmene po'o to `#1186` toi
   #   .i le cmene cu zvati le linji poi le pagbu be le linji cu traji lo ka clani bu'u ke'a
@@ -2310,13 +2342,19 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
   # pa pagbu be lo ni gapru cu muvdu va'o lo nu le ni gapru be ke'a cu na du le se troci
   #   .i ki'u bo pa nu muvdu poi pa nu pixra cu katna ke'a cu na stali lo ni gapru poi srera
   #   .i pa pagbu poi na se pixra cu ponse no ni gapru gi'e na muvdu
-  var row_moves: seq[(int, float, float)]
-  for row in 0..<view.model.rows:
-    let cell = view.box.query(cstring(".cell[data-r=\"" & $row & "\"]"))
-    if cell.isNull: continue
-    let (source, goal) = (cell.rect.height.to(float),
-        if row < is_row_wanted.len and is_row_wanted[row]: ROW_OPEN else: ROW)
-    if source > 0 and abs(source - goal) > 0.5: row_moves.add (row, source, goal)
+  #   .i ro pagbu cu ponse le ni gapru pe vo'a po'o to `rowsWanted` toi
+  #   .i pa nu muvdu cu ponse le dacti pe le pagbu ki'u lo nu pa cnino dacti ka'e basti ri
+  var row_moves: seq[(JsObject, int, float, float)]
+  for u in 0..<view.units.len:
+    if not view.is_loaded[u]: continue
+    let wanted = view.rowsWanted(u, is_named)
+    for row in 0 ..< max(wanted.len, view.rows_open[u].len):
+      let
+        own = $view.elements[u].styleOwn(cstring("--h" & $row))
+        source = if own.len == 0: ROW else: parseFloat(own.replace("px", ""))
+        goal = if row < wanted.len and wanted[row]: ROW_OPEN else: ROW
+      if abs(source - goal) > 0.5: row_moves.add (view.elements[u], row, source, goal)
+    view.rows_open[u] = wanted
   let time_rows = if row_moves.len > 0 and not is_still: TIME_ROWS else: 0.0
   var lut_labels_by_place = initTable[(int, int, int), seq[Label]]()
   for label in view.labels:
@@ -2339,9 +2377,9 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
       if not letter.moving.to(bool): letter.styled("opacity", "1")
   for segment in moving:
     for k in 0..<segment.letters.len: segment.letters[k][0].moving = false
-  proc rowSet(row: int, height: float) =
-    view.box.styled(cstring("--h" & $row), cstring($height & "px"))
-  for (row, source, _) in row_moves: rowSet(row, source)
+  proc rowSet(element: JsObject, row: int, height: float) =
+    element.styled(cstring("--h" & $row), cstring($height & "px"))
+  for (element, row, source, _) in row_moves: rowSet(element, row, source)
   unframed(view.raf)
   let start = now()
   proc frame() =
@@ -2369,12 +2407,13 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     let p_rows = if time_rows > 0: clamped((at - leave) / time_rows, 0, 1)
       elif at >= leave: 1.0 else: 0.0
     if p_rows < 1: is_busy = true
-    for (row, source, goal) in row_moves: rowSet(row, source + (goal - source) * p_rows.eased)
+    for (element, row, source, goal) in row_moves:
+      rowSet(element, row, source + (goal - source) * p_rows.eased)
     if is_busy:
       view.raf = framed(frame)
       return
-    for (row, _, goal) in row_moves:
-      if goal == ROW: view.box.unstyled(cstring("--h" & $row)) else: rowSet(row, goal)
+    for (element, row, _, goal) in row_moves:
+      if goal == ROW: element.unstyled(cstring("--h" & $row)) else: rowSet(element, row, goal)
     for fill in view.fills:
       if not is_unit_wanted[fill.unit]: continue
       fill.cut = fill.target
@@ -2456,7 +2495,10 @@ proc reset(view: View) =
   for fill in view.fills: fill.el.removed
   view.fills.setLen 0
   for node in view.box.queryAll(".solo"): node.toggled("solo", false)
-  for row in 0 ..< view.model.rows: view.box.unstyled(cstring("--h" & $row))
+  for u in 0..<view.rows_open.len:
+    for row, is_open in view.rows_open[u]:
+      if is_open: view.elements[u].unstyled(cstring("--h" & $row))
+    view.rows_open[u].setLen 0
   for u in 0..<view.is_built.len: view.is_built[u] = false
   view.pieces.setLen 0
 
@@ -2559,6 +2601,7 @@ proc loaded(view: View, u: int) =
     keep = view.elements[u].caretIn
     element = view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
         u == view.units.high)
+  view.rowsBuilt(u, element, view.barsNamed(view.key_named))
   view.swapped(u, element)
   view.is_loaded[u] = true
   caretKept(keep)
@@ -2572,6 +2615,7 @@ proc unloaded(view: View, u: int) =
   let keep = view.elements[u].caretIn
   view.heights[u] = view.elements[u].rect.height.to(float)
   (view.is_loaded[u], view.is_built[u]) = (false, false)
+  view.rows_open[u].setLen 0
   view.swapped(u, view.placeheld(u))
   caretKept(keep)
   view.fills.keepItIf(it.unit != u)
@@ -2588,8 +2632,10 @@ proc rebuilt(view: View, u: int) =
   view.fills.keepItIf(it.unit != u)
   view.labels.keepItIf(it.unit != u)
   view.labeled(u)
-  view.swapped(u, view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
-      u == view.units.high))
+  let element = view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
+      u == view.units.high)
+  view.rowsBuilt(u, element, view.barsNamed(view.key_named))
+  view.swapped(u, element)
   view.is_built[u] = false
   for k in 0..<view.pieces.len:
     if view.pieces[k].len > 0: view.pieces[k].keepItIf(it.isConnected.to(bool))
@@ -2639,7 +2685,8 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
     view = View(box: spanned("div", "flow named anim"), model: model, lookups: model.indexed,
         texts: initTexts(model.bars.len), is_rooted: newSeq[bool](model.bars.len), units: units,
         elements: newSeq[JsObject](units.len), heights: newSeq[float](units.len),
-        is_loaded: newSeq[bool](units.len), is_built: newSeq[bool](units.len))
+        is_loaded: newSeq[bool](units.len), is_built: newSeq[bool](units.len),
+        rows_open: newSeq[seq[bool]](units.len))
 
   # pa pagbu poi le selci'a be ke'a na cenba cu ponse le ni clani pe le pu pixra
   #   .i se ki'u bo pa nu danre pa batke cu muvdu no drata pagbu
@@ -2658,18 +2705,24 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
 
   # le papri cu pixra ro pagbu poi zvati le se viska .e le jibni be ri to `SCREENS_LOADED` toi
   #   .i ro drata pagbu cu se basti pa dacti poi vasru le selci'a be ri po'o
+  #   .i ro pagbu poi jibni cu se ciska pu lo nu pixra ki'u lo nu le cmene cu galfi le ni gapru
   let height_view = heightView()
-  var top = host.rect.top.to(float)
+  var
+    top = host.rect.top.to(float)
+    is_near = newSeq[bool](units.len)
   for u in 0..<units.len:
-    let is_near = top + view.heights[u] > -height_view * float(SCREENS_LOADED) and
+    is_near[u] = top + view.heights[u] > -height_view * float(SCREENS_LOADED) and
         top < height_view * float(1 + SCREENS_LOADED)
-    if is_near: view.labeled(u)
-    view.elements[u] = if is_near:
+    if is_near[u]: view.labeled(u)
+    top += view.heights[u]
+  let is_named = view.barsNamed(none(Key))
+  for u in 0..<units.len:
+    view.elements[u] = if is_near[u]:
         model.columns(view.lookups.chains, view.texts, units[u], u, u == units.high)
       else: view.placeheld(u)
-    view.is_loaded[u] = is_near
+    if is_near[u]: view.rowsBuilt(u, view.elements[u], is_named)
+    view.is_loaded[u] = is_near[u]
     view.box.append view.elements[u]
-    top += view.heights[u]
   host.replaced view.box
 
   # le ni clani be ro cnino pagbu poi darno cu se jdice le ni clani be ro valsi poi se pixra
