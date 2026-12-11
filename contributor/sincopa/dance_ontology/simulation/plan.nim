@@ -318,8 +318,10 @@ func toCapsules*(placed: Placed): seq[Capsule] =
   for who in Body: result.add placed.faces[who]
 
 
-func hand(shape: Shape): Hand = (shape.who, shape.arm)
-  ## Name hand whose arm capsule is part of.
+func hand(shape: Shape): Option[Hand] =
+  ## Name hand whose arm capsule is part of, or none where capsule is trunk's or face's.
+  if shape.owner == Owner.Limb: some((shape.who, shape.arm)) else: none(Hand)
+
 
 func initProblem*(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, turner = Body.Two
@@ -361,7 +363,7 @@ func initProblem*(
         if {p.part, q.part} == {PartArm.Girdle, PartArm.Upper}: continue
       # Joined hands are one joint apart.
       if is_limb_pair and LUT_LINK_BY_PART[p.part] == LinkArm.Palm and
-          LUT_LINK_BY_PART[q.part] == LinkArm.Palm and (p.hand, q.hand) in joined:
+          LUT_LINK_BY_PART[q.part] == LinkArm.Palm and (p.hand.get, q.hand.get) in joined:
         continue
       # Dancer's own arms cross below elbow alone: upper arm keeps off their other arm.
       if is_limb_pair and p.arm != q.arm and p.who == q.who and
