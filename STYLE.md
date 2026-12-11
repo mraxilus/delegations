@@ -514,12 +514,29 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
 - **Timing one function (VII.9).** Call an `{.inline.}` function through a `{.volatile.}`
   variable of its procedure type. The C compiler then emits its body out of line, and cannot
   inline it into the caller.
-- **JS backend.** Every object and array is a JS object, every copy is deep, and a
-  `let x = y` of an object emits `nimCopy`. A by-value parameter copies at the call, and a
-  by-value return copies on the way out. `lent` and `var` avoid the copy only where the
-  caller reads the value inline. `index in a..<b` builds a slice object, and `seq.add` and
-  string concatenation allocate. Check with `grep -c nimCopy` on the emitted file, and read
-  one call site of each new binding shape.
+- **JS backend.** Every object and array is a JS object, and every copy is deep (`nimCopy`).
+  Each rule below was measured with `nim js -d:release` on Nim 2.4.0 and 2.4.2.
+  - A local `let` or `var` aliases its source, and copies nothing, where the compiler proves
+    the source unchanged until the last use (`computeCursors`). This holds for an object, a
+    `seq`, a string, an array and a tuple. The item of a `for` over such values does the same.
+  - The alias becomes a copy where its source can change before that use. A call that takes
+    the variable that the source reads from is such a change, as `view.touched` after
+    `let model = view.model`. A call that takes no such variable is not.
+  - The proof reads names, and not objects. So a call through another reference to the same
+    object changes the alias, which a value must never see. Where two references can name one
+    object, bind the value through a routine that returns it, since that return copies.
+  - A `let`, or the item of a `for`, from a global always copies. A `let` from a `lent` or a
+    `var` result copies too, so read such a result inline. A `template` alias and an index
+    never copy.
+  - A closure copies each object that it captures, a parameter or a local, each time it is
+    made. Capture the fields that it reads, or an index, and never a large object.
+  - A by-value parameter copies nothing at the call. A by-value return copies inside the
+    callee, where `result` takes a value that already exists.
+  - `index in a..<b` builds a slice object, and `seq.add` and string concatenation allocate.
+
+  Read one call site of each new binding shape in the emitted file. A test holds each copy that
+  the code avoids. It scans the emitted script for `nimCopy` of the large type, or it counts the
+  calls of `nimCopy` while it drives the page.
 - A boundary (`{.importc.}`, `{.importjs.}`, `{.exportc.}`) is where the rule of each target
   is documented, once, beside the declaration that crosses it.
 
