@@ -564,7 +564,7 @@ suite "Internal: Planner's cost":
     ##   so its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
     ##   Human's twist eases are equal, so only rig that parts them can read ease left behind.
     ##   Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
-    const floor_eased = 8  #  Count samples of 41 that sit in ease: 9 of them, 2026-12-11.
+    const floor_eased = 8  #  Count samples of 41 that sit in ease: 10, computed 2026-12-11.
     var rig = HUMAN
     rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
     rig.range[Dof.Twist].ease_upper = toRadians(30'deg)
