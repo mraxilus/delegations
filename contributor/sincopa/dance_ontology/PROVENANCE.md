@@ -2018,10 +2018,15 @@ drew them again where the query offers either call.
 
 The body takes each stop of its gradient from a table of 256 steps, from shade to light
 (`initShades`). A light between two steps takes the nearer step (`level`). So each channel is within
-one unit of the exact mix. In headless Chrome on 2026-12-11, the stage and five thumbs moved by one
-unit at most where opaque, in both schemes. Verified by `suites/test_drawn.nim`: each step is the
-exact mix, and each light between two steps is within one unit of it. A floor in place of the
-nearer step fails that law.
+one unit of the exact mix. Verified by `suites/test_drawn.nim`: each step is the exact mix, and each
+light between two steps is within one unit of it. A floor in place of the nearer step fails that
+law.
+
+Verified by hand in headless Google Chrome for Testing 158.0.8127.36, through Playwright, on
+2026-12-11. The probe read the stage and the first five thumbs at the first moment, in each scheme.
+It compared them with a page that mixes each stop exactly. The stage moved by one unit at most where
+opaque, in both schemes, and so did the thumbs in the light scheme. The dark thumbs have no
+reference, since that page never drew its thumbs again on a change of scheme.
 
 A capsule of no length, such as the face, which is a sphere, is filled as a disc. It is not stroked
 as a line of no length (`drawn`), because browsers disagree on what that is. Chromium draws the
@@ -2034,8 +2039,7 @@ is painted behind it where it is behind. The front of each body is lighter than 
 across each piece and never along it. The first two and the last were red first.
 
 Verified by `suites/test_drawn.nim` too: a capsule whose ends stand half the tolerance apart is a
-disc, and twice the tolerance apart is a stroke. Red first on 2026-12-11, since `drawnAs` compared
-its two ends exactly.
+disc, and twice the tolerance apart is a stroke. Red first on 2026-12-11.
 
 **The caption says how far apart the couple stand at the moment shown.** It reads the distance
 between the axes of the two dancers off where the recording has each stand then (`apartAt`). A walk
@@ -2844,8 +2848,7 @@ no stack names a face that a viewer may lack. The shared sheet of `design/page.n
 copy of the three stacks. It also copies the ligature rule of the font faces, since the audit holds
 each source that names Commit Mono to it. Verified by
 `suites/test_font_faces.nim`, test "every stack of workbench names font families it ships, then
-generic family alone". Red first on 2026-12-11: each stack named a face of a system, as `Georgia` or
-`Menlo`, before its generic family.
+generic family alone". Red first on 2026-12-11.
 
 **Suites write pages apart from the directories that `pages` writes.** A page that a suite writes
 carries no font faces. So `test_marks` writes under `build/suites/`, and `pages` dresses only
@@ -3883,13 +3886,8 @@ The stage of each frame of a move reads the key too (`checks.stage`). It compare
 facings at the tolerance.
 
 Verified by `suites/test_marks.nim`. A facing turned off a quarter by two places of its key names
-no facing. Red first on 2026-12-11, since a bound of a millionth of a quarter read it as the
-quarter. A frame whose picture holds its place is never spent on turning. Red first on 2026-12-11.
-`pose.relative` reads one picture as 0 and as 360 degrees, so six frames of the lead counted as
-turning.
-
-So the check of rule 26 prints 40 per cent, where it printed 36. `nim r tools/build.nim pages` wrote
-the same Reference before and after, on 2026-12-11.
+no facing. A frame whose picture holds its place is never spent on turning, though `pose.relative`
+can give one picture as 0 or as 360 degrees. Each law was red first on 2026-12-11.
 
 Cost: the key is the coarser of the tolerance and the six places that `pose.relative` keeps. A
 static check holds the count of places to 16, so that 360 degrees of the key fits in `int`.
