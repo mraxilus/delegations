@@ -187,18 +187,24 @@ func diveGap*(under, over: seq[Point]; meeting: Point): tuple[opens, shuts: floa
   gapFor(alongAt(under, meeting), polylineLength(under), hidesAt(under, over, meeting))
 
 
-func divesPair*(one, other: seq[Point]; turns: Turns): array[Arm, seq[Point]] =
-  ## Divide crossings of two wound reaches: say which of them dives at
-  ##   each one.
+func diver(index: int, on_top: Arm): Arm =
+  ## Get arm that dives under at crossing `index` along reach, from arm on top at first.
   ##   Arm on top at first crossing stays on top there, so it is other one
   ##     that dives, and they swap at every crossing after -- which is what
   ##     makes diamond into twist and not overlap (rule 27).
+  ##   Still and moving figures both ask here, so neither can hold its own idea
+  ##     of which arm goes under where.
+  if (index mod 2 == 0) == (on_top == Arm.Left): Arm.Right else: Arm.Left
+
+
+func divesPair*(one, other: seq[Point]; turns: Turns): array[Arm, seq[Point]] =
+  ## Divide crossings of two wound reaches: say which of them dives at
+  ##   each one (`diver`).
   ##   Drawing and checks both ask here, so neither can hold its own idea
   ##     of which arm goes under where.
   let on_top = overArm(turns)
   for i, meeting in crossings(one, other):
-    let under = if (i mod 2 == 0) == (on_top == Arm.Left): Arm.Right else: Arm.Left
-    result[under].add meeting
+    result[diver(i, on_top)].add meeting
 
 
 func renderParts*(
@@ -706,7 +712,7 @@ func animatedPoses*(
         # counts degrees.
         on_top = overArm(turns(turned_by))
       for k, meeting in crossings(routes[Arm.Left][i], routes[Arm.Right][i]):
-        let under = if (k mod 2 == 0) == (on_top == Arm.Left): Arm.Right else: Arm.Left
+        let under = diver(k, on_top)
         mine[under].add diveGap(routes[under][i], routes[other(under)][i], meeting)
       for arm in Arm:
         dives[arm].add mine[arm]
