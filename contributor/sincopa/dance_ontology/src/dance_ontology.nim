@@ -5,7 +5,7 @@
 ##   Everything else is derived from those: names, transitions, audit of workbook
 ##     from which model came, and unfinished rotation axis.
 ##
-## Notation gate was evaluated and closed: partner dance has no canonical
+## Notation gate is closed: partner dance has no canonical
 ## symbolic notation, so plain names are only spelling used.
 ##
 ## Umbrella indexes and re-exports model's modules rather than forwarding

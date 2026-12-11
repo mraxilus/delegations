@@ -98,10 +98,10 @@ const  #  Set shape of hand-over to swan: when it starts, how fast, how far snak
     ##   Well over one, so hand-over is slow at start and quick at end:
     ##     connection that ends up straight keeps its bend nearly all
     ##     way to swan, and only gives it up at last.
-    ##   Rejected: under one, meant to bring third crossing early.  Measured, it arrives at swan
-    ##     either way, and quick hand-over collapses that connection to short stub through middle
-    ##     of walk, so diamond falls apart and swan is built again rather than one opening into
-    ##     other.
+    ##   Rejected: under one, to bring third crossing early.
+    ##     Third crossing arrives at swan either way (unmeasured: no run or date is recorded).
+    ##     Quick hand-over collapses that connection to short stub through middle of walk.
+    ##       So diamond falls apart, and swan is built again rather than opening out of it.
   SWAN_DRAW_IN* = 0.65  ## Set how far snake pulls in against its partner
                        ##   before it opens, as multiple of one connection's own.
     ##   Wind two strands past whole turn and they pull tight on each other
@@ -808,9 +808,8 @@ func clearedReach*(a, b: Point; marks: seq[Mark]): seq[Point] =
   ##     Line then runs dead straight to its far end and bends only there, which reads as kink
   ##       beside hand however few degrees each corner turns (rule 24; `crestReach` measures it).
   ##     B04 and B23 of Reference are two such figures.
-  ##     Cost of weighing always: three band relaxations per settled
-  ##       reach where one sometimes did.  Accepted -- shape is what
-  ##       page is for, and it buys curve over kink.
+  ##     Cost of weighing always: three band relaxations per settled reach, and never one.
+  ##       Accepted -- shape is what page is for, and it buys curve over kink.
   ##     Margin can be slight: on those two, bow wins by hundredth of
   ##       unit of line.  Preference is real but thin, and it is
   ##       Reference's fixtures that keep flip from passing unseen.
@@ -867,9 +866,7 @@ const  #  Set size of each break: daylight round cut ends, and least angle it is
     ##   At none, cut ends sit against thing they pass beneath and break reads as touch rather than
     ##     as clearance; at half stroke or more, gap opens past what it hides and reads as hole in
     ##     line again.
-    ##   Settled by looking (rules 33 to 35): swan and diamond were drawn
-    ##     side by side at four clearances and Architect chose between
-    ##     third of stroke and half of it.
+    ##   Architect's choice by eye (rules 33 to 35), from four clearances on swan and diamond.
   GRAZING = 0.25  ## Set least sine of crossing angle break is sized from.
     ##   Two reaches meeting almost head on hide unbounded length of one
     ##     another; gap that long is hole in picture, so angle is floored
@@ -956,10 +953,10 @@ func runsOutside(
 ): seq[Run] =
   ## Collect what is left of reach once its gaps are taken out.
   ##   Each piece is cut exactly on its gap's edge, between samples where
-  ##     that is where edge lies.  Dropping whole samples instead widened
-  ##     every gap by up to one step at each end and took as much off
-  ##     pieces beside it, which is what left stub too short to read
-  ##     however gap was placed.
+  ##     that is where edge lies.
+  ##   Rejected: dropping whole samples.
+  ##     It widens every gap by up to one step at each end.
+  ##     It takes as much off pieces beside it, which leaves stub too short to read.
   ##   Gap of no width is no gap, and takes nothing out.
   var shut: seq[tuple[opens, shuts: float]]
   for gap in gaps:
@@ -1116,8 +1113,8 @@ func cutGap*(points: seq[Point], over: seq[Point]): seq[Run] =
   ## Break under reach where over one crosses it.
   ##   Where they cross, and nowhere else: break says reach passes
   ##     beneath something, so pair that never meets carries none.
-  ##     Cutting at whichever point came nearest instead broke every
-  ##     parallel pair, at end nearest point ties on.
+  ##     Rejected: cut at whichever point comes nearest.
+  ##       It breaks every parallel pair, at end nearest point ties on.
   ##   Same crossings and same gaps as wound pair's, through same two
   ##     funcs, since one break should read like every other.
   cutGapsAt(points, over, crossings(points, over))

@@ -38,8 +38,7 @@
 ##     turns in grip and stores nothing, so it keeps its orientation alone.
 ##   Pair held above stands on its chain (rules 28, 30 and 31): seven frame states
 ##     half turn apart, from swan to swan, counted from neutral of its hold.
-##   Low and high keep counts they had before rules reached them; how far they turn
-##     waits on Architect (issue #796, D3).
+##   Low and high keep measured counts; how far they turn waits on Architect (issue #796, D3).
 
 {.experimental: "strictFuncs".}
 
@@ -296,10 +295,9 @@ func modifier*(twist: HalfTurns): Option[Modifier] =
   ##   Rejected: rule where direction decides -- one way carrying arm across
   ##     front and so wrapping, other way behind back and so locking, at
   ##     either size.
-  ##     Two cells were equally well fitted by it, but it has nothing to say
-  ##       about why low wrap should bind tighter than low lock, and it makes
-  ##       wrap and lock two different motions rather than two depths of one.
-  ##       Measurement is what chose between them.
+  ##     It fits two cells as well, but says nothing of why low wrap binds tighter than low lock.
+  ##     It makes wrap and lock two different motions rather than two depths of one.
+  ##     Measured `CAPACITY_WRAP_LOW` is what tells two rules apart.
   case int(abs(twist))
   of 0: none(Modifier)
   of 1: some(Modifier.Wrap)

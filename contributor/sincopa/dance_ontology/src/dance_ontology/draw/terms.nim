@@ -8,7 +8,7 @@
 ##     restated.
 ##     Cost of one table: reader of `body` or `route` follows lookup here
 ##       to see what dance says.  Accepted -- alternative is same
-##       fact written twice, which is how two of these rules were broken.
+##       fact written twice, where one copy can break rule other keeps.
 ##   `Dancer`, `Level` and `Modifier`, with their words, are model's (`../rotation`), and this
 ##     re-exports them, so drawing and model hold one of each.
 ##     Cost: drawing, and so Explorer's script, compiles `rotation` to read three enums.

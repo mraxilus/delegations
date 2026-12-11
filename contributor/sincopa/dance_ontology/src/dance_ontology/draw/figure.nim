@@ -172,11 +172,10 @@ func windMeasured*(put: Pose, holds: Holds, arm: Arm): tuple[phi, spread: Degree
   ##     pair's axis, so angle hand makes with that axis is what
   ##     going round means here.  Where two ends make same angle,
   ##     pair is unwound; difference between them is wind.
-  ##   Measured, never handed in: drawing told how far it has wound can
-  ##     be told wrong, and has been twice: orbit that keeps its bearing
-  ##     turns nobody and so winds nothing (rule 28), and orbit that
-  ##     keeps its side to centre winds as far as it carries (rule 32).
-  ##     Measuring survived both answers without being touched.
+  ##   Measured, never handed in: drawing told how far it has wound can be told wrong.
+  ##     Orbit that keeps its bearing turns nobody and so winds nothing (rule 28).
+  ##     Orbit that keeps its side to centre winds as far as it carries (rule 32).
+  ##     Measuring reads both answers from pose alone, so neither rule needs code here.
   let
     axis = axisPair(put)
     hands = handPoints(put)
@@ -484,7 +483,7 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
   ##     lies, with `starts` saying where this half begins: how near
   ##     crossing is in plane says nothing about where on line it
   ##     falls once line snakes back past itself (rule 31), and taking
-  ##     nearness for position drew breaks where there was no crossing.
+  ##     nearness for position would draw breaks where there is no crossing.
   ##   Pattern is written one gap longer than it needs and started one gap
   ##     in, which comes to same line and keeps first dash off
   ##     zero: zero-length dash under round cap is drawn as dot, and

@@ -632,8 +632,8 @@ func renderMark(kind, tone, glyph: string): string {.compileTime.} =
 
 func renderMarks(): string {.compileTime.} =
   ## Show what each mark in matrix means, drawn as matrix draws it.
-  ##   Old legend spelled four letters out in sentence, which asked
-  ##     reader to hold code in their head while they read grid.
+  ##   Rejected: legend that spells four letters out in sentence.
+  ##     It asks reader to hold code in their head while they read grid.
   ##   Drawn, legend and matrix cell are same thing seen twice.
   var items = ""
   for helper in Helper:
@@ -673,8 +673,7 @@ func renderMatrix(): string {.compileTime.} =
   ##     Gallery is what frames *are*, one picture each, and is where
   ##       reader starts; matrix is what joins them, all sixty-four pairs
   ##       at once, and is what you consult once you know what frame is.
-  ##     Under one heading table was wall below pictures that nobody
-  ##       scrolled to.
+  ##     Under gallery's heading, table would be wall below pictures that few scroll to.
   ##   Drawn rather than tabulated, for reason gallery is: frame's
   ##     name is claim about it and its picture is frame, so axes
   ##     carry pictures and reader can check vocabulary instead of

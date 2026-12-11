@@ -187,7 +187,7 @@ func labelled*(line: string): string =
   ##     who has learnt two shades anywhere has learnt them everywhere.
   ##   Only stretch that names hand is wrapped, so line with no hand in
   ##     it -- `over`, `cut`, `two moves`, `free` -- stays one plain text
-  ##     node it always was, and space before hand stays outside
+  ##     node, and space before hand stays outside
   ##     wrapping so words are still words.
   ##   Line's own width is measured before this, on plain text, since
   ##     what plate has to cover is letters and not markup.
@@ -446,8 +446,8 @@ func edge(
   let (label_x, label_y) = placeLabel(top_x, top_y, bottom_x, bottom_y, naming, used)
   # And where it lands on line, line is *cut* for it rather than
   # painted over.  Plate hides what is under it and leaves hole with square
-  # ends, which since frame pictures learned to break connection is
-  # mark that means something else: gap says this one passes underneath.  So
+  # ends, which in frame pictures is mark that means something else: there
+  # gap says this one passes underneath.  So
   # line wears its own break, same way moving reach does -- dash
   # pattern, because element cut into pieces is different number of
   # pieces -- and round cap on each side says ending was meant.
@@ -645,7 +645,7 @@ func renderMap*(here: Option[Frame], motion = Motion.Still, taken = none(Frame))
 
   # Every line goes down before any word does.  Name carries plate to keep
   # drawing out from under it, and plate can only hide what is already
-  # there: written as each line was drawn, name was struck through by next
+  # there: written as each line is drawn, name would be struck through by next
   # line to cross it.  So ink and names are gathered apart and laid in turn.
   #
   # Names are *placed* in other order.  Curves are placed first because
