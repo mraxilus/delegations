@@ -1,5 +1,5 @@
-## Replicate lines of `reports.nim`: start, refusal, run, failure, log and count, as assayer prints
-##   them, with color and without.
+## Replicate lines of `reports.nim`: start, refusal, run, failure, log and count.
+##   Lines read as assayer prints them, with color and without.
 
 {.experimental: "strictFuncs".}
 

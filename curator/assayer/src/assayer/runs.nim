@@ -1,32 +1,39 @@
-## Make each planned run, all in parallel: compile it, execute what compile writes, and judge it as
-##   testament judges it (`testSpecHelper` of `testament/testament.nim`, same in 2.4.0 and 2.4.2).
+## Make each planned run, all in parallel: compile it, execute what compile writes, and judge it.
+##   Run is judged as testament judges it (`testSpecHelper` of `testament/testament.nim`, same in
+##       2.4.0 and 2.4.2).
 ##   Threads, `jobs` of them at most, take runs off one channel and send each outcome back
 ##     on another (`runAll`). Channel copies value whole, so no thread frees memory of another.
-##   Each command starts under one lock (`Pool.lock_pipes`): pipe of child carries no close-on-exec
-##     flag, so child started meanwhile by other thread would inherit its write end, and reader
-##     would wait on both children. Input of child closes under same lock, for same reason.
-##   Process closes under that lock too: with stderr joined, `close` of `std/osproc` frees one
-##     descriptor twice, and number freed between could meanwhile name pipe of other thread.
-##   No command takes working directory of its own: spawn on POSIX gives one by changing directory
-##     of whole process, under every other thread. Every path run holds is absolute.
-##   Output is read to end before exit is waited on, so pipe never fills and blocks child; stderr
-##     joins stdout, as testament joins them.
-##   Compile runs through shell, since command is shell text, as testament runs it; program runs
-##     with no shell between.
-##   Program left by earlier run is deleted before compile, so compile writing none fails run
-##     rather than runs stale program.
+##   Each command starts under one lock (`Pool.lock_pipes`).
+##     Pipe of child carries no close-on-exec flag.
+##     So child started meanwhile by other thread would inherit write end of pipe.
+##       Reader would then wait on both children.
+##   Input of child closes under same lock, for same reason.
+##   Process closes under that lock too.
+##     With stderr joined, `close` of `std/osproc` frees one descriptor twice.
+##       Number freed between could meanwhile name pipe of other thread.
+##   No command takes working directory of its own.
+##     Spawn on POSIX gives one by changing directory of whole process, under every other thread.
+##     Every path run holds is absolute.
+##   Output is read to end before exit is waited on, so pipe never fills and blocks child.
+##   Stderr joins stdout, as testament joins them.
+##   Compile runs through shell, since command is shell text, as testament runs it.
+##   Program runs with no shell between.
+##   Program left by earlier run is deleted before compile.
+##     So compile writing none fails run rather than runs stale program.
 ##   Verdict (`failure`):
 ##     - `run` passes where compile exits 0 printing no error, then program exits 0;
 ##     - `compile` passes where compile exits 0 printing no error;
 ##     - `reject` passes where compile exits 1, its last error naming test file.
-##     Error is line testament reads as one (`errorLast`). Reason of failure is lowercase with no
-##       period, as message after `error:` of rustc is, since report prints it after colon.
+##     Error is line testament reads as one (`errorLast`).
+##     Reason of failure is lowercase with no period, as message after `error:` of rustc is.
+##       Reason takes that form since report prints it after colon.
 ##   Each step carries its duration, read on monotonic clock for report alone; no verdict reads it.
-##   Outcomes arrive in any order, and each is released in plan order once every run before it has
-##     one (`released`), so report prints same lines in same order every time.
+##   Outcomes arrive in any order.
+##     Each outcome is released in plan order once every run before it has one (`released`).
+##     So report prints same lines in same order every time.
 ##
-##   Cost: run that never ends holds its thread forever, since no limit on time decides verdict
-##     (Article IX.12).
+##   Cost: run that never ends holds its thread forever.
+##     It does so since no limit on time decides verdict (Article IX.12).
 
 {.experimental: "strictFuncs".}
 
@@ -58,10 +65,11 @@ type  #  TODO: Document.
 
 
 func errorLast*(output: string): Option[string] =
-  ## Read file named by last line of compile output testament reads as error; `some("")` where
-  ##   that line names no file, `none` where no line is error.
-  ##   Error line is `<file>(<line>, <column>) Error: ...`, its file holding no `(`, else line
-  ##     opening `Error:`, as testament tries `pegLineError`, then `pegOtherError`.
+  ## Read file named by last line of compile output testament reads as error.
+  ##   `some("")` where that line names no file, `none` where no line is error.
+  ##   Error line is first of these, as testament tries `pegLineError`, then `pegOtherError`:
+  ##     `<file>(<line>, <column>) Error: ...`, its file holding no `(`.
+  ##     Line opening `Error:`.
   for line in output.splitLines:
     let
       opening = line.find('(')
@@ -157,8 +165,8 @@ proc work(pool: ptr Pool) {.thread.} =
 
 
 func released*(arrived: openArray[bool], next: int): int =
-  ## Read place of first run left to release, once each run from `next` on whose outcome arrived is
-  ##   released, in plan order.
+  ## Read place of first run left to release.
+  ##   Place is read once each run from `next` on whose outcome arrived is released, in plan order.
   result = next
   while result < arrived.len and arrived[result]: inc result
 
@@ -171,8 +179,8 @@ func countThreads*(jobs, runs: int): int =
 proc runAll*(
   runs: openArray[Run], jobs: int, release: proc(place: int, outcome: Outcome)
 ): seq[Outcome] =
-  ## Make every run, `jobs` at once at most, and return outcomes in plan order; `release` takes
-  ##   each in plan order, once every run before it has one.
+  ## Make every run, `jobs` at once at most, and return outcomes in plan order.
+  ##   `release` takes each outcome in plan order, once every run before it has one.
   if runs.len == 0: return
   let pool = cast[ptr Pool](allocShared0(sizeof(Pool)))
   pool.jobs.open
