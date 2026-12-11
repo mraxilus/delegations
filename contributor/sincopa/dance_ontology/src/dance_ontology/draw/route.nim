@@ -238,8 +238,7 @@ func isSegmentHitting*(p, q: Point; body: Body): bool =
     let
       t = i / steps
       point: Point = (p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t)
-      offset = bearing(point.x - body.centre.x, point.y - body.centre.y) - body.facing
-    if distance(point, body.centre) < outlineRadius(offset) - 0.05:
+    if distance(point, body.centre) < BODY_RADIUS - 0.05:
       return true
   false
 
@@ -269,10 +268,10 @@ func taut*(ends: Ends, way: WayRound): Option[Pulled] =
       return some (arc_a & arc_b.reversed, length, (arc_a.len - 1, arc_b.len - 1))
     if is_hitting_a:
       bearing_a = bearing_a + way.a * RIM_STEP
-      arc_a.add outlinePoint(ends.body_a.centre, ends.body_a.facing, bearing_a)
+      arc_a.add outlinePoint(ends.body_a.centre, bearing_a)
     if is_hitting_b:
       bearing_b = bearing_b + way.b * RIM_STEP
-      arc_b.add outlinePoint(ends.body_b.centre, ends.body_b.facing, bearing_b)
+      arc_b.add outlinePoint(ends.body_b.centre, bearing_b)
   none(Pulled)
 
 

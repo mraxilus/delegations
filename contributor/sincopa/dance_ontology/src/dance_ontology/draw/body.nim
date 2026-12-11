@@ -1,12 +1,12 @@
 ## Draw one dancer: circle, with small chevron at its centre for
 ##   facing.
 ##
-##   Boundary is one polar function, `outlineRadius`, shared by drawing,
+##   Boundary is circle of `BODY_RADIUS`, one constant read by drawing,
 ##     hands and routing -- so "on border" is true by
 ##     construction rather than by two pieces of code agreeing.
-##     Cost of one polar boundary: every shape dancer could take must be
-##       expressible as radius-by-bearing.  Accepted -- dancer seen from
-##       above is round, and nothing on bench has wanted otherwise.
+##     Cost of circle: dancer of any other shape changes every reader of
+##       that constant.  Accepted -- dancer seen from above is round, and
+##       nothing on bench has wanted otherwise.
 ##   Rim is drawn quiet and whole, broken only where hand mark sits on
 ##     it: how far arm has been carried round is said by connection
 ##     wrapping body, not by second arc filling up around it.
@@ -162,27 +162,17 @@ func handPoints*(pose: Pose): array[Dancer, array[Arm, Point]] =
 
 #[ Boundary ]#
 
-func outlineRadius*(delta: Degrees): float =
-  ## Get how far boundary is from centre at this bearing off
-  ##   front.
-  ##   One function, used by drawing and by anything that has to stay
-  ##     outside body -- so "on border" is true by construction.
-  ##     Body is plain circle now; function stays because routing
-  ##     reads boundary through it.
-  BODY_RADIUS
-
-
-func outlinePoint*(centre: Point; facing, theta: Degrees): Point =
+func outlinePoint*(centre: Point, theta: Degrees): Point =
   ## Get boundary point at world bearing.
-  polar(centre.x, centre.y, outlineRadius(theta - facing), theta)
+  polar(centre.x, centre.y, BODY_RADIUS, theta)
 
 
-func rim*(centre: Point; facing, bearing_start, bearing_stop: Degrees; width = RIM_WIDTH): string =
+func rim*(centre: Point; bearing_start, bearing_stop: Degrees; width = RIM_WIDTH): string =
   ## Draw one stretch of boundary, once and by one owner.
   let
     span = bearing_stop - bearing_start
-    start = outlinePoint(centre, facing, bearing_start)
-    stop = outlinePoint(centre, facing, bearing_stop)
+    start = outlinePoint(centre, bearing_start)
+    stop = outlinePoint(centre, bearing_stop)
     large = if abs(span) > 180'deg: 1 else: 0
     sweep = if span > 0'deg: 1 else: 0
     path_data = &"M{coordinates(start)} A{numeral(BODY_RADIUS)} {numeral(BODY_RADIUS)}" &
@@ -243,7 +233,7 @@ func border*(pose: Pose, who: Dancer): string =
     ]
   for (start, stop) in stretches:
     if stop > start and not (stop =~ start):
-      result.add rim(centre, facing, facing + start, facing + stop)
+      result.add rim(centre, facing + start, facing + stop)
 
 
 

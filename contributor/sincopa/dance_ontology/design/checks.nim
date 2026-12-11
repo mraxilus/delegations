@@ -85,10 +85,6 @@ proc checkFrame*() =
   # exactly, and every stretch ends one hand-gap short of hand it meets.  Not every winding:
   # settled wrap puts its two hands 44 degrees apart, which squeezes stretch between them
   # away, so tiling is asked only of windings below.
-  for step in countup(0, 359, 7):
-    let at = Degrees(float(step))
-    doAssert outlineRadius(at) =~ BODY_RADIUS,
-      &"The boundary is not a circle; got `{outlineRadius(at)}` at `{at}`."
   for (swing_left, swing_right) in [(0'deg, 0'deg), (45'deg, 0'deg), (0'deg, 90'deg)]:
     let
       right = ARM_REST + swing_right
@@ -237,10 +233,7 @@ proc checkFrame*() =
             for who in Dancer:
               let
                 centre = pose.place[who]
-                facing = pose.facing[who]
-                depth = distance(point, centre) - outlineRadius(
-                  bearing(point.x - centre.x, point.y - centre.y) - facing,
-                )
+                depth = distance(point, centre) - BODY_RADIUS
               worst = min(worst, depth)
   doAssert worst > -0.4, &"A reach enters a body; got `{worst}`."
   doAssert ends_off < 0.3, &"A reach misses its hand; got `{ends_off}`."
@@ -303,7 +296,6 @@ proc checkRules*() =
             centre: Point = (
               pose_from.place[who].x + (pose_to.place[who].x - pose_from.place[who].x) * part,
               pose_from.place[who].y + (pose_to.place[who].y - pose_from.place[who].y) * part)
-            facing = pose_from.facing[who] + part * (pose_to.facing[who] - pose_from.facing[who])
           for i in 0..<drawn.high:
             for j in 0..8:
               let
@@ -311,9 +303,7 @@ proc checkRules*() =
                 point: Point = (
                   drawn[i].x + (drawn[i+1].x - drawn[i].x) * t,
                   drawn[i].y + (drawn[i+1].y - drawn[i].y) * t)
-                deep = distance(point, centre) - outlineRadius(
-                  bearing(point.x - centre.x, point.y - centre.y) - facing,
-                )
+                deep = distance(point, centre) - BODY_RADIUS
               swept = min(swept, deep)
   doAssert swept > -0.3,
     &"A blended frame sweeps a line through a body; got `{decimal(swept, 2)}`."
