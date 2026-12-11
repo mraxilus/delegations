@@ -986,6 +986,7 @@ proc stepped(
   ##   Each step re-reckons what it moves in `here`, and puts it back: arm freedom its arm from link
   ##     it moves, body's freedom every capsule of body.
   for k in 0..<SIZE:
+    # Exact: held freedom's two ends are one value (`initBounds`).
     if bounds[k][0] == bounds[k][1]: continue
     var z = plan
     z[k] += STEP_GRADIENT
@@ -1039,7 +1040,7 @@ proc solve*(
       ##   holds.
       let costs = stepped(here, held, held_body, rig, weighing, y, bounds, moving)
       for k in 0..<SIZE:
-        if bounds[k][0] == bounds[k][1]: continue
+        if bounds[k][0] == bounds[k][1]: continue  # Exact: held freedom, as `stepped` reads it.
         result[k] = (costs[k] - at) / STEP_GRADIENT
     const memory = 8
     var

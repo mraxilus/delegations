@@ -253,6 +253,7 @@ func linkedBy(a, b, c, d: Vector): float =
   var solid = 0.0
   for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k + 1) mod 4]), -1.0, 1.0))
   let way = dot(cross(d - c, b - a), from_a)
+  # Exact: tie of sign alone; near it four ends near one plane, and solid near nought either way.
   if way == 0.0: 0.0 else: copySign(solid, way) / (4.0 * PI)
 
 func writhe*(points: openArray[Vector]): float =

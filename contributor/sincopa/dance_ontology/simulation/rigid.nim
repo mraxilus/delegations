@@ -1399,6 +1399,7 @@ proc holdSwing(couple: Couple) =
           damping = 2.0 * sqrt(held / float(GIVE_EDGE) * inertiaUpper(couple.rig))
           push = held * min(1.0, out_edge / GIVE_EDGE) - damping * dot(spin, axis)
         if push > 0.0: back = back + axis * push
+      # Exact: nought where no term above added torque.
       if back.x != 0.0 or back.y != 0.0 or back.z != 0.0:
         # Torque is pseudovector.  Mirrored frame is left handed, so cross product
         # worked out in it comes back negated: un-mirroring it as plain vector
@@ -1507,7 +1508,7 @@ proc easeOff(couple: Couple) =
       (waist.upper - waist.ease_upper, waist.lower + waist.ease_lower)
     if yaw > easing_upper: square = -WAIST_LEAN * float(yaw - easing_upper)
     elif yaw < easing_lower: square = WAIST_LEAN * float(easing_lower - yaw)
-    if square != 0.0:
+    if square != 0.0:  # Exact: nought where yaw is outside both eases.
       engine.twistBy(couple.who[who].chest, asEngine((0.0, 0.0, square)), true)
     let axes = couple.chestStance(who).toAxes
     for arm in Arm:
@@ -1524,7 +1525,7 @@ proc easeOff(couple: Couple) =
           back = -COLLAR_LEAN * float(angle - (collar_range.upper - collar_range.ease_upper))
         elif angle < collar_range.lower + collar_range.ease_lower:
           back = COLLAR_LEAN * float((collar_range.lower + collar_range.ease_lower) - angle)
-        if back != 0.0:
+        if back != 0.0:  # Exact: nought where hinge is outside both eases.
           engine.twistBy(arm_rig.girdle, asEngine(axis * back), true)
           engine.twistBy(couple.who[who].chest, asEngine(axis * -back), true)
     for arm in Arm:
@@ -1570,7 +1571,7 @@ proc easeOff(couple: Couple) =
         back = -TWIST_LEAN * float(twist_angle - (upper - ease_upper))
       elif twist_angle < lower + ease_lower:
         back = TWIST_LEAN * float((lower + ease_lower) - twist_angle)
-      if back != 0.0:
+      if back != 0.0:  # Exact: nought where twist is outside both eases.
         engine.twistBy(arm_rig.link[Limb.Upper], asEngine(upper_direction * back), true)
       # Elbow, about its hinge: rotating forearm toward upper arm closes nothing
       # that is already straight, and only far end has ease.

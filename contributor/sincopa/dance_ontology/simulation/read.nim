@@ -159,8 +159,9 @@ func crossings*(arms: Arms): seq[Crossing] =
       if isNoughtSquare(denominator * denominator, run * (other_x * other_x + other_y * other_y)):
         # Sides differ only where point sits on line: segments run along one another, sine
         # between them within tolerance, and one end sits on other's line.  Crossing is that end.
-        if sideLine(a, b, c) == 0: u = 0.0 else: u = 1.0
-        let end_point = (if u == 0.0: c else: d)
+        let is_first_end = sideLine(a, b, c) == 0
+        u = (if is_first_end: 0.0 else: 1.0)
+        let end_point = (if is_first_end: c else: d)
         t = (if isNoughtSquare(run, SCALE_BODY * SCALE_BODY): 0.0
              else: clamp(
                ((end_point.x - a.x) * delta_x + (end_point.y - a.y) * delta_y) / run,
