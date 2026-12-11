@@ -217,6 +217,12 @@ func jobs*(): seq[Job] =
   for i in 0..<SHOWN.len: result.add Job(cut: i, is_still: false)
   for ask in stillAsks(): result.add Job(ask: ask, is_still: true)
 
+func toLinks(cut: Cut): seq[Link] =
+  ## Join hands sweep `cut` holds: lead's arm to follow's, one link for each pair it names.
+  ##   Reached by `design/floors` through `{.all.}`, which plans same sweeps.
+  for (lead_arm, follow_arm) in cut.arms:
+    result.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
+
 func sweptSwan(links: seq[Link]): Option[Swan] =
   ## Name swan of hold on way rig sweeps it, which turns positive (`shown`): pair its card
   ##   draws straight, and turns it stands at (`asks.StillAsk`), or none where no card draws
@@ -278,12 +284,11 @@ proc recorded*(job: Job): tuple[note, text: string] =
     if twin.is_reflected: result.note &= ", kept to mirror"
     result.text = bodyOfSweep(recording, ask.key, (if twin.is_reflected: ask.key else: ""))
   else:
-    let cut = SHOWN[job.cut]
-    var links: seq[Link] = @[]
-    for (lead_arm, follow_arm) in cut.arms:
-      links.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
-    let recording = shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away,
-                          swan = sweptSwan(links))
+    let
+      cut = SHOWN[job.cut]
+      links = cut.toLinks
+      recording =
+        shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away, swan = sweptSwan(links))
     result.note = &"{cut.name}, {BANDS[ord(cut.band)]}: stood {float(recording.apart):.2f}, " &
         &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
     result.text = bodyOfSweep(recording)

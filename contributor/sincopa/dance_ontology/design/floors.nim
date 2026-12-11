@@ -16,10 +16,10 @@ when compileOption("profiler"): import std/nimprof
 
 import std/[options, strformat]
 
-import ../simulation/[body, hold, rig, walk]
+import ../simulation/[body, rig, walk]
 from ../simulation/plan import Style
 from ../src/dance_ontology/measure import Metres, Radians
-from ./rig {.all.} import BANDS, SHOWN, sweptSwan
+from ./rig {.all.} import BANDS, SHOWN, sweptSwan, toLinks
 
 
 func indexStyle(style: Style): Option[int] =
@@ -39,10 +39,8 @@ proc main() =
   ##   row.
   keepAnswers()
   for cut in SHOWN:
-    var links: seq[Link]
-    for (lead_arm, follow_arm) in cut.arms:
-      links.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
     let
+      links = cut.toLinks
       way = plannedWay(HUMAN, cut.band, links, Body.Two, MOST, STEP, cut.is_away, Body.Two,
                        sweptSwan(links))
       style = indexStyle(way.path.problem.style)
