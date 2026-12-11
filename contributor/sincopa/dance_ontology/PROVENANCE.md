@@ -1807,11 +1807,12 @@ The laws of the room and the worst strain are red where a left arm keeps each ea
 names it.
 
 Verified by `test_read.nim`, over the couples that it settles, one single hold at rest, and arms
-that `limb.placed` builds. Every joint of every held arm has at least the margin of the joint that
-`tightest` names. A pose and its mirror image name the same joint, with the same room, on the
-mirrored arm. That law sweeps the twist of one held arm from -106 to 106 degrees, past both ends of
-its range, -90 and 105. Both laws fail on a reader that swaps the ends of the twist of a left arm a
-second time. The first law also fails on a reader that leaves an end of each connection unread.
+that `placed` of `tests/kinematics.nim` builds. Every joint of every held arm has at least the
+margin of the joint that `tightest` names. A pose and its mirror image name the same joint, with the
+same room, on the mirrored arm. That law sweeps the twist of one held arm from -106 to 106 degrees,
+past both ends of its range, -90 and 105. Both laws fail on a reader that swaps the ends of the
+twist of a left arm a second time. The first law also fails on a reader that leaves an end of each
+connection unread.
 
 A still whose card fixes no way about is wound either way at every distance, and takes whichever way
 sits easier (`is_either_way`). Those are the frames of the standard diagram turned half a turn,
@@ -3492,9 +3493,9 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
     Cost: as for an angle of a plan.
   - A square of a length is no length. So the planner squares each length of its cost as a plain
     float (`plan.leaps`, `plan.cramped`, `plan.violation`, and the reach of `plan.gap`). So does
-    `rigid.elbowDown` with its bounds. The law of cosines of `limb.initCircle` and the inertia of
-    `rigid.inertiaUpper` read their lengths as plain floats too. Cost: a length there can reach a
-    slot of another unit inside the routine, and no check stops it.
+    `rigid.elbowDown` with its bounds. The law of cosines of `initCircle` in `tests/kinematics.nim`
+    and the inertia of `rigid.inertiaUpper` read their lengths as plain floats too. Cost: a length
+    there can reach a slot of another unit inside the routine, and no check stops it.
   - A force is no length, so the lift of a shoulder in `rigid` scales a plain offset.
     `contact.partGap` gives its bounds to `vector.axisNear` as plain floats, as a `Vector` takes
     them. Cost: as for a square of a length.
@@ -3950,12 +3951,12 @@ Some angles stay plain `float`, each with its reason and its cost (Rules deferre
 
 ## Metres of the simulation
 
-**A length of the simulation is `Metres` (Articles IV.2 and IV.5).** `Metres` holds each length
-that `simulation/` keeps. That is each length of the rig (`rig.Rig`), and each gap, radius and
-band of a body (`contact.Touch`, `contact.PartShape`). It is also each radius of a capsule
-(`rigid.Shape`, `vector.Capsule`) and each depth of a grip (`rigid.Couple.depth`). The
-distance that a couple stand apart is a length (`walk.Walk.apart`, `answers.Way.apart`). So is each
-bound of a style of the planner (`plan.Style.leap`, `room` and `clearance`).
+**A length of the simulation is `Metres` (Articles IV.2 and IV.5).** `Metres` holds each length that
+`simulation/` keeps. That is each length of the rig (`rig.Rig`), and each gap, radius and band of a
+body (`contact.PartShape`). It is also each radius of a capsule (`rigid.Shape`, `vector.Capsule`)
+and each depth of a grip (`rigid.Couple.depth`). The distance that a couple stand apart is a length
+(`walk.Walk.apart`, `answers.Way.apart`). So is each bound of a style of the planner
+(`plan.Style.leap`, `room` and `clearance`).
 
 So a length in a slot of an angle or a wind fails at build time, and so does exact `==` on two
 lengths. Its `=~` takes a floor of one metre, as the `=~` of a plain float does (STYLE.md §4).
@@ -4015,8 +4016,8 @@ deferred). Cost: a length written in a message or a recording takes a conversion
 `LENGTH_LEAST`, so no caller reads the nought vector as a direction. A caller that guards a length
 first unwraps the direction behind its guard, and a comment beside it names that guard. Each link
 of an arm unwraps on the length that the rig gives it, so a link of no length fails at once. The
-circle of the elbow holds no axis where the wrist meets the shoulder (`limb.Circle.axis`), and
-`limb.posedOn` then hangs the upper arm straight down.
+laws lay an arm on the circle of its elbow (`tests/kinematics.nim`). That circle holds no axis where
+the wrist meets the shoulder (`Circle.axis`), and `posedOn` then hangs the upper arm straight down.
 
 An arm folded back on its upper arm gives no plane either, so `limb.twistShoulder` reads no twist
 there, as where the arm is too straight. It reads the fold where the cross of its links falls under
@@ -4087,8 +4088,8 @@ wrong value does not compile (Article IV.2), and no landmark is a bare number (A
   could not show by that comparison that each reading stands. Inside a reading, `std/jsonutils`
   writes each body and arm as its number too, and `jsonTo` reads it back as its type.
 - **Terms of a sum.** The six eases and the four margins of an arm (`plan.easesArm`,
-  `plan.marginsArm`) and the three partings of `rigid.partedAt` are arrays of numbers. Code only
-  adds them or takes their greatest, and no code reads one by its place.
+  `plan.marginsArm`) and the three partings that `test_rigid.nim` reads (`partedAt`) are arrays of
+  numbers. Code only adds them or takes their greatest, and no code reads one by its place.
 
 Verified by the record: each of the five recordings equals its copy at `802988393`, once each line
 that holds `"stamp"` is dropped. So the closed types keep each figure of the simulation bit for
