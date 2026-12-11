@@ -24,8 +24,8 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[atomics, cpuinfo, importutils, math, options, os, random, strformat, strutils, tables,
-          typedthreads, unittest]
+import std/[atomics, cpuinfo, importutils, json, math, options, os, random, strformat, strutils,
+          tables, typedthreads, unittest]
 
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
@@ -149,7 +149,7 @@ var
 proc answered(): Answers =
   ## Give every search's answer as kept (`simulation/answers.json`), read once.
   if not IS_GIVEN_READ:
-    ANSWERS_GIVEN = readKept()
+    ANSWERS_GIVEN = parseFile(KEPT).to(Answers)  # Read here, since only laws read kept file whole.
     IS_GIVEN_READ = true
   ANSWERS_GIVEN
 

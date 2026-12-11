@@ -192,11 +192,6 @@ proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
 
 #[ Reading ]#
 
-proc readKept*(path = KEPT): Answers =
-  ## Read answers as kept.
-  let node = parseFile(path)
-  node.to(Answers)
-
 proc sweepKept*(answers: Answers, key: string): Ways =
   ## Get kept sweep, or failure naming verb that answers it.
   doAssert key in answers.sweeps, "No sweep answered; run `nim r tools/build.nim answers`: got `" &
