@@ -1052,9 +1052,9 @@ const  #  Set forces that carry hands to their band, and torques that hold swing
     ##     this is force dancer does not have: uncapped, hand twenty centimetres under its rise
     ##     pulled with eighty newtons, through joined hands, on partner's shoulder.
     ##   Assumed.
-  DRAW: array[Band, float] = [40.0, 40.0, 10.0]  ## Set, per band, newtons per metre hands are drawn toward
-    ##   where couple mean to carry them: forty held low or high, and ten held above,
-    ##   ratio assumed.
+  DRAW: array[Band, float] = [40.0, 40.0, 10.0]
+    ## Set, per band, newtons per metre hands are drawn toward where couple mean to carry them:
+    ##     forty held low or high, and ten held above, ratio assumed.
     ##   Weak on purpose: this is preference couple have, not constraint.
     ##   Strong, it drags hands to one spot and arms trail into swings no shoulder makes, and hold
     ##       reads blocked when only hands are held wrongly.
