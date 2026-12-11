@@ -1,4 +1,4 @@
-## Write rig viewer: markup, its two scripts, and font faces it draws with.
+## Write rig viewer: markup and its two scripts, which verb `pages` then dresses in font faces.
 ##
 ##   Three built things are folded into one self-contained document: sweeps and
 ##     stills recorded by `design/rig`, and viewer compiled from `design/rig_view` by
@@ -10,9 +10,9 @@
 ##     compared with what it looks like in model.  Cards are cut from built
 ##     Reference itself rather than drawn again, so what is compared is
 ##     what was ruled on, badge for badge.
-##   Font faces are inlined by `design/font_faces`, which also turns Commit Mono's
-##     ligatures on at root.  Article X.8: presentation target ships font faces it
-##     draws with, never naming one reader may lack.
+##   Font faces are put in by verb `pages`, which dresses every page it wrote once all are
+##     written (`tools/build.nim`, `dress`).  Article X.8: presentation target ships font
+##     faces it draws with, never naming one reader may lack.
 ##   Recording's stamp is left out (`folded`): it says what physics gave recording, and
 ##     page that carried it would change on every change to physics, where page shows none.
 ##   Reflected twin card is folded in as still it names, mirrored and its arms recoloured
@@ -27,7 +27,7 @@ when compileOption("profiler"): import std/nimprof
 
 import std/[json, options, os, strformat, strutils, tables]
 
-import ./[font_faces, page, twins]
+import ./[page, twins]
 
 
 const TITLE* = "Simulation"
@@ -315,7 +315,7 @@ proc main() =
       "<script>var RIG = " & $shown & ";</script>\n" &
       "<script>" & readFile(view) & "</script>\n",
     )
-  writeFile(directory / "rig.html", withFontFaces(html))
+  writeFile(directory / "rig.html", html)
   echo "wrote ", directory / "rig.html"
 
 
