@@ -260,7 +260,10 @@ deferred cells are counted, and not hidden.
 **Rotation is provisional and off the page.** `rotation.nim` holds twist, the three arm heights, the
 two blocks, and the modifier that ends a wound arm, a wrap or a lock. It also holds the measured
 fact that a low wrap holds half a turn, where everything else holds a whole one. `axle.nim` draws
-its frame states as one line, placed by the twist itself.
+its frame states as one line, placed by the twist itself. No page draws the axle, and only
+`suites/test_axle.nim` calls `renderAxle`. Cost: the module and its suite compile and run with each
+build of the suites, and a change to the names or the drawing it reads must keep it whole, with no
+reader of what it draws.
 
 **The model and the drawing hold one `Dancer`, one `Level` and one `Modifier`.** `rotation.nim`
 defines them and their words, and `draw/terms.nim` imports and re-exports them (Article II.9).
