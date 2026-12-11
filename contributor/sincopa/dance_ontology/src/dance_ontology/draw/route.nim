@@ -459,7 +459,7 @@ func bendsIn*(points: seq[Point]): int =
   ##     curve drawn as straight bits would end arc it is inside and
   ##     same arc would be counted again and again.
   var
-    way = 0.0
+    way = 0  # Sign of turning, i.e. -1, 1, or 0 before first corner.
     turned = 0'deg
     against = 0'deg
     is_counted = false
@@ -473,8 +473,8 @@ func bendsIn*(points: seq[Point]): int =
     if corner =~ 0'deg:
       continue
     if way == 0:
-      way = float(sgn(float(corner)))
-    if float(sgn(float(corner))) == way:
+      way = sgn(float(corner))
+    if sgn(float(corner)) == way:
       turned = turned + abs(corner)
       against = 0'deg
     else:
