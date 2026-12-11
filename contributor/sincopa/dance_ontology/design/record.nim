@@ -144,7 +144,7 @@ proc answerTask(task: Task): string =
     let start = epochTime()
     case task.recording
     of Recording.Rig:
-      let (note, text) = recorded(jobs()[task.index])
+      let (note, text) = recordJob(jobs()[task.index])
       result = note & "\n" & text
       echo &"{nameTask(task)}: {note} ({epochTime() - start:.0f} s)"
       return
@@ -214,7 +214,7 @@ proc main() =
     of Recording.Rig:
       var bodies: seq[string]
       for text in texts: bodies.add text[text.find('\n')+1..^1]
-      writeFile(KEPT_RIG, assembled(stamps[recording], bodies))
+      writeFile(KEPT_RIG, assembleRig(stamps[recording], bodies))
     of Recording.Modelled:
       var told = initOrderedTable[string, bool]()
       for i, question in questions(): told[question.key] = texts[i] == "true"
