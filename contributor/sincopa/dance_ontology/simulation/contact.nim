@@ -77,12 +77,12 @@ func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): Metres =
     near = axisNear(local_a, local_b, float(part_shape.bottom), float(part_shape.top))
   if near.distance == Inf:
     return Metres(Inf)
-  let k = if isNought(near.distance, SCALE_BODY): 1.0
-          else: sqrt(
-            near.near_x * near.near_x +
-            part_shape.flat * part_shape.flat * near.near_y * near.near_y,
-          ) / near.distance
-  k * (Metres(near.distance) - part_shape.half_breadth)
+  let scale_radial = if isNought(near.distance, SCALE_BODY): 1.0
+                     else: sqrt(
+                       near.near_x * near.near_x +
+                       part_shape.flat * part_shape.flat * near.near_y * near.near_y,
+                     ) / near.distance
+  scale_radial * (Metres(near.distance) - part_shape.half_breadth)
 
 
 func bodyGap*(rig: Rig; shape: BodyShape; a, b: Vector; is_own: bool): Touch =
