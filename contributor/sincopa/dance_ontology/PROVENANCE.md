@@ -213,8 +213,8 @@ nothing from the model, so it cannot be told a facing. `body.quartersTo` reads w
 the other, in quarter turns clockwise from its own front. `words.LUT_FACING_BY_QUARTERS` names each
 of the sixteen states from its own words for the four sides. The report names each rest and each
 rung of the chain through that table, and prints the table with the rest of the translation. Each
-word of the translation is one entry of `words`, indexed by what it names, and the report reads
-each word of its table from there.
+word of the translation is one entry of `words`, indexed by what it names. The report reads each
+word of its table from there.
 
 **The simulation rests a couple at two of the sixteen.** It stands them Face-to-face, or with the
 follow turned half, which is Face-to-back. Where the hands rest is keyed to twist alone (`up`), and
@@ -1050,6 +1050,8 @@ inside the reading error of the figure. Knots stand one degree apart, and a knot
 wherever their chord misses the trace by more than 0.01 degrees.
 
 So the edge keeps the jumps of the run, for example 5.5 degrees near 186.1 degrees of meridian.
+Each jump is laid across a millionth of a degree of meridian (`NARROWEST_ADULTS`), a choice. Two
+knots then never share one meridian, and the edge between them is a step.
 
 Rejected: a table of the run per half degree, joined straight. Between two rows it leaves the
 union by up to 5.5 degrees, from 186.08 to 186.49 degrees of meridian. Cost: about 0.7 s of compile
@@ -1793,11 +1795,12 @@ The report reads strain off a pose alone, from the joints of the held arms. `rea
 the joint nearest its edge, and that joint gives the strain.
 It reads each arm by `limb.margins`, against the ranges that the rig states. `limb.joints` reads a
 left arm in mirror, so the twist of a left arm is already in the terms of a right arm. So the
-reader keeps the ends of the twist as the rig states them, for both arms. Only the reading of the
-engine, which is not mirrored, mirrors that range for a left arm (`rigid.twistRange`). The ends
-swap and turn sign, and each ease goes with its end (`rig.mirrored`), so a rig whose two eases
-differ strains the left arm at the end that it strains the right arm. `test_plan.nim` holds the
-planner's cost to that mirror.
+reader keeps the ends of the twist as the rig states them, for both arms.
+
+Only the reading of the engine, which is not mirrored, mirrors that range for a left arm
+(`rigid.twistRange`). The ends swap and turn sign, and each ease goes with its end (`rig.mirrored`).
+So a rig whose two eases differ strains the left arm at the end that it strains the right arm.
+`test_plan.nim` holds the planner's cost to that mirror.
 
 Verified by `test_read.nim`, over the couples that it settles, one single hold at rest, and arms
 that `limb.placed` builds. Every joint of every held arm has at least the margin of the joint that
@@ -2141,13 +2144,13 @@ the cost of each step that the planner keeps is the plain cost, to the last bit,
 it.
 
 The plan is geometry alone. It uses the capsules, the ranges and the bands of the engine and the
-judge. It reads each bound of the judge by name: the sag and the room over a band (`SAG`, `OVER`),
-the rise (`RAISE`), the window of facing (`FACING`), and where the couple may stand (`CLEAR`,
-`ROOM`). So a change to the judge moves the plan with it. So the engine meets nothing that the plan
-did not keep clear. No point of an arm moves more
-than 60 mm between two moments (`leap`), which is less than the thickness of an arm. `walk.replay`
-stands each moment afresh (`standAt`), so between two moments only the leap bounds where an arm
-goes.
+judge. It reads each bound of the judge by name. These are the sag and the room over a band (`SAG`,
+`OVER`), the rise (`RAISE`), the window of facing (`FACING`), and where the couple may stand
+(`CLEAR`, `ROOM`). So a change to the judge moves the plan with it.
+
+So the engine meets nothing that the plan did not keep clear. No point of an arm moves more than 60
+mm between two moments (`leap`), which is less than the thickness of an arm. `walk.replay` stands
+each moment afresh (`standAt`), so between two moments only the leap bounds where an arm goes.
 
 The plan also keeps the arms 40 mm clear where it can, at a cost (`ROOMY`, `slack`). It holds the
 hands at the `Torso` band until the couple are a fortieth of a turn from face to face. That is twice
@@ -2532,9 +2535,9 @@ a probe outside the tree, on the physics of that day, and unmeasured on the phys
 
 The rig plans the way that turns positive alone, since no page and no law reads the other
 (`walk.wayPlanned`). A twin reflects its own way, as a sweep does (Mirror twins). The rig stands
-each moment of the kept path again from its plan (`seen.shown`), and marks the sweep `planned`. A planned
-way keeps no moment that gave. So no sweep of the rig keeps the moment of a stop, and no law of the
-rig has such a moment to leave out.
+each moment of the kept path again from its plan (`seen.shown`), and marks the sweep `planned`. A
+planned way keeps no moment that gave. So no sweep of the rig keeps the moment of a stop, and no
+law of the rig has such a moment to leave out.
 
 A way that ends short of 2.5 turns names nothing that gave, because no planned pose stands further
 on. Every chain of the rig ends so, six of the eight sweeps. The rig viewer says "no plan carries
@@ -3700,11 +3703,8 @@ Nim does. Of each bound to 2.5 turns in steps of 0.0025 or 0.005, steps of 0.02 
 A bound that is a choice, and not rounding, keeps its value under a name with its reason. These are
 the numerics of `solve` (`STEP_GRADIENT`, `DECREASE_SUFFICIENT`, `CURVATURE_LEAST` and
 `IMPROVEMENT_LEAST`), and the conditioning sines `SINE_PARALLEL` and `SINE_PLANE`. They are also the
-bounds `LINE_SHORTEST`, `OFFSET_SHORTEST` and `SINE_UPRIGHT` of `elbowDown`. `plan.KEPT` is the
-violation under which a plan keeps every rule: one square millimetre over the whole violation, so
-that joined hands are never more than a millimetre apart. `shoulder.NARROWEST_ADULTS` is the width
-of meridian across which the trace lays a jump of the edge of the adults, so that no two knots stand
-closer.
+bounds `LINE_SHORTEST`, `OFFSET_SHORTEST` and `SINE_UPRIGHT` of `elbowDown`, and `plan.KEPT`. It is
+one square millimetre of violation, so joined hands stay within a millimetre.
 
 Each test of the tolerance is inline, since the planner calls `closest` for each near pair each time
 it weighs a pose. The object code of `closest`, read on 2026-12-08, calls `clamp` alone, and no test
