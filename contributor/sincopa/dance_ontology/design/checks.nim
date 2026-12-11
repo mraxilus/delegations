@@ -36,6 +36,16 @@ func decimal(value: float, places: int): string =
   formatFloat(value, ffDecimal, places).strip(leading = false, chars = {'.'})
 
 
+func toEnds(
+  pose: Pose, hands: array[Dancer, array[Arm, Point]], arm_lead, arm_follow: Arm
+): route.Ends =
+  ## View joined pair of hands as routing takes it: lead's `arm_lead` to follow's `arm_follow`,
+  ##   each body at its place and facing in `pose`.
+  (hands[Dancer.Lead][arm_lead], hands[Dancer.Follow][arm_follow],
+   (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
+   (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
+
+
 func stage*(before, after: Pose): Stage =
   ## Say what clock between two frames of move is spent on, as rule 26 reads it.
   ##   Picture is read off its place key (`placeComparable`), where 360 meets nought.
@@ -187,10 +197,7 @@ proc checkFrame*() =
   let
     turned_pose = canonicalise(spinAbout(rest(), Dancer.Follow, 90'deg))
     turned_hands = handPoints(turned_pose)
-    ends: route.Ends = (
-      turned_hands[Dancer.Lead][Arm.Left], turned_hands[Dancer.Follow][Arm.Left],
-      (turned_pose.place[Dancer.Lead], turned_pose.facing[Dancer.Lead]),
-      (turned_pose.place[Dancer.Follow], turned_pose.facing[Dancer.Follow]))
+    ends = toEnds(turned_pose, turned_hands, Arm.Left, Arm.Left)
     points = routed(ends).get.points
     (near, far) = splitAt(@[points], points[points.len div 2])
     lengths = (polylineLength(near[0]), polylineLength(far[0]))
@@ -235,20 +242,16 @@ proc checkFrame*() =
           if holds[arm].isNone:
             continue
           let
-            a = points_all[Dancer.Lead][arm]
-            b = points_all[Dancer.Follow][holds[arm].get]
-            span: route.Ends = (a, b,
-              (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
-              (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
+            span = toEnds(pose, points_all, arm, holds[arm].get)
             run = routed(span).get.points
           doAssert run.len == ROUTE_COUNT,
             &"A route has the wrong shape; got `{run.len}` points."
-          if distance(a, b) > 2 * (HAND_RADIUS + CAP) + 3:
+          if distance(span.a, span.b) > 2 * (HAND_RADIUS + CAP) + 3:
             ends_off = max(
               ends_off,
               max(
-                abs(distance(run[0], a) - (HAND_RADIUS + CAP)),
-                abs(distance(run[^1], b) - (HAND_RADIUS + CAP)),
+                abs(distance(run[0], span.a) - (HAND_RADIUS + CAP)),
+                abs(distance(run[^1], span.b) - (HAND_RADIUS + CAP)),
               ),
             )
           for point in run:
@@ -301,10 +304,7 @@ proc checkRules*() =
       hands = poses.mapIt(handPoints(it))
     var frames: seq[route.Ends]
     for i, pose_hands in hands:
-      frames.add (pose_hands[Dancer.Lead][Arm.Left], pose_hands[Dancer.Follow][Arm.Left],
-                  (poses[i].place[Dancer.Lead], poses[i].facing[Dancer.Lead]),
-                  (poses[i].place[Dancer.Follow],
-                   poses[i].facing[Dancer.Follow]))
+      frames.add toEnds(poses[i], pose_hands, Arm.Left, Arm.Left)
     let
       way = oneWayRound(frames)
       runs = frames.mapIt(routed(it, some way).get.points)
@@ -420,9 +420,7 @@ proc checkRules*() =
         said(some landing.modifier),
       )
       hands = handPoints(pose)
-      ends: route.Ends = (hands[Dancer.Lead][Arm.Left], hands[Dancer.Follow][Arm.Left],
-        (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
-        (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
+      ends = toEnds(pose, hands, Arm.Left, Arm.Left)
       asked = wayFor(ends, some landing.level, some landing.modifier)
     if landing.sends.isNone:
       doAssert asked.isNone,
@@ -460,9 +458,7 @@ proc checkRules*() =
         let
           pose = canonicalise(spinAbout(rest(), Dancer.Follow, turn))
           hands = handPoints(settled(pose, single.holds, levels, modifiers))
-          ends: route.Ends = (hands[Dancer.Lead][arm], hands[Dancer.Follow][single.holds[arm].get],
-            (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
-            (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
+          ends = toEnds(pose, hands, arm, single.holds[arm].get)
           asked = wayFor(ends, levels[arm], modifiers[arm])
           arcs = if asked.isSome: wrapArc(ends, asked.get)
                  else: none(tuple[a, b: Degrees])
@@ -520,9 +516,7 @@ proc checkRules*() =
         levels = said(some freed.level, arm)
         modifiers = said(some freed.modifier, arm)
         hands = handPoints(settled(pose, single.holds, levels, modifiers))
-        ends: route.Ends = (hands[Dancer.Lead][arm], hands[Dancer.Follow][single.holds[arm].get],
-          (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
-          (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
+        ends = toEnds(pose, hands, arm, single.holds[arm].get)
         drawn = routed(ends, wayFor(ends, levels[arm], modifiers[arm]))
       doAssert isDanceable(pose, single.holds, levels, modifiers),
         &"A high lock was refused; got `{single.name}` at turn `{turn}`."
@@ -562,9 +556,7 @@ proc checkRules*() =
           continue
         let
           hands = handPoints(settled(pose, single.holds, levels, modifiers))
-          ends: route.Ends = (hands[Dancer.Lead][arm], hands[Dancer.Follow][single.holds[arm].get],
-            (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
-            (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
+          ends = toEnds(pose, hands, arm, single.holds[arm].get)
         doAssert routed(ends, wayFor(ends, levels[arm], modifiers[arm])).isSome,
           &"A lock or wrap that the drawing allows found no route; got `{landing.level} " &
           &"{landing.modifier}` on `{single.name}` at `{degree}` degrees."
