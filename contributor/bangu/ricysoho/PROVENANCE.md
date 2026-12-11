@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 960be0e9df29be4f11fe12d3ed33b90d223b8ac7 |
+| Pruned  | bc538bb239f9d8eddb6d306da9d11faa8823a304 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -1349,8 +1349,6 @@ ni'o **lo cmima poi denpa pa jvasni ne'i pa selcmi cu porsi ta'i lo nu ro le cmi
   .i lo nu mulno cu tcidu le porsi gi'e viska lo cmima poi jmina ca lo nu tcidu
   .i ku'i no se tcidu cu nitcu le cmima poi jmina ca lo nu tcidu
   .i ki'u bo ro cmima cu pagre ro jvasni poi ka'e binxo lo kutpoi ca lo nu kanpe
-  .i de'i `2026-11-19` lo na'e zmiku cipra cu facki di'u sepi'o lo samtci poi na tcidu le cmima ku'o
-      gi'e tcidu ro selci'a pe le selci'agri
 
 ni'o **pa namcu po'o cu sinxa ro cmima pe `seen` .e ro jvasni .e lo kraselcmi pe `Completions` .e ro
     se cuxna**
@@ -1361,12 +1359,9 @@ ni'o **pa namcu po'o cu sinxa ro cmima pe `seen` .e ro jvasni .e lo kraselcmi pe
   .i ro namcu pe `keyCompleted` cu mleca li 2 te'a 31 va'o lo nu lo te kancu be lo genvla pe ro
       pagbu cu mleca `WIDTH_KEY`
   .i `fillSets` cu cipra di'u
-  .i `Chart.open` cu pilno le klani be le pagbu
-  .i le gerna cu vasru 332 jvasni
-  .i se ki'u bo le namcu pe `Chart.open` cu mleca li 2 te'a 31 va'o lo nu le selci'a poi
-      `readWhole` .a `islands` cu tcidu ke'a cu vasru su'e 2542 genvla
-  .i va'o lo nu le selci'a cu vasru za'u 2542 genvla kei `JavaScript` cu cusku lo nu dukse
-  .i de'i `2026-11-19` lo na'e zmiku cipra cu facki di'u sepi'o `node 22.23.4`
+  .i `Chart.open` cu pilno le namcu pe `keyCompleted` .e le fanmo gi'e na pilno le klani be le pagbu
+  .i se ki'u bo no namcu pe `Chart.open` cu zmadu li 2 te'a 31 ne'i `JavaScript`
+      Verified by `browser/suite_script.nim`.
 
 ni'o se to'e cuxna fa lo nu tcidu ro cmima be le kraselcmi ca ro nu mulno kei noi lo temci pe ke'a
     zensmi lo pilji be lo klani be le selcmi be'o bei le klani
@@ -3722,6 +3717,11 @@ ni'o **le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le ler
 ## ni'o ni'o ni'o le papri pe lo nu ciska
 
 ni'o **`pages/editor.html` cu du le papri po'o pe le vi selgu'a to `D1` pe `#1186` toi**
+
+ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
+    Verified by `suites/test_samples.nim`.
+  .i le re cmalu mupli cu xe fanva lo se cusku to `#1382D2 a` toi
+  .i no da cipra le crujva pe le re se cusku to `#1382D4 b` toi
 
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
   .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be lo jufra .a lo sumti .e
