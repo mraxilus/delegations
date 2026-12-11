@@ -30,8 +30,8 @@ import std/[atomics, cpuinfo, importutils, math, options, os, random, strformat,
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
 from ../simulation/plan import Path, STRIDE
-from ../simulation/rigid {.all.} import asEngine, asWorldLength, edgeWall, inertiaUpper, RAISE,
-  SLOPE_SEAM
+from ../simulation/rigid {.all.} import asEngine, asWorldLength, EDGE_MEN_SEAM, edgeWall,
+  inertiaUpper, RAISE, SEAM, SLOPE_SEAM
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
 from ../simulation/walk {.all.} import atSwan, CROSSINGS_SWAN, cut, isSwanDrawn
 import ../src/dance_ontology/measure
@@ -646,6 +646,15 @@ suite "Internal: Two dancers in rigid body engine":
           &"`{float(toDegrees(edge(seam - Radians(near)).θ))}` before"
       check float(abs(before - after)) <= SLOPE_SEAM * 2.0 * near
       near /= 10.0
+
+
+  test "men's edge at seam read at build time is one run time reads":
+    ## Hold bits of `rigid.EDGE_MEN_SEAM`, which compiler's `cos` and `sin` read, to those run
+    ##   time's read: wall's edge, and so every recording, holds bit for bit only where they agree.
+    ##   Bits, not tolerance, since tolerance would pass edge that moves recordings.
+    let seam = toRadians(SPAN_ADULTS.upper)
+    check cast[uint64](float(SEAM)) == cast[uint64](float(seam))
+    check cast[uint64](float(EDGE_MEN_SEAM)) == cast[uint64](float(edgeMen(seam)))
 
 
   test "arm's three links run end to end":

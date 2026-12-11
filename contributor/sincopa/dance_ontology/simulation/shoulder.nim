@@ -339,23 +339,26 @@ func edgeAdults*(φ: Radians): Radians =
   let (a, z) = (EDGES_ADULTS[low], EDGES_ADULTS[high])
   toRadians(a.θ + Degrees(float(z.θ - a.θ) * float(meridian - a.φ) / float(z.φ - a.φ)))
 
-func edge*(φ: Radians): Edge =
-  ## Read edge on meridian `φ`: men's, and adults' where they also decide and went further.
-  let men = edgeMen(φ)
+func edgeFromMen(φ, men: Radians): Edge =
+  ## Read edge on meridian `φ` from men's edge `men` there, so caller reading both reads men's once.
   if isSpanAdults(φ):
     let adults = edgeAdults(φ)
     if adults > men: return Edge(θ: adults, source: Source.Adults)
   Edge(θ: men, source: Source.Men)
+
+func edge*(φ: Radians): Edge = edgeFromMen(φ, edgeMen(φ))
+  ## Read edge on meridian `φ`: men's, and adults' where they also decide and went further.
 
 
 func outside*(direction: Vector): Outside =
   ## Read how far direction in body's mirrored terms lies past edge on its meridian.
   let
     polar = toPolar(direction)
-    bound = edge(polar.φ)
+    men = edgeMen(polar.φ)
+    bound = edgeFromMen(polar.φ, men)
   result.angle = polar.θ - bound.θ
   result.source =
-    if polar.θ <= edgeMen(polar.φ): Source.Men
+    if polar.θ <= men: Source.Men
     elif result.angle <= Radians(0.0): Source.Adults
     else: bound.source
 

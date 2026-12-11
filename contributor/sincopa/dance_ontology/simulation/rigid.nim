@@ -1290,12 +1290,18 @@ func inertiaUpper(rig: Rig): float =
         ball * (h / 2.0 + 3.0 * r / 8.0)^2
   middle + (cylinder + ball) * (float(rig.upper) / 2.0)^2
 
-const SLOPE_SEAM = 1.0
-  ## Set radians wall's edge climbs per radian of meridian, back into adults' span from seam at
-  ##   270: one degree for each degree.
-  ##   Arm carried across seam then meets wall's whole hold over `GIVE_EDGE` of its travel, as arm
-  ##     meeting edge head on does: 104 to 113 degrees from pole, where step stands, degree of
-  ##     meridian is 0.92 to 0.97 of degree of arc.
+const  #  Place seam at 270, where shoulder's edge steps down, and slope wall's edge climbs from it.
+  SLOPE_SEAM = 1.0
+    ## Set radians wall's edge climbs per radian of meridian, back into adults' span from seam at
+    ##   270: one degree for each degree.
+    ##   Arm carried across seam then meets wall's whole hold over `GIVE_EDGE` of its travel, as
+    ##     arm meeting edge head on does: 104 to 113 degrees from pole, where step stands, degree
+    ##     of meridian is 0.92 to 0.97 of degree of arc.
+  SEAM = toRadians(SPAN_ADULTS.upper)  ## Place seam where adults' span ends.
+  EDGE_MEN_SEAM = edgeMen(SEAM)
+    ## Read men's edge at seam once, at build time, not for each arm at each engine step.
+    ##   Compiler's `cos` and `sin` give same bits as run time's here, and law holds it
+    ##     (`tests/test_rigid.nim`): recordings hold bit for bit.
 
 func edgeWall(φ: Radians): Radians =
   ## Read edge wall holds arm to on meridian `φ`: shoulder's (`shoulder.edge`), but no
@@ -1304,9 +1310,8 @@ func edgeWall(φ: Radians): Radians =
   ##     meets arm carried across it only once it has crossed, past give at once, and judge
   ##     stops walk at next moment.  Judge reads shoulder's edge as ruled (`isPastEdge`); this
   ##     edge is wall's alone, and law reaches it (`tests/test_rigid.nim`).
-  let seam = toRadians(SPAN_ADULTS.upper)
   result = edge(φ).θ
-  if φ <= seam: result = min(result, edgeMen(seam) + SLOPE_SEAM * (seam - φ))
+  if φ <= SEAM: result = min(result, EDGE_MEN_SEAM + SLOPE_SEAM * (SEAM - φ))
 
 proc holdSwing(couple: Couple) =
   ## Resist upper arm that has gone past extension or adduction, or past shoulder's edge.
