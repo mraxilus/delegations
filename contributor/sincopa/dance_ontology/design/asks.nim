@@ -135,6 +135,7 @@ func stillAsks*(): seq[StillAsk] =
   #     wind (`route.overArm`): frame that names its own winds whichever way puts it over.
   func armOver(target: Frame, wind: Turns): Option[body.Arm] =
     ## Say which of lead's arms card lays over, or none where it names none.
+    ##   Reads `route.overArm`, which names arm of chain, for card's own frame.
     if wind =~ 0'turns or target.toHolds.toLinks.len < 2: none(body.Arm)
     else: some(overArm(wind).toArm)
 
