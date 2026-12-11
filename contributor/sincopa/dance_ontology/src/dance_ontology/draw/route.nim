@@ -23,12 +23,15 @@ import ./[body, geometry, style, terms]
 const  #  Bound every reach: points it is drawn with, and passes round rims.
   COUNT_ROUTE* = 33  ## Count points in every emitted reach, so frames can morph.
   PASSES_MAX = 240
-    ## Bound passes walk round both rims may take (`taut`).  Each pass slides each end
-    ##   `RIM_STEP` round its rim, if straight stretch still cuts its body.
+    ## Bound passes walk round both rims may take (`taut`).
+    ##   Each pass slides each end `RIM_STEP` round its rim, if straight stretch still cuts its
+    ##     body.
     ##   Rule 7's measure (`wrapArc`) reads same walk, so every lock or wrap it admits is one
-    ##     drawing can route.  Longest
-    ##     walk of any allowed lock or wrap: 132 passes, low lock on crossed hold with follow
-    ##     turned 85 degrees, where two ends slide mostly in turn.
+    ##     drawing can route.
+    ##   Longest walk of any allowed lock or wrap: 132 passes, low lock on crossed hold with
+    ##     follow turned 85 degrees, where two ends slide mostly in turn.
+    ##     Measured 2026-10-24 at each whole degree of follow's turn (`PROVENANCE.md`, Drawing
+    ##       chain).
 
 type  #  Define what routing takes and gives: bodies, ends, string pulled taut, marks.
   Body* = tuple  ## Define one dancer, as routing sees them.
@@ -81,10 +84,10 @@ const  #  Shape wound pair: room of its diamond, nip at its middle, points of it
   WIND_NIP_MORE = 0.2  ## Set how much further it draws together by turn and half.
     ##   Pull does not stop growing at whole turn; only this number's cap
     ##     did, which left pair drawn as though winding had stopped.
-    ##   What it buys is room between two connections where they run
-    ##     alongside each other short of swan: they touched at 1.37 turns,
-    ##     3.35 between their middles where line is 3.4 wide, and Architect
-    ##     read Right as running into other rather than crossing it.
+    ##   What it buys is room between two connections where they run alongside each other
+    ##     short of swan.
+    ##     Where their middles come closer than line is wide, ink merges, and one reads as
+    ##       running into other rather than crossing it (`PROVENANCE.md`, Drawing chain).
   BAND_STEPS = 120  ## Count points along reach relaxed past marks, before it.
 
 const  #  Shape hand-over to swan: when it starts, how fast it goes, how far snake swings.
@@ -109,15 +112,17 @@ const  #  Shape hand-over to swan: when it starts, how fast it goes, how far sna
                       ##   same scale.
     ##   Over one, so snake plainly goes *round* straight connection rather
     ##     than wobbling beside it (rule 31).
-    ##   Width is Architect's: snake bows 21.9, and 12.8 with no opening at all.
+    ##   Width is Architect's: snake bows about 22 (unmeasured here); `checks` holds it
+    ##     between `DIAMOND_ROOM / 2` and how far dancers stand apart.
   SWAN_OPENS_AT = 20.0  ## Set how late it opens, as power of way through.
     ##   Late, and that is what buys width.
     ##   Snake must stay in close where third crossing runs near hand -- around 1.42 turns -- or
     ##     that crossing is cut by trim and count of them falls.  Opening after that leaves crossing
     ##     clear of every hand by more than trim reaches, so it is drawn every step of way.
-    ##   Cost: snake gains 0.26 of its swing over last hundredth of turn,
-    ##     which is 5.2 of line.  Looked at frame by frame and it reads as
-    ##     loops opening, not as jump.
+    ##   Cost: snake gains 0.26 of its swing over last hundredth of turn, from 1.49 turns to
+    ##     1.50 (`windShare`, measured 2026-12-11).
+    ##     Looked at frame by frame, it reads as loops opening, not as jump (`PROVENANCE.md`,
+    ##       Drawing chain).
 
 ## Note five knobs above, `SWAN_EASE` to `SWAN_OPENS_AT`, move where two reaches
 ##   cross, and they are chosen for that rather than for width alone.
@@ -846,11 +851,9 @@ func crossings*(one, other: seq[Point]): seq[Point] =
       # One point per crossing: two segments of one reach can both meet
       # same segment of other where they turn across it, and duplicate that
       # makes is same point twice, so it is sameness of point that drops it.
-      #   Folding by `BREAK` instead dropped two genuine crossings that fell
-      #     closer than one gap's width, which states one over-under where
-      #     there are two.  It bit on chain between diamond and swan, where
-      #     third crossing ran within eleven units of second from 1.22 turns
-      #     to 1.37 and was drawn with no break at all.
+      #   Not folded by `BREAK`: that drops two genuine crossings that fall closer than one
+      #     gap's width, and states one over-under where there are two, as on chain between
+      #     diamond and swan.
       if result.len == 0 or distance(result[^1], at) > SAME_SPOT:
         result.add at
 

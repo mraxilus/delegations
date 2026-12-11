@@ -45,11 +45,9 @@ const  #  Lay out map: its size, rows, nodes, and plates that names sit on.
     ##   `--wide` in Explorer's style sheet (`pages/app/index.html`) is not derived from it:
     ##     it is least width style sheet keeps for `.map`, 620px, plus page's margins.
   HEIGHT_MAP* = 570
-    ## Set height, measured, not chosen: tallest drawing gets in any of
-    ##   states it can be read in.
-    ##   Compound moves hang below their own row, and row that has none
-    ##     of them is now bottom one, so turning tower up right
-    ##     way left old height carrying eighty pixels of nothing.
+    ## Set height to hold tallest drawing map makes in any state it can be read in.
+    ##   Unmeasured: no run, method or date is recorded for it.
+    ##   Compound moves hang below their own row, and row that has none of them is bottom one.
   MARGIN = 44
   ROW_Y = [510, 265, 70]
     ## Place row for each number of connections frame can carry.

@@ -168,8 +168,8 @@ proc setScrollLeft(box: Node, value: int) {.nodecl, importcpp: "#.scrollLeft = #
 
 proc centreOnHeld() =
   ## Slide close drawing so frame being held is part you can see.
-  ##   Drawing is cut to frame, and widest frame is wider than
-  ##     phone: `free` fans four ways out and wants 728 pixels.
+  ##   Drawing is cut to frame, and widest frame is wider than phone: `free` fans four ways out
+  ##     and wants 728 of drawing's units (`windowFrame`, measured 2026-12-11).
   ##   Left where browser puts scrolling box, narrow screen shows
   ##     left edge of that fan and not frame whole view is about.
   ##   Nothing is unreachable either way -- every way out is button in
