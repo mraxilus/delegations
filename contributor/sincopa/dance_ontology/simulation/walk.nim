@@ -8,9 +8,9 @@
 ##     that has gone round body stays round it.
 ##   Couple stand for turn they are about to take.  Architect: stand for turn, hand
 ##     height for turn, everything for turn, nothing fixed but preventing
-##     collisions.  Chosen at rest instead -- wherever joints were freest standing
-##     still -- couple walk straight out of it: measured, chain over crown stood at
-##     0.96 and turned 0.22 where standing at 0.36 turns 1.12.
+##     collisions.
+##     Rejected: stance chosen at rest, wherever joints sit freest standing still, which couple
+##         walk straight out of.  How far it turns chain over crown is unmeasured on current rig.
 ##   Over crown, once couple are not face to face, joined hand under crown band stops walk as
 ##     it stops still (`toMoment`), so couple stand where carry keeps hands up.
 ##     Cost: cross-name chain held above is carried 1.26 of turn, from 0.54 m.  Without this,
@@ -43,9 +43,9 @@ const  #  Set step, pace and reach of each walk, and how distance search looks.
   SEEK* = Metres(0.02)
     ## Set step between standing distances tried.
     ##   Whole sweep is run at each distance, so search is what this costs.
-    ##   Measured landscape is plateaus four centimetres wide, so grid half of one cannot step over
-    ##       one; finer than that buys under twentieth of turn, which is below anything any card
-    ##       asks.
+    ##   Expected landscape is plateaus four centimetres wide, so grid half of one cannot step over
+    ##       one, and finer buys under twentieth of turn, below anything any card asks.
+    ##     Width of plateaus is unmeasured on current rig.
   SMOOTHER* = 2.0  ## Set ratio: stance further out is taken over nearer one that carries turn as
                   ##   far only for arms moving this many times less between moments.
                   ##   Largest leap of walk is chaotic: seen in mirror it differs by up
@@ -882,12 +882,12 @@ proc furthest(
   ##   This is what `reaches` asks, kept whole: page has to draw one turn, so it
   ##     wants moments of best of them rather than bare yes.  Distance that never
   ##     leaves rest is no distance to stand at and is passed over.
-  ##   Nearest distance that carried turn was taken before, and nearest is
-  ##     chest to chest: joined hands pinned between two torsos, then popping up
-  ##     between heads 300 mm in one moment, at distance no couple would turn
-  ##     under arm at.  Couple stand where move is smooth.  Once turn runs free
-  ##     search looks `LOOK` further out for that and no further, since walking
-  ##     every distance that carries free turn costs fifty walks where one did.
+  ##   Rejected: nearest distance that carries turn, which is chest to chest, at which no couple
+  ##       would turn under arm.  Joined hands pinned between two torsos pop up between heads
+  ##       in one moment, how far being unmeasured on current rig.
+  ##   Couple stand where move is smooth.  Once turn runs free search looks `LOOK` further out
+  ##       for that and no further, since walking every distance that carries free turn costs
+  ##       fifty walks where one does.
   ##   Distances are walked on every core at once, batch by batch, and taken in their order:
   ##     walk past where search stops is walked and not taken.  Raw search walks engine's own
   ##     walks (`walkedRaw`).

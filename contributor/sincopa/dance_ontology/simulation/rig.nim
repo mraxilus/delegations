@@ -125,9 +125,8 @@ const  #  Bound adduction and wrist's cone, where clinical figure and tape diffe
     ##     stopping, as in life (`PROVENANCE.md`, Body rig).
   WRIST_UPPER = toRadians(60'deg)
     ## Bound cone under clinical flexion and extension, which are seventy to eighty.
-    ##   Widened to seventy five and measured: chains carry 47 of 56 questions
-    ##     either way, gaining one manner and losing another, so it is not what
-    ##     binds and is left where tape had it until something shows it does.
+    ##   Left where tape has it until something shows it binds.
+    ##     Chain questions carried at seventy five are unmeasured on current rig.
 
 
 const HUMAN* = Rig(

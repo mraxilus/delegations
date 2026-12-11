@@ -40,19 +40,19 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
   SHAKE* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name plainest hold there is: one hand each, face to face.
   ASK* = 0.6'turns  ## Set turn laws put to that hold, in turns, turning her negative way.
-    ##   Chosen to make search work for its answer: measured 2026-09-13 with bodies
-    ##     solid, that hold carries 0.28 that way from first distance couple may stand
-    ##     at and 0.64 only from 0.70 to 0.72 m, so this is reached only by looking
-    ##     past first.
-    ##   Turning her other way first distance carries most, 0.64, and search that gave up after one
-    ##     distance would answer correctly.
+    ##   Chosen to make search work for its answer: intended to be reached only past first
+    ##       distance couple may stand at.  Kept answer reaches it (`simulation/answers.json`).
+    ##     How far first distance carries that way is unmeasured on current rig.
+    ##   Turning her other way, first distance is meant to carry most, so search that gives up
+    ##       after one distance would answer correctly; unmeasured on current rig.
   CHAIN_SAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
                   Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name same-name chain, built Face-to-back: hold that stops from every distance at
     ##   torso height.
     ##   Turn no distance carries has to be asked of hold that has one.
-  BEYOND* = 1.2'turns  ## Set turn no distance carries that chain; best of them is 0.92, measured
-                      ##   2026-09-13 with shoulder girdles giving.
+  BEYOND* = 1.2'turns  ## Set turn no distance carries that chain, as its kept answer says
+                      ##   (`simulation/answers.json`).
+                      ##   How far best of them carries is unmeasured on current rig.
   CHAIN_CROSS* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name cross-name chain, L-r.R-l, whose stills Reference draws wound to turn and half, and

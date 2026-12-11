@@ -61,8 +61,8 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
   SUBSTEPS* = cint(8)  ## Count engine's own inner steps, where joint limits are met.
   DENSITY = 1000.0  ## Set density: flesh is about water, so links weigh what arms weigh.
   DAMPING = 4.0  ## Set linear and angular damping: arms settle, never ring.
-                      ##   Measured against leaps between moments: seven times this
-                      ##     took 232 mm to 204, so it is not what leaps were.
+                      ##   Expected not to bound leaps between moments.
+                      ##     Largest leap at seven times this is unmeasured on current rig.
   PARTED* = Metres(0.02)  ## Mark hands this far apart as no longer joined.
   AT_END* = Radians(0.02)  ## Mark joint within this of its end as at its end.
   GIVE* = 0.1  ## Set how far past its end joint may sit and still hold, in that
@@ -74,40 +74,40 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
                       ##     act in.
   CONTACT = 0.125 * HERTZ * float(SUBSTEPS)  ## Set hertz overlap is pushed apart at:
                       ##   engine's own cap, eighth of its substep rate.
-                      ##   Its default of thirty is softer than simulation's own forces, and arms
-                      ##     were crushed through bodies with hands still joined -- forearm 45 mm
-                      ##     inside its own trunk, then popping out.
+                      ##   Its default of thirty is softer than simulation's own forces, so arms
+                      ##       are crushed through bodies with hands still joined.
                       ##   Architect: arms "get crushed and phase through".
-                      ##   Measured over crown sweep: 44.7 mm deepest at thirty, 7.9 at 120, 2.2 at
-                      ##     240 and no less at 480, under engine's 5 mm slop.
+                      ##   At this, no recorded moment sinks arm past `THROUGH` (`test_rigid.nim`).
+                      ##     Depth at thirty, 120 and 480 is unmeasured on current rig.
   FRICTION = 0.2  ## Set Coulomb friction where arm meets body.
-                      ##   Engine's default of 0.6 is rubber on road; cloth on cloth is nearer this,
-                      ##     and arm lying over head at 0.6 was dragged round with it as dancer
-                      ##     turned under, winding follow's shoulder to its end by 1.24 turns.
-                      ##   Measured: cross-name crown hold stops at 1.24 at 0.6, at 1.46 at nought,
-                      ##     and turns free at this.
+                      ##   Engine's default of 0.6 is rubber on road; cloth on cloth is nearer
+                      ##       this.
+                      ##   At 0.6, arm lying over head is dragged round with dancer turning under,
+                      ##       and winds follow's shoulder to its end.
+                      ##     Where cross-name crown hold stops, at 0.6, nought and this, is
+                      ##         unmeasured on current rig.
   THROUGH* = Metres(0.01)
     ## Mark overlap this deep as arm through body: twice engine's slop, where contact holding is
     ##     never seen.
   TIE = 30.0  ## Set hertz joined hands hold at: half engine's default, and
-                      ##   and softest thing in couple after shoulder girdle, so
+                      ##   softest thing in couple after shoulder girdle, so
                       ##   hold forced past what arms can do gives at hands, in
                       ##   life as here, and parting is what says which joint was
                       ##   at its end.
-                      ##   Measured through forced whole turn at 1.10 m: at sixty, twist and wrist
-                      ##     carried three degrees past their ends' slack; at thirty, once girdle
-                      ##     could give its five centimetres first, wrist carried nine past its
-                      ##     cone; at this, nothing.
-                      ##   Held as stiffly as joints, joints tore.
+                      ##   Held as stiffly as joints, joints tear before hands part.
+                      ##     How far past its end forced whole turn carries each joint, at sixty
+                      ##         and at this, is unmeasured on current rig.
   HOLD = 0.25 * HERTZ * float(SUBSTEPS)  ## Set hertz every joint but tie holds at: engine's
                       ##   own cap, quarter of its substep rate, and above contact's,
                       ##   so what gives first is contact and not joint.
-                      ##   At its default of sixty, arm pressing own chest carried chest 34 mm off
-                      ##     hips' axis (16 at 240, 6 here and no less at twice this), and once
-                      ##     contact was stiff, joints tore instead: elbow 42 degrees past straight,
-                      ##     wrist 40 past its cone, twist 27 past its end.
+                      ##   Softer, arm pressing own chest carries chest off hips' axis, and under
+                      ##       stiff contact joints tear instead: elbow past straight, wrist past
+                      ##       its cone, twist past its end.
+                      ##     How far, at its default of sixty and at this, is unmeasured on
+                      ##         current rig.
   SETTLE* = 3000  ## Count steps given to first pose before anything is read off it.
-                      ##   Measured: twist still moving at 1000, settled by 3000.
+                      ##   Expected to leave twist still at rest.
+                      ##     Whether twist still moves at 1000 is unmeasured on current rig.
   CLEAR* = Metres(0.10)  ## Hold least clear air between two torsos.
   ROOM* = Metres(1.0)
     ## Set how far out from clear air couple may stand: what walk searches, and plan bounds.
@@ -117,19 +117,18 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
                       ##   in for weight that holds hanging arm plumb: five kilograms
                       ##   of arm at third of metre is seventeen newton metres per
                       ##   radian.
-                      ##   At one hertz, spring is about two, and flank's friction dragged follow's
-                      ##     arms behind follow's slow half turn by forty nine degrees, creeping
-                      ##     back to thirty three through settle; at two, twenty four and eight;
-                      ##     three, thirteen and five; here, five and four.
+                      ##   Softer, flank's friction drags follow's arms behind follow's slow half
+                      ##       turn, and settle does not bring them back.
+                      ##     Lag at one, two, three and five hertz is unmeasured on current rig.
                       ##   Assumed.
   WRIST_EASE* = 5.0  ## Set hertz of wrist's spring.
                       ##   Hand weighs four hundred grams, so at one hertz its spring is three
-                      ##     hundredths of newton metre per radian and wrist meets nothing before
-                      ##     its cone: joined at rest, wrists sat at sixty of sixty, and plainest
-                      ##     hold carried 0.56 where it had carried 1.04.
+                      ##       hundredths of newton metre per radian, and wrist joined at rest meets
+                      ##       nothing before its cone.
                       ##   Passive wrist stiffness is about one newton metre per radian, which on
-                      ##     that hand is five hertz; measured, wrists rest at forty four degrees
-                      ##     with room to spare.
+                      ##       that hand is five hertz.
+                      ##   At rest every joint has room either way (`test_rigid.nim`).
+                      ##     Wrists' rest at one hertz and at this is unmeasured on current rig.
 
 
 type  #  Define couple as engine builds it: links, capsules, freedoms and dancers.
@@ -433,25 +432,20 @@ const  #  Set how arm hangs, and how girdle, collarbone and waist are sprung.
     ## Set radius of collarbone's own capsule, which meets nothing: girdle's own, so collarbone
     ##     weighs what girdle does, 2.35 kg.
     ##   At one centimetre, fiftieth of that, both girdles stay on their hinges, but each shoulder
-    ##       of free couple at rest rises 15 degrees, against 7.
-    ##   Measured 2026-10-09.
-    ##   Architect: bodies are too rigid, arms get dislocated because of it -- shoulder joint sat
-    ##       nine centimetres outside every capsule of its own body, and nothing of it could give.
+    ##       of free couple at rest rises 15 degrees, against 7, measured 2026-10-09.
+    ##   Architect: bodies are too rigid, arms get dislocated because of it.  Girdle on collarbone
+    ##       is what lets shoulder joint give (`PROVENANCE.md`, Joints that give).
   WAIST_LEAN = 60.0  ## Set newton metres per radian chest is turned back toward
     ##   square once yawed into waist's ease: fifteen at ease's end, about what
     ##   trunk's passive stiffness gives near end of thoracic rotation.
     ##   Assumed.
     ##   Waist's range is rig's (`Rig.waist`).
     ##   Shoulders lag or lead hips by it, sprung to neutral.
-    ##   At every stop left before waist turned, several joints sat at their ends at once, which is
-    ##     arm reaching where rigid trunk cannot help it; dancer winding chain turns shoulders ahead
-    ##     of or behind hips, and this is that.
-    ##   Measured, with waist: every chain over crown free or past swan under
-    ##     every manner, fifty six of fifty six chain questions, and every lower
-    ##     band up -- same-name chain at neck 1.00 to 1.12, at torso 0.88 to
-    ##     1.06.  Low wraps of single holds now stop, at 0.96 and 1.56, where
-    ##     they ran free without it, which is nearer floor's half turn though
-    ##     still past it.
+    ##   Without waist, stop leaves several joints at their ends at once, which is arm reaching
+    ##       where rigid trunk cannot help it.
+    ##   Dancer winding chain turns shoulders ahead of or behind hips, and this is that.
+    ##   Where each hold stops with waist is report's (`simulation/verdicts.md`).
+    ##     Where each stops without it is unmeasured on current rig.
 
 const  #  Mark each group of capsules engine's filters tell apart.
   TRUNK_BIT = 1'u64  ## Mark torso, neck and head.
@@ -1045,9 +1039,8 @@ const  #  Set forces that carry hands to their band, and torques that hold swing
     ##   ratio assumed.
     ##   Weak on purpose: this is preference couple have, not constraint.
     ##   Strong, it drags hands to one spot and arms trail into swings no shoulder makes, and hold
-    ##     reads blocked when only hands were held wrongly.
-    ##   Measured at two hundred newtons per metre: crown blocked at 0.34 of turn where floor says
-    ##     it never blocks.
+    ##       reads blocked when only hands are held wrongly.
+    ##     At two hundred newtons per metre, where crown blocks is unmeasured on current rig.
   SHOULDER_BACK = 200.0  ## Set newton metres per radian arm is past its swing.
     ##   Stiff, so arm pressed against its end stays within `GIVE` of it rather than
     ##     sinking through.
@@ -1060,13 +1053,13 @@ const  #  Set forces that carry hands to their band, and torques that hold swing
     ##   Torque is what other three joints already get from engine; this gives swing same.
   SWING_LEAN = 200.0  ## Set newton metres per radian arm is into its swing's ease: as
     ##   stiff as wall past its end.
-    ##   End alone is wall, and arm led over crown went round back of head at that wall, forty five
-    ##     degrees behind frontal plane at head's height, where going over top costs nothing.
+    ##   End alone is wall, and arm led over crown goes round back of head at that wall, behind
+    ##       frontal plane at head's height, where going over top costs nothing.
     ##   Architect: no one would let their arm wrap behind their head like this.
     ##   Comfort is slope inside range, and this is that slope for swing.
-    ##   Measured at ten, three and half newton metres at ease's end: hold carried follow's arm to
-    ##     wall at 0.24 of cross-name crown turn and stopped there; at this, follow's extension
-    ##     peaks at 27 and turn is free.
+    ##   Gentler, at ten, three and half newton metres at ease's end, hold carries follow's arm to
+    ##       wall in cross-name crown turn and stops there.
+    ##     Where it stops at ten, and where extension peaks at this, is unmeasured on current rig.
 
 func awayFrom*(couple: Couple): Turns =
   ## Measure how far couple are from face to face, in turns, nought to half: whole
@@ -1409,10 +1402,8 @@ proc holdSwing(couple: Couple) =
 const  #  Set torque that turns elbow down, and bounds under which arm gives it no turn.
   ELBOW_DOWN = 1.0  ## Set newton metres elbow is turned down by: upper arm's
     ##   weight about that line at half its lever, two kilograms at five centimetres.
-    ##   Measured: at nought, elbow crossed 280 mm between moments and arms rested
-    ##     twisted fifty four degrees to keep wrists straight; at two, wrists rested
-    ##     seventeen degrees twisted; at this, four, and no point of any held arm
-    ##     crossed 71 mm over three low and crown walks.
+    ##   At nought, elbow wanders between moments, and arms rest twisted to keep wrists straight.
+    ##     Elbow's leap and arms' twist at nought, two and this are unmeasured on current rig.
   LINE_SHORTEST = Metres(0.01)
     ## Bound distance of wrist from shoulder under which arm gives elbow no line to turn about.
     ##   Chosen, and unmeasured.
@@ -1425,10 +1416,10 @@ const  #  Set torque that turns elbow down, and bounds under which arm gives it 
 
 proc elbowDown(couple: Couple) =
   ## Turn each elbow toward hanging below line from shoulder to wrist.
-  ##   Arm has no weight here, so nothing chose where elbow swivelled about that
-  ##     line and it wandered: elbow crossed 280 mm between moments with hand
-  ##     moving 77.  This is what weight does to elbow about that line and
-  ##     nothing else weight does -- it neither loads raise nor pulls hand down.
+  ##   Arm has no weight here, so nothing else chooses where elbow swivels about that line, and
+  ##       it wanders (`ELBOW_DOWN`).
+  ##   This is what weight does to elbow about that line and nothing else weight does: it neither
+  ##       loads raise nor pulls hand down.
   for who in Body:
     for arm in Arm:
       # Held arm alone: free arm hangs, and fixed newton metre about its near
@@ -1455,9 +1446,9 @@ proc elbowDown(couple: Couple) =
 const  #  Set torques that turn twist, elbow and wrist back out of their eases.
   TWIST_LEAN = 25.0  ## Set newton metres per radian twist is into its ease: eleven
                      ##   at ease's end.
-                     ##   Was seven, three at end, gentle where `SWING_LEAN` is stiff, and joints
-                     ##     sat at their ends in most stills: three newton metres is under what
-                     ##     forty newtons of lift at reach puts on shoulder.
+                     ##   Gentler, at seven, three at end, is under what forty newtons of lift at
+                     ##       reach puts on shoulder.
+                     ##     How many stills it leaves at their ends is unmeasured on current rig.
                      ##   Passive stiffness of shoulder near end of rotation is about this.
                      ##   Assumed.
   ELBOW_LEAN = 15.0  ## Set same for elbow, whose ease is thirty five degrees: nine
