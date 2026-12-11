@@ -51,6 +51,10 @@ const  # lo stodi pe le papri
   HEIGHT_WORD = 15.0
     ## lo ni clani be pa valsi pe pa pagbu poi no pagbu cu ponse lo merli ni clani to `px` toi
     ##   .i ca le pamoi nu pixra le papri cu merli ro pagbu poi se pixra gi'e basti le namcu
+  SCREENS_LOADED* = 1
+    ## le klani be lo se viska poi le papri cu pixra ro pagbu pe ke'a ne'i le gapru .e le cnita
+  SCREENS_KEPT* = 1
+    ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
   PAUSE = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka

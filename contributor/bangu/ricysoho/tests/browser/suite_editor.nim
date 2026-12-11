@@ -351,13 +351,42 @@ proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
 proc copiesCounted(): int {.importjs:
   "(function() { nimCopy = window.copiesHeld; return window.copiesOuter; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
-proc unitsAmiss(selector: cstring): cstring {.importjs: "(function(s) { var h = innerHeight, " &
-  "out = []; document.querySelectorAll(s).forEach(function(u) { " &
+proc unitsAmiss(selector: cstring, loaded, kept: int): cstring {.importjs: "(function(s, l, k) { " &
+  "var h = innerHeight, out = []; document.querySelectorAll(s).forEach(function(u) { " &
   "var r = u.getBoundingClientRect(), off = u.classList.contains('off'); " &
-  "if (off && r.bottom > -h / 2 && r.top < h * 1.5) out.push('off near ' + u.dataset.u); " &
-  "if (!off && (r.bottom < -h * 2.5 || r.top > h * 3.5)) out.push('on far ' + u.dataset.u); }); " &
-  "return out.join(', '); })(#)".}
-  ## liste ro pagbu poi na se pixra gi'e jibni le se viska ku'o .e ro pagbu poi se pixra gi'e darno
+  "if (off && r.bottom > -h * (l - 0.5) && r.top < h * (l + 0.5)) " &
+  "out.push('off near ' + u.dataset.u); " &
+  "if (!off && (r.bottom < -h * (k + 0.5) || r.top > h * (k + 1.5))) " &
+  "out.push('on far ' + u.dataset.u); }); return out.join(', '); })(#, #, #)".}
+  ## liste ro pagbu poi na se pixra gi'e zvati le se viska pe `loaded` ku'o .e ro pagbu poi se
+  ##     pixra gi'e darno ro se viska pe `kept`
+proc unitBelow(edge: float): int {.importjs: "(function(e) { " &
+  "var all = document.querySelectorAll('.flow .unit.off'); for (var k = 0; k < all.length; k++) " &
+  "if (all[k].getBoundingClientRect().top >= e) return +all[k].dataset.u; return -1; })(#)".}
+  ## le stuna'u pe le pamoi pagbu poi na se pixra gi'e cfari ba `edge`
+proc unitElement(u: int): JsObject {.importjs:
+  "document.querySelector('.flow .unit[data-u=\"' + # + '\"]')".}
+  ## le dacti pe le pagbu `u`
+proc unitsOffShown(): int {.importjs: "(function() { var h = innerHeight, n = 0; " &
+  "document.querySelectorAll('.flow .unit.off').forEach(function(u) { " &
+  "var r = u.getBoundingClientRect(); if (r.bottom > 0 && r.top < h) n++; }); return n; })()".}
+  ## le klani be lo pagbu poi na se pixra gi'e se viska
+proc wordShownNear(y: float): JsObject {.importjs: "(function(y) { " &
+  "var all = document.querySelectorAll('.flow .unit:not(.off) .w[data-w]'); " &
+  "for (var k = 0; k < all.length; k++) { var t = all[k].getBoundingClientRect().top; " &
+  "if (t >= y && t < innerHeight) return all[k]; } return null; })(#)".}
+  ## le pamoi valsi poi se viska gi'e zvati `y` .a le cnita be ri
+proc scrolledDown(shift: float) {.importjs: "window.scrollBy(0, #)".}
+  ## muvdu le papri lo nu le se viska cu klama `shift` fi le cnita
+proc scrolledAt(): float {.importjs: "(window.scrollY)".}
+  ## le stuzi pe le gapru be le se viska
+proc heightShown(): float {.importjs: "(window.innerHeight)".}
+  ## le ni clani be le se viska
+proc unselected() {.importjs: "getSelection().removeAllRanges()".}
+  ## vimcu le cuxna
+proc pointerLeft(node: JsObject) {.importjs:
+  "#.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))".}
+  ## rinka lo nu le pevycpu cu cliva le dacti
 proc placeheldAmiss(selector, text: cstring): cstring {.importjs: "(function(q, t) { " &
   "var out = []; document.querySelectorAll(q).forEach(function(n) { " &
   "var s = +n.dataset.s, c = n.textContent; " &
@@ -404,10 +433,18 @@ proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
   "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
   ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc crossed(node: JsObject, pointer: cstring) {.importjs: "(function(n, p) { " &
+    "var r = n.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; " &
     "['pointerover', 'pointermove'].forEach(function(t) { n.dispatchEvent(new PointerEvent(t, " &
-    "{ pointerType: p, bubbles: true })); }); ['mouseover', 'mousemove'].forEach(function(t) { " &
-    "n.dispatchEvent(new MouseEvent(t, { bubbles: true })); }); })(#, #)".}
-  ## rinka ro nu fasnu poi `Chromium` cu rinka ke'a ca lo nu `pointer` cu klama le dacti
+    "{ pointerType: p, bubbles: true, clientX: x, clientY: y })); }); " &
+    "['mouseover', 'mousemove'].forEach(function(t) { " &
+    "n.dispatchEvent(new MouseEvent(t, { bubbles: true, clientX: x, clientY: y })); }); })(#, #)".}
+  ## rinka ro nu fasnu poi `Chromium` cu rinka ke'a ca lo nu `pointer` cu klama le midju be le dacti
+proc crossedStill(node: JsObject, x, y: float) {.importjs: "(function(n, x, y) { " &
+    "n.dispatchEvent(new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true, " &
+    "clientX: x, clientY: y })); n.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, " &
+    "clientX: x, clientY: y })); })(#, #, #)".}
+  ## rinka ro nu fasnu poi `Chromium` cu rinka ke'a ca lo nu le dacti cu muvdu fi le pevycpu
+  ##   .i le pevycpu cu stali bu'u `x` .e `y`
 proc clickedMouse(node: JsObject) {.importjs: "(function(n) { " &
     "getSelection().collapse(n.firstChild || n, 0); n.click(); })(#)".}
   ## samcu'a le dacti ta'i pa pevycpu
@@ -2176,7 +2213,7 @@ proc runSuite() {.async.} =
   expectThat units_off > 0 and units_off < units_all,
       "long text draws units near view only: " & $units_off & " of " & $units_all & " off"
   let
-    units_amiss = $unitsAmiss("#editor .unit")
+    units_amiss = $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT)
     units_lost = $placeheldAmiss("#editor .unit.off [data-s]", cstring(text_long))
   expectThat units_amiss == "", "each unit near view is drawn, and each far one is not: " &
       units_amiss
@@ -2187,10 +2224,117 @@ proc runSuite() {.async.} =
     await nextFrame()
   expectThat isUnitDrawn("#editor .unit:last-child") and not isUnitDrawn("#editor .unit"),
       "scroll to end draws last unit and lets first one go"
-  let units_amiss_end = $unitsAmiss("#editor .unit")
+  let units_amiss_end = $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT)
   expectThat units_amiss_end == "", "after scroll, each unit near view is drawn: " & units_amiss_end
   scrolledTo(0)
   ended "Text far from view keeps its words but no bars, and its bars come as view nears it"
+
+  # pa pagbu poi pu se pixra cu stali lo nu se pixra ca lo nu le se viska cu muvdu fi le gapru
+  #   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu rinka pa nu pixra po'o
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let
+    height_shown = heightShown()
+    edge_loaded = height_shown * float(1 + SCREENS_LOADED)
+    unit_near = unitBelow(edge_loaded)
+  expectThat unit_near >= 0, "long text holds unit beyond loaded text"
+  if unit_near >= 0:
+    scrolledDown(unitElement(unit_near).getBoundingClientRect().top.to(float) - edge_loaded +
+        height_shown / 10)
+    for k in 0..<FRAMES_STILL: await nextFrame()
+    let element = unitElement(unit_near)
+    expectThat not element.classList.contains(cstring("off")).to(bool),
+        "unit that nears view is drawn: " & $unit_near
+    for k in 0..<5:
+      scrolledDown(-height_shown / 5)
+      for k in 0..<FRAMES_STILL: await nextFrame()
+      scrolledDown(height_shown / 5)
+      for k in 0..<FRAMES_STILL: await nextFrame()
+    expectThat unitElement(unit_near) == element and
+        not element.classList.contains(cstring("off")).to(bool),
+        "scroll back and forth across edge of loaded text draws unit once: " & $unit_near
+  scrolledTo(0)
+  ended "Scroll back and forth across edge of loaded text draws its unit once, and keeps it"
+
+  # pa nu muvdu le papri cu jarco ro linji pe ro pagbu poi se viska ca ro pixra
+  #   .i ji'a pa valsi poi se viska cu muvdu fi le se viska lo ni du le nu muvdu le papri po'o
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  var (frames_off, drift_most, frames, frames_anchored) = (0, 0.0, 0, 0)
+  for direction in [1.0, -1.0]:
+    for k in 0..<WAIT_MOST:
+      let at = scrolledAt()
+      if (direction > 0 and at >= heightPage() - height_shown - 1) or (direction < 0 and at <= 0):
+        break
+      let
+        anchor = wordShownNear(height_shown / 3)
+        top = if anchor.isNull: 0.0 else: anchor.getBoundingClientRect().top.to(float)
+      scrolledDown(direction * height_shown / 4)
+      let moved = scrolledAt() - at
+      await nextFrame()
+      inc frames
+      if unitsOffShown() > 0: inc frames_off
+      if not anchor.isNull and anchor.isConnected.to(bool):
+        inc frames_anchored
+        drift_most = max(drift_most, abs(anchor.getBoundingClientRect().top.to(float) -
+            (top - moved)))
+  expectThat frames > 0 and frames_off == 0,
+      "each frame of scroll draws each unit in view: " & $frames_off & " of " & $frames & " not"
+  expectThat frames_anchored * 10 >= frames * 9,
+      "scroll finds word in view at most frames: " & $frames_anchored & " of " & $frames
+  expectThat drift_most <= 1, "word in view moves by scroll alone: " & $drift_most & " px apart"
+  ended "Scroll by quarter of view a frame draws each unit in view, and moves words by scroll alone"
+
+  # pa nu muvdu le papri cu vimcu le se cuxna pe le pevycpu
+  #   .i pa valsi poi muvdu fi le pevycpu poi stali cu cenba no da
+  #   .i ku'i pa nu muvdu le pevycpu cu cuxna le valsi
+  scrolledTo(0)
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let
+    word_hovered = wordShownNear(height_shown / 4)
+    word_under = if word_hovered.isNull: word_hovered
+      else: wordShownNear(word_hovered.getBoundingClientRect().bottom.to(float) + 1)
+  expectThat not word_hovered.isNull and not word_under.isNull and word_hovered != word_under,
+      "view shows two words to point at"
+  if not word_hovered.isNull and not word_under.isNull and word_hovered != word_under:
+    word_hovered.hovered
+    let key_hovered = chosenKey()
+    expectThat key_hovered == "w" & $word_hovered.getAttribute("data-w").to(cstring),
+        "mouse over word shows its card: " & key_hovered
+    let
+      r = word_hovered.getBoundingClientRect()
+      (x, y) = (r.left.to(float) + r.width.to(float) / 2, r.top.to(float) + r.height.to(float) / 2)
+    scrolledDown(height_shown / 6)
+    for k in 0..<FRAMES_STILL: await nextFrame()
+    expectThat chosenKey() == "", "scroll under still pointer lets hovered word go: " & chosenKey()
+    word_under.crossedStill(x, y)
+    expectThat chosenKey() == "", "word that scroll brings under still pointer shows no card: " &
+        chosenKey()
+    word_under.hovered
+    expectThat chosenKey() == "w" & $word_under.getAttribute("data-w").to(cstring),
+        "move of pointer over word shows its card: " & chosenKey()
+    pointerLeft(DOCUMENT.querySelector("#editor .flow"))
+  scrolledTo(0)
+  ended "Scroll under still pointer shows no card, and move of pointer over word shows its card"
+
+  # le cuxna cu stali le stuzi be vo'a ca lo nu le pagbu pe vo'a cu se vimcu gi'e se pixra
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  selected(3, 3)
+  scrolledTo(heightPage())
+  for k in 0..<WAIT_MOST:
+    if not isUnitDrawn("#editor .unit"): break
+    await nextFrame()
+  let (caret_far, unit_first_far) = (selectionOffsets(), isUnitDrawn("#editor .unit"))
+  expectThat not unit_first_far, "unit that holds caret goes as view leaves it"
+  expectThat caret_far.isSome and caret_far.get[0] == 3 and caret_far.get[1] == 3,
+      "caret keeps its place in text far from view: " & $caret_far
+  scrolledTo(0)
+  for k in 0..<WAIT_MOST:
+    if isUnitDrawn("#editor .unit"): break
+    await nextFrame()
+  let caret_near = selectionOffsets()
+  expectThat caret_near.isSome and caret_near.get[0] == 3 and caret_near.get[1] == 3,
+      "caret keeps its place as its unit is drawn again: " & $caret_near
+  unselected()
+  ended "Caret keeps its place in text as its unit goes far from view and comes back"
 
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
   let frame = DOCUMENT.createElement("iframe")
