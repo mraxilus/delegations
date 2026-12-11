@@ -72,7 +72,7 @@ func askMoving(
   ##     answers off it would be cheaper, but it would pin whole manner to one
   ##     distance again, which is what Architect ruled against.
   ##   Card that ends at swan names pair its card draws straight (`straightAtSwan`), and asks
-  ##     for that swan where turn ends (`answered`).
+  ##     for that swan where turn ends (`isAnswered`).
   let (who, turns) = turner(manner, amount)
   Question(
     key: key,
@@ -162,7 +162,7 @@ func questions*(): seq[Question] =
                           straightAtSwan(arms, far))
 
 
-proc answered*(question: Question): bool =
+proc isAnswered*(question: Question): bool =
   ## Tell whether simulation models one card: carried walk first, since it answers most cards in
   ##   seconds, and planned way only where it stops, since that pays minutes per card.
   if question.is_still:

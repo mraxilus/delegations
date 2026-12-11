@@ -147,13 +147,13 @@ func angles(moment: Still): seq[float] =
   for arm in moment.arms:
     for dof in Dof: result.add float(arm.read[dof])
 
-func looking(moment: Still): seq[float] =
+func looks(moment: Still): seq[float] =
   ## List each dancer's axis and which way they look, one after other.
   for who in Body:
     result.add [moment.faces[who].at.x, moment.faces[who].at.y,
                 moment.faces[who].fore.x, moment.faces[who].fore.y]
 
-func joined(moment: Still): seq[float] =
+func coordinates(moment: Still): seq[float] =
   ## List every join's three coordinates, one join after another.
   for join in moment.joins: result.add [join.x, join.y, join.z]
 
@@ -211,10 +211,10 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   var at, points, angles, joins, apart, look: seq[string]
   for moment in recording.stills:
     at.add toFigure(float(moment.at))
-    look.add toJsonArray(moment.looking)
+    look.add toJsonArray(moment.looks)
     points.add toJsonArray(moment.flat)
     angles.add toJsonArray(moment.angles)
-    joins.add toJsonArray(moment.joined)
+    joins.add toJsonArray(moment.coordinates)
     apart.add toJsonArray(moment.apart.mapIt(float(it)))
   bits.add wrap("\"at\":[" & at.join(",") & "]")
   bits.add wrap("\"points\":[" & points.join(",") & "]")

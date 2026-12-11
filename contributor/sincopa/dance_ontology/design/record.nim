@@ -150,7 +150,7 @@ proc answerTask(task: Task): string =
       result = note & "\n" & text
       echo &"{nameTask(task)}: {note} ({epochTime() - start:.0f} s)"
       return
-    of Recording.Modelled: result = $answered(questions()[task.index])
+    of Recording.Modelled: result = $isAnswered(questions()[task.index])
     of Recording.Answers: result = taskText(tasks()[task.index])
     of Recording.Verdicts:
       result = (if task.index < RUNGS_READ.len: rungText(RUNGS_READ[task.index])
