@@ -1345,7 +1345,7 @@ func mirrored*(plan: Plan): Plan =
   for who in Body: result[indexWaist(who)] = -plan[indexWaist(who)]
   for who in Body:
     for arm in Arm:
-      let other = (if arm == Arm.Left: Arm.Right else: Arm.Left)
+      let other = armOther(arm)
       for freedom in FreedomArm:
         let value = plan[indexArm(who, arm, freedom)]
         result[indexArm(who, other, freedom)] = (if freedom in flipped: -value else: value)
@@ -1354,8 +1354,7 @@ func mirrored*(plan: Plan): Plan =
 func mirrored*(link: Link): Link =
   ## Mirror one connection: each hand on other arm.
   for k in 0..1:
-    result.ends[k] = (link.ends[k].body,
-                      (if link.ends[k].arm == Arm.Left: Arm.Right else: Arm.Left))
+    result.ends[k] = (link.ends[k].body, armOther(link.ends[k].arm))
 
 func isMirrorSame*(links: seq[Link]): bool =
   ## Decide whether hold seen in mirror is same hold: true of both two-hand holds, not single ones.

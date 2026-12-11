@@ -269,9 +269,6 @@ func twinAnswering*(links: seq[Link], turns: Turns, is_away: bool): Twin =
     for j, other in result.links:
       if isSameEnds(other, image): result.order.add j
 
-func otherArm(arm: Arm): Arm = (if arm == Arm.Left: Arm.Right else: Arm.Left)
-  ## Get arm on other side of same body.
-
 func partners*(rig: Rig): seq[int] =
   ## List trunk capsule on other side of body from each, as `rigid.trunkCapsules` lists them:
   ##   itself where it lies on body's middle.
@@ -316,7 +313,7 @@ func reflected(
   for who in Body:
     for t in 0..<moment.trunks[who].len:
       result.trunks[who].add reflected(moment.trunks[who][partners[t]])
-    for arm in Arm: result.girdles[who][arm] = reflected(moment.girdles[who][otherArm(arm)])
+    for arm in Arm: result.girdles[who][arm] = reflected(moment.girdles[who][armOther(arm)])
 
 func reflected(walk: Walk, order: seq[int], rests: array[Body, Radians], partners: seq[int]):
     Walk =
@@ -329,7 +326,7 @@ func reflected(walk: Walk, order: seq[int], rests: array[Body, Radians], partner
   if walk.is_stopped and walk.why != Stop.None:
     if walk.which.isSome: result.which = some(order.find(walk.which.get))
     if walk.whose.isSome:
-      result.whose = some((body: walk.whose.get.body, arm: otherArm(walk.whose.get.arm)))
+      result.whose = some((body: walk.whose.get.body, arm: armOther(walk.whose.get.arm)))
   for moment in walk.moments: result.moments.add reflected(moment, order, rests, partners)
 
 func reflected(stood: Stood): Stood =
@@ -589,7 +586,7 @@ proc stood*(
 func mirrored*(over: Option[Arm]): Option[Arm] =
   ## Mirror lead's arm card names, over or straight: each arm is other arm there, and
   ##   none is none.
-  if over.isSome: some(otherArm(over.get)) else: over
+  if over.isSome: some(armOther(over.get)) else: over
 
 type Swan* = tuple[straight: Arm, turns: Turns]
   ## Define swan planned way winds through: lead's arm its card draws straight through other's
@@ -597,7 +594,7 @@ type Swan* = tuple[straight: Arm, turns: Turns]
 
 func mirrored*(swan: Option[Swan]): Option[Swan] =
   ## Mirror swan: other arm straight, wound other way about; none is none.
-  if swan.isSome: some((otherArm(swan.get.straight), -swan.get.turns)) else: swan
+  if swan.isSome: some((armOther(swan.get.straight), -swan.get.turns)) else: swan
 
 proc laysOver(couple: Couple, over: Arm): bool =
   ## Decide whether couple lay connection of lead's arm `over` on top at lead's crossing, as its

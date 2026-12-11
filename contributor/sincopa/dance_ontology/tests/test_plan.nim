@@ -382,7 +382,7 @@ suite "Internal: Planner and engine are one rig":
             image = place(HUMAN, mirrored(plan), -wind, is_away)
           for who in Body:
             for arm in Arm:
-              let other = (if arm == Arm.Left: Arm.Right else: Arm.Left)
+              let other = armOther(arm)
               for k in 0..3:
                 worst = max(
                   worst,
