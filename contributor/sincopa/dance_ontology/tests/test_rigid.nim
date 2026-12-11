@@ -505,6 +505,40 @@ suite "Internal: Two dancers in rigid body engine":
       couple.free()
 
 
+  test "left arm's room is right arm's mirrored, eases carried with their ends":
+    ## Check judge's room on rig whose two twist eases differ: left arm is right arm's joint
+    ##   mirrored, so its ends swap and turn sign, and each ease goes with its end
+    ##   (`rigid.twistRange`).
+    ##   Human's twist eases are equal, so only rig that parts them reads ease left behind.
+    ##   Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
+    ##   Red with `roomAt`'s own copy of swap, which swapped left arm's ends and left each ease
+    ##     where rig names it, found 2026-12-11.
+    const floor_eased = 8  # Count samples of 41 whose twist sits in ease: 10, computed 2026-12-11.
+    var rig = HUMAN
+    rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
+    rig.range[Dof.Twist].ease_upper = toRadians(30'deg)
+    # Hold bend and wrist freer than any twist in ease, so room reads twist.
+    #   Chain's two connections are each other's mirror: left to right, and right to left.
+    let
+      couple = build(rig, standFacing(APART), Band.Torso, CHAIN_CROSS)
+      twist_range = rig.range[Dof.Twist]
+      bend = Radians(float(rig.range[Dof.Bend].lower + rig.range[Dof.Bend].upper) / 2.0)
+    var checked = 0
+    for step in 0..40:
+      let
+        twist = Radians(float(twist_range.lower) +
+            float(twist_range.upper - twist_range.lower) * float(step) / 40.0)
+        (right, left) = (
+          Pose(twist: [twist, Radians(0.0)], bend: [bend, bend]),
+          Pose(twist: [-twist, Radians(0.0)], bend: [bend, bend]),
+        )
+      checkpoint &"twist `{float(toDegrees(twist)):.1f}` degrees"
+      check roomAt(couple, left, 0) == roomAt(couple, right, 1)
+      if roomAt(couple, right, 1) < 1.0: inc checked
+    couple.free()
+    check checked >= floor_eased
+
+
   test "no arm swings past what rig allows while hold still stands":
     ## Read what engine lacks: it holds elbow, wrist and twist.
     ##   Extension and adduction across body it was never given -- rig states them as two ranges of
