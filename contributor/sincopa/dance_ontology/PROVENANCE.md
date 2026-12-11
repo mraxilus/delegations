@@ -3548,7 +3548,7 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - IV.6: the Explorer takes the heap at runtime. `route` and `moves` return a `seq` of moves, and
   `frame.named`, `map.renderMap` and `spokes.spokesFrame` grow a `seq` each. The markup of each
   view is a `string` built at each render, and `HISTORY` of `app/app.nim` grows by one step for each
-  move danced. `route` holds its search in arrays bound by `FRAMES.len`, but takes the heap for its
+  move danced. `route` holds its search in arrays bound by `FRAMES.len`. It takes the heap for its
   answer, and through `moves`, which it calls once for each frame that it visits.
   Cost: no arena owns these lifetimes, the collector of the browser frees them, and a long session
   keeps each step it danced. Unmeasured.
