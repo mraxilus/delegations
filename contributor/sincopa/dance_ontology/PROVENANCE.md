@@ -262,8 +262,8 @@ two blocks, and the modifier that ends a wound arm, a wrap or a lock. It also ho
 fact that a low wrap holds half a turn, where everything else holds a whole one. `axle.nim` draws
 its frame states as one line, placed by the twist itself. No page draws the axle, and only
 `suites/test_axle.nim` calls `renderAxle`. Cost: the module and its suite compile and run with each
-build of the suites, and a change to the names or the drawing it reads must keep it whole, with no
-reader of what it draws.
+build of the suites. A change to the names or the drawing that it reads must keep it whole, though
+nobody reads what it draws.
 
 **The model and the drawing hold one `Dancer`, one `Level` and one `Modifier`.** `rotation.nim`
 defines them and their words, and `draw/terms.nim` imports and re-exports them (Article II.9).
@@ -472,8 +472,14 @@ both down.
 matrix are markup constants of `app/app.nim` (`MARKUP_ARMS`, `MARKUP_KEY`, `MARKUP_MATRIX`), so no
 click builds them again. Cost: `app.js` grows from 338,381 to 379,179 bytes, built with Nim 2.4.0
 and `-d:release` before and after that change, 2026-12-11. The markup of each view is the same.
-Verified by hand on 2026-12-11, in Node 22.23.5, by a probe that drove the old script and the new
-one with a stub of the document and compared what each wrote. The probe is not kept.
+Verified by hand on 2026-12-11, in Node 22.23.5. A probe drove the old script and the new one with a
+stub of the document, and compared what each wrote. The probe is not kept.
+
+**A span of time on the page is `Milliseconds` (Article IV.2).** `motion.nim` defines it as a
+`distinct int`, and each span of `motion` and `spokes` takes it through the literal `'ms`. Each
+operation that it is granted is one that a routine uses, and its doc gives its reason. The page
+converts a span to `int` only where `setTimeout` takes one. Verified by a build of the pages and by
+`suites/test_spokes.nim`, 2026-12-11. No test holds that a plain integer is refused for a span.
 
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
@@ -2746,9 +2752,10 @@ Explorer is `pages/app/index.html`, a page that the project stands behind.
 the script of the Explorer beside it. It folds the two into a single file with `tools/bundle.nim`.
 Generated pages stay uncommittable, because their lines run to thousands of characters.
 
-**The verbs of the build are one enum, `Verb`.** Usage prints it, and the dispatch is a case over
-it, so the compiler refuses a verb that the dispatch does not run. The table in the header of
-`tools/build.nim` is a third listing, read against the enum.
+**The dispatch of the build names each verb as a quoted label.** Koch reads those labels under
+`case paramStr(1)` for the verbs that a project carries (`curator/audit/src/checker.nim`,
+`verbsDispatch`). Rejected: an enum of verbs with a case over it, which hides every verb from koch.
+Cost: the usage, the dispatch and the table of the header each list the verbs.
 
 Tool binaries land in `binaries/`, and pages land under `build/`. Test binaries land beside their
 sources. The root ignore file covers all three at any depth.
@@ -3533,12 +3540,12 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   of the Explorer and the viewer are unread. Cost: a copy in a hot path may hide there.
 - IV.6: the Explorer takes the heap at runtime. `route` and `moves` return a `seq` of moves, and
   `frame.named`, `map.renderMap` and `spokes.spokesFrame` grow a `seq` each. The markup of each
-  view is a `string` built at each render, and `HISTORY` of `app/app.nim` grows by one step for each
+  view is a `string` built at each render. `HISTORY` of `app/app.nim` grows by one step for each
   move danced, until the reader starts again. `route` searches in arrays bound by `FRAMES.len`, so
   only its answer takes the heap. Cost: no arena owns these lifetimes, the collector of the browser
   frees them, and a long session keeps each step it danced. Unmeasured.
 - IV.2: the drawing holds a hand of the lead and a hand of the follow as one type, `Arm`
-  (`terms.Holds`), where the model keeps them apart as `Side` and `Site`. The drawing and the
+  (`terms.Holds`). The model keeps them apart as `Side` and `Site`. The drawing and the
   workbench index both by the side of the body wherever they read `Holds`. Cost: the compiler takes
   a hand of the follow where one of the lead is meant, past `scene.toArm`, and no check stops it.
 - IV.4: a distance apart of nought asks for the distance that a couple stands at
@@ -3629,13 +3636,6 @@ same. A change of docs alone keeps every kept file to the last bit but its stamp
 diff on 2026-10-11.
 
 ## Types and tolerance
-
-**A span of time on the page is `Milliseconds` (Article IV.2).** `motion.nim` defines it as a
-`distinct int`. Each span of `motion` and `spokes` takes it, through the literal `'ms`. Each
-operation that it is granted is one that a routine uses, and its doc gives its reason. The page
-converts a span to `int` only where `setTimeout` takes one. Verified by a build of the pages and by
-`suites/test_spokes.nim`, 2026-12-11. No test holds that a plain integer is refused where a span is
-meant.
 
 **A count of turns is a type of its own (Article IV.2).** `measure.nim` defines two counts.
 `HalfTurns` is the grain of the workbook and of twist, and `QuarterTurns` is the grain that a facing
