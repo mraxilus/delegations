@@ -289,15 +289,28 @@ func placeArm(
     result.capsules[part] = (axes.toWorld(wrist + apply(hand, a)),
                              axes.toWorld(wrist + apply(hand, z)), radius)
 
-func place*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.Two): Placed =
-  ## Get every capsule and joint reading of couple at this plan and wind.
+func place(
+  rig: Rig,
+  plan: Plan,
+  wind: Turns,
+  is_away: bool,
+  turner: Body,
+  trunk: openArray[Capsule],
+  face: Capsule,
+): Placed =
+  ## Get every capsule and joint reading of couple at this plan and wind, each trunk being `trunk`
+  ##   and each face `face`, in body's own terms (`rigid.trunkCapsules`, `rigid.faceCapsule`).
   for who in Body:
     let axes = axesChest(plan, who, wind, is_away, turner)
-    for (a, z, radius) in trunkCapsules(rig):
-      result.trunks[who].add (axes.toWorld(a), axes.toWorld(z), radius)
-    let face = faceCapsule(rig)
+    for (a, z, radius) in trunk: result.trunks[who].add (axes.toWorld(a), axes.toWorld(z), radius)
     result.faces[who] = (axes.toWorld(face.a), axes.toWorld(face.z), face.radius)
     for arm in Arm: result.arms[who][arm] = placeArm(rig, plan, who, arm, axes)
+
+func place*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.Two): Placed =
+  ## Get every capsule and joint reading of couple at this plan and wind.
+  ##   Rig's trunk and face are built once here, for both bodies.
+  let trunk = trunkCapsules(rig)
+  place(rig, plan, wind, is_away, turner, trunk, faceCapsule(trunk))
 
 func pairsCollided*(problem: Problem): seq[(int, int)] = problem.pairs
   ## List every pair of capsules engine collides, by index into `toCapsules`.
@@ -649,14 +662,14 @@ proc reckon(
   r: var Reckoning, rig: Rig, problem: Problem, plan: Plan, wind: Turns, before: seq[Capsule]
 ) =
   ## Compute every term of pose at `plan`.
-  r.placed = place(rig, plan, wind, problem.is_away, problem.turner)
+  ##   Trunk and face are built at first reckoning, and placed from what `r` holds after it.
+  if r.trunk.len == 0:
+    r.trunk = trunkCapsules(rig)
+    r.face = faceCapsule(r.trunk)
+  r.placed = place(rig, plan, wind, problem.is_away, problem.turner, r.trunk, r.face)
   r.capsules = r.placed.toCapsules
   r.first_arm = 2 * r.placed.trunks[Body.One].len
   r.first_face = r.first_arm + ARM_CAPSULES
-  if r.trunk.len == 0:
-    for capsule in trunkCapsules(rig): r.trunk.add capsule
-    let face = faceCapsule(rig)
-    r.face = (face.a, face.z, face.radius)
   r.balls.setLen(r.capsules.len)
   for k, capsule in r.capsules: r.balls[k] = ballBounding(capsule)
   let threshold = thresholdNear(problem)

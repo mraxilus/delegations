@@ -387,12 +387,16 @@ const
     ##   Head itself is its own capsule, so arm clear of both is clear of face.
     ##   Estimate and not tape.
 
-func faceCapsule*(rig: Rig): Capsule =
-  ## Build face as one sphere ahead of head, in body's own terms: x right, y fore, z up.
+func faceCapsule*(trunk: openArray[Capsule]): Capsule =
+  ## Build face as one sphere ahead of head, last of `trunk`, in body's own terms: x right, y fore,
+  ##   z up.
   let
-    head = trunkCapsules(rig)[^1]
+    head = trunk[^1]
     centre = (head.a + head.z) * 0.5 + (0.0, float(FACE_FORE), -float(FACE_DOWN))
   (centre, centre, FACE_RADIUS)
+
+func faceCapsule*(rig: Rig): Capsule = faceCapsule(trunkCapsules(rig))
+  ## Build face as one sphere ahead of head of rig's trunk (`trunkCapsules`).
 
 const
   HANG_BEND = toRadians(10'deg)
