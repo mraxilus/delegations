@@ -691,31 +691,20 @@ proc buildLimb(
     let middle = engine.initVector(0, 0, asEngine(long / 2.0))
     capsule(couple, result, who, arm, mark, middle, middle, long / 2.0, DENSITY, group)
 
-proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
-  ## Build three links on shoulder, elbow and wrist, laid out hanging.
+proc buildGirdle(couple: var Couple, who: Body, arm: Arm, arm_rig: var ArmRig) =
+  ## Build shoulder girdle: its own body at shoulder joint, carrying capsule from neck's side out
+  ##   to joint, on collarbone hinged to chest at breastbone.
+  ##   Collarbone is body of its own at neck's side, hinged to chest about trunk's up
+  ##       (protraction, retraction); girdle hinges on it about trunk's fore (elevation,
+  ##       depression).
+  ##     Two hinges in series are one universal joint, which engine has no one joint for.
+  ##     Each is sprung to tape and stopped at collarbone's own range.
+  ##   Collarbone's capsule meets nothing and is not drawn: it is there to give body mass.
   let
     stance = couple.stance[who]
     axes = stance.toAxes
     trunk_turn = standing(axes)
-    frame = restFrame()
-    turn = quaternionProduct(trunk_turn, frame)
     top = shoulder(couple.rig, stance, arm)
-    long: array[Limb, Metres] = [couple.rig.upper, couple.rig.fore, couple.rig.hand]
-  var at = top
-  for limb in Limb:
-    result.link[limb] =
-      buildLimb(couple, who, arm, LUT_MARK_BY_LIMB[limb], at, turn, long[limb], group)
-    at = at + (0.0, 0.0, -float(long[limb]))
-
-  # Shoulder girdle: its own body at shoulder joint, carrying capsule from
-  # neck's side out to joint, on collarbone hinged to chest at breastbone.
-  #   Collarbone is body of its own at neck's side, hinged to chest about
-  #   trunk's up (protraction, retraction); girdle hinges on it about trunk's
-  #   fore (elevation, depression).  Two hinges in series are one universal
-  #   joint, which engine has no one joint for.  Each is sprung to tape and
-  #   stopped at collarbone's own range.  Collarbone's capsule meets nothing
-  #   and is not drawn: it is there to give body mass.
-  let
     # Collarbone's inner end in body's own terms, and shoulder joint from it.
     root = rootCollar(couple.rig, arm)
     inner: Vector = (
@@ -731,7 +720,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   link_definition.angular_damping = cfloat(DAMPING)
   link_definition.gravity_scale = 0.0
   link_definition.should_sleep = false
-  result.collar = engine.createBody(couple.world, addr link_definition)
+  arm_rig.collar = engine.createBody(couple.world, addr link_definition)
   var
     bone = engine.Capsule(
       center1: engine.initVector(0, 0, 0),
@@ -743,7 +732,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   shape_definition.filter.group_index = 0
   shape_definition.filter.category_bits = 0'u64
   shape_definition.filter.mask_bits = 0'u64
-  discard engine.createCapsule(result.collar, addr shape_definition, addr bone)
+  discard engine.createCapsule(arm_rig.collar, addr shape_definition, addr bone)
   var girdle_definition = engine.defaultBody()
   girdle_definition.kind = engine.KindBody.Dynamic
   girdle_definition.position = asPlace(top)
@@ -752,10 +741,10 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   girdle_definition.angular_damping = cfloat(DAMPING)
   girdle_definition.gravity_scale = 0.0
   girdle_definition.should_sleep = false
-  result.girdle = engine.createBody(couple.world, addr girdle_definition)
+  arm_rig.girdle = engine.createBody(couple.world, addr girdle_definition)
   capsule(
     couple,
-    result.girdle,
+    arm_rig.girdle,
     who,
     arm,
     Mark.Girdle,
@@ -774,15 +763,15 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
     var hinge = engine.defaultHinge()
     if k == Collar.Fore:
       hinge.base.body_id_a = couple.who[who].chest
-      hinge.base.body_id_b = result.collar
+      hinge.base.body_id_b = arm_rig.collar
       hinge.base.local_frame_a = engine.Frame(origin: asEngine(root), rotation: upFrame())
       hinge.base.local_frame_b = engine.Frame(
         origin: engine.initVector(0, 0, 0),
         rotation: upFrame(),
       )
     else:
-      hinge.base.body_id_a = result.collar
-      hinge.base.body_id_b = result.girdle
+      hinge.base.body_id_a = arm_rig.collar
+      hinge.base.body_id_b = arm_rig.girdle
       hinge.base.local_frame_a = engine.Frame(
         origin: engine.initVector(0, 0, 0),
         rotation: foreFrame(),
@@ -797,11 +786,16 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
     hinge.lower_angle = asEngine(collar_range.lower)
     hinge.upper_angle = asEngine(collar_range.upper)
     hinge.base.constraint_hertz = cfloat(HOLD)
-    result.swing[k] = engine.createHinge(couple.world, addr hinge)
+    arm_rig.swing[k] = engine.createHinge(couple.world, addr hinge)
 
+proc buildShoulder(
+  couple: Couple, who: Body, arm: Arm, girdle, upper: engine.BodyId
+): engine.JointId =
+  ## Build shoulder joint: ball from girdle to upper arm, twist held to arm's own range.
+  let frame = restFrame()
   var ball = engine.defaultBall()
-  ball.base.body_id_a = result.girdle
-  ball.base.body_id_b = result.link[Limb.Upper]
+  ball.base.body_id_a = girdle
+  ball.base.body_id_b = upper
   ball.base.local_frame_a = engine.Frame(origin: engine.initVector(0, 0, 0), rotation: frame)
   ball.base.local_frame_b = engine.Frame(
     origin: engine.initVector(0, 0, 0),
@@ -821,11 +815,13 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   ball.lower_twist_angle = asEngine(twist_range.lower)
   ball.upper_twist_angle = asEngine(twist_range.upper)
   ball.base.constraint_hertz = cfloat(HOLD)
-  result.shoulder = engine.createBall(couple.world, addr ball)
+  engine.createBall(couple.world, addr ball)
 
+proc buildElbow(couple: Couple, who: Body, arm: Arm, upper, fore: engine.BodyId): engine.JointId =
+  ## Build elbow: hinge from upper arm to forearm, bend held to rig's range.
   var hinge = engine.defaultHinge()
-  hinge.base.body_id_a = result.link[Limb.Upper]
-  hinge.base.body_id_b = result.link[Limb.Fore]
+  hinge.base.body_id_a = upper
+  hinge.base.body_id_b = fore
   hinge.base.local_frame_a = engine.Frame(
     origin: engine.initVector(0, 0, asEngine(couple.rig.upper)),
     rotation: hingeFrame(),
@@ -846,11 +842,13 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   hinge.lower_angle = asEngine(couple.rig.range[Dof.Bend].lower)
   hinge.upper_angle = asEngine(couple.rig.range[Dof.Bend].upper)
   hinge.base.constraint_hertz = cfloat(HOLD)
-  result.elbow = engine.createHinge(couple.world, addr hinge)
+  engine.createHinge(couple.world, addr hinge)
 
+proc buildWrist(couple: Couple, fore, palm: engine.BodyId): engine.JointId =
+  ## Build wrist: ball from forearm to hand, held inside its cone.
   var cuff = engine.defaultBall()
-  cuff.base.body_id_a = result.link[Limb.Fore]
-  cuff.base.body_id_b = result.link[Limb.Palm]
+  cuff.base.body_id_a = fore
+  cuff.base.body_id_b = palm
   cuff.base.local_frame_a = engine.Frame(
     origin: engine.initVector(0, 0, asEngine(couple.rig.fore)),
     rotation: engine.IDENTITY,
@@ -866,7 +864,29 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   cuff.should_limit_cone = true
   cuff.cone_angle = asEngine(couple.rig.range[Dof.Wrist].upper)
   cuff.base.constraint_hertz = cfloat(HOLD)
-  result.wrist = engine.createBall(couple.world, addr cuff)
+  engine.createBall(couple.world, addr cuff)
+
+proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
+  ## Build three links on shoulder, elbow and wrist, laid out hanging, and girdle they hang from.
+  ##   Engine numbers bodies and joints as they are made, so stages run in one order: links,
+  ##       girdle, shoulder, elbow, wrist.
+  ##     Another order is expected to move last bits of every recording, and is unmeasured.
+  ##     Record holds this one to last bit.
+  let
+    stance = couple.stance[who]
+    axes = stance.toAxes
+    turn = quaternionProduct(standing(axes), restFrame())
+    top = shoulder(couple.rig, stance, arm)
+    long: array[Limb, Metres] = [couple.rig.upper, couple.rig.fore, couple.rig.hand]
+  var at = top
+  for limb in Limb:
+    result.link[limb] =
+      buildLimb(couple, who, arm, LUT_MARK_BY_LIMB[limb], at, turn, long[limb], group)
+    at = at + (0.0, 0.0, -float(long[limb]))
+  couple.buildGirdle(who, arm, result)
+  result.shoulder = couple.buildShoulder(who, arm, result.girdle, result.link[Limb.Upper])
+  result.elbow = couple.buildElbow(who, arm, result.link[Limb.Upper], result.link[Limb.Fore])
+  result.wrist = couple.buildWrist(result.link[Limb.Fore], result.link[Limb.Palm])
 
 func tieFrame(arm: Arm, depth: Metres, is_first: bool): engine.Frame =
   ## Build tie's frame on one hand, `depth` past wrist: z out of palm, x along fingers.
