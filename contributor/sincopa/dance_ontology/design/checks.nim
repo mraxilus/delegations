@@ -977,8 +977,8 @@ proc checkSingleTurns*(built: Parts) =
           if bendsIn(stored) > 1:
             # It kept second turn, so every plainer way past these marks
             # must have cost more line than turn is worth.
-            for side in SIDES:
-              let other = letGo(a, b, marks, side)
+            for release in Release:
+              let other = letGo(a, b, marks, release)
               doAssert readingCost(stored) <= readingCost(other) or
                   readingCost(stored) =~ readingCost(other),
                 &"A plainer reach went untaken; got `{manner}` on `{single.name}`."

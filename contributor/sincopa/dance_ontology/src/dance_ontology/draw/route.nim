@@ -46,6 +46,11 @@ type
     centre: Point
     clear: float
 
+  Release* {.pure.} = enum  ## Define where settled reach is let go from, shortest first (rule 23).
+    Straight,  ## Let band go from straight chord, so it settles on shortest way.
+    Across,  ## Let band go bowed clear over every mark, on side chord's normal points to.
+    Opposite  ## Let band go bowed clear over every mark, on other side.
+
 const WAYS*: array[4, WayRound] = [
   (1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0),
 ]  ## List four ways reach can set off.
@@ -542,7 +547,7 @@ func readingCost*(points: seq[Point]): float =
   polylineLength(points) + BEND_COST * float(bendsIn(points))
 
 
-func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
+func letGo*(a, b: Point; marks: seq[Mark]; release: Release): seq[Point] =
   ## Route settled reach as string pulled taut past marks in its
   ##   way, and straight everywhere else (rule 22).
   ##   Line through hand cell it does not end on says that hand is
@@ -560,10 +565,9 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
   ##       sitting exactly on straight line is turned either way by
   ##       arithmetic hair.  Accepted -- it is what real band does, and
   ##       result is measured rather than trusted.
-  ##   `side` is where band is let go from, which is what decides which
-  ##     way round each mark it settles: `0` starts it on straight line,
-  ##     `1` and `-1` start it bowed clear over everything on one side or
-  ##     other.  `clearedReach` is what chooses between them.
+  ##   `release` is where band is let go from, which is what decides which
+  ##     way round each mark it settles: on straight line, or bowed clear over
+  ##     everything on one side or other.  `clearedReach` is what chooses between them.
   ##   Reach is drawn as `ROUTE_COUNT` points joined by straight segments, and
   ##     segment is chord across whatever band is bending round --
   ##     which falls inside curve it stands on.  So each mark is asked
@@ -593,6 +597,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
   func bowedPast(asked: seq[Mark], side: float): seq[Point] =
     ## Draw one-bend way past everything: single curve pinned at two
     ##   hands and held to one side of chord (rules 23 and 24).
+    ##   `side` signs each offset off chord: one along its normal, minus one against it.
     ##   Marks are read as sky-line first: how far out string would
     ##     have to be at each step to clear everything reaching that far.
     ##     Its upper hull is taut string on that side -- shortest
@@ -729,7 +734,11 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
   for _ in 0..CLEAR_PASSES:
     let grown = sagged(asked, length)
     result = asDrawn(
-      if side == 0: drawnOver(grown) else: bowedPast(grown, side))
+      case release
+      of Release.Straight: drawnOver(grown)
+      of Release.Across: bowedPast(grown, 1.0)
+      of Release.Opposite: bowedPast(grown, -1.0)
+    )
     length = polylineLength(result)
     var lost = 0.0
     for i, mark in marks:
@@ -739,10 +748,6 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
         lost = max(lost, short)
     if lost < CLEAR_ENOUGH:
       break
-
-
-const SIDES* = [0.0, 1.0, -1.0]
-  ## List where settled reach may be let go from, shortest first (rule 23).
 
 
 
@@ -826,10 +831,10 @@ func clearedReach*(a, b: Point; marks: seq[Mark]): seq[Point] =
   ##     Margin can be slight: on those two, bow wins by hundredth of
   ##       unit of line.  Preference is real but thin, and it is
   ##       Reference's fixtures that keep flip from passing unseen.
-  result = letGo(a, b, marks, SIDES[0])
+  result = letGo(a, b, marks, Release.Straight)
   var least = readingCost(result)
-  for side in SIDES[1 .. ^1]:
-    let tried = letGo(a, b, marks, side)
+  for release in Release.Across..Release.high:
+    let tried = letGo(a, b, marks, release)
     if readingCost(tried) < least:
       least = readingCost(tried)
       result = tried
