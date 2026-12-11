@@ -248,8 +248,8 @@ type  # lo klesi pe le se tcidu pe le papri
     lut_sumti_by_span: Table[(int, int), int]
       ## le sumti linji poi traji lo ka bartu ku'o pe ro porsi be lo valsi
     lut_places_by_head: seq[seq[int]]  ## ro stuzi pe ro brivla ta'i le porsi pe `places`
-    lut_linked_by_first: seq[seq[int]]
-      ## ro stuzi pe `places.Basis.Linked` poi cfari ro valsi ta'i le porsi pe `places`
+    lut_places_by_first: seq[seq[int]]  ## ro stuzi poi cfari ro valsi ta'i le porsi pe `places`
+    lut_root_by_bar: seq[int]  ## le linji poi vasru ro linji gi'e se vasru no linji
     lut_converted_by_head: seq[int]  ## le cmima pe `converted` pe ro brivla .a li -1
 
   View = ref object  ## le pixra pe pa se tcidu
@@ -263,16 +263,18 @@ type  # lo klesi pe le se tcidu pe le papri
     hovered: Option[Key]
     clicked: Option[Key]
     picked: proc(key: Key)  ## cuxna pa valsi .a pa linji poi le ctuca cu jarco ke'a
-    spellings: seq[Option[Spelling]]  ## le se dunda be `labelNames` to `Texts` toi
     always: seq[int]
-      ## ro linji poi le cmene be ke'a cu stali
+      ## ro linji poi le cmene be ke'a cu stali ta'i le porsi
       ##   .i va'o lo nu `IS_MEANING` jetnu kei ro sumti poi ponse le cmene be pa stuzi cu stali
       ##       to `#1186` toi
+      ##   .i ro linji pe pa tricu poi se ciska po'o cu zvati ri to `labeled` toi
     width: int
     observer: JsObject
     pieces: seq[seq[JsObject]]  ## ro pagbu be ro linji ta'i le stuna'u be le linji
     lut_labels_by_bar: Table[int, seq[Label]]
-    texts: Texts
+    texts: Texts  ## le selci'a be ro linji pe ro tricu poi se ciska to `labeled` toi
+    is_rooted: seq[bool]
+      ## ro linji poi no linji cu vasru ke'a zi'e poi le tricu be ke'a cu se ciska
     units: seq[Unit]
     elements: seq[JsObject]  ## le dacti pe ro pagbu ca lo nu ri se pixra .a ri na se pixra
     heights: seq[float]  ## le ni clani be ro pagbu ca lo nu ri na se pixra
@@ -590,8 +592,10 @@ proc nameShown(model: Model, lookups: Lookups, found: PlaceView): string =
   called(LANGUAGE_SHOWN, found.place, spoken, found.placeName).get("")
 
 
-proc placeNames(model: Model, lookups: Lookups): seq[cstring] =
-  ## le cmene be ro linji poi pa sumti ke'a cu zvati pa stuzi ne'i le bridi to `isBridiPlace` toi
+proc placeNames(model: Model, lookups: Lookups, texts: var Texts, root: int, bars: seq[int]) =
+  ## ciska le cmene be ro linji pe `bars` poi pa sumti ke'a cu zvati pa stuzi ne'i le bridi
+  ##     to `isBridiPlace` toi
+  ##   .i `bars` cu du ro linji pe le tricu be le linji `root` to `labeledRoot` toi
   ##   .i ro namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
   ##       to `D3 b` pe `#1186` toi
   ##   .i pa tcita pe `FA` cu ponse le namcu be le stuzi to `#1186` toi
@@ -599,34 +603,44 @@ proc placeNames(model: Model, lookups: Lookups): seq[cstring] =
   ##   .i lo drata linji cu ponse lo kunti selci'a
   ##   .i ro linji cu go'i va'o lo nu `IS_MEANING` .a `Model.is_placed` na jetnu
   ##   .i lo cmene be re stuzi pe pa linji cu se fendi fi `·`
-  var shown = newSeq[seq[string]](model.bars.len)
-  if IS_MEANING and model.is_placed:
-    for k in 0..<model.places.len:
-      template found: untyped = model.places[k]
-      let bar = lookups.sumtiBar(found)
-      if bar.isNone or not found.basis.isBridiPlace: continue
-      let
-        spoken = $model.words[found.head].spoken
-        tag = model.tagBar(lookups, found)
-      if tag.isNone:
-        shown[bar.get].add model.nameShown(lookups, found)
-        continue
-      # le namcu .e le cmene be le stuzi cu zvati re linji to `#1186` toi
-      #   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
-      #   .i ro namcu be pa sumti cu mintu ki'u lo nu ri ponse pa `position` po'o
-      #   .i se ki'u bo pa tcita cu jarco ro namcu pa roi po'o to `D1 b` pe `#1186` toi
-      if numbered(found.position) notin shown[tag.get]: shown[tag.get].add numbered(found.position)
-      let word = model.nameShown(lookups, found)
-      if word.len > 0: shown[bar.get].add word
-    # pa sumti poi lidne pa valsi be `COI` .a `DOI` cu cmene le se tavla to `CLL 6.64` toi
-    for k in 0..<model.bars.len:
-      template bar: untyped = model.bars[k]
-      if Category(bar.category) != Category.Sumti or bar.parent < 0 or shown[k].len > 0: continue
-      template free: untyped = model.bars[bar.parent]
-      if Category(free.category) == Category.Free and
-          $model.words[free.first].gloss in ["COI", "DOI"]:
-        shown[k] = @[CAPTIONS[Caption.Addressee][LANGUAGE_SHOWN]]
-  for texts in shown: result.add cstring(texts.join(" · "))
+  if not (IS_MEANING and model.is_placed): return
+  # ro stuzi poi cfari pa valsi pe le tricu cu se cmene ta'i le porsi pe `places`
+  #   .i ki'u bo ro cmene be pa linji cu se porsi ta'i le porsi pe `places`
+  var
+    shown = initTable[int, seq[string]]()
+    found_places: seq[int]
+  for i in model.bars[root].first..min(model.bars[root].last, model.words.high):
+    found_places.add lookups.lut_places_by_first[i]
+  found_places.sort
+  for k in found_places:
+    template found: untyped = model.places[k]
+    let bar = lookups.sumtiBar(found)
+    if bar.isNone or not found.basis.isBridiPlace: continue
+    let tag = model.tagBar(lookups, found)
+    if tag.isNone:
+      shown.mgetOrPut(bar.get, @[]).add model.nameShown(lookups, found)
+      continue
+    # le namcu .e le cmene be le stuzi cu zvati re linji to `#1186` toi
+    #   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
+    #   .i ro namcu be pa sumti cu mintu ki'u lo nu ri ponse pa `position` po'o
+    #   .i se ki'u bo pa tcita cu jarco ro namcu pa roi po'o to `D1 b` pe `#1186` toi
+    if numbered(found.position) notin shown.getOrDefault(tag.get):
+      shown.mgetOrPut(tag.get, @[]).add numbered(found.position)
+    let word = model.nameShown(lookups, found)
+    if word.len > 0: shown.mgetOrPut(bar.get, @[]).add word
+
+  # pa sumti poi lidne pa valsi be `COI` .a `DOI` cu cmene le se tavla to `CLL 6.64` toi
+  for k in bars:
+    template bar: untyped = model.bars[k]
+    if Category(bar.category) != Category.Sumti or bar.parent < 0 or
+        shown.getOrDefault(k).len > 0: continue
+    template free: untyped = model.bars[bar.parent]
+    if Category(free.category) == Category.Free and
+        $model.words[free.first].gloss in ["COI", "DOI"]:
+      shown[k] = @[CAPTIONS[Caption.Addressee][LANGUAGE_SHOWN]]
+  for bar, names in shown:
+    texts.places[bar] = cstring(names.join(" · "))
+    texts.rest[bar] = texts.places[bar]
 
 
 proc said(caption: Caption): cstring =
@@ -651,7 +665,8 @@ func indexed(model: Model): Lookups =
   result = Lookups(chains: newSeq[seq[int]](model.words.len),
       kids: newSeq[seq[int]](model.bars.len),
       lut_places_by_head: newSeq[seq[int]](model.words.len),
-      lut_linked_by_first: newSeq[seq[int]](model.words.len),
+      lut_places_by_first: newSeq[seq[int]](model.words.len),
+      lut_root_by_bar: newSeq[int](model.bars.len),
       lut_converted_by_head: newSeqWith(model.words.len, -1))
   for k in 0..<model.bars.len:
     template bar: untyped = model.bars[k]
@@ -664,11 +679,14 @@ func indexed(model: Model): Lookups =
   for k in 0..<model.places.len:
     template found: untyped = model.places[k]
     if found.head in 0 ..< model.words.len: result.lut_places_by_head[found.head].add k
-    if found.basis == ord(places.Basis.Linked) and found.first in 0 ..< model.words.len:
-      result.lut_linked_by_first[found.first].add k
+    if found.first in 0 ..< model.words.len: result.lut_places_by_first[found.first].add k
   for k in countdown(model.converted.high, 0):
     let head = model.converted[k].head
     if head in 0 ..< model.words.len: result.lut_converted_by_head[head] = k
+  for k in 0..<model.bars.len:
+    var root = k
+    while model.bars[root].parent >= 0: root = model.bars[root].parent
+    result.lut_root_by_bar[k] = root
 
 
 func rowsAbove(row: int): cstring =
@@ -1076,10 +1094,10 @@ proc placedDescribed(model: Model, lookups: Lookups, texts: var Texts, selbri: i
       return
 
 
-func headsShown(model: Model, lookups: Lookups): HashSet[int] =
-  ## ro valsi poi pa bridi cu jarco le stuzi be ke'a to `#1256` toi
+func headsShown(model: Model, lookups: Lookups, bars: seq[int]): HashSet[int] =
+  ## ro valsi poi pa bridi pe `bars` cu jarco le stuzi be ke'a to `#1256` toi
   ##   .i pa bridi cu jarco le stuzi be le pamoi selbri be vo'a po'o to `placed` toi
-  for k in 0..<model.bars.len:
+  for k in bars:
     if Category(model.bars[k].category) != Category.Bridi: continue
     let selbris = model.selbriBars(lookups, k)
     if selbris.len == 0: continue
@@ -1102,8 +1120,9 @@ proc placedLinked(model: Model, lookups: Lookups, texts: var Texts, linked: int,
   # le pamoi stuzi pe `places.Basis.Linked` ta'i le porsi pe `places` cu cuxna le valsi
   var (word, found) = (-1, -1)
   for i in first..min(last, model.words.high):
-    for k in lookups.lut_linked_by_first[i]:
-      if model.places[k].last <= last and (found < 0 or k < found): found = k
+    for k in lookups.lut_places_by_first[i]:
+      if model.places[k].basis != ord(places.Basis.Linked) or model.places[k].last > last: continue
+      if found < 0 or k < found: found = k
   if found >= 0: word = model.places[found].head
   if word < 0:
     let head = model.head(lookups, owner)
@@ -1114,28 +1133,42 @@ proc placedLinked(model: Model, lookups: Lookups, texts: var Texts, linked: int,
     model.placedAlone(lookups, texts, owner, word, as_bridi = true)
 
 
-proc labelNames(model: Model, lookups: Lookups): Texts =
-  ## le selci'a be ro linji poi le se ciska cu jarco ke'a to `#1256` toi
+func initTexts(count: int): Texts =
+  ## ro kunti selci'a be `count` linji to `labeledRoot` toi
+  Texts(places: newSeqWith(count, cstring("")), rest: newSeqWith(count, cstring("")),
+      chosen: newSeqWith(count, cstring("")), spellings: newSeq[Option[Spelling]](count))
+
+
+proc labeledRoot(model: Model, lookups: Lookups, texts: var Texts, root: int): seq[int] =
+  ## ciska le selci'a be ro linji pe le tricu be le linji `root` gi'e dunda ro linji be ri
+  ##     ta'i le porsi to `#1256` toi
   ##   .i ro sumti .e ro tcita pe `FA` cu ponse le se dunda be `placeNames`
   ##   .i va'o lo nu `IS_MEANING` jetnu kei ro drata linji cu ponse le se dunda be `meaning`
   ##   .i ba bo ro bridi .e ro selbri cu ponse le se dunda be `placed`
   ##   .i ba bo ro linji pe zo be .e ro selbri pe pa sumti cu ponse le se dunda be `placedLinked`
   ##       .a `placedDescribed`
   ##   .i pa linji poi ponse lo kunti selci'a cu jarco le klesi be vo'a
-  let count = model.bars.len
-  result = Texts(places: model.placeNames(lookups), chosen: newSeqWith(count, cstring("")),
-      spellings: newSeq[Option[Spelling]](count))
-  result.rest = result.places
+  ##   .i ro stuzi .e ro selbri .e ro sumti pe pa bridi cu zvati pa tricu po'o
+  ##   .i se ki'u bo pa tricu cu ponse le selci'a poi mintu le selci'a pe le se ciska be ro tricu
+  result = @[root]
+  var k = 0
+  while k < result.len:
+    result.add lookups.kids[result[k]]
+    inc k
+  result.sort
+  model.placeNames(lookups, texts, root, result)
   if not IS_MEANING: return
-  for k in 0..<count:
-    if result.rest[k].lengthUnits == 0: result.rest[k] = cstring(model.meaning(lookups, k))
-  for k in 0..<model.bars.len:
-    if Category(model.bars[k].category) == Category.Bridi: model.placed(lookups, result, k)
-  let shown = model.headsShown(lookups)
-  for k in 0..<model.bars.len:
-    case Category(model.bars[k].category)
-    of Category.Linked: model.placedLinked(lookups, result, k, shown)
-    of Category.Selbri, Category.Tanru: model.placedDescribed(lookups, result, k)
+
+  # ro linji cu ponse le smuni be vo'a pu lo nu ro bridi cu jarco le stuzi be vo'a
+  for bar in result:
+    if texts.rest[bar].lengthUnits == 0: texts.rest[bar] = cstring(model.meaning(lookups, bar))
+  for bar in result:
+    if Category(model.bars[bar].category) == Category.Bridi: model.placed(lookups, texts, bar)
+  let shown = model.headsShown(lookups, result)
+  for bar in result:
+    case Category(model.bars[bar].category)
+    of Category.Linked: model.placedLinked(lookups, texts, bar, shown)
+    of Category.Selbri, Category.Tanru: model.placedDescribed(lookups, texts, bar)
     else: discard
 
 
@@ -2057,7 +2090,7 @@ proc formsRest(view: View, bridi: int): seq[string] =
   ##       porsi
   ##   .i no batke cu mipri le cmene be lo sumti po'o
   ##   .i va'o lo nu pa batke ba go'i kei ri sarcu lo nu le cmene be ri na jmive
-  let spelling = view.spellings[bridi].get
+  let spelling = view.texts.spellings[bridi].get
   var kept = spelling.filled
   for (position, bar, name) in spelling.names:
     if name.len == 0 or (bar.isSome and view.lut_labels_by_bar.getOrDefault(bar.get).anyIt(
@@ -2220,7 +2253,7 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
       #   .i ro nu troci cu zbasu pa cnino selci'a gi'e tcidu pa `rect`
       #   .i le temci cu na se merli to `VII.2` toi
       var found_fitted = false
-      if is_line and not is_whole and view.spellings[fill.bar].isSome:
+      if is_line and not is_whole and view.texts.spellings[fill.bar].isSome:
         let
           next = if at + 1 < marked.len: marked[at + 1].left else: Inf
           forms = view.formsRest(fill.bar)
@@ -2462,6 +2495,24 @@ proc caretKept(keep: Option[(int, int, bool)]) =
   selected(a, f, is_early)
 
 
+proc labeled(view: View, u: int) =
+  ## ciska le selci'a be ro linji pe ro tricu poi pa valsi pe le pagbu `u` cu pagbu ke'a
+  ##   .i pa tricu cu se ciska pa roi po'o ca pa pixra to `labeledRoot` toi
+  ##   .i se ki'u bo pa nu pixra cu ciska ro pagbu poi jibni le se viska po'o
+  ##   .i ro linji poi ponse lo selci'a ca lo nu no da cu se cuxna cu se jmina `always`
+  var is_added = false
+  for i in view.units[u].first .. view.units[u].last:
+    for bar in view.lookups.chains[i]:
+      let root = view.lookups.lut_root_by_bar[bar]
+      if view.is_rooted[root]: continue
+      view.is_rooted[root] = true
+      for below in view.model.labeledRoot(view.lookups, view.texts, root):
+        if view.texts.rest[below].lengthUnits == 0: continue
+        view.always.add below
+        is_added = true
+  if is_added: view.always.sort
+
+
 proc placeheld(view: View, u: int): JsObject =
   ## le dacti poi basti le pagbu `u` ca lo nu ri na se pixra
   ##   .i ri vasru le selci'a be le pagbu po'o gi'e ponse le ni clani be ri
@@ -2499,6 +2550,7 @@ proc loaded(view: View, u: int) =
   ## pixra le pagbu `u` gi'e basti le dacti poi basti ri
   ##   .i le cuxna poi zvati le pagbu cu stali
   if view.is_loaded[u]: return
+  view.labeled(u)
   let
     keep = view.elements[u].caretIn
     element = view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
@@ -2563,15 +2615,11 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
   ##   .i pa pagbu cu ponse le ni clani be pa pagbu pe `kept` poi ponse le mintu selci'a
   ##   .i se ki'u bo pa nu cenba pa valsi cu muvdu no drata pagbu
   let
-    lookups = model.indexed
-    texts = model.labelNames(lookups)
     units = model.unitsOf
-    view = View(box: spanned("div", "flow named anim"), model: model, lookups: lookups,
-        spellings: texts.spellings, texts: texts, units: units,
+    view = View(box: spanned("div", "flow named anim"), model: model, lookups: model.indexed,
+        texts: initTexts(model.bars.len), is_rooted: newSeq[bool](model.bars.len), units: units,
         elements: newSeq[JsObject](units.len), heights: newSeq[float](units.len),
         is_loaded: newSeq[bool](units.len), is_built: newSeq[bool](units.len))
-  for bar, label in texts.rest:
-    if label.lengthUnits > 0: view.always.add bar
 
   # pa pagbu poi le selci'a be ke'a na cenba cu ponse le ni clani pe le pu pixra
   #   .i se ki'u bo pa nu danre pa batke cu muvdu no drata pagbu
@@ -2595,8 +2643,9 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
   for u in 0..<units.len:
     let is_near = top + view.heights[u] > -height_view * float(SCREENS_LOADED) and
         top < height_view * float(1 + SCREENS_LOADED)
+    if is_near: view.labeled(u)
     view.elements[u] = if is_near:
-        model.columns(view.lookups.chains, texts, units[u], u, u == units.high)
+        model.columns(view.lookups.chains, view.texts, units[u], u, u == units.high)
       else: view.placeheld(u)
     view.is_loaded[u] = is_near
     view.box.append view.elements[u]
@@ -4438,11 +4487,12 @@ proc answersTaken*(): int = ANSWERS
 
 proc rootsLabeled*(): (int, int) =
   ## le klani be ro tricu poi se ciska ku'o .e le klani be ro tricu pe le pixra
-  ##   .i ro tricu cu se ciska ca ro nu pixra to `labelNames` toi
+  ##   .i pa tricu cu se ciska ca lo nu pa pagbu be ri cu se pixra po'o to `labeled` toi
   if DRAWING.isNil: return (0, 0)
   for k in 0..<DRAWING.model.bars.len:
-    if DRAWING.model.bars[k].parent < 0: inc result[1]
-  result[0] = result[1]
+    if DRAWING.model.bars[k].parent >= 0: continue
+    inc result[1]
+    if DRAWING.is_rooted[k]: inc result[0]
 
 
 proc isWorking*(): bool = not WORKER.isNil
