@@ -13,6 +13,7 @@ import std/[asyncjs, jsffi, options, sequtils, strutils]
 import ../../src/browser/[editor, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/ricysoho/layers import Category, Group
+from ../../src/ricysoho/names import namePlace
 from ../../src/ricysoho/tanru import Refusal
 from ../articles_wikipedia/articles import PARAGRAPHS_WIKIPEDIA
 import ./report
@@ -585,7 +586,8 @@ func numbersNameless(model: Model, bar: int): seq[string] =
   let span = if bridi >= 0: model.bars[bridi].first..model.bars[bridi].last
     else: 0..model.words.high
   for found in model.places:
-    if found.first notin span or found.last notin span or found.name.len > 0: continue
+    if found.first notin span or found.last notin span: continue
+    if namePlace($model.words[found.head].spoken, found.place).isSome: continue
     if numbered(found.position) notin result: result.add numbered(found.position)
 
 
@@ -1631,7 +1633,8 @@ proc runSuite() {.async.} =
   #   .i le se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi ta'i le sinxa .e le namcu .e
   #       le cmene
   #   .i ku'i pa stuzi poi ponse no cmene cu jarco le sinxa po'o to `#1256D6 a` toi
-  #   .i se ki'u bo no sinxa cu se rapli va'o lo nu le selci'a cu jarco pa namcu
+  #   .i se ki'u bo ro stuzi cu ponse pa sinxa
+  #   .i no sinxa cu jorne le sinxa be pa stuzi poi ponse pa namcu
   for (text, category, word, rest, chosen) in BAR_TEXTS:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
@@ -1645,14 +1648,14 @@ proc runSuite() {.async.} =
     if bar < 0: continue
     let
       forms = labelsFitted(bar)
-      is_numbered = labelChosen(bar).splitWhitespace.anyIt(it.len == 2 and it[0] == 'x' and
-          it[1] in '1'..'9')
-    expectThat not is_numbered or ((DOT_FILLED & DOT_FILLED) notin labelChosen(bar) and
-        (DOT_FILLED & DOT_UNSAID) notin labelChosen(bar) and
-        (DOT_UNSAID & DOT_FILLED) notin labelChosen(bar) and
-        (DOT_UNSAID & DOT_UNSAID) notin labelChosen(bar)),
-        "chosen text that numbers a place spells each place once, and repeats no dots: " &
-        labelChosen(bar)
+      label_chosen = labelChosen(bar)
+      dots = [DOT_FILLED, DOT_UNSAID]
+      count_chosen = dots.mapIt(label_chosen.count(it)).foldl(a + b)
+      count_rest = dots.mapIt(meaningAt(bar).count(it)).foldl(a + b)
+      is_glued = dots.anyIt((let before = it; dots.anyIt((before & it & " x") in label_chosen)))
+    expectThat not is_glued and count_rest in [0, count_chosen],
+        "chosen text spells each place once, and glues no dot to dot of numbered place: " &
+        label_chosen
     expectThat toSeq(1..<forms.len).allIt(forms[it].len < forms[it - 1].len) and
         forms.allIt(bar.isNamedWhereCut(it)) and (forms.len == 0 or bar.isCutNamed(forms[0])),
         "forms of bar at rest drop words in turn, and first form names each filled place whose " &
