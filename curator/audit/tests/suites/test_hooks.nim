@@ -3,7 +3,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, json, options, os, osproc, sequtils, strutils, tempfiles, unittest]
-import ../../src/[findings, hooks, lags, markdown, tree]
+import ../../src/[findings, findings_log, hooks, lags, markdown, tree]
 import ./[fixtures, fixtures_claims]
 
 
@@ -934,18 +934,49 @@ suite "Hooks":
         .messages == newSeq[string]()  # branch outside grammar fixes no role
 
 
-  test "stop hook asks for diff of each error alone, never whole message or its lines again":
+  test "stop hook blocks turn only for its closing block or line, and asks for no diff (#1300)":
     # Message stands on screen once hook reads it, so resent message reads twice (D1 of #570),
-    #   and so does each paragraph sent again around one fixed phrase.
+    #   and diff of it showed Architect each error twice; finding in text goes to log instead.
     let
-      ended = checkEndTurn("Pushed.\n", BRANCH, is_writing = true)
-      reason = reasonStop(ended & checkNumbersBare("See #12.\n"), [])
-    check reason.startsWith("Fix message that ends this turn (GUIDE.md, Output contract).")
-    check "Reply with a diff of each error alone: one `diff` block" in reason
-    check "each wrong phrase after `-`, that phrase fixed after `+`" in reason
-    check "never send it, a line of it, or its sign-off again" in reason
-    check reason.splitLines.len == 3  # reason line, then one line for each finding
+      unclosed = checkEndTurnUnclosed("Pushed.\n", is_writing = true)
+      reason = reasonStop(unclosed, [])
+    check reason.startsWith("Close this turn (GUIDE.md, Output contract): reply with sign-off")
+    check "send that block or line alone, and no line of message again" in reason
+    check "diff" notin reason
+    check reason.splitLines.len == 2  # reason line, then finding
     check reason.splitLines[1].startsWith("koch.turn-end: message=\"turn that pushed")  # line form
+
+    # Shape of message is no closing act: sign-off out of shape, bare number, quiet turn.
+    check checkEndTurnUnclosed(SIGNOFF.replace("**Summary:**", "**Gist:**"), true).len == 0
+    check checkEndTurnUnclosed("See #12.\n", is_writing = false).len == 0
+    check checkEndTurnUnclosed("Pushed.\n\n**Working:** run 890 of `check`.\n", true).len == 0
+    check checkEndTurn("Pushed.\n", BRANCH, is_writing = true) ==
+      checkEndTurnUnclosed("Pushed.\n", is_writing = true)  # end of turn holds closing check
+
+
+  test "stop logs finding in text of each message, reply to refusal too, and blocks for act alone":
+    # Case as found by review of #1302: reply to refusal returned before log, so next turn named
+    #   message before it as its last. Domain: quiet turn, turn with no close, and reply to it.
+    let directory = createTempDir("delegations_", "_stop")
+    defer: removeDir(directory)
+    let
+      path = directory / "log.jsonl"
+      asked = lineUser("Add the gap list.", "human")
+      quiet = (asked & lineAssistant("See #12.\n")).parseTurn
+      pushed = asked & linesCall("git push") & lineAssistant("Pushed, as #13 asks.\n")
+      reply = (pushed & lineUser("Stop hook feedback:\nClose this turn.") &
+        lineAssistant("**Working:** run 890 of `check`, as #14 asks.\n")).parseTurn
+      verdict_quiet = verdictStop(quiet, BRANCH, path, "t1", [], [], [], is_reply = false)
+      verdict_pushed = verdictStop(pushed.parseTurn, BRANCH, path, "t2", [], [], [], false)
+      verdict_reply = verdictStop(reply, BRANCH, path, "t3", [], [], [], is_reply = true)
+      lines = readFile(path).strip.splitLines
+    check verdict_quiet == ""  # bare number blocks nothing
+    check verdict_pushed.startsWith("Close this turn") and "diff" notin verdict_pushed
+    check verdict_reply == ""  # reply passes, so blocked turn cannot loop
+    check lines.len == 3  # each message logged once, reply too
+    check "#12" in lines[0] and "#13" in lines[1] and "#14" in lines[2]
+    check "koch.turn-end" notin lines[1]  # close that blocks is no finding of text
+    check "#14" in readFile(path).contextReminders.splitLines[1]  # reply is last message
 
 
   test "sign-off that names picture follows file sent in its turn (D2 a on #1196)":
@@ -1050,11 +1081,14 @@ suite "Hooks":
       unsent = checkSignoffPicture(picture, [])
       reason = reasonStop([], [], unsent = unsent)
       every = reasonStop(
-        checkNumbersBare("See #12.\n"), checkSignoffRead(PLAIN, []), has_signoff = true,
+        checkEndTurnUnclosed("Pushed.\n", true), checkSignoffRead(PLAIN, []), has_signoff = true,
         unsent = unsent,
       )
     check reason.startsWith("Send each picture that sign-off names (CONTRIBUTOR.md")
     check "call `SendUserFile` with it, and reply with one line naming it, and no diff" in reason
+    # Case as found by review of #1302: row of no real picture took line naming it, which
+    #   corrects nothing, since row stays on screen and no log keeps it.
+    check "picture that does not exist, reply with one line that withdraws that row" in reason
     check reason.splitLines.len == 2  # reason line, then finding
     check every.find("Read queue") < every.find("Send each picture")
     check every.splitLines[^1] == LINE_SIGNOFF
@@ -1218,12 +1252,12 @@ suite "Hooks":
     let
       unread = checkSignoffRead(PLAIN, [])
       reason = reasonStop([], unread)
-      both = reasonStop(checkNumbersBare("See #12.\n"), unread)
+      both = reasonStop(checkEndTurnUnclosed("Pushed.\n", is_writing = true), unread)
     check reason.startsWith("Read queue before this sign-off stands (GUIDE.md, Output contract)")
     check "take first what waits there, and reply with one line naming it, and no diff" in reason
-    check "Fix message" notin reason
+    check "Close this turn" notin reason
     check reason.splitLines.len == 2  # reason line, then finding
-    check both.startsWith("Fix message") and "Read queue before" in both
+    check both.startsWith("Close this turn") and "Read queue before" in both
     check both.splitLines.len == 4  # each reason line, each before its finding
 
 
@@ -2496,10 +2530,10 @@ suite "Hooks":
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
     # Description of skill leaves model to notice moment; hook sees it, so names skill.
-    let fixed = checkNumbersBare("See #12.\n")
-    check reasonStop(fixed, [], has_signoff = true).splitLines[^1] ==
+    let unclosed = checkEndTurnUnclosed("Pushed.\n", is_writing = true)
+    check reasonStop(unclosed, [], has_signoff = true).splitLines[^1] ==
       "The skill /sign-off holds these steps."
-    check "/sign-off" notin reasonStop(fixed, [])  # plain message holds no sign-off
+    check "/sign-off" notin reasonStop(unclosed, [])  # plain message holds no sign-off
     check "/sync" in contextStart("curator/x", "", "", "## List", "", @[finding("", 0, "d")])
     check "/sync" notin contextStart("curator/x", "", "", "## List", "", @[])
     check contextStart(BRANCH, "", "## List\n\n1. one\n", "## List", "", @[]).endsWith(
@@ -3300,12 +3334,12 @@ suite "Hooks":
       blocks = @[finding("", 0, "Call of `builder`.")]
       alone = reasonStop([], [], blocks = blocks)
       every = reasonStop(
-        checkNumbersBare("See #12.\n"), checkSignoffRead(PLAIN, []), has_signoff = true,
+        checkEndTurnUnclosed("Pushed.\n", true), checkSignoffRead(PLAIN, []), has_signoff = true,
         blocks = blocks,
       )
     check alone.splitLines == @[LINE_BLOCKS, "message=\"call of `builder`\""]  # line form
     check "Reply with a diff" notin alone and "write no block for it" in alone
-    check every.startsWith("Fix message") and every.find("Read queue") < every.find(LINE_BLOCKS)
+    check every.startsWith("Close this turn") and every.find("Read queue") < every.find(LINE_BLOCKS)
     check every.splitLines[^1] == LINE_SIGNOFF
 
 

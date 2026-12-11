@@ -753,19 +753,20 @@ of one row repeats the line, so one wait takes the line alone.
 **Give each time as SI writes it, as `6 min`, `1 h` or `5 s`.** A subagent that the turn starts in
 the background can take a prediction with an estimate of time. Then its line or its row gives the
 median and the range of that estimate, as `about 9 min (4 to 18 min)`. Where no prediction stands,
-as for a command, give your own estimate, with its basis. The `stop` hook refuses a working line
+as for a command, give your own estimate, with its basis. The `stop` hook reports a working line
 that gives no time, and one that misses the median or the range of such a prediction. It also
-refuses a table out of this shape, and a line that ends before the longest row.
+reports a table out of this shape, and a line that ends before the longest row.
 
-**Where the `stop` hook refuses a message, reply with a diff of each error alone.** The hook reads
-the message once it is on screen, and the message stands there. So write one `diff` block. Put
-each wrong phrase after `-`, and that phrase fixed after `+`. Change only the wrong words, and
-add no line that holds no error. Never send the message, a line of it, or its sign-off again.
+**A finding in the text of a message never blocks it, and takes no diff.** The `stop` hook reads
+the message once it is on screen, and the message stands there. So the hook keeps each such
+finding in a log of your conversation, as the Architect ruled (#1300). Your next turn opens with
+the findings of your last message, and with each kind found in your last 10 messages. Each kind
+comes with its count and its remedy. Never correct a message on screen, and write the next one
+without them.
 
-```diff
-- as `#456` asks
-+ as [the ledger fix (#456)](https://github.com/mraxilus/delegations/pull/456) asks
-```
+**The `stop` hook refuses a turn only for an act that the turn lacks.** That act is a read of the
+queue, a picture, a whole read, or a block of a subagent. It can also be the sign-off or the
+working line that closes the turn. Do the act, and reply as the refusal says, with no diff.
 
 **A wake that changes nothing needs no message.** The echo of your own act is such a wake, as
 the notice that the pull request you marked ready is ready. So is an event that leaves each
@@ -802,7 +803,7 @@ turn did. Its parts come in this order:
      highest decision that its home ever held, so no name ever names two decisions.
    - No decision stands outside a home, so a `fact` takes the home that it concerns.
 
-   The `stop` hook refuses a name without its home, a name that two blocks share, and a `Where:`
+   The `stop` hook reports a name without its home, a name that two blocks share, and a `Where:`
    that does not name its home. Reading alone holds the number, since the hook reads no issue.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
    string. No forecast.

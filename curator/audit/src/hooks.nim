@@ -10,21 +10,22 @@
 ##     lands to role line, Simplified Technical English counts, issue title and label,
 ##     pull request form, and closing keyword before issue on line of its own alone; `stop`
 ##     refuses end of turn that pushed or posted and closes with neither sign-off block nor
-##     working line, sign-off out of shape whatever its turn did, end of any turn whose message
-##     names `#N` outside link or cites charter reference with no description, sign-off from
-##     turn that read no open issue of its role, call of subagent of kind that no block of
-##     earlier model turn naming that kind predicts with no subagent started between them,
-##     report of critic, reviewer, researcher, surveyor or driver with no reflection after it,
-##     cell of reflection that is neither whole claim of block call took nor `No prediction`,
-##     estimate whose text names no range of its cells, result of estimate whose state or
-##     arrow differs from side of its value (#1175), and working line with no time in SI
-##     symbols, table of waits out of shape, or no median and range of prediction of time of
-##     background call of turn (#1214), and turn of skill `refresh` that reads file of charter,
-##     entry file, root glossary or file of role in no copy whole (`checkRefresh`);
-##     `start` prints role, read order, each finding of drift, headings of record branch works
-##     on, and carried list, and reads checkout detached at commit of `main` as curator root
-##     (#1246), and rest branch as role of its project (#1248); `prompt` reads each message of
-##     Architect; `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
+##     working line, sign-off from turn that read no open issue of its role, call of subagent
+##     of kind that no block of earlier model turn naming that kind predicts with no subagent
+##     started between them, report of critic, reviewer, researcher, surveyor or driver with
+##     no reflection after it, cell of reflection that is neither whole claim of block call
+##     took nor `No prediction`, estimate whose text names no range of its cells, result of
+##     estimate whose state or arrow differs from side of its value (#1175), and turn of skill
+##     `refresh` that reads file of charter, entry file, root glossary or file of role in no
+##     copy whole (`checkRefresh`). Finding in text of message blocks nothing (#1300): `stop`
+##     logs sign-off out of shape whatever its turn did, `#N` outside link, charter reference
+##     with no description, and working line with no time in SI symbols, table of waits out of
+##     shape, or no median and range of prediction of time of background call of turn (#1214)
+##     (`logFindings`); `start` prints role, read order, each finding of drift, headings of
+##     record branch works on, carried list, and that log (`readReminders`), and reads checkout
+##     detached at commit of `main` as curator root (#1246), and rest branch as role of its
+##     project (#1248); `prompt` reads each message of Architect, and that log; `push` and
+##     `msg` serve git hooks, and `msg` refuses commit where `bash` does.
 ##   Each finding hook names prints in line form of renderer, help last (`toLine`), so reader of
 ##     hook, model or person, gets remedy too (ruling 7197275206 of #1002).
 ##   `path` and `edit` judge file inside repository alone: file outside it reaches no commit,
@@ -123,7 +124,7 @@
 import std/[algorithm, json, math, options, os, sequtils, strutils, tables, uri]
 from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
 from ../../knoller/src/knoller/chain import FILE_LOCK
-import ./[checker, commits, domains, english, findings, markdown, role, scope]
+import ./[checker, commits, domains, english, findings, findings_log, markdown, role, scope]
 from ./glossary import GLOSSARY_ROOT, termsIn
 from ./prompts import HEADING_READ
 from ./provenance import SOURCES_PORT
@@ -1685,7 +1686,7 @@ func toGroup(line: string): Group =
 
 func groupsIn(lines: openArray[string]): seq[Group] =
   ## Read groups of work of sign-off in order: each bold line, then rows of its table.
-  ##   Table line before any bold line opens group with none, which shape check refuses; other
+  ##   Table line before any bold line opens group with none, which shape check reports; other
   ##     line, as text of bold line wrapped onto next, is passed over.
   for line in lines:
     let s = line.strip
@@ -2212,7 +2213,7 @@ func checkSignoffWindow*(
   ##     window finds base, and no field of harness is read.
   ##   Merge shows in first-parent subject of `main` that koch hands in, at no cost to shared
   ##     allowance; close shows on GitHub alone, so its group shows `closed` once, then drops.
-  ##   Cost: verdict of block alone is replayed, so sign-off refused only for bare number or
+  ##   Cost: verdict of block alone is replayed, so sign-off found only for bare number or
   ##     reference serves as base, as its rows stand whole.
   let merged = subjects.numbersMerged
   var
@@ -2399,16 +2400,11 @@ func checkReferencesBare*(message: string): seq[Finding] =
       i = after
 
 
-func checkEndTurn*(
-  message, branch: string; is_writing: bool; terms: openArray[string] = []
-): seq[Finding] =
-  ## Report end of turn: sign-off out of shape, whatever turn did, and turn that pushed or posted
-  ##   with neither sign-off nor working line.
-  ##   Sign-off can close turn that wrote nothing, so each one takes shape check, as Architect
-  ##     ruled on #844. Working line is last line holding text, with text after label; reader
-  ##     alone judges whether it names what runs and what wakes delegate.
-  if message.isSignoff: return checkSignoff(message, branch, terms)
-  if not is_writing: return
+func checkEndTurnUnclosed*(message: string, is_writing: bool): seq[Finding] =
+  ## Report turn that pushed or posted and closes with neither sign-off nor working line.
+  ##   Only finding of end of turn that blocks it, as Architect ruled on #1300: reply adds what
+  ##     reader lacks, block or line, where diff of shape of sign-off adds nothing.
+  if message.isSignoff or not is_writing: return
   let last = message.strip.splitLines[^1].strip
   if last.startsWith(LABEL_WORKING) and last[LABEL_WORKING.len .. ^1].strip.len > 0: return
   @[finding(
@@ -2419,6 +2415,18 @@ func checkEndTurn*(
       "blocked or waiting, or with line `" & LABEL_WORKING & "` while work runs (GUIDE.md, " &
       "Output contract)."
   )]
+
+
+func checkEndTurn*(
+  message, branch: string; is_writing: bool; terms: openArray[string] = []
+): seq[Finding] =
+  ## Report end of turn: sign-off out of shape, whatever turn did, and turn that pushed or posted
+  ##   with neither sign-off nor working line.
+  ##   Sign-off can close turn that wrote nothing, so each one takes shape check, as Architect
+  ##     ruled on #844. Working line is last line holding text, with text after label; reader
+  ##     alone judges whether it names what runs and what wakes delegate.
+  if message.isSignoff: return checkSignoff(message, branch, terms)
+  checkEndTurnUnclosed(message, is_writing)
 
 
 func filtersList(words: openArray[Word]): tuple[labels: seq[string], state: string] =
@@ -3817,18 +3825,21 @@ func checkBlocks*(subagents: Subagents; kinds: openArray[string]): seq[Finding] 
 
 
 func reasonStop*(
-  found, unread: openArray[Finding];
+  unclosed, unread: openArray[Finding];
   has_signoff = false;
   blocks: openArray[Finding] = [];
   unsent: openArray[Finding] = [];
   unread_whole: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
-  ##   Message is on screen once hook reads it, so delegate replies with diff of each error
-  ##     alone; whole message sent again reads twice (D1 of #570), and so does each line of it.
-  ##   Reply passes unread, since `stop_hook_active` is set, so its `-` line refuses nothing.
-  ##   Unread queue takes read in place of diff: what waits there can change sign-off, so
-  ##     delegate takes it first and replies with one line naming it (#742).
+  ##   Hook refuses only for act turn lacks, as Architect ruled on #1300; finding in text of
+  ##     message goes to log for next turn (`logFindings`), since message is on screen once hook
+  ##     reads it, and diff of it showed Architect each error twice.
+  ##   Turn closing with neither sign-off nor working line takes that block or line alone, since
+  ##     message above it stands, and whole message sent again reads twice (D1 of #570).
+  ##   Reply passes unread, since `stop_hook_active` is set.
+  ##   Unread queue takes read: what waits there can change sign-off, so delegate takes it first
+  ##     and replies with one line naming it (#742).
   ##   Picture that sign-off names and turn never sent takes part of its own after queue, and
   ##     no diff: file sent fixes it, and no text of message does (`D2 a` on #1196).
   ##   File that turn of skill `refresh` read in no copy whole takes part of its own after
@@ -3837,11 +3848,11 @@ func reasonStop*(
   ##     is new text: missing prediction is named in reply as miss, with no block (6979936148).
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
   var parts: seq[string]
-  if found.len > 0:
-    parts.add "Fix message that ends this turn (GUIDE.md, Output contract). Reply with a " &
-      "diff of each error alone: one `diff` block, each wrong phrase after `-`, that phrase " &
-      "fixed after `+`. Message stands above it, so never send it, a line of it, or its " &
-      "sign-off again:\n" & found.mapIt(it.toLine).join("\n")
+  if unclosed.len > 0:
+    parts.add "Close this turn (GUIDE.md, Output contract): reply with sign-off once done, " &
+      "blocked or waiting, else with working line while work runs. Message above stands, so " &
+      "send that block or line alone, and no line of message again:\n" &
+      unclosed.mapIt(it.toLine).join("\n")
   if unread.len > 0:
     parts.add "Read queue before this sign-off stands (GUIDE.md, Output contract): list open " &
       "issues that line below names, take first what waits there, and reply with one line " &
@@ -3849,7 +3860,8 @@ func reasonStop*(
   if unsent.len > 0:
     parts.add "Send each picture that sign-off names (CONTRIBUTOR.md, Before you open a pull " &
       "request): call `SendUserFile` with it, and reply with one line naming it, and no diff. " &
-      "Where row names picture that does not exist, fix that row by diff instead:\n" &
+      "Where row names picture that does not exist, reply with one line that withdraws that " &
+      "row:\n" &
       unsent.mapIt(it.toLine).join("\n")
   if unread_whole.len > 0:
     parts.add "Read each file below whole (GUIDE.md, Output contract): call Read on it, with no " &
@@ -4562,3 +4574,50 @@ func isSignoffEarlier*(turn: Turn): bool =
   ## Decide whether transcript holds sign-off before last message of turn, in its window or in
   ##   window before it, so stop hook reads subjects of `main` and compares groups of sign-off.
   turn.signoffs_earlier.len > 0 or turn.signoffs_before.len > 0
+
+
+func findingsStop(
+  turn: Turn; branch: string; kinds, subjects, terms: openArray[string]
+): tuple[unclosed, logged: seq[Finding]] =
+  ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
+  ##   Message lacking its close takes no shape check, since close is what it lacks.
+  ##   Window of sign-offs reads subjects of `main` that koch hands in, only where earlier
+  ##     sign-off exists (`isSignoffEarlier`).
+  let is_writing = turn.calls.isTurnWriting
+  result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
+  result.logged = checkNumbersBare(turn.text) & checkReferencesBare(turn.text) &
+    checkLinksReference(turn.text)
+  if result.unclosed.len == 0:
+    result.logged.add checkEndTurn(turn.text, branch, is_writing, terms)
+  result.logged.add checkWorking(turn.text, turn.subagents, kinds)
+  if turn.isSignoffEarlier and turn.text.isSignoff:
+    result.logged.add checkSignoffWindow(
+      turn.text, branch, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
+    )
+
+
+proc verdictStop*(
+  turn: Turn;
+  branch, path, at: string;
+  kinds, subjects, terms: openArray[string];
+  is_reply: bool;
+  unread_whole: openArray[Finding] = [],
+): string =
+  ## Keep findings of text of closing message of turn in log at path, then render why `stop` blocks
+  ##   turn; empty where it blocks not.
+  ##   Reply to refusal logs its own findings, so next turn names it as last message, and blocks
+  ##     nothing, so blocked turn cannot loop (`stop_hook_active`).
+  ##   Empty path logs nothing, and failed write blocks no turn.
+  let (unclosed, logged) = findingsStop(turn, branch, kinds, subjects, terms)
+  if path.len > 0:
+    try: logFindings(path, logged, at)
+    except CatchableError: discard
+  if is_reply: return ""
+  let
+    unread = checkSignoffRead(turn.text, turn.calls)
+    unsent = checkSignoffPicture(turn.text, turn.calls)
+    blocks = turn.subagents.checkBlocks(kinds)
+  if unclosed.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
+      blocks.len == 0:
+    return ""
+  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole)
