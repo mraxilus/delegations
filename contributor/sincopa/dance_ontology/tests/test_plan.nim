@@ -502,6 +502,27 @@ suite "Internal: Planned turn":
       before = capsules
 
 
+  test "engine stood at each moment of plan holds it to cross, and stands there":
+    ## Judge as engine judges every still (`rigid.gives`): nothing through anything, no joint past
+    ##   its end, hands not parted.
+    ##   Each moment is stood afresh and every joint aimed at plan (`rigid.steer`), as rig's
+    ##     recording stands it (`walk.replay`), then left to stand at cross.
+    ##   Red with shoulder aimed at plan's turn outside its rest frame: every moment holds, and
+    ##     swing gives once couple stand at cross, measured 2026-12-11.
+    let replayed = replayed(
+      HUMAN,
+      Band.Crown,
+      HAND_TO_HAND,
+      false,
+      Body.Two,
+      path,
+      should_stand = true,
+    )
+    checkpoint "stopped by " & $replayed.why & " at " & $replayed.at
+    check replayed.is_holding
+    check replayed.at =~ CROSS
+
+
   test "engine holds each planned moment with every tie whole":
     ## Check that, stood at each moment and sprung toward it for one moment of walk (`walk.BEATS`),
     ##   engine parts no tie: what engine holds of grip, it measures as plan does.
