@@ -2131,7 +2131,10 @@ the cost of each step that the planner keeps is the plain cost, to the last bit,
 it.
 
 The plan is geometry alone. It uses the capsules, the ranges and the bands of the engine and the
-judge. So the engine meets nothing that the plan did not keep clear. No point of an arm moves more
+judge. It reads each bound of the judge by name: the sag and the room over a band (`SAG`, `OVER`),
+the rise (`RAISE`), the window of facing (`FACING`), and where the couple may stand (`CLEAR`,
+`ROOM`). So a change to the judge moves the plan with it. So the engine meets nothing that the plan
+did not keep clear. No point of an arm moves more
 than 60 mm between two moments (`leap`), which is less than the thickness of an arm. `walk.replay`
 stands each moment afresh (`standAt`), so between two moments only the leap bounds where an arm
 goes.
