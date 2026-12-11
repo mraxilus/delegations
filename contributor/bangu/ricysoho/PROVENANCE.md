@@ -3748,8 +3748,7 @@ ni'o **le ctuca cu cusku le klesi be le valsi .e le sumti pe ro stuzi to le pamo
       Verified by `browser/suite_editor.nim`.
   .i pa sumti poi lidne zo coi .a zo doi cu ponse le cmene po'u `addressee` ge'u to `CLL 6.64` toi
       Verified by `browser/suite_editor.nim`.
-  .i ro stuzi cu porsi ja'i le selbri to `D3 b` pe `#1186` toi
-      Verified by `browser/suite_editor.nim`.
+  .i ro stuzi cu porsi ja'i le selbri to `#1186D3 b` toi Verified by `browser/suite_editor.nim`.
 
 ni'o **le tricu cu zvati le cnita be le se ciska to le remoi pixra toi**
   .i le tricu cu jarco lo tanxe .e le pixra pe `draw.nim` .e le selci'a be fi `NIF`
@@ -3854,6 +3853,8 @@ ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
   .i pa jufra po'o cu jmina le klesi .e `›` pu ri mu'u `claim › see › ●●○` to `D3 b` toi
   .i ro se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu
       .e le cmene mu'u `see › ● x1 seer ● x2 seen thing ○ x3 conditions`
+  .i ku'i pa stuzi poi ponse no cmene cu jarco le sinxa po'o mu'u `●●` pe zo du to `D6 a` toi
+      Verified by `suites/test_editor.nim`.
   .i ca lo nu no da cu se cuxna kei pa culno stuzi cu jarco le sinxa po'o va'o lo nu le linji be
       le sumti be ri cu jarco le mulno cmene Verified by `browser/suite_editor.nim`.
   .i ro sinxa po'o cu jorne mu'u `see › ●● ○ x3 conditions` Verified by `suites/test_editor.nim`.
@@ -4956,8 +4957,7 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
 - ny.mai **zoi gy. brod .gy. noi rafsi gi'e vasru vo lerfu**
   .i mu gismu cu ponse zoi gy. brod .gy.
   .i `CLL` na cusku lo du'u zoi gy. brod .gy. sinxa ma kau poi gismu
-  .i le genturfa'i cu tcidu zoi gy. brod .gy. ta'i pa pagbu poi vasru le lerfu po'u zoi gy. brod
-      .gy.
+  .i le genturfa'i cu tcidu zoi gy. brod .gy. ta'i pa pagbu poi vasru le vo lerfu be ri
   .i zo brodi .e zo brodo .e zo brodu ponse no toryrafsi
   .i se ki'u bo lo tanru poi vasru pa le ci gismu poi na romoi cu selci'a ta'i lo lujvo poi vasru
       zoi gy. brod .gy.
