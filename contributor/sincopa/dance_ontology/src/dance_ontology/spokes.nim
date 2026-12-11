@@ -48,7 +48,7 @@ const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
     ##     mark around it instead of by its size.
   RADIUS_SPOKE = 240  ## Set length of lone spoke; crowded one reaches further.
   STEP_SPOKE = 40'deg  ## Set angle between two spokes of same kind.
-  REACH_CROWDED = 30  ## Set how much further fan reaches for each spoke it holds past first.
+  EXTENT_CROWDED = 30  ## Set how much further fan reaches for each spoke it holds past first.
   SIZE_LABEL* = 11  ## Set size name is drawn at, in drawing's own units.
   SIZE_LABEL_LEAST* = 8
     ## Set smallest name may end up on screen, once drawing has been
@@ -60,7 +60,7 @@ const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
     ##     cannot be read is not worth fitting: below it drawing keeps
     ##     its size and scrolls instead.
   ROOM_NAME = 24  ## Set room frame's own name takes above it.
-  DROP_LABEL = 6  ## Leave gap between frame and name of move that reaches it.
+  OFFSET_LABEL = 6  ## Leave gap between frame and name of move that reaches it.
     ##   Move is named under frame it arrives in rather than along
     ##     line that leads there.  Along line, four names leaving one
     ##     middle crowd each other however far out they are put; under
@@ -148,7 +148,7 @@ func fanned(spokes: seq[Spoke], base: Degrees): seq[Spoke] =
   for index, spoke in spokes:
     var placed = spoke
     placed.angle = base + (float(index) - float(spokes.len - 1) / 2) * STEP_SPOKE
-    placed.radius = RADIUS_SPOKE + (spokes.len - 1) * REACH_CROWDED
+    placed.radius = RADIUS_SPOKE + (spokes.len - 1) * EXTENT_CROWDED
     result.add placed
 
 
@@ -199,7 +199,7 @@ func endSpoke*(spoke: Spoke): (int, int) =
 func labelAt*(spoke: Spoke): (int, int) =
   ## Get where name of spoke sits, under frame it arrives in.
   let (x, y) = endSpoke(spoke)
-  (x, y + heightFrame(WIDTH_NODE) div 2 + DROP_LABEL +
+  (x, y + heightFrame(WIDTH_NODE) div 2 + OFFSET_LABEL +
     spanPlate(spoke.lines)[1] div 2)
 
 

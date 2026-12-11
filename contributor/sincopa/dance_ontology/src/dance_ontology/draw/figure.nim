@@ -353,7 +353,7 @@ func renderParts*(
 func extent*(pose: Pose, has_captions = true): float =
   ## Measure how far this pose reaches from origin, ring and captions
   ##   included.
-  let edge = if has_captions: RADIUS_CAPTION + ROOM_CAPTION else: REACH_HAND
+  let edge = if has_captions: RADIUS_CAPTION + ROOM_CAPTION else: EXTENT_HAND
   for who in Dancer:
     result = max(result, hypot(pose.place[who].x, pose.place[who].y) + edge)
   if pose.ring.isSome:

@@ -43,11 +43,11 @@ const  #  Set size of chevron that points where dancer faces.
 
 const  #  Place hands on rim, and measure how far their marks and captions reach.
   STEP_RIM* = 3'deg  ## Set angle between samples when route walks rim.
-  REST_ARM* = 90'deg  ## Place resting hand one quarter of rim from front.
+  BEARING_HOME* = 90'deg  ## Place hand at home one quarter of rim from front.
   RADIUS_HAND* = 6.0  ## Set hand mark's radius, or half its side.
-  REACH_HAND* = RADIUS_BODY + RADIUS_HAND + 2
+  EXTENT_HAND* = RADIUS_BODY + RADIUS_HAND + 2
     ## Measure how far hand mark reaches from centre of its body, with two of room past it.
-  RADIUS_CAPTION* = REACH_HAND  ## Place caption just past hand that it names.
+  RADIUS_CAPTION* = EXTENT_HAND  ## Place caption just past hand that it names.
   FADE_FREE = 0.5  ## Set how far hand nobody holds fades, keeping its hue.
 
 const  #  Set room between marks on rim: slots off side, and rim's gap round hand.
@@ -97,7 +97,7 @@ func bearingSlot*(arm: Arm, slot: Slot): Degrees =
   ##     slightly towards dancer's front and one slightly towards their
   ##     back -- rule 3's six, named for what they are.
   let
-    base = if arm == Arm.Left: -REST_ARM else: REST_ARM
+    base = if arm == Arm.Left: -BEARING_HOME else: BEARING_HOME
     forward = if arm == Arm.Left: OFFSET_SLOT else: -OFFSET_SLOT
   base + (case slot
           of Slot.Front: forward
@@ -126,7 +126,7 @@ func sendsHold*(level: Option[Level], modifier: Option[Modifier]): Option[Sends]
 func bearingHand*(facing: Degrees, arm: Arm, wind = 0'deg): Degrees =
   ## Get bearing hand sits at: round from front, past rest spot
   ##   by however far arm has been carried.
-  facing + (if arm == Arm.Left: -1.0 else: 1.0) * (REST_ARM + wind)
+  facing + (if arm == Arm.Left: -1.0 else: 1.0) * (BEARING_HOME + wind)
 
 
 func windSettled*(arm: Arm, level: Option[Level], modifier: Option[Modifier]): Degrees =
@@ -141,7 +141,7 @@ func windSettled*(arm: Arm, level: Option[Level], modifier: Option[Modifier]): D
   let
     landed = slotHand(arm, level, modifier)
     aim = bearingSlot(landed.arm, landed.slot)
-    front_way = if arm == Arm.Left: -REST_ARM - aim else: aim - REST_ARM
+    front_way = if arm == Arm.Left: -BEARING_HOME - aim else: aim - BEARING_HOME
   if sendsHold(level, modifier) == some(Sends.BackWay): wrap360(front_way)
   else: front_way
 
@@ -220,8 +220,8 @@ func border*(pose: Pose, who: Dancer): string =
     centre = pose.place[who]
     facing = pose.facing[who]
     wind = pose.wind[who]
-    right = REST_ARM + wind[Arm.Right]
-    left = REST_ARM + wind[Arm.Left]
+    right = BEARING_HOME + wind[Arm.Right]
+    left = BEARING_HOME + wind[Arm.Left]
     # Every stretch stops one hand-gap short of hand, so boundary never
     # runs through mark -- and stretch that extreme winding has squeezed
     # away is simply not drawn.

@@ -94,8 +94,8 @@ proc checkFrame*() =
   # away, so tiling is asked only of windings below.
   for (swing_left, swing_right) in [(0'deg, 0'deg), (45'deg, 0'deg), (0'deg, 90'deg)]:
     let
-      right = REST_ARM + swing_right
-      left = REST_ARM + swing_left
+      right = BEARING_HOME + swing_right
+      left = BEARING_HOME + swing_left
       edges = [right + GAP_HAND, 360'deg - left - GAP_HAND,
                360'deg - left + GAP_HAND, 360'deg + right - GAP_HAND]
     for i in 0..<edges.high:
