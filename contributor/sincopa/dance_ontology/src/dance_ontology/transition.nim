@@ -68,6 +68,9 @@ const HELPER_SYNONYMS*: array[Helper, string] = [
 func name*(helper: Helper): string = ($helper).toLowerAscii
   ## Name move as ontology writes it.
 
+func name*(compound: Compound): string = ($compound).toLowerAscii
+  ## Name compound move as ontology writes it.
+
 
 func manner*(helper: Helper): string =
   ## Name move together with workbook's other word for it.
@@ -210,7 +213,7 @@ func compoundName*(source, destination: Frame): string =
     side = compoundSide(source, destination)
   if named.isNone or side.isNone:
     return ""
-  ($named.get).toLowerAscii & " " & followName(destination.hold[side.get].get)
+  named.get.name & " " & followName(destination.hold[side.get].get)
 
 
 func compoundWay*(source, destination: Frame): seq[Move] =

@@ -654,7 +654,7 @@ func renderMarks(): string {.compileTime.} =
       "span",
       "class=\"swatch\"",
       renderMark("two", DIM, COMPOUND_GLYPHS[named]) &
-      ($named).toLowerAscii & ", two moves",
+      named.name & ", two moves",
     )
   tag("div", "class=\"legend\"", items)
 

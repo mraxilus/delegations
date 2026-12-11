@@ -497,7 +497,7 @@ func arcName(a, b: Frame; standing: Option[Frame]): string =
   if standing == some(b):
     return compoundName(b, a)
   let there = compoundName(a, b)
-  if there == compoundName(b, a): there else: ($helper.get).toLowerAscii
+  if there == compoundName(b, a): there else: helper.get.name
 
 
 func arc(

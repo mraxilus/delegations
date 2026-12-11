@@ -335,7 +335,7 @@ func auditEdges(): seq[Finding] =
             )
             manner(helper.get) & ": " & phrase(source, move)
           else:
-            ($named.get).toLowerAscii & ": " & compoundPhrase(source, destination)
+            named.get.name & ": " & compoundPhrase(source, destination)
       if reversed.isSome:
         result.add Finding(
           kind: FindingKind.ReverseAbsent,

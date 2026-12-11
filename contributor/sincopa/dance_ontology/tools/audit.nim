@@ -48,7 +48,7 @@ proc printMatrix() =
       let
         cell = cellText(workbookName(source).get(""), workbookName(target).get(""))
         mark = if cell.isSome: "  " else: "* "
-      echo "    ", mark, ($named.get).toLowerAscii.alignLeft(9),
+      echo "    ", mark, named.get.name.alignLeft(9),
         target.describe.alignLeft(36), compoundPhrase(source, target)
 
 
