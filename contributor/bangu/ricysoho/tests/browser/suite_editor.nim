@@ -364,6 +364,13 @@ proc placeheldAmiss(selector, text: cstring): cstring {.importjs: "(function(q, 
   "if (t.slice(s, s + c.length) !== c) out.push(n.parentNode.dataset.u); }); " &
   "return out.join(', '); })(#, #)".}
   ## liste ro pagbu poi na se pixra gi'e vasru lo selci'a poi na mintu le selci'a be ri ne'i `text`
+proc textAfter(selector: cstring): cstring {.importjs: "(function(s) { " &
+  "var b = document.querySelector(s); if (!b) return ''; " &
+  "var all = b.closest('.flow').querySelectorAll('.tk'); " &
+  "for (var k = 0; k < all.length; k++) " &
+  "if (b.compareDocumentPosition(all[k]) & Node.DOCUMENT_POSITION_FOLLOWING) " &
+  "return all[k].textContent; return ''; })(#)".}
+  ## le selci'a be le pamoi `tk` poi zvati ba le dacti poi mapti `selector`
 proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
   ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
 proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
@@ -1143,9 +1150,7 @@ proc runSuite() {.async.} =
     market = wordAt("zarci")
     breaks = queryAll("#editor .brk")
   expectThat breaks.len == 1, "second sentence opens its own line"
-  if breaks.len == 1:
-    expectThat $breaks[0].nextElementSibling.textContent.to(cstring) == ".",
-        "pause before .i moves to line of its sentence"
+  expectThat $textAfter("#editor .brk") == ".", "pause before .i moves to line of its sentence"
   expectThat $current().text == TEXT_TAG, "line of sentence leaves text as it was"
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $verb & "\"]")).click()
   expectThat shown("#lesson .kind") == KINDS[Group.Predicate][Language.English] & " · brivla",
