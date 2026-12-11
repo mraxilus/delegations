@@ -243,7 +243,6 @@ proc shown*(
   head = Body.Two,
   swan = none(Swan),
 ): Shown =
-  ## Walk one way from wherever it carries furthest, keeping every moment whole
-  ##   (`shownAsked`).
+  ## Plan one way, keeping every moment whole (`shownAsked`).
   ##   Chain names swan its way that turns positive winds (`walk.wayPlanned`).
   shownAsked(rig, band, links, name, who, step, is_away, head, swan)

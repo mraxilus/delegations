@@ -1370,6 +1370,7 @@ proc wayPlanned*(
   ##   (`plannedWay`): what rig's recording keeps (`seen.shown`).
   ##   Negative step plans way that turns negative: way along step, kept as `swept`'s `positive`.
   ##   Step that turns no way fails at once: nought, negative nought, or float that is no number.
+  ##   Infinite step plans as any step of its sign: plan reads only sign of step.
   ##   Each moment is planned as still is (Architect, issue 375, 2026-10-04, D5), and every stop
   ##     answered (pull request 629, 2026-10-12, D1 of its notes).
   ##   Other way is not planned, since nothing reads it.
