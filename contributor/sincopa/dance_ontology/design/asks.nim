@@ -38,13 +38,13 @@ type StillAsk* = object  ## Define one still card, as simulation is asked it.
     ##   where pose winds hoop so, and plan draws it there (`walk.standsAt`, `plan`).
 
 
-func toBodySimulation*(who: terms.Dancer): Body =
+func toBodySimulation(who: terms.Dancer): Body =
   ## Convert `terms`' `Dancer` to dancer of body simulation.
   ##   Two enums are named `Dancer` in this tree, `terms`' and `rotation`'s.
   ##   `parts.MANNERS` carries `terms`' one, beside `rotation`'s `About`.
   if ord(who) == ord(terms.Dancer.Lead): Body.One else: Body.Two
 
-func otherThan*(who: Body): Body =
+func otherThan(who: Body): Body =
   ## Name other dancer of two.
   if ord(who) == ord(Body.One): Body.Two else: Body.One
 

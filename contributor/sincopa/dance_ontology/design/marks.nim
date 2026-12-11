@@ -79,7 +79,7 @@ proc buildPage*(page_index: int, directory_out: string) =
   echo &"  written {html.runeLen} characters to {path}"
 
 
-proc buildPages*(directory_out: string) =
+proc buildPages(directory_out: string) =
   ## Check and rebuild every page into `directory_out`.
   for i in 0..<PAGES.len:
     buildPage(i, directory_out)

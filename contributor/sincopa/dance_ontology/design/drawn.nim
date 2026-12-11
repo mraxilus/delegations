@@ -22,7 +22,7 @@ from ../simulation/vector import SCALE_BODY
 from ../src/dance_ontology/measure import isNoughtSquare
 
 
-const DAB* = 0.04  ## Set longest dab one capsule is painted in, metres: torso in
+const DAB = 0.04  ## Set longest dab one capsule is painted in, metres: torso in
                   ##   eight, upper arm in six, sphere in one.
 
 type

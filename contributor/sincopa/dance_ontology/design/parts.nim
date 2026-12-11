@@ -66,7 +66,7 @@ func onQuarter(units: int): Option[int] =
   else: none(int)
 
 
-func facingDrawn*(pose: Pose): Option[Facing] =
+func facingDrawn(pose: Pose): Option[Facing] =
   ## Name facing drawn pose stands in, read off where each dancer sees other.
   ##   Place holds follow's bearing and facing against lead.  Follow sees lead back across that
   ##     axis: half turn round, less follow's own facing.

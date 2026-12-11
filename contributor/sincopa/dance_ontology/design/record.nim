@@ -50,7 +50,7 @@ type
     ## Define how one job is answered as text: what its result file keeps.
 
 
-const SLOWEST* = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled hw_la_0",
+const SLOWEST = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled hw_la_0",
                   "modelled pc_la", "modelled pw_la_0"]
   ## List jobs slowest first, by their times in full run of 2026-10-04 that set this order, four at
   ##   once: rig D01 391 s, modelled hc_la 379 s, rig C01 365 s and C02 227 s, modelled hw_la_0

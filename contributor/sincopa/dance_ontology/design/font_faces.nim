@@ -48,9 +48,9 @@ const
     ##       five arrows.
     ##     Rejected: Commit Mono alone, which draws no `⇄`; another mark for `place`, which
     ##       would change design.
-  LUT_FORMAT_BY_EXTENSION* = [(".ttf", "font/ttf", "truetype"), (".woff2", "font/woff2", "woff2")]
+  LUT_FORMAT_BY_EXTENSION = [(".ttf", "font/ttf", "truetype"), (".woff2", "font/woff2", "woff2")]
     ## List media type and CSS format that each kind of font face file declares, by its extension.
-  FONT_FACES_MARK* = "<style data-font-faces>"
+  FONT_FACES_MARK = "<style data-font-faces>"
     ## Spell opening tag of font face block, which names block so later run can find it.
     ##   Build dresses every page under `build/`, and not only pages it wrote, so
     ##     page earlier run left there arrives already dressed.  Marked block is
@@ -103,7 +103,7 @@ proc fontFaceStyle*(directory = DIRECTORY_FONTS): string =
   FONT_FACES_MARK & rules.join("\n") & "\n:root{font-variant-ligatures:contextual}</style>"
 
 
-func withoutFontFaces*(html: string): string =
+func withoutFontFaces(html: string): string =
   ## Take every font face block earlier dressing put in back out again.
   ##   Replaces rather than skips, so page dressed before font face changed takes new
   ##     bytes rather than keeping old ones.
