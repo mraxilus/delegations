@@ -1,68 +1,86 @@
 ## Hold one declaration of every file fetched at build time, and fetch it into shared store.
-##   CONTRIBUTOR.md names class already: "binaries are never committed, and neither are fonts,
-##   images or any file audit cannot read", each recorded with origin, version, licence and
-##   checksum. Store is that class kept once rather than once per project.
+##   CONTRIBUTOR.md names class already:
+##     "binaries are never committed, and neither are fonts, images or any file audit cannot read".
+##     Each is recorded with origin, version, licence and checksum.
+##   Store is that class kept once rather than once per project.
 ##   Two shapes of row, each table of its own. Font face row is file, address prefix, digest,
-##     and codepoints file maps (`ASSETS`). Archive row is file, whole address and digest
-##     (`ARCHIVES`): it maps no codepoints, its project unpacks it under `build/`, and its name
-##     carries version, since each release keeps one upstream file name. First three columns are
-##     what any such file needs. Asset wanting field neither row holds, as variant set, makes
-##     third shape. Said here so next reader does not assume either shape answers it.
-##   Archive is tool, as headless shell of Chrome for Testing that `drive` of ricyso'o
-##     runs (repository issue 864). Its trust is store's: digest pinned here, bytes checked on
-##     fetch. Nim tarball differs, since its digest comes from upstream at fetch time (below).
+##       and codepoints file maps (`ASSETS`).
+##     Archive row is file, whole address and digest (`ARCHIVES`).
+##       It maps no codepoints, and its project unpacks it under `build/`.
+##       Its name carries version, since each release keeps one upstream file name.
+##     First three columns are what any such file needs.
+##     Asset wanting field neither row holds, as variant set, makes third shape.
+##       Said here so next reader does not assume either shape answers it.
+##   Archive is tool.
+##     Headless shell of Chrome for Testing that `drive` of ricyso'o runs is one (repository
+##         issue 864).
+##     Its trust is store's: digest pinned here, bytes checked on fetch.
+##     Nim tarball differs, since its digest comes from upstream at fetch time (below).
 ##
 ##   Codepoints are data because coverage check (`coverage.nim`, Article X.8) reads no bytes:
-##     static pass fetches nothing, so it stays cheap next to jobs that compile and test, and
-##     store lies outside checkout.
-##     `test_assets.nim` holds each row to `cmap` of its file's bytes, so new digest with old
-##     ranges fails, printing ranges read for row to take.
+##     Static pass fetches nothing, so it stays cheap next to jobs that compile and test.
+##     Store lies outside checkout.
+##     `test_assets.nim` holds each row to `cmap` of its file's bytes.
+##       So new digest with old ranges fails, printing ranges read for row to take.
 ##   Ranges are spelled as `fc-query --format='%{charset}'` prints them: hex bounds joined by
-##     `-`, space apart. So fontconfig reads same text off same bytes, as check independent of
-##     suite's reader (measured on every file of store, fontconfig 2.15.0, 2026-10-04).
+##       `-`, space apart.
+##     So fontconfig reads same text off same bytes, as check independent of suite's reader.
+##       Measured on every file of store, fontconfig 2.15.0, 2026-10-04.
 ##     Control characters below `20` are left out, since none draws, and fontconfig leaves them
 ##     out too. Font faces mapping one set share one constant; font face whose bytes move splits
 ##     from it.
 ##
-##   Reason it exists at all: Article X.8 gives three families to every presentation target, so
-##     second target repeats first target's pins. Two pins of one file, each in its own
-##     `tools/build.nim`, are copy no real constraint forces (Article II.9), and nothing tells
-##     such copy apart from two different files.
+##   Reason it exists at all: Article X.8 gives three families to every presentation target.
+##     So second target repeats first target's pins.
+##     Two pins of one file, each in its own `tools/build.nim`, are copy no real constraint forces
+##         (Article II.9).
+##     Nothing tells such copy apart from two different files.
 ##
-##   Digest is curator's, choice is project's. Store says what bytes `NotoSans-Regular.ttf`
-##     is; it never says which files target wants, and targets differ -- one draws maths and
-##     symbols, other draws italic serif. So per-project autonomy CONTRIBUTOR.md argues for
-##     is untouched: what stops being written twice is only what was already identical.
+##   Digest is curator's, choice is project's.
+##     Store says what bytes `NotoSans-Regular.ttf` is.
+##     It never says which files target wants, and targets differ.
+##       One draws maths and symbols, other draws italic serif.
+##     So per-project autonomy CONTRIBUTOR.md argues for is untouched.
+##       What stops being written twice is only what was already identical.
 ##   This is repository's first shared build input. Binary of `buf` (`bufbuild.nim`) is second,
-##     for same reason: one pin serves every schema. Compilers are pinned per project in nimble
-##     files, Atlas checkouts per project, npm per project, each deliberately. Bytes of file
-##     are not toolchain: they are same bytes whoever fetches.
+##       for same reason: one pin serves every schema.
+##     Compilers are pinned per project in nimble files, Atlas checkouts per project, npm per
+##         project.
+##       Each is deliberate.
+##     Bytes of file are not toolchain: they are same bytes whoever fetches.
 ##
-##   Store is `$KOCH_ASSETS_DIR`, else `~/.cache/koch/assets`: repository's own, so koch's, while
-##     compiler cache `~/.cache/knoller/nim` is knoller's, which koch uses too. Both stay outside
-##     checkout for one reason, since audit reads untracked files; store is keyed by what pins
-##     it, so entry cannot serve bytes pin would not have fetched.
-##   Keyed by digest rather than by name: two projects asking for one asset share one file by
-##     construction, and changed pin is different path rather than stale one. Same property
-##     `check.yml` gets from keying cache on file holding digests, one layer down.
-##   Fetched file is checked before it is kept, and kept by moving into place, so half-written
-##     download is never mistaken for verified one -- same shape `fetchRelease` uses.
-##   Fetch that fails writes one line to log, stdout unless caller names other, naming file,
-##     address and why bytes did not land (`lineFailure`): cause curl printed, its lines joined
-##     (`causeCurl`), or digest bytes carry. So run log names cause.
-##   Rejected: retry of fetch, which answers variance of check with retry (CONTRIBUTOR.md, Tests
-##     are paramount). Suite waits on bytes digests pin instead: `test` job of `curator/audit`
-##     restores store under key of its own (`check.yml`), and fetch takes only what entry lacks.
+##   Store is `$KOCH_ASSETS_DIR`, else `~/.cache/koch/assets`: repository's own, so koch's.
+##     Compiler cache `~/.cache/knoller/nim` is knoller's, which koch uses too.
+##     Both stay outside checkout for one reason, since audit reads untracked files.
+##     Store is keyed by what pins it, so entry cannot serve bytes pin would not have fetched.
+##   Keyed by digest rather than by name.
+##     Two projects asking for one asset share one file by construction.
+##     Changed pin is different path rather than stale one.
+##     Same property `check.yml` gets from keying cache on file holding digests, one layer down.
+##   Fetched file is checked before it is kept, and kept by moving into place.
+##     So half-written download is never mistaken for verified one.
+##     `fetchRelease` uses same shape.
+##   Fetch that fails writes one line to log, stdout unless caller names other (`lineFailure`).
+##     Line names file, address and why bytes did not land.
+##     Why is cause curl printed, its lines joined (`causeCurl`), or digest bytes carry.
+##     So run log names cause.
+##   Rejected: retry of fetch (CONTRIBUTOR.md, Tests are paramount).
+##     It answers variance of check with retry.
+##     Suite waits on bytes digests pin instead.
+##       `test` job of `curator/audit` restores store under key of its own (`check.yml`).
+##       Fetch takes only what entry lacks.
 ##
-##   Cost: `sha256sum` and `curl` are shelled out to; `koch list-packages` declares both. Digest is
-##     read by `digest` of knoller, not copied here, so one reader serves both fetches and
-##     store imports knoller for it.
-##   Nim tarball is not here, deliberately: its digest comes from upstream sidecar at fetch
-##     time rather than from table here, and it is stored unpacked by pin because rest of koch
-##     resolves toolchains by pin. Different trust and different key, so knoller's `compilers.nim`
-##     keeps it rather than this pretending one shape serves both.
-##   Cost: store grows and nothing prunes it. Font face is under 1 MB where compiler is 140 MB to
-##     2.4 GB, so what is unbounded here is number of pins repository has ever held, not bytes.
+##   Cost: `sha256sum` and `curl` are shelled out to; `koch list-packages` declares both.
+##     Digest is read by `digest` of knoller, not copied here.
+##     So one reader serves both fetches, and store imports knoller for it.
+##   Nim tarball is not here, deliberately.
+##     Its digest comes from upstream sidecar at fetch time rather than from table here.
+##     It is stored unpacked by pin, because rest of koch resolves toolchains by pin.
+##     Different trust and different key, so knoller's `compilers.nim` keeps it.
+##       This module does not pretend one shape serves both.
+##   Cost: store grows and nothing prunes it.
+##     Font face is under 1 MB where compiler is 140 MB to 2.4 GB.
+##     So what is unbounded here is number of pins repository has ever held, not bytes.
 ##   Cost: upstream that moves bytes under one address fails every project at once rather
 ##     than one. That is same failure one digest exists to make loud, and it is louder shared.
 
@@ -162,8 +180,8 @@ const  #  TODO: Document.
       FONTSOURCE & "@fontsource/commit-mono@5.3.0/files/",
       "1b00600b728444492b0c4906cb85e0055b889ea32ea4fb29bf25cd90cd0365b4",
       RANGES_COMMIT_MONO),
-    # Whole font faces: TrueType and OpenType from each font face's own release, which pages and
-    #   desktop atlas both embed; `@fontsource` ships none of them.
+    # Whole font faces: TrueType and OpenType from each font face's own release.
+    #   Pages and desktop atlas both embed them; `@fontsource` ships none of them.
     ("NotoSans-Regular.ttf",
       NOTOFONTS & "@NotoSans-v2.013/fonts/NotoSans/hinted/ttf/",
       "61b72eacd39533f0e5916cbb458abd7b3cf870667f63f3069dac2a75aa0317a2",
@@ -201,15 +219,17 @@ const  #  TODO: Document.
       "0283fa3bbdb5cb2cb695946a60ea4aa2a0ceb872079304fe548188ab82ee58b2",
       RANGES_COMMIT_MONO),
   ]
-    ## List every font face fetched at build time: its name, address prefix it is fetched from,
-    ##   digest of its bytes, and codepoints its `cmap` maps to glyph.
-    ##   Licence of each is in PROVENANCE.md, where CONTRIBUTOR.md already asks for it, rather
-    ##     than in column here.
-    ##   Each file any project pins stands here once: where several pin one file they share
-    ##   its row and so its digest, and that agreement is what makes one table safe.
+    ## List every font face fetched at build time.
+    ##   Each holds its name, address prefix it is fetched from, and digest of its bytes.
+    ##   Each holds codepoints its `cmap` maps to glyph too.
+    ##   Licence of each is in PROVENANCE.md, where CONTRIBUTOR.md already asks for it.
+    ##     It is not in column here.
+    ##   Each file any project pins stands here once.
+    ##     Where several pin one file, they share its row and so its digest.
+    ##     That agreement is what makes one table safe.
     ##   Version lives in address and bytes live in digest, so both move together or neither.
-    ##   Codepoints follow bytes: suite reads them off bytes digest checks, so digest moved
-    ##   without them fails suite.
+    ##   Codepoints follow bytes: suite reads them off bytes digest checks.
+    ##     So digest moved without them fails suite.
   ARCHIVES* = [
     # Headless shell of Chrome for Testing, which `drive` of ricyso'o unpacks and runs.
     #   Pinned, so runner and each delegate machine drive same bytes (repository issue 864).
@@ -220,8 +240,8 @@ const  #  TODO: Document.
     ## List every archive fetched at build time: name store gives it, address and digest.
     ##   Address is whole address archive is fetched from, and digest is of its bytes. Archive
     ##   maps no codepoints, so it takes no font face row, and no check of font faces reads it.
-    ##   Name carries version, since each release keeps one upstream file name; address is
-    ##   whole for that reason, where font face row appends its name to prefix.
+    ##   Name carries version, since each release keeps one upstream file name.
+    ##   Address is whole for that reason, where font face row appends its name to prefix.
     ##   Project unpacks archive, so store holds its bytes alone, keyed by digest as every
     ##   asset is. Suite fetches none, so its digest is held at first fetch, which refuses bytes
     ##   of any other.
@@ -264,13 +284,16 @@ func toRanges*(text: string): seq[Slice[int]] =
 
 func declaration*(): string =
   ## Render every declared asset as `<file> <digest>`, one per line, ending in newline.
-  ##   Published so no consumer parses this source. Project reading `assets.nim` as text to
-  ##     hold law that its font faces are declared is second parser for format only this module
-  ##     owns, which is duplication store exists to end, one layer up.
-  ##   Two columns rather than three: address is fetcher's business, digest is what consumer
-  ##     checks bytes against. Neither column can hold space, so `split` reads row.
-  ##   Row never reads as path, and suite holds it so: verb prints paths when files are named
-  ##     and rows when none are, and both project builds tell those apart by shape alone.
+  ##   Published so no consumer parses this source.
+  ##     Project reading `assets.nim` as text is second parser for format only this module owns.
+  ##       Such project reads it to hold law that its font faces are declared.
+  ##       That is duplication store exists to end, one layer up.
+  ##   Two columns rather than three: address is fetcher's business.
+  ##     Digest is what consumer checks bytes against.
+  ##     Neither column can hold space, so `split` reads row.
+  ##   Row never reads as path, and suite holds it so.
+  ##     Verb prints paths when files are named, and rows when none are.
+  ##     Both project builds tell those apart by shape alone.
   ##   Rows of both tables, font faces first, since consumer asks by name and never by table.
   for (file, _, digest, _) in ASSETS:
     result.add file & " " & digest & "\n"
@@ -280,8 +303,9 @@ func declaration*(): string =
 
 func pathStore*(root, file: string): string =
   ## Read path asset takes in store, which is its digest; empty when none is declared.
-  ##   Digest names file rather than its name doing so, since two projects asking for one
-  ##   asset then share one entry, and moved pin is different entry rather than stale one.
+  ##   Digest names file rather than its name doing so.
+  ##     Two projects asking for one asset then share one entry.
+  ##     Moved pin is different entry rather than stale one.
   let digest = file.digestDeclared
   if digest.len == 0: "" else: root / digest
 
@@ -306,8 +330,8 @@ func unfetched*(file: string): seq[Finding] =
 
 
 func causeCurl*(said: string, code: int): string =
-  ## Read cause of failed fetch from what curl printed: its non-empty lines, stripped and joined
-  ##   by one space, else `curl exited <code>`.
+  ## Read cause of failed fetch from what curl printed.
+  ##   Cause is its non-empty lines, stripped and joined by one space, else `curl exited <code>`.
   ##   Joined, since curl prints some errors over several lines, as error 60 over six, and
   ##     `lineFailure` is one line.
   let lines = said.splitLines.mapIt(it.strip).filterIt(it.len > 0)
@@ -322,8 +346,8 @@ func lineFailure*(file, address, why: string): string =
 
 
 proc fetchLanding*(landing, address, digest: string): string =
-  ## Fetch address into landing path, keeping bytes only where they carry digest; empty where
-  ##   they landed, else why not, on one line.
+  ## Fetch address into landing path, keeping bytes only where they carry digest.
+  ##   Result is empty where they landed, else why not, on one line.
   ##   Why not is cause curl printed (`causeCurl`), or digest bytes carry. Bytes that did not
   ##     land leave landing path by one removal, which serves both.
   removeFile(landing)
@@ -340,9 +364,9 @@ proc fetchLanding*(landing, address, digest: string): string =
 
 proc fetchAsset(root, file: string, log: File): bool =
   ## Fetch asset into store and keep it only when its bytes carry declared digest.
-  ##   Downloaded beside destination and moved in once checked, so half-written file is never
-  ##   read as verified one. Fetch that does not land writes `lineFailure` to log, so run log
-  ##   names cause.
+  ##   Downloaded beside destination and moved in once checked.
+  ##     So half-written file is never read as verified one.
+  ##   Fetch that does not land writes `lineFailure` to log, so run log names cause.
   let (address, digest) = (file.address, file.digestDeclared)
   if address.len == 0 or digest.len == 0: return false
   createDir(root)
@@ -359,8 +383,8 @@ proc fetchAsset(root, file: string, log: File): bool =
 
 proc assetIn*(root, file: string, log = stdout): string =
   ## Read path to asset in store, fetching it when store holds none; empty when it cannot.
-  ##   Entry already present is trusted without re-reading its bytes: name is digest, so
-  ##   file at that path either carries it or was never written there by this.
+  ##   Entry already present is trusted without re-reading its bytes: name is digest.
+  ##     So file at that path either carries it, or was never written there by this.
   let path = pathStore(root, file)
   if path.len == 0: return ""
   if fileExists(path): return path

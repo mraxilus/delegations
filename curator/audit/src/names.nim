@@ -1,20 +1,24 @@
-## Read words names may take from glossaries, and check acronyms against them (Article V.6, V.9;
-##   GUIDE.md, Names).
-##   Check is knoller's (`names.nim` there, `checkNames`), whose rules read one file alone; this
-##     module holds what reads glossaries: words they admit, and acronyms they list.
-##   V.9: acronym, i.e. run of two or more capitals inside camel or Pascal name, stays only where
-##     glossary lists it (`checkAcronyms`). Glossary belongs to this repository, and knoller runs
-##     on any, so check is here (D2 of #572). SCREAMING name is all capitals, so its acronyms
-##     cannot be told from words and hold by reading. Declarations alone are read, so name library
-##     owns, which reaches code only at use site, passes by construction.
-##   `JARGON` is closed list of V.6. Caller adds symbols glossaries list under `## Standards` as
-##     code spans, and their `**Term**` names, through `exemptionsGlossary`; `exemptions`
-##     reads root glossary and glossary of path's own project, and static pass gives them to
-##     knoller's check.
+## Read words names may take from glossaries, and check acronyms against them.
+##   Rules from Article V.6, V.9 and GUIDE.md, Names.
+##   Check is knoller's (`names.nim` there, `checkNames`), whose rules read one file alone.
+##   This module holds what reads glossaries: words they admit, and acronyms they list.
+##   V.9: acronym stays only where glossary lists it (`checkAcronyms`).
+##     Acronym is run of two or more capitals inside camel or Pascal name.
+##   Glossary belongs to this repository, and knoller runs on any, so check is here (D2 of #572).
+##   SCREAMING name is all capitals, so its acronyms cannot be told from words and hold by reading.
+##   Declarations alone are read.
+##     So name library owns, which reaches code only at use site, passes by construction.
+##   `JARGON` is closed list of V.6.
+##   Caller adds symbols glossaries list under `## Standards` as code spans, and their `**Term**`
+##       names.
+##     It adds them through `exemptionsGlossary`.
+##   `exemptions` reads root glossary and glossary of path's own project.
+##     Static pass gives them to knoller's check.
 ##
-##   V.1, V.6 and V.11 have fixers in knoller (`names.nim` and `rewrites.nim` there), which
-##     `koch fix` gives words this module reads (`fixes.nim`). Acronyms of name are read there
-##     too (`acronyms`), since rename refuses new name reading as new acronym.
+##   V.1, V.6 and V.11 have fixers in knoller (`names.nim` and `rewrites.nim` there).
+##     `koch fix` gives them words this module reads (`fixes.nim`).
+##     Acronyms of name are read there too (`acronyms`), since rename refuses new name reading as
+##         new acronym.
 
 {.experimental: "strictFuncs".}
 
@@ -42,8 +46,9 @@ func exemptionsGlossary*(glossary: string): seq[string] =
 
 
 func exemptions*(glossaries: openArray[(string, string)], path: string): seq[string] =
-  ## Read words name in path may take beyond table: jargon of V.6, and what root glossary and
-  ##   glossary of path's own project list (`exemptionsGlossary`).
+  ## Read words name in path may take beyond table.
+  ##   They are jargon of V.6, and what root glossary and glossary of path's own project list
+  ##       (`exemptionsGlossary`).
   result = JARGON.toSeq
   for (glossary, source) in glossaries:
     let directory = glossary[0 ..< glossary.len - GLOSSARY_ROOT.len]

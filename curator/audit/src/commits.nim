@@ -1,33 +1,37 @@
 ## Enforce Conventional Commits (Article XI.1): `type(scope): lowercase imperative summary`.
-##   Types are data in `TYPES`; scope must be project name or `curator`. On project branch,
-##   contributor or curator, scope must equal project, so log replays by project; curator
-##   root branch accepts any valid scope, because rules propagation commits carry each
-##   project's scope.
+##   Types are data in `TYPES`; scope must be project name or `curator`.
+##   On project branch, contributor or curator, scope must equal project, so log replays by project.
+##   Curator root branch accepts any valid scope: rules propagation commits carry each project's
+##       scope.
 ##   Merge commits are excluded upstream (`git log --no-merges`); reverts use type `revert`.
 ##   Subject is at most `SUBJECT_MAX` runes, same limit as line of source (XI.1). Branch
 ##     commits carry no ` (#N)` of squash merge, so check counts subject as author wrote it.
-##   Regression rule is enforced here, not hoped for (CONTRIBUTOR.md, Tests are paramount):
-##     commit immediately before every `fix` is `test` of same scope, one test to one fix with
-##     nothing between them, since mistake earns test that fails before fix and passes after,
-##     committed first, and log then reads as that ladder. Subjects arrive newest first, so
-##     commit before element `i` is element `i + 1`.
-##   Rejected: any earlier `test` of scope on branch, which one token test satisfies for every
-##     later fix, so it measured order of kinds and nothing of pairing.
+##   Regression rule is enforced here, not hoped for (CONTRIBUTOR.md, Tests are paramount).
+##     Commit immediately before every `fix` is `test` of same scope.
+##     One test to one fix, with nothing between them.
+##     Rule holds since mistake earns test that fails before fix and passes after, committed first.
+##       Log then reads as that ladder.
+##     Subjects arrive newest first, so commit before element `i` is element `i + 1`.
+##   Rejected: any earlier `test` of scope on branch, which one token test satisfies for every later
+##       fix.
+##     So it measured order of kinds, and nothing of pairing.
 ##   Change needing no new test is not `fix`: it is `refactor`, `chore` or `docs`. That is
 ##     escape, and it is honest one, since `fix` claims mistake was found.
 ##
-##   Body (XI.4) is in sentence case, with one sentence to line: each line opens with capital,
-##     digit or code span, ends with `.`, `!`, `?` or `:`, and holds no second sentence.
+##   Body (XI.4) is in sentence case, with one sentence to line.
+##     Each line opens with capital, digit or code span, and ends with `.`, `!`, `?` or `:`.
+##     Each line holds no second sentence.
 ##     Trailer block, i.e. last paragraph of `Key: value` lines, is skipped, as is fenced or
 ##     indented code. List marker is read past, so list item is held as sentence too.
-##   Record travels in `docs` commit of its own (CONTRIBUTOR.md, Branch): commit touching
-##     `FILE_RECORD` and any file but Markdown together is finding.
+##   Record travels in `docs` commit of its own (CONTRIBUTOR.md, Branch).
+##     Commit touching `FILE_RECORD` and any file but Markdown together is finding.
 ##
 ##   Cost: imperative mood unverified; check sees lowercase first letter and no final period.
-##   Cost: sentence boundary is `.`, `!` or `?` then space then capital outside code span, so
-##     abbreviation such as `No. 3` reads as two sentences; STE writes such words out.
-##   Cost: fix of mistake whose test already sits on `main` still needs test here, or another
-##     type; check reads one branch, never whole history.
+##   Cost: sentence boundary is `.`, `!` or `?` then space then capital outside code span.
+##     So abbreviation such as `No. 3` reads as two sentences.
+##     STE writes such words out.
+##   Cost: fix of mistake whose test already sits on `main` still needs test here, or another type.
+##     Check reads one branch, never whole history.
 ##   Cost: `!` breaking marker accepted after scope; footers pass unchecked.
 ##   Cost: subjects on `main` from before cap run to 136 runes; check reads one branch, so
 ##     history stays.
@@ -86,8 +90,9 @@ func parseSubject*(subject: string): Option[Subject] =
 
 
 func scopeRequired*(branch: string): Option[string] =
-  ## Name scope every commit of branch carries: its project on project branch, none on curator
-  ##   root branch, whose rules propagation carries each project's scope.
+  ## Name scope every commit of branch carries.
+  ##   Scope is its project on project branch, and none on curator root branch.
+  ##     Rules propagation of that root branch carries each project's scope.
   let parsed = branch.parseBranch
   if parsed.isSome and parsed.get.role != Role.Curator: some(parsed.get.scope)
   else: none(string)

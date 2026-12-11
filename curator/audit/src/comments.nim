@@ -1,17 +1,21 @@
 ## Extract comment text from source by syntax, one record per physical line.
-##   Hand-written scanners, not language parsers: each tracks only what hides `#` or `//`
-##   (string, char, template literals), which is enough to find comments and nothing more.
+##   Hand-written scanners, not language parsers.
+##     Each tracks only what hides `#` or `//` (string, char, template literals).
+##     That much is enough to find comments, and nothing more.
 ##   Every scanner feeds one accumulator: text gathers per line, newline flushes.
 ##
 ##   Cost: TypeScript regex literals are unscanned, so `//` inside one opens false comment
 ##     for rest of line. Accepted until real project hits it; fixture then lands.
-##   Cost: markup scanner reads `<!-- -->` only, so comments inside `<script>` and `<style>`
-##     stay unread, same blind spot markup hosted in Nim string already carries.
-##   Cost: Nim generalized raw strings (`r"..."`, `fmt"..."`) detected by identifier
-##     character before quote; `"` after operator is plain string, matching lexer.
+##   Cost: markup scanner reads `<!-- -->` only.
+##     So comments inside `<script>` and `<style>` stay unread.
+##     Markup hosted in Nim string already carries same blind spot.
+##   Cost: Nim generalized raw strings (`r"..."`, `fmt"..."`) detected by identifier character
+##       before quote.
+##     `"` after operator is plain string, matching lexer.
 ##   Cost: unterminated plain string ends at newline, as lexer would reject it anyway.
-##   Cost: one scanner reads YAML and protobuf text, and only YAML reads `\'` inside single
-##     quotes as backslash and close; so `\'` there ends string of protobuf text early.
+##   Cost: one scanner reads YAML and protobuf text.
+##     Only YAML reads `\'` inside single quotes as backslash and close.
+##     So `\'` there ends string of protobuf text early.
 
 {.experimental: "strictFuncs".}
 
@@ -158,8 +162,9 @@ func scanHash(source: string): seq[Comment] =
 
 func scanHashSpaced(source: string): seq[Comment] =
   ## Scan YAML or protobuf text: `#` opens comment at line start or after whitespace, unquoted.
-  ##   Backslash inside double quotes escapes next character, as both formats read it, so
-  ##     `\"` keeps string open; inside single quotes it escapes none, as YAML reads it.
+  ##   Backslash inside double quotes escapes next character, as both formats read it.
+  ##     So `\"` keeps string open.
+  ##   Inside single quotes it escapes none, as YAML reads it.
   var scan = Scan(line: 1)
   for line in source.splitLines:
     var

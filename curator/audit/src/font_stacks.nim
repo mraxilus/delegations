@@ -1,76 +1,100 @@
-## Judge font faces each page of project draws, for `koch drive` (Article X.8; CONTRIBUTOR.md,
-##   Pages and assets): each character page draws is resolved down font stack of its element,
-##   against font faces page ships. Character past ASCII is judged for font face drawing it,
-##   and every character for bold browser synthesises.
-##   Verdict is curator's, never project's: project's collector writes what browser computed,
-##     and judge of project's own could let finding through. Three copies of resolver had
-##     drifted and disagreed (repository issue 671), so one serves every project.
+## Judge font faces each page of project draws, for `koch drive`.
+##   Rules from Article X.8 and CONTRIBUTOR.md, Pages and assets.
+##   Each character page draws is resolved down font stack of its element, against font faces page
+##       ships.
+##   Character past ASCII is judged for font face drawing it.
+##   Every character is judged for bold browser synthesises.
+##   Verdict is curator's, never project's: project's collector writes what browser computed.
+##     Judge of project's own could let finding through.
+##     Three copies of resolver had drifted and disagreed (repository issue 671).
+##     So one serves every project.
 ##
 ##   For each project `koch drive` drives (`runDriven` of `projects.nim`):
 ##     Control page is written to `build/font-faces/control.html`, before project's `drive`.
-##     Project's `drive` reads each page it builds, and control page as page `control`, with
-##       one collector, and writes `build/font-faces/written.json`.
+##     Project's `drive` reads each page it builds, and control page as page `control`, with one
+##         collector.
+##     It writes `build/font-faces/written.json`.
 ##     Once `drive` passes, that file resolves into `found.json` beside it, and both are judged.
-##   Project writing no `written.json` is finding: rule asks every project with pages for it,
-##     and verdict over no file would pass pages nobody read.
+##   Project writing no `written.json` is finding: rule asks every project with pages for it.
+##     Verdict over no file would pass pages nobody read.
 ##
 ##   Control page holds numerals one to five, each as ASCII digit then Chinese numeral in one
-##     string, in one kind of place text stands: paragraph, placeholder of field, `::before`,
-##     SVG text, and text script writes on load.
-##     No font face of store maps any of five numerals, which suite holds to rows of
-##       `assets.nim`, so each is found wherever collector reads its place, and numeral missing
-##       names place collector skips.
-##     `characters` of `found.json` hold codepoints past ASCII alone, so digit never reaches
-##       them, and verdict reads runs of control page in `written.json` instead: run holding
-##       numeral holds its digit, or digit missing names place where collector drops ASCII.
+##       string.
+##     Each numeral stands in one kind of place text stands.
+##     Places are paragraph, placeholder of field, `::before`, SVG text, and text script writes on
+##         load.
+##     No font face of store maps any of five numerals, which suite holds to rows of `assets.nim`.
+##       So each is found wherever collector reads its place.
+##       Numeral missing names place collector skips.
+##     `characters` of `found.json` hold codepoints past ASCII alone, so digit never reaches them.
+##       Verdict reads runs of control page in `written.json` instead.
+##       Run holding numeral holds its digit, or digit missing names place where collector drops
+##           ASCII.
 ##       Digit elsewhere proves nothing of its place, as source of style and script holds digits.
 ##     Script builds its string on load, so no literal of numeral stands for reader of source.
-##   Verdict: finding for each character page other than control draws from font face of
-##     system, each run drawn in bold browser synthesises, each font face browser refused, each
-##     numeral control page lacks, and each digit run of its numeral lacks.
+##   Verdict: finding for each of these:
+##     Character page other than control draws from font face of system.
+##     Run drawn in bold browser synthesises.
+##     Font face browser refused.
+##     Numeral control page lacks.
+##     Digit run of its numeral lacks.
 ##
 ##   Input, `written.json`, maps each page to three lists:
-##     `runs`: each string page draws, ASCII included, as `element`, `stack` (computed
-##       `font-family`), `weight` (computed `font-weight`) and `codepoints`; ASCII is written as
-##       Architect ruled (D1 b of #751), since most bold browser synthesises falls on it;
-##     `declared`: each `@font-face` rule, as `family`, `weight` (keyword, number, or range of
-##       two), `range` (`unicode-range` as rule writes it) and `file`, which path relative to
-##       folder of `written.json` names where it is not absolute;
+##     `runs`: each string page draws, ASCII included.
+##       Each holds `element`, `stack` (computed `font-family`), `weight` (computed `font-weight`)
+##           and `codepoints`.
+##       ASCII is written as Architect ruled (D1 b of #751), since most bold browser synthesises
+##           falls on it.
+##     `declared`: each `@font-face` rule, as `family`, `weight`, `range` and `file`.
+##       `weight` is keyword, number, or range of two.
+##       `range` is `unicode-range` as rule writes it.
+##       `file` is path, relative to folder of `written.json` where it is not absolute.
 ##     `refused`: each font face browser did not load, as `family`, `weight` and `status`.
-##   Output, `found.json`, maps each page to `characters`, each `element` and `codepoint` that font
-##     face of system would draw, once for each element; to `synthesised`, each `element` and
-##     `family` drawn in bold browser synthesises, with `weight` asked and `matched` weight its
-##     font face holds, once for each element and family; and to `refused`, copied as read.
+##   Output, `found.json`, maps each page to:
+##     `characters`: each `element` and `codepoint` that font face of system would draw, once for
+##         each element.
+##     `synthesised`: each `element` and `family` drawn in bold browser synthesises, once for each
+##         element and family.
+##       Each holds `weight` asked, and `matched` weight its font face holds.
+##     `refused`, copied as read.
 ##
 ##   Matching follows CSS Fonts 4 for `font-family` and `font-weight`:
 ##     Family names match without case, quotes stripped.
-##     Family page does not ship ends search, and so does end of stack: font face of that name,
-##       or of generic family, on machine of viewer would draw character (Article X.8).
+##     Family page does not ship ends search, and so does end of stack (Article X.8).
+##       Font face of that name, or of generic family, on machine of viewer would draw character.
 ##     Within family, rules declaring one weight range form one set. Weight wanted that no set
-##       holds moves to bound CSS Fonts 4 picks. Each set holding that weight is one browser may
-##       pick, so character counts as drawn only where each such set, or family after it,
-##       draws it.
-##     Rule of set draws character where its `unicode-range` holds it, or it sets none, and its
-##       file maps it (`font_files.nim`).
-##     Family drawing character at weight of 600 or more, from set matched at lighter weight,
-##       draws it in bold browser synthesises: glyphs no file page ships holds, which each
-##       engine thickens its own way (Article X.8; repository issue 730). CSS Fonts 4 names no
-##       bound (2.2.2); Chromium (`kBoldThreshold`) and Firefox (`SupportsBold`) both set 600.
+##         holds moves to bound CSS Fonts 4 picks.
+##       Each set holding that weight is one browser may pick.
+##       So character counts as drawn only where each such set, or family after it, draws it.
+##     Rule of set draws character where both hold:
+##       Its `unicode-range` holds character, or it sets none.
+##       Its file maps character (`font_files.nim`).
+##     Family draws character in bold browser synthesises where both hold:
+##       It draws character at weight of 600 or more.
+##       It draws from set matched at lighter weight.
+##     That bold is glyphs no file page ships holds (Article X.8; repository issue 730).
+##       Each engine thickens them its own way.
+##     CSS Fonts 4 names no bound (2.2.2); Chromium (`kBoldThreshold`) and Firefox
+##         (`SupportsBold`) both set 600.
 ##   Each file is read once, however many rules and pages name it.
 ##
 ##   Cost: weight alone is matched; `font-style` and `font-stretch` are unread, as no copy read
 ##     them. Italic that page ships is later step, and so is oblique browser synthesises.
 ##   Cost: collector writes no `font-synthesis`, so page turning synthesis off still gets finding
-##     for bold; its text then draws lighter than it asks.
-##   Cost: every string of control page mixes ASCII with numeral, so collector dropping string of
-##     ASCII alone, and keeping mixed string whole, passes, and hides bold of such text.
-##   Cost: collector writing one string as two runs gets finding at each place, though bold check
-##     would read both runs.
-##   Cost: character is resolved alone, as `cmap` maps it. Browser picks font face per cluster,
-##     so combining mark whose base font face lacks it can draw from font face this does not name.
+##       for bold.
+##     Its text then draws lighter than it asks.
+##   Cost: every string of control page mixes ASCII with numeral.
+##     So collector dropping string of ASCII alone, and keeping mixed string whole, passes.
+##     Such collector hides bold of such text.
+##   Cost: collector writing one string as two runs gets finding at each place.
+##     Yet bold check would read both runs.
+##   Cost: character is resolved alone, as `cmap` maps it.
+##     Browser picks font face per cluster.
+##     So combining mark whose base font face lacks it can draw from font face this does not name.
 ##   Cost: text script writes only once reader acts stands in no place of control page.
-##     Collectors differ there; static half (`coverage.nim`) holds such text, where source
-##     writes it, against every font face project ships.
+##     Collectors differ there.
+##     Static half (`coverage.nim`) holds such text, where source writes it, against every font face
+##         project ships.
 ##   Cost: collector skipping page of its own project, or reading control page apart, passes.
 ##     Either stands in diff, and static half still holds each character of every file.
 
@@ -93,11 +117,12 @@ const  #  TODO: Document.
   WEIGHTS_UPWARD = 400 .. 500
     ## Span weights wanted that look upward to 500 before they look downward (CSS Fonts 4).
   WEIGHT_SYNTHESIS = 600
-    ## Bound weight asked from which browser synthesises bold, where set matched is
-    ##   lighter: Chromium's `kBoldThreshold`, and bold of `SupportsBold` in Firefox.
+    ## Bound weight asked from which browser synthesises bold, where set matched is lighter.
+    ##   Bound is Chromium's `kBoldThreshold`, and bold of `SupportsBold` in Firefox.
   LAST_ASCII = 0x7F
-    ## Bound ASCII by its last codepoint; rule judges font face of system past it alone
-    ##   (CONTRIBUTOR.md, Pages and assets), while bold is judged on every character.
+    ## Bound ASCII by its last codepoint.
+    ##   Rule judges font face of system past it alone (CONTRIBUTOR.md, Pages and assets).
+    ##   Bold is judged on every character.
   DIRECTORY_FONT_FACES* = "build" / "font-faces"
     ## Name folder of project, from its root, holding control page, `written.json` and `found.json`.
   FILE_CONTROL* = "control.html"  ## Name control page, written before project's `drive`.
@@ -111,8 +136,8 @@ const  #  TODO: Document.
     (0x56DB, "SVG text"),
     (0x4E94, "text script writes on load"),
   ]
-    ## List Chinese numerals one to five, each with kind of place control page holds it in,
-    ##   after ASCII digit of its value.
+    ## List Chinese numerals one to five, each with kind of place control page holds it in.
+    ##   Each numeral follows ASCII digit of its value.
   TEMPLATE_CONTROL = """<!doctype html>
 <html lang="en">
 <head>
@@ -132,8 +157,8 @@ const  #  TODO: Document.
 """
     ## Hold control page; `$n` stands for hex digits of numeral `n`, after ASCII digit `n` in one
     ##   string. Digit stands first, since CSS escape `\4E09` would read digit after it as hex.
-    ##   References and escapes keep source ASCII, and script builds its string, so it stands only
-    ##   once script runs.
+    ##   References and escapes keep source ASCII.
+    ##   Script builds its string, so it stands only once script runs.
 
 
 func toFamilies(stack: string): seq[string] =
@@ -165,8 +190,8 @@ func toWeights(descriptor: string): Slice[int] =
 
 
 func toRanges(descriptor: string): seq[Slice[int]] =
-  ## Read `unicode-range` descriptor as inclusive bounds; `?` spans each hex digit it stands for,
-  ##   as `U+4??` spans `400` to `4ff`.
+  ## Read `unicode-range` descriptor as inclusive bounds.
+  ##   `?` spans each hex digit it stands for, as `U+4??` spans `400` to `4ff`.
   for part in descriptor.split(','):
     let token = part.strip.toUpperAscii
     if token.len == 0: continue
@@ -192,8 +217,9 @@ func weightMatched(wanted: int, bounds: seq[int]): int =
 
 
 func weightFamily(own: seq[FontFace], wanted: int): int =
-  ## Pick weight family's rules settle on for `wanted`: `wanted` where range of rule holds it,
-  ##   else bound CSS Fonts 4 picks among bounds rules declare.
+  ## Pick weight family's rules settle on for `wanted`.
+  ##   It is `wanted` where range of rule holds it.
+  ##   Else it is bound CSS Fonts 4 picks among bounds rules declare.
   if own.anyIt(wanted in it.weights): wanted
   else: weightMatched(wanted, own.mapIt(@[it.weights.a, it.weights.b]).concat)
 
@@ -226,10 +252,12 @@ func isDrawn(
 func boldSynthesised(
   font_faces: seq[FontFace], families: openArray[string], weight, codepoint: int
 ): Option[tuple[family: string, matched: int]] =
-  ## Find family drawing `codepoint` at `weight` in bold browser synthesises, with weight its set
-  ##   holds; none under bound, where font face of system draws, or where set matched is bold.
+  ## Find family drawing `codepoint` at `weight` in bold browser synthesises.
+  ##   Result carries weight its set holds.
+  ##   Result is none under bound, where font face of system draws, or where set matched is bold.
   ##   Family draws where set matching weight holds `codepoint`, as browser falls back per
-  ##     character; where one of tied sets holds it, family is taken to draw it.
+  ##       character.
+  ##     Where one of tied sets holds it, family is taken to draw it.
   if weight < WEIGHT_SYNTHESIS: return
   for family in families:
     let own = font_faces.filterIt(it.family == family)
@@ -258,8 +286,8 @@ proc toFontFaces(
 
 
 proc toFound*(written: JsonNode, directory: string): JsonNode =
-  ## Resolve each run of each page `written` holds into what `found.json` holds; relative file
-  ##   of rule reads from `directory`.
+  ## Resolve each run of each page `written` holds into what `found.json` holds.
+  ##   Relative file of rule reads from `directory`.
   if written.kind != JObject:
     raise newException(ValueError, "Written file maps each page to its lists; got `" &
       $written.kind & "`.")
@@ -355,8 +383,10 @@ func toVerdict*(found: JsonNode, path: string): seq[Finding] =
 
 
 func toVerdictDigits(written: JsonNode, path: string): seq[Finding] =
-  ## Judge runs `written` holds for control page: run holding numeral holds ASCII digit of its
-  ##   value too, which `found.json` never holds (header); each finding names `path`.
+  ## Judge runs `written` holds for control page.
+  ##   Run holding numeral holds ASCII digit of its value too, which `found.json` never holds
+  ##       (header).
+  ##   Each finding names `path`.
   ##   Place collector skips is numeral `toVerdict` reports, so it takes no second finding here.
   let runs = written{PAGE_CONTROL}{"runs"}.getElems.mapIt(
     it{"codepoints"}.getElems.mapIt(it.getInt)
@@ -380,8 +410,8 @@ proc writeControl*(root, project: string) =
 
 
 proc checkFontFaces*(root, project: string): seq[Finding] =
-  ## Resolve `written.json` of `project`, write `found.json` beside it, and judge both; project
-  ##   writing none is finding (header).
+  ## Resolve `written.json` of `project`, write `found.json` beside it, and judge both.
+  ##   Project writing none is finding (header).
   let
     folder = root / project / DIRECTORY_FONT_FACES
     path = project / DIRECTORY_FONT_FACES / FILE_WRITTEN
