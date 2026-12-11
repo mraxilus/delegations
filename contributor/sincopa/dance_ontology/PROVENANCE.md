@@ -260,10 +260,11 @@ deferred cells are counted, and not hidden.
 **Rotation is provisional and off the page.** `rotation.nim` holds twist, the three arm heights, the
 two blocks, and the modifier that ends a wound arm, a wrap or a lock. It also holds the measured
 fact that a low wrap holds half a turn, where everything else holds a whole one. `axle.nim` draws
-its frame states as one line, placed by the twist itself. No page draws the axle, and only
-`suites/test_axle.nim` calls `renderAxle`. Cost: the module and its suite compile and run with each
-build of the suites. A change to the names or the drawing that it reads must keep it whole, though
-nobody reads what it draws.
+its frame states as one line, placed by the twist itself.
+
+No page draws the axle, and only `suites/test_axle.nim` calls `renderAxle`. Cost: the module and its
+suite compile and run with each build of the suites. A change to the names or the drawing that it
+reads must keep it whole, though nobody reads what it draws.
 
 **The model and the drawing hold one `Dancer`, one `Level` and one `Modifier`.** `rotation.nim`
 defines them and their words, and `draw/terms.nim` imports and re-exports them (Article II.9).
@@ -471,9 +472,11 @@ both down.
 **What never changes is drawn once, at compile time (Article VII.3).** The arms, the key and the
 matrix are markup constants of `app/app.nim` (`MARKUP_ARMS`, `MARKUP_KEY`, `MARKUP_MATRIX`), so no
 click builds them again. Cost: `app.js` grows from 338,381 to 379,179 bytes, built with Nim 2.4.0
-and `-d:release` before and after that change, 2026-12-11. The markup of each view is the same.
-Verified by hand on 2026-12-11, in Node 22.23.5. A probe drove the old script and the new one with a
-stub of the document, and compared what each wrote. The probe is not kept.
+and `-d:release` before and after that change, 2026-12-11.
+
+The markup of each view is the same. Verified by hand on 2026-12-11, in Node 22.23.5. A probe drove
+the old script and the new one with a stub of the document, and compared what each wrote. The probe
+is not kept.
 
 **A span of time on the page is `Milliseconds` (Article IV.2).** `motion.nim` defines it as a
 `distinct int`, and each span of `motion` and `spokes` takes it through the literal `'ms`. Each
@@ -3540,10 +3543,10 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   of the Explorer and the viewer are unread. Cost: a copy in a hot path may hide there.
 - IV.6: the Explorer takes the heap at runtime. `route` and `moves` return a `seq` of moves, and
   `frame.named`, `map.renderMap` and `spokes.spokesFrame` grow a `seq` each. The markup of each
-  view is a `string` built at each render. `HISTORY` of `app/app.nim` grows by one step for each
-  move danced, until the reader starts again. `route` searches in arrays bound by `FRAMES.len`, so
-  only its answer takes the heap. Cost: no arena owns these lifetimes, the collector of the browser
-  frees them, and a long session keeps each step it danced. Unmeasured.
+  view is a `string` built at each render, and `HISTORY` of `app/app.nim` grows by one step for each
+  move danced. `route` searches in arrays bound by `FRAMES.len`, so only its answer takes the heap.
+  Cost: no arena owns these lifetimes, the collector of the browser frees them, and a long session
+  keeps each step it danced. Unmeasured.
 - IV.2: the drawing holds a hand of the lead and a hand of the follow as one type, `Arm`
   (`terms.Holds`). The model keeps them apart as `Side` and `Site`. The drawing and the
   workbench index both by the side of the body wherever they read `Holds`. Cost: the compiler takes
