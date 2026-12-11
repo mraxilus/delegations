@@ -227,12 +227,15 @@ func naming(x, y: int; lines: seq[string]; colour: string): string =
 
 #[ Space And Window ]#
 
-func extent(here: Frame): (int, int, int, int) =
-  ## Get bounds one frame's drawing needs, and no more.
+func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
+  ## Get window one frame is seen through: bounds it and its ways out need, and no more.
   ##   Frame with only collects has nothing below it and frame with only
   ##     drops has nothing above, so bounds that hold one frame are not
   ##     bounds that hold another.  This is what window is cut to; it is
   ##     not what frame is drawn in.
+  ##   Window is cut to drawing and drawing slides under it, which is why
+  ##     both have to move together.
+  ##   `ways` are `spokesFrame(here)`, which caller that has them hands in.
   const pad = 14
   # Frame's name is often wider than frame it names, and name is part of
   # drawing: bounds measured to pictures alone would cut words off.
@@ -242,7 +245,7 @@ func extent(here: Frame): (int, int, int, int) =
     right = CENTRE_X + max(plate.across, textHalf(@[here.describe]))
     top = CENTRE_Y - frameHeight(NODE_WIDTH) div 2 - NAME_ROOM
     bottom = CENTRE_Y + plate.down
-  for spoke in spokesFrame(here):
+  for spoke in ways:
     let
       (x, y) = endSpoke(spoke)
       (_, label_y) = labelAt(spoke)
@@ -259,6 +262,10 @@ func extent(here: Frame): (int, int, int, int) =
   (left - pad, top - pad, right - left + 2 * pad, bottom - top + 2 * pad)
 
 
+func windowFrame*(here: Frame): (int, int, int, int) = windowFrame(here, spokesFrame(here))
+  ## Get window one frame is seen through, for its own ways out.
+
+
 func spokesBounds(): (int, int, int, int) {.compileTime.} =
   ## Get one space every frame is drawn in: bounds that hold them all.
   ##   Fitting space to each frame would move middle from frame to
@@ -268,7 +275,7 @@ func spokesBounds(): (int, int, int, int) {.compileTime.} =
   ##     fitting instead.
   var (left, top, right, bottom) = (CENTRE_X, CENTRE_Y, CENTRE_X, CENTRE_Y)
   for here in FRAMES:
-    let (x, y, width, height) = extent(here)
+    let (x, y, width, height) = windowFrame(here)
     left = min(left, x)
     top = min(top, y)
     right = max(right, x + width)
@@ -281,15 +288,6 @@ const SPOKES_BOUNDS* = spokesBounds()
 
 
 const MIDDLE* = (CENTRE_X, CENTRE_Y)  ## Hold one place frame being held is drawn, in every frame.
-
-
-func windowFrame*(here: Frame): (int, int, int, int) =
-  ## Get window one frame is seen through: exactly what that frame needs.
-  ##   Frame with only collects has nothing below it, so window that
-  ##     reserved room below would be mostly empty.  Window is cut to
-  ##     drawing and drawing slides under it, which is why both have
-  ##     to move together.
-  extent(here)
 
 
 func pan*(window: (int, int, int, int)): (int, int) =
@@ -324,7 +322,8 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
   let
     (bounds_x, bounds_y, bounds_width, bounds_height) = SPOKES_BOUNDS
     is_leaving = motion == Motion.Leaving and taken.isSome
-    window = windowFrame(here)
+    ways = spokesFrame(here)
+    window = windowFrame(here, ways)
     (pan_x, pan_y) = pan(window)
   # Where drawing has to end up for frame reached to be sitting where
   # frame it is holding sits: its own window, shifted by distance from
@@ -334,7 +333,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
     (landing_pan_x, landing_pan_y) = (pan_x, pan_y)
     (shift_x, shift_y) = (0, 0)
   if is_leaving:
-    for spoke in spokesFrame(here):
+    for spoke in ways:
       if spoke.to != taken.get:
         continue
       let (end_x, end_y) = endSpoke(spoke)
@@ -372,7 +371,6 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
 
   # Each way out in turn: its branch from middle, then frame and
   # name it carries.
-  let ways = spokesFrame(here)
   for spoke in ways:
     let
       (x, y) = endSpoke(spoke)
