@@ -20,8 +20,8 @@
 ##     walk would carry it: each moment is planned as still is (Architect, issue 375,
 ##     2026-10-04, D5), and plan answers every stop, not only hand walk lets sink (Architect,
 ##     pull request 629, 2026-10-12, D1 of its notes).  Engine stands each planned moment, and
-##     still's judge reads it (`plannedWay`).  Every other sweep is walk alone (`swept`,
-##     `should_plan`).
+##     still's judge reads it (`plannedWay`).  Rig plans way it shows alone (`wayPlanned`), and
+##     every other sweep is walk alone (`swept`).
 ##     Cost: way plan carries less far than walk would ends there, since each moment it keeps
 ##       stands as still would.
 ##     Plan carries each chain over crown through swan its card draws (`replayedWay`), and no
@@ -909,12 +909,6 @@ proc furthest(
   let pick = chosen(carries)
   if pick.isSome: result = walks[pick.get]
 
-# Forward: way of sweep asks planned way, which planned turn's section defines.
-proc plannedWay*(
-  rig: Rig; band: Band; links: seq[Link]; who: Body; most, step: Turns; is_away: bool; head: Body;
-  swan = none(Swan)
-): Walk
-
 proc ways(
   rig: Rig;
   band: Band;
@@ -924,8 +918,7 @@ proc ways(
   apart: Metres;
   is_away: bool;
   head: Body;
-  is_raw, should_plan: bool;
-  swan: Option[Swan];
+  is_raw: bool;
 ): tuple[positive, negative: Walk] =
   ## Walk both ways of sweep, each from wherever that way carries furthest.
   ##   `who` turns; `head` is whose crown joined hands are carried over.  Callers
@@ -936,20 +929,10 @@ proc ways(
   ##     take either stand for that one.
   ##   Hold that is its own mirror walks way that turns positive, and other way is it
   ##     reflected (`twinAnswering`), unless it rests face to back or sweep is raw.
-  ##   Where `should_plan`, each way is planned way, at band of hold, however far walk would
-  ##     carry it (`plannedWay`): each moment planned as still is (Architect, issue 375,
-  ##     2026-10-04, D5), and every stop answered (pull request 629, 2026-10-12, D1 of its
-  ##     notes).
-  ##   Planned way that turns positive winds `swan`, and way that turns negative winds mirror's
-  ##     swan, round other arm (`mirrored`).
 
   proc way(towards: Turns): Walk =
-    ## Walk one way, `towards` its own step: planned way where `should_plan`, engine's own walk
-    ##   where raw, and walk alone otherwise.
-    if should_plan:
-      plannedWay(rig, band, links, who, most, towards, is_away, head,
-                 (if towards >= 0'turns: swan else: mirrored(swan)))
-    elif apart > Metres(0.0) and is_raw:
+    ## Walk one way, `towards` its own step: engine's own walk where raw, and walk alone otherwise.
+    if apart > Metres(0.0) and is_raw:
       walkedRaw(rig, band, links, who, apart, most, towards, is_away, head)
     elif apart > Metres(0.0): walked(rig, band, links, who, apart, most, towards, is_away, head)
     else: furthest(rig, band, links, who, most, towards, is_away, head, is_raw)
@@ -981,34 +964,21 @@ proc swept*(
   is_away = false,
   head = Body.Two,
   is_raw = false,
-  should_plan = false,
-  swan = none(Swan),
 ): Swept =
   ## Sweep both ways, each from wherever that way carries furthest (`ways`).
   ##   Twin's sweep reflected answers mirror image: its way that turns positive is other
   ##     one's that turns negative (`twinAnswering`).
   ##   Raw sweep is engine's own: it reflects no twin, and keeps nothing, so no other
   ##     sweep reads it.
-  ##   Where `should_plan`, each way is planned way, at band of hold, however far walk would
-  ##     carry it: what rig's recording keeps (`seen.shown`), where every other sweep is walk
-  ##     alone (`ways`).
-  ##   Chain names swan its way that turns positive winds (`swan`), and plan winds it
-  ##     (`plannedWay`).  Only chain has swan, and chain is its own mirror image, so no twin
-  ##     carries it.
-  doAssert swan.isNone or (should_plan and isMirrorSame(links)),
-      "Swan is asked of planned chain alone; got `" & $swan & "`."
   if is_raw:
-    let (positive, negative) =
-      ways(rig, band, links, who, most, step, apart, is_away, head, true, should_plan, swan)
+    let (positive, negative) = ways(rig, band, links, who, most, step, apart, is_away, head, true)
     return initSwept(positive, negative)
   let twin = twinAnswering(links, 1'turns, is_away)
   if twin.is_reflected and not isMirrorSame(links):
     let (positive, negative) = kept(
       SWEEPS,
-      key(rig, twin.links, $band, $who, bits(most), bits(step), bits(apart), $is_away, $head,
-          $should_plan),
-      ways(rig, band, twin.links, who, most, step, apart, is_away, head, false, should_plan,
-           none(Swan)),
+      key(rig, twin.links, $band, $who, bits(most), bits(step), bits(apart), $is_away, $head),
+      ways(rig, band, twin.links, who, most, step, apart, is_away, head, false),
     )
     let partners = partners(rig)
     return initSwept(
@@ -1017,9 +987,8 @@ proc swept*(
     )
   let (positive, negative) = kept(
     SWEEPS,
-    key(rig, links, $band, $who, bits(most), bits(step), bits(apart), $is_away, $head,
-        $should_plan, $swan),
-    ways(rig, band, links, who, most, step, apart, is_away, head, false, should_plan, swan),
+    key(rig, links, $band, $who, bits(most), bits(step), bits(apart), $is_away, $head),
+    ways(rig, band, links, who, most, step, apart, is_away, head, false),
   )
   initSwept(positive, negative)
 
@@ -1373,3 +1342,31 @@ proc plannedWay*(
   if not result.found_rest: return
   result.at = turnsHeld(result)
   result.is_stopped = not isAtLeast(result.at, abs(most))
+
+proc wayPlanned*(
+  rig: Rig; band: Band; links: seq[Link]; who: Body; most, step: Turns; is_away: bool; head: Body;
+  swan = none(Swan)
+): Walk =
+  ## Plan one way of sweep, way `step` turns, at band of hold, however far walk would carry it
+  ##   (`plannedWay`): what rig's recording keeps (`seen.shown`).
+  ##   Each moment is planned as still is (Architect, issue 375, 2026-10-04, D5), and every stop
+  ##     answered (pull request 629, 2026-10-12, D1 of its notes).
+  ##   Other way is not planned, since nothing reads it.
+  ##   Mirror twin answers as `swept` reads it (`twinAnswering`).  Hold that is its own mirror
+  ##     plans way that turns positive, and way that turns negative is it reflected, unless it
+  ##     rests face to back.  Hold whose twin answers it is twin's other way, reflected.
+  ##   Chain names swan its way that turns positive winds (`swan`), and way that turns negative
+  ##     winds mirror's swan, round other arm (`mirrored`).  Only chain has swan, and chain is
+  ##     its own mirror image, so no twin carries it.
+  doAssert swan.isNone or isMirrorSame(links), "Swan is asked of chain alone; got `" & $swan & "`."
+  if isMirrorSame(links) and not is_away:
+    let ahead = plannedWay(rig, band, links, who, most, abs(step), is_away, head, swan)
+    if step >= 0'turns: return ahead
+    let twin = twinAnswering(links, -1'turns, is_away)
+    return reflected(ahead, twin.order, rests(rig, ahead.apart, is_away), partners(rig))
+  let twin = twinAnswering(links, 1'turns, is_away)
+  if twin.is_reflected:
+    let other = plannedWay(rig, band, twin.links, who, most, -step, is_away, head)
+    return reflected(other, twin.order, rests(rig, other.apart, is_away), partners(rig))
+  plannedWay(rig, band, links, who, most, step, is_away, head,
+             (if step >= 0'turns: swan else: mirrored(swan)))

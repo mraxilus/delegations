@@ -20,7 +20,7 @@
 import std/[math, options]
 
 import ./[body, hold, limb, rig, rigid, vector, walk]
-from ../src/dance_ontology/measure import `'turns`, `<=`, Metres, Radians, Turns
+from ../src/dance_ontology/measure import Metres, Radians, Turns
 
 
 type
@@ -60,7 +60,7 @@ type
     stills*: seq[Still]
     is_planned*: bool
       ## Tell whether planner stood it: still no distance of carried walk held, or sweep, whose way
-      ##   is planned wherever it holds rest (`walk.swept`).
+      ##   is planned wherever it holds rest (`walk.wayPlanned`).
     strain*: float  ## Measure worst joint of still, nought at ease and one at end.
     tried*: seq[Option[float]]  ## List strain of each pose its search tried, in order: none gave.
 
@@ -172,26 +172,12 @@ proc shownAsked(
   head: Body,
   swan: Option[Swan],
 ): Shown =
-  ## Walk one way from wherever it carries furthest, keeping every moment whole.
-  ##   Distance is asked of `walk.swept`, so page shows couple standing exactly
+  ## Plan one way, keeping every moment whole.
+  ##   Way is planned way that `walk.wayPlanned` gives, so page shows couple standing exactly
   ##     where model has them stand and not somewhere chosen for drawing.
-  ##   Each way is planned way, as `walk.swept` keeps it where `should_plan`: each moment it
-  ##     keeps is stood again from plan (`walk.standMoment`), as `walk.replayedWay` stood it, and
-  ##     none past them.
-  let
-    sweep = swept(
-      rig,
-      band,
-      links,
-      who = who,
-      most = MOST,
-      step = step,
-      is_away = is_away,
-      head = head,
-      should_plan = true,
-      swan = swan,
-    )
-    best = (if step >= 0'turns: sweep.positive else: sweep.negative)
+  ##   Each moment it keeps is stood again from plan (`walk.standMoment`), as `walk.replayedWay`
+  ##     stood it, and none past them.
+  let best = wayPlanned(rig, band, links, who, MOST, step, is_away, head, swan)
   result = Shown(
     hold: name,
     band: band,
@@ -259,5 +245,5 @@ proc shown*(
 ): Shown =
   ## Walk one way from wherever it carries furthest, keeping every moment whole
   ##   (`shownAsked`).
-  ##   Chain names swan its way that turns positive winds (`walk.swept`).
+  ##   Chain names swan its way that turns positive winds (`walk.wayPlanned`).
   shownAsked(rig, band, links, name, who, step, is_away, head, swan)
