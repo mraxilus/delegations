@@ -1,36 +1,41 @@
 ## Hold checker to rules it holds everything else to (Article IX.8, Article I.4).
-##   Checker checks every project and nothing else checks checker, so each fault it would
-##   report elsewhere is rule here rather than one-off correction.
+##   Checker checks every project and nothing else checks checker.
+##     So each fault it would report elsewhere is rule here rather than one-off correction.
 ##
 ##   Dead export: routine exported from check module that no other module and no suite names.
 ##     STYLE.md §5 puts `*` on intentional export alone, and routine only its own module calls
-##     is none. Suite counts as caller: test proves routine works, never that anything wants
-##     it, yet pure rules here are covered by calling them directly. Mention anywhere counts,
-##     comment included, so rule reports only routines nothing outside their module names.
-##     Fixer (`koch fix`) drops `*` where module itself calls routine; routine nothing calls
-##     keeps its finding, since to delete it is choice.
-##     Knoller and crier are held to it as check module is: driver imports each by path, and its
-##     suites call (`PROJECTS_IMPORTED`).
+##         is none.
+##     Suite counts as caller: test proves routine works, never that anything wants it.
+##       Yet pure rules here are covered by calling them directly.
+##     Mention anywhere counts, comment included.
+##       So rule reports only routines nothing outside their module names.
+##     Fixer (`koch fix`) drops `*` where module itself calls routine.
+##       Routine nothing calls keeps its finding, since to delete it is choice.
+##     Knoller and crier are held to it as check module is.
+##       Driver imports each by path, and its suites call (`PROJECTS_IMPORTED`).
 ##   Missing suite: check module without `tests/suites/t<module>.nim`.
-##   Verb mismatch: verbs koch dispatches, verbs its usage text lists, and verbs CURATOR.md
-##     tables are one set named three times.
+##   Verb mismatch: verbs koch dispatches, verbs its usage text lists, and verbs CURATOR.md tables.
+##     These are one set named three times.
 ##   Option mismatch: options koch parses and options its usage text prints are one set named
 ##     twice.
-##   Stale mention: `koch <verb>` written where verb is not one koch dispatches. Mention is
-##     read in forms that run command, i.e. `nim r koch <verb>`, `./koch <verb>` and code span
-##     opening `koch <verb>`, so prose naming koch itself passes. Contributor code is not read,
-##     since curator cannot write it; its records are, since curator can.
+##   Stale mention: `koch <verb>` written where verb is not one koch dispatches.
+##     Mention is read in forms that run command, so prose naming koch itself passes.
+##       Forms are `nim r koch <verb>`, `./koch <verb>` and code span opening `koch <verb>`.
+##     Contributor code is not read, since curator cannot write it; its records are, since
+##         curator can.
 ##
-##   Rules apply to checker alone, never to contributor project: one suite per module suits
-##     library of small checks and suits nothing else, and projects here group tests by
-##     subject rather than by file.
-##   Rejected: flagging export only tests use, which is how pure rules are covered here and
-##     would need exemption list, second place for truth to live; warning rather than
-##     finding, since every finding fails and warning nobody must act on is read by nobody;
-##     rescanning every source once per export, i.e. exports times sources, which was half of
-##     static pass. Identifiers are counted once per source, and every export reads counts.
-##   Cost: routine named in prose is not dead, so comment mentioning retired routine hides
-##     it; cost is paid to keep rule free of false findings.
+##   Rules apply to checker alone, never to contributor project.
+##     One suite per module suits library of small checks, and suits nothing else.
+##     Projects here group tests by subject rather than by file.
+##   Rejected: flagging export only tests use, which is how pure rules are covered here.
+##     It would need exemption list, second place for truth to live.
+##   Rejected: warning rather than finding, since every finding fails.
+##     Warning nobody must act on is read by nobody.
+##   Rejected: rescanning every source once per export, i.e. exports times sources.
+##     That was half of static pass.
+##     Identifiers are counted once per source, and every export reads counts.
+##   Cost: routine named in prose is not dead, so comment mentioning retired routine hides it.
+##     Cost is paid to keep rule free of false findings.
 ##   Cost: exported operator is skipped, since it is spelled at call sites rather than named.
 ##   Cost: table rows say what each verb reads and enforces, and that prose is checked by
 ##     nobody. Only verb set is derived.
@@ -49,8 +54,8 @@ const  #  TODO: Document.
   DIRECTORY_SUITE* = "curator/audit/tests/suites/"
     ## Locate each module's suite; `tests/test_suites.nim` runs them as one program.
   FOLDER_SOURCE = "/src/"
-    ## Name folder of modules of each project checker imports by path, held to dead-export rule as
-    ##   checker is.
+    ## Name folder of modules of each project checker imports by path.
+    ##   Each is held to dead-export rule as checker is.
   FOLDER_SUITE = "/tests/suites/"  ## Name folder of suites of each such project.
   EXT_NIM* = ".nim"  ## Name extension of module and suite alike.
   ROUTINES* = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
@@ -62,11 +67,12 @@ const  #  TODO: Document.
   CASE_COMMAND* = "case options.command"
     ## Mark line opening driver's command dispatch.
     ##   Option parser cases over labels too, so scan starts here and ends at `else` of that
-    ##     dispatch, as `KEY_VERSION` names one line of workflow rather than reading whole file.
+    ##       dispatch.
+    ##     That is as `KEY_VERSION` names one line of workflow rather than reading whole file.
   CASE_DRIVER* = "case paramStr(1)"
     ## Mark line opening project driver's own dispatch.
-    ##   Same shape one level down, and koch reads it to learn which verbs that project
-    ##     carries (`plan.nim`, `directoriesVerb`).
+    ##   Same shape one level down.
+    ##     Koch reads it to learn which verbs that project carries (`plan.nim`, `directoriesVerb`).
   CASE_END* = "else:"  ## Mark line closing dispatch, after which branches belong to something else.
   CASE_OPTION* = "case key"
     ## Mark line opening driver's option parser, whose branches name one option each, one to line.
@@ -96,8 +102,9 @@ func linesQuoted(source: string): seq[bool] =
 
 func routinesExported*(source: string): seq[string] =
   ## Collect names routines export, i.e. `func name*` and its keyword siblings.
-  ##   Operator, written in backticks, is skipped: it is spelled where used rather than
-  ##   named, so counting identifiers can never find its callers. Cost, deliberate.
+  ##   Operator, written in backticks, is skipped: it is spelled where used rather than named.
+  ##     So counting identifiers can never find its callers.
+  ##     Cost, deliberate.
   ##   Line opening inside multi-line string is data, so it declares nothing.
   let
     quoted = source.linesQuoted
@@ -114,7 +121,8 @@ func routinesExported*(source: string): seq[string] =
 func identifiers(source: string): CountTable[string] =
   ## Count identifier runs source spells, comments included.
   ##   Runs rather than whitespace words, since call is written `tree.auditTree` as often as
-  ##   `auditTree(tree)` and word would hide first form.
+  ##       `auditTree(tree)`.
+  ##     Word would hide first form.
   var i = 0
   while i < source.len:
     if source[i] notin CHARS_IDENT:
@@ -127,8 +135,9 @@ func identifiers(source: string): CountTable[string] =
 
 
 func isExporting*(path: string): bool =
-  ## Decide whether dead-export rule reads exports of path: check module, `koch.nim`, or module
-  ##   of project driver imports by path, knoller or crier.
+  ## Decide whether dead-export rule reads exports of path.
+  ##   Such path is check module, `koch.nim`, or module of project driver imports by path,
+  ##       knoller or crier.
   path.startsWith(DIRECTORY_CHECK) or path == PATH_KOCH or
     PROJECTS_IMPORTED.anyIt(path.startsWith(it & FOLDER_SOURCE))
 
@@ -168,8 +177,8 @@ func fixExportsDead*(
   path, source: string; dead: openArray[string]
 ): tuple[source: string, fixed: seq[Finding]] =
   ## Drop `*` of each routine `dead` names that its own module calls; leave one nothing calls.
-  ##   Call is name read as code token beyond its declarations, so comment and string count
-  ##   none; to delete routine nothing calls is choice, and its finding stays for hand.
+  ##   Call is name read as code token beyond its declarations, so comment and string count none.
+  ##   To delete routine nothing calls is choice, and its finding stays for hand.
   ##   Declaration is read on code line alone, as `routinesExported` reads it.
   result.source = source
   var lines = source.split('\n')
@@ -228,8 +237,9 @@ func between(line, opening, closing: string): string =
 
 
 func verbsUsage*(koch: string): seq[string] =
-  ## Read verbs driver's usage text lists: first word of each indented line under verb mark,
-  ##   up to first line that is not indented.
+  ## Read verbs driver's usage text lists.
+  ##   Verb is first word of each indented line under verb mark, up to first line that is not
+  ##       indented.
   var is_inside = false
   for line in koch.splitLines:
     if line.strip == MARK_VERBS:
@@ -243,10 +253,11 @@ func verbsUsage*(koch: string): seq[string] =
 
 func verbsDispatch*(source: string, opening = CASE_COMMAND): seq[string] =
   ## Read verbs driver dispatches, i.e. quoted labels of its command branches.
-  ##   Line opening dispatch is given rather than fixed, since koch and project driver hold
-  ##   same shape under different case: koch cases over parsed options, project driver over
-  ##   its first argument. One parser reads both, so koch learns what verbs project carries
-  ##   by reading it (`plan.nim`, `directoriesVerb`).
+  ##   Line opening dispatch is given rather than fixed.
+  ##     Koch and project driver hold same shape under different case.
+  ##     Koch cases over parsed options, project driver over its first argument.
+  ##     One parser reads both, so koch learns what verbs project carries by reading it
+  ##         (`plan.nim`, `directoriesVerb`).
   var is_inside = false
   for line in source.splitLines:
     let s = line.strip
@@ -263,8 +274,8 @@ func verbsDispatch*(source: string, opening = CASE_COMMAND): seq[string] =
 
 func labelsOption*(koch: string): seq[string] =
   ## Read options driver parses, i.e. quoted labels of option parser's one-line branches.
-  ##   Read stops at first line not opening branch, since parser's `else` returns early and
-  ##   command dispatch below it names verbs rather than options.
+  ##   Read stops at first line not opening branch, since parser's `else` returns early.
+  ##     Command dispatch below it names verbs rather than options.
   var is_inside = false
   for line in koch.splitLines:
     let s = line.strip
@@ -352,8 +363,8 @@ func checkVerbs*(koch, curator: string): seq[Finding] =
 
 
 func isCommandAt(text: string, at: int): bool =
-  ## Decide whether `koch` at index is run as command: after `./`, after code span's opening
-  ##   backtick, or after `nim r` and options only.
+  ## Decide whether `koch` at index is run as command.
+  ##   It is after `./`, after code span's opening backtick, or after `nim r` and options only.
   if at >= 2 and text[at - 2 .. at - 1] == "./": return true
   if at >= 1 and text[at - 1] == '`': return true
   let run = text.rfind(MARK_RUN, last = at - 1)

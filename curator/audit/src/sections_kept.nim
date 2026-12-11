@@ -1,28 +1,38 @@
-## Enforce that each merge of branch keeps each `##` section of record that one parent added since
-##   merge base (D5 of #1086).
-##   Merge is each commit of two parents or more in `base..HEAD`, so merge of `main` into branch
-##     and merge of two other branches read alike, and merge `main` holds is never read. Record is
-##     each `PROVENANCE.md`; section is part `sections` of `markdown.nim` cuts at `## ` line
-##     outside fence, as stamp and drift cut it.
-##   Heading that parent holds and no merge base holds is one parent added. Each merge base counts,
-##     so criss-cross merge, which has two, adds no heading that some common ancestor held.
+## Enforce that each merge of branch keeps each `##` section of record that one parent added.
+##   Added means added since merge base (D5 of #1086).
+##   Merge is each commit of two parents or more in `base..HEAD`.
+##     So merge of `main` into branch and merge of two other branches read alike.
+##     Merge `main` holds is never read.
+##   Record is each `PROVENANCE.md`.
+##   Section is part `sections` of `markdown.nim` cuts at `## ` line outside fence, as stamp and
+##       drift cut it.
+##   Heading that parent holds and no merge base holds is one parent added.
+##     Each merge base counts.
+##     So criss-cross merge, which has two, adds no heading that some common ancestor held.
 ##   Check reads whole sections alone, as ruling has it: bullet lost inside kept section passes.
 ##   Heading both parents added is named once. Heading one parent removed and other kept passes,
 ##     since merge base holds it. Record one parent added whole adds each heading it holds.
 ##   Record merge lacks passes where other parent deleted it since merge base: merge takes that
-##     deletion. Deletion is commit of that parent, which shows whole record go. Move of project
-##     deletes record at old path while merge carries sections to new one, which check by path
-##     cannot follow, so finding there would refuse each move `main` touched.
+##       deletion.
+##     Deletion is commit of that parent, which shows whole record go.
+##     Move of project deletes record at old path while merge carries sections to new one.
+##       Check by path cannot follow that, so finding there would refuse each move `main` touched.
 ##     Cost: section other parent added to such record goes with it, and nothing names it.
-##   Finding names record, heading and merge in message, and no path of tree: merge is act of
-##     branch, whichever project record lies in, so duty 3 holds none of it. Path of record would
-##     let curator branch pass loss in contributor record, which is case ruling answers.
-##   Record is read only where parent changed it since first merge base and merge differs from
-##     that parent, since heading parent added needs both. So merge costs one `merge-base`, two
-##     `diff` for each parent, and one `cat-file` for each revision of record both sides changed.
+##   Finding names record, heading and merge in message, and no path of tree.
+##     Merge is act of branch, whichever project record lies in, so duty 3 holds none of it.
+##     Path of record would let curator branch pass loss in contributor record.
+##       That is case ruling answers.
+##   Record is read only where both hold, since heading parent added needs both:
+##     Parent changed it since first merge base.
+##     Merge differs from that parent.
+##   So merge costs:
+##     One `merge-base`.
+##     Two `diff` for each parent.
+##     One `cat-file` for each revision of record both sides changed.
 ##
-##   Cost: merge that lost section stays finding after later commit restores it, since check reads
-##     merge and never HEAD; remedy is merge made again before push, by amend while it is head.
+##   Cost: merge that lost section stays finding after later commit restores it.
+##     Check reads merge, and never HEAD.
+##     Remedy is merge made again before push, by amend while it is head.
 ##   Cost: merge ref of runner and second tree of `koch check` are merges too, so check reads each.
 ##     Assumed clean: clean three-way merge keeps each line one side added.
 
@@ -100,8 +110,10 @@ proc recordsChanged(root, a, b: string): seq[string] =
 
 
 proc readMerges*(root, base: string): seq[CommitMerge] =
-  ## Read each merge reachable from HEAD but not `base`, newest first, with each record one parent
-  ##   changed since first merge base and merge changed from that parent.
+  ## Read each merge reachable from HEAD but not `base`, newest first, with its records.
+  ##   Each record is one where both hold:
+  ##     One parent changed it since first merge base.
+  ##     Merge changed it from that parent.
   ##   Merge of unrelated history has no merge base, so each record parent holds reads as changed.
   let logged = fieldsGit(root, ["log", "-z", "--merges", "--format=%H %P%n%h %p", base & "..HEAD"])
   for entry in logged:

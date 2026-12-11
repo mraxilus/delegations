@@ -1,7 +1,9 @@
-## Replicate `font_files.nim` header: `cmap` read out of table directory, and each codepoint its
-##   Unicode subtables map past `.notdef`, with control characters left out.
-##   Files are built here (`fixtures.nim`), so suite needs no network. `woff2` is held by suite
-##     of `assets.nim`, against `woff2` files of store, since building one needs Brotli encoder.
+## Replicate `font_files.nim` header: `cmap` read out of table directory.
+##   Suite holds each codepoint its Unicode subtables map past `.notdef`.
+##     Control characters are left out.
+##   Files are built here (`fixtures.nim`), so suite needs no network.
+##   `woff2` is held by suite of `assets.nim`, against `woff2` files of store.
+##     It is held there since building one needs Brotli encoder.
 
 {.experimental: "strictFuncs".}
 
@@ -31,8 +33,8 @@ suite "Font files":
 
 
   test "subtable of platform that maps no Unicode is skipped":
-    # Platform `1` is Macintosh, whose encodings map no Unicode; platform `0` at encoding `5`
-    #   maps variation sequences rather than codepoints.
+    # Platform `1` is Macintosh, whose encodings map no Unicode.
+    #   Platform `0` at encoding `5` maps variation sequences rather than codepoints.
     let read = fileFontFace([
       ("cmap", tableCmap([
         (1, 0, subtableFormat12([(0x41 .. 0x41, 1)])),

@@ -1,66 +1,89 @@
-## Hold scripts to TypeScript and base JavaScript, and read advisories and latest releases of each
-##   node lock.
-##   Architect asked that code import nothing beyond base JavaScript where it can avoid it, and
-##     that npm packages stay up to date, security fixes first, read weekly (#1045); then ruled
-##     that `koch check` refuse JavaScript that `tsc` does not emit (D4 of #1078).
+## Hold scripts to TypeScript and base JavaScript.
+##   Read advisories and latest releases of each node lock.
+##   Architect asked in #1045 that code import nothing beyond base JavaScript where it can avoid it.
+##     Architect asked too that npm packages stay up to date, security fixes first, read weekly.
+##   Architect then ruled that `koch check` refuse JavaScript that `tsc` does not emit
+##       (D4 of #1078).
 ##   Static part refuses, in `koch check`, each package that script could do without:
 ##     Each name of `dependencies`, `optionalDependencies` or `peerDependencies` of node manifest
-##       is finding, since page or tool ships it; tools of build alone stay, as dev dependencies.
+##         is finding.
+##       Page or tool ships it.
+##       Tools of build alone stay, as dev dependencies.
 ##     Each dev dependency off `PACKAGES_ALLOWED` is finding, and so is each import of TypeScript
 ##       naming package off it. Specifier opening `.` or `/` is path, and `node:` is built-in.
 ##     Bare built-in, as `fs`, reads as package, and help names `node:fs`.
-##     Each `<script>` of page or SVG, and each `<base>`, under any prefix, whose address is no
-##       plain path of project is finding, since page may load package from other host; so is each
-##       `xml:base` that is none, `srcdoc` of frame, entity, default of attribute, and style sheet
-##       of XML, which XSLT can turn into script.
-##     Plain path holds `CHARS_PATH` alone before its query, and opens with no `//`. Rule decodes
-##       nothing, since each decode copies browser in part, and each part it leaves out is way past.
+##     Each `<script>` of page or SVG, and each `<base>`, whose address is no plain path of
+##         project is finding.
+##       Each counts under any prefix.
+##       Page may load package from other host.
+##     So is each `xml:base` that is none, `srcdoc` of frame, entity, default of attribute, and
+##         style sheet of XML.
+##       XSLT can turn such style sheet into script.
+##     Plain path holds `CHARS_PATH` alone before its query, and opens with no `//`.
+##       Rule decodes nothing, since each decode copies browser in part.
+##         Each part it leaves out is way past.
 ##     Tag reads as HTML reads it, since quote outside value that ends it early hides address.
 ##     Tag inside HTML comment takes same rule, though browser loads none of it.
 ##     Each `.js`, `.mjs` or `.cjs` file outside folder `build/`, at any depth and path of tree,
-##       extension in any case, is finding, since `tsc` emits under `build/` alone.
-##     Each `<script>` of page or SVG, under any prefix, is finding unless its body is `@SCRIPT@`
-##       between spaces of HTML, which build fills with compiled TypeScript; script naming address
-##       may keep blank body instead, and page rule reads that address.
-##       Body runs from `>` of tag to first end tag of its name as written, which space of HTML,
-##         `/` or `>` ends. Browser ends body later only where `<` of markup, as `<!--`, stands
-##         before that end tag, so body that browser reads longer is refused even so.
-##       `/>` closes no script, since HTML reads none; type changes nothing, `module`, `importmap`
-##         and JSON alike, since each body but placeholder is code or data no `tsc` checks.
-##     Finding of project blocks branch of its role alone, as each finding inside project does
-##       (CURATOR.md, duty 3).
+##         is finding.
+##       Folder `build/` is passed since `tsc` emits under it alone.
+##       Extension matches in any case.
+##     Each `<script>` of page or SVG, under any prefix, is finding unless its body is placeholder.
+##       Placeholder is `@SCRIPT@` between spaces of HTML, which build fills with compiled
+##           TypeScript.
+##       Script naming address may keep blank body instead, and page rule reads that address.
+##       Body runs from `>` of tag to first end tag of its name as written.
+##         That name ends at space of HTML, `/` or `>`.
+##       Browser ends body later only where `<` of markup, as `<!--`, stands before that end tag.
+##         So body that browser reads longer is refused even so.
+##       `/>` closes no script, since HTML reads none.
+##       Type changes nothing, `module`, `importmap` and JSON alike.
+##         Each body but placeholder is code or data no `tsc` checks.
+##     Finding of project blocks branch of its role alone (CURATOR.md, duty 3).
+##       So does each finding inside project.
 ##   Verb `advisories` asks npm registry, so `npm.yml` runs it weekly and `check` never does:
 ##     answer moves with no commit here, as `releases.nim` holds for nim-lang.org.
 ##     `npm audit --package-lock-only --json` reads lock alone, with no install; each package it
 ##       names is finding at lock, so exit is 1.
 ##     `npm view <name> version` gives latest release of each dev dependency; one locked below it
 ##       prints line that fails nothing.
-##     Answer that cannot stand exits 2: exit of npm other than 0 or 1, text JSON cannot read,
-##       `error` object, or exit that disagrees with count of advisories. Read as clean, it would
-##       close issue for work never done.
+##     Answer that cannot stand exits 2:
+##       Exit of npm other than 0 or 1.
+##       Text JSON cannot read.
+##       `error` object.
+##       Exit that disagrees with count of advisories.
+##     Read as clean, such answer would close issue for work never done.
 ##     Search is pure over answer of each ask (`checkAdvisories`), so suites run it offline.
 ##
 ##   Rejected: `npm outdated`, which reads `node_modules` and prints `{}` over lock alone (npm
 ##     10.9.9, 2026-11-27).
-##   Rejected: list of Node built-ins for bare names, which moves with each Node release, where
+##   Rejected: list of Node built-ins for bare names, which moves with each Node release.
 ##     `node:` form names built-in by itself.
-##   Rejected: list of types of script that browser runs, which copies browser in part and moves
-##     with its releases; `importmap` and `speculationrules` came late, and each sends requests.
+##   Rejected: list of types of script that browser runs, which copies browser in part.
+##     It moves with releases of browser.
+##     `importmap` and `speculationrules` came late, and each sends requests.
 ##   Cost: imports read by scanner of strings, templates, comments and regular expressions, never
-##     parsed: regular expression after word or `)`, as after `return`, reads as division, and
-##     its quote can open string, or template that runs across lines. Specifier on line after its
-##     keyword reads as none, and so do `module.require('x')`, `require?.('x')` and import built
-##     from expression. Such miss can import package that listed tool pulls in and its lock
-##     hoists, as `playwright-core`; import of address is expected to fail type check of `types`,
-##     which resolves no address (unmeasured).
+##       parsed.
+##     Regular expression after word or `)`, as after `return`, reads as division.
+##       Its quote can open string, or template that runs across lines.
+##     Specifier on line after its keyword reads as none.
+##       So do `module.require('x')`, `require?.('x')` and import built from expression.
+##     Such miss can import package that listed tool pulls in and its lock hoists, as
+##         `playwright-core`.
+##     Import of address is expected to fail type check of `types`, which resolves no address
+##         (unmeasured).
 ##   Cost: frame, object and embed at no plain path read as none, whose script runs apart from
-##     page. Path holding query mark that reference encodes, or address of other host in comment,
-##     is refused, though browser loads neither.
-##   Cost: `<script href="a.js"/>` before more markup is refused, though XML closes it; `</script>`
-##     closes it as HTML and XML both read it. `<script>` in text or attribute is refused too.
+##       page.
+##     Path holding query mark that reference encodes, or address of other host in comment, is
+##         refused.
+##       Yet browser loads neither.
+##   Cost: `<script href="a.js"/>` before more markup is refused, though XML closes it.
+##     `</script>` closes it as HTML and XML both read it.
+##     `<script>` in text or attribute is refused too.
 ##   Cost: event handler attribute and `javascript:` address run JavaScript too, and read as none.
 ##   Cost: JavaScript that Nim writes into page, as control page of `font_stacks.nim`, reads as
-##     none, since rule reads files of pages alone.
+##       none.
+##     Rule reads files of pages alone.
 ##   Cost: body beside `src` is refused, though browser runs none of it, as no `tsc` checks it.
 ##   Cost: file whose whole name is `.js` takes finding of unread file kind alone.
 ##   Cost: `.js` file takes finding of unread file kind of `layout.nim` too, so one file gives two.
@@ -82,8 +105,8 @@ const  #  TODO: Document.
     ("typescript", "type-checks scripts for `types`"),
     ("@types/node", "declares types of Node built-ins to that check, and holds no code"),
   ]
-    ## List packages script may take, each with what base JavaScript cannot do in its place; list
-    ##   grows through process-change issue (CONTRIBUTOR.md, TypeScript and Node).
+    ## List packages script may take, each with what base JavaScript cannot do in its place.
+    ##   List grows through process-change issue (CONTRIBUTOR.md, TypeScript and Node).
   FIELDS_RUNTIME = ["dependencies", "optionalDependencies", "peerDependencies"]
     ## List fields of manifest naming packages that ship with page or tool.
   FIELD_DEV = "devDependencies"  ## Name field of manifest naming tools of build.
@@ -105,22 +128,24 @@ const  #  TODO: Document.
     "\xE2\x80\x84", "\xE2\x80\x85", "\xE2\x80\x86", "\xE2\x80\x87", "\xE2\x80\x88", "\xE2\x80\x89",
     "\xE2\x80\x8A", "\xE2\x80\xAF", "\xE2\x81\x9F", "\xE3\x80\x80", "\xEF\xBB\xBF",
   ]
-    ## List spaces of script outside ASCII in UTF-8, as JavaScript reads `WhiteSpace`: U+00A0,
-    ##   U+1680, U+2000 to U+200A, U+202F, U+205F, U+3000 and U+FEFF.
+    ## List spaces of script outside ASCII in UTF-8, as JavaScript reads `WhiteSpace`.
+    ##   They are U+00A0, U+1680, U+2000 to U+200A, U+202F, U+205F, U+3000 and U+FEFF.
   SPACES_LINE = {' ', '\t', '\f', '\v'}  ## List spaces of script in ASCII that end no line.
   SECONDS_ASK = 60  ## Bound seconds npm waits on registry for one fetch.
   COMMAND_AUDIT* = "npm audit --package-lock-only --include=dev --json --fetch-retries=1 " &
     "--fetch-timeout=" & $(SECONDS_ASK * 1000)
-    ## Name command `askAudit` runs in directory of lock, which reads lock alone; `--include=dev`
-    ##   holds over `NODE_ENV=production` and `omit=dev`, which drop each listed tool from audit.
+    ## Name command `askAudit` runs in directory of lock, which reads lock alone.
+    ##   `--include=dev` holds over `NODE_ENV=production` and `omit=dev`.
+    ##     Those drop each listed tool from audit.
   CITE_RULE = " (CONTRIBUTOR.md, TypeScript and Node)"  ## Cite rule in each finding and line.
   EXTENSIONS_JAVASCRIPT = [".js", ".mjs", ".cjs"]
     ## List extensions of JavaScript source, lowercase.
   DIRECTORY_BUILD = "build"  ## Name folder, at any depth, that `tsc` emits JavaScript into.
   PLACEHOLDER_SCRIPT = "@SCRIPT@"  ## Mark place of page that build fills with compiled TypeScript.
   RUNES_EXCERPT = 60
-    ## Bound runes of first line of body that finding echoes, where excerpt of `commits.nim` cuts
-    ##   60 bytes; body can run to hundreds of lines.
+    ## Bound runes of first line of body that finding echoes.
+    ##   Excerpt of `commits.nim` cuts 60 bytes.
+    ##   Body can run to hundreds of lines.
 
 
 type  #  TODO: Document.
@@ -177,8 +202,8 @@ func isPath(specifier: string): bool =
 
 
 func keywordAt(text: string, at: int): string =
-  ## Read keyword of import that opens word at `at`, never after `.` of member or character of
-  ##   name; empty where none opens there.
+  ## Read keyword of import that opens word at `at`, never after `.` of member or character of name.
+  ##   Result is empty where none opens there.
   ##   Spread `...` is no member, so `...require('x')` names module.
   ##   End of word needs no test: `operand` reads only quote past spaces and `(`.
   let is_spread = at >= 3 and text[at - 3 ..< at] == "..."
@@ -196,9 +221,9 @@ func widthSpaceWide(text: string, at: int): int =
 
 
 func operand(text: string; at: int; is_call: bool): tuple[specifier: string, ending: int] =
-  ## Read quoted operand that opens at `at`, past spaces of line and comment on same line, and past
-  ##   `(` of call, with index past its closing quote on same line; empty, ending at `at`, where
-  ##   none opens there.
+  ## Read quoted operand that opens at `at`, with index past its closing quote on same line.
+  ##   Operand is read past spaces of line and comment on same line, and past `(` of call.
+  ##   Result is empty, ending at `at`, where none opens there.
   var cursor = at
   while cursor < text.len:
     if text[cursor] in SPACES_LINE or (is_call and text[cursor] == '('): inc cursor
@@ -215,8 +240,8 @@ func operand(text: string; at: int; is_call: bool): tuple[specifier: string, end
 
 
 func endExpression(text: string, at: int): int =
-  ## Find index past regular expression that `/` at `at` opens, on its line; `at + 1` where none
-  ##   closes there, so `/` reads as division.
+  ## Find index past regular expression that `/` at `at` opens, on its line.
+  ##   Index is `at + 1` where none closes there, so `/` reads as division.
   var
     cursor = at + 1
     is_class = false
@@ -233,8 +258,9 @@ func endExpression(text: string, at: int): int =
 func specifiersScript*(text: string): seq[tuple[line: int, specifier: string]] =
   ## Read each module script names, with its line, i.e. quoted operand of `from`, `import` or
   ##   `require` in code.
-  ##   Scanner holds stack of scopes, so keyword inside string, template, comment or regular
-  ##     expression names none, and import inside `${}` of template names its module.
+  ##   Scanner holds stack of scopes.
+  ##     So keyword inside string, template, comment or regular expression names none.
+  ##     Import inside `${}` of template names its module.
   ##   Keyword after `.` or character of name names none, and `from` takes no `(`.
   ##   Stays one routine, since scopes, braces of each `${}` and last mark of code move together.
   var
@@ -361,12 +387,13 @@ proc checkManifest*(path, text: string): seq[Finding] =
 
 
 func attributes(text: string; cursor: var int): seq[tuple[name, value: string]] =
-  ## Read each attribute of tag from `cursor`, past its name, to `>` that ends it, as HTML reads
-  ##   it: `a="v"`, `a='v'`, `a=v` or bare `a`, names lowercase; `cursor` stops at that `>`, or
-  ##   at or past end of text where none ends tag.
+  ## Read each attribute of tag from `cursor`, past its name, to `>` that ends it, as HTML reads it.
+  ##   Attribute is `a="v"`, `a='v'`, `a=v` or bare `a`, names lowercase.
+  ##   `cursor` stops at that `>`, or at or past end of text where none ends tag.
   ##   Quote opens value only past `=` and its spaces; elsewhere it is character of name or of bare
-  ##     value. Spaces are those of HTML alone, since wider set opens quote that browser reads as
-  ##     bare, and so ends tag before browser does, which hides each attribute after.
+  ##       value.
+  ##     Spaces are those of HTML alone, since wider set opens quote that browser reads as bare.
+  ##       So it ends tag before browser does, which hides each attribute after.
   while cursor < text.len:
     while cursor < text.len and text[cursor] in SPACES_HTML + {'/'}: inc cursor
     if cursor >= text.len or text[cursor] == '>': return
@@ -397,10 +424,11 @@ func attributes(text: string; cursor: var int): seq[tuple[name, value: string]] 
 
 
 func isPathPlain(value: string): bool =
-  ## Decide whether address names path of project alone: past spaces at its ends, its path before
-  ##   first `?` or `#` holds `CHARS_PATH` alone, and opens with no `//`.
-  ##   Rule decodes nothing, since each decode copies browser in part and leaves way past it; so
-  ##     reference, `\`, `:`, control, space and character outside ASCII in path are refused.
+  ## Decide whether address names path of project alone.
+  ##   Past spaces at its ends, its path before first `?` or `#` holds `CHARS_PATH` alone.
+  ##   It opens with no `//`.
+  ##   Rule decodes nothing, since each decode copies browser in part and leaves way past it.
+  ##     So reference, `\`, `:`, control, space and character outside ASCII in path are refused.
   let
     address = value.strip(chars = SPACES_HTML)
     ending = address.find({'?', '#'})
@@ -415,8 +443,8 @@ func isAddressScript(attribute: string): bool =
 
 
 func tags(text: string): seq[Tag] =
-  ## Read each tag of text, with its line, attributes and end; name ends at space of HTML, `/` or
-  ##   `>`, as HTML reads it.
+  ## Read each tag of text, with its line, attributes and end.
+  ##   Name ends at space of HTML, `/` or `>`, as HTML reads it.
   let lowered = text.toLowerAscii
   var
     at = lowered.find('<')
@@ -442,9 +470,10 @@ func tags(text: string): seq[Tag] =
 
 
 func checkPage*(path, text: string): seq[Finding] =
-  ## Report each `<script>` and `<base>` whose address is no plain path of project, and each
-  ##   `xml:base` that is none, each `srcdoc` of frame, and each entity, default of attribute and
-  ##   style sheet of XML, which can name address; at line of each.
+  ## Report each `<script>` and `<base>` whose address is no plain path of project.
+  ##   Report each `xml:base` that is none, and each `srcdoc` of frame.
+  ##   Report each entity, default of attribute and style sheet of XML, which can name address.
+  ##   Report each at its line.
   ##   Script takes address from `src`, or from `href` under any prefix, as `xlink:href` of SVG.
   ##   Tag inside comment takes same rule, though browser loads none of it.
   for tag in text.tags:
@@ -484,8 +513,9 @@ func checkPage*(path, text: string): seq[Finding] =
 
 
 func findEndTag(lowered, written: string; at: int): int =
-  ## Find `<` of first end tag of name as written, prefix included, at or past `at`, which space
-  ##   of HTML, `/` or `>` ends, as HTML ends script; length of text where none stands.
+  ## Find `<` of first end tag of name as written, prefix included, at or past `at`.
+  ##   Name of end tag ends at space of HTML, `/` or `>`, as HTML ends script.
+  ##   Result is length of text where none stands.
   let marker = "</" & written
   var found = lowered.find(marker, at)
   while found >= 0:
@@ -503,8 +533,9 @@ func excerpt(body: string): string =
 
 
 func checkScriptInline(path, text: string): seq[Finding] =
-  ## Report each script of page or SVG whose body is other than `@SCRIPT@` between spaces of HTML,
-  ##   at its line; script naming address may keep blank body instead.
+  ## Report each script of page or SVG whose body is other than `@SCRIPT@` between spaces of HTML.
+  ##   Finding stands at line of script.
+  ##   Script naming address may keep blank body instead.
   let lowered = text.toLowerAscii
   for tag in text.tags:
     if tag.name != "script": continue
@@ -584,8 +615,9 @@ proc readAudit*(answer: Answer): tuple[advisories: seq[Advisory], failure: strin
 
 
 func failureNamed*(project: string, directories: openArray[string]): string =
-  ## Read why verb refuses project named on command line; empty where none is named, or where
-  ##   named one carries node manifest beside its lock.
+  ## Read why verb refuses project named on command line.
+  ##   Result is empty where none is named, or where named one carries node manifest beside its
+  ##       lock.
   ##   Project named with no lock asks npm nothing, so its exit 0 would read as clean lock.
   if project.len == 0 or directories.len > 0: return ""
   "project carries no node manifest beside its lock; got `" & project & "`."
@@ -612,9 +644,10 @@ proc namesDev*(manifest: string): seq[string] =
 proc checkAdvisories*(
   locked: openArray[Locked], audit, latest: proc(argument: string): Answer
 ): tuple[lines: seq[string], found: seq[Finding], failure: string] {.effectsOf: [audit, latest].} =
-  ## Read advisories of each lock through `audit`, and latest release of each dev dependency
-  ##   through `latest`; return lines verb prints, finding for each advisory, and failure of
-  ##   search that cannot stand, which prints no line and finds nothing.
+  ## Read advisories of each lock through `audit`.
+  ##   Read latest release of each dev dependency through `latest`.
+  ##   Return lines verb prints, finding for each advisory, and failure of search that cannot stand.
+  ##     That failure prints no line and finds nothing.
   for project in locked:
     let
       path_lock = project.directory & "/" & LOCK_NODE

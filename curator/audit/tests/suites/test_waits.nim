@@ -1,6 +1,6 @@
-## Replicate waits check as koch prints it: fixed wait in drive code reported, by kind and by
-##   place, article where sentence ends. Nim cases of rule itself are held in
-##   `curator/knoller/tests/suites/test_waits.nim`.
+## Replicate waits check as koch prints it.
+##   Fixed wait in drive code is reported, by kind and by place, article where sentence ends.
+##   Nim cases of rule itself are held in `curator/knoller/tests/suites/test_waits.nim`.
 
 {.experimental: "strictFuncs".}
 

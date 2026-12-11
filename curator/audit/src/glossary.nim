@@ -1,23 +1,27 @@
 ## Enforce glossary shape: Matt Pocock's CONTEXT.md format under name GLOSSARY.md.
-##   Shape: `# <Name>` heading, description, `## Standards` heading, `## Language` heading,
-##     then entries of form `**Term**:` line, definition line(s), optional `_Avoid_:` line.
-##   Standards entry is `- **Name**, owner and edition: symbols`, each symbol with its table or
-##     clause; check demands bold name closed by comma and colon after it, never edition's
-##     truth (GUIDE.md, Glossary process).
-##   Check demands both headings in that order, entry shape, and definition after every term;
-##     it never judges content, which is contributor's and Architect's work.
-##   Across glossaries: standard project repeats from root, or two projects both list, is
-##     finding at later place naming root as its home, since root holds what two projects
-##     share. Moving standard is propagation, so finding is curator's in any project.
+##   Shape:
+##     `# <Name>` heading, description, `## Standards` heading, `## Language` heading.
+##     Then entries of form `**Term**:` line, definition line(s), optional `_Avoid_:` line.
+##   Standards entry is `- **Name**, owner and edition: symbols` (GUIDE.md, Glossary process).
+##     Each symbol stands with its table or clause.
+##     Check demands bold name closed by comma and colon after it, never edition's truth.
+##   Check demands both headings in that order, entry shape, and definition after every term.
+##     It never judges content, which is contributor's and Architect's work.
+##   Across glossaries: standard project repeats from root, or two projects both list, is finding.
+##     Finding stands at later place, and names root as its home, since root holds what two
+##         projects share.
+##     Moving standard is propagation, so finding is curator's in any project.
 ##
 ##   Cost: zero terms and zero standards pass; format creates entries lazily as they resolve.
 ##   Cost: standard renamed by one word passes across check; it catches copy, never paraphrase,
 ##     as `duplicates.nim` does.
 ##
-##   People words: root glossary names Architect, Delegate, Curator and Contributor and lists
-##     synonyms to avoid under each; those for people are `WORDS_PEOPLE`, and root files and
-##     curator records are held to them outside code (GLOSSARY.md, Language). List is people only:
-##     full avoid list holds build, rules and version, which have plain senses everywhere.
+##   People words: root glossary names Architect, Delegate, Curator and Contributor.
+##     It lists synonyms to avoid under each.
+##     Those for people are `WORDS_PEOPLE`.
+##     Root files and curator records are held to them outside code (GLOSSARY.md, Language).
+##     List is people only.
+##       Full avoid list holds build, rules and version, which have plain senses everywhere.
 
 {.experimental: "strictFuncs".}
 
@@ -47,8 +51,8 @@ func isLineTerm*(line: string): bool =
 
 
 func termsIn*(source: string): seq[string] =
-  ## Read term of each entry of glossary, lowercase and in order, as `**Pin**:` gives `pin`, so
-  ##   `english` skips word glossary defines (#1149).
+  ## Read term of each entry of glossary, lowercase and in order, as `**Pin**:` gives `pin`.
+  ##   So `english` skips word glossary defines (#1149).
   for line in source.splitLines:
     if line.isLineTerm: result.add line[2 ..< ^3].toLowerAscii
 
@@ -178,11 +182,11 @@ func wordsPeopleIn*(line: string): seq[string] =
 
 func isLineImport(line: string): bool =
   ## Decide whether line is import of Claude Code, i.e. `@` then path alone on its line.
-  ##   Import names file and holds no prose, and Claude Code loads none inside code, so it
-  ##     stands outside backticks, as `@AGENTS.md` of `CLAUDE.md` does. Import inside sentence
-  ##     stays prose.
-  ##   Path holds `/` or `.` before its last character, so word alone after `@`, as `@agents`
-  ##     or `@agents.`, names no file and stays prose.
+  ##   Import names file and holds no prose, and Claude Code loads none inside code.
+  ##     So it stands outside backticks, as `@AGENTS.md` of `CLAUDE.md` does.
+  ##     Import inside sentence stays prose.
+  ##   Path holds `/` or `.` before its last character.
+  ##     So word alone after `@`, as `@agents` or `@agents.`, names no file and stays prose.
   ##   Cost: import of file at root with no extension reads as prose.
   let s = line.strip
   if s.len < 2 or s[0] != '@' or s.find(Whitespace) >= 0: return false

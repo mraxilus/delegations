@@ -36,7 +36,8 @@ suite "Base":
     for rule in RULES: check rule.isGoverning  # constitution, style, contributor
     check STAMP.isGoverning  # checker code, yet change there can move every stamp
     # Checker reaches branch through merge `koch check` judges (`merge.nim`), as runner judges
-    #   merge ref, so drift of it bought parity alone.
+    #     merge ref.
+    #   So drift of it bought parity alone.
     check not "koch.nim".isGoverning
     check not "koch.nim.cfg".isGoverning
     check not (DIRECTORY_CHECKER & "/layout.nim").isGoverning
@@ -54,8 +55,9 @@ suite "Base":
 
 
   test "branch older than edit of Output contract names that section and its command":
-    # Case as found (#843): finding named `GUIDE.md` alone, so reading of change rested on one
-    #   sentence of CONTRIBUTOR.md, and it asked for stamp that no edit of process moves.
+    # Case as found (#843): finding named `GUIDE.md` alone.
+    #   So reading of change rested on one sentence of CONTRIBUTOR.md.
+    #   It asked for stamp that no edit of process moves.
     let found = checkBase(drifted(GUIDE, GUIDE.replace("Sign off.", "Sign off, then stop.")))
     check found.len == 1 and found[0].path == "GUIDE.md" and found[0].line == 0
     check "`git diff 3f2a9c1..origin/main -- GUIDE.md`" in found[0].brief  # shows change
@@ -86,8 +88,8 @@ suite "Base":
     check checkBase(drifted(GUIDE, moved))[0].brief
       .endsWith("got `## Toolchain`, `## Names`" & HELP_MOVED)
     check "re-stamp" in checkBase(drifted(GUIDE, moved))[0].brief
-    # Heading written twice hides move from table of texts; document still differs, so each
-    #   heading base holds is named.
+    # Heading written twice hides move from table of texts.
+    #   Document still differs, so each heading base holds is named.
     let
       twice_fork = "## X\n\na\n## Y\n\nb\n## X\n\nc\n"
       twice_base = "## X\n\na\n## X\n\nc\n## Y\n\nb\n"
@@ -136,16 +138,17 @@ suite "Base":
 
 
   test "code of stamp is named once, as module whose change can move every stamp":
-    # Case as second record review of #893 found it: finding said change there moves every
-    #   stamp, where one of five merges that changed module moved none.
+    # Case as second record review of #893 found it: finding said change there moves every stamp.
+    #   Yet one of five merges that changed module moved none.
     let found = checkBase(Drift(gained: @[STAMP, STAMP, "koch.nim"]))
     check found.len == 1 and found[0].brief.endsWith("got `" & STAMP & "`" & HELP_STAMP)
     check found.len == 1 and "which can move every stamp" in found[0].brief
 
 
   test "branch older than change of checker alone passes drift, and older than charter fails":
-    # Done as #893 asks it: fixture branch predating change of checker alone passes, and
-    #   `merge.nim` judges it with checker of base; one predating charter or code of stamp fails.
+    # Done as #893 asks it: fixture branch predating change of checker alone passes.
+    #   `merge.nim` judges it with checker of base.
+    #   One predating charter or code of stamp fails.
     #   Real git on throwaway repository (Article IX.5).
     let root = repoTemp()
     defer: removeDir(root)

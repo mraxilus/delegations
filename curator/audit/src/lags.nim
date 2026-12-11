@@ -1,32 +1,41 @@
-## Name each commit of `atlas.lock` that names folder of this repository and lags base, in lines
-##   that fail nothing (D2 of #927).
+## Name each commit of `atlas.lock` that names folder of this repository and lags base.
+##   Name it in lines that fail nothing (D2 of #927).
 ##   Item of lock names this repository where its address, query cut and `.git` or `/` dropped,
-##     is `ADDRESS_REPOSITORY`. Its folder is `subdir` of that query, percent-decoded: name
-##     override of `atlas.config` maps package to it, and Atlas writes it into lock so. Address
-##     with no folder names whole repository, which Atlas reads as no one package, so it names
-##     no item here.
+##       is `ADDRESS_REPOSITORY`.
+##     Its folder is `subdir` of that query, percent-decoded.
+##       Name override of `atlas.config` maps package to it, and Atlas writes it into lock so.
+##     Address with no folder names whole repository, which Atlas reads as no one package.
+##       So it names no item here.
 ##   Lag is count of commits of base that changed folder outside its records (`FILES_PROJECT`)
-##     since commit of lock: `git rev-list --count <commit>..<base> -- <folder>`, each record
-##     left out by `:(exclude)`. Count of commits is Architect's ruling; records left out is
-##     curator's choice, since re-stamp writes stamp row into record of every project and no
-##     code. Record of project keeping its own prose is left out too, though plan reads it as
-##     code (`prose_own.nim`): its own suite reads it, and no project that locks it compiles it.
-##   Folder base no longer holds moved or went; line says so, and names last commit of base that
-##     changed folder, which removed it, where git names one, since count of such folder says
-##     nothing of where it went.
+##       since commit of lock.
+##     It reads `git rev-list --count <commit>..<base> -- <folder>`, each record left out by
+##         `:(exclude)`.
+##   Count of commits is Architect's ruling.
+##   Records left out is curator's choice.
+##     Re-stamp writes stamp row into record of every project, and no code.
+##   Record of project keeping its own prose is left out too, though plan reads it as code
+##       (`prose_own.nim`).
+##     Its own suite reads it, and no project that locks it compiles it.
+##   Folder base no longer holds moved or went.
+##     Line says so, and names last commit of base that changed folder, which removed it.
+##     It names that commit where git names one, since count of such folder says nothing of where
+##         it went.
 ##   Commit git lacks, as of branch no fetch brought, leaves count unread, and its line says so.
 ##     Base git lacks names no lag at all, since each commit would read as lacked.
-##   Lines, never finding: lag is work of project holding lock, which moves lock when it wants
-##     what changed, and lock that lags builds as it did. `koch check` prints them against
-##     `origin/main`, and `start` hook prints same lines, since both print `noticesLag`.
+##   Lines, never finding.
+##     Lag is work of project holding lock, which moves lock when it wants what changed.
+##     Lock that lags builds as it did.
+##   `koch check` prints them against `origin/main`.
+##     `start` hook prints same lines, since both print `noticesLag`.
 ##
 ##   Rejected: plain count of each commit that changed folder, which re-stamp alone moves.
 ##   Cost: record that code of package reads, as by `staticRead`, changes what lock builds, and
 ##     counts nothing.
 ##   Cost: git lists tree once and reads base once, then runs twice for each item of this
-##     repository, and once more for each item whose folder base no longer holds.
-##   Cost: address of this repository is named here once; fork or rename of repository names
-##     another, and notice falls silent.
+##       repository.
+##     It runs once more for each item whose folder base no longer holds.
+##   Cost: address of this repository is named here once.
+##     Fork or rename of repository names another, and notice falls silent.
 
 {.experimental: "strictFuncs".}
 
@@ -53,12 +62,12 @@ type  #  TODO: Document.
   Lag* = object  ## Define what base did to folder of locked item since its commit.
     locked*: Locked  ## Hold item of lock.
     count*: Option[int]
-      ## Count commits of base that changed folder outside its records since commit of item; none
-      ##   where git cannot count.
+      ## Count commits of base that changed folder outside its records since commit of item.
+      ##   None where git cannot count.
     is_held*: bool  ## Tell whether base holds folder.
     gone*: Option[string]
-      ## Name last commit of base that changed folder it no longer holds, short; none where base
-      ##   holds folder, or git names none.
+      ## Name last commit of base that changed folder it no longer holds, short.
+      ##   None where base holds folder, or git names none.
 
 
 func trimmed(address: string): string =
@@ -70,8 +79,8 @@ func trimmed(address: string): string =
 
 
 func pathsCode(folder: string): seq[string] =
-  ## Name folder as pathspecs of git that leave out its records, so commit changing record alone
-  ##   changes none of them.
+  ## Name folder as pathspecs of git that leave out its records.
+  ##   So commit changing record alone changes none of them.
   result = @[folder]
   for record in FILES_PROJECT: result.add MAGIC_EXCLUDE & folder & "/" & record
 
@@ -95,11 +104,12 @@ proc itemsRepository*(path, lock: string): seq[Locked] =
 
 
 proc readLags*(root, base: string): seq[Lag] =
-  ## Read what base did since commit of each item of each lock of tree that names folder of this
-  ##   repository: commits that changed folder outside its records, whether base holds it, and
-  ##   where it went.
-  ##   Base git lacks, as where fetch failed or no `origin` stands, names no lag: each item would
-  ##     read as commit git lacks, which names wrong cause.
+  ## Read what base did since commit of each item of each lock of tree.
+  ##   Read only items that name folder of this repository.
+  ##   Read commits that changed folder outside its records, whether base holds it, and where it
+  ##       went.
+  ##   Base git lacks, as where fetch failed or no `origin` stands, names no lag.
+  ##     Each item would read as commit git lacks, which names wrong cause.
   ##   Read of git that fails leaves its field as it stood, so line says what stays unread.
   try: discard fieldsGit(root, ["rev-parse", "--verify", "--quiet", base & "^{commit}"])
   except IOError: return
@@ -125,8 +135,10 @@ proc readLags*(root, base: string): seq[Lag] =
 
 
 func noticesLag*(lags: openArray[Lag], base: string): seq[string] =
-  ## Render heading, then one line for each item whose folder base changed outside its records
-  ##   since its commit, no longer holds, or git cannot count against; empty where none lags.
+  ## Render heading, then one line for each item whose folder lags.
+  ##   Folder lags where base changed it outside its records since its commit.
+  ##   Folder lags too where base no longer holds it, or git cannot count against it.
+  ##   Empty where none lags.
   for lag in lags:
     let
       item = lag.locked

@@ -76,10 +76,12 @@ suite "Reader":
 
 suite "Imports by path":
   test "import by path into other project is finding at its line, naming project (D1 of #927)":
-    # Case as found: 16 imports of lojban_tagger led into folder of lojban_parser until #934, as
-    #   `import ../../../lojban_parser/src/lojban_parser` of `src/lojban_tagger/tags.nim` at
-    #   `0d6eaaeb`; assayer imported knoller so until #905. Domain: each form of import, path
-    #   into own project or its clone, and one finding to line for each project it reaches.
+    # Case as found: 16 imports of lojban_tagger led into folder of lojban_parser until #934.
+    #   E.g. `import ../../../lojban_parser/src/lojban_parser` of `src/lojban_tagger/tags.nim` at
+    #       `0d6eaaeb`.
+    #   Assayer imported knoller so until #905.
+    #   Domain: each form of import, and path into own project or its clone.
+    #     Domain also holds one finding to line for each project it reaches.
     let tree = @[
       entry(TAGGER & "/src/lojban_tagger/tags.nim",
         "import std/strutils\nimport ../../../lojban_parser/src/lojban_parser\n"),
@@ -107,9 +109,9 @@ suite "Imports by path":
 
 
   test "import among projects of checker stands, and checker reaching any other is finding":
-    # Root `koch.nim`, audit, knoller and crier build as one program from each checkout; audit
-    #   imports knoller, and both import crier, by path; each other path stays finding, from
-    #   checker too.
+    # Root `koch.nim`, audit, knoller and crier build as one program from each checkout.
+    #   Audit imports knoller, and both import crier, by path.
+    #   Each other path stays finding, from checker too.
     let tree = @[
       entry(SOURCE_CHECKER & "/plan.nim", "import ../../knoller/src/knoller\n"),
       entry(DIRECTORY_AUDIT & "/tests/suites/test_x.nim", "import ../../../knoller/src/knoller\n"),
@@ -128,10 +130,11 @@ suite "Imports by path":
 
 suite "Driver":
   test "driver reaching package, itself or through module of its project, is finding (#934)":
-    # Case as found (#934): driver of lojban_tagger imported `./lists`, and `tools/lists.nim`
-    #   imported `tools/lists` of parser from its clone under `dependencies/`, so driver did not
-    #   compile before restore, and `koch list-packages` printed nothing. Finding stands at line
-    #   of driver that leads there, and names package and module that imports it.
+    # Case as found (#934): driver of lojban_tagger imported `./lists`.
+    #   `tools/lists.nim` imported `tools/lists` of parser from its clone under `dependencies/`.
+    #   So driver did not compile before restore, and `koch list-packages` printed nothing.
+    #   Finding stands at line of driver that leads there, and names package and module that
+    #       imports it.
     let tree = @[
       entry(TAGGER & "/" & FILE_DRIVER, "import std/[os, osproc]\n\nimport ./lists\n"),
       entry(TAGGER & "/tools/lists.nim",
@@ -152,9 +155,13 @@ suite "Driver":
 
 
   test "driver reaches standard library and modules its project holds, and each other is package":
-    # Domain: `std/` module; own module by path, by bare name and by `include`, and through
-    #   two of them, cycle included; name of package, bare and as `pkg/`; module tree lacks;
-    #   module of other project, which check of paths reports; project with no driver.
+    # Domain:
+    #   `std/` module.
+    #   Own module by path, by bare name and by `include`, and through two of them, cycle included.
+    #   Name of package, bare and as `pkg/`.
+    #   Module tree lacks.
+    #   Module of other project, which check of paths reports.
+    #   Project with no driver.
     const project = CONTRIBUTOR & "/ronri/alpha"
     let
       own = @[
@@ -193,8 +200,9 @@ suite "Driver":
 
 
   test "driver reaching two packages names first, depth first in order source names them":
-    # Domain: one module naming two packages, and module naming own module that reaches one
-    #   package before it names other; finding names first package source reaches.
+    # Domain: one module naming two packages, and module naming own module, then other package.
+    #   That own module reaches one package.
+    #   Finding names first package source reaches.
     const project = CONTRIBUTOR & "/ronri/alpha"
     let tree = @[
       entry(project & "/" & FILE_DRIVER, "import std/os\nimport ./lists\n"),

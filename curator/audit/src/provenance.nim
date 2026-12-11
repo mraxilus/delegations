@@ -1,33 +1,40 @@
 ## Enforce provenance header and rules stamp (Article VIII.6, provenance guide).
 ##   Header is first pipe table in file, `| Field | Value |`, with rows Harness, Author, Date,
-##   Style, Rules, Review. Rules value is stamp of rules of content, so stale audit fails and
-##   change of such rule cannot merge half-propagated. Stale stamp is propagation, so finding
-##   is curator's in any project.
+##       Style, Rules, Review.
+##   Rules value is stamp of rules of content.
+##     So stale audit fails, and change of such rule cannot merge half-propagated.
+##   Stale stamp is propagation, so finding is curator's in any project.
 ##
-##   Stamp is FNV-1a 64-bit over `RULES` documents in order, each without its sections of
-##     process (`SECTIONS_PROCESS`), CR stripped, NUL between files, rendered as 16 lowercase
-##     hex digits. Section of process says what delegate does, never what project holds, so
-##     its edit binds no project and moves no `Rules` row (D1 d of #843). `check-drift` still
-##     names it to every older branch, since delegate forgets (`base.nim`).
-##   List names sections of process, never sections of content, so it fails closed: new or
-##     renamed heading stays stamped until list names it. Section that mixes both stays
-##     stamped whole, as Boundaries and Glossary process do, since split would move what
-##     contributor code cites. Listed heading its document lacks is finding, so rename leaves
-##     no dead row.
+##   Stamp is FNV-1a 64-bit over `RULES` documents in order, each without its sections of process
+##       (`SECTIONS_PROCESS`).
+##     CR stripped, NUL between files, rendered as 16 lowercase hex digits.
+##   Section of process says what delegate does, never what project holds.
+##     So its edit binds no project and moves no `Rules` row (D1 d of #843).
+##     `check-drift` still names it to every older branch, since delegate forgets (`base.nim`).
+##   List names sections of process, never sections of content, so it fails closed.
+##     New or renamed heading stays stamped until list names it.
+##     Section that mixes both stays stamped whole, as Boundaries and Glossary process do.
+##       Split would move what contributor code cites.
+##     Listed heading its document lacks is finding, so rename leaves no dead row.
 ##   Cost: edit of mixed section, or of opening above first `##` heading, re-stamps every
 ##     project as before.
-##   Rejected: `std/sha1` (deprecated in Nim 2, warns on every build); `checksums` package
-##     (nimble install in CI for one digest); `std/hashes` (unstable across Nim versions).
+##   Rejected: `std/sha1` (deprecated in Nim 2, warns on every build).
+##   Rejected: `checksums` package (nimble install in CI for one digest).
+##   Rejected: `std/hashes` (unstable across Nim versions).
 ##   Cost: FNV-1a is change detector, not signature; collision needs adversary, none here.
 ##   CR stripped so Windows autocrlf checkouts stamp identically.
 ##
-##   `Ported` row is optional. Project distilling root files, as `curator/portable_charter`
-##     does, names there stamp of `SOURCES_PORT` it last ported; row that differs from tree is
-##     finding (D9 of #1169). Only root curator writes those files, and finding inside
-##     curator project blocks it (`scope.nim`), so its change cannot merge before it ports.
-##   Sources are read whole, sections of process included, since distillation carries rules
-##     of commits and of sign-off. Entry file and root glossary join rules documents: one
-##     holds rule that whole record never narrates, other holds acronyms layman knows.
+##   `Ported` row is optional.
+##     Project distilling root files, as `curator/portable_charter` does, names there stamp of
+##         `SOURCES_PORT` it last ported.
+##     Row that differs from tree is finding (D9 of #1169).
+##     Only root curator writes those files, and finding inside curator project blocks it
+##         (`scope.nim`).
+##     So its change cannot merge before it ports.
+##   Sources are read whole, since distillation carries rules of commits and of sign-off.
+##     Sections of process are included.
+##   Entry file and root glossary join rules documents.
+##     One holds rule that whole record never narrates, other holds acronyms layman knows.
 ##   Finding is project's, never propagation, so branch that can port nothing holds it.
 ##   Rejected: `koch stamp --write` moving row too. Port is reading, and verb that moves row
 ##     unread would pass check without it.
@@ -35,8 +42,9 @@
 ##     changes, never on branch that changes source alone (`plan.nim`).
 ##   Cost: each change of source asks for read and new row, even of rule that port drops.
 ##
-##   Review row is only human-written line: check demands presence, never content, because
-##     checker cannot know whether human read anything.
+##   Review row is only human-written line.
+##     Check demands presence, never content, because checker cannot know whether human read
+##         anything.
 ##
 ##   Claim citing test is checked to cite real one: `Verified by \`x.nim\`` must name file
 ##     under project's `tests/`. That is only substance check in audit, and it is narrow one:
@@ -44,8 +52,9 @@
 ##     by Architect's reading.
 ##   Citation not ending `.nim` is left alone, so backticked command such as
 ##     `atlas changed` passes.
-##   Cost: claim verified by hand, in browser, or by tool absent from repository cannot be
-##     checked at all; GUIDE.md asks such claim to name its tool and date instead.
+##   Cost: claim verified by hand, in browser or by tool absent from repository cannot be checked
+##       at all.
+##     GUIDE.md asks such claim to name its tool and date instead.
 
 {.experimental: "strictFuncs".}
 
@@ -67,14 +76,14 @@ const  #  TODO: Document.
     ("GUIDE.md", "## How to build on a project"),
     ("GUIDE.md", "## Output contract"),
   ]
-    ## List sections of process that stamp leaves out, as rules document and heading line;
-    ##   every other section is stamped, every article among them (#1188), and CONSTITUTION.md,
-    ##   STYLE.md and EXAMPLES.md list none.
+    ## List sections of process that stamp leaves out, as rules document and heading line.
+    ##   Every other section is stamped, every article among them (#1188).
+    ##   CONSTITUTION.md, STYLE.md and EXAMPLES.md list none.
   FIELDS* = ["Harness", "Author", "Date", "Style", "Rules", "Review"]
     ## List header rows every PROVENANCE.md carries.
   SOURCES_PORT* = @RULES & @["AGENTS.md", "GLOSSARY.md"]
-    ## List root files project distilling them reads whole, in digest order: rules documents, then
-    ##   entry file and root glossary.
+    ## List root files project distilling them reads whole, in digest order.
+    ##   Rules documents come first, then entry file and root glossary.
   PORTED* = "Ported"
     ## Name optional header row naming stamp of `SOURCES_PORT` project last ported.
   CITATION* = "verified by `"
@@ -85,9 +94,9 @@ const  #  TODO: Document.
 
 
 static:
-  # Row outside rules documents, or off `##` heading, matches no section, so stamp would read
-  #   that section whole while list claims it left out. Article is never row, as no check
-  #   exempts article (#1188).
+  # Row outside rules documents, or off `##` heading, matches no section.
+  #   So stamp would read that section whole while list claims it left out.
+  #   Article is never row, as no check exempts article (#1188).
   for (document, heading) in SECTIONS_PROCESS:
     doAssert document in RULES, "Section of process lies in rules document; got `" & document &
       "`."
@@ -128,8 +137,8 @@ func stampRules*(documents: openArray[string]): string =
 
 
 func checkSectionsProcess*(path, source: string): seq[Finding] =
-  ## Report each section of process `SECTIONS_PROCESS` lists for document at path that it
-  ##   lacks, so renamed heading never leaves row that matches nothing.
+  ## Report each section of process `SECTIONS_PROCESS` lists for document at path that it lacks.
+  ##   So renamed heading never leaves row that matches nothing.
   let headings = source.sections.mapIt(it.heading)
   for (document, heading) in SECTIONS_PROCESS:
     if document == path and heading notin headings:
@@ -152,9 +161,10 @@ func fieldsHeader*(source: string): Table[string, string] =
 
 
 func rewriteRowRules*(source, stamp_new: string): string =
-  ## Rewrite first `Rules` row's value to stamp, keeping every other byte; source unchanged
-  ##   when no such row exists. Row is found as `fieldsHeader` finds it, by its first cell,
-  ##   so what `koch stamp --write` sets is what check then reads.
+  ## Rewrite first `Rules` row's value to stamp, keeping every other byte.
+  ##   Source stays unchanged when no such row exists.
+  ##   Row is found as `fieldsHeader` finds it, by its first cell, so what `koch stamp --write`
+  ##       sets is what check then reads.
   var is_done = false
   for line in source.splitLines(keepEol = true):
     let s = line.strip
@@ -236,8 +246,8 @@ func checkProvenance*(path, source, stamp_expected: string): seq[Finding] =
 
 
 func checkPorted*(path, source, stamp_expected: string): seq[Finding] =
-  ## Report `Ported` row naming stamp other than that of sources as tree holds them; record
-  ##   without row passes, since row is project's own choice.
+  ## Report `Ported` row naming stamp other than that of sources as tree holds them.
+  ##   Record without row passes, since row is project's own choice.
   let fields = source.fieldsHeader
   if PORTED in fields and fields[PORTED] != stamp_expected:
     result.add finding(
