@@ -598,7 +598,7 @@ proc nameShown(model: Model, lookups: Lookups, found: PlaceView): string =
   ##   .i va'o lo nu pa tcita pe `FA` cu lidne le sumti kei le cmene cu claxu le namcu
   let spoken = $model.words[found.head].spoken
   if model.tagBar(lookups, found).isNone:
-    return labeled(LANGUAGE_SHOWN, found.position, found.place, spoken, found.placeName)
+    return labeled(LANGUAGE_SHOWN, "x", found.position, found.place, spoken, found.placeName)
   called(LANGUAGE_SHOWN, found.place, spoken, found.placeName).get("")
 
 
@@ -634,8 +634,8 @@ proc placeNames(model: Model, lookups: Lookups, texts: var Texts, root: int, bar
     #   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
     #   .i ro namcu be pa sumti cu mintu ki'u lo nu ri ponse pa `position` po'o
     #   .i se ki'u bo pa tcita cu jarco ro namcu pa roi po'o to `D1 b` pe `#1186` toi
-    if numbered(found.position) notin shown.getOrDefault(tag.get):
-      shown.mgetOrPut(tag.get, @[]).add numbered(found.position)
+    if numbered("x", found.position) notin shown.getOrDefault(tag.get):
+      shown.mgetOrPut(tag.get, @[]).add numbered("x", found.position)
     let word = model.nameShown(lookups, found)
     if word.len > 0: shown.mgetOrPut(bar.get, @[]).add word
 
@@ -1039,7 +1039,7 @@ proc placed(model: Model, lookups: Lookups, texts: var Texts, bridi: int) =
       let count = arity(spoken, conversions, filled)
       if count > 0:
         let whole = glossed(gloss,
-            placesSpelled(LANGUAGE_SHOWN, spoken, conversions, count, filled, filled))
+            placesSpelled(LANGUAGE_SHOWN, spoken, conversions, count, filled, filled, "x"))
         compact = glossed(gloss, dots(count, filled))
         texts.chosen[selbri] = cstring(whole)
         if at == 0:
@@ -1086,7 +1086,7 @@ proc placedAlone(model: Model, lookups: Lookups, texts: var Texts, bar, word: in
   let count = arity(spoken, conversions, filled)
   if count == 0: return
   texts.chosen[bar] = cstring(glossed(gloss,
-      placesSpelled(LANGUAGE_SHOWN, spoken, conversions, count, filled, filled)))
+      placesSpelled(LANGUAGE_SHOWN, spoken, conversions, count, filled, filled, "x")))
   if not as_bridi: return
   let compact = glossed(gloss, dots(count, filled))
   texts.rest[bar] = cstring(compact)
@@ -1694,7 +1694,7 @@ proc tabled(view: View, sheet: JsObject, index: int) =
         elif place <= names.len: some(names[place - 1]) else: none(string)
       cell = spanned("td", "name", cstring(name.get("")))
     row.attribute("data-place", cstring($position))
-    row.append spanned("th", "", cstring(numbered(position)))
+    row.append spanned("th", "", cstring(numbered("x", position)))
     row.append cell.voiced
     var
       fillers: seq[string]
@@ -1728,8 +1728,8 @@ proc located(view: View, sheet: JsObject, bar: int) =
   for k in 0..<model.places.len:
     template found: untyped = model.places[k]
     if not found.basis.isBridiPlace or view.lookups.sumtiBar(found) != some(bar): continue
-    sheet.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, found.position, found.place,
-        model.selbri(view.lookups, found), $model.words[found.head].spoken,
+    sheet.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, "x", found.position,
+        found.place, model.selbri(view.lookups, found), $model.words[found.head].spoken,
         found.placeName))).voiced
 
 
@@ -2145,7 +2145,7 @@ proc formsRest(view: View, bridi: int): seq[string] =
       kept.keepItIf(it != position)
   for places in [kept, newSeq[int]()]:
     let form = kinded(spelling.kind, glossed(spelling.gloss, placesSpelled(LANGUAGE_SHOWN,
-        spelling.spoken, spelling.conversions, spelling.count, spelling.filled, places)))
+        spelling.spoken, spelling.conversions, spelling.count, spelling.filled, places, "x")))
     if form notin result and form != spelling.compact: result.add form
 
 
@@ -3842,7 +3842,7 @@ proc boxNames(model: Model, lookups: Lookups): seq[string] =
   for found in model.places:
     let bar = lookups.sumtiBar(found)
     if bar.isNone or not found.basis.isBridiPlace: continue
-    let text = ofSelbri(LANGUAGE_SHOWN, found.position, model.selbri(lookups, found))
+    let text = ofSelbri(LANGUAGE_SHOWN, "x", found.position, model.selbri(lookups, found))
     result[bar.get] = if result[bar.get].len == 0: text else: result[bar.get] & " · " & text
   for k, bar in model.bars:
     if result[k].len == 0: result[k] = PLAINS[Category(bar.category)][LANGUAGE_SHOWN]
@@ -3853,7 +3853,8 @@ proc leafRoles(model: Model, lookups: Lookups): seq[string] =
   result = newSeq[string](model.words.len)
   for found in model.places:
     if found.first != found.last or not found.basis.isBridiPlace: continue
-    result[found.first] = ofSelbri(LANGUAGE_SHOWN, found.position, model.selbri(lookups, found))
+    result[found.first] =
+        ofSelbri(LANGUAGE_SHOWN, "x", found.position, model.selbri(lookups, found))
 
 
 proc boxed(view: View, bar: int, names, roles: seq[string], path: seq[int]): JsObject =
@@ -4176,7 +4177,7 @@ func placement(model: Model, lookups: Lookups, index: int, language: Language):
   if best < 0: return ("", "")
   let found = model.places[best]
   ($model.text.slice(model.words[model.firstTagged(lookups, found)].s, model.words[found.last].e),
-      asPlace(language, found.position, found.place, model.selbri(lookups, found),
+      asPlace(language, "x", found.position, found.place, model.selbri(lookups, found),
           $model.words[found.head].spoken, found.placeName))
 
 

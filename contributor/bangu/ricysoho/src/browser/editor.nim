@@ -389,12 +389,20 @@ func quotation(unit: string): string =
   if ' ' in unit: "lu " & unit & " li'u" else: "zo " & unit
 
 
-func ofSelbri*(language: Language, position: int, unit: string): string =
+func numbered*(letters: string, position: int): string =
+  ## le namcu be pa stuzi be lo selbri mu'u `x2` to `Place.position` toi
+  ##   .i lo cmavo be `SE` cu galfi le namcu to `D3 b` pe `#1186` toi
+  ##   .i `letters` cu lerfu le selbri poi ponse le stuzi mu'u `x`
+  letters & $position
+
+
+func ofSelbri*(language: Language, letters: string, position: int, unit: string): string =
   ## le cmene be pa stuzi be pa selbri ne'i lo tanxe be le tricu mu'u `x1 of se klama`
+  ##   .i `letters` cu lerfu le selbri to `numbered` toi
   ##   .i le namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
   ##       to `D4 b` pe `#1186` toi
   ##   .i `unit` cu du le se dunda be `selbri` mu'u lu se klama li'u
-  if language == Language.English: "x" & $position & " of " & unit
+  if language == Language.English: numbered(letters, position) & " of " & unit
   else: "le " & ordinal(position) & " stuzi be " & quotation(unit)
 
 
@@ -417,12 +425,6 @@ func wordClass*(selmaho: string): string =
   else: selmaho
 
 
-func numbered*(position: int): string =
-  ## le namcu be pa stuzi be lo selbri mu'u `x2` to `Place.position` toi
-  ##   .i lo cmavo be `SE` cu galfi le namcu to `D3 b` pe `#1186` toi
-  "x" & $position
-
-
 func called*(
   language: Language, place: int, spoken: string, name: Option[string]
 ): Option[string] =
@@ -433,24 +435,24 @@ func called*(
 
 
 func labeled*(
-  language: Language, position, place: int, spoken: string, name: Option[string]
+  language: Language, letters: string, position, place: int, spoken: string, name: Option[string]
 ): string =
   ## le cmene be pa stuzi ne'i lo linji
   ##   .i le namcu cu du le stuzi be le selbri to `Place.position` .e `D3 b` pe `#1186` toi
   ##   .i le cmene cu cmene le stuzi be le brivla to `Place.place` toi
   ##   .i ki'u bo le linji .e le liste pe le ctuca cu cusku pa namcu
-  result = numbered(position)
+  result = numbered(letters, position)
   let word = called(language, place, spoken, name)
   if word.isSome: result.add " " & word.get
 
 
-func filled*(language: Language, position, place: int, unit, spoken: string,
+func filled*(language: Language, letters: string, position, place: int, unit, spoken: string,
     name: Option[string]): string =
   ## le selci'a poi cusku le stuzi poi pa sumti cu zvati ke'a
   ##   .i `unit` cu du le se dunda be `selbri` mu'u lu se klama li'u
   if language == Language.English:
-    result = "fills x" & $position & " of " & unit
-    if unit != spoken: result.add ", x" & $place & " of " & spoken
+    result = "fills " & numbered(letters, position) & " of " & unit
+    if unit != spoken: result.add ", " & numbered(letters, place) & " of " & spoken
     if name.isSome: result.add ", the " & name.get
   else:
     result = "le " & ordinal(position) & " stuzi be " & quotation(unit)
@@ -558,7 +560,8 @@ func placesSpelled*(
   spoken: string;
   conversions: seq[int];
   count: int;
-  filled, kept: openArray[int]
+  filled, kept: openArray[int];
+  letters: string
 ): string =
   ## ro stuzi be pa selbri ta'i le porsi mu'u `● x1 seer ● x2 seen thing ○ x3 conditions`
   ##   .i ro stuzi cu ponse le sinxa be ke'a
@@ -580,7 +583,7 @@ func placesSpelled*(
       is_bare = true
       continue
     if result.len > 0: result.add " "
-    result.add dot & " " & numbered(position) & " " & word.get
+    result.add dot & " " & numbered(letters, position) & " " & word.get
     is_bare = false
 
 
@@ -758,14 +761,15 @@ func rawLine*(word: Option[string], wanted: openArray[string], rule: string): st
 #[ ni'o ni'o ni'o le liste be lo se zukte ]#
 
 func asPlace*(
-  language: Language, position, place: int, unit, spoken: string, name: Option[string]
+  language: Language, letters: string, position, place: int, unit, spoken: string,
+  name: Option[string]
 ): string =
   ## le stuzi poi pa sumti cu zvati ke'a ne'i le liste be lo se zukte mu'u `as x1 of se klama`
   ##   .i le namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
   ##       to `D4 b` pe `#1186` toi
   ##   .i le cmene .e le jbocme cu cmene le stuzi be le brivla to `Place.place` toi
   if language == Language.English:
-    result = "as x" & $position & " of " & unit
+    result = "as " & numbered(letters, position) & " of " & unit
     if name.isSome: result.add ": the " & name.get
   else:
     result = "le " & ordinal(position) & " stuzi be " & quotation(unit)

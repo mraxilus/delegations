@@ -740,7 +740,7 @@ func numbersNameless(model: Model, bar: int): seq[string] =
   for found in model.places:
     if found.first notin span or found.last notin span: continue
     if namePlace($model.words[found.head].spoken, found.place).isSome: continue
-    if numbered(found.position) notin result: result.add numbered(found.position)
+    if numbered("x", found.position) notin result: result.add numbered("x", found.position)
 
 
 func headBefore(model: Model, bar, last: int): Option[int] =

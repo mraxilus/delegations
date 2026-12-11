@@ -123,9 +123,9 @@ suite "Internal: Editor":
       "and each part stands alone":
     # le namcu cu namcu le stuzi be lu se klama li'u to `D3 b` toi
     #   .i le cmene cu cmene le stuzi be zo klama
-    check labeled(Language.English, 1, 2, "klama", some("destination")) ==
+    check labeled(Language.English, "x", 1, 2, "klama", some("destination")) ==
         "x1 destination"  # `CLL 9.18`
-    check labeled(Language.Lojban, 1, 2, "klama", some("destination")) ==
+    check labeled(Language.Lojban, "x", 1, 2, "klama", some("destination")) ==
         "x1 le se klama"  # `CLL 9.18`
     for language in Language:
       for position in 1 .. PLACE_MOST:
@@ -133,24 +133,24 @@ suite "Internal: Editor":
           for name in NAMES:
             let
               word = if language == Language.English: name else: described("klama", place)
-              label = labeled(language, position, place, "klama", name)
+              label = labeled(language, "x", position, place, "klama", name)
             checkpoint $language & " x" & $position & " of x" & $place & ": " & label
             check label == "x" & $position & (if word.isSome: " " & word.get else: "")
-            check numbered(position) == "x" & $position  # `#1186`
+            check numbered("x", position) == "x" & $position  # `#1186`
             check called(language, place, "klama", name) == word  # `#1186`
 
   test "Sumti names its place in converted selbri, then in brivla, in both languages":
-    check filled(Language.English, 1, 2, "se klama", "klama", some("destination")) ==
+    check filled(Language.English, "x", 1, 2, "se klama", "klama", some("destination")) ==
         FILLED_ENGLISH  # `CLL 9.18`
-    check filled(Language.Lojban, 1, 2, "se klama", "klama", some("destination")) ==
+    check filled(Language.Lojban, "x", 1, 2, "se klama", "klama", some("destination")) ==
         FILLED_LOJBAN  # `CLL 9.18`
     for position in 1 .. PLACE_MOST:
       for place in 1 .. PLACE_MOST:
         for unit in ["klama", "se klama"]:
           for name in NAMES:
             let
-              english = filled(Language.English, position, place, unit, "klama", name)
-              lojban = filled(Language.Lojban, position, place, unit, "klama", name)
+              english = filled(Language.English, "x", position, place, unit, "klama", name)
+              lojban = filled(Language.Lojban, "x", position, place, unit, "klama", name)
             checkpoint english & " / " & lojban
             check english.startsWith("fills x" & $position & " of " & unit)
             check (", x" & $place & " of klama") in english == (unit != "klama")
@@ -160,8 +160,8 @@ suite "Internal: Editor":
             check (" be lu " & unit & " li'u" in lojban) == (unit != "klama")
             check lojban.endsWith(" · " & described("klama", place).get("")) ==
                 described("klama", place).isSome
-    check filled(Language.English, 2, 2, "klama", "klama", none(string)) == "fills x2 of klama"
-    check filled(Language.Lojban, 12, 12, "zbasai", "zbasai", none(string)) ==
+    check filled(Language.English, "x", 2, 2, "klama", "klama", none(string)) == "fills x2 of klama"
+    check filled(Language.Lojban, "x", 12, 12, "zbasai", "zbasai", none(string)) ==
         "le paremoi stuzi be zo zbasai"
 
   test "Tag of place puts its sumti in the place it names, in both languages":
@@ -261,18 +261,18 @@ suite "Internal: Editor":
       check selbri("klama", [conversion]).endsWith(" klama")
 
   test "Place in box names its number in converted selbri, and that selbri, in both languages":
-    check ofSelbri(Language.English, 1, "barda") == "x1 of barda"
-    check ofSelbri(Language.Lojban, 1, "barda") == "le pamoi stuzi be zo barda"
-    check ofSelbri(Language.English, 1, "se klama") == "x1 of se klama"  # `#1186`
-    check ofSelbri(Language.Lojban, 1, "se klama") ==
+    check ofSelbri(Language.English, "x", 1, "barda") == "x1 of barda"
+    check ofSelbri(Language.Lojban, "x", 1, "barda") == "le pamoi stuzi be zo barda"
+    check ofSelbri(Language.English, "x", 1, "se klama") == "x1 of se klama"  # `#1186`
+    check ofSelbri(Language.Lojban, "x", 1, "se klama") ==
         "le pamoi stuzi be lu se klama li'u"  # `#1186`
     for position in 1 .. PLACE_MOST:
       for unit in ["klama", "se klama"]:
         checkpoint $position & " " & unit
-        check ofSelbri(Language.English, position, unit) ==
+        check ofSelbri(Language.English, "x", position, unit) ==
             "x" & $position & " of " & unit
-        check ofSelbri(Language.Lojban, position, unit).readOrdinal == some(position)
-        check ofSelbri(Language.Lojban, position, unit).endsWith(" be zo klama") ==
+        check ofSelbri(Language.Lojban, "x", position, unit).readOrdinal == some(position)
+        check ofSelbri(Language.Lojban, "x", position, unit).endsWith(" be zo klama") ==
             (unit == "klama")
 
   test "Summary counts sentences and problems, in both languages":
@@ -365,21 +365,21 @@ suite "Internal: Editor":
     check rawLine(some("cu"), [], "sentence") == "srera · cu · ne'i sentence"
 
   test "Row of word in text names its sentence, phrase and place, in both languages":
-    check asPlace(Language.English, 3, 3, "klama", "klama", some("origin")) ==
+    check asPlace(Language.English, "x", 3, 3, "klama", "klama", some("origin")) ==
         "as x3 of klama: the origin"
-    check asPlace(Language.English, 1, 1, "barda", "barda", none(string)) == "as x1 of barda"
-    check asPlace(Language.Lojban, 2, 2, "klama", "klama", some("destination")) ==
+    check asPlace(Language.English, "x", 1, 1, "barda", "barda", none(string)) == "as x1 of barda"
+    check asPlace(Language.Lojban, "x", 2, 2, "klama", "klama", some("destination")) ==
         "le remoi stuzi be zo klama · le se klama"
-    check asPlace(Language.English, 1, 2, "se klama", "klama", some("destination")) ==
+    check asPlace(Language.English, "x", 1, 2, "se klama", "klama", some("destination")) ==
         "as x1 of se klama: the destination"  # `#1186`
-    check asPlace(Language.Lojban, 1, 2, "se klama", "klama", some("destination")) ==
+    check asPlace(Language.Lojban, "x", 1, 2, "se klama", "klama", some("destination")) ==
         "le pamoi stuzi be lu se klama li'u · le se klama"  # `#1186`
     for position in 1 .. PLACE_MOST:
       for place in 1 .. PLACE_MOST:
         for unit in ["klama", "se klama"]:
           let
-            english = asPlace(Language.English, position, place, unit, "klama", none(string))
-            lojban = asPlace(Language.Lojban, position, place, unit, "klama", none(string))
+            english = asPlace(Language.English, "x", position, place, unit, "klama", none(string))
+            lojban = asPlace(Language.Lojban, "x", position, place, unit, "klama", none(string))
           checkpoint english & " / " & lojban
           check english == "as x" & $position & " of " & unit
           check lojban.readOrdinal == some(position)
@@ -441,52 +441,52 @@ suite "Internal: Editor":
         check shown.count(DOT_UNSAID) == count - filled.countIt(it in 1..count)
 
   test "Spelled place gives dot, number and name where kept and named, and else dot alone":
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [1, 2]) ==
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [1, 2], "x") ==
         "● x1 seer ● x2 seen thing ○ x3 conditions"
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], []) == "●● ○ x3 conditions"
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [2]) ==
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [], "x") == "●● ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [2], "x") ==
         "● ● x2 seen thing ○ x3 conditions"
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [1]) ==
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [1], "x") ==
         "● x1 seer ● ○ x3 conditions"
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [3]) ==
-        placesSpelled(Language.English, "viska", @[], 3, [1, 2], [])
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2, 3], []) == dots(3, [1, 2, 3])
-    check placesSpelled(Language.English, "klama", @[2], 5, [1, 2], [1, 2]) ==
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [3], "x") ==
+        placesSpelled(Language.English, "viska", @[], 3, [1, 2], [], "x")
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2, 3], [], "x") == dots(3, [1, 2, 3])
+    check placesSpelled(Language.English, "klama", @[2], 5, [1, 2], [1, 2], "x") ==
         "● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"
-    check placesSpelled(Language.English, "klama", @[3], 5, [1, 2], []) ==
+    check placesSpelled(Language.English, "klama", @[3], 5, [1, 2], [], "x") ==
         "●● ○ x3 goer ○ x4 route ○ x5 means"
-    check placesSpelled(Language.Lojban, "klama", @[], 5, [1, 3], []) ==
+    check placesSpelled(Language.Lojban, "klama", @[], 5, [1, 3], [], "x") ==
         "● ○ x2 le se klama ● ○ x4 le ve klama ○ x5 le xe klama"
-    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], [2]) == "○●"  # `#1256D6 a`
-    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], []) == "○●"
-    check placesSpelled(Language.English, "du", @[], 2, [1, 2], [1, 2]) == "●●"
-    check placesSpelled(Language.English, "viska", @[5], 5, [1, 2], [1, 2]) ==
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], [2], "x") == "○●"  # `#1256D6 a`
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], [], "x") == "○●"
+    check placesSpelled(Language.English, "du", @[], 2, [1, 2], [1, 2], "x") == "●●"
+    check placesSpelled(Language.English, "viska", @[5], 5, [1, 2], [1, 2], "x") ==
         "● ● x2 seen thing ○ x3 conditions ○ ○ x5 seer"
-    check placesSpelled(Language.Lojban, "viska", @[], 7, [1, 7], [1, 7]) ==
+    check placesSpelled(Language.Lojban, "viska", @[], 7, [1, 7], [1, 7], "x") ==
         "● x1 le viska ○ x2 le se viska ○ x3 le te viska ○ x4 le ve viska ○ x5 le xe viska ○●"
-    check placesSpelled(Language.English, "viska", @[], 0, [], []) == ""
+    check placesSpelled(Language.English, "viska", @[], 0, [], [], "x") == ""
     for language in Language:
       for count in 0..PLACE_MOST:
         let evens = toSeq(1..count).filterIt(it mod 2 == 0)
         for filled in [evens, toSeq(1..count), @[]]:
           for kept in [filled, @[], filled.filterIt(it mod 4 == 0)]:
             let
-              spelled = placesSpelled(language, "klama", @[], count, filled, kept)
+              spelled = placesSpelled(language, "klama", @[], count, filled, kept, "x")
               tokens = spelled.splitWhitespace
             checkpoint $language & " " & $count & " " & $filled & " " & $kept
             check spelled.count(DOT_FILLED) == filled.len
             check spelled.count(DOT_UNSAID) == count - filled.len
             check spelled.runeLen <= placesSpelled(language, "klama", @[], count, filled,
-                filled).runeLen
+                filled, "x").runeLen
             for position in 1..count:
               let is_named =
                   called(language, position, "klama", namePlace("klama", position)).isSome
-              check numbered(position) in tokens ==
+              check numbered("x", position) in tokens ==
                   (is_named and (position notin filled or position in kept))
             for at in 0 ..< tokens.len - 1:
               if tokens[at].isDotted and tokens[at + 1].isDotted:
                 check at + 2 < tokens.len and tokens[at + 2].startsWith("x")
-        check placesSpelled(language, "klama", @[], count, toSeq(1..count), []) ==
+        check placesSpelled(language, "klama", @[], count, toSeq(1..count), [], "x") ==
             dots(count, toSeq(1..count))
 
 
