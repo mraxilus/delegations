@@ -1,8 +1,7 @@
 ## Build every page and script of this project: `nim r tools/build.nim <command>`.
 ##   Repository drives tests through koch, which holds no verb for this project's pages, so
 ##   project carries its own compiled driver, same pattern one level down (Article IX.6).
-##   Translation of retired Makefile, recipe for recipe: same programs, same arguments, same
-##   order. Rejected: make (retired with its recipe tabs), nimble tasks (compiler VM, second
+##   Rejected: make (its recipe tabs), nimble tasks (compiler VM, second
 ##   runner), extending koch (verbs of one project do not belong to every project).
 ##
 ##   |----------|-----------------------------------------------------------------------|

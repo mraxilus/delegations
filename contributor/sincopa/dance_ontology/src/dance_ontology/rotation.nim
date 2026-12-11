@@ -134,13 +134,10 @@ const  #  Set how far each hold, and each arm, lets couple turn before it binds.
   CAPACITY_CONTACT* = NO_TURN  ## Hold nothing while hand rests on partner's body.
   CAPACITY_WRAP_LOW* = HALF_TURN
     ## Hold half turn while arm is wrapped low.  Measured, not derived.
-    ##   Earlier body simulation claimed to derive this and did not: it priced wound
-    ##     half turn at half of torso's girth by assumption, so arithmetic
-    ##     only returned measurement it was fitted to.  Jointed-arm simulation,
-    ##     which turns body and lets arms take most comfortable pose that
-    ##     holds, is independent witness, not derivation: `simulation/verdicts.md`
-    ##     prints its answers in `The floor's claim` and `Both hands held`.  Where
-    ##     row disagrees with floor, ruling is Architect's.
+    ##   Jointed-arm simulation, which turns body and lets arms take most comfortable pose
+    ##     that holds, is independent witness, not derivation: `simulation/verdicts.md`
+    ##     prints its answers in `The floor's claim` and `Both hands held`.
+    ##     Where row disagrees with floor, ruling is Architect's.
   CAPACITY_ARM* = WHOLE_TURN
     ## Hold full turn while arm is anywhere else.
     ##   Measured for low lock; assumed for two high ones, which is next thing to dance.
@@ -291,8 +288,7 @@ func modifier*(twist: HalfTurns): Option[Modifier] =
   ## Get what arms are doing at given twist.
   ##   Size decides, not direction: half turn wraps and full turn locks,
   ##     whichever way it is danced.
-  ##   This was fitted to two cells of `rotations` sheet and is now
-  ##     consequence of measured one.
+  ##   Two cells of `rotations` sheet fit it, and it follows from measured one.
   ##     Low wrap holds half turn and no more (`capacityArm`), so arm carried
   ##       low that is asked for full turn cannot still be wrapped -- it has
   ##       to have gone behind back, which is lock.

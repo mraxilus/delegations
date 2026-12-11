@@ -1,10 +1,8 @@
 ## Name what drawing of couple is made of: sides, levels, holds.
 ##
 ##   This is vocabulary that rules speak in, and drawing replicates.
-##     It sat beside rules themselves while marks were being settled
-##     and only workbench drew them; Explorer draws them now, so
-##     words move to where drawing is and ledger stays where
-##     argument is (`design/rules.nim`, which re-exports this).
+##     Explorer and workbench both draw with it, so words stand where drawing is and ledger
+##       stays where argument is (`design/rules.nim`, which re-exports this).
 ##   Settle table encodes rules 4 and 5, and Architect's high lock, once; where hand lands,
 ##     which way it winds there and which way its line goes round are derived from it, never
 ##     restated.
@@ -60,8 +58,7 @@ func settleHold*(level: Option[Level], modifier: Option[Modifier]): Option[Settl
   ##   high lock, say anything.
   ##   Rules 4 and 5 name *other* hand.  High lock folds arm in front, hand on top
   ##     of same shoulder, so its hand settles in front slot of its own side, and
-  ##     no rule sends its line (Architect, 2026-10-22).  Rule 6, which sent it
-  ##     round back, is retired.
+  ##     no rule sends its line (Architect, 2026-10-22).
   ##   Hold that names no level, or level without lock or wrap, has no
   ##     settle: there is no knowing which spot it means (rule 2's reading).
   ##   `above` never locks or wraps (rule 8), so it has no settle either.

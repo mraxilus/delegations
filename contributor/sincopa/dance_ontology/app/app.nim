@@ -60,9 +60,8 @@ type  #  Define session: view shown, drawing, filter, and one step of history.
 func startFrame(): Frame =
   ## Get frame dance begins in: `free`, nothing held.
   ##   Where couple starts, and one frame nothing has to lead up to.
-  ##   Reader who opens Dance view without first picking frame in
-  ##     atlas used to be put down in one-hand hold, in middle of
-  ##     ontology, with no account of how they got there.
+  ##   Reader who opens Dance view without first picking frame in atlas starts there, and
+  ##     not in one-hand hold in middle of ontology, with no account of how they got there.
   ##   From here every way out is collect, which is ladder seen from
   ##     bottom of it.
   fromKey("--.").get
@@ -310,14 +309,9 @@ func renderElsewhere(source: Frame): string =
   ##     can be seen but not danced, and route says exactly what is missing.
   ##   Named step by step, in words moves panel uses for same
   ##     move.
-  ##     `collect, then collect` is shape of answer rather than
-  ##       answer: from `free` it was what all three frames two moves away
-  ##       said, so panel gave same seven words for three different
-  ##       places, while four collects sat unlabelled above it -- two of which,
-  ##       for any one of those places, lead away from it rather than towards
-  ##       it.
-  ##     Route always knew which two; it was throwing answer away and
-  ##       printing only its shape.
+  ##     `collect, then collect` is shape of answer rather than answer: from `free` all three
+  ##       frames two moves away would say it, same seven words for three different places.
+  ##     Route knows which two moves, so panel prints them, and not only their shape.
   var
     rows = ""
     count = 0
@@ -614,8 +608,7 @@ const  #  Draw each move and compound move as glyph of matrix.
     ##   Collect adds connection and drop takes one away, and both
     ##     map and close drawing say that by direction: up page for
     ##     collect, since collect builds frame up, and down for drop.
-    ##   Matrix cell that said `c` and `d` made reader learn same fact
-    ##     second way.
+    ##   Letters `c` and `d` in matrix cell would make reader learn same fact second way.
   LUT_GLYPH_BY_COMPOUND: array[Compound, string] = [
     Compound.Place: "&#8644;",
     Compound.Cut: "&times;",
@@ -690,9 +683,8 @@ func renderMatrix(): string {.compileTime.} =
   ##       its ink, which is vocabulary map already uses, so same
   ##       three facts are said same way wherever page says them.
   ##   Every pair is answered.
-  ##     Pair no move joins used to be blank, which is half of chart
-  ##       saying nothing; it now carries how many moves apart two frames
-  ##       are, which is question blank matrix cell provokes.
+  ##     Pair no move joins carries how many moves apart two frames are, which is question
+  ##       blank matrix cell would provoke; blank, half of chart would say nothing.
   ##   Both axes run down tower, taking their order from drawing that
   ##     owns it, so that reading matrix top to bottom and reading map
   ##     top to bottom are same reading.
@@ -727,9 +719,8 @@ func renderMatrix(): string {.compileTime.} =
     let step = if opens[down]: " top" else: ""
     # Same picture down side as across top, so reader following
     # row never has to count columns back to find out what they are reading.
-    # It fits beside name now that name is short, and it is legible at
-    # that size now that lead's hands are squares: whose row is whose is in
-    # marks, where before it was only in captions too small to read.
+    # It fits beside short name, and it is legible at that size since lead's hands are
+    # squares: whose row is whose is in marks, and not only in captions too small to read.
     var row = tag(
       "th",
       "class=\"row" & step & "\" title=\"" & escaped(source.describe) & "\"",

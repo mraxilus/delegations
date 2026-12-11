@@ -41,8 +41,7 @@ func axleWidth*: int =
   ## Get how wide axle has to be for frame states that stand on it.
   ##   Constant expression today -- every frame state stands on same axle
   ##     -- and callable so width can start depending on frame state
-  ##     without callers changing.  It used to take frame state and
-  ##     read nothing from it, which promised dependence untruthfully.
+  ##     without callers changing.  It takes no frame state while it reads none.
   2 * int(TURN_MOST) * STEP + WIDTH_NODE + 60
 
 

@@ -144,8 +144,7 @@ func compound*(a, b: Frame): Option[Compound] =
 
 func actingSide*(a, b: Frame): Side =
   ## Get lead hand that carries change of frame.
-  ##   Frames alone decide it; caller used to pass move too, and it was
-  ##     never read.
+  ##   Frames alone decide it, so caller passes no move.
   if a.hold[Side.Left] != b.hold[Side.Left]: Side.Left else: Side.Right
 
 
@@ -266,13 +265,11 @@ func label*(source: Frame, move: Move): seq[string] =
   ##     could arrive in.
   ##   `drop` says which hand it lets go of, for same reason read other way
   ##     round.
-  ##     It used to say only `drop`, on grounds that hand which acts is
-  ##       already holding one thing, so nothing is left to choose.  True of
-  ##       *lead's* hand and beside point: reader looking at drawing cannot
-  ##       see which of lead's hands acts except by reading ink, so bare
-  ##       `drop` left them to work out what was being released.  Now every
-  ##       label names hand, and `collect left` and `drop left` are two
-  ##       directions of one line.
+  ##     Not bare `drop`, though lead's acting hand holds one thing only: reader of drawing
+  ##       sees which of lead's hands acts only by reading ink, so bare `drop` would leave
+  ##       them to work out what is released.
+  ##     So every label names hand, and `collect left` and `drop left` are two directions of
+  ##       one line.
   ##   Hand named is follow's, and is said to be by its case alone: `left` is
   ##     follow's where `Left` would be lead's, throughout ontology.
   ##     Which hand of *lead* acts is left to ink words are written in, which

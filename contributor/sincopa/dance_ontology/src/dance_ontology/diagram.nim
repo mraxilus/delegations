@@ -5,11 +5,9 @@
 ##     lead at bottom facing up page.  Connection runs hand to hand
 ##     as taut string that goes **round** body rather than through one, so
 ##     hold that crosses is drawn crossing.
-##     What this replaces is schematic: two rows of hands with dashed
-##       midline between them, where whether connection crossed had to be
-##       read off which side of line it passed.  Bodies are in
-##       picture now, so crossing is thing you can see instead of
-##       convention you have to know.
+##     Rejected: schematic of two rows of hands with dashed midline between them, where
+##       whether connection crossed is read off which side of line it passes.  With bodies
+##       in picture, crossing is thing you can see instead of convention you have to know.
 ##   Lead's hands are squares and follow's are circles, so picture
 ##     drawn too small for word beside it still says which is whose.  Each
 ##     is in **its own side's colour** -- Left hand is blue whoever holds it

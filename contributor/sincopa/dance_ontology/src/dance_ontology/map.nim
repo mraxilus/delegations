@@ -160,12 +160,10 @@ func colourArm*(side: Side): string =
   ## Get ink one arm of lead is drawn in.
   ##   **Deep** shade, because line on this map is lead acting: they
   ##     are one who collects and drops, and deep shade is theirs
-  ##     wherever two dancers are told apart (`draw/style`).  It used to be
-  ##     plain one, which is follow's -- so every line said right
-  ##     arm in wrong voice, and key beside it said so too.
-  ##   Asked of shared palette rather than kept here.  This module and
-  ##     `spokes` each had their own copy, and copies had already drifted
-  ##     from frame pictures' by whole hue.
+  ##     wherever two dancers are told apart (`draw/style`).  Plain shade is follow's, so
+  ##     line in it would say right arm in wrong voice.
+  ##   Asked of shared palette rather than kept here, so map, `spokes` and frame pictures
+  ##     cannot drift apart by hue.
   DEEP[if side==Side.Left: Arm.Left else: Arm.Right]
 
 
@@ -179,12 +177,10 @@ func colourFollow*(site: Site): string =
 
 func labelled*(line: string): string =
   ## Say one line of name as markup, each hand in its own dancer's ink.
-  ##   Name says which hands it joins, and until now said it in one voice:
-  ##     `collect right` was all of it acting arm's deep ink, while
-  ##     `right` there is *follow's* hand and is drawn in their plain
-  ##     shade everywhere else on page.  Inked apart, words draw
-  ##     connection they name -- deep running into plain, hand to hand,
-  ##     way picture beside them does (rule 9).
+  ##   Name says which hands it joins, each in its own voice: in `collect right`, `right` is
+  ##     *follow's* hand, and is drawn in their plain shade as everywhere else on page.
+  ##     Inked apart, words draw connection they name -- deep running into plain, hand to
+  ##       hand, way picture beside them does (rule 9).
   ##   Every name drawing writes, and not only move's: frame is called
   ##     `Left to left` because those are two hands it joins, so it is
   ##     drawn in them for same reason line beside it is.  Reader
@@ -229,9 +225,8 @@ func widest*(lines: seq[string]): int =
 
 func plateSpan*(lines: seq[string]): (int, int) =
   ## Get width and height of plate stacked label sits on.
-  ##   One encoding of plate rule.  This module and `spokes` each
-  ##     had copy, character for character, which is drift shared
-  ##     palette was made to end for inks.
+  ##   One encoding of plate rule, which this module and `spokes` both read, as they read
+  ##     one shared palette for inks.
   (widest(lines) * WIDTH_CHARACTER + PADDING_PLATE, lines.len * HEIGHT_LINE + 4)
 
 
@@ -302,10 +297,8 @@ const  #  List places name may try along and beside its line, and air it keeps.
     ## List places along line where name will sit, in hundredths, in order of preference.
   LABEL_ASIDES = [0, -26, 26, -48, 48, -72, 72, -96, 96]
     ## List distances name may be nudged off its line, if nowhere on it is clear.
-    ##   Naming every line rather than only ones underfoot means ten
-    ##     names in drawing that used to hold three, and at one fixed
-    ##     place along they land on top of each other where lines
-    ##     converge.
+    ##   Naming every line rather than only ones underfoot means ten names in drawing, and
+    ##     at one fixed place along they land on top of each other where lines converge.
     ##   Name takes first place that is clear of everything already
     ##     drawn, so drawing spreads them out itself rather than being
     ##     hand-placed and going stale next time frame or word
@@ -407,7 +400,7 @@ func edge(
   ## Draw pair of moves that join two frames, and name them.
   ##   Ink and name come back apart so that drawing can put
   ##     every line down before it writes single word.  Together, line
-  ##     drawn later crossed plate of name written earlier and struck
+  ##     drawn later would cross plate of name written earlier and strike
   ##     it through -- plate can only hide what is already under it.
   ##   Line is two moves, one each way, and it is named for one
   ##     reader could make: move *away* from where they stand, when they
@@ -429,9 +422,8 @@ func edge(
         (was == some(b) and taken == some(a))
     marks = (if is_lit: " lit" else: "") & (if is_taken: " taking" else: "") &
         waking(is_lit, is_lit_prev, was.isSome)
-  # Two ends, asked for two different reasons, and since tower was turned up
-  # right way they are no longer same end: what line is *called* is
-  # read from frame holding less, and where name is *written* is
+  # Two ends, asked for two different reasons, and with tower built upwards they are not same
+  # end: what line is *called* is read from frame holding less, and where name is *written* is
   # measured from whichever end is higher up drawing.
   let
     fewer = if rowFrame(a) < rowFrame(b): a else: b

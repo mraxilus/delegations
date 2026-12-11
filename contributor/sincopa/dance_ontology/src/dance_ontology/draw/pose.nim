@@ -200,8 +200,7 @@ func cycle*(move: MoveApply, samples = 14): Walk =
   ##     reasons (rule 26): move is what figure is of, coming home is
   ##     picture catching up with it, and second leg only undoes first,
   ##     so whole of it runs at `RESET_PACE`.
-  ##   Cycle drawn on one flat clock reads as four moves of equal weight,
-  ##     which is what this had before times were carried.
+  ##   Cycle drawn on one flat clock would read as four moves of equal weight.
   for sign in [1.0, -1.0]:
     let
       is_first = result.poses.len == 0

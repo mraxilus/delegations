@@ -82,8 +82,8 @@ const  #  Shape wound pair: room of its diamond, nip at its middle, points of it
     ##     -- which is also what turns wide flat lens into diamond.  At no
     ##     wind there is nothing to pull, so it comes on with winding.
   WIND_NIP_MORE = 0.2  ## Set how much further it draws together by turn and half.
-    ##   Pull does not stop growing at whole turn; only this number's cap
-    ##     did, which left pair drawn as though winding had stopped.
+    ##   Pull keeps growing past whole turn; capped there, pair would read as though winding
+    ##     had stopped.
     ##   What it buys is room between two connections where they run alongside each other
     ##     short of swan.
     ##     Where their middles come closer than line is wide, ink merges, and one reads as
@@ -180,7 +180,7 @@ func windShare*(turns: Turns, arm: Arm, is_face_to_back: bool): float =
   ## Measure how much of wound pair's swing this connection carries
   ##   (rule 31).
   ##   Evenly to whole turn, so frame, cross and diamond are drawn
-  ##     exactly as they were.  Past that, pair cannot keep swinging
+  ##     symmetric.  Past that, pair cannot keep swinging
   ##     symmetrically -- wind two strands far enough and one pulls taut
   ##     through middle while other wraps it.
   ##   Two connections do two different things, which is why they take
@@ -798,14 +798,12 @@ func clearedReach*(a, b: Point; marks: seq[Mark]): seq[Point] =
   ##     turns together** (`readingCost`): turn has to save more than
   ##     `BEND_COST` of line to be worth making reader follow it.  In most
   ##     of these figures one bend does whole job for some units more.
-  ##   All three are weighed, every time.  Shortest way was once taken
-  ##     unweighed wherever it turned little and turned smoothly, on
-  ##     grounds that nothing could be plainer -- but taut band hugs
-  ##     whichever mark it meets, and mark near hand puts whole of that
-  ##     hug against that hand.  Line then runs dead straight to its far
-  ##     end and bends only there, which reads as kink beside hand
-  ##     however few degrees each corner turns (rule 24, and `crestReach`
-  ##     measures it).  B04 and B23 of Reference were drawn that way.
+  ##   All three are weighed, every time, shortest way among them however little it turns.
+  ##     Taut band hugs whichever mark it meets, and mark near hand puts whole of that hug
+  ##       against that hand.
+  ##     Line then runs dead straight to its far end and bends only there, which reads as kink
+  ##       beside hand however few degrees each corner turns (rule 24; `crestReach` measures it).
+  ##     B04 and B23 of Reference are two such figures.
   ##     Cost of weighing always: three band relaxations per settled
   ##       reach where one sometimes did.  Accepted -- shape is what
   ##       page is for, and it buys curve over kink.
@@ -917,17 +915,14 @@ func gapFor*(at, span, wide: float): tuple[opens, shuts: float] =
   ##     another one, and it says it where they cross; gap pushed to one
   ##     side leaves crossing drawn whole and puts hole in line where
   ##     nothing happens.
-  ##   Narrowed, rather than slid, where crossing lies near hand.  Every
-  ##     break was once same length and one that would not fit was left
-  ##     off; threshold for that was exactly gap hanging off end, so
-  ##     crossing hair inside it kept whole gap and left piece of line
-  ##     shorter than line is wide.  Round cap draws such piece as dot,
-  ##     and reach ending in dot reads as detached from its hand.
+  ##   Narrowed, rather than slid or left off, where crossing lies near hand.
+  ##     Gap of full length there would leave piece of line shorter than line is wide.
+  ##       Round cap draws such piece as dot, and reach ending in dot reads as detached from
+  ##         its hand.
   ##     So gap gives way instead: piece left at each hand is never
   ##       shorter than `SEEN_RUN`, and break shrinks to make room.
-  ##     Cost: breaks near hand are shorter than breaks in middle, where
-  ##       before they were all one length.  Accepted -- break that hides
-  ##       its crossing is what rule 14 asks for, and it still does.
+  ##     Cost: breaks near hand are shorter than breaks in middle.  Accepted -- break that
+  ##       hides its crossing is what rule 14 asks for, and it still does.
   ##   Break narrower than line it hides says nothing at all, so crossing
   ##     with no room for that much carries none.
   let

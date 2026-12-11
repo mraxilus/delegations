@@ -214,10 +214,9 @@ func chevron*(centre: Point, facing: Degrees): string =
 
 func border*(pose: Pose, who: Dancer): string =
   ## Draw dancer's whole boundary: one quiet outline, broken at hands.
-  ##   It says nothing but *here is body*.  Rim used to fill up in
-  ##     arm's colour as that arm wound round -- second progress ring
-  ##     saying what connection already says by wrapping -- so ring
-  ##     is gone and line keeps job.
+  ##   It says nothing but *here is body*.
+  ##   Rim takes no arm's colour as that arm winds round: ring would be second progress ring,
+  ##     saying what connection already says by wrapping, so line keeps that job.
   let
     centre = pose.place[who]
     facing = pose.facing[who]

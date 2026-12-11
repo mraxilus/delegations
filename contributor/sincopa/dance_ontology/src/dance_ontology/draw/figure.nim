@@ -31,11 +31,8 @@ type Twists* = array[Arm, Turns]
   ## Define how far each connection has wound, in turns: what reach swings
   ##   through (rules 27, 28).
   ##   Zero draws straight, half draws cross, whole draws diamond, one and one-half draws swan.
-  ##   It once carried two more channels -- pigtail at lone reach's
-  ##     middle and braid across pair -- which retired rotation page
-  ##     owned.  Rule 16 took pigtail away, having no block left for
-  ##     it to mark, and rule 28's measured winding replaced braid with
-  ##     geometry.  Neither has had caller since.
+  ##   No pigtail at lone reach's middle: rule 16 leaves no block for it to mark.
+  ##   No braid across pair: rule 28's measured winding draws it as geometry.
 
 const TWIST_NONE*: Twists = [0'turns, 0'turns]
   ## Leave nothing wound: every figure but turn figures.
