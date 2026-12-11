@@ -24,7 +24,7 @@ import ./findings
 
 type Logged = object  ## Define one finding as log holds it.
   rule: string  ## Name id of rule, as `koch.bare-number`; empty where check names none.
-  line: string  ## Hold line form of finding, help last (`toLine`).
+  line: string  ## Hold line form of finding, help of kind left out (`lineShown`).
   help: string  ## Tell what reader does about finding; empty where check gives none.
 
 
@@ -50,10 +50,20 @@ proc pathFindings*(session: string): string =
   (if root.len > 0: root else: getHomeDir() / DIRECTORY_FINDINGS) / session & EXTENSION_LOG
 
 
+func lineShown(f: Finding): string =
+  ## Render line form of finding as next turn reads it: help of finding of kind stands once, in
+  ##   list of kinds, and finding of no kind keeps its own.
+  if f.rule.len == 0: return f.toLine
+  var shown = f
+  shown.help = ""
+  shown.toLine
+
+
 func lineMessage*(found: openArray[Finding], at: string): string =
   ## Render line of log for one message: time `stop` read it, then rule, line form and help of each
   ##   finding.
-  $(%*{"at": at, "findings": found.mapIt(%*{"rule": it.rule, "line": it.toLine, "help": it.help})})
+  let logged = found.mapIt(%*{"rule": it.rule, "line": it.lineShown, "help": it.help})
+  $(%*{"at": at, "findings": logged})
 
 
 proc logFindings*(path: string; found: openArray[Finding]; at: string) =
