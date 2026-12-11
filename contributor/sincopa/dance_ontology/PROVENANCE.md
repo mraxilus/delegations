@@ -1579,6 +1579,12 @@ A girdle squeezed between two torsos is a shoulder through a body, and stops the
 would. Verified by `test_rigid.nim`: every shoulder joint lies inside some capsule of its own body.
 Red first at 90 mm outside.
 
+**Each arm is built links first, then girdle, shoulder, elbow and wrist (`rigid.buildArm`).** The
+engine numbers its bodies and joints in the order it makes them, and each joint has a routine of its
+own. Another order is expected to move the last bits of the recordings, and that is unmeasured.
+Verified by the record of 2026-12-11. Each recording in JSON equals its copy at `64fef8d8c`, before
+the split, once each line that holds `"stamp"` is dropped.
+
 ## Walk and lift
 
 **Turning is a walk, a fiftieth of a turn at a time.** The hips of one dancer are spun for
