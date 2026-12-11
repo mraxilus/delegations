@@ -143,6 +143,10 @@ suite "Echoes":
     check "doAssert x, &\"Bad {{x}} here.\"\n".isSettled  # `{{` is no value
 
 
+  test "operand glued to backtick that closes span is text of message":
+    check "doAssert x, \"Bad `\" & name & \"`\" & HELP\n".isSettled  # helper adds help
+
+
   test "value after `got` is rule of message value, so echo reports it not again":
     let tail = "doAssert x, &\"Bad {a}; got {b}.\"\n"
     check tail.found == @[

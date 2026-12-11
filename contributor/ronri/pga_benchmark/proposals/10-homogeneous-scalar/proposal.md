@@ -43,7 +43,8 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
   with a division. They are the inverse, the root, the inverse root, the exponential, the sine, the
   cosine and the tangent. Table 3.4 of the book adds four functions that `DualNum` lacks. They are
   a power with a whole exponent, and the hyperbolic sine, cosine and tangent. The Architect asked
-  for them on 2026-12-07. Each function is written once in ε², or in the product:
+  for them on 2026-12-07. Each function but the hyperbolic tangent is written once in ε², or in the
+  product:
   - The power 𝐦⟑ⁿ is the product of n copies of 𝐦 under ⟑, by repeated squaring, and 𝐦⟑⁰ = 𝟏.
     When the pair is dual, it is sⁿ𝟏 + nsⁿ⁻¹t𝟙 (3.25).
   - The inverse is (s𝟏 − t𝟙) / (s² − ε²t²).
@@ -52,7 +53,8 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
   - The exponential is eˢ (C(t)𝟏 + S(t)𝟙). C and S are the even and odd parts of exp⟑(t𝟙) under
     ε². The hyperbolic sine is sinh s C(t)𝟏 + cosh s S(t)𝟙 under ε² too. The hyperbolic cosine
     swaps sinh s and cosh s in it. The sine and the cosine take −ε².
-  - The inverse root, the tangent, the hyperbolic tangent and the division come from these.
+  - The inverse root, the tangent and the division come from these. The hyperbolic tangent takes
+    two forms, below.
 - **Whole exponent.** The power takes a whole exponent alone, as the Architect ruled on 2026-12-08.
   The book proves (3.25) by induction for positive whole n alone (3.26). It takes the inverse and
   the root by other means, so a caller takes them for a negative or fractional exponent.
@@ -65,16 +67,34 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
 - **Absence.** Six functions return an `Option`, because each lacks a value for some pair. They are
   the inverse, the root, the inverse root, the tangent, the hyperbolic tangent and the division.
   Each one has one type in every algebra, as the Architect ruled on 2026-10-24. At cga4d and cga5d
-  the root is never none, and the caller there unwraps it. No function returns infinity or NaN to
-  mark a pair without a value.
+  the root is never none, and the caller there unwraps it. The hyperbolic tangent lacks a value only
+  at its poles where ε² = −1. No float pair is one, as expected below, so its caller also unwraps a
+  value that always exists. No function returns infinity or NaN to mark a pair without a value.
 - **Tangent.** Under ε² = 0 the tangent of a finite pair always has a value, since the float cosine
   is never 0. At the float nearest a pole it is about 1.6 × 10¹⁶. Under ε² = −1 it is none only
   where a part of the cosine squares past the float range, as for |t| above about 355. Under
   ε² = +1 it is none where the cosine is null, as at s = t = π/4.
-- **Hyperbolic tangent.** It is sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, the ratio that the tangent takes (3.34). It
-  is none where a part of the hyperbolic cosine squares past the float range. That holds for |s|
-  from about 355.75, in each algebra. Under ε² = +1 it is also none where the modulus cancels, as
-  for |s| and |t| both above about 11. A probe on 2026-12-08 measured both limits.
+- **Hyperbolic tangent.** It equals sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, the ratio that the tangent takes (3.34).
+  In each algebra that ratio is (sinh s cosh s 𝟏 + C(t) S(t) 𝟙) / (sinh² s + C(t)²). Its form has a
+  value wherever the hyperbolic tangent has one, as the Architect ruled (#921D57 b). Each part also
+  keeps its own relative precision, as the root does. A `when` on ε² picks one of two forms at
+  compile time. Each form divides both terms of the ratio by one factor, so no step passes the float
+  range:
+  - Where ε² is 0 or −1, |C(t)| is at most 1, so the form divides by cosh² s. That gives
+    (tanh s 𝟏 + sech² s C S 𝟙) / (tanh² s + sech² s C²), with sech s = 1 / cosh s. The form
+    multiplies sech s into S and into C apart. So the part on 𝟙 becomes 0 or subnormal only where
+    its exact value is below the smallest normal float.
+  - The denominator is a sum of squares, so it does not cancel near a pole. It is zero only at a
+    pole, where s = 0 and cos t = 0 under ε² = −1. No float pair gives none, as expected, and no law
+    holds this over all floats. The least |cos t| over the doubles is about 4.7 × 10⁻¹⁹, at
+    6381956970095103 · 2⁷⁹⁷ (Muller). So cos² t does not underflow. tanh² s rounds to 0 only where
+    |s| is below 1.6 × 10⁻¹⁶², and there sech² s cos² t is not zero.
+  - Where ε² = +1, C(t) = cosh t has no bound. So the form divides by e^(2M), where M is the larger
+    of |s| and |t|. It gives (w_s tanh 2s 𝟏 + w_t tanh 2t 𝟙) / (w_s + w_t), with the weights in
+    the ratio of cosh 2s to cosh 2t. Since cosh 2x = e^(2|x|) / (1 + |tanh 2x|), w_s is
+    e^(2|s| − 2M) (1 + |tanh 2t|), and w_t is alike. A test of |s| against |t| at run time picks
+    the weight that decays, since no type holds which part is larger. The form is never none, since
+    the larger weight is at least 1.
 - **Norms.** Under the rigid metric, the bulk norm of pin equals the root of 𝐦 ∙ 𝐦 under the
   geometric product. Its weight norm equals the root of 𝐦 ∘ 𝐦 under the antiproduct, as the wiki
   takes both. So they stay as at pin. A division by the weight norm unitizes a multivector. It
@@ -136,9 +156,18 @@ repeats every four dimensions, so cga3d and cga6d share ε² = +1, and cga4d and
 | `operators.nim` includes `scalars.nim` | It makes one module of two concepts |
 | `\|⊘` as template that finds `sqrtAnti` | It reads a module that it does not import |
 | A module of norms that imports both | It moves five norms that take no root of a pair |
+| Ratio of (3.34) for tanh | None from \|s\| of about 355.6, and past 11 in both parts if split |
+| Denominator 1 + u² + 2u cos 2t of tanh | It cancels near a complex pole, to none within 3 × 10⁻⁵ |
+| sech² s as 1 − tanh² s in tanh | It cancels the part on 𝟙, to 0 at 20𝟏 + 10²⁰𝟙 where ε² = 0 |
+| tanh on each idempotent if split | It cancels the smaller part, by 9.6 × 10⁻⁸ at 5𝟏 + 10⁻⁶𝟙 |
+| Form of tanh in ε² if split | It gives NaN where \|t\| passes \|s\| by about 355 |
 
 `unitize` keeps `^m`, which leaves a multivector of zero weight norm as it is. Under the conformal
 metric, a division by a root on 𝟏 does not scale the element.
+
+In the denominator 1 + u² + 2u cos 2t, u is e^(−2|s|). That form takes none where the denominator
+is within 10⁻⁹ of zero at the scale of its terms, as `inverse` does. At cga5d it is none at
+t = π/2 − 3 × 10⁻⁵, where s = 0.
 
 ### Names
 
@@ -215,14 +244,42 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
   alone.
 - **Float range.** No function guards the range of a float. Where a step overflows, a part of the
   result is ∞ or NaN. `exp` of 710𝟏 is ∞𝟏 + NaN𝟙 in each algebra, and the root of 10³⁰⁸𝟏 is ∞𝟏.
-  At cga4d `tan` of 800𝟙 is some pair of NaN, and at cga3d `tanh` of 360𝟏 + 𝟙 is too.
+  At cga4d `tan` of 800𝟙 is some pair of NaN. The hyperbolic tangent keeps a value and the relative
+  precision of each part up to the largest float. Its laws hold each part within 10⁻⁹ of a
+  reference, relative to that part. Below the smallest normal float, about 2.2 × 10⁻³⁰⁸, that float
+  is the bound. The edges take |s| and |t| up to the largest float, and the seeded samples up to
+  half of it, as the evidence gives.
 - **Whole exponent alone.** A caller takes ⟑√ or the inverse for a fractional or negative exponent,
   as the book does. A real exponent can join later, if a caller needs one.
-- **Hyperbolic tangent by its ratio.** Under ε² = 0 or −1 it is none from |s| of about 355.6,
-  although tanh s is ±1 there. Under ε² = +1 it is none where |s| and |t| both pass about 11,
-  although the value on each idempotent exists. That value is 0.5𝟏 + 0.5𝟙 at s = t = 12, for
-  example. Near float range it is none for a few tenths, then some pair of NaN. The ratio keeps one
-  route with the tangent and with the map.
+- **Hyperbolic tangent in two forms.** Each other function is written once in ε². The hyperbolic
+  tangent takes a second form where ε² = +1, and a `when` on ε² picks it at compile time:
+  - The form in ε² divides by cosh² s, so it squares cosh t / cosh s there. It gives NaN where |t|
+    passes |s| by about 355, or where |t| passes 710.5. At cga3d it gave NaN at 0𝟏 + 355.7𝟙 and at
+    711𝟏 + 711𝟙, in a run on 2026-12-10.
+  - The idempotents tanh(s + t) and tanh(s − t) take one call fewer. Their sum and their difference
+    cancel the smaller part. At 5𝟏 + 10⁻⁶𝟙 the part on 𝟙 loses 9.6 × 10⁻⁸ of its value.
+  - Its route leaves that of the tangent, which keeps the ratio of the sine and the cosine.
+- **Calls of the hyperbolic tangent.** The form calls a float function 2 times where ε² = 0, 3 times
+  where ε² = −1, and 3 times where ε² = +1. The ratio calls 2, 3 and 4 times, since gcc joins the
+  calls of cosh s and sinh s that its `cosh` and `sinh` each make. These counts come from the
+  generated code under gcc 13.3.0, with `-O3 -fno-math-errno` and no LTO, read on 2026-12-10. gcc
+  also joins the sine and the cosine of t in one `sincos`. A copy of the ratio in another C file
+  calls 4, 6 and 8 times, since its calls of `cosh` and `sinh` stay calls there.
+  - Where ε² is 0 or −1, the form calls tanh s and cosh s. No one call keeps both tanh s and sech s
+    precise for each s without a test of the value. 1 − tanh² s cancels for a large |s|, and
+    tanh s from e^(−2|s|) cancels for a small |s|. One sinh s, a root and a test of |sinh s| keep
+    both precise, as a check in Python found. That form is expected to call 1 time where ε² = 0,
+    and 2 times where ε² = −1. No probe timed it, and a TODO in the code holds it.
+  - Where ε² = +1, the form calls tanh 2s, tanh 2t and one exponential. The idempotents call 2.
+  - The form takes ×0.72 to ×0.88 of the time of the ratio, as the evidence gives. Where ε² is 0
+    or −1, the two make the same count of calls. So the gain there is expected to come from the
+    inverse and the product that the form drops, or from a cheaper tanh of libm. No probe split
+    these two causes.
+- **Precision of the hyperbolic tangent.** A probe compared each part with mpmath at 80 digits, on
+  144 055 pairs, on 2026-12-10. The worst relative error of a part is 7.0 × 10⁻¹⁶ at rga4d,
+  3.4 × 10⁻¹⁵ at cga5d and 5.7 × 10⁻¹⁴ at cga3d. Where ε² = +1, the form rounds |s| − |t|. So its
+  error can grow with that gap, by at most about 2.2 × 10⁻¹⁶ for each unit. That bound is expected,
+  and the worst error came at a gap of 287. The hyperbolic tangent itself is that sensitive there.
 - **Radius zero.** The root compares its domain exactly, as no scale is in hand there. 𝐦 ∘ 𝐦 of a
   point of radius zero rounds to either side of zero. Of 4 096 such points with a weight of 0.5 to
   2, 163 have no radius norm at cga3d, and 198 at cga6d. At cga4d 204 have an imaginary one, and
@@ -235,6 +292,11 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 
 None. The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias forwards. On
 2026-11-29 the Architect ruled that it takes the root under ⟇ alone, as an `Option`.
+
+On 2026-12-10 the Architect ruled that the hyperbolic tangent takes a form with a value wherever
+tanh has one (#921D57 b). The Architect also ruled that the form runs at most ×1.10 of the time of
+the ratio, at each algebra measured (#921D58 a). The form takes ×0.72 to ×0.88 of that time, so it
+holds the bound.
 
 ## Landing
 
@@ -277,6 +339,11 @@ the library, or against an authority:
 - `std/complex` at cga4d and cga5d, for the forms under ⟑.
 - The closed forms of the radius norm in Table 4.13 at cga5d, and in Table 4.29 at cga4d.
 - The function on each idempotent at cga3d and cga6d, for the forms under ⟑.
+- A reference of the hyperbolic tangent in the log domain, in each algebra. It takes the logarithm
+  of each factor, so no step passes the float range. It shares no cancelling step with the form.
+  It keeps |x| apart from the rest of each logarithm, and subtracts |s| and |t| first. So a gap
+  across a power of two keeps each bit. Against mpmath, each part of it is within 2 × 10⁻¹³ of its
+  value, on the 144 055 pairs of the probe.
 
 The laws:
 
@@ -292,8 +359,24 @@ The laws:
   power series, to 30 terms. The exponential of a sum is the product of the exponentials, and the
   squares of the sine and the cosine sum to 𝟏.
 - exp⟑𝐦 = cosh⟑𝐦 + sinh⟑𝐦, and the squares of the hyperbolic cosine and sine differ by 𝟏.
-- tanh⟑𝐦 ⟑ cosh⟑𝐦 = sinh⟑𝐦 wherever it has a value. It is none exactly where the hyperbolic
-  cosine has no inverse, and none at 360𝟏 + 𝟙 where ε² is 0 or −1.
+- tanh⟑𝐦 ⟑ cosh⟑𝐦 = sinh⟑𝐦, and the hyperbolic tangent has a value on each pair. It equals the
+  ratio sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹ wherever the ratio has a value, under each product.
+- Each part of the hyperbolic tangent equals the reference in the log domain, within 10⁻⁹ of its
+  own value. Below the smallest normal float, that float is the bound. This holds on each sample of
+  the laws of the hyperbolic tangent, the shared pairs among them.
+- Where the ratio has no finite value, the hyperbolic tangent equals the reference. Where ε² is 0 or
+  −1, the law takes 360𝟏 + 𝟙, and |s| from 356 to the largest float. Where ε² = +1, it takes
+  12𝟏 + 12𝟙, whose value is 0.5𝟏 + 0.5𝟙. It also takes both parts from 12 to 356, or one part from
+  356 to the largest float.
+- Near the five poles closest to zero where ε² = −1, the hyperbolic tangent equals the ratio. The
+  law takes the float nearest each pole, then pairs at 10⁻¹² to 10⁻⁴ from it, uniform in the
+  logarithm. At the float nearest the pole at π/2 𝟙, it is about 1.6 × 10¹⁶𝟙, the complex value.
+- Where the parts lie decades apart, the hyperbolic tangent equals the reference. Where ε² is 0 or
+  −1, |s| takes values up to 711, and |t| from 10⁻¹² to half the largest float. Where ε² = +1, one
+  part takes values from 10⁻¹² to 711, and the other is up to 10¹⁶ times smaller. Both parts also
+  take values from 373.3 to half the largest float, within 8 of each other. The law first takes
+  edges, as 20𝟏 + 10²⁰𝟙, 5𝟏 + 10⁻⁶𝟙, pairs of the largest float, and pairs on the two sides of 2³³
+  and 2⁵².
 - 𝐦⟑ⁿ equals the product of n copies of 𝐦 under the whole product of the library, from 𝟏. The
   exponent runs from 0 to 11 across the pairs, so 𝟎⟑⁰ = 𝟏 is a sample. Also 𝐦⟑ᵃ⁺ᵇ = 𝐦⟑ᵃ ⟑ 𝐦⟑ᵇ,
   where a is half of n, rounded down. At that exponent and at 97, 𝐦⟑ⁿ equals the authority of its
@@ -330,11 +413,40 @@ A copy whose power multiplies on each clear bit of n fails (3.25) at rga4d, for 
 copy whose hyperbolic sine takes −ε² fails its series under ⟇ at cga4d, for 1𝟏. Both ran on
 2026-12-08.
 
-The laws hold at each of the nine algebras in the evaluation of 2026-12-08. The table comes from a
-run of `laws.nim` at library commit `7ef9f4d`, on 2026-11-29. It ran on `linux amd64, 4 cores`, a
-Xeon of family 6 model 173. It counts the pairs with a root, of 4 114. It also counts the
-multivectors whose 𝐦 ∘ 𝐦 is negative, of 4 096, where the float root of pin is NaN. For each of
-them `|⊘` is imaginary where ε² = −1, and none where ε² = +1. The law of existence fixes which.
+A copy whose hyperbolic tangent takes the ratio fails the law at 360𝟏 + 𝟙 at rga4d and cga5d, and
+at 12𝟏 + 12𝟙 at cga3d. The law past the range of the ratio stops it alone too. A copy whose
+denominator is 1 + u² + 2u cos 2t, with u = e^(−2|s|), fails at cga4d and cga5d. Its form under ⟇
+is none at π/2 𝟏. The law near the poles stops it alone too. That copy is none within about
+3 × 10⁻⁵ of the pole at π/2 𝟙, at cga5d.
+
+Each copy below changes one step of this form, and ran on 2026-12-10. A copy that takes tanh s as
+(1 − e^(−2|s|)) / (1 + e^(−2|s|)) fails the law of each part at cga5d. With the other laws of each
+part off, the law near the poles stops it, by the ratio and by each part alone. A copy without
+sech s in the part on 𝟙 fails the law of each part at rga4d and cga5d. A copy that swaps the two
+parts where ε² = +1 fails it at cga3d. A copy that takes sech² s before S and C fails the law of
+parts decades apart at rga4d, at 400𝟏 + 10³⁰⁰𝟙.
+
+A copy that scales by sech² s and sech² t where ε² = +1 gives NaN at 400𝟏 + 10³⁰⁰𝟙. The law of parts
+decades apart stops it at cga3d. A copy that takes the form in ε² where ε² = +1 gives NaN at about
+−0.69𝟏 − 711𝟙. The law past the range of the ratio stops it at cga3d. A copy without the test of |s|
+against |t| fails the law of each part on the shared pairs at cga3d.
+
+A copy that takes sech² s as 1 − tanh² s, and the idempotents where ε² = +1, fails the laws of each
+part. The law of parts decades apart stops it at 20𝟏 + 10²⁰𝟙 at rga4d and cga5d, and at
+5𝟏 + 10⁻⁶𝟙 at cga3d. On the shared pairs, the law of each part stops it at 1𝟏 + 10⁻¹⁰𝟙 at cga3d.
+Past the range of the ratio, that law stops it at about 2.75𝟏 + 356𝟙 at cga3d.
+
+A reference that subtracts ln 2 from |s| and from |t| apart fails a correct form, where ε² = +1.
+The two sides of a power of two round ln 2 apart, so the gap loses up to one unit of |x|. The law
+of parts decades apart stops that reference at cga3d and cga6d, at the edge across 2⁵².
+
+The laws hold at each of the nine algebras, by runs under Nim 2.4.0 on 2026-12-10. Each run took
+the library at pin with this change and its bases applied. The table comes from a run of `laws.nim`
+at library commit `7ef9f4d`, on 2026-11-29, and the runs of 2026-12-10 give the same counts. That
+run was on `linux amd64, 4 cores`, a Xeon of family 6 model 173. It counts the pairs with a root,
+of 4 114. It also counts the multivectors whose 𝐦 ∘ 𝐦 is negative, of 4 096, where the float root
+of pin is NaN. For each of them `|⊘` is imaginary where ε² = −1, and none where ε² = +1. The law of
+existence fixes which.
 
 | Algebra        | ε² | Pairs with a root | 𝐦 ∘ 𝐦 negative, pin NaN | `\|⊘` of those |
 |----------------|----|-------------------|-------------------------|----------------|
@@ -347,3 +459,39 @@ them `|⊘` is imaginary where ε² = −1, and none where ε² = +1. The law of
 The bench times one function of this proposal, `|⊘`, as `norm_radius` at cga4d and cga5d. Each
 other function on a homogeneous scalar spends a few operations on two coefficients, and no record
 times it.
+
+A time probe for #921D57 b timed the hyperbolic tangent before and after this form. One source of
+the probe built against two libraries. One holds P10 at `802988393`, with the ratio, and one holds
+P10 at `cf21d616f`, with this form. The two libraries differ in `tanh` alone, so `cosh` and `sinh`
+of P10 are the controls. Each function ran through a wrapper that the compiler does not inline.
+
+The wrapper of `tanh` is a direct call, and `tanh` is in another C file of the library, with no
+LTO. The controls ran through a proc variable. The inputs were 1 024 pairs, with s and t uniform in
+[−4, 4], where the ratio has a value. One run swept them 400 times, and one take was 41 runs in one
+process. Each algebra ran six takes of each build, before and after in turn, in two series.
+
+| Algebra | ε² | Before, ns | After, ns | After / before, A and B | Controls, after / before |
+|---------|----|------------|-----------|-------------------------|--------------------------|
+| rga4d   | 0  | 31.52      | 22.94     | 0.728 and 0.719         | 0.978 to 1.006           |
+| cga5d   | −1 | 40.15      | 35.22     | 0.877 and 0.878         | 0.995 to 1.012           |
+| cga3d   | +1 | 45.26      | 34.19     | 0.755 and 0.783         | 1.011 to 1.033           |
+
+The times are of `tanh`, and the controls are `cosh` and `sinh`. Each time is the median over the
+six takes of series A, of the median of each take. Each ratio is of such medians, and each figure is
+measured. So this form takes ×0.72 to ×0.88 of the time of the ratio. That is below the bound of
+×1.10 that the Architect set (#921D58 a).
+
+VII.9 asks that a change show beyond the spread of unchanged functions, in two pairs of takes. Here
+the two series are the two pairs. In each series, the ratio of `tanh` lies below the ratios of both
+controls at each algebra. By single pairs of takes, `tanh` lies below each pair of the controls in
+takes 4 to 6. In takes 1 to 3 it overlaps them at rga4d and cga5d in series A, and at rga4d and
+cga3d in series B.
+
+Two pairs at rga4d were above 1.10, at 1.192 and 1.154. In each of them, a slow period of the
+machine slowed `tanh`, `cosh` and `sinh` by about one factor. The same slow periods hit takes of the
+ratio too. Each other pair of `tanh` is at most 0.906.
+
+The probe ran from 20:50 to 20:53 UTC on 2026-12-10, on `linux amd64, 4 cores`. That is a Xeon of
+family 6 model 173 at 2.30 GHz, under KVM. It took Nim 2.4.0 and gcc 13.3.0, with `-d:release`,
+which gives the C flags `-O3 -fno-math-errno -fno-strict-aliasing`. The time outside [−4, 4] is
+unmeasured, and so are `tanhAnti`, the whole bench and other machines.
