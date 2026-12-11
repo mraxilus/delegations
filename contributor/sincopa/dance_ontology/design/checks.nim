@@ -490,12 +490,8 @@ proc checkRules*() =
       &"Above settled away from home; got modifier `{modifier}`."
     doAssert sendsHold(some Level.Above, modifier).isNone,
       &"Above sent its line round; got modifier `{modifier}`."
-  # "leads only to" half rests on `FROM_ABOVE`, which is ledger data
-  # nothing loads yet -- see TODO in `rules.nim`.  One doAssert used to
-  # compare it to its own spelled-out copy here, which checked nothing;
-  # what drawing can actually be held to is half above.
-  told.add "`above` takes no lock or wrap; where it may lead next (`FROM_ABOVE`) " &
-      "is not checked"
+  # "Can only transition to" half: no figure moves out of above, so drawing holds nothing of it.
+  told.add "`above` takes no lock or wrap; where it may lead next is not checked"
 
   # RULE 9.  Connecting line's two halves are its two hands' own
   # colours.  Shades are asked of palette rather than spelled out
@@ -1338,7 +1334,6 @@ proc checkHandTurns*(built: Parts) =
   var
     fewest = high(int)
     gained = 0
-    lost = 0
     before = 0
     turned_at = 0'turns
   for step in countup(100, 150, 1):
@@ -1351,14 +1346,12 @@ proc checkHandTurns*(built: Parts) =
       &"Two connections cross fewer than twice between diamond and swan; " &
       &"got `{met.len}` at {decimal(float(wind), 2)} turns."
     if step > 100:
+      doAssert met.len >= before,
+        &"Pair loses a crossing between diamond and swan; got " &
+        &"`{before}` falling to `{met.len}` at `{decimal(float(wind), 2)}` turns."
       if met.len > before:
         inc gained
         turned_at = wind
-      elif met.len < before:
-        inc lost
-        doAssert false,
-          &"Pair loses a crossing between diamond and swan; got " &
-          &"`{before}` falling to `{met.len}` at `{decimal(float(wind), 2)}` turns."
     before = met.len
   doAssert gained == 1,
     &"Third crossing arrives other than once; got `{gained}` gains over " &

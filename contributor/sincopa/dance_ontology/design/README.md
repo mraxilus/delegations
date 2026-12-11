@@ -98,8 +98,8 @@ each lock and wrap that the drawing allows at each whole degree that the follow 
 > above has no locks/wraps and can only transition to upper wrap or back to default (physical
 > restrictions)
 
-Held by `checkRules` for its first half. `FROM_ABOVE` in `rules.nim` holds its second half, and
-nothing checks it. The "upper wrap" is read as the high wrap, and that is a reading.
+Held by `checkRules` for its first half. No figure moves out of above, so nothing holds its second
+half. The "upper wrap" is read as the high wrap, and that is a reading.
 
 ### Rule 9
 

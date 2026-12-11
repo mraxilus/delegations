@@ -46,9 +46,6 @@ const VERDICTS* = [
 
 # Browser's own calls, one line each.
 func rig(): JsObject {.importjs: "RIG@".}
-func contextDrawing(id: cstring): JsObject {.importjs:
-  "document.getElementById(#).getContext('2d')".}
-  ## Get drawing context of canvas named `id`.
 func canvasOf(id: cstring): JsObject {.importjs: "document.getElementById(#)".}
 func contextDrawing(canvas: JsObject): JsObject {.importjs: "(#).getContext('2d')".}
 func toFixed(number: float, places: int): cstring {.importjs: "(#).toFixed(#)".}

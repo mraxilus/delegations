@@ -85,7 +85,7 @@ func figure(value: float): string =
   ## Write shortest text that still says figure to `PLACE`, with no trailing nought.
   ##   Nought is written `0` rather than `0.0000`: file holds tens of thousands
   ##     of them and page reads both same way.
-  if value == 0.0 or abs(value) < 0.5 / (10.0^PLACE):
+  if abs(value) < 0.5 / (10.0^PLACE):
     return "0"
   result = formatFloat(value, ffDecimal, PLACE)
   result = result.strip(leading = false, chars = {'0'})

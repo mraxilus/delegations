@@ -29,8 +29,6 @@
 
 {.experimental: "strictFuncs".}
 
-import std/options
-
 import ../src/dance_ontology/draw/terms
 export terms
 
@@ -461,14 +459,3 @@ const RULES* = [
   ##     lock from `WRAP_MIN`, and `checkRules` draws it on every single hold
   ##     at every quarter turn of follow.
 
-
-const FROM_ABOVE*: array[2, tuple[level: Option[Level], modifier: Option[Modifier]]] = [
-  (some Level.High, some Modifier.Wrap),
-  (none Level, none Modifier),
-]  ## List only transitions out of `above`, per rule 8: upper wrap, or back
-  ##   to default.
-  ##   *Upper wrap* is read as high wrap; that reading is
-  ##     implementer's, not rule's, and `design/README.md` says so.
-  ##   Ledger data like `RULES`: nothing loads it yet.  Check used to
-  ##     doAssert it against its own spelled-out copy, which checked
-  ##     nothing and is gone; making it load-bearing is same open TODO.

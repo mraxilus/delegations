@@ -60,7 +60,7 @@ const SLOWEST* = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled h
   ##   in order of `wanted`, as every other job does: report first, whose sweeps walk every
   ##   distance.
 
-# Keep mutable and global: thread takes one argument, so workers read queue and what answers it.
+# Keep mutable and global: thread takes no argument, so workers read queue and what answers it here.
 var
   QUEUE: seq[Task]  ## List every job to ask, in order asked.
   NEXT: Atomic[int]  ## Hold place in `QUEUE` of next job to take.
@@ -90,7 +90,7 @@ func ordered*(tasks: seq[Task], names: seq[string], slowest: openArray[string]):
   for (_, task) in first: lead.add task
   lead & result
 
-proc work(worker: int) {.thread.} =
+proc work() {.thread.} =
   ## Take next job from queue until none is left; keep each result as it comes.
   {.cast(gcsafe).}:
     while true:
@@ -113,8 +113,8 @@ proc runQueue*(
   (QUEUE, ROOT, STAMPS, ASKED) = (tasks, root, stamps, ask)
   NEXT.store(0)
   SPARE.store(0)
-  var threads = newSeq[Thread[int]](workers)
-  for worker in 0..<workers: createThread(threads[worker], work, worker)
+  var threads = newSeq[Thread[void]](workers)
+  for worker in 0..<workers: createThread(threads[worker], work)
   joinThreads(threads)
 
 
