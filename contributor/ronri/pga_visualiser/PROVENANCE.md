@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | e2355b7b5cf962d1 |
+| Rules   | a8f0228b2692488a |
 | Pruned  | 4bcc5eecf428fe1f4836d33d50463d80a950b795 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -2209,8 +2209,7 @@ Verified by driven checks:
 - 40 notches onto a point picked alone stop at a depth of 0.115882196, against a fill of 0.115882251
   read through float32. Ten more notches move the eye 0;
 - with `b` selected, 10 notches in over `c`, 20 out over sky and 10 in leave the pivot 0 off `b`,
-  and the distance 19.000. A zoom toward the pointer leaves the pivot 6.07 units off, at a distance
-  of 16.368.
+  and the distance 19.000. A zoom toward the pointer leaves the pivot 6.07 off, at distance 16.368.
 
 ## Free flight
 
@@ -4981,7 +4980,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 ## Known limitations
 
 - Every result is software-rendered and machine-driven, and the page has run on one Android phone.
-- Two crossing translucent veils blend order-dependently.
+- Two crossing plane veils drawn against depth order differ by 5.1 of 255 at most, before rounding.
+  It is Olive and Cobalt in blue at `ALPHA_VEIL` 0.16, on any backdrop. Verified by `suites.nim`.
 - A camera move is not undoable on its own.
 - A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.

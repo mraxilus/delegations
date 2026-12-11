@@ -175,6 +175,19 @@ func gapHue(a, b: Rgba): float =
   min(turn, 360.0 - turn)
 
 
+func channels(colour: Rgba): array[3, float] =
+  ## Read colour's red, green and blue, widened so blend arithmetic adds no `float32` noise.
+  [float(colour.red), float(colour.green), float(colour.blue)]
+
+
+func veiled(behind: array[3, float], veil: Rgba, alpha: float): array[3, float] =
+  ## Blend veil over what lies behind, in straight alpha, i.e. α·c + (1 − α)·d.
+  ##   Both renderers blend so: `SRC_ALPHA, ONE_MINUS_SRC_ALPHA` (`renderer.nim`, `gl.ts`).
+  let colour = veil.channels
+  for channel in 0..2:
+    result[channel] = alpha * colour[channel] + (1.0 - alpha) * behind[channel]
+
+
 
 suite "Mesh":
   const
@@ -2096,6 +2109,47 @@ suite "Mesh":
       check isNear(dimmed.green, base.green + (luminance - base.green) * MUTE_DESATURATION)
       check isNear(dimmed.blue, base.blue + (luminance - base.blue) * MUTE_DESATURATION)
       check isNear(dimmed.alpha, base.alpha * FRACTION_DIMMED_ALPHA)
+
+
+  test "two crossing plane veils swapped differ by the record's bound, whatever lies behind":
+    const most_swapped = 5.1  # Bound channel change, in codes of 255, as record states it.
+
+    # Gather every colour plane fill wears: categorical ink, muted or not, and muted preview ink.
+    #   `fade` replaces alpha, so muted fill keeps `ALPHA_VEIL`; only its colour dulls.
+    var fills = @[(ink: Ink.Guide, colour: muted(Ink.Guide.colour))]  # `INK_PREVIEW`, muted.
+    for index in 0..<COUNT_INK_CATEGORICAL:
+      let ink = inkCategorical(index)
+      fills.add (ink: ink, colour: ink.colour)
+      fills.add (ink: ink, colour: muted(ink.colour))
+    var behinds = @[Ink.Backdrop.colour.channels, [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]]
+    for fill in fills: behinds.add fill.colour.channels
+
+    # Hold law: `a` then `b`, less `b` then `a`, is α_a·α_b·(c_b − c_a), so backdrop cancels.
+    #   Partial alphas are appear animation's, which scales `ALPHA_VEIL` by progress.
+    var (move_most, inks_most, channel_most) = (0.0, {Ink.Backdrop}, -1)
+    for index_a in 0..<fills.len:
+      for index_b in index_a + 1 ..< fills.len:
+        let (a, b) = (fills[index_a], fills[index_b])
+        for progress_a in [0.5, 1.0]:
+          for progress_b in [0.5, 1.0]:
+            let
+              alpha_a = float(ALPHA_VEIL) * progress_a
+              alpha_b = float(ALPHA_VEIL) * progress_b
+            for behind in behinds:
+              let
+                first_a = behind.veiled(a.colour, alpha_a).veiled(b.colour, alpha_b)
+                first_b = behind.veiled(b.colour, alpha_b).veiled(a.colour, alpha_a)
+              for channel in 0..2:
+                let move = alpha_a * alpha_b *
+                    (b.colour.channels[channel] - a.colour.channels[channel])
+                check first_a[channel] - first_b[channel] =~ move
+                if abs(move) <= move_most: continue
+                (move_most, inks_most, channel_most) = (abs(move), {a.ink, b.ink}, channel)
+
+    # Hold record's figure as largest move, and where it sits: blue of `Olive` and `Cobalt`.
+    check abs(move_most * 255.0 - most_swapped) <= ROUNDING_FIGURE
+    check inks_most == {Ink.Olive, Ink.Cobalt}
+    check channel_most == 2
 
 
   test "the categorical run is contiguous, so a picker can walk it as one block":
