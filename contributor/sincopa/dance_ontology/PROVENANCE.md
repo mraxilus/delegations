@@ -772,8 +772,8 @@ for a high lock, against the back way of rule 6, which the Architect retired.
 
 **Above takes no lock and no wrap, and its line passes over the body (rule 8).** Above is over the
 head, so from overhead nothing is under it, and `straightReach` draws its line straight. Verified by
-`checkRules` for that half. `FROM_ABOVE` in `rules.nim` holds where above may go next, and nothing
-checks it. Assumed: the "upper wrap" of rule 8 is the high wrap. That is a reading, and not the
+`checkRules` for that half. No figure moves out of above, so nothing holds where above may go
+next. Assumed: the "upper wrap" of rule 8 is the high wrap. That is a reading, and not the
 words of the rule.
 
 **A connection is drawn in the colours of its two hands, which meet at its middle (rule 9).** So the
@@ -2785,6 +2785,13 @@ That page loads `app.js` from beside it, and its hosted copy finds none there. T
 
 Rejected: Commit Mono alone, which draws no `⇄`. Rejected: another mark for `place`, which would
 change the design.
+
+**Each stack of the workbench ends at its generic family, after the faces that it ships (X.8).** So
+no stack names a face that a viewer may lack. The shared sheet of `design/page.nim` reads its three
+stacks from `design/font_faces.nim`. The block of font faces alone keeps ligatures on, last in each
+page. Verified by `suites/test_font_faces.nim`, test "every stack of workbench names font families
+it ships, then generic family alone". Red first on 2026-12-11: each stack named a face of a system,
+as `Georgia` or `Menlo`, before its generic family.
 
 **Suites write pages apart from the directories that `pages` writes.** A page that a suite writes
 carries no font faces. So `test_marks` writes under `build/suites/`, and `pages` dresses only
