@@ -345,7 +345,6 @@ func margin*(range: Range, value: Radians): float =
     from_upper = range.upper - value
     unit_lower = if range.ease_lower > Radians(0.0): range.ease_lower else: range.ease_upper
     unit_upper = if range.ease_upper > Radians(0.0): range.ease_upper else: range.ease_lower
-  var
     margin_lower = if range.ease_lower > Radians(0.0): from_lower / unit_lower
           elif from_lower < Radians(0.0): from_lower / unit_lower
           else: Inf
