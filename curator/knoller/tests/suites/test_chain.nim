@@ -291,6 +291,31 @@ suite "Chain":
       "## Probe.\n\n" & STRICT_FUNCS & "\n\n" & doc & value  # case of #1109
 
 
+  test "chain keeps sentence of second summary whole where it moves it":
+    # Case as found (#1221): doc at line 620 of `tests/test_rigid.nim` of `dance_ontology`, which
+    #     chain wrote with period inside sentence, since wrap of second summary stayed where it
+    #     stood.
+    let
+      head = "## Module.\n\n" & STRICT_FUNCS & "\n\nproc f*() =\n  ## Read chest.\n"
+      summary = head & "  ## Hold within step, and chest is dynamic and\n" &
+        "  ## mirrors at rest.\n  discard\n"
+    check summary.fixed == head & "  ##   Hold within step, and chest is dynamic and\n" &
+      "  ##       mirrors at rest.\n  discard\n"
+    check summary.fixed.isSettled
+
+
+  test "chain keeps sentence of trailing doc whole where it moves it to next line":
+    # Case as found (#1221): doc at line 1316 of `design/checks.nim` of `dance_ontology`, which
+    #     chain wrote with period inside sentence, since trailing doc became two `#` comments.
+    let
+      head = "## Module.\n\n" & STRICT_FUNCS & "\n\nproc f*() =\n  ## Read chest.\n"
+      trailing = head & "  const\n    bend = 1.2  ## Count turns by which one must still\n" &
+        "                ##   carry swing.\n  discard bend\n"
+    check trailing.fixed == head & "  const\n    bend = 1.2\n" &
+      "      #  Count turns by which one must still\n      #      carry swing.\n  discard bend\n"
+    check trailing.fixed.isSettled
+
+
   test "commented code after `#` and two spaces keeps its form through chain":
     # Case held: probe of chain at `05730d88`, which wrote `result = 1  #  result = 2` as
     #     `#  Result = 2.` and `#  let x = 1` as `#  Let x = 1.`.

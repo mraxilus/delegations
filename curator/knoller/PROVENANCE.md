@@ -1979,8 +1979,9 @@ stands (`target`). So each doc that the fixer of one writes, the check of the ot
 - A next-line doc of several lines, or below a line that holds a `#` comment, stands one level in
   too. A trailing doc keeps the lines below it that continue it, at the column that the hand gave.
   The lexer joins each `##` line right below a doc into that doc, at any indent. So no move splits
-  such a doc, and that holds on the first line of a value over lines too. Verified by
-  `suites/test_declarations.nim`, with `nim jsondoc` of the compiler that builds it.
+  such a doc, and that holds on the first line of a value over lines too. Inside a body, such a
+  doc takes the next line whole (Marks of docs). Verified by `suites/test_declarations.nim`, with
+  `nim jsondoc` of the compiler that builds it.
 - A doc above a type, a field, a global binding or an enum member moves where missing doc writes
   it. It joins the line where it fits, else it takes the next line, one level in. A value over
   brackets takes it after its close.
@@ -2195,11 +2196,19 @@ place.
   body open no such body. The block of a call opens one, as `reach` reads it as a scope. Verified
   by `suites/test_declared.nim`.
 - Inside a body, the doc of a binding, a type, a field or an enum member takes the mark in the
-  position of its shape. Doc position gives the mark to a `##` doc there, with each line that the
-  lexer joins to it. Each move of such a doc writes the mark. Missing doc counts a doc after
-  the mark there, and writes `#  TODO: Document.` for a local type. Verified by
-  `suites/test_declarations.nim`, whose case is `read_other` of `tests/suites/test_hooks.nim` of
-  `audit`.
+  position of its shape. Doc position gives the mark to a one-line `##` doc there, where it stands.
+  Each move of such a doc writes the mark. Missing doc counts a doc after the mark there, and
+  writes `#  TODO: Document.` for a local type. Verified by `suites/test_declarations.nim`, whose
+  case is `read_other` of `tests/suites/test_hooks.nim` of `audit`.
+- A trailing doc of several lines there takes the next line, one level in, marked. STYLE.md §5
+  puts a doc there where the joined line does not fit. A `#` line below a trailing comment does not
+  join it, so a doc marked where it stood would read as two comments. Comment form would then close
+  its first line inside its sentence, as at line 1314 of `design/checks.nim` of `dance_ontology` at
+  `664bb39ab` (#1221). Verified by `suites/test_declarations.nim` and `suites/test_chain.nim`.
+  - On a line that opens a value over lines, the doc takes the first lines of that value. The
+    compiler accepts that source, as `nim jsondoc` shows in the test.
+  - A move whose doc line would pass `LINE_MAX` stays for hand. A code line already past it only
+    narrows, so its doc moves.
 - A `##` right below the doc of a routine joins that doc, and `nim doc` reads it there. So it stays
   the doc of the routine, and the hand splits it where it means another doc. Rejected: a move of
   it, which would change the page of the routine.
@@ -2998,7 +3007,9 @@ line by its depth, that is its step less the step of the first line of its sente
 - A line at depth zero that opens with a capital of any script (`isCapital`) continues its sentence
   or opens a claim. The hand alone tells which, as the Architect ruled in D1 b on #1280. Knoller
   reports it for the hand (`isAmbiguous`), and the fix keeps it as a sibling of the first line.
-  Below `:` or `…` it opens a claim, as a list does, and takes no report. In the first paragraph of
+  Where that first line stands off its step, the capital line takes a report of its own step too, so
+  each move counts.
+- Below `:` or `…` it opens a claim, as a list does, and takes no report. In the first paragraph of
   a doc, a line at the step of the summary reads as part of the summary. There the one report of
   `doc-summary` stands for it, however many lines the summary runs on.
 - Each other line continues, unless the line above ends in `:` or `…`. After those, a claim may
@@ -3079,6 +3090,26 @@ cites an article of its own (D1 c of #563).
 - In the first paragraph of a doc, a line at the summary step after a line that closes a sentence
   is a second summary. It moves two spaces past where the text of the summary starts, with the
   lines below it.
+- Below a second summary whose sentence runs on, a line at the summary step reads as it reads below
+  any sentence (#1221). A lowercase line continues that sentence, so it moves with the second
+  summary, four spaces past its text, with the nuances below it. A capital line goes to the hand, as
+  ruled in D1 b on #1280. It stands as the sibling of the second summary, and moves with it. Left at
+  the summary step, such a line would read as a summary that runs on, and comment form would cut the
+  sentence.
+- A summary that ends its sentence never reads as one that runs on. A line at the summary step below
+  a sentence end is a second summary. So is a claim below `:` or `…` of a sentence that is not the
+  summary's. Any other line there below such a sentence that runs on goes to the hand, with no move.
+  Moved two spaces deep, it could stand where it continues a nuance, so a second fix would move it
+  again.
+- A line that the run on of the summary takes joins the sentence of the summary. So a capital line
+  below it takes no report of its own.
+- Verified by `suites/test_outlines.nim` and `suites/test_chain.nim`. The suites alone hold the
+  reading below a second summary, since no file below changes with it. Over the folders that the
+  check of outlines above reads, knoller built at `db0457b57` and at `dd8d8da81` print the same
+  12,467 reports, 2026-12-11. On a copy of `dance_ontology` at `664bb39ab`,
+  `knoller --check --form:line --rules:comment-form,doc-summary` over its 90 Nim files printed
+  `570 findings in 68 files: 7 auto, 563 manual`. Knoller built at `db0457b57` and at `751734632` of
+  `main` print the same lines.
 - Below a summary that runs on, a lowercase line at the summary step is a continuation. The fix
   moves it four spaces deeper. A line there that opens with a capital stays for hand, since the
   hand alone knows where the summary ends.
