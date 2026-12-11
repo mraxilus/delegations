@@ -369,6 +369,20 @@ proc copiesOfModel(script: cstring): int {.importjs: "(function(s) { " &
   ## le klani be lo nu fukpi le se tcidu pe pa pixra .a lo nu fukpi le se tcidu fi pa fancu
 proc copiesAll(script: cstring): int {.importjs: "((#).match(/nimCopy\\(/g) || []).length".}
   ## le klani be ro nu fukpi pe `nimCopy` ne'i le samtci
+proc unitsDrawn(): JsObject {.importjs: "(function() { var out = {}; " &
+  "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(function(u) { " &
+  "var parts = []; " &
+  "u.querySelectorAll('[data-b], [data-w], b.auto').forEach(function(n) { var d = n.dataset; " &
+  "parts.push([n.tagName, d.b, d.w, d.s, d.n, d.f, n.tagName === 'B' || d.w ? n.textContent : '']" &
+  ".join(':')); }); out[u.dataset.u] = parts.join('|'); }); return out; })()".}
+  ## le linji .e le valsi .e le cmene pe ro pagbu poi se pixra ta'i le stuna'u be le pagbu
+proc unitsDiffering(a, b: JsObject): cstring {.importjs: "(function(a, b) { var out = []; " &
+  "for (var u in a) if (u in b && a[u] !== b[u]) out.push(u); return out.join(', '); })(#, #)".}
+  ## liste ro pagbu poi se pixra ne'i `a` .e `b` gi'e ponse lo drata linji .a lo drata valsi .a
+  ##     lo drata cmene
+proc unitsShared(a, b: JsObject): int {.importjs: "(function(a, b) { var n = 0; " &
+  "for (var u in a) if (u in b) n += 1; return n; })(#, #)".}
+  ## le klani be lo pagbu poi se pixra ne'i `a` .e `b`
 proc unitsAmiss(selector: cstring, loaded, kept: int): cstring {.importjs: "(function(s, l, k) { " &
   "var h = innerHeight, out = []; document.querySelectorAll(s).forEach(function(u) { " &
   "var r = u.getBoundingClientRect(), off = u.classList.contains('off'); " &
@@ -2286,6 +2300,34 @@ proc runSuite() {.async.} =
   expectThat units_amiss_end == "", "after scroll, each unit near view is drawn: " & units_amiss_end
   scrolledTo(0)
   ended "Text far from view keeps its words but no bars, and its bars come as view nears it"
+
+  # pa nu denpa ba lo nu ciska cu pixra ro pagbu poi cenba po'o
+  #   .i ro drata pagbu cu stali le dacti be vo'a
+  #   .i ro pagbu poi se pixra cu mintu le pixra be le mintu se tcidu ta'i pa nu pixra ro da
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  editor.focused
+  let
+    word_typed = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+    at_typed = parseInt($word_typed.getAttribute("data-s").to(cstring)) +
+        ($word_typed.textContent.to(cstring)).len
+    (unit_typed, unit_kept) = (unitElement(0), unitElement(1))
+  expectThat not unit_kept.classList.contains(cstring("off")).to(bool), "unit after key is drawn"
+  selected(at_typed, at_typed)
+  editor.inputted("insertText", "y")
+  drawnPending()
+  expectThat unitElement(1) == unit_kept, "pause keeps element of unit whose text stays"
+  expectThat unitElement(0) != unit_typed, "pause draws again unit of key"
+  let caret_typed = selectionOffsets()
+  expectThat caret_typed.isSome and caret_typed.get[0] == at_typed + 1,
+      "pause keeps caret after letter: " & $caret_typed
+  let drawn_partly = unitsDrawn()
+  drawn(current(), none((int, int, bool)))
+  let drawn_whole = unitsDrawn()
+  expectThat unitsShared(drawn_partly, drawn_whole) > 1, "both draws draw units near view"
+  expectThat $unitsDiffering(drawn_partly, drawn_whole) == "",
+      "each unit reads as a whole draw of same text: " & $unitsDiffering(drawn_partly, drawn_whole)
+  await settled()
+  ended "Pause draws again units whose text changed alone, and each unit reads as whole draw"
 
   # pa pagbu poi pu se pixra cu stali lo nu se pixra ca lo nu le se viska cu muvdu fi le gapru
   #   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu rinka pa nu pixra po'o

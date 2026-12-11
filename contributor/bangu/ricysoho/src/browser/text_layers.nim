@@ -3285,7 +3285,7 @@ proc modelPending(): Model =
 proc took(model: Model)
 
 
-proc drawnPending() =
+proc drawnPending*() =
   ## pixra le linji pe le selci'a poi pu se ciska
   ##   .i pa se tcidu pe le gunka poi tcidu le ca selci'a cu se pixra ta'i `took`
   if not IS_DRAW_PENDING: return
