@@ -291,6 +291,31 @@ func named*(said: string): seq[Named] =
   result.add flush(plain)
 
 
+func spell(frame: Frame, as_brief: bool): string =
+  ## Name frame in words or in letters, through one rule that `describe` and `brief` share.
+  ##   Frame that holds nothing is `free` either way: already as short as shortest name.
+
+  func connection(side: Side, site: Site, joiner: string, as_brief: bool): string =
+    ## Name one connection, in words or in letters.
+    ##   Takes `as_brief` rather than closing over it: compiler runs `describe` too
+    ##     (`spokes.spokesBounds`), and failed on closure in binary that also runs it.
+    if as_brief: briefName(side) & joiner & briefName(site)
+    else: describeConnection(side, site, joiner)
+
+  case frame.countHolds
+  of 0:
+    "free"
+  of 1:
+    let side = if frame.hold[Side.Left].isSome: Side.Left else: Side.Right
+    connection(side, frame.hold[side].get, " to ", as_brief)
+  else:
+    let
+      first = if frame.over.isSome: frame.over.get else: Side.Left
+      joiner = if frame.over.isSome: " over " else: " and "
+    connection(first, frame.hold[first].get, "-to-", as_brief) & joiner &
+        connection(other(first), frame.hold[other(first)].get, "-to-", as_brief)
+
+
 func describe*(frame: Frame): string =
   ## Name frame in vocabulary of ontology.
   ##
@@ -301,18 +326,7 @@ func describe*(frame: Frame): string =
   ## read it as one with two.  `free` is what frame already is, and says so
   ## in word this vocabulary already uses for hand nobody holds: it is frame
   ## where all four of them are.
-  case frame.countHolds
-  of 0:
-    "free"
-  of 1:
-    let side = if frame.hold[Side.Left].isSome: Side.Left else: Side.Right
-    describeConnection(side, frame.hold[side].get, " to ")
-  else:
-    let
-      first = if frame.over.isSome: frame.over.get else: Side.Left
-      joiner = if frame.over.isSome: " over " else: " and "
-    describeConnection(first, frame.hold[first].get) & joiner &
-        describeConnection(other(first), frame.hold[other(first)].get)
+  spell(frame, as_brief = false)
 
 
 func brief*(frame: Frame): string =
@@ -327,21 +341,8 @@ func brief*(frame: Frame): string =
   ##     as words are.  See `leadName`.
   ##   Frame that holds nothing is not abbreviated: `free` is already as
   ##     short as shortest of these, so there is nothing to take out of it.
-  ##     It must still be repeated here rather than deferred to `describe`,
-  ##     which is trap in this pair -- two names are only same by agreeing,
-  ##     and nothing but this note says they must.
-  case frame.countHolds
-  of 0:
-    "free"
-  of 1:
-    let side = if frame.hold[Side.Left].isSome: Side.Left else: Side.Right
-    briefName(side) & " to " & briefName(frame.hold[side].get)
-  else:
-    let
-      first = if frame.over.isSome: frame.over.get else: Side.Left
-      joiner = if frame.over.isSome: " over " else: " and "
-    briefName(first) & "-to-" & briefName(frame.hold[first].get) & joiner &
-        briefName(other(first)) & "-to-" & briefName(frame.hold[other(first)].get)
+  ##   Spelled by same rule as `describe` (`spell`), so two names cannot disagree.
+  spell(frame, as_brief = true)
 
 
 func position*(frame: Frame): string =
