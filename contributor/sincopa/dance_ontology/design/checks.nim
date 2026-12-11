@@ -300,6 +300,7 @@ proc checkRules*() =
   ## Verify every rule as it was given, and say so, one line per rule.
   ##   Numbering matches ledger in README and `rules.RULES`;
   ##     wording of each heading is wording rule arrived in.
+  ##   Stays whole, one block per rule: split would pass `told` to each, and hide order printed.
   var told: seq[string]
 
   # Check rule 1.  `"the hands should only pass through the circle when the hand`
@@ -596,6 +597,7 @@ proc checkSingleTurns*(built: Parts) =
   ##   Turning of settled reach is one thing markup cannot carry, since it writes one decimal:
   ##     rules 23 and 24 route each settled place once more, hold every drawn still to that
   ##     route, and count turning on it.
+  ##   Stays whole, one block per rule, as `checkRules` is: every block reads one table, `built`.
 
   func reachesDrawn(figure: string, holds: Holds, arm: Arm): seq[seq[Point]] =
     ## Read back reach of held `arm` as figure draws it, frame by frame: one frame of still
@@ -1220,6 +1222,7 @@ func inkLength(figure, ink: string): float =
 proc checkHandTurns*(built: Parts) =
   ## Verify rules of hand-to-hand turns as given, one line each.
   ##   Reads figures `handTurnParts` built for Reference, as single-hand check does.
+  ##   Stays whole, one block per rule, as `checkRules` is: every block reads one table, `built`.
   var told: seq[string]
 
   func pairHand(wind: Turns): array[Arm, seq[Point]] =
