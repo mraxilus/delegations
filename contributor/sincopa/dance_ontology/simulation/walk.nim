@@ -421,9 +421,9 @@ proc toMoment(couple: Couple, at: Turns): tuple[moment: Moment, why: Stop,
     var hands: array[2, array[PartHand, Capsule]]
     for k, hand in couple.links[i].ends:
       for shape in couple.shapes:
-        if shape.hand.isNone or shape.who != hand.body or shape.arm != hand.arm: continue
+        if shape.part.isNone or shape.who != hand.body or shape.arm != hand.arm: continue
         let ends = couple.ends(shape)
-        hands[k][shape.hand.get] = (ends.a, ends.z, shape.radius)
+        hands[k][shape.part.get] = (ends.a, ends.z, shape.radius)
     result.moment.hands.add hands
     result.moment.room = min(result.moment.room, roomAt(couple, pose, i))
     if result.why == Stop.None:

@@ -665,8 +665,8 @@ suite "Internal: Two dancers in rigid body engine":
           if shape.who != who or shape.arm != arm: continue
           let (a, z) = couple.ends(shape)
           if shape.mark in {Mark.Upper, Mark.Fore}: run.add (a, z, shape.radius)
-          elif shape.hand.isSome: hand.add (a, z, shape.radius)
-          if shape.hand == some(PartHand(PartArm.HandMiddle)): run.add (a, z, shape.radius)
+          elif shape.part.isSome: hand.add (a, z, shape.radius)
+          if shape.part == some(PartHand(PartArm.HandMiddle)): run.add (a, z, shape.radius)
         check hand.len == 3
         check run.len == 3
         for i in 0 ..< run.len - 1:
@@ -1417,9 +1417,9 @@ suite "Internal: Every still stands at ease":
           hand: array[PartHand, tuple[a, z: Vector]]
           found: set[PartArm]
         for shape in couple.shapes:
-          if shape.hand.isSome and shape.who == who and shape.arm == arm:
-            hand[shape.hand.get] = couple.ends(shape)
-            found.incl shape.hand.get
+          if shape.part.isSome and shape.who == who and shape.arm == arm:
+            hand[shape.part.get] = couple.ends(shape)
+            found.incl shape.part.get
             # Engine's own capsule, and not only couple's record of what it was given.
             let held = engine.capsuleOf(shape.id)
             check distance(asVector(held.center1), asVector(shape.a)) < 1e-6

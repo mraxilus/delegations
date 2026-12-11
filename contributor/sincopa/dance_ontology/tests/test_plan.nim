@@ -310,11 +310,11 @@ suite "Internal: Planner and engine are one rig":
           toward = hand.fingers * cos(HUMAN.curled) + palm * sin(HUMAN.curled)
         check distance(finger, toward) < 1e-9
         let palms = couple.shapes.filterIt(it.mark == Mark.Palm and it.who == who and it.arm == arm)
-        check palms.mapIt(PartArm(it.hand.get)).sorted ==
+        check palms.mapIt(PartArm(it.part.get)).sorted ==
             toSeq(PartArm.HandThumb..PartArm.HandLittle)
         for shape in palms:
           let
-            part = shape.hand.get
+            part = shape.part.get
             ends = couple.ends(shape)
           worst = max(worst, distance(ends.a, hand.capsules[part].a))
           worst = max(worst, distance(ends.z, hand.capsules[part].z))
@@ -348,10 +348,10 @@ suite "Internal: Planner and engine are one rig":
           palms = couple.shapes.filterIt(
             it.mark == Mark.Palm and it.who == hand.body and it.arm == hand.arm
           )
-        check palms.mapIt(PartArm(it.hand.get)).sorted ==
+        check palms.mapIt(PartArm(it.part.get)).sorted ==
             toSeq(PartArm.HandThumb..PartArm.HandLittle)
         for shape in palms:
-          let (held, part) = (engine.capsuleOf(shape.id), shape.hand.get)
+          let (held, part) = (engine.capsuleOf(shape.id), shape.part.get)
           check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
           check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
           worst = max(worst, float(abs(Metres(float(held.center2.z)) + shape.radius - long)))
