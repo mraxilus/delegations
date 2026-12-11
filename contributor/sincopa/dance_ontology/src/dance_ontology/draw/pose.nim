@@ -177,7 +177,7 @@ const  #  Set pace of stages of move: re-framing, return, and beat on landing.
     ##     second turn, and not so quick that eye cannot follow it.
     ##   Judged by eye, not measured: it is smallest step that reads at
     ##     glance, and is meant to be tuned that way.
-  PAUSE_ARRIVAL* = 0.25  ## Hold beat on turn's landing before it follows.
+  PAUSE_ARRIVAL* = 0.25  ## Wait one beat on turn's landing before it follows.
     ##   Without it two stages run together as one long motion; with it
     ##     turn is seen to finish, and what happens next is plainly
     ##     frame and not dance.
