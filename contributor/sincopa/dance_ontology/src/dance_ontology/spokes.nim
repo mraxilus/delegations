@@ -287,9 +287,6 @@ const SPOKES_BOUNDS* = spokesBounds()
   ## Hold space every frame is drawn in, as `x`, `y`, `width`, `height`.
 
 
-const MIDDLE* = (CENTRE_X, CENTRE_Y)  ## Hold one place frame being held is drawn, in every frame.
-
-
 func pan*(window: (int, int, int, int)): (int, int) =
   ## Get where drawing sits behind window, so window shows that part.
   (SPOKES_BOUNDS[0] - window[0], SPOKES_BOUNDS[1] - window[1])
