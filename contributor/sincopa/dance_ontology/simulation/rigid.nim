@@ -941,8 +941,8 @@ proc setTie(couple: var Couple, i: int) =
     cone = gripFreedom(couple.rig, max(depth_a, depth_b)).cone
     tie = couple.ties[i]
   for hand in link.ends: couple.curl(hand.body, hand.arm)
-  engine.setFrameA(tie, tieFrame(link.ends[0].arm, depth_a, true))
-  engine.setFrameB(tie, tieFrame(link.ends[1].arm, depth_b, false))
+  engine.setFrameA(tie, tieFrame(link.ends[0].arm, depth_a, is_first = true))
+  engine.setFrameB(tie, tieFrame(link.ends[1].arm, depth_b, is_first = false))
   let is_cone = couple.is_steered and cone <= Radians(PI / 2.0)
   engine.limitCone(tie, is_cone)
   if is_cone: engine.coneBall(tie, asEngine(cone))
@@ -995,8 +995,8 @@ proc build*(
     var tie = engine.defaultBall()
     tie.base.body_id_a = result.who[link.ends[0].body].arm[link.ends[0].arm].link[Limb.Palm]
     tie.base.body_id_b = result.who[link.ends[1].body].arm[link.ends[1].arm].link[Limb.Palm]
-    tie.base.local_frame_a = tieFrame(link.ends[0].arm, gripAtPalm(rig), true)
-    tie.base.local_frame_b = tieFrame(link.ends[1].arm, gripAtPalm(rig), false)
+    tie.base.local_frame_a = tieFrame(link.ends[0].arm, gripAtPalm(rig), is_first = true)
+    tie.base.local_frame_b = tieFrame(link.ends[1].arm, gripAtPalm(rig), is_first = false)
     tie.base.constraint_hertz = cfloat(TIE)
     result.ties.add engine.createBall(result.world, addr tie)
   for i in 0..<links.len: setTie(result, i)
@@ -1197,9 +1197,13 @@ proc muscle(couple: Couple, arm_rig: ArmRig, force: Vector) =
     wrist_point = pointOrigin(arm_rig.link[Limb.Palm])
     shoulder_torque = cross(wrist_point - shoulder_point, force)
     elbow_torque = cross(wrist_point - elbow_point, force)
-  engine.twistBy(arm_rig.girdle, asEngine(-shoulder_torque), true)
-  engine.twistBy(arm_rig.link[Limb.Upper], asEngine(shoulder_torque - elbow_torque), true)
-  engine.twistBy(arm_rig.link[Limb.Fore], asEngine(elbow_torque), true)
+  engine.twistBy(arm_rig.girdle, asEngine(-shoulder_torque), should_wake = true)
+  engine.twistBy(
+    arm_rig.link[Limb.Upper],
+    asEngine(shoulder_torque - elbow_torque),
+    should_wake = true,
+  )
+  engine.twistBy(arm_rig.link[Limb.Fore], asEngine(elbow_torque), should_wake = true)
 
 proc carry(couple: Couple) =
   ## Enforce couple's own intent: keep each pair of joined hands somewhere in their band.
@@ -1408,7 +1412,7 @@ proc holdSwing(couple: Couple) =
         engine.twistBy(
           arm_rig.link[Limb.Upper],
           asEngine(axes.right * own.x + axes.fore * own.y + (0.0, 0.0, own.z)),
-          true,
+          should_wake = true,
         )
 
 const  #  Set torque that turns elbow down, and bounds under which arm gives it no turn.
@@ -1455,7 +1459,7 @@ proc elbowDown(couple: Couple) =
       if dot(offset, offset) < float(OFFSET_SHORTEST) * float(OFFSET_SHORTEST): continue
       if dot(under, under) < SINE_UPRIGHT * SINE_UPRIGHT: continue
       let turn = cross(unit(offset).get, unit(under).get)  # Guarded: both reach their bounds.
-      engine.twistBy(arm_rig.link[Limb.Upper], asEngine(turn * ELBOW_DOWN), true)
+      engine.twistBy(arm_rig.link[Limb.Upper], asEngine(turn * ELBOW_DOWN), should_wake = true)
 
 const  #  Set torques that turn twist, elbow and wrist back out of their eases.
   TWIST_LEAN = 25.0  ## Set newton metres per radian twist is into its ease: eleven
@@ -1496,7 +1500,7 @@ proc easeOff(couple: Couple) =
     if yaw > easing_upper: square = -WAIST_LEAN * float(yaw - easing_upper)
     elif yaw < easing_lower: square = WAIST_LEAN * float(easing_lower - yaw)
     if square != 0.0:  # Exact: nought where yaw is outside both eases.
-      engine.twistBy(couple.who[who].chest, asEngine((0.0, 0.0, square)), true)
+      engine.twistBy(couple.who[who].chest, asEngine((0.0, 0.0, square)), should_wake = true)
     let axes = couple.chestStance(who).toAxes
     for arm in Arm:
       let arm_rig = couple.who[who].arm[arm]
@@ -1513,8 +1517,8 @@ proc easeOff(couple: Couple) =
         elif angle < collar_range.lower + collar_range.ease_lower:
           back = COLLAR_LEAN * float((collar_range.lower + collar_range.ease_lower) - angle)
         if back != 0.0:  # Exact: nought where hinge is outside both eases.
-          engine.twistBy(arm_rig.girdle, asEngine(axis * back), true)
-          engine.twistBy(couple.who[who].chest, asEngine(axis * -back), true)
+          engine.twistBy(arm_rig.girdle, asEngine(axis * back), should_wake = true)
+          engine.twistBy(couple.who[who].chest, asEngine(axis * -back), should_wake = true)
     for arm in Arm:
       let
         arm_rig = couple.who[who].arm[arm]
@@ -1537,7 +1541,11 @@ proc easeOff(couple: Couple) =
       elif twist_angle < twist_range.lower + twist_range.ease_lower:
         back = TWIST_LEAN * float((twist_range.lower + twist_range.ease_lower) - twist_angle)
       if back != 0.0:  # Exact: nought where twist is outside both eases.
-        engine.twistBy(arm_rig.link[Limb.Upper], asEngine(upper_direction * back), true)
+        engine.twistBy(
+          arm_rig.link[Limb.Upper],
+          asEngine(upper_direction * back),
+          should_wake = true,
+        )
       # Elbow, about its hinge: rotating forearm toward upper arm closes nothing
       # that is already straight, and only far end has ease.
       let
@@ -1548,8 +1556,8 @@ proc easeOff(couple: Couple) =
         let normal = cross(upper_direction, fore_direction)
         if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
           let torque = unit(normal).get * (ELBOW_LEAN * float(over_bend))  # Guarded: `SINE_PLANE`.
-          engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque * -1.0), true)
-          engine.twistBy(arm_rig.link[Limb.Upper], asEngine(torque), true)
+          engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque * -1.0), should_wake = true)
+          engine.twistBy(arm_rig.link[Limb.Upper], asEngine(torque), should_wake = true)
       # Wrist, its cone: hand turned back toward forearm's line.
       let
         cone = asWorld(engine.coneAngleOf(arm_rig.wrist))
@@ -1559,8 +1567,8 @@ proc easeOff(couple: Couple) =
         let normal = cross(fore_direction, hand_direction)
         if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
           let torque = unit(normal).get * (WRIST_LEAN * float(over_cone))  # Guarded: `SINE_PLANE`.
-          engine.twistBy(arm_rig.link[Limb.Palm], asEngine(torque * -1.0), true)
-          engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque), true)
+          engine.twistBy(arm_rig.link[Limb.Palm], asEngine(torque * -1.0), should_wake = true)
+          engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque), should_wake = true)
 
 type Matrix* = array[3, array[3, float]]  ## Define turn as three columns: its frame's axes.
 
@@ -1997,9 +2005,9 @@ func roomAt*(couple: Couple, pose: Pose, i: int): float =
   result = Inf
   for k in 0..1:
     let turning = twistRange(couple.rig, couple.links[i].ends[k].arm)
-    result = min(result, freedom(turning, pose.twist[k], true))
-    result = min(result, freedom(couple.rig.range[Dof.Bend], pose.bend[k], true))
-    result = min(result, freedom(couple.rig.range[Dof.Wrist], pose.wrist[k], false))
+    result = min(result, freedom(turning, pose.twist[k], as_both_ends = true))
+    result = min(result, freedom(couple.rig.range[Dof.Bend], pose.bend[k], as_both_ends = true))
+    result = min(result, freedom(couple.rig.range[Dof.Wrist], pose.wrist[k], as_both_ends = false))
 
 func restStance*(rig: Rig, apart: Metres, is_away = false): array[Body, Stance] =
   ## Find where couple start.

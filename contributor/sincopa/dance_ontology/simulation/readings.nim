@@ -167,7 +167,8 @@ proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
   {.cast(gcsafe).}:
     let
       links = CHAIN_CROSS
-      (is_holding, couple) = stood(HUMAN, ask.band, links, ask.turn, false, Body.Two, ask.apart)
+      (is_holding, couple) =
+        stood(HUMAN, ask.band, links, ask.turn, is_away = false, head = Body.Two, apart = ask.apart)
     if is_holding:
       var arms: Arms
       for i in 0..<links.len: arms.add couple.poseLink(i).arms

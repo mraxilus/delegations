@@ -281,8 +281,8 @@ proc taskText*(task: Task): string =
         apart,
         question.most,
         question.step,
-        false,
-        Body.Two,
+        is_away = false,
+        head = Body.Two,
       )
     $(%Walked(apart: apart, is_holding: walk.found_rest, is_stopped: walk.is_stopped,
               at: walk.at))
