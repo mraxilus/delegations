@@ -3805,12 +3805,13 @@ ni'o **le papri cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe `#1172
       to `D3 b` .e `D4 b` pe `#1186` toi Verified by `browser/suite_editor.nim`.
   .i se ki'u bo pa tcita cu jarco ro namcu poi frica pa roi mu'u `k1 · c1` to `D1 b` pe `#1186` toi
       Verified by `browser/suite_editor.nim`.
-  .i ro namcu cu lidne le lerfu be le valsi poi ralju le selbri mu'u `k2` to `#1303D5 a` toi
+  .i ro namcu cu se lidne le lerfu be le valsi poi ralju le selbri mu'u `k2` to `#1303D5 a` toi
   .i re selbri poi ponse lo mintu pamoi lerfu cu jmina lo lerfu pa roi gi'e frica mu'u `zv2`
       Verified by `suites/test_editor.nim`.
   .i pa selbri poi le valsi be ke'a cu ralju pa pu selbri cu jmina `MARK_REPEAT` mu'u `k′1`
       Verified by `browser/suite_editor.nim`.
-  .i pa seltau .a zo du'u cu na galfi le lerfu be lo selbri Verified by `suites/test_editor.nim`.
+  .i pa seltau .a zo du'u cu na galfi le lerfu be lo selbri Verified by `browser/suite_editor.nim`.
+  .i ro valsi poi ponse lo stuzi na selbri ki'u lo nu zo barda ba galfi zo bloti fi `bl`
   .i ku'i le lerfu be pa selbri cu ka'e cenba ca lo nu pa drata selbri cu se jmina le tricu
   .i ro linji poi vasru le valsi poi se cuxna .e pa linji poi se cuxna cu jarco le mulno selci'a
       be vo'a to `#1256` toi Verified by `browser/suite_editor.nim`.
