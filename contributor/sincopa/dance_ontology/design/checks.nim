@@ -65,20 +65,20 @@ proc checkFrame*() =
   # walks quarter round lead keeping their face to them arrives at
   # state lead reaches by turning quarter on spot.
   let
-    walked = relative(canonicalise(orbit(rest(), Dancer.Follow, 90'deg, is_locked = true)))
-    turned = relative(spinAbout(rest(), Dancer.Lead, -90'deg))
+    walked = placeComparable(canonicalise(orbit(rest(), Dancer.Follow, 90'deg, is_locked = true)))
+    turned = placeComparable(spinAbout(rest(), Dancer.Lead, -90'deg))
   doAssert walked == turned,
     &"The orbit misses the axis turn; got `{walked}` against `{turned}`."
 
   # Both going round each other changes nothing about picture.
-  doAssert relative(canonicalise(couple(rest(), 73'deg))) == relative(rest()),
+  doAssert placeComparable(canonicalise(couple(rest(), 73'deg))) == placeComparable(rest()),
     "A couple rotation moved the picture."
 
   # And whole cycle comes back to exactly where it started.
   for named_move in MOVES:
     let poses = cycle(named_move.apply).poses
-    doAssert relative(poses[^1]) == relative(rest()),
-      &"A cycle does not close; got `{relative(poses[^1])}` for `{named_move.name}`."
+    doAssert placeComparable(poses[^1]) == placeComparable(rest()),
+      &"A cycle does not close; got `{placeComparable(poses[^1])}` for `{named_move.name}`."
 
   # Boundary is plain circle.  Where no stretch is squeezed between two close hands, its two
   # stretches tile it once: what is drawn plus hand gap either side of each hand covers rim
@@ -245,7 +245,8 @@ proc checkFrame*() =
   doAssert worst > -0.4, &"A reach enters a body; got `{worst}`."
   doAssert ends_off < 0.3, &"A reach misses its hand; got `{ends_off}`."
   echo &"  frame: hands at rest exact; orbit collapses onto axis at " &
-      &"({walked.axis}, {walked.facing}); every cycle closes; every rim is " &
+      &"({float(toDegrees(walked.axis))}, {float(toDegrees(walked.facing))}); " &
+      &"every cycle closes; every rim is " &
       &"quiet and breaks at its hands, the {rims_settled} drawn at each settle no nearer " &
       &"a hand than {decimal(float(clear_least), 1)} degrees; a facing never steps more than " &
       &"{decimal(float(biggest), 1)} degrees a frame; every reach stays on or outside " &
@@ -665,12 +666,12 @@ proc checkSingleTurns*(built: Parts) =
   doAssert axis_manners == 2 and orbit_manners == 2,
     &"Four manners expected; got `{axis_manners}` axis and `{orbit_manners}` orbit."
 
-  func roundOfManner(manner: Manner): HashSet[tuple[axis, facing: float]] =
+  func roundOfManner(manner: Manner): HashSet[Place] =
     ## Collect set of places one manner of turn walks through.
     for quarter in 0..<QUARTERS_ROUND:
       result.incl placeComparable(quarterPose(manner, quarter))
 
-  var rounds: seq[HashSet[tuple[axis, facing: float]]]
+  var rounds: seq[HashSet[Place]]
   for manner in Manner:
     let walked = roundOfManner(manner)
     # Table's claim about this manner holds: it shares its round with
@@ -815,7 +816,7 @@ proc checkSingleTurns*(built: Parts) =
       swung = max(
         swung,
         abs(
-          wrap180(Degrees(placeComparable(quarterPose(manner, 1)).axis -
+          wrap180(toDegrees(placeComparable(quarterPose(manner, 1)).axis -
               placeComparable(quarterPose(manner, 0)).axis)),
         ),
       )

@@ -30,23 +30,51 @@ type
   Position* = tuple[wind: Turns, name, note: string]
     ## Define one place on chain: how far it is wound, and how page says so.
 
+  Place* = tuple[axis, facing: int]
+    ## Define place of picture as key: bearing of follow from lead, and follow's facing against
+    ##   lead's, each in units of `SCALE_KEY` to degree, so two places compare exactly.
 
-func onQuarter(degrees: float): Option[int] =
-  ## Get bearing as whole quarters clockwise, none where it falls between.
-  let quarters = floorMod(degrees, 360.0) / 90.0
-  if abs(quarters - round(quarters)) < 1e-6: some(int(round(quarters)) mod 4)
+
+const SCALE_KEY = 10^TOLERANCE_PLACES
+  ## Count units of place key in one degree: last decimal place tolerance keeps (Article IV.5).
+  ##   Key of place is coarser of this and six places `pose.relative` rounds to.
+
+# Validate that key of place holds whole round in `int`.
+#   360 units of 10^16 is 3.6e18, under 2^63; 17 places overflow.
+static:
+  doAssert TOLERANCE_PLACES <= 16,
+    &"Key of place holds whole round up to 16 places; got `{TOLERANCE_PLACES}`."
+
+
+func toDegrees*(units: int): Degrees = Degrees(float(units) / float(SCALE_KEY))
+  ## Read units of place key as degrees.
+
+
+func placeComparable*(pose: Pose): Place =
+  ## Get place of picture as key, at tolerance, so two places compare exactly.
+  ##   `relative` can hand back 360 where another hands back 0, so each is brought into round.
+  let relation = relative(pose)
+  (floorMod(int(round(relation.axis * float(SCALE_KEY))), 360 * SCALE_KEY),
+   floorMod(int(round(relation.facing * float(SCALE_KEY))), 360 * SCALE_KEY))
+
+
+func onQuarter(units: int): Option[int] =
+  ## Get bearing of place key as whole quarters clockwise, none where it falls between.
+  ##   Exact, since key is rounded to tolerance (`placeComparable`).
+  let quarter = 90 * SCALE_KEY
+  if floorMod(units, quarter) == 0: some(floorMod(units, 4 * quarter) div quarter)
   else: none(int)
 
 
 func facingDrawn*(pose: Pose): Option[Facing] =
   ## Name facing drawn pose stands in, read off where each dancer sees other.
-  ##   `relative` holds follow's place and facing against lead.  Follow sees
-  ##     lead back across that axis: half turn round, less follow's own facing.
+  ##   Place holds follow's bearing and facing against lead.  Follow sees lead back across that
+  ##     axis: half turn round, less follow's own facing.
   ##   None between quarters, where dancer sees other at no one side.
   let
-    relation = relative(pose)
-    lead = onQuarter(relation.axis)
-    follow = onQuarter(relation.axis + 180.0 - relation.facing)
+    place = placeComparable(pose)
+    lead = onQuarter(place.axis)
+    follow = onQuarter(place.axis + 180 * SCALE_KEY - place.facing)
   if lead.isNone or follow.isNone: none(Facing)
   else: some(facing([Seen(lead.get), Seen(follow.get)]))
 
@@ -159,15 +187,6 @@ func quarterPose*(manner: Manner, quarter: int): Pose =
     on = Anchor.Lead,
   )
   result.ring = none(Ring)
-
-
-func placeComparable*(pose: Pose): tuple[axis, facing: float] =
-  ## Get position as pair of numbers that compare cleanly.
-  ##   `relative` can hand back 360 where another hands back 0, and
-  ##     negative zero where another hands back positive one, so both are
-  ##     brought into round before anything is compared.
-  let relation = relative(pose)
-  (floorMod(relation.axis, 360.0), floorMod(relation.facing, 360.0))
 
 
 func singleTurnParts*(): Parts =
