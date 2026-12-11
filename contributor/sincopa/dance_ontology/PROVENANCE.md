@@ -2503,9 +2503,9 @@ time that the ring saves is unmeasured.
 Verified 2026-12-11 by a probe outside the tree, built by Nim 2.4.0 with `-d:danger` on x86-64. It
 planned eight paths with the ring and with lists, and their 7788 values give one 64-bit digest. The
 paths cover one chain, four styles, and turns at crown and torso. They do not cover a reset of the
-ring, another hold, the band at the neck, or a couple stood away. Verified by the record of 2026-12-11 too. Each
-recording in JSON equals its copy at `64fef8d8c`, before the ring, once each line that holds
-`"stamp"` is dropped.
+ring, another hold, the band at the neck, or a couple stood away. The record of 2026-12-11 verifies
+it too. Each recording in JSON equals its copy at `64fef8d8c`, before the ring, once each line that
+holds `"stamp"` is dropped.
 
 ## Planned grip
 
@@ -3394,9 +3394,10 @@ of it (Article IX.11).
 
 **A law that reads a private part of the engine reaches it from the suite (Article I.6).**
 `partedAt` of `test_rigid.nim` reads how far each joint of an arm has parted. The joints are private
-to `rigid`, since only `build` makes them, so the suite reaches `Couple`, `Figure` and `ArmRig`
+to `rigid`, since only `build` makes them. So the suite reaches `Couple`, `Figure` and `ArmRig`
 through `privateAccess`, and the doc of each type names that reach. Cost: a change to those fields
-breaks the build of the suite and not of the library, so a rename in `rigid` must run the suite.
+breaks the build of the suite, and not the build of the library. So a rename in `rigid` must run the
+suite.
 
 The `=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places`
 sets the count of places, and the default is 9.
