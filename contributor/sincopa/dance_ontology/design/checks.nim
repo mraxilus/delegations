@@ -154,7 +154,7 @@ proc checkFrame*() =
       if settleHold(some level, some modifier).isNone:
         continue
       for single in SINGLES:
-        let arm = if single.holds[Arm.Left].isSome: Arm.Left else: Arm.Right
+        let arm = single.holds.armHeld
         for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
           let
             put = settled(
@@ -451,7 +451,7 @@ proc checkRules*() =
       continue
     for single in SINGLES:
       let
-        arm = if single.holds[Arm.Left].isSome: Arm.Left else: Arm.Right
+        arm = single.holds.armHeld
         levels = said(some landing.level, arm)
         modifiers = said(some landing.modifier, arm)
       for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
@@ -509,7 +509,7 @@ proc checkRules*() =
     short_freed = 0
     short_seen: HashSet[int]
   for single in SINGLES:
-    let arm = if single.holds[Arm.Left].isSome: Arm.Left else: Arm.Right
+    let arm = single.holds.armHeld
     for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
       let
         pose = canonicalise(spinAbout(rest(), Dancer.Follow, turn))
@@ -546,7 +546,7 @@ proc checkRules*() =
   for landing in landings:
     for single in SINGLES:
       let
-        arm = if single.holds[Arm.Left].isSome: Arm.Left else: Arm.Right
+        arm = single.holds.armHeld
         levels = said(some landing.level, arm)
         modifiers = said(some landing.modifier, arm)
       for degree in 0..359:

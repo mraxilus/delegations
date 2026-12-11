@@ -169,9 +169,14 @@ const LUT_ROUND_BY_MANNER*: array[Manner, Round] = [
   ##     turn however it is danced, and manners can be equated.
 
 
+func armHeld*(holds: Holds): Arm =
+  ## Name arm of lead single hold joins: left where left holds, right otherwise.
+  if holds[Arm.Left].isSome: Arm.Left else: Arm.Right
+
+
 func levelsFor*(holds: Holds): Levels =
   ## Say above on whichever single arm is holding.
-  if holds[Arm.Left].isSome: ABOVE_ONE else: ABOVE_OTHER
+  if holds.armHeld == Arm.Left: ABOVE_ONE else: ABOVE_OTHER
 
 
 func quarterPose*(manner: Manner, quarter: int): Pose =
