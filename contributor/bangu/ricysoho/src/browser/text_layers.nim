@@ -1150,12 +1150,16 @@ proc labeledRoot(model: Model, lookups: Lookups, texts: var Texts, root: int): s
   ##   .i pa linji poi ponse lo kunti selci'a cu jarco le klesi be vo'a
   ##   .i ro stuzi .e ro selbri .e ro sumti pe pa bridi cu zvati pa tricu po'o
   ##   .i se ki'u bo pa tricu cu ponse le selci'a poi mintu le selci'a pe le se ciska be ro tricu
+  ##   .i le pu selci'a be ro linji pe le tricu cu se vimcu pu lo nu ciska to `redrawnUnits` toi
   result = @[root]
   var k = 0
   while k < result.len:
     result.add lookups.kids[result[k]]
     inc k
   result.sort
+  for bar in result:
+    (texts.places[bar], texts.rest[bar]) = (cstring(""), cstring(""))
+    (texts.chosen[bar], texts.spellings[bar]) = (cstring(""), none(Spelling))
   model.placeNames(lookups, texts, root, result)
   if not IS_MEANING: return
 
@@ -2576,6 +2580,22 @@ proc unloaded(view: View, u: int) =
     if view.pieces[k].len > 0: view.pieces[k].keepItIf(it.isConnected.to(bool))
 
 
+proc rebuilt(view: View, u: int) =
+  ## pixra le pagbu `u` noi se pixra gi'e basti le pu pixra be ri
+  ##   .i ro tanxe .e ro cmene pe le pu pixra cu se vimcu
+  ##   .i le cuxna cu stali le stuzi be vo'a ne'i le selci'a
+  let keep = view.elements[u].caretIn
+  view.fills.keepItIf(it.unit != u)
+  view.labels.keepItIf(it.unit != u)
+  view.labeled(u)
+  view.swapped(u, view.model.columns(view.lookups.chains, view.texts, view.units[u], u,
+      u == view.units.high))
+  view.is_built[u] = false
+  for k in 0..<view.pieces.len:
+    if view.pieces[k].len > 0: view.pieces[k].keepItIf(it.isConnected.to(bool))
+  caretKept(keep)
+
+
 proc unitAt(view: View, word: int): int =
   ## le pagbu poi vasru le valsi `word`
   var (a, b) = (0, view.units.high)
@@ -3185,6 +3205,19 @@ proc paused() =
     if not CURRENT.is_moved: CURRENT.tallied, PAUSE_OPEN)
 
 
+proc drawnAround(model: Model, keep: Option[(int, int, bool)]) =
+  ## jarco le se tcidu bu'u lo bartu be le selci'a ba lo nu pixra gi'e punji le cuxna
+  ##   .i ri jarco lo du'u le selci'a cu kunti .e le srera .e le mupli poi se cuxna
+  EDITOR.toggled("empty", model.text.lengthUnits == 0)
+  if not model.is_moved: model.status
+  for button in DOCUMENT_PAGE.queryAll("[data-sample]"):
+    button.attribute("aria-pressed", if button.attributeOf("data-sample") == model.text:
+        cstring("true") else: cstring("false"))
+  if keep.isSome and DOCUMENT_PAGE.activeElement == EDITOR:
+    let (a, f, is_early) = keep.get
+    selected(a, f, is_early)
+
+
 proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
   ## pixra le se tcidu gi'e punji le cuxna fi le stuzi poi pu zvati
   ##   .i ro nu pixra poi denpa cu se vimcu
@@ -3204,14 +3237,107 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
     DRAWING.watcher_near.unobserved
     DRAWING.watcher_far.unobserved
   DRAWING = EDITOR.viewed(model, DRAWING)
-  EDITOR.toggled("empty", model.text.lengthUnits == 0)
-  if not model.is_moved: model.status
-  for button in DOCUMENT_PAGE.queryAll("[data-sample]"):
-    button.attribute("aria-pressed", if button.attributeOf("data-sample") == model.text:
-        cstring("true") else: cstring("false"))
-  if keep.isSome and DOCUMENT_PAGE.activeElement == EDITOR:
-    let (a, f, is_early) = keep.get
-    selected(a, f, is_early)
+  model.drawnAround(keep)
+
+
+func isSameWord(a: Word, base_a: int, b: Word, base_b: int): bool =
+  ## jdice lo du'u re valsi cu mintu va'o le stuzi be le pagbu be ri to `redrawnUnits` toi
+  a.s - base_a == b.s - base_b and a.e - base_a == b.e - base_b and a.group == b.group and
+      a.gloss == b.gloss and a.text == b.text and a.spoken == b.spoken and
+      a.refusal == b.refusal and a.detail == b.detail and (a.sign_s < 0) == (b.sign_s < 0) and
+      (a.sign_s < 0 or (a.sign_s - base_a == b.sign_s - base_b and
+      a.sign_e - base_a == b.sign_e - base_b))
+
+
+func wordFrom(model: Model, at: int): int =
+  ## le stuna'u be le pamoi valsi poi le stuzi be ke'a cu na mleca `at`
+  ##   .i le klani be ro valsi va'o lo nu no valsi cu go'i
+  result = model.words.len
+  for i in 0..<model.words.len:
+    if model.words[i].s >= at: return i
+
+
+proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
+  ## pixra ro pagbu poi cenba ne'i le pixra poi ca zvati gi'e dunda `true` to `#1277` toi
+  ##   .i ro drata pagbu cu stali le dacti .e le cmene be vo'a
+  ##   .i le selci'a pe `model` cu du `CURRENT.text`
+  ##   .i ki'u bo le stuzi pe ro pagbu cu mintu le selci'a to `textPatched` toi
+  ##   .i dunda `false` va'o lo nu le klani be lo valsi .a lo linji .a lo stuzi .a lo pagbu cu cenba
+  ##   .i ji'a dunda `false` va'o lo nu pa linji cu cenba .a lo nu pa valsi .a pa linji cu se cuxna
+  ##   .i ki'u bo `drawn` cu pixra ro da
+  if IS_COMPOSING or DRAWING.isNil or DRAWING.is_whole or DRAWING.clicked.isSome or
+      model.text != CURRENT.text: return false
+  let view = DRAWING
+  template old: untyped = view.model
+  if model.words.len != old.words.len or model.bars.len != old.bars.len or
+      model.places.len != old.places.len or model.converted.len != old.converted.len or
+      model.rows != old.rows or model.is_placed != old.is_placed or
+      model.is_open != old.is_open or (model.stop < 0) != (old.stop < 0) or
+      (model.opened < 0) != (old.opened < 0): return false
+  for k in 0..<model.bars.len:
+    if model.bars[k] != old.bars[k]: return false
+  for k in 0..<model.places.len:
+    if model.places[k] != old.places[k]: return false
+  for k in 0..<model.converted.len:
+    if model.converted[k] != old.converted[k]: return false
+  let units = model.unitsOf
+  if units.len != view.units.len: return false
+  for u in 0..<units.len:
+    if units[u].first != view.units[u].first or units[u].last != view.units[u].last: return false
+
+  # pa pagbu cu cenba va'o lo nu le selci'a .a pa valsi pe ke'a cu cenba
+  #   .i ji'a va'o lo nu ri vasru pa valsi poi le gerna cu sisti ja kalri bu'u ke'a
+  #   .i ro pagbu poi zvati lo valsi poi le gerna cu sisti bu'u ke'a cu cenba ji'a
+  var is_dirty = newSeq[bool](units.len)
+  let (low, high, _) = diff(old.text, model.text)
+  for u in 0..<units.len:
+    if old.text != model.text and view.units[u].s <= high and view.units[u].e >= low:
+      is_dirty[u] = true
+    for i in units[u].first .. units[u].last:
+      if not isSameWord(old.words[i], view.units[u].s, model.words[i], units[u].s):
+        is_dirty[u] = true
+        break
+  var (stop_low, stop_high) = (model.words.len, -1)
+  for (found, at) in [(old.wordFrom(old.stop), old.stop), (model.wordFrom(model.stop), model.stop),
+      (old.wordFrom(old.opened), old.opened), (model.wordFrom(model.opened), model.opened)]:
+    if at < 0: continue
+    (stop_low, stop_high) = (min(stop_low, found), max(stop_high, found))
+  if stop_high >= 0:
+    for u in view.unitAt(min(stop_low, model.words.high)) ..
+        view.unitAt(min(stop_high, model.words.high)): is_dirty[u] = true
+
+  # ro tricu pe pa pagbu poi cenba cu se ciska gi'e cenba ro pagbu be vo'a
+  var is_unrooted = newSeq[bool](model.bars.len)
+  for u in 0..<units.len:
+    if not is_dirty[u]: continue
+    for i in units[u].first .. units[u].last:
+      for bar in view.lookups.chains[i]: is_unrooted[view.lookups.lut_root_by_bar[bar]] = true
+  for root in 0..<model.bars.len:
+    if not is_unrooted[root]: continue
+    view.is_rooted[root] = false
+    for u in view.unitAt(model.bars[root].first) .. view.unitAt(model.bars[root].last):
+      is_dirty[u] = true
+  view.always.keepItIf(not is_unrooted[view.lookups.lut_root_by_bar[it]])
+
+  # le pixra cu cenba ro pagbu poi cenba gi'e cmene ri
+  #   .i ro da poi lo cnino pixra cu vimcu ke'a cu se vimcu ji'a to `drawn` toi
+  (IS_DRAW_PENDING, ANSWER_PENDING) = (false, none(Model))
+  unlater(TIMER_DRAW)
+  CURRENT = model
+  view.model = model
+  view.units = units
+  if view.hovered.isSome:
+    view.hovered = none(Key)
+    view.marked(none(Key))
+  view.carded(none(Key))
+  var drawn_units: seq[int]
+  for u in 0..<units.len:
+    if not is_dirty[u] or not view.is_loaded[u]: continue
+    view.rebuilt(u)
+    drawn_units.add u
+  view.shownUnits(drawn_units)
+  model.drawnAround(keep)
+  true
 
 
 proc asked(text: cstring)
@@ -3295,7 +3421,8 @@ proc drawnPending*() =
     unlater(TIMER_DRAW)
     took(answer)
     return
-  drawn(modelPending(), selectionOffsets())
+  let (keep, model) = (selectionOffsets(), modelPending())
+  if not model.redrawnUnits(keep): drawn(model, keep)
 
 
 proc drawnLater() =
@@ -3440,8 +3567,10 @@ proc took(model: Model) =
     # pa se tcidu pe le mintu selci'a cu ralte le se cuxna mu'u lo nu tcidu fi `NIF` mu'i le tricu
     #   .i le se tcidu pe pa muvdu selci'a cu cenba lo stuna'u
     #   .i se ki'u bo ri ralte no da
-    let key = if DRAWING.isNil or CURRENT.is_moved: none(Key) else: DRAWING.clicked
-    drawn(model, selectionOffsets())
+    let
+      key = if DRAWING.isNil or CURRENT.is_moved: none(Key) else: DRAWING.clicked
+      keep = selectionOffsets()
+    if not model.redrawnUnits(keep): drawn(model, keep)
     if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
     if IS_NIF_WANTED and model.nif.lengthUnits > 0:
       IS_NIF_WANTED = false
