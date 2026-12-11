@@ -55,15 +55,12 @@ const
     ##   Build dresses every page under `build/`, and not only pages it wrote, so
     ##     page earlier run left there arrives already dressed.  Marked block is
     ##     what lets dressing take old one out before it puts new one in.
-  SERIF* = "\"Noto Serif\", \"Noto Sans Math\", \"Commit Mono\", Georgia, " &
-      "\"Times New Roman\", serif"
+  SERIF* = "\"Noto Serif\", \"Noto Sans Math\", \"Commit Mono\", serif"
     ## Set titles.  Fallback is only for font face that failed to load, never for one absent.
     ##   Noto Sans Math draws arrows, and Commit Mono marks such as `✓` that both lack.
-  SANS_SERIF* = "\"Noto Sans\", \"Noto Sans Math\", \"Commit Mono\", ui-sans-serif, " &
-      "system-ui, sans-serif"
+  SANS_SERIF* = "\"Noto Sans\", \"Noto Sans Math\", \"Commit Mono\", sans-serif"
     ## Set body text, with same two font families after it as titles.
-  MONOSPACE* = "\"Commit Mono\", \"Noto Sans Math\", ui-monospace, SFMono-Regular, " &
-      "Menlo, monospace"
+  MONOSPACE* = "\"Commit Mono\", \"Noto Sans Math\", monospace"
     ## Set code, data and figures, with Noto Sans Math for `⇄`, which Commit Mono lacks.
 
 
