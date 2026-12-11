@@ -511,7 +511,7 @@ figures while it measured lines of its own.
 **To dress a page twice gives the same bytes as to dress it once.** `dress()` walks every page under
 `build/app` and `build/design`, and not only the pages of the run. So a page that the run did not
 write is dressed again. `fontFaceStyle` marks its block `<style data-font-faces>`, and
-`withFontFaces` removes an earlier block before it adds the new one. Rejected: to skip a dressed
+`dressPage` removes an earlier block before it adds the new one. Rejected: to skip a dressed
 page, which keeps old font faces after a font face changes.
 
 Verified by `suites/test_font_faces.nim`, test "dressing is not doubled where it runs twice", which
@@ -1882,10 +1882,10 @@ crossing. Verified by `suites/test_asks.nim`: the law of the crossed still above
 C05 where the search keeps any pose. It fails on A16 and A17 where they name no arm, and so does
 the law that one picture is one question.
 
-The page counts turns clockwise seen from above, and the simulation anticlockwise. `asked` flips
-every twist in one place, before the simulation answers, for every card and not for the chains
-alone. Verified by `suites/test_asks.nim`: one picture is one question whichever section
-draws it, A16 being C05 and A17 C03, red first.
+The page counts turns clockwise seen from above, and the simulation anticlockwise.
+`toTurnsSimulation` flips every twist in one place, before the simulation answers, for every card
+and not for the chains alone. Verified by `suites/test_asks.nim`: one picture is one question
+whichever section draws it, A16 being C05 and A17 C03, red first.
 
 The questions are answered on every core at once. Each worker lists the questions for itself and
 builds its own worlds. The engine keeps its worlds in one table that it neither locks nor guards, so
@@ -2679,12 +2679,12 @@ simulation.
 The name of the work is spelt once, as `WORK` in `tools/title.nim` (Article II.1).
 `design/page.nim` and `tools/bundle.nim` put it in front of the name of each page, with a space
 and no dash.
-The heading of each page shows the same title. The workbench takes it from `page.titled`, and the
+The heading of each page shows the same title. The workbench takes it from `page.toTitle`, and the
 Explorer takes it from `WORK` in `app/app.nim`.
 
 `tests/suites/test_marks.nim` asserts that each page it builds carries the name of the work, then
 its own name. It asserts it against the constant, rather than against a repeated literal.
-**Verified** on 2026-10-21: a dash put back into `page.titled` reddens that suite.
+**Verified** on 2026-10-21: a dash put back into `page.toTitle` reddens that suite.
 
 Every title reads in title case. `tests/suites/test_marks.nim` holds each page of the workbench to
 it. It reads the title that the page was written with, rather than a list. It reads the title of
@@ -2810,7 +2810,7 @@ a fragment declares no charset, so the browser guesses one from the bytes before
 non-ASCII byte. The font face block is 5,655,720 bytes of ASCII. Behind it, Chromium 141 reads an
 undeclared page as windows-1250.
 
-So `withFontFaces` puts `<meta charset="utf-8">` first in a page that declares none. Verified by
+So `dressPage` puts `<meta charset="utf-8">` first in a page that declares none. Verified by
 `suites/test_font_faces.nim`, and by hand in Chromium 141 on 2026-10-02: every page read as UTF-8.
 
 **Each Noto font face ships whole, as the TrueType of its own release.** Noto was chosen so that no
@@ -3855,9 +3855,9 @@ count of turns in a slot of metres or radians fails at build time, and so does e
 them.
 
 `rigid.wound` and `rigid.awayFrom` each read the twist as turns once, in their own bodies, through
-`toTurns`. `asks.asked` makes a wind of the page into the turn that the simulation is asked, and
-changes its sign alone. The engine takes a spin in radians, so `rigid.turn` reads the wind there,
-through `toRadians` (Radians of the simulation).
+`toTurns`. `asks.toTurnsSimulation` makes a wind of the page into the turn that the simulation is
+asked, and changes its sign alone. The engine takes a spin in radians, so `rigid.turn` reads the
+wind there, through `toRadians` (Radians of the simulation).
 
 Each operation that the simulation uses is granted, with its reason in its doc. `+=` steps a walk
 on, and division by a number halves a stride. `min` and `max` bound a stride and a carry. `min`
