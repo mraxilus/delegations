@@ -2064,8 +2064,7 @@ func freedom(joint_range: Range, value: Radians, as_both_ends: bool): float =
   ##   Not `margin`: margin counts stop with no ease as costing nothing to lean
   ##     on, so straight elbow reads infinitely comfortable.  Choosing where to
   ##     stand asks what arm is free to do, and straight elbow cannot straighten
-  ##     further however painless it is, so both ends count here.  `limb.room`
-  ##     draws same distinction, for same reason.
+  ##     further however painless it is, so both ends count here.
   let
     ease_lower = if joint_range.ease_lower > Radians(0.0): joint_range.ease_lower
                  else: joint_range.ease_upper
@@ -2275,19 +2274,6 @@ proc gives*(couple: Couple): Stop =
 
 
 #[ Pose Strain ]#
-
-proc collarAngles*(couple: Couple, who: Body, arm: Arm): array[Collar, Radians] =
-  ## Get what one collarbone's two hinges read, in rig's stated sense.
-  ##   Protraction and elevation are positive.
-  for k in Collar:
-    result[k] = collarSign(arm, k) * asWorld(engine.angleOf(couple.who[who].arm[arm].swing[k]))
-
-proc girdleOff*(couple: Couple, who: Body, arm: Arm): Metres =
-  ## Measure how far one shoulder joint sits from where tape puts it on chest.
-  Metres(distance(
-    couple.armPoseNow(who, arm).shoulder,
-    shoulder(couple.rig, couple.chestStance(who), arm),
-  ))
 
 proc strainWorst*(couple: Couple): Strain =
   ## Find how near couple's pose is to any end, and where: worst of every joint of

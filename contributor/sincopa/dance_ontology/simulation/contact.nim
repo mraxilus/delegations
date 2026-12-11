@@ -84,16 +84,6 @@ func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): Metres =
           ) / near.distance
   k * (Metres(near.distance) - part_shape.half_breadth)
 
-func partGap*(rig: Rig; axes: Axes; part: Part; a, b: Vector): Metres =
-  ## Measure same clearance, with part's shape worked out here.
-  let shape = PartShape(
-    half_breadth: halfBreadth(rig, part),
-    flat: rig.flat[part],
-    bottom: bottom(rig, part) - rig.limb,
-    top: rig.top[part] + rig.limb,
-  )
-  partGap(axes, shape, a, b)
-
 
 func bodyGap*(rig: Rig; shape: BodyShape; a, b: Vector; is_own: bool): Touch =
   ## Find least clearance of link `a`-`b` from one body's three parts.

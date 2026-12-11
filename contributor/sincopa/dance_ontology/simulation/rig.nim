@@ -342,9 +342,3 @@ func margin*(range: Range, value: Radians): float =
           elif from_upper < Radians(0.0): from_upper / unit_upper
           else: Inf
   min(margin_lower, margin_upper)
-
-func eased*(range: Range, value: Radians): float =
-  ## Measure distance from joint's neutral, as fraction of way to
-  ##   farther end: smooth cost `limb.comfort` sums, which nothing calls.
-  let width = max(range.upper - range.neutral, range.neutral - range.lower)
-  (value - range.neutral) / width

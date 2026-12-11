@@ -224,15 +224,6 @@ func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y
     near_y = lower_y + piece_y * t
   (sqrt(near_x * near_x + near_y * near_y), near_x, near_y)
 
-func axisGap*(a, b: Vector; centre_x, centre_y, bottom, top: float): float =
-  ## Apply `axisNear` about axis through (`centre_x`, `centre_y`), distance alone.
-  axisNear(
-    (a.x - centre_x, a.y - centre_y, a.z),
-    (b.x - centre_x, b.y - centre_y, b.z),
-    bottom,
-    top,
-  ).distance
-
 
 # Polylines: how far one winds on itself, and how far it runs in plan.
 func linkedBy(a, b, c, d: Vector): float =

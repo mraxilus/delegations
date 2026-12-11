@@ -137,24 +137,6 @@ type
     ## Define contact points of one touching pair, one to four of them.
     points* {.importc.}: array[4, TouchPoint]
     point_count* {.importc: "pointCount".}: cint
-  WeldDefinition* {.bycopy, importc: "b3WeldJointDef".} = object
-    ## Define joint holding two bodies as one, or as one on spring.
-    base* {.importc.}: JointDefinition
-    linear_hertz* {.importc: "linearHertz".}: cfloat  ## Set linear hertz; nought is rigid.
-    angular_hertz* {.importc: "angularHertz".}: cfloat
-    linear_damping_ratio* {.importc: "linearDampingRatio".}: cfloat
-    angular_damping_ratio* {.importc: "angularDampingRatio".}: cfloat
-  DistanceDefinition* {.bycopy, importc: "b3DistanceJointDef".} = object
-    ## Define joint holding two points within some distance of each other.
-    base* {.importc.}: JointDefinition
-    length* {.importc.}: cfloat
-    should_spring* {.importc: "enableSpring".}: bool
-      ## Tell whether joint springs; off, joint is rigid rod and limit is ignored.
-    hertz* {.importc.}: cfloat  ## Set hertz; nought with spring on is rope: free to its limit.
-    damping_ratio* {.importc: "dampingRatio".}: cfloat
-    should_limit* {.importc: "enableLimit".}: bool
-    min_length* {.importc: "minLength".}: cfloat
-    max_length* {.importc: "maxLength".}: cfloat
   Touch* {.bycopy, importc: "b3ContactData".} = object
     ## Define one pair of shapes engine found touching.
     shape_id_a* {.importc: "shapeIdA".}: ShapeId
@@ -186,17 +168,8 @@ proc defaultHinge*(): HingeDefinition {.importc: "b3DefaultRevoluteJointDef".}
 proc createHinge*(
   world: WorldId, definition: ptr HingeDefinition
 ): JointId {.importc: "b3CreateRevoluteJoint".}
-proc defaultWeld*(): WeldDefinition {.importc: "b3DefaultWeldJointDef".}
-proc defaultDistance*(): DistanceDefinition {.importc: "b3DefaultDistanceJointDef".}
-proc createDistance*(
-  world: WorldId, definition: ptr DistanceDefinition
-): JointId {.importc: "b3CreateDistanceJoint".}
-proc createWeld*(
-  world: WorldId, definition: ptr WeldDefinition
-): JointId {.importc: "b3CreateWeldJoint".}
 proc angleOf*(joint: JointId): cfloat {.importc: "b3RevoluteJoint_GetAngle".}
 proc destroyWorld*(world: WorldId) {.importc: "b3DestroyWorld".}
-proc turnOf*(body: BodyId): Quaternion {.importc: "b3Body_GetRotation".}
 proc place*(body: BodyId, at: Position, turn: Quaternion) {.importc: "b3Body_SetTransform".}
 proc setDrift*(body: BodyId, drift: Vector) {.importc: "b3Body_SetLinearVelocity".}
 proc driftOf*(body: BodyId): Vector {.importc: "b3Body_GetLinearVelocity".}
@@ -208,7 +181,6 @@ proc touches*(body: BodyId, into: ptr Touch, room: cint): cint {.importc: "b3Bod
 proc partedBy*(joint: JointId): cfloat {.importc: "b3Joint_GetLinearSeparation".}
 proc coneAngleOf*(joint: JointId): cfloat {.importc: "b3SphericalJoint_GetConeAngle".}
 proc twistAngleOf*(joint: JointId): cfloat {.importc: "b3SphericalJoint_GetTwistAngle".}
-proc push*(body: BodyId, force: Vector, should_wake: bool) {.importc: "b3Body_ApplyForceToCenter".}
 proc twistBy*(body: BodyId, torque: Vector, should_wake: bool) {.importc: "b3Body_ApplyTorque".}
 proc aimBall*(joint: JointId, target: Quaternion) {.importc: "b3SphericalJoint_SetTargetRotation".}
 proc stiffenBall*(joint: JointId, hertz: cfloat) {.importc: "b3SphericalJoint_SetSpringHertz".}
