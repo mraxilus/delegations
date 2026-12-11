@@ -73,19 +73,20 @@ const
 #[ Tempo ]#
 
 const
-  FOLD_SPREAD* = 60  ## Set budget for starting one way folding after another, in milliseconds.
-  FOLD_LAG* = 50  ## Set how far behind its own leaf branch begins to fold.
-  FOLD_LEAF* = 120  ## Set time of folding one leaf away: leaf growing, run backwards.
-  FOLD_BRANCH* = 110  ## Set time of folding one branch back into middle: branch growing,
+  FOLD_SPREAD* = 60'ms  ## Set budget for starting one way folding after another.
+  FOLD_LAG* = 50'ms  ## Set how far behind its own leaf branch begins to fold.
+  FOLD_LEAF* = 120'ms  ## Set time of folding one leaf away: leaf growing, run backwards.
+  FOLD_BRANCH* = 110'ms  ## Set time of folding one branch back into middle: branch growing,
                       ##   run backwards.
-  SHRINK_TIME* = 140  ## Set time of shrinking away frame left behind, once mark has left it.
-  CENTRE_TIME* = 340  ## Set time of recentring drawing on frame reached, which is now all there is.
-  GROW_DELAY* = 50  ## Wait after drawing is replaced before first new way grows.
-  GROW_SPREAD* = 90  ## Set budget for starting one way growing after another.
-  LEAF_DELAY* = 100
+  SHRINK_TIME* = 140'ms  ## Set time of shrinking away frame left behind, once mark has left it.
+  CENTRE_TIME* = 340'ms
+    ## Set time of recentring drawing on frame reached, which is now all there is.
+  GROW_DELAY* = 50'ms  ## Wait after drawing is replaced before first new way grows.
+  GROW_SPREAD* = 90'ms  ## Set budget for starting one way growing after another.
+  LEAF_DELAY* = 100'ms
     ## Wait between branch growing and its own leaf, which is what makes
     ##   drawing read as branches first and leaves after rather than as one bloom.
-  GROW_TIME* = 170  ## Set time of growing one branch, or one leaf once its branch has arrived.
+  GROW_TIME* = 170'ms  ## Set time of growing one branch, or one leaf once its branch has arrived.
 
 
 const CLOSE_TEMPO* = Tempo(
@@ -95,7 +96,7 @@ const CLOSE_TEMPO* = Tempo(
   ##     frame reached have to be built afterwards, so mark sets off
   ##     late and drawing is still working long after it has arrived.
   pass_at: FOLD_SPREAD + FOLD_LAG + FOLD_BRANCH,
-  pass: 200,
+  pass: 200'ms,
   settle: SHRINK_TIME + CENTRE_TIME + SEAM_MARGIN,
   grown: GROW_DELAY + GROW_SPREAD + LEAF_DELAY + GROW_TIME,
 )

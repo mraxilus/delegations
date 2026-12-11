@@ -904,17 +904,17 @@ proc dance(key: string) =
     arrive(target.get)
     MOTION_NOW = Motion.Arriving
     FRAME_TAKEN = none(Frame)
-    render(), tempo.leaveTime)
+    render(), int(tempo.leaveTime))
 
   discard setTimeout(proc () =
     if GENERATION != mine:
       return
-    leadOn(), tempo.leadOnTime)
+    leadOn(), int(tempo.leadOnTime))
 
   discard setTimeout(proc () =
     if GENERATION != mine:
       return
-    MOTION_NOW = Motion.Still, tempo.moveTime)
+    MOTION_NOW = Motion.Still, int(tempo.moveTime))
 
 
 proc danceCompound(key: string) =

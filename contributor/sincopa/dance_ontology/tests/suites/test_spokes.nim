@@ -138,8 +138,8 @@ suite "Internal: The moving":
     # Animation's clock starts frame or two after page asks for
     # phase, so anything timed to end exactly on time in fact ends late and is
     # cut off wherever it had got to.  That is what seam looks like.
-    check SEAM_MARGIN > 0
-    check CENTRE_AT + CENTRE_TIME <= CLOSE_TEMPO.leaveTime - SEAM_MARGIN
+    check SEAM_MARGIN > 0'ms
+    check CENTRE_AT + CENTRE_TIME + SEAM_MARGIN <= CLOSE_TEMPO.leaveTime
     check CLOSE_TEMPO.moveTime > CLOSE_TEMPO.leaveTime
     check CLOSE_TEMPO.leadOnTime >= CLOSE_TEMPO.moveTime
 
@@ -189,8 +189,8 @@ suite "Internal: The moving":
     check WIDE_TEMPO.moveTime < CLOSE_TEMPO.moveTime
     # Nothing is built or torn down on map, so mark leaves at once and
     # nothing is left running once it lands.
-    check WIDE_TEMPO.pass_at == 0
-    check WIDE_TEMPO.grown == 0
+    check WIDE_TEMPO.pass_at == 0'ms
+    check WIDE_TEMPO.grown == 0'ms
     check WIDE_TEMPO.settle == SEAM_MARGIN
     # Both declare same two times to their style sheets, in same words.
     check passStyle(WIDE_TEMPO).contains("--pass: ")

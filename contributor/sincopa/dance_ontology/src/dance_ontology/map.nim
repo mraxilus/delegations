@@ -599,10 +599,10 @@ const WIDE_TEMPO* = Tempo(
   ##     mark goes, what is within reach of it changes as it goes, and
   ##     drawing has finished.  Made to wait out close drawing's clauses
   ##     it would only look stuck.
-  pass_at: 0,
-  pass: 260,
+  pass_at: 0'ms,
+  pass: 260'ms,
   settle: SEAM_MARGIN,
-  grown: 0,
+  grown: 0'ms,
 )
 
 

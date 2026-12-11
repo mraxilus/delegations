@@ -29,24 +29,32 @@
 ##     Cost of swapping only at seam: page holds old drawing through whole
 ##       telling, however long that takes.  Accepted -- swap made there
 ##       cannot be seen, which is why it is made there and nowhere else.
+##   Every time is span in milliseconds, of its own type (Article IV.2), counted from move
+##     being asked for or from clause before it; no time here is reading of clock.
+##     Plain count beside it, as pixel or order of spoke, is refused where span is meant.
+##     Cost: browser takes plain count, so page converts each span it hands to timer.
 
 {.experimental: "strictFuncs".}
+
+import std/strutils
 
 
 
 #[ Phases ]#
 
 type
+  Milliseconds* = distinct int  ## Define span of time drawing takes, in milliseconds.
+
   Motion* {.pure.} = enum  ## Define what drawing is doing at one instant.
     Still,  ## Hold still: nothing is moving; drawing shows frame couple hold.
     Leaving,  ## Mark move as chosen, with drawing telling whole of it.
     Arriving  ## Hold frame reached, and grow its own ways.
 
   Tempo* = object  ## Define when drawing moves, and for how long.
-    pass_at*: int  ## Hold when mark leaves frame held, from move being asked for.
-    pass*: int  ## Hold how long mark takes to reach frame chosen.
-    settle*: int  ## Hold how long after that before drawing may be replaced.
-    grown*: int  ## Hold how long after *that* before drawing has finished moving.
+    pass_at*: Milliseconds  ## Hold when mark leaves frame held, from move being asked for.
+    pass*: Milliseconds  ## Hold how long mark takes to reach frame chosen.
+    settle*: Milliseconds  ## Hold how long after that before drawing may be replaced.
+    grown*: Milliseconds  ## Hold how long after *that* before drawing has finished moving.
 
 
 func phase*(motion: Motion): string =
@@ -60,15 +68,32 @@ func phase*(motion: Motion): string =
 
 #[ Tempo ]#
 
-func leaveTime*(tempo: Tempo): int = tempo.pass_at + tempo.pass + tempo.settle
+func `'ms`*(digits: string): Milliseconds {.compileTime.} =
+  ## Read literal span, as `60'ms`.
+  Milliseconds(parseInt(digits))
+
+
+func `+`*(a, b: Milliseconds): Milliseconds {.borrow.}
+  ## Add two spans, since clause starts once clauses before it have run.
+func `<`*(a, b: Milliseconds): bool {.borrow.}
+  ## Order spans, since clause may not start before one it waits on.
+func `<=`*(a, b: Milliseconds): bool {.borrow.}
+  ## Order spans, since clause may not start before one it waits on.
+func `==`*(a, b: Milliseconds): bool {.borrow.}
+  ## Compare spans exactly, since they are whole counts, and map waits on nothing.
+func `$`*(span: Milliseconds): string {.borrow.}
+  ## Write span as count, since style sheet takes it with its unit.
+
+
+func leaveTime*(tempo: Tempo): Milliseconds = tempo.pass_at + tempo.pass + tempo.settle
   ## Get when page may replace drawing and let state move with it.
 
 
-func moveTime*(tempo: Tempo): int = tempo.leaveTime + tempo.grown
+func moveTime*(tempo: Tempo): Milliseconds = tempo.leaveTime + tempo.grown
   ## Get when everything one move set going has finished.
 
 
-func leadOnTime*(tempo: Tempo): int = tempo.moveTime
+func leadOnTime*(tempo: Tempo): Milliseconds = tempo.moveTime
   ## Get when second move of compound move may start.
   ##   Not before first has finished being told.  Lead thinks of two as one
   ##     thing, but ontology knows frame between them is real, and drawing
@@ -81,7 +106,7 @@ func passStyle*(tempo: Tempo): string =
   "--pass-at: " & $tempo.pass_at & "ms; --pass: " & $tempo.pass & "ms"
 
 
-const SEAM_MARGIN* = 60
+const SEAM_MARGIN* = 60'ms
   ## Set room every drawing leaves between its last movement ending and page
   ##   replacing it.
   ##   Animation's clock starts when browser first draws element, frame or
