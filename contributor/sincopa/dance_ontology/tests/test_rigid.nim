@@ -336,9 +336,9 @@ suite "Internal: Two dancers in rigid body engine":
         if pose.apart < PARTED:
           inc checked
           for k in 0..1:
-            let (lower, upper) = twistEnds(HUMAN, couple.links[0].ends[k].arm)
-            check pose.twist[k] >= lower - SLACK
-            check pose.twist[k] <= upper + SLACK
+            let twist_range = twistRange(HUMAN, couple.links[0].ends[k].arm)
+            check pose.twist[k] >= twist_range.lower - SLACK
+            check pose.twist[k] <= twist_range.upper + SLACK
             check pose.bend[k] >= HUMAN.range[Dof.Bend].lower - SLACK
             check pose.bend[k] <= HUMAN.range[Dof.Bend].upper + SLACK
             check pose.wrist[k] <= HUMAN.range[Dof.Wrist].upper + SLACK

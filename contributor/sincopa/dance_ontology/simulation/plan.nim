@@ -25,7 +25,7 @@ from ./rigid {.all.} import ARM_FIRST, ArmPlacing, CLEAR, DEPTH_FIRST, ELBOW_END
   faceCapsule, FACING, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules,
   INDEX_APART, indexArm, indexDepth, INDEX_SIDEWAYS, indexWaist, Matrix, MATRIX_REST, ON_UPPER,
   order, OVER, PartArm, PartHand, RAISE, relaxedCapsules, ROOM, SAG, SIZE, times, transposed,
-  trunkCapsules, turnAbout, turnVector, twistEnds
+  trunkCapsules, turnAbout, turnVector, twistRange
 
 
 const
@@ -392,15 +392,15 @@ func ease(value, lower, upper, ease_lower, ease_upper: Radians): float =
 
 func easesArm(rig: Rig, a: ArmPlaced, arm: Arm): array[6, float] =
   ## Measure one arm's squared way into each joint's ease, in order `comfort` sums them.
-  ##   Twist's ends are mirrored for left arm (`rigid.twistEnds`).
+  ##   Twist's range is mirrored for left arm (`rigid.twistRange`).
   let
-    twist_range = rig.range[Dof.Twist]
+    twist_range = twistRange(rig, arm)
     bend_range = rig.range[Dof.Bend]
     wrist_range = rig.range[Dof.Wrist]
     extend_range = rig.range[Dof.Extend]
     (fore, up) = (rig.collar[Collar.Fore], rig.collar[Collar.Up])
-    (lower, upper) = twistEnds(rig, arm)
-  [ease(a.twist, lower, upper, twist_range.ease_lower, twist_range.ease_upper),
+  [ease(a.twist, twist_range.lower, twist_range.upper, twist_range.ease_lower,
+        twist_range.ease_upper),
    ease(a.bend, bend_range.lower, bend_range.upper, Radians(0.0), bend_range.ease_upper),
    ease(a.cone, Radians(0.0), wrist_range.upper, Radians(0.0), wrist_range.ease_upper),
    ease(a.extend, Radians(-PI), extend_range.upper, Radians(0.0), extend_range.ease_upper),
@@ -436,9 +436,9 @@ func marginsArm(rig: Rig, problem: Problem, a: ArmPlaced, arm: Arm): array[4, fl
   ## Measure how far one arm's twist, cone, extend and upper arm's direction pass margin, squared.
   ##   Margin stands inside each end of each.
   ##   Direction's end is shoulder's edge, which engine's wall holds (`rigid.holdSwing`).
-  let (lower, upper) = twistEnds(rig, arm)
-  [max(0.0, float(lower + problem.style.margin - a.twist))^2 +
-     max(0.0, float(a.twist - upper + problem.style.margin))^2,
+  let twist_range = twistRange(rig, arm)
+  [max(0.0, float(twist_range.lower + problem.style.margin - a.twist))^2 +
+     max(0.0, float(a.twist - twist_range.upper + problem.style.margin))^2,
    max(0.0, float(a.cone - rig.range[Dof.Wrist].upper + problem.style.margin))^2,
    max(0.0, float(a.extend - rig.range[Dof.Extend].upper + problem.style.margin))^2,
    max(0.0, float(a.outside + problem.style.margin))^2]

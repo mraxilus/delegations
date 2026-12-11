@@ -67,18 +67,18 @@ type
 
 proc toAche(couple: Couple, who: Body, arm: Arm): Ache =
   ## Read one arm's five degrees of freedom (`Dof`), each against its own two ends.
-  ##   Twist's ends are swapped for left arm, as `twistEnds` has it, so range
+  ##   Twist's range is mirrored for left arm, as `twistRange` has it, so range
   ##     quoted here is arm's own rather than rig's unmirrored one.
   let
     (swings, twist_angle, bend_angle, wrist_angle) = couple.jointsNow(who, arm)
-    (twist_lower, twist_upper) = twistEnds(couple.rig, arm)
+    twist_range = twistRange(couple.rig, arm)
   result = Ache(who: who, arm: arm)
   result.read = [swings.extend, swings.across, twist_angle, bend_angle, wrist_angle]
   for dof in Dof:
     result.lower[dof] = couple.rig.range[dof].lower
     result.upper[dof] = couple.rig.range[dof].upper
-  result.lower[Dof.Twist] = twist_lower
-  result.upper[Dof.Twist] = twist_upper
+  result.lower[Dof.Twist] = twist_range.lower
+  result.upper[Dof.Twist] = twist_range.upper
 
 proc toStill(couple: Couple, at: Turns): Still =
   ## Read everything page draws of couple as they stand this moment.

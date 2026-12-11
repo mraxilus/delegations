@@ -635,23 +635,15 @@ func collarSign(arm: Arm, hinge: Collar): float =
   of Collar.Fore: side(arm)
   of Collar.Up: -side(arm)
 
-func collarEnds*(rig: Rig, arm: Arm, hinge: Collar): tuple[lower, upper: Radians] =
-  ## Get one collarbone hinge's two ends in hinge's own sense, for this arm.
-  let collar_range = rig.collar[hinge]
-  if collarSign(arm, hinge) > 0.0: (collar_range.lower, collar_range.upper)
-  else: (-collar_range.upper, -collar_range.lower)
-
 func collarRange(rig: Rig, arm: Arm, hinge: Collar): Range =
   ## Get one collarbone hinge's range in hinge's own sense, eases carried with ends.
-  let collar_range = rig.collar[hinge]
-  if collarSign(arm, hinge) > 0.0: collar_range
-  else: Range(
-    lower: -collar_range.upper,
-    upper: -collar_range.lower,
-    ease_lower: collar_range.ease_upper,
-    ease_upper: collar_range.ease_lower,
-    neutral: -collar_range.neutral,
-  )
+  if collarSign(arm, hinge) > 0.0: rig.collar[hinge] else: mirrored(rig.collar[hinge])
+
+func twistRange*(rig: Rig, arm: Arm): Range =
+  ## Get humeral rotation's range for one arm, eases carried with ends.
+  ##   Rig states it for right arm, in negative and out positive; left arm is same joint
+  ##     mirrored, so ends swap and each ease goes with its end.
+  if arm == Arm.Right: rig.range[Dof.Twist] else: mirrored(rig.range[Dof.Twist])
 
 proc buildLimb(
   couple: var Couple,
@@ -785,7 +777,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   # shoulder at trunk's right turned about trunk's up goes fore for positive
   # angle, and about trunk's fore goes down; left shoulder goes other way each
   # time.  Ranges are stated for right arm's fore and up, so left's are turned
-  # about, and rise's sign is turned for both (`collarEnds`).
+  # about, and rise's sign is turned for both (`collarRange`).
   for k in Collar:
     var hinge = engine.defaultHinge()
     if k == Collar.Fore:
@@ -804,14 +796,14 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
         rotation: foreFrame(),
       )
       hinge.base.local_frame_b = engine.Frame(origin: asEngine(inner), rotation: foreFrame())
-    let (lower, upper) = collarEnds(couple.rig, arm, k)
+    let collar_range = collarRange(couple.rig, arm, k)
     hinge.should_spring = true
     hinge.hertz = cfloat(COLLAR_HERTZ)
     hinge.damping_ratio = 1.0
     hinge.target_angle = asEngine(Radians(0.0))
     hinge.should_limit = true
-    hinge.lower_angle = asEngine(lower)
-    hinge.upper_angle = asEngine(upper)
+    hinge.lower_angle = asEngine(collar_range.lower)
+    hinge.upper_angle = asEngine(collar_range.upper)
     hinge.base.constraint_hertz = cfloat(HOLD)
     result.swing[k] = engine.createHinge(couple.world, addr hinge)
 
@@ -833,13 +825,9 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   ball.damping_ratio = cfloat(EASE_DAMPING)
   ball.target_rotation = engine.IDENTITY
   ball.should_limit_twist = true
-  let twist_range = couple.rig.range[Dof.Twist]
-  if arm == Arm.Right:
-    ball.lower_twist_angle = asEngine(twist_range.lower)
-    ball.upper_twist_angle = asEngine(twist_range.upper)
-  else:
-    ball.lower_twist_angle = asEngine(-twist_range.upper)
-    ball.upper_twist_angle = asEngine(-twist_range.lower)
+  let twist_range = twistRange(couple.rig, arm)
+  ball.lower_twist_angle = asEngine(twist_range.lower)
+  ball.upper_twist_angle = asEngine(twist_range.upper)
   ball.base.constraint_hertz = cfloat(HOLD)
   result.shoulder = engine.createBall(couple.world, addr ball)
 
@@ -1570,21 +1558,16 @@ proc easeOff(couple: Couple) =
         upper_direction = unit(elbow_point - shoulder_point).get
         fore_direction = unit(wrist_point - elbow_point).get
         hand_direction = unit(tip_point - wrist_point).get
-      # Twist, about arm's own line, as engine reads it.  Rig states right arm's
-      # ends; left is same joint, not mirrored here, so ends and eases swap.
+      # Twist, about arm's own line, as engine reads it: left is same joint, not mirrored
+      # here, so its range is mirrored (`twistRange`).
       let
-        twist_range = couple.rig.range[Dof.Twist]
-        (lower, upper, ease_lower, ease_upper) =
-          if arm == Arm.Right:
-            (twist_range.lower, twist_range.upper, twist_range.ease_lower, twist_range.ease_upper)
-          else:
-            (-twist_range.upper, -twist_range.lower, twist_range.ease_upper, twist_range.ease_lower)
+        twist_range = twistRange(couple.rig, arm)
         twist_angle = asWorld(engine.twistAngleOf(arm_rig.shoulder))
       var back = 0.0
-      if twist_angle > upper - ease_upper:
-        back = -TWIST_LEAN * float(twist_angle - (upper - ease_upper))
-      elif twist_angle < lower + ease_lower:
-        back = TWIST_LEAN * float((lower + ease_lower) - twist_angle)
+      if twist_angle > twist_range.upper - twist_range.ease_upper:
+        back = -TWIST_LEAN * float(twist_angle - (twist_range.upper - twist_range.ease_upper))
+      elif twist_angle < twist_range.lower + twist_range.ease_lower:
+        back = TWIST_LEAN * float((twist_range.lower + twist_range.ease_lower) - twist_angle)
       if back != 0.0:  # Exact: nought where twist is outside both eases.
         engine.twistBy(arm_rig.link[Limb.Upper], asEngine(upper_direction * back), true)
       # Elbow, about its hinge: rotating forearm toward upper arm closes nothing
@@ -1980,14 +1963,6 @@ proc poseLink*(couple: Couple, i: int): Pose =
     result.wrist[k] = asWorld(engine.coneAngleOf(arm_rig.wrist))
   result.apart = asWorldLength(engine.partedBy(couple.ties[i]))
 
-func twistEnds*(rig: Rig, arm: Arm): tuple[lower, upper: Radians] =
-  ## Get humeral rotation's two ends for one arm.
-  ##   Rig states them for right arm, in negative and out positive; left arm is same joint mirrored,
-  ##     so swapped.
-  let twist_range = rig.range[Dof.Twist]
-  if arm == Arm.Right: (twist_range.lower, twist_range.upper)
-  else: (-twist_range.upper, -twist_range.lower)
-
 const OVERLAP_NONE* = (depth: Metres(0.0), met: Stop.None, whose: none(Hand))
   ## Hold overlap of couple where no link touches anything.
 
@@ -2063,15 +2038,7 @@ func roomAt*(couple: Couple, pose: Pose, i: int): float =
   ##     nought is middle of it and only its edge counts.
   result = Inf
   for k in 0..1:
-    let
-      twist_range = couple.rig.range[Dof.Twist]
-      (lower, upper) = twistEnds(couple.rig, couple.links[i].ends[k].arm)
-      turning = Range(
-        lower: lower,
-        upper: upper,
-        ease_lower: twist_range.ease_lower,
-        ease_upper: twist_range.ease_upper,
-      )
+    let turning = twistRange(couple.rig, couple.links[i].ends[k].arm)
     result = min(result, freedom(turning, pose.twist[k], true))
     result = min(result, freedom(couple.rig.range[Dof.Bend], pose.bend[k], true))
     result = min(result, freedom(couple.rig.range[Dof.Wrist], pose.wrist[k], false))
@@ -2118,8 +2085,8 @@ proc stoppedBy*(
   for k in 0..1:
     let
       hand = couple.links[i].ends[k]
-      (lower, upper) = twistEnds(couple.rig, hand.arm)
-    if pose.twist[k] <= lower + AT_END or pose.twist[k] >= upper - AT_END:
+      twist_range = twistRange(couple.rig, hand.arm)
+    if pose.twist[k] <= twist_range.lower + AT_END or pose.twist[k] >= twist_range.upper - AT_END:
       return (Stop.Twist, some(hand))
     if pose.bend[k] >= couple.rig.range[Dof.Bend].upper - AT_END:
       return (Stop.Elbow, some(hand))
@@ -2281,13 +2248,7 @@ proc strainWorst*(couple: Couple): Strain =
     for arm in Arm:
       let
         (swings, twist_angle, bend_angle, wrist_angle) = couple.jointsNow(who, arm)
-        (lower, upper) = twistEnds(couple.rig, arm)
-        turning = Range(
-          lower: lower,
-          upper: upper,
-          ease_lower: couple.rig.range[Dof.Twist].ease_lower,
-          ease_upper: couple.rig.range[Dof.Twist].ease_upper,
-        )
+        turning = twistRange(couple.rig, arm)
       for (dof, joint_range, value) in [(Dof.Extend, couple.rig.range[Dof.Extend], swings.extend),
                           (Dof.Across, couple.rig.range[Dof.Across], swings.across),
                           (Dof.Twist, turning, twist_angle),

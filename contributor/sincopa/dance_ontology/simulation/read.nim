@@ -189,7 +189,7 @@ func tightest*(rig: Rig, stance: array[Body, Stance], links: seq[Link], arms: Ar
   ##   Read off pose by `joints`, so it says same thing whichever model posed it.
   ##   `joints` reads left arm in mirror, so rig's own ranges serve both arms as
   ##     they stand: twist's ends are swapped only for engine's own reading
-  ##     (`rigid.twistEnds`), which is not mirrored.
+  ##     (`rigid.twistRange`), which is not mirrored.
   # TODO: Should twist read here be engine's own?  Off four points, `joints` reads twist that
   #   lies -101 to +76 degrees from engine's on planned way of same-name chain held above, where
   #   engine's matches plan's to 0.01 degree inside its ends: here 106 of 207 moments read 1.00,

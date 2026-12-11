@@ -306,6 +306,17 @@ const SLACK* = toRadians(0.5'deg)
   ##   its limits rather than clamping them, so joint leant on its stop reads hair
   ##   past it.
 
+func mirrored*(range: Range): Range =
+  ## Mirror range of joint for arm on other side: ends swap and turn sign, each ease goes with
+  ##   its end, and neutral turns sign.
+  Range(
+    lower: -range.upper,
+    upper: -range.lower,
+    ease_lower: range.ease_upper,
+    ease_upper: range.ease_lower,
+    neutral: -range.neutral,
+  )
+
 func strainRange*(range: Range, value: Radians): float =
   ## Measure how far into ease before either end `value` sits: nought outside every
   ##   ease, one at end, more past it.
