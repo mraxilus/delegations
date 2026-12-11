@@ -1564,15 +1564,17 @@ proc easeOff(couple: Couple) =
 
 type Matrix* = array[3, array[3, float]]
 
-func times(a, b: Matrix): Matrix {.used.} =  # Used in `plan.nim`.
+func times(a, b: Matrix): Matrix =
   ## Multiply matrices of turn, i.e. turn by `b`, then by `a`.
+  ##   Reached by `plan.nim`, through `{.all.}`.
   for i in 0..2:
     for j in 0..2:
       for k in 0..2:
         result[i][j] += a[i][k] * b[k][j]
 
-func transposed(a: Matrix): Matrix {.used.} =  # Used in `plan.nim`.
+func transposed(a: Matrix): Matrix =
   ## Transpose matrix of turn, i.e. its inverse.
+  ##   Reached by `plan.nim`, through `{.all.}`.
   for i in 0..2:
     for j in 0..2:
       result[i][j] = a[j][i]
@@ -1584,8 +1586,9 @@ const ANGLE_LEAST = 1e-12
   ##     record, and its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
 
 
-func turnAbout(v: array[3, float]): Matrix {.used.} =  # Used in `plan.nim`.
+func turnAbout(v: array[3, float]): Matrix =
   ## Build Rodrigues matrix: turn about `v` by its length.
+  ##   Reached by `plan.nim`, through `{.all.}`.
   let angle = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
   result = [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]
   if angle < ANGLE_LEAST: return
@@ -1605,9 +1608,9 @@ func toQuaternion(r: Matrix): engine.Quaternion =
     Vector((r[0][2], r[1][2], r[2][2])),
   )
 
-const MATRIX_REST {.used.}: Matrix =  # Used in `plan.nim`.
-  [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]]
+const MATRIX_REST: Matrix = [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]]
   ## Hold upper arm's frame at rest in body's terms, columns right, back, down (`restFrame`).
+  ##   Reached by `plan.nim`, through `{.all.}`.
 
 const
   INDEX_APART* = 0
