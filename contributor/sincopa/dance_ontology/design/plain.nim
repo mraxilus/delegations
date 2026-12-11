@@ -16,7 +16,7 @@
 import std/strutils
 
 
-const
+const  #  Bound sentences and paragraphs, and name elements inside line of text.
   WORDS* = 25
     ## Bound words one sentence of description may hold (`GUIDE.md`, "one instruction in one
     ##   sentence").  Instruction takes 20, which is not counted apart here: page describes.

@@ -38,15 +38,14 @@ from ../src/dance_ontology/measure import `'turns`, `*`, `<`, `=~`, abs, Turns
 import ./[asks, parts, stamps]
 
 
-const KEPT_MODELLED* = currentSourcePath().parentDir / "modelled.json"
-  ## Name file where answers are kept, with their stamp.
-
-
-const CROWN = Band.Crown
-  ## Ask every card over crown band.
-  ##   Sections `B` to `G` are drawn over crown: `design/parts` picks `ABOVE_BOTH` for
-  ##     chains and `ABOVE_ONE`/`ABOVE_OTHER` for singles.  Section `A` draws no level, and
-  ##     is asked over crown too, so no card asks about any other band.
+const  #  Name file of answers, and band every card is asked over.
+  KEPT_MODELLED* = currentSourcePath().parentDir / "modelled.json"
+    ## Name file where answers are kept, with their stamp.
+  CROWN = Band.Crown
+    ## Ask every card over crown band.
+    ##   Sections `B` to `G` are drawn over crown: `design/parts` picks `ABOVE_BOTH` for
+    ##     chains and `ABOVE_ONE`/`ABOVE_OTHER` for singles.  Section `A` draws no level, and
+    ##     is asked over crown too, so no card asks about any other band.
 
 
 type Question* = object  ## Define one card's question, as data, so threads may share it.

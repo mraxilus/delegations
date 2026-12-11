@@ -160,7 +160,7 @@ figure.pic.picked { outline: 2px solid var(--ink); outline-offset: 2px; }
 </style>""" ## Hold style rules viewer adds to shared sheet.
 
 
-type
+type  #  Define still card of Reference.
   Card = object  ## Define one still card of Reference, as built page holds it.
     id: string
     asks: seq[string]  ## List questions it stands for, as `design/asks` keys them.

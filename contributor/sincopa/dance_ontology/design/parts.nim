@@ -20,7 +20,7 @@ from ../src/dance_ontology/rotation import Facing, facing, name, Seen
 export Facing, name
 
 
-type
+type  #  Define figures, manners and rounds of turn, and places on chain and picture.
   Parts* = OrderedTable[string, string]  ## Define every placed figure, in order it was built.
 
   Round* {.pure.} = enum  ## Define which round of positions one manner of turn walks.
@@ -111,7 +111,7 @@ func replaceFirst(text, pattern, by: string): string =
 
 #[ Single-Hand Turns ]#
 
-const
+const  #  Set scale of turn's cells, and clock of one edge.
   PIXELS = 1.0  ## Set pixels one unit takes in turn's moving cell.
   STILL_PIXELS = 0.72  ## Set pixels one unit takes in still cell, where figures are smaller.
   WALK_SECONDS = 5.4  ## Set clock one edge of state graph takes, out and back.
@@ -128,14 +128,13 @@ func sized(svg, classes: string; half, pixels: float): string =
     &""" height: {numeral(2 * half * pixels)}px"""")
 
 
-const SINGLES*: array[4, tuple[holds: Holds, name: string]] = [
-  ([some Arm.Left, none Arm], "Left to left"),
-  ([some Arm.Right, none Arm], "Left to right"),
-  ([none Arm, some Arm.Left], "Right to left"),
-  ([none Arm, some Arm.Right], "Right to right"),
-]  ## List Explorer's four single-hand frames, named as workbook names them.
-
-const
+const  #  Name single holds and their level, quarter turns, and each manner of turn and its round.
+  SINGLES*: array[4, tuple[holds: Holds, name: string]] = [
+    ([some Arm.Left, none Arm], "Left to left"),
+    ([some Arm.Right, none Arm], "Left to right"),
+    ([none Arm, some Arm.Left], "Right to left"),
+    ([none Arm, some Arm.Right], "Right to right"),
+  ]  ## List Explorer's four single-hand frames, named as workbook names them.
   ABOVE_ONE*: Levels = [some Level.Above, none Level]
     ## Make rule 17's assumption visible on left arm: held arm is
     ##   carried over head, sole level with no lock and no wrap in it
@@ -143,30 +142,25 @@ const
     ##   everything.
   ABOVE_OTHER*: Levels = [none Level, some Level.Above]
     ## Make rule 17's assumption visible on right arm, as `ABOVE_ONE` does on left.
-
-const
   QUARTERS_ROUND* = 4  ## Count quarter turns in round, and so positions.
   QUARTER* = 90'deg  ## Set angle of one of them.
-
-
-const MANNERS*: array[Manner, tuple[tag, title: string, who: Dancer, about: About]] = [
-  (tag: "fa", title: "The follow turns on the spot", who: Dancer.Follow, about: About.Axis),
-  (tag: "la", title: "The lead turns on the spot", who: Dancer.Lead, about: About.Axis),
-  (tag: "fo", title: "The follow orbits the lead", who: Dancer.Follow, about: About.Orbit),
-  (tag: "lo", title: "The lead orbits the follow", who: Dancer.Lead, about: About.Orbit),
-]  ## List what each manner of turn is called, who dances it, and about what.
-  ##   Which round it walks is not restated here: `LUT_ROUND_BY_MANNER` carries that, measured.
-
-const LUT_ROUND_BY_MANNER*: array[Manner, Round] = [
-  Round.FollowFacing, Round.PairSwung, Round.PairSwung,
-  Round.FollowFacing,
-]  ## List which round each manner walks, measured and asserted below.
-  ##   Orbit that faces centre turns walker as far as it carries
-  ##     them (rule 32), so it comes to same thing as their partner's
-  ##     axis turn other way: two rounds between four manners, each
-  ##     reached by one axis turn and one orbit.
-  ##   Which is point of correction.  Half turn is then half
-  ##     turn however it is danced, and manners can be equated.
+  MANNERS*: array[Manner, tuple[tag, title: string, who: Dancer, about: About]] = [
+    (tag: "fa", title: "The follow turns on the spot", who: Dancer.Follow, about: About.Axis),
+    (tag: "la", title: "The lead turns on the spot", who: Dancer.Lead, about: About.Axis),
+    (tag: "fo", title: "The follow orbits the lead", who: Dancer.Follow, about: About.Orbit),
+    (tag: "lo", title: "The lead orbits the follow", who: Dancer.Lead, about: About.Orbit),
+  ]  ## List what each manner of turn is called, who dances it, and about what.
+    ##   Which round it walks is not restated here: `LUT_ROUND_BY_MANNER` carries it, measured.
+  LUT_ROUND_BY_MANNER*: array[Manner, Round] = [
+    Round.FollowFacing, Round.PairSwung, Round.PairSwung,
+    Round.FollowFacing,
+  ]  ## List which round each manner walks, measured and asserted below.
+    ##   Orbit that faces centre turns walker as far as it carries
+    ##     them (rule 32), so it comes to same thing as their partner's
+    ##     axis turn other way: two rounds between four manners, each
+    ##     reached by one axis turn and one orbit.
+    ##   Which is point of correction.  Half turn is then half
+    ##     turn however it is danced, and manners can be equated.
 
 
 func armHeld*(holds: Holds): Arm =
@@ -378,23 +372,22 @@ func singleTurnParts*(): Parts =
 
 #[ Hand-to-Hand Turns ]#
 
-const
+const  #  Name two-hand frame and its level, step between positions, and steps of one chain.
   HAND_TO_HAND*: Holds = [some Arm.Right, some Arm.Left]
     ## Name Explorer's own two-hand frame: lead's Left in follow's right
     ##   and lead's Right in follow's left, uncrossed.
   ABOVE_BOTH*: Levels = [some Level.Above, some Level.Above]
     ## Carry both arms over head, this scope's one level (rules 17, 21).
   HALF* = 180'deg  ## Set turn between one position and next (rule 28).
-
-const STEPS* = [-1.5'turns, -1'turns, -0.5'turns, 0'turns, 0.5'turns, 1'turns, 1.5'turns]
-  ## List one chain, in turns of wind from hold's own parallel state (rule 31).
-  ##   Seven positions half turn apart: hold's own frame in middle,
-  ##     rule 28's cross either side of it, rule 27's diamond beyond each
-  ##     of those, and rule 13's extra arm twist -- **swan** -- at each end.
-  ##   Steps are whole of chain; what differs between one hold
-  ##     and another is only which facing sits at nothing wound, which is
-  ##     half turn of offset rule 31 names, and that is measured rather
-  ##     than written down here.
+  STEPS* = [-1.5'turns, -1'turns, -0.5'turns, 0'turns, 0.5'turns, 1'turns, 1.5'turns]
+    ## List one chain, in turns of wind from hold's own parallel state (rule 31).
+    ##   Seven positions half turn apart: hold's own frame in middle,
+    ##     rule 28's cross either side of it, rule 27's diamond beyond each
+    ##     of those, and rule 13's extra arm twist -- **swan** -- at each end.
+    ##   Steps are whole of chain; what differs between one hold
+    ##     and another is only which facing sits at nothing wound, which is
+    ##     half turn of offset rule 31 names, and that is measured rather
+    ##     than written down here.
 
 
 func windTwist*(wind: Turns): Twists =
@@ -512,7 +505,7 @@ func chainFor*(holds: Holds): seq[Position] =
       far)
 
 
-const
+const  #  Measure phase of hand-to-hand chain, and lay out its seven positions.
   HAND_PHASE* = phaseChain(HAND_TO_HAND)
     ## Measure phase: hand to hand runs parallel with partners facing one another, so
     ##   its chain sits at nothing -- measured on every build, not assumed.

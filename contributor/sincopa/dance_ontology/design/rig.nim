@@ -46,37 +46,37 @@ const KEPT_RIG* = currentSourcePath().parentDir / "rig.json"
   ##   `design/rig_page` copies it, since importing this module compiles engine into page's verb.
 
 
-type
+type  #  Define sweep worth watching, and one recording.
   Cut = tuple[name: string, arms: seq[(Arm, Arm)], is_away: bool, band: Band]
+    ## Define one sweep worth watching: its name, hands joined, rest and band.
 
   Job* = object  ## Define one recording: sweep by its place in `SHOWN`, or still by its ask.
     cut: int
     ask: StillAsk
     is_still: bool
 
-const SHOWN: seq[Cut] = @[
-  ("One hand, same name", @[(Arm.Left, Arm.Left)], false, Band.Crown),
-  ("One hand, cross name", @[(Arm.Left, Arm.Right)], false, Band.Crown),
-  ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
-   false, Band.Crown),
-  ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
-   true, Band.Crown),
-  ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
-   false, Band.Neck),
-  ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
-   true, Band.Neck),
-  ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
-   false, Band.Torso),
-  ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
-   true, Band.Torso)]
-  ## List eight sweeps worth watching: four holds above, and two chains at each lower level,
-  ##   where floor and engine still argue.
-  ##   Above is where sections `B` to `G` are drawn, and where section `A`, which draws no level, is
-  ##     asked.
-  ##   Reached by `design/floors`, which plans each at band of its hold, and by
-  ##     `tests/suites/test_asks`, which counts them.
-
-const
+const  #  List sweeps worth watching, round figures of recording, and name level of each band.
+  SHOWN: seq[Cut] = @[
+    ("One hand, same name", @[(Arm.Left, Arm.Left)], false, Band.Crown),
+    ("One hand, cross name", @[(Arm.Left, Arm.Right)], false, Band.Crown),
+    ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
+     false, Band.Crown),
+    ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
+     true, Band.Crown),
+    ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
+     false, Band.Neck),
+    ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
+     true, Band.Neck),
+    ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
+     false, Band.Torso),
+    ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
+     true, Band.Torso)]
+    ## List eight sweeps worth watching: four holds above, and two chains at each lower level,
+    ##   where floor and engine still argue.
+    ##   Above is where sections `B` to `G` are drawn, and where section `A`, which draws no
+    ##     level, is asked.
+    ##   Reached by `design/floors`, which plans each at band of its hold, and by
+    ##     `tests/suites/test_asks`, which counts them.
   PLACE = 4  ## Count decimal places kept.
             ##   Tenth of millimetre on lengths, and finer than any reading on angles; more is noise
             ##     from solver's own jitter.

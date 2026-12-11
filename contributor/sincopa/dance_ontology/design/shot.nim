@@ -25,7 +25,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[asyncjs, jsffi]
 
 
-const
+const  #  Name playwright, and variables of environment that locate it and its browser.
   PLAYWRIGHT = "playwright"  ## Name module node resolves for itself, where environment names none.
   VARIABLE_PLAYWRIGHT = "DANCE_PLAYWRIGHT"
     ## Name playwright outright, for install node cannot resolve -- global

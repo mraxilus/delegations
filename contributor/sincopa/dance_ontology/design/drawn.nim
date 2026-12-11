@@ -24,7 +24,7 @@ from ../src/dance_ontology/measure import isNoughtSquare
 const DAB = 0.04  ## Set longest dab one capsule is painted in, metres: torso in
                   ##   eight, upper arm in six, sphere in one.
 
-type
+type  #  Define points viewer projects, and pieces it paints.
   Spot* = tuple[x, y, z: float]  ## Define one point in world, metres, z up.
   Framing* = tuple[middle: array[3, float], reach: float]
     ## Define middle of what one entry covers, and half of how far it spreads.

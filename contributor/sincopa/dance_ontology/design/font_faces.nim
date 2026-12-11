@@ -27,7 +27,7 @@
 import std/[base64, os, strutils]
 
 
-const
+const  #  Locate font faces, list each, and mark block they are inlined in.
   DIRECTORY_FONTS* = "build" / "fonts"
     ## Name directory `assets` writes font faces into, read from project directory.
   FONT_FACES* = [

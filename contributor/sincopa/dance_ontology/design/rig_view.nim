@@ -74,7 +74,7 @@ proc inkArm(side, who: int): cstring =
                  [cstring"--right-deep", cstring"--right"]]
   styleComputed(names[side][who])
 
-const
+const  #  Set strain margin, names of arms, start of camera and pace of play.
   NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as strained.
   SIDES = [cstring"left", cstring"right"]
   WHOSE = [cstring"lead", cstring"follow"]
@@ -82,8 +82,8 @@ const
   ELEVATION_START = 0.18  ## Set camera's tilt above floor at start.
   TICK = 40  ## Set milliseconds between two steps of play, which draw stage again.
 
-# Hold viewer's mutable state, which every handler reads and changes.
-#   Browser calls handlers with nothing of their own, so state lives here.
+#  Hold viewer's mutable state, which every handler reads and changes.
+#    Browser calls handlers with nothing of their own, so state lives here.
 var
   AZIMUTH = AZIMUTH_START
   ELEVATION = ELEVATION_START

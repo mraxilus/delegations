@@ -39,7 +39,7 @@ import ../simulation/[answers, readings, verdicts, walk]
 import ./[modelled, rig]
 
 
-type
+type  #  Define recordings, jobs of one queue, and what answers one job.
   Recording* {.pure.} = enum  ## Define kept file one job belongs to.
     Rig, Modelled, Answers, Verdicts
 
@@ -60,7 +60,7 @@ const SLOWEST = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled hw
   ##   in order of `wanted`, as every other job does: report first, whose sweeps walk every
   ##   distance.
 
-# Keep mutable and global: thread takes no argument, so workers read queue and what answers it here.
+#  Keep mutable and global: thread takes no argument, so workers read queue and what answers it.
 var
   QUEUE: seq[Task]  ## List every job to ask, in order asked.
   NEXT: Atomic[int]  ## Hold place in `QUEUE` of next job to take.
@@ -121,7 +121,7 @@ proc runQueue*(
 
 #[ Every Recording ]#
 
-# Keep mutable and global: report's readings are listed once, by render, before any thread starts.
+#  Keep mutable and global: report's readings are listed once, by render, before threads start.
 var
   READ_SWEEPS: seq[SweepAsk]  ## List sweeps report lacks, plain values each worker copies.
   READ_RUNGS: seq[RungAsk]  ## List rungs report lacks; their jobs come first.

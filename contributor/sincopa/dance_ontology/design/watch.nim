@@ -21,7 +21,7 @@ import std/[json, os, strutils]
 import ./twins
 
 
-const
+const  #  List cards watched, where their fixture is kept, and how far each may move.
   WATCHED* = ["C01", "C02", "C03", "C04", "C05", "C06", "C07"]
     ## List cards watched: those Architect left standing (issue 611).
   KEPT_WATCHED* = currentSourcePath().parentDir / "watched-fixtures.json"
