@@ -520,6 +520,17 @@ dresses both shapes of page twice and demands the same bytes. Verified by hand o
 `pages` runs over one tree gave pages that compare equal by `cmp`, byte for byte. No verb writes a
 page under `build/simulation/`.
 
+**The build makes the font face block once, and puts it in each page.** `dress()` calls
+`fontFaceStyle` once, and `dressPage` takes that block for each page. `dressPage` is a `func`, so
+the compiler holds that it reads no font face. Rejected: a read and an encode of every font face
+for each page, since the block is the same for every page.
+
+On the pages that `pages` writes, `dress()` took a median of 325 ms and 328 ms before, and 214 ms
+and 225 ms after. Each median is of five runs of a probe that dresses each page as `dress()` does.
+The whole `pages` run took 18.4 s to 19.5 s before and 17.8 s to 18.7 s after, with each compile
+warm. So the gain is inside the spread of the whole run. Measured on 2026-12-11, on 4 cores of a
+2.1 GHz Xeon at a load of about 1.
+
 **The four are a manner of turn, and not a way of turning.** `Manner` and `MANNERS` name the four
 through the workbench. The pages, the checks and the ledger say "manner". "Way" names clockwise
 against anticlockwise, as `wayTurn` and `wayName` return it. Rejected: one word for both senses.
