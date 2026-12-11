@@ -340,10 +340,11 @@ suite "Internal: Planner and engine are one rig":
         build(HUMAN, restStance(HUMAN, Metres(plan[APART])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for hand in single[0].ends:
-        let long = handLong(HUMAN, Metres(plan[indexDepth(hand.body, hand.arm)]))
-        let palms = couple.shapes.filterIt(
-          it.mark == Mark.Palm and it.who == hand.body and it.arm == hand.arm
-        )
+        let
+          long = handLong(HUMAN, Metres(plan[indexDepth(hand.body, hand.arm)]))
+          palms = couple.shapes.filterIt(
+            it.mark == Mark.Palm and it.who == hand.body and it.arm == hand.arm
+          )
         check palms.len == 3
         # Engine holds hand's capsules in `PartHand`'s order, as `rigid.buildLimb` hangs them.
         for (part, shape) in zip(toSeq(PartHand), palms):

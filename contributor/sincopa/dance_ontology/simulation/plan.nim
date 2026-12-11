@@ -168,8 +168,9 @@ func facingChest*(plan: Plan, who: Body, wind: Turns, is_away: bool, turner = Bo
   ##     who turns quarter has follow at side, and follow who turns quarter is still ahead.
   ##   Wind is added second, in one order for both: swan's planned still holds or not on
   ##     last bit of this sum.  Added last, D01 and D07 stood no pose.
-  let turned = (if who == turner: toRadians(wind) else: Radians(0.0))
-  let waist = Radians(plan[indexWaist(who)])
+  let
+    turned = (if who == turner: toRadians(wind) else: Radians(0.0))
+    waist = Radians(plan[indexWaist(who)])
   if who == Body.One: Radians(PI / 2.0) + turned + waist
   else: Radians(-PI / 2.0) + turned + Radians(if is_away: PI else: 0.0) + waist
 
