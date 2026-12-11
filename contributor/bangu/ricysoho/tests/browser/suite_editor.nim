@@ -2249,6 +2249,19 @@ proc runSuite() {.async.} =
       "no routine copies whole model out of view or into closure: " & $script.copiesOfModel
   ended "No routine copies whole model out of view or into closure, so hover costs its own card"
 
+  # le pixra cu ciska le selci'a be ro tricu pe ro pagbu poi jibni le se viska po'o
+  #   .i pa pagbu cu ciska le selci'a be ro tricu pe vo'a ca lo nu ri se pixra
+  drawn(model_whole, none((int, int, bool)))
+  await settled()
+  let (rooted, roots) = rootsLabeled()
+  expectThat rooted > 0 and rooted < roots,
+      "draw of long text labels sentences near view alone: " & $rooted & " of " & $roots
+  loadedAll()
+  expectThat rootsLabeled() == (roots, roots),
+      "load of every unit labels every sentence: " & $rootsLabeled()
+  await settled()
+  ended "Draw labels sentences near view alone, and each unit labels its own as it loads"
+
   # le pagbu poi darno le se viska cu vasru le selci'a po'o gi'e se pixra ca lo nu ri jibni
   let text_long = (paragraphsLong() & paragraphsLong()).join(" ")
   drawn(cstring(text_long).toModel(true), none((int, int, bool)))

@@ -4436,6 +4436,15 @@ proc answersTaken*(): int = ANSWERS
   ## lo klani be lo se tcidu poi le gunka cu dunda ke'a
 
 
+proc rootsLabeled*(): (int, int) =
+  ## le klani be ro tricu poi se ciska ku'o .e le klani be ro tricu pe le pixra
+  ##   .i ro tricu cu se ciska ca ro nu pixra to `labelNames` toi
+  if DRAWING.isNil: return (0, 0)
+  for k in 0..<DRAWING.model.bars.len:
+    if DRAWING.model.bars[k].parent < 0: inc result[1]
+  result[0] = result[1]
+
+
 proc isWorking*(): bool = not WORKER.isNil
   ## jdice lo du'u pa gunka cu tcidu le selci'a
 
