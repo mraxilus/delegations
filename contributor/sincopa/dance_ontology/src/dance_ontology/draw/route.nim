@@ -62,7 +62,7 @@ const  #  List ways reach sets off, and margin that makes two meetings one.
     (1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0),
   ]  ## List four ways reach can set off.
     ##   Which one whole move uses is settled once, before any of it is drawn -- see `wayRoundMove`.
-  SPOT_SAME* = 0.1  ## Set how far apart two meetings may lie and still be one meeting.
+  GAP_SAME* = 0.1  ## Set how far apart two meetings may lie and still be one meeting.
     ##   Point is written to one decimal (`geometry.numeral`), so two meetings this
     ##     close emit as one place and no picture can tell them apart.
     ##   Duplicate this drops is exact: vertex of one reach lying on other is
@@ -848,7 +848,7 @@ func crossings*(one, other: seq[Point]): seq[Point] =
       #   Not folded by width of break: that drops two genuine crossings that fall closer than one
       #     gap's width, and states one over-under where there are two, as on chain between
       #     diamond and swan.
-      if result.len == 0 or distance(result[^1], at) > SPOT_SAME:
+      if result.len == 0 or distance(result[^1], at) > GAP_SAME:
         result.add at
 
 
