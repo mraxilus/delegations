@@ -4021,8 +4021,10 @@ wrong value does not compile (Article IV.2), and no landmark is a bare number (A
   `design/rig_view.nim` and `design/twins.nim` read the arms of the recordings as numbers. They are
   outside the simulation, and the design list of #1068 covers that folder.
 - **Keys of kept readings.** `readings.key` writes the body, the band and the arms of an ask as
-  numbers. Each reading of `simulation/verdicts.json` is kept under that key, so to name them would
-  change every key.
+  numbers. Each reading of `simulation/verdicts.json` is kept under that key. Names there would
+  change every key, so the file would no longer equal its copy before the change. Then the record
+  could not show by that comparison that each reading stands. Inside a reading, `std/jsonutils`
+  writes each body and arm as its number too, and `jsonTo` reads it back as its type.
 - **Terms of a sum.** The six eases and the four margins of an arm (`plan.easesArm`,
   `plan.marginsArm`) and the three partings of `rigid.partedAt` are arrays of numbers. Code only
   adds them or takes their greatest, and no code reads one by its place.
