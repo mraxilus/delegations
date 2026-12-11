@@ -3,7 +3,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, json, options, os, osproc, sequtils, strutils, tempfiles, unittest]
-import ../../src/[findings, hooks, lags, markdown, tree]
+import ../../src/[findings, findings_log, hooks, lags, markdown, tree]
 import ./[fixtures, fixtures_claims]
 
 
@@ -952,6 +952,31 @@ suite "Hooks":
     check checkEndTurnUnclosed("Pushed.\n\n**Working:** run 890 of `check`.\n", true).len == 0
     check checkEndTurn("Pushed.\n", BRANCH, is_writing = true) ==
       checkEndTurnUnclosed("Pushed.\n", is_writing = true)  # end of turn holds closing check
+
+
+  test "stop logs finding in text of each message, reply to refusal too, and blocks for act alone":
+    # Case as found by review of #1302: reply to refusal returned before log, so next turn named
+    #   message before it as its last. Domain: quiet turn, turn with no close, and reply to it.
+    let directory = createTempDir("delegations_", "_stop")
+    defer: removeDir(directory)
+    let
+      path = directory / "log.jsonl"
+      asked = lineUser("Add the gap list.", "human")
+      quiet = (asked & lineAssistant("See #12.\n")).parseTurn
+      pushed = asked & linesCall("git push") & lineAssistant("Pushed, as #13 asks.\n")
+      reply = (pushed & lineUser("Stop hook feedback:\nClose this turn.") &
+        lineAssistant("**Working:** run 890 of `check`, as #14 asks.\n")).parseTurn
+      verdict_quiet = verdictStop(quiet, BRANCH, path, "t1", [], [], [], is_reply = false)
+      verdict_pushed = verdictStop(pushed.parseTurn, BRANCH, path, "t2", [], [], [], false)
+      verdict_reply = verdictStop(reply, BRANCH, path, "t3", [], [], [], is_reply = true)
+      lines = readFile(path).strip.splitLines
+    check verdict_quiet == ""  # bare number blocks nothing
+    check verdict_pushed.startsWith("Close this turn") and "diff" notin verdict_pushed
+    check verdict_reply == ""  # reply passes, so blocked turn cannot loop
+    check lines.len == 3  # each message logged once, reply too
+    check "#12" in lines[0] and "#13" in lines[1] and "#14" in lines[2]
+    check "koch.turn-end" notin lines[1]  # close that blocks is no finding of text
+    check "#14" in readFile(path).contextReminders.splitLines[1]  # reply is last message
 
 
   test "sign-off that names picture follows file sent in its turn (D2 a on #1196)":
