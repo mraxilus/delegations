@@ -43,7 +43,7 @@ import ./frame
 
 #[ Concepts ]#
 
-type
+type  #  Define relation: moves, compound moves, and one move as taken.
   Helper* {.pure.} = enum  ## Define move: way one connection of frame changes.
     Collect,  ## Form connection with free hand.
     Drop  ## Break connection, releasing hand.

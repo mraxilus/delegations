@@ -28,7 +28,7 @@ import ./draw/style
 
 #[ Layout ]#
 
-const
+const  #  Lay out axle: its height, frame states along it, and rise of names and arcs.
   HEIGHT_AXLE* = 360  ## Set height axle drawing asks its viewBox for.
   WIDTH_NODE = 84  ## Set width frame state is drawn at along axle.
   STEP = 132  ## Set distance along axle between one half turn and next.

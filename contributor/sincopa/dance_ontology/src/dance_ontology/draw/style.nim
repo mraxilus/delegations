@@ -20,13 +20,13 @@
 import ./terms
 
 
-const
+const  #  Colour neutral strokes and text.
   QUIET* = "var(--rule-strong, #c2bbb0)"  ## Colour neutral stroke: rims, chevrons, rings.
   FAINT* = "var(--faint, #948d85)"  ## Colour caption text.
   DIM* = "var(--dim, #6b716e)"  ## Colour name whose line has no one ink of its own to lend it.
   INK_TEXT* = "var(--ink, #1a1f1e)"  ## Colour frame's own name.
 
-const
+const  #  Colour each side in its hue: plain for follow, deep for lead.
   INK*: array[Arm, string] = [
     "var(--left, #3d7fd0)", "var(--right, #d0763d)"]
     ## Hold plain shade of each side's hue: follow's.
@@ -34,7 +34,7 @@ const
     "var(--left-deep, #133a72)", "var(--right-deep, #723a13)"]
     ## Hold deep shade of each side's hue: lead's.
 
-const
+const  #  Size line of connection, and least piece of it that reads as line.
   WIDTH_LINK* = 3.4  ## Set connection's stroke width.
   SEEN_RUN* = WIDTH_LINK  ## Set least piece of connection that reads as line.
     ##   Stroke is drawn with round cap, so piece of no length at all is

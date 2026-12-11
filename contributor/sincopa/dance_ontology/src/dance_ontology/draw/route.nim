@@ -20,7 +20,7 @@ import std/[algorithm, math, options, sequtils, strformat, strutils]
 import ./[body, geometry, style, terms]
 
 
-const
+const  #  Bound every reach: points it is drawn with, and passes round rims.
   COUNT_ROUTE* = 33  ## Count points in every emitted reach, so frames can morph.
   PASSES_MAX = 240
     ## Bound passes walk round both rims may take (`taut`).  Each pass slides each end
@@ -30,7 +30,7 @@ const
     ##     walk of any allowed lock or wrap: 132 passes, low lock on crossed hold with follow
     ##     turned 85 degrees, where two ends slide mostly in turn.
 
-type
+type  #  Define what routing takes and gives: bodies, ends, string pulled taut, marks.
   Body* = tuple  ## Define one dancer, as routing sees them.
     centre: Point
     facing: Degrees
@@ -69,7 +69,7 @@ const  #  List ways reach sets off, and margins that make two breaks or meetings
     ##   Duplicate this drops is exact: vertex of one reach lying on other is
     ##     met by both segments sharing it, at that vertex both times.
 
-const
+const  #  Shape wound pair: room of its diamond, nip at its middle, points of its band.
   DIAMOND_ROOM* = 24.0  ## Set how wide diamond that wound pair holds opens at
                        ##   its middle.
   WIND_NIP = 0.4  ## Set how far wound pair draws together between its
@@ -87,7 +87,7 @@ const
     ##     read Right as running into other rather than crossing it.
   BAND_STEPS = 120  ## Count points along reach relaxed past marks, before it.
 
-const
+const  #  Shape hand-over to swan: when it starts, how fast it goes, how far snake swings.
   SWAN_FROM = 1'turns  ## Set wind past which pair stops sharing its
                       ##   swing evenly between two connections.
   SWAN_EASE = 7.0  ## Set how quickly it hands over, as power of way
@@ -190,7 +190,7 @@ func windShare*(turns: Turns, arm: Arm, is_face_to_back: bool): float =
   else: 1 + (SWAN_DRAW_IN - 1) * pow(u, SWAN_DRAWS_AT) +
       (SWAN_SWING - SWAN_DRAW_IN) * pow(u, SWAN_OPENS_AT)
 
-const
+const  #  Bound settling of band past marks.
   BAND_PASSES = 240  ## Count turns of pulling tight and pushing clear.
     ##   Enough for band round marks that figure holds to stop moving:
     ##     pull travels one point per pass, so band of `BAND_STEPS` needs
@@ -207,14 +207,14 @@ const
     ##   One hundredth of unit is one fiftieth of thinnest thing drawn, so
     ##     band that is this close is as clear as picture can show.
 
-const
+const  #  Bound bowing of bezier past what hull touched.
   BOW_SWELL = 2.0  ## Set where bezier's control point starts, in apexes.
     ##   Twice apex is what puts bezier's own middle on it, so this is
     ##     least swelling that could clear what hull touched.
   BOW_MORE = 0.35  ## Set how much further out each try reaches.
   BOW_TRIES = 12  ## Count tries before hull is kept after all.
 
-const
+const  #  Set what counts as bend, what one must save, and what is break.
   BEND_MIN = 12'deg  ## Set angle turn must add up to before it is bend.
     ##   Under this is wander of curve drawn as `COUNT_ROUTE` straight bits,
     ##     which nobody reads as change of direction.
@@ -855,7 +855,7 @@ func crossings*(one, other: seq[Point]): seq[Point] =
         result.add at
 
 
-const
+const  #  Size each break: daylight round cut ends, and least angle it is sized from.
   DAYLIGHT = WIDTH_LINK * 2 / 5  ## Leave space between cut end and what it
                             ##   passes under.
     ##   Two fifths of stroke either side.

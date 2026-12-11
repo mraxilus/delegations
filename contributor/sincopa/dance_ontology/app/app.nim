@@ -37,7 +37,7 @@ import ../tools/title
 
 #[ Session ]#
 
-type
+type  #  Define session: view shown, drawing, filter, and one step of history.
   View {.pure.} = enum  ## Define what page is showing.
     Atlas,  ## Show every frame there is, which is what ontology *is*.
     Dance,  ## Show one frame alone, and what can be done from it.
@@ -68,8 +68,8 @@ func startFrame(): Frame =
   fromKey("--.").get
 
 
-# Hold page's mutable state, which every handler reads and changes.
-#   Browser calls handlers with nothing of their own, so state lives here.
+#  Hold page's mutable state, which every handler reads and changes.
+#    Browser calls handlers with nothing of their own, so state lives here.
 var
   ORIGIN = startFrame()
   CURRENT = startFrame()
@@ -607,7 +607,7 @@ func renderGallery(narrowing: Filter): string =
 
 #[ Matrix View ]#
 
-const
+const  #  Draw each move and compound move as glyph of matrix.
   LUT_GLYPH_BY_HELPER: array[Helper, string] = [
     Helper.Collect: "&uarr;",
     Helper.Drop: "&darr;",

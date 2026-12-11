@@ -39,7 +39,7 @@ from ./measure import isNought
 
 #[ Layout ]#
 
-const
+const  #  Lay out map: its size, rows, nodes, and plates that names sit on.
   WIDTH_MAP* = 780
     ## Set width map's `viewBox` asks for.
     ##   `--wide` in Explorer's style sheet (`pages/app/index.html`) is not derived from it:
@@ -74,7 +74,7 @@ const NODE_ORDER* = ["--.", "-r.", "l-.", "-l.", "r-.", "lrL", "lrR", "rl."]
   ##     picture.
 
 
-type
+type  #  Define room one drawn thing takes, for names to keep clear of.
   Bounds* = tuple[x, y, width, height: int]  ## Define room something takes up in drawing.
 
 
@@ -299,7 +299,7 @@ func frameBounds*(): seq[Bounds] =
     result.add nameBounds(target, centre_x, centre_y, WIDTH_NODE)
 
 
-const
+const  #  List places name may try along and beside its line, and air it keeps.
   LABEL_ALONGS = [62, 44, 76, 34, 86, 26, 53, 69, 39, 81, 30, 90]
     ## List places along line where name will sit, in hundredths, in order of preference.
   LABEL_ASIDES = [0, -26, 26, -48, 48, -72, 72, -96, 96]

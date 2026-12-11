@@ -21,7 +21,7 @@ import std/[algorithm, math, options, sequtils, strformat, strutils]
 import ./[body, geometry, pose, route, style, terms]
 
 
-const
+const  #  Size bounds of figure, and room its captions and ring take.
   WIDE = 160.0  ## Set bounds picture with captions needs.
   SIZE = 116.0  ## Set bounds picture needs without captions.
   ROOM_CAPTION = 20.0  ## Leave room caption's words take past point they are set at.

@@ -53,7 +53,7 @@ export measure
 
 #[ Concepts ]#
 
-type
+type  #  Define turning: who turns, what holds it, where couple land, and why not.
   Dancer* {.pure.} = enum  ## Define one of couple; each rotates independently.
     Lead, Follow
 
@@ -115,7 +115,7 @@ type
     refused*: Option[Refusal]  ## Say why it cannot be taken, where it cannot.
 
 
-const
+const  #  Set how far each hold, and each arm, lets couple turn before it binds.
   TURNS_UNBOUNDED* = high(HalfTurns)
     ## Say capacity that limits nothing, as value on capacity axis.
     ##   Named saturation rather than `Option`: capacity is compared with
@@ -441,7 +441,7 @@ func turn*(state: FrameState, motion: Turn): Option[FrameState] =
 
 #[ Frame State Inventory ]#
 
-const
+const  #  Bound turns offered from frame state, and list ways each can go.
   TURN_MOST* = 3'ht
     ## Set largest turn workbook's sheets record, in half turns.
     ##

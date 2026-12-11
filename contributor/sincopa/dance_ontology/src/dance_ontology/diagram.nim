@@ -46,7 +46,7 @@ import ./draw/[geometry, scene]
 
 #[ Geometry ]#
 
-const
+const  #  Size frame picture, and write bounds it is drawn in.
   WIDTH = 100
   HEIGHT = 116
     ## Set shape of frame picture's bounds, as everything laid out around one

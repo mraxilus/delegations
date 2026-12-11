@@ -27,7 +27,7 @@ import ./[geometry, terms]
 
 const SEPARATION* = 56.0  ## Set distance between two dancers' centres.
 
-type
+type  #  Define couple as drawn: windings, ring, pose, and what moves it.
   Wind* = array[Arm, Degrees]  ## Define angle each arm has been carried past rest.
   Winds* = array[Dancer, Wind]  ## Define both dancers' windings at once.
   Ring* = tuple  ## Define orbit ring, drawn only while orbit is happening.
@@ -166,7 +166,7 @@ func ease*(t: float): float =
   (1 - cos(PI * t)) / 2
 
 
-const
+const  #  Pace stages of move: re-framing, return, and beat on landing.
   RE_FRAME_PACE* = 0.4  ## Set clock second stage gets beside first.
     ##   Turn is subject and re-framing is picture catching
     ##     up with it, so re-framing runs at well under half pace --

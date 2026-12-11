@@ -37,7 +37,7 @@ import std/options
 
 #[ Concepts ]#
 
-type
+type  #  Define hands of each dancer, frame they hold, and stretches of its name.
   Side* {.pure.} = enum  ## Define side of body, and so one hand of lead.
     Left, Right
 

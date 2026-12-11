@@ -65,7 +65,7 @@ import std/[algorithm, json, options, os, osproc, sequtils, strutils]
 import ../design/[font_faces, reference_page, render, watch]
 
 
-type
+type  #  Define verbs of driver, and packages and clones build needs present.
   Verb {.pure.} = enum  ## Define each command of driver, spelt as caller types it.
     ##   One list that usage prints and dispatch reads, so new verb cannot miss either; table
     ##     of header is read against it.
@@ -88,7 +88,7 @@ type
     licence {.requiresInit.}: string
 
 
-const
+const  #  Locate and set up build: directories, options, usage, packages, clones, paths.
   BUILD = "build"  ## Name directory every page and script lands in.
   BINARIES = "binaries"  ## Name directory tool binaries land in.
   DANGER = @["-d:danger", "--hints:off"]  ## Set options of runs whose speed is point, i.e. sweeps.

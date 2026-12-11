@@ -35,7 +35,7 @@ import ./draw/[geometry, style]
 
 #[ Layout ]#
 
-const
+const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
   CENTRE_X = 330
   CENTRE_Y = 268
   WIDTH_NODE = 112
@@ -73,7 +73,7 @@ const
 
 #[ Tempo ]#
 
-const
+const  #  Time folding and growing of ways, in milliseconds.
   FOLD_SPREAD* = 60'ms  ## Set budget for starting one way folding after another.
   FOLD_LAG* = 50'ms  ## Set how far behind its own leaf branch begins to fold.
   FOLD_LEAF* = 120'ms  ## Set time of folding one leaf away: leaf growing, run backwards.
@@ -103,14 +103,14 @@ const TEMPO_CLOSE* = Tempo(
 )
 
 
-const
+const  #  Time when frame left behind goes, and when drawing recentres.
   SHRINK_AT* = TEMPO_CLOSE.pass_at + TEMPO_CLOSE.pass
     ## Compute when frame left behind starts to go, which is once mark has left.
   CENTRE_AT* = SHRINK_AT + SHRINK_TIME
     ## Compute when drawing starts recentring on one frame left in it.
 
 
-type
+type  #  Define one way out of frame, as spoke draws it.
   Spoke* = object  ## Define one way out of frame couple are holding.
     to*: Frame  ## Hold frame it arrives in.
     side*: Side  ## Name arm that acts, which is ink it is drawn in.

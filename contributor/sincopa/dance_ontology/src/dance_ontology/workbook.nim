@@ -47,7 +47,7 @@ import ./[frame, transition]
 
 #[ Transcription ]#
 
-type
+type  #  Define cells of sheet, and what audit finds in them.
   Cell* = object  ## Define one filled cell of workbook's transition matrix.
     source* {.requiresInit.}, destination* {.requiresInit.}: string
       ## Hold workbook names of row and column.

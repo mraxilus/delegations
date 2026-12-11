@@ -42,7 +42,7 @@ import std/strutils
 
 #[ Phases ]#
 
-type
+type  #  Define time of drawing: span in milliseconds, motion, and tempo of move.
   Milliseconds* = distinct int  ## Define span of time drawing takes, in milliseconds.
 
   Motion* {.pure.} = enum  ## Define what drawing is doing at one instant.

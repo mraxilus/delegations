@@ -30,7 +30,7 @@ from ../rotation import Dancer, Level, Modifier, word
 export Dancer, Level, Modifier, word
 
 
-type
+type  #  Define words of rules: sides, slots, settles, and holds of each lead hand.
   Arm* {.pure.} = enum  ## Define side of body, and so one hand of dancer.
     Left = "L", Right = "R"  ## Spell each side as markup's own key letter: `$` gives it.
   Slot* {.pure.} = enum  ## Define one of three spots hand can settle on side.

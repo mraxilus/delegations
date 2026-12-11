@@ -31,17 +31,17 @@ import std/[math, options, strformat]
 import ./[geometry, pose, style, terms]
 
 
-const
+const  #  Size body seen from above, and its boundary.
   RADIUS_BODY* = 20.0  ## Set radius of dancer, seen from above; their hands sit on its rim.
   WIDTH_RIM* = 2.2  ## Set one width for whole boundary.
 
-const
+const  #  Size chevron that points where dancer faces.
   CHEVRON_OUT* = 7.0  ## Set how far centred chevron reaches forward.
   CHEVRON_BACK = 1.0  ## Set how little chevron reaches back.
   CHEVRON_HALF = 5.0  ## Set half chevron's width, well inside rim.
   WIDTH_CHEVRON = 1.6  ## Set width chevron's two legs are drawn at.
 
-const
+const  #  Place hands on rim, and measure how far their marks and captions reach.
   RIM_STEP* = 3'deg  ## Set angle between samples when route walks rim.
   ARM_REST* = 90'deg  ## Place resting hand one quarter of rim from front.
   RADIUS_HAND* = 6.0  ## Set hand mark's radius, or half its side.
@@ -61,7 +61,7 @@ const  #  Space marks round rim: slots off side, and rim's gap round hand.
     ## Set rim's clearance around hand mark: same reach connection
     ##   keeps, turned into arc, so boundary and reach stop at one border.
 
-const
+const  #  Size hand marks, and daylight reach leaves past what it clears.
   MARK_STROKE* = 1.5  ## Set width hand mark is outlined at.
   RADIUS_DOT = 2.7  ## Set radius of dot that says hand is held high.
   RADIUS_CORNER = 1.5  ## Round corners of lead's square hand mark.
@@ -69,7 +69,7 @@ const
   CHEVRON_STEPS* = 6  ## Count discs along one leg of chevron, so V is kept
                        ##   clear as shape it is.
 
-const
+const  #  Set how far settled reach stays off each mark.
   LEAD_CLEAR* = RADIUS_HAND * sqrt(2.0) + MARK_STROKE / 2 + CAP + SEEN_GAP
     ## Set how far settled reach stays off lead's hand: their mark is
     ##   square, so its corner is far part of it (rule 22).
