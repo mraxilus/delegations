@@ -4,9 +4,8 @@
 ##     back, at chest or neck, pressing or merely carried there --
 ##     and where two connections cross in plan and which is higher.
 ##     Dance's words for these are put on outside simulation.
-##   Read off poses alone.  Solver this once read from is gone; what
-##     answers now is `rigid`, and it hands over same four points per
-##     arm, so nothing here needed to know which answered.
+##   Read off poses alone: four points per arm, whichever model posed them, so nothing here
+##     knows which answered.
 
 {.experimental: "strictFuncs".}
 

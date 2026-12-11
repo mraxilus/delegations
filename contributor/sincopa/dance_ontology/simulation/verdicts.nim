@@ -7,8 +7,7 @@
 ##   Report renders from readings (`readings`), kept with stamp of physics in
 ##     `simulation/verdicts.json`: words alone render in seconds, and physics changed is
 ##     read again on every core.
-##   Solver this once asked is gone.  What is asked has not changed; what answers
-##     has, and figures in report are whatever it answers today.
+##   Figures in report are whatever simulation answers at stamp of its readings.
 
 {.experimental: "strictFuncs".}
 
@@ -21,9 +20,7 @@ from ../src/dance_ontology/measure import `'turns`, `*`, `-`, Metres, Radians, t
 const  #  Name rungs and sides report says, and set width its prose wraps at.
   RUNGS = [(0.5'turns, "cross"), (1'turns, "diamond"), (1.5'turns, "swan")]
     ## Name each rung of chain, in glossary's own words.
-    ##   Once said `X`, which sits on avoid line of **Cross**, while
-    ##     `design/parts` named same rung right: two namings of one chain, and
-    ##     only one of them correct.  `tests/suites/test_glossary` now reads both.
+    ##   `tests/suites/test_glossary` reads these and `design/parts`, so one chain has one naming.
   WIDTH = 100  ## Set columns report's prose wraps at.
   SEEN = ["ahead", "at right", "behind", "at left"]
     ## Say where one has other, by quarters clockwise (`body.quartersTo`).

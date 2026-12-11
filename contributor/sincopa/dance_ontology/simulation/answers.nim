@@ -46,14 +46,13 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
     ##     past first.
     ##   Turning her other way first distance carries most, 0.64, and search that gave up after one
     ##     distance would answer correctly.
-    ##   Before bodies were solid it carried 1.04, arm through torso.
   CHAIN_SAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
                   Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name same-name chain, built Face-to-back: hold that stops from every distance at
     ##   torso height.
     ##   Turn no distance carries has to be asked of hold that has one.
   BEYOND* = 1.2'turns  ## Set turn no distance carries that chain; best of them is 0.92, measured
-                      ##   2026-09-13 with shoulder girdles giving, against 0.42 before them.
+                      ##   2026-09-13 with shoulder girdles giving.
   CHAIN_CROSS* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name cross-name chain, L-r.R-l, whose stills Reference draws wound to turn and half, and

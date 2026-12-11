@@ -692,11 +692,9 @@ proc standingSearched(
   ##     what is asked once there is whether it holds standing, not whether
   ##     that way in was one card meant.
   ##   Every distance is asked, and one at ease is taken over one that merely
-  ##     holds.  First distance that held was taken before, and first is chest to
-  ##     chest: couple asked Face-to-back there had follow's free arm crushed between two
-  ##     torsos, twist at its end, waist at forty, with nothing held -- couple would
-  ##     stand anywhere else.  Of two equal
-  ##     distances, nearer is taken, as before.
+  ##     holds: first that holds is chest to chest, where couple asked Face-to-back
+  ##     have follow's free arm crushed between two torsos, and would stand anywhere else.
+  ##     Of two equal distances, nearer is taken.
   ##   Distance at ease outright ends search: no distance further out is nearer
   ##     to ease than nought, and of two equal, nearer is kept, so first at ease is
   ##     couple's choice.  Only still no distance eases pays for whole search.

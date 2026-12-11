@@ -122,10 +122,7 @@ const  #  Bound adduction and wrist's cone, where clinical figure and tape diffe
     ##     is chest.
     ##   Either way limit is trunk, which simulation collides already.
     ##   Reading is arcsin and cannot pass ninety, so at this figure cap never binds and body does
-    ##     stopping -- as in life.
-    ##   Measured: every chain jammed on old cap with arm raised.  Freed, chains
-    ##     go from 18 to 47 of 56 questions and Reference from 193 to 223 of 231,
-    ##     with nothing lost; every law holds, and mirror law was corrected on way.
+    ##     stopping, as in life (`PROVENANCE.md`, Body rig).
   WRIST_UPPER = toRadians(60'deg)
     ## Bound cone under clinical flexion and extension, which are seventy to eighty.
     ##   Widened to seventy five and measured: chains carry 47 of 56 questions

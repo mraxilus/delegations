@@ -1,9 +1,7 @@
 ## Put two dancers in rigid body engine, and find what turning one of them does to their arms.
 ##
-##   Solver this replaces proposed poses and checked them, with no motion between two
-##     of them, so arms could never slide along one another and chain wound to one
-##     crossing and stopped.  Here arms are bodies with mass, on joints with ends, and
-##     turn is motion: sliding is what engine does rather than what it cannot say.
+##   Arms are bodies with mass, on joints with ends, and turn is motion, so arms slide along
+##     one another as couple's do (`simulation/engine` says why engine).
 ##   Engine stands Y up and project stands Z up.  `simulation/engine` holds no translation on
 ##     purpose, so this module is that one place.  `asEngine` and `asWorld` are only
 ##     two doors between them and both are rotations, never swaps of two axes: swap
@@ -425,13 +423,8 @@ const  #  Set how arm hangs, and how girdle, collarbone and waist are sprung.
                    ##     carries shoulder into its ease, where `COLLAR_LEAN` holds
                    ##     it near 19 degrees fore and 33 up.
                    ##   Those figures are computed from capsules, and not measured.
-                   ##   Girdle was welded on linear spring of three hertz with rope at five
-                   ##     centimetres, forty newtons moving it whole five, which is scapula hanging
-                   ##     slack; dancer's is held by its own muscle, and every still with any pull
-                   ##     on it had shoulder at rope's end.
-                   ##   Hinges in place of spring and rope, since roll of shoulder turns glenoid
-                   ##     too, which arm raised overhead twists by; spring alone let free arm shoved
-                   ##     by other body carry its girdle 251 mm off, into own torso.
+                   ##   Hinges, since roll of shoulder turns glenoid too, which arm raised overhead
+                   ##     twists by (`PROVENANCE.md`, Joints that give, rejects spring and rope).
                    ##   Assumed.
   COLLAR_LEAN = 40.0  ## Set newton metres per radian collarbone is turned back once
                    ##   into its ease: seven at ease's end.
@@ -511,11 +504,10 @@ proc capsule(
     of Mark.Trunk: TRUNK_BIT
     of Mark.Face: FACE_BIT
     else: ARM_BIT[who]
-  # Everything meets everything, arms of two dancers included.  Letting lead's
-  # arms pass through follow's was tried, on Architect's point that lead gets lead's
-  # own arm out of way, and it reached swan -- by letting arms occupy same place,
-  # which no couple does.  Architect: it made simulation worse.  Reverted.  Point stands
-  # and wants real answer: lead who *moves* lead's arm, not one whose arm is absent.
+  # Everything meets everything, arms of two dancers included: arms that pass through each
+  # other hold one place, which no couple does (`PROVENANCE.md`, Rigid body engine).
+  # TODO: Lead gets lead's own arm out of way: model lead who moves that arm, not one whose arm
+  #   is absent.
   shape_definition.filter.mask_bits =
     if mark == Mark.Face: ARM_BIT[Body.One] or ARM_BIT[Body.Two] else: EVERY
   couple.shapes.add Shape(
@@ -970,8 +962,7 @@ proc build*(
   result.stance = stances
   # Rest is Face-to-face, or Face-to-back for hold built so, whatever stance couple
   # are built at: still card built already wound is wound from that rest and
-  # asks what turning does, and built as its own rest it asked for nothing --
-  # no lift, no draw -- and four chain cards Architect keeps were lost.
+  # asks what turning does.  Built as its own rest, it would ask no lift and no draw.
   result.is_away = is_away
   result.band = band
   result.links = links
