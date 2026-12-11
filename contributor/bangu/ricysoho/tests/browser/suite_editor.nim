@@ -363,6 +363,12 @@ proc indexesWatched() {.importjs: "(function() { window.indexesHeld = chckIndx; 
 proc indexesCounted(): int {.importjs:
   "(function() { chckIndx = window.indexesHeld; return window.indexesCount; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu cipra
+proc copiesOfModel(script: cstring): int {.importjs: "(function(s) { " &
+  "return (s.match(/nimCopy\\(null, [A-Za-z0-9_\\[\\]]+\\.model, /g) || []).length + " &
+  "(s.match(/HEX3Aenv_\\d+\\.model_\\d+ = nimCopy\\(/g) || []).length; })(#)".}
+  ## le klani be lo nu fukpi le se tcidu pe pa pixra .a lo nu fukpi le se tcidu fi pa fancu
+proc copiesAll(script: cstring): int {.importjs: "((#).match(/nimCopy\\(/g) || []).length".}
+  ## le klani be ro nu fukpi pe `nimCopy` ne'i le samtci
 proc unitsAmiss(selector: cstring, loaded, kept: int): cstring {.importjs: "(function(s, l, k) { " &
   "var h = innerHeight, out = []; document.querySelectorAll(s).forEach(function(u) { " &
   "var r = u.getBoundingClientRect(), off = u.classList.contains('off'); " &
@@ -987,7 +993,8 @@ proc runSuite() {.async.} =
 
   forgotten()
   wiredPage()
-  started(scriptText())
+  let script = scriptText()
+  started(script)
   let editor = DOCUMENT.getElementById("editor")
 
   expectThat attributed(".page", "lang") == "en", "page starts in English"
@@ -2234,6 +2241,13 @@ proc runSuite() {.async.} =
       " times as many indexes: " & $indexes_half & " and " & $indexes_whole
   await settled()
   ended "Draw of twice the text checks at most 2.5 times the indexes, so no label scan is square"
+
+  # no fancu cu fukpi le se tcidu pe pa pixra gi'a punji pa fukpi be ri pa fancu
+  #   .i se ki'u bo pa karda .a pa pagbu .a le tricu cu pilno lo ni barda be vo'a po'o
+  expectThat script.copiesAll > 0, "script holds copies: " & $script.copiesAll
+  expectThat script.copiesOfModel == 0,
+      "no routine copies whole model out of view or into closure: " & $script.copiesOfModel
+  ended "No routine copies whole model out of view or into closure, so hover costs its own card"
 
   # le pagbu poi darno le se viska cu vasru le selci'a po'o gi'e se pixra ca lo nu ri jibni
   let text_long = (paragraphsLong() & paragraphsLong()).join(" ")
