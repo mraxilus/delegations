@@ -145,7 +145,7 @@ code { font: 0.88em var(--mono); background: var(--wash); padding: 0.1em 0.35em;
     ##     Copy, since audit holds each source naming Commit Mono to enable its ligatures (X.8).
 
 
-func escaped*(text: string): string =
+func escapeMarkup*(text: string): string =
   ## Escape text for markup: ampersand and angle brackets.
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
 

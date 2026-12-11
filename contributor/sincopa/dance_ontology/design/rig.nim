@@ -110,7 +110,7 @@ func toJsonArray(values: seq[float]): string =
   for value in values: bits.add toFigure(value)
   "[" & bits.join(",") & "]"
 
-func jsonNames[E: enum](members: typedesc[E]): string =
+func toJsonArray[E: enum](members: typedesc[E]): string =
   ## Write name of each member of `members` as JSON array, lowercase, so viewer reads names enum
   ##   gives and never copy of them.
   var bits: seq[string]
@@ -334,8 +334,8 @@ func assembleRig*(stamp: string, texts: seq[string]): string =
   head.add "\"upper\":" & toFigure(float(HUMAN.upper))
   head.add "\"fore\":" & toFigure(float(HUMAN.fore))
   head.add "\"hand\":" & toFigure(float(HUMAN.hand))
-  head.add "\"dofs\":" & jsonNames(Dof)
-  head.add "\"marks\":" & jsonNames(Mark)
+  head.add "\"dofs\":" & toJsonArray(Dof)
+  head.add "\"marks\":" & toJsonArray(Mark)
   head.add "\"sweeps\":[\n" & cuts.join(",\n") & "]"
   head.add "\"stills\":[\n" & stills.join(",\n") & "]"
   "{" & head.join(",\n") & "}\n"

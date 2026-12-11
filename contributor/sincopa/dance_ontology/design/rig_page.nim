@@ -275,7 +275,7 @@ proc cardsBody(reference: string, data: JsonNode): string =
           &"""<div class="art">{card.art}</div><div class="simulation">"""
       if entries.len > 0:
         result.add &"""<canvas class="thumb" data-entry="{entries[0]}"></canvas>""" &
-            &"""<p class="held">{escaped(lut_held_by_key[card.asks[0]])}</p>"""
+            &"""<p class="held">{escapeMarkup(lut_held_by_key[card.asks[0]])}</p>"""
       else:
         result.add """<p class="held">not asked of simulation</p>"""
       result.add &"""</div></div>{card.caption}</figure>"""

@@ -124,7 +124,7 @@ func stillsFixture(asks: seq[string]): string =
   ## Read fixture of stills card stands for, one per question, in card's order.
   asks.mapIt(LUT_STILL_BY_ASK.getOrDefault(it, "none")).join(" ")
 
-func said(manner: Manner, quarter: int): string =
+func nameTurn(manner: Manner, quarter: int): string =
   ## Name one manner of turn, how far it has gone, and which way round.
   if quarter == 0: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]}"
   else: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]} {QUARTER_WAY}"
@@ -207,8 +207,8 @@ func pageBody(parts: Parts): string =
       let says = if i >= asks.len or asks[i] notin LUT_MODELLED_BY_CARD: ""
                  else: badgeModelled(LUT_MODELLED_BY_CARD[asks[i]], id)
       frames.add &"""<div>{unpin(step.svg)}{says}""" &
-          &"""<span class="step">{escaped(step.note)}</span></div>"""
-      buttons.add &"""<label for="{at}">{escaped(step.pick)}</label>"""
+          &"""<span class="step">{escapeMarkup(step.note)}</span></div>"""
+      buttons.add &"""<label for="{at}">{escapeMarkup(step.pick)}</label>"""
     &"""{picks}<div class="frames">{frames}</div>""" &
         &"""<div class="picks">{buttons}</div>"""
 
@@ -268,9 +268,9 @@ func pageBody(parts: Parts): string =
         "back until the Architect confirms it again."
     &"""<figure class="pic{mark}{stand}" data-asks="{put.join(" ")}"><div class="art""" &
         (if is_switching: " steps" else: "") & &"""">{art}{badge}{says}</div>""" &
-        &"""<figcaption><code>{escaped(id)}</code><b>{escaped(label)}</b>""" &
-        (if note.len > 0: &"""<span>{escaped(note)}</span>""" else: "") &
-        (if is_flawed: &"""<span class="fix">{escaped(FLAWED[id])}</span>""" else: "") &
+        &"""<figcaption><code>{escapeMarkup(id)}</code><b>{escapeMarkup(label)}</b>""" &
+        (if note.len > 0: &"""<span>{escapeMarkup(note)}</span>""" else: "") &
+        (if is_flawed: &"""<span class="fix">{escapeMarkup(FLAWED[id])}</span>""" else: "") &
         "</figcaption></figure>"
 
   func card(id, label, note, svg: string; asks: seq[string] = @[]): string =
@@ -360,7 +360,7 @@ func pageBody(parts: Parts): string =
   says how far round that manner has gone.</p>"""
   var b_count = 0
   for connection in 0..<SINGLES.len:
-    body.add &"""<h3>{escaped(SINGLES[connection].name)}</h3><div class="grid wide">"""
+    body.add &"""<h3>{escapeMarkup(SINGLES[connection].name)}</h3><div class="grid wide">"""
     var
       seen = initTable[string, string]()  # svg -> id already given it
       order: seq[string]
@@ -375,7 +375,7 @@ func pageBody(parts: Parts): string =
           inc b_count
           seen[svg] = &"B{b_count:02}"
           order.add svg
-        whose.mgetOrPut(svg, @[]).add said(manner, quarter)
+        whose.mgetOrPut(svg, @[]).add nameTurn(manner, quarter)
         asked.mgetOrPut(svg, @[]).add &"st_{MANNERS[manner].tag}_{connection}_{quarter}"
     for svg in order:
       # Where every manner lands on one picture, say so once rather than four times.
@@ -484,7 +484,7 @@ func pageBody(parts: Parts): string =
   is any edge run backwards. That is a gap in the Reference, and not in the model.</p>"""
   var e_count = 0
   for connection in 0..<SINGLES.len:
-    body.add &"""<h3>{escaped(SINGLES[connection].name)}</h3><div class="grid wide">"""
+    body.add &"""<h3>{escapeMarkup(SINGLES[connection].name)}</h3><div class="grid wide">"""
     for manner in Manner:
       let
         tag = MANNERS[manner].tag
