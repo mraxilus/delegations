@@ -106,6 +106,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   NUMBERS_REPEAT = ["k2", "k′1", "k′2"]  ## le namcu be ro sumti pe `TEXT_REPEAT`
   TEXT_SELTAU_LETTERS = "lo barda bloti cu klama"
     ## pa seltau poi ralju no selbri cu frica ro selbri ne'i le karda be vo'a to `#1303D8` toi
+  TEXT_ABSTRACTION_LETTERS = "mi djuno lo du'u do klama"
+    ## pa jufra poi zo du'u cu ponse lo stuzi gi'e na selbri ne'i ke'a to `#1303D9` toi
+  NUMBERS_ABSTRACTION = ["d1", "d2", "k1"]  ## le namcu be ro sumti pe `TEXT_ABSTRACTION_LETTERS`
   TEXT_NESTED = "mi djica fe lo nu do klama fi lo zarci"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati pa drata sumti poi pa tcita cu lidne
     ##     ke'a to `#1186` toi
@@ -2043,6 +2046,17 @@ proc runSuite() {.async.} =
         numbers[it] == letters & $(it + 1)),
         "card of seltau parts it from each frame, and frame keeps one letter: " & $numbers
     editor.keyed("Escape", "Escape", false, false)
+  # zo du'u cu ponse lo lerfu poi frica ro selbri gi'e na galfi ri to `#1303D9` toi
+  drawn(cstring(TEXT_ABSTRACTION_LETTERS).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat numbersDrawn() == @NUMBERS_ABSTRACTION,
+      "abstraction is no frame, so frame of djuno keeps one letter: " & $numbersDrawn()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("du'u") & "\"]")).click()
+  let numbers_abstraction = shownAll("#lesson table.places th")
+  expectThat numbers_abstraction.len > 0 and numbers_abstraction.allIt(
+      it.startsWith("du") and it.number.len > 0),
+      "card of abstraction parts it from each frame: " & $numbers_abstraction
+  editor.keyed("Escape", "Escape", false, false)
   ended "Places of each frame take letters of its head word on bars, tags, card, structure " &
       "and palette, as Architect ruled in #1303"
 
