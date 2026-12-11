@@ -139,4 +139,5 @@ proc shoot() {.async.} =
   discard await browser.close().to(Future[JsObject])
 
 
-discard shoot()
+when isMainModule:
+  discard shoot()
