@@ -77,7 +77,7 @@ const
   GIVE_REST = Metres(0.01)
     ## Bound metres shoulder may sit off tape at rest, girdle being on spring: measured 6.3 mm,
     ##   pushed by its own arm resting against torso.
-  HUNDREDTH = Radians(PI / 18000.0)  ## Set step wall's edge is read at: hundredth of degree.
+  HUNDREDTH = toRadians(0.01'deg)  ## Set step wall's edge is read at: hundredth of degree.
   INERTIA_READ = 1e-4  ## Bound share engine's weighing of link may differ from damper's: engine
                       ##   weighs in single precision, and differed by under 1e-7, measured
                       ##   2026-10-11.

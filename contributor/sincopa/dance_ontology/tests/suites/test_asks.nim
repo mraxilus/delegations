@@ -119,7 +119,7 @@ func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
   ##   above: what `pose.relative` reads off drawing, read off simulation's stance.
   ##   Simulation counts anticlockwise from its x and drawing clockwise from up page, which
   ##     is simulation's y.
-  func page(radians: float): float = 90.0 - radians * 180.0 / PI
+  func page(radians: float): float = 90.0 - radToDeg(radians)
 
   let
     (one, two) = (stance[Body.One], stance[Body.Two])

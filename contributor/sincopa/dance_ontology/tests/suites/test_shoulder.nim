@@ -118,12 +118,6 @@ type ArmMoment = object  ## Define one arm at one moment of recording, as law re
   reading: Outside  ## Hold reading of upper arm against shoulder's edge.
 
 
-func degrees(radians: float): float = radians * 180.0 / PI
-  ## Convert radians to degrees.
-
-func radians(degrees: float): float = degrees * PI / 180.0
-  ## Convert degrees to radians.
-
 func edgeNested(coefficients: array[1..10, float], φ: float): float =
   ## Read edge of Eq. 3.2.1 at `φ` nested, as second path to `edgeMan`'s sum of powers.
   let (c, s) = (cos(φ), sin(φ))
@@ -141,8 +135,8 @@ func isUnion(direction: Vector): bool =
   ##   outline at its plane, outline joined linearly between whole degrees.
   ##   Second reading of module's own, written apart from it.
   let
-    plane = degrees(arctan2(direction.y, direction.x)) + 180.0
-    elevation = degrees(arccos(clamp(-direction.z / norm(direction), -1.0, 1.0)))
+    plane = radToDeg(arctan2(direction.y, direction.x)) + 180.0
+    elevation = radToDeg(arccos(clamp(-direction.z / norm(direction), -1.0, 1.0)))
     i = min(int(floor(plane)), OUTLINE_ADULTS.high - 1)
     along = plane - float(i)
   elevation <= OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i + 1] - OUTLINE_ADULTS[i]) * along
@@ -152,7 +146,7 @@ func edgeCrept(φ: float): float =
   ##   where adults' union stops holding it with break of `BREAK_ADULTS` or wider: degrees.
   func isHeld(φ, θ: float): bool =
     ## Decide whether union holds direction `θ` from pole along meridian `φ`, both degrees.
-    isUnion(toDirection(Polar(φ: Radians(radians(φ)), θ: Radians(radians(θ)))))
+    isUnion(toDirection(Polar(φ: Radians(degToRad(φ)), θ: Radians(degToRad(θ)))))
 
   func crossing(φ, held, left: float): float =
     ## Narrow crossing between `held`, which union holds, and `left`, which it does not.
@@ -232,7 +226,7 @@ func named(moment: ArmMoment): string =
   let
     who = (if moment.who == Body.One: "lead" else: "follow")
     arm = (if moment.arm == Arm.Left: "left" else: "right")
-    angle = degrees(float(moment.reading.angle))
+    angle = radToDeg(float(moment.reading.angle))
   &"{moment.card} {who} {arm} {moment.at:+.2f}: {angle:.1f} degrees, {moment.reading.source}"
 
 func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: float] =
@@ -241,7 +235,7 @@ func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: 
   ##   order rather than halved.
   ##   `near` is least distance, radians, from either edge or from either seam.
   let
-    (φ_n, θ_n) = (radians(float(POLE.φ)), radians(float(POLE.θ)))
+    (φ_n, θ_n) = (degToRad(float(POLE.φ)), degToRad(float(POLE.θ)))
     pole: Vector = (sin(θ_n) * sin(φ_n), sin(θ_n) * cos(φ_n), -cos(θ_n))
     across = unit(cross((0.0, 0.0, -1.0), pole)).get
     along = cross(across, pole)
@@ -253,16 +247,16 @@ func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: 
   var (edge_θ, source_edge) = (men, Source.Men)
   let
     (lower, upper) = (float(SPAN_ADULTS.lower), float(SPAN_ADULTS.upper))
-    in_span = degrees(φ) >= lower and degrees(φ) <= upper
-  result.near = min(abs(θ - men), min(abs(φ - radians(lower)), abs(φ - radians(upper))))
+    in_span = radToDeg(φ) >= lower and radToDeg(φ) <= upper
+  result.near = min(abs(θ - men), min(abs(φ - degToRad(lower)), abs(φ - degToRad(upper))))
   if in_span:
     var k = EDGES_ADULTS.low
-    while k + 1 < EDGES_ADULTS.high and float(EDGES_ADULTS[k + 1].φ) < degrees(φ): inc k
+    while k + 1 < EDGES_ADULTS.high and float(EDGES_ADULTS[k + 1].φ) < radToDeg(φ): inc k
     let
       (a_φ, a_θ) = (float(EDGES_ADULTS[k].φ), float(EDGES_ADULTS[k].θ))
       (z_φ, z_θ) = (float(EDGES_ADULTS[k + 1].φ), float(EDGES_ADULTS[k + 1].θ))
-      adults = radians(a_θ * (z_φ - degrees(φ)) / (z_φ - a_φ) +
-          z_θ * (degrees(φ) - a_φ) / (z_φ - a_φ))
+      adults = degToRad(a_θ * (z_φ - radToDeg(φ)) / (z_φ - a_φ) +
+          z_θ * (radToDeg(φ) - a_φ) / (z_φ - a_φ))
     result.near = min(result.near, abs(θ - adults))
     if adults > men: (edge_θ, source_edge) = (adults, Source.Adults)
   result.angle = θ - edge_θ
@@ -331,12 +325,12 @@ suite "Engin and Chen 1987, chapter 3":
       var squared: array[Man, float]
       for degree in 0..<360:
         let
-          φ = radians(float(degree))
+          φ = degToRad(float(degree))
           read = toPolar(
             onAxes(axes, Polar(φ: Radians(φ), θ: Radians(edgeNested(SUBJECT_BASED[man], φ)))),
           )
         for row in Man.low..Man.high:
-          squared[row] += degrees(float(edgeMan(row, read.φ) - read.θ))^2 / 360.0
+          squared[row] += radToDeg(float(edgeMan(row, read.φ) - read.θ))^2 / 360.0
       checkpoint &"man {man}: root mean square by row {squared}"
       for row in Man.low..Man.high:
         if row == man: check sqrt(squared[row]) < FIT_OWN  # Tables 3.1 to 3.3, pp. 19, 37, 38
@@ -374,16 +368,16 @@ suite "Haering 2015, Fig. 15a":
     for knot in EDGES_ADULTS:
       let
         (knot_φ, knot_θ) = (float(knot.φ), float(knot.θ))
-        φ = Radians(radians(knot_φ))
-        at = toDirection(Polar(φ: φ, θ: Radians(radians(knot_θ))))
-        plane = degrees(arctan2(at.y, at.x)) + 180.0
+        φ = Radians(degToRad(knot_φ))
+        at = toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ))))
+        plane = radToDeg(arctan2(at.y, at.x)) + 180.0
         i = min(int(floor(plane)), OUTLINE_ADULTS.high - 1)
         outline = OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i + 1] - OUTLINE_ADULTS[i]) *
             (plane - float(i))
-        off = abs(degrees(arccos(-at.z)) - outline)
+        off = abs(radToDeg(arccos(-at.z)) - outline)
       checkpoint &"knot at meridian {knot_φ:.7f}, edge {knot_θ:.4f}"
-      check isUnion(toDirection(Polar(φ: φ, θ: Radians(radians(knot_θ - SPLIT)))))  # Fig. 15a
-      check not isUnion(toDirection(Polar(φ: φ, θ: Radians(radians(knot_θ + SPLIT)))))  # Fig. 15a
+      check isUnion(toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ - SPLIT)))))  # Fig. 15a
+      check not isUnion(toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ + SPLIT)))))  # Fig. 15a
       check off < OUTLINE  # Fig. 15a, p. 59
       largest_outline = max(largest_outline, off)
     var
@@ -393,7 +387,7 @@ suite "Haering 2015, Fig. 15a":
       let
         (lower, upper) = (float(SPAN_ADULTS.lower), float(SPAN_ADULTS.upper))
         φ = lower + (upper - lower) * float(k) / float(MERIDIANS_ADULTS - 1)
-        (edge_θ, crept) = (degrees(float(edgeAdults(Radians(radians(φ))))), edgeCrept(φ))
+        (edge_θ, crept) = (radToDeg(float(edgeAdults(Radians(degToRad(φ))))), edgeCrept(φ))
         miss = abs(edge_θ - crept)
       if miss > largest_miss.miss: largest_miss = (miss, φ)
       if miss >= TRACE_MISS:
@@ -436,12 +430,12 @@ suite "Internal: Shoulder's edge as law reads it":
       check abs(float(edge(Radians(φ + STEP_CONTINUOUS)).θ - edge(Radians(φ)).θ)) < CONTINUOUS
     for (seam, is_lower) in [(float(SPAN_ADULTS.lower), true), (float(SPAN_ADULTS.upper), false)]:
       let
-        φ = radians(seam)
+        φ = degToRad(seam)
         (inside_span, beyond) =
           if is_lower: (Radians(φ + STEP_SEAM), Radians(φ - STEP_SEAM))
           else: (Radians(φ - STEP_SEAM), Radians(φ + STEP_SEAM))
         step = max(0.0, float(edgeAdults(Radians(φ)) - edgeMen(Radians(φ))))
-      checkpoint &"seam {seam}: steps {degrees(step):.2f} degrees"
+      checkpoint &"seam {seam}: steps {radToDeg(step):.2f} degrees"
       check abs(float(edge(inside_span).θ - edge(beyond).θ) - step) < CONTINUOUS
       check edge(beyond).source == Source.Men
       for θ in [0.5, 1.2, 1.8, 2.4]:
@@ -455,7 +449,7 @@ suite "Internal: Shoulder's edge as law reads it":
     ## Check figure known before law: straight up is 5.2 degrees past edge
     ##   (D3 of step 2's cost report).
     let up = outside((0.0, 0.0, 1.0))
-    check abs(degrees(float(up.angle)) - UP_OUTSIDE) < UP_PLACE
+    check abs(radToDeg(float(up.angle)) - UP_OUTSIDE) < UP_PLACE
     check up.source == Source.Men
     check not up.isInside
 
@@ -467,7 +461,7 @@ suite "Internal: Shoulder's edge as law reads it":
     let
       plumb = toPolar((0.0, 0.0, -1.0))
       down = outside((0.0, 0.0, -1.0))
-      behind = outside((0.0, -sin(radians(1.0)), -cos(radians(1.0))))
+      behind = outside((0.0, -sin(degToRad(1.0)), -cos(degToRad(1.0))))
     check down.isInside
     check down.source == Source.Adults
     check plumb.θ > edgeMen(plumb.φ)
@@ -487,7 +481,7 @@ suite "Internal: Shoulder's edge as law reads it":
     for seam in [float(SPAN_ADULTS.lower), float(SPAN_ADULTS.upper)]:
       for θ in [0.3, 0.9, 1.5, 2.1, 2.7]:
         for offset in [-1e-3, 1e-3]:
-          corpus.add toDirection(Polar(φ: Radians(radians(seam) + offset), θ: Radians(θ)))
+          corpus.add toDirection(Polar(φ: Radians(degToRad(seam) + offset), θ: Radians(θ)))
     let structured = corpus.len
     var random = initRand(23)
     while corpus.len < structured + SAMPLES_AGREE:
@@ -564,7 +558,7 @@ suite "Internal: Every upper arm the simulation recorded, against shoulder's edg
     check read["rig sweep"] >= FLOOR_SWEEPS
     check read["rig still"] >= FLOOR_STILLS
     checkpoint &"`{past.len}` of `{moments.len}` arm-moments lie past edge by more than " &
-        &"`{degrees(float(GIVE_EDGE)):.1f}` degrees, and `{past_any}` past it at all.\n" &
+        &"`{radToDeg(float(GIVE_EDGE)):.1f}` degrees, and `{past_any}` past it at all.\n" &
         "    By recording: " & recordings.join(", ") & ".\n" &
         "    By card: " & cards.join(", ") & ".\n" &
         "    Worst:\n      " & worst.join("\n      ")
