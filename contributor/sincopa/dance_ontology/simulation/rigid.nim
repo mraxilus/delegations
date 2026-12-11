@@ -75,15 +75,16 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
   CONTACT = 0.125 * HERTZ * float(SUBSTEPS)  ## Set hertz overlap is pushed apart at:
                       ##   engine's own cap, eighth of its substep rate.
                       ##   Its default of thirty is softer than simulation's own forces, so arms
-                      ##       are crushed through bodies with hands still joined.
+                      ##       are expected to be crushed through bodies with hands still joined.
                       ##   Architect: arms "get crushed and phase through".
-                      ##   At this, no recorded moment sinks arm past `THROUGH` (`test_rigid.nim`).
+                      ##   At this, arm sinks past `THROUGH` in no moment of two walks that law
+                      ##       reads (`test_rigid.nim`).
                       ##     Depth at thirty, 120 and 480 is unmeasured on current rig.
   FRICTION = 0.2  ## Set Coulomb friction where arm meets body.
                       ##   Engine's default of 0.6 is rubber on road; cloth on cloth is nearer
                       ##       this.
-                      ##   At 0.6, arm lying over head is dragged round with dancer turning under,
-                      ##       and winds follow's shoulder to its end.
+                      ##   At 0.6, arm lying over head is expected to be dragged round with
+                      ##       dancer turning under, and to wind follow's shoulder to its end.
                       ##     Where cross-name crown hold stops, at 0.6, nought and this, is
                       ##         unmeasured on current rig.
   THROUGH* = Metres(0.01)
@@ -94,15 +95,16 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
                       ##   hold forced past what arms can do gives at hands, in
                       ##   life as here, and parting is what says which joint was
                       ##   at its end.
-                      ##   Held as stiffly as joints, joints tear before hands part.
+                      ##   Held as stiffly as joints, joints are expected to tear before hands
+                      ##       part.
                       ##     How far past its end forced whole turn carries each joint, at sixty
                       ##         and at this, is unmeasured on current rig.
   HOLD = 0.25 * HERTZ * float(SUBSTEPS)  ## Set hertz every joint but tie holds at: engine's
                       ##   own cap, quarter of its substep rate, and above contact's,
                       ##   so what gives first is contact and not joint.
-                      ##   Softer, arm pressing own chest carries chest off hips' axis, and under
-                      ##       stiff contact joints tear instead: elbow past straight, wrist past
-                      ##       its cone, twist past its end.
+                      ##   Softer, arm pressing own chest is expected to carry chest off hips'
+                      ##       axis, and under stiff contact joints to tear instead: elbow past
+                      ##       straight, wrist past its cone, twist past its end.
                       ##     How far, at its default of sixty and at this, is unmeasured on
                       ##         current rig.
   SETTLE* = 3000  ## Count steps given to first pose before anything is read off it.
@@ -117,8 +119,8 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
                       ##   in for weight that holds hanging arm plumb: five kilograms
                       ##   of arm at third of metre is seventeen newton metres per
                       ##   radian.
-                      ##   Softer, flank's friction drags follow's arms behind follow's slow half
-                      ##       turn, and settle does not bring them back.
+                      ##   Softer, flank's friction is expected to drag follow's arms behind
+                      ##       follow's slow half turn, further than settle brings them back.
                       ##     Lag at one, two, three and five hertz is unmeasured on current rig.
                       ##   Assumed.
   WRIST_EASE* = 5.0  ## Set hertz of wrist's spring.
@@ -127,7 +129,8 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
                       ##       nothing before its cone.
                       ##   Passive wrist stiffness is about one newton metre per radian, which on
                       ##       that hand is five hertz.
-                      ##   At rest every joint has room either way (`test_rigid.nim`).
+                      ##   At rest of hold that law reads, every joint has room either way
+                      ##       (`test_rigid.nim`).
                       ##     Wrists' rest at one hertz and at this is unmeasured on current rig.
 
 
@@ -431,8 +434,9 @@ const  #  Set how arm hangs, and how girdle, collarbone and waist are sprung.
   COLLAR_RADIUS = Metres(0.06)
     ## Set radius of collarbone's own capsule, which meets nothing: girdle's own, so collarbone
     ##     weighs what girdle does, 2.35 kg.
-    ##   At one centimetre, fiftieth of that, both girdles stay on their hinges, but each shoulder
-    ##       of free couple at rest rises 15 degrees, against 7, measured 2026-10-09.
+    ##   At one centimetre, fiftieth of that, both girdles are expected to stay on their hinges,
+    ##       but each shoulder of free couple at rest to rise further than at this.
+    ##     How far, at one centimetre and at this, is unmeasured on current rig.
     ##   Architect: bodies are too rigid, arms get dislocated because of it.  Girdle on collarbone
     ##       is what lets shoulder joint give (`PROVENANCE.md`, Joints that give).
   WAIST_LEAN = 60.0  ## Set newton metres per radian chest is turned back toward
@@ -1067,8 +1071,8 @@ const  #  Set forces that carry hands to their band, and torques that hold swing
     ##       frontal plane at head's height, where going over top costs nothing.
     ##   Architect: no one would let their arm wrap behind their head like this.
     ##   Comfort is slope inside range, and this is that slope for swing.
-    ##   Gentler, at ten, three and half newton metres at ease's end, hold carries follow's arm to
-    ##       wall in cross-name crown turn and stops there.
+    ##   Gentler, at ten, three and half newton metres at ease's end, hold is expected to carry
+    ##       follow's arm to wall in cross-name crown turn and stop there.
     ##     Where it stops at ten, and where extension peaks at this, is unmeasured on current rig.
 
 func awayFrom*(couple: Couple): Turns =
@@ -1415,7 +1419,8 @@ proc holdSwing(couple: Couple) =
 const  #  Set torque that turns elbow down, and bounds under which arm gives it no turn.
   ELBOW_DOWN = 1.0  ## Set newton metres elbow is turned down by: upper arm's
     ##   weight about that line at half its lever, two kilograms at five centimetres.
-    ##   At nought, elbow wanders between moments, and arms rest twisted to keep wrists straight.
+    ##   At nought, elbow is expected to wander between moments, and arms to rest twisted to
+    ##       keep wrists straight.
     ##     Elbow's leap and arms' twist at nought, two and this are unmeasured on current rig.
   LINE_SHORTEST = Metres(0.01)
     ## Bound distance of wrist from shoulder under which arm gives elbow no line to turn about.
