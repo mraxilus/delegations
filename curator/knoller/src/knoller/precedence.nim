@@ -1,32 +1,41 @@
-## Enforce parentheses where reader may misread precedence of condition (Article X.4), and fix
-##     what parser's own grouping settles (`koch fix`).
-##   Condition mixing `and` with `or`: each run of operands `and` joins, between two `or` (or
-##       `xor`), takes parentheses. Parser already groups it so, since `and` binds tighter than
-##       `or`, so parentheses move no reading: `a and b or c` becomes `(a and b) or c`.
+## Enforce parentheses where reader may misread precedence of condition (Article X.4).
+##   Fix what parser's own grouping settles (`koch fix`).
+##   Condition mixing `and` with `or`:
+##     Each run of operands `and` joins, between two `or` (or `xor`), takes parentheses.
+##     Parser already groups it so, since `and` binds tighter than `or`.
+##     So parentheses move no reading: `a and b or c` becomes `(a and b) or c`.
 ##   `not` over binary expression: check alone, no fixer. Nim reads `not a == b` as
 ##       `(not a) == b`, so which parentheses are right depends on intent, and reading holds it.
 ##     Operator binding looser than comparison (`and`, `or`) reads as reader expects, and is
 ##         no finding.
 ##   Expression is read on tokens (`tokens.nim`), at one bracket depth, between delimiters:
-##       comma, semicolon, `:`, `=`, bracket, keyword opening statement or branch (`if`,
-##       `return`, …), `in` of `for` head, operator binding looser than `or` (arrow, assignment,
-##       `@`, `?`), and line break that ends statement. Command call (`check a and b or c`) holds
-##       expression after its head: two operands apart by space, no operator between.
+##     Comma, semicolon, `:`, `=` or bracket.
+##     Keyword opening statement or branch (`if`, `return`, …).
+##     `in` of `for` head.
+##     Operator binding looser than `or` (arrow, assignment, `@`, `?`).
+##     Line break that ends statement.
+##   Command call (`check a and b or c`) holds expression after its head: two operands apart by
+##       space, no operator between.
 ##   Operator precedence is lexer's (Nim manual, Operators; `getPrecedence` of
-##       `compiler/lexer.nim`): first character, keyword, and `=` or arrow ending. Glyph opening
-##       operator binds as `+` where lexer files it so (`GLYPHS_PLUS`), else as `*`. Conditions
-##       read only whether operator binds looser than `or`, as `or`, as `and`, or tighter; operator
-##       break of `wrapping.nim` reads every level.
-##   Checks and fixer share one reading (`mixtures`), so each rule is written once (Article
-##       II.1). Elements of one depth (`elements`) are exported, since message shape reads
-##       operators of its value there (`messages.nim`); so are expressions of each depth
-##       (`segments`, `tailCommand`), which join of interpolations reads by precedence.
+##       `compiler/lexer.nim`).
+##     Precedence comes from first character, keyword, and `=` or arrow ending.
+##     Glyph opening operator binds as `+` where lexer files it so (`GLYPHS_PLUS`), else as `*`.
+##     Conditions read only whether operator binds looser than `or`, as `or`, as `and`, or tighter.
+##     Operator break of `wrapping.nim` reads every level.
+##   Checks and fixer share one reading (`mixtures`), so each rule is written once (Article II.1).
+##   Elements of one depth (`elements`) are exported.
+##     It is so since message shape reads operators of its value there (`messages.nim`).
+##   Expressions of each depth (`segments`, `tailCommand`) are exported too.
+##     Join of interpolations reads them by precedence.
 ##
-##   Cost: scanner, never parser; command call nested inside operand (`a and f b or c`) reads
-##       from its last head, so such expression may stay unreported.
-##   Fixer is widener (`reports.nim`): off held lines it writes parentheses that widen line
-##       past `LINE_MAX`, and chain wraps line after; on held line, as in its two-argument form,
-##       parentheses that would widen narrow line stay to hand, finding and all.
+##   Cost: scanner, never parser.
+##     Command call nested inside operand (`a and f b or c`) reads from its last head.
+##     So such expression may stay unreported.
+##   Fixer is widener (`reports.nim`).
+##     Off held lines, it writes parentheses that widen line past `LINE_MAX`.
+##       Chain wraps line after.
+##     On held line, parentheses that would widen narrow line stay to hand, finding and all.
+##       Same holds in two-argument form of fixer.
 
 {.experimental: "strictFuncs".}
 
@@ -105,8 +114,9 @@ func precedenceOperator(t: Token, source: string): int =
 
 
 func isTokenOperand(tokens: openArray[Token], k: int, source: string): bool =
-  ## Decide whether token `k` stands as operand: name, literal, quoted name, `nil`, or keyword
-  ##     glued after `.`, which names field (`x.type`).
+  ## Decide whether token `k` stands as operand.
+  ##   Operand is name, literal, quoted name, `nil`, or keyword glued after `.`.
+  ##     Keyword there names field (`x.type`).
   let t = tokens[k]
   case t.kind
   of KindToken.Quoted, KindToken.Number, KindToken.Text, KindToken.Character: true
@@ -120,8 +130,8 @@ func isTokenOperand(tokens: openArray[Token], k: int, source: string): bool =
 func elements*(
   tokens: openArray[Token]; partners: openArray[int]; first, last: int; source: string
 ): seq[Element] =
-  ## Read tokens `first` to `last` of one bracket depth as elements; bracket group, and `.`
-  ##     with name, glued after operand join it as call, index or field.
+  ## Read tokens `first` to `last` of one bracket depth as elements.
+  ##   Bracket group, and `.` with name, glued after operand join it as call, index or field.
   var k = first
   while k <= last:
     let t = tokens[k]
@@ -171,8 +181,11 @@ func elements*(
 
 
 func isBreakStatement(tokens: openArray[Token], k: int, source: string): bool =
-  ## Decide whether line break before token `k` ends statement: token before it neither
-  ##     operator, keyword operator, separator nor opening bracket.
+  ## Decide whether line break before token `k` ends statement.
+  ##   Break ends statement where token before it is none of these:
+  ##     Operator or keyword operator.
+  ##     Separator.
+  ##     Opening bracket.
   if k == 0 or tokens[k - 1].lineLast(source) == tokens[k].line: return false
   var previous = k - 1
   while previous > 0 and tokens[previous].kind == KindToken.Comment: dec previous
@@ -218,8 +231,9 @@ func segments*(
 
 
 func tailCommand*(segment: seq[Element], tokens: openArray[Token]): seq[Element] =
-  ## Read expression command call holds after its last head: element after two operands apart
-  ##     by space with no operator between, or after operand and prefix operator spaced so.
+  ## Read expression command call holds after its last head.
+  ##   Expression is element after two operands apart by space with no operator between.
+  ##   Or it is element after operand and prefix operator spaced so.
   var start = 0
   for j in 1 ..< segment.len:
     let
@@ -289,8 +303,9 @@ func checkMixtures*(path, source: string): seq[Report] =
 
 
 func fixMixtures*(path, source: string; held: Held): Fix =
-  ## Parenthesise each run of `and` check reports, as parser groups it, unless held line would
-  ##     be wide; expression whose parentheses cannot all fit stays whole.
+  ## Parenthesise each run of `and` check reports, as parser groups it.
+  ##   Leave run bare where held line would be wide.
+  ##   Expression whose parentheses cannot all fit stays whole.
   let tokens = source.tokens
   var inserts: seq[(int, string)]
   for mixture in source.mixtures:

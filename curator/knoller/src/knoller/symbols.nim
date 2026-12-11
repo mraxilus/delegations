@@ -1,63 +1,78 @@
-## Resolve names of Nim source to symbols through compiler's own semantic pass: `nimsuggest` of
-##     toolchain serving project's pin, for fixers whose rule text cannot settle
-##     (`conversions.nim`).
-##   Caller names, for each file asked, directory run starts in, file including it, and
-##       toolchain: `koch` from tree it reads, command line from nearest nimble file
-##       (`command.nim`).
-##   Text cannot tell conversion `x.T` from field or module path (`rigid3.Point`), nor find every
-##       use of name across modules; semantic pass of pin project runs on can, symbol by symbol.
-##   One `nimsuggest --v3 --tester` serves each entry: file itself, or file including it, since
-##       included file compiles inside includer alone. It runs in project directory, so project's
-##       `nim.cfg` and `config.nims` apply, with options caller names for file (`defines`), as its
-##       stubs compile it. Define stubs pass is habit of caller's repository, so knoller adds none,
-##       and command line names none.
-##   Tester mode reads commands as `--stdin` does, and prints `!EOF!` once ready and after each
-##       answer, with no help and no prompt. `--stdin` prompts `> ` before each command on
-##       Windows, which glues prompt to first line of every answer there.
-##   Each file is checked first (`chkFile`). File reporting error on C backend is asked again on
-##       JavaScript backend, and file failing both stays unresolved with its first error, so
-##       fixers leave it and their findings stay for hand.
-##   Answer of file: symbol each site resolves to (`def`), and global declarations named exactly
-##       as each name asked (`globalSymbols`, read whole and filtered by Nim's own identity).
+## Resolve names of Nim source to symbols through compiler's own semantic pass.
+##   Pass is `nimsuggest` of toolchain serving project's pin.
+##   It serves fixers whose rule text cannot settle (`conversions.nim`).
+##   Caller names, for each file asked, directory run starts in, file including it, and toolchain.
+##     `koch` names them from tree it reads.
+##     Command line names them from nearest nimble file (`command.nim`).
+##   Text cannot tell conversion `x.T` from field or module path (`rigid3.Point`).
+##   Nor can text find every use of name across modules.
+##   Semantic pass of pin project runs on can, symbol by symbol.
+##   One `nimsuggest --v3 --tester` serves each entry: file itself, or file including it.
+##     It serves includer since included file compiles inside includer alone.
+##   `nimsuggest` runs in project directory, so project's `nim.cfg` and `config.nims` apply.
+##     Options caller names for file (`defines`) apply too, as its stubs compile it.
+##   Define stubs pass is habit of caller's repository.
+##     So knoller adds none, and command line names none.
+##   Tester mode reads commands as `--stdin` does.
+##     It prints `!EOF!` once ready and after each answer, with no help and no prompt.
+##   `--stdin` prompts `> ` before each command on Windows.
+##     That glues prompt to first line of every answer there.
+##   Each file is checked first (`chkFile`).
+##     File reporting error on C backend is asked again on JavaScript backend.
+##     File failing both stays unresolved with its first error.
+##       So fixers leave it, and their findings stay for hand.
+##   Answer of file:
+##     Symbol each site resolves to (`def`).
+##     Global declarations named exactly as each name asked (`globalSymbols`).
+##       They are read whole and filtered by Nim's own identity.
 ##   Site of included file asks `dus`, whose answer opens on same definition, then lists uses:
-##     `def` there recompiles includer for each site (`nimsuggest` of commit `27763495`, include
-##         query), where `dus` recompiles only what is dirty.
+##     `def` there recompiles includer for each site, where `dus` recompiles only what is dirty.
+##       `def` does so in `nimsuggest` of commit `27763495`, include query.
 ##     Measured 2026-10-04 on this container, 20 sites of shared suite of `rga_visualiser`: `def`
 ##         345 s, `dus` 50 s.
 ##     Site of entry keeps `def`, since `dus` there would list every use of common symbol such as
 ##         `float`.
 ##     Cost: included file pays that list, in output and never in compile.
-##   Routine returning value answers its own declared name with its implicit `result`, placed
-##       at start of routine's line (both pins served, 2026-10-03); that answer reads as routine
-##       declared at site, where every use of it resolves, so rename finds its declaration.
-##   Entries run several at once, `PARALLEL` at most: each takes its input whole, so reading
-##       their output in turn lets later ones run meanwhile.
-##   Run stands apart from reading of its answers (`ran`, `answered`), so caller starts runs on
-##       threads of pool, and run alike other (`isAlike`) reads answers of its own queries from
-##       one process of both. Alike is same toolchain, options, entry and commands, in one
-##       directory, or in two where no configuration file stands at or above entry
-##       (`isConfiguredAlike`): compiler reads configuration from folder of entry and each above
-##       it, and script, or relative path of `nim.cfg`, may read directory run starts in.
-##     Cost: `config.nims` of user, which compiler runs for every entry, may read that directory
-##         too, and is not looked for.
+##   Routine returning value answers its own declared name with its implicit `result`.
+##     Answer is placed at start of routine's line.
+##     Both pins served answer so (2026-10-03).
+##     That answer reads as routine declared at site, where every use of it resolves.
+##       So rename finds its declaration.
+##   Entries run several at once, `PARALLEL` at most.
+##     Each takes its input whole, so reading their output in turn lets later ones run meanwhile.
+##   Run stands apart from reading of its answers (`ran`, `answered`).
+##     So caller starts runs on threads of pool.
+##     So run alike other (`isAlike`) reads answers of its own queries from one process of both.
+##   Alike is same toolchain, options, entry and commands, in one directory or in two.
+##     Two directories pass only where no configuration file stands at or above entry
+##         (`isConfiguredAlike`).
+##       Compiler reads configuration from folder of entry and each above it.
+##       Script, or relative path of `nim.cfg`, may read directory run starts in.
+##     Cost: `config.nims` of user may read that directory too, and is not looked for.
+##       Compiler runs that file for every entry.
 ##   Run reads commands from file and writes answers to file, through shell's redirection.
-##     Pipe holds 64 KiB: run whose answers fill it stops reading commands, so writing every
-##         command first, through pipes, waits forever on entry of many sites. Cost: two temporary
-##         files per run, removed once read.
-##   Shell is `sh` on POSIX, where `poEvalCommand` runs line through it, and `cmd` on Windows,
-##       where `poEvalCommand` hands line to `CreateProcess` with no shell between, so nothing
-##       there would read redirection (`lineRedirected`). Cost: `%` in path expands in `cmd`
-##       where it names variable, so such path reaches run changed.
+##     Pipe holds 64 KiB.
+##       Run whose answers fill it stops reading commands.
+##       So writing every command first, through pipes, waits forever on entry of many sites.
+##     Cost: two temporary files per run, removed once read.
+##   Shell is `sh` on POSIX, where `poEvalCommand` runs line through it.
+##   Shell is `cmd` on Windows, where `poEvalCommand` hands line to `CreateProcess` with no shell
+##       between.
+##     So nothing there would read redirection (`lineRedirected`).
+##   Cost: `%` in path expands in `cmd` where it names variable, so such path reaches run changed.
 ##
-##   Rejected: compiler as library inside knoller, which compiles compiler into every build of it
-##       and binds it to one pin, while two pins can lex one glyph apart.
+##   Rejected: compiler as library inside knoller.
+##     It compiles compiler into every build of knoller.
+##     It binds knoller to one pin, while two pins can lex one glyph apart.
 ##     Rejected: `nim check --def` for each site, one compile of project per site. `nimsuggest`
 ##         ships with every toolchain knoller serves, so it costs no build.
-##   Cost: one compile per entry, about 2 s for module of curator and 5 to 9 s for front-end or
-##       suite of `rga_visualiser` (measured 2026-10-02 on this container, 2.2.12 and `27763495`).
+##   Cost: one compile per entry.
+##     Compile takes these, measured 2026-10-02 on this container, 2.2.12 and `27763495`:
+##       About 2 s for module of curator.
+##       5 to 9 s for front-end or suite of `rga_visualiser`.
 ##     Callers ask only files holding candidate, which their prefilter keeps few.
-##   Cost: checkout project's lock restores, and native library, are needed to compile; file
-##       lacking either stays unresolved.
+##   Cost: checkout project's lock restores, and native library, are needed to compile.
+##     File lacking either stays unresolved.
 ##   Cost: branch of `when` that entry's defines leave untaken resolves nothing, so fixers leave
 ##       names there.
 
@@ -69,8 +84,9 @@ import ./views
 
 type  #  TODO: Document.
   Symbol* = object  ## Define symbol name resolves to: kind, qualified name, definition.
-    kind*: string  ## Name symbol kind, as compiler names it, e.g. `skType`; `routine` for routine
-                   ##     whose own name pass answers with its result, kind unread.
+    kind*: string  ## Name symbol kind, as compiler names it, e.g. `skType`.
+                   ##   Kind is `routine` for routine whose own name pass answers with its result.
+                   ##     Compiler's kind stays unread there.
     name*: string  ## Name symbol by qualified name, e.g. `system.float`.
     section*: string  ## Name command section line answers, e.g. `def` or `use`.
     signature*: string  ## Tell overloads apart by type of symbol as compiler spells it.
@@ -91,8 +107,8 @@ type  #  TODO: Document.
     includer*: string  ## Locate file whose compile holds query's file, by path relative to root.
     bin*: string  ## Locate toolchain serving pin by directory; empty names PATH.
     defines*: seq[string]
-      ## List options compile of file takes before entry, as defines its stubs pass; caller names
-      ##     them, and empty names none.
+      ## List options compile of file takes before entry, as defines its stubs pass.
+      ##   Caller names them, and empty names none.
 
   Answer* = object  ## Define what semantic pass answers for one file.
     path*: string  ## Locate file by repository-relative path.
@@ -114,8 +130,9 @@ type  #  TODO: Document.
   Checked* = object  ## Define what compiler says of text it checks from stdin.
     errors*: seq[(int, string)]  ## List one-based line in text, and message, of each error there.
     unused*: seq[(int, string)]
-      ## List one-based line in text, and name, of each symbol compiler hints is declared and never
-      ##     used there; read where caller asks hints.
+      ## List one-based line in text, and name, of each symbol compiler hints at.
+      ##   Hint says symbol is declared and never used there.
+      ##   List is read where caller asks hints.
     is_clean*: bool  ## Tell whether compiler ran, and reported no error.
     reason*: string  ## Explain why compiler did not run; empty where it ran.
 
@@ -127,8 +144,8 @@ type  #  TODO: Document.
       ## Explain why no run started, since toolchain holds no `nimsuggest`; empty if one did.
 
   Written* = object
-    ## Define what run wrote, on C backend, and on JavaScript where C answered file with error,
-    ##     so each caller whose run is alike reads answers of its own queries from it (`answered`).
+    ## Define what run wrote, on C backend, and on JavaScript where C answered file with error.
+    ##   So each caller whose run is alike reads answers of its own queries from it (`answered`).
     output: string  ## Hold answers run on C backend wrote.
     output_js: string  ## Hold answers run on JavaScript backend wrote; empty where none ran.
     is_retried: bool  ## Tell whether run on JavaScript backend ran.
@@ -167,9 +184,9 @@ const  #  TODO: Document.
 
 
 func slashed*(path: string; separator = DirSep): string =
-  ## Read path with each separator written `/`, as git and every rule here write it, so path
-  ##     compares and splits alike on Windows, where `/` joins with `\`. Separator `/` keeps
-  ##     path as given, since `\` is character of name there.
+  ## Read path with each separator written `/`, as git and every rule here write it.
+  ##   So path compares and splits alike on Windows, where `/` joins with `\`.
+  ##   Separator `/` keeps path as given, since `\` is character of name there.
   if separator == '/': path else: path.replace(separator, '/')
 
 
@@ -193,10 +210,10 @@ func toSymbol*(line: string): Option[Symbol] =
 
 
 func blocksAnswer*(output: string): seq[seq[string]] =
-  ## Split output of tester mode into one block of answer lines per command. Mark printed once
-  ##     ready opens first answer, and each answer ends at mark, so text before first mark is no
-  ##     answer, output with no mark holds none, and answer no mark closes was cut short and
-  ##     reads as none.
+  ## Split output of tester mode into one block of answer lines per command.
+  ##   Mark printed once ready opens first answer, and each answer ends at mark.
+  ##     So text before first mark is no answer, and output with no mark holds none.
+  ##     So answer no mark closes was cut short, and reads as none.
   var
     current: seq[string]
     is_ready = false
@@ -209,8 +226,9 @@ func blocksAnswer*(output: string): seq[seq[string]] =
 
 
 func declaredAt(symbol: Symbol, path: string, site: (int, int)): Symbol =
-  ## Read symbol answered at site of file at repository-relative path: routine declared there
-  ##     where answer is its implicit result on that line, else answer itself.
+  ## Read symbol answered at site of file at repository-relative path.
+  ##   Symbol is routine declared there where answer is its implicit result on that line.
+  ##   Else symbol is answer itself.
   if symbol.kind != KIND_RESULT or not symbol.file.endsWith("/" & path) or
       symbol.line != site[0] or not symbol.name.endsWith(SUFFIX_RESULT):
     return symbol
@@ -233,8 +251,9 @@ func pathIncluded(file, line: string): string =
 
 
 func includer*(files: openArray[(string, string)], path: string): string =
-  ## Read file whose `include` names path, followed up to file nothing includes; path itself
-  ##     where nothing includes it. Files are path and text, paths relative to one directory.
+  ## Read file whose `include` names path, followed up to file nothing includes.
+  ##   Read path itself where nothing includes it.
+  ##   Files are path and text, paths relative to one directory.
   result = path
   for _ in 0 .. files.len:
     var found = ""
@@ -248,8 +267,9 @@ func includer*(files: openArray[(string, string)], path: string): string =
 
 
 func enclosing*(files: openArray[(string, string)], path: string): (string, string) =
-  ## Read text of file whose `include` names path, before and after that line, so text it
-  ##     includes checks inside them; both empty where nothing includes path.
+  ## Read text of file whose `include` names path, before and after that line.
+  ##   So text it includes checks inside them.
+  ##   Both are empty where nothing includes path.
   for (file, text) in files:
     if not file.endsWith(".nim"): continue
     let lines = text.split('\n')
@@ -262,14 +282,17 @@ func lineRedirected*(
   tool: string; arguments: openArray[string]; commands, answers: string; cmd = "";
   is_merged = false; directory = "",
 ): string =
-  ## Render line running tool with arguments, reading commands from file and writing answers to
-  ##     file: through `sh` where `cmd` is empty, else through `cmd` at that path, as Windows
-  ##     needs. Every word is quoted there, since no path holds `"` on Windows; `/d` skips
-  ##     AutoRun commands, `/v:off` reads `!` as itself, and `/s` strips outer quotes alone.
+  ## Render line running tool with arguments.
+  ##   Tool reads commands from file and writes answers to file.
+  ##   Line runs through `sh` where `cmd` is empty, else through `cmd` at that path, as Windows
+  ##       needs.
+  ##   Every word is quoted there, since no path holds `"` on Windows.
+  ##   `/d` skips AutoRun commands, and `/v:off` reads `!` as itself.
+  ##   `/s` strips outer quotes alone.
   ##   Where caller merges (`is_merged`), errors go to file of answers too, as both shells write.
-  ##   Where caller names directory, line moves into it first, so run moves no directory of
-  ##       caller: `startProcess` given `workingDir` moves that of whole process on POSIX, around
-  ##       spawn, so threads of pool would move it under each other (`pools.nim`).
+  ##   Where caller names directory, line moves into it first, so run moves no directory of caller.
+  ##     `startProcess` given `workingDir` moves that of whole process on POSIX, around spawn.
+  ##     So threads of pool would move it under each other (`pools.nim`).
   let merged = if is_merged: " 2>&1" else: ""
   if cmd.len == 0:
     let moved = if directory.len > 0: "cd " & directory.quoteShellPosix & " && " else: ""
@@ -283,9 +306,9 @@ func lineRedirected*(
 
 
 func commands(run: Run): string =
-  ## Render every command queries of run make, in order: check, sites, names and uses of each
-  ##     file. Each command quotes its file, since `nimsuggest` reads unquoted file up to first
-  ##     `:`, and every path on Windows holds one after its drive.
+  ## Render every command queries of run make, in order: check, sites, names and uses of each file.
+  ##   Each command quotes its file, since `nimsuggest` reads unquoted file up to first `:`.
+  ##     Every path on Windows holds one after its drive.
   for query in run.queries:
     let
       file = run.root / query.path
@@ -300,10 +323,11 @@ func commands(run: Run): string =
 
 
 proc ask(run: Run, is_js: bool): Asked =
-  ## Start `nimsuggest` on entry of run, reading every command its queries make from file and
-  ##     writing its answers to file, so neither process waits on pipe other leaves full.
-  ##   Toolchain holding no `nimsuggest` starts none, and says so, so each file stays unresolved
-  ##       with that reason rather than reading empty output as answer.
+  ## Start `nimsuggest` on entry of run.
+  ##   It reads every command its queries make from file, and writes its answers to file.
+  ##     So neither process waits on pipe other leaves full.
+  ##   Toolchain holding no `nimsuggest` starts none, and says so.
+  ##     So each file stays unresolved with that reason rather than reading empty output as answer.
   var arguments = @["--v3", "--tester"] & run.defines
   if is_js: arguments.add BACKEND_JS
   arguments.add run.file
@@ -329,8 +353,8 @@ proc ask(run: Run, is_js: bool): Asked =
 
 
 proc outputRead(asked: Asked): string =
-  ## Wait for started run, and read answers it wrote, removing both its files; empty where no
-  ##     run started.
+  ## Wait for started run, and read answers it wrote, removing both its files.
+  ##   Answers are empty where no run started.
   if asked.missing.len > 0: return
   discard asked.process.waitForExit
   asked.process.close
@@ -381,15 +405,15 @@ func answersRead(run: Run; output, missing: string): seq[Answer] =
 
 
 func merged(answers, again: seq[Answer]): seq[Answer] =
-  ## Read each answer of run on C backend, or answer of run on JavaScript where C left that file
-  ##     unresolved and JavaScript resolved it.
+  ## Read each answer of run on C backend, or answer of run on JavaScript.
+  ##   Read JavaScript answer only where C left that file unresolved and JavaScript resolved it.
   for i, answer in answers:
     result.add(if answer.reason.len == 0 or again[i].reason.len > 0: answer else: again[i])
 
 
 func toRuns*(requests: openArray[Request]): seq[Run] =
-  ## Read run each request asks: requests whose includer is one file share one run, with options
-  ##     first of them names, in order of requests.
+  ## Read run each request asks, in order of requests.
+  ##   Requests whose includer is one file share one run, with options first of them names.
   for request in requests:
     let file = request.root / request.includer
     var at = result.mapIt(it.file).find(file)
@@ -406,8 +430,9 @@ func toRuns*(requests: openArray[Request]): seq[Run] =
 
 
 proc ran*(run: Run): Written =
-  ## Start run on C backend, and again on JavaScript where C answers any file with error, as
-  ##     `resolve` does, and read what each wrote, so thread of pool runs it (`pools.nim`).
+  ## Start run on C backend, and again on JavaScript where C answers any file with error.
+  ##   Run so as `resolve` does, and read what each wrote.
+  ##   So thread of pool runs it (`pools.nim`).
   let first = run.ask(is_js = false)
   result.missing = first.missing
   result.output = first.outputRead
@@ -417,21 +442,24 @@ proc ran*(run: Run): Written =
 
 
 func answered*(run: Run, written: Written): seq[Answer] =
-  ## Read answers of queries of run from what run alike it wrote (`isAlike`), as `resolve` reads
-  ##     them, by paths of its own queries: run on JavaScript answers each file C left unresolved
-  ##     and it resolved.
+  ## Read answers of queries of run from what run alike it wrote (`isAlike`).
+  ##   Read them as `resolve` reads them, by paths of its own queries.
+  ##   Run on JavaScript answers each file C left unresolved and it resolved.
   result = run.answersRead(written.output, written.missing)
   if written.is_retried:
     result = result.merged(run.answersRead(written.output_js, written.missing))
 
 
 proc isConfiguredAlike(entry, a, b: string): bool =
-  ## Decide whether compile of entry reads alike from either directory: one directory, or no
-  ##     configuration file that could read directory run starts in. Compiler reads `nim.cfg` and
-  ##     `config.nims` of folder of entry and of each above it, and file of entry beside it
-  ##     (`nimconf.nim` of compiler). Script may read directory it runs in (`getCurrentDir`), and
-  ##     relative `--nimblePath` or `--lib` of `nim.cfg` resolves from it (`commands.nim`), so any
-  ##     such file keeps each run.
+  ## Decide whether compile of entry reads alike from either directory.
+  ##   It does in one directory, or where no configuration file could read directory run starts in.
+  ##   Compiler reads these (`nimconf.nim` of compiler):
+  ##     `nim.cfg` and `config.nims` of folder of entry and of each above it.
+  ##     File of entry beside it.
+  ##   Script may read directory it runs in (`getCurrentDir`).
+  ##   Relative `--nimblePath` or `--lib` of `nim.cfg` resolves from that directory
+  ##       (`commands.nim`).
+  ##   So any such file keeps each run.
   if a == b: return true
   for extension in EXTENSIONS_ENTRY:
     if fileExists(entry.changeFileExt(extension)): return false
@@ -441,17 +469,19 @@ proc isConfiguredAlike(entry, a, b: string): bool =
 
 
 proc isAlike*(a, b: Run): bool =
-  ## Decide whether two runs start one process: same toolchain, options, entry and commands, in
-  ##     one directory, or in two where no configuration file stands at or above entry
-  ##     (`isConfiguredAlike`), so what one run wrote answers both.
+  ## Decide whether two runs start one process, so what one run wrote answers both.
+  ##   They do where toolchain, options, entry and commands are same, in one directory or in two.
+  ##   Two directories pass only where no configuration file stands at or above entry
+  ##       (`isConfiguredAlike`).
   a.bin == b.bin and a.defines == b.defines and a.file == b.file and
       a.commands == b.commands and isConfiguredAlike(a.file, a.directory, b.directory)
 
 
 proc resolve*(requests: openArray[Request]): seq[Answer] =
-  ## Answer each request through `nimsuggest` of its toolchain; file that compiles on no
-  ##     backend is answered unresolved with reason. Requests whose includer is one file share
-  ##     one run, with options first of them names (`toRuns`).
+  ## Answer each request through `nimsuggest` of its toolchain.
+  ##   File that compiles on no backend is answered unresolved with reason.
+  ##   Requests whose includer is one file share one run, with options first of them names
+  ##       (`toRuns`).
   let runs = requests.toRuns
 
   # Start runs several at once on C backend, then again on JavaScript where C reported error.
@@ -484,8 +514,9 @@ func toErrors(output: string): seq[(int, string)] =
 
 
 func toUnused(output: string): seq[(int, string)] =
-  ## Read line and name of each symbol compiler hints is declared and never used in text it read
-  ##     from stdin: `stdinfile.nim(L, C) Hint: 'name' is declared but not used […]`.
+  ## Read line and name of each symbol compiler hints is declared and never used.
+  ##   Read them in text compiler read from stdin.
+  ##   Hint reads `stdinfile.nim(L, C) Hint: 'name' is declared but not used […]`.
   for line in output.splitLines:
     if not line.startsWith(FILE_STDIN & "(") or not line.endsWith(MARK_UNUSED): continue
     let
@@ -501,16 +532,21 @@ func toUnused(output: string): seq[(int, string)] =
 proc checked*(
   text, directory, nim: string; defines: openArray[string]; is_hinting = false
 ): Checked =
-  ## Check text by compiler `nim` under defines, read from stdin in directory, so its imports and
-  ##     configuration resolve as for file there and nothing is written there; cache sits in
-  ##     private temporary directory removed after. Reason says why compiler did not run. Where
-  ##     caller asks hints (`is_hinting`), each symbol hint names declared and never used reads too.
-  ##   Shell gives compiler text from file and writes its output and errors to file, both in that
-  ##       directory, and run takes streams of caller, so it opens no pipe (`lineRedirected`).
-  ##     Child another thread starts meanwhile inherits each pipe open then (`pools.nim`): its
-  ##         copy of write end of pipe of text would keep compiler waiting on end of text for ever.
-  ##   Compiler `findExe` finds nowhere runs no shell, and says so: `sh` and `cmd` give missing
-  ##       command exit codes of their own, so code alone would not tell it on each platform.
+  ## Check text by compiler `nim` under defines, read from stdin in directory.
+  ##   So its imports and configuration resolve as for file there, and nothing is written there.
+  ##   Cache sits in private temporary directory removed after.
+  ##   Reason says why compiler did not run.
+  ##   Where caller asks hints (`is_hinting`), each symbol hint names declared and never used reads
+  ##       too.
+  ##   Shell gives compiler text from file and writes its output and errors to file.
+  ##     Both files stand in that directory, and run takes streams of caller.
+  ##     So run opens no pipe (`lineRedirected`).
+  ##     Child another thread starts meanwhile inherits each pipe open then (`pools.nim`).
+  ##       Its copy of write end of pipe of text would keep compiler waiting on end of text for
+  ##           ever.
+  ##   Compiler `findExe` finds nowhere runs no shell, and says so.
+  ##     `sh` and `cmd` give missing command exit codes of their own.
+  ##     So code alone would not tell it on each platform.
   if findExe(nim).len == 0:
     result.reason = "compiler did not run: no compiler at " & nim
     return
@@ -550,8 +586,8 @@ proc checked*(
 
 
 func cleanBut(checked: Checked; ignored: openArray[int]): Checked =
-  ## Read check as clean where compiler ran and each error stands on zero-based line of
-  ##     `ignored`, whose errors caller reads itself.
+  ## Read check as clean where compiler ran and each error stands on zero-based line of `ignored`.
+  ##   Caller reads errors of those lines itself.
   result = checked
   if not checked.is_clean and checked.reason.len == 0 and checked.errors.len > 0 and
       checked.errors.allIt(it[0] - 1 in ignored):
@@ -564,9 +600,10 @@ proc checkedBackend*(
   is_hinting = false;
   ignored: openArray[int] = [],
 ): tuple[checked: Checked, defines: seq[string]] =
-  ## Check text as `checked` does, on C backend, else on JavaScript where C refuses it, as
-  ##     semantic pass asks file C rejects; defines name backend that answered. Error on zero-based
-  ##     line of `ignored` leaves check clean, since caller reads it itself.
+  ## Check text as `checked` does, on C backend, else on JavaScript where C refuses it.
+  ##   Check asks JavaScript as semantic pass asks file C rejects.
+  ##   Defines name backend that answered.
+  ##   Error on zero-based line of `ignored` leaves check clean, since caller reads it itself.
   result = (checked(text, directory, nim, defines, is_hinting).cleanBut(ignored), @defines)
   if result.checked.is_clean or result.checked.reason.len > 0: return
   let js = checked(text, directory, nim, @defines & @[BACKEND_JS], is_hinting).cleanBut(ignored)

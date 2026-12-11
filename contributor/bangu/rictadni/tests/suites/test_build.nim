@@ -18,21 +18,22 @@ from ../../tools/build {.all.} import SYSTEM
 
 const  #  Locate project, and fix files, packages and names of laws of build.
   DIRECTORY_PROJECT = currentSourcePath().parentDir.parentDir.parentDir
-    ## Folder of this project, two above `tests/suites/`.
+    ## Hold folder of this project, two above `tests/suites/`.
   PATHS_COPIED = ["app", "src", "tools", "atlas.config", "atlas.lock", "nim.cfg"]
-    ## Each entry of checkout that driver may read beside nimble file; `dependencies/` is none.
-  PATH_NIM = getCurrentCompilerExe()  ## Compiler that builds this suite, which runs driver too.
-  FLOOR_PACKAGES = 6  ## Least packages `system` prints: 6 printed on 2026-11-15.
-  SEED_NAMES = 939  ## Seed of names of project folder that copy is tried under.
-  COUNT_NAMES_SEEDED = 32  ## Seeded names tried beside old name and new one.
-  LENGTH_NAME_MAX = 16  ## Longest seeded name, first letter included.
-  CHARS_NAME = {'a' .. 'z', '0' .. '9', '_'}  ## Characters of seeded name past first letter.
+    ## Hold each entry of checkout that driver may read beside nimble file; `dependencies/` is none.
+  PATH_NIM = getCurrentCompilerExe()
+    ## Hold compiler that builds this suite, which runs driver too.
+  FLOOR_PACKAGES = 6  ## Bound from below packages `system` prints: 6 printed on 2026-11-15.
+  SEED_NAMES = 939  ## Hold seed of names of project folder that copy is tried under.
+  COUNT_NAMES_SEEDED = 32  ## Count seeded names tried beside old name and new one.
+  LENGTH_NAME_MAX = 16  ## Bound length of seeded name, first letter included.
+  CHARS_NAME = {'a'..'z', '0'..'9', '_'}  ## Hold characters of seeded name past first letter.
 
 
 proc nameFolder(rng: var Rand): string =
   ## Draw name of project folder of form `[a-z][a-z0-9_]*`, as audit takes it.
-  result.add rng.sample({'a' .. 'z'})
-  for _ in 2 .. rng.rand(1 .. LENGTH_NAME_MAX): result.add rng.sample(CHARS_NAME)
+  result.add rng.sample({'a'..'z'})
+  for _ in 2..rng.rand(1..LENGTH_NAME_MAX): result.add rng.sample(CHARS_NAME)
 
 
 func pathsCopied(directory: string): seq[string] =
@@ -51,6 +52,7 @@ proc copyProject(source, target: string) =
       copyFile(source / path, target / path)
 
 
+
 suite "Driver before restore of packages":
   test "Driver prints each system package in copy of project that holds no package":
     let
@@ -60,7 +62,7 @@ suite "Driver before restore of packages":
     copyProject(DIRECTORY_PROJECT, directory)
     let (output, code) = execCmdEx(
       quoteShell(PATH_NIM) & " r --hints:off --nimcache:" & quoteShell(cache) &
-        " tools/build.nim system",
+      " tools/build.nim system",
       options = {poUsePath},
       workingDir = directory,
     )
@@ -74,7 +76,7 @@ suite "Driver before restore of packages":
 
 
   test "Copy holds nimble file of project under each folder name, as move gives":
-    #  Regression of #939, as found on 2026-11-15: on branch that moves this folder to
+    #  Guard against regression of #939, as found on 2026-11-15: on branch that moves this folder to
     #    `contributor/bangu/rictadni`, copy stopped with
     #    `OSError: No such file or directory: …/rictadni/lojban_tagger.nimble`.
     #    Domain: old name, new name, and seeded names of form `[a-z][a-z0-9_]*`.
@@ -82,7 +84,7 @@ suite "Driver before restore of packages":
       rng = initRand(SEED_NAMES)
       names = @["lojban_tagger", "rictadni"]
       missing: seq[string]
-    for _ in 1 .. COUNT_NAMES_SEEDED: names.add rng.nameFolder
+    for _ in 1..COUNT_NAMES_SEEDED: names.add rng.nameFolder
     let root = getTempDir() / ("rictadni_folders_" & $getCurrentProcessId())
     removeDir(root)
     for name in names:

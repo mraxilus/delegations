@@ -1,48 +1,58 @@
 ## Plan rename of symbol across files from what semantic pass resolves (`symbols.nim`), as edits
 ##     (`edits.nim`).
 ##   Rename is planned whole or refused whole, since part of rename breaks build:
-##   - declaration must resolve, in file that compiles, to symbol declared at that very site;
-##       name check's scanner may read use as declaration, and rename of it would repeat other;
-##   - every name token of scope that Nim reads as old name must resolve, in file that
-##       compiles: one resolving to declaration is renamed, one resolving to other symbol stays,
-##       and one resolving to nothing refuses rename, since it cannot be proved either way. Edit
-##       spans token as spelled there, since Nim reads `tmpDir` as `tmp_dir`. Answer naming
-##       other identifier than token refuses too: it is call compiler placed on name, as `items`
-##       on `x` of `for e in x`, so what token names stays unknown. Old name inside braces of
-##       interpolated string (`&"…{x}…"`, `fmt"…"`) refuses, since strformat parses it from text
-##       and no token stands there to resolve or rename.
-##     Named argument and field of constructor (`f(name = v)`, `T(name: v)`), which semantic
-##         pass resolves to nothing, resolve through callee: they are declaration where it is
-##         parameter or field of that callee, in file declaring callee;
-##   - new name must stand nowhere in files rename writes, and name no global declaration of
-##       any module compiled with declaring file, `system` among them: it would collide there, or
-##       shadow it. Global there is what bare name reaches, `module.name` or enum member; field,
-##       parameter and local of other scope, which `globalSymbols` answers too, never collide.
-##     New name Nim reads as old one (`localValue` to `local_value`) skips both tests: it
-##         changes no reading, so nothing new can collide;
+##   - declaration must resolve, in file that compiles, to symbol declared at that very site.
+##     Name check's scanner may read use as declaration, and rename of it would repeat other;
+##   - every name token of scope that Nim reads as old name must resolve, in file that compiles.
+##     One resolving to declaration is renamed, and one resolving to other symbol stays.
+##     One resolving to nothing refuses rename, since it cannot be proved either way.
+##     Edit spans token as spelled there, since Nim reads `tmpDir` as `tmp_dir`.
+##     Answer naming other identifier than token refuses too.
+##       It is call compiler placed on name, as `items` on `x` of `for e in x`.
+##       So what token names stays unknown.
+##     Old name inside braces of interpolated string (`&"…{x}…"`, `fmt"…"`) refuses.
+##       It does so since strformat parses it from text, and no token stands there to resolve or
+##           rename.
+##     Named argument and field of constructor (`f(name = v)`, `T(name: v)`) resolve through callee.
+##       Semantic pass resolves them to nothing.
+##       They are declaration where it is parameter or field of that callee, in file declaring
+##           callee;
+##   - new name must stand nowhere in files rename writes, since it would collide there.
+##     New name must name no global declaration of any module compiled with declaring file either.
+##       `system` is among them.
+##       Such name would shadow that declaration.
+##     Global there is what bare name reaches, `module.name` or enum member.
+##     Field, parameter and local of other scope never collide.
+##       `globalSymbols` answers them too.
+##     New name Nim reads as old one (`localValue` to `local_value`) skips both tests.
+##       Such rename changes no reading, so nothing new can collide;
 ##   - new name is no keyword, and not `result`, which compiler declares in routine;
 ##   - no edit lands on fenced line (X.1), and none widens line past `LINE_MAX`.
-##   Mention of old name in backticks, in comment of file where rename takes every use, is
-##       renamed too, so comment still names what code does.
+##   Mention of old name in backticks is renamed too, so comment still names what code does.
+##     It is renamed only in comment of file where rename takes every use.
 ##   Refusal names its reason, and rule's finding stays for hand. Rule choosing new name is
 ##       `names.nim`'s: V.6 abbreviation, and V.1 and V.11 case of each kind.
-##   New name fix refuses itself clashes (`Plan.is_clash`): one standing in file, shadowing
-##       global, or keyword or `result`, and one case rename refuses for new name, as acronym
-##       (`CaseRename.is_clash`). Fix refuses that very name, so help asks for another
-##       (`helpRefused`), and no finding expects it (`expectedRefused`). Refusal names spelling
-##       file holds, as `scalarAnti`, which Nim reads as `scalar_anti`, since name rule gives may
-##       stand nowhere as spelled.
-##   Refusal text decides comes before pass (`planText`): rename whose new name stands in its
-##       declaring file, first of scope to name old name, asks no compiler, as pass would refuse it
-##       there for that reason once file compiles and resolves its declaration to itself.
+##   New name fix refuses itself clashes (`Plan.is_clash`):
+##     One standing in file, shadowing global, or keyword or `result`.
+##     One case rename refuses for new name, as acronym (`CaseRename.is_clash`).
+##   Fix refuses that very name, so help asks for another (`helpRefused`), and no finding expects
+##       it (`expectedRefused`).
+##   Refusal names spelling file holds, as `scalarAnti`, which Nim reads as `scalar_anti`.
+##     It does so since name rule gives may stand nowhere as spelled.
+##   Refusal text decides comes before pass (`planText`).
+##     Rename asks no compiler where its new name stands in its declaring file.
+##       This holds only where that file is first of scope to name old name.
+##       Rename asks none since pass would refuse it there for that reason.
+##         Pass would refuse it once file compiles and resolves its declaration to itself.
 ##
-##   Cost: scope is caller's: command line reads project of nearest nimble file (D2 of #558),
-##       and `koch` adds root files that import across projects (`koch.nim`). Use in other
-##       project's file is not read.
+##   Cost: scope is caller's.
+##     Command line reads project of nearest nimble file (D2 of #558).
+##     `koch` adds root files that import across projects (`koch.nim`).
+##     Use in other project's file is not read.
 ##   Cost: collision test is by name presence, so rename that would compile may be refused.
-##   Cost: overloads of one routine in one file share qualified name of parameter, so named
-##       argument to overload whose parameter rename does not reach is renamed too; build then
-##       fails, and tree proof reads it.
+##   Cost: named argument to overload whose parameter rename does not reach is renamed too.
+##     It is so since overloads of one routine in one file share qualified name of parameter.
+##     Build then fails, and tree proof reads it.
 
 {.experimental: "strictFuncs".}
 
@@ -87,8 +97,9 @@ func isIdentical(a, b: Symbol): bool =
 
 
 func linesInterpolated(source, name: string): seq[int] =
-  ## Read zero-based line of each interpolated string naming `name` inside its braces, i.e.
-  ##     `&"…{x}…"` or `fmt"…{x}…"`: strformat parses it from text, so no name token stands there.
+  ## Read zero-based line of each interpolated string naming `name` inside its braces.
+  ##   I.e. `&"…{x}…"` or `fmt"…{x}…"`.
+  ##   `strformat` parses it from text, so no name token stands there.
   let tokens = source.tokens
   for k, t in tokens:
     if not tokens.isInterpolated(k, source): continue
@@ -108,14 +119,16 @@ func linesInterpolated(source, name: string): seq[int] =
 
 
 func isReached(symbol: Symbol): bool =
-  ## Decide whether bare name reaches symbol from module importing its own: global, i.e.
-  ##     `module.name`, or enum member; field, parameter and local nest one name deeper.
+  ## Decide whether bare name reaches symbol from module importing its own.
+  ##   Bare name reaches global, i.e. `module.name`, or enum member.
+  ##   Field, parameter and local nest one name deeper.
   symbol.kind == KIND_MEMBER or symbol.name.count('.') == 1
 
 
 func nameAfter(source: string, first: int): int =
-  ## Read byte offset after name token opening at offset; its spelling may differ from declared
-  ##     name's in case and underscores, which Nim ignores past first character.
+  ## Read byte offset after name token opening at offset.
+  ##   Token's spelling may differ from declared name's in case and underscores.
+  ##     Nim ignores both past first character.
   result = first
   while result < source.len and source[result] in CHARS_NAME: inc result
 
@@ -135,9 +148,10 @@ func spelling(source: string, site: (int, int)): string =
 
 
 func callee(source: string, site: (int, int)): (int, int) =
-  ## Read site of callee whose named argument or field name stands at site (`f(name = v)`,
-  ##     `T(name: v)`); `(0, 0)` where site names none. Semantic pass resolves no such name, so
-  ##     callee tells whose parameter or field it is.
+  ## Read site of callee whose named argument or field name stands at site.
+  ##   E.g. `f(name = v)`, `T(name: v)`.
+  ##   Return `(0, 0)` where site names none.
+  ##   Semantic pass resolves no such name, so callee tells whose parameter or field it is.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -161,16 +175,18 @@ func callee(source: string, site: (int, int)): (int, int) =
 
 
 func refusalName(rename: Rename): string =
-  ## Read why new name refuses rename whatever pass answers: keyword, or `result`, which
-  ##     compiler reads otherwise; empty where neither.
+  ## Read why new name refuses rename whatever pass answers.
+  ##   Reason is keyword, or `result`, which compiler reads otherwise.
+  ##   Reason is empty where neither.
   if rename.renamed.isKeyword: return "`" & rename.renamed & "` is keyword"
   if rename.renamed.identity == NAME_RESULT.identity:
     return "`" & rename.renamed & "` names implicit result of routine"
 
 
 func refusalInterpolated(rename: Rename; path, source: string): string =
-  ## Read why file at path refuses rename: it names old name inside braces of interpolated
-  ##     string, which strformat parses from text; empty where it names none so.
+  ## Read why file at path refuses rename.
+  ##   File names old name inside braces of interpolated string, which strformat parses from text.
+  ##   Reason is empty where file names none so.
   let interpolated = source.linesInterpolated(rename.name)
   if interpolated.len > 0:
     return "`" & path & ":" & $(interpolated[0] + 1) & "` names `" & rename.name &
@@ -178,9 +194,10 @@ func refusalInterpolated(rename: Rename; path, source: string): string =
 
 
 func refusalStanding(rename: Rename; path, source: string): string =
-  ## Read why new name clashes in file at path that rename writes: it stands there, named as
-  ##     file spells it; empty where it stands nowhere there, or Nim reads it as old name, which
-  ##     changes no reading.
+  ## Read why new name clashes in file at path that rename writes.
+  ##   New name stands there, named as file spells it.
+  ##   Reason is empty where new name stands nowhere there.
+  ##   Reason is empty too where Nim reads it as old name, which changes no reading.
   if rename.name.identity == rename.renamed.identity: return
   let standing = source.sites(rename.renamed)
   if standing.len == 0: return
@@ -193,15 +210,21 @@ func refusalStanding(rename: Rename; path, source: string): string =
 
 
 func planText*(rename: Rename, files: openArray[(string, string)]): Plan =
-  ## Plan rename from text alone, before semantic pass: refused where `planRename` refuses it
-  ##     by text once declaring file compiles and resolves its declaration to itself, else
-  ##     refused not, so caller asks pass. Text refuses new name that is keyword or `result`; and
-  ##     in declaring file, where it is first of files to name old name, old name inside
-  ##     interpolated string, or new name standing there, which rename writing that file clashes
-  ##     with. File before it naming old name leaves rename to pass, which reads that file first.
-  ##   Cost: where declaring file compiles on no backend, declaration resolves elsewhere or to
-  ##       nothing, new name shadows global, or site there resolves to nothing or to call, pass
-  ##       refuses first with that reason, and text gives its own (#1128).
+  ## Plan rename from text alone, before semantic pass.
+  ##   Plan is refused where `planRename` refuses it by text.
+  ##     `planRename` refuses so once declaring file compiles and resolves its declaration to
+  ##         itself.
+  ##   Else plan is refused not, so caller asks pass.
+  ##   Text refuses new name that is keyword or `result`.
+  ##   Text refuses these in declaring file, where it is first of files to name old name:
+  ##     Old name inside interpolated string.
+  ##     New name standing there, which rename writing that file clashes with.
+  ##   Earlier file naming old name leaves rename to pass, which reads that file first.
+  ##   Cost: in these cases, pass refuses first with that reason, and text gives its own (#1128):
+  ##     Declaring file compiles on no backend.
+  ##     Declaration resolves elsewhere or to nothing.
+  ##     New name shadows global.
+  ##     Site there resolves to nothing or to call.
   result.rename = rename
   result.refusal = rename.refusalName
   if result.refusal.len > 0:
@@ -219,8 +242,9 @@ func planText*(rename: Rename, files: openArray[(string, string)]): Plan =
 
 
 func queries*(rename: Rename, files: openArray[(string, string)]): seq[Query] =
-  ## Build what rename asks semantic pass: every site of old name in scope, declaration among
-  ##     them, and globals named as new name, in declaring file.
+  ## Build what rename asks semantic pass.
+  ##   Rename asks every site of old name in scope, declaration among them.
+  ##   Rename asks globals named as new name too, in declaring file.
   for (path, source) in files:
     let sites = source.sites(rename.name)
     var query = Query(path: path, sites: sites)
@@ -240,8 +264,8 @@ func planRename*(
   answers: Table[string, Answer],
   fenced: Table[string, seq[int]],
 ): Plan =
-  ## Plan rename across files of scope from answers of semantic pass, or refuse it with reason;
-  ##     refused plan holds no edit.
+  ## Plan rename across files of scope from answers of semantic pass, or refuse it with reason.
+  ##   Refused plan holds no edit.
 
   template refuse(reason: string, is_clashing = false) =
     result.refusal = reason
@@ -291,8 +315,8 @@ func planRename*(
           refuse "`" & path & ":" & $site[0] & "` resolves to `" & symbol.name &
             "`, which its token does not name"
       else:
-        # Named argument or field resolves through its callee: parameter of that routine, or
-        #     field of that type, in file declaring it.
+        # Named argument or field resolves through its callee.
+        #   It is parameter of that routine, or field of that type, in file declaring it.
         let callee = source.callee(site)
         if callee == (0, 0) or callee notin answers[path].symbols:
           refuse "`" & path & ":" & $site[0] & "` resolves to no symbol"
@@ -336,12 +360,12 @@ func planRename*(
 
 
 func helpRefused*(plan: Plan): string =
-  ## Read help of finding whose rename plan refuses: rename by hand, to another name where new
-  ##     name clashes, then why.
+  ## Read help of finding whose rename plan refuses.
+  ##   Help is rename by hand, to another name where new name clashes, then why.
   (if plan.is_clash: HELP_CLASH else: HELP_REFUSED) & plan.refusal
 
 
 func expectedRefused*(plan: Plan): Option[string] =
-  ## Read value finding of rename plan refuses expects: new name, none where it clashes, since
-  ##     fix refused that very name.
+  ## Read value finding of rename plan refuses expects.
+  ##   Value is new name, none where it clashes, since fix refused that very name.
   if plan.is_clash: none(string) else: some(plan.rename.renamed)

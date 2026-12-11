@@ -16,8 +16,8 @@ from ../../tools/page {.all.} import filledTokens
 
 const  #  Locate shell, and name example page shows.
   PATH_SHELL = currentSourcePath().parentDir.parentDir.parentDir / "pages" / "tagger.html"
-    ## Source of page, two above `tests/suites/`.
-  NAME_SHOWN = "alice"  ## Example shell names in its note, and page must show.
+    ## Hold source of page, two above `tests/suites/`.
+  NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
 
 
 func escapedSuite(text: string): string =
@@ -36,14 +36,14 @@ func toContent(page, id: string): string =
     from_content = start + opening.len
     stop = page.find("</pre>", from_content)
   if stop < 0: return ""
-  page[from_content ..< stop]
+  page[from_content..<stop]
 
 
 
 suite "Internal: Build of tag page":
   test "build fills worked example `alice` into shell, text and answer, each escaped":
     var indices: seq[int]  # Index of each example of name shell gives; `Example` has no default.
-    for k in 0 ..< EXAMPLES.len:
+    for k in 0..<EXAMPLES.len:
       if EXAMPLES[k].name == NAME_SHOWN: indices.add k
     check indices.len == 1  # one example of that name
     let

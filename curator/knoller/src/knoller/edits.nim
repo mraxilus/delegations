@@ -1,9 +1,11 @@
 ## Patch source by byte span, as fixers resting on semantic pass plan it (`conversions.nim`).
-##   Edit replaces byte span of source as given, or inserts where span is empty. Edits never
-##       overlap, but insertions may share offset; rank orders them, lower first, so wrapper
-##       planned outside another opens before it (`int(float(x))`).
-##   Edit whose text holds line break moves lines, as marker moving trailing doc to own line
-##       does (`markers.nim`); caller traces each line back through it (`originApplied`).
+##   Edit replaces byte span of source as given, or inserts where span is empty.
+##   Edits never overlap, but insertions may share offset.
+##     Rank orders them, lower first, so wrapper planned outside another opens before it
+##         (`int(float(x))`).
+##   Edit whose text holds line break moves lines, as marker moving trailing doc to own line does
+##       (`markers.nim`).
+##     Caller traces each line back through it (`originApplied`).
 
 {.experimental: "strictFuncs".}
 
@@ -26,9 +28,9 @@ func applied*(source: string, edits: openArray[Edit]): string =
 
 
 func originApplied*(source: string, edits: openArray[Edit]): seq[int] =
-  ## Read one-based line of source each line of applied edits came from, as `Fix.origin` holds
-  ##     it: line edit's text opens comes from line edit opens on. Empty where no edit moves line,
-  ##     as `Fix.origin` is.
+  ## Read one-based line of source each line of applied edits came from, as `Fix.origin` holds it.
+  ##   Line edit's text opens comes from line edit opens on.
+  ##   Empty where no edit moves line, as `Fix.origin` is.
   if edits.allIt(it.text.count('\n') == source[it.first ..< it.after].count('\n')): return
   var
     line = 1  # Line of source at offset `at`.

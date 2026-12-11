@@ -132,226 +132,231 @@ import ./lists/gismu
 
 type  #  Define service, settings, reference, passage, reply, and verdict and answer of each ask.
   Service* {.pure.} = enum  ## Define service by wire format, which fixes request and reply.
-    Claude = "claude"  ## Messages API of Anthropic.
-    OpenRouter = "openrouter"  ## Chat Completions with routing and cache fields of OpenRouter.
-    Chat = "chat"  ## Chat Completions with standard fields alone, for any compatible server.
+    Claude = "claude"  ## Mark Messages API of Anthropic.
+    OpenRouter = "openrouter"  ## Mark Chat Completions with routing and cache fields of OpenRouter.
+    Chat = "chat"  ## Mark Chat Completions with standard fields alone, for any compatible server.
 
   Effort* {.pure.} = enum  ## Define how long model thinks before it answers; cost grows with it.
-    Low = "low"  ## Least thinking, least cost.
-    Medium = "medium"  ## Default of `claude-opus-5-5` itself.
-    High = "high"  ## More thinking than `medium`; default of `claude-sonnet-5-5` itself.
-    Xhigh = "xhigh"  ## More thinking than `high`; default of this tool, as D1 on #1047 ruled.
-    Max = "max"  ## Most thinking, most cost.
+    Low = "low"  ## Mark least thinking, least cost.
+    Medium = "medium"  ## Mark default of `claude-opus-5-5` itself.
+    High = "high"  ## Mark more thinking than `medium`; default of `claude-sonnet-5-5` itself.
+    Xhigh = "xhigh"  ## Mark more thinking than `high`; default of this tool, as D1 on #1047 ruled.
+    Max = "max"  ## Mark most thinking, most cost.
 
   Settings* = object  ## Define what one run asks of service.
-    service*: Service  ## Wire format.
-    endpoint*: string  ## URL request goes to.
-    model*: string  ## Model, as service names it.
-    effort*: Option[Effort]  ## Effort body sends; `none` sends none, as `chat` does by default.
+    service*: Service  ## Hold wire format.
+    endpoint*: string  ## Hold URL request goes to.
+    model*: string  ## Hold model, as service names it.
+    effort*: Option[Effort]
+      ## Hold effort body sends; `none` sends none, as `chat` does by default.
     workspace*: string
-      ## Workspace ID header of `claude` names; empty sends none. Key scoped to no workspace
+      ## Hold workspace ID header of `claude` names; empty sends none. Key scoped to no workspace
       ##   needs it on every request, and gets 400 without it:
-      ##     https://platform.claude.com/docs/en/api/overview
-      ##     https://platform.claude.com/docs/en/manage-claude/authentication
+      ##     `https://platform.claude.com/docs/en/api/overview`,
+      ##     `https://platform.claude.com/docs/en/manage-claude/authentication`.
 
   Reply* = object  ## Define one reply as read: status, headers kept, body up to its cap.
-    status*: int  ## Status code.
-    content_type*: string  ## `Content-Type`; empty where absent.
-    content_encoding*: string  ## `Content-Encoding`; empty where absent.
-    location*: string  ## `Location`; empty where absent.
-    body*: string  ## Body bytes as served, up to cap.
-    is_cut*: bool  ## Body held more than cap, so rest stayed unread.
+    status*: int  ## Hold status code.
+    content_type*: string  ## Hold `Content-Type`; empty where absent.
+    content_encoding*: string  ## Hold `Content-Encoding`; empty where absent.
+    location*: string  ## Hold `Location`; empty where absent.
+    body*: string  ## Hold body bytes as served, up to cap.
+    is_cut*: bool  ## Tell whether body held more than cap, so rest stayed unread.
 
   Reference* = object  ## Define reference as five components, i.e. R of RFC 3986 section 5.2.
-    scheme*: Option[string]  ## Scheme, before `:`; `none` where reference holds none.
-    authority*: Option[string]  ## Authority, after `//`; `none` where reference holds none.
-    path*: string  ## Path; empty where reference holds none.
-    query*: Option[string]  ## Query, after `?`; `none` where reference holds none.
-    fragment*: Option[string]  ## Fragment, after `#`; `none` where reference holds none.
+    scheme*: Option[string]  ## Hold scheme, before `:`; `none` where reference holds none.
+    authority*: Option[string]  ## Hold authority, after `//`; `none` where reference holds none.
+    path*: string  ## Hold path; empty where reference holds none.
+    query*: Option[string]  ## Hold query, after `?`; `none` where reference holds none.
+    fragment*: Option[string]  ## Hold fragment, after `#`; `none` where reference holds none.
 
   Passage* = object  ## Define text one suggestion is for: text given, or text of page.
-    text*: string  ## Text model reads: well-formed UTF-8, at most `BYTES_PASSAGE_MAX` bytes.
+    text*: string  ## Hold text model reads: well-formed UTF-8, at most `BYTES_PASSAGE_MAX` bytes.
     url*: string
-      ## Final URL of page text came from: scheme, host, port and path alone (`dropSecrets`),
+      ## Hold final URL of page text came from: scheme, host, port and path alone (`dropSecrets`),
       ##   repaired as text is; empty for text given.
-    count_bytes*: int  ## Bytes of text after repair, before cut.
-    count_repaired*: int  ## Ill-formed UTF-8 subparts, each replaced by U+FFFD.
-    is_cut*: bool  ## Text held more than `BYTES_PASSAGE_MAX`; model reads its start alone.
-    is_page_cut*: bool  ## Page held more than its cap; its rest was never read.
+    count_bytes*: int  ## Count bytes of text after repair, before cut.
+    count_repaired*: int  ## Count ill-formed UTF-8 subparts, each replaced by U+FFFD.
+    is_cut*: bool
+      ## Tell whether text held more than `BYTES_PASSAGE_MAX`; model reads its start alone.
+    is_page_cut*: bool  ## Tell whether page held more than its cap; its rest was never read.
 
   Paged* = object  ## Define outcome of reading page as passage.
-    case is_read*: bool  ## Page gives passage.
+    case is_read*: bool  ## Tell whether page gives passage.
     of true:
-      passage*: Passage  ## Passage page gives.
+      passage*: Passage  ## Hold passage page gives.
     of false:
-      detail*: string  ## Why page gives none, ending in offending value, made printable.
+      detail*: string  ## Tell why page gives none, ending in offending value, made printable.
 
   Failure* {.pure.} = enum  ## Define why reply, or one element of its answer, gives no gismu.
-    Network  ## Connection, name, proxy, TLS or deadline failed; detail is first line of error.
-    Replay  ## Exchange missing, malformed or holding other request; detail names file.
-    Page  ## Page gives no text: status, type, encoding or charset; detail names it.
-    Status  ## Service answered error, by status or inside 2xx; detail: status, type, message.
-    Declined  ## Model or classifier declined; detail is category and explanation, or refusal text.
-    Truncated  ## Answer stopped at token or context limit; detail is stop reason.
+    Network  ## Mark connection, name, proxy, TLS or deadline failed; detail is first line of error.
+    Replay  ## Mark exchange missing, malformed or holding other request; detail names file.
+    Page  ## Mark page gives no text: status, type, encoding or charset; detail names it.
+    Status  ## Mark service answered error, by status or inside 2xx; detail: status, type, message.
+    Declined
+      ## Mark model or classifier declined; detail is category and explanation, or refusal text.
+    Truncated  ## Mark answer stopped at token or context limit; detail is stop reason.
     Malformed
-      ## Reply holds no answer of schema, detail saying what is missing; or element is no object
-      ##   holding string `gismu`, detail being element as JSON.
-    Word  ## Element is no gismu of list, or is past its cap; detail is word.
-    Duplicate  ## Element names gismu earlier tag kept; detail is word.
-    Long  ## Text given as tag holds more than `COUNT_WORDS_MAX` words; detail is count.
+      ## Mark reply holding no answer of schema, detail saying what is missing; or element is no
+      ##   object holding string `gismu`, detail being element as JSON.
+    Word  ## Mark element is no gismu of list, or is past its cap; detail is word.
+    Duplicate  ## Mark element names gismu earlier tag kept; detail is word.
+    Long  ## Mark text given as tag holds more than `COUNT_WORDS_MAX` words; detail is count.
 
   Verdict* = object
     ## Define verdict on one tag: gismu checked against lists, or why none; one refused alone
     ##   stands for reply, page, exchange or text given failing whole.
-    case is_kept*: bool  ## Tag was checked against lists and kept.
+    case is_kept*: bool  ## Tell whether tag was checked against lists and kept.
     of true:
       tag*: Tag
-        ## Tag kept: one gismu where answer names it, whole tag where text given reads as one;
+        ## Hold tag kept: one gismu where answer names it, whole tag where text given reads as one;
         ##   every word listed, last one gismu.
-      gloss*: string  ## English gloss model gave, made printable; empty where no service was asked.
+      gloss*: string
+        ## Hold English gloss model gave, made printable; empty where no service was asked.
     of false:
-      failure*: Failure  ## Why no gismu.
-      detail*: string  ## Offending value, made printable.
+      failure*: Failure  ## Tell why no gismu.
+      detail*: string  ## Hold offending value, made printable.
       position*: Option[int] = none(int)
-        ## Position of element in answer, counted from 1, so refusal names its element alone;
+        ## Hold position of element in answer, counted from 1, so refusal names its element alone;
         ##   `none` where reply, page, exchange or text given fails whole.
       reason*: string = ""
-        ## Why reader refuses word as read, i.e. `explain` of its reading (`commands.nim`), made
-        ##   printable whole when failure is made; empty for word reader reads, and other failures.
+        ## Tell why reader refuses word as read, i.e. `explain` of its reading (`commands.nim`),
+        ##   made printable whole when failure is made; empty for word reader reads, and
+        ##   other failures.
       is_past_cap*: bool = false
-        ## Word held over `BYTES_ELEMENT_MAX` bytes, so reader never read it; set when failure is
-        ##   made, since escapes lengthen detail.
+        ## Tell whether word held over `BYTES_ELEMENT_MAX` bytes, so reader never read it; set when
+        ##   failure is made, since escapes lengthen detail.
 
   Answer* = object
     ## Define outcome of asking for tags: one verdict per tag read, in order, elements past cap
     ##   counted, and model named once.
     verdicts*: seq[Verdict]
-      ## One per tag read, in order of answer: gismu kept, or refused naming its position; one
+      ## Hold one per tag read, in order of answer: gismu kept, or refused naming its position; one
       ##   refused alone, naming none, where reply, page or exchange fails whole.
-    count_cut*: int  ## Elements answer held past `COUNT_TAGS_MAX`, never read.
-    model*: string  ## Model reply names, made printable; empty where no answer was read.
-
+    count_cut*: int  ## Count elements answer held past `COUNT_TAGS_MAX`, never read.
+    model*: string  ## Hold model reply names, made printable; empty where no answer was read.
 
 const  #  Fix caps, defaults of each service, and tables that read pages and replies.
   COUNT_TAGS_MAX* = 32
-    ## Most tags of answer tool reads, which prompt states as cap, never target: model decides
+    ## Bound tags of answer tool reads, which prompt states as cap, never target: model decides
     ##   how many, most likely search first, and Architect chose 32. Elements past it are counted
     ##   and named, never read: schema of Claude takes no `maxItems`, so reader holds cap.
   COUNT_WORDS_MAX* = 6
-    ## Most words text given as tag may hold, else shortcut refuses it as `Long`, named by count;
+    ## Bound words text given as tag may hold, else shortcut refuses it as `Long`, named by count;
     ##   project choice: count follows `readTag`, so cap bounds only listing and printing of
     ##   gismu and report, 2.81 µs at most for 18 words over four runs (measured, PROVENANCE.md,
     ##   Figures; open question there).
   BYTES_ELEMENT_MAX* = 64
-    ## Most bytes of one tag of answer, and of text shortcut reads as tag: time of `readTag` grows
-    ##   faster than length (figures in PROVENANCE.md, Figures). Cap of bytes caps no words: 64
-    ##   bytes hold lujvo of 18, so shortcut counts words too.
-  BYTES_PASSAGE_MAX* = 65_536  ## Most bytes of text model reads, i.e. 64 KiB; cut is reported.
-  BYTES_PAGE_MAX* = 4_194_304  ## Most bytes of page read, i.e. 4 MiB; rest unread, and reported.
-  BYTES_REPLY_MAX* = 1_048_576  ## Most bytes of service reply read, i.e. 1 MiB; more is malformed.
-  EFFORT_DEFAULT* = Effort.Xhigh  ## Effort of `claude` and `openrouter` where none is named.
+    ## Bound bytes of one tag of answer, and of text shortcut reads as tag: time of `readTag`
+    ##   grows faster than length (figures in PROVENANCE.md, Figures). Cap of bytes caps no words:
+    ##   64 bytes hold lujvo of 18, so shortcut counts words too.
+  BYTES_PASSAGE_MAX* = 65_536  ## Bound bytes of text model reads, i.e. 64 KiB; cut is reported.
+  BYTES_PAGE_MAX* = 4_194_304  ## Bound bytes of page read, i.e. 4 MiB; rest unread, and reported.
+  BYTES_REPLY_MAX* = 1_048_576  ## Bound bytes of service reply read, i.e. 1 MiB; more is malformed.
+  EFFORT_DEFAULT* = Effort.Xhigh  ## Hold effort of `claude` and `openrouter` where none is named.
   LUT_ENDPOINT_BY_SERVICE*: array[Service, string] = [
     "https://api.anthropic.com/v1/messages", "https://openrouter.ai/api/v1/chat/completions", "",
   ]
-    ## Endpoint of each service; `chat` has none, so environment names it.
+    ## Hold endpoint of each service; `chat` has none, so environment names it.
   LUT_MODEL_BY_SERVICE*: array[Service, string] =
     ["claude-sonnet-5-5", "anthropic/claude-sonnet-5.5", ""]
-    ## Model of each service; `chat` has none, so environment names it.
+    ## Hold model of each service; `chat` has none, so environment names it.
   MODELS_FALLBACK_NONE = ["claude-haiku-5-5"]
-    ## Models of Claude with no server-side fallback, so body asks fallback of every other one.
+    ## Hold models of Claude with no server-side fallback, so body asks fallback of every other one.
     ##   Claude Haiku 5.5 has none, by refusals and fallback page and by migration guide:
-    ##     https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
-    ##     https://platform.claude.com/docs/en/about-claude/models/migration-guide
+    ##     `https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback`,
+    ##     `https://platform.claude.com/docs/en/about-claude/models/migration-guide`.
     ##   Other model asks, since `"default"` on model with none runs requested model alone:
-    ##     https://platform.claude.com/docs/en/api/beta/messages
+    ##     `https://platform.claude.com/docs/en/api/beta/messages`.
   TOKENS_MAX = 16_000
-    ## Most tokens of answer, thinking included; guidance for request without streaming.
-  VERSION_ANTHROPIC = "2026-10-21"  ## Version of Messages API body is written for.
-  BETA_FALLBACK = "server-side-fallback-2026-07-01"  ## Beta `fallbacks: "default"` needs.
-  NAME_SCHEMA = "lojban_tags"  ## Name Chat Completions gives schema of answer.
+    ## Bound tokens of answer, thinking included; guidance for request without streaming.
+  VERSION_ANTHROPIC = "2026-10-21"  ## Hold version of Messages API body is written for.
+  BETA_FALLBACK = "server-side-fallback-2026-07-01"  ## Hold beta `fallbacks: "default"` needs.
+  NAME_SCHEMA = "lojban_tags"  ## Hold name Chat Completions gives schema of answer.
   ID_SESSION = "rictadni"
-    ## Session OpenRouter body names: one for every request, so sticky routing sends each to
+    ## Hold session OpenRouter body names: one for every request, so sticky routing sends each to
     ##   endpoint caching system text, which passage would key apart; at most 256 characters.
     ##   Name of project, as D1 on #946 ruled; first request after rename can miss cache once.
   ID_SESSION_OLD = "lojban_tagger"
-    ## Session body named before rename (#946), which replay still takes (`requestsRead`).
+    ## Hold session body named before rename (#946), which replay still takes (`requestsRead`).
     ##   Cost: requests of one account go to one endpoint while it answers, never spread.
-    ##     https://openrouter.ai/docs/guides/best-practices/prompt-caching
-  RUNES_SHOWN* = 200  ## Most characters of outside text report shows.
+    ##     `https://openrouter.ai/docs/guides/best-practices/prompt-caching`.
+  RUNES_SHOWN* = 200  ## Bound characters of outside text report shows.
   RUNES_ANSWER_SHOWN* = 80
-    ## Most characters of malformed answer, or of faulty line of exchange file, report shows.
+    ## Bound characters of malformed answer, or of faulty line of exchange file, report shows.
   ELEMENTS_RAW = ["iframe", "noscript", "script", "style"]
-    ## Elements whose content is raw text, and no text of page: HTML tokenizer reads no markup
+    ## Hold elements whose content is raw text, and no text of page: HTML tokenizer reads no markup
     ##   inside them until own closing element.
     ##   Cost: `title` and `textarea` read as markup, where HTML tokenizer reads their content as
     ##     text, decoding references alone (RCDATA state): tag or comment inside them drops, and
     ##     raw element opened inside them runs to own closing element, dropping rest of page
     ##     where none follows (open question in PROVENANCE).
   ELEMENTS_SKIPPED = ["math", "object", "svg", "template"]
-    ## Elements whose content is markup, and no text of page.
+    ## Hold elements whose content is markup, and no text of page.
   SPACES_MARKUP = {'\t', '\n', '\f', '\r', ' '}
-    ## Characters HTML reads as space in markup: tab, line feed, form feed, carriage return, space.
+    ## Hold characters HTML reads as space in markup: tab, line feed, form feed, carriage
+    ##   return, space.
   CHARACTERS_ENDING_NAME = SPACES_MARKUP + {'/', '>'}
-    ## Characters ending name of element, as HTML tokenizer takes them; `</` and name before one
-    ##   close raw text.
+    ## Hold characters ending name of element, as HTML tokenizer takes them; `</` and name before
+    ##   one close raw text.
   ELEMENTS_BLOCK = [
     "address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt", "figcaption",
     "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p",
     "pre", "section", "table", "td", "th", "title", "tr", "ul",
   ]
-    ## Elements whose edges break line of text.
+    ## Hold elements whose edges break line of text.
   LUT_TEXT_BY_REFERENCE = [
     ("amp", "&"), ("apos", "'"), ("bull", "•"), ("copy", "©"), ("deg", "°"), ("gt", ">"),
     ("hellip", "…"), ("laquo", "«"), ("ldquo", "“"), ("lsquo", "‘"), ("lt", "<"), ("mdash", "—"),
     ("middot", "·"), ("nbsp", " "), ("ndash", "–"), ("quot", "\""), ("raquo", "»"), ("rdquo", "”"),
     ("reg", "®"), ("rsquo", "’"), ("shy", ""), ("times", "×"), ("trade", "™"),
   ]
-    ## Text of each named character reference read; other names stay as written.
+    ## Hold text of each named character reference read; other names stay as written.
   LUT_RUNE_BY_BYTE = [
     0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160,
     0x2039, 0x0152, 0x008D, 0x017D, 0x008F, 0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022,
     0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178,
   ]
-    ## Code point of bytes `0x80` to `0x9F` in windows-1252, as index of WHATWG Encoding
+    ## Hold code point of bytes `0x80` to `0x9F` in windows-1252, as index of WHATWG Encoding
     ##   Standard gives it; other bytes are their own code point.
     ##   HTML maps numeric references 128 to 159 by same table.
   LABELS_UNICODE = [
     "unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "utf-8", "utf8", "x-unicode20utf8",
   ]
-    ## Labels WHATWG Encoding Standard gives UTF-8.
+    ## Hold labels WHATWG Encoding Standard gives UTF-8.
   LABELS_LATIN = [
     "ansi_x3.4-1968", "ascii", "cp1252", "cp819", "csisolatin1", "ibm819", "iso-8859-1",
     "iso-ir-100", "iso8859-1", "iso88591", "iso_8859-1", "iso_8859-1:1987", "l1", "latin1",
     "us-ascii", "windows-1252", "x-cp1252",
   ]
-    ## Labels WHATWG Encoding Standard gives windows-1252, Latin-1 and ASCII among them.
+    ## Hold labels WHATWG Encoding Standard gives windows-1252, Latin-1 and ASCII among them.
   LABELS_UNICODE_SIXTEEN = [
     "csunicode", "iso-10646-ucs-2", "ucs-2", "unicode", "unicodefeff", "unicodefffe", "utf-16",
     "utf-16be", "utf-16le",
   ]
-    ## Labels WHATWG Encoding Standard gives UTF-16BE and UTF-16LE (4.2); neither is decoded.
+    ## Hold labels WHATWG Encoding Standard gives UTF-16BE and UTF-16LE (4.2); neither is decoded.
   LUT_LABEL_BY_MARK =
     [("\xEF\xBB\xBF", "utf-8"), ("\xFE\xFF", "utf-16be"), ("\xFF\xFE", "utf-16le")]
-    ## Encoding each byte order mark names, as table of BOM sniff, WHATWG Encoding Standard 6.1,
-    ##   gives it.
+    ## Hold encoding each byte order mark names, as table of BOM sniff, WHATWG Encoding Standard
+    ##   6.1, gives it.
   RUNES_BIDIRECTIONAL = [
     0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068,
     0x2069,
   ]
-    ## Marks that reorder text on terminal, so report escapes them.
+    ## Hold marks that reorder text on terminal, so report escapes them.
   RANGES_BLANK = [
     0x0000..0x0020, 0x007F..0x00A0, 0x00AD..0x00AD, 0x1680..0x1680, 0x2000..0x200F,
     0x2028..0x202F, 0x205F..0x2064, 0x2066..0x2069, 0x3000..0x3000, 0xFEFF..0xFEFF,
   ]
-    ## Code points no reader sees, merged as ranges: `White_Space` of Unicode, i.e. `9`-`D`, `20`,
-    ##   `85`, `A0`, `1680`, `2000`-`200A`, `2028`, `2029`, `202F`, `205F`, `3000`; controls of
-    ##   category Cc, `0`-`1F` and `7F`-`9F`; default-ignorable format marks `AD`, `200B`-`200F`,
+    ## Hold code points no reader sees, merged as ranges: `White_Space` of Unicode, i.e. `9`-`D`,
+    ##   `20`, `85`, `A0`, `1680`, `2000`-`200A`, `2028`, `2029`, `202F`, `205F`, `3000`; controls
+    ##   of category Cc, `0`-`1F` and `7F`-`9F`; default-ignorable format marks `AD`, `200B`-`200F`,
     ##   `202A`-`202E`, `2060`-`2064`, `2066`-`2069` and `FEFF`.
     ##   Project choice: common format marks alone, so rarer default-ignorables, as U+061C, U+180E,
     ##     U+206A to U+206F and tags, count as visible. Cost: page of them alone is sent.
-  REPLACEMENT = "\xEF\xBF\xBD"  ## U+FFFD, which stands for each ill-formed subpart.
+  REPLACEMENT = "\xEF\xBF\xBD"  ## Hold U+FFFD, which stands for each ill-formed subpart.
   CHARACTERS_NAME = {'a'..'z', 'A'..'Z', '0'..'9', '-', ':'}
-    ## Characters name of element may hold.
+    ## Hold characters name of element may hold.
 
 
 
@@ -397,7 +402,7 @@ func constructPattern(): string {.compileTime.} =
   ## Build pattern each gismu of answer matches: five letters, as CVC/CV and CCVCV hold them
   ##   (CLL 4.4), each consonant or vowel of `LETTERS`, i.e. no `y` and no apostrophe, sorted.
   ##   Quantifier `{5}` is simple, which structured outputs of Claude take (verified 2026-10-31):
-  ##     https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+  ##     `https://platform.claude.com/docs/en/build-with-claude/structured-outputs`.
   result = "^["
   for character in char.low..char.high:
     if character in ricysoho.LETTERS - {'y', '\''}: result.add character
@@ -405,11 +410,12 @@ func constructPattern(): string {.compileTime.} =
 
 
 const  #  Derive system text, pattern of gismu and shape of answer once.
-  PROMPT_SYSTEM* = constructPrompt()  ## System text: same bytes on every request, so it caches.
-  PATTERN_GISMU = constructPattern()  ## Pattern of gismu of each tag, from `LETTERS` (II.1).
+  PROMPT_SYSTEM* = constructPrompt()
+    ## Hold system text: same bytes on every request, so it caches.
+  PATTERN_GISMU = constructPattern()  ## Hold pattern of gismu of each tag, from `LETTERS` (II.1).
   SHAPE_ANSWER_WORDS = "Reply with only the JSON object, and no other text: " &
       "{\"tags\": [{\"gismu\": \"five letters\", \"gloss\": \"short English gloss\"}]}."
-    ## Shape of answer in words, for service that takes no schema; reader drops what breaks it.
+    ## Hold shape of answer in words, for service that takes no schema; reader drops what breaks it.
 
 
 
@@ -1174,7 +1180,7 @@ func failWhole(failure: Failure, detail: string): Answer =
   Answer(verdicts: @[fail(failure, detail)])
 
 
-func readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdict =
+proc readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdict =
   ## Read tag at `position` of answer as one gismu of list: object holding string `gismu`, word
   ##   within its cap, read through `readTag` as one listed gismu no earlier tag kept; gloss made
   ##   printable, empty where no string.
@@ -1182,7 +1188,7 @@ func readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdic
   ##     cmavo of list and lujvo, which reader takes as words, are no gismu, and keep none.
   let at = some(position)
   if item.kind != JObject or item{"gismu"}.isNil or item{"gismu"}.kind != JString:
-    return fail(Failure.Malformed, ($item).toPrintable(RUNES_ANSWER_SHOWN), position = at)
+    return fail(Failure.Malformed, toPrintable($item, RUNES_ANSWER_SHOWN), position = at)
   let element = item{"gismu"}.getStr
   if element.len > BYTES_ELEMENT_MAX:
     return fail(Failure.Word, element, position = at, is_past_cap = true)
@@ -1223,7 +1229,7 @@ func readAnswer*(text, model: string): Answer =
     result.verdicts.add verdict
 
 
-func readError(status: int, node: JsonNode): Answer =
+proc readError(status: int, node: JsonNode): Answer =
   ## Read error envelope of either wire format: `Declined` where it names refusal, else
   ##   `Status` with status, type where envelope has one, and message.
   let error = node{"error"}
@@ -1343,7 +1349,7 @@ func isAnswered*(service: Service, reply: Reply): bool {.raises: [].} =
   ##     held by test "reply holds answer exactly where reader reads tags or failure of answer
   ##     itself" of `test_suggestions.nim`.
 
-  func isObject(node: JsonNode): bool =
+  proc isObject(node: JsonNode): bool =
     ## Test node is JSON object; false where field is absent.
     not node.isNil and node.kind == JObject
 

@@ -1,5 +1,5 @@
-## Replicate declaration scanner of `declared.nim` header: kind and reach of each name read, and
-##     which parameter is generic.
+## Replicate declaration scanner of `declared.nim` header.
+##   Scanner reads kind and reach of each name, and which parameter is generic.
 
 {.experimental: "strictFuncs".}
 
@@ -106,8 +106,8 @@ type Space {.pure.} = enum
 
 
   test "bare keyword opens section, which keeps reach its names take":
-    # Reach of section reads as `reach` reads binding on keyword's line: `when` opens no scope,
-    #     routine, block and entry block do (V.1, V.10).
+    # Reach of section reads as `reach` reads binding on keyword's line (V.1, V.10).
+    #   `when` opens no scope, routine, block and entry block do.
     const source = """
 const
   A = 1
@@ -134,10 +134,11 @@ block:
 
 
   test "line of code stands inside body where `nim doc` reads no doc of its declaration":
-    # Ruling D1 b of #1020 marks such doc `#` and two spaces. `nim doc` reads none in body of
-    #     routine, block opening scope, macro or `static:`, and reads doc of global declaration, of
-    #     entry block and in body of template, where it expands (suite "Article VI.9" of
-    #     `test_declarations.nim`); body of type and of `when` opens none.
+    # Ruling D1 b of #1020 marks such doc `#` and two spaces.
+    #   Suite "Article VI.9" of `test_declarations.nim` holds what `nim doc` reads:
+    #     None in body of routine, block opening scope, macro or `static:`.
+    #     Doc of global declaration, of entry block and in body of template, where template expands.
+    #   Body of type and of `when` opens none.
     const source = """
 const A = 1
 type

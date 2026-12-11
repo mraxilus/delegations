@@ -102,72 +102,74 @@ import ../../tools/examples
 type  #  Define part of exchange file, and fixtures of servers and authorities.
   Part {.pure.} = enum  ## Define part of exchange file, in order file holds them.
     LineFormat  ## Format line: format and version, then line break.
-    Length  ## Length of message, four bytes, least significant first.
-    Checksum  ## CRC-32C of message, four bytes, least significant first.
-    Message  ## Message of `exchanges.proto`.
+    Length  ## Mark length of message, four bytes, least significant first.
+    Checksum  ## Mark CRC-32C of message, four bytes, least significant first.
+    Message  ## Mark message of `exchanges.proto`.
 
   Stamped = object  ## Define one random request, beside copy holding one byte changed.
-    request: string  ## Request.
+    request: string  ## Hold request.
     changed: string  ## Request with one byte changed; empty where request is.
 
   Head = object  ## Define request as raw listener read it, byte for byte.
-    lines: seq[string]  ## Request line, then each header line, line breaks dropped.
-    body: string  ## Body, as many bytes as `content-length` names.
+    lines: seq[string]  ## Hold request line, then each header line, line breaks dropped.
+    body: string  ## Hold body, as many bytes as `content-length` names.
 
   Server = ref object  ## Define loopback server answering by path, shared with its handlers.
-    listener: AsyncHttpServer  ## Server of `std/asynchttpserver`, bound to `127.0.0.1`.
-    port: int  ## Port system chose.
-    body: string  ## Bytes routes `/sized/<n>` and `/chunked/<n>` serve first `n` of.
-    location: string  ## Location route `/moved/<status>` names.
-    held: Future[void]  ## Future route `/held` completes once it holds request unanswered.
-    targets: seq[string]  ## Target of each request read, as its request line names it.
-    count_connections: int  ## Connections accepted.
+    listener: AsyncHttpServer  ## Hold server of `std/asynchttpserver`, bound to `127.0.0.1`.
+    port: int  ## Hold port system chose.
+    body: string  ## Hold bytes routes `/sized/<n>` and `/chunked/<n>` serve first `n` of.
+    location: string  ## Hold location route `/moved/<status>` names.
+    held: Future[void]  ## Hold future route `/held` completes once it holds request unanswered.
+    targets: seq[string]  ## Hold target of each request read, as its request line names it.
+    count_connections: int  ## Count connections accepted.
     accepting: Future[void]  ## Loop accepting connections; ends once listener closes.
 
   Shared = object  ## Define how sends sharing one deadline, and other waiters on it, ended.
-    is_held: bool  ## Each server held its request while no send had ended.
-    problems: seq[string]  ## Problem of each send once deadline completed; `unfinished` where none.
-    count_called: int  ## Callbacks caller put on deadline that ran.
-    is_awaited: bool  ## Coroutine of caller awaiting deadline ended.
+    is_held: bool  ## Tell whether each server held its request while no send had ended.
+    problems: seq[string]
+      ## Hold problem of each send once deadline completed; `unfinished` where none.
+    count_called: int  ## Count callbacks caller put on deadline that ran.
+    is_awaited: bool  ## Tell whether coroutine of caller awaiting deadline ended.
 
   Leaf {.pure.} = enum  ## Define leaf certificate test root signs, by hosts it names.
-    Both  ## Names `localhost` and `127.0.0.1`.
-    Name  ## Names `localhost` alone.
-    Address  ## Names `127.0.0.1` alone.
-    Wrong  ## Names `wrong.example` alone, as leaf review found accepted.
+    Both  ## Mark leaf naming `localhost` and `127.0.0.1`.
+    Name  ## Mark leaf naming `localhost` alone.
+    Address  ## Mark leaf naming `127.0.0.1` alone.
+    Wrong  ## Mark leaf naming `wrong.example` alone, as leaf review found accepted.
 
   Authority = object  ## Define test root and leaves it signs, made at run time in fresh directory.
-    directory: string  ## Directory holding keys and certificates; suite removes it at end.
-    problem: string  ## Command that failed, its exit code and output; empty where every one ran.
-    client: SslContext  ## Context `send` takes: verifies peer against test root alone.
-    servers: array[Leaf, SslContext]  ## Context of server presenting each leaf.
+    directory: string  ## Hold directory holding keys and certificates; suite removes it at end.
+    problem: string
+      ## Hold command that failed, its exit code and output; empty where every one ran.
+    client: SslContext  ## Hold context `send` takes: verifies peer against test root alone.
+    servers: array[Leaf, SslContext]  ## Hold context of server presenting each leaf.
 
   Secured = object  ## Define what each side saw of one request sent with credential over TLS.
-    port: int  ## Port server listened on, which URL names.
-    sent: Sent  ## Outcome `send` gave.
+    port: int  ## Hold port server listened on, which URL names.
+    sent: Sent  ## Hold outcome `send` gave.
     head: Head  ## Request server read; no line where handshake was refused or none connected.
-    connect: seq[string]  ## Head proxy read where tunnel carried request; else none.
-
+    connect: seq[string]  ## Hold head proxy read where tunnel carried request; else none.
 
 const  #  Fix sample counts, floors and fixtures of laws of exchanges.
-  SAMPLES_STAMPS = 500  ## Random requests each stamp law is checked over.
-  SAMPLES_EXCHANGES = 300  ## Random exchanges round trip is checked over.
-  SAMPLES_CREDENTIALS = 400  ## Random values credential law is checked over, under each service.
-  SAMPLES_BODIES = 20  ## Random bodies `send` is checked to carry byte for byte.
-  SAMPLES_PORTS = 1_000  ## Random ports URL tests are checked over.
+  SAMPLES_STAMPS = 500  ## Count random requests each stamp law is checked over.
+  SAMPLES_EXCHANGES = 300  ## Count random exchanges round trip is checked over.
+  SAMPLES_CREDENTIALS = 400
+    ## Count random values credential law is checked over, under each service.
+  SAMPLES_BODIES = 20  ## Count random bodies `send` is checked to carry byte for byte.
+  SAMPLES_PORTS = 1_000  ## Count random ports URL tests are checked over.
   USERS_AUTHORITY = [
     ("", true), ("a@", true), ("a:b@", true), ("a:b:c@", true), ("@", true), ("a[b@", false),
     ("a]b@", false),
   ]
-    ## User parts of authority, beside whether `isURL` takes each: none, user, user and password,
-    ##   password holding colon, and empty (RFC 3986 section 3.2.1); and brackets, which IP
-    ##   literal alone holds.
+    ## Hold user parts of authority, beside whether `isURL` takes each: none, user, user and
+    ##   password, password holding colon, and empty (RFC 3986 section 3.2.1); and brackets, which
+    ##   IP literal alone holds.
   HOSTS_AUTHORITY = [
     ("example.org", true), ("127.0.0.1", true), ("[::1]", true), ("[2001:db8::7]", true),
     ("[example.org]", false), ("[127.0.0.1]", false), ("[v1.x]", false), ("[]", false),
     ("[::1", false), ("::1]", false), ("[[::1]]", false), ("exa[mple.org", false),
   ]
-    ## Hosts of authority, beside whether `isURL` takes each: name, IPv4 address, and IPv6
+    ## Hold hosts of authority, beside whether `isURL` takes each: name, IPv4 address, and IPv6
     ##   address in brackets (RFC 3986 section 3.2.2); in brackets, name, IPv4 address,
     ##   IPvFuture and nothing, which URL Standard of WHATWG refuses too; and brackets unclosed,
     ##   unopened, doubled, and inside name.
@@ -176,15 +178,15 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     (":6:5535", false), (":80:", false), (":1:2:3:4:5", false), (":8a", false), (":0", false),
     (":65536", false), (":000080", false),
   ]
-    ## Ports of authority, beside whether `isURL` takes each: none, empty (RFC 3986 section
+    ## Hold ports of authority, beside whether `isURL` takes each: none, empty (RFC 3986 section
     ##   3.2.3), and two named; colons that `std/uri` joins into ports 8090, 80, 65535, 80 and
     ##   12345; letter; zero and past 65535, which RFC 6335 section 6 refuses; and six digits.
   COUNT_AUTHORITIES = 1_092
-    ## Authorities split law reads: each of `USERS_AUTHORITY`, `HOSTS_AUTHORITY` and
+    ## Count authorities split law reads: each of `USERS_AUTHORITY`, `HOSTS_AUTHORITY` and
     ##   `PORTS_AUTHORITY` with each other.
   FLOOR_SHAPED = 900
-    ## Fewest authorities of split law whose URL `std/uri` reads host of, so shaped; 923 read, as
-    ##   `[]` and `::1]` name none but after user part holding `[`.
+    ## Bound from below authorities of split law whose URL `std/uri` reads host of, so shaped; 923
+    ##   read, as `[]` and `::1]` name none but after user part holding `[`.
   TEXTS_SHAPED = [
     ("https://example.org:0/page", true, true), ("HTTP://example.org:99999/", true, true),
     ("https://example.org/page", true, false), ("", false, false),
@@ -192,32 +194,35 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ("//example.org:0/", false, false), ("example.org:0", false, false),
     ("http://exa mple.org:0/", false, false), ("http://:0/", false, false),
   ]
-    ## Texts beside whether each is shaped as URL, and port faulty: faulty port under scheme in
+    ## Hold texts beside whether each is shaped as URL, and port faulty: faulty port under scheme in
     ##   either case; URL `isURL` takes; empty, other scheme, no `//`, no scheme, whitespace, and
     ##   no host before port.
-  FLOOR_CHANGED = 400  ## Fewest requests holding byte to change; 449 read at seed `0`.
-  FLOOR_READ = 350  ## Fewest values read as credential, over every service; 446 read at seed `0`.
-  FLOOR_REFUSED = 600  ## Fewest values refused, over every service; 754 read at seed `0`.
+  FLOOR_CHANGED = 400  ## Bound from below requests holding byte to change; 449 read at seed `0`.
+  FLOOR_READ = 350
+    ## Bound from below values read as credential, over every service; 446 read at seed `0`.
+  FLOOR_REFUSED = 600  ## Bound from below values refused, over every service; 754 read at seed `0`.
   FLOOR_KEPT = 160
-    ## Fewest random labels well-formed, so read back as written; 196 read at seed `0`.
+    ## Bound from below random labels well-formed, so read back as written; 196 read at seed `0`.
   FLOOR_REPAIRED = 80
-    ## Fewest random labels ill-formed, so read back repaired; 104 read at seed `0`.
+    ## Bound from below random labels ill-formed, so read back repaired; 104 read at seed `0`.
   FLOOR_MESSAGE = 270
-    ## Fewest random exchanges whose message holds bit to change; 300 read at seed `0`.
-  FLOOR_DECODED = 25  ## Fewest random messages read; 36 read at seed `0`.
-  FLOOR_UNDECODED = 850  ## Fewest random messages refused; 964 read at seed `0`.
-  BYTES_SAMPLE_MAX = 4_096  ## Most bytes of random request or body.
-  BYTES_CAP = 10_000  ## Cap `send` reads body up to here.
+    ## Bound from below random exchanges whose message holds bit to change; 300 read at seed `0`.
+  FLOOR_DECODED = 25  ## Bound from below random messages read; 36 read at seed `0`.
+  FLOOR_UNDECODED = 850  ## Bound from below random messages refused; 964 read at seed `0`.
+  BYTES_SAMPLE_MAX = 4_096  ## Bound bytes of random request or body.
+  BYTES_CAP = 10_000  ## Bound bytes of body `send` reads.
   BYTES_CHUNK = 1_000
-    ## Bytes of each chunk chunked route serves; divides `BYTES_CAP`, so piece of stream ends at
-    ##   cap, while length route reads pieces of `BufferSize`, 4,000 bytes, one spanning cap.
-  CREDENTIAL_SUITE = "credential-for-suite"  ## Credential requests here carry, where one does.
-  CREDENTIAL_GIVEN = some(Credential(CREDENTIAL_SUITE))  ## `CREDENTIAL_SUITE`, as `send` takes it.
-  NAME_CREDENTIAL = "RICTADNI_API_KEY"  ## Variable each credential here is read from first.
-  SYMBOLS_SECRET = "!#$%&*+=?@^|~"  ## Bytes random secrets are spelled from; no problem holds one.
-  DIGITS_STAMP = {'0'..'9', 'a'..'f'}  ## Digits stamp is written in.
+    ## Hold bytes of each chunk chunked route serves; divides `BYTES_CAP`, so piece of stream ends
+    ##   at cap, while length route reads pieces of `BufferSize`, 4,000 bytes, one spanning cap.
+  CREDENTIAL_SUITE = "credential-for-suite"  ## Hold credential requests here carry, where one does.
+  CREDENTIAL_GIVEN = some(Credential(CREDENTIAL_SUITE))
+    ## Hold `CREDENTIAL_SUITE`, as `send` takes it.
+  NAME_CREDENTIAL = "RICTADNI_API_KEY"  ## Hold variable each credential here is read from first.
+  SYMBOLS_SECRET = "!#$%&*+=?@^|~"
+    ## Hold bytes random secrets are spelled from; no problem holds one.
+  DIGITS_STAMP = {'0'..'9', 'a'..'f'}  ## Hold digits stamp is written in.
   TEXT_PASSAGE = "Alice <b>&amp;</b> \"her sister\"\non bank\xE2\x80\xA6"
-    ## Passage service requests here carry: markup, quotes, line break and multibyte.
+    ## Hold passage service requests here carry: markup, quotes, line break and multibyte.
   EXCHANGE_BASE = Exchange(
     label: "documented shape",
     request: "POST {\"a\":\n1}",
@@ -228,23 +233,24 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     "a", "Z", " ", "\n", "\t", "\xC3\xA9", "\xE2\x80\xA6", "\xEF\xBF\xBD", "\xF0\x9F\x98\x80",
     "\xF4\x8F\xBF\xBF",
   ]
-    ## Characters well-formed random labels join: ASCII, line break and tab, then runes of two,
+    ## Hold characters well-formed random labels join: ASCII, line break and tab, then runes of two,
     ##   three and four bytes, U+FFFD and U+10FFFF among them.
-  SAMPLES_BYTES = 300  ## Random bytes checksum meets its reference over.
-  SAMPLES_MESSAGES = 1_000  ## Random messages framed, which reader reads or refuses, never raising.
-  BYTES_MESSAGE_MAX = 48  ## Most bytes of random message.
+  SAMPLES_BYTES = 300  ## Count random bytes checksum meets its reference over.
+  SAMPLES_MESSAGES = 1_000
+    ## Count random messages framed, which reader reads or refuses, never raising.
+  BYTES_MESSAGE_MAX = 48  ## Bound bytes of random message.
   KEYS_MESSAGE = ['\x08', '\x0A', '\x10', '\x12', '\x18', '\x1A']
-    ## Keys random messages draw: fields 1, 2 and 3, each of wire type varint and of length, so
+    ## Hold keys random messages draw: fields 1, 2 and 3, each of wire type varint and of length, so
     ##   each key meets field of its wire type and of other.
   POLYNOMIAL_CASTAGNOLI = 0x1EDC_6F41'u32
-    ## Polynomial of CRC-32C as RFC 3720 section 12.1 gives it, `x^32` left out.
+    ## Hold polynomial of CRC-32C as RFC 3720 section 12.1 gives it, `x^32` left out.
   POLYNOMIAL_REFERENCE = 0x82F6_3B78'u32
-    ## `POLYNOMIAL_CASTAGNOLI`, bits reversed, as reference divides lowest bit first; written
+    ## Hold `POLYNOMIAL_CASTAGNOLI`, bits reversed, as reference divides lowest bit first; written
     ##   apart from `exchanges.nim`.
   COMMAND_READ = "\x01\xC0\x00\x00" & "\x00".repeat(12) & "\x14\x00\x00\x00\x00\x00\x04\x00" &
       "\x00\x00\x00\x14\x00\x00\x00\x18\x28\x00\x00\x00" & "\x00".repeat(4) &
       "\x02\x00\x00\x00" & "\x00".repeat(4)
-    ## SCSI Read (10) command PDU of RFC 3720 appendix B.4, 48 bytes.
+    ## Hold SCSI Read (10) command PDU of RFC 3720 appendix B.4, 48 bytes.
   CASES_DECODER = [
     ("\x0A\x05abc", "Missing bytes: 5"), ("\x1A\x02\x08", "Missing bytes: 2"),
     ("\x0F", "Invalid wire type 7"), ("\x1A\x01\x0F", "Invalid wire type 7"),
@@ -252,35 +258,36 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ("\x00", "Invalid field number: 0"), ("\x08", "Cannot read varint from stream"),
     ("\x0A\x80", "Cannot read varint from stream"),
   ]
-    ## Messages decoder refuses, beside error it gives: length past end of message, and of reply
-    ##   inside it; wire type no field takes, there and inside reply; group opening and closing,
-    ##   which proto3 holds none of; field number zero; varint cut after its key, and inside
-    ##   length.
+    ## Hold messages decoder refuses, beside error it gives: length past end of message, and of
+    ##   reply inside it; wire type no field takes, there and inside reply; group opening and
+    ##   closing, which proto3 holds none of; field number zero; varint cut after its key, and
+    ##   inside length.
   LABELS_DECODER = ["\x80", "\xC0\xAF", "\xE2\x82", "\xFF", "\xFF".repeat(11)]
-    ## Labels decoder of Nim refuses as ill-formed UTF-8: continuation alone, overlong of two
+    ## Hold labels decoder of Nim refuses as ill-formed UTF-8: continuation alone, overlong of two
     ##   bytes, sequence cut, byte no sequence opens, and run of it.
   LABELS_READER = [
     "\xE0\x80\xAF", "\xF0\x80\x80\xAF", "\xED\xA0\x80", "\xF4\x90\x80\x80", "\xF5\x80\x80\x80",
   ]
-    ## Labels decoder of Nim takes, which Table 3-7 of Unicode Standard refuses, as `protoc` does:
-    ##   overlong of three and of four bytes, surrogate, code point past U+10FFFF, and lead past
-    ##   `F4`.
+    ## Hold labels decoder of Nim takes, which Table 3-7 of Unicode Standard refuses, as `protoc`
+    ##   does: overlong of three and of four bytes, surrogate, code point past U+10FFFF, and lead
+    ##   past `F4`.
   STATUSES_PAST = [-1, 1_000, int(int32.high), int(int32.low)]
-    ## Statuses past three digits reader refuses: below zero, one past 999, and bounds of `int32`.
+    ## Hold statuses past three digits reader refuses: below zero, one past 999, and bounds
+    ##   of `int32`.
   PATH_PROJECT = currentSourcePath().parentDir.parentDir.parentDir
-    ## Folder of project, found from this file.
+    ## Hold folder of project, found from this file.
   PATH_EXAMPLE = PATH_PROJECT / "app" / "exchanges_example.txtpb"
-    ## Text format file: first hop of example `page`.
+    ## Hold text format file: first hop of example `page`.
   PATH_EXAMPLE_ENCODED = PATH_PROJECT / "build" / "exchanges_example.binpb"
-    ## Binary `protoc --encode` writes of worked example, under `build/` of project, which git
+    ## Hold binary `protoc --encode` writes of worked example, under `build/` of project, which git
     ##   ignores.
   ENCODED_EXAMPLE = gorgeEx("mkdir -p " & quoteShell(PATH_EXAMPLE_ENCODED.parentDir) &
       " && protoc --proto_path=" & quoteShell(PATH_EXAMPLE.parentDir) &
       " --encode=rictadni.Exchange " &
       quoteShell(PATH_EXAMPLE.parentDir / "exchanges.proto") & " < " & quoteShell(PATH_EXAMPLE) &
       " > " & quoteShell(PATH_EXAMPLE_ENCODED))
-    ## Output and exit code of `protoc --encode` of worked example, run at compile time, as STYLE.md
-    ##   section 4 gives; never binary itself, which `staticExec` cuts.
+    ## Hold output and exit code of `protoc --encode` of worked example, run at compile time, as
+    ##   STYLE.md section 4 gives; never binary itself, which `staticExec` cuts.
   URLS_PAGE = [
     ("https://docs.example.org/report", "https://docs.example.org/report"),
     ("https://docs.example.org/report?token=TOKEN", "https://docs.example.org/report"),
@@ -290,14 +297,15 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ("https://alice:hunter2@TOKEN@docs.example.org/", "https://docs.example.org/"),
     ("HTTP://alice:hunter2@example.org:8080/a?TOKEN#FRAGMENT", "HTTP://example.org:8080/a"),
   ]
-    ## URLs of page exchanges malformed files hold, beside URL reader shows of each: scheme,
+    ## Hold URLs of page exchanges malformed files hold, beside URL reader shows of each: scheme,
     ##   host, port and path, as `dropSecrets` keeps them; none to drop, query, fragment, user,
     ##   user and password, password holding `@`, and each with port and scheme in capitals.
   SECRETS_PAGE = ["alice", "hunter2", "TOKEN", "FRAGMENT"]
-    ## Words user part, query and fragment of `URLS_PAGE` are spelled from; no problem holds one.
+    ## Hold words user part, query and fragment of `URLS_PAGE` are spelled from; no problem
+    ##   holds one.
   LABELS_PAGE = ["recorded 2026-10-29", ""]
-    ## Labels of page exchanges secret law writes: as record mode writes one, and none, so message
-    ##   opens with request, which first line of file then holds where format line runs on.
+    ## Hold labels of page exchanges secret law writes: as record mode writes one, and none, so
+    ##   message opens with request, which first line of file then holds where format line runs on.
   ANSWER_RAW = "HTTP/1.1 201 Created\r\ncontent-type: text/plain; charset=utf-8\r\n" &
       "content-encoding: identity\r\nlocation: /next\r\ncontent-length: 5\r\n" &
       "connection: close\r\n\r\nhello"
@@ -323,126 +331,131 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     body: "hi",
   )
     ## Reply `send` should read from `ANSWER_ODD`: each fold one space.
-  FOLDS = [" ", "\t", " \t  "]  ## Spaces and tabs opening continuation line of folded header.
-  URL_BASE = "http://a/b/c/d;p?q"  ## URL examples of RFC 3986 section 5.4 resolve against.
+  FOLDS = [" ", "\t", " \t  "]  ## Hold spaces and tabs opening continuation line of folded header.
+  URL_BASE = "http://a/b/c/d;p?q"  ## Hold URL examples of RFC 3986 section 5.4 resolve against.
   SEGMENTS_DOT = ["", ".", "..", "g", "g.", ".g", "..g", ";x"]
-    ## Path segments references are built from: empty, dot segments, and names dots stand in.
+    ## Hold path segments references are built from: empty, dot segments, and names dots stand in.
   COUNT_REFERENCES = 2_175
-    ## References of one to three `SEGMENTS_DOT`: relative or absolute, with or without query and
-    ##   fragment, but none empty and none opening with `//`, which names authority.
-  BYTES_PATHS_MAX = 8  ## Most bytes of path dot segment law enumerates over `/`, `.` and `a`.
-  COUNT_PATHS = 9_841  ## Paths dot segment law enumerates: sum of 3^k for k from 0 to 8.
+    ## Count references of one to three `SEGMENTS_DOT`: relative or absolute, with or without query
+    ##   and fragment, but none empty and none opening with `//`, which names authority.
+  BYTES_PATHS_MAX = 8  ## Bound bytes of path dot segment law enumerates over `/`, `.` and `a`.
+  COUNT_PATHS = 9_841  ## Count paths dot segment law enumerates: sum of 3^k for k from 0 to 8.
   SAMPLES_PATHS = 2_000
-    ## Random paths dot segment law reads past enumerated ones: one to forty of `SEGMENTS_DOT`.
-  CHARACTERS_CONTROL = {'\0'..'\x1F', '\x7F'}  ## Control characters of ASCII: C0 set and DEL.
+    ## Count random paths dot segment law reads past enumerated ones: one to forty
+    ##   of `SEGMENTS_DOT`.
+  CHARACTERS_CONTROL = {'\0'..'\x1F', '\x7F'}  ## Hold control characters of ASCII: C0 set and DEL.
   LUT_HOSTS_BY_LEAF: array[Leaf, seq[string]] = [
     @["localhost", "127.0.0.1"], @["localhost"], @["127.0.0.1"], @["wrong.example"],
   ]
-    ## Hosts each leaf names as subject alternative names: address as `IP`, name as `DNS`.
-  HOSTS_SECURED = ["localhost", "127.0.0.1"]  ## Hosts TLS requests here name: name, then address.
+    ## Hold hosts each leaf names as subject alternative names: address as `IP`, name as `DNS`.
+  HOSTS_SECURED = ["localhost", "127.0.0.1"]
+    ## Hold hosts TLS requests here name: name, then address.
   HOSTS_DOTTED = [
     ".", "..", ".example", ".EXAMPLE", ".wrong.example", "..wrong.example", ".localhost",
     ".127.0.0.1",
   ]
-    ## Hosts opening with dot: dot alone, two, parent of name leaf `Wrong` holds in two cases,
+    ## Hold hosts opening with dot: dot alone, two, parent of name leaf `Wrong` holds in two cases,
     ##   that name itself behind one dot and two, name of other leaves, and address.
   COUNT_DOTTED = 64
-    ## Sends dot law makes: each of `HOSTS_DOTTED` with each leaf, directly and through tunnel.
+    ## Count sends dot law makes: each of `HOSTS_DOTTED` with each leaf, directly and
+    ##   through tunnel.
   HOSTS_CLOSED = [
     ("localhost.", "localhost"), ("wrong.example.", "wrong.example"), ("localhost..", ""),
     ("wrong.example..", ""),
   ]
-    ## Names closing with dot, beside name pin should hold: one dot dropped, as certificate names
-    ##   host without it; of two, one kept, so no leaf names it.
+    ## Hold names closing with dot, beside name pin should hold: one dot dropped, as certificate
+    ##   names host without it; of two, one kept, so no leaf names it.
   COUNT_CLOSED = 20
-    ## Sends closing law makes: each of `HOSTS_CLOSED` with each leaf through tunnel, and
+    ## Count sends closing law makes: each of `HOSTS_CLOSED` with each leaf through tunnel, and
     ##   `localhost.` with each leaf directly.
-  COUNT_ADDRESS_CLOSED = 8  ## Sends address law makes: each leaf, directly and through tunnel.
+  COUNT_ADDRESS_CLOSED = 8
+    ## Count sends address law makes: each leaf, directly and through tunnel.
   COUNT_SECURED = 256
-    ## Sends TLS law makes: each of eight cases of leaf and host after each, two sends to pair,
-    ##   directly and through tunnel.
+    ## Count sends TLS law makes: each of eight cases of leaf and host after each, two sends to
+    ##   pair, directly and through tunnel.
   CONFIGURATION_OPENSSL = "[req]\ndistinguished_name = name\n[name]\n"
-    ## Configuration `openssl req` reads: bare but for what it demands, so no default of machine
-    ##   adds extension.
+    ## Hold configuration `openssl req` reads: bare but for what it demands, so no default of
+    ##   machine adds extension.
   EXTENSIONS_LEAF = "basicConstraints = critical,CA:FALSE\n" &
       "keyUsage = critical,digitalSignature\nextendedKeyUsage = serverAuth\n"
-    ## Extensions each leaf holds beside its names: no authority, and server of TLS alone.
+    ## Hold extensions each leaf holds beside its names: no authority, and server of TLS alone.
   ANSWER_TUNNEL = "HTTP/1.1 200 Connection established\r\n\r\n"  ## Answer tunnel gives `CONNECT`.
-  BYTES_RELAY = 4_096  ## Most bytes tunnel copies at once.
-  PROBLEM_VERIFY = "certificate verify failed"  ## Text OpenSSL gives where peer fails check.
+  BYTES_RELAY = 4_096  ## Bound bytes tunnel copies at once.
+  PROBLEM_VERIFY = "certificate verify failed"  ## Hold text OpenSSL gives where peer fails check.
   PROBLEM_CONTEXT = "TLS context should exist for https URL; got ``."
-    ## Problem `send` gives for https URL with no context.
-  COUNT_SPELLINGS_PLAIN = 16  ## Spellings of `http` in any case, i.e. 2^4.
-  COUNT_SPELLINGS_SECURED = 32  ## Spellings of `https` in any case, i.e. 2^5.
+    ## Hold problem `send` gives for https URL with no context.
+  COUNT_SPELLINGS_PLAIN = 16  ## Count spellings of `http` in any case, i.e. 2^4.
+  COUNT_SPELLINGS_SECURED = 32  ## Count spellings of `https` in any case, i.e. 2^5.
   PROBLEM_PROXY_HOST = "Proxy should name host after `//`; got ``."
-    ## Problem `send` gives for proxy URL naming no host after `//`.
+    ## Hold problem `send` gives for proxy URL naming no host after `//`.
   SYMBOLS_USER = "!$&*+=~"
-    ## Bytes user part of proxy URL here is spelled from: RFC 3986 takes each there, no problem
+    ## Hold bytes user part of proxy URL here is spelled from: RFC 3986 takes each there, no problem
     ##   holds one, and `+` reads as scheme where `//` is absent.
   USERS_PROXY = [("+", "!$&*=~"), ("!$&*", "+=~"), ("~", "")]
-    ## User and password each proxy URL of leak law holds: user of scheme characters alone, user
-    ##   of other symbols, and password empty.
+    ## Hold user and password each proxy URL of leak law holds: user of scheme characters alone,
+    ##   user of other symbols, and password empty.
   OPENINGS_PROXY = ["http://", "HTTP://", "https://", "socks5h://", "//", ""]
-    ## Openings of proxy URL before its user part: scheme `send` takes, in two cases; schemes it
-    ##   refuses; none before `//`; and no `//`, so curl reads text as `user:password@host`.
-  HOSTS_PROXY = ["127.0.0.1", ""]  ## Hosts of proxy URL: address, and none.
+    ## Hold openings of proxy URL before its user part: scheme `send` takes, in two cases; schemes
+    ##   it refuses; none before `//`; and no `//`, so curl reads text as `user:password@host`.
+  HOSTS_PROXY = ["127.0.0.1", ""]  ## Hold hosts of proxy URL: address, and none.
   PORTS_PROXY = [
     ("", true), ("0", false), ("1", true), ("00080", true), ("65535", true), ("65536", false),
     ("65616", false), ("70000", false), ("99999", false), ("000080", false), ("8a", false),
     ("-1", false),
   ]
-    ## Ports of proxy URL at bounds of one to five digits from 1 to 65535, beside whether `send`
-    ##   takes each: none, zero, five digits with zeros leading, past 65535, six digits, no digits.
+    ## Hold ports of proxy URL at bounds of one to five digits, beside whether `send` takes each.
+    ##   Ports: none, zero, five digits with zeros leading, past 65535, six digits, no digits.
     ##   Sibling of `PORTS_URL` in `test_suggester.nim`, since neither suite imports other (II.9).
   COUNT_PROXIES = 432
-    ## Proxy URLs leak law sends: each of `OPENINGS_PROXY`, `HOSTS_PROXY`, `PORTS_PROXY` and
+    ## Count proxy URLs leak law sends: each of `OPENINGS_PROXY`, `HOSTS_PROXY`, `PORTS_PROXY` and
     ##   `USERS_PROXY` with each other.
   PORTS_JOINED = ["65536", "70000", "99999", "123456", "8a0"]
-    ## Ports whose colons, put between their digits by `splitsPort`, `std/uri` joins into port
+    ## Hold ports whose colons, put between their digits by `splitsPort`, `std/uri` joins into port
     ##   `isPort` refuses: past 65535, six digits, and letter.
   HOSTS_JOINED = [("127.0.0.1", true), ("[::1]", true), ("[v1.x]", false), ("exa]mple.org", false)]
-    ## Hosts of proxy URL joined port law sends, beside whether RFC 3986 section 3.2 splits port
-    ##   from each: IPv4 address, IPv6 address in brackets; IPvFuture, and bracket inside name.
+    ## Hold hosts of proxy URL joined port law sends, beside whether RFC 3986 section 3.2 splits
+    ##   port from each: IPv4 address, IPv6 address in brackets; IPvFuture, and bracket inside name.
   COUNT_JOINED = 576
-    ## Proxy URLs joined port law sends: each split of `PORTS_JOINED` with each of `HOSTS_JOINED`
-    ##   and `USERS_PROXY`.
+    ## Count proxy URLs joined port law sends: each split of `PORTS_JOINED` with each of
+    ##   `HOSTS_JOINED` and `USERS_PROXY`.
   PROBLEM_PROXY_SPILLED = "Proxy should percent-encode `/`, `?` and `#` in user part; got ``."
-    ## Problem `send` gives for proxy URL holding `@` past its authority, which user part ran past.
-  BYTES_SPILLING = ['/', '?', '#']  ## Bytes ending authority, which user part holds unencoded.
+    ## Hold problem `send` gives for proxy URL holding `@` past its authority, which user part
+    ##   ran past.
+  BYTES_SPILLING = ['/', '?', '#']  ## Hold bytes ending authority, which user part holds unencoded.
   PASSWORDS_SPILLED = ["!$", "12", "1:2", "", "+@~:12"]
-    ## Bytes of password before byte of `BYTES_SPILLING`, each reaching check whose problem echoed
-    ##   it: port `std/uri` refuses; port taken, so client dialed user as host; port split refuses;
-    ##   none, taken too; and `@`, so user part refusal named rest as host.
+    ## Hold bytes of password before byte of `BYTES_SPILLING`, each reaching check whose problem
+    ##   echoed it: port `std/uri` refuses; port taken, so client dialed user as host; port
+    ##   split refuses; none, taken too; and `@`, so user part refusal named rest as host.
   COUNT_SPILLED = 540
-    ## Proxy URLs spill law sends: each of `OPENINGS_PROXY`, `PASSWORDS_SPILLED`, `BYTES_SPILLING`,
-    ##   users of `USERS_PROXY` and `HOSTS_PROXY` with each other.
+    ## Count proxy URLs spill law sends: each of `OPENINGS_PROXY`, `PASSWORDS_SPILLED`,
+    ##   `BYTES_SPILLING`, users of `USERS_PROXY` and `HOSTS_PROXY` with each other.
   LOGINS_PROXY = [
     ("", "", ""), ("@", "", ""), (":@", "", ""), (":+=~@", "", "+=~"), ("!$&*@", "!$&*", ""),
     ("!$&*:@", "!$&*", ""), ("!$&*:+=~@", "!$&*", "+=~"),
   ]
-    ## User part opening authority of proxy URL login law sends through, beside user and password
-    ##   it holds: none, empty, empty pair, password alone, user alone, user with empty password,
-    ##   and both; spelled from `SYMBOLS_USER`, so any byte leaking into problem shows.
+    ## Hold user part opening authority of proxy URL login law sends through, beside user and
+    ##   password it holds: none, empty, empty pair, password alone, user alone, user with empty
+    ##   password, and both; spelled from `SYMBOLS_USER`, so any byte leaking into problem shows.
   COUNT_LOGINS = 336
-    ## Sends login law makes: each of `LOGINS_PROXY` with each spelling of `http` and `https`.
+    ## Count sends login law makes: each of `LOGINS_PROXY` with each spelling of `http` and `https`.
   OPENINGS_VALUE = ["", "http://", "HTTP://", "socks5h://"]
-    ## Openings of proxy value port law reads: none, which `proxy` reads as `http://`, scheme in
-    ##   two cases, and other scheme.
+    ## Hold openings of proxy value port law reads: none, which `proxy` reads as `http://`, scheme
+    ##   in two cases, and other scheme.
   USERS_VALUE = ["", "alice@", "alice:secret@", ":secret@", "a:b:c@"]
-    ## User parts of proxy value: none, user, both, password alone, and password holding colon.
+    ## Hold user parts of proxy value: none, user, both, password alone, and password holding colon.
   HOSTS_VALUE = ["proxy.example", "203.0.113.7", "[2001:db8::7]"]
-    ## Hosts of proxy value: name, IPv4 address, and IPv6 address, whose colons are no port.
+    ## Hold hosts of proxy value: name, IPv4 address, and IPv6 address, whose colons are no port.
   PORTS_VALUE = ["", ":", ":3128", ":1080", ":65535"]
-    ## Ports of proxy value: none, empty, and three named, 1080 among them.
-  CLOSINGS_VALUE = ["", "/"]  ## Closings of proxy value: none, and path.
+    ## Hold ports of proxy value: none, empty, and three named, 1080 among them.
+  CLOSINGS_VALUE = ["", "/"]  ## Hold closings of proxy value: none, and path.
   COUNT_VALUES = 600
-    ## Proxy values port law reads: each of `OPENINGS_VALUE`, `USERS_VALUE`, `HOSTS_VALUE`,
+    ## Count proxy values port law reads: each of `OPENINGS_VALUE`, `USERS_VALUE`, `HOSTS_VALUE`,
     ##   `PORTS_VALUE` and `CLOSINGS_VALUE` with each other.
   PORT_CURL = "1080"
     ## Port curl assumes where proxy string specifies none (curl manual, option `--proxy`).
   COUNT_VALUES_SPLIT = 4_368
-    ## Proxy values split law reads: each authority `COUNT_AUTHORITIES` counts, with no scheme and
-    ##   with `http://`, and with each of `CLOSINGS_VALUE`.
+    ## Count proxy values split law reads: each authority `COUNT_AUTHORITIES` counts, with no scheme
+    ##   and with `http://`, and with each of `CLOSINGS_VALUE`.
 
 
 static:
@@ -450,7 +463,7 @@ static:
       "Text format file refused; got `" & ENCODED_EXAMPLE.output & "`."
 
 const MESSAGE_EXAMPLE = when defined(nimcheck): "" else: staticRead(PATH_EXAMPLE_ENCODED)
-  ## Message worked example holds, as `protoc` encodes it: bytes writer and reader are held to.
+  ## Hold message worked example holds, as `protoc` encodes it: bytes writer and reader are held to.
 
 
 func example(name: string): Example =
@@ -491,10 +504,10 @@ func readFixedReference(bytes: string, at: int): uint32 =
 
 
 func frameReference(message: string): string =
-  ## Frame message as exchange file holds it, built apart from `toBytes`: format line, length,
-  ##   and checksum of `checksumReference`, then message.
-  LINE_FORMAT_EXCHANGE & toFixedReference(uint32(message.len)) &
-      toFixedReference(checksumReference(message)) & message
+  ## Build frame of message as exchange file holds it, built apart from `toBytes`: format line,
+  ##   length, and checksum of `checksumReference`, then message.
+  LINE_FORMAT_EXCHANGE & uint32(message.len).toFixedReference &
+      checksumReference(message).toFixedReference & message
 
 
 func toVarint(value: uint64): string =
@@ -509,13 +522,13 @@ func toVarint(value: uint64): string =
 
 func toFieldBytes(number: int, bytes: string): string =
   ## Render field of wire type 2, length: key, length, then bytes.
-  toVarint(uint64(number shl 3 or 2)) & toVarint(uint64(bytes.len)) & bytes
+  uint64(number shl 3 or 2).toVarint & uint64(bytes.len).toVarint & bytes
 
 
 func toFieldVarint(number: int, value: int64): string =
   ## Render field of wire type 0, varint: key, then value; negative one takes ten bytes, as
   ##   protobuf writes `int32`.
-  toVarint(uint64(number shl 3)) & toVarint(cast[uint64](value))
+  uint64(number shl 3).toVarint & toVarint(cast[uint64](value))
 
 
 func part(at: int): Part =
@@ -543,7 +556,7 @@ func problemLineFormat(bytes: string): string =
   ##   break included, as `toEcho` shows it.
   let close = bytes.find('\n')
   "Exchange should open with `rictadni exchange 2\\u{A}`; got `" &
-      bytes[0 .. (if close < 0: bytes.high else: close)].toEcho & "`."
+      bytes[0..(if close<0: bytes.high else: close)].toEcho & "`."
 
 
 func problemFrame(count: int): string =
@@ -836,7 +849,7 @@ func splitsPort(digits: string): seq[string] =
   ##   `C(n-1, 2)` of them for `n` digits.
   for first in 1..<digits.len:
     result.add digits[0..<first] & ":" & digits[first .. ^1]
-    for second in first+1..<digits.len:
+    for second in first + 1 ..< digits.len:
       result.add digits[0..<first] & ":" & digits[first..<second] & ":" & digits[second .. ^1]
 
 
@@ -1325,8 +1338,8 @@ suite "Internal: Exchange":
     check checksum("123456789") == 0xE306_9283'u32  # check value of CRC-32C
     check checksum("\x00".repeat(32)) == 0x8A91_36AA'u32  # B.4: 32 bytes of zeroes
     check checksum("\xFF".repeat(32)) == 0x62A8_AB43'u32  # B.4: 32 bytes of ones
-    check checksum(bytesCounted(0x00, 0x1F)) == 0x46DD_794E'u32  # B.4: incrementing 00..1f
-    check checksum(bytesCounted(0x1F, 0x00)) == 0x113F_DB5C'u32  # B.4: decrementing 1f..00
+    check checksum(bytesCounted(0x00, 0x1F)) == 0x46DD_794E'u32  # B.4: incrementing `00..1f`
+    check checksum(bytesCounted(0x1F, 0x00)) == 0x113F_DB5C'u32  # B.4: decrementing `1f..00`
     check checksum(COMMAND_READ) == 0xD996_3A56'u32  # B.4: SCSI Read (10) command PDU
     check checksum("") == 0'u32  # empty message: register inverted, then inverted back
     check reverseBits(POLYNOMIAL_CASTAGNOLI) == POLYNOMIAL_REFERENCE  # 12.1: bits reversed
@@ -1444,8 +1457,8 @@ suite "Internal: Exchange":
     let
       hop = example("page").toExchanges(Service.Claude)[0]
       line_old = "lojban_tagger exchange 2\n"
-      older = line_old & toFixedReference(uint32(MESSAGE_EXAMPLE.len)) &
-          toFixedReference(checksumReference(MESSAGE_EXAMPLE)) & MESSAGE_EXAMPLE
+      older = line_old & uint32(MESSAGE_EXAMPLE.len).toFixedReference &
+          checksumReference(MESSAGE_EXAMPLE).toFixedReference & MESSAGE_EXAMPLE
       recorded = older.readExchange
     check LINE_FORMAT_EXCHANGE == "rictadni exchange 2\n"  # new name written
     check hop.toBytes.startsWith("rictadni exchange 2\n")  # writer opens file with it
@@ -1453,28 +1466,28 @@ suite "Internal: Exchange":
     if recorded.is_read:
       check recorded.exchange == hop  # message past old line read whole
       check recorded.exchange.toBytes == frameReference(MESSAGE_EXAMPLE)  # written back as new
-    check older[0 ..< line_old.len + 4].readExchange.problem ==
+    check older[0..<line_old.len+4].readExchange.problem ==
         problemFrame(4)  # frame past old line counts from its end
     check (older & "x").readExchange.problem ==
         problemLength(uint32(MESSAGE_EXAMPLE.len), MESSAGE_EXAMPLE.len + 1)  # byte appended
-    let changed = older[0 ..< line_old.len + 4] & toFixedReference(0) &
-        older[line_old.len + 8 .. ^1]
+    let changed = older[0..<line_old.len+4] & toFixedReference(0) &
+        older[line_old.len+8 .. ^1]
     check changed.readExchange.problem == problemChecksum(0,
         checksumReference(MESSAGE_EXAMPLE))  # checksum read past old line
 
     # Review finding F7 of #982: frame past old line held at three points alone; each cut, and
     #   each byte changed, is held now, as for file of new line.
     let at_old = line_old.len  # Byte length of message opens at, past old line.
-    for count in 0 ..< older.len:
+    for count in 0..<older.len:
       let
         named = $count & ": "
         expected =
-          if count < at_old: problemLineFormat(older[0 ..< count])
+          if count < at_old: problemLineFormat(older[0..<count])
           elif count < at_old + 8: problemFrame(count - at_old)
           else: problemLength(older.readFixedReference(at_old), count - at_old - 8)
-      check named & older[0 ..< count].readExchange.problem ==
+      check named & older[0..<count].readExchange.problem ==
           named & expected  # domain: every cut of file of old line, in part it ends in
-    for at in 0 ..< older.len:
+    for at in 0..<older.len:
       let
         named = $at & ": "
         changed = older.flipBit(8 * at)
@@ -1483,7 +1496,7 @@ suite "Internal: Exchange":
           elif at < at_old + 4: problemLength(changed.readFixedReference(at_old),
               older.len - at_old - 8)
           else: problemChecksum(changed.readFixedReference(at_old + 4),
-              checksumReference(changed[at_old + 8 .. ^1]))
+              checksumReference(changed[at_old+8 .. ^1]))
       check named & changed.readExchange.problem ==
           named & expected  # domain: lowest bit of each byte changed, in part holding it
 
@@ -1619,7 +1632,7 @@ suite "Internal: Exchange":
         request: "GET https://docs.example.org/report?token=SECRET-7f3a91c2",
         reply: reply,
       ).toBytes
-      lengthened = found[0..<AT_LENGTH] & toFixedReference(uint32(found.len - AT_MESSAGE + 1)) &
+      lengthened = found[0..<AT_LENGTH] & uint32(found.len - AT_MESSAGE + 1).toFixedReference &
           found[AT_CHECKSUM .. ^1]
     check lengthened.readExchange.problem == problemLength(uint32(found.len - AT_MESSAGE + 1),
         found.len - AT_MESSAGE)  # case as found: counts alone, never byte of request

@@ -1,6 +1,7 @@
-## Hold separators and wrapping of lists (Article X.3, STYLE.md §5): each breach is reported and
-##     fixed into its one layout; what rule leaves to hand is neither; fix changes nothing else,
-##     and nothing second time.
+## Hold separators and wrapping of lists (Article X.3, STYLE.md §5).
+##   Each breach is reported and fixed into its one layout.
+##   What rule leaves to hand is neither reported nor fixed.
+##   Fix changes nothing else, and nothing second time.
 
 {.experimental: "strictFuncs".}
 
@@ -75,8 +76,8 @@ func operators(source: string): seq[string] =
 
 
 func isBrokenAlone(source: string): bool =
-  ## Decide whether fix breaks lines alone: operator tokens read same in same order, and fixed
-  ##     source settles.
+  ## Decide whether fix breaks lines alone.
+  ##   Operator tokens read same in same order, and fixed source settles.
   source.fixed.operators == source.operators and source.fixed.isSettled
 
 

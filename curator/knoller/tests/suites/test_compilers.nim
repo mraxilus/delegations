@@ -20,8 +20,8 @@ const  #  TODO: Document.
 
 
 proc captureStreams(action: proc ()): tuple[output, errors: string] =
-  ## Run action with descriptors `1` and `2` written to files, so output of each child lands
-  ##     there too, as it would on terminal; read both back.
+  ## Run action with descriptors `1` and `2` written to files, and read both back.
+  ##   So output of each child lands there too, as it would on terminal.
   let directory = createTempDir("knoller_", "_streams")
   defer: removeDir(directory)
   flushFile(stdout)
@@ -57,8 +57,9 @@ proc writeTools(directory: string) =
 
 
 proc writeToolchain(root, pin: string) =
-  ## Write toolchain of pin under cache root: its `nim` names pin as version, and runs compiler
-  ##     building suite for every other command.
+  ## Write toolchain of pin under cache root.
+  ##   Toolchain's `nim` names pin as version, and runs compiler building suite for every other
+  ##       command.
   createDir(root / pin / "bin")
   writeFile(
     root / pin / "bin" / "nim",
@@ -99,8 +100,9 @@ suite "Compilers":
     check digestPinned(served) ==
         "7df1611449a6842af69322aa2c1206942982650a5f6bc0d37bc8ec109932f638"
     check digestPinned(served).len == 64
-    # Proven by breaking it: text that is not digest reads as none rather than as digest
-    #     that cannot match, since mismatch and nothing published are different reports.
+    # Proven by breaking it:
+    #   Text that is not digest reads as none rather than as digest that cannot match.
+    #     It does so since mismatch and nothing published are different reports.
     check digestPinned("").len == 0  # nothing served
     check digestPinned("<html><body>404</body></html>").len == 0  # error document
     check digestPinned("7df16114  nim.tar.xz").len == 0  # truncated digest
@@ -112,13 +114,13 @@ suite "Compilers":
 
   test "digest of file changes when any byte of it does, which is what guard rests on":
     when defined(windows):
-      # Gap: `sha256sum` is no tool of Windows, and fetch it guards never runs there
-      #     (`resolve`), so digest is read on POSIX alone.
+      # Gap: `sha256sum` is no tool of Windows, and fetch it guards never runs there (`resolve`).
+      #   So digest is read on POSIX alone.
       skip()
     else:
-      # Proven by breaking it rather than by fetch that happened to succeed: guard compares
-      #     digest of what arrived against digest published for it, so what has to hold is that
-      #     one byte of difference is one digest of difference.
+      # Proven by breaking it rather than by fetch that happened to succeed.
+      #   Guard compares digest of what arrived against digest published for it.
+      #   So what has to hold is that one byte of difference is one digest of difference.
       let (file, path) = createTempFile("knoller_", ".tar.xz")
       defer: removeFile(path)
       file.write("nim tarball, or something standing for one")
@@ -162,8 +164,8 @@ suite "Compilers":
 
 
   test "resolution prints aside: its line and output of each tool it runs reach stderr alone":
-    # Stub tools fail as unreachable network would, and print on both streams; real `sh` runs
-    #     them through runner resolution uses (Article IX.5).
+    # Stub tools fail as unreachable network would, and print on both streams.
+    #   Real `sh` runs them through runner resolution uses (Article IX.5).
     let directory = createTempDir("knoller_", "_aside")
     defer: removeDir(directory)
     writeTools(directory / "tools")
@@ -189,8 +191,8 @@ suite "Compilers":
 
   test "toolchains resolve each pin once: PATH where it serves, cache next, and failure held":
     when defined(windows):
-      # Gap: stub toolchain is `sh` script, which Windows runs nowhere, so serving pin from
-      #     cache is proven on POSIX alone.
+      # Gap: stub toolchain is `sh` script, which Windows runs nowhere.
+      #   So serving pin from cache is proven on POSIX alone.
       skip()
     else:
       let directory = createTempDir("knoller_", "_toolchains")
@@ -215,8 +217,9 @@ suite "Compilers":
 
   test "prover of pin is parser of compiler serving it; pin nothing serves names itself":
     when defined(windows):
-      # Gap: stub toolchain is `sh` script, which Windows runs nowhere, so prover of pin is
-      #     proven on POSIX alone; prover of `nim` on PATH runs there (`test_command.nim`).
+      # Gap: stub toolchain is `sh` script, which Windows runs nowhere.
+      #   So prover of pin is proven on POSIX alone.
+      #   Prover of `nim` on PATH runs on Windows (`test_command.nim`).
       skip()
     else:
       let directory = createTempDir("knoller_", "_provers")

@@ -37,18 +37,17 @@ import ./[english, index, search, tags]
 
 type  #  Define outcome of each verb.
   Outcome* = object  ## Define what verb answers: exit code, output, report, and index after it.
-    code*: int  ## Exit code: 0 done, 1 refused or found nothing, 2 usage error.
-    output*: string  ## Text for standard output.
-    report*: string  ## Text for standard error.
-    is_changed*: bool  ## Index changed, so caller writes it.
-    index*: Index  ## Index after verb.
-
+    code*: int  ## Hold exit code: 0 done, 1 refused or found nothing, 2 usage error.
+    output*: string  ## Hold text for standard output.
+    report*: string  ## Hold text for standard error.
+    is_changed*: bool  ## Tell whether index changed, so caller writes it.
+    index*: Index  ## Hold index after verb.
 
 const  #  Fix usage, and count of meanings that each line shows.
   USAGE* = "Usage: tagger [--index:<path>] " &
       "<tag <name> <word>...|untag <name> <word>...|find <term>...|show [<name>]|read <word>...>\n"
-    ## Text printed on usage error.
-  COUNT_MEANINGS_SHOWN = 8  ## Meanings report names per English term before it counts rest.
+    ## Hold text printed on usage error.
+  COUNT_MEANINGS_SHOWN = 8  ## Count meanings report names per English term before it counts rest.
 
 
 
@@ -56,21 +55,21 @@ const  #  Fix usage, and count of meanings that each line shows.
 
 func explain*(reading: ReadingTag): string =
   ## Render why text is no tag, ending in offending text.
-  let text = "`" & reading.text & "`"
+  let text = reading.text
   case reading.refusal
   of RefusalTag.Empty: "Tag should hold letters; got ``."
-  of RefusalTag.Letter: "Tag should hold lojban letters alone; got `" & reading.detail & "` in " &
-      text & "."
+  of RefusalTag.Letter: "Tag should hold lojban letters alone; got `" & reading.detail & "` in `" &
+      text & "`."
   of RefusalTag.Cmavo: "Tag should end in gismu, as CLL 4.11 step 2 ends tanru; got cmavo `" &
-      reading.detail & "` in " & text & "."
-  of RefusalTag.Unlisted: "Gismu should be in gismu list; got " & text & "."
+      reading.detail & "` in `" & text & "`."
+  of RefusalTag.Unlisted: "Gismu should be in gismu list; got `" & text & "`."
   of RefusalTag.Rafsi: "Rafsi should be assigned in gismu list; got `" & reading.detail &
-      "` in " & text & "."
+      "` in `" & text & "`."
   of RefusalTag.Ambiguous: "Rafsi should name one gismu; got `" & reading.detail &
-      "`, which several share, in " & text & "."
+      "`, which several share, in `" & text & "`."
   of RefusalTag.Hyphen: "Hyphens should be those of CLL 4.11, i.e. `" & reading.detail &
-      "`; got " & text & "."
-  of RefusalTag.Shape: "Text should be gismu or lujvo; got " & text & "."
+      "`; got `" & text & "`."
+  of RefusalTag.Shape: "Text should be gismu or lujvo; got `" & text & "`."
 
 
 func toLine(entity: Entity): string =

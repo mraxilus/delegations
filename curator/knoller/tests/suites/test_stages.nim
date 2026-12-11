@@ -1,8 +1,9 @@
-## Hold that each stage of routine or test opens with comment naming its purpose (Article VI.4),
-##     in narrow form Architect ruled on rule 4 of #443: paragraph that blank line opens takes
-##     stage comment where its routine opens another stage with one, and where it holds three
-##     lines of code or more. Fix writes placeholder above paragraph, at its indent, and nothing
-##     second time.
+## Hold that each stage of routine or test opens with comment naming its purpose (Article VI.4).
+##   Suite holds narrow form Architect ruled on rule 4 of #443.
+##     Paragraph that blank line opens takes stage comment only where both hold:
+##       Its routine opens another stage with one.
+##       Paragraph holds three lines of code or more.
+##   Fix writes placeholder above paragraph, at its indent, and nothing second time.
 
 {.experimental: "strictFuncs".}
 
@@ -34,8 +35,9 @@ const  #  TODO: Document.
     "      nnkBracketExpr.newTree(ident\"result\", ident($b)),\n      expression,\n    )\n\n" &
     "  # Construct function definition from generated assignments.\n" &
     "  emitFunc(\n    name = symbols,\n    docs = docs,\n    body = assignments,\n  )\n"
-    ## Quote lines 19 to 62 of `pga/operators.nim` of PGA library at `3d9696e`, call of `emitFunc`
-    ##     cut to three arguments: paragraphs of lines 41 and 45 hold no stage comment.
+    ## Quote lines 19 to 62 of `pga/operators.nim` of PGA library at `3d9696e`.
+    ##   Call of `emitFunc` is cut to three arguments.
+    ##   Paragraphs of lines 41 and 45 hold no stage comment.
   FILTER =
     "func filterBases(\n  cayley: var Cayley2D,\n  operands_m = default(seq[Basis]),\n" &
     "  as_exclusions = false,\n) {.compileTime.} =\n" &
@@ -46,9 +48,9 @@ const  #  TODO: Document.
     "      for n in Basis:\n        cayley[m][n] = @[]\n\n" &
     "    for n in Basis:\n      if cayley[m][n].len == 0: continue\n\n" &
     "      # Filter by n operands.\n      cayley[m][n] = @[]\n"
-    ## Quote lines 721 to 741 of `pga/cayleys.nim` at `3d9696e`, parameters cut, and last stage cut
-    ##     to its comment and one line at its indent: paragraph of line 736 holds two lines of code
-    ##     alone.
+    ## Quote lines 721 to 741 of `pga/cayleys.nim` at `3d9696e`.
+    ##   Parameters are cut, and last stage cut to its comment and one line at its indent.
+    ##   Paragraph of line 736 holds two lines of code alone.
 
 
 func fixed(source: string): string =
@@ -108,8 +110,8 @@ suite "Stages":
 
 
   test "doc Nim reads not that opens paragraph is no stage comment, as `##` doc is none":
-    # Ruling D1 b of #1020: `#` and two spaces mark doc of declaration inside body, which names
-    #     declaration and not stage, so its paragraph takes stage comment above it.
+    # Ruling D1 b of #1020: `#` and two spaces mark doc of declaration inside body.
+    #   Such doc names declaration and not stage, so its paragraph takes stage comment above it.
     #   Domain: doc of value opening `block`, of section above its keyword, and `##` doc.
     for (doc, opener) in [
       ("#  Doc.", "let b = block:\n    a"),
@@ -125,8 +127,9 @@ suite "Stages":
     let code = "proc p() =\n  ## Do.\n  # Read.\n  let a = 1\n\n  #  let b = a\n  let c = a\n" &
       "  let d = c\n  echo d\n"
     check code.isSettled
-      # Text after mark that reads as code (`isCode`) is commented code, and so stage comment, as
-      #     `#` comment is, by change of D1 b of #1020.
+      # By change of D1 b of #1020, text after mark that reads as code (`isCode`) is commented
+      #     code.
+      #   So it is stage comment, as `#` comment is.
 
 
   test "paragraph at any depth counts, and trailing comment on its first line is none":
