@@ -19,7 +19,8 @@
 ##     estimate whose text names no range of its cells, result of estimate whose state or
 ##     arrow differs from side of its value (#1175), and working line with no time in SI
 ##     symbols, table of waits out of shape, or no median and range of prediction of time of
-##     background call of turn (#1214);
+##     background call of turn (#1214), and turn of skill `refresh` that reads file of charter,
+##     entry file, root glossary or file of role in no copy whole (`checkRefresh`);
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
 ##     on, and carried list, and reads checkout detached at commit of `main` as curator root
 ##     (#1246), and rest branch as role of its project (#1248); `prompt` reads each message of
@@ -33,7 +34,8 @@
 ##     `TOOLS_EDIT` too drops `..` as text, before link ahead of it resolves (assumed).
 ##   Hook that sees moment of skill names that skill, as Architect ruled on D2 of #870: `stop`
 ##     names `/sign-off`, `start` names `/sync` and `/triage`, `edit` names `/propose-term` and
-##     `/record`, and `prompt` names `/rule`, `/triage` and `/merged`. Line is hint, never refusal.
+##     `/record`, and `prompt` names `/rule`, `/triage`, `/merged` and `/refresh`. Line is hint,
+##     never refusal.
 ##   `gh api` in Bash posts as GitHub tools do, so `bash` reads each `gh api` write, maps it to
 ##     tool whose rules it shares, and holds its body as `body` holds tool's; `stop` counts it as
 ##     post. Hook runs before command, so body comes from literal text or file already written:
@@ -124,6 +126,7 @@ from ../../knoller/src/knoller/chain import FILE_LOCK
 import ./[checker, commits, domains, english, findings, markdown, role, scope]
 from ./glossary import GLOSSARY_ROOT, termsIn
 from ./prompts import HEADING_READ
+from ./provenance import SOURCES_PORT
 from ./toolchain import DIRECTORY_DRIVER
 from ./tree import checkoutAt, fieldsGit, textAt
 
@@ -165,6 +168,14 @@ type  #  TODO: Document.
     state*: string
       ## Hold input `state`, lowercase, which list of issues filters on; empty where none.
     is_failed*: bool  ## Tell whether result of call came back as error, so call did nothing.
+    path*: string  ## Hold input `file_path`, in normal form; empty for tool that names none.
+    offset*: int  ## Hold input `offset` of Read, line it starts at; 0 where none.
+    limit*: int  ## Hold input `limit` of Read, count of lines it reads; 0 where none.
+
+  Copy* = object  ## Define one copy of file that turn of skill `refresh` reads, in one checkout.
+    name*: string  ## Name file, relative to root of its checkout.
+    path*: string  ## Locate copy, absolute and in normal form, as call of Read names it.
+    lines*: int  ## Count lines of copy, as Read numbers them (`linesRead`).
 
   Place* = object  ## Define where one item of transcript stands: its model turn, and its order.
     turn*: int  ## Locate model turn holding item, by index from 0.
@@ -274,6 +285,9 @@ type  #  TODO: Document.
 
   Turn* = object  ## Define what transcript says about turn since last message of person.
     calls*: seq[Call]  ## List tool calls in order.
+    skills*: seq[string]
+      ## List each skill harness loaded since last message of Architect, by name of its folder.
+    reads*: seq[Call]  ## List calls of Read since last message of Architect, in order.
     text*: string  ## Hold text of last assistant message.
     signoffs_earlier*: seq[string]
       ## List text of each earlier message holding sign-off since last message of Architect,
@@ -323,6 +337,9 @@ const  #  TODO: Document.
     ## List GitHub tools listing issues by label and state; one such read precedes each sign-off.
   TOOLS_FILE = ["SendUserFile"]
     ## List tools sending file to Architect with message; one such call carries picture of sign-off.
+  TOOL_READ = "Read"  ## Name tool whose call reads file, its lines numbered from 1.
+  LINES_READ = 2000
+    ## Count lines Read gives where call names no limit, as its description says (assumed).
   LABEL_QUEUE_COORDINATOR = "architect"
     ## Name label whose open items are queue of coordinator, since no item carries its role
     ##   (COORDINATOR.md, section `The queue`).
@@ -462,6 +479,15 @@ const  #  TODO: Document.
   ]
     ## List phrases of message of Architect that asks where work stands, or what delegate owes.
   WORD_MERGED = "merged"  ## Spell word of message of Architect that reports merge.
+  LINE_REFRESH* = "The skill /refresh reads each file of the charter whole before you answer."
+    ## Spell line `prompt` adds where message asks delegate to read charter again.
+  PHRASES_REFRESH = ["reread", "re read", "rereading", "re reading", "refresh"]
+    ## List phrases of message of Architect that asks delegate to read charter again; `wordsPrompt`
+    ##   splits `re-read` into two words. Words `read` and `again` anywhere in it ask too.
+  SKILL_REFRESH* = "refresh"
+    ## Name skill whose turn reads each file of charter whole (GUIDE.md, Output contract).
+  MARK_SKILL = "Base directory for this skill: "
+    ## Open text harness writes in user entry as it loads skill, before path of its folder.
   LETTERS_OPTION = {'a' .. 'd'}  ## List letters that name option of decision.
   DIRECTORY_AGENTS* = ".claude/agents"
     ## Name folder whose `*.md` templates name each kind of subagent by `name:` of front matter.
@@ -2534,6 +2560,50 @@ func checkSignoffPicture*(message: string, calls: openArray[Call]): seq[Finding]
       )
 
 
+func linesRead*(text: string): int =
+  ## Count lines of text as Read numbers them: newline that closes text opens no line.
+  result = text.count('\n')
+  if text.len > 0 and text[^1] != '\n': inc result
+
+
+func checkRefresh*(
+  reads: openArray[Call]; copies: openArray[Copy]; names: openArray[string]
+): seq[Finding] =
+  ## Report each file of `names` that turn of skill `refresh` reads in no copy whole (GUIDE.md,
+  ##   Output contract): calls of Read that did not fail cover each line of copy, from first.
+  ##   Call with no offset starts at line 1, and one with no limit reads `LINES_READ` lines.
+  ##   Diff, search and summary are no call of Read, and text `CLAUDE.md` imports is none either,
+  ##     so none of them counts.
+  ##   Cost: hook sees that Read returned lines, and never that delegate took them in.
+  for name in names:
+    var is_whole = false
+    for copy in copies:
+      if copy.name != name: continue
+      var spans: seq[(int, int)]
+      for c in reads:
+        if c.name != TOOL_READ or c.is_failed or c.path != copy.path: continue
+        let first = max(c.offset, 1)
+        spans.add (first, first + (if c.limit > 0: c.limit else: LINES_READ) - 1)
+      spans.sort
+      var reached = 0  # Last line read with no gap from line 1.
+      for (first, last) in spans:
+        if first > reached + 1: break
+        reached = max(reached, last)
+      if reached >= copy.lines:
+        is_whole = true
+        break
+    if is_whole: continue
+    result.add finding(
+      "",
+      0,
+      Check.ReadWhole,
+      "Turn of skill `refresh` reads each file whole with Read, first line to last (GUIDE.md, " &
+        "Output contract); got no whole read of `" & name & "`.",
+      help = "read `" & name & "` with Read, with no offset or limit, or in parts that cover " &
+        "each line",
+    )
+
+
 func kindNamed*(text: string, kinds: openArray[string]): string =
   ## Read kind block text names: first word after `**Subagent:**` (7017187857), on first line
   ##   of block that opens with it, after any indent; empty where no line opens so, or that word
@@ -3750,7 +3820,8 @@ func reasonStop*(
   found, unread: openArray[Finding];
   has_signoff = false;
   blocks: openArray[Finding] = [];
-  unsent: openArray[Finding] = [],
+  unsent: openArray[Finding] = [];
+  unread_whole: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Message is on screen once hook reads it, so delegate replies with diff of each error
@@ -3760,9 +3831,10 @@ func reasonStop*(
   ##     delegate takes it first and replies with one line naming it (#742).
   ##   Picture that sign-off names and turn never sent takes part of its own after queue, and
   ##     no diff: file sent fixes it, and no text of message does (`D2 a` on #1196).
-  ##   Blocks of subagents take part of their own after those three, and no diff, since what
-  ##     each asks is new text: missing prediction is named in reply as miss, with no block
-  ##     (6979936148).
+  ##   File that turn of skill `refresh` read in no copy whole takes part of its own after
+  ##     picture, and no diff: read of file fixes it, and no text of message does.
+  ##   Blocks of subagents take part of their own after those, and no diff, since what each asks
+  ##     is new text: missing prediction is named in reply as miss, with no block (6979936148).
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
   var parts: seq[string]
   if found.len > 0:
@@ -3779,6 +3851,10 @@ func reasonStop*(
       "request): call `SendUserFile` with it, and reply with one line naming it, and no diff. " &
       "Where row names picture that does not exist, fix that row by diff instead:\n" &
       unsent.mapIt(it.toLine).join("\n")
+  if unread_whole.len > 0:
+    parts.add "Read each file below whole (GUIDE.md, Output contract): call Read on it, with no " &
+      "offset or limit, or in parts that cover each line. Reply with one line naming each file " &
+      "and its count of lines, and no diff:\n" & unread_whole.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   if has_signoff: parts.add LINE_SIGNOFF
   parts.join("\n")
@@ -3884,6 +3960,15 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
   of Role.Contributor: "CONTRIBUTOR.md"
 
 
+func namesRefresh*(branch: string; is_detached_main = false): seq[string] =
+  ## List files turn of skill `refresh` reads whole: each root file port distils, i.e. charter,
+  ##   entry file and root glossary, then file of role branch names (`pathPrompt`).
+  ##   Coordinator holds no branch, so reading alone holds its own file.
+  result = @SOURCES_PORT
+  let role = pathPrompt(branch, is_detached_main)
+  if role.len > 0 and role notin result: result.add role
+
+
 proc readPrompt*(root, branch: string; is_detached_main = false): string =
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to
   ##   `contextStart`; empty outside grammar, or where root holds no such file.
@@ -3892,6 +3977,26 @@ proc readPrompt*(root, branch: string; is_detached_main = false): string =
   ##     over scratch root.
   let path = pathPrompt(branch, is_detached_main)
   if path.len > 0 and fileExists(root / path): readFile(root / path) else: ""
+
+
+proc copiesRefresh*(root: string; names: openArray[string]): seq[Copy] =
+  ## Read each copy of each file of `names` that holds text of root's copy, in each checkout of
+  ##   repository of root, with its lines; so `checkRefresh` takes read of same text in worktree.
+  ##   Copy that differs from root's is stale or ahead, so it serves no read of current text.
+  ##   Git lists each checkout; where git fails, root alone serves.
+  var checkouts: seq[string]
+  try:
+    for field in fieldsGit(root, ["worktree", "list", "--porcelain", "-z"]):
+      if field.startsWith("worktree "): checkouts.add field["worktree ".len .. ^1].normalizedPath
+  except IOError: discard
+  for name in names:
+    if not fileExists(root / name): continue
+    let text = readFile(root / name)
+    result.add Copy(name: name, path: (root / name).normalizedPath, lines: text.linesRead)
+    for checkout in checkouts:
+      let path = checkout / name
+      if path == result[^1].path or not fileExists(path) or readFile(path) != text: continue
+      result.add Copy(name: name, path: path, lines: text.linesRead)
 
 
 proc isDetachedMain*(root: string): bool =
@@ -3904,6 +4009,14 @@ proc isDetachedMain*(root: string): bool =
     discard fieldsGit(root, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
     true
   except IOError: false
+
+
+proc findingsRefresh*(root, branch: string; turn: Turn): seq[Finding] =
+  ## Report each file that turn of skill `refresh` reads in no copy whole, as `stop` calls it;
+  ##   git and files are read only where skill loaded since last message of Architect.
+  if SKILL_REFRESH notin turn.skills: return
+  let names = namesRefresh(branch, root.isDetachedMain)
+  checkRefresh(turn.reads, copiesRefresh(root, names), names)
 
 
 proc branchCommitting*(root: string): string =
@@ -4085,6 +4198,8 @@ func contextPrompt*(message: string): string =
   if words.isRuling: lines.add LINE_RULE
   if " " & WORD_MERGED & " " in text: lines.add LINE_MERGED
   if PHRASES_STATUS.anyIt(" " & it & " " in text): lines.add LINE_TRIAGE
+  if PHRASES_REFRESH.anyIt(" " & it & " " in text) or ("read" in words and "again" in words):
+    lines.add LINE_REFRESH
   lines.join("\n")
 
 
@@ -4375,6 +4490,17 @@ proc parseTurn*(transcript: string): Turn =
       start = i
   if not has_origin: window = start
 
+  # Read each skill harness loaded since last message of Architect, from text it writes as it
+  #   loads one, so skill named by person or by call reads alike. That text, notice and feedback
+  #   of hook each open turn, so window of skill opens at message instead.
+  let opened = if messages.len > 0: messages[^1] else: start
+  for e in entries[opened .. ^1]:
+    if e{"type"}.getStr != "user": continue
+    for item in e{"message", "content"}.getElems:
+      let text = item{"text"}.getStr
+      if item{"type"}.getStr == "text" and text.startsWith(MARK_SKILL):
+        result.skills.add text[MARK_SKILL.len .. ^1].splitLines[0].strip.lastPathPart
+
   # Read id of each call whose result came back as error, so failed send carries no picture.
   var failed: seq[string]
   for e in entries:
@@ -4396,15 +4522,22 @@ proc parseTurn*(transcript: string): Turn =
     for item in content.getElems:
       case item{"type"}.getStr
       of "tool_use":
-        if i < start: continue
-        result.calls.add Call(
-          name: item{"name"}.getStr,
-          command: item{"input", "command"}.getStr,
-          has_body: item{"input", "body"} != nil,
-          labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
-          state: item{"input", "state"}.getStr.toLowerAscii,
-          is_failed: item{"id"}.getStr in failed,
-        )
+        if i < min(start, opened): continue
+        let
+          path = item{"input", "file_path"}.getStr
+          call = Call(
+            name: item{"name"}.getStr,
+            command: item{"input", "command"}.getStr,
+            has_body: item{"input", "body"} != nil,
+            labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
+            state: item{"input", "state"}.getStr.toLowerAscii,
+            is_failed: item{"id"}.getStr in failed,
+            path: if path.len > 0: path.normalizedPath else: "",
+            offset: item{"input", "offset"}.getInt,
+            limit: item{"input", "limit"}.getInt,
+          )
+        if i >= start: result.calls.add call
+        if i >= opened and call.name == TOOL_READ: result.reads.add call
       of "text": text.add item{"text"}.getStr
       else: discard
     if text.len == 0: continue
