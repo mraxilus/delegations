@@ -59,7 +59,7 @@ const  # lo stodi pe le papri
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ri zmadu `SCREENS_LOADED`
     ##   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
-  PAUSE_DRAW = 150
+  PAUSE_DRAW* = 150
     ## lo temci poi le papri cu denpa ba lo nu ciska pu lo nu pixra le linji to `ms` toi
     ##   .i ca lo nu ciska le papri cu jarco le lerfu po'o
     ##   .i se ki'u bo pa nu pixra le linji cu na denpa pa nu danre pa batke
