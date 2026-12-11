@@ -136,9 +136,10 @@ func lifted(side: int): int =
 func crossings*(arms: Arms): seq[Crossing] =
   ## Find where two connections cross in plan, and which is over at each.
   ##   Two segments cross where each has other's ends on opposite sides of its
-  ##     line, sides read with points on line lifted.  Read as parametric intersection
-  ##     alone, crossing at vertex of both polylines was counted four times and
-  ##     once under any jitter, and arm laid along other read nought, one or two.
+  ##     line, sides read with points on line lifted.
+  ##     Rejected: parametric intersection alone, which would count crossing at vertex of
+  ##         both polylines four times, and once under any jitter, and arm laid along
+  ##         other as nought, one or two.
   if arms.len < 2:
     return
   let

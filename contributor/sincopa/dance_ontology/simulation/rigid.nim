@@ -1098,10 +1098,10 @@ func risen*(couple: Couple): float =
   ##   Whole from rest for hold that rests Face-to-back, which is not Face-to-face.
   ##     Otherwise hands rise over first `RAISE` of wind and stay up: head that
   ##     passes under them is under them at every wind past that, whole turns
-  ##     and all.  Keyed to distance from face to face instead, which folds
-  ##     whole turns away, hands were let down onto follow's head through second
-  ##     half of every whole turn, and every diamond and swan was wound with
-  ##     hands at shoulder.
+  ##     and all.
+  ##     Rejected: keyed to distance from face to face, which folds whole turns away,
+  ##         hands would come down onto follow's head through second half of every
+  ##         whole turn, and every diamond and swan would be wound with hands at shoulder.
   if couple.is_away: 1.0 else: min(1.0, couple.wound / RAISE)
 
 func up*(couple: Couple): float =
@@ -2161,13 +2161,14 @@ proc gives*(couple: Couple): Stop =
   ## Find what stops couple's pose here, if anything does: first connection that
   ##   gives, free arm past shoulder's edge, any arm through body or arm, or joined hands
   ##   that never reached their band once couple are no longer face to face.
-  ##   Couple with nothing held were never asked: two free frames stood Face-to-back
-  ##     chest to back with follow's arm crushed between two torsos, and read as
-  ##     holding since no connection could give.
-  ##   Hands under their band are hold at some other height, not this one:
-  ##     before this, still whose hands never rose read as holding, and card
-  ##     asked over crown was answered by hold at hip.  `SAG` is lift's own
-  ##     slack.  Stop is `Stop.Band`, and not span: hands that sank have not pulled apart.
+  ##   Couple with nothing held is judged by contact too: else two free frames stood Face-to-back
+  ##       chest to back, with follow's arm crushed between torsos, would read as holding, since
+  ##       no connection could give.
+  ##   Hands under their band are hold at some other height, not this one: else still whose
+  ##       hands never rose would read as holding, and card asked over crown would be
+  ##       answered by hold at hip.
+  ##     `SAG` is lift's own slack.
+  ##     Stop is `Stop.Band`, and not span: hands that sank have not pulled apart.
   ##   Deepest contact is read once, for every connection and for couple.
   let deep = deepest(couple)
   for i in 0..<couple.links.len:
