@@ -1973,11 +1973,16 @@ which the Architect rules noise. So facing is read from the body itself.
 A capsule of no length, such as the face, which is a sphere, is filled as a disc. It is not stroked
 as a line of no length (`drawn`), because browsers disagree on what that is. Chromium draws the
 round caps as a disc, and WebKit draws nothing. Seen in WebKit on A07, on the phone of the
-Architect, 2026-09-18.
+Architect, 2026-09-18. Its length is read at the tolerance, at the scale of one metre, so two ends
+that part by rounding alone make a disc.
 
 Verified by `suites/test_drawn.nim`. A capsule of no length is a disc. An arm hanging beside a torso
 is painted behind it where it is behind. The front of each body is lighter than its back. Light runs
 across each piece and never along it. The first two and the last were red first.
+
+Verified by `suites/test_drawn.nim` too: a capsule whose ends stand half the tolerance apart is a
+disc, and twice the tolerance apart is a stroke. Red first on 2026-12-11, since `drawnAs` compared
+its two ends exactly.
 
 **The caption says how far apart the couple stand at the moment shown.** It reads the distance
 between the axes of the two dancers off where the recording has each stand then (`apartAt`). A walk
@@ -3438,9 +3443,8 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - IV.5: `==` is poisoned on four types alone: `Degrees`, `Radians`, `Turns` and `Metres`. These
   are the angles of the drawing and of the simulation, the winds of both, and the lengths of the
   simulation. The lengths of the drawing and each coordinate of a `Vector` are plain `float`. So is
-  the phase that `rigid.isLeavingCrown` reads, which never leaves its function.
-  So is the degree key of `relative` that `onQuarter` reads, to 1e-6 of a quarter, a bound of its
-  own. Cost: a routine can compare two such computed floats exactly, and no check stops it.
+  the phase that `rigid.isLeavingCrown` reads, which never leaves its function. Cost: a routine can
+  compare two such computed floats exactly, and no check stops it.
 - IV.2: some angles of the simulation stay plain `float` (Radians of the simulation):
   - The coordinates of a plan (`plan.Plan`) hold metres and radians in one vector, since the solver
     steps them alike. So do the bounds of `plan.initBounds`, and the angles that `plan.aboutUp`,
@@ -3649,8 +3653,7 @@ drawing at the radius of one body, and a run on the map at its own length. `isNo
 square as `isNought` tests its root, so `nearestOn` and `crossings` take no root. A square tested at
 the tolerance times its scale would pass a root about 31,600 times longer, at 9 places. The floor
 that `axisPair` divides by is that tolerance at the scale of one body. Each zero test and compare
-of `draw/`, the map and the checks of the Reference takes the tolerance, but for `onQuarter` (Rules
-deferred).
+of `draw/`, the map and the checks of the Reference takes the tolerance.
 
 Verified by `suites/test_route.nim`. Its law stands each length half the tolerance inside its bound
 and twice outside, so it passes at 2, 3, 7 and 9 places. It fails where `isNought` drops its scale,
@@ -3668,8 +3671,8 @@ figure of the Reference holds one.
 planner's path stays the same. A length takes one metre (`vector.SCALE_BODY`), the order of one
 body: an arm reaches 0.75 m, and the crown stands at 1.69 m. A square takes the square of its
 scale, a sine of unit directions takes one, and an angle in radians takes one turn. The quarters of
-a facing compare through `=~`. The two rig bounds of `design/drawn.nim` and `design/rig_view.nim`
-take the tolerance too.
+a facing compare through `=~`. The rig bounds of `design/drawn.nim` and `design/rig_view.nim` take
+the tolerance too, and so does the test of a capsule of no length (`drawn.drawnAs`).
 
 A count of turns reaches its bound through `isAtLeast`, which is one-sided and takes the scale of
 the bound alone. `=~` holds infinity near every finite value, and a walk holds negative infinity
@@ -3808,6 +3811,27 @@ same pixel both ways. No coordinate stands nearer than 0.15 px to a half.
 `nim r tools/build.nim pages` ran at the base of the change and after it, on the same day. Both
 runs give the same SHA-256 for the Reference, the rig viewer and the index of the Explorer. The
 artifact page differs only in its compiled script.
+
+**A place of a picture is a key of two integers (Article IV.5).** `parts.placeComparable` reads the
+bearing of the follow from the lead, and the facing of the follow against the lead. It counts each
+in whole units of the last decimal place that the tolerance keeps. So two places compare exactly,
+and a bearing of 360 degrees is the bearing of nought. `onQuarter` reads a quarter only where the
+key falls on one. Each check that compares two pictures reads the key.
+
+The stage of each frame of a move reads the key too (`checks.stage`). It compares places and
+facings at the tolerance.
+
+Verified by `suites/test_marks.nim`. A facing turned off a quarter by two places of its key names
+no facing. Red first on 2026-12-11, since a bound of a millionth of a quarter read it as the
+quarter. A frame whose picture holds its place is never spent on turning. Red first on 2026-12-11.
+`pose.relative` reads one picture as 0 and as 360 degrees, so six frames of the lead counted as
+turning.
+
+So the check of rule 26 prints 40 per cent, where it printed 36. `nim r tools/build.nim pages` wrote
+the same Reference before and after, on 2026-12-11.
+
+Cost: the key is the coarser of the tolerance and the six places that `pose.relative` keeps. A
+static check holds the count of places to 16, so that 360 degrees of the key fits in `int`.
 
 ## Turns of the simulation
 
