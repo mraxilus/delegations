@@ -23,66 +23,61 @@ import ../src/dance_ontology
 import ../src/dance_ontology/draw/figure
 
 
-const FIXTURES = staticRead("review-fixtures.json")
-  ## Hold what every ruled card's drawing was when it was ruled on.
+const  #  Hold fixtures and rulings of each card, and words page says turns in.
+  FIXTURES = staticRead("review-fixtures.json")
+    ## Hold what every ruled card's drawing was when it was ruled on.
+  MODELLED = staticRead("modelled.json")
+    ## Hold which cards body simulation reaches, written by `design/modelled`.
+    ##   Second badge each cell carries.  `kept` is Architect's, by eye on floor;
+    ##     `modelled` is simulation's answer confirmed by Architect against their own body,
+    ##     and goal is both at hundred per cent.  Simulation reaching card is not enough:
+    ##     Architect, on seeing simulation's stills laid beside Reference: many static
+    ##     states are wrong; mark everything unmodelled until confirmed.  So card
+    ##     simulation reaches reads *unconfirmed* until its name is in `CONFIRMED`, and
+    ##     only then *modelled*.
+    ##   Card simulation has not been asked about is absent, and gets no badge: unasked
+    ##     reads as unasked rather than as disagreement.
+  CONFIRMED_FIXTURES = staticRead("confirmed-fixtures.json")
+    ## Hold what every confirmed card's still was when Architect confirmed it.
+  RIG_RECORDING = staticRead("rig.json")
+    ## Hold stills of rig viewer, which Architect confirms against their own body.
 
-const MODELLED = staticRead("modelled.json")
-  ## Hold which cards body simulation reaches, written by `design/modelled`.
-  ##   Second badge each cell carries.  `kept` is Architect's, by eye on floor;
-  ##     `modelled` is simulation's answer confirmed by Architect against their own body,
-  ##     and goal is both at hundred per cent.  Simulation reaching card is not enough:
-  ##     Architect, on seeing simulation's stills laid beside Reference: many static
-  ##     states are wrong; mark everything unmodelled until confirmed.  So card
-  ##     simulation reaches reads *unconfirmed* until its name is in `CONFIRMED`, and
-  ##     only then *modelled*.
-  ##   Card simulation has not been asked about is absent, and gets no badge: unasked
-  ##     reads as unasked rather than as disagreement.
+  #  Hold fixture of each still rig recording keeps, by question; reflected twin by still it
+  #    mirrors, since viewer shows that one.
+  LUT_STILL_BY_ASK = block:
+    var
+      held: Table[string, string]
+      mirrors: seq[(string, string)]
+    for still in RIG_RECORDING.parseJson["stills"]:
+      let key = still["key"].getStr
+      # Twin card that no other card answers keeps its own still, and names itself.
+      if still.hasKey("mirror") and still["mirror"].getStr != key:
+        mirrors.add (key, still["mirror"].getStr)
+      else: held[key] = $hash($still["points"])
+    for (key, kept) in mirrors: held[key] = held.getOrDefault(kept, "none")
+    held
 
-const CONFIRMED_FIXTURES = staticRead("confirmed-fixtures.json")
-  ## Hold what every confirmed card's still was when Architect confirmed it.
+  #  Hold fixture of every confirmed card, as `confirmed-fixtures.json` holds it.
+  LUT_STILLS_BY_CARD = block:
+    var held: Table[string, string]
+    for pair in CONFIRMED_FIXTURES.parseJson.pairs:
+      held[pair.key] = pair.val.getStr
+    held
 
-const RIG_RECORDING = staticRead("rig.json")
-  ## Hold stills of rig viewer, which Architect confirms against their own body.
+  #  Hold fixture of every ruled card, as `review-fixtures.json` holds it.
+  LUT_FIXTURE_BY_CARD = block:
+    var held: Table[string, string]
+    for pair in FIXTURES.parseJson.pairs:
+      held[pair.key] = pair.val.getStr
+    held
 
-const LUT_STILL_BY_ASK = block:
-  ## Hold fixture of each still rig recording keeps, by question; reflected twin by still it
-  ##   mirrors, since viewer shows that one.
-  var
-    held: Table[string, string]
-    mirrors: seq[(string, string)]
-  for still in RIG_RECORDING.parseJson["stills"]:
-    let key = still["key"].getStr
-    # Twin card that no other card answers keeps its own still, and names itself.
-    if still.hasKey("mirror") and still["mirror"].getStr != key:
-      mirrors.add (key, still["mirror"].getStr)
-    else: held[key] = $hash($still["points"])
-  for (key, kept) in mirrors: held[key] = held.getOrDefault(kept, "none")
-  held
+  #  Hold whether simulation reaches each card it was asked about, as `modelled.json` says.
+  LUT_MODELLED_BY_CARD = block:
+    var said: Table[string, bool]
+    for pair in MODELLED.parseJson["answers"].pairs:
+      said[pair.key] = pair.val.getBool
+    said
 
-const LUT_STILLS_BY_CARD = block:
-  ## Hold fixture of every confirmed card, as `confirmed-fixtures.json` holds it.
-  var held: Table[string, string]
-  for pair in CONFIRMED_FIXTURES.parseJson.pairs:
-    held[pair.key] = pair.val.getStr
-  held
-
-func stillsFixture(asks: seq[string]): string =
-  ## Read fixture of stills card stands for, one per question, in card's order.
-  asks.mapIt(LUT_STILL_BY_ASK.getOrDefault(it, "none")).join(" ")
-
-const LUT_FIXTURE_BY_CARD = block:
-  var held: Table[string, string]
-  for pair in FIXTURES.parseJson.pairs:
-    held[pair.key] = pair.val.getStr
-  held
-
-const LUT_MODELLED_BY_CARD = block:
-  var said: Table[string, bool]
-  for pair in MODELLED.parseJson["answers"].pairs:
-    said[pair.key] = pair.val.getBool
-  said
-
-const
   KEPT = ["A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10",
           "A11", "A12", "A13", "A14", "A15", "A16", "A17",
           "B01", "B02", "B03", "B04", "B05", "B06", "B07",
@@ -111,7 +106,6 @@ const
   FLAWED = initTable[string, string]()
     ## List cards whose frame state is right and drawing is not: kept, with what to mend.
 
-const
   LUT_SAID_BY_MANNER: array[Manner, string] =
     ["follow turns", "lead turns", "follow orbits", "lead orbits"]
     ## Say each manner in words, since page is read by eye.
@@ -120,10 +114,15 @@ const
   QUARTER_FROM = ["the start", "a quarter", "a half", "three quarters"]
     ## Say same, worded for move that sets off from it.
 
-const QUARTER_WAY = wayName(wayTurn(sgn(float(QUARTER)) * HALF_TURN))
-  ## Name which way round every quarter on this page turns.
-  ##   Read off turn itself rather than written down, so label cannot
-  ##     outlive sign it describes.
+  QUARTER_WAY = wayName(wayTurn(sgn(float(QUARTER)) * HALF_TURN))
+    ## Name which way round every quarter on this page turns.
+    ##   Read off turn itself rather than written down, so label cannot
+    ##     outlive sign it describes.
+
+
+func stillsFixture(asks: seq[string]): string =
+  ## Read fixture of stills card stands for, one per question, in card's order.
+  asks.mapIt(LUT_STILL_BY_ASK.getOrDefault(it, "none")).join(" ")
 
 func said(manner: Manner, quarter: int): string =
   ## Name one manner of turn, how far it has gone, and which way round.
