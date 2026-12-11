@@ -2134,16 +2134,12 @@ proc crossing*(couple: Couple): Option[Hand] =
       return some((body: who, arm: Arm.Right))
   for who in Body:
     for arm in Arm:
-      let upper = couple.lineUpper(who, arm)
-      for other_who in Body:
-        for other_arm in Arm:
-          if other_who != who or other_arm == arm: continue
-          for line in [couple.lineUpper(other_who, other_arm),
-                       couple.lineFore(other_who, other_arm)]:
-            let met = closest(upper.a, upper.z, line.a, line.z)
-            if Metres(met.gap) - 2.0 * couple.rig.limb < ON_UPPER and
-                Metres((1.0 - met.t) * distance(upper.a, upper.z)) > ELBOW_END:
-              return some((body: who, arm: arm))
+      let (upper, other_arm) = (couple.lineUpper(who, arm), armOther(arm))
+      for line in [couple.lineUpper(who, other_arm), couple.lineFore(who, other_arm)]:
+        let met = closest(upper.a, upper.z, line.a, line.z)
+        if Metres(met.gap) - 2.0 * couple.rig.limb < ON_UPPER and
+            Metres((1.0 - met.t) * distance(upper.a, upper.z)) > ELBOW_END:
+          return some((body: who, arm: arm))
   none(Hand)
 
 proc crossed*(couple: Couple): bool = couple.crossing.isSome
