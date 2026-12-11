@@ -1226,6 +1226,70 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
       best = solved.cost
       result = (solved.plan, solved.broken)
 
+proc rearrangeAtFacing(rig: Rig, problem: var Problem, path: var Path, failures: int): bool =
+  ## Go back to last moment couple faced, and rearrange arms there at standing wind, many leaps:
+  ##   way down into facing decides way up.
+  ##   False where no moment past rest faced, path then as it was.
+  var facing_at = none(int)
+  for k in countdown(path.winds.len - 1, 0):
+    if min(1.0, away(path.winds[k], problem.is_away) / RAISE) <= FACE_WINDOW:
+      facing_at = some(k)
+      break
+  if facing_at.isNone or facing_at.get == 0: return false
+
+  # Cut path back to that moment, and hold hands to its band.
+  path.winds.setLen(facing_at.get + 1)
+  path.plans.setLen(facing_at.get + 1)
+  let
+    at = path.winds[^1]
+    (lower_at, upper_at) =
+      bandAt(rig, problem.band, at, path.direction, problem.is_away, problem.style.room)
+  problem.lower = lower_at
+  problem.upper = upper_at
+
+  # Walk arms off from there, keeping each walk that holds.
+  for walk in 0..<12:
+    var start = path.plans[^1]
+    for j in ARM_FIRST..<DEPTH_FIRST:
+      start[j] += 0.3 * (spread(float(j * (walk + 5) + 31 * failures +
+                                      17 * problem.style.seed) * 0.6180339887) - 0.5) * 2.0
+    let
+      here = place(rig, path.plans[^1], at, problem.is_away, problem.turner).toCapsules
+      moved = solve(rig, problem, start, path.plans[^1], at, here, stay = some(0.0))
+    if moved.broken < KEPT:
+      path.winds.add at
+      path.plans.add moved.plan
+  true
+
+
+proc nudgeBack(rig: Rig, problem: var Problem, path: var Path, failures: int) =
+  ## Back off two moments for each failure, and nudge arms at that wind within one leap.
+
+  # Cut path back, and hold hands to band of moment it stops at.
+  let back = min(path.winds.len - 1, 2 * failures)
+  path.winds.setLen(path.winds.len - back)
+  path.plans.setLen(path.plans.len - back)
+  let
+    at = path.winds[^1]
+    (lower_at, upper_at) =
+      bandAt(rig, problem.band, at, path.direction, problem.is_away, problem.style.room)
+  problem.lower = lower_at
+  problem.upper = upper_at
+
+  # Nudge arms four ways, keeping each nudge that holds.
+  for nudge in 0..<4:
+    var start = path.plans[^1]
+    for j in ARM_FIRST..<DEPTH_FIRST:
+      start[j] += 0.1 * sqrt(float(failures)) *
+          (spread(float(j * (nudge + 7 * failures)) * 0.7548776662) - 0.5) * 2.0
+    let
+      here = place(rig, path.plans[^1], at, problem.is_away, problem.turner).toCapsules
+      nudged = solve(rig, problem, start, path.plans[^1], at, here, stay = some(0.02))
+    if nudged.broken < KEPT:
+      path.winds.add at
+      path.plans.add nudged.plan
+
+
 proc planPath*(
   rig: Rig,
   band: Band,
@@ -1279,55 +1343,12 @@ proc planPath*(
       continue
     inc failures
     if failures > 24: return
-    # Every third time stuck, go back to last moment couple faced and rearrange arms there
-    # at standing wind, many leaps, before going on: way down into facing decides way up.
-    if failures mod 3 == 0:
-      var facing_at = none(int)
-      for k in countdown(result.winds.len - 1, 0):
-        if min(1.0, away(result.winds[k], is_away) / RAISE) <= FACE_WINDOW:
-          facing_at = some(k)
-          break
-      if facing_at.isSome and facing_at.get > 0:
-        result.winds.setLen(facing_at.get + 1)
-        result.plans.setLen(facing_at.get + 1)
-        let
-          at = result.winds[^1]
-          (lower_at, upper_at) = bandAt(rig, band, at, direction, is_away, style.room)
-        problem.lower = lower_at
-        problem.upper = upper_at
-        for walk in 0..<12:
-          var start = result.plans[^1]
-          for j in ARM_FIRST..<DEPTH_FIRST:
-            start[j] += 0.3 * (spread(float(j * (walk + 5) + 31 * failures +
-                                            17 * problem.style.seed) * 0.6180339887) - 0.5) * 2.0
-          let
-            here = place(rig, result.plans[^1], at, is_away, turner).toCapsules
-            moved = solve(rig, problem, start, result.plans[^1], at, here, stay = some(0.0))
-          if moved.broken < KEPT:
-            result.winds.add at
-            result.plans.add moved.plan
-        stride = STRIDE
-        continue
-    # Back off, and nudge arms at that wind within one leap.
-    let back = min(result.winds.len - 1, 2 * failures)
-    result.winds.setLen(result.winds.len - back)
-    result.plans.setLen(result.plans.len - back)
-    let
-      at = result.winds[^1]
-      (lower_at, upper_at) = bandAt(rig, band, at, direction, is_away, style.room)
-    problem.lower = lower_at
-    problem.upper = upper_at
-    for nudge in 0..<4:
-      var start = result.plans[^1]
-      for j in ARM_FIRST..<DEPTH_FIRST:
-        start[j] += 0.1 * sqrt(float(failures)) *
-            (spread(float(j * (nudge + 7 * failures)) * 0.7548776662) - 0.5) * 2.0
-      let
-        here = place(rig, result.plans[^1], at, is_away, turner).toCapsules
-        nudged = solve(rig, problem, start, result.plans[^1], at, here, stay = some(0.02))
-      if nudged.broken < KEPT:
-        result.winds.add at
-        result.plans.add nudged.plan
+    # Every third time stuck, rearrange arms at last moment couple faced before going on.
+    if failures mod 3 == 0 and rearrangeAtFacing(rig, problem, result, failures):
+      stride = STRIDE
+      continue
+    # Back off, nudge arms at that wind, and bias next moments off where they stuck.
+    nudgeBack(rig, problem, result, failures)
     for j in ARM_FIRST..<DEPTH_FIRST:
       bias[j] = 0.02 * float(failures) *
                 (spread(float(j * (3 + 11 * failures + 13 * problem.style.seed)) *
