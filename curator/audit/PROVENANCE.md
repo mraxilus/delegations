@@ -3458,9 +3458,9 @@ that holds it. The events, each one a verb argument:
   and each update (section Body of a pull request). It refuses a closing keyword before an issue
   outside a line of its own.
 - `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
-  the working line. It refuses a sign-off out of shape in any turn, or one whose group holds fewer
-  items than the last that passed. It refuses `#N` outside a link, and an article or a duty cited
-  with no description. It refuses a sign-off whose turn read no queue, or sent no picture that a
+  the working line. It logs a sign-off out of shape in any turn, or one whose group holds fewer
+  items than the last that passed. It logs `#N` outside a link, and an article or a duty cited with
+  no description (#1300). It refuses a sign-off whose turn read no queue, or sent no picture that a
   done row names (section Sign-off). It refuses a turn of `refresh` that reads a file of the charter
   in no copy whole (section Skills). At the end of each model turn, it holds some of the steps for a
   subagent of a kind (section Blocks of subagents).
@@ -3764,13 +3764,13 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
 `body` hook does. So a label or a draft update ends no turn with a sign-off.
 
 - **A finding in the text of a message blocks nothing, as the Architect ruled on #1300.** The
-  message stands on screen, so `stop` logs the finding. The next turn reads it through `prompt`, or
-  `start` after a compaction, with each kind of the last 10 messages. Where this record says that
-  `stop` refuses a sign-off, a number, a reference or a working line, `stop` logs it. It refuses
-  only for an act that the turn lacks: its closing block or line, a read, a picture or a block.
-  Rejected: a diff of each error, which showed the Architect each error twice (#1300).
-- `findings_log.nim` gives the form of the log and its costs. Verified by its suite, and by hand
-  through the hook built from the branch, 2026-12-11: a bare number passed, and `prompt` named it.
+  message stands on screen, so `stop` logs the finding, the reply to a refusal too. The next turn
+  reads it through `prompt`, or `start` after a compaction, with each kind of the last 10 messages.
+  `stop` refuses only for an act that the turn lacks: its closing block or line, a read, a picture
+  or a block. Rejected: a diff of each error, which showed the Architect each error twice.
+- `findings_log.nim` gives the form of the log and its costs, and `verdictStop` the split. Verified
+  by their suites, and by hand through the built hook, 2026-12-11. A bare number passed, a reply to
+  a refusal was logged, and `prompt` named the reply as the last message.
 - **A message gives each long form once.** Its first mention of an issue or a pull request is
   a link with a short description. After it, the number alone names the same item, as Claude
   Code links it. A row of the sign-off names its item in its own cells. An article or a duty is
@@ -3829,7 +3829,7 @@ a turn that pushed or posted, because the rule binds every message. Each number 
 - Verified by `suites/test_hooks.nim`: three kinds of link, code, an undefined bracket, a
   reference, a fragment, and a number named twice.
 - Verified by hand through the hook built from the branch, 2026-10-04. Of three closing messages
-  of the curator, one named `#463` outside a link, and the hook refused that one alone.
+  of the curator, one named `#463` outside a link, and the hook found that one alone.
 
 **`stop` names each article and duty of the closing message that has no description beside it.**
 A reference is `X.9`, after `Article` or not, or `duty 3`. It passes inside parentheses after a
@@ -3854,7 +3854,7 @@ The block carries seven parts in order: `Role`, `Context`, the work, `Summary`, 
 `Decisions` and `Next step`. The Architect set the order of the parts on 2026-10-04, and the
 rule line that opens the work on #844. The work opens with that line, `---`, and ends where
 `Summary` starts. Verified by `suites/test_hooks.nim`, which
-refuses work before the context, a state before the summary, and a block with no rule line.
+finds work before the context, a state before the summary, and a block with no rule line.
 
 - The role line gives the role string, then the word `branch` and the last part of the branch. A
   rest branch gives the last part of its role. No other branch outside the grammar fixes a role.
@@ -3862,11 +3862,11 @@ refuses work before the context, a state before the summary, and a block with no
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
 - The block holds no brief line, by the choice of the Architect: no delegate starts from a
-  brief until the Architect trials the coordinator. No check refuses an extra line above the
+  brief until the Architect trials the coordinator. No check reports an extra line above the
   rule line, so reading holds this rule. Verified by hand through the built hook, 2026-11-14: a
   sign-off with a brief line under its role line passes.
 - A decision takes a name that holds its home, as `#1138D2`, so an answer fits one decision. A fact
-  takes a home too (`#1255D3 a`, `#1255D4 c`, `#1255D5 a`). The hook refuses a bare `D2`, a name
+  takes a home too (`#1255D3 a`, `#1255D4 c`, `#1255D5 a`). The hook reports a bare `D2`, a name
   that two blocks share, and a `Where:` that names no `#<home>` or `/<home>`. Reading holds the
   number, one past the highest of its home. The label reads `**Decisions:** None.` with no
   decision, and stands alone over its blocks.
@@ -3905,7 +3905,7 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
 - The ➖ row stands in the table of work outside a pull request, and names its rules by tag.
 - Past twelve rows, the done rows of one pull request fold into one row that names its first and
   last item, as `☑️ 1–5.`. A fold holds done rows alone. No check holds the ceiling, since rows
-  that wait cannot fold, and a cap would refuse a sign-off that no fold can bring under it.
+  that wait cannot fold, and a cap would report a sign-off that no fold can bring under it.
 - A table with a header out of shape is named once. Then the check reads no row of any table and
   no carried rule. So the table of five columns gives one finding, for its header alone.
 - Rejected, by the choice of the Architect: the pull request as the header of its table, or in a
@@ -3921,7 +3921,7 @@ last line that opens `**Working:**` and holds text. `stop` reads the sign-off in
 heading is present, and else the last line.
 
 - Verified by `suites/test_hooks.nim`. It refuses a working line with no text, a working line
-  that is not last, and the state `working`. Its refusal of `working` points at the line.
+  that is not last, and it reports the state `working`. Its finding points at the line.
 - Rejected, by the choice of the Architect: the hook skips the demand while a background task has
   not reported. That ties the hook to the form of a task notification, which the harness can change.
 - Rejected, by the same choice: no demand, with the shape read only where a sign-off is
@@ -3939,7 +3939,7 @@ no shorter than the longest row, a bound that waits at once and in a row both me
 of a background call of the turn gives the median and range of the last time estimate of its block.
 
 - Verified by `suites/test_hooks.nim`, for minutes, hours, seconds and tables. `5 seconds` and
-  `12 m` read as no time, and a table out of shape is refused.
+  `12 m` read as no time, and a table out of shape is found.
 - Cost: the hook cannot count waits, so it asks for one time in the line, and never a table.
 - Rejected by `D3 a` of #1214: a scored claim for the time of each command.
 - Cost: a call of an earlier turn, in the foreground, or handed back takes no demand, since it
@@ -3980,7 +3980,7 @@ that cell names what discharged the row. Where it names a picture, the turn hold
 
 - A word of `WORDS_PICTURE` counts whole and in any case, as `picture` or `gif`. A denial before
   it in its clause, or up to two words after it, takes it out. Code and addresses hold no word.
-- A refusal asks for the file and one line, or one line where the row names no real picture.
+- A refusal asks for the file and one line, or a line that withdraws a row of no real picture.
 - Assumed: a ☑️ row sent its picture with the sign-off that showed it as ✅.
 - Cost: the hook sees that a file went, and never what it shows, nor that it is an image.
 - Cost: a denial before a word reads to the end of its clause, so `no page but one picture` passes.
@@ -4009,7 +4009,7 @@ group comes back inside that span alone.
 - `parseTurn` gives the sign-offs of each earlier span too, one list for each, oldest first, and
   a span that holds none is left out. So the base of a group of a pull request can sit before
   the last message of the Architect. Verified by `suites/test_hooks.nim`: a group that drops
-  whole past the message, and one that loses a row there, are refused. A row of work outside a
+  whole past the message, and one that loses a row there, are found. A row of work outside a
   pull request may drop there.
 - The field is not the form of a notice, which the Architect rejected for the working line in
   section Sign-off. It is one field of each entry, and its absence falls back to the turn.
@@ -4041,7 +4041,7 @@ group comes back inside that span alone.
   decision, since no suite compiles koch.
 - Cost: the hook counts items, so a new row can take the place of a dropped row of its group.
   Reading holds that, as it holds the words of each row.
-- Cost: a stale `origin/main` costs one refusal of a group whose pull request merged. A rebase
+- Cost: a stale `origin/main` costs one finding of a group whose pull request merged. A rebase
   merge would lose the subject, and the merge commits above show none.
 - Cost: `stop` parses each line of the transcript at each stop. Where the last message holds a
   sign-off, it also replays each earlier sign-off. Measured on 2026-12-11 on 4 cores of an Intel
@@ -4052,9 +4052,9 @@ group comes back inside that span alone.
   a new message of the Architect and the fallback. It also holds each form of merge, a close, a
   fold and new words.
 - Verified by hand through the built hook, 2026-11-14. A wake parts two sign-offs of one
-  transcript, and the hook refuses the second, which drops a row of a pull request. Its refusal
+  transcript, and the hook finds the second, which drops a row of a pull request. Its finding
   names the count and the rows of the group. With a message of the Architect in place of the
-  wake, it refuses the second too. One that drops a row of work outside a pull request passes.
+  wake, it finds the second too. One that drops a row of work outside a pull request passes.
 
 **The base is the last sign-off that `stop` passed, and a replay of its own verdicts finds it.**
 A sign-off with a finding of shape or groups can lack items, and no fix of it follows, so it is
@@ -4064,14 +4064,14 @@ that passed before it. The hook judges each one by the rule of its own span. Eve
 where that base sits in that span, and only groups of pull requests elsewhere.
 
 - Rejected: the entry `stop_hook_summary` of a refusal, one more field of the harness to tie to.
-- Cost: the replay reads the block alone. So a sign-off refused only for a bare number, a bare
-  reference, an unread queue or a picture not sent still serves as the base. Its rows stand whole.
+- Cost: the replay reads the block alone. So a sign-off with only a bare number, a bare reference,
+  an unread queue or a picture not sent still serves as the base. Its rows stand whole.
 - Cost: a group that names a wrong pull request stays until one sign-off shows it `closed`.
-- Verified by `suites/test_hooks.nim`: a refused sign-off between two that pass, the first
-  sign-off of a span, and the table of five columns. It holds a sign-off refused for its shape
-  whose groups read, and the last base and not the first. It also holds a sign-off whose groups
-  do not read. Across spans, a sign-off refused in an earlier span is no base. One that passed
-  past a message is the base of its own span.
+- Verified by `suites/test_hooks.nim`: a sign-off with a finding between two that pass, the first
+  sign-off of a span, and the table of five columns. It holds a sign-off out of shape whose groups
+  read, and the last base and not the first. It also holds a sign-off whose groups do not read.
+  Across spans, a sign-off with a finding in an earlier span is no base. One that passed past a
+  message is the base of its own span.
 
 ## Blocks of subagents
 
