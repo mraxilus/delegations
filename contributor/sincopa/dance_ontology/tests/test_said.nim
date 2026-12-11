@@ -206,16 +206,18 @@ suite "Internal: The rig viewer says how the simulation reached each still":
 
 
 suite "Internal: The rig viewer listens for each change of scheme":
-  test "viewer listens through whichever call browser's query offers, and never throws":
+  test "viewer listens through whichever call browser's query offers, and its handler runs":
     ## Check that viewer asks to hear each change of scheme (`rig_view.onSchemeChange`) through
     ##   `addEventListener` where query offers it, else through `addListener`, else not at all.
     ##   Domain: every shape query can take of those two calls: both, either alone, or neither.
+    ##   Query of Safari before 14 offers `addListener` alone, so viewer falls back to it.
+    ##   Stand-in query runs each handler it hears, so law holds handler that viewer gives.
     ##   Law holds call viewer makes on query, and not page it draws: no suite drives browser.
-    ##   Regression of review of `3cd8c8149`, as found on 2026-12-11: query of Safari before 14
-    ##     offers no `addEventListener`, and `start` called it before its first draw, so `start`
-    ##     threw there and viewer drew nothing.
     for (has_event, has_listener) in [(true, true), (true, false), (false, true), (false, false)]:
-      var heard: seq[string]
+      var
+        heard: seq[string]
+        asked: seq[string]
+        fired = 0
       let
         query = newJsObject()
         window = newJsObject()
@@ -224,19 +226,26 @@ suite "Internal: The rig viewer listens for each change of scheme":
           elif has_listener: @["listener"]
           else: @[]
       if has_event:
-        query.addEventListener = proc (kind: cstring, handler: JsObject) =
+        query.addEventListener = proc (kind: cstring, handler: proc ()) =
           heard.add "event " & $kind
+          handler()
       if has_listener:
-        query.addListener = proc (handler: JsObject) = heard.add "listener"
-      window.matchMedia = proc (text: cstring): JsObject = query
+        query.addListener = proc (handler: proc ()) =
+          heard.add "listener"
+          handler()
+      window.matchMedia = proc (text: cstring): JsObject =
+        asked.add $text
+        query
       holdWindow(window)
       try:
-        onSchemeChange(proc () = discard)
+        onSchemeChange(proc () = inc fired)
       finally:
         dropWindow()
       checkpoint "Query offers `addEventListener`: `" & $has_event & "`, `addListener`: `" &
           $has_listener & "`.  Heard: `" & heard.join(", ") & "`."
       check heard == meant
+      check fired == meant.len  # Run handler viewer gave once for each call heard.
+      check asked == @["(prefers-color-scheme: dark)"]
 
 
   test "change of scheme draws stage, readout and every thumb again in new colours":
