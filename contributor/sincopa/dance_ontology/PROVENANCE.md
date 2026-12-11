@@ -714,7 +714,7 @@ Reference that is kept, modelled and confirmed, and `CONFIRMED` in `design/refer
 names each one.
 
 **A rule that is implemented and not checked stops being true, so each rule drawn has a check.** A
-check names its rules in a comment in `checks.nim` that opens `RULE`. Nothing in the workbench
+check names its rules in a comment in `checks.nim` that opens `Check rule`. Nothing in the workbench
 checks rules 36 to 40, and the simulation reports in their words. `tests/suites/test_readme.nim`
 holds every quotation in the README to `RULES` word for word, so the two copies cannot drift. The
 checks do not quote `RULES`, because their printed lines say what was measured.
