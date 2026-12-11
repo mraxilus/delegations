@@ -94,6 +94,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##   Verbs stand here as well as in dispatch: koch reads dispatch's quoted labels for
     ##     verbs this project carries (`curator/audit/src/checker.nim`, `verbsDispatch`), so
     ##     no enum of verbs can stand in for them.
+    ##   No test trips on verb one list misses: koch's parser is in package nimble file lacks.
   SYSTEM = [
     Package(
       name: "git",
