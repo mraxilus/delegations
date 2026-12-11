@@ -862,8 +862,10 @@ type  # lo klesi pe le mulcmi
     count_completed: int  ## lo te kancu be lo selcmi poi `completions` cu fendi ke'a
     choices: seq[Table[int, Option[Choice]]]
       ## lo selcu'a ja'i le fanmo .e lo jvasni .e lo krasi to `keyCompleted` toi
-    open: HashSet[int]
+    open: HashSet[(int, int)]
       ## lo selku'e poi ca'o selcu'a gi'e ka'e selrapcpa ki'u lo nu pa jvasni cu xruti vo'a
+      ##   .i ro selku'e cu se sinxa le namcu pe `keyCompleted` .e le fanmo
+      ##   .i se ki'u bo no namcu cu zmadu li 2 te'a 31 ne'i `JavaScript`
 
   ChartsKept* = object
     ## lo mulcmi pe le romoi pagbu poi se tcidu
@@ -1121,14 +1123,6 @@ func keyCompleted(head, start: int): int =
   head * WIDTH_KEY + start
 
 
-func keyChosen(width, head, start, finish: int): int =
-  ## lo namcu poi sinxa lo jvasni .e lo krasi .e lo fanmo ne'i `Chart.open`
-  ##   .i le gerna cu vasru 332 jvasni
-  ##   .i le namcu cu mleca li 2 te'a 31 va'o lo nu `width` cu na zmadu li 2543
-  ##   .i va'o lo nu `width` cu zmadu li 2543 kei `JavaScript` cu cusku lo nu dukse
-  (head * width + start) * width + finish
-
-
 func fillCompletions(chart: var Chart) =
   ## fendi ro mulcmi pe lo selcmi poi `completions` na pu fendi ke'a ku'o ja'i le selcmi poi le
   ##     cmima cu fanmo ne'i ke'a ku'o .e le jvasni .e le selcmi poi le cmima cu cfari ne'i ke'a
@@ -1216,7 +1210,7 @@ func choose(chart: var Chart, head, start, finish: int): bool =
   ##       toi
   let key = keyCompleted(head, start)
   if key in chart.choices[finish]: return chart.choices[finish][key].isSome
-  let opened = keyChosen(chart.sets.len, head, start, finish)
+  let opened = (key, finish)
   if chart.open.containsOrIncl(opened): return false
   defer: chart.open.excl(opened)
   let
