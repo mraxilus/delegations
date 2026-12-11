@@ -64,7 +64,12 @@ type  #  Define moment, walk, sweep, carry and still, as walk answers each.
     stance*: array[Body, Stance]
     arms*: seq[array[2, ArmPose]]  ## List arms each connection joins, as one pair per connection.
     trunks*: array[Body, seq[Capsule]]  ## List every trunk capsule where engine has it.
+      ##   Kept for law alone (`tests/test_rigid.nim`, `deepestHeld`), and reflected for twin
+      ##       (`reflected`).  Law cannot work it out again: engine is freed once walk returns.
+      ##     Cost: twelve capsules read off engine, with girdles, and two lists made each moment,
+      ##         beside `BEATS` steps of engine; time unmeasured.
     girdles*: array[Body, array[Arm, Capsule]]  ## Hold each shoulder's capsule.
+      ##   Kept for same law, as `trunks` is: girdle swings on its springs, so no stance places it.
     hands*: seq[array[2, array[PartHand, Capsule]]]
       ## List each joined hand's capsules, one pair per connection (`rigid.handCapsules`).
     room*: float  ## Hold least room any joint had here.
