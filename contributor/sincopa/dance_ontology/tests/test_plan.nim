@@ -557,3 +557,25 @@ suite "Internal: Planner's cost":
                 check here.total(HUMAN, weighing, far_plan) == plainCost(weighing, far_plan)
                 here.restore(held, k, moved)
               check here.total(HUMAN, weighing, plan) == plainCost(weighing, plan)
+
+
+  test "left arm's ease is right arm's mirrored, eases carried with their ends":
+    ## Check twist's cost on rig whose two eases differ: left arm is right arm's joint mirrored,
+    ##   so its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
+    ##   Human's twist eases are equal, so only rig that parts them can read ease left behind.
+    ##   Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
+    const floor_eased = 8  #  Count samples of 41 that sit in ease: 9 of them, 2026-12-11.
+    var rig = HUMAN
+    rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
+    rig.range[Dof.Twist].ease_upper = toRadians(30'deg)
+    let twist_range = rig.range[Dof.Twist]
+    var checked = 0
+    for step in 0..40:
+      let
+        twist = Radians(float(twist_range.lower) +
+            float(twist_range.upper - twist_range.lower) * float(step) / 40.0)
+        (right, left) = (ArmPlaced(twist: twist), ArmPlaced(twist: -twist))
+      checkpoint &"twist `{float(toDegrees(twist)):.1f}` degrees"
+      check easesArm(rig, left, Arm.Left)[0] == easesArm(rig, right, Arm.Right)[0]
+      if easesArm(rig, right, Arm.Right)[0] > 0.0: inc checked
+    check checked >= floor_eased
