@@ -82,6 +82,9 @@ readings.nim what the report reads off the simulation, as plain numbers, on ever
 verdicts.nim the simulation run as an instrument against the ontology's sheet
 verdicts.json the readings it renders from, kept with a stamp of the physics
 verdicts.md  what it said, translated once and generated, not edited
+answers.nim  where the couple stand for each law of the rig: the questions, each in
+             one list, and the queue that answers them once
+answers.json those answers, kept with a stamp of the simulation that gave them
 ../tests/test_rigid.nim  the rig held to tape, geometry and the rows of the
              Architect's floor held above
 ../tests/suites/test_limb.nim  the tape's numbers and one arm's kinematics
