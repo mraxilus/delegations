@@ -68,6 +68,10 @@ const PAGES* = [
    check: checkReference,
    render: proc (parts: Parts): string {.nimcall.} = reference_page.render(parts)),
 ]  ## List each page: its file, its figures, its checks, its layout.
+  ##   List though it holds one page: law of `tests/suites/test_marks` holds each page here to law
+  ##     of its own, so page added here cannot go unbuilt there.
+  ##   Rejected: `checkReference` and `render` called straight from `buildPage`, which leaves that
+  ##     law nothing to read.
 
 
 proc buildPage*(page_index: int, directory_out: string) =
