@@ -370,6 +370,13 @@ proc copiesOfModel(script: cstring): int {.importjs: "(function(s) { " &
   ## le klani be lo nu fukpi le se tcidu pe pa pixra .a lo nu fukpi le se tcidu fi pa fancu
 proc copiesAll(script: cstring): int {.importjs: "((#).match(/nimCopy\\(/g) || []).length".}
   ## le klani be ro nu fukpi pe `nimCopy` ne'i le samtci
+proc copiesOfWords(script: cstring): int {.importjs:
+    "((#).match(/= nimCopy\\([A-Za-z0-9_]+, CURRENT_\\d+\\[0\\]\\.words\\[/g) || []).length".}
+  ## le klani be lo nu fukpi pa valsi pe `CURRENT` to `#1304` toi
+proc copiesOfLookups(script: cstring): int {.importjs:
+    "((#).match(/lookups_\\d+ = nimCopy\\(/g) || []).length".}
+  ## le klani be lo nu fukpi pa liste pe `Lookups` to `#1304` toi
+  ##   .i le cipra cu facki lo se cmene be `lookups` po'o
 proc unitsDrawn(): JsObject {.importjs: "(function() { var out = {}; " &
   "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(function(u) { " &
   "var parts = []; " &
@@ -2275,6 +2282,15 @@ proc runSuite() {.async.} =
   expectThat script.copiesOfModel == 0,
       "no routine copies whole model out of view or into closure: " & $script.copiesOfModel
   ended "No routine copies whole model out of view or into closure, so hover costs its own card"
+
+  # no fancu cu fukpi ro valsi pe `CURRENT` to `#1304` toi
+  #   .i no fancu cu fukpi le liste pe `Lookups`
+  #   .i se ki'u bo pa nu sisku cu pilno lo ni barda be le se sisku po'o
+  expectThat script.copiesOfWords == 0 and script.copiesOfLookups == 0,
+      "no loop copies each word of current text, and no routine copies index of lookups: " &
+      $script.copiesOfWords & ", " & $script.copiesOfLookups
+  ended "No loop copies each word of current text, and palette copies no index of lookups, " &
+      "as #1304 asks"
 
   # le pixra cu ciska le selci'a be ro tricu pe ro pagbu poi jibni le se viska po'o
   #   .i pa pagbu cu ciska le selci'a be ro tricu pe vo'a ca lo nu ri se pixra
