@@ -506,9 +506,9 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "left arm's room is right arm's mirrored, eases carried with their ends":
-    ## Check judge's room on rig whose two twist eases differ: left arm is right arm's joint
-    ##   mirrored, so its ends swap and turn sign, and each ease goes with its end
-    ##   (`rigid.twistRange`).
+    ## Check judge's room on rig whose two twist eases differ: left arm mirrors right arm's
+    ##     joint.
+    ##   Its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
     ##   Human's twist eases are equal, so only rig that parts them reads ease left behind.
     ##   Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
     ##   Red with `roomAt`'s own copy of swap, which swapped left arm's ends and left each ease

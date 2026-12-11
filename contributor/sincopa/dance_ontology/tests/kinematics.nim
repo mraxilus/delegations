@@ -1,14 +1,14 @@
 ## Lay arm for laws: from shoulder, join and three numbers, or forward from its joints.
 ##
-##   Given shoulder and join, pose has three freedoms: which way hand points off wrist (two), and
-##     where elbow sits on circle its two-link chain leaves it (one).  So `posed` lays arm from
-##     three numbers, and every pose it lays has its lengths right by construction.
+##   Given shoulder and join, pose has three freedoms: which way hand points off wrist (two),
+##       and where elbow sits on circle its two-link chain leaves it (one).
+##     So `posed` lays arm from three numbers, and every pose it lays has its lengths right.
 ##   Forward kinematics (`placed`): what `limb.joints` reads must be what was set here.
 ##   Laws of reader (`test_read`), of arm (`suites/test_limb`) and of shoulder's edge
-##     (`suites/test_shoulder`) lay arms through it, and library lays none, so it sits beside
-##     those laws (Article IX.11), in module of its own that neither runs suite nor is one.
-##   Rest of arm is reader's own (`limb.REST_DOWN`, `limb.REST_PLANE`), reached through
-##     `{.all.}`: twist set here is twist read there only on one convention, so it is written once.
+##       (`suites/test_shoulder`) lay arms through it, and library lays none.
+##     So it sits beside those laws (Article IX.11), in module that neither runs suite nor is one.
+##   Rest of arm is reader's own (`limb.REST_DOWN`, `limb.REST_PLANE`), reached through `{.all.}`.
+##     Twist set here is twist read there only on one convention, so convention is written once.
 
 {.experimental: "strictFuncs".}
 

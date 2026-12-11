@@ -8,7 +8,7 @@
 ##     hand points off wrist (two), and where elbow sits on
 ##     circle its two-link chain leaves it (one).  Everything else follows.
 ##   Arm is laid only for laws, so laying lives beside them, from those three numbers and from
-##     its joints (`tests/kinematics.nim`, Article IX.11).
+##       its joints (`tests/kinematics.nim`, Article IX.11).
 ##   Joints are read back off pose, in body's own terms, and
 ##     left arm is read in mirror so that one set of ranges serves both.
 ##     Shoulder's twist is read swing-and-twist: arm at rest hangs

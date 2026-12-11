@@ -394,9 +394,9 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "worst strain of plan's mirror image is plan's, eases carried with their ends":
-    ## Check worst strain on rig whose two twist eases differ: left arm is right arm's joint
-    ##   mirrored, so its ends swap and turn sign, and each ease goes with its end
-    ##   (`rigid.twistRange`).
+    ## Check worst strain on rig whose two twist eases differ: left arm mirrors right arm's
+    ##     joint.
+    ##   Its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
     ##   Plan and its mirror image stand one pose on other arms, so worst of each is same.
     ##   Human's twist eases are equal, so only rig that parts them reads ease left behind.
     ##   Red with `strainWorst`'s own copy of swap, which swapped left arm's ends and left each
@@ -498,12 +498,12 @@ suite "Internal: Planned turn":
 
 
   test "engine stood at each moment of plan holds it to cross, and stands there":
-    ## Judge as engine judges every still (`rigid.gives`): nothing through anything, no joint past
-    ##   its end, hands not parted.
+    ## Judge as engine judges every still (`rigid.gives`): nothing through anything, no joint
+    ##     past its end, hands not parted.
     ##   Each moment is stood afresh and every joint aimed at plan (`rigid.steer`), as rig's
-    ##     recording stands it (`walk.replay`), then left to stand at cross.
+    ##       recording stands it (`walk.replay`), then left to stand at cross.
     ##   Red with shoulder aimed at plan's turn outside its rest frame: every moment holds, and
-    ##     swing gives once couple stand at cross, measured 2026-12-11.
+    ##       swing gives once couple stand at cross, measured 2026-12-11.
     let replayed = replayed(
       HUMAN,
       Band.Crown,
