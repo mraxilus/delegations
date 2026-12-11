@@ -1,6 +1,7 @@
-## Hold edits and rename planner to their contract: each edit applies to source as given, in
-##     any order; rename is planned whole from what semantic pass resolves, or refused whole with
-##     reason, never in part.
+## Hold edits and rename planner to their contract.
+##   Each edit applies to source as given, in any order.
+##   Rename is planned whole from what semantic pass resolves, or refused whole with reason.
+##     Rename is never planned or refused in part.
 
 {.experimental: "strictFuncs".}
 
@@ -218,12 +219,15 @@ suite "Internal: Rewrites":
 
 
   test "rename text refuses is refused before semantic pass, as pass refuses it":
-    # Case: on PGA library at `7ef9f4db`, each of three cut renames of `antiscalar` asked
-    #     `nimsuggest`, 4.6 s in all, and was refused since `scalarAnti` stands in its declaring
-    #     file (#1128).
-    #   Domain: each refusal text decides before pass, as `planRename` orders them; and each rename
-    #       pass decides: file before declaring file naming old name, new name standing in other
-    #       file alone, new name Nim reads as old one, and new name standing nowhere.
+    # Case (#1128): on PGA library at `7ef9f4db`, three cut renames of `antiscalar` asked
+    #     `nimsuggest`, 4.6 s in all.
+    #   Each asked it, and was refused since `scalarAnti` stands in declaring file of `antiscalar`.
+    #   Domain: each refusal text decides before pass, as `planRename` orders them.
+    #   Domain also holds each rename pass decides:
+    #     File before declaring file naming old name.
+    #     New name standing in other file alone.
+    #     New name Nim reads as old one.
+    #     New name standing nowhere.
     #   Keyword and `result` clash too, since fix refuses that very name (#1138).
     let
       present = DECLARING & "let context = 1\n"

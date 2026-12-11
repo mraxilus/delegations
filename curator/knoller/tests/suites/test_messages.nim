@@ -1,6 +1,6 @@
-## Replicate Article IV.4: message ends echoing value in backticks, ``"…; got `{value}`."``;
-##     tail ending on word echoes none; fix adds backticks, and nothing else, and nothing second
-##     time.
+## Replicate Article IV.4: message ends echoing value in backticks, ``"…; got `{value}`."``.
+##   Tail ending on word echoes none.
+##   Fix adds backticks, and nothing else, and nothing second time.
 
 {.experimental: "strictFuncs".}
 

@@ -1,5 +1,6 @@
-## Replicate STYLE.md §5 on `to<Target>` calls: plain subject goes first, and compound subject
-##     keeps prefix call; fix changes nothing else, and nothing second time.
+## Replicate STYLE.md §5 on `to<Target>` calls.
+##   Plain subject goes first, and compound subject keeps prefix call.
+##   Fix changes nothing else, and nothing second time.
 
 {.experimental: "strictFuncs".}
 

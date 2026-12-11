@@ -1,5 +1,5 @@
-## Replicate Article VI.5: articles found in comment text, check of Nim comments, and fix deleting
-##     each from Nim.
+## Replicate Article VI.5: articles found in comment text, check of Nim comments, and fix.
+##   Fix deletes each article from Nim.
 
 {.experimental: "strictFuncs".}
 
@@ -102,10 +102,11 @@ suite "Article VI":
 
 
   test "VI.5 doc Nim reads not holds prose, so its article reports, as D1 b of #1020 marks it":
-    # `#` and two spaces mark doc Nim reads not, at even step, which is no commented code; text
-    #     after mark that reads as code (`isCode`) is code, as in `#` comment, so expectation of its
-    #     article moves with change of D1 b. Domain: own-line doc, its outline, doc trailing keyword
-    #     line, and text that reads as code, own-line and trailing.
+    # `#` and two spaces mark doc Nim reads not, at even step, which is no commented code.
+    #   Text after mark that reads as code (`isCode`) is code, as in `#` comment.
+    #     So expectation of its article moves with change of D1 b.
+    # Domain: own-line doc, its outline, doc trailing keyword line, and text that reads as code.
+    #   Text that reads as code stands own-line and trailing.
     for (source, lines) in [
       ("#  Read the row.\nconst B* = block:\n  2\n", @[1]),
       ("#  Read row,\n#    of the table.\nconst B* = block:\n  2\n", @[2]),

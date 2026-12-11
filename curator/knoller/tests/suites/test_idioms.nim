@@ -1,6 +1,6 @@
-## Hold idiom checks of knoller, those static pass of `curator/audit` reads, and idiom fixers
-##     where fix leaves source as written, tracing their reports. Tests that also read check of
-##     audit stay there, in `test_idioms.nim`.
+## Hold idiom checks of knoller, those static pass of `curator/audit` reads.
+##   Hold idiom fixers too where fix leaves source as written, tracing their reports.
+##   Tests that also read check of audit stay there, in `test_idioms.nim`.
 
 {.experimental: "strictFuncs".}
 
@@ -58,10 +58,11 @@ suite "Idioms":
 
 
   test "STYLE.md §2 push over any foreign mark of one list passes, and name holding one does not":
-    # Case held: marks stood three times, apart (`FOREIGN_MARKS` here matched as substrings of
-    #     block, beside `declared.nim` and `curator/audit` names): `{.push importobjc.}` was
-    #     finding, and routine named `importcount` passed push of `inline` (#557). Domain is each
-    #     pragma of one list, and each name beside pragmas that holds one.
+    # Case held: marks stood three times, apart (#557).
+    #   `FOREIGN_MARKS` here matched as substrings of block, beside `declared.nim` and
+    #       `curator/audit` names.
+    #   `{.push importobjc.}` was finding, and routine named `importcount` passed push of `inline`.
+    #   Domain is each pragma of one list, and each name beside pragmas that holds one.
     for mark in ["dynlib", "exportc", "exportcpp", "extern", "header", "importc", "importcpp",
                  "importjs", "importobjc"]:
       check reported("a.nim", module("{.push " & mark & ".}\nproc f()\n{.pop.}\n")).len == 0
@@ -94,9 +95,11 @@ suite "Idioms":
 
 
   test "STYLE.md §6 stub of category opens with header, at any depth, and takes stub rules":
-    # Case held: stub one level down took no stub rule, as `isStub` read `tests/test_*.nim` alone
-    #     (`tests/rga3d/test_rga3d.nim` of PGA library, #443); `test_regressions.nim` holds it end
-    #     to end. Domain: depth, name and header of file inside category, beside flat stub.
+    # Case held (#443): stub one level down took no stub rule, as `isStub` read `tests/test_*.nim`
+    #     alone.
+    #   Case is `tests/rga3d/test_rga3d.nim` of PGA library.
+    #   `test_regressions.nim` holds case end to end.
+    #   Domain: depth, name and header of file inside category, beside flat stub.
     let
       header = "discard \"\"\"\naction: run\ncmd: \"nim c -r $options $file\"\n\"\"\"\n"
       body = module("include \"../suites.nim\"\n")
@@ -115,8 +118,9 @@ suite "Idioms":
 
 
   test "STYLE.md §3 stub that includes its suite takes profiler import from it":
-    # Ruling on report of PGA library: each of eight stubs includes `tests/suites.nim`, which
-    #     carries import, so stub needs none. Domain: what makes one module of stub and suite.
+    # Ruling on report of PGA library: each of eight stubs includes `tests/suites.nim`.
+    #   `tests/suites.nim` carries import, so stub needs none.
+    #   Domain: what makes one module of stub and suite.
     let header = "discard \"\"\"\naction: run\n\"\"\"\n"
     for (body, count) in [
       ("include \"../suites.nim\"\n", 0),  # one module of both

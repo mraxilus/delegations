@@ -1,7 +1,8 @@
-## Hold that interpolated string takes each value in braces, and joins none to it by `&`
-##     (STYLE.md §3), as Architect ruled on rule 21 of #443: fix joins concatenation into one
-##     interpolated literal, and leaves what one literal cannot read alike, and what project's own
-##     `formatValue` would print otherwise.
+## Hold that interpolated string takes each value in braces, and joins none to it by `&`.
+##   Architect ruled so on rule 21 of #443 (STYLE.md §3), with this fix:
+##     Fix joins concatenation into one interpolated literal.
+##       Fix leaves what one literal cannot read alike.
+##       Fix leaves what project's own `formatValue` would print otherwise.
 ##   Wrap whose text does not fit on one line stays, since STYLE.md §3 lets it break.
 
 {.experimental: "strictFuncs".}
@@ -18,15 +19,16 @@ const  #  TODO: Document.
     "    assert terms.len <= 1,\n" &
     "      &\"Attempt to convert 2D cayley to 1D with non-singleton product values;\" &\n" &
     "      &\" got `{terms}` for `{chirality}` `{operand}`.\"\n"
-    ## Quote lines 99 to 101 of `pga/algebra.nim` and 877 and 878 of `pga/cayleys.nim` of PGA
-    ##     library at `3d9696e`: joined, lines would hold 122 and 123 runes.
+    ## Quote lines 99 to 101 of `pga/algebra.nim` and 877 and 878 of `pga/cayleys.nim`.
+    ##   Files are of PGA library at `3d9696e`.
+    ##   Joined, lines at `3d9696e` would hold 122 and 123 runes.
   RIG =
     "      result.text = &\"{{\\\"key\\\":\\\"{ask.key}\\\"," &
     "\\n\\\"hold\\\":\\\"{ask.key}\\\",\\n\" &\n" &
     "          &\"\\\"band\\\":\\\"{BANDS[ord(Band.Crown)]}\\\"," &
     "\\n\\\"mirror\\\":\\\"{keeper}\\\"}}\"\n"
-    ## Quote lines 244 and 245 of `design/rig.nim` of `dance_ontology` at `441fc785`, which fix
-    ##     joined while width check read joined line as fit.
+    ## Quote lines 244 and 245 of `design/rig.nim` of `dance_ontology` at `441fc785`.
+    ##   Fix joined them while width check read joined line as fit.
   NAME =
     "func toBasisName(b: BasisDigits): string {.compileTime, noinit.} =\n" &
     "  ## Convert basis' digits to string (with S/E prefix).\n" &

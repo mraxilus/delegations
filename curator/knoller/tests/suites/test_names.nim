@@ -1,5 +1,5 @@
-## Replicate names check of `names.nim` header: words split, case and reach of each kind held,
-##     and each finding named by its rule.
+## Replicate names check of `names.nim` header.
+##   Suite holds words split, case and reach of each kind, and each finding named by its rule.
 ##   Text koch prints, article included, is held in `curator/audit/tests/suites/test_names.nim`.
 ##   Renames each case and abbreviation asks, and acronyms of name, are held here too.
 
@@ -137,8 +137,9 @@ proc join(a, b: BasisSigned, operand: Basis, m: Multivector) =
     b_flags_remaining = uint(b)
     m_signed = m.toDigits.toSigned
 """
-    ## Declare bindings holding value in another representation, value first and last, beside values
-    ##     that are no such change: property, lookup, second input and compound (V.2).
+    ## Declare bindings holding value in another representation, value first and last (V.2).
+    ##   Beside them stand values that are no such change: property, lookup, second input and
+    ##       compound.
   CHAINS = """
 proc keep(c: Basis) =
   let c_dual_flags = c.dual.toFlags
@@ -163,8 +164,9 @@ proc unread(c: Basis, camera: Camera) =
     flags_c = c.dual[0].toFlags
     point_camera = camera.eye(0).toMultivector
 """
-    ## Chain steps after root, by dot, prefix call, empty call and split line, with one name
-    ##     of chain at head and behind it; index and call of second input read as no chain (V.2).
+    ## Chain steps after root, with one name of chain at head and behind it (V.2).
+    ##   Steps go by dot, prefix call, empty call and split line.
+    ##   Index and call of second input read as no chain.
   SUFFIXES = """
 type
   MultivectorOf*[B: static Bases] = object
@@ -182,9 +184,13 @@ type
   Frame* = object
   BasesOfGrade* = array[4, Bases]
 """
-    ## Declare types closing with `Of` beside alias of their instance, before and after it, and
-    ##     beside none (V.13): proc type, generic alone, alias of other name, alias of no instance,
-    ##     bare name of other type; `Of` inside name.
+    ## Declare types closing with `Of` beside alias of their instance, and beside none (V.13).
+    ##   Alias stands before type and after it.
+    ##   Cases:
+    ##     Proc type, and generic alone.
+    ##     Alias of other name, and alias of no instance.
+    ##     Bare name of other type.
+    ##     `Of` inside name.
   MESSAGE_SUFFIX = "type closes with `Of` only where alias of its instance takes its bare name"
     ## Spell sentence of finding of type closing with `Of` (V.13).
   MESSAGE_ROUTINE = "routine closes with `Of` only where it spells generic type"
@@ -229,8 +235,8 @@ func messages(source: string): seq[string] =
 
 
 func breachesId(source: string): seq[(string, string)] =
-  ## Read id of rule and message of each finding names check reports on source, as output
-  ##     prints them, with no exemption.
+  ## Read id of rule and message of each finding names check reports on source.
+  ##   Read them as output prints them, with no exemption.
   checkNames("x.nim", source, []).mapIt (it.rule.id, it.brief)
 
 
@@ -322,8 +328,9 @@ suite "Names":
 
 
   test "V.3 routine nested where compile time alone runs it is compile-time, pragma or none":
-    # Found in PGA library at `3d9696e`: `pga/multivectors.nim` nests `constructLutKvector` (39)
-    #     and `constructVectorParity` (44) in `macro defineMultivectors`, with no pragma of own.
+    # Found in PGA library at `3d9696e`: `pga/multivectors.nim` nests routines in
+    #     `macro defineMultivectors`, with no pragma of own.
+    #   Routines are `constructLutKvector` (39) and `constructVectorParity` (44).
     const
       routine = "func constructLut(): set[int] = discard\n"  #  Hold routine read under each opener.
       sources = [
@@ -336,9 +343,9 @@ suite "Names":
         ("macro defineKinds(): untyped = discard\n" & routine, false),
         (routine, false),
       ]
-        ## Pair source with whether compile time alone runs `constructLut`: under macro, `static:`,
-        ##     `compileTime` routine and two deep; not under `proc` or template, after macro
-        ##     closes, or alone.
+        ## Pair source with whether compile time alone runs `constructLut`.
+        ##   Compile time alone runs it under macro, `static:`, `compileTime` routine and two deep.
+        ##   It does not under `proc` or template, after macro closes, or alone.
     for (source, is_compile_time) in sources:
       check source.breaches.countIt("`func constructLut`" in it[1]) == ord(not is_compile_time)
 
@@ -347,8 +354,8 @@ suite "Names":
     # Case held (#649): `gradeOf`, which V.3 names, and `headOf`, nested in `func` at
     #     `contributor/ronri/pga_benchmark/src/pga_benchmark/definitions.nim:184`.
     #   Case held too: `toMultivectorOf`, which V.3 keeps, since it spells `MultivectorOf` (V.13).
-    #   Domain: every keyword under each first word, verb taking type and other word, with none,
-    #       one or two words between it and `Of`.
+    #   Domain: every keyword under each first word, verb taking type and other word.
+    #     Each takes none, one or two words between it and `Of`.
     const
       keywords = ["func", "proc", "macro", "template", "iterator", "converter", "method"]
       firsts = ["to", "init", "emit", "construct", "define", "grade", "find"]
@@ -384,10 +391,12 @@ suite "Names":
 
 
   test "V.13 type closes with `Of` only where alias of its instance takes its bare name":
-    # Case held: `ProverOf* = proc (pin: string): Prover {.closure.}`, beside no alias, at
-    #     `curator/knoller/src/knoller/compilers.nim` until #653 named it `ProversPin` (#649).
-    #   Domain: generic with alias of instance after and before it; proc type, generic, alias of
-    #       other name, alias of no instance and bare name of other type; `Of` inside name.
+    # Case held (#649): `ProverOf* = proc (pin: string): Prover {.closure.}`, beside no alias.
+    #   It stood at `curator/knoller/src/knoller/compilers.nim` until #653 named it `ProversPin`.
+    #   Domain:
+    #     Generic with alias of instance after and before it.
+    #     Proc type, generic, alias of other name, alias of no instance and bare name of other type.
+    #     `Of` inside name.
     check SUFFIXES.breachesId == ["ProverOf", "KvectorOf", "VersorOf", "RotorOf", "FrameOf"].mapIt(
       ("generic-suffix", MESSAGE_SUFFIX & "; got `" & it & "`" & HELP_SUFFIX),
     )  # V.13
@@ -399,13 +408,18 @@ suite "Names":
 
 
   test "V.6 collection type takes plural of its member, never member and word for form":
-    # Case held (#649): `MeshSet* = object`, holding every record kind one frame draws, beside
-    #     `Mesh* = object` at `contributor/ronri/pga_visualiser/src/rga_visualiser/mesh.nim:452`;
-    #     V.6 names it `Meshes`.
-    #   Domain: each word for form of V.6 after member file declares, after plural (`BasesSet`
-    #       beside `Basis`), and after member file declares none.
-    #     Word for form outside V.6; plural; plural file declares as collection type, by each
-    #         opening of its value, or as other alias.
+    # Case held (#649): `MeshSet* = object`, holding every record kind one frame draws.
+    #   It stood beside `Mesh* = object` at
+    #       `contributor/ronri/pga_visualiser/src/rga_visualiser/mesh.nim:452`.
+    #   V.6 names it `Meshes`.
+    #   Domain: each word for form of V.6, after:
+    #     Member file declares.
+    #     Plural (`BasesSet` beside `Basis`).
+    #     Member file declares none.
+    #   Domain holds too:
+    #     Word for form outside V.6.
+    #     Plural.
+    #     Plural file declares as collection type, by each opening of its value, or as other alias.
     const forms = ["Set", "Seq", "Array", "Table"]
     for form in forms:
       let source = "type\n  Mesh* = object\n  Basis = enum\n    E0, E1\n  Mesh" & form &
@@ -443,10 +457,12 @@ suite "Names":
 
 
   test "routine carrying any foreign mark among its pragmas keeps its name, and no other does":
-    # Case held: marks stood three times, apart (`MARKS_FOREIGN` of `curator/audit` names, and
-    #     `FOREIGN_PRAGMAS` here, matched as substrings of signature): `{.importobjc.}` was read as
-    #     ours, and parameter `dynlib_path` made routine foreign (#557). Domain is each pragma of
-    #     one list, among pragmas of routine, and each name beside them that holds one.
+    # Case held: marks stood three times, apart (#557).
+    #   `MARKS_FOREIGN` of `curator/audit` names, and `FOREIGN_PRAGMAS` here, matched as substrings
+    #       of signature.
+    #   `{.importobjc.}` was read as ours, and parameter `dynlib_path` made routine foreign.
+    #   Domain is each pragma of one list, among pragmas of routine.
+    #     Domain holds each name beside them that holds one too.
     for mark in ["dynlib", "exportc", "exportcpp", "extern", "header", "importc", "importcpp",
                  "importjs", "importobjc"]:
       check ("proc getView*() {." & mark & ": \"view\".}\n").breaches.len == 0  # library's name
@@ -520,8 +536,8 @@ suite "Names":
 
 
   test "V.12 generic parameter is one capital letter, and no rename touches it":
-    # Ruling of #443: parameter of type `typedesc` alone stands for any type, as generic does,
-    #     so it takes placeholder's letter and no other form.
+    # Ruling of #443: parameter of type `typedesc` alone stands for any type, as generic does.
+    #   So it takes placeholder's letter and no other form.
     for name in ["T", "K"]:
       for source in [
         "template timeKind(" & name & ": typedesc, label: string) =\n  discard\n",
@@ -589,7 +605,8 @@ suite "Names":
 
   test "name that template substitutes declares nothing of that name":
     # `type name = object` inside `template declareKind(name: untyped)` declares parameter's
-    #     argument at expansion, never type `name` (P05 of `pga_benchmark`).
+    #     argument at expansion (P05 of `pga_benchmark`).
+    #   It never declares type `name`.
     const substituted =
         "template declareKind(name: untyped; count: static int) =\n" &
         "  type name = object\n" &
@@ -759,9 +776,10 @@ suite "Names":
 
 
   test "case rename refused for its new name itself clashes, and one refused for its site does not":
-    # Case of critic of fixes of #1137 (#1138): new name reading as acronym, or naming routine of
-    #     entry block, was refused, yet its finding expected it. Domain: each refusal of new name
-    #     itself, beside refusal of site that holds old one.
+    # Case of critic of fixes of #1137 (#1138):
+    #   New name reading as acronym, or naming routine of entry block, was refused.
+    #     Yet its finding expected that new name.
+    # Domain: each refusal of new name itself, beside refusal of site that holds old one.
     const source = "proc do_x_y() = discard\nvar counter {.exportc.}: cint\n" &
       "when isMainModule:\n  let MAIN = 1\n  echo MAIN\n"
     check renamesCase(source, []).mapIt((it.name, it.refusal.len > 0, it.is_clash)) ==

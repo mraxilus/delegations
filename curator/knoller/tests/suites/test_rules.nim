@@ -1,8 +1,9 @@
-## Replicate naming of rules in `rules.nim` header: id is slug of name, one for each rule; and
-##     message of check names its rule's article nowhere, since caller cites it.
-##   Case held: message citing article in its text, as `blanks.nim:237`, `declarations.nim:278`
-##       and `chain.nim:292` did, read where check runs; domain is every string literal of every
-##       module under `src/`, read as tokens, so message no suite drives yet is read too.
+## Replicate naming of rules in `rules.nim` header: id is slug of name, one for each rule.
+##   Message of check names its rule's article nowhere, since caller cites it.
+##   Case held: message citing article in its text, read where check runs.
+##     `blanks.nim:237`, `declarations.nim:278` and `chain.nim:292` held such message.
+##     Domain is every string literal of every module under `src/`, read as tokens.
+##     So message no suite drives yet is read too.
 ##   Replicate class of each rule too, and rules each run takes from it (#1017).
 
 {.experimental: "strictFuncs".}
@@ -99,7 +100,9 @@ suite "Classes of rules":
   test "rule whose pass costs seconds on PGA library is expensive, sentence width waits, and " &
       "each other rule is fast":
     # Classes read times of each pass on PGA library at `7ef9f4db` (`PROVENANCE.md`, Classes of
-    #     rules): markers, pure routines and cut renames each take seconds, where 1 s bounds run.
+    #     rules).
+    #   Markers, pure routines and cut renames each take seconds on PGA library at `7ef9f4db`.
+    #     So each takes more than 1 s, which bounds run.
     #   Sentence width gates no push while curator projects and `koch.nim` hold long sentences.
     #   Case over every rule builds table, so compiler holds one class for each rule; test pins
     #       which class.
@@ -132,9 +135,11 @@ suite "Classes of rules":
 
 
   test "library caller takes every rule but experimental one (ruling 7258512260 of #1130)":
-    # Case: each library caller took every rule, experimental too, so experimental rule would
-    #     gate push before it moves to fast or expensive class. Domain: every rule, under table
-    #     that gives each class rules, and under table of knoller, which holds none experimental.
+    # Case: each library caller took every rule, experimental too.
+    #   So experimental rule would gate push before it moves to fast or expensive class.
+    #   Domain: every rule, under:
+    #     Table that gives each class rules.
+    #     Table of knoller, which holds none experimental.
     var classes: array[Rule, Class]
     for rule in Rule: classes[rule] = Class(rule.ord mod 3)
     for rule in Rule:

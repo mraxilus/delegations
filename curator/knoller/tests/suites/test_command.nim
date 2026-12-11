@@ -1,9 +1,11 @@
-## Replicate command line of `command.nim` header: what `knoller [--check] [--nim:path] path...`
-##     reads, writes, prints and exits with, driven through `outcome` on text alone, and through
-##     `outcomeProven` with parser stubbed (`stubs.nim`).
-##   Compiler of each file (`groupByCompiler`) is driven over real files, with real parser where
-##       it is cheap: `--nim` and `nim` on `PATH`. Prover of pin is stubbed, since serving pin may
-##       fetch; `test_compilers.nim` holds real prover of pin.
+## Replicate command line of `command.nim` header.
+##   I.e. what `knoller [--check] [--nim:path] path...` reads, writes, prints and exits with.
+##   Command line is driven through `outcome` on text alone.
+##   Command line is driven through `outcomeProven` too, with parser stubbed (`stubs.nim`).
+##   Compiler of each file (`groupByCompiler`) is driven over real files.
+##     Parser is real where it is cheap: `--nim` and `nim` on `PATH`.
+##   Prover of pin is stubbed, since serving pin may fetch.
+##     `test_compilers.nim` holds real prover of pin.
 
 {.experimental: "strictFuncs".}
 
@@ -49,16 +51,19 @@ const  #  TODO: Document.
       "const ANTISCALAR* = 2  ## Tag.\n"),
     ("p/b.nim", HEAD_EXPENSIVE & "import ./a {.all.}\n\nlet ONE* = helper(0)  ## Set.\n"),
   ]
-    ## Lay out package breaking each expensive rule alone, as PGA library breaks it: private symbol
-    ##     sibling reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
+    ## Lay out package breaking each expensive rule alone, as PGA library breaks it.
+    ##   Package holds:
+    ##     Private symbol sibling reaches.
+    ##     `proc` compiler proves pure.
+    ##     Glued `anti` words of package decide.
   TREE_MARKERS = [
     ("top.nim", "{.experimental: \"strictFuncs\".}\n\nlet one* = 1  ## Set.\n"),
     ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nfunc helper(x: int): int = x + 1\n"),
     ("p/b.nim", "{.experimental: \"strictFuncs\".}\n\nimport ./a {.all.}\n\necho helper(1)\n"),
   ]
-    ## Lay out root of no nimble file, holding module beside folder `p`, as PGA library at
-    ##     `7ef9f4db` holds `pga.nim` beside `pga/`: each folder is project, and root project lists
-    ##     `p` too.
+    ## Lay out root of no nimble file, holding module beside folder `p`.
+    ##   Layout is as PGA library at `7ef9f4db` holds `pga.nim` beside `pga/`.
+    ##   Each folder is project, and root project lists `p` too.
 
 
 proc writeTree(root: string, files: openArray[(string, string)]) =
@@ -73,10 +78,12 @@ proc writeStubs(directory: string, meeting: openArray[string] = []): string =
   ##     adds its tool and folder to `calls` there, and answers as compiler finding nothing:
   ##   `nimsuggest` closes each command with mark of tester mode, and `nim` writes nothing.
   ##   Call `meeting` names, as tool, folder and last argument, waits until each call it names
-  ##       runs at once, then writes them to `met`, which ends each wait after. Other call waits
-  ##       on none, so pool of two threads reaches calls named whatever order its jobs take, and
-  ##       two other calls meeting write nothing. Bound of 5 s ends only wait of run that never
-  ##       meets.
+  ##       runs at once.
+  ##     Then it writes them to `met`, which ends each wait after.
+  ##   Other call waits on none.
+  ##     So pool of two threads reaches calls named whatever order its jobs take.
+  ##     So two other calls meeting write nothing.
+  ##   Bound of 5 s ends only wait of run that never meets.
   const
     head = "#!/bin/sh\nd='$D'\necho \"${0##*/} $PWD\" >> \"$d/calls\"\n"
     meets = "for last do :; done\ncall=\"${0##*/} $PWD $last\"\n" &
@@ -111,8 +118,9 @@ proc outcomeEvery(
   directory: string,
   prover: Prover,
 ): Outcome =
-  ## Fix every file again each round of asking: reference that loop of `outcomeProven`, fixing
-  ##     files that asked alone, is held equal to (Article IX.2).
+  ## Fix every file again each round of asking.
+  ##   It is reference that loop of `outcomeProven`, fixing files that asked alone, is held equal
+  ##       to (Article IX.2).
   var
     proofs = Proofs()
     failure = ""
@@ -158,8 +166,10 @@ suite "Command line":
 
 
   test "run takes fast rules alone, every rule under `--full`, and each rule it names or skips":
-    # Ruling 7253963358 of #1017: run of no option takes fast rules alone, flag takes every rule,
-    #     and run names rules to take and skip by id; id naming no rule is usage error.
+    # Ruling 7253963358 of #1017:
+    #   Run of no option takes fast rules alone, and flag takes every rule.
+    #   Run names rules to take and skip by id.
+    #   Id naming no rule is usage error.
     let
       fast = rulesTaken([], [], is_full = false)
       full = rulesTaken([], [], is_full = true)
@@ -190,8 +200,10 @@ suite "Command line":
 
   test "rule run both names and skips is usage error, and its line names that rule":
     # Case: `--rules:tab --skip:tab` printed usage alone, so no line said which rule (critic
-    #     of #1017). Domain: every rule, named and skipped in either order, beside rule only named
-    #     and rule only skipped, and named twice; id naming no rule is `idsUnknown`'s alone.
+    #     of #1017).
+    # Domain: every rule, named and skipped in either order, and named twice.
+    #   Rule only named and rule only skipped stand beside it.
+    # Id naming no rule is `idsUnknown`'s alone.
     for rule in Rule:
       let other = if rule == Rule.Tab: Rule.Fence else: Rule.Tab
       check idsNamedAndSkipped(["--rules:" & rule.id, "--skip:" & rule.id, "a.nim"]) == @[rule.id]
@@ -252,8 +264,9 @@ suite "Command line":
 
   test "finding left keeps its column only where fix keeps its line up to its span":
     # Case: `h` of `p/src/kept.nim:4` in `test_packages.nim` printed column 3 of `  h = …`, which
-    #     fix wrote, under `let h = …` as given, so marker stood off its rune. Domain: line fix
-    #     rewrites before span, and line fix extends after it.
+    #     fix wrote.
+    #   It printed that column under `let h = …` as given, so marker stood off its rune.
+    # Domain: line fix rewrites before span, and line fix extends after it.
     const help = " help=\"rename it to the case of its kind\""
     check outcome([("a.nims", "let g = 1\nlet h = 2\n")], [], is_check = true).lines.filterIt(
       "name-case" in it
@@ -299,9 +312,10 @@ suite "Command line":
 
 
   test "terminal form prints rows of `auto` first, then unsettled file, blocks, table, sentence":
-    # Case: terminal form printed one line for each rewrite and closed on count alone (#1127),
-    #     and line form closed on `3 to fix.`, which left out each finding of `manual` and `note`
-    #     (#1139). Domain: fix and `--check`, each group, and run of no finding.
+    # Case:
+    #   Terminal form printed one line for each rewrite and closed on count alone (#1127).
+    #   Line form closed on `3 to fix.`, which left out each finding of `manual` and `note` (#1139).
+    # Domain: fix and `--check`, each group, and run of no finding.
     privateAccess(Part)
     let
       tab = initReport("b.nim", 2, Rule.Tab, "Line holds tab.")
@@ -386,13 +400,16 @@ suite "Command line":
 
 
   test "check exits 1 on each finding fixers leave, fence or none, and fence counts it":
-    # Case held: `knoller --check` ran idiom checks of static pass on file holding fence alone
-    #     (`chain.nim`, `checkFenceHeld` against `checkFormatting`), and checks of form, articles,
-    #     entry block, names and waits never, so it exited 0 on each source below (#557); domain is
-    #     each rule of knoller static pass of `curator/audit` reads that fixers can leave, as left.
+    # Case held (#557):
+    #   `knoller --check` ran idiom checks of static pass on file holding fence alone.
+    #     It did so in `chain.nim`, in `checkFenceHeld` against `checkFormatting`.
+    #   It ran checks of form, articles, entry block, names and waits never.
+    #   So it exited 0 on each source below.
+    # Domain: each rule of knoller static pass of `curator/audit` reads that fixers can leave, as
+    #     left.
     #   Rule fixers always clear (trailing whitespace, banners, `strictFuncs`, stub keys) is none.
-    #   Fixed wait reads where caller says drive code alone, which command line never says, so
-    #       `test_chain.nim` holds it (#886).
+    #   Fixed wait reads where caller says drive code alone, which command line never says (#886).
+    #     So `test_chain.nim` holds it (#886).
     let module = "{.experimental: \"strictFuncs\".}\n\n"
     for (path, source, rule) in [
       ("a.nim", module & "const TEXT = \"" & "word ".repeat(24) & "\"\n", Rule.LineWidth),
@@ -449,9 +466,12 @@ suite "Command line":
 
 
   test "command line reads no file as drive code, so fixed wait passes under `tests` or `tools`":
-    # Case held: command line read each file under directory `tests` or `tools`, at any depth, as
-    #     drive code, which is layout of this repository, so it reported fixed wait of drive in any
-    #     repository (#886). Domain: each directory, at root of package and below it, and neither.
+    # Case held (#886): command line read each file under directory `tests` or `tools` as drive
+    #     code.
+    #   It did so at any depth.
+    #   Drive code under `tests` or `tools` is layout of this repository.
+    #   So command line reported fixed wait of drive in any repository.
+    # Domain: each directory, at root of package and below it, and neither.
     let module = "{.experimental: \"strictFuncs\".}\n\nsleep(1)\n"
     for path in ["tests/suites/test_a.nim", "tools/build.nim", "src/tools/a.nim", "a.nim"]:
       let outcome =
@@ -461,9 +481,9 @@ suite "Command line":
 
 
   test "check reads no glossary, so acronym in name of another repository passes":
-    # Domain: acronym in camel and Pascal names, in each dialect, as library of `replications`
-    #     spells them, beside use of `parseJson`. V.9 needs glossary, which belongs to repository
-    #     (D2 of #572).
+    # Domain: acronym in camel and Pascal names, in each dialect, beside use of `parseJson`.
+    #   Acronyms stand as library of `replications` spells them.
+    # V.9 needs glossary, which belongs to repository (D2 of #572).
     let source =
         "import std/json\n\nfunc toJSON*(text: string): JsonNode = parseJson(text)\n" &
         "  ## Parse.\n\ntype GLContext* = object  ## Define context.\n"
@@ -476,8 +496,8 @@ suite "Command line":
 
 
   test "command line sets no mode of articles, so it drops word reading as article anywhere":
-    # Mode of articles is caller's policy (`chain.nim`), and command line holds none, so `a` of
-    #     lojban, which joins two names as `or`, goes as English article does.
+    # Mode of articles is caller's policy (`chain.nim`), and command line holds none.
+    #   So `a` of lojban, which joins two names as `or`, goes as English article does.
     let outcome = outcome([("a.nims", "# la .alis. a la .bob. cu klama\n")], [], is_check = true)
     check outcome.lines == @["a.nims:1: article-in-comment to fix", "1 finding in 1 file: 1 auto."]
     check outcome.code == 1  # change due fails check
@@ -501,9 +521,10 @@ suite "Command line":
 
 
   test "rule run skips writes no fix and prints no line, and rule it takes alone fixes alone":
-    # Domain: each rule `DIRTY` breaks, skipped alone and taken alone; text fix writes is checked
-    #     again by every rule, so fix of rule skipped is still due there. Signature wrapping lays
-    #     out signature with commas between parameters, so it settles separators in passing.
+    # Domain: each rule `DIRTY` breaks, skipped alone and taken alone.
+    # Text fix writes is checked again by every rule, so fix of rule skipped is still due there.
+    # Signature wrapping lays out signature with commas between parameters.
+    #   So it settles separators in passing.
     let broken = [
       Rule.StrictFuncs, Rule.SpacingExpression, Rule.CommentTrailing, Rule.LinesBlankDefinition,
       Rule.SeparatorsParameter,
@@ -533,8 +554,9 @@ suite "Command line":
 
 
   test "fact of rule run skips writes nothing and prints nothing, as pass that asks none":
-    # Domain: answer of conversion, use of private symbol, pure routine and planned rename, each
-    #     handed in for source that breaks its rule alone, under every rule and with each skipped.
+    # Domain: answer of conversion, use of private symbol, pure routine and planned rename.
+    #   Each is handed in for source that breaks its rule alone, under every rule and with each
+    #       skipped.
     const pragma = "{.experimental: \"strictFuncs\".}\n\n"
     var
       answer = Answer(path: "a.nim")
@@ -607,10 +629,13 @@ suite "Command line":
 
 
   test "nimble file nearest each file, read from disk, decides its tests, stubs and umbrella":
-    # Case held: command line read umbrella as `<folder>/src/<folder>.nim` of path, so package
-    #     at root of clone whose folder bears other name had none, and it read directory `tests`
-    #     anywhere in path, so stub needed no package (#886). Domain: package at root of clone,
-    #     package nested inside it, directory of two nimble files, and tree with none above.
+    # Case held (#886):
+    #   Command line read umbrella as `<folder>/src/<folder>.nim` of path.
+    #     So package at root of clone whose folder bears other name had none.
+    #   It read directory `tests` anywhere in path, so stub needed no package.
+    # Domain:
+    #   Package at root of clone, and package nested inside it.
+    #   Directory of two nimble files, and tree with none above.
     let
       root = createTempDir("knoller_", "_clone")  # folder named apart from package
       bare = createTempDir("knoller_", "_bare")
@@ -650,9 +675,12 @@ suite "Command line":
 
 
   test "command line built from this source reads nimble file above each file it is run on":
-    # `main` reads nimble file nearest each file from disk and hands it to `outcome`, so run
-    #     built from this source drives that wiring (Article IX.6). Domain: package `foo` at root
-    #     of clone named `clone`, umbrella that its nimble file names, and drive code none names.
+    # `main` reads nimble file nearest each file from disk and hands it to `outcome`.
+    #   So run built from this source drives that wiring (Article IX.6).
+    # Domain:
+    #   Package `foo` at root of clone named `clone`.
+    #   Umbrella that its nimble file names.
+    #   Drive code none names.
     let
       root = createTempDir("knoller_", "_built")
       clone = root / "clone"  # folder named apart from package
@@ -680,10 +708,15 @@ suite "Command line":
 
 
   test "command line built from this source asks compiler for expensive rule under `--full` alone":
-    # Ruling 7253963358 of #1017: plain run takes fast rules alone, so `main` runs no pass of
-    #     rule run skips, and run built from this source drives that wiring (Article IX.6). Domain:
-    #     each expensive rule, as PGA library breaks it: private symbol sibling reaches, `proc`
-    #     compiler proves pure, and glued `anti` words of package decide; and id naming no rule.
+    # Ruling 7253963358 of #1017: plain run takes fast rules alone.
+    #   So `main` runs no pass of rule run skips.
+    #   Run built from this source drives that wiring (Article IX.6).
+    # Domain:
+    #   Each expensive rule, as PGA library breaks it:
+    #     Private symbol sibling reaches.
+    #     `proc` compiler proves pure.
+    #     Glued `anti` words of package decide.
+    #   Id naming no rule.
     let
       root = createTempDir("knoller_", "_classes")
       binary = root / "knoller".addFileExt(ExeExt)
@@ -723,11 +756,12 @@ suite "Command line":
 
 
   test "run of fast rules calls no compiler where no fast rule asks, and full run calls it":
-    # Ruling 7253963358 of #1017: plain run takes fast rules alone, so run is fast. Cost is count
-    #     of calls, never span of time (Article VII.10): stub compiler and stub `nimsuggest` that
-    #     `--nim` names log each call. Domain: package breaking each expensive rule alone, which
-    #     asks no fast rule of compiler, under each option; `part` drops each fact of rule run
-    #     skips, so output alone would pass pass that ran.
+    # Ruling 7253963358 of #1017: plain run takes fast rules alone, so run is fast.
+    # Cost is count of calls, never span of time (Article VII.10).
+    #   Stub compiler and stub `nimsuggest` that `--nim` names log each call.
+    # Domain: package breaking each expensive rule alone, under each option.
+    #   Package asks no fast rule of compiler.
+    # `part` drops each fact of rule run skips, so output alone would pass pass that ran.
     when defined(windows):
       # Gap: stub toolchain is `sh` script, which Windows runs nowhere, so count is read on POSIX
       #     alone.
@@ -767,8 +801,8 @@ suite "Command line":
 
 
   test "rename of rule run skips is never planned, so it asks semantic pass nothing":
-    # Domain: glued `anti` that words of package decide, under each set of rules that skips cut;
-    #     rename planned, refused or not, would stand as plan.
+    # Domain: glued `anti` that words of package decide, under each set of rules that skips cut.
+    #   Rename planned, refused or not, would stand as plan.
     let
       source = "func basis*(): int = 2\n\nconst ANTISCALAR* = 2\nfunc scalar*(): int = 1\n"
       files = [("a.nim", source)]
@@ -791,10 +825,11 @@ suite "Command line":
 
 
   test "directory lists Nim files git writes on stdout alone, whatever it writes on stderr":
-    # Case held: `listed` ran git through `execCmdEx`, which joins stderr to stdout, so text git
-    #     wrote on stderr, as warning, stuck to first path (`command.nim`, #557); trace of git
-    #     stands in for warning, since both reach stderr alone. Domain is any text on stderr, with
-    #     exit code still deciding refusal.
+    # Case held (`command.nim`, #557): `listed` ran git through `execCmdEx`, which joins stderr to
+    #     stdout.
+    #   So text git wrote on stderr, as warning, stuck to first path.
+    # Trace of git stands in for warning, since both reach stderr alone.
+    # Domain is any text on stderr, with exit code still deciding refusal.
     let
       root = createTempDir("knoller_", "_listed")
       outside = createTempDir("knoller_", "_outside")
@@ -811,9 +846,10 @@ suite "Command line":
 
 
   test "directory reads no Nim file git ignores or does not track yet":
-    # Case held: record says listing leaves out checkout of dependency `.gitignore` names, and
-    #     file not added yet (`PROVENANCE.md`, Git). Domain: each kind of Nim file on disk that
-    #     index lacks, beside one it holds.
+    # Case held: record (`PROVENANCE.md`, Git) says listing leaves out:
+    #   Checkout of dependency `.gitignore` names.
+    #   File not added yet.
+    # Domain: each kind of Nim file on disk that index lacks, beside one it holds.
     let root = createTempDir("knoller_", "_ignored")
     defer: removeDir(root)
     root.writeTree([
@@ -828,9 +864,10 @@ suite "Command line":
 
 
   test "checkout git converts to CRLF reads as LF, and fix writes CRLF back":
-    # Git for Windows checks out CRLF by default (`core.autocrlf=true`), so every line of every
-    #     file read as trailing whitespace there, and fix rewrote its line endings. Domain: each
-    #     setting and attribute that decides whether commit turns CRLF back into LF.
+    # Git for Windows checks out CRLF by default (`core.autocrlf=true`).
+    #   So every line of every file read as trailing whitespace there, and fix rewrote its line
+    #       endings.
+    # Domain: each setting and attribute that decides whether commit turns CRLF back into LF.
     let records = [
       ("i/lf    w/crlf  attr/                 \ta.nim", "true\n", true),
       ("i/lf    w/crlf  attr/                 \ta.nim", "input", true),
@@ -961,8 +998,10 @@ suite "Command line":
 
 
   test "private symbol and `{.all.}` resolve in project of file, and run fixes each it reports":
-    # Domain: symbol sibling reaches and own module never uses; `{.all.}` reaching nothing, and
-    #     one reaching symbol template declares, which pass cannot read, so compile keeps it.
+    # Domain:
+    #   Symbol sibling reaches and own module never uses.
+    #   `{.all.}` reaching nothing.
+    #   `{.all.}` reaching symbol template declares, which pass cannot read, so compile keeps it.
     let root = createTempDir("knoller_", "_markers")
     defer: removeDir(root)
     const pragma = "{.experimental: \"strictFuncs\".}\n\n"
@@ -994,9 +1033,10 @@ suite "Command line":
 
 
   test "private symbol its own module uses inside interpolated string takes no marker (Q2)":
-    # Case: `BANDS` of `design/rig.nim:77` of `dance_ontology`, which `design/floors.nim` reaches
-    #     and `rig.nim` uses inside `&"…{BANDS[…]}…"` alone; pass lists no use there, as strformat
-    #     parses braces from text, and compiler counts it, so it hints none (ruling of rule 7).
+    # Case (ruling of rule 7): `BANDS` of `design/rig.nim:77` of `dance_ontology`.
+    #   `design/floors.nim` reaches it, and `rig.nim` uses it inside `&"…{BANDS[…]}…"` alone.
+    #   Pass lists no use there, as strformat parses braces from text.
+    #   Compiler counts it, so it hints none.
     let root = createTempDir("knoller_", "_interpolated")
     defer: removeDir(root)
     const pragma = "{.experimental: \"strictFuncs\".}\n\n"
@@ -1049,9 +1089,10 @@ suite "Command line":
 
 
   test "command line passes no define, so file under `tests` compiles as any other does":
-    # Case held: semantic pass compiled each file under directory `tests` with `-d:testing`, define
-    #     stubs of this repository pass, so command line read stubs of any repository as this one's
-    #     (#886). Domain: name declared under define alone, under `tests` and outside it.
+    # Case held (#886): semantic pass compiled each file under directory `tests` with `-d:testing`.
+    #   `-d:testing` is define stubs of this repository pass.
+    #   So command line read stubs of any repository as this one's.
+    # Domain: name declared under define alone, under `tests` and outside it.
     let
       root = createTempDir("knoller_", "_defines")
       source = "when defined(testing):\n  let x = 3\nlet y = x.float\n"
@@ -1069,10 +1110,11 @@ suite "Command line":
 
 
   test "each pass reads listing of project that run read first, so git lists each project once":
-    # Case: passes of `knoller --check --full pga.nim pga tests` started 26 calls of git on PGA
-    #     library at `7ef9f4db`, since each pass listed each project again (#1128). Domain: each
-    #     pass that lists, in order of `main`, over two projects whose file asks each; compiler
-    #     named stands nowhere, so passes list, and start no compiler.
+    # Case (#1128): passes of `knoller --check --full pga.nim pga tests` started 26 calls of git on
+    #     PGA library at `7ef9f4db`.
+    #   They did so since each pass listed each project again.
+    # Domain: each pass that lists, in order of `main`, over two projects whose file asks each.
+    #   Compiler named stands nowhere, so passes list, and start no compiler.
     let
       root = createTempDir("knoller_", "_listings")
       traces = createTempDir("knoller_", "_traces")
@@ -1104,18 +1146,22 @@ suite "Command line":
 
 
   test "marker pass asks each call once, where two projects ask it alike":
-    # Case: on PGA library at `7ef9f4db`, root project and `pga/` each asked hints of
-    #     `pga/algebra.nim` and `pga/cayleys.nim`, byte for byte, and `nimsuggest` of
-    #     `pga/operators.nim` and `pga/cayleys.nim` each in its own folder, which answered alike
-    #     (#1128). Case of critic of #1128: `config.nims` in folder above both shared run, though
-    #     script reads folder it runs in. Case of critic of its fixes: `nim.cfg` of `p` with
-    #     relative `--nimblePath` shared run, though compiler reads that path from folder run
-    #     starts in. Domain: no configuration file; `nim.cfg` and `config.nims` in folder above
-    #     both, and in folder of entry; and `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg`
-    #     beside entry. Run is shared where no configuration file stands, and else stays its own.
+    # Case (#1128): on PGA library at `7ef9f4db`, root project and `pga/` each asked:
+    #   Hints of `pga/algebra.nim` and `pga/cayleys.nim`, byte for byte.
+    #   `nimsuggest` of `pga/operators.nim` and `pga/cayleys.nim` each in its own folder, which
+    #       answered alike.
+    # Case of critic of #1128: `config.nims` in folder above both shared run, though script reads
+    #     folder it runs in.
+    # Case of critic of its fixes: `nim.cfg` of `p` with relative `--nimblePath` shared run.
+    #   It did so though compiler reads that path from folder run starts in.
+    # Domain:
+    #   No configuration file.
+    #   `nim.cfg` and `config.nims` in folder above both, and in folder of entry.
+    #   `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg` beside entry.
+    # Run is shared where no configuration file stands, and else stays its own.
     when defined(windows):
-      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
-      #     proven on POSIX alone.
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere.
+      #   So count of calls is proven on POSIX alone.
       skip()
     else:
       for (configuration, runs) in [
@@ -1141,14 +1187,17 @@ suite "Command line":
 
 
   test "marker pass runs calls of every project at once, and hints beside `nimsuggest`":
-    # Case: on PGA library at `7ef9f4db`, pass ran four steps in turn, `nimsuggest` then hints of
-    #     root project, then of `pga/`, each waiting on its slowest call, so fourth core waited
-    #     (#1128). Domain: `nimsuggest` of two projects, whose runs stay their own; and hints of
-    #     their module beside `nimsuggest` of each project. Stub names calls that must meet, since
-    #     any two calls meeting passed suite whatever calls pool took at once (critic of #1128).
+    # Case (#1128): on PGA library at `7ef9f4db`, pass ran four steps in turn.
+    #   Steps were `nimsuggest` then hints of root project, then of `pga/`.
+    #   Each step waited on its slowest call, so fourth core waited.
+    # Domain:
+    #   `nimsuggest` of two projects, whose runs stay their own.
+    #   Hints of their module beside `nimsuggest` of each project.
+    # Stub names calls that must meet (critic of #1128).
+    #   It does so since any two calls meeting passed suite whatever calls pool took at once.
     when defined(windows):
-      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so calls at once are
-      #     proven on POSIX alone.
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere.
+      #   So calls at once are proven on POSIX alone.
       skip()
     else:
       let root = createTempDir("knoller_", "_once")
@@ -1172,13 +1221,16 @@ suite "Command line":
 
 
   test "rename whose new name stands in declaring file asks no compiler, and reads as pass does":
-    # Case: on PGA library at `7ef9f4db`, each of three cut renames of `antiscalar` asked one
-    #     `nimsuggest`, of 0.9 to 2.7 s, and was refused since `scalarAnti` stands in its declaring
-    #     file (#1128). Domain: declaring file first of its scope to name old name, so text refuses;
-    #     and file before it naming old name, so pass decides, and asks each file naming it.
+    # Case (#1128):
+    #   Three cut renames of `antiscalar` on PGA library at `7ef9f4db` each asked one `nimsuggest`,
+    #       of 0.9 to 2.7 s.
+    #   Each was refused since `scalarAnti` stands in its declaring file.
+    # Domain:
+    #   Declaring file first of its scope to name old name, so text refuses.
+    #   File before it naming old name, so pass decides, and asks each file naming it.
     when defined(windows):
-      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
-      #     proven on POSIX alone.
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere.
+      #   So count of calls is proven on POSIX alone.
       skip()
     else:
       const declaring =
@@ -1208,10 +1260,12 @@ suite "Command line":
 
 
   test "rename whose new name stands in declaring file is refused by text before toolchain is":
-    # Case of critic of fixes of #1128 (S1): where no toolchain served pin of declaring file,
-    #     knoller gave reason of toolchain and expected new name, while `koch fix` gave clash.
-    #   Ruling D1 of #1128: both refuse by text first. Domain: folder of two nimble files,
-    #       whose pin no toolchain is trusted for, so neither network nor compiler is asked.
+    # Case of critic of fixes of #1128 (S1), where no toolchain served pin of declaring file.
+    #   Knoller gave reason of toolchain and expected new name.
+    #   `koch fix` gave clash.
+    #   Ruling D1 of #1128: both refuse by text first.
+    #   Domain: folder of two nimble files, whose pin no toolchain is trusted for.
+    #     So neither network nor compiler is asked.
     const declaring =
         "{.experimental: \"strictFuncs\".}\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n" &
         "  let buffer = 2\n  buf * buffer\n"
@@ -1233,12 +1287,13 @@ suite "Command line":
 
 
   test "renames that pass decides ask it at once, each run beside each other":
-    # Case: on PGA library at `7ef9f4db`, planner asked each rename in turn, one `nimsuggest` after
-    #     another, on one core (#1128). Domain: two renames in two files, each asking one run, which
-    #     stub names by its entry, so run of each rename must meet run of other.
+    # Case (#1128): on PGA library at `7ef9f4db`, planner asked each rename in turn, on one core.
+    #   I.e. one `nimsuggest` after another.
+    # Domain: two renames in two files, each asking one run, which stub names by its entry.
+    #   So run of each rename must meet run of other.
     when defined(windows):
-      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so runs at once are
-      #     proven on POSIX alone.
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere.
+      #   So runs at once are proven on POSIX alone.
       skip()
     else:
       let
@@ -1307,11 +1362,14 @@ suite "Command line":
 
 
   test "rename whose new name clashes asks for another name, and its finding expects no name":
-    # Case held: `antiscalar` at `pga/algebra.nim:190` of PGA library at `7ef9f4db` printed
-    #     `expect scalar_anti` and help naming `scalar_anti`, though file holds `scalarAnti`, which
-    #     Nim reads as new name; so finding asked for rename fix refused (critic of #1127).
-    #   Domain: new name standing in other spelling and in same, and shadowing global; refusal
-    #       folded into finding, and standing alone.
+    # Case held (critic of #1127): `antiscalar` at `pga/algebra.nim:190` of PGA library at
+    #     `7ef9f4db`.
+    #   It printed `expect scalar_anti` and help naming `scalar_anti`.
+    #   It did so though file holds `scalarAnti`, which Nim reads as new name.
+    #   So finding asked for rename fix refused.
+    #   Domain:
+    #     New name standing in other spelling and in same, and shadowing global.
+    #     Refusal folded into finding, and standing alone.
     const head =
       "{.experimental: \"strictFuncs\".}\n\nfunc twice(Line_count: int): int = Line_count * 2\n" &
       "  ## Scale.\n"
@@ -1354,10 +1412,12 @@ suite "Command line":
 
 
   test "rename refused for its new name itself asks for another, and its finding expects no name":
-    # Case of critic of fixes of #1137 (#1138): new name that is keyword, `result`, acronym or
-    #     routine of entry block was refused, yet finding expected it, so it asked for rename fix
-    #     refused. Domain: each of four, refused by text before pass (keyword, `result`) or by case
-    #     rename (acronym, routine of entry block); folder of two nimble files, so no compiler runs.
+    # Case of critic of fixes of #1137 (#1138):
+    #   New name that is keyword, `result`, acronym or routine of entry block was refused.
+    #   Yet finding expected it, so it asked for rename fix refused.
+    # Domain: each of four, in folder of two nimble files, so no compiler runs.
+    #   Text refuses keyword and `result` before pass.
+    #   Case rename refuses acronym and routine of entry block.
     const
       head = "{.experimental: \"strictFuncs\".}\n\n"
       local = "a.nim:5:7: name-case: actual=\""
@@ -1395,9 +1455,11 @@ suite "Command line":
 
 
   test "rename refused folds only into finding whose actual value names it, of its line and rule":
-    # Case of critic of #1127: fold matched path, line and rule alone, so refusal of one name
-    #     gave its reason to each name of its rule on its line. Domain: two names on one line, one
-    #     refused beside one no plan reaches, and each refused with reason of its own.
+    # Case of critic of #1127: fold matched path, line and rule alone.
+    #   So refusal of one name gave its reason to each name of its rule on its line.
+    # Domain: two names on one line:
+    #   One refused beside one no plan reaches.
+    #   Each refused with reason of its own.
     const source = "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count, Other: int): int =" &
       " Count * Other\n  ## Scale.\n"
     let
@@ -1598,8 +1660,10 @@ suite "Command line":
 
 
   test "fix of files that asked alone gives same outcome as fix of every file, each round":
-    # Several files, some asking parser over two rounds, one asking through its fence alone,
-    #     and some asking nothing.
+    # Several files:
+    #   Some asking parser over two rounds.
+    #   One asking through its fence alone.
+    #   Some asking nothing.
     let
       files = [
         ("a.nim", GROUPED),

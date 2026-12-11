@@ -1,6 +1,7 @@
-## Hold blank lines beside suites, tests and nested helpers (X.2, STYLE.md §1): each run of
-##     other count is reported and fixed; fixture string, alias and side leaving owner are never
-##     read; fix changes nothing else, and nothing second time.
+## Hold blank lines beside suites, tests and nested helpers (X.2, STYLE.md §1).
+##   Each run of other count is reported and fixed.
+##   Fixture string, alias and side leaving owner are never read.
+##   Fix changes nothing else, and nothing second time.
 
 {.experimental: "strictFuncs".}
 
@@ -43,9 +44,10 @@ suite "Blanks":
 
 
   test "test file lies under `tests`; stub is its child `test_*`, or file of category with header":
-    # Category is directory under `tests`, and its file `t*.nim` at any depth is stub where
-    #     source opens with testament header, as testament reads it (#443); so each path reads
-    #     beside source with header and without.
+    # Testament reads tests as follows (#443):
+    #   Category is directory under `tests`.
+    #   File `t*.nim` of category, at any depth, is stub where source opens with testament header.
+    # So each path reads beside source with header and without.
     let
       headed = "discard \"\"\"\naction: run\n\"\"\"\ninclude \"suites.nim\"\n"
       bare = "include \"suites.nim\"\n"
@@ -71,11 +73,13 @@ suite "Blanks":
 
 
   test "test file, stub and umbrella read below folder of nimble file nearest them, else none":
-    # Case held: rules read last directory `tests` of whole path, and umbrella as
-    #     `<folder>/src/<folder>.nim`, so package at root of its repository had no umbrella, clone
-    #     had to bear name of package, and directory `tests` above repository made test file of
-    #     each file below it (#886). Domain: package at root, in folder of other name, nested in
-    #     another, on Windows, and none above.
+    # Case held (#886): rules read last directory `tests` of whole path, and umbrella as
+    #     `<folder>/src/<folder>.nim`, so:
+    #   Package at root of its repository had no umbrella.
+    #   Clone had to bear name of package.
+    #   Directory `tests` above repository made test file of each file below it.
+    # Domain: package at root, in folder of other name, nested in another, on Windows, and none
+    #     above.
     let bare = "include \"suites.nim\"\n"
     for (path, nimble, is_file_test, is_stub, is_umbrella) in [
       ("src/foo.nim", "foo.nimble", false, false, true),  # package at root of repository

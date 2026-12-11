@@ -1,7 +1,8 @@
-## Replicate proof of `proofs.nim` header: probe run by compiler answers which candidate groups
-##     go, alone and together, and compiler that does not run answers none, with reason.
-##   Parser is real here: compiler building this suite, at pin in knoller's job, so verdicts of
-##       ASCII cases that `stubs.nim` gives other suites are held to parser itself.
+## Replicate proof of `proofs.nim` header.
+##   Probe run by compiler answers which candidate groups go, alone and together.
+##   Compiler that does not run answers none, with reason.
+##   Parser is real here: compiler building this suite, at pin in knoller's job.
+##     So verdicts of ASCII cases that `stubs.nim` gives other suites are held to parser itself.
 
 {.experimental: "strictFuncs".}
 
@@ -22,8 +23,8 @@ proc provenBy(sources: openArray[string]): seq[seq[int]] =
 
 
 proc fixedBy(source: string): string =
-  ## Fix module source by whole chain, asking parser of `NIM` what chain asks until it settles;
-  ##     source opens with `strictFuncs`, so that rule writes nothing.
+  ## Fix module source by whole chain, asking parser of `NIM` what chain asks until it settles.
+  ##   Source opens with `strictFuncs`, so that rule writes nothing.
   var proofs = Proofs()
   for ask in 1 .. 8:
     let fix = formatted("a.nim", source, Dialect.Module, proofs)
@@ -91,15 +92,16 @@ suite "Proofs":
   test "unreadable source keeps every group; glyph is operator to 2.4.0":
     check provenBy(["let x = (a) + b)\n"]) == @[newSeq[int]()]  # unreadable
     check provenBy(["let c = ☆(m) ∧ 𝐞ₙ\n"]) == @[@[11]]  # `☆` prefix, so `☆m` reads same
-    # Cost: wrong compiler can prove what right one refuses. 2.2.12 reads `■m` as one name, and
-    #     proves this group (by hand, 2026-10-29); 2.4.0, as `27763495`, reads `■m.x` as `■(m.x)`,
-    #     so it stays, as held here. So `koch fix` passes pin.
+    # Cost: wrong compiler can prove what right one refuses.
+    #   2.2.12 reads `■m` as one name, and proves this group (by hand, 2026-10-29).
+    #   2.4.0, as `27763495`, reads `■m.x` as `■(m.x)`, so group stays, as held here.
+    #   So `koch fix` passes pin.
     check provenBy(["let x = (■m).x + y\n"]) == @[newSeq[int]()]
 
 
   test "candidates proven alone that differ together join one at a time, in source order":
-    # No pair of real groups was found to differ together (`PROVENANCE.md`), so group named
-    #     twice stands in: alone each proves, together they cut four brackets of two.
+    # No pair of real groups was found to differ together (`PROVENANCE.md`).
+    #   So group named twice stands in: alone each proves, together they cut four brackets of two.
     let directory = createTempDir("knoller_suite_", "")
     defer: removeDir(directory)
     writeFile(directory / "s0.nim", "let x = (y) + (z)\n")

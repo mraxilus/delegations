@@ -1,8 +1,11 @@
-## Replicate STYLE.md §5 on `to<Target>` call of compound argument: it stays prefix call, so no
-##     parentheses hide it; fix gives group's parentheses to call, and writes nothing second time.
-##   Case held: `(not b.toFlags and mask).toBasis` and `(|𝐦).toMultivector` stayed by dot, lines
-##       617 of `pga/cayleys.nim` and 344 of `tests/suites.nim` of PGA library at `3d9696e`
-##       (rule 15 of #443); `test_regressions.nim` holds both through whole chain.
+## Replicate STYLE.md §5 on `to<Target>` call of compound argument.
+##   Call stays prefix call, so no parentheses hide it.
+##   Fix gives group's parentheses to call, and writes nothing second time.
+##   Case held (rule 15 of #443): `(not b.toFlags and mask).toBasis` and `(|𝐦).toMultivector`
+##       stayed by dot.
+##     Case is lines 617 of `pga/cayleys.nim` and 344 of `tests/suites.nim` of PGA library at
+##         `3d9696e`.
+##     `test_regressions.nim` holds both through whole chain.
 
 {.experimental: "strictFuncs".}
 
@@ -51,9 +54,10 @@ suite "Style §5":
 
 
   test "fixer takes 8 passes at most, inner call first, so one call leaves outer call of nest of 9":
-    # Case of review of record: `PASSES_MAX` held no case; each pass writes calls whose spans
-    #     hold none, so one call of fixer settles nest of 8 and leaves outer call of nest of 9,
-    #     which next round of chain writes.
+    # Case of review of record: `PASSES_MAX` held no case.
+    #   Each pass writes calls whose spans hold none.
+    #   So one call of fixer settles nest of 8, and leaves outer call of nest of 9.
+    #     Next round of chain writes that outer call.
     check nested(8).fixed.isSettled
     let left = nested(9).fixed
     check checkPrefixes("a.nim", left).len == 1

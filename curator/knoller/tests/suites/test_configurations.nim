@@ -1,9 +1,11 @@
-## Hold that definitions of one configuration standing next to each other share one block, and
-##     that configuration build gets by default comes first (Article X.11), as Architect ruled on
-##     rule 14 of #443: fix joins two blocks only where nothing stands between them, and swaps
-##     branches of two-way `when` whose default stands last, or two blocks of complementary
-##     configurations side by side whose default stands last (ruling `D3 a` of #980); definition
-##     never leaves its family.
+## Hold configurations to Article X.11, as Architect ruled on rule 14 of #443.
+##   Definitions of one configuration standing next to each other share one block.
+##   Configuration build gets by default comes first.
+##   Fix joins two blocks only where nothing stands between them.
+##   Fix swaps, where default stands last:
+##     Branches of two-way `when`.
+##     Two blocks of complementary configurations side by side (ruling `D3 a` of #980).
+##   Definition never leaves its family.
 
 {.experimental: "strictFuncs".}
 
@@ -126,8 +128,9 @@ suite "Configurations":
 
 
   test "blocks of complementary configurations side by side, default last, report and swap":
-    # Ruling `D3 a` of #980: X.11 asks default first beside complement too, so pair that puts it
-    #     last reports, as two-way branch does, and fix swaps blocks, blank lines between kept.
+    # Ruling `D3 a` of #980: X.11 asks default first beside complement too.
+    #   So pair that puts default last reports, as two-way branch does, and fix swaps blocks.
+    #     Blank lines between blocks are kept.
     let source = "when IS_CONFORMAL:\n  func a*() = discard\n\n\nwhen IS_RIGID:\n" &
       "  func b*() = discard\n"
     check source.found == @[(1, ORDER & "when IS_CONFORMAL:` first" & HELP_ORDER)]

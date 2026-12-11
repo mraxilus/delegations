@@ -1,8 +1,11 @@
-## Replicate STYLE.md §5 on constructor package calls both ways: subject test gives one answer for
-##     one routine, so check reports form fewer calls across package take, and fix writes none.
-##   Case held: `initElement(Basis.origin)` and `initElement(Basis.scalar, 𝐬 / 𝑡)` beside four
-##       dotted calls, lines 398 of `pga/operators.nim` and 344 of `tests/suites.nim` of PGA library
-##       at `3d9696e` (rule 15 of #443). Domain: each form, each tie, and each call of neither form.
+## Replicate STYLE.md §5 on constructor package calls both ways.
+##   Subject test gives one answer for one routine.
+##     So check reports form fewer calls across package take, and fix writes none.
+##   Case held (rule 15 of #443): `initElement(Basis.origin)` and `initElement(Basis.scalar, 𝐬 / 𝑡)`
+##       beside four dotted calls.
+##     Case is lines 398 of `pga/operators.nim` and 344 of `tests/suites.nim` of PGA library at
+##         `3d9696e`.
+##     Domain: each form, each tie, and each call of neither form.
 
 {.experimental: "strictFuncs".}
 
@@ -26,8 +29,8 @@ const  #  TODO: Document.
 
 
 func reported(sources: openArray[string]): seq[(int, int, string)] =
-  ## Report each call of constructor in each source, as index of source, line and message, each
-  ##     of rule of conversion prefix, else message names rule it got.
+  ## Report each call of constructor in each source, as index of source, line and message.
+  ##   Each report is of rule of conversion prefix, else message names rule it got.
   let calls = callsConstructor(sources)
   for k, source in sources:
     for report in checkConstructors("a.nim", source, calls):

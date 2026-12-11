@@ -1,10 +1,11 @@
-## Replicate V.8 on landmark index: each alias template or routine of one `typedesc` declares names
-##     index for each type, and conversion writing that index bare becomes alias; where several
-##     aliases name it, fix writes `low` or `high` (#443).
-##   Case held: `Grade(1)` and `GradeAnti(1)` stood bare at lines 142, 148, 169, 241 and 261 of
-##       `tests/suites.nim` of PGA library at `3d9696e` (rule 9 of #443), beside aliases of
-##       `pga/algebra.nim`, which `ALIASES` of `sources.nim` quotes; `test_regressions.nim` holds
-##       each through command line.
+## Replicate V.8 on landmark index (#443).
+##   Each alias template or routine of one `typedesc` declares names index for each type.
+##   Conversion writing that index bare becomes alias.
+##     Where several aliases name that index, fix writes `low` or `high`.
+##   Case held: `Grade(1)` and `GradeAnti(1)` stood bare in `tests/suites.nim` (rule 9 of #443).
+##     Lines are 142, 148, 169, 241 and 261, of PGA library at `3d9696e`.
+##     Both stood beside aliases of `pga/algebra.nim`, which `ALIASES` of `sources.nim` quotes.
+##     `test_regressions.nim` holds each through command line.
 
 {.experimental: "strictFuncs".}
 
@@ -98,8 +99,8 @@ suite "Article V.8":
 
 
   test "aliases that name each other name no index, and walk through them ends":
-    # Case of review of record: `DEPTH_MAX` held no case, so walk through cycle could run on;
-    #     `p` and `q` name each other, and `r` alone names index.
+    # Case of review of record: `DEPTH_MAX` held no case, so walk through cycle could run on.
+    #   `p` and `q` name each other, and `r` alone names index.
     const source = "template p*(t: typedesc[Grade]): Grade = t.q\n  ## P.\n\n" &
       "template q*(t: typedesc[Grade]): Grade = t.p\n  ## Q.\n\n" &
       "template r*(t: typedesc[Grade]): Grade = Grade(2)\n  ## R.\n"
@@ -109,9 +110,11 @@ suite "Article V.8":
 
   test "index is constant expression, so body sampling value names no landmark":
     # Case held: `sample` read as alias of `Coefficient`, so `Coefficient(rand(-1.0..1.0))` was
-    #     reported as its index; line 95 of `proposals/04-basis-set-forms/laws.nim` of
-    #     `pga_benchmark` at `4a06f521`. Domain: index of literal, name and arithmetic, beside
-    #     call, field, float, range, string and index expression.
+    #     reported as its index.
+    #   Case is line 95 of `proposals/04-basis-set-forms/laws.nim` of `pga_benchmark` at
+    #       `4a06f521`.
+    #   Domain: index of literal, name and arithmetic.
+    #     Call, field, float, range, string and index expression stand beside them.
     const sampling =
       "proc sample(t: typedesc[Coefficient]): Coefficient =\n" &
       "  ## Sample scalar uniform in [-1, 1].\n" &

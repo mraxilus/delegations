@@ -1,6 +1,8 @@
-## Hold spaces inside expressions to X.9 list: each breach whose rewrite moves no reading is
-##     reported and fixed; asymmetric spacing, which lexer reads, is neither; fix changes nothing
-##     else, and nothing second time; fix never splits or merges token (Architect).
+## Hold spaces inside expressions to X.9 list.
+##   Each breach whose rewrite moves no reading is reported and fixed.
+##   Asymmetric spacing, which lexer reads, is neither reported nor fixed.
+##   Fix changes nothing else, and nothing second time.
+##   Fix never splits or merges token (Architect).
 
 {.experimental: "strictFuncs".}
 

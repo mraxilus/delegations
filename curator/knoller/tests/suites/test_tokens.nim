@@ -1,5 +1,6 @@
-## Hold token scanner to compiler's lexer: each byte outside whitespace lies in one token, and
-##     each literal, comment, bracket and operator form reads as `compiler/lexer.nim` reads it.
+## Hold token scanner to compiler's lexer.
+##   Each byte outside whitespace lies in one token.
+##   Each literal, comment, bracket and operator form reads as `compiler/lexer.nim` reads it.
 
 {.experimental: "strictFuncs".}
 

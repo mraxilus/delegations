@@ -45,8 +45,9 @@ suite "Style §5":
 
 
   test "dotted conversion of global becomes prefix call, which static pass leaves for now":
-    # Case held: `FLOAT_TOLERANCE.float` asked nothing, since its receiver opens on capital; line
-    #     88 of `pga/algebra.nim` of PGA library at `3d9696e` (rule 15 of #443).
+    # Case held (rule 15 of #443): `FLOAT_TOLERANCE.float` asked nothing, since its receiver opens
+    #     on capital.
+    #   Case is line 88 of `pga/algebra.nim` of PGA library at `3d9696e`.
     #   Global is `SCREAMING_SNAKE_CASE` (V.1), so value, never type or module.
     #   Domain: global of each shape, alone and ending chain, beside receivers that stay.
     let

@@ -1,8 +1,9 @@
-## Replicate STYLE.md §1 on pure routines, as `purity.nim` reads it: `proc` whose body shows no
-##     effect is candidate, compiler proves each as `func` under every configuration, and fixer
-##     writes `func` for each it proves.
-##   Compiler is real here: one building this suite (`getCurrentCompilerExe`), as
-##       `test_symbols.nim` takes `nimsuggest` beside it.
+## Replicate STYLE.md §1 on pure routines, as `purity.nim` reads it.
+##   `proc` whose body shows no effect is candidate.
+##   Compiler proves each as `func` under every configuration.
+##   Fixer writes `func` for each it proves.
+##   Compiler is real here: one building this suite (`getCurrentCompilerExe`).
+##     In same way, `test_symbols.nim` takes `nimsuggest` beside it.
 
 {.experimental: "strictFuncs".}
 
@@ -58,8 +59,9 @@ func constructAlgebra(dimensions: int): Algebra {.compileTime.} =
   algebras.generateUpTo(dimensions)
   algebras[dimensions]
 """
-    ## Quote `generateUpTo` of `pga/algebra.nim:172` of PGA library at `3d9696e`, as found, in
-    ##     module holding what it names; rule 11 of #443 takes it as one report of library.
+    ## Quote `generateUpTo` of `pga/algebra.nim:172` of PGA library at `3d9696e`, as found.
+    ##   Module around quote holds what `generateUpTo` names.
+    ##   Rule 11 of #443 takes `generateUpTo` as one report of library.
   SITE_GENERATE = (18, 2)
     ## Locate `proc` of `generateUpTo` in `MODULE_ALGEBRA` by line and column.
   DEFINES_NONE: seq[string] = @[]
@@ -79,8 +81,8 @@ proc claimed[T](store: var Store[T], key: string): bool =
     store.busy.incl key
   true
 """
-    ## Quote `claimed` of `simulation/walk.nim:142` of `dance_ontology`, as found: compiler checks
-    ##     it as `func`, and its answer depends on order of threads (rule 11 of #443).
+    ## Quote `claimed` of `simulation/walk.nim:142` of `dance_ontology`, as found.
+    ##   Compiler checks it as `func`, and its answer depends on order of threads (rule 11 of #443).
   EFFECTS = [
     ("output", "echo x"),
     ("output", "debugEcho x"),
@@ -127,17 +129,19 @@ proc proven(source: string; configurations: openArray[seq[string]] = [DEFINES_NO
 
 suite "Style §1":
   test "proc whose body shows no effect is candidate, as `generateUpTo` of PGA library is":
-    # Case: `pga/algebra.nim:172` of PGA library at `3d9696e`, nested in `constructAlgebra`;
-    #     it writes its `var` parameter and its locals alone, which `strictFuncs` admits.
+    # Case: `pga/algebra.nim:172` of PGA library at `3d9696e`, nested in `constructAlgebra`.
+    #   It writes its `var` parameter and its locals alone, which `strictFuncs` admits.
     check candidatesPure([("pga/algebra.nim", MODULE_ALGEBRA)]) ==
       {"pga/algebra.nim": @[SITE_GENERATE]}.toTable
 
 
   test "proc naming effect stays, of each kind §1 and ruling name":
-    # Domain: output, input, files, clock, random numbers, environment, process, address, lock,
-    #     wait and signal, one statement each; same proc without it is candidate. Project declares
-    #     each routine statement calls, so its name alone keeps proc `proc`, as lock that template
-    #     of project takes would.
+    # Domain, one statement each:
+    #   Output, input, files, clock, random numbers, environment, process, address, lock, wait
+    #       and signal.
+    # Same proc without that statement is candidate.
+    # Project declares each routine statement calls.
+    #   So name of routine alone keeps proc `proc`, as lock that template of project takes would.
     let
       pure = "proc f(x: var int, lock: var Lock, cond: var Cond) =\n  inc x\n"
       declared = ("b.nim", CALLED.mapIt("func " & it & "*() = discard\n").join)
@@ -149,9 +153,10 @@ suite "Style §1":
 
 
   test "proc taking lock stays, as `claimed` of `dance_ontology` does":
-    # Case: `simulation/walk.nim:142` of `dance_ontology`; compiler checks it as `func`, but
-    #     answer of `claimed` depends on order of threads, so ruling of rule 11 (#443) counts lock
-    #     as effect, as STYLE.md §1 does, since another thread sees it.
+    # Case: `simulation/walk.nim:142` of `dance_ontology`.
+    #   Compiler checks it as `func`, but answer of `claimed` depends on order of threads.
+    #   So ruling of rule 11 (#443) counts lock as effect, as STYLE.md §1 does.
+    #     It does so since another thread sees lock.
     check candidatesPure([("simulation/walk.nim", STORE)]).len == 0
     let unlocked = STORE.replace("  withLock store.lock:\n    if", "  block:\n    if")
     check candidatesPure([("simulation/walk.nim", unlocked)])["simulation/walk.nim"] ==
@@ -167,8 +172,9 @@ suite "Style §1":
 
 
   test "error outside every candidate asks each candidate alone, and keeps each it proves":
-    # Probe of reviewer of record: forward declaration of `a` stays `proc`, so `func a` leaves
-    #     ambiguous call and open declaration, each outside both candidates; `b` alone is clean.
+    # Probe of reviewer of record: forward declaration of `a` stays `proc`.
+    #   So `func a` leaves ambiguous call and open declaration, each outside both candidates.
+    #   `b` alone is clean.
     let source = "proc a(): int\n\nproc b(): int =\n  2\n\nproc a(): int =\n  1\n\n" &
       "echo a() + b()\n"
     check candidatesPure([("a.nim", source)]).getOrDefault("a.nim").len == 2
@@ -176,8 +182,9 @@ suite "Style §1":
 
 
   test "distinct `ref` and distinct `pointer` point too, and type no scope at end names is unread":
-    # Kinds beside case of `D1 a` of #980 below. Cost: `Local` names nothing at end of module, so
-    #     check of it never answers, and `inner` proves though it takes `ref`.
+    # Kinds beside case of `D1 a` of #980 below.
+    # Cost: `Local` names nothing at end of module, so check of it never answers.
+    # Cost: `inner` proves though it takes `ref`.
     let source = "{.experimental: \"strictFuncs\".}\n\ntype\n" &
       "  Owned = distinct ref int\n  Raw = distinct pointer\n\n" &
       "proc owned(o: Owned): int =\n  1\n\nproc raw(r: Raw): int =\n  2\n\n" &
@@ -189,8 +196,9 @@ suite "Style §1":
 
 
   test "default argument reads as part of body, so routine whose default reads environment stays":
-    # Ruling `D6 a` of #980: `initToolchains` of knoller stays `proc`, since each call leaving its
-    #     argument out reads environment. Default with no effect leaves candidate as it stands.
+    # Ruling `D6 a` of #980: `initToolchains` of knoller stays `proc`.
+    #   It does so since each call leaving its argument out reads environment.
+    #   Default with no effect leaves candidate as it stands.
     let source = "{.experimental: \"strictFuncs\".}\n\nimport std/os\n\n" &
       "proc home(path = getEnv(\"HOME\")): string =\n  path\n\n" &
       "proc scaled(x: int, k = 2): int =\n  x * k\n\necho home(), scaled(1)\n"
@@ -214,8 +222,9 @@ suite "Style §1":
 
 
   test "ref inside container or field, generic parameter and `cstring` are unread, so each proves":
-    # Cost of record: each reads as pure, though another holder can change what it reads, and
-    #     `put` changes node of its caller through `[]=` of `std/json`.
+    # Cost of record: each reads as pure, though:
+    #   Another holder can change what it reads.
+    #   `put` changes node of its caller through `[]=` of `std/json`.
     let source = "{.experimental: \"strictFuncs\".}\n\nimport std/json\n\ntype Holder = object\n" &
       "  node: JsonNode\n\nproc count(nodes: seq[JsonNode]): int =\n  nodes.len\n\n" &
       "proc put(h: Holder) =\n  h.node[\"a\"] = %1\n\nproc same[T](x: T): T =\n  x\n\n" &
@@ -225,8 +234,8 @@ suite "Style §1":
 
 
   test "generic body checks where its own module instantiates it, so other module goes unread":
-    # Cost of record: `b.nim` instantiates `shown` with type whose `$` calls `echo`, so check of
-    #     `b.nim` refuses `func shown`; check of `a.nim` alone proves it.
+    # Cost of record: check of `b.nim` refuses `func shown`, and check of `a.nim` alone proves it.
+    #   It refuses since `b.nim` instantiates `shown` with type whose `$` calls `echo`.
     let directory = createTempDir("knoller_", "_generic")
     defer: removeDir(directory)
     const
@@ -309,8 +318,8 @@ suite "Style §1":
 
 
   test "proc inside `compiles` stays, since clean check of module never proves its answer":
-    # Case: `leaving` and `staying` of `tests/suites/test_timings.nim:39` of `pga_visualiser`,
-    #     each inside `check compiles(block: …)`, whose answer reads only as suite runs.
+    # Case: `leaving` and `staying` of `tests/suites/test_timings.nim:39` of `pga_visualiser`.
+    #   Each stands inside `check compiles(block: …)`, whose answer reads only as suite runs.
     for opening in ["check not compiles(block:", "check compiles(block:", "when compiles(block:"]:
       let source = opening & "\n  proc leaving() =\n    discard\n  leaving())\n"
       checkpoint opening
@@ -319,8 +328,8 @@ suite "Style §1":
 
 
   test "module JavaScript backend alone compiles proves its candidates there":
-    # Case: `design/rig_view.nim:72` of `dance_ontology`, which imports `std/jsffi`; C backend
-    #     refuses it, so it proved nothing, where semantic pass asks JavaScript backend too.
+    # Case: `design/rig_view.nim:72` of `dance_ontology`, which imports `std/jsffi`.
+    #   C backend refuses it, so it proved nothing, where semantic pass asks JavaScript backend too.
     let source = "{.experimental: \"strictFuncs\".}\n\nimport std/jsffi\n\n" &
       "proc f(x: int): int = x + 1\n\nlet o = newJsObject()\n"
     check proven(source).sites == @[(5, 0)]
@@ -368,8 +377,8 @@ suite "Style §1":
 
 
   test "file asked for `func` alone, which checks clean in no configuration, warns nothing":
-    # Case of run over projects: proposals of `pga_benchmark` hold `func` asked and no candidate,
-    #     and check clean nowhere, so reason would say each `proc` stays where none stands.
+    # Case of run over projects: proposals of `pga_benchmark` hold `func` asked and no candidate.
+    #   They check clean nowhere, so reason would say each `proc` stays where none stands.
     let source = "{.experimental: \"strictFuncs\".}\n\nimport std/json\n\n" &
       "func size(n: JsonNode): int =\n  n.len\n\nlet y: int = \"a\"\n"
     check source.isPointingAsked
@@ -379,7 +388,8 @@ suite "Style §1":
 
   test "type naming generic parameter of its routine is never asked, so its file proves":
     # Case of review of #980: check of `MultivectorOf[B]` of `pga_benchmark` at end of module
-    #     crashes `nim check` of 2.4.0 with no line, so file proved nothing and lost candidates.
+    #     crashes `nim check` of 2.4.0.
+    #   It crashes with no line, so file proved nothing and lost candidates.
     #   Such type names nothing there, so check of it could never answer.
     let
       types = "{.experimental: \"strictFuncs\".}\n\ntype\n  Basis = enum\n    E1, E2\n" &

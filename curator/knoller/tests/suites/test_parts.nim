@@ -1,9 +1,14 @@
-## Hold each part finding of each rule gives (#1127): column and span where its check knows
-##     where it stands, value its rule asks for, and help, what reader does; part check does not
-##     know stays empty (ruling D3 of #1002, option `a`). Each rule takes source that breaks it,
-##     run through its own check, and each finding of rule there holds its parts in order.
+## Hold each part finding of each rule gives (#1127).
+##   Parts are:
+##     Column and span, where its check knows where it stands.
+##     Value its rule asks for.
+##     Help, what reader does.
+##   Part check does not know stays empty (ruling D3 of #1002, option `a`).
+##   Each rule takes source that breaks it, run through its own check.
+##     Each finding of rule there holds its parts in order.
 ##   Case held: of 143 calls of `initReport`, 3 gave value, none gave column or span, and 3 gave
-##       help, so terminal form showed neither marker nor `expect` of most findings.
+##       help.
+##     So terminal form showed neither marker nor `expect` of most findings.
 
 {.experimental: "strictFuncs".}
 
@@ -49,8 +54,8 @@ const  #  TODO: Document.
       "    docs = \"\"\"Get round weight squared norm of multivector,\n" &
       "  as squared size of round weight components.\"\"\",\n" &
       "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
-    ## Hold generated doc of `pga/operators.nim` as `test_outlines.nim` quotes it, its wrap moved to
-    ##     two spaces deep, so summary runs on (D1 of #1235).
+    ## Hold generated doc of `pga/operators.nim` as `test_outlines.nim` quotes it.
+    ##   Wrap of doc is moved to two spaces deep, so summary runs on (D1 of #1235).
   SUM = "  let depth = offset_x * bounds.forward.x + offset_y * bounds.forward.y + " &
     "offset_z * bounds.forward.z\n"
     ## Quote line of 101 runes that no call split fits, as `test_wrapping.nim` holds it.
@@ -478,9 +483,11 @@ suite "Parts":
 
 
   test "each rule gives each part its check knows, so no part drops unseen (#1127)":
-    # Domain: every rule. Case over every rule builds `found`, so rule added without source that
-    #     breaks it fails to compile, and each rule but one whose finding other rule names gives
-    #     finding there, each with help; part check does not know stays empty, never in range.
+    # Domain: every rule.
+    #   Case over every rule builds `found`, so rule added without source that breaks it fails to
+    #       compile.
+    #   Each rule but one whose finding other rule names gives finding there, each with help.
+    #   Part check does not know stays empty, never in range.
     for rule in Rule:
       let found = rule.found
       check (found.len > 0) == (rule notin RULES_WITHOUT_FINDING)

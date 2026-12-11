@@ -1,13 +1,19 @@
-## Replicate chain of `chain.nim` header: every fixer in one order until source settles, checks
-##     of what fixers clear, warning naming what breaks inside each fence, and nimble files whose
-##     copy lock holds.
-##   Fixtures copy those of `curator/audit/tests/suites/test_fixes.nim`, which drives same chain
-##       through `koch fix`; fix to one is finished only when other is checked.
+## Replicate chain of `chain.nim` header.
+##   Suite holds:
+##     Every fixer in one order until source settles.
+##     Checks of what fixers clear.
+##     Warning naming what breaks inside each fence.
+##     Nimble files whose copy lock holds.
+##   Fixtures copy those of `curator/audit/tests/suites/test_fixes.nim`.
+##     That suite drives same chain through `koch fix`.
+##     Fix to one is finished only when other is checked.
 ##   Parser of compiler is stub (`stubs.nim`), answering what chain asks as commit `27763495`
-##       answered, so needless parentheses go as `koch fix` removes them.
+##       answered.
+##     So needless parentheses go as `koch fix` removes them.
 ##   Cases of repair that widens its line are lines of tree as they stood before `koch fix` ran:
-##     `picking.nim`, `gif.nim` and `tools/build.nim` of `rga_visualiser`, `verdicts.nim` of
-##         `dance_ontology` and `test_camera_aim.nim` of `rga_visualiser`.
+##     `picking.nim`, `gif.nim` and `tools/build.nim` of `rga_visualiser`.
+##     `verdicts.nim` of `dance_ontology`.
+##     `test_camera_aim.nim` of `rga_visualiser`.
 
 {.experimental: "strictFuncs".}
 
@@ -112,8 +118,9 @@ const  #  TODO: Document.
     ##     `dance_ontology` writes it.
   STACKED =
       "  let\n    distance = (|∙ ⊖(m ∧ n)) div (|∙ (⊖m ∧ ⊖n))\n    negated = - -y\n"
-    ## Hold prefix operator before operand opening with operator, as line 329 of `suites.nim` of PGA
-    ##     library writes it, and ASCII form; glued, each pair lexes one operator.
+    ## Hold prefix operator before operand opening with operator, and ASCII form.
+    ##   First form is as line 329 of `suites.nim` of PGA library writes it.
+    ##   Glued, each pair lexes one operator.
 
 
 func proofsModule(source: string): Proofs =
@@ -185,9 +192,10 @@ suite "Chain":
 
 
   test "idioms of any Nim code reach script and package, checks and fixers, module's do not":
-    # Case held: static pass of `curator/audit` ran idiom checks on `.nim` alone, and chain took
-    #     idiom fixers in module alone (`audit.nim`, `steps`), so script and package read none
-    #     (#557); domain is each dialect, idioms of any Nim code in each, module's in module alone.
+    # Case held (#557): static pass of `curator/audit` ran idiom checks on `.nim` alone.
+    #   Chain took idiom fixers in module alone (`audit.nim`, `steps`).
+    #   So script and package read none.
+    #   Domain is each dialect, idioms of any Nim code in each, module's in module alone.
     let breach =
       "let A = 1  ## Set.\nlet B = 2  ## Tag.\n{.push inline.}\nproc f(): int =\n  ## Run.\n" &
         "  return result\n{.pop.}\n"
@@ -292,9 +300,9 @@ suite "Chain":
 
 
   test "chain keeps sentence of second summary whole where it moves it":
-    # Case as found (#1221): doc at line 620 of `tests/test_rigid.nim` of `dance_ontology`, which
-    #     chain wrote with period inside sentence, since wrap of second summary stayed where it
-    #     stood.
+    # Case as found (#1221): doc at line 620 of `tests/test_rigid.nim` of `dance_ontology`.
+    #   Chain wrote it with period inside sentence, since wrap of second summary stayed where it
+    #       stood.
     let
       head = "## Module.\n\n" & STRICT_FUNCS & "\n\nproc f*() =\n  ## Read chest.\n"
       summary = head & "  ## Hold within step, and chest is dynamic and\n" &
@@ -305,8 +313,8 @@ suite "Chain":
 
 
   test "chain keeps sentence of trailing doc whole where it moves it to next line":
-    # Case as found (#1221): doc at line 1316 of `design/checks.nim` of `dance_ontology`, which
-    #     chain wrote with period inside sentence, since trailing doc became two `#` comments.
+    # Case as found (#1221): doc at line 1316 of `design/checks.nim` of `dance_ontology`.
+    #   Chain wrote it with period inside sentence, since trailing doc became two `#` comments.
     let
       head = "## Module.\n\n" & STRICT_FUNCS & "\n\nproc f*() =\n  ## Read chest.\n"
       trailing = head & "  const\n    bend = 1.2  ## Count turns by which one must still\n" &
@@ -318,9 +326,10 @@ suite "Chain":
 
   test "commented code after `#` and two spaces keeps its form through chain":
     # Case held: probe of chain at `05730d88`, which wrote `result = 1  #  result = 2` as
-    #     `#  Result = 2.` and `#  let x = 1` as `#  Let x = 1.`.
-    #   Text after mark that reads as code (`isCode`) is commented code, as in `#` comment (change
-    #       of D1 b of #1020).
+    #     `#  Result = 2.`.
+    #   Probe wrote `#  let x = 1` as `#  Let x = 1.` too.
+    #   Change of D1 b of #1020:
+    #     Text after mark that reads as code (`isCode`) is commented code, as in `#` comment.
     #   Domain: trailing and own-line in body, and own-line at top level.
     let head = "## Module.\n\n" & STRICT_FUNCS & "\n\n"
     for kept in [
@@ -344,10 +353,11 @@ suite "Chain":
 
 
   test "comment caller keeps in its own language takes no fixer and no check of articles or verbs":
-    # Case: `a` of lojban joins two names as `or`, so comment reads as one holding article, and
-    #     fixer deleting it changes what comment says; doc there opens with word of lojban, as `ro`,
-    #     and VI.1 binds no doc there (`D1 a` on #1165). Domain: each dialect, mode off and default,
-    #     in fixer, check and fence warning; every other rule still runs with mode off.
+    # Case: `a` of lojban joins two names as `or`.
+    #   So comment reads as one holding article, and fixer deleting `a` changes what comment says.
+    #   Doc there opens with word of lojban, as `ro`, and VI.1 binds no doc there (`D1 a` on #1165).
+    #   Domain: each dialect, mode off and default, in fixer, check and fence warning.
+    #   Every other rule still runs with mode off.
     const
       comment = "# la .alis. a la .bob. cu klama\n"  # Lojban, as written.
       comment_dropped = "# la .alis. la .bob. cu klama\n"  # Lojban, once fixer of articles ran.
@@ -378,9 +388,9 @@ suite "Chain":
 
 
   test "comment caller keeps in its own language takes outline by indent alone":
-    # Ruling `D3 a` of #1235: there indent alone tells continuation from nuance, so quote mark
-    #     `gy.` of lojban, which ends no sentence, keeps line four spaces below it. Domain: each
-    #     dialect, mode off and default, in fixer, check and fence warning.
+    # Ruling `D3 a` of #1235: there indent alone tells continuation from nuance.
+    #   So quote mark `gy.` of lojban, which ends no sentence, keeps line four spaces below it.
+    #   Domain: each dialect, mode off and default, in fixer, check and fence warning.
     const
       comment = "## facki zoi gy. C .gy.\n##     .e zoi gy. V .gy.\n"  # Lojban, as written.
       continuation = "\n##     .e zoi gy. V .gy.\n"  # Line four spaces deep, as written.
@@ -401,9 +411,10 @@ suite "Chain":
 
 
   test "fixed wait reads where caller says file is drive code, at any path, and nowhere else":
-    # Case held: chain read each file under directory `tests` or `tools` as drive code, which is
-    #     layout of one repository (#886). Domain: path of each layout, with caller's word and
-    #     without it, in checks of source and in fence warning.
+    # Case held (#886): chain read each file under directory `tests` or `tools` as drive code.
+    #   Directories `tests` and `tools` are layout of one repository.
+    #   Domain: path of each layout, with caller's word and without it.
+    #     Each path runs in checks of source and in fence warning.
     let
       source = STRICT_FUNCS & "\n\nsleep(1)\n"
       fenced = STRICT_FUNCS & "\n\n" & FENCE_OFF & "\nsleep(1)\n" & FENCE_ON & "\n"
