@@ -6,7 +6,7 @@
 ##         (`i + 1 ..< n`).
 ##     It takes one on each side too where glued tokens would merge (`1 .. ^1`, `0 .. -1`);
 ##   - power operator `^` takes none, since spaced it reads as operator on bits.
-##     It takes one on each side where glued tokens would merge (`a ^ -b`).
+##     Where glued tokens would merge, its exponent takes parentheses instead (`a^(-b)`).
 ##     Nothing but prefix operator binds tighter, so its pieces never keep it apart;
 ##   - inside bracket `[…]` glued to operand before it, symbol binary operator takes none.
 ##     Such bracket is index, type or generic, which tokens cannot tell apart.
