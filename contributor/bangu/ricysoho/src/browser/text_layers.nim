@@ -3489,10 +3489,14 @@ proc drawnPending*() =
   ##   .i pa se tcidu pe le gunka poi tcidu le ca selci'a cu se pixra ta'i `took`
   if not IS_DRAW_PENDING: return
   if ANSWER_PENDING.isSome and ANSWER_PENDING.get.text == CURRENT.text:
-    let answer = ANSWER_PENDING.get
-    (IS_DRAW_PENDING, ANSWER_PENDING) = (false, none(Model))
+    # le se tcidu cu cliva `ANSWER_PENDING` ta'i `move` po'o
+    #   .i ki'u bo no nu fukpi cu fasnu
+    #   .i ji'a no nu ciska fi `ANSWER_PENDING` cu galfi le se tcidu
+    #   .i `swap` cu fukpi le se tcidu ne'i `JavaScript`
+    let answer = move(ANSWER_PENDING)
+    IS_DRAW_PENDING = false
     unlater(TIMER_DRAW)
-    took(answer)
+    took(answer.get)
     return
   let (keep, model) = (selectionOffsets(), modelPending())
   if not model.redrawnUnits(keep): drawn(model, keep)
