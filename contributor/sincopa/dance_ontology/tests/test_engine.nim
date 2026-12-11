@@ -31,7 +31,7 @@ proc world(): WorldId =
 proc capsule(world_id: WorldId, x: float): BodyId =
   ## Make upright limb-thick capsule, standing where told.
   var body_definition = defaultBody()
-  body_definition.kind = BODY_DYNAMIC
+  body_definition.kind = KindBody.Dynamic
   body_definition.position = Position(x: x, y: 0.0, z: 0.0)
   result = createBody(world_id, addr body_definition)
   var
@@ -56,7 +56,7 @@ suite "Internal: The engine this project turns couples with":
       gravity = abs(float(definition.gravity.y))
     check gravity > 9.0  # Engine's own, not this project's; only its order matters.
     var body_definition = defaultBody()
-    body_definition.kind = BODY_DYNAMIC
+    body_definition.kind = KindBody.Dynamic
     body_definition.position = Position(x: 0.0, y: 10.0, z: 0.0)
     let body = createBody(world_id, addr body_definition)
     var
@@ -121,7 +121,7 @@ suite "Internal: The engine this project turns couples with":
     ##   is asked for.
     let world_id = world()
     var body_definition = defaultBody()
-    body_definition.kind = BODY_DYNAMIC
+    body_definition.kind = KindBody.Dynamic
     body_definition.position = Position(x: 0.0, y: 0.0, z: 0.0)
     let centre = createBody(world_id, addr body_definition)
     var
@@ -134,7 +134,7 @@ suite "Internal: The engine this project turns couples with":
       # Ring of thin capsules, each poking into big one from its own side.
       let angle = 2.0 * PI * float(i) / float(count_around)
       var thin_definition = defaultBody()
-      thin_definition.kind = BODY_DYNAMIC
+      thin_definition.kind = KindBody.Dynamic
       thin_definition.position = Position(x: 0.22 * cos(angle), y: 0.0, z: 0.22 * sin(angle))
       let thin_body = createBody(world_id, addr thin_definition)
       var thin = Capsule(

@@ -1,9 +1,14 @@
 ## Bind rigid body engine this project turns couples with: Box3D, by Box2D's author.
 ##
 ##   Not C of this project's own, and so argues for nothing under CONTRIBUTOR.md's
-##     gated-language rule: engine's own headers are C and every line here is Nim.
+##     gated-language rule: engine's own headers are C, and every line here is Nim but static
+##     assertions it emits (`CHECKS_KIND_BODY`).
 ##     Source is cloned at pinned commit by `tools/build.nim engine`, never vendored
 ##     (Article XI.3), and archived into `binaries/libbox3d.a` which this links.
+##   Those assertions are C on gift of Article II.9: check C compiler makes over whole file.
+##     Only C compiler reads header's values, so enum mirrored here is held to them at every
+##     build, and stale binding fails to build rather than to work.
+##     Cost: C held as Nim string, which `nim check` never compiles: C compile alone reads it.
 ##   Why engine at all: pose search this project had proposed poses and checked
 ##     them, with no notion of motion between two of them, so arms could not slide
 ##     along one another as couple's do. It wound chain to one crossing and no
@@ -18,7 +23,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/os
+import std/[os, strformat, typetraits]
 
 const
   HERE = currentSourcePath().parentDir.parentDir
@@ -65,8 +70,14 @@ type
     contact_hertz* {.importc: "contactHertz".}: cfloat  ## Set how stiffly overlap is pushed apart.
     should_sleep* {.importc: "enableSleep".}: bool
     should_collide_continuously* {.importc: "enableContinuous".}: bool
+  KindBody* {.pure, importc: "b3BodyType", size: sizeof(cint).} = enum
+    ## Define what moves body, as engine's own enum: each value checked against header's.
+    ##   Size is `cint`, as C compiler gives enum whose values fit it (`CHECKS_KIND_BODY`).
+    Static = 0,  ## Mark body of no mass, no motion, moved by hand alone.
+    Kinematic = 1,  ## Mark body of no mass, motion set by caller; what turns dancer.
+    Dynamic = 2  ## Mark body of mass from its shapes, motion from forces; what arms are.
   BodyDefinition* {.bycopy, importc: "b3BodyDef".} = object
-    kind* {.importc: "type".}: cint
+    kind* {.importc: "type".}: KindBody
     position* {.importc.}: Position
     rotation* {.importc.}: Quaternion
     linear_damping* {.importc: "linearDamping".}: cfloat
@@ -213,10 +224,25 @@ proc coneBall*(joint: JointId, angle: cfloat) {.importc: "b3SphericalJoint_SetCo
 {.pop.}
 
 const
-  BODY_STATIC* = cint(0)  ## Name body of no mass, no motion, moved by hand alone.
-  BODY_KINEMATIC* = cint(1)  ## Name body of no mass, motion set by caller; what turns dancer.
-  BODY_DYNAMIC* = cint(2)  ## Name body of mass from its shapes, motion from forces; what arms are.
   IDENTITY* = Quaternion(vector: Vector(x: 0, y: 0, z: 0), scalar: 1.0)
+  LUT_NAME_BY_KIND_BODY: array[KindBody, string] =
+    ["b3_staticBody", "b3_kinematicBody", "b3_dynamicBody"]
+    ## Name each kind of body as engine's header names it.
+
+#  Check each kind of body against engine's header, as C compiler reads it, at every build.
+#    Size, count and each value: header that adds kind, or renumbers one, fails here by name.
+#    Backticks of each message are doubled, since emit reads one backtick as Nim's own name.
+const CHECKS_KIND_BODY = block:
+  var
+    text = "#include \"box3d/box3d.h\"\n"
+    checks = @[("sizeof(b3BodyType)", sizeof(KindBody)), ("b3_bodyTypeCount", enumLen(KindBody))]
+  for kind in KindBody: checks.add (LUT_NAME_BY_KIND_BODY[kind], ord(kind))
+  for (expression, expected) in checks:
+    text &= &"_Static_assert({expression} == {expected}, " &
+        &"\"Binding is stale; expected ``{expression}`` to be ``{expected}``.\");\n"
+  text
+
+{.emit: CHECKS_KIND_BODY.}
 
 func initVector*(x, y, z: float): Vector =
   ## Build engine's vector from plain numbers.

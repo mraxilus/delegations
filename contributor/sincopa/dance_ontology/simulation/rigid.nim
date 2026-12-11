@@ -497,13 +497,13 @@ proc buildTrunk(couple: var Couple, who: Body): tuple[hips, chest: engine.BodyId
     stance = couple.stance[who]
     axes = stance.toAxes
   var body_definition = engine.defaultBody()
-  body_definition.kind = engine.BODY_KINEMATIC
+  body_definition.kind = engine.KindBody.Kinematic
   body_definition.position = asPlace(axes.origin)
   body_definition.rotation = standing(axes)
   body_definition.should_sleep = false
   result.hips = engine.createBody(couple.world, addr body_definition)
   var collar_definition = engine.defaultBody()
-  collar_definition.kind = engine.BODY_DYNAMIC
+  collar_definition.kind = engine.KindBody.Dynamic
   collar_definition.position = asPlace(axes.origin)
   collar_definition.rotation = standing(axes)
   collar_definition.linear_damping = cfloat(DAMPING)
@@ -615,7 +615,7 @@ proc buildLimb(
 ): engine.BodyId =
   ## Build one link: its own length along its local z, hung from `at`.
   var body_definition = engine.defaultBody()
-  body_definition.kind = engine.BODY_DYNAMIC
+  body_definition.kind = engine.KindBody.Dynamic
   body_definition.position = asPlace(at)
   body_definition.rotation = turn
   body_definition.linear_damping = cfloat(DAMPING)
@@ -691,7 +691,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
       float(couple.rig.top[Part.Torso] - couple.rig.shoulder_up),
     )
   var link_definition = engine.defaultBody()
-  link_definition.kind = engine.BODY_DYNAMIC
+  link_definition.kind = engine.KindBody.Dynamic
   link_definition.position = asPlace(toWorld(axes, root))
   link_definition.rotation = trunk_turn
   link_definition.linear_damping = cfloat(DAMPING)
@@ -712,7 +712,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   shape_definition.filter.mask_bits = 0'u64
   discard engine.createCapsule(result.collar, addr shape_definition, addr bone)
   var girdle_definition = engine.defaultBody()
-  girdle_definition.kind = engine.BODY_DYNAMIC
+  girdle_definition.kind = engine.KindBody.Dynamic
   girdle_definition.position = asPlace(top)
   girdle_definition.rotation = trunk_turn
   girdle_definition.linear_damping = cfloat(DAMPING)
