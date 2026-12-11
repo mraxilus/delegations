@@ -412,6 +412,8 @@ proc toMoment(couple: Couple, at: Turns): tuple[moment: Moment, why: Stop,
   result.why = Stop.None
   result.which = none(int)
   result.whose = none(Hand)
+  # Read deepest contact once, for every connection, since engine stands still while they are read.
+  let deep = (if couple.links.len > 0: deepest(couple) else: OVERLAP_NONE)
   for i in 0..<couple.links.len:
     let pose = couple.poseLink(i)
     result.moment.arms.add pose.arms
@@ -424,7 +426,7 @@ proc toMoment(couple: Couple, at: Turns): tuple[moment: Moment, why: Stop,
     result.moment.hands.add hands
     result.moment.room = min(result.moment.room, roomAt(couple, pose, i))
     if result.why == Stop.None:
-      let (gave, whose) = couple.stoppedBy(i)
+      let (gave, whose) = couple.stoppedBy(i, pose, deep)
       if gave != Stop.None:
         result.why = gave
         result.which = some(i)

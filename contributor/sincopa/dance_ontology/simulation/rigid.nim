@@ -209,6 +209,10 @@ type
       ##   Recorded rather than worked out again, so anything drawing couple draws
       ##     what is being simulated and cannot quietly disagree with it.
 
+  Overlap* = tuple[depth: Metres, met: Stop, whose: Option[Hand]]
+    ## Define deepest any link of any arm sits in anything, what it met, and whose arm it is:
+    ##   nought, `Stop.None` and none where no link touches anything (`deepest`).
+
   Pose* = object  ## Define where one connection's two arms lie, and what their joints read.
     arms*: array[2, ArmPose]
     twist*, bend*, wrist*: array[2, Radians]  ## Hold each arm's three joints.
@@ -1979,7 +1983,10 @@ func twistEnds*(rig: Rig, arm: Arm): tuple[lower, upper: Radians] =
   if arm == Arm.Right: (twist_range.lower, twist_range.upper)
   else: (-twist_range.upper, -twist_range.lower)
 
-proc deepest(couple: Couple): tuple[depth: Metres, met: Stop, whose: Option[Hand]] =
+const OVERLAP_NONE* = (depth: Metres(0.0), met: Stop.None, whose: none(Hand))
+  ## Hold overlap of couple where no link touches anything.
+
+proc deepest*(couple: Couple): Overlap =
   ## Find deepest any link of any arm sits in anything, by engine's own manifolds, whether
   ##   that is body or arm, and whose arm it is; none where no link touches anything.
   ##   Asked whatever hands are doing: hold that stands with arm through body
@@ -1987,7 +1994,7 @@ proc deepest(couple: Couple): tuple[depth: Metres, met: Stop, whose: Option[Hand
   ##   Every arm, held or free: free arm crushed between two torsos is arm
   ##     through body as much as held one, and asking only held arms let couple
   ##     stand with free arm inside partner and call it holding.
-  result = (Metres(0.0), Stop.None, none(Hand))
+  result = OVERLAP_NONE
   # Every arm's three links, and every shoulder girdle, which squeezed between
   # two torsos is shoulder through body.
   var mine: seq[tuple[body: engine.BodyId, hand: Hand]]
@@ -2068,9 +2075,13 @@ func isPastEdge(stance: Stance, arm: Arm, pose: ArmPose): bool =
   ## Decide whether upper arm lies past shoulder's edge by more than its give, `GIVE_EDGE`.
   outside(stance.toAxes, arm, pose).angle > GIVE_EDGE
 
-proc stoppedBy*(couple: Couple, i: int): tuple[why: Stop, whose: Option[Hand]] =
+proc stoppedBy*(
+  couple: Couple, i: int, pose: Pose, deep: Overlap
+): tuple[why: Stop, whose: Option[Hand]] =
   ## Find what stops this connection here, if anything does, and at whose arm; none where nothing
   ##   does.
+  ##   Reads connection's `pose` (`poseLink`) and couple's deepest contact (`deepest`) as caller
+  ##     read them, since engine stands still while one moment or still is judged.
   ##   Swing is asked first and whatever hands are doing, because engine was never
   ##     given it: nothing else in model holds extension or adduction, so asking
   ##     only once hands had parted left them unheld through every hold that stood.
@@ -2079,7 +2090,6 @@ proc stoppedBy*(couple: Couple, i: int): tuple[why: Stop, whose: Option[Hand]] =
   ##     coming apart, and then engine's own joints say which gave.
   ##   Arm through body or arm is named by its own hand, held or free (`deepest`).  Span
   ##     names connection's first hand: two arms together fall short, and neither alone.
-  let pose = poseLink(couple, i)
   for k in 0..1:
     let
       hand = couple.links[i].ends[k]
@@ -2089,7 +2099,6 @@ proc stoppedBy*(couple: Couple, i: int): tuple[why: Stop, whose: Option[Hand]] =
         margin(couple.rig.range[Dof.Across], arm_joints.across) < -GIVE or
         isPastEdge(stance, hand.arm, pose.arms[k]):
       return (Stop.Swing, some(hand))
-  let deep = deepest(couple)
   if deep.depth > THROUGH:
     return (deep.met, deep.whose)
   if pose.apart <= PARTED:
@@ -2107,6 +2116,11 @@ proc stoppedBy*(couple: Couple, i: int): tuple[why: Stop, whose: Option[Hand]] =
   # What arm is against once hands have parted, if anything, else span.
   if deep.depth > Metres(0.0): (deep.met, deep.whose)
   else: (Stop.Span, some(couple.links[i].ends[0]))
+
+proc stoppedBy*(couple: Couple, i: int): tuple[why: Stop, whose: Option[Hand]] =
+  ## Find what stops this connection here, if anything does, and at whose arm, reading its pose
+  ##   and deepest contact here (`stoppedBy`).
+  stoppedBy(couple, i, poseLink(couple, i), deepest(couple))
 
 proc stopLink*(couple: Couple, i: int): Stop = stoppedBy(couple, i).why
   ## Find what stops this connection here, if anything does.
@@ -2214,11 +2228,12 @@ proc gives*(couple: Couple): Stop =
   ##     before this, still whose hands never rose read as holding, and card
   ##     asked over crown was answered by hold at hip.  `SAG` is lift's own
   ##     slack.  Stop is `Stop.Band`, and not span: hands that sank have not pulled apart.
+  ##   Deepest contact is read once, for every connection and for couple.
+  let deep = deepest(couple)
   for i in 0..<couple.links.len:
-    let why = couple.stopLink(i)
+    let why = couple.stoppedBy(i, couple.poseLink(i), deep).why
     if why != Stop.None: return why
   if couple.stoppedFree.isSome: return Stop.Swing
-  let deep = deepest(couple)
   if deep.depth > THROUGH: return deep.met
   if couple.crossed: return Stop.Crossed
   let is_facing = couple.band == Band.Crown and couple.up <= FACING
