@@ -114,7 +114,7 @@ const  #  Set shape of hand-over to swan: when it starts, how fast, how far snak
     ##     that crossing is cut by trim and count of them falls.  Opening after that leaves crossing
     ##     clear of every hand by more than trim reaches, so it is drawn every step of way.
     ##   Cost: snake gains 0.26 of its swing over last hundredth of turn, from 1.49 turns to
-    ##     1.50 (`shareWind`, measured 2026-12-11).
+    ##     1.50 (`shareWind`; `tests/suites/test_route.nim` holds it).
     ##     Looked at frame by frame, it reads as loops opening, not as jump (`PROVENANCE.md`,
     ##       Drawing chain).
 
