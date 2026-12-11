@@ -20,6 +20,7 @@ import ../../src/dance_ontology/draw/[body, geometry, route]
 const
   SAMPLES_WIND = 1000  ## Count winds round trip law of radians draws, seeded.
   SAMPLES_LENGTH = 1000  ## Count pairs of lengths law of metres reckons with, seeded.
+  SAMPLES_TURNING = 200  ## Count turnings law of `continuous` draws, seeded.
   STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
   POINT_COUNT = 33  ## Count points in it, which is `ROUTE_COUNT`.
 
@@ -220,6 +221,22 @@ suite "Internal: Angles of the drawing":
     let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
     check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
     check compiles(wound(a, b, b, 30'deg, 180'deg))
+
+
+  test "a turning without jump keeps each angle, steps short way round, and takes no angle at all":
+    # Article IV.8: `continuous` read first angle of its input, so turning of none failed with
+    #   index error (issue 1068, list of `src/`, row 41).  Each angle it gives is angle it took,
+    #   modulo round, and stands no more than half round from one before.
+    var random = initRand(37)
+    check continuous(@[]).len == 0
+    for _ in 1..SAMPLES_TURNING:
+      let
+        angles = (0..<random.rand(1..8)).mapIt(Degrees(random.rand(-720.0..720.0)))
+        turning = continuous(angles)
+      check turning.len == angles.len
+      for i, angle in turning:
+        check wrap180(angle - angles[i]) =~ 0'deg
+        if i > 0: check abs(angle - turning[i-1]) <= 180'deg
 
 
 
