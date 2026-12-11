@@ -262,10 +262,7 @@ func taut*(ends: Ends, way: WayRound): Option[tuple[points: seq[Point], length: 
       let
         step = radians(RIM_STEP) * BODY_RADIUS
         length = step * float(arc_a.len + arc_b.len - 2) + distance(free_a, free_b)
-      var points = arc_a
-      for i in countdown(arc_b.high, 0):
-        points.add arc_b[i]
-      return some (points, length)
+      return some (arc_a & arc_b.reversed, length)
     if is_hitting_a:
       bearing_a = bearing_a + way.a * RIM_STEP
       arc_a.add outlinePoint(ends.body_a.centre, ends.body_a.facing, bearing_a)
@@ -299,12 +296,6 @@ func trimEnd(points: seq[Point], centre: Point, reach: float): seq[Point] =
                            prev.y + (point.y - prev.y) * t)
       return @[crossing] & points[i .. ^1]
   @[points[^1]]
-
-
-func reversed(points: seq[Point]): seq[Point] =
-  ## Walk same run from other end.
-  for i in countdown(points.high, 0):
-    result.add points[i]
 
 
 func resample*(points: seq[Point], count: int): seq[Point] =
