@@ -30,12 +30,11 @@ when compileOption("profiler"): import std/nimprof
 import std/[algorithm, json, os, strutils, tables]
 
 import ./[body, hold, rig, walk]
+from ./engine import HERE
 from ../src/dance_ontology/measure import `'turns`, `-`, Metres, Turns
 
 
 const
-  HERE* = currentSourcePath().parentDir.parentDir
-    ## Name project directory, which every path below is relative to.
   KEPT* = HERE / "simulation" / "answers.json"  ## Locate where answers are kept.
   HASH_OFFSET = 0xcbf29ce484222325'u64
   HASH_PRIME = 0x100000001b3'u64

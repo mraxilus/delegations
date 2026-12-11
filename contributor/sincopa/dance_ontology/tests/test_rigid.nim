@@ -1698,7 +1698,7 @@ suite "Internal: Answers":
     ##   (`answers.stamp`).
     ##   Simulation changed and not answered again reads other stamp here, and fails until
     ##     `nim r tools/build.nim answers` is run.
-    check engineCommit(readFile(HERE / "tools" / "build.nim")).len == 40
+    check engineCommit(readFile(engine.HERE / "tools" / "build.nim")).len == 40
     check answered().stamp == stamp()
 
 

@@ -25,8 +25,8 @@
 import std/[os, strformat, typetraits]
 
 const
-  HERE = currentSourcePath().parentDir.parentDir
-    ## Name project directory, which every path below is relative to.
+  HERE* = currentSourcePath().parentDir.parentDir
+    ## Name project directory, which every path of simulation is relative to.
   LIBRARY = HERE / "binaries" / "libbox3d.a"
   INCLUDE = HERE / "dependencies" / "box3d" / "include"
 

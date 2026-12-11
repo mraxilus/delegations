@@ -19,6 +19,7 @@
 import std/[algorithm, json, jsonutils, options, os, sequtils, tables]
 
 import ./[answers, body, hold, limb, read, rig, rigid, walk]
+from ./engine import HERE
 from ../src/dance_ontology/measure import `$`, `'turns`, `*`, `/`, `<`, Metres, Turns
 
 
