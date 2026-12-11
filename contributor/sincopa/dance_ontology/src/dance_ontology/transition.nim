@@ -163,9 +163,8 @@ func compare(a, b: Move): int =
 
 func moves*(source: Frame): seq[Move] =
   ## Get every frame one move away, with move that reaches it.
-  ##
-  ## This is whole answer to "what can we do from here": frame absent from
-  ## result is not reachable without intermediate frame.
+  ##   This is whole answer to "what can we do from here": frame absent from result is not
+  ##     reachable without intermediate frame.
   for destination in FRAMES:
     let helper = classify(source, destination)
     if helper.isNone:
@@ -176,10 +175,8 @@ func moves*(source: Frame): seq[Move] =
 
 func phrase*(source: Frame, move: Move): string =
   ## Say move as teacher would call it, naming both hands.
-  ##
-  ## Which dancer each hand belongs to is said by its case and by nothing else:
-  ## `collect Right to left` is lead's right hand taking follow's left.
-  ## See `nameLead`.
+  ##   Which dancer each hand belongs to is said by its case and by nothing else (`nameLead`):
+  ##     `collect Right to left` is lead's right hand taking follow's left.
   let hand = nameLead(move.side)
   case move.helper
   of Helper.Collect:
@@ -193,10 +190,10 @@ func phrase*(source: Frame, move: Move): string =
 
 func sideCompound*(source, destination: Frame): Option[Side] =
   ## Get hand of lead that moves when compound move is led.
-  ##
-  ## For `cut` it is arm that ends up on top, because that is one that let go
-  ## and came back over other.  For `place` it is hand that ends up holding,
-  ## because that is one that took what other let go of.
+  ##   For `cut` it is arm that ends up on top, because that is one that let go and came back
+  ##     over other.
+  ##   For `place` it is hand that ends up holding, because that is one that took what other
+  ##     let go of.
   let named = compound(source, destination)
   if named.isNone:
     return none(Side)
@@ -218,13 +215,11 @@ func nameCompound*(source, destination: Frame): string =
 
 func wayCompound*(source, destination: Frame): seq[Move] =
   ## Get two moves compound move is led as, in order lead leads them.
-  ##
-  ## Not `route`, which takes any shortest path and takes first one it finds.
-  ## `cut` has two of those -- either arm can let go and come back over other
-  ## -- and only one of them is one vocabulary means, which is arm that ends
-  ## up on top letting go and coming back.  Page that danced `route`'s answer
-  ## while printing this one's would be doing one thing and saying another,
-  ## which for Explorer is whole of what it must not do.
+  ##   Not `route`, which takes any shortest path and takes first one it finds.
+  ##     `cut` has two of those -- either arm can let go and come back over other -- and only
+  ##       one of them is one vocabulary means: arm that ends up on top lets go and comes back.
+  ##     Page that danced `route`'s answer while printing this one's would be doing one thing
+  ##       and saying another, which for Explorer is whole of what it must not do.
   let
     named = compound(source, destination)
     taking = sideCompound(source, destination)
@@ -300,9 +295,8 @@ func label*(source: Frame, move: Move): seq[string] =
 
 func route*(source, destination: Frame): seq[Move] =
   ## Get shortest sequence of moves joining two frames, if one exists.
-  ##
-  ## Workbook records cells of two helpers, such as `place, collect`; transition of
-  ## length greater than one is same thing, derived instead of written down.
+  ##   Workbook records cells of two helpers, such as `place, collect`; transition of length
+  ##     greater than one is same thing, derived instead of written down.
   if source == destination or source.indexFrame.isNone or
       destination.indexFrame.isNone:
     return @[]

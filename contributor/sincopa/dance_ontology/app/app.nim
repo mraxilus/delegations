@@ -535,10 +535,9 @@ func renderDance(
 
 func isAdmitting(narrowing: Filter, target: Frame): bool =
   ## Test whether frame answers everything dancer has asked to see.
-  ##
-  ## Every question left unasked admits everything, and asked ones are read
-  ## together: dancer looking for two-handed frame that uses lead's left
-  ## wants both to be true of same frame.
+  ##   Every question left unasked admits everything.
+  ##   Asked ones are read together: dancer looking for two-handed frame that uses lead's left
+  ##     wants both to be true of same frame.
   if narrowing.holds.isSome and target.countHolds != narrowing.holds.get:
     return false
   if narrowing.lead.isSome and not target.isUsingHand(narrowing.lead.get):

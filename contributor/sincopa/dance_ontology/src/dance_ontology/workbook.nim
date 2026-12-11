@@ -136,17 +136,17 @@ const  #  Hold `base` sheet as data: its states, and every filled cell.
 
 const DEFERRED_STATES* = ["closed", "half-closed"]
   ## Name states that rest lead hand on follow's body.
-  ##
-  ## Both are forced to be body-contact frames by cells that reach them.
-  ## `slide` keeps contact, and contact can only travel along body: there is no
-  ## path between follow's two hands, because space between them is empty air.
-  ## So in `half-closed --slide--> Right to left` and in
-  ## `closed --slide--> Left-to-right and Right-to-left` lead's right hand must
-  ## start on follow, not in their hand.  Reading them instead as vocabulary
-  ## sheet does, where `half-closed` is `Left to right` and `closed` is
-  ## `Left-to-left and Right-to-right`, makes them duplicates of rows sheet
-  ## already has and contradicts six of its cells.  Either way they need place
-  ## on body, so they wait for rotation axis.
+  ##   Both are forced to be body-contact frames by cells that reach them.
+  ##     `slide` keeps contact, and contact can only travel along body: there is no path
+  ##       between follow's two hands, because space between them is empty air.
+  ##     So in `half-closed --slide--> Right to left` and in
+  ##       `closed --slide--> Left-to-right and Right-to-left` lead's right hand must start on
+  ##       follow, not in their hand.
+  ##   Reading them instead as vocabulary sheet does makes them duplicates of rows sheet
+  ##     already has, and contradicts six of its cells.
+  ##     There `half-closed` is `Left to right`, and `closed` is
+  ##       `Left-to-left and Right-to-right`.
+  ##   Either way they need place on body, so they wait for rotation axis.
 
 
 func workbookFrame*(name: string): Option[Frame] =
@@ -191,10 +191,10 @@ func workbookName*(target: Frame): Option[string] =
 
 func readHelper*(word: string): Option[Helper] =
   ## Read one move from cell, including workbook's synonyms.
-  ##
-  ## `slide` and `trace` are absent because they slide hand along partner, and
-  ## every cell that names one reaches deferred state.  `pass`, `place` and
-  ## `cut` are absent because they are compound moves; `readCompound` reads those.
+  ##   `slide` and `trace` are absent because they slide hand along partner, and every cell
+  ##     that names one reaches deferred state.
+  ##   `pass`, `place` and `cut` are absent because they are compound moves; `readCompound`
+  ##     reads those.
   case word.strip()
   of "collect": some(Helper.Collect)
   of "drop", "flick": some(Helper.Drop)
