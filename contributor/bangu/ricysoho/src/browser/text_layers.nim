@@ -284,6 +284,8 @@ type  # lo klesi pe le se tcidu pe le papri
     is_whole: bool  ## ro pagbu cu stali lo nu se pixra to `loadedAll` toi
     watcher_near: JsObject  ## le `IntersectionObserver` poi pixra ro pagbu poi klama
     watcher_far: JsObject  ## le `IntersectionObserver` poi vimcu ro pagbu poi cliva
+    is_watch_missed: bool
+      ## pa `IntersectionObserver` pu cliva pa nu fasnu ca lo nu pa nu pixra cu denpa
     lut_unit_by_bar: seq[int]  ## le pagbu poi le cmene be ro linji cu zvati ke'a
     lut_line_by_bar: seq[int]  ## le linji poi le cmene be ro linji cu zvati ke'a
     is_unit_pending: seq[bool]  ## ro pagbu poi pa nu pixra be le cmene be ke'a cu ca'o denpa
@@ -2592,6 +2594,19 @@ proc swapped(view: View, u: int, element: JsObject) =
   view.elements[u] = element
 
 
+proc rewatched(view: View) =
+  ## rapli lo nu jitro ro pagbu va'o lo nu pa nu fasnu cu pu se cliva ca lo nu pa nu pixra cu
+  ##     denpa
+  ##   .i ki'u bo ro `IntersectionObserver` cu jarco le ca stuzi be ro pagbu
+  ##   .i ku'i pa `IntersectionObserver` cu jarco pa pagbu po'o ca lo nu ri muvdu
+  if not view.is_watch_missed: return
+  view.is_watch_missed = false
+  for element in view.elements:
+    for watcher in [view.watcher_near, view.watcher_far]:
+      watcher.unwatched(element)
+      watcher.watched(element)
+
+
 proc loaded(view: View, u: int) =
   ## pixra le pagbu `u` gi'e basti le dacti poi basti ri
   ##   .i le cuxna poi zvati le pagbu cu stali
@@ -2741,7 +2756,9 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
   #   .i le papri cu vimcu le pixra be ri ca lo nu ri cliva lo jibni poi zmadu to `SCREENS_KEPT` toi
   #   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
   view.watcher_near = intersections(proc(entries: JsObject) =
-    if IS_DRAW_PENDING: return
+    if IS_DRAW_PENDING:
+      view.is_watch_missed = true
+      return
     var units: seq[int]
     for entry in entries.to(seq[JsObject]):
       if not entry.isIntersecting.to(bool): continue
@@ -2751,7 +2768,9 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
       units.add u
     if units.len > 0: view.shownUnits(units), cstring($(100 * SCREENS_LOADED) & "% 0px"))
   view.watcher_far = intersections(proc(entries: JsObject) =
-    if IS_DRAW_PENDING: return
+    if IS_DRAW_PENDING:
+      view.is_watch_missed = true
+      return
     var is_changed = false
     for entry in entries.to(seq[JsObject]):
       if entry.isIntersecting.to(bool) or view.is_whole: continue
@@ -3390,6 +3409,7 @@ proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
     drawn_units.add u
   view.shownUnits(drawn_units)
   model.drawnAround(keep)
+  view.rewatched
   true
 
 
