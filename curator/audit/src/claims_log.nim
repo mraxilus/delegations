@@ -1,66 +1,86 @@
 ## Store each scored claim of each reflection, as text format of `claims.proto`, where role writes.
 ##   Claim is row of table of claims of `## Reflection` block of current model turn
-##     (`rowsReflection`): first table with column `Predicted`, and each table of judgements or
-##     estimates whose header holds its form whole (`isFormedReflection`). Its cell quotes claim
-##     of block call took (`isQuoting`); `No prediction`, cell quoting no claim, and cell under
-##     `State` that no marker opens give none (#964). Reflection counts wherever it stands in
-##     turn, below sign-off too, since its marks hold there.
-##   Claim takes latest call before reflection whose block holds it, of kind line `**Subagent:**`
-##     of reflection names, else of any kind, so claim of block of critic takes call of critic.
-##   Kind is `subagent_type` of call, and effort is input `effort`, else `effort:` of its template
-##     (`readEfforts`); model stays empty, as `D1 b` of #1025 rules, since harness keeps name of
-##     model out of each file it pushes.
-##   State is marker opening cell under `State`. Confidence is what row of table of block states,
-##     `%` of judgement or 90% of estimate (7200557915), else percentage of cell under
-##     `Confidence` or `%` of reflection, since bullet states none apart. Tokens and cost are value
-##     right before ` tokens` and value at `$` of line `**Subagent:**` and lines that continue it,
-##     as cell reads each (`figuresLine`); line that gives no value, or two of either, gives zero.
-##     Hook refuses such line `**Subagent:**`, and passes reflection with no such line, and line
-##     `**Critic:**` that call of critic reads where line `**Subagent:**` does not name it, so
-##     their zero stays (choice).
-##   Estimate takes percentiles and unit of its cells (`estimateCells`), and outcome of value
-##     that opens its cell under `Result` (`outcomeResult`). Number of bullet, whose percentiles
-##     end it, takes last three numbers of its text, unit its text names (`unitText`), and value
-##     that opens its cell under `Result`, bare in that unit or marked in it (`outcomeBullets`),
-##     which hook reads too; so one claim in either form gives same row but its text.
-##   Cause is cell under `Cause` of row, which hook asks of miss and of hit at 60% or less
-##     (#1216); placeholder (`isPlaceholderCause`) and table with no such column give none.
-##     Refused row keeps its first write, as its key holds no cause, so cause that reply alone
-##     adds reaches no log.
+##       (`rowsReflection`).
+##     Tables of claims are these:
+##       First table with column `Predicted`.
+##       Each table of judgements or estimates whose header holds its form whole
+##           (`isFormedReflection`).
+##     Cell of row quotes claim of block call took (`isQuoting`).
+##     `No prediction`, cell quoting no claim, and cell under `State` that no marker opens give none
+##         (#964).
+##     Reflection counts wherever it stands in turn, below sign-off too, since its marks hold there.
+##   Claim takes latest call of named kind before reflection whose block holds it, else of any kind.
+##     Line `**Subagent:**` of reflection names kind.
+##     So claim of block of critic takes call of critic.
+##   Kind is `subagent_type` of call.
+##   Effort is input `effort`, else `effort:` of its template (`readEfforts`).
+##   Model stays empty, as `D1 b` of #1025 rules.
+##     Harness keeps name of model out of each file it pushes.
+##   State is marker opening cell under `State`.
+##   Confidence is what row of table of block states, `%` of judgement or 90% of estimate
+##       (7200557915).
+##     Else it is percentage of cell under `Confidence` or `%` of reflection.
+##       Bullet states none apart.
+##   Tokens and cost are value right before ` tokens` and value at `$` of line `**Subagent:**`.
+##     Lines that continue it count too, as cell reads each (`figuresLine`).
+##     Line that gives no value, or two of either, gives zero.
+##   Hook refuses such line `**Subagent:**`.
+##     It passes reflection with no such line.
+##     It passes line `**Critic:**` that call of critic reads where line `**Subagent:**` does not
+##         name it.
+##     So their zero stays (choice).
+##   Estimate takes percentiles and unit of its cells (`estimateCells`).
+##     It takes outcome of value that opens its cell under `Result` (`outcomeResult`).
+##   Number of bullet, whose percentiles end it, takes these:
+##     Last three numbers of its text.
+##     Unit its text names (`unitText`).
+##     Value that opens its cell under `Result`, bare in that unit or marked in it
+##         (`outcomeBullets`).
+##       Hook reads that value too.
+##   So one claim in either form gives same row but its text.
+##   Cause is cell under `Cause` of row, which hook asks of miss and of hit at 60% or less (#1216).
+##     Placeholder (`isPlaceholderCause`) and table with no such column give none.
+##     Refused row keeps its first write, as its key holds no cause.
+##       So cause that reply alone adds reaches no log.
 ##   Date, delegate and address come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
 ##   Key is delegate, id of call, number or position of claim in its block, and state:
 ##     reflection written again adds no row, and later mark of claim that waits adds one
 ##     (`keysIn`).
-##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names; other
-##     checkout writes file outside tree, with project `curator`, since root curator alone keeps
-##     checkout outside grammar. `moveClaims` empties that file into log of root branch alone;
-##     on other branch, `claimsMoved` counts rows that wait, and gives code 1 only where some do.
+##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names.
+##   Other checkout writes file outside tree, with project `curator`.
+##     Root curator alone keeps checkout outside grammar.
+##   `moveClaims` empties that file into log of root branch alone.
+##     On other branch, `claimsMoved` counts rows that wait, and gives code 1 only where some do.
 ##   `stop` then commits log of branch alone, by its path, so next push carries rows with no turn
-##     spent; detached checkout, branch outside grammar, merge, rebase, cherry-pick and revert
-##     commit nothing (`commitClaims`, `D1 a` of #1059).
-##   Text format is written here, one row to line, as exception to CONTRIBUTOR.md, Data, that
-##     Architect ruled on #989 (comment 7053329096); suite reads it back through `protoc`, which
-##     refuses misspelt field.
+##       spent.
+##   Nothing is committed in these cases (`commitClaims`, `D1 a` of #1059):
+##     Detached checkout, branch outside grammar, merge, rebase, cherry-pick and revert.
+##   Text format is written here, one row to line, as exception to CONTRIBUTOR.md, Data.
+##     Architect ruled that exception on #989 (comment 7053329096).
+##     Suite reads it back through `protoc`, which refuses misspelt field.
 ##   Text format is read here too, by `claimLine`, as `D1 a` of #964 rules (comment 7189788889):
 ##     each field by name, each escape of `quotedText` undone, and unknown field refused.
 ##   Prior of rows rolled out of log is one line, which roll writes at head of log (`linePrior`,
-##     #1049). Merge by `union` can put rows before it, or join two rolls into two priors, so reader
-##     reads each prior wherever it stands: log reads as prior whose keys hold keys of each other,
-##     and refuses log where none does (`logText`).
-##   Each key counts once, in prior that names it, else in its first row (`claimsCounted`), so row
-##     that merge or replay of `stop` brings back after roll counts once.
+##       #1049).
+##     Merge by `union` can put rows before it, or join two rolls into two priors.
+##     So reader reads each prior wherever it stands.
+##     Log reads as prior whose keys hold keys of each other, and refuses log where none does
+##         (`logText`).
+##   Each key counts once, in prior that names it, else in its first row (`claimsCounted`).
+##     So row that merge or replay of `stop` brings back after roll counts once.
 ##
 ##   Rejected: bytes through `protobuf_serialization`, then text through `protoc --decode`, as
-##     Data asks: first dependency of audit and `protoc` at each stop of each delegate, and row
-##     of 14 lines, which `union` joins into one block that `protoc` refuses.
-##   Rejected: tokens summed from transcript of subagent: cost would need price of each model in
-##     code, and reflection states both.
-##   Rejected: unit read from text of estimate, which design gives its cells (7194411522); so
-##     `Number` holds unit, under new number.
+##       Data asks.
+##     That is first dependency of audit, and `protoc` at each stop of each delegate.
+##     Row then spans 14 lines, which `union` joins into one block that `protoc` refuses.
+##   Rejected: tokens summed from transcript of subagent.
+##     Cost would need price of each model in code, and reflection states both.
+##   Rejected: unit read from text of estimate, which design gives its cells (7194411522).
+##     So `Number` holds unit, under new number.
 ##   Cost: one claim in blocks of several calls of one kind takes latest such call alone.
 ##   Cost: rows waiting outside tree are lost where machine ends before `moveClaims` runs.
-##   Cost: number of bullet quoted in table of estimates takes no confidence, since neither its
-##     block nor row states one apart, so it takes no score.
+##   Cost: number of bullet quoted in table of estimates takes no confidence.
+##     Neither its block nor row states one apart, so it takes no score.
 
 {.experimental: "strictFuncs".}
 
@@ -109,8 +129,8 @@ type  #  TODO: Document.
     cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
 
   Tally* = object
-    ## Define tally of prior: sums of rolled rows whose model, effort, project, kind, marker, band
-    ##   and doubt agree, as message `Tally` of `claims.proto`.
+    ## Define tally of prior, as message `Tally` of `claims.proto`.
+    ##   It sums rolled rows whose model, effort, project, kind, marker, band and doubt agree.
     model*: string  ## Name model of call of each row.
     effort*: string  ## Name effort of call of each row.
     project*: string  ## Name role string of branch that wrote each row.
@@ -129,8 +149,8 @@ type  #  TODO: Document.
       ## Tell whether each row is doubted claim of its call: its one lowest figure (#1191).
 
   Prior* = object
-    ## Define prior at head of log: tallies of rows rolled out of it (#1049); no field names branch,
-    ##   so two rolls of same rows write same line.
+    ## Define prior at head of log: tallies of rows rolled out of it (#1049).
+    ##   No field names branch, so two rolls of same rows write same line.
     date_first*: string  ## Name earliest day of row rolled, as `2026-11-20`.
     date_last*: string  ## Name latest day of row rolled.
     keys*: seq[uint64]  ## List hash of key of each row rolled (`hashKey`), ascending, each once.
@@ -148,8 +168,8 @@ type  #  TODO: Document.
 const  #  TODO: Document.
   FILE_LOG* = "claims.txtpb"  ## Name log of each project, beside its record (#964).
   PATH_LOG_CURATOR* = CURATOR & "/audit/" & FILE_LOG
-    ## Name log of root branch of curator: `checkLayout` takes only index directly under `curator/`,
-    ##   so record of checker holds it.
+    ## Name log of root branch of curator.
+    ##   `checkLayout` takes only index directly under `curator/`, so record of checker holds it.
   KEY_CLAIMS* = "KOCH_CLAIMS_DIR"
     ## Name environment variable overriding folder of rows outside tree.
   DIRECTORY_CLAIMS* = ".cache/koch/claims"
@@ -205,8 +225,8 @@ const  #  TODO: Document.
 
 
 func numbersIn*(text: string): seq[float] =
-  ## Read each number of text, in order: digits, each group of three after comma, then decimal
-  ##   part; mark before, as `$`, and comma or full stop after stay out, so `$1.10,` reads 1.1.
+  ## Read each number of text, in order: digits, each group of three after comma, then decimal part.
+  ##   Mark before, as `$`, and comma or full stop after stay out, so `$1.10,` reads 1.1.
   ##   Digit after digit or point opens no number, so `1.75.0` reads 1.75 alone.
   var i = 0
   while i < text.len:
@@ -257,8 +277,10 @@ func callTaken(
   row: RowReflection,
   named: string
 ): Option[int] =
-  ## Read index of latest call before reflection whose block holds claim row quotes
-  ##   (`isQuoting`), of kind named, else of any kind; none where no call took block holding it.
+  ## Read index of latest call before reflection whose block holds claim row quotes.
+  ##   Latest of kind named wins, else latest of any kind.
+  ##   Quote is read by `isQuoting`.
+  ##   Index is none where no call took block holding it.
   ##   Forecasts are claims of block each call took, by index of call.
   for k in countdown(subagents.calls.high, 0):
     let call = subagents.calls[k]
@@ -269,11 +291,13 @@ func callTaken(
 
 
 func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
-  ## Read number of claim that row of reflection quotes: percentiles and unit of cells of
-  ##   estimate, with outcome of value of its result (`outcomeResult`); else, for bullet that
-  ##   percentiles end, last three numbers of its text, unit its text names (`unitText`), and
-  ##   value its result opens with, bare in that unit or marked in it; none for judgement, or
-  ##   bullet whose text holds fewer numbers.
+  ## Read number of claim that row of reflection quotes.
+  ##   For estimate, it is percentiles and unit of cells, with outcome of value of its result
+  ##       (`outcomeResult`).
+  ##   For bullet that percentiles end, it is last three numbers of its text and unit its text
+  ##       names (`unitText`).
+  ##     Outcome is value its result opens with, bare in that unit or marked in it.
+  ##   It is none for judgement, or bullet whose text holds fewer numbers.
   if forecast.estimate.isSome:
     let estimate = forecast.estimate.get
     return some(Number(low: estimate.low, median: estimate.median, high: estimate.high,
@@ -292,9 +316,10 @@ func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
 func claimsTurn*(
   subagents: Subagents; kinds: openArray[string]; efforts: Table[string, string]; project: string
 ): seq[Claim] =
-  ## Read claim of each row of each reflection of current model turn that quotes claim of block
-  ##   call took, and whose cell under `State` opens with marker, in order of reflections and
-  ##   rows, each of project.
+  ## Read claim of each row of each reflection of current model turn, each of project.
+  ##   Row is read only where it quotes claim of block call took, and its cell under `State`
+  ##       opens with marker.
+  ##   Claims come in order of reflections and rows.
   let
     current = subagents.turns - 1
     taken = subagents.blocksTaken(kinds)
@@ -337,8 +362,8 @@ func claimsTurn*(
 
 
 func quotedText(s: string): string =
-  ## Write string as text format quotes it: `\`, `"` and each control character escaped, and
-  ##   UTF-8 as it is, which text format reads.
+  ## Write string as text format quotes it: `\`, `"` and each control character escaped.
+  ##   UTF-8 stays as it is, which text format reads.
   result = "\""
   for ch in s:
     case ch
@@ -389,25 +414,28 @@ func lineClaim*(claim: Claim): string =
 
 
 func claimMarked*(key: string): string =
-  ## Read claim and marker key names: key without its state, as `d/c/1/MARKER_RESOLVER` for
-  ##   `d/c/1/STATE_HIT/MARKER_RESOLVER`; whole key where it holds no state. So rows that mark one
-  ##   claim, in roll (`claims_prior.nim`) and rank of doubt (`claims_scores.nim`), share it.
+  ## Read claim and marker key names: key without its state.
+  ##   Key `d/c/1/STATE_HIT/MARKER_RESOLVER` gives `d/c/1/MARKER_RESOLVER`.
+  ##   Whole key stands where it holds no state.
+  ##   So rows that mark one claim, in roll (`claims_prior.nim`) and rank of doubt
+  ##       (`claims_scores.nim`), share it.
   let parts = key.split(MARK_KEY)
   if parts.len <= PART_STATE: return key
   (parts[0 ..< PART_STATE] & parts[PART_STATE + 1 .. ^1]).join($MARK_KEY)
 
 
 func hashKey*(key: string): uint64 =
-  ## Digest key of row by FNV-1a of 64 bits, as prior names each row it holds (#1049): each byte
-  ##   joins by xor, then meets prime of FNV, modulo `2^64`.
+  ## Digest key of row by FNV-1a of 64 bits, as prior names each row it holds (#1049).
+  ##   Each byte joins by xor, then meets prime of FNV, modulo `2^64`.
   ##   Collision makes row prior holds of new one; expected chance about `n² / 2^65` for `n` keys.
   result = OFFSET_FNV
   for ch in key: result = (result xor uint64(ord(ch))) * PRIME_FNV
 
 
 func lineTally(tally: Tally): string =
-  ## Write tally as block `tallies` of line of prior, fields in order of their numbers, each partial
-  ##   of sum as one value; empty string and zero stay out, as `lineClaim` leaves them.
+  ## Write tally as block `tallies` of line of prior, fields in order of their numbers.
+  ##   Each partial of sum is one value.
+  ##   Empty string and zero stay out, as `lineClaim` leaves them.
   var fields: seq[string]
   template put(name, value: string) =
     ## Add field of name and its value, as text format writes it.
@@ -482,11 +510,15 @@ func valueName[E: enum](names: array[E, string], value: string): E =
 
 
 func fieldsLine(line, opening, nested: string): seq[tuple[block_at: int, name, value: string]] =
-  ## Read each field of one line of text format that opens with opening, in order, each with index
-  ##   from 0 of block `nested` that holds it, or -1 outside each; each block opens with field of
-  ##   empty name. `ValueError` for line that opens or closes otherwise, ends inside field, opens
-  ##   block of other field or block in block, names field with no colon, or holds text after its
-  ##   closing brace.
+  ## Read each field of one line of text format that opens with opening, in order.
+  ##   Each comes with index from 0 of block `nested` that holds it, or -1 outside each.
+  ##   Each block opens with field of empty name.
+  ##   Raise `ValueError` for line that does one of these:
+  ##     Opens or closes otherwise.
+  ##     Ends inside field.
+  ##     Opens block of other field, or block in block.
+  ##     Names field with no colon.
+  ##     Holds text after its closing brace.
   if not (line.startsWith(opening) and line.endsWith(CLOSING_ROW)):
     raise newException(ValueError, &"Line of log opens or closes in no known way; got `{line}`.")
   var
@@ -524,8 +556,8 @@ func fieldsLine(line, opening, nested: string): seq[tuple[block_at: int, name, v
 
 
 func claimLine*(line: string): Claim =
-  ## Read claim of one row that `lineClaim` writes, each field by its name; `ValueError` for row
-  ##   that `fieldsLine` refuses, or that holds unknown field or value.
+  ## Read claim of one row that `lineClaim` writes, each field by its name.
+  ##   `ValueError` for row that `fieldsLine` refuses, or that holds unknown field or value.
   for (block_at, name, value) in line.fieldsLine(OPENING_ROW, FIELD_NUMBER):
     if block_at >= 0:
       case name
@@ -559,8 +591,8 @@ func claimLine*(line: string): Claim =
 
 
 func priorLine*(line: string): Prior =
-  ## Read prior of line that `linePrior` writes, each field by its name; `ValueError` for line that
-  ##   `fieldsLine` refuses, or that holds unknown field or value.
+  ## Read prior of line that `linePrior` writes, each field by its name.
+  ##   `ValueError` for line that `fieldsLine` refuses, or that holds unknown field or value.
   var tallies: seq[Tally]
   for (block_at, name, value) in line.fieldsLine(OPENING_PRIOR, FIELD_TALLIES):
     if block_at >= 0:
@@ -595,9 +627,11 @@ func priorLine*(line: string): Prior =
 
 
 func logText*(text: string): Log =
-  ## Read prior and claim of each row of log text, in order; blank line and comment line, as header
-  ##   of log, read as none. Prior reads wherever it stands, and log of several priors reads as one
-  ##   whose keys hold keys of each other, as `union` joins two rolls of rows one of other.
+  ## Read prior and claim of each row of log text, in order.
+  ##   Blank line and comment line, as header of log, read as none.
+  ##   Prior reads wherever it stands.
+  ##   Log of several priors reads as one whose keys hold keys of each other.
+  ##     That is as `union` joins two rolls of rows one of other.
   ##   `ValueError` where no prior holds keys of each other, and for two priors of same keys and
   ##   other tallies.
   var priors: seq[Prior]
@@ -620,8 +654,9 @@ func logText*(text: string): Log =
 
 
 func claimsCounted*(log: Log): seq[Claim] =
-  ## Read claims of rows of log that count, in order: each key once, in prior that names it
-  ##   (`hashKey`), else in its first row; row of no key counts each time, since prior names none.
+  ## Read claims of rows of log that count, in order.
+  ##   Each key counts once, in prior that names it (`hashKey`), else in its first row.
+  ##   Row of no key counts each time, since prior names none.
   var seen = (if log.prior.isSome: log.prior.get.keys.toHashSet else: initHashSet[uint64]())
   for claim in log.claims:
     if claim.key.len > 0:
@@ -654,8 +689,9 @@ func keysIn*(text: string): HashSet[string] =
 
 
 func pathLog*(branch: string): string =
-  ## Read path from root of log branch writes rows to; empty where branch is outside grammar, as
-  ##   checkout of root curator, which keeps `main` detached, is.
+  ## Read path from root of log branch writes rows to.
+  ##   Path is empty where branch is outside grammar.
+  ##     Checkout of root curator, which keeps `main` detached, is such.
   let parsed = branch.parseBranch
   if parsed.isNone: return ""
   case parsed.get.role
@@ -664,15 +700,16 @@ func pathLog*(branch: string): string =
 
 
 func projectBranch*(branch: string): string =
-  ## Read project rows of branch belong to: role string of branch inside grammar, else `curator`,
-  ##   since root curator alone keeps checkout outside it (CURATOR.md, Branch and commits).
+  ## Read project rows of branch belong to: role string of branch inside grammar, else `curator`.
+  ##   Root curator alone keeps checkout outside grammar (CURATOR.md, Branch and commits).
   let parsed = branch.parseBranch
   if parsed.isSome: parsed.get.nameRole else: CURATOR
 
 
 proc logsTree*(root: string): seq[Log] =
-  ## Read each log of claims that tree holds, in order of its path (`listPaths`), so figures join
-  ##   log of each project (#964), and sum prior of each into one prior of repository (#1049).
+  ## Read each log of claims that tree holds, in order of its path (`listPaths`).
+  ##   So figures join log of each project (#964).
+  ##   They sum prior of each into one prior of repository (#1049).
   for path in root.listPaths:
     if path.extractFilename == FILE_LOG: result.add readFile(root / path).logText
 
@@ -691,8 +728,8 @@ proc pathWaiting*(): string =
 
 
 proc writeLines(path, text: string) =
-  ## Add lines of text to end of file at path, opening it with `HEADER_LOG` where it is new;
-  ##   whole file goes to path at once, through file beside it.
+  ## Add lines of text to end of file at path, opening it with `HEADER_LOG` where it is new.
+  ##   Whole file goes to path at once, through file beside it.
   var before = (if fileExists(path): readFile(path) else: HEADER_LOG)
   if before.len > 0 and not before.endsWith("\n"): before.add "\n"
   createDir(path.parentDir)
@@ -702,8 +739,9 @@ proc writeLines(path, text: string) =
 
 
 proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int =
-  ## Add each claim whose key neither log of branch nor file `waiting` holds to log of branch, else
-  ##   to `waiting`; count claims written.
+  ## Add each claim whose key neither log of branch nor file `waiting` holds to log of branch.
+  ##   Else add it to `waiting`.
+  ##   Count claims written.
   let
     relative = branch.pathLog
     path = (if relative.len > 0: root / relative else: waiting)
@@ -721,10 +759,11 @@ proc appendClaims*(root, branch, waiting: string; claims: openArray[Claim]): int
 
 
 proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string] =
-  ## Move each row of file `waiting` whose key log of branch lacks into that log, then remove
-  ##   `waiting`; count rows moved, with path of log from root. Only root branch of curator takes
-  ##   them, since their project is `curator`; path is empty for each other branch, and `waiting`
-  ##   then stays.
+  ## Move each row of file `waiting` whose key log of branch lacks into that log.
+  ##   Then remove `waiting`.
+  ##   Count rows moved, with path of log from root.
+  ##   Only root branch of curator takes them, since their project is `curator`.
+  ##   Path is empty for each other branch, and `waiting` then stays.
   let parsed = branch.parseBranch
   if parsed.isNone or parsed.get.role != Role.Curator: return
   result.path = PATH_LOG_CURATOR
@@ -744,11 +783,13 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
 
 
 proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string] =
-  ## Move rows waiting outside tree into log of root branch of curator (`moveClaims`), and say
-  ##   what moved; other branch takes none, so its line counts rows that wait in `waiting`, and
-  ##   code is 1 only where some do (#1117).
-  ##   Line names file that `claims` reads alone: stop writes with branch of root checkout,
-  ##     which can differ from checkout that runs `claims`.
+  ## Move rows waiting outside tree into log of root branch of curator (`moveClaims`).
+  ##   Say what moved.
+  ##   Other branch takes none, so its line counts rows that wait in `waiting`.
+  ##     Code is 1 only where some do (#1117).
+  ##   Line names file that `claims` reads alone.
+  ##     Stop writes with branch of root checkout, which can differ from checkout that runs
+  ##         `claims`.
   let (moved, path) = moveClaims(root, branch, waiting)
   if path.len > 0: return (0, $moved & " row(s) moved to `" & path & "`.")
   let rows = (if fileExists(waiting): readFile(waiting).rowsLog else: 0)
@@ -758,9 +799,10 @@ proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string]
 
 
 proc logStop*(root, branch, waiting: string; subagents: Subagents): int =
-  ## Add claims of current model turn to log of branch, else to `waiting`, as `stop` does at each
-  ##   stop; count claims written, or -1 where read or write fails. Error goes to stderr, so log
-  ##   that cannot be written refuses no turn.
+  ## Add claims of current model turn to log of branch, as `stop` does at each stop.
+  ##   Else add them to `waiting`.
+  ##   Count claims written, or -1 where read or write fails.
+  ##   Error goes to stderr, so log that cannot be written refuses no turn.
   try:
     appendClaims(
       root, branch, waiting,
@@ -779,8 +821,8 @@ func phraseKinds(kinds: openArray[string]): string =
 
 
 func messageClaims(path: string, kinds: openArray[string]): (string, string) =
-  ## Render subject and body of commit of log at path that adds rows of kinds; scope is folder
-  ##   holding log, as `audit` for log of root branch of curator.
+  ## Render subject and body of commit of log at path that adds rows of kinds.
+  ##   Scope is folder holding log, as `audit` for log of root branch of curator.
   ##   Subject wider than `SUBJECT_MAX` names subagents, since commit hook refuses it otherwise.
   let
     opening = &"chore({path.parentDir.extractFilename}): log the claims of the "
@@ -797,23 +839,25 @@ proc isOperationGit(root: string): bool =
 
 
 proc commitClaims*(root, branch: string): bool =
-  ## Commit log of claims of branch alone, by its path, where it holds rows that `HEAD` lacks and
-  ##   lost none of its rows; true where commit lands, as `D1 a` of #1059 rules.
-  ##   Branch outside grammar or detached checkout commits nothing, since `pathLog` gives none,
-  ##     and neither does merge, cherry-pick, revert or rebase in progress: rows wait in tree.
+  ## Commit log of claims of branch alone, by its path, where it holds rows that `HEAD` lacks.
+  ##   It commits only where log lost none of its rows.
+  ##   Result is true where commit lands, as `D1 a` of #1059 rules.
+  ##   Branch outside grammar or detached checkout commits nothing, since `pathLog` gives none.
+  ##     Neither does merge, cherry-pick, revert or rebase in progress: rows wait in tree.
   ##   Change staged for other path stays staged, since commit takes path alone (`--only`).
   ##   Commit hook reads message as any other, and commit stays local, so next push carries it.
   ##   Log that lost row commits nothing, since hand that removed it decides its commit. Log waits
 ##     too while last commit is `test`, so its `fix` comes right after it.
-  ##   Failure of git commits nothing and raises nothing, so log that cannot commit refuses no
-  ##     turn; error goes to stderr, and log that hook staged is unstaged again, so index stays.
+  ##   Failure of git commits nothing and raises nothing, so log that cannot commit refuses no turn.
+  ##     Error goes to stderr, and log that hook staged is unstaged again, so index stays.
   let relative = branch.pathLog
   if relative.len == 0 or not fileExists(root / relative): return false
   var is_added = false  # Hook staged log itself, so refused commit unstages it again.
   try:
     if root.isOperationGit: return false
     # Commit right after `test` waits, since its `fix` must follow it (CONTRIBUTOR.md, Tests
-    #   are paramount); first stop after fix commits rows.
+    #     are paramount).
+    #   First stop after fix commits rows.
     let last = fieldsGit(root, ["log", "-1", "--format=%s"]).join.strip.parseSubject
     if last.isSome and last.get.kind == "test": return false
     let

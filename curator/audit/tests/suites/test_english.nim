@@ -96,8 +96,8 @@ suite "Article VI.8":
 
 
   test "word that glossary of project defines passes there, in each form (#1149)":
-    # Ruling of #1149: glossary of `dance_ontology` defines `Mend`, so its own files and posts
-    #   keep that word, and each other word of table still takes finding.
+    # Ruling of #1149: glossary of `dance_ontology` defines `Mend`.
+    #   So its own files and posts keep that word, and each other word of table still takes finding.
     const record = "contributor/sincopa/dance_ontology/PROVENANCE.md"
     for text in ["The Mend of card C01 holds.", "The mended drawing holds.", "Two mends wait."]:
       check checkEnglish(record, text).len == 1
@@ -131,7 +131,9 @@ suite "Article VI.8":
 
   test "every root Markdown document but licence is governed, entry file among them":
     # Record holds that `PATHS_ENGLISH` lists each one, and root document it leaves out passes
-    #   unread; entry file would, though each harness reads it first. Domain: `FILES_ROOT`.
+    #     unread.
+    #   Entry file would, though each harness reads it first.
+    #   Domain: `FILES_ROOT`.
     for path in FILES_ROOT:
       if path.endsWith(".md"): check path.isGoverned == (path != "LICENSE.md")
     check isGoverned("AGENTS.md")  # entry file
@@ -160,8 +162,9 @@ suite "Article VI.8":
 
 
   test "charter text that other repositories copy is governed whole, below its directory too":
-    # Case: core and styles of portable charter reach copy whole, and no check of copy reads them,
-    #   as Architect ruled on D3 of #1238. Domain: each Markdown file below `DIRECTORIES_CHARTER`.
+    # Case: core and styles of portable charter reach copy whole, and no check of copy reads them.
+    #   Architect ruled so on D3 of #1238.
+    #   Domain: each Markdown file below `DIRECTORIES_CHARTER`.
     check isGoverned("curator/portable_charter/PORTABLE_CHARTER.md")
     check isGoverned("curator/portable_charter/styles/STYLE_NIM.md")
     check isGoverned("curator/portable_charter/styles/STYLE_GO.md")  # no such style today
@@ -179,9 +182,11 @@ suite "Article VI.8":
 
 
   test "record of project keeping its own prose is read by no rule of English":
-    # Case: records of `lojban_parser` move to lojban, by ruling `D4 a` of #818; lojban closes no
-    #   sentence with stop, so its paragraph reads as one sentence past `WORDS_SENTENCE`. Domain:
-    #   each record of listed project, each of project list leaves out in same domain, its index.
+    # Case: records of `lojban_parser` move to lojban, by ruling `D4 a` of #818.
+    #   Lojban closes no sentence with stop, so its paragraph reads as one sentence past
+    #       `WORDS_SENTENCE`.
+    #   Domain: each record of listed project, each of project list leaves out in same domain, its
+    #       index.
     check findingsEnglish("x.md", PROSE_LOJBAN).mapIt(it.brief) == @[
       "sentence must hold at most 25 words (ASD-STE100); got " &
         "`mi klama le zarci .i do klama le ...`; help: split it",

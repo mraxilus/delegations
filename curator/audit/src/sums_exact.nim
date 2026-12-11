@@ -1,29 +1,34 @@
 ## Add floats exactly, and round sum once to nearest float, as tallies of claims sum (#1049).
-##   Sum of finite values is one integer in units of least float, `2^-1074`: 53 bits of each value
-##     shift into limbs of 32 bits (`LIMBS_SUM`), so each adds exactly, and sum takes no order; sum
-##     of two parts added equals sum of whole, to last bit.
+##   Sum of finite values is one integer in units of least float, `2^-1074`.
+##     53 bits of each value shift into limbs of 32 bits (`LIMBS_SUM`).
+##     So each adds exactly, and sum takes no order.
+##     Sum of two parts added equals sum of whole, to last bit.
 ##   Policy for each value of float (Article IV.8):
-##     Finite values: exact sum rounds once, to nearest float, half to even, as `math.fsum` and IEEE
-##       754 round; sum at or past `2^1024 − 2^970` rounds to infinity of its sign, as IEEE 754
-##       rounds value past largest float;
-##     NaN, or infinity of each sign, gives NaN; infinity of one sign gives itself, whatever finite
-##       values stand beside it;
+##     Finite values: exact sum rounds once, to nearest float, half to even, as `math.fsum` and
+##         IEEE 754 round.
+##       Sum at or past `2^1024 − 2^970` rounds to infinity of its sign, as IEEE 754 rounds value
+##           past largest float.
+##     NaN, or infinity of each sign, gives NaN.
+##     Infinity of one sign gives itself, whatever finite values stand beside it.
 ##     Exact zero gives `0.0`, as `math.fsum` gives, `-0.0` among values too.
-##   Partials of sum, which prior writes, are canonical: nearest float of what remains, from whole
-##     sum down, smallest first, and largest float for each part past range (`partials`). So sums
-##     of same value write same partials, whatever order their values came in.
+##   Partials of sum, which prior writes, are canonical (`partials`).
+##     They are nearest float of what remains, from whole sum down, smallest first.
+##     Each part past range is largest float.
+##     So sums of same value write same partials, whatever order their values came in.
 ##
 ##   Rejected: raise of `math.fsum` at `-inf + inf` and at overflow of running sum, as for
-##     `[1e308, 1e308, -1e308]`: figures would fail where sum has value, and sum would take order.
-##   Rejected: partials of Shewchuk (1997), as `msum` of `math.fsum` keeps: two partials past range
-##     sum to infinity, whose error is NaN.
-##   Cost: each sum holds `LIMBS_SUM` limbs, 544 bytes, where partials of `math.fsum` hold few; each
-##     value added touches three limbs and their carry, and each rounding walks each limb.
-##   Cost: last limb is signed, so limbs hold exact sum of fewer than `2^100` largest floats;
-##     intended bound, past count any log reaches.
-##   Cost: `koch figures kind,effort,project,model` takes 0.024 to 0.027 s, where it took 0.023 to
-##     0.024 s with partials of Shewchuk; mean of 5 runs of release build, taken twice, on 4 x86_64
-##     cores, 2026-11-27, with same output to last character.
+##       `[1e308, 1e308, -1e308]`.
+##     Figures would fail where sum has value, and sum would take order.
+##   Rejected: partials of Shewchuk (1997), as `msum` of `math.fsum` keeps.
+##     Two partials past range sum to infinity, whose error is NaN.
+##   Cost: each sum holds `LIMBS_SUM` limbs, 544 bytes, where partials of `math.fsum` hold few.
+##     Each value added touches three limbs and their carry, and each rounding walks each limb.
+##   Cost: last limb is signed, so limbs hold exact sum of fewer than `2^100` largest floats.
+##     Intended bound, past count any log reaches.
+##   Cost: `koch figures kind,effort,project,model` takes 0.024 to 0.027 s.
+##     It took 0.023 to 0.024 s with partials of Shewchuk.
+##     Mean of 5 runs of release build, taken twice, on 4 x86_64 cores, 2026-11-27.
+##     Both gave same output, to last character.
 
 {.experimental: "strictFuncs".}
 
@@ -32,8 +37,9 @@ import std/[algorithm, bitops, math, sequtils]
 
 const  #  TODO: Document.
   LIMBS_SUM = 68
-    ## Count limbs of integer of sum: lead bit of largest float stands at `BIT_TOP`, in limb 65, so
-    ##   limbs 66 and signed 67 hold carry.
+    ## Count limbs of integer of sum.
+    ##   Lead bit of largest float stands at `BIT_TOP`, in limb 65.
+    ##   So limbs 66 and signed 67 hold carry.
   BITS_LIMB = 32  ## Count bits of each limb but last.
   MASK_LIMB = (1'u64 shl BITS_LIMB) - 1  ## Select bits of one limb.
   BITS_MANTISSA = 53  ## Count bits of mantissa of float, lead bit counted.
@@ -57,16 +63,17 @@ type  #  TODO: Document.
     Nan  ## Mark sum that added NaN, or infinity of each sign.
 
   SumExact* = object
-    ## Define exact sum of floats: integer of finite values in units of `2^-1074`, and special
-    ##   value apart; limbs hold zero where special value stands, so equal sums compare equal.
+    ## Define exact sum of floats: integer of finite values in units of `2^-1074`.
+    ##   It holds special value apart.
+    ##   Limbs hold zero where special value stands, so equal sums compare equal.
     limbs: array[LIMBS_SUM, int64]
       ## Hold bits `32k` to `32k + 31` in limb `k`, each limb but last in `0 ..< 2^32`, last signed.
     special: Special  ## Mark what non-finite values added sum to.
 
 
 func carried(limbs: var array[LIMBS_SUM, int64], start, stop: int) =
-  ## Carry each limb from start into next, through stop and on while carry stays, so each limb but
-  ##   last lies in `0 ..< 2^32`.
+  ## Carry each limb from start into next, through stop and on while carry stays.
+  ##   So each limb but last lies in `0 ..< 2^32`.
   for i in start ..< LIMBS_SUM - 1:
     let carry = ashr(limbs[i], BITS_LIMB)
     limbs[i] = limbs[i] and int64(MASK_LIMB)
@@ -81,8 +88,9 @@ func joined(sum: var SumExact, special: Special) =
 
 
 func add*(sum: var SumExact, value: float) =
-  ## Add value to exact sum: 53 bits of finite value at its exponent, from `2^-1074`, or its special
-  ##   value; zero of each sign adds none.
+  ## Add value to exact sum: 53 bits of finite value at its exponent, from `2^-1074`.
+  ##   Value that is not finite adds its special value.
+  ##   Zero of each sign adds none.
   case value.classify
   of fcNan: sum.joined Special.Nan
   of fcInf: sum.joined Special.Infinity
@@ -135,8 +143,9 @@ func powerTwo(exponent: int): float =
 
 
 func toFloat*(sum: SumExact): float =
-  ## Round exact sum once, to nearest float, half to even, as policy of header gives it: 53 bits
-  ##   from lead bit of integer, then bit below them, and any bit below that one, for tie.
+  ## Round exact sum once, to nearest float, half to even, as policy of header gives it.
+  ##   Rounding reads 53 bits from lead bit of integer, then bit below them.
+  ##   For tie, it reads any bit below that one.
   case sum.special
   of Special.Nan: return NaN
   of Special.Infinity: return Inf
@@ -170,8 +179,8 @@ func toFloat*(sum: SumExact): float =
       if mantissa == 1'u64 shl BITS_MANTISSA:
         mantissa = mantissa shr 1
         inc at
-    # Product past range, as `2^52 × 2^972` where rounding carries past `BIT_TOP`, is infinity,
-    #   as IEEE 754 rounds product past largest float.
+    # Product past range, as `2^52 × 2^972` where rounding carries past `BIT_TOP`, is infinity.
+    #   That is as IEEE 754 rounds product past largest float.
     value = float(mantissa) * powerTwo(at - (BITS_MANTISSA - 1) + EXPONENT_LEAST)
   if is_negative: -value else: value
 
@@ -182,9 +191,11 @@ func isZero(sum: SumExact): bool =
 
 
 func partials*(sum: SumExact): seq[float] =
-  ## Split sum into canonical partials, smallest first, whose exact sum is sum: nearest float of
-  ##   what remains, from whole sum down, and largest float of its sign while what remains rounds
-  ##   past range; one value for special value; none for zero. Partials in range share no bit.
+  ## Split sum into canonical partials, smallest first, whose exact sum is sum.
+  ##   Partial is nearest float of what remains, from whole sum down.
+  ##     It is largest float of its sign while what remains rounds past range.
+  ##   Special value gives one value, and zero gives none.
+  ##   Partials in range share no bit.
   if sum.special != Special.None: return @[sum.toFloat]
   var rest = sum
   while not rest.isZero:

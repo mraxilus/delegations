@@ -1,10 +1,12 @@
-## Enforce idioms of source whose rules come from CONTRIBUTOR.md (System, TypeScript), and so
-##   belong to this repository; idioms of STYLE.md and Article X.5 are knoller's (`idioms.nim`
-##   there, `checkIdioms`), which static pass runs on Nim source.
+## Enforce idioms of source whose rules come from CONTRIBUTOR.md (System, TypeScript).
+##   So these rules belong to this repository.
+##   Idioms of STYLE.md and Article X.5 are knoller's (`idioms.nim` there, `checkIdioms`).
+##     Static pass runs them on Nim source.
 ##   Every kind but Markdown: path of one machine is finding (CONTRIBUTOR.md, System).
-##     Prefix names path only where it opens one: character before it is none that word or path
-##       ends on (`CHARS_RUNNING`), or flag of one letter stands there, as `-I/home/me`. So word
-##       holding prefix, as `nest/home/abode` of word list (#753), names no path.
+##     Prefix names path only where it opens one:
+##       Character before it is none that word or path ends on (`CHARS_RUNNING`).
+##       Or flag of one letter stands there, as `-I/home/me`.
+##     So word holding prefix, as `nest/home/abode` of word list (#753), names no path.
 ##   `tsconfig.json` sets three flags TypeScript section names, each to `true`.
 ##   No fixer: machine path and TypeScript flags, since each needs knowledge text does not hold.
 ##
@@ -27,8 +29,9 @@ const  #  TODO: Document.
 
 
 func isOpening(line: string, at: int): bool =
-  ## Decide whether prefix at byte `at` of line opens path: no character of `CHARS_RUNNING`
-  ##   stands before it, or flag of one letter does, as `-I/home/me`.
+  ## Decide whether prefix at byte `at` of line opens path.
+  ##   It does where no character of `CHARS_RUNNING` stands before it, or flag of one letter does,
+  ##       as `-I/home/me`.
   if at == 0 or line[at-1] notin CHARS_RUNNING: return true
   at >= 2 and line[at-1] in Letters and line[at-2] == '-' and
       (at == 2 or line[at-3] notin CHARS_RUNNING + {'-'})

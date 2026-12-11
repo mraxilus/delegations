@@ -34,7 +34,6 @@ const
     ##   on 2026-10-11, of 64 poses; floor is half of fewest.
   PLACED = 1e-4  ## Bound metres engine may stand point from plan's: engine holds single
                 ##   precision, and float's own error over one metre is under this.
-  MIRRORED = 1e-9  ## Bound metres reflected point may sit from mirrored plan's: arithmetic alone.
   WINDS = [0'turns, 0.3'turns, -0.7'turns, 1.25'turns]
     ## List winds mirror law asks: facing, away, and past whole turn.
   HAND_TO_HAND = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
@@ -123,9 +122,9 @@ suite "Internal: Planner and engine are one rig":
       let
         near = closest(a, b, point, point)
         back = closest(point, point, a, b)
-      check abs(near.gap - 0.2) < MIRRORED
-      check abs(near.t - 0.5) < MIRRORED
-      check abs(back.gap - 0.2) < MIRRORED
+      check near.gap =~ 0.2
+      check near.t =~ 0.5
+      check back.gap =~ 0.2
 
 
   test "joined hands turn against each other only as far as their grip lets":
@@ -157,9 +156,9 @@ suite "Internal: Planner and engine are one rig":
           a.depth = depth_a
           b.depth = depth_b
           check (gripBroken(HUMAN, a, b, Radians(0.0)) > 0.0) ==
-              (is_locked and angle > limit + Radians(1e-9))
+              (is_locked and not isAtLeast(float(limit), float(angle)))
           check (gripBroken(HUMAN, a, b, margin) > 0.0) ==
-              (is_locked and angle > limit - margin + Radians(1e-9))
+              (is_locked and not isAtLeast(float(limit - margin), float(angle)))
 
 
   test "engine stands every joint where plan places it, and reads plan back":
@@ -298,9 +297,8 @@ suite "Internal: Planner and engine are one rig":
           middle = hand.capsules[PartArm.HandMiddle]
           finger = unit(middle.z - middle.a).get
           tip = middle.z + finger * middle.radius
-        check abs(Metres(distance(hand.wrist, tip)) - HUMAN.relaxed) < Metres(1e-9)
-        check abs(Radians(arccos(clamp(dot(finger, hand.fingers), -1.0, 1.0))) - HUMAN.curled) <
-            Radians(1e-9)
+        check Metres(distance(hand.wrist, tip)) =~ HUMAN.relaxed
+        check Radians(arccos(clamp(dot(finger, hand.fingers), -1.0, 1.0))) =~ HUMAN.curled
         # Palm worked out here, from capsules across knuckles and hand's own line, and not
         # read off plan: palm faces link's negative x for right arm (`rigid.tieFrame`).
         let
@@ -308,7 +306,7 @@ suite "Internal: Planner and engine are one rig":
           across = unit(little.a - thumb.a).get
           palm = cross(across, hand.fingers) * -side(arm)
           toward = hand.fingers * cos(HUMAN.curled) + palm * sin(HUMAN.curled)
-        check distance(finger, toward) < 1e-9
+        check isNought(distance(finger, toward), 1.0)
         let palms = couple.shapes.filterIt(it.mark == Mark.Palm and it.who == who and it.arm == arm)
         check palms.mapIt(PartArm(it.part.get)).sorted ==
             toSeq(PartArm.HandThumb..PartArm.HandLittle)
@@ -329,7 +327,7 @@ suite "Internal: Planner and engine are one rig":
     ##   capsule that couple records of it.
     ##   Within two millimetres of plan, since engine leaves hand that close alone.  Red with
     ##     no hand reshaped: every hand stood whole hand long, measured 2026-10-09.
-    const reshaped = 0.002 + 1e-6
+    const reshaped = 0.002
     let single = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
     var
       generator = initRand(41)
@@ -352,8 +350,7 @@ suite "Internal: Planner and engine are one rig":
             toSeq(PartArm.HandThumb..PartArm.HandLittle)
         for shape in palms:
           let (held, part) = (engine.capsuleOf(shape.id), shape.part.get)
-          check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
-          check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
+          check held.center1 == shape.a and held.center2 == shape.z  # Exact: stored as given.
           worst = max(worst, float(abs(Metres(float(held.center2.z)) + shape.radius - long)))
           worst = max(
             worst,
@@ -361,7 +358,7 @@ suite "Internal: Planner and engine are one rig":
           )
       couple.free()
     checkpoint "furthest held hand from its grip's length: " & $worst
-    check worst < reshaped
+    check isAtLeast(reshaped, worst)
 
 
   test "mirror image of plan stands every point at its reflection":
@@ -393,7 +390,7 @@ suite "Internal: Planner and engine are one rig":
                   ),
                 )
     checkpoint "furthest reflected point: " & $worst
-    check worst < MIRRORED
+    check isNought(worst, 1.0)
 
 
   test "plan keeps each face from every capsule engine's face meets":

@@ -1,44 +1,52 @@
 ## Enforce font faces presentation target ships (Article X.8), over sources declaring them.
-##   X.8 names three families by role and forbids naming one viewer may lack. Nothing held it
-##   before this: every target had drifted, one to Google Fonts and three to system stacks,
-##   and drift was found by reading rather than by check. Rule that holds by reading is rule
-##   that holds until nobody reads.
+##   X.8 names three families by role and forbids naming one viewer may lack.
+##   Nothing held it before this: every target had drifted.
+##     One drifted to Google Fonts, and three to system stacks.
+##     Drift was found by reading rather than by check.
+##   Rule that holds by reading is rule that holds until nobody reads.
 ##
 ##   Four rules, and what each rests on:
 ##     Host. Page linking font host makes viewer fetch font face, which is opposite of shipping it.
 ##       Substring of known hosts, which is robust: address cannot hide from itself.
-##     First family. Every stack's *first* family must be one X.8 names. Fallbacks after it are
-##       unreachable once font face ships, so they cost nothing and stay free -- and "names one
-##       viewer may lack" is violation only where primary is one viewer may lack. Rule is
-##       crisp where allow-list of every acceptable fallback would be list nobody maintains.
-##     Heading. Selector whose *subject* is `h1`..`h6` must set serif family, one `var()` deep:
-##       stacks live in custom properties here, so resolver substitutes property's own value
-##       once. Subject rather than whole selector, since `.plate h3 .tag` styles label inside
-##       heading rather than heading, and reading whole selector accused two real pages of
-##       setting headings in mono where what they set was uppercase tag beside one.
-##     Ligature. Source naming Commit Mono must enable `calt`, since its ligatures are
-##       functional (`!=` reads `≠`) and live in that feature alone.
+##     First family. Every stack's *first* family must be one X.8 names.
+##       Fallbacks after it are unreachable once font face ships.
+##         So they cost nothing and stay free.
+##       X.8's "names one viewer may lack" is violation only where primary is one viewer may lack.
+##       Rule is crisp where allow-list of every acceptable fallback would be list nobody maintains.
+##     Heading. Selector whose *subject* is `h1`..`h6` must set serif family, one `var()` deep.
+##       Stacks live in custom properties here, so resolver substitutes property's own value once.
+##       Subject rather than whole selector, since `.plate h3 .tag` styles label inside heading
+##           rather than heading.
+##       Reading whole selector accused two real pages of setting headings in mono.
+##         What they set was uppercase tag beside one.
+##     Ligature. Source naming Commit Mono must enable `calt`.
+##       Its ligatures are functional (`!=` reads `≠`), and live in that feature alone.
 ##
 ##   Weaker half, stated rather than implied: heading rule reads selector text and one level of
-##     `var()`, so heading styled through class alone, or property defined twice, is not seen.
-##     It catches page that sets headings in sans outright, which is drift that happened; it is
-##     not proof every heading renders serif.
-##   Desktop atlas is exempt from ligature rule by X.8 itself: Dear ImGui does no text shaping,
-##     so `calt` never runs there. Exemption belongs in rule rather than in this file, and
-##     nothing here reads desktop source, which declares no CSS.
+##       `var()`.
+##     So heading styled through class alone, or property defined twice, is not seen.
+##     It catches page that sets headings in sans outright, which is drift that happened.
+##     It is not proof every heading renders serif.
+##   Desktop atlas is exempt from ligature rule by X.8 itself.
+##     Dear ImGui does no text shaping, so `calt` never runs there.
+##     Exemption belongs in rule rather than in this file.
+##     Nothing here reads desktop source, which declares no CSS.
 ##
-##   Cost: source is scanned only where it declares `font-family` or `font` shorthand, so
-##     registry of kinds is not consulted; page emitted from Nim is read exactly as `.html`
-##     is, which is what `design/page.nim` needed.
-##   Cost: checker's own sources name these families as data and would report themselves, so
-##     they are exempt -- same exemption `checkExportsDead` needs and for same reason.
-##   Nim literals that `&` carries across line end are joined before declarations are read, so
-##     stack whose first family opens next literal is read whole (#412). Joined text lands on
-##     first line and each line it consumed is left empty, so every line keeps its number.
-##     Cost: finding inside joined chain names line where chain opens, which may stand above
-##     line holding declaration.
-##   Cost: declarations are read, expressions are not. Stack built from variable rather than
-##     literal is skipped rather than reported through its operators, so it is unseen.
+##   Cost: source is scanned only where it declares `font-family` or `font` shorthand.
+##     So registry of kinds is not consulted.
+##     Page emitted from Nim is read exactly as `.html` is, which is what `design/page.nim` needed.
+##   Cost: checker's own sources name these families as data and would report themselves.
+##     So they are exempt -- same exemption `checkExportsDead` needs and for same reason.
+##   Nim literals that `&` carries across line end are joined before declarations are read.
+##     So stack whose first family opens next literal is read whole (#412).
+##     Joined text lands on first line, and each line it consumed is left empty.
+##       So every line keeps its number.
+##     Cost: finding inside joined chain names line where chain opens.
+##       That line may stand above line holding declaration.
+##   Cost: declarations are read, expressions are not.
+##     Stack built from variable rather than literal is skipped rather than reported through its
+##         operators.
+##     So it is unseen.
 
 {.experimental: "strictFuncs".}
 
@@ -52,9 +60,10 @@ const  #  TODO: Document.
   MONO* = "Commit Mono"  ## Name family X.8 gives code, data and figures.
   FAMILIES* = [SERIF, SANS, MONO]
     ## List every family X.8 admits, in role order.
-    ##   Match is by prefix, so target's own `@font-face` alias -- `Noto Sans UI`,
-    ##   `Noto Sans Math` -- is same family named for its subset rather than second family
-    ##   smuggled in.
+    ##   Match is by prefix.
+    ##     So target's own `@font-face` alias -- `Noto Sans UI`, `Noto Sans Math` -- is same family
+    ##         named for its subset.
+    ##     Such alias is not second family smuggled in.
   HOSTS* = [
     "fonts.googleapis.com",
     "fonts.gstatic.com",
@@ -63,8 +72,8 @@ const  #  TODO: Document.
     "cdnjs.cloudflare.com/ajax/libs/font",
   ]
     ## List font hosts page must not link.
-    ##   Build fetching font face and embedding it is not here: that is build's own business and
-    ##   viewer never reaches it (as with `assets`).
+    ##   Build fetching font face and embedding it is not here.
+    ##     That is build's own business, and viewer never reaches it (as with `assets`).
   LIGATURES* = ["font-variant-ligatures", "font-feature-settings"]
     ## List properties that can enable `calt`; either satisfies ligature rule.
   MARK = "font-family"  ## Name declaration naming family list outright.
@@ -79,22 +88,22 @@ const  #  TODO: Document.
     ## List shorthand tokens standing before family list.
     ##   Token carrying digit is size or weight, and is dropped by same rule.
   DEFERS* = ["inherit", "initial", "unset", "revert"]
-    ## List values naming no family at all: each defers to what cascade already settled, which
-    ##   this check has read where it was set.
+    ## List values naming no family at all.
+    ##   Each defers to what cascade already settled, which this check has read where it was set.
     ##   Reporting them would be reporting twice.
   CLOSERS_LITERAL = ["\"\"\" &", "\" &"]
-    ## List each line end that closes Nim string literal and continues it with `&`; triple quote
-    ##   first, since it also ends in single one.
+    ## List each line end that closes Nim string literal and continues it with `&`.
+    ##   Triple quote comes first, since it also ends in single one.
   OPENERS_LITERAL = ["&\"\"\"", "fmt\"\"\"", "\"\"\"", "&\"", "fmt\"", "\""]
-    ## List each line start that opens literal continuing previous one; longer forms first, since
-    ##   each shorter one is prefix of one before it.
+    ## List each line start that opens literal continuing previous one.
+    ##   Longer forms come first, since each shorter one is prefix of one before it.
   GENERICS = [
     "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui",
     "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded",
   ]
     ## List CSS keywords naming no family.
-    ##   First-family rule rejects these too: keyword resolves to whatever viewer has, which is
-    ##   precisely what X.8 forbids.
+    ##   First-family rule rejects these too: keyword resolves to whatever viewer has.
+    ##     That is precisely what X.8 forbids.
 
 
 func isFamily*(name: string): bool =
@@ -108,9 +117,9 @@ func familiesShorthand*(value: string): string =
   ## Read family list out of `font` shorthand, i.e. what stands after size and line height.
   ##   Tokens are dropped while each is shape word or carries digit; remainder is list.
   ##   Value naming no family leaves nothing, which reads as no stack rather than as bad one.
-  ##   Shorthand without size is not one: CSS requires size, so `font: cfloat` is object
-  ##   field in Nim source rather than declaration, and reading it as stack reported field
-  ##   type as family (measured on `src/desktop/gui.nim`).
+  ##   Shorthand without size is not one: CSS requires size.
+  ##     So `font: cfloat` is object field in Nim source rather than declaration.
+  ##     Reading it as stack reported field type as family (measured on `src/desktop/gui.nim`).
   if not value.anyIt(it.isDigit) and "var(" notin value: return ""
   var
     rest: seq[string]
@@ -124,8 +133,8 @@ func familiesShorthand*(value: string): string =
 
 
 func literalsJoined(content: string): string =
-  ## Join Nim string literals that `&` continues across line end into first line, leaving each
-  ##   consumed line empty so line numbers hold.
+  ## Join Nim string literals that `&` continues across line end into first line.
+  ##   Each consumed line is left empty, so line numbers hold.
   var
     lines = content.splitLines
     i = 0
@@ -155,16 +164,16 @@ func literalsJoined(content: string): string =
 
 func familyFirst*(stack: string): string =
   ## Read first family of stack, unquoted and stripped; empty when stack names none.
-  ##   Stack is comma-separated and first entry is what viewer gets when font face ships, so it
-  ##   is only entry this rule reads.
+  ##   Stack is comma-separated, and first entry is what viewer gets when font face ships.
+  ##     So it is only entry this rule reads.
   let head = stack.split(',')[0].strip
   head.strip(chars = {'"', '\'', ' ', '\t'})
 
 
 func declarations*(content: string, property: string): seq[(int, string)] =
   ## Read every `property: value` in source, as one-based line and value.
-  ##   Value ends at `;` or line end, so declaration spanning lines is read to line end,
-  ##   which is enough for first family and never splits family name.
+  ##   Value ends at `;` or line end, so declaration spanning lines is read to line end.
+  ##     That is enough for first family, and never splits family name.
   let lines: seq[string] = content.splitLines
   for i, line in lines:
     var rest = line
@@ -180,9 +189,10 @@ func declarations*(content: string, property: string): seq[(int, string)] =
 
 func valuesProperty*(content: string): seq[(string, string)] =
   ## Read every custom property `--name: value` as name and value, for one-deep resolution.
-  ##   Every property on line, not first alone: `:root { --sans: ...; --serif: ...; }` is one
-  ##   line carrying two, and reading only first left second unresolved -- which then read as
-  ##   family nobody names and was reported as one.
+  ##   Every property on line, not first alone.
+  ##     `:root { --sans: ...; --serif: ...; }` is one line carrying two.
+  ##     Reading only first left second unresolved.
+  ##       Second then read as family nobody names, and was reported as one.
   let lines: seq[string] = content.splitLines
   for line in lines:
     var rest = line
@@ -201,8 +211,8 @@ func valuesProperty*(content: string): seq[(string, string)] =
 
 func resolved*(value: string, properties: openArray[(string, string)]): string =
   ## Replace `var(--name)` with that property's own value, one level deep.
-  ##   One level, never recursive: stacks here are written literally in property, and
-  ##   resolver that chased chains would need cycle guard for depth nothing uses.
+  ##   One level, never recursive: stacks here are written literally in property.
+  ##     Resolver that chased chains would need cycle guard for depth nothing uses.
   let at = value.find("var(")
   if at < 0: return value
   let close = value.find(')', at)
@@ -215,8 +225,9 @@ func resolved*(value: string, properties: openArray[(string, string)]): string =
 
 func isHeadingSubject(compound: string): bool =
   ## Decide whether one compound selector's element is heading.
-  ##   Compound is `h3`, `h3.tag`, `.tag` or `span`; element is what stands before first class,
-  ##   identifier, attribute or pseudo. Empty element means compound names class alone.
+  ##   Compound is `h3`, `h3.tag`, `.tag` or `span`.
+  ##   Element is what stands before first class, identifier, attribute or pseudo.
+  ##   Empty element means compound names class alone.
   var stop = compound.len
   for i, c in compound:
     if c in {'.', '#', '[', ':'}:
@@ -230,11 +241,12 @@ func isHeadingSubject(compound: string): bool =
 func isHeading*(selector: string): bool =
   ## Decide whether selector styles heading itself, rather than something inside one.
   ##   Subject of selector is its last compound: `.plate h3 .tag` styles `.tag`, and heading
-  ##   is only its ancestor. Reading whole selector instead reported label inside heading as
-  ##   heading taking wrong family -- twice, on real pages, which is what found this.
+  ##       is only its ancestor.
+  ##   Reading whole selector instead reported label inside heading as heading taking wrong family.
+  ##     It did so twice, on real pages, which is what found this.
   ##   Combinator before subject is dropped: `article > h2` styles `h2`.
-  # Selector text runs up to declaration's own brace, so brace is cut before compounds are
-  #   read; left in, it is last token and reads as subject that is no element at all.
+  # Selector text runs up to declaration's own brace, so brace is cut before compounds are read.
+  #   Left in, it is last token, and reads as subject that is no element at all.
   let text = selector.split('{')[0]
   for part in text.split(','):
     var compounds: seq[string]
@@ -249,10 +261,11 @@ func isHeading*(selector: string): bool =
 
 func checkFontFamilies*(path, content: string): seq[Finding] =
   ## Report every way source departs from font faces X.8 names.
-  ##   Source declaring neither form declares no font faces and is not page; whole check is
-  ##   skipped rather than reporting absence, since most files are not pages.
-  ##   Both forms are asked for: page writing every stack as shorthand carries no
-  ##   `font-family` at all, and guard reading that alone skipped whole page.
+  ##   Source declaring neither form declares no font faces and is not page.
+  ##     Whole check is skipped rather than reporting absence, since most files are not pages.
+  ##   Both forms are asked for: page writing every stack as shorthand carries no `font-family` at
+  ##       all.
+  ##     Guard reading that alone skipped whole page.
   if MARK & ":" notin content and SHORTHAND & ":" notin content: return
   let content = (if path.endsWith(".nim"): content.literalsJoined else: content)
 
@@ -267,9 +280,10 @@ func checkFontFamilies*(path, content: string): seq[Finding] =
           "Page links font host rather than shipping font face (Article X.8); got `" & host & "`.",
         )
 
-  # Only stacks declaration names are read. Property is reached through `var()` from one
-  #   of those, so it is checked where it is used; property scanned on its own would take
-  #   `--ease: cubic-bezier(0.2, ...)` for stack, which it did.
+  # Only stacks declaration names are read.
+  #   Property is reached through `var()` from one of those, so it is checked where it is used.
+  #   Property scanned on its own would take `--ease: cubic-bezier(0.2, ...)` for stack, which it
+  #       did.
   let properties = content.valuesProperty
   var stacks: seq[(int, string)]
   for (line, value) in content.declarations(MARK): stacks.add (line, value)
@@ -293,8 +307,8 @@ func checkFontFamilies*(path, content: string): seq[Finding] =
         "Stack leads with family X.8 does not name, so viewer may lack it; got `" & first & "`.",
       )
 
-  # Headings take serif, which is what X.8's role split says and what page drifts from
-  #   first: every other stack reads same whichever family it names.
+  # Headings take serif, which is what X.8's role split says and what page drifts from first.
+  #   Every other stack reads same whichever family it names.
   for (line, value) in stacks:
     if line == 0: continue
     let
@@ -310,8 +324,8 @@ func checkFontFamilies*(path, content: string): seq[Finding] =
         "Heading takes family other than `" & SERIF & "` (Article X.8); got `" & first & "`.",
       )
 
-  # Commit Mono's ligatures are functional and live in `calt` alone, so naming font face without
-  #   enabling feature ships font face half used.
+  # Commit Mono's ligatures are functional and live in `calt` alone.
+  #   So naming font face without enabling feature ships font face half used.
   var has_mono = false
   for (_, value) in stacks:
     if MONO in value.resolved(properties): has_mono = true

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | a8f0228b2692488a |
+| Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -734,9 +734,13 @@ and the centre and the container count 162 at five. Those counts rest on the sam
 as the primitives, that no coefficient shares a subexpression with another.
 
 The library composes some other operations from several operators. A norm reads two coefficients.
-The four projections take a dual product and then a full product. The partner is cubic in
-its operand, so it stays a chain of two folded tables. Those are the container of a dual,
-then an antiwedge against the carrier.
+The four projections take a dual product and then a full product.
+
+The partner is cubic in its operand, so it stays a chain of two folded tables. Those are the
+container of a dual, then an antiwedge against the carrier. One table of three operands loses
+the reuse of each product of a pair, so on a whole operand it spends more. At five dimensions it
+spends 554 to 749 multiplies against the 324 of the chain, by a probe that P03 records under Costs
+(#921D56 c).
 
 Such an operation carries a chain of shapes, and its bound sums what each step demands. A
 step that carries no rule adds nothing to that sum.
@@ -1215,8 +1219,29 @@ cga5d.
 Rejected: the ratio of the fastest runs. It agrees with the median at 31 runs. But it reads the
 best run of each binary, and not the usual run.
 
-Verified by `test_rga4d.nim` and the other stubs: suite `Internal: Evaluations` covers the pairing
-of runs and the NaN shares, and suite `Internal: Pages` covers the spread.
+**A build claim runs five rounds, and reads the median of their ratios** (#921D59 a, #921D60 a).
+Each round compiles the pristine side and the changed side once, and divides the changed figure
+by the pristine figure. One round gives no band. With P10 at main, five rounds read P12 at cga5d
+from ×1.93 to ×2.73 of its base, median ×2.17. With the stable `tanh` of P10, they read ×2.14 to
+×2.82, median ×2.26. Measured under Nim 2.4.0 on 2026-12-10, on a Xeon of family 6 model 173.
+
+The pairing is the pairing of runs (`pairTimes`). A slow period that spans a round moves both of
+its compiles, and its ratio less. Odd rounds compile the pristine side first, and even rounds the
+changed side, so no side always leads. No measurement shows a cost of position, and the order
+costs nothing. The page shows the median of each side beside the ratio, and those two medians
+need not divide to the ratio.
+
+The cost is time. The four build claims of P12 took about 10 min on 2026-12-11, on a Xeon of
+family 6 model 207. That sums five rounds at the median seconds that the compiler reports, and
+one round of each takes about 2. `BUILDS_EVALUATION` holds the count, odd so that each median is
+one round, and the suite runs three rounds. The evaluation records the count under `taken`.
+
+Rejected: the ratio of the median of each side. It loses the pairing, so a slow period on one side
+moves it. On the rounds with the stable `tanh`, it reads ×2.67. Rejected as well: a wider bound,
+which holds the spread of one machine and not the cost of the change.
+
+Verified by `test_rga4d.nim` and the other stubs. Suite `Internal: Evaluations` covers the pairing
+of runs, the rounds of compiles and the NaN shares. Suite `Internal: Pages` covers the spread.
 
 ## Numbers and standing of proposals
 

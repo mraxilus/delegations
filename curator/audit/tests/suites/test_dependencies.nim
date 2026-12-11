@@ -69,10 +69,11 @@ suite "Dependencies":
 
 
   test "checkout at other commit than lock holds is finding, naming lock, item and both commits":
-    # Case as found (#947): lock of assayer named commit that clone of knoller lacked, so `rep`
-    #   left checkout at its own commit, and `atlas changed` exited 0 while it warned that
-    #   commit differs (Atlas 0.14.7, 2026-11-16). `koch fetch-deps curator/assayer` gave no
-    #   finding. Domain: checkout at other commit, at commit of lock, and at none git reads.
+    # Case as found (#947): lock of assayer named commit that clone of knoller lacked.
+    #   So `rep` left checkout at its own commit.
+    #   So `atlas changed` exited 0 while it warned that commit differs (Atlas 0.14.7, 2026-11-16).
+    #   `koch fetch-deps curator/assayer` gave no finding.
+    #   Domain: checkout at other commit, at commit of lock, and at none git reads.
     let knoller = Checkout(
       name: "knoller", directory: "dependencies/knoller", commit: COMMIT_LACKED
     )
@@ -91,9 +92,11 @@ suite "Dependencies":
 
 
   test "restore reads commit of each checkout through git, never of repository holding it":
-    # Same case where mechanism runs: checkout at other commit, plain directory under
-    #   repository whose commit lock names, and repository of no commit. Plain directory would
-    #   read commit of repository holding it, which for knoller is package's own.
+    # Same case where mechanism runs:
+    #   Checkout at other commit.
+    #   Plain directory under repository whose commit lock names.
+    #     It would read commit of repository holding it, which for knoller is package's own.
+    #   Repository of no commit.
     let root = repoTemp()  # Project stands in repository, as each project here does.
     defer: removeDir(root)
     let checkout = root / "curator/probe/deps/knoller"
@@ -156,9 +159,9 @@ suite "Dependencies":
 
 
   test "stored nimble differing from committed one is finding, naming line about to be lost":
-    # `atlas rep` writes lock's copy back over nimble file, so pin edited without
-    #   regenerating lock is reverted silently; failure then surfaces as later finding on file
-    #   contributor never touched.
+    # `atlas rep` writes lock's copy back over nimble file.
+    #   So pin edited without regenerating lock is reverted silently.
+    #   Failure then surfaces as later finding on file contributor never touched.
     let
       stale = TEXT_NIMBLE.replace("nim == " & PIN, "nim >= " & PIN)
       found = checkNimbleLock("p/p.nimble", "p/atlas.lock", lockWith(stale), TEXT_NIMBLE)
@@ -189,9 +192,11 @@ suite "Dependencies":
 
   test "lock names its nimble copy after nimble file of its project":
     # Case held: move of `rga_visualiser` to `pga_visualiser` left lock naming
-    #   `rga_visualiser.nimble`, so `atlas rep` wrote stray copy beside `pga_visualiser.nimble`
-    #   (#631). Domain: name that matches, name of other file, lock storing no name, and lock
-    #   that will not parse, which `checkNimbleLock` reports once already.
+    #     `rga_visualiser.nimble`.
+    #   So `atlas rep` wrote stray copy beside `pga_visualiser.nimble` (#631).
+    #   Domain: name that matches, name of other file, lock storing no name, and lock that will not
+    #       parse.
+    #     `checkNimbleLock` reports that last lock once already.
     let lock = lockWith(TEXT_NIMBLE)  # Names `probe.nimble`.
     check checkNameNimble("probe/probe.nimble", "probe/atlas.lock", lock).len == 0  # matches
     let found = checkNameNimble("p/p.nimble", "p/atlas.lock", lock)

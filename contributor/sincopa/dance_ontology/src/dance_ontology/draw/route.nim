@@ -887,8 +887,10 @@ const
     ##     another; gap that long is hole in picture, so angle is floored
     ##     and grazing pair takes widest break drawing will draw.
 
-func headingAt(points: seq[Point], at: Point): float =
+func headingAt(points: seq[Point], at: Point): Radians =
   ## Say which way reach is going where it passes nearest this point.
+  ##   Angle runs from page's right toward its foot, as `arctan2` reads page whose y grows down.
+  ##     Only difference of two headings is read, so where angle starts is free.
   var near = (distance: Inf, index: 0)
   for i, point in points:
     let d = distance(point, at)
@@ -897,7 +899,7 @@ func headingAt(points: seq[Point], at: Point): float =
   let
     a = points[max(near.index-1, 0)]
     b = points[min(near.index+1, points.high)]
-  arctan2(b.y - a.y, b.x - a.x)
+  Radians(arctan2(b.y - a.y, b.x - a.x))
 
 
 func hidesAt*(under, over: seq[Point]; at: Point): float =
@@ -911,10 +913,10 @@ func hidesAt*(under, over: seq[Point]; at: Point): float =
   ##   Break sized any other way is number rather than shadow, and reads
   ##     as gap in line wherever it is wider than thing it hides.
   var between = abs(headingAt(under, at) - headingAt(over, at))
-  while between > PI:
-    between = 2 * PI - between
-  if between > PI / 2:
-    between = PI - between
+  while between > Radians(PI):
+    between = Radians(2 * PI) - between
+  if between > Radians(PI / 2):
+    between = Radians(PI) - between
   LINK_WIDTH / max(sin(between), GRAZING) + LINK_WIDTH + 2 * DAYLIGHT
 
 

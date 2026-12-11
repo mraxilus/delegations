@@ -1,12 +1,15 @@
-## Read each module Nim source names; hold each import by path inside its project, and each
-##   driver clear of package (D1 of #927).
-##   Reader is one: `plan.nim` reads importers of each folder from it (`importersByFolder`), and
-##     both checks here read same modules, so plan and checks never disagree on what source names.
-##   Statement opens its line, past `when` guard on that line, with `import`, `include` or `from`,
-##     and runs on while bracket stays open, line ends in comma, or keyword stands alone. Module
-##     is each word between commas, or prefix before bracket joined to each member; quotes,
-##     pragma, `as` alias and names after `except` drop, and first word alone names module of
-##     `from`. Text after `#` is comment, and line opening inside long string is data.
+## Read each module Nim source names.
+##   Hold each import by path inside its project, and each driver clear of package (D1 of #927).
+##   Reader is one.
+##     `plan.nim` reads importers of each folder from it (`importersByFolder`).
+##     Both checks here read same modules.
+##     So plan and checks never disagree on what source names.
+##   Statement opens its line, past `when` guard on that line, with `import`, `include` or `from`.
+##     It runs on while bracket stays open, line ends in comma, or keyword stands alone.
+##   Module is each word between commas, or prefix before bracket joined to each member.
+##     Quotes, pragma, `as` alias and names after `except` drop.
+##     First word alone names module of `from`.
+##   Text after `#` is comment, and line opening inside long string is data.
 ##   Path resolves against folder of source, as compiler tries it before any search path. Bare
 ##     name resolves there too, so only path opening `./` or `../` leaves its folder.
 ##
@@ -14,27 +17,36 @@
 ##     that project is package that `atlas.lock` pins (CONTRIBUTOR.md, Dependencies). Importer
 ##     by path compiles whatever checkout holds, and move of either folder breaks it. Path into
 ##     clone under `dependencies/` stays inside its own project, so it passes.
-##   Checker is one exception: root `koch.nim`, audit, knoller and crier build as one program from
-##     each checkout; audit imports knoller, and both import crier, by path. Import among them
-##     stands, and import from them into any other project is finding, as any other.
+##   Checker is one exception.
+##     Root `koch.nim`, audit, knoller and crier build as one program from each checkout.
+##     Audit imports knoller, and both import crier, by path.
+##     Import among them stands.
+##     Import from them into any other project is finding, as any other.
 ##
-##   Driver compiles before any restore, since `koch list-packages` runs its `system` verb before
-##     runner restores `dependencies/` (#934). So each import of driver is followed through modules
-##     of its own project, and first package it reaches is finding at line of driver that leads
-##     there, naming package and module that names it.
-##     Module opening `std/` is standard library, as STYLE.md §5 writes it. Module of project is
-##       Nim file tree holds inside project, resolved from folder of module naming it. Rest is
-##       package: name folder lacks, which compiler finds on search path of `nim.cfg`; `pkg/`
-##       name; or path to file tree lacks, as clone under `dependencies/` or file of `build/`.
+##   Driver compiles before any restore.
+##     `koch list-packages` runs its `system` verb before runner restores `dependencies/` (#934).
+##   So each import of driver is followed through modules of its own project.
+##     First package it reaches is finding at line of driver that leads there.
+##     Finding names package and module that names it.
+##     Module opening `std/` is standard library, as STYLE.md §5 writes it.
+##     Module of project is Nim file tree holds inside project, resolved from folder of module
+##         naming it.
+##     Rest is package:
+##       Name folder lacks, which compiler finds on search path of `nim.cfg`.
+##       `pkg/` name.
+##       Path to file tree lacks, as clone under `dependencies/` or file of `build/`.
 ##     Module of other project reached by path is read no further: check of paths reports it.
 ##
-##   Rejected: tokens of knoller for reader, which took 1.5 s over each Nim file of tree, built as
-##     koch builds, against 0.18 s for check of paths by line, measured 2026-11-15. Line opening
-##     with no keyword and no guard leaves before any split, which cut that check from 0.45 s.
+##   Rejected: tokens of knoller for reader.
+##     They took 1.5 s over each Nim file of tree, built as koch builds, measured 2026-11-15.
+##     Against that, check of paths by line took 0.18 s, measured 2026-11-15.
+##       Line opening with no keyword and no guard leaves before any split, which cut that check
+##           from 0.45 s.
 ##   Cost: block comment, and `"""` inside one-line string, mislead reader; path macro builds
 ##     names nothing.
 ##   Cost: standard module written without `std/` reads as package, as knoller ranks it
-##     (`rankImport`); each driver of tree writes `std/`, read 2026-11-15.
+##       (`rankImport`).
+##     Each driver of tree writes `std/`, read 2026-11-15.
 ##   Cost: `--path` of `nim.cfg` into other project is unread; none stands in tree, read
 ##     2026-11-15. NimScript and nimble files are unread, as plan reads modules alone.
 
@@ -59,13 +71,14 @@ const  #  TODO: Document.
   MARKS_ALONE = {',', '[', ']'}  ## List characters of statement that stand as words of their own.
   LETTERS_OPENING = {'f', 'i', 'w'}  ## List first letters of each keyword and of `when` guard.
   PROJECTS_CHECKER* = @[DIRECTORY_DRIVER] & @PROJECTS_IMPORTED
-    ## List projects building with `koch.nim` as one program from each checkout, so import by path
-    ##   among them stands (D1 of #927).
+    ## List projects building with `koch.nim` as one program from each checkout.
+    ##   So import by path among them stands (D1 of #927).
 
 
 func wordsLine(text: string, line: int): seq[(string, int)] =
-  ## Split text of statement on one line into words, each with that line: `,`, `[` and `]` stand
-  ##   alone, quoted text is one word without its quotes, and pragma drops.
+  ## Split text of statement on one line into words, each with that line.
+  ##   `,`, `[` and `]` stand alone.
+  ##   Quoted text is one word without its quotes, and pragma drops.
   var at = 0
   while at < text.len:
     if text[at] in Whitespace: inc at
@@ -91,8 +104,10 @@ func wordsLine(text: string, line: int): seq[(string, int)] =
 
 
 func modules(keyword: string, words: openArray[(string, int)]): seq[Import] =
-  ## Read each module statement names from its words: of `from`, first word alone; else each word
-  ##   between commas, or prefix before bracket joined to each member, up to `except`.
+  ## Read each module statement names from its words.
+  ##   Of `from`, first word alone.
+  ##   Else each word between commas, or prefix before bracket joined to each member, up to
+  ##       `except`.
   if keyword == "from":
     if words.len > 0: result.add Import(line: words[0][1], target: words[0][0])
     return
@@ -117,8 +132,8 @@ func modules(keyword: string, words: openArray[(string, int)]): seq[Import] =
 
 
 func imports*(source: string): seq[Import] =
-  ## Read each module `import`, `include` or `from` of Nim source names, in order, each with line
-  ##   holding its path.
+  ## Read each module `import`, `include` or `from` of Nim source names, in order.
+  ##   Each comes with line holding its path.
   var
     keyword = ""  # Keyword of statement still open; empty where none is.
     words: seq[(string, int)]  # Words of that statement, each with its line.
@@ -155,8 +170,9 @@ func isRelative*(target: string): bool =
 
 
 func resolve*(folder, target: string): string =
-  ## Resolve module path against folder holding source, repository-relative, as compiler tries it
-  ##   before any search path; empty where path climbs past root.
+  ## Resolve module path against folder holding source, repository-relative.
+  ##   Compiler tries it so before any search path.
+  ##   Empty where path climbs past root.
   var parts = if folder.len == 0: newSeq[string]() else: folder.split('/')
   for part in target.split('/'):
     if part == "..":
@@ -173,8 +189,9 @@ func folderHolding(path: string): string =
 
 
 func checkImportsProject*(tree: Tree): seq[Finding] =
-  ## Report each line of Nim source of project whose import by path reaches into other project,
-  ##   once for each project it reaches; import among projects of checker stands.
+  ## Report each line of Nim source of project whose import by path reaches into other project.
+  ##   Report it once for each project it reaches.
+  ##   Import among projects of checker stands.
   for e in tree:
     if not e.path.endsWith(EXTENSIONS[Dialect.Module]): continue
     let importer = e.path.split('/').directoryProject
@@ -199,14 +216,16 @@ func checkImportsProject*(tree: Tree): seq[Finding] =
 
 
 func checkImportsDriver*(tree: Tree): seq[Finding] =
-  ## Report each import of driver of project that reaches package, itself or through modules of
-  ##   its project, at line of driver that leads there.
+  ## Report each import of driver of project that reaches package.
+  ##   It reaches package itself, or through modules of its project.
+  ##   Finding stands at line of driver that leads there.
 
   func reached(
     modules: Table[string, string]; directory, driver: string; first: Import
   ): Option[(string, string)] =
-    ## Follow import through modules of project, depth first in order source names them; read
-    ##   first package reached, and path of module naming it inside project; none where none is.
+    ## Follow import through modules of project, depth first in order source names them.
+    ##   Read first package reached, and path of module naming it inside project.
+    ##   None where none is.
     var
       stack = @[(driver, first)]
       seen: HashSet[string]

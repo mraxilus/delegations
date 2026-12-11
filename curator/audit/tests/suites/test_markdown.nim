@@ -1,6 +1,6 @@
 ## Replicate Markdown shapes of `markdown.nim` header, and costs it states.
-##   Layout, provenance and glossary all read documents through these three, so each is held
-##   here directly, not only through those checks.
+##   Layout, provenance and glossary all read documents through these three.
+##     So each is held here directly, not only through those checks.
 
 {.experimental: "strictFuncs".}
 
@@ -26,8 +26,8 @@ suite "Markdown":
 
 
   test "cost stated in header holds: cell carrying pipe splits wrongly":
-    # Recorded rather than fixed, since no governed table carries one; test pins behaviour
-    #   so later parser change is decision rather than surprise.
+    # Recorded rather than fixed, since no governed table carries one.
+    #   Test pins behaviour so later parser change is decision rather than surprise.
     check rowsTable("| a `x|y` b |\n") == @[@["a `x", "y` b"]]
 
 
@@ -39,7 +39,8 @@ suite "Markdown":
 
   test "heading of section is two to six hashes then space, with its level, text and line":
     # Citation names subsection at any depth, so reader of `##` alone misses `####` heading two
-    #   skills cite; `#` titles document, and `#823` opens line of record with no heading.
+    #     skills cite.
+    #   `#` titles document, and `#823` opens line of record with no heading.
     let document = "# Title\n\n## Two\n### Three\n#### Four\n##### Five\n###### Six\n" &
       "####### Seven\n##Glued\n#823, issue\n## \n  ## Indented\n"
     check document.headings.mapIt((it.level, it.text, it.line)) == @[

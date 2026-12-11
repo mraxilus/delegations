@@ -1,6 +1,9 @@
 ## Replicate rules checker holds itself to, from `checker.nim` header.
-##   Each fixture is one fault written down: dead routine, module without suite, verb set
-##   drifting, and usage text leaving out option parser takes.
+##   Each fixture is one fault written down:
+##     Dead routine.
+##     Module without suite.
+##     Verb set drifting.
+##     Usage text leaving out option parser takes.
 
 {.experimental: "strictFuncs".}
 
@@ -34,31 +37,33 @@ suite "Checker":
     check routinesExported("func isPin*(s: string): bool =\n").len == 1
     check routinesExported("proc render*(f: Finding): string =\n") == @["render"]
     check routinesExported("func hidden(s: string): bool =\n").len == 0  # unexported
-    # Indentation does not disqualify: `when` block indents routines that are still
-    #   top-level, and Nim rejects export at any depth that is not.
+    # Indentation does not disqualify.
+    #   `when` block indents routines that are still top-level.
+    #   Nim rejects export at any depth that is not.
     check routinesExported("  func guarded*(): int =\n").len == 1
     # Operator is spelled where used, never named, so counting identifiers cannot find it.
     check routinesExported("func `<`*(a, b: Finding): bool =\n").len == 0
 
 
   test "line opening inside multi-line string is data, never routine, and fixer leaves it":
-    # Case held: module patching generated code quoted Nim runtime of FlatBuffers in `"""`, and
-    #   `proc Finish*` inside one read as routine exported and named by nothing (#761). Domain
-    #   is each routine keyword, on line opening inside multi-line string literal.
+    # Case held: module patching generated code quoted Nim runtime of FlatBuffers in `"""`.
+    #   `proc Finish*` inside one read as routine exported and named by nothing (#761).
+    #   Domain is each routine keyword, on line opening inside multi-line string literal.
     for keyword in ["func", "proc", "iterator", "template", "macro", "converter", "method"]:
       let
         quoted = "const EDIT = \"\"\"\n" & keyword & " Finish*(this) =\n  discard\n\"\"\"\n"
         calls = "let x = Finish(1)\nlet y = Finish(2)\n"
       check routinesExported(quoted & "func real*(): int = 1\n") == @["real"]
       check checkExportsDead(["m.nim", "n.nim"], [quoted, "let x = 1\n"], []).len == 0
-      # Two calls outnumber one declaration, so fixer reading quoted line as declaration drops
-      #   its `*`, and so rewrites data.
+      # Two calls outnumber one declaration.
+      #   So fixer reading quoted line as declaration drops its `*`, and so rewrites data.
       check fixExportsDead("m.nim", quoted & calls, ["Finish"]).source == quoted & calls
 
 
   test "exported routine of every keyword is collected, `method` among them, and fixed alike":
-    # Case held: `ROUTINES` of `checker.nim` lacked `method`, so exported `method` nothing names
-    #   was never dead, and its `*` never dropped (#557); domain is each keyword opening routine.
+    # Case held: `ROUTINES` of `checker.nim` lacked `method`.
+    #   So exported `method` nothing names was never dead, and its `*` never dropped (#557).
+    #   Domain is each keyword opening routine.
     for keyword in ["func", "proc", "iterator", "template", "macro", "converter", "method"]:
       let source = keyword & " area*(s: Shape): float = 1.0\n"
       check routinesExported(source) == @["area"]  # collected
@@ -119,9 +124,9 @@ suite "Checker":
 
 
   test "one parser reads project driver too, since both drivers hold one shape":
-    # Koch learns which verbs project carries by reading its driver (`plan.nim`, `directoriesVerb`),
-    #   so line opening dispatch is given rather than fixed. Project cases over its first
-    #   argument where koch cases over parsed options.
+    # Koch learns which verbs project carries by reading its driver (`plan.nim`, `directoriesVerb`).
+    #   So line opening dispatch is given rather than fixed.
+    #   Project cases over its first argument where koch cases over parsed options.
     const driver = """
 when isMainModule:
   case paramStr(1)
@@ -192,16 +197,16 @@ when isMainModule:
     let document = "## Repository map\n\n| Path | Who |\n|---|---|\n| `koch.nim` | curator |\n" &
       "\n## Checks reference\n\n| Command | Reads |\n|---|---|\n| `tree` | files |\n"
     check document.verbsTable == @["tree"]
-    # Header row survives, since only `|---|` rule is dropped; backtick filter is what
-    #   separates verb rows from it.
+    # Header row survives, since only `|---|` rule is dropped.
+    #   Backtick filter is what separates verb rows from it.
     check document.section("## Checks reference").rowsTable.len == 2
     check document.section("## Absent").len == 0
 
 
   test "section reads past heading inside fence, and matches its heading whole":
-    # Case as found: `GUIDE.md`, Glossary process, fences format whose `## Standards` and
-    #   `## Language` ended section there, so reader kept 13 of its 67 lines and lost rules of
-    #   file below fence.
+    # Case as found: `GUIDE.md`, Glossary process, fences format.
+    #   `## Standards` and `## Language` of that format ended section there.
+    #   So reader kept 13 of its 67 lines and lost rules of file below fence.
     let
       guide = "## Glossary process\n\nFormat:\n\n```md\n# <project>\n\n## Standards\n\n" &
         "## Language\n```\n\nRules of the file.\n\n## Output contract\n\nSign off.\n"

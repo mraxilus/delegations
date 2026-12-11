@@ -1,5 +1,6 @@
-## Replicate pins that lag of `releases.nim`: notice against pin of `curator/audit`, and search of
-##   later releases over what host says of each (GUIDE.md, Toolchain; CURATOR.md, duty 8).
+## Replicate pins that lag of `releases.nim` (GUIDE.md, Toolchain; CURATOR.md, duty 8).
+##   Suite holds notice against pin of `curator/audit`.
+##   It holds search of later releases over what host says of each.
 
 {.experimental: "strictFuncs".}
 
@@ -20,8 +21,9 @@ const  #  TODO: Document.
     ("2.2", @[0, 2, 4, 6, 8, 10, 12, 14]),
     ("2.4", @[0, 2]),
   ]
-    ## List patches of each series nim-lang.org served, read by HEAD of each `linux_x64` tarball
-    ##   from patch 0 to 24, 2026-11-26; `1.6.1` is odd patch it serves.
+    ## List patches of each series nim-lang.org served.
+    ##   They were read by HEAD of each `linux_x64` tarball from patch 0 to 24, 2026-11-26.
+    ##   `1.6.1` is odd patch it serves.
   COUNT_SERVED = 31  ## Count releases `SERIES_SERVED` holds, each read as pin once below.
   COUNT_SUBSETS = 8  ## Count subsets of three newer series, each read once below.
 
@@ -42,8 +44,8 @@ proc hostServing(served: openArray[string]): proc(version: string): Answer =
 proc searchLogged(
   pin: string, served, unread: openArray[string]
 ): tuple[search: Search, asked: seq[string]] =
-  ## Search after pin on host serving `served`, answering neither way for `unread`; return search
-  ##   and each version asked, in order.
+  ## Search after pin on host serving `served`, answering neither way for `unread`.
+  ##   Return search and each version asked, in order.
   var asked: seq[string]
   let (held, silent) = (served.toHashSet, unread.toHashSet)
 
@@ -62,8 +64,10 @@ proc searchLogged(
 suite "Notice":
   test "each release pin below pin of driver takes one line, under heading naming guide":
     # Case: five contributor projects pin `2.4.0` while curators pin `2.4.2`, 2026-11-26.
-    # Domain: below by patch, below by minor with larger patch, equal, above by number but
-    #   below as text, above by minor.
+    # Domain:
+    #   Below by patch, and below by minor with larger patch.
+    #   Equal.
+    #   Above by number but below as text, and above by minor.
     let lines = noticesPin([
       Pinned(path: PATH_DRIVER, pin: "2.4.2"),
       Pinned(path: PATH_KNOLLER, pin: "2.4.2"),
@@ -102,8 +106,10 @@ suite "Notice":
 
 
   test "pins read from nimble file named after its project, release pin alone":
-    # Real git on throwaway repository. Domain: release pin, commit pin, range, no pin, nimble
-    #   file of fixture nested in project, and second nimble file of project.
+    # Real git on throwaway repository.
+    #   Domain:
+    #     Release pin, commit pin, range, and no pin.
+    #     Nimble file of fixture nested in project, and second nimble file of project.
     let root = repoTemp()
     defer: removeDir(root)
     root.writeInto(PATH_DRIVER, "requires \"nim == 2.4.2\"\n")
@@ -124,8 +130,8 @@ suite "Notice":
 
 suite "Search":
   test "search reads latest patch of each series nim-lang.org served, from each pin of it":
-    # Domain: each release of each series read 2026-11-26, as pin; newer series is next one
-    #   served, and none after `2.4`.
+    # Domain: each release of each series read 2026-11-26, as pin.
+    #   Newer series is next one served, and none after `2.4`.
     let served = versionsServed()
     var count = 0
     for (series, patches) in SERIES_SERVED:
@@ -229,8 +235,8 @@ suite "Search":
 
 suite "Ask":
   test "status 200 reads published, 404 missing, and every other answer unread":
-    # Domain: statuses of tarball served, absent, moved, refused by proxy, failed, none; exits
-    #   of curl that name failure before or after status.
+    # Domain: statuses of tarball served, absent, moved, refused by proxy, failed, none.
+    #   Domain also holds exits of curl that name failure before or after status.
     check presence(0, "200") == Presence.Published
     check presence(0, "200\n") == Presence.Published
     check presence(0, "404") == Presence.Missing

@@ -1,59 +1,76 @@
-## Roll rows of log of claims that can change no more into prior at its head, and hold each log to
-##   its cap (#1049).
-##   Role that writes log rolls it, as `D2 a` of #1049 rules (comment 7200192998): verb rolls log
-##     that branch of checkout writes (`pathLog`), as `koch claims` moves rows into it, so no branch
-##     rolls log of other project. Figures read prior of each log (`logsTree`), so priors of tree
-##     sum to one prior of repository.
+## Roll rows of log of claims that can change no more into prior at its head (#1049).
+##   Hold each log to its cap (#1049).
+##   Role that writes log rolls it, as `D2 a` of #1049 rules (comment 7200192998).
+##     Verb rolls log that branch of checkout writes (`pathLog`), as `koch claims` moves rows
+##         into it.
+##     So no branch rolls log of other project.
+##   Figures read prior of each log (`logsTree`), so priors of tree sum to one prior of repository.
 ##   Prior holds one tally for each model, effort, project, kind, marker, band and doubt
-##     (`talliesMarked`), and each sum of tally is exact; so each figure of each group but
-##     `delegate` reads same after roll, to last bit, since exact sum takes no order.
-##   Prior keeps apart tallies of doubted claims, which roll marks over rows of log that count, as
-##     table of base rates marks them (`talliesMarked`, #1191); rows of one call roll together, so
-##     no roll splits call whose lowest figure names its doubted claim.
-##   Rolled claim weighs as new one (`D4 a`); prior keeps first and last day it covers, for decay
-##     of old claims that #1051 adds.
+##       (`talliesMarked`).
+##     Each sum of tally is exact, and exact sum takes no order.
+##     So each figure of each group but `delegate` reads same after roll, to last bit.
+##   Prior keeps apart tallies of doubted claims, which roll marks over rows of log that count.
+##     Roll marks them as table of base rates marks them (`talliesMarked`, #1191).
+##     Rows of one call roll together, so no roll splits call whose lowest figure names its doubted
+##         claim.
+##   Rolled claim weighs as new one (`D4 a`).
+##   Prior keeps first and last day it covers, for decay of old claims that #1051 adds.
 ##   Row stays in log where it can still change, or where prior could name it no way (`isHeld`):
 ##     Claim that waits, until row of log before cutoff marks same claim, by same marker, in other
-##       state; and each mark of claim whose waiting row stays, so that rows of one claim roll
-##       together, and later roll still finds mark that settles it;
-##     Row of no key, since prior names each row it holds by hash of its key;
-##     Row of cutoff or later: first day of month that holds day `DAYS_OPEN` before latest day of
-##       log (`dateCutoff`), since its delegate may write its reflection again, or replay of its
-##       transcript may feed `stop` again, and `stop` writes each row whose key log lacks;
+##         state.
+##     Each mark of claim whose waiting row stays.
+##       So rows of one claim roll together, and later roll still finds mark that settles it.
+##     Row of no key, since prior names each row it holds by hash of its key.
+##     Row of cutoff or later.
+##       Cutoff is first day of month that holds day `DAYS_OPEN` before latest day of log
+##           (`dateCutoff`).
+##       Row stays since it may be written again.
+##         Its delegate may write its reflection again, or replay of its transcript may feed `stop`
+##             again.
+##         `stop` writes each row whose key log lacks.
 ##     Row of no day, whose age reads no way, as day in form of date that calendar lacks, as
-##       `2026-13-45` (`isDay`);
-##     Row whose key opens with prefix verb names, as delegate of study that still reads its rows;
+##         `2026-13-45` (`isDay`).
+##     Row whose key opens with prefix verb names, as delegate of study that still reads its rows.
 ##     Each row of call whose other row stays, by delegate and id of call (`keyCall`, #1191).
 ##   Two branches that roll same rows write same line of prior, so git merges two rolls as one
-##     change: cutoff falls on first day of month, and so does each branch whose latest day falls
-##     in one span of month; rule of row that stays reads rows before cutoff alone; prior names no
-##     field of branch, its keys and tallies sort, and each sum writes canonical partials. Rolls of
-##     other rows write other lines, since prior names hash of key of each row it holds.
-##   Each key counts once, in prior that names it, else in its first row (`claimsCounted`): merge by
-##     `union` brings rolled row back after prior or before it, or joins two rolls, and `stop`
-##     writes rolled row again on replay, since log holds no key that prior names. Roll drops each
-##     such copy, and writes one prior at head again.
+##       change:
+##     Cutoff falls on first day of month.
+##       Cutoff of each branch whose latest day falls in one span of month falls there too.
+##     Rule of row that stays reads rows before cutoff alone.
+##     Prior names no field of branch, its keys and tallies sort, and each sum writes canonical
+##         partials.
+##   Rolls of other rows write other lines, since prior names hash of key of each row it holds.
+##   Each key counts once, in prior that names it, else in its first row (`claimsCounted`).
+##     Merge by `union` brings rolled row back after prior or before it, or joins two rolls.
+##     `stop` writes rolled row again on replay, since log holds no key that prior names.
+##     Roll drops each such copy, and writes one prior at head again.
 ##   Verb refuses log that differs from `HEAD`, so commit before roll holds each row roll takes.
 ##   Cap: log past `ROWS_LOG` rows is finding at its path (`D3 a`), which its role clears by roll.
-##   Form: log that reader of figures refuses is finding at its path too, so merge that writes it
-##     fails branch that makes it, rather than `koch figures` and start of whole tree.
+##   Form: log that reader of figures refuses is finding at its path too.
+##     So merge that writes it fails branch that makes it, rather than `koch figures` and start of
+##         whole tree.
 ##
-##   Rejected: one prior in `curator/audit` for whole tree, which would make curator roll rows of
-##     contributor project, where curator writes only records (`D2 a`).
-##   Rejected: cutoff `DAYS_OPEN` days before latest day, and prior that names `HEAD`: latest day
-##     and `HEAD` differ on each branch, so two rolls of one log write two lines, which `union`
-##     joins into two priors.
-##   Rejected: guard that refused roll while branch stood whose base log ended in row roll takes,
-##     as `union` then brings that row back: it read only branches of its own clone.
+##   Rejected: one prior in `curator/audit` for whole tree.
+##     It would make curator roll rows of contributor project, where curator writes only records
+##         (`D2 a`).
+##   Rejected: cutoff `DAYS_OPEN` days before latest day, and prior that names `HEAD`.
+##     Latest day and `HEAD` differ on each branch, so two rolls of one log write two lines.
+##     `union` joins them into two priors.
+##   Rejected: guard that refused roll while branch stood whose base log ended in row roll takes.
+##     Guard refused that roll since `union` then brings that row back.
+##     Guard is rejected since it read only branches of its own clone.
 ##   Cost: group by delegate reads prior as one delegate, `DELEGATE_PRIOR`, since it keeps no
-##     session; rolled row stays in git, in each commit before roll that took it.
-##   Cost: row stays from `DAYS_OPEN` days to `DAYS_OPEN` and month after its day, and two branches
-##     whose latest days fall on each side of month roll at two cutoffs.
-##   Cost: row of call stays while any row of that call stays, as later mark of resolver or claim
-##     that waits; so call rolls only once each of its rows can, and never while one stays for
-##     good, as row of no key.
-##   Cost: prior names one key for each row it holds, 20 digits at most in text; and two rolls
-##     whose rows neither holds other's merge into log that reader refuses, finding at its path.
+##       session.
+##   Cost: rolled row stays in git, in each commit before roll that took it.
+##   Cost: row stays from `DAYS_OPEN` days to `DAYS_OPEN` and month after its day.
+##   Cost: two branches whose latest days fall on each side of month roll at two cutoffs.
+##   Cost: row of call stays while any row of that call stays.
+##     Row that stays may be later mark of resolver, or claim that waits.
+##     So call rolls only once each of its rows can, and never while one stays for good, as row of
+##         no key.
+##   Cost: prior names one key for each row it holds, 20 digits at most in text.
+##   Cost: two rolls whose rows neither holds other's merge into log that reader refuses.
+##     That log is finding at its path.
 
 {.experimental: "strictFuncs".}
 
@@ -66,14 +83,17 @@ const  #  TODO: Document.
   ROWS_LOG* = 5000
     ## Bound rows log of claims may hold before its role rolls it, as `D3 a` of #1049 rules.
     ##   About 3 MB at 606 bytes of row, mean of log of audit project on #1049.
-    ##   Cap bounds rows alone: prior keeps key of about 26 bytes for each row it rolls, so file,
-    ##     and read of each log at each start, grow by that with each roll, with no bound.
+    ##   Cap bounds rows alone.
+    ##     Prior keeps key of about 26 bytes for each row it rolls.
+    ##     So file, and read of each log at each start, grow by that with each roll, with no bound.
     ##   Same number of lines as `LINES_RECORD` gives record.
   DAYS_OPEN* = 30
-    ## Count days before latest day of log whose month, and each later, stays at roll, since
-    ##   delegate of its rows may still write.
-    ##   Expected, and never measured past one case: on #1049, log of audit project holds rows of
-    ##     one delegate from 2026-11-21 to 2026-11-27, which still works; 30 days holds four such.
+    ## Count days before latest day of log whose month, and each later, stays at roll.
+    ##   Month stays since delegate of its rows may still write.
+    ##   Expected, and never measured past one case.
+    ##     On #1049, log of audit project holds rows of one delegate from 2026-11-21 to
+    ##         2026-11-27.
+    ##     That delegate still works, and 30 days holds four such.
   FORMAT_DATE = "uuuu-MM-dd"
     ## Format day of row, as `2026-11-20`, with astronomical year, since `yyyy` refuses year 0.
     ##   Year before year 0 formats with its sign, as `-0001`, so cutoff sorts before each day.
@@ -82,8 +102,10 @@ const  #  TODO: Document.
 
 
 func isDay(date: string): bool =
-  ## Decide whether date names day that calendar holds: form of `isDateIso`, month from 1 to 12, and
-  ##   day from 1 to last of its month, leap year counted; `2026-13-45` names none.
+  ## Decide whether date names day that calendar holds.
+  ##   Date takes form of `isDateIso`, month from 1 to 12, and day from 1 to last of its month.
+  ##     Leap year counts.
+  ##   `2026-13-45` names none.
   if not date.isDateIso: return false
   let
     year = date[0 .. 3].parseInt
@@ -93,13 +115,16 @@ func isDay(date: string): bool =
 
 
 func isHeld*(claims: openArray[Claim]; cutoff: string; prefixes: openArray[string]): seq[bool] =
-  ## Decide whether each row stays in log, since it can still change, or since prior could name it
-  ##   no way: row of no key; row of no day that calendar holds (`isDay`), or of day `cutoff` or
-  ##   later; row whose key opens with one of prefixes; claim that waits, until row before cutoff
-  ##   marks same claim by same marker in other state; each row of claim whose waiting row
-  ##   stays; and each row of call whose other row stays (#1191).
-  ##   So rows of one claim, and of one call, roll together, in any order of log, and rows before
-  ##   cutoff decide.
+  ## Decide whether each row stays in log.
+  ##   Row stays since it can still change, or since prior could name it no way:
+  ##     Row of no key.
+  ##     Row of no day that calendar holds (`isDay`), or of day `cutoff` or later.
+  ##     Row whose key opens with one of prefixes.
+  ##     Claim that waits, until row before cutoff marks same claim by same marker in other state.
+  ##     Each row of claim whose waiting row stays.
+  ##     Each row of call whose other row stays (#1191).
+  ##   So rows of one claim, and of one call, roll together, in any order of log.
+  ##   Rows before cutoff decide.
   var
     own: seq[bool]  # Whether row stays for reason of its own.
     settled: HashSet[string]  # Claims and markers that row before cutoff marks.
@@ -126,9 +151,11 @@ func isHeld*(claims: openArray[Claim]; cutoff: string; prefixes: openArray[strin
 func textRolled*(
   text, cutoff: string; prefixes: openArray[string]
 ): tuple[text: string, rolled: int] =
-  ## Roll each row of log text that counts (`claimsCounted`) and can change no more (`isHeld`) into
-  ##   its prior, with tally and key of each such row added; drop each row that counts none, and
-  ##   each prior but one. Text stays as it is where no line rolls or drops.
+  ## Roll each row of log text that counts and can change no more into its prior.
+  ##   Row counts as `claimsCounted` reads it, and can change no more as `isHeld` reads it.
+  ##   Prior adds tally and key of each such row.
+  ##   Drop each row that counts none, and each prior but one.
+  ##   Text stays as it is where no line rolls or drops.
   ##   Comment lines of head stay first, prior follows, then each other line that stays, as written.
   let log = text.logText
 
@@ -158,8 +185,9 @@ func textRolled*(
   if result.rolled == 0 and counted.len == log.claims.len and priors <= 1 and not is_moved:
     return (text, 0)
 
-  # Sum tally of each rolled row into tally of prior whose fields, band and doubt agree, and name
-  #   its key; doubt reads each row that counts, as table of base rates reads log (#1191).
+  # Sum tally of each rolled row into tally of prior whose fields, band and doubt agree.
+  #   Name key of each rolled row.
+  #   Doubt reads each row that counts, as table of base rates reads log (#1191).
   let marked = counted.mapIt(log.claims[it]).talliesMarked
   var
     prior = log.prior.get(Prior())
@@ -206,9 +234,10 @@ func textRolled*(
 
 
 proc dateCutoff*(claims: openArray[Claim]): string =
-  ## Find first day of month that holds day `DAYS_OPEN` before latest day of claims that calendar
-  ##   holds (`isDay`), as `2026-10-01` for latest day `2026-11-27`; empty where no claim names such
-  ##   day, so parse never meets day that calendar lacks.
+  ## Find first day of month that holds day `DAYS_OPEN` before latest day of claims.
+  ##   Latest day counts only days that calendar holds (`isDay`).
+  ##   E.g. `2026-10-01` for latest day `2026-11-27`.
+  ##   Empty where no claim names such day, so parse never meets day that calendar lacks.
   var latest = ""
   for claim in claims:
     if claim.date.isDay and claim.date > latest: latest = claim.date
@@ -220,9 +249,10 @@ proc dateCutoff*(claims: openArray[Claim]): string =
 proc rollLog*(
   root, branch: string; prefixes: openArray[string]
 ): tuple[rolled: int, path: string] =
-  ## Roll each row of log of branch that can change no more into its prior (`textRolled`), before
-  ##   cutoff of its rows (`dateCutoff`), and drop each copy; count rows rolled, with path of log
-  ##   from root. `IOError` for branch outside grammar, and for log that differs from `HEAD`.
+  ## Roll each row of log of branch that can change no more into its prior (`textRolled`).
+  ##   Roll takes rows before cutoff of its rows (`dateCutoff`), and drops each copy.
+  ##   Count rows rolled, with path of log from root.
+  ##   `IOError` for branch outside grammar, and for log that differs from `HEAD`.
   result.path = branch.pathLog
   if result.path.len == 0:
     raise newException(IOError, &"Branch outside grammar owns no log of claims; got `{branch}`.")
@@ -252,8 +282,8 @@ func checkCap*(path, source: string): seq[Finding] =
 
 
 func checkFormLog*(path, source: string): seq[Finding] =
-  ## Report log of claims that reader of figures and start refuses (`logText`), at its path, so
-  ##   merge that joins two rolls fails branch that makes it, and never tree that reads it later.
+  ## Report log of claims that reader of figures and start refuses (`logText`), at its path.
+  ##   So merge that joins two rolls fails branch that makes it, and never tree that reads it later.
   try: discard source.logText
   except ValueError as error:
     result.add finding(

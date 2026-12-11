@@ -1,17 +1,22 @@
 ## Enumerate repository through git and read registered files into `Tree`.
-##   Git decides what exists: tracked plus untracked-unignored files, so build products
-##   never reach checks and every file that would commit does. Paths arrive NUL-separated
-##   (`-z`), so no path is quoted, whatever it holds. Patch that `linesOwned` reads is one
-##   exception: there git quotes path holding quote, backslash or control character, and such
-##   path owns no line.
-##   Same door serves branch context: checkout holding directory, changed paths, paths base
-##   gained, file as revision holds it, commit subjects since base, and oldest commit outside
-##   `--recent` window. It also points git at hooks of checkout, on each verb of koch.
+##   Git decides what exists: tracked plus untracked-unignored files.
+##     So build products never reach checks, and every file that would commit does.
+##   Paths arrive NUL-separated (`-z`), so no path is quoted, whatever it holds.
+##   Patch that `linesOwned` reads is one exception.
+##     There git quotes path holding quote, backslash or control character, and such path owns no
+##         line.
+##   Same door serves branch context:
+##     Checkout holding directory.
+##     Changed paths, and paths base gained.
+##     File as revision holds it.
+##     Commit subjects since base, and oldest commit outside `--recent` window.
+##   It also points git at hooks of checkout, on each verb of koch.
 ##
-##   Git runs as direct process with argument list, never through shell, through knoller's
-##     `runGit`, which command line of knoller lists directory with too: no quoting, and
-##     `execCmdEx` is rejected because it reads by line, appends newline to NUL output, and
-##     joins stderr to stdout.
+##   Git runs as direct process with argument list, never through shell.
+##     It runs through knoller's `runGit`, which command line of knoller lists directory with too.
+##     So nothing is quoted.
+##     `execCmdEx` is rejected because it reads by line, appends newline to NUL output, and joins
+##         stderr to stdout.
 ##
 ##   Cost: needs git on PATH and repository root; tests build throwaway repositories.
 
@@ -27,10 +32,11 @@ export layout.Entry, layout.Tree
 
 proc fieldsGit*(root: string, arguments: openArray[string]): seq[string] =
   ## Run git in root, return NUL-separated stdout fields; raise on non-zero exit.
-  ##   Streams are read apart (`runGit`). Git writes warning to stderr, ending it in newline
-  ##     rather than in NUL, so stream carrying both would leave warning glued to first field.
-  ##     `diff base...HEAD` warns whenever branch and base share two merge bases, which is
-  ##     ordinary, and glued field then starts with `warning:` rather than with path.
+  ##   Streams are read apart (`runGit`).
+  ##     Git writes warning to stderr, ending it in newline rather than in NUL.
+  ##     So stream carrying both would leave warning glued to first field.
+  ##     `diff base...HEAD` warns whenever branch and base share two merge bases, which is ordinary.
+  ##       Glued field then starts with `warning:` rather than with path.
   ##   Stderr is kept rather than dropped: it is where git says why it failed, and `IOError`
   ##     carries it.
   let (output, failure, code) = runGit(root, arguments)
@@ -39,13 +45,15 @@ proc fieldsGit*(root: string, arguments: openArray[string]): seq[string] =
 
 
 proc checkoutAt*(root, directory: string): Option[string] =
-  ## Read top of checkout of this repository holding directory; none where git places directory
-  ##   in other repository, which keeps its own branch, since hook holds this repository alone.
+  ## Read top of checkout of this repository holding directory.
+  ##   None where git places directory in other repository, which keeps its own branch.
+  ##     Hook holds this repository alone.
   ##   Worktree shares root's git store, so both name one common directory. Directory in no
   ##     repository, or git failing, reads as root, so failure still holds root's rule. Path not
   ##     yet written is read from nearest directory that exists.
-  ##   Root reads by its real path there too, as git names each other top, so file whose links
-  ##     `pathReal` resolved compares with it whichever way root is spelt (#883).
+  ##   Root reads by its real path there too, as git names each other top.
+  ##     So file whose links `pathReal` resolved compares with it whichever way root is spelt
+  ##         (#883).
   var at = directory
   while at.len > 1 and not dirExists(at): at = at.parentDir
   const common = ["rev-parse", "--path-format=absolute", "--git-common-dir"]
@@ -59,15 +67,17 @@ proc checkoutAt*(root, directory: string): Option[string] =
 
 proc setPathHooks*(root: string) =
   ## Set `core.hooksPath` of checkout to `DIRECTORY_HOOKS` where git names other path or none.
-  ##   Each verb of koch calls it, so each harness running koch gets git hooks, and none has to
-  ##     remember step, as Architect ruled on #891.
-  ##   Read comes first, and write only where value differs, so hooks running at once take no
-  ##     lock of `.git/config` once it is set. Nothing prints, since `runGit` reads both streams:
-  ##     CI reads output of `list-projects`, and hook answers on stdout. Failure of git, lock held
-  ##     included, fails no verb.
+  ##   Each verb of koch calls it, so each harness running koch gets git hooks.
+  ##     None has to remember step, as Architect ruled on #891.
+  ##   Read comes first, and write only where value differs.
+  ##     So hooks running at once take no lock of `.git/config` once it is set.
+  ##   Nothing prints, since `runGit` reads both streams.
+  ##     CI reads output of `list-projects`, and hook answers on stdout.
+  ##   Failure of git, lock held included, fails no verb.
   ##   Path is relative, so git finds it at top of each worktree, and one write serves each one.
-  ##   Cost: one read of git on each run of koch. Person who removes value gets it back at next
-  ##     verb, and harness that sets global hooks path of its own loses it in this checkout.
+  ##   Cost: one read of git on each run of koch.
+  ##     Person who removes value gets it back at next verb.
+  ##     Harness that sets global hooks path of its own loses it in this checkout.
   let named =
     try: fieldsGit(root, ["config", "--get", "core.hooksPath"]).join.strip
     except IOError, OSError: ""  # Unset key fails, as no repository and no git do.
@@ -99,8 +109,9 @@ proc pathsChanged*(root, base: string): seq[string] =
 
 
 func linesHunks*(diff: string): Table[string, HashSet[int]] =
-  ## Read lines each hunk of `git diff -U0 --no-prefix` adds, by path after change; deleted file
-  ##   adds none, and hunk that only deletes owns line on each side of it, which may now join.
+  ## Read lines each hunk of `git diff -U0 --no-prefix` adds, by path after change.
+  ##   Deleted file adds none.
+  ##   Hunk that only deletes owns line on each side of it, which may now join.
   ##   Header of file runs from `diff --git` to its first hunk, so body line opening `+++` is
   ##     content, never path. Git ends path holding space with tab, which is cut.
   var
@@ -125,8 +136,9 @@ func linesHunks*(diff: string): Table[string, HashSet[int]] =
 
 
 proc linesOwned*(root: string, tree: Tree, base: string): Table[string, HashSet[int]] =
-  ## Read lines branch changed since merge base of `base`, working tree included, each widened
-  ##   to opening of its prose block (`linesOpening`); exact rename changes no line.
+  ## Read lines branch changed since merge base of `base`, working tree included.
+  ##   Each is widened to opening of its prose block (`linesOpening`).
+  ##   Exact rename changes no line.
   ##   Working tree is read, as `readTree` reads it, so line of finding and of change agree.
   ##   Cost: file git does not track yet owns no line, until it is added.
   let
@@ -151,11 +163,11 @@ proc revBefore*(root: string, days: int): string =
 
 proc pathsMoved*(root, base: string): seq[string] =
   ## List paths on both sides of rename that scope exempts, old path then new one.
-  ##   `--name-status` reports score, old path, new path. Exact rename (`R100`) is file moved and
-  ##     not edited, and git pairs exact renames before any other, so edited file is never
-  ##     mistaken for moved one.
-  ##   Lock renamed at lower score is read at merge base and at HEAD, and passes only where its
-  ##     one edit is name of its nimble copy (`isLockMoved`, #631).
+  ##   `--name-status` reports score, old path, new path.
+  ##   Exact rename (`R100`) is file moved and not edited.
+  ##     Git pairs exact renames before any other, so edited file is never mistaken for moved one.
+  ##   Lock renamed at lower score is read at merge base and at HEAD.
+  ##     It passes only where its one edit is name of its nimble copy (`isLockMoved`, #631).
   ##   Cost: merge base and two reads of git for each such lock; branch moving none pays nothing.
   let fields = fieldsGit(root, ["diff", "-z", "--name-status", "--find-renames", base & "...HEAD"])
   var
@@ -193,21 +205,36 @@ proc textAt*(root, revision, path: string): string =
 
 proc isAfter*(root, later, earlier: string): bool =
   ## Decide whether commit `later` is `earlier` or descends from it.
-  ##   True where git reads either commit as none: shallow clone lacks old commits, and
-  ##     `findingsPruned` reports row naming commit log lacks.
+  ##   True where git reads either commit as none.
+  ##     Shallow clone lacks old commits, and `findingsPruned` reads row naming commit log lacks
+  ##         apart (`isReached`).
   runGit(root, ["merge-base", "--is-ancestor", earlier, later]).code != 1
 
 
+proc isShallow*(root: string): bool =
+  ## Decide whether history of checkout is cut, as clone of fixed depth cuts it.
+  ##   Git that cannot answer reads as whole history, so check keeps its finding.
+  try: fieldsGit(root, ["rev-parse", "--is-shallow-repository"]).join.strip == "true"
+  except IOError: false
+
+
+proc isReached*(root, commit: string): bool =
+  ## Decide whether HEAD holds commit in history git has; false where git lacks commit, or where
+  ##   cut of shallow clone parts it from HEAD.
+  runGit(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).code == 0
+
+
 proc subjects*(root, base: string): seq[string] =
-  ## List commit subjects reachable from HEAD but not `base`, merges excluded, each line of
-  ##   history together (`--topo-order`): by date, merge of branch built at same time would put
-  ##   its commits between test and its fix, which ladder of `commits.nim` reads as neighbours.
+  ## List commit subjects reachable from HEAD but not `base`, merges excluded.
+  ##   Each line of history stays together (`--topo-order`).
+  ##     By date, merge of branch built at same time would put its commits between test and its fix.
+  ##     Ladder of `commits.nim` reads test and its fix as neighbours.
   fieldsGit(root, ["log", "-z", "--format=%s", "--no-merges", "--topo-order", base & "..HEAD"])
 
 
 proc commitsBranch*(root, base: string): seq[Commit] =
-  ## Read commits reachable from HEAD but not `base`, newest first, merges excluded, each line
-  ##   of history together, as `subjects` reads them.
+  ## Read commits reachable from HEAD but not `base`, newest first, merges excluded.
+  ##   Each line of history stays together, as `subjects` reads them.
   ##   Paths come from `diff-tree` of each commit, so rename reads as both of its paths.
   for hash in fieldsGit(
     root, ["log", "-z", "--format=%H", "--no-merges", "--topo-order", base & "..HEAD"]
