@@ -3929,7 +3929,7 @@ Some angles stay plain `float`, each with its reason and its cost (Rules deferre
 **A length of the simulation is `Metres` (Articles IV.2 and IV.5).** `Metres` holds each length
 that `simulation/` keeps. That is each length of the rig (`rig.Rig`), and each gap, radius and
 band of a body (`contact.Touch`, `contact.PartShape`). It is also each radius of a capsule
-(`rigid.Shape`, `plan.Capsule`, `walk.Capsule`) and each depth of a grip (`rigid.Couple.depth`). The
+(`rigid.Shape`, `vector.Capsule`) and each depth of a grip (`rigid.Couple.depth`). The
 distance that a couple stand apart is a length (`walk.Walk.apart`, `answers.Way.apart`). So is each
 bound of a style of the planner (`plan.Style.leap`, `room` and `clearance`).
 
