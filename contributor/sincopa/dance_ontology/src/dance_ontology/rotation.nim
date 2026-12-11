@@ -38,7 +38,8 @@
 ##     turns in grip and stores nothing, so it keeps its orientation alone.
 ##   Pair held above stands on its chain (rules 28, 30 and 31): seven frame states
 ##     half turn apart, from swan to swan, counted from neutral of its hold.
-##   Low and high keep measured counts; how far they turn waits on Architect (issue #796, D3).
+##   Low and high keep counts of their blocks: measured low, assumed high (`CAPACITY_ARM`).
+##     How far they turn waits on Architect (issue #796, D3).
 
 {.experimental: "strictFuncs".}
 

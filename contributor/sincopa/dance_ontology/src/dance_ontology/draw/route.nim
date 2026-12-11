@@ -821,8 +821,8 @@ func crossings*(one, other: seq[Point]): seq[Point] =
   ## Find where two drawn reaches cross, so each crossing can be broken.
   ##   Segment against segment, and where they really cross rather than
   ##     where their sampled points come close.  Two lines crossing steeply
-  ##     pass between one another's points without any pair of them being
-  ##     near at all, which is how one cross went unbroken.
+  ##     pass between one another's points with no pair near, so test of
+  ##     points alone would leave such cross unbroken.
   ##   In order along `one`, so arm that dives can be alternated from
   ##     first crossing to last (rules 14, 27, 29).
   for i in 0..<one.high:
