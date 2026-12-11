@@ -1,51 +1,51 @@
 ## Enforce staging of compile time, and fix it (`koch fix`): each routine of compile-time family
-##   carries `compileTime` alike, and none carries runtime pragma (STYLE.md §2); branch on what
-##   build fixes is `when`, never `if` (STYLE.md §3).
+##     carries `compileTime` alike, and none carries runtime pragma (STYLE.md §2); branch on what
+##     build fixes is `when`, never `if` (STYLE.md §3).
 ##   Member of family is routine compile time alone runs: one `Head.is_compile_time` reads, that
-##     is, its pragmas hold `compileTime`, or it nests in macro, `static:` or compile-time routine
-##     (`declared.nim`, as `action-verb` reads it); or private routine every use of which lies in
-##     member, macro, `static:` block or value of `const`, that is, incidental const evaluation.
+##       is, its pragmas hold `compileTime`, or it nests in macro, `static:` or compile-time routine
+##       (`declared.nim`, as `action-verb` reads it); or private routine every use of which lies in
+##       member, macro, `static:` block or value of `const`, that is, incidental const evaluation.
 ##     Rule reads use by name; operator has no name use spells, so rule reads its uses by mentions
-##     of type of its first parameter, where mention in `type` section, iterator or template
-##     defines that type's interface and is no use. Greatest such set holds, so members calling
-##     each other stay.
+##         of type of its first parameter, where mention in `type` section, iterator or template
+##         defines that type's interface and is no use. Greatest such set holds, so members calling
+##         each other stay.
 ##   Body of `quote` or `genAst` is code macro emits, which runs where macro puts it: use there
-##     is runtime, and routine declared there is no member, though it nests in macro.
+##       is runtime, and routine declared there is no member, though it nests in macro.
 ##   Family is members of one module, staged where one routine carries its own `compileTime`;
-##     module staging none passes. Each member carries its own pragma, nested one too; iterator
-##     and template pass, since Nim refuses `compileTime` on both, and macro runs by its keyword.
+##       module staging none passes. Each member carries its own pragma, nested one too; iterator
+##       and template pass, since Nim refuses `compileTime` on both, and macro runs by its keyword.
 ##   Runtime pragmas, `inline`, `noinit`, `noinline` and `codegenDecl`, act on generated code
-##     alone, and compiler generates none for compile-time routine, so each is superstition there.
+##       alone, and compiler generates none for compile-time routine, so each is superstition there.
 ##   Fix writes on line pragmas stand on, else line closing parameters (`Head.last`): it drops
-##     each runtime pragma and puts `compileTime` among bare pragmas in dictionary order (X.10),
-##     or opens `{.compileTime.}` before `=` of body. It widens line, so it is widener: off held
-##     line it writes freely and wrapping lays line out after; on held line it keeps width guard.
+##       each runtime pragma and puts `compileTime` among bare pragmas in dictionary order (X.10),
+##       or opens `{.compileTime.}` before `=` of body. It widens line, so it is widener: off held
+##       line it writes freely and wrapping lays line out after; on held line it keeps width guard.
 ##   Branch on what build fixes is `if` whose condition, and each `elif` of its chain, read only
-##     literals, operators, type after `is`, constants, static and `typedesc` parameters and
-##     placeholders of routine around it, calls build answers (`CALLS_BUILD`), and `CALLS_VALUE`
-##     of static value. Constant is name `const` binds at module level of file, local `const`
-##     above branch in its routine, or name caller passes. Any other name reads as runtime, so
-##     its chain passes.
+##       literals, operators, type after `is`, constants, static and `typedesc` parameters and
+##       placeholders of routine around it, calls build answers (`CALLS_BUILD`), and `CALLS_VALUE`
+##       of static value. Constant is name `const` binds at module level of file, local `const`
+##       above branch in its routine, or name caller passes. Any other name reads as runtime, so
+##       its chain passes.
 ##   `if` in value of `const`, macro, `static:` block or compile-time routine passes: it is no
-##     runtime branch, and Nim 2.4.0 cannot read static parameter of macro in `when`.
+##       runtime branch, and Nim 2.4.0 cannot read static parameter of macro in `when`.
 ##   Fix writes `when` for `if`, each `elif` and `else` kept. Branch declaring name stays for
-##     hand, since `when` opens no scope (STYLE.md §1), and so does line fix would widen past
-##     `LINE_MAX`.
+##       hand, since `when` opens no scope (STYLE.md §1), and so does line fix would widen past
+##       `LINE_MAX`.
 ##   Branch reads constants of other modules of its package from caller (`constants`), since rule
-##     reads one file; `constantsExported` reads those of one module.
+##       reads one file; `constantsExported` reads those of one module.
 ##   Module (`.nim`) alone takes both rules: script and nimble file run in VM alone.
 ##
 ##   Cost: rule reads use as word of code on its line, so field or binding of member's name reads
-##     as use there, and keeps routine out of family: fewer findings, never false one.
+##       as use there, and keeps routine out of family: fewer findings, never false one.
 ##   Cost: runtime use of operator through field names no type of it, so operator reads as
-##     member and fix stages routine runtime calls: false finding, which build refuses.
+##       member and fix stages routine runtime calls: false finding, which build refuses.
 ##   Cost: pair of private routines calling each other, used nowhere else, reads as members.
 ##   Cost: module staging nothing passes, so routine nesting in its macro keeps runtime pragma.
 ##   Cost: pragma block spanning lines is unread, so its routine stays for hand.
 ##   Cost: condition spanning lines is unread, and constant of package run does not read reads as
-##     runtime: fewer findings, never false one.
+##       runtime: fewer findings, never false one.
 ##   Cost: constant counts in each file of its package, imported or not, so runtime name of same
-##     spelling from dependency reads as fixed: false finding, which build refuses.
+##       spelling from dependency reads as fixed: false finding, which build refuses.
 
 {.experimental: "strictFuncs".}
 
@@ -98,7 +98,7 @@ func isHolding(extent: Extent, line: int): bool =
 
 func lastBlock(lines: openArray[string], first, last: int): int =
   ## Find zero-based last line of block opened at line `first` whose head ends at line `last`:
-  ##   each line below deeper than its opening, blank lines inside it included.
+  ##     each line below deeper than its opening, blank lines inside it included.
   let indent = lines[first].indentWidth
   result = last
   for k in last + 1 ..< lines.len:
@@ -109,7 +109,7 @@ func lastBlock(lines: openArray[string], first, last: int): int =
 
 func regions(lines: openArray[string]): tuple[fixed, typed, quoted: seq[Extent]] =
   ## Read blocks compile time alone runs, `const` and `static:`, `type` sections, and bodies of
-  ##   `quote` and `genAst`, which macro emits as code.
+  ##     `quote` and `genAst`, which macro emits as code.
   for k, line in lines:
     let
       s = line.strip
@@ -147,7 +147,7 @@ func isInside(extents: openArray[Extent], line: int): bool =
 
 func members(source: string): seq[Member] =
   ## Read each member of compile-time family of source that carries pragma, in order of lines;
-  ##   none where no routine carries its own `compileTime`.
+  ##     none where no routine carries its own `compileTime`.
   let
     lines = source.codeOnly.splitLines
     heads = source.heads
@@ -239,7 +239,7 @@ func isCarryingRuntime(head: Head): bool =
 
 func rewritten(line, code: string, depth_before: int): string =
   ## Write line with runtime pragmas dropped from its pragma block and `compileTime` among its
-  ##   bare pragmas, or `{.compileTime.}` opened before `=` of body where line holds no block.
+  ##     bare pragmas, or `{.compileTime.}` opened before `=` of body where line holds no block.
   let (open, close) = code.blockPragma
   if open >= 0:
     var items = line.itemsPragma(code, open, close).filterIt(
@@ -285,7 +285,7 @@ func depthAt(lines: openArray[string], first, line: int): int =
 
 func checkFamilies*(path, source: string): seq[Report] =
   ## Report member of compile-time family lacking `compileTime`, and member of staged family
-  ##   carrying runtime pragma (STYLE.md §2), at line its pragmas stand on.
+  ##     carrying runtime pragma (STYLE.md §2), at line its pragmas stand on.
   let lines = source.splitLines
   for member in source.members:
     let h = member.head
@@ -314,7 +314,7 @@ func checkFamilies*(path, source: string): seq[Report] =
 
 func fixFamilies*(path, source: string; held: Held): Fix =
   ## Add `compileTime` to each member check reports, and drop each runtime pragma, where held line
-  ##   stays narrow.
+  ##     stays narrow.
   result.source = source
   let reports = checkFamilies(path, source)
   if reports.len == 0: return
@@ -336,14 +336,14 @@ func fixFamilies*(path, source: string; held: Held): Fix =
 
 func fixFamilies*(path, source: string): Fix =
   ## Add `compileTime` to each member check reports, and drop each runtime pragma, unless line
-  ##   would then be wide.
+  ##     would then be wide.
   fixFamilies(path, source, EVERY)
 
 
 func isStaticCondition(code: string, fixed: openArray[string]): bool =
   ## Decide whether condition reads only what build fixes: literals, operators, names `fixed`
-  ##   holds, calls build answers, length, bounds, ordinal and cardinal of static value, and
-  ##   type after `is`.
+  ##     holds, calls build answers, length, bounds, ordinal and cardinal of static value, and
+  ##     type after `is`.
   var
     k = 0
     is_read = false
@@ -392,7 +392,7 @@ func isStaticCondition(code: string, fixed: openArray[string]): bool =
 
 func conditionAt(code: string, at: int): tuple[first, last: int] =
   ## Find condition of `if` or `elif` whose keyword ends at index: from it to `:` closing it
-  ##   outside brackets, both exclusive; `(-1, -1)` where line holds no such `:`.
+  ##     outside brackets, both exclusive; `(-1, -1)` where line holds no such `:`.
   var depth = 0
   for k in at ..< code.len:
     let c = code[k]
@@ -417,7 +417,7 @@ func wordsAt(code, word: string): seq[int] =
 
 func isDeclaring(lines: openArray[string], k: int, tail: string): bool =
   ## Decide whether branch opening at zero-based line `k` declares name in its body, at its own
-  ##   level: text after its `:`, or lines below deeper than it.
+  ##     level: text after its `:`, or lines below deeper than it.
   if tail.strip.identifierAt(0) in KEYWORDS_DECLARING: return true
   let indent = lines[k].indentWidth
   var level = -1
@@ -442,7 +442,7 @@ type  #  TODO: Document.
 
 func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
   ## Read each `if` whose condition, and each `elif` of its chain, reads only what build fixes,
-  ##   outside value of `const`, macro, `static:` block and compile-time routine.
+  ##     outside value of `const`, macro, `static:` block and compile-time routine.
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
@@ -471,8 +471,8 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
       if first < 0: continue
 
       # Names build fixes here: constants, local constants above, and static parameters and
-      #   placeholders of each routine around line. Runtime parameter, binding or loop variable
-      #   of one name shadows constant, so its name reads as runtime.
+      #     placeholders of each routine around line. Runtime parameter, binding or loop variable
+      #     of one name shadows constant, so its name reads as runtime.
       var names, shadowed = newSeq[string]()
       names.add global
       for k, h in heads:
@@ -546,7 +546,7 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
 
 func checkBranches*(path, source: string; constants: seq[string] = @[]): seq[Report] =
   ## Report `if` whose condition reads only what build fixes, outside code compile time alone runs
-  ##   (STYLE.md §3); `constants` names constants other modules of package export.
+  ##     (STYLE.md §3); `constants` names constants other modules of package export.
   for branch in source.branchesStatic(constants):
     result.add initReport(
       path,
@@ -577,7 +577,7 @@ func fixBranches*(path, source: string; constants: seq[string]): Fix =
 
 func constantsExported*(source: string): seq[string] =
   ## Read name of each constant module exports at its level, which branch of other module of its
-  ##   package reads as fixed by build.
+  ##     package reads as fixed by build.
   let code = source.codeOnly.split('\n')
   for d in source.declarations:
     if d.kind != KindName.Binding or not d.is_constant or d.reach != Reach.Global: continue

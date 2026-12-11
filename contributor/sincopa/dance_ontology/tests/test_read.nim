@@ -18,11 +18,12 @@ import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, table
             unittest]
 
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
-from ../src/dance_ontology/measure import `'turns`, `=~`, Turns
+from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, Metres, Radians, toRadians,
+  TOLERANCE_ABS, Turns
 
 
 const
-  APART = 0.40
+  APART = Metres(0.40)
   PAIRS = [(@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
               Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])], false),
            (@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
@@ -271,7 +272,7 @@ suite "Internal: Two hands":
       for who in Body:
         result[who] = Stance(
           centre: (-stance[who].centre.x, stance[who].centre.y),
-          facing: PI - stance[who].facing,
+          facing: Radians(PI) - stance[who].facing,
         )
 
     func inMirror(point: Vector): Vector = (-point.x, point.y, point.z)
@@ -294,14 +295,15 @@ suite "Internal: Two hands":
       stance = restStance(HUMAN, APART)
       links = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
       seen_links = @[Link(ends: [otherArm(links[0].ends[0]), otherArm(links[0].ends[1])])]
-      upper_direction = unit((0.3, 0.4, -0.8))
+      upper_direction = unit((0.3, 0.4, -0.8)).get
     var swept = 0
     for degrees in countup(-106, 106, 2):
       let
         arms: Arms = @[[
-          placed(HUMAN, stance[Body.One], Arm.Left, upper_direction, degToRad(float(degrees)),
-                 1.2, 0.3, 0.0),
-          placed(HUMAN, stance[Body.Two], Arm.Right, upper_direction, 0.0, 0.8, 0.2, 0.0),
+          placed(HUMAN, stance[Body.One], Arm.Left, upper_direction,
+                 toRadians(Degrees(float(degrees))), Radians(1.2), Radians(0.3), Radians(0.0)),
+          placed(HUMAN, stance[Body.Two], Arm.Right, upper_direction, Radians(0.0), Radians(0.8),
+                 Radians(0.2), Radians(0.0)),
         ]]
         seen: Arms = @[[inMirror(arms[0][0]), inMirror(arms[0][1])]]
         tight = tightest(HUMAN, stance, links, arms)
@@ -327,7 +329,7 @@ suite "Internal: How far one connection winds and runs":
     var seeded = initRand(SEED_MEASURES)
     for _ in 0..<SAMPLES_MEASURES:
       let
-        normal = unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0)))
+        normal = unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))).get
         across = perpendicular(normal)
         along = cross(normal, across)
         centre: Vector = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
@@ -370,5 +372,36 @@ suite "Internal: How far one connection winds and runs":
         bent[k] = (if k in [0, 6]: straight[k]
                    else: (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), straight[k].z))
       checkpoint &"straight runs {runInPlan(straight)}, bent {runInPlan(bent)}"
-      check abs(runInPlan(straight) - 1.0) < 1e-9
-      check runInPlan(bent) >= 1.0 - 1e-9
+      check abs(runInPlan(straight).get - 1.0) < 1e-9
+      check runInPlan(bent).get >= 1.0 - 1e-9
+
+
+  test "polyline whose ends stand one above other in plan runs no length there":
+    ## Hold zero policy of run in plan (`vector.runInPlan`).
+    ##   Straight line in plan between ends is its unit, so ends within tolerance of one point in
+    ##       plan give none, and ends further apart give finite run.
+    ##   Mistake as found: `vector.runInPlan` (`simulation/vector.nim:254` of `802988393`) divided
+    ##       by that line with no policy for nought.
+    ##     So ends one above other gave `inf` where polyline ran in plan, and `nan` where it stood
+    ##         still there.
+    ##     Either flowed into `walk.isSwanDrawn`, which read `inf` as hoop running further, and
+    ##         `nan` as never.
+    ##   Domain: seeded polylines of seven points, last over first, offset in plan by nought, half
+    ##       or twice tolerance at scale of body, any way round; and same polylines still in plan.
+    let edge = TOLERANCE_ABS * SCALE_BODY
+    var seeded = initRand(SEED_MEASURES)
+    for _ in 0..<SAMPLES_MEASURES:
+      var points: array[7, Vector]
+      for k in 0..5:
+        points[k] = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
+      let (bearing, height) = (seeded.rand(0.0..2.0 * PI), seeded.rand(-1.0..1.0))
+      for (offset, is_run) in [(0.0, false), (0.5 * edge, false), (2.0 * edge, true)]:
+        points[6] =
+          (points[0].x + offset * cos(bearing), points[0].y + offset * sin(bearing), height)
+        let run = runInPlan(points)
+        checkpoint &"ends {offset} apart in plan: run {run}"
+        check run.isSome == is_run
+        if run.isSome: check run.get >= 1.0 - 1e-9 and run.get < Inf
+      var still = points
+      for k in 0..6: (still[k].x, still[k].y) = (points[0].x, points[0].y)
+      check runInPlan(still).isNone

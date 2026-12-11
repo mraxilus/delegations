@@ -17,6 +17,8 @@
 ##     there, as `a` of lojban joins two names as `or`; VI.1 binds no doc there (`D1 a` on
 ##     issue #1165), and its own language decides capitals and periods (VI.10), while backticks
 ##     bind it as every comment.
+##     Static pass reads no outline there, so no summary of doc either; `koch fix` reads outline
+##         by indent alone there (`should_read_sentences` of `fixes.nim`, `D3 a` of #1235).
 ##
 ##   Cost: label `A` (as in "Appendix `A`") is flagged unless written in backticks.
 ##   Cost: only English articles; other languages' articles pass.
@@ -34,7 +36,7 @@ import ./[comments, findings, kinds, prose_own]
 
 func checkSentences(path, source: string; is_own: bool): seq[Report] =
   ## Report each claim of comment off its form (VI.10), and each summary of doc running on with no
-  ##   period (VI.1), off fenced lines; backticks alone where comments keep their own language.
+  ##     period (VI.1), off fenced lines; backticks alone where comments keep their own language.
   ##   Fence fix cannot read is reported in their place.
   let fence = source.fence
   if fence.fault >= 0: return checkFence(path, fence)

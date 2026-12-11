@@ -688,6 +688,16 @@ Contributor work goes before a change to the charter, since `check-drift` then f
 open branch until it merges that change. Then name what you still owe. `/triage all` reads every
 open item of the repository.
 
+**Answer a request to read the charter again with a read of each file whole.** The Architect asks
+for it so that what you hold of each rule is current and exact. So read each document of the
+charter with the Read tool, from its first line to its last. Read `AGENTS.md`, the root
+`GLOSSARY.md` and the file of your role the same way. The skill `refresh` points here, and the
+`stop` hook refuses its turn where one of these files lacks such a read.
+
+A diff, a search and a summary are no such read, because each one leaves out text. Nor is the text
+that `CLAUDE.md` imports, or a read earlier in the conversation, because it stands far back in your
+context. So read each file again even where it already stands there.
+
 ### The sign-off
 
 The skill `sign-off` points here.
@@ -798,6 +808,17 @@ turn did. Its parts come in this order:
    string. No forecast.
 
 #### A decision
+
+**Choose alone where one option is clearly better, and ask only where the options are close.** The
+Architect asked for this (#1291), since a question costs a ruling even where its answer is plain.
+
+- An option is clearly better where you would recommend it, and its choice binds no other role
+  and no rule of the charter. Choose it, and record the choice and its reason in the home where
+  the decision would have gone.
+- Put a decision to the Architect where you cannot say which option you would recommend, or where
+  the choice binds another role or the charter.
+- Name each choice that you made alone in the sign-off, as a decision of class `fact`. The
+  Architect can then still overturn it.
 
 Write each decision so that the Architect can decide it from the block alone.
 

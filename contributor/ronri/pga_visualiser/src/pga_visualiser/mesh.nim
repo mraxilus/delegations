@@ -678,7 +678,11 @@ const LUT_RGBA_BY_INK: array[Ink, Rgba] = [
   #   Hue says which axis; softening keeps it from saying drawn object.
   Ink.AxisX: axisTinted(Rgba(red: 0.85, green: 0.22, blue: 0.22, alpha: 1.0)),
   Ink.AxisY: axisTinted(Rgba(red: 0.26, green: 0.80, blue: 0.26, alpha: 1.0)),
-  Ink.AxisZ: axisTinted(Rgba(red: 0.24, green: 0.42, blue: 0.90, alpha: 1.0)),
+  # Lean z axis 2.6 degrees of hue from standard blue toward violet, at same lightness and chroma.
+  #   `Cobalt` then clears it by 20.4 degrees, floor 2; at standard blue it reads 17.0.
+  #   Cost: tinted axis moves 0.4 to typical vision and 0.5 under tritanopia, on scale of floors.
+  #     CSS Color 4 calls step of 2 noticeable.
+  Ink.AxisZ: axisTinted(Rgba(red: 0.274, green: 0.412, blue: 0.900, alpha: 1.0)),
   Ink.Grid: Rgba(red: 0.180, green: 0.204, blue: 0.259, alpha: 1.0),
   Ink.Guide: Rgba(red: 0.286, green: 0.322, blue: 0.400, alpha: 1.0),
   Ink.Outline: Rgba(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0),
@@ -689,10 +693,10 @@ const LUT_RGBA_BY_INK: array[Ink, Rgba] = [
   Ink.Jade: Rgba(red: 0.133, green: 0.655, blue: 0.478, alpha: 1.0),
   Ink.Cobalt: Rgba(red: 0.357, green: 0.565, blue: 0.780, alpha: 1.0),
 ]  ## Map palette index to colour: five assignable hues, magenta `Invalid` held out of run.
-  ##   Held to floors `REQUIREMENTS.md` states by `tools/check_palette`, which reads this
-  ##   table itself: typical vision, red-green deficiency, tritanopia, and every hue
-  ##   against `Invalid` and each axis.
-  ##     One declared exception, `Jade`/`Cobalt` under tritanopia, argued in that tool.
+  ##   Held to floors record states by `test_mesh.nim`, which reads this table itself:
+  ##   typical vision, red-green deficiency, tritanopia, and every hue against `Invalid`
+  ##   and each axis.
+  ##     One declared exception, `Jade`/`Cobalt` under tritanopia, argued in record.
   ##   Every assignable hue is held clear of `Invalid`: fine as categorical peer is not
   ##   fine once magenta means wrong, and blue and magenta converge under deuteranopia.
   ##   Do not fill remaining arc back to eight: seven-hue set measured two greens

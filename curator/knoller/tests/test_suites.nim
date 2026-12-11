@@ -3,11 +3,11 @@ action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $options $file"
 """
 ## Run every suite under `suites/` as one program, so standard library and `std/unittest`
-##   compile once rather than once per suite (STYLE.md §6).
+##     compile once rather than once per suite (STYLE.md §6).
 ##   Copy of `curator/audit/tests/test_suites.nim`, which records why stub takes this shape;
-##     fix to one is finished only when other is checked (Article II.9).
+##       fix to one is finished only when other is checked (Article II.9).
 ##   Suite stays own module, imported rather than included, so private helpers of two suites
-##     never clash, and each still runs alone: `nim r tests/suites/test_<module>.nim`.
+##       never clash, and each still runs alone: `nim r tests/suites/test_<module>.nim`.
 ##   Import list is read from directory at compile time, never written: suite added is run.
 ##   Abort define is left out, so every failing test reports in one run, not first alone.
 ##   Cost: compile error in one suite, or exception raised outside `test`, stops every suite.
@@ -24,7 +24,7 @@ import std/[algorithm, macros, os, strutils]
 
 macro importSuites(): untyped =
   ## Import each `suites/test_*.nim`, sorted, by absolute path; relative path resolves against
-  ##   `macros.nim` rather than this file.
+  ##     `macros.nim` rather than this file.
   let directory = currentSourcePath().parentDir / "suites"
   var names: seq[string]
   for kind, name in walkDir(directory, relative = true):

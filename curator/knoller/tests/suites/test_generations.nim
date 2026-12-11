@@ -1,6 +1,6 @@
 ## Replicate STYLE.md §5 on calls of `define…` and `emit…`: dotted call becomes prefix call with
-##   receiver first, module path and `construct…` call stay, and fix changes nothing else, and
-##   nothing second time.
+##     receiver first, module path and `construct…` call stay, and fix changes nothing else, and
+##     nothing second time.
 
 {.experimental: "strictFuncs".}
 
@@ -23,7 +23,7 @@ const  #  TODO: Document.
     ("let n = x.emitA.len\n", "let n = emitA(x).len\n"),
   ]
     ## Pair dotted call and prefix call fixer writes: arguments, none, bare name, chain and group as
-    ##   receiver, prefix operator before, named argument, call inside receiver, chain after.
+    ##     receiver, prefix operator before, named argument, call inside receiver, chain after.
   CALLS_KEPT = [
     "import rga_visualiser/tessellate\ndiscard tessellate.emitObject(placed)\n",
     "let anti = base.constructAnti(COMPLEMENT)\n",
@@ -35,7 +35,7 @@ const  #  TODO: Document.
     "let s = \"MESHES.emitObject(x)\"\n",
   ]
     ## List source rule reads no dotted call in: module path, `construct…` call, prefix call, verb
-    ##   with no capital after it, comment, string.
+    ##     with no capital after it, comment, string.
   CALLS_HAND = [
     "let n = data\n  .emitEnum(c)\n",
     "let n = x.emitEnum[int](c)\n",
@@ -43,7 +43,7 @@ const  #  TODO: Document.
     "discard x.emitEnum(\n  c,\n)\n",
   ]
     ## List dotted call check reports and fixer leaves for hand: receiver above `.`, generic,
-    ##   command call, arguments below `(`.
+    ##     command call, arguments below `(`.
 
 
 func fixed(source: string): string =

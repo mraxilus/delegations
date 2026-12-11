@@ -81,8 +81,8 @@ suite "Article VI":
     check checkProse("x.nim", source, Syntax.Nim).mapIt((it.line, it.brief)) == @[
       (5, "claim of comment closes with period (VI.10); got `row`; help: close the claim with a " &
         "period"),
-      (1, "summary line of doc ends its sentence, or wraps two spaces deeper (VI.1); got `Read " &
-        "rows of table, and`; help: end the sentence of the summary line, or wrap it two " &
+      (1, "summary line of doc ends its sentence, or wraps four spaces deeper (VI.1); got `Read " &
+        "rows of table, and`; help: end the sentence of the summary line, or wrap it four " &
         "spaces deeper"),
     ]  # IV.4 echo value; fenced line and outline take none
     check checkProse("nim.cfg", "# Skip header row\nhints:off\n", Syntax.Hash).len == 0

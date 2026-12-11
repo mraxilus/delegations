@@ -1,11 +1,11 @@
 ## Hold each case that review of PGA library and delegate reports found, end to end: source as
-##   found, comment naming where it came from, run through whole chain as `koch fix` runs it
-##   (`formatted`), to exact output; second run writes nothing.
+##     found, comment naming where it came from, run through whole chain as `koch fix` runs it
+##     (`formatted`), to exact output; second run writes nothing.
 ##   Parser of compiler building this suite, at pin, proves needless parentheses in each case,
-##     glyph cases too: on each, commit `27763495` gave same verdict (checked 2026-10-05).
+##       glyph cases too: on each, commit `27763495` gave same verdict (checked 2026-10-05).
 ##   Lines quoted are as found; `strictFuncs` and enclosing suite, routine or block around them
-##     only give them place to stand. Rulings cited are those of #533, PGA review of knoller,
-##     and of rules of #443, each case of which names its rule.
+##       only give them place to stand. Rulings cited are those of #533, PGA review of knoller,
+##       and of rules of #443, each case of which names its rule.
 ##   Each case keeps its domain test in suite of its rule; this suite adds end-to-end form.
 
 {.experimental: "strictFuncs".}
@@ -293,7 +293,7 @@ const  #  TODO: Document.
     "        offset_across = generator.rand(-1.5 .. 1.5)*radius\n" &
     "        offset_along = generator.rand(-1.5 .. 1.5)*radius\n"
     ## Quote lines 516 to 540 of `tests/suites/test_mesh.nim` of `rga_visualiser` at `a440fb8`
-    ##   (#521), in routine; line 538 of file is line 27 here.
+    ##     (#521), in routine; line 538 of file is line 27 here.
   STUB =
       "discard \"\"\"\n" &
       "action: run\n" &
@@ -302,7 +302,7 @@ const  #  TODO: Document.
       "\"\"\"\n" &
       "include \"../suites.nim\""
     ## Quote whole `tests/rga3d/test_rga3d.nim` of PGA library at `d9be8ae`, no newline after its
-    ##   last line (#443).
+    ##     last line (#443).
 
   USED_IN =
     HEAD &
@@ -407,7 +407,7 @@ const  #  TODO: Document.
     "    if 𝑡 != 0:\n" &
     "      check ^((|𝐦).toMultivector) =~ initElement(Basis.scalar, 𝐬 / 𝑡) + 𝟙  # 2.94\n"
     ## Quote lines 338, 343 and 344 of `tests/suites.nim` at `3d9696e`, in routine
-    ##   (rule 15 of #443).
+    ##     (rule 15 of #443).
   GRADES =
     HEAD &
     "suite \"Chapter 2\":\n" &
@@ -459,22 +459,22 @@ const  #  TODO: Document.
     "  let 𝐦_grade = b.grade\n" &
     "  Multivector(𝐦_grade)\n"
     ## Quote names and calls of lines 34 and 35 of `pga/cayleys.nim`, 44 to 55 of
-    ##   `pga/emitters.nim`, 371, 372, 398, 405 and 411 of `pga/operators.nim` and 392 of
-    ##   `tests/suites.nim` at `3d9696e`, gathered in one module, which declares wrapper and
-    ##   constructor as library does, so one package holds them (rules 8 and 15 of #443).
+    ##     `pga/emitters.nim`, 371, 372, 398, 405 and 411 of `pga/operators.nim` and 392 of
+    ##     `tests/suites.nim` at `3d9696e`, gathered in one module, which declares wrapper and
+    ##     constructor as library does, so one package holds them (rules 8 and 15 of #443).
 
 var KNOWN = Proofs()  ## Cache answers of parser by source across cases, as one run holds them.
 
 
 func staged(source: string): string =
   ## Write what compile-time family writes on snippet: `noinit` goes from compile-time routine
-  ##   (STYLE.md §2, rule 10 of #443).
+  ##     (STYLE.md §2, rule 10 of #443).
   source.replace("{.compileTime, noinit.}", "{.compileTime.}")
 
 
 proc fixedBy(source: string; prover: Prover): Fix =
   ## Fix module source by whole chain, as `koch fix` does: ask parser what chain asks, and fix
-  ##   again, until chain asks nothing.
+  ##     again, until chain asks nothing.
   for ask in 0 .. 8:
     result = formatted("a.nim", source, Dialect.Module, KNOWN)
     if result.asked.len == 0: return
@@ -607,7 +607,7 @@ suite "Regressions":
 
   test "12. stub inside category of `tests` takes stub rules, as testament reads it (#443)":
     # Stub takes profiler import from `tests/suites.nim`, which it includes and which carries
-    #   it, by ruling on report of PGA library (STYLE.md §3).
+    #     it, by ruling on report of PGA library (STYLE.md §3).
     let wanted =
       STUB.replace(" -r ", " ").replace("\"\"\"\ninclude", "\"\"\"\n\n" & HEAD & "include") & "\n"
     for path in ["tests/rga3d/test_rga3d.nim", "tests/test_rga3d.nim"]:
@@ -632,7 +632,7 @@ suite "Regressions":
   test "14. nuance under tag stands two spaces past where tag starts (#1020)":
     holds PRIMITIVES.replace("\n#   ", "\n#         "), PRIMITIVES
       # Lines 4 to 10 of `pga/multivectors.nim`, six spaces past tag as rule 3 of #443 read it,
-      #   move back to where library writes them.
+      #     move back to where library writes them.
 
 
   test "15. paragraph of routine that comments stage takes placeholder (#443)":

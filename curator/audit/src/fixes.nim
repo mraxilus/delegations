@@ -152,6 +152,7 @@ func checkFormatting*(path, source: string; kind: Kind): seq[Report] =
     kind.dialect,
     nimble = path.nimbleProject,
     should_drop_articles = not path.isProseOwn,
+    should_read_sentences = not path.isProseOwn,
   )
 
 
@@ -545,6 +546,7 @@ func fixSource(
   # Run chain of knoller's fixers until source settles; unsettled source keeps edits above.
   #   Articles stay in file of project keeping its own prose (`isProseOwn`), and interpolated
   #   strings stay split in project declaring `formatValue`.
+  #   Outline of such file reads indent alone (`should_read_sentences`, `D3 a` of #1235).
   let fix = base.chain(
     formatted(
       path,
@@ -552,6 +554,7 @@ func fixSource(
       kind.dialect,
       context.proofs.getOrDefault(path),
       should_drop_articles = not path.isProseOwn,
+      should_read_sentences = not path.isProseOwn,
       nimble = path.nimbleProject,
       has_format_value = path.nimbleProject in context.formatting,
       configurations = context.configurations.getOrDefault(path.nimbleProject),
@@ -587,6 +590,7 @@ func fixEntry(e: Entry; locked: openArray[string]; context: Context): Fixed =
     e.kind.get.dialect,
     proofs,
     should_drop_articles = not e.path.isProseOwn,
+    should_read_sentences = not e.path.isProseOwn,
     nimble = e.path.nimbleProject,
     is_drive = e.path.isCodeDrive,
     configurations = context.configurations.getOrDefault(e.path.nimbleProject),

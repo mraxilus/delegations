@@ -35,7 +35,7 @@ const
   PLACE_RIG = 1.0 / 10.0^PLACE
     ## Hold place rig's recording rounds every figure to, metres and turns alike
     ##   (`design/rig.PLACE`).
-  LEAP_RIG = radians(STEP) * (HUMAN.shoulder_out + span(HUMAN)) + 0.08
+  LEAP_RIG = float(toRadians(STEP)) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound furthest any joint of joined hand's arm, or any join, may move between two moments of
     ##   rig sweep: bound each walk is held to (`test_rigid.LEAP`), 195 mm on true-size hand.
   FLOOR_AWAY_RIG = 106
@@ -126,8 +126,8 @@ func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
   let
     (one, two) = (stance[Body.One], stance[Body.Two])
     bearing = page(arctan2(two.centre.y - one.centre.y, two.centre.x - one.centre.x))
-  (floorMod(bearing - page(one.facing), 360.0),
-   floorMod(page(two.facing) - page(one.facing), 360.0))
+  (floorMod(bearing - page(float(one.facing)), 360.0),
+   floorMod(page(float(two.facing)) - page(float(one.facing)), 360.0))
 
 func apart(a, b: float): float =
   ## Measure how far two bearings in degrees are apart, round either way.
@@ -154,8 +154,8 @@ func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
                          points[6*i+5].getFloat), radii[i].getFloat)
   let
     (upper, fore) = (capsules[1], capsules[2])
-    upward = unit(upper.z - upper.a)
-    forward = unit(fore.z - fore.a)
+    upward = unit(upper.z - upper.a).get
+    forward = unit(fore.z - fore.a).get
   result.shoulder = upper.a - upward * upper.radius
   result.elbow = upper.z + upward * upper.radius
   result.wrist = fore.z + forward * fore.radius
@@ -227,7 +227,7 @@ func gapFace(recording, frame: JsonNode): float =
     for i in 0..<tags.len:
       if tags[i][0].getInt == ord(who) and tags[i][2].getInt == ord(Mark.Trunk): trunk.add i
     let
-      rightward = unit(capsuleAt(frame, trunk[1]).a - capsuleAt(frame, trunk[0]).a)
+      rightward = unit(capsuleAt(frame, trunk[1]).a - capsuleAt(frame, trunk[0]).a).get
       forward = cross(upward, rightward)
       head = capsuleAt(frame, trunk[^1])
     faces.add (head.a + head.z) * 0.5 + rightward * offset.x + forward * offset.y +
@@ -239,7 +239,7 @@ func gapFace(recording, frame: JsonNode): float =
     for centre in faces:
       result = min(
         result,
-        closest(limb.a, limb.z, centre, centre).gap - radii[i].getFloat - face.radius,
+        closest(limb.a, limb.z, centre, centre).gap - radii[i].getFloat - float(face.radius),
       )
 
 
@@ -259,21 +259,23 @@ func isCrossed(recording, frame: JsonNode): bool =
       (a, z) = capsuleAt(frame, i)
     if mark == ord(Mark.Trunk): trunks[who].add i
     elif mark in [ord(Mark.Upper), ord(Mark.Fore)]:
-      let along = unit(z - a) * radii[i].getFloat
+      let along = unit(z - a).get * radii[i].getFloat
       lines.add (who, side, mark, a - along, z + along)
   for who in 0..1:
-    let rightward = unit(capsuleAt(frame, trunks[who][1]).a - capsuleAt(frame, trunks[who][0]).a)
+    let
+      (left, right) = (capsuleAt(frame, trunks[who][0]), capsuleAt(frame, trunks[who][1]))
+      rightward = unit(right.a - left.a).get
     var elbows: array[2, Vector]
     for line in lines:
       if line.who == who and line.mark == ord(Mark.Upper): elbows[line.side] = line.z
-    if dot(elbows[1] - elbows[0], rightward) < ELBOWS_APART: return true
+    if Metres(dot(elbows[1] - elbows[0], rightward)) < ELBOWS_APART: return true
   for upper in lines:
     if upper.mark != ord(Mark.Upper): continue
     for other in lines:
       if other.who != upper.who or other.side == upper.side: continue
       let met = closest(upper.a, upper.z, other.a, other.z)
-      if met.gap - 2.0 * HUMAN.limb < ON_UPPER and
-          (1.0 - met.t) * distance(upper.a, upper.z) > ELBOW_END:
+      if Metres(met.gap) - 2.0 * HUMAN.limb < ON_UPPER and
+          Metres((1.0 - met.t) * distance(upper.a, upper.z)) > ELBOW_END:
         return true
   false
 
@@ -325,7 +327,7 @@ func carriedRig(recording: JsonNode, m: int, hand: Hand): Vector =
   let
     i = palmMiddles(recording)[hand.body][hand.arm]
     (a, z) = capsuleAt(recording["points"][m], i)
-  a + unit(z - a) * (HUMAN.carry - recording["radii"][i].getFloat)
+  a + unit(z - a).get * (HUMAN.carry - Metres(recording["radii"][i].getFloat))
 
 func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
   ## List every joined hand of one rig sweep at every moment couple are `RAISE` or more from face to
@@ -357,7 +359,7 @@ func jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
           mark notin [ord(Mark.Upper), ord(Mark.Fore)]: continue
       let
         (a, z) = capsuleAt(frame, i)
-        along = unit(z - a) * radii[i].getFloat
+        along = unit(z - a).get * radii[i].getFloat
       if mark == ord(Mark.Upper): result.add [a - along, z + along]
       else: result.add z + along
 
@@ -452,7 +454,9 @@ suite "Internal: What each card asks of simulation":
         for quarter in 0..<QUARTERS_ROUND:
           let
             ask = ask_by_key[&"st_{MANNERS[manner].tag}_{single_index}_{quarter}"]
-            stood = arranged(turned(restStance(HUMAN, 1.0, ask.isRestAway), ask.who, ask.turns))
+            stood = arranged(
+              turned(restStance(HUMAN, Metres(1.0), ask.isRestAway), ask.who, ask.turns),
+            )
             drawn = relative(quarterPose(manner, quarter))
           checkpoint ask.key & ": stood " & $stood & ", drawn " & $drawn
           check apart(stood.axis, drawn.axis) < ARRANGED
@@ -513,7 +517,7 @@ suite "Internal: What each card asks of simulation":
             if MANNERS[candidate].tag == parts[1]: found = candidate
           found
         stood = arranged(
-          turned(restStance(HUMAN, 1.0, question.is_away), question.who, question.turns),
+          turned(restStance(HUMAN, Metres(1.0), question.is_away), question.who, question.turns),
         )
         drawn = relative(quarterPose(manner, parseInt(parts[4])))
       inc moves
@@ -544,7 +548,7 @@ suite "Internal: Each hold rests at named facing":
     ##   Distance puts no one at other side of other.
     for ask in stillAsks():
       checkpoint ask.key
-      check facingName(restStance(HUMAN, 1.0, ask.isRestAway)) == some(ask.rest.name)
+      check facingName(restStance(HUMAN, Metres(1.0), ask.isRestAway)) == some(ask.rest.name)
 
 
   test "simulation is asked no rest it cannot stand":
@@ -626,7 +630,7 @@ suite "Internal: Simulation against Reference":
             &"`{writhe(stood, hoop)}` and runs `{runInPlan(stood, hoop)}`."
         check crossings(stood).len == 3
         check abs(writhe(stood, pole)) < abs(writhe(stood, hoop))
-        check runInPlan(stood, pole) <= runInPlan(stood, hoop)
+        check runInPlan(stood, pole).get <= runInPlan(stood, hoop).get
         inc swans
     check swans == 4
 
@@ -682,7 +686,7 @@ suite "Internal: Simulation against Reference":
               &"winds `{writhe(stood, hoop)}` and runs `{runInPlan(stood, hoop)}`."
           check crossings(stood).len == 3
           check abs(writhe(stood, pole)) < abs(writhe(stood, hoop))
-          check runInPlan(stood, pole) <= runInPlan(stood, hoop)
+          check runInPlan(stood, pole).get <= runInPlan(stood, hoop).get
         inc swans
     check swans == 2
 
@@ -899,9 +903,10 @@ suite "Internal: Simulation against Reference":
       face = faceCapsule(HUMAN)
       (head_low, head_high, _) = trunkCapsules(HUMAN)[^1]
       ahead = face.a.y - ((head_low + head_high) * 0.5).y
-    checkpoint &"face reaches `{ahead + face.radius:.3f}` m ahead, `{face.radius:.3f}` m to side"
-    check abs(ahead + face.radius - NOSE) <= FACE_SLOP
-    check face.radius <= FACE_HALF
+      radius = float(face.radius)  # Plain, as `FACE_SLOP` bounds gaps read from recording too.
+    checkpoint &"face reaches `{ahead + radius:.3f}` m ahead, `{radius:.3f}` m to side"
+    check abs(ahead + radius - NOSE) <= FACE_SLOP
+    check radius <= FACE_HALF
 
 
   test "every arm keeps clear of every face, in every still and every moment of every sweep":
@@ -962,8 +967,12 @@ suite "Internal: Simulation against Reference":
     ##     rig's 212 moments.
     let
       rig = parseFile(KEPT_RIG)
-      floor_crown = HUMAN.band[Band.Crown].lower - SAG
-      under_rig = roundedUnder(PLACE_RIG, gripAtPalm(HUMAN), HUMAN.carry - handThick(HUMAN) / 2.0)
+      floor_crown = float(HUMAN.band[Band.Crown].lower - SAG)
+      under_rig = roundedUnder(
+        PLACE_RIG,
+        float(gripAtPalm(HUMAN)),
+        float(HUMAN.carry - handThick(HUMAN) / 2.0),
+      )
       quoted = [
         (card: "One hand, cross name · above", at: 1.42, who: Body.Two, arm: Arm.Right),
         (card: "Chain, cross name · above", at: 0.60, who: Body.Two, arm: Arm.Left),
@@ -1147,7 +1156,11 @@ suite "Internal: Simulation against Reference":
     ##   Rig rounds its figures, so hand may read off band by its rounding (`roundedUnder`).
     ##   Red with those sweeps carried, read 2026-10-25 on recording of `b1ff5d83`: 151 joined
     ##     hands off band, in each of four sweeps, carried from 0.878 to 1.597 m.
-    let rounding = roundedUnder(PLACE_RIG, gripAtPalm(HUMAN), HUMAN.carry - handThick(HUMAN) / 2.0)
+    let rounding = roundedUnder(
+      PLACE_RIG,
+      float(gripAtPalm(HUMAN)),
+      float(HUMAN.carry - handThick(HUMAN) / 2.0),
+    )
     var
       off: seq[string]
       (moments, sweeps) = (0, 0)
@@ -1163,7 +1176,7 @@ suite "Internal: Simulation against Reference":
         inc moments
         for hand in held:
           let z = carriedRig(sweep, m, hand).z
-          if z < band.lower - SAG - rounding or z > band.upper + OVER + rounding:
+          if z < float(band.lower - SAG) - rounding or z > float(band.upper + OVER) + rounding:
             off.add &"{card} {hand.body} {hand.arm} {sweep[\"at\"][m].getFloat:+.2f}: {z:.3f} m"
     checkpoint &"`{off.len}` joined hands off band in `{moments}` moments of `{sweeps}` sweeps: " &
         off[0..<min(off.len, 12)].join(", ")

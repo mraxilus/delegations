@@ -1,5 +1,5 @@
 ## Replicate fence of `fences.nim` header: fenced lines read and split into runs, masked while
-##   fixers run, and written back.
+##     fixers run, and written back.
 
 {.experimental: "strictFuncs".}
 

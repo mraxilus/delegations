@@ -439,12 +439,16 @@ type  #  Define options of command line, and state of each scripted drive.
   EscapeDrive = object  ## Define what `--drive-escape` carries between frames, for its verdict.
     seen: seq[string]
       ## Record what stood before first press, then after each, as `LETTERS_STANDING` spells it.
+    standing_list: array[2, string]
+      ## Record what stood with edit's colour list open, before Escape and after it.
+    is_list_open: array[2, bool]  ## Record whether any popup stood open, before and after.
 
   ChordDrive = object  ## Define what `--drive-chords` carries between frames, for its verdict.
     eye_rest, eye_raised, eye_lowered, eye_alted: Position
       ## Record eye before space, after it, after control, and after W held under alt.
     count_added, count_undone, count_redone: int
       ## Count objects once one is added, then after undo and redo by key printed.
+    is_control_read: bool  ## Tell whether Dear ImGui read control while view held it.
 
   MoreSeen = object  ## Define what `--drive-drag` found frame after letting go on `more…`.
     is_picking: bool  ## Tell whether selection menu stood with its operation picker open.
@@ -893,7 +897,7 @@ proc drawSelectionMarker(
     # Advance against lap this marker came out with.
     #   Orbiting then changes where comet wraps and never how fast it travels; see
     #   `PulseClock`.
-    clock.advance(handle, marker.lap, seconds_step)
+    clock.advance(handle, marker, seconds_step)
     drawMarker(marker, tint, ALPHA_MARKER_SELECTED)
     # Name above marker, in one's own ink haloed in backdrop's colour.
     #   Label storage is terminated fixed chars, read in place; see `scene.toCstring`.
@@ -1361,6 +1365,27 @@ func downsampleInto(
 
 #[ Input Handling ]#
 
+proc isPanelKeyed(panel: Panel): bool =
+  ## Tell whether panel holds keys: widget that takes them, or list pointer opened.
+  ##   Open list holds them though no widget is focused, so Escape closes list alone, as
+  ##     Dear ImGui closes top popup on Escape.
+  ##   Top menu is popup too, but `BackOut` sheds it in its order, so it holds none.
+  gui.wantsKeys() or (gui.isPopupOpen() and not panel.is_menu_top_open)
+
+
+func isKeyOfView(event: Event, is_panel_keyed: bool): bool =
+  ## Tell whether event is key press that view keeps from Dear ImGui.
+  ##   Every press but Tab and modifier, until panel holds keys (`isPanelKeyed`).
+  ##     Tab is how keys reach widget.
+  ##     Modifier reaches it, so control-click types into field and shift drags faster.
+  ##   Navigation otherwise takes arrow that orbits and lands on widget, and view then drops
+  ##     every key; Escape would shed two things at once, since Dear ImGui closes menu too.
+  ##   Every release passes, so Dear ImGui never holds key reader let go of.
+  ##     Dear ImGui drops release of key it reads as up (`AddKeyAnalogEvent`), so it costs nothing.
+  event.kind == uint32(EventKind.KeyDown) and not is_panel_keyed and
+    event.key.scancode != uint32(Scancode.Tab) and event.key.scancode notin SCANCODES_MODIFIER
+
+
 func keyFor(scancode: uint32): Option[Key] =
   ## Translate one SDL scancode into key view knows it by, if it is one.
   ##   Only numbering is this build's own; what each key does is
@@ -1441,10 +1466,10 @@ proc handleEvent(
   of uint32(EventKind.Quit):
     is_running = false
   of uint32(EventKind.KeyDown):
-    # Ask `wantsKeys`, not `wantsKeyboard`.
+    # Ask `isPanelKeyed`, which reads `wantsKeys`, not `wantsKeyboard`.
     #   With navigation enabled latter is true from first frame and would swallow every
     #   key view answers; see `gui_shim.cpp`.
-    if gui.wantsKeys(): return
+    if panel.isPanelKeyed: return
     # Accept control on every platform, and command as well, for macOS.
     #   Control's own press carries modifier it is, and alone it descends, as page's does;
     #   see `Key.Control`.
@@ -1823,26 +1848,39 @@ const KEYS_DRIVEN = [
   ##   Touches every kind of binding, so one run says whether Dear ImGui's navigation has
   ##   swallowed lot.
   ##   Trailing Tab is opposite check: application binds it to nothing, so
-  ##   `gui.wantsKeys` turning true afterwards is nav having taken it, which makes panels
-  ##   reachable.
+  ##   `gui.wantsKeys` false before it and true afterwards is nav having taken it, which makes
+  ##   panels reachable.
 
 
-proc driveKeys(count_drawn: int) =
+proc pushKey(
+  window: Window; scancode: Scancode; keycode: uint32; modifiers: uint16; is_down: bool
+) =
+  ## Post one key event onto SDL's queue, as reader's keyboard sends it to window.
+  ##   Names window, as real key does: Dear ImGui's SDL3 backend drops key naming none, so
+  ##     scripted key would reach view and never panel.
+  var event = Event(kind: uint32(if is_down: EventKind.KeyDown else: EventKind.KeyUp))
+  event.key.window_id = sdl3.windowId(window)
+  event.key.scancode = uint32(scancode)
+  event.key.keycode = keycode
+  event.key.is_down = is_down
+  event.key.modifiers = modifiers
+  sdl3.pushEvent(addr event)
+
+
+proc driveKeys(window: Window; count_drawn: int; is_keyed_before_tab: var bool) =
   ## Push one scripted keyboard step per frame onto SDL's queue, for `--drive-keys`.
   ##   Posted to queue rather than handed to `handleEvent`, for reason `driveDrag` gives.
+  ##   Records whether widget held keys as trailing Tab goes out (`is_keyed_before_tab`).
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   let step = count_drawn - frame_first
   if step notin 0..<len(KEYS_DRIVEN): return
+  if step == len(KEYS_DRIVEN) - 1: is_keyed_before_tab = gui.wantsKeys()
   let scripted = KEYS_DRIVEN[step]
   if scripted.pressed.isNone: return
-  var event = Event(kind: uint32(if scripted.is_down: EventKind.KeyDown else: EventKind.KeyUp))
-  event.key.scancode = uint32(scripted.pressed.get.scancode)
   # Fill keycode, which Dear ImGui's backend reads rather than scancode.
   #   Event without one is invisible to it, and Tab above is aimed at exactly that.
-  event.key.keycode = scripted.pressed.get.keycode
-  event.key.is_down = scripted.is_down
-  event.key.modifiers = 0
-  sdl3.pushEvent(addr event)
+  let pressed = scripted.pressed.get
+  pushKey(window, pressed.scancode, pressed.keycode, 0, scripted.is_down)
 
 
 const TEXT_SEARCH_DRIVEN = "ground"
@@ -1868,11 +1906,8 @@ proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: in
   var event: Event
   case count_drawn - frame_first
   of 0, 1:
-    let is_down = count_drawn == frame_first
-    event.kind = uint32(if is_down: EventKind.KeyDown else: EventKind.KeyUp)
-    event.key.scancode = uint32(Scancode.Slash)
-    event.key.keycode = uint32(ord('/'))
-    event.key.is_down = is_down
+    pushKey(window, Scancode.Slash, uint32(ord('/')), 0, is_down = count_drawn == frame_first)
+    return
   of 3:
     event.kind = uint32(EventKind.TextInput)
     event.text.window_id = sdl3.windowId(window)
@@ -2122,16 +2157,6 @@ const  #  Fix frames that `--drive-hover` holds and waits.
   FRAMES_EASE_HOVER = 240
     ## Wait at most this many frames for pick's ease to arrive: two seconds of scripted clock.
 
-proc pushKey(scancode: Scancode; keycode: uint32; modifiers: uint16; is_down: bool) =
-  ## Post one key event onto SDL's queue, with modifiers held as reader's would be.
-  var event = Event(kind: uint32(if is_down: EventKind.KeyDown else: EventKind.KeyUp))
-  event.key.scancode = uint32(scancode)
-  event.key.keycode = keycode
-  event.key.is_down = is_down
-  event.key.modifiers = modifiers
-  sdl3.pushEvent(addr event)
-
-
 proc driveHover(
   drive: var HoverDrive; window: Window; panel: Panel; interaction: Interaction; count_drawn: int
 ) =
@@ -2153,8 +2178,8 @@ proc driveHover(
     reach.motion.y = cfloat(PIXELS_HEIGHT div 2)
     sdl3.pushEvent(addr reach)
     return
-  of 1, 2: pushKey(Scancode.BracketRight, uint32(ord(']')), 0, is_down = step == 1)
-  of 3, 4: pushKey(Scancode.Return, 13'u32, 0, is_down = step == 3)  # ASCII carriage return.
+  of 1, 2: pushKey(window, Scancode.BracketRight, uint32(ord(']')), 0, is_down = step == 1)
+  of 3, 4: pushKey(window, Scancode.Return, 13'u32, 0, is_down = step == 3)  # Carriage return.
   else: discard
   if step <= 4: return
 
@@ -2167,11 +2192,11 @@ proc driveHover(
     drive.picked = some(panel.selection.at(0))
     drive.hovered_eased = interaction.index_hover
     drive.frame_held = some(count_drawn)
-    pushKey(Scancode.Right, KEYCODE_RIGHT, 0, is_down = true)
+    pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = true)
     return
   let held = count_drawn - drive.frame_held.get
   if held in 1..FRAMES_HELD_HOVER and interaction.index_hover.isSome: inc drive.frames_lit
-  if held == FRAMES_HELD_HOVER: pushKey(Scancode.Right, KEYCODE_RIGHT, 0, is_down = false)
+  if held == FRAMES_HELD_HOVER: pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = false)
   elif held == FRAMES_HELD_HOVER + 3: drive.hovered_after = interaction.index_hover
 
 
@@ -2189,7 +2214,9 @@ const KEYS_UNDO_DRIVEN = [
   ##   Every press is paired with release: arrow left down orbits every frame, so undo
   ##   restores view and still-held key takes it away again.
 
-proc driveUndo(scene: Scene; camera: Camera; width, height, count_drawn: int; scale: DrawExtent) =
+proc driveUndo(
+  window: Window; scene: Scene; camera: Camera; width, height, count_drawn: int; scale: DrawExtent
+) =
   ## Drive construction drag onto second object, orbit well away, then undo, one step per frame.
   ##   For `--drive-undo`.
   ##   Point is view: undo puts camera back where construction was made from, and only way
@@ -2238,12 +2265,7 @@ proc driveUndo(scene: Scene; camera: Camera; width, height, count_drawn: int; sc
   let index = step - steps_drag - 1
   if index notin 0..<len(KEYS_UNDO_DRIVEN): return
   let (scancode, keycode, modifiers, is_down) = KEYS_UNDO_DRIVEN[index]
-  var event = Event(kind: uint32(if is_down: EventKind.KeyDown else: EventKind.KeyUp))
-  event.key.scancode = uint32(scancode)
-  event.key.keycode = keycode
-  event.key.is_down = is_down
-  event.key.modifiers = modifiers
-  sdl3.pushEvent(addr event)
+  pushKey(window, scancode, keycode, modifiers, is_down)
 
 
 proc positionOverSky(
@@ -2360,6 +2382,8 @@ proc driveEscape(
   ##       of its own.
   ##   One press for each frame, read next frame, once its layout has run.
   ##   One press more than things standing, which must shed nothing.
+  ##   Then edit stands again with its colour list open and no navigation cursor, as pointer
+  ##     leaves it, and one press must close list alone.
   const frame_first = 2  # Past startup, so first frame's layout has settled.
   let step = count_drawn - frame_first
   if step < 0: return
@@ -2403,16 +2427,36 @@ proc driveEscape(
   elif step <= step_last:
     drive.seen.add lettersStanding(panel, interaction)
     if step == step_last: return
-    pushKey(Scancode.Escape, 27'u32, 0, true)  # Escape is ASCII escape.
-    pushKey(Scancode.Escape, 27'u32, 0, false)
+    pushKey(window, Scancode.Escape, 27'u32, 0, true)  # Escape is ASCII escape.
+    pushKey(window, Scancode.Escape, 27'u32, 0, false)
+  elif step == step_last + 1:
+    panel.selection.selectOnly(picked.get)
+    panel.beginSession(scene, picked)
+  elif step == step_last + 2:
+    panel.is_list_ink_forced = true
+  elif step == step_last + 3:
+    panel.is_list_ink_forced = false  # Opened once; Escape must be what shuts it.
+    drive.standing_list[0] = lettersStanding(panel, interaction)
+    drive.is_list_open[0] = gui.isPopupOpen()
+    pushKey(window, Scancode.Escape, 27'u32, 0, true)
+    pushKey(window, Scancode.Escape, 27'u32, 0, false)
+  elif step == step_last + 4:
+    drive.standing_list[1] = lettersStanding(panel, interaction)
+    drive.is_list_open[1] = gui.isPopupOpen()
 
 
 proc driveChords(
-  drive: var ChordDrive; scene: var Scene; camera: Camera; count_drawn: int; now: float
+  drive: var ChordDrive;
+  window: Window;
+  scene: var Scene;
+  camera: Camera;
+  count_drawn: int;
+  now: float;
 ) =
   ## Hold space, then control alone, then W under alt, then undo and redo by key printed,
   ##   for `--drive-chords`.
   ##   Each hold from rest for `FRAMES_HELD_CHORDS` frames, read frame after its release.
+  ##   Last frame of control's hold also reads whether Dear ImGui holds it.
   ##   QWERTZ prints Z where QWERTY prints Y.
   ##     Undo goes at Y's place with Z's print, and redo at Z's place with Y's print, as
   ##       page's `keys.ts` dispatches them.
@@ -2424,33 +2468,35 @@ proc driveChords(
     eye = camera.eyeWorld
   if step == 0:
     drive.eye_rest = eye
-    pushKey(Scancode.Space, uint32(ord(' ')), 0, true)
+    pushKey(window, Scancode.Space, uint32(ord(' ')), 0, true)
   elif step == held:
-    pushKey(Scancode.Space, uint32(ord(' ')), 0, false)
+    pushKey(window, Scancode.Space, uint32(ord(' ')), 0, false)
   elif step == held + 1:
     drive.eye_raised = eye
-    pushKey(Scancode.ControlLeft, KEYCODE_CONTROL, MODIFIER_CONTROL, true)
+    pushKey(window, Scancode.ControlLeft, KEYCODE_CONTROL, MODIFIER_CONTROL, true)
+  elif step == 2 * held:
+    drive.is_control_read = gui.isControlHeld()
   elif step == 2 * held + 1:
-    pushKey(Scancode.ControlLeft, KEYCODE_CONTROL, 0, false)
+    pushKey(window, Scancode.ControlLeft, KEYCODE_CONTROL, 0, false)
   elif step == 2 * held + 2:
     drive.eye_lowered = eye
-    pushKey(Scancode.AltLeft, KEYCODE_ALT, MODIFIER_ALT, true)
-    pushKey(Scancode.W, uint32(ord('w')), MODIFIER_ALT, true)
+    pushKey(window, Scancode.AltLeft, KEYCODE_ALT, MODIFIER_ALT, true)
+    pushKey(window, Scancode.W, uint32(ord('w')), MODIFIER_ALT, true)
   elif step == 3 * held + 2:
-    pushKey(Scancode.W, uint32(ord('w')), MODIFIER_ALT, false)
-    pushKey(Scancode.AltLeft, KEYCODE_ALT, 0, false)
+    pushKey(window, Scancode.W, uint32(ord('w')), MODIFIER_ALT, false)
+    pushKey(window, Scancode.AltLeft, KEYCODE_ALT, 0, false)
   elif step == 3 * held + 3:
     drive.eye_alted = eye
     discard scene.addObject(Position(x: 1.0, y: 1.0, z: 1.0).toMultivector, "added", Ink.Rose, now)
     HISTORY_DESKTOP.record(scene, camera)
     drive.count_added = len(scene)
   elif step == 3 * held + 4:
-    pushKey(Scancode.Y, uint32(ord('z')), MODIFIER_CONTROL, true)
-    pushKey(Scancode.Y, uint32(ord('z')), MODIFIER_CONTROL, false)
+    pushKey(window, Scancode.Y, uint32(ord('z')), MODIFIER_CONTROL, true)
+    pushKey(window, Scancode.Y, uint32(ord('z')), MODIFIER_CONTROL, false)
   elif step == 3 * held + 5:
     drive.count_undone = len(scene)
-    pushKey(Scancode.Z, uint32(ord('y')), MODIFIER_CONTROL, true)
-    pushKey(Scancode.Z, uint32(ord('y')), MODIFIER_CONTROL, false)
+    pushKey(window, Scancode.Z, uint32(ord('y')), MODIFIER_CONTROL, true)
+    pushKey(window, Scancode.Z, uint32(ord('y')), MODIFIER_CONTROL, false)
   elif step == 3 * held + 6:
     drive.count_redone = len(scene)
 
@@ -2462,7 +2508,7 @@ proc verdictDriven(
   interaction: Interaction;
   panel: Panel;
   count_settled: int;
-  found_dragging, found_menu_open: bool;
+  found_dragging, found_menu_open, is_keyed_before_tab: bool;
   more_seen: MoreSeen;
   wheel_drive: WheelDrive;
   escape_drive: EscapeDrive;
@@ -2635,6 +2681,14 @@ proc verdictDriven(
       &"focus {interaction.index_focus}, selected {len(panel.selection)}, " &
       &"azimuth {camera.azimuth:.4f}, distance {camera.distance:.4f}",
     )
+    # Check trailing Tab lands on panel widget, as reader's Tab does; view binds Tab to nothing.
+    #   No widget held keys before it, or Tab would not be what landed.
+    report(
+      "the trailing Tab lands on a panel widget",
+      not is_keyed_before_tab and gui.wantsKeys(),
+      &"gui.wantsKeys {is_keyed_before_tab} before, then {gui.wantsKeys()}, " &
+        &"nav enabled {gui.isNavEnabled()}",
+    )
     # Where pick put pivot is read off ease's own destination, not where slide started.
     #   First held key can land while ease still carries, and ease then finishes carrying
     #   pivot onto what was picked underneath orbit; see `camera.abandon`.
@@ -2737,6 +2791,13 @@ proc verdictDriven(
       is_ordered,
       readings,
     )
+    # Check Escape closes list pointer opened, and sheds nothing standing under it.
+    let (standing, is_open) = (escape_drive.standing_list, escape_drive.is_list_open)
+    report(
+      "escape closes a list the pointer opened, and sheds nothing under it",
+      is_open[0] and not is_open[1] and len(standing[0]) > 0 and standing[1] == standing[0],
+      &"list open {is_open[0]} then {is_open[1]}, standing {standing[0]} then {standing[1]}",
+    )
   if options.is_chords_driven:
     # Check control alone lowers and alt refuses, and undo and redo read key printed, as
     #   page's `keys.ts` holds. Rate within tenth, as page allows for its own frames.
@@ -2750,6 +2811,11 @@ proc verdictDriven(
       "control held alone lowers the view, opposite to where space raises it and at its rate",
       span_lowered > 1e-3 and cosine < -1.0 + 1e-9 and abs(span_lowered / span_raised - 1.0) < 0.1,
       &"space {span_raised:.4f} units, control {span_lowered:.4f}, cosine between {cosine:.12f}",
+    )
+    report(
+      "Dear ImGui reads control that the view holds, as control-click into a field needs",
+      chord_drive.is_control_read,
+      &"gui.isControlHeld {chord_drive.is_control_read}",
     )
     report(
       "a view key held under alt moves nothing",
@@ -2917,6 +2983,8 @@ proc runInteractive(
     count_settled = count_opened
     # Record what `--drive-wheel` learns between its frames; see `driveWheel`.
     wheel_drive = WheelDrive()
+    # Record whether widget held keys as `--drive-keys` sent its trailing Tab.
+    is_keyed_before_tab = false
     # Record what `--drive-escape` and `--drive-chords` read between their frames.
     escape_drive = EscapeDrive()
     chord_drive = ChordDrive()
@@ -2959,7 +3027,7 @@ proc runInteractive(
       if options.isDriven: seconds_frame = SECONDS_FRAME_DRIVEN
     ticks_previous_frame = ticks_frame_start
 
-    if options.is_key_driven: driveKeys(count_drawn)
+    if options.is_key_driven: driveKeys(window, count_drawn, is_keyed_before_tab)
     if options.is_search_driven: driveSearch(window, panel, scene, count_drawn)
     if options.is_edit_driven: driveEdit(panel, scene, camera, count_drawn, now)
     if options.is_sky_driven:
@@ -2979,7 +3047,7 @@ proc runInteractive(
       elif options.is_select_driven:
         driveSelect(window, scene, camera, PIXELS_WIDTH, PIXELS_HEIGHT, count_drawn, scale_driven)
       else:
-        driveUndo(scene, camera, PIXELS_WIDTH, PIXELS_HEIGHT, count_drawn, scale_driven)
+        driveUndo(window, scene, camera, PIXELS_WIDTH, PIXELS_HEIGHT, count_drawn, scale_driven)
     if options.is_wheel_driven:
       driveWheel(
         wheel_drive,
@@ -3005,14 +3073,14 @@ proc runInteractive(
         count_drawn,
         camera.drawExtentFor(PIXELS_HEIGHT, REACH_SCENE),
       )
-    if options.is_chords_driven: driveChords(chord_drive, scene, camera, count_drawn, now)
+    if options.is_chords_driven: driveChords(chord_drive, window, scene, camera, count_drawn, now)
     if options.is_bulk_driven: driveBulk(bulk_drive, panel, scene, camera, count_drawn, now)
     if options.is_fields_driven: driveFields(fields_drive, panel, camera, count_drawn)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
 
     var event: Event
     while sdl3.pollEvent(addr event):
-      gui.processEvent(addr event)
+      if not event.isKeyOfView(panel.isPanelKeyed): gui.processEvent(addr event)
       handleEvent(
         event,
         camera,
@@ -3036,9 +3104,9 @@ proc runInteractive(
     # Move camera by one frame's worth of whatever is held, after events and before drawing.
     #   Elapsed time is frame time measured above, so hold travels same distance however
     #   fast machine draws.
-    #   Panel widget with keyboard takes it back: Dear ImGui swallows releases, so
-    #   anything held has to be let go of here.
-    if gui.wantsKeys(): interaction.releaseKeysAll()
+    #   Panel holding keys takes them back: Dear ImGui swallows releases, so anything held
+    #   has to be let go of here.
+    if panel.isPanelKeyed: interaction.releaseKeysAll()
     elif interaction.keys_held.len > 0:
       interaction.driveHeld(camera, seconds_frame, panel.selection.len > 0)
       panel.tween_camera.abandon()
@@ -3129,6 +3197,7 @@ proc runInteractive(
       count_settled,
       found_dragging,
       found_menu_open,
+      is_keyed_before_tab,
       more_seen,
       wheel_drive,
       escape_drive,
