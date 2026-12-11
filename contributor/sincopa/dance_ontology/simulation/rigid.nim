@@ -139,6 +139,7 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     Upper, Fore, Palm
 
   ArmRig = object  ## Define one arm's bodies and its three joints, and what it hangs from.
+    ##   Reached by `test_rigid.partedAt` through `privateAccess`, to read how far joints part.
     collar: engine.BodyId  ## Hold collarbone: hinged to chest at breastbone about trunk's up.
     girdle: engine.BodyId  ## Hold shoulder girdle: hinged to collarbone about trunk's fore,
                        ##   so shoulder joint rolls fore and aft and shrugs up, as
@@ -148,6 +149,7 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     shoulder, elbow, wrist: engine.JointId
 
   Figure = object  ## Define one dancer: trunk that is turned, and two arms that follow.
+    ##   Reached by `test_rigid.partedAt` through `privateAccess`, on way to arm's joints.
     trunk: engine.BodyId  ## Hold hips: kinematic, turned by simulation, never pushed.
     chest: engine.BodyId  ## Hold what shoulders hang from: dynamic, yaws on hips.
     waist: engine.JointId  ## Hold hinge between them, about trunk's up.
@@ -190,6 +192,8 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     radius*: Metres  ## Measure radius round segment.
 
   Couple* = object  ## Define both dancers, their world, and connections between their hands.
+    ##   Private fields are reached by `test_rigid.nim` through `privateAccess`: by `partedAt`
+    ##       for joints, and by one law for flag only `build` sets.
     world: engine.WorldId
     rig*: Rig
     stance*: array[Body, Stance]
