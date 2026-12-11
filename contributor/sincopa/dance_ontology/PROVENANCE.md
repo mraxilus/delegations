@@ -1801,7 +1801,10 @@ reader keeps the ends of the twist as the rig states them, for both arms.
 Only the reading of the engine, which is not mirrored, mirrors that range for a left arm
 (`rigid.twistRange`). The ends swap and turn sign, and each ease goes with its end (`rig.mirrored`).
 So a rig whose two eases differ strains the left arm at the end that it strains the right arm.
-`test_plan.nim` holds the planner's cost to that mirror.
+`test_plan.nim` holds the planner's cost and the worst strain to that mirror, and
+`test_rigid.nim` holds the judge's room. Each law reads a rig of eases of 10 and 30 degrees.
+The laws of the room and the worst strain are red where a left arm keeps each ease where the rig
+names it.
 
 Verified by `test_read.nim`, over the couples that it settles, one single hold at rest, and arms
 that `limb.placed` builds. Every joint of every held arm has at least the margin of the joint that
