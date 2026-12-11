@@ -62,7 +62,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, options, os, parseopt, sequtils, sets, strutils, tables, terminal]
+import std/[json, options, os, parseopt, sequtils, sets, strutils, tables, terminal, times]
 import ./curator/audit/src/[
   assets,
   audit,
@@ -73,6 +73,7 @@ import ./curator/audit/src/[
   commits,
   domains,
   findings,
+  findings_log,
   fixes,
   hooks,
   lags,
@@ -364,43 +365,43 @@ proc runHook(root, event, input: string): int =
       discard logStop(root, branch_root, pathWaiting(), turn.subagents)
       # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
       discard commitClaims(root, branch_root)
-      # Second block after one refusal passes, so blocked turn cannot loop forever.
-      if data{"stop_hook_active"}.getBool: return 0
-      # Prose may write each term of glossary of project of branch (#1149).
-      let terms = termsBranch(root, branch_root)
-      var found = checkNumbersBare(turn.text)
-      found.add checkReferencesBare(turn.text)
-      found.add checkLinksReference(turn.text)
-      found.add checkEndTurn(turn.text, branch_root, turn.calls.isTurnWriting, terms)
-      found.add checkWorking(turn.text, turn.subagents, kinds)
-      # Merge commit names its pull request, so group of earlier sign-off may drop once main
-      #   holds it; first-parent subjects are main's own, and failure of git reads as none.
-      if turn.isSignoffEarlier and turn.text.isSignoff:
-        let subjects =
-          try: fieldsGit(root, ["log", "--first-parent", "-z", "--format=%s", "origin/" & MAIN])
-          except IOError: @[]
-        found.add checkSignoffWindow(
-          turn.text, branch_root, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
-        )
-      # Turn of skill `refresh` reads each file whole (`findingsRefresh`). Blocks of subagents hold
-      #   at end of every model turn, for kinds root names now.
+      # Prose may write each term of glossary of project of branch (#1149). Merge commit names its
+      #   pull request, so group of earlier sign-off may drop once main holds it; first-parent
+      #   subjects are main's own, and failure of git reads as none.
+      # Finding in text of message never blocks it (#1300): log of conversation keeps it for next
+      #   turn, reply to refusal too, which passes, so blocked turn cannot loop (`verdictStop`).
+      #   Turn of skill `refresh` reads each file whole (`findingsRefresh`), and blocks of
+      #   subagents hold at end of every model turn, for kinds root names now.
       let
-        unread = checkSignoffRead(turn.text, turn.calls)
-        unsent = checkSignoffPicture(turn.text, turn.calls)
-        unread_whole = findingsRefresh(root, branch_root, turn)
-        blocks = turn.subagents.checkBlocks(kinds)
-      if found.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
-          blocks.len == 0:
-        return 0
-      let has_signoff = turn.text.isSignoff
-      echo %*{
-        "decision": "block",
-        "reason": reasonStop(found, unread, has_signoff, blocks, unsent, unread_whole),
-      }
+        terms = termsBranch(root, branch_root)
+        is_reply = data{"stop_hook_active"}.getBool
+        subjects =
+          if not (turn.isSignoffEarlier and turn.text.isSignoff): @[]
+          else:
+            try: fieldsGit(root, ["log", "--first-parent", "-z", "--format=%s", "origin/" & MAIN])
+            except IOError: @[]
+        reason = verdictStop(
+          turn,
+          branch_root,
+          pathFindings(data{"session_id"}.getStr),
+          $now().utc,
+          kinds,
+          subjects,
+          terms,
+          is_reply,
+          if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
+        )
+      if reason.len == 0: return 0
+      echo %*{"decision": "block", "reason": reason}
       0
   of "prompt":
-    # Line names skill of moment message holds; it adds context, and never blocks message.
-    let context = contextPrompt(input.parseJson{"prompt"}.getStr)
+    # Line names skill of moment message holds, and log names findings of last message and kinds
+    #   last messages repeat (#1300); each adds context, and never blocks message.
+    let
+      data = input.parseJson
+      context = [contextPrompt(data{"prompt"}.getStr), readReminders(data{"session_id"}.getStr)]
+        .filterIt(it.len > 0)
+        .join("\n")
     if context.len == 0: return 0
     echo %*{"hookSpecificOutput": {
       "hookEventName": "UserPromptSubmit",
@@ -427,9 +428,14 @@ proc runHook(root, event, input: string): int =
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
     #   at commit of `main` reads as curator root, after fetch above moves `main` on (#1246).
+    #   Log of conversation gives findings and kinds after compaction too, which summary can drop
+    #   (#1300); harness without hooks sends no input, so reads none.
     let
       is_detached_main = root.isDetachedMain
       record = pathRecord(branch_root, is_detached_main)
+      reminders =
+        try: readReminders(input.parseJson{"session_id"}.getStr)
+        except JsonParsingError, ValueError: ""
     echo contextStart(
       branch_root,
       readPrompt(root, branch_root, is_detached_main),
@@ -441,6 +447,7 @@ proc runHook(root, event, input: string): int =
       rates,
       is_detached_main,
     )
+    if reminders.len > 0: echo reminders
     0
   of "push":
     let
