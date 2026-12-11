@@ -8,7 +8,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, options, sequtils, strutils]
+import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils]
 
 import ../../src/browser/[editor, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
@@ -27,13 +27,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       ("means", "")]
     ## le glico cmene .e le sumti pe ro stuzi be zo klama ne'i `TEXT_CLL`
     ##   .i le liste cu porsi ja'i le stuzi be lu se klama li'u to `D3 b` pe `#1186` toi
-  LABELS_ENGLISH = ["x1 destination", "x2 goer"]
+  LABELS_ENGLISH = ["k1 destination", "k2 goer"]
     ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i lo glico
     ##   .i le namcu cu namcu le stuzi be lu se klama li'u to `D3 b` pe `#1186` toi
-  LABELS_LOJBAN = ["x1 le se klama", "x2 le klama"]
+  LABELS_LOJBAN = ["k1 le se klama", "k2 le klama"]
     ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i la lojban.
-  LABEL_VOCATIVE = "x1 goer"  ## le cmene be le linji pe zo mi ne'i `TEXT_VOCATIVE`
-  FILLED_DESTINATION = "fills x1 of se klama, x2 of klama, the destination"
+  LABEL_VOCATIVE = "k1 goer"  ## le cmene be le linji pe zo mi ne'i `TEXT_VOCATIVE`
+  FILLED_DESTINATION = "fills k1 of se klama, k2 of klama, the destination"
     ## le selci'a pe le linji pe lu la bastn. li'u
   TEXT_TAG = "mi djica lo nu klama fi lo zarci .i mi klama"
     ## le selci'a cu vasru re jufra
@@ -88,13 +88,27 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_SE_SELTAU = "lo se klama zdani cu barda"
     ## pa tanru poi zo se cu galfi le seltau be ke'a to `D3 b` pe `#1186` toi
     ##   .i no sumti cu zvati pa stuzi be zo klama
-  ROWS_SE_KLAMA = ["x1 destination", "x2 goer", "x3 origin", "x4 route", "x5 means"]
+  ROWS_SE_KLAMA = ["k1 destination", "k2 goer", "k3 origin", "k4 route", "k5 means"]
     ## le namcu .e le glico cmene be ro stuzi be lu se klama li'u ta'i le porsi be ri
   TEXT_XE = "mi xe prami do"
     ## pa cmavo be `SE` cu galfi pa stuzi poi le liste be lo cmene cu na vasru ke'a
     ##   .i zo prami cu ponse re cmene po'o to `names.nim` toi
   NAMES_XE_PRAMI = ["", "beloved", "", "", "lover"]
     ## le glico cmene be ro stuzi be lu xe prami li'u ta'i le porsi be ri
+  TEXT_CLL_8_82 = "le prenu poi zvati le kumfa poi ke'axire zbasu ke'a cu masno"
+    ## le mupli pe `CLL 8.82` poi vasru ci bridi .e re se skicu
+  NUMBERS_CLL_8_82 = ["m1", "zb1", "zb2", "zv2"]
+    ## le namcu be ro sumti pe `TEXT_CLL_8_82` ta'i le lerfu be le selbri to `#1303D6 a` toi
+  BOXES_CLL_8_82 = ["m1 of masno", "zv2 of zvati", "zb1 of zbasu", "zb2 of zbasu"]
+    ## le cmene be le tanxe be ro sumti pe `TEXT_CLL_8_82` ne'i le tricu
+  TEXT_REPEAT = "lo klama be lo zarci cu klama lo zdani"
+    ## pa valsi cu ralju re selbri pe pa tricu to `#1303D7 a` toi
+  NUMBERS_REPEAT = ["k2", "k′1", "k′2"]  ## le namcu be ro sumti pe `TEXT_REPEAT`
+  TEXT_SELTAU_LETTERS = "lo barda bloti cu klama"
+    ## pa seltau poi ralju no selbri cu frica ro selbri ne'i le karda be vo'a to `#1303D8` toi
+  TEXT_ABSTRACTION_LETTERS = "mi djuno lo du'u do klama"
+    ## pa jufra poi zo du'u cu ponse lo stuzi gi'e na selbri ne'i ke'a to `#1303D9` toi
+  NUMBERS_ABSTRACTION = ["d1", "d2", "k1"]  ## le namcu be ro sumti pe `TEXT_ABSTRACTION_LETTERS`
   TEXT_NESTED = "mi djica fe lo nu do klama fi lo zarci"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati pa drata sumti poi pa tcita cu lidne
     ##     ke'a to `#1186` toi
@@ -253,61 +267,61 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_CRAMPED = "mi viska"
     ## pa bridi poi le linji be ke'a cu clani mleca le mulno selci'a be ke'a
     ##     to `D2 b` pe `#1256` toi
-  CHOSEN_LOJBAN = "come › ● x1 le se klama ● x2 le klama ○ x3 le te klama ○ x4 le ve klama " &
-      "○ x5 le xe klama"
+  CHOSEN_LOJBAN = "come › ● k1 le se klama ● k2 le klama ○ k3 le te klama ○ k4 le ve klama " &
+      "○ k5 le xe klama"
     ## le selci'a be le se cuxna selbri pe `TEXT_CLL` ta'i la lojban.
     ##   .i le glico selci'a be le brivla cu glico ki'u lo nu le liste cu ponse lo glico smuni po'o
   BAR_TEXTS = [(TEXT_RELATIVE, Category.Free, "coi", "greetings", ""),
       (TEXT_RELATIVE, Category.Bridi, "barda", "claim › big › ●○○",
-        "claim › big › ● x1 big thing ○ x2 property ○ x3 standard"),
+        "claim › big › ● b1 big thing ○ b2 property ○ b3 standard"),
       (TEXT_RELATIVE, Category.Clause, "poi", "restrictive", ""),
       (TEXT_RELATIVE, Category.Bridi, "viska", "see › ●●○",
-        "see › ● x1 seer ● x2 seen thing ○ x3 conditions"),
+        "see › ● v1 seer ● v2 seen thing ○ v3 conditions"),
       (TEXT_RELATIVE, Category.Selbri, "viska", "see",
-        "see › ● x1 seer ● x2 seen thing ○ x3 conditions"),
+        "see › ● v1 seer ● v2 seen thing ○ v3 conditions"),
       (TEXT_RELATIVE, Category.Abstraction, "nu", "event", ""),
       (TEXT_RELATIVE, Category.Bridi, "klama", "come › ○○●○○",
-        "come › ○ x1 goer ○ x2 destination ● x3 origin ○ x4 route ○ x5 means"),
+        "come › ○ k1 goer ○ k2 destination ● k3 origin ○ k4 route ○ k5 means"),
       (TEXT_RELATIVE, Category.Tag, "pu", "past", ""),
       (TEXT_RELATIVE, Category.Number, "pa", "1", ""),
       (TEXT_RELATIVE, Category.Bridi, "dunda", "claim › give › ●●●",
-        "claim › give › ● x1 giver ● x2 gift ● x3 recipient"),
+        "claim › give › ● d1 giver ● d2 gift ● d3 recipient"),
       (TEXT_MODAL, Category.Tagged, "ti'u", "associated with time", ""),
       (TEXT_MODAL, Category.Sumti, "lo", "time of day", ""),
       (TEXT_SE_MODAL, Category.Tagged, "se", "", ""),
       (TEXT_SE_MODAL, Category.Sumti, "lo", "tool", ""),
       (TEXT_QUESTION, Category.Bridi, "klama", "question › come › ●○○○○",
-        "question › come › ● x1 goer ○ x2 destination ○ x3 origin ○ x4 route ○ x5 means"),
+        "question › come › ● k1 goer ○ k2 destination ○ k3 origin ○ k4 route ○ k5 means"),
       (TEXT_COMMAND, Category.Bridi, "klama", "command › come › ●○○○○",
-        "command › come › ● x1 goer ○ x2 destination ○ x3 origin ○ x4 route ○ x5 means"),
+        "command › come › ● k1 goer ○ k2 destination ○ k3 origin ○ k4 route ○ k5 means"),
       (TEXT_NUMBER, Category.Number, "pa", "12", ""),
       (TEXT_BAI, Category.Tagged, "ne'i", "within", ""),
       (TEXT_BAI, Category.Sumti, "lo", "", ""),
       (TEXT_SE_TAG, Category.Bridi, "klama", "claim › come › ●●○○○",
-        "claim › come › ● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"),
+        "claim › come › ● k1 destination ● k2 goer ○ k3 origin ○ k4 route ○ k5 means"),
       (TEXT_SE_TAG, Category.Selbri, "klama", "come",
-        "come › ● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"),
+        "come › ● k1 destination ● k2 goer ○ k3 origin ○ k4 route ○ k5 means"),
       (TEXT_DOI, Category.Free, "doi", "", ""),
       (TEXT_RUN, Category.Tanru, "sutra", "fast run",
-        "fast run › ● x1 runner ○ x2 surface ○ x3 limbs ○ x4 gait"),
+        "fast run › ● b1 runner ○ b2 surface ○ b3 limbs ○ b4 gait"),
       (TEXT_LINKED, Category.Bridi, "zdani", "claim › good nest › ○○",
-        "claim › good nest › ○ x1 house ○ x2 inhabitant"),
-      (TEXT_GIHO, Category.Bridi, "sipna", "claim › sleep › ●", "claim › sleep › ● x1 sleeper"),
-      (TEXT_GIHO, Category.Selbri, "citka", "eat", "eat › ● x1 eater ○ x2 food"),
+        "claim › good nest › ○ z1 house ○ z2 inhabitant"),
+      (TEXT_GIHO, Category.Bridi, "sipna", "claim › sleep › ●", "claim › sleep › ● s1 sleeper"),
+      (TEXT_GIHO, Category.Selbri, "citka", "eat", "eat › ● c1 eater ○ c2 food"),
       (TEXT_PENDO, Category.Linked, "be", "of friend", ""),
       (TEXT_PENDO, Category.Selbri, "pendo", "friend › ●●",
-        "friend › ● x1 friend ● x2 experiencer"),
+        "friend › ● p1 friend ● p2 experiencer"),
       (TEXT_MELBI, Category.Linked, "be", "of beautiful", ""),
       (TEXT_MELBI, Category.Unit, "melbi", "beautiful › ○●○○",
-        "beautiful › ○ x1 object ● x2 observer ○ x3 aspect ○ x4 standard"),
+        "beautiful › ○ m1 object ● m2 observer ○ m3 aspect ○ m4 standard"),
       (TEXT_TAVLA, Category.Linked, "be", "of talk", ""),
       (TEXT_TAVLA, Category.Selbri, "tavla", "talk",
-        "talk › ● x1 talker ● x2 audience ● x3 topic ○ x4 language"),
+        "talk › ● t1 talker ● t2 audience ● t3 topic ○ t4 language"),
       (TEXT_BAJRA, Category.Linked, "be", "of run", ""),
       (TEXT_BAJRA, Category.Unit, "bajra", "run › ●●○○",
-        "run › ● x1 runner ● x2 surface ○ x3 limbs ○ x4 gait"),
+        "run › ● b1 runner ● b2 surface ○ b3 limbs ○ b4 gait"),
       (TEXT_BAJRA, Category.Tanru, "bajra", "fast run",
-        "fast run › ● x1 runner ● x2 surface ○ x3 limbs ○ x4 gait"),
+        "fast run › ● b1 runner ● b2 surface ○ b3 limbs ○ b4 gait"),
       (TEXT_DU, Category.Bridi, "du", "claim › same identity as › ●●",
         "claim › same identity as › ●●"),
       (TEXT_DU, Category.Selbri, "du", "same identity as", "same identity as › ●●"),
@@ -315,13 +329,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       (TEXT_ME, Category.Selbri, "me", "", "●"),
       (TEXT_LINKED_TAGGED, Category.Linked, "be", "of friend", ""),
       (TEXT_LINKED_TAGGED, Category.Selbri, "pendo", "friend › ●○",
-        "friend › ● x1 friend ○ x2 experiencer"),
+        "friend › ● pe1 friend ○ pe2 experiencer"),
       (TEXT_GIHO_LINKED, Category.Selbri, "pendo", "friend › ●●",
-        "friend › ● x1 friend ● x2 experiencer"),
+        "friend › ● p1 friend ● p2 experiencer"),
       (TEXT_SE_DESCRIBED, Category.Selbri, "zdani", "nest › ●●",
-        "nest › ● x1 inhabitant ● x2 house"),
+        "nest › ● z1 inhabitant ● z2 house"),
       (TEXT_RELATIVE, Category.Tanru, "zdani", "beautiful nest",
-        "beautiful nest › ● x1 house ○ x2 inhabitant"),
+        "beautiful nest › ● z1 house ○ z2 inhabitant"),
       (TEXTS_HELD[2], Category.Clause, "noi", "incidental", ""),
       (TEXTS_HELD[4], Category.Abstraction, "ka", "property", "")]
     ## pa selci'a .e pa klesi .e pa valsi .e le selci'a be le traji cmalu linji be le klesi poi
@@ -731,7 +745,7 @@ func textBar(model: Model, bar: int): string =
 func numbersNameless(model: Model, bar: int): seq[string] =
   ## dunda ro namcu be lo stuzi poi ke'a se zvati pa sumti ne'i le bridi be le linji `bar` gi'e
   ##     ponse no glico cmene to `names.nim` toi
-  ##   .i mu'u `x1` pe zo du
+  ##   .i mu'u `1` pe zo du
   var bridi = bar
   while bridi >= 0 and Category(model.bars[bridi].category) != Category.Bridi:
     bridi = model.bars[bridi].parent
@@ -740,7 +754,7 @@ func numbersNameless(model: Model, bar: int): seq[string] =
   for found in model.places:
     if found.first notin span or found.last notin span: continue
     if namePlace($model.words[found.head].spoken, found.place).isSome: continue
-    if numbered(found.position) notin result: result.add numbered(found.position)
+    if $found.position notin result: result.add $found.position
 
 
 func headBefore(model: Model, bar, last: int): Option[int] =
@@ -780,9 +794,27 @@ proc meaningAt(bar: int): string =
   if label == $LESSON_KIND[Category(current().bars[bar].category)].lojban: "" else: label
 
 
+func number(token: string): string =
+  ## le namcu be pa stuzi poi `token` cu namcu ke'a mu'u `2` pe `zv2` .a lo kunti selci'a
+  ##   .i `token` cu cfari le lerfu be pa selbri .e lo sinxa pe `MARK_REPEAT` to `#1303` toi
+  var at = 0
+  while at < token.len and (token[at] in 'a'..'z' or token[at] == '\''): inc at
+  if at == 0: return ""
+  while token.continuesWith(MARK_REPEAT, at): at += MARK_REPEAT.len
+  if at < token.len and token[at ..< token.len].allCharsInSet(Digits): token[at ..< token.len]
+  else: ""
+
+
 func isNumber(label: string): bool =
-  ## jdice lo du'u `label` cu namcu pa stuzi po'o mu'u `x3` to `#1186` toi
-  label.split(" · ").allIt(it.len >= 2 and it[0] == 'x' and it[1..^1].allCharsInSet(Digits))
+  ## jdice lo du'u `label` cu namcu pa stuzi po'o mu'u `k3` to `#1186` toi
+  ##   .i le namcu cu se lidne le lerfu be le selbri to `#1303` toi
+  label.split(" · ").allIt(it.number.len > 0)
+
+
+proc numbersDrawn(): seq[string] =
+  ## le pamoi valsi be ro cmene ne'i le se ciska poi namcu pa stuzi to `#1303` toi
+  ##   .i ro valsi cu zvati le liste pa roi ta'i le porsi
+  namesDrawn().mapIt(it.splitWhitespace[0]).filterIt(it.number.len > 0).deduplicate.sorted
 
 
 proc isSplit(model: Model, k: int): bool =
@@ -791,11 +823,22 @@ proc isSplit(model: Model, k: int): bool =
       $model.words[model.bars[k].first].gloss == "FA" and labelAt(k).isNumber
 
 
+func isLetteredFrom(token: string, model: Model, bar: int): bool =
+  ## jdice lo du'u le lerfu pe `token` cu cfari le valsi poi ralju pa stuzi poi le sumti `bar` cu
+  ##     zvati ke'a gi'e ponse le namcu pe `token` to `#1303D5 a` toi
+  let letters = token[0 ..< token.len - token.number.len].replace(MARK_REPEAT, "")
+  letters.len > 0 and model.places.anyIt(it.first == model.bars[bar].first and
+      it.last == model.bars[bar].last and $it.position == token.number and
+      ($model.words[it.head].spoken).startsWith(letters))
+
+
 func isPlace(label: string): bool =
   ## jdice lo du'u `label` cu cmene pa stuzi .a le se tavla to `#1186` toi
   ##   .i lo cmene be re stuzi cu se fendi fi `·`
+  ##   .i le namcu cu se lidne le lerfu be le selbri mu'u `zv2 location` to `#1303` toi
   label.split(" · ").allIt(it == CAPTIONS[Caption.Addressee][Language.English] or
-      (it.len > 3 and it[0] == 'x' and it[1] in '1'..'5' and it[2] == ' '))
+      (let words = it.split(' ', 1); words.len == 2 and words[1].len > 0 and
+      words[0].number in ["1", "2", "3", "4", "5"]))
 
 
 proc rowsAmiss(selector: cstring): cstring {.importjs:
@@ -847,7 +890,7 @@ proc cutsWithin(bar: int): seq[int] =
 
 
 func placesNamedFilled(text: string): seq[string] =
-  ## ro culno stuzi poi `text` cu cmene ke'a mu'u `x3 recipient` to `#1256` toi
+  ## ro culno stuzi poi `text` cu cmene ke'a mu'u `d3 recipient` to `#1256` toi
   for segment in text.split(DOT_FILLED)[1..^1]:
     let place = segment.split(DOT_UNSAID)[0].strip
     if place.len > 0: result.add place
@@ -1239,7 +1282,7 @@ proc runSuite() {.async.} =
   # pa sumti poi pa tcita pe `FA` cu lidne ke'a cu jarco le jbocme be le stuzi po'o to `#1186` toi
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "x3" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "k3" and
       labelAt(barInnermost(Category.Sumti, wordAt("zarci"))) == described("klama", 3).get,
       "tag of FA names number in Lojban, and its sumti Lojban name of place"
   # le selci'a be pa tanru cu glico ki'u lo nu le liste cu ponse lo glico smuni po'o to `#1186` toi
@@ -1274,7 +1317,7 @@ proc runSuite() {.async.} =
   expectThat shown("#lesson .note") ==
       tagged(Language.English, "fi", "lo zarci", 3, "klama", some("origin")),
       "card says which place tag puts sumti in"
-  expectThat shownAll("#lesson .path button").anyIt(it.startsWith("sumti · x2 ")),
+  expectThat shownAll("#lesson .path button").anyIt(it.startsWith("sumti · d2 ")),
       "path names place of sumti that holds word"
   expectThat attributed(".page", "class").contains("carded"), "page marks card as open"
   discard DOCUMENT.querySelector("#lesson .close").click()
@@ -1304,9 +1347,9 @@ proc runSuite() {.async.} =
   expectThat attributed(".page", "class").contains("structured") and barsHidden() == 0,
       "each sentence keeps its bars while structure shows"
   expectThat not DOCUMENT.querySelector("#view-boxes .n.here").isNull, "box of word is marked"
-  expectThat shownAll("#view-boxes .lab").anyIt(it == "x2 of djica"),
+  expectThat shownAll("#view-boxes .lab").anyIt(it == "d2 of djica"),
       "box of sumti names its place of brivla"
-  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · x1 of djica"),
+  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · d1 of djica"),
       "leaf of sumti of one word names its place"
   let place = DOCUMENT.querySelector("#view-boxes .n .n")
   place.hovered
@@ -1371,10 +1414,10 @@ proc runSuite() {.async.} =
   await settled()
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("mi") & "\"]")).click()
   let boxes_converted = shownAll("#view-boxes .lab")
-  expectThat "x1 of se klama" in boxes_converted and "x2 of se klama" in boxes_converted and
+  expectThat "k1 of se klama" in boxes_converted and "k2 of se klama" in boxes_converted and
       not boxes_converted.anyIt(it.endsWith(" of klama")),
       "box of sumti names its place of converted selbri: " & $boxes_converted
-  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · x1 of se klama"),
+  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · k1 of se klama"),
       "leaf of sumti of one word names its place of converted selbri"
   editor.keyed("Escape", "Escape", false, false)
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
@@ -1382,7 +1425,7 @@ proc runSuite() {.async.} =
   let search_box = DOCUMENT.getElementById("palette-input")
   search_box.searched("mi")
   expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
-      "In this text: sentence 1, in mi, as x1 of se klama: the destination"),
+      "In this text: sentence 1, in mi, as k1 of se klama: the destination"),
       "row of word in text names its place of converted selbri"
   search_box.keyed("Escape", "Escape", false, false)
   # le selbri cu se cmene lo cmavo be `SE` .e le brivla poi le genturfa'i cu tcidu ke'a po'o
@@ -1392,14 +1435,14 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   await settled()
   let boxes_free = shownAll("#view-boxes .lab")
-  expectThat "x1 of klama" in boxes_free and "x2 of klama" in boxes_free and
+  expectThat "k1 of klama" in boxes_free and "k2 of klama" in boxes_free and
       not boxes_free.anyIt("KLAma" in it or " ui" in it),
       "box names selbri by its brivla as spoken, and no free word: " & $boxes_free
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   expectThat pressed("#palette-open"), "button opens palette for word before brivla in capitals"
   search_box.searched("mi")
   expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
-      "In this text: sentence 1, in mi, as x1 of klama: the goer"),
+      "In this text: sentence 1, in mi, as k1 of klama: the goer"),
       "row of word in text names selbri by its brivla as spoken"
   search_box.keyed("Escape", "Escape", false, false)
   ended "Structure and palette name place of converted selbri, as Architect chose in #1186"
@@ -1411,7 +1454,7 @@ proc runSuite() {.async.} =
   for width in [cstring("420px"), cstring("")]:
     text_column.style.maxWidth = width
     for k in 0 ..< 3: await nextFrame()
-    expectThat namesDrawn().anyIt(it.startsWith("x1 ")),
+    expectThat namesDrawn().anyIt(it.startsWith("d1 ")),
         "names of places stay once width of text changes: " & $width
   let resized = wordAt("klama")
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $resized & "\"]")).click()
@@ -1531,10 +1574,10 @@ proc runSuite() {.async.} =
         (Category.Clause, wordAt("poi"), "restrictive", "poi"),
         (Category.Abstraction, wordAt("nu"), "event", "nu"),
         (Category.Selbri, wordAt("nu"), "", "selbri"),
-        (Category.Tagged, wordAt("fi"), "x3", "tcita sumti"),
-        (Category.Sumti, wordAt("mi"), "x1 seer", "sumti"),
-        (Category.Sumti, wordAt("ke'a"), "x2 seen thing", "sumti"),
-        (Category.Sumti, wordAt("lo"), "x1 big thing", "sumti"),
+        (Category.Tagged, wordAt("fi"), "k3", "tcita sumti"),
+        (Category.Sumti, wordAt("mi"), "v1 seer", "sumti"),
+        (Category.Sumti, wordAt("ke'a"), "v2 seen thing", "sumti"),
+        (Category.Sumti, wordAt("lo"), "b1 big thing", "sumti"),
         (Category.Sumti, wordAt("zarci"), "origin", "sumti"),
         (Category.Free, wordAt("coi"), "greetings", "zifre"),
         (Category.Number, wordAt("pa"), "1", "namcu")]
@@ -1618,7 +1661,7 @@ proc runSuite() {.async.} =
   #   .i ro drata linji cu jarco le selci'a be le klesi be vo'a .a le klesi to `#1256` toi
   var (places_checked, tags_checked, tanru_checked, glossed_checked, dotted, linked_checked) =
       (0, 0, 0, 0, 0, 0)
-  var placed_checked = 0
+  var (placed_checked, lettered_checked) = (0, 0)
   let paragraphs = paragraphsLong()
   expectThat paragraphs.len == PARAGRAPHS_LONG.len,
       "each long paragraph stands in corpus: " & $paragraphs.len
@@ -1719,13 +1762,21 @@ proc runSuite() {.async.} =
             toSeq(model.bars[bar.parent].first ..< bar.first).anyIt(
               $model.words[it].gloss == "BAI")
         let nameless = model.numbersNameless(k)
-        expectThat label.split(" · ").allIt(it.isPlace or it in nameless) or
+        expectThat label.split(" · ").allIt(it.isPlace or it.number in nameless) or
             (is_modal and not label.isDotted),
             "sumti names its place, or its number where no name exists, place of its BAI, or " &
             "else its role: " & context & ", " & label
         if label.isPlace: inc places_checked
+        for token in label.split(" · ").mapIt(it.split(' ', 1)[0]):
+          if token.number.len == 0: continue
+          expectThat token.isLetteredFrom(model, k),
+              "number of place takes letters that start head word of its frame, as #1303 " &
+              "rules: " & context & ", " & label
+          inc lettered_checked
   expectThat places_checked >= PLACES_LEAST,
       "sumti that name their place meet floor: " & $places_checked
+  expectThat lettered_checked >= PLACES_LEAST,
+      "numbers of places that take letters of their frame meet floor: " & $lettered_checked
   expectThat tags_checked >= TAGS_LEAST, "tags of FA that name number meet floor: " & $tags_checked
   expectThat tanru_checked >= TANRU_LEAST, "tanru that name gloss meet floor: " & $tanru_checked
   expectThat glossed_checked >= GLOSSED_LEAST,
@@ -1744,21 +1795,21 @@ proc runSuite() {.async.} =
         "tanru names gloss of each part in order of text: " & text & ", " & gloss & ", " &
         labelAt(tanru)
   # le namcu cu namcu le stuzi be le selbri poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
-  #   .i se ki'u bo zo fe cu jarco `x2` ne'i `TEXT_SE_TAG`
+  #   .i se ki'u bo zo fe cu jarco `k2` ne'i `TEXT_SE_TAG`
   #   .i le cmene cu cmene le stuzi be zo klama
   drawn(cstring(TEXT_SE_TAG).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x2" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "k2" and
       labelAt(barInnermost(Category.Sumti, wordAt("do"))) == "goer",
       "tag after se names place of converted selbri, and its sumti name of that place"
-  expectThat labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "x1 destination",
-      "sumti before se klama names x1 of converted selbri"
+  expectThat labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "k1 destination",
+      "sumti before se klama names k1 of converted selbri"
   # pa tcita cu jarco le namcu be le stuzi po'u le stuzi be le sumti poi ri lidne ke'a
   #   .i le tcita poi vasru ri cu go'i fi le sumti poi ke'a lidne ke'a po'o
   drawn(cstring(TEXT_NESTED).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x2" and
-      labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "x3" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "d2" and
+      labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "k3" and
       labelAt(barInnermost(Category.Sumti, wordAt("zarci"))) == "origin",
       "each tag names number of place of sumti that it heads, inside tag that holds it too"
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("klama") & "\"]")).click()
@@ -1768,16 +1819,17 @@ proc runSuite() {.async.} =
   await settled()
   # pa sumti poi zvati re stuzi cu jarco re cmene
   #   .i le tcita cu jarco ro namcu pa roi po'o to `D1 b` pe `#1186` toi
+  #   .i le lerfu cu fendi le namcu be re selbri to `#1303` toi
   drawn(cstring(TEXT_TWO_PLACES).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "x1" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "k1 · c1" and
       labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "goer · eater",
-      "tag of sumti in two places names its number once, and sumti each name in order"
+      "tag of sumti in two places names number of each frame, and sumti each name in order"
   drawn(cstring(TEXT_TWO_PLACES_CONVERTED).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x2" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "k2 · c2" and
       labelAt(barInnermost(Category.Sumti, wordAt("do"))) == "goer · food",
-      "tag before se names number of converted selbri once, and sumti each name in order"
+      "tag before se names number of converted selbri, and sumti each name in order"
   ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its " &
       "parts, and each other bar text of its kind or its role"
 
@@ -1936,6 +1988,77 @@ proc runSuite() {.async.} =
       shown("#lesson tr[data-place=\"1\"] td.filler") == "mi",
       "card after xe lists five places of converted selbri, though brivla names two"
   ended "Card of brivla after SE lists places of converted selbri, also where no sumti fills them"
+
+  # ro stuzi be pa selbri cu ponse le lerfu be le valsi poi ralju ke'a to `#1303D5 a` toi
+  #   .i zo zvati .e zo zbasu cu ponse re lerfu ki'u lo nu frica to `#1303D6 a` toi
+  #   .i le linji .e le ctuca .e le tricu .e le liste be lo se zukte cu ponse le lerfu
+  drawn(cstring(TEXT_CLL_8_82).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat numbersDrawn() == @NUMBERS_CLL_8_82,
+      "each sumti names its place by letters of head word of its frame: " & $namesDrawn()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("zvati") & "\"]")).click()
+  expectThat shownAll("#lesson table.places th") == @["zv1", "zv2"],
+      "card numbers each place by letters of its frame: " & $shownAll("#lesson table.places th")
+  editor.keyed("Escape", "Escape", false, false)
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  let boxes_lettered = shownAll("#view-boxes .lab")
+  expectThat BOXES_CLL_8_82.allIt(it in boxes_lettered),
+      "box of each sumti names its place by letters of its frame: " & $boxes_lettered
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  expectThat pressed("#palette-open"), "button opens palette over text of CLL 8.82"
+  let search_lettered = DOCUMENT.getElementById("palette-input")
+  search_lettered.searched("kumfa")
+  expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(
+      "as zv2 of zvati" in it), "row of word in text names its place by letters of its frame"
+  search_lettered.keyed("Escape", "Escape", false, false)
+  # pa tcita pe `FA` cu ponse le lerfu be le selbri
+  drawn(cstring(TEXTS_HELD[0]).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "k2" and
+      labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "k1",
+      "tag names number of place by letters of its frame"
+  # le romoi selbri poi le valsi be ke'a cu ralju pa pu selbri cu ponse `MARK_REPEAT`
+  #     to `#1303D7 a` toi
+  drawn(cstring(TEXT_REPEAT).toModel(true), none((int, int, bool)))
+  await settled()
+  let
+    words_repeat = current().words
+    klamas = toSeq(0 ..< words_repeat.len).filterIt($words_repeat[it].text == "klama")
+  expectThat numbersDrawn() == @NUMBERS_REPEAT,
+      "later frame of same head word takes prime: " & $namesDrawn()
+  for (word, letters) in [(klamas[0], "k"), (klamas[1], "k′")]:
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).click()
+    let numbers = shownAll("#lesson table.places th")
+    expectThat numbers.len == 5 and toSeq(0 ..< 5).allIt(numbers[it] == letters & $(it + 1)),
+        "card of each frame of same head word takes its own letters: " & $numbers
+    editor.keyed("Escape", "Escape", false, false)
+  expectThat labelChosen(barInnermost(Category.Bridi, klamas[1])).contains("k′3 origin"),
+      "chosen bridi spells each place by letters of its frame: " &
+      labelChosen(barInnermost(Category.Bridi, klamas[1]))
+  # pa seltau cu ponse lo lerfu poi frica ro selbri gi'e na galfi ri to `#1303D8` toi
+  drawn(cstring(TEXT_SELTAU_LETTERS).toModel(true), none((int, int, bool)))
+  await settled()
+  for (word, letters) in [("barda", "ba"), ("bloti", "b")]:
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt(word) & "\"]")).click()
+    let numbers = shownAll("#lesson table.places th")
+    expectThat numbers.len > 0 and toSeq(0 ..< numbers.len).allIt(
+        numbers[it] == letters & $(it + 1)),
+        "card of seltau parts it from each frame, and frame keeps one letter: " & $numbers
+    editor.keyed("Escape", "Escape", false, false)
+  # zo du'u cu ponse lo lerfu poi frica ro selbri gi'e na galfi ri to `#1303D9` toi
+  drawn(cstring(TEXT_ABSTRACTION_LETTERS).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat numbersDrawn() == @NUMBERS_ABSTRACTION,
+      "abstraction is no frame, so frame of djuno keeps one letter: " & $numbersDrawn()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("du'u") & "\"]")).click()
+  let numbers_abstraction = shownAll("#lesson table.places th")
+  expectThat numbers_abstraction.len > 0 and numbers_abstraction.allIt(
+      it.startsWith("du") and it.number.len > 0),
+      "card of abstraction parts it from each frame: " & $numbers_abstraction
+  editor.keyed("Escape", "Escape", false, false)
+  ended "Places of each frame take letters of its head word on bars, tags, card, structure " &
+      "and palette, as Architect ruled in #1303"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
@@ -2182,7 +2305,7 @@ proc runSuite() {.async.} =
       "search for word gives its row first"
   expectThat cramped("#palette", "240px") == 0, "short palette scrolls, and no row shrinks"
   expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
-      "In this text: sentence 1, in fi lo zarci, as x3 of klama: the origin"),
+      "In this text: sentence 1, in fi lo zarci, as k3 of klama: the origin"),
       "row of word in text names sentence, phrase and place"
   let commands_after = shownAll("#palette-list [role=option] > span:first-child")
   expectThat shownAll("#palette-list .grp") == @[CAPTIONS[Caption.WordGroup][Language.English],
