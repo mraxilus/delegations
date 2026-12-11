@@ -92,20 +92,15 @@ func toBodies(pose: Pose): tuple[lead, follow: route.Body] =
    (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
 
 
-func isDanceable*(
-  pose: Pose, holds: Holds, levels = default(Levels), modifiers = default(Modifiers)
+func isDanceableSettled(
+  put: Pose,
+  hands: array[Dancer, array[Arm, Point]],
+  holds: Holds,
+  levels: Levels,
+  modifiers: Modifiers
 ): bool =
-  ## Test whether every lock and wrap in this hold really is one (rules 7 and 41).
-  ##   Lock or wrap position may only be used when line goes round no
-  ##     less than just under half circumference -- it does not mean
-  ##     anything to have wrap without line actually going round
-  ##     body.  So whether state exists at all depends on orientation,
-  ##     and this is what says so.
-  ##   High lock is one exception (rule 41): no arc is asked of it.
-  let
-    put = settled(pose, holds, levels, modifiers)
-    hands = handPoints(put)
-    (lead_body, follow_body) = put.toBodies
+  ## Test settled pose as `isDanceable` does, for caller that has settled it and its hands.
+  let (lead_body, follow_body) = put.toBodies
   for arm in Arm:
     if holds[arm].isNone:
       continue
@@ -117,6 +112,20 @@ func isDanceable*(
     if not isWrappingEnough(ends, levels[arm], modifiers[arm]):
       return false
   true
+
+
+func isDanceable*(
+  pose: Pose, holds: Holds, levels = default(Levels), modifiers = default(Modifiers)
+): bool =
+  ## Test whether every lock and wrap in this hold really is one (rules 7 and 41).
+  ##   Lock or wrap position may only be used when line goes round no
+  ##     less than just under half circumference -- it does not mean
+  ##     anything to have wrap without line actually going round
+  ##     body.  So whether state exists at all depends on orientation,
+  ##     and this is what says so.
+  ##   High lock is one exception (rule 41): no arc is asked of it.
+  let put = settled(pose, holds, levels, modifiers)
+  isDanceableSettled(put, handPoints(put), holds, levels, modifiers)
 
 
 func clearingMarks*(put: Pose; a, b: Point): seq[Mark] =
@@ -222,18 +231,17 @@ func renderParts*(
   ##   `should_clear_marks` asks straight reach to bend round marks it does
   ##     not join (rule 22).  It is off by default so that only pages
   ##     that have been looked at under rule take it.
-  # Lock or wrap that does not go round body is not one, and state
-  # that cannot be danced is edge that is not drawn -- so this refuses
-  # rather than drawing something rules say does not exist.
-  doAssert isDanceable(pose, holds, levels, modifiers),
-    &"Undanceable state asked for; got `{holds}` at `{levels}`, `{modifiers}`."
   # Every still drawing path comes through here, so this is where still
   # figure's hands are put: pose handed in ready-made is settled exactly
-  # like one built below.
+  # like one built below.  Lock or wrap that does not go round body is not
+  # one, and state that cannot be danced is edge that is not drawn -- so
+  # this refuses rather than drawing something rules say does not exist.
   let
     put = settled(pose, holds, levels, modifiers)
     hands = handPoints(put)
     (lead_body, follow_body) = put.toBodies
+  doAssert isDanceableSettled(put, hands, holds, levels, modifiers),
+    &"Undanceable state asked for; got `{holds}` at `{levels}`, `{modifiers}`."
 
   var bits = @[renderRing(put), border(put, Dancer.Lead),
                border(put, Dancer.Follow)]
@@ -666,7 +674,9 @@ func animatedPoses*(
       # round is not mistaken for one that has not moved -- and so nothing
       # jumps between two frames.
       if holds[other(arm)].isSome:
-        let seen = continuous(poses.mapIt(windMeasured(it, holds, arm).spread))
+        let
+          measured = poses.mapIt(windMeasured(it, holds, arm))
+          seen = continuous(measured.mapIt(it.spread))
         # Measured from where it started, and started from where
         # hold says: two together are whole of winding.
         winds[arm] = seen.mapIt(it + degrees(wound) - seen[0])
@@ -675,7 +685,7 @@ func animatedPoses*(
             ends.a,
             ends.b,
             axisPair(poses[i]).across,
-            windMeasured(poses[i], holds, arm).phi,
+            measured[i].phi,
             winds[arm][i],
             share = windShare(turns(winds[arm][i]), arm, holds.isSwanFaceToBack),
           )
