@@ -5,7 +5,7 @@
 import std/[json, math, options, os, strformat, strutils, tables, unittest]
 
 import ../../design/[checks, marks, parts, plain, rig_page]
-import ../../src/dance_ontology/draw/[body, geometry, route, style, terms]
+import ../../src/dance_ontology/draw/[body, geometry, pose, route, style, terms]
 from ../../design/rig as recording import KEPT_RIG
 from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
 import ../../tools/title
@@ -262,6 +262,35 @@ suite "Internal: Every page this project publishes":
     for said in written.longParagraphs:
       checkpoint "paragraph over " & $SENTENCES & " sentences, opening: " & said
       fail()
+
+
+
+suite "Internal: The clock of each move (rule 26)":
+  test "frame whose picture holds its place is never spent on turning":
+    ## Read stage of each frame off place of picture, as key compares it, never off raw bearing.
+    ##   `pose.relative` reads one picture as 0 and as 360 degrees, either side of seam, so
+    ##     `checks.stage` spent six frames of lead's moves on turning, and rule 26 printed
+    ##     re-framing at 36 per cent of turn where it is 40.
+    ##   Law walks each quarter of each manner, as Reference draws it.
+    var frames = 0
+    for manner in Manner:
+      let description = MANNERS[manner]
+      for quarter in 0..<QUARTERS_ROUND:
+        let walk = turnWalk(
+          quarterPose(manner, quarter),
+          description.who,
+          description.about,
+          QUARTER,
+          on = Anchor.Lead,
+        )
+        for i in 0..<walk.poses.high:
+          let (before, after) = (walk.poses[i], walk.poses[i+1])
+          if placeComparable(before) != placeComparable(after): continue
+          inc frames
+          if stage(before, after) == Stage.Turning:
+            checkpoint(&"turning where place holds: `{manner}`, quarter `{quarter}`, frame `{i}`")
+            fail()
+    check frames > 0
 
 
 
