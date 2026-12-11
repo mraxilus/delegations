@@ -156,6 +156,18 @@ type
     Girdle,  ## Mark shoulder: from neck's side out to shoulder joint, on body that gives.
     Face  ## Mark sphere ahead of head (`faceCapsule`), which every arm keeps off.
 
+  PartArm* {.pure.} = enum
+    ## Define each capsule of one arm, shoulder outward: what planner keeps clear (`plan`).
+    ##   Hand is three capsules side by side across its knuckles (`handCapsules`), thumb's side
+    ##     first: link's negative y, ahead of wrist where arm hangs palm in.
+    Girdle,  ## Mark shoulder: from neck's side out to shoulder joint.
+    Upper, Fore,
+    HandThumb,  ## Mark hand's capsule on thumb's side.
+    HandMiddle,  ## Mark hand's middle capsule: its own line, wrist to fingertip.
+    HandLittle  ## Mark hand's capsule on little finger's side.
+
+  PartHand* = range[PartArm.HandThumb..PartArm.HandLittle]  ## Define hand's three capsules.
+
   Shape* = object  ## Define one capsule engine collides, as engine was given it.
     id*: engine.ShapeId
     body*: engine.BodyId
@@ -323,7 +335,7 @@ func trunkCapsules*(rig: Rig): seq[tuple[a, z: Vector, radius: Metres]] =
       if float(spread) == 0.0:  # Exact: flatness of one gives spread of nought, and one capsule.
         break
 
-func handCapsules*(rig: Rig, long: Metres): array[3, tuple[a, z: Vector, radius: Metres]] =
+func handCapsules*(rig: Rig, long: Metres): array[PartHand, tuple[a, z: Vector, radius: Metres]] =
   ## Lay hand's three capsules in its link's own terms, reaching `long` past wrist (`handLong`):
   ##   z from wrist along fingers, y across knuckles, palm facing along x.
   ##   Hand's section is stadium as thick as hand (`rig.handThick`).  Three capsules side by
@@ -332,11 +344,14 @@ func handCapsules*(rig: Rig, long: Metres): array[3, tuple[a, z: Vector, radius:
   let
     radius = handThick(rig) / 2.0
     spread = rig.hand_broad / 2.0 - radius
-  for k, offset in [-spread, Metres(0.0), spread]:
-    result[k] = ((0.0, float(offset), float(radius)), (0.0, float(offset), float(long - radius)),
-                 radius)
+    offsets: array[PartHand, Metres] = [-spread, Metres(0.0), spread]
+  for part, offset in offsets:
+    result[part] = ((0.0, float(offset), float(radius)), (0.0, float(offset), float(long - radius)),
+                    radius)
 
-func relaxedCapsules*(rig: Rig, side: float): array[3, tuple[a, z: Vector, radius: Metres]] =
+func relaxedCapsules*(
+  rig: Rig, side: float
+): array[PartHand, tuple[a, z: Vector, radius: Metres]] =
   ## Lay free hand's three capsules in its link's own terms, laid as `handCapsules` lays them and
   ##   curled: each runs from wrist to fingertip, `rig.relaxed` away and `rig.curled` off hand's
   ##   line toward palm, which faces link's negative x for right arm (`side` one) and its x for
@@ -346,9 +361,10 @@ func relaxedCapsules*(rig: Rig, side: float): array[3, tuple[a, z: Vector, radiu
     radius = handThick(rig) / 2.0
     spread = rig.hand_broad / 2.0 - radius
     toward: Vector = (-side * sin(rig.curled), 0.0, cos(rig.curled))
-  for k, offset in [-spread, Metres(0.0), spread]:
+    offsets: array[PartHand, Metres] = [-spread, Metres(0.0), spread]
+  for part, offset in offsets:
     let across: Vector = (0.0, float(offset), 0.0)
-    result[k] = (across + toward * radius, across + toward * (rig.relaxed - radius), radius)
+    result[part] = (across + toward * radius, across + toward * (rig.relaxed - radius), radius)
 
 const
   FACE_RADIUS* = Metres(0.06)  ## Hold radius of face's sphere: half face's length, brow to chin.
@@ -568,8 +584,8 @@ proc buildTrunk(couple: var Couple, who: Body): tuple[hips, chest: engine.BodyId
     ownGroup(who),
   )
 
-const MARKS = [Mark.Upper, Mark.Fore, Mark.Palm]
-  ## List which mark each of arm's three links carries, in `Limb`'s own order.
+const LUT_MARK_BY_LIMB: array[Limb, Mark] = [Mark.Upper, Mark.Fore, Mark.Palm]
+  ## Give mark each of arm's three links carries.
 
 func restFrame(): engine.Quaternion =
   ## Build shoulder's frame at rest, in trunk's own terms: arm hanging, elbow forward.
@@ -678,12 +694,12 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
     frame = restFrame()
     turn = quaternionProduct(trunk_turn, frame)
     top = shoulder(couple.rig, stance, arm)
-    long = [couple.rig.upper, couple.rig.fore, couple.rig.hand]
+    long: array[Limb, Metres] = [couple.rig.upper, couple.rig.fore, couple.rig.hand]
   var at = top
   for limb in Limb:
     result.link[limb] =
-      buildLimb(couple, who, arm, MARKS[ord(limb)], at, turn, long[ord(limb)], group)
-    at = at + (0.0, 0.0, -float(long[ord(limb)]))
+      buildLimb(couple, who, arm, LUT_MARK_BY_LIMB[limb], at, turn, long[limb], group)
+    at = at + (0.0, 0.0, -float(long[limb]))
 
   # Shoulder girdle: its own body at shoulder joint, carrying capsule from
   # neck's side out to joint, on collarbone hinged to chest at breastbone.
@@ -884,15 +900,17 @@ proc curl(couple: var Couple, who: Body, arm: Arm) =
 proc relax(couple: var Couple, who: Body, arm: Arm) =
   ## Reshape one free hand to hang relaxed, its fingers curled toward its palm
   ##   (`relaxedCapsules`).
+  ##   Shapes hold hand's capsules in `PartHand`'s order, as `buildLimb` hangs them.
   let curled = relaxedCapsules(couple.rig, side(arm))
-  var k = 0
+  var part = PartHand.low
   for shape in couple.shapes.mitems:
     if shape.mark != Mark.Palm or shape.who != who or shape.arm != arm: continue
-    shape.a = engine.initVector(curled[k].a.x, curled[k].a.y, curled[k].a.z)
-    shape.z = engine.initVector(curled[k].z.x, curled[k].z.y, curled[k].z.z)
+    shape.a = engine.initVector(curled[part].a.x, curled[part].a.y, curled[part].a.z)
+    shape.z = engine.initVector(curled[part].z.x, curled[part].z.y, curled[part].z.z)
     var capsule = engine.Capsule(center1: shape.a, center2: shape.z, radius: asEngine(shape.radius))
     engine.reshape(shape.id, addr capsule)
-    inc k
+    if part == PartHand.high: return
+    inc part
 
 proc setTie(couple: var Couple, i: int) =
   ## Set connection `i`'s tie at its hands' depths, with freedom their grip gives.

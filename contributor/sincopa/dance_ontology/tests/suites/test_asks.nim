@@ -144,16 +144,16 @@ func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
     tags = still["tag"].getElems
     points = still["points"][^1].getElems
     radii = still["radii"].getElems
-  var capsules: array[1..2, tuple[a, z: Vector, radius: float]]
+  var capsules: array[Mark.Upper..Mark.Fore, tuple[a, z: Vector, radius: float]]
   for i, tag in tags:
-    let part = tag[2].getInt
-    if tag[0].getInt == ord(who) and tag[1].getInt == ord(arm) and part in 1..2:
-      capsules[part] = ((points[6*i].getFloat, points[6*i+1].getFloat,
+    let mark = Mark(tag[2].getInt)
+    if tag[0].getInt == ord(who) and tag[1].getInt == ord(arm) and mark in {Mark.Upper, Mark.Fore}:
+      capsules[mark] = ((points[6*i].getFloat, points[6*i+1].getFloat,
                          points[6*i+2].getFloat),
                         (points[6*i+3].getFloat, points[6*i+4].getFloat,
                          points[6*i+5].getFloat), radii[i].getFloat)
   let
-    (upper, fore) = (capsules[1], capsules[2])
+    (upper, fore) = (capsules[Mark.Upper], capsules[Mark.Fore])
     upward = unit(upper.z - upper.a).get
     forward = unit(fore.z - fore.a).get
   result.shoulder = upper.a - upward * upper.radius

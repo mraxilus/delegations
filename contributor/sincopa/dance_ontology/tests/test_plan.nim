@@ -17,7 +17,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[math, options, random, strformat, unittest]
+import std/[math, options, random, sequtils, strformat, unittest]
 
 import ../simulation/[body, hold, limb, plan {.all.}, rig, rigid, vector, walk]
 from ../simulation/engine import nil
@@ -284,26 +284,27 @@ suite "Internal: Planner and engine are one rig":
       for (who, arm) in free_hands:
         let
           hand = placed.arms[armIndex(who, arm)]
-          finger = unit(hand.capsules[4].z - hand.capsules[4].a).get
-          tip = hand.capsules[4].z + finger * hand.capsules[4].radius
+          middle = hand.capsules[PartArm.HandMiddle]
+          finger = unit(middle.z - middle.a).get
+          tip = middle.z + finger * middle.radius
         check abs(Metres(distance(hand.wrist, tip)) - HUMAN.relaxed) < Metres(1e-9)
         check abs(Radians(arccos(clamp(dot(finger, hand.fingers), -1.0, 1.0))) - HUMAN.curled) <
             Radians(1e-9)
         # Palm worked out here, from capsules across knuckles and hand's own line, and not
         # read off plan: palm faces link's negative x for right arm (`rigid.tieFrame`).
         let
-          across = unit(hand.capsules[5].a - hand.capsules[3].a).get
+          (thumb, little) = (hand.capsules[PartArm.HandThumb], hand.capsules[PartArm.HandLittle])
+          across = unit(little.a - thumb.a).get
           palm = cross(across, hand.fingers) * -side(arm)
           toward = hand.fingers * cos(HUMAN.curled) + palm * sin(HUMAN.curled)
         check distance(finger, toward) < 1e-9
-        var k = 0
-        for shape in couple.shapes:
-          if shape.mark == Mark.Palm and shape.who == who and shape.arm == arm:
-            let ends = couple.ends(shape)
-            worst = max(worst, distance(ends.a, hand.capsules[3+k].a))
-            worst = max(worst, distance(ends.z, hand.capsules[3+k].z))
-            inc k
-        check k == 3
+        let palms = couple.shapes.filterIt(it.mark == Mark.Palm and it.who == who and it.arm == arm)
+        check palms.len == 3
+        # Engine holds hand's capsules in `PartHand`'s order, as `rigid.buildLimb` hangs them.
+        for (part, shape) in zip(toSeq(PartHand), palms):
+          let ends = couple.ends(shape)
+          worst = max(worst, distance(ends.a, hand.capsules[part].a))
+          worst = max(worst, distance(ends.z, hand.capsules[part].z))
       couple.free()
     checkpoint "furthest end of free hand's capsule off plan: " & $worst
     check worst < PLACED
@@ -331,16 +332,17 @@ suite "Internal: Planner and engine are one rig":
         let
           index = armIndex(hand.body, hand.arm)
           long = handLong(HUMAN, Metres(plan[DEPTHS+index]))
-        var k = 0
-        for shape in couple.shapes:
-          if shape.mark != Mark.Palm or shape.who != hand.body or shape.arm != hand.arm: continue
+        let palms = couple.shapes.filterIt(
+          it.mark == Mark.Palm and it.who == hand.body and it.arm == hand.arm
+        )
+        check palms.len == 3
+        # Engine holds hand's capsules in `PartHand`'s order, as `rigid.buildLimb` hangs them.
+        for (part, shape) in zip(toSeq(PartHand), palms):
           let held = engine.capsuleOf(shape.id)
           check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
           check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
           worst = max(worst, float(abs(Metres(float(held.center2.z)) + shape.radius - long)))
-          worst = max(worst, distance(couple.ends(shape).z, placed.arms[index].capsules[3+k].z))
-          inc k
-        check k == 3
+          worst = max(worst, distance(couple.ends(shape).z, placed.arms[index].capsules[part].z))
       couple.free()
     checkpoint "furthest held hand from its grip's length: " & $worst
     check worst < reshaped
@@ -382,16 +384,19 @@ suite "Internal: Planner and engine are one rig":
       placed = place(HUMAN, default(Plan), 0'turns, false)
       capsules = placed.toCapsules
       first_arm = 2 * trunkCapsules(HUMAN).len
-      per_arm = placed.arms[0].capsules.len
       first_face = capsules.len - placed.faces.len
     for who in Body:
       let face = first_face + ord(who)
-      var expected, paired: seq[int]
-      for k in first_arm..<first_face:
-        let
-          i = (k - first_arm) div per_arm
-          (owner, part) = ((if i < 2: Body.One else: Body.Two), (k - first_arm) mod per_arm)
-        if part >= 1 or owner != who: expected.add k
+      var
+        expected, paired: seq[int]
+        k = first_arm
+      # Arms lie as `plan.toCapsules` lists them: each body's, each arm's, each part's.
+      for owner in Body:
+        for _ in Arm:
+          for part in PartArm:
+            if part != PartArm.Girdle or owner != who: expected.add k
+            inc k
+      check k == first_face
       for (a, b) in pairsCollided(initProblem(HUMAN, Band.Crown, HAND_TO_HAND, false)):
         if a == face: paired.add b
         elif b == face: paired.add a
@@ -512,7 +517,7 @@ suite "Internal: Planner's cost":
             bandAt(HUMAN, Band.Crown, 0.3'turns, 1.0, is_away, style.room)
           let
             bounds = initBounds(HUMAN, style.margin, links)
-            moving = movedPairs(HUMAN, problem)
+            moving = movedPairs(problem)
           for sample in 0 ..< SAMPLES div 8:
             let wind = Turns(generator.rand(-1.5..1.5))
             var weighing = Weighing(problem: problem, wind: wind,
