@@ -672,8 +672,8 @@ proc checkSingleTurns*(built: Parts) =
   # RULE 19.  `"you should also include orbit turns not just the axis`
   # `turns."`  Four manners: each dancer's own axis turn and each dancer's orbit
   # of other -- orbits ringed, since ring says who is standing
-  # still.  Which manners share round of positions is measured here rather
-  # than taken from table, and table is held to measurement.
+  # still.  Which manners share round of positions is measured where parts are built, which
+  # holds table to measurement (`parts.singleTurnParts`), so rounds are counted off table here.
   var axis_manners, orbit_manners = 0
   for manner in Manner:
     let description = MANNERS[manner]
@@ -683,27 +683,12 @@ proc checkSingleTurns*(built: Parts) =
       &"An orbit's ring is missing or an axis turn has one; got `{manner}`."
   doAssert axis_manners == 2 and orbit_manners == 2,
     &"Four manners expected; got `{axis_manners}` axis and `{orbit_manners}` orbit."
-
-  func roundOfManner(manner: Manner): HashSet[Place] =
-    ## Collect set of places one manner of turn walks through.
-    for quarter in 0..<QUARTERS_ROUND:
-      result.incl placeComparable(quarterPose(manner, quarter))
-
-  var rounds: seq[HashSet[Place]]
-  for manner in Manner:
-    let walked = roundOfManner(manner)
-    # Table's claim about this manner holds: it shares its round with
-    # every manner of its round, and with no other.
-    for mate in Manner:
-      let is_sharing = roundOfManner(mate) == walked
-      doAssert is_sharing == (LUT_ROUND_BY_MANNER[mate] == LUT_ROUND_BY_MANNER[manner]),
-        &"A manner left its round; got `{manner}` against `{mate}`."
-    if walked notin rounds:
-      rounds.add walked
-  doAssert rounds.len == 2,
-    &"Two rounds expected of four manners; got `{rounds.len}`."
+  var rounds: set[Round]
+  for manner in Manner: rounds.incl LUT_ROUND_BY_MANNER[manner]
+  doAssert rounds.card == 2,
+    &"Two rounds expected of four manners; got `{rounds.card}`."
   told.add &"{axis_manners} axis turns and {orbit_manners} orbits, the orbits " &
-      &"ringed; the four manners walk {rounds.len} rounds, each reached by one " &
+      &"ringed; the four manners walk {rounds.card} rounds, each reached by one " &
       "axis turn and by the other dancer's orbit -- which is rule 32's own " &
       "consequence, and what lets the manners be equated"
 
