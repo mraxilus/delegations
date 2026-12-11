@@ -65,7 +65,7 @@ proc checkReference() =
 const PAGES* = [
   (name: "reference.html",
    parts_of: proc (): Parts {.nimcall.} = once(PartsKind.Reference, reference),
-   check: proc (parts: Parts) {.nimcall.} = checkReference(),
+   check: checkReference,
    render: proc (parts: Parts): string {.nimcall.} = reference_page.render(parts)),
 ]  ## List each page: its file, its figures, its checks, its layout.
 
@@ -76,7 +76,7 @@ proc buildPage*(page_index: int, directory_out: string) =
     page = PAGES[page_index]
     built = page.parts_of()
   echo &"{page.name}: {built.len} pieces"
-  page.check(built)
+  page.check()
   let
     html = page.render(built)
     path = directory_out / page.name
