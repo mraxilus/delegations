@@ -49,8 +49,9 @@ import ./[frame, transition]
 
 type
   Cell* = object  ## Define one filled cell of workbook's transition matrix.
-    source*, destination*: string  ## Hold workbook names of row and column.
-    text*: string  ## Hold helpers that cell names, in cell's words.
+    source* {.requiresInit.}, destination* {.requiresInit.}: string
+      ## Hold workbook names of row and column.
+    text* {.requiresInit.}: string  ## Hold helpers that cell names, in cell's words.
 
   FindingKind* {.pure.} = enum  ## Define way workbook and model relate.
     StateDeferred,  ## Mark state that rests hand on body, outside this model.

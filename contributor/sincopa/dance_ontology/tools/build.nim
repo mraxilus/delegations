@@ -74,6 +74,18 @@ type
     Answers = "answers", Floors = "floors", Engine = "engine", Shot = "shot",
     System = "system", Clean = "clean"
 
+  Package = object  ## Define one system package build needs present before it runs.
+    name {.requiresInit.}: string
+    should_install {.requiresInit.}: bool  ## Say whether runner installs it.
+    purpose {.requiresInit.}: string  ## Say what build needs it for.
+
+  Clone = object  ## Define one source clone no package manager carries, pinned by its commit.
+    name {.requiresInit.}: string  ## Name directory clone lands in, under `dependencies/`.
+    url {.requiresInit.}: string
+    commit {.requiresInit.}: string
+    reason {.requiresInit.}: string  ## Say why project depends on it.
+    licence {.requiresInit.}: string
+
 
 const
   BUILD = "build"  ## Name directory every page and script lands in.
@@ -87,21 +99,41 @@ const
   USAGE = "Usage: nim r tools/build.nim <" & toSeq(Verb).mapIt($it).join("|") & ">\n"
     ## Hold text printed on usage error.
   SYSTEM = [
-    ("git", true, "clone engine's source at its pinned commit; `engine` shells out to it"),
-    ("binutils", true, "archive engine's objects into one library; `engine` runs `ar`"),
-    ("nodejs", true, "run type-checker `types` drives and harness `drive` runs"),
-    ("libbrotli1", true, "decode `woff2` font faces pages ship; `koch drive` reads their `cmap`"),
-    ("chromium", false, "browser `shot` drives; helper takes its path from environment"),
+    Package(
+      name: "git",
+      should_install: true,
+      purpose: "clone engine's source at its pinned commit; `engine` shells out to it",
+    ),
+    Package(
+      name: "binutils",
+      should_install: true,
+      purpose: "archive engine's objects into one library; `engine` runs `ar`",
+    ),
+    Package(
+      name: "nodejs",
+      should_install: true,
+      purpose: "run type-checker `types` drives and harness `drive` runs",
+    ),
+    Package(
+      name: "libbrotli1",
+      should_install: true,
+      purpose: "decode `woff2` font faces pages ship; `koch drive` reads their `cmap`",
+    ),
+    Package(
+      name: "chromium",
+      should_install: false,
+      purpose: "browser `shot` drives; helper takes its path from environment",
+    ),
   ]
     ## List system packages this build needs present before it runs, with what each is for
     ##   (CONTRIBUTOR.md, "System dependencies"). Nim packages are in nimble file; type-checker
     ##   and Playwright are node packages, pinned by `package-lock.json`.
     ##   No version is pinned and none is invented: package's version is whatever machine
     ##   carries, which is honest limit rather than omission.
-    ##   Flag says whether runner installs it: it installs what `system` prints, and opens
-    ##   nothing else.  `engine` needs first two and C compiler, which Nim brings already and
-    ##   so is not named twice, and each suite compiled to C builds engine.  `types` and
-    ##   `drive` need node.
+    ##   `should_install` says whether runner installs it: it installs what `system` prints,
+    ##   and opens nothing else.  `engine` needs first two and C compiler, which Nim brings
+    ##   already and so is not named twice, and each suite compiled to C builds engine.
+    ##   `types` and `drive` need node.
     ##   `libbrotli1` serves `koch drive`, which reads `cmap` of each font face pages ship:
     ##   Commit Mono ships as `woff2`, whose tables are one Brotli stream (CONTRIBUTOR.md,
     ##   Pages and assets).
@@ -112,11 +144,14 @@ const
     ##   `rig`, `modelled`, `answers`, `record` and `floors` do, so each needs what `engine`
     ##   needs.
   SOURCES = [
-    ("box3d", "https://github.com/erincatto/box3d",
-     "47d7f7cc7e091142c08d11dc7d2e493c5d34f536",
-     "rigid body solver with contacts that slide; pose search this project had could " &
-     "not wind chain past half turn without arms passing through each other",
-     "MIT"),
+    Clone(
+      name: "box3d",
+      url: "https://github.com/erincatto/box3d",
+      commit: "47d7f7cc7e091142c08d11dc7d2e493c5d34f536",
+      reason: "rigid body solver with contacts that slide; pose search this project had could " &
+          "not wind chain past half turn without arms passing through each other",
+      licence: "MIT",
+    ),
   ]
     ## List source clones no package manager carries, each pinned by its commit, which is what
     ##   stands where checksum stands for fetched file (CONTRIBUTOR.md, "System
@@ -243,20 +278,21 @@ proc engine() =
   ##   Cloned whole rather than shallow at ref: engine's history is 41 commits and 4.6 MB, so
   ##     whole clone costs nothing and reaches any commit without ref to fetch. Pin is therefore
   ##     commit alone, with no tag beside it, and that is measurement rather than taste.
-  for (name, url, commit, _, _) in SOURCES:
-    let into = DIRECTORY_DEPENDENCIES / name
+  for clone in SOURCES:
+    let into = DIRECTORY_DEPENDENCIES / clone.name
     if not dirExists(into):
       createDir(DIRECTORY_DEPENDENCIES)
-      run("git", ["clone", "--quiet", url, into])
-      run("git", ["-C", into, "checkout", "--quiet", commit])
+      run("git", ["clone", "--quiet", clone.url, into])
+      run("git", ["-C", into, "checkout", "--quiet", clone.commit])
     let (written, code) = execCmdEx("git -C " & quoteShell(into) & " rev-parse HEAD")
     if code != 0:
       raise newException(OSError, "Cannot read commit of `" & into & "`; got exit `" & $code & "`.")
     let got = written.strip
-    if got != commit:
+    if got != clone.commit:
       raise newException(
         OSError,
-        "Clone of `" & name & "` stands at `" & got & "`, not pinned `" & commit & "`.",
+        "Clone of `" & clone.name & "` stands at `" & got & "`, not pinned `" & clone.commit &
+            "`.",
       )
   if fileExists(ENGINE_LIBRARY):
     echo "Engine already archived: ", ENGINE_LIBRARY
@@ -415,8 +451,8 @@ proc floors() =
 
 func helpers(): seq[string] =
   ## List packages only hand-run helper needs, which runner is never asked to install.
-  for (package, is_installed, _) in SYSTEM:
-    if not is_installed: result.add package
+  for package in SYSTEM:
+    if not package.should_install: result.add package.name
 
 
 proc shot() =
@@ -497,8 +533,8 @@ proc system() =
   ##   and varies by distribution, while list is this project's. Caller pipes it, so reason
   ##   each carries stays in `SYSTEM` above and out of this output, which is what makes
   ##   output machine-readable.
-  for (package, is_installed, _) in SYSTEM:
-    if is_installed: echo package
+  for package in SYSTEM:
+    if package.should_install: echo package.name
 
 
 proc clean() =

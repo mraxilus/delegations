@@ -44,9 +44,9 @@ suite "the base sheet":
       check cell.destination in WORKBOOK_STATES  # base: column of cell
       check cell.source != cell.destination  # base: no cell on its diagonal
       check cellText(cell.source, cell.destination) == some(cell.text)  # base: cell's own words
-      for other in CELLS[index+1 .. ^1]:
-        check not (other.source == cell.source and
-          other.destination == cell.destination)  # base: one cell for each row and column
+      for later in index + 1 ..< CELLS.len:
+        check not (CELLS[later].source == cell.source and
+          CELLS[later].destination == cell.destination)  # base: one cell for each row and column
 
 
   test "every cell naming a slide reaches a deferred state":
