@@ -1,18 +1,27 @@
-## Write dotted call statement in command form where its one argument is call or parenthesised
-##     expression, as STYLE.md §5 gives (`result.add BasisSigned(…)`), and fix it (`koch fix`).
+## Write dotted call statement in command form, as STYLE.md §5 gives, and fix it (`koch fix`).
+##   Form applies only where statement's one argument is call or parenthesised expression.
+##     E.g. `result.add BasisSigned(…)`.
 ##   Dotted call: method call syntax, `x.f(…)`, receiver chain glued from start of statement
-##       (`result[a][b].add(`). One argument, no comma after it, glued inside both brackets: call
-##       (`Y(…)`, constructor, generic call `Y[T](…)`) or parenthesised expression (`(a, b)`).
+##       (`result[a][b].add(`).
+##     One argument, no comma after it, glued inside both brackets, is one of these:
+##       Call (`Y(…)`, constructor, generic call `Y[T](…)`).
+##       Parenthesised expression (`(a, b)`).
 ##     So `x.f(Y(…))` becomes `x.f Y(…)`, and `x.f((a, b))` becomes `x.f (a, b)`; double
 ##         bracket goes. Call spanning lines keeps its inner layout, and its `))` becomes `)`.
-##   Whole statement only: chain opens line where statement starts, after statement ending line,
-##       block `:` or `=` of routine head, and its `)` ends its line. Inside expression, command
-##       form can parse otherwise (`x.f g(a) + 1` reads `x.f(g(a) + 1)`), so `let y = x.f(g(a))`,
-##       `discard …` and assignment stay.
-##   Rewrite moves no reading but node kind: parser reads `nkCommand` where it read `nkCall`
-##       around same callee and argument. Rewrite never widens line: `(` becomes space, `)` goes.
-##   Left as written: plain call `f(g(x))`, call of two or more arguments or with comma after
-##       last, argument of other shape (`g(a) + 1`, `g(a).h`, `@[a]`), `cast[T](…)`.
+##   Whole statement only:
+##     Chain opens line where statement starts.
+##       Statement starts after statement ending line, block `:` or `=` of routine head.
+##     `)` of call ends its line.
+##   Inside expression, command form can parse otherwise (`x.f g(a) + 1` reads `x.f(g(a) + 1)`).
+##     So `let y = x.f(g(a))`, `discard …` and assignment stay.
+##   Rewrite moves no reading but node kind.
+##     Parser reads `nkCommand` where it read `nkCall` around same callee and argument.
+##   Rewrite never widens line: `(` becomes space, `)` goes.
+##   Left as written:
+##     Plain call `f(g(x))`.
+##     Call of two or more arguments or with comma after last.
+##     Argument of other shape (`g(a) + 1`, `g(a).h`, `@[a]`).
+##     `cast[T](…)`.
 ##
 ##   Cost: scanner, never parser (`tokens.nim`); statement whose start it cannot read stays.
 
@@ -48,8 +57,11 @@ func isLast(tokens: openArray[Token], k: int, source: string): bool =
 
 
 func isStatementStart(tokens: openArray[Token], k: int, source: string): bool =
-  ## Decide whether line-first token `k` opens statement: code before it ends statement, ends
-  ##     line on block `:`, or ends routine head on `=`.
+  ## Decide whether line-first token `k` opens statement.
+  ##   Token `k` opens statement where code before it does one of these:
+  ##     Ends statement.
+  ##     Ends line on block `:`.
+  ##     Ends routine head on `=`.
   var j = k - 1
   while j >= 0 and tokens[j].kind == KindToken.Comment: dec j
   if j < 0: return true
@@ -116,8 +128,8 @@ func commands(source: string): seq[Command] =
 
 
 func checkCommands*(path, source: string): seq[Report] =
-  ## Report dotted call statement whose one argument is call or parenthesised expression,
-  ##     written in call form (STYLE.md §5).
+  ## Report dotted call statement written in call form (STYLE.md §5).
+  ##   Report it only where its one argument is call or parenthesised expression.
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for command in source.commands:
     let (column, span) = source.placedIn(command.first, command.close + 1)
@@ -134,8 +146,8 @@ func checkCommands*(path, source: string): seq[Report] =
 
 
 func fixCommands*(path, source: string): Fix =
-  ## Write each statement check reports in command form: `(` becomes space, its `)` goes; last
-  ##     first, so earlier offsets hold.
+  ## Write each statement check reports in command form: `(` becomes space, its `)` goes.
+  ##   Write statements last first, so earlier offsets hold.
   result.source = source
   let found = source.commands
   for command in found.sortedByIt(-it.open):

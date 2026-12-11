@@ -1,33 +1,47 @@
-## Enforce blank lines beside suites, tests and nested helpers, and between definitions, in Nim
-##     source (Article X.2, STYLE.md §1), and fix them (`koch fix`).
-##   Under `tests/` of package (`reports.isFileTest`): suite is first tier and takes three blank
-##       lines before it; test is second tier and takes two. First child follows its opener at
-##       once, i.e. test opening suite and suite opening `when` body: no blank line. Suite or test
-##       right after banner takes banner's one.
-##   Nested helper, i.e. routine declared in body of routine: one blank line on each side,
-##       right after owner's doc too. Side leaving owner's body is not read, since what stands
-##       there is owner's sibling. Helper never moves (X.11 asks it first; reading holds that).
+## Enforce blank lines in Nim source (Article X.2, STYLE.md §1), and fix them (`koch fix`).
+##   Blank lines enforced stand beside suites, tests and nested helpers, and between definitions.
+##   Under `tests/` of package (`reports.isFileTest`):
+##     Suite is first tier and takes three blank lines before it.
+##     Test is second tier and takes two.
+##     First child follows its opener at once: no blank line.
+##       I.e. test opening suite, and suite opening `when` body.
+##     Suite or test right after banner takes banner's one.
+##   Nested helper, i.e. routine declared in body of routine, takes one blank line on each side.
+##     Helper right after owner's doc takes them too.
+##     Side leaving owner's body is not read, since what stands there is owner's sibling.
+##     Helper never moves (X.11 asks it first; reading holds that).
 ##     One-line `template` is alias, and is left alone.
-##   Routine whose definition stands on one line (`{.borrow.}` with no body, or body on line of
-##       its signature, no doc after it) takes none before it where it follows owner's head,
-##       owner's doc, or another such routine, so borrowed funcs and thin wrappers stack, as X.2
-##       stacks undocumented one-line helpers. One still stands between last of them and stage or
-##       routine of several lines after it.
-##   Run of blank lines goes above `#` comment on line right before, at same indent, so comment
-##       stays with what it names; `##` doc and banner never move with it.
+##   Routine whose definition stands on one line takes none before it where it follows one of these:
+##     Owner's head.
+##     Owner's doc.
+##     Another such routine.
+##   Such definition is one of these:
+##     `{.borrow.}` with no body.
+##     Body on line of its signature, no doc after it.
+##   So borrowed funcs and thin wrappers stack, as X.2 stacks undocumented one-line helpers.
+##   One still stands between last of them and stage or routine of several lines after it.
+##   Run of blank lines goes above `#` comment on line right before, at same indent.
+##     So comment stays with what it names.
+##     `##` doc and banner never move with run.
 ##   Reads code view (`views.codeOnly`), so `suite`, `test` or `proc` inside fixture string never
 ##       moves. Run lying inside string or block comment spanning lines is never read.
 ##   Checks and fixer share one reading (`runs`), so each rule is written once (Article II.1).
-##   Run before definition at module level, or in `when` branch there, takes count X.2 gives
-##       definition below it (`checkDefinitions`): declarative calls of one family stack,
-##       declarative call after routine takes up to two, undocumented one-line helpers stack,
-##       declaration block after another and documented one-line definition take one, every other
-##       definition two, and inside second-tier section each count caps at one (#443). Documented
-##       one-line call after routine takes one, as Q3 gives documented one-line definition (ruling
-##       `D3 a` of #980). Item is documented by `##` doc on its head line or inside it; nearest
-##       banner above, outside strings, gives tier. `when` counts as definition it holds first,
-##       below it as one it holds last; run after pragma line, statement, banner or free comment is
-##       not read. Fixer shares its reading (`gapsDefinition`).
+##   Run before definition takes count X.2 gives definition below it (`checkDefinitions`).
+##     This holds only where definition stands at module level, or in `when` branch there.
+##     Counts are these (#443):
+##       Declarative calls of one family stack.
+##       Declarative call after routine takes up to two.
+##       Undocumented one-line helpers stack.
+##       Declaration block after another and documented one-line definition take one.
+##       Every other definition takes two.
+##       Inside second-tier section, each count caps at one.
+##     Documented one-line call after routine takes one (ruling `D3 a` of #980).
+##       It takes one as Q3 gives one to documented one-line definition.
+##     Item is documented by `##` doc on its head line or inside it.
+##     Nearest banner above, outside strings, gives tier.
+##     `when` counts as definition it holds first, and below it as one it holds last.
+##     Run after pragma line, statement, banner or free comment is not read.
+##     Fixer shares its reading (`gapsDefinition`).
 ##
 ##   Cost: helper inside `when`, `if` or loop of routine body is unread, since X.11 asks helper
 ##       first in body.
@@ -177,8 +191,8 @@ func wordFirst(code: string): string =
 
 
 func runBefore(v: View, i: int): tuple[first, count, upper: int] =
-  ## Read run of blank lines above line `i`, moved above `#` comments right before it at its
-  ##     indent; `upper` is text line above run, `-1` where none.
+  ## Read run of blank lines above line `i`, moved above `#` comments right before it at its indent.
+  ##   `upper` is text line above run, `-1` where none.
   var anchor = i
   while anchor > 0 and v.isComment(anchor - 1) and
       v.lines[anchor - 1].indentWidth == v.lines[i].indentWidth:
@@ -189,8 +203,8 @@ func runBefore(v: View, i: int): tuple[first, count, upper: int] =
 
 
 func isOpenerAbove(v: View; upper, i: int): bool =
-  ## Decide whether nearest code line at or above `upper`, through comments and docs alone,
-  ##     opens block holding line `i`.
+  ## Decide whether nearest code line at or above `upper` opens block holding line `i`.
+  ##   Search for that line passes through comments and docs alone.
   var k = upper
   while k >= 0 and not v.isCode(k) and v.isText(k): dec k
   k >= 0 and v.isCode(k) and v.code[k].indentWidth < v.code[i].indentWidth
@@ -214,8 +228,9 @@ func owner(v: View, i: int): int =
 
 
 func lineLast(v: View, i: int): int =
-  ## Find last line of routine declared on line `i`: brackets it opens, lines deeper than it,
-  ##     and lines inside its strings and comments.
+  ## Find last line of routine declared on line `i`.
+  ##   Span holds brackets it opens, lines deeper than it, and lines inside its strings and
+  ##       comments.
   result = i
   var
     depth = 0
@@ -243,14 +258,14 @@ func isHeadRoutine(v: View, i: int): bool =
 
 
 func isOneLine(v: View; i, indent: int): bool =
-  ## Decide whether line `i` declares, at indent, routine whose definition stands on that line
-  ##     alone: `{.borrow.}` with no body, or body on line of its signature, no doc after it.
+  ## Decide whether line `i` declares, at indent, routine defined on that line alone.
+  ##   Definition is `{.borrow.}` with no body, or body on line of its signature, no doc after it.
   v.isHeadRoutine(i) and v.code[i].indentWidth == indent and v.lineLast(i) == i
 
 
 func isBodied(v: View; head, last: int): bool =
-  ## Decide whether routine from line `head` to `last` holds body: `=` at depth 0, outside
-  ##     backticks, that joins no operator.
+  ## Decide whether routine from line `head` to `last` holds body.
+  ##   Routine holds body where it holds `=` at depth 0, outside backticks, that joins no operator.
   var
     depth = 0
     is_quoted = false
@@ -319,8 +334,8 @@ func runs(path, source, nimble: string): seq[Run] =
 
 
 func checkBlanks*(path, source: string; nimble = ""): seq[Report] =
-  ## Report blank lines beside suite, test or nested helper other than rule asks (X.2, STYLE.md
-  ##     §1); `nimble` is nimble file nearest path, which says where tests lie.
+  ## Report blank lines beside suite, test or nested helper other than rule asks (X.2, STYLE.md §1).
+  ##   `nimble` is nimble file nearest path, which says where tests lie.
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for run in runs(path, source, nimble):
     let message =
@@ -381,8 +396,9 @@ func isBindingSingle(code: string): bool =
 
 
 func itemLast(v: View, i: int): int =
-  ## Find last line of item at level opening on line `i`: its own lines, and each branch of
-  ##     `elif`, `else`, `of`, `except` or `finally` at its indent after it.
+  ## Find last line of item at level opening on line `i`.
+  ##   Item holds its own lines, and each branch at its indent after it.
+  ##     Branch opens with `elif`, `else`, `of`, `except` or `finally`.
   result = v.lineLast(i)
   while true:
     var next = result + 1
@@ -394,8 +410,8 @@ func itemLast(v: View, i: int): int =
 
 
 func items(v: View; a, b: int; declared: seq[string]): seq[Item] =
-  ## Read each item of level from line `a` to `b`, at indent of its first code line; each `when`
-  ##     holds items of its branches.
+  ## Read each item of level from line `a` to `b`, at indent of its first code line.
+  ##   Each `when` holds items of its branches.
   var i = a
   while i <= b and (not v.isCode(i) or v.inside[i]): inc i
   if i > b: return
@@ -445,8 +461,9 @@ func held(item: Item, is_first: bool): Item =
 
 
 func gaps(v: View; level: seq[Item]; result: var seq[Gap]) =
-  ## Add run before each item of level that follows definition or import, with counts X.2
-  ##     gives it, then runs inside each `when` branch; first item of level is not read.
+  ## Add run before each item of level that follows definition or import, with counts X.2 gives it.
+  ##   Then add runs inside each `when` branch.
+  ##   First item of level is not read.
   for n, item in level:
     for branch in item.branches: v.gaps(branch, result)
     if n == 0: continue
@@ -473,9 +490,9 @@ func gaps(v: View; level: seq[Item]; result: var seq[Gap]) =
     var gap = Gap(first: upper + 1, count: anchor - upper - 1, line: item.head)
     if toSeq(gap.first ..< anchor).anyIt(v.inside[it]): continue
 
-    # Count follows form of each side; inside second-tier section, two becomes one. Documented
-    #     one-line call after routine reads Q3, as other documented one-line definition does
-    #     (ruling `D3 a` of #980).
+    # Count follows form of each side; inside second-tier section, two becomes one.
+    #   Documented one-line call after routine reads Q3 (ruling `D3 a` of #980).
+    #     Other documented one-line definition reads Q3 too.
     let
       is_helper = below.form == Form.Routine and below.is_one_line and not below.is_documented
       is_helper_above = above.form == Form.Routine and above.is_one_line and not above.is_documented
@@ -498,8 +515,10 @@ func gaps(v: View; level: seq[Item]; result: var seq[Gap]) =
 
 
 func gapsDefinition(source: string): seq[Gap] =
-  ## Find each run between two definitions at module level, or in `when` branch there, or
-  ##     between imports and definition, whose count breaks X.2.
+  ## Find each run whose count breaks X.2.
+  ##   Read only runs in these places:
+  ##     Between two definitions at module level, or in `when` branch there.
+  ##     Between imports and definition.
   let v = source.toView
   var declared: seq[string]
   for i in 0 ..< v.lines.len:

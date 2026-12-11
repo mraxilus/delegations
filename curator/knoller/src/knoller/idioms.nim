@@ -1,88 +1,112 @@
-## Enforce idioms of Nim source that one line, or one header, shows, each with one mechanical
-##     fix (STYLE.md §2, §3, §5, §6; Article X.5, X.10), and fix them (`koch fix`).
+## Enforce idioms of Nim source that one line, or one header, shows, and fix them (`koch fix`).
+##   Each idiom (STYLE.md §2, §3, §5, §6; Article X.5, X.10) has one mechanical fix.
 ##   Rules read code-only view (`views.codeOnly`), so string and comment never trip them:
 ##   - `{.experimental: "strictFuncs".}` stands in this exact form before first import, in
 ##       every module, suite included (§2).
-##   - Bracket import is alphabetised, and standard library comes before packages, which
-##       come before local modules (X.5, §5).
-##   - Adjacent imports of one directory share one bracket, and bracket of one module drops
-##       it (X.5, §5): `checkBracketsImport`, outside static pass until projects run fix.
-##   - Pragma list of declaration, `export` list and names after `from … import` are
-##       alphabetised (X.10): `checkLists`, read on tokens (`tokens.nim`), outside static pass
-##       until projects run fix. Pragma list holds bare pragmas first, then pragmas with argument
-##       (`key: value`, `key(arg)`), each group alphabetised.
-##   - Alphabetised means dictionary order (X.10): case and `_` ignored, tie to code point,
-##       so `Facing` comes before `facing`, and `is_x` beside `isX`.
+##   - Bracket import is alphabetised (X.5, §5).
+##     Standard library comes before packages, which come before local modules (X.5, §5).
+##   - Adjacent imports of one directory share one bracket, and bracket of one module drops it
+##       (X.5, §5).
+##     Check is `checkBracketsImport`, outside static pass until projects run fix.
+##   - Pragma list of declaration, `export` list and names after `from … import` are alphabetised
+##       (X.10).
+##     Check is `checkLists`, read on tokens (`tokens.nim`), outside static pass until projects run
+##         fix.
+##     Pragma list holds bare pragmas first, then pragmas with argument, each group alphabetised.
+##       E.g. `key: value`, `key(arg)`.
+##   - Alphabetised means dictionary order (X.10): case and `_` ignored, tie to code point.
+##     So `Facing` comes before `facing`, and `is_x` beside `isX`.
 ##   - Two consecutive single bindings of one keyword share that keyword (X.5).
 ##   - `return result` never appears: bare `return` exits early with `result` (§5).
 ##   - Profiler import stands on two lines, `import std/nimprof` indented under
-##       `when compileOption("profiler"):`; entry module (`when isMainModule:`), library umbrella
-##       (`src/<name>.nim` beside `<name>.nimble`) and stub carry it right after their pragmas (§3):
-##     `checkProfiler`, outside static pass until projects run fix. Stub that includes file at
-##         top level takes import from it, since include makes one module of both (§3, §6). Cost:
-##         included file is unread here, so its import is held by reading alone.
+##       `when compileOption("profiler"):` (§3).
+##     These carry it right after their pragmas (§3):
+##       Entry module (`when isMainModule:`).
+##       Library umbrella (`src/<name>.nim` beside `<name>.nimble`).
+##       Stub.
+##     Check is `checkProfiler`, outside static pass until projects run fix.
+##     Stub that includes file at top level takes import from it (§3, §6).
+##       It does so since include makes one module of both.
+##     Cost: included file is unread here, so its import is held by reading alone.
 ##   - Stub leaves `-r`, `batchable` and `joinable` out of its testament header (§6).
-##     Stub is `tests/test_*.nim` of package, or `t*.nim` at any depth inside directory directly
-##         under `tests` whose source opens with that header, as testament reads category
-##         (`reports.isStub`).
+##     Stub is one of these, as testament reads category (`reports.isStub`):
+##       `tests/test_*.nim` of package.
+##       `t*.nim` at any depth inside directory directly under `tests` whose source opens with that
+##           header.
 ##   Rules no fixer reaches, since each needs knowledge text does not hold (`checkPragmas`,
 ##       `checkTests`):
 ##   - `{.used.}` carries trailing comment naming its consumer (§2).
-##   - `{.push.}` stands only over block of foreign bindings, which `{.pop.}` closes (§2): word of
-##       `MARKS_FOREIGN` stands among pragmas of block (`declared.nim`).
-##   - Under `tests/` of package (`reports.isFileTest`): suite importing `std/random` seeds it,
-##       and stub carries testament header (§6), so only `tests/test_*.nim` can lack it, since
-##       header makes stub of category; `echo` of value without label, outside condition, is debug
-##       output (VIII.5).
-##   Debug output warns, and fails no check, as Architect ruled on rule 19 of #443: fix would
-##       change what code prints (`warnDebug`).
+##   - `{.push.}` stands only over block of foreign bindings, which `{.pop.}` closes (§2).
+##     Word of `MARKS_FOREIGN` stands among pragmas of block (`declared.nim`).
+##   - Under `tests/` of package (`reports.isFileTest`):
+##     Suite importing `std/random` seeds it (§6).
+##     Stub carries testament header (§6).
+##       So only `tests/test_*.nim` can lack it, since header makes stub of category.
+##     `echo` of value without label, outside condition, is debug output (VIII.5).
+##   Debug output warns, and fails no check, as Architect ruled on rule 19 of #443.
+##     Fix would change what code prints (`warnDebug`).
 ##     Build-time printer (`PRINTERS_BUILD`), echo of syntax tree and `debugEcho` warn in any file.
 ##     `echo` at top level warns in library module, outside `tests` and `tools` of package.
 ##     Module with entry block, or that quits at top level, is program, which import never runs.
 ##     Commented print is no code.
-##   `checkIdioms` reads every idiom static pass of `curator/audit` reads, by dialect: module
-##       each, script and package those of any Nim code, i.e. bindings, pragmas, return and test
-##       rules but stub; `strictFuncs`, import order and stub keys are module's (`stepsIdiom` too).
+##   `checkIdioms` reads every idiom static pass of `curator/audit` reads, by dialect:
+##     Module reads each.
+##     Script and package read those of any Nim code.
+##       I.e. bindings, pragmas, return and test rules but stub.
+##     `strictFuncs`, import order and stub keys are module's (`stepsIdiom` too).
 ##
-##   Fixers read same spans, runs and constants their checks read, so each rule is written
-##       once (Article II.1), and each rewrites only lines its check reports:
-##   - Bracket items are sorted into slots they held, so bracket spanning lines keeps its
-##       layout; contiguous import lines are reordered by rank, stable within rank.
-##   - Adjacent imports of one directory merge into one bracket at first one's line, items
-##       alphabetised and `{.all.}` kept; bracket of one module drops its bracket.
-##   - List out of order has its items sorted into slots they held, `key: value` item whole,
-##       trailing comment left at line end.
-##   - Run of single bindings becomes keyword alone, then each binding indented two spaces;
-##       lines continuing last binding (open bracket, deeper indent, doc under it) move too.
-##   - Missing `strictFuncs` goes where X.6 puts directives: before first code line that is
-##       neither directive nor testament header, i.e. after header docs and design notes, and
-##       above its doc, i.e. run of `#` lines directly above it, under blank line or file start. One
-##       standing after first import moves there; blank lines above it go with it where blank
-##       lines stand below it, so code after it keeps blank lines it had.
-##   - `return result` ending routine that holds `result`, at its body's own indent, goes, with
-##       blank lines opening its paragraph; inside branch, or before more body, it becomes bare
-##       `return`. Both exit with same value, and §5 keeps `return` for early exit alone.
+##   Fixers read same spans, runs and constants their checks read.
+##   So each rule is written once (Article II.1), and each rewrites only lines its check reports:
+##   - Bracket items are sorted into slots they held, so bracket spanning lines keeps its layout.
+##     Contiguous import lines are reordered by rank, stable within rank.
+##   - Adjacent imports of one directory merge into one bracket at first one's line.
+##     Items are alphabetised, and `{.all.}` is kept.
+##     Bracket of one module drops its bracket.
+##   - List out of order has its items sorted into slots they held, `key: value` item whole.
+##     Trailing comment is left at line end.
+##   - Run of single bindings becomes keyword alone, then each binding indented two spaces.
+##     Lines continuing last binding (open bracket, deeper indent, doc under it) move too.
+##   - Missing `strictFuncs` goes where X.6 puts directives.
+##     That place is before first code line that is neither directive nor testament header.
+##       I.e. after header docs and design notes.
+##     It is also above doc of that line, i.e. run of `#` lines directly above it.
+##       Run starts under blank line or file start.
+##     One standing after first import moves there.
+##       Blank lines above it go with it where blank lines stand below it.
+##       So code after it keeps blank lines it had.
+##   - `return result` ending routine that holds `result`, at its body's own indent, goes.
+##     Blank lines opening its paragraph go with it.
+##     Inside branch, or before more body, it becomes bare `return`.
+##     Both exit with same value, and §5 keeps `return` for early exit alone.
 ##   - Stub's `-r` is cut from `cmd`, and line of `batchable` or `joinable` goes.
-##   - Profiler import joined onto one line splits onto two. Missing one goes after last pragma
-##       opening module, blank line each side; module opening with no pragma stays to hand.
-##   Fixer never writes line width check reports (`form.isWide`); rewrite that would leaves
-##       its lines and finding for hand. Fixer moving lines records where each came from, so
-##       `chain` reports every later rewrite at line of source as given.
-##   No fixer: import ranked low across lines that are not imports, since where it lands and
-##       what blank lines surround it are both choices; bracket holding comment, since comment
-##       belongs to item or to slot; run whose last binding opens long string, since indenting
-##       its lines changes string.
-##   No fixer, and check silent: import with `except`, `as`, pragma but `{.all.}`, comment or
-##       string, statement spanning lines, and imports apart across blank line, since merging
-##       them is choice; list whose order may mean, i.e. pragma statement opening line and list
-##       holding user pragma. Compiler applies macro pragmas in order written (`semProcAnnotation`
-##       takes first macro it meets, and that macro sees rest), so moving user pragma can change
-##       routine it yields. Cost: such list stays as written even where its order moves nothing,
-##       and reading holds its order.
-##   No fixer for `return result` whose place reads no one fix: routine's only statement, whose
-##       body deletion would empty; line carrying comment, which would lose its line; line after
-##       comment, which would then name nothing; end of template or macro, which returns from
-##       its caller; opener scanner cannot name, such as lambda bound to `let`.
+##   - Profiler import joined onto one line splits onto two.
+##     Missing one goes after last pragma opening module, blank line each side.
+##     Module opening with no pragma stays to hand.
+##   Fixer never writes line width check reports (`form.isWide`).
+##     Rewrite that would leaves its lines and finding for hand.
+##   Fixer moving lines records where each came from.
+##     So `chain` reports every later rewrite at line of source as given.
+##   No fixer:
+##     Import ranked low across lines that are not imports.
+##       It has none since where it lands and what blank lines surround it are both choices.
+##     Bracket holding comment, since comment belongs to item or to slot.
+##     Run whose last binding opens long string, since indenting its lines changes string.
+##   No fixer, and check silent:
+##     Import with `except`, `as`, pragma but `{.all.}`, comment or string.
+##     Statement spanning lines.
+##     Imports apart across blank line, since merging them is choice.
+##     List whose order may mean, i.e. pragma statement opening line and list holding user pragma.
+##       Compiler applies macro pragmas in order written.
+##         `semProcAnnotation` takes first macro it meets, and that macro sees rest.
+##       So moving user pragma can change routine it yields.
+##       Cost: such list stays as written even where its order moves nothing.
+##         Reading holds its order.
+##   No fixer for `return result` whose place reads no one fix:
+##     Routine's only statement, whose body deletion would empty.
+##     Line carrying comment, which would lose its line.
+##     Line after comment, which would then name nothing.
+##     End of template or macro, which returns from its caller.
+##     Opener scanner cannot name, such as lambda bound to `let`.
 ##
 ##   Cost: text scanner, never parser. Import under `when` is unread, and `from … import` is
 ##       read for order of its names alone.
@@ -192,9 +216,10 @@ const  #  TODO: Document.
     "strdefine", "syscall", "systemraisesdefect", "tags", "thiscall", "thread", "threadvar",
     "unchecked", "union", "used", "varargs", "virtual", "volatile",
   ]
-    ## List pragmas compiler gives declarations (`pragmas.nim`, `procPragmas` to `fieldPragmas`),
-    ##     lowercase with underscores dropped, as Nim compares names. Order among them moves
-    ##     nothing; user pragma may be macro, applied in order written, so list holding one stays.
+    ## List pragmas compiler gives declarations (`pragmas.nim`, `procPragmas` to `fieldPragmas`).
+    ##   Names are lowercase with underscores dropped, as Nim compares names.
+    ##   Order among them moves nothing.
+    ##   User pragma may be macro, applied in order written, so list holding one stays.
     ##   Cost: pragma missing here reads as user pragma, and its list stays as written.
 
 
@@ -341,8 +366,9 @@ func keysStub(path, source, nimble: string): seq[KeyStub] =
 
 
 func checkKeysStub*(path, source: string; nimble = ""): seq[Report] =
-  ## Report key stub's testament header leaves out: `-r` in `cmd`, `batchable`, `joinable` (§6);
-  ##     `nimble` is nimble file nearest path, which says where stubs lie.
+  ## Report key stub's testament header leaves out (§6).
+  ##   Keys are `-r` in `cmd`, `batchable` and `joinable`.
+  ##   `nimble` is nimble file nearest path, which says where stubs lie.
   let lines = source.split('\n')
   for stub in keysStub(path, source, nimble):
     if stub.first >= 0:
@@ -486,9 +512,10 @@ func isSeeded(code: string): bool =
 func checkTests(
   path, source: string; lines, code: seq[string]; dialect: Dialect; nimble: string
 ): seq[Report] =
-  ## Report, in test file, unseeded random suite, stub lacking testament header, and `echo` of
-  ##     debug shape (§6, VIII.5); file outside `tests/` reports none, and stub is module alone,
-  ##     since koch runs testament over `tests/t*.nim`.
+  ## Report faults of test file (§6, VIII.5).
+  ##   Faults are unseeded random suite, stub lacking testament header, and `echo` of debug shape.
+  ##   File outside `tests/` reports none.
+  ##   Stub is module alone, since koch runs testament over `tests/t*.nim`.
   if not path.isFileTest(nimble): return
   if code.isRandomImported and not code.join("\n").isSeeded:
     result.add initReport(
@@ -522,9 +549,10 @@ func checkTests(
 
 
 func warnDebug*(path, source, nimble: string): seq[Report] =
-  ## Warn of build-time printer, echo of syntax tree and `debugEcho`, in any file, and of `echo` at
-  ##     top level of library module, which prints on each import (VIII.5); `nimble` is nimble file
-  ##     nearest path. No fix, since fix would change what code prints.
+  ## Warn of build-time printer, echo of syntax tree and `debugEcho`, in any file (VIII.5).
+  ##   Warn of `echo` at top level of library module too, which prints on each import (VIII.5).
+  ##   `nimble` is nimble file nearest path.
+  ##   No fix, since fix would change what code prints.
   let
     lines = source.splitLines
     code = source.codeOnly.splitLines
@@ -555,11 +583,12 @@ func warnDebug*(path, source, nimble: string): seq[Report] =
 func checkIdioms*(
   path, source: string; dialect: Dialect = Dialect.Module; nimble = ""
 ): seq[Report] =
-  ## Report Nim source breaking one-line idiom of STYLE.md or Article X.5, as static pass reads
-  ##     them: those fixers reach, then those none reaches; test file adds its own. Script and
-  ##     package read idioms of any Nim code alone, and module reads its own too: `strictFuncs`,
-  ##     import order and keys of stub. `nimble` is nimble file nearest path, which says where
-  ##     tests and stubs lie.
+  ## Report Nim source breaking one-line idiom of STYLE.md or Article X.5.
+  ##   Read idioms as static pass reads them: those fixers reach, then those none reaches.
+  ##   Test file adds its own.
+  ##   Script and package read idioms of any Nim code alone.
+  ##   Module reads its own too: `strictFuncs`, import order and keys of stub.
+  ##   `nimble` is nimble file nearest path, which says where tests and stubs lie.
   let
     lines = source.splitLines
     code = source.codeOnly.splitLines
@@ -577,9 +606,11 @@ func checkIdioms*(
 
 func place(lines, code: seq[string]; i: int): PlaceReturn =
   ## Read where `return result` on line `i` stands, from line opening its block.
-  ##   Opener is nearest code line above at smaller indent. `:` opens branch; `=` opens
-  ##       routine body where routine keyword stands on that line, or on line opening signature
-  ##       that its `)` closes. Any other opener is unread.
+  ##   Opener is nearest code line above at smaller indent.
+  ##   `:` opens branch.
+  ##   `=` opens routine body where routine keyword stands on that line.
+  ##     `=` opens it too where keyword stands on line opening signature that its `)` closes.
+  ##   Any other opener is unread.
   let indent = code[i].indentWidth
   var opener = i - 1
   while opener >= 0 and (code[opener].strip.len == 0 or code[opener].indentWidth >= indent):
@@ -701,9 +732,11 @@ func fixImports(path, source: string): Fix =
 
 
 func partsImport(target: string): tuple[prefix: string, items: seq[string]] =
-  ## Split import target into directory and items: `std/os` gives `std/` and `os`, and
-  ##     `./[a, b {.all.}]` gives `./` and both items, pragma kept. Empty where target names no
-  ##     directory, holds `except`, `as` or second target, or item carries pragma but `{.all.}`.
+  ## Split import target into directory and items.
+  ##   `std/os` gives `std/` and `os`.
+  ##   `./[a, b {.all.}]` gives `./` and both items, pragma kept.
+  ##   Result is empty where target names no directory, or holds `except`, `as` or second target.
+  ##   Result is empty too where item carries pragma but `{.all.}`.
   let open = target.find('[')
   var prefix, body: string
   if open >= 0:
@@ -727,8 +760,8 @@ func partsImport(target: string): tuple[prefix: string, items: seq[string]] =
 
 func consolidations(lines, code: seq[string]): seq[Consolidation] =
   ## Find each set of adjacent imports of one directory, and each bracket of one module.
-  ##   Imports are read in blocks of adjacent statements, as rank reads them; statement
-  ##       spanning lines, or holding comment or string, stays apart.
+  ##   Imports are read in blocks of adjacent statements, as rank reads them.
+  ##   Statement spanning lines, or holding comment or string, stays apart.
   let spans = code.spansImport
   var i = 0
   while i < spans.len:
@@ -760,14 +793,16 @@ func consolidations(lines, code: seq[string]): seq[Consolidation] =
 
 
 func rule(c: Consolidation): Rule =
-  ## Read rule of consolidation: imports of one directory merge (X.5), or bracket of one
-  ##     module drops (STYLE.md §5); two articles state two rewrites.
+  ## Read rule of consolidation.
+  ##   Imports of one directory merge (X.5), or bracket of one module drops (STYLE.md §5).
+  ##   Two articles state two rewrites.
   if c.lines.len > 1: Rule.BracketsImport else: Rule.BracketModule
 
 
 func checkBracketsImport*(path, source: string): seq[Report] =
-  ## Report adjacent imports of one directory standing apart (X.5), and bracket of one module
-  ##     (STYLE.md §5), each under rule of its own.
+  ## Report adjacent imports of one directory standing apart (X.5).
+  ##   Report bracket of one module too (STYLE.md §5).
+  ##   Report each under rule of its own.
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for c in consolidations(source.split('\n'), source.codeOnly.split('\n')):
     let message =
@@ -784,8 +819,8 @@ func checkBracketsImport*(path, source: string): seq[Report] =
 
 
 func fixConsolidations(path, source: string): Fix =
-  ## Merge each set of adjacent imports of one directory into one bracket, at first one's line;
-  ##     bracket of one module drops its bracket.
+  ## Merge each set of adjacent imports of one directory into one bracket, at first one's line.
+  ##   Bracket of one module drops its bracket.
   let
     lines = source.split('\n')
     found = consolidations(lines, source.codeOnly.split('\n'))
@@ -835,8 +870,9 @@ func continuation(run: RunBinding; lines, code: seq[string]): int =
 
 func fixBindings(path, source: string): Fix =
   ## Rewrite each run of single bindings as one keyword over bindings indented two spaces.
-  ##   Last run goes first: run nested in continuation of earlier one is then rewritten before
-  ##       that continuation moves, and every earlier run keeps its lines.
+  ##   Last run goes first.
+  ##     Run nested in continuation of earlier one is then rewritten before that continuation moves.
+  ##     Every earlier run keeps its lines.
   result.source = source
   let runs = source.codeOnly.split('\n').runsBinding
   var origin = toSeq(1 .. source.count('\n') + 1)
@@ -868,12 +904,12 @@ func fixBindings(path, source: string): Fix =
 
 
 func fixStrictFuncs(path, source: string): Fix =
-  ## Insert missing `strictFuncs` where X.6 puts directives, one blank line on each side; move
-  ##     one standing after first import there, as check reads it.
-  ##   Doc of first line of code, i.e. run of `#` lines directly above it, stays there, so
-  ##       directive goes above doc.
-  ##   Line moved takes blank lines above it along where blank lines stand below it too, so
-  ##       code after it keeps blank lines it had.
+  ## Insert missing `strictFuncs` where X.6 puts directives, one blank line on each side.
+  ##   Move one standing after first import there, as check reads it.
+  ##   Doc of first line of code, i.e. run of `#` lines directly above it, stays there.
+  ##     So directive goes above doc.
+  ##   Line moved takes blank lines above it along where blank lines stand below it too.
+  ##     So code after it keeps blank lines it had.
   result.source = source
   var
     lines = source.split('\n')
@@ -904,8 +940,8 @@ func fixStrictFuncs(path, source: string): Fix =
     cut = lines.len
     while cut > 0 and lines[cut - 1].len == 0: dec cut
   elif at > 0:
-    # Run of `#` lines directly above, under blank line or file start, is its doc (VI.9);
-    #     shebang, source filter and fence marker keep their own lines, so none joins run.
+    # Run of `#` lines directly above, under blank line or file start, is its doc (VI.9).
+    #   Shebang, source filter and fence marker keep their own lines, so none joins run.
     var first = at
     while first > 0 and lines[first - 1].startsWith('#') and
         not ["##", "#!", "#?"].anyIt(lines[first - 1].startsWith(it)):
@@ -928,8 +964,9 @@ func isIncluding(source: string): bool =
 func profiler(path, source, nimble: string): Profiler =
   ## Read profiler import of module: forms joined onto one line, presence, and pragma it goes
   ##     after.
-  ##   Module opens with header docs, notes and testament header; pragma lines after them, with
-  ##       blank lines between, are its directives (X.6), and import goes after last one.
+  ##   Module opens with header docs, notes and testament header.
+  ##   Pragma lines after them, with blank lines between, are its directives (X.6).
+  ##     Import goes after last one.
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
@@ -957,8 +994,9 @@ func profiler(path, source, nimble: string): Profiler =
 
 
 func checkProfiler*(path, source: string; nimble = ""): seq[Report] =
-  ## Report profiler import joined onto one line, and entry module, umbrella or stub lacking it
-  ##     (STYLE.md §3); `nimble` is nimble file nearest path, which says where they lie.
+  ## Report profiler import joined onto one line (STYLE.md §3).
+  ##   Report entry module, umbrella or stub lacking it too (STYLE.md §3).
+  ##   `nimble` is nimble file nearest path, which says where they lie.
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   let profiler = profiler(path, source, nimble)
   for i in profiler.lines_joined:
@@ -984,9 +1022,9 @@ func checkProfiler*(path, source: string; nimble = ""): seq[Report] =
 
 
 func fixProfiler(path, source, nimble: string): Fix =
-  ## Split each profiler import joined onto one line into two lines; insert one, after module's
-  ##     last opening pragma, where entry module, umbrella or stub lacks it. Module without such
-  ##     pragma stays.
+  ## Split each profiler import joined onto one line into two lines.
+  ##   Insert one after module's last opening pragma, where entry module, umbrella or stub lacks it.
+  ##   Module without such pragma stays.
   ##   Both lines of split import trace to line it was joined on.
   let profiler = profiler(path, source, nimble)
   result.source = source
@@ -1037,10 +1075,12 @@ func fixKeysStub(path, source, nimble: string): Fix =
 
 
 func disorders(source: string): seq[Disorder] =
-  ## Find each pragma list of declaration, `export` list and names of `from … import` out of
-  ##     dictionary order; pragma list holds bare pragmas first, then pragmas with argument.
-  ##   List on one line alone is read. Pragma statement opening line (`{.push.}`, `{.pop.}`,
-  ##       `{.emit.}`, `{.experimental.}`) stays, and so does list holding user pragma or `except`.
+  ## Find each list out of dictionary order.
+  ##   List is pragma list of declaration, `export` list or names of `from … import`.
+  ##   Pragma list holds bare pragmas first, then pragmas with argument.
+  ##   List on one line alone is read.
+  ##   Pragma statement opening line (`{.push.}`, `{.pop.}`, `{.emit.}`, `{.experimental.}`) stays.
+  ##   List holding user pragma or `except` stays too.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -1102,8 +1142,8 @@ func disorders(source: string): seq[Disorder] =
 
 
 func checkLists*(path, source: string): seq[Report] =
-  ## Report pragma list of declaration, `export` list or names of `from … import` out of
-  ##     dictionary order, bare pragmas first (X.10).
+  ## Report list out of dictionary order, bare pragmas first (X.10).
+  ##   List is pragma list of declaration, `export` list or names of `from … import`.
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for d in source.disorders:
     let (column, span) = source.placedIn(d.first, d.after)
@@ -1138,14 +1178,17 @@ const STEPS_IDIOM: array[8, Step] = [
   placing(fixProfiler),
   guarded(fixLists),
 ]
-  ## List idiom fixers in order they run: brackets merge after rank orders blocks, so merged
-  ##     statement takes first rank's place; profiler import goes after pragma `strictFuncs`
-  ##     fixer places. Stub keys and profiler import read nimble file nearest file.
+  ## List idiom fixers in order they run.
+  ##   Brackets merge after rank orders blocks, so merged statement takes first rank's place.
+  ##   Profiler import goes after pragma `strictFuncs` fixer places.
+  ##   Stub keys and profiler import read nimble file nearest file.
 
 
 func stepsIdiom*(dialect: Dialect): seq[Step] =
-  ## List steps of idiom fixers dialect takes, in order they run: module takes each, script and
-  ##     package those whose check reads any Nim code (`checkIdioms`), i.e. return and bindings.
+  ## List steps of idiom fixers dialect takes, in order they run.
+  ##   Module takes each.
+  ##   Script and package take those whose check reads any Nim code (`checkIdioms`).
+  ##     I.e. return and bindings.
   if dialect == Dialect.Module: @STEPS_IDIOM
   else: @[guarded(fixReturnResult), guarded(fixBindings)]
 
