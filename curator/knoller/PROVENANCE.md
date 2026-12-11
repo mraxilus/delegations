@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | e2355b7b5cf962d1 |
+| Rules   | a8f0228b2692488a |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
@@ -2646,6 +2646,14 @@ such as `got none.`, echoes no value and is no finding.
   appended literal would join that operator. So `"got " & a == b` stays.
 - The rule reads every value of the tail, so a context after the value takes backticks too, as
   `for {manner}` does.
+- An operand glued to a backtick that closes a span is text of the message, never a value. A
+  value there would run into the value before it, with no word between. So such an operand is a
+  helper that adds text, as a test joins `HELP` in ``"; got `x`" & HELP``. An operand after a
+  word stays a value, as `key` in ``"; got `x` for " & key`` does.
+- Verified by hand with knoller at `2f0b134d4` over each Nim file outside `bangu` at `ecc61947d`,
+  2026-12-11. The rule gives 153 findings at `ecc61947d` and 33 with the fix, and none is new.
+  Of the 120 that drop, 109 are in knoller. Each of the 11 others joins a helper that holds
+  text, as `named` of `hooks.nim` of `curator/audit` does.
 - An `&` that joins two operands stands on the line where the first one ends. Nim continues a
   line that a binary operator ends, so a line that `&` opens is the next statement, such as an
   `&"…"` result.
@@ -2654,6 +2662,9 @@ such as `got none.`, echoes no value and is no finding.
 - A test that builds the old text in the same form changes with it. A test that asserts the
   text in another form takes an edit by hand.
 - Verified by `suites/test_messages.nim`.
+- Cost: a helper after a word stays a finding, since the rule reads no value of an operand. Each
+  of the 6 findings left in knoller is such a helper. Five are constants, as `condition` after
+  `; help: ` in `suites/test_waits.nim` is. One is the parameter `kind` of `suites/test_claims.nim`.
 
 **Each value of a message stands in backticks, wherever it stands, and a value that opens its
 claim stays for hand (IV.4).** The Architect ruled so on rule 6 of #443, with no demand for the
@@ -2666,7 +2677,12 @@ second argument of `assert`, `doAssert` and `newException`. It is the first of `
 - A message that holds no literal, as one that a binding holds, is none.
 - The check reads the concatenation of a message from its first operand, as the rule of message
   value reads its tail. Each interpolation and each operand must stand inside a backtick span,
-  counted from the start of the message.
+  counted from the start of the message. An operand glued to a backtick that closes a span is
+  text there too.
+- Verified by hand with the run of the rule of message value above. This rule gives 123 findings
+  at `ecc61947d` and 119 with the fix. The 4 that drop are fixes in `pga_benchmark` that wrote a
+  second backtick beside the one there. In each, a spliced operand opens the span that the
+  scanner reads as closed.
 - A value that the rule of message value reads, after `; got ` in its literal, takes no second
   report.
 - The fixer writes the backticks as the rule of message value does. An operand that ends a message

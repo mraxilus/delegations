@@ -243,7 +243,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   each.
 - Where Nim reads no doc, the doc takes `#` and two spaces instead, as `#  Doc.` (below). A
   plain comment keeps `#` and one space. The outline of such a doc counts from its text (VI.2),
-  as `#  Doc,` and then `#    of two lines.`.
+  so a continuation reads `#  Doc,` and then `#      of two lines.`.
 - A one-line routine takes its doc on the next line, indented to the body. A longer routine
   takes it as the first line of the body.
 - A `const`, `let` or `var` whose value opens `block` keeps `block:` on its `=` line, so its
