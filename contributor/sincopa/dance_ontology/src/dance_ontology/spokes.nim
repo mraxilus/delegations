@@ -48,6 +48,7 @@ const
     ##     mark around it instead of by its size.
   SPOKE_RADIUS = 240  ## Set length of lone spoke; crowded one reaches further.
   SPOKE_STEP = 40'deg  ## Set angle between two spokes of same kind.
+  REACH_CROWDED = 30  ## Set how much further fan reaches for each spoke it holds past first.
   LABEL_SIZE* = 11  ## Set size name is drawn at, in drawing's own units.
   LEAST_READABLE* = 8
     ## Set smallest name may end up on screen, once drawing has been
@@ -140,6 +141,17 @@ func closeStyle*(): string =
 
 #[ Concepts ]#
 
+func fanned(spokes: seq[Spoke], base: Degrees): seq[Spoke] =
+  ## Spread spokes of one kind about `base`, `SPOKE_STEP` apart.
+  ##   Crowded fan reaches further out, so that its spokes end up as far apart
+  ##     as pair of them would be.
+  for index, spoke in spokes:
+    var placed = spoke
+    placed.angle = base + (float(index) - float(spokes.len - 1) / 2) * SPOKE_STEP
+    placed.radius = SPOKE_RADIUS + (spokes.len - 1) * REACH_CROWDED
+    result.add placed
+
+
 func spokesFrame*(here: Frame): seq[Spoke] =
   ## Get every way out of frame, in order they are drawn.
   ##   Collects, then drops, then compound moves: order eye reads them
@@ -155,14 +167,7 @@ func spokesFrame*(here: Frame): seq[Spoke] =
         lines: label(here, move),
         is_compound: false,
       )
-    # Crowded fan reaches further out, so that its spokes end up as far apart
-    # as pair of them would be.
-    let base = if helper == Helper.Collect: UP else: DOWN
-    for index, spoke in same_kind:
-      var placed = spoke
-      placed.angle = base + (float(index) - float(same_kind.len - 1) / 2) * SPOKE_STEP
-      placed.radius = SPOKE_RADIUS + (same_kind.len - 1) * 30
-      result.add placed
+    result.add fanned(same_kind, if helper == Helper.Collect: UP else: DOWN)
 
   var named: seq[Spoke] = @[]
   for target in FRAMES:
@@ -179,11 +184,7 @@ func spokesFrame*(here: Frame): seq[Spoke] =
       lines: @[compoundName(here, target), "two moves"],
       is_compound: true,
     )
-  for index, spoke in named:
-    var placed = spoke
-    placed.angle = ASIDE + (float(index) - float(named.len - 1) / 2) * SPOKE_STEP
-    placed.radius = SPOKE_RADIUS + (named.len - 1) * 30
-    result.add placed
+  result.add fanned(named, ASIDE)
 
   for index in 0..<result.len:
     result[index].turn = index
