@@ -140,6 +140,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## jdice lo traji barda ni lo klani be lo nu fukpi cu zenba ca lo nu le selci'a cu re roi clani
     ##   .i lo pixra poi mapti `VII.10` cu zenba le klani re roi
     ##   .i lo pixra poi le nu fukpi cu se srera cu zenba le klani vo roi
+  INDEXES_GROWTH_MOST = 2.5
+    ## jdice lo traji barda ni lo klani be lo nu cipra pa stuna'u cu zenba ca lo nu le selci'a cu
+    ##     re roi clani
+    ##   .i lo pixra poi mapti `VII.10` cu zenba le klani re roi
+    ##   .i lo pixra poi pa nu sisku cu tcidu ro linji ca ro linji cu zenba le klani vo roi
   TANRU_LEAST = 2
     ## jdice lo traji cmalu klani be lo tanru poi jarco le selci'a be lo pagbu be vo'a
     ##   .i le tanru cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
@@ -351,6 +356,13 @@ proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
 proc copiesCounted(): int {.importjs:
   "(function() { nimCopy = window.copiesHeld; return window.copiesOuter; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
+proc indexesWatched() {.importjs: "(function() { window.indexesHeld = chckIndx; " &
+  "window.indexesCount = 0; chckIndx = function(i, a, b) { window.indexesCount += 1; " &
+  "return window.indexesHeld(i, a, b); }; })()".}
+  ## cfari lo nu kancu ro nu cipra pa stuna'u pe `chckIndx`
+proc indexesCounted(): int {.importjs:
+  "(function() { chckIndx = window.indexesHeld; return window.indexesCount; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu cipra
 proc unitsAmiss(selector: cstring, loaded, kept: int): cstring {.importjs: "(function(s, l, k) { " &
   "var h = innerHeight, out = []; document.querySelectorAll(s).forEach(function(u) { " &
   "var r = u.getBoundingClientRect(), off = u.classList.contains('off'); " &
@@ -2203,6 +2215,25 @@ proc runSuite() {.async.} =
       $copies_single & " and " & $copies_double
   await settled()
   ended "Draw of text twice as long copies at most 2.5 times as much, so no draw grows as square"
+
+  # le klani be lo nu cipra pa stuna'u ca pa nu pixra cu zenba ta'i le ni clani be le selci'a
+  #   .i se ki'u bo no nu sisku pe le selci'a be lo linji cu tcidu ro linji ca ro linji
+  let
+    text_half = paragraphsLong().join(" ")
+    model_half = cstring(text_half).toModel(true)
+    model_whole = cstring(text_half & " " & text_half).toModel(true)
+  indexesWatched()
+  drawn(model_half, none((int, int, bool)))
+  let indexes_half = indexesCounted()
+  indexesWatched()
+  drawn(model_whole, none((int, int, bool)))
+  let indexes_whole = indexesCounted()
+  expectThat indexes_half > 0, "counter sees index checks of one draw: " & $indexes_half
+  expectThat indexes_whole.float <= INDEXES_GROWTH_MOST * indexes_half.float,
+      "draw of text twice as long checks at most " & $INDEXES_GROWTH_MOST &
+      " times as many indexes: " & $indexes_half & " and " & $indexes_whole
+  await settled()
+  ended "Draw of twice the text checks at most 2.5 times the indexes, so no label scan is square"
 
   # le pagbu poi darno le se viska cu vasru le selci'a po'o gi'e se pixra ca lo nu ri jibni
   let text_long = (paragraphsLong() & paragraphsLong()).join(" ")
