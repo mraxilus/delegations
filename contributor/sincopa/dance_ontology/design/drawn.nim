@@ -54,8 +54,11 @@ func seen*(point: Spot; azimuth, elevation: float; framing: Framing): Seen =
        sine_elevation * z)
 
 func drawnAs*(a, z: Spot): Drawn =
-  ## Stroke between its two ends, and disc where they are one point.
-  if a == z: Drawn.Disc else: Drawn.Stroke
+  ## Choose stroke between its two ends, and disc where they are one point.
+  ##   One point at tolerance, at scale of body (`isNoughtSquare`): ends that part by rounding
+  ##     alone would be stroke of no length, which one browser draws as nothing.
+  let long = (z.x - a.x) * (z.x - a.x) + (z.y - a.y) * (z.y - a.y) + (z.z - a.z) * (z.z - a.z)
+  if isNoughtSquare(long, SCALE_BODY * SCALE_BODY): Drawn.Disc else: Drawn.Stroke
 
 func along(a, z: Spot; t: float): Spot =
   ## Find point fraction `t` of way from `a` to `z`.
