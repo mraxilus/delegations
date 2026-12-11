@@ -346,6 +346,7 @@ func singleTurnParts*(): Parts =
 
   # Assert manners of one round walk it together, and manners of different rounds never
   # meet except where every round meets, at rest.
+  # One loop for each axis of data: manner, mate, quarter, quarter of mate.
   for manner in Manner:
     for mate in Manner:
       var shared = 0
