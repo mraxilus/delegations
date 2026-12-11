@@ -1,42 +1,51 @@
 ## Read nimble requirements and drive Atlas per project (Articles II.8, XI.3).
-##   Requirements live in `<project>.nimble` as `requires "..."` lines; `nim` itself is not
-##   package, and knoller reads its pin from same literals (`pins.nim`), whose scan this module
-##   imports (`requireLiterals`). Project requiring packages carries `atlas.lock` (`atlas pin`);
+##   Requirements live in `<project>.nimble` as `requires "..."` lines.
+##   `nim` itself is not package, and knoller reads its pin from same literals (`pins.nim`).
+##     This module imports that scan (`requireLiterals`).
+##   Project requiring packages carries `atlas.lock` (`atlas pin`).
 ##   `deps/` stays out of repository and `atlas rep` restores it from lock.
-##   Pure part parses text and compares commits; effect part runs Atlas in project directory
-##     with `--noexec`, and reads commit of each checkout through git.
-##   Exit of `rep` is discarded, since it can fail where each checkout matches lock: Atlas
-##     0.14.7 exits 1 where it cannot read its list of packages, which it caches in `.cache` of
-##     `dependencies/`. Success is judged by each checkout lock names, then by `atlas changed`
-##     exiting 0.
-##   `atlas changed` exits 0 when checkout is absent entirely, warning only, so existence of
-##     every directory lock names is demanded first; without it, restore that fetched
-##     nothing reports success (Atlas 0.14.7, 2026-11-16).
-##   `atlas changed` exits 0 too while it warns that commit differs, so commit each present
-##     checkout stands at is held to commit lock holds for it; without it, checkout that `rep`
-##     cannot move to commit of lock gives no finding (Atlas 0.14.7, 2026-11-16; #947).
-##     Directory holding no commit git reads is finding too, since nothing shows it matches; so
-##     is item naming no commit, as `atlas changed` warns commit differs there (Atlas 0.14.7).
+##   Pure part parses text and compares commits.
+##   Effect part runs Atlas in project directory with `--noexec`, and reads commit of each
+##       checkout through git.
+##   Exit of `rep` is discarded, since it can fail where each checkout matches lock.
+##     Atlas 0.14.7 exits 1 where it cannot read its list of packages.
+##     It caches that list in `.cache` of `dependencies/`.
+##   Success is judged by each checkout lock names, then by `atlas changed` exiting 0.
+##   `atlas changed` exits 0 when checkout is absent entirely, warning only.
+##     So existence of every directory lock names is demanded first.
+##     Without it, restore that fetched nothing reports success (Atlas 0.14.7, 2026-11-16).
+##   `atlas changed` exits 0 too while it warns that commit differs (Atlas 0.14.7, 2026-11-16;
+##       #947).
+##     So commit each present checkout stands at is held to commit lock holds for it.
+##     Without it, checkout that `rep` cannot move to commit of lock gives no finding (#947).
+##     Directory holding no commit git reads is finding too, since nothing shows it matches.
+##     Item naming no commit is finding too, as `atlas changed` warns commit differs there
+##         (Atlas 0.14.7).
 ##   Cost: one run of git for each item of each lock, at each restore.
 ##
 ##   Lock also stores whole nimble file, and `atlas rep` writes that copy back over project's
-##     file. So requirement edited without regenerating lock is reverted, and silently:
-##     compilation never reads nimble, so nothing fails when edit is lost; what fails is later
-##     check, on reverted line contributor never wrote. Copy is therefore compared against
-##     committed file, and difference is finding.
-##   Lock stores name of copy too, and `atlas rep` writes copy under it; name of other file
-##     writes second nimble file, so name is held to nimble file of project (#631).
-##   Comparison belongs to static pass, over tree as git holds it. Run after restore it would
-##     compare file against copy it was just written from, pass always, and cover nothing.
+##       file.
+##     So requirement edited without regenerating lock is reverted, and silently.
+##     Compilation never reads nimble, so nothing fails when edit is lost.
+##     What fails is later check, on reverted line contributor never wrote.
+##     Copy is therefore compared against committed file, and difference is finding.
+##   Lock stores name of copy too, and `atlas rep` writes copy under it.
+##     Name of other file writes second nimble file, so name is held to nimble file of project
+##         (#631).
+##   Comparison belongs to static pass, over tree as git holds it.
+##     Run after restore, it would compare file against copy it was just written from.
+##     It would then pass always, and cover nothing.
 ##
-##   Cost: lock storing no copy is compared against nothing, since one lock is thin evidence
-##     for demanding key, and lock with no copy reverts nothing either way.
-##   Restore needs network only where checkout is cold, since verdict reads no cache: over warm
-##     checkouts with network cut, `atlas changed` exits 0, and so does `atlas --noexec rep` where
-##     its cache stands too (Atlas 0.14.7, 2026-11-16; PROVENANCE.md, Dependencies, has time).
-##     Project holding no lock has nothing to restore, and Atlas exits 1 there, reading no lock;
-##     so runner touches only projects holding lock file, and layout demands lock where packages
-##     are required.
+##   Cost: lock storing no copy is compared against nothing, for two reasons:
+##     One lock is thin evidence for demanding key.
+##     Lock with no copy reverts nothing either way.
+##   Restore needs network only where checkout is cold, since verdict reads no cache.
+##     Over warm checkouts with network cut, `atlas changed` exits 0 (Atlas 0.14.7, 2026-11-16).
+##     So does `atlas --noexec rep` where its cache stands too (Atlas 0.14.7, 2026-11-16).
+##     PROVENANCE.md, Dependencies, has time.
+##     Project holding no lock has nothing to restore, and Atlas exits 1 there, reading no lock.
+##     So runner touches only projects holding lock file.
+##     So layout demands lock where packages are required.
 ##   Cost: cold restore clones each package, so it needs network.
 
 {.experimental: "strictFuncs".}
@@ -94,8 +103,9 @@ proc directoryDeps*(config: string): string =
 
 proc nimbleLock*(lock: string): Option[string] =
   ## Read nimble copy lock stores, i.e. text `atlas rep` writes back over project's file.
-  ##   Copy is array of lines; joining on newline reproduces original file exactly, since
-  ##   final empty element carries its trailing newline.
+  ##   Copy is array of lines.
+  ##   Joining on newline reproduces original file exactly.
+  ##     Final empty element carries its trailing newline.
   let node = parseJson(lock)
   if "nimbleFile" notin node: return
   let stored = node["nimbleFile"]
@@ -120,8 +130,9 @@ func differenceFirst(stored, nimble: string): int =
 
 proc checkNimbleLock*(path_nimble, path_lock, lock, nimble: string): seq[Finding] =
   ## Report lock's stored nimble differing from committed one, naming line about to be lost.
-  ##   Finding points at nimble file rather than at lock: that is file restore overwrites,
-  ##   and its line numbers are real, while numbers inside stored copy resolve nowhere.
+  ##   Finding points at nimble file rather than at lock.
+  ##     That is file restore overwrites, and its line numbers are real.
+  ##     Numbers inside stored copy resolve nowhere.
   var stored: Option[string]
   try:
     stored = lock.nimbleLock
@@ -145,8 +156,9 @@ proc checkNimbleLock*(path_nimble, path_lock, lock, nimble: string): seq[Finding
 
 proc checkNameNimble*(path_nimble, path_lock, lock: string): seq[Finding] =
   ## Report lock naming its nimble copy after other file than nimble file of its project.
-  ##   `atlas rep` writes copy under that name, so other name writes second nimble file, which
-  ##     layout refuses; project move left one such lock (#631).
+  ##   `atlas rep` writes copy under that name, so other name writes second nimble file.
+  ##     Layout refuses that file.
+  ##     Project move left one such lock (#631).
   ##   Finding points at lock, at line naming copy, since regenerating lock is fix.
   ##   Lock that will not parse is `checkNimbleLock`'s to report, so it is reported once.
   var node: JsonNode
@@ -201,8 +213,9 @@ func checkCommitCheckout*(
 
 proc readHead(directory: string): Option[string] =
   ## Read commit `HEAD` of checkout at directory names; none where git reads none there.
-  ##   Git reads `.git` of directory alone, since plain directory under project would read
-  ##     `HEAD` of repository holding it, which for knoller is package's own.
+  ##   Git reads `.git` of directory alone.
+  ##     Plain directory under project would read `HEAD` of repository holding it.
+  ##     For knoller, that repository is package's own.
   ##   Exit decides, never output: git that reads no commit still prints `HEAD` it was given.
   let (output, _, code) = runGit(directory, ["--git-dir=.git", "rev-parse", "HEAD"])
   if code != 0: return
@@ -210,8 +223,8 @@ proc readHead(directory: string): Option[string] =
 
 
 proc checkCheckouts*(root, directory: string): seq[Finding] =
-  ## Report checkout lock names that is absent on disk or stands at other commit than lock
-  ##   holds, and lock that will not parse.
+  ## Report checkout lock names that is absent on disk or stands at other commit than lock holds.
+  ##   Report lock that will not parse too.
   ##   One parse of lock serves both; absent checkout reads no commit, so it is one finding.
   let
     path_lock = directory & "/" & FILE_LOCK
@@ -248,8 +261,8 @@ func differing*(directory: string, code: int): seq[Finding] =
 
 proc restoreDependencies(root: string, target: Target): seq[Finding] =
   ## Restore project's checkouts from lock through Atlas, judged by each checkout, then `changed`.
-  ##   Atlas comes from same toolchain as compiler, since it records compiler it ran under
-  ##   and warns of environment mismatch when lock was written by another.
+  ##   Atlas comes from same toolchain as compiler, since it records compiler it ran under.
+  ##     It warns of environment mismatch when lock was written by another.
   echo "== " & target.directory
   let atlas = target.bin.toolIn("atlas")
   discard runIn(root / target.directory, atlas, ["--noexec", "rep"], target.bin)
@@ -267,10 +280,12 @@ proc restoreAll*(root: string, targets: openArray[Target]): seq[Finding] =
 
 proc restoreNode*(root: string, target: Target): seq[Finding] =
   ## Restore project's node tools from its lock, as Atlas restores its Nim ones.
-  ##   `npm ci` rather than `install`: it installs exactly what lock names and fails where
-  ##   manifest and lock disagree, which is same contract `atlas changed` holds Nim side to.
-  ##   Koch resolves Nim compiler it lacks and will not fetch node, so absent npm is finding
-  ##   naming it rather than skip: check nobody notices doing nothing is worse than none.
+  ##   `npm ci` rather than `install`.
+  ##     It installs exactly what lock names, and fails where manifest and lock disagree.
+  ##     That is same contract `atlas changed` holds Nim side to.
+  ##   Koch resolves Nim compiler it lacks and will not fetch node.
+  ##     So absent npm is finding naming it rather than skip.
+  ##     Check nobody notices doing nothing is worse than none.
   echo "== " & target.directory
   if findExe("npm").len == 0:
     return @[finding(

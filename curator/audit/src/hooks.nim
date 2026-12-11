@@ -1,122 +1,180 @@
 ## Decide what each Claude Code hook answers, from fact hook event and git hand it.
-##   Hook is mechanism and not rule: it calls koch verb and holds no rule of its own
-##     (CURATOR.md, What no check can reach). Every finding here is one audit already states
-##     for gate; this module reads hook's fact and names check holding it, so rule lives once.
-##   Events, by verb argument: `path` refuses write inside repository and outside branch scope,
-##     but passes name line of moved lock, as `check-scope` does (#950);
-##     `edit` returns static findings after write; `bash` refuses commit or push on `main` or
-##     outside grammar, rewrite of pushed history, and push past pre-push hook, since `koch check`
-##     holds what each project clears on its own branch (duty 3); `body` holds post before it
-##     lands to role line, Simplified Technical English counts, issue title and label,
-##     pull request form, and closing keyword before issue on line of its own alone; `stop`
-##     refuses end of turn that pushed or posted and closes with neither sign-off block nor
-##     working line, sign-off out of shape whatever its turn did, end of any turn whose message
-##     names `#N` outside link or cites charter reference with no description, sign-off from
-##     turn that read no open issue of its role, call of subagent of kind that no block of
-##     earlier model turn naming that kind predicts with no subagent started between them,
-##     report of critic, reviewer, researcher, surveyor or driver with no reflection after it,
-##     cell of reflection that is neither whole claim of block call took nor `No prediction`,
-##     estimate whose text names no range of its cells, result of estimate whose state or
-##     arrow differs from side of its value (#1175), and working line with no time in SI
-##     symbols, table of waits out of shape, or no median and range of prediction of time of
-##     background call of turn (#1214), and turn of skill `refresh` that reads file of charter,
-##     entry file, root glossary or file of role in no copy whole (`checkRefresh`);
-##     `start` prints role, read order, each finding of drift, headings of record branch works
-##     on, and carried list, and reads checkout detached at commit of `main` as curator root
-##     (#1246), and rest branch as role of its project (#1248); `prompt` reads each message of
-##     Architect; `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
-##   Each finding hook names prints in line form of renderer, help last (`toLine`), so reader of
-##     hook, model or person, gets remedy too (ruling 7197275206 of #1002).
-##   `path` and `edit` judge file inside repository alone: file outside it reaches no commit,
-##     so both pass it unread, as Architect approved on #847. Both read file through
-##     `fileWritten`: path `pathWritten` names in normal form, through each link `pathReal`
-##     resolves (#883). So path reads where write tool puts file, since each tool of
-##     `TOOLS_EDIT` too drops `..` as text, before link ahead of it resolves (assumed).
-##   Hook that sees moment of skill names that skill, as Architect ruled on D2 of #870: `stop`
-##     names `/sign-off`, `start` names `/sync` and `/triage`, `edit` names `/propose-term` and
-##     `/record`, and `prompt` names `/rule`, `/triage`, `/merged` and `/refresh`. Line is hint,
-##     never refusal.
-##   `gh api` in Bash posts as GitHub tools do, so `bash` reads each `gh api` write, maps it to
-##     tool whose rules it shares, and holds its body as `body` holds tool's; `stop` counts it as
-##     post. Hook runs before command, so body comes from literal text or file already written:
+##   Hook is mechanism and not rule.
+##     It calls koch verb and holds no rule of its own (CURATOR.md, What no check can reach).
+##   Every finding here is one audit already states for gate.
+##     This module reads hook's fact and names check holding it, so rule lives once.
+##   Events, by verb argument:
+##     `path` refuses write inside repository and outside branch scope.
+##       But it passes name line of moved lock, as `check-scope` does (#950).
+##     `edit` returns static findings after write.
+##     `bash` refuses commit or push on `main` or outside grammar.
+##       It refuses rewrite of pushed history, and push past pre-push hook, too.
+##         It refuses that push since `koch check` holds what each project clears on its own
+##             branch (duty 3).
+##     `body` holds post before it lands to:
+##       Role line.
+##       Simplified Technical English counts.
+##       Issue title and label.
+##       Pull request form.
+##       Closing keyword before issue on line of its own alone.
+##     `stop` refuses:
+##       End of turn that pushed or posted and closes with neither sign-off block nor working
+##           line.
+##       Sign-off out of shape, whatever its turn did.
+##       End of any turn whose message names `#N` outside link, or cites charter reference with no
+##           description.
+##       Sign-off from turn that read no open issue of its role.
+##       Call of subagent of kind that no block of earlier model turn naming that kind predicts.
+##         Block counts only where no subagent started between them.
+##       Report of critic, reviewer, researcher, surveyor or driver with no reflection after it.
+##       Cell of reflection that is neither whole claim of block call took nor `No prediction`.
+##       Estimate whose text names no range of its cells.
+##       Result of estimate whose state or arrow differs from side of its value (#1175).
+##       Working line with any of these (#1214):
+##         No time in SI symbols.
+##         Table of waits out of shape.
+##         No median and range of prediction of time of background call of turn.
+##       Turn of skill `refresh` that reads one of these files in no copy whole (`checkRefresh`):
+##         File of charter, entry file, root glossary, or file of role.
+##     `start` prints role, read order, each finding of drift, and headings of record branch
+##         works on.
+##       It prints carried list too.
+##       It reads checkout detached at commit of `main` as curator root (#1246).
+##       It reads rest branch as role of its project (#1248).
+##     `prompt` reads each message of Architect.
+##     `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
+##   Each finding hook names prints in line form of renderer, help last (`toLine`).
+##     So reader of hook, model or person, gets remedy too (ruling 7197275206 of #1002).
+##   `path` and `edit` judge file inside repository alone.
+##     File outside it reaches no commit, so both pass it unread, as Architect approved on #847.
+##   Both read file through `fileWritten`.
+##     It is path `pathWritten` names in normal form, through each link `pathReal` resolves (#883).
+##     So path reads where write tool puts file.
+##       Each tool of `TOOLS_EDIT` too drops `..` as text, before link ahead of it resolves
+##           (assumed).
+##   Hook that sees moment of skill names that skill, as Architect ruled on D2 of #870:
+##     `stop` names `/sign-off`.
+##     `start` names `/sync` and `/triage`.
+##     `edit` names `/propose-term` and `/record`.
+##     `prompt` names `/rule`, `/triage`, `/merged` and `/refresh`.
+##   Line is hint, never refusal.
+##   `gh api` in Bash posts as GitHub tools do.
+##     So `bash` reads each `gh api` write, and maps it to tool whose rules it shares.
+##     It holds its body as `body` holds tool's.
+##     `stop` counts it as post.
+##   Hook runs before command, so body comes from literal text or file already written:
 ##     file same command writes, stdin and shell expansion are refused; finding says what serves.
-##   Pure functions take strings and return findings; procs read transcript JSON, body files,
-##     glossaries of root and of project of branch (`termsBranch`), and file of role `start` prints
-##     (`readPrompt`), since `parseJson` and file reads are effectful. `fileWritten` runs git too,
-##     through `checkoutAt`, since git names checkout holding file. `checkPathEditMoved` runs git
-##     and reads lock where scope refuses write of contributor lock on root curator branch, since
-##     rename and old lock live in git; text write leaves is pure (`textWritten`).
-##   `coordinator` is role string with no branch: it opens issues and comments, and no item
-##     carries it as label, since brief carries label of role it starts (COORDINATOR.md).
-##   Sign-off follows order Architect set (GUIDE.md, Output contract): role, context, rule line,
-##     work, summary, state with where branch stands, decisions, next step. Work holds one group
-##     for each pull request, its bold line linking it and giving its state, then table of two
-##     columns; table of work outside pull request closes it (#844). Phone shows first column
-##     alone, so first cell opens with state, number and claim, and second holds evidence or who
-##     acts, with tag of each carried rule. Each decision block reads as card, class says what
-##     blocks, and each ⚠️ row names role it waits on; coordinator, once trialed, lifts each
-##     block onto card unchanged. So shape check holds what Architect decides on: state word,
-##     class and place of each decision, two to four short options, and recommendation naming
-##     one.
-##   Each decision takes name that holds its home, as `#1138D2`, and `Where:` names that home,
-##     so answer fits one decision (`#1255D3 a` and `#1255D5 a`); home numbers its own decisions,
-##     one past highest it ever held, which reading holds, since hook reads no issue.
+##   Pure functions take strings and return findings.
+##   Procs read these, since `parseJson` and file reads are effectful:
+##     Transcript JSON and body files.
+##     Glossaries of root and of project of branch (`termsBranch`).
+##     File of role `start` prints (`readPrompt`).
+##   `fileWritten` runs git too, through `checkoutAt`, since git names checkout holding file.
+##   `checkPathEditMoved` runs git and reads lock where scope refuses write of contributor lock on
+##       root curator branch.
+##     Rename and old lock live in git.
+##     Text write leaves is pure (`textWritten`).
+##   `coordinator` is role string with no branch.
+##     It opens issues and comments.
+##     No item carries it as label, since brief carries label of role it starts (COORDINATOR.md).
+##   Sign-off follows order Architect set (GUIDE.md, Output contract):
+##     Role, context, rule line, work and summary.
+##     State with where branch stands, decisions, and next step.
+##   Work holds one group for each pull request.
+##     Its bold line links it and gives its state, then table of two columns follows.
+##     Table of work outside pull request closes it (#844).
+##   Phone shows first column alone.
+##     So first cell opens with state, number and claim.
+##     Second holds evidence or who acts, with tag of each carried rule.
+##   Each decision block reads as card, class says what blocks, and each ⚠️ row names role it waits
+##       on.
+##     Coordinator, once trialed, lifts each block onto card unchanged.
+##   So shape check holds what Architect decides on:
+##     State word, class and place of each decision.
+##     Two to four short options, and recommendation naming one.
+##   Each decision takes name that holds its home, as `#1138D2`, and `Where:` names that home.
+##     So answer fits one decision (`#1255D3 a` and `#1255D5 a`).
+##   Home numbers its own decisions, one past highest it ever held.
+##     Reading holds that, since hook reads no issue.
 ##   Delegate signs off only when done, blocked or waiting, as Architect set (GUIDE.md, Output
-##     contract). Turn that ends while work runs closes with working line instead, naming what
-##     runs, how long each wait takes, and what wakes delegate, so each state word marks stop and
-##     none means work goes on.
-##   Sign-off covers all work since last message of Architect, as Architect ruled on #844, so
-##     latest one is enough. Each group of pull request in last sign-off that passed comes back,
-##     with as many items, until `main` holds its merge or sign-off shows it `closed`, whatever
-##     Architect wrote since (`D3 a` of #895); work outside pull request does so inside window
-##     alone, since it starts again at each message of Architect. Transcript names message
-##     person typed by `origin.kind`, which no wake carries; turn still starts at wake, since
-##     what turn did is read from there.
+##       contract).
+##   Turn that ends while work runs closes with working line instead.
+##     It names what runs, how long each wait takes, and what wakes delegate.
+##     So each state word marks stop, and none means work goes on.
+##   Sign-off covers all work since last message of Architect, as Architect ruled on #844.
+##     So latest one is enough.
+##   Each group of pull request in last sign-off that passed comes back, with as many items.
+##     It comes back until `main` holds its merge or sign-off shows it `closed`.
+##     It comes back whatever Architect wrote since (`D3 a` of #895).
+##   Work outside pull request does so inside window alone.
+##     Window starts again at each message of Architect.
+##   Transcript names message person typed by `origin.kind`, which no wake carries.
+##     Turn still starts at wake, since what turn did is read from there.
 ##   Blocks of subagents hold at end of each model turn, as Architect ruled on #962 and #969
-##     (`checkBlocks`): call of subagent of kind takes `## Prediction` block that names its
-##     kind, of model turn before its own and after each earlier turn that starts subagent,
-##     nearest turn first; each report of kind of `KINDS_REFLECTED` takes `## Reflection` block
-##     after it, since builder, investigator and measurer reflect after their critic; each
-##     cell under `Predicted` of reflection is one whole claim of block call took, with or
-##     without its label, or `No prediction`. Block of tables, as `D1 a` of #1028 rules
-##     (comment 7218520265), gives each claim number, text, confidence or rising percentiles,
-##     and criterion, at stop of its own turn; each table of claims holds its form whole, each
-##     criterion names by digits alone claim no other names, and no bullet stands beside tables.
-##     Each row of reflection names claim by number and quotes it whole, in table that holds its
-##     form whole, result of number opens with value in its unit, and line `**Subagent:**` gives
-##     tokens and cost, each as cell reads value (`figuresLine`). Model turn ends where model
-##     stops, never at `user` entry, so block checks read model turns, and every other check
-##     reads turn since message of person. Kinds are read from templates at each stop
-##     (`readKinds`). `Agent` call whose result has `is_error` and no `agentId` is skipped
-##     (7022770415). Assumed: harness writes such result only for call that it rejects; probe Q5
-##     gives its shape, and frozen copy of transcript holds no `Agent` result with `is_error`.
+##       (`checkBlocks`):
+##     Call of subagent of kind takes `## Prediction` block that names its kind.
+##       Block comes from model turn before its own and after each earlier turn that starts
+##           subagent.
+##       Nearest turn comes first.
+##     Each report of kind of `KINDS_REFLECTED` takes `## Reflection` block after it.
+##       Builder, investigator and measurer reflect after their critic.
+##     Each cell under `Predicted` of reflection is one whole claim of block call took, or
+##         `No prediction`.
+##       Claim may stand with or without its label.
+##   Block of tables gives each claim number, text, confidence or rising percentiles, and criterion.
+##     `D1 a` of #1028 rules so (comment 7218520265).
+##     Block holds so at stop of its own turn.
+##     Each table of claims holds its form whole.
+##     Each criterion names by digits alone claim no other names.
+##     No bullet stands beside tables.
+##   Each row of reflection names claim by number and quotes it whole.
+##     Row stands in table that holds its form whole.
+##     Result of number opens with value in its unit.
+##   Line `**Subagent:**` gives tokens and cost, each as cell reads value (`figuresLine`).
+##   Model turn ends where model stops, never at `user` entry.
+##     So block checks read model turns.
+##     Every other check reads turn since message of person.
+##   Kinds are read from templates at each stop (`readKinds`).
+##   `Agent` call whose result has `is_error` and no `agentId` is skipped (7022770415).
+##     Assumed: harness writes such result only for call that it rejects.
+##     Probe Q5 gives its shape, and frozen copy of transcript holds no `Agent` result with
+##         `is_error`.
 ##
 ##   Cost: hook reaches Claude Code session holding one repository alone, so CI stays gate.
-##   Cost: `path` copies how each write tool applies change (`textWritten`); where harness
-##     changes that, hook judges other text than tool writes, and `check-scope` still judges lock.
-##   Cost: window reads field `origin.kind` of harness; where no entry carries it, window starts
-##     with turn, so only sign-offs of that turn are compared, and no group past it.
-##   Cost: sign-off whose groups do not read takes findings of its shape alone, so group it drops
-##     goes unnamed until next sign-off, which is compared with base before it.
-##   Cost: `commandsGit` splits on shell operators by text, so `git` inside quoted string is
-##     read as command; refusal then errs on safe side.
-##   Cost: post whose body file same command writes, as by heredoc, is refused, so it takes two
-##     calls: one writes file, next posts it.
+##   Cost: `path` copies how each write tool applies change (`textWritten`).
+##     Where harness changes that, hook judges other text than tool writes.
+##     `check-scope` still judges lock.
+##   Cost: window reads field `origin.kind` of harness.
+##     Where no entry carries it, window starts with turn.
+##     So only sign-offs of that turn are compared, and no group past it.
+##   Cost: sign-off whose groups do not read takes findings of its shape alone.
+##     So group it drops goes unnamed until next sign-off, which is compared with base before it.
+##   Cost: `commandsGit` splits on shell operators by text.
+##     So `git` inside quoted string is read as command.
+##     Refusal then errs on safe side.
+##   Cost: post whose body file same command writes, as by heredoc, is refused.
+##     So it takes two calls: one writes file, next posts it.
 ##   Cost: mutation through `gh api graphql` reads as no post, so reading holds its body.
-##   Cost: sign-off check reads shape, never whether row or decision says anything; second cell
-##     of each row must be non-empty and nothing more, and option need not be honest.
-##   Cost: `stop` cannot tell coordinator, which holds no branch, from delegate; where it runs
-##     for coordinator, whose message is digest, turn that posted is asked once for sign-off,
-##     and second stop passes.
-##   Cost: hook never reads figures of line `**Critic:**`, presence of line `**Subagent:**`, run
-##     of resolver, or rules of forecasting but rise of percentiles of estimate and side of
-##     judgement, so reading holds those.
-##   Cost: block in turn after call it names still serves later call of its own kind; block in
-##     turn of that call serves none. Block of later turn replaces block of its kind of earlier
-##     turn, while inside one turn call takes earliest (7027197745); so of blocks for two
-##     subagents of one kind, first call takes block of nearer turn.
-##   Cost: call that starts subagent and then fails with result that has `is_error` and no
-##     `agentId` is skipped too, as rejected call is.
+##   Cost: sign-off check reads shape, never whether row or decision says anything.
+##     Second cell of each row must be non-empty and nothing more.
+##     Option need not be honest.
+##   Cost: `stop` cannot tell coordinator, which holds no branch, from delegate.
+##     Where it runs for coordinator, whose message is digest, turn that posted is asked once for
+##         sign-off.
+##     Second stop passes.
+##   Cost: hook never reads these, so reading holds them:
+##     Figures of line `**Critic:**`.
+##     Presence of line `**Subagent:**`.
+##     Run of resolver.
+##     Rules of forecasting but rise of percentiles of estimate and side of judgement.
+##   Cost: block in turn after call it names still serves later call of its own kind.
+##     Block in turn of that call serves none.
+##     Block of later turn replaces block of its kind of earlier turn.
+##     Yet inside one turn, call takes earliest (7027197745).
+##     So of blocks for two subagents of one kind, first call takes block of nearer turn.
+##   Cost: call that starts subagent and then fails is skipped too, where result has `is_error`
+##       and no `agentId`.
+##     It is skipped as rejected call is.
 
 {.experimental: "strictFuncs".}
 
@@ -210,8 +268,8 @@ type  #  TODO: Document.
     delegate*: string  ## Hold `sessionId` of that entry, which names delegate; empty where none.
 
   UnitNumber* {.pure.} = enum
-    ## Define unit of number, in order of enum `Unit` of `claims.proto`: what its cells mark, or
-    ##   what text of bullet names (7194411522).
+    ## Define unit of number, in order of enum `Unit` of `claims.proto`.
+    ##   Unit is what its cells mark, or what text of bullet names (7194411522).
     Unspecified  ## Mark that no cell or text names unit.
     Tokens  ## Mark tokens of subagent: bare cells of estimate whose text holds word `tokens`.
     Cost  ## Mark dollars at list price: `$` before each cell.
@@ -229,8 +287,9 @@ type  #  TODO: Document.
 
   FiguresLine* = object  ## Define figures of line of reflection for one call, as line gives them.
     line*: string
-      ## Hold first line that opens with label, and each line that continues it, each stripped
-      ##   and joined by one space; empty where text holds none.
+      ## Hold first line that opens with label, and each line that continues it.
+      ##   Each is stripped and joined by one space.
+      ##   Empty where text holds none.
     tokens*: Option[int]  ## Hold value right before ` tokens`; none where no value or two read.
     cost*: Option[float]  ## Hold dollars at `$` after space; none where no value or two read.
 
@@ -293,8 +352,9 @@ type  #  TODO: Document.
       ## List text of each earlier message holding sign-off since last message of Architect,
       ##   in order.
     signoffs_before*: seq[seq[string]]
-      ## List text of each sign-off before that message, one list for each window that holds one,
-      ##   oldest first; empty where no entry names message of Architect by `origin.kind`.
+      ## List text of each sign-off before that message, one list for each window that holds one.
+      ##   Oldest comes first.
+      ##   Empty where no entry names message of Architect by `origin.kind`.
     subagents*: Subagents  ## Hold what whole transcript says about subagents, by model turn.
 
   Word = object  ## Define one word of shell text, as shell passes it to command.
@@ -341,8 +401,8 @@ const  #  TODO: Document.
   LINES_READ = 2000
     ## Count lines Read gives where call names no limit, as its description says (assumed).
   LABEL_QUEUE_COORDINATOR = "architect"
-    ## Name label whose open items are queue of coordinator, since no item carries its role
-    ##   (COORDINATOR.md, section `The queue`).
+    ## Name label whose open items are queue of coordinator.
+    ##   No item carries its role (COORDINATOR.md, section `The queue`).
   LUT_TOOL_BY_ENDPOINT = [
     ("POST issues", "mcp__github__issue_write"),
     ("PATCH issues/*", "mcp__github__issue_write"),
@@ -355,9 +415,10 @@ const  #  TODO: Document.
     ("POST pulls/*/comments/*/replies", "mcp__github__add_reply_to_pull_request_comment"),
     ("PATCH pulls/comments/*", "mcp__github__add_reply_to_pull_request_comment"),
   ]
-    ## Name tool whose rules `gh api` write shares, by method and endpoint from `issues` or `pulls`
-    ##   on; `*` stands for one segment. Review comment and reply share rules, so edit of one
-    ##   takes reply's.
+    ## Name tool whose rules `gh api` write shares.
+    ##   Key is method and endpoint from `issues` or `pulls` on.
+    ##   `*` stands for one segment.
+    ##   Review comment and reply share rules, so edit of one takes reply's.
   FLAGS_VALUE = [
     "-X", "--method", "-f", "--raw-field", "-F", "--field", "--input", "-H", "--header", "-q",
     "--jq", "-t", "--template", "-p", "--preview", "--hostname", "--cache",
@@ -368,8 +429,9 @@ const  #  TODO: Document.
   KEYWORDS_CLOSING = [
     "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
   ]
-    ## List words GitHub reads before issue as order to close it on merge, in any case and any
-    ##   sentence, negated or not; longest first, so `closes` is never read as `close`.
+    ## List words GitHub reads before issue as order to close it on merge.
+    ##   GitHub reads them in any case and any sentence, negated or not.
+    ##   Longest comes first, so `closes` is never read as `close`.
   OPENINGS_ISSUE = ["https://github.com/", "http://github.com/"]
     ## List openings of issue URL GitHub reads after closing keyword, before
     ##   `<owner>/<repo>/issues/<N>`.
@@ -450,12 +512,12 @@ const  #  TODO: Document.
     ## List words between numbers of one tag, as in `carried 1, 2 and 4`; longest first.
   CARRIED_MAX* = 6  ## Count rules on carried list (CONTRIBUTOR.md).
   CARRIED_PICTURE = [4, 5]
-    ## List carried rules whose picture goes in message: each page and picture, and change shown
-    ##   before and after (CONTRIBUTOR.md).
+    ## List carried rules whose picture goes in message.
+    ##   They are each page and picture, and change shown before and after (CONTRIBUTOR.md).
   SUBJECT_MERGE = "Merge "  ## Open subject git writes for merge commit.
   MARK_CHECK* = "koch-check"
-    ## Name file in git dir where `koch check` writes tree hash it passed on, which `pre-push`
-    ##   reads; `pathMark` places it.
+    ## Name file in git dir where `koch check` writes tree hash it passed on.
+    ##   `pre-push` reads it, and `pathMark` places it.
   WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
   LINE_RULE* = "The skill /rule records this ruling before you act on it."
     ## Spell line `prompt` adds where message of Architect rules on decision.
@@ -482,8 +544,9 @@ const  #  TODO: Document.
   LINE_REFRESH* = "The skill /refresh reads each file of the charter whole before you answer."
     ## Spell line `prompt` adds where message asks delegate to read charter again.
   PHRASES_REFRESH = ["reread", "re read", "rereading", "re reading", "refresh"]
-    ## List phrases of message of Architect that asks delegate to read charter again; `wordsPrompt`
-    ##   splits `re-read` into two words. Words `read` and `again` anywhere in it ask too.
+    ## List phrases of message of Architect that asks delegate to read charter again.
+    ##   `wordsPrompt` splits `re-read` into two words.
+    ##   Words `read` and `again` anywhere in it ask too.
   SKILL_REFRESH* = "refresh"
     ## Name skill whose turn reads each file of charter whole (GUIDE.md, Output contract).
   MARK_SKILL = "Base directory for this skill: "
@@ -496,29 +559,31 @@ const  #  TODO: Document.
     ## Name stop reason of message that ends in tool call; every other one ends model turn.
   TYPES_THINKING = ["thinking", "redacted_thinking"]  ## List types of item that hold thinking.
   KINDS_EXEMPT* = ["critic", "resolver"]
-    ## List kinds whose call passes with no block: prediction of critic is optional (6975216328),
-    ##   and resolver marks prediction, so it takes none.
+    ## List kinds whose call passes with no block.
+    ##   Prediction of critic is optional (6975216328).
+    ##   Resolver marks prediction, so it takes none.
   HEADING_PREDICTION* = "## Prediction"  ## Open block that predicts subagent, as its heading.
   LABEL_SUBAGENT = "**Subagent:**"
     ## Open line of block whose first word after it names kind of call that block serves
     ##   (7017187857).
   LABELS_SUBAGENT* = ["**subagent:**", "**subagent**:"]
-    ## List forms of `LABEL_SUBAGENT` that line opens with, in lower case: match reads it in any
-    ##   case, with colon inside or outside bold (7027197745).
+    ## List forms of `LABEL_SUBAGENT` that line opens with, in lower case.
+    ##   Match reads it in any case, with colon inside or outside bold (7027197745).
   LABELS_CRITIC* = ["**critic:**", "**critic**:"]
     ## List forms of label of line of reflection for critic, in lower case, as `LABELS_SUBAGENT`.
   MARKS_KIND = {'`', '*', '_'}
-    ## List marks of code, bold and italic that word of kind may stand inside; match drops them,
-    ##   with case and final mark of `MARKS_END_KIND` (7022770415).
+    ## List marks of code, bold and italic that word of kind may stand inside.
+    ##   Match drops them, with case and final mark of `MARKS_END_KIND` (7022770415).
   MARKS_END_KIND = {',', '.', ':'}
-    ## List marks after word of kind that match drops, once, as in `builder,` (7022770415) and
-    ##   `builder.` or `builder:` (7027197745).
+    ## List marks after word of kind that match drops, once.
+    ##   E.g. `builder,` (7022770415), and `builder.` or `builder:` (7027197745).
   HEADING_REFLECTION* = "## Reflection"
     ## Open block that answers report of subagent, as its heading.
   KIND_CRITIC* = "critic"  ## Name kind that checks report of other subagent.
   KINDS_REFLECTED* = [KIND_CRITIC, "reviewer", "researcher", "surveyor", "driver"]
-    ## List kinds whose report asks for reflection right after it (D1 b of #1117); builder,
-    ##   investigator and measurer reflect after their critic, and resolver takes answer.
+    ## List kinds whose report asks for reflection right after it (D1 b of #1117).
+    ##   Builder, investigator and measurer reflect after their critic.
+    ##   Resolver takes answer.
   KIND_PEER = "peer"  ## Name kind `origin.kind` of entry gives hand-back of subagent.
   TYPE_QUEUED = "queued_command"
     ## Name type of attachment that hand-back queued inside turn takes.
@@ -537,26 +602,28 @@ const  #  TODO: Document.
   INDENT_INSIDE = 2
     ## Count columns of indent from which line stands inside bullet of claim, as `- ` opens it.
   NUMBER_INSIDE = 1
-    ## Hold number of item that breaks paragraph of claim from inside its bullet (CommonMark,
-    ##   List items), as Markdown lets list that opens at 1 alone break paragraph; `01.` and
-    ##   `001)` open at 1 too, as pandoc 3.1.3 of GFM reads them.
+    ## Hold number of item that breaks paragraph of claim from inside its bullet.
+    ##   Markdown lets list that opens at 1 alone break paragraph (CommonMark, List items).
+    ##   `01.` and `001)` open at 1 too, as pandoc 3.1.3 of GFM reads them.
   MARKS_PERCENTILES = [", as the 5th", ", as the 10th"]
-    ## List words opening percentiles of claim, as samples of GUIDE.md write them at 90% coverage
-    ##   (7191274618), and as block written at 80% before writes them; where first of them is
-    ##   first mark, claim ends there and no percentage ends it, since they state its confidence
-    ##   (7023048202).
+    ## List words opening percentiles of claim.
+    ##   Samples of GUIDE.md write them at 90% coverage (7191274618).
+    ##   Block written at 80% before writes them too.
+    ##   Where first of them is first mark, claim ends there and no percentage ends it.
+    ##     They state its confidence (7023048202).
   OPENING_CRITERION = ". "  ## Open resolution criterion of claim, as full stop and space.
   WORDS_CRITERION = "resolution criterion"
-    ## Spell words opening resolution criterion of claim, as samples of GUIDE.md write them, in
-    ##   lower case: claim reads them in any case of letters (choice), after `OPENING_CRITERION` and
-    ##   marks of emphasis, so criterion in such form makes no later percentage confidence.
-    ##   Where they are first mark, claim ends at them (7016134603), or at confidence before them
-    ##   (7018501890).
+    ## Spell words opening resolution criterion of claim, as samples of GUIDE.md write them.
+    ##   Words stand in lower case, and claim reads them in any case of letters (choice).
+    ##   Claim reads them after `OPENING_CRITERION` and marks of emphasis.
+    ##     So criterion in such form makes no later percentage confidence.
+    ##   Where they are first mark, claim ends at them (7016134603).
+    ##     Or it ends at confidence before them (7018501890).
   MARKS_EMPHASIS = {'*', '_'}  ## List marks of italics and bold, as Markdown writes them.
   EMPHASIS_CRITERION = 3
-    ## Bound marks of emphasis that may stand between full stop and words of criterion: none,
-    ##   italics, bold, or both, as `. ***Resolution criterion:***` (7027197745); four or more
-    ##   stay text.
+    ## Bound marks of emphasis that may stand between full stop and words of criterion.
+    ##   They are none, italics, bold, or both, as `. ***Resolution criterion:***` (7027197745).
+    ##   Four or more stay text.
   POINT_DECIMAL = '.'  ## Separate digits from decimal part of percentage, as in `(62.5%)`.
   PIPE = '|'  ## Separate cells of row of table.
   PIPE_ESCAPED = "\\" & PIPE
@@ -565,27 +632,28 @@ const  #  TODO: Document.
   SEPARATOR_LABEL = ": "  ## Separate label of claim from its text, as in `Judgement: `.
   FORMS_LABEL = [("***", ":*** "), (BOLD, ":" & BOLD & " "), (BOLD, BOLD & ": "),
     ("__", ":__ "), ("", SEPARATOR_LABEL)]
-    ## List opening and closing of label of claim, longest opening first: bold with colon inside,
-    ##   as in `**Judgement:** ` (7022872980), bold with colon outside, bold of underscores, and
-    ##   bold and italic (7027197745), or plain, as in `Judgement: `.
+    ## List opening and closing of label of claim, longest opening first.
+    ##   Label may be bold with colon inside, as in `**Judgement:** ` (7022872980).
+    ##   It may be bold with colon outside, bold of underscores, or bold and italic (7027197745).
+    ##   It may be plain, as in `Judgement: `.
   FULL_STOP = '.'
     ## End sentence; claim with no mark ends before one final one of its bullet
     ##   (7017902016).
   CITATION_BULLETS = "(curator/audit/PROVENANCE.md, Quotes of claims)"
-    ## Cite text that states rules of block of bullets and of table with column `Predicted`, which
-    ##   hook still reads (choice), since GUIDE.md states tables alone (#1028).
+    ## Cite text that states rules of block of bullets and of table with column `Predicted`.
+    ##   Hook still reads them (choice), since GUIDE.md states tables alone (#1028).
   RULE_CELL = "Cell under `" & COLUMN_PREDICTED & "` is one whole claim of `" &
     HEADING_PREDICTION & "` block that call took, up to its confidence, percentiles or " &
     "resolution criterion, or before final full stop of bullet with none, with or without its " &
     "label of one word that opens with capital, or `" & NO_PREDICTION & "` " & CITATION_BULLETS
-    ## State rule of finding of each cell under `Predicted`, empty or quoting no claim, so
-    ##   each names `No prediction` as form of miss (7015791554).
+    ## State rule of finding of each cell under `Predicted`, empty or quoting no claim.
+    ##   So each names `No prediction` as form of miss (7015791554).
   COLUMN_NUMBER* = "#"  ## Name column of table of claims that numbers each claim (7200557915).
   COLUMN_CONFIDENCE* = "%"  ## Name column of confidence of judgement (7196051993).
   COLUMN_JUDGEMENT* = "Judgement"  ## Name column of text of judgement, in block and reflection.
   COLUMN_ESTIMATE* = "Estimate @ 90%"
-    ## Name column of text of estimate, in block and reflection, which names confidence of each
-    ##   estimate (7194411522).
+    ## Name column of text of estimate, in block and reflection.
+    ##   It names confidence of each estimate (7194411522).
   COLUMNS_PERCENTILE* = ["5th", "50th", "95th"]
     ## Name columns of percentiles of estimate, in order.
   COLUMN_CRITERION* = "Resolution criterion"  ## Name column of table of criteria of block.
@@ -595,7 +663,8 @@ const  #  TODO: Document.
   COLUMN_RESULT* = "Result"  ## Name column of reflection that gives result of claim.
   COLUMN_CAUSE* = "Cause"
     ## Name column of reflection that says why claim missed, or why delegate doubted hit at 60% or
-    ##   less; table takes it where row needs it, so it stays out of each form (choice).
+    ##     less.
+    ##   Table takes it where row needs it, so it stays out of each form (choice).
   COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_JUDGEMENT]
     ## List columns of table of judgements of block, in any order (7196051993).
   COLUMNS_ESTIMATES = [COLUMN_NUMBER, COLUMN_ESTIMATE, COLUMNS_PERCENTILE[0],
@@ -609,13 +678,15 @@ const  #  TODO: Document.
   COLUMNS_REFLECTION_ESTIMATES = [COLUMN_NUMBER, COLUMN_STATE, COLUMN_ESTIMATE, COLUMN_RESULT]
     ## List columns of table of estimates of reflection, in any order (7200557915).
   COLUMNS_NAMING_BLOCK = [COLUMN_NUMBER, COLUMN_JUDGEMENT, COLUMN_ESTIMATE, COLUMN_CRITERION]
-    ## List columns that make table of block table of claims, whose header then holds each column
-    ##   of one form, as GUIDE.md states (choice); `%` and percentiles stay out, as table of other
-    ##   figures may hold them, and `#` stays in, so header one character off is refused.
+    ## List columns that make table of block table of claims.
+    ##   Header of such table then holds each column of one form, as GUIDE.md states (choice).
+    ##   `%` and percentiles stay out, as table of other figures may hold them.
+    ##   `#` stays in, so header one character off is refused.
   COLUMNS_NAMING_REFLECTION = [COLUMN_NUMBER, COLUMN_JUDGEMENT, COLUMN_ESTIMATE]
     ## List columns that make table of reflection table of claims, as GUIDE.md states (choice):
-    ##   column that names claim of form of reflection, and `#`; `Resolution criterion` names none
-    ##   there, and `State`, `%` and `Result` stay out, as table of other figures may hold them.
+    ##   Column that names claim of form of reflection, and `#`.
+    ##   `Resolution criterion` names none there.
+    ##   `State`, `%` and `Result` stay out, as table of other figures may hold them.
   CONFIDENCE_ESTIMATE* = 0.9
     ## Hold confidence of estimate: mass between its 5th and 95th percentiles.
   MARKER_HIT = "✅"  ## Mark state of claim that held.
@@ -624,14 +695,15 @@ const  #  TODO: Document.
     ## List markers under `State` of claim that takes score, hit and miss, so estimate takes
     ##   outcome.
   PERCENT_CAUSE = 60
-    ## Bound percent of hit whose row gives its cause, bound included, as GUIDE.md asks of hit at
-    ##   60% or less.
+    ## Bound percent of hit whose row gives its cause, bound included.
+    ##   GUIDE.md asks so of hit at 60% or less.
   CONFIDENCE_CAUSE = PERCENT_CAUSE / 100
-    ## Bound confidence of hit whose row gives its cause, from `PERCENT_CAUSE`, so rule that
-    ##   finding states and bound that hook holds take one figure.
+    ## Bound confidence of hit whose row gives its cause, from `PERCENT_CAUSE`.
+    ##   So rule that finding states and bound that hook holds take one figure.
   PLACEHOLDERS_CAUSE = ["", "-", "–", "—", "n/a", "none"]
-    ## List cells under `Cause` that give no cause, read in lower case and with no full stop at
-    ##   either end; each is sentinel of absence (IV.4), so hook refuses it and log keeps none.
+    ## List cells under `Cause` that give no cause.
+    ##   Each is read in lower case and with no full stop at either end.
+    ##   Each is sentinel of absence (IV.4), so hook refuses it and log keeps none.
   MARK_COST = '$'  ## Mark value of cost, before it, as `$2.50`.
   WORD_RANGE = " to "
     ## Spell word between 5th and 95th percentiles that text of estimate names (`D1 a` of #1175).
@@ -646,28 +718,33 @@ const  #  TODO: Document.
     ##   `170 000`.
   LENGTH_GROUP = 3  ## Count digits of group after mark of `MARKS_GROUP`.
   SCALES_VALUE = [('k', 3), ('M', 6)]
-    ## Scale value by mark after its digits, with places mark moves point: thousand and
-    ##   million (7194411522); case tells `M` of million from `m`, metre of SI, which value
-    ##   refuses.
+    ## Scale value by mark after its digits, with places mark moves point.
+    ##   Marks are thousand and million (7194411522).
+    ##   Case tells `M` of million from `m`, metre of SI, which value refuses.
   WORDS_SCALE = [("k", 3), ("M", 6), ("thousand", 3), ("million", 6), ("billion", 9)]
-    ## Scale value by word after it and one space, with places word moves point: mark in its case,
-    ##   and name in any case (choice).
+    ## Scale value by word after it and one space, with places word moves point.
+    ##   Word is mark in its case, or name in any case (choice).
   UNITS_TIME = [("s", 1.0 / 60), ("min", 1.0), ("h", 60.0)]
     ## List symbol of time after value and one space, as SI writes it (SI Brochure, 5.4.3; D2 b
-    ##   on #1090), with minutes in one of it, as range of time is in minutes.
+    ##     on #1090).
+    ##   Each holds minutes in one of it, as range of time is in minutes.
   SYMBOL_METRE = "m"
     ## Spell symbol SI gives metre, which value refuses after space, so `12 m` gives no minutes.
   WORD_TOKENS = "tokens"
     ## Spell word of estimate whose cells are bare that marks tokens; other bare cells mark count.
   WORDS_TIME = ["sec", "secs", "second", "seconds", "mins", "minute", "minutes", "hr", "hrs",
     "hour", "hours"]
-    ## List words of time, in lower case, that result refuses after value and space, as value
-    ##   takes symbol of `UNITS_TIME` alone there.
+    ## List words of time, in lower case, that result refuses after value and space.
+    ##   Value takes symbol of `UNITS_TIME` alone there.
   RUNES_WIDTH_ZERO = [Rune(0x00AD), Rune(0x200B), Rune(0x200C), Rune(0x200D), Rune(0x2060),
     Rune(0xFEFF)]
-    ## List runes of no width, which Unicode counts as no space: soft hyphen, zero-width space,
-    ##   non-joiner and joiner, word joiner, and zero-width no-break space; result reads each as
-    ##   space after value, so `39.1` and zero-width space before `M` give none (choice).
+    ## List runes of no width, which Unicode counts as no space.
+    ##   They are:
+    ##     Soft hyphen and zero-width space.
+    ##     Non-joiner and joiner, and word joiner.
+    ##     Zero-width no-break space.
+    ##   Result reads each as space after value.
+    ##     So `39.1` and zero-width space before `M` give none (choice).
   WORDS_UNIT = [(UnitNumber.Tokens, "tokens "), (UnitNumber.Cost, "cost "),
     (UnitNumber.Time, "time ")]
     ## List word that opens text of number of bullet in each unit, past its label, in lower case.
@@ -689,21 +766,23 @@ const  #  TODO: Document.
   RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
     "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
     "its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection)"
-    ## State rule of finding of result of estimate whose state or arrow differs from side of its
-    ##   value (`D2 b` of #1175).
+    ## State rule of finding of result of estimate that disagrees with side of its value.
+    ##   Its state or its arrow differs from that side (`D2 b` of #1175).
   RULE_OUTCOME_BULLETS = "Cell under `Result` of number of bullets marked ✅ or ⬜ opens with its " &
     "value, bare in unit its text names, with no scale for cost or time, or with mark of that " &
     "unit: `$` for cost, `s`, `min` or `h` after space for time " & CITATION_BULLETS
-    ## State rule of finding of result of number of bullets: its percentiles stand bare in
-    ##   its text, so bare value reads in unit text names (`outcomeBullets`); cell that opens with
-    ##   label, marker or word, or with no value, takes it too, as log reads no outcome there.
-    ##   Bare value with scale reads as cost or time in no case, as `15 M` of time is 15 minutes or
-    ##     15,000,000 (choice).
+    ## State rule of finding of result of number of bullets.
+    ##   Its percentiles stand bare in its text.
+    ##     So bare value reads in unit text names (`outcomeBullets`).
+    ##   Cell that opens with label, marker or word, or with no value, takes it too.
+    ##     Log reads no outcome there.
+    ##   Bare value with scale reads as cost or time in no case (choice).
+    ##     `15 M` of time is 15 minutes or 15,000,000.
   RULE_LINE = "Line `**Subagent:**` of reflection gives tokens right before ` tokens` and cost " &
     "at `$`, each one plain value after space, as cell holds it, and value of tokens holds no " &
     "group after space (GUIDE.md, Prediction, critic and reflection)"
-    ## State rule of finding of line `**Subagent:**` that gives no tokens or no cost, since
-    ##   log writes field of neither then, and rows of call lose both.
+    ## State rule of finding of line `**Subagent:**` that gives no tokens or no cost.
+    ##   Log writes field of neither then, and rows of call lose both.
   RULE_NUMBER = "Row of table of judgements or estimates of block opens with number of its own " &
     "under `#`, as digits alone, from 1 (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of row of block with no number, or number of other row.
@@ -739,8 +818,8 @@ const  #  TODO: Document.
   RULE_CRITERION_ROW = "Row of table of criteria of block names, by its number under `#` as " &
     "digits alone, from 1, claim of block that no other row names (GUIDE.md, Prediction, critic " &
     "and reflection)"
-    ## State rule of finding of row of criteria of no number, of number of no claim, or of claim
-    ##   named twice.
+    ## State rule of finding of row of criteria of no number, or of number of no claim.
+    ##   Row of claim named twice takes it too.
   RULE_BULLET = "Block that holds table whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
     "`Resolution criterion` holds no bullet beside it (GUIDE.md, Prediction, critic and " &
     "reflection)"
@@ -778,21 +857,24 @@ func insideRoot*(root, path: string): string =
 
 
 func pathWritten*(tool_input: JsonNode, directory: string): string =
-  ## Read path write names, absolute and in normal form: `file_path`, else `notebook_path`
-  ##   NotebookEdit sends, resolved against directory call runs in.
-  ##   Normal form drops `.`, `..` and doubled slash, so `<root>//x` never reads as `/x`, and
-  ##     `..` from folder outside root never reads as outside.
+  ## Read path write names, absolute and in normal form.
+  ##   Path is `file_path`, else `notebook_path` NotebookEdit sends.
+  ##   It resolves against directory call runs in.
+  ##   Normal form drops `.`, `..` and doubled slash.
+  ##     So `<root>//x` never reads as `/x`.
+  ##     So `..` from folder outside root never reads as outside.
   let named = tool_input{"file_path"}.getStr(tool_input{"notebook_path"}.getStr)
   normalizedPath(if named.isAbsolute: named else: directory / named)
 
 
 proc pathReal*(path: string): string =
-  ## Read path through each symbolic link in it, as file system writes it and as git names top
-  ##   of checkout; path stays as given where file system refuses read.
+  ## Read path through each symbolic link in it, as file system writes it.
+  ##   Git names top of checkout so too.
+  ##   Path stays as given where file system refuses read.
   ##   Nearest part that exists resolves: file that exists resolves whole, new file its directory.
-  ##   Cost: up to two `stat` calls for each part tried, then one `realpath`, for each write
-  ##     (PROVENANCE.md, Paths of write hooks, has figures). Link to file not yet written,
-  ##     and hard link, read where path names them.
+  ##   Cost: up to two `stat` calls for each part tried, then one `realpath`, for each write.
+  ##     PROVENANCE.md, Paths of write hooks, has figures.
+  ##     Link to file not yet written, and hard link, read where path names them.
   var at = path
   while at.len > 1 and not (fileExists(at) or dirExists(at)): at = at.parentDir
   try: expandFilename(at) / path[at.len .. ^1].strip(trailing = false, chars = {'/'})
@@ -802,11 +884,11 @@ proc pathReal*(path: string): string =
 proc fileWritten*(
   root, directory: string; tool_input: JsonNode
 ): Option[tuple[checkout, path: string]] =
-  ## Read checkout of this repository holding file write names, and path of file inside it, as
-  ##   `path` judges it and `edit` audits it.
-  ##   None where file lies in other repository, or outside every checkout of this one: no commit
-  ##     of root reaches it, so `path` passes it, and `edit` names nothing and audits nothing for
-  ##     it, since audit costs seconds for each write.
+  ## Read checkout of this repository holding file write names, and path of file inside it.
+  ##   `path` judges it so, and `edit` audits it so.
+  ##   None where file lies in other repository, or outside every checkout of this one.
+  ##     No commit of root reaches it, so `path` passes it.
+  ##     `edit` names nothing and audits nothing for it, since audit costs seconds for each write.
   let
     file = pathWritten(tool_input, directory).pathReal
     checkout = checkoutAt(root, file.parentDir)
@@ -831,15 +913,17 @@ func textWritten*(tool, text: string; tool_input: JsonNode): Option[string] =
   ##     `replace_all`, else first. `MultiEdit` applies its `edits` in order, each on text edit
   ##     before it leaves.
   ##   None where tool names no text, or would refuse: `old_string` empty, or absent from text.
-  ##     Edit tool refuses repeated `old_string` without `replace_all` too, so first occurrence is
-  ##     one it replaces wherever it writes, and `$` of `new_string` stays as written (verified
-  ##     by hand, PROVENANCE.md, Hooks on tool calls).
-  ##   Cost: copy of how each tool applies change, which harness may change unseen; `path` then
-  ##     judges other text than tool writes, and `check-scope` still judges lock before merge.
+  ##     Edit tool refuses repeated `old_string` without `replace_all` too.
+  ##     So first occurrence is one it replaces wherever it writes.
+  ##     `$` of `new_string` stays as written.
+  ##     Each is verified by hand (PROVENANCE.md, Hooks on tool calls).
+  ##   Cost: copy of how each tool applies change, which harness may change unseen.
+  ##     `path` then judges other text than tool writes, and `check-scope` still judges lock before
+  ##         merge.
 
   func edited(text: string, edit: JsonNode): Option[string] =
-    ## Put `new_string` of edit for its `old_string`, each one where `replace_all`, else first;
-    ##   none where edit names no `old_string`, or text lacks it.
+    ## Put `new_string` of edit for its `old_string`, each one where `replace_all`, else first.
+    ##   None where edit names no `old_string`, or text lacks it.
     if edit{"old_string"}.isNil or edit{"new_string"}.isNil: return none(string)
     let
       (text_old, text_new) = (edit{"old_string"}.getStr, edit{"new_string"}.getStr)
@@ -869,16 +953,20 @@ func textWritten*(tool, text: string; tool_input: JsonNode): Option[string] =
 proc checkPathEditMoved*(
   checkout, branch, path, base, tool: string; tool_input: JsonNode
 ): seq[Finding] =
-  ## Report write outside scope branch names, as `checkPathEdit` does, but pass write that keeps
-  ##   lock moved, as `check-scope` passes it (`isLockMoved`), as Architect ruled on #950.
-  ##   Move of project changes one line of its lock, which names its nimble copy, so Edit tool
-  ##     writes that line on root curator branch, and every other refusal stays as scope gives it.
-  ##   Rename is read from merge base of `base` to working tree, so move `git mv` stages counts as
-  ##     committed one does. Old lock is read at merge base, and text after write through
-  ##     `textWritten`, since hook runs before write lands.
+  ## Report write outside scope branch names, as `checkPathEdit` does.
+  ##   But pass write that keeps lock moved, as `check-scope` passes it (`isLockMoved`).
+  ##   Architect ruled so on #950.
+  ##   Move of project changes one line of its lock, which names its nimble copy.
+  ##     So Edit tool writes that line on root curator branch.
+  ##     Every other refusal stays as scope gives it.
+  ##   Rename is read from merge base of `base` to working tree.
+  ##     So move `git mv` stages counts as committed one does.
+  ##   Old lock is read at merge base, and text after write through `textWritten`, since hook runs
+  ##       before write lands.
   ##   Base git lacks, or read that fails, keeps refusal.
-  ##   Cost: up to three runs of git and one read of file, for each write of contributor lock that
-  ##     scope refuses on root curator branch; lock no rename names takes two runs and no read.
+  ##   Cost: up to three runs of git and one read of file, for each write of contributor lock.
+  ##     Write takes them only where scope refuses it on root curator branch.
+  ##     Lock no rename names takes two runs and no read.
   ##     Every other write runs none of them.
 
   # Judge by scope first; only refused lock of contributor project on root curator reads git.
@@ -914,8 +1002,9 @@ func segments(command: string): seq[seq[string]] =
 
 func commandsGit*(command: string): seq[seq[string]] =
   ## Read arguments of every `git` command in shell text, subcommand first.
-  ##   Shell operators split segments; `-c key=value` and `-C dir` before subcommand are
-  ##     skipped, so `git -c x=y push` reads as `push`.
+  ##   Shell operators split segments.
+  ##   `-c key=value` and `-C dir` before subcommand are skipped, so `git -c x=y push` reads as
+  ##       `push`.
   for tokens in command.segments:
     let at = tokens.find("git")
     if at < 0: continue
@@ -927,10 +1016,12 @@ func commandsGit*(command: string): seq[seq[string]] =
 
 
 func directoryCommand*(command, directory: string): string =
-  ## Read directory first `git` command of shell text acts in: its `-C`, else last `cd` before
-  ##   it, else `directory` call was made in. Relative path resolves against directory so far.
-  ##   Worktree is its own checkout on its own branch, so hook reading branch of directory
-  ##     command acts in judges subagent's commit by subagent's branch.
+  ## Read directory first `git` command of shell text acts in.
+  ##   It is its `-C`, else last `cd` before it, else `directory` call was made in.
+  ##   Relative path resolves against directory so far.
+  ##   Worktree is its own checkout on its own branch.
+  ##     So hook reading branch of directory command acts in judges subagent's commit by subagent's
+  ##         branch.
   ##   Cost: only first `git` command is read; second one with other `-C` takes first's
   ##     directory.
 
@@ -952,19 +1043,21 @@ func directoryCommand*(command, directory: string): string =
 
 
 func stepLeave(rest: string): string =
-  ## Spell step that leaves rest branch before first work: rename to work branch, or for
-  ##   `curator`, detach at `main` and delete it.
+  ## Spell step that leaves rest branch before first work.
+  ##   Step is rename to work branch, or for `curator`, detach at `main` and delete it.
   ##   Root curator keeps checkout detached at `main` and works in worktrees (CURATOR.md, Branch
-  ##     and commits), so rename never serves it.
-  ##   Git adds no worktree branch `curator/<name>` beside `curator`, so step deletes it; `-d`
-  ##     drops no commit that `main` lacks.
+  ##       and commits).
+  ##     So rename never serves it.
+  ##   Git adds no worktree branch `curator/<name>` beside `curator`, so step deletes it.
+  ##     `-d` drops no commit that `main` lacks.
   if rest == CURATOR: "git switch --detach origin/main && git branch -d curator"
   else: "git branch -m " & rest & " " & rest & "/<name>"
 
 
 func findingsCommitBranch(branch: string): seq[Finding] =
-  ## Report commit or push on branch that takes none, each with its remedy: `main`, rest branch
-  ##   (`parseBranchRest`), or other branch outside grammar, detached checkout among them.
+  ## Report commit or push on branch that takes none, each with its remedy.
+  ##   Such branch is `main`, rest branch (`parseBranchRest`), or other branch outside grammar.
+  ##     Detached checkout counts among them.
   ##   `bash` and `msg` both call it, so harness without hooks of Claude Code holds it too (#1248).
   if branch.parseBranch.isSome: return
   let (message, help) =
@@ -1024,14 +1117,16 @@ func isPost*(tool: string, has_body: bool): bool =
 func wordsShell(command: string): seq[seq[Word]] =
   ## Read words of each command of shell text, quotes honoured, as shell splits them.
   ##   Operator or newline ends command only outside quotes, so quoted body spanning lines stays
-  ##     one word. Single quotes keep each character; double quotes and bare text expand `$` and
-  ##     backtick, and backslash escapes.
-  ##   Heredoc text is skipped, so apostrophe in it opens no quote; `#` opening word comments out
-  ##     rest of line.
+  ##       one word.
+  ##     Single quotes keep each character.
+  ##     Double quotes and bare text expand `$` and backtick, and backslash escapes.
+  ##   Heredoc text is skipped, so apostrophe in it opens no quote.
+  ##   `#` opening word comments out rest of line.
   ##   Kept whole past sixty lines: one pass over characters, where each branch is one state of
-  ##     quoting, and split would hide which state each character is read in.
-  ##   Cost: subshell and substitution outside quotes read as commands of their own; shift `<<`
-  ##     reads as heredoc, and redirection as word.
+  ##       quoting.
+  ##     Split would hide which state each character is read in.
+  ##   Cost: subshell and substitution outside quotes read as commands of their own.
+  ##     Shift `<<` reads as heredoc, and redirection as word.
   var
     words: seq[Word]
     word: Word
@@ -1114,8 +1209,9 @@ func wordsShell(command: string): seq[seq[Word]] =
 
 func tool(action, endpoint: string): string =
   ## Read GitHub tool whose rules request shares, by method and endpoint; empty where none.
-  ##   Endpoint is read from `issues` or `pulls` segment after `repos`, so owner and repo may be
-  ##     `{owner}/{repo}` or one shell variable, and leading `/`, host and query drop.
+  ##   Endpoint is read from `issues` or `pulls` segment after `repos`.
+  ##     So owner and repo may be `{owner}/{repo}` or one shell variable.
+  ##     Leading `/`, host and query drop.
   let
     parts = endpoint.split('?')[0].split('/')
     at = parts.find("repos")
@@ -1136,8 +1232,8 @@ func located(base, path: string): string =
 
 
 func toRequest(arguments: openArray[Word], directory: string): Request =
-  ## Read one `gh api` request from words after `api`: each flag with its value, and first other
-  ##   word as endpoint.
+  ## Read one `gh api` request from words after `api`.
+  ##   Read each flag with its value, and first other word as endpoint.
   ##   Method is `-X` or `--method`, else POST where field or input file is given, else GET, as
   ##     `gh api` sets it. `-F body=@PATH` and `--input PATH` name file `checkPosts` reads; `-f`
   ##     takes `@` as text, as `gh api` does.
@@ -1191,8 +1287,8 @@ func toRequest(arguments: openArray[Word], directory: string): Request =
 
 
 func requests*(command, directory: string): seq[Request] =
-  ## Read every `gh api` request of shell text: endpoint, method, tool whose rules it shares,
-  ##   and fields `body`, `title` and `labels[]`.
+  ## Read every `gh api` request of shell text.
+  ##   Read endpoint, method, tool whose rules it shares, and fields `body`, `title` and `labels[]`.
   ##   File resolves against directory command acts in: `directory`, moved by each `cd` before
   ##     it. Stdin `-` and path under `~` stay as written, so `checkPosts` names them unread.
   var working = directory
@@ -1264,8 +1360,10 @@ iterator phrasesClosing(text: string): tuple[start, issue, stop: int] =
 
 func checkClosing(body: string): seq[Finding] =
   ## Report closing keyword before issue anywhere but on line whose whole text it is, as
-  ##   `Closes #859`. GitHub closes issue on merge whatever sentence says, so "does not close
-  ##   #859" closes #859, as body of #860 did. Code spans and fenced code close nothing.
+  ##     `Closes #859`.
+  ##   GitHub closes issue on merge whatever sentence says.
+  ##     So "does not close #859" closes #859, as body of #860 did.
+  ##   Code spans and fenced code close nothing.
   let text = body.fencedOut.splitLines.mapIt(it.blankSpansCode).join("\n")
   for (start, at, stop) in text.phrasesClosing:
     let
@@ -1290,8 +1388,8 @@ func checkBody*(
   tool, branch, title, body: string; labels: openArray[string]; is_create: bool;
   terms: openArray[string] = []
 ): seq[Finding] =
-  ## Report post that breaks what every post keeps, before it lands; post may write terms of
-  ##   glossary of its project (`termsBranch`, #1149).
+  ## Report post that breaks what every post keeps, before it lands.
+  ##   Post may write terms of glossary of its project (`termsBranch`, #1149).
   let parsed = branch.parseBranch
   if parsed.isSome:
     let expected = KEY_ROLE & " " & parsed.get.nameRole
@@ -1325,9 +1423,11 @@ func checkBody*(
 
 
 proc termsBranch*(root, branch: string): seq[string] =
-  ## Read terms that post and sign-off of branch may write (#1149): those of root glossary, then
-  ##   those of glossary at root of project branch names. Branch outside grammar, as detached
-  ##   checkout of root curator, and root branch of curator name no project.
+  ## Read terms that post and sign-off of branch may write (#1149).
+  ##   Terms of root glossary come first.
+  ##   Terms of glossary at root of project branch names follow.
+  ##   Branch outside grammar, as detached checkout of root curator, names no project.
+  ##   Root branch of curator names none either.
   ##   Missing glossary gives none, so failed read refuses nothing new.
   var paths = @[GLOSSARY_ROOT]
   let parsed = branch.parseBranch
@@ -1340,8 +1440,9 @@ proc termsBranch*(root, branch: string): seq[string] =
 proc checkPosts*(
   branch, command, directory: string; terms: openArray[string] = []
 ): seq[Finding] =
-  ## Report each `gh api` post of shell text that `checkBody` refuses, or whose body hook cannot
-  ##   read before command runs, and what serves: literal path, or file written in earlier call.
+  ## Report each `gh api` post of shell text that `checkBody` refuses.
+  ##   Report too post whose body hook cannot read before command runs.
+  ##   Name what serves: literal path, or file written in earlier call.
   ##   `--input` JSON with no `body` is no post, as tool call with none is not.
   for request in requests(command, directory):
     if not request.isPost: continue
@@ -1399,8 +1500,8 @@ proc checkPosts*(
 
 
 func numberAt(text: string, at: int): tuple[number, stop: int] =
-  ## Read number whose digits open at byte `at` of text, and index past them; `stop` is `at`
-  ##   where no digit opens there, or where digits run past `DIGITS_NUMBER`.
+  ## Read number whose digits open at byte `at` of text, and index past them.
+  ##   `stop` is `at` where no digit opens there, or where digits run past `DIGITS_NUMBER`.
   var stop = at
   while stop < text.len and text[stop] in Digits: inc stop
   if stop == at or stop - at > DIGITS_NUMBER: return (0, at)
@@ -1408,8 +1509,9 @@ func numberAt(text: string, at: int): tuple[number, stop: int] =
 
 
 func spanTag(cell: string, at: int): tuple[numbers: seq[int], stop: int] =
-  ## Read numbers of tag of carried rule opening at byte `at` of cell, as `carried 3 and 4`, and
-  ##   index past last one; none where no number follows, so word in prose opens no tag.
+  ## Read numbers of tag of carried rule opening at byte `at` of cell, as `carried 3 and 4`.
+  ##   Read index past last one too.
+  ##   None where no number follows, so word in prose opens no tag.
   var i = at + TAG_CARRIED.len
   while true:
     let (number, stop) = cell.numberAt(i)
@@ -1444,8 +1546,10 @@ func actorRow(cell: string): string =
 
 
 func nameAt(text: string, at: int): tuple[home, number, stop: int] =
-  ## Read name of decision whose text opens at byte `at`, as `#1138D2` or bare `D2`, and index
-  ##   past it; `stop` is `at` where no name opens there. Bare name reads home 0, so check names it.
+  ## Read name of decision whose text opens at byte `at`, as `#1138D2` or bare `D2`.
+  ##   Read index past it too.
+  ##   `stop` is `at` where no name opens there.
+  ##   Bare name reads home 0, so check names it.
   result.stop = at
   var i = at
   if i < text.len and text[i] == '#':
@@ -1478,8 +1582,9 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
   ## Read each `**#<home>D<n>.**` block of lines, and bare `**D<n>.**`, with items under it.
   ##   Option is item opening `- <letter>.` below `Options:`, at any indent, so flat list
   ##     reads as nested one does.
-  ##   Item is read with bold taken out, since card sets label of each option and letter of
-  ##     pick in bold (#844), and bold changes no word that shape check reads.
+  ##   Item is read with bold taken out.
+  ##     Card sets label of each option and letter of pick in bold (#844).
+  ##     Bold changes no word that shape check reads.
   for line in lines:
     let
       raw = line.strip
@@ -1513,8 +1618,8 @@ func findingsDecision(d: Decision): seq[Finding] =
   ## Report decision block out of shape: name, class, place, options, pick and question.
   ##   Name holds home, and `Where:` names that home, so answer fits one decision; fact takes
   ##     home it concerns too.
-  ##   Class `fact` asks nothing, so it offers no option and picks none; every other class
-  ##     asks question with two to four options, and names pick among them.
+  ##   Class `fact` asks nothing, so it offers no option and picks none.
+  ##   Every other class asks question with two to four options, and names pick among them.
   let quoted = "`" & d.name & "`"
   if d.home == 0:
     result.add finding(
@@ -1661,8 +1766,8 @@ func toRow(cells: seq[string]): Row =
 
 func toGroup(line: string): Group =
   ## Read bold line opening group: work outside pull request, or link to pull request and state.
-  ##   Number stays -1 where line links no pull request, and state empty where no word follows
-  ##     link inside bold.
+  ##   Number stays -1 where line links no pull request.
+  ##   State stays empty where no word follows link inside bold.
   if line == LABEL_OUTSIDE: return Group(line: line, number: 0)
   result = Group(line: line, number: -1)
   let middle = line.find("](")
@@ -1685,8 +1790,8 @@ func toGroup(line: string): Group =
 
 func groupsIn(lines: openArray[string]): seq[Group] =
   ## Read groups of work of sign-off in order: each bold line, then rows of its table.
-  ##   Table line before any bold line opens group with none, which shape check refuses; other
-  ##     line, as text of bold line wrapped onto next, is passed over.
+  ##   Table line before any bold line opens group with none, which shape check refuses.
+  ##   Other line, as text of bold line wrapped onto next, is passed over.
   for line in lines:
     let s = line.strip
     if s.startsWith(BOLD): result.add s.toGroup
@@ -1698,8 +1803,8 @@ func groupsIn(lines: openArray[string]): seq[Group] =
 
 
 func partsAt(lines: openArray[string]): array[Part, int] =
-  ## Read line each part of sign-off opens on, each searched after part found before it; -1
-  ##   where none follows.
+  ## Read line each part of sign-off opens on, each searched after part found before it.
+  ##   Line is -1 where none follows.
   var pos = 0
   for part, label in LABELS_SIGNOFF:
     result[part] = -1
@@ -1711,17 +1816,18 @@ func partsAt(lines: openArray[string]): array[Part, int] =
 
 
 func linesWork(lines: seq[string], starts: array[Part, int]): seq[string] =
-  ## Read lines of work of sign-off: after its rule line up to summary, or after context where
-  ##   rule line is missing, so its groups still read.
+  ## Read lines of work of sign-off, after its rule line up to summary.
+  ##   Where rule line is missing, read them after context, so its groups still read.
   let opening = if starts[Part.Work] >= 0: starts[Part.Work] else: starts[Part.Context]
   lines[opening + 1 ..< starts[Part.Summary]]
 
 
 func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ## Report rows out of shape: cells, state, number, order, evidence, who acts, fold and tag.
-  ##   Rows number from 1 across tables, and sort by state inside each table. ⚠️ row opens
-  ##     second cell with role that acts, or `outside`, so coordinator sees which delegate
-  ##     blocks which; ⏸️ row names decision it waits on, so its card carries it.
+  ##   Rows number from 1 across tables, and sort by state inside each table.
+  ##   ⚠️ row opens second cell with role that acts, or `outside`.
+  ##     So coordinator sees which delegate blocks which.
+  ##   ⏸️ row names decision it waits on, so its card carries it.
   ##   Table whose header is out of shape is named alone, since its rows cannot be read.
   var is_readable = true
   for g in groups:
@@ -1893,8 +1999,8 @@ func findingsCarried(groups: seq[Group]): seq[Finding] =
 
 func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ## Report work of sign-off out of shape: its groups, then rows and carried rules of its tables.
-  ##   Each pull request takes one group, whose bold line links it and gives its state, and work
-  ##     outside one takes last table, once, even where ➖ row is its only row (#844).
+  ##   Each pull request takes one group, whose bold line links it and gives its state.
+  ##   Work outside one takes last table, once, even where ➖ row is its only row (#844).
   var
     outside = 0  # Groups of work outside pull request, so far.
     seen: seq[int]  # Pull requests that group links, so far.
@@ -1955,8 +2061,9 @@ func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
 
 
 func isStateRest(text: string): bool =
-  ## Decide whether text after state word gives where branch stands alone: short head, then
-  ##   `pushed` or `not pushed`, since bold line of each pull request gives its state and run.
+  ## Decide whether text after state word gives where branch stands alone.
+  ##   Text is short head, then `pushed` or `not pushed`.
+  ##   Text holds no more, since bold line of each pull request gives its state and run.
   if not text.startsWith(OPENING_HEAD): return false
   let close = text.find('`', OPENING_HEAD.len)
   close > OPENING_HEAD.len and text[OPENING_HEAD.len ..< close].allCharsInSet(HexDigits) and
@@ -1978,10 +2085,10 @@ func isSignoff*(message: string): bool =
 
 
 func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[Finding] =
-  ## Report message that lacks sign-off block, or holds it out of shape; its prose may write terms
-  ##   of glossary of its project (#1149).
-  ##   Missing rule line is named, and work still reads from line after context, so table of
-  ##     form before #844 is named for what it lacks.
+  ## Report message that lacks sign-off block, or holds it out of shape.
+  ##   Its prose may write terms of glossary of its project (#1149).
+  ##   Missing rule line is named, and work still reads from line after context.
+  ##     So table of form before #844 is named for what it lacks.
   let
     lines = message.splitLines
     at = message.atSignoff
@@ -2154,16 +2261,21 @@ func count(g: Group): int =
 func findingsGroups(
   message, base: string; merged: openArray[int]; is_window_same: bool
 ): seq[Finding] =
-  ## Report group of base that message drops or shrinks: each one comes back, with as many items,
-  ##   until `main` holds merge of its pull request, or base shows it `closed`.
-  ##   Work outside pull request starts again at each message of Architect, so its group is read
-  ##     only where base sits in window of message; group of pull request is read past it
-  ##     (`D3 a` of #895).
-  ##   Group is matched by number of its pull request and counted, since item may change words
-  ##     (Question 2 of #844); so row moves to no other group. Finding quotes first cell of each
-  ##     row group held, since compaction may have taken them from what delegate sees.
-  ##   Message whose groups do not read, as one lacking part or linking no pull request, gives
-  ##     none, since group it holds would read as dropped; its shape check names what is wrong.
+  ## Report group of base that message drops or shrinks.
+  ##   Each one comes back, with as many items, until one of two things holds:
+  ##     `main` holds merge of its pull request.
+  ##     Base shows it `closed`.
+  ##   Work outside pull request starts again at each message of Architect.
+  ##     So its group is read only where base sits in window of message.
+  ##     Group of pull request is read past it (`D3 a` of #895).
+  ##   Group is matched by number of its pull request and counted.
+  ##     Item may change words (Question 2 of #844).
+  ##     So row moves to no other group.
+  ##   Finding quotes first cell of each row group held.
+  ##     Compaction may have taken them from what delegate sees.
+  ##   Message whose groups do not read, as one lacking part or linking no pull request, gives none.
+  ##     Group it holds would read as dropped.
+  ##     Its shape check names what is wrong.
   let now = message.groupsSignoff
   if now.len == 0 or now.anyIt(it.number < 0): return
   for b in base.groupsSignoff:
@@ -2203,17 +2315,22 @@ func checkSignoffWindow*(
   before: openArray[seq[string]] = [];
   terms: openArray[string] = [],
 ): seq[Finding] =
-  ## Report sign-off that drops or shrinks group of last sign-off that passed: group of pull
-  ##   request whatever Architect wrote since (`D3 a` of #895), and work outside one since last
-  ##   message of Architect alone, so latest sign-off is enough (#844).
+  ## Report sign-off that drops or shrinks group of last sign-off that passed.
+  ##   Group of pull request counts whatever Architect wrote since (`D3 a` of #895).
+  ##   Work outside one counts since last message of Architect alone.
+  ##   So latest sign-off is enough (#844).
   ##   `earlier` holds sign-offs of this window, and `before` those of each window before it,
-  ##     oldest first. Earlier sign-off passed where its block keeps its shape, and its groups
-  ##     keep those of one that passed before it by same rule; replay of those verdicts over each
-  ##     window finds base, and no field of harness is read.
+  ##       oldest first.
+  ##   Earlier sign-off passed where two things hold:
+  ##     Its block keeps its shape.
+  ##     Its groups keep those of one that passed before it by same rule.
+  ##   Replay of those verdicts over each window finds base, and no field of harness is read.
   ##   Merge shows in first-parent subject of `main` that koch hands in, at no cost to shared
-  ##     allowance; close shows on GitHub alone, so its group shows `closed` once, then drops.
-  ##   Cost: verdict of block alone is replayed, so sign-off refused only for bare number or
-  ##     reference serves as base, as its rows stand whole.
+  ##       allowance.
+  ##   Close shows on GitHub alone, so its group shows `closed` once, then drops.
+  ##   Cost: verdict of block alone is replayed.
+  ##     So sign-off refused only for bare number or reference serves as base, as its rows stand
+  ##         whole.
   let merged = subjects.numbersMerged
   var
     base = ""
@@ -2244,8 +2361,9 @@ func linksOut(line: string, labels: openArray[string]): string =
 
 
 func numbersAt(text: string): seq[(int, string)] =
-  ## Read each `#N` of text with its index. `#` after word character, `&` or `/` opens no
-  ##   number: `&#N;` is character reference, `x#N` fragment or name in other repository.
+  ## Read each `#N` of text with its index.
+  ##   `#` after word character, `&` or `/` opens no number.
+  ##     `&#N;` is character reference, `x#N` fragment or name in other repository.
   var i = 0
   while i < text.len:
     let is_number = text[i] == '#' and i + 1 < text.len and text[i + 1] in Digits and
@@ -2264,8 +2382,10 @@ func checkNumbersBare*(message: string): seq[Finding] =
   ##   contract). First mention is link, as `[the ledger fix (#456)](url)`, and after it `#456`
   ##   alone names same item, as Claude Code links it. Row of table names its item in its own
   ##   cells, so number in row is first mention as well.
-  ##   Code and links are skipped; definition line `[label]: url` is link too, as is `[label]`
-  ##     it defines (`checkLinksReference` reports both). Each number reports once.
+  ##   Code and links are skipped.
+  ##   Definition line `[label]: url` is link too, as is `[label]` it defines.
+  ##     `checkLinksReference` reports both.
+  ##   Each number reports once.
   let lines = message.fencedOut.splitLines
   var
     labels: seq[string]
@@ -2299,9 +2419,11 @@ func checkNumbersBare*(message: string): seq[Finding] =
 
 
 func checkLinksReference*(message: string): seq[Finding] =
-  ## Report link message gives by reference (GUIDE.md, Output contract): Claude Code shows
-  ##   `[text][label]` as raw text where definition `[label]: url` stands below it, so each link
-  ##   is written inline. One finding names first label defined; code is skipped.
+  ## Report link message gives by reference (GUIDE.md, Output contract).
+  ##   Claude Code shows `[text][label]` as raw text where definition `[label]: url` stands
+  ##       below it.
+  ##     So each link is written inline.
+  ##   One finding names first label defined; code is skipped.
   for line in message.fencedOut.splitLines:
     let label = line.labelDefined
     if label.len > 0:
@@ -2316,15 +2438,18 @@ func checkLinksReference*(message: string): seq[Finding] =
 
 
 func checkReferencesBare*(message: string): seq[Finding] =
-  ## Report each charter reference of message that stands with no description (GUIDE.md, Output
-  ##   contract): article `X.9`, after `Article ` or not, or `duty 3`, capital at sentence start.
-  ##   Reference passes inside parentheses where word holding letter stands before opening one,
-  ##     on same line, as rule's own examples cite it: `expression spacing (X.9)`. So
-  ##     `(X.2, X.9)` after text passes whole, and line or bullet opening with `(` fails.
+  ## Report each charter reference of message with no description (GUIDE.md, Output contract).
+  ##   Reference is article `X.9`, after `Article ` or not, or `duty 3`, capital at sentence start.
+  ##   Reference passes inside parentheses where word holding letter stands before opening one.
+  ##     Word stands on same line.
+  ##     Rule's own examples cite it so: `expression spacing (X.9)`.
+  ##     So `(X.2, X.9)` after text passes whole, and line or bullet opening with `(` fails.
   ##   Description is given once: reference that message described before passes bare.
-  ##   Code and links are skipped as `checkNumbersBare` skips them. Reference opens after no word
-  ##     character, `.`, `/` or `-`, and closes before no word character and no `.` with digit,
-  ##     so `2.2.12`, `D2`, `§5`, `MIX.3` and `IX.2.1` cite none. Each reference reports once.
+  ##   Code and links are skipped as `checkNumbersBare` skips them.
+  ##   Reference opens after no word character, `.`, `/` or `-`.
+  ##   It closes before no word character and no `.` with digit.
+  ##     So `2.2.12`, `D2`, `§5`, `MIX.3` and `IX.2.1` cite none.
+  ##   Each reference reports once.
 
   func referenceEnd(text: string, at: int): int =
     ## Read index past reference opening at `at` of text; `at` itself where none opens there.
@@ -2342,8 +2467,9 @@ func checkReferencesBare*(message: string): seq[Finding] =
     if i == digits or is_longer: at else: i
 
   func isDescribed(line, text: string; at, after: int): bool =
-    ## Decide whether span `at ..< after` of line stands inside parentheses, with word holding
-    ##   letter before opening one; `text` is line with code and links blanked, same length.
+    ## Decide whether span `at ..< after` of line stands inside parentheses.
+    ##   They count only with word holding letter before opening one.
+    ##   `text` is line with code and links blanked, same length.
     var
       depth = 0
       open = -1
@@ -2402,11 +2528,12 @@ func checkReferencesBare*(message: string): seq[Finding] =
 func checkEndTurn*(
   message, branch: string; is_writing: bool; terms: openArray[string] = []
 ): seq[Finding] =
-  ## Report end of turn: sign-off out of shape, whatever turn did, and turn that pushed or posted
-  ##   with neither sign-off nor working line.
-  ##   Sign-off can close turn that wrote nothing, so each one takes shape check, as Architect
-  ##     ruled on #844. Working line is last line holding text, with text after label; reader
-  ##     alone judges whether it names what runs and what wakes delegate.
+  ## Report sign-off out of shape at end of turn, whatever turn did.
+  ##   Report too turn that pushed or posted with neither sign-off nor working line.
+  ##   Sign-off can close turn that wrote nothing.
+  ##     So each one takes shape check, as Architect ruled on #844.
+  ##   Working line is last line holding text, with text after label.
+  ##     Reader alone judges whether it names what runs and what wakes delegate.
   if message.isSignoff: return checkSignoff(message, branch, terms)
   if not is_writing: return
   let last = message.strip.splitLines[^1].strip
@@ -2423,8 +2550,8 @@ func checkEndTurn*(
 
 func filtersList(words: openArray[Word]): tuple[labels: seq[string], state: string] =
   ## Read label and state filters of `gh issue list`, from words after `list`.
-  ##   Flag takes value as next word, after `=`, or glued to short form, as `gh` reads it;
-  ##     labels split on comma.
+  ##   Flag takes value as next word, after `=`, or glued to short form, as `gh` reads it.
+  ##   Labels split on comma.
   var i = 0
   while i < words.len:
     var (flag, value) = (words[i].text, "")
@@ -2444,8 +2571,8 @@ func filtersList(words: openArray[Word]): tuple[labels: seq[string], state: stri
 
 func isQueueRead(call: Call, label: string): bool =
   ## Decide whether call lists open issues labelled `label`, or open issues of every label.
-  ##   `mcp__github__list_issues` returns both states where input names none; `gh issue list`
-  ##     and `gh api` list of `issues` return open issues alone where none is named.
+  ##   `mcp__github__list_issues` returns both states where input names none.
+  ##   `gh issue list` and `gh api` list of `issues` return open issues alone where none is named.
   ##   Cost: read through any other tool, as search, or as `gh api` field `-f labels=`, counts
   ##     for nothing.
   if call.name in TOOLS_QUEUE:
@@ -2478,8 +2605,8 @@ func isQueueRead(call: Call, label: string): bool =
 
 
 func roleSignoff(message: string): string =
-  ## Read role string of last sign-off of message: its role line, up to first comma; empty
-  ##   where message holds no sign-off, or block no role line.
+  ## Read role string of last sign-off of message: its role line, up to first comma.
+  ##   Empty where message holds no sign-off, or block no role line.
   let at = message.atSignoff
   if at < 0: return ""
   for line in message.splitLines[at + 1 .. ^1]:
@@ -2491,8 +2618,9 @@ func roleSignoff(message: string): string =
 func checkSignoffRead*(message: string, calls: openArray[Call]): seq[Finding] =
   ## Report sign-off from turn that read no open issue of its role (GUIDE.md, Output contract).
   ##   Request can arrive while delegate works, and reads at start see none of it (#742).
-  ##   Role comes from role line of sign-off; line naming no role string asks nothing here, as
-  ##     `checkSignoff` reads its shape. Coordinator reads label `architect` in its place.
+  ##   Role comes from role line of sign-off.
+  ##   Line naming no role string asks nothing here, as `checkSignoff` reads its shape.
+  ##   Coordinator reads label `architect` in its place.
   ##   Cost: hook sees that read happened, and never that delegate took what it showed.
   let role = message.roleSignoff
   if not role.isStringRole: return
@@ -2509,8 +2637,10 @@ func checkSignoffRead*(message: string, calls: openArray[Call]): seq[Finding] =
 
 
 func prose(cell: string): string =
-  ## Read cell as words reader takes in: code span, link target and bare address blanked, since
-  ##   path or name of file says nothing of message, as `images/plot.html` does not.
+  ## Read cell as words reader takes in.
+  ##   Code span, link target and bare address are blanked.
+  ##     They are blanked since path or name of file says nothing of message, as
+  ##         `images/plot.html` does not.
   result = cell.blankSpansCode
   var at = result.find("](")
   while at >= 0:
@@ -2522,8 +2652,10 @@ func prose(cell: string): string =
 
 
 func isPictureNamed(cell: string): bool =
-  ## Decide whether cell names picture: word of `WORDS_PICTURE`, whole and in any case, that no
-  ##   word of `NEGATIONS` denies, before it in its clause or among `REACH_DENIAL` words after it.
+  ## Decide whether cell names picture.
+  ##   Cell names it by word of `WORDS_PICTURE`, whole and in any case, that no word of
+  ##       `NEGATIONS` denies.
+  ##   Denial stands before it in its clause, or among `REACH_DENIAL` words after it.
   ##   Cost: denial before word reads to end of clause, so `no page but one picture` names none.
   for clause in cell.prose.toLowerAscii.split(MARKS_CLAUSE):
     let words = clause.split(AllChars - Letters).filterIt(it.len > 0)
@@ -2537,11 +2669,11 @@ func isPictureNamed(cell: string): bool =
 
 
 func checkSignoffPicture*(message: string, calls: openArray[Call]): seq[Finding] =
-  ## Report done row of carried rule 4 or 5 that names picture, where turn of sign-off sent no
-  ##   file (`D2 a` on #1196, `D1 b` on #1199).
+  ## Report done row of carried rule 4 or 5 that names picture, where turn of sign-off sent no file.
+  ##   `D2 a` on #1196 and `D1 b` on #1199 rule so.
   ##   Picture goes as file in message that says work is ready (`CONTRIBUTOR.md`, section
-  ##     `Before you open a pull request`); `SendUserFile` sends it, and transcript records each
-  ##     call with its result.
+  ##       `Before you open a pull request`).
+  ##   `SendUserFile` sends it, and transcript records each call with its result.
   ##   Second cell alone reads, since it names what discharged row (carried list).
   ##   ✅ row alone counts. Assumed: ☑️ row sent its picture with sign-off that showed it as ✅.
   ##   Cost: hook sees that file went, and never what it shows, nor that it is image.
@@ -2569,11 +2701,12 @@ func linesRead*(text: string): int =
 func checkRefresh*(
   reads: openArray[Call]; copies: openArray[Copy]; names: openArray[string]
 ): seq[Finding] =
-  ## Report each file of `names` that turn of skill `refresh` reads in no copy whole (GUIDE.md,
-  ##   Output contract): calls of Read that did not fail cover each line of copy, from first.
+  ## Report each file of `names` that turn of skill `refresh` reads in no copy whole.
+  ##   Rule stands in GUIDE.md, Output contract.
+  ##   Copy reads whole where calls of Read that did not fail cover each line of it, from first.
   ##   Call with no offset starts at line 1, and one with no limit reads `LINES_READ` lines.
-  ##   Diff, search and summary are no call of Read, and text `CLAUDE.md` imports is none either,
-  ##     so none of them counts.
+  ##   Diff, search and summary are no call of Read, and text `CLAUDE.md` imports is none either.
+  ##     So none of them counts.
   ##   Cost: hook sees that Read returned lines, and never that delegate took them in.
   for name in names:
     var is_whole = false
@@ -2605,15 +2738,18 @@ func checkRefresh*(
 
 
 func kindNamed*(text: string, kinds: openArray[string]): string =
-  ## Read kind block text names: first word after `**Subagent:**` (7017187857), on first line
-  ##   of block that opens with it, after any indent; empty where no line opens so, or that word
-  ##   is no kind.
-  ##   Label reads in any case, with colon inside or outside bold (7027197745), so
-  ##     `**subagent**:` opens such line; each other form, as `__Subagent:__`, opens none.
-  ##   Word runs to next whitespace. Match drops its case, each mark of `MARKS_KIND` around it,
-  ##     and one final mark of `MARKS_END_KIND` (7022770415, 7027197745), so `**Builder**,` and
-  ##     `builder.` name `builder`; kind read is name its template gives. Each other mark stays,
-  ##     so `builder;` and `builder..` name none.
+  ## Read kind block text names: first word after `**Subagent:**` (7017187857).
+  ##   Word stands on first line of block that opens with it, after any indent.
+  ##   Empty where no line opens so, or that word is no kind.
+  ##   Label reads in any case, with colon inside or outside bold (7027197745).
+  ##     So `**subagent**:` opens such line.
+  ##     Each other form, as `__Subagent:__`, opens none.
+  ##   Word runs to next whitespace.
+  ##   Match drops its case, and each mark of `MARKS_KIND` around it.
+  ##   It drops one final mark of `MARKS_END_KIND` too (7022770415, 7027197745).
+  ##     So `**Builder**,` and `builder.` name `builder`.
+  ##     Kind read is name its template gives.
+  ##   Each other mark stays, so `builder;` and `builder..` name none.
   for line in text.splitLines:
     let
       s = line.strip(trailing = false)
@@ -2634,8 +2770,9 @@ func kindNamed*(text: string, kinds: openArray[string]): string =
 
 
 func turnsBack(subagents: Subagents, turn: int): Slice[int] =
-  ## Read turns that call of turn looks back over: each turn after latest earlier turn holding
-  ##   `Agent` call of any type, up to turn before its own (7014974932).
+  ## Read turns that call of turn looks back over.
+  ##   They are each turn after latest earlier turn holding `Agent` call of any type.
+  ##   They run up to turn before its own (7014974932).
   var before = -1  # Latest turn before `turn` that starts subagent; -1 where none.
   for call in subagents.calls:
     if call.place.turn < turn: before = call.place.turn
@@ -2643,20 +2780,23 @@ func turnsBack(subagents: Subagents, turn: int): Slice[int] =
 
 
 func nearestFirst(subagents: Subagents, blocks: seq[int]): seq[int] =
-  ## Sort indices in `predictions`: block of nearest turn first, and earliest block first inside
-  ##   one turn (7017187857).
+  ## Sort indices in `predictions`: block of nearest turn first.
+  ##   Earliest block comes first inside one turn (7017187857).
   blocks.sortedByIt((-subagents.predictions[it].place.turn, it))
 
 
 func blocksTaken*(subagents: Subagents, kinds: openArray[string]): seq[int] =
   ## Read index in `predictions` of block each call took, by index of call; -1 where none.
-  ##   Block serves later call where no subagent starts between them, whatever count of turns
-  ##     between (7014974932), so call looks back over turns `turnsBack` gives.
-  ##   So block of turn that starts subagent is no evidence (`D2 a` of 6982373798), and nor is
-  ##     block of turn of call, since prediction is last message of turn of its own (6980006567).
-  ##   Block serves only call of kind it names (`kindNamed`), exempt kind too, and call takes
-  ##     free one of nearest of those turns, earliest in that turn (`nearestFirst`, 7017187857);
-  ##     calls of one turn take in their order.
+  ##   Block serves later call where no subagent starts between them.
+  ##     It does so whatever count of turns stands between (7014974932).
+  ##     So call looks back over turns `turnsBack` gives.
+  ##   So block of turn that starts subagent is no evidence (`D2 a` of 6982373798).
+  ##   Nor is block of turn of call, since prediction is last message of turn of its own
+  ##       (6980006567).
+  ##   Block serves only call of kind it names (`kindNamed`), exempt kind too.
+  ##   Call takes free one of nearest of those turns, earliest in that turn (`nearestFirst`,
+  ##       7017187857).
+  ##     Calls of one turn take in their order.
   ##   Call of type no template names is tool use, and takes none.
   result = newSeqWith(subagents.calls.len, -1)
   let named = subagents.predictions.mapIt(it.text.kindNamed(kinds))
@@ -2672,13 +2812,14 @@ func blocksTaken*(subagents: Subagents, kinds: openArray[string]): seq[int] =
 
 func checkPredictions(subagents: Subagents, kinds: openArray[string]): seq[Finding] =
   ## Report each call of current model turn, of kind that is not exempt, that took no block.
-  ##   Missing prediction asks for no block, since block after call is no evidence: reply names
-  ##     it, and reflection counts it as miss, with its cause (6979936148).
-  ##   Block no call took, of turns call looks back over, adds what nearest one names: other
-  ##     kind, or none, since block serves only call of kind it names (7017187857).
-  ##   Block in turn of call adds that block stands in earlier turn, and thinking with no text
-  ##     before call adds that block in thinking reaches neither chat nor hook (`D3 a` of
-  ##     6982373798). Call of earlier turn was held at its own stop.
+  ##   Missing prediction asks for no block, since block after call is no evidence.
+  ##     Reply names it, and reflection counts it as miss, with its cause (6979936148).
+  ##   Block no call took, of turns call looks back over, adds what nearest one names.
+  ##     It names other kind, or none, since block serves only call of kind it names (7017187857).
+  ##   Block in turn of call adds that block stands in earlier turn (`D3 a` of 6982373798).
+  ##   Thinking with no text before call adds that block in thinking reaches neither chat nor hook.
+  ##     `D3 a` of 6982373798 rules so.
+  ##   Call of earlier turn was held at its own stop.
   let
     taken = subagents.blocksTaken(kinds)
     current = subagents.turns - 1
@@ -2758,11 +2899,12 @@ func isItem(line: string): bool =
   ## Decide whether line opens item of list, as Markdown reads it right under claim (choice):
   ##   marker of bullet, or one to `DIGITS_ITEM` digits then `.` or `)`, each then space, tab or
   ##   end of line.
-  ##   From `INDENT_INSIDE` columns of indent, line stands inside bullet of claim, and there only
-  ##     marker or number of value 1, with text after it, breaks paragraph (CommonMark, List
-  ##     items); value reads past leading zeros, so `01.` breaks it as `1.` does.
-  ##   Cost: from six columns, Markdown reads such line as text of claim, yet it opens item here,
-  ##     as bullet at any indent ends claim.
+  ##   From `INDENT_INSIDE` columns of indent, line stands inside bullet of claim.
+  ##     There only marker or number of value 1, with text after it, breaks paragraph.
+  ##     CommonMark, List items, gives that rule.
+  ##     Value reads past leading zeros, so `01.` breaks it as `1.` does.
+  ##   Cost: from six columns, Markdown reads such line as text of claim, yet it opens item here.
+  ##     It does so as bullet at any indent ends claim.
   var
     column = 0  # Column of first character after indent; tab reaches next stop.
     i = 0
@@ -2781,9 +2923,10 @@ func isItem(line: string): bool =
 
 
 func isPercentage(text: string, at: int): bool =
-  ## Decide whether percentage in brackets opens at `at` of text: space, `(`, digits, then point
-  ##   and digits where it has decimal part, as `(62.5%)`, then `%)`. Ruling 7016134603 ends
-  ##   claim at its percentage, and digits alone would narrow it.
+  ## Decide whether percentage in brackets opens at `at` of text.
+  ##   Form is space, `(`, digits, then point and digits where it has decimal part, as `(62.5%)`,
+  ##       then `%)`.
+  ##   Ruling 7016134603 ends claim at its percentage, and digits alone would narrow it.
   if not text.continuesWith(" (", at): return false
   var i = at + 2
   while i < text.len and text[i] in Digits: inc i
@@ -2795,10 +2938,12 @@ func isPercentage(text: string, at: int): bool =
 
 
 func labelClaim(claim: string): string =
-  ## Read label that opens claim, with its closing: run with no space whose first character is
-  ##   capital letter, as `Judgement: `, `Q1: ` or `Follow-up: `, plain or in form of bold of
-  ##   `FORMS_LABEL`, as `**Judgement:** ` (7022872980) or `__Judgement:__ ` (7027197745);
-  ##   empty where claim opens with none.
+  ## Read label that opens claim, with its closing.
+  ##   Label is run with no space whose first character is capital letter.
+  ##     E.g. `Judgement: `, `Q1: ` or `Follow-up: `.
+  ##   It stands plain or in form of bold of `FORMS_LABEL`.
+  ##     E.g. `**Judgement:** ` (7022872980) or `__Judgement:__ ` (7027197745).
+  ##   Empty where claim opens with none.
   ##   Run ends at first closing of its form after its capital; capital is `A` to `Z` alone.
   for (opening, closing) in FORMS_LABEL:
     let start = opening.len  # First character of run.
@@ -2810,8 +2955,10 @@ func labelClaim(claim: string): string =
 
 
 func findCriterion(lower: string): int =
-  ## Read first place of resolution criterion in text in lower case: `OPENING_CRITERION`, up to
-  ##   `EMPHASIS_CRITERION` marks of emphasis, then `WORDS_CRITERION`; -1 where text holds none.
+  ## Read first place of resolution criterion in text in lower case.
+  ##   Criterion is `OPENING_CRITERION`, up to `EMPHASIS_CRITERION` marks of emphasis, then
+  ##       `WORDS_CRITERION`.
+  ##   Place is -1 where text holds none.
   var at = lower.find(OPENING_CRITERION)
   while at >= 0:
     let start = at + OPENING_CRITERION.len  # First character after full stop and space.
@@ -2824,14 +2971,16 @@ func findCriterion(lower: string): int =
 
 func stopClaim(text: string): int =
   ## Read where claim of collapsed bullet text ends, from first of its marks.
-  ##   Claim whose percentiles come first ends at them, and no percentage in brackets ends it,
-  ##     since percentiles state its confidence (7023048202).
-  ##   Other claim runs up to its confidence: last percentage in brackets before its resolution
-  ##     criterion, or before its end; percentage before confidence stays in claim (7018501890).
-  ##     With no percentage there, claim runs up to criterion (7016134603); with neither, it ends
-  ##     before one final full stop of its bullet (7017902016).
-  ##   Criterion is read in text in lower case (`findCriterion`), whose places are those of text,
-  ##     since case of ASCII letter keeps its length.
+  ##   Claim whose percentiles come first ends at them, and no percentage in brackets ends it.
+  ##     Percentiles state its confidence (7023048202).
+  ##   Other claim runs up to its confidence.
+  ##     Confidence is last percentage in brackets before its resolution criterion, or before its
+  ##         end.
+  ##     Percentage before confidence stays in claim (7018501890).
+  ##     With no percentage there, claim runs up to criterion (7016134603).
+  ##     With neither, it ends before one final full stop of its bullet (7017902016).
+  ##   Criterion is read in text in lower case (`findCriterion`), whose places are those of text.
+  ##     Case of ASCII letter keeps its length.
   var ranged = -1  # First place of percentiles; -1 where none.
   for mark in MARKS_PERCENTILES:
     let at = text.find(mark)
@@ -2846,10 +2995,11 @@ func stopClaim(text: string): int =
 
 func bulletsClaim(text: string): seq[string] =
   ## Read text of each bullet of block text that can hold claim, collapsed.
-  ##   Such bullet has no indent, and runs to next blank line, next line opening bullet at any
-  ##     indent, next line opening other item (`isItem`, choice), or end of block; each run of
-  ##     whitespace reads as one space (7016134603), and `\|` reads as `|`, as cell reads it
-  ##     (7022872980).
+  ##   Such bullet has no indent, and runs to first of these:
+  ##     Next blank line, or next line opening bullet at any indent.
+  ##     Next line opening other item (`isItem`, choice), or end of block.
+  ##   Each run of whitespace reads as one space (7016134603).
+  ##   `\|` reads as `|`, as cell reads it (7022872980).
   var is_open = false  # Line continues last bullet: no blank line or item since it opened.
   for line in text.splitLines:
     if line.isBullet and line[0] in MARKERS_BULLET:
@@ -2861,20 +3011,22 @@ func bulletsClaim(text: string): seq[string] =
 
 
 func confidenceBullet(bullet: string): string =
-  ## Read confidence of collapsed bullet text, as `40%`: percentage in brackets where its claim
-  ##   stops (`stopClaim`); empty for number, whose percentiles state 90%, or bullet with none.
+  ## Read confidence of collapsed bullet text, as `40%`.
+  ##   It is percentage in brackets where its claim stops (`stopClaim`).
+  ##   Empty for number, whose percentiles state 90%, or bullet with none.
   let stop = bullet.stopClaim
   if not bullet.isPercentage(stop): return
   bullet[stop + 2 .. bullet.find("%)", stop)]
 
 
 func forecastsBullets(text: string): seq[Forecast] =
-  ## Read claim of each bullet of block text, as block before its tables writes it, by position
-  ##   from 1 of its bullet, with its label and without it, as reflection may quote it.
-  ##   Claim is text of bullet `bulletsClaim` reads, up to where `stopClaim` reads: its
-  ##     percentiles, its confidence, its resolution criterion, or final full stop of bullet.
-  ##   Label opens claim, as `labelClaim` reads it; `: ` inside sentence opens none, so such
-  ##     claim reads whole (7018501890).
+  ## Read claim of each bullet of block text, as block before its tables writes it.
+  ##   Each is keyed by position from 1 of its bullet.
+  ##   Claim comes with its label and without it, as reflection may quote it.
+  ##   Claim is text of bullet `bulletsClaim` reads, up to where `stopClaim` reads:
+  ##     Its percentiles, its confidence, its resolution criterion, or final full stop of bullet.
+  ##   Label opens claim, as `labelClaim` reads it.
+  ##     `: ` inside sentence opens none, so such claim reads whole (7018501890).
   ##   Claim is number where its percentiles end it, as `stopClaim` reads them (7023048202).
   for k, bullet in text.bulletsClaim:
     let
@@ -2889,8 +3041,8 @@ func forecastsBullets(text: string): seq[Forecast] =
 
 
 func unitText*(text: string): UnitNumber =
-  ## Read unit that text of number of bullet names, as GUIDE.md asked before tables: label
-  ##   `Count:`, else word `tokens`, `cost` or `time` that opens text, past its label;
+  ## Read unit that text of number of bullet names, as GUIDE.md asked before tables.
+  ##   Unit is label `Count:`, else word `tokens`, `cost` or `time` that opens text, past its label.
   ##   `UnitNumber.Unspecified` where none does, so `Cost: $0.80` names none.
   ##   Row written before `Number` held unit takes its unit here too, as scorer reads it.
   let
@@ -2904,8 +3056,9 @@ func unitText*(text: string): UnitNumber =
 
 
 func tablesMarkdown(text: string): seq[TableMarkdown] =
-  ## Read each pipe table of text, in order: run of lines opening with `|`, header first, and
-  ##   rule under header dropped; text is fenced out already, and line above table reads as none.
+  ## Read each pipe table of text, in order.
+  ##   Table is run of lines opening with `|`, header first, and rule under header dropped.
+  ##   Text is fenced out already, and line above table reads as none.
   let lines = text.splitLines
   var i = 0
   while i < lines.len:
@@ -2920,22 +3073,23 @@ func tablesMarkdown(text: string): seq[TableMarkdown] =
 
 
 func cellAt(row: openArray[string], column: int): string =
-  ## Read cell of row under column, collapsed; empty where header lacks column, as `find` gives
-  ##   -1, or row is short.
+  ## Read cell of row under column, collapsed.
+  ##   Empty where header lacks column, as `find` gives -1, or row is short.
   if column >= 0 and column < row.len: row[column].collapsed else: ""
 
 
 func numberCell(cell: string): Option[int] =
-  ## Read whole number from 1 that cell holds alone, in at most `DIGITS_NUMBER` digits; none
-  ##   otherwise, so `#1`, `1.` and `0` name no claim.
+  ## Read whole number from 1 that cell holds alone, in at most `DIGITS_NUMBER` digits.
+  ##   None otherwise, so `#1`, `1.` and `0` name no claim.
   if cell.len == 0 or cell.len > DIGITS_NUMBER or not cell.allCharsInSet(Digits): return
   let number = cell.parseInt
   if number >= 1: some(number) else: none(int)
 
 
 func percentageCell(cell: string): Option[float] =
-  ## Read confidence that cell holds alone, as fraction: digits, point and digits where it has
-  ##   decimal part, then `%`, as `70%` or `62.5%`; none otherwise.
+  ## Read confidence that cell holds alone, as fraction.
+  ##   Form is digits, point and digits where it has decimal part, then `%`, as `70%` or `62.5%`.
+  ##   None otherwise.
   var i = 0
   while i < cell.len and cell[i] in Digits: inc i
   if i == 0: return
@@ -2947,20 +3101,30 @@ func percentageCell(cell: string): Option[float] =
 
 
 func valueAt*(text: string, at = 0, groups = MARKS_GROUP): Option[Value] =
-  ## Read value that opens at `at` of text, as cell of estimate writes it (7194411522): `$` of
-  ##   cost, digits with each group of three after one mark of `groups`, comma or one space, and
-  ##   decimal part, scale glued, as `k` or `M`, or after one space (`WORDS_SCALE`), then one
-  ##   space and `s`, `min` or `h` of time (`UNITS_TIME`); none where no digit opens it after any
-  ##   `$`, both marks of cost and time stand, `m` follows space, or letter, digit, or mark and
-  ##   digit follow it, so glued mark of time, as `12m`, gives none (D2 b on #1090).
-  ##   Mark other than space glued between value and digit makes none (choice): group of other
-  ##     mark, as in `39 100,000`, `1.234.567`, `170_000` or `170'000`, decimal comma, as in
-  ##     `1,5 h`, or time of clock, as in `15:30`, would read part of value.
-  ##   Scale moves point in digits before they parse, so `39.1M` reads 39,100,000 exactly, as
-  ##     `39,100,000`, `39.1 M` and `39 100 000` do; time reads in minutes, since range of time is
-  ##     in minutes.
-  ##   Space before scale and between groups reads (choice): result that hook refuses keeps row of
-  ##     its first write with no outcome, which result written again never replaces.
+  ## Read value that opens at `at` of text, as cell of estimate writes it (7194411522).
+  ##   Value holds:
+  ##     `$` of cost.
+  ##     Digits with each group of three after one mark of `groups`, comma or one space.
+  ##     Decimal part.
+  ##     Scale glued, as `k` or `M`, or after one space (`WORDS_SCALE`).
+  ##     Then one space and `s`, `min` or `h` of time (`UNITS_TIME`).
+  ##   None in each of these cases:
+  ##     No digit opens it after any `$`.
+  ##     Both marks of cost and time stand.
+  ##     `m` follows space.
+  ##     Letter, digit, or mark and digit follow it.
+  ##       So glued mark of time, as `12m`, gives none (D2 b on #1090).
+  ##   Mark other than space glued between value and digit makes none (choice).
+  ##     Each of these would read part of value:
+  ##       Group of other mark, as in `39 100,000`, `1.234.567`, `170_000` or `170'000`.
+  ##       Decimal comma, as in `1,5 h`.
+  ##       Time of clock, as in `15:30`.
+  ##   Scale moves point in digits before they parse.
+  ##     So `39.1M` reads 39,100,000 exactly, as `39,100,000`, `39.1 M` and `39 100 000` do.
+  ##   Time reads in minutes, since range of time is in minutes.
+  ##   Space before scale and between groups reads (choice).
+  ##     Result that hook refuses keeps row of its first write with no outcome.
+  ##     Result written again never replaces that row.
   var
     i = at
     unit = UnitNumber.Unspecified
@@ -3029,16 +3193,18 @@ func valueAt*(text: string, at = 0, groups = MARKS_GROUP): Option[Value] =
 
 
 func isCount(value: Value): bool =
-  ## Decide whether value may be count, as of tokens: bare, with decimal point only where scale
-  ##   moves it, so `170.000`, which may group digits of 170,000, is none (choice), and `39.1k`
-  ##   reads.
+  ## Decide whether value may be count, as of tokens.
+  ##   Count is bare, with decimal point only where scale moves it.
+  ##   So `170.000`, which may group digits of 170,000, is none (choice), and `39.1k` reads.
   value.unit == UnitNumber.Unspecified and (not value.has_point or value.is_scaled)
 
 
 func unitEstimate(text: string, values: openArray[Value]): Option[UnitNumber] =
-  ## Read unit of estimate of text whose cells give values (7194411522): unit of their marks
-  ##   where each gives same, `Tokens` where each is bare and text holds word `tokens` in any
-  ##   case, `Count` where each is bare and it holds none; none where marks differ.
+  ## Read unit of estimate of text whose cells give values (7194411522).
+  ##   Unit is unit of their marks where each gives same.
+  ##   `Tokens` where each is bare and text holds word `tokens` in any case.
+  ##   `Count` where each is bare and it holds none.
+  ##   None where marks differ.
   if values.anyIt(it.unit != values[0].unit): return
   if values[0].unit != UnitNumber.Unspecified: return some(values[0].unit)
   let lower = text.toLowerAscii
@@ -3053,9 +3219,9 @@ func unitEstimate(text: string, values: openArray[Value]): Option[UnitNumber] =
 
 
 func estimateCells(text: string, cells: array[3, string]): Option[Estimate] =
-  ## Read estimate of text from cells of its 5th, 50th and 95th percentiles: each one whole value
-  ##   (`valueAt`), of one unit (`unitEstimate`), each above one before; none otherwise, since
-  ##   number whose percentiles do not rise takes no score.
+  ## Read estimate of text from cells of its 5th, 50th and 95th percentiles.
+  ##   Each is one whole value (`valueAt`), of one unit (`unitEstimate`), each above one before.
+  ##   None otherwise, since number whose percentiles do not rise takes no score.
   var values: seq[Value]
   for cell in cells:
     let value = cell.valueAt
@@ -3075,25 +3241,27 @@ func isNearly(amount, expected: float): bool =
 
 
 func isAmount(value: Value, amount: float, unit: UnitNumber): bool =
-  ## Decide whether value is amount in unit of estimate: with mark of cost or of time where unit
-  ##   takes one, and bare for tokens and count.
+  ## Decide whether value is amount in unit of estimate.
+  ##   It holds mark of cost or of time where unit takes one, and stands bare for tokens and count.
   let marked = (if unit in {UnitNumber.Tokens, UnitNumber.Count}: UnitNumber.Unspecified
     else: unit)
   value.unit == marked and value.amount.isNearly(amount)
 
 
 func isValueOpening(text: string, at: int): bool =
-  ## Decide whether value can open at index of text: no letter, digit or mark of value stands
-  ##   before it, so `5` inside `25 min` or `a5` opens none.
+  ## Decide whether value can open at index of text.
+  ##   It can where no letter, digit or mark of value stands before it.
+  ##     So `5` inside `25 min` or `a5` opens none.
   at == 0 or text[at - 1] notin Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}
 
 
 func isRanging(text: string, estimate: Estimate): bool =
   ## Decide whether text names 5th and 95th percentiles of estimate as range (`D1 a` of #1175):
-  ##   value that opens after no letter, digit or mark of value, then `WORD_RANGE`, then value,
-  ##   each as cell reads it (`valueAt`), and each equal to its cell in its unit (`isAmount`).
-  ##   First value may stand bare and take mark of second, symbol of time too, as in
-  ##     `5 to 30 min` or `0.40 to $2.00`; second takes its own, as text names unit once (choice).
+  ##   Value that opens after no letter, digit or mark of value, then `WORD_RANGE`, then value.
+  ##   Each reads as cell reads it (`valueAt`), and each equals its cell in its unit (`isAmount`).
+  ##   First value may stand bare and take mark of second, symbol of time too.
+  ##     E.g. `5 to 30 min` or `0.40 to $2.00`.
+  ##   Second takes its own, as text names unit once (choice).
   ##   Text that names its 50th too passes, as check reads range alone (choice).
   for at in 0 ..< text.len:
     if text[at] notin Digits + {MARK_COST} or not text.isValueOpening(at): continue
@@ -3117,11 +3285,12 @@ func isRanging(text: string, estimate: Estimate): bool =
 
 
 func isRunOn(text: string, at: int): bool =
-  ## Decide whether value that ends at `at` of text runs on past whitespace, ASCII or Unicode, or
-  ##   rune of `RUNES_WIDTH_ZERO`, into digit, word of one letter, word of `WORDS_TIME`, or word
-  ##   of `WORDS_SCALE` in any case: group, scale or mark of time that value cannot read there, as
-  ##   in `39 1`, `39.1 K`, `1.5 m`, or `39.1 M` after no-break space, which value reads as no
-  ##   space (choice).
+  ## Decide whether value that ends at `at` of text runs on.
+  ##   It runs on past whitespace, ASCII or Unicode, or rune of `RUNES_WIDTH_ZERO`, into one of:
+  ##     Digit, word of one letter, word of `WORDS_TIME`, or word of `WORDS_SCALE` in any case.
+  ##   That is group, scale or mark of time that value cannot read there.
+  ##     E.g. `39 1`, `39.1 K`, `1.5 m`, or `39.1 M` after no-break space.
+  ##     Value reads no-break space as no space (choice).
   var i = at
   while i < text.len and (text.runeAt(i).isWhiteSpace or text.runeAt(i) in RUNES_WIDTH_ZERO):
     i += text.runeLenAt(i)
@@ -3134,12 +3303,14 @@ func isRunOn(text: string, at: int): bool =
 
 
 func outcomeResult*(cell: string, unit: UnitNumber, as_bare = false): Option[float] =
-  ## Read outcome that opens cell under `Result` of number of unit: amount of value at its start
-  ##   (`valueAt`) whose marks give unit, bare for `Tokens` and `Count`; none otherwise, so
-  ##   `15, inside` gives no minutes of estimate, and `$1.10` no count.
-  ##   Where `as_bare`, as number of bullets writes its percentiles bare, bare value with no scale
-  ##     reads in unit too, and value of any mark reads for `Unspecified`, whose number takes no
-  ##     score; so `15 M` gives no minutes, as `M` is million.
+  ## Read outcome that opens cell under `Result` of number of unit.
+  ##   Outcome is amount of value at its start (`valueAt`) whose marks give unit.
+  ##   It stands bare for `Tokens` and `Count`.
+  ##   None otherwise, so `15, inside` gives no minutes of estimate, and `$1.10` no count.
+  ##   Where `as_bare`, as number of bullets writes its percentiles bare:
+  ##     Bare value with no scale reads in unit too.
+  ##     Value of any mark reads for `Unspecified`, whose number takes no score.
+  ##   So `15 M` gives no minutes, as `M` is million.
   ##   Value that runs on past space (`isRunOn`) gives none, so `1.5 m` gives no 1.5 minutes.
   ##   Tokens and count read only value that may be count (`isCount`), so `170.000` gives none.
   let value = cell.valueAt
@@ -3156,8 +3327,9 @@ func outcomeResult*(cell: string, unit: UnitNumber, as_bare = false): Option[flo
 
 
 func arrowResult(cell: string): string =
-  ## Read arrow that follows value opening cell under `Result`, after any space: `ARROW_ABOVE`,
-  ##   `ARROW_BELOW`, or empty where none follows, as in `170k` or `$2.60, above`.
+  ## Read arrow that follows value opening cell under `Result`, after any space.
+  ##   Arrow is `ARROW_ABOVE` or `ARROW_BELOW`.
+  ##   Empty where none follows, as in `170k` or `$2.60, above`.
   let value = cell.valueAt
   if value.isNone: return
   var i = value.get.stop
@@ -3168,11 +3340,13 @@ func arrowResult(cell: string): string =
 
 func isSided(row: RowReflection, outcome: float, estimate: Estimate): bool =
   ## Decide whether state and arrow of result of estimate fit side of its outcome (`D2 b` of #1175):
-  ##   hit with no arrow in cell where outcome lies from 5th to 95th percentile, each bound inside
-  ##   as GUIDE.md counts it; else miss whose value `ARROW_ABOVE` follows above 95th, or
-  ##   `ARROW_BELOW` below 5th (`arrowResult`), with no other arrow in cell.
-  ##   State is held too, as GUIDE.md marks hit where result falls between bounds (choice): miss
-  ##     inside range takes finding, since no arrow fits it.
+  ##   Hit with no arrow in cell where outcome lies from 5th to 95th percentile.
+  ##     Each bound counts inside, as GUIDE.md counts it.
+  ##   Else miss whose value `ARROW_ABOVE` follows above 95th, or `ARROW_BELOW` below 5th
+  ##       (`arrowResult`).
+  ##     Cell then holds no other arrow.
+  ##   State is held too, as GUIDE.md marks hit where result falls between bounds (choice).
+  ##     Miss inside range takes finding, since no arrow fits it.
   ##   Word after value, as `inside`, passes, as ruling names arrows alone (choice).
   let
     side = (if outcome > estimate.high and not outcome.isNearly(estimate.high): ARROW_ABOVE
@@ -3184,39 +3358,46 @@ func isSided(row: RowReflection, outcome: float, estimate: Estimate): bool =
 
 
 func isFigureAt(line: string, at: int): bool =
-  ## Decide whether figure of line of reflection may open at `at`: space, or start of line, before
-  ##   it, and no digit before that space, so no mark of emphasis or code, and no number before it
-  ##   that group after space would join, as `round 2 170 000`.
+  ## Decide whether figure of line of reflection may open at `at`.
+  ##   Space, or start of line, stands before it, and no digit stands before that space.
+  ##   So no mark of emphasis or code stands before it.
+  ##   No number stands before it that group after space would join, as `round 2 170 000`.
   if at == 0: return true
   let (rune, size) = line.lastRune(at - 1)
   rune.isWhiteSpace and (at - size == 0 or line[at - size - 1] notin Digits)
 
 
 func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
-  ## Read tokens and cost of first line of text that opens with one of labels, in any case, each
-  ##   value as cell reads it (`valueAt`), with groups after comma alone, and above zero.
-  ##   Line runs on over each line after it until it ends with full stop, up to blank line, line
-  ##     that opens with label in bold, as `**Critic:**`, or with label of claim (`labelClaim`),
-  ##     or line that opens other block (`isBlockStart`), so line that wraps gives its figures,
-  ##     and line of critic, sentence, bullet or table after it none (choice).
+  ## Read tokens and cost of first line of text that opens with one of labels, in any case.
+  ##   Each value reads as cell reads it (`valueAt`), with groups after comma alone, and above zero.
+  ##   Line runs on over each line after it until it ends with full stop.
+  ##   It runs up to:
+  ##     Blank line.
+  ##     Line that opens with label in bold, as `**Critic:**`.
+  ##     Line that opens with label of claim (`labelClaim`).
+  ##     Line that opens other block (`isBlockStart`).
+  ##   So line that wraps gives its figures.
+  ##   Line of critic, sentence, bullet or table after it gives none (choice).
   ##   Cost: line with no full stop runs on into plain sentence under it with no blank line.
-  ##   Tokens are whole value of count (`isCount`) that opens after space (`isFigureAt`) and ends
-  ##     right before ` tokens`, so `39.1M tokens` and `39100k tokens` read 39,100,000, and
-  ##     `170.000 tokens` none.
-  ##   Cost is value at `$` that opens after space, which no mark of `MARKS_KIND` and nothing value
-  ##     cannot read follows (`isRunOn`).
-  ##   Line gives one of each, so it gives none where two values end before ` tokens`, or two
-  ##     `$` open after space, as `at $3.00 per 1M tokens, 170,000 tokens and $1.10` (choice);
+  ##   Tokens are whole value of count (`isCount`) that opens after space (`isFigureAt`).
+  ##     It ends right before ` tokens`.
+  ##     So `39.1M tokens` and `39100k tokens` read 39,100,000, and `170.000 tokens` none.
+  ##   Cost is value at `$` that opens after space.
+  ##     No mark of `MARKS_KIND`, and nothing value cannot read, follows it (`isRunOn`).
+  ##   Line gives one of each (choice).
+  ##     So it gives none where two values end before ` tokens`, or two `$` open after space.
+  ##       E.g. `at $3.00 per 1M tokens, 170,000 tokens and $1.10`.
   ##     `$` in code, or ` tokens` with no value before it, counts none.
-  ##   Space parts words of line, so it reads no group after space, and value after digit and
-  ##     space is none: `round 2 170 000 tokens` gives none, where it would read 2,170,000 or
-  ##     170,000 (choice). Mark of emphasis or code around figure makes none, as no cell reads
-  ##     value inside them.
+  ##   Space parts words of line, so it reads no group after space.
+  ##     Value after digit and space is none (choice).
+  ##     So `round 2 170 000 tokens` gives none, where it would read 2,170,000 or 170,000.
+  ##   Mark of emphasis or code around figure makes none, as no cell reads value inside them.
   ##   Cost: word between value and ` tokens`, as `170,000 cached tokens`, gives none.
 
   func isLabelBold(line: string): bool =
-    ## Decide whether line opens with label in bold: run in bold that colon or full stop closes, or
-    ##   that colon follows, as `**Critic:**`, `**Critic**:` or `**Judgements.**`.
+    ## Decide whether line opens with label in bold.
+    ##   Label is run in bold that colon or full stop closes, or that colon follows.
+    ##     E.g. `**Critic:**`, `**Critic**:` or `**Judgements.**`.
     let s = line.strip(trailing = false)
     if not s.startsWith(BOLD): return false
     let close = s.find(BOLD, BOLD.len)  # Mark that closes bold run; -1 where none.
@@ -3224,9 +3405,12 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
         (s[close - 1] in {':', FULL_STOP} or s.continuesWith(":", close + BOLD.len))
 
   func isBlockStart(line: string): bool =
-    ## Decide whether line opens block that ends paragraph above it: item of list (`isItem`), row
-    ##   of table, quote, heading, as `#` run of one to six then space, block of HTML, as `<`, or
-    ##   break, as three or more of one of `*`, `-` or `_`, spaces between.
+    ## Decide whether line opens block that ends paragraph above it.
+    ##   Such block is one of these:
+    ##     Item of list (`isItem`), row of table, or quote.
+    ##     Heading, as `#` run of one to six then space.
+    ##     Block of HTML, as `<`.
+    ##     Break, as three or more of one of `*`, `-` or `_`, spaces between.
     let
       s = line.strip(trailing = false)
       marks = s.strip.replace(" ", "")  # Line with no space, for break.
@@ -3273,10 +3457,13 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
 
 
 func outcomeBullets*(quoted, cell: string): Option[float] =
-  ## Read outcome of number of bullets whose text row quotes, from its cell under `Result`: value
-  ##   that opens cell, bare in unit text names (`unitText`), as its percentiles stand bare, or
-  ##   marked in it (`outcomeResult`); none where label, marker or word opens cell, as `r01: $0.16`
-  ##   or `✅ 170,000`, since no rule tells such text from value (choice); hook refuses that none.
+  ## Read outcome of number of bullets whose text row quotes, from its cell under `Result`.
+  ##   Outcome is value that opens cell.
+  ##     It stands bare in unit text names (`unitText`), as its percentiles stand bare.
+  ##     Or it stands marked in that unit (`outcomeResult`).
+  ##   None where label, marker or word opens cell, as `r01: $0.16` or `✅ 170,000`.
+  ##     No rule tells such text from value (choice).
+  ##     Hook refuses that none.
   cell.outcomeResult(quoted.unitText, as_bare = true)
 
 
@@ -3286,18 +3473,18 @@ func isHolding(header, columns: openArray[string]): bool =
 
 
 func isClaims(header, naming: openArray[string]): bool =
-  ## Decide whether header is of table of claims: it holds column of naming, as
-  ##   `COLUMNS_NAMING_BLOCK` or `COLUMNS_NAMING_REFLECTION`.
+  ## Decide whether header is of table of claims.
+  ##   It holds column of naming, as `COLUMNS_NAMING_BLOCK` or `COLUMNS_NAMING_REFLECTION`.
   naming.anyIt(it in header)
 
 
 func rowsClaim(text: string): seq[RowClaim] =
-  ## Read each row of each table of judgements or estimates of block text, in order: table whose
-  ##   header holds each column of `COLUMNS_JUDGEMENTS` or of `COLUMNS_ESTIMATES`, in any order
-  ##   (7200557915). Bold label and sentence above table read as none, as each line that opens no
-  ##   table does.
-  ##   Table whose header holds both reads as judgements; table that holds part of form reads as
-  ##     none, which `findingsPrediction` refuses.
+  ## Read each row of each table of judgements or estimates of block text, in order.
+  ##   Its header holds each column of `COLUMNS_JUDGEMENTS` or of `COLUMNS_ESTIMATES`, in any
+  ##       order (7200557915).
+  ##   Bold label and sentence above table read as none, as each line that opens no table does.
+  ##   Table whose header holds both reads as judgements.
+  ##   Table that holds part of form reads as none, which `findingsPrediction` refuses.
   for table in text.tablesMarkdown:
     let is_estimate = not table.header.isHolding(COLUMNS_JUDGEMENTS)
     if is_estimate and not table.header.isHolding(COLUMNS_ESTIMATES): continue
@@ -3315,9 +3502,9 @@ func rowsClaim(text: string): seq[RowClaim] =
 
 
 func criteriaBlock(text: string): seq[tuple[cell: string, number: Option[int], criterion: string]] =
-  ## Read cell under `#`, number and criterion of each row of each table of criteria of block
-  ##   text: header holds each column of `COLUMNS_CRITERIA` (7196051993); number is none where
-  ##   `#` holds no digits alone from 1 (`numberCell`).
+  ## Read cell under `#`, number and criterion of each row of each table of criteria of block text.
+  ##   Header of such table holds each column of `COLUMNS_CRITERIA` (7196051993).
+  ##   Number is none where `#` holds no digits alone from 1 (`numberCell`).
   for table in text.tablesMarkdown:
     if not table.header.isHolding(COLUMNS_CRITERIA): continue
     let
@@ -3329,10 +3516,12 @@ func criteriaBlock(text: string): seq[tuple[cell: string, number: Option[int], c
 
 
 func forecastsTable(text: string): seq[Forecast] =
-  ## Read claim of each row of table of judgements or estimates of block text that opens with
-  ##   number and holds text, by that number: whole cell of its text, which row of reflection
-  ##   quotes (7200557915). Judgement takes confidence of its `%`, and estimate 90%, with
-  ##   percentiles of its cells where they rise in one unit (`estimateCells`).
+  ## Read claim of each row of table of judgements or estimates of block text, by its number.
+  ##   Row counts where it opens with number and holds text.
+  ##   Claim is whole cell of its text, which row of reflection quotes (7200557915).
+  ##   Judgement takes confidence of its `%`.
+  ##   Estimate takes 90%, with percentiles of its cells where they rise in one unit
+  ##       (`estimateCells`).
   for row in text.rowsClaim:
     let number = row.cell_number.numberCell
     if number.isNone or row.text.len == 0: continue
@@ -3346,35 +3535,44 @@ func forecastsTable(text: string): seq[Forecast] =
 
 
 func forecasts*(text: string): seq[Forecast] =
-  ## Read each claim of block text: each bullet (`forecastsBullets`), then each row of its tables
-  ##   of judgements and estimates (`forecastsTable`), so block of either form serves call.
-  ##   Bullets stay read while delegate that runs at merge may still write them (choice); result of
-  ##     their number opens with its value, as that of estimate does (`outcomeBullets`).
+  ## Read each claim of block text.
+  ##   Read each bullet (`forecastsBullets`), then each row of its tables of judgements and
+  ##       estimates (`forecastsTable`).
+  ##     So block of either form serves call.
+  ##   Bullets stay read while delegate that runs at merge may still write them (choice).
+  ##   Result of their number opens with its value, as that of estimate does (`outcomeBullets`).
   text.forecastsBullets & text.forecastsTable
 
 
 func findingsPrediction*(text: string): seq[Finding] =
-  ## Report each table of claims of block text whose header holds no form whole, each row of
-  ##   table of judgements or estimates whose `#` holds no number of its own, whose text is empty,
-  ##   judgement whose `%` holds no percentage alone or one outside 51% to 98% (#1117), estimate
-  ##   whose cells are no rising values of one unit, or whose text names no range of them
-  ##   (`isRanging`, #1175), claim whose number takes no criterion, row of
-  ##   criteria whose `#` holds no number, or names no claim or claim that other row names,
-  ##   bullet beside tables (7200557915), and bullet of block of bullets whose confidence in
-  ##   brackets stands outside 51% to 98% (#1117).
-  ##   Bullet beside tables is refused (choice): GUIDE.md writes tables alone, and position of
-  ##     bullet and number of row take one key of log, so log keeps one of two such rows. Bullet
-  ##     under `**Basis:**`, or in sentence above table, is refused too: reader of bullets reads
-  ##     each bullet as claim, one with no mark too (7017902016), so no rule tells list of basis
-  ##     from claim that row of reflection may quote by its position.
-  ##   Table of claims holds column of `COLUMNS_NAMING_BLOCK`; one that holds no form whole takes
-  ##     that finding, since its rows read as none (choice).
+  ## Report each table, row, claim and bullet of block text out of form.
+  ##   Out of form are:
+  ##     Table of claims whose header holds no form whole.
+  ##     Row of table of judgements or estimates whose `#` holds no number of its own.
+  ##     Row whose text is empty.
+  ##     Judgement whose `%` holds no percentage alone, or one outside 51% to 98% (#1117).
+  ##     Estimate whose cells are no rising values of one unit.
+  ##     Estimate whose text names no range of them (`isRanging`, #1175).
+  ##     Claim whose number takes no criterion.
+  ##     Row of criteria whose `#` holds no number, or names no claim or claim that other row names.
+  ##     Bullet beside tables (7200557915).
+  ##     Bullet of block of bullets whose confidence in brackets stands outside 51% to 98% (#1117).
+  ##   Bullet beside tables is refused (choice).
+  ##     GUIDE.md writes tables alone.
+  ##     Position of bullet and number of row take one key of log, so log keeps one of two such
+  ##         rows.
+  ##   Bullet under `**Basis:**`, or in sentence above table, is refused too.
+  ##     Reader of bullets reads each bullet as claim, one with no mark too (7017902016).
+  ##     So no rule tells list of basis from claim that row of reflection may quote by its position.
+  ##   Table of claims holds column of `COLUMNS_NAMING_BLOCK`.
+  ##     One that holds no form whole takes that finding, since its rows read as none (choice).
   ##   Row with no number takes that finding alone, since others name it by its number. Bullets
   ##     take none, since check of their form reads only cell that quotes them.
-  ##   Claims are held to criteria only where each table holds its form, and criteria to claims
-  ##     only where each row of claims has number of its own too, since claim or criterion of row
-  ##     that reads as none reads as missing. Row of criteria with no number takes finding of its
-  ##     own, whatever tables hold, as number of claim is digits alone (GUIDE.md).
+  ##   Claims are held to criteria only where each table holds its form.
+  ##   Criteria are held to claims only where each row of claims has number of its own too.
+  ##   Both limits stand since claim or criterion of row that reads as none reads as missing.
+  ##   Row of criteria with no number takes finding of its own, whatever tables hold.
+  ##     It does so as number of claim is digits alone (GUIDE.md).
   let criteria = text.criteriaBlock
   var
     seen: seq[int]
@@ -3452,16 +3650,17 @@ func findingsPrediction*(text: string): seq[Finding] =
 
 
 func isFormedReflection(header: openArray[string]): bool =
-  ## Decide whether header of table of reflection holds each column of one form of it, in any
-  ##   order: `COLUMNS_REFLECTION_JUDGEMENTS` or `COLUMNS_REFLECTION_ESTIMATES` (7200557915).
+  ## Decide whether header of table of reflection holds each column of one form of it.
+  ##   Columns stand in any order.
+  ##   Form is `COLUMNS_REFLECTION_JUDGEMENTS` or `COLUMNS_REFLECTION_ESTIMATES` (7200557915).
   header.isHolding(COLUMNS_REFLECTION_JUDGEMENTS) or header.isHolding(COLUMNS_REFLECTION_ESTIMATES)
 
 
 func tablesReflection(text: string): seq[TableMarkdown] =
-  ## Read each table of claims of reflection text, in order: first table with column `Predicted`,
-  ##   as block of bullets takes it, and each table whose header holds form of reflection whole
-  ##   (`isFormedReflection`); table that holds part of form reads as none, which
-  ##   `findingsReflection` refuses.
+  ## Read each table of claims of reflection text, in order.
+  ##   First table with column `Predicted` counts, as block of bullets takes it.
+  ##   Each table whose header holds form of reflection whole counts (`isFormedReflection`).
+  ##   Table that holds part of form reads as none, which `findingsReflection` refuses.
   var has_predicted = false
   for table in text.tablesMarkdown:
     if COLUMN_PREDICTED in table.header:
@@ -3471,15 +3670,16 @@ func tablesReflection(text: string): seq[TableMarkdown] =
 
 
 func isPlaceholderCause*(cell: string): bool =
-  ## Decide whether cell under `Cause` gives no cause, as each of `PLACEHOLDERS_CAUSE` does;
+  ## Decide whether cell under `Cause` gives no cause, as each of `PLACEHOLDERS_CAUSE` does.
   ##   `claims_log.nim` reaches it, so log keeps no placeholder.
   cell.strip(chars = Whitespace + {'.'}).toLowerAscii in PLACEHOLDERS_CAUSE
 
 
 func rowsTable(table: TableMarkdown): seq[RowReflection] =
-  ## Read each row of table of claims of reflection, its cells collapsed: claim under
-  ##   `Predicted`, else `Judgement`, else `Estimate @ 90%`, and confidence under `Confidence`,
-  ##   else `%`; empty cell where its column is missing.
+  ## Read each row of table of claims of reflection, its cells collapsed.
+  ##   Claim stands under `Predicted`, else `Judgement`, else `Estimate @ 90%`.
+  ##   Confidence stands under `Confidence`, else `%`.
+  ##   Cell is empty where its column is missing.
   let
     at_number = table.header.find(COLUMN_NUMBER)
     at_quoted = [COLUMN_PREDICTED, COLUMN_JUDGEMENT, COLUMN_ESTIMATE].mapIt(table.header.find(it))
@@ -3508,39 +3708,51 @@ func rowsReflection*(text: string): seq[RowReflection] =
 
 
 func isQuoting*(row: RowReflection, forecast: Forecast): bool =
-  ## Decide whether row of reflection quotes claim: its cell is one form of claim, word for word
-  ##   (7016134603), and number of row in table with column `#` is number of claim (7200557915).
+  ## Decide whether row of reflection quotes claim.
+  ##   Its cell is one form of claim, word for word (7016134603).
+  ##   Number of row in table with column `#` is number of claim (7200557915).
   ##   Row of table with column `Predicted` names no number, so it quotes claim of either form.
   row.quoted in forecast.forms and (not row.is_numbered or row.number == some(forecast.position))
 
 
 func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Finding] =
-  ## Report reflection with no table of claims, each such table with no row, each row of it that
-  ##   is empty or quotes no claim of block call took, and each result of number marked hit or
-  ##   miss that opens with no value in its unit (7200557915): estimate of table, and number of
-  ##   bullets (`outcomeBullets`), whose outcome log then reads as none. Result of estimate whose
-  ##   state or arrow differs from side of its value takes finding too (`isSided`, #1175).
-  ##   Table of claims is first one with column `Predicted`, and each one whose header holds form
-  ##     of reflection whole (`tablesReflection`); text is fenced out already. Table of no column
-  ##     `Predicted` that holds column of `COLUMNS_NAMING_REFLECTION` and no form whole is finding
-  ##     of its own, since its rows read as none (choice).
-  ##   Reflection with no such table, table with no row, and empty cell each quote nothing, so
-  ##     each is finding, as cell that quotes no claim is; empty cell states rule of cell too,
-  ##     so it names `No prediction`, which row of missed prediction holds.
+  ## Report reflection with no table of claims, and each such table with no row.
+  ##   Report each row of it that is empty or quotes no claim of block call took.
+  ##   Report each result of number marked hit or miss that opens with no value in its unit
+  ##       (7200557915).
+  ##     Such number is estimate of table, or number of bullets (`outcomeBullets`).
+  ##     Log then reads its outcome as none.
+  ##   Result of estimate whose state or arrow differs from side of its value takes finding too
+  ##       (`isSided`, #1175).
+  ##   Table of claims is first one with column `Predicted`.
+  ##     Each one whose header holds form of reflection whole is one too (`tablesReflection`).
+  ##     Text is fenced out already.
+  ##   Table of no column `Predicted` that holds column of `COLUMNS_NAMING_REFLECTION` and no form
+  ##       whole is finding of its own.
+  ##     Its rows read as none (choice).
+  ##   Reflection with no such table, table with no row, and empty cell each quote nothing.
+  ##     So each is finding, as cell that quotes no claim is.
+  ##   Empty cell states rule of cell too.
+  ##     So it names `No prediction`, which row of missed prediction holds.
   ##   Cell under `Predicted` equals one claim of block call took, with or without its label
-  ##     (7016134603), run that opens with capital, plain or in form of bold of `FORMS_LABEL`
-  ##     (7022872980, 7027197745), each run of whitespace read as one space. Fragment of claim,
-  ##     claim with other label before it, claim with its confidence (7018501890), or claim with
-  ##     no mark that keeps final full stop of its bullet (7017902016) is none.
-  ##   Row of table with column `#` names its claim by number too (`isQuoting`), so text of
-  ##     claim of other number quotes none.
-  ##   Cell `No prediction` passes too, in that case of letters alone: it counts missing
-  ##     prediction in row of its own (7015791554).
-  ##   Row marked miss, or marked hit at `CONFIDENCE_CAUSE` or less, whose cell under `Cause` is
-  ##     missing or gives no cause (`isPlaceholderCause`) is finding (#1216), since log keeps
-  ##     cause from that cell alone.
-  ##     Row of `No prediction` marked miss is finding alike, as its cause stands under `Cause`
-  ##       too (7466945693 of #1216), though log keeps no row of it.
+  ##       (7016134603).
+  ##     Label is run that opens with capital, plain or in form of bold of `FORMS_LABEL`
+  ##         (7022872980, 7027197745).
+  ##     Each run of whitespace reads as one space.
+  ##   Each of these is none:
+  ##     Fragment of claim, or claim with other label before it.
+  ##     Claim with its confidence (7018501890).
+  ##     Claim with no mark that keeps final full stop of its bullet (7017902016).
+  ##   Row of table with column `#` names its claim by number too (`isQuoting`).
+  ##     So text of claim of other number quotes none.
+  ##   Cell `No prediction` passes too, in that case of letters alone.
+  ##     It counts missing prediction in row of its own (7015791554).
+  ##   Cell under `Cause` may be missing or give no cause (`isPlaceholderCause`).
+  ##     Then row marked miss, or marked hit at `CONFIDENCE_CAUSE` or less, is finding (#1216).
+  ##     Such row is finding since log keeps cause from that cell alone.
+  ##     Row of `No prediction` marked miss is finding alike, as its cause stands under `Cause` too.
+  ##       Comment 7466945693 of #1216 says so.
+  ##       Yet log keeps no row of it.
   let
     tables = text.tablesReflection
     misnamed = text.tablesMarkdown.filterIt(COLUMN_PREDICTED notin it.header and
@@ -3609,9 +3821,10 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
 
 
 func findingsLine(text: string): seq[Finding] =
-  ## Report line `**Subagent:**` of reflection text that gives no tokens or no cost
-  ##   (`figuresLine`), since log then writes neither for rows of its call; reflection with no
-  ##   such line takes none, as no rule of hook asks for it (choice).
+  ## Report line `**Subagent:**` of reflection text that gives no tokens or no cost.
+  ##   Line reads through `figuresLine`.
+  ##   Such line is finding since log then writes neither for rows of its call.
+  ##   Reflection with no such line takes none, as no rule of hook asks for it (choice).
   ##   Line `**Critic:**`, which log reads for call of critic, takes none, as GUIDE.md names no
   ##     such label.
   let figures = text.figuresLine(LABELS_SUBAGENT)
@@ -3620,27 +3833,32 @@ func findingsLine(text: string): seq[Finding] =
 
 
 func checkTables(subagents: Subagents): seq[Finding] =
-  ## Report each part of claim that tables of `## Prediction` block of current model turn lack
-  ##   (`findingsPrediction`): turn of block is turn in whose stop delegate writes it again, since
-  ##   block of later turn serves call in its place (7027197745), and block after call is no
-  ##   evidence.
+  ## Report each part of claim that tables of `## Prediction` block of current model turn lack.
+  ##   `findingsPrediction` names each such part.
+  ##   Turn of block is turn in whose stop delegate writes it again.
+  ##     Block of later turn serves call in its place (7027197745).
+  ##     Block after call is no evidence.
   let current = subagents.turns - 1
   for prediction in subagents.predictions:
     if prediction.place.turn == current: result.add prediction.text.findingsPrediction
 
 
 func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
-  ## Report each report of current model turn with no `## Reflection` block of its own after it,
-  ##   and each table of reflection of turn that quotes no claim call took.
-  ##   Report is of kind of `KINDS_REFLECTED`: critic (6974524232), or kind that takes no critic
-  ##     (D1 b of #1117), since reflection of that kind otherwise holds by reading alone.
-  ##   Reports match headings earliest first, so n reports need n headings, and heading counts
-  ##     above first `## Sign-off` or working line of last text of turn alone, whichever comes
-  ##     first, since reflection comes before any sign-off or working line (6974524232).
-  ##   Cell quotes block word for word (6975486646), and only block call used (6980006567): block
-  ##     no call took is no evidence, so reflection quotes none of it.
-  ##   Cell quotes whole claim of block, with or without its label (7016134603), or is
-  ##     `No prediction` (7015791554); each run of whitespace collapses, as ruling holds.
+  ## Report each report of current model turn with no `## Reflection` block of its own after it.
+  ##   Report each table of reflection of turn that quotes no claim call took too.
+  ##   Report is of kind of `KINDS_REFLECTED`:
+  ##     Critic (6974524232).
+  ##     Kind that takes no critic (D1 b of #1117).
+  ##       Reflection of that kind otherwise holds by reading alone.
+  ##   Reports match headings earliest first, so n reports need n headings.
+  ##     Heading counts alone above first `## Sign-off` or working line of last text of turn.
+  ##       Of those two, whichever comes first bounds it.
+  ##     Reflection comes before any sign-off or working line (6974524232).
+  ##   Cell quotes block word for word (6975486646), and only block call used (6980006567).
+  ##     Block no call took is no evidence, so reflection quotes none of it.
+  ##   Cell quotes whole claim of block, with or without its label (7016134603).
+  ##     Or it is `No prediction` (7015791554).
+  ##     Each run of whitespace collapses, as ruling holds.
   let
     current = subagents.turns - 1
     reports = subagents.reports.filterIt(it.place.turn == current)
@@ -3669,8 +3887,9 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
 
 
 func valuesTime(text: string): seq[Value] =
-  ## Read each value of time text gives, as cell reads it (`valueAt`), opening after no letter,
-  ##   digit or mark of value; so `5 seconds` and `12 m` give none, as SI writes `5 s`.
+  ## Read each value of time text gives, as cell reads it (`valueAt`).
+  ##   Value opens after no letter, digit or mark of value.
+  ##   So `5 seconds` and `12 m` give none, as SI writes `5 s`.
   for at in 0 ..< text.len:
     if text[at] notin Digits or not text.isValueOpening(at): continue
     let value = text.valueAt(at)
@@ -3694,8 +3913,9 @@ func textRange(estimate: Estimate): string =
 
 
 func isRangingTime(text: string): bool =
-  ## Decide whether text names range of time, as `4 to 18 min`: value, then `WORD_RANGE`, then
-  ##   value with symbol of time, each as cell reads it (`valueAt`).
+  ## Decide whether text names range of time, as `4 to 18 min`.
+  ##   Range is value, then `WORD_RANGE`, then value with symbol of time.
+  ##   Each reads as cell reads it (`valueAt`).
   for at in 0 ..< text.len:
     if text[at] notin Digits or not text.isValueOpening(at): continue
     let low = text.valueAt(at)
@@ -3705,8 +3925,8 @@ func isRangingTime(text: string): bool =
 
 
 func linesWaits(message: string): seq[string] =
-  ## Read lines of pipe table right above last line of message, blank lines between skipped,
-  ##   header first and separator dropped.
+  ## Read lines of pipe table right above last line of message, blank lines between skipped.
+  ##   Header comes first, and separator drops.
   let lines = message.strip.splitLines
   var at = lines.high - 1
   while at >= 0 and lines[at].strip.len == 0: dec at
@@ -3723,26 +3943,33 @@ func isRowEstimate(cells: seq[string], estimate: Estimate): bool =
 
 
 func checkWorking*(message: string; subagents: Subagents; kinds: openArray[string]): seq[Finding] =
-  ## Report working line that gives no time, table of waits out of shape, or no median and range
-  ##   of time that prediction of call of current model turn estimates (`D1 a`, `D2 a` and `D4 a`
-  ##   of #1214).
+  ## Report working line that gives no time, or table of waits out of shape.
+  ##   Report working line with no median and range of time of call of current model turn too.
+  ##     Prediction of that call estimates them.
+  ##   `D1 a`, `D2 a` and `D4 a` of #1214 rule so.
   ##   Working line is last line holding text, whatever turn did, as sign-off takes shape check.
-  ##   Line needs one time at least: reader holds one for each wait it names, as hook cannot tell
-  ##     waits apart.
-  ##   Table right above line, whose header opens `Wait` in any case, gives each wait where two
-  ##     or more run: each row its expected time and 90% range, and line time all of them end.
-  ##     First time of line, its expected one, is longest row at least: waits that run at once
-  ##       end with longest, and waits in row end at sum, so hook reads bound both meet. Range
-  ##       after it meets no bound.
+  ##   Line needs one time at least.
+  ##     Reader holds one for each wait it names, as hook cannot tell waits apart.
+  ##   Table right above line, whose header opens `Wait` in any case, gives each wait where two or
+  ##       more run.
+  ##     Each row gives its expected time and 90% range.
+  ##     Line gives time all of them end.
+  ##     First time of line, its expected one, is longest row at least.
+  ##       Waits that run at once end with longest, and waits in row end at sum.
+  ##       So hook reads bound both meet.
+  ##       Range after it meets no bound.
   ##     Table of one row is finding, as line alone gives one wait. Hook cannot count waits, so
   ##       two waits in line with no table pass, and reader holds that part.
-  ##   Call in background of current turn runs past it, so line, or row of table where one
-  ##     stands, gives median and range of its estimate of time, as block that call took gives
-  ##     them (`blocksTaken`). Foreground call ends inside turn; call of earlier turn waits less
-  ##     than its block says, so delegate gives its own time, with its basis. Call that handed
-  ##     back waits no more.
-  ##     Estimate is last of time in block, as its form gives time of subagent last; one before
-  ##       it can be figure subagent measures.
+  ##   Call in background of current turn runs past it.
+  ##     So line, or row of table where one stands, gives median and range of its estimate of
+  ##         time.
+  ##     Block that call took gives them likewise (`blocksTaken`).
+  ##     Foreground call ends inside turn.
+  ##     Call of earlier turn waits less than its block says.
+  ##       So delegate gives its own time, with its basis.
+  ##     Call that handed back waits no more.
+  ##     Estimate is last of time in block, as its form gives time of subagent last.
+  ##       One before it can be figure subagent measures.
   template report(text: string) =
     ## Add finding of rule of working time, at no line.
     result.add finding("", 0, Check.WorkingTime, text)
@@ -3811,8 +4038,8 @@ func checkWorking*(message: string; subagents: Subagents; kinds: openArray[strin
 
 
 func checkBlocks*(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
-  ## Report what `stop` holds of prediction, critic and reflection at end of each model turn,
-  ##   whether or not turn pushed or posted.
+  ## Report what `stop` holds of prediction, critic and reflection at end of each model turn.
+  ##   Report it whether or not turn pushed or posted.
   subagents.checkPredictions(kinds) & subagents.checkTables & subagents.checkReflections(kinds)
 
 
@@ -3824,17 +4051,20 @@ func reasonStop*(
   unread_whole: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
-  ##   Message is on screen once hook reads it, so delegate replies with diff of each error
-  ##     alone; whole message sent again reads twice (D1 of #570), and so does each line of it.
+  ##   Message is on screen once hook reads it, so delegate replies with diff of each error alone.
+  ##     Whole message sent again reads twice (D1 of #570), and so does each line of it.
   ##   Reply passes unread, since `stop_hook_active` is set, so its `-` line refuses nothing.
-  ##   Unread queue takes read in place of diff: what waits there can change sign-off, so
-  ##     delegate takes it first and replies with one line naming it (#742).
-  ##   Picture that sign-off names and turn never sent takes part of its own after queue, and
-  ##     no diff: file sent fixes it, and no text of message does (`D2 a` on #1196).
-  ##   File that turn of skill `refresh` read in no copy whole takes part of its own after
-  ##     picture, and no diff: read of file fixes it, and no text of message does.
-  ##   Blocks of subagents take part of their own after those, and no diff, since what each asks
-  ##     is new text: missing prediction is named in reply as miss, with no block (6979936148).
+  ##   Unread queue takes read in place of diff.
+  ##     What waits there can change sign-off.
+  ##     So delegate takes it first, and replies with one line naming it (#742).
+  ##   Picture that sign-off names and turn never sent takes part of its own after queue, and no
+  ##       diff.
+  ##     File sent fixes it, and no text of message does (`D2 a` on #1196).
+  ##   File that turn of skill `refresh` read in no copy whole takes part of its own after picture.
+  ##     It takes no diff: read of file fixes it, and no text of message does.
+  ##   Blocks of subagents take part of their own after those, and no diff.
+  ##     What each asks is new text.
+  ##     Missing prediction is named in reply as miss, with no block (6979936148).
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
   var parts: seq[string]
   if found.len > 0:
@@ -3863,8 +4093,9 @@ func reasonStop*(
 func pathMark*(root, directory_git: string): string =
   ## Place check mark in git directory, as `git rev-parse --git-dir` names it from root.
   ##   Literal `.git/` fails in worktree, where `.git` is file naming directory under main
-  ##     checkout's `.git/worktrees/`. Git names directory relative in main checkout and
-  ##     absolute in worktree; either way each checkout holds own mark, since each has own HEAD.
+  ##       checkout's `.git/worktrees/`.
+  ##   Git names directory relative in main checkout and absolute in worktree.
+  ##     Either way each checkout holds own mark, since each has own HEAD.
   (if directory_git.isAbsolute: directory_git else: root / directory_git) / MARK_CHECK
 
 
@@ -3885,16 +4116,17 @@ func checkMessage*(
   branch, message: string; earlier: openArray[string]; staged: openArray[string]
 ): seq[Finding] =
   ## Report commit breaking subject form, scope, ladder, body or record apart, before it lands.
-  ##   Merge commit passes: git writes its subject, and commit check excludes merges upstream
-  ##     (`commits.nim`), so duty to merge `main` into branch (CURATOR.md, duty 2) needs no
-  ##     bypass of hook.
+  ##   Merge commit passes.
+  ##     Git writes its subject, and commit check excludes merges upstream (`commits.nim`).
+  ##     So duty to merge `main` into branch (CURATOR.md, duty 2) needs no bypass of hook.
   ##   Comment lines git adds, and all below its scissors line, are dropped before body is read.
   ##   Subject is first paragraph, its lines joined by one space, as git reads it.
-  ##   Earlier subjects give ladder context alone: finding of theirs is `check-commits`' to
-  ##     report, and `--amend` keeps old head among them. One earlier finding cancels one same
-  ##     finding, so bad subject written again still reports.
+  ##   Earlier subjects give ladder context alone.
+  ##     Finding of theirs is `check-commits`' to report, and `--amend` keeps old head among them.
+  ##     One earlier finding cancels one same finding, so bad subject written again still reports.
   ##   Commit on branch that takes none fails first, merge too, as `bash` refuses it
-  ##     (`findingsCommitBranch`); its subject then goes unread.
+  ##       (`findingsCommitBranch`).
+  ##     Its subject then goes unread.
   ##   Cost: under `--amend`, ladder reads old head as commit before new one.
   result = findingsCommitBranch(branch)
   if result.len > 0: return
@@ -3921,20 +4153,22 @@ func checkMessage*(
 
 
 func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
-  ## Parse branch whose role `start` gives: curator root where checkout is detached at commit of
-  ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits); else branch of grammar,
-  ##   or rest branch (`parseBranchRole`).
+  ## Parse branch whose role `start` gives.
+  ##   Checkout detached at commit of `main` reads as curator root.
+  ##     Root curator keeps it so (CURATOR.md, Branch and commits).
+  ##   Else it reads as branch of grammar, or as rest branch (`parseBranchRole`).
   ##   Cost: coordinator, fresh clone, or rebase stopped at commit of `main` reads as curator
-  ##     root too; role line of `start` sends delegate whose opening prompt names other role to
-  ##     that prompt.
-  ##   Question: may coordinator detached at `main` get read order of curator, which ruling on
-  ##     #891 withholds until trial of coordinator (#1246)?
+  ##       root too.
+  ##     Role line of `start` sends delegate whose opening prompt names other role to that prompt.
+  ##   Question: may coordinator detached at `main` get read order of curator?
+  ##     Ruling on #891 withholds it until trial of coordinator (#1246).
   if is_detached_main: some(Branch(role: Role.Curator)) else: branch.parseBranchRole
 
 
 func pathRecord*(branch: string; is_detached_main = false): string =
-  ## Read path of record branch works on: its project's, or audit's on curator root branch,
-  ##   whose work is checker and charter; empty outside grammar.
+  ## Read path of record branch works on: its project's, or audit's on curator root branch.
+  ##   Work of curator root branch is checker and charter.
+  ##   Path is empty outside grammar.
   ##   Checkout detached at `main` reads as curator root, and rest branch as its role
   ##     (`parseBranchStart`).
   let parsed = parseBranchStart(branch, is_detached_main)
@@ -3950,9 +4184,9 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
   ##   Checkout detached at `main` reads as curator root, and rest branch as its role
   ##     (`parseBranchStart`).
-  ##   Coordinator holds no branch, so it reads as branch outside grammar and gets no reading
-  ##     order until its trial, as Architect ruled on #891; detached at `main`, role line sends
-  ##     it to its own prompt.
+  ##   Coordinator holds no branch, so it reads as branch outside grammar.
+  ##     It gets no reading order until its trial, as Architect ruled on #891.
+  ##     Detached at `main`, role line sends it to its own prompt.
   let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
@@ -3961,8 +4195,9 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
 
 
 func namesRefresh*(branch: string; is_detached_main = false): seq[string] =
-  ## List files turn of skill `refresh` reads whole: each root file port distils, i.e. charter,
-  ##   entry file and root glossary, then file of role branch names (`pathPrompt`).
+  ## List files turn of skill `refresh` reads whole.
+  ##   First comes each root file port distils, i.e. charter, entry file and root glossary.
+  ##   Then comes file of role branch names (`pathPrompt`).
   ##   Coordinator holds no branch, so reading alone holds its own file.
   result = @SOURCES_PORT
   let role = pathPrompt(branch, is_detached_main)
@@ -3970,8 +4205,8 @@ func namesRefresh*(branch: string; is_detached_main = false): seq[string] =
 
 
 proc readPrompt*(root, branch: string; is_detached_main = false): string =
-  ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to
-  ##   `contextStart`; empty outside grammar, or where root holds no such file.
+  ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to `contextStart`.
+  ##   Text is empty outside grammar, or where root holds no such file.
   ##   Rest branches and checkout detached at `main` read as in `pathPrompt`.
   ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
   ##     over scratch root.
@@ -3980,8 +4215,9 @@ proc readPrompt*(root, branch: string; is_detached_main = false): string =
 
 
 proc copiesRefresh*(root: string; names: openArray[string]): seq[Copy] =
-  ## Read each copy of each file of `names` that holds text of root's copy, in each checkout of
-  ##   repository of root, with its lines; so `checkRefresh` takes read of same text in worktree.
+  ## Read each copy of each file of `names` that holds text of root's copy, with its lines.
+  ##   Copies come from each checkout of repository of root.
+  ##   So `checkRefresh` takes read of same text in worktree.
   ##   Copy that differs from root's is stale or ahead, so it serves no read of current text.
   ##   Git lists each checkout; where git fails, root alone serves.
   var checkouts: seq[string]
@@ -4000,8 +4236,8 @@ proc copiesRefresh*(root: string; names: openArray[string]): seq[Copy] =
 
 
 proc isDetachedMain*(root: string): bool =
-  ## Decide whether checkout is detached at commit `origin/main` holds, as root curator keeps its
-  ##   primary checkout (CURATOR.md, Branch and commits).
+  ## Decide whether checkout is detached at commit `origin/main` holds.
+  ##   Root curator keeps its primary checkout so (CURATOR.md, Branch and commits).
   ##   Older commit of `main` counts, so checkout stays on it once fetch of `start` moves `main`.
   ##   Git that fails, or reads either commit as none, decides false, so start keeps warning.
   try:
@@ -4012,18 +4248,20 @@ proc isDetachedMain*(root: string): bool =
 
 
 proc findingsRefresh*(root, branch: string; turn: Turn): seq[Finding] =
-  ## Report each file that turn of skill `refresh` reads in no copy whole, as `stop` calls it;
-  ##   git and files are read only where skill loaded since last message of Architect.
+  ## Report each file that turn of skill `refresh` reads in no copy whole, as `stop` calls it.
+  ##   Git and files are read only where skill loaded since last message of Architect.
   if SKILL_REFRESH notin turn.skills: return
   let names = namesRefresh(branch, root.isDetachedMain)
   checkRefresh(turn.reads, copiesRefresh(root, names), names)
 
 
 proc branchCommitting*(root: string): string =
-  ## Read branch commit of `msg` lands on: branch checked out, else branch that rebase in progress
-  ##   rewrites, as `head-name` of its folder names it; else `HEAD`.
-  ##   Reword of rebase runs `commit-msg` on detached head, so branch of grammar reads as its own
-  ##     and passes, while plain detached checkout stays refused (`findingsCommitBranch`).
+  ## Read branch commit of `msg` lands on.
+  ##   It is branch checked out, else branch that rebase in progress rewrites, else `HEAD`.
+  ##     `head-name` of folder of rebase names branch it rewrites.
+  ##   Reword of rebase runs `commit-msg` on detached head.
+  ##     So branch of grammar reads as its own and passes.
+  ##     Plain detached checkout still stays refused (`findingsCommitBranch`).
   ##   Git that fails reads as `HEAD`, so commit is refused rather than passed.
   const prefix_heads = "refs/heads/"  ## Spell prefix git writes before name of branch.
   try:
@@ -4041,8 +4279,8 @@ proc branchCommitting*(root: string): string =
 
 
 func valueMatter(text, key: string): string =
-  ## Read value of line `<key>:` of front matter, i.e. lines between opening `---` and next one;
-  ##   empty where text opens with none, or matter names none.
+  ## Read value of line `<key>:` of front matter, i.e. lines between opening `---` and next one.
+  ##   Value is empty where text opens with none, or matter names none.
   let
     lines = text.splitLines
     opening = key & ":"
@@ -4062,8 +4300,9 @@ proc readTemplates(root: string): seq[string] =
 
 
 proc readKinds*(root: string): seq[string] =
-  ## Read each kind of subagent root names: `name:` of front matter of each `*.md` template of
-  ##   `.claude/agents/`, sorted; none where folder is missing.
+  ## Read each kind of subagent root names, sorted.
+  ##   Kind is `name:` of front matter of each `*.md` template of `.claude/agents/`.
+  ##   None reads where folder is missing.
   ##   Kinds are read at each stop and never listed in code, so template added is kind at once.
   ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
   ##     over scratch root.
@@ -4074,8 +4313,8 @@ proc readKinds*(root: string): seq[string] =
 
 
 proc readEfforts*(root: string): Table[string, string] =
-  ## Read `effort:` of front matter of each template `readKinds` reads, by its kind; template
-  ##   that names no effort adds none, so its call reads effort of call alone.
+  ## Read `effort:` of front matter of each template `readKinds` reads, by its kind.
+  ##   Template that names no effort adds none, so its call reads effort of call alone.
   for text in root.readTemplates:
     let
       name = text.valueMatter("name")
@@ -4090,25 +4329,29 @@ func contextStart*(
   rates: openArray[string] = [];
   is_detached_main = false;
 ): string =
-  ## Compose text `start` adds to context: role, read order, grammar warning, drift, commits of
-  ##   lock that lag `main`, headings of record, list.
-  ##   Checkout detached at commit of `main` reads as curator root (`parseBranchStart`), so root
-  ##     curator gets its read order at each compaction (#1246); detached elsewhere, it warns.
+  ## Compose text `start` adds to context.
+  ##   Text gives role, read order, grammar warning and drift.
+  ##   Then it gives commits of lock that lag `main`, headings of record, and list.
+  ##   Checkout detached at commit of `main` reads as curator root (`parseBranchStart`).
+  ##     So root curator gets its read order at each compaction (#1246).
+  ##     Detached elsewhere, it warns.
   ##   Rest branch reads as its role, with step to leave it (#1248).
   ##   Prompt is text of file `pathPrompt` names; empty outside grammar. Read order is its section
   ##     under `HEADING_READ`, whole, so list lives in file of role alone. Line naming file opens
   ##     it, since item `This file to the end` names no file out of its document.
-  ##   Drift is each finding of `check-drift`, one to line: sections base changed and command
-  ##   that shows them, so start asks for new stamp only where finding does.
-  ##   Lags are lines `noticesLag` of `lags.nim` and `noticesPin` of `releases.nim` render, which
-  ##     `koch check` prints too; each stands as given, and fails nothing (D2 of #927; GUIDE.md,
-  ##     Toolchain).
-  ##   Rates are lines `linesBase` of `claims_scores.nim` renders from logs of claims: past
-  ##     figures of each kind, as base rate (GUIDE.md, Prediction, critic and reflection).
-  ##   Record is text of file `pathRecord` names; empty where branch has none yet, and unread
-  ##     where branch names no record. Delegate reads its headings, then each section work
-  ##     touches, and Open questions (GUIDE.md); line each heading opens on lets it read that
-  ##     section alone.
+  ##   Drift is each finding of `check-drift`, one to line.
+  ##     Finding gives sections base changed, and command that shows them.
+  ##     So start asks for new stamp only where finding does.
+  ##   Lags are lines `noticesLag` of `lags.nim` and `noticesPin` of `releases.nim` render.
+  ##     `koch check` prints them too.
+  ##     Each stands as given, and fails nothing (D2 of #927; GUIDE.md, Toolchain).
+  ##   Rates are lines `linesBase` of `claims_scores.nim` renders from logs of claims.
+  ##     Past figures of each kind serve as base rate (GUIDE.md, Prediction, critic and reflection).
+  ##   Record is text of file `pathRecord` names.
+  ##     It is empty where branch has none yet, and unread where branch names no record.
+  ##     Delegate reads its headings, then each section work touches, and Open questions
+  ##         (GUIDE.md).
+  ##       Line each heading opens on lets it read that section alone.
   let
     parsed = parseBranchStart(branch, is_detached_main)
     path_record = pathRecord(branch, is_detached_main)
@@ -4170,16 +4413,16 @@ func wordsPrompt(message: string): seq[string] =
 func isNamingDecision(word: string): bool =
   ## Decide whether lowercase word opens with name of decision, as `d2`, `38d2` or `1138d2`.
   ##   `wordsPrompt` drops `#` of whole name, and letter of ruling may follow glued, as `d1a`.
-  ##   Cost: hash that opens with digits, then `d` and digit, as `1d4e9f0`, names `/rule` too;
-  ##     line is hint and refuses nothing.
+  ##   Cost: hash that opens with digits, then `d` and digit, as `1d4e9f0`, names `/rule` too.
+  ##     Line is hint and refuses nothing.
   var at = 0
   while at < word.len and word[at] in Digits: inc at
   at + 1 < word.len and word[at] == 'd' and word[at + 1] in Digits
 
 
 func isRuling(words: openArray[string]): bool =
-  ## Decide whether message rules on decision: it names one, in any form Architect may type, or
-  ##   is one option letter alone.
+  ## Decide whether message rules on decision.
+  ##   It names one, in any form Architect may type, or is one option letter alone.
   if words.len == 1 and words[0].len == 1 and words[0][0] in LETTERS_OPTION: return true
   words.anyIt(it.isNamingDecision)
 
@@ -4212,8 +4455,9 @@ func contextEdit*(path: string): string =
 
 
 func contextFindings*(path: string, held, own: openArray[Finding]): string =
-  ## Compose lines naming findings write left in path: own ones to fix before push, then held
-  ##   ones, which block no push and which their project clears (CURATOR.md, duty 3).
+  ## Compose lines naming findings write left in path.
+  ##   Own ones to fix before push come first, then held ones.
+  ##   Held ones block no push, and their project clears them (CURATOR.md, duty 3).
   var parts: seq[string]
   if own.len > 0:
     parts.add "koch check-files reports " & $own.len & " finding(s) in `" & path &
@@ -4227,11 +4471,11 @@ func contextFindings*(path: string, held, own: openArray[Finding]): string =
 
 
 func isTurnWriting*(calls: openArray[Call]): bool =
-  ## Decide whether turn pushed or posted: `git push` in Bash, GitHub write with body, or
-  ##   `gh api` write with body in Bash.
+  ## Decide whether turn pushed or posted.
+  ##   It is `git push` in Bash, GitHub write with body, or `gh api` write with body in Bash.
   ##   Label or draft update carries no body and is no post, as `body` and `bash` hooks read it.
-  ##   Cost: `--input` file counts as body, since stop reads no file; JSON holding none still
-  ##     asks turn for sign-off or working line.
+  ##   Cost: `--input` file counts as body, since stop reads no file.
+  ##     JSON holding none still asks turn for sign-off or working line.
   for c in calls:
     if isPost(c.name, c.has_body): return true
     if c.name != "Bash": continue
@@ -4243,14 +4487,16 @@ func isTurnWriting*(calls: openArray[Call]): bool =
 func turnsModel(entries: openArray[JsonNode]): seq[int] =
   ## Read index of model turn of each entry, from 0.
   ##   Model turn ends at assistant entry whose `stop_reason` is string other than `tool_use`.
-  ##     Harness writes each item of message as entry of its own, each with reason of message,
-  ##     so turn ends at last entry of its message, by `message.id`; entry with no id is message
-  ##     of its own.
-  ##   `user` entry of text opens no model turn, since harness writes skill body, summary of
-  ##     compaction and notice of restart inside one; model turn ends only where model stops.
+  ##     Harness writes each item of message as entry of its own, each with reason of message.
+  ##     So turn ends at last entry of its message, by `message.id`.
+  ##     Entry with no id is message of its own.
+  ##   `user` entry of text opens no model turn.
+  ##     Harness writes skill body, summary of compaction and notice of restart inside one.
+  ##     Model turn ends only where model stops.
   ##   End of last message closes current turn and opens none, so entries after it stay there.
-  ##   Entry with no `stop_reason` ends no turn: harness that streams writes none before its
-  ##     message ends (assumed), and its last entry still ends turn.
+  ##   Entry with no `stop_reason` ends no turn.
+  ##     Harness that streams writes none before its message ends (assumed).
+  ##     Its last entry still ends turn.
   var
     ends: seq[int]
     pending = -1  # Entry that ends turn, unless next assistant entry continues its message.
@@ -4278,8 +4524,8 @@ func isHeadingTop(line: string): bool =
 
 func isLineWorking(line: string): bool =
   ## Decide whether line is working line for blocks: label opening it, after strip.
-  ##   Block ends at it, and reflection counts only above first one of last text of turn, so one
-  ##     read serves both.
+  ##   Block ends at it, and reflection counts only above first one of last text of turn.
+  ##     So one read serves both.
   line.strip.startsWith(LABEL_WORKING)
 
 
@@ -4295,8 +4541,9 @@ func blocksText(lines: openArray[string], heading: string): seq[tuple[line: int,
 
 
 func kindReport(origin: JsonNode): string =
-  ## Read kind that origin of entry names as hand-back that asks for reflection: kind `peer`,
-  ##   name of `KINDS_REFLECTED`; empty for any other origin.
+  ## Read kind that origin of entry names as hand-back that asks for reflection.
+  ##   Such origin has kind `peer` and name of `KINDS_REFLECTED`.
+  ##   Kind is empty for any other origin.
   let name = origin{"name"}.getStr
   if origin{"kind"}.getStr == KIND_PEER and name in KINDS_REFLECTED: name else: ""
 
@@ -4304,11 +4551,16 @@ func kindReport(origin: JsonNode): string =
 func kindReportEntry(
   entries: openArray[JsonNode], i: int; calls: openArray[Subagent]
 ): string =
-  ## Read kind of subagent whose report entry `i` is, where its kind asks for reflection
-  ##   (`KINDS_REFLECTED`): hand-back as `user` entry, hand-back queued inside turn as attachment
-  ##   `queued_command`, or result of call in foreground; empty where entry is no such report.
-  ##   Result with status `async_launched` is launch notice, and result whose `agentId` sends
-  ##     later hand-back points at that one, so neither is report.
+  ## Read kind of subagent whose report entry `i` is, where its kind asks for reflection.
+  ##   `KINDS_REFLECTED` names such kinds.
+  ##   Report is one of these:
+  ##     Hand-back as `user` entry.
+  ##     Hand-back queued inside turn as attachment `queued_command`.
+  ##     Result of call in foreground.
+  ##   Kind is empty where entry is no such report.
+  ##   Result with status `async_launched` is launch notice.
+  ##     Result whose `agentId` sends later hand-back points at that one.
+  ##     So neither is report.
   let e = entries[i]
   case e{"type"}.getStr
   of "attachment":
@@ -4339,11 +4591,11 @@ func kindReportEntry(
 
 
 func usesRejected(e: JsonNode): seq[string] =
-  ## Read id of each tool use whose result entry gives as rejected by harness: item
-  ##   `tool_result` whose `is_error` is true, in `user` entry whose `toolUseResult` names no
-  ##   `agentId`, so no subagent started (7022770415).
-  ##   Call that launched names its agent, so entry that names one rejects none, and call keeps
-  ##     its effect (7022770415).
+  ## Read id of each tool use whose result entry gives as rejected by harness.
+  ##   Such result is item `tool_result` whose `is_error` is true, in `user` entry.
+  ##     `toolUseResult` of that entry names no `agentId`, so no subagent started (7022770415).
+  ##   Call that launched names its agent, so entry that names one rejects none.
+  ##     Call keeps its effect (7022770415).
   if e{"type"}.getStr != "user" or e{"toolUseResult", "agentId"}.getStr.len > 0: return
   for item in e{"message", "content"}.getElems:
     let id = item{"tool_use_id"}.getStr
@@ -4354,17 +4606,19 @@ func usesRejected(e: JsonNode): seq[string] =
 func toSubagents(entries: openArray[JsonNode]): Subagents =
   ## Read each `Agent` call, block, report, thinking and text of transcript, in order,
   ##   with model turn of each.
-  ##   Fence reads over joined text of each entry, as `parseTurn` joins it, so fence crossing two
-  ##     items reads right; each item still ends its own block. Fence is `fencedOut`'s, so tilde
-  ##     fence and indented code are text.
+  ##   Fence reads over joined text of each entry, as `parseTurn` joins it.
+  ##     So fence crossing two items reads right.
+  ##     Each item still ends its own block.
+  ##     Fence is `fencedOut`'s, so tilde fence and indented code are text.
   ##   Call whose result gives it as rejected (`usesRejected`) drops out before that entry is
-  ##     read as report, so it takes no block, ends no turns, asks for no block, and its result
-  ##     is no report (7022770415).
+  ##       read as report.
+  ##     So it takes no block, ends no turns, and asks for no block.
+  ##     Its result is no report (7022770415).
   let turns = entries.turnsModel
   result.turns = (if turns.len == 0: 1 else: turns[^1] + 1)
 
-  # Read entry of last assistant text of each turn, whose first sign-off or working line ends
-  #   reflections that count.
+  # Read entry of last assistant text of each turn.
+  #   Its first sign-off or working line ends reflections that count.
   var texts_last = newSeqWith(result.turns, -1)
   for i, e in entries:
     if e{"type"}.getStr == "assistant" and
@@ -4379,8 +4633,8 @@ func toSubagents(entries: openArray[JsonNode]): Subagents =
       if rejected.len > 0: result.calls.keepItIf(it.id notin rejected)
       let kind = entries.kindReportEntry(i, result.calls)
       if kind.len > 0: result.reports.add Report(place: Place(turn: turn, at: at), kind: kind)
-      # Result names model harness ran subagent on, which replaces model input asked for, and
-      #   agent whose hand-back names it as `from`.
+      # Result names model harness ran subagent on, and agent whose hand-back names it as `from`.
+      #   Model it names replaces model input asked for.
       let
         model = e{"toolUseResult", "resolvedModel"}.getStr
         agent = e{"toolUseResult", "agentId"}.getStr
@@ -4449,19 +4703,23 @@ func toSubagents(entries: openArray[JsonNode]): Subagents =
 
 
 proc parseTurn*(transcript: string): Turn =
-  ## Read tool calls since last message person wrote, text of last assistant message, and each
-  ##   earlier sign-off: since last message of Architect, and before it by window.
-  ##   Transcript is JSON lines; message of person is `user` entry holding text and no tool
-  ##     result, since tool results arrive as `user` entries too. Wake arrives same way, so turn
-  ##     starts at it, and what turn did reads from there.
-  ##   Message of Architect is `user` entry whose `origin.kind` is `human`, as Architect ruled on
-  ##     #844; wake carries other kind, or none. Where no entry carries field, window starts with
-  ##     turn, as before harness wrote it, and no window before it reads; where none is human,
-  ##     window holds whole transcript.
-  ##   Each message of Architect opens window, and sign-off before first one sits in window of
-  ##     its own; window that holds no sign-off is left out.
-  ##   Call whose result came back as error stays, marked failed, so queue read that `gh`
-  ##     refused still counts, and send that failed carries no picture.
+  ## Read tool calls since last message person wrote, and text of last assistant message.
+  ##   Read each earlier sign-off too: since last message of Architect, and before it by window.
+  ##   Transcript is JSON lines.
+  ##     Message of person is `user` entry holding text and no tool result.
+  ##       Tool results arrive as `user` entries too.
+  ##     Wake arrives same way, so turn starts at it, and what turn did reads from there.
+  ##   Message of Architect is `user` entry whose `origin.kind` is `human`.
+  ##     Architect ruled so on #844.
+  ##     Wake carries other kind, or none.
+  ##     Where no entry carries field, window starts with turn, as before harness wrote it.
+  ##       No window before it reads then.
+  ##     Where none is human, window holds whole transcript.
+  ##   Each message of Architect opens window.
+  ##     Sign-off before first one sits in window of its own.
+  ##     Window that holds no sign-off is left out.
+  ##   Call whose result came back as error stays, marked failed.
+  ##     So queue read that `gh` refused still counts, and send that failed carries no picture.
   var entries: seq[JsonNode]
   for line in transcript.splitLines:
     if line.strip.len == 0: continue
@@ -4490,9 +4748,11 @@ proc parseTurn*(transcript: string): Turn =
       start = i
   if not has_origin: window = start
 
-  # Read each skill harness loaded since last message of Architect, from text it writes as it
-  #   loads one, so skill named by person or by call reads alike. That text, notice and feedback
-  #   of hook each open turn, so window of skill opens at message instead.
+  # Read each skill harness loaded since last message of Architect.
+  #   Read comes from text harness writes as it loads one.
+  #     So skill named by person or by call reads alike.
+  #   That text, notice and feedback of hook each open turn.
+  #     So window of skill opens at message instead.
   let opened = if messages.len > 0: messages[^1] else: start
   for e in entries[opened .. ^1]:
     if e{"type"}.getStr != "user": continue
@@ -4559,6 +4819,7 @@ proc parseTurn*(transcript: string): Turn =
 
 
 func isSignoffEarlier*(turn: Turn): bool =
-  ## Decide whether transcript holds sign-off before last message of turn, in its window or in
-  ##   window before it, so stop hook reads subjects of `main` and compares groups of sign-off.
+  ## Decide whether transcript holds sign-off before last message of turn.
+  ##   Sign-off counts in its window or in window before it.
+  ##   So stop hook reads subjects of `main` and compares groups of sign-off.
   turn.signoffs_earlier.len > 0 or turn.signoffs_before.len > 0

@@ -1,21 +1,26 @@
 ## Hold each workflow's `permissions` block to scopes its own steps use.
-##   Block is whole grant rather than addition to default: scope left out of it is set to
-##   `none`, not left alone. So workflow naming one scope silently loses every other, and
-##   loss shows as `403` on runner rather than as anything readable here.
-##   Example: `watch.yml` reads run it is pointed at, so its block names `actions: read` beside
-##   `contents` and `issues`; those two alone revoke it.
+##   Block is whole grant rather than addition to default.
+##     Scope left out of it is set to `none`, not left alone.
+##     So workflow naming one scope silently loses every other.
+##     Loss shows as `403` on runner rather than as anything readable here.
+##   Example: `watch.yml` reads run it is pointed at.
+##     So its block names `actions: read` beside `contents` and `issues`.
+##     Those two alone revoke it.
 ##
-##   Check is deliberately narrow. It reads what steps call, not what they might, and reports
-##   only scope that some step demonstrably uses and block leaves out. Workflow declaring no
-##   block at all is left alone: it takes repository default, which is somebody's decision
-##   rather than drift.
-##   Workflow that hands `gh` token other than run token, stored secret or one minted in step,
-##   reaches by that token's grant, which no block here sets, so its `gh` marks are skipped.
+##   Check is deliberately narrow.
+##     It reads what steps call, not what they might.
+##     It reports only scope that some step demonstrably uses and block leaves out.
+##   Workflow declaring no block at all is left alone.
+##     It takes repository default, which is somebody's decision rather than drift.
+##   Workflow may hand `gh` token other than run token, stored secret or one minted in step.
+##     Such workflow reaches by that token's grant, which no block here sets.
+##     So its `gh` marks are skipped.
 ##   `draft.yml` hands such token, since run token cannot convert pull request to draft.
-##   Weekly window: workflow passing `--recent` runs on `cron` whose interval is
-##     `DAYS_RECENT` (CURATOR.md, duty 9), since both name one window. Interval is read for
-##     two shapes alone, one weekday (7) and every day (1); other shape reads as 0 and fails,
-##     so new shape is taught here first.
+##   Weekly window: workflow passing `--recent` runs on `cron` whose interval is `DAYS_RECENT`
+##       (CURATOR.md, duty 9).
+##     Both name one window.
+##     Interval is read for two shapes alone, one weekday (7) and every day (1).
+##       Other shape reads as 0 and fails, so new shape is taught here first.
 ##   Cost: marks below are text, so step reaching same endpoint by other spelling goes unseen.
 ##   That is floor, never ceiling -- check catches what it names and claims nothing else.
 
@@ -61,8 +66,8 @@ func isTokenOtherHanded*(workflow: string): bool =
 
 func scopesPermission*(workflow: string): Option[seq[string]] =
   ## Read scopes workflow's own top-level `permissions` block names; `none` when it has none.
-  ##   Absent block and empty block differ: absent takes repository default, empty grants
-  ##   nothing, and only first is left alone.
+  ##   Absent block and empty block differ.
+  ##     Absent takes repository default, empty grants nothing, and only first is left alone.
   var
     scopes: seq[string]
     is_inside = false
