@@ -2484,8 +2484,8 @@ as the one nearer the fingertips lets.
 Architect ruled on 2026-10-04 that every still and every plan keep the elbow rule (Rigid body
 engine). The same ruling asks for a plan of each sweep, moment by moment, as a still is planned. On
 2026-10-08 the Architect ruled that the eight sweeps of the rig viewer must look comfortable frame
-by frame. So `design/rig.json` keeps the planned way of each of its eight sweeps (`walk.swept`,
-`should_plan`). The report and the kept answers read the walk alone (Open questions).
+by frame. So `design/rig.json` keeps the planned way of each of its eight sweeps
+(`walk.wayPlanned`). The report and the kept answers read the walk alone (Open questions).
 
 **The rig keeps the plan also where it carries a sweep less far than the walk.** That is how this
 record reads D5: each moment of a sweep is a pose that stands as a still stands. The walk turns
@@ -2520,8 +2520,9 @@ path starts, and the rig viewer says the distance at each moment (Rig viewer). R
 distance of the walk. There every style tried stalled, at 0.19 to 1.75 turns. Measured 2026-10-11 by
 a probe outside the tree, on the physics of that day, and unmeasured on the physics of this tree.
 
-The rig sweeps both ways, and keeps the way that turns positive (`seen.shownAsked`). It stands each
-moment of the kept path again from its plan (`seen.shown`), and marks the sweep `planned`. A planned
+The rig plans the way that turns positive alone, since no page and no law reads the other
+(`walk.wayPlanned`). A twin reflects its own way, as a sweep does (Mirror twins). The rig stands
+each moment of the kept path again from its plan (`seen.shown`), and marks the sweep `planned`. A planned
 way keeps no moment that gave. So no sweep of the rig keeps the moment of a stop, and no law of the
 rig has such a moment to leave out.
 
