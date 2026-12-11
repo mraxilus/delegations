@@ -1,16 +1,19 @@
 ## Fetch `buf` of Buf, i.e. `@bufbuild`, tool holding protobuf schema to version it shipped.
-##   Data one program writes and another reads is Protocol Buffers, as Architect ruled on #761,
-##     D1: schema is committed, and field numbers carry versions of format. `buf breaking`
-##     compares changed schema with copy base shipped, and refuses change breaking older data.
-##   Binary is repository's, never one project's: one check serves every schema, so store is
-##     koch's, beside store of assets. Runner caches no store of it, since fetch takes seconds.
+##   Data one program writes and another reads is Protocol Buffers, as Architect ruled on #761, D1.
+##     Schema is committed, and field numbers carry versions of format.
+##     `buf breaking` compares changed schema with copy base shipped, and refuses change breaking
+##         older data.
+##   Binary is repository's, never one project's: one check serves every schema.
+##     So store is koch's, beside store of assets.
+##     Runner caches no store of it, since fetch takes seconds.
 ##   Store is `$KOCH_BUF_DIR`, else `~/.cache/koch/buf`, outside checkout, since audit reads
 ##     untracked files. Binary is named by version, so moved pin is different path.
-##   Fetched from npm's registry, which serves each platform's binary as tarball and publishes
-##     its SHA-512 beside it. Tarball is checked before it is unpacked, and binary moves in whole.
+##   Fetched from npm's registry, which serves each platform's binary as tarball.
+##     Registry publishes SHA-512 of tarball beside it.
+##     Tarball is checked before it is unpacked, and binary moves in whole.
 ##
 ##   Rejected: `protoc`, which compiles schema and holds none to older version.
-##   Rejected: `buf convert` for text format file, which drops misspelt field silently;
+##   Rejected: `buf convert` for text format file, which drops misspelt field silently.
 ##     `protoc --encode` refuses it, so project declares `protobuf-compiler` instead.
 ##   Cost: Linux on x86-64 alone; other machine gets finding naming what to add.
 ##   Cost: about 33 MB fetched once per version, unpacked to 47 MB binary.
@@ -84,8 +87,8 @@ proc fetchBufbuild(path: string): bool =
 
 proc bufbuildIn*(root: string): Option[string] =
   ## Read path to `buf` in store, fetching it where store lacks it.
-  ##   Binary already present is trusted: its folder is pin, and it moves in only whole and
-  ##   only once its tarball carried declared digest.
+  ##   Binary already present is trusted: its folder is pin.
+  ##     Binary moves in only whole, and only once its tarball carried declared digest.
   let path = pathBufbuild(root)
   if fileExists(path): return some(path)
   if fetchBufbuild(path): some(path) else: none(string)

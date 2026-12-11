@@ -1,8 +1,8 @@
 ## Replicate naming of rules in `rules.nim` header: id is slug of name, one for each rule; and
-##   message of check names its rule's article nowhere, since caller cites it.
+##     message of check names its rule's article nowhere, since caller cites it.
 ##   Case held: message citing article in its text, as `blanks.nim:237`, `declarations.nim:278`
-##     and `chain.nim:292` did, read where check runs; domain is every string literal of every
-##     module under `src/`, read as tokens, so message no suite drives yet is read too.
+##       and `chain.nim:292` did, read where check runs; domain is every string literal of every
+##       module under `src/`, read as tokens, so message no suite drives yet is read too.
 ##   Replicate class of each rule too, and rules each run takes from it (#1017).
 
 {.experimental: "strictFuncs".}
@@ -96,16 +96,18 @@ suite "Rules":
 
 
 suite "Classes of rules":
-  test "rule whose pass costs seconds on PGA library is expensive, and each other rule is fast":
+  test "rule whose pass costs seconds on PGA library is expensive, sentence width waits, and " &
+      "each other rule is fast":
     # Classes read times of each pass on PGA library at `7ef9f4db` (`PROVENANCE.md`, Classes of
-    #   rules): markers, pure routines and cut renames each take seconds, where 1 s bounds run.
+    #     rules): markers, pure routines and cut renames each take seconds, where 1 s bounds run.
+    #   Sentence width gates no push while curator projects and `koch.nim` hold long sentences.
     #   Case over every rule builds table, so compiler holds one class for each rule; test pins
-    #   which class.
+    #       which class.
     var classed: array[Class, seq[Rule]]
     for rule in Rule: classed[LUT_CLASS_BY_RULE[rule]].add rule
     check classed[Class.Expensive] == @[Rule.UsedMarker, Rule.PureFunc, Rule.CutName]
-    check classed[Class.Experimental].len == 0  # no rule waits to be asked for
-    check classed[Class.Fast].len + 3 == Rule.high.ord + 1  # each other rule is fast
+    check classed[Class.Experimental] == @[Rule.WidthSentence]  # runs where run names it
+    check classed[Class.Fast].len + 4 == Rule.high.ord + 1  # each other rule is fast
 
 
   test "run takes fast rules alone, every rule but experimental under full, and named rule":
@@ -131,8 +133,8 @@ suite "Classes of rules":
 
   test "library caller takes every rule but experimental one (ruling 7258512260 of #1130)":
     # Case: each library caller took every rule, experimental too, so experimental rule would
-    #   gate push before it moves to fast or expensive class. Domain: every rule, under table
-    #   that gives each class rules, and under table of knoller, which holds none experimental.
+    #     gate push before it moves to fast or expensive class. Domain: every rule, under table
+    #     that gives each class rules, and under table of knoller, which holds none experimental.
     var classes: array[Rule, Class]
     for rule in Rule: classes[rule] = Class(rule.ord mod 3)
     for rule in Rule:

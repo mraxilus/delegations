@@ -15,17 +15,19 @@
 ##     hop, and forwarder layer would restate every signature to say it.
 ##
 ## Order of module bootstrapping, each module on one line naming all it imports:
-##   frame -> [transition, rotation]
+##   frame -> transition
+##   [frame, measure] -> rotation
 ##   [frame, transition] -> workbook
+##   measure -> `draw/[geometry, terms]`
 ##   draw/terms -> draw/style
 ##   `draw/[geometry, terms]` -> draw/pose
 ##   `draw/[geometry, pose, style, terms]` -> draw/body
 ##   `draw/[body, geometry, style, terms]` -> draw/route
 ##   `draw/[body, geometry, pose, route, style, terms]` -> draw/figure
-##   [draw/[figure, pose, route, terms], frame] -> draw/scene
+##   [draw/[figure, pose, route, terms], frame, measure] -> draw/scene
 ##   [draw/scene, frame, rotation] -> diagram
-##   [diagram, draw/[style, terms], frame, motion, transition] -> map
-##   [diagram, frame, map, motion, transition] -> spokes
+##   [diagram, draw/[style, terms], frame, measure, motion, transition] -> map
+##   [diagram, draw/geometry, frame, map, measure, motion, transition] -> spokes
 ##   [diagram, map, motion, rotation] -> axle
 ##   `draw/` chain is indexed by its own umbrella-less imports: it serves pages
 ##     and Explorer directly and is not re-exported here.

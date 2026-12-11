@@ -16,9 +16,13 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[math, unittest]
+import std/[fenv, math, unittest]
 
 import ../simulation/engine
+
+
+const SINGLE = float(epsilon(float32))
+  ## Set relative rounding of one value engine computes, since it reads and writes single floats.
 
 
 proc world(): WorldId =
@@ -31,7 +35,7 @@ proc world(): WorldId =
 proc capsule(world_id: WorldId, x: float): BodyId =
   ## Make upright limb-thick capsule, standing where told.
   var body_definition = defaultBody()
-  body_definition.kind = BODY_DYNAMIC
+  body_definition.kind = KindBody.Dynamic
   body_definition.position = Position(x: x, y: 0.0, z: 0.0)
   result = createBody(world_id, addr body_definition)
   var
@@ -56,7 +60,7 @@ suite "Internal: The engine this project turns couples with":
       gravity = abs(float(definition.gravity.y))
     check gravity > 9.0  # Engine's own, not this project's; only its order matters.
     var body_definition = defaultBody()
-    body_definition.kind = BODY_DYNAMIC
+    body_definition.kind = KindBody.Dynamic
     body_definition.position = Position(x: 0.0, y: 10.0, z: 0.0)
     let body = createBody(world_id, addr body_definition)
     var
@@ -102,15 +106,14 @@ suite "Internal: The engine this project turns couples with":
       spin = initVector(0.5, -1.25, 2.0)
     setSpin(body, spin)
     let read = spinOf(body)
-    check abs(float(read.x - spin.x)) < 1e-6
-    check abs(float(read.y - spin.y)) < 1e-6
-    check abs(float(read.z - spin.z)) < 1e-6
+    check read == spin  # Exact: stored as given.
     setSpin(body, initVector(0, 1.5, 0))
     step(world_id, cfloat(1.0 / 240.0), 8)
     let kept = spinOf(body)
     checkpoint("angular velocity after step " & $kept.x & ", " & $kept.y & ", " & $kept.z)
-    check abs(float(kept.y) - 1.5) < 1e-3
-    check abs(float(kept.x)) < 1e-6 and abs(float(kept.z)) < 1e-6
+    let within = 8.0 * 1.5 * SINGLE  # One rounding for each of 8 substeps, at scale of spin.
+    check abs(float(kept.y) - 1.5) <= within
+    check abs(float(kept.x)) <= within and abs(float(kept.z)) <= within
 
 
   test "body touched by more things than eight reports every one":
@@ -121,7 +124,7 @@ suite "Internal: The engine this project turns couples with":
     ##   is asked for.
     let world_id = world()
     var body_definition = defaultBody()
-    body_definition.kind = BODY_DYNAMIC
+    body_definition.kind = KindBody.Dynamic
     body_definition.position = Position(x: 0.0, y: 0.0, z: 0.0)
     let centre = createBody(world_id, addr body_definition)
     var
@@ -134,7 +137,7 @@ suite "Internal: The engine this project turns couples with":
       # Ring of thin capsules, each poking into big one from its own side.
       let angle = 2.0 * PI * float(i) / float(count_around)
       var thin_definition = defaultBody()
-      thin_definition.kind = BODY_DYNAMIC
+      thin_definition.kind = KindBody.Dynamic
       thin_definition.position = Position(x: 0.22 * cos(angle), y: 0.0, z: 0.22 * sin(angle))
       let thin_body = createBody(world_id, addr thin_definition)
       var thin = Capsule(

@@ -1,12 +1,14 @@
-## Replicate exact sum of floats: rounding once to nearest float, as `math.fsum` of CPython rounds,
-##   sum that takes no order, partials that share no bit, and each special value (#1049).
-##   Each expected exact sum is case of `test_fsum` of `Lib/test/test_math.py` of CPython, whose
-##     `math.fsum` rounds exact sum once, half to even, as `toFloat` does; Python 3 here gives each
-##     to last bit.
-##   Each special value takes policy of `sums_exact.nim` (Article IV.8): each pair against sum of
-##     two floats in hardware, which rounds their exact sum once; each triple in each order; and
-##     each sum past largest float against exact rationals of Python 3.13.18, computed apart on
-##     2026-11-27, where `math.fsum` raises.
+## Replicate exact sum of floats (#1049).
+##   Suite holds rounding once to nearest float, as `math.fsum` of CPython rounds.
+##   It holds sum that takes no order, partials that share no bit, and each special value.
+##   Each expected exact sum is case of `test_fsum` of `Lib/test/test_math.py` of CPython.
+##     Its `math.fsum` rounds exact sum once, half to even, as `toFloat` does.
+##     Python 3 here gives each to last bit.
+##   Each special value takes policy of `sums_exact.nim` (Article IV.8):
+##     Each pair against sum of two floats in hardware, which rounds their exact sum once.
+##     Each triple in each order.
+##     Each sum past largest float against exact rationals of Python 3.13.18.
+##       Rationals were computed apart on 2026-11-27, where `math.fsum` raises.
 
 {.experimental: "strictFuncs".}
 
@@ -92,9 +94,10 @@ suite "exact sum":
 
 suite "special values":
   test "each value and each pair sum as hardware adds two floats, which rounds exact sum once":
-    # Case as found on #1049: `[Inf, 1.0]` and `[1e308, 1e308]` gave NaN, where `math.fsum` gives
-    #   `inf` and raises; Article IV.8. Domain: each pair of `VALUES_SPECIAL`. Exact zero is `0.0`,
-    #   as `math.fsum` gives, where hardware gives `-0.0` for `-0.0 + -0.0`.
+    # Case as found on #1049: `[Inf, 1.0]` and `[1e308, 1e308]` gave NaN.
+    #   `math.fsum` gives `inf` and raises there; Article IV.8.
+    #   Domain: each pair of `VALUES_SPECIAL`.
+    #   Exact zero is `0.0`, as `math.fsum` gives, where hardware gives `-0.0` for `-0.0 + -0.0`.
     var cases = 0
     for x in VALUES_SPECIAL:
       check toSumExact([x]).toFloat.isSame (if x == 0: 0.0 else: x)

@@ -1,9 +1,9 @@
 ## Hold that definitions of one configuration standing next to each other share one block, and
-##   that configuration build gets by default comes first (Article X.11), as Architect ruled on
-##   rule 14 of #443: fix joins two blocks only where nothing stands between them, and swaps
-##   branches of two-way `when` whose default stands last, or two blocks of complementary
-##   configurations side by side whose default stands last (ruling `D3 a` of #980); definition
-##   never leaves its family.
+##     that configuration build gets by default comes first (Article X.11), as Architect ruled on
+##     rule 14 of #443: fix joins two blocks only where nothing stands between them, and swaps
+##     branches of two-way `when` whose default stands last, or two blocks of complementary
+##     configurations side by side whose default stands last (ruling `D3 a` of #980); definition
+##     never leaves its family.
 
 {.experimental: "strictFuncs".}
 
@@ -16,7 +16,7 @@ const  #  TODO: Document.
     "const\n  DIMENSIONS* {.define: \"pga.dimensions\".} = 4\n" &
     "  IS_CONFORMAL* {.define: \"pga.is_conformal\".} = false\n  IS_RIGID* = not IS_CONFORMAL\n"
     ## Quote lines 77 to 80 of `pga/algebra.nim` of PGA library at `3d9696e`: configuration
-    ##   constants.
+    ##     constants.
   FORMAL =
     "type\n  Formal*[T] = object\n    when IS_CONFORMAL:\n      flat*, round*: T\n" &
     "    else:\n      round*: T\n"
@@ -127,7 +127,7 @@ suite "Configurations":
 
   test "blocks of complementary configurations side by side, default last, report and swap":
     # Ruling `D3 a` of #980: X.11 asks default first beside complement too, so pair that puts it
-    #   last reports, as two-way branch does, and fix swaps blocks, blank lines between kept.
+    #     last reports, as two-way branch does, and fix swaps blocks, blank lines between kept.
     let source = "when IS_CONFORMAL:\n  func a*() = discard\n\n\nwhen IS_RIGID:\n" &
       "  func b*() = discard\n"
     check source.found == @[(1, ORDER & "when IS_CONFORMAL:` first" & HELP_ORDER)]

@@ -41,10 +41,12 @@ const  #  TODO: Document.
     "go(); /* see import('lodash') */", "const t = `\nimport x from 'lodash'\n`;",
     "const m = loader.require('lodash');", "+x;", "-x;",
   ]
-    ## List lines that hold word of import beside quote, and name no module; line of `report` as
-    ##   found at line 223 of `chrome.ts` of `pga_visualiser`, 2026-11-27, where `from` inside
-    ##   string read next quote as specifier; five before last as review of #1069 found them
-    ##   refused, and last holds keyword after `.`.
+    ## List lines that hold word of import beside quote, and name no module.
+    ##   Line of `report` stands as found at line 223 of `chrome.ts` of `pga_visualiser`,
+    ##       2026-11-27.
+    ##     There `from` inside string read next quote as specifier.
+    ##   Five before last stand as review of #1069 found them refused.
+    ##   Last holds keyword after `.`.
   MANIFEST_FOUND = """{
   "private": true,
   "devDependencies": {
@@ -153,8 +155,8 @@ const  #  TODO: Document.
     }
   }
 }"""
-    ## Quote answer of same command over lock holding `lodash` `4.17.15`, npm 10.9.9, 2026-11-27,
-    ##   trimmed from five advisories to first two.
+    ## Quote answer of same command over lock holding `lodash` `4.17.15`, npm 10.9.9, 2026-11-27.
+    ##   Answer is trimmed from five advisories to first two.
   AUDIT_ERROR =
       "{\n  \"message\": \"request to http://127.0.0.1:9/-/npm/v1/security/audits/quick " &
       "failed, reason: connect ECONNREFUSED 127.0.0.1:9\",\n  \"error\": {\n    " &
@@ -183,8 +185,8 @@ const  #  TODO: Document.
 })();
 </script>
 """
-    ## Quote lines 136 to 139 and 454 to 456 of mockup, 2026-11-28, which hold 318 lines of
-    ##   JavaScript that no `tsc` emits (#1078).
+    ## Quote lines 136 to 139 and 454 to 456 of mockup, 2026-11-28.
+    ##   They hold 318 lines of JavaScript that no `tsc` emits (#1078).
 
 
 func answering(answer: Answer): proc(argument: string): Answer =
@@ -237,18 +239,32 @@ suite "Static check":
     check count == FORMS_IMPORT.len * (SPECIFIERS_PASSING.len + SPECIFIERS_REFUSED.len)
 
   test "import in code after comment, regular expression or into template reads at its line":
-    # Case: review of #1069; each form passed, since line opening `/*` or `*` was skipped whole,
-    #   quote of regular expression opened string, and `${}` read as text of template.
-    #   Domain: comment before import on its line and on line above, line opening `*` in code,
-    #   regular expression holding quote, `${}` on one line, on line below, and holding braces; then
-    #   operand across line, `/` in class, division before `/` in string, and string that line ends;
-    #   then division after expression, and after variable named `from`, expression after block, and
-    #   line that backslash continues in string, as second review of #1069 found code broken on
-    #   purpose at each still passing; then comment and tab before specifier, spread before
-    #   `require`, and division after `++` and `--`, which that review found passing. Case with
-    #   comment across line holds count of lines past it, and its `lodash` stays cost of module.
-    #   Then form feed, vertical tab and space of no break before specifier, `+-` and `+++` before
-    #   expression, and comment `/*/ */`, as third review found.
+    # Case: review of #1069; each form passed.
+    #   Causes:
+    #     Line opening `/*` or `*` was skipped whole.
+    #     Quote of regular expression opened string.
+    #     `${}` read as text of template.
+    #   Domain:
+    #     Comment before import on its line and on line above.
+    #     Line opening `*` in code.
+    #     Regular expression holding quote.
+    #     `${}` on one line, on line below, and holding braces.
+    #   Then operand across line, `/` in class, division before `/` in string, and string that
+    #       line ends.
+    #   Then these, as second review of #1069 found code broken on purpose at each still passing:
+    #     Division after expression, and after variable named `from`.
+    #     Expression after block.
+    #     Line that backslash continues in string.
+    #   Then these, which that review found passing:
+    #     Comment and tab before specifier.
+    #     Spread before `require`.
+    #     Division after `++` and `--`.
+    #   Case with comment across line holds count of lines past it, and its `lodash` stays cost of
+    #       module.
+    #   Then these, as third review found:
+    #     Form feed, vertical tab and space of no break before specifier.
+    #     `+-` and `+++` before expression.
+    #     Comment `/*/ */`.
     for (text, line) in [
       ("/* note */ import x from 'lodash';", 1),
       ("/* a\n b */ import x from 'lodash';", 2),
@@ -364,10 +380,13 @@ suite "Static check":
 
   test "page script names its source in each form that HTML and SVG allow":
     # Case: review of #1069; forms two to eight gave no finding, and `data-src` and `scripting`
-    #   each gave one. Domain: one line, two lines, no quotes, spaces round `=`, capitals, `href`
-    #   and `xlink:href` of SVG, `>` inside quote, `/` after name of tag, and space, backslash,
-    #   entity or line break in address, which browser reads; then attribute that only ends in
-    #   `src`, and tag that only opens with `script`.
+    #     each gave one.
+    #   Domain:
+    #     One line, two lines, no quotes, spaces round `=`, and capitals.
+    #     `href` and `xlink:href` of SVG.
+    #     `>` inside quote, and `/` after name of tag.
+    #     Space, backslash, entity or line break in address, which browser reads.
+    #     Then attribute that only ends in `src`, and tag that only opens with `script`.
     for tag in [
       "<script src=\"https://cdn.example/a.js\"></script>",
       "<script\n  src=\"https://cdn.example/a.js\"></script>",
@@ -396,10 +415,13 @@ suite "Static check":
     check below.len == 1 and below[0].line == 3  # Comment keeps its line ends.
 
   test "page script that browser can load from other host is finding, comment and address alike":
-    # Case: third review of #1069; blank of each HTML comment hid each script after `<!-->`,
-    #   `<!--->`, `--!>`, `<!--` in attribute, script or title, and each form of address below
-    #   gave no finding. Domain: each such comment, comment that browser closes as written, then
-    #   control, entity with and without `;`, and scheme with no slashes in address.
+    # Case: third review of #1069.
+    #   Blank of each HTML comment hid each script after these:
+    #     `<!-->`, `<!--->` and `--!>`.
+    #     `<!--` in attribute, script or title.
+    #   Each form of address below gave no finding.
+    #   Domain: each such comment, and comment that browser closes as written.
+    #     Then control, entity with and without `;`, and scheme with no slashes in address.
     #   Script inside comment is finding too, since rule refuses where browser may load.
     let script = "<script src=\"https://cdn.example/a.js\"></script>"
     for page in [
@@ -414,8 +436,8 @@ suite "Static check":
       "/\t/cdn.example/a.js", "/\r/cdn.example/a.js", "&#47&#47cdn.example/a.js",
       "&#x2F&#x2Fwww.example/a.js", "&#X2F;/cdn.example/a.js", "https&colon;//cdn.example/a.js",
       "https:cdn.example/a.js", "https:/cdn.example/a.js",
-      # Case: fourth review of #1069; named reference, leading zeros, and each fault put in on
-      #   purpose that passed.
+      # Case: fourth review of #1069.
+      #   Named reference, leading zeros, and each fault put in on purpose that passed.
       "/&Tab;/cdn.example/a.js", "/&NewLine;/cdn.example/a.js", "/&bsol;cdn.example/a.js",
       "&bsol;&bsol;cdn.example/a.js", "&#0000000047;&#0000000047;cdn.example/a.js",
       "&#x000000002F;/cdn.example/a.js", "https&#00000000058;//cdn.example/a.js",
@@ -426,8 +448,9 @@ suite "Static check":
     ]:
       let found = checkPage(PATH_PAGE, "\n<script src=\"" & address & "\"></script>")
       check found.len == 1 and found[0].line == 2 and found[0].message.allIt(it >= ' ')
-    # Domain: plain path of project, with spaces at its ends, with query that names host or holds
-    #   `&`, with fragment, with `~` or `%2F`, and empty address of page itself.
+    # Domain: plain path of project, with spaces at its ends, and with query that names host or
+    #     holds `&`.
+    #   Domain also holds path with fragment, with `~` or `%2F`, and empty address of page itself.
     for address in [
       "a.js", "/scripts/a.js", " a.js ", "\ta.js\n", "./a.js?from=https://x.example",
       "./a.js?v=1&x=2", "a.js#from=//x.example", "/~pages/a.js", "%2F%2Fcdn.example/a.js", "",
@@ -435,9 +458,10 @@ suite "Static check":
       check checkPage(PATH_PAGE, "<script src=\"" & address & "\"></script>").len == 0
 
   test "base, entity and href under each prefix that can send script to other host are findings":
-    # Case: fourth review of #1069; `<base>` sent each path of page to other host, and SVG named
-    #   address through entity or `x:href`, and each gave no finding. Domain: each, then `<base>`
-    #   of plain path, which passes.
+    # Case: fourth review of #1069; `<base>` sent each path of page to other host.
+    #   SVG named address through entity or `x:href`.
+    #   Each gave no finding.
+    #   Domain: each, then `<base>` of plain path, which passes.
     for page in [
       "<base href=\"https://cdn.example/\"><script src=\"a.js\"></script>",
       "<!DOCTYPE svg [<!ENTITY h \"https://cdn.example\">]><script href=\"&h;/a.js\"/>",
@@ -450,10 +474,11 @@ suite "Static check":
       "<base src=\"https://cdn.example/\"><script src=\"a.js\"></script>",
     ]:
       check checkPage(PATH_PAGE, page).len == 0
-    # Case: code of #1069 broken to read no entity, none in capitals, or first alone, passed, since
-    #   `&h;` in path was finding alone. Domain: entity in capitals, then in small letters, beside
-    #   plain path, each at its line; then as fifth review found, entity before tab, and entity in
-    #   small letters alone. Default of attribute can name address too, so it takes same rule.
+    # Case: code of #1069 broken to read no entity, none in capitals, or first alone, passed.
+    #   It passed since `&h;` in path was finding alone.
+    #   Domain: entity in capitals, then in small letters, beside plain path, each at its line.
+    #   Then, as fifth review found, entity before tab, and entity in small letters alone.
+    #   Default of attribute can name address too, so it takes same rule.
     let found = checkPage(
       PATH_PAGE, "<svg>\n<!ENTITY h \"a.js\">\n<!entity g \"b.js\">\n<script href=\"a.js\"/>"
     )
@@ -466,12 +491,15 @@ suite "Static check":
       check checkPage(PATH_PAGE, page).len == 1
 
   test "tag reads as HTML reads it, under any prefix, and frame that holds document is finding":
-    # Case: fifth review of #1069; quote in name or in bare value ended tag at `>` that browser
-    #   reads inside later value, so each address after it passed. So did script under prefix
-    #   other than none, and `srcdoc` of frame, which browser decodes and loads in origin of page.
-    #   Domain: quote in name and in bare value, for script and base; quote after vertical tab,
-    #   which HTML reads as no space, so its value is bare; `/` that ends name; then each prefix,
-    #   and `srcdoc`.
+    # Case: fifth review of #1069; quote in name or in bare value ended tag at `>`.
+    #   Browser reads that `>` inside later value, so each address after it passed.
+    #   So did script under prefix other than none, and `srcdoc` of frame.
+    #     Browser decodes `srcdoc` and loads it in origin of page.
+    #   Domain:
+    #     Quote in name and in bare value, for script and base.
+    #     Quote after vertical tab, which HTML reads as no space, so its value is bare.
+    #     `/` that ends name.
+    #     Then each prefix, and `srcdoc`.
     for page in [
       "<script a\"b x=\"> \" src=\"https://cdn.example/a.js\"></script>",
       "<script x=a'b y='> ' src=https://cdn.example/a.js></script>",
@@ -484,10 +512,13 @@ suite "Static check":
       "<x:base href=\"https://cdn.example/\"><script src=\"a.js\"></script>",
       "<iframe srcdoc=\"&lt;script src=https://cdn.example/a.js&gt;&lt;/script&gt;\"></iframe>",
       "<IFRAME SRCDOC='a'></IFRAME>",
-      # Case: sixth review of #1069; code broken on purpose at each of these passed suite. Domain:
-      #   no space after quoted value, other quote inside value, `<` before tag, and `xml:base`,
-      #   which moves each path of SVG as `<base>` does; then style sheet of XML, which as XSLT can
-      #   build script of other host, from page itself or from that host.
+      # Case: sixth review of #1069; code broken on purpose at each of these passed suite.
+      #   Domain:
+      #     No space after quoted value, and other quote inside value.
+      #     `<` before tag.
+      #     `xml:base`, which moves each path of SVG as `<base>` does.
+      #     Then style sheet of XML, which as XSLT can build script of other host.
+      #       It can build it from page itself or from that host.
       "<script x=\"a\"src=\"https://cdn.example/a.js\"></script>",
       "<script x='\"==' src=\"https://cdn.example/a.js\"></script>",
       "<<script src=\"https://cdn.example/a.js\"></script>",
@@ -496,8 +527,9 @@ suite "Static check":
         "<xsl:element name=\"script\"><xsl:attribute name=\"href\">https://cdn.example/a.js" &
         "</xsl:attribute></xsl:element></xsl:stylesheet></svg>",
       "<?xml-stylesheet type=\"text/xsl\" href=\"https://cdn.example/t.xsl\"?><svg/>",
-      # Domain: `=` that opens name and takes quote into it, as HTML reads it; then name of two
-      #   prefixes and quote that never closes, which browser drops, refused even so.
+      # Domain: `=` that opens name and takes quote into it, as HTML reads it.
+      #   Then name of two prefixes and quote that never closes, which browser drops.
+      #     Each is refused even so.
       "<script =\" src=\"https://cdn.example/a.js\"></script>",
       "<a:b:script src=\"https://cdn.example/a.js\"/>", "<script src=\"https://cdn.example/a.js",
     ]:
@@ -509,18 +541,24 @@ suite "Static check":
         "<script" & space & "src=\"https://cdn.example/a.js\"></script>",
       ]:
         check checkPage(PATH_PAGE, page).len == 1
-    # Domain: comment of plain path, which takes same rule, `>` in quoted value, frame of path,
-    #   tag whose name only ends with `script`, and vertical tab that opens name, as `\vsrc`, which
-    #   browser reads as name, so `src` before it stays empty.
+    # Domain:
+    #   Comment of plain path, which takes same rule.
+    #   `>` in quoted value, and frame of path.
+    #   Tag whose name only ends with `script`.
+    #   Vertical tab that opens name, as `\vsrc`.
+    #     Browser reads `\vsrc` as name, so `src` before it stays empty.
     for page in [
       "<!-- <script src=\"a.js\"></script> -->", "<script x=\"a>b\" src=\"a.js\"></script>",
       "<iframe src=\"a.html\"></iframe>", "<noscript src=\"https://cdn.example/a.js\">",
       "<script \vsrc=\"https://cdn.example/a.js\"></script>",
       "<script src \v=\"https://cdn.example/a.js\"></script>",
-      # Case: sixth review of #1069; vertical tab after name of tag, which HTML reads as part of
-      #   name, gave false refusal, and no case held bare plain path. Domain: each, quote after
-      #   name of tag, which HTML reads as part of name too, plain `xml:base`, and `srcdoc` of tag
-      #   other than frame, which browser ignores.
+      # Case: sixth review of #1069; vertical tab after name of tag gave false refusal.
+      #   HTML reads that tab as part of name.
+      #   No case held bare plain path.
+      #   Domain:
+      #     Each case above.
+      #     Quote after name of tag, which HTML reads as part of name too.
+      #     Plain `xml:base`, and `srcdoc` of tag other than frame, which browser ignores.
       "<script\v src=\"https://cdn.example/a.js\"></script>", "<script src=a.js></script>",
       "<script\"x src=\"https://cdn.example/a.js\"></script>",
       "<svg xml:base=\"/pages/\"><script href=\"a.js\"/></svg>", "<div srcdoc=\"a\"></div>",
@@ -528,10 +566,13 @@ suite "Static check":
       check checkPage(PATH_PAGE, page).len == 0
 
   test "JavaScript file is finding outside folder `build/`, and none inside it at any depth":
-    # Case: ruling D4 of #1078, that `koch check` refuses JavaScript that `tsc` does not emit;
-    #   tree held no such file, 2026-11-28. Domain: each extension, in capitals too, in project
-    #   and outside each, and folder or file whose name only holds `build`; then `build/` at root,
-    #   at root of project, above file and below it, and file of other kind.
+    # Case: ruling D4 of #1078, that `koch check` refuses JavaScript that `tsc` does not emit.
+    #   Tree held no such file, 2026-11-28.
+    #   Domain:
+    #     Each extension, in capitals too, in project and outside each.
+    #     Folder or file whose name only holds `build`.
+    #     Then `build/` at root, at root of project, above file and below it.
+    #     File of other kind.
     for path in [
       "contributor/ronri/pga_visualiser/tools/drive/main.js",
       "contributor/ronri/pga_visualiser/main.mjs", "contributor/ronri/pga_visualiser/main.cjs",
@@ -555,13 +596,17 @@ suite "Static check":
 
   test "inline script of page is finding, as in mockup of `pga_visualiser`, and placeholder passes":
     # Case: ruling D4 of #1078; mockup held 318 lines of JavaScript in script at its line 137,
-    #   2026-11-28, which no check refused. Finding echoes first line of body.
+    #     2026-11-28.
+    #   No check refused it.
+    #   Finding echoes first line of body.
     let mockup = checkAlone(PATH_MOCKUP, MOCKUP_FOUND)
     check mockup.len == 1 and mockup[0].line == 2 and
         mockup[0].message.endsWith("got `(function () {`.")
-    # Domain: placeholder with and without each space of HTML around it, `type="module"`, capitals,
-    #   SVG under prefix and in comment, as each page of tree holds it; then blank script at plain
-    #   path by `src`, `href` or `xlink:href`, and end tag that ends script after space or `/`.
+    # Domain: placeholder with and without each space of HTML around it.
+    #   It takes `type="module"`, capitals, and SVG under prefix and in comment too.
+    #   Each form stands as each page of tree holds it.
+    #   Domain then holds blank script at plain path by `src`, `href` or `xlink:href`.
+    #   It holds end tag that ends script after space or `/` too.
     for page in [
       "<script>@SCRIPT@</script>", "<script>\n  @SCRIPT@\n</script>",
       "<script> \t\r\n\f@SCRIPT@\f\n\r\t </script>", "<script type=\"module\">@SCRIPT@</script>",
@@ -574,10 +619,14 @@ suite "Static check":
     ]:
       check checkAlone(PATH_PAGE, "\n" & page).len == 0
       check checkAlone(PATH_MAP, "\n" & page).len == 0
-    # Domain: script, empty or blank, placeholder with more beside it or in other case, script of
-    #   each type, of JSON, import map and plain text too, body beside `src` or `href`, SVG,
-    #   capitals, and comment; then `/>`, which closes no script as HTML reads it, and end tag of
-    #   other name or prefix, or that runs on past `script`, which ends none, so body runs on.
+    # Domain:
+    #   Script, empty or blank.
+    #   Placeholder with more beside it or in other case.
+    #   Script of each type, of JSON, import map and plain text too.
+    #   Body beside `src` or `href`, SVG, capitals, and comment.
+    #   Then `/>`, which closes no script as HTML reads it.
+    #   End tag of other name or prefix, or that runs on past `script`.
+    #     Such tag ends none, so body runs on.
     for page in [
       "<script>let x = 1;</script>", "<script></script>", "<script>\n</script>",
       "<script>@SCRIPT@;</script>", "<script>@SCRIPT@ @SCRIPT@</script>",
@@ -599,7 +648,8 @@ suite "Static check":
         let found = checkAlone(path, "\n" & page)
         check found.len == 1 and found[0].line == 2 and found[0].path == path
     # Domain: comment inside script, which HTML reads past first end tag, and `<script>` inside
-    #   it, which reads as script too.
+    #     it.
+    #   That `<script>` reads as script too.
     let escaped = checkAlone(PATH_PAGE, "\n<script>@SCRIPT@<!--<script></script>a--></script>")
     check escaped.len == 2 and escaped.allIt(it.line == 2)
     let lines = checkAlone(PATH_PAGE, "<script>a</script>\n<script>@SCRIPT@</script>\n<script>b")
@@ -627,9 +677,11 @@ suite "Advisories":
     check advisories.len == 0 and failure == ""
 
   test "audit keeps dev dependencies where environment of run leaves them out":
-    # Case: review of #1069; `NODE_ENV=production`, or `omit=dev` in npmrc, read lock holding
-    #   `lodash` `4.17.15` as clean, npm 10.9.9, 2026-11-27, since each listed tool is dev
-    #   dependency; flag holds against each such setting.
+    # Case: review of #1069; `NODE_ENV=production`, or `omit=dev` in npmrc, read lock as clean,
+    #     npm 10.9.9, 2026-11-27.
+    #   Lock held `lodash` `4.17.15`.
+    #   Each setting read so since each listed tool is dev dependency.
+    #   Flag holds against each such setting.
     check "--include=dev" in COMMAND_AUDIT.split(' ')
 
   test "answer naming package reads severity, range, fix and each advisory":
@@ -645,7 +697,8 @@ suite "Advisories":
 
   test "answer that cannot stand is failure, never clean lock":
     # Domain: exit of failure, text, error object, no count, exit against count, count against
-    #   packages; each would close issue for work never done if read as clean.
+    #     packages.
+    #   Each would close issue for work never done if read as clean.
     let lodash_cleared = AUDIT_LODASH.replace("\"total\": 1", "\"total\": 0")
     for answer in [
       (code: 2, output: AUDIT_CLEAN), (code: 127, output: ""), (code: 0, output: "not json"),
@@ -674,8 +727,9 @@ suite "Advisories":
 
   test "fix that npm gives as flag reads as no fix, or as fix by npm audit fix":
     # Case: review of #1069; npm 10.9.9 gives `true` for `follow-redirects` `1.15.0` under `axios`
-    #   `1.6.0`, which `npm audit fix` corrects, and verb printed no fix. Domain: `false` and
-    #   `true`.
+    #     `1.6.0`.
+    #   `npm audit fix` corrects it, and verb printed no fix.
+    #   Domain: `false` and `true`.
     for (flag, said) in [("false", "no fix"), ("true", "fix by `npm audit fix`")]:
       let answer = AUDIT_LODASH.replace(
         "\"fixAvailable\": {\n        \"name\": \"lodash\",\n        \"version\": \"4.18.1\",\n" &
@@ -719,8 +773,10 @@ suite "Advisories":
       check (lines.len == 3) == is_behind
 
   test "latest release npm cannot give, or lock lacking dev dependency, is failure":
-    # Domain: exit of failure, exit of failure beside version, empty answer, list, and lock that
-    #   names no version; second as review of #1069 found it untested.
+    # Domain:
+    #   Exit of failure, and exit of failure beside version.
+    #     Review of #1069 found second untested.
+    #   Empty answer, list, and lock that names no version.
     for (latest, lock) in [
       (latestServing([]), lockNaming([("typescript", "7.0.2")])),
       (answering((code: 1, output: "7.0.2\n")), lockNaming([("typescript", "7.0.2")])),

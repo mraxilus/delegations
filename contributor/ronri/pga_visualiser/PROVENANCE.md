@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | e2355b7b5cf962d1 |
+| Rules   | a8f0228b2692488a |
 | Pruned  | 4bcc5eecf428fe1f4836d33d50463d80a950b795 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -554,8 +554,8 @@ The check of the lattice reports those that only the lattice reaches: 12 sites i
 
 | Count | Baseline, at `7ef9f4d` and `4e2765c` | Repair, 2026-10-22 | With its fault, 2026-10-22 |
 |-------|-------------------------------------|--------------------|----------------------------|
-| Copies of a marker and its pulse, over 5 objects | 15,883 | 15,883 | 16,523 |
-| Calls of a marker and its pulse, over 5 objects | 48,644 | 48,642 | 79,810 |
+| Copies of a marker and its pulse, over 5 objects | 15,888 | 15,883 | 16,523 |
+| Calls of a marker and its pulse, over 5 objects | 48,654 | 48,642 | 79,810 |
 | Calls that the lattice adds to 9 moving frames | 3,531,425 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
@@ -630,9 +630,9 @@ the phrase `not Nim because`, which `justification.nim` demands of a gated kind.
 
 **The declarations of the bridge are derived, and never kept beside it.** `tools/declarations.nim`
 reads the `{.exportc.}` signatures of the bridge, and `tools/build.nim declare` writes them to
-`build/bridge.d.ts`, with every parameter required (Marker pulse). `types` is `declare` and both
-type-checker configurations, and `web` and `drive` both call it. Verified by a break on purpose: to
-rename `nimSceneHandles` alone fails `types`.
+`build/bridge.d.ts`. Each parameter is required there, since Nim fills in a default for a Nim caller
+alone. `types` is `declare` and both type-checker configurations, and `web` and `drive` both call
+it. Verified by a break on purpose: to rename `nimSceneHandles` alone fails `types`.
 
 **A parameter with a literal default takes its type from the literal**, as `is_tally_skipped =
 false` shows, because such a parameter states no type (Article X.12). A parameter that the reading
@@ -1635,16 +1635,15 @@ live page measured at load on a layout without the placing stamps.
 ## Colour palette
 
 Five hues are assignable, `Rose`, `Copper`, `Olive`, `Jade` and `Cobalt`, beside `Backdrop`,
-`AxisX/Y/Z`, `Grid`, `Guide`, `Outline` and `Invalid`. One `Ink` enum holds them all
-(`mesh.LUT_RGBA_BY_INK`).
+`AxisX/Y/Z`, `Grid`, `Guide`, `Outline` and `Invalid`, in one `Ink` enum (`mesh.LUT_RGBA_BY_INK`).
 
 **`Invalid` is a reserved magenta**, so a reader who sees it knows that an object is wrong. The drag
 band wears it over a pair that makes nothing (Interaction model), and nothing else does. The
 interface never leans on it alone, because magenta reads as *blue* under deuteranopia, and the
 preview also fails to appear beside it.
 
-The reservation cost three hues. `Violet` and `Cerise` measured CVD ΔE 10.2 and 8.3 from magenta.
-`Cobalt` sits 88° of hue away and still measured **6.6**, because blue and magenta converge under
+The reservation cost three hues. `Violet` and `Cerise` measured CVD ΔE 10.2 and 8.3 from magenta. An
+earlier, darker `Cobalt` still measured **6.6**, because blue and magenta converge under
 deuteranopia. So `Cobalt` is derived lighter and bluer (`#5b90c7`), which reopens the pair to 14.4.
 
 **Do not fill the rest of the arc back up to eight.** A set of seven hues put `Olive` and a new
@@ -1656,47 +1655,49 @@ in `INK_CATEGORICAL_FIRST`, `COUNT_INK_CATEGORICAL`, `inkCategorical` and `categ
 both pickers and `inkCycled` derive from it. The structural inks are declared first and the
 categorical run last, so the run is one block, which a `static: doAssert` on the count holds.
 
-The floors below were derived under the `check_palette` of the prototype, which measured them on
-every run there. Nothing here measures them again, so a hue moved here is a hue unchecked.
+The suite `Mesh` measures each floor below on every run, from `LUT_RGBA_BY_INK` itself.
 
 1. Every pair among the five clears normal-vision ΔE ≥ 15 and ≥ 20° of hue. Lightness can never
    stand in for a difference of hue. `Jade` against `Copper` at CVD ΔE 7.6 sits inside the band of 6
    to 8, which is legal with a secondary encoding. Shape and screen position are that encoding.
-   `Rose` sits at contrast 2.78 against the backdrop, under 3:1, and its row label is always present
+   `Rose` sits at contrast 2.77 against the backdrop, under 3:1, and its row label is always present
    as the relief.
 2. Axis safety. Each hue clears ≥ 20° and a lower floor of ΔE 4.0 against `AxisX/Y/Z`, so nothing
    mistakes a thin line for a filled object. That floor is looser than the object floor on purpose,
    and it is what freed most of the wheel. One floor for everything crammed every hue into an arc of
    teal, blue and violet.
-3. Every assignable hue clears CVD ΔE ≥ 13 from `Invalid`. The worst are `Cobalt` at 14.4 and `Rose`
-   at 15.2.
-4. Furniture clears ΔE ≥ 8.0 against `Backdrop`. The axes land between 15.7 and 25.3.
+3. Each hue clears CVD ΔE ≥ 13 from `Invalid`. The worst are `Cobalt` at 14.4 and `Rose` at 15.2.
+4. Furniture clears ΔE ≥ 8.0 against `Backdrop`. The axes land between 15.8 and 25.3.
 
 **The one declared exception.** `Jade` and `Cobalt` separate by only **3.7 ΔE under tritanopia**,
 and the project carries that rather than repaints. The pair clears 12.7 under red-green deficiency
 and 15.8 to typical vision. Tritanopia affects fewer than one reader in ten thousand, and every
 object carries shape, position and label.
 
-The floors were measured under **Machado, Oliveira and Fernandes (2009) at severity 1.0**.
-Viénot-1999 puts `Jade` against `Cobalt` at 0.9 ΔE where Machado puts it at 12.7, so the model is
-part of the standard. Red-green deficiency carries the floors, as the minimum of protan and deutan,
-and tritanopia is measured on its own.
+The floors were measured under **Machado, Oliveira and Fernandes (2009) at severity 1.0**, on linear
+light and clamped into gamut. ΔE is distance in OKLab scaled by 100, and hue is the angle in OKLab.
+The model is part of the standard, so the suite holds it to six figures of the prototype: 14.4,
+15.2, 7.6, 3.7, 12.7 and 15.8. A CVD ΔE is the lesser of protan and deutan, and tritanopia is
+measured on its own.
 
 **Axis colours are dimmed and desaturated at compile time** through `axisTinted`, from
-`MUTE_AXIS_TOWARD_GREY` at 0.45 and `SCALE_AXIS_LUMINANCE` at 0.50. The constants are the source,
-and not documentation of literals applied by hand. The floors settled them, and not the eye. A
-luminance of 0.62 read well and *failed*, because the dimming walked the green and blue axes onto
-the luminance of `Rose`. That is 3.5 and 3.3 ΔE under red-green, against the floor of 4.0.
+`MUTE_AXIS_TOWARD_GREY` at 0.45 and `SCALE_AXIS_LUMINANCE` at 0.50. The floors settled them, and not
+the eye. A luminance of 0.62 read well and *failed*: the green and blue axes fell to 3.5 and 3.3 ΔE
+from `Rose` under red-green. `AxisZ` leans 2.6° of hue from standard blue toward violet, at the same
+lightness and chroma, so `Cobalt` clears it by 20.4° and not 17.0. Rejected: a turn of `Cobalt`
+3.3° toward cyan, which narrows the declared exception to 3.5.
 
 `Ink.Outline` is kept although nothing draws with it. To remove an entry next to the categorical run
 shifts every later ordinal and corrupts the colours of a saved scene file. **Seed hues** are not
 arbitrary: `ground` keeps the olive of `INK_SEED_GROUND`, and `o` the copper of `INK_SEED_ORIGIN`.
 
-*Checked.* Verified then, by the `check_palette` of the prototype: every floor above, and the
-failures of the seven-hue set and of the one floor. Verified by a render: the axis dimming, and that
-a grid alpha of 0.55 read as absent (Geometry and drawing). Assumed: the prevalence figure for
-tritanopia, which comes from the literature. **Unverified here**: no tool in this repository
-measures a floor again.
+*Checked.* Verified by `suites.nim`, suite `Mesh`: every floor above, the exception at no less than
+3.7, and those six figures within their rounding. Verified by the `check_palette` of the prototype:
+the figures of rejected hues, and the failures of the seven-hue set and of the one floor. Verified
+by a render: the axis dimming, and that a grid alpha of 0.55 read as absent (Geometry and drawing).
+Verified by Nim probes, 2026-12-10: the axes against the backdrop, both turns, the contrast of
+`Rose`, and that CIE76 and CIEDE2000 miss the figures. Assumed: the prevalence of tritanopia, from
+the literature.
 
 ## Geometry and drawing
 
@@ -2208,8 +2209,7 @@ Verified by driven checks:
 - 40 notches onto a point picked alone stop at a depth of 0.115882196, against a fill of 0.115882251
   read through float32. Ten more notches move the eye 0;
 - with `b` selected, 10 notches in over `c`, 20 out over sky and 10 in leave the pivot 0 off `b`,
-  and the distance 19.000. A zoom toward the pointer leaves the pivot 6.07 units off, at a distance
-  of 16.368.
+  and the distance 19.000. A zoom toward the pointer leaves the pivot 6.07 off, at distance 16.368.
 
 ## Free flight
 
@@ -3360,38 +3360,38 @@ takes the normal of the great circle, and a point and a horizon plane get none.
 
 **The travel is a distance in pixels from an anchor that does not depend on the view.**
 `PulseClock.travels` advances by `SPEED_MARKER_PULSE` 60 px/s times the seconds, with no camera
-quantity in the advance. It is reduced into the current lap in every frame, because `travelled mod
-lap` amplifies a one-percent lap change by the laps accumulated. `PulseTrack` names the anchor, the
-support of a line or the angle zero of a ring, and `originAfterCut` walks angle zero through an eye
-cut. Rejected: a lap time rather than a speed, which ran 156 px/s along a rail against 348 round a
-circle. A gap longer than `SECONDS_STEP_PULSE_MAX` 0.1 s is an absence, and not a frame.
+quantity in it. `PulseTrack` names the anchor: the support of a line, or the angle zero of a ring.
+While angle zero is out of view, its cut is the anchor, and the comet travels with the view
+(`originAfterCut`). Rejected: a lap time, which ran 156 px/s along a rail and 348 round a circle. A
+longer gap than `SECONDS_STEP_PULSE_MAX` 0.1 s is an absence, not a frame.
+
+**The travel is reduced in every frame** (`travelAdvanced`): `travelled mod lap` multiplies a change
+of lap by the laps gone by. It is signed about the anchor, from minus `lap_behind`, so a head past
+its wrap keeps pace. Both bands of a horizon line share one span, as both rails do. A lap can arrive
+a frame early, and the shaping wraps the travel again, so that step takes the change of lap. Where
+both ends of a rail recede faster than the comet, its head flips between them.
 
 The desktop fill needs a **fixed winding**, which `gui_shim.guiOverlayRibbon` imposes. **A drag band
 swells into its head** (`marker.cometFor`), because `a ∨ b` and `b ∨ a` are different operations.
 
 **The pulse and the label of a selected marker read the outline that the marker call shaped.** In
-each frame the page asks the bridge three times for each selected object: `nimSelectionMarker`, then
-`nimSelectionPulse`, then `nimSelectionLabelAt`. The marker call shapes the outline into
-`BOX_MARKER`, from the placement of the frame, and `MARKER_SHAPED` keeps it beside every input that
-shaped it. Those inputs are the handle, the view size, the progress, the touch flag, the swell, the
-travel and the overlay settings. The pulse reads that entry where every input matches, and the label
-where the handle and the view size match. A miss shapes the outline again and drops the entry, so
-the label then shapes it a third time.
+each frame the page calls `nimSelectionMarker`, `nimSelectionPulse` and `nimSelectionLabelAt`, in
+that order, for each selected object. The marker call shapes the outline into `BOX_MARKER`, and
+`MARKER_SHAPED` keeps it beside every input that shaped it. Those inputs are the handle, the view
+size, the progress, the touch flag, the swell, the travel and the overlay settings. The pulse reads
+that entry where every input matches, and the label where the handle and the view size match. A miss
+shapes the outline again and drops the entry, so the label then shapes it a third time.
 
-**A call from the page passes every argument, because a Nim default never reaches it.** Nim fills in
-a default at the call site of a Nim caller alone. A JS call that leaves an argument out passes
-`undefined`, which matches no stored value. So `tools/build.nim declare` makes each parameter of an
-export required in `build/bridge.d.ts`, a parameter with a Nim default included. A call that leaves
-an argument out then fails `types`, with `TS2554`.
+*Checked.* Verified by `suites.nim`: the head sitting its carried travel at 45 placements. A line
+orbited either way at up to 0.3 radians a second steps one pace wherever no wrap moves it. At 0.3
+and a rise of −0.55, the ends recede 1.3 to 2.9 px a frame, and the head flips for 40 frames. A
+probe of the page in Chrome for Testing 153 read a line on 2026-12-10. It stepped at 60 px/s in
+99.9% and 99.6% of frames at 0.25 and 1 radian a second, against 81.3% and 81.0% at `80298839`.
 
-*Checked.* Verified by `suites.nim`: the head sitting its carried travel at 45 placements. Verified
-on the shipped browser: the advance of the comet at 62.4 to 63.3 px/s across four orbit rates. The
-residual at faster rates is **not explained** to the standard that the medians are. A tenth of
-frames step 236 to 388 px/s at laps and clip transitions.
-
-Verified by driven check: `driveMarkerShapedOnce` selects a point, a line and a plane in turn. Each
-reads 3 shapes for 3 markers over three frames. Without the swell in the pulse call, each read 9
-for 3. Verified by a break on purpose, 2026-10-04: the pulse call without its swell fails `types`.
+Verified by driven check: one head of a comet, read twice in one frame. `driveMarkerShapedOnce`
+selects a point, a line and a plane in turn. Each reads 3 shapes for 3 markers over three frames.
+Without the swell in the pulse call, each read 9 for 3. Verified by a break on purpose, 2026-10-04:
+the pulse call without its swell fails `types`.
 
 ## Picking
 
@@ -4016,8 +4016,8 @@ ordinal 15 in version 1. The version-6 fold is pinned per ordinal.
 Verified by watching: the seeds arrive over 0.480 s, and the sixteen of the demo over 1.84 s in the
 browser. Verified by `suites.nim`: the on-disk bytes of a known float, and the magic of each scene
 read. Verified by `koch drive`: the page loads a scene of `RGAS`. Verified by a run on 2026-11-20:
-the reader at `89576aa5` refuses a file of `PGAS`. Assumed: the big-endian host path, which is never
-exercised (see Known limitations).
+the reader at `89576aa5` refuses a file of `PGAS`. Verified by `nim r tools/build.nim endian`,
+2026-12-10, at `9de9a244`: those cases pass on s390x, a big-endian host.
 
 ## Demo: the solar neighbourhood
 
@@ -4720,28 +4720,32 @@ are bound, and the accelerators read the modifier bitmask, so the binding takes 
 A view key under alt is refused on both front-ends, because alt belongs to the system.
 
 **Undo and redo read the printed key**, as `e.key` and the SDL keycode name it. So control with the
-key printed Z undoes on any layout, as most programs do. `releaseKeysAll` empties the held set on a
-blur, when the tab is hidden, and when a panel widget takes the keyboard (`gui.wantsKeys`). Save is
-`ctrl+s`, because `s` flies. The keyboard navigation of Dear ImGui is enabled, because without it
-Tab reaches nothing on the desktop.
+key printed Z undoes on any layout. `releaseKeysAll` empties the held set on a blur, when the tab is
+hidden, and when the panel holds keys (`isPanelKeyed`). Save is `ctrl+s`, because `s` flies.
+
+**Dear ImGui navigates by keyboard, so Tab reaches a widget on the desktop.** It gets a press only
+once the panel holds keys (`isPanelKeyed`), since navigation takes an arrow that orbits. A widget
+holds them, and so does an open list, which Escape then closes alone. Tab, modifiers and releases
+always pass, so control-click types into a field.
 
 **A camera move is not a hover.** `isMovingCamera` is the own drag flag of each front-end, plus
 `keys_held` through `motionFor`. Movement raises it, not the press, or a click reads a suppressed
 hover. **Focus is its own state** (`index_focus`), pruned by liveness and drawn as the hover marker.
 
 *Checked.* Verified by `--drive-keys`: focus walked, enter selected, and azimuth, elevation and
-distance each moved by exactly their own constant.
+distance each moved by exactly their own constant. The last Tab lands on a widget with no window
+focus under `xvfb`, as each key names its window. Without the filter, the key, Escape and hover
+drives fail; without its modifier clause, the chord drive does. One Escape closes an open colour
+list and sheds nothing, and the edit goes without the list clause.
 
 Verified by `--drive-escape` and the page's `driveEscape`, 2026-10-22, with all six standing. Each
 press shed one, in order, and a seventh shed nothing. Both read `HMGEPS`, `MGEPS`, `GEPS`, `EPS`,
-`PS`, `S`, then nothing twice. On the key handling of `main` at `81c35326`, one press shed three
-things on the page, and two on the desktop.
+`PS`, `S`, then nothing twice.
 
 Verified by `--drive-chords` and the page's `driveKeysChorded`, the same day. Control alone lowered
 the view 3.0544 units against 3.0544 for space on the desktop, and 3.0116 against 3.1843 on the
 page, each straight opposite. W under alt moved nothing, and control with the key printed Z undid,
-and with the key printed Y redid. On the key handling of `main`, control moved nothing on either
-front-end. On the desktop, W under alt moved 3.05 units, and the key printed Z redid.
+and with the key printed Y redid.
 
 The page holds each key for half a second of its clock, which spans 30 frames or 31, as the clock
 falls against the frame. The last frame of the speed ramp travels about 6% of the hold, so the check
@@ -4749,9 +4753,6 @@ allows a tenth between the two rates. The desktop steps by whole frames, and rea
 
 Verified by browser drive: real key events, and Tab from the canvas moving to the next control and
 back. A blur mid-hold moves the pivot 0.0000 further, and `[]-+` typed into a label reaches it.
-
-**Not demonstrated**: Tab landing on a Dear ImGui widget. A window that never takes focus under
-`xvfb` gives ImGui nothing to move.
 
 ## Style guide
 
@@ -4951,12 +4952,13 @@ The suite runs from thin entry points that `koch` runs through testament:
 | `test_4d_browser.nim` | JS | Default, 4 history steps | The browser build's own backend |
 | `test_4d_small.nim` | C | 12 objects, 12-char labels, 4 steps | Boundaries a test reaches |
 
-The JS row is not a formality: a rule reached through two mechanisms is held together only where
-both run. It keeps 4 history steps, because the History laws say nothing of the backend. Measured on
-Node 22 on 2026-09-24, its run takes 48 s against 162 s at the default, and the orrery still runs.
-The reduced row makes any constant tuned to the default fail, and `LABEL_MAX` at 12 is under several
-labels that the suite constructs. Cases that need C, such as `snprintf`, the encoders, the arena,
-and save and load, guard themselves with `when not defined(js)`.
+The `endian` verb of `tools/build.nim` runs the C entry point on s390x under QEMU, a big-endian
+host, by hand. The JS row is not a formality: a rule reached through two mechanisms is held together
+only where both run. It keeps 4 history steps, because the History laws say nothing of the backend.
+Measured on Node 22 on 2026-09-24, its run takes 48 s against 162 s at the default, and the orrery
+still runs. The reduced row makes any constant tuned to the default fail, and `LABEL_MAX` at 12 is
+under several labels that the suite constructs. Cases that need C, such as `snprintf`, the encoders,
+the arena, and save and load, guard themselves with `when not defined(js)`.
 
 A case that walks every pair of handles at 10,000 objects runs ten minutes without output, so the
 suite gathers the joiners once instead. The JS entry point declares `targets: "js"` and no command
@@ -4978,18 +4980,16 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 ## Known limitations
 
 - Every result is software-rendered and machine-driven, and the page has run on one Android phone.
-- Tab landing on a desktop widget is unverified (see Hold feedback, help and keys).
-- Two crossing translucent veils blend order-dependently.
+- Two crossing plane veils drawn against depth order differ by 5.1 of 255 at most, before rounding.
+  It is Olive and Cobalt in blue at `ALPHA_VEIL` 0.16, on any backdrop. Verified by `suites.nim`.
 - A camera move is not undoable on its own.
-- The residual steps of the comet at fast orbit rates are unexplained (Marker pulse).
+- A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
-- No tool in this repository measures the palette floors again (Colour palette).
 - The frame-time tail on real hardware is undiagnosed, and this container cannot see it.
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
-- A scene file is little-endian by rule, but only a little-endian host has ever written or read one,
-  so the byte-swapping path is unexercised.
+- Only the `endian` verb runs the suite on a big-endian host, and no runner runs it (Testing).
 - A page on WebGL1 without `EXT_frag_depth` keeps linear depth. It keeps the fault of the far
   field with it, and the disc of every plane at the depth of its centre.
 - The planet inclinations, ring phases and neighbour planes of the demo are stated simplifications.

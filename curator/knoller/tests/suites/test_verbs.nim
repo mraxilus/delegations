@@ -1,5 +1,5 @@
 ## Replicate reader of doc's first word (`verbs.nim`): each doc whose first word states no purpose
-##   of its declaration (Article VI.1), as rule root curator adds reads it (#1165).
+##     of its declaration (Article VI.1), as rule root curator adds reads it (#1165).
 
 {.experimental: "strictFuncs".}
 
@@ -14,7 +14,7 @@ func found(source: string): seq[(int, string, bool)] =
 
 func isPlaced(source: string): bool =
   ## Decide whether column of each doc reader reports stands under its word, or, where doc
-  ##   opens with no word, on first character past its marker and spaces, or past its quote.
+  ##     opens with no word, on first character past its marker and spaces, or past its quote.
   let lines = source.split('\n')
   for d in source.docsUnverbed:
     let line = lines[d.line]
@@ -27,8 +27,8 @@ func isPlaced(source: string): bool =
 suite "Verbs of docs":
   test "doc opening with verb passes, and doc opening with noun phrase is reported":
     # Case of #1165: 29 of 42 one-line docs of values opened with noun, as `Digits`, where VI.1
-    #   asks verb stating purpose. Domain: header, value, routine, field, member and section;
-    #   `##` doc and doc Nim reads not, after `#` and two spaces; first word holding apostrophe.
+    #     asks verb stating purpose. Domain: header, value, routine, field, member and section;
+    #     `##` doc and doc Nim reads not, after `#` and two spaces; first word holding apostrophe.
     const source =
       "## Read header.\n\n" &
       "const WIDTH = 4  ## Bound line at most.\n" &
@@ -49,9 +49,9 @@ suite "Verbs of docs":
 
   test "doc of type opens with `Define`, and doc holding `TODO:` passes in place of verb":
     # Case of #1165: VI.1 asks doc of type to open with `Define`, and `TODO: Document.` stands in
-    #   place of verb. Domain: type in section and alone, doc trailing and on line below; `ref`
-    #   and `distinct` type; section of types, its doc trailing, above and below keyword; value
-    #   and type waiting for text.
+    #     place of verb. Domain: type in section and alone, doc trailing and on line below; `ref`
+    #     and `distinct` type; section of types, its doc trailing, above and below keyword; value
+    #     and type waiting for text.
     const source =
       "type\n  A = object  ## Hold pair.\n  B = enum  ## Define kind.\n    x  ## Mark first.\n" &
       "  C = int\n    ## Name alias.\n" &
@@ -75,8 +75,8 @@ suite "Verbs of docs":
 
   test "comment that is no doc is read by none, and doc opening with no word is reported":
     # Case of #1165: rule binds doc, never stage comment (VI.4) or commented code. Domain: plain
-    #   `#` comment, stage comment, commented code after `#` and two spaces, and doc opening with
-    #   name in backticks.
+    #     `#` comment, stage comment, commented code after `#` and two spaces, and doc opening with
+    #     name in backticks.
     const source =
       "# Plain comment.\n" &
       "proc f() =\n  ## Run it.\n  # Stage of body.\n  #  x = 1\n  discard\n" &
@@ -87,9 +87,9 @@ suite "Verbs of docs":
 
   test "generated doc opens with verb too, read from its first line holding text":
     # Case of #1165: VI.1 has generator carry its docs through required parameter, so emitted doc
-    #   is doc too. Domain: plain and triple-quoted literal, each passing and opening noun phrase;
-    #   literal opening with name in backticks; chain opening with empty literal, empty literal
-    #   and escaped quote.
+    #     is doc too. Domain: plain and triple-quoted literal, each passing and opening noun phrase;
+    #     literal opening with name in backticks; chain opening with empty literal, empty literal
+    #     and escaped quote.
     const source =
       "emitConst(\"A\", docs = \"Bound width.\")\n" &
       "emitConst(\"B\", docs = \"Width of row.\")\n" &
@@ -110,8 +110,8 @@ suite "Verbs of docs":
 
   test "report names rule, word and column in runes, and doc of type asks `Define`":
     # Case of #1165: rule `doc verb` reports each place reader gives, as static pass of
-    #   `curator/audit` cites it (VI.1). Domain: value after rune of several bytes, type, doc
-    #   opening with no word, and doc opening with verb.
+    #     `curator/audit` cites it (VI.1). Domain: value after rune of several bytes, type, doc
+    #     opening with no word, and doc opening with verb.
     const source =
       "const 𝐦 = 1  ## Vector of origin.\n" &
       "type T = int  ## Integer of row.\n" &
@@ -133,8 +133,8 @@ suite "Verbs of docs":
 
   test "list holds each verb once, in lowercase and in order, and no word opening noun phrase":
     # Case of #1165: list seeded from first words of docs in tree at `815ec08c`, where `Help`,
-    #   `Index` and `Seed` open noun phrase in most of their docs. Domain: order, case and
-    #   duplicates of list, and words of noun phrase left off it.
+    #     `Index` and `Seed` open noun phrase in most of their docs. Domain: order, case and
+    #     duplicates of list, and words of noun phrase left off it.
     check VERBS.len > 0 and VERBS.isSorted and VERBS.deduplicate.len == VERBS.len
     check VERBS.allIt(it == it.toLowerAscii)
     for word in ["help", "index", "seed", "text", "line", "value", "sum"]: check word notin VERBS
@@ -145,7 +145,7 @@ suite "Verbs of docs":
 
   test "doc opening with verb of examples of charter passes":
     # Case of review of #1202: examples of VI.1 open docs with `Normalize` and `Perform`, and
-    #   example of `EXAMPLES.md` with `Transform`; list held none, so each was reported.
+    #     example of `EXAMPLES.md` with `Transform`; list held none, so each was reported.
     #   Domain: each such verb, in doc of routine below its signature.
     const source =
       "func unitize(m: float): float = m\n" &

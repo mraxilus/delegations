@@ -1,11 +1,13 @@
 ## Build fixtures checker tests drive: synthetic trees, temporary git repositories.
-##   Checker writes its own fixtures (Article IX.8): `treeGood` is smallest tree passing
-##   every static check, so each negative test mutates one thing and names what broke.
+##   Checker writes its own fixtures (Article IX.8).
+##     `treeGood` is smallest tree passing every static check.
+##     So each negative test mutates one thing and names what broke.
 ##   It holds each project list of own prose names (`prose_own.nim`), as it holds each domain
-##     `DOMAINS` names, since check of that list reports entry whose project tree lacks.
+##       `DOMAINS` names.
+##     It holds them since check of that list reports entry whose project tree lacks.
 ##
-##   Cost: `treeGood` repeats layout rules as data; when layout grows, fixture grows with it,
-##     and `taudit` proves they still agree.
+##   Cost: `treeGood` repeats layout rules as data.
+##     When layout grows, fixture grows with it, and `taudit` proves they still agree.
 
 {.experimental: "strictFuncs".}
 
@@ -59,10 +61,10 @@ const  #  TODO: Document.
     "## The queue and the shared allowance\n\nWait.\n\n## Work for subagents\n\nHand off.\n\n" &
       "## How to build on a project\n\nBuild.\n\n## Output contract\n\nSign off.\n",
   ]
-    ## List sections of process that follow `TEXT_RULES` in each rules document of fixture tree, in
-    ##   `RULES` order, one for each row of `SECTIONS_PROCESS`. Stamp leaves them out, so tree
-    ##   stamps as `TEXT_RULES` alone; row added there without section here is finding of
-    ##   good tree, which names its heading.
+    ## List sections of process that follow `TEXT_RULES` in each rules document of fixture tree.
+    ##   They stand in `RULES` order, one for each row of `SECTIONS_PROCESS`.
+    ##   Stamp leaves them out, so tree stamps as `TEXT_RULES` alone.
+    ##   Row added there without section here is finding of good tree, which names its heading.
   TEXT_CURATOR* = "# Curator\n\nDuties.\n\n## Read first, in this order\n\nRead.\n"
     ## Hold curator prompt of fixture tree, which holds reading order of role under its heading.
   DIRECTORY_ALPHA* = CONTRIBUTOR & "/ronri/alpha"  ## Name contributor project in fixture tree.
@@ -73,8 +75,8 @@ const  #  TODO: Document.
   PROSE_LOJBAN* =
       "mi klama le zarci .i do klama le zdani .i le gerku cu viska le mlatu .i le mlatu\n" &
       "cu bajra .i mi tavla do le zarci .i do ciska lo xatra mi .i le xatra cu cmalu\n"
-    ## Hold paragraph of record in lojban, 38 words: `.i` opens each sentence, and no stop closes
-    ##   one, so English check reads one sentence.
+    ## Hold paragraph of record in lojban, 38 words.
+    ##   `.i` opens each sentence, and no stop closes one, so English check reads one sentence.
   DIRECTORY_AUDIT* = CURATOR & "/audit"  ## Name curator project in fixture tree.
   BODY_EXAMPLE* =
       "**Role:** contributor/ronri/pga_benchmark\n\n" &
@@ -173,9 +175,10 @@ its 90% range.
 
 **Working:** a timer of 5 s wakes this delegate, and the next turn starts the builder.
 """
-    ## Hold block of builder of #1050 in layout of comment 7200557915 on #1028, which design of
-    ##   tables rules, word for word, with lines of subagent and basis that its example leaves out;
-    ##   text of each estimate names its range, as #1175 rules.
+    ## Hold block of builder of #1050 in layout of comment 7200557915 on #1028, word for word.
+    ##   Design of tables rules that layout.
+    ##   Block holds lines of subagent and basis that example of that comment leaves out.
+    ##   Text of each estimate names its range, as #1175 rules.
   REFLECTION_TABLES_POSTED* = "## Reflection\n\n**Subagent:** builder of the weekly release " &
     "check, 39,100,000 tokens and $14.40 at list price,\n120 calls, 47 min.\n\n" & """
 **Judgements.** All five claims held, the one at 55% too.
@@ -200,9 +203,10 @@ its 90% range.
 """
     ## Hold reflection on `PREDICTION_TABLES` as comment 7200557915 posts it, with line of subagent:
     ##   rows 2, 4 and 5 quote part of their claim.
-    ##   Row 5, hit at 55%, gives its cause under `Cause`, which #1216 adds to that post; rows of
-    ##     no cause end before that cell, which reads as empty. Rows 6 to 8 give one too, as hit
-    ##     may, so test that marks one of them ⬜ needs no cause of its own.
+    ##   Row 5, hit at 55%, gives its cause under `Cause`, which #1216 adds to that post.
+    ##     Rows of no cause end before that cell, which reads as empty.
+    ##     Rows 6 to 8 give one too, as hit may, so test that marks one of them ⬜ needs no cause
+    ##         of its own.
   QUOTES_PART* = [
     ("Its notice names each of the five contributor projects.",
       "Its notice names each of the five contributor projects as lagging 2.4.2."),
@@ -217,7 +221,8 @@ its 90% range.
 func tableHeader*(source: string): seq[seq[string]] =
   ## Read pipe table of module header, i.e. `##   |` lines with prefix cut, heading row first.
   ##   Suites read it from `staticRead` source, so table is checked against declarations it
-  ##   describes (Article I.4) without src exporting reader nothing else needs.
+  ##       describes (Article I.4).
+  ##     So `src` exports no reader that nothing else needs.
   var table: string
   for line in source.splitLines:
     if line.startsWith("##   |"): table.add line["##   ".len .. ^1] & "\n"
@@ -231,8 +236,8 @@ func textReadme*(): string =
 
 
 func bodyPull*(line_role: string): string =
-  ## Render pull request body below role line in form of template, i.e. four sections, each
-  ##   opening with summary of one sentence, and one point.
+  ## Render pull request body below role line in form of template.
+  ##   I.e. four sections, each opening with summary of one sentence, and one point.
   line_role & "\n\n## What\n\nThis adds one check.\n\n- One point.\n\n## Why\n\n" &
     "Each role is typed twice.\n\n## Evidence\n\nThe suites pass.\n\n## Next steps\n\n" &
     "Nothing remains.\n"
@@ -333,8 +338,8 @@ proc repoTemp*(): string =
 
 proc lockWith*(nimble: string): string =
   ## Render lock storing copy of nimble text, as Atlas writes one on `atlas pin`.
-  ##   Lines are split on newline rather than by `splitLines`, so joining them reproduces
-  ##   original text exactly, trailing newline included.
+  ##   Lines are split on newline rather than by `splitLines`.
+  ##     So joining them reproduces original text exactly, trailing newline included.
   var lines = newJArray()
   for line in nimble.split('\n'): lines.add %line
   pretty(
@@ -364,8 +369,9 @@ func subtableFormat12*(runs: openArray[(Slice[int], int)]): string =
 
 
 func subtableFormat4*(runs: openArray[(Slice[int], int)]): string =
-  ## Render `cmap` subtable of format 4: each run of codepoints in first plane onto run of glyphs
-  ##   from its own, through delta, then closing segment at `ffff` that maps nothing.
+  ## Render `cmap` subtable of format 4.
+  ##   It maps each run of codepoints in first plane onto run of glyphs from its own, through delta.
+  ##   It closes with segment at `ffff` that maps nothing.
   var ends, starts, deltas, offsets: string
   for (codepoints, glyph) in runs:
     ends.add bigEndian16(codepoints.b)
@@ -408,8 +414,8 @@ func fileFontFace*(tables: openArray[(string, string)]): string =
 
 
 func fileFontFace*(codepoints: openArray[Slice[int]]): string =
-  ## Render TrueType file mapping each run of codepoints to glyphs from `1`, through one Unicode
-  ##   subtable of format 12, as font face of store maps them.
+  ## Render TrueType file mapping each run of codepoints to glyphs from `1`.
+  ##   It maps through one Unicode subtable of format 12, as font face of store maps them.
   var
     runs: seq[(Slice[int], int)]
     glyph = 1

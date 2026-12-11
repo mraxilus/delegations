@@ -1,44 +1,55 @@
 ## Enforce branch scope: project branch changes only its project folder.
-##   Branch grammar lives in `domains.nim`; this check reads parsed prefix. Curator root
-##   branch owns empty prefix, so every path passes: change of rule of content must re-stamp
-##   every project (owner's decision). `main` passes: pushes to main are merges owner approved.
+##   Branch grammar lives in `domains.nim`; this check reads parsed prefix.
+##   Curator root branch owns empty prefix, so every path passes.
+##     Change of rule of content must re-stamp every project (owner's decision).
+##   `main` passes: pushes to main are merges owner approved.
 ##
-##   That empty prefix is narrowed where it reaches contributor projects. Curator propagating
-##     rule writes their records, `FILES_PROJECT` from `layout.nim`, and nothing else: stamp
-##     row, agreed terms, and prose rule invalidated, which is what propagation is. Source,
-##     tests and nimble file stay contributor's, so duty 11 stops being prose alone.
-##   Rules change reaching contributor code means changing rule or check, then letting
-##     contributor apply it, which CURATOR.md duty 11 already says.
-##   Content-preserving move is exempt, since registry is curator's and renaming domain or
-##     project is registry change; moving file is consequence, never authorship. Only exact
-##     rename counts (`pathsMoved`, 100% similarity), so edit disguised as move is caught.
-##   Lock moving with its project is exempt for one line more: name of its nimble copy, which
-##     `atlas rep` writes back under that name while layout names nimble file after folder.
+##   That empty prefix is narrowed where it reaches contributor projects.
+##     Curator propagating rule writes their records, `FILES_PROJECT` from `layout.nim`, and
+##         nothing else.
+##     It writes stamp row, agreed terms, and prose rule invalidated, which is what propagation is.
+##     Source, tests and nimble file stay contributor's, so duty 11 stops being prose alone.
+##   Rules change reaching contributor code means changing rule or check.
+##     Contributor then applies it, which CURATOR.md duty 11 already says.
+##   Content-preserving move is exempt, since registry is curator's.
+##     Renaming domain or project is registry change.
+##     Moving file is consequence, never authorship.
+##     Only exact rename counts (`pathsMoved`, 100% similarity), so edit disguised as move is
+##         caught.
+##   Lock moving with its project is exempt for one line more: name of its nimble copy.
+##     `atlas rep` writes that copy back under that name, while layout names nimble file after
+##         folder.
 ##     Move renames file, so line must follow in same branch, and no other branch can write it
-##     (#631). Line is judged exactly (`isLockMoved`), so any other edit of lock stays finding.
+##         (#631).
+##     Line is judged exactly (`isLockMoved`), so any other edit of lock stays finding.
 ##
-##   Held finding: finding inside project blocks only branch of role that owns that project, or
-##     branch that changed its line, as Architect ruled on D1 of #871 and of #876. So check
-##     that reddens project lands once rest is clean, and project clears finding in its next
-##     pull request (CURATOR.md, duty 3). Root curator owns each curator project; curator of
-##     one project owns that project alone; contributor owns its own. `main` holds each
-##     project, since some branch holds each, and green branch must merge into green `main`.
+##   Held finding: finding inside project.
+##     It blocks only branch of role that owns that project, or branch that changed its line.
+##     Architect ruled so on D1 of #871 and of #876.
+##     So check that reddens project lands once rest is clean.
+##     Project clears finding in its next pull request (CURATOR.md, duty 3).
+##     Root curator owns each curator project.
+##     Curator of one project owns that project alone.
+##     Contributor owns its own.
+##     `main` holds each project, since some branch holds each, and green branch must merge into
+##         green `main`.
 ##     `koch check` and `check-files` read same split, on hook and on runner alike.
-##   Finding on line branch changed blocks it wherever it lies: curator writing into
-##     contributor record clears what it wrote. Prose finding names line its block opens on,
-##     so changed line owns that line too.
-##   Held means inside project, records included. Finding outside every project, as root file
-##     or index above project, blocks each branch, and so does propagation finding (stale stamp,
-##     standard moved to root), which stays curator's wherever it lands. Scope finding is
-##     branch's own change, which no project clears, so it blocks wherever it lies, as runner's
-##     `check-scope` does.
-##   Cost: role comes from branch name alone, as every delegate posts as one account; name
-##     claiming curator role gains nothing past hook, since `check-scope` and `check-role` read
-##     same name on runner.
+##   Finding on line branch changed blocks it wherever it lies.
+##     Curator writing into contributor record clears what it wrote.
+##     Prose finding names line its block opens on, so changed line owns that line too.
+##   Held means inside project, records included.
+##     Finding outside every project, as root file or index above project, blocks each branch.
+##     So does propagation finding (stale stamp, standard moved to root).
+##       It stays curator's wherever it lands.
+##     Scope finding is branch's own change, which no project clears.
+##       So it blocks wherever it lies, as runner's `check-scope` does.
+##   Cost: role comes from branch name alone, as every delegate posts as one account.
+##     Name claiming curator role gains nothing past hook.
+##       `check-scope` and `check-role` read same name on runner.
 ##
 ##   Cost: owner may merge red pull request deliberately; check is guard, not gate.
-##   Cost: curator may still rewrite contributor's prose freely, since README is writable;
-##     that part duty 11 governs by reading, never by check.
+##   Cost: curator may still rewrite contributor's prose freely, since README is writable.
+##     That part duty 11 governs by reading, never by check.
 ##   Cost: curator may reorder contributor's files without asking, since move is exempt.
 ##     Content cannot change and move is visible in review, so cost is disorder, not damage.
 
@@ -51,9 +62,10 @@ import ./[dependencies, domains, findings, layout]
 
 func checkPropagation(path: string): seq[Finding] =
   ## Report curator writing anything but contributor project's records.
-  ##   Indexes above project are curator's outright: `contributor/README.md` and
-  ##   `contributor/<domain>/README.md` are theirs by repository map, and duty 6 has them
-  ##   write second one whenever domain is added. Only inside project does reach narrow.
+  ##   Indexes above project are curator's outright.
+  ##     `contributor/README.md` and `contributor/<domain>/README.md` are theirs by repository map.
+  ##     Duty 6 has them write second one whenever domain is added.
+  ##   Only inside project does reach narrow.
   let parts = path.split('/')
   if parts.len <= 3: return
   if parts.len == 4 and parts[3] in FILES_PROJECT: return
@@ -69,8 +81,8 @@ func checkPropagation(path: string): seq[Finding] =
 
 
 func isLockMoved*(path_from, path_to, lock_from, lock_to: string): bool =
-  ## Tell whether lock moved to other folder and changed one line alone: name of its nimble
-  ##   copy, from old folder's name to new one's.
+  ## Tell whether lock moved to other folder and changed one line alone.
+  ##   That line is name of its nimble copy, from old folder's name to new one's.
   let (parts_from, parts_to) = (path_from.split('/'), path_to.split('/'))
   if parts_from.len < 2 or parts_to.len < 2: return false
   if parts_from[^1] != FILE_LOCK or parts_to[^1] != FILE_LOCK: return false
@@ -131,8 +143,9 @@ func prefixProject(path: string): string =
 
 
 func isHeld(branch: string, f: Finding, owned: Table[string, HashSet[int]]): bool =
-  ## Tell whether branch holds finding for project it lies inside, which only branch of role
-  ##   owning that project must clear (duty 3); finding on line branch changed is its own.
+  ## Tell whether branch holds finding for project it lies inside.
+  ##   Only branch of role owning that project must clear it (duty 3).
+  ##   Finding on line branch changed is its own.
   let project = f.path.prefixProject
   if project.len == 0 or f.is_propagation or f.is_scope: return false
   if f.line > 0 and f.line in owned.getOrDefault(f.path): return false
@@ -147,8 +160,8 @@ func isHeld(branch: string, f: Finding, owned: Table[string, HashSet[int]]): boo
 func splitHeld*(
   branch: string, found: openArray[Finding], owned = initTable[string, HashSet[int]]()
 ): tuple[held, own: seq[Finding]] =
-  ## Split findings into those branch holds for their projects and those it must fix; `owned`
-  ##   holds lines branch changed, by path (`tree.linesOwned`).
+  ## Split findings into those branch holds for their projects and those it must fix.
+  ##   `owned` holds lines branch changed, by path (`tree.linesOwned`).
   for f in found:
     if branch.isHeld(f, owned): result.held.add f
     else: result.own.add f

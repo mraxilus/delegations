@@ -1,9 +1,11 @@
-## Hold `koch fix` to its contract: after fix, checks report none of what it fixed; second fix
-##   writes nothing; any path outside branch scope refuses every write (CURATOR.md, duty 11);
-##   kind without style guide passes through unwritten, its findings kept for hand.
-##   `LAYOUT`, `ROWS_FENCED` and `LOCK` are copied in knoller's `tests/suites/test_chain.nim`,
-##     which drives same chain without `koch fix`; fix to one is finished only when other is
-##     checked.
+## Hold `koch fix` to its contract.
+##   After fix, checks report none of what it fixed.
+##   Second fix writes nothing.
+##   Any path outside branch scope refuses every write (CURATOR.md, duty 11).
+##   Kind without style guide passes through unwritten, its findings kept for hand.
+##   `LAYOUT`, `ROWS_FENCED` and `LOCK` are copied in knoller's `tests/suites/test_chain.nim`.
+##     That suite drives same chain without `koch fix`.
+##     Fix to one is finished only when other is checked.
 
 {.experimental: "strictFuncs".}
 
@@ -52,8 +54,9 @@ proc fixEvery(
   context: Context,
   provers: ProversPin,
 ): tuple[fix: Fixed, failures: seq[Finding]] =
-  ## Fix every entry again each round of asking: reference that loop of `fixProven`, fixing
-  ##   entries that asked alone, is held equal to (Article IX.2).
+  ## Fix every entry again each round of asking.
+  ##   Loop of `fixProven`, fixing entries that asked alone, is held equal to this reference
+  ##       (Article IX.2).
   var known = context
   result.fix = fixEntries(branch, entries, locked, known)
   for ask in 1..ASKS_MAX:
@@ -115,10 +118,11 @@ suite "Fixes":
 
 
   test "refusal of scope prints where rows stand, and one sentence counts its findings":
-    # Case: on detached `HEAD`, `koch fix` printed `0 findings.`, then refusal, `1 finding(s).`
-    #   and `Nothing written`, and exited 1, so two counts stood, one clean (critic of #1139).
-    #   Domain: each form, fix and dry run, branch outside grammar and path outside scope, alone
-    #   and beside finding left.
+    # Case: on detached `HEAD`, `koch fix` printed `0 findings.`, then refusal.
+    #   It then printed `1 finding(s).` and `Nothing written`, and exited 1.
+    #   So two counts stood, one clean (critic of #1139).
+    #   Domain: each form, fix and dry run, branch outside grammar and path outside scope.
+    #     Each stands alone and beside finding left.
     const
       refusal = "Nothing written; fix writes only inside branch scope."
       misnamed = "koch.branch-name: actual=\"HEAD\" message=\"branch must match " &
@@ -288,9 +292,11 @@ suite "Fixes":
 
 
   test "fix keeps word of project keeping its own prose, and drops article elsewhere (VI.5)":
-    # Case: `a` of lojban joins two names as `or`, so fix deleting it from comment of
-    #   `lojban_parser` changes what comment says. Domain: comment and fence warning, in listed
-    #   project and in project of same domain list leaves out, each on branch of its own.
+    # Case: `a` of lojban joins two names as `or`.
+    #   So fix deleting it from comment of `lojban_parser` changes what comment says.
+    #   Domain: comment and fence warning, in listed project and in project of same domain list
+    #       leaves out.
+    #     Each stands on branch of its own.
     const
       branch_parser = DIRECTORY_PARSER & "/prose"
       branch_tagger = DIRECTORY_TAGGER & "/prose"
@@ -319,10 +325,50 @@ suite "Fixes":
     ]  # and counts it elsewhere
 
 
+  test "fix reads outline of project keeping its own prose by indent alone (VI.2)":
+    # Case: `koch fix` moved line 2 of `forms.nim` of `ricysoho` from four spaces deep to two.
+    #   It did so since knoller read quote mark `gy.` of lojban above it as end of sentence.
+    #   Architect ruled that indent alone decides there (`D3 a` of #1235).
+    #   Domain: comment, its check and fence warning.
+    #     Each stands in listed project and in project of same domain list leaves out.
+    #     Each stands on branch of its own.
+    const
+      branch_parser = DIRECTORY_PARSER & "/outline"
+      branch_tagger = DIRECTORY_TAGGER & "/outline"
+      head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
+      comment = "# Facki zoi gy. C .gy.\n#     .e zoi gy. V .gy.\n"
+      source = head & comment
+      fenced = head & FENCE_OFF & "\n" & comment & FENCE_ON & "\n"
+    let
+      parser = fixEntries(branch_parser, [entry(DIRECTORY_PARSER & "/src/a.nim", source)])
+      tagger = fixEntries(branch_tagger, [entry(DIRECTORY_TAGGER & "/src/a.nim", source)])
+    check parser.refused.len == 0 and tagger.refused.len == 0  # each inside its own scope
+    check parser.written.len == 0  # line stays four spaces deep
+    check tagger.written.mapIt(it.content) ==
+        @[head & "# Facki zoi gy. C .gy.\n#   .e zoi gy. V .gy.\n"]  # English ends sentence there
+    check checkFormatting(DIRECTORY_PARSER & "/src/a.nim", source, Kind.Nim).len == 0
+    check checkFormatting(DIRECTORY_TAGGER & "/src/a.nim", source, Kind.Nim).mapIt(
+      (it.line, it.rule),
+    ) == @[(6, Rule.OutlineDoc)]  # check of what fix clears reads both as fix does
+    check fixEntries(branch_parser, [entry(DIRECTORY_PARSER & "/src/a.nim", fenced)]).warned.mapIt(
+      it.brief,
+    ) == @[
+      "fence keeps its lines as written, and nothing inside breaks a rule (X.1); got lines `5` " &
+      "to `8`",
+    ]  # fence counts no outline there
+    check fixEntries(branch_tagger, [entry(DIRECTORY_TAGGER & "/src/a.nim", fenced)]).warned.mapIt(
+      it.brief,
+    ) == @[
+      "fence keeps its lines as written, and inside them doc-outline breaks once at line 7 " &
+      "(X.1); got lines `5` to `8`",
+    ]  # and counts it elsewhere
+
+
   test "fence warning counts fixed wait in `tests/` and `tools/` of project, as static pass reads":
-    # Case held: knoller read each file under directory `tests` or `tools` as drive code, which
-    #   is habit of this repository, so #886 moves it to koch, which names drive code of each
-    #   file. Domain: `tests/` and `tools/` of project, its `src/`, and file at root.
+    # Case held: knoller read each file under directory `tests` or `tools` as drive code.
+    #   That is habit of this repository, so #886 moves it to koch.
+    #     Koch names drive code of each file.
+    #   Domain: `tests/` and `tools/` of project, its `src/`, and file at root.
     let fenced = "## Do.\n\n" & STRICT_FUNCS & "\n\n" & FENCE_OFF & "\nsleep(1)\n" & FENCE_ON & "\n"
     for (path, is_drive) in [
       (DIRECTORY_AUDIT & "/tests/suites/test_a.nim", true),
@@ -336,9 +382,10 @@ suite "Fixes":
 
 
   test "fix reads stub, umbrella and suite of project below folder of its nimble file":
-    # Koch names nimble file of project of each file it fixes, and knoller reads tests, stubs and
-    #   umbrella below its folder (#886). Domain: stub, umbrella and suite of project, each fixed,
-    #   and same text at root, which lies in no project and so stays.
+    # Koch names nimble file of project of each file it fixes.
+    #   Knoller reads tests, stubs and umbrella below its folder (#886).
+    #   Domain: stub, umbrella and suite of project, each fixed.
+    #     It holds same text at root too, which lies in no project and so stays.
     let
       stub = "discard \"\"\"\naction: run\ncmd: \"nim c -r $file\"\n\"\"\"\n## Do.\n\n" &
         STRICT_FUNCS & "\n\ninclude \"suites.nim\"\n"
@@ -403,9 +450,10 @@ suite "Fixes":
 
   test "file fixers do not settle prints and counts as knoller's does, and fails run":
     # Case: `koch fix` printed `b.nim: note: message="…"`, counted it in row of table with no
-    #   name, and exited 0 (critic of #1139). Domain: each form, fix and dry run, file alone and
-    #   beside rewrite, one file and two; exit code over rewrite, refusal, note and unsettled
-    #   file, each held or not, fix and dry run.
+    #     name, and exited 0 (critic of #1139).
+    #   Domain: each form, fix and dry run, file alone and beside rewrite, one file and two.
+    #   Domain of exit code: rewrite, refusal, note and unsettled file, each held or not, fix and
+    #       dry run.
     const unsettled =
       "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
     let
@@ -442,8 +490,8 @@ suite "Fixes":
       note = @[initReport(
         "b.nim", 1, Rule.FenceHeld, "Fence keeps its lines as written; got lines `1` to `2`."
       ).toFinding]
-    # Exit 1 where scope refuses, where file is unsettled, or where dry run leaves change due;
-    #   note fails none.
+    # Exit 1 where scope refuses, where file is unsettled, or where dry run leaves change due.
+    #   Note fails none.
     for has_rewrite in [false, true]:
       for has_refusal in [false, true]:
         for warned in [newSeq[Finding](), note, one, note & one]:
@@ -513,10 +561,13 @@ suite "Fixes":
 
 
   test "landmark index takes alias its project or its library declares, through names of context":
-    # Case held: `koch fix` passed no names of package, so `Grade(0)` at line 139 of
-    #   `src/pga_visualiser/objects.nim` stayed bare, where alias of library of `pga_visualiser`
-    #   names it and knoller writes `Grade.low` (rule 9 of #443, V.8). Domain: alias in other
-    #   module of project, in library of project alone, in other project, and nowhere.
+    # Case held: `koch fix` passed no names of package.
+    #   So `Grade(0)` at line 139 of `src/pga_visualiser/objects.nim` stayed bare.
+    #   Yet alias of library of `pga_visualiser` names it, and knoller writes `Grade.low`
+    #       (rule 9 of #443, V.8).
+    #   Domain of alias:
+    #     In other module of project, and in library of project alone.
+    #     In other project, and nowhere.
     let
       alias = "## Do.\n\n" & STRICT_FUNCS & "\n\n" &
           "template vector*[G: Grade | GradeAnti](t: typedesc[G]): G = G(1)\n  ## Alias grade.\n"
@@ -542,11 +593,15 @@ suite "Fixes":
 
 
   test "constructor call of form fewer calls take, and index of several aliases, stay for hand":
-    # Case held: `koch fix` passed no names of package, so it never reported
-    #   `initMatrixViewProjection(camera, …)` at line 860 of `tests/suites/test_camera.nim` of
-    #   `pga_visualiser`, which knoller leaves for hand, since more calls take dot (rule 15 of #443,
-    #   STYLE.md §5). Domain: call of form fewer calls take, call of form more take, index whose
-    #   aliases are several (V.8), index inside fence, which its warning counts, and no names.
+    # Case held: `koch fix` passed no names of package.
+    #   So it never reported `initMatrixViewProjection(camera, …)` at line 860 of
+    #       `tests/suites/test_camera.nim` of `pga_visualiser`.
+    #   Knoller leaves it for hand, since more calls take dot (rule 15 of #443, STYLE.md §5).
+    #   Domain:
+    #     Call of form fewer calls take, and call of form more take.
+    #     Index whose aliases are several (V.8).
+    #     Index inside fence, which its warning counts.
+    #     No names.
     #   Fixture holds doc of section in form D1 b of #1020 gives, after `#` and two spaces.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
@@ -584,8 +639,8 @@ suite "Fixes":
 
 
   test "fenced call of constructor counts in warning of its fence, as fenced index does":
-    # Case of review of record: case of fence held index alone, so fence that dropped call of
-    #   constructor passed suite.
+    # Case of review of record: case of fence held index alone.
+    #   So fence that dropped call of constructor passed suite.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       declaring = entry(
@@ -605,9 +660,11 @@ suite "Fixes":
 
 
   test "index alias edit leaves stays for hand, whatever its place beside written one":
-    # Case of critic of wiring: kept report matched edit by line and rule alone, so where index
-    #   of several aliases stood before written one, `koch fix` kept report of written index and
-    #   dropped its own. Domain: index of several aliases before and after written one.
+    # Case of critic of wiring: kept report matched edit by line and rule alone.
+    #   So where index of several aliases stood before written one, `koch fix` kept report of
+    #       written one.
+    #     It dropped report of index of several aliases.
+    #   Domain: index of several aliases before and after written one.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       declaring = entry(
@@ -663,12 +720,16 @@ suite "Fixes":
 
 
   test "private symbol sibling reaches takes its marker, and `{.all.}` reaching none goes, by uses":
-    # Case held: `koch fix` passed no uses of private symbols, so it kept `{.all.}` of line 9 of
-    #   `tests/suites/test_marker.nim` of `pga_visualiser`, which reaches none, where knoller drops
-    #   it (rule 7 of #443, STYLE.md §5). Domain: symbol sibling reaches, whose trailing doc moves
-    #   to next line, so later report names line as given; `{.all.}` reaching none, and one
-    #   reaching symbol; line holding plain comment, left for hand; file pass resolved none, which
-    #   warns; and no uses.
+    # Case held: `koch fix` passed no uses of private symbols.
+    #   So it kept `{.all.}` of line 9 of `tests/suites/test_marker.nim` of `pga_visualiser`.
+    #     `{.all.}` reaches none there, and knoller drops it (rule 7 of #443, STYLE.md §5).
+    #   Domain:
+    #     Symbol sibling reaches, whose trailing doc moves to next line.
+    #       So later report names line as given.
+    #     `{.all.}` reaching none, and one reaching symbol.
+    #     Line holding plain comment, left for hand.
+    #     File pass resolved none, which warns.
+    #     No uses.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       module = entry(
@@ -722,10 +783,14 @@ suite "Fixes":
 
 
   test "`proc` compiler proves pure becomes `func`, through pures of context; fenced one stays":
-    # Case held: `koch fix` passed no pures, so it kept `proc pointCorners*()` at line 1390 of
-    #   `src/pga_visualiser/mesh.nim`, which compiler checks as `func` and knoller writes so (rule
-    #   11 of #443, STYLE.md §1). Domain: routine pures prove, fenced one, left for hand, file
-    #   compiler proved nothing of, which warns, and no pures.
+    # Case held: `koch fix` passed no pures.
+    #   So it kept `proc pointCorners*()` at line 1390 of `src/pga_visualiser/mesh.nim`.
+    #     Compiler checks it as `func`, and knoller writes so (rule 11 of #443, STYLE.md §1).
+    #   Domain:
+    #     Routine pures prove.
+    #     Fenced one, left for hand.
+    #     File compiler proved nothing of, which warns.
+    #     No pures.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       proven = entry(
@@ -777,11 +842,14 @@ suite "Fixes":
 
 
   test "facts of each project read from disk under root, as knoller's command line reads them":
-    # Case held: `koch fix` read no uses, pures or library from disk, so rules 7, 9 and 11 of #443
-    #   read nothing there, where knoller's command line reads each (`resolveMarkers`,
-    #   `resolvePures`, `modulesLibrary`). Domain: private symbol sibling reaches through
-    #   `{.all.}`, `proc` compiler proves pure, alias of library `nim.cfg` names, which no file of
-    #   tree holds, and file at root, which lies in no project and asks none.
+    # Case held: `koch fix` read no uses, pures or library from disk.
+    #   So rules 7, 9 and 11 of #443 read nothing there.
+    #   Yet knoller's command line reads each (`resolveMarkers`, `resolvePures`, `modulesLibrary`).
+    #   Domain:
+    #     Private symbol sibling reaches through `{.all.}`.
+    #     `proc` compiler proves pure.
+    #     Alias of library `nim.cfg` names, which no file of tree holds.
+    #     File at root, which lies in no project and asks none.
     let
       root = repoTemp()
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
@@ -828,11 +896,13 @@ suite "Fixes":
 
 
   test "fix runs no pass, and writes no edit or finding, of rule its rules leave out":
-    # Case of critic of #1127: each gate of `koch fix` read `RULES_LIBRARY`, which takes every
-    #   rule while none is experimental, so no test reached it. Domain: one rule of each gated
-    #   pass, left out of every rule: rename of cut, of case and of abbreviation, conversion in
-    #   check and in fix, alias of landmark, and refusal of entry block. Test of facts above
-    #   holds uses and pures.
+    # Case of critic of #1127: each gate of `koch fix` read `RULES_LIBRARY`.
+    #   `RULES_LIBRARY` takes every rule while none is experimental, so no test reached it.
+    #   Domain: one rule of each gated pass, left out of every rule:
+    #     Rename of cut, of case and of abbreviation.
+    #     Conversion in check and in fix.
+    #     Alias of landmark, and refusal of entry block.
+    #   Test of facts above holds uses and pures.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       words = entry(DIRECTORY_AUDIT & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
@@ -1020,11 +1090,14 @@ suite "Fixes":
 
 
   test "glued `anti` renames at every use where words of project decide its cut, through context":
-    # Case held: `koch fix` passed no names of package, so it planned no cut rename and left
-    #   `ANTISCALAR` at line 238 of `tests/suites/test_regressions.nim` of `curator/knoller`, which
-    #   knoller renames `SCALAR_ANTI` from words of its package (rule 8 of #443, V.2). Domain: word
-    #   other module of project declares, word no module of project declares, and global breaking
-    #   case too, whose one rename settles both rules.
+    # Case held: `koch fix` passed no names of package, so it planned no cut rename.
+    #   It left `ANTISCALAR` at line 238 of `tests/suites/test_regressions.nim` of
+    #       `curator/knoller`.
+    #     Knoller renames it `SCALAR_ANTI` from words of its package (rule 8 of #443, V.2).
+    #   Domain:
+    #     Word other module of project declares.
+    #     Word no module of project declares.
+    #     Global breaking case too, whose one rename settles both rules.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       words = entry(
@@ -1067,9 +1140,12 @@ suite "Fixes":
 
   test "names read once for projects entries name ask and write what names of whole tree do":
     # Case held: `koch fix` read names of every project twice, once for semantic pass and once for
-    #   context, though fixer of file reads names of its own project alone (profile of #1001).
-    #   Domain: project entry lies in, other project, which declares word cut would read, and
-    #   library, whose word cut reads none of, since library adds landmarks alone.
+    #     context.
+    #   Yet fixer of file reads names of its own project alone (profile of #1001).
+    #   Domain:
+    #     Project entry lies in.
+    #     Other project, which declares word cut would read.
+    #     Library, whose word cut reads none of, since library adds landmarks alone.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       words = entry(DIRECTORY_AUDIT & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
@@ -1099,8 +1175,9 @@ suite "Fixes":
 
 
   test "cut rename keeps word that glossary of project lists, as case rename of audit keeps it":
-    # Case of critic of wiring: no case held which words cut rename keeps, so cut taking jargon
-    #   alone passed suite; glossary of project lists `tmp`, which V.6 spells out elsewhere.
+    # Case of critic of wiring: no case held which words cut rename keeps.
+    #   So cut taking jargon alone passed suite.
+    #   Glossary of project lists `tmp`, which V.6 spells out elsewhere.
     #   Domain: glossary of project, and none.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
@@ -1115,8 +1192,8 @@ suite "Fixes":
 
 
   test "rename fix cannot prove stays for hand with its reason, and asks semantic pass nothing":
-    # Case of critic of #1127: audit record says each tool gives reason of refused rename as help,
-    #   as knoller does, and `koch fix` gave it in message, with no help and no value expected.
+    # Case of critic of #1127: audit record says each tool gives reason of refused rename as help.
+    #   Knoller does so, and `koch fix` gave it in message, with no help and no value expected.
     let
       path = "curator/audit/src/a.nim"
       source = "## Do.\n\n" & STRICT_FUNCS & "\n\ntype Def {.importc: \"b3Def\".} = object" &
@@ -1134,10 +1211,11 @@ suite "Fixes":
 
 
   test "rename whose new name stands asks for another name, and expects none, as knoller does":
-    # Case of critic of #1127: help named `scalar_anti` where file holds `scalarAnti`, which Nim
-    #   reads as it, and finding expected name fix refused (`pga/algebra.nim:190` at `7ef9f4db`).
-    #   Domain: new name standing in file in other spelling, through semantic pass; rename
-    #   refused before pass is held above.
+    # Case of critic of #1127: help named `scalar_anti` where file holds `scalarAnti`.
+    #   Nim reads it as `scalar_anti`.
+    #   Finding expected name fix refused (`pga/algebra.nim:190` at `7ef9f4db`).
+    #   Domain: new name standing in file in other spelling, through semantic pass.
+    #   Rename refused before pass is held above.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       words = entry(DIRECTORY_AUDIT & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
@@ -1160,9 +1238,11 @@ suite "Fixes":
 
 
   test "rename refused for its new name itself asks for another, and expects none, as knoller does":
-    # Case of #1138, part 2: `renames` dropped `is_clash` of each refused case rename, so fix
-    #   expected acronym or routine of entry block that it refused. Domain: each of four, refused
-    #   by text (keyword, `result`) or by case rename (acronym, routine of entry block).
+    # Case of #1138, part 2: `renames` dropped `is_clash` of each refused case rename.
+    #   So fix expected acronym or routine of entry block that it refused.
+    #   Domain: each of four.
+    #     Text refuses keyword and `result`.
+    #     Case rename refuses acronym and routine of entry block.
     let head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
     for (source, reason) in [
       ("proc p() =\n  ## Run.\n  let Type = 1\n  discard Type\n", "`type` is keyword"),
@@ -1185,12 +1265,15 @@ suite "Fixes":
 
   test "rename whose new name stands in declaring file is refused by text first, as knoller does":
     # Case of critic of #1128 (M1): knoller refused rename of `buf` to `buffer` by text before
-    #   any compiler call, since `buffer` stands in declaring file, and `koch fix` asked semantic
-    #   pass first and gave its reason: `declaring file does not compile on its pin`, expecting
-    #   `buffer`, where file compiles on no backend (input `c1`), and `would shadow`, where
-    #   `buffer` is global (input `c2`). Ruling D1 of #1128: both refuse by text first. Domain:
-    #   both inputs, through real compiler and command line of knoller; each tool names path as
-    #   its scope does, knoller from project and `koch` from root.
+    #     any compiler call.
+    #   It did so since `buffer` stands in declaring file.
+    #   `koch fix` asked semantic pass first and gave its reason:
+    #     `declaring file does not compile on its pin`, expecting `buffer`, where file compiles on
+    #         no backend (input `c1`).
+    #     `would shadow`, where `buffer` is global (input `c2`).
+    #   Ruling D1 of #1128: both refuse by text first.
+    #   Domain: both inputs, through real compiler and command line of knoller.
+    #   Each tool names path as its scope does, knoller from project and `koch` from root.
     let
       nimble = "version = \"0.1.0\"\nrequires \"nim == " & compilerRunning().version & "\"\n"
       path = "curator/fixture/src/a.nim"
@@ -1298,8 +1381,8 @@ suite "Fixes":
 
 
   test "fix of entries that asked alone gives same fix as fix of every entry, each round":
-    # Entries under two pins, some asking parser over two rounds, one asking through its fence
-    #   alone, and some asking nothing.
+    # Entries under two pins, some asking parser over two rounds.
+    #   One asks through its fence alone, and some ask nothing.
     let
       other = GROUPED.replace("@(x) + @(x[0])", "@(y) + @(y[0])")
       fenced = "## Do.\n\n" & STRICT_FUNCS & "\n\n#!fix off\nlet b = @(x) + 1\n#!fix on\n"

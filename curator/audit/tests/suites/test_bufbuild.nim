@@ -1,8 +1,9 @@
 ## Replicate store of `buf` that `bufbuild.nim` header describes, i.e. pin, digest, store.
-##   Binary present is read without fetch; pinned binary, fetched where store lacks it, reports
-##     its version, so fetch, digest check and unpack are held on cold store.
-##   Cost: cold store fetches about 33 MB, and needs network, `curl`, `sha512sum` and `tar`;
-##     runner caches no store, so each run of suite there fetches it.
+##   Binary present is read without fetch.
+##   Pinned binary, fetched where store lacks it, reports its version.
+##     So fetch, digest check and unpack are held on cold store.
+##   Cost: cold store fetches about 33 MB, and needs network, `curl`, `sha512sum` and `tar`.
+##     Runner caches no store, so each run of suite there fetches it.
 
 {.experimental: "strictFuncs".}
 

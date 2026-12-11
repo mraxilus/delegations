@@ -1,10 +1,15 @@
-## Replicate roll of log of claims into prior at its head, and cap of each log (#1049): each row
-##   that stays, each figure roll leaves to last bit, each row prior holds once, guard against merge
-##   that undoes roll, and finding of log past cap.
-##   Laws over logs run on seeded random logs (`SAMPLES_LOG`, `SAMPLES_FIGURES`), and rule of row
-##     that stays on each case of its small domain (`CASES_HELD`).
+## Replicate roll of log of claims into prior at its head, and cap of each log (#1049).
+##   Suite holds:
+##     Each row that stays.
+##     Each figure roll leaves to last bit.
+##     Each row prior holds once.
+##     Guard against merge that undoes roll.
+##     Finding of log past cap.
+##   Laws over logs run on seeded random logs (`SAMPLES_LOG`, `SAMPLES_FIGURES`).
+##   Rule of row that stays runs on each case of its small domain (`CASES_HELD`).
 ##   Figures of each sample come from same groups and lines that `linesTree` and `ratesTree`
-##     print, read from text; one tree in git holds verb and both readers end to end.
+##       print, read from text.
+##     One tree in git holds verb and both readers end to end.
 
 {.experimental: "strictFuncs".}
 
@@ -16,12 +21,14 @@ import ./fixtures
 const  #  TODO: Document.
   SAMPLES_LOG = 40  ## Count random logs that law of rows prior holds reads.
   SAMPLES_FIGURES = 10
-    ## Count random logs that each law of figures reads: each takes 16 sets of fields at 4 states,
-    ##   and Beta of each band of each group costs most of suite, about 0.3 s each log.
+    ## Count random logs that each law of figures reads.
+    ##   Each takes 16 sets of fields at 4 states.
+    ##   Beta of each band of each group costs most of suite, about 0.3 s each log.
   ROWS_SAMPLE = 150  ## Count rows of each random log.
   CLAIMS_DOUBTED_MIN = 30
-    ## Bound below count of doubted claims that rolled logs of law of figures hold, so law reads
-    ##   column `doubted` of start (#1191); seed 1049 gives 69.
+    ## Bound below count of doubted claims that rolled logs of law of figures hold.
+    ##   So law reads column `doubted` of start (#1191).
+    ##   Seed 1049 gives 69.
   CASES_HELD = 375
     ## Count cases of rule of row that stays: 5 states, 5 others, 5 days, 3 prefixes.
   CASES_DAY = 2772
@@ -53,8 +60,10 @@ proc dayAfter(first: string, days: int): string =
 
 
 proc claimRandom(at: int): Claim =
-  ## Draw random row at position of log: fields of small sets, state of each kind, and number of
-  ##   tokens or cost one row in four, whose outcome falls on either side of its percentiles.
+  ## Draw random row at position of log.
+  ##   Row takes fields of small sets, and state of each kind.
+  ##   One row in four takes number of tokens or cost.
+  ##     Its outcome falls on either side of its percentiles.
   let
     delegate = DELEGATES.sample
     call = "toolu_" & $rand(0 .. 30)
@@ -91,8 +100,9 @@ proc claimRandom(at: int): Claim =
 
 
 proc textRandom(rows = ROWS_SAMPLE): string =
-  ## Write text of random log of rows, as `stop` writes it: each key once, since `stop` writes no
-  ##   row whose key log holds; row of key drawn before stays out.
+  ## Write text of random log of rows, as `stop` writes it.
+  ##   Each key stands once, since `stop` writes no row whose key log holds.
+  ##   Row of key drawn before stays out.
   var keys: HashSet[string]
   result = HEADER_LOG
   for at in 0 ..< rows:
@@ -103,10 +113,11 @@ proc textRandom(rows = ROWS_SAMPLE): string =
 
 
 func linesPrinted(texts: openArray[string]): seq[string] =
-  ## Format key and figures to last bit of each group of logs of texts, for each subset of
-  ##   `FIELDS_GROUP` with marker, then base rates, as `start` prints them: doubted claim of each
-  ##   call marked within its log (`ratesTree`); line that verb `figures` prints reads key and
-  ##   figures alone (`linesFigures`).
+  ## Format key and figures to last bit of each group of logs of texts.
+  ##   Format them for each subset of `FIELDS_GROUP` with marker, then base rates, as `start`
+  ##       prints them.
+  ##     Doubted claim of each call is marked within its log (`ratesTree`).
+  ##     Line that verb `figures` prints reads key and figures alone (`linesFigures`).
   var
     claims: seq[Claim]
     marked, tallies: seq[Tally]
@@ -195,8 +206,9 @@ suite "Rows that stay":
 
   test "each row of call stays where one row of that call stays, by delegate and id of call":
     # Roll splits no call, so doubted claim of call, its one lowest figure, reads same after roll
-    #   (#1191); same id of call of other delegate, and row of no call, roll on their own. Claim
-    #   that waits and row of no key stay, so each holds its call, as review of #1258 asks.
+    #     (#1191).
+    #   Same id of call of other delegate, and row of no call, roll on their own.
+    #   Claim that waits and row of no key stay, so each holds its call, as review of #1258 asks.
     var
       waiting = rowDated("2026-01-01", State.Waiting, "s3/toolu_3/1/STATE_WAITING")
       keyless = rowCall("2026-01-01", "s4", "toolu_4", 1)
@@ -222,7 +234,7 @@ suite "Rows that stay":
   test "row whose day has form of date but names no day of calendar stays, as row of no day":
     # Case as found on #1049: `2026-13-45` reads as date, so it rolled, or raised as latest day.
     #   Then critic of #1049 found year `0000`, which pattern `yyyy` refuses, so roll raised.
-    #   Domain: each month from 0 to 13 and each day from 0 to 32 of six years, three of them leap;
+    #   Domain: each month from 0 to 13 and each day from 0 to 32 of six years, three of them leap.
     #     `times.parse` with astronomical year `uuuu` is second method of which day calendar holds.
     var cases, real: int
     for year in ["0000", "0001", "2000", "2024", "2026", "2100"]:
@@ -242,8 +254,9 @@ suite "Rows that stay":
 
 suite "Prior":
   test "roll leaves each figure of each group but delegate, and each base rate, to last bit":
-    # Done of #1049: figures that `koch figures` and `start` print stay same after roll, over each
-    #   of three rolls of growing cutoff, beside log of other project that rolls none.
+    # Done of #1049: figures that `koch figures` and `start` print stay same after roll.
+    #   It holds over each of three rolls of growing cutoff, beside log of other project that
+    #       rolls none.
     randomize(1049)
     var doubted = 0  # Doubted claims of logs that roll, as each log marks them.
     for sample in 0 ..< SAMPLES_FIGURES:
@@ -329,8 +342,8 @@ suite "Prior":
 
 
   test "line of prior is one function of rows it rolls, in any order of log and split into rolls":
-    # Prior names no field of branch, its tallies sort, and each sum writes canonical partials; so
-    #   two branches that roll same rows write same line, which git merges as one change (#1049).
+    # Prior names no field of branch, its tallies sort, and each sum writes canonical partials.
+    #   So two branches that roll same rows write same line, which git merges as one change (#1049).
     randomize(1052)
     for sample in 0 ..< SAMPLES_LOG:
       let text = textRandom()
@@ -347,8 +360,9 @@ suite "Prior":
 
 
   test "prior names hash of key of each row it rolls, so rolls of other rows write other lines":
-    # Two rolls of rows that differ, as of two branches, then never write one line, though their
-    #   tallies agree; `union` keeps both lines, and reader refuses them (#1049).
+    # Two rolls of rows that differ, as of two branches, then never write one line.
+    #   This holds though their tallies agree.
+    #   `union` keeps both lines, and reader refuses them (#1049).
     check ["", "a", "foobar"].mapIt(it.hashKey) ==
       @[0xcbf29ce484222325'u64, 0xaf63dc4c8601ec8c'u64, 0x85944171f73967e8'u64]  # FNV-1a, 64 bits
     randomize(1053)
@@ -391,8 +405,8 @@ suite "Prior":
 
 
   test "log of two priors reads as prior that holds rows of other, as `union` joins two rolls":
-    # Two rolls of whole log at two cutoffs, each with each row that it keeps, as `union` joins
-    #   them where each changed whole log (#1049).
+    # Two rolls of whole log at two cutoffs, each with each row that it keeps.
+    #   `union` joins them so where each changed whole log (#1049).
     randomize(1054)
     for sample in 0 ..< SAMPLES_FIGURES:
       let
@@ -418,8 +432,9 @@ suite "Prior":
 
 suite "Roll of branch":
   test "verb rolls log of branch alone, before first day of month 30 days before its latest day":
-    # Latest day 2026-03-01; 30 days before it is 2026-01-30, across month of 28 days, so cutoff is
-    #   first day of that month, 2026-01-01, across year.
+    # Latest day 2026-03-01.
+    #   30 days before it is 2026-01-30, across month of 28 days.
+    #   So cutoff is first day of that month, 2026-01-01, across year.
     let
       rows = @[rowDated("2025-12-30", key = "s1/c/1/STATE_HIT"),
         rowDated("2025-12-31", key = "s1/c/2/STATE_HIT"),
@@ -459,7 +474,8 @@ suite "Roll of branch":
 
   test "two branches that roll same rows write one line of prior, which git merges as one change":
     # Case as found on #1049: cutoff counted back from latest day of each branch, and prior named
-    #   `HEAD`, so two rolls of same rows wrote two lines, which `union` joined into two priors.
+    #     `HEAD`.
+    #   So two rolls of same rows wrote two lines, which `union` joined into two priors.
     #   Claim that waits settles on branch `a` alone, by its mark after cutoff, so it stays on each.
     let
       base = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
@@ -504,8 +520,8 @@ suite "Roll of branch":
 
 
   test "verb rolls log whose latest day by text names no day of calendar, and keeps its row":
-    # Case as found on #1049: `2026-13-45` sorts after each real day, so `dateCutoff` parsed it,
-    #   raised, and `koch roll` exited 1.
+    # Case as found on #1049: `2026-13-45` sorts after each real day.
+    #   So `dateCutoff` parsed it, raised, and `koch roll` exited 1.
     let
       rows = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
         rowDated("2026-13-45", key = "s1/c/2/STATE_HIT"),
@@ -518,8 +534,10 @@ suite "Roll of branch":
 
   test "verb rolls log of first two years of calendar, and keeps rows of their last 30 days":
     # Case as found by critic of #1049: year `0000` raised, and `0001` formatted cutoff as year
-    #   `0001`, so it rolled rows of last 30 days. Domain: year 0, year 1 past its first month,
-    #   and first day of year 0, whose cutoff falls in year before it.
+    #     `0001`.
+    #   So it rolled rows of last 30 days.
+    #   Domain: year 0, year 1 past its first month, and first day of year 0.
+    #     Cutoff of that day falls in year before it.
     for (days, rolled) in [
       (@["0000-01-01", "0000-06-01"], 1), (@["0001-01-01", "0001-01-20"], 0), (@["0000-01-01"], 0),
     ]:
@@ -541,10 +559,11 @@ suite "Roll of branch":
 
 
   test "row that merge by `union` brings back after roll counts once, in each order of merge":
-    # Case as found on #1049: branch forked before rows that roll takes, with rows of its own,
-    #   merges by `union` and brings each rolled row back, after prior or before it, by order of
-    #   merge. After prior it counted twice, and before it reader refused log; guard that refused
-    #   such roll read only branches of its own clone.
+    # Case as found on #1049: branch forked before rows that roll takes, with rows of its own.
+    #   It merges by `union` and brings each rolled row back, after prior or before it, by order
+    #       of merge.
+    #   After prior it counted twice, and before it reader refused log.
+    #   Guard that refused such roll read only branches of its own clone.
     let
       old = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
         rowDated("2026-01-02", key = "s1/c/2/STATE_HIT")]
@@ -623,9 +642,10 @@ suite "Cap of log":
 
 suite "Form of log":
   test "merge by union of two rolls that hold different rows is finding at path of log":
-    # Case as found on #1049: two branches each roll one log, and `union` joins their two priors,
-    #   which reader refuses; `koch figures` then exits 1, start prints no base rate, and `koch
-    #   check` passes. Each branch also holds old row of its own, so its roll takes other rows.
+    # Case as found on #1049: two branches each roll one log, and `union` joins their two priors.
+    #   Reader refuses them.
+    #   `koch figures` then exits 1, start prints no base rate, and `koch check` passes.
+    #   Each branch also holds old row of its own, so its roll takes other rows.
     let
       base = @[rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
         rowDated("2026-01-02", key = "s1/c/2/STATE_HIT"),

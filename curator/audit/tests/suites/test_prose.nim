@@ -1,7 +1,9 @@
-## Replicate Article VI.5: comments are telegraphic, i.e. hold no articles; VI.1: doc of Nim opens
-##   with verb, and its summary line ends in period; and VI.10: claim of Nim comment opens with
-##   capital and closes with period, and names stand in backticks; X.1: fence fix cannot read is
-##   reported in place of both.
+## Replicate Article VI.5, VI.1, VI.10 and X.1.
+##   VI.5: comments are telegraphic, i.e. hold no articles.
+##   VI.1: doc of Nim opens with verb, and its summary line ends in period.
+##   VI.10: claim of Nim comment opens with capital and closes with period, and names stand in
+##       backticks.
+##   X.1: fence fix cannot read is reported in place of both.
 
 {.experimental: "strictFuncs".}
 
@@ -48,9 +50,12 @@ suite "Article VI":
 
 
   test "VI.1 doc of Nim opens with verb, outside project keeping its own prose":
-    # Case of #1165: 29 of 42 one-line docs of values opened with noun, and doc of `ricysoho`
-    #   opens with `ro` of lojban (`D1 a`). Domain: Nim in project of English, Nim in listed
-    #   project and in project of same domain list leaves out, and kind holding no doc.
+    # Case of #1165: 29 of 42 one-line docs of values opened with noun.
+    #   Doc of `ricysoho` opens with `ro` of lojban (`D1 a`).
+    #   Domain:
+    #     Nim in project of English.
+    #     Nim in listed project and in project of same domain list leaves out.
+    #     Kind holding no doc.
     const source = "const A = 1  ## Width of row.\nconst B = 2  ## Bound row.\n"
     check checkProse("x.nim", source, Syntax.Nim).mapIt((it.line, it.brief)) == @[(
       1,
@@ -70,9 +75,13 @@ suite "Article VI":
 
 
   test "VI.10 claim of Nim comment closes with period, and VI.1 summary of doc ends its line":
-    # Case of `D1 a` on #443: docs missed their periods, as summary running on at its own depth,
-    #   since static pass read neither rule. Domain: claim and summary in project of English,
-    #   fenced line, outline of doc, which waits with step 4 of #443, and kind other than Nim.
+    # Case of `D1 a` on #443: docs missed their periods, as summary running on at its own depth.
+    #   Cause: static pass read neither rule.
+    #   Domain:
+    #     Claim and summary in project of English.
+    #     Fenced line.
+    #     Outline of doc, which waits with step 4 of #443.
+    #     Kind other than Nim.
     const source =
       "## Read rows of table, and\n## count them.\nconst A = 1  ## Hold width.\n\n" &
       "# Skip header row\nlet b = 2\n" &
@@ -81,8 +90,8 @@ suite "Article VI":
     check checkProse("x.nim", source, Syntax.Nim).mapIt((it.line, it.brief)) == @[
       (5, "claim of comment closes with period (VI.10); got `row`; help: close the claim with a " &
         "period"),
-      (1, "summary line of doc ends its sentence, or wraps two spaces deeper (VI.1); got `Read " &
-        "rows of table, and`; help: end the sentence of the summary line, or wrap it two " &
+      (1, "summary line of doc ends its sentence, or wraps four spaces deeper (VI.1); got `Read " &
+        "rows of table, and`; help: end the sentence of the summary line, or wrap it four " &
         "spaces deeper"),
     ]  # IV.4 echo value; fenced line and outline take none
     check checkProse("nim.cfg", "# Skip header row\nhints:off\n", Syntax.Hash).len == 0
@@ -90,8 +99,10 @@ suite "Article VI":
 
   test "VI.10 file whose fence fix cannot read reports its fence alone, in every project":
     # Case: claim and summary read off fenced lines, so fence fix cannot read leaves no lines to
-    #   read; `koch fix` and knoller report fence there. Domain: fence crossing bracket, beside
-    #   claim with no period, in project of English and in project keeping its own prose.
+    #     read.
+    #   `koch fix` and knoller report fence there.
+    #   Domain: fence crossing bracket, beside claim with no period.
+    #     It stands in project of English and in project keeping its own prose.
     const source = "# Skip header row\nlet a = (1,\n#!fix off\n  2)\n#!fix on\n"
     for path in ["x.nim", DIRECTORY_PARSER & "/src/a.nim"]:
       check checkProse(path, source, Syntax.Nim).mapIt((it.line, it.brief.split(";")[0])) ==
@@ -100,9 +111,10 @@ suite "Article VI":
 
 
   test "VI.10 file of project keeping its own prose takes backticks of comment alone":
-    # Case: lojban closes no sentence with stop, so comment of `lojban_parser` keeps no period,
-    #   while path in it takes backticks as every comment does. Domain: claim with no period,
-    #   summary running on and bare path, in listed project and in project list leaves out.
+    # Case: lojban closes no sentence with stop, so comment of `lojban_parser` keeps no period.
+    #   Yet path in it takes backticks as every comment does.
+    #   Domain: claim with no period, summary running on and bare path.
+    #     Each stands in listed project and in project list leaves out.
     const
       source = "## la .alis. cu klama\n## la .bob.\nlet a = 1  # cmene fi draw.nim\n"
       backticks =

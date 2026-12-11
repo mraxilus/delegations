@@ -1,28 +1,37 @@
-## Enforce telegraphic prose in comments, i.e. no articles (Article VI.5), in every kind whose
-##   comments `comments.nim` reads; and in Nim, verb opening each doc (VI.1), form of each comment
-##   (VI.10) and period closing summary of each doc (VI.1).
-##   Articles are found, reported and fixed in Nim by knoller (`articles.nim`): Nim source takes
-##   its check whole, which reads comments as its fixer does; comments of every other syntax are
-##   read here and passed to same check, so each kind reports in same words, with article
-##   `toFinding` cites.
+## Enforce telegraphic prose in comments, i.e. no articles (Article VI.5).
+##   Enforce it in every kind whose comments `comments.nim` reads.
+##   In Nim, enforce too:
+##     Verb opening each doc (VI.1).
+##     Form of each comment (VI.10).
+##     Period closing summary of each doc (VI.1).
+##   Articles are found, reported and fixed in Nim by knoller (`articles.nim`).
+##     Nim source takes its check whole, which reads comments as its fixer does.
+##     Comments of every other syntax are read here and passed to same check.
+##     So each kind reports in same words, with article `toFinding` cites.
 ##   Verb of doc is read by knoller (`verbs.nim`) in Nim alone, since it places docs of Nim alone.
-##   Form of comment and summary of doc are read by knoller (`claims.nim`, `outlines.nim`) in Nim
-##     alone, off fenced lines, as `koch fix` reads them. Both join ahead of rest of step 4 of
-##     issue #443, as Architect ruled (`D1 a` there); outline of doc (VI.2), which
-##     `checkOutlines` reports beside summary, waits with that step.
-##     Step 4 runs `checkFormatting` of tree, which reads both rules and fence; it drops
-##       `checkSentences` then, or each finding of both reports twice.
-##   File of project whose prose stays in its own language is read by none of this but backticks
-##     of Nim comment (`prose_own.nim`): word reading as English article is word of that language
-##     there, as `a` of lojban joins two names as `or`; VI.1 binds no doc there (`D1 a` on
-##     issue #1165), and its own language decides capitals and periods (VI.10), while backticks
-##     bind it as every comment.
+##   Form of comment and summary of doc are read by knoller (`claims.nim`, `outlines.nim`).
+##     They are read in Nim alone, off fenced lines, as `koch fix` reads them.
+##     Both join ahead of rest of step 4 of issue #443, as Architect ruled (`D1 a` there).
+##     Outline of doc (VI.2), which `checkOutlines` reports beside summary, waits with that step.
+##     Step 4 runs `checkFormatting` of tree, which reads both rules and fence.
+##       It drops `checkSentences` then, or each finding of both reports twice.
+##   File of project whose prose stays in its own language is read by none of this.
+##     Backticks of Nim comment are one exception (`prose_own.nim`).
+##     Word reading as English article is word of that language there.
+##       E.g. `a` of lojban joins two names as `or`.
+##     VI.1 binds no doc there (`D1 a` on issue #1165).
+##     Its own language decides capitals and periods (VI.10), while backticks bind it as every
+##         comment.
+##     Static pass reads no outline there, so no summary of doc either.
+##     `koch fix` reads outline by indent alone there (`should_read_sentences` of `fixes.nim`,
+##         `D3 a` of #1235).
 ##
 ##   Cost: label `A` (as in "Appendix `A`") is flagged unless written in backticks.
 ##   Cost: only English articles; other languages' articles pass.
 ##   Cost: doc of other kind, as `/** */` of TypeScript, is read by none; reading holds VI.1 there.
-##   File whose fence fix cannot read takes neither check of form: it reports fence alone, as
-##     `koch fix` and knoller do (`checkFence`), so broken fence hides no comment from check.
+##   File whose fence fix cannot read takes neither check of form.
+##     It reports fence alone, as `koch fix` and knoller do (`checkFence`).
+##     So broken fence hides no comment from check.
 
 {.experimental: "strictFuncs".}
 
@@ -33,8 +42,9 @@ import ./[comments, findings, kinds, prose_own]
 
 
 func checkSentences(path, source: string; is_own: bool): seq[Report] =
-  ## Report each claim of comment off its form (VI.10), and each summary of doc running on with no
-  ##   period (VI.1), off fenced lines; backticks alone where comments keep their own language.
+  ## Report each claim of comment off its form (VI.10), off fenced lines.
+  ##   Each summary of doc running on with no period counts too (VI.1).
+  ##   Report backticks alone where comments keep their own language.
   ##   Fence fix cannot read is reported in their place.
   let fence = source.fence
   if fence.fault >= 0: return checkFence(path, fence)
@@ -47,9 +57,10 @@ func checkSentences(path, source: string; is_own: bool): seq[Report] =
 
 
 func checkProse*(path, source: string; syntax: Syntax): seq[Finding] =
-  ## Report every comment line holding article, and each doc of Nim opening with no verb, outside
-  ##   project keeping its own prose; and each comment of Nim off its form, and each summary of its
-  ##   doc running on with no period.
+  ## Report every comment line holding article, and each doc of Nim opening with no verb.
+  ##   Report both outside project keeping its own prose.
+  ##   Report each comment of Nim off its form, and each summary of its doc running on with no
+  ##       period.
   let is_own = path.isProseOwn
   if syntax != Syntax.Nim:
     if is_own: return

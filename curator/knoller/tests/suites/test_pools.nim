@@ -1,5 +1,5 @@
 ## Replicate pool of threads of `pools.nim` header: answers in order of jobs, jobs side by side,
-##   and exception of job raised again in caller once every job ran.
+##     and exception of job raised again in caller once every job ran.
 
 {.experimental: "strictFuncs".}
 
@@ -27,7 +27,7 @@ proc thread(n: int): int = getThreadId()  ## Answer id of thread job ran in.
 proc waited(n: int): int =
   ## Arrive at barrier, then wait until `BARRIER` jobs stand there; answer arrivals job saw.
   ##   Jobs running in turn never leave it, so check running them so hangs, and never passes; no
-  ##   span of real time decides verdict (IX.12).
+  ##       span of real time decides verdict (IX.12).
   {.cast(gcsafe).}:  # counter is atomic, and test alone reads it
     discard ARRIVED.fetchAdd(1)
     while ARRIVED.load < BARRIER: cpuRelax()

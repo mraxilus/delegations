@@ -7,6 +7,11 @@
 ##     and idempotents where ε² = +1, for 𝟙 ⟑ 𝟙 = ε²𝟏.
 ##   Samples cover zero, basis elements and edges of each domain, then seeded pairs and
 ##     multivectors with each coefficient in [-1, 1].
+##   Hyperbolic tangent equals ratio of Equation 3.34, sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, where ratio has value.
+##     Ratio has value near complex poles too, and law there holds tanh to it.
+##     Each part holds own relative tolerance against reference in log domain, on every sample.
+##       Reference shares no cancelling step with library's form, so cancellation in form shows.
+##       Samples past float range of cosh², and where parts lie decades apart, hold it alone.
 ##   Radius norm `|⊘`, typed and whole, and its alias `normRadius` hold one root of 𝐦∘𝐦 under ⟇.
 ##     Each value equals float root of ±𝐦∘𝐦 on its part; pin's root of negative square is NaN.
 ##     Each round object holds closed form of book, Table 4.13 at cga5d and Table 4.29 at cga4d.
@@ -22,7 +27,7 @@ import std/[complex, fenv, math, options, random, strformat]
 import pga
 
 
-const  #  Fix samples and floor of laws, seed, terms, exponents, vectors, and NaN vector.
+const  #  Fix samples, floor, seed, terms, exponents, ranges of tanh, vectors, and NaN vector.
   SAMPLES = 4096  ## Count seeded samples each law is checked on.
   SAMPLES_FLOOR = SAMPLES div 8  ## Set fewest samples guarded law passes, so filtering guard fails.
   SAMPLES_TABLE = 2 * SAMPLES  ## Count samples of each round object, so rarer sign passes floor.
@@ -30,6 +35,16 @@ const  #  Fix samples and floor of laws, seed, terms, exponents, vectors, and Na
   TERMS_SERIES = 30  ## Count terms of each power series checked against.
   EXPONENTS = 12  ## Count whole exponents, from zero, that pairs take in turn.
   EXPONENT_LARGE = 97  ## Set exponent of seven bits that authority checks, short of float range.
+  MAGNITUDE_OVERFLOW = 356.0  ## Set magnitude whose cosh² passes float range, from about 355.6.
+  MAGNITUDE_CANCELLATION = 12.0
+    ## Set magnitude of both parts from which modulus of cosh⟑𝐦 cancels when split, from about 11.
+  POLES = 5  ## Count poles of complex tanh, around zero, that samples visit.
+  RADIUS_POLE_MAX = 1e-4  ## Bound distance of samples from pole, where cosh 2s + cos 2t cancels.
+  RADIUS_POLE_MIN = 1e-12  ## Bound distance from below, where 1 − e^(−2|s|) rounds small s.
+  MAGNITUDE_UNDERFLOW = 373.3  ## Set magnitude past which sech² underflows, from about 373.26.
+  MAGNITUDE_COSH = 711.0  ## Set magnitude whose cosh passes float range, from about 710.48.
+  MAGNITUDE_PART_MIN = 1e-12  ## Bound magnitude of part from below, where parts lie decades apart.
+  DECADES_APART = 16.0  ## Count decades by which one part may lie below other, past precision.
   SUITE_441 = [
     0.26439620787267393, -0.48037647709926767, 0.38634158509384697, -0.18453193800986453,
   ]  ## Hold vector 441 of pool of `tests/suites.nim` at cga4d, whose roots printed NaN.
@@ -40,6 +55,11 @@ const  #  Fix samples and floor of laws, seed, terms, exponents, vectors, and Na
     for basis in Basis:
       if basis.grade == Grade.vector: bases.incl basis
     bases
+
+type Logarithm = tuple[head, rest: Coefficient]
+  ## Define logarithm of size as |x| and rest, so difference of two subtracts each |x| first.
+  ##   Sum |x| − ln 2 rounds on grid of |x|, and two sides of power of two round ln 2 apart.
+  ##     Heads within factor 2 subtract exactly instead (Sterbenz), so gap keeps every bit.
 
 
 
@@ -110,6 +130,15 @@ func isNear(actual, expected: MultivectorScalars; scale: Coefficient): bool =
   for basis in [Basis.scalar, Basis.scalarAnti]:
     let bound = TOLERANCE_ABS * max([1.0, scale, abs(actual[basis]), abs(expected[basis])])
     if abs(actual[basis] - expected[basis]) > bound: return false
+  true
+
+
+func isNearParts(actual, expected: MultivectorScalars): bool =
+  ## Decide whether each part agrees within tolerance relative to its own expected value.
+  ##   Floor at smallest normal float, as part below it keeps no relative precision.
+  for basis in [Basis.scalar, Basis.scalarAnti]:
+    let bound = max(TOLERANCE_ABS * abs(expected[basis]), minimumPositiveValue(Coefficient))
+    if not (abs(actual[basis] - expected[basis]) <= bound): return false
   true
 
 
@@ -228,6 +257,87 @@ func tanhBook(s, t: Coefficient): MultivectorScalars =
 
 
 
+#[ Hyperbolic Tangent References ]#
+
+func isFinite(m: MultivectorScalars): bool =
+  ## Decide whether both parts of pair are finite, neither infinite nor NaN.
+  for basis in [Basis.scalar, Basis.scalarAnti]:
+    if m[basis].classify in {fcInf, fcNegInf, fcNan}: return false
+  true
+
+
+func tanhRatio(m: MultivectorScalars): Option[MultivectorScalars] =
+  ## Get hyperbolic tangent by ratio of Equation 3.34, i.e. sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹.
+  ##   None where cosh⟑𝐦 has no inverse, and NaN where its squares pass float range.
+  let cosine_inverse = inverse(cosh(m))
+  if cosine_inverse.isNone: return
+  some(sinh(m) ⟑ cosine_inverse.get)
+
+
+func tanhRatioAnti(m: MultivectorScalars): Option[MultivectorScalars] =
+  ## Get hyperbolic tangent by ratio of Equation 3.34 under antiproduct, i.e. sinh⟇𝐦 ⟇ (cosh⟇𝐦)⟇⁻¹.
+  let cosine_inverse_anti = inverseAnti(coshAnti(m))
+  if cosine_inverse_anti.isNone: return
+  some(sinhAnti(m) ⟇ cosine_inverse_anti.get)
+
+
+func logarithmCosh(x: Coefficient): Logarithm =
+  ## Get logarithm of hyperbolic cosine past float range, i.e. |x| + (ln(1 + e^(−2|x|)) − ln 2).
+  ##   Takes ln(1 + y) where log1p would serve, which Nim lacks.
+  ##     Log domain asks absolute error of logarithm alone, and that stays few rounding errors.
+  (head: abs(x), rest: ln(1 + math.exp(-2 * abs(x))) - ln(2.0))
+
+
+func logarithmSinh(x: Coefficient): Logarithm =
+  ## Get logarithm of hyperbolic sine of |x| past float range, i.e. ln sinh |x|.
+  ##   Float sinh where finite, as |x| + ln(1 − e^(−2|x|)) − ln 2 cancels for small |x|.
+  ##   Else |x| − ln 2, where e^(−2|x|) underflows, so asymptote is exact to rounding.
+  let value = math.sinh(abs(x))
+  (head: abs(x), rest: (if value < Inf: ln(value) - abs(x) else: -ln(2.0)))
+
+
+func difference(a, b: Logarithm): Coefficient =
+  ## Subtract logarithms, heads first, so gap between sizes keeps every bit.
+  (a.head - b.head) + (a.rest - b.rest)
+
+
+func tanhLogarithmic(s, t: Coefficient): MultivectorScalars =
+  ## Get hyperbolic tangent of s𝟏 + t𝟙 in log domain, by arithmetic library's form does not share.
+  ##   I.e. (sinh s cosh s 𝟏 + C S 𝟙) / (sinh² s + C²), C and S even and odd parts of exp⟑(t𝟙).
+  ##   Each factor enters as logarithm of its size, so no step overflows or underflows early.
+  ##   Sum of squares is larger square times 1 + e^(−2 gap) of logarithms, so it cancels nowhere.
+  ##   Each part within about 2e-13 of exact, relative, over float range.
+  ##     Measured 2026-12-10 against mpmath at 80 digits, on 144 055 pairs at rga4d, cga3d, cga5d.
+  ##       Pairs on both sides of each power of two from 2²⁰ to 2⁵⁴ among them.
+  let
+    (logarithm_cosine, logarithm_sine, product) =
+      when SQUARES_WEDGE_DOT.base == -1:
+        (
+          (head: 0.0, rest: ln(abs(math.cos(t)))),
+          (head: 0.0, rest: ln(abs(math.sin(t)))),
+          math.sin(t) * math.cos(t),
+        )
+      elif SQUARES_WEDGE_DOT.base == 0: ((head: 0.0, rest: 0.0), (head: 0.0, rest: ln(abs(t))), t)
+      else: (logarithmCosh(t), logarithmSinh(t), t)
+    logarithm_sinh = logarithmSinh(s)
+    gap = difference(logarithm_sinh, logarithm_cosine)
+    logarithm_larger = if gap >= 0: logarithm_sinh else: logarithm_cosine
+    logarithm_excess = ln(1 + math.exp(-2 * abs(gap)))
+  initMultivectorScalars(
+    copySign(
+      math.exp(difference(logarithm_sinh, logarithm_larger) +
+          difference(logarithmCosh(s), logarithm_larger) - logarithm_excess),
+      s,
+    ),
+    copySign(
+      math.exp(difference(logarithm_sine, logarithm_larger) +
+          difference(logarithm_cosine, logarithm_larger) - logarithm_excess),
+      product,
+    ),
+  )
+
+
+
 #[ Laws ]#
 
 proc holdTables() =
@@ -245,7 +355,7 @@ proc holdTables() =
     doAssert (m ⟇ n) =~ productAnti(m, n), "Pair ⟇ must equal library's."
 
 
-proc holdFunctions(pairs: openArray[MultivectorScalars]): array[9, int] =
+proc holdFunctions(pairs: openArray[MultivectorScalars]): array[11, int] =
   ## Hold law of each function and its anti form on pairs; count samples each guarded law passed.
   let (unit, unit_anti) = (initMultivectorScalars(1, 0), initMultivectorScalars(0, 1))
   for i, m in pairs:
@@ -334,12 +444,27 @@ proc holdFunctions(pairs: openArray[MultivectorScalars]): array[9, int] =
       doAssert productAnti(tangent_anti.get, cosAnti(m)).isNear(sinAnti(m), scale_anti),
         &"tan⟇𝐦 ⟇ cos⟇𝐦 must be sin⟇𝐦; got `{m=}`."
 
-    # Hold hyperbolic tangent: tanh⟑𝐦 ⟑ cosh⟑𝐦 = sinh⟑𝐦, none exactly where cosh⟑𝐦 lacks inverse.
+    # Hold hyperbolic tangent: value on each pair, as no float pair is pole.
+    #   Each part within own tolerance of reference in log domain.
+    #   Equal to ratio of 3.34 wherever ratio has value, and tanh⟑𝐦 ⟑ cosh⟑𝐦 = sinh⟑𝐦.
     let (tangent_hyperbolic, tangent_hyperbolic_anti) = (tanh(m), tanhAnti(m))
-    doAssert tangent_hyperbolic.isSome == isInvertible(cosh(m)),
-      &"Hyperbolic tangent exists by hyperbolic cosine; got `{m=}`."
-    doAssert tangent_hyperbolic_anti.isSome == isInvertible(complement(coshAnti(m))),
-      &"Hyperbolic antitangent exists by hyperbolic anticosine; got `{m=}`."
+    doAssert tangent_hyperbolic.isSome and tangent_hyperbolic_anti.isSome,
+      &"Hyperbolic tangent must have value on each pair; got `{m=}`."
+    doAssert tangent_hyperbolic.get.isNearParts(tanhLogarithmic(s, t)),
+      &"Each part of tanh⟑𝐦 must keep own precision; got `{tangent_hyperbolic.get}` for `{m=}`."
+    doAssert tangent_hyperbolic_anti.get.isNearParts(complement(tanhLogarithmic(t, s))),
+      &"Each part of tanh⟇𝐦 must keep own precision; got `{tangent_hyperbolic_anti.get}`."
+    let (ratio, ratio_anti) = (tanhRatio(m), tanhRatioAnti(m))
+    if ratio.isSome:
+      inc result[9]
+      let scale_ratio = sinh(m).size * inverse(cosh(m)).get.size
+      doAssert tangent_hyperbolic.get.isNear(ratio.get, scale_ratio),
+        &"tanh⟑𝐦 must equal sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹; got `{tangent_hyperbolic.get}` for `{m=}`."
+    if ratio_anti.isSome:
+      inc result[10]
+      let scale_ratio_anti = sinhAnti(m).size * inverseAnti(coshAnti(m)).get.size
+      doAssert tangent_hyperbolic_anti.get.isNear(ratio_anti.get, scale_ratio_anti),
+        &"tanh⟇𝐦 must equal sinh⟇𝐦 ⟇ (cosh⟇𝐦)⟇⁻¹; got `{tangent_hyperbolic_anti.get}` for `{m=}`."
     if tangent_hyperbolic.isSome:
       inc result[8]
       let scale_hyperbolic = tangent_hyperbolic.get.size * cosh(m).size
@@ -774,6 +899,134 @@ proc holdDivision() =
       "(𝐦 / 𝐧) ⟇ 𝐧 must be 𝐦, for whole multivector."
 
 
+proc holdTangentHyperbolicRange(): int =
+  ## Hold hyperbolic tangent past range of ratio of 3.34, each part against reference, each product.
+  ##   Dual or complex: |s| from 356 to largest float, where cosh² s passes float range.
+  ##   Split: one part from 356 to largest float, or both from 12, where modulus of cosh⟑𝐦 cancels.
+  ##   Count samples where ratio has no finite value, so guard that filters nearly all fails.
+  let largest = maximumPositiveValue(Coefficient)
+
+  # Construct magnitudes past range of ratio: edges first, then seeded, uniform in logarithm.
+  var magnitudes = @[MAGNITUDE_OVERFLOW, 360.0, 710.0, 711.0, 1e10, 1e100, largest]
+  for _ in 1..SAMPLES: magnitudes.add exp(rand(ln(MAGNITUDE_OVERFLOW)..ln(largest / 2)))
+
+  # Hold each pair, and its parts swapped under antiproduct, where ratio has no finite value.
+  for i, magnitude in magnitudes:
+    let
+      sign = if i mod 2 == 0: 1.0 else: -1.0
+      small = rand(-4.0..4.0)
+      (s, t) =
+        when SQUARES_WEDGE_DOT.base == 1:
+          let band = rand(MAGNITUDE_CANCELLATION..MAGNITUDE_OVERFLOW)
+          case i mod 3
+          of 0: (small, sign * magnitude)
+          of 1: (sign * magnitude, small)
+          else: (sign * band, -sign * rand(MAGNITUDE_CANCELLATION..MAGNITUDE_OVERFLOW))
+        else: (sign * magnitude, small)
+      (m, m_anti) = (initMultivectorScalars(s, t), initMultivectorScalars(t, s))
+      (ratio, ratio_anti) = (tanhRatio(m), tanhRatioAnti(m_anti))
+    if (ratio.isSome and ratio.get.isFinite) or (ratio_anti.isSome and ratio_anti.get.isFinite):
+      continue
+    inc result
+    let (tangent, tangent_anti) = (tanh(m), tanhAnti(m_anti))
+    doAssert tangent.isSome and tangent.get.isNearParts(tanhLogarithmic(s, t)),
+      &"tanh⟑𝐦 must equal reference past ratio; got `{tangent}` for `{m=}`."
+    doAssert tangent_anti.isSome and
+        tangent_anti.get.isNearParts(complement(tanhLogarithmic(s, t))),
+      &"tanh⟇𝐦 must equal reference past ratio; got `{tangent_anti}` for `{m_anti=}`."
+
+
+proc holdTangentHyperbolicPoles(): int =
+  ## Hold hyperbolic tangent near poles s = 0, t = π/2 + kπ where complex, against ratio of 3.34.
+  ##   Float nearest each pole first, then pairs within `RADIUS_POLE_MAX` of it, each product.
+  ##   Ratio has value there, as modulus of cosh⟑𝐦 sums squares; count samples where it has one.
+  ##   Each part also within own tolerance of reference in log domain.
+  ##   Stops form over cosh 2s + cos 2t, which cancels there, and 1 − e^(−2|s|), which rounds s.
+  when SQUARES_WEDGE_DOT.base == -1:
+    proc distance(): Coefficient =
+      ## Draw signed distance from pole along one part, uniform in logarithm of its size.
+      let size = 10.0.pow(rand(log10(RADIUS_POLE_MIN)..log10(RADIUS_POLE_MAX)))
+      if rand(1.0) < 0.5: -size else: size
+
+    for i in 0 ..< POLES + SAMPLES:
+      let
+        pole = (float(i mod POLES - POLES div 2) + 0.5) * PI
+        (s, t) = if i < POLES: (0.0, pole) else: (distance(), pole + distance())
+        (m, m_anti) = (initMultivectorScalars(s, t), initMultivectorScalars(t, s))
+        (ratio, ratio_anti) = (tanhRatio(m), tanhRatioAnti(m_anti))
+      if ratio.isNone or ratio_anti.isNone: continue
+      inc result
+      let
+        (tangent, tangent_anti) = (tanh(m), tanhAnti(m_anti))
+        scale = sinh(m).size * inverse(cosh(m)).get.size
+        scale_anti = sinhAnti(m_anti).size * inverseAnti(coshAnti(m_anti)).get.size
+      doAssert tangent.isSome and tangent.get.isNear(ratio.get, scale),
+        &"tanh⟑𝐦 near pole must equal ratio; got `{tangent}` for `{m=}`."
+      doAssert tangent_anti.isSome and tangent_anti.get.isNear(ratio_anti.get, scale_anti),
+        &"tanh⟇𝐦 near pole must equal ratio; got `{tangent_anti}` for `{m_anti=}`."
+      doAssert tangent.get.isNearParts(tanhLogarithmic(s, t)) and
+          tangent_anti.get.isNearParts(complement(tanhLogarithmic(s, t))),
+        &"Each part of tanh near pole must keep own precision; got `{tangent}` for `{m=}`."
+
+
+proc holdTangentHyperbolicParts(): int =
+  ## Hold each part of hyperbolic tangent to own tolerance where parts lie decades apart.
+  ##   Dual or complex: s uniform to 711, past float range of cosh, |t| from 10⁻¹² to half largest.
+  ##     There sech² s scales part on 𝟙 decades below part on 𝟏, and 1 − tanh² s cancels it.
+  ##   Split: one part up to 10¹⁶ times smaller than other, which runs from 10⁻¹² to 711.
+  ##     There tanh(s + t) ± tanh(s − t) on idempotents cancels smaller part.
+  ##     Also both parts from 373.3, within 8 of each other, where sech² of each underflows.
+  ##   Edges first, then seeded; each against reference in log domain, with parts swapped under ⟇.
+  ##   Count samples whose reference parts are both normal floats, so guard that filters fails.
+  proc magnitude(low, high: Coefficient): Coefficient =
+    ## Draw magnitude uniform in logarithm, between low and high.
+    exp(rand(ln(low)..ln(high)))
+
+  proc sign(): Coefficient =
+    ## Draw sign, each with even odds.
+    if rand(1.0) < 0.5: -1.0 else: 1.0
+
+  # Construct edges: points where 1 − tanh² s or idempotents cancel, then extremes of float range.
+  #   Then pairs across 2³³ and 2⁵², where |x| − ln 2 rounds ln 2 apart on each side of power.
+  let largest = maximumPositiveValue(Coefficient)
+  var pairs = @[
+    (20.0, 1e20), (19.0, 1e9), (12.0, 1e20), (5.0, 1e-6), (1e-6, 5.0), (3.0, 1e-10),
+    (10.0, 1e-3), (0.5, 1e-8), (12.0, 12.0), (400.0, 1e300), (700.0, largest),
+    (largest, largest), (largest, -largest), (1e300, 1e300),
+    (8589934591.5, 8589934592.5), (4503599627370494.0, 4503599627370498.0),
+  ]
+
+  # Construct seeded pairs, signs and scales as doc gives, below half of largest float.
+  for i in 0 ..< SAMPLES:
+    let
+      (sign_s, sign_t) = (sign(), sign())
+      (s, t) =
+        when SQUARES_WEDGE_DOT.base == 1:
+          let larger = magnitude(MAGNITUDE_PART_MIN, MAGNITUDE_COSH)
+          case i mod 3
+          of 0: (larger, larger * 10.0.pow(-rand(DECADES_APART)))
+          of 1: (larger * 10.0.pow(-rand(DECADES_APART)), larger)
+          else:
+            let both = magnitude(MAGNITUDE_UNDERFLOW, largest / 2)
+            (both, both + rand(-8.0..8.0))
+        else: (rand(MAGNITUDE_COSH), magnitude(MAGNITUDE_PART_MIN, largest / 2))
+    pairs.add (sign_s * s, sign_t * t)
+
+  # Hold each pair, and its parts swapped under antiproduct.
+  for (s, t) in pairs:
+    let
+      (m, m_anti) = (initMultivectorScalars(s, t), initMultivectorScalars(t, s))
+      (tangent, tangent_anti) = (tanh(m), tanhAnti(m_anti))
+      reference = tanhLogarithmic(s, t)
+    doAssert tangent.isSome and tangent.get.isNearParts(reference),
+      &"Each part of tanh⟑𝐦 must keep own precision; got `{tangent}` for `{m=}`."
+    doAssert tangent_anti.isSome and tangent_anti.get.isNearParts(complement(reference)),
+      &"Each part of tanh⟇𝐦 must keep own precision; got `{tangent_anti}` for `{m_anti=}`."
+    if min(abs(reference[Basis.scalar]), abs(reference[Basis.scalarAnti])) >=
+        minimumPositiveValue(Coefficient):
+      inc result
+
+
 proc main(): int =
   ## Hold laws on structured and seeded samples; print counts where they hold, and exit zero.
   randomize(SEED)
@@ -797,10 +1050,22 @@ proc main(): int =
   elif SQUARES_WEDGE_DOT.base == -1:
     doAssert tan(initMultivectorScalars(1, 360)).isNone, "Cosine past float range must give none."
 
-  # Hold hyperbolic tangent without value: hyperbolic cosine past float range, dual or complex.
-  when SQUARES_WEDGE_DOT.base <= 0:
-    doAssert tanh(initMultivectorScalars(360, 1)).isNone,
-      "Hyperbolic cosine past float range must give none."
+  # Hold hyperbolic tangent where ratio of 3.34 has none, each part against reference.
+  #   Dual or complex: 360𝟏 + 𝟙, where cosh² s passes float range.
+  #   Split: 12𝟏 + 12𝟙, where modulus of cosh⟑𝐦 cancels, and value is 0.5𝟏 + 0.5𝟙.
+  let
+    outside =
+      when SQUARES_WEDGE_DOT.base == 1:
+        initMultivectorScalars(MAGNITUDE_CANCELLATION, MAGNITUDE_CANCELLATION)
+      else: initMultivectorScalars(360, 1)
+    tangent_outside = tanh(outside)
+    reference_outside = tanhLogarithmic(outside[Basis.scalar], outside[Basis.scalarAnti])
+  doAssert tanhRatio(outside).isNone, &"Ratio must have no value here; got `{outside=}`."
+  doAssert tangent_outside.isSome and tangent_outside.get.isNearParts(reference_outside),
+    &"Hyperbolic tangent must equal reference where ratio has none; got `{tangent_outside}`."
+  when SQUARES_WEDGE_DOT.base == 1:
+    doAssert tangent_outside.get =~ initMultivectorScalars(0.5, 0.5),
+      &"Hyperbolic tangent of 12𝟏 + 12𝟙 must be 0.5𝟏 + 0.5𝟙; got `{tangent_outside}`."
 
   # Hold hyperbolic tangent at complex pole, where cos t is float residue of zero, not zero.
   when SQUARES_WEDGE_DOT.base == -1:
@@ -810,7 +1075,7 @@ proc main(): int =
     doAssert tangent_pole.isSome and tangent_pole.get =~ tanh(pole.toComplex).toScalars,
       &"Hyperbolic tangent at i π/2 must be complex one, about 1.6e16𝟙; got `{tangent_pole}`."
 
-  # Hold radius norm, its forms, norms of library and division, then report count of each law.
+  # Hold radius norm, its forms, norms of library, division and tanh past ratio, then report counts.
   let radius = holdRadius()
   when IS_CONFORMAL:
     doAssert radius.real >= SAMPLES_FLOOR and radius.negative >= SAMPLES_FLOOR,
@@ -825,6 +1090,16 @@ proc main(): int =
   when IS_CONFORMAL: holdPointsRound()
   holdDivision()
   let
+    (passed_range, passed_poles) = (holdTangentHyperbolicRange(), holdTangentHyperbolicPoles())
+    passed_parts = holdTangentHyperbolicParts()
+  doAssert passed_range >= SAMPLES_FLOOR,
+    &"Ratio must lack finite value on floor of samples past its range; got `{passed_range}`."
+  doAssert passed_parts >= SAMPLES_FLOOR,
+    &"Both parts must be normal on floor of samples decades apart; got `{passed_parts}`."
+  when SQUARES_WEDGE_DOT.base == -1:
+    doAssert passed_poles >= SAMPLES_FLOOR,
+      &"Ratio must have value on floor of samples near poles; got `{passed_poles}`."
+  let
     kind = if IS_CONFORMAL: "conformal" else: "rigid"
     square = SQUARES_WEDGE_DOT.base
   echo &"homogeneous-scalar: laws hold at {DIMENSIONS}D {kind}, ε² = {square}, " &
@@ -832,6 +1107,9 @@ proc main(): int =
       &"{passed[2]}, series " &
       &"{passed[3]}, tangent {passed[4]}, quotient {passed[5]}, authority {passed[6]}, small " &
       &"part {passed[7]}, hyperbolic tangent {passed[8]}"
+  echo &"  hyperbolic tangent against ratio: {passed[9]} under ⟑, {passed[10]} under ⟇, " &
+      &"{passed_poles} near complex poles; against reference past ratio: {passed_range}, " &
+      &"with parts decades apart: {passed_parts}"
   when IS_CONFORMAL:
     let kind_negative = if SQUARES_WEDGE_DOT.anti == -1: "imaginary" else: "none"
     echo &"  radius of {SAMPLES} multivectors: 𝐦∘𝐦 ≥ 0 {radius.real}, negative " &

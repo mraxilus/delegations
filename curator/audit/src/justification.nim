@@ -1,22 +1,26 @@
 ## Demand each file of gated kind argue for itself in its header (CONTRIBUTOR.md Boundaries).
-##   Architect admits TypeScript where JavaScript is forced, and C++ or C where no Nim import
-##   expresses library. That gate lived in prose alone: registry admitted `.ts` on extension
-##   and asked nothing, so "only where unavoidable" bound nobody. Check reads gate instead.
+##   Architect admits TypeScript where JavaScript is forced.
+##   Architect admits C++ or C where no Nim import expresses library.
+##   That gate lived in prose alone: registry admitted `.ts` on extension and asked nothing.
+##     So "only where unavoidable" bound nobody.
+##     Check reads gate instead.
 ##
-##   Rule is marker in header: `MARKER` must appear in comment block opening file. Marker is
-##     phrase rather than tag, so justification reads as sentence and cannot be satisfied by
-##     empty ceremony; what follows it is argument, which only review can weigh.
-##   Header is first run of comments in file, gaps of one line allowed, so `#pragma once`
-##     before block and blank line inside it both keep run whole.
+##   Rule is marker in header: `MARKER` must appear in comment block opening file.
+##     Marker is phrase rather than tag, so justification reads as sentence.
+##     So empty ceremony cannot satisfy it.
+##     What follows marker is argument, which only review can weigh.
+##   Header is first run of comments in file, gaps of one line allowed.
+##     So `#pragma once` before block and blank line inside it both keep run whole.
 ##
-##   Rejected: marker anywhere in file, which admits argument buried at line 900; marker on
-##     line 1 exactly, which forbids include guard above header; separate register of
-##     justified files, second place truth lives, drifting from files it describes.
-##   Cost: check proves justification exists and is stated where reader looks, never that it
-##     is true; curator reading pull request weighs claim, as with every rejected-alternative
-##     note.
-##   Cost: run tolerating one-line gap can reach comment on first code line, so marker there
-##     passes; laxity is deliberate, since alternative is finding on correct header.
+##   Rejected: marker anywhere in file, which admits argument buried at line 900.
+##   Rejected: marker on line 1 exactly, which forbids include guard above header.
+##   Rejected: separate register of justified files, second place truth lives.
+##     Register drifts from files it describes.
+##   Cost: check proves justification exists and is stated where reader looks, never that it is
+##       true.
+##     Curator reading pull request weighs claim, as with every rejected-alternative note.
+##   Cost: run tolerating one-line gap can reach comment on first code line, so marker there passes.
+##     Laxity is deliberate, since alternative is finding on correct header.
 
 {.experimental: "strictFuncs".}
 

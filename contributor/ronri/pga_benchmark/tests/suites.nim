@@ -22,9 +22,9 @@ import ../src/pga_benchmark/pages/[
   completion, docket, evaluation, home, listing, proposal, render, search, shell,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
-  algebrasEvaluated, Candidate, checkClaims, compareNan, compileCost, digestEdits, ENTRY_LIBRARY,
-  functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary, RUNS_EVALUATION,
-  termsSorted, Toolchain
+  algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
+  digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
+  RUNS_EVALUATION, termsSorted, Toolchain
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
@@ -2669,6 +2669,7 @@ suiteInProc "Internal: Evaluations":
     ## Write library at pin into temporary directory of `name` and this algebra; toolchain on it.
     ##   Pin holds types and modules that table program imports, and no umbrella or table.
     ##   Directory names process too, so two checks at once never remove each other's library.
+    ##   Three rounds of build claim run loop that takes median, at bounded cost.
     let
       root = getTempDir() / ("pga_benchmark_" & name & "_" & NAME_ALGEBRA & "_" &
           $getCurrentProcessId())
@@ -2682,7 +2683,7 @@ suiteInProc "Internal: Evaluations":
     )
     writeFile(library / "pga" / "cayleys.nim", "import ./algebra\n")
     writeFile(library / "pga" / "multivectors.nim", "import ./algebra\n")
-    Toolchain(library: library, work: root / "work", flags: "-d:release")
+    Toolchain(library: library, work: root / "work", flags: "-d:release", builds: 3)
 
 
   # Stack own change on base that adds umbrella and tables pin lacks.
@@ -2866,6 +2867,61 @@ suiteInProc "Internal: Evaluations":
         "out: a.json [SuccessX]\n"
     check compileCost(output) == (0.213, 38.008)  # both read
     check compileCost("Error: type mismatch\n") == (0.0, 0.0)  # failed build reads nothing
+
+
+  test "build claim reads median of paired ratios over rounds whose first side alternates":
+    let  # Rounds of P12 at cga5d on stable `tanh`, measured 2026-12-10: base, then P12.
+      seconds_base = [3.642, 4.510, 4.584, 3.850, 3.686]
+      seconds_changed = [10.272, 10.364, 10.380, 8.248, 8.013]
+    var order: seq[string]
+
+    proc compile(
+      chain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
+    ): CostBuild =
+      ## Read cost of next round of side, and log side, in order compiler would run it.
+      order.add side
+      let round = order.countIt(it == side) - 1
+      if side == "changed": (seconds_changed[round], 312.055, "")
+      else: (seconds_base[round], 262.078, "")
+
+    let (before, after, ratio, why) = buildCosts(
+      Toolchain(builds: 5), "pristine", "changed", "", "base", evaluations.Algebra(), compile
+    )
+    check why == ""  # every round built
+    check order == @["base", "changed", "changed", "base", "base", "changed", "changed", "base",
+        "base", "changed"]  # first side alternates, so no side always leads
+    check ratio.seconds == 10.380 / 4.584  # round 3; ratio of medians would read ×2.67
+    check ratio.peak == 312.055 / 262.078  # peak never varies
+    check (before.seconds, after.seconds) == (3.850, 10.272)  # medians page shows beside ratio
+
+
+  test "build claim stops at first round that fails or reads no success line, naming both":
+    var calls: int
+
+    proc compile(
+      chain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
+    ): CostBuild =
+      ## Build every compile but third, changed side of round 2, which reads no success line.
+      inc calls
+      if calls == 3: (0.0, 0.0, "") else: (4.0, 262.0, "")
+
+    proc fail(
+      chain: Toolchain; library, directory, side: string; algebra: evaluations.Algebra
+    ): CostBuild =
+      ## Fail every compile, as pristine side that lacks module of change does.
+      (0.0, 0.0, "Error: cannot open file: cayleys")
+
+    let
+      chain = Toolchain(builds: 5)
+      silent = buildCosts(chain, "pristine", "changed", "", "base", evaluations.Algebra(), compile)
+      failed = buildCosts(chain, "pristine", "changed", "", "pin", evaluations.Algebra(), fail)
+    check silent.why == "round 2, changed: no success line"  # zero read fails, never holds
+    check calls == 4  # stops after round that failed
+    check failed.why == "round 1, pin: Error: cannot open file: cayleys"  # side named
+    expect AssertionDefect:
+      discard buildCosts(
+        Toolchain(builds: 0), "pristine", "changed", "", "pin", evaluations.Algebra(), compile
+      )
 
 
   test "build claim compiles library alone, so no module of harness sets its peak":
@@ -4559,7 +4615,7 @@ suiteInProc "Internal: Library map":
     check routes(svg).filterIt(it.shares.len > 0).mapIt(it.formulas[0]) == @[
         "𝐚 ⩔ₖ 𝐛 = Σ (𝐜̱ ∧ 𝐚) ∨ (𝐛 ∧ 𝐜☆)", "‖𝐮‖⊘ = ⟇√‖𝐮‖⊘²", "𝐮⊞ = (𝐮☆)⊟"]
       # line into ⩔ₖ, ‖𝐮‖⊘ and ⊞, each drawn once in route library takes
-    check routes(svg).mapIt(it.starts.len - it.shares.len).foldl(a + b) == 141  # lines drawn
+    check routes(svg).mapIt(it.starts.len - it.shares.len).foldl(a + b) == 138  # lines drawn
 
 
   test "library map crosses at hops alone, apart from elbows and other crossings, fewest found":
@@ -4568,9 +4624,9 @@ suiteInProc "Internal: Library map":
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0
     check countCrossingsByBlock(svg) == {"Transitional products": 2, "Interior products": 3,
-      "Homogeneous scalars": 1, "Properties": 2, "Conformal properties": 2}.toTable
+      "Properties": 2, "Conformal properties": 2}.toTable
       # fewest found in each block, and none in other blocks; PROVENANCE.md, Derivation map
-    check crossings(svg).len == 10  # sum of blocks, so none in gap between blocks
+    check crossings(svg).len == 9  # sum of blocks, so none in gap between blocks
 
 
   test "each route of library map carries its equation, inside its group":

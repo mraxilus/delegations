@@ -22,6 +22,8 @@
 ##   | assets   | fetch vendored font faces page embeds, and verify each against its pin |
 ##   | head     | hold library's pin to head of its repository; finding where head moved |
 ##   | system   | print system packages build needs, one per line, for caller to install |
+##   | endian   | run C suite on big-endian host: cross-compile it for s390x, run it     |
+##   |          | under QEMU                                                             |
 ##   | clean    | remove `build`, `binaries` and `nimcache`                              |
 ##   |----------|------------------------------------------------------------------------|
 ##   Everything lands under `build/`, which root `.gitignore` covers at any depth.
@@ -39,6 +41,7 @@
 ##   Cost: `web` needs node and npm alongside Nim; `assets` and `browser`, and `drive`
 ##     through both, need network on cold tree and none on warm one.
 ##   Cost: `assets` and `web` need `sha256sum`, for reason `digestOf` gives.
+##   Cost: `endian` needs network on cold tree, and cross compiler and QEMU that `system` names.
 ##   Cost: `desktop` needs system libraries `PACKAGES_SYSTEM` names, and network on cold tree: it
 ##     fetches SDL3 and Dear ImGui itself, and refuses to build against wrong version of either.
 ##   Cost: `driven` needs display; it borrows Xvfb where environment names none.
@@ -257,7 +260,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   -- only SDL2 -- so SDL3 is built and installed from source too. Both are pinned to
     ##   commit rather than to package manager; see `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<declare|types|web|mockup|drive|desktop|driven|assets|head|system|clean>\n"
+      "<declare|types|web|mockup|drive|desktop|driven|assets|head|system|endian|clean>\n"
     ## Hold text printed on usage error.
 
 
@@ -1008,6 +1011,87 @@ proc clean() =
 
 
 
+#[ Big-Endian Host ]#
+
+const  #  Pin zlib of s390x, and name where big-endian products land.
+  URL_ZLIB_BIG_ENDIAN = "https://ports.ubuntu.com/ubuntu-ports/pool/main/z/zlib/"
+    ## Name pool of Ubuntu ports that carries zlib built for s390x.
+  PACKAGES_ZLIB_BIG_ENDIAN = [
+    ("zlib1g-dev_1.3.dfsg-3.1ubuntu2.3_s390x.deb",
+      "30f56b104808839b435e777c9a0adccdbdbb8e6428dd28d84368ea08ac77c7d3"),
+  ]
+    ## Pin zlib C suite links on big-endian host, by file and SHA-256 that ports index gives.
+    ##   Development package alone: it holds headers and `libz.a`, all static link reads.
+    ##   Unpacked under `build/` and never installed, so apt adds no architecture to machine.
+  PACKAGES_SYSTEM_BIG_ENDIAN = [
+    ("dpkg", "dpkg-deb", "unpack zlib of s390x that suite links against"),
+    ("gcc-s390x-linux-gnu", "s390x-linux-gnu-gcc", "cross-compile C suite for big-endian s390x"),
+    ("qemu-user", "qemu-s390x", "run that suite on big-endian host it emulates"),
+  ]
+    ## List system packages `endian` alone needs, with program each gives and what for.
+    ##   Kept out of `PACKAGES_SYSTEM`, so CI installs no cross compiler that no runner runs.
+  BUILD_BIG_ENDIAN = BUILD / "big_endian"  ## Name directory big-endian products land in.
+
+
+proc digest(path: string): string =
+  ## Read SHA-256 of file, as `sha256sum` prints it; empty where file is absent or unread.
+  if not fileExists(path): return ""
+  let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
+  if code != 0: return ""
+  output.split(' ')[0]
+
+
+proc endian() =
+  ## Run C suite on big-endian host: cross-compile it for s390x, then run it under QEMU.
+  ##   Scene file is little-endian by rule, so only big-endian host reaches its byte swap.
+  ##     PNG and GIF encoders write fixed byte orders too, and whole suite holds them alike.
+  ##   Target is `s390x`: Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
+  ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
+  ##   Fetches zlib itself, not through shared store: store serves rows of
+  ##     `curator/audit/src/assets.nim` alone, which no contributor writes.
+  ##     Cost: second fetch path, which checks its own pins.
+  ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz: compile 36 s, then
+  ##     2 min 45 s under QEMU 8.2.2.
+  ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
+  let root = BUILD_BIG_ENDIAN / "root"
+  createDir root
+
+  # Name each program missing, and package that gives it, before any fetch.
+  for (package, program, _) in PACKAGES_SYSTEM_BIG_ENDIAN:
+    if findExe(program).len == 0:
+      raise newException(
+        OSError, "Program `" & program & "` is missing; install package `" & package & "`."
+      )
+
+  # Fetch each package once, and refuse any byte its pin does not name.
+  for (name, digest_pinned) in PACKAGES_ZLIB_BIG_ENDIAN:
+    let path = BUILD_BIG_ENDIAN / name
+    if digest(path) != digest_pinned:
+      run("curl", [
+        "--fail", "--silent", "--show-error", "--output", path, URL_ZLIB_BIG_ENDIAN & name,
+      ])
+    if digest(path) != digest_pinned:
+      raise newException(
+        OSError,
+        "Package `" & name & "` is not what its pin names; got `" & digest(path) & "`.",
+      )
+    run("dpkg-deb", ["-x", path, root])
+
+  # Cross-compile whole C suite for s390x, against zlib just unpacked.
+  run("nim", [
+    "c", "--hints:off", "-d:testing", "--cpu:s390x", "--os:linux",
+    "--gcc.exe:s390x-linux-gnu-gcc", "--gcc.linkerexe:s390x-linux-gnu-gcc", "--passL:-static",
+    "--passC:-I" & root / "usr" / "include",
+    "--passL:-L" & root / "usr" / "lib" / "s390x-linux-gnu",
+    "--nimcache:" & BUILD_BIG_ENDIAN / "nimcache", "-o:" & BUILD_BIG_ENDIAN / "test_4d",
+    "tests" / "test_4d.nim",
+  ])
+
+  # Run suite on big-endian host; `run` raises where any test fails.
+  run("qemu-s390x", [BUILD_BIG_ENDIAN / "test_4d"])
+
+
+
 #[ Library Head ]#
 
 proc git(arguments: openArray[string]): (string, int) =
@@ -1068,6 +1152,7 @@ proc main(): int =
     of "assets": assets()
     of "head": head()
     of "system": system()
+    of "endian": endian()
     of "clean": clean()
     else:
       stderr.write USAGE

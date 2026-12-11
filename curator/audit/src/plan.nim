@@ -1,37 +1,44 @@
 ## Select projects worth compiling for one change, and render them for CI matrix.
-##   Static checks are cheap and stay whole-tree; compiling and running suites is not, and
-##   it is only cost that grows as projects arrive. So test set is scoped and static pass is
-##   not. Pair backing that is in PROVENANCE.md Figures and is not copied here, so figure
-##   retired there leaves no stale copy behind.
+##   Static checks are cheap and stay whole-tree.
+##   Compiling and running suites is not, and it is only cost that grows as projects arrive.
+##   So test set is scoped and static pass is not.
+##   Pair backing that is in PROVENANCE.md Figures and is not copied here.
+##     So figure retired there leaves no stale copy behind.
 ##
-##   Project enters test set when changed path under it is code, i.e. anything but its three
-##     records, `FILES_PROJECT`: rules propagation rewrites provenance and glossary in every
-##     project and changes no behaviour, so it compiles nothing while static pass still
-##     verifies every stamp; README describes project and runs nothing, by same reasoning.
-##     Records of project whose prose stays in its own language are its code, since suite its
-##     entry names holds that prose (`prose_own.nim`); so rules propagation compiles each such
-##     project.
-##   Change to `koch.nim` or `koch.nim.cfg` selects driver's project, whose suites read them;
-##     check sources are that project's code and select it as any code does. Change inside
-##     folder of project that Nim source of other project imports or includes by relative
-##     path, as `src` or `tools`, or to its nimble file, selects that importer, then importers
-##     of those until none is added, since each compiles what it imports (`importersByFolder`).
-##     Knoller and crier are such projects: driver imports both, and knoller imports crier;
-##     folder no importer imports, as its suites, reaches none. Nothing selects
-##     every project: push run on `main` plans against push's own base and weekly run
-##     against its window, so each compiles what changed and nothing else (CURATOR.md duty
-##     11). Contributor suite is contributor's to run, and static pass reads every project
-##     regardless.
+##   Project enters test set when changed path under it is code.
+##     Code is anything but its three records, `FILES_PROJECT`.
+##     Rules propagation rewrites provenance and glossary in every project.
+##       It changes no behaviour, so it compiles nothing.
+##       Static pass still verifies every stamp.
+##     README describes project and runs nothing, by same reasoning.
+##     Records of project whose prose stays in its own language are its code.
+##       Suite its entry names holds that prose (`prose_own.nim`).
+##       So rules propagation compiles each such project.
+##   Change to `koch.nim` or `koch.nim.cfg` selects driver's project, whose suites read them.
+##     Check sources are that project's code, and select it as any code does.
+##   Importer is project whose Nim source imports or includes folder of other project by relative
+##       path.
+##     E.g. `src` or `tools`.
+##     Change inside that folder, or to nimble file of its project, selects importer.
+##     Importers of those are selected next, until none is added, since each compiles what it
+##         imports (`importersByFolder`).
+##     Knoller and crier are imported projects: driver imports both, and knoller imports crier.
+##     Folder no importer imports, as its suites, reaches none.
+##   Nothing selects every project.
+##     Push run on `main` plans against push's own base, and weekly run against its window.
+##     So each compiles what changed and nothing else (CURATOR.md duty 11).
+##     Contributor suite is contributor's to run, and static pass reads every project regardless.
 ##   Path inside no project selects nothing by itself.
 ##
-##   Rendered plan drives one CI job per project, each installing that project's own pin, so
-##     wall time is slowest changed project rather than sum of all. Entry carries `kind`,
-##     since version is installed by setup action and commit is built from source.
-##   Cost: import is read from text of source, by one reader (`imports.nim`), so path that
-##     macro builds selects no importer.
-##   Cost: rot checker change brings to unchanged project is unseen until that project next
-##     changes, and so is rot from outside repository, such as runner image moving under
-##     pinned compiler; weekly run compiles what merged inside its window, nothing more.
+##   Rendered plan drives one CI job per project, each installing that project's own pin.
+##     So wall time is slowest changed project rather than sum of all.
+##     Entry carries `kind`, since version is installed by setup action and commit is built from
+##         source.
+##   Cost: import is read from text of source, by one reader (`imports.nim`).
+##     So path that macro builds selects no importer.
+##   Cost: rot checker change brings to unchanged project is unseen until that project next changes.
+##     So is rot from outside repository, such as runner image moving under pinned compiler.
+##     Weekly run compiles what merged inside its window, nothing more.
 
 {.experimental: "strictFuncs".}
 
@@ -48,8 +55,8 @@ const  #  TODO: Document.
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
     ##   Both are named once; changing one means changing other, which CURATOR.md duty 9 says.
   DIRECTORY_CHECKER* = DIRECTORY_DRIVER & "/src"
-    ## Name folder of check sources driving every project; same folder as driver project, by
-    ##   coincidence of koch compiling exactly what it drives.
+    ## Name folder of check sources driving every project.
+    ##   Same folder as driver project, by coincidence of koch compiling exactly what it drives.
   FILES_KNOLLER* = [DIRECTORY_KNOLLER & "/src", DIRECTORY_KNOLLER & "/knoller.nimble"]
     ## List sources and nimble file of package driver imports by path; folder covers what it holds.
   FILES_CRIER* = [DIRECTORY_CRIER & "/src", DIRECTORY_CRIER & "/crier.nimble"]
@@ -68,10 +75,11 @@ func kind*(job: Job): string =
 
 func isCode(directory, path: string): bool =
   ## Decide whether changed path is code of project, i.e. inside it and not its record.
-  ##   Records are `FILES_PROJECT`, same three `layout.nim` demands: README, provenance and
-  ##   glossary describe project and run nothing, so changing one compiles nothing; record of
-  ##   project keeping its own prose is code, since suite its entry names holds that prose
-  ##   (`isProseOwn`).
+  ##   Records are `FILES_PROJECT`, same three `layout.nim` demands.
+  ##     README, provenance and glossary describe project and run nothing.
+  ##     So changing one compiles nothing.
+  ##   Record of project keeping its own prose is code.
+  ##     Suite its entry names holds that prose (`isProseOwn`).
   if not path.startsWith(directory & "/"): return false
   path[directory.len + 1 .. ^1] notin FILES_PROJECT or path.isProseOwn
 
@@ -89,9 +97,12 @@ func pathNimble(directory: string): string =
 func importersByFolder*(
   tree: Tree, directories: openArray[string]
 ): Table[string, seq[string]] =
-  ## Map each folder of project, as `src` or `tools`, to those of directories whose Nim source
-  ##   imports or includes path inside it by relative path, sorted; read from source by reader
-  ##   of `imports.nim`, so project gains importer by its import alone.
+  ## Map each folder of project, as `src` or `tools`, to those of directories importing it.
+  ##   Directory imports folder where its Nim source imports or includes path inside it by
+  ##       relative path.
+  ##   Directories are sorted.
+  ##   Map is read from source by reader of `imports.nim`.
+  ##     So project gains importer by its import alone.
   for e in tree:
     if not e.path.endsWith(EXTENSIONS[Dialect.Module]): continue
     let importer = e.path.split('/').directoryProject
@@ -118,19 +129,22 @@ func projectsTest*(
     DIRECTORY_CRIER & "/src": @[DIRECTORY_DRIVER, DIRECTORY_KNOLLER],
   }.toTable,
 ): seq[string] =
-  ## Select projects one change asks to compile, sorted: each whose code changed, driver's
-  ##   project when driver's root files did, and each project importing folder that changed,
-  ##   or folder of project whose nimble file did, then importers of those until none is added.
-  ##   `importers` defaults to driver importing knoller, and both importing crier; caller holding
-  ##     tree reads them from it (`importersByFolder`).
+  ## Select projects one change asks to compile, sorted.
+  ##   Selection holds these:
+  ##     Each project whose code changed.
+  ##     Driver's project when driver's root files did.
+  ##     Each project importing folder that changed, or folder of project whose nimble file did.
+  ##     Importers of those, until none is added.
+  ##   `importers` defaults to driver importing knoller, and both importing crier.
+  ##     Caller holding tree reads them from it (`importersByFolder`).
   for directory in directories:
     for path in paths:
       if isCode(directory, path) or (directory == DIRECTORY_DRIVER and path in FILES_CHECKER):
         result.add directory
         break
 
-  # Importer compiles folder it imports, by pin and packages that nimble file of its project
-  #   names, so change to either reaches it.
+  # Importer compiles folder it imports, by pin and packages that nimble file of its project names.
+  #   So change to either reaches it.
   var reached: seq[string]
   for folder, found in importers:
     let project = folder.split('/').directoryProject
@@ -161,10 +175,10 @@ func isHolding(tree: Tree; directory, name: string): bool =
 
 func directoriesNode*(tree: Tree, directories: openArray[string]): seq[string] =
   ## Select projects type-checker reaches, i.e. those carrying node manifest and its lock.
-  ##   Derived from tree rather than listed anywhere: project gains type check by carrying
-  ##   manifest, and `check.yml` names no project, as it names none for compiler matrix.
-  ##   Lock is demanded beside manifest, since `npm ci` needs one and unpinned tools would
-  ##   be only thing here nothing pins.
+  ##   Derived from tree rather than listed anywhere: project gains type check by carrying manifest.
+  ##     `check.yml` names no project, as it names none for compiler matrix.
+  ##   Lock is demanded beside manifest, since `npm ci` needs one.
+  ##     Unpinned tools would be only thing here nothing pins.
   for directory in directories:
     if tree.isHolding(directory, MANIFEST_NODE) and tree.isHolding(directory, LOCK_NODE):
       result.add directory
@@ -180,9 +194,10 @@ func driver(tree: Tree, directory: string): string =
 
 func directoriesVerb*(tree: Tree, directories: openArray[string], verb: string): seq[string] =
   ## Select projects whose build driver dispatches that verb.
-  ##   Derived from driver rather than listed anywhere, same reasoning as `directoriesNode`: project
-  ##   gains driven checks by carrying verb, and `check.yml` names no project. Driver is read
-  ##   by same parser `checker.nim` reads koch's own dispatch with, since both hold one shape.
+  ##   Derived from driver rather than listed anywhere, same reasoning as `directoriesNode`.
+  ##     Project gains driven checks by carrying verb, and `check.yml` names no project.
+  ##   Driver is read by same parser `checker.nim` reads koch's own dispatch with, since both hold
+  ##       one shape.
   for directory in directories:
     if verb in tree.driver(directory).verbsDispatch(CASE_DRIVER): result.add directory
 
@@ -190,10 +205,10 @@ func directoriesVerb*(tree: Tree, directories: openArray[string], verb: string):
 proc packagesSystem*(
   root: string, tree: Tree, directories: openArray[string]
 ): tuple[packages: seq[string], failed: seq[Finding]] =
-  ## Read system packages every selected project declares, sorted, and finding naming each
-  ##   driver that fails.
-  ##   Sorted so output is stable between runs: caller pipes it into installer, and list
-  ##   reordering itself would read as change where nothing changed.
+  ## Read system packages every selected project declares, sorted.
+  ##   Also read finding naming each driver that fails.
+  ##   Sorted so output is stable between runs: caller pipes it into installer.
+  ##     List reordering itself would read as change where nothing changed.
   var targets: seq[Target]
   for directory in tree.directoriesVerb(directories, VERB_SYSTEM):
     targets.add Target(directory: directory)
@@ -204,12 +219,13 @@ proc packagesSystem*(
 proc systemRepository*(
   root: string, tree: Tree, directories: openArray[string]
 ): tuple[packages: seq[string], failed: seq[Finding]] =
-  ## Read what whole machine needs: koch's own packages, plus every named project's, sorted, and
-  ##   finding naming each driver that fails.
-  ##   Answer to "what must be installed before any of this runs" is one command rather than
-  ##   prose somewhere, which is what rule koch enforces asks of every project, koch included.
-  ##   Koch's own are unconditional; project's arrive by that project declaring them, so caller
-  ##   naming one project gets that project's alone and is served by `packagesSystem`.
+  ## Read what whole machine needs: koch's own packages, plus every named project's, sorted.
+  ##   Also read finding naming each driver that fails.
+  ##   Answer to "what must be installed before any of this runs" is one command.
+  ##     It is not prose somewhere.
+  ##     That is what rule koch enforces asks of every project, koch included.
+  ##   Koch's own are unconditional; project's arrive by that project declaring them.
+  ##     So caller naming one project gets that project's alone, and is served by `packagesSystem`.
   for (package, _) in SYSTEM_KOCH: result.packages.add package
   let (packages, failed) = packagesSystem(root, tree, directories)
   for package in packages:
@@ -220,14 +236,17 @@ proc systemRepository*(
 
 proc runJobsType*(root: string, tree: Tree, directories: openArray[string]): seq[Finding] =
   ## Restore node tools and type-check every project carrying them.
-  ##   No pin is resolved and no toolchain fetched: `tools/build.nim` compiles no project
-  ##   code, deriving declarations by reading source as text, so project's own pin buys
-  ##   nothing and building commit-pinned compiler to run build script costs minutes for
-  ##   no checking. Driver's compiler runs it, as it runs whole-tree checks.
+  ##   No pin is resolved and no toolchain fetched.
+  ##     `tools/build.nim` compiles no project code, deriving declarations by reading source as
+  ##         text.
+  ##     So project's own pin buys nothing.
+  ##     Building commit-pinned compiler to run build script costs minutes for no checking.
+  ##     Driver's compiler runs it, as it runs whole-tree checks.
   ##   Cost: this holds only while that verb compiles no project code. One that did would
   ##   need its pin, and this would become matrix job like `test`.
-  ##   Restore failing short-circuits, since type check without installed tools fails again
-  ##   for second reason and reports neither clearly.
+  ##   Restore failing short-circuits.
+  ##     Type check without installed tools fails again for second reason, and reports neither
+  ##         clearly.
   var targets: seq[Target]
   for directory in tree.directoriesNode(directories): targets.add Target(directory: directory)
   if targets.len == 0: return
@@ -250,8 +269,9 @@ func pin*(tree: Tree, directory: string): Option[string] =
 
 
 func jobsFor*(tree: Tree, directories: openArray[string]): seq[Job] =
-  ## Build one job per directory, carrying its pin; unpinned project is skipped, since
-  ##   `layout.nim` already reports it and matrix cannot install version nobody named.
+  ## Build one job per directory, carrying its pin.
+  ##   Unpinned project is skipped, since `layout.nim` already reports it.
+  ##     Matrix cannot install version nobody named.
   for directory in directories:
     let pin = tree.pin(directory)
     if pin.isSome: result.add Job(directory: directory, pin: pin.get)
@@ -270,9 +290,10 @@ func jobsAll*(tree: Tree): seq[Job] =
 
 proc recentFor*(root: string, tree: Tree, days: int): seq[Job] =
   ## Build jobs for window ending now; repository younger than window runs whole.
-  ##   Projects whose code merged in window, none when nothing did. Rot arrives with merges,
-  ##   so week nobody merged code has nothing to find, and week somebody did has that project
-  ##   to compile. Record-only merge counts as nothing, by same rule scoped runs use.
+  ##   Projects whose code merged in window, none when nothing did.
+  ##   Rot arrives with merges, so week nobody merged code has nothing to find.
+  ##     Week somebody did has that project to compile.
+  ##   Record-only merge counts as nothing, by same rule scoped runs use.
   let base = revBefore(root, days)
   if base.len == 0: return tree.jobsAll
   tree.jobs(pathsChanged(root, base))
@@ -287,11 +308,12 @@ proc render*(jobs: openArray[Job]): string =
 
 proc targetsFor(jobs: openArray[Job]): (seq[Target], seq[Finding]) =
   ## Resolve each job's pin to toolchain serving it, reporting pins nothing serves.
-  ##   Pins differ between projects and one machine has one compiler on PATH, so each pin
-  ##   is resolved rather than assumed: PATH when it already serves, else cache, else
-  ##   fetched. Pin nothing serves is finding naming cache, and its project is dropped
-  ##   rather than run by wrong compiler, which either fails confusingly or passes without
-  ##   testing what CI will run.
+  ##   Pins differ between projects, and one machine has one compiler on PATH.
+  ##     So each pin is resolved rather than assumed: PATH when it already serves, else cache, else
+  ##         fetched.
+  ##   Pin nothing serves is finding naming cache, and its project is dropped.
+  ##     It is not run by wrong compiler.
+  ##     Wrong compiler either fails confusingly, or passes without testing what CI will run.
   ##   Resolution happens once per distinct pin, since projects commonly share one (`Toolchains`
   ##   of knoller).
   if jobs.len == 0: return
@@ -320,8 +342,8 @@ proc runJobs*(root: string, jobs: openArray[Job]): seq[Finding] =
 
 func carryingOnly*(tree: Tree, jobs: openArray[Job], verb: string): seq[Job] =
   ## Keep planned jobs of projects whose driver dispatches verb.
-  ##   Filter over what `list-projects` already selected rather than second selection of its
-  ##   own, so verb's set inherits scoping, `--all` and `--recent` without restating any of it.
+  ##   Filter over what `list-projects` already selected rather than second selection of its own.
+  ##     So verb's set inherits scoping, `--all` and `--recent` without restating any of it.
   var directories: seq[string]
   for job in jobs: directories.add job.directory
   let carrying = tree.directoriesVerb(directories, verb)
@@ -336,13 +358,14 @@ func drivenOnly*(tree: Tree, jobs: openArray[Job]): seq[Job] =
 
 proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   ## Restore and drive each planned project carrying driven checks, on its own pin.
-  ##   Pin is resolved as `runJobs` resolves it, not skipped as `runJobsType` skips it, because
-  ##   driven verb compiles project code: it builds page through JS backend, so project
-  ##   following its dependency onto compiler commit cannot be driven by driver's own. That
-  ##   is exactly cost `runJobsType` records against itself, arriving.
+  ##   Pin is resolved as `runJobs` resolves it, not skipped as `runJobsType` skips it.
+  ##     Driven verb compiles project code: it builds page through JS backend.
+  ##     So project following its dependency onto compiler commit cannot be driven by driver's own.
+  ##     That is exactly cost `runJobsType` records against itself, arriving.
   ##   Node restore joins Atlas restore for project carrying manifest, since harness runs
-  ##   under node. Either restore failing short-circuits: driving without installed tools
-  ##   fails again for second reason and reports neither clearly.
+  ##       under node.
+  ##   Either restore failing short-circuits.
+  ##     Driving without installed tools fails again for second reason, and reports neither clearly.
   let driven = tree.drivenOnly(jobs)
   if driven.len == 0: return
   let (targets, found) = driven.targetsFor
@@ -356,11 +379,12 @@ proc runJobsDriven*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding
 
 proc jobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   ## Restore and run `head` of each planned project carrying it, on its own pin.
-  ##   Pin is resolved as `runJobsDriven` resolves it, since verb compiles project code; restore
-  ##   failing short-circuits for reason it does there. No node restore: verb reads reference,
-  ##   and builds no page.
-  ##   `check` and `runJobsCi` never call this. Verdict varies with reference rather than with
-  ##   code, so only `head.yml` runs it, daily, off every path merge waits on.
+  ##   Pin is resolved as `runJobsDriven` resolves it, since verb compiles project code.
+  ##   Restore failing short-circuits for reason it does there.
+  ##   No node restore: verb reads reference, and builds no page.
+  ##   `check` and `runJobsCi` never call this.
+  ##     Verdict varies with reference rather than with code.
+  ##     So only `head.yml` runs it, daily, off every path merge waits on.
   let held = tree.carryingOnly(jobs, VERB_HEAD)
   if held.len == 0: return
   let (targets, found) = held.targetsFor
@@ -373,9 +397,11 @@ proc jobsHead*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
 proc runJobsCi*(root: string, tree: Tree, jobs: openArray[Job]): seq[Finding] =
   ## Restore each planned project once, test it, then drive those carrying driven checks.
   ##   One restore serves both, rather than `runJobs` then `runJobsDriven` each restoring driven
-  ##   project: second restore is Atlas confirming nothing moved, seconds per project, and
-  ##   work nobody asked for is still work. Restore failing stops driving alone, as
-  ##   `runJobsDriven` stops, since driving unrestored project fails again for second reason.
+  ##       project.
+  ##     Second restore is Atlas confirming nothing moved, seconds per project.
+  ##     Work nobody asked for is still work.
+  ##   Restore failing stops driving alone, as `runJobsDriven` stops.
+  ##     Driving unrestored project fails again for second reason.
   let (targets, found) = jobs.targetsFor
   result = found
   let restored = restoreAll(root, targets)

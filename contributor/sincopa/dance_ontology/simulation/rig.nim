@@ -54,8 +54,8 @@
 
 import std/math
 
-from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, `<=`, max, Radians,
-  toRadians
+from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, `<=`, max, Metres, min,
+  Radians, toRadians
 
 
 type
@@ -89,29 +89,29 @@ type
       ## Locate where joint rests; elbow's is where `rigid` springs held arm's elbow.
 
   Rig* = object  ## Define tape's numbers, and joints' ranges.
-    round*: array[Part, float]  ## Hold circumferences, metres.
+    round*: array[Part, Metres]  ## Hold circumferences.
     flat*: array[Part, float]  ## Hold depth over breadth of section: one is
                                ##   round; chest is about three quarters.
-    top*: array[Part, float]  ## Hold height each part stops at.
+    top*: array[Part, Metres]  ## Hold height each part stops at.
                                ##   Torso stops under shoulder joints by slope of shoulders, so
                                ##     raised arm clears it.
-    hip*: float  ## Locate where torso starts.
-    shoulder_out*: float  ## Measure each shoulder joint from axis, sideways.
-    shoulder_up*: float  ## Measure its height.
-    upper*, fore*, hand*: float  ## Measure shoulder to elbow, elbow to wrist, wrist to fingertip.
-    palm*: float  ## Measure wrist to knuckles.
-    carry*: float  ## Measure wrist to where hand is carried, which band is asked of.
-    relaxed*: float
+    hip*: Metres  ## Locate where torso starts.
+    shoulder_out*: Metres  ## Measure each shoulder joint from axis, sideways.
+    shoulder_up*: Metres  ## Measure its height.
+    upper*, fore*, hand*: Metres  ## Measure shoulder to elbow, elbow to wrist, wrist to fingertip.
+    palm*: Metres  ## Measure wrist to knuckles.
+    carry*: Metres  ## Measure wrist to where hand is carried, which band is asked of.
+    relaxed*: Metres
       ## Measure wrist to fingertip of free hand, hanging relaxed with fingers half curled.
     curled*: Radians  ## Measure how far that fingertip lies off hand's own line toward palm.
-    hand_round*: float  ## Measure hand's girth round knuckles, thumb left out.
-    hand_broad*: float  ## Measure hand's breadth across knuckles.
-    limb*: float  ## Measure half of arm's thickness.
+    hand_round*: Metres  ## Measure hand's girth round knuckles, thumb left out.
+    hand_broad*: Metres  ## Measure hand's breadth across knuckles.
+    limb*: Metres  ## Measure half of arm's thickness.
     range*: array[Dof, Range]
     waist*: Range  ## Bound thoracic rotation: shoulders yawing on hips.
     collar*: array[Collar, Range]  ## Bound girdle's two swings about where collarbone
                                ##   meets breastbone, each with its ease.
-    band*: array[Band, tuple[lower, upper: float]]  ## Bound hand heights offered per band.
+    band*: array[Band, tuple[lower, upper: Metres]]  ## Bound hand heights offered per band.
 
 
 const
@@ -134,22 +134,22 @@ const
 
 
 const HUMAN* = Rig(
-  round: [0.95, 0.37, 0.56],
+  round: [Metres(0.95), Metres(0.37), Metres(0.56)],
   flat: [0.75, 1.0, 1.0],
-  top: [1.36, 1.50, 1.69],
-  hip: 0.80,
-  shoulder_out: 0.18,
-  shoulder_up: 1.40,
-  upper: 0.31,
-  fore: 0.25,
-  hand: 0.19,
-  palm: 0.11,
-  carry: 0.08,
-  relaxed: 0.15,
+  top: [Metres(1.36), Metres(1.50), Metres(1.69)],
+  hip: Metres(0.80),
+  shoulder_out: Metres(0.18),
+  shoulder_up: Metres(1.40),
+  upper: Metres(0.31),
+  fore: Metres(0.25),
+  hand: Metres(0.19),
+  palm: Metres(0.11),
+  carry: Metres(0.08),
+  relaxed: Metres(0.15),
   curled: toRadians(30'deg),
-  hand_round: 0.20,
-  hand_broad: 0.083,
-  limb: 0.045,
+  hand_round: Metres(0.20),
+  hand_broad: Metres(0.083),
+  limb: Metres(0.045),
   range: [
     Range(
       lower: toRadians(-90'deg),
@@ -210,7 +210,11 @@ const HUMAN* = Rig(
       neutral: Radians(0.0),
     ),
   ],
-  band: [(1.00, 1.35), (1.40, 1.50), (1.735, 2.00)],
+  band: [
+    (Metres(1.00), Metres(1.35)),
+    (Metres(1.40), Metres(1.50)),
+    (Metres(1.735), Metres(2.00)),
+  ],
 )
   ## Describe average adult.
   ##   Crown band starts limb's radius over head so hand carried there clears it by construction.
@@ -226,46 +230,46 @@ const HUMAN* = Rig(
   ##     assumed, as waist's is.
 
 
-func halfBreadth*(rig: Rig, part: Part): float =
+func halfBreadth*(rig: Rig, part: Part): Metres =
   ## Measure side to side, from axis: what tape's round makes ellipse of
   ##   part's flatness (Ramanujan's perimeter, inverted).
   let flatness = rig.flat[part]
   rig.round[part] / (PI * (3.0 * (1.0 + flatness) -
                            sqrt((3.0 + flatness) * (1.0 + 3.0 * flatness))))
 
-func halfDepth*(rig: Rig, part: Part): float =
+func halfDepth*(rig: Rig, part: Part): Metres =
   ## Measure front to back, from axis.
-  halfBreadth(rig, part) * rig.flat[part]
+  rig.flat[part] * halfBreadth(rig, part)
 
-func radius*(rig: Rig, part: Part): float = rig.round[part] / (2.0 * PI)
+func radius*(rig: Rig, part: Part): Metres = rig.round[part] / (2.0 * PI)
   ## Give round as one number: radius of circle of that round.
 
-func bottom*(rig: Rig, part: Part): float =
+func bottom*(rig: Rig, part: Part): Metres =
   ## Find height part starts at: hip, or top of part below.
   case part
   of Part.Torso: rig.hip
   of Part.Neck: rig.top[Part.Torso]
   of Part.Head: rig.top[Part.Neck]
 
-func handThick*(rig: Rig): float = (rig.hand_round - 2.0 * rig.hand_broad) / (PI - 2.0)
+func handThick*(rig: Rig): Metres = (rig.hand_round - 2.0 * rig.hand_broad) / (PI - 2.0)
   ## Derive hand's thickness, from its round and breadth.
   ##   Hand's section is stadium: flat palm and back, round edges.  Its round is two flats
   ##     and one circle of thickness, so tape's 0.20 and 0.083 give 0.030.
 
-func gripAtPalm*(rig: Rig): float = rig.palm / 2.0
+func gripAtPalm*(rig: Rig): Metres = rig.palm / 2.0
   ## Measure how far past wrist hands meet held palm to palm: full handshake holds partner's hand
   ##   across middle of palm.
 
-func gripAtTips*(rig: Rig): float = rig.hand - handThick(rig) / 2.0
+func gripAtTips*(rig: Rig): Metres = rig.hand - handThick(rig) / 2.0
   ## Measure how far past wrist hands meet held by fingertips: hooked fingers hold at hand's end.
 
-func handLong*(rig: Rig, depth: float): float = min(rig.hand, depth + handThick(rig))
+func handLong*(rig: Rig, depth: Metres): Metres = min(rig.hand, depth + handThick(rig))
   ## Measure how far past wrist hand that holds `depth` deep reaches: fingers past join curl round
   ##   partner's hand, about one thickness deep.
   ##   Hand held at fingertips is whole hand.
   ##   Free hand holds nothing, and hangs relaxed instead (`rigid.relaxedCapsules`).
 
-func span*(rig: Rig): float = rig.upper + rig.fore + gripAtTips(rig)
+func span*(rig: Rig): Metres = rig.upper + rig.fore + gripAtTips(rig)
   ## Measure shoulder to join with everything straight and hands held by fingertips: as far as
   ##   hand goes.
 
@@ -283,7 +287,7 @@ const
     ##   degrees, mean of each person (du Bois de Dunilac et al. 2023).  Comfort of forearm
     ##   and wrist ends near 30 degrees (Kee and Karwowski 2001; Khan et al. 2009).
 
-func gripFreedom*(rig: Rig, depth: float): tuple[cone, twist: Radians] =
+func gripFreedom*(rig: Rig, depth: Metres): tuple[cone, twist: Radians] =
   ## Measure how far two joined hands turn against each other, when they meet this far past wrist.
   ##   Palm to palm, hands lock; by fingertips, hooked fingers turn freely.  So straight
   ##     connection holds anywhere from fingertips to full handshake, and connection that
@@ -294,7 +298,7 @@ func gripFreedom*(rig: Rig, depth: float): tuple[cone, twist: Radians] =
    GRIP_TWIST_PALM + toward * (Radians(PI) - GRIP_TWIST_PALM))
 
 
-func touching*(rig: Rig): float = 2.0 * halfDepth(rig, Part.Torso)
+func touching*(rig: Rig): Metres = 2.0 * halfDepth(rig, Part.Torso)
   ## Give closest two bodies stand: chest to chest.
 
 const SLACK* = toRadians(0.5'deg)

@@ -1,45 +1,55 @@
 ## Judge branch as merged with base, by koch built from that merge, as runner judges merge ref
-##   (#893). Runner checks out merge ref for each job judging tree but `check-drift`, so checker
-##   of base judges there; `koch check` judges same merge, so drift names no checker (`base.nim`).
+##     (#893).
+##   Runner checks out merge ref for each job judging tree but `check-drift`, so checker of base
+##       judges there.
+##   `koch check` judges same merge, so drift names no checker (`base.nim`).
 ##
-##   Clean checkout whose HEAD lacks base is merged with it in second tree, which stays in git dir
-##     of checkout, out of view of checkout. Each checkout keeps its own, as worktree of subagent
-##     does. Mark of `pre-push` hook, drift, branch name and hooks read checkout itself; static
-##     pass and suites alone read second tree.
-##   HEAD of second tree is merge commit of its own, base its second parent, so `linesOwned` there
-##     reads lines branch owns; no branch holds commit. Rejected: `git merge --no-commit`, which
-##     leaves HEAD at tip of branch, so `linesOwned` diffs merged tree from old fork and reads
-##     lines base gained as branch's.
+##   Clean checkout whose HEAD lacks base is merged with it in second tree.
+##     Second tree stays in git dir of checkout, out of view of checkout.
+##     Each checkout keeps its own, as worktree of subagent does.
+##   Mark of `pre-push` hook, drift, branch name and hooks read checkout itself.
+##   Static pass and suites alone read second tree.
+##   HEAD of second tree is merge commit of its own, base its second parent.
+##     So `linesOwned` there reads lines branch owns.
+##     No branch holds commit.
+##   Rejected: `git merge --no-commit`, which leaves HEAD at tip of branch.
+##     So `linesOwned` diffs merged tree from old fork, and reads lines base gained as branch's.
 ##   Merge is read by `merge-tree --write-tree` before second tree moves, so conflict leaves it
-##     as it was. Conflict is finding asking for merge of base. Assumed from GitHub
-##     documentation: GitHub runs no `pull_request` workflow on conflicting pull request, so
-##     runner agrees.
-##   Second tree stays, so ignored state suites restore there, as `dependencies/`,
-##     `node_modules/` and `build/`, is restored once. Checkout is forced and untracked files
-##     are cleaned, ignored ones kept, so tree holds merge exactly. Clean runs only where git
-##     names second tree as top of its own worktree.
-##   Koch of merge builds beside second tree, with cache of its own, keyed on object ids of its
-##     sources in merge, as `.claude/hooks.sh` keys built koch; warm run builds nothing. Its
-##     compiler is one pin of `curator/audit` in merge names, as `NIM_VERSION` of merge builds
-##     it on runner. Rejected: `nim r` of merge, which turns each exit of koch into 1, so failed
-##     build reads as findings.
-##   Dirty checkout is judged in place: `readTree` reads uncommitted and untracked files, which
-##     merge of commits misses, and no mark is written. Checkout holding base is
-##     its own merge, so it is judged in place too. Koch of merge is handed commit of base, which
-##     its HEAD holds, so it judges in place and never merges again.
-##   Detached HEAD records no mark on either path, since no branch holds its tree; second tree
-##     is detached, so its own run records none.
+##       as it was.
+##   Conflict is finding asking for merge of base.
+##     Assumed from GitHub documentation: GitHub runs no `pull_request` workflow on conflicting
+##         pull request.
+##     So runner agrees.
+##   Second tree stays, so ignored state suites restore there is restored once.
+##     That state holds `dependencies/`, `node_modules/` and `build/`.
+##   Checkout is forced and untracked files are cleaned, ignored ones kept, so tree holds merge
+##       exactly.
+##     Clean runs only where git names second tree as top of its own worktree.
+##   Koch of merge builds beside second tree, with cache of its own.
+##     Cache is keyed on object ids of its sources in merge, as `.claude/hooks.sh` keys built koch.
+##     Warm run builds nothing.
+##     Its compiler is one pin of `curator/audit` in merge names, as `NIM_VERSION` of merge
+##         builds it on runner.
+##     Rejected: `nim r` of merge, which turns each exit of koch into 1, so failed build reads as
+##         findings.
+##   Dirty checkout is judged in place, and no mark is written.
+##     `readTree` reads uncommitted and untracked files, which merge of commits misses.
+##   Checkout holding base is its own merge, so it is judged in place too.
+##   Koch of merge is handed commit of base, which its HEAD holds.
+##     So it judges in place and never merges again.
+##   Detached HEAD records no mark on either path, since no branch holds its tree.
+##     Second tree is detached, so its own run records none.
 ##
 ##   Cost: conflict blocks each push, since no mark is written.
 ##   Cost: hooks, `koch fix` and `koch stamp` keep checker of branch until it merges base.
-##   Cost: second tree holds one more checkout and what suites restore there; cold build of koch
-##     follows each change of checker on base.
+##   Cost: second tree holds one more checkout and what suites restore there.
+##   Cost: cold build of koch follows each change of checker on base.
 ##   Cost: two runs of `koch check` at once in one checkout share one second tree.
 ##   Cost: `merge-tree --write-tree` needs git 2.38 or newer. Assumed from release notes of git
 ##     2.38.0, which add that mode.
-##   Cost: move of main checkout breaks link of its second tree; `git worktree repair <second
-##     tree>` in checkout repairs it, and bare `repair` does not. Moved linked worktree keeps
-##     second tree, since git dir holding it stays.
+##   Cost: move of main checkout breaks link of its second tree.
+##     `git worktree repair <second tree>` in checkout repairs it, and bare `repair` does not.
+##     Moved linked worktree keeps second tree, since git dir holding it stays.
 
 {.experimental: "strictFuncs".}
 
@@ -103,8 +113,8 @@ proc isTop(directory: string): bool =
 
 
 proc writeMerge*(root, base: string): Merge =
-  ## Merge HEAD with base into second tree, as merge commit of its own whose second parent is
-  ##   base; conflict names each path, and leaves second tree as it was.
+  ## Merge HEAD with base into second tree, as merge commit of its own whose second parent is base.
+  ##   Conflict names each path, and leaves second tree as it was.
   let head = fieldsGit(root, ["rev-parse", "HEAD"])[0].strip
   result = Merge(
     directory: fieldsGit(root, ["rev-parse", "--absolute-git-dir"])[0].strip / DIRECTORY_MERGE,
@@ -130,8 +140,9 @@ proc writeMerge*(root, base: string): Merge =
     return
   if code != 0: raise newException(IOError, "git failed; got `" & failure.strip & "`.")
 
-  # Write merge commit, then put second tree at it exactly; directory git names as no top of its
-  #   own is left to person, since clean there would reach files of other tree.
+  # Write merge commit, then put second tree at it exactly.
+  #   Directory git names as no top of its own is left to person.
+  #     Clean there would reach files of other tree.
   let commit = fieldsGit(
     root,
     @IDENTITY_MERGE &
@@ -155,10 +166,12 @@ proc writeMerge*(root, base: string): Merge =
 
 
 proc keyKoch(directory: string): string =
-  ## Read object ids of sources koch builds from at HEAD of second tree, on paths
-  ##   `.claude/hooks.sh` keys built koch with; empty where HEAD holds none, so build runs.
-  ##   `ls-tree` lists each path HEAD holds and skips one it lacks, where `rev-parse` stops at
-  ##     first path HEAD lacks, so no path that exists drops out of key.
+  ## Read object ids of sources koch builds from at HEAD of second tree.
+  ##   Paths are those `.claude/hooks.sh` keys built koch with.
+  ##   Empty where HEAD holds none, so build runs.
+  ##   `ls-tree` lists each path HEAD holds and skips one it lacks.
+  ##     `rev-parse` instead stops at first path HEAD lacks.
+  ##     So no path that exists drops out of key.
   let paths = @FILES_CHECKER & @[DIRECTORY_DRIVER.pathNimble, DIRECTORY_CHECKER] &
     @FILES_KNOLLER & @FILES_CRIER
   fieldsGit(directory, @["ls-tree", "-z", "HEAD", "--"] & paths).join("\n")
@@ -167,10 +180,11 @@ proc keyKoch(directory: string): string =
 proc runMerge*(
   merge: Merge, branch: string, toolchains: var Toolchains, form = ""
 ): tuple[code: int, found: seq[Finding]] =
-  ## Run `check` of koch of merge in second tree for branch, against base merge holds, building
-  ##   that koch first where its sources moved, on compiler pin of merge names. Exit code of that
-  ##   run, else finding where no compiler serves pin or build fails. Form `--form` named passes
-  ##   on, so both kochs print alike; none named leaves that koch to read its own terminal.
+  ## Run `check` of koch of merge in second tree for branch, against base merge holds.
+  ##   Build that koch first where its sources moved, on compiler pin of merge names.
+  ##   Exit code of that run, else finding where no compiler serves pin or build fails.
+  ##   Form `--form` named passes on, so both kochs print alike.
+  ##   None named leaves that koch to read its own terminal.
   let
     nimble = merge.directory / DIRECTORY_DRIVER.pathNimble
     pin = if fileExists(nimble): readFile(nimble).pinNim else: none(string)
@@ -178,8 +192,8 @@ proc runMerge*(
   if bin.isNone:
     return (1, missing(DIRECTORY_DRIVER, pin.get, binCached(toolchains.root, pin.get)))
 
-  # Build beside binary, then rename, so no run takes half-written file; failed build keeps one
-  #   it had, under its own key, so next run builds again.
+  # Build beside binary, then rename, so no run takes half-written file.
+  #   Failed build keeps one it had, under its own key, so next run builds again.
   let
     built = merge.directory.parentDir / DIRECTORY_MERGE_BUILD
     binary = built / NAME_KOCH
@@ -219,10 +233,12 @@ proc runMerge*(
 proc judgeMerged*(
   root, base, branch: string, toolchains: var Toolchains, form = ""
 ): Verdict =
-  ## Judge clean checkout lacking base as merged with it, as `koch check` does: drift of checkout
-  ##   first, then merge in second tree, then `check` of koch of that merge for branch. Mark of
-  ##   `pre-push` hook records tree of branch where that run exits 0 on branch checked out, and
-  ##   never else; checkout judged in place gives verdict not merged.
+  ## Judge clean checkout lacking base as merged with it, as `koch check` does.
+  ##   Drift of checkout runs first, then merge in second tree, then `check` of koch of that merge
+  ##       for branch.
+  ##   Mark of `pre-push` hook records tree of branch where that run exits 0 on branch checked out.
+  ##     It records it in no other case.
+  ##   Checkout judged in place gives verdict not merged.
   ##   Detached HEAD records no mark, as in place: no branch holds its tree.
   if not root.isMerging(base): return
   result = Verdict(is_merged: true, code: 1, findings: checkBase(readDrift(root, base)))
@@ -249,10 +265,11 @@ proc judgeCheckout*(
   form = Form.Line,
   is_colored = false,
 ): int =
-  ## Judge checkout as `koch check` does, and give its exit code: as merged with base where clean
-  ##   HEAD lacks base (`judgeMerged`), else in place through `judge_in_place`, which koch holds.
-  ##   Finding that stops merge is reported here, at exit 1, in form koch reads; form `--form`
-  ##   named passes on to koch of merge.
+  ## Judge checkout as `koch check` does, and give its exit code.
+  ##   Judge it as merged with base where clean HEAD lacks base (`judgeMerged`).
+  ##   Else judge it in place through `judge_in_place`, which koch holds.
+  ##   Finding that stops merge is reported here, at exit 1, in form koch reads.
+  ##   Form `--form` named passes on to koch of merge.
   let verdict = judgeMerged(root, base, branch, toolchains, form_named)
   if not verdict.is_merged: return judge_in_place()
   if verdict.findings.len > 0:
@@ -262,10 +279,11 @@ proc judgeCheckout*(
 
 
 proc recordMark*(root: string) =
-  ## Record tree of HEAD for `pre-push` hook after green run in place, where checkout is clean
-  ##   and on branch, then say what was recorded or why nothing was.
-  ##   Dirty tree records nothing, since no commit holds exactly what passed; detached HEAD
-  ##     records nothing, since no branch holds its tree, and second tree is one.
+  ## Record tree of HEAD for `pre-push` hook after green run in place.
+  ##   Record only where checkout is clean and on branch.
+  ##   Then say what was recorded or why nothing was.
+  ##   Dirty tree records nothing, since no commit holds exactly what passed.
+  ##   Detached HEAD records nothing, since no branch holds its tree, and second tree is one.
   if fieldsGit(root, ["status", "--porcelain"]).len > 0:
     echo "Working tree not clean; nothing recorded for pre-push hook."
   elif root.isDetached:

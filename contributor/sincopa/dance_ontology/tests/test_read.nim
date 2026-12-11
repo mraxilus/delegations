@@ -18,11 +18,12 @@ import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, table
             unittest]
 
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
-from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, Radians, toRadians, Turns
+from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, isAtLeast, isNought,
+  isNoughtSquare, Metres, Radians, toRadians, TOLERANCE_ABS, Turns
 
 
 const
-  APART = 0.40
+  APART = Metres(0.40)
   PAIRS = [(@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
               Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])], false),
            (@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
@@ -35,6 +36,9 @@ const
     ##   Margin, not 8: engine is chaotic, and same walks built into another binary differ
     ##     (`test_rigid.nim`, suite "Internal: Couple stand for sweep").
   TRIALS_JITTER = 1000  ## Count jittered copies of each knife-edge pose reader reads, seeded.
+  JITTER = TOLERANCE_ABS / 10.0
+    ## Bound how far jitter moves each point of knife-edge pose: tenth of tolerance, so reader
+    ##   must not tell jittered pose from exact one, at any count of places.
   SEED_MEASURES = 375  ## Set seed of polylines measures are read over: issue that rules swan.
   SAMPLES_MEASURES = 1000  ## Count polylines each law of measures reads.
   FLAT = 1e-6
@@ -53,7 +57,7 @@ func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
       delta_x = b.x - a.x
       delta_y = b.y - a.y
       run = delta_x * delta_x + delta_y * delta_y
-    if run < 1e-18:
+    if isNoughtSquare(run, 1.0):
       continue
     let
       u = clamp(((point.x - a.x) * delta_x + (point.y - a.y) * delta_y) / run, 0.0, 1.0)
@@ -128,7 +132,7 @@ suite "Internal: Two hands":
           on = first_line[k] + (first_line[k+1] - first_line[k]) * (crossing.along - float(k))
           other = nearestOn(second_line, crossing.at)
         check crossing.at.x =~ on.x and crossing.at.y =~ on.y
-        check other.offset < 1e-9
+        check isNought(other.offset, 1.0)
         check (crossing.over == 0) == (crossing.at.z >= other.z)
     checkpoint &"{seen} crossings read off two holds, three bands, five turns"
     check seen >= FLOOR_CROSSINGS
@@ -141,8 +145,8 @@ suite "Internal: Two hands":
     ##   nought, one or two.
     ##   Two poses differing by less than float carries read as four crossings and as one
     ##     (repository issue 88).
-    ##   Same count for exact figures and for thousand poses jittered by 1e-13, which is below
-    ##     anything pose carries, and count in exact terms is one in both.
+    ##   Same count for exact figures and for thousand poses jittered by `JITTER`, which is below
+    ##     tolerance, and count in exact terms is one in both.
     func toArms(first, second: array[7, Vector]): Arms =
       ## Build two connections from their seven points each, join in middle.
 
@@ -180,13 +184,13 @@ suite "Internal: Two hands":
           other_jittered = other
         for i in 0..6:
           base_jittered[i] = (
-            base_jittered[i].x + random.rand(-1e-13..1e-13),
-            base_jittered[i].y + random.rand(-1e-13..1e-13),
+            base_jittered[i].x + random.rand(-JITTER..JITTER),
+            base_jittered[i].y + random.rand(-JITTER..JITTER),
             base_jittered[i].z,
           )
           other_jittered[i] = (
-            other_jittered[i].x + random.rand(-1e-13..1e-13),
-            other_jittered[i].y + random.rand(-1e-13..1e-13),
+            other_jittered[i].x + random.rand(-JITTER..JITTER),
+            other_jittered[i].y + random.rand(-JITTER..JITTER),
             other_jittered[i].z,
           )
         counts.inc crossings(toArms(base_jittered, other_jittered)).len
@@ -288,13 +292,13 @@ suite "Internal: Two hands":
 
     func otherArm(hand: Hand): Hand =
       ## Get same body's other arm, which mirror makes of it.
-      (hand.body, (if hand.arm == Arm.Left: Arm.Right else: Arm.Left))
+      (hand.body, armOther(hand.arm))
 
     let
       stance = restStance(HUMAN, APART)
       links = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
       seen_links = @[Link(ends: [otherArm(links[0].ends[0]), otherArm(links[0].ends[1])])]
-      upper_direction = unit((0.3, 0.4, -0.8))
+      upper_direction = unit((0.3, 0.4, -0.8)).get
     var swept = 0
     for degrees in countup(-106, 106, 2):
       let
@@ -328,7 +332,7 @@ suite "Internal: How far one connection winds and runs":
     var seeded = initRand(SEED_MEASURES)
     for _ in 0..<SAMPLES_MEASURES:
       let
-        normal = unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0)))
+        normal = unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))).get
         across = perpendicular(normal)
         along = cross(normal, across)
         centre: Vector = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
@@ -350,7 +354,7 @@ suite "Internal: How far one connection winds and runs":
         points[k] = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
         seen[k] = mirrored(points[k])
       checkpoint &"writhe {writhe(points)}, in mirror {writhe(seen)}"
-      check abs(writhe(seen) + writhe(points)) < 1e-12
+      check writhe(seen) =~ -writhe(points)
 
   test "polyline runs one length in plan along straight line, and more off it":
     ## Hold that points in order along line between its ends, at any height, run it once; points
@@ -371,5 +375,36 @@ suite "Internal: How far one connection winds and runs":
         bent[k] = (if k in [0, 6]: straight[k]
                    else: (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), straight[k].z))
       checkpoint &"straight runs {runInPlan(straight)}, bent {runInPlan(bent)}"
-      check abs(runInPlan(straight) - 1.0) < 1e-9
-      check runInPlan(bent) >= 1.0 - 1e-9
+      check runInPlan(straight).get =~ 1.0
+      check isAtLeast(runInPlan(bent).get, 1.0)
+
+
+  test "polyline whose ends stand one above other in plan runs no length there":
+    ## Hold zero policy of run in plan (`vector.runInPlan`).
+    ##   Straight line in plan between ends is its unit, so ends within tolerance of one point in
+    ##       plan give none, and ends further apart give finite run.
+    ##   Mistake as found: `vector.runInPlan` (`simulation/vector.nim:254` of `802988393`) divided
+    ##       by that line with no policy for nought.
+    ##     So ends one above other gave `inf` where polyline ran in plan, and `nan` where it stood
+    ##         still there.
+    ##     Either flowed into `walk.isSwanDrawn`, which read `inf` as hoop running further, and
+    ##         `nan` as never.
+    ##   Domain: seeded polylines of seven points, last over first, offset in plan by nought, half
+    ##       or twice tolerance at scale of body, any way round; and same polylines still in plan.
+    let edge = TOLERANCE_ABS * SCALE_BODY
+    var seeded = initRand(SEED_MEASURES)
+    for _ in 0..<SAMPLES_MEASURES:
+      var points: array[7, Vector]
+      for k in 0..5:
+        points[k] = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
+      let (bearing, height) = (seeded.rand(0.0..2.0 * PI), seeded.rand(-1.0..1.0))
+      for (offset, is_run) in [(0.0, false), (0.5 * edge, false), (2.0 * edge, true)]:
+        points[6] =
+          (points[0].x + offset * cos(bearing), points[0].y + offset * sin(bearing), height)
+        let run = runInPlan(points)
+        checkpoint &"ends {offset} apart in plan: run {run}"
+        check run.isSome == is_run
+        if run.isSome: check isAtLeast(run.get, 1.0) and run.get < Inf
+      var still = points
+      for k in 0..6: (still[k].x, still[k].y) = (points[0].x, points[0].y)
+      check runInPlan(still).isNone

@@ -710,7 +710,14 @@ code keeps the telegraphic register instead (VI.5).
   (V.2)".
 - An Architect who asks is not an Architect who instructs. Answer a question about the project,
   and stop. The change that the answer implies waits for the words that ask for it.
+- Where the Architect asks you to read the charter again, read this file and `STYLE.md` whole,
+  from the first line to the last. A diff, a search, a summary or an earlier read is no such read.
 - Paraphrase a ruling, and keep each condition, limit and exception of it.
+
+Choose alone where one option is clearly better: you would recommend it, and its choice binds no
+other role and no rule of this file. Record the choice and its reason where the decision would have
+gone, and name it in the sign-off as a `fact`. Ask the Architect only where the options are close,
+or where the choice binds another role or this file.
 
 Ask each question for the Architect as a decision. Each decision has a home, the issue or pull
 request where its ruling goes, and its name holds that home, as `#140D2`. Each home numbers its own

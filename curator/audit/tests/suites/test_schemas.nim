@@ -1,7 +1,8 @@
 ## Replicate version rule of `schemas.nim` header, i.e. each edit schema may make, and none other.
-##   Shipped schema is scene file of pga_visualiser, written as protobuf schema; each edit is one
-##     version step such history makes, or one fault such step could make. Each edit that breaks
-##     is held to message of its own rule, so edit failing for other reason never passes as it.
+##   Shipped schema is scene file of pga_visualiser, written as protobuf schema.
+##   Each edit is one version step such history makes, or one fault such step could make.
+##     Each edit that breaks is held to message of its own rule.
+##     So edit failing for other reason never passes as it.
 ##   Cost: test runs `buf`, so cold store fetches it, about 33 MB, and needs network.
 
 {.experimental: "strictFuncs".}
@@ -65,10 +66,11 @@ suite "Schemas":
 
 
   test "renumbered value, or deleted, retyped or renamed field, or changed optional, breaks it":
-    # Case held: version 6 of scene file dropped `Algebra` and moved every later hue one down,
-    #   so older file read wrong colours, and only code written by hand caught it (#755).
-    #   Domain is each edit category `WIRE_JSON` of `buf breaking` refuses, and each change of
-    #   `optional`, which bytes hide but absent field reads differently under.
+    # Case held: version 6 of scene file dropped `Algebra` and moved every later hue one down.
+    #   So older file read wrong colours, and only code written by hand caught it (#755).
+    #   Domain is each edit category `WIRE_JSON` of `buf breaking` refuses.
+    #     It holds each change of `optional` too.
+    #     Bytes hide such change, but absent field reads differently under it.
     let edits = [
       (SHIPPED.replace("ALGEBRA = 7;\n  INVALID = 8;\n  ROSE = 9;\n  COPPER = 10;",
         "INVALID = 7;\n  ROSE = 8;\n  COPPER = 9;"),
@@ -147,8 +149,8 @@ suite "Schemas":
 
 
   test "new package of folder passes where each field holds, and break under it still fails":
-    # Case held: rictadni moves package `lojban_tagger` to `rictadni` (#981); `buf` pairs
-    #   messages by full name, so shipped side reads under new package before compare.
+    # Case held: rictadni moves package `lojban_tagger` to `rictadni` (#981).
+    #   `buf` pairs messages by full name, so shipped side reads under new package before compare.
     let moved = SHIPPED.replace("package pga_visualiser.scene;", "package pga_visualiser.scenes;")
     check held(moved).len == 0  # package alone moves
     let retyped = held(moved.replace("optional double radius", "optional float radius"))

@@ -1,35 +1,42 @@
 ## Enforce per-project Nim pin, and driver version derived from it (CURATOR.md duty 8).
-##   Project's compiler is property of project, not of repository: project may need change no
-##   release carries yet, and pin commit where another pins release, so no single version need
-##   serve them all. Pin therefore lives
-##   in project's nimble file as `requires "nim == <pin>"`, beside package requirements Atlas
-##   already reads, and is exact for same reason `atlas.lock` is exact: it records what was
-##   verified, never range nobody tried.
+##   Project's compiler is property of project, not of repository.
+##     Project may need change no release carries yet, and pin commit where another pins release.
+##     So no single version need serve them all.
+##   Pin therefore lives in project's nimble file as `requires "nim == <pin>"`.
+##     It stands beside package requirements Atlas already reads.
+##     It is exact for same reason `atlas.lock` is exact: it records what was verified, never range
+##         nobody tried.
 ##
-##   Driver version, which builds koch and runs static checks, is not second pin: it is
-##     `curator/audit`'s pin, since koch compiles that project's modules. Every workflow
-##     installing compiler names it as `NIM_VERSION`, and check below demands agreement, as
-##     `layout.nim` demands agreement between `DOMAINS` and README tables.
-##   `curator/knoller` and `curator/crier` pin driver version too: driver imports each by path, so
-##     koch compiles it (`PROJECTS_IMPORTED`). Sibling imported by path is no package, so it carries
-##     no lock.
+##   Driver version, which builds koch and runs static checks, is not second pin.
+##     It is `curator/audit`'s pin, since koch compiles that project's modules.
+##     Every workflow installing compiler names it as `NIM_VERSION`.
+##     Check below demands agreement, as `layout.nim` demands agreement between `DOMAINS` and
+##         README tables.
+##   `curator/knoller` and `curator/crier` pin driver version too.
+##     Driver imports each by path, so koch compiles it (`PROJECTS_IMPORTED`).
+##     Sibling imported by path is no package, so it carries no lock.
 ##
-##   Pin is exact version, or exact commit of compiler itself where project follows
-##     dependency onto `devel` and no release carries what it needs. Commit records what was
-##     verified exactly as version does; `devel` label would record nothing, being moving
-##     target. Commit is full forty hex characters, as `atlas.lock` records commits.
-##   Driver project pins version, never commit: workflow installs it through setup action,
-##     which knows releases and `devel` only, and every other job waits on it.
+##   Pin is exact version, or exact commit of compiler itself.
+##     It is commit where project follows dependency onto `devel` and no release carries what it
+##         needs.
+##     Commit records what was verified exactly as version does.
+##     `devel` label would record nothing, being moving target.
+##     Commit is full forty hex characters, as `atlas.lock` records commits.
+##   Driver project pins version, never commit.
+##     Workflow installs it through setup action, which knows releases and `devel` only.
+##     Every other job waits on it.
 ##
-##   Rejected: `requires "nim >= x"`, which cannot express upper bound project needs;
-##     separate `.nim-version` file, second place version lives beside nimble file naming
-##     one already; dated nightly, cheap to install and retained only for window, so old
-##     pin stops installing and record stops being reproducible.
-##   This module holds policy of this repository alone. Reading pin, and obtaining compiler
-##     serving one, are knoller's (`pins.nim`, `compilers.nim`), which audit imports, since
-##     reading rule and fetching toolchain are separate jobs and knoller's command needs both.
-##   Cost: bumping pin is deliberate act per project, so four projects can sit on four
-##     compilers; koch obtains each, so no curator installs four by hand.
+##   Rejected: `requires "nim >= x"`, which cannot express upper bound project needs.
+##   Rejected: separate `.nim-version` file, second place version lives beside nimble file naming
+##       one already.
+##   Rejected: dated nightly, cheap to install and retained only for window.
+##     So old pin stops installing, and record stops being reproducible.
+##   This module holds policy of this repository alone.
+##     Reading pin, and obtaining compiler serving one, are knoller's (`pins.nim`, `compilers.nim`).
+##       Audit imports them.
+##       Reading rule and fetching toolchain are separate jobs, and knoller's command needs both.
+##   Cost: bumping pin is deliberate act per project, so four projects can sit on four compilers.
+##     Koch obtains each, so no curator installs four by hand.
 
 {.experimental: "strictFuncs".}
 
@@ -55,8 +62,9 @@ const  #  TODO: Document.
 
 func checkPin*(path, nimble: string): seq[Finding] =
   ## Report nimble file carrying no exact Nim pin as `nim == <pin>`.
-  ##   `nim#<commit>`, which knoller reads as pin too, is finding here: repository writes pin in
-  ##   one form, which CONTRIBUTOR.md (Toolchain) names and `.claude/hooks.sh` reads as text.
+  ##   `nim#<commit>`, which knoller reads as pin too, is finding here.
+  ##     Repository writes pin in one form, which CONTRIBUTOR.md (Toolchain) names.
+  ##     `.claude/hooks.sh` reads that form as text.
   let is_exact = nimble.requirementNim.get("").startsWith(EXACT)
   if nimble.pinNim.isNone or not is_exact:
     result.add finding(
@@ -82,10 +90,11 @@ func versionWorkflow*(workflow: string): Option[string] =
 
 func checkDriver*(path, workflow, pin: string): seq[Finding] =
   ## Report driver pinned by commit, or workflow version disagreeing with driver's pin.
-  ##   Every workflow installing compiler states version, and each must agree: second copy
-  ##   drifts, which is why `layout.nim` holds README tables to `DOMAINS` as well.
+  ##   Every workflow installing compiler states version, and each must agree.
+  ##     Second copy drifts, which is why `layout.nim` holds README tables to `DOMAINS` as well.
   ##   Pin itself and absent key are named against driver's own workflow alone, however many
-  ##   state version: both are one fault, and reporting it per file would multiply it.
+  ##       state version.
+  ##     Both are one fault, and reporting it per file would multiply it.
   if pin.isCommit:
     if path != PATH_WORKFLOW: return
     return @[finding(

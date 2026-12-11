@@ -1,6 +1,6 @@
 ## Replicate CURATOR.md duty 1 for fences of charter: each fence of Nim takes checks of Nim source.
-##   Ruled as `D2 a` and `D1 a` of #1192: fence holding body of routine is marked `body`, and
-##     reads inside routine.
+##   Ruled as `D2 a` and `D1 a` of #1192: fence holding body of routine is marked `body`.
+##     It reads inside routine.
 
 {.experimental: "strictFuncs".}
 

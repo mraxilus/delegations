@@ -1,34 +1,34 @@
 ## Enforce that definitions of one configuration standing next to each other share one block, and
-##   that configuration build gets by default comes first (Article X.11), and fix both (`koch
-##   fix`), as Architect ruled on rule 14 of #443. Fix never moves definition out of its family.
+##     that configuration build gets by default comes first (Article X.11), and fix both (`koch
+##     fix`), as Architect ruled on rule 14 of #443. Fix never moves definition out of its family.
 ##   Configuration is condition of `when` at module level, in branch of such `when`, in type
-##     section or among fields of object: `when` inside routine holds no definition, so it is
-##     unread. `isMainModule` and `compileOption(…)` name no configuration. Conditions reading
-##     alike, spaces aside, are one configuration.
+##       section or among fields of object: `when` inside routine holds no definition, so it is
+##       unread. `isMainModule` and `compileOption(…)` name no configuration. Conditions reading
+##       alike, spaces aside, are one configuration.
 ##   Join: block of one configuration with no other branch, whose next line past blank lines opens
-##     block of same configuration at its indent, with no other branch either: fix deletes head of
-##     second, so its body follows first, blank lines between as written. Definition or comment
-##     between keeps both apart, since what stands there may belong to either family.
+##       block of same configuration at its indent, with no other branch either: fix deletes head of
+##       second, so its body follows first, blank lines between as written. Definition or comment
+##       between keeps both apart, since what stands there may belong to either family.
 ##   Order: two-way `when` whose condition is false by default puts default last, so it reports:
-##     fix swaps branches and writes complement, by name of constant naming it
-##     (`IS_RIGID* = not IS_CONFORMAL`), else with `not`. Default is read from define of package
-##     (`readConfigurations`), so condition no define gives, as `defined(js)` target sets, names
-##     no order.
+##       fix swaps branches and writes complement, by name of constant naming it
+##       (`IS_RIGID* = not IS_CONFORMAL`), else with `not`. Default is read from define of package
+##       (`readConfigurations`), so condition no define gives, as `defined(js)` target sets, names
+##       no order.
 ##   Pair: block with no other branch whose condition is false by default, whose next line past
-##     blank lines opens block of its complement at its indent, with no other branch either, puts
-##     default last, so it reports, as two-way `when` does (ruling `D3 a` of #980). Complement
-##     reads as fix of two-way `when` writes it, either way, spaces aside. Fix swaps blocks whole,
-##     blank lines between as written; definition or comment between keeps both apart, as for
-##     join.
+##       blank lines opens block of its complement at its indent, with no other branch either, puts
+##       default last, so it reports, as two-way `when` does (ruling `D3 a` of #980). Complement
+##       reads as fix of two-way `when` writes it, either way, spaces aside. Fix swaps blocks whole,
+##       blank lines between as written; definition or comment between keeps both apart, as for
+##       join.
 ##   Head carrying trailing comment, or body whose indent differs from block it joins, stays for
-##     hand, so fix writes no comment away; pair moves each head whole, comment with it. Check and
-##     fixer share one reading (`sites`), so rule is written once (Article II.1).
+##       hand, so fix writes no comment away; pair moves each head whole, comment with it. Check and
+##       fixer share one reading (`sites`), so rule is written once (Article II.1).
 ##
 ##   Cost: scanner on lines, never parser: body runs while lines stand deeper than head, so line
-##     of string at column 0 ends it. Branch on line of its head (`when C: a`) and `elif` chain
-##     are unread.
+##       of string at column 0 ends it. Branch on line of its head (`when C: a`) and `elif` chain
+##       are unread.
 ##   Cost: complement written otherwise, as `not IS_RIGID` beside `not IS_CONFORMAL`, names no
-##     pair, so its order is unread.
+##       pair, so its order is unread.
 
 {.experimental: "strictFuncs".}
 
@@ -64,8 +64,8 @@ type  #  TODO: Document.
 
 func readConfigurations*(sources: openArray[string]): Configurations =
   ## Read default of each configuration constant of package from its modules: module-level
-  ##   constant with `define` or `booldefine` pragma and literal `true` or `false`, then each
-  ##   constant written `not` of one read, until none is new.
+  ##     constant with `define` or `booldefine` pragma and literal `true` or `false`, then each
+  ##     constant written `not` of one read, until none is new.
   var negations: seq[(string, string)]
   for source in sources:
     let
@@ -138,14 +138,14 @@ func complement(condition: string; configurations: Configurations): string =
 
 func isComplement(a, b: string; configurations: Configurations): bool =
   ## Decide whether condition is complement of other, either way, as fix of two-way branch
-  ##   writes it, spaces aside.
+  ##     writes it, spaces aside.
   a.complement(configurations).replace(" ", "") == b.replace(" ", "") or
     b.complement(configurations).replace(" ", "") == a.replace(" ", "")
 
 
 func isOpen(lines, code: seq[string]; at: int): bool =
   ## Decide whether line stands where configuration holds definitions: at module level, in branch
-  ##   of `when`, in type section or among fields of object; never in routine.
+  ##     of `when`, in type section or among fields of object; never in routine.
   var depth = lines[at].indentWidth
   for j in countdown(at - 1, 0):
     if depth == 0: break
@@ -223,8 +223,8 @@ func sites(source: string; configurations: Configurations): seq[Site] =
       continue
 
     # Block with no other branch joins next block of same configuration, blank lines between,
-    #   and stands after next block of its complement where it puts default last, as two-way
-    #   branch reads it (ruling `D3 a` of #980). Fix writes no head there, so none stays for hand.
+    #     and stands after next block of its complement where it puts default last, as two-way
+    #     branch reads it (ruling `D3 a` of #980). Fix writes no head there, so none stays for hand.
     var next = last + 1
     while next < lines.len and lines[next].strip.len == 0: inc next
     if next >= lines.len or lines[next].indentWidth != lines[h].indentWidth: continue
@@ -256,7 +256,7 @@ func written(line, view: string): string =
 
 func checkConfigurations*(path, source: string; configurations: Configurations): seq[Report] =
   ## Report blocks of one configuration side by side, and two-way branch or pair of complementary
-  ##   blocks putting default last.
+  ##     blocks putting default last.
   let
     lines = source.split('\n')
     views = source.codeAndComments.split('\n')
@@ -284,8 +284,8 @@ func checkConfigurations*(path, source: string; configurations: Configurations):
 
 func fixConfigurations*(path, source: string; configurations: Configurations): Fix =
   ## Join blocks of one configuration side by side, and swap two-way branch or pair of
-  ##   complementary blocks putting default last, last site first, reading source again after
-  ##   each, so lines above keep their numbers.
+  ##     complementary blocks putting default last, last site first, reading source again after
+  ##     each, so lines above keep their numbers.
   var
     lines = source.split('\n')
     origin = toSeq(1 .. lines.len)

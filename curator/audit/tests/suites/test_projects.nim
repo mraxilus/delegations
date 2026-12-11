@@ -21,9 +21,10 @@ suite "Article IX":
 
 
   test "declared packages are read as lines, and only bare names count":
-    # `system` verb's contract is one bare name per line. Only other thing reaching that
-    #   stream is compiler complaining, which always spells position before its message, so
-    #   line carrying whitespace is dropped rather than installed.
+    # `system` verb's contract is one bare name per line.
+    #   Only other thing reaching that stream is compiler complaining.
+    #     Complaint always spells position before its message.
+    #   So line carrying whitespace is dropped rather than installed.
     let root = createTempDir("delegations_", "_lines")
     defer: removeDir(root)
     check linesIn(root, "printf", ["curl\ncoreutils\n"]).lines == @["curl", "coreutils"]
@@ -37,10 +38,12 @@ suite "Article IX":
 
 
   test "driver that fails is finding naming it, and each other driver still declares (#934)":
-    # Case as found (#934): driver of lojban_tagger imported package through `tools/lists.nim`,
-    #   so it failed to compile before Atlas restored any, `koch list-packages` printed nothing
-    #   and exited 0, and stub stopped later at `protoc: not found`. Domain: driver that prints,
-    #   driver compiler refuses, verb that exits other than 0, and verb that prints nothing.
+    # Case as found (#934): driver of lojban_tagger imported package through `tools/lists.nim`.
+    #   So it failed to compile before Atlas restored any.
+    #   `koch list-packages` printed nothing and exited 0.
+    #   Stub stopped later at `protoc: not found`.
+    #   Domain: driver that prints, and driver compiler refuses.
+    #     Domain also holds verb that exits other than 0, and verb that prints nothing.
     let root = createTempDir("delegations_", "_system")
     defer: removeDir(root)
     const verb = "import std/os\nif paramStr(1) == \"" & VERB_SYSTEM & "\": "
@@ -81,8 +84,9 @@ suite "Article IX":
 
 
   test "IX.6 project's own verb runs through its driver, and its exit becomes finding":
-    # `head` stands for every verb koch reaches: driver compiled in project directory, verb
-    #   as its one argument, and exit other than 0 named against driver.
+    # `head` stands for every verb koch reaches.
+    #   Driver is compiled in project directory, with verb as its one argument.
+    #   Exit other than 0 is named against driver.
     let root = createTempDir("delegations_", "_verb")
     defer: removeDir(root)
     root.writeInto(
@@ -153,14 +157,16 @@ if plan != "none":
 
 
   test "IX.6 named toolchain is what runs, never whatever PATH holds":
-    # Pin resolution hands each project its own compiler; runner must use it rather than
-    #   falling back, or two projects on two pins would silently share one.
+    # Pin resolution hands each project its own compiler.
+    #   Runner must use it rather than falling back, or two projects on two pins would silently
+    #       share one.
     check pathNim("") == findExe("nim")  # empty names PATH, as CI installs per job
     check pathNim("/c/2.2.6/bin") == "/c/2.2.6/bin" / "nim"
     check pathTool("/c/2.2.6/bin", "testament") == "/c/2.2.6/bin" / "testament"
     check pathTool("", "atlas") == "atlas"  # bare name, resolved through PATH
-    # Absent tool falls back to PATH rather than raising: tools Nim's own `koch` builds move
-    #   between versions, and PATH tool still works while announcing its own mismatch.
+    # Absent tool falls back to PATH rather than raising.
+    #   Tools Nim's own `koch` builds move between versions.
+    #   PATH tool still works while announcing its own mismatch.
     check toolIn("/c/2.2.6/bin", "atlas") == "atlas"  # nothing at that path
     check toolIn("", "atlas") == "atlas"
 
@@ -168,8 +174,8 @@ if plan != "none":
   test "IX.6 toolchain leads child's PATH, since tools resolve each other through it":
     let root = createTempDir("delegations_", "_env")
     defer: removeDir(root)
-    # Atlas reads `nim` from PATH rather than from beside itself, so naming binary alone
-    #   leaves it reading whatever machine happens to hold.
+    # Atlas reads `nim` from PATH rather than from beside itself.
+    #   So naming binary alone leaves it reading whatever machine happens to hold.
     let bin = root / "bin"
     createDir(bin)
     writeFile(bin / "sh", "")  # any entry; PATH is read, not this file

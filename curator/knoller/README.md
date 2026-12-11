@@ -19,7 +19,9 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
 - Each rule is fast, expensive or experimental. A run with no option of rules takes the fast rules
   alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each can ask the
   compiler for seconds. On the PGA library the first two do. There text refuses each cut rename
-  before any call, since its new name stands in its file. No rule is experimental.
+  before any call, since its new name stands in its file.
+- The rule `sentence-width` is experimental. It has no fix, and it gates no push while the curator
+  projects and `koch.nim` still hold long sentences.
 - `--full` takes every rule but an experimental one. `--rules:name-case,tab` takes those rules
   alone, or adds them to `--full`. `--skip:missing-doc` takes every rule of the run but that one.
   An experimental rule runs only where `--rules` names it. Each option takes the ids of the table
@@ -304,9 +306,10 @@ each rule where the sentence ends, as in
 | `landmark-alias` | A landmark index stands as the alias that its type declares, never bare. |
 | `article-in-comment` | A comment holds no article. |
 | `comment-form` | A claim takes a capital and a period. A path, literal or name takes backticks. |
-| `doc-outline` | A nuance stands two spaces past where the text of its parent starts. |
+| `doc-outline` | A nuance stands two spaces past the text of its parent, and a continuation four. |
 | `doc-summary` | A doc holds one summary line, whose sentence ends in a period. |
 | `doc-verb` | A doc opens with a verb that states its purpose. No fix reaches it. |
+| `sentence-width` | A sentence of a comment fits in 100 characters, one code string aside. |
 | `message-value` | A message echoes its value in backticks. |
 | `interpolation-braces` | An interpolated string takes each value in braces, never by `&`. |
 | `message-echo` | A message echoes each value in backticks, wherever it stands. |

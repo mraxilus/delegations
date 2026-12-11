@@ -1,5 +1,5 @@
-## Run one verb of audit's own, from directory of project: `system` alone, which
-##   `koch list-packages curator/audit` reads, so runner installs what suites need.
+## Run one verb of audit's own, from directory of project: `system` alone.
+##   `koch list-packages curator/audit` reads it, so runner installs what suites need.
 ##   | Verb   | Does                                                                       |
 ##   |--------|----------------------------------------------------------------------------|
 ##   | system | print packages suites need, one per line: `protoc`, which                  |
@@ -7,10 +7,10 @@
 ##   |--------|----------------------------------------------------------------------------|
 ##   Exit: 0 done, 2 usage error.
 ##
-##   Driver imports nothing past standard library, since `koch list-packages` compiles and runs
-##     it before any package is restored.
-##   `protoc` is for suite alone: hook writes log of claims with no `protoc`, as Architect ruled
-##     on #989 (comment 7053329096).
+##   Driver imports nothing past standard library.
+##     It does so since `koch list-packages` compiles and runs it before any package is restored.
+##   `protoc` is for suite alone.
+##     Hook writes log of claims with no `protoc`, as Architect ruled on #989 (comment 7053329096).
 
 {.experimental: "strictFuncs".}
 

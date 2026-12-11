@@ -1,8 +1,9 @@
 ## Report project pin no compiler serves, as finding of audit.
 ##   Resolution itself, i.e. PATH, else cache, else fetch, is knoller's (`compilers.nim` there),
-##   which audit imports; finding is audit's alone, since knoller returns no `Finding`.
-##   Cost: one concern spans two projects, resolution there and its finding here, since audit
-##     imports knoller and never reverse.
+##       which audit imports.
+##   Finding is audit's alone, since knoller returns no `Finding`.
+##   Cost: one concern spans two projects, since audit imports knoller and never reverse.
+##     Resolution stands there, and its finding here.
 
 {.experimental: "strictFuncs".}
 

@@ -1,7 +1,7 @@
 ## Hold that code leaves no debug output (Article VIII.5), as Architect ruled on rule 19 of #443:
-##   knoller fixes none, since fix would change what code prints, and warns of each build-time
-##   printer and `debugEcho`, in any file, and of `echo` at top level of library module. Warning
-##   fails no check, as fence's warning does.
+##     knoller fixes none, since fix would change what code prints, and warns of each build-time
+##     printer and `debugEcho`, in any file, and of `echo` at top level of library module. Warning
+##     fails no check, as fence's warning does.
 
 {.experimental: "strictFuncs".}
 
@@ -14,7 +14,7 @@ const  #  TODO: Document.
     ## Hold module whose build-time printer breaks no rule of knoller but debug output.
   MULTIVECTORS = "\nexpandMacros:\n  defineMultivectors()\n"
     ## Quote lines 82 to 84 of `pga/multivectors.nim` of PGA library at `3d9696e`: each build prints
-    ##   type section macro emits, and nothing reads it.
+    ##     type section macro emits, and nothing reads it.
   NIMBLE = "pga.nimble"  ## Name nimble file of package, at its root.
   WARNING = "code leaves no debug output, which nothing reads; got `"
     ## Open message of each warning.

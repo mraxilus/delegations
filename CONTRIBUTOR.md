@@ -199,6 +199,17 @@ git fetch origin main
 git checkout -b contributor/<domain>/<project>/<name> origin/main
 ```
 
+On the rest branch of your project, `contributor/<domain>/<project>`, rename it to the new branch
+instead, then move it to `main`. Git cannot hold a branch under the name of another branch, so
+`git checkout -b` fails there. The rest branch takes no commit (`/merged`), so the merge always
+moves it forward:
+
+```sh
+git fetch origin main
+git branch -m contributor/<domain>/<project> contributor/<domain>/<project>/<name>
+git merge --ff-only origin/main
+```
+
 - Exactly four segments, which mirror the path. `<domain>` is a folder that the Domains
   table of `README.md` names. `<project>` matches `[a-z][a-z0-9_]*`, and `<name>` matches
   `[a-z0-9][a-z0-9_-]*`. A branch that a tool named for you (`claude/...`) is outside

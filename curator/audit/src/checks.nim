@@ -1,9 +1,11 @@
 ## Name each check of koch, so finding carries id of its rule rather than wording (D4 of #1002).
-##   Name is enum's string, as knoller names its rules; id is `koch.` and its slug, i.e. letters
-##     and digits in lowercase, each other run one `-` (`koch.commit-subject-width`), stable for
-##     tool reading output. Prefix keeps each id apart from every id of knoller.
-##   One check names one rule, whatever messages it gives: three messages of commit body are one
-##     check, as each rule of knoller holds one id across its messages.
+##   Name is enum's string, as knoller names its rules.
+##   Id is `koch.` and its slug (`koch.commit-subject-width`), stable for tool reading output.
+##     Slug is letters and digits in lowercase, each other run one `-`.
+##     Prefix keeps each id apart from every id of knoller.
+##   One check names one rule, whatever messages it gives.
+##     Three messages of commit body are one check.
+##     Each rule of knoller likewise holds one id across its messages.
 ##   Report of knoller keeps id of its own rule (`toFinding`), and fault of tool names none.
 ##   List runs by module that holds check, in order of its path, and checks of hooks last.
 
@@ -176,10 +178,13 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   ReadIssues = "issue read"  ## Ask that sign-off follows read of open issues of role.
   PictureSent = "picture sent"
     ## Ask that done row of carried rule 4 naming picture follows file sent.
+  ReadWhole = "whole read"
+    ## Ask that turn of skill `refresh` reads each file of charter whole (GUIDE.md, Output
+    ##   contract).
   Prediction = "prediction"  ## Ask that call of subagent follows block of prediction.
   TablesPrediction = "prediction tables"
-    ## Ask that tables of prediction give each claim number, text, confidence or rising
-    ##   percentiles, and criterion.
+    ## Ask that tables of prediction give each claim its fields.
+    ##   Fields are number, text, confidence or rising percentiles, and criterion.
   TableReflection = "reflection table"  ## Ask that reflection holds table of each claim predicted.
   LineReflection = "reflection line"
     ## Ask that line `**Subagent:**` of reflection gives tokens and cost.
