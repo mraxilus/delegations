@@ -36,9 +36,9 @@ const  #  Set size of body seen from above, and of its boundary.
   WIDTH_RIM* = 2.2  ## Set one width for whole boundary.
 
 const  #  Set size of chevron that points where dancer faces.
-  REACH_CHEVRON_OUT* = 7.0  ## Set how far centred chevron reaches forward.
-  REACH_CHEVRON_BACK = 1.0  ## Set how little chevron reaches back.
-  REACH_CHEVRON_ACROSS = 5.0  ## Set half chevron's width, well inside rim.
+  EXTENT_CHEVRON_OUT* = 7.0  ## Set how far centred chevron reaches forward.
+  EXTENT_CHEVRON_BACK = 1.0  ## Set how little chevron reaches back.
+  EXTENT_CHEVRON_ACROSS = 5.0  ## Set half chevron's width, well inside rim.
   WIDTH_CHEVRON = 1.6  ## Set width chevron's two legs are drawn at.
 
 const  #  Place hands on rim, and measure how far their marks and captions reach.
@@ -189,11 +189,11 @@ func pointsChevron*(centre: Point, facing: Degrees): array[3, Point] =
     angle = radians(facing)
     forward = (x: sin(angle), y: -cos(angle))
     across = (x: cos(angle), y: sin(angle))
-  [(centre.x - forward.x * REACH_CHEVRON_BACK - across.x * REACH_CHEVRON_ACROSS,
-    centre.y - forward.y * REACH_CHEVRON_BACK - across.y * REACH_CHEVRON_ACROSS),
-   (centre.x + forward.x * REACH_CHEVRON_OUT, centre.y + forward.y * REACH_CHEVRON_OUT),
-   (centre.x - forward.x * REACH_CHEVRON_BACK + across.x * REACH_CHEVRON_ACROSS,
-    centre.y - forward.y * REACH_CHEVRON_BACK + across.y * REACH_CHEVRON_ACROSS)]
+  [(centre.x - forward.x * EXTENT_CHEVRON_BACK - across.x * EXTENT_CHEVRON_ACROSS,
+    centre.y - forward.y * EXTENT_CHEVRON_BACK - across.y * EXTENT_CHEVRON_ACROSS),
+   (centre.x + forward.x * EXTENT_CHEVRON_OUT, centre.y + forward.y * EXTENT_CHEVRON_OUT),
+   (centre.x - forward.x * EXTENT_CHEVRON_BACK + across.x * EXTENT_CHEVRON_ACROSS,
+    centre.y - forward.y * EXTENT_CHEVRON_BACK + across.y * EXTENT_CHEVRON_ACROSS)]
 
 
 func chevron*(centre: Point, facing: Degrees): string =

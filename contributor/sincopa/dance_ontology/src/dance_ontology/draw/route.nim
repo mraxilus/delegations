@@ -95,13 +95,13 @@ const  #  Set shape of hand-over to swan: when it starts, how fast, how far snak
     ##     Third crossing arrives at swan either way (unmeasured: no run or date is recorded).
     ##     Quick hand-over collapses that connection to short stub through middle of walk.
     ##       So diamond falls apart, and swan is built again rather than opening out of it.
-  DRAW_SWAN* = 0.65
+  PULL_SWAN* = 0.65
     ## Set how far snake pulls in against its partner before it opens.
     ##   As multiple of one connection's own.
     ##   Wind two strands past whole turn and they pull tight on each other
     ##     before either can wrap other, which is what `NIP_WIND` already
     ##     says of pair's middle.  Snake does it as whole.
-  EASE_SWAN_DRAW = 3.0  ## Set how quickly it pulls in, as power of way through.
+  EASE_SWAN_PULL = 3.0  ## Set how quickly it pulls in, as power of way through.
   SWING_SWAN* = 1.50  ## Set how much swing it carries once opened, on same scale.
     ##   Over one, so snake plainly goes *round* straight connection rather
     ##     than wobbling beside it (rule 31).
@@ -186,8 +186,8 @@ func shareWind*(turns: Turns, arm: Arm, is_face_to_back: bool): float =
   ##   Which of two is straight is facing at swan's (`straightArm`).
   let u = wayThrough(turns)
   if arm == straightArm(turns, is_face_to_back): 1 - pow(u, EASE_SWAN)
-  else: 1 + (DRAW_SWAN - 1) * pow(u, EASE_SWAN_DRAW) +
-      (SWING_SWAN - DRAW_SWAN) * pow(u, EASE_SWAN_OPEN)
+  else: 1 + (PULL_SWAN - 1) * pow(u, EASE_SWAN_PULL) +
+      (SWING_SWAN - PULL_SWAN) * pow(u, EASE_SWAN_OPEN)
 
 const  #  Bound settling of band past marks.
   PASSES_BAND = 240  ## Count turns of pulling tight and pushing clear.

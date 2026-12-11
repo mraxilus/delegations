@@ -229,7 +229,7 @@ const RULES* = [
   ##       does with any secondary or camera move: re-framing takes far
   ##       less of clock than turn (`PACE_RE_FRAME`), beat is
   ##       held on turn's landing so two do not blur into one
-  ##       (`HOLD_ARRIVAL`), and it still starts and ends softly, because
+  ##       (`PAUSE_ARRIVAL`), and it still starts and ends softly, because
   ##       abrupt start is one thing that would pull eye back to
   ##       it.
   ##     How long each stage lasts is now drawing's business rather

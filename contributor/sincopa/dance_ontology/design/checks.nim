@@ -157,8 +157,8 @@ proc checkFrame*() =
             inc rims_settled
 
   # Centred chevron stays well inside its own rim.
-  doAssert REACH_CHEVRON_OUT + WIDTH_RIM < RADIUS_BODY,
-    &"The chevron reaches its rim; got `{REACH_CHEVRON_OUT + WIDTH_RIM}`."
+  doAssert EXTENT_CHEVRON_OUT + WIDTH_RIM < RADIUS_BODY,
+    &"The chevron reaches its rim; got `{EXTENT_CHEVRON_OUT + WIDTH_RIM}`."
 
   # Rim is quiet, always: no arm colour fills up around body, because
   # how far hand has been carried is said by connection wrapping it.

@@ -177,7 +177,7 @@ const  #  Set pace of stages of move: re-framing, return, and beat on landing.
     ##     second turn, and not so quick that eye cannot follow it.
     ##   Judged by eye, not measured: it is smallest step that reads at
     ##     glance, and is meant to be tuned that way.
-  HOLD_ARRIVAL* = 0.25  ## Hold beat on turn's landing before it follows.
+  PAUSE_ARRIVAL* = 0.25  ## Hold beat on turn's landing before it follows.
     ##   Without it two stages run together as one long motion; with it
     ##     turn is seen to finish, and what happens next is plainly
     ##     frame and not dance.
@@ -214,7 +214,7 @@ func cycle*(move: MoveApply, samples = 14): Walk =
       result.times.add (
         if i > 0: pace / float(samples)
         elif is_first: 0.0
-        else: HOLD_ARRIVAL)
+        else: PAUSE_ARRIVAL)
     let landed = result.poses[^1]
     for i in 0..samples:
       # Nothing travels in second stage, so ring goes out with it.
@@ -222,7 +222,7 @@ func cycle*(move: MoveApply, samples = 14): Walk =
       home.ring = none(Ring)
       result.poses.add home
       result.times.add (
-        if i == 0: HOLD_ARRIVAL * pace
+        if i == 0: PAUSE_ARRIVAL * pace
         else: pace * PACE_RE_FRAME / float(samples))
   result.times = timed(result.times)
 
@@ -309,7 +309,7 @@ func turnWalk*(
       return
     # Beat on landing first: same pose twice, which is one still.
     result.poses.add result.poses[^1]
-    result.times.add HOLD_ARRIVAL
+    result.times.add PAUSE_ARRIVAL
     for i in 1..samples:
       var home = canonicalise(landed, ease(i / samples), on)
       home.ring = none(Ring)
@@ -330,7 +330,7 @@ func turnWalk*(
         result.poses.add pose
         result.times.add (
           if result.poses.len == 1: 0.0
-          elif i == 0: HOLD_ARRIVAL
+          elif i == 0: PAUSE_ARRIVAL
           else: one.times[i] * pace)
       standing = result.poses[^1]
   result.times = timed(result.times)
