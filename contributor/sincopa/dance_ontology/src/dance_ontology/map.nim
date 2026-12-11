@@ -94,14 +94,8 @@ func rowFrame(target: Frame): int = target.countHolds
   ## Get row that frame is drawn in.
 
 
-func towerOrder*(): seq[Frame] =
-  ## Get every frame in order tower stacks them, top row first.
-  ##   Here rather than where it is read, because where frame goes is what
-  ##     this module already decides, for `NODE_ORDER` and `rowFrame` alike.
-  ##   Anything else that puts frames in order -- matrix orders both
-  ##     its axes down tower, so that reading it and reading map are
-  ##     same reading -- takes order from here and cannot drift from
-  ##     drawing.
+func constructTowerOrder(): seq[Frame] {.compileTime.} =
+  ## Construct every frame in order tower stacks them, top row first.
   for row in countdown(ROW_Y.high, 0):
     for key in NODE_ORDER:
       let candidate = fromKey(key)
@@ -109,7 +103,7 @@ func towerOrder*(): seq[Frame] =
         result.add candidate.get
 
 
-func place(target: Frame): int =
+func place(target: Frame): int {.compileTime.} =
   ## Get position of frame along its row, counting from left.
   for key in NODE_ORDER:
     let candidate = fromKey(key)
@@ -119,7 +113,7 @@ func place(target: Frame): int =
       inc result
 
 
-func rowSize(row: int): int =
+func rowSize(row: int): int {.compileTime.} =
   ## Count frames drawn in one row.
   for key in NODE_ORDER:
     let candidate = fromKey(key)
@@ -127,13 +121,35 @@ func rowSize(row: int): int =
       inc result
 
 
+func constructCentres(): array[FRAMES.len, (int, int)] {.compileTime.} =
+  ## Construct middle of place each frame of `FRAMES` is drawn in.
+  for index, target in FRAMES:
+    let
+      span = MAP_WIDTH - 2 * MARGIN
+      size = rowSize(rowFrame(target))
+      step = span div size
+    result[index] = (MARGIN + step * place(target) + step div 2, ROW_Y[rowFrame(target)])
+
+
+const  #  Lay map out once, at compile time, since `NODE_ORDER` is known there.
+  ORDER_TOWER = constructTowerOrder()
+  LUT_CENTRE_BY_FRAME = constructCentres()
+
+
+func towerOrder*(): seq[Frame] = ORDER_TOWER
+  ## Get every frame in order tower stacks them, top row first.
+  ##   Here rather than where it is read, because where frame goes is what
+  ##     this module already decides, for `NODE_ORDER` and `rowFrame` alike.
+  ##   Anything else that puts frames in order -- matrix orders both
+  ##     its axes down tower, so that reading it and reading map are
+  ##     same reading -- takes order from here and cannot drift from
+  ##     drawing.
+
+
 func centreFrame*(target: Frame): (int, int) =
   ## Get middle of place frame is drawn in.
-  let
-    span = MAP_WIDTH - 2 * MARGIN
-    size = rowSize(rowFrame(target))
-    step = span div size
-  (MARGIN + step * place(target) + step div 2, ROW_Y[rowFrame(target)])
+  ##   Frame outside `FRAMES` has no place, and its unwrap fails as assertion.
+  LUT_CENTRE_BY_FRAME[frameIndex(target).get]
 
 
 
