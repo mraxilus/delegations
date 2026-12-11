@@ -62,7 +62,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, options, os, parseopt, sequtils, sets, strutils, tables, terminal]
+import std/[json, options, os, parseopt, sequtils, sets, strutils, tables, terminal, times]
 import ./curator/audit/src/[
   assets,
   audit,
@@ -73,6 +73,7 @@ import ./curator/audit/src/[
   commits,
   domains,
   findings,
+  findings_log,
   fixes,
   hooks,
   lags,
@@ -371,7 +372,10 @@ proc runHook(root, event, input: string): int =
       var found = checkNumbersBare(turn.text)
       found.add checkReferencesBare(turn.text)
       found.add checkLinksReference(turn.text)
-      found.add checkEndTurn(turn.text, branch_root, turn.calls.isTurnWriting, terms)
+      # Turn with no closing block or line blocks; shape of message it holds is logged alone.
+      let unclosed = checkEndTurnUnclosed(turn.text, turn.calls.isTurnWriting)
+      if unclosed.len == 0:
+        found.add checkEndTurn(turn.text, branch_root, turn.calls.isTurnWriting, terms)
       found.add checkWorking(turn.text, turn.subagents, kinds)
       # Merge commit names its pull request, so group of earlier sign-off may drop once main
       #   holds it; first-parent subjects are main's own, and failure of git reads as none.
@@ -382,6 +386,12 @@ proc runHook(root, event, input: string): int =
         found.add checkSignoffWindow(
           turn.text, branch_root, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
         )
+      # Finding in text of message never blocks it (#1300): message stands on screen, so log of
+      #   conversation keeps it for next turn, clean message too; failed write blocks no turn.
+      let path = pathFindings(data{"session_id"}.getStr)
+      if path.len > 0:
+        try: logFindings(path, found, $now().utc)
+        except CatchableError: discard
       # Turn of skill `refresh` reads each file whole (`findingsRefresh`). Blocks of subagents hold
       #   at end of every model turn, for kinds root names now.
       let
@@ -389,18 +399,23 @@ proc runHook(root, event, input: string): int =
         unsent = checkSignoffPicture(turn.text, turn.calls)
         unread_whole = findingsRefresh(root, branch_root, turn)
         blocks = turn.subagents.checkBlocks(kinds)
-      if found.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
+      if unclosed.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
           blocks.len == 0:
         return 0
       let has_signoff = turn.text.isSignoff
       echo %*{
         "decision": "block",
-        "reason": reasonStop(found, unread, has_signoff, blocks, unsent, unread_whole),
+        "reason": reasonStop(unclosed, unread, has_signoff, blocks, unsent, unread_whole),
       }
       0
   of "prompt":
-    # Line names skill of moment message holds; it adds context, and never blocks message.
-    let context = contextPrompt(input.parseJson{"prompt"}.getStr)
+    # Line names skill of moment message holds, and log names findings of last message and kinds
+    #   last messages repeat (#1300); each adds context, and never blocks message.
+    let
+      data = input.parseJson
+      context = [contextPrompt(data{"prompt"}.getStr), readReminders(data{"session_id"}.getStr)]
+        .filterIt(it.len > 0)
+        .join("\n")
     if context.len == 0: return 0
     echo %*{"hookSpecificOutput": {
       "hookEventName": "UserPromptSubmit",
@@ -427,6 +442,11 @@ proc runHook(root, event, input: string): int =
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
     #   at commit of `main` reads as curator root, after fetch above moves `main` on (#1246).
+    # Log of conversation gives findings and kinds after compaction too, which summary can drop
+    #   (#1300); harness without hooks sends no input, so reads none.
+    let reminders =
+      try: readReminders(input.parseJson{"session_id"}.getStr)
+      except JsonParsingError, ValueError: ""
     let
       is_detached_main = root.isDetachedMain
       record = pathRecord(branch_root, is_detached_main)
@@ -441,6 +461,7 @@ proc runHook(root, event, input: string): int =
       rates,
       is_detached_main,
     )
+    if reminders.len > 0: echo reminders
     0
   of "push":
     let
