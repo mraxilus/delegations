@@ -178,7 +178,7 @@ suite "Internal: Planner and engine are one rig":
           [(0'turns, Body.Two), (0.3'turns, Body.Two), (0.3'turns, Body.One)][sample mod 3]
         var couple = build(
           HUMAN,
-          turned(restStance(HUMAN, Metres(plan[INDEX_APART]), is_away), turner, wind),
+          turned(restStance(Metres(plan[INDEX_APART]), is_away), turner, wind),
           Band.Crown,
           HAND_TO_HAND,
           turner,
@@ -222,7 +222,7 @@ suite "Internal: Planner and engine are one rig":
         plan = randomPlan(HUMAN, generator)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
       var held_couple = build(
-        HUMAN, restStance(HUMAN, Metres(plan[INDEX_APART])), Band.Crown, HAND_TO_HAND, Body.Two
+        HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, HAND_TO_HAND, Body.Two
       )
       held_couple.placeBodies(start.chests, start.arms)
       for i, link in HAND_TO_HAND:
@@ -249,7 +249,7 @@ suite "Internal: Planner and engine are one rig":
       held_couple.free()
       # Same pose, nothing held: every arm is free.
       var free_couple =
-        build(HUMAN, restStance(HUMAN, Metres(plan[INDEX_APART])), Band.Crown, @[], Body.Two)
+        build(HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, @[], Body.Two)
       free_couple.placeBodies(start.chests, start.arms)
       var past: seq[Hand]
       for who in Body:
@@ -289,7 +289,7 @@ suite "Internal: Planner and engine are one rig":
         placed = place(HUMAN, plan, 0'turns, false)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
       var couple =
-        build(HUMAN, restStance(HUMAN, Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
+        build(HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for (who, arm) in free_hands:
         let
@@ -338,7 +338,7 @@ suite "Internal: Planner and engine are one rig":
         placed = place(HUMAN, plan, 0'turns, false)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
       var couple =
-        build(HUMAN, restStance(HUMAN, Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
+        build(HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for hand in single[0].ends:
         let
@@ -413,13 +413,8 @@ suite "Internal: Planner and engine are one rig":
       let plan = randomPlan(rig, generator)
       var strains: array[2, Strain]
       for k, each in [plan, mirrored(plan)]:
-        var couple = build(
-          rig,
-          restStance(rig, Metres(each[INDEX_APART]), false),
-          Band.Crown,
-          HAND_TO_HAND,
-        )
-        let start = placings(rig, each, 0'turns, false)
+        var couple = build(rig, restStance(Metres(each[INDEX_APART])), Band.Crown, HAND_TO_HAND)
+        let start = placings(rig, each, 0'turns, is_away = false)
         couple.placeBodies(start.chests, start.arms)
         strains[k] = couple.strainWorst
         couple.free()
@@ -530,13 +525,13 @@ suite "Internal: Planned turn":
     ##     swing, where plan reads angle between finger lines: with palms tilted far apart
     ##     those part, and engine dragged joined hands up to 0.8 mm apart, at winds 0.12 to
     ##     0.26, measured 2026-10-09.
-    var stance = restStance(HUMAN, Metres(path.plans[0][INDEX_APART]), false)
+    var stance = restStance(Metres(path.plans[0][INDEX_APART]), false)
     stance[Body.Two].centre.x = path.plans[0][INDEX_SIDEWAYS]
     var
       couple = build(HUMAN, stance, Band.Crown, HAND_TO_HAND, Body.Two, false)
       most = Metres(0.0)
     for moment in 0..<path.plans.len:
-      var here = restStance(HUMAN, Metres(path.plans[moment][INDEX_APART]), false)
+      var here = restStance(Metres(path.plans[moment][INDEX_APART]), false)
       here[Body.Two].centre.x = path.plans[moment][INDEX_SIDEWAYS]
       here = turned(here, path.problem.turner, path.winds[moment])
       let at = placings(HUMAN, path.plans[moment], path.winds[moment], false,

@@ -342,7 +342,7 @@ func reflected(stood: Stood): Stood =
 
 proc rests(rig: Rig, apart: Metres, is_away: bool): array[Body, Radians] =
   ## Find way each body faces at rest: what its facing is reflected about.
-  let stance = restStance(rig, apart, is_away)
+  let stance = restStance(apart, is_away)
   for who in Body: result[who] = stance[who].facing
 
 
@@ -465,7 +465,7 @@ proc walkedRaw*(
 ): Walk =
   ## Turn one way from one standing distance until something gives, or until
   ##   `most` is reached.
-  var couple = build(rig, restStance(rig, apart, is_away), band, links, head, is_away)
+  var couple = build(rig, restStance(apart, is_away), band, links, head, is_away)
   couple.settle()
   result.apart = apart
   var at = 0'turns
@@ -574,7 +574,7 @@ proc stood*(
   ##   Way in is walk's own, at walk's own pace, from this one distance: still
   ##     card claims position exists, and position that is winding of arms
   ##     exists only where some winding gets there.
-  result.couple = build(rig, restStance(rig, apart, is_away), band, links, head, is_away)
+  result.couple = build(rig, restStance(apart, is_away), band, links, head, is_away)
   result.couple.settle()
   result.is_holding = result.couple.gives == Stop.None
   if not result.is_holding:
@@ -1042,14 +1042,14 @@ type Followed* = tuple[is_holding: bool, at: Turns, why: Stop]
 proc builtFor*(rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path):
     Couple =
   ## Build couple where plan starts, for its moments to be stood in turn (`standMoment`).
-  var base = restStance(rig, Metres(path.plans[0][INDEX_APART]), is_away)
+  var base = restStance(Metres(path.plans[0][INDEX_APART]), is_away)
   base[Body.Two].centre.x = path.plans[0][INDEX_SIDEWAYS]
   build(rig, base, band, links, head, is_away)
 
 proc standMoment*(couple: var Couple, path: Path, i: int, is_away: bool) =
   ## Stand every body where plan has it at moment `i`, nothing moving, every joint aimed at
   ##   plan, and let engine find every contact (`STEPS_STAND`).
-  var stance = restStance(couple.rig, Metres(path.plans[i][INDEX_APART]), is_away)
+  var stance = restStance(Metres(path.plans[i][INDEX_APART]), is_away)
   stance[Body.Two].centre.x = path.plans[i][INDEX_SIDEWAYS]
   stance = turned(stance, path.problem.turner, path.winds[i])
   let at = placings(couple.rig, path.plans[i], path.winds[i], is_away, path.problem.turner)

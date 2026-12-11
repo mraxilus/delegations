@@ -80,7 +80,7 @@ func blocks(sweep: SweepRead): string =
 func restName(is_away: bool): string =
   ## Name facing couple rest at, read off stance simulation stands them in.
   ##   Distance puts no one at other side of other, so any distance names it.
-  facingName(restStance(HUMAN, Metres(1.0), is_away)).get
+  facingName(restStance(Metres(1.0), is_away)).get
 
 
 
@@ -272,7 +272,7 @@ proc chain(): string =
     for (turn, rung) in RUNGS:
       # Read off stance rung winds couple to, whether pose holds there or not.
       let
-        facing = facingName(turned(restStance(HUMAN, Metres(1.0)), Body.Two, turn)).get
+        facing = facingName(turned(restStance(Metres(1.0)), Body.Two, turn)).get
         rung_read = rungReading(band, turn)
       if rung_read.found_pose:
         result.add &"| {word} | {rung} ({decimals(float(turn))}) | {facing} | yes | " &

@@ -2004,7 +2004,7 @@ func roomAt*(couple: Couple, pose: Pose, i: int): float =
     result = min(result, freedom(couple.rig.range[Dof.Bend], pose.bend[k], as_both_ends = true))
     result = min(result, freedom(couple.rig.range[Dof.Wrist], pose.wrist[k], as_both_ends = false))
 
-func restStance*(rig: Rig, apart: Metres, is_away = false): array[Body, Stance] =
+func restStance*(apart: Metres, is_away = false): array[Body, Stance] =
   ## Find where couple start.
   ##   Same-name pair is built Face-to-back, where its two connections run parallel and cross
   ##     nothing; face to face they cross, one over other (rule 31).

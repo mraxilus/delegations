@@ -204,7 +204,7 @@ proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
       question = askedSweep("left to left over crown")
       seam = toRadians(SPAN_ADULTS.upper)
     var
-      couple = build(HUMAN, restStance(HUMAN, apart), question.band, question.links)
+      couple = build(HUMAN, restStance(apart), question.band, question.links)
       before: array[Body, array[Arm, Polar]]
       at = 0'turns
     couple.settle()
@@ -1312,7 +1312,7 @@ suite "Internal: Arms move as arms do":
     const diamond = Metres(0.70)
     proc crossed(turns: Turns): int =
       ## Count how many times two connections cross, wound there from `diamond`.
-      var couple = build(HUMAN, restStance(HUMAN, diamond), Band.Crown, CHAIN_CROSS, Body.Two)
+      var couple = build(HUMAN, restStance(diamond), Band.Crown, CHAIN_CROSS, Body.Two)
       couple.settle()
       var at = 0'turns
       while not isAtLeast(abs(at), abs(turns)):
@@ -1622,10 +1622,10 @@ suite "Internal: Every still stands at ease":
     ##   all.  Going up hands rise over follow's head as they always did; coming
     ##   back they come forward off that crown first and then down: let down
     ##   straight from over crown to mid torso, they passed through head.
-    var couple = build(HUMAN, restStance(HUMAN, Metres(0.44)), Band.Crown, CHAIN_CROSS, Body.Two)
+    var couple = build(HUMAN, restStance(Metres(0.44)), Band.Crown, CHAIN_CROSS, Body.Two)
     for wind in [0'turns, 0.1'turns, 0.2'turns, 0.3'turns, 0.5'turns, 0.7'turns, 0.9'turns,
                  1'turns, 1.5'turns]:
-      couple.stance = turned(restStance(HUMAN, Metres(0.44)), Body.Two, wind)
+      couple.stance = turned(restStance(Metres(0.44)), Body.Two, wind)
       check couple.wound =~ wind
       let
         phase = float(wind) mod 1.0
@@ -1638,7 +1638,7 @@ suite "Internal: Every still stands at ease":
     couple.free()
     var turned_away = build(
       HUMAN,
-      restStance(HUMAN, Metres(0.44), is_away = true),
+      restStance(Metres(0.44), is_away = true),
       Band.Crown,
       CHAIN_SAME,
       Body.Two,
@@ -1658,7 +1658,7 @@ suite "Internal: Every still stands at ease":
     ##   Stance is turned after build, so rest stays where wind is read from, either way round.
     privateAccess(Couple)  # Flag is private to `rigid`, since only `build` sets it.
     for is_away in [false, true]:
-      let rest = restStance(HUMAN, Metres(0.44), is_away)
+      let rest = restStance(Metres(0.44), is_away)
       var couple = build(
         HUMAN,
         rest,
