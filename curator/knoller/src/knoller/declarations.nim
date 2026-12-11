@@ -147,7 +147,7 @@
 ##       (D1 b and D1 c of #1020).
 ##     Else it stands on own lines above keyword, where joined line is too long, or doc runs
 ##         over lines.
-##     It does so since `nim doc` reads none there (suite "Article VI.9").
+##     Each place takes `#` and two spaces, since `nim doc` reads none there (suite "Article VI.9").
 ##     It does so also since `##` above keyword joins module's (suite "Article VI.9").
 ##     So doc position does these (`movesSection`):
 ##       `##` on keyword line or above it takes that mark.

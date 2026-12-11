@@ -65,12 +65,12 @@
 ##       parameter.
 ##     It comes since compiler accepts such write.
 ##     E.g. `[]=` of `std/json` makes such write.
-##   Cost: these keep no `proc`, though other holder can change what each reaches:
+##   Cost: each keeps no `proc` though other holder can change what it reaches, so it can add
+##       false report:
 ##     `ref` in field or container of parameter.
 ##     Type naming generic parameter.
 ##     Type no scope at end of module names.
 ##     `cstring`, which reads as string.
-##   Each can add false report.
 ##   Cost: file holding `func` asked and no candidate takes one check of source as given.
 ##     None ran there before, and its time is unmeasured.
 ##     Where that check is clean in no configuration, its `func` stays unread and warns nothing.
