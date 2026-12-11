@@ -30,15 +30,12 @@ import std/[json, options, os, strformat, strutils, tables]
 import ./[page, twins]
 
 
-const TITLE* = "Simulation"
-  ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
-
-
-const SECTIONS_STILL = ["A", "B", "C", "D"]
-  ## Name sections of Reference that hold still cards, as their headings letter them.
-
-
-const HEAD_BODY = """
+const  #  Name page, and hold markup and style rules it adds to shared ones.
+  TITLE* = "Simulation"
+    ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
+  SECTIONS_STILL = ["A", "B", "C", "D"]
+    ## Name sections of Reference that hold still cards, as their headings letter them.
+  HEAD_BODY = """
 <main class="rigview">
   <header>
     <p class="kicker">Body simulation</p>
@@ -86,9 +83,9 @@ const HEAD_BODY = """
         ends belong to the arm and not to this table.</p>
     </aside>
   </div>
-"""
-
-const STYLE_SHEET = """<style>
+""" ## Hold markup of viewer's head and stage.
+    ##   Reached by `tests/suites/test_marks` through `{.all.}`.
+  STYLE_SHEET = """<style>
 .rigview { max-width: 76rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 .rigview header { max-width: 44rem; margin-bottom: 1.5rem; }
 .rigview h1 { font-size: 1.6rem; line-height: 1.2; font-weight: 600; margin: 0.2rem 0 0.6rem; }
@@ -160,7 +157,7 @@ figure.pic.picked { outline: 2px solid var(--ink); outline-offset: 2px; }
   .rigwrap { grid-template-columns: minmax(0, 1fr); }
   .stage canvas { height: 22rem; }
 }
-</style>"""
+</style>""" ## Hold style rules viewer adds to shared sheet.
 
 
 type
@@ -239,6 +236,7 @@ func styleSheetReference(html: string): string =
 
 proc cardsBody(reference: string, data: JsonNode): string =
   ## Lay every still card out as Reference does, simulation's still beside it.
+  ##   Reached by `tests/suites/test_marks` through `{.all.}`.
   var
     entry_of: Table[string, int]
     held: Table[string, string]
