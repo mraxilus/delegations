@@ -376,7 +376,7 @@ func renderDrawingSwitch(drawing: Drawing): string =
   tag("div", "class=\"tabs small\"", tabs)
 
 
-func renderArms(): string =
+func renderArms(): string {.compileTime.} =
   ## Say which ink is which arm, and how hand says whose it is.
   ##   Nothing in ontology says *whose* hand it means, because case
   ##     says it: `Left` is lead's and `left` is follow's, in frame's
@@ -407,7 +407,10 @@ func renderArms(): string =
   tag("div", "class=\"legend\"", swatches)
 
 
-func renderKey(): string =
+const MARKUP_ARMS = renderArms()  ## Hold legend of arms, which depends on no state of session.
+
+
+func renderKey(): string {.compileTime.} =
   ## Say what picture of frame is picture of.
   ##   Every view is built on it, and nothing else anywhere says that it is
   ##     couple seen from above, which body is whose, or how to read
@@ -425,6 +428,9 @@ func renderKey(): string =
     "through one, so a crossed hold is drawn crossing. A hand that nobody " &
     "holds is faded. A line with a gap in it passes under the other.",
   )
+
+
+const MARKUP_KEY = renderKey()  ## Hold key to frame picture, which depends on no state of session.
 
 
 func renderSpokesView(current: Frame, motion: Motion, taken: Option[Frame]): string =
@@ -504,9 +510,9 @@ func renderStageBody(
     "div",
     "class=\"stage-head\"",
     tag("h3", "", "frame") & tag("h2", "", inked(current.describe)) &
-    renderDrawingSwitch(drawing) & renderArms(),
+    renderDrawingSwitch(drawing) & MARKUP_ARMS,
   ) &
-    renderKey() & tag("div", "class=\"views\"", shown)
+    MARKUP_KEY & tag("div", "class=\"views\"", shown)
 
 
 func renderDance(
@@ -587,7 +593,7 @@ func renderGallery(narrowing: Filter): string =
         $target.countHolds & (if target.countHolds == 1: " hand" else: " hands")))
   tag("div", "class=\"stage\"", tag("section", "class=\"panel wide\"",
     tag("h3", "", "every frame &middot; " & $shown & " of " & $FRAMES.len) &
-    renderArms() & renderKey() &
+    MARKUP_ARMS & MARKUP_KEY &
     renderFilters(narrowing) &
     tag("p", "class=\"note\"", "Click a frame to begin the dance from it.") &
     (if shown == 0:
@@ -616,7 +622,7 @@ const
     ##   crosses one arm over other.
 
 
-func tone(side: Side): string =
+func tone(side: Side): string {.compileTime.} =
   ## Name custom property holding ink of one of lead's arms.
   ##   Deep shade, because matrix cell is lead acting -- same reading
   ##     that inks line on map and acting word of every name.
@@ -626,7 +632,7 @@ func tone(side: Side): string =
   if side == Side.Left: "var(--left-deep)" else: "var(--right-deep)"
 
 
-func matrixCell(classes, tone, told, body: string): string =
+func matrixCell(classes, tone, told, body: string): string {.compileTime.} =
   ## Form one matrix cell, inked and named for what it says.
   ##   Ink is carried as property rather than class because thing
   ##     matrix cell varies by is which arm dances it, and that is one value, not
@@ -635,12 +641,12 @@ func matrixCell(classes, tone, told, body: string): string =
     (if told.len > 0: " title=\"" & escaped(told) & "\"" else: ""), body)
 
 
-func renderMark(kind, tone, glyph: string): string =
+func renderMark(kind, tone, glyph: string): string {.compileTime.} =
   ## Draw mark matrix cell carries, in ink of arm that dances it.
   tag("span", "class=\"tile " & kind & "\" style=\"--tone: " & tone & "\"", glyph)
 
 
-func renderMarks(): string =
+func renderMarks(): string {.compileTime.} =
   ## Show what each mark in matrix means, drawn as matrix draws it.
   ##   Old legend spelled four letters out in sentence, which asked
   ##     reader to hold code in their head while they read grid.
@@ -662,7 +668,7 @@ func renderMarks(): string =
   tag("div", "class=\"legend\"", items)
 
 
-func renderCrosshair(across: int): string =
+func renderCrosshair(across: int): string {.compileTime.} =
   ## Write rules that light column under pointer.
   ##   Row lights itself, because row is one element; column is not, so
   ##     it takes one rule per column and count of them is fact about
@@ -677,7 +683,7 @@ func renderCrosshair(across: int): string =
   result.add "</style>"
 
 
-func renderMatrix(): string =
+func renderMatrix(): string {.compileTime.} =
   ## Show every move there is, as one chart.
   ##   Its own view, because it answers different question from gallery.
   ##     Gallery is what frames *are*, one picture each, and is where
@@ -774,7 +780,7 @@ func renderMatrix(): string =
   tag("div", "class=\"stage\"",
     tag("section", "class=\"panel wide\"",
       tag("h3", "", "derived transition matrix") &
-      renderMarks() & renderArms() & renderKey() &
+      renderMarks() & MARKUP_ARMS & MARKUP_KEY &
       tag("div", "class=\"scroll\"", renderCrosshair(order.len) &
         tag(
           "table",
@@ -792,6 +798,10 @@ func renderMatrix(): string =
         "held and not how much. A faded number is a pair that no single move " &
         "joins, and it says how far apart they are.",
       )))
+
+
+const MARKUP_MATRIX = renderMatrix()
+  ## Hold whole matrix view, built once at compile time, since it depends on no state of session.
 
 
 
@@ -828,7 +838,7 @@ proc render() =
       case VIEW_SHOWN
       of View.Dance: renderDance(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN, HISTORY)
       of View.Atlas: renderGallery(FILTER_APPLIED)
-      of View.Matrix: renderMatrix()
+      of View.Matrix: MARKUP_MATRIX
     held = holding()
   document.getElementById("app").innerHTML = cstring(renderControls(VIEW_SHOWN) & body)
   standAgain(held)
