@@ -71,6 +71,10 @@ negative value.
 ##   Power alone is written in product, as repeated squaring holds in every algebra unchanged.
 ##     Exponent is whole alone, as Equation 3.26 proves 3.25 for positive whole n alone.
 ##     Cost: fractional or negative exponent takes root or inverse, as book takes them.
+##   Hyperbolic tangent alone takes second form when split, scaled by e^(2 max(|s|, |t|)).
+##     Form in ε², scaled by cosh² s, takes (cosh t / cosh s)² there, which passes float range.
+##       It gives NaN from |t| − |s| of about 355, or |t| of 710.5 (measured 2026-12-10).
+##     Cost: two forms of one function, where each other function is written once in ε².
 ## Each form under antiproduct is derived from its form under geometric product at compile time.
 ##   Complement swaps 𝟏 and 𝟙 and carries ⟑ to ⟇, as `constructAnti` carries `∧` to `∨`.
 ##     So `defineAnti` emits body again, with each name of `LUT_COMPLEMENT_BY_NAME` swapped.
@@ -91,6 +95,7 @@ negative value.
 ##   Each unwraps by test and `get`, as `gradeAnti` does, and never by `map`.
 ##     Closure for `map` allocates on heap where it captures, as generated C shows.
 ##   Cost: root is never none at cga4d and cga5d, yet caller there unwraps it.
+##   Cost: hyperbolic tangent is none at no float pair (expected), yet caller unwraps it.
 ##   Cost: no step guards float range, so overflow leaves ∞ or NaN in part of result.
 ## Root takes larger part by root and smaller by division, so neither cancels.
 ##   Cost: one branch on sign of s.
@@ -409,24 +414,70 @@ defineAnti(
 
 defineAnti(
   docs = """Get hyperbolic tangent of homogeneous scalar under antiproduct, i.e. tanh⟇𝐦.
-  I.e. sinh⟇𝐦 ⟇ (cosh⟇𝐦)⟇⁻¹.""",
+  I.e. sinh⟇𝐦 ⟇ (cosh⟇𝐦)⟇⁻¹, by form of tanh⟑𝐦 with s and t swapped.""",
 ):
   func tanh*(m: MultivectorScalars): Option[MultivectorScalars] =
     ## Get hyperbolic tangent of homogeneous scalar under geometric product, i.e. tanh⟑𝐦.
-    ##   I.e. sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, ratio of Equation 3.34 as tangent takes.
-    ##   None where hyperbolic cosine has no inverse (measured 2026-12-08):
-    ##     when dual or complex, as its squares pass float range, for |s| from about 355.6;
-    ##     when split-complex, as its modulus falls under tolerance at scale of its terms:
-    ##       for |s| and |t| both above about 11;
-    ##       for |s| + |t| from about 356, until both its squares pass float range.
-    ##   Some pair of NaN where float range is passed further, as no step guards it:
-    ##     when dual, and on t = 0 when complex, for |s| from about 710, where cosh s passes it;
-    ##     when split-complex, where both squares pass float range, as at 360𝟏 + 𝟙.
-    ##   Cost: none or NaN where value exists, as tanh s is ±1 past float range.
-    ##     Also none past tolerance when split, where idempotents give 0.5𝟏 + 0.5𝟙 at s = t = 12.
-    let cosine_inverse = inverse(cosh(m))
-    if cosine_inverse.isNone: return
-    some(sinh(m) ⟑ cosine_inverse.get)
+    ##   I.e. sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹ = (sinh s cosh s 𝟏 + C S 𝟙) / (sinh² s + C²), C and S under ε².
+    ##     Denominator sums squares, so it cancels nowhere, near pole included.
+    ##   Keeps value, and relative precision of each part, up to largest float.
+    ##     Laws hold each part within `TOLERANCE_ABS` of reference in log domain, relative.
+    ##       On edges to largest float, seeds to half of it, floor at smallest normal float.
+    ##   Divides by cosh² s when dual or complex, where |C| ≤ 1:
+    ##     (tanh s 𝟏 + sech² s C S 𝟙) / (tanh² s + sech² s C²), with sech s = 1 / cosh s.
+    ##     Multiplies sech s into S and into C apart, so part on 𝟙 underflows only below normal.
+    ##     None at pole alone, where s = 0 and cos t = 0 when complex.
+    ##       No float pair is one, as |cos t| ≥ 4.7e-19 over floats, so denominator stays positive.
+    ##         Bound is Muller's, at 6381956970095103 · 2⁷⁹⁷, which no law holds (expected).
+    ##     Cost: tanh s and cosh s, as no one call keeps both precise for every s without test.
+    ##       1 − tanh² s cancels for large |s|, and tanh s from e^(−2|s|) cancels for small |s|.
+    ##     TODO: Take both from one sinh s, root and test of |sinh s|, if timing shows it faster.
+    ##       I.e. tanh s = sinh s / √(1 + sinh² s), sech s = 1 / √(1 + sinh² s), till it overflows.
+    ##       Expected 1 call when dual and 2 when complex, at worst 2.4e-16 and 3.4e-16 relative.
+    ##         Error measured in Python against mpmath, s from 1e-320 to 712, 2026-12-10.
+    ##       Needs time pair against this form, and laws of each part, before it replaces it.
+    ##   Scales by e^(2 max(|s|, |t|)) when split, where C = cosh t passes float range:
+    ##     (w_s tanh 2s 𝟏 + w_t tanh 2t 𝟙) / (w_s + w_t), weights in ratio of cosh 2s to cosh 2t.
+    ##     cosh 2x = e^(2|x|) / (1 + |tanh 2x|), so w_s = e^(2|s| − 2M) (1 + |tanh 2t|), w_t alike.
+    ##       M = max(|s|, |t|), so one exponential decays, and no step overflows.
+    ##       Comparison of |s| and |t| picks which one, as no type holds larger part (IV.8).
+    ##     Never none, as larger weight is at least 1.
+    ##     Cost: three calls, where idempotents take two but cancel smaller part.
+    ##       tanh(s + t) ± tanh(s − t) loses part on 𝟙 where |t| ≪ |s|, and on 𝟏 where |s| ≪ |t|.
+    ##   Calls float functions 2 times when dual, 3 when complex, 3 when split, where ratio calls
+    ##       2, 3 and 4 (measured in generated C, gcc 13.3.0, `-O3 -fno-math-errno`, 2026-12-10).
+    ##     Ratio calls 4, 6 and 8 where its `cosh` and `sinh` stay calls, as from another C file.
+    ##   Takes ×0.72 to ×0.88 time of ratio, for s and t in [−4, 4] (measured 2026-12-10).
+    ##   Worst relative error of part against mpmath at 80 digits, on 144 055 pairs (measured):
+    ##     7.0e-16 when dual, 3.4e-15 when complex, 5.7e-14 when split, 2026-12-10.
+    ##     Split rounds |s| − |t|, so its error grows with that gap, as condition of tanh does.
+    ##       I.e. at most about 2.2e-16 per unit of gap (expected), 5.7e-14 at gap of 287.
+    let (s, t) = (m[Basis.scalar], m[Basis.scalarAnti])
+
+    # Scale terms by larger hyperbolic cosine, so no step leaves float range and no part cancels.
+    when SQUARES_WEDGE_DOT.base != 1:
+      let
+        tangent_hyperbolic = s.tanh
+        secant_hyperbolic = 1 / s.cosh
+        parts = cosSin(t, SQUARES_WEDGE_DOT.base)
+        cosine_scaled = secant_hyperbolic * parts.cos
+        modulus_squared = tangent_hyperbolic * tangent_hyperbolic + cosine_scaled * cosine_scaled
+      if modulus_squared == 0: return  # Pole, as sum of squares is zero only there.
+      some(initMultivectorScalars(
+        s = tangent_hyperbolic / modulus_squared,
+        t = secant_hyperbolic * parts.sin * cosine_scaled / modulus_squared,
+      ))
+    else:
+      let
+        (tangent_hyperbolic_s, tangent_hyperbolic_t) = ((2 * s).tanh, (2 * t).tanh)
+        decay = (-2 * abs(abs(s) - abs(t))).exp
+        (decay_s, decay_t) = if abs(s) >= abs(t): (1.0, decay) else: (decay, 1.0)
+        weight_s = decay_s * (1 + abs(tangent_hyperbolic_t))
+        weight_t = decay_t * (1 + abs(tangent_hyperbolic_s))
+        total = weight_s + weight_t
+      some(initMultivectorScalars(
+        s = weight_s * tangent_hyperbolic_s / total, t = weight_t * tangent_hyperbolic_t / total
+      ))
 
 
 

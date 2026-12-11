@@ -1611,9 +1611,14 @@ formula.
 
 The power takes a whole exponent n, as the Architect ruled on 2026-12-08, and the note of the block
 says so. P10 builds it by repeated squaring under ⟑, so its line comes from ⟑, and no line from ε²
-reaches it. Its box stands at the top left, where that line crosses no other line. A line from ⟑ to
-a box under ε² would cross the line from ⟇ into ε², and that line holds a crossing already. It
-leaves room for one crossing alone, which the line into the hyperbolic tangent takes.
+reaches it. Its box stands at the top left, where that line crosses no other line, since the
+Architect asked for few crossings.
+
+A line from ⟑ to a box under ε² would cross the line from ⟇ into ε² on the right. On the left, it
+would cross a line into sin, cos or the tangent. Reading of the drawing holds these two claims, and
+no check does, since the suite counts the crossings of the drawn map alone. Rejected: a line round
+the outside of the line from ⟑ into the tangent. It needs a wider cell ⟑, and it runs in the margin
+of 14 units at the left edge of the block.
 
 Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
 formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
@@ -1688,8 +1693,8 @@ crossing. So two lines of one route that come from one side enter one side of th
 each keeps its own side. The cost is that no check holds the rule, so reading holds it. Rejected: a
 second line on top of 𝐮̱, where the corner of the box leaves no room beside the line from ∧.
 
-The map holds 10 crossings. The transitional products hold 2, the interior products 3 and the
-homogeneous scalars 1. The properties hold 2, and the conformal properties 2.
+The map holds 9 crossings. The transitional products hold 2, the interior products 3, and the
+homogeneous scalars none. The properties hold 2, and the conformal properties 2.
 
 In the transitional products, ∧, ∨ and 𝐮̱ each feed both ⩓ₖ and ⩔ₖ, and their cells share the top
 row. The top row, those three cells and both boxes then form a K₃,₃, so one line crosses another.
@@ -1702,12 +1707,11 @@ the weight expansion and the antidot. So one line that leaves 𝐆 crosses the l
 bulk contraction. In the same way, one line that leaves 𝔾 crosses the line from ⩔ₖ into the weight
 expansion.
 
-In the homogeneous scalars, four lines close a ring around ε². They run from ⟑ and from the inverse
-into each of the two tangents. Each block builds downward, so ε², which feeds sin, cos, sinh and
-cosh above both tangents, stands inside the ring. The cell ⟇ stands beside ⟑, and feeds ε² and the
-division, which takes the inverse. No region beside ⟑ holds both ε² and the inverse. So one line
-from ⟇ crosses the ring, and here the line into ε² crosses the line from ⟑ into the hyperbolic
-tangent.
+In the homogeneous scalars, no line crosses another. The tangent takes lines from ⟑, sin, cos and
+the inverse, and its line from ⟑ runs down the left edge of the block. The hyperbolic tangent takes
+one line from ε², as sinh and cosh do, since P10 derives it from no other function. That line
+leaves the right side of ε², above the lines into sinh and cosh. It runs down inside the line from
+⟇ into the division, so it crosses no line.
 
 In the properties, the support and the antisupport each take ∧, ∨ and one cell of the metric. So
 their lines interleave on the top row. The line from ∧ into the antisupport crosses the line from ∨
@@ -1765,7 +1769,7 @@ the fading stay, so that the style of a line still says who builds its route.
 
 Where two routes into one box take a line from one cell, the map draws that line once, in the route
 that the library takes. The other route names its id in `data-shares`, so the lines into ⩔ₖ, ‖𝐮‖⊘
-and ⊞ are shared, and the map holds 141 lines. `checkHeads` finds a line drawn twice, and a route
+and ⊞ are shared, and the map holds 138 lines. `checkHeads` finds a line drawn twice, and a route
 that shares its own line, a line into another box, or one line twice. The cost is a larger head,
 from 6 to 7 units of its marker, and a half head of about 9 units reads best zoomed. Rejected: a
 second copy of the line under the first, which the reader cannot see and `checkCrossings` finds as
