@@ -154,6 +154,10 @@ that it spells, as (VI.9).
   pointers. On the JavaScript backend, each copy is deep, and `index in a..<b` allocates. So
   write `index >= 0 and index < n` in a hot path. Read the emitted code for each new shape of
   binding.
+  - On the JavaScript backend, a local `let` aliases its source until a call takes the variable
+    that the source reads from. Then it copies. A closure copies each object that it captures.
+  - That alias reads names, and not objects. Where two references can name one object, bind the
+    value through a routine that returns it, since that return copies.
 - **Data:** no `JsonNode` leaves the module that speaks to the service that forces JSON.
 
 ## Tests
