@@ -580,7 +580,7 @@ func tagBar(model: Model, lookups: Lookups, found: PlaceView): Option[int] =
 func conversions(model: Model, lookups: Lookups, word: int): seq[int] =
   ## lo stuzi poi lo cmavo be `SE` cu galfi ke'a pe le brivla `word` to `CLL 9.4` toi
   ##   .i lo kunti liste va'o lo nu no cmavo be `SE` cu galfi le brivla
-  if word notin 0 ..< lookups.lut_converted_by_head.len: return
+  if word < 0 or word > lookups.lut_converted_by_head.high: return
   let k = lookups.lut_converted_by_head[word]
   if k >= 0: return model.converted[k].conversions
 
@@ -686,11 +686,13 @@ func indexed(model: Model): Lookups =
       result.lut_sumti_by_span[(bar.first, bar.last)] = k
   for k in 0..<model.places.len:
     template found: untyped = model.places[k]
-    if found.head in 0 ..< model.words.len: result.lut_places_by_head[found.head].add k
-    if found.first in 0 ..< model.words.len: result.lut_places_by_first[found.first].add k
+    if found.head >= 0 and found.head <= model.words.high:
+      result.lut_places_by_head[found.head].add k
+    if found.first >= 0 and found.first <= model.words.high:
+      result.lut_places_by_first[found.first].add k
   for k in countdown(model.converted.high, 0):
     let head = model.converted[k].head
-    if head in 0 ..< model.words.len: result.lut_converted_by_head[head] = k
+    if head >= 0 and head <= model.words.high: result.lut_converted_by_head[head] = k
   for k in 0..<model.bars.len:
     var root = k
     while model.bars[root].parent >= 0: root = model.bars[root].parent
