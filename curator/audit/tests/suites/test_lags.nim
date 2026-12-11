@@ -1,5 +1,5 @@
-## Replicate notice of `lags.nim`: each commit of lock naming folder of this repository, against
-##   base, as D2 of #927 rules it.
+## Replicate notice of `lags.nim`, as D2 of #927 rules it.
+##   Notice holds each commit of lock naming folder of this repository, against base.
 
 {.experimental: "strictFuncs".}
 
@@ -32,10 +32,13 @@ func textLock(items: openArray[(string, string, string)]): string =
 
 suite "Items":
   test "item names folder of this repository where its address, query cut, is this one":
-    # Case: assayer locks knoller, and lojban_tagger locks lojban_parser, each through name
-    #   override with `?subdir=`, which Atlas writes percent-encoded (`atlas.config`). Domain:
-    #   address of this repository with folder, without folder, of other repository with folder,
-    #   package of no folder, and lock that will not parse.
+    # Case: assayer locks knoller, and lojban_tagger locks lojban_parser.
+    #   Each locks through name override with `?subdir=`, which Atlas writes percent-encoded
+    #       (`atlas.config`).
+    #   Domain:
+    #     Address of this repository with folder, and without folder.
+    #     Address of other repository with folder.
+    #     Package of no folder, and lock that will not parse.
     let lock = textLock([
       ("knoller", ADDRESS_REPOSITORY & "?subdir=curator%2Fknoller", COMMIT_KNOLLER),
       ("nim-stew", "https://github.com/status-im/nim-stew", COMMIT_OTHER),
@@ -52,8 +55,8 @@ suite "Items":
 
 
   test "address of this repository whose query names no folder names no item":
-    # Domain: query of other key alone, `subdir` empty, and `subdir` of separator alone; each
-    #   names whole repository, which Atlas reads as no one package.
+    # Domain: query of other key alone, `subdir` empty, and `subdir` of separator alone.
+    #   Each names whole repository, which Atlas reads as no one package.
     let lock = textLock([
       ("keyed", ADDRESS_REPOSITORY & "?ref=main", COMMIT_KNOLLER),
       ("empty", ADDRESS_REPOSITORY & "?subdir=", COMMIT_KNOLLER),
@@ -97,8 +100,9 @@ suite "Notice":
 
 suite "Lag":
   test "lag counts commits of base that changed folder since commit of lock (D2 of #927)":
-    # Real git on throwaway repository. Domain: change to folder, change elsewhere, folder moved
-    #   by commit that git names, and commit of lock that git lacks.
+    # Real git on throwaway repository.
+    #   Domain: change to folder, change elsewhere, and folder moved by commit that git names.
+    #     Domain also holds commit of lock that git lacks.
     let root = repoTemp()
     defer: removeDir(root)
     root.writeInto("curator/knoller/src/knoller.nim", "discard\n")
@@ -129,9 +133,11 @@ suite "Lag":
 
   test "lag counts no commit that changes only records of folder, and each that changes code":
     # Case: re-stamp `22dd79185` wrote stamp row into `PROVENANCE.md` of each project, and no
-    #   code, so plain count made lock of lojban_tagger lag lojban_parser by commit that changes
-    #   nothing lock builds. Domain: each record alone, records together, nested README, which
-    #   is code, and record beside code.
+    #     code.
+    #   So plain count made lock of lojban_tagger lag lojban_parser by commit.
+    #     That commit changes nothing lock builds.
+    #   Domain: each record alone, records together, nested README, which is code, and record
+    #       beside code.
     let root = repoTemp()
     defer: removeDir(root)
     root.writeInto(PARSER & "/src/lojban_parser.nim", "discard\n")
@@ -165,9 +171,10 @@ suite "Lag":
 
 
   test "lag reads base alone, and never HEAD of branch that moved past it":
-    # Domain: two commits of branch that change folder, which count none, and branch that still
-    #   holds folder base moved, which reads as moved at commit of base. Two commits of HEAD
-    #   against one of base tell count of base from count of HEAD.
+    # Domain: two commits of branch that change folder, which count none.
+    #   Domain also holds branch that still holds folder base moved.
+    #     It reads as moved at commit of base.
+    #   Two commits of HEAD against one of base tell count of base from count of HEAD.
     let root = repoTemp()
     defer: removeDir(root)
     root.writeInto("curator/knoller/src/knoller.nim", "discard\n")
@@ -197,8 +204,8 @@ suite "Lag":
 
 
   test "base git lacks names no lag, rather than each commit of lock as one git lacks":
-    # Case: start hook runs in checkout whose fetch failed, or that has no `origin` at all, and
-    #   each item then read as commit git lacks, which named wrong cause.
+    # Case: start hook runs in checkout whose fetch failed, or that has no `origin` at all.
+    #   Each item then read as commit git lacks, which named wrong cause.
     let root = repoTemp()
     defer: removeDir(root)
     root.writeInto(LOCK, textLock([

@@ -1,7 +1,8 @@
-## Hold tree's ask of semantic pass to its contract: included file resolves through file of
-##   tree including it; site resolves to symbol pin's own `nimsuggest` reads there, and file
-##   that compiles nowhere is answered unresolved. Knoller's suite holds answer lines, blocks
-##   and pipe capacity (`test_symbols.nim` there).
+## Hold tree's ask of semantic pass to its contract.
+##   Included file resolves through file of tree including it.
+##   Site resolves to symbol pin's own `nimsuggest` reads there.
+##   File that compiles nowhere is answered unresolved.
+##   Knoller's suite holds answer lines, blocks and pipe capacity (`test_symbols.nim` there).
 
 {.experimental: "strictFuncs".}
 
@@ -73,10 +74,11 @@ suite "Internal: Symbols":
 
 
   test "file under `tests/` of project compiles with `-d:testing`, as its stubs pass it":
-    # Case held: knoller compiled each file under directory `tests` with `-d:testing`, define
-    #   stubs of this repository pass (STYLE.md §6), so #886 moves it to koch, which names options
-    #   of each file. Domain: name declared under define alone, under `tests/` of project, under
-    #   its `src/`, and under directory `tests` outside it.
+    # Case held: knoller compiled each file under directory `tests` with `-d:testing`.
+    #   Stubs of this repository pass that define (STYLE.md §6).
+    #   So #886 moves it to koch, which names options of each file.
+    #   Domain: name declared under define alone, under `tests/` of project, and under its `src/`.
+    #     Domain also holds it under directory `tests` outside project.
     let
       root = createTempDir("delegations_", "_defines")
       pin = compilerRunning().version

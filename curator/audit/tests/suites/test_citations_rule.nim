@@ -1,6 +1,6 @@
 ## Replicate CURATOR.md duty 1 for citation of rule: rule that constitution lacks is finding.
-##   Ruled as `D1 a` of #1192: articles may be renumbered, as note of Article XII foresees, and
-##     only check then sees each citation left naming nothing.
+##   Ruled as `D1 a` of #1192: articles may be renumbered, as note of Article XII foresees.
+##     Only check then sees each citation left naming nothing.
 
 {.experimental: "strictFuncs".}
 
@@ -14,8 +14,8 @@ const  #  Hold constitutions of fixtures and of tree, and floor of citations rea
     "### Before you look\n\n1. **Write down the question.** Text.\n" &
     "2. **Name two causes.** Text.\n\n### While you look\n\n" &
     "3. **Look for what idea forbids.** Text.\n\n## Output contract\n\n4. Return.\n"
-    ## Hold constitution of fixture: rules 1 to 3 across two subsections of one article, and item 4
-    ##   under heading that names no article.
+    ## Hold constitution of fixture: rules 1 to 3 across two subsections of one article.
+    ##   Item 4 stands under heading that names no article.
   PORTED = "# Port\n\n## Article XII: Claims and evidence\n\n1. **Write down.** Text.\n"
     ## Hold port of fixture: same article holding rule 1 alone, and number of its source.
   CONSTITUTION_REAL = staticRead("../../../../CONSTITUTION.md")
@@ -150,9 +150,10 @@ suite "Duty 1":
 
 
   test "each citation in source of audit, literal included, stands in constitution of tree":
-    # Domain: every module of `src`, `CITATIONS` of `findings.nim` among them; check reads no
-    #   literal, so suite holds messages that cite rules. Fixture holds three rules alone, so
-    #   nearly each citation of source is finding there, which floor counts.
+    # Domain: every module of `src`, `CITATIONS` of `findings.nim` among them.
+    #   Check reads no literal, so suite holds messages that cite rules.
+    #   Fixture holds three rules alone, so nearly each citation of source is finding there.
+    #     Floor counts them.
     let sources = sourcesAudit()
     check (@[entry("CONSTITUTION.md", CONSTITUTION)] & sources).checkCitationsRule.len >=
       CITATIONS_SOURCE_MIN  # duty 1

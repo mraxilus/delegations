@@ -61,8 +61,8 @@ suite "Scope":
     ]
     check checkScope("curator/rules", records).len == 0  # stamp, terms, invalidated prose
 
-    # Indexes above project are curator's outright, per repository map and duty 6, which
-    #   has curator write domain README whenever domain is added.
+    # Indexes above project are curator's outright, per repository map and duty 6.
+    #   Duty 6 has curator write domain README whenever domain is added.
     check checkScope("curator/rules", [CONTRIBUTOR & "/README.md"]).len == 0
     check checkScope("curator/rules", [CONTRIBUTOR & "/ronri/README.md"]).len == 0
     check checkScope("curator/rules", ["CONTRIBUTOR.md", "koch.nim"]).len == 0  # own files
@@ -100,7 +100,8 @@ suite "Scope":
 
   test "finding inside project blocks only branch of role that owns it (D1 a of #871)":
     # Check that reddens project lands at once, and project clears finding in its next pull
-    #   request; finding outside every project, or propagation, blocks each branch.
+    #     request.
+    #   Finding outside every project, or propagation, blocks each branch.
     let
       source = finding(CONTRIBUTOR & "/ronri/alpha/src/alpha.nim", 4, "Broke.")
       record = finding(CONTRIBUTOR & "/ronri/alpha/PROVENANCE.md", 9, "Count in prose.")
@@ -145,8 +146,8 @@ suite "Scope":
 
 
   test "finding on line branch changed blocks it wherever it lies (D1 a of #876)":
-    # Case as found: curator writes long sentence into contributor record, where check that
-    #   landed left finding on line curator did not change.
+    # Case as found: curator writes long sentence into contributor record.
+    #   There check that landed left finding on line curator did not change.
     let
       record = CONTRIBUTOR & "/ronri/alpha/README.md"
       written = finding(record, 12, "Sentence must hold at most 25 words.")
@@ -160,8 +161,8 @@ suite "Scope":
 
 
   test "path outside branch scope blocks wherever it lies":
-    # Scope finding is branch's own change, which no project clears, as on runner's
-    #   `check-scope`; case as found: contributor branch writing into other project.
+    # Scope finding is branch's own change, which no project clears, as on runner's `check-scope`.
+    #   Case as found: contributor branch writing into other project.
     for (branch, path) in [
       ("contributor/ronri/beta/work", CONTRIBUTOR & "/ronri/alpha/README.md"),
       ("curator/audit/work", CURATOR & "/knoller/src/knoller.nim"),
@@ -173,10 +174,12 @@ suite "Scope":
 
 
   test "curator move changes lock line naming nimble copy, and nothing else":
-    # Case held: move of `rga_visualiser` to `pga_visualiser` renames nimble file after folder,
-    #   while `atlas.lock` stored `"filename": "rga_visualiser.nimble"`, which `atlas rep` writes
-    #   back; no order of two branches moved both (#631). Domain: that line to new name, to other
-    #   name, unchanged, beside second edit, in place, and file other than lock.
+    # Case held: move of `rga_visualiser` to `pga_visualiser` renames nimble file after folder.
+    #   Yet `atlas.lock` stored `"filename": "rga_visualiser.nimble"`, which `atlas rep` writes
+    #       back.
+    #   No order of two branches moved both (#631).
+    #   Domain: that line to new name, to other name, unchanged, beside second edit, in place.
+    #     Domain also holds file other than lock.
     let
       alpha = CONTRIBUTOR & "/ronri/alpha/atlas.lock"
       beta = CONTRIBUTOR & "/ronri/beta/atlas.lock"

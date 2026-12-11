@@ -1,6 +1,7 @@
 ## Replicate rules CONTRIBUTOR.md sets for pull request: role line, label, title and form of body.
-##   Block fixture copies form Claude Code writes today; rule reads its shapes alone, so
-##     second fixture with other words holds that harness changing its words fails nothing.
+##   Block fixture copies form Claude Code writes today.
+##   Rule reads its shapes alone.
+##     So second fixture with other words holds that harness changing its words fails nothing.
 ##   Suite reads `textShown` through `{.all.}`, since laws of count read text it gives.
 
 {.experimental: "strictFuncs".}
@@ -72,8 +73,9 @@ suite "Role":
 
 
   test "block is known by shape of each line, never by words of harness (#845)":
-    # Architect ruled on #845: entry of each harness lists shapes of its lines. Claude Code writes
-    #   one line of HTML comment, then one italic line, so other words in that shape pass.
+    # Architect ruled on #845: entry of each harness lists shapes of its lines.
+    #   Claude Code writes one line of HTML comment, then one italic line.
+    #   So other words in that shape pass.
     for (marker, credit) in [
       (MARKER, CREDIT),  # as harness writes them today
       ("<!-- marker of any harness -->", "_Credit in any words_"),  # words changed
@@ -93,8 +95,8 @@ suite "Role":
 
 
   test "finding quotes each line above role line that no listed harness writes (#845)":
-    # Harness writing block `role.nim` does not list fails on its first pull request, and
-    #   finding quotes block, so curator adds its entry.
+    # Harness writing block `role.nim` does not list fails on its first pull request.
+    #   Finding quotes block, so curator adds its entry.
     let lone = checkRole("curator/fix-it", "<!-- note -->\n**Role:** curator\n", ["curator"])
     check lone.len == 1
     check lone[0].brief.endsWith("got `<!-- note -->` above `**Role:** curator`" & EXPECT_ROLE)
@@ -325,7 +327,7 @@ suite "Role":
 
 
   test "example of #845 takes form, and shows 2108 characters with each link by its text":
-    # Review of #845 counts 2,046 characters outside fold, by link text; summary of fold shows
-    #   too, 62 characters.
+    # Review of #845 counts 2,046 characters outside fold, by link text.
+    #   Summary of fold shows too, 62 characters.
     check checkBodyPull(BODY_EXAMPLE).len == 0
     check BODY_EXAMPLE.textShown.runeLen == 2108

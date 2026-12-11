@@ -100,11 +100,14 @@ suite "Glossary":
 
 
   test "import line of Claude Code names file, so people check reads no word of it":
-    # Case: `CLAUDE.md` imports entry file as `@AGENTS.md` on line of its own, outside code, since
-    #   Claude Code loads no import in code, and check read `AGENTS` there as people word. Domain:
-    #   import line alone, indented one, prose beside it, prose after it on its line, import
-    #   inside sentence, still prose, and word alone after `@`, which names no file, while path
-    #   through directory does.
+    # Case: `CLAUDE.md` imports entry file as `@AGENTS.md` on line of its own, outside code.
+    #   It does so since Claude Code loads no import in code.
+    #   Check read `AGENTS` there as people word.
+    #   Domain:
+    #     Import line alone, and indented one.
+    #     Prose beside it, and prose after it on its line.
+    #     Import inside sentence, still prose.
+    #     Word alone after `@`, which names no file, while path through directory does.
     check checkWordsPeople("CLAUDE.md", "# Claude Code\n\n@AGENTS.md\n").len == 0
     check checkWordsPeople("CLAUDE.md", "  @AGENTS.md\n").len == 0  # indented
     check checkWordsPeople("CLAUDE.md", "@AGENTS.md\nThe agents read it.\n").mapIt(it.line) ==

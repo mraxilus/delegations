@@ -1,5 +1,5 @@
-## Replicate judgement of `merge.nim` header: real git on throwaway repository, second tree read
-##   back, and koch of merge built by stub compiler.
+## Replicate judgement of `merge.nim` header: real git on throwaway repository.
+##   Second tree is read back, and stub compiler builds koch of merge.
 
 {.experimental: "strictFuncs".}
 
@@ -22,13 +22,16 @@ const STUB_NIM = "#!/bin/sh\n" &
   "\"$(cat koch.nim)\" \"$logs\" \"$logs\" > \"$out\"\n" &
   "chmod +x \"$out\"\n"
   ## Hold compiler of pin `0.0.1` writing koch that logs source it was built from and arguments it
-  ##   ran with, then exits with code that file `exit` beside cache holds, else 3; source
-  ##   `broken` fails build.
+  ##     ran with.
+  ##   Koch then exits with code that file `exit` beside cache holds, else 3.
+  ##   Source `broken` fails build.
 
 
 proc repoForked(): string =
   ## Create repository whose branch `curator/older` forked, then `main` changed checker alone,
-  ##   with its pin, as #893 names case; branch is checked out.
+  ##     with its pin.
+  ##   #893 names this case.
+  ##   Branch is checked out.
   result = repoTemp()
   result.writeInto(".gitignore", "build/\n")
   result.writeInto("koch.nim", "checker of fork\n")
@@ -52,8 +55,8 @@ proc lines(path: string): seq[string] =
 
 
 proc captureOutput(run: proc(): int): tuple[code: int, output: string] =
-  ## Run proc with descriptor 1 sent to file; give its exit, and what it printed there, which
-  ##   child process inherits too.
+  ## Run proc with descriptor 1 sent to file.
+  ##   Give its exit, and what it printed there, which child process inherits too.
   let
     folder = createTempDir("delegations_", "_output")
     copy = dup(STDOUT_FILENO)
@@ -89,8 +92,8 @@ proc moveOnBase(root, path, content: string) =
 
 suite "Merge":
   test "branch older than change of checker alone is judged in second tree, by checker of base":
-    # Case as #893 names it: runner judges merge ref with checker of base, so `koch check`
-    #   judges same merge, in tree that git dir holds.
+    # Case as #893 names it: runner judges merge ref with checker of base.
+    #   So `koch check` judges same merge, in tree that git dir holds.
     let root = repoForked()
     defer: removeDir(root)
     check root.isMerging("main")  # clean, and HEAD lacks base
@@ -114,7 +117,8 @@ suite "Merge":
 
   test "second tree stays, keeps what git ignores, and holds merge exactly on each run":
     # Suites restore ignored state there, as `dependencies/` and `build/`, so tree that stays
-    #   restores it once; file earlier run left, tracked or not, is no part of merge.
+    #     restores it once.
+    #   File earlier run left, tracked or not, is no part of merge.
     let root = repoForked()
     defer: removeDir(root)
     let first = writeMerge(root, "main")
@@ -150,8 +154,8 @@ suite "Merge":
 
 
   test "second tree whose folder was deleted by hand is added again, in place of its entry":
-    # Git keeps entry of worktree whose folder is gone, and refuses to add it again unless forced;
-    #   forced add replaces that entry, so no second entry is left.
+    # Git keeps entry of worktree whose folder is gone, and refuses to add it again unless forced.
+    #   Forced add replaces that entry, so no second entry is left.
     let root = repoForked()
     defer: removeDir(root)
     let first = writeMerge(root, "main")
@@ -165,9 +169,10 @@ suite "Merge":
 
 
   test "dirty checkout, and checkout holding base, are judged in place":
-    # `readTree` reads uncommitted and untracked files, which merge of commits misses; checkout
-    #   holding base is its own merge. Merge path of `koch check` gives each back unjudged. Koch
-    #   of merge passes here, so merge made by mistake would leave second tree and mark.
+    # `readTree` reads uncommitted and untracked files, which merge of commits misses.
+    #   Checkout holding base is its own merge.
+    #   Merge path of `koch check` gives each back unjudged.
+    #   Koch of merge passes here, so merge made by mistake would leave second tree and mark.
     let
       root = repoForked()
       toolchain = toolchainStub()
@@ -230,9 +235,11 @@ suite "Merge":
 
 
   test "koch of merge builds on pin merge names, with cache of its own, where its source moved":
-    # Stub compiler logs each build and writes koch that logs its source and arguments, so log
-    #   names koch that judged; real git and real `sh` run (Article IX.5). Pin of branch is on
-    #   PATH, and pin of base is in cache alone, as after base moved compiler of koch.
+    # Stub compiler logs each build and writes koch that logs its source and arguments.
+    #   So log names koch that judged.
+    #   Real git and real `sh` run (Article IX.5).
+    #   Pin of branch is on PATH, and pin of base is in cache alone, as after base moved compiler
+    #       of koch.
     let
       root = repoForked()
       toolchain = createTempDir("delegations_", "_nim")
@@ -255,8 +262,8 @@ suite "Merge":
     check built.len == 1 and ("--nimcache:" & beside) in built[0] and ("-o:" & beside) in built[0]
     check merged.directory.git("status --porcelain --ignored").len == 0  # nothing built there
 
-    # Same sources build nothing again, after merge writes and cleans second tree once more;
-    #   base moving checker builds again.
+    # Same sources build nothing again, after merge writes and cleans second tree once more.
+    #   Base moving checker builds again.
     check runMerge(writeMerge(root, "main"), "curator/older", toolchains).code == 3
     check lines(toolchain / "builds.log").len == 1
     check runMerge(writeMerge(root, "main"), "curator/older", toolchains, "line").code == 3
@@ -285,7 +292,8 @@ suite "Merge":
 
   test "koch of merge builds again where base moves any source it keys, and nowhere else":
     # Key holds each path `.claude/hooks.sh` keys, so base moving any one of them builds koch
-    #   that judges; path koch never compiles builds nothing.
+    #     that judges.
+    #   Path koch never compiles builds nothing.
     let
       root = repoForked()
       toolchain = createTempDir("delegations_", "_nim")
@@ -324,8 +332,8 @@ suite "Merge":
 
 
   test "merge path of koch check reads drift first, and merges nothing where branch drifts":
-    # Drift reads checkout, since merge as HEAD gains no governing path over its base; branch
-    #   that drifts merges base first, so second tree waits.
+    # Drift reads checkout, since merge as HEAD gains no governing path over its base.
+    #   Branch that drifts merges base first, so second tree waits.
     let
       root = repoForked()
       toolchain = toolchainStub()
@@ -341,8 +349,8 @@ suite "Merge":
 
 
   test "mark of merge path records tree of branch where koch of merge exits 0, and only there":
-    # Exit of koch of merge is exit of `koch check`; push sends commits of branch, so mark holds
-    #   tree of branch, never tree of merge.
+    # Exit of koch of merge is exit of `koch check`.
+    #   Push sends commits of branch, so mark holds tree of branch, never tree of merge.
     let
       root = repoForked()
       toolchain = toolchainStub()
@@ -367,9 +375,10 @@ suite "Merge":
 
 
   test "detached checkout lacking base records no mark, even where its merge passes":
-    # Case as record review of #893 found it: mark followed exit 0 alone, so clean detached
-    #   checkout judged with `--branch` was marked, though no branch holds its tree. In place,
-    #   detached HEAD already recorded none.
+    # Case as record review of #893 found it: mark followed exit 0 alone.
+    #   So clean detached checkout judged with `--branch` was marked, though no branch holds its
+    #       tree.
+    #   In place, detached HEAD already recorded none.
     let
       root = repoForked()
       toolchain = toolchainStub()
@@ -402,9 +411,10 @@ suite "Merge":
 
 
   test "pin of merge that no compiler serves gives finding, exit 1 and no mark":
-    # It stops judgement at exit 1, as failed build does. Stub `curl` fails as unreachable network
-    #   would, so pin nothing serves fetches nothing, as in `test_compilers.nim` of knoller. Case
-    #   stands alone, so its skip hides no other check.
+    # It stops judgement at exit 1, as failed build does.
+    #   Stub `curl` fails as unreachable network would, so pin nothing serves fetches nothing.
+    #     `test_compilers.nim` of knoller does so too.
+    #   Case stands alone, so its skip hides no other check.
     let
       root = repoForked()
       toolchain = toolchainStub()
@@ -415,8 +425,8 @@ suite "Merge":
     toolchain.writeInto("exit", "0\n")
     var toolchains = initToolchains(toolchain, some(Compiler(version: "0.0.0")))
     if platform(hostOS, hostCPU).len == 0:
-      # Gap: platform with no tarball builds pin from source through real git, so pin nothing
-      #   serves is held on platform that has tarball alone.
+      # Gap: platform with no tarball builds pin from source through real git.
+      #   So pin nothing serves is held on platform that has tarball alone.
       skip()
     else:
       tools.writeInto("curl", "#!/bin/sh\nexit 6\n")
@@ -433,8 +443,8 @@ suite "Merge":
 
 
   test "koch check judges clean checkout lacking base in second tree, and any other in place":
-    # Choice between two paths lives in `judgeCheckout`, which suite reaches; koch hands its
-    #   path in place over as proc, which counts each call here.
+    # Choice between two paths lives in `judgeCheckout`, which suite reaches.
+    #   Koch hands its path in place over as proc, which counts each call here.
     let
       root = repoForked()
       toolchain = toolchainStub()
@@ -473,8 +483,8 @@ suite "Merge":
 
 
   test "run in place records tree of HEAD where checkout is clean and on branch, and only there":
-    # Dirty tree records nothing, since no commit holds exactly what passed; detached HEAD
-    #   records nothing, since no branch holds its tree.
+    # Dirty tree records nothing, since no commit holds exactly what passed.
+    #   Detached HEAD records nothing, since no branch holds its tree.
     let root = repoForked()
     defer: removeDir(root)
     root.writeInto("notes.md", "Untracked.\n")
