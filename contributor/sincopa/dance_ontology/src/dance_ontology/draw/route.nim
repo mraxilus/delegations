@@ -453,6 +453,17 @@ func nearestOn*(points: seq[Point], q: Point): float =
     result = min(result, distance(near, q))
 
 
+iterator corners(points: seq[Point]): Degrees =
+  ## Yield how far drawn line turns at each of its corners, signed by way it turns.
+  for i in 1..<points.high:
+    let
+      into = (x: points[i].x - points[i-1].x, y: points[i].y - points[i-1].y)
+      away = (x: points[i+1].x - points[i].x, y: points[i+1].y - points[i].y)
+      cross = into.x * away.y - into.y * away.x
+      dot = into.x * away.x + into.y * away.y
+    yield fromRadians(arctan2(cross, dot))
+
+
 func bendsIn*(points: seq[Point]): int =
   ## Count separate turns drawn line makes -- what it asks reader to
   ##   follow, rather than how many corners it happens to be drawn from.
@@ -468,13 +479,7 @@ func bendsIn*(points: seq[Point]): int =
     turned = 0'deg
     against = 0'deg
     is_counted = false
-  for i in 1..<points.high:
-    let
-      into = (x: points[i].x - points[i-1].x, y: points[i].y - points[i-1].y)
-      away = (x: points[i+1].x - points[i].x, y: points[i+1].y - points[i].y)
-      cross = into.x * away.y - into.y * away.x
-      dot = into.x * away.x + into.y * away.y
-      corner = fromRadians(arctan2(cross, dot))
+  for corner in corners(points):
     if corner =~ 0'deg:
       continue
     if way == 0:
@@ -502,13 +507,8 @@ func sharpestIn*(points: seq[Point]): Degrees =
   ##   Curve drawn as `ROUTE_COUNT` straight bits turns slightly at every one
   ##     of them; corner turns much at one.  So sharpest corner, and
   ##     not total turning, is what tells break from bend.
-  for i in 1..<points.high:
-    let
-      into = (x: points[i].x - points[i-1].x, y: points[i].y - points[i-1].y)
-      away = (x: points[i+1].x - points[i].x, y: points[i+1].y - points[i].y)
-      cross = into.x * away.y - into.y * away.x
-      dot = into.x * away.x + into.y * away.y
-    result = max(result, abs(fromRadians(arctan2(cross, dot))))
+  for corner in corners(points):
+    result = max(result, abs(corner))
 
 
 func crestReach*(points: seq[Point]): Option[tuple[at, offset: float]] =
