@@ -60,6 +60,13 @@ const  # lo stodi pe le papri
   CLASS_MARK: array[Category, cstring] = ["thin", "dot", "", "", "", "half", "", "", "half", "",
       "half", "", "dash"]
     ## lo klesi pe `CSS` pe le tarmi be ro klesi be lo linji
+  PARTS_GLOSSLESS = {Category.Linked, Category.Abstraction}
+    ## lo klesi be lo linji poi zvati pa selbri gi'e jmina no selci'a le selbri to `#1256` toi
+    ##   .i mu'u lu tavla be lo glico li'u cu jarco `talk` po'o
+  SELMAHO_GLOSSLESS = ["SE", "FIhO", "FEhU"]
+    ## lo selma'o poi pa cmavo be ke'a cu jmina no selci'a pa tcita to `#1256` toi
+    ##   .i zo se cu galfi le stuzi gi'e na galfi le smuni
+    ##   .i lu fi'o pilno fe'u li'u cu jarco le selci'a be zo pilno ne'i le linji be le selbri
   HUE_CATEGORY: array[Category, cstring] = ["var(--c-bridi)", "var(--c-bridi)",
       "var(--c-sumti)", "var(--c-pred)", "var(--c-pred)", "var(--c-pred)", "var(--c-link)",
       "var(--c-link)", "var(--c-link)", "var(--c-tag)", "var(--c-tag)", "var(--c-num)",
@@ -183,6 +190,28 @@ type  # lo klesi pe le se tcidu pe le papri
       ##   .i kunti va'o lo drata valsi
     is_english: bool  ## le liste cu ciska le pagbu sepi'o lo glikikyvla
 
+  Spelling = object
+    ## le datni poi pa bridi cu pilno ke'a lo nu jarco ro stuzi ca lo nu pixra to `#1256` toi
+    ##   .i le papri cu zbasu le cmene be le bridi ba lo nu ro sumti cu ponse le cmene be vo'a
+    compact: string  ## le cmene be le bridi ta'i le sinxa po'o mu'u `claim › see › ●●○`
+    kind: string  ## le klesi be le jufra .a lo kunti selci'a
+    gloss: string
+    spoken: string
+    conversions: seq[int]
+    count: int
+    filled: seq[int]
+    names: seq[(int, Option[int], string)]
+      ## ro culno stuzi .e le linji be le sumti be ri .e le cmene poi le linji cu jarco ke'a
+      ##   .i le se skicu cu ponse no linji gi'e no roi cmene vo'a ca lo nu no da cu se cuxna
+
+  Texts = object  ## le selci'a be ro linji ta'i ci tadji to `#1256` toi
+    rest: seq[cstring]  ## le cmene ca lo nu no da cu se cuxna
+    chosen: seq[cstring]
+      ## le cmene ca lo nu le linji cu se cuxna
+      ##   .i lo kunti selci'a va'o lo nu le cmene cu du `rest`
+    spellings: seq[Option[Spelling]]
+      ## le datni poi ro bridi cu pilno ke'a lo nu zbasu le cmene be vo'a ca lo nu pixra
+
   View = ref object  ## le pixra pe pa se tcidu
     box: JsObject
     model: Model
@@ -196,6 +225,7 @@ type  # lo klesi pe le se tcidu pe le papri
     hovered: Option[Key]
     clicked: Option[Key]
     picked: proc(key: Key)  ## cuxna pa valsi .a pa linji poi le ctuca cu jarco ke'a
+    spellings: seq[Option[Spelling]]  ## le se dunda be `labelNames` to `Texts` toi
     always: seq[int]
       ## ro linji poi le cmene be ke'a cu stali
       ##   .i va'o lo nu `IS_MEANING` jetnu kei ro sumti poi ponse le cmene be pa stuzi cu stali
@@ -213,6 +243,9 @@ let  # lo dacti pe le samtci
     ## `document` pe le papri
     ##   .i `null` ne'i le gunka
   SELF {.nodecl, importc: "self".}: JsObject  ## le gunka .a le papri
+  IS_DRIVEN {.nodecl, importc: "(self.navigator.webdriver === true)".}: bool
+    ## jetnu va'o lo nu pa samtci mu'u `Playwright` cu jitro le papri to `VII.4` toi
+    ##   .i le papri cu tcidu ri ca ro nu pilno
 
 proc emptyObject(): JsObject {.importjs: "({})".}
   ## zbasu pa kunti dacti pe `JS`
@@ -497,6 +530,15 @@ func selbri(model: Model, found: PlaceView): string =
   selbri($model.words[found.head].spoken, model.conversions(found.head))
 
 
+proc nameShown(model: Model, found: PlaceView): string =
+  ## le cmene poi le linji be le sumti `found` cu jarco ke'a fi le stuzi to `#1186` toi
+  ##   .i va'o lo nu pa tcita pe `FA` cu lidne le sumti kei le cmene cu claxu le namcu
+  let spoken = $model.words[found.head].spoken
+  if model.tagBar(found).isNone:
+    return labeled(LANGUAGE_SHOWN, found.position, found.place, spoken, found.placeName)
+  called(LANGUAGE_SHOWN, found.place, spoken, found.placeName).get("")
+
+
 proc placeNames(model: Model): seq[cstring] =
   ## le cmene be ro linji poi pa sumti ke'a cu zvati pa stuzi ne'i le bridi to `isBridiPlace` toi
   ##   .i ro namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
@@ -515,16 +557,15 @@ proc placeNames(model: Model): seq[cstring] =
         spoken = $model.words[found.head].spoken
         tag = model.tagBar(found)
       if tag.isNone:
-        shown[bar.get].add labeled(LANGUAGE_SHOWN, found.position, found.place, spoken,
-            found.placeName)
+        shown[bar.get].add model.nameShown(found)
         continue
       # le namcu .e le cmene be le stuzi cu zvati re linji to `#1186` toi
       #   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
       #   .i ro namcu be pa sumti cu mintu ki'u lo nu ri ponse pa `position` po'o
       #   .i se ki'u bo pa tcita cu jarco ro namcu pa roi po'o to `D1 b` pe `#1186` toi
       if numbered(found.position) notin shown[tag.get]: shown[tag.get].add numbered(found.position)
-      let word = called(LANGUAGE_SHOWN, found.place, spoken, found.placeName)
-      if word.isSome: shown[bar.get].add word.get
+      let word = model.nameShown(found)
+      if word.len > 0: shown[bar.get].add word
     # pa sumti poi lidne pa valsi be `COI` .a `DOI` cu cmene le se tavla to `CLL 6.64` toi
     for k, bar in model.bars:
       if Category(bar.category) != Category.Sumti or bar.parent < 0 or shown[k].len > 0: continue
@@ -617,9 +658,12 @@ func startOperand(model: Model, found: BarView, negator: int): int =
     if bar.last == negator - 1 and bar.first >= found.first: result = min(result, bar.first)
 
 
-proc glossTanru(model: Model, bar: int): cstring =
+proc glossTanru(model: Model, bar: int, skipped: HashSet[int] = initHashSet[int]()): cstring =
   ## jorne le glico selci'a be ro pagbu be le tanru `bar` ta'i le porsi be ri to `#1186` toi
+  ##   .i ro valsi pe `skipped` cu jmina no selci'a
+  ##   .i ro valsi cu jmina le pamoi smuni po'o to `glossFirst` .e `#1256` toi
   ##   .i pa brivla poi ponse no selci'a cu jmina vo'a
+  ##   .i pa cmavo be `GOhA` cu jmina le selci'a be vo'a mu'u `last bridi` pe zo go'i to `D1 b` toi
   ##   .i lo gerna valsi mu'u zo ke .e zo se cu jmina no selci'a
   ##   .i ki'u bo zo se cu galfi le stuzi gi'e na galfi le smuni
   ##   .i lo cmavo be `A` .a `JA` cu jmina le romoi valsi be le selci'a mu'u `and`
@@ -641,15 +685,17 @@ proc glossTanru(model: Model, bar: int): cstring =
     is_number = false
   let found = model.bars[bar]
   for i in found.first..min(found.last, model.words.high):
+    if i in skipped: continue
     let
       word = model.words[i]
       selmaho = $word.gloss
       meaning = toMeaning(word.spoken)
-      gloss = if meaning.isSome: cleaned($meaning.get.gloss) else: ""
+      gloss = if meaning.isSome: glossFirst(cleaned($meaning.get.gloss)) else: ""
     var part = ""
     case Group(word.group)
     of Group.Predicate:
       if selmaho == "BRIVLA": part = if gloss.len > 0: gloss else: $word.text
+      elif selmaho == "GOhA": part = gloss
     of Group.Number:
       # lo namcu valsi cu jorne pa namcu gi'e lidne le fanmo poi pa cmavo be `MOI` cu jmina ke'a
       if selmaho == "MOI":
@@ -687,19 +733,322 @@ proc glossTanru(model: Model, bar: int): cstring =
   cstring(parts.join(" "))
 
 
-proc labelNames(model: Model): seq[cstring] =
-  ## le cmene be ro linji poi le se ciska cu jarco ke'a
-  ##   .i ro sumti .e ro tcita pe `FA` cu ponse le se dunda be `placeNames`
-  ##   .i va'o lo nu `IS_MEANING` jetnu kei ro tanru cu ponse le se dunda be `glossTanru`
-  ##   .i lo drata linji cu ponse lo kunti selci'a
-  ##   .i se ki'u bo ri jarco le klesi be vo'a
-  result = model.placeNames
-  if not IS_MEANING: return
+func cover(model: Model, bar: int, categories: set[Category]): HashSet[int] =
+  ## ro valsi pe ro linji be `categories` poi pagbu le linji `bar`
+  ##   .i ji'a pa linji poi pagbu pa pagbu be le linji `bar` cu se kancu to `#1256` toi
+  let found = model.bars[bar]
+  for other in model.bars:
+    if Category(other.category) notin categories or other.first < found.first or
+        other.last > found.last: continue
+    var parent = other.parent
+    while parent >= 0 and parent != bar: parent = model.bars[parent].parent
+    if parent != bar: continue
+    for i in other.first..min(other.last, model.words.high): result.incl i
+
+
+proc glossTag(model: Model, bar: int): string =
+  ## jorne le glico selci'a be ro valsi be le tcita `bar` poi na pagbu pa panzi linji
+  ##   .i ro valsi cu jmina le pamoi smuni po'o to `glossFirst` toi
+  ##   .i pa cmavo be `SELMAHO_GLOSSLESS` cu jmina no selci'a
+  ##   .i pa cmavo be `BAI` poi pa cmavo be `SE` cu lidne ke'a cu jmina no selci'a
+  ##   .i ki'u bo le selci'a be le cmavo be `BAI` cu smuni le fatne be le se smuni
+  let
+    found = model.bars[bar]
+    skipped = model.cover(bar, {Category.low..Category.high})
+  var parts: seq[string]
+  for i in found.first..min(found.last, model.words.high):
+    let selmaho = $model.words[i].gloss
+    if i in skipped or selmaho in SELMAHO_GLOSSLESS: continue
+    if selmaho == "BAI" and i > found.first and $model.words[i-1].gloss == "SE": continue
+    let meaning = toMeaning(model.words[i].spoken)
+    if meaning.isSome and meaning.get.gloss.lengthUnits > 0:
+      parts.add glossFirst(cleaned($meaning.get.gloss))
+  parts.join(" ")
+
+
+proc placeTagged(model: Model, sumti: int): string =
+  ## le cmene be le stuzi poi pa tcita pe `BAI` cu punji le sumti `sumti` ke'a to `#1256` toi
+  ##   .i le smuni be le cmavo be `BAI` cu cmene le brivla .e le stuzi to `placeModal` toi
+  ##   .i ro cmavo be `SE` poi lidne le cmavo be `BAI` cu galfi le stuzi to `CLL 9.4` toi
+  ##   .i se ki'u bo lu se pi'o lo karce li'u cu jarco le remoi stuzi be zo pilno po'u `tool`
+  ##   .i lo kunti selci'a va'o lo nu no cmavo be `BAI` cu lidne le sumti
+  let parent = model.bars[sumti].parent
+  if parent < 0 or Category(model.bars[parent].category) != Category.Tagged: return ""
+  var conversions: seq[int]
+  for i in model.bars[parent].first ..< model.bars[sumti].first:
+    let word = model.words[i]
+    if $word.gloss == "SE":
+      let position = conversion($word.spoken)
+      if position.isSome: conversions.add position.get
+      continue
+    if $word.gloss != "BAI": continue
+    let meaning = toMeaning(word.spoken)
+    if meaning.isNone: return ""
+    let modal = placeModal($meaning.get.definition)
+    if modal.isNone: return ""
+    let
+      (spoken, position) = modal.get
+      place = position.toPlace(conversions)
+    return called(LANGUAGE_SHOWN, place, spoken, namePlace(spoken, place)).get("")
+  ""
+
+
+proc meaning(model: Model, bar: int): string =
+  ## le selci'a be le linji `bar` ca lo nu no da cu se cuxna to `#1256` toi
+  ##   .i pa tanru .e pa namcu cu jarco le se dunda be `glossTanru`
+  ##   .i pa selbri cu go'i ji'a gi'e na jarco ro valsi pe `PARTS_GLOSSLESS`
+  ##   .i pa tcita cu jarco le glico selci'a be vo'a to `glossTag` toi
+  ##   .i zo pu .a zo ca .a zo ba poi tcita no sumti cu jarco le cmene be le temci to `tense` toi
+  ##   .i pa sumti pe pa tcita pe `BAI` cu jarco le cmene be le stuzi to `placeTagged` toi
+  ##   .i pa linji pe `NU` cu jarco le cmene be le klesi be vo'a to `nounAbstraction` toi
+  ##   .i pa linji pe `NOI` cu jarco le pamoi valsi be le glico selci'a mu'u `restrictive`
+  ##   .i pa linji pe `COI` cu jarco le glico selci'a be le pamoi valsi
+  ##   .i lo drata linji .e lo bridi cu jarco lo kunti selci'a
+  let
+    found = model.bars[bar]
+    first = model.words[found.first]
+    looked = toMeaning(first.spoken)
+    gloss = if looked.isSome: cleaned($looked.get.gloss) else: ""
+  case Category(found.category)
+  of Category.Number: $model.glossTanru(bar)
+  of Category.Selbri, Category.Tanru: $model.glossTanru(bar, model.cover(bar, PARTS_GLOSSLESS))
+  of Category.Tag:
+    let named = if found.first == found.last and looked.isSome:
+        tense($looked.get.definition) else: none(string)
+    if named.isSome: named.get else: model.glossTag(bar)
+  of Category.Tagged: (if $first.gloss == "FA": "" else: model.glossTag(bar))
+  of Category.Sumti: model.placeTagged(bar)
+  of Category.Abstraction: nounAbstraction($first.spoken).get("")
+  of Category.Clause: (if gloss.len > 0: strutils.splitWhitespace(gloss)[0] else: "")
+  of Category.Free: (if $first.gloss == "COI": glossFirst(gloss) else: "")
+  else: ""
+
+
+func selbriBars(model: Model, bridi: int): seq[int] =
+  ## ro linji be lo selbri pe le bridi `bridi` ta'i le porsi be le se ciska
+  ##   .i ro selbri cu panzi le bridi .a pa panzi be pa `Tail` pe le bridi
+  ##   .i pa bridi poi ponse su'o re selbri mu'u lu mi sipna gi'o citka li'u cu jarco le pamoi po'o
+  for k, other in model.bars:
+    if Category(other.category) notin {Category.Selbri, Category.Tanru}: continue
+    let parent = other.parent
+    if parent == bridi or (parent >= 0 and model.bars[parent].parent == bridi and
+        Category(model.bars[parent].category) == Category.Tail): result.add k
+
+
+func head(model: Model, selbri: int): Option[int] =
+  ## le brivla poi ponse le stuzi be le selbri `selbri`
+  ##   .i pa brivla poi pa sumti cu zvati pa stuzi be ke'a cu se cuxna
+  ##   .i ku'i pa sumti pe `places.Basis.Linked` cu cuxna no brivla
+  ##   .i ki'u bo zo be cu punji pa sumti pa stuzi be pa seltau poi na ponse le stuzi be le bridi
+  ##   .i va'o lo nu no da go'i kei le romoi brivla cu se cuxna ki'u lo nu ri tertau
+  ##   .i no brivla pe `PARTS_GLOSSLESS` cu se cuxna
+  let
+    found = model.bars[selbri]
+    skipped = model.cover(selbri, PARTS_GLOSSLESS)
+  for place in model.places:
+    if place.head in found.first..found.last and place.head notin skipped and
+        place.basis.isBridiPlace and place.basis != ord(places.Basis.Linked):
+      return some(place.head)
+  for i in countdown(min(found.last, model.words.high), found.first):
+    if i notin skipped and $model.words[i].gloss == "BRIVLA": return some(i)
+
+
+func isInner(model: Model, bridi: int): bool =
+  ## jdice lo du'u le bridi `bridi` cu pagbu pa drata linji poi na bridi to `D3 b` pe `#1256` toi
+  ##   .i pa bridi cu jufra va'o lo nu ro linji poi vasru ke'a cu ponse le klesi po'u `Bridi` .a
+  ##       `Tail` .a `Free`
+  var parent = model.bars[bridi].parent
+  while parent >= 0:
+    if Category(model.bars[parent].category) notin
+        {Category.Bridi, Category.Tail, Category.Free}: return true
+    parent = model.bars[parent].parent
+
+
+proc mood(model: Model, bridi: int): Mood =
+  ## le klesi be le jufra poi vasru le bridi `bridi` to `D3 b` pe `#1256` toi
+  ##   .i le jufra cu cfari ba le lamli'u cmavo be `I` .a `NIhO`
+  ##   .i se ki'u bo pa valsi pu le linji be le bridi mu'u zo xu cu pagbu le jufra
+  var first = model.bars[bridi].first
+  while first > 0 and $model.words[first - 1].gloss notin ["I", "NIhO"]: dec first
+  var glosses: seq[string]
+  for i in first..min(model.bars[bridi].last, model.words.high):
+    let found = toMeaning(model.words[i].spoken)
+    if found.isSome: glosses.add $found.get.gloss
+  mood(glosses)
+
+
+func kinded(kind, text: string): string =
+  ## jmina le klesi be pa jufra pu le selci'a be le bridi mu'u `claim › see › ●●○` to `#1256` toi
+  ##   .i lo kunti klesi cu sinxa pa bridi poi pagbu pa drata linji
+  if kind.len == 0: text elif text.len == 0: kind else: kind & MARK_KIND & text
+
+
+func glossed(gloss, places: string): string =
+  ## jmina le selci'a .e `MARK_PLACES` pu le stuzi mu'u `see › ●●○` to `#1256` toi
+  ##   .i lo kunti selci'a cu jmina no sinxa mu'u `●` pe zo me
+  if gloss.len == 0: places else: gloss & MARK_PLACES & places
+
+
+proc placed(model: Model, texts: var Texts, bridi: int) =
+  ## ciska le selci'a be le bridi `bridi` .e ro selbri be ri to `#1256` toi
+  ##   .i le bridi cu jarco le selci'a be le pamoi selbri .e pa sinxa ro stuzi mu'u `see › ●●○`
+  ##       to `D1 b` toi
+  ##   .i `MARK_PLACES` cu fendi le selci'a .e le sinxa
+  ##   .i pa jufra cu jmina le klesi be vo'a pu ri mu'u `claim › see › ●●○` to `D3 b` toi
+  ##   .i ro se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi ta'i le sinxa .e le namcu .e
+  ##       le cmene mu'u `see › ● x1 seer ● x2 seen thing ○ x3 conditions`
+  ##   .i se ki'u bo no sinxa cu se rapli
+  ##   .i ca lo nu no da cu se cuxna kei le bridi cu zbasu le cmene ca lo nu pixra
+  ##       to `formsRest` toi
+  let
+    kind = if model.isInner(bridi): "" else: $model.mood(bridi)
+    selbris = model.selbriBars(bridi)
+  if selbris.len == 0: texts.rest[bridi] = cstring(kind)
+  for at, selbri in selbris:
+    let
+      gloss = $texts.rest[selbri]
+      head = model.head(selbri)
+    var compact = gloss
+    if head.isSome:
+      let
+        spoken = $model.words[head.get].spoken
+        conversions = model.conversions(head.get)
+      var
+        filled: seq[int]
+        names: seq[(int, Option[int], string)]
+      for found in model.places:
+        if found.head != head.get or not found.basis.isBridiPlace: continue
+        if found.position notin filled: filled.add found.position
+        let bar = model.sumtiBar(found)
+        if bar.isSome: names.add (found.position, bar, model.nameShown(found))
+      let count = arity(spoken, conversions, filled)
+      if count > 0:
+        let whole = glossed(gloss,
+            placesSpelled(LANGUAGE_SHOWN, spoken, conversions, count, filled, filled))
+        compact = glossed(gloss, dots(count, filled))
+        texts.chosen[selbri] = cstring(whole)
+        if at == 0:
+          texts.chosen[bridi] = cstring(kinded(kind, whole))
+          texts.spellings[bridi] = some(Spelling(compact: kinded(kind, compact), kind: kind,
+              gloss: gloss, spoken: spoken, conversions: conversions, count: count,
+              filled: filled, names: names))
+    if at == 0: texts.rest[bridi] = cstring(kinded(kind, compact))
+
+
+proc glossPlaced(model: Model, bar: int): string =
+  ## le selci'a be le linji `bar` poi jarco le stuzi be pa valsi to `#1256` toi
+  ##   .i pa pagbu be pa tanru cu jarco le selci'a be vo'a po'o
+  ##   .i ki'u bo le sumti pe zo be cu jmina no selci'a mu'u `run` pe lu bajra be lo tumla li'u
+  if Category(model.bars[bar].category) == Category.Unit:
+    $model.glossTanru(bar, model.cover(bar, PARTS_GLOSSLESS))
+  else: model.meaning(bar)
+
+
+proc placedAlone(model: Model, texts: var Texts, bar, word: int, as_bridi: bool) =
+  ## le linji `bar` cu jarco ro stuzi be le valsi `word` ca lo nu ri se cuxna to `#1256` toi
+  ##   .i ri jarco le selci'a .e `MARK_PLACES` .e ro stuzi mu'u
+  ##       `friend › ● x1 friend ● x2 experiencer`
+  ##   .i lo se skicu be pa sumti pe `LE` cu zvati le pamoi stuzi to `#1256D5 b` toi
+  ##   .ija le cmene be ri cu se vimcu ca lo nu no da cu se cuxna
+  ##   .i va'o lo nu `as_bridi` jetnu kei le linji cu jarco le sinxa ca lo nu no da cu se cuxna
+  ##       mu'u `friend › ●●`
+  let
+    gloss = model.glossPlaced(bar)
+    spoken = $model.words[word].spoken
+    conversions = model.conversions(word)
+  var
+    filled: seq[int]
+    names: seq[(int, Option[int], string)]
+  for found in model.places:
+    if found.head != word: continue
+    let is_referent = found.basis == ord(places.Basis.Description)
+    if not (found.basis.isBridiPlace or is_referent): continue
+    if found.position notin filled: filled.add found.position
+    let sumti = model.sumtiBar(found)
+    if is_referent: names.add (found.position, none(int), "")
+    elif sumti.isSome: names.add (found.position, sumti, model.nameShown(found))
+  let count = arity(spoken, conversions, filled)
+  if count == 0: return
+  texts.chosen[bar] = cstring(glossed(gloss,
+      placesSpelled(LANGUAGE_SHOWN, spoken, conversions, count, filled, filled)))
+  if not as_bridi: return
+  let compact = glossed(gloss, dots(count, filled))
+  texts.rest[bar] = cstring(compact)
+  texts.spellings[bar] = some(Spelling(compact: compact, kind: "", gloss: gloss, spoken: spoken,
+      conversions: conversions, count: count, filled: filled, names: names))
+
+
+proc placedDescribed(model: Model, texts: var Texts, selbri: int) =
+  ## le selbri pe pa sumti pe `LE` cu jarco ro stuzi ca lo nu ri se cuxna to `#1256D5 b` toi
+  ##   .i le linji poi zo be cu jorne ke'a cu jarco le sinxa ca lo nu no da cu se cuxna
+  ##       to `placedLinked` toi
+  let head = model.head(selbri)
+  if head.isNone or not model.places.anyIt(it.head == head.get and
+      it.basis == ord(places.Basis.Description)): return
+  model.placedAlone(texts, selbri, head.get, as_bridi = false)
+
+
+func headsShown(model: Model): HashSet[int] =
+  ## ro valsi poi pa bridi cu jarco le stuzi be ke'a to `#1256` toi
+  ##   .i pa bridi cu jarco le stuzi be le pamoi selbri be vo'a po'o to `placed` toi
   for k, bar in model.bars:
-    if Category(bar.category) == Category.Tanru: result[k] = model.glossTanru(k)
+    if Category(bar.category) != Category.Bridi: continue
+    let selbris = model.selbriBars(k)
+    if selbris.len == 0: continue
+    let head = model.head(selbris[0])
+    if head.isSome: result.incl head.get
 
 
-proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject =
+proc placedLinked(model: Model, texts: var Texts, linked: int, shown: HashSet[int]) =
+  ## le linji pe zo be cu jarco `of` .e le selci'a be le valsi poi zo be cu jorne ke'a
+  ##     to `#1256D7 a` toi
+  ##   .i le linji poi zo be cu jorne ke'a cu simsa pa bridi va'o lo nu `shown` na vasru le valsi
+  ##   .i va'o lo nu zo be cu punji no sumti pa stuzi mu'u lu be ca lo prulamdei li'u kei le valsi
+  ##       cu du le ralju be le linji
+  ##   .i le pamoi stuzi be pa seltau cu kunti ki'u lo nu no sumti .e no javni cu punji da ri
+  let
+    owner = model.bars[linked].parent
+    span = model.bars[linked]
+  if owner < 0: return
+  var word = -1
+  for place in model.places:
+    if place.basis == ord(places.Basis.Linked) and place.first >= span.first and
+        place.last <= span.last:
+      word = place.head
+      break
+  if word < 0:
+    let head = model.head(owner)
+    if head.isSome: word = head.get
+  let gloss = model.glossPlaced(owner)
+  if gloss.len > 0: texts.rest[linked] = cstring("of " & gloss)
+  if word >= 0 and word notin shown: model.placedAlone(texts, owner, word, as_bridi = true)
+
+
+proc labelNames(model: Model): Texts =
+  ## le selci'a be ro linji poi le se ciska cu jarco ke'a to `#1256` toi
+  ##   .i ro sumti .e ro tcita pe `FA` cu ponse le se dunda be `placeNames`
+  ##   .i va'o lo nu `IS_MEANING` jetnu kei ro drata linji cu ponse le se dunda be `meaning`
+  ##   .i ba bo ro bridi .e ro selbri cu ponse le se dunda be `placed`
+  ##   .i ba bo ro linji pe zo be .e ro selbri pe pa sumti cu ponse le se dunda be `placedLinked`
+  ##       .a `placedDescribed`
+  ##   .i pa linji poi ponse lo kunti selci'a cu jarco le klesi be vo'a
+  let count = model.bars.len
+  result = Texts(rest: model.placeNames, chosen: newSeqWith(count, cstring("")),
+      spellings: newSeq[Option[Spelling]](count))
+  if not IS_MEANING: return
+  for k in 0..<count:
+    if result.rest[k].lengthUnits == 0: result.rest[k] = cstring(model.meaning(k))
+  for k, bar in model.bars:
+    if Category(bar.category) == Category.Bridi: model.placed(result, k)
+  let shown = model.headsShown
+  for k, bar in model.bars:
+    case Category(bar.category)
+    of Category.Linked: model.placedLinked(result, k, shown)
+    of Category.Selbri, Category.Tanru: model.placedDescribed(result, k)
+    else: discard
+
+
+proc columns(model: Model, chains: seq[seq[int]], texts: Texts): JsObject =
   ## pixra ro valsi ta'i pa stuzi be lo selci'a be'o .e lo cmene be le selma'o .e lo linji
   ##   .i ro lerfu pe le selci'a cu zvati pa stuzi pe le papri
   let
@@ -859,8 +1208,9 @@ proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject
         let piece = spanned("i", cstring(marks))
         piece.styled("--k", HUE_CATEGORY[category])
         piece.attribute("data-b", cstring($k))
-        piece.attribute("data-n", if names[k].lengthUnits > 0: names[k]
+        piece.attribute("data-n", if texts.rest[k].lengthUnits > 0: texts.rest[k]
             else: cstring(LESSON_KIND[category].lojban))
+        if texts.chosen[k].lengthUnits > 0: piece.attribute("data-f", texts.chosen[k])
         cell_word.append piece
         if bar.last > i and row < next.len and next[row] == k:
           let joint = spanned("i", CLASS_MARK[category])
@@ -1538,6 +1888,35 @@ proc lettered(name: JsObject, text: cstring, limit: float) =
   for k in keep ..< letters.len - 1: letters[k].removed
 
 
+proc shown(label: Label): string =
+  ## ro lerfu poi le cmene `label` cu jarco ke'a to `lettered` toi
+  for letter in label.el.queryAll("span[data-c]"): result.add $letter.attributeOf("data-c")
+
+
+proc formsRest(view: View, bridi: int): seq[string] =
+  ## ro cmene poi le bridi `bridi` cu troci ke'a ca lo nu no da cu se cuxna to `#1256` toi
+  ##   .i pa culno stuzi cu ponse le namcu .e le cmene va'o lo nu no linji be pa sumti cu jarco
+  ##       le mulno cmene be ri
+  ##   .i ki'u bo le linji be le sumti cu katna le cmene
+  ##   .ija no linji cu jarco ri
+  ##   .i le remoi cmene cu vimcu le cmene be ro culno stuzi
+  ##   .i no cmene cu du le cmene po'u `Spelling.compact`
+  ##   .i ro linji be lo sumti cu pamoi se cmene ki'u lo nu `named` cu cmene ro ni gapru ta'i le
+  ##       porsi
+  ##   .i no batke cu mipri le cmene be lo sumti po'o
+  ##   .i va'o lo nu pa batke ba go'i kei ri sarcu lo nu le cmene be ri na jmive
+  let spelling = view.spellings[bridi].get
+  var kept = spelling.filled
+  for (position, bar, name) in spelling.names:
+    if name.len == 0 or (bar.isSome and view.labels.anyIt(it.is_alive and
+        it.key.find($bar.get & ":") == 0 and it.shown.find(name) >= 0)):
+      kept.keepItIf(it != position)
+  for places in [kept, newSeq[int]()]:
+    let form = kinded(spelling.kind, glossed(spelling.gloss, placesSpelled(LANGUAGE_SHOWN,
+        spelling.spoken, spelling.conversions, spelling.count, spelling.filled, places)))
+    if form notin result and form != spelling.compact: result.add form
+
+
 proc named(view: View, key: Option[Key], is_instant = false) =
   ## cmene ro linji poi le cuxna cu vasru ke'a gi'e vimcu ro drata cmene
   ##   .i lo cmene poi vimcu cu pamoi muvdu
@@ -1579,6 +1958,9 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     if lut_line_by_bar[fill.bar] < 0 or fill.width > lut_width_by_bar[fill.bar] + 0.5:
       (lut_line_by_bar[fill.bar], lut_width_by_bar[fill.bar]) = (fill.line, fill.width)
   for label in view.labels: label.is_alive = false
+  # ro ni gapru cu se cmene ta'i le porsi be le ni gapru
+  #   .i se ki'u bo ro sumti cu se cmene pu le bridi poi vasru ke'a to `formsRest` toi
+  groups.sort(proc(a, b: seq[Fill]): int = cmp(a[0].row, b[0].row))
   for list in groups.mitems:
     for a in 0 ..< list.len:
       for b in a + 1 ..< list.len:
@@ -1589,7 +1971,7 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     # ro drata pagbu be pa linji poi se cmene cu ponse `MARK_MORE` to `#1186` toi
     #   .i pa cmene cu se katna pu le fanmo be le se ciska po'o to `#1186` toi
     let marked = list.filterIt(it.bar in bars)
-    for fill in marked:
+    for at, fill in marked:
       let is_new = runs.len == 0 or runs[^1][1] - GAP + LABELS_APART <= fill.left
       if is_new: runs.add (fill.left, fill.left)
       let
@@ -1606,10 +1988,37 @@ proc named(view: View, key: Option[Key], is_instant = false) =
       label.is_alive = true
       label.el.styled("left", cstring($(start - fill.left) & "px"))
       let
-        text = if fill.line == lut_line_by_bar[fill.bar]: fill.host.attributeOf("data-n")
-          else: cstring(MARK_MORE)
-        limit = if fill.bar in whole: Inf else: edge
-      label.el.lettered(text, limit)
+        is_line = fill.line == lut_line_by_bar[fill.bar]
+        is_whole = fill.bar in whole
+        text = if not is_line: cstring(MARK_MORE)
+          elif is_whole and fill.host.hasAttribute("data-f"): fill.host.attributeOf("data-f")
+          else: fill.host.attributeOf("data-n")
+        limit = if is_whole: Inf else: edge
+      # pa bridi cu jarco le pamoi cmene be `formsRest` poi mapti le linji be vo'a to `#1256` toi
+      #   .i pa cmene cu mapti va'o lo nu ri fanmo pu le fanmo be le linji .e le se ciska
+      #   .i ji'a ri jbini le bavla'i cmene lo ni zmadu `LABELS_APART`
+      #   .i va'o lo nu no da mapti kei le bridi cu jarco `data-n`
+      #   .i `data-x` pe ro pagbu be le linji cu liste le cmene mu'i le cipra
+      #   .i le papri cu ciska ri va'o lo nu pa samtci cu jitro le papri po'o to `VII.4` toi
+      #   .i ca ro nu le papri cu pilno `named` kei ro bridi cu troci su'e ci cmene
+      #   .i ro nu troci cu zbasu pa cnino selci'a gi'e tcidu pa `rect`
+      #   .i le temci cu na se merli to `VII.2` toi
+      var found_fitted = false
+      if is_line and not is_whole and view.spellings[fill.bar].isSome:
+        let
+          next = if at + 1 < marked.len: marked[at + 1].left else: Inf
+          forms = view.formsRest(fill.bar)
+        if IS_DRIVEN:
+          for piece in view.box.queryAll(cstring("i[data-b=\"" & $fill.bar & "\"]")):
+            piece.attribute("data-x", cstring(forms.join("\n")))
+        for form in forms:
+          label.el.lettered(cstring(form), Inf)
+          let right = label.el.rect.right.to(float)
+          if right <= min(edge, fill.left + fill.width) + 0.5 and
+              right + LABELS_APART <= next + 0.5:
+            found_fitted = true
+            break
+      if not found_fitted: label.el.lettered(text, limit)
       runs[^1][1] = label.el.rect.right.to(float) + GAP
     for fill in list:
       fill.target = 0
@@ -1793,9 +2202,10 @@ proc viewed(host: JsObject, model: Model): View =
   ## pixra le se tcidu ne'i `host` gi'e jitro lo nu le prenu cu cuxna
   let
     (chains, kids) = model.chained
-    labels = model.labelNames
-    view = View(box: columns(model, chains, labels), model: model, chains: chains, kids: kids)
-  for bar, label in labels:
+    texts = model.labelNames
+    view = View(box: columns(model, chains, texts), model: model, chains: chains, kids: kids,
+        spellings: texts.spellings)
+  for bar, label in texts.rest:
     if label.lengthUnits > 0: view.always.add bar
   host.replaced view.box
   view.box.listened("pointerover", proc(event: JsObject) =

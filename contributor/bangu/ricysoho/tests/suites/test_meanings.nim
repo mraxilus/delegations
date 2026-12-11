@@ -10,11 +10,13 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, sequtils, strutils, tables, unittest]
+import std/[algorithm, options, os, sequtils, strutils, tables, unittest]
 
 import ../../src/browser/lessons
-import ../../src/ricysoho/layers
+from ../../src/browser/editor import placeModal, tense
+import ../../src/ricysoho/[layers, selmaho]
 import ../../src/ricysoho/lists/[cmavo, gismu]
+from ../../src/ricysoho/names import namePlace
 import ../../tools/[lists, meanings]
 
 
@@ -36,6 +38,12 @@ const  # lo klani .e lo mupli smuni
     ## lo klani be lo valsi be le jvoste poi selpu'i ku'o poi ponse no glico valsi
   TEXT_FREE = "Stands outside the bridi. It calls someone, or adds a remark, an aside or a number."
     ## le glico selci'a pe lo linji pe `free` to `D1 a` pe `#1101` toi
+  COUNT_BAI = 65  ## lo klani be lo cmavo be `BAI` ne'i `cmavo.txt`
+  COUNT_BAI_NAMED = 63
+    ## lo klani be lo cmavo be `BAI` poi le smuni be ke'a cu cmene pa stuzi poi ponse pa cmene
+    ##   .i zo do'e cu cmene no brivla
+    ##   .i zo tai cu cmene lu tamsmi li'u noi lujvo gi'e ponse no cmene pe `names.nim`
+  MODALS_PLACELESS = ["do'e"]  ## lo cmavo be `BAI` poi le smuni be ke'a cu cmene no stuzi
   KINDS_OWN_RULED = ["zifre"]
     ## lo jbocme poi le liste cu vasru ke'a
     ##   .i ku'i le klesi cu pilno lo selci'a pe le papri to `D1 a` pe `#1101` toi
@@ -193,6 +201,29 @@ suite "Internal: Meanings of the wordlists":
           check lesson.lojban notin found or lesson.lojban in KINDS_OWN_RULED
           check lesson.english.len > 0 and lesson.text.len > 0
         of Basis.Marker: check lesson.english.len > 0
+
+
+  test "only pu, ca and ba name a tense, and each BAI but do'e names a place of a brivla":
+    if not isInstalled("cmavo.txt", DIGEST_CMAVO):
+      # `lojban-common` na zvati gi'a na ponse lo liste poi mapti le stosni
+      skip()
+    else:
+      let found = toMeanings("header\n", readSource("cmavo.txt").text, "")
+      var tenses: seq[(string, string)]
+      for word, meaning in found:
+        let named = tense(meaning.definition)
+        if named.isSome: tenses.add (word, named.get)
+      check tenses.sorted == @[("ba", "future"), ("ca", "present"), ("pu", "past")]
+      var (modals, named) = (0, 0)
+      for entry in LIST_CMAVO:
+        if entry.selmaho != Selmaho.Bai: continue
+        let place = placeModal(found.getOrDefault(entry.word).definition)
+        checkpoint entry.word
+        check place.isSome == (entry.word notin MODALS_PLACELESS)
+        inc modals
+        if place.isSome and namePlace(place.get[0], place.get[1]).isSome: inc named
+      check modals == COUNT_BAI
+      check named == COUNT_BAI_NAMED
 
 
   test "each lujvo of installed list takes gloss from field after its parts, or none":
