@@ -481,9 +481,7 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
   ##     swan crosses three times and alternation puts two of those on
   ##     one connection (rule 31), while frame has none at all, and
   ##     markup has to say same number of things either way.
-  var runs = @[0.0]
-  for i in 0..<points.high:
-    runs.add runs[^1] + distance(points[i], points[i+1])
+  let runs = alongPoints(points)
   # Where along this half each break falls, in order, so pattern reads
   # from one end to other.  Gap is centred on crossing and
   # clipped to this half's own ends, which is what lets it cross join

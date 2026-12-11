@@ -298,13 +298,19 @@ func trimEnd(points: seq[Point], centre: Point, reach: float): seq[Point] =
   @[points[^1]]
 
 
+func alongPoints*(points: seq[Point]): seq[float] =
+  ## Measure how far along reach each of its points sits.
+  result = @[0.0]
+  for i in 0..<points.high:
+    result.add result[^1] + distance(points[i], points[i+1])
+
+
 func resample*(points: seq[Point], count: int): seq[Point] =
   ## Say same path as `count` evenly spaced points -- one shape for every
   ##   frame of animation, so route can morph instead of jumping.
-  var cumulative = @[0.0]
-  for i in 0..<points.high:
-    cumulative.add cumulative[^1] + distance(points[i], points[i+1])
-  let total = if cumulative[^1] > 0: cumulative[^1] else: 1.0
+  let
+    cumulative = alongPoints(points)
+    total = if cumulative[^1] > 0: cumulative[^1] else: 1.0
   var j = 0
   for k in 0..<count:
     let target = total * float(k) / float(count - 1)
@@ -422,15 +428,12 @@ func alongAt*(points: seq[Point], q: Point): float =
   ##     passes near same place twice, so nearness alone cannot say
   ##     where on line something is -- which is exactly what snaking
   ##     reach does (rule 31).
-  var
-    along = 0.0
-    nearest = (distance: Inf, at: 0.0)
+  let along = alongPoints(points)
+  var nearest = (distance: Inf, at: 0.0)
   for i, point in points:
     let d = distance(point, q)
     if d < nearest.distance:
-      nearest = (d, along)
-    if i < points.high:
-      along += distance(point, points[i+1])
+      nearest = (d, along[i])
   nearest.at
 
 
@@ -948,13 +951,6 @@ func gapFor*(at, span, wide: float): tuple[opens, shuts: float] =
   if 2 * half < LINK_WIDTH:
     return (at, at)
   (at - half, at + half)
-
-
-func alongPoints(points: seq[Point]): seq[float] =
-  ## Measure how far along reach each of its points sits.
-  result = @[0.0]
-  for i in 0..<points.high:
-    result.add result[^1] + distance(points[i], points[i+1])
 
 
 func atAlong(points: seq[Point], along: seq[float], want: float): Point =
