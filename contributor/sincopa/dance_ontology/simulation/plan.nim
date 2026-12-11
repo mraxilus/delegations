@@ -186,6 +186,10 @@ func axesChest(plan: Plan, who: Body, wind: Turns, is_away: bool, turner: Body):
     fore: (cos(facing), sin(facing), 0.0),
   )
 
+func turnCollar(plan: Plan, who: Body, arm: Arm): Matrix =
+  ## Get collarbone's turn about chest's up, in body's frame: its swing fore.
+  aboutUp(side(arm) * plan[indexArm(who, arm, FreedomArm.CollarFore)])
+
 func isReckoned(first: Option[LinkArm], link: LinkArm): bool {.inline.} =
   ## Decide whether placing from link `first` on reckons `link` again; none reckons no link.
   first.isSome and first.get <= link
@@ -212,7 +216,7 @@ func placeArm(
   let
     neck = halfBreadth(rig, Part.Neck)
     handedness = side(arm)
-    root: Vector = (float(handedness * neck), 0.0, float(rig.top[Part.Torso]))
+    root = rootCollar(rig, arm)
   result = held
   if isReckoned(first, LinkArm.Girdle):
     let
@@ -224,7 +228,7 @@ func placeArm(
       protract = plan[indexArm(who, arm, FreedomArm.CollarFore)]
       elevate = plan[indexArm(who, arm, FreedomArm.CollarUp)]
     result.turns[LinkArm.Girdle] =
-      times(aboutUp(handedness * protract), aboutFore(-handedness * elevate))
+      times(turnCollar(plan, who, arm), aboutFore(-handedness * elevate))
     result.joints.shoulder = root + apply(result.turns[LinkArm.Girdle], reach)
     result.protract = Radians(protract)
     result.elevate = Radians(elevate)
@@ -1362,50 +1366,29 @@ func placings*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.T
     tuple[chests: array[Body, Stance], arms: array[Body, array[Arm, ArmPlacing]]] =
   ## Find where every body of couple stands at this plan, as engine places bodies: what
   ##   `rigid.placeBodies` is handed so couple start where plan starts.
-  let neck = halfBreadth(rig, Part.Neck)
+  ##   Each arm is placed as cost places it (`placeArm`), so engine stands what plan weighed.
   const trunk_axes: Matrix = [[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]
     ## Hold trunk's and girdle's own axes in body's terms: right, up, back (`rigid.standing`).
   for who in Body:
     let
-      facing = facingChest(plan, who, wind, is_away, turner)
-      origin: Vector =
-        (if who == Body.One: (0.0, 0.0, 0.0) else: (plan[INDEX_SIDEWAYS], plan[INDEX_APART], 0.0))
-      right: Vector = (sin(facing), -cos(facing), 0.0)
-      fore: Vector = (cos(facing), sin(facing), 0.0)
-      world: Matrix = [[right.x, fore.x, 0.0], [right.y, fore.y, 0.0], [0.0, 0.0, 1.0]]
-    result.chests[who] = Stance(centre: (origin.x, origin.y), facing: facing)
-    func toWorld(p: Vector): Vector = origin + right * p.x + fore * p.y + (0.0, 0.0, p.z)
-      ## Carry point from body's own frame into world.
+      axes = axesChest(plan, who, wind, is_away, turner)
+      world: Matrix =
+        [[axes.right.x, axes.fore.x, 0.0], [axes.right.y, axes.fore.y, 0.0], [0.0, 0.0, 1.0]]
+    result.chests[who] = Stance(
+      centre: (axes.origin.x, axes.origin.y),
+      facing: facingChest(plan, who, wind, is_away, turner),
+    )
     for arm in Arm:
-      let
-        handedness = side(arm)
-        root: Vector = (float(handedness * neck), 0.0, float(rig.top[Part.Torso]))
-        reach: Vector = (
-          float(handedness * (rig.shoulder_out - neck)),
-          0.0,
-          float(rig.shoulder_up - rig.top[Part.Torso]),
-        )
-        collar = aboutUp(handedness * plan[indexArm(who, arm, FreedomArm.CollarFore)])
-        girdle =
-          times(collar, aboutFore(-handedness * plan[indexArm(who, arm, FreedomArm.CollarUp)]))
-        shoulder = root + apply(girdle, reach)
-        upper = times(
-          girdle,
-          times(turnAbout(turnVector(plan, who, arm, FREEDOMS_SHOULDER)), MATRIX_REST),
-        )
-        elbow = shoulder + column(upper, 2) * rig.upper
-        forearm = times(upper, aboutRight(plan[indexArm(who, arm, FreedomArm.Elbow)]))
-        wrist = elbow + column(forearm, 2) * rig.fore
-        hand = times(forearm, wristTurn(plan, who, arm))
+      let placed = placeArm(rig, plan, who, arm, axes)
       result.arms[who][arm] = ArmPlacing(
-        root: root.toWorld,
-        shoulder: shoulder.toWorld,
-        elbow: elbow.toWorld,
-        wrist: wrist.toWorld,
-        collar: times(world, times(collar, trunk_axes)),
-        girdle: times(world, times(girdle, trunk_axes)),
-        upper: times(world, upper),
-        fore: times(world, forearm),
-        palm: times(world, hand),
-        depth: Metres(plan[indexDepth(who, arm)]),
+        root: axes.toWorld(rootCollar(rig, arm)),
+        shoulder: placed.shoulder,
+        elbow: placed.elbow,
+        wrist: placed.wrist,
+        collar: times(world, times(turnCollar(plan, who, arm), trunk_axes)),
+        girdle: times(world, times(placed.turns[LinkArm.Girdle], trunk_axes)),
+        upper: times(world, placed.turns[LinkArm.Upper]),
+        fore: times(world, placed.turns[LinkArm.Fore]),
+        palm: times(world, placed.turns[LinkArm.Palm]),
+        depth: placed.depth,
       )

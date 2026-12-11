@@ -71,6 +71,10 @@ func side*(arm: Arm): float = (if arm == Arm.Right: 1.0 else: -1.0)
 func armOther*(arm: Arm): Arm = (if arm == Arm.Left: Arm.Right else: Arm.Left)
   ## Get arm on other side of same body: one that mirror makes of this one.
 
+func rootCollar*(rig: Rig, arm: Arm): Vector =
+  ## Locate collarbone's inner end in body's own terms: at neck's side, on torso's top.
+  (float(side(arm) * halfBreadth(rig, Part.Neck)), 0.0, float(rig.top[Part.Torso]))
+
 func shoulder*(rig: Rig, stance: Stance, arm: Arm): Vector =
   ## Locate joint's centre in world.
   toWorld(stance.toAxes, (float(side(arm) * rig.shoulder_out), 0.0, float(rig.shoulder_up)))

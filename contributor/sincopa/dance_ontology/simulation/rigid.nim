@@ -725,9 +725,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   #   and is not drawn: it is there to give body mass.
   let
     # Collarbone's inner end in body's own terms, and shoulder joint from it.
-    root: Vector = (float(side(arm) * halfBreadth(couple.rig, Part.Neck)),
-                    0.0,
-                    float(couple.rig.top[Part.Torso]))
+    root = rootCollar(couple.rig, arm)
     inner: Vector = (
       float(side(arm) * (halfBreadth(couple.rig, Part.Neck) - couple.rig.shoulder_out)),
       0.0,
