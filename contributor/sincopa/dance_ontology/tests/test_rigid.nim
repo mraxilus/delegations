@@ -1348,8 +1348,14 @@ var STILLS_POSED: seq[Posed]  ## Hold corpus of stills, stood once.
 func named(strain: Strain): string =
   ## Name joint strain sits at, as echo writes it: which joint, whose, and on which arm.
   if strain.at.isNone: return "no joint"
-  let at = strain.at.get
-  at.what & " " & $at.who & (if at.arm.isSome: " " & $at.arm.get else: "")
+  let
+    at = strain.at.get
+    joint =
+      case at.joint.kind
+      of KindJoint.Freedom: toLowerAscii($at.joint.dof)
+      of KindJoint.Girdle: "collar " & $at.joint.collar
+      of KindJoint.Waist: "waist"
+  joint & " " & $at.who & (if at.arm.isSome: " " & $at.arm.get else: "")
 
 proc poses(): seq[Posed] =
   ## Stand every still of corpus live at its kept answer, once: strain for one
