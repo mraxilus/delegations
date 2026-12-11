@@ -24,6 +24,8 @@ import ./[body, geometry, pose, route, style, terms]
 const
   WIDE = 160.0  ## Set bounds picture with captions needs.
   SIZE = 116.0  ## Set bounds picture needs without captions.
+  ROOM_CAPTION = 20.0  ## Leave room caption's words take past point they are set at.
+  ROOM_RING = 4.0  ## Leave room past orbit ring for its dashed stroke.
 
 type Twists* = array[Arm, Turns]
   ## Define how far each connection has wound, in turns: what reach swings
@@ -354,12 +356,12 @@ func renderParts*(
 func extent*(pose: Pose, has_captions = true): float =
   ## Measure how far this pose reaches from origin, ring and captions
   ##   included.
-  let edge = if has_captions: CAPTION_RADIUS + 20 else: BODY_RADIUS + HAND_RADIUS + 2
+  let edge = if has_captions: CAPTION_RADIUS + ROOM_CAPTION else: REACH_HAND
   for who in Dancer:
     result = max(result, hypot(pose.place[who].x, pose.place[who].y) + edge)
   if pose.ring.isSome:
     let (centre, radius) = pose.ring.get
-    result = max(result, hypot(centre.x, centre.y) + radius + 4)
+    result = max(result, hypot(centre.x, centre.y) + radius + ROOM_RING)
 
 
 func view*(half: float): string =

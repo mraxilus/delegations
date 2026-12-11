@@ -45,7 +45,9 @@ const
   RIM_STEP* = 3'deg  ## Set angle between samples when route walks rim.
   ARM_REST* = 90'deg  ## Place resting hand one quarter of rim from front.
   HAND_RADIUS* = 6.0  ## Set hand mark's radius, or half its side.
-  CAPTION_RADIUS* = BODY_RADIUS + HAND_RADIUS + 2  ## Place caption just past hand that it names.
+  REACH_HAND* = BODY_RADIUS + HAND_RADIUS + 2
+    ## Measure how far hand mark reaches from centre of its body, with two of room past it.
+  CAPTION_RADIUS* = REACH_HAND  ## Place caption just past hand that it names.
   FREE_FADE = 0.5  ## Set how far hand nobody holds fades, keeping its hue.
 
 const SLOT_OFFSET = 44'deg
