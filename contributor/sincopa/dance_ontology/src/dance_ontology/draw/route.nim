@@ -834,9 +834,11 @@ func clearedReach*(a, b: Point; marks: seq[Mark]): seq[Point] =
   result = letGo(a, b, marks, Release.Straight)
   var least = readingCost(result)
   for release in Release.Across..Release.high:
-    let tried = letGo(a, b, marks, release)
-    if readingCost(tried) < least:
-      least = readingCost(tried)
+    let
+      tried = letGo(a, b, marks, release)
+      cost = readingCost(tried)
+    if cost < least:
+      least = cost
       result = tried
 
 
