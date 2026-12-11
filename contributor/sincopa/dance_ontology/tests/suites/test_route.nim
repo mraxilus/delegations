@@ -22,7 +22,7 @@ const
   SAMPLES_LENGTH = 1000  ## Count pairs of lengths law of metres reckons with, seeded.
   SAMPLES_TURNING = 200  ## Count turnings law of `continuous` draws, seeded.
   STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
-  POINT_COUNT = 33  ## Count points in it, which is `ROUTE_COUNT`.
+  POINT_COUNT = 33  ## Count points in it, which is `COUNT_ROUTE`.
 
 let
   LINE_SAMPLED = (0..<POINT_COUNT).mapIt((x: float(it) * STEP, y: 0.0))
@@ -77,7 +77,7 @@ suite "Internal: Reach breaks":
 
 
   test "a break falls where the lines cross":
-    # Crossing within `SEEN_RUN + LINK_WIDTH / 2` (5.1) of either hand gets no
+    # Crossing within `SEEN_RUN + WIDTH_LINK / 2` (5.1) of either hand gets no
     # break (`gapFor`); every other one is covered.  `BREAK / 2` skips that and more.
     let span = float(POINT_COUNT - 1) * STEP
     for i in 0..<POINT_COUNT:
@@ -139,7 +139,7 @@ suite "Internal: Crossings found":
   test "crossings close together are still separate crossings":
     # Crossing is where two reaches swap which side of one another they lie,
     # so how many there are is how many times that happens -- and every one
-    # of them earns break, whatever its spacing.  Reach held as `ROUTE_COUNT`
+    # of them earns break, whatever its spacing.  Reach held as `COUNT_ROUTE`
     # points doubles back inside handful of them, which puts two crossings
     # within stroke of each other; picture merging them states one
     # over-under where there are two, which is opposite of what rule 14 asks.
@@ -332,12 +332,12 @@ suite "Internal: Lengths of the drawing":
     #   with what drawing measures, and reach of nought length takes distance to its one point.
     #   Each length stands half or twice tolerance off bound, since rounding decides length on it.
     let
-      edge = TOLERANCE_ABS * BODY_RADIUS
+      edge = TOLERANCE_ABS * RADIUS_BODY
       (inside, outside) = (0.5 * edge, 2 * edge)
       (p, q) = ((x: 3.0, y: 4.0), (x: 0.0, y: 0.0))
-    check isNought(inside, BODY_RADIUS) and isNought(-inside, BODY_RADIUS)
-    check not isNought(outside, BODY_RADIUS)
-    check isNoughtSquare(inside^2, BODY_RADIUS^2) and not isNoughtSquare(outside^2, BODY_RADIUS^2)
+    check isNought(inside, RADIUS_BODY) and isNought(-inside, RADIUS_BODY)
+    check not isNought(outside, RADIUS_BODY)
+    check isNoughtSquare(inside^2, RADIUS_BODY^2) and not isNoughtSquare(outside^2, RADIUS_BODY^2)
     check nearestOn(@[p, p], q) =~ 5.0
 
 
@@ -347,7 +347,7 @@ suite "Internal: Crest of a reach":
     # Hold rule 24's reading through `crestReach`: offset that rounding could give, or chord of no
     #   length, is no crest.  Each offset stands half or twice tolerance of one body off bound.
     let
-      edge = TOLERANCE_ABS * BODY_RADIUS
+      edge = TOLERANCE_ABS * RADIUS_BODY
       crest = crestReach(@[(x: 0.0, y: 0.0), (x: 10.0, y: 30.0), (x: 40.0, y: 0.0)])
     check crest.isSome and crest.get.at =~ 0.25 and crest.get.offset =~ 30.0
     check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 0.5 * edge), (x: 40.0, y: 0.0)]).isNone

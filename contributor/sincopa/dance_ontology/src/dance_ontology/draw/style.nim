@@ -35,13 +35,13 @@ const
     ## Hold deep shade of each side's hue: lead's.
 
 const
-  LINK_WIDTH* = 3.4  ## Set connection's stroke width.
-  SEEN_RUN* = LINK_WIDTH  ## Set least piece of connection that reads as line.
+  WIDTH_LINK* = 3.4  ## Set connection's stroke width.
+  SEEN_RUN* = WIDTH_LINK  ## Set least piece of connection that reads as line.
     ##   Stroke is drawn with round cap, so piece of no length at all is
     ##     still drawn -- as disc as wide as line.  Piece shorter than line
     ##     is wide reads as dot rather than as line, and dot sitting in
     ##     middle of break reads as connection coming through it.
-  CAP* = LINK_WIDTH / 2  ## Measure how far round cap reaches past endpoint.
+  CAP* = WIDTH_LINK / 2  ## Measure how far round cap reaches past endpoint.
   LONG_ENOUGH* = 999  ## Set dash longer than any line or reach on any page, for stretch after gap.
 
 

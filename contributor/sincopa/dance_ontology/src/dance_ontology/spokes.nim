@@ -38,7 +38,7 @@ import ./draw/[geometry, style]
 const
   CENTRE_X = 330
   CENTRE_Y = 268
-  NODE_WIDTH = 112
+  WIDTH_NODE = 112
     ## Set width every frame in drawing is drawn at, one held included.
     ##   One size for all of them, because frame chosen stays on
     ##     screen across moment drawing is replaced: drawn at two
@@ -46,7 +46,7 @@ const
     ##     node's plate and its name do not scale with its width, so two
     ##     would never quite line up.  Which frame is held is said by
     ##     mark around it instead of by its size.
-  SPOKE_RADIUS = 240  ## Set length of lone spoke; crowded one reaches further.
+  RADIUS_SPOKE = 240  ## Set length of lone spoke; crowded one reaches further.
   SPOKE_STEP = 40'deg  ## Set angle between two spokes of same kind.
   REACH_CROWDED = 30  ## Set how much further fan reaches for each spoke it holds past first.
   LABEL_SIZE* = 11  ## Set size name is drawn at, in drawing's own units.
@@ -90,7 +90,7 @@ const
   GROW_TIME* = 170'ms  ## Set time of growing one branch, or one leaf once its branch has arrived.
 
 
-const CLOSE_TEMPO* = Tempo(
+const TEMPO_CLOSE* = Tempo(
   ## Hold how long this drawing takes to say move.
   ##   It has most to do of any of them: ways not taken have to be
   ##     out of way before mark can move, and ways out of
@@ -98,13 +98,13 @@ const CLOSE_TEMPO* = Tempo(
   ##     late and drawing is still working long after it has arrived.
   pass_at: FOLD_SPREAD + FOLD_LAG + FOLD_BRANCH,
   pass: 200'ms,
-  settle: SHRINK_TIME + CENTRE_TIME + SEAM_MARGIN,
+  settle: SHRINK_TIME + CENTRE_TIME + MARGIN_SEAM,
   grown: GROW_DELAY + GROW_SPREAD + LEAF_DELAY + GROW_TIME,
 )
 
 
 const
-  SHRINK_AT* = CLOSE_TEMPO.pass_at + CLOSE_TEMPO.pass
+  SHRINK_AT* = TEMPO_CLOSE.pass_at + TEMPO_CLOSE.pass
     ## Compute when frame left behind starts to go, which is once mark has left.
   CENTRE_AT* = SHRINK_AT + SHRINK_TIME
     ## Compute when drawing starts recentring on one frame left in it.
@@ -122,9 +122,9 @@ type
     turn*: int  ## Hold its place in order ways grow and fold.
 
 
-func closeStyle*(): string =
+func styleClose*(): string =
   ## Write this drawing's own times onto it, beside ones every drawing has.
-  passStyle(CLOSE_TEMPO) & "; --fold-spread: " & $FOLD_SPREAD &
+  stylePass(TEMPO_CLOSE) & "; --fold-spread: " & $FOLD_SPREAD &
       "ms; --fold-lag: " & $FOLD_LAG & "ms; --fold-leaf: " & $FOLD_LEAF &
       "ms; --fold-branch: " & $FOLD_BRANCH & "ms; --shrink-at: " & $SHRINK_AT &
       "ms; --shrink: " & $SHRINK_TIME & "ms; --centre-at: " & $CENTRE_AT &
@@ -148,7 +148,7 @@ func fanned(spokes: seq[Spoke], base: Degrees): seq[Spoke] =
   for index, spoke in spokes:
     var placed = spoke
     placed.angle = base + (float(index) - float(spokes.len - 1) / 2) * SPOKE_STEP
-    placed.radius = SPOKE_RADIUS + (spokes.len - 1) * REACH_CROWDED
+    placed.radius = RADIUS_SPOKE + (spokes.len - 1) * REACH_CROWDED
     result.add placed
 
 
@@ -175,13 +175,13 @@ func spokesFrame*(here: Frame): seq[Spoke] =
     if compounded.isNone:
       continue
     # Compound move has arm going out and different one coming back: arm
-    # that ends up holding, for `place`, or on top, for `cut` (`compoundSide`).
+    # that ends up holding, for `place`, or on top, for `cut` (`sideCompound`).
     # Drawing is inked in both: one arm for line that only ever means one.
     named.add Spoke(
       to: target,
-      side: compoundSide(here, target).get,
-      back: compoundSide(target, here),
-      lines: @[compoundName(here, target), "two moves"],
+      side: sideCompound(here, target).get,
+      back: sideCompound(target, here),
+      lines: @[nameCompound(here, target), "two moves"],
       is_compound: true,
     )
   result.add fanned(named, ASIDE)
@@ -199,14 +199,14 @@ func endSpoke*(spoke: Spoke): (int, int) =
 func labelAt*(spoke: Spoke): (int, int) =
   ## Get where name of spoke sits, under frame it arrives in.
   let (x, y) = endSpoke(spoke)
-  (x, y + frameHeight(NODE_WIDTH) div 2 + LABEL_DROP +
+  (x, y + heightFrame(WIDTH_NODE) div 2 + LABEL_DROP +
     plateSpan(spoke.lines)[1] div 2)
 
 
 
 #[ Ink ]#
 
-# Arm inks come from `map.armColour`, quiet ink from `draw/style`, and label plates from
+# Arm inks come from `map.colourArm`, quiet ink from `draw/style`, and label plates from
 # `map.stack`, which this drawing shares rather than repeats: two views
 # draw one ontology and reader moves between them, so line that changed
 # hue on way, or name that changed its plate, would be saying
@@ -239,11 +239,11 @@ func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
   const pad = 14
   # Frame's name is often wider than frame it names, and name is part of
   # drawing: bounds measured to pictures alone would cut words off.
-  let plate = reachPlate(NODE_WIDTH)
+  let plate = reachPlate(WIDTH_NODE)
   var
     left = CENTRE_X - max(plate.across, textHalf(@[here.describe]))
     right = CENTRE_X + max(plate.across, textHalf(@[here.describe]))
-    top = CENTRE_Y - frameHeight(NODE_WIDTH) div 2 - NAME_ROOM
+    top = CENTRE_Y - heightFrame(WIDTH_NODE) div 2 - NAME_ROOM
     bottom = CENTRE_Y + plate.down
   for spoke in ways:
     let
@@ -254,10 +254,10 @@ func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
       half = max(textHalf(spoke.lines & spoke.to.describe), plate.across)
     left = min(left, x - half)
     right = max(right, x + half)
-    top = min(top, y - frameHeight(NODE_WIDTH) div 2 - NAME_ROOM)
+    top = min(top, y - heightFrame(WIDTH_NODE) div 2 - NAME_ROOM)
     bottom = max(
       bottom,
-      max(label_y + plateSpan(spoke.lines)[1] div 2, y + frameHeight(NODE_WIDTH) div 2),
+      max(label_y + plateSpan(spoke.lines)[1] div 2, y + heightFrame(WIDTH_NODE) div 2),
     )
   (left - pad, top - pad, right - left + 2 * pad, bottom - top + 2 * pad)
 
@@ -353,7 +353,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
   # `--mx`, `--my`, `--ox` and `--oy` stay lengths: they are read inside
   # picture, in its own units, and scale with it already.
   result = "<div class=\"viewport " & phase(motion) & "\" style=\"" &
-      closeStyle() & "; --bw: " & $bounds_width & "; --bh: " & $bounds_height &
+      styleClose() & "; --bw: " & $bounds_width & "; --bh: " & $bounds_height &
       "; --w: " & $window[2] & "; --h: " & $window[3] &
       "; --px: " & $pan_x & "; --py: " & $pan_y &
       "; --to-w: " & $reached[2] & "; --to-h: " & $reached[3] &
@@ -372,7 +372,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
     let
       (x, y) = endSpoke(spoke)
       (label_x, label_y) = labelAt(spoke)
-      colour = armColour(spoke.side)
+      colour = colourArm(spoke.side)
       # Stagger is share of one budget rather than step of its own, so
       # last way out finishes when phase does however many there are.
       share =
@@ -390,7 +390,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
       let (halfway_x, halfway_y) = ((CENTRE_X + x) div 2, (CENTRE_Y + y) div 2)
       result.add "<line class=\"spoke-line\" x1=\"" & $CENTRE_X & "\" y1=\"" &
           $CENTRE_Y & "\" x2=\"" & $halfway_x & "\" y2=\"" & $halfway_y & "\" style=\"stroke: " &
-          armColour(spoke.back.get) & "\"/>"
+          colourArm(spoke.back.get) & "\"/>"
       result.add "<line class=\"spoke-line\" x1=\"" & $halfway_x & "\" y1=\"" & $halfway_y &
           "\" x2=\"" & $x & "\" y2=\"" & $y & "\" style=\"stroke: " & colour &
           "\"/>"
@@ -400,7 +400,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
           colour & "\"/>"
     result.add "</g>"
     result.add "<g class=\"leaf\">"
-    result.add "<g class=\"bud\">" & nodeAt(spoke.to, x, y, NODE_WIDTH,
+    result.add "<g class=\"bud\">" & nodeAt(spoke.to, x, y, WIDTH_NODE,
       (if spoke.is_compound: "two" else: "reachable")) & "</g>"
     result.add "<g class=\"tag\">" & naming(label_x, label_y, spoke.lines,
       (if spoke.is_compound: DIM else: colour)) & "</g>"
@@ -409,6 +409,6 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
   # Frame held, and then mark on it: mark is drawn last so that it
   # reads over whatever it is marking, and can leave without taking it along.
   result.add "<g class=\"core\">" &
-      nodeAt(here, CENTRE_X, CENTRE_Y, NODE_WIDTH, "held") & "</g>"
-  result.add markAt(CENTRE_X, CENTRE_Y, NODE_WIDTH)
+      nodeAt(here, CENTRE_X, CENTRE_Y, WIDTH_NODE, "held") & "</g>"
+  result.add markAt(CENTRE_X, CENTRE_Y, WIDTH_NODE)
   result.add "</svg></div>"

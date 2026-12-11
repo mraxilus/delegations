@@ -14,8 +14,8 @@
 ##   Because lead thinks of each as one move even though arms do two, and
 ##     because workbook writes them in single cells.
 ##   Cost of keeping compound moves beside moves: compound move is not `Move`, so
-##     consumers carry second reading -- `compoundWay`, `compoundName`,
-##     `compoundPhrase` beside `moves`, `label`, `phrase`.  Accepted --
+##     consumers carry second reading -- `wayCompound`, `nameCompound`,
+##     `phraseCompound` beside `moves`, `label`, `phrase`.  Accepted --
 ##     dropping either register would misname something vocabulary or arms
 ##     insist on.
 ##
@@ -179,19 +179,19 @@ func phrase*(source: Frame, move: Move): string =
   ##
   ## Which dancer each hand belongs to is said by its case and by nothing else:
   ## `collect Right to left` is lead's right hand taking follow's left.
-  ## See `leadName`.
-  let hand = leadName(move.side)
+  ## See `nameLead`.
+  let hand = nameLead(move.side)
   case move.helper
   of Helper.Collect:
-    result = "collect " & hand & " to " & followName(move.to.hold[move.side].get)
+    result = "collect " & hand & " to " & nameFollow(move.to.hold[move.side].get)
     if move.to.isOverlapping:
       result.add ", " & (if move.to.over.get == move.side: "over" else: "under") &
-          " the " & leadName(other(move.side)) & " arm"
+          " the " & nameLead(other(move.side)) & " arm"
   of Helper.Drop:
-    result = "drop " & hand & " from " & followName(source.hold[move.side].get)
+    result = "drop " & hand & " from " & nameFollow(source.hold[move.side].get)
 
 
-func compoundSide*(source, destination: Frame): Option[Side] =
+func sideCompound*(source, destination: Frame): Option[Side] =
   ## Get hand of lead that moves when compound move is led.
   ##
   ## For `cut` it is arm that ends up on top, because that is one that let go
@@ -206,17 +206,17 @@ func compoundSide*(source, destination: Frame): Option[Side] =
     some(if destination.hold[Side.Left].isSome: Side.Left else: Side.Right)
 
 
-func compoundName*(source, destination: Frame): string =
+func nameCompound*(source, destination: Frame): string =
   ## Name compound move and hand of follow it moves, as `label` names move.
   let
     named = compound(source, destination)
-    side = compoundSide(source, destination)
+    side = sideCompound(source, destination)
   if named.isNone or side.isNone:
     return ""
-  named.get.name & " " & followName(destination.hold[side.get].get)
+  named.get.name & " " & nameFollow(destination.hold[side.get].get)
 
 
-func compoundWay*(source, destination: Frame): seq[Move] =
+func wayCompound*(source, destination: Frame): seq[Move] =
   ## Get two moves compound move is led as, in order lead leads them.
   ##
   ## Not `route`, which takes any shortest path and takes first one it finds.
@@ -227,7 +227,7 @@ func compoundWay*(source, destination: Frame): seq[Move] =
   ## which for Explorer is whole of what it must not do.
   let
     named = compound(source, destination)
-    taking = compoundSide(source, destination)
+    taking = sideCompound(source, destination)
   if named.isNone or taking.isNone:
     return @[]
   # Cut is one arm letting go and coming back on other side of other arm, so
@@ -246,21 +246,21 @@ func compoundWay*(source, destination: Frame): seq[Move] =
     Move(helper: Helper.Collect, side: taking.get, to: destination)]
 
 
-func compoundPhrase*(source, destination: Frame): string =
+func phraseCompound*(source, destination: Frame): string =
   ## Say compound move as teacher would call it, with every hand named.
   let named = compound(source, destination)
   if named.isNone:
     return ""
   let
-    side = compoundSide(source, destination).get
-    hand = followName(destination.hold[side].get)
+    side = sideCompound(source, destination).get
+    hand = nameFollow(destination.hold[side].get)
   case named.get
   of Compound.Cut:
-    "cut " & hand & ": drop " & leadName(side) & ", then collect it back over " &
-        "the " & leadName(other(side)) & " arm"
+    "cut " & hand & ": drop " & nameLead(side) & ", then collect it back over " &
+        "the " & nameLead(other(side)) & " arm"
   of Compound.Place:
-    "place " & hand & " from " & leadName(other(side)) & " into " &
-        leadName(side)
+    "place " & hand & " from " & nameLead(other(side)) & " into " &
+        nameLead(side)
 
 
 func label*(source: Frame, move: Move): seq[string] =
@@ -286,13 +286,13 @@ func label*(source: Frame, move: Move): seq[string] =
   ##     which is usually beside line rather than along it.
   case move.helper
   of Helper.Collect:
-    result = @["collect " & followName(move.to.hold[move.side].get)]
+    result = @["collect " & nameFollow(move.to.hold[move.side].get)]
     if move.to.isOverlapping:
       result.add(if move.to.over.get == move.side: "over" else: "under")
   of Helper.Drop:
     # Frame being left is where hold still exists, which is why this reads
     # `source` where collect reads `to`.
-    result = @["drop " & followName(source.hold[move.side].get)]
+    result = @["drop " & nameFollow(source.hold[move.side].get)]
 
 
 
@@ -303,13 +303,13 @@ func route*(source, destination: Frame): seq[Move] =
   ##
   ## Workbook records cells of two helpers, such as `place, collect`; transition of
   ## length greater than one is same thing, derived instead of written down.
-  if source == destination or source.frameIndex.isNone or
-      destination.frameIndex.isNone:
+  if source == destination or source.indexFrame.isNone or
+      destination.indexFrame.isNone:
     return @[]
 
   # Search breadth first, in storage of one slot for each frame, bound by `queued`.
   #   Falling out of search leaves `result` empty: no way joins two frames.
-  let home = source.frameIndex.get
+  let home = source.indexFrame.get
   var
     reached: array[FRAMES.len, bool]
     arrival: array[FRAMES.len, Move]
@@ -324,7 +324,7 @@ func route*(source, destination: Frame): seq[Move] =
     for move in moves(FRAMES[current]):
       # Move's destination is always valid frame, so absence here is internal
       # impossibility and unwrap is assertion.
-      let next = move.to.frameIndex.get
+      let next = move.to.indexFrame.get
       if reached[next]:
         continue
       reached[next] = true

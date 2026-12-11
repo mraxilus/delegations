@@ -49,7 +49,7 @@ proc printMatrix() =
         cell = cellText(workbookName(source).get(""), workbookName(target).get(""))
         mark = if cell.isSome: "  " else: "* "
       echo "    ", mark, named.get.name.alignLeft(9),
-        target.describe.alignLeft(36), compoundPhrase(source, target)
+        target.describe.alignLeft(36), phraseCompound(source, target)
 
 
 proc printAudit() =
@@ -57,7 +57,7 @@ proc printAudit() =
   let findings = audit()
   echo "\naudit of the base sheet (", findings.len, " findings, ",
     CELLS.len - countDeferredCells(), " of ", CELLS.len, " cells checkable):"
-  for kind in FindingKind:
+  for kind in KindFinding:
     var is_shown = false
     for finding in findings:
       if finding.kind != kind:

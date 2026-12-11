@@ -90,7 +90,7 @@ suite "Internal: The axle":
   test "an arc names its turn clockwise or anticlockwise, and never right or left":
     # One arc stands for two landings, follow's turn one way and lead's turn other, so right
     # or left is wrong for half of what it names.  Frame states on axle are named from above
-    # too (`turnName`).  Red with arcs named right and left, measured 2026-10-22
+    # too (`nameTurn`).  Red with arcs named right and left, measured 2026-10-22
     # (issue #698): `Right to left` at rest drew `half a turn right`.
     #   Single hand above keeps orientation alone (rule 16): its one arc stands for half turn
     #     and turn and half, either way, so it names size alone.
@@ -103,7 +103,7 @@ suite "Internal: The axle":
         if name notin told:
           told.add name
     let ways = told.filterIt(it.split(' ')[^1] in ["clockwise", "anticlockwise"])
-    check ways.len == 2 * int(MOST_TURN)  # Every size of turn, either way.
+    check ways.len == 2 * int(TURN_MOST)  # Every size of turn, either way.
     check told.filterIt(it notin ways) == @["half a turn"]
     for name in told:
       let words = name.split(' ')

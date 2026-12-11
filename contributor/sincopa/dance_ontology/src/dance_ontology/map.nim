@@ -24,7 +24,7 @@
 ##     frames that no single move joins: they are shape of graph
 ##     rather than edge of it.
 ##     Cost of drawing compound moves: curves hang below their rows, and
-##       drawing carries height they need (`ARC_DIP`, `MAP_HEIGHT`).
+##       drawing carries height they need (`ARC_DIP`, `HEIGHT_MAP`).
 ##       Accepted -- map missing them would be missing graph's shape.
 
 {.experimental: "strictFuncs".}
@@ -40,11 +40,11 @@ from ./measure import isNought
 #[ Layout ]#
 
 const
-  MAP_WIDTH* = 780
+  WIDTH_MAP* = 780
     ## Set width map's `viewBox` asks for.
     ##   `--wide` in Explorer's style sheet (`pages/app/index.html`) is not derived from it:
     ##     it is least width style sheet keeps for `.map`, 620px, plus page's margins.
-  MAP_HEIGHT* = 570
+  HEIGHT_MAP* = 570
     ## Set height, measured, not chosen: tallest drawing gets in any of
     ##   states it can be read in.
     ##   Compound moves hang below their own row, and row that has none
@@ -55,7 +55,7 @@ const
     ## Place row for each number of connections frame can carry.
     ##   Descending, because tower is built upwards: hold nothing and
     ##     you are at bottom, hold both hands and you are at top.
-  NODE_WIDTH* = 74  ## Set width frame's picture is drawn at on map.
+  WIDTH_NODE* = 74  ## Set width frame's picture is drawn at on map.
   NAME_RISE = 12  ## Set distance from top of picture up to its name.
   WIDTH_CHARACTER* = 6  ## Set width one character of name takes, at size names are set in.
   PADDING_PLATE = 14  ## Leave room plate of stacked label gives its widest line, both sides.
@@ -80,14 +80,14 @@ type
 
 func reachPlate*(width: int): tuple[across, down: int] =
   ## Measure how far node's plate reaches from its centre, across and down, at this width.
-  (width div 2 + MARGIN_PLATE.across, frameHeight(width) div 2 + MARGIN_PLATE.down)
+  (width div 2 + MARGIN_PLATE.across, heightFrame(width) div 2 + MARGIN_PLATE.down)
 
 
 func plateNode*(centre_x, centre_y, width: int): Bounds =
   ## Get plate round node's picture, which ring that marks frame held is drawn to too.
   let reach = reachPlate(width)
   (centre_x - reach.across, centre_y - reach.down, width + 2 * MARGIN_PLATE.across,
-   frameHeight(width) + 2 * MARGIN_PLATE.down)
+   heightFrame(width) + 2 * MARGIN_PLATE.down)
 
 
 func rowFrame(target: Frame): int = target.countHolds
@@ -125,7 +125,7 @@ func constructCentres(): array[FRAMES.len, (int, int)] {.compileTime.} =
   ## Construct middle of place each frame of `FRAMES` is drawn in.
   for index, target in FRAMES:
     let
-      span = MAP_WIDTH - 2 * MARGIN
+      span = WIDTH_MAP - 2 * MARGIN
       size = rowSize(rowFrame(target))
       step = span div size
     result[index] = (MARGIN + step * place(target) + step div 2, ROW_Y[rowFrame(target)])
@@ -149,16 +149,16 @@ func towerOrder*(): seq[Frame] = ORDER_TOWER
 func centreFrame*(target: Frame): (int, int) =
   ## Get middle of place frame is drawn in.
   ##   Frame outside `FRAMES` has no place, and its unwrap fails as assertion.
-  LUT_CENTRE_BY_FRAME[frameIndex(target).get]
+  LUT_CENTRE_BY_FRAME[indexFrame(target).get]
 
 
 
 #[ Ink ]#
 
-const LINE_HEIGHT* = 12  ## Set height of one line of stacked name.
+const HEIGHT_LINE* = 12  ## Set height of one line of stacked name.
 
 
-func armColour*(side: Side): string =
+func colourArm*(side: Side): string =
   ## Get ink one arm of lead is drawn in.
   ##   **Deep** shade, because line on this map is lead acting: they
   ##     are one who collects and drops, and deep shade is theirs
@@ -171,7 +171,7 @@ func armColour*(side: Side): string =
   DEEP[if side==Side.Left: Arm.Left else: Arm.Right]
 
 
-func followColour*(site: Site): string =
+func colourFollow*(site: Site): string =
   ## Get ink one hand of follow is drawn in.
   ##   Plain shade, which is theirs wherever two dancers are told
   ##     apart -- same ink that hand's own mark carries in every frame
@@ -201,8 +201,8 @@ func labelled*(line: string): string =
     if run.lead.isNone and run.follow.isNone:
       result.add run.text
       continue
-    let ink = if run.lead.isSome: armColour(run.lead.get)
-              else: followColour(run.follow.get)
+    let ink = if run.lead.isSome: colourArm(run.lead.get)
+              else: colourFollow(run.follow.get)
     result.add "<tspan style=\"fill: " & ink & "\">" & run.text & "</tspan>"
 
 
@@ -234,7 +234,7 @@ func plateSpan*(lines: seq[string]): (int, int) =
   ##   One encoding of plate rule.  This module and `spokes` each
   ##     had copy, character for character, which is drift shared
   ##     palette was made to end for inks.
-  (widest(lines) * WIDTH_CHARACTER + PADDING_PLATE, lines.len * LINE_HEIGHT + 4)
+  (widest(lines) * WIDTH_CHARACTER + PADDING_PLATE, lines.len * HEIGHT_LINE + 4)
 
 
 func stack*(x, y: int; lines: seq[string]; style, plate_class: string): string =
@@ -249,7 +249,7 @@ func stack*(x, y: int; lines: seq[string]; style, plate_class: string): string =
       "\" y=\"" & $top & "\" width=\"" & $width & "\" height=\"" & $height &
       "\" rx=\"3\"/>"
   for index, line in lines:
-    result.add text(x, top + LINE_HEIGHT * (index + 1) - 1, line, style)
+    result.add text(x, top + HEIGHT_LINE * (index + 1) - 1, line, style)
 
 
 func waking(is_standing, is_standing_prev, is_moving: bool): string =
@@ -281,7 +281,7 @@ func nameBounds*(target: Frame; centre_x, centre_y, width: int): Bounds =
   ##     words and to keep other names away from them, so two cannot
   ##     drift apart.
   let
-    height = frameHeight(width)
+    height = heightFrame(width)
     named = spanText(target.describe) + PADDING_NAME
   (centre_x - named div 2, centre_y - height div 2 - NAME_RISE - 11, named, 15)
 
@@ -295,8 +295,8 @@ func frameBounds*(): seq[Bounds] =
   ##     as it is.
   for target in FRAMES:
     let (centre_x, centre_y) = centreFrame(target)
-    result.add plateNode(centre_x, centre_y, NODE_WIDTH)
-    result.add nameBounds(target, centre_x, centre_y, NODE_WIDTH)
+    result.add plateNode(centre_x, centre_y, WIDTH_NODE)
+    result.add nameBounds(target, centre_x, centre_y, WIDTH_NODE)
 
 
 const
@@ -472,9 +472,9 @@ func edge(
   let ink = "<g class=\"way" & marks & "\">" &
       "<line class=\"edge\" x1=\"" & $start_x & "\" y1=\"" & $start_y &
       "\" x2=\"" & $end_x & "\" y2=\"" & $end_y & "\" style=\"stroke: " &
-      armColour(side) & "; stroke-linecap: round" & broken & "\"/></g>"
+      colourArm(side) & "; stroke-linecap: round" & broken & "\"/></g>"
   (ink, "<g class=\"way naming" & marks & "\">" &
-    stack(label_x, label_y, naming, FONT_LABEL & "; fill: " & armColour(side),
+    stack(label_x, label_y, naming, FONT_LABEL & "; fill: " & colourArm(side),
       "edge-plate") & "</g>")
 
 
@@ -493,11 +493,11 @@ func arcName(a, b: Frame; standing: Option[Frame]): string =
   if helper.isNone:
     return ""
   if standing == some(a):
-    return compoundName(a, b)
+    return nameCompound(a, b)
   if standing == some(b):
-    return compoundName(b, a)
-  let there = compoundName(a, b)
-  if there == compoundName(b, a): there else: helper.get.name
+    return nameCompound(b, a)
+  let there = nameCompound(a, b)
+  if there == nameCompound(b, a): there else: helper.get.name
 
 
 func arc(
@@ -517,7 +517,7 @@ func arc(
   # it.  Ordinary line has one ink because same arm acts whichever way it
   # is read; compound move has two because arm that acts depends on which
   # way you are going: for `place` it is arm that ends up holding, and for
-  # `cut` arm that ends up on top (`compoundSide`).  Splitting curve is what
+  # `cut` arm that ends up on top (`sideCompound`).  Splitting curve is what
   # lets it say both without lying about either, and it stays dashed,
   # because it is still two moves.
   let
@@ -529,16 +529,16 @@ func arc(
 
   func ink(side: Option[Side]): string =
     ## Pick half's own arm's ink, or quiet ink where no arm acts.
-    if side.isSome: armColour(side.get) else: DIM
+    if side.isSome: colourArm(side.get) else: DIM
 
   var curve = "<g class=\"join" & lit & "\">" &
       "<path class=\"arc\" d=\"M" & $start_x & " " & $start_y &
       "Q" & $first_control_x & " " & $first_control_y &
-      " " & $halfway_x & " " & $halfway_y & "\" style=\"stroke: " & ink(compoundSide(b, a)) &
+      " " & $halfway_x & " " & $halfway_y & "\" style=\"stroke: " & ink(sideCompound(b, a)) &
       "\"/>" &
       "<path class=\"arc\" d=\"M" & $halfway_x & " " & $halfway_y &
       "Q" & $second_control_x & " " & $second_control_y &
-      " " & $end_x & " " & $end_y & "\" style=\"stroke: " & ink(compoundSide(a, b)) &
+      " " & $end_x & " " & $end_y & "\" style=\"stroke: " & ink(sideCompound(a, b)) &
       "\"/>"
   curve.add "</g>"
   # Curve is at its lowest halfway along, which is half dip below row.
@@ -554,7 +554,7 @@ func nodeAt*(target: Frame; centre_x, centre_y, width: int; classes: string; ext
   ##     drawing of node here means two agree on what frame
   ##     looks like even though they disagree about everything else.
   let
-    height = frameHeight(width)
+    height = heightFrame(width)
     plate = plateNode(centre_x, centre_y, width)
   result = "<g class=\"node " & classes & "\" data-frame=\"" & target.key &
       "\"" & extra & ">"
@@ -610,7 +610,7 @@ func node(target: Frame; standing, was: Option[Frame]): string =
     (is_here, is_reachable, is_compound) = standingFrame(target, standing)
     (is_here_prev, is_reachable_prev, is_compound_prev) = standingFrame(target, was)
     is_within = is_here or is_reachable or is_compound
-  nodeAt(target, centre_x, centre_y, NODE_WIDTH,
+  nodeAt(target, centre_x, centre_y, WIDTH_NODE,
     (if is_here: "here " else: "") & (if is_reachable: "reachable " else: "") &
     (if is_compound: "two" else: "") &
     waking(is_within, is_here_prev or is_reachable_prev or is_compound_prev, was.isSome))
@@ -619,7 +619,7 @@ func node(target: Frame; standing, was: Option[Frame]): string =
 
 #[ Map ]#
 
-const WIDE_TEMPO* = Tempo(
+const TEMPO_WIDE* = Tempo(
   ## Hold how long this drawing takes to say move.
   ##   Every frame is already drawn and in its place, so there is nothing to
   ##     clear before mark can move and nothing to build after it:
@@ -628,7 +628,7 @@ const WIDE_TEMPO* = Tempo(
   ##     it would only look stuck.
   pass_at: 0'ms,
   pass: 260'ms,
-  settle: SEAM_MARGIN,
+  settle: MARGIN_SEAM,
   grown: 0'ms,
 )
 
@@ -647,10 +647,10 @@ func renderMap*(here: Option[Frame], motion = Motion.Still, taken = none(Frame))
     standing = if is_leaving: taken else: here
     was = if is_leaving: here else: none(Frame)
   result = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " &
-      $MAP_WIDTH & " " & $MAP_HEIGHT & "\" class=\"map" &
+      $WIDTH_MAP & " " & $HEIGHT_MAP & "\" class=\"map" &
       (if is_leaving: " leaving" else: "") &
       (if here.isNone: " unread" else: "") & "\" style=\"" &
-      passStyle(WIDE_TEMPO) & "\" role=\"img\">" &
+      stylePass(TEMPO_WIDE) & "\" role=\"img\">" &
       "<title>Every frame, and every move between them</title>"
 
   # Every line goes down before any word does.  Name carries plate to keep
@@ -715,7 +715,7 @@ func renderMap*(here: Option[Frame], motion = Motion.Still, taken = none(Frame))
     result.add markAt(
       here_x,
       here_y,
-      NODE_WIDTH,
+      WIDTH_NODE,
       " style=\"--mx: " & $(taken_x - here_x) & "px; --my: " & $(taken_y - here_y) & "px\"",
     )
   result.add "</svg>"

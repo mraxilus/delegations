@@ -53,7 +53,7 @@ type
       ## Hold workbook names of row and column.
     text* {.requiresInit.}: string  ## Hold helpers that cell names, in cell's words.
 
-  FindingKind* {.pure.} = enum  ## Define way workbook and model relate.
+  KindFinding* {.pure.} = enum  ## Define way workbook and model relate.
     StateDeferred,  ## Mark state that rests hand on body, outside this model.
     FrameAbsent,  ## Report frame that model derives and workbook has no row for.
     EdgeAbsent,  ## Report single move between two checkable states, cell empty.
@@ -63,7 +63,7 @@ type
     EdgeUnsupported  ## Report filled cell that model gives no single move for.
 
   Finding* = object  ## Define one thing audit has to say about workbook.
-    kind*: FindingKind
+    kind*: KindFinding
     subject*: string  ## Name frame, state or pair of states finding concerns.
     detail*: string  ## Hold what model says, in ontology's vocabulary.
 
@@ -240,7 +240,7 @@ func auditStates(): seq[Finding] =
       if cell.source == name or cell.destination == name:
         inc touched
     result.add Finding(
-      kind: FindingKind.StateDeferred,
+      kind: KindFinding.StateDeferred,
       subject: name,
       detail: "rests the lead's right hand on the follow rather than in their " &
           "hand, so it waits for the rotation axis; " & $touched &
@@ -254,7 +254,7 @@ func auditFrames(): seq[Finding] =
     if workbookName(target).isSome:
       continue
     result.add Finding(
-      kind: FindingKind.FrameAbsent,
+      kind: KindFinding.FrameAbsent,
       subject: target.describe,
       detail: "the model derives " & $moves(target).len &
           " moves from it, and the sheet has no row for it",
@@ -274,7 +274,7 @@ func auditCells(): seq[Finding] =
       subject = cell.source & " -> " & cell.destination
     if words.len > 1:
       result.add Finding(
-        kind: FindingKind.EdgeCompound,
+        kind: KindFinding.EdgeCompound,
         subject: subject,
         detail: "cell names " & $words.len & " helpers; the model derives a transition of " &
             $route(source, destination).len & " moves, so this is a transition, not a move",
@@ -291,7 +291,7 @@ func auditCells(): seq[Finding] =
           route(source, destination).len == 2:
         continue
       result.add Finding(
-        kind: FindingKind.HelperDiffers,
+        kind: KindFinding.HelperDiffers,
         subject: subject,
         detail: "cell says '" & cell.text & "'; the model derives " &
             (if derived_compound.isSome: $derived_compound.get else: "no compound move"),
@@ -299,7 +299,7 @@ func auditCells(): seq[Finding] =
       continue
     if helper.isNone:
       result.add Finding(
-        kind: FindingKind.EdgeUnsupported,
+        kind: KindFinding.EdgeUnsupported,
         subject: subject,
         detail: "no move and no compound move joins these frames; the shortest " &
             "transition is " & $route(source, destination).len & " moves",
@@ -307,7 +307,7 @@ func auditCells(): seq[Finding] =
       continue
     if named_helper.isNone or named_helper.get != helper.get:
       result.add Finding(
-        kind: FindingKind.HelperDiffers,
+        kind: KindFinding.HelperDiffers,
         subject: subject,
         detail: "cell says '" & cell.text & "'; the model derives " & manner(helper.get),
       )
@@ -340,17 +340,17 @@ func auditEdges(): seq[Finding] =
             )
             manner(helper.get) & ": " & phrase(source, move)
           else:
-            named.get.name & ": " & compoundPhrase(source, destination)
+            named.get.name & ": " & phraseCompound(source, destination)
       if reversed.isSome:
         result.add Finding(
-          kind: FindingKind.ReverseAbsent,
+          kind: KindFinding.ReverseAbsent,
           subject: subject,
           detail: "the sheet fills the opposite cell with '" & reversed.get &
               "'; every move reverses, so this one is " & derived,
         )
       else:
         result.add Finding(
-          kind: FindingKind.EdgeAbsent,
+          kind: KindFinding.EdgeAbsent,
           subject: subject,
           detail: "the model derives " & derived,
         )

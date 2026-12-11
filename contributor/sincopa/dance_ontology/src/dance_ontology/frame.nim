@@ -186,7 +186,7 @@ const FRAMES* = constructFrames()
   ## Hold every frame two facing humanoid bodies can take hand to hand.
 
 
-func frameIndex*(frame: Frame): Option[int] =
+func indexFrame*(frame: Frame): Option[int] =
   ## Get position of frame in `FRAMES`, where frame is valid.
   ##   Absence is typed rather than in-range: invalid frame has no position,
   ##     not position of -1 that reader must know to test for.
@@ -199,7 +199,7 @@ func frameIndex*(frame: Frame): Option[int] =
 
 #[ Naming ]#
 
-func leadName*(side: Side): string =
+func nameLead*(side: Side): string =
   ## Name hand of lead, capitalised as ontology writes it.
   ##
   ## Case is whole of how two dancers are told apart in this vocabulary:
@@ -212,10 +212,10 @@ func leadName*(side: Side): string =
   of Side.Right: "Right"
 
 
-func followName*(site: Site): string =
+func nameFollow*(site: Site): string =
   ## Name hand of follow, in lower case as ontology writes it.
   ##
-  ## Lower case is what marks it as follow's; see `leadName`.
+  ## Lower case is what marks it as follow's; see `nameLead`.
   case site
   of Site.LeftHand: "left"
   of Site.RightHand: "right"
@@ -223,14 +223,14 @@ func followName*(site: Site): string =
 
 func describeConnection*(side: Side, site: Site, joiner = "-to-"): string =
   ## Name one connection, as `Left-to-left` or `Left to left`.
-  leadName(side) & joiner & followName(site)
+  nameLead(side) & joiner & nameFollow(site)
 
 
-func briefName*(side: Side): string = leadName(side)[0..0]
+func nameBrief*(side: Side): string = nameLead(side)[0..0]
   ## Abbreviate hand of lead to one letter that says which.
 
 
-func briefName*(site: Site): string = followName(site)[0..0]
+func nameBrief*(site: Site): string = nameFollow(site)[0..0]
   ## Abbreviate hand of follow to one letter that says which.
 
 
@@ -243,7 +243,7 @@ func named*(said: string): seq[Named] =
   ## keep in step.  `collect Left to left` says which two hands it joins in
   ## letters it is already made of.
   ##   Which is why this takes finished name rather than being folded into
-  ##     naming: `phrase`, `label` and `compoundName` all spell hands one
+  ##     naming: `phrase`, `label` and `nameCompound` all spell hands one
   ##     way, and reader of any of them can be told apart same way.
   ##   Words are stretches of letters; everything else -- spaces, commas,
   ##     hyphens in `Left-to-left` -- rides along with words it sits between,
@@ -262,10 +262,10 @@ func named*(said: string): seq[Named] =
     ##   `L` and `l` are only one-letter words this vocabulary has, so
     ##     nothing else can be caught by reading them.
     for side in Side:
-      if word == leadName(side) or word == briefName(side):
+      if word == nameLead(side) or word == nameBrief(side):
         return ("", some side, none(Site))
     for site in Site:
-      if word == followName(site) or word == briefName(site):
+      if word == nameFollow(site) or word == nameBrief(site):
         return ("", none(Side), some site)
     ("", none(Side), none(Site))
 
@@ -299,7 +299,7 @@ func spell(frame: Frame, as_brief: bool): string =
     ## Name one connection, in words or in letters.
     ##   Takes `as_brief` rather than closing over it: compiler runs `describe` too
     ##     (`spokes.spokesBounds`), and failed on closure in binary that also runs it.
-    if as_brief: briefName(side) & joiner & briefName(site)
+    if as_brief: nameBrief(side) & joiner & nameBrief(site)
     else: describeConnection(side, site, joiner)
 
   case frame.countHolds
@@ -338,7 +338,7 @@ func brief*(frame: Frame): string =
   ##       `L-to-l over R-to-r` is read in one glance.
   ##   Nothing is lost, because hand's case is whole of what says whose it
   ##     is and letter has case: `L` is lead's where `l` is follow's, exactly
-  ##     as words are.  See `leadName`.
+  ##     as words are.  See `nameLead`.
   ##   Frame that holds nothing is not abbreviated: `free` is already as
   ##     short as shortest of these, so there is nothing to take out of it.
   ##   Spelled by same rule as `describe` (`spell`), so two names cannot disagree.

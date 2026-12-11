@@ -29,8 +29,8 @@ import ./draw/style
 #[ Layout ]#
 
 const
-  AXLE_HEIGHT* = 360  ## Set height axle drawing asks its viewBox for.
-  NODE_WIDTH = 84  ## Set width frame state is drawn at along axle.
+  HEIGHT_AXLE* = 360  ## Set height axle drawing asks its viewBox for.
+  WIDTH_NODE = 84  ## Set width frame state is drawn at along axle.
   STEP = 132  ## Set distance along axle between one half turn and next.
   AXLE_Y = 250  ## Set row frame states are drawn in, under their arcs.
   NAME_RISE = 14  ## Set distance from top of picture up to its name.
@@ -43,7 +43,7 @@ func axleWidth*: int =
   ##     -- and callable so width can start depending on frame state
   ##     without callers changing.  It used to take frame state and
   ##     read nothing from it, which promised dependence untruthfully.
-  2 * int(MOST_TURN) * STEP + NODE_WIDTH + 60
+  2 * int(TURN_MOST) * STEP + WIDTH_NODE + 60
 
 
 func centre*(twist: HalfTurns): (int, int) =
@@ -69,7 +69,7 @@ func standing*(stood: FrameState): seq[HalfTurns] =
   ## Get every twist this frame, held at these heights, can stand at, once each.
   ##   Same-name pair above stands six: its far swan is two turns from its cross, past every
   ##     turn workbook offers.
-  for twist in -MOST_TURN..MOST_TURN:
+  for twist in -TURN_MOST..TURN_MOST:
     if stood.isHolding(twist) and placed(stood, twist) == twist:
       result.add twist
 
@@ -86,10 +86,10 @@ func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
   ##     twelve arcs would be six drawn twice, on top of each other, saying
   ##     same thing.  Which dancer takes it is in list beside
   ##     drawing, where there is room to say it.
-  ##   Named by way twist turns, seen from above (`turnName`), as frame states on axle are.
+  ##   Named by way twist turns, seen from above (`nameTurn`), as frame states on axle are.
   ##     Arc stands for follow's turn one way and lead's turn other, so dancer's right or
   ##     left would be wrong for one of them.
-  ##     Hold that keeps orientation alone names size alone (`turnNameKept`): its arc stands
+  ##     Hold that keeps orientation alone names size alone (`nameTurnKept`): its arc stands
   ##       for half turn and turn and half, either way.
   let
     (start_x, start_y) = centre(stood.twist)
@@ -99,7 +99,7 @@ func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
     # than crossing it twice.
     lift = ARC_RISE + reach * 30
     (control_x, control_y) = ((start_x + end_x) div 2, start_y - lift)
-    told = stood.turnNameKept(twist - stood.twist)
+    told = stood.nameTurnKept(twist - stood.twist)
   result = "<g class=\"turn" & (if is_refused: " refused" else: "") & "\">" &
       "<path class=\"turn-line\" d=\"M" & $start_x & " " & $(start_y - 58) & "Q" & $control_x &
       " " & $control_y & " " & $end_x & " " & $(end_y - 58) & "\"/>"
@@ -125,8 +125,8 @@ func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurn
     is_leaving = motion == Motion.Leaving and taken.isSome
     here = if is_leaving: taken.get else: stood.twist
   result = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " & $width &
-      " " & $AXLE_HEIGHT & "\" class=\"axle" & (if is_leaving: " leaving" else: "") &
-      "\" style=\"" & passStyle(WIDE_TEMPO) & "\" role=\"img\">" &
+      " " & $HEIGHT_AXLE & "\" class=\"axle" & (if is_leaving: " leaving" else: "") &
+      "\" style=\"" & stylePass(TEMPO_WIDE) & "\" role=\"img\">" &
       "<title>" & stood.describe & ", and every turn out of it</title>"
 
   # Axle itself, drawn width of what stands on it and no wider.
@@ -157,25 +157,25 @@ func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurn
           (if is_reachable: " reachable" else: "")
     result.add "<g class=\"" & classes & "\" data-frame-state=\"" & landing.key &
         "\">"
-    result.add "<rect class=\"node-plate\" x=\"" & $(centre_x - NODE_WIDTH div 2 - 5) &
-        "\" y=\"" & $(centre_y - frameHeight(NODE_WIDTH) div 2 - 5) & "\" width=\"" &
-        $(NODE_WIDTH + 10) & "\" height=\"" & $(frameHeight(NODE_WIDTH) + 10) &
+    result.add "<rect class=\"node-plate\" x=\"" & $(centre_x - WIDTH_NODE div 2 - 5) &
+        "\" y=\"" & $(centre_y - heightFrame(WIDTH_NODE) div 2 - 5) & "\" width=\"" &
+        $(WIDTH_NODE + 10) & "\" height=\"" & $(heightFrame(WIDTH_NODE) + 10) &
         "\" rx=\"6\"/>"
     result.add renderFramePlaced(
       landing.frame,
-      centre_x - NODE_WIDTH div 2,
-      centre_y - frameHeight(NODE_WIDTH) div 2,
-      NODE_WIDTH,
+      centre_x - WIDTH_NODE div 2,
+      centre_y - heightFrame(WIDTH_NODE) div 2,
+      WIDTH_NODE,
       landing.twist,
     )
-    let name = stood.turnNameKept(twist)
+    let name = stood.nameTurnKept(twist)
     result.add "<text class=\"node-name\" x=\"" & $centre_x & "\" y=\"" &
-        $(centre_y - frameHeight(NODE_WIDTH) div 2 - NAME_RISE) &
+        $(centre_y - heightFrame(WIDTH_NODE) div 2 - NAME_RISE) &
         "\" text-anchor=\"middle\" style=\"" & FONT_LABEL & "\">" & name & "</text>"
-    let arms = landing.armName
+    let arms = landing.nameArm
     if arms.len > 0:
       result.add "<text class=\"node-arms\" x=\"" & $centre_x & "\" y=\"" &
-          $(centre_y + frameHeight(NODE_WIDTH) div 2 + 18) &
+          $(centre_y + heightFrame(WIDTH_NODE) div 2 + 18) &
           "\" text-anchor=\"middle\" style=\"" & FONT_LABEL & "\">" & arms &
           "</text>"
     result.add "</g>"
@@ -188,7 +188,7 @@ func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurn
   result.add markAt(
     stood_x,
     stood_y,
-    NODE_WIDTH,
+    WIDTH_NODE,
     " style=\"--mx: " & $(here_x - stood_x) & "px; --my: 0px\"",
   )
   result.add "</svg>"

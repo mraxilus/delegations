@@ -116,7 +116,7 @@ type
 
 
 const
-  UNBOUNDED_TURNS* = high(HalfTurns)
+  TURNS_UNBOUNDED* = high(HalfTurns)
     ## Say capacity that limits nothing, as value on capacity axis.
     ##   Named saturation rather than `Option`: capacity is compared with
     ##     `<=` everywhere, and plus infinity is honest answer for "nothing
@@ -130,7 +130,7 @@ const
     ## Hold turn and half either way of neutral on two connections above: swan, end of chain.
     ##   Glossary's `Chain` is seven frame states half turn apart, with ends and never cycle:
     ##     swan, diamond, cross, neutral, cross, diamond, swan (rules 28, 30 and 31).
-    ##   Block of hold, not of arm: arm above runs out of nothing (`armCapacity`).
+    ##   Block of hold, not of arm: arm above runs out of nothing (`capacityArm`).
   CAPACITY_CONTACT* = NO_TURN  ## Hold nothing while hand rests on partner's body.
   CAPACITY_WRAP_LOW* = HALF_TURN
     ## Hold half turn while arm is wrapped low.  Measured, not derived.
@@ -209,7 +209,7 @@ func seenAfter*(turned: array[Dancer, QuarterTurns]): array[Dancer, Seen] =
 
 #[ Capacity ]#
 
-func armCapacity*(modifier: Option[Modifier], level: Level): HalfTurns =
+func capacityArm*(modifier: Option[Modifier], level: Level): HalfTurns =
   ## Get how much twist arm itself can carry, wherever it has ended up.
   ##   Measured on `Left to left`, one hand: low wrap holds half turn and
   ##     everything else holds full one.
@@ -224,7 +224,7 @@ func armCapacity*(modifier: Option[Modifier], level: Level): HalfTurns =
   ##     Pair held above stops all same, at swan: that is block of its hold
   ##       (`capacity`), and not of arm.
   if level == Level.Above:
-    return UNBOUNDED_TURNS
+    return TURNS_UNBOUNDED
   if modifier == some(Modifier.Wrap) and level == Level.Low:
     CAPACITY_WRAP_LOW
   else:
@@ -283,8 +283,8 @@ func capacity*(state: FrameState): HalfTurns =
   if state.contact.isSome:
     return CAPACITY_CONTACT
   case state.frame.countHolds
-  of 0: UNBOUNDED_TURNS  # Nothing joins bodies, so nothing limits turn.
-  of 1: (if state.isHeldAbove: UNBOUNDED_TURNS else: CAPACITY_SINGLE)
+  of 0: TURNS_UNBOUNDED  # Nothing joins bodies, so nothing limits turn.
+  of 1: (if state.isHeldAbove: TURNS_UNBOUNDED else: CAPACITY_SINGLE)
   else: (if state.isHeldAbove: CHAIN_END else: CAPACITY_PAIR)
 
 
@@ -294,7 +294,7 @@ func modifier*(twist: HalfTurns): Option[Modifier] =
   ##     whichever way it is danced.
   ##   This was fitted to two cells of `rotations` sheet and is now
   ##     consequence of measured one.
-  ##     Low wrap holds half turn and no more (`armCapacity`), so arm carried
+  ##     Low wrap holds half turn and no more (`capacityArm`), so arm carried
   ##       low that is asked for full turn cannot still be wrapped -- it has
   ##       to have gone behind back, which is lock.
   ##     Size of turn decides because arm runs out at some size.
@@ -320,7 +320,7 @@ func modifierArm*(twist: HalfTurns, level: Level): Option[Modifier] =
   if level == Level.Above: none(Modifier) else: modifier(twist)
 
 
-func armsCapacity*(state: FrameState, twist: HalfTurns): HalfTurns =
+func capacityArms*(state: FrameState, twist: HalfTurns): HalfTurns =
   ## Get how much twist arms of frame state carry between them.
   ##   Tightest arm binds.
   ##     Couple is held together by all of its connections at once, so first
@@ -329,10 +329,10 @@ func armsCapacity*(state: FrameState, twist: HalfTurns): HalfTurns =
   ##       nothing to run out of.
   ##   With no arm holding at all there is nothing to run out: two people who
   ##     are not touching can each face wherever they like.
-  result = UNBOUNDED_TURNS
+  result = TURNS_UNBOUNDED
   for side in Side:
     if state.frame.hold[side].isSome:
-      result = min(result, armCapacity(modifierArm(twist, state.level[side]), state.level[side]))
+      result = min(result, capacityArm(modifierArm(twist, state.level[side]), state.level[side]))
 
 
 func around*(modifier: Modifier, level: Level): Option[BodySite] =
@@ -404,7 +404,7 @@ func isHolding*(state: FrameState, twist: HalfTurns): bool =
   ##   On hold that has been measured neither block is slack: arm's is what
   ##     makes full turn into lock rather than wrap, and hold's is what
   ##     refuses one-and-a-half.
-  abs(state.fromNeutral(twist)) <= state.capacity and abs(twist) <= state.armsCapacity(twist)
+  abs(state.fromNeutral(twist)) <= state.capacity and abs(twist) <= state.capacityArms(twist)
 
 
 func canonical*(state: FrameState): FrameState =
@@ -441,7 +441,7 @@ func turn*(state: FrameState, motion: Turn): Option[FrameState] =
 #[ Frame State Inventory ]#
 
 const
-  MOST_TURN* = 3'ht
+  TURN_MOST* = 3'ht
     ## Set largest turn workbook's sheets record, in half turns.
     ##
     ## One-and-a-half turns.  Not claim that nothing larger is dancable, only
@@ -481,7 +481,7 @@ func frameStates*(): seq[FrameState] =
         )
         if held.level != [left, right]:
           continue
-        for twist in -MOST_TURN..MOST_TURN:
+        for twist in -TURN_MOST..TURN_MOST:
           if not held.isHolding(twist):
             continue
           var stood = held
@@ -499,7 +499,7 @@ func refusal*(state: FrameState, twist: HalfTurns): Option[Refusal] =
   ## nothing changes how far arm reaches.
   if abs(state.fromNeutral(twist)) > state.capacity:
     some(Refusal.Hold)
-  elif abs(twist) > state.armsCapacity(twist):
+  elif abs(twist) > state.capacityArms(twist):
     some(Refusal.Arm)
   else:
     none(Refusal)
@@ -523,7 +523,7 @@ func turnsOffered*(state: FrameState): seq[Offer] =
   ##       which is one thing it is for not doing.
   for who in Dancer:
     for way in TURN_WAYS:
-      for size in HALF_TURN..MOST_TURN:
+      for size in HALF_TURN..TURN_MOST:
         let
           amount = way * size
           motion = rotates(who, amount)
@@ -542,8 +542,8 @@ const COUNT_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eig
   ## Spell each count of whole turns up to nine; larger counts read as digits.
 
 
-func sizeName*(amount: HalfTurns): string =
-  ## Name size of turn alone: `half a turn`, `one turn` and `one and a half turns` to `MOST_TURN`,
+func nameSize*(amount: HalfTurns): string =
+  ## Name size of turn alone: `half a turn`, `one turn` and `one and a half turns` to `TURN_MOST`,
   ##   as workbook's sheets name them.  Past it, same form by halves, with digits past nine whole
   ##   turns, which is project's own form.
   ##   Size reads in unsigned, so lowest `int` keeps its size.
@@ -568,24 +568,24 @@ func wayTurn*(amount: HalfTurns): Way =
   if amount >= NO_TURN: Way.Clockwise else: Way.Anticlockwise
 
 
-func wayName*(way: Way): string =
+func nameWay*(way: Way): string =
   ## Name way round as vocabulary names it.
   case way
   of Way.Clockwise: "clockwise"
   of Way.Anticlockwise: "anticlockwise"
 
 
-func turnName*(amount: HalfTurns): string =
+func nameTurn*(amount: HalfTurns): string =
   ## Name turn by its size and way it goes.
   if amount == NO_TURN:
     return "no turn"
-  sizeName(amount) & " " & wayName(wayTurn(amount))
+  nameSize(amount) & " " & nameWay(wayTurn(amount))
 
 
-func turnNameKept*(state: FrameState, amount: HalfTurns): string =
+func nameTurnKept*(state: FrameState, amount: HalfTurns): string =
   ## Name turn as frame state keeps it: by size and way, or for hold that keeps orientation
   ##   alone, by size alone, since either way reaches it (`isKeepingTwist`).
-  if state.isKeepingTwist: turnName(amount) else: sizeName(amount)
+  if state.isKeepingTwist: nameTurn(amount) else: nameSize(amount)
 
 
 func word*(level: Level): string =
@@ -602,7 +602,7 @@ func word*(modifier: Modifier): string =
   of Modifier.Wrap: "wrap"
 
 
-func armName*(state: FrameState): string =
+func nameArm*(state: FrameState): string =
   ## Name what arms are doing, where they are doing anything.
   ##
   ## Height comes first because it is what decides how far arm can go: low
@@ -631,8 +631,8 @@ func describe*(state: FrameState): string =
   ## Name frame state: frame it is held in, and what turning has done to it.
   if state.twist == NO_TURN:
     return state.frame.describe
-  result = state.frame.describe & ", " & state.turnNameKept(state.twist)
-  let arms = state.armName
+  result = state.frame.describe & ", " & state.nameTurnKept(state.twist)
+  let arms = state.nameArm
   if arms.len > 0:
     result.add ", " & arms
 

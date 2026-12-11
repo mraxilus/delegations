@@ -84,7 +84,7 @@ func frameBody(target: Frame, twist: HalfTurns): string =
       sceneFor(target, isFacing(twist), is_clockwise = twist > NO_TURN)
 
 
-func frameHeight*(width: int): int =
+func heightFrame*(width: int): int =
   ## Get how tall frame picture is when drawn to given width.
   (width * HEIGHT) div WIDTH
 
@@ -103,5 +103,5 @@ func renderFramePlaced*(target: Frame; x, y, width: int; twist = NO_TURN): strin
   ##     coordinates, so drawing around it never has to know how frame
   ##     is made.
   "<svg x=\"" & $x & "\" y=\"" & $y & "\" width=\"" & $width & "\" height=\"" &
-      $frameHeight(width) & "\" viewBox=\"" & VIEW &
+      $heightFrame(width) & "\" viewBox=\"" & VIEW &
       "\" class=\"frame\">" & frameBody(target, twist) & "</svg>"

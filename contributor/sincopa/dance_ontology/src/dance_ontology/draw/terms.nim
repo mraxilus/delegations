@@ -113,7 +113,7 @@ func word*(slot: Slot): string =
   of Slot.Back: "back"
 
 
-func handName*(arm: Arm): string =
+func nameHand*(arm: Arm): string =
   ## Write follow's hand as hold names it.
   ##   Lower case, because case carries meaning across whole project:
   ##     lead's hands are `Left` and `Right`, follow's `left` and `right`.

@@ -21,7 +21,7 @@ import ./[body, geometry, style, terms]
 
 
 const
-  ROUTE_COUNT* = 33  ## Count points in every emitted reach, so frames can morph.
+  COUNT_ROUTE* = 33  ## Count points in every emitted reach, so frames can morph.
   PASSES_MAX = 240
     ## Bound passes walk round both rims may take (`taut`).  Each pass slides each end
     ##   `RIM_STEP` round its rim, if straight stretch still cuts its body.
@@ -217,13 +217,13 @@ const
 
 const
   BEND_MIN = 12'deg  ## Set angle turn must add up to before it is bend.
-    ##   Under this is wander of curve drawn as `ROUTE_COUNT` straight bits,
+    ##   Under this is wander of curve drawn as `COUNT_ROUTE` straight bits,
     ##     which nobody reads as change of direction.
   BEND_COST* = 14.0  ## Set line second bend must save to be worth making.
     ##   About width of hand mark: turn reader has to follow should
     ##     buy at least as much as thing it is going round.
   SHARP_MAX* = 15'deg  ## Set angle at one corner past which bend is break.
-    ##   Curve sampled at `ROUTE_COUNT` turns few degrees per corner however far
+    ##   Curve sampled at `COUNT_ROUTE` turns few degrees per corner however far
     ##     round it goes, so anything this sharp is change of direction made
     ##     at one point -- which is what rule 24 rules out.
 
@@ -238,7 +238,7 @@ func isSegmentHitting*(p, q: Point; body: Body): bool =
     let
       t = i / steps
       point: Point = (p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t)
-    if distance(point, body.centre) < BODY_RADIUS - 0.05:
+    if distance(point, body.centre) < RADIUS_BODY - 0.05:
       return true
   false
 
@@ -263,7 +263,7 @@ func taut*(ends: Ends, way: WayRound): Option[Pulled] =
       is_hitting_b = isSegmentHitting(free_a, free_b, ends.body_b)
     if not is_hitting_a and not is_hitting_b:
       let
-        step = radians(RIM_STEP) * BODY_RADIUS
+        step = radians(RIM_STEP) * RADIUS_BODY
         length = step * float(arc_a.len + arc_b.len - 2) + distance(free_a, free_b)
       return some (arc_a & arc_b.reversed, length, (arc_a.len - 1, arc_b.len - 1))
     if is_hitting_a:
@@ -332,9 +332,9 @@ func trimReach(points: seq[Point]; a, b: Point; length: float): seq[Point] =
   ## Cut reach where it leaves each hand's mark, then sample it as every reach is.
   ##   Trim takes no more than third of `length`, so short reach keeps its middle.
   let
-    reach = min(HAND_RADIUS + CAP, length / 3)
+    reach = min(RADIUS_HAND + CAP, length / 3)
     cut = trimEnd(points, a, reach)
-  resample(trimEnd(cut.reversed, b, reach).reversed, ROUTE_COUNT)
+  resample(trimEnd(cut.reversed, b, reach).reversed, COUNT_ROUTE)
 
 
 
@@ -431,7 +431,7 @@ func nearestOn*(points: seq[Point], q: Point): float =
       (a, b) = (points[i], points[i+1])
       run = (x: b.x - a.x, y: b.y - a.y)
       square = run.x * run.x + run.y * run.y
-      along = if isNoughtSquare(square, BODY_RADIUS^2): 0.0
+      along = if isNoughtSquare(square, RADIUS_BODY^2): 0.0
               else: clamp(((q.x - a.x) * run.x + (q.y - a.y) * run.y) / square, 0.0, 1.0)
       near: Point = (a.x + run.x * along, a.y + run.y * along)
     result = min(result, distance(near, q))
@@ -487,7 +487,7 @@ func bendsIn*(points: seq[Point]): int =
 func sharpestIn*(points: seq[Point]): Degrees =
   ## Measure worst break in drawn line: most it turns at any one
   ##   of its corners (rule 24).
-  ##   Curve drawn as `ROUTE_COUNT` straight bits turns slightly at every one
+  ##   Curve drawn as `COUNT_ROUTE` straight bits turns slightly at every one
   ##     of them; corner turns much at one.  So sharpest corner, and
   ##     not total turning, is what tells break from bend.
   for corner in corners(points):
@@ -508,7 +508,7 @@ func crestReach*(points: seq[Point]): Option[tuple[at, offset: float]] =
     a = points[0]
     b = points[^1]
     span = distance(a, b)
-  if isNought(span, BODY_RADIUS):
+  if isNought(span, RADIUS_BODY):
     return
   let along = ((b.x - a.x) / span, (b.y - a.y) / span)
   var crest: tuple[at, offset: float]
@@ -519,7 +519,7 @@ func crestReach*(points: seq[Point]): Option[tuple[at, offset: float]] =
       offset = abs(delta_y * along[0] - delta_x * along[1])
     if offset > crest.offset:
       crest = ((delta_x * along[0] + delta_y * along[1]) / span, offset)
-  if not isNought(crest.offset, BODY_RADIUS):
+  if not isNought(crest.offset, RADIUS_BODY):
     result = some(crest)
 
 
@@ -551,13 +551,13 @@ func letGo*(a, b: Point; marks: seq[Mark]; release: Release): seq[Point] =
   ##   `release` is where band is let go from, which is what decides which
   ##     way round each mark it settles: on straight line, or bowed clear over
   ##     everything on one side or other.  `clearedReach` is what chooses between them.
-  ##   Reach is drawn as `ROUTE_COUNT` points joined by straight segments, and
+  ##   Reach is drawn as `COUNT_ROUTE` points joined by straight segments, and
   ##     segment is chord across whatever band is bending round --
   ##     which falls inside curve it stands on.  So each mark is asked
   ##     for slightly more than it needs, by exactly that depth, and
   ##     drawn line is then measured against what marks really are.
   let span = distance(a, b)
-  if marks.len == 0 or isNought(span, BODY_RADIUS):
+  if marks.len == 0 or isNought(span, RADIUS_BODY):
     return straightReach(a, b)
   let
     along = ((b.x - a.x) / span, (b.y - a.y) / span)
@@ -629,7 +629,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; release: Release): seq[Point] =
     for i in hull:
       if sky[i] > sky[apex]:
         apex = i
-    if isNought(sky[apex], BODY_RADIUS):
+    if isNought(sky[apex], RADIUS_BODY):
       return
     let at = span * float(apex) / float(BAND_STEPS)
 
@@ -691,7 +691,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; release: Release): seq[Point] =
           # mark's centre has no way of its own, so it takes band's.
           var away = (x: band[i].x - mark.centre.x,
                       y: band[i].y - mark.centre.y)
-          if isNought(hypot(away.x, away.y), BODY_RADIUS):
+          if isNought(hypot(away.x, away.y), RADIUS_BODY):
             let run = (x: band[i+1].x - band[i-1].x,
                        y: band[i+1].y - band[i-1].y)
             away = (x: -run.y, y: run.x)
@@ -702,7 +702,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; release: Release): seq[Point] =
 
   func sagged(asked: seq[Mark], length: float): seq[Mark] =
     ## Grow each mark by how deep drawn chord across it cuts.
-    let step = length / float(ROUTE_COUNT - 1)
+    let step = length / float(COUNT_ROUTE - 1)
     for mark in asked:
       result.add (mark.centre, mark.clear + step * step / (8 * mark.clear))
 
@@ -734,7 +734,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; release: Release): seq[Point] =
 #[ Winding And Crossings ]#
 
 func wound*(
-  a, b: Point; across: Point; start, swept: Degrees; radius = BODY_RADIUS; share = 1.0
+  a, b: Point; across: Point; start, swept: Degrees; radius = RADIUS_BODY; share = 1.0
 ): seq[Point] =
   ## Route one reach of wound pair: shadow wound arm casts from
   ##   above (rules 27 and 28).
@@ -857,7 +857,7 @@ func crossings*(one, other: seq[Point]): seq[Point] =
 
 
 const
-  DAYLIGHT = LINK_WIDTH * 2 / 5  ## Leave space between cut end and what it
+  DAYLIGHT = WIDTH_LINK * 2 / 5  ## Leave space between cut end and what it
                             ##   passes under.
     ##   Two fifths of stroke either side.
     ##   At none, cut ends sit against thing they pass beneath and break reads as touch rather than
@@ -901,7 +901,7 @@ func hidesAt*(under, over: seq[Point]; at: Point): float =
     between = Radians(2 * PI) - between
   if between > Radians(PI / 2):
     between = Radians(PI) - between
-  LINK_WIDTH / max(sin(between), GRAZING) + LINK_WIDTH + 2 * DAYLIGHT
+  WIDTH_LINK / max(sin(between), GRAZING) + WIDTH_LINK + 2 * DAYLIGHT
 
 
 func gapFor*(at, span, wide: float): tuple[opens, shuts: float] =
@@ -931,7 +931,7 @@ func gapFor*(at, span, wide: float): tuple[opens, shuts: float] =
   let
     room = min(at, span - at) - SEEN_RUN
     half = min(wide / 2, room)
-  if 2 * half < LINK_WIDTH:
+  if 2 * half < WIDTH_LINK:
     return (at, at)
   (at - half, at + half)
 
@@ -1079,7 +1079,7 @@ func splitAt*(runs: seq[Run], midpoint: Point): tuple[near, far: seq[Run]] =
 func smoothed*(run: Run): string =
   ## Say run of points as one smooth curve instead of chain of straight
   ##   bits (rule 35).
-  ##   Reach is stored as `ROUTE_COUNT` points because that is what lets it
+  ##   Reach is stored as `COUNT_ROUTE` points because that is what lets it
   ##     morph, and drawn between them it is polygon.  Where it hardly
   ##     turns nobody can tell; where it turns hard -- swan's lobes, which
   ##     double back inside handful of points -- polygon is exactly
@@ -1107,7 +1107,7 @@ func reachMarkup*(runs: seq[Run], ink: string): string =
       pieces.add smoothed(run)
   let path_data = pieces.join(" ")
   &"""<path d="{path_data}" fill="none" stroke="{ink}"""" &
-      &""" stroke-width="{LINK_WIDTH}" stroke-linecap="round"""" &
+      &""" stroke-width="{WIDTH_LINK}" stroke-linecap="round"""" &
       """ stroke-linejoin="round"/>"""
 
 

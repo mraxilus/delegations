@@ -85,15 +85,15 @@ func `$`*(span: Milliseconds): string {.borrow.}
   ## Write span as count, since style sheet takes it with its unit.
 
 
-func leaveTime*(tempo: Tempo): Milliseconds = tempo.pass_at + tempo.pass + tempo.settle
+func timeLeave*(tempo: Tempo): Milliseconds = tempo.pass_at + tempo.pass + tempo.settle
   ## Get when page may replace drawing and let state move with it.
 
 
-func moveTime*(tempo: Tempo): Milliseconds = tempo.leaveTime + tempo.grown
+func timeMove*(tempo: Tempo): Milliseconds = tempo.timeLeave + tempo.grown
   ## Get when everything one move set going has finished.
 
 
-func leadOnTime*(tempo: Tempo): Milliseconds = tempo.moveTime
+func timeLeadOn*(tempo: Tempo): Milliseconds = tempo.timeMove
   ## Get when second move of compound move may start.
   ##   Not before first has finished being told.  Lead thinks of two as one
   ##     thing, but ontology knows frame between them is real, and drawing
@@ -101,12 +101,12 @@ func leadOnTime*(tempo: Tempo): Milliseconds = tempo.moveTime
   ##     claiming couple were never there.
 
 
-func passStyle*(tempo: Tempo): string =
+func stylePass*(tempo: Tempo): string =
   ## Write shared times onto drawing, for style sheet to spend.
   "--pass-at: " & $tempo.pass_at & "ms; --pass: " & $tempo.pass & "ms"
 
 
-const SEAM_MARGIN* = 60'ms
+const MARGIN_SEAM* = 60'ms
   ## Set room every drawing leaves between its last movement ending and page
   ##   replacing it.
   ##   Animation's clock starts when browser first draws element, frame or

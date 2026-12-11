@@ -114,9 +114,9 @@ suite "Internal: The space and the window":
 
 suite "Internal: The moving":
   test "the style sheet declares each time of the drawing":
-    let declared = closeStyle()
-    for (name, time) in {"--pass-at": CLOSE_TEMPO.pass_at,
-        "--pass": CLOSE_TEMPO.pass, "--fold-spread": FOLD_SPREAD,
+    let declared = styleClose()
+    for (name, time) in {"--pass-at": TEMPO_CLOSE.pass_at,
+        "--pass": TEMPO_CLOSE.pass, "--fold-spread": FOLD_SPREAD,
         "--fold-lag": FOLD_LAG, "--fold-leaf": FOLD_LEAF,
         "--fold-branch": FOLD_BRANCH, "--shrink-at": SHRINK_AT,
         "--shrink": SHRINK_TIME, "--centre-at": CENTRE_AT,
@@ -130,9 +130,9 @@ suite "Internal: The moving":
     # Ways not taken go first, so that what mark does next is only
     # thing moving; frame left behind goes only once mark has left it;
     # drawing recentres only once that frame has gone.
-    check CLOSE_TEMPO.pass_at >= FOLD_SPREAD + FOLD_LAG + FOLD_BRANCH
-    check CLOSE_TEMPO.pass_at >= FOLD_SPREAD + FOLD_LEAF
-    check SHRINK_AT >= CLOSE_TEMPO.pass_at + CLOSE_TEMPO.pass
+    check TEMPO_CLOSE.pass_at >= FOLD_SPREAD + FOLD_LAG + FOLD_BRANCH
+    check TEMPO_CLOSE.pass_at >= FOLD_SPREAD + FOLD_LEAF
+    check SHRINK_AT >= TEMPO_CLOSE.pass_at + TEMPO_CLOSE.pass
     check CENTRE_AT >= SHRINK_AT + SHRINK_TIME
     # Leaf folds before its own branch, so way out goes leaf first.
     check FOLD_LEAF <= FOLD_LAG + FOLD_BRANCH
@@ -142,10 +142,10 @@ suite "Internal: The moving":
     # Animation's clock starts frame or two after page asks for
     # phase, so anything timed to end exactly on time in fact ends late and is
     # cut off wherever it had got to.  That is what seam looks like.
-    check SEAM_MARGIN > 0'ms
-    check CENTRE_AT + CENTRE_TIME + SEAM_MARGIN <= CLOSE_TEMPO.leaveTime
-    check CLOSE_TEMPO.moveTime > CLOSE_TEMPO.leaveTime
-    check CLOSE_TEMPO.leadOnTime >= CLOSE_TEMPO.moveTime
+    check MARGIN_SEAM > 0'ms
+    check CENTRE_AT + CENTRE_TIME + MARGIN_SEAM <= TEMPO_CLOSE.timeLeave
+    check TEMPO_CLOSE.timeMove > TEMPO_CLOSE.timeLeave
+    check TEMPO_CLOSE.timeLeadOn >= TEMPO_CLOSE.timeMove
 
 
   test "the drawing is sized in numbers, so the room it has can be divided by it":
@@ -174,7 +174,7 @@ suite "Internal: The moving":
     check LEAST_READABLE < LABEL_SIZE
     const key = "--least-unit: "
     let
-      style = closeStyle()
+      style = styleClose()
       at = style.find(key)
     require at >= 0
     let shuts = style.find("px", at)
@@ -189,16 +189,16 @@ suite "Internal: The moving":
     # Both drawings pass same mark along same move, and that is all
     # map has to do: made to keep close drawing's time it would stand there
     # finished, which is read as page having stopped rather than as move.
-    check WIDE_TEMPO.leaveTime < CLOSE_TEMPO.leaveTime
-    check WIDE_TEMPO.moveTime < CLOSE_TEMPO.moveTime
+    check TEMPO_WIDE.timeLeave < TEMPO_CLOSE.timeLeave
+    check TEMPO_WIDE.timeMove < TEMPO_CLOSE.timeMove
     # Nothing is built or torn down on map, so mark leaves at once and
     # nothing is left running once it lands.
-    check WIDE_TEMPO.pass_at == 0'ms
-    check WIDE_TEMPO.grown == 0'ms
-    check WIDE_TEMPO.settle == SEAM_MARGIN
+    check TEMPO_WIDE.pass_at == 0'ms
+    check TEMPO_WIDE.grown == 0'ms
+    check TEMPO_WIDE.settle == MARGIN_SEAM
     # Both declare same two times to their style sheets, in same words.
-    check passStyle(WIDE_TEMPO).contains("--pass: ")
-    check closeStyle().contains("--pass: ")
+    check stylePass(TEMPO_WIDE).contains("--pass: ")
+    check styleClose().contains("--pass: ")
 
 
   test "a stagger is shared out, so a crowded frame still finishes on time":

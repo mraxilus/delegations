@@ -110,25 +110,25 @@ suite "the audit of the base sheet":
   test "nothing in the hand-to-hand part of the sheet disagrees":
     for finding in audit():
       check finding.kind notin {
-        FindingKind.EdgeAbsent,
-        FindingKind.ReverseAbsent,
-        FindingKind.EdgeCompound,
-        FindingKind.HelperDiffers,
-        FindingKind.EdgeUnsupported,
+        KindFinding.EdgeAbsent,
+        KindFinding.ReverseAbsent,
+        KindFinding.EdgeCompound,
+        KindFinding.HelperDiffers,
+        KindFinding.EdgeUnsupported,
       }  # base: none of its 18 hand-to-hand cells disagrees
 
 
   test "what is left is two deferred states and one missing frame":
-    var counted: array[FindingKind, int]
+    var counted: array[KindFinding, int]
     for finding in audit():
       inc counted[finding.kind]
-    check counted[FindingKind.StateDeferred] == 2  # base: "closed" and "half-closed"
-    check counted[FindingKind.FrameAbsent] == 1  # base: no row for free frame
+    check counted[KindFinding.StateDeferred] == 2  # base: "closed" and "half-closed"
+    check counted[KindFinding.FrameAbsent] == 1  # base: no row for free frame
     check audit().len == 3  # base: two deferred states, and no row for free frame
 
 
   test "the missing frame is the one where nobody is holding on":
     for finding in audit():
-      if finding.kind != FindingKind.FrameAbsent:
+      if finding.kind != KindFinding.FrameAbsent:
         continue
       check finding.subject == "free"  # base: sheet has no such row

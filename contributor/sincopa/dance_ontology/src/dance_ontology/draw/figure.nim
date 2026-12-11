@@ -37,7 +37,8 @@ type Twists* = array[Arm, Turns]
   ##     it to mark, and rule 28's measured winding replaced braid with
   ##     geometry.  Neither has had caller since.
 
-const NO_TWIST*: Twists = [0'turns, 0'turns]  ## Leave nothing wound: every figure but turn figures.
+const TWIST_NONE*: Twists = [0'turns, 0'turns]
+  ## Leave nothing wound: every figure but turn figures.
 
 
 
@@ -153,7 +154,7 @@ func clearingMarks*(put: Pose; a, b: Point): seq[Mark] =
                     CHEVRON_CLEAR)
     for side in Arm:
       let hand_centre = hands[who][side]
-      if not isNought(min(distance(hand_centre, a), distance(hand_centre, b)), BODY_RADIUS):
+      if not isNought(min(distance(hand_centre, a), distance(hand_centre, b)), RADIUS_BODY):
         result.add (hand_centre, (if who == Dancer.Lead: LEAD_CLEAR else: FOLLOW_CLEAR))
 
 
@@ -163,7 +164,7 @@ func axisPair*(put: Pose): tuple[along, across: Point, bearing: Degrees] =
   let
     lead = put.place[Dancer.Lead]
     follow = put.place[Dancer.Follow]
-    span = max(distance(lead, follow), TOLERANCE_ABS * BODY_RADIUS)
+    span = max(distance(lead, follow), TOLERANCE_ABS * RADIUS_BODY)
     along: Point = ((follow.x - lead.x) / span, (follow.y - lead.y) / span)
   (along, (-along.y, along.x), bearing(follow.x - lead.x, follow.y - lead.y))
 
@@ -226,7 +227,7 @@ func renderParts*(
   free = Free.Fade,
   has_captions = true,
   modifiers = default(Modifiers),
-  twist: Twists = NO_TWIST,
+  twist: Twists = TWIST_NONE,
   should_clear_marks = false,
 ): seq[string] =
   ## Draw every element of one pose, in order picture is read from.
@@ -346,7 +347,7 @@ func renderParts*(
         put.place[Dancer.Follow],
         put.facing[Dancer.Follow],
         own,
-        handName(own),
+        nameHand(own),
         put.wind[Dancer.Follow][own],
         INK[own],
       )
@@ -356,7 +357,7 @@ func renderParts*(
 func extent*(pose: Pose, has_captions = true): float =
   ## Measure how far this pose reaches from origin, ring and captions
   ##   included.
-  let edge = if has_captions: CAPTION_RADIUS + ROOM_CAPTION else: REACH_HAND
+  let edge = if has_captions: RADIUS_CAPTION + ROOM_CAPTION else: REACH_HAND
   for who in Dancer:
     result = max(result, hypot(pose.place[who].x, pose.place[who].y) + edge)
   if pose.ring.isSome:
@@ -381,7 +382,7 @@ func renderFigure*(
   pose = none(Pose),
   half = none(float),
   modifiers = default(Modifiers),
-  twist: Twists = NO_TWIST,
+  twist: Twists = TWIST_NONE,
   should_clear_marks = false,
 ): string =
   ## Draw one picture, canonical unless pose is handed in already turned.
@@ -523,7 +524,7 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
         # and spent along smoothed curve drawn through it, which is
         # slightly longer, so gap stopping at polyline's end leaves
         # curve's own tail painted -- which is dot again.
-        shuts = runs[^1] + LINK_WIDTH
+        shuts = runs[^1] + WIDTH_LINK
       breaks.add (opens, shuts)
   breaks = breaks.sortedByIt(it.opens)
   # Two crossings close together leave hair of paint between their breaks,
@@ -750,7 +751,7 @@ func animatedPoses*(
           (if dashes.len == 0: ""
            else: &""" stroke-dasharray="{dashes[0]}"""" &
              &""" stroke-dashoffset="{offsets[0]}"""") &
-          &""" stroke-width="{LINK_WIDTH}" stroke-linecap="round"""" &
+          &""" stroke-width="{WIDTH_LINK}" stroke-linecap="round"""" &
           """ stroke-linejoin="round"/>""",
         &"""<animate attributeName="d" values="{series(paths)}"""" &
           keyed(times, poses.len) &

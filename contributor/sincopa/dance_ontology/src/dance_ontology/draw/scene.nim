@@ -123,7 +123,7 @@ func sceneFor*(target: Frame; is_facing, is_clockwise: bool): string =
   ##   `is_clockwise` is read only where follow is turned, and says which way
   ##     follow turned to get there.  Caller does that arithmetic, since
   ##     naming it here would need `rotation`'s words.
-  let at = frameIndex(target)
+  let at = indexFrame(target)
   if at.isNone:
     return ""
   SCENES[at.get][

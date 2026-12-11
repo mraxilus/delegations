@@ -92,8 +92,8 @@ func tempoDrawing(drawing: Drawing): Tempo =
   ##     waiting, which reads as page having stopped rather than as move
   ##     being made.
   case drawing
-  of Drawing.Dynamic: CLOSE_TEMPO
-  of Drawing.Overview: WIDE_TEMPO
+  of Drawing.Dynamic: TEMPO_CLOSE
+  of Drawing.Overview: TEMPO_WIDE
 
 
 proc holding(): string =
@@ -231,8 +231,8 @@ func inked(said: string): string =
     if run.lead.isNone and run.follow.isNone:
       result.add escaped(run.text)
       continue
-    let ink = if run.lead.isSome: armColour(run.lead.get)
-              else: followColour(run.follow.get)
+    let ink = if run.lead.isSome: colourArm(run.lead.get)
+              else: colourFollow(run.follow.get)
     result.add tag("span", "style=\"color: " & ink & "\"", escaped(run.text))
 
 
@@ -291,7 +291,7 @@ func renderMoves(source: Frame): string =
       "compound",
       target.key,
       "move two",
-      tag("span", "class=\"phrase\"", inked(compoundPhrase(source, target))) &
+      tag("span", "class=\"phrase\"", inked(phraseCompound(source, target))) &
       tag("span", "class=\"target\"", inked(target.describe) & " &middot; " & spelled),
     )
   if shortcuts.len > 0:
@@ -391,7 +391,7 @@ func renderArms(): string {.compileTime.} =
     # would otherwise push sentence apart at exactly word being read.
     swatches.add tag("span", "class=\"swatch\"",
       "<i class=\"arm-" & (if side == Side.Left: "left" else: "right") & "\"></i>" &
-      tag("span", "", "the lead's " & inked(leadName(side)) & " arm"))
+      tag("span", "", "the lead's " & inked(nameLead(side)) & " arm"))
   # Said in two inks it is about, so sentence that explains
   # convention is itself instance of it, and taken from model rather
   # than spelled again here.
@@ -401,8 +401,8 @@ func renderArms(): string {.compileTime.} =
     tag(
       "span",
       "",
-      "&ldquo;" & inked(leadName(Side.Left)) & "&rdquo; is the lead's hand, " &
-      "&ldquo;" & inked(followName(Site.LeftHand)) & "&rdquo; the follow's",
+      "&ldquo;" & inked(nameLead(Side.Left)) & "&rdquo; is the lead's hand, " &
+      "&ldquo;" & inked(nameFollow(Site.LeftHand)) & "&rdquo; the follow's",
     ),
   )
   tag("div", "class=\"legend\"", swatches)
@@ -560,10 +560,10 @@ func renderFilters(narrowing: Filter): string =
       narrowing.holds == some(count))
   var lead = chip("lead", "any", "either", is_chosen = narrowing.lead.isNone)
   for side in Side:
-    lead.add chip("lead", $side, leadName(side), is_chosen = narrowing.lead == some(side))
+    lead.add chip("lead", $side, nameLead(side), is_chosen = narrowing.lead == some(side))
   var follow = chip("follow", "any", "either", is_chosen = narrowing.follow.isNone)
   for site in Site:
-    follow.add chip("follow", $site, followName(site), is_chosen = narrowing.follow == some(site))
+    follow.add chip("follow", $site, nameFollow(site), is_chosen = narrowing.follow == some(site))
   tag(
     "div",
     "class=\"filters\"",
@@ -751,15 +751,15 @@ func renderMatrix(): string {.compileTime.} =
         let move = Move(helper: helper.get, to: target, side: actingSide(source, target))
         row.add matrixCell(
           "one" & edge,
-          armColour(move.side),
+          colourArm(move.side),
           phrase(source, move),
           tag("span", "class=\"tile one\"", HELPER_GLYPHS[move.helper]),
         )
       elif named.isSome:
         row.add matrixCell(
           "two" & edge,
-          armColour(compoundSide(source, target).get),
-          compoundPhrase(source, target),
+          colourArm(sideCompound(source, target).get),
+          phraseCompound(source, target),
           tag("span", "class=\"tile two\"", COMPOUND_GLYPHS[named.get]),
         )
       else:
@@ -906,17 +906,17 @@ proc dance(key: string) =
     arrive(target.get)
     MOTION_NOW = Motion.Arriving
     FRAME_TAKEN = none(Frame)
-    render(), int(tempo.leaveTime))
+    render(), int(tempo.timeLeave))
 
   discard setTimeout(proc () =
     if GENERATION != mine:
       return
-    leadOn(), int(tempo.leadOnTime))
+    leadOn(), int(tempo.timeLeadOn))
 
   discard setTimeout(proc () =
     if GENERATION != mine:
       return
-    MOTION_NOW = Motion.Still, int(tempo.moveTime))
+    MOTION_NOW = Motion.Still, int(tempo.timeMove))
 
 
 proc danceCompound(key: string) =
@@ -932,7 +932,7 @@ proc danceCompound(key: string) =
   # Way vocabulary means, not any shortest way: cut can be led with
   # either arm and only one of those is one phrase on this very button
   # describes.  Dancing other would be doing one thing while saying another.
-  let steps = compoundWay(CURRENT, target.get)
+  let steps = wayCompound(CURRENT, target.get)
   if steps.len != 2:
     return
   FRAME_QUEUED = some(target.get)

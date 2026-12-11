@@ -1,7 +1,7 @@
 ## Draw one dancer: circle, with small chevron at its centre for
 ##   facing.
 ##
-##   Boundary is circle of `BODY_RADIUS`, one constant read by drawing,
+##   Boundary is circle of `RADIUS_BODY`, one constant read by drawing,
 ##     hands and routing -- so "on border" is true by
 ##     construction rather than by two pieces of code agreeing.
 ##     Cost of circle: dancer of any other shape changes every reader of
@@ -32,22 +32,22 @@ import ./[geometry, pose, style, terms]
 
 
 const
-  BODY_RADIUS* = 20.0  ## Set radius of dancer, seen from above; their hands sit on its rim.
-  RIM_WIDTH* = 2.2  ## Set one width for whole boundary.
+  RADIUS_BODY* = 20.0  ## Set radius of dancer, seen from above; their hands sit on its rim.
+  WIDTH_RIM* = 2.2  ## Set one width for whole boundary.
 
 const
   CHEVRON_OUT* = 7.0  ## Set how far centred chevron reaches forward.
   CHEVRON_BACK = 1.0  ## Set how little chevron reaches back.
   CHEVRON_HALF = 5.0  ## Set half chevron's width, well inside rim.
-  CHEVRON_WIDTH = 1.6  ## Set width chevron's two legs are drawn at.
+  WIDTH_CHEVRON = 1.6  ## Set width chevron's two legs are drawn at.
 
 const
   RIM_STEP* = 3'deg  ## Set angle between samples when route walks rim.
   ARM_REST* = 90'deg  ## Place resting hand one quarter of rim from front.
-  HAND_RADIUS* = 6.0  ## Set hand mark's radius, or half its side.
-  REACH_HAND* = BODY_RADIUS + HAND_RADIUS + 2
+  RADIUS_HAND* = 6.0  ## Set hand mark's radius, or half its side.
+  REACH_HAND* = RADIUS_BODY + RADIUS_HAND + 2
     ## Measure how far hand mark reaches from centre of its body, with two of room past it.
-  CAPTION_RADIUS* = REACH_HAND  ## Place caption just past hand that it names.
+  RADIUS_CAPTION* = REACH_HAND  ## Place caption just past hand that it names.
   FREE_FADE = 0.5  ## Set how far hand nobody holds fades, keeping its hue.
 
 const SLOT_OFFSET = 44'deg
@@ -57,7 +57,7 @@ const SLOT_OFFSET = 44'deg
   ##     side.  Drawn convention, not something dance says;
   ##     `PROVENANCE.md` keeps it on open list.
 
-const HAND_GAP* = fromRadians(arcsin((HAND_RADIUS + CAP) / BODY_RADIUS))
+const HAND_GAP* = fromRadians(arcsin((RADIUS_HAND + CAP) / RADIUS_BODY))
   ## Set rim's clearance around hand mark: same reach connection
   ##   keeps, turned into arc, so boundary and reach stop at one border.
 
@@ -70,12 +70,12 @@ const
                        ##   clear as shape it is.
 
 const
-  LEAD_CLEAR* = HAND_RADIUS * sqrt(2.0) + MARK_STROKE / 2 + CAP + SEEN_GAP
+  LEAD_CLEAR* = RADIUS_HAND * sqrt(2.0) + MARK_STROKE / 2 + CAP + SEEN_GAP
     ## Set how far settled reach stays off lead's hand: their mark is
     ##   square, so its corner is far part of it (rule 22).
-  FOLLOW_CLEAR* = HAND_RADIUS + MARK_STROKE / 2 + CAP + SEEN_GAP
+  FOLLOW_CLEAR* = RADIUS_HAND + MARK_STROKE / 2 + CAP + SEEN_GAP
     ## Set how far settled reach stays off follow's hand, whose mark is circle.
-  CHEVRON_CLEAR* = CHEVRON_WIDTH / 2 + CAP + SEEN_GAP
+  CHEVRON_CLEAR* = WIDTH_CHEVRON / 2 + CAP + SEEN_GAP
     ## Set how far settled reach stays off chevron's stroke.
     ##   Chevron is kept clear along its own two legs rather than as one
     ##     disc over whole of it: it is thin V pointing forward, and
@@ -149,7 +149,7 @@ func settledWind*(arm: Arm, level: Option[Level], modifier: Option[Modifier]): D
 
 func handPoint*(centre: Point, facing: Degrees, arm: Arm, wind = 0'deg): Point =
   ## Get where one hand is on rim.
-  polar(centre.x, centre.y, BODY_RADIUS, handBearing(facing, arm, wind))
+  polar(centre.x, centre.y, RADIUS_BODY, handBearing(facing, arm, wind))
 
 
 func handPoints*(pose: Pose): array[Dancer, array[Arm, Point]] =
@@ -164,10 +164,10 @@ func handPoints*(pose: Pose): array[Dancer, array[Arm, Point]] =
 
 func outlinePoint*(centre: Point, theta: Degrees): Point =
   ## Get boundary point at world bearing.
-  polar(centre.x, centre.y, BODY_RADIUS, theta)
+  polar(centre.x, centre.y, RADIUS_BODY, theta)
 
 
-func rim*(centre: Point; bearing_start, bearing_stop: Degrees; width = RIM_WIDTH): string =
+func rim*(centre: Point; bearing_start, bearing_stop: Degrees; width = WIDTH_RIM): string =
   ## Draw one stretch of boundary, once and by one owner.
   let
     span = bearing_stop - bearing_start
@@ -175,7 +175,7 @@ func rim*(centre: Point; bearing_start, bearing_stop: Degrees; width = RIM_WIDTH
     stop = outlinePoint(centre, bearing_stop)
     large = if abs(span) > 180'deg: 1 else: 0
     sweep = if span > 0'deg: 1 else: 0
-    path_data = &"M{coordinates(start)} A{numeral(BODY_RADIUS)} {numeral(BODY_RADIUS)}" &
+    path_data = &"M{coordinates(start)} A{numeral(RADIUS_BODY)} {numeral(RADIUS_BODY)}" &
         &" 0 {large} {sweep} {coordinates(stop)}"
   &"""<path d="{path_data}" fill="none" stroke="{QUIET}" stroke-width="{width}"""" &
       " stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
@@ -208,7 +208,7 @@ func chevron*(centre: Point, facing: Degrees): string =
   &"""<polyline points="{numeral(wing_a.x)},{numeral(wing_a.y)}""" &
       &""" {numeral(apex.x)},{numeral(apex.y)}""" &
       &""" {numeral(wing_b.x)},{numeral(wing_b.y)}" fill="none" stroke="{QUIET}"""" &
-      &" stroke-width=\"{numeral(CHEVRON_WIDTH)}\" stroke-linecap=\"round\"" &
+      &" stroke-width=\"{numeral(WIDTH_CHEVRON)}\" stroke-linecap=\"round\"" &
       " stroke-linejoin=\"round\"/>"
 
 
@@ -271,13 +271,13 @@ func hand*(
     style = &"fill: {fill}; stroke: {stroke}; stroke-width: {numeral(MARK_STROKE)}"
     shape =
       if is_leading:
-        &"""<rect x="{numeral(centre_x - HAND_RADIUS)}" y="{numeral(centre_y - HAND_RADIUS)}"""" &
-            &""" width="{numeral(2 * HAND_RADIUS)}"""" &
-            &""" height="{numeral(2 * HAND_RADIUS)}" rx="{numeral(RADIUS_CORNER)}"""" &
+        &"""<rect x="{numeral(centre_x - RADIUS_HAND)}" y="{numeral(centre_y - RADIUS_HAND)}"""" &
+            &""" width="{numeral(2 * RADIUS_HAND)}"""" &
+            &""" height="{numeral(2 * RADIUS_HAND)}" rx="{numeral(RADIUS_CORNER)}"""" &
             &""" style="{style}"{faded}/>"""
       else:
         &"""<circle cx="{numeral(centre_x)}" cy="{numeral(centre_y)}"""" &
-            &""" r="{numeral(HAND_RADIUS)}" style="{style}"""" &
+            &""" r="{numeral(RADIUS_HAND)}" style="{style}"""" &
             &"{faded}/>"
   shape & dot
 
@@ -306,7 +306,7 @@ func caption*(
   ##   Lead's captions take deep shade and follow's plain,
   ##     as marks below them do.
   let
-    point = polar(centre.x, centre.y, CAPTION_RADIUS, handBearing(facing, arm, wind))
+    point = polar(centre.x, centre.y, RADIUS_CAPTION, handBearing(facing, arm, wind))
     delta_x = point.x - centre.x
     (anchor, shift_y) =
       if delta_x < -2: ("end", 3.0)

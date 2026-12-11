@@ -344,7 +344,7 @@ func singleTurnParts*(): Parts =
     if not (key.startsWith("st_") or key.startsWith("tr_")):
       continue
     for piece in figure.split("<path "):
-      if &"stroke-width=\"{LINK_WIDTH}\"" in piece:
+      if &"stroke-width=\"{WIDTH_LINK}\"" in piece:
         doAssert " A" notin piece,
           &"A reach walks round a body; got an arc in `{key}`."
 
@@ -440,8 +440,8 @@ func chainFor*(holds: Holds): seq[Position] =
   for wind in STEPS:
     let
       shape = case int(abs(wind) / 0.5'turns)
-              of 0: &"Left-to-{handName(holds[Arm.Left].get)} and " &
-                  &"Right-to-{handName(holds[Arm.Right].get)}"
+              of 0: &"Left-to-{nameHand(holds[Arm.Left].get)} and " &
+                  &"Right-to-{nameHand(holds[Arm.Right].get)}"
               of 1: "cross"
               of 2: "diamond"
               else: "swan"

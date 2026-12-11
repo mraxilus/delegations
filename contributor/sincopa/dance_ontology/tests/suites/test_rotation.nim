@@ -10,9 +10,9 @@ import std/[options, os, sequtils, strutils, unittest]
 
 import ../../src/dance_ontology/[frame, rotation]
 
-const HALVES_NAMED = 4 * MOST_TURN
-  ## Bound sizes of turn naming law reads: twice widest landing, which is turn of `MOST_TURN` from
-  ##   stored twist of `MOST_TURN`.
+const HALVES_NAMED = 4 * TURN_MOST
+  ## Bound sizes of turn naming law reads: twice widest landing, which is turn of `TURN_MOST` from
+  ##   stored twist of `TURN_MOST`.
 
 
 
@@ -53,23 +53,23 @@ suite "Internal: Twist":
     var names: seq[string] = @[]
     for size in NO_TURN..HALVES_NAMED:
       for way in [1, -1]:
-        let name = turnName(way * size)
+        let name = nameTurn(way * size)
         check name notin names or size == NO_TURN
         check ("half" in name) == (size mod 2 == 1)
         names.add name
 
 
   test "a turn is named by its count of whole turns, then its half":
-    # Workbook's names to `MOST_TURN`, same form past it, digits past nine whole turns, and both
+    # Workbook's names to `TURN_MOST`, same form past it, digits past nine whole turns, and both
     #   ends of `int`.
-    check sizeName(1'ht) == "half a turn" and sizeName(2'ht) == "one turn"
-    check sizeName(3'ht) == "one and a half turns" and sizeName(4'ht) == "two turns"
-    check sizeName(18'ht) == "nine turns" and sizeName(20'ht) == "10 turns"
-    check sizeName(low(HalfTurns)) == "4611686018427387904 turns"
-    check sizeName(high(HalfTurns)) == "4611686018427387903 and a half turns"
+    check nameSize(1'ht) == "half a turn" and nameSize(2'ht) == "one turn"
+    check nameSize(3'ht) == "one and a half turns" and nameSize(4'ht) == "two turns"
+    check nameSize(18'ht) == "nine turns" and nameSize(20'ht) == "10 turns"
+    check nameSize(low(HalfTurns)) == "4611686018427387904 turns"
+    check nameSize(high(HalfTurns)) == "4611686018427387903 and a half turns"
     for whole in 2..int(HALVES_NAMED):
-      check sizeName(HalfTurns(2 * whole + 1)) ==
-          sizeName(HalfTurns(2 * whole)).replace(" turns", " and a half turns")
+      check nameSize(HalfTurns(2 * whole + 1)) ==
+          nameSize(HalfTurns(2 * whole)).replace(" turns", " and a half turns")
 
 
   test "a count of quarters, or a plain integer, is refused where a count of halves is meant":
@@ -120,10 +120,10 @@ suite "Internal: What the arm can carry":
   test "the measured table is reproduced, cell by cell":
     # `Left to left`, one hand, danced.  Low wrap holds half turn; low
     # lock, high wrap and high lock each hold full one.
-    check armCapacity(some(Modifier.Wrap), Level.Low) == 1'ht  # rotations: low wrap, half turn
-    check armCapacity(some(Modifier.Lock), Level.Low) == 2'ht  # rotations: low lock, full turn
-    check armCapacity(some(Modifier.Wrap), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
-    check armCapacity(some(Modifier.Lock), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
+    check capacityArm(some(Modifier.Wrap), Level.Low) == 1'ht  # rotations: low wrap, half turn
+    check capacityArm(some(Modifier.Lock), Level.Low) == 2'ht  # rotations: low lock, full turn
+    check capacityArm(some(Modifier.Wrap), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
+    check capacityArm(some(Modifier.Lock), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
 
 
   test "a low wrap is the one thing that binds tighter than its hold":
@@ -131,7 +131,7 @@ suite "Internal: What the arm can carry":
     # couple, it is property of what arm is doing.
     let low = fromKey("l-.").get.rest
     for twist in -2'ht..2'ht:
-      let arm = armCapacity(modifier(twist), low.level[Side.Left])
+      let arm = capacityArm(modifier(twist), low.level[Side.Left])
       if modifier(twist) == some(Modifier.Wrap):
         check arm < low.capacity
       else:
@@ -158,7 +158,7 @@ suite "Internal: What the arm can carry":
       # Past hold's block, which is one that binds there: arm is
       # lock by then, and lock is roomier of two.
       check 3'ht > low.capacity
-      check armCapacity(modifier(3 * way), Level.Low) == CAPACITY_ARM
+      check capacityArm(modifier(3 * way), Level.Low) == CAPACITY_ARM
 
 
   test "a frame state stands only where both blocks allow it":
@@ -269,8 +269,8 @@ suite "Internal: Modifiers":
       check around(what, Level.Above).isNone
     for twist in -6'ht..6'ht:
       check modifierArm(twist, Level.Above).isNone
-      check armCapacity(modifierArm(twist, Level.Above), Level.Above) ==
-          UNBOUNDED_TURNS
+      check capacityArm(modifierArm(twist, Level.Above), Level.Above) ==
+          TURNS_UNBOUNDED
 
 
   test "only an arm that holds below the head names a modifier":
@@ -288,7 +288,7 @@ suite "Internal: Modifiers":
         continue
       inc checked
       checkpoint stood.key & ": " & stood.describe
-      check stood.armName == ""
+      check stood.nameArm == ""
     check checked >= FRAMES.len  # Floor: every frame, held above at rest.
 
 
@@ -301,7 +301,7 @@ suite "Internal: Modifiers":
       let twin = stood.reflect.written
       checkpoint stood.key & " against " & twin.key
       check twin in states
-      check stood.armName == twin.armName
+      check stood.nameArm == twin.nameArm
 
 
 
@@ -465,7 +465,7 @@ suite "Internal: What there is":
       checkpoint stood.key
       check landings.len == (if stood.isOneHandAbove: 2 else: 6)
     let lone = fromKey("l-.").get.rest
-    for size in HALF_TURN..MOST_TURN:
+    for size in HALF_TURN..TURN_MOST:
       check lone.turn(rotates(Dancer.Lead, size)) ==
           lone.turn(rotates(Dancer.Follow, -size))
 
@@ -495,7 +495,7 @@ suite "Internal: What there is":
           # Named only where hold would have allowed it, so reason given
           # is reason, and not merely one of two.
           check abs(over) <= stood.capacity
-          check abs(over) > stood.armsCapacity(over)
+          check abs(over) > stood.capacityArms(over)
 
 
   test "held low on one hand, the hold refuses and the arm never does":
