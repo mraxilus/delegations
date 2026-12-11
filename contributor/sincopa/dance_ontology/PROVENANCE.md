@@ -3578,6 +3578,12 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   (`walk.isHoldingAt`, `walk.swept`, `verdicts.sweepReading`), where IV.4 asks for an `Option`. Two
   bodies stand no closer than chest to chest, so no caller asks for a walk at nought. Cost: a
   computed distance of nought reads as that ask, and no check stops it.
+- IV.6: each paint of the rig viewer allocates on the heap, at each tick of play and at each drag.
+  `rig_view.paintOn` builds a `seq` of capsules, and `drawn.drawOrder` builds and sorts a `seq` of
+  pieces. On JS each tuple is an object, so fixed arrays of tuples stop only the growth of a `seq`.
+  Flat arrays of floats, sized once from the recording, would allocate nothing. But the API of
+  `drawn` and its laws would change, since each takes and gives tuples. Cost: each paint leaves
+  memory for the collector to free, and its share of the paint is unmeasured.
 
 ## Form of the source
 
