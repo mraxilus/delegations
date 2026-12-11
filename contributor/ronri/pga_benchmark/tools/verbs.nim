@@ -35,8 +35,8 @@ import ../src/pga_benchmark/pages/[
 import ../src/pga_benchmark/pages/proposal as page_proposal
 import ../src/pga_benchmark/pages/evaluation as page_evaluation
 from ../src/pga_benchmark/evaluations import
-  RUNS_EVALUATION, Candidate, Toolchain, algebrasEvaluated, digestCache, digestEdits,
-  binaryPristine, suitesPristine, readLibrary, runEvaluation
+  BUILDS_EVALUATION, RUNS_EVALUATION, Candidate, Toolchain, algebrasEvaluated, digestCache,
+  digestEdits, binaryPristine, suitesPristine, readLibrary, runEvaluation
 
 
 const  # Name directories, paths, entries, flags and titles every verb reads.
@@ -851,6 +851,7 @@ proc tried(
     pga: commitPga(),
     flags: FLAGS,
     runs: RUNS_EVALUATION,
+    builds: BUILDS_EVALUATION,
   )
   var
     algebras: seq[evaluations.Algebra]
@@ -915,7 +916,7 @@ proc evaluate(which: string, is_thorough: bool) =
     "No change or proposal named `" & which & "`.",
   )
   let taken = %*{"date": now().format("yyyy-MM-dd"), "machine": machineNow(), "nim": commitNim(),
-    "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION}
+    "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION}
   tried(selected, algebrasEvaluated(is_thorough), taken, initTable[string, JsonNode](), findings)
   report(findings)
 
