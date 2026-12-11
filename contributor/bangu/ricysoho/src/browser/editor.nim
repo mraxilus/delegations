@@ -565,22 +565,22 @@ func placesSpelled*(
   ##   .i ro stuzi poi no sumti cu zvati ke'a .e ro stuzi pe `kept` cu ponse ji'a le namcu .e le
   ##       cmene be ke'a to `#1256` toi
   ##   .i ro drata stuzi cu ponse le sinxa po'o mu'u `●● ○ x3 conditions` to `#1256D4` toi
+  ##   .i ro stuzi poi ponse no cmene cu ponse le sinxa po'o mu'u `●●` pe zo du to `#1256D6 a` toi
   ##   .i ro sinxa po'o cu jorne le sinxa po'o poi lidne ke'a mu'i lo nu mintu `dots`
   var is_bare = false
   for position in 1..count:
     let
       is_filled = position in filled
       dot = if is_filled: DOT_FILLED else: DOT_UNSAID
-    if is_filled and position notin kept:
+      place = position.toPlace(conversions)
+      word = called(language, place, spoken, namePlace(spoken, place))
+    if word.isNone or (is_filled and position notin kept):
       if result.len > 0 and not is_bare: result.add " "
       result.add dot
       is_bare = true
       continue
-    let place = position.toPlace(conversions)
     if result.len > 0: result.add " "
-    result.add dot & " " & numbered(position)
-    let word = called(language, place, spoken, namePlace(spoken, place))
-    if word.isSome: result.add " " & word.get
+    result.add dot & " " & numbered(position) & " " & word.get
     is_bare = false
 
 

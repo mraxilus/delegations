@@ -885,7 +885,7 @@ func kinded(kind, text: string): string =
 
 func glossed(gloss, places: string): string =
   ## jmina le selci'a .e `MARK_PLACES` pu le stuzi mu'u `see › ●●○` to `#1256` toi
-  ##   .i lo kunti selci'a cu jmina no sinxa mu'u `● x1 ● x2` pe zo du
+  ##   .i lo kunti selci'a cu jmina no sinxa mu'u `●●` pe zo du
   if gloss.len == 0: places else: gloss & MARK_PLACES & places
 
 
