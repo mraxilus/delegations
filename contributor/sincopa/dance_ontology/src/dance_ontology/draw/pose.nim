@@ -354,7 +354,7 @@ func moveCouple(pose: Pose, scalar: float): Pose =
   couple(pose, scalar * 90'deg)
 
 const MOVES*: array[4, tuple[name: string, apply: MoveApply]] = [
-  ("lead axis", MoveApply moveLeadAxis),
+  ("lead axis", MoveApply(moveLeadAxis)),
   ("follow orbits the lead", moveFollowOrbits),
   ("the lead orbits the follow", moveLeadOrbits),
   ("both, round each other", moveCouple),
