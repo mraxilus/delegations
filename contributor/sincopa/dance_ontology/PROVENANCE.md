@@ -1362,8 +1362,14 @@ Verified by `test_engine.nim`: a body touched by ten things reports every one, a
 room for eight.
 
 The capsules of the trunk and both girdles are recorded where the engine has them, so a law reads
-the engine and never a copy. Verified by `test_rigid.nim`. No arm sits inside any body in any moment
-of the corpus of the laws. Every capsule that the page draws is one that the engine was given.
+the engine and never a copy. Verified by `test_rigid.nim`. No arm sits inside any body in any
+moment of the corpus of the laws. Every capsule that the page draws is one that the engine was
+given.
+
+Each moment of a walk keeps those capsules for that law alone (`walk.Moment`). The law cannot build
+them again after the walk, since the engine is freed when the walk returns and the girdles swing on
+springs. Cost: each moment keeps the eight capsules of the trunks in two lists, and the four of the
+girdles, in a time that is unmeasured.
 
 ## Wall at the seams
 
