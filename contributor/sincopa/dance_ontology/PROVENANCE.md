@@ -210,9 +210,11 @@ rest as a `Facing`.
 
 **The simulation reads its own facing, and `simulation/words.nim` names it.** The simulation imports
 nothing from the model, so it cannot be told a facing. `body.quartersTo` reads where each body sees
-the other, in quarter turns clockwise from its own front. `words.FACINGS` names each of the sixteen
-states from its own words for the four sides. The report names each rest and each rung of the chain
-through that table, and prints the table with the rest of the translation.
+the other, in quarter turns clockwise from its own front. `words.LUT_FACING_BY_QUARTERS` names each
+of the sixteen states from its own words for the four sides. The report names each rest and each
+rung of the chain through that table, and prints the table with the rest of the translation. Each
+word of the translation is one entry of `words`, indexed by what it names, and the report reads
+each word of its table from there.
 
 **The simulation rests a couple at two of the sixteen.** It stands them Face-to-face, or with the
 follow turned half, which is Face-to-back. Where the hands rest is keyed to twist alone (`up`), and
