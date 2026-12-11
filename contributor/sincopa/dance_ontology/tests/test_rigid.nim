@@ -202,7 +202,7 @@ proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
   {.cast(gcsafe).}:
     let
       question = askedSweep("left to left over crown")
-      seam = toRadians(SPAN_ADULTS.upper)
+      seam = SEAM
     var
       couple = build(HUMAN, restStance(apart), question.band, question.links)
       before: array[Body, array[Arm, Polar]]
@@ -647,7 +647,7 @@ suite "Internal: Two dancers in rigid body engine":
     ##     2026-10-12.
     ##   Read every hundredth of degree of meridian, and either side of seam from `HUNDREDTH`
     ##     down to millionth of it, where shoulder's own edge steps.
-    let seam = toRadians(SPAN_ADULTS.upper)
+    let seam = SEAM
     var
       meridian = Radians(0.0)
       first = seam
