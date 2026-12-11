@@ -3495,8 +3495,9 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
     (low, high, inserted) = diff(CURRENT.text, text)
     keep = some((a, if f < 0: a else: f, false))
   if is_shown or DRAWING.isNil or not textPatched(low, high, inserted):
-    let base = modelPending()
-    let (low_base, high_base, inserted_base) = diff(base.text, text)
+    let
+      base = modelPending()
+      (low_base, high_base, inserted_base) = diff(base.text, text)
     drawn(base.shifted(low_base, high_base, inserted_base, text), keep)
   else:
     (CURRENT.text, CURRENT.is_moved) = (text, true)
