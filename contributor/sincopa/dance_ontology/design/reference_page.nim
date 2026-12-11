@@ -375,7 +375,6 @@ func pageBody(parts: Parts): string =
   body.add "</div></section>"
 
   # `B`. Single-hand turns: frame states single-hand turn walks through.
-  let stills = parts
   body.add """<section id="single"><h2>B &middot; Single-hand turn frame states</h2>
   <p class="lede">These are the frame states that a single-hand turn walks between.
   Two manners of one round stand at the same four frame states, and manners of two rounds meet
@@ -394,8 +393,8 @@ func pageBody(parts: Parts): string =
     for manner in Manner:
       for quarter in 0..<QUARTERS_ROUND:
         let key = &"st_{MANNERS[manner].tag}_{connection}_{quarter}"
-        if key notin stills: continue
-        let svg = stills[key]
+        if key notin parts: continue
+        let svg = parts[key]
         if svg notin seen:
           inc b_count
           seen[svg] = &"B{b_count:02}"
@@ -422,7 +421,6 @@ func pageBody(parts: Parts): string =
     else: note & " " & wayName(wayTurn(sgn(float(wind)) * HALF_TURN))
 
   # `C`. Chain section `F` walks.
-  let chains = parts
   let
     dual_phase = phaseChain(PAIRED)
     dual_chain = chainFor(PAIRED)
@@ -515,13 +513,13 @@ func pageBody(parts: Parts): string =
       let
         tag = MANNERS[manner].tag
         said = &"{MANNER_SAID[tag]} {QUARTER_WAY}"
-      if &"rd_{tag}_{connection}" in stills:
+      if &"rd_{tag}_{connection}" in parts:
         inc e_count
         body.add card(
           &"E{e_count:02}",
           said,
           "the whole round, four quarters in one",
-          stills[&"rd_{tag}_{connection}"],
+          parts[&"rd_{tag}_{connection}"],
           asks = @[&"rd_{tag}_{connection}"],
         )
       var
@@ -529,12 +527,12 @@ func pageBody(parts: Parts): string =
         asks_e: seq[string]
       for quarter in 0..<QUARTERS_ROUND:
         let key = &"tr_{tag}_{connection}_{quarter}_{(quarter + 1) mod QUARTERS_ROUND}"
-        if key notin stills: continue
+        if key notin parts: continue
         asks_e.add key
         steps.add ($(quarter + 1),
           &"quarter {quarter + 1} of 4: from {QUARTER_FROM[quarter]} to " &
           &"{QUARTER_FROM[(quarter + 1) mod QUARTERS_ROUND]}",
-          stills[key])
+          parts[key])
       if steps.len > 0:
         inc e_count
         body.add card(&"E{e_count:02}", said, "one quarter at a time", steps, asks = asks_e)
@@ -565,13 +563,13 @@ func pageBody(parts: Parts): string =
     let
       tag = MANNERS[manner].tag
       said = &"{MANNER_SAID[tag]} {chainWay(manner)}"
-    if &"hc_{tag}" in chains:
+    if &"hc_{tag}" in parts:
       inc f_count
       body.add card(
         &"F{f_count:02}",
         said,
         &"the whole chain, {CHAIN.len - 1} halves out and back",
-        chains[&"hc_{tag}"],
+        parts[&"hc_{tag}"],
         asks = @[&"hc_{tag}"],
       )
     var
@@ -579,9 +577,9 @@ func pageBody(parts: Parts): string =
       asks_f: seq[string]
     for i in 0 ..< CHAIN.len - 1:
       let key = &"hw_{tag}_{i}"
-      if key notin chains: continue
+      if key notin parts: continue
       asks_f.add key
-      steps.add ($(i + 1), CHAIN[i].name & " to " & CHAIN[i+1].name, chains[key])
+      steps.add ($(i + 1), CHAIN[i].name & " to " & CHAIN[i+1].name, parts[key])
     if steps.len > 0:
       inc f_count
       body.add card(&"F{f_count:02}", said, "one edge at a time", steps, asks = asks_f)
@@ -602,13 +600,13 @@ func pageBody(parts: Parts): string =
     let
       tag = MANNERS[manner].tag
       said = &"{MANNER_SAID[tag]} {chainWay(manner)}"
-    if &"pc_{tag}" in chains:
+    if &"pc_{tag}" in parts:
       inc g_count
       body.add card(
         &"G{g_count:02}",
         said,
         &"the whole chain, {dual_chain.len - 1} halves out and back",
-        chains[&"pc_{tag}"],
+        parts[&"pc_{tag}"],
         asks = @[&"pc_{tag}"],
       )
     var
@@ -616,10 +614,10 @@ func pageBody(parts: Parts): string =
       asks_g: seq[string]
     for i in 0 ..< dual_chain.len - 1:
       let key = &"pw_{tag}_{i}"
-      if key notin chains: continue
+      if key notin parts: continue
       asks_g.add key
       steps.add ($(i + 1),
-                 dual_chain[i].name & " to " & dual_chain[i+1].name, chains[key])
+                 dual_chain[i].name & " to " & dual_chain[i+1].name, parts[key])
     if steps.len > 0:
       inc g_count
       body.add card(&"G{g_count:02}", said, "one edge at a time", steps, asks = asks_g)
