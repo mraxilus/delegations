@@ -7,8 +7,8 @@
 ##     is that arms slide: pose at each moment is pose before it carried on, so arm
 ##     that has gone round body stays round it.
 ##   Couple stand for turn they are about to take.  Architect: stand for turn, hand
-##     height for turn, everything for turn, nothing fixed but preventing
-##     collisions.
+##       height for turn, everything for turn, nothing fixed but preventing
+##       collisions.
 ##     Rejected: stance chosen at rest, wherever joints sit freest standing still, which couple
 ##         walk straight out of.  How far it turns chain over crown is unmeasured on current rig.
 ##   Over crown, once couple are not face to face, joined hand under crown band stops walk as

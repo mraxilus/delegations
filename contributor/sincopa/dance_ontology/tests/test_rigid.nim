@@ -512,7 +512,7 @@ suite "Internal: Two dancers in rigid body engine":
     ##   Human's twist eases are equal, so only rig that parts them reads ease left behind.
     ##   Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
     ##   Red with `roomAt`'s own copy of swap, which swapped left arm's ends and left each ease
-    ##     where rig names it, found 2026-12-11.
+    ##       where rig names it, found 2026-12-11.
     const floor_eased = 8  # Count samples of 41 whose twist sits in ease: 10, computed 2026-12-11.
     var rig = HUMAN
     rig.range[Dof.Twist].ease_lower = toRadians(10'deg)

@@ -400,7 +400,7 @@ suite "Internal: Planner and engine are one rig":
     ##   Plan and its mirror image stand one pose on other arms, so worst of each is same.
     ##   Human's twist eases are equal, so only rig that parts them reads ease left behind.
     ##   Red with `strainWorst`'s own copy of swap, which swapped left arm's ends and left each
-    ##     ease where rig names it, found 2026-12-11.
+    ##       ease where rig names it, found 2026-12-11.
     const floor_twisted = 3  # Count poses of 64 whose worst is twist: 7, measured 2026-12-11.
     var rig = HUMAN
     rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
@@ -617,7 +617,7 @@ suite "Internal: Planner's cost":
 
   test "left arm's ease is right arm's mirrored, eases carried with their ends":
     ## Check twist's cost on rig whose two eases differ: left arm is right arm's joint mirrored,
-    ##   so its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
+    ##     so its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
     ##   Human's twist eases are equal, so only rig that parts them can read ease left behind.
     ##   Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
     const floor_eased = 8  #  Count samples of 41 that sit in ease: 10, computed 2026-12-11.

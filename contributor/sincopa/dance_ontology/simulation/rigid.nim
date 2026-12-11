@@ -1101,8 +1101,8 @@ func risen*(couple: Couple): float =
   ##   nought to one.
   ##   Whole from rest for hold that rests Face-to-back, which is not Face-to-face.
   ##     Otherwise hands rise over first `RAISE` of wind and stay up: head that
-  ##     passes under them is under them at every wind past that, whole turns
-  ##     and all.
+  ##         passes under them is under them at every wind past that, whole turns
+  ##         and all.
   ##     Rejected: keyed to distance from face to face, which folds whole turns away,
   ##         hands would come down onto follow's head through second half of every
   ##         whole turn, and every diamond and swan would be wound with hands at shoulder.

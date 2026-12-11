@@ -9,8 +9,9 @@
 ##     Stale binding then fails to build, rather than to work.
 ##     Cost: C held as Nim string, which `nim check` never compiles; C compile alone reads it.
 ##   Engine, since it integrates motion with contacts, so arms slide along one another as
-##     couple's do. Search of poses with no motion between them winds chain to one crossing,
-##     where Reference draws two at whole turn and three at turn and half (`PROVENANCE.md`).
+##       couple's do.
+##     Search of poses with no motion between them winds chain to one crossing, where Reference
+##         draws two at whole turn and three at turn and half (`PROVENANCE.md`).
 ##   Engine stands Y up and this project stands Z up. Translation is deliberately not
 ##     made here: this module is binding and nothing more, so what calls it says which
 ##     way is up and one place holds that decision.
