@@ -393,6 +393,46 @@ suite "Internal: Planner and engine are one rig":
     check isNought(worst, 1.0)
 
 
+  test "worst strain of plan's mirror image is plan's, eases carried with their ends":
+    ## Check worst strain on rig whose two twist eases differ: left arm is right arm's joint
+    ##   mirrored, so its ends swap and turn sign, and each ease goes with its end
+    ##   (`rigid.twistRange`).
+    ##   Plan and its mirror image stand one pose on other arms, so worst of each is same.
+    ##   Human's twist eases are equal, so only rig that parts them reads ease left behind.
+    ##   Red with `strainWorst`'s own copy of swap, which swapped left arm's ends and left each
+    ##     ease where rig names it, found 2026-12-11.
+    const floor_twisted = 3  # Count poses of 64 whose worst is twist: 7, measured 2026-12-11.
+    var rig = HUMAN
+    rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
+    rig.range[Dof.Twist].ease_upper = toRadians(30'deg)
+    var
+      generator = initRand(41)
+      twisted = 0
+      worst = 0.0
+    for sample in 0..<SAMPLES:
+      let plan = randomPlan(rig, generator)
+      var strains: array[2, Strain]
+      for k, each in [plan, mirrored(plan)]:
+        var couple = build(
+          rig,
+          restStance(rig, Metres(each[INDEX_APART]), false),
+          Band.Crown,
+          HAND_TO_HAND,
+        )
+        let start = placings(rig, each, 0'turns, false)
+        couple.placeBodies(start.chests, start.arms)
+        strains[k] = couple.strainWorst
+        couple.free()
+      worst = max(worst, abs(strains[0].most - strains[1].most))
+      let at = strains[0].at
+      if at.isSome and at.get.joint.kind == KindJoint.Freedom and
+          at.get.joint.freedom.dof == Dof.Twist:
+        inc twisted
+    checkpoint "furthest worst strain off its mirror image's: " & $worst
+    check isNought(worst, 1.0)
+    check twisted >= floor_twisted
+
+
   test "plan keeps each face from every capsule engine's face meets":
     ## Hold plan to what engine's face meets: every link of every arm and partner's girdles, and
     ##   nothing of its own trunk and girdles, which share its group (`rigid.FACE_BIT`,
