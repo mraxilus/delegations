@@ -14,12 +14,12 @@
 ##   | Code              | Workbook's Own Words                            |
 ##   |-------------------|-------------------------------------------------|
 ##   | `Cell`            | one filled cell of `base` sheet                 |
-##   | `WORKBOOK_STATES` | sheet's row/column headings, in sheet order     |
+##   | `STATES_WORKBOOK` | sheet's row/column headings, in sheet order     |
 ##   | `Helper.Collect`  | "collect"                                       |
 ##   | `Helper.Drop`     | "drop"; "flick" when led with momentum          |
 ##   | `Compound.Place`  | "pass"; "place"                                 |
 ##   | `Compound.Cut`    | "cut"                                           |
-##   | `DEFERRED_STATES` | "closed", "half-closed"                         |
+##   | `STATES_DEFERRED` | "closed", "half-closed"                         |
 ##   |-------------------|-------------------------------------------------|
 ##
 ## Transcription is of `base` sheet only.
@@ -33,9 +33,9 @@
 ##     rather than checked.
 ##   Cost of deferring rather than forcing them into frames: every cell that
 ##     touches them goes unaudited until rotation axis arrives -- see
-##     `countDeferredCells`.  Accepted -- reading them as hand-to-hand
+##     `countCellsDeferred`.  Accepted -- reading them as hand-to-hand
 ##     duplicates rows sheet already has and contradicts six of its cells;
-##     see `DEFERRED_STATES`.
+##     see `STATES_DEFERRED`.
 
 {.experimental: "strictFuncs".}
 
@@ -47,12 +47,13 @@ import ./[frame, transition]
 
 #[ Transcription ]#
 
-type
+type  #  Define cells of sheet, and what audit finds in them.
   Cell* = object  ## Define one filled cell of workbook's transition matrix.
-    source*, destination*: string  ## Hold workbook names of row and column.
-    text*: string  ## Hold helpers that cell names, in cell's words.
+    source* {.requiresInit.}, destination* {.requiresInit.}: string
+      ## Hold workbook names of row and column.
+    text* {.requiresInit.}: string  ## Hold helpers that cell names, in cell's words.
 
-  FindingKind* {.pure.} = enum  ## Define way workbook and model relate.
+  KindFinding* {.pure.} = enum  ## Define way workbook and model relate.
     StateDeferred,  ## Mark state that rests hand on body, outside this model.
     FrameAbsent,  ## Report frame that model derives and workbook has no row for.
     EdgeAbsent,  ## Report single move between two checkable states, cell empty.
@@ -62,87 +63,98 @@ type
     EdgeUnsupported  ## Report filled cell that model gives no single move for.
 
   Finding* = object  ## Define one thing audit has to say about workbook.
-    kind*: FindingKind
+    kind*: KindFinding
     subject*: string  ## Name frame, state or pair of states finding concerns.
     detail*: string  ## Hold what model says, in ontology's vocabulary.
 
 
-const WORKBOOK_STATES*: array[9, string] = [
-  "closed",
-  "half-closed",
-  "Left to left",
-  "Left to right",
-  "Right to left",
-  "Right to right",
-  "Left-to-left over Right-to-right",
-  "Left-to-right and Right-to-left",
-  "Right-to-right over Left-to-left",
-]  ## Name rows and columns of `base` sheet, in sheet's order.
-
-
-const CELLS*: array[27, Cell] = [
-  Cell(source: "closed", destination: "half-closed", text: "drop"),
-  Cell(source: "closed", destination: "Left to right", text: "drop"),
-  Cell(source: "closed", destination: "Left-to-right and Right-to-left", text: "slide"),
-  Cell(source: "half-closed", destination: "closed", text: "collect"),
-  Cell(source: "half-closed", destination: "Right to left", text: "slide"),
-  Cell(source: "Left to left", destination: "half-closed", text: "place, collect"),
-  Cell(source: "Left to left", destination: "Right to left", text: "pass"),
-  Cell(source: "Left to left", destination: "Left-to-left over Right-to-right", text: "collect"),
-  Cell(source: "Left to left", destination: "Right-to-right over Left-to-left", text: "collect"),
-  Cell(source: "Left to right", destination: "closed", text: "collect"),
-  Cell(source: "Left to right", destination: "Right to right", text: "pass"),
-  Cell(source: "Left to right", destination: "Left-to-right and Right-to-left", text: "collect"),
-  Cell(source: "Right to left", destination: "Left to left", text: "pass"),
-  Cell(source: "Right to left", destination: "Left-to-right and Right-to-left", text: "collect"),
-  Cell(source: "Right to right", destination: "Left to right", text: "pass"),
-  Cell(source: "Right to right", destination: "Left-to-left over Right-to-right", text: "collect"),
-  Cell(source: "Right to right", destination: "Right-to-right over Left-to-left", text: "collect"),
-  Cell(
-    source: "Left-to-left over Right-to-right",
-    destination: "half-closed",
-    text: "place, drop, collect",
-  ),
-  Cell(source: "Left-to-left over Right-to-right", destination: "Left to left", text: "drop"),
-  Cell(source: "Left-to-left over Right-to-right", destination: "Right to right", text: "drop"),
-  Cell(
-    source: "Left-to-left over Right-to-right",
-    destination: "Right-to-right over Left-to-left",
-    text: "cut",
-  ),
-  Cell(source: "Left-to-right and Right-to-left", destination: "closed", text: "slide"),
-  Cell(source: "Left-to-right and Right-to-left", destination: "Left to right", text: "drop"),
-  Cell(source: "Left-to-right and Right-to-left", destination: "Right to left", text: "drop"),
-  Cell(source: "Right-to-right over Left-to-left", destination: "Left to left", text: "drop"),
-  Cell(source: "Right-to-right over Left-to-left", destination: "Right to right", text: "drop"),
-  Cell(
-    source: "Right-to-right over Left-to-left",
-    destination: "Left-to-left over Right-to-right",
-    text: "cut",
-  ),
-]  ## Hold every filled cell of `base` sheet, read row by row.
+const  #  Hold `base` sheet as data: its states, and every filled cell.
+  STATES_WORKBOOK*: array[9, string] = [
+    "closed",
+    "half-closed",
+    "Left to left",
+    "Left to right",
+    "Right to left",
+    "Right to right",
+    "Left-to-left over Right-to-right",
+    "Left-to-right and Right-to-left",
+    "Right-to-right over Left-to-left",
+  ]  ## Name rows and columns of `base` sheet, in sheet's order.
+  CELLS*: array[27, Cell] = [
+    Cell(source: "closed", destination: "half-closed", text: "drop"),
+    Cell(source: "closed", destination: "Left to right", text: "drop"),
+    Cell(source: "closed", destination: "Left-to-right and Right-to-left", text: "slide"),
+    Cell(source: "half-closed", destination: "closed", text: "collect"),
+    Cell(source: "half-closed", destination: "Right to left", text: "slide"),
+    Cell(source: "Left to left", destination: "half-closed", text: "place, collect"),
+    Cell(source: "Left to left", destination: "Right to left", text: "pass"),
+    Cell(source: "Left to left", destination: "Left-to-left over Right-to-right", text: "collect"),
+    Cell(source: "Left to left", destination: "Right-to-right over Left-to-left", text: "collect"),
+    Cell(source: "Left to right", destination: "closed", text: "collect"),
+    Cell(source: "Left to right", destination: "Right to right", text: "pass"),
+    Cell(source: "Left to right", destination: "Left-to-right and Right-to-left", text: "collect"),
+    Cell(source: "Right to left", destination: "Left to left", text: "pass"),
+    Cell(source: "Right to left", destination: "Left-to-right and Right-to-left", text: "collect"),
+    Cell(source: "Right to right", destination: "Left to right", text: "pass"),
+    Cell(
+      source: "Right to right",
+      destination: "Left-to-left over Right-to-right",
+      text: "collect",
+    ),
+    Cell(
+      source: "Right to right",
+      destination: "Right-to-right over Left-to-left",
+      text: "collect",
+    ),
+    Cell(
+      source: "Left-to-left over Right-to-right",
+      destination: "half-closed",
+      text: "place, drop, collect",
+    ),
+    Cell(source: "Left-to-left over Right-to-right", destination: "Left to left", text: "drop"),
+    Cell(source: "Left-to-left over Right-to-right", destination: "Right to right", text: "drop"),
+    Cell(
+      source: "Left-to-left over Right-to-right",
+      destination: "Right-to-right over Left-to-left",
+      text: "cut",
+    ),
+    Cell(source: "Left-to-right and Right-to-left", destination: "closed", text: "slide"),
+    Cell(source: "Left-to-right and Right-to-left", destination: "Left to right", text: "drop"),
+    Cell(source: "Left-to-right and Right-to-left", destination: "Right to left", text: "drop"),
+    Cell(source: "Right-to-right over Left-to-left", destination: "Left to left", text: "drop"),
+    Cell(source: "Right-to-right over Left-to-left", destination: "Right to right", text: "drop"),
+    Cell(
+      source: "Right-to-right over Left-to-left",
+      destination: "Left-to-left over Right-to-right",
+      text: "cut",
+    ),
+  ]  ## Hold every filled cell of `base` sheet, read row by row.
 
 
 
 #[ Workbook Reading ]#
 
-const DEFERRED_STATES* = ["closed", "half-closed"]
+const STATES_DEFERRED* = ["closed", "half-closed"]
   ## Name states that rest lead hand on follow's body.
-  ##
-  ## Both are forced to be body-contact frames by cells that reach them.
-  ## `slide` keeps contact, and contact can only travel along body: there is no
-  ## path between follow's two hands, because space between them is empty air.
-  ## So in `half-closed --slide--> Right to left` and in
-  ## `closed --slide--> Left-to-right and Right-to-left` lead's right hand must
-  ## start on follow, not in their hand.  Reading them instead as vocabulary
-  ## sheet does, where `half-closed` is `Left to right` and `closed` is
-  ## `Left-to-left and Right-to-right`, makes them duplicates of rows sheet
-  ## already has and contradicts six of its cells.  Either way they need place
-  ## on body, so they wait for rotation axis.
+  ##   Both are forced to be body-contact frames by cells that reach them.
+  ##     `slide` keeps contact, and contact can only travel along body: there is no path
+  ##       between follow's two hands, because space between them is empty air.
+  ##     So in `half-closed --slide--> Right to left` and in
+  ##       `closed --slide--> Left-to-right and Right-to-left` lead's right hand must start on
+  ##       follow, not in their hand.
+  ##   Reading them instead as vocabulary sheet does makes them duplicates of rows sheet
+  ##     already has, and contradicts six of its cells.
+  ##     There `half-closed` is `Left to right`, and `closed` is
+  ##       `Left-to-left and Right-to-right`.
+  ##   Either way they need place on body, so they wait for rotation axis.
 
 
-func workbookFrame*(name: string): Option[Frame] =
+func frameWorkbook*(name: string): Option[Frame] =
   ## Read workbook state name as hand-to-hand frame, where it is one.
+  ##   Reading is by hand, and not through `describe`, so audit compares workbook with model.
+  ##     Reading through model's own names would let one fault in `describe` move row and
+  ##       audit alike, and audit would then agree with itself.
+  ##     Cost: seven frames kept by hand, as twenty-seven cells are.
   var built = Frame()
   case name
   of "Left to left":
@@ -169,20 +181,20 @@ func workbookFrame*(name: string): Option[Frame] =
   some(built)
 
 
-func workbookName*(target: Frame): Option[string] =
+func nameWorkbook*(target: Frame): Option[string] =
   ## Get workbook's name for frame, where workbook has one.
-  for name in WORKBOOK_STATES:
-    if workbookFrame(name) == some(target):
+  for name in STATES_WORKBOOK:
+    if frameWorkbook(name) == some(target):
       return some(name)
   none(string)
 
 
 func readHelper*(word: string): Option[Helper] =
   ## Read one move from cell, including workbook's synonyms.
-  ##
-  ## `slide` and `trace` are absent because they slide hand along partner, and
-  ## every cell that names one reaches deferred state.  `pass`, `place` and
-  ## `cut` are absent because they are compound moves; `readCompound` reads those.
+  ##   `slide` and `trace` are absent because they slide hand along partner, and every cell
+  ##     that names one reaches deferred state.
+  ##   `pass`, `place` and `cut` are absent because they are compound moves; `readCompound`
+  ##     reads those.
   case word.strip()
   of "collect": some(Helper.Collect)
   of "drop", "flick": some(Helper.Drop)
@@ -205,7 +217,7 @@ func readCell*(text: string): seq[string] =
       result.add trimmed
 
 
-func cellText*(source, destination: string): Option[string] =
+func textCell*(source, destination: string): Option[string] =
   ## Get text of one cell of workbook, where cell is filled.
   for cell in CELLS:
     if cell.source == source and cell.destination == destination:
@@ -213,11 +225,11 @@ func cellText*(source, destination: string): Option[string] =
   none(string)
 
 
-func isDeferred*(name: string): bool = name in DEFERRED_STATES
+func isDeferred*(name: string): bool = name in STATES_DEFERRED
   ## Test whether workbook state waits for place on body.
 
 
-func countDeferredCells*(): int =
+func countCellsDeferred*(): int =
   ## Count cells that cannot be checked until body sites arrive.
   for cell in CELLS:
     if cell.source.isDeferred or cell.destination.isDeferred:
@@ -229,13 +241,13 @@ func countDeferredCells*(): int =
 
 func auditStates(): seq[Finding] =
   ## Report states held back for want of place on body.
-  for name in DEFERRED_STATES:
+  for name in STATES_DEFERRED:
     var touched = 0
     for cell in CELLS:
       if cell.source == name or cell.destination == name:
         inc touched
     result.add Finding(
-      kind: FindingKind.StateDeferred,
+      kind: KindFinding.StateDeferred,
       subject: name,
       detail: "rests the lead's right hand on the follow rather than in their " &
           "hand, so it waits for the rotation axis; " & $touched &
@@ -246,10 +258,10 @@ func auditStates(): seq[Finding] =
 func auditFrames(): seq[Finding] =
   ## Report frames that model derives and workbook never names.
   for target in FRAMES:
-    if workbookName(target).isSome:
+    if nameWorkbook(target).isSome:
       continue
     result.add Finding(
-      kind: FindingKind.FrameAbsent,
+      kind: KindFinding.FrameAbsent,
       subject: target.describe,
       detail: "the model derives " & $moves(target).len &
           " moves from it, and the sheet has no row for it",
@@ -262,14 +274,14 @@ func auditCells(): seq[Finding] =
     if cell.source.isDeferred or cell.destination.isDeferred:
       continue
     let
-      source = workbookFrame(cell.source).get
-      destination = workbookFrame(cell.destination).get
+      source = frameWorkbook(cell.source).get
+      destination = frameWorkbook(cell.destination).get
       helper = classify(source, destination)
       words = readCell(cell.text)
       subject = cell.source & " -> " & cell.destination
     if words.len > 1:
       result.add Finding(
-        kind: FindingKind.EdgeCompound,
+        kind: KindFinding.EdgeCompound,
         subject: subject,
         detail: "cell names " & $words.len & " helpers; the model derives a transition of " &
             $route(source, destination).len & " moves, so this is a transition, not a move",
@@ -286,7 +298,7 @@ func auditCells(): seq[Finding] =
           route(source, destination).len == 2:
         continue
       result.add Finding(
-        kind: FindingKind.HelperDiffers,
+        kind: KindFinding.HelperDiffers,
         subject: subject,
         detail: "cell says '" & cell.text & "'; the model derives " &
             (if derived_compound.isSome: $derived_compound.get else: "no compound move"),
@@ -294,7 +306,7 @@ func auditCells(): seq[Finding] =
       continue
     if helper.isNone:
       result.add Finding(
-        kind: FindingKind.EdgeUnsupported,
+        kind: KindFinding.EdgeUnsupported,
         subject: subject,
         detail: "no move and no compound move joins these frames; the shortest " &
             "transition is " & $route(source, destination).len & " moves",
@@ -302,7 +314,7 @@ func auditCells(): seq[Finding] =
       continue
     if named_helper.isNone or named_helper.get != helper.get:
       result.add Finding(
-        kind: FindingKind.HelperDiffers,
+        kind: KindFinding.HelperDiffers,
         subject: subject,
         detail: "cell says '" & cell.text & "'; the model derives " & manner(helper.get),
       )
@@ -310,42 +322,42 @@ func auditCells(): seq[Finding] =
 
 func auditEdges(): seq[Finding] =
   ## Report moves between checkable states that workbook leaves blank.
-  for source_name in WORKBOOK_STATES:
-    for destination_name in WORKBOOK_STATES:
+  for source_name in STATES_WORKBOOK:
+    for destination_name in STATES_WORKBOOK:
       if source_name == destination_name or source_name.isDeferred or
           destination_name.isDeferred:
         continue
       let
-        source = workbookFrame(source_name).get
-        destination = workbookFrame(destination_name).get
+        source = frameWorkbook(source_name).get
+        destination = frameWorkbook(destination_name).get
         helper = classify(source, destination)
         named = compound(source, destination)
-        filled = cellText(source_name, destination_name)
+        filled = textCell(source_name, destination_name)
       if (helper.isNone and named.isNone) or filled.isSome:
         continue
       let
         subject = source_name & " -> " & destination_name
-        reversed = cellText(destination_name, source_name)
+        reversed = textCell(destination_name, source_name)
         derived =
           if helper.isSome:
             let move = Move(
               helper: helper.get,
-              side: actingSide(source, destination),
+              side: sideActing(source, destination),
               to: destination,
             )
             manner(helper.get) & ": " & phrase(source, move)
           else:
-            ($named.get).toLowerAscii & ": " & compoundPhrase(source, destination)
+            named.get.name & ": " & phraseCompound(source, destination)
       if reversed.isSome:
         result.add Finding(
-          kind: FindingKind.ReverseAbsent,
+          kind: KindFinding.ReverseAbsent,
           subject: subject,
           detail: "the sheet fills the opposite cell with '" & reversed.get &
               "'; every move reverses, so this one is " & derived,
         )
       else:
         result.add Finding(
-          kind: FindingKind.EdgeAbsent,
+          kind: KindFinding.EdgeAbsent,
           subject: subject,
           detail: "the model derives " & derived,
         )

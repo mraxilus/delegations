@@ -37,7 +37,7 @@ import std/options
 
 #[ Concepts ]#
 
-type
+type  #  Define hands of each dancer, frame they hold, and stretches of its name.
   Side* {.pure.} = enum  ## Define side of body, and so one hand of lead.
     Left, Right
 
@@ -58,38 +58,37 @@ type
     follow: Option[Site]  ## Name follow's hand, where this stretch names one.
 
 
-const SITE_OPTIONS = [
-  none(Site),
-  some(Site.LeftHand),
-  some(Site.RightHand),
-]
-
-
-const OVER_OPTIONS = [
-  none(Side),
-  some(Side.Left),
-  some(Side.Right),
-]
+const  #  List what each lead hand can hold, and which arm can lie over, for enumeration to walk.
+  OPTIONS_SITE = [
+    none(Site),
+    some(Site.LeftHand),
+    some(Site.RightHand),
+  ]
+  OPTIONS_OVER = [
+    none(Side),
+    some(Side.Left),
+    some(Side.Right),
+  ]
 
 
 
 #[ Partner Geometry ]#
 
-func parallelSite*(side: Side): Site =
+func siteParallel*(side: Side): Site =
   ## Get follow hand this lead hand reaches without crossing midline.
   case side
   of Side.Left: Site.RightHand
   of Side.Right: Site.LeftHand
 
 
-func crossedSite*(side: Side): Site =
+func siteCrossed*(side: Side): Site =
   ## Get follow hand this lead hand reaches only by crossing midline.
   case side
   of Side.Left: Site.LeftHand
   of Side.Right: Site.RightHand
 
 
-func isCrossed*(side: Side, site: Site): bool = site == crossedSite(side)
+func isCrossed*(side: Side, site: Site): bool = site == siteCrossed(side)
   ## Test whether connection crosses midline between bodies.
 
 
@@ -102,8 +101,8 @@ func other*(side: Side): Side =
 
 func isOverlapping*(frame: Frame): bool =
   ## Test whether both forearms cross midline and so lie on top of each other.
-  frame.hold[Side.Left] == some(crossedSite(Side.Left)) and
-      frame.hold[Side.Right] == some(crossedSite(Side.Right))
+  frame.hold[Side.Left] == some(siteCrossed(Side.Left)) and
+      frame.hold[Side.Right] == some(siteCrossed(Side.Right))
 
 
 
@@ -151,10 +150,8 @@ func isValid*(frame: Frame): bool =
 
 func reflect*(frame: Frame): Frame =
   ## Mirror frame through plane between bodies, swapping left and right.
-  ##
-  ## Reflection is symmetry of physics, so whole ontology is invariant under
-  ## it.  Anywhere it is not, asymmetry has come from idiom rather than from
-  ## bodies.
+  ##   Reflection is symmetry of physics, so whole ontology is invariant under it.
+  ##     Anywhere it is not, asymmetry has come from idiom rather than from bodies.
   for side in Side:
     result.hold[other(side)] =
       if frame.hold[side].isNone:
@@ -172,9 +169,9 @@ func reflect*(frame: Frame): Frame =
 
 func constructFrames(): seq[Frame] {.compileTime.} =
   ## Enumerate every valid frame, ordered by lead's left hand then right.
-  for left in SITE_OPTIONS:
-    for right in SITE_OPTIONS:
-      for over in OVER_OPTIONS:
+  for left in OPTIONS_SITE:
+    for right in OPTIONS_SITE:
+      for over in OPTIONS_OVER:
         var frame = Frame(over: over)
         frame.hold[Side.Left] = left
         frame.hold[Side.Right] = right
@@ -186,7 +183,7 @@ const FRAMES* = constructFrames()
   ## Hold every frame two facing humanoid bodies can take hand to hand.
 
 
-func frameIndex*(frame: Frame): Option[int] =
+func indexFrame*(frame: Frame): Option[int] =
   ## Get position of frame in `FRAMES`, where frame is valid.
   ##   Absence is typed rather than in-range: invalid frame has no position,
   ##     not position of -1 that reader must know to test for.
@@ -199,23 +196,20 @@ func frameIndex*(frame: Frame): Option[int] =
 
 #[ Naming ]#
 
-func leadName*(side: Side): string =
+func nameLead*(side: Side): string =
   ## Name hand of lead, capitalised as ontology writes it.
-  ##
-  ## Case is whole of how two dancers are told apart in this vocabulary:
-  ## `Left` is lead's and `left` is follow's, in frame's name and in move's
-  ## alike.  So nothing anywhere needs to say *whose* hand it means, and
-  ## nothing should: name that said it would be repeating what its own first
-  ## letter has already said.
+  ##   Case is whole of how two dancers are told apart in this vocabulary: `Left` is lead's
+  ##     and `left` is follow's, in frame's name and in move's alike.
+  ##   So nothing anywhere needs to say *whose* hand it means, and nothing should: name that
+  ##     said it would be repeating what its own first letter has already said.
   case side
   of Side.Left: "Left"
   of Side.Right: "Right"
 
 
-func followName*(site: Site): string =
+func nameFollow*(site: Site): string =
   ## Name hand of follow, in lower case as ontology writes it.
-  ##
-  ## Lower case is what marks it as follow's; see `leadName`.
+  ##   Lower case is what marks it as follow's; see `nameLead`.
   case site
   of Site.LeftHand: "left"
   of Site.RightHand: "right"
@@ -223,27 +217,26 @@ func followName*(site: Site): string =
 
 func describeConnection*(side: Side, site: Site, joiner = "-to-"): string =
   ## Name one connection, as `Left-to-left` or `Left to left`.
-  leadName(side) & joiner & followName(site)
+  nameLead(side) & joiner & nameFollow(site)
 
 
-func briefName*(side: Side): string = leadName(side)[0..0]
+func nameBrief*(side: Side): string = nameLead(side)[0..0]
   ## Abbreviate hand of lead to one letter that says which.
 
 
-func briefName*(site: Site): string = followName(site)[0..0]
+func nameBrief*(site: Site): string = nameFollow(site)[0..0]
   ## Abbreviate hand of follow to one letter that says which.
 
 
 func named*(said: string): seq[Named] =
   ## Break name into stretches, marking each word that names hand.
-  ##
-  ## Case is whole of what says whose hand word means -- `Left` is lead's
-  ## where `left` is follow's, throughout ontology -- so name can be *read*
-  ## for its hands rather than carrying them alongside as second thing to
-  ## keep in step.  `collect Left to left` says which two hands it joins in
-  ## letters it is already made of.
+  ##   Case is whole of what says whose hand word means: `Left` is lead's where `left` is
+  ##     follow's, throughout ontology.
+  ##     So name can be *read* for its hands rather than carrying them alongside as second
+  ##       thing to keep in step.
+  ##     `collect Left to left` says which two hands it joins in letters it is already made of.
   ##   Which is why this takes finished name rather than being folded into
-  ##     naming: `phrase`, `label` and `compoundName` all spell hands one
+  ##     naming: `phrase`, `label` and `nameCompound` all spell hands one
   ##     way, and reader of any of them can be told apart same way.
   ##   Words are stretches of letters; everything else -- spaces, commas,
   ##     hyphens in `Left-to-left` -- rides along with words it sits between,
@@ -262,10 +255,10 @@ func named*(said: string): seq[Named] =
     ##   `L` and `l` are only one-letter words this vocabulary has, so
     ##     nothing else can be caught by reading them.
     for side in Side:
-      if word == leadName(side) or word == briefName(side):
+      if word == nameLead(side) or word == nameBrief(side):
         return ("", some side, none(Site))
     for site in Site:
-      if word == followName(site) or word == briefName(site):
+      if word == nameFollow(site) or word == nameBrief(site):
         return ("", none(Side), some site)
     ("", none(Side), none(Site))
 
@@ -291,28 +284,41 @@ func named*(said: string): seq[Named] =
   result.add flush(plain)
 
 
-func describe*(frame: Frame): string =
-  ## Name frame in vocabulary of ontology.
-  ##
-  ## Frame that holds nothing is `free`, and it was `open` until that name
-  ## proved to be taken: dancers call hand-to-hand frame -- one named here
-  ## `Left-to-right and Right-to-left` -- open position.  Reader who knows
-  ## dance would meet `open` on picture with no connection in it at all and
-  ## read it as one with two.  `free` is what frame already is, and says so
-  ## in word this vocabulary already uses for hand nobody holds: it is frame
-  ## where all four of them are.
+func spell(frame: Frame, as_brief: bool): string =
+  ## Name frame in words or in letters, through one rule that `describe` and `brief` share.
+  ##   Frame that holds nothing is `free` either way: already as short as shortest name.
+
+  func connection(side: Side, site: Site, joiner: string, as_brief: bool): string =
+    ## Name one connection, in words or in letters.
+    ##   Takes `as_brief` rather than closing over it: compiler runs `describe` too
+    ##     (`spokes.boundsSpokes`), and failed on closure in binary that also runs it.
+    if as_brief: nameBrief(side) & joiner & nameBrief(site)
+    else: describeConnection(side, site, joiner)
+
   case frame.countHolds
   of 0:
     "free"
   of 1:
     let side = if frame.hold[Side.Left].isSome: Side.Left else: Side.Right
-    describeConnection(side, frame.hold[side].get, " to ")
+    connection(side, frame.hold[side].get, " to ", as_brief)
   else:
     let
       first = if frame.over.isSome: frame.over.get else: Side.Left
       joiner = if frame.over.isSome: " over " else: " and "
-    describeConnection(first, frame.hold[first].get) & joiner &
-        describeConnection(other(first), frame.hold[other(first)].get)
+    connection(first, frame.hold[first].get, "-to-", as_brief) & joiner &
+        connection(other(first), frame.hold[other(first)].get, "-to-", as_brief)
+
+
+func describe*(frame: Frame): string =
+  ## Name frame in vocabulary of ontology.
+  ##   Frame that holds nothing is `free`, and not `open`, which is taken.
+  ##     Dancers call hand-to-hand frame named here `Left-to-right and Right-to-left` open
+  ##       position.
+  ##     Reader who knows dance would meet `open` on picture with no connection in it at all,
+  ##       and read it as one with two.
+  ##   `free` is what frame already is, and says so in word this vocabulary already uses for
+  ##     hand nobody holds: it is frame where all four of them are.
+  spell(frame, as_brief = false)
 
 
 func brief*(frame: Frame): string =
@@ -324,35 +330,23 @@ func brief*(frame: Frame): string =
   ##       `L-to-l over R-to-r` is read in one glance.
   ##   Nothing is lost, because hand's case is whole of what says whose it
   ##     is and letter has case: `L` is lead's where `l` is follow's, exactly
-  ##     as words are.  See `leadName`.
+  ##     as words are.  See `nameLead`.
   ##   Frame that holds nothing is not abbreviated: `free` is already as
   ##     short as shortest of these, so there is nothing to take out of it.
-  ##     It must still be repeated here rather than deferred to `describe`,
-  ##     which is trap in this pair -- two names are only same by agreeing,
-  ##     and nothing but this note says they must.
-  case frame.countHolds
-  of 0:
-    "free"
-  of 1:
-    let side = if frame.hold[Side.Left].isSome: Side.Left else: Side.Right
-    briefName(side) & " to " & briefName(frame.hold[side].get)
-  else:
-    let
-      first = if frame.over.isSome: frame.over.get else: Side.Left
-      joiner = if frame.over.isSome: " over " else: " and "
-    briefName(first) & "-to-" & briefName(frame.hold[first].get) & joiner &
-        briefName(other(first)) & "-to-" & briefName(frame.hold[other(first)].get)
+  ##   Spelled by same rule as `describe` (`spell`), so two names cannot disagree.
+  spell(frame, as_brief = true)
 
 
 func position*(frame: Frame): string =
   ## Name frame position: which hands hold what, without order of arms.
-  ##
-  ## Workbook asks whether two crossing orders are one position or two.
-  ## They are one position and two states.  No couple can pass between them
-  ## without `cut`, but by whole turn held above, through neutral
-  ## (`rotation.canonical`), so machine that merged them would offer move arms
-  ## forbid; naming scheme that separated them would report new position every
-  ## time arm changed height.  Keeping both readings costs one function.
+  ##   Workbook asks whether two crossing orders are one position or two.
+  ##     They are one position and two states.
+  ##   No couple can pass between them without `cut`, but by whole turn held above, through
+  ##     neutral (`rotation.canonical`).
+  ##     So machine that merged them would offer move arms forbid.
+  ##     Naming scheme that separated them would report new position every time arm changed
+  ##       height.
+  ##   Keeping both readings costs one function.
   var plain = frame
   plain.over = none(Side)
   plain.describe

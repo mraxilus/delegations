@@ -71,9 +71,11 @@ func continuous*(angles: seq[Degrees]): seq[Degrees] =
   ##     stepping from 179 to -179.
   ##     Anything interpolating between two frames reads that step as most of
   ##       one turn backwards, and draws body spinning wrong way.
-  result = @[wrap180(angles[0])]
-  for angle in angles[1 .. ^1]:
-    result.add result[^1] + wrap180(angle - result[^1])
+  ##   Turning of no angle is no angle, i.e. empty in gives empty out.
+  ##   First angle is taken from nought, which adds and subtracts exactly.
+  for angle in angles:
+    let previous = if result.len == 0: 0'deg else: result[^1]
+    result.add previous + wrap180(angle - previous)
 
 
 func turn*(point, about: Point; by: Degrees): Point =

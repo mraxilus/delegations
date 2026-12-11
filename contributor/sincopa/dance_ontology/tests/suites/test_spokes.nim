@@ -9,6 +9,16 @@
 import std/[math, options, strutils, unittest]
 
 import ../../src/dance_ontology
+from ../../src/dance_ontology/spokes {.all.} import CENTRE_X, CENTRE_Y
+
+
+const MIDDLE = (CENTRE_X, CENTRE_Y)  ## Hold one place frame being held is drawn, in every frame.
+
+
+# Order and compare spans in suite, since library only adds and writes them (IX.11).
+func `<`(a, b: Milliseconds): bool {.borrow.}
+func `<=`(a, b: Milliseconds): bool {.borrow.}
+func `==`(a, b: Milliseconds): bool {.borrow.}
 
 
 
@@ -64,7 +74,7 @@ suite "Internal: The space and the window":
   test "every frame is drawn inside the one space":
     # Space is what lets node travel: coordinate has to mean same
     # place in frame arrived at as it did in frame left behind.
-    let (bounds_x, bounds_y, bounds_width, bounds_height) = SPOKES_BOUNDS
+    let (bounds_x, bounds_y, bounds_width, bounds_height) = BOUNDS_SPOKES
     for here in FRAMES:
       let (x, y, width, height) = windowFrame(here)
       check x >= bounds_x
@@ -96,8 +106,17 @@ suite "Internal: The space and the window":
     check sizes.len > 1
     for here in FRAMES:
       let (_, _, width, height) = windowFrame(here)
-      check width <= SPOKES_BOUNDS[2]
-      check height <= SPOKES_BOUNDS[3]
+      check width <= BOUNDS_SPOKES[2]
+      check height <= BOUNDS_SPOKES[3]
+
+
+  test "`free` fans four ways out, and its window is widest of all, at 728 units":
+    # Hold figure that doc of `app.centreOnHeld` gives for scrolling drawing to frame held.
+    let free = fromKey("--.").get
+    check spokesFrame(free).len == 4
+    for here in FRAMES:
+      check windowFrame(here)[2] <= windowFrame(free)[2]
+    check windowFrame(free)[2] == 728  # `app/app.nim`, `centreOnHeld`
 
 
   test "the middle is inside every window, with the drawing around it":
@@ -110,15 +129,15 @@ suite "Internal: The space and the window":
 
 suite "Internal: The moving":
   test "the style sheet declares each time of the drawing":
-    let declared = closeStyle()
-    for (name, time) in {"--pass-at": CLOSE_TEMPO.pass_at,
-        "--pass": CLOSE_TEMPO.pass, "--fold-spread": FOLD_SPREAD,
-        "--fold-lag": FOLD_LAG, "--fold-leaf": FOLD_LEAF,
-        "--fold-branch": FOLD_BRANCH, "--shrink-at": SHRINK_AT,
-        "--shrink": SHRINK_TIME, "--centre-at": CENTRE_AT,
-        "--centre": CENTRE_TIME, "--grow-delay": GROW_DELAY,
-        "--grow-spread": GROW_SPREAD, "--leaf-delay": LEAF_DELAY,
-        "--grow": GROW_TIME}:
+    let declared = styleClose()
+    for (name, time) in {"--pass-at": TEMPO_CLOSE.pass_at,
+        "--pass": TEMPO_CLOSE.pass, "--fold-spread": SPREAD_FOLD,
+        "--fold-lag": LAG_FOLD, "--fold-leaf": TIME_FOLD_LEAF,
+        "--fold-branch": TIME_FOLD_BRANCH, "--shrink-at": START_SHRINK,
+        "--shrink": TIME_SHRINK, "--centre-at": START_CENTRE,
+        "--centre": TIME_CENTRE, "--grow-delay": DELAY_GROW,
+        "--grow-spread": SPREAD_GROW, "--leaf-delay": DELAY_LEAF,
+        "--grow": TIME_GROW}:
       check declared.contains(name & ": " & $time & "ms")
 
 
@@ -126,22 +145,30 @@ suite "Internal: The moving":
     # Ways not taken go first, so that what mark does next is only
     # thing moving; frame left behind goes only once mark has left it;
     # drawing recentres only once that frame has gone.
-    check CLOSE_TEMPO.pass_at >= FOLD_SPREAD + FOLD_LAG + FOLD_BRANCH
-    check CLOSE_TEMPO.pass_at >= FOLD_SPREAD + FOLD_LEAF
-    check SHRINK_AT >= CLOSE_TEMPO.pass_at + CLOSE_TEMPO.pass
-    check CENTRE_AT >= SHRINK_AT + SHRINK_TIME
+    check TEMPO_CLOSE.pass_at >= SPREAD_FOLD + LAG_FOLD + TIME_FOLD_BRANCH
+    check TEMPO_CLOSE.pass_at >= SPREAD_FOLD + TIME_FOLD_LEAF
+    check START_SHRINK >= TEMPO_CLOSE.pass_at + TEMPO_CLOSE.pass
+    check START_CENTRE >= START_SHRINK + TIME_SHRINK
     # Leaf folds before its own branch, so way out goes leaf first.
-    check FOLD_LEAF <= FOLD_LAG + FOLD_BRANCH
+    check TIME_FOLD_LEAF <= LAG_FOLD + TIME_FOLD_BRANCH
 
 
   test "nothing is still moving when the drawing is replaced":
     # Animation's clock starts frame or two after page asks for
     # phase, so anything timed to end exactly on time in fact ends late and is
     # cut off wherever it had got to.  That is what seam looks like.
-    check SEAM_MARGIN > 0
-    check CENTRE_AT + CENTRE_TIME <= CLOSE_TEMPO.leaveTime - SEAM_MARGIN
-    check CLOSE_TEMPO.moveTime > CLOSE_TEMPO.leaveTime
-    check CLOSE_TEMPO.leadOnTime >= CLOSE_TEMPO.moveTime
+    check MARGIN_SEAM > 0'ms
+    check START_CENTRE + TIME_CENTRE + MARGIN_SEAM <= TEMPO_CLOSE.timeLeave
+    check TEMPO_CLOSE.timeMove > TEMPO_CLOSE.timeLeave
+    check TEMPO_CLOSE.timeLeadOn >= TEMPO_CLOSE.timeMove
+
+
+  test "a plain integer is no span of time":
+    # Refuse count with no unit, so no span reads as pixels or beats.
+    check not compiles(MARGIN_SEAM + 1)
+    check not compiles(Tempo(pass: 60))
+    check compiles(MARGIN_SEAM + 1'ms)
+    check compiles(Tempo(pass: 60'ms))
 
 
   test "the drawing is sized in numbers, so the room it has can be divided by it":
@@ -155,8 +182,8 @@ suite "Internal: The moving":
         (_, _, width, height) = windowFrame(here)
       check picture.contains("--w: " & $width & "; --h: " & $height & ";")
       check not picture.contains("--w: " & $width & "px")
-      check picture.contains("--bw: " & $SPOKES_BOUNDS[2] & "; --bh: " &
-        $SPOKES_BOUNDS[3])
+      check picture.contains("--bw: " & $BOUNDS_SPOKES[2] & "; --bh: " &
+        $BOUNDS_SPOKES[3])
     # What is read inside picture stays length: those are its own units,
     # and they scale with it already.
     check renderSpokes(FRAMES[0]).contains("--ox: " & $MIDDLE[0] & "px")
@@ -167,34 +194,34 @@ suite "Internal: The moving":
     # room at all would mean fitting it into room where it says nothing.
     # Floor is tied to size name is drawn at, so two cannot drift.
     #   Read back off style sheet, so floor page applies is checked, not formula that writes it.
-    check LEAST_READABLE < LABEL_SIZE
+    check SIZE_LABEL_LEAST < SIZE_LABEL
     const key = "--least-unit: "
     let
-      style = closeStyle()
+      style = styleClose()
       at = style.find(key)
     require at >= 0
     let shuts = style.find("px", at)
     require shuts > at
     let
       unit = parseFloat(style[at + key.len ..< shuts])
-      rounding = 0.5 * pow(10.0, -float(UNIT_PLACES))  # Most that writing to its places moves it.
-    check abs(unit * LABEL_SIZE - LEAST_READABLE) <= rounding * LABEL_SIZE
+      rounding = 0.5 * pow(10.0, -float(PLACES_UNIT))  # Most that writing to its places moves it.
+    check abs(unit * SIZE_LABEL - SIZE_LABEL_LEAST) <= rounding * SIZE_LABEL
 
 
   test "the map says a move in less time, having less to say":
     # Both drawings pass same mark along same move, and that is all
     # map has to do: made to keep close drawing's time it would stand there
     # finished, which is read as page having stopped rather than as move.
-    check WIDE_TEMPO.leaveTime < CLOSE_TEMPO.leaveTime
-    check WIDE_TEMPO.moveTime < CLOSE_TEMPO.moveTime
+    check TEMPO_WIDE.timeLeave < TEMPO_CLOSE.timeLeave
+    check TEMPO_WIDE.timeMove < TEMPO_CLOSE.timeMove
     # Nothing is built or torn down on map, so mark leaves at once and
     # nothing is left running once it lands.
-    check WIDE_TEMPO.pass_at == 0
-    check WIDE_TEMPO.grown == 0
-    check WIDE_TEMPO.settle == SEAM_MARGIN
+    check TEMPO_WIDE.pass_at == 0'ms
+    check TEMPO_WIDE.grown == 0'ms
+    check TEMPO_WIDE.settle == MARGIN_SEAM
     # Both declare same two times to their style sheets, in same words.
-    check passStyle(WIDE_TEMPO).contains("--pass: ")
-    check closeStyle().contains("--pass: ")
+    check stylePass(TEMPO_WIDE).contains("--pass: ")
+    check styleClose().contains("--pass: ")
 
 
   test "a stagger is shared out, so a crowded frame still finishes on time":

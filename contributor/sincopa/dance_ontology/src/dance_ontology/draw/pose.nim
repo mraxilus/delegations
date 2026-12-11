@@ -27,7 +27,7 @@ import ./[geometry, terms]
 
 const SEPARATION* = 56.0  ## Set distance between two dancers' centres.
 
-type
+type  #  Define couple as drawn: windings, ring, pose, and what moves it.
   Wind* = array[Arm, Degrees]  ## Define angle each arm has been carried past rest.
   Winds* = array[Dancer, Wind]  ## Define both dancers' windings at once.
   Ring* = tuple  ## Define orbit ring, drawn only while orbit is happening.
@@ -70,7 +70,13 @@ func rest*(wind = default(Winds)): Pose =
   )
 
 
-func movedPose*(pose: Pose; middle: Point; spin: Degrees; amount: float): Pose =
+func midpoint(pose: Pose): Point =
+  ## Get point halfway between two dancers, which pair turns about.
+  ((pose.place[Dancer.Lead].x + pose.place[Dancer.Follow].x) / 2,
+   (pose.place[Dancer.Lead].y + pose.place[Dancer.Follow].y) / 2)
+
+
+func poseMoved*(pose: Pose; middle: Point; spin: Degrees; amount: float): Pose =
   ## Turn whole pose about `middle`, then pull it `amount` of way home.
 
   func moved(point: Point): Point =
@@ -102,12 +108,10 @@ func canonicalise*(pose: Pose, amount = 1.0, on = Anchor.Pair): Pose =
   ##     so second stage of move is animated rather than snapped.
   let hub =
     case on
-    of Anchor.Pair:
-      ((pose.place[Dancer.Lead].x + pose.place[Dancer.Follow].x) / 2,
-       (pose.place[Dancer.Lead].y + pose.place[Dancer.Follow].y) / 2)
+    of Anchor.Pair: pose.midpoint
     of Anchor.Lead:
       pose.place[Dancer.Lead]
-  movedPose(pose, hub, -amount * wrap180(pose.facing[Dancer.Lead]), amount)
+  poseMoved(pose, hub, -amount * wrap180(pose.facing[Dancer.Lead]), amount)
 
 
 func spinAbout*(pose: Pose, who: Dancer, by: Degrees): Pose =
@@ -136,10 +140,9 @@ func orbit*(pose: Pose, who: Dancer, by: Degrees, is_locked = true): Pose =
 
 func couple*(pose: Pose, by: Degrees): Pose =
   ## Turn both round each other: pair rotates rigidly about midpoint.
-  let midpoint = ((pose.place[Dancer.Lead].x + pose.place[Dancer.Follow].x) / 2,
-             (pose.place[Dancer.Lead].y + pose.place[Dancer.Follow].y) / 2)
-  result = movedPose(pose, midpoint, by, 0.0)
-  result.ring = some (midpoint, distance(pose.place[Dancer.Lead], midpoint))
+  let middle = pose.midpoint
+  result = poseMoved(pose, middle, by, 0.0)
+  result.ring = some (middle, distance(pose.place[Dancer.Lead], middle))
 
 
 func relative*(pose: Pose): tuple[axis, facing: float] =
@@ -163,18 +166,18 @@ func ease*(t: float): float =
   (1 - cos(PI * t)) / 2
 
 
-const
-  RE_FRAME_PACE* = 0.4  ## Set clock second stage gets beside first.
+const  #  Set pace of stages of move: re-framing, return, and beat on landing.
+  PACE_RE_FRAME* = 0.4  ## Set clock second stage gets beside first.
     ##   Turn is subject and re-framing is picture catching
     ##     up with it, so re-framing runs at well under half pace --
     ##     quick enough to read as settle rather than as second move.
-  RESET_PACE* = 0.7  ## Set clock coming back gets beside going out.
+  PACE_RESET* = 0.7  ## Set clock coming back gets beside going out.
     ##   Going out is what figure is of and coming back only undoes it, so
     ##     return runs quicker -- enough to read as reset rather than as
     ##     second turn, and not so quick that eye cannot follow it.
     ##   Judged by eye, not measured: it is smallest step that reads at
     ##     glance, and is meant to be tuned that way.
-  ARRIVAL_HOLD* = 0.25  ## Hold beat on turn's landing before it follows.
+  PAUSE_ARRIVAL* = 0.25  ## Wait one beat on turn's landing before it follows.
     ##   Without it two stages run together as one long motion; with it
     ##     turn is seen to finish, and what happens next is plainly
     ##     frame and not dance.
@@ -196,14 +199,13 @@ func cycle*(move: MoveApply, samples = 14): Walk =
   ##   Stages are ranked exactly as `turnWalk` ranks them, and for same
   ##     reasons (rule 26): move is what figure is of, coming home is
   ##     picture catching up with it, and second leg only undoes first,
-  ##     so whole of it runs at `RESET_PACE`.
-  ##   Cycle drawn on one flat clock reads as four moves of equal weight,
-  ##     which is what this had before times were carried.
+  ##     so whole of it runs at `PACE_RESET`.
+  ##   Cycle drawn on one flat clock would read as four moves of equal weight.
   for sign in [1.0, -1.0]:
     let
       is_first = result.poses.len == 0
       base = if is_first: rest() else: result.poses[^1]
-      pace = if is_first: 1.0 else: RESET_PACE
+      pace = if is_first: 1.0 else: PACE_RESET
     for i in 0..samples:
       result.poses.add move(base, sign * ease(i / samples))
       # Clock starts at first pose of all; first pose of second leg stands
@@ -212,7 +214,7 @@ func cycle*(move: MoveApply, samples = 14): Walk =
       result.times.add (
         if i > 0: pace / float(samples)
         elif is_first: 0.0
-        else: ARRIVAL_HOLD)
+        else: PAUSE_ARRIVAL)
     let landed = result.poses[^1]
     for i in 0..samples:
       # Nothing travels in second stage, so ring goes out with it.
@@ -220,8 +222,8 @@ func cycle*(move: MoveApply, samples = 14): Walk =
       home.ring = none(Ring)
       result.poses.add home
       result.times.add (
-        if i == 0: ARRIVAL_HOLD * pace
-        else: pace * RE_FRAME_PACE / float(samples))
+        if i == 0: PAUSE_ARRIVAL * pace
+        else: pace * PACE_RE_FRAME / float(samples))
   result.times = timed(result.times)
 
 
@@ -294,29 +296,33 @@ func turnWalk*(
     # anchor is back in middle.  Nothing travels in it, so orbit's
     # ring goes out with it.  It is skipped where it would draw nothing --
     # framed on lead, that is every turn but lead's own (rule 25).
+    # Place compares at scale of pose, i.e. distance between dancers (Article IV.5).
     var settled_home = canonicalise(landed, on = on)
     settled_home.ring = none(Ring)
-    if settled_home.place == landed.place and
-        settled_home.facing[Dancer.Lead] =~ landed.facing[Dancer.Lead] and
-        settled_home.facing[Dancer.Follow] =~ landed.facing[Dancer.Follow]:
+    var is_framed = true
+    for who in Dancer:
+      is_framed = is_framed and
+          isNought(distance(settled_home.place[who], landed.place[who]), SEPARATION) and
+          settled_home.facing[who] =~ landed.facing[who]
+    if is_framed:
       result.poses[^1] = settled_home
       return
     # Beat on landing first: same pose twice, which is one still.
     result.poses.add result.poses[^1]
-    result.times.add ARRIVAL_HOLD
+    result.times.add PAUSE_ARRIVAL
     for i in 1..samples:
       var home = canonicalise(landed, ease(i / samples), on)
       home.ring = none(Ring)
       result.poses.add home
-      result.times.add RE_FRAME_PACE / float(samples)
+      result.times.add PACE_RE_FRAME / float(samples)
 
   # Two legs meet on one pose, so every join is beat like landing between
-  # stages.  Coming back runs at `RESET_PACE` throughout: emphasis rule 26
+  # stages.  Coming back runs at `PACE_RESET` throughout: emphasis rule 26
   # takes off re-framing comes off whole return for same reason, since
   # return is not what figure is of either.
   var standing = base
-  for (by, pace) in [(angle, 1.0), (-angle, RESET_PACE)]:
-    if pace != 1.0 and not has_return:
+  for (by, pace, is_return) in [(angle, 1.0, false), (-angle, PACE_RESET, true)]:
+    if is_return and not has_return:
       break
     for step in 1..steps:
       let one = legs(standing, by)
@@ -324,7 +330,7 @@ func turnWalk*(
         result.poses.add pose
         result.times.add (
           if result.poses.len == 1: 0.0
-          elif i == 0: ARRIVAL_HOLD
+          elif i == 0: PAUSE_ARRIVAL
           else: one.times[i] * pace)
       standing = result.poses[^1]
   result.times = timed(result.times)
@@ -347,7 +353,7 @@ func moveCouple(pose: Pose, scalar: float): Pose =
   couple(pose, scalar * 90'deg)
 
 const MOVES*: array[4, tuple[name: string, apply: MoveApply]] = [
-  ("lead axis", MoveApply moveLeadAxis),
+  ("lead axis", MoveApply(moveLeadAxis)),
   ("follow orbits the lead", moveFollowOrbits),
   ("the lead orbits the follow", moveLeadOrbits),
   ("both, round each other", moveCouple),

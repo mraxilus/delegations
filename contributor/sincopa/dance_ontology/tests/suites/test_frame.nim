@@ -14,7 +14,7 @@ suite "Internal: Frames":
     for target in FRAMES:
       check target.isValid
     for index, target in FRAMES:
-      check target.frameIndex == some(index)
+      check target.indexFrame == some(index)
 
 
   test "an arm order is recorded exactly where the forearms overlap":
@@ -32,7 +32,7 @@ suite "Internal: Frames":
     check not isCrossed(Side.Left, Site.RightHand)
     check not isCrossed(Side.Right, Site.LeftHand)
     for side in Side:
-      check parallelSite(side) != crossedSite(side)
+      check siteParallel(side) != siteCrossed(side)
 
 
   test "a frame survives a round trip through its key":
@@ -57,7 +57,7 @@ suite "Internal: Frames":
     for target in FRAMES:
       check target.reflect.isValid
       check target.reflect.reflect == target
-      check target.reflect.frameIndex.isSome
+      check target.reflect.indexFrame.isSome
     var seen: seq[Frame] = @[]
     for target in FRAMES:
       check target.reflect notin seen
@@ -155,15 +155,15 @@ suite "Internal: Naming":
     # has case: abbreviation that lost it would lose one thing
     # vocabulary cannot say any other way.
     for side in Side:
-      check briefName(side) == leadName(side)[0..0]
-      check isUpperAscii(briefName(side)[0])
+      check nameBrief(side) == nameLead(side)[0..0]
+      check isUpperAscii(nameBrief(side)[0])
     for site in Site:
-      check briefName(site) == followName(site)[0..0]
-      check isLowerAscii(briefName(site)[0])
+      check nameBrief(site) == nameFollow(site)[0..0]
+      check isLowerAscii(nameBrief(site)[0])
     for target in FRAMES:
       if target.countHolds == 0:
         continue
       for side in Side:
         if target.hold[side].isSome:
-          check target.brief.contains(briefName(side))
-          check target.brief.contains(briefName(target.hold[side].get))
+          check target.brief.contains(nameBrief(side))
+          check target.brief.contains(nameBrief(target.hold[side].get))
