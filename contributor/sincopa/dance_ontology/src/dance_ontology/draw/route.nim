@@ -415,9 +415,9 @@ func alongAt*(points: seq[Point], q: Point): float =
   let along = alongPoints(points)
   var nearest = (distance: Inf, at: 0.0)
   for i, point in points:
-    let d = distance(point, q)
-    if d < nearest.distance:
-      nearest = (d, along[i])
+    let apart = distance(point, q)
+    if apart < nearest.distance:
+      nearest = (apart, along[i])
   nearest.at
 
 
@@ -877,9 +877,9 @@ func headingAt(points: seq[Point], at: Point): Radians =
   ##     Only difference of two headings is read, so where angle starts is free.
   var near = (distance: Inf, index: 0)
   for i, point in points:
-    let d = distance(point, at)
-    if d < near.distance:
-      near = (d, i)
+    let apart = distance(point, at)
+    if apart < near.distance:
+      near = (apart, i)
   let
     a = points[max(near.index-1, 0)]
     b = points[min(near.index+1, points.high)]
@@ -997,9 +997,9 @@ func cutGapsAt*(points, over: seq[Point]; centres: seq[Point]): seq[Run] =
   for centre in centres:
     var nearest = (distance: Inf, at: 0.0)
     for i, point in points:
-      let d = distance(point, centre)
-      if d < nearest.distance:
-        nearest = (d, along[i])
+      let apart = distance(point, centre)
+      if apart < nearest.distance:
+        nearest = (apart, along[i])
     gaps.add gapFor(nearest.at, along[^1], hidesAt(points, over, centre))
   runsOutside(points, along, gaps)
 
@@ -1062,9 +1062,9 @@ func splitAt*(runs: seq[Run], midpoint: Point): tuple[near, far: seq[Run]] =
   var best = (distance: Inf, run_index: 0, point_index: 0)
   for i, run in runs:
     for j, point in run:
-      let d = distance(point, midpoint)
-      if d < best.distance:
-        best = (d, i, j)
+      let apart = distance(point, midpoint)
+      if apart < best.distance:
+        best = (apart, i, j)
   var
     near = runs[0..<best.run_index] & @[runs[best.run_index][0..best.point_index]]
     far = @[runs[best.run_index][best.point_index .. ^1]] & runs[best.run_index+1 .. ^1]
