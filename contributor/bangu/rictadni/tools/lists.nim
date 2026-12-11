@@ -38,10 +38,10 @@ export DIGEST_GISMU, DIGEST_LUJVO, DIRECTORY_LISTS, KEY_LISTS, readSource, Sourc
 
 
 const  #  Fix paths, width, letters and notice of lists rendered.
-  PATH_GISMU* = "src/rictadni/lists/gismu.nim"  ## Module gismu list renders to.
-  PATH_LUJVO* = "src/rictadni/lists/lujvo.nim"  ## Module lujvo list renders to.
-  WIDTH = 100  ## Column limit of Article X.1, which rendered lines keep.
-  LETTERS_LOJBAN = {'a' .. 'z', '\''}  ## Characters word of kept lujvo line may hold.
+  PATH_GISMU* = "src/rictadni/lists/gismu.nim"  ## Hold module gismu list renders to.
+  PATH_LUJVO* = "src/rictadni/lists/lujvo.nim"  ## Hold module lujvo list renders to.
+  WIDTH = 100  ## Hold column limit of Article X.1, which rendered lines keep.
+  LETTERS_LOJBAN = {'a' .. 'z', '\''}  ## Hold characters word of kept lujvo line may hold.
   NOTICE = [
     "Derived from material Logical Language Group placed in public domain; facts of",
     "  derivation stated here as group asks: columns cut to fields of `entries.nim`,",
@@ -49,7 +49,7 @@ const  #  Fix paths, width, letters and notice of lists rendered.
     "  Lojban: Logical Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA,",
     "  https://www.lojban.org/.",
   ]
-    ## Lines every rendered module carries, honouring request of public-domain notice.
+    ## Hold lines every rendered module carries, honouring request of public-domain notice.
 
 
 
@@ -198,7 +198,7 @@ func toModuleGismu*(entries: openArray[EntryGismuEnglish], digest: string): stri
     lines.add toLinesWrapped("    definition: ", entry.definition, ",")
     lines.add "  ),"
   lines.add "]"
-  lines.add "  ## Every entry of gismu list, in its order."
+  lines.add "  ## Hold every entry of gismu list, in its order."
   lines.join("\n") & "\n"
 
 
@@ -224,14 +224,14 @@ func toModuleLujvo*(entries: openArray[EntryLujvo], count_left: int, digest: str
     lines.add toLinesWrapped("    gloss: ", entry.gloss, ",")
     lines.add "  ),"
   lines.add "]"
-  lines.add "  ## Every well-formed entry of lujvo list, in its order."
+  lines.add "  ## Hold every well-formed entry of lujvo list, in its order."
   lines.join("\n") & "\n"
 
 
 
 #[ Verbs ]#
 
-const USAGE = "Usage: nim r tools/lists.nim <lists|head>\n"  ## Text printed on usage error.
+const USAGE = "Usage: nim r tools/lists.nim <lists|head>\n"  ## Hold text printed on usage error.
 
 
 proc readLists(): tuple[gismu, lujvo: string, digests: array[2, string]] =

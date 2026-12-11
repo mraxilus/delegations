@@ -198,53 +198,55 @@ type  #  Define credential, exchange file, and outcome of each send and read.
   Credential* = distinct string  ## Define secret key service checks; renders nowhere.
 
   Credentialed* = object  ## Define outcome of reading credential from environment value.
-    case is_read*: bool  ## Value reads as credential.
+    case is_read*: bool  ## Tell whether value reads as credential.
     of true:
-      credential*: Credential  ## Credential, trimmed.
-      name*: string  ## Variable credential was read from.
-    of false:
-      problem*: string  ## Why value is no credential; names variable and position, never value.
-
-  Sent* = object  ## Define outcome of sending one request: reply, or why none came.
-    case is_replied*: bool  ## Reply came before deadline.
-    of true:
-      reply*: Reply  ## Reply as read, body cut at its cap.
-    of false:
-      problem*: string  ## `deadline passed`, URL refused, or first line of error; no credential.
-
-  Exchange* = object  ## Define one exchange as file keeps it: origin, request and reply.
-    label*: string  ## Origin: `recorded <date>`, or documented shape of reply.
-    request*: string
-      ## `GET <url>` of page, or `POST <endpoint>`, line break, then body of service, so
-      ##   exchange replays for its endpoint alone; no credential.
-    reply*: Reply  ## Reply as read.
-
-  Recorded* = object  ## Define outcome of reading exchange file.
-    case is_read*: bool  ## File reads as exchange.
-    of true:
-      exchange*: Exchange  ## Exchange file holds.
+      credential*: Credential  ## Hold credential, trimmed.
+      name*: string  ## Hold variable credential was read from.
     of false:
       problem*: string
-        ## Part that fails, ending in value refused, made printable; text echoed from file shows
-        ##   each URL it names by scheme, host, port and path alone, wherever it stands.
+        ## Tell why value is no credential; names variable and position, never value.
+
+  Sent* = object  ## Define outcome of sending one request: reply, or why none came.
+    case is_replied*: bool  ## Tell whether reply came before deadline.
+    of true:
+      reply*: Reply  ## Hold reply as read, body cut at its cap.
+    of false:
+      problem*: string
+        ## Hold `deadline passed`, URL refused, or first line of error; no credential.
+
+  Exchange* = object  ## Define one exchange as file keeps it: origin, request and reply.
+    label*: string  ## Hold origin: `recorded <date>`, or documented shape of reply.
+    request*: string
+      ## Hold `GET <url>` of page, or `POST <endpoint>`, line break, then body of service, so
+      ##   exchange replays for its endpoint alone; no credential.
+    reply*: Reply  ## Hold reply as read.
+
+  Recorded* = object  ## Define outcome of reading exchange file.
+    case is_read*: bool  ## Tell whether file reads as exchange.
+    of true:
+      exchange*: Exchange  ## Hold exchange file holds.
+    of false:
+      problem*: string
+        ## Hold part that fails, ending in value refused, made printable; text echoed from file
+        ##   shows each URL it names by scheme, host, port and path alone, wherever it stands.
 
 
 const  #  Fix format of exchange file, its checksum, and rules of each request and reply.
   LINE_FORMAT_EXCHANGE = "rictadni exchange 2\n"
-    ## Format line of exchange file written: format and version, then line break.
+    ## Hold format line of exchange file written: format and version, then line break.
   LINES_FORMAT_READ = [LINE_FORMAT_EXCHANGE, "lojban_tagger exchange 2\n"]
-    ## Format lines reader takes: one written, and one of file written before rename (#946),
+    ## Hold format lines reader takes: one written, and one of file written before rename (#946),
     ##   whose frame past line is same; version 1, text in format of its own, is refused.
   AT_LENGTH = LINE_FORMAT_EXCHANGE.len
-    ## Byte length of message opens at in file written, past format line.
-  AT_CHECKSUM = AT_LENGTH + 4  ## Byte checksum of message opens at, past length.
-  AT_MESSAGE = AT_CHECKSUM + 4  ## Byte message opens at, past checksum, i.e. bytes of frame.
+    ## Hold byte length of message opens at in file written, past format line.
+  AT_CHECKSUM = AT_LENGTH + 4  ## Hold byte checksum of message opens at, past length.
+  AT_MESSAGE = AT_CHECKSUM + 4  ## Hold byte message opens at, past checksum, i.e. bytes of frame.
   POLYNOMIAL_CHECKSUM = 0x82F6_3B78'u32
-    ## Polynomial of CRC-32C, i.e. `0x1EDC6F41` of RFC 3720 section 12.1, bits reversed, as
+    ## Hold polynomial of CRC-32C, i.e. `0x1EDC6F41` of RFC 3720 section 12.1, bits reversed, as
     ##   checksum reads lowest bit of each byte first.
 
-  #  Remainder of each byte, lowest bit first, divided by `POLYNOMIAL_CHECKSUM`, i.e. table that
-  #    steps CRC-32C one byte at time.
+  #  Hold remainder of each byte, lowest bit first, divided by `POLYNOMIAL_CHECKSUM`, i.e. table
+  #    that steps CRC-32C one byte at time.
   LUT_REMAINDER_BY_BYTE = block:
     var lut: array[byte, uint32]
     for b in byte.low..byte.high:
@@ -254,19 +256,20 @@ const  #  Fix format of exchange file, its checksum, and rules of each request a
       lut[b] = remainder
     lut
   STATUSES_KEPT = 0..999
-    ## Statuses exchange file keeps: three digits, as status line spells them; `send` gives 0 to
-    ##   599.
-  USER_AGENT* = "rictadni"  ## Agent every request names: name of project (#946).
-  STATUSES_REDIRECT* = [301, 302, 303, 307, 308]  ## Statuses `redirect` follows, as client does.
-  CHARACTERS_CONTROL = {'\0'..'\x1F', '\x7F'}  ## Control characters of ASCII: C0 set and DEL.
+    ## Hold statuses exchange file keeps: three digits, as status line spells them; `send` gives 0
+    ##   to 599.
+  USER_AGENT* = "rictadni"  ## Hold agent every request names: name of project (#946).
+  STATUSES_REDIRECT* = [301, 302, 303, 307, 308]
+    ## Hold statuses `redirect` follows, as client does.
+  CHARACTERS_CONTROL = {'\0'..'\x1F', '\x7F'}  ## Hold control characters of ASCII: C0 set and DEL.
   LUT_OPENING_BY_SERVICE*: array[Service, string] = ["sk-ant-", "sk-or-", ""]
-    ## Opening of credentials each service issues; opening of other service is refused.
+    ## Hold opening of credentials each service issues; opening of other service is refused.
   PROBLEM_CONTEXT = "TLS context should exist for https URL; got ``."
-    ## Problem `send` gives for https URL with no context, whose host it cannot pin.
-  PORT_CURL = "1080"  ## Port curl assumes where proxy string specifies none, as `proxy` gives.
+    ## Hold problem `send` gives for https URL with no context, whose host it cannot pin.
+  PORT_CURL = "1080"  ## Hold port curl assumes where proxy string specifies none, as `proxy` gives.
   RULE_PORT* = "name port of one to five digits from 1 to 65535, or none"
-    ## Rule each problem of port states, as `isPort` holds it: of proxy here, and of URL argument
-    ##   and endpoint `app/suggester.nim` refuses where `isPortFaulty` holds.
+    ## Hold rule each problem of port states, as `isPort` holds it: of proxy here, and of URL
+    ##   argument and endpoint `app/suggester.nim` refuses where `isPortFaulty` holds.
 
 
 func `$`*(credential: Credential): string {.error:
@@ -489,10 +492,10 @@ func resolve(reference, base: Reference): Reference =
 
 
 func lowercaseScheme(url: string): string =
-  ## Lowercase scheme of URL as `toReference` splits it, as RFC 3986 section 6.2.2.1 normalizes
-  ##   it, since section 3.1 compares scheme without case and client of `std/httpclient` compares
-  ##   it with case; rest of URL kept as written, since `toText` recomposes what `toReference`
-  ##   splits.
+  ## Convert scheme of URL to lowercase as `toReference` splits it, as RFC 3986 section 6.2.2.1
+  ##   normalizes it, since section 3.1 compares scheme without case and client of `std/httpclient`
+  ##   compares it with case; rest of URL kept as written, since `toText` recomposes what
+  ##   `toReference` splits.
   var reference = url.toReference
   if reference.scheme.isSome: reference.scheme = some(reference.scheme.get.toLowerAscii)
   reference.toText
@@ -774,19 +777,19 @@ proc send*(
   ##   Deadline finished already sends nothing, since client still connecting would send later.
   ##   Proxy URL sends nothing where any part below fails, problem naming first part failing, in
   ##     this order, and no byte of user part:
-  ##     host, none after `//`, problem echoing nothing;
-  ##     scheme, other than `http` in any case;
-  ##     `@` past authority, which user part holding `/`, `?` or `#` unencoded leaves there,
-  ##       problem echoing nothing;
-  ##     port `std/uri` reads, other than `isPort` takes where port splits from host, problem
+  ##     Host, none after `//`, problem echoing nothing;
+  ##     Scheme, other than `http` in any case;
+  ##     Character `@` past authority, which user part holding `/`, `?` or `#` unencoded leaves
+  ##       there, problem echoing nothing;
+  ##     Port `std/uri` reads, other than `isPort` takes where port splits from host, problem
   ##       naming port as RFC 3986 section 3.2 splits it (`readPort`), never as joined;
-  ##     authority `isAuthority` refuses, problem naming it past user part;
-  ##     user part, for https URL alone, since client repeats its login inside tunnel, problem
+  ##     Authority `isAuthority` refuses, problem naming it past user part;
+  ##     User part, for https URL alone, since client repeats its login inside tunnel, problem
   ##       naming host of proxy.
   ##   Client sees scheme of URL and of proxy URL lowercased.
   ##   Client sees host of https URL without one dot closing it, as pin holds it.
-  ##   https URL pins its host on `context`, so certificate naming other host is refused; no
-  ##     context, or host TLS cannot pin, sends nothing.
+  ##   URL of scheme https pins its host on `context`, so certificate naming other host is
+  ##     refused; no context, or host TLS cannot pin, sends nothing.
   ##   Agent, encoding and bearer are its own, whatever caller headers name.
 
   proc race(a, b: FutureBase): Future[void] =

@@ -33,41 +33,45 @@ import ./[drive, examples]
 
 
 const  #  Fix paths, tokens and names of page build and drive.
-  USAGE = "Usage: nim r tools/page.nim <page|drive>\n"  ## Text printed on usage error.
-  ROOT_BUILT = "build"  ## Root of each file page build and drive write; git ignores it.
-  PATH_SHELL = "pages" / "tagger.html"  ## Source of page, with tokens build fills.
-  PATH_ENTRY = "app" / "page.nim"  ## Source of script of page.
-  PATH_COLLECTOR = "tools" / "drive" / "collector.nim"  ## Source of collector drive runs in page.
-  PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Source of suite drive runs on page.
-  MODES_SUITE = ["runtime", "served", "server"]  ## Each mode suite runs page in.
-  DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Directory of built page and its script.
-  PATH_COMPILED = DIRECTORY_PAGE / "page.js"  ## Script of page, compiled.
-  PATH_PAGE* = DIRECTORY_PAGE / "tagger.html"  ## Page as built, which `suggester serve` serves.
-  DIRECTORY_DRIVE = ROOT_BUILT / "drive"  ## Directory drive serves files of, collector among them.
-  DIRECTORY_FONT_FACES = ROOT_BUILT / "font-faces"  ## Directory `koch drive` reads.
-  PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"  ## Control page `koch drive` writes.
-  PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"  ## What collector read, for `koch drive`.
-  DIRECTORY_FILES = "files"  ## Directory of font files, under `DIRECTORY_FONT_FACES`.
+  USAGE = "Usage: nim r tools/page.nim <page|drive>\n"  ## Hold text printed on usage error.
+  ROOT_BUILT = "build"  ## Hold root of each file page build and drive write; git ignores it.
+  PATH_SHELL = "pages" / "tagger.html"  ## Hold source of page, with tokens build fills.
+  PATH_ENTRY = "app" / "page.nim"  ## Hold source of script of page.
+  PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
+    ## Hold source of collector drive runs in page.
+  PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
+  MODES_SUITE = ["runtime", "served", "server"]  ## Hold each mode suite runs page in.
+  DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page and its script.
+  PATH_COMPILED = DIRECTORY_PAGE / "page.js"  ## Hold script of page, compiled.
+  PATH_PAGE* = DIRECTORY_PAGE / "tagger.html"
+    ## Hold page as built, which `suggester serve` serves.
+  DIRECTORY_DRIVE = ROOT_BUILT / "drive"
+    ## Hold directory drive serves files of, collector among them.
+  DIRECTORY_FONT_FACES = ROOT_BUILT / "font-faces"  ## Hold directory `koch drive` reads.
+  PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"  ## Hold control page `koch drive` writes.
+  PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
+    ## Hold path of what collector read, for `koch drive`.
+  DIRECTORY_FILES = "files"  ## Hold directory of font files, under `DIRECTORY_FONT_FACES`.
   PAGE_CONTROL = "control"  ## Name `written.json` gives control page.
   PAGE_TAGGER = "tagger"  ## Name `written.json` gives tag page.
-  PATH_KOCH = ".." / ".." / ".." / "koch.nim"  ## Koch, which serves store.
-  VARIABLE_CHROMIUM = "RICTADNI_CHROMIUM"  ## Variable that names Chromium to drive with.
-  FILE_CHROMIUM = "chrome-headless-shell-linux64-153.0.8010.12.zip"  ## Chromium of store.
-  DIRECTORY_CHROMIUM = ROOT_BUILT / "chromium"  ## Directory Chromium of store unpacks into.
+  PATH_KOCH = ".." / ".." / ".." / "koch.nim"  ## Hold koch, which serves store.
+  VARIABLE_CHROMIUM = "RICTADNI_CHROMIUM"  ## Hold variable that names Chromium to drive with.
+  FILE_CHROMIUM = "chrome-headless-shell-linux64-153.0.8010.12.zip"  ## Hold Chromium of store.
+  DIRECTORY_CHROMIUM = ROOT_BUILT / "chromium"  ## Hold directory Chromium of store unpacks into.
   PATH_CHROMIUM_UNPACKED = DIRECTORY_CHROMIUM / "chrome-headless-shell-linux64" /
       "chrome-headless-shell"
-    ## Binary of Chromium of store, once unpacked.
-  TOKEN_EMBED = "@EMBED:"  ## Token of font face in shell: `@EMBED:<file>@`.
-  TOKEN_SCRIPT = "@SCRIPT@"  ## Token of script in shell.
-  TOKEN_EXAMPLE_TEXT = "@EXAMPLE_TEXT@"  ## Token of text of worked example in shell.
-  TOKEN_EXAMPLE_ANSWER = "@EXAMPLE_ANSWER@"  ## Token of answer of worked example in shell.
-  NAME_EXAMPLE = "alice"  ## Worked example page shows before any text is asked.
+    ## Hold binary of Chromium of store, once unpacked.
+  TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in shell: `@EMBED:<file>@`.
+  TOKEN_SCRIPT = "@SCRIPT@"  ## Hold token of script in shell.
+  TOKEN_EXAMPLE_TEXT = "@EXAMPLE_TEXT@"  ## Hold token of text of worked example in shell.
+  TOKEN_EXAMPLE_ANSWER = "@EXAMPLE_ANSWER@"  ## Hold token of answer of worked example in shell.
+  NAME_EXAMPLE = "alice"  ## Hold worked example page shows before any text is asked.
   SKELETON_HOSTED = (
     "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" " &
       "content=\"width=device-width, initial-scale=1\"></head><body>",
     "</body></html>",
   )
-    ## Skeleton host of Artifact wraps page in; shell holds none, so drive wraps it alike.
+    ## Hold skeleton host of Artifact wraps page in; shell holds none, so drive wraps it alike.
 
 
 

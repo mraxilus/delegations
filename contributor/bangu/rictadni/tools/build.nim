@@ -48,9 +48,10 @@ import std/[os, osproc]
 const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
   USAGE = "Usage: nim r tools/build.nim <lists|head|tagger|suggester|examples|page|drive|" &
       "system>\n"
-    ## Text printed on usage error.
-  PATH_TAGGER = "binaries" / "tagger"  ## Binary `tagger` compiles to; root `.gitignore` covers it.
-  PATH_SUGGESTER = "binaries" / "suggester"  ## Binary `suggester` compiles to; git ignores it.
+    ## Hold text printed on usage error.
+  PATH_TAGGER = "binaries" / "tagger"
+    ## Hold binary `tagger` compiles to; root `.gitignore` covers it.
+  PATH_SUGGESTER = "binaries" / "suggester"  ## Hold binary `suggester` compiles to; git ignores it.
   SYSTEM = [
     ("lojban-common", "word lists of Logical Language Group, which `lists` and `head` read"),
     ("coreutils", "`sha256sum`, which `lists` and `head` check each list's digest with"),
@@ -61,7 +62,7 @@ const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
     ("unzip", "unpacks Chromium of store, which `drive` runs tag page in"),
     ("libbrotli1", "`koch drive` reads `woff2` font face of tag page through it"),
   ]
-    ## Packages verbs, `suggester` and suites need, each with reason (Article II.8); `system`
+    ## Hold packages verbs, `suggester` and suites need, each with reason (Article II.8); `system`
     ##   prints names alone.
 
 

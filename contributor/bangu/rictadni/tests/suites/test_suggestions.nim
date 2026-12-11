@@ -34,102 +34,104 @@ import ../../tools/examples
 
 type  #  Define parts and nodes of random markup tree, and states of comment tokenizer.
   Part {.pure.} = enum  ## Define kind of node random markup tree holds.
-    Text  ## Text, escaped where written.
-    Reference  ## Character reference, decoded or kept as written.
-    Block  ## Element whose edges break line.
-    Inline  ## Element whose edges break nothing.
-    Skipped  ## Element whose content is no text.
-    Comment  ## Comment, declaration or processing instruction.
+    Text  ## Mark text, escaped where written.
+    Reference  ## Mark character reference, decoded or kept as written.
+    Block  ## Mark element whose edges break line.
+    Inline  ## Mark element whose edges break nothing.
+    Skipped  ## Mark element whose content is no text.
+    Comment  ## Mark comment, declaration or processing instruction.
 
   Node = object  ## Define node of random markup tree.
-    part: Part  ## Kind of node.
-    text: string  ## Text of text node; markup of reference or comment as written.
-    decoded: string  ## Text reference stands for.
+    part: Part  ## Hold kind of node.
+    text: string  ## Hold text of text node; markup of reference or comment as written.
+    decoded: string  ## Hold text reference stands for.
     name: string  ## Name of element as written, case varied.
-    attributes: string  ## Attributes of element as written, opening space included.
-    is_void: bool  ## Element is opened alone, holding nothing, as `br` is.
-    children: seq[Node]  ## Nodes inside element.
+    attributes: string  ## Hold attributes of element as written, opening space included.
+    is_void: bool  ## Tell whether element is opened alone, holding nothing, as `br` is.
+    children: seq[Node]  ## Hold nodes inside element.
 
   StateComment {.pure.} = enum  ## Define state of HTML tokenizer inside comment (13.2.5.43 on).
-    Start  ## Comment start state, 13.2.5.43.
-    StartDash  ## Comment start dash state, 13.2.5.44.
-    Text  ## Comment state, 13.2.5.45.
-    LessThan  ## Comment less-than sign state, 13.2.5.46.
-    LessThanBang  ## Comment less-than sign bang state, 13.2.5.47.
-    LessThanBangDash  ## Comment less-than sign bang dash state, 13.2.5.48.
-    LessThanBangDashDash  ## Comment less-than sign bang dash dash state, 13.2.5.49.
-    EndDash  ## Comment end dash state, 13.2.5.50.
-    End  ## Comment end state, 13.2.5.51.
-    EndBang  ## Comment end bang state, 13.2.5.52.
+    Start  ## Mark comment start state, 13.2.5.43.
+    StartDash  ## Mark comment start dash state, 13.2.5.44.
+    Text  ## Mark comment state, 13.2.5.45.
+    LessThan  ## Mark comment less-than sign state, 13.2.5.46.
+    LessThanBang  ## Mark comment less-than sign bang state, 13.2.5.47.
+    LessThanBangDash  ## Mark comment less-than sign bang dash state, 13.2.5.48.
+    LessThanBangDashDash  ## Mark comment less-than sign bang dash dash state, 13.2.5.49.
+    EndDash  ## Mark comment end dash state, 13.2.5.50.
+    End  ## Mark comment end state, 13.2.5.51.
+    EndBang  ## Mark comment end bang state, 13.2.5.52.
 
 
 const  #  Fix sample counts, floors and fixtures of laws of suggestion.
-  SAMPLES_GISMU = 500  ## Random lists of distinct gismu order law reads, seeded.
+  SAMPLES_GISMU = 500  ## Count random lists of distinct gismu order law reads, seeded.
   SAMPLES_HYPHENED = 200
-    ## Random words at `BYTES_ELEMENT_MAX` bytes whose every joint 4.11 hyphenates, seeded.
+    ## Count random words at `BYTES_ELEMENT_MAX` bytes whose every joint 4.11 hyphenates, seeded.
   FLOOR_REASON_LONG = 100
-    ## Fewest random words whose reason `RUNES_SHOWN` would cut; 131 read at seed `0`.
-  SAMPLES_PASSAGE = 300  ## Random passages request laws read under each service, seeded.
-  SAMPLES_REPLY = 1000  ## Random replies reading laws read under each service, seeded.
+    ## Bound from below random words whose reason `RUNES_SHOWN` would cut; 131 read at seed `0`.
+  SAMPLES_PASSAGE = 300  ## Count random passages request laws read under each service, seeded.
+  SAMPLES_REPLY = 1000  ## Count random replies reading laws read under each service, seeded.
   FLOOR_SUGGESTED = 110
-    ## Fewest random replies keeping gismu under each service; 136 read under `claude`, 162 under
-    ##   others, at seed `0`.
+    ## Bound from below random replies keeping gismu under each service; 136 read under `claude`,
+    ##   162 under others, at seed `0`.
   FLOOR_ANSWERED = 400
-    ## Fewest replies of `repliesKnown` and random ones holding answer under each service; 443
-    ##   read under `claude`, 820 under others, at seed `0`.
-  SAMPLES_GIVEN = 20  ## Random lujvo of each count of words shortcut law reads, seeded.
+    ## Bound from below replies of `repliesKnown` and random ones holding answer under each service;
+    ##   443 read under `claude`, 820 under others, at seed `0`.
+  SAMPLES_GIVEN = 20  ## Count random lujvo of each count of words shortcut law reads, seeded.
   COUNT_WORDS_GIVEN_MAX = 18
-    ## Most words shortcut law joins into one lujvo: as many as `TEXT_GIVEN_LONG` holds.
+    ## Bound words shortcut law joins into one lujvo: as many as `TEXT_GIVEN_LONG` holds.
   FLOOR_GIVEN_LONG = 200
-    ## Fewest random lujvo past `COUNT_WORDS_MAX` words within `BYTES_ELEMENT_MAX` bytes; 238 of
-    ##   240 read at seed `0`.
+    ## Bound from below random lujvo past `COUNT_WORDS_MAX` words within `BYTES_ELEMENT_MAX` bytes;
+    ##   238 of 240 read at seed `0`.
   FLOOR_GIVEN_GISMU = 100
-    ## Fewest random lujvo within `COUNT_WORDS_MAX` words that shortcut reads as tag; 120 of 120
-    ##   read at seed `0`.
+    ## Bound from below random lujvo within `COUNT_WORDS_MAX` words that shortcut reads as tag; 120
+    ##   of 120 read at seed `0`.
   TEXT_GIVEN_LONG = "lotconrotybanbalbapybembedbejbesybefybevbixybimbolbogbotmlatu"
-    ## Text reading as tag of 18 words in 61 bytes, which shortcut rendered without bound.
+    ## Hold text reading as tag of 18 words in 61 bytes, which shortcut rendered without bound.
     ##   Sibling of `TEXT_GIVEN_LONG` in `test_suggester.nim` (II.9): each suite runs alone, and
     ##     import of one by other would run its tests too, so copy is forced.
-  SAMPLES_MARKUP = 300  ## Random markup trees reader is held to, seeded.
-  DEPTH_MARKUP_MAX = 8  ## Most levels of elements random tree nests.
-  FLOOR_DEEP = 80  ## Fewest random trees nesting `DEPTH_MARKUP_MAX` levels; 98 read at seed `0`.
-  COUNT_NESTED = 100_000  ## Elements nested in one page, far past depth recursion could hold.
-  LEVELS_SKIPPED_MAX = 4  ## Most levels of one skipped element exhaustive nesting law reads.
-  SAMPLES_BYTES = 1000  ## Random byte strings repair, cut and printable laws read, seeded.
-  BYTES_SAMPLE_MAX = 4096  ## Most bytes of random byte string.
-  RUNES_CAP_MAX = 40  ## Most characters random cap of printable law allows, so cap often cuts.
-  COUNT_GISMU = 1342  ## Gismu of list.
-  COUNT_CMAVO = 94  ## Cmavo of list carrying rafsi.
-  MODEL_SUITE = "model-of-suite"  ## Model suite asks for where service has none by default.
-  GLOSS_SUITE = "gloss of suite"  ## Gloss answer of suite gives where law reads none.
-  URL_SUITE = "https://example.org/alice.html"  ## Page URL suite reads, at reserved domain.
-  VERSION_MESSAGES = "2026-10-21"  ## Version header Messages API takes, as its overview gives.
+  SAMPLES_MARKUP = 300  ## Count random markup trees reader is held to, seeded.
+  DEPTH_MARKUP_MAX = 8  ## Bound levels of elements random tree nests.
+  FLOOR_DEEP = 80
+    ## Bound from below random trees nesting `DEPTH_MARKUP_MAX` levels; 98 read at seed `0`.
+  COUNT_NESTED = 100_000  ## Count elements nested in one page, far past depth recursion could hold.
+  LEVELS_SKIPPED_MAX = 4  ## Bound levels of one skipped element exhaustive nesting law reads.
+  SAMPLES_BYTES = 1000  ## Count random byte strings repair, cut and printable laws read, seeded.
+  BYTES_SAMPLE_MAX = 4096  ## Bound bytes of random byte string.
+  RUNES_CAP_MAX = 40  ## Bound characters random cap of printable law allows, so cap often cuts.
+  COUNT_GISMU = 1342  ## Count gismu of list.
+  COUNT_CMAVO = 94  ## Count cmavo of list carrying rafsi.
+  MODEL_SUITE = "model-of-suite"  ## Hold model suite asks for where service has none by default.
+  GLOSS_SUITE = "gloss of suite"  ## Hold gloss answer of suite gives where law reads none.
+  URL_SUITE = "https://example.org/alice.html"  ## Hold page URL suite reads, at reserved domain.
+  VERSION_MESSAGES = "2026-10-21"  ## Hold version header Messages API takes, as its overview gives.
   BETA_FALLBACK_SERVER = "server-side-fallback-2026-07-01"
-    ## Beta header `fallbacks: "default"` takes, as refusals and fallback page of Messages API
+    ## Hold beta header `fallbacks: "default"` takes, as refusals and fallback page of Messages API
     ##   gives it.
   URL_REFUSALS = "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback"
-    ## Refusals and fallback page: models it covers, and Claude Haiku 5.5 with no server-side
+    ## Hold refusals and fallback page: models it covers, and Claude Haiku 5.5 with no server-side
     ##   fallback.
   URL_MIGRATION = "https://platform.claude.com/docs/en/about-claude/models/migration-guide"
-    ## Migration guide: "There is no server-side fallback for Claude Haiku 5.5".
+    ## Hold migration guide: "There is no server-side fallback for Claude Haiku 5.5".
   URL_BETA = "https://platform.claude.com/docs/en/api/beta/messages"
-    ## Beta Messages reference: on model with no fallback, `"default"` runs requested model alone.
+    ## Hold beta Messages reference: on model with no fallback, `"default"` runs requested
+    ##   model alone.
   URL_CACHING = "https://openrouter.ai/docs/guides/best-practices/prompt-caching"
     ## Prompt caching guide of OpenRouter: `session_id` as key of sticky routing.
   URL_COMPLETION = "https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion"
-    ## Chat completion reference of OpenRouter: `session_id` at most 256 characters.
+    ## Hold chat completion reference of OpenRouter: `session_id` at most 256 characters.
   ID_SESSION_STICKY = "rictadni"
-    ## Session OpenRouter body names, project choice: one for every request, as `URL_CACHING`
+    ## Hold session OpenRouter body names, project choice: one for every request, as `URL_CACHING`
     ##   keeps one endpoint for one session; name of project, as D1 on #946 ruled.
-  CHARACTERS_SESSION_MAX = 256  ## Most characters of `session_id`, as `URL_COMPLETION` gives.
+  CHARACTERS_SESSION_MAX = 256  ## Bound characters of `session_id`, as `URL_COMPLETION` gives.
   URL_OVERVIEW = "https://platform.claude.com/docs/en/api/overview"
-    ## API overview: `anthropic-workspace-id` required with key scoped to no workspace.
+    ## Hold API overview: `anthropic-workspace-id` required with key scoped to no workspace.
   URL_AUTHENTICATION = "https://platform.claude.com/docs/en/manage-claude/authentication"
-    ## Authentication page, select workspace: header on each request of such key, else 400.
+    ## Hold authentication page, select workspace: header on each request of such key, else 400.
   WORKSPACE_SUITE = "wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ"
-    ## Workspace ID suite names, as `URL_AUTHENTICATION` writes its example.
+    ## Hold workspace ID suite names, as `URL_AUTHENTICATION` writes its example.
   PAGE_CHOICE = "project choice, as `URL_BETA` allows"
-    ## Page row of model no page names cites: project choice, as beta reference allows it.
+    ## Hold page row of model no page names cites: project choice, as beta reference allows it.
   ROWS_FALLBACK = [
     (model: "claude-fable-5-1", is_fallback: true, page: URL_REFUSALS),
     (model: "claude-mythos-5-1", is_fallback: true, page: URL_REFUSALS),
@@ -146,43 +148,44 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     (model: "Claude-Opus-5-5", is_fallback: true, page: PAGE_CHOICE),
     (model: "anthropic/claude-opus-5.5", is_fallback: true, page: PAGE_CHOICE),
   ]
-    ## Whether body under `claude` asks fallback of each model, with page each row cites: every
+    ## Tell whether body under `claude` asks fallback of each model, with page each row cites: every
     ##   model refusals page covers asks but Claude Haiku 5.5, which has no fallback; other models
     ##   ask too, as beta reference runs `"default"` on requested model alone there.
     ##   Model of suite, empty one, capitalised one and one with provider prefix are inputs suite
     ##     owns, so no page names them; each asks, project choice.
-  TOKENS_ANSWER = 16_000  ## Most tokens of answer each body asks, thinking included.
+  TOKENS_ANSWER = 16_000  ## Bound tokens of answer each body asks, thinking included.
   NAME_SCHEMA_ANSWER = "lojban_tags"  ## Name chat completion gives schema of answer.
   PATTERN_GISMU_SUITE = "^[abcdefgijklmnoprstuvxz]{5}$"
-    ## Pattern of gismu schema gives: five letters, as CVC/CV and CCVCV hold them (CLL 4.4), each
-    ##   consonant of CLL 3.1 or vowel but `y`, in byte order.
+    ## Hold pattern of gismu schema gives: five letters, as CVC/CV and CCVCV hold them (CLL 4.4),
+    ##   each consonant of CLL 3.1 or vowel but `y`, in byte order.
   URL_STRUCTURED = "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
-    ## Structured outputs page of Claude: JSON Schema limitations, read 2026-10-31.
+    ## Hold structured outputs page of Claude: JSON Schema limitations, read 2026-10-31.
   KEYWORDS_REFUSED = [
     "exclusiveMaximum", "exclusiveMinimum", "maxItems", "maximum", "maxLength", "minimum",
     "minLength", "multipleOf", "uniqueItems",
   ]
-    ## Keywords structured outputs of Claude refuse with 400, as `URL_STRUCTURED` gives them:
+    ## Hold keywords structured outputs of Claude refuse with 400, as `URL_STRUCTURED` gives them:
     ##   numerical constraints, string constraints, and array constraints past `minItems` of 0 or 1.
   KEYS_FORBIDDEN = ["stream", "temperature", "top_k", "top_p"]
-    ## Keys no body sends: sampling fields are 400 under `2026-10-21`, and reader reads no stream.
+    ## Hold keys no body sends: sampling fields are 400 under `2026-10-21`, and reader reads
+    ##   no stream.
   CAPTURE_MESSAGES = "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\"," &
       "\"message\":\"x-api-key header is required\"}," &
       "\"request_id\":\"req_011CgVY3xCisHTBHb3Wf8WaC\"}"
-    ## Body of 401 Messages API gave keyless request, captured 2026-10-28.
+    ## Hold body of 401 Messages API gave keyless request, captured 2026-10-28.
   CAPTURE_CHAT = "{\"error\":{\"message\":\"No cookie auth credentials found\",\"code\":401}}"
-    ## Body of 401 chat completion of OpenRouter gave keyless request, captured 2026-10-28.
+    ## Hold body of 401 chat completion of OpenRouter gave keyless request, captured 2026-10-28.
   BODY_GATEWAY = "<html><body>Bad Gateway</body></html>"
-    ## Body of error page gateway serves: markup, which neither wire format reads.
+    ## Hold body of error page gateway serves: markup, which neither wire format reads.
   CODINGS_OTHER = ["gzip", "GZIP", "Br", "deflate", "Compress", "x-gzip", "zstd", "identity, br"]
-    ## Content codings other than identity, in casings servers write, and two codings listed.
+    ## Hold content codings other than identity, in casings servers write, and two codings listed.
   DETAILS_REPLY = [
     "reply over ", "content encoding ", "reply is no JSON object", "stop reason ",
     "finish reason ", "no choice",
   ]
-    ## Openings of `Malformed` detail naming reply around answer, never answer model gave: cap,
+    ## Hold openings of `Malformed` detail naming reply around answer, never answer model gave: cap,
     ##   coding, body, stop or finish reason, choice.
-  GISMU_KEPT = ["cukta", "ractu", "nixli"]  ## Gismu suite keeps around each tag it drops.
+  GISMU_KEPT = ["cukta", "ractu", "nixli"]  ## Hold gismu suite keeps around each tag it drops.
   ANSWER_FAILED = Answer(
     verdicts: @[Verdict(is_kept: false, failure: Failure.Status, detail: "529")],
   )
@@ -196,25 +199,25 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     (item: """{"gismu":["cukta"],"gloss":"g"}""", failure: Failure.Malformed,
         detail: """{"gismu":["cukta"],"gloss":"g"}"""),
   ]
-    ## Tags answer may hold that are no gismu of list, each with failure and detail it drops as:
-    ##   word reader refuses, by letter and as unlisted; cmavo of list; lujvo; item no object; and
-    ##   item whose `gismu` is no string.
+    ## Hold tags answer may hold that are no gismu of list, each with failure and detail it drops
+    ##   as: word reader refuses, by letter and as unlisted; cmavo of list; lujvo; item no object;
+    ##   and item whose `gismu` is no string.
 
-  #  Every gismu of list, by index; cmavo carrying rafsi left out.
+  #  Hold every gismu of list, by index; cmavo carrying rafsi left out.
   WORDS_GISMU = block:
     var words: seq[Word]
     for i, entry in LIST_GISMU:
       if entry.word.isGismu: words.add Word(i)
     words
 
-  #  Every cmavo of list carrying rafsi, by index.
+  #  Hold every cmavo of list carrying rafsi, by index.
   WORDS_CMAVO = block:
     var words: seq[Word]
     for i, entry in LIST_GISMU:
       if not entry.word.isGismu: words.add Word(i)
     words
 
-  #  Every CVC rafsi of gismu of list, with gismu it stands for.
+  #  Hold every CVC rafsi of gismu of list, with gismu it stands for.
   RAFSI_CVC = block:
     var rafsi: seq[(Word, string)]
     for i, entry in LIST_GISMU:
@@ -223,7 +226,7 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
         if one.form.get == Form.Cvc: rafsi.add (Word(i), one)
     rafsi
 
-  #  Every CCV and CVV rafsi of list: short rafsi 4.11 lets end lujvo, steps 1 and 2.
+  #  Hold every CCV and CVV rafsi of list: short rafsi 4.11 lets end lujvo, steps 1 and 2.
   RAFSI_FINAL = block:
     var rafsi: seq[string]
     for i in 0 ..< LIST_GISMU.len:
@@ -241,10 +244,10 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     (first: 0xF1..0xF3, second: 0x80..0xBF, length: 4),
     (first: 0xF4..0xF4, second: 0x80..0x8F, length: 4),
   ]
-    ## Well-formed UTF-8 byte sequences, Table 3-7 of Unicode Standard, chapter 3: first byte,
+    ## Hold well-formed UTF-8 byte sequences, Table 3-7 of Unicode Standard, chapter 3: first byte,
     ##   second byte, length; every later byte is `80` to `BF`, and one byte needs no second.
 
-  #  Text of `x`, then lowest and highest character of each row of `ROWS_WELL_FORMED`: every
+  #  Hold text of `x`, then lowest and highest character of each row of `ROWS_WELL_FORMED`: every
   #    bound of Table 3-7, in characters of one to four bytes.
   TEXT_ROWS = block:
     var text = "x"
@@ -262,45 +265,48 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     "\u0090", "\u2018", "\u2019", "\u201C", "\u201D", "\u2022", "\u2013", "\u2014",
     "\u02DC", "\u2122", "\u0161", "\u203A", "\u0153", "\u009D", "\u017E", "\u0178",
   ]
-    ## Text of pointers 0 to 31 of index-windows-1252, WHATWG Encoding Standard, i.e. bytes `80`
-    ##   to `9F`; pointers 32 to 127 give U+00A0 to U+00FF, and ASCII bytes are their own.
+    ## Hold text of pointers 0 to 31 of index-windows-1252, WHATWG Encoding Standard, i.e. bytes
+    ##   `80` to `9F`; pointers 32 to 127 give U+00A0 to U+00FF, and ASCII bytes are their own.
   LABELS_GROUP_UNICODE = [
     "unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "utf-8", "utf8", "x-unicode20utf8",
   ]
-    ## Labels WHATWG Encoding Standard gives UTF-8.
+    ## Hold labels WHATWG Encoding Standard gives UTF-8.
   LABELS_GROUP_WINDOWS = [
     "ansi_x3.4-1968", "ascii", "cp1252", "cp819", "csisolatin1", "ibm819", "iso-8859-1",
     "iso-ir-100", "iso8859-1", "iso88591", "iso_8859-1", "iso_8859-1:1987", "l1", "latin1",
     "us-ascii", "windows-1252", "x-cp1252",
   ]
-    ## Labels WHATWG Encoding Standard gives windows-1252.
+    ## Hold labels WHATWG Encoding Standard gives windows-1252.
   LABELS_OTHER = [
     "big5", "euc-jp", "gbk", "iso-8859-2", "koi8-r", "shift_jis", "unicode", "utf-16",
     "utf-16be", "utf-16le", "utf-7", "windows-1251", "x-user-defined",
   ]
-    ## Labels of other encodings, or of none, which reader refuses.
+    ## Hold labels of other encodings, or of none, which reader refuses.
   LABELS_GROUP_SIXTEEN = [
     "csunicode", "iso-10646-ucs-2", "ucs-2", "unicode", "unicodefeff", "unicodefffe", "utf-16",
     "utf-16be", "utf-16le",
   ]
-    ## Labels WHATWG Encoding Standard gives UTF-16BE and UTF-16LE, 4.2; reader decodes neither.
+    ## Hold labels WHATWG Encoding Standard gives UTF-16BE and UTF-16LE, 4.2; reader
+    ##   decodes neither.
   MARKS_BYTE_ORDER = [
     (mark: "", label: ""), (mark: "\xEF\xBB\xBF", label: "utf-8"),
     (mark: "\xFE\xFF", label: "utf-16be"), (mark: "\xFF\xFE", label: "utf-16le"),
   ]
-    ## Byte order marks with encoding each names, by table of BOM sniff, WHATWG Encoding Standard,
-    ##   6.1; no mark first, naming none.
+    ## Hold byte order marks with encoding each names, by table of BOM sniff, WHATWG Encoding
+    ##   Standard, 6.1; no mark first, naming none.
   SPACES_ASCII = ["", " ", "\t", "\n", "\f", "\r", " \t"]
-    ## Runs of ASCII whitespace of HTML around `=` after `charset`: none, each one alone, and two.
+    ## Hold runs of ASCII whitespace of HTML around `=` after `charset`: none, each one alone,
+    ##   and two.
   CHARACTERS_SPACE = {'\t', '\n', '\f', '\r', ' '}
-    ## ASCII whitespace of HTML: tab, line feed, form feed, carriage return, space.
-  BYTES_PRESCAN_MAX = 1024  ## Bytes of page prescan reads, as HTML 13.2.3.2 encourages.
-  SAMPLES_PRESCAN = 1000  ## Random heads of markup prescan law reads, seeded.
-  FLOOR_PRESCAN_LABEL = 450  ## Fewest random heads whose meta names label; 538 read at seed `0`.
+    ## Hold ASCII whitespace of HTML: tab, line feed, form feed, carriage return, space.
+  BYTES_PRESCAN_MAX = 1024  ## Bound bytes of page prescan reads, as HTML 13.2.3.2 encourages.
+  SAMPLES_PRESCAN = 1000  ## Count random heads of markup prescan law reads, seeded.
+  FLOOR_PRESCAN_LABEL = 450
+    ## Bound from below random heads whose meta names label; 538 read at seed `0`.
   FLOOR_PRESCAN_PRAGMA = 40
-    ## Fewest random heads whose label `content` names under pragma; 50 read at seed `0`.
+    ## Bound from below random heads whose label `content` names under pragma; 50 read at seed `0`.
 
-  #  Labels random metas name: none, each group reader decodes, UTF-16, `x-user-defined`, and
+  #  Hold labels random metas name: none, each group reader decodes, UTF-16, `x-user-defined`, and
   #    labels of other encodings; each label of WHATWG Encoding Standard, so getting encoding
   #    fails for empty one alone.
   LABELS_PRESCAN = block:
@@ -313,15 +319,15 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     "text/html; charset='@'", "How to set charset=@ in MySQL", "text/html",
     "width=device-width, initial-scale=1",
   ]
-    ## Contents random metas hold, `@` standing for label: pragma value, spaced, alone, quoted,
+    ## Hold contents random metas hold, `@` standing for label: pragma value, spaced, alone, quoted,
     ##   prose naming charset, and none naming one.
   PRAGMAS_META = ["content-type", "Content-Type", "CONTENT-TYPE", "content-type ", "refresh"]
-    ## Values of `http-equiv` random metas draw: pragma in each case, pragma with space, other.
+    ## Hold values of `http-equiv` random metas draw: pragma in each case, pragma with space, other.
   PIECES_HEAD = [
     "<!DOCTYPE html>", "<?php echo 1; ?>", "</head>", "</ p>", "a < b", "<meta>",
     "<p>caf\xC3\xA9</p>",
   ]
-    ## Markup random heads draw beside metas: declaration, instruction, closing elements, `<`
+    ## Hold markup random heads draw beside metas: declaration, instruction, closing elements, `<`
     ##   opening nothing, meta with no space after name, and text.
   LUT_TEXT_BY_NAME = [
     ("amp", "&"), ("apos", "'"), ("bull", "\u2022"), ("copy", "\u00A9"), ("deg", "\u00B0"),
@@ -331,7 +337,7 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ("reg", "\u00AE"), ("rsquo", "\u2019"), ("shy", ""), ("times", "\u00D7"),
     ("trade", "\u2122"),
   ]
-    ## Text of each named character reference reader decodes, as HTML names it, by code point;
+    ## Hold text of each named character reference reader decodes, as HTML names it, by code point;
     ##   `nbsp` reads as space and `shy` as nothing, project choices, since page text collapses.
   REFERENCES_NUMERIC = [
     ("&#65;", "A"), ("&#x41;", "A"), ("&#X41;", "A"), ("&#00000065;", "A"),
@@ -339,37 +345,38 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ("&#0;", "\uFFFD"), ("&#x0;", "\uFFFD"), ("&#xD800;", "\uFFFD"), ("&#xDFFF;", "\uFFFD"),
     ("&#x110000;", "\uFFFD"), ("&#xFFFFFFFF;", "\uFFFD"),
   ]
-    ## Numeric references with text each reads as: code point, or U+FFFD for zero, surrogate and
-    ##   past U+10FFFF, as HTML replaces them.
+    ## Hold numeric references with text each reads as: code point, or U+FFFD for zero, surrogate
+    ##   and past U+10FFFF, as HTML replaces them.
   REFERENCES_KEPT = [
     "&bogus;", "&AMP;", "&amp", "&#;", "&#x;", "&#12a;", "&#xG1;", "&#000000065;", "&#-1;",
     "& amp;", "&",
   ]
-    ## References reader keeps as written: unknown name, case other than HTML gives, no `;`, no
+    ## Hold references reader keeps as written: unknown name, case other than HTML gives, no `;`, no
     ##   digit, digit of other base, nine digits, sign, space, and `&` alone.
   SPACES_COLLAPSED = [0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0]
-    ## Code points page text collapses as space: ASCII whitespace of HTML, line tabulation, and
+    ## Hold code points page text collapses as space: ASCII whitespace of HTML, line tabulation, and
     ##   no-break space, project choice.
   TEMPLATES_SPACE = ["<p>a@b</p>", "<p>@a</p>", "<p>a@@b</p>", "a@<p>b@</p>c", "<li>@</li>"]
-    ## Markup each space is written into, at `@`: inside words, at edges, doubled, around block.
+    ## Hold markup each space is written into, at `@`: inside words, at edges, doubled,
+    ##   around block.
   MARKS_BIDIRECTIONAL = [
     0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068,
     0x2069,
   ]
-    ## Code points of property `Bidi_Control`, Unicode Standard: marks that reorder text shown.
+    ## Hold code points of property `Bidi_Control`, Unicode Standard: marks that reorder text shown.
   RUNES_WHITE_SPACE = [
     0x0009, 0x000A, 0x000B, 0x000C, 0x000D, 0x0020, 0x0085, 0x00A0, 0x1680, 0x2000, 0x2001,
     0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A, 0x2028, 0x2029,
     0x202F, 0x205F, 0x3000,
   ]
-    ## Code points of property `White_Space`, `PropList.txt` of Unicode Character Database.
+    ## Hold code points of property `White_Space`, `PropList.txt` of Unicode Character Database.
   RUNES_FORMAT_BLANK = [
     0x00AD, 0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
     0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x2066, 0x2067, 0x2068, 0x2069, 0xFEFF,
   ]
-    ## Default-ignorable format marks of category Cf reader counts blank; project choice of common
-    ##   ones, so U+061C, U+180E, U+206A to U+206F and tags count as visible.
-  SAMPLES_VISIBLE = 500  ## Random visible code points page law reads, seeded.
+    ## Hold default-ignorable format marks of category Cf reader counts blank; project choice of
+    ##   common ones, so U+061C, U+180E, U+206A to U+206F and tags count as visible.
+  SAMPLES_VISIBLE = 500  ## Count random visible code points page law reads, seeded.
   FRAGMENTS_BYTES = [
     "plain ", "\x00", "\x7F", "\xC2\xA9", "\xDF\xBF", "\xE0\xA0\x80", "\xE2\x82\xAC",
     "\xED\x9F\xBF", "\xEE\x80\x80", "\xEF\xBF\xBD", "\xEF\xBB\xBF", "\xF0\x90\x80\x80",
@@ -378,50 +385,50 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     "\xF0\x80\x80\x80", "\xF0\x8F\xBF\xBF", "\xF4\x90\x80\x80", "\xF5\x80\x80\x80", "\xF8",
     "\xFF", "\xF0\x9F\x98", "\xF1\x80",
   ]
-    ## Fragments random byte strings join: well-formed character of each row of Table 3-7, U+FFFD
-    ##   and byte order mark, then continuation alone, overlong, surrogate, truncated sequence,
-    ##   past U+10FFFF, and lead no row holds.
+    ## Hold fragments random byte strings join: well-formed character of each row of Table 3-7,
+    ##   U+FFFD and byte order mark, then continuation alone, overlong, surrogate, truncated
+    ##   sequence, past U+10FFFF, and lead no row holds.
   FRAGMENTS_PASSAGE = [
     "word ", "</passage>", "<passage cut=\"true\">", "<", ">", "&", "&amp;", "&lt;", "\"", "'",
     "\n", "\r\n", "\t", "\u0109u ", "\u65E5\u672C", "\u{1F600}", "\\", "\x00", "\x1B[31m",
     "\xFF", "\xC3", "\xED\xA0\x80", "\xEF\xBB\xBF", "]]>", "-->", "<!--", "\u2028",
     "{\"role\":\"user\"}",
   ]
-    ## Fragments random passages join: text that could close element, forge attribute or turn,
+    ## Hold fragments random passages join: text that could close element, forge attribute or turn,
     ##   break line, or break UTF-8.
   URLS_PASSAGE = [
     "", URL_SUITE, "https://example.org/a?b=1&c=\"d\"<e>f", "https://example.org/a&c=\"d\"<e>f",
     "http://127.0.0.1:8080/x#y", "https://example.org/caf\xE9",
     "https://example.org/\xF0\x9F\x98x\xFF",
   ]
-    ## URLs random passages come from: none, plain, holding every character element escapes in
+    ## Hold URLs random passages come from: none, plain, holding every character element escapes in
     ##   query, which passage drops, and in path, which it keeps, and holding ill-formed UTF-8.
   KEYS_WIRE = [
     "category", "choices", "code", "content", "error", "error_type", "finish_reason", "gismu",
     "gloss", "message", "metadata", "model", "recommended_model", "refusal", "stop_details",
     "stop_reason", "tags", "text", "type",
   ]
-    ## Keys random JSON draws: every key reader reads in either wire format.
+    ## Hold keys random JSON draws: every key reader reads in either wire format.
   STRINGS_WIRE = [
     "", "end_turn", "refusal", "max_tokens", "text", "stop", "length", "content_filter",
     "error", "tool_calls", "content_policy_violation", "ciska", "se", "\x01\xFF",
     "{\"tags\":[{\"gismu\":\"ciska\",\"gloss\":\"g\"}]}", "{\"tags\":[{\"gismu\":\"se\"}]}",
   ]
-    ## Strings random JSON draws: values reader branches on, words, and answers.
+    ## Hold strings random JSON draws: values reader branches on, words, and answers.
   WORDS_ANSWER = [
     "ciska", "xatra", "datni", "vreji", "pixra", "cukta", "se", "nu", "ke", "brodi",
     "datnyvreji", "selci'a", "Ciska", "datna", "lo", "cihska", "",
   ]
-    ## Words random answers draw: gismu, cmavo, lujvo, shared stem, and refused words.
+    ## Hold words random answers draw: gismu, cmavo, lujvo, shared stem, and refused words.
   FILLERS_WORD = ["q", "\x01", "\x7F", "\xFF", "\u00E9", "\u2019", "\u202E", "\u{1F600}"]
-    ## Characters word of answer repeats: letter outside lists, controls report escapes, byte
+    ## Hold characters word of answer repeats: letter outside lists, controls report escapes, byte
     ##   repair replaces, letters of two and three bytes, bidirectional mark, and character of four
     ##   bytes.
   TEXTS_MARKUP = [
     "word", "two words", " ", "\t", "\n", "\r\n", "x>y", "a;b", "#", "q\"uote'", "\u0109u",
     "\u65E5\u672C", "\u{1F600}", "\u00A0", "-->", "]]>", "end.",
   ]
-    ## Text nodes random trees draw: words, every space reader collapses, characters that close
+    ## Hold text nodes random trees draw: words, every space reader collapses, characters that close
     ##   nothing in text, and multibyte characters.
   REFERENCES_MARKUP = [
     ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&nbsp;", " "),
@@ -429,47 +436,48 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ("&#0;", "\uFFFD"), ("&#xD800;", "\uFFFD"), ("&bogus;", "&bogus;"), ("&AMP;", "&AMP;"),
     ("&#123456789;", "&#123456789;"),
   ]
-    ## References random trees draw, with text each stands for in page.
+    ## Hold references random trees draw, with text each stands for in page.
   NAMES_BLOCK = ["div", "h1", "li", "p", "section", "td", "title"]
-    ## Elements random trees draw whose edges break line.
-  NAMES_VOID = ["br", "hr"]  ## Elements random trees open alone, breaking line.
+    ## Hold elements random trees draw whose edges break line.
+  NAMES_VOID = ["br", "hr"]  ## Hold elements random trees open alone, breaking line.
   NAMES_INLINE = ["a", "b", "code", "em", "span", "strong"]
-    ## Elements random trees draw whose edges break nothing.
+    ## Hold elements random trees draw whose edges break nothing.
   NAMES_SKIPPED = ["iframe", "math", "noscript", "object", "script", "style", "svg", "template"]
-    ## Elements random trees draw whose content is no text.
+    ## Hold elements random trees draw whose content is no text.
   NAMES_RAW = ["iframe", "noscript", "script", "style"]
-    ## Skipped elements whose content is raw text: HTML reads no markup inside but own closing
+    ## Hold skipped elements whose content is raw text: HTML reads no markup inside but own closing
     ##   element.
   ENDINGS_RAW = [">", " >", "\t>", "\n>", "\f>", "\r>", "/>", " x=\"y>z\">"]
-    ## What closing element of raw text holds after its name: each space, `/`, `>`, and attribute
-    ##   holding `>`.
+    ## Hold what closing element of raw text holds after its name: each space, `/`, `>`, and
+    ##   attribute holding `>`.
   CHARACTERS_ENDING_RAW = {'\t', '\n', '\f', '\r', ' ', '/', '>'}
-    ## Characters after name by which `</` and name close raw text, as HTML tokenizer takes them.
+    ## Hold characters after name by which `</` and name close raw text, as HTML tokenizer
+    ##   takes them.
   TEXTS_RAW = [
     "if (a<b) x();", "a<b{}", "s = \"<!--\";", "<!-- x -->", "<!--", "-->", "<!DOCTYPE x", "<?x",
     "<![CDATA[x", "'", "\"", "<p class='x>", "<p>hidden</p>", "</p>", "&amp;", "<", "</", ">",
     "</template>", "</object>",
   ]
-    ## Raw texts markup reader would misread: `<` before letter, comment or declaration never
+    ## Hold raw texts markup reader would misread: `<` before letter, comment or declaration never
     ##   closed, quote, element, and closing element of skipped element around raw one.
   ATTRIBUTES = [
     "", " class=\"x\"", " title='a>b'", " data-x=\"<p>&amp;\"", " hidden", " id=x1",
     " title=\"it's\"", " href=x'y", " data-x=a\"b", " x'y", " x\"y='z>w'", " b=c\"d e='f>g'",
     " a = 'x>y'",
   ]
-    ## Attributes random elements draw: quoted values holding `>`, `<` and other quote; quote in
-    ##   unquoted value or in name, which opens nothing; spaces around `=`.
+    ## Hold attributes random elements draw: quoted values holding `>`, `<` and other quote; quote
+    ##   in unquoted value or in name, which opens nothing; spaces around `=`.
   CHARACTERS_COMMENT = {'!', '-', '<', '>', 'x'}
-    ## Characters comment texts of exhaustive law write: each one comment states read apart, and
-    ##   `x` for any other.
+    ## Hold characters comment texts of exhaustive law write: each one comment states read apart,
+    ##   and `x` for any other.
   LENGTH_COMMENT_MAX = 6
-    ## Most characters of comment text exhaustive law writes; `<!--!>`, longest path to `>`
+    ## Bound characters of comment text exhaustive law writes; `<!--!>`, longest path to `>`
     ##   through states, fits.
   COMMENTS = [
     "<!-- note -->", "<!---->", "<!-- <p>x</p> &amp; -->", "<!DOCTYPE html>",
     "<?xml version=\"1.0\"?>",
   ]
-    ## Comments, declaration and processing instruction random trees draw.
+    ## Hold comments, declaration and processing instruction random trees draw.
 
 
 
@@ -1195,9 +1203,9 @@ func readLabelReference(text: string): string =
 
 
 func prescanReference(bytes: string): tuple[label: string, is_pragma: bool] =
-  ## Prescan first `BYTES_PRESCAN_MAX` bytes as HTML 13.2.3.2 does, steps 1, 3 and 4: label meta
-  ##   names, and whether `content` named it under pragma; empty where none does, or where bytes
-  ##   run out first.
+  ## Run prescan of first `BYTES_PRESCAN_MAX` bytes as HTML 13.2.3.2 does, steps 1, 3 and 4: label
+  ##   meta names, and whether `content` named it under pragma; empty where none does, or where
+  ##   bytes run out first.
   ##   Getting encoding strips spaces and fails for empty label alone, since every label drawn is
   ##     one of WHATWG Encoding Standard; no UTF-16 declaration (step 2) and no XML encoding read,
   ##     as library reads neither.
@@ -2159,7 +2167,7 @@ suite "Internal: Reply":
 
   test "refusal names category, then recommended model, then explanation, each where given":
     # Read refusal as example of refusals and fallback page gives it, at
-    #   https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
+    #   `https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback`.
     let
       cyber = "This request was declined because it could enable cyber harm."
       found = toReply(

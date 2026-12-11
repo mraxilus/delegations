@@ -47,35 +47,35 @@ import ../src/rictadni/suggestions
 
 type  #  Define one worked example.
   Example* = object  ## Define one worked example: what `suggester` reads, pages, answer.
-    name* {.requiresInit.}: string  ## Short name of example.
-    argument* {.requiresInit.}: string  ## Text or URL `suggester` reads.
-    hops*: seq[(string, Reply)]  ## Each page URL with its reply, in order; empty for text.
+    name* {.requiresInit.}: string  ## Hold short name of example.
+    argument* {.requiresInit.}: string  ## Hold text or URL `suggester` reads.
+    hops*: seq[(string, Reply)]  ## Hold each page URL with its reply, in order; empty for text.
     tags* {.requiresInit.}: seq[tuple[gismu, gloss: string]]
-      ## Tags answer names, most likely search first, each gismu with its gloss: documented shape,
-      ##   values illustrative; `suggester` prints each gismu, one to line.
+      ## Hold tags answer names, most likely search first, each gismu with its gloss: documented
+      ##   shape, values illustrative; `suggester` prints each gismu, one to line.
 
 
 const  #  Fix labels, texts and worked examples that verb writes.
   LABEL_MESSAGES* = "documented shape of Message object, " &
       "`https://platform.claude.com/docs/en/api/messages`; values illustrative, never captured"
-    ## Origin of each reply of `claude` here.
+    ## Hold origin of each reply of `claude` here.
   LABEL_CHAT* = "documented shape of chat completion, " &
       "`https://openrouter.ai/docs/api/reference/overview`; values illustrative, never captured"
-    ## Origin of each reply of `openrouter` and `chat` here.
+    ## Hold origin of each reply of `openrouter` and `chat` here.
   LABEL_PAGE* = "sample page written for project, at reserved domain `example.org`"
-    ## Origin of each page hop here.
-  DIRECTORY_EXAMPLES = "build" / "examples"  ## Directory examples go to; git ignores it.
+    ## Hold origin of each page hop here.
+  DIRECTORY_EXAMPLES = "build" / "examples"  ## Hold directory examples go to; git ignores it.
   MODE_EXAMPLES = {
     fpUserRead, fpUserWrite, fpUserExec, fpGroupRead, fpGroupExec, fpOthersRead, fpOthersExec,
   }
-    ## Mode of directory of examples, i.e. `0755`, whatever umask: `suggester` refuses directory
-    ##   every user may write.
+    ## Hold mode of directory of examples, i.e. `0755`, whatever umask: `suggester` refuses
+    ##   directory every user may write.
   TEXT_ALICE = "Alice was beginning to get very tired of sitting by her sister on the bank, " &
       "and of having nothing to do: once or twice she had peeped into the book her sister " &
       "was reading, but it had no pictures or conversations in it, " &
       "\xE2\x80\x9Cand what is the use of a book,\xE2\x80\x9D thought Alice " &
       "\xE2\x80\x9Cwithout pictures or conversations?\xE2\x80\x9D"
-    ## Opening paragraph of chapter 1 of Alice's Adventures in Wonderland, public domain.
+    ## Hold opening paragraph of chapter 1 of Alice's Adventures in Wonderland, public domain.
   MARKUP_PAGE = "<!DOCTYPE html>\n<html><head><meta charset=\"windows-1252\">" &
       "<title>Alice &amp; her sister</title><style>p { color: gray }</style>" &
       "<script>if (a < b) { note = \"</p>\"; }</script></head>\n<body><!-- sample -->" &
@@ -117,7 +117,7 @@ const  #  Fix labels, texts and worked examples that verb writes.
       ],
     ),
   ]
-    ## Worked examples, each replayed under `claude` and `openrouter`: tags of text and page of
+    ## Hold worked examples, each replayed under `claude` and `openrouter`: tags of text and page of
     ##   Alice name what passage holds and what model knows of book, as prompt asks, most likely
     ##   search first.
 

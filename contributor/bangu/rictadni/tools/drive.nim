@@ -29,32 +29,33 @@ from std/posix import EINTR, Pid, SIGKILL, errno, kill, waitpid
 
 type  #  Define what page posted during one run.
   RunPage* = object  ## Define what page posted during one run.
-    lines*: seq[string]  ## Each line page logged, in order.
-    posted*: Table[string, string]  ## Body page posted, by path.
+    lines*: seq[string]  ## Hold each line page logged, in order.
+    posted*: Table[string, string]  ## Hold body page posted, by path.
     code*: int  ## Exit code page posted with its end; -1 where none came.
-    is_done*: bool  ## Page posted its end.
+    is_done*: bool  ## Tell whether page posted its end.
 
 
 const  #  Fix bounds, address, flags of Chromium and media types of drive.
   TIMEOUT_PAGE = initDuration(seconds = 300)
-    ## Longest run of one page: far above page that loads, far below run that hangs for good.
+    ## Bound length of run of one page: far above page that loads, far below run that hangs
+    ##   for good.
   ADDRESS_LOOPBACK = "127.0.0.1"  ## Address server binds; no other machine reaches it.
-  BYTES_BODY_MAX = 1 shl 26  ## Largest body page may post, i.e. 64 MiB.
+  BYTES_BODY_MAX = 1 shl 26  ## Bound size of body page may post, i.e. 64 MiB.
   FLAGS_CHROMIUM = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",
   ]
-    ## Flags of every run: headless, and no part of browser that page does not need.
+    ## Hold flags of every run: headless, and no part of browser that page does not need.
   LUT_TYPE_BY_EXTENSION = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
     ".json": "application/json", ".woff2": "font/woff2", ".ttf": "font/ttf",
   }.toTable
-    ## Media type of each file served beside page.
+    ## Hold media type of each file served beside page.
 
 
 when defined(linux):
   let OPTION_SUBREAPER {.importc: "PR_SET_CHILD_SUBREAPER", header: "<sys/prctl.h>".}: cint
-    ## Option of `prctl` that makes this process subreaper.
+    ## Hold option of `prctl` that makes this process subreaper.
   proc prctl(option: cint, value: culong): cint {.importc, header: "<sys/prctl.h>".}
     ## Set option of this process.
 

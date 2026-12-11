@@ -24,34 +24,37 @@ import ../src/rictadni/[suggestions, tags]
 
 
 type  #  Define what page shows for answer or run.
-  Pair* = tuple[gismu, gloss: string]  ## Gismu kept, with gloss model gave; empty gloss where none.
+  Pair* = tuple[gismu, gloss: string]
+    ## Define gismu kept, with gloss model gave; empty gloss where none.
 
   Shown* = object  ## Define what page shows for one answer or run.
-    pairs*: seq[Pair]  ## Each gismu kept, in order, each once.
-    report*: string  ## Report of answer, as `suggester` writes it to standard error.
-    status*: string  ## One sentence under button.
-    is_fail*: bool  ## Status reports failure: no gismu, or run refused.
+    pairs*: seq[Pair]  ## Hold each gismu kept, in order, each once.
+    report*: string  ## Hold report of answer, as `suggester` writes it to standard error.
+    status*: string  ## Hold one sentence under button.
+    is_fail*: bool  ## Tell whether status reports failure: no gismu, or run refused.
 
 
 const  #  Name command, models, tier, effort and each status that page shows.
-  COMMAND_TAG = "tagger tag notes/text.md"  ## Command of `tagger` that tags note, before gismu.
-  MODEL_UNNAMED* = "the tier that answered"  ## Model report names where `sample` names none.
-  MODEL_PAGE* = "claude-opus-5-5"  ## Model page asks; `sample` takes no schema, so not that of CLI.
-  TIER_PAGE* = "complex"  ## Tier page asks where runtime cannot give model.
-  EFFORT_PAGE* = Effort.High  ## Effort page asks; `sample` takes low, medium or high alone.
-  STATUS_ASKING* = "Asking Claude…"  ## Status while `sample` runs.
-  STATUS_BLANK* = "Paste a text first."  ## Status where box holds no text.
+  COMMAND_TAG = "tagger tag notes/text.md"
+    ## Hold command of `tagger` that tags note, before gismu.
+  MODEL_UNNAMED* = "the tier that answered"  ## Hold model report names where `sample` names none.
+  MODEL_PAGE* = "claude-opus-5-5"
+    ## Hold model page asks; `sample` takes no schema, so not that of CLI.
+  TIER_PAGE* = "complex"  ## Hold tier page asks where runtime cannot give model.
+  EFFORT_PAGE* = Effort.High  ## Hold effort page asks; `sample` takes low, medium or high alone.
+  STATUS_ASKING* = "Asking Claude…"  ## Hold status while `sample` runs.
+  STATUS_BLANK* = "Paste a text first."  ## Hold status where box holds no text.
   STATUS_NO_RUNTIME* = "This view cannot ask Claude. Open the page on claude.ai, signed in."
-    ## Status where runtime gives no `sample`.
+    ## Hold status where runtime gives no `sample`.
   STATUS_REFUSED* = "The page may not ask Claude for you. Allow it to try again."
-    ## Status where viewer refused page `sample`.
+    ## Hold status where viewer refused page `sample`.
   STATUS_LIMITED* = "Claude is busy or your usage limit is reached. Wait, then try again."
-    ## Status where runtime limits rate.
+    ## Hold status where runtime limits rate.
   STATUS_SERVER* = "Sends text to suggester on this machine, which asks with your key."
-    ## Status where page has no runtime, so form posts to server.
+    ## Hold status where page has no runtime, so form posts to server.
   STATUS_RUNTIME* = "Asks " & MODEL_PAGE & " at effort " & $EFFORT_PAGE &
       ", through your own Claude usage."
-    ## Status where runtime of Artifact can ask `sample`.
+    ## Hold status where runtime of Artifact can ask `sample`.
 
 
 func toStatusKept(count: int): string =

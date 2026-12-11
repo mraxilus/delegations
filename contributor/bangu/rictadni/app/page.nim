@@ -30,8 +30,8 @@ import ./shown
 
 
 let  #  Name globals of browser page reaches.
-  WINDOW {.nodecl, importc: "window".}: JsObject  ## Window of page.
-  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Document of page.
+  WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
+  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
 
 
 proc settled(promise: JsObject): Future[JsObject] {.importjs:
@@ -42,7 +42,7 @@ proc clipped(text: cstring): JsObject {.importjs:
   ## Write text to clipboard; promise rejected where clipboard is absent.
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
-  ## Call function of runtime with prompt and options.
+  ## Apply function of runtime to prompt and options.
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
 proc isTruthy(value: JsObject): bool {.importjs: "(!!#)".}

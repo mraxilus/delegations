@@ -33,52 +33,55 @@ import ../../src/rictadni/lists/gismu
 
 type  #  Define one random case of index, and walks that change it.
   Sample = object  ## Define one random case: index, name and tags to change it by, bad line.
-    index: Index  ## Index built through `addTags`.
+    index: Index  ## Hold index built through `addTags`.
     name: string  ## Name to change.
-    tags: seq[Tag]  ## Tags to add or remove.
-    bad: string  ## Bad line to insert.
-    pick: int  ## Natural number choosing line bad one goes before.
+    tags: seq[Tag]  ## Hold tags to add or remove.
+    bad: string  ## Hold bad line to insert.
+    pick: int  ## Hold natural number choosing line bad one goes before.
 
   Source {.pure.} = enum  ## Define where tags removed by step of walk come from.
-    Held  ## Tags entity holds, chosen by mask.
-    Mixed  ## Tags entity holds, chosen by mask, and random tags.
-    Drawn  ## Random tags alone, rarely held.
+    Held  ## Mark tags entity holds, chosen by mask.
+    Mixed  ## Mark tags entity holds, chosen by mask, and random tags.
+    Drawn  ## Mark random tags alone, rarely held.
 
   Step = object  ## Define one change of walk, drawn before walk reads index it changes.
-    is_adding: bool  ## Add tags, else remove them.
-    is_held: bool  ## Change entity index holds, chosen by `pick`, where index holds any.
+    is_adding: bool  ## Tell whether test adds tags, else remove them.
+    is_held: bool
+      ## Tell whether test changes entity index holds, chosen by `pick`, where index holds any.
     name: string  ## Name changed where `is_held` is false or index is empty.
-    tags: seq[Tag]  ## Random tags added, or removed where `source` is not `Held`.
-    source: Source  ## Where tags removed come from.
-    is_every: bool  ## Remove every tag held, else tags `mask` chooses.
-    mask: int  ## Bits choosing which tags held are removed.
-    pick: int  ## Natural number choosing entity held.
+    tags: seq[Tag]  ## Hold random tags added, or removed where `source` is not `Held`.
+    source: Source  ## Tell where tags removed come from.
+    is_every: bool  ## Tell whether test removes every tag held, else tags `mask` chooses.
+    mask: int  ## Hold bits choosing which tags held are removed.
+    pick: int  ## Hold natural number choosing entity held.
 
   Walk = object  ## Define one random walk: index it starts from, and its changes.
-    start: Index  ## Index walk starts from.
-    steps: seq[Step]  ## Changes, in order.
+    start: Index  ## Hold index walk starts from.
+    steps: seq[Step]  ## Hold changes, in order.
 
 
 const  #  Fix seed, sample counts, floors and fixtures of laws of index.
-  SEED = 1997  ## Seed of every random draw, year of CLL first edition.
-  SAMPLES = 400  ## Random cases each law is checked over.
-  FLOOR_FRESH = 300  ## Fewest cases whose name index lacks; 380 read at `SEED`.
-  WALKS = 40  ## Random walks of changes.
-  CHANGES = 40  ## Changes in each random walk.
-  FLOOR_CHANGING = 300  ## Fewest removals in walks that change index; 396 of 807 read at `SEED`.
-  FLOOR_DROPPING = 140  ## Fewest removals in walks that drop entity; 187 read at `SEED`.
-  FLOOR_SHARED = 90  ## Fewest removals of tag another entity holds too; 124 read at `SEED`.
-  PIECES_NAME = ["a", "b", " ", "/", "é"]  ## Pieces random name is spelled from.
-  LINES_BAD = ["beta datni", "beta\tdatni\tvreji", "", "\tdatni"]  ## Bad lines cases insert.
+  SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
+  SAMPLES = 400  ## Count random cases each law is checked over.
+  FLOOR_FRESH = 300  ## Bound from below cases whose name index lacks; 380 read at `SEED`.
+  WALKS = 40  ## Count random walks of changes.
+  CHANGES = 40  ## Hold changes in each random walk.
+  FLOOR_CHANGING = 300
+    ## Bound from below removals in walks that change index; 396 of 807 read at `SEED`.
+  FLOOR_DROPPING = 140  ## Bound from below removals in walks that drop entity; 187 read at `SEED`.
+  FLOOR_SHARED = 90
+    ## Bound from below removals of tag another entity holds too; 124 read at `SEED`.
+  PIECES_NAME = ["a", "b", " ", "/", "é"]  ## Hold pieces random name is spelled from.
+  LINES_BAD = ["beta datni", "beta\tdatni\tvreji", "", "\tdatni"]  ## Hold bad lines cases insert.
   TEXTS_CANONICAL = [
     HEADER_INDEX & "\n",
     HEADER_INDEX & "\nnotes\tdatni\n",
     HEADER_INDEX & "\n a\tdatni+vreji cukta\nnotes/plan.md\tvreji datni datni+datni\n" &
         "é\tmlatu+zdani\n",
   ]
-    ## Canonical texts written by hand: empty index, one entity, names of space, path and `é`.
+    ## Hold canonical texts written by hand: empty index, one entity, names of space, path and `é`.
 
-  #  Every gismu of list, cmavo left out, since random tags draw gismu alone.
+  #  Hold every gismu of list, cmavo left out, since random tags draw gismu alone.
   WORDS_GISMU = block:
     var words: seq[Word]
     for i in 0..<LIST_GISMU.len:

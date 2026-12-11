@@ -23,21 +23,22 @@ import std/[os, sequtils, strutils, tables, unittest]
 
 const  #  Locate project and parser, and fix floors and section keywords that suite reads.
   DIRECTORY_PROJECT = currentSourcePath().parentDir.parentDir.parentDir
-    ## Folder of this project, two above `tests/suites/`.
+    ## Hold folder of this project, two above `tests/suites/`.
   DIRECTORIES_PROJECT =
     [DIRECTORY_PROJECT / "src", DIRECTORY_PROJECT / "app", DIRECTORY_PROJECT / "tools"]
-    ## Folders of modules that suites and tools import beside umbrella of parser.
+    ## Hold folders of modules that suites and tools import beside umbrella of parser.
   DIRECTORY_PARSER =
     DIRECTORY_PROJECT / "dependencies" / "ricysoho" / "contributor" / "bangu" /
       "ricysoho" / "src"
-    ## Folder of umbrella of `ricysoho`, and of folder of its modules, in clone Atlas
+    ## Hold folder of umbrella of `ricysoho`, and of folder of its modules, in clone Atlas
     ##   restores from `atlas.lock`: search path of `nim.cfg`, so names read are names compiled.
-  PATH_UMBRELLA_PARSER = DIRECTORY_PARSER / "ricysoho.nim"  ## Umbrella of parser.
-  FLOOR_MODULES_PARSER = 14  ## Least modules umbrella of parser exports: 16 read on 2026-11-11.
-  FLOOR_NAMES_PROJECT = 52  ## Least names read in this project: 58 read on 2026-11-11.
-  FLOOR_NAMES_PARSER = 60  ## Least names read in parser: 67 read on 2026-11-11.
+  PATH_UMBRELLA_PARSER = DIRECTORY_PARSER / "ricysoho.nim"  ## Hold umbrella of parser.
+  FLOOR_MODULES_PARSER = 14
+    ## Bound from below modules umbrella of parser exports: 16 read on 2026-11-11.
+  FLOOR_NAMES_PROJECT = 52  ## Bound from below names read in this project: 58 read on 2026-11-11.
+  FLOOR_NAMES_PARSER = 60  ## Bound from below names read in parser: 67 read on 2026-11-11.
   KEYWORDS_SECTION = ["const", "let", "var", "type"]
-    ## Keywords that open section of declarations at column 0.
+    ## Hold keywords that open section of declarations at column 0.
 
 
 func normalized(name: string): string =

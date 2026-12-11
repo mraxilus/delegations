@@ -50,27 +50,27 @@ import ricysoho
 
 type  #  Define tag, and outcome of reading text as one.
   Tag* = object  ## Define tag: words of its tanru, gismu and cmavo, in order, last one gismu.
-    words*: seq[Word]  ## Words of tanru; one gismu alone for gismu tag.
+    words*: seq[Word]  ## Hold words of tanru; one gismu alone for gismu tag.
 
   RefusalTag* {.pure.} = enum  ## Define why text is no tag.
-    Empty  ## Text holds nothing but spaces.
-    Letter  ## Character outside lojban letters; detail is that character, whole.
-    Cmavo  ## Word is cmavo of list, or lujvo holds no gismu or ends in cmavo; detail names it.
-    Unlisted  ## Gismu shape, but list holds no such gismu; detail is word.
-    Rafsi  ## Rafsi no list assigns; detail is rafsi.
-    Ambiguous  ## 4-letter rafsi several gismu share; detail is rafsi.
-    Hyphen  ## Rafsi known, hyphens differ from 4.11; detail is form 4.11 gives.
-    Shape  ## Neither gismu nor lujvo: other class, or no word by rules of CLL.
+    Empty  ## Mark text holds nothing but spaces.
+    Letter  ## Mark character outside lojban letters; detail is that character, whole.
+    Cmavo  ## Mark word is cmavo of list, or lujvo holds no gismu or ends in cmavo; detail names it.
+    Unlisted  ## Mark gismu shape, but list holds no such gismu; detail is word.
+    Rafsi  ## Mark rafsi no list assigns; detail is rafsi.
+    Ambiguous  ## Mark 4-letter rafsi several gismu share; detail is rafsi.
+    Hyphen  ## Mark rafsi known, hyphens differ from 4.11; detail is form 4.11 gives.
+    Shape  ## Mark neither gismu nor lujvo: other class, or no word by rules of CLL.
 
   ReadingTag* = object  ## Define outcome of reading text as tag.
-    text*: string  ## Text as read, trimmed, folded to lowercase, commas removed.
+    text*: string  ## Hold text as read, trimmed, folded to lowercase, commas removed.
     case is_tag*: bool
     of true:
-      tag*: Tag  ## Tag text reduces to.
-      pieces*: seq[Piece]  ## Rafsi as text spells them; empty for gismu.
+      tag*: Tag  ## Hold tag text reduces to.
+      pieces*: seq[Piece]  ## Hold rafsi as text spells them; empty for gismu.
     of false:
-      refusal*: RefusalTag  ## Why text is no tag.
-      detail*: string  ## Offending part, or form 4.11 gives.
+      refusal*: RefusalTag  ## Tell why text is no tag.
+      detail*: string  ## Hold offending part, or form 4.11 gives.
 
 
 func `==`*(a, b: Tag): bool = a.words == b.words
