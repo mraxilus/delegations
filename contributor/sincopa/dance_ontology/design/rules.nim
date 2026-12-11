@@ -147,7 +147,7 @@ const RULES* = [
   "that applies to everything but high lock",
 ]  ## List each rule verbatim, one-indexed in prose as `RULES[i - 1]`.
   ##   Standing of each rule is in `design/README.md`, and reason for each reading in
-  ##     `PROVENANCE.md`, Rules of the drawing and Rules of the chain.
+  ##     `PROVENANCE.md`, in its sections on rules of drawing and of chain.
   ##   Lines below give reading drawing holds where words leave room for more than one.
   ##   Rule 8: "upper wrap" is read as high wrap, and nothing checks where above may lead.
   ##   Rules 10 to 14 name retired rotation page: 10, 12 and 13 are replaced, 11 and 14 held.

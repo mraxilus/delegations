@@ -73,10 +73,10 @@ func styleComputed(name: cstring): cstring {.importjs:
   ## Read colour from page's own custom properties rather than writing it twice.
 proc onSchemeChange(handler: proc ()) {.importjs:
   "window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', #)".}
-  ## Call `handler` when viewer's system turns dark or light.
+  ## Run `handler` when viewer's system turns dark or light.
 proc onThemeSet(handler: proc ()) {.importjs: "new MutationObserver(#).observe(" &
   "document.documentElement, {attributes: true, attributeFilter: ['data-theme']})".}
-  ## Call `handler` when page's own `data-theme` is set, which picks scheme over system's.
+  ## Run `handler` when page's own `data-theme` is set, which picks scheme over system's.
 
 const  #  Set strain margin, names of arms, start of camera and pace of play.
   NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as strained.

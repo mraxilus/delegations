@@ -1312,8 +1312,7 @@ proc checkHandTurns*(built: Parts) =
   # into short stub and swan is built again rather than one opening into
   # other.  Architect danced it and called that out, 2026-09-08.
   const
-    holds_its_bend = 1.2'turns  #  Set wind by which straight one must still
-                               #    carry most of its swing.
+    holds_its_bend = 1.2'turns  #  Set wind by which straight one must keep most of its swing.
     most_of_it = 0.5  #  Set what most of it is, as share.
   # This chain's swans stand Face-to-back, where arm over at first crossing runs straight
   # (Architect, 2026-10-06, issue #375).

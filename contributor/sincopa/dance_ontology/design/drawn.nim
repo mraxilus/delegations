@@ -131,7 +131,7 @@ func mixColours*(dark, light: string; t: float): string =
   "rgb(" & parts.join(", ") & ")"
 
 func initShades*(dark, light: string): Shades =
-  ## Mix colour at each step from `dark` to `light`, so painting picks each stop and mixes none.
+  ## Build colour at each step from `dark` to `light`, so painting picks each stop and mixes none.
   for step in 0..LEVELS:
     result[step] = mixColours(dark, light, step / LEVELS)
 
