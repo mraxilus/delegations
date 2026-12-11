@@ -74,9 +74,11 @@ type
   BodySite* {.pure.} = enum  ## Define place on body arm rests on or wraps around.
     Waist, Torso, Shoulder, Neck
 
-  Blocker* {.pure.} = enum  ## Define what stops arm carrying any more twist.
-    Wrap,  ## Mark arm carried across front of body.
-    Lock  ## Mark arm carried behind line of body.
+  Modifier* {.pure.} = enum  ## Define what wound arm ends in, which stops it carrying more twist.
+    Lock,  ## Mark arm bent behind back (low), or folded at elbow, elbow in front of
+          ##   shoulder and hand on top of same shoulder (high; Architect, 2026-10-22).
+    Wrap  ## Mark arm crossed round front of body, under (low) or
+          ##   over (high) dancer's other arm (rule 38).
 
   Turn* = object  ## Define one rotation of couple, one entry for each dancer.
     turns*: array[Dancer, HalfTurns]  ## Count half turns, positive to that dancer's right.
@@ -210,7 +212,7 @@ func seenAfter*(turned: array[Dancer, QuarterTurns]): array[Dancer, Seen] =
 
 #[ Capacity ]#
 
-func armCapacity*(blocker: Option[Blocker], level: Level): HalfTurns =
+func armCapacity*(modifier: Option[Modifier], level: Level): HalfTurns =
   ## Get how much twist arm itself can carry, wherever it has ended up.
   ##   Measured on `Left to left`, one hand: low wrap holds half turn and
   ##     everything else holds full one.
@@ -219,14 +221,14 @@ func armCapacity*(blocker: Option[Blocker], level: Level): HalfTurns =
   ##       further to go.
   ##   This is second of two blocks, and reason there are two: first is
   ##     property of what joins couple, this one of what arm is doing.
-  ##     Which of them binds is what tells wrap from lock -- see `blocker`.
+  ##     Which of them binds is what tells wrap from lock -- see `modifier`.
   ##   Arm above head is on axis couple turns about, so it has nothing to
   ##     wind round and nothing to run out of.
   ##     Pair held above stops all same, at swan: that is block of its hold
   ##       (`capacity`), and not of arm.
   if level == Level.Above:
     return UNBOUNDED_TURNS
-  if blocker == some(Blocker.Wrap) and level == Level.Low:
+  if modifier == some(Modifier.Wrap) and level == Level.Low:
     CAPACITY_WRAP_LOW
   else:
     CAPACITY_ARM
@@ -289,7 +291,7 @@ func capacity*(state: FrameState): HalfTurns =
   else: (if state.isHeldAbove: CHAIN_END else: CAPACITY_PAIR)
 
 
-func blocker*(twist: HalfTurns): Option[Blocker] =
+func modifier*(twist: HalfTurns): Option[Modifier] =
   ## Get what arms are doing at given twist.
   ##   Size decides, not direction: half turn wraps and full turn locks,
   ##     whichever way it is danced.
@@ -307,18 +309,18 @@ func blocker*(twist: HalfTurns): Option[Blocker] =
   ##       wrap and lock two different motions rather than two depths of one.
   ##       Measurement is what chose between them.
   case int(abs(twist))
-  of 0: none(Blocker)
-  of 1: some(Blocker.Wrap)
-  else: some(Blocker.Lock)
+  of 0: none(Modifier)
+  of 1: some(Modifier.Wrap)
+  else: some(Modifier.Lock)
 
 
-func blockerArm*(twist: HalfTurns, level: Level): Option[Blocker] =
+func modifierArm*(twist: HalfTurns, level: Level): Option[Modifier] =
   ## Get what blocks arm at given twist, at height it is carried.
   ##
   ## Only low or high arm is wound round anything: arm over head is on axis,
   ## so there is nothing for it to be across front of or behind line of, and
-  ## it carries no blocker however far couple turns.
-  if level == Level.Above: none(Blocker) else: blocker(twist)
+  ## it carries no modifier however far couple turns.
+  if level == Level.Above: none(Modifier) else: modifier(twist)
 
 
 func armsCapacity*(state: FrameState, twist: HalfTurns): HalfTurns =
@@ -335,10 +337,10 @@ func armsCapacity*(state: FrameState, twist: HalfTurns): HalfTurns =
   result = UNBOUNDED_TURNS
   for side in Side:
     if state.frame.hold[side].isSome:
-      result = min(result, armCapacity(blockerArm(twist, state.level[side]), state.level[side]))
+      result = min(result, armCapacity(modifierArm(twist, state.level[side]), state.level[side]))
 
 
-func around*(blocker: Blocker, level: Level): Option[BodySite] =
+func around*(modifier: Modifier, level: Level): Option[BodySite] =
   ## Get place on body wound arm is carried around.
   ##   Workbook asks whether upper and lower wrap are separate modifiers.
   ##     They are not: level at which arm is already carried decides where
@@ -347,16 +349,16 @@ func around*(blocker: Blocker, level: Level): Option[BodySite] =
   ##       high lock is at shoulder of same arm; low wrap crosses torso and
   ##       high wrap goes round neck.
   ##   Nothing, for arm over head: it is on axis rather than around anything,
-  ##     which is why it carries no blocker to begin with.
+  ##     which is why it carries no modifier to begin with.
   if level == Level.Above:
     return none(BodySite)
-  case blocker
-  of Blocker.Wrap:
+  case modifier
+  of Modifier.Wrap:
     case level
     of Level.Low: some(BodySite.Torso)
     of Level.High: some(BodySite.Neck)
     of Level.Above: none(BodySite)
-  of Blocker.Lock:
+  of Modifier.Lock:
     case level
     of Level.Low: some(BodySite.Waist)
     of Level.High: some(BodySite.Shoulder)
@@ -599,17 +601,17 @@ func armName*(state: FrameState): string =
   ## Name what arms are doing, where they are doing anything.
   ##
   ## Height comes first because it is what decides how far arm can go: low
-  ## wrap and high wrap are one blocker at two heights, and it is height that
+  ## wrap and high wrap are one modifier at two heights, and it is height that
   ## says which of them runs out first.
-  ##   Read off each held arm at its own height (`blockerArm`), so arm above names none
+  ##   Read off each held arm at its own height (`modifierArm`), so arm above names none
   ##     and lends no height, and mirror twins name one modifier.
   ##   Every arm that carries modifier carries same one, since size of twist decides it
-  ##     (`blocker`).
+  ##     (`modifier`).
   var
-    what = none(Blocker)
+    what = none(Modifier)
     heights: seq[string] = @[]
   for side in Side:
-    let carried = blockerArm(state.twist, state.level[side])
+    let carried = modifierArm(state.twist, state.level[side])
     if state.frame.hold[side].isNone or carried.isNone:
       continue
     what = carried

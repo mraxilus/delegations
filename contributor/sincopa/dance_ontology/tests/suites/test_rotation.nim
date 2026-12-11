@@ -120,10 +120,10 @@ suite "Internal: What the arm can carry":
   test "the measured table is reproduced, cell by cell":
     # `Left to left`, one hand, danced.  Low wrap holds half turn; low
     # lock, high wrap and high lock each hold full one.
-    check armCapacity(some(Blocker.Wrap), Level.Low) == 1'ht  # rotations: low wrap, half turn
-    check armCapacity(some(Blocker.Lock), Level.Low) == 2'ht  # rotations: low lock, full turn
-    check armCapacity(some(Blocker.Wrap), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
-    check armCapacity(some(Blocker.Lock), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
+    check armCapacity(some(Modifier.Wrap), Level.Low) == 1'ht  # rotations: low wrap, half turn
+    check armCapacity(some(Modifier.Lock), Level.Low) == 2'ht  # rotations: low lock, full turn
+    check armCapacity(some(Modifier.Wrap), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
+    check armCapacity(some(Modifier.Lock), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
 
 
   test "a low wrap is the one thing that binds tighter than its hold":
@@ -131,8 +131,8 @@ suite "Internal: What the arm can carry":
     # couple, it is property of what arm is doing.
     let low = fromKey("l-.").get.rest
     for twist in -2'ht..2'ht:
-      let arm = armCapacity(blocker(twist), low.level[Side.Left])
-      if blocker(twist) == some(Blocker.Wrap):
+      let arm = armCapacity(modifier(twist), low.level[Side.Left])
+      if modifier(twist) == some(Modifier.Wrap):
         check arm < low.capacity
       else:
         check arm >= low.capacity
@@ -145,10 +145,10 @@ suite "Internal: What the arm can carry":
     for way in [HALF_TURN, -HALF_TURN]:
       let half = low.turn(rotates(Dancer.Follow, way))
       check half.isSome
-      check blocker(half.get.twist) == some(Blocker.Wrap)
+      check modifier(half.get.twist) == some(Modifier.Wrap)
       let full = low.turn(rotates(Dancer.Follow, 2 * way))
       check full.isSome
-      check blocker(full.get.twist) == some(Blocker.Lock)
+      check modifier(full.get.twist) == some(Modifier.Lock)
 
 
   test "one and a half turns is refused, and the hold is what refuses it":
@@ -158,7 +158,7 @@ suite "Internal: What the arm can carry":
       # Past hold's block, which is one that binds there: arm is
       # lock by then, and lock is roomier of two.
       check 3'ht > low.capacity
-      check armCapacity(blocker(3 * way), Level.Low) == CAPACITY_ARM
+      check armCapacity(modifier(3 * way), Level.Low) == CAPACITY_ARM
 
 
   test "a frame state stands only where both blocks allow it":
@@ -243,21 +243,21 @@ func reflect(state: FrameState): FrameState =
 suite "Internal: Modifiers":
   test "the two filled cells of the rotations sheet are reproduced":
     # `Left to left` held low: half turn left wraps, full turn right locks.
-    check blocker(0'ht).isNone
-    check blocker(-1'ht) == some(Blocker.Wrap)  # rotations: half turn left wraps
-    check blocker(2'ht) == some(Blocker.Lock)  # rotations: full turn right locks
+    check modifier(0'ht).isNone
+    check modifier(-1'ht) == some(Modifier.Wrap)  # rotations: half turn left wraps
+    check modifier(2'ht) == some(Modifier.Lock)  # rotations: full turn right locks
 
 
   test "a wrap is reachable from a pair and a lock is not":
-    check blocker(fromKey("rl.").get.rest.capacity) == some(Blocker.Wrap)
-    check blocker(fromKey("l-.").get.rest.capacity) == some(Blocker.Lock)
+    check modifier(fromKey("rl.").get.rest.capacity) == some(Modifier.Wrap)
+    check modifier(fromKey("l-.").get.rest.capacity) == some(Modifier.Lock)
 
 
   test "the level an arm is carried at decides where it lands":
-    check around(Blocker.Wrap, Level.Low) == some(BodySite.Torso)
-    check around(Blocker.Wrap, Level.High) == some(BodySite.Neck)
-    check around(Blocker.Lock, Level.Low) == some(BodySite.Waist)
-    check around(Blocker.Lock, Level.High) == some(BodySite.Shoulder)
+    check around(Modifier.Wrap, Level.Low) == some(BodySite.Torso)
+    check around(Modifier.Wrap, Level.High) == some(BodySite.Neck)
+    check around(Modifier.Lock, Level.Low) == some(BodySite.Waist)
+    check around(Modifier.Lock, Level.High) == some(BodySite.Shoulder)
 
 
   test "an arm over the head is around nothing, and blocks on nothing":
@@ -265,11 +265,11 @@ suite "Internal: Modifiers":
     # across front of or behind line of.  That is why it does not run
     # out.  Pair held above stops at swan all same, and that is block of
     # its hold, not of its arm (suite `Above`).
-    for what in Blocker:
+    for what in Modifier:
       check around(what, Level.Above).isNone
     for twist in -6'ht..6'ht:
-      check blockerArm(twist, Level.Above).isNone
-      check armCapacity(blockerArm(twist, Level.Above), Level.Above) ==
+      check modifierArm(twist, Level.Above).isNone
+      check armCapacity(modifierArm(twist, Level.Above), Level.Above) ==
           UNBOUNDED_TURNS
 
 
