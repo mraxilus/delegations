@@ -104,6 +104,15 @@ suite "Internal: The space and the window":
       check height <= BOUNDS_SPOKES[3]
 
 
+  test "`free` fans four ways out, and its window is widest of all, at 728 units":
+    # Hold figure that doc of `app.centreOnHeld` gives for scrolling drawing to frame held.
+    let free = fromKey("--.").get
+    check spokesFrame(free).len == 4
+    for here in FRAMES:
+      check windowFrame(here)[2] <= windowFrame(free)[2]
+    check windowFrame(free)[2] == 728  # app/app.nim, `centreOnHeld`
+
+
   test "the middle is inside every window, with the drawing around it":
     for here in FRAMES:
       let (x, y, width, height) = windowFrame(here)

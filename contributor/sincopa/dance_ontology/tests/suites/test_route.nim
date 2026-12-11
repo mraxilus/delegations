@@ -14,7 +14,7 @@
 
 import std/[math, options, random, sequtils, unittest]
 
-import ../../src/dance_ontology/draw/[body, geometry, route]
+import ../../src/dance_ontology/draw/[body, geometry, route, terms]
 from ../../design/checks import BREAK
 
 
@@ -354,3 +354,15 @@ suite "Internal: Crest of a reach":
     check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 0.5 * edge), (x: 40.0, y: 0.0)]).isNone
     check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 2 * edge), (x: 40.0, y: 0.0)]).isSome
     check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 30.0), (x: 0.0, y: 0.0)]).isNone
+
+
+
+suite "Internal: Hand-over to swan":
+  test "the snake gains about a quarter of its swing over the last hundredth of a turn":
+    # Hold cost that doc of `EASE_SWAN_OPEN` gives, at either facing of swan.
+    for is_face_to_back in [false, true]:
+      let
+        snake = other(straightArm(1.5'turns, is_face_to_back))
+        gain = shareWind(1.5'turns, snake, is_face_to_back) -
+            shareWind(1.49'turns, snake, is_face_to_back)
+      check abs(gain - 0.262) < 0.0005  # draw/route.nim, `EASE_SWAN_OPEN`
