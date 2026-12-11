@@ -31,6 +31,10 @@ const
   FLOOR_CLIPPED = 200
     ## Set floor of those that meet torso band, so its wide error is read: 226 at seed 11,
     ##   2026-10-02.
+  READ_AT_NOUGHT = sqrt(8.0 / 2.0^52)
+    ## Bound radians reader may miss joint set to nought by: arccos of cosine 8 units below one.
+    ##   Arccos of 1 less k units (2^-53 each) is sqrt(k * 2^-52), so rounding, not places, sets it.
+    ##   Worst read was 2 units, 2.1073424255447017e-8, measured 2026-12-11.
 
 
 
@@ -242,7 +246,8 @@ suite "Internal: One arm, forward and back":
                 worst = max(worst, abs(sin(joint_angles.elevation) - upper_direction.z))
                 worst = max(worst, abs(-sin(joint_angles.extend) - upper_direction.y))
                 worst = max(worst, abs(-sin(joint_angles.across) - upper_direction.x))
-    check worst < 1e-6
+    checkpoint "worst " & $worst
+    check worst <= READ_AT_NOUGHT
 
 
   test "the twist reads the same across the arm pointing forward":
