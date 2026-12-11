@@ -851,8 +851,9 @@ picture brings them back. Verified by `checkSingleTurns`.
 **The turn back to the lead is quicker and quieter than the turn itself (rule 26).** A `Walk`
 carries the time each frame is due, and the markup says so in `keyTimes`. So how long a stage lasts
 is a choice of the drawing. The turn back is paced at `RE_FRAME_PACE` of the turn, and
-`ARRIVAL_HOLD` holds a beat where the turn lands. Verified by `checkSingleTurns`, which reads the
-clock in the markup and checks that the turn back takes less than half the turn.
+`ARRIVAL_HOLD` holds a beat where the turn lands. It starts and ends softly, because an abrupt
+start would pull the eye to it. Verified by `checkSingleTurns`, which reads the clock in the markup
+and checks that the turn back takes less than half the turn.
 
 **A hatched mark moves with its hand (rule 33).** An above fill is a pattern fixed to the drawing,
 and not to the shape. So a moving hand is drawn once and carried by a transform, as a body is, and
@@ -891,18 +892,21 @@ That is what being wound together means. Rule 28 measures the diamond that rule 
 `checkHandTurns`.
 
 **A moving reach shows its breaks as the still does (rule 29).** A still reach is cut where it dives
-under its partner. A moving reach keeps one path, and shows the break as a dash that travels with
-its crossing. The crossings are found segment against segment, as the stills find them. Verified by
-`checkHandTurns`, which checks that a moving figure and the still it lands on break the same arm.
+under its partner. A moving reach keeps one path, because a path whose count of pieces changes
+cannot morph from frame to frame. It shows the break as a dash that travels with its crossing. The
+crossings are found segment against segment, as the stills find them. Verified by `checkHandTurns`,
+which checks that a moving figure and the still it lands on break the same arm.
 
 **Each manner of turn finds its own sense, so no move walks off the end of the chain (rule 30).**
 `parts.windSense` turns each manner a quarter from the frame, and reads the twist at the furthest
-pose the walk reaches. Verified by `checkHandTurns`, which reads the twist on every frame of every
-move.
+pose the walk reaches. A quarter, and not a half, because the twist of a half turn lies at the
+wrap point of `wrap180` and has no sign. Verified by `checkHandTurns`, which reads the twist on
+every frame of every move.
 
 **Past a whole turn, one connection runs straight and the other goes round it (rule 31).** That is
-the swan. `route.windShare` gives the swing of the straight one to the snake. So at a turn and a
-half, one reach is the plain chord between its hands.
+the swan. `route.windShare` gives the swing of the straight one to the snake. It hands the swing
+over, and does not only drop it, or the loops would be too shallow to read as going round. So at a
+turn and a half, one reach is the plain chord between its hands.
 
 **The facing at a swan sets its loop, and the loop sets which connection runs straight (Architect,
 2026-10-06, #375).** Face-to-face, the snake is on top at the first crossing, so it dives once and
