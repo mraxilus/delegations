@@ -16,7 +16,7 @@ when compileOption("profiler"): import std/nimprof
 
 import std/[json, jsonutils, math, options, sets, strformat, strutils, tables, wordwrap]
 
-import ./[body, hold, readings, rig, rigid, walk, words]
+import ./[body, hold, read, readings, rig, rigid, walk, words]
 from ../src/dance_ontology/measure import `'turns`, `*`, `-`, Metres, Radians, toDegrees, Turns
 
 
@@ -322,14 +322,17 @@ proc report(): string =
     "below in the words of that one table:",
   )
   result.add "| the simulation says | the sheet says |\n|---|---|\n"
-  result.add "| the arm out in front, on neither face of its own body | open |\n"
-  result.add "| the hand across the front of its own body | wrap |\n"
-  result.add "| the hand behind its own back | lock |\n"
-  result.add "| the hands in the torso band | low |\n"
-  result.add "| the hands in the neck band | high |\n"
-  result.add "| the hands over the crown | above |\n"
-  result.add "| the arm carried there but not pressing the body | led |\n"
-  result.add "| the elbow in front of the body, on an arm behind the back | elbow forward |\n"
+  for (reading, word) in [
+      ("the arm out in front, on neither face of its own body", WORD_OPEN),
+      ("the hand across the front of its own body", LUT_WORD_BY_ASPECT[Aspect.Fore]),
+      ("the hand behind its own back", LUT_WORD_BY_ASPECT[Aspect.Aft]),
+      ("the hands in the torso band", LUT_WORD_BY_BAND[Band.Torso]),
+      ("the hands in the neck band", LUT_WORD_BY_BAND[Band.Neck]),
+      ("the hands over the crown", LUT_WORD_BY_BAND[Band.Crown]),
+      ("the arm carried there but not pressing the body", WORD_LED),
+      ("the elbow in front of the body, on an arm behind the back", WORD_ELBOW_FORE),
+  ]:
+    result.add &"| {reading} | {word} |\n"
   for by_lead, names in LUT_FACING_BY_QUARTERS:
     for by_follow, name in names:
       result.add &"| the lead has the follow {SEEN[by_lead]}, the follow has the lead " &
