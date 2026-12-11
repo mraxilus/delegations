@@ -365,48 +365,34 @@ proc runHook(root, event, input: string): int =
       discard logStop(root, branch_root, pathWaiting(), turn.subagents)
       # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
       discard commitClaims(root, branch_root)
-      # Second block after one refusal passes, so blocked turn cannot loop forever.
-      if data{"stop_hook_active"}.getBool: return 0
-      # Prose may write each term of glossary of project of branch (#1149).
-      let terms = termsBranch(root, branch_root)
-      var found = checkNumbersBare(turn.text)
-      found.add checkReferencesBare(turn.text)
-      found.add checkLinksReference(turn.text)
-      # Turn with no closing block or line blocks; shape of message it holds is logged alone.
-      let unclosed = checkEndTurnUnclosed(turn.text, turn.calls.isTurnWriting)
-      if unclosed.len == 0:
-        found.add checkEndTurn(turn.text, branch_root, turn.calls.isTurnWriting, terms)
-      found.add checkWorking(turn.text, turn.subagents, kinds)
-      # Merge commit names its pull request, so group of earlier sign-off may drop once main
-      #   holds it; first-parent subjects are main's own, and failure of git reads as none.
-      if turn.isSignoffEarlier and turn.text.isSignoff:
-        let subjects =
-          try: fieldsGit(root, ["log", "--first-parent", "-z", "--format=%s", "origin/" & MAIN])
-          except IOError: @[]
-        found.add checkSignoffWindow(
-          turn.text, branch_root, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
-        )
-      # Finding in text of message never blocks it (#1300): message stands on screen, so log of
-      #   conversation keeps it for next turn, clean message too; failed write blocks no turn.
-      let path = pathFindings(data{"session_id"}.getStr)
-      if path.len > 0:
-        try: logFindings(path, found, $now().utc)
-        except CatchableError: discard
-      # Turn of skill `refresh` reads each file whole (`findingsRefresh`). Blocks of subagents hold
-      #   at end of every model turn, for kinds root names now.
+      # Prose may write each term of glossary of project of branch (#1149). Merge commit names its
+      #   pull request, so group of earlier sign-off may drop once main holds it; first-parent
+      #   subjects are main's own, and failure of git reads as none.
+      # Finding in text of message never blocks it (#1300): log of conversation keeps it for next
+      #   turn, reply to refusal too, which passes, so blocked turn cannot loop (`verdictStop`).
+      #   Turn of skill `refresh` reads each file whole (`findingsRefresh`), and blocks of
+      #   subagents hold at end of every model turn, for kinds root names now.
       let
-        unread = checkSignoffRead(turn.text, turn.calls)
-        unsent = checkSignoffPicture(turn.text, turn.calls)
-        unread_whole = findingsRefresh(root, branch_root, turn)
-        blocks = turn.subagents.checkBlocks(kinds)
-      if unclosed.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
-          blocks.len == 0:
-        return 0
-      let has_signoff = turn.text.isSignoff
-      echo %*{
-        "decision": "block",
-        "reason": reasonStop(unclosed, unread, has_signoff, blocks, unsent, unread_whole),
-      }
+        terms = termsBranch(root, branch_root)
+        is_reply = data{"stop_hook_active"}.getBool
+        subjects =
+          if not (turn.isSignoffEarlier and turn.text.isSignoff): @[]
+          else:
+            try: fieldsGit(root, ["log", "--first-parent", "-z", "--format=%s", "origin/" & MAIN])
+            except IOError: @[]
+        reason = verdictStop(
+          turn,
+          branch_root,
+          pathFindings(data{"session_id"}.getStr),
+          $now().utc,
+          kinds,
+          subjects,
+          terms,
+          is_reply,
+          if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
+        )
+      if reason.len == 0: return 0
+      echo %*{"decision": "block", "reason": reason}
       0
   of "prompt":
     # Line names skill of moment message holds, and log names findings of last message and kinds

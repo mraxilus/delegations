@@ -124,7 +124,7 @@
 import std/[algorithm, json, math, options, os, sequtils, strutils, tables, uri]
 from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
 from ../../knoller/src/knoller/chain import FILE_LOCK
-import ./[checker, commits, domains, english, findings, markdown, role, scope]
+import ./[checker, commits, domains, english, findings, findings_log, markdown, role, scope]
 from ./glossary import GLOSSARY_ROOT, termsIn
 from ./prompts import HEADING_READ
 from ./provenance import SOURCES_PORT
@@ -4573,3 +4573,50 @@ func isSignoffEarlier*(turn: Turn): bool =
   ## Decide whether transcript holds sign-off before last message of turn, in its window or in
   ##   window before it, so stop hook reads subjects of `main` and compares groups of sign-off.
   turn.signoffs_earlier.len > 0 or turn.signoffs_before.len > 0
+
+
+func findingsStop*(
+  turn: Turn; branch: string; kinds, subjects, terms: openArray[string]
+): tuple[unclosed, logged: seq[Finding]] =
+  ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
+  ##   Message lacking its close takes no shape check, since close is what it lacks.
+  ##   Window of sign-offs reads subjects of `main` that koch hands in, only where earlier
+  ##     sign-off exists (`isSignoffEarlier`).
+  let is_writing = turn.calls.isTurnWriting
+  result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
+  result.logged = checkNumbersBare(turn.text) & checkReferencesBare(turn.text) &
+    checkLinksReference(turn.text)
+  if result.unclosed.len == 0:
+    result.logged.add checkEndTurn(turn.text, branch, is_writing, terms)
+  result.logged.add checkWorking(turn.text, turn.subagents, kinds)
+  if turn.isSignoffEarlier and turn.text.isSignoff:
+    result.logged.add checkSignoffWindow(
+      turn.text, branch, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
+    )
+
+
+proc verdictStop*(
+  turn: Turn;
+  branch, path, at: string;
+  kinds, subjects, terms: openArray[string];
+  is_reply: bool;
+  unread_whole: openArray[Finding] = [],
+): string =
+  ## Log findings of text of closing message of turn at path, then render why `stop` blocks turn;
+  ##   empty where it blocks not.
+  ##   Reply to refusal logs its own findings, so next turn names it as last message, and blocks
+  ##     nothing, so blocked turn cannot loop (`stop_hook_active`).
+  ##   Empty path logs nothing, and failed write blocks no turn.
+  let (unclosed, logged) = findingsStop(turn, branch, kinds, subjects, terms)
+  if path.len > 0:
+    try: logFindings(path, logged, at)
+    except CatchableError: discard
+  if is_reply: return ""
+  let
+    unread = checkSignoffRead(turn.text, turn.calls)
+    unsent = checkSignoffPicture(turn.text, turn.calls)
+    blocks = turn.subagents.checkBlocks(kinds)
+  if unclosed.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
+      blocks.len == 0:
+    return ""
+  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole)
