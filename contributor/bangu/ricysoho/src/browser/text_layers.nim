@@ -58,6 +58,10 @@ const  # lo stodi pe le papri
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ri zmadu `SCREENS_LOADED`
     ##   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
+  PAUSE_DRAW = 150
+    ## lo temci poi le papri cu denpa ba lo nu ciska pu lo nu pixra le linji to `ms` toi
+    ##   .i ca lo nu ciska le papri cu jarco le lerfu po'o
+    ##   .i se ki'u bo pa nu pixra le linji cu na denpa pa nu danre pa batke
   PAUSE = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
@@ -2482,6 +2486,15 @@ proc unitAt(view: View, word: int): int =
   a
 
 
+var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
+  IS_DRAW_PENDING = false
+    ## pa nu pixra le linji cu denpa
+    ##   .i le selci'a pe `CURRENT` cu cnino
+    ##   .i ku'i le valsi .e le linji pe ri cu tolcnino
+  TIMER_DRAW = 0  ## lo temci poi `setTimeout` cu pixra le linji ba ke'a
+  ANSWER_PENDING = none(Model)  ## le se tcidu poi le gunka cu dunda ke'a ca lo nu ciska
+
+
 var  # le pevycpu .e le nu muvdu le papri
   POINTER_LAST = none((float, float))  ## le stuzi pe le pevycpu ca le romoi nu fasnu
   IS_SCROLLED = false  ## le papri pu muvdu ba le romoi nu le pevycpu cu muvdu
@@ -2558,6 +2571,7 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
   #   .i le papri cu vimcu le pixra be ri ca lo nu ri cliva lo jibni poi zmadu to `SCREENS_KEPT` toi
   #   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
   view.watcher_near = intersections(proc(entries: JsObject) =
+    if IS_DRAW_PENDING: return
     var units: seq[int]
     for entry in entries.to(seq[JsObject]):
       if not entry.isIntersecting.to(bool): continue
@@ -2567,6 +2581,7 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
       units.add u
     if units.len > 0: view.shownUnits(units), cstring($(100 * SCREENS_LOADED) & "% 0px"))
   view.watcher_far = intersections(proc(entries: JsObject) =
+    if IS_DRAW_PENDING: return
     var is_changed = false
     for entry in entries.to(seq[JsObject]):
       if entry.isIntersecting.to(bool) or view.is_whole: continue
@@ -3067,7 +3082,10 @@ proc paused() =
 
 proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
   ## pixra le se tcidu gi'e punji le cuxna fi le stuzi poi pu zvati
+  ##   .i ro nu pixra poi denpa cu se vimcu
   if IS_COMPOSING: return
+  (IS_DRAW_PENDING, ANSWER_PENDING) = (false, none(Model))
+  unlater(TIMER_DRAW)
   # pa cnino selci'a cu ponse lo drata valsi .e lo drata linji
   #   .i ki'u bo `narrowed` cu cuxna no pagbu be le pu selci'a
   if model.text != CURRENT.text:
@@ -3094,10 +3112,116 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
 proc asked(text: cstring)
 
 
-proc changed(text: cstring, a: int, f = -1) =
+proc textSet(host: JsObject, text: cstring) {.importjs: "(function(h, t) { " &
+  "if (h.firstChild) h.firstChild.data = t; else h.appendChild(document.createTextNode(t)); " &
+  "})(#, #)".}
+  ## basti le selci'a pe `host` `text`
+
+
+proc textPatched(low, high: int, inserted: cstring): bool =
+  ## basti le pagbu be le selci'a pe `low` bi'o `high` `inserted` ne'i le stuzi poi jarco ri
+  ##   .i ro stuzi poi zvati ba le nu cenba cu muvdu le stuzi pe vo'a
+  ##   .i le lerfu cu zvati le stuzi poi le korbi cu zvati ke'a
+  ##   .i dunda `false` va'o lo nu le nu cenba cu pencu pa linji fanmo
+  ##   .i ki'u bo pa nu ciska cu pilno pa stuzi po'o gi'e pixra no linji
+  for k in 0..<inserted.lengthUnits:
+    if inserted.slice(k, k + 1) == "\n": return false
+  let
+    hosts = hostsAll()
+    d = inserted.lengthUnits - (high - low)
+    focus = selection().focusNode
+  var
+    opens = newSeq[int](hosts.len)
+    (found, is_found_focus) = (-1, false)
+  for k in 0..<hosts.len:
+    opens[k] = hosts[k].opening
+    if hosts[k].tagName.to(cstring) == "BR":
+      if opens[k] >= low and opens[k] < high: return false
+      continue
+    if opens[k] > low or opens[k] + hosts[k].size < low or is_found_focus: continue
+    let is_focus = hosts[k].contains(focus).to(bool)
+    if found < 0 or is_focus or
+        (opens[found] + hosts[found].size == low and low < opens[k] + hosts[k].size):
+      (found, is_found_focus) = (k, is_focus)
+  if found < 0: return false
+
+  # le selci'a be ro stuzi poi pencu le nu cenba cu cenba
+  #   .i ba bo ro stuzi poi zvati ba le nu cenba cu muvdu
+  for k in 0..<hosts.len:
+    let s = opens[k]
+    if s >= high and k != found:
+      hosts[k].attribute("data-s", cstring($(s + d)))
+      continue
+    if hosts[k].tagName.to(cstring) == "BR": continue
+    let
+      text = hosts[k].textContent.to(cstring)
+      e = s + text.lengthUnits
+    if k != found and (e <= low or s >= high): continue
+    var cut = text.slice(0, max(0, min(low, e) - s)).join(text.slice(max(0, min(high, e) - s),
+        text.lengthUnits))
+    if k == found: cut = cut.slice(0, low - s).join(inserted).join(cut.slice(low - s,
+        cut.lengthUnits))
+    elif s > low: hosts[k].attribute("data-s", cstring($(max(s, high) + d)))
+    hosts[k].textSet(cut)
+  true
+
+
+proc modelPending(): Model =
+  ## le se tcidu pe `CURRENT.text` poi muvdu ja'i ro nu ciska poi le papri na pu pixra ke'a
+  ##   .i le se tcidu cu se lebna le se tcidu pe le gunka .a le pixra
+  if not IS_DRAW_PENDING: return CURRENT
+  IS_DRAW_PENDING = false
+  unlater(TIMER_DRAW)
+  let base = if ANSWER_PENDING.isSome: ANSWER_PENDING.get else: DRAWING.model
+  ANSWER_PENDING = none(Model)
+  let (low, high, inserted) = diff(base.text, CURRENT.text)
+  if low == high and inserted.lengthUnits == 0 and base.text == CURRENT.text: base
+  else: base.shifted(low, high, inserted, CURRENT.text)
+
+
+proc took(model: Model)
+
+
+proc drawnPending() =
+  ## pixra le linji pe le selci'a poi pu se ciska
+  ##   .i pa se tcidu pe le gunka poi tcidu le ca selci'a cu se pixra ta'i `took`
+  if not IS_DRAW_PENDING: return
+  if ANSWER_PENDING.isSome and ANSWER_PENDING.get.text == CURRENT.text:
+    let answer = ANSWER_PENDING.get
+    (IS_DRAW_PENDING, ANSWER_PENDING) = (false, none(Model))
+    unlater(TIMER_DRAW)
+    took(answer)
+    return
+  drawn(modelPending(), selectionOffsets())
+
+
+proc drawnLater() =
+  ## pixra le linji ba lo nu le nu ciska cu denpa ze'a `PAUSE_DRAW`
+  IS_DRAW_PENDING = true
+  unlater(TIMER_DRAW)
+  TIMER_DRAW = later(drawnPending, PAUSE_DRAW)
+
+
+proc changed(text: cstring, a: int, f = -1, is_shown = false) =
   ## cenba le selci'a gi'e pixra lo se tcidu poi muvdu gi'e cpedu lo nu tcidu
-  let (low, high, inserted) = diff(CURRENT.text, text)
-  drawn(CURRENT.shifted(low, high, inserted, text), some((a, if f < 0: a else: f, false)))
+  ##   .i le selci'a cu se jarco ca le nu cenba to `textPatched` toi
+  ##   .i ku'i le linji cu se pixra ba lo nu le nu ciska cu denpa to `drawnLater` toi
+  ##   .i va'o lo nu `is_shown` jetnu kei le stuzi cu jarco le selci'a
+  ##   .i se ki'u bo le papri cu pixra ca le nu cenba
+  let
+    (low, high, inserted) = diff(CURRENT.text, text)
+    keep = some((a, if f < 0: a else: f, false))
+  if is_shown or DRAWING.isNil or not textPatched(low, high, inserted):
+    let base = modelPending()
+    let (low_base, high_base, inserted_base) = diff(base.text, text)
+    drawn(base.shifted(low_base, high_base, inserted_base, text), keep)
+  else:
+    (CURRENT.text, CURRENT.is_moved) = (text, true)
+    STACK.setLen 0
+    paused()
+    EDITOR.toggled("empty", text.lengthUnits == 0)
+    selected(a, if f < 0: a else: f)
+    drawnLater()
   asked(text)
 
 
@@ -3108,7 +3232,7 @@ proc edited(low, high: int, inserted: cstring, kind: cstring, was: Option[(int, 
     old = CURRENT.text
     time = now()
   if low == high and inserted.lengthUnits == 0:
-    drawn(CURRENT, some((low, low, false)))
+    drawn(modelPending(), some((low, low, false)))
     return
   var is_space = false
   for k in 0 ..< inserted.lengthUnits:
@@ -3183,14 +3307,14 @@ proc adopted(was: Option[(int, int, bool)]) =
   ##   .i va'o lo nu le se tcidu cu muvdu kei .e lo nu no se cpedu cu denpa kei le papri cu cpedu
   let (text, caret) = readBack()
   if text == CURRENT.text:
-    drawn(CURRENT, some((caret, caret, false)))
+    drawn(modelPending(), some((caret, caret, false)))
     if CURRENT.is_moved and not (IS_BUSY or IS_WANTED): asked(CURRENT.text)
     return
   UNDO.add Edit(text: CURRENT.text, a: if was.isSome: was.get[0] else: caret,
       f: if was.isSome: was.get[1] else: caret)
   REDO.setLen 0
   (LAST_TYPE, LAST_AT, LAST_TIME) = (cstring(""), -1, 0.0)
-  changed(text, caret)
+  changed(text, caret, is_shown = true)
 
 
 
@@ -3204,6 +3328,11 @@ proc took(model: Model) =
   ##   .i pa se tcidu pe pa pu selci'a cu muvdu ja'i ro nu cenba poi ba fasnu
   ##   .i ku'i ri na basti pa se tcidu poi na muvdu
   if IS_COMPOSING: return
+  # pa se tcidu poi klama ca lo nu ciska cu denpa lo nu le nu ciska cu sisti to `drawnPending` toi
+  if IS_DRAW_PENDING:
+    ANSWER_PENDING = some(model)
+    if model.text != CURRENT.text and not (IS_BUSY or IS_WANTED): asked(CURRENT.text)
+    return
   if model.text == CURRENT.text:
     # pa se tcidu pe le mintu selci'a cu ralte le se cuxna mu'u lo nu tcidu fi `NIF` mu'i le tricu
     #   .i le se tcidu pe pa muvdu selci'a cu cenba lo stuna'u
@@ -3292,6 +3421,7 @@ proc caretWord(): Option[int] =
   ##   .i va'o lo nu le korbi cu zvati no valsi kei le valsi poi lidne le korbi cu se cuxna
   ##   .i va'o lo nu le korbi cu zvati lo bartu be le selci'a kei le stuzi `CARET_KEPT` cu se pilno
   ##   .i dunda no da va'o lo nu le selci'a cu vasru no valsi .a lo nu le korbi pu zvati no stuzi
+  drawnPending()
   let
     chosen = selectionOffsets()
     at = if chosen.isSome: chosen.get[1] else: CARET_KEPT
@@ -3344,7 +3474,7 @@ proc redrawn() =
   ## rapypixra le se tcidu gi'e cuxna le pu se cuxna
   ##   .i ki'u bo lo nu cuxna lo bangu .a lo pagbu be le pixra cu na ganlo le ctuca
   let key = if DRAWING.isNil: none(Key) else: DRAWING.clicked
-  drawn(CURRENT, selectionOffsets())
+  drawn(modelPending(), selectionOffsets())
   if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
 
 
@@ -3586,6 +3716,7 @@ proc flipped(toggle: JsObject) =
 proc problemNext() =
   ## cuxna le srera poi lidne le se cuxna .a le pamoi srera
   ##   .i le cuxna cu jarco le karda be le srera gi'e muvdu le valsi fi le se viska
+  drawnPending()
   if DRAWING.isNil: return
   let found = CURRENT.problems
   if found.len == 0: return
@@ -3775,6 +3906,7 @@ proc copied(text: cstring, caption: Caption) =
 proc nifCopied() =
   ## fukpi le selci'a be fi `NIF` pe le se ciska
   ##   .i va'o lo nu le papri na pu tcidu le selci'a be fi `NIF` kei le papri cu cpedu ri
+  drawnPending()
   if CURRENT.nif.lengthUnits > 0 and not CURRENT.is_moved:
     copied(CURRENT.nif, Caption.CopyNif)
     return
@@ -3784,6 +3916,7 @@ proc nifCopied() =
 
 proc glossCopied() =
   ## fukpi le selci'a be lo valsi .e lo glico valsi be ri ta'i re linji ro jufra
+  drawnPending()
   var sentences: seq[seq[(string, string)]]
   for i, word in CURRENT.words:
     let sentence = CURRENT.sentenceAt(i)
@@ -3796,6 +3929,7 @@ proc glossCopied() =
 
 proc explained() =
   ## ctuca le jufra poi vasru le valsi pe le korbi .a le se cuxna
+  drawnPending()
   if DRAWING.isNil: return
   let word = DRAWING.focusWord
   if word.isNone: return
@@ -3908,6 +4042,7 @@ proc listed(query: cstring) =
   ##   .i lo linji cu porsi ta'i lo ni vajni
   ##   .i lo kunti se sisku .e pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le
   ##       vomoi pixra
+  drawnPending()
   let list = byId("palette-list")
   list.emptied
   ROWS.setLen 0
