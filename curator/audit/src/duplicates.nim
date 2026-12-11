@@ -1,9 +1,10 @@
 ## Report Markdown paragraph written twice, in one file or across files (duty 10).
-##   Two copies of one rule drift, even under hand rule that change to either belongs in both,
-##     so rule is written once and pointed at (duty 10). Paragraph of `WORDS_PARAGRAPH` or
-##     more, whitespace collapsed, seen again is finding at its later place naming its first.
-##   Fenced code, table rows and headings pass: example is quoted on purpose, table is data,
-##     and heading twice is record check's own finding.
+##   Two copies of one rule drift, even under hand rule that change to either belongs in both.
+##     So rule is written once and pointed at (duty 10).
+##   Paragraph of `WORDS_PARAGRAPH` or more, whitespace collapsed, seen again is finding.
+##     Finding stands at its later place, and names its first.
+##   Fenced code, table rows and headings pass.
+##     Example is quoted on purpose, table is data, and heading twice is record check's own finding.
 ##
 ##   Cost: paragraph reworded by one word passes; check catches copy, never paraphrase.
 

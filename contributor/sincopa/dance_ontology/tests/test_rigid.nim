@@ -65,8 +65,6 @@ const
     ##   Was where that hold left joints freest standing still, back when that was how standing was
     ##       chosen.
     ##   It is now only place to build couple at.
-  CLIMB_READ = Radians(1e-12)
-    ## Bound how far wall's edge may read off its climb on wedge: arithmetic alone.
   FLOOR_CROSSINGS = 48
     ## Set floor of crossings of seam at 270 law at seam reads, so it reads some: in 50 walks of
     ##   left to left above, 96 with wall on step and 109 with its slope, 2026-10-12.  Floor is half
@@ -77,7 +75,7 @@ const
   GIVE_REST = Metres(0.01)
     ## Bound metres shoulder may sit off tape at rest, girdle being on spring: measured 6.3 mm,
     ##   pushed by its own arm resting against torso.
-  HUNDREDTH = Radians(PI / 18000.0)  ## Set step wall's edge is read at: hundredth of degree.
+  HUNDREDTH = toRadians(0.01'deg)  ## Set step wall's edge is read at: hundredth of degree.
   INERTIA_READ = 1e-4  ## Bound share engine's weighing of link may differ from damper's: engine
                       ##   weighs in single precision, and differed by under 1e-7, measured
                       ##   2026-10-11.
@@ -103,6 +101,10 @@ const
     ##   shoulder's edge: cost `rigid.holdSwing` states, to tenth.
   WINDS_REST = [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]
     ## List winds rest flag is read at: rest, quarter and inside it, whole turns, back past rest.
+  YAW_SETTLED = Radians(1e-3)
+    ## Bound radians chest settled with nothing pulling may yaw off hips: milliradian.
+    ##   `rigid.settle` runs fixed count of steps, so chest nears square and stops short of it.
+    ##   Worst read was 1.6e-4, measured 2026-12-11.
 
 
 type
@@ -293,7 +295,7 @@ suite "Internal: Two dancers in rigid body engine":
     var free = build(HUMAN, facing(HUMAN, APART), Band.Torso, @[])
     free.settle()
     for who in Body:
-      check abs(free.chestStance(who).facing - free.stance[who].facing) < Radians(1e-3)
+      check abs(free.chestStance(who).facing - free.stance[who].facing) < YAW_SETTLED
     free.free()
 
 
@@ -381,7 +383,7 @@ suite "Internal: Two dancers in rigid body engine":
       let got = answered().walksKept(every)
       check got.len > 1
       for walk in got:
-        check walk.carried <= chose.carried + STEP + 1e-9'turns
+        check isAtLeast(chose.carried + STEP, walk.carried)
 
 
   test "turn couple are said to reach is turn some distance carries":
@@ -623,7 +625,7 @@ suite "Internal: Two dancers in rigid body engine":
       if wall < shoulder:
         first = min(first, meridian)
         let climbed = edgeMen(seam) + SLOPE_SEAM * (seam - meridian)
-        if meridian > seam or abs(wall - climbed) > CLIMB_READ:
+        if meridian > seam or not (wall =~ climbed):
           off.add &"{float(toDegrees(meridian)):.2f}"
       elif first < meridian and meridian < seam:
         gaps.add &"{float(toDegrees(meridian)):.2f}"
@@ -744,8 +746,11 @@ suite "Internal: Two dancers in rigid body engine":
     for went in [left_to_left_positive, left_to_left_negative, right_to_right_positive,
                  right_to_right_negative]:
       check went.is_holding
-    check abs(left_to_left.positive.apart - right_to_right.negative.apart) < SEEK + Metres(1e-9)
-    check abs(left_to_left.negative.apart - right_to_right.positive.apart) < SEEK + Metres(1e-9)
+    let
+      positive_apart = abs(left_to_left.positive.apart - right_to_right.negative.apart)
+      negative_apart = abs(left_to_left.negative.apart - right_to_right.positive.apart)
+    check isAtLeast(float(SEEK), float(positive_apart))
+    check isAtLeast(float(SEEK), float(negative_apart))
     check left_to_left_positive.is_stopped == right_to_right_negative.is_stopped
     check left_to_left_negative.is_stopped == right_to_right_positive.is_stopped
     ## Turn reached within one step, not exact, since bodies became solid:
@@ -753,8 +758,8 @@ suite "Internal: Two dancers in rigid body engine":
     ##   symmetric to step -- mirror-image holds stop one step apart from same
     ##   distance, 0.02, measured 2026-09-13.
     ##   What stopped them is still exact.
-    check abs(left_to_left_positive.at - right_to_right_negative.at) < STEP + 1e-9'turns
-    check abs(left_to_left_negative.at - right_to_right_positive.at) < STEP + 1e-9'turns
+    check isAtLeast(STEP, abs(left_to_left_positive.at - right_to_right_negative.at))
+    check isAtLeast(STEP, abs(left_to_left_negative.at - right_to_right_positive.at))
     check left_to_left_positive.why == right_to_right_negative.why
     check left_to_left_negative.why == right_to_right_positive.why
 
@@ -914,7 +919,7 @@ suite "Internal: Couple stand for sweep":
       (left_to_left_positive_else, right_to_right_negative_else),
       (left_to_left_high, right_to_right_high),
     ]:
-      check abs(standAt(walks_a) - standAt(walks_b)) < SEEK + Metres(1e-9)
+      check isAtLeast(float(SEEK), float(abs(standAt(walks_a) - standAt(walks_b))))
 
 
   test "turn that runs free is taken over any that stops, however far that one gave":
@@ -968,19 +973,19 @@ func between(a, b, c, d: Vector): float =
   var
     s = 0.0
     t = 0.0
-  if denominator > 1e-12:
+  if not isNoughtSquare(denominator, first_squared * second_squared):  # Not parallel.
     s = clamp(
       (first_dot_second * second_dot_offset - second_squared * first_dot_offset) / denominator,
       0.0,
       1.0,
     )
-  t = (first_dot_second * s + second_dot_offset) / max(second_squared, 1e-12)
+  t = (first_dot_second * s + second_dot_offset) / max(second_squared, TOLERANCE_ABS^2)
   if t < 0.0:
     t = 0.0
-    s = clamp(-first_dot_offset / max(first_squared, 1e-12), 0.0, 1.0)
+    s = clamp(-first_dot_offset / max(first_squared, TOLERANCE_ABS^2), 0.0, 1.0)
   elif t > 1.0:
     t = 1.0
-    s = clamp((first_dot_second - first_dot_offset) / max(first_squared, 1e-12), 0.0, 1.0)
+    s = clamp((first_dot_second - first_dot_offset) / max(first_squared, TOLERANCE_ABS^2), 0.0, 1.0)
   distance(a + first * s, c + second * t)
 
 func linkCapsules(
@@ -1201,7 +1206,7 @@ suite "Internal: Arms move as arms do":
       check went.is_holding
       check went.moments > 5
       echo &"    {name}: deepest any link sits in any body {-float(went.deepest) * 1000:.1f} mm"
-      check went.deepest > -THROUGH - Metres(1e-9)
+      check isAtLeast(float(went.deepest), float(-THROUGH))
 
 
   test "every shoulder hangs from its own body":
@@ -1422,8 +1427,7 @@ suite "Internal: Every still stands at ease":
             found.incl shape.part.get
             # Engine's own capsule, and not only couple's record of what it was given.
             let held = engine.capsuleOf(shape.id)
-            check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
-            check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
+            check held.center1 == shape.a and held.center2 == shape.z  # Exact: stored as given.
         check found == {PartArm.HandThumb..PartArm.HandLittle}
         if found != {PartArm.HandThumb..PartArm.HandLittle}: continue
         let
@@ -1569,7 +1573,8 @@ suite "Internal: Every still stands at ease":
         phase = float(wind) mod 1.0
         away = min(phase, 1.0 - phase)
       check couple.up =~ min(1.0, away / 0.25)
-      if away > 1e-6 and away < 0.5 - 1e-6: check couple.isLeavingCrown == (wind < 0.5'turns)
+      if not isNought(away, 1.0) and not (away =~ 0.5):
+        check couple.isLeavingCrown == (wind < 0.5'turns)
       check couple.height >= couple.up
       if couple.isLeavingCrown: check couple.over == 1.0
     couple.free()

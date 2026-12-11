@@ -1,16 +1,19 @@
 ## Read Markdown shapes checks depend on: pipe-table rows, headings, `##` sections, code, links.
 ##   Deliberately tiny: no Markdown parser, only line forms governed documents use.
-##   Section is document cut at each `## ` line outside fenced code (`sections`), since fence
-##     may quote heading as example, as `GUIDE.md`, Glossary process, quotes `## Standards`.
-##     Stamp, drift and checker's `section` read that one cut, so they never disagree on where
-##     section ends, and parts joined give document back byte for byte.
-##   Heading of section is two to six `#` then space (`headings`), each with its level and line,
-##     since citation names subsection at any depth; `#` alone titles document, and `#823` opens
-##     no heading. `linesHeading` takes every `#` line, as record shape reads it.
+##   Section is document cut at each `## ` line outside fenced code (`sections`).
+##     Fence may quote heading as example, as `GUIDE.md`, Glossary process, quotes `## Standards`.
+##     Stamp, drift and checker's `section` read that one cut.
+##       So they never disagree on where section ends.
+##       Parts joined give document back byte for byte.
+##   Heading of section is two to six `#` then space (`headings`), each with its level and line.
+##     Citation names subsection at any depth.
+##     `#` alone titles document, and `#823` opens no heading.
+##   `linesHeading` takes every `#` line, as record shape reads it.
 ##
 ##   Cost: table cell holding `|` splits wrongly; no governed table carries one.
-##   Cost: fenced code blocks are not skipped by table and heading readers, so table inside
-##     fence counts as table; reader that must not see example composes `fencedOut` first.
+##   Cost: fenced code blocks are not skipped by table and heading readers.
+##     So table inside fence counts as table.
+##     Reader that must not see example composes `fencedOut` first.
 ##   Cost: code span and link are read inside one line, so one wrapped over line end reads as
 ##     text.
 
@@ -72,8 +75,8 @@ func firstNonBlank*(markdown: string): string =
 
 func fencedOut*(markdown: string): string =
   ## Clear every line of fenced code, fences included, keeping line count and endings.
-  ##   Fence is line opening with three backticks after optional indent; next such line
-  ##   closes it, and fence left open blanks to end of document.
+  ##   Fence is line opening with three backticks after optional indent.
+  ##   Next such line closes it, and fence left open blanks to end of document.
   var is_inside = false
   for line in markdown.splitLines(keepEol = true):
     let is_fence = line.strip.startsWith("```")
@@ -83,8 +86,9 @@ func fencedOut*(markdown: string): string =
 
 
 func blankSpansCode*(line: string): string =
-  ## Clear each code span of line: run of backticks opens it, next run of same length closes
-  ##   it, and run left open stays text, as CommonMark reads it.
+  ## Clear each code span of line, as CommonMark reads it.
+  ##   Run of backticks opens it, and next run of same length closes it.
+  ##   Run left open stays text.
   var i = 0
   while i < line.len:
     if line[i] != '`':
@@ -140,8 +144,8 @@ iterator spansLink*(line: string, labels: openArray[string]): tuple[start, stop:
 
 
 func sections*(markdown: string): seq[Section] =
-  ## Cut document at each `## ` line outside fenced code, part before first heading first, empty
-  ##   where heading opens document.
+  ## Cut document at each `## ` line outside fenced code, part before first heading first.
+  ##   That part is empty where heading opens document.
   ##   Fence is read through `fencedOut`, which keeps line count, so line `i` of both is one line.
   result = @[Section()]
   let

@@ -1,24 +1,26 @@
-## Hold each fence of Nim in charter to checks of Nim source, at line of document it stands on
-##   (`D2 a` of #1192).
+## Hold each fence of Nim in charter to checks of Nim source (`D2 a` of #1192).
+##   Each finding names line of document that fence stands on.
 ##   Delegate copies example of charter, so fault in fence spreads to each copy.
 ##   Fence opening ```` ```nim ```` reads as module. Fence marked `body`, as ```` ```nim body ````,
-##     reads inside routine (`D1 a` of #1192): wrapper of signature, doc and blank line stands
-##     before it, and finding on wrapper drops. Body indents each line two spaces past its
-##     fence, as inside routine, so each line and column checked is one reader sees.
-##   Rejected: indent that check adds to body, which moves each column and pushes full line
-##     past limit of X.1.
-##   Fence indented, as inside item of list, has its indent cut from each line it holds, as
-##     CommonMark reads it, and each column found takes it back.
+##       reads inside routine (`D1 a` of #1192).
+##     Wrapper of signature, doc and blank line stands before it, and finding on wrapper drops.
+##     Body indents each line two spaces past its fence, as inside routine.
+##       So each line and column checked is one reader sees.
+##   Rejected: indent that check adds to body.
+##     It moves each column, and pushes full line past limit of X.1.
+##   Fence indented, as inside item of list, has its indent cut from each line it holds.
+##     CommonMark reads it so, and each column found takes it back.
 ##   Line of `...` alone stands for code fence leaves out, and reads as `discard` (`D1 a`).
 ##   Rule of whole module (`RULES_MODULE`) skips each fence, since fence is excerpt of module.
 ##   Mark other than `body` is finding, so mark spelled wrongly never reads body as module.
 ##
 ##   Cost: finding of body that rule reports at line of routine drops with wrapper.
 ##   Cost: checks of audit alone, as acronyms, read no fence; checks here are those of knoller.
-##   Cost: fence takes X.9 through `checkFormatting` of knoller, which static pass runs on no
-##     module yet (`form.nim`), so example of charter meets rule before code that copies it.
-##   Cost: fence of Nim outside charter, as in change of project, stays unread, since ruling
-##     covers charter alone, and such fence may show code before change on purpose.
+##   Cost: fence takes X.9 through `checkFormatting` of knoller.
+##     Static pass runs it on no module yet (`form.nim`).
+##     So example of charter meets rule before code that copies it.
+##   Cost: fence of Nim outside charter, as in change of project, stays unread.
+##     Ruling covers charter alone, and such fence may show code before change on purpose.
 
 {.experimental: "strictFuncs".}
 
@@ -54,8 +56,9 @@ func spacesLeading(line: string): int =
 
 func fences(markdown: string): seq[Fence] =
   ## Read each fence of Nim in document, with its mark and its lines.
-  ##   Fence opens at line holding three backticks after optional indent, and next such line
-  ##     closes it, as `fencedOut` of `markdown.nim` reads it; fence left open runs to end.
+  ##   Fence opens at line holding three backticks after optional indent.
+  ##   Next such line closes it, as `fencedOut` of `markdown.nim` reads it.
+  ##   Fence left open runs to end.
   let lines = markdown.strip(leading = false, chars = Newlines).splitLines
   var
     is_inside = false

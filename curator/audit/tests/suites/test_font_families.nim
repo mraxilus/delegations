@@ -117,9 +117,10 @@ suite "Font families":
 
 
   test "selector styling something inside heading is not styling heading":
-    # Both are real, from `design/page.nim` and `mockups/wholecloth.html`: what each sets is
-    #   small uppercase label beside heading, never heading itself. Check accusing page of
-    #   what it does not do is worse than no check, since curator hands it on as finding.
+    # Both are real, from `design/page.nim` and `mockups/wholecloth.html`.
+    #   What each sets is small uppercase label beside heading, never heading itself.
+    #   Check accusing page of what it does not do is worse than no check.
+    #     It is worse since curator hands it on as finding.
     check not isHeading(".plate h3 .tag")
     check not isHeading(".panel h3 .tag")
     check not isHeading("h1 span")
@@ -177,9 +178,10 @@ suite "Font families":
 
 
   test "line carrying two properties yields both, not first alone":
-    # `:root { --sans: ...; --serif: ...; }` is one line and two stacks. Reading first alone
-    #   leaves second unresolved, so `var(--serif)` reads as family nobody names, and page
-    #   declaring its stack correctly becomes finding.
+    # `:root { --sans: ...; --serif: ...; }` is one line and two stacks.
+    #   Reading first alone leaves second unresolved, so `var(--serif)` reads as family nobody
+    #       names.
+    #     Page declaring its stack correctly then becomes finding.
     const one_line =
       """  :root { --mono: "Commit Mono", monospace; --serif: "Noto Serif", serif; }"""
     let held = one_line.valuesProperty
@@ -234,7 +236,8 @@ suite "Font families":
 
   test "stack that Nim joins with `&` across lines is read as one stack":
     # `design/parts.nim` of `dance_ontology` closed literal after `font: 8px` and opened next
-    #   one with first family, so check read `&` and passed stack nobody shipped (#412).
+    #     one with first family.
+    #   So check read `&` and passed stack nobody shipped (#412).
     const joined =
       "  &\"\"\"<text style=\"font: 8px\"\"\" &\n" &
       "    &\"\"\" ui-sans-serif, system-ui; fill: red\">\"\"\" &\n" &

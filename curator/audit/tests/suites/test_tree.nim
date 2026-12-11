@@ -46,8 +46,9 @@ suite "Tree":
 
 
   test "subjects keep each line of history together, so test stands right below its fix":
-    # Case found on #980: merge of branch built at same time put its commit, by date, between
-    #   test and its fix, and ladder of `commits.nim` refused fix.
+    # Case found on #980: merge of branch built at same time.
+    #   Merge put its commit, by date, between test and its fix.
+    #   Ladder of `commits.nim` refused fix.
     let root = repoTemp()
     defer: removeDir(root)
     proc commitAt(subject, path, date: string) =
@@ -79,8 +80,8 @@ suite "Tree":
 
 
   test "a warning git writes is never read as a field":
-    # Two merge bases make git warn on `diff base...HEAD`, and warning ends in newline
-    # rather than in NUL, so stream carrying both glues it to first path.
+    # Two merge bases make git warn on `diff base...HEAD`.
+    #   Warning ends in newline rather than in NUL, so stream carrying both glues it to first path.
     let root = repoTemp()
     defer: removeDir(root)
     root.writeInto(DIRECTORY_ALPHA & "/README.md", "# a\n")
@@ -166,8 +167,8 @@ suite "Tree":
 
 
   test "deletion owns lines beside it, and path holding space keeps its name":
-    # Case as found: blank line deleted between two paragraphs joins them into one block,
-    #   whose finding names line that block opens on.
+    # Case as found: blank line deleted between two paragraphs joins them into one block.
+    #   Its finding names line that block opens on.
     let diff = ["diff --git a b.md a b.md", "--- a b.md\t", "+++ a b.md\t", "@@ -5 +4,0 @@", "-"]
     check diff.join("\n").linesHunks.getOrDefault("a b.md") == [4, 5].toHashSet
     let root = repoTemp()
@@ -193,8 +194,8 @@ suite "Tree":
 
 
   test "directory of other repository holds no checkout of root (#380)":
-    # Case as found: commit in scratch repository was held to branch of root, and refused while
-    #   root sat on detached head.
+    # Case as found: commit in scratch repository was held to branch of root.
+    #   It was refused while root sat on detached head.
     let
       root = repoTemp()
       other = repoTemp()
@@ -220,8 +221,8 @@ suite "Tree":
 
 
   test "root reached through link reads by its real path where git fails too (#883)":
-    # Case as found on #883: folder in no repository read as root spelt through link, while git
-    #   names each other top by real path, and `pathReal` reads file by real path.
+    # Case as found on #883: folder in no repository read as root spelt through link.
+    #   Yet git names each other top by real path, and `pathReal` reads file by real path.
     let
       root = repoTemp()
       links = createTempDir("delegations_", "_links")
@@ -237,10 +238,13 @@ suite "Tree":
 
 
   test "each verb points git at hooks of checkout, quietly, and fails on nothing (#891)":
-    # Case: only start hook of Claude Code set `core.hooksPath`, so other harness committed and
-    #   pushed past git hooks, and runner alone held them. Domain: path unset, other path, same
-    #   path, lock that run at once holds, directory in no repository, git missing from `PATH`,
-    #   and worktree.
+    # Case: only start hook of Claude Code set `core.hooksPath`.
+    #   So other harness committed and pushed past git hooks, and runner alone held them.
+    #   Domain:
+    #     Path unset, other path, and same path.
+    #     Lock that run at once holds.
+    #     Directory in no repository, and git missing from `PATH`.
+    #     Worktree.
     let
       root = repoTemp()
       plain = createTempDir("delegations_", "_plain")
@@ -264,11 +268,12 @@ suite "Tree":
     root.setPathHooks
     check named() == DIRECTORY_HOOKS  # other path, so written over
 
-    # Lock of run at once fails write, and verb goes on; so do git outside any repository, and
-    #   git missing from `PATH`, which `startProcess` reports as `OSError`, never `IOError`.
-    #   Descriptors 1 and 2 go to file around those calls, since child process inherits them,
-    #   so line either one takes is read back: CI reads output of `list-projects`, and hook
-    #   answers on stdout.
+    # Lock of run at once fails write, and verb goes on.
+    #   So do git outside any repository, and git missing from `PATH`.
+    #     `startProcess` reports missing git as `OSError`, never `IOError`.
+    #   Descriptors 1 and 2 go to file around those calls, since child process inherits them.
+    #     So line either one takes is read back.
+    #     CI reads output of `list-projects`, and hook answers on stdout.
     discard root.git("config core.hooksPath hooks_of_harness")
     writeFile(config & ".lock", "")
     let
@@ -313,9 +318,10 @@ suite "Tree":
 
 
   test "lock that moved with its project and follows its name is move":
-    # Case held: `pathsMoved` read exact renames alone, so lock whose one line follows moved
-    #   nimble file read as edit, and `check-scope` refused it (#631). Domain: that lock, and
-    #   lock moved with second edit, which stays edit.
+    # Case held: `pathsMoved` read exact renames alone.
+    #   So lock whose one line follows moved nimble file read as edit, and `check-scope` refused it
+    #       (#631).
+    #   Domain: that lock, and lock moved with second edit, which stays edit.
     let
       root = repoTemp()
       gamma = CONTRIBUTOR & "/ronri/gamma"

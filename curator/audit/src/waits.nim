@@ -1,13 +1,15 @@
 ## Hold fixed waits out of drive code (Article IX.12; CONTRIBUTOR.md, Tests are paramount).
-##   Rule, its names and their replacements are knoller's (`waits.nim` there, `checkWaits`): Nim
-##     source takes its check whole; source of every other kind is read here, line by line, and
-##     identifiers its comments do not hold are passed to same check, so each kind reports in
-##     same words, with article `toFinding` cites.
-##   Reads `tests/` and `tools/` of every project, with no exemption: speed check samples count
-##     of frames or calls and never sleeps (IX.12), so no check has reason to hold fixed wait.
-##   Folders of drive code are habit of this repository, so knoller holds none: `koch fix` names
-##     drive code of each file it hands knoller (`isCodeDrive`), and fence note there counts
-##     fixed wait where static pass reads it.
+##   Rule, its names and their replacements are knoller's (`waits.nim` there, `checkWaits`).
+##     Nim source takes its check whole.
+##     Source of every other kind is read here, line by line.
+##     Identifiers its comments do not hold are passed to same check.
+##     So each kind reports in same words, with article `toFinding` cites.
+##   Reads `tests/` and `tools/` of every project, with no exemption.
+##     Speed check samples count of frames or calls and never sleeps (IX.12).
+##     So no check has reason to hold fixed wait.
+##   Folders of drive code are habit of this repository, so knoller holds none.
+##     `koch fix` names drive code of each file it hands knoller (`isCodeDrive`).
+##     Fence note there counts fixed wait where static pass reads it.
 ##
 ##   Cost: string of kind other than Nim is read as code, so message naming `waitForTimeout`
 ##     reports itself.
@@ -36,8 +38,8 @@ func isCodeDrive*(path: string, directories: openArray[string]): bool =
 
 
 func isCodeDrive*(path: string): bool =
-  ## Decide whether path lies under `tests/` or `tools/` of project holding it, read from path
-  ##   alone, as `koch fix` names drive code to knoller (`fixes.nim`).
+  ## Decide whether path lies under `tests/` or `tools/` of project holding it.
+  ##   Read from path alone, as `koch fix` names drive code to knoller (`fixes.nim`).
   let directory = path.split('/').directoryProject
   directory.len > 0 and path.isCodeDrive([directory])
 

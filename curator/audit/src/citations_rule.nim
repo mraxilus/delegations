@@ -1,28 +1,34 @@
 ## Hold each citation of rule, as `VI.5`, to rule constitution holds (CURATOR.md, duty 1).
-##   Citation is run of numerals `I`, `V` and `X`, stop, then digits, as `XII.16`; `Article` may
-##     open it, and `Article XII` alone cites article. Renumbered or removed rule leaves citation
-##     naming nothing, and only check sees it, since reader trusts citation (`D1 a` of #1192).
+##   Citation is run of numerals `I`, `V` and `X`, stop, then digits, as `XII.16`.
+##     `Article` may open it, and `Article XII` alone cites article.
+##   Renumbered or removed rule leaves citation naming nothing.
+##     Only check sees it, since reader trusts citation (`D1 a` of #1192).
 ##   Range, as `IX.5-6`, cites each rule from its first to its last.
-##   Articles are `## Article` headings of document, and rules are numbered items at line start
-##     under each, as constitution writes them; subsection of article continues its numbering.
-##   Citation is held to CONSTITUTION.md at root, in every file: port of charter keeps number of
-##     each rule of its source, so citation in its files names rule of source too.
-##   Text read: Markdown outside fences, and comments of every kind through `comments.nim`, as
-##     `citations_section.nim` reads them; each line is read alone.
+##   Articles are `## Article` headings of document.
+##     Rules are numbered items at line start under each, as constitution writes them.
+##     Subsection of article continues its numbering.
+##   Citation is held to CONSTITUTION.md at root, in every file.
+##     Port of charter keeps number of each rule of its source.
+##     So citation in its files names rule of source too.
+##   Text read: Markdown outside fences, and comments of every kind through `comments.nim`.
+##     Both are read as `citations_section.nim` reads them.
+##     Each line is read alone.
 ##   Number after word naming part of other authority, as `Chapter II.3`, cites that authority,
 ##     so it passes.
 ##
-##   Cost: citation in string literal passes unread, for reasons `citations_section.nim` gives;
-##     suite holds each citation of `curator/audit/src`, literal included, since its messages
-##     cite rules most. Literal of other project, as message of its build tool, passes.
-##   Cost: rule of constitution after word of other authority, as `section VI.5`, passes unread;
-##     plural, as `Chapters II.3`, and word parted from number by comma or backtick read citation.
-##   Cost: citation wrapped after `Article` keeps its rule on next line, which is read; article
-##     alone wrapped so, as `Article` then `XII`, passes unread.
+##   Cost: citation in string literal passes unread, for reasons `citations_section.nim` gives.
+##     Suite holds each citation of `curator/audit/src`, literal included, since its messages
+##         cite rules most.
+##     Literal of other project, as message of its build tool, passes.
+##   Cost: rule of constitution after word of other authority, as `section VI.5`, passes unread.
+##     Plural, as `Chapters II.3`, and word parted from number by comma or backtick read citation.
+##   Cost: citation wrapped after `Article` keeps its rule on next line, which is read.
+##     Article alone wrapped so, as `Article` then `XII`, passes unread.
 ##   Cost: file of port citing rule that port leaves out passes, since root holds it.
 ##   Cost: tree without CONSTITUTION.md at root, as fixture of other suite, reports nothing.
-##   Cost: each file is scanned once more for numerals before stop and digit; comments are read
-##     only where scan finds one. Time is unmeasured.
+##   Cost: each file is scanned once more for numerals before stop and digit.
+##     Comments are read only where scan finds one.
+##     Time is unmeasured.
 
 {.experimental: "strictFuncs".}
 
@@ -108,8 +114,8 @@ func citations(line: string): seq[Cited] =
       numerals = line[i..<k]
       is_article = line[0..<i].endsWith(WORD_ARTICLE)
 
-    # Read rule after stop, as `XII.16`, and last rule of range after hyphen, as `IX.5-6`, unless
-    #   word before names other authority.
+    # Read rule after stop, as `XII.16`, and last rule of range after hyphen, as `IX.5-6`.
+    #   Read neither where word before names other authority.
     if k + 1 < line.len and line[k] == '.' and line[k+1] in Digits:
       var d = k + 1
       while d < line.len and line[d] in Digits: inc d

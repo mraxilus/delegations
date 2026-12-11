@@ -28,7 +28,8 @@
 
 import std/[math, options, strutils]
 
-import ./[diagram, frame, map, motion, transition]
+import ./[diagram, frame, map, measure, motion, transition]
+import ./draw/geometry
 
 
 
@@ -46,7 +47,7 @@ const
     ##     would never quite line up.  Which frame is held is said by
     ##     mark around it instead of by its size.
   SPOKE_RADIUS = 240  ## Set length of lone spoke; crowded one reaches further.
-  SPOKE_STEP = 40.0  ## Set angle between two spokes of same kind, in degrees.
+  SPOKE_STEP = 40'deg  ## Set angle between two spokes of same kind.
   LABEL_SIZE* = 11  ## Set size name is drawn at, in drawing's own units.
   LEAST_READABLE* = 8
     ## Set smallest name may end up on screen, once drawing has been
@@ -63,9 +64,9 @@ const
   ##     line that leads there.  Along line, four names leaving one
   ##     middle crowd each other however far out they are put; under
   ##     frames, they are as far apart as frames are.
-  UP = 270.0  ## Set direction collect points, in degrees clockwise from east.
-  DOWN = 90.0  ## Set direction drop points.
-  ASIDE = 0.0  ## Set direction compound move points.
+  UP = 0'deg  ## Set bearing collect points along, clockwise from up as `bearing` of drawing reads.
+  DOWN = 180'deg  ## Set bearing drop points along.
+  ASIDE = 90'deg  ## Set bearing compound move points along.
 
 
 
@@ -114,7 +115,7 @@ type
     lines*: seq[string]  ## Hold name of move, line by line.
     is_compound*: bool  ## Tell whether it is two moves rather than one.
     back*: Option[Side]  ## Name arm that acts coming other way, where they differ.
-    angle*: float  ## Hold direction it leaves middle, in degrees.
+    angle*: Degrees  ## Hold bearing it leaves middle along, clockwise from up.
     radius*: int  ## Hold how far out it puts frame it arrives in.
     turn*: int  ## Hold its place in order ways grow and fold.
 
@@ -189,9 +190,8 @@ func spokesFrame*(here: Frame): seq[Spoke] =
 
 func endSpoke*(spoke: Spoke): (int, int) =
   ## Get where spoke puts frame it arrives in.
-  let radians = spoke.angle * PI / 180
-  (CENTRE_X + int(round(cos(radians) * float(spoke.radius))),
-    CENTRE_Y + int(round(sin(radians) * float(spoke.radius))))
+  let point = polar(float(CENTRE_X), float(CENTRE_Y), float(spoke.radius), spoke.angle)
+  (int(round(point.x)), int(round(point.y)))
 
 
 func labelAt*(spoke: Spoke): (int, int) =

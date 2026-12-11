@@ -1,31 +1,42 @@
-## Name each project whose prose stays in its own language, and hold each entry to tree (VI.1,
-##     VI.5, VI.8, VI.10).
-##   List is policy of this repository, so it lives here and never in knoller, which runs on any
-##       repository: fix gives knoller two modes of each file instead, articles
-##       (`should_drop_articles`) and sentences (`should_read_sentences`), as names check passes
-##       words glossaries admit.
-##   Listed project keeps its three records and its comments in its own language: English check
-##       reads none of those records (`english.nim`), article check and fixer read none of its
-##       files, fix reads its outline by indent alone and static pass reads none (`fixes.nim`,
-##       `prose.nim`, `D3 a` of #1235), and planner reads those records as its code, so change to
-##       one runs suites of its project (`plan.nim`). Every other check reads them.
-##   Entry names project, issue where Architect approves it, and suite holding its prose in its
-##     own language, which audit demands once entry says so. Static assertion holds project
-##     directly under `contributor/bangu/`, since language is subject of that domain alone.
-##   Check reports entry whose project tree lacks, at this module, and suite entry demands that
-##     tree lacks, at that suite: inside project, so branch of that project clears it (duty 3).
+## Name each project whose prose stays in its own language (VI.1, VI.5, VI.8, VI.10).
+##   Hold each entry to tree.
+##   List is policy of this repository, so it lives here and never in knoller.
+##     Knoller runs on any repository.
+##     Fix gives knoller two modes of each file instead, as names check passes words glossaries
+##         admit:
+##       Articles (`should_drop_articles`).
+##       Sentences (`should_read_sentences`).
+##   Listed project keeps its three records and its comments in its own language:
+##     English check reads none of those records (`english.nim`).
+##     Article check and fixer read none of its files.
+##     Fix reads its outline by indent alone and static pass reads none (`fixes.nim`,
+##         `prose.nim`, `D3 a` of #1235).
+##     Planner reads those records as its code, so change to one runs suites of its project
+##         (`plan.nim`).
+##   Every other check reads them.
+##   Entry names:
+##     Project.
+##     Issue where Architect approves it.
+##     Suite holding its prose in its own language, which audit demands once entry says so.
+##   Static assertion holds project directly under `contributor/bangu/`, since language is
+##       subject of that domain alone.
+##   Check reports entry whose project tree lacks, at this module.
+##   Check reports suite entry demands that tree lacks, at that suite.
+##     That suite is inside project, so branch of that project clears it (duty 3).
 ##
 ##   Rejected: list in knoller, which would put policy of this repository into tool that runs on
 ##     any.
 ##   Rejected: list of directories with no suite, which leaves prose of listed project read by
 ##     nothing.
-##   Cost: bare `knoller` command knows no list, so it drops `a` of lojban from comment of listed
-##       project, and reads its outline by sentences of English, where lojban line below line of
-##       no closing mark continues, `.i` line among them; delegate of that project runs `koch fix`
-##       instead.
-##   Cost: entry demanding no suite gives no finding where tree lacks its suite, so suite could
-##     go unseen; entry demands suite once project holds it, as
-##     `curator/audit/tests/suites/test_prose_own.nim` holds.
+##   Cost: bare `knoller` command knows no list.
+##     So it drops `a` of lojban from comment of listed project.
+##     It reads its outline by sentences of English too.
+##       There, lojban line below line of no closing mark continues, `.i` line among them.
+##     Delegate of that project runs `koch fix` instead.
+##   Cost: entry demanding no suite gives no finding where tree lacks its suite.
+##     So suite could go unseen.
+##     Entry demands suite once project holds it, as
+##         `curator/audit/tests/suites/test_prose_own.nim` holds.
 ##   Cost: each rules change re-stamps record of listed project, so it runs suites of that project.
 
 {.experimental: "strictFuncs".}
@@ -60,8 +71,8 @@ const  #  TODO: Document.
 
 
 static:
-  # Each entry is project of language domain, at earliest boundary (IV.4): entry outside it
-  #   fails build, rather than reading as project tree lacks.
+  # Each entry is project of language domain, at earliest boundary (IV.4).
+  #   Entry outside it fails build, rather than reading as project tree lacks.
   doAssert DOMAIN_PROSE_OWN.findDomain.isSome,
     "Domain of own prose is registered domain; got `" & DOMAIN_PROSE_OWN & "`."
   for p in PROJECTS_PROSE_OWN:

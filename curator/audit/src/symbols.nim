@@ -1,15 +1,18 @@
-## Ask semantic pass of knoller (`symbols.nim` there) about files of tree, each through
-##   `nimsuggest` of toolchain serving its project's pin, for fixers whose rule text cannot
-##   settle (`koch fix`, `koch check`).
-##   Tree tells what knoller's command line reads from disk: project of path is its directory,
-##     whose nimble file names pin, root file takes pin of driver, and includer of file is read
-##     among Nim files of tree. Pass runs at root of project, root for root file.
-##   File under `tests/` of project compiles with `-d:testing`, as each stub of this repository
-##     passes it (STYLE.md §6); define is habit of this repository, so knoller names none, and
-##     koch names it for each file (`defines`).
+## Ask semantic pass of knoller (`symbols.nim` there) about files of tree.
+##   Each file goes through `nimsuggest` of toolchain serving its project's pin.
+##   Asks serve fixers whose rule text cannot settle (`koch fix`, `koch check`).
+##   Tree tells what knoller's command line reads from disk:
+##     Project of path is its directory, whose nimble file names pin.
+##     Root file takes pin of driver.
+##     Includer of file is read among Nim files of tree.
+##   Pass runs at root of project, root for root file.
+##   File under `tests/` of project compiles with `-d:testing`.
+##     Each stub of this repository passes it so (STYLE.md §6).
+##     Define is habit of this repository, so knoller names none.
+##     Koch names it for each file (`defines`).
 ##
-##   Cost: file whose pin nothing serves, or whose project pins no compiler, is answered
-##     unresolved with reason, and asks nothing.
+##   Cost: file whose pin nothing serves, or whose project pins no compiler, is answered unresolved.
+##     Answer names reason, and file asks nothing.
 
 {.experimental: "strictFuncs".}
 
@@ -22,8 +25,8 @@ const DEFINE_TESTING = "-d:testing"  ## Define each stub of this repository pass
 
 
 func includer*(tree: Tree, path: string): string =
-  ## Read file whose `include` names path, followed up to file nothing includes; path itself
-  ##   where nothing includes it.
+  ## Read file whose `include` names path, followed up to file nothing includes.
+  ##   Path itself where nothing includes it.
   tree.mapIt((it.path, it.content)).includer(path)
 
 
@@ -33,16 +36,17 @@ func directoryProject(path: string): string =
 
 
 func defines(path: string): seq[string] =
-  ## Read options compile of file takes, as stubs of its project compile it: `-d:testing` under
-  ##   `tests/` of project, none elsewhere.
+  ## Read options compile of file takes, as stubs of its project compile it.
+  ##   `-d:testing` under `tests/` of project, none elsewhere.
   let directory = path.directoryProject
   if directory.len > 0 and path.startsWith(directory & "/" & DIRECTORY_TESTS & "/"):
     result.add DEFINE_TESTING
 
 
 proc resolve*(root: string, tree: Tree, queries: openArray[Query]): seq[Answer] =
-  ## Answer each query through `nimsuggest` of its project's pin; file whose pin nothing serves,
-  ##   or which compiles on no backend, is answered unresolved with reason.
+  ## Answer each query through `nimsuggest` of its project's pin.
+  ##   File whose pin nothing serves, or which compiles on no backend, is answered unresolved with
+  ##       reason.
   if queries.len == 0: return
   var
     toolchains = initToolchains()

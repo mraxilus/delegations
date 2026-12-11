@@ -1,14 +1,19 @@
 ## Read which codepoints font face file maps, as browser reads its `cmap` (Article X.8).
-##   One reader serves two callers: `font_stacks.nim`, which resolves characters of each page
-##     `koch drive` drives, and suite of `assets.nim`, which holds each row of store to bytes
-##     of its file. `toNotation` renders codepoint for each finding naming one.
-##   `woff2` keeps every table in one Brotli stream, and no Nim import decodes Brotli, so
-##     `libbrotlidec` is loaded at run: codec is external concern (Article II.8). Loaded rather
-##     than linked, so machine lacking it fails reader needing it, by name, rather than every
-##     run of koch at start. `koch list-packages` declares `libbrotli1`.
-##   Unicode subtable is platform `0` save encoding `5`, which maps variation sequences, and
-##     platform `3` at encoding `1` or `10`. Formats `4` and `12` are read, which every font
-##     face of store uses; other format raises rather than read short.
+##   One reader serves two callers:
+##     `font_stacks.nim`, which resolves characters of each page `koch drive` drives.
+##     Suite of `assets.nim`, which holds each row of store to bytes of its file.
+##   `toNotation` renders codepoint for each finding naming one.
+##   `woff2` keeps every table in one Brotli stream, and no Nim import decodes Brotli.
+##     So `libbrotlidec` is loaded at run.
+##     Codec is external concern (Article II.8).
+##     It is loaded rather than linked.
+##       So machine lacking it fails reader needing it, by name, rather than every run of koch at
+##           start.
+##     `koch list-packages` declares `libbrotli1`.
+##   Unicode subtable is platform `0` save encoding `5`, and platform `3` at encoding `1` or `10`.
+##     Encoding `5` maps variation sequences.
+##   Formats `4` and `12` are read, which every font face of store uses.
+##     Other format raises rather than read short.
 ##   Codepoint counts as mapped where it reaches glyph other than `.notdef`, as browser draws
 ##     it. Control characters are left out, since none draws (`assets.nim` header).
 
@@ -96,8 +101,9 @@ proc cmap*(bytes: string): string =
         return bytes[at ..< at + bytes.uint32At(record + 12)]
     raise newException(ValueError, "Font face holds no `cmap` table; got none.")
 
-  # `woff2` directory gives length each table takes in stream: transformed length where table
-  #   is transformed, else its own. `cmap` never is, so its bytes stand in stream as stored.
+  # `woff2` directory gives length each table takes in stream.
+  #   Length is transformed length where table is transformed, else its own.
+  #   `cmap` never is, so its bytes stand in stream as stored.
   var
     at = 48
     tables: seq[tuple[is_cmap: bool, length: int]]

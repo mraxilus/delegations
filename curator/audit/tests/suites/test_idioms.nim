@@ -1,5 +1,5 @@
-## Hold one-line idioms of source: each rule fires on its breach and stays quiet on its form;
-##   each fixer clears its breach, changes nothing else, and changes nothing second time.
+## Hold one-line idioms of source: each rule fires on its breach and stays quiet on its form.
+##   Each fixer clears its breach, changes nothing else, and changes nothing second time.
 
 {.experimental: "strictFuncs".}
 
@@ -201,7 +201,8 @@ suite "Idioms":
 
   test "machine path opens where no name character stands before it, so word holding one passes":
     # Case as found on #753: word list of `lojban_tagger` defines gismu `xabju` at
-    #   `location/habitat/nest/home/abode x2`, and check read `/home/` inside that text.
+    #     `location/habitat/nest/home/abode x2`.
+    #   Check read `/home/` inside that text.
     let found = "  (\"xabju\", \"x1 dwells at location/habitat/nest/home/abode x2\"),\n"
     check checkPathsMachine("a.nim", found).len == 0  # CONTRIBUTOR.md, System: no path there
     for word in ["docs/home/index.html", "../home/x", "Shared/Users/x", "ABC:\\x", "~/home/x"]:
