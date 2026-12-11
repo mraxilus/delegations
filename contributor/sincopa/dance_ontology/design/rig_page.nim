@@ -34,6 +34,10 @@ const TITLE* = "Simulation"
   ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
 
 
+const SECTIONS_STILL = ["A", "B", "C", "D"]
+  ## Name sections of Reference that hold still cards, as their headings letter them.
+
+
 const HEAD_BODY = """
 <main class="rigview">
   <header>
@@ -201,7 +205,7 @@ func toCards(html: string): Table[string, seq[Card]] =
     doAssert shut > figure_start, "A card on Reference never closes."
     let whole = html[figure_start..<shut+"</figure>".len]
     at = shut + 1
-    if section notin ["A", "B", "C", "D"]: continue
+    if section notin SECTIONS_STILL: continue
     let
       tag_end = whole.find('>')
       opening = whole[0..tag_end]
@@ -249,7 +253,7 @@ proc cardsBody(reference: string, data: JsonNode): string =
   # Each heading is read off Reference, which names each chain's rest
   # through model, so two pages cannot name one section two ways.
   var titles: seq[tuple[letter, title: string]]
-  for letter in ["A", "B", "C", "D"]:
+  for letter in SECTIONS_STILL:
     let
       head = &"<h2>{letter} &middot; "
       opens = reference.find(head)
