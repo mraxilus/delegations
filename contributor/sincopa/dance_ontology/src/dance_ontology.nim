@@ -27,7 +27,7 @@
 ##   [draw/[figure, pose, route, terms], frame, measure] -> draw/scene
 ##   [draw/scene, frame, rotation] -> diagram
 ##   [diagram, draw/[style, terms], frame, measure, motion, transition] -> map
-##   [diagram, frame, map, measure, motion, transition] -> spokes
+##   [diagram, draw/geometry, frame, map, measure, motion, transition] -> spokes
 ##   [diagram, map, motion, rotation] -> axle
 ##   `draw/` chain is indexed by its own umbrella-less imports: it serves pages
 ##     and Explorer directly and is not re-exported here.

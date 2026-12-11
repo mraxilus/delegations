@@ -29,6 +29,7 @@
 import std/[math, options, strutils]
 
 import ./[diagram, frame, map, measure, motion, transition]
+import ./draw/geometry
 
 
 
@@ -189,9 +190,8 @@ func spokesFrame*(here: Frame): seq[Spoke] =
 
 func endSpoke*(spoke: Spoke): (int, int) =
   ## Get where spoke puts frame it arrives in.
-  let angle = toRadians(spoke.angle)
-  (CENTRE_X + int(round(sin(angle) * float(spoke.radius))),
-    CENTRE_Y - int(round(cos(angle) * float(spoke.radius))))
+  let point = polar(float(CENTRE_X), float(CENTRE_Y), float(spoke.radius), spoke.angle)
+  (int(round(point.x)), int(round(point.y)))
 
 
 func labelAt*(spoke: Spoke): (int, int) =
