@@ -113,8 +113,8 @@ func prose*(markup: string): seq[string] =
 func isClosing(word: string): bool =
   ## Tell whether word closes sentence: stop after letter, digit, bracket or mark, with closing
   ##   quote and emphasis stepped over first.
-  ##   Test repository's `english` check makes (`isSentenceEnd`), so `**"Stop."**` closes
-  ##     sentence here as there, on page and in Markdown alike.  Ellipsis closes none.
+  ##   Make same test as repository's `english` check (`isSentenceEnd`), so `**"Stop."**`
+  ##     closes sentence here as there, on page and in Markdown alike.  Ellipsis closes none.
   var i = word.high
   while i >= 0 and word[i] in {'"', '*', '_', '\''}: dec i
   if i < 1 or word[i] notin {'.', '!', '?'}: return false
