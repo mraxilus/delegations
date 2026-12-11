@@ -177,7 +177,7 @@ func lineHand(still: JsonNode, who: Body, arm: Arm): tuple[a, z: Vector] =
 func toArms(still: JsonNode, links: seq[Link]): Arms =
   ## Build every connection's two arms, lead's first, as recording keeps them.
   ##   Join of each connection is found where it lies, on both its hands' lines: mirror twin
-  ##     keeps its twin's joins in its twin's order (`twins.mirrored`), so order names no
+  ##     keeps its twin's joins in its twin's order (`twins.mirrorStill`), so order names no
   ##     connection.  Read by order, C06, which mirrors C02, laid its joins on other
   ##     connection and crossed nothing, where C02 crosses twice, measured 2026-10-08.
   let joins = still["joins"][^1].getElems
@@ -790,7 +790,7 @@ suite "Internal: Simulation against Reference":
         let key = still["key"].getStr
         var plain = still.copy
         if plain.hasKey("mirror"): plain.delete("mirror")
-        check mirrored(mirrored(still, key, marks, dofs), key, marks, dofs) == plain
+        check mirrorStill(mirrorStill(still, key, marks, dofs), key, marks, dofs) == plain
       if not twin.is_reflected: continue
       inc twins
       var askers: seq[string]

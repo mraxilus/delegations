@@ -71,7 +71,7 @@ suite "Internal: Recording in one queue":
       tasks = tasksAll()
       names = @["rig a", "rig b", "rig c", "rig d", "rig e", "rig f", "modelled a",
                 "modelled b", "modelled c", "modelled d"]
-      queue = ordered(tasks, names, ["modelled c", "rig e", "rig b"])
+      queue = orderSlowestFirst(tasks, names, ["modelled c", "rig e", "rig b"])
     check queue[0..2] == @[(Recording.Modelled, 2), (Recording.Rig, 4), (Recording.Rig, 1)]
     check queue[3..^1] == @[(Recording.Rig, 0), (Recording.Rig, 2), (Recording.Rig, 3),
                             (Recording.Rig, 5), (Recording.Modelled, 0),

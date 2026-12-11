@@ -78,7 +78,7 @@ func pathResult*(root: string, stamps: array[Recording, string], task: Task): st
   ## Name where one job's result is kept: under its recording and that recording's stamp.
   root / &"{task.recording}-{stamps[task.recording]}" / &"{task.index}.txt"
 
-func ordered*(tasks: seq[Task], names: seq[string], slowest: openArray[string]): seq[Task] =
+func orderSlowestFirst*(tasks: seq[Task], names: seq[string], slowest: openArray[string]): seq[Task] =
   ## Sort jobs, those named in `slowest` first in its order, then every other in order given.
   ##   `names[i]` names `tasks[i]`.
   var first: seq[(int, Task)]
@@ -203,7 +203,7 @@ proc main() =
       names.add nameTask((recording, i))
   echo &"{tasks_all.len} jobs to ask"
   keepAnswers()
-  runQueue(ordered(tasks_all, names, SLOWEST), root, stamps, max(1, countProcessors()), answerTask)
+  runQueue(orderSlowestFirst(tasks_all, names, SLOWEST), root, stamps, max(1, countProcessors()), answerTask)
 
   # Assemble each kept file in its recording's own order, then drop its results.
   for recording in wanted:
@@ -218,7 +218,7 @@ proc main() =
     of Recording.Modelled:
       var told = initOrderedTable[string, bool]()
       for i, question in questions(): told[question.key] = texts[i] == "true"
-      writeFile(KEPT_MODELLED, kept(stamps[recording], told))
+      writeFile(KEPT_MODELLED, assembleModelled(stamps[recording], told))
     of Recording.Answers: writeFile(answers.KEPT, answers.assembled(texts))
     of Recording.Verdicts:
       writeFile(

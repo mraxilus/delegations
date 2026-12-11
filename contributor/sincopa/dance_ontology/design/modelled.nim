@@ -61,7 +61,7 @@ type Question* = object  ## Define one card's question, as data, so threads may 
   straight*: Option[Arm]  ## Name lead's arm swan's card draws straight, or none.
 
 
-func moving(
+func askMoving(
   key: string, links: seq[Link], is_away: bool, manner: Manner, amount: Turns, straight = none(Arm)
 ): Question =
   ## Ask whether this hold carries this far under this manner, page turning manner's own
@@ -122,14 +122,14 @@ func questions*(): seq[Question] =
     for manner in Manner:
       let tag = MANNERS[manner].tag
       for quarter in 0..<QUARTERS_ROUND:
-        result.add moving(
+        result.add askMoving(
           &"tr_{tag}_{connection}_{quarter}_{(quarter + 1) mod QUARTERS_ROUND}",
           links,
           isRestAway(facingRest(single.holds)),
           manner,
           float(quarter + 1) / float(QUARTERS_ROUND) * 1'turns,
         )
-      result.add moving(
+      result.add askMoving(
         &"rd_{tag}_{connection}",
         links,
         isRestAway(facingRest(single.holds)),
@@ -150,7 +150,7 @@ func questions*(): seq[Question] =
         sense = windSense(manner)
       # Page walks chain by manner's own dancer, `windSense` half turns per step
       # (`parts.chainTurnParts`).
-      result.add moving(&"{key}c_{tag}", links, is_away, manner, sense * STEPS[^1],
+      result.add askMoving(&"{key}c_{tag}", links, is_away, manner, sense * STEPS[^1],
                         straightAtSwan(arms, STEPS[^1]))
       for i in 0 ..< STEPS.len - 1:
         # Ask each edge at its *furthest* wound end, with its own sign, since edge is walked entire.
@@ -158,7 +158,7 @@ func questions*(): seq[Question] =
         #     near end, and its mirror, arriving at other swan, as hard as its far one.
         let far = (if abs(STEPS[i]) > abs(STEPS[i+1]): STEPS[i]
                    else: STEPS[i+1])
-        result.add moving(&"{key}w_{tag}_{i}", links, is_away, manner, sense * far,
+        result.add askMoving(&"{key}w_{tag}_{i}", links, is_away, manner, sense * far,
                           straightAtSwan(arms, far))
 
 
@@ -219,7 +219,7 @@ proc modelledStamp*(): string = stampRecording(currentSourcePath(), questions().
   ## Stamp answers carry: physics, this verb, and every question.
 
 
-func kept*(stamp: string, told: OrderedTable[string, bool]): string =
+func assembleModelled*(stamp: string, told: OrderedTable[string, bool]): string =
   ## Format recording as file keeps it: stamp, then each card's answer in page's order.
   var said = newJObject()
   for id, is_modelled in told:
