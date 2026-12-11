@@ -3860,7 +3860,8 @@ func reasonStop*(
   if unsent.len > 0:
     parts.add "Send each picture that sign-off names (CONTRIBUTOR.md, Before you open a pull " &
       "request): call `SendUserFile` with it, and reply with one line naming it, and no diff. " &
-      "Where row names picture that does not exist, reply with one line naming that row:\n" &
+      "Where row names picture that does not exist, reply with one line that withdraws that " &
+      "row:\n" &
       unsent.mapIt(it.toLine).join("\n")
   if unread_whole.len > 0:
     parts.add "Read each file below whole (GUIDE.md, Output contract): call Read on it, with no " &
