@@ -365,4 +365,4 @@ suite "Internal: Hand-over to swan":
         snake = other(straightArm(1.5'turns, is_face_to_back))
         gain = shareWind(1.5'turns, snake, is_face_to_back) -
             shareWind(1.49'turns, snake, is_face_to_back)
-      check abs(gain - 0.262) < 0.0005  # draw/route.nim, `EASE_SWAN_OPEN`
+      check abs(gain - 0.262) < 0.0005  # `draw/route.nim`, `EASE_SWAN_OPEN`
