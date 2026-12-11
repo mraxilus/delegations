@@ -141,16 +141,18 @@ const
     ##   Same name `design/shot.nim` reads, so one browser serves both.
 
 
-proc run(program: string, arguments: openArray[string]) =
+proc run(program: string, arguments: openArray[string], failure = "") =
   ## Run program with args from project directory; raise on non-zero exit.
   ##   Named rather than shelled through string, so no argument needs quoting and no
   ##     path with space in it can split.
+  ##   `failure` opens message in place of program's name, where finding points at source.
   let
     process = startProcess(program, args = arguments, options = {poUsePath, poParentStreams})
     code = process.waitForExit
   process.close
   if code != 0:
-    raise newException(OSError, program & " failed; got exit `" & $code & "`.")
+    let opening = if failure.len > 0: failure else: program & " failed"
+    raise newException(OSError, opening & "; got exit `" & $code & "`.")
 
 proc nim(arguments: openArray[string]) =
   ## Run compiler with args from project directory; raise on non-zero exit.
@@ -462,18 +464,11 @@ proc drive() =
   if found_control: paths.add PATH_CONTROL
   createDir(DIRECTORY_FONT_FACES)
   removeFile(PATH_WRITTEN)
-  let
-    process = startProcess(
-      "node", args = @[ENTRY_HARNESS, PATH_WRITTEN] & paths, options = {poUsePath, poParentStreams}
-    )
-    code = process.waitForExit
-  process.close
-  if code != 0:
-    raise newException(
-      OSError,
-      PATH_HARNESS & ":0: Render of pages failed, as harness printed above; got exit `" &
-      $code & "`.",
-    )
+  run(
+    "node",
+    @[ENTRY_HARNESS, PATH_WRITTEN] & paths,
+    failure = PATH_HARNESS & ":0: Render of pages failed, as harness printed above",
+  )
   if found_control:
     echo "Wrote ", PATH_WRITTEN, " from ", paths.len - 1, " pages and control page."
   else:
