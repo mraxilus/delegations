@@ -508,9 +508,9 @@ suite "Internal: Planned turn":
       HUMAN,
       Band.Crown,
       HAND_TO_HAND,
-      false,
-      Body.Two,
-      path,
+      is_away = false,
+      head = Body.Two,
+      path = path,
       should_stand = true,
     )
     checkpoint "stopped by " & $replayed.why & " at " & $replayed.at
@@ -525,13 +525,13 @@ suite "Internal: Planned turn":
     ##     swing, where plan reads angle between finger lines: with palms tilted far apart
     ##     those part, and engine dragged joined hands up to 0.8 mm apart, at winds 0.12 to
     ##     0.26, measured 2026-10-09.
-    var stance = restStance(Metres(path.plans[0][INDEX_APART]), false)
+    var stance = restStance(Metres(path.plans[0][INDEX_APART]), is_away = false)
     stance[Body.Two].centre.x = path.plans[0][INDEX_SIDEWAYS]
     var
-      couple = build(HUMAN, stance, Band.Crown, HAND_TO_HAND, Body.Two, false)
+      couple = build(HUMAN, stance, Band.Crown, HAND_TO_HAND, Body.Two, is_away = false)
       most = Metres(0.0)
     for moment in 0..<path.plans.len:
-      var here = restStance(Metres(path.plans[moment][INDEX_APART]), false)
+      var here = restStance(Metres(path.plans[moment][INDEX_APART]), is_away = false)
       here[Body.Two].centre.x = path.plans[moment][INDEX_SIDEWAYS]
       here = turned(here, path.problem.turner, path.winds[moment])
       let at = placings(HUMAN, path.plans[moment], path.winds[moment], false,
