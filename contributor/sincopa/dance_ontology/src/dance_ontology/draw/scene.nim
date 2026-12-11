@@ -6,14 +6,10 @@
 ##     frame picture.  `map` does same for inks of its lines, and workbench
 ##     where it reads Explorer's frames (`design/asks`, `design/checks`,
 ##     `design/reference_page`).
-##   It reaches model through `../frame` and **never** through
-##     `../rotation`, which is not oversight: rotation names `Dancer` and
-##     `Level` of its own, and its `Way` is clockwise against anticlockwise
-##     where drawing's `Modifier` is lock against wrap.  Module that
-##     imported both would have to say which it meant at every use, and would
-##     eventually say wrong one.  So this takes two plain flags, `is_facing`
-##     and `is_clockwise`, and lets `diagram` do arithmetic that needs
-##     rotation's words.
+##   It reaches model through `../frame`, and takes nothing of `../rotation` but
+##     `Dancer`, `Level` and `Modifier`, which `terms` re-exports.  Turn is rotation's, so
+##     this takes two plain flags, `is_facing` and `is_clockwise`, and lets `diagram` read
+##     them off turn.
 ##   Every scene is built **at compile time**.  Nothing here has side
 ##     effect, so whole chain -- settling hands, routing each
 ##     connection round bodies, breaking one that passes underneath

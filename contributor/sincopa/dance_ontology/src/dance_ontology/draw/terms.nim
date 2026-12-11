@@ -11,14 +11,13 @@
 ##     Cost of one table: reader of `body` or `route` follows lookup here
 ##       to see what dance says.  Accepted -- alternative is same
 ##       fact written twice, which is how two of these rules were broken.
-##   These names deliberately overlap `dance_ontology/rotation`'s, and do not
-##     mean same things: both name `Dancer` and `Level`.  `Modifier` is lock
-##     against wrap here, and `rotation.Way` is clockwise against anticlockwise,
-##     so `Way` names one thing in project.  Module importing both must qualify
-##     every name they share.  `draw/scene` imports only this one, and reaches
-##     model through `frame`: it translates model's `Side` and `Site` into `Arm`
-##     for frame picture, as `map` does for its inks and workbench where it
-##     reads Explorer's frames.
+##   `Dancer`, `Level` and `Modifier`, with their words, are model's (`../rotation`), and this
+##     re-exports them, so drawing and model hold one of each.
+##     Cost: drawing, and so Explorer's script, compiles `rotation` to read three enums.
+##       Accepted -- alternative is copy of each, kept in step by hand (Article II.9).
+##   `draw/scene` imports only this one, and reaches model through `frame`: it translates
+##     model's `Side` and `Site` into `Arm` for frame picture, as `map` does for its inks and
+##     workbench where it reads Explorer's frames.
 
 {.experimental: "strictFuncs".}
 
@@ -26,23 +25,14 @@ import std/options
 
 import ../measure
 
+from ../rotation import Dancer, Level, Modifier, word
+
+export Dancer, Level, Modifier, word
+
 
 type
-  Dancer* {.pure.} = enum  ## Define one of couple.
-    Lead, Follow
   Arm* {.pure.} = enum  ## Define side of body, and so one hand of dancer.
     Left = "L", Right = "R"  ## Spell each side as markup's own key letter: `$` gives it.
-  Level* {.pure.} = enum  ## Define height connection is held at.
-    ##   Every level is height (rule 36); which arm passes over which is
-    ##     wrap's business, not level's (rule 38).
-    Low,  ## Hold connection below shoulder, about torso.
-    High,  ## Hold connection above shoulder, about neck.
-    Above  ## Hold connection above head.
-  Modifier* {.pure.} = enum  ## Define what held arm does at its level.
-    Lock,  ## Mark arm bent behind back (low), or folded at elbow, elbow in front of
-          ##   shoulder and hand on top of same shoulder (high; Architect, 2026-10-22).
-    Wrap  ## Mark arm crossed round front of body, under (low) or
-          ##   over (high) dancer's other arm (rule 38).
   Slot* {.pure.} = enum  ## Define one of three spots hand can settle on side.
     Front,  ## Settle hand slightly towards dancer's own front.
     Default,  ## Settle hand where arm hangs.
@@ -114,19 +104,6 @@ func other*(arm: Arm): Arm =
   ## Get opposite side.
   if arm == Arm.Left: Arm.Right else: Arm.Left
 
-
-func word*(level: Level): string =
-  ## Write level as rules and pages say it.
-  case level
-  of Level.Low: "low"
-  of Level.High: "high"
-  of Level.Above: "above"
-
-func word*(modifier: Modifier): string =
-  ## Write modifier as rules and pages say it.
-  case modifier
-  of Modifier.Lock: "lock"
-  of Modifier.Wrap: "wrap"
 
 func word*(slot: Slot): string =
   ## Write slot as pages say it.

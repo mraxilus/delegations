@@ -54,18 +54,15 @@ export measure
 #[ Concepts ]#
 
 type
-  Dancer* {.pure.} = enum  ## Define two roles, which rotate independently.
+  Dancer* {.pure.} = enum  ## Define one of couple; each rotates independently.
     Lead, Follow
 
-  Level* {.pure.} = enum  ## Define height arm is carried at.
-    ##   Every level is height (rule 36 in `design/rules`): low is below
-    ##     shoulder about torso, high above it about neck, above is over head.
-    ##   Earlier reading had low and high relative -- which arm lies over which
-    ##     -- and that was wrong: over-under of two arms is what *wrap* says
-    ##     (under other arm low, over it high), not what level says.
-    Low,  ## Carry arm below shoulder, about torso.
-    High,  ## Carry arm above shoulder, about neck.
-    Above  ## Carry arm above head, on axis couple turns about.
+  Level* {.pure.} = enum  ## Define height connection is held at, and so arm is carried at.
+    ##   Every level is height (rule 36 in `design/rules`); which arm passes over which is
+    ##     wrap's business, not level's (rule 38).
+    Low,  ## Hold connection below shoulder, about torso.
+    High,  ## Hold connection above shoulder, about neck.
+    Above  ## Hold connection above head, on axis couple turns about.
 
   Way* {.pure.} = enum  ## Define which way dancer turns, seen from above.
     Clockwise,
@@ -593,8 +590,18 @@ func turnNameKept*(state: FrameState, amount: HalfTurns): string =
   if state.isKeepingTwist: turnName(amount) else: sizeName(amount)
 
 
-func levelName*(level: Level): string = ($level).toLowerAscii
-  ## Name height arm is carried at.
+func word*(level: Level): string =
+  ## Write level as rules and pages say it.
+  case level
+  of Level.Low: "low"
+  of Level.High: "high"
+  of Level.Above: "above"
+
+func word*(modifier: Modifier): string =
+  ## Write modifier as rules and pages say it.
+  case modifier
+  of Modifier.Lock: "lock"
+  of Modifier.Wrap: "wrap"
 
 
 func armName*(state: FrameState): string =
@@ -615,12 +622,11 @@ func armName*(state: FrameState): string =
     if state.frame.hold[side].isNone or carried.isNone:
       continue
     what = carried
-    if levelName(state.level[side]) notin heights:
-      heights.add levelName(state.level[side])
+    if word(state.level[side]) notin heights:
+      heights.add word(state.level[side])
   if what.isNone:
     return ""
-  (if heights.len == 1: heights[0] & " " else: "") &
-      ($what.get).toLowerAscii
+  (if heights.len == 1: heights[0] & " " else: "") & word(what.get)
 
 
 func describe*(state: FrameState): string =
