@@ -3700,7 +3700,11 @@ Nim does. Of each bound to 2.5 turns in steps of 0.0025 or 0.005, steps of 0.02 
 A bound that is a choice, and not rounding, keeps its value under a name with its reason. These are
 the numerics of `solve` (`STEP_GRADIENT`, `DECREASE_SUFFICIENT`, `CURVATURE_LEAST` and
 `IMPROVEMENT_LEAST`), and the conditioning sines `SINE_PARALLEL` and `SINE_PLANE`. They are also the
-bounds `LINE_SHORTEST`, `OFFSET_SHORTEST` and `SINE_UPRIGHT` of `elbowDown`.
+bounds `LINE_SHORTEST`, `OFFSET_SHORTEST` and `SINE_UPRIGHT` of `elbowDown`. `plan.KEPT` is the
+violation under which a plan keeps every rule: one square millimetre over the whole violation, so
+that joined hands are never more than a millimetre apart. `shoulder.NARROWEST_ADULTS` is the width
+of meridian across which the trace lays a jump of the edge of the adults, so that no two knots stand
+closer.
 
 Each test of the tolerance is inline, since the planner calls `closest` for each near pair each time
 it weighs a pose. The object code of `closest`, read on 2026-12-08, calls `clamp` alone, and no test
