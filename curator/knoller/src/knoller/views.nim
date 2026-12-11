@@ -1,8 +1,8 @@
 ## Read Nim source as rules see it: code alone, or code and comments, with every length kept.
 ##   Blanking keeps each newline and byte offset, so line and column of view are line and column
-##     of source, and rule reads view where string or comment would trip it.
+##       of source, and rule reads view where string or comment would trip it.
 ##   Forms blanked: `#` to end of line, `#[ ]#` nesting, `"…"` with escapes, `"""…"""`, raw
-##     `r"…"` with `""` escape, and `'c'`.
+##       `r"…"` with `""` escape, and `'c'`.
 ##
 ##   Cost: text scanner, never lexer; `tokens.nim` reads tokens where rule needs them.
 
@@ -21,7 +21,7 @@ const  #  TODO: Document.
 func blanked(source: string, should_keep_comments: bool): string =
   ## Clear string and char literals, and comments unless kept, keeping every newline and length.
   ##   Nim forms: `#` to end of line, `#[ ]#` nesting, `"..."` with escapes, `"""..."""`,
-  ##     raw `r"..."` with `""` escape, and `'c'`.
+  ##       raw `r"..."` with `""` escape, and `'c'`.
   result = newString(source.len)
   var
     i = 0
@@ -132,7 +132,7 @@ func identifierAt*(text: string, start: int): string =
 
 func wordsCode*(text: string): seq[string] =
   ## Read every name of code text, in order: each run of name characters once, so tail of name
-  ##   never reads as name of its own.
+  ##     never reads as name of its own.
   var word = ""
   for c in text & " ":
     if c in CHARS_NAME: word.add c
@@ -148,7 +148,7 @@ func identity*(name: string): string =
 
 func wordsPragma*(code: string): seq[string] =
   ## Read every name inside each `{. .}` of code, values included, in order: `{.push importc,
-  ##   header: H.}` gives `push`, `importc`, `header`, `H`; name outside them is never read.
+  ##     header: H.}` gives `push`, `importc`, `header`, `H`; name outside them is never read.
   var at = 0
   while true:
     let open = code.find("{.", at)

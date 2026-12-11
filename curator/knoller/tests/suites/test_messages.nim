@@ -1,6 +1,6 @@
 ## Replicate Article IV.4: message ends echoing value in backticks, ``"…; got `{value}`."``;
-##   tail ending on word echoes none; fix adds backticks, and nothing else, and nothing second
-##   time.
+##     tail ending on word echoes none; fix adds backticks, and nothing else, and nothing second
+##     time.
 
 {.experimental: "strictFuncs".}
 
@@ -69,6 +69,21 @@ suite "Article IV":
     ]:
       check checkMessages("a.nim", kept).len == 0
       check kept.fixed == kept
+
+
+  test "IV.4 operand glued to backtick that closes span is text of message, never value":
+    for kept in [
+      "check brief == \"Bad; got `x`\" & HELP\n",  # helper adds help, never value
+      "check brief == &\"Bad; got `{x}`\" & HELP\n",
+      "check brief == \"Bad; got `x`\" &\n  HELP\n",  # helper on next line
+      "check brief == \"Bad; got `x`\" & nuance(3)\n",  # call as helper
+      "check brief == \"\"\"Bad; got `x`\"\"\" & HELP\n",  # long literal
+      "check brief == r\"Bad; got `x`\" & HELP\n",  # raw literal
+      "f(\"Bad; got `\" & x & \"`\" & HELP)\n",  # span that operand stands in
+    ]:
+      check kept.isSettled
+    check "f(\"Bad; got `x` for \" & key)\n".fixed ==
+      "f(\"Bad; got `x` for `\" & key & \"`.\")\n"  # text between span and operand: value
 
 
   test "IV.4 operand ending message takes shape that ends message on its value":

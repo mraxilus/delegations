@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | e2355b7b5cf962d1 |
+| Rules   | a8f0228b2692488a |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -1183,7 +1183,8 @@ Linux, the release build of upstream sets `-O3 -DNDEBUG -std=gnu17 -ffp-contract
 `CMakeLists.txt` and `CMakePresets.json` at the pinned commit). Measured on four cores of a 2.8 GHz
 Xeon, 2026-10-10: 32 s cold, and 0.2 s where the archive already stands.
 
-`simulation/engine.nim` is the binding, Nim throughout, so the gated-language rule is never engaged.
+`simulation/engine.nim` is the binding. It is Nim, except for the C assertions that hold the kind of
+a body to the header (Closed sets of the simulation).
 It links the archive and declares what the rig needs. That is world, body, capsule with its surface
 material, ball and hinge joints with their springs, contact manifolds, step and torque. The rig also
 needs the readings of a joint, and the place, world point and velocities of a body. A capsule can be
@@ -1605,6 +1606,12 @@ face carries its first hand at 1.04 m. Read 2026-11-03 from the kept readings of
 Asked at a lower level, the hands rise from where they settled, over the first quarter turn of
 twist. That rise is whole from the rest for a hold that rests Face-to-back.
 
+The couple keep their rest as a flag (`Couple.is_away`), which `build` sets as it is asked. `risen`
+reads the flag, and `wound` reads the twist of the rest from it (`twistRest`). Rejected: the rest
+read back from its twist, as `rest_twist != 0.0`, which is an exact compare of a float that stands
+for a state (issue 1068). Verified by `test_rigid.nim`: each rest keeps its flag, and the rise is
+whole from the rest Face-to-back, at each wind of `WINDS_REST`.
+
 Verified by `test_rigid.nim`. `up` is nought face to face, and one from a quarter turn away, at
 every twist up to a turn and a half. The cross-name chain at rest and the same-name chain wound to
 face to face hold with every joined hand in the `Torso` band. A09 stands at 0.66 m, with every hand
@@ -1889,13 +1896,17 @@ It reads *modelled* only once they have, by name in `CONFIRMED` beside `KEPT`.
 
 A confirmation is of one still, so a confirmed cell whose still moves comes out of the list. The
 badge sits outside every drawing and moves no fixture. What the simulation reaches today is
-counted off the built page, rather than written here. No cell is confirmed, and each waits for the
-Architect to hold its still again (#440).
+counted off the built page, rather than written here. The A cards, A01 to A17, are confirmed, at
+the stills of `4a0ff5fe2` (#1270). Each other cell waits for the Architect to hold its still again
+(#440).
 
 **Each confirmed cell is held to the still it was confirmed on.** `design/confirmed-fixtures.json`
 holds a hash of the points of that still, in `rig.json`, for each ask of the cell. The build of the
 Reference stops when a confirmed cell shows another still, or carries no fixture. A reflected twin
 answers to the still of the twin it mirrors. A twin that no other cell answers keeps its own still.
+
+So two cells can share a fixture. A03 and A13, A05 and A07, and A16 and A17 are mirror twins.
+In A04 and A14, A06 and A08, and A10 and A12, the two cards have stills with equal points.
 
 `tools/build.nim confirmed` writes the fixtures from the built page, as `fixtures` does for the
 drawings. To run it again would hand the confirmation to the new still, so it runs only when a cell
@@ -1903,8 +1914,7 @@ is confirmed. Cost: a change that moves a confirmed still fails the build until 
 that still again.
 
 Verified by `suites/test_marks.nim`, which builds the Reference. Red first: another hash for A05
-stops the build, and so does no fixture for B04. With no cell confirmed, the check runs on none
-until the Architect confirms one.
+stops the build, and so does no fixture for B04. The check runs on each confirmed card.
 
 **The stills that the C cards show stand as they are, and a watch reports each move (#611).** The
 Architect kept C01 to C07 at a first look, and they are not confirmed. Every law holds their moments
@@ -2297,8 +2307,16 @@ than the other, and run no further in plan.
 How far a pair winds on itself is its writhe (`vector.writhe`), read from shoulder to shoulder
 through the join of the lead. A hoop round a straight line winds, and a line in one plane winds
 nowhere. How far a pair runs in plan is in lengths of the straight line between its shoulders
-(`vector.runInPlan`). Verified by `test_read.nim`, suite "Internal: How far one connection winds
-and runs", over 1000 seeded polylines for each law.
+(`vector.runInPlan`). Where its two shoulders stand within tolerance of one point in plan, a pair
+has no run there, and no swan is read as drawn. The shoulder girdles of two dancers collide, so
+their two shoulders are not expected to stand so.
+
+Verified by `test_read.nim`, suite "Internal: How far one connection winds and runs", over 1000
+seeded polylines for each law of the run. Verified for the swan by `test_rigid.nim`, which reads no
+swan where the shoulders of a hoop stand within tolerance of one point in plan. It reads a swan
+where they stand twice the tolerance apart. Rejected: a hoop with no run read as the one that runs
+furthest, the limit of its run. Cost: the reading jumps at the tolerance, from a hoop past any pole
+to one that runs nowhere. The girdles collide before that, so no record is expected to reach it.
 
 **Left to itself, the planner hands the hoop to the other pair at each half turn.** At the wind of
 C01 and D01, its last half turn gives the hoop to the left pair of the lead in both chains. That is
@@ -2450,9 +2468,9 @@ card again.
 
 **The plan holds how far past the wrist each held hand grips, and the engine stands each hand at
 that depth (#440).** Each held hand has one more freedom in the plan, the depth of its grip
-(`DEPTHS`). It runs from the middle of the palm to the fingertips. A free hand holds nothing, and it
-hangs relaxed (Body rig). The grip of the two that is held nearer the fingertips sets how far two
-joined hands turn (`rig.gripFreedom`).
+(`indexDepth`). It runs from the middle of the palm to the fingertips. A free hand holds nothing,
+and it hangs relaxed (Body rig). The grip of the two that is held nearer the fingertips sets how far
+two joined hands turn (`rig.gripFreedom`).
 
 The engine sets each tie at the planned depths, and shortens each held hand to its grip
 (`rigid.setTie`). It holds the cone of the grip within a quarter turn, where its swing is the tilt
@@ -3367,9 +3385,11 @@ reddens a law.
 - The whole of `nim r koch check`, with the kept answers, the joined suites and
   `tests/test_plan.nim`: 102 s and 86 s. Those are two runs on four cores, on 2026-10-03.
 - `tools/build.nim record`, every recording from one queue, with no result kept, on four cores,
-  compile included. With every sweep of the rig planned, it took 20 min 4 s on a 2.3 GHz Xeon on
-  2026-10-25, and asked all 534 jobs. With two sweeps planned, it took 24 min 8 s on a 2.8 GHz
-  Xeon on 2026-10-20, and 90 min 9 s of user time.
+  compile included. With every sweep of the rig planned, one run took 21 min 42 s at `8451b8b95`,
+  and 83 min 8 s of user time. It ran on a 2.3 GHz Xeon with Nim 2.4.0, on 2026-12-11, and asked
+  all 534 jobs. Static checks of `koch` ran beside it for 1 to 2 minutes.
+  With two sweeps planned, it took 24 min 8 s on a 2.8 GHz Xeon on 2026-10-20, and 90 min 9 s of
+  user time.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
@@ -3387,13 +3407,63 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - VI.1: some declarations in `simulation/verdicts.nim` carry no doc. Cost: a reader opens the body.
 - X.2: many routines of several lines stand one blank line apart, where X.2 asks two. No check
   counts those blank lines.
-- IV.5: `==` is poisoned on the angles of the drawing (`Degrees`) and on the winds of the drawing
-  and the simulation (`Turns`) alone. The lengths of the drawing and the other floats of the
-  simulation, its radians and metres among them, are plain `float`. The radians of `headingAt` and
-  `hidesAt` in `route.nim`, and the phase that `rigid.isLeavingCrown` reads from radians, never
-  leave their functions, and are plain `float` too. So is the degree key of `relative` that
-  `onQuarter` reads, to 1e-6 of a quarter, a bound of its own. Cost: a routine can compare two such
-  computed floats exactly, and no check stops it.
+- IV.5: `==` is poisoned on four types alone: `Degrees`, `Radians`, `Turns` and `Metres`. These
+  are the angles of the drawing and of the simulation, the winds of both, and the lengths of the
+  simulation. The lengths of the drawing and each coordinate of a `Vector` are plain `float`, as are
+  the radians of `headingAt` and `hidesAt` in `route.nim`. Those radians never leave their
+  functions, and nor does the phase that `rigid.isLeavingCrown` reads, which is plain `float` too.
+  So is the degree key of `relative` that `onQuarter` reads, to 1e-6 of a quarter, a bound of its
+  own. Cost: a routine can compare two such computed floats exactly, and no check stops it.
+- IV.2: some angles of the simulation stay plain `float` (Radians of the simulation):
+  - The coordinates of a plan (`plan.Plan`) hold metres and radians in one vector, since the solver
+    steps them alike. So do the bounds of `plan.initBounds`, and the angles that `plan.aboutUp`,
+    `plan.aboutFore` and `plan.aboutRight` turn by. An angle takes `Radians` where it leaves the
+    plan (`plan.facingChest`, `plan.placeArm`, `plan.waists`). Cost: a coordinate in radians can
+    reach a slot of metres inside the plan, and no check stops it.
+  - The rotations that `rigid.steer`, `rigid.turnAbout` and one form of `rigid.turnVector` read
+    from a plan stay plain too. So do those that `rigid.poseVector` and the other form of
+    `rigid.turnVector` write into one. A rotation vector is radians times an axis. Cost: as for a
+    coordinate of a plan.
+  - `shoulder.edgeTraced` writes out its crossings of degrees and radians, since compile time pays
+    for each call. Through `toRadians` and `toDegrees`, `nim check` of `simulation/shoulder.nim`
+    took 1.48 s to 1.89 s, and written out it took 0.96 s to 1.37 s. That is two series of three
+    pairs, with Nim 2.4.0, on four cores of a 2.1 GHz Xeon, on 2026-12-10. The named form was slower
+    in each pair. Cost: those crossings are written by hand, apart from the named ones.
+  - The rig viewer (`design/rig_view.nim`) reads the angles of `design/rig.json` as plain numbers,
+    and writes them in degrees by hand. Cost: an angle of the viewer can reach a slot of metres, and
+    no check stops it.
+  - The second reading of `suites/test_shoulder.nim` works in plain floats, so that it reads the
+    edge apart from the types of the module. Cost: it converts degrees and radians by hand.
+  - `vector.linkedBy` sums four arcsines into a solid angle as plain floats, since the sum never
+    leaves the routine. Cost: an angle there can reach a slot of metres, and no check stops it.
+- IV.2: some lengths of the simulation stay plain `float` (Metres of the simulation):
+  - A `Vector` holds three plain floats, for a point or a direction. So `distance`, `norm`,
+    `closest`, `axisNear` and `axisGap` of `vector` give plain numbers. The point of a body in plan
+    (`body.Stance.centre`) is plain too. Each coordinate of a point would take the type, so each
+    formula of `vector` would cross a conversion. Cost: a length that a vector gives can reach a
+    slot of another unit before a caller converts it, and no check stops it.
+  - The distance apart and the four depths of a grip are coordinates of a plan (`plan.Plan`), and
+    stay plain as each coordinate does. So do the bounds of `plan.initBounds`. A length takes
+    `Metres` where it leaves the plan (`plan.placeArm`, `plan.placings`, `rigid.steer`,
+    `walk.follow`, `walk.builtFor`, `walk.standMoment`, `walk.plannedStill`, `walk.replayedWay`).
+    Cost: as for an angle of a plan.
+  - A square of a length is no length. So the planner squares each length of its cost as a plain
+    float (`plan.leaps`, `plan.cramped`, `plan.violation`, and the reach of `plan.gap`). So does
+    `rigid.elbowDown` with its bounds. The law of cosines of `limb.initCircle` and the inertia of
+    `rigid.inertiaUpper` read their lengths as plain floats too. Cost: a length there can reach a
+    slot of another unit inside the routine, and no check stops it.
+  - A force is no length, so the lift of a shoulder in `rigid` scales a plain offset.
+    `contact.partGap` gives its bounds to `vector.axisNear` as plain floats, as a `Vector` takes
+    them. Cost: as for a square of a length.
+  - The scale of the zero test of a length (`vector.SCALE_BODY`) stays plain, and so do the bounds
+    of vector arithmetic (`LENGTH_LEAST`, `DENOMINATOR_PARALLEL`, `FACE_LEAST`, `read.ON_LINE`).
+    Each bounds a number that a `Vector` gives. Cost: as for a `Vector`.
+  - `read.lyingOn` compares a coordinate of a join with a bound of 0.01 m, as plain floats, since
+    the coordinate is plain.
+  - The drawing keeps its own lengths. `design/rig.nim` writes each length of the rig recording as a
+    plain figure, and the rig viewer reads them so. The laws that read that recording, or a
+    distance that they work out from points, keep their bounds plain, as `test_rigid.LEAP` does.
+    Cost: a length of the recording can reach a slot of an angle, and no check stops it.
 - IV.2: the halves at which the report reads each sweep (`readings.HALVES`) are plain `int`, where
   a count of halves is `HalfTurns`. Cost: a count of quarters in that list reads twice as far, and
   no check stops it.
@@ -3406,9 +3476,13 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - STYLE.md §4: the `=~` of an angle takes a floor of 360, where §4 gives a floor of 1. A bearing is
   taken modulo the round, so the round is the scale that a zero test of an angle tests (Article
   IV.5). Cost: two angles within 3.6e-7 degrees of each other near nought compare equal at 9 places.
-- VII.1: emitted code is read for `closest` alone (The simulation takes the same tolerance, but at
-  four guards). The binding shapes of the Explorer and the viewer are unread. Cost: a copy in a hot
-  path may hide there.
+- VII.1: emitted code is read for `closest` (The simulation takes the same tolerance, but at four
+  guards). It is read for one unwrap of `unit` too (Metres of the simulation). The binding shapes
+  of the Explorer and the viewer are unread. Cost: a copy in a hot path may hide there.
+- IV.4: a distance apart of nought asks for the distance that a couple stands at
+  (`walk.isHoldingAt`, `walk.swept`, `verdicts.sweepReading`), where IV.4 asks for an `Option`. Two
+  bodies stand no closer than chest to chest, so no caller asks for a walk at nought. Cost: a
+  computed distance of nought reads as that ask, and no check stops it.
 
 ## Form of the source
 
@@ -3700,16 +3774,16 @@ turn that a card asks, and the twist that the engine winds (`rigid.wound`, `rigi
 count of turns in a slot of metres or radians fails at build time, and so does exact `==` on two of
 them.
 
-`rigid.wound` and `rigid.awayFrom` each read the twist from radians once, in their own bodies.
-`asks.asked` makes a wind of the page into the turn that the simulation is asked, and changes its
-sign alone. The engine takes a spin in radians, so `rigid.turn` reads the wind there.
+`rigid.wound` and `rigid.awayFrom` each read the twist as turns once, in their own bodies, through
+`toTurns`. `asks.asked` makes a wind of the page into the turn that the simulation is asked, and
+changes its sign alone. The engine takes a spin in radians, so `rigid.turn` reads the wind there,
+through `toRadians` (Radians of the simulation).
 
 Each operation that the simulation uses is granted, with its reason in its doc. `+=` steps a walk
-on, and division by a number halves a stride. `min` and `max` bound a stride and a carry, and
-`radians` faces a body. `min` and `max` borrow the forms of `float`, since the generic forms of
-`system` read a NaN otherwise.
+on, and division by a number halves a stride. `min` and `max` bound a stride and a carry. `min`
+and `max` borrow the forms of `float`, since the generic forms of `system` read a NaN otherwise.
 
-Each sum keeps the value that it had as a float, to the last bit. `radians` reads a wind as
+Each sum keeps the value that it had as a float, to the last bit. `toRadians` reads a wind as
 `2.0 * PI * wind`, and `body.turned`, `rigid.turn` and `rigid.turnStepping` read a wind through it.
 A product with 2.0 is exact. So each order of the three factors rounds their product once, and gives
 the same bits.
@@ -3753,6 +3827,212 @@ fails at build time. So do the fractions by which hands rise (`rigid.risen`, `ri
 Cost: a wind written in a message or a recording takes a conversion, as `float(way.at)` does.
 `answers.nim` writes a count of turns to JSON through a `%` of its own. Cost: a law that compared
 two whole readings compares their parts, since `==` on a wind is refused (`suites/test_words.nim`).
+
+## Radians of the simulation
+
+**An angle of the simulation is `Radians` (Articles IV.2 and IV.5).** `Radians` holds each angle
+that `simulation/` turns by. That is the facing of a body (`body.Stance.facing`), and each end, ease
+and rest of a joint (`rig.Range`). It is also each reading of a joint (`limb.Joints`, `rigid.Pose`,
+`seen.Ache`). The meridian and the edge of the shoulder are angles too (`shoulder.Polar`,
+`shoulder.Edge`, `shoulder.Outside`), and so is the margin of a plan (`plan.Style.margin`). So an
+angle in a slot of degrees, turns or metres fails at build time, and so does exact `==` on two
+angles.
+
+Its `=~` takes the whole round, 2π, as its floor, as the `=~` of `Degrees` takes 360. A facing is
+taken modulo the round, so the round is the scale of an angle. Verified by `suites/test_route.nim`,
+which holds each refusal. It also holds each compare at half and at twice the tolerance off its
+bound.
+
+Each operation that the simulation uses is granted, with its reason in its doc. An angle adds to an
+angle, and a plain number scales it. A ratio of two angles is a plain number, as the strain of a
+joint is. `mod` and `floorMod` fold an angle into one round, and `sin` and `cos` take an angle
+alone.
+
+Cost: an angle written in a message takes a conversion, as `float(toDegrees(angle))` does. Cost: a
+law that compares two readings at a floor of one radian takes them as plain floats.
+`suites/test_limb.nim` and `suites/test_shoulder.nim` do so, since the floor of a whole round would
+loosen those laws.
+
+**The tables give degrees, and each crossing has a name.** The ranges of the rig and the figures of
+the shoulder are `Degrees` (`rig.HUMAN`, `shoulder.POLE`, `shoulder.SPAN_ADULTS`). `toRadians` reads
+degrees or a wind as an angle, and `toDegrees` and `toTurns` read an angle out.
+`verdicts.toDegreesWhole` writes each end of a joint for the report.
+
+The engine takes radians of single precision through `rigid.asEngine`, and gives them through
+`rigid.asWorld`. These are the two doors of a vector too. Each angle crosses through them, and so
+does each angle of a plan (`rigid.steer`, `rigid.poseVector`). So no plain float of the engine
+reaches a slot of an angle. A torque reads its angle as `float(angle)`, since a torque is newton
+metres and not an angle.
+
+**Each crossing keeps the arithmetic that the simulation had as plain float, to the last bit.**
+`toRadians` reads degrees as `x * PI / 180.0`, and a wind as `2.0 * PI * wind`. Verified by
+`suites/test_route.nim`, which holds each crossing to its arithmetic at each whole degree from -720
+to 720, and at `SAMPLES_WIND` seeded winds.
+
+Rejected: `degToRad`, which rounds `x * (PI / 180.0)`. At 6 degrees the two differ in the last bit,
+and each style of the planner keeps a margin of 6 degrees (`walk.STYLES`). The planner is chaotic,
+so that bit is expected to move its path, unmeasured. Cost: the drawing reads degrees through
+`degToRad` (`radians`), so one angle in degrees can cross to two radians one bit apart, one for each
+side.
+
+Each other sum keeps its operations, but for two forms that give the same bits. Those are a product
+with its two factors swapped, and a half taken as a product with 0.5 (`shoulder.edgeTraced`,
+`shoulder.knotsTraced`). Verified by the record of this tree, for each path that the record runs,
+on 2026-12-10. It wrote each recording as `935d227cb` holds it, but the stamps.
+
+Two exact compares of angles stay, and each says why beside it. `rigid.isLeavingCrown` takes the
+tie of a sign as leaving. Near nought, either answer is expected to hold the hands alike, from a
+reading of `over`, `height` and the pull, unmeasured. `design/floors.nim` finds the style that a
+plan went by, which the planner copies from `walk.STYLES` to the last bit.
+
+Some angles stay plain `float`, each with its reason and its cost (Rules deferred).
+
+## Metres of the simulation
+
+**A length of the simulation is `Metres` (Articles IV.2 and IV.5).** `Metres` holds each length
+that `simulation/` keeps. That is each length of the rig (`rig.Rig`), and each gap, radius and
+band of a body (`contact.Touch`, `contact.PartShape`). It is also each radius of a capsule
+(`rigid.Shape`, `plan.Capsule`, `walk.Capsule`) and each depth of a grip (`rigid.Couple.depth`). The
+distance that a couple stand apart is a length (`walk.Walk.apart`, `answers.Way.apart`). So is each
+bound of a style of the planner (`plan.Style.leap`, `room` and `clearance`).
+
+So a length in a slot of an angle or a wind fails at build time, and so does exact `==` on two
+lengths. Its `=~` takes a floor of one metre, as the `=~` of a plain float does (STYLE.md §4).
+Verified by `suites/test_route.nim`, which holds each refusal. It also holds each compare at half
+and at twice the tolerance off its bound.
+
+Each operation that the simulation uses is granted, with its reason in its doc. A length adds to a
+length, and a plain number scales it from the left. A ratio of two lengths is a plain number, as
+the freedom of a grip is. `min`, `max` and `abs` borrow the forms of `float`. Rejected: a second
+overload of `*` that takes the length first. Cost: a product that reads the length first takes the
+number first, as `rig.halfDepth` does, and a swap of two factors gives the same bits.
+
+**A length crosses the engine at two doors.** The engine takes metres of single precision through
+`rigid.asEngine`, and gives them through `rigid.asWorldLength`, beside the doors of an angle. The
+second door has a name of its own, since Nim picks an overload by its argument, and not
+by its result. Each scalar length crosses through them, literals and the depths of a plan
+included. A point in the own frame of a link crosses as three plain coordinates, since a `Vector`
+stays plain. The ends of each capsule of a hand cross so (`rigid.handCapsules`,
+`rigid.relaxedCapsules`).
+
+Verified by `test_rigid.nim`, which holds the two doors to one rounding to single precision, at
+`SAMPLES_DOOR` seeded lengths. It also holds that a plain number takes no door to the engine.
+
+**A length read from a vector becomes `Metres` where it leaves into a slot of a length.** A
+`Vector` stays three plain floats (Rules deferred). So `distance`, `norm` and the gap of `closest`
+give plain numbers, and a caller converts each where it keeps a length, as `plan.gap` does. A
+direction times a length (`*` of `vector`) lays the direction out to that length, as each joint of
+an arm lies along its link.
+
+**Each operation keeps the arithmetic that the simulation had as plain float, to the last bit.**
+Each operation is the operation of `float`, through a borrow or a conversion. Verified by
+`suites/test_route.nim`, which holds each operation to the arithmetic of `float` at
+`SAMPLES_LENGTH` seeded pairs. Each sum keeps its operations, but for a product with its two
+factors swapped, which gives the same bits. Verified by the record of this tree, for each path that
+the record runs, on 2026-12-10. It wrote each recording as `802988393` holds it, but the stamps.
+
+Exact compares of lengths stay where the last bit is the claim, and each says why beside it:
+
+- `rigid.trunkCapsules` reads a spread of exactly nought as one capsule, since a flatness of one
+  gives that spread.
+- `walk.partners` finds the partner of a capsule, which the same formula builds with its side
+  mirrored.
+- `design/floors.nim` finds the style of a plan, which the planner copies from `walk.STYLES` to the
+  last bit.
+- `test_rigid.nim` holds a kept distance to the grid of `walk.stands`, and a twin to its other twin,
+  to the last bit.
+- `suites/test_route.nim` holds each operation on `Metres` to the arithmetic of `float`, and
+  `suites/test_words.nim` reads a written length again, each to the last bit.
+- `suites/test_limb.nim` reads the gap over the crown as infinity, since nothing there is hit.
+
+`readings.SweepAsk` compares by its key, as `readings.RungAsk` does, and the key spells the
+distance to the last bit. Some lengths stay plain `float`, each with its reason and its cost (Rules
+deferred). Cost: a length written in a message or a recording takes a conversion, as
+`float(way.apart)` does. `answers.nim` writes a length to JSON through a `%` of its own.
+
+**A vector of no length has no direction (Article IV.4).** `vector.unit` gives none under
+`LENGTH_LEAST`, so no caller reads the nought vector as a direction. A caller that guards a length
+first unwraps the direction behind its guard, and a comment beside it names that guard. Each link
+of an arm unwraps on the length that the rig gives it, so a link of no length fails at once. The
+circle of the elbow holds no axis where the wrist meets the shoulder (`limb.Circle.axis`), and
+`limb.posedOn` then hangs the upper arm straight down.
+
+An arm folded back on its upper arm gives no plane either, so `limb.twistShoulder` reads no twist
+there, as where the arm is too straight. It reads the fold where the cross of its links falls under
+`LENGTH_LEAST`. `vector.linkedBy` unwraps each face behind `FACE_LEAST`, and other callers unwrap
+behind `SINE_PARALLEL`. Static checks hold both bounds at `LENGTH_LEAST` or above.
+
+Verified by `suites/test_limb.nim`, which holds `unit` at half and at twice `LENGTH_LEAST`. It also
+holds the circle where the wrist meets the shoulder, and a twist of nought on each arm folded back,
+at `SAMPLES_FOLDED` seeded wrists.
+
+Rejected: a plain `unit` beside a checked one, which keeps the nought vector in reach of each new
+caller. Cost: each caller unwraps an option, on each step of the engine. The C that Nim 2.4.0 emits
+for one unwrap in `rigid.holdSwing`, under `-d:danger`, tests the flag of the option once and
+copies its 24 bytes. It was read by hand in `@m@d@ssimulation@srigid.nim.c` on 2026-12-10. That
+cost in time is unmeasured.
+
+## Closed sets of the simulation
+
+**Each value of the simulation that names one of a few known things holds a closed type.** So a
+wrong value does not compile (Article IV.2), and no landmark is a bare number (Article V.8).
+
+- **Arms of the couple.** Each value that the couple holds for each of its four arms takes
+  `array[Body, array[Arm, T]]`. That is the depth of each grip (`Couple.depth`), each placed arm of
+  a plan (`plan.Placed.arms`), and the eases and margins of the planner. A loop over the arms walks
+  `Body`, then `Arm`, in the order of the old index. So each sum adds its terms in the same order.
+  Rejected: one enum of the four arms, which would name each pair of two axes again (Article V.7).
+- **Layout of the plan.** The plan stays one flat vector of floats (`plan.Plan`), since the solver
+  steps each coordinate alike. Its layout takes names: `INDEX_APART`, `INDEX_SIDEWAYS`,
+  `WAIST_FIRST`, `ARM_FIRST`, `DEPTH_FIRST` and `SIZE`. Each one after `INDEX_APART` is derived
+  from the one before it and the enums.
+  `FreedomArm` names the nine freedoms of one arm.
+- **Places in the plan.** `indexWaist`, `indexArm` and `indexDepth` locate each place. The private
+  `rigid.order` is the one place where the plan turns an arm into a number. Cost: a change of the
+  layout must also check `plan.indexCapsule`, which lays out the capsules in that order.
+- **Parts of an arm.** `PartArm` names the six capsules of an arm, and `PartHand` the three of the
+  hand, thumb's first. The thumb's capsule lies at the negative y of its link on either arm, in
+  every pose. The planner turns the palm by the side of the arm, which gives it (`plan.placeArm`).
+  That follows from the code, and the rule of the palm in the model is assumed. `plan.LinkArm`
+  names the four links that the planner turns, and the last one is `Palm`, as `Limb` and `Mark`
+  name it.
+- **Capsules of a hand in the engine.** Each shape of the engine names its capsule of the hand
+  (`rigid.Shape.part`), and none where it is no hand's. So no reader counts the shapes of a hand in
+  their order. `test_plan.nim` holds the three parts of each palm, so a fourth shape of one hand
+  fails it.
+- **Hand of a shape.** `plan.hand` gives the body and the arm of a shape of a limb, and none for a
+  shape of a trunk or a face.
+- **Joint of the worst strain.** `Strain.at` holds a `Joint`, a variant of `KindJoint`: a freedom
+  of an arm (`Dof`), a swing of a girdle (`Collar`), or the waist. Each kind of an arm holds its
+  arm, so the waist holds none, and no joint of an arm lacks one. Rejected: one flat enum of the
+  eight joints, which would name each `Dof` and each `Collar` again (Article II.1).
+- **Kind of a body of the engine.** `engine.KindBody` binds `b3BodyType` with the size of a `cint`.
+  The binding emits C `_Static_assert` lines (`CHECKS_KIND_BODY`). They hold the size, the count
+  and each value to the header at the pin of the engine. Only the C compiler reads those values
+  (Article II.9). Each build that binds the engine compiles them, as the tests and the record do,
+  and `nim check` never does.
+- **Check of the kind.** Verified by hand on 2026-12-11, with a copy of the header whose values
+  moved to 1, 2 and 3. The C compile, by gcc 13.3.0, stopped with "expected `b3_staticBody` to be
+  `0`". No test holds that case.
+- **Other arm.** `body.armOther` gives the arm that a mirror makes of another, in one place.
+- **What stays a number.** The plan finds the trunk and the face of a body by arithmetic over its
+  capsules (`plan.nim`, `ord(who) * trunk + t`). The two ends of a connection, the two bounds of a
+  pair in `Bounds`, and the two trunk capsules of a recording keep an index. They are not arms.
+  `design/rig_view.nim` and `design/twins.nim` read the arms of the recordings as numbers. They are
+  outside the simulation, and the design list of #1068 covers that folder.
+- **Keys of kept readings.** `readings.key` writes the body, the band and the arms of an ask as
+  numbers. Each reading of `simulation/verdicts.json` is kept under that key. Names there would
+  change every key, so the file would no longer equal its copy before the change. Then the record
+  could not show by that comparison that each reading stands. Inside a reading, `std/jsonutils`
+  writes each body and arm as its number too, and `jsonTo` reads it back as its type.
+- **Terms of a sum.** The six eases and the four margins of an arm (`plan.easesArm`,
+  `plan.marginsArm`) and the three partings of `rigid.partedAt` are arrays of numbers. Code only
+  adds them or takes their greatest, and no code reads one by its place.
+
+Verified by the record: each of the five recordings equals its copy at `802988393`, once each line
+that holds `"stamp"` is dropped. So the closed types keep each figure of the simulation bit for
+bit. Their cost in time is unmeasured. The C that Nim 2.4.0 emits for the plan form of `turnVector`
+is inline in each caller and writes each element once. It was read by hand on 2026-12-11.
 
 ## Toolchain
 
@@ -3823,9 +4103,9 @@ the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cram
   distances, 0.66 m. At 39 others a joined hand leaves its band, and at 9 the arms of one dancer
   cross above the elbow. At 0.48 m an upper arm lies past the edge. Measured 2026-10-11 by a probe
   outside the tree. Before the edge of the shoulder, it held from 2 of 50, 0.82 and 0.84 m.
-- **Every still awaits the confirmation of the Architect against their own body.** They have said
-  that many are wrong, and will say what is wrong with each, card by card on the viewer. The badges
-  read *unconfirmed* until then.
+- **Every still but those of the A cards awaits the confirmation of the Architect against their own
+  body.** They have said that many are wrong, and will say what is wrong with each, card by card on
+  the viewer. The badges read *unconfirmed* until then.
 - **The floor held low and high.** `simulation/verdicts.md` prints each claim of the floor
   there beside the answer of the simulation and what stops it (Against the floor). Where the two
   disagree, the ruling is the Architect's. So is whether a high lock goes a whole turn, and what

@@ -1,6 +1,6 @@
 ## Replicate Article I.6 and STYLE.md §5 on sibling markers, as `markers.nim` reads them, with
-##   three answers of rule 7 of #443: suite needs no marker (Q1), marker stands only where its own
-##   module never uses symbol (Q2), and import into other project is not read (Q3).
+##     three answers of rule 7 of #443: suite needs no marker (Q1), marker stands only where its own
+##     module never uses symbol (Q2), and import into other project is not read (Q3).
 ##   Semantic pass is real in one test: `nimsuggest` beside compiler building this suite.
 
 {.experimental: "strictFuncs".}
@@ -37,14 +37,14 @@ when isMainModule:
   proc main() = discard
 """
     ## Replicate shapes of `pga/algebra.nim` of PGA library at `3d9696e`: marks of its author on
-    ##   lines 7, 10 and 12, type with trailing doc, and private symbol under `when`.
+    ##     lines 7, 10 and 12, type with trailing doc, and private symbol under `when`.
   OPERATORS = "import std/[macros, math, options]\n\n" &
     "import ./[algebra {.all.}, cayleys {.all.}, emitters, multivectors]\n"
     ## Quote imports of `pga/operators.nim:10` of PGA library at `3d9696e`; `algebra {.all.}`
-    ##   reaches nothing there (rule 7 of #443).
+    ##     reaches nothing there (rule 7 of #443).
   SUITES = "import ../pga\nimport ../pga/[algebra {.all.}, multivectors {.all.}, operators]\n"
     ## Quote imports of `tests/suites.nim:11` of PGA library at `3d9696e`; `multivectors {.all.}`
-    ##   reaches nothing there (rule 7 of #443).
+    ##     reaches nothing there (rule 7 of #443).
   ROOT_FIXTURE = "/r"  ## Locate root of package answers of hand name.
 
 
@@ -92,7 +92,7 @@ suite "Style §5":
 
   test "private symbol sibling reaches, and its own module never uses, takes marker (Q2)":
     # Domain: each case of Q2; symbol its own module uses takes none, as nine of
-    #   `pga/algebra.nim` at `3d9696e` do, `countSetBits` among them (used at line 346).
+    #     `pga/algebra.nim` at `3d9696e` do, `countSetBits` among them (used at line 346).
     let
       uses = ALGEBRA.reached("countSetBits", @["cayleys.nim"])
       found = checkMarkers("pga/algebra.nim", ALGEBRA, uses)
@@ -177,7 +177,7 @@ suite "Style §5":
 
   test "`{.all.}` reaching no private symbol goes, as in PGA library at `3d9696e`":
     # Cases: `pga/operators.nim:10` and `tests/suites.nim:11`, 2 lines rule 7 of #443
-    #   changes; suite's `{.all.}` that reaches symbol stays, and needs no marker there (Q1).
+    #     changes; suite's `{.all.}` that reaches symbol stays, and needs no marker there (Q1).
     var operators, suites: Uses
     operators.imports[(3, 10)] = false
     operators.imports[(3, 27)] = true
@@ -269,9 +269,9 @@ suite "Style §5":
 
   test "use maps to file of package by its path below root, whatever form root takes":
     # Case of CI on Windows: root of `createTempDir` reads `\` there and answers name files with
-    #   `/`, so no use matched prefix of root; ancestor of root can read in short form too.
+    #     `/`, so no use matched prefix of root; ancestor of root can read in short form too.
     #   Domain: root as answers name it, short ancestor, root of Windows, separator at end, and
-    #   file outside package that ends as file of package does.
+    #       file outside package that ends as file of package does.
     let files = @[("a.nim", "func helper(x: int): int = x + 1\n"),
                   ("b.nim", "import ./a {.all.}\n\necho helper(1)\n")]
     func answered(root, used: string): seq[(string, Answer)] =

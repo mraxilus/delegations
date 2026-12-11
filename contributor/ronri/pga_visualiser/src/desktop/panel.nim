@@ -270,6 +270,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Headless run has no pointer to press `☰` with, exactly as it has none for help's tabs.
       ##     See `main.--drive-menu`.
     is_menu_top_open*: bool  ## Tell whether top menu showed last frame, for Escape to shed.
+    is_list_ink_forced*: bool  ## Tell whether to open edit's colour list with no click.
+      ##   For scripted run, as `is_menu_top_forced` opens top menu; see `main.driveEscape`.
     is_menu_top_shut*: bool  ## Tell whether to close top menu at its next draw, as Escape asks.
     count_demo_offered*: int  ## Count sizes menu's demo group offered, last time it was drawn.
       ##   Zero until menu has been opened once.
@@ -504,6 +506,7 @@ proc layoutSessionFields(panel: var Panel, is_pending: bool) =
   #   `tessellate.COUNT_INK_CATEGORICAL`.
   var index_categorical = cint(categoricalIndex(Ink(panel.session.get.index_ink)))
   fieldLabel(wordingText(NameRowInk))
+  if panel.is_list_ink_forced: gui.openCombo("##colour")
   if gui.combo(
     "##colour",
     addr index_categorical,

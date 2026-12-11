@@ -54,6 +54,9 @@
 
 import std/math
 
+from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, `<=`, max, Metres, min,
+  Radians, toRadians
+
 
 type
   Part* {.pure.} = enum  ## Define three cylinders body is made of, floor upward.
@@ -78,42 +81,41 @@ type
     Up  ## Mark girdle swung about trunk's fore: elevation positive, depression negative.
 
   Range* = object  ## Define how far one freedom goes, and where it starts to strain.
-    lower*, upper*: float  ## Hold ends, radians.  Past either is refused.
-    ease_lower*, ease_upper*: float  ## Measure how far short of each end strain begins;
-                        ##   nought where end is stop that can be leant on.
-    neutral*: float  ## Locate where joint rests; elbow's is where `rigid` springs held arm's elbow.
+    lower*, upper*: Radians  ## Hold ends.  Past either is refused.
+    ease_lower*, ease_upper*: Radians
+      ## Measure how far short of each end strain begins.
+      ##   Nought where end is stop that can be leant on.
+    neutral*: Radians
+      ## Locate where joint rests; elbow's is where `rigid` springs held arm's elbow.
 
   Rig* = object  ## Define tape's numbers, and joints' ranges.
-    round*: array[Part, float]  ## Hold circumferences, metres.
+    round*: array[Part, Metres]  ## Hold circumferences.
     flat*: array[Part, float]  ## Hold depth over breadth of section: one is
                                ##   round; chest is about three quarters.
-    top*: array[Part, float]  ## Hold height each part stops at.
+    top*: array[Part, Metres]  ## Hold height each part stops at.
                                ##   Torso stops under shoulder joints by slope of shoulders, so
                                ##     raised arm clears it.
-    hip*: float  ## Locate where torso starts.
-    shoulder_out*: float  ## Measure each shoulder joint from axis, sideways.
-    shoulder_up*: float  ## Measure its height.
-    upper*, fore*, hand*: float  ## Measure shoulder to elbow, elbow to wrist, wrist to fingertip.
-    palm*: float  ## Measure wrist to knuckles.
-    carry*: float  ## Measure wrist to where hand is carried, which band is asked of.
-    relaxed*: float
+    hip*: Metres  ## Locate where torso starts.
+    shoulder_out*: Metres  ## Measure each shoulder joint from axis, sideways.
+    shoulder_up*: Metres  ## Measure its height.
+    upper*, fore*, hand*: Metres  ## Measure shoulder to elbow, elbow to wrist, wrist to fingertip.
+    palm*: Metres  ## Measure wrist to knuckles.
+    carry*: Metres  ## Measure wrist to where hand is carried, which band is asked of.
+    relaxed*: Metres
       ## Measure wrist to fingertip of free hand, hanging relaxed with fingers half curled.
-    curled*: float  ## Measure how far that fingertip lies off hand's own line toward palm, radians.
-    hand_round*: float  ## Measure hand's girth round knuckles, thumb left out.
-    hand_broad*: float  ## Measure hand's breadth across knuckles.
-    limb*: float  ## Measure half of arm's thickness.
+    curled*: Radians  ## Measure how far that fingertip lies off hand's own line toward palm.
+    hand_round*: Metres  ## Measure hand's girth round knuckles, thumb left out.
+    hand_broad*: Metres  ## Measure hand's breadth across knuckles.
+    limb*: Metres  ## Measure half of arm's thickness.
     range*: array[Dof, Range]
     waist*: Range  ## Bound thoracic rotation: shoulders yawing on hips.
     collar*: array[Collar, Range]  ## Bound girdle's two swings about where collarbone
                                ##   meets breastbone, each with its ease.
-    band*: array[Band, tuple[lower, upper: float]]  ## Bound hand heights offered per band.
+    band*: array[Band, tuple[lower, upper: Metres]]  ## Bound hand heights offered per band.
 
-
-func toRadians(degrees: float): float = degrees * PI / 180.0
-  ## Convert degrees to radians.
 
 const
-  ACROSS_UPPER = toRadians(130)
+  ACROSS_UPPER = toRadians(130'deg)
     ## Bound adduction at clinical *horizontal* adduction, not hanging arm's.
     ##   Forty five is how far arm goes across with arm hanging, and what stops it there is belly;
     ##     raised, arm passes in front of chest to about hundred and thirty, and what stops it then
@@ -124,7 +126,7 @@ const
     ##   Measured: every chain jammed on old cap with arm raised.  Freed, chains
     ##     go from 18 to 47 of 56 questions and Reference from 193 to 223 of 231,
     ##     with nothing lost; every law holds, and mirror law was corrected on way.
-  WRIST_UPPER = toRadians(60)
+  WRIST_UPPER = toRadians(60'deg)
     ## Bound cone under clinical flexion and extension, which are seventy to eighty.
     ##   Widened to seventy five and measured: chains carry 47 of 56 questions
     ##     either way, gaining one manner and losing another, so it is not what
@@ -132,77 +134,87 @@ const
 
 
 const HUMAN* = Rig(
-  round: [0.95, 0.37, 0.56],
+  round: [Metres(0.95), Metres(0.37), Metres(0.56)],
   flat: [0.75, 1.0, 1.0],
-  top: [1.36, 1.50, 1.69],
-  hip: 0.80,
-  shoulder_out: 0.18,
-  shoulder_up: 1.40,
-  upper: 0.31,
-  fore: 0.25,
-  hand: 0.19,
-  palm: 0.11,
-  carry: 0.08,
-  relaxed: 0.15,
-  curled: toRadians(30),
-  hand_round: 0.20,
-  hand_broad: 0.083,
-  limb: 0.045,
+  top: [Metres(1.36), Metres(1.50), Metres(1.69)],
+  hip: Metres(0.80),
+  shoulder_out: Metres(0.18),
+  shoulder_up: Metres(1.40),
+  upper: Metres(0.31),
+  fore: Metres(0.25),
+  hand: Metres(0.19),
+  palm: Metres(0.11),
+  carry: Metres(0.08),
+  relaxed: Metres(0.15),
+  curled: toRadians(30'deg),
+  hand_round: Metres(0.20),
+  hand_broad: Metres(0.083),
+  limb: Metres(0.045),
   range: [
     Range(
-      lower: toRadians(-90),
-      upper: toRadians(45),
-      ease_lower: 0.0,
-      ease_upper: toRadians(20),
-      neutral: 0.0,
+      lower: toRadians(-90'deg),
+      upper: toRadians(45'deg),
+      ease_lower: Radians(0.0),
+      ease_upper: toRadians(20'deg),
+      neutral: Radians(0.0),
     ),
     Range(
-      lower: toRadians(-90),
+      lower: toRadians(-90'deg),
       upper: ACROSS_UPPER,
-      ease_lower: 0.0,
-      ease_upper: toRadians(20),
-      neutral: 0.0,
+      ease_lower: Radians(0.0),
+      ease_upper: toRadians(20'deg),
+      neutral: Radians(0.0),
     ),
     Range(
-      lower: toRadians(-90),
-      upper: toRadians(105),
-      ease_lower: toRadians(25),
-      ease_upper: toRadians(25),
-      neutral: 0.0,
+      lower: toRadians(-90'deg),
+      upper: toRadians(105'deg),
+      ease_lower: toRadians(25'deg),
+      ease_upper: toRadians(25'deg),
+      neutral: Radians(0.0),
     ),
     Range(
-      lower: 0.0,
-      upper: toRadians(140),
-      ease_lower: 0.0,
-      ease_upper: toRadians(35),
-      neutral: toRadians(30),
+      lower: Radians(0.0),
+      upper: toRadians(140'deg),
+      ease_lower: Radians(0.0),
+      ease_upper: toRadians(35'deg),
+      neutral: toRadians(30'deg),
     ),
-    Range(lower: 0.0, upper: WRIST_UPPER, ease_lower: 0.0, ease_upper: toRadians(20), neutral: 0.0),
+    Range(
+      lower: Radians(0.0),
+      upper: WRIST_UPPER,
+      ease_lower: Radians(0.0),
+      ease_upper: toRadians(20'deg),
+      neutral: Radians(0.0),
+    ),
   ],
   waist: Range(
-    lower: toRadians(-40),
-    upper: toRadians(40),
-    ease_lower: toRadians(15),
-    ease_upper: toRadians(15),
-    neutral: 0.0,
+    lower: toRadians(-40'deg),
+    upper: toRadians(40'deg),
+    ease_lower: toRadians(15'deg),
+    ease_upper: toRadians(15'deg),
+    neutral: Radians(0.0),
   ),
   collar: [
     Range(
-      lower: toRadians(-25),
-      upper: toRadians(25),
-      ease_lower: toRadians(10),
-      ease_upper: toRadians(10),
-      neutral: 0.0,
+      lower: toRadians(-25'deg),
+      upper: toRadians(25'deg),
+      ease_lower: toRadians(10'deg),
+      ease_upper: toRadians(10'deg),
+      neutral: Radians(0.0),
     ),
     Range(
-      lower: toRadians(-10),
-      upper: toRadians(40),
-      ease_lower: toRadians(5),
-      ease_upper: toRadians(10),
-      neutral: 0.0,
+      lower: toRadians(-10'deg),
+      upper: toRadians(40'deg),
+      ease_lower: toRadians(5'deg),
+      ease_upper: toRadians(10'deg),
+      neutral: Radians(0.0),
     ),
   ],
-  band: [(1.00, 1.35), (1.40, 1.50), (1.735, 2.00)],
+  band: [
+    (Metres(1.00), Metres(1.35)),
+    (Metres(1.40), Metres(1.50)),
+    (Metres(1.735), Metres(2.00)),
+  ],
 )
   ## Describe average adult.
   ##   Crown band starts limb's radius over head so hand carried there clears it by construction.
@@ -218,100 +230,100 @@ const HUMAN* = Rig(
   ##     assumed, as waist's is.
 
 
-func halfBreadth*(rig: Rig, part: Part): float =
+func halfBreadth*(rig: Rig, part: Part): Metres =
   ## Measure side to side, from axis: what tape's round makes ellipse of
   ##   part's flatness (Ramanujan's perimeter, inverted).
   let flatness = rig.flat[part]
   rig.round[part] / (PI * (3.0 * (1.0 + flatness) -
                            sqrt((3.0 + flatness) * (1.0 + 3.0 * flatness))))
 
-func halfDepth*(rig: Rig, part: Part): float =
+func halfDepth*(rig: Rig, part: Part): Metres =
   ## Measure front to back, from axis.
-  halfBreadth(rig, part) * rig.flat[part]
+  rig.flat[part] * halfBreadth(rig, part)
 
-func radius*(rig: Rig, part: Part): float = rig.round[part] / (2.0 * PI)
+func radius*(rig: Rig, part: Part): Metres = rig.round[part] / (2.0 * PI)
   ## Give round as one number: radius of circle of that round.
 
-func bottom*(rig: Rig, part: Part): float =
+func bottom*(rig: Rig, part: Part): Metres =
   ## Find height part starts at: hip, or top of part below.
   case part
   of Part.Torso: rig.hip
   of Part.Neck: rig.top[Part.Torso]
   of Part.Head: rig.top[Part.Neck]
 
-func handThick*(rig: Rig): float = (rig.hand_round - 2.0 * rig.hand_broad) / (PI - 2.0)
+func handThick*(rig: Rig): Metres = (rig.hand_round - 2.0 * rig.hand_broad) / (PI - 2.0)
   ## Derive hand's thickness, from its round and breadth.
   ##   Hand's section is stadium: flat palm and back, round edges.  Its round is two flats
   ##     and one circle of thickness, so tape's 0.20 and 0.083 give 0.030.
 
-func gripAtPalm*(rig: Rig): float = rig.palm / 2.0
+func gripAtPalm*(rig: Rig): Metres = rig.palm / 2.0
   ## Measure how far past wrist hands meet held palm to palm: full handshake holds partner's hand
   ##   across middle of palm.
 
-func gripAtTips*(rig: Rig): float = rig.hand - handThick(rig) / 2.0
+func gripAtTips*(rig: Rig): Metres = rig.hand - handThick(rig) / 2.0
   ## Measure how far past wrist hands meet held by fingertips: hooked fingers hold at hand's end.
 
-func handLong*(rig: Rig, depth: float): float = min(rig.hand, depth + handThick(rig))
+func handLong*(rig: Rig, depth: Metres): Metres = min(rig.hand, depth + handThick(rig))
   ## Measure how far past wrist hand that holds `depth` deep reaches: fingers past join curl round
   ##   partner's hand, about one thickness deep.
   ##   Hand held at fingertips is whole hand.
   ##   Free hand holds nothing, and hangs relaxed instead (`rigid.relaxedCapsules`).
 
-func span*(rig: Rig): float = rig.upper + rig.fore + gripAtTips(rig)
+func span*(rig: Rig): Metres = rig.upper + rig.fore + gripAtTips(rig)
   ## Measure shoulder to join with everything straight and hands held by fingertips: as far as
   ##   hand goes.
 
 const
-  GRIP_CONE_PALM* = toRadians(30)
+  GRIP_CONE_PALM* = toRadians(30'deg)
     ## Set how far two palms held palm to palm tilt off facing each other.  Derived, since no
     ##   study measures it: slip limit of dry palm skin pressed flat, arctan of its friction
     ##   of 0.5 to 0.62 (Derler and Gerhardt 2012; Zhang and Mak 1999), 27 to 32 degrees.
     ##   Each hand presses along its own palm's normal onto partner's palm, so angle between
     ##   palms is angle of that press.
-  GRIP_TWIST_PALM* = toRadians(60)
+  GRIP_TWIST_PALM* = toRadians(60'deg)
     ## Set how far two hands held palm to palm turn off fingers opposed, where they meet: stop,
     ##   and not comfort.  Derived, since no study measures it.  Arms turn hands by their own
     ##   joints, so this is skin alone: finger pad twisted on glass slips whole at 16 to 59
     ##   degrees, mean of each person (du Bois de Dunilac et al. 2023).  Comfort of forearm
     ##   and wrist ends near 30 degrees (Kee and Karwowski 2001; Khan et al. 2009).
 
-func gripFreedom*(rig: Rig, depth: float): tuple[cone, twist: float] =
+func gripFreedom*(rig: Rig, depth: Metres): tuple[cone, twist: Radians] =
   ## Measure how far two joined hands turn against each other, when they meet this far past wrist.
   ##   Palm to palm, hands lock; by fingertips, hooked fingers turn freely.  So straight
   ##     connection holds anywhere from fingertips to full handshake, and connection that
   ##     curls holds at fingertips alone (Architect, issue 375).  Between, freedom grows in
   ##     step with depth.  Assumed: that step.
   let toward = clamp((depth - gripAtPalm(rig)) / (gripAtTips(rig) - gripAtPalm(rig)), 0.0, 1.0)
-  (GRIP_CONE_PALM + toward * (PI - GRIP_CONE_PALM),
-   GRIP_TWIST_PALM + toward * (PI - GRIP_TWIST_PALM))
+  (GRIP_CONE_PALM + toward * (Radians(PI) - GRIP_CONE_PALM),
+   GRIP_TWIST_PALM + toward * (Radians(PI) - GRIP_TWIST_PALM))
 
 
-func touching*(rig: Rig): float = 2.0 * halfDepth(rig, Part.Torso)
+func touching*(rig: Rig): Metres = 2.0 * halfDepth(rig, Part.Torso)
   ## Give closest two bodies stand: chest to chest.
 
-const SLACK* = toRadians(0.5)
+const SLACK* = toRadians(0.5'deg)
   ## Set slack: past stop that has no ease by less than this is at that stop: engine solves
   ##   its limits rather than clamping them, so joint leant on its stop reads hair
   ##   past it.
 
-func strainRange*(range: Range, value: float): float =
+func strainRange*(range: Range, value: Radians): float =
   ## Measure how far into ease before either end `value` sits: nought outside every
   ##   ease, one at end, more past it.
   ##   Stop with no ease costs nothing to lean on, and counts only once value is past it by more
   ##     than `SLACK`, in units of whole range.
   let width = range.upper - range.lower
   var worst = 0.0
-  if range.ease_upper > 0.0:
+  if range.ease_upper > Radians(0.0):
     worst = max(worst, 1.0 - (range.upper - value) / range.ease_upper)
   elif value > range.upper + SLACK:
     worst = max(worst, 1.0 + (value - range.upper) / width)
-  if range.ease_lower > 0.0:
+  if range.ease_lower > Radians(0.0):
     worst = max(worst, 1.0 - (value - range.lower) / range.ease_lower)
   elif value < range.lower - SLACK:
     worst = max(worst, 1.0 + (range.lower - value) / width)
   max(0.0, worst)
 
-func margin*(range: Range, value: float): float =
+func margin*(range: Range, value: Radians): float =
   ## Measure how far `value` is inside range, in units of ease at nearer
   ##   end: one and more is comfortable, nought is edge, negative is past it.
   ##   End with no ease is stop that costs nothing to lean on, so
@@ -320,18 +332,18 @@ func margin*(range: Range, value: float): float =
   let
     from_lower = value - range.lower
     from_upper = range.upper - value
-    unit_lower = if range.ease_lower > 0.0: range.ease_lower else: range.ease_upper
-    unit_upper = if range.ease_upper > 0.0: range.ease_upper else: range.ease_lower
+    unit_lower = if range.ease_lower > Radians(0.0): range.ease_lower else: range.ease_upper
+    unit_upper = if range.ease_upper > Radians(0.0): range.ease_upper else: range.ease_lower
   var
-    margin_lower = if range.ease_lower > 0.0: from_lower / unit_lower
-          elif from_lower < 0.0: from_lower / unit_lower
+    margin_lower = if range.ease_lower > Radians(0.0): from_lower / unit_lower
+          elif from_lower < Radians(0.0): from_lower / unit_lower
           else: Inf
-    margin_upper = if range.ease_upper > 0.0: from_upper / unit_upper
-          elif from_upper < 0.0: from_upper / unit_upper
+    margin_upper = if range.ease_upper > Radians(0.0): from_upper / unit_upper
+          elif from_upper < Radians(0.0): from_upper / unit_upper
           else: Inf
   min(margin_lower, margin_upper)
 
-func eased*(range: Range, value: float): float =
+func eased*(range: Range, value: Radians): float =
   ## Measure distance from joint's neutral, as fraction of way to
   ##   farther end: smooth cost `limb.comfort` sums, which nothing calls.
   let width = max(range.upper - range.neutral, range.neutral - range.lower)

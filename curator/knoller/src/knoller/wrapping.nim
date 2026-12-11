@@ -1,65 +1,65 @@
 ## Enforce how Nim lists separate and wrap (Article X.3, STYLE.md §5), and fix it (`koch fix`).
 ##   Parameters: `,` between groups while every type appears once; where one group holds several
-##     names of one type (`a, b: X`), `;` between every group, trailing one included. Holds on one
-##     line and across several, in routine, routine type and lambda.
+##       names of one type (`a, b: X`), `;` between every group, trailing one included. Holds on one
+##       line and across several, in routine, routine type and lambda.
 ##   Tuple type: `,` between fields (STYLE.md §5); `tuple[a, b: int, c: X]` and `;` form parse
-##     alike, so rewrite moves no reading; comment after field stays.
+##       alike, so rewrite moves no reading; comment after field stays.
 ##   Signature: one fitting `LINE_MAX` stands on one line, and wrapped one that would fit is
-##     joined. Otherwise parameters take one line of their own, indented one level, where that
-##     line fits (X.3); else each group takes own line, separator after each but last. Either
-##     way `)` opens closing line with return type and pragmas.
+##       joined. Otherwise parameters take one line of their own, indented one level, where that
+##       line fits (X.3); else each group takes own line, separator after each but last. Either
+##       way `)` opens closing line with return type and pragmas.
 ##   Call: one fitting its line stays, and wrapped one that would fit is joined. Otherwise each
-##     argument takes own line, indented one level, comma after each but last, and `)` opens
-##     line at call's indent. Outermost call crossing `LINE_MAX` splits first; each line it
-##     leaves is read again.
+##       argument takes own line, indented one level, comma after each but last, and `)` opens
+##       line at call's indent. Outermost call crossing `LINE_MAX` splits first; each line it
+##       leaves is read again.
 ##   Operator break: line no call split fits, whose hand gave no line breaks, breaks after
-##     binary operator at its own depth (STYLE.md §5). Lowest precedence breaks first, as lexer
-##     reads it (`precedence.nim`), and each line takes latest such operator that fits. Break
-##     adds no parentheses: Nim refuses line opening with binary operator, and after one parser
-##     reads next line on (`optPar`), so tree stays. `in`, `notin`, `is`, `isnot`, `of` and `as`
-##     never break, nor operator glued on either side. Line holding comment, `;`, block keyword
-##     after its head, or `:` before code other than type of binding, stays.
+##       binary operator at its own depth (STYLE.md §5). Lowest precedence breaks first, as lexer
+##       reads it (`precedence.nim`), and each line takes latest such operator that fits. Break
+##       adds no parentheses: Nim refuses line opening with binary operator, and after one parser
+##       reads next line on (`optPar`), so tree stays. `in`, `notin`, `is`, `isnot`, `of` and `as`
+##       never break, nor operator glued on either side. Line holding comment, `;`, block keyword
+##       after its head, or `:` before code other than type of binding, stays.
 ##   Continuation: each line of expression past its statement line takes `STEP_CONTINUATION`
-##     spaces more than that line, every such line alike (STYLE.md §5). Statement line is line
-##     expression opens on, or, for chain opening on line after `=` of binding or assignment,
-##     line of that `=`, so chain takes step too, first line included; other value there keeps
-##     one level. Expression whose first piece opens its own line, after opening bracket or
-##     comma, takes no step: every line takes that line's indent (`isOwnLine`), so bracket
-##     and argument read flat. Call and signature keep their one level. Fixer re-indents hand's
-##     lines too; run of lines whose bracket opens past its line, or holding comment line or
-##     token spanning lines, stays. Operator break follows same rule.
+##       spaces more than that line, every such line alike (STYLE.md §5). Statement line is line
+##       expression opens on, or, for chain opening on line after `=` of binding or assignment,
+##       line of that `=`, so chain takes step too, first line included; other value there keeps
+##       one level. Expression whose first piece opens its own line, after opening bracket or
+##       comma, takes no step: every line takes that line's indent (`isOwnLine`), so bracket
+##       and argument read flat. Call and signature keep their one level. Fixer re-indents hand's
+##       lines too; run of lines whose bracket opens past its line, or holding comment line or
+##       token spanning lines, stays. Operator break follows same rule.
 ##   Block head: where line right above body of `if`, `for`, `of` and other heads, or of routine
-##     signature, stands at body's indent, every continuation line of head moves by one step, so
-##     shallowest takes `STEP_CONTINUATION` past head's first line (`liftsHead`).
+##       signature, stands at body's indent, every continuation line of head moves by one step, so
+##       shallowest takes `STEP_CONTINUATION` past head's first line (`liftsHead`).
 ##   Mark: separator after last item of call or signature spanning lines marks split hand wants
-##     (X.3, `isMarked`), so list keeps one item to line though it fits. Fixer never adds it,
-##     so split it makes joins again where list fits, as after rename that shortens it; nor
-##     inserts it into other list, whose rows hand keeps either way.
+##       (X.3, `isMarked`), so list keeps one item to line though it fits. Fixer never adds it,
+##       so split it makes joins again where list fits, as after rename that shortens it; nor
+##       inserts it into other list, whose rows hand keeps either way.
 ##   Checks and fixers share one reading (`separators`, `isMarked`, `rewritesSignature`,
-##     `rewritesCall`, `shiftsContinuation`), so each rule is written once (Article II.1).
+##       `rewritesCall`, `shiftsContinuation`), so each rule is written once (Article II.1).
 ##
 ##   Left as written, check silent: parameter group without type or default, where `;` ends
-##     group; signature or call holding comment, long string spanning lines, or block (keyword
-##     opening block, `;` list, `do`, `:` ending line, `:` after call outside condition);
-##     signature whose group spans lines; signature fitting one line where body after `=` does
-##     not, since moving body and wrapping are two answers; outermost bracket crossing
-##     `LINE_MAX` that is no call, and argument fitting no line that holds no such call, where
-##     hand wrapped neither and no operator break fits; line break inside call that follows
-##     operand and precedes operand or operator, whose joining could move reading.
+##       group; signature or call holding comment, long string spanning lines, or block (keyword
+##       opening block, `;` list, `do`, `:` ending line, `:` after call outside condition);
+##       signature whose group spans lines; signature fitting one line where body after `=` does
+##       not, since moving body and wrapping are two answers; outermost bracket crossing
+##       `LINE_MAX` that is no call, and argument fitting no line that holds no such call, where
+##       hand wrapped neither and no operator break fits; line break inside call that follows
+##       operand and precedes operand or operator, whose joining could move reading.
 ##   Bracket spanning lines that no call opens, i.e. hand-shaped array, `seq`, set or tuple, is
-##     never reflowed: it moves with its argument, line breaks kept, re-indented. Argument
-##     wrapped by hand that fits no line keeps its line breaks in same way.
+##       never reflowed: it moves with its argument, line breaks kept, re-indented. Argument
+##       wrapped by hand that fits no line keeps its line breaks in same way.
 ##
 ##   Cost: scanner, never parser (`tokens.nim`); construct it cannot read surely stays as written.
 ##   Cost: fixer never writes line width check reports; rewrite that would, stays to hand.
 ##     Continuation fixer is widener (`reports.nim`): off held line it writes rewrite that
-##     widens line past `LINE_MAX`, and call layout wraps line after.
+##         widens line past `LINE_MAX`, and call layout wraps line after.
 ##   Cost: mark reads alike whether hand wants split or writes separator by habit; either way
-##     list keeps its split.
+##       list keeps its split.
 ##   Cost: line broken at operator that later fits stays broken, as hand's break does; call
-##     layout joins only calls.
+##       layout joins only calls.
 ##   Hand-shaped call arguments, such as matrix rows, take one argument to line unless fenced
-##     (`fixes.nim`, X.1): fenced line reads as comment, so call holding it stays as written.
+##       (`fixes.nim`, X.1): fenced line reads as comment, so call holding it stays as written.
 
 {.experimental: "strictFuncs".}
 
@@ -124,8 +124,8 @@ const  #  TODO: Document.
   STEP_INDENT = 2  ## Count spaces one level of wrapping indents (Article X.1).
   STEP_CONTINUATION = 4
     ## Count spaces line continuing expression after operator takes beyond line opening it (STYLE.md
-    ##   §5), so continuation reads apart from block body one level in; none where first piece
-    ##   opens its own line, since bracket or comma before it already sets it apart.
+    ##     §5), so continuation reads apart from block body one level in; none where first piece
+    ##     opens its own line, since bracket or comma before it already sets it apart.
   KEYWORDS_UNBROKEN = ["as", "in", "is", "isnot", "notin", "of"]
     ## List keyword operators no break follows: membership, type test and conversion read as one.
   KEYWORDS_NAMING = ["const", "let", "var"]  ## List keywords whose name's `:` types binding.
@@ -201,7 +201,7 @@ func items(s: Scan, o: int): seq[Item] =
 
 func isMarked(s: Scan, o: int): bool =
   ## Decide whether list bracket `o` opens spans lines with separator after its last item, on
-  ##   line before its closing bracket: mark of split hand wants (X.3), which no fixer writes.
+  ##     line before its closing bracket: mark of split hand wants (X.3), which no fixer writes.
   if not s.isMultiline(o): return false
   let items = s.items(o)
   items.len > 0 and items[^1].separator >= 0 and
@@ -353,7 +353,7 @@ func rewritesSignature(s: Scan): seq[Rewrite] =
     if groups.anyIt(s.tokens[it[0].first].line != s.lasts[it[^1].last]): continue
 
     # Build each layout from head, groups and tail as written; last group takes separator only
-    # where hand marked split, which then stays one group to line (X.3).
+    #     where hand marked split, which then stays one group to line (X.3).
     let
       line = s.lines[line_first]
       closing = s.lines[line_last]
@@ -417,7 +417,7 @@ func fixSignatures*(path, source: string): Fix =
 
 func isCallEligible(s: Scan, o: int): bool =
   ## Decide whether `(` at `o` opens call wrapping reads: no comment, long string spanning lines
-  ##   or block among arguments, and no block argument after it.
+  ##     or block among arguments, and no block argument after it.
   if not s.tokens.isCallOpen(s.partners, o, s.source) or s.partners[o] < o: return false
   let c = s.partners[o]
   for k in o + 1 ..< c:
@@ -438,8 +438,8 @@ func isCallEligible(s: Scan, o: int): bool =
 
 func isFlattenable(s: Scan; a, b: int): bool =
   ## Decide whether tokens `a` to `b` may join on one line: every bracket spanning lines opens
-  ##   call wrapping reads, and each line break follows bracket, comma or operator, or precedes
-  ##   closing bracket, so joining moves no reading.
+  ##     call wrapping reads, and each line break follows bracket, comma or operator, or precedes
+  ##     closing bracket, so joining moves no reading.
   for k in a .. b:
     let t = s.tokens[k]
     if t.kind == KindToken.Comment or s.lasts[k] > t.line: return false
@@ -456,8 +456,8 @@ func isFlattenable(s: Scan; a, b: int): bool =
 
 func flatten(s: Scan; a, b: int): Flat =
   ## Render tokens `a` to `b` on one line: gap inside line kept; line break dropped after
-  ##   opening bracket and before closing one, space elsewhere; trailing comma dropped before
-  ##   closing bracket on later line, which in range `isFlattenable` passes closes call.
+  ##     opening bracket and before closing one, space elsewhere; trailing comma dropped before
+  ##     closing bracket on later line, which in range `isFlattenable` passes closes call.
   var
     runes = 0
     previous = -1
@@ -521,8 +521,8 @@ func isRunClosing(s: Scan; a, b: int): bool =
 
 func isCallWhole(s: Scan; a, b: int): bool =
   ## Decide whether tokens `a` to `b` are one call with its callee chain, named where argument
-  ##   or field names it (`name = f(…)`, `name: f(…)`): no other operator outside brackets but
-  ##   `.`. Argument of other shape has no one split.
+  ##     or field names it (`name = f(…)`, `name: f(…)`): no other operator outside brackets but
+  ##     `.`. Argument of other shape has no one split.
   var k = a
   while k <= b:
     let
@@ -545,8 +545,8 @@ func isContinuing(s: Scan, k: int): bool =
 
 func continued(s: Scan, k: int): int =
   ## Read index of operator line-first token `k` continues, on line right above it, comment
-  ##   after operator aside; `-1` where none, where `k` is comment, or where comment line
-  ##   stands between.
+  ##     after operator aside; `-1` where none, where `k` is comment, or where comment line
+  ##     stands between.
   if k == 0 or not s.isLineFirst(k) or s.tokens[k].kind == KindToken.Comment: return -1
   var j = k - 1
   if s.tokens[j].kind == KindToken.Comment and j > 0 and s.tokens[j].line == s.lasts[j - 1] and
@@ -557,9 +557,9 @@ func continued(s: Scan, k: int): int =
 
 func bindingOpened(s: Scan, k: int): int =
   ## Read line of statement whose `=` ending its line opens value at line-first token `k`:
-  ##   binding of `const`, `let` or `var`, or assignment; `-1` where line before ends otherwise,
-  ##   statement stands inside bracket, as named argument does, `=` stands inside one, or keyword
-  ##   other than section's stands before it, as head of routine, lambda or `type` does.
+  ##     binding of `const`, `let` or `var`, or assignment; `-1` where line before ends otherwise,
+  ##     statement stands inside bracket, as named argument does, `=` stands inside one, or keyword
+  ##     other than section's stands before it, as head of routine, lambda or `type` does.
   if k == 0 or not s.isLineFirst(k) or s.tokens[k].kind == KindToken.Comment: return -1
   var j = k - 1
   if s.tokens[j].kind == KindToken.Comment and j > 0 and s.tokens[j].line == s.lasts[j - 1] and
@@ -568,7 +568,7 @@ func bindingOpened(s: Scan, k: int): int =
   if s.spelling(j) != "=" or s.lasts[j] + 1 != s.tokens[k].line: return -1
 
   # Read statement through `=`: no bracket open around it or left open, no keyword but leading
-  #   section's.
+  #     section's.
   var
     first = j
     depth = 0
@@ -599,9 +599,9 @@ func bindingOpened(s: Scan, k: int): int =
 
 func isOwnLine(s: Scan; a, b: int): bool =
   ## Decide whether expression whose first line holds tokens `a` to `b` opens there with its
-  ##   first piece: plain opening bracket or comma before `a`, comments aside, and among tokens
-  ##   at their depth no delimiter (`=`, `:`, separator, keyword) and no command head, i.e. two
-  ##   operands apart by space with no operator between.
+  ##     first piece: plain opening bracket or comma before `a`, comments aside, and among tokens
+  ##     at their depth no delimiter (`=`, `:`, separator, keyword) and no command head, i.e. two
+  ##     operands apart by space with no operator between.
   var j = a - 1
   while j >= 0 and s.tokens[j].kind == KindToken.Comment: dec j
   if j < 0 or not (s.tokens[j].kind == KindToken.Comma or s.spelling(j) in ["(", "[", "{"]):
@@ -621,12 +621,12 @@ func isOwnLine(s: Scan; a, b: int): bool =
 
 func broken(s: Scan; lead: string; a, b: int; trail: string; indent: int): Option[seq[string]] =
   ## Break tokens `a` to `b`, which stand on one line, after binary operators of lowest
-  ##   precedence at their depth, each line taking latest one that fits, between lead and
-  ##   trail; `none` where line holds what operator break leaves, or piece fits no line.
+  ##     precedence at their depth, each line taking latest one that fits, between lead and
+  ##     trail; `none` where line holds what operator break leaves, or piece fits no line.
   ##   Continuation lines take `STEP_CONTINUATION` beyond indent, or indent itself where line
-  ##     continues expression already, opens value after `=`, or opens with first piece after
-  ##     bracket or comma (`isOwnLine`), so every line of one expression past its statement
-  ##     line aligns, as `shiftsContinuation` reads it.
+  ##       continues expression already, opens value after `=`, or opens with first piece after
+  ##       bracket or comma (`isOwnLine`), so every line of one expression past its statement
+  ##       line aligns, as `shiftsContinuation` reads it.
   if s.tokens[a].line != s.lasts[b]: return none(seq[string])
   for k in a .. b:
     let t = s.tokens[k]
@@ -687,13 +687,13 @@ func fallback(s: Scan; lead: string; a, b: int; trail: string; indent: int): Opt
 
 func isTrailed(s: Scan, o: int): bool =
   ## Decide whether call `(` at `o` carries mark of split hand wants (`isMarked`), so call keeps
-  ##   one argument to line.
+  ##     one argument to line.
   s.isCallEligible(o) and s.isMarked(o)
 
 
 func isHug(s: Scan, o: int): bool =
   ## Decide whether call `(` at `o` holds one argument, call spanning lines that hand hugs: its
-  ##   head glued after `(`, its `)` glued before `)` of `o` on one line, as `f(g(` … `))`.
+  ##     head glued after `(`, its `)` glued before `)` of `o` on one line, as `f(g(` … `))`.
   let items = s.items(o)
   if items.len != 1 or items[0].separator >= 0: return false
   let
@@ -706,8 +706,8 @@ func isHug(s: Scan, o: int): bool =
 
 func linesHand(s: Scan; lead: string; a, b: int; trail: string): Option[seq[string]] =
   ## Keep line breaks hand gave call of tokens `a` to `b`, each line moved as indent of its first
-  ##   moves; `none` where they span one line, hold comment or token spanning lines, hold bracket
-  ##   spanning lines other than one call, or where line would cross `LINE_MAX`.
+  ##     moves; `none` where they span one line, hold comment or token spanning lines, hold bracket
+  ##     spanning lines other than one call, or where line would cross `LINE_MAX`.
   let (line_first, line_last) = (s.tokens[a].line, s.lasts[b])
   if line_first == line_last: return none(seq[string])
   var spanning: seq[int]
@@ -733,20 +733,20 @@ func layout(
   s: Scan; lead: string; a, b: int; trail: string; indent: int; is_argument: bool
 ): Option[Laid] =
   ## Lay out tokens `a` to `b` between lead and trail as X.3 wraps calls; `none` where rule
-  ##   leaves them as written.
+  ##     leaves them as written.
   ##   One line where they fit; else line breaks hand gave call stay, where each line fits and
-  ##     only that call spans lines (`linesHand`); else outermost call crossing `LINE_MAX` splits,
-  ##     one argument to line, each laid out again; else wrapping hand gave stays, re-indented;
-  ##     else line breaks after operator, which split that fits no line falls back on too.
+  ##       only that call spans lines (`linesHand`); else outermost call crossing `LINE_MAX` splits,
+  ##       one argument to line, each laid out again; else wrapping hand gave stays, re-indented;
+  ##       else line breaks after operator, which split that fits no line falls back on too.
   ##   Split writes comma after each argument but last, so it joins again once it fits; after
-  ##     last too where hand marked call. Call spanning lines with comma after its last argument
-  ##     is never joined (`isTrailed`): outermost call spanning lines splits instead, and call
-  ##     hand hugs around it keeps its hug (`isHug`), so `x.add(Y(` … `))` keeps `))`.
+  ##       last too where hand marked call. Call spanning lines with comma after its last argument
+  ##       is never joined (`isTrailed`): outermost call spanning lines splits instead, and call
+  ##       hand hugs around it keeps its hug (`isHug`), so `x.add(Y(` … `))` keeps `))`.
   ##   Argument splits its crossing call only where that call is whole argument; expression
-  ##     holding call has no one split, so its hand wrapping stays, or it breaks after
-  ##     operator, or call is left.
+  ##       holding call has no one split, so its hand wrapping stays, or it breaks after
+  ##       operator, or call is left.
   ##   Bracket spanning lines that no call opens is never joined: outermost call spanning lines
-  ##     splits around it instead.
+  ##       splits around it instead.
   var
     target = -1
     is_trailed = false
@@ -843,7 +843,7 @@ func layout(
 func rewritesCall(s: Scan): seq[Rewrite] =
   ## Lay out each region calls span: line call opens on to line it closes on, or one wide line.
   ##   Region rewritten is passed whole; region kept or left is read again from its next line,
-  ##   so call inside hand-shaped list or inside call left as written is still read.
+  ##       so call inside hand-shaped list or inside call left as written is still read.
   var
     firsts = newSeqWith(s.lines.len, -1)
     line = 0
@@ -878,7 +878,7 @@ func rewritesCall(s: Scan): seq[Rewrite] =
 
 func checkCalls*(path, source: string): seq[Report] =
   ## Report call laid out against X.3 and STYLE.md §5, and line no call split fits that breaks
-  ##   after operator.
+  ##     after operator.
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   let s = source.scan
   for rewrite in s.rewritesCall:
@@ -905,7 +905,7 @@ func checkCalls*(path, source: string): seq[Report] =
 
 func fixCalls*(path, source: string): Fix =
   ## Rewrite each call check reports, and each operator break, pass after pass until none is
-  ##   left.
+  ##     left.
   result.source = source
   for pass in 1 .. PASSES_MAX:
     let rewrites = result.source.scan.rewritesCall
@@ -918,7 +918,7 @@ func fixCalls*(path, source: string): Fix =
 
 func isOpening(s: Scan, k: int): bool =
   ## Decide whether line-first token `k` opens expression: code token before it, comments
-  ##   aside, ends no line on operator.
+  ##     aside, ends no line on operator.
   var j = k - 1
   while j >= 0 and s.tokens[j].kind == KindToken.Comment: dec j
   j < 0 or s.lasts[j] == s.tokens[k].line or not s.isContinuing(j)
@@ -926,17 +926,17 @@ func isOpening(s: Scan, k: int): bool =
 
 func shiftsContinuation(s: Scan, held: Held): seq[Shift] =
   ## Re-indent each line of expression past its statement line to `STEP_CONTINUATION` beyond
-  ##   that line, all alike, one rewrite to each line; expression holding line whose indent
-  ##   would widen held line is left whole, so lines of one expression never part.
+  ##     that line, all alike, one rewrite to each line; expression holding line whose indent
+  ##     would widen held line is left whole, so lines of one expression never part.
   ##   Expression whose first piece opens statement line after bracket or comma (`isOwnLine`)
-  ##     takes no step: every line takes indent of that line.
+  ##       takes no step: every line takes indent of that line.
   ##   Statement line is line expression opens on, or line whose `=` ends it where value opens
-  ##     on next line (`bindingOpened`) and goes on after operator: such chain takes one indent,
-  ##     first line included. Value of other shape there, such as split call, `if` expression or
-  ##     value of one line, keeps one level under its statement, and stays as written.
+  ##       on next line (`bindingOpened`) and goes on after operator: such chain takes one indent,
+  ##       first line included. Value of other shape there, such as split call, `if` expression or
+  ##       value of one line, keeps one level under its statement, and stays as written.
   ##   Run of continuations is read whole, where no token spans lines, each line but last ends
-  ##     at depth first line opens at and closes no bracket opened before it, and last leaves
-  ##     none open. Value is read where no token spans its lines and no comment line stands in it.
+  ##       at depth first line opens at and closes no bracket opened before it, and last leaves
+  ##       none open. Value is read where no token spans its lines and no comment line stands in it.
   var
     firsts = newSeqWith(s.lines.len, -1)  # Line-first token of each line.
     opened: seq[int]  # Brackets open after each token.
@@ -970,7 +970,7 @@ func shiftsContinuation(s: Scan, held: Held): seq[Shift] =
     if not is_read: continue
 
     # Plan indent of each line of run: past statement line, at line first piece opens, or past
-    #   line `=` ends.
+    #     line `=` ends.
     var
       planned: seq[(int, int)]  # Line and its indent.
       step = STEP_CONTINUATION
@@ -1031,13 +1031,13 @@ func shiftsContinuation(s: Scan, held: Held): seq[Shift] =
 
 func liftsHead(s: Scan, held: Held): seq[Lift] =
   ## Re-indent continuation lines of each block head whose line right above its body stands at
-  ##   body's indent, so head reads apart from body (STYLE.md §5). Every such line moves by one
-  ##   step, so shallowest takes `STEP_CONTINUATION` past head's first line and hand's shape of
-  ##   rest stays; head whose line would widen held line is left whole.
+  ##     body's indent, so head reads apart from body (STYLE.md §5). Every such line moves by one
+  ##     step, so shallowest takes `STEP_CONTINUATION` past head's first line and hand's shape of
+  ##     rest stays; head whose line would widen held line is left whole.
   ##   Head opens line with `KEYWORDS_HEAD`, ending on `:`, or `KEYWORDS_SIGNATURE`, ending on
-  ##     `=`, at depth it opens at; each line before ends inside bracket, or on binary operator or
-  ##     comma. Body is next code line, deeper than head. Head holding comment line or token
-  ##     spanning lines stays.
+  ##       `=`, at depth it opens at; each line before ends inside bracket, or on binary operator or
+  ##       comma. Body is next code line, deeper than head. Head holding comment line or token
+  ##       spanning lines stays.
   var firsts = newSeqWith(s.lines.len, -1)  # Line-first token of each line.
   for k in 0 ..< s.tokens.len:
     if s.isLineFirst(k) and firsts[s.tokens[k].line] < 0: firsts[s.tokens[k].line] = k
@@ -1105,8 +1105,8 @@ func liftsHead(s: Scan, held: Held): seq[Lift] =
 
 func checkContinuations*(path, source: string): seq[Report] =
   ## Report line of expression past its statement line at other indent than STYLE.md §5 gives,
-  ##   one whose indent would widen it among them, so finding stays where fixer holds line; and
-  ##   line of block head that continuations leave at body's indent (`liftsHead`).
+  ##     one whose indent would widen it among them, so finding stays where fixer holds line; and
+  ##     line of block head that continuations leave at body's indent (`liftsHead`).
   let
     s = source.scan
     shifts = s.shiftsContinuation(Held())
@@ -1151,7 +1151,7 @@ func checkContinuations*(path, source: string): seq[Report] =
 
 func fixContinuations(path, source: string; held: Held): Fix =
   ## Re-indent each line check reports, but held line its indent would widen: continuations
-  ##   first, then block heads of text they leave, so head reads indent continuation gave it.
+  ##     first, then block heads of text they leave, so head reads indent continuation gave it.
   ##   Each rewrite keeps its line, so held lines keep their numbers between both stages.
   result = applied(path, source, source.scan.shiftsContinuation(held).mapIt(it.rewrite))
   result = result.chain(applied(path, result.source, result.source.scan.liftsHead(held).mapIt(
@@ -1166,8 +1166,8 @@ const STEPS_WRAPPING*: array[4, Step] = [
   widening(fixContinuations),
 ]
   ## List wrapping fixers in order they run. Separators come first, since layouts join groups with
-  ##   separator they read; continuations come after calls, since hand's line breaks that call
-  ##   layout keeps move with their argument, and same round sets their indent.
+  ##     separator they read; continuations come after calls, since hand's line breaks that call
+  ##     layout keeps move with their argument, and same round sets their indent.
 
 
 func fixWrapping*(path, source: string): Fix =

@@ -1,13 +1,13 @@
 ## Replicate chain of `chain.nim` header: every fixer in one order until source settles, checks
-##   of what fixers clear, warning naming what breaks inside each fence, and nimble files whose
-##   copy lock holds.
+##     of what fixers clear, warning naming what breaks inside each fence, and nimble files whose
+##     copy lock holds.
 ##   Fixtures copy those of `curator/audit/tests/suites/test_fixes.nim`, which drives same chain
-##     through `koch fix`; fix to one is finished only when other is checked.
+##       through `koch fix`; fix to one is finished only when other is checked.
 ##   Parser of compiler is stub (`stubs.nim`), answering what chain asks as commit `27763495`
-##     answered, so needless parentheses go as `koch fix` removes them.
+##       answered, so needless parentheses go as `koch fix` removes them.
 ##   Cases of repair that widens its line are lines of tree as they stood before `koch fix` ran:
 ##     `picking.nim`, `gif.nim` and `tools/build.nim` of `rga_visualiser`, `verdicts.nim` of
-##     `dance_ontology` and `test_camera_aim.nim` of `rga_visualiser`.
+##         `dance_ontology` and `test_camera_aim.nim` of `rga_visualiser`.
 
 {.experimental: "strictFuncs".}
 
@@ -76,7 +76,7 @@ const  #  TODO: Document.
       "  if flag: total = offset_x*forward_x + offset_y*forward_y + offset_z*forward_z + " &
       "offset_w*forward_w\n"
     ## Hold two lines spacing widens: first breaks after `+`; second, `:` before code, breaks
-    ##   nowhere.
+    ##     nowhere.
   FILTERS =
       "  tag(\n    \"div\",\n    \"class=\\\"filters\\\"\",\n" &
       "    tag(\"div\", \"class=\\\"question\\\"\", tag(\"span\", \"class=\\\"asks\\\"\", " &
@@ -103,17 +103,17 @@ const  #  TODO: Document.
     "    ## Codepoints Commit Mono maps: both `woff2` subsets and OpenType file of store map " &
     "one set.\n"
     ## Quote value of `assets.nim` of `audit` two spaces in, whose second line is 100 runes, and its
-    ##   doc.
+    ##     doc.
   TWIST =
       "  let\n    (lower, upper) =\n      if arm == Arm.Right:\n" &
       "        (twist_range.lower, twist_range.upper)\n      else:\n" &
       "        (-twist_range.upper, -twist_range.lower)\n"
     ## Hold `if` expression after `=`, one level under its statement, as `rigid.nim` of
-    ##   `dance_ontology` writes it.
+    ##     `dance_ontology` writes it.
   STACKED =
       "  let\n    distance = (|∙ ⊖(m ∧ n)) div (|∙ (⊖m ∧ ⊖n))\n    negated = - -y\n"
     ## Hold prefix operator before operand opening with operator, as line 329 of `suites.nim` of PGA
-    ##   library writes it, and ASCII form; glued, each pair lexes one operator.
+    ##     library writes it, and ASCII form; glued, each pair lexes one operator.
 
 
 func proofsModule(source: string): Proofs =
@@ -186,8 +186,8 @@ suite "Chain":
 
   test "idioms of any Nim code reach script and package, checks and fixers, module's do not":
     # Case held: static pass of `curator/audit` ran idiom checks on `.nim` alone, and chain took
-    #   idiom fixers in module alone (`audit.nim`, `steps`), so script and package read none
-    #   (#557); domain is each dialect, idioms of any Nim code in each, module's in module alone.
+    #     idiom fixers in module alone (`audit.nim`, `steps`), so script and package read none
+    #     (#557); domain is each dialect, idioms of any Nim code in each, module's in module alone.
     let breach =
       "let A = 1  ## Set.\nlet B = 2  ## Tag.\n{.push inline.}\nproc f(): int =\n  ## Run.\n" &
         "  return result\n{.pop.}\n"
@@ -285,17 +285,43 @@ suite "Chain":
 
   test "missing strictFuncs goes above doc of first line of code, so chain writes no second doc":
     let
-      doc = "#  Construct table of probe,\n#    once at compile time.\n"
+      doc = "#  Construct table of probe,\n#      once at compile time.\n"
       value = "const TABLE = block:\n  var t = 1\n  t\n"
     check fixed("## Probe.\n\n" & doc & value) ==
       "## Probe.\n\n" & STRICT_FUNCS & "\n\n" & doc & value  # case of #1109
 
 
+  test "chain keeps sentence of second summary whole where it moves it":
+    # Case as found (#1221): doc at line 620 of `tests/test_rigid.nim` of `dance_ontology`, which
+    #     chain wrote with period inside sentence, since wrap of second summary stayed where it
+    #     stood.
+    let
+      head = "## Module.\n\n" & STRICT_FUNCS & "\n\nproc f*() =\n  ## Read chest.\n"
+      summary = head & "  ## Hold within step, and chest is dynamic and\n" &
+        "  ## mirrors at rest.\n  discard\n"
+    check summary.fixed == head & "  ##   Hold within step, and chest is dynamic and\n" &
+      "  ##       mirrors at rest.\n  discard\n"
+    check summary.fixed.isSettled
+
+
+  test "chain keeps sentence of trailing doc whole where it moves it to next line":
+    # Case as found (#1221): doc at line 1316 of `design/checks.nim` of `dance_ontology`, which
+    #     chain wrote with period inside sentence, since trailing doc became two `#` comments.
+    let
+      head = "## Module.\n\n" & STRICT_FUNCS & "\n\nproc f*() =\n  ## Read chest.\n"
+      trailing = head & "  const\n    bend = 1.2  ## Count turns by which one must still\n" &
+        "                ##   carry swing.\n  discard bend\n"
+    check trailing.fixed == head & "  const\n    bend = 1.2\n" &
+      "      #  Count turns by which one must still\n      #      carry swing.\n  discard bend\n"
+    check trailing.fixed.isSettled
+
+
   test "commented code after `#` and two spaces keeps its form through chain":
     # Case held: probe of chain at `05730d88`, which wrote `result = 1  #  result = 2` as
-    #   `#  Result = 2.` and `#  let x = 1` as `#  Let x = 1.`; text after mark that reads as code
-    #   (`isCode`) is commented code, as in `#` comment (change of D1 b of #1020). Domain: trailing
-    #   and own-line in body, and own-line at top level.
+    #     `#  Result = 2.` and `#  let x = 1` as `#  Let x = 1.`.
+    #   Text after mark that reads as code (`isCode`) is commented code, as in `#` comment (change
+    #       of D1 b of #1020).
+    #   Domain: trailing and own-line in body, and own-line at top level.
     let head = "## Module.\n\n" & STRICT_FUNCS & "\n\n"
     for kept in [
       head & "proc f*(): int =\n  ## Run.\n  result = 1  #  result = 2\n",
@@ -319,9 +345,9 @@ suite "Chain":
 
   test "comment caller keeps in its own language takes no fixer and no check of articles or verbs":
     # Case: `a` of lojban joins two names as `or`, so comment reads as one holding article, and
-    #   fixer deleting it changes what comment says; doc there opens with word of lojban, as `ro`,
-    #   and VI.1 binds no doc there (`D1 a` on #1165). Domain: each dialect, mode off and default,
-    #   in fixer, check and fence warning; every other rule still runs with mode off.
+    #     fixer deleting it changes what comment says; doc there opens with word of lojban, as `ro`,
+    #     and VI.1 binds no doc there (`D1 a` on #1165). Domain: each dialect, mode off and default,
+    #     in fixer, check and fence warning; every other rule still runs with mode off.
     const
       comment = "# la .alis. a la .bob. cu klama\n"  # Lojban, as written.
       comment_dropped = "# la .alis. la .bob. cu klama\n"  # Lojban, once fixer of articles ran.
@@ -351,10 +377,33 @@ suite "Chain":
       )  # default counts both
 
 
+  test "comment caller keeps in its own language takes outline by indent alone":
+    # Ruling `D3 a` of #1235: there indent alone tells continuation from nuance, so quote mark
+    #     `gy.` of lojban, which ends no sentence, keeps line four spaces below it. Domain: each
+    #     dialect, mode off and default, in fixer, check and fence warning.
+    const
+      comment = "## facki zoi gy. C .gy.\n##     .e zoi gy. V .gy.\n"  # Lojban, as written.
+      continuation = "\n##     .e zoi gy. V .gy.\n"  # Line four spaces deep, as written.
+      nuance = "\n##   .e zoi gy. V .gy.\n"  # Same line, as English reads it.
+    for dialect in Dialect:
+      let
+        path = "a" & EXTENSIONS[dialect]
+        source = comment & "let a = 1\n"
+        rules = checkSource(path, source, dialect, should_read_sentences = false).mapIt(it.rule)
+      check continuation in formatted(path, source, dialect, should_read_sentences = false).source
+      check nuance in formatted(path, source, dialect).source  # default moves it
+      check Rule.OutlineDoc notin rules
+      check Rule.OutlineDoc in checkSource(path, source, dialect).mapIt(it.rule)
+      let fenced = FENCE_OFF & "\n" & source & FENCE_ON & "\n"
+      check "doc-outline" notin
+          checkFenceHeld(path, fenced, dialect, should_read_sentences = false)[0].brief
+      check "doc-outline once at line 3" in checkFenceHeld(path, fenced, dialect)[0].brief
+
+
   test "fixed wait reads where caller says file is drive code, at any path, and nowhere else":
     # Case held: chain read each file under directory `tests` or `tools` as drive code, which is
-    #   layout of one repository (#886). Domain: path of each layout, with caller's word and
-    #   without it, in checks of source and in fence warning.
+    #     layout of one repository (#886). Domain: path of each layout, with caller's word and
+    #     without it, in checks of source and in fence warning.
     let
       source = STRICT_FUNCS & "\n\nsleep(1)\n"
       fenced = STRICT_FUNCS & "\n\n" & FENCE_OFF & "\nsleep(1)\n" & FENCE_ON & "\n"

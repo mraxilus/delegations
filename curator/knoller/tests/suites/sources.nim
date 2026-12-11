@@ -1,5 +1,5 @@
 ## Hold Nim sources several suites read, so each suite reads one copy: declarations of every
-##   kind, operators, and entry blocks.
+##     kind, operators, and entry blocks.
 
 {.experimental: "strictFuncs".}
 
@@ -109,4 +109,4 @@ when isMainModule:
     "  ## Alias basis representing horizon (i.e. 𝐞̄ₙ in RGA; 𝐞̄ₙ₋₁ in CGA).\n" &
     "  Basis.origin.complement(Chirality.Right)\n"
     ## Quote aliases of `pga/algebra.nim` at `3d9696e`, lines 300 to 337, and `horizon` of
-    ##   `pga/cayleys.nim`, line 929.
+    ##     `pga/cayleys.nim`, line 929.

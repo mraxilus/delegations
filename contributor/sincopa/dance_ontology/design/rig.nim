@@ -132,7 +132,7 @@ func flat(moment: Still): seq[float] =
 func angles(moment: Still): seq[float] =
   ## List every arm's five joints, one arm after another.
   for arm in moment.arms:
-    for dof in Dof: result.add arm.read[dof]
+    for dof in Dof: result.add float(arm.read[dof])
 
 func looking(moment: Still): seq[float] =
   ## List each dancer's axis and which way they look, one after other.
@@ -155,7 +155,7 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
     bits.add &"\"mirror\":\"{mirror}\""
   bits.add &"\"hold\":\"{recording.hold}\""
   bits.add &"\"band\":\"{BANDS[ord(recording.band)]}\""
-  bits.add &"\"apart\":{figure(recording.apart)}"
+  bits.add &"\"apart\":{figure(float(recording.apart))}"
   bits.add &"\"turns\":{figure(float(recording.turns))}"
   bits.add &"\"stopped\":" & (if recording.is_stopped: "true" else: "false")
   bits.add &"\"why\":\"{recording.why}\""
@@ -183,15 +183,15 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   var tag, radii: seq[string]
   for bar in first.bars:
     tag.add &"[{ord(bar.who)},{ord(bar.arm)},{ord(bar.mark)}]"
-    radii.add figure(bar.radius)
+    radii.add figure(float(bar.radius))
   bits.add wrapped("\"tag\":[" & tag.join(",") & "]")
   bits.add wrapped("\"radii\":[" & radii.join(",") & "]")
   var owner, lower, upper: seq[string]
   for arm in first.arms:
     owner.add &"[{ord(arm.who)},{ord(arm.arm)}]"
     for dof in Dof:
-      lower.add figure(arm.lower[dof])
-      upper.add figure(arm.upper[dof])
+      lower.add figure(float(arm.lower[dof]))
+      upper.add figure(float(arm.upper[dof]))
   bits.add wrapped("\"arm\":[" & owner.join(",") & "]")
   bits.add wrapped("\"lower\":[" & lower.join(",") & "]")
   bits.add wrapped("\"upper\":[" & upper.join(",") & "]")
@@ -202,7 +202,7 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
     points.add jsonArray(moment.flat)
     angles.add jsonArray(moment.angles)
     joins.add jsonArray(moment.joined)
-    apart.add jsonArray(moment.apart)
+    apart.add jsonArray(moment.apart.mapIt(float(it)))
   bits.add wrapped("\"at\":[" & at.join(",") & "]")
   bits.add wrapped("\"points\":[" & points.join(",") & "]")
   bits.add wrapped("\"angles\":[" & angles.join(",") & "]")
@@ -272,7 +272,7 @@ proc recorded*(job: Job): tuple[note, text: string] =
     )
     result.note =
       if recording.stills.len > 0:
-        &"{ask.key}: {float(recording.turns):+.2f} turns, stood {recording.apart:.2f}, " &
+        &"{ask.key}: {float(recording.turns):+.2f} turns, stood {float(recording.apart):.2f}, " &
             &"strain {recording.strain:.2f} of {recording.tried.len} tried"
       else: &"{ask.key}: {float(twin.turns):+.2f} turns, no pose holds"
     if twin.is_reflected: result.note &= ", kept to mirror"
@@ -284,7 +284,7 @@ proc recorded*(job: Job): tuple[note, text: string] =
       links.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
     let recording = shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away,
                           swan = sweptSwan(links))
-    result.note = &"{cut.name}, {BANDS[ord(cut.band)]}: stood {recording.apart:.2f}, " &
+    result.note = &"{cut.name}, {BANDS[ord(cut.band)]}: stood {float(recording.apart):.2f}, " &
         &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
     result.text = bodyOfSweep(recording)
 
@@ -305,9 +305,9 @@ func assembled*(stamp: string, texts: seq[string]): string =
     stills = texts[SHOWN.len..^1]
   var head: seq[string]
   head.add "\"stamp\":\"" & stamp & "\""
-  head.add "\"upper\":" & figure(HUMAN.upper)
-  head.add "\"fore\":" & figure(HUMAN.fore)
-  head.add "\"hand\":" & figure(HUMAN.hand)
+  head.add "\"upper\":" & figure(float(HUMAN.upper))
+  head.add "\"fore\":" & figure(float(HUMAN.fore))
+  head.add "\"hand\":" & figure(float(HUMAN.hand))
   head.add "\"dofs\":[\"extend\",\"across\",\"twist\",\"bend\",\"wrist\"]"
   head.add "\"marks\":[\"trunk\",\"upper\",\"fore\",\"palm\",\"girdle\",\"face\"]"
   head.add "\"sweeps\":[\n" & cuts.join(",\n") & "]"

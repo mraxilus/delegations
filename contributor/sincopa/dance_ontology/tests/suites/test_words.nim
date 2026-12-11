@@ -15,7 +15,7 @@ import std/[algorithm, options, os, strformat, strutils, tables, unittest]
 import std/[json, jsonutils]
 from std/unicode import runeLen
 import ../../simulation/[body, read, readings, rig, verdicts, words]
-from ../../src/dance_ontology/measure import `$`, `'turns`, `+`, Turns
+from ../../src/dance_ontology/measure import `$`, `'turns`, `+`, Metres, Turns
 from ../../src/dance_ontology/rotation import Dancer, QuarterTurns, facing, name, seenAfter
 
 
@@ -31,7 +31,7 @@ func turnedOn(by_lead, by_follow: int; lap = 0'turns): array[Body, Stance] =
   ##   right, as model counts, and follow `lap` whole turns more.
   ##   Simulation turns anticlockwise seen from above, so turn to right is negative.
   turned(
-    turned(facing(HUMAN, 1.0), Body.One, Turns(-float(by_lead) / 4.0)),
+    turned(facing(HUMAN, Metres(1.0)), Body.One, Turns(-float(by_lead) / 4.0)),
     Body.Two,
     Turns(-float(by_follow) / 4.0) + lap,
   )
@@ -124,7 +124,7 @@ suite "Internal: The simulation names each facing as the model does":
 
   test "no state between quarters carries name":
     for turn in [0.1'turns, 0.2'turns, 0.3'turns, 0.45'turns]:
-      check facingName(turned(facing(HUMAN, 1.0), Body.Two, turn)).isNone
+      check facingName(turned(facing(HUMAN, Metres(1.0)), Body.Two, turn)).isNone
 
 
 
@@ -169,7 +169,7 @@ suite "Internal: Kept readings of other physics are read again":
     ## Build one sweep and one rung, under `stamp`.
     result = Readings(stamp: stamp)
     result.sweeps["sweep"] = SweepRead(found_rest: true)
-    result.rungs["rung"] = RungRead(found_pose: true, apart: 0.5)
+    result.rungs["rung"] = RungRead(found_pose: true, apart: Metres(0.5))
 
 
   func isEmpty(readings: Readings): bool =
@@ -184,7 +184,7 @@ suite "Internal: Kept readings of other physics are read again":
     let got = keptReadings(path)
     check got.stamp == physics()
     check got.sweeps["sweep"].found_rest
-    check got.rungs["rung"].apart == 0.5
+    check float(got.rungs["rung"].apart) == 0.5  # Exact: written bytes read again.
 
 
   test "readings of other physics are none":
