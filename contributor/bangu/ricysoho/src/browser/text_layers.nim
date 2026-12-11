@@ -3713,8 +3713,8 @@ proc caretWord(): Option[int] =
     at = if chosen.isSome: chosen.get[1] else: CARET_KEPT
   if at < 0 or CURRENT.words.len == 0: return none(int)
   var found = 0
-  for i, word in CURRENT.words:
-    if word.s <= at: found = i
+  for i in 0 ..< CURRENT.words.len:  # `for word in CURRENT.words` cu fukpi ro valsi
+    if CURRENT.words[i].s <= at: found = i
   some(found)
 
 
@@ -4205,7 +4205,8 @@ proc glossCopied() =
   ## fukpi le selci'a be lo valsi .e lo glico valsi be ri ta'i re linji ro jufra
   drawnPending()
   var sentences: seq[seq[(string, string)]]
-  for i, word in CURRENT.words:
+  for i in 0 ..< CURRENT.words.len:
+    template word: untyped = CURRENT.words[i]  # `for word in CURRENT.words` cu fukpi ro valsi
     let sentence = CURRENT.sentenceAt(i)
     while sentences.len < sentence: sentences.add @[]
     let found = word.spoken.toMeaning
@@ -4266,6 +4267,9 @@ proc wordsFound(query: cstring): seq[(cstring, Match)] =
   for (k, match) in ranked($query, ENTRIES, WORDS_FOUND_MOST): result.add (KEYS[k], match)
 
 
+proc seenRowed(list: JsObject, seen: seq[int], lookups: Lookups)
+
+
 proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: bool) =
   ## jmina le linji be pa valsi pe le liste
   ##   .i va'o lo nu `should_list_seen` cu jetnu kei ji'a jmina ro stuzi be le valsi ne'i le se
@@ -4290,8 +4294,8 @@ proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: 
   if found.definition.lengthUnits > 0:
     row.append spanned("span", "definition", found.definition)
   var seen: seq[int]
-  for i, word in CURRENT.words:
-    if word.spoken == spoken: seen.add i
+  for i in 0 ..< CURRENT.words.len:  # `for word in CURRENT.words` cu fukpi ro valsi
+    if CURRENT.words[i].spoken == spoken: seen.add i
   ROWS.add proc() =
     if seen.len > 0: wentTo(seen[0]) else: cardLookedUp(spoken, found, reading)
   let at = ROWS.high
@@ -4303,8 +4307,14 @@ proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: 
   list.append row
   if not should_list_seen: return
   # le liste cu se zbasu fi `CURRENT` va'o lo nu le pixra cu na jarco le selci'a pe ri
-  let lookups = if DRAWING.isNil or DRAWING.model.text != CURRENT.text: CURRENT.indexed
-    else: DRAWING.lookups
+  #   .i le liste cu se dunda `seenRowed` ki'u lo nu pa `let` cu fukpi ri to `#1304` toi
+  if DRAWING.isNil or DRAWING.model.text != CURRENT.text: list.seenRowed(seen, CURRENT.indexed)
+  else: list.seenRowed(seen, DRAWING.lookups)
+
+
+proc seenRowed(list: JsObject, seen: seq[int], lookups: Lookups) =
+  ## jmina le linji be ro stuzi be pa valsi ne'i le se ciska fi le liste `list`
+  ##   .i `seen` cu liste ro stuzi be le valsi
   for i in seen[0 ..< min(seen.len, FOUND_MOST)]:
     let
       (phrase, place) = CURRENT.placement(lookups, i, LANGUAGE_SHOWN)
