@@ -212,9 +212,10 @@ rest as a `Facing`.
 nothing from the model, so it cannot be told a facing. `body.quartersTo` reads where each body sees
 the other, in quarter turns clockwise from its own front. `words.LUT_FACING_BY_QUARTERS` names each
 of the sixteen states from its own words for the four sides. The report names each rest and each
-rung of the chain through that table, and prints the table with the rest of the translation. Each
-word of the translation is one entry of `words`, indexed by what it names. The report reads each
-word of its table from there.
+rung of the chain through that table, and prints the table with the rest of the translation.
+
+Each word of the translation is one entry of `words`, indexed by what it names. The report reads
+each word of its table from there.
 
 **The simulation rests a couple at two of the sixteen.** It stands them Face-to-face, or with the
 follow turned half, which is Face-to-back. Where the hands rest is keyed to twist alone (`up`), and
@@ -2145,8 +2146,8 @@ it.
 
 The plan is geometry alone. It uses the capsules, the ranges and the bands of the engine and the
 judge. It reads each bound of the judge by name. These are the sag and the room over a band (`SAG`,
-`OVER`), the rise (`RAISE`), the window of facing (`FACING`), and where the couple may stand
-(`CLEAR`, `ROOM`). So a change to the judge moves the plan with it.
+`OVER`) and the rise (`RAISE`). They are also the window of facing (`FACING`), and where the couple
+may stand (`CLEAR`, `ROOM`). So a change to the judge moves the plan with it.
 
 So the engine meets nothing that the plan did not keep clear. No point of an arm moves more than 60
 mm between two moments (`leap`), which is less than the thickness of an arm. `walk.replay` stands
@@ -3425,10 +3426,10 @@ reddens a law.
   all 534 jobs. Static checks of `koch` ran beside it for 1 to 2 minutes.
   With two sweeps planned, it took 24 min 8 s on a 2.8 GHz Xeon on 2026-10-20, and 90 min 9 s of
   user time.
-  With the way that the rig shows planned alone, one run took 33 min 5 s at `b3ae10218`, and
-  100 min 18 s of user time. It ran on four cores of a 2.1 GHz Xeon with Nim 2.4.0, on 2026-12-11,
-  and asked all 534 jobs. It is no pair with 21 min 42 s, since the machine differs and the load of
-  other work on it was not read. So the saving of the change is unmeasured.
+- `tools/build.nim record`, with the shown way of the rig planned alone: 33 min 5 s at
+  `b3ae10218`. User time was 100 min 18 s. It ran on four cores of a 2.1 GHz Xeon with Nim 2.4.0,
+  on 2026-12-11, and asked all 534 jobs. It is no pair with 21 min 42 s, since the machine differs
+  and nobody read the load of other work on it. So the saving of the change is unmeasured.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
