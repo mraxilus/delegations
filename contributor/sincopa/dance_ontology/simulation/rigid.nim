@@ -215,9 +215,8 @@ type
   Strain* = object  ## Define where couple's pose is nearest some end, over every arm,
                         ##   both waists and every shoulder girdle.
     most*: float  ## Hold most strain: nought outside every ease, one at some end, more past it.
-    at*: Option[tuple[who: Body, arm: Option[Arm], joint: Joint]]
-      ## Name joint it sits at: whose, on which arm where joint is arm's, and which; none where
-      ##   every joint sits in its ease.
+    at*: Option[tuple[who: Body, joint: Joint]]
+      ## Name joint it sits at, and whose; none where every joint sits in its ease.
 
   KindJoint* {.pure.} = enum
     ## Define which of body's three sets of ranges joint is in.
@@ -226,10 +225,12 @@ type
     Girdle,  ## Mark swing of shoulder girdle on its collarbone (`rig.Collar`).
     Waist  ## Mark waist, which turns shoulders on hips, and is no arm's.
 
-  Joint* = object  ## Define one joint strain is read at, by its freedom that has ends.
+  Joint* = object
+    ## Define one joint strain is read at, by its freedom that has ends.
+    ##   Each kind that is arm's holds its arm, so waist holds none and no arm's joint lacks one.
     case kind*: KindJoint
-    of KindJoint.Freedom: dof*: Dof
-    of KindJoint.Girdle: collar*: Collar
+    of KindJoint.Freedom: freedom*: tuple[arm: Arm, dof: Dof]
+    of KindJoint.Girdle: girdle*: tuple[arm: Arm, collar: Collar]
     of KindJoint.Waist: discard
 
 
@@ -2297,8 +2298,7 @@ proc strainWorst*(couple: Couple): Strain =
   for who in Body:
     let waist = strainRange(couple.rig.waist, asWorld(engine.angleOf(couple.who[who].waist)))
     if waist > result.most:
-      let joint = Joint(kind: KindJoint.Waist)
-      result = Strain(most: waist, at: some((who: who, arm: none(Arm), joint: joint)))
+      result = Strain(most: waist, at: some((who: who, joint: Joint(kind: KindJoint.Waist))))
     for arm in Arm:
       let
         (swings, twist_angle, bend_angle, wrist_angle) = couple.jointsNow(who, arm)
@@ -2316,13 +2316,13 @@ proc strainWorst*(couple: Couple): Strain =
                           (Dof.Wrist, couple.rig.range[Dof.Wrist], wrist_angle)]:
         let got = strainRange(joint_range, value)
         if got > result.most:
-          let joint = Joint(kind: KindJoint.Freedom, dof: dof)
-          result = Strain(most: got, at: some((who: who, arm: some(arm), joint: joint)))
+          let joint = Joint(kind: KindJoint.Freedom, freedom: (arm, dof))
+          result = Strain(most: got, at: some((who: who, joint: joint)))
       for k in Collar:
         let got = strainRange(
           collarRange(couple.rig, arm, k),
           asWorld(engine.angleOf(couple.who[who].arm[arm].swing[k])),
         )
         if got > result.most:
-          let joint = Joint(kind: KindJoint.Girdle, collar: k)
-          result = Strain(most: got, at: some((who: who, arm: some(arm), joint: joint)))
+          let joint = Joint(kind: KindJoint.Girdle, girdle: (arm, k))
+          result = Strain(most: got, at: some((who: who, joint: joint)))

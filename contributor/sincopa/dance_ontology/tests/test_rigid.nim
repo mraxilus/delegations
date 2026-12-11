@@ -1353,12 +1353,12 @@ func named(strain: Strain): string =
   if strain.at.isNone: return "no joint"
   let
     at = strain.at.get
-    joint =
+    (joint, arm) =
       case at.joint.kind
-      of KindJoint.Freedom: toLowerAscii($at.joint.dof)
-      of KindJoint.Girdle: "collar " & $at.joint.collar
-      of KindJoint.Waist: "waist"
-  joint & " " & $at.who & (if at.arm.isSome: " " & $at.arm.get else: "")
+      of KindJoint.Freedom: (toLowerAscii($at.joint.freedom.dof), " " & $at.joint.freedom.arm)
+      of KindJoint.Girdle: ("collar " & $at.joint.girdle.collar, " " & $at.joint.girdle.arm)
+      of KindJoint.Waist: ("waist", "")
+  joint & " " & $at.who & arm
 
 proc poses(): seq[Posed] =
   ## Stand every still of corpus live at its kept answer, once: strain for one
