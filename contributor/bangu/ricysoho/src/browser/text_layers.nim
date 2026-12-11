@@ -51,10 +51,13 @@ const  # lo stodi pe le papri
   HEIGHT_WORD = 15.0
     ## lo ni clani be pa valsi pe pa pagbu poi no pagbu cu ponse lo merli ni clani to `px` toi
     ##   .i ca le pamoi nu pixra le papri cu merli ro pagbu poi se pixra gi'e basti le namcu
-  SCREENS_LOADED* = 1
+  SCREENS_LOADED* = 2
     ## le klani be lo se viska poi le papri cu pixra ro pagbu pe ke'a ne'i le gapru .e le cnita
-  SCREENS_KEPT* = 1
+    ##   .i ro nu muvdu le papri cu klama pa pagbu poi pu se pixra
+  SCREENS_KEPT* = 4
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
+    ##   .i ri zmadu `SCREENS_LOADED`
+    ##   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
   PAUSE = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
@@ -259,7 +262,11 @@ type  # lo klesi pe le se tcidu pe le papri
     is_loaded: seq[bool]
     is_built: seq[bool]
     is_whole: bool  ## ro pagbu cu stali lo nu se pixra to `loadedAll` toi
-    watcher: JsObject  ## le `IntersectionObserver` poi jitro ro pagbu
+    watcher_near: JsObject  ## le `IntersectionObserver` poi pixra ro pagbu poi klama
+    watcher_far: JsObject  ## le `IntersectionObserver` poi vimcu ro pagbu poi cliva
+    lut_unit_by_bar: seq[int]  ## le pagbu poi le cmene be ro linji cu zvati ke'a
+    lut_line_by_bar: seq[int]  ## le linji poi le cmene be ro linji cu zvati ke'a
+    is_unit_pending: seq[bool]  ## ro pagbu poi pa nu pixra be le cmene be ke'a cu ca'o denpa
 
 
 
@@ -1923,6 +1930,21 @@ proc marked(view: View, key: Option[Key]) =
     for node in view.box.queryAll(cstring("[data-w=\"" & $word & "\"]")): node.toggled("hl", true)
 
 
+proc markedIn(view: View, key: Option[Key], node: JsObject) =
+  ## carmi ro linji .e ro valsi pe `node` poi le cuxna cu vasru ke'a
+  ##   .i le papri cu tcidu ro pagbu be `node` pa roi
+  ##   .i ki'u bo pa barda cuxna cu na rinka lo nu sisku ro linji
+  let (bars, first, last) = view.reach(key)
+  if bars.len == 0 and first > last: return
+  var is_marked = newSeq[bool](view.model.bars.len)
+  for bar in bars: is_marked[bar] = true
+  for piece in node.queryAll("[data-b]"):
+    if is_marked[piece.attributeInt("data-b")]: piece.toggled("hl", true)
+  for piece in node.queryAll("[data-w]"):
+    let word = piece.attributeInt("data-w")
+    if word >= first and word <= last: piece.toggled("hl", true)
+
+
 proc highlighted(view: View, key: Option[Key]) =
   ## carmi ro linji .e ro valsi poi le cuxna cu vasru ke'a gi'e cusku le karda .e le tricu
   view.marked(key)
@@ -1997,8 +2019,11 @@ proc formsRest(view: View, bridi: int): seq[string] =
     if form notin result and form != spelling.compact: result.add form
 
 
-proc named(view: View, key: Option[Key], is_instant = false) =
-  ## cmene ro linji poi le cuxna cu vasru ke'a gi'e vimcu ro drata cmene
+proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: seq[bool]) =
+  ## cmene ro linji pe ro pagbu pe `is_unit_asked` poi le cuxna cu vasru ke'a gi'e vimcu ro drata
+  ##     cmene pe ri
+  ##   .i pa pagbu poi pa cmene cu klama ja cliva ke'a cu se cmene ji'a
+  ##   .i ro drata cmene cu stali
   ##   .i lo cmene poi vimcu cu pamoi muvdu
   ##   .i ba bo ro pagbu be lo ni gapru cu muvdu ta'i pa nu muvdu
   ##   .i ba bo lo cnino cmene cu muvdu
@@ -2009,6 +2034,7 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   ##   .i pa cmene poi lo bavla'i cmene cu fendi ke'a cu mulno gi'e muvdu le bavla'i fi lo pritu
   ##   .i ku'i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
   ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
+  ##   .i se ki'u bo pa nu pixra pa pagbu cu cmene le pagbu po'o
   proc added(moving: var seq[Segment], list: seq[Fill], origin, source, goal: float) =
     ## jmina pa nu muvdu poi muvdu ro pagbu be `list` poi zvati le korbi pe ri
     ##   .i pa nu muvdu poi na muvdu cu se jmina no da
@@ -2045,23 +2071,6 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     if is_row_wanted.len <= height: is_row_wanted.setLen(height + 1)
     is_row_wanted[height] = true
 
-  # ro pagbu be lo linji .e ro cmene cu se sinxa ne'i pa liste poi le stuzi cu facki ke'a
-  var
-    moving: seq[Segment]
-    groups: seq[seq[Fill]]  ## ro pagbu be lo linji poi zvati pa pagbu be lo ni gapru .e pa linji
-    lut_group_by_place = initTable[(int, int, int), int]()
-    lut_label_by_key = initTable[string, Label]()
-  for fill in view.fills:
-    let found = lut_group_by_place.getOrDefault((fill.row, fill.unit, fill.line), -1)
-    if found >= 0:
-      groups[found].add fill
-      continue
-    lut_group_by_place[(fill.row, fill.unit, fill.line)] = groups.len
-    groups.add @[fill]
-  view.lut_labels_by_bar.clear
-  for label in view.labels:
-    lut_label_by_key[label.key] = label
-    view.lut_labels_by_bar.mgetOrPut(label.bar, @[]).add label
   # pa linji poi pagbu su'o re linji be le se ciska cu ponse pa cmene po'o to `#1186` toi
   #   .i le cmene cu zvati le linji poi le pagbu be le linji cu traji lo ka clani bu'u ke'a
   #   .i ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
@@ -2074,7 +2083,44 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     lut_unit_by_bar[fill.bar] = fill.unit
     lut_line_by_bar[fill.bar] = fill.line
     lut_width_by_bar[fill.bar] = fill.width
-  for label in view.labels: label.is_alive = false
+
+  # pa pagbu poi pa cmene cu klama ja cliva ke'a cu se cmene ji'a
+  #   .i pa pagbu poi pa nu pixra be le cmene be ke'a cu ca'o denpa cu se cmene ji'a
+  #   .i ki'u bo `unframed` cu vimcu no nu pixra be lo cmene
+  var is_unit_wanted = is_unit_asked
+  if view.is_unit_pending.len == is_unit_wanted.len:
+    for u in 0..<is_unit_wanted.len:
+      if view.is_unit_pending[u]: is_unit_wanted[u] = true
+  if view.lut_unit_by_bar.len != view.model.bars.len:
+    view.lut_unit_by_bar = newSeqWith(view.model.bars.len, -1)
+    view.lut_line_by_bar = newSeqWith(view.model.bars.len, -1)
+  for bar in bars:
+    let (unit_was, unit_now) = (view.lut_unit_by_bar[bar], lut_unit_by_bar[bar])
+    if unit_was == unit_now and view.lut_line_by_bar[bar] == lut_line_by_bar[bar]: continue
+    if unit_was >= 0 and unit_was < is_unit_wanted.len: is_unit_wanted[unit_was] = true
+    if unit_now >= 0: is_unit_wanted[unit_now] = true
+  (view.lut_unit_by_bar, view.lut_line_by_bar) = (lut_unit_by_bar, lut_line_by_bar)
+
+  # ro pagbu be lo linji .e ro cmene cu se sinxa ne'i pa liste poi le stuzi cu facki ke'a
+  var
+    moving: seq[Segment]
+    groups: seq[seq[Fill]]  ## ro pagbu be lo linji poi zvati pa pagbu be lo ni gapru .e pa linji
+    lut_group_by_place = initTable[(int, int, int), int]()
+    lut_label_by_key = initTable[string, Label]()
+  for fill in view.fills:
+    if not is_unit_wanted[fill.unit]: continue
+    let found = lut_group_by_place.getOrDefault((fill.row, fill.unit, fill.line), -1)
+    if found >= 0:
+      groups[found].add fill
+      continue
+    lut_group_by_place[(fill.row, fill.unit, fill.line)] = groups.len
+    groups.add @[fill]
+  view.lut_labels_by_bar.clear
+  for label in view.labels:
+    lut_label_by_key[label.key] = label
+    view.lut_labels_by_bar.mgetOrPut(label.bar, @[]).add label
+  for label in view.labels:
+    if is_unit_wanted[label.unit]: label.is_alive = false
   # ro ni gapru cu se cmene ta'i le porsi be le ni gapru
   #   .i se ki'u bo ro sumti cu se cmene pu le bridi poi vasru ke'a to `formsRest` toi
   var order = toSeq(0..<groups.len)
@@ -2243,6 +2289,7 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     for (row, _, goal) in row_moves:
       if goal == ROW: view.box.unstyled(cstring("--h" & $row)) else: rowSet(row, goal)
     for fill in view.fills:
+      if not is_unit_wanted[fill.unit]: continue
       fill.cut = fill.target
       fill.edge = fill.edge_target
       fill.el.styled("left", cstring($fill.cut & "px"))
@@ -2250,7 +2297,27 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     for label in view.labels:
       if label.is_alive: kept.add label else: label.el.removed
     view.labels = kept
+    view.is_unit_pending.setLen 0
+  view.is_unit_pending = is_unit_wanted
   view.raf = framed(frame)
+
+
+proc named(view: View, key: Option[Key], is_instant = false) =
+  ## cmene ro linji poi le cuxna cu vasru ke'a gi'e vimcu ro drata cmene to `namedUnits` toi
+  view.namedUnits(key, is_instant, newSeqWith(view.units.len, true))
+
+
+proc shownUnits(view: View, units: seq[int]) =
+  ## carmi gi'e cmene ro linji pe ro pagbu pe `units` poi ca se pixra
+  ##   .i ro pagbu poi pa cmene cu klama ja cliva ke'a cu se cmene ji'a
+  view.built
+  let key = if view.hovered.isSome: view.hovered else: view.clicked
+  for u in units: view.markedIn(key, view.elements[u])
+  if (view.clicked.isNone and view.always.len == 0) or view.box.parentNode.hasClass("no-bars"):
+    return
+  var is_unit_asked = newSeq[bool](view.units.len)
+  for u in units: is_unit_asked[u] = true
+  view.namedUnits(view.clicked, true, is_unit_asked)
 
 
 func toKey(node: JsObject): Key =
@@ -2296,6 +2363,7 @@ proc reset(view: View) =
   ## vimcu ro cmene .e ro tanxe pe lo linji ca lo nu le ni ganra cu cenba
   ##   .i le se cuxna cu stali ki'u lo nu le karda cu stali
   unframed(view.raf)
+  view.is_unit_pending.setLen 0
   for label in view.labels: label.el.removed
   view.labels.setLen 0
   for fill in view.fills: fill.el.removed
@@ -2306,11 +2374,13 @@ proc reset(view: View) =
   view.pieces.setLen 0
 
 
-proc intersections(handler: proc(entries: JsObject)): JsObject {.importjs:
-  "(window.IntersectionObserver ? new IntersectionObserver(#, { rootMargin: '100% 0px' }) " &
-  ": null)".}
-  ## jitro `handler` ca lo nu pa dacti cu klama ja cliva le jibni be le se viska
-  ##   .i le jibni cu du le se viska .e pa se viska be le gapru .e pa se viska be le cnita
+proc intersections(handler: proc(entries: JsObject), margin: cstring): JsObject {.importjs:
+  "(window.IntersectionObserver ? new IntersectionObserver(#, { root: document, " &
+  "rootMargin: # }) : null)".}
+  ## jitro `handler` ca lo nu pa dacti cu klama ja cliva le se viska .e le jibni be ri
+  ##   .i le jibni cu du `margin` ne'i le gapru .e le cnita
+  ##   .i le se viska cu se viska be le papri
+  ##   .i se ki'u bo `margin` cu jetnu ne'i pa korbi ji'a
 proc watched(observer, node: JsObject) {.importjs:
   "(function(o, n) { if (o) o.observe(n); })(#, #)".}
   ## jitro `node`
@@ -2325,6 +2395,21 @@ proc heightView(): float {.importjs: "(window.innerHeight)".}
 
 proc selectionOffsets*(): Option[(int, int, bool)]
 proc selected*(a, f: int, is_early = false)
+
+
+proc caretIn(node: JsObject): Option[(int, int, bool)] =
+  ## le stuzi pe le cuxna va'o lo nu le cuxna cu cfari ja fanmo ne'i `node`
+  let sel = selection()
+  if sel.rangeCount.to(int) > 0 and (node.contains(sel.anchorNode).to(bool) or
+      node.contains(sel.focusNode).to(bool)): selectionOffsets()
+  else: none((int, int, bool))
+
+
+proc caretKept(keep: Option[(int, int, bool)]) =
+  ## punji le cuxna fi le stuzi `keep` ne'i le selci'a
+  if keep.isNone: return
+  let (a, f, is_early) = keep.get
+  selected(a, f, is_early)
 
 
 proc placeheld(view: View, u: int): JsObject =
@@ -2351,38 +2436,37 @@ proc placeheld(view: View, u: int): JsObject =
     at += line.lengthUnits + 1
 
 
+proc swapped(view: View, u: int, element: JsObject) =
+  ## basti le dacti pe le pagbu `u` `element` gi'e jitro ri
+  for watcher in [view.watcher_near, view.watcher_far]:
+    watcher.unwatched(view.elements[u])
+    watcher.watched(element)
+  view.elements[u].replacedWith element
+  view.elements[u] = element
+
+
 proc loaded(view: View, u: int) =
   ## pixra le pagbu `u` gi'e basti le dacti poi basti ri
   ##   .i le cuxna poi zvati le pagbu cu stali
   if view.is_loaded[u]: return
   let
-    sel = selection()
-    keep = if sel.rangeCount.to(int) > 0 and view.elements[u].contains(sel.focusNode).to(bool):
-        selectionOffsets() else: none((int, int, bool))
+    keep = view.elements[u].caretIn
     element = view.model.columns(view.chains, view.texts, view.units[u], u, u == view.units.high)
-  view.watcher.unwatched(view.elements[u])
-  view.elements[u].replacedWith element
-  view.watcher.watched(element)
-  view.elements[u] = element
+  view.swapped(u, element)
   view.is_loaded[u] = true
-  if keep.isSome:
-    let (a, f, is_early) = keep.get
-    selected(a, f, is_early)
+  caretKept(keep)
 
 
 proc unloaded(view: View, u: int) =
   ## vimcu le pixra be le pagbu `u` gi'e basti ri pa dacti poi vasru le selci'a be ri po'o
   ##   .i ro tanxe .e ro cmene pe le pagbu cu se vimcu
-  ##   .i pa pagbu poi vasru le cuxna cu stali lo nu se pixra
-  ##   .i ki'u bo le cuxna na se vimcu
-  if not view.is_loaded[u] or view.elements[u].contains(selection().focusNode).to(bool): return
+  ##   .i le cuxna cu stali le stuzi be vo'a ne'i le selci'a
+  if not view.is_loaded[u]: return
+  let keep = view.elements[u].caretIn
   view.heights[u] = view.elements[u].rect.height.to(float)
   (view.is_loaded[u], view.is_built[u]) = (false, false)
-  let element = view.placeheld(u)
-  view.watcher.unwatched(view.elements[u])
-  view.elements[u].replacedWith element
-  view.watcher.watched(element)
-  view.elements[u] = element
+  view.swapped(u, view.placeheld(u))
+  caretKept(keep)
   view.fills.keepItIf(it.unit != u)
   view.labels.keepItIf(it.unit != u)
   for k in 0..<view.pieces.len:
@@ -2396,6 +2480,11 @@ proc unitAt(view: View, word: int): int =
     let middle = (a + b + 1) div 2
     if view.units[middle].first <= word: a = middle else: b = middle - 1
   a
+
+
+var  # le pevycpu .e le nu muvdu le papri
+  POINTER_LAST = none((float, float))  ## le stuzi pe le pevycpu ca le romoi nu fasnu
+  IS_SCROLLED = false  ## le papri pu muvdu ba le romoi nu le pevycpu cu muvdu
 
 
 proc observed(target: JsObject, handler: proc()): JsObject
@@ -2439,12 +2528,13 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
     view.heights[u] = if found >= 0: found
       else: HEIGHT_WORD * float(max(1, units[u].last - units[u].first + 1))
 
-  # le papri cu pixra ro pagbu poi jibni le se viska
+  # le papri cu pixra ro pagbu poi zvati le se viska .e le jibni be ri to `SCREENS_LOADED` toi
   #   .i ro drata pagbu cu se basti pa dacti poi vasru le selci'a be ri po'o
   let height_view = heightView()
   var top = host.rect.top.to(float)
   for u in 0..<units.len:
-    let is_near = top + view.heights[u] > -height_view and top < 2 * height_view
+    let is_near = top + view.heights[u] > -height_view * float(SCREENS_LOADED) and
+        top < height_view * float(1 + SCREENS_LOADED)
     view.elements[u] = if is_near: model.columns(chains, texts, units[u], u, u == units.high)
       else: view.placeheld(u)
     view.is_loaded[u] = is_near
@@ -2464,32 +2554,51 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
       view.heights[u] = height / float(words) * float(max(1, units[u].last - units[u].first + 1))
       view.elements[u].styled("height", cstring($view.heights[u] & "px"))
 
-  # le papri cu pixra pa pagbu ca lo nu ri klama le jibni be le se viska
-  #   .i le papri cu vimcu le pixra be ri ca lo nu ri cliva
-  view.watcher = intersections(proc(entries: JsObject) =
+  # le papri cu pixra pa pagbu ca lo nu ri klama le jibni be le se viska to `SCREENS_LOADED` toi
+  #   .i le papri cu vimcu le pixra be ri ca lo nu ri cliva lo jibni poi zmadu to `SCREENS_KEPT` toi
+  #   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
+  view.watcher_near = intersections(proc(entries: JsObject) =
+    var units: seq[int]
+    for entry in entries.to(seq[JsObject]):
+      if not entry.isIntersecting.to(bool): continue
+      let u = entry.target.attributeInt("data-u")
+      if u >= view.units.len or entry.target != view.elements[u] or view.is_loaded[u]: continue
+      view.loaded(u)
+      units.add u
+    if units.len > 0: view.shownUnits(units), cstring($(100 * SCREENS_LOADED) & "% 0px"))
+  view.watcher_far = intersections(proc(entries: JsObject) =
     var is_changed = false
     for entry in entries.to(seq[JsObject]):
+      if entry.isIntersecting.to(bool) or view.is_whole: continue
       let u = entry.target.attributeInt("data-u")
-      if u >= view.units.len or entry.target != view.elements[u]: continue
-      let was = view.is_loaded[u]
-      if entry.isIntersecting.to(bool): view.loaded(u)
-      elif not view.is_whole: view.unloaded(u)
-      is_changed = is_changed or view.is_loaded[u] != was
-    if not is_changed: return
-    view.marked(if view.hovered.isSome: view.hovered else: view.clicked)
-    if (view.clicked.isSome or view.always.len > 0) and not host.hasClass("no-bars"):
-      view.named(view.clicked, true))
-  for element in view.elements: view.watcher.watched(element)
+      if u >= view.units.len or entry.target != view.elements[u] or not view.is_loaded[u]:
+        continue
+      view.unloaded(u)
+      is_changed = true
+    if is_changed: view.shownUnits(@[]), cstring($(100 * SCREENS_KEPT) & "% 0px"))
+  for element in view.elements:
+    view.watcher_near.watched(element)
+    view.watcher_far.watched(element)
+  # pa nu fasnu poi le pevycpu cu stali bu'u ke'a ba pa nu muvdu le papri cu cenba no da
+  #   .i ku'i pa nu muvdu le pevycpu cu cuxna le valsi
   view.box.listened("pointerover", proc(event: JsObject) =
     if event.isTouch: return
+    let point = some((event.clientX.to(float), event.clientY.to(float)))
+    if IS_SCROLLED and point == POINTER_LAST: return
+    (POINTER_LAST, IS_SCROLLED) = (point, false)
     let node = event.chosenNode
     if node.isNull: return
     let key = some(node.toKey)
     if key != view.hovered:
       view.hovered = key
       view.highlighted(key))
+  view.box.listened("pointermove", proc(event: JsObject) =
+    if event.isTouch: return
+    let point = some((event.clientX.to(float), event.clientY.to(float)))
+    if point != POINTER_LAST: (POINTER_LAST, IS_SCROLLED) = (point, false))
   view.box.listened("pointerleave", proc(event: JsObject) =
     if event.isTouch: return
+    POINTER_LAST = none((float, float))
     view.hovered = none(Key)
     view.highlighted(view.clicked))
   view.box.listened("click", proc(event: JsObject) =
@@ -2969,7 +3078,8 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
     unframed(DRAWING.raf)
     unframed(DRAWING.raf_width)
     DRAWING.observer.unobserved
-    DRAWING.watcher.unobserved
+    DRAWING.watcher_near.unobserved
+    DRAWING.watcher_far.unobserved
   DRAWING = EDITOR.viewed(model, DRAWING)
   EDITOR.toggled("empty", model.text.lengthUnits == 0)
   if not model.is_moved: model.status
@@ -4006,6 +4116,13 @@ proc wiredEditor() =
   EDITOR.listened("input", proc(event: JsObject) =
     if IS_COMPOSING or event.isComposing.to(bool): return
     if readBack()[0] != CURRENT.text: adopted(none((int, int, bool))))
+  # pa nu muvdu le papri cu vimcu le se cuxna pe le pevycpu
+  #   .i se ki'u bo pa valsi poi le papri cu muvdu ke'a fi le pevycpu cu jarco no karda
+  SELF.listened("scroll", proc(event: JsObject) =
+    IS_SCROLLED = true
+    if DRAWING.isNil or DRAWING.hovered.isNone: return
+    DRAWING.hovered = none(Key)
+    DRAWING.highlighted(DRAWING.clicked))
   # pa nu cenba le ni ganra be le papri cu muvdu le valsi poi se cuxna fi lo gapru be le karda
   #   .i `reveal` pe le mumoi pixra cu go'i ji'a
   #   .i lo nu cenba poi fasnu ca pa pixra cu rinka pa nu muvdu po'o
