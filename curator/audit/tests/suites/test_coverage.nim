@@ -71,8 +71,9 @@ suite "Coverage":
 
 
   test "reference naming ASCII, name outside table and number past Unicode read as nothing":
-    # `&amp;` names ASCII, which check never reads; `&check;` came after HTML 4.01, and `&` in
-    #   most code opens no reference, so name outside table is unread rather than reported.
+    # `&amp;` names ASCII, which check never reads.
+    #   `&check;` came after HTML 4.01, and `&` in most code opens no reference.
+    #   So name outside table is unread rather than reported.
     let page = "<style>" & FONT_FACE & "</style>\n<p>&amp; &lt; &#42; &check; &#x110000; " &
       "&#; &#xzz; &uarr</p>\n"
     check treeGood().with(entry(PAGE, page)).checkCoverage(DIRECTORY_ALPHA).len == 0
@@ -139,9 +140,9 @@ suite "Coverage":
 
 
   test "character is reported exactly where no range of shipped font faces holds it":
-    # Law at every bound of Noto Sans's ranges, both sides: bound passes, its neighbour outside
-    #   is reported unless another range holds it. Surrogates encode nothing, so they are no
-    #   sample; ASCII is never read.
+    # Law at every bound of Noto Sans's ranges, both sides: bound passes.
+    #   Its neighbour outside is reported unless another range holds it.
+    #   Surrogates encode nothing, so they are no sample; ASCII is never read.
     let held = "NotoSans-Regular.ttf".ranges
     var samples, expected: seq[int]
     for bounds in held:
@@ -159,9 +160,10 @@ suite "Coverage":
 
 
   test "source passed before its comments are scanned reports as full reading does":
-    # Check decides coverage over whole source first, comments included, and scans comments
-    #   only where something is uncovered. Reference reads every character outside comments,
-    #   then keeps what no font face covers; both must agree.
+    # Check decides coverage over whole source first, comments included.
+    #   It scans comments only where something is uncovered.
+    #   Reference reads every character outside comments, then keeps what no font face covers.
+    #   Both must agree.
     let tree = treeGood().with(
       entry(PAGE, "<style>" & FONT_FACE & "</style>\n<!-- ⇄ -->\n<p>é ⇄ &uarr;</p>\n"),
       entry(DIRECTORY_ALPHA & "/src/page.nim", "# ⇄ ↑\nconst A = \"é\"  # ⇄\nconst B = \"&uarr;\""),

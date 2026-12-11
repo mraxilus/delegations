@@ -1,5 +1,6 @@
-## Replicate naming of checks of koch in `checks.nim` header: id is `koch.` and slug of name,
-##   one for each check, apart from every id of knoller (D4 of #1002).
+## Replicate naming of checks of koch in `checks.nim` header.
+##   Id is `koch.` and slug of name, one for each check, apart from every id of knoller
+##       (D4 of #1002).
 
 {.experimental: "strictFuncs".}
 

@@ -1,7 +1,9 @@
 ## Replicate CURATOR.md duty 1: citation of section that its document lacks is finding.
-##   Each case as found stands with its domain: `koch.nim` citing heading renamed, header of
-##   `glossary.nim` citing heading that fence alone holds, and driver of pga_visualiser quoting
-##   bold rule that is gone. Match is lenient, as Architect ruled (option b of #892).
+##   Each case as found stands with its domain:
+##     `koch.nim` citing heading renamed.
+##     Header of `glossary.nim` citing heading that fence alone holds.
+##     Driver of pga_visualiser quoting bold rule that is gone.
+##   Match is lenient, as Architect ruled (option b of #892).
 
 {.experimental: "strictFuncs".}
 
@@ -14,8 +16,9 @@ const  #  TODO: Document.
   GUIDE = "# Guide\n\n## Work for subagents\n\nHand work off.\n\n## Output contract\n\n" &
     "### The sign-off\n\n#### The table\n\nRows.\n\n## Provenance guide\n\n" &
     "### Prune, never narrate\n\nCut.\n\n- **Verify by a run.** Claim needs run.\n"
-    ## Hold guide of fixture: sections at levels two to four, heading holding comma, and bold rule
-    ##   inside subsection.
+    ## Hold guide of fixture.
+    ##   It holds sections at levels two to four, heading holding comma, and bold rule inside
+    ##       subsection.
   HELP = "; help: cite heading or bold rule it holds, or quote its text"
     ## Hold help that finding of section cited gives beside its sentence.
   CONTRIBUTOR_NOW = "# Contributor\n\n## TypeScript and Node\n\n" &
@@ -64,8 +67,8 @@ func citeFrom(tree: Tree; path, citation: string): seq[Finding] =
 
 suite "Duty 1":
   test "citation of heading renamed is finding at its line, as found in `koch.nim`":
-    # Case as found: `runHook` cited heading Independent changes of guide, renamed four days
-    #   before to Work for subagents, so citation named nothing.
+    # Case as found: `runHook` cited heading Independent changes of guide.
+    #   Heading was renamed four days before to Work for subagents, so citation named nothing.
     let found = findingsTree(entry("GUIDE.md", GUIDE), entry("koch.nim", KOCH))
     check found.len == 1  # duty 1
     check found.len == 1 and found[0].path == "koch.nim" and found[0].line == 4  # its line
@@ -76,8 +79,8 @@ suite "Duty 1":
 
 
   test "rename of heading is finding at each citation that names it, in every kind read":
-    # Domain: one heading cited from Markdown and from comments of each syntax; rename leaves
-    #   each citation naming nothing.
+    # Domain: one heading cited from Markdown and from comments of each syntax.
+    #   Rename leaves each citation naming nothing.
     let
       citations = [
         entry("README.md", "# Fixture\n\nSee (`GUIDE.md`, Work for subagents).\n"),
@@ -96,8 +99,9 @@ suite "Duty 1":
 
 
   test "heading that fence alone holds names nothing, as found in `glossary.nim`":
-    # Case as found: header of `glossary.nim` cited heading Language of guide, which stands only
-    #   in fenced example of glossary format there; line meant root glossary.
+    # Case as found: header of `glossary.nim` cited heading Language of guide.
+    #   That heading stands only in fenced example of glossary format there.
+    #   Line meant root glossary.
     let
       guide = "# Guide\n\n## Glossary process\n\n```md\n## Language\n```\n"
       glossary = "# delegations\n\nWords.\n\n## Standards\n\n## Language\n\n**Architect**:\nOne.\n"
@@ -130,8 +134,8 @@ suite "Duty 1":
 
 
   test "bold rule that is gone is finding, as found in driver of pga_visualiser":
-    # Case as found: driver of pga_visualiser quoted bold rule One command drives it of
-    #   contributor prompt, which commit `930ffa742` removed.
+    # Case as found: driver of pga_visualiser quoted bold rule One command drives it.
+    #   Rule stood in contributor prompt, and commit `930ffa742` removed it.
     let
       path = DIRECTORY_ALPHA & "/tools/build.nim"
       found = findingsTree(entry("CONTRIBUTOR.md", CONTRIBUTOR_NOW), entry(path, DRIVER))
@@ -144,7 +148,9 @@ suite "Duty 1":
 
   test "bold rule opens line or list item, and its text runs to closing `**`":
     # Domain: line, bullet, number and term of glossary each open bold rule, last stop or colon
-    #   cut; bold text wrapping to next line reads whole; bold inside line opens none.
+    #     cut.
+    #   Bold text wrapping to next line reads whole.
+    #   Bold inside line opens none.
     let rules = "# Contributor\n\n## Boundaries\n\n- **Scope.** Only paths.\n" &
       "3. **A check that reddens a project.** Duty.\n\n**Hand work to subagents.** Read.\n\n" &
       "**Role**:\nString.\n\n- **Each subagent that changes files works in worktree of its own,\n" &
@@ -318,8 +324,9 @@ suite "Duty 1":
     check misnamed.citeFrom(source, "STYLE.md, Gate").len == 1  # so root reads instead
     let unnamed = @[tree[0], entry(DIRECTORY_ALPHA & "/styles/STYLE_.md", "# E\n")]
     check unnamed.citeFrom(source, "STYLE.md, Construct selection").len == 0  # variant needs name
-    # Case held: review of #1171 found `x/Styles/STYLE_NIM.md` read as variant, though name of its
-    #   folder is not lower case, as doc of `SUFFIX_PLURAL` asks; domain: each folder with capital.
+    # Case held: review of #1171 found `x/Styles/STYLE_NIM.md` read as variant.
+    #   Yet name of its folder is not lower case, as doc of `SUFFIX_PLURAL` asks.
+    #   Domain: each folder with capital.
     for folder in ["Styles", "STYLEs", "sTyles"]:
       let cased = @[tree[0], entry(DIRECTORY_ALPHA & "/" & folder & "/STYLE_NIM.md", "# Nim\n")]
       check cased.citeFrom(source, "STYLE.md, Construct selection").len == 0  # no variant
@@ -332,8 +339,9 @@ suite "Duty 1":
     let wrapped =
       findingsTree(guide, entry("koch.nim", "## Hand (GUIDE.md, Work for\n##   agents).\n"))
     check wrapped.len == 1 and wrapped[0].line == 1  # line document name stands on
-    # Case held: suite of pga_benchmark ends two lines of code with comments, first citing heading
-    #   with no stop after it; joined, second comment would read as rest of heading.
+    # Case held: suite of pga_benchmark ends two lines of code with comments.
+    #   First cites heading with no stop after it.
+    #   Joined, second comment would read as rest of heading.
     let trailing = "check a  # GUIDE.md, Output contract\ncheck b  # reader sees more\n"
     check findingsTree(guide, entry("koch.nim", trailing)).len == 0  # line end ends name
     check findingsTree(guide, entry("koch.nim", trailing.replace(" contract", ""))).len == 0

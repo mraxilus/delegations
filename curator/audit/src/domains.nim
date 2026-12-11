@@ -10,17 +10,20 @@
 ##   | comma_games | comma, games | Game development across every other domain. |
 ##   |-------------|--------------|---------------------------------------------|
 ##
-##   Folder is slug, name is display form: git refs reject spaces, so `comma, games` needs
-##     slug for branch prefix; keeping name preserves owner's spelling. Slug is ASCII by
-##     same rule project name is, and `static` assertion below holds every folder to it:
-##     git quotes non-ASCII path by default, so `git ls-files` piped into shell tool fails
-##     on it, and macOS stores such name as NFD, which is different bytes for same folder.
+##   Folder is slug, name is display form.
+##     Git refs reject spaces, so `comma, games` needs slug for branch prefix.
+##     Keeping name preserves owner's spelling.
+##   Slug is ASCII by same rule project name is, and `static` assertion below holds every folder
+##       to it.
+##     Git quotes non-ASCII path by default, so `git ls-files` piped into shell tool fails on it.
+##     On macOS, such name is stored as NFD, which is different bytes for same folder.
 ##   Domain folders live under `contributor/`; curator projects live under `curator/`.
 ##     Root README.md repeats domain table by hand; layout check verifies copy against data.
-##   Curator projects stand in `PROJECTS_CURATOR` too, so `curator/<project>` reads as rest
-##     branch of project; layout check reports folder under `curator/` that list lacks.
-##     Cost: new curator project adds its name here first, on root branch, since branch of
-##       project writes only inside its folder (CURATOR.md duty 7).
+##   Curator projects stand in `PROJECTS_CURATOR` too, so `curator/<project>` reads as rest branch
+##       of project.
+##     Layout check reports folder under `curator/` that list lacks.
+##     Cost: new curator project adds its name here first, on root branch.
+##       Branch of project writes only inside its folder (CURATOR.md duty 7).
 ##
 ##   Branch grammar mirrors paths:
 ##     curator/<name>                         rules and root work, every path allowed
@@ -34,8 +37,8 @@
 ##
 ##   Cost of fixed segment counts: `curator/audit/feature/x` is rejected; flat names only.
 ##   Cost: grammar never checks project exists; scope check then flags every path.
-##   Cost: root curator never names work branch after curator project, as `curator/<project>`
-##     is rest branch of that project (#1248).
+##   Cost: root curator never names work branch after curator project.
+##     `curator/<project>` is rest branch of that project (#1248).
 
 {.experimental: "strictFuncs".}
 
@@ -93,8 +96,8 @@ func isNameProject*(s: string): bool =
 
 
 static:
-  # Slug is ASCII, checked at earliest boundary (Article IV.4): accented folder fails build
-  #   rather than suite, and never reaches path git must quote.
+  # Slug is ASCII, checked at earliest boundary (Article IV.4).
+  #   Accented folder fails build rather than suite, and never reaches path git must quote.
   for d in DOMAINS:
     doAssert d.folder.isNameProject, "Domain folder must be slug; got `" & d.folder & "`."
   for project in PROJECTS_CURATOR:
@@ -124,13 +127,15 @@ func parseBranch*(branch: string): Option[Branch] =
 
 
 func parseBranchRest*(branch: string): Option[Branch] =
-  ## Parse rest branch, i.e. role string alone, which delegate holds once its work is clean
-  ##   (#1248): `curator` of root curator, `curator/<project>` of curator project, and
-  ##   `contributor/<domain>/<project>` of contributor; `none` for any other name.
+  ## Parse rest branch, i.e. role string alone, which delegate holds once its work is clean (#1248).
+  ##   Rest branch is `curator` of root curator, and `curator/<project>` of curator project.
+  ##   Rest branch is `contributor/<domain>/<project>` of contributor.
+  ##   Result is `none` for any other name.
   ##   Grammar rejects each, so each hook refuses commit and push there. Name is last part,
   ##     since role line of sign-off names it.
-  ##   Cost: git holds no branch beside branch under it, so rest branch exists only while clone
-  ##     holds no branch under it; `curator` waits for every branch under `curator/`.
+  ##   Cost: git holds no branch beside branch under it.
+  ##     So rest branch exists only while clone holds no branch under it.
+  ##     `curator` waits for every branch under `curator/`.
   let parts = branch.split('/')
   if parts == @[CURATOR]: return some(Branch(role: Role.Curator, name: CURATOR))
   if parts.len == 2 and parts[0] == CURATOR and parts[1] in PROJECTS_CURATOR:
@@ -163,8 +168,9 @@ func scope*(b: Branch): string =
 
 func nameRole*(b: Branch): string =
   ## Read role string branch's pull request opens with and is labelled by.
-  ##   It is prefix without trailing `/`, except curator root, whose prefix is whole tree and
-  ##   whose role is `curator`. Same three arms, so grammar names role once.
+  ##   It is prefix without trailing `/`, except curator root.
+  ##     Prefix of curator root is whole tree, and its role is `curator`.
+  ##   Same three arms, so grammar names role once.
   case b.role
   of Role.Curator: CURATOR
   of Role.CuratorProject: CURATOR & "/" & b.project

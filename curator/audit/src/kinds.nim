@@ -1,6 +1,7 @@
 ## Register file kinds checker reads: comment syntax and prose rule per kind.
-##   Kind absent from registry is kind checker does not read; layout check rejects such
-##   file (Article VI.5), so extending registry is curator work done before new kind lands.
+##   Kind absent from registry is kind checker does not read.
+##     Layout check rejects such file (Article VI.5).
+##     So extending registry is curator work done before new kind lands.
 ##
 ##   |---------------|-------------------------------|-------------|-------|------|-------|
 ##   | Kind          | Match                         | Syntax      | Prose | Gate | Guide |
@@ -24,30 +25,36 @@
 ##   | Shell         | .sh pre-push commit-msg       | Hash        | yes   | yes  | no    |
 ##   |---------------|-------------------------------|-------------|-------|------|-------|
 ##
-##   Gated kind is one owner admits only where Nim cannot serve; `justification.nim` demands
-##     each such file argue for itself in its header, so gate is checked rather than trusted.
+##   Gated kind is one owner admits only where Nim cannot serve.
+##     `justification.nim` demands each such file argue for itself in its header.
+##     So gate is checked rather than trusted.
 ##   Guide marks kind whose language has style guide; `koch fix` writes that kind alone, since
-##     fixer applies guide. STYLE.md is guide of Nim, and Nim, NimScript and nimble are Nim
-##     source, registered with Nim syntax; no other language has guide yet. Checks read every
-##     kind still, so finding in other kind stays for hand.
+##       fixer applies guide.
+##   STYLE.md is guide of Nim, and Nim, NimScript and nimble are Nim source, registered with Nim
+##       syntax.
+##   No other language has guide yet.
+##   Checks read every kind still, so finding in other kind stays for hand.
 ##
-##   Markdown is prose document, not comment: telegraphic rule (VI.5) covers comments only,
-##     and CONSTITUTION.md itself uses articles. Form rules still apply to it.
+##   Markdown is prose document, not comment.
+##     Telegraphic rule (VI.5) covers comments only, and CONSTITUTION.md itself uses articles.
+##     Form rules still apply to it.
 ##   Nimble files are NimScript; Configuration covers `nim.cfg` Atlas writes and `koch.nim.cfg`.
-##   TypeScript and Json registered ahead of use: owner allows TypeScript where JavaScript
-##     is forced, and its tooling needs JSON configuration.
-##   Protobuf is schema of data one program writes and another reads (#761), so rule admits it
-##     rather than gate: no Nim serves schema both Nim and browser read. ProtobufText is its text
-##     format, which text format file takes, and which build turns into bytes; its `#` comment
-##     opens line or follows whitespace, as YAML's does.
-##   Cpp and C carry binding shim for library no Nim import expresses; `.hpp` is C++ header
-##     and `.h` is C one, since name alone cannot tell them apart.
+##   TypeScript and Json registered ahead of use.
+##     Owner allows TypeScript where JavaScript is forced, and its tooling needs JSON configuration.
+##   Protobuf is schema of data one program writes and another reads (#761).
+##     So rule admits it rather than gate, since no Nim serves schema both Nim and browser read.
+##   ProtobufText is its text format, which text format file takes, and which build turns into
+##       bytes.
+##     Its `#` comment opens line or follows whitespace, as YAML's does.
+##   Cpp and C carry binding shim for library no Nim import expresses.
+##     `.hpp` is C++ header and `.h` is C one, since name alone cannot tell them apart.
 ##   Retired: Makefile, with make itself; registry admits no second build verb.
-##   Shell carries hook glue alone: command Claude Code runs, and script git runs as hook;
-##     both exist before any Nim can run, so each argues for itself in its header.
+##   Shell carries hook glue alone: command Claude Code runs, and script git runs as hook.
+##     Both exist before any Nim can run, so each argues for itself in its header.
 ##   Html and Svg carry hand-written pages, which live in project's `pages/` or `mockups/`
-##     (layout check); generated markup is one long line and fails width, so registry admits
-##     what hand writes and rejects what build emits.
+##       (layout check).
+##     Generated markup is one long line and fails width.
+##     So registry admits what hand writes and rejects what build emits.
 ##
 ##   Cost: match is by basename or extension only, so `nimble.paths` or `.mk` is unread.
 
@@ -135,8 +142,8 @@ func rule*(kind: Kind): lent RuleKind =
 
 
 func dialect*(kind: Kind): Dialect =
-  ## Read dialect of knoller kind of Nim source is: module, script or package; every other kind
-  ##   reads as module, and no caller asks of one.
+  ## Read dialect of knoller kind of Nim source is: module, script or package.
+  ##   Every other kind reads as module, and no caller asks of one.
   case kind
   of Kind.NimScript: Dialect.Script
   of Kind.Nimble: Dialect.Package

@@ -1,8 +1,10 @@
-## Replicate log of claims: rows of reflection read from transcript, line of each, its key, its
-##   path and project by branch, and file `stop` writes, reads back and moves.
+## Replicate log of claims.
+##   Suite holds rows of reflection read from transcript, line of each, and its key.
+##   It holds path and project by branch, and file `stop` writes, reads back and moves.
 ##   Text format of each line is read back through `protoc` against `claims.proto`, field by
-##     field: `--encode` refuses misspelt field, which `buf convert` drops with no error, as
-##     Architect ruled on #989 (comment 7053329096).
+##       field.
+##     `--encode` refuses misspelt field, which `buf convert` drops with no error.
+##     Architect ruled so on #989 (comment 7053329096).
 ##   Cost: round trip runs `protoc`, which `tools/build.nim` declares, so machine lacking it fails.
 
 {.experimental: "strictFuncs".}
@@ -52,8 +54,8 @@ const  #  TODO: Document.
 | ⬜ | 60% | a claim of no block | none |
 | ⏸️ | 65% | it fails one claim of the report | waits on the resolver |
 """
-    ## Hold reflection whose rows are claim of reviewer, number, missed prediction, cell quoting no
-    ##   claim, and claim of critic.
+    ## Hold reflection whose rows are claim of reviewer, number, and missed prediction.
+    ##   Its other rows are cell quoting no claim, and claim of critic.
   REFLECTION_RACE = """## Reflection
 
 **Subagent:** reviewer of the diff, 90,000 tokens and $0.60 at list price, 30 calls, 8 min.
@@ -149,8 +151,8 @@ func lineUser(text, kind: string): string =
 
 
 func lineSaid(text: string, uuid = ""): string =
-  ## Write transcript line of assistant entry holding text that ends model turn, as entry of
-  ##   delegate `DELEGATE` at `STAMP`, with uuid.
+  ## Write transcript line of assistant entry holding text that ends model turn.
+  ##   Line is entry of delegate `DELEGATE` at `STAMP`, with uuid.
   $(%*{"type": "assistant", "uuid": uuid, "timestamp": STAMP, "sessionId": DELEGATE, "message": {
     "content": [{"type": "text", "text": text}], "stop_reason": "end_turn",
   }}) & "\n"
@@ -164,8 +166,8 @@ func inputAgent(kind, effort, model: string): JsonNode =
 
 
 func lineResult(id: string, resolved: string): string =
-  ## Write transcript line of launch notice of call of id, whose result names model resolved, or
-  ##   none where it is empty.
+  ## Write transcript line of launch notice of call of id.
+  ##   Its result names model resolved, or none where it is empty.
   var result_tool = %*{"status": "async_launched", "agentId": "a" & id}
   if resolved.len > 0: result_tool["resolvedModel"] = %resolved
   $(%*{"type": "user", "message": {"content": [{
@@ -174,8 +176,9 @@ func lineResult(id: string, resolved: string): string =
 
 
 func linesAgent(kind: string; effort = ""; id = ""; model = ""; resolved = MODEL): string =
-  ## Write transcript lines of `Agent` call of kind, with input effort and model where given, and
-  ##   its launch notice; id is `toolu_<kind>` where none is given.
+  ## Write transcript lines of `Agent` call of kind, and its launch notice.
+  ##   Its input holds effort and model where given.
+  ##   Id is `toolu_<kind>` where none is given.
   let
     named = (if id.len > 0: id else: "toolu_" & kind)
     call = %*{"type": "assistant", "message": {"content": [{
@@ -185,8 +188,8 @@ func linesAgent(kind: string; effort = ""; id = ""; model = ""; resolved = MODEL
 
 
 func linesCalling(text, kind, effort, id: string): string =
-  ## Write transcript lines of one assistant entry holding text, then `Agent` call of kind in same
-  ##   message, its launch notice, and text that ends model turn.
+  ## Write transcript lines of one assistant entry holding text, then `Agent` call of kind.
+  ##   Call stands in same message, and its launch notice and text that ends model turn follow.
   let entry = %*{"type": "assistant", "uuid": UUID, "timestamp": STAMP, "sessionId": DELEGATE,
     "message": {"content": [
       {"type": "text", "text": text},
@@ -209,14 +212,14 @@ func linesPredicted(prediction, kind: string; effort = ""; id = ""; model = ""):
 
 
 func transcriptOne(prediction, kind, reflection: string): string =
-  ## Write transcript of one call of kind, with block prediction in turn of its own, then
-  ##   reflection in last turn.
+  ## Write transcript of one call of kind, with block prediction in turn of its own.
+  ##   Reflection then stands in last turn.
   lineUser("Do the work.", "human") & linesPredicted(prediction, kind) & lineSaid(reflection, UUID)
 
 
 func transcript(reflection = REFLECTION): string =
-  ## Write transcript of reviewer and its critic, each with its block in turn of its own, then
-  ##   reflection in last turn.
+  ## Write transcript of reviewer and its critic, each with its block in turn of its own.
+  ##   Reflection then stands in last turn.
   lineUser("Review the diff.", "human") &
     linesPredicted(PREDICTION_REVIEWER, "reviewer", "medium") &
     linesPredicted(PREDICTION_CRITIC, "critic") & lineSaid(reflection, UUID)
@@ -259,10 +262,11 @@ proc rootTemplates(): string =
 
 
 proc protoc(verb, input: string): tuple[output: string, code: int] =
-  ## Run `protoc` with verb `--encode` or `--decode` of `claims.Log`, in folder of `claims.proto`,
-  ##   on input; give its output whole and its exit code.
+  ## Run `protoc` with verb `--encode` or `--decode` of `claims.Log`, in folder of `claims.proto`.
+  ##   Feed it input, and give its output whole and its exit code.
   ##   Output is read whole, never by line, since `--encode` writes bytes that reading by line
-  ##     changes; input is small, so writing all of it first fills no pipe.
+  ##       changes.
+  ##   Input is small, so writing all of it first fills no pipe.
   let process = startProcess(
     "protoc",
     currentSourcePath().parentDir / "../../src",
@@ -293,8 +297,8 @@ func fieldsMessage(schema, message: string): seq[string] =
 
 
 func positionClaim(text, claim: string): int =
-  ## Read number of first claim of block text whose forms hold claim, as key of its row names it;
-  ##   0 where none does.
+  ## Read number of first claim of block text whose forms hold claim, as key of its row names it.
+  ##   Read 0 where none does.
   for forecast in text.forecasts:
     if claim in forecast.forms: return forecast.position
 
@@ -378,11 +382,14 @@ suite "Log of claims":
 
 
   test "line of subagent reads each scale of its figures as cell does (#1028)":
-    # Case as found: `39.1M tokens` read 39, and `39100k tokens` read 39,100, as last number
-    #   before ` tokens`, since tables teach `k` and `M`. Domain: each form of value that cell
-    #   reads, before ` tokens` and after `$`, on line of subagent and of critic; no value that
-    #   ends right before ` tokens` gives none, nor does group after space, as hook refuses each
-    #   (finding 2 of critic of follow-up round, where `round 2 170 000 tokens` read 2,170,000).
+    # Case as found: `39.1M tokens` read 39, and `39100k tokens` read 39,100.
+    #   Each read as last number before ` tokens`, since tables teach `k` and `M`.
+    #   Domain: each form of value that cell reads, before ` tokens` and after `$`.
+    #     Each stands on line of subagent and of critic.
+    #   No value that ends right before ` tokens` gives none, nor does group after space, as hook
+    #       refuses each.
+    #     Source is finding 2 of critic of follow-up round, where `round 2 170 000 tokens` read
+    #         2,170,000.
     const
       tokens = ["39,100,000", "39100000", "39.1M", "39100k", "39.1 M", "39.1 million",
         "0.0391 billion", "39,100 k"]
@@ -408,8 +415,9 @@ suite "Log of claims":
 
 
   test "wrapped line of subagent writes its figures, and line of critic after it its own (#1028)":
-    # Case as found (finding 5 of third critic): line read first line alone, so figure after wrap
-    #   gave none. Domain: line wrapped before each figure, and line of critic right after it.
+    # Case as found (finding 5 of third critic): line read first line alone.
+    #   So figure after wrap gave none.
+    #   Domain: line wrapped before each figure, and line of critic right after it.
     const line = "**Subagent:** reviewer of the diff, 170,000 tokens and $1.10 at list price,"
     for wrap in [" 170,000", " tokens", " $1.10", " at"]:
       let claims = transcript(REFLECTION.replace(line, line.replace(wrap, "\n" & wrap.strip)))
@@ -440,8 +448,8 @@ suite "Log of claims":
 
 
   test "claim takes latest call before reflection, of kind that reflection names":
-    # Two calls of reviewer, critic, and reviewer after reflection each hold one claim;
-    #   reflection names reviewer, so second call of reviewer takes it.
+    # Two calls of reviewer, critic, and reviewer after reflection each hold one claim.
+    #   Reflection names reviewer, so second call of reviewer takes it.
     let
       critic = PREDICTION_CRITIC.replace("it fails one claim of the report",
         "the race leads the findings")
@@ -477,8 +485,8 @@ suite "Log of claims":
 
 
   test "reflection of tables writes eight rows of case as found, each with its unit (#1028)":
-    # Case as found: example of comment 7200557915, which `D1 a` of comment 7218520265 rules;
-    #   rows 2, 4 and 5 as posted quote part of their claim, so they give none until fixed.
+    # Case as found: example of comment 7200557915, which `D1 a` of comment 7218520265 rules.
+    #   Rows 2, 4 and 5 as posted quote part of their claim, so they give none until fixed.
     var whole = REFLECTION_TABLES_POSTED
     for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
     let
@@ -523,10 +531,12 @@ suite "Log of claims":
 
 
   test "result of number of bullets reads its scale and its mark, in unit its text names (#1028)":
-    # Case as found: bullet of tokens took `170k, inside` as 170, and bullet of time took `1.5h,
-    #   inside` as 1.5 minutes, as first number of cell. Domain: each unit of bullet against each
-    #   form of value, bare, scaled and marked, in table with column `Predicted` and with `#`; mark
-    #   of other unit, or no value, gives no outcome.
+    # Case as found: bullet of tokens took `170k, inside` as 170, and bullet of time took
+    #     `1.5h, inside` as 1.5 minutes.
+    #   Each took first number of cell.
+    #   Domain: each unit of bullet against each form of value, bare, scaled and marked.
+    #     Each stands in table with column `Predicted` and with `#`.
+    #   Mark of other unit, or no value, gives no outcome.
     const results = [
       ("tokens summed over its requests: 100,000, 160,000 and 300,000", @[
         ("170,000, inside", some(170_000.0)), ("170000", some(170_000.0)),
@@ -570,8 +580,9 @@ suite "Log of claims":
 
   test "result with space before scale or between groups logs whole value (#1028)":
     # Case as found: `39.1 M, inside`, `39.1 million, inside` and `39 100 000, inside` logged 39.1
-    #   or 39 for estimate of tokens. Domain: each form against estimate of table, and against
-    #   number of bullets; space before mark of time, or before letter, logs no outcome.
+    #     or 39 for estimate of tokens.
+    #   Domain: each form against estimate of table, and against number of bullets.
+    #   Space before mark of time, or before letter, logs no outcome.
     var whole = REFLECTION_TABLES_POSTED
     for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
     for cell in ["39.1 M, inside", "39.1 million, inside", "39 100 000, inside", "39 100 k"]:
@@ -599,10 +610,11 @@ suite "Log of claims":
 
 
   test "scale of bare cost or time, two marks of group, and other space log no outcome (#1028)":
-    # Case as found (finding 2 of critic of follow-up round): `15 M, inside` logged 15,000,000
-    #   minutes for bullet of time, `39 100,000, inside` logged 39,100, and `39.1 M` with no-break
-    #   space 39.1. Domain: each against number of bullets of its unit, and against estimate of
-    #   tokens.
+    # Case as found (finding 2 of critic of follow-up round).
+    #   `15 M, inside` logged 15,000,000 minutes for bullet of time.
+    #   `39 100,000, inside` logged 39,100.
+    #   `39.1 M` with no-break space logged 39.1.
+    #   Domain: each against number of bullets of its unit, and against estimate of tokens.
     const
       tokens = "tokens summed over its requests: 100,000, 160,000 and 300,000"
       time = "time to its report, in minutes: 5, 12 and 30"
@@ -851,7 +863,8 @@ suite "Log of claims":
     expect ValueError: discard claimLine("claims { number { number { low: 1 } } }")  # in block
     expect ValueError: discard claimLine("claims { text \"a\" }")  # no colon after name
     # Rows whose one fault is block in block, and name with no colon, so no other check refuses
-    #   them: each reads as claim where its check is gone.
+    #     them.
+    #   Each reads as claim where its check is gone.
     expect ValueError: discard claimLine("claims { number { number { low: 1 } }")
     expect ValueError: discard claimLine("claims { confidence 0.7 }")
     expect ValueError: discard claimLine("claims { text: \"\\x\" }")  # escape cut short
@@ -963,9 +976,14 @@ suite "Log of claims":
 
   test "stop commits new rows of log alone, by its path, and nothing where a guard holds":
     # Ruling `D1 a` of #1059: hook commits log, so next push carries rows with no turn spent.
-    #   Domain: branch of contributor, of curator project and of root curator; change staged for
-    #   other path; rows of one, two and three kinds; log new and tracked; no new row; row lost;
-    #   detached checkout, branch outside grammar, and merge, cherry-pick, revert and rebase.
+    #   Domain:
+    #     Branch of contributor, of curator project and of root curator.
+    #     Change staged for other path.
+    #     Rows of one, two and three kinds.
+    #     Log new and tracked.
+    #     No new row.
+    #     Row lost.
+    #     Detached checkout, branch outside grammar, and merge, cherry-pick, revert and rebase.
     var count = 0  # Rows rendered, so each row is new.
 
     proc row(kind: string): string =
@@ -1036,8 +1054,8 @@ suite "Log of claims":
 
 
   test "stop commits no log right after test commit, so fix can follow it, and commits after fix":
-    # Case held: review of #1059's build, whose `ladder.sh` committed `test(rictadni)`, then
-    #   row, which hook committed, so commit hook refused `fix(rictadni)` after it.
+    # Case held: review of #1059's build, whose `ladder.sh` committed `test(rictadni)`.
+    #   Then hook committed row, so commit hook refused `fix(rictadni)` after it.
     #   Domain: `test` of scope of branch and of other scope, then `fix`, `docs` and `chore`.
     let
       root = repoBranch(BRANCH)
@@ -1065,8 +1083,8 @@ suite "Log of claims":
 
 
   test "stop commits log that index holds and HEAD lacks, as any new log":
-    # Case held: E1 of `cases.sh` of review of #1059's build: new log staged, so `ls-files` read
-    #   it as tracked, `show HEAD:` failed, and each later stop failed again.
+    # Case held: E1 of `cases.sh` of review of #1059's build: new log staged.
+    #   So `ls-files` read it as tracked, `show HEAD:` failed, and each later stop failed again.
     #   Domain: new log staged, and log of HEAD with new rows staged.
     let
       root = repoBranch(BRANCH)
@@ -1083,8 +1101,9 @@ suite "Log of claims":
 
 
   test "commit of log that git refuses leaves index as it was, and refuses no turn":
-    # Case held: E4 of `cases.sh` of review of #1059's build: `commit-msg` refused, and log stayed
-    #   staged, so next `docs` commit of hand took it and `koch.record-commit` refused that one.
+    # Case held: E4 of `cases.sh` of review of #1059's build: `commit-msg` refused.
+    #   Log stayed staged, so next `docs` commit of hand took it, and `koch.record-commit` refused
+    #       that one.
     #   Domain: new log, tracked log with new rows, and log hand staged before stop.
     let
       root = repoBranch(BRANCH)
@@ -1112,8 +1131,9 @@ suite "Log of claims":
 
 
   test "subject of commit of log names its kinds where they fit, else names subagents":
-    # Case held: `wide.sh` of review of #1059's build: five kinds in log of `pga_visualiser` gave
-    #   subject of 109 runes, so commit hook refused it at each stop.
+    # Case held: `wide.sh` of review of #1059's build.
+    #   Five kinds in log of `pga_visualiser` gave subject of 109 runes, so commit hook refused it
+    #       at each stop.
     #   Domain: kinds that fit and kinds that do not, in project of long name and of short one.
     let kinds = ["builder", "critic", "driver", "investigator", "measurer"]
     for (branch, wanted) in [

@@ -38,10 +38,12 @@ suite "Duty 10":
 
 
   test "role file lacking heading of its reading order is finding, since start prints it":
-    # Start prints reading order of role from section under that heading, so file that renames
-    #   it prints empty list, and nothing else sees it. Domain: each role file, pinned, so list
-    #   that drops one fails here; heading absent, cut to its first words, and quoted in fence
-    #   alone; and entry file, which holds no reading order of role.
+    # Start prints reading order of role from section under that heading.
+    #   So file that renames it prints empty list, and nothing else sees it.
+    #   Domain:
+    #     Each role file, pinned, so list that drops one fails here.
+    #     Heading absent, cut to its first words, and quoted in fence alone.
+    #     Entry file, which holds no reading order of role.
     let absent = "reading order of role that `start` prints is absent; got `" & HEADING_READ &
       "`; help: restore its heading, or rename `HEADING_READ` in `prompts.nim`"
     check @PATHS_ROLE == @["CONTRIBUTOR.md", "COORDINATOR.md", "CURATOR.md"]  # each role file

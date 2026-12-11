@@ -1,21 +1,26 @@
 ## Enforce record body shape (provenance guide, "Prune, never narrate"; Article VIII.6).
-##   Body is read as `#` heading lines with fenced code blanked first, and held to what guide
-##     states: no section is headed by date, `## Open questions` is last section, no heading
-##     appears twice, and headings are ATX, since every reader here sees `#` lines only and
-##     underlined title is invisible to all of them.
-##   Length: record over `LINES_RECORD`, or `##` section over `LINES_SECTION`, is finding
-##     asking for prune to log (provenance guide, "Prune, never narrate"). Section catches
-##     narration that whole-file ceiling misses, since one long section hides inside short
-##     record. Header may carry `Pruned` row naming commit before last prune; its form is
-##     checked here and its existence by koch against file's own log, since git is outside
-##     pure check.
+##   Body is read as `#` heading lines with fenced code blanked first.
+##   Body is held to what guide states:
+##     No section is headed by date.
+##     `## Open questions` is last section.
+##     No heading appears twice.
+##     Headings are ATX, since every reader here sees `#` lines only.
+##       Underlined title is invisible to all of them.
+##   Length: record over `LINES_RECORD`, or `##` section over `LINES_SECTION`, is finding.
+##     Finding asks for prune to log (provenance guide, "Prune, never narrate").
+##     Section catches narration that whole-file ceiling misses.
+##       One long section hides inside short record.
+##     Header may carry `Pruned` row naming commit before last prune.
+##       Its form is checked here.
+##       Its existence is checked by koch against file's own log, since git is outside pure check.
 ##
-##   Count: number before `files`, `suites`, `checks` or `tests` in prose is finding, since
-##     count goes stale by next commit and nothing reads it again (provenance guide). Fenced
-##     code and code spans are skipped, so command and its output may quote count.
+##   Count: number before `files`, `suites`, `checks` or `tests` in prose is finding.
+##     Count goes stale by next commit, and nothing reads it again (provenance guide).
+##     Fenced code and code spans are skipped, so command and its output may quote count.
 ##
-##   Cost: rules are line forms, never Markdown parse: heading inside HTML comment counts,
-##     and front matter is not skipped; governed record carries neither.
+##   Cost: rules are line forms, never Markdown parse.
+##     Heading inside HTML comment counts, and front matter is not skipped.
+##     Governed record carries neither.
 ##   Cost: count spelled in words passes; reading holds it.
 
 {.experimental: "strictFuncs".}
@@ -28,20 +33,23 @@ const  #  TODO: Document.
   LINES_SECTION* = 200
     ## Bound lines one `##` section may hold before prune to log is asked.
     ##   Record's own ceiling is crude: it punishes wide project and lets narrow one narrate
-    ##     freely. Measured over 93 sections of five records, median is 34 lines and p90 is
-    ##     137, while longest is 505 and holds 39% of its record. Section is where narration
-    ##     collects, so section is where it is caught.
-    ##   200 rather than 150: measured then, 150 flagged three sections of three projects and
+    ##       freely.
+    ##     Measured over 93 sections of five records, median is 34 lines and p90 is 137.
+    ##     Longest is 505, and holds 39% of its record.
+    ##     Section is where narration collects, so section is where it is caught.
+    ##   200 rather than 150: measured then, 150 flagged three sections of three projects.
     ##     200 flagged one, and both flagged same narration.
   LINES_RECORD* = 5000
     ## Bound lines record may hold before prune to log is asked.
-    ##   `LINES_SECTION` is instrument that reads narration. This is only backstop, and
-    ##     backstop that fires on ordinary work reports growth rather than narration.
-    ##   5,000 is Architect's choice. At 3,000, largest record (`rga_visualiser`) stood exactly
-    ##     at ceiling, so every addition there had to prune first; 5,000 leaves it two fifths
-    ##     clear.
-    ##   Cost: whole-file prune is asked later, so long record may grow further before anyone
-    ##     prunes it; section ceiling still catches narration inside it.
+    ##   `LINES_SECTION` is instrument that reads narration. This is only backstop.
+    ##     Backstop that fires on ordinary work reports growth rather than narration.
+    ##   5,000 is Architect's choice.
+    ##     At 3,000, largest record (`rga_visualiser`) stood exactly at ceiling.
+    ##     So every addition there had to prune first.
+    ##     5,000 leaves it two fifths clear.
+    ##   Cost: whole-file prune is asked later.
+    ##     So long record may grow further before anyone prunes it.
+    ##     Section ceiling still catches narration inside it.
   COUNTED* = ["checks", "files", "suites", "tests"]
     ## List plurals whose number in prose is count that goes stale (provenance guide).
   OPEN_QUESTIONS* = "## Open questions"

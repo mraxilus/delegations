@@ -1,56 +1,69 @@
 ## Hold each citation of section to section its document holds (CURATOR.md, duty 1).
-##   Citation is name of Markdown document, comma, then section: heading or bold rule opening
-##     with capital, or quote. Name is `NAME.md` in capitals, path from root, or path opening
-##     `../`, backticks optional. Quote is text in double quotes or backticks, after optional
-##     `section` or `under`. Rename of heading or move of rule leaves citation naming nothing, and
-##     only check sees it, since reader trusts citation and writer of rename never reads it.
-##   Further comma and capital name subsection inside section before it, at any depth, as
-##     (`GUIDE.md`, Provenance guide, Prune, never narrate) does; `and` and capital name second
-##     section beside first. Longest heading opening text after comma wins, since heading may
-##     hold comma, as that one does.
-##   Match is lenient, as Architect ruled (option b of #892), so citation in telegraphic comment
-##     passes (VI.5): case and articles are not compared; first words of heading or bold rule
-##     pass, up to first mark; quote passes where text of document outside fences holds its
-##     words one after another.
+##   Citation is name of Markdown document, comma, then section.
+##     Section is heading or bold rule opening with capital, or quote.
+##     Name is `NAME.md` in capitals, path from root, or path opening `../`, backticks optional.
+##     Quote is text in double quotes or backticks, after optional `section` or `under`.
+##   Rename of heading or move of rule leaves citation naming nothing.
+##     Only check sees it, since reader trusts citation and writer of rename never reads it.
+##   Further comma and capital name subsection inside section before it, at any depth.
+##     Citation (`GUIDE.md`, Provenance guide, Prune, never narrate) does so.
+##   `and` and capital name second section beside first.
+##   Longest heading opening text after comma wins, since heading may hold comma, as that one
+##       does.
+##   Match is lenient, as Architect ruled (option b of #892).
+##     So citation in telegraphic comment passes (VI.5).
+##     Case and articles are not compared.
+##     First words of heading or bold rule pass, up to first mark.
+##     Quote passes where text of document outside fences holds its words one after another.
 ##   Heading is two to six `#` outside fences (`headings` over `fencedOut`), since fence quotes
-##     example. Bold rule is line or list item opening with bold text: text to closing `**`,
-##     last stop or colon cut, as duty, term of glossary and rule of guide open.
-##   Document resolves as reader finds it: bare name at nearest folder above file that holds it
-##     or its variants, then root, so project code citing `PROVENANCE.md` reads its own record;
-##     path from root; path opening `../` or `./` from folder of file. Document tree lacks is
-##     skipped.
-##   Variant of `NAME.md` is each `NAME_<VARIANT>.md` in folder `<name>s` where it would stand,
-##     in lower case, as `styles/STYLE_NIM.md` is of `STYLE.md` in portable charter (D13 of
-##     #1171). Project copies one variant under plain name, so citation must hold in each. Plain
-##     name wins.
-##   Text read: Markdown outside fences, cut at blank line; comments of every kind through
-##     `comments.nim`, comments of consecutive lines joined, so wrapped citation reads whole.
-##     Comment after code on its line stands alone, since comment of next line never continues
-##     it, as two lines of test that each end in citation show. Line end reads as space, and
-##     ends citation after whole name, as heading line followed by paragraph shows.
-##   Skipped: article as `VI.5`, `duty N`, `section N` and `§N`, which name no heading; lower
-##     case after comma, which continues prose; file name after comma, which lists documents.
+##       example.
+##   Bold rule is line or list item opening with bold text.
+##     Its text runs to closing `**`, last stop or colon cut.
+##     Duty, term of glossary and rule of guide open so.
+##   Document resolves as reader finds it.
+##     Bare name resolves at nearest folder above file that holds it or its variants, then root.
+##       So project code citing `PROVENANCE.md` reads its own record.
+##     Path resolves from root, or from folder of file where it opens `../` or `./`.
+##   Document tree lacks is skipped.
+##   Variant of `NAME.md` is each `NAME_<VARIANT>.md` in folder `<name>s`, in lower case, where
+##       it would stand.
+##     E.g. `styles/STYLE_NIM.md` is variant of `STYLE.md` in portable charter (D13 of #1171).
+##   Project copies one variant under plain name, so citation must hold in each.
+##   Plain name wins.
+##   Text read:
+##     Markdown outside fences, cut at blank line.
+##     Comments of every kind through `comments.nim`, comments of consecutive lines joined.
+##       So wrapped citation reads whole.
+##       Comment after code on its line stands alone.
+##         Comment of next line never continues it, as two lines of test that each end in
+##             citation show.
+##   Line end reads as space, and ends citation after whole name.
+##     Heading line followed by paragraph shows it.
+##   Skipped:
+##     Article as `VI.5`, `duty N`, `section N` and `§N`, which name no heading.
+##     Lower case after comma, which continues prose.
+##     File name after comma, which lists documents.
 ##
-##   Rejected: word-for-word match, which reports comment dropping article of heading it cites,
-##     as VI.5 asks and `koch fix` writes.
-##   Rejected: string literals read, since literal split by `&` reads as two broken halves, and
-##     fixtures of suite would report themselves.
+##   Rejected: word-for-word match, which reports comment dropping article of heading it cites.
+##     Comment drops article as VI.5 asks and `koch fix` writes.
+##   Rejected: string literals read, since literal split by `&` reads as two broken halves.
+##     Fixtures of suite would report themselves too.
 ##   Cost: citation in string literal, as message of finding writes, passes unread.
 ##   Cost: reference to heading of same document, as `(Boundaries)`, names no document, so its
 ##     rename stays unseen.
-##   Cost: first words pass, so rename keeping first words of heading keeps its citations; quote
-##     passes on any text of document, so rule moved to other section keeps its quote.
-##   Cost: bare name that project also holds reads file of project, so citation of root glossary
-##     from project code reads glossary of that project.
-##   Cost: citation of document tree lacks passes, since root holds no file for record that each
-##     project holds, which root documents cite.
+##   Cost: first words pass, so rename keeping first words of heading keeps its citations.
+##   Cost: quote passes on any text of document, so rule moved to other section keeps its quote.
+##   Cost: bare name that project also holds reads file of project.
+##     So citation of root glossary from project code reads glossary of that project.
+##   Cost: citation of document tree lacks passes.
+##     Root holds no file for record that each project holds, which root documents cite.
 ##   Cost: file of other name in folder of variants, as `styles/NIM.md`, is no variant, so
 ##     citation resolves past it.
-##   Cost: variant citing its own plain name is held against each sibling too, though in project
-##     that citation names copy itself alone.
-##   Cost: comments of each file holding `.md` are scanned once more, beside scan of prose check;
-##     words of document wait for its first quote, since most documents are cited by heading
-##     alone. Time is measured (PROVENANCE.md, Figures).
+##   Cost: variant citing its own plain name is held against each sibling too.
+##     Yet in project, that citation names copy itself alone.
+##   Cost: comments of each file holding `.md` are scanned once more, beside scan of prose check.
+##     Words of document wait for its first quote, since most documents are cited by heading alone.
+##     Time is measured (PROVENANCE.md, Figures).
 
 {.experimental: "strictFuncs".}
 
@@ -79,8 +92,9 @@ type  #  TODO: Document.
     targets: seq[Target]  ## List headings and bold rules, in order of line.
     shown: string  ## Hold text outside fences, line count kept.
     words: Option[seq[string]]
-      ## List words of shown text as quote compares them; none until first quote of document reads
-      ##   them, since most documents are cited by heading alone.
+      ## List words of shown text as quote compares them.
+      ##   None until first quote of document reads them, since most documents are cited by
+      ##       heading alone.
 
   Unit = object  ## Define text read whole: Markdown paragraph, or block of comment lines.
     text: string  ## Hold lines joined by line end.
@@ -175,8 +189,9 @@ func wordsCompared(text: string): seq[string] =
 #[ Documents ]#
 
 func rulesBold(markdown: string): seq[(int, string)] =
-  ## Read line and text of each bold rule: line or list item opening with bold text, cut at
-  ##   closing `**`, without its last stop or colon.
+  ## Read line and text of each bold rule.
+  ##   Bold rule is line or list item opening with bold text.
+  ##   Its text is cut at closing `**`, without its last stop or colon.
   ##   Bold text may wrap, so close is sought on later lines of its paragraph too.
   let lines = markdown.splitLines
   for i, line in lines:
@@ -205,8 +220,8 @@ func rulesBold(markdown: string): seq[(int, string)] =
 
 
 func document(markdown: string): Document =
-  ## Read sections of document as citation is held to them, fenced code left out; words wait
-  ##   for first quote.
+  ## Read sections of document as citation is held to them, fenced code left out.
+  ##   Words wait for first quote.
   result.shown = markdown.fencedOut
   var marked: seq[(int, int, string)]
   for h in result.shown.headings: marked.add (h.line, h.level, h.text)
@@ -243,8 +258,8 @@ func pathJoined(folder, name: string): Option[string] =
 
 
 func variantsByPath(paths: openArray[string]): Table[string, seq[string]] =
-  ## Read variants of each document that paths hold, keyed by path of plain name: file
-  ##   `<folder>/<name>s/<NAME>_<VARIANT>.md` is variant of `<folder>/<NAME>.md`; in path order.
+  ## Read variants of each document that paths hold, keyed by path of plain name, in path order.
+  ##   File `<folder>/<name>s/<NAME>_<VARIANT>.md` is variant of `<folder>/<NAME>.md`.
   for path in paths.sorted:
     let
       parent = path.folder
@@ -267,9 +282,10 @@ func pathsResolved(
   lut_index_by_path: Table[string, int];
   lut_variants_by_path: Table[string, seq[string]];
 ): seq[string] =
-  ## Resolve document name that file at path cites, among documents tree holds: bare name at
-  ##   nearest folder above file that holds it or its variants, then root; path from root; path
-  ##   opening `./` or `../` from folder of file. Empty where tree holds none.
+  ## Resolve document name that file at path cites, among documents tree holds.
+  ##   Bare name resolves at nearest folder above file that holds it or its variants, then root.
+  ##   Path resolves from root, or from folder of file where it opens `./` or `../`.
+  ##   Empty where tree holds none.
   if '/' in name:
     let
       is_relative = name.startsWith("./") or name.startsWith("../")
@@ -306,16 +322,17 @@ func unitsMarkdown(markdown: string): seq[Unit] =
 
 
 func isAfterCode(line, text: string): bool =
-  ## Decide whether comment text follows code on its line: anything but whitespace and marks of
-  ##   comment before its first word.
+  ## Decide whether comment text follows code on its line.
+  ##   Code is anything but whitespace and marks of comment before its first word.
   let at = line.find(text.splitWhitespace[0])
   at > 0 and line[0 ..< at].anyIt(it notin Whitespace + MARKS_COMMENT)
 
 
 func unitsComment(source: string, syntax: Syntax): seq[Unit] =
   ## Join comments of consecutive lines into one block, so wrapped citation reads whole.
-  ##   Comment after code stands alone: comment of next line never continues it, as two lines
-  ##   of code that each end in comment show.
+  ##   Comment after code stands alone.
+  ##     Comment of next line never continues it, as two lines of code that each end in comment
+  ##         show.
   ##   Source whose comments name no document gives none, since document name never wraps.
   let found = comments(source, syntax)
   if not found.anyIt(EXTENSION_MARKDOWN in it.text): return
@@ -344,8 +361,8 @@ func lineAt(unit: Unit, at: int): int =
 
 
 func isPathDocument(path: string): bool =
-  ## Decide whether path names document: folders, `..` and `.` among them, then name of
-  ##   capitals before extension.
+  ## Decide whether path names document.
+  ##   Path is folders, `..` and `.` among them, then name of capitals before extension.
   let
     parts = path.split('/')
     base = parts[^1][0 ..< parts[^1].len - EXTENSION_MARKDOWN.len]
@@ -356,8 +373,8 @@ func isPathDocument(path: string): bool =
 
 
 func citationAt(text: string, extension: int): Option[Citation] =
-  ## Read citation whose document name ends in extension at offset, then comma and space; none
-  ##   where name or comma breaks form.
+  ## Read citation whose document name ends in extension at offset, then comma and space.
+  ##   None where name or comma breaks form.
   var start = extension
   while start > 0 and text[start - 1] in CHARS_PATH: dec start
   let name = text[start ..< extension + EXTENSION_MARKDOWN.len]
@@ -385,9 +402,9 @@ func citationsWritten(text: string): seq[Citation] =
 
 
 func isNamingNone(text: string, at: int): bool =
-  ## Decide whether section after comma names no heading: article as `VI.5`, `duty N`,
-  ##   `section N`, or file name, which lists documents. `§N` opens with no capital, so caller
-  ##   skips it with lower case.
+  ## Decide whether section after comma names no heading.
+  ##   It is article as `VI.5`, `duty N`, `section N`, or file name, which lists documents.
+  ##   `§N` opens with no capital, so caller skips it with lower case.
   var i = at
   if text.continuesWith("Article ", i): i += "Article ".len
   var k = i
@@ -409,8 +426,9 @@ func isNamingNone(text: string, at: int): bool =
 
 
 func quoteAt(text: string, at: int): Option[(string, int)] =
-  ## Read quote opening at offset, after optional `section` or `under`: its text, and offset
-  ##   past its close; none where no quote opens there.
+  ## Read quote opening at offset, after optional `section` or `under`.
+  ##   Result is its text, and offset past its close.
+  ##   None where no quote opens there.
   var i = at
   for word in WORDS_QUOTE:
     if text.continuesWith(word, i): i += word.len
@@ -430,8 +448,8 @@ func isHeldIn(quote, words: openArray[string]): bool =
 
 
 func matchedName(tokens: openArray[Token], first: int, name: openArray[string]): int =
-  ## Match name against tokens from index, passing over what comparison passes over; index past
-  ##   last token matched, or `-1`.
+  ## Match name against tokens from index, passing over what comparison passes over.
+  ##   Result is index past last token matched, or `-1`.
   var i = first
   for want in name:
     while i < tokens.len and tokens[i].isPassed: inc i
@@ -447,8 +465,8 @@ func isBoundary(tokens: openArray[Token], at: int): bool =
 
 
 func wordsFirst(tokens: openArray[Token], first: int): (seq[string], int) =
-  ## Read words of section from index to first mark, line end read as space, articles left out;
-  ##   index past last word.
+  ## Read words of section from index to first mark, line end read as space, articles left out.
+  ##   Second value is index past last word.
   result[1] = first
   var i = first
   while i < tokens.len and tokens[i].kind != KindToken.Mark:
@@ -461,8 +479,8 @@ func wordsFirst(tokens: openArray[Token], first: int): (seq[string], int) =
 func targetsMatched(
   tokens: openArray[Token], first: int; document: Document; candidates: openArray[int]
 ): (seq[int], int) =
-  ## Match section opening at index against candidate targets; targets matched and index past
-  ##   section, none matched where document lacks it.
+  ## Match section opening at index against candidate targets.
+  ##   Result is targets matched and index past section, none matched where document lacks it.
   ##   Longest name ending at boundary wins; else names opening with words up to first stop.
   var longest = 0
   for c in candidates:
@@ -486,9 +504,9 @@ func sectionLacking(
   unit: Unit, tokens: openArray[Token], citation: Citation, document: var Document
 ): Option[string] =
   ## Read text of citation up to section its document lacks; none where it holds each section.
-  ##   Comma and capital name subsection inside each target matched; `and` and capital name
-  ##   second section among same candidates. Mark of markup after section ends citation, as
-  ##   backtick closing its span does.
+  ##   Comma and capital name subsection inside each target matched.
+  ##   `and` and capital name second section among same candidates.
+  ##   Mark of markup after section ends citation, as backtick closing its span does.
   ##   Document is `var` for its words alone, which first quote reads.
   var
     candidates = toSeq(0 ..< document.targets.len)

@@ -1,11 +1,17 @@
-## Replicate scores of claims: baseline score of each state, mass and percentile of Beta, bands of
-##   confidence with credible band of share, figures of claims, and groups by field (#964).
+## Replicate scores of claims (#964).
+##   Suite holds:
+##     Baseline score of each state.
+##     Mass and percentile of Beta.
+##     Bands of confidence with credible band of share.
+##     Figures of claims, and groups by field.
 ##   Each expected mass and percentile comes from second method, which equals `I_x(a, b)` for
-##     whole `a` and `b`: binomial sum `P(Binomial(a + b − 1, x) ≥ a)`, in exact rationals, with
-##     bisection to `2^-80` for percentile.
+##       whole `a` and `b`.
+##     Method is binomial sum `P(Binomial(a + b − 1, x) ≥ a)`, in exact rationals.
+##     Bisection to `2^-80` gives percentile.
 ##   Each expected score is `100 × (ln p − ln 0.5) / ln 2`, computed apart in floats.
-##   Each expected score of number comes from copy by hand in Python of method of Metaculus, at
-##     its source `8e413fb`, run apart; outcome beyond range checks against mass 0.001 by hand.
+##   Each expected score of number comes from copy by hand in Python of method of Metaculus.
+##     Copy follows its source at `8e413fb`, and runs apart.
+##     Outcome beyond range checks against mass 0.001 by hand.
 ##     Second copy, made apart in review of #1012, gives each score of number to last digit.
 
 {.experimental: "strictFuncs".}
@@ -61,8 +67,8 @@ func linesBase(claims: openArray[Claim]): seq[string] =
 func initNumber(
   text: string; low, median, high, outcome: float; state = State.Hit; confidence = 0.8
 ): Claim =
-  ## Build number of text, with its percentiles and outcome, marked in state, at confidence that its
-  ##   outer two percentiles hold between them.
+  ## Build number of text, with its percentiles and outcome, marked in state.
+  ##   It stands at confidence that its outer two percentiles hold between them.
   Claim(text: text, confidence: confidence, state: state,
     number: some(Number(low: low, median: median, high: high, outcome: some(outcome))))
 
@@ -131,8 +137,8 @@ suite "numbers as Metaculus":
 
 
   test "unit of number that its row names comes first, as cells of estimate give it (#1028)":
-    # Text of estimate names no unit at its start, so row holds unit its cells give; row written
-    #   before unit joined `Number` reads unit its text names, as test above holds.
+    # Text of estimate names no unit at its start, so row holds unit its cells give.
+    #   Row written before unit joined `Number` reads unit its text names, as test above holds.
     for (unit, name) in [(UnitNumber.Tokens, "tokens"), (UnitNumber.Cost, "cost"),
         (UnitNumber.Time, "time"), (UnitNumber.Count, "count")]:
       for text in ["The builder takes ~50m.", TEXT_TOKENS, "Cost: $0.80, $1 and $2"]:
@@ -161,8 +167,8 @@ suite "numbers as Metaculus":
 
 
   test "number at 90% places its percentiles at 5th and 95th, as copy in Python gives it":
-    # Architect asks on #964 (comment 7191274618): number takes 90% coverage, and row at 80%
-    #   keeps 10th and 90th, so its confidence places its percentiles.
+    # Architect asks on #964 (comment 7191274618): number takes 90% coverage.
+    #   Row at 80% keeps 10th and 90th, so its confidence places its percentiles.
     check initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421, confidence = 0.9).scoreNumber
       .isNearNumber(83.61466005318374)  # i01 at 90%: bucket 82
     check initNumber(TEXT_TOKENS, 4e6, 1e7, 2.4e7, 31211191, confidence = 0.9).scoreNumber
@@ -174,8 +180,9 @@ suite "numbers as Metaculus":
 
 
   test "count and time score as copy in Python gives them, count from its closed bound at 0":
-    # `D1 a` and `D5 a` of #964 (comment 7193361977): count labelled `Count:` runs from 0, closed,
-    #   to 100,000 on logarithm of count plus one; time runs from 0.1 to 10,000 minutes, open.
+    # `D1 a` and `D5 a` of #964 (comment 7193361977):
+    #   Count labelled `Count:` runs from 0, closed, to 100,000 on logarithm of count plus one.
+    #   Time runs from 0.1 to 10,000 minutes, open.
     check initNumber(TEXT_COUNT, 3, 6, 11, 9).scoreNumber
       .isNearNumber(109.80688015840268)  # row of #1022 at 80%: bucket 40
     check initNumber(TEXT_COUNT, 3, 6, 11, 9, confidence = 0.9).scoreNumber
@@ -201,8 +208,9 @@ suite "numbers as Metaculus":
 
 
   test "value at or below zero point of unit lies below its range":
-    # `place` gives -1 where logarithm of Metaculus takes no value: 0 tokens lies at zero point,
-    #   so below open bound, and count of -2 below zero point of count, so below closed bound.
+    # `place` gives -1 where logarithm of Metaculus takes no value.
+    #   0 tokens lies at zero point, so below open bound.
+    #   Count of -2 lies below zero point of count, so below closed bound.
     check initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 0).scoreNumber
       .isNearNumber(100 * ln(0.001 / 0.05) / 2)
     check initNumber("Count: false findings: 1, 2 and 4", 1, 2, 4, -2, confidence = 0.9)
@@ -221,8 +229,8 @@ suite "numbers as Metaculus":
 
 
   test "percentile on closed bound or beyond range drops out of curve, as copy in Python gives it":
-    # `generateQuantileContinuousCdf` keeps each percentile inside range: 5th at 0 lies on closed
-    #   bound of count, and 95th at 2,000,000,000 above range of tokens.
+    # `generateQuantileContinuousCdf` keeps each percentile inside range.
+    #   5th at 0 lies on closed bound of count, and 95th at 2,000,000,000 above range of tokens.
     check initNumber("Count: false findings: 0, 1 and 3", 0, 1, 3, 1, confidence = 0.9)
       .scoreNumber.isNearNumber(105.35283940348799)  # bucket 13
     check initNumber("Count: false findings: 0, 1 and 3", 0, 1, 3, 0, confidence = 0.9)
@@ -247,10 +255,11 @@ suite "numbers as Metaculus":
 
   test "number whose curve Metaculus refuses takes none, and its score ends":
     # Case as found: review of #1012 found that time of 10, 11 and 12 minutes at 90% never ended.
-    #   Each point of curve takes mean slope of its two sides (`hydrateQuantiles`), so narrow
-    #   percentiles make curve that rises above 1 and falls; floor then holds masses under 0, and
-    #   search of scale under cap never reaches 1. Metaculus refuses such curve first
-    #   (`validateUserQuantileData`); copy in Python finds each step that falls.
+    #   Each point of curve takes mean slope of its two sides (`hydrateQuantiles`).
+    #   So narrow percentiles make curve that rises above 1 and falls.
+    #   Floor then holds masses under 0, and search of scale under cap never reaches 1.
+    #   Metaculus refuses such curve first (`validateUserQuantileData`); copy in Python finds each
+    #       step that falls.
     check initNumber(TEXT_TIME, 10, 11, 12, 11, confidence = 0.9).scoreNumber.isNone  # 195 fall
     check initNumber(TEXT_COUNT, 10, 11, 12, 11, confidence = 0.9).scoreNumber.isNone  # 196 fall
     check initNumber(TEXT_TOKENS, 3e6, 3.3e6, 3.6e6, 3.3e6, confidence = 0.9).scoreNumber.isNone
@@ -260,16 +269,18 @@ suite "numbers as Metaculus":
   test "number whose curve is NaN at some place takes none, as server of Metaculus refuses it":
     # Case as found: second review of #1012 found score of NaN, which spoils each mean of its group.
     #   Percentile whose place lies under 1 / 200 takes two points at places 0 and 1 / 200
-    #   (`hydrateQuantiles`), so place 0 holds two points, and curve there is 0 / 0. Server of
-    #   Metaculus refuses such curve, since `inbound_pmf >= min_diff` fails for NaN.
+    #       (`hydrateQuantiles`).
+    #   So place 0 holds two points, and curve there is 0 / 0.
+    #   Server of Metaculus refuses such curve, since `inbound_pmf >= min_diff` fails for NaN.
     check initNumber(TEXT_TIME, 0.103, 5, 30, 4, confidence = 0.9).scoreNumber.isNone
     check initNumber(TEXT_COST, 0.0102, 0.40, 2, 0.5, confidence = 0.9).scoreNumber.isNone
     check not curveStep(100, NaN).isCurveTaken
 
 
   test "curve that Metaculus takes holds 201 places, each step rounded from 0.01 / 200 to 0.59":
-    # `validateUserQuantileData` of Metaculus: step rounds to 10 places, then 1% of mass spread
-    #   even over buckets is least step, and 0.59 most step of continuous question.
+    # `validateUserQuantileData` of Metaculus: step rounds to 10 places.
+    #   Then 1% of mass spread even over buckets is least step, and 0.59 most step of continuous
+    #       question.
     check curveStep(100, 1 / COUNT_STEPS).isCurveTaken  # even
     check curveStep(100, 0.59).isCurveTaken
     check not curveStep(100, 0.5901).isCurveTaken
@@ -396,8 +407,8 @@ suite "track record":
 
 
   test "claim under 50% counts as its other side, with hit and miss swapped, and 50% stays":
-    # `D3 c` of #964 (comment 7191274618): claim at 20% that held is claim at 80% that missed,
-    #   with same baseline score, so it falls in band of 71% to 80% as miss.
+    # `D3 c` of #964 (comment 7191274618): claim at 20% that held is claim at 80% that missed.
+    #   Both take same baseline score, so claim at 20% falls in band of 71% to 80% as miss.
     let found = @[initClaim(0.2, State.Hit), initClaim(0.45, State.Miss),
       initClaim(0.5, State.Hit)].bands
     check found.mapIt((it.low, it.count, it.hits)) == @[(51, 2, 2), (71, 1, 0)]
@@ -524,10 +535,12 @@ suite "lines of figures":
 
 
   test "table of base rates gives share held by level, and marks level its band leaves (#1119)":
-    # Case as found: on 2026-11-28 reviewers stated 87% and held 53 of 53, and start printed one
-    #   share of each kind, so no delegate saw at which level it erred; Architect then found line
-    #   of levels hard to read, so each kind is row of one table, aligned by runes. Model reads
-    #   columns that spaces alone part by count, so pipes bound each cell, as Markdown does.
+    # Case as found: on 2026-11-28 reviewers stated 87% and held 53 of 53.
+    #   Start printed one share of each kind, so no delegate saw at which level it erred.
+    #   Architect then found line of levels hard to read.
+    #     So each kind is row of one table, aligned by runes.
+    #   Model reads columns that spaces alone part by count, so pipes bound each cell, as Markdown
+    #       does.
     #   Beta(13, 1) puts 5th percentile at 0.79, above 0.6; Beta(1, 13) puts 95th at 0.21.
     var found: seq[Claim]
     for _ in 1 .. 12: found.add initClaim(0.6, State.Hit)
@@ -550,9 +563,11 @@ suite "lines of figures":
 
 
   test "table of base rates gives doubted claim of each call column of own, which no level counts":
-    # Case as found: on 2026-12-08, at `1554d7e4d`, level 51% to 60% of reviewer mixed 89 doubted
-    #   claims, which held 72% at 56% stated, with 71 others, which held 56% at 58%; so `↑` of level
-    #   came from doubted claims alone, and told others to state higher (`D1 d` of #1191).
+    # Case as found: on 2026-12-08, at `1554d7e4d`, level 51% to 60% of reviewer mixed two groups.
+    #   89 doubted claims held 72% at 56% stated.
+    #   71 others held 56% at 58%.
+    #   So `↑` of level came from doubted claims alone, and told others to state higher
+    #       (`D1 d` of #1191).
     var
       number = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)
       resolver = initClaimCall("e", 0.45, State.Hit)
@@ -584,8 +599,9 @@ suite "lines of figures":
         "claim score | numbers | number score |",
       "| -------- | -------- | ------ | -------- | --------- | ------ | --------- | -------- | " &
         "----------- | ------- | ------------ |",
-      # Others at 51% to 60%: 6 of 8, band 0.45 to 0.90 holds 0.573 stated; doubted: 2 of 2, band
-      #   0.37 to 0.98 holds 0.55; so neither cell takes arrow.
+      # Others at 51% to 60%: 6 of 8, band 0.45 to 0.90 holds 0.573 stated.
+      #   Doubted: 2 of 2, band 0.37 to 0.98 holds 0.55.
+      #   So neither cell takes arrow.
       "| reviewer | 75% of 8 | -      | 50% of 2 | 100% of 2 | -      | 100% of 2 | 10 of 14 | " &
         "11.5        | 1       | 77.7         |",
     ]
@@ -602,8 +618,9 @@ suite "lines of figures":
 
   test "claim that delegate marks twice ranks once in its call, and each of its rows takes mark":
     # Case as found: at `1554d7e4d`, call `toolu_01Cj5eQTqUipmzz73Gu8KiPi` of `dance_ontology`
-    #   marks its claim 4 at 65% held, then missed; review of #1258 found that two rows of one claim
-    #   tie at its figure, so lowest claim of such call takes no mark.
+    #     marks its claim 4 at 65% held, then missed.
+    #   Review of #1258 found that two rows of one claim tie at its figure.
+    #     So lowest claim of such call takes no mark.
     var twice = @[initClaimCall("f", 0.55, State.Hit), initClaimCall("f", 0.55, State.Miss),
       initClaimCall("f", 0.8, State.Hit)]
     for i, position in [1, 1, 2]:
@@ -615,8 +632,9 @@ suite "lines of figures":
 
 suite "spread of each kind":
   test "spread gives 5th, 50th and 95th percentiles straight between ranks, from 3 values (#1179)":
-    # Ranks from 0 are 0.05, 0.5 and 0.95 of count less one, as definition 7 of Hyndman and Fan
-    #   (1996) gives, which `numpy.percentile` takes by default.
+    # Ranks from 0 are 0.05, 0.5 and 0.95 of count less one.
+    #   Definition 7 of Hyndman and Fan (1996) gives them.
+    #   `numpy.percentile` takes that definition by default.
     var whole: seq[float]
     for i in 1 .. 21: whole.add float(i)
     check whole.spread.get == Spread(count: 21, low: 2, median: 11, high: 20)  # ranks 1, 10, 19
@@ -630,8 +648,9 @@ suite "spread of each kind":
 
 
   test "table of spread gives each call of kind once, and each figure from 3 calls (#1179)":
-    # Case as found: on 2026-12-05 tokens of 5 of 39 results fell above their 95th percentile and
-    #   none below 5th, as each delegate set its range from case in front of it alone.
+    # Case as found: on 2026-12-05 tokens of 5 of 39 results fell above their 95th percentile.
+    #   None fell below 5th.
+    #   Cause: each delegate set its range from case in front of it alone.
     var
       resolver = initCall("reviewer", "a", 100_000, 0.5)
       tokens = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 2e6)
@@ -685,7 +704,8 @@ suite "spread of each kind":
 suite "figures of tree":
   test "verb and start read each log of tree, and name fault of tree, row or field":
     # `koch figures` prints `linesTree`, and `start` prints `ratesTree`, so suite runs both over
-    #   tree of its own; each band of one claim is `Beta(2, 1)` or `Beta(1, 2)`, solved by hand.
+    #     tree of its own.
+    #   Each band of one claim is `Beta(2, 1)` or `Beta(1, 2)`, solved by hand.
     let
       root = createTempDir("figures_", "_tree")
       log = root / PATH_LOG_CURATOR

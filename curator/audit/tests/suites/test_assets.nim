@@ -1,11 +1,13 @@
 ## Replicate shared store of `assets.nim` header, i.e. one declaration, keyed by digest.
-##   Codepoints each font face row carries are held to bytes of its file, read through
-##     `font_files.nim` as browser reads them, i.e. codepoint maps to glyph other than `.notdef`.
+##   Codepoints each font face row carries are held to bytes of its file.
+##     Bytes are read through `font_files.nim` as browser reads them, i.e. codepoint maps to
+##         glyph other than `.notdef`.
 ##     Static pass reads rows and never bytes, so suite alone reads bytes of store.
 ##   Cost: test fetches each font face store lacks, so cold store needs network and about 6 MB.
-##   Fetch itself is held on `file://` addresses, which curl reads with no network; cause and
-##     line of fetch that fails are held on text curl printed, and on fake `curl` first on
-##     `PATH`, which fails as curl does with no network or server, and skips where it cannot run.
+##   Fetch itself is held on `file://` addresses, which curl reads with no network.
+##   Cause and line of fetch that fails are held on text curl printed, and on fake `curl` first
+##       on `PATH`.
+##     Fake fails as curl does with no network or server, and skips where it cannot run.
 
 {.experimental: "strictFuncs".}
 
@@ -63,8 +65,8 @@ template withCurl(bin, script: string, body: untyped) =
   writeFile(bin / "curl", "#!/bin/sh\n[ \"$1\" = --probe ] && exit 0\n" & script & "\n")
   setFilePermissions(bin / "curl", {fpUserRead, fpUserWrite, fpUserExec})
   if execCmdEx(quoteShellCommand([bin / "curl", "--probe"])).exitCode != 0:
-    # Gap: directory mounted `noexec` runs no fake, and shell would reach real curl and
-    #   network, so fake fetch is held where directory runs it (Article IX.9).
+    # Gap: directory mounted `noexec` runs no fake, and shell would reach real curl and network.
+    #   So fake fetch is held where directory runs it (Article IX.9).
     skip()
   else:
     let found = getEnv("PATH")
@@ -85,8 +87,8 @@ suite "Assets":
 
 
   test "asset is stored under its digest, never under its name":
-    # Two projects asking for one font face share one entry by construction, and moved pin is
-    #   different entry rather than stale one.
+    # Two projects asking for one font face share one entry by construction.
+    #   Moved pin is different entry rather than stale one.
     const font_face = "NotoSans-Regular.ttf"
     let digest = font_face.digestDeclared
     check pathStore("/s", font_face) == "/s" / digest
@@ -105,7 +107,8 @@ suite "Assets":
 
   test "TrueType comes from Noto's own repository, since fontsource ships none":
     # Atlas reads TrueType and `@fontsource` packages `woff2` alone, so desktop font faces have
-    #   their own upstream; store holds both rather than one project holding each.
+    #     their own upstream.
+    #   Store holds both rather than one project holding each.
     check "notofonts" in "NotoSans-Regular.ttf".address
     check "notofonts" in "NotoSansMath-Regular.ttf".address
     check "commit-mono" in "CommitMonoV142-400Regular.otf".address  # its author's own
@@ -125,8 +128,9 @@ suite "Assets":
 
 
   test "store holds what projects share, once, and what one project alone wants":
-    # Projects wanting one font face share its row, so one digest serves each of them, which is
-    #   Article II.9's own test. These five are what every page project draws.
+    # Projects wanting one font face share its row, so one digest serves each of them.
+    #   That is Article II.9's own test.
+    #   These five are what every page project draws.
     for file in [
       "commit-mono-latin-400-normal.woff2", "NotoSans-Regular.ttf", "NotoSans-SemiBold.ttf",
       "NotoSansMath-Regular.ttf", "NotoSerif-SemiBold.ttf",
@@ -138,8 +142,8 @@ suite "Assets":
 
 
   test "each Noto font face a page draws is declared whole (Article X.8)":
-    # Noto was chosen so that no character of page falls outside its font faces, and subset undoes
-    #   that; so every Noto font face pages draw has its whole TrueType file here.
+    # Noto was chosen so that no character of page falls outside its font faces.
+    #   Subset undoes that, so every Noto font face pages draw has its whole TrueType file here.
     for file in [
       "NotoSans-Regular.ttf", "NotoSans-SemiBold.ttf", "NotoSansMath-Regular.ttf",
       "NotoSansSymbols2-Regular.ttf", "NotoSerif-Italic.ttf", "NotoSerif-Regular.ttf",
@@ -160,8 +164,9 @@ suite "Assets":
 
 
   test "archive takes name carrying its version, and is fetched from whole address of release":
-    # Each release of headless shell keeps one upstream file name, so name store gives archive
-    #   carries version, and its address is whole rather than prefix plus name (issue 864).
+    # Each release of headless shell keeps one upstream file name.
+    #   So name store gives archive carries version.
+    #   So its address is whole rather than prefix plus name (issue 864).
     const archive = "chrome-headless-shell-linux64-153.0.8010.12.zip"
     check archive.digestDeclared ==
       "a9da028861a0cf789ff25c2fed45f5f1aaf969ed9247835b6a7821a4f7af9d1d"
@@ -172,8 +177,8 @@ suite "Assets":
 
 
   test "every archive row is one name, one whole address and one digest, apart from font faces":
-    # Archive maps no codepoints, so it takes table of its own, and font face checks never
-    #   read it; one name still means one file across both tables.
+    # Archive maps no codepoints, so it takes table of its own, and font face checks never read it.
+    #   One name still means one file across both tables.
     var names: seq[string]
     for (file, _, _, _) in ASSETS: names.add file
     for (file, whole, digest) in ARCHIVES:
@@ -206,7 +211,8 @@ suite "Assets":
 
   test "declaration publishes every row, so no consumer parses this source":
     # Project holding law that its font faces are declared reads these rows, never `assets.nim`
-    #   as text: published rows are contract such read stands in for.
+    #     as text.
+    #   Published rows are contract such read stands in for.
     let rows = declaration().strip.splitLines
     check rows.len == ASSETS.len + ARCHIVES.len  # every row of both tables, none extra
     for row in rows:
@@ -222,21 +228,23 @@ suite "Assets":
 
 
   test "no declared row can be read as a path, which both project builds rely on":
-    # Verb prints paths when files are named and rows when none are. Both contributor
-    #   builds tell them apart by shape -- one keeps lines that `fileExists`, other keeps
-    #   lines starting `/` -- so row that looked like absolute path would be copied as
-    #   font face by one and counted as served by other. Neither project can check this; store
-    #   owns row shape, so store holds law.
+    # Verb prints paths when files are named and rows when none are.
+    #   Both contributor builds tell them apart by shape.
+    #     One keeps lines that `fileExists`, other keeps lines starting `/`.
+    #   So one would copy row that looked like absolute path as font face.
+    #     Other would count it as served.
+    #   Neither project can check this; store owns row shape, so store holds law.
     for row in declaration().strip.splitLines:
       check not row.startsWith('/')  # never absolute path
       check not row.fileExists  # nor relative one that happens to resolve
 
 
   test "fetch says why bytes did not land, in curl's own words or by digest, and keeps none":
-    # Case as found (#953): scheduled run of `check` on `main` at `7786ce6` failed at
-    #   `check path.len > 0` of font face test below, and its log named no cause, since fetch
-    #   dropped what curl printed. Domain: curl fails, bytes carry other digest, bytes carry
-    #   declared one; landing path holds bytes exactly where why is empty.
+    # Case as found (#953): scheduled run of `check` on `main` at `7786ce6` failed.
+    #   It failed at `check path.len > 0` of font face test below.
+    #   Its log named no cause, since fetch dropped what curl printed.
+    #   Domain: curl fails, bytes carry other digest, bytes carry declared one.
+    #     Landing path holds bytes exactly where why is empty.
     let directory = createTempDir("test_assets_", "_fetch")
     defer: removeDir(directory)
     let
@@ -273,8 +281,8 @@ suite "Assets":
 
 
   test "fetch reads its cause through every line curl printed, else through its exit code":
-    # Fake `curl` prints error 60 as curl 8.5.0 does, so fetch is held on six lines with no
-    #   server, and on curl that prints nothing.
+    # Fake `curl` prints error 60 as curl 8.5.0 does.
+    #   So fetch is held on six lines with no server, and on curl that prints nothing.
     let directory = createTempDir("test_assets_", "_curl")
     defer: removeDir(directory)
     let (landing, said) = (directory / "landing", directory / "said")
@@ -290,7 +298,9 @@ suite "Assets":
 
   test "line of fetch that fails names file, address and why, and never reads as path":
     # Project builds take lines of `koch fetch-assets` that open with `/`, or name file that
-    #   exists, as paths, as test of rows above says; line opening with word passes neither.
+    #     exists, as paths.
+    #   Test of rows above says so.
+    #   Line opening with word passes neither.
     const font_face = "NotoSans-Regular.ttf"
     let line = lineFailure(font_face, font_face.address, CAUSE_RESOLVE)
     check "`" & font_face & "`" in line  # file
@@ -301,8 +311,9 @@ suite "Assets":
 
 
   test "fetch that does not land writes its line to log, so log of run names cause":
-    # Case as found (#953): log of run named no cause. Fake `curl` fails as curl does with
-    #   network cut, and what `assetIn` writes to its log is what log of run shows.
+    # Case as found (#953): log of run named no cause.
+    #   Fake `curl` fails as curl does with network cut.
+    #   What `assetIn` writes to its log is what log of run shows.
     const font_face = "NotoSans-Regular.ttf"
     let directory = createTempDir("test_assets_", "_log")
     defer: removeDir(directory)
@@ -317,8 +328,9 @@ suite "Assets":
 
 
   test "each font face row carries codepoints its file maps, read from its bytes (Article X.8)":
-    # Coverage check reads rows and never bytes, so rows say what bytes hold. Font face store lacks
-    #   is fetched once; store keeps it under its digest, and later run reads it in place.
+    # Coverage check reads rows and never bytes, so rows say what bytes hold.
+    #   Font face store lacks is fetched once.
+    #   Store keeps it under its digest, and later run reads it in place.
     let root = rootStore(getEnv(KEY_ASSETS))
     for (file, _, _, ranges) in ASSETS:
       let path = assetIn(root, file)

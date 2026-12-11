@@ -1,10 +1,12 @@
-## Hold result of each scored number of log of root curator, as fixture of read of result
-##   of number of bullets (#1028): text of claim, cell under `Result`, and outcome row logged.
+## Hold result of each scored number of log of root curator.
+##   They serve as fixture of read of result of number of bullets (#1028).
+##   Each holds text of claim, cell under `Result`, and outcome row logged.
 ##   Rows are those of `curator/audit/claims.txtpb` at `eb79c7ef` whose state is hit or miss
-##     and that hold `number`, in order of log, as `claimLine` reads them; roll may drop them
-##     from log later, so suite reads this copy.
-##   Outcome of row of study of #963 came from usage its script read (comment 7065645801),
-##     and not from its cell, so read of cell may give other value, or none.
+##       and that hold `number`.
+##     They stand in order of log, as `claimLine` reads them.
+##   Roll may drop them from log later, so suite reads this copy.
+##   Outcome of row of study of #963 came from usage its script read (comment 7065645801).
+##     It came not from its cell, so read of cell may give other value, or none.
 
 {.experimental: "strictFuncs".}
 

@@ -75,8 +75,8 @@ jobs:
 
 
   test "listing pull requests wants `pull-requests`, which no other mark reaches":
-    # `gh pr` is its own reach: `issues` does not cover it, so block granting only that
-    #   loses it to `none`, and workflow listing pull requests gets 403.
+    # `gh pr` is its own reach: `issues` does not cover it.
+    #   So block granting only that loses it to `none`, and workflow listing pull requests gets 403.
     const listing = """
 name: sweep
 
@@ -98,8 +98,8 @@ jobs:
 
 
   test "a step that runs `gh` as a stored secret reaches by that secret, not the block":
-    # Run token cannot convert pull request to draft, so `draft.yml` hands `gh` stored
-    #   secret; block then grants nothing, and that is right rather than drift.
+    # Run token cannot convert pull request to draft, so `draft.yml` hands `gh` stored secret.
+    #   Block then grants nothing, and that is right rather than drift.
     const secret = """
 name: draft
 

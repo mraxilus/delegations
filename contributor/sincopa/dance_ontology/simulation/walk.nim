@@ -68,7 +68,7 @@ type
     arms*: seq[array[2, ArmPose]]  ## List arms each connection joins, as one pair per connection.
     trunks*: array[Body, seq[Capsule]]  ## List every trunk capsule where engine has it.
     girdles*: array[Body, array[Arm, Capsule]]  ## Hold each shoulder's capsule.
-    hands*: seq[array[2, array[3, Capsule]]]
+    hands*: seq[array[2, array[PartHand, Capsule]]]
       ## List each joined hand's capsules, one pair per connection (`rigid.handCapsules`).
     room*: float  ## Hold least room any joint had here.
 
@@ -269,9 +269,6 @@ func twinAnswering*(links: seq[Link], turns: Turns, is_away: bool): Twin =
     for j, other in result.links:
       if isSameEnds(other, image): result.order.add j
 
-func otherArm(arm: Arm): Arm = (if arm == Arm.Left: Arm.Right else: Arm.Left)
-  ## Get arm on other side of same body.
-
 func partners*(rig: Rig): seq[int] =
   ## List trunk capsule on other side of body from each, as `rigid.trunkCapsules` lists them:
   ##   itself where it lies on body's middle.
@@ -309,14 +306,14 @@ func reflected(
     result.arms.add [reflected(arms[0]), reflected(arms[1])]
     # Each capsule of hand is its own seen in mirror: hand's own terms mirror with it, so
     # order across hand holds.
-    var hands: array[2, array[3, Capsule]]
+    var hands: array[2, array[PartHand, Capsule]]
     for e in 0..1:
-      for finger in 0..2: hands[e][finger] = reflected(moment.hands[order[k]][e][finger])
+      for part in PartHand: hands[e][part] = reflected(moment.hands[order[k]][e][part])
     result.hands.add hands
   for who in Body:
     for t in 0..<moment.trunks[who].len:
       result.trunks[who].add reflected(moment.trunks[who][partners[t]])
-    for arm in Arm: result.girdles[who][arm] = reflected(moment.girdles[who][otherArm(arm)])
+    for arm in Arm: result.girdles[who][arm] = reflected(moment.girdles[who][armOther(arm)])
 
 func reflected(walk: Walk, order: seq[int], rests: array[Body, Radians], partners: seq[int]):
     Walk =
@@ -329,7 +326,7 @@ func reflected(walk: Walk, order: seq[int], rests: array[Body, Radians], partner
   if walk.is_stopped and walk.why != Stop.None:
     if walk.which.isSome: result.which = some(order.find(walk.which.get))
     if walk.whose.isSome:
-      result.whose = some((body: walk.whose.get.body, arm: otherArm(walk.whose.get.arm)))
+      result.whose = some((body: walk.whose.get.body, arm: armOther(walk.whose.get.arm)))
   for moment in walk.moments: result.moments.add reflected(moment, order, rests, partners)
 
 func reflected(stood: Stood): Stood =
@@ -421,14 +418,12 @@ proc toMoment(couple: Couple, at: Turns): tuple[moment: Moment, why: Stop,
   for i in 0..<couple.links.len:
     let pose = couple.poseLink(i)
     result.moment.arms.add pose.arms
-    var hands: array[2, array[3, Capsule]]
+    var hands: array[2, array[PartHand, Capsule]]
     for k, hand in couple.links[i].ends:
-      var finger = 0
       for shape in couple.shapes:
-        if shape.mark == Mark.Palm and shape.who == hand.body and shape.arm == hand.arm:
-          let ends = couple.ends(shape)
-          hands[k][finger] = (ends.a, ends.z, shape.radius)
-          inc finger
+        if shape.part.isNone or shape.who != hand.body or shape.arm != hand.arm: continue
+        let ends = couple.ends(shape)
+        hands[k][shape.part.get] = (ends.a, ends.z, shape.radius)
     result.moment.hands.add hands
     result.moment.room = min(result.moment.room, roomAt(couple, pose, i))
     if result.why == Stop.None:
@@ -591,7 +586,7 @@ proc stood*(
 func mirrored*(over: Option[Arm]): Option[Arm] =
   ## Mirror lead's arm card names, over or straight: each arm is other arm there, and
   ##   none is none.
-  if over.isSome: some(otherArm(over.get)) else: over
+  if over.isSome: some(armOther(over.get)) else: over
 
 type Swan* = tuple[straight: Arm, turns: Turns]
   ## Define swan planned way winds through: lead's arm its card draws straight through other's
@@ -599,7 +594,7 @@ type Swan* = tuple[straight: Arm, turns: Turns]
 
 func mirrored*(swan: Option[Swan]): Option[Swan] =
   ## Mirror swan: other arm straight, wound other way about; none is none.
-  if swan.isSome: some((otherArm(swan.get.straight), -swan.get.turns)) else: swan
+  if swan.isSome: some((armOther(swan.get.straight), -swan.get.turns)) else: swan
 
 proc laysOver(couple: Couple, over: Arm): bool =
   ## Decide whether couple lay connection of lead's arm `over` on top at lead's crossing, as its
@@ -841,9 +836,8 @@ func leap*(walk: Walk): Metres =
           (before.wrist, after.wrist),
         ]:
           result = max(result, Metres(distance(p, q)))
-        for finger in 0..2:
-          let (was, now) = (walk.moments[j-1].hands[i][k][finger],
-                            walk.moments[j].hands[i][k][finger])
+        for part in PartHand:
+          let (was, now) = (walk.moments[j-1].hands[i][k][part], walk.moments[j].hands[i][k][part])
           result = max(result, Metres(max(distance(was.a, now.a), distance(was.z, now.z))))
 
 func turnsHeld*(walk: Walk): Turns =
@@ -1072,8 +1066,8 @@ proc follow(
   ## Find whether engine, every joint sprung toward plan and nothing else steering, holds every
   ##   moment of reached path, and stands at its end where `should_stand`; couple as left.
   ##   Turns plan's turner and steps follow toward lead, as plan does.
-  var stance = restStance(rig, Metres(path.plans[0][0]), is_away)
-  stance[Body.Two].centre.x = path.plans[0][1]
+  var stance = restStance(rig, Metres(path.plans[0][INDEX_APART]), is_away)
+  stance[Body.Two].centre.x = path.plans[0][INDEX_SIDEWAYS]
   var couple = build(rig, stance, band, links, head, is_away)
   let start = placings(rig, path.plans[0], 0'turns, is_away, path.problem.turner)
   couple.placeBodies(start.chests, start.arms)
@@ -1093,7 +1087,7 @@ proc follow(
       path.problem.turner,
       path.winds[i] - path.winds[i-1],
       Body.Two,
-      (target[1] - now[1], target[0] - now[0], 0.0),
+      (target[INDEX_SIDEWAYS] - now[INDEX_SIDEWAYS], target[INDEX_APART] - now[INDEX_APART], 0.0),
       BEATS,
       now,
       target,
@@ -1111,15 +1105,15 @@ proc follow(
 proc builtFor*(rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path):
     Couple =
   ## Build couple where plan starts, for its moments to be stood in turn (`standMoment`).
-  var base = restStance(rig, Metres(path.plans[0][0]), is_away)
-  base[Body.Two].centre.x = path.plans[0][1]
+  var base = restStance(rig, Metres(path.plans[0][INDEX_APART]), is_away)
+  base[Body.Two].centre.x = path.plans[0][INDEX_SIDEWAYS]
   build(rig, base, band, links, head, is_away)
 
 proc standMoment*(couple: var Couple, path: Path, i: int, is_away: bool) =
   ## Stand every body where plan has it at moment `i`, nothing moving, every joint aimed at
   ##   plan, and let engine find every contact (`STEPS_STAND`).
-  var stance = restStance(couple.rig, Metres(path.plans[i][0]), is_away)
-  stance[Body.Two].centre.x = path.plans[i][1]
+  var stance = restStance(couple.rig, Metres(path.plans[i][INDEX_APART]), is_away)
+  stance[Body.Two].centre.x = path.plans[i][INDEX_SIDEWAYS]
   stance = turned(stance, path.problem.turner, path.winds[i])
   let at = placings(couple.rig, path.plans[i], path.winds[i], is_away, path.problem.turner)
   couple.standAt(stance, at.chests, at.arms)
@@ -1292,7 +1286,7 @@ proc plannedStill*(
         if result.is_holding: result.couple.free()
         result.is_holding = true
         result.turns = way
-        result.apart = Metres(couple.poseVector[0])
+        result.apart = Metres(couple.poseVector[INDEX_APART])
         result.couple = couple
         result.strain = strain
         if not should_seek_ease or strain <= 0.0: return
@@ -1384,7 +1378,7 @@ proc replayedWay(
   if path.plans.len == 0: return
   let at_swan = path.atSwan(swan)
   var couple = builtFor(rig, band, links, is_away, head, path)
-  result = Walk(apart: Metres(path.plans[0][0]), why: Stop.None, which: none(int))
+  result = Walk(apart: Metres(path.plans[0][INDEX_APART]), why: Stop.None, which: none(int))
   result.path = Path(problem: path.problem, direction: path.direction)
   for i in 0..<path.plans.len:
     couple.standMoment(path, i, is_away)

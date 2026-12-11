@@ -1,5 +1,5 @@
-## Replicate reading of merges of `sections_kept.nim` header: real git on throwaway repository,
-##   each merge replayed with resolution test writes, findings read back (D5 of #1086).
+## Replicate reading of merges of `sections_kept.nim` header: real git on throwaway repository.
+##   Each merge is replayed with resolution test writes, and findings are read back (D5 of #1086).
 
 {.experimental: "strictFuncs".}
 
@@ -50,8 +50,8 @@ proc commitFiles(
 proc mergeAs(
   root, other: string, files: openArray[(string, string)], removed: openArray[string] = []
 ) =
-  ## Merge `other` into HEAD with tree of HEAD (`-s ours`), then write each file and remove each
-  ##   path named, so merge commit holds resolution test gives.
+  ## Merge `other` into HEAD with tree of HEAD (`-s ours`).
+  ##   Then write each file and remove each path named, so merge commit holds resolution test gives.
   discard root.git("merge -q --no-commit -s ours " & other)
   root.commitFiles(files, removed)
 
@@ -74,8 +74,9 @@ func pathCase(shapes: array[Revision, Shape]): string =
 
 
 func isNamedLaw(shapes: array[Revision, Shape]): bool =
-  ## Decide whether merge of case loses heading one parent added: parent holds it, base and merge
-  ##   do not, and no parent deleted record that merge lacks.
+  ## Decide whether merge of case loses heading one parent added.
+  ##   Loss means parent holds it, base and merge do not, and no parent deleted record that merge
+  ##       lacks.
   let
     is_added = Shape.Headed in [shapes[Revision.Branch], shapes[Revision.Main]] and
       shapes[Revision.Base] != Shape.Headed
@@ -103,8 +104,10 @@ proc writeShapes(root: string, cases: openArray[array[Revision, Shape]], revisio
 suite "Kept sections":
   test "merge that kept side of branch for whole record is named, as `5ffcb104` was (#1086)":
     # Case found on #1086: merge `5ffcb104` of `curator/block-docs` kept side of branch for two
-    #   whole records, where `Rules` row alone conflicted. So `main` lost `## Live replies` and
-    #   `## Tag page` of record of `rictadni`, and `## Node packages` of record of audit, and
+    #     whole records.
+    #   Only `Rules` row conflicted there.
+    #   So `main` lost `## Live replies` and `## Tag page` of record of `rictadni`.
+    #     It lost `## Node packages` of record of audit too.
     #   `koch check` and runner passed it.
     let root = repoTemp()
     defer: removeDir(root)
