@@ -529,7 +529,7 @@ On the pages that `pages` writes, `dress()` took a median of 325 ms and 328 ms b
 and 225 ms after. Each median is of five runs of a probe that dresses each page as `dress()` does.
 The whole `pages` run took 18.4 s to 19.5 s before and 17.8 s to 18.7 s after, with each compile
 warm. So the gain is inside the spread of the whole run. Measured on 2026-12-11, on 4 cores of a
-2.1 GHz Xeon at a load of about 1.
+2.1 GHz Xeon at a load of about 1.9.
 
 **The four are a manner of turn, and not a way of turning.** `Manner` and `MANNERS` name the four
 through the workbench. The pages, the checks and the ledger say "manner". "Way" names clockwise
@@ -1971,16 +1971,15 @@ so what is compared is what was ruled on. It is one list of entries, walked by t
 arrow keys. The drawing of the Reference sits next to the joint readouts on the stage.
 
 **One module names the file of the recording (`design/rig_recording`).** `design/record` writes
-the recording to that path, and `design/rig_page` and the suites read it from there. Neither
-`rig_page` nor `tests/test_said` can import `design/rig`. That import compiles the engine, and
+the recording to that path, and every reader reads it from there. Neither `rig_page` nor
+`tests/test_said` imports `design/rig`, since in `rig_page` that import compiles the engine, and
 `test_said` runs on JS. Rejected: a copy of the path in each reader, which can drift from the file
 that the verb writes. Cost: one module for one constant.
 
 A cold compile of `rig_page` took 1.57 s twice with a copy of the path, and 1.62 s and 1.57 s with
 the module. Neither compiled a C file of `simulation/`. A probe that imports `design/rig` beside
 the page took 9.17 s and 3.61 s, and compiled the C of `simulation/`. Measured on 2026-12-11 with
-Nim 2.4.0 and gcc 13.3.0, on 4 cores of a 2.1 GHz Xeon at a load of 0.5 to 0.7. The verb `watched`
-of `tools/build.nim` and `design/reference_page` still spell `rig.json` for themselves.
+Nim 2.4.0 and gcc 13.3.0, on 4 cores of a 2.1 GHz Xeon at a load of 0.5 to 0.7.
 
 A reflected twin card is the still that its mirror twin keeps, mirrored, as `design/rig_page`
 folds it in (Mirror twins).
@@ -2009,12 +2008,12 @@ system (`onSchemeChange`). That query offers `addEventListener` in a current bro
 `addListener` alone in Safari before 14. So the viewer calls the one that the query offers, and
 calls neither where it offers none.
 
-Verified by `test_said.nim` for the call, over each shape of the query. No suite drives the viewer
-in a browser, so two placeholders there skip. Verified by hand in headless Google Chrome for Testing
-158.0.8127.36, through Playwright, on 2026-12-11. One run took `addEventListener` off each query,
-one took `addListener` too, and one made `matchMedia` throw. In each run the stage and each thumb
-drew at start, and a change of `data-theme` drew them again. A change of the scheme of the system
-drew them again where the query offers either call.
+Verified by `test_said.nim` for the call and the handler that it runs, over each shape of the query.
+No suite drives the viewer in a browser, so two placeholders there skip. Verified by hand in
+headless Google Chrome for Testing 158.0.8127.36, through Playwright, on 2026-12-11. One run took
+`addEventListener` off each query, one took `addListener` too, and one made `matchMedia` throw. In
+each run the stage and each thumb drew at start, and a change of `data-theme` drew them again. A
+change of the scheme of the system drew them again where the query offers either call.
 
 The body takes each stop of its gradient from a table of 256 steps, from shade to light
 (`initShades`). A light between two steps takes the nearer step (`level`). So each channel is within
