@@ -42,8 +42,8 @@ suite "Internal: The axle":
       check places.len > 1
       for i in 1..<places.len:
         let
-          (prev_x, prev_y) = centre(stood, places[i-1])
-          (curr_x, curr_y) = centre(stood, places[i])
+          (prev_x, prev_y) = centre(places[i-1])
+          (curr_x, curr_y) = centre(places[i])
         check curr_x > prev_x  # Laid out in order they are turned into.
         check prev_y == curr_y  # One line, one row.
         if gap == 0: gap = (curr_x - prev_x) div int(places[i] - places[i-1])

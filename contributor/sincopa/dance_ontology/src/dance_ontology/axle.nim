@@ -46,7 +46,7 @@ func axleWidth*: int =
   2 * int(MOST_TURN) * STEP + NODE_WIDTH + 60
 
 
-func centre*(stood: FrameState, twist: HalfTurns): (int, int) =
+func centre*(twist: HalfTurns): (int, int) =
   ## Get where twist sits along axle.
   ##   Placed by twist itself rather than by index, so distance
   ##     between two frame states on drawing is size of turn between
@@ -92,8 +92,8 @@ func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
   ##     Hold that keeps orientation alone names size alone (`turnNameKept`): its arc stands
   ##       for half turn and turn and half, either way.
   let
-    (start_x, start_y) = centre(stood, stood.twist)
-    (end_x, end_y) = centre(stood, twist)
+    (start_x, start_y) = centre(stood.twist)
+    (end_x, end_y) = centre(twist)
     reach = int(abs(twist - stood.twist))
     # Stacked by how far turn goes, so long arc clears short one rather
     # than crossing it twice.
@@ -133,8 +133,8 @@ func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurn
   let ends = standing(stood)
   if ends.len > 0:
     result.add "<line class=\"axle-line\" x1=\"" &
-        $centre(stood, ends[0])[0] & "\" y1=\"" & $AXLE_Y & "\" x2=\"" &
-        $centre(stood, ends[^1])[0] & "\" y2=\"" & $AXLE_Y & "\"/>"
+        $centre(ends[0])[0] & "\" y1=\"" & $AXLE_Y & "\" x2=\"" &
+        $centre(ends[^1])[0] & "\" y2=\"" & $AXLE_Y & "\"/>"
 
   # Arcs: one per place turn can land, refused ones included.
   var drawn: seq[HalfTurns] = @[]
@@ -151,7 +151,7 @@ func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurn
     landing.twist = twist
     landing = landing.canonical  # Same-name pair above: other cross is its own frame.
     let
-      (centre_x, centre_y) = centre(stood, twist)
+      (centre_x, centre_y) = centre(twist)
       is_reachable = twist != stood.twist
       classes = "node" & (if twist == here: " here" else: "") &
           (if is_reachable: " reachable" else: "")
@@ -183,8 +183,8 @@ func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurn
   # Mark carries distance to where it is going, so taking turn is
   # mark travelling along axle, which is what move is.
   let
-    (stood_x, stood_y) = centre(stood, stood.twist)
-    (here_x, _) = centre(stood, here)
+    (stood_x, stood_y) = centre(stood.twist)
+    (here_x, _) = centre(here)
   result.add markAt(
     stood_x,
     stood_y,
