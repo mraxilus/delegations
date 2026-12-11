@@ -272,6 +272,8 @@ func keeperTwin(ask: StillAsk, links: seq[Link], turns: Turns): string =
 
 proc recordJob*(job: Job): tuple[note, text: string] =
   ## Record one job: line saying what it found, and its text as page reads it.
+  ##   Still card is wound to its facing from distance that sits easiest, and kept as one moment;
+  ##     card no distance holds is kept with no moment.
   ##   Reflected twin card names card that keeps its answer, and asks engine nothing.
   if job.is_still:
     let
@@ -323,9 +325,7 @@ proc stampRig*(): string =
 
 func assembleRig*(stamp: string, texts: seq[string]): string =
   ## Assemble whole recording as file keeps it: stamp, rig's measures, then each job's text.
-  # Every still card, wound to its facing from distance that sits easiest.
-  #   Recorded whole, one moment each, so viewer can lay simulation's answer beside
-  #   each cell of Reference; card no distance holds is recorded with no moment.
+  # Join head, sweeps, then stills, in order of jobs.
   let
     cuts = texts[0..<SHOWN.len]
     stills = texts[SHOWN.len..^1]
