@@ -1744,10 +1744,11 @@ Architect: stand for the turn, hand height for the turn, everything for the turn
 but to keep the bodies apart.
 
 Rejected: a stance chosen at rest, wherever the joints sit freest. The couple walk straight out of
-it, and that stance turned 0.22, where 0.36 m turned 1.12.
+it. How far that stance turns the chain over the crown on the rig of this tree is unmeasured.
 
 Every distance from clear of each other (`CLEAR`) outward over a metre (`ROOM`) is swept whole, two
-centimetres apart (`SEEK`). The measured landscape is plateaus four centimetres wide.
+centimetres apart (`SEEK`). The landscape is expected to be plateaus four centimetres wide, so a
+grid of half of one steps over none. That width is unmeasured on the rig of this tree.
 
 A card that asks whether the couple carry a turn (`walk.isReaching`) is answered at the first
 distance that does. A turn that ends at a swan counts only where it stands that swan as its card
