@@ -21,7 +21,7 @@
 ##         continues sentence, and fix moves it four spaces deeper.
 ##     Line there that opens with capital of any script (`isCapital`) continues sentence or opens
 ##         claim, and hand alone tells which (`isAmbiguous`, `D1 b` of #1280): it is reported, and
-##         fix keeps it.
+##         fix keeps it as sibling of first line of its sentence, which it moves with.
 ##     Cost: continuation at nuance's step that opens with no lowercase below `:` or `…` reads as
 ##         nuance, and does not move.
 ##     Cost: sentence that closes inside emphasis or backtick span reads as one that runs on.
@@ -42,8 +42,12 @@
 ##       paragraph, where later line of it closes run (`runOpen`, `isClosingSpan`), so path in
 ##       backticks may wrap.
 ##   Doc holds one summary line (VI.1).
-##     In first paragraph, line at summary step after line that closes sentence is second summary,
-##         which moves two spaces past summary's sentence.
+##     In first paragraph, claim at summary step after line that closes sentence, or after `:` or
+##         `…`, is second summary, which moves two spaces past summary's sentence; summary that
+##         ends its sentence never runs on (#1221).
+##     Other line there below sentence that runs on and is not summary's stays for hand, since
+##         move would leave it at step of that sentence, where it may continue it; capital beside
+##         first line of such sentence moves with it, as its sibling.
 ##     Summary whose sentence runs on at its own step reports so; fix moves line that continues
 ##         it four spaces deeper, and line there that opens with capital stays for hand, since hand
 ##         alone knows where summary ends.
@@ -420,6 +424,23 @@ func reportRunOn(c: Comment, given: openArray[string], summary: int): Report =
   )
 
 
+func reportSummaryStep(c: Comment; given: openArray[string]; i: int): Report =
+  ## Report line `i` of doc at summary step below sentence that runs on and is not summary's, for
+  ##     hand: second summary, or continuation of that sentence.
+  let (column, span) = c.lines[i].placedText(given)
+  initReport(
+    "",
+    c.lines[i].line + 1,
+    Rule.SummaryDoc,
+    "Line at summary step below sentence that runs on is second summary, two spaces deeper, or " &
+        "continues that sentence, four spaces past its text; got `" & c.lines[i].text & "`.",
+    help = "indent the line two spaces deeper than the summary line, or four spaces past where " &
+        "the text of the sentence above starts",
+    column = column,
+    span = span,
+  )
+
+
 func outline(c: Comment, given: openArray[string], should_read_sentences: bool): Outline =
   ## Read each line of comment off its step, summary of doc that is not one line, and step each
   ##     line takes once fixed; place of each finding reads lines as given.
@@ -463,10 +484,11 @@ func outline(c: Comment, given: openArray[string], should_read_sentences: bool):
       previous = i
       continue
 
-    # Report capital at step of sentence that runs on, which hand alone tells from claim; in first
-    #     paragraph of doc, line at summary step reads as summary's, which reports so already.
-    if head >= 0 and should_read_sentences and l.isAmbiguous(c.lines[head], c.lines[i-1]) and
-        not (has_summary and is_first_paragraph and l.step == c.lines[summary].step):
+    # Report capital at step of sentence that runs on, since hand alone tells continuation from
+    #     claim; line in summary's sentence reads as summary's, which reports so already.
+    let is_ambiguous = head >= 0 and should_read_sentences and
+        not (has_summary and head == summary) and l.isAmbiguous(c.lines[head], c.lines[i-1])
+    if is_ambiguous:
       result.found.add c.reportAmbiguous(given, i)
       result.fixable.add false
 
@@ -485,8 +507,11 @@ func outline(c: Comment, given: openArray[string], should_read_sentences: bool):
         result.found.add c.reportStep(given, i, start, is_wrap = false)
         result.fixable.add true
 
-    # Line at summary step in first paragraph of doc, read or not: second summary, or summary run
-    #     on, which hand alone ends; where indent alone decides, hand alone tells which.
+    # Read line at summary step in first paragraph of doc: capital beside first line of sentence
+    #     that runs on moves with it; line below summary's sentence that runs on wraps it, which
+    #     hand alone ends; claim below sentence end, or below `:` or `…`, is second summary; other
+    #     line below sentence that runs on, and each line where indent alone decides, stays for
+    #     hand.
     elif has_summary and i > summary and is_first_paragraph:
       if not should_read_sentences:
         let (column, span) = l.placedText(given)
@@ -502,7 +527,16 @@ func outline(c: Comment, given: openArray[string], should_read_sentences: bool):
           span = span,
         )
         result.fixable.add false
-      elif c.lines[previous].text.isSentenceEnd:
+      elif is_ambiguous: result.steps[i] = result.steps[head]  # Sibling of `head`, moved with it.
+      elif heads[previous] == summary and not c.lines[previous].text.isSentenceEnd:
+        heads[i] = summary  # Line joins summary's sentence, which runs on.
+        if run_on < 0:
+          run_on = result.found.len
+          result.found.add c.reportRunOn(given, summary)
+          result.fixable.add false
+        else: result.fixable[run_on] = false
+      elif c.lines[previous].text.isSentenceEnd or (l.text[0] notin {'a'..'z'} and
+          ENDS_LISTING.anyIt(c.lines[previous].text.endsWith(it))):
         result.steps[i] = result.steps[summary] + STEP_NUANCE
         let (column, span) = l.placedText(given)
         result.found.add initReport(
@@ -515,11 +549,9 @@ func outline(c: Comment, given: openArray[string], should_read_sentences: bool):
           span = span,
         )
         result.fixable.add true
-      elif run_on < 0:
-        run_on = result.found.len
-        result.found.add c.reportRunOn(given, summary)
+      else:
+        result.found.add c.reportSummaryStep(given, i)
         result.fixable.add false
-      else: result.fixable[run_on] = false
     previous = i
 
 

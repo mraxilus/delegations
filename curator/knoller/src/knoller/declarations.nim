@@ -64,10 +64,12 @@
 ##       doc missing doc counts on first line inside value moves.
 ##   Inside body, doc of type, field, binding and enum member takes same position after `#` and
 ##       two spaces, since `nim doc` reads none there (suite "Article VI.9"; D1 b of #1020): each
-##       move writes that mark, and `##` doc in place takes it where it stands, with each line lexer
-##       joins to it. Doc of routine keeps `##`, nested or not, and so does doc in body of template,
-##       which `nim doc` reads where it expands, and in entry block, which it reads too. `##` right
-##       below doc of routine joins it, and `nim doc` reads it there, so it stays routine's.
+##       move writes that mark, and one-line `##` doc in place takes it where it stands. Trailing
+##       doc of several lines takes next line, one level in, marked (STYLE.md §5), since `#` line
+##       below trailing comment joins it not, so comment form would read two claims there
+##       (#1221). Doc of routine keeps `##`, nested or not, and so does doc in body of template,
+##       which `nim doc` reads where it expands, and in entry block, which it reads too. `##`
+##       right below doc of routine joins it, and `nim doc` reads it there, so it stays routine's.
 ##   Doc Nim reads not takes `#` and two spaces (`marked`; VI.9, D1 b of #1020): doc of section
 ##       and of value opening `block`, at any reach. `#` and one space in such place is form #1070
 ##       and #1092 wrote, so it counts as doc, and doc position gives it its mark: trailing keyword
@@ -229,6 +231,7 @@ type  #  TODO: Document.
   Shape {.pure.} = enum  ## Define move doc takes.
     Join  ## Join next-line doc to declaration's line.
     Split  ## Split trailing doc widening line onto next line.
+    SplitUnread  ## Move trailing doc of several lines inside body to next line, marked.
     Indent  ## Move next-line doc that cannot join to indent one level in.
     Above  ## Move doc above declaration where missing doc writes it.
     Inside  ## Join one-line doc inside value to `=` ending its first line.
@@ -1280,23 +1283,38 @@ func movesLine(
       is_trailed = trailed.startsWith("##") or (is_unread and trailed.isUnread)
       texts = toSeq(d + 1 ..< below).mapIt(lines[it].strip)
 
-    # Trailing `##` doc inside body, with each line lexer joins to it, takes mark in place, but
-    #     one too wide, which moves to next line (below).
-    if is_unread and trailed.startsWith("##") and not (docs == 0 and lines[d].isWide):
+    # Trailing `##` doc inside body takes mark: doc of several lines on next line, one level in,
+    #     where its lines stay one comment, else in place, but one too wide, which moves there
+    #     (below); doc whose move would widen line stays for hand.
+    if is_unread and trailed.startsWith("##") and docs > 0:
       let written = (@[trailed.strip] & texts).marked
       var move = MoveDoc(
         line: d,
-        shape: Shape.MarkUnread,
+        shape: Shape.SplitUnread,
         first: d,
         last: below - 1,
-        lines: @[lines[d][0 ..< at] & written[0]],
+        lines: @[lines[d][0 ..< at].strip(leading = false)],
         origins: @[d],
         got: shown,
       )
-      for k in d + 1 ..< below:
-        move.lines.add ' '.repeat(lines[k].indentWidth) & written[k - d]
-        move.origins.add k
+      for k, text in written:
+        move.lines.add inner & text
+        move.origins.add d + k
+      if move.lines[1 .. ^1].anyIt(it.isWide):  # Hand moves it; code line only narrows.
+        move.lines = @[]
+        move.origins = @[]
       result.add move
+      continue
+    if is_unread and trailed.startsWith("##") and not lines[d].isWide:
+      result.add MoveDoc(
+        line: d,
+        shape: Shape.MarkUnread,
+        first: d,
+        last: d,
+        lines: @[lines[d][0 ..< at] & [trailed.strip].marked[0]],
+        origins: @[d],
+        got: shown,
+      )
       continue
     if is_opening:
       if docs != 1 or below >= lines.len or code[below].strip.len == 0 or
@@ -1682,6 +1700,10 @@ func checkDocs*(path, source: string): seq[Report] =
       of Shape.Split:
         "Doc widening its line past `" & $LINE_MAX & "` takes next line; got it on " &
           "declaration's line."
+      of Shape.SplitUnread:
+        "Doc of several lines inside body takes next line, one level in, after `#` and two " &
+          "spaces, since `#` line below trailing comment joins it not; got it trailing `" &
+          move.got & "`."
       of Shape.Indent: "Doc on next line stands one level in; got indent `" & $move.indent & "`."
       of Shape.Above:
         "Doc stands after its declaration, never above it; got it above `" & move.got & "`."

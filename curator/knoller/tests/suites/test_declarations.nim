@@ -242,16 +242,43 @@ suite "Declarations":
       checkpoint kept
       check kept.isSettled
       check kept.fixed.docsRead == kept.docsRead
-    let local = "proc f*() =\n  ## Do.\n  let y =  ## Doc,\n    ##   wraps.\n    2\n  discard y\n"
-    check local.fixed ==
-      local.multiReplace(("##   wraps", "#    wraps"), ("=  ## Doc", "=  #  Doc"))
-      # local doc takes `#` and two spaces whole, line lexer joins among it (D1 b of #1020)
-    check local.fixed.isSettled
-    check local.fixed.docsRead == local.docsRead
     let noted = "const N* = 3  ## TODO: Later.\n## Since it grows.\n"
     check noted.docsRead.docs == @[("N", "TODO: Later. Since it grows.")]
     check checkDocsMissing("a.nim", noted).len == 1
     check noted.documented == noted  # note runs on below its line, so hand moves it whole
+
+
+  test "trailing doc of several lines inside body takes next line, one level in, after its mark":
+    # Case as found (#1221): line 1316 of `design/checks.nim` of `dance_ontology` at `6644fee7f`,
+    #     whose doc took `#` and two spaces where it stood; `#` line below trailing comment joins it
+    #     not, so comment form closed first line inside sentence. Doc of several lines does not fit
+    #     its declaration's line, so it takes next line (STYLE.md §5), where it stays one comment.
+    let bend = "proc f*() =\n  ## Do.\n  const\n    bend = 1.2  ## Count turns one must still\n" &
+      "                ##   carry.\n  discard bend\n"
+    check checkDocs("a.nim", bend).mapIt((it.line, it.brief)) == @[
+      (4, "doc of several lines inside body takes next line, one level in, after `#` and two " &
+        "spaces, since `#` line below trailing comment joins it not; got it trailing " &
+        "`const bend`; help: move the doc to the place that the message names"),
+    ]
+    check bend.fixed == "proc f*() =\n  ## Do.\n  const\n    bend = 1.2\n" &
+      "      #  Count turns one must still\n      #    carry.\n  discard bend\n"
+    check bend.fixed.isSettled
+    let local = "proc f*() =\n  ## Do.\n  let y =  ## Doc,\n    ##   wraps.\n    2\n  discard y\n"
+    check local.fixed == "proc f*() =\n  ## Do.\n  let y =\n    #  Doc,\n    #    wraps.\n" &
+      "    2\n  discard y\n"  # value over lines holds it as its first lines
+    check local.fixed.isSettled
+    check local.fixed.docsRead == local.docsRead
+    let
+      stub = "proc f*() =\n  ## Do.\n  const\n"
+      widening = stub & "    bend = 1.2  ## Count turns of\n     ##   " & "x".repeat(89) & ".\n" &
+        "  discard bend\n"  # moved line runs one past width, so hand moves it
+      wide = stub & "    bend = " & "1.0 + ".repeat(17) & "1.0  ## Count turns of\n" &
+        "      ##   carry.\n  discard bend\n"  # code line runs past width already; move narrows it
+    check widening.fixed == widening
+    check checkDocs("a.nim", widening).mapIt(it.line) == @[4]
+    check wide.fixed == stub & "    bend = " & "1.0 + ".repeat(17) & "1.0\n" &
+      "      #  Count turns of\n      #    carry.\n  discard bend\n"
+    check wide.fixed.isSettled
 
 
   test "doc inside value opening `block` moves above its declaration, after `#` and two spaces":
@@ -755,10 +782,10 @@ suite "Declarations":
       ),
       (
         "proc f*() =\n  ## Do.\n  let y = 2  ## Doc,\n            ##   wraps.\n  discard y\n",
-        "proc f*() =\n  ## Do.\n  let y = 2  #  Doc,\n            #    wraps.\n  discard y\n",
-        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
-          "of `let y`"],
-      ),  # lexer joins line below, so it takes mark too
+        "proc f*() =\n  ## Do.\n  let y = 2\n    #  Doc,\n    #    wraps.\n  discard y\n",
+        @["doc of several lines inside body takes next line, one level in, after `#` and two " &
+          "spaces, since `#` line below trailing comment joins it not; got it trailing `let y`"],
+      ),  # lexer joins line below, so doc takes next line whole, marked (#1221)
       (
         "proc f*() =\n  ## Do.\n  let x = 1  ## " & wide & "\n  discard x\n",
         "proc f*() =\n  ## Do.\n  let x = 1\n    #  " & wide & "\n  discard x\n",

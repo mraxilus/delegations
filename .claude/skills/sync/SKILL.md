@@ -1,6 +1,6 @@
 ---
 name: sync
-description: Read each change of the charter or stamp code, merge main, and re-stamp where it moved
+description: Merge main once the charter or stamp code moved, and re-stamp where it moved
 when_to_use: The drift line or check-drift reports drift, or your branch conflicts with main
 ---
 

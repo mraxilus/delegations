@@ -688,6 +688,16 @@ Contributor work goes before a change to the charter, since `check-drift` then f
 open branch until it merges that change. Then name what you still owe. `/triage all` reads every
 open item of the repository.
 
+**Answer a request to read the charter again with a read of each file whole.** The Architect asks
+for it so that what you hold of each rule is current and exact. So read each document of the
+charter with the Read tool, from its first line to its last. Read `AGENTS.md`, the root
+`GLOSSARY.md` and the file of your role the same way. The skill `refresh` points here, and the
+`stop` hook refuses its turn where one of these files lacks such a read.
+
+A diff, a search and a summary are no such read, because each one leaves out text. Nor is the text
+that `CLAUDE.md` imports, or a read earlier in the conversation, because it stands far back in your
+context. So read each file again even where it already stands there.
+
 ### The sign-off
 
 The skill `sign-off` points here.
