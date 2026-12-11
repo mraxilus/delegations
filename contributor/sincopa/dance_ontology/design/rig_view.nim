@@ -202,6 +202,11 @@ proc paintOn(
   # Paint capsules, furthest first, in order `drawn` gives.
   #   Linear in capsules times dabs of each, beside fixed floor; allocates pieces and gradients.
   #   Reads colours from `INKS_SHOWN`, and none from page's style.
+  #   TODO: Hold capsules and pieces in arenas sized once from recording (Article IV.6).
+  #     Fixed arrays of tuples stop growth alone: on JS each tuple is object, made at each write.
+  #     `toOpenArray` of value copies on JS, and std `sort` allocates buffer of its own.
+  #     Flat arrays of floats would allocate nothing, at cost of `drawn`'s tuples and their laws.
+  #     Evidence needed: pair of measurements of paint, with what it allocates.
   let marks = rig().marks
   var capsules: seq[tuple[a, z: Spot]]
   for i in 0..<count(recording.radii):
