@@ -11,7 +11,7 @@
 ##   | pages    | fetch font faces, copy Explorer's shell, compile its script and fold  |
 ##   |          | it into one self-contained file, build Reference, then rig viewer     |
 ##   | assets   | fetch font faces pages embed from repository store into build/fonts   |
-##   | types    | type-check harness `tools/drive/`, and emit it into build/drive        |
+##   | types    | type-check harness `tools/drive/`, and emit it into build/drive       |
 ##   | drive    | build every page, then read each as publish host serves it, and       |
 ##   |          | control page koch drive writes, into build/font-faces/written.json    |
 ##   | fixtures | rewrite design/review-fixtures.json from page just built: run when    |
@@ -32,7 +32,9 @@
 ##   |          | stamped                                                               |
 ##   | floors   | instrument run, not build: how far plan carries each rig sweep at its |
 ##   |          | band, printed as rows of floors law of planned sweep reads            |
+##   | engine   | clone engine at its pinned commit, archive it into one library        |
 ##   | shot     | screenshot helper, for node and Playwright                            |
+##   | system   | print every system package runner installs, one to line               |
 ##   | clean    | remove binaries, build, nimcache, testresults and testament binaries  |
 ##   |----------|-----------------------------------------------------------------------|
 ##   Tool binaries land in `binaries/`, and pages under `build/`; root `.gitignore` covers both
@@ -57,9 +59,20 @@
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[algorithm, json, os, osproc, strutils]
+import std/[algorithm, json, options, os, osproc, sequtils, strutils]
 
 import ../design/[font_faces, reference_page, render, watch]
+
+
+type
+  Verb {.pure.} = enum  ## Define each command of driver, spelt as caller types it.
+    ##   One list that usage prints and dispatch reads, so new verb cannot miss either; table
+    ##     of header is read against it.
+    Pages = "pages", Assets = "assets", Types = "types", Drive = "drive",
+    Fixtures = "fixtures", Confirmed = "confirmed", Watched = "watched",
+    Modelled = "modelled", Rig = "rig", Record = "record", Verdicts = "verdicts",
+    Answers = "answers", Floors = "floors", Engine = "engine", Shot = "shot",
+    System = "system", Clean = "clean"
 
 
 const
@@ -71,9 +84,7 @@ const
   DIRECTORY_FONTS = BUILD / "fonts"
     ## Name directory font faces land in.  Never committed: font faces are unregistered kind, so
     ##   lock is committed and checkout is not, as Atlas does for packages.
-  USAGE = "Usage: nim r tools/build.nim " &
-      "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
-      "answers|floors|engine|shot|system|clean>\n"
+  USAGE = "Usage: nim r tools/build.nim <" & toSeq(Verb).mapIt($it).join("|") & ">\n"
     ## Hold text printed on usage error.
   SYSTEM = [
     ("git", true, "clone engine's source at its pinned commit; `engine` shells out to it"),
@@ -500,33 +511,39 @@ proc clean() =
 
 #[ Dispatch ]#
 
+func toVerb(spelt: string): Option[Verb] =
+  ## Read verb exactly as caller typed it, where it names one.
+  for verb in Verb:
+    if $verb == spelt:
+      return some(verb)
+  none(Verb)
+
+
 proc main(): int =
   ## Run command named by first argument; usage error exits 2.
-  if paramCount() != 1:
+  ##   Case over every verb, so compiler refuses verb that dispatch does not run.
+  if paramCount() != 1 or toVerb(paramStr(1)).isNone:
     stderr.write USAGE
     return 2
   try:
-    case paramStr(1)
-    of "pages": pages()
-    of "assets": assets()
-    of "types": types()
-    of "drive": drive()
-    of "fixtures": fixtures()
-    of "confirmed": confirmed()
-    of "watched": watched()
-    of "modelled": modelled()
-    of "rig": rig()
-    of "record": record()
-    of "verdicts": verdicts()
-    of "answers": answers()
-    of "floors": floors()
-    of "engine": engine()
-    of "shot": shot()
-    of "system": system()
-    of "clean": clean()
-    else:
-      stderr.write USAGE
-      return 2
+    case toVerb(paramStr(1)).get
+    of Verb.Pages: pages()
+    of Verb.Assets: assets()
+    of Verb.Types: types()
+    of Verb.Drive: drive()
+    of Verb.Fixtures: fixtures()
+    of Verb.Confirmed: confirmed()
+    of Verb.Watched: watched()
+    of Verb.Modelled: modelled()
+    of Verb.Rig: rig()
+    of Verb.Record: record()
+    of Verb.Verdicts: verdicts()
+    of Verb.Answers: answers()
+    of Verb.Floors: floors()
+    of Verb.Engine: engine()
+    of Verb.Shot: shot()
+    of Verb.System: system()
+    of Verb.Clean: clean()
   except OSError as error:
     stderr.write error.msg & "\n"
     return 1
