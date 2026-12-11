@@ -394,6 +394,7 @@ design/
   stamps.nim             the stamp each recording keeps of what gave it
   floors.nim             how far the plan carries each rig sweep over the crown, printed
   rig.nim                the planned sweeps and the stills the viewer plays: rig.json
+  rig_recording.nim      where rig.json is kept, for each reader that compiles no engine
   rig_page.nim           rig.html
   rig_view.nim           the viewer, which draws what the engine collides
   twins.nim              each reflected twin still, mirrored from the still it names
