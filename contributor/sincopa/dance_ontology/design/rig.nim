@@ -32,7 +32,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, options, os, sequtils, strformat, strutils]
+import std/[math, options, sequtils, strformat, strutils]
 
 import ../simulation/[body, hold, rig, seen]
 from ../simulation/rigid import Mark
@@ -40,11 +40,6 @@ from ../simulation/walk import mirrored, Swan, twinAnswering
 from ../simulation/words import BANDS
 from ../src/dance_ontology/measure import `'turns`, `<`, Turns
 import ./[asks, stamps]
-
-
-const PATH_RIG* = currentSourcePath().parentDir / "rig.json"
-  ## Name file where recording is kept, with its stamp.
-  ##   `design/rig_page` copies it, since importing this module compiles engine into page's verb.
 
 
 type  #  Define sweep worth watching, and one recording.

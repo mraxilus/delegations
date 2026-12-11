@@ -15,7 +15,7 @@
 
 import std/[algorithm, json, math, options, random, strformat, strutils, tables, unittest]
 
-from ../../design/rig as recording import PATH_RIG
+from ../../design/rig_recording import PATH_RIG
 import ../../simulation/[body, limb, rig, shoulder, vector]
 from ../../simulation/rigid import Mark
 from ../../src/dance_ontology/measure import `+`, `-`, `<`, `<=`, `=~`, abs, cos, Degrees,

@@ -7,8 +7,9 @@ import std/[algorithm, json, jsonutils, math, options, sequtils, sets, strformat
             unittest]
 
 import ../../design/[asks, modelled, parts, rig_page, twins, watch]
-from ../../design/rig as recording import PATH_RIG, stampRig
+from ../../design/rig as recording import stampRig
 from ../../design/rig {.all.} import LUT_WORD_BY_BAND, PLACE, SHOWN, toLinks
+from ../../design/rig_recording import PATH_RIG
 import ../../simulation/[body, hold, limb, read, rig, vector, words]
 from ../../simulation/plan {.all.} import away, isMirrorSame, STRIDE
 from ../../simulation/readings import KEPT_READINGS, Readings

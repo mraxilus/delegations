@@ -37,7 +37,7 @@ import std/[algorithm, atomics, cpuinfo, json, os, strformat, strutils, tables, 
             typedthreads]
 
 import ../simulation/[answers, readings, verdicts, walk]
-import ./[modelled, rig]
+import ./[modelled, rig, rig_recording]
 
 
 type  #  Define recordings, jobs of one queue, and what answers one job.

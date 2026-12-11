@@ -28,7 +28,7 @@ when compileOption("profiler"):
 
 import std/[json, options, os, strformat, strutils, tables]
 
-import ./[page, twins]
+import ./[page, rig_recording, twins]
 
 
 const  #  Name page, and hold markup and style rules it adds to shared ones.
@@ -295,18 +295,17 @@ proc main() =
   ## Fold recording, viewer and Reference into `rig.html`, in directory first argument names.
   let
     directory = if paramCount() >= 1: paramStr(1) else: "."
-    data = "design" / "rig.json"  # Copy of `rig.PATH_RIG`: importing `rig` compiles engine.
     view = directory / "rig_view.js"
     reference = directory / "reference.html"
-  if not fileExists(data):
-    quit(&"Rig viewer has no sweeps; run `nim r tools/build.nim rig`: got `{data}`.", 1)
+  if not fileExists(PATH_RIG):
+    quit(&"Rig viewer has no sweeps; run `nim r tools/build.nim rig`: got `{PATH_RIG}`.", 1)
   if not fileExists(view):
     quit(&"Rig viewer has no script; run `pages` first: got `{view}`.", 1)
   if not fileExists(reference):
     quit(&"Rig viewer has no Reference to lay beside; run `pages` first: got `{reference}`.", 1)
   let
     reference_html = readFile(reference)
-    shown = foldRecording(parseFile(data))
+    shown = foldRecording(parseFile(PATH_RIG))
     html = document(
       TITLE,
       styleSheetReference(reference_html) & STYLE_SHEET & HEAD_BODY &

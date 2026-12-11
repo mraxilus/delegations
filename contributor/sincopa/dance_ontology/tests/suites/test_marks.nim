@@ -6,8 +6,8 @@ import std/[json, math, options, os, strformat, strutils, tables, unittest]
 
 import ../../design/[checks, marks, parts, plain, rig_page]
 import ../../src/dance_ontology/draw/[body, geometry, pose, route, style, terms]
-from ../../design/rig as recording import PATH_RIG
 from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
+from ../../design/rig_recording import PATH_RIG
 import ../../tools/title
 from ../../src/dance_ontology/measure import TOLERANCE_ABS
 from ../../src/dance_ontology/rotation import QuarterTurns, facing, seenAfter

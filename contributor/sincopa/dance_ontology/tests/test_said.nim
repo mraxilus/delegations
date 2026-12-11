@@ -25,18 +25,16 @@ cmd: "nim $target --hints:off -d:testing -d:nodejs -d:nimUnittestAbortOnError:on
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[jsffi, json, math, options, os, strutils, unittest]
+import std/[jsffi, json, math, options, strutils, unittest]
 from std/dom import `id=`, appendChild, createElement, document, getElementById
 
-import ../design/[plain, rig_view, twins]
+import ../design/[plain, rig_recording, rig_view, twins]
 from ../design/rig_view {.all.} import ENTRIES_ALL, PICK, showCaption, toFixed, where
 import ../app/app {.all.}
 import ../src/dance_ontology
 
 
 const
-  PATH_RIG = currentSourcePath().parentDir.parentDir / "design" / "rig.json"
-    ## Locate recording viewer plays (`design/rig.PATH_RIG`), read where this file was compiled.
   FLOOR_MOMENTS = 394
     ## Set floor of moments read: half of 788, every still's and sweep's, read 2026-10-12.  Reader
     ##   that loses its way, by wrong file or wrong keys, reads nearly none.
