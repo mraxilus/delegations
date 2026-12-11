@@ -1,6 +1,6 @@
 ## Bind rigid body engine this project turns couples with: Box3D, by Box2D's author.
 ##
-##   Nim throughout, but for static assertions it emits in C (`CHECKS_KIND_BODY`).
+##   Nim throughout, except for static assertions it emits in C (`CHECKS_KIND_BODY`).
 ##     Engine's headers are C of upstream, not this project's own, so they argue for nothing.
 ##     Source is cloned at pinned commit by `tools/build.nim engine`, never vendored (XI.3).
 ##     Build archives it into `binaries/libbox3d.a`, which this links.

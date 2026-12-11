@@ -216,6 +216,8 @@ func placeArm(
   ##     Every point is carried into world again.
   ##   Hand holds as deep as plan's depth says (`indexDepth`).
   ##     Its capsules reach as far as that depth lets (`rig.handLong`).
+  ##   Emitted C read: `first` passes by value in two bytes, read four times.
+  ##     `plan` and `held` pass by pointer, so neither is copied.
   let
     neck = halfBreadth(rig, Part.Neck)
     handedness = side(arm)
@@ -745,8 +747,7 @@ type Moving = object
   bodies*: array[Body, seq[int]]  ## List pairs by body whose frame moves.
 
 func movedPairs(problem: Problem): Moving =
-  ## List pairs that each step moves: of one arm from link `first` on, and of every capsule of
-  ##   body.
+  ## List pairs that each step moves: one arm's from link `first` on, and each of body's capsules.
   ##   Read off owner of each capsule (`Problem.shapes`), in pairs' own order.
 
   func isMoved(shape: Shape, hand: Hand, first: LinkArm): bool =
