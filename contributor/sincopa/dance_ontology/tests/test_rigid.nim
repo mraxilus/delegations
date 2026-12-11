@@ -30,8 +30,8 @@ import std/[atomics, cpuinfo, importutils, math, options, os, random, strformat,
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
 from ../simulation/plan import Path, STRIDE
-from ../simulation/rigid {.all.} import asEngine, asWorldLength, EDGE_MEN_SEAM, edgeWall,
-  inertiaUpper, RAISE, SEAM, SLOPE_SEAM
+from ../simulation/rigid {.all.} import ArmRig, asEngine, asWorldLength, EDGE_MEN_SEAM, edgeWall,
+  Figure, inertiaUpper, RAISE, SEAM, SLOPE_SEAM
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
 from ../simulation/walk {.all.} import atSwan, CROSSINGS_SWAN, cut, isSwanDrawn
 import ../src/dance_ontology/measure
@@ -1408,6 +1408,20 @@ func named(strain: Strain): string =
       of KindJoint.Girdle: ("collar " & $at.joint.girdle.collar, " " & $at.joint.girdle.arm)
       of KindJoint.Waist: ("waist", "")
   joint & " " & $at.who & arm
+
+proc partedAt(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
+  ## Measure how far shoulder, elbow and wrist of one arm have each been pulled apart: engine's
+  ##     joints are soft, and what they give is dislocation.
+  ##   Joints are private to `rigid`, since only `build` makes them, so law reaches them here.
+  privateAccess(Couple)
+  privateAccess(Figure)
+  privateAccess(ArmRig)
+  let arm_rig = couple.who[who].arm[arm]
+  [
+    asWorldLength(engine.partedBy(arm_rig.shoulder)),
+    asWorldLength(engine.partedBy(arm_rig.elbow)),
+    asWorldLength(engine.partedBy(arm_rig.wrist)),
+  ]
 
 proc poses(): seq[Posed] =
   ## Stand every still of corpus live at its kept answer, once: strain for one

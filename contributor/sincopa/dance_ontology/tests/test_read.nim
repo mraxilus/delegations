@@ -17,6 +17,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, tables, typedthreads,
             unittest]
 
+from ./kinematics import placed
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
 from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, isAtLeast, isNought,
   isNoughtSquare, Metres, Radians, toRadians, TOLERANCE_ABS, Turns

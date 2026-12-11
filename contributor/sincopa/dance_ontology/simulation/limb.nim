@@ -1,4 +1,4 @@
-## Lay one arm: where its joints are for given hand, and what each joint reads.
+## Read one arm: four points it lies at, and what each joint reads off them.
 ##
 ##   Arm is three rigid links -- upper arm, forearm, hand -- on shoulder
 ##     that swings and twists, elbow that bends, and wrist that bends any
@@ -6,10 +6,9 @@
 ##     join, where hand meets partner's, is one point.
 ##   Given shoulder and join, pose has three freedoms: which way
 ##     hand points off wrist (two), and where elbow sits on
-##     circle its two-link chain leaves it (one).  Everything else follows.  So
-##     `posed` lays arm from three numbers, for laws of
-##     `tests/suites/test_limb.nim`, and every pose it lays has its lengths
-##     right by construction.
+##     circle its two-link chain leaves it (one).  Everything else follows.
+##   Arm is laid only for laws, so laying lives beside them, from those three numbers and from
+##     its joints (`tests/kinematics.nim`, Article IX.11).
 ##   Joints are read back off pose, in body's own terms, and
 ##     left arm is read in mirror so that one set of ranges serves both.
 ##     Shoulder's twist is read swing-and-twist: arm at rest hangs
@@ -26,11 +25,10 @@
 import std/[math, options]
 
 import ./[body, rig, vector]
-from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, cos, isNought, Metres,
-  Radians, sin, toRadians
+from ../src/dance_ontology/measure import `'deg`, `<`, Radians, toRadians
 
 
-type  #  Define arm as four points, as its joints read, and as laying it out finds it.
+type  #  Define arm as four points, and as its joints read.
   ArmPose* = object  ## Define four points of one arm, in world.
     shoulder*, elbow*, wrist*, join*: Vector
       ## Locate shoulder, elbow, wrist, and join: where hand meets partner's.
@@ -39,133 +37,19 @@ type  #  Define arm as four points, as its joints read, and as laying it out fin
     extend*, across*, elevation*: Radians  ## Hold upper arm's reading: behind, across, up.
     twist*, bend*, wrist*: Radians
 
-  Chain* = object  ## Define what laying out arm to join found.
-    pose*: ArmPose
-    stretch*: Metres  ## Measure shoulder to wrist: over `upper + fore` is out of reach.
-
-  Circle* = object  ## Define circle elbow can sit on for one join and hand.
-    ##   Everything `posed` works out that does not depend on swivel; `posed`
-    ##     alone builds it, once for each arm it lays.
-    shoulder*, wrist*: Vector  ## Locate shoulder and wrist.
-    stretch*: Metres  ## Measure shoulder to wrist.
-    axis*: Option[Vector]  ## Hold unit direction, shoulder towards wrist; none where two meet.
-    along*, radius*: Metres  ## Hold circle's centre along `axis`, and its radius.
-    down*, side*: Vector  ## Hold its basis: lowest point's direction, and across.
-
   Swing* = object  ## Define joints read before twist, and what twist needs.
     joints*: Joints  ## Hold everything but `twist`, which is nought here.
     upper*, fore*: Vector  ## Hold unit directions: upper arm and forearm, in body's mirrored terms.
 
 const  #  Hold arm's rest, and bend under which elbow reads straight.
   REST_DOWN = (0.0, 0.0, -1.0)  ## Hold direction of upper arm hanging: swing's rest.
+                               ##   Reached by `tests/kinematics.nim`, through `{.all.}`, so arm
+                               ##       laid from its joints rests as read here.
   REST_PLANE = (1.0, 0.0, 0.0)  ## Hold its elbow plane's normal at rest: bending
                                ##   forward, with arm read as right arm.
+                               ##   Reached by `tests/kinematics.nim`, as `REST_DOWN` is.
   STRAIGHT = toRadians(5'deg)
     ## Bound bend below which elbow has no plane, so no twist is read off it.
-
-
-func shoulderLocal*(rig: Rig): Vector = (float(rig.shoulder_out), 0.0, float(rig.shoulder_up))
-  ## Locate shoulder in body's mirrored terms: always right arm here.
-
-
-func initCircle*(
-  rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth: Metres
-): Circle =
-  ## Find elbow's circle for arm from shoulder `shoulder_point` to join `join_point` with
-  ##   hand pointing along unit `hand_direction`, holding `depth` past wrist.
-  result.shoulder = shoulder_point
-  result.wrist = join_point - hand_direction * depth
-  let d = distance(result.wrist, shoulder_point)
-  result.stretch = Metres(d)
-  if isNought(d, SCALE_BODY):
-    return
-  let axis = (result.wrist - shoulder_point) * (1.0 / d)
-  result.axis = some(axis)
-  let (upper, fore) = (float(rig.upper), float(rig.fore))  # Plain: law of cosines squares each.
-  result.along = Metres(clamp((upper * upper - fore * fore + d * d) / (2.0 * d), -upper, upper))
-  result.radius = Metres(sqrt(max(0.0, upper * upper - float(result.along) * float(result.along))))
-  var down = REST_DOWN - axis * dot(REST_DOWN, axis)
-  if norm(down) < SINE_PARALLEL:
-    down = perpendicular(axis)
-  else:
-    down = unit(down).get  # Guarded: reaches `SINE_PARALLEL`.
-  result.down = down
-  result.side = cross(axis, down)
-
-func posedOn*(
-  rig: Rig; circle: Circle; join_point: Vector; cosine_swivel, sine_swivel: float
-): Chain =
-  ## Lay arm with its elbow on circle at swivel whose cosine and
-  ##   sine these are.
-  result.stretch = circle.stretch
-  if circle.axis.isNone:
-    result.pose = ArmPose(
-      shoulder: circle.shoulder,
-      elbow: circle.shoulder + (0.0, 0.0, -float(rig.upper)),
-      wrist: circle.wrist,
-      join: join_point,
-    )
-    return
-  let elbow_point = circle.shoulder + circle.axis.get * circle.along +
-      circle.down * (cosine_swivel * circle.radius) + circle.side * (sine_swivel * circle.radius)
-  result.pose = ArmPose(
-    shoulder: circle.shoulder,
-    elbow: elbow_point,
-    wrist: circle.wrist,
-    join: join_point,
-  )
-
-func posed*(
-  rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth: Metres; swivel: Radians
-): Chain =
-  ## Lay arm from shoulder `shoulder_point` to join `join_point` with hand pointing along
-  ##   unit `hand_direction`, holding `depth` past wrist, and elbow at `swivel` round its
-  ##   circle, nought being lowest elbow can hang.
-  ##   Out of reach is not refused here: elbow goes as far as it can and
-  ##     forearm is left too long, which `stretch` shows.  Laws of
-  ##     `tests/suites/test_limb.nim` read it, and hold lengths only within reach.
-  posedOn(
-    rig,
-    initCircle(rig, shoulder_point, join_point, hand_direction, depth),
-    join_point,
-    cos(swivel),
-    sin(swivel),
-  )
-
-
-func placed*(
-  rig: Rig; stance: Stance; arm: Arm; upper_direction: Vector; twist, bend, wrist, roll: Radians
-): ArmPose =
-  ## Build arm from its joints: upper arm along unit `upper_direction` in
-  ##   body's mirrored terms, twisted, bent at elbow, hand off
-  ##   forearm by `wrist` in direction `roll` turns it to.
-  ##   Hand holds palm to palm (`gripAtPalm`).
-  ##   Forward kinematics, for laws: what `joints` reads must be what
-  ##     was set here.
-  let
-    plane = spun(carried(REST_PLANE, REST_DOWN, upper_direction), upper_direction, twist)
-    fore_direction = upper_direction * cos(bend) + cross(plane, upper_direction) * sin(bend)
-    tip_direction = spun(plane, fore_direction, roll)
-    hand_direction = fore_direction * cos(wrist) + tip_direction * sin(wrist)
-    shoulder_point = shoulderLocal(rig)
-    elbow_point = shoulder_point + upper_direction * rig.upper
-    wrist_point = elbow_point + fore_direction * rig.fore
-    join_point = wrist_point + hand_direction * gripAtPalm(rig)
-    axes = stance.toAxes
-  if arm == Arm.Left:
-    ArmPose(
-      shoulder: toWorld(axes, mirrored(shoulder_point)),
-      elbow: toWorld(axes, mirrored(elbow_point)),
-      wrist: toWorld(axes, mirrored(wrist_point)),
-      join: toWorld(axes, mirrored(join_point)),
-    )
-  else:
-    ArmPose(
-      shoulder: toWorld(axes, shoulder_point),
-      elbow: toWorld(axes, elbow_point),
-      wrist: toWorld(axes, wrist_point),
-      join: toWorld(axes, join_point),
-    )
 
 
 func pointCarried*(rig: Rig, pose: ArmPose): Vector =

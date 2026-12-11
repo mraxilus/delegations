@@ -6,12 +6,6 @@
 ##     part's height band widened by limb's radius, and nearest
 ##     clipped piece comes to axis is compared with part's radius --
 ##     and over-cautious by at most one centimetre right at cap's rim.
-##   Against its own body arm is allowed to press: clearance asked is
-##     part's radius alone, so link's axis may touch skin.
-##     Shoulder joint itself sits only 8 mm outside torso,
-##     which is less than limb's radius, so nothing else lets arm hang.
-##     Cost: arm can sink half its thickness into its own chest.  Accepted
-##       -- flesh gives about that much, and alternative refuses standing.
 ##   Body's shape -- its axes and each part's section and height band --
 ##     is worked out once and handed in.  Reader works it out once for each
 ##     arm that lies on its body, and tests that arm's forearm and hand
@@ -25,11 +19,7 @@ import ./[body, rig, vector]
 from ../src/dance_ontology/measure import `*`, `+`, `-`, `<`, isNought, Metres
 
 
-type  #  Define body as contact test sees it, and what test finds.
-  Touch* = object  ## Define nearest link comes to body, and to which part.
-    part*: Part
-    gap*: Metres  ## Hold clearance; negative is through skin.
-
+type  #  Define body as contact test sees it.
   PartShape* = object  ## Define one part's section and band, ready for test.
     half_breadth*: Metres  ## Hold half its breadth.
     flat*: float  ## Hold depth over breadth.
@@ -83,22 +73,6 @@ func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): Metres =
                        part_shape.flat * part_shape.flat * near.near_y * near.near_y,
                      ) / near.distance
   scale_radial * (Metres(near.distance) - part_shape.half_breadth)
-
-
-func bodyGap*(rig: Rig; shape: BodyShape; a, b: Vector; is_own: bool): Touch =
-  ## Find least clearance of link `a`-`b` from one body's three parts.
-  result = Touch(part: Part.Torso, gap: Metres(Inf))
-  let pad = if is_own: Metres(0.0) else: rig.limb
-  for part in Part:
-    let clearance = partGap(shape.axes, shape.parts[part], a, b)
-    if clearance < Metres(Inf):
-      let gap = clearance - pad
-      if gap < result.gap:
-        result = Touch(part: part, gap: gap)
-
-func bodyGap*(rig: Rig; stance: Stance; a, b: Vector; is_own: bool): Touch =
-  ## Find same least clearance, from stance.
-  bodyGap(rig, toBodyShape(rig, stance), a, b, is_own)
 
 
 func isPressingBody*(rig: Rig, stance: Stance, pose: tuple[elbow, wrist, join: Vector]): bool =

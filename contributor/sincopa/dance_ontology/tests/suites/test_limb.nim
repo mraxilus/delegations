@@ -11,6 +11,7 @@
 
 import std/[math, options, random, unittest]
 
+from ../kinematics import Chain, initCircle, placed, posed
 import ../../simulation/[body, contact, limb, rig, vector]
 from ../../simulation/vector {.all.} import LENGTH_LEAST
 from ../../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`,
@@ -37,6 +38,35 @@ const
     ##   Arccos of 1 less k units (2^-53 each) is sqrt(k * 2^-52), so rounding, not places, sets it.
     ##   Worst read was 2 units, 2.1073424255447017e-8, measured 2026-12-11.
 
+
+
+type Touch = object  ## Define nearest link comes to body, and to which part.
+  part: Part
+  gap: Metres  ## Hold clearance; negative is through skin.
+
+
+func lifted(point: Vector, delta_z: Metres): Vector = (point.x, point.y, point.z + float(delta_z))
+  ## Raise point by `delta_z`.
+
+
+func bodyGap(rig: Rig; stance: Stance; a, b: Vector; is_own: bool): Touch =
+  ## Find least clearance of link `a`-`b` from one body's three parts.
+  ##   Against its own body arm is allowed to press: clearance asked is part's radius alone, so
+  ##       link's axis may touch skin.
+  ##     Shoulder joint itself sits only 8 mm outside torso, which is less than limb's radius, so
+  ##         nothing else lets arm hang.
+  ##     Cost: arm can sink half its thickness into its own chest.  Accepted: flesh gives about
+  ##         that much, and alternative refuses standing.
+  let
+    shape = toBodyShape(rig, stance)
+    pad = if is_own: Metres(0.0) else: rig.limb
+  result = Touch(part: Part.Torso, gap: Metres(Inf))
+  for part in Part:
+    let clearance = partGap(shape.axes, shape.parts[part], a, b)
+    if clearance < Metres(Inf):
+      let gap = clearance - pad
+      if gap < result.gap:
+        result = Touch(part: part, gap: gap)
 
 
 suite "Internal: The rig":

@@ -101,6 +101,3 @@ func quartersTo*(stances: array[Body, Stance], who: Body): Option[int] =
     quarters = floorMod(here.facing - bearing, Radians(2.0 * PI)) / Radians(PI / 2.0)
   if quarters =~ round(quarters): some(int(round(quarters)) mod 4)
   else: none(int)
-
-func lifted*(point: Vector, delta_z: Metres): Vector = (point.x, point.y, point.z + float(delta_z))
-  ## Raise point by `delta_z`.

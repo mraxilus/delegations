@@ -986,16 +986,6 @@ proc build*(
     result.ties.add engine.createBall(result.world, addr tie)
   for i in 0..<links.len: setTie(result, i)
 
-proc partedAt*(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
-  ## Measure how far shoulder, elbow and wrist of one arm have each been pulled apart: engine's
-  ##     joints are soft, and what they give is dislocation.
-  let arm_rig = couple.who[who].arm[arm]
-  [
-    asWorldLength(engine.partedBy(arm_rig.shoulder)),
-    asWorldLength(engine.partedBy(arm_rig.elbow)),
-    asWorldLength(engine.partedBy(arm_rig.wrist)),
-  ]
-
 proc chestStance*(couple: Couple, who: Body): Stance =
   ## Find where shoulders stand: hips' stance, turned by waist.
   ##   Every reading of arm in body's own terms goes through this, since arm
