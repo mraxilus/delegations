@@ -129,7 +129,7 @@ func said(manner: Manner, quarter: int): string =
   if quarter == 0: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]}"
   else: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]} {QUARTER_WAY}"
 
-func unpinned(svg: string): string =
+func unpin(svg: string): string =
   ## Take off pixel size workbench pins each figure to for its own rows, so
   ##   card decides how big picture is drawn: inline style would beat style sheet.
   result = svg
@@ -205,7 +205,7 @@ func pageBody(parts: Parts): string =
           (if i == 0: "\" checked>" else: "\">")
       let says = if i >= asks.len or asks[i] notin LUT_MODELLED_BY_CARD: ""
                  else: badgeModelled(LUT_MODELLED_BY_CARD[asks[i]], id)
-      frames.add &"""<div>{unpinned(step.svg)}{says}""" &
+      frames.add &"""<div>{unpin(step.svg)}{says}""" &
           &"""<span class="step">{escaped(step.note)}</span></div>"""
       buttons.add &"""<label for="{at}">{escaped(step.pick)}</label>"""
     &"""{picks}<div class="frames">{frames}</div>""" &
@@ -274,7 +274,7 @@ func pageBody(parts: Parts): string =
 
   func card(id, label, note, svg: string; asks: seq[string] = @[]): string =
     ## Set one drawing in cell of its own.
-    card(id, label, note, unpinned(svg), @[unpinned(svg)], asks = asks)
+    card(id, label, note, unpin(svg), @[unpin(svg)], asks = asks)
 
   func card(
     id, label, note: string; steps: seq[tuple[pick, note, svg: string]]; asks: seq[string] = @[]
@@ -285,7 +285,7 @@ func pageBody(parts: Parts): string =
       label,
       note,
       stepped(id, steps, asks),
-      steps.mapIt(unpinned(it.svg)),
+      steps.mapIt(unpin(it.svg)),
       is_switching = true,
       asks = asks,
     )
@@ -691,7 +691,7 @@ func pageBody(parts: Parts): string =
 """ & switching & """  </style>"""
 
   let markup = head & """<div class="wrap">
-  <h1>""" & titled(TITLE) & """</h1>
+  <h1>""" & toTitle(TITLE) & """</h1>
   <p class="lede">Every frame state this project draws, in one place, so that the Architect
   can keep or drop each one. Every card carries an identifier to quote back.</p>
   <p class="tally">{{tally}}</p>

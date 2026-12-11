@@ -253,7 +253,7 @@ suite "Internal: Every page this project publishes":
     ##     third paragraph of viewer's header held seven sentences, one of them 26 words long,
     ##     and no law read viewer's prose.
     let written = HEAD_BODY &
-        cardsBody(pageWritten("reference.html"), folded(parseFile(KEPT_RIG)))
+        cardsBody(pageWritten("reference.html"), foldRecording(parseFile(KEPT_RIG)))
     # Bounds below say nothing of markup that holds no paragraph.
     check written.prose.len > 0
     for said in written.longSentences:

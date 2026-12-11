@@ -1249,7 +1249,7 @@ suite "Internal: Each recording is of tree it is kept in":
     ##   in as still it names, mirrored (`design/twins`).
     let
       kept = parseFile(KEPT_RIG)
-      page = folded(kept)
+      page = foldRecording(kept)
       shown = stillsShown(kept)
     check not page.hasKey("stamp")
     for field, value in kept.pairs:

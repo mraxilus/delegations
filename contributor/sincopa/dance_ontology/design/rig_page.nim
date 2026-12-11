@@ -13,7 +13,7 @@
 ##   Font faces are put in by verb `pages`, which dresses every page it wrote once all are
 ##     written (`tools/build.nim`, `dress`).  Article X.8: presentation target ships font
 ##     faces it draws with, never naming one reader may lack.
-##   Recording's stamp is left out (`folded`): it says what physics gave recording, and
+##   Recording's stamp is left out (`foldRecording`): it says what physics gave recording, and
 ##     page that carried it would change on every change to physics, where page shows none.
 ##   Reflected twin card is folded in as still it names, mirrored and its arms recoloured
 ##     (`design/twins`), so viewer draws every card from same fields.
@@ -40,7 +40,7 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
 <main class="rigview">
   <header>
     <p class="kicker">Body simulation</p>
-    <h1>""" & titled(TITLE) & """</h1>
+    <h1>""" & toTitle(TITLE) & """</h1>
     <p class="lede">The stage draws every capsule the engine tests for contact, and
       nothing more. Each capsule runs between the two points the engine reports, at
       the radius the engine gives it. A gap shows below the hips because the rig stops
@@ -283,7 +283,7 @@ proc cardsBody(reference: string, data: JsonNode): string =
   result.add "</section></main>"
 
 
-func folded*(recording: JsonNode): JsonNode =
+func foldRecording*(recording: JsonNode): JsonNode =
   ## Read recording as page folds it in: stamp left out, and each twin card as still it names,
   ##   mirrored.
   result = recording.copy
@@ -306,7 +306,7 @@ proc main() =
     quit(&"Rig viewer has no Reference to lay beside; run `pages` first: got `{reference}`.", 1)
   let
     reference_html = readFile(reference)
-    shown = folded(parseFile(data))
+    shown = foldRecording(parseFile(data))
     html = document(
       TITLE,
       styleSheetReference(reference_html) & STYLE_SHEET & HEAD_BODY &

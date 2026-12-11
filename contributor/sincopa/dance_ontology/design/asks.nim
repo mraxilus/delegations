@@ -57,7 +57,7 @@ func toLinks*(holds: Holds): seq[Link] =
     if follow.isSome:
       result.add Link(ends: [(Body.One, terms.Arm(lead).toArm), (Body.Two, follow.get.toArm)])
 
-func asked*(wind: Turns): Turns = -wind
+func toTurnsSimulation*(wind: Turns): Turns = -wind
   ## Read page's turn as simulation's.
   ##   Page counts clockwise seen from above (`rotation.wayTurn`, "how drawings see couple");
   ##     simulation counts anticlockwise (`body.turned`).
@@ -87,8 +87,8 @@ func turner*(manner: Manner, amount: Turns): tuple[who: Body, turns: Turns] =
   ##     round them and over their crown.  Card draws same: orbit lands on picture partner's
   ##     axis turn reaches (`parts.LUT_ROUND_BY_MANNER`).
   let walker = MANNERS[manner].who.toBodySimulation
-  if MANNERS[manner].about == About.Axis: (walker, asked(amount))
-  else: (otherThan(walker), asked(-amount))
+  if MANNERS[manner].about == About.Axis: (walker, toTurnsSimulation(amount))
+  else: (otherThan(walker), toTurnsSimulation(-amount))
 
 
 func stillAsks*(): seq[StillAsk] =
@@ -132,7 +132,7 @@ func stillAsks*(): seq[StillAsk] =
       result.add StillAsk(
         key: &"A{i * 2 + twist + 1:02}",
         links: target.toHolds.toLinks,
-        turns: asked(sense(target) * amount),
+        turns: toTurnsSimulation(sense(target) * amount),
         rest: facingRest(target),
         who: Body.Two,
         head: Body.Two,
@@ -144,7 +144,7 @@ func stillAsks*(): seq[StillAsk] =
     result.add StillAsk(
       key: "A17",
       links: target.toHolds.toLinks,
-      turns: asked(-amountFor(target, 1)),
+      turns: toTurnsSimulation(-amountFor(target, 1)),
       rest: facingRest(target),
       who: Body.Two,
       head: Body.Two,
@@ -176,7 +176,7 @@ func stillAsks*(): seq[StillAsk] =
       result.add StillAsk(
         key: &"{tag}{i + 1:02}",
         links: arms.toLinks,
-        turns: asked(wind),
+        turns: toTurnsSimulation(wind),
         rest: facingRest(arms),
         who: Body.Two,
         head: Body.Two,

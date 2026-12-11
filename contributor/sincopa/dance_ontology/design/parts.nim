@@ -92,11 +92,11 @@ const HOLD*: Holds = [some Arm.Left, none Arm]
   ## Name workhorse hold: lead's Left to follow's left.
 
 
-func said*(level: Option[Level], arm = Arm.Left): Levels =
+func toLevels*(level: Option[Level], arm = Arm.Left): Levels =
   ## Say one arm's level, or nothing at all where nothing was said.
   result[arm] = level
 
-func said*(modifier: Option[Modifier], arm = Arm.Left): Modifiers =
+func toModifiers*(modifier: Option[Modifier], arm = Arm.Left): Modifiers =
   ## Say one arm's modifier, or nothing at all where nothing was said.
   result[arm] = modifier
 
@@ -120,7 +120,7 @@ const  #  Set scale of turn's cells, and clock of one edge.
     ##     than how fast.
 
 
-func sized(svg, classes: string; half, pixels: float): string =
+func sizeCell(svg, classes: string; half, pixels: float): string =
   ## Give cell room its row's bounds need at its row's own scale.
   ##   Shared by both chains' builders, so one cell is sized one way.
   svg.replaceFirst(&"class=\"{classes}\"",
@@ -253,7 +253,7 @@ func singleTurnParts*(): Parts =
 
       # Draw every derived position of this manner.
       for quarter in 0..<QUARTERS_ROUND:
-        result[&"st_{description.tag}_{single_index}_{quarter}"] = sized(
+        result[&"st_{description.tag}_{single_index}_{quarter}"] = sizeCell(
           renderFigure(
             "tiny",
             single.holds,
@@ -271,7 +271,7 @@ func singleTurnParts*(): Parts =
       # Walk every edge, in stages rule 18 asks for.
       for quarter in 0..<QUARTERS_ROUND:
         let to = (quarter + 1) mod QUARTERS_ROUND
-        result[&"tr_{description.tag}_{single_index}_{quarter}_{to}"] = sized(
+        result[&"tr_{description.tag}_{single_index}_{quarter}_{to}"] = sizeCell(
           animatedPoses(
             "mv",
             single.holds,
@@ -288,7 +288,7 @@ func singleTurnParts*(): Parts =
         # Still stands in where motion is turned off, so it is settled
         # picture and bends by rule 22; moving figure it replaces is
         # rule's own exemption and stays straight.
-        result[&"tr_{description.tag}_{single_index}_{quarter}_{to}_still"] = sized(
+        result[&"tr_{description.tag}_{single_index}_{quarter}_{to}_still"] = sizeCell(
           renderFigure(
             "mv still",
             single.holds,
@@ -305,7 +305,7 @@ func singleTurnParts*(): Parts =
 
       # Walk whole round in one figure, at pace its own quarters run at:
       # four legs where edge has two, so twice their clock.
-      result[&"rd_{description.tag}_{single_index}"] = sized(
+      result[&"rd_{description.tag}_{single_index}"] = sizeCell(
         animatedPoses(
           "mv",
           single.holds,
@@ -319,7 +319,7 @@ func singleTurnParts*(): Parts =
         walk_half[manner],
         PIXELS,
       )
-      result[&"rd_{description.tag}_{single_index}_still"] = sized(
+      result[&"rd_{description.tag}_{single_index}_still"] = sizeCell(
         renderFigure(
           "mv still",
           single.holds,
@@ -636,7 +636,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
   # Draw chain once: all four manners reach these same seven (rule 32), so
   # drawing them per manner would be same picture over again.
   for i, position in chain:
-    result[&"{key}h_{i}"] = sized(
+    result[&"{key}h_{i}"] = sizeCell(
       renderFigure(
         "tiny",
         holds,
@@ -656,7 +656,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
   for manner in Manner:
     let description = MANNERS[manner]
     for i in 0 ..< chain.len - 1:
-      result[&"{key}w_{description.tag}_{i}"] = sized(
+      result[&"{key}w_{description.tag}_{i}"] = sizeCell(
         animatedPoses(
           "mv",
           holds,
@@ -673,7 +673,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       )
       # Still stands in where motion is turned off, so it is
       # picture move sets off from (rule 22's exemption again).
-      result[&"{key}w_{description.tag}_{i}_still"] = sized(
+      result[&"{key}w_{description.tag}_{i}_still"] = sizeCell(
         renderFigure(
           "mv still",
           holds,
@@ -691,7 +691,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
 
     # Walk whole chain in one figure, at pace its own edges run at: six legs
     # out and six back where edge has one of each.
-    result[&"{key}c_{description.tag}"] = sized(
+    result[&"{key}c_{description.tag}"] = sizeCell(
       animatedPoses(
         "mv",
         holds,
@@ -706,7 +706,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       walk_half[manner],
       PIXELS,
     )
-    result[&"{key}c_{description.tag}_still"] = sized(
+    result[&"{key}c_{description.tag}_still"] = sizeCell(
       renderFigure(
         "mv still",
         holds,

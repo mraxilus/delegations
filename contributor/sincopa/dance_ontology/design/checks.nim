@@ -178,8 +178,8 @@ proc checkFrame*() =
             put = settled(
               canonicalise(spinAbout(rest(), Dancer.Follow, turn)),
               single.holds,
-              said(some level, arm),
-              said(some modifier, arm),
+              toLevels(some level, arm),
+              toModifiers(some modifier, arm),
             )
             hands = handPoints(put)
           for who in Dancer:
@@ -363,7 +363,7 @@ proc checkRules*() =
       (none Level, none Modifier, false), (some Level.Low, none Modifier, false),
       (none Level, some Modifier.Wrap, false),
       (some Level.Low, some Modifier.Lock, true)]:
-    let put = handPoints(settled(rest(), HOLD, said(level), said(modifier)))[Dancer.Lead][Arm.Left]
+    let put = handPoints(settled(rest(), HOLD, toLevels(level), toModifiers(modifier)))[Dancer.Lead][Arm.Left]
     doAssert (put != handPoints(rest())[Dancer.Lead][Arm.Left]) == is_moving,
       &"A hand moved on half a say; got level `{level}`, modifier `{modifier}`."
   told.add "a hand moves only when a level *and* a modifier are named"
@@ -389,8 +389,8 @@ proc checkRules*() =
     let pose = settled(
       canonicalise(spinAbout(rest(), Dancer.Follow, turn)),
       HOLD,
-      said(some Level.Low),
-      said(some Modifier.Lock),
+      toLevels(some Level.Low),
+      toModifiers(some Modifier.Lock),
     )
     for who in Dancer:
       let
@@ -433,8 +433,8 @@ proc checkRules*() =
       pose = settled(
         canonicalise(spinAbout(rest(), Dancer.Follow, turn)),
         HOLD,
-        said(some landing.level),
-        said(some landing.modifier),
+        toLevels(some landing.level),
+        toModifiers(some landing.modifier),
       )
       hands = handPoints(pose)
       ends = toEnds(pose, hands, Arm.Left, Arm.Left)
@@ -469,8 +469,8 @@ proc checkRules*() =
     for single in SINGLES:
       let
         arm = single.holds.armHeld
-        levels = said(some landing.level, arm)
-        modifiers = said(some landing.modifier, arm)
+        levels = toLevels(some landing.level, arm)
+        modifiers = toModifiers(some landing.modifier, arm)
       for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
         let
           pose = canonicalise(spinAbout(rest(), Dancer.Follow, turn))
@@ -509,7 +509,7 @@ proc checkRules*() =
   # Check rule 9.  Connecting line's two halves are its two hands' own
   # colours.  Shades are asked of palette rather than spelled out
   # here, so this measures drawing and not how colour is written.
-  let crossed = renderFigure("f", [some Arm.Right, none Arm], said(some Level.Low))
+  let crossed = renderFigure("f", [some Arm.Right, none Arm], toLevels(some Level.Low))
   doAssert DEEP[Arm.Left] in crossed and INK[Arm.Right] in crossed,
     "A crossed connection lost one of its two hands' colours."
   told.add "a connection is drawn in its two hands' own colours"
@@ -529,8 +529,8 @@ proc checkRules*() =
     for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
       let
         pose = canonicalise(spinAbout(rest(), Dancer.Follow, turn))
-        levels = said(some freed.level, arm)
-        modifiers = said(some freed.modifier, arm)
+        levels = toLevels(some freed.level, arm)
+        modifiers = toModifiers(some freed.modifier, arm)
         hands = handPoints(settled(pose, single.holds, levels, modifiers))
         ends = toEnds(pose, hands, arm, single.holds[arm].get)
         drawn = routed(ends, wayFor(ends, levels[arm], modifiers[arm]))
@@ -563,8 +563,8 @@ proc checkRules*() =
     for single in SINGLES:
       let
         arm = single.holds.armHeld
-        levels = said(some landing.level, arm)
-        modifiers = said(some landing.modifier, arm)
+        levels = toLevels(some landing.level, arm)
+        modifiers = toModifiers(some landing.modifier, arm)
       for degree in 0..359:
         let pose = canonicalise(spinAbout(rest(), Dancer.Follow, Degrees(float(degree))))
         inc tried

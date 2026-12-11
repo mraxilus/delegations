@@ -150,7 +150,7 @@ func escaped*(text: string): string =
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
 
 
-func titled*(name: string): string = WORK & " " & name
+func toTitle*(name: string): string = WORK & " " & name
   ## Name of work, space, then page's own name: what tab, gallery and page's heading show.
 
 
@@ -159,5 +159,5 @@ func document*(title, page_body: string): string =
   ##   Title is what browser tab and published gallery both show, so
   ##     it carries name of work as well as name of page.
   ##   Project stands behind every page this wraps: name of work, space, then page's own name.
-  &"<meta charset=\"utf-8\">\n<title>{titled(title)}</title>\n" &
+  &"<meta charset=\"utf-8\">\n<title>{toTitle(title)}</title>\n" &
       &"{STYLE}{page_body}"
