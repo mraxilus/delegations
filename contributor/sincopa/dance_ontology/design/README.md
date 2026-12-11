@@ -25,7 +25,10 @@ nim r tools/build.nim pages      # checks every standing rule, then writes every
 nim r tools/build.nim rig        # records the sweeps the viewer plays: rig.json
 nim r tools/build.nim modelled   # records which cards the simulation reaches: modelled.json
 nim r tools/build.nim fixtures   # records what each ruled card is drawn as: review-fixtures.json
+nim r tools/build.nim confirmed  # records the still of each confirmed card: confirmed-fixtures.json
 nim r tools/build.nim watched    # records the stills the C cards show: watched-fixtures.json
+nim r tools/build.nim record     # records rig, modelled, answers and the report from one queue
+nim r tools/build.nim floors     # prints how far the plan carries each rig sweep
 nim r tools/build.nim shot       # builds the helper that screenshots a page
 ```
 
@@ -387,11 +390,15 @@ design/
   font_faces.nim         the font faces each page embeds
   asks.nim               what each card of the Reference asks of the body simulation
   modelled.nim           which cards the simulation reaches: modelled.json
+  record.nim             every recording, asked from one queue of jobs
+  stamps.nim             the stamp each recording keeps of what gave it
   floors.nim             how far the plan carries each rig sweep over the crown, printed
   rig.nim                the planned sweeps and the stills the viewer plays: rig.json
   rig_page.nim           rig.html
   rig_view.nim           the viewer, which draws what the engine collides
+  twins.nim              each reflected twin still, mirrored from the still it names
   watch.nim              the stills the C cards show, as watched: watched-fixtures.json
   drawn.nim              where each point of the world lands on the viewer's canvas
   shot.nim               a screenshot of one page, light and dark
+  render.nim             each page wrapped as the publish host serves it, for `drive`
 ```
