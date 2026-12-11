@@ -10,6 +10,7 @@
 import std/strformat
 
 import ../tools/title
+import ./font_faces
 
 
 const STYLE* = """<style>
@@ -20,10 +21,9 @@ const STYLE* = """<style>
   --left: #3d7fd0; --right: #d0763d;
   --left-deep: #133a72; --right-deep: #723a13;
   --body-lit: #e2ddd5; --body-shade: #9d968b;
-  --serif: "Noto Serif", "Noto Sans Math", "Commit Mono", serif;
-  --sans: "Noto Sans", "Noto Sans Math", "Commit Mono", sans-serif;
-  --mono: "Commit Mono", "Noto Sans Math", monospace;
-  font-variant-ligatures: contextual;
+  --serif: """ & SERIF & """;
+  --sans: """ & SANS_SERIF & """;
+  --mono: """ & MONOSPACE & """;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #16151a; --card: #1e1d24; --ink: #ece9e4; --dim: #9a948c;
