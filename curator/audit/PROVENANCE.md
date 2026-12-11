@@ -3763,10 +3763,14 @@ the block that closes a turn. The `stop` hook passes once `stop_hook_active` is 
 turn cannot loop. It counts a GitHub write as a post only where the call carried a body, as the
 `body` hook does. So a label or a draft update ends no turn with a sign-off.
 
-- **The delegate answers a refused message with a diff of each error alone.** The message stands on
-  screen once the hook reads it, so each line sent again reads twice. The reply passes unread, since
-  `stop_hook_active` is set, so the `-` line that repeats a wrong phrase refuses nothing. Rejected:
-  fixed lines alone, which a delegate read as each whole paragraph sent again.
+- **A finding in the text of a message blocks nothing, as the Architect ruled on #1300.** The
+  message stands on screen, so `stop` logs the finding. The next turn reads it through `prompt`, or
+  `start` after a compaction, with each kind of the last 10 messages. Where this record says that
+  `stop` refuses a sign-off, a number, a reference or a working line, `stop` logs it. It refuses
+  only for an act that the turn lacks: its closing block or line, a read, a picture or a block.
+  Rejected: a diff of each error, which showed the Architect each error twice (#1300).
+- `findings_log.nim` gives the form of the log and its costs. Verified by its suite, and by hand
+  through the hook built from the branch, 2026-12-11: a bare number passed, and `prompt` named it.
 - **A message gives each long form once.** Its first mention of an issue or a pull request is
   a link with a short description. After it, the number alone names the same item, as Claude
   Code links it. A row of the sign-off names its item in its own cells. An article or a duty is
@@ -3775,11 +3779,10 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
 - **A message writes each link inline.** Claude Code shows a reference link as raw text where
   its definition stands below it, so `stop` reports each message that defines one. Rejected:
   definitions above their first use, which render, but which a delegate must order by hand.
-- Cost: in a project thread, the Architect reads a reply, which is a tool call. `stop` reads
-  only the text of the turn, so it holds the shape of a sign-off in that text alone. Reading
-  holds the shape of the reply, as it does outside Claude Code. Verified by hand through the
-  built hook, 2026-10-03: a valid sign-off sent only as a reply leaves the turn blocked, with
-  `got none`. The same block as text passes.
+- Cost: in a project thread, the Architect reads a reply, which is a tool call. `stop` reads the
+  text of the turn alone, so reading holds the shape of the reply, as outside Claude Code.
+  Verified by hand through the built hook, 2026-10-03: a valid sign-off sent only as a reply
+  leaves the turn blocked, with `got none`. The same block as text passes.
 
 **`bash` holds a post made through `gh api` as `body` holds the post of a tool.** A delegate
 posts through `gh api` in Bash as well as through the GitHub tools, and one rule binds both.
@@ -3907,8 +3910,7 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
   no carried rule. So the table of five columns gives one finding, for its header alone.
 - Rejected, by the choice of the Architect: the pull request as the header of its table, or in a
   quote block. The rule line after the context reads clearest.
-- Cost: the bold line is read for its link and its state, and never for its run or what the
-  pull request does. Reading holds those.
+- Cost: the bold line is read for its link and state alone, and reading holds its run and claim.
 - Verified by `suites/test_hooks.nim`: the table of five columns as found, and each rule above.
 
 **A delegate signs off only when it stops, and a turn that ends while work goes on closes with
@@ -3978,7 +3980,7 @@ that cell names what discharged the row. Where it names a picture, the turn hold
 
 - A word of `WORDS_PICTURE` counts whole and in any case, as `picture` or `gif`. A denial before
   it in its clause, or up to two words after it, takes it out. Code and addresses hold no word.
-- A refusal asks for the file and one line, and no diff, unless the row names no real picture.
+- A refusal asks for the file and one line, or one line where the row names no real picture.
 - Assumed: a ☑️ row sent its picture with the sign-off that showed it as ✅.
 - Cost: the hook sees that a file went, and never what it shows, nor that it is an image.
 - Cost: a denial before a word reads to the end of its clause, so `no page but one picture` passes.
@@ -4042,10 +4044,9 @@ group comes back inside that span alone.
 - Cost: a stale `origin/main` costs one refusal of a group whose pull request merged. A rebase
   merge would lose the subject, and the merge commits above show none.
 - Cost: `stop` parses each line of the transcript at each stop. Where the last message holds a
-  sign-off, it also replays each earlier sign-off of the transcript. Measured on 2026-11-14 on 4
-  cores of an Intel Xeon at 2.10 GHz, over a transcript of 87 MB. Its last message holds a
-  sign-off, so the replay runs. Each of three runs fed it to `koch hook stop`, built as the hook
-  builds it. It took 3.05 to 3.57 s at `c2e80da35`, and 3.15 to 3.56 s at `a09f13792`.
+  sign-off, it also replays each earlier sign-off. Measured on 2026-12-11 on 4 cores of an Intel
+  Xeon at 2.10 GHz, over a transcript of 219 MB whose last message holds one. Three runs each took
+  7.89 to 8.53 s at `78f58c836`, and 7.41 to 7.98 s with the log of findings (#1300).
 - Verified by `suites/test_hooks.nim`: two sign-offs after one message of the Architect, where
   the second drops an item, as the case found. The domain adds a wake of each kind between them,
   a new message of the Architect and the fallback. It also holds each form of merge, a close, a
@@ -4056,8 +4057,8 @@ group comes back inside that span alone.
   wake, it refuses the second too. One that drops a row of work outside a pull request passes.
 
 **The base is the last sign-off that `stop` passed, and a replay of its own verdicts finds it.**
-A refused sign-off can lack items, and the stop after a refusal passes unread, so a refused one
-is no base. The hook replays its verdict on the block of each earlier sign-off, span by span,
+A sign-off with a finding of shape or groups can lack items, and no fix of it follows, so it is
+no base. The hook replays its verdict on the block of each earlier sign-off, span by span,
 oldest first. One passes where its block keeps its shape, and its groups keep those of the one
 that passed before it. The hook judges each one by the rule of its own span. Every group counts
 where that base sits in that span, and only groups of pull requests elsewhere.
@@ -4181,11 +4182,10 @@ hand-back in a turn. Or it is a result of a call of such a kind whose `run_in_ba
   of another subagent, two reports, and the five kinds. It holds each order of sign-off and working
   line, a fence, two sign-offs, and two working lines around a reflection.
 
-**The block findings take a part of their own in the refusal, after the diff and the queue.** It
-asks for no diff, because each thing that it asks for is new text. It asks the delegate to name each
-missing prediction in the reply as a miss, with no block (comment 6979936148). It asks for each
-missing reflection now, and asks that each part refused be written again. Verified by
-`suites/test_hooks.nim`.
+**The block findings take a part of their own in the refusal, after the closing line and the
+queue.** Each thing that it asks for is new text, so it asks for no diff. It asks that the reply
+name each missing prediction as a miss, with no block (comment 6979936148). It asks for each
+missing reflection now, and each part refused again. Verified by `suites/test_hooks.nim`.
 
 **Costs, which reading holds:**
 
