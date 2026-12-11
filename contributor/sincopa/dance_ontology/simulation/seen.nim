@@ -20,7 +20,7 @@
 import std/[math, options]
 
 import ./[body, hold, limb, rig, rigid, vector, walk]
-from ../src/dance_ontology/measure import `'turns`, `<=`, Turns
+from ../src/dance_ontology/measure import `'turns`, `<=`, Metres, Radians, Turns
 
 
 type
@@ -29,13 +29,13 @@ type
     arm*: Arm  ## Name which arm, where `mark` is not `Trunk`.
     mark*: Mark
     a*, z*: Vector  ## Locate segment's two ends, in world.
-    radius*: float  ## Measure radius round it.
+    radius*: Metres  ## Measure radius round it.
 
   Ache* = object  ## Define one arm's joints, each beside range it has to stay inside.
     who*: Body
     arm*: Arm
-    read*: array[Dof, float]  ## Hold what joint reads.
-    lower*, upper*: array[Dof, float]  ## Hold ends it is held between.
+    read*: array[Dof, Radians]  ## Hold what joint reads.
+    lower*, upper*: array[Dof, Radians]  ## Hold ends it is held between.
 
   Faces* = object  ## Define where one dancer stands and which way they look.
     at*: Vector  ## Locate axis at floor.
@@ -47,12 +47,12 @@ type
     bars*: seq[Bar]
     arms*: seq[Ache]
     joins*: seq[Vector]  ## Locate where each pair of joined hands has got to.
-    apart*: seq[float]  ## Measure how far engine has pulled each pair apart.
+    apart*: seq[Metres]  ## Measure how far engine has pulled each pair apart.
 
   Shown* = object  ## Define whole sweep, and what came of it.
     hold*: string  ## Name which hold, in words.
     band*: Band
-    apart*: float  ## Locate where couple stood for it.
+    apart*: Metres  ## Locate where couple stood for it.
     turns*: Turns  ## Measure how far it got.
     is_stopped*: bool
     why*: Stop
@@ -63,10 +63,6 @@ type
       ##   is planned wherever it holds rest (`walk.swept`).
     strain*: float  ## Measure worst joint of still, nought at ease and one at end.
     tried*: seq[Option[float]]  ## List strain of each pose its search tried, in order: none gave.
-
-
-func degrees*(radians: float): float = radians * 180.0 / PI
-  ## Convert radians to degrees.
 
 
 proc toAche(couple: Couple, who: Body, arm: Arm): Ache =

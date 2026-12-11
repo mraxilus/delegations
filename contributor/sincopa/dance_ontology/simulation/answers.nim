@@ -30,7 +30,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[algorithm, json, os, strutils, tables]
 
 import ./[body, hold, rig, walk]
-from ../src/dance_ontology/measure import `'turns`, `-`, Turns
+from ../src/dance_ontology/measure import `'turns`, `-`, Metres, Turns
 
 
 const
@@ -85,7 +85,7 @@ type
 
   Way* = object  ## Define one way of sweep, from distance search chose.
     is_holding*: bool  ## Tell whether hold stood at rest from any distance.
-    apart*: float  ## Hold distance chosen, metres axis to axis.
+    apart*: Metres  ## Hold distance chosen, axis to axis.
     is_stopped*: bool
     at*: Turns  ## Hold turns reached when something gave.
     why*: Stop
@@ -94,14 +94,14 @@ type
     negative*, positive*: Way
 
   Walked* = object  ## Define one walk from one distance, in numbers alone.
-    apart*: float
+    apart*: Metres
     is_holding*: bool  ## Tell whether hold stood at rest there.
     is_stopped*: bool
     at*: Turns
 
   Stand* = object  ## Define where couple stand for one still.
     is_holding*: bool
-    apart*: float
+    apart*: Metres
     turns*: Turns  ## Hold way couple were wound there, signed.
 
   Answers* = object  ## Define every search answered, and stamp of what answered it.
@@ -231,6 +231,9 @@ proc stillKept*(answers: Answers, key: string): Stand =
 func `%`(amount: Turns): JsonNode = %float(amount)
   ## Write count of turns as JSON number, as its float is written.
 
+func `%`(length: Metres): JsonNode = %float(length)
+  ## Write length as JSON number, as its float is written.
+
 func toWay(walk: Walk): Way =
   ## Strip walk to numbers laws read.
   Way(
@@ -242,7 +245,7 @@ func toWay(walk: Walk): Way =
   )
 
 
-proc fars(): seq[float] =
+proc fars(): seq[Metres] =
   ## List every distance couple may stand at.
   for far in stands(HUMAN): result.add far
 

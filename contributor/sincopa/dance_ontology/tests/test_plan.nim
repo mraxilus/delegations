@@ -44,22 +44,26 @@ const
     ##   over crown, where they stay.
   JOINED = 1e-3  ## Bound metres planned joined hands may sit apart: `plan.KEPT` is millimetre
                 ##   squared over whole violation, so one pair is never further.
-  TIED = 1e-4  ## Bound metres engine may part tie of hands stood where plan joins them: tenth of
-              ##   millimetre, which single precision holds over one metre.
+  TIED = Metres(1e-4)
+    ## Bound metres engine may part tie of hands stood where plan joins them: tenth of millimetre,
+    ##   which single precision holds over one metre.
 
 
 func randomPlan(rig: Rig, generator: var Rand): Plan =
   ## Pose inside every range planner keeps, couple at arm's length or nearer.
   result[0] = generator.rand(0.5..1.2)
-  for k in 2..3: result[k] = generator.rand(rig.waist.lower..rig.waist.upper)
+  # Plan holds each angle as plain float, as its solver steps it (`plan.Plan`).
+  let (waist, fore, up, bend) =
+    (rig.waist, rig.collar[Collar.Fore], rig.collar[Collar.Up], rig.range[Dof.Bend])
+  for k in 2..3: result[k] = generator.rand(float(waist.lower)..float(waist.upper))
   for i in 0..3:
     let base = 4 + PER_ARM * i
-    result[base] = generator.rand(rig.collar[Collar.Fore].lower..rig.collar[Collar.Fore].upper)
-    result[base+1] = generator.rand(rig.collar[Collar.Up].lower..rig.collar[Collar.Up].upper)
+    result[base] = generator.rand(float(fore.lower)..float(fore.upper))
+    result[base+1] = generator.rand(float(up.lower)..float(up.upper))
     for k in 2..4: result[base+k] = generator.rand(-1.5..1.5)
-    result[base+5] = generator.rand(rig.range[Dof.Bend].lower..rig.range[Dof.Bend].upper)
+    result[base+5] = generator.rand(float(bend.lower)..float(bend.upper))
     for k in 6..8: result[base+k] = generator.rand(-0.8..0.8)
-  for i in 0..3: result[DEPTHS+i] = generator.rand(gripAtPalm(rig)..gripAtTips(rig))
+  for i in 0..3: result[DEPTHS+i] = generator.rand(float(gripAtPalm(rig))..float(gripAtTips(rig)))
 
 func points(placed: ArmPlaced): array[4, Vector] =
   ## Read four points of arm planner placed, shoulder to join.
@@ -124,10 +128,10 @@ suite "Internal: Planner and engine are one rig":
     ##   Two hands that hold at two depths turn as far as one held nearer fingertips lets,
     ##     and plan keeps its margin inside cone and twist alike.  Red with freedom set by
     ##     hand held nearer palm, measured 2026-10-09.
-    const margin = 6.0 * PI / 180.0
+    const margin = toRadians(6'deg)
     let (cone, twist) = gripFreedom(HUMAN, gripAtPalm(HUMAN))
     for k in 0..SAMPLES:
-      let angle = PI * float(k) / float(SAMPLES)
+      let angle = Radians(PI * float(k) / float(SAMPLES))
       var a, b: ArmPlaced
       a.palm = (1.0, 0.0, 0.0)
       a.fingers = (0.0, 0.0, 1.0)
@@ -145,9 +149,10 @@ suite "Internal: Planner and engine are one rig":
         ]:
           a.depth = depth_a
           b.depth = depth_b
-          check (gripBroken(HUMAN, a, b, 0.0) > 0.0) == (is_locked and angle > limit + 1e-9)
+          check (gripBroken(HUMAN, a, b, Radians(0.0)) > 0.0) ==
+              (is_locked and angle > limit + Radians(1e-9))
           check (gripBroken(HUMAN, a, b, margin) > 0.0) ==
-              (is_locked and angle > limit - margin + 1e-9)
+              (is_locked and angle > limit - margin + Radians(1e-9))
 
 
   test "engine stands every joint where plan places it, and reads plan back":
@@ -167,7 +172,7 @@ suite "Internal: Planner and engine are one rig":
           [(0'turns, Body.Two), (0.3'turns, Body.Two), (0.3'turns, Body.One)][sample mod 3]
         var couple = build(
           HUMAN,
-          turned(restStance(HUMAN, plan[0], is_away), turner, wind),
+          turned(restStance(HUMAN, Metres(plan[0]), is_away), turner, wind),
           Band.Crown,
           HAND_TO_HAND,
           turner,
@@ -209,7 +214,7 @@ suite "Internal: Planner and engine are one rig":
       let
         plan = randomPlan(HUMAN, generator)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
-      var held_couple = build(HUMAN, restStance(HUMAN, plan[0]), Band.Crown, HAND_TO_HAND,
+      var held_couple = build(HUMAN, restStance(HUMAN, Metres(plan[0])), Band.Crown, HAND_TO_HAND,
                              Body.Two)
       held_couple.placeBodies(start.chests, start.arms)
       for i, link in HAND_TO_HAND:
@@ -235,7 +240,7 @@ suite "Internal: Planner and engine are one rig":
       check held_couple.stoppedFree.isNone
       held_couple.free()
       # Same pose, nothing held: every arm is free.
-      var free_couple = build(HUMAN, restStance(HUMAN, plan[0]), Band.Crown, @[], Body.Two)
+      var free_couple = build(HUMAN, restStance(HUMAN, Metres(plan[0])), Band.Crown, @[], Body.Two)
       free_couple.placeBodies(start.chests, start.arms)
       var past: seq[Hand]
       for who in Body:
@@ -270,23 +275,24 @@ suite "Internal: Planner and engine are one rig":
       worst = 0.0
     for sample in 0..<SAMPLES:
       var plan = randomPlan(HUMAN, generator)
-      for (who, arm) in free_hands: plan[DEPTHS+armIndex(who, arm)] = HUMAN.hand
+      for (who, arm) in free_hands: plan[DEPTHS+armIndex(who, arm)] = float(HUMAN.hand)
       let
         placed = place(HUMAN, plan, 0'turns, false)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
-      var couple = build(HUMAN, restStance(HUMAN, plan[0]), Band.Crown, single, Body.Two)
+      var couple = build(HUMAN, restStance(HUMAN, Metres(plan[0])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for (who, arm) in free_hands:
         let
           hand = placed.arms[armIndex(who, arm)]
-          finger = unit(hand.capsules[4].z - hand.capsules[4].a)
+          finger = unit(hand.capsules[4].z - hand.capsules[4].a).get
           tip = hand.capsules[4].z + finger * hand.capsules[4].radius
-        check abs(distance(hand.wrist, tip) - HUMAN.relaxed) < 1e-9
-        check abs(arccos(clamp(dot(finger, hand.fingers), -1.0, 1.0)) - HUMAN.curled) < 1e-9
+        check abs(Metres(distance(hand.wrist, tip)) - HUMAN.relaxed) < Metres(1e-9)
+        check abs(Radians(arccos(clamp(dot(finger, hand.fingers), -1.0, 1.0))) - HUMAN.curled) <
+            Radians(1e-9)
         # Palm worked out here, from capsules across knuckles and hand's own line, and not
         # read off plan: palm faces link's negative x for right arm (`rigid.tieFrame`).
         let
-          across = unit(hand.capsules[5].a - hand.capsules[3].a)
+          across = unit(hand.capsules[5].a - hand.capsules[3].a).get
           palm = cross(across, hand.fingers) * -side(arm)
           toward = hand.fingers * cos(HUMAN.curled) + palm * sin(HUMAN.curled)
         check distance(finger, toward) < 1e-9
@@ -319,19 +325,19 @@ suite "Internal: Planner and engine are one rig":
         plan = randomPlan(HUMAN, generator)
         placed = place(HUMAN, plan, 0'turns, false)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
-      var couple = build(HUMAN, restStance(HUMAN, plan[0]), Band.Crown, single, Body.Two)
+      var couple = build(HUMAN, restStance(HUMAN, Metres(plan[0])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for hand in single[0].ends:
         let
           index = armIndex(hand.body, hand.arm)
-          long = handLong(HUMAN, plan[DEPTHS+index])
+          long = handLong(HUMAN, Metres(plan[DEPTHS+index]))
         var k = 0
         for shape in couple.shapes:
           if shape.mark != Mark.Palm or shape.who != hand.body or shape.arm != hand.arm: continue
           let held = engine.capsuleOf(shape.id)
           check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
           check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
-          worst = max(worst, abs(float(held.center2.z) + shape.radius - long))
+          worst = max(worst, float(abs(Metres(float(held.center2.z)) + shape.radius - long)))
           worst = max(worst, distance(couple.ends(shape).z, placed.arms[index].capsules[3+k].z))
           inc k
         check k == 3
@@ -422,13 +428,14 @@ suite "Internal: Planned turn":
       for (i, j) in pairsCollided(path.problem):
         let
           (p, q) = (capsules[i], capsules[j])
-          gap = closest(p.a, p.z, q.a, q.z).gap - p.radius - q.radius
-        check gap > path.problem.style.clearance - JOINED
+          gap = Metres(closest(p.a, p.z, q.a, q.z).gap) - p.radius - q.radius
+        check gap > path.problem.style.clearance - Metres(JOINED)
       if moment > 0:
         # Arms only, as planner holds them: trunks and faces are carried by turn itself.
         for k in 2 * trunkCapsules(HUMAN).len ..< capsules.len - placed.faces.len:
-          check distance(capsules[k].a, before[k].a) < path.problem.style.leap + JOINED
-          check distance(capsules[k].z, before[k].z) < path.problem.style.leap + JOINED
+          let bound = path.problem.style.leap + Metres(JOINED)
+          check Metres(distance(capsules[k].a, before[k].a)) < bound
+          check Metres(distance(capsules[k].z, before[k].z)) < bound
       before = capsules
 
 
@@ -459,13 +466,13 @@ suite "Internal: Planned turn":
     ##     swing, where plan reads angle between finger lines: with palms tilted far apart
     ##     those part, and engine dragged joined hands up to 0.8 mm apart, at winds 0.12 to
     ##     0.26, measured 2026-10-09.
-    var stance = restStance(HUMAN, path.plans[0][0], false)
+    var stance = restStance(HUMAN, Metres(path.plans[0][0]), false)
     stance[Body.Two].centre.x = path.plans[0][1]
     var
       couple = build(HUMAN, stance, Band.Crown, HAND_TO_HAND, Body.Two, false)
-      most = 0.0
+      most = Metres(0.0)
     for moment in 0..<path.plans.len:
-      var here = restStance(HUMAN, path.plans[moment][0], false)
+      var here = restStance(HUMAN, Metres(path.plans[moment][0]), false)
       here[Body.Two].centre.x = path.plans[moment][1]
       here = turned(here, path.problem.turner, path.winds[moment])
       let at = placings(HUMAN, path.plans[moment], path.winds[moment], false,
@@ -475,7 +482,7 @@ suite "Internal: Planned turn":
       couple.advance(BEATS)
       for i in 0..<HAND_TO_HAND.len: most = max(most, couple.poseLink(i).apart)
     couple.free()
-    checkpoint "ties parted by " & $(most * 1000.0) & " mm at most"
+    checkpoint "ties parted by " & $(float(most) * 1000.0) & " mm at most"
     check most < TIED
 
 

@@ -382,16 +382,20 @@ proc runHook(root, event, input: string): int =
         found.add checkSignoffWindow(
           turn.text, branch_root, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
         )
+      # Turn of skill `refresh` reads each file whole (`findingsRefresh`). Blocks of subagents hold
+      #   at end of every model turn, for kinds root names now.
       let
         unread = checkSignoffRead(turn.text, turn.calls)
         unsent = checkSignoffPicture(turn.text, turn.calls)
-      # Blocks of subagents hold at end of every model turn, for kinds root names now.
-      let blocks = turn.subagents.checkBlocks(kinds)
-      if found.len == 0 and unread.len == 0 and unsent.len == 0 and blocks.len == 0: return 0
+        unread_whole = findingsRefresh(root, branch_root, turn)
+        blocks = turn.subagents.checkBlocks(kinds)
+      if found.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
+          blocks.len == 0:
+        return 0
       let has_signoff = turn.text.isSignoff
       echo %*{
         "decision": "block",
-        "reason": reasonStop(found, unread, has_signoff, blocks, unsent),
+        "reason": reasonStop(found, unread, has_signoff, blocks, unsent, unread_whole),
       }
       0
   of "prompt":

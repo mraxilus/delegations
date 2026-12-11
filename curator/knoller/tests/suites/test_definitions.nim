@@ -1,9 +1,9 @@
 ## Hold blank lines between definitions (X.2), as #443 rules them: each run of other count is
-##   reported and fixed, cases of PGA library at `3d9696e` among them; second-tier sibling takes
-##   one (Q1), routine of several lines takes two (Q2), and documented one-line definition takes
-##   one after any definition or imports (Q3), call after routine among them (ruling `D3 a` of
-##   #980). Runs beside banner and nested helper, after statement or pragma line, and inside
-##   string, are never read; fix changes nothing else, and nothing second time.
+##     reported and fixed, cases of PGA library at `3d9696e` among them; second-tier sibling takes
+##     one (Q1), routine of several lines takes two (Q2), and documented one-line definition takes
+##     one after any definition or imports (Q3), call after routine among them (ruling `D3 a` of
+##     #980). Runs beside banner and nested helper, after statement or pragma line, and inside
+##     string, are never read; fix changes nothing else, and nothing second time.
 
 {.experimental: "strictFuncs".}
 
@@ -66,7 +66,7 @@ suite "Definitions":
 
   test "declaration block takes one after another, and two after routine":
     # Cases: `algebra.nim:88`, none between type and const; `cayleys.nim:125`, two; and
-    #   `suites.nim:35`, `var` after routine.
+    #     `suites.nim:35`, `var` after routine.
     let blocks = "type Coefficient* = (when FLOAT_WIDTH == 32: float32 else: float64)\n" &
       "const TOLERANCE_ABS* = Coefficient(10.pow(-FLOAT_TOLERANCE.float))\n\n\n" &
       "const\n  A = 1\n  B = 2\n"
@@ -85,7 +85,7 @@ suite "Definitions":
 
   test "documented one-line definition takes one after any definition, as one below sets (Q3)":
     # Cases: `algebra.nim:336`, two after documented one-line; `cayleys.nim:664` and
-    #   `multivectors.nim:355`, two after routine of several lines; `algebra.nim:325`, one.
+    #     `multivectors.nim:355`, two after routine of several lines; `algebra.nim:325`, one.
     let docs = "template low*[G: Grade | GradeAnti](t: typedesc[G]): G = G(0)\n" &
       "  ## Alias (anti)scalar's (anti)grade index.\n\n\n" &
       "template high*[G: Grade | GradeAnti](t: typedesc[G]): G = G(DIMENSIONS)\n" &
@@ -112,7 +112,7 @@ suite "Definitions":
 
   test "documented one-line call after routine takes one, as Q3 gives documented definition":
     # Ruling `D3 a` of #980: documented one-line call after routine reads Q3, never bullet of call
-    #   after routine; call with no doc, or over lines, takes up to two still.
+    #     after routine; call with no doc, or over lines, takes up to two still.
     let
       routine = "template foo*(x: int) = discard  ## Do.\n\n\nproc r*() =\n  ## Do.\n  discard\n"
       documented = routine & "\n\nfoo(1)  ## Count.\n"
@@ -130,7 +130,7 @@ suite "Definitions":
 
   test "undocumented one-line helpers stack; borrow counts as one line; first helper takes two":
     # Cases: `cayleys.nim:49` and `50`, borrow and iterator under type; `algebra.nim:121`,
-    #   borrows that stack, one of them wrapped.
+    #     borrows that stack, one of them wrapped.
     let unit = "## Define type definition for transwedge order.\n" &
       "type Order = distinct range[0..DIMENSIONS]\n#func `<=`(a, b: Order): bool {.borrow.}\n" &
       "func `==`(a, b: Order): bool {.borrow.}\n" &
@@ -183,7 +183,7 @@ suite "Definitions":
 
   test "`when` counts as definition it holds first, below it as one it holds last; branch alike":
     # Cases: `cayleys.nim:217`, `when` of const after const; `operators.nim:331`, `336` and
-    #   `340`, routines of several lines in `when` branch and around it; `operators.nim:408`.
+    #     `340`, routines of several lines in `when` branch and around it; `operators.nim:408`.
     let branches = "const\n  A = (\n    1\n  )\nwhen IS_CONFORMAL:\n  const B = 2\n" &
       "  func f(): int =\n    1\n\n  func g(): int =\n    2\n\n" &
       "when IS_CONFORMAL:\n  func h(): int =\n    3\n  \n  func k(): int =\n    4\n" &
@@ -224,7 +224,7 @@ suite "Definitions":
 
   test "sibling inside second-tier section takes one, and first-tier sibling takes two (Q1)":
     # Case: `operators.nim:346`, two lines once `#[[ Norms ]]#` is second tier, as hand writes
-    #   it; knoller changes tier of no banner.
+    #     it; knoller changes tier of no banner.
     let second = "#[[ Norms ]]#\n\nfunc `|∘`*(m: Multivector): MultivectorScalars =\n" &
       "  discard\n\n" &
       "when IS_CONFORMAL:\n  func `|■`*(m: Multivector): MultivectorScalars =\n    discard\n\n" &
@@ -252,9 +252,9 @@ suite "Definitions":
 
   test "each pair of forms takes count X.2 gives it, and second tier caps each bound at one":
     # Law over small domain: form above, form below, count 0 to 3, and tier of section. Row
-    #   gives counts first-tier run passes with; second tier caps each bound at one (Q1).
+    #     gives counts first-tier run passes with; second tier caps each bound at one (Q1).
     #   Documented one-line call reads Q3 after routine (ruling `D3 a` of #980). Imports stand
-    #   above alone, since rule reads no run before them.
+    #       above alone, since rule reads no run before them.
     const
       forms = [
         ("call", "foo(1)\n"),

@@ -1,108 +1,113 @@
 ## Fix Nim source by every fixer of knoller, in one order, until it settles; report each rule
-##   those fixers clear (`checkFormatting`); and name what breaks rule inside each fence
-##   (`checkFenceHeld`).
+##     those fixers clear (`checkFormatting`); and name what breaks rule inside each fence
+##     (`checkFenceHeld`).
 ##   Built from checks (Article II.1): each fixer sits beside its check and reads that check's
-##     own data, so each rule is written once.
+##       own data, so each rule is written once.
 ##   Fixer runs where its check runs: idiom fixers of module (`.nim`) alone, those of any Nim code
-##     (return, bindings) and every other fixer in every dialect (`stepsIdiom`). Order keeps each
-##     fixer from undoing one before it:
+##       (return, bindings) and every other fixer in every dialect (`stepsIdiom`). Order keeps each
+##       fixer from undoing one before it:
 ##   - form first (whitespace, ending, tab in string, trailing comment, banner), so later
-##     fixers read clean line ends and final comment gaps, which wrapping counts in width;
+##       fixers read clean line ends and final comment gaps, which wrapping counts in width;
 ##   - entry block next, whose body moves into `proc main` (V.10): it moves lines and widens
-##     none, so every later fixer reads body where it stands;
+##       none, so every later fixer reads body where it stands;
 ##   - content next (articles in comments, form and outline of each comment, backticks of IV.4
-##     messages, parentheses of X.4 conditions, prefix call of `to<Target>` of compound argument,
-##     `to<Target>` subject first, prefix call of `define…` and `emit…`, command form of dotted
-##     call statement, needless parentheses gone), since each changes width of its line; articles
-##     go before form, so claim whose article goes takes its capital after; prefix call goes
-##     before command form, which then reads no dotted call of either; parentheses go before
-##     spacing, which glues prefix operator they leave in same round, and after prefix call of
-##     compound argument, so `^(toX(|m))` loses group that call takes in same round;
+##       messages, parentheses of X.4 conditions, prefix call of `to<Target>` of compound argument,
+##       `to<Target>` subject first, prefix call of `define…` and `emit…`, command form of dotted
+##       call statement, needless parentheses gone), since each changes width of its line; articles
+##       go before form, so claim whose article goes takes its capital after; prefix call goes
+##       before command form, which then reads no dotted call of either; parentheses go before
+##       spacing, which glues prefix operator they leave in same round, and after prefix call of
+##       compound argument, so `^(toX(|m))` loses group that call takes in same round;
 ##   - idioms next (return, stub keys, import order, import brackets, bindings, `strictFuncs`,
-##     profiler import, unordered lists), since bindings indent lines and every later width
-##     reads that indent; compile-time family of module after them, whose pragmas widen or narrow
-##     head that wrapping lays out, then branch on what build fixes, whose `when` widens its line;
+##       profiler import, unordered lists), since bindings indent lines and every later width
+##       reads that indent; compile-time family of module after them, whose pragmas widen or narrow
+##       head that wrapping lays out, then branch on what build fixes, whose `when` widens its line;
 ##   - blank lines beside suites, tests and helpers, and between definitions, then doc position
-##     and literal defaults, since doc joined or type dropped changes width wrapping measures;
+##       and literal defaults, since doc joined or type dropped changes width wrapping measures;
 ##   - spacing before wrapping, since spaces it adds are width wrapping measures;
 ##   - wrapping last, separators, signatures, calls, then continuations: layouts join groups
-##     with separator they read, call layout breaks line at operator where no call split fits,
-##     and continuation indent follows lines call layout moves.
+##       with separator they read, call layout breaks line at operator where no call split fits,
+##       and continuation indent follows lines call layout moves.
 ##   - missing doc after wrapping: doc joins line only as wrapping leaves it, since doc trailing
-##     line that opens bracket keeps call apart that wrapping would join;
+##       line that opens bracket keeps call apart that wrapping would join;
 ##   - comment next: plain `#` trailing comment of line still wide moves to own line above,
-##     since no wrap reads line holding comment; next round lays out line it leaves;
+##       since no wrap reads line holding comment; next round lays out line it leaves;
 ##   - stage comment last: placeholder above paragraph that lacks one, once comment above has
-##     moved, since comment it moves can open paragraph.
+##       moved, since comment it moves can open paragraph.
 ##   Chain is list of steps: fixer guarded on every line, widener (`reports.nim`), i.e. tab,
-##     comment, message, condition, compile-time family, spacing, continuation and trailing
-##     separator fixers, which read held lines, prover step, needless parentheses, which reads
-##     answers of parser, placed fixer, i.e. stub keys, profiler import and blank lines of tests,
-##     which reads nimble file nearest file, or reading fixer, i.e. branch on what build fixes,
-##     which reads constants other modules of package export (`constants`), as caller passes them.
+##       comment, message, condition, compile-time family, spacing, continuation and trailing
+##       separator fixers, which read held lines, prover step, needless parentheses, which reads
+##       answers of parser, placed fixer, i.e. stub keys, profiler import and blank lines of tests,
+##       which reads nimble file nearest file, or reading fixer, i.e. branch on what build fixes,
+##       which reads constants other modules of package export (`constants`), as caller passes them.
 ##   Chain stays pure: it takes answers parser gave (`Proofs`), and each source prover step
-##     read without answer is in `Fix.asked`, for caller to ask compiler and run chain again
-##     (`proofs.nim`). Same source and same answers give same output.
+##       read without answer is in `Fix.asked`, for caller to ask compiler and run chain again
+##       (`proofs.nim`). Same source and same answers give same output.
 ##     Idiom fixers stay guarded: import bracket has no wrap.
 ##   No fixer aligns comment table: width reader sees depends on font, so no check reads it,
-##     and reading holds I.4 tables.
+##       and reading holds I.4 tables.
 ##   Chain runs again until it changes nothing, at most `ROUNDS_MAX` times: round can enable
-##     fixer that ran before it, as gap widened past `LINE_MAX` moves doc to next line, so
-##     second round writes it, and `koch fix` run twice writes nothing second time.
+##       fixer that ran before it, as gap widened past `LINE_MAX` moves doc to next line, so
+##       second round writes it, and `koch fix` run twice writes nothing second time.
 ##   Rounds run inside attempts, at most `ATTEMPTS_MAX`. First attempt holds no line, so each
-##     widener repairs freely and wrapping breaks line after. Line still wide once rounds settle,
-##     narrow in source as given, is held in next attempt, which runs from source as given
-##     again; held lines are numbered there, and each step reads them through lines traced so
-##     far. Last attempt holds every line, as chain did before wideners. Held line never widens
-##     again, since widener keeps guard there and no other fixer or wrap writes wide line, so
-##     held lines grow each attempt; inserted line left wide holds every line at once.
+##       widener repairs freely and wrapping breaks line after. Line still wide once rounds settle,
+##       narrow in source as given, is held in next attempt, which runs from source as given
+##       again; held lines are numbered there, and each step reads them through lines traced so
+##       far. Last attempt holds every line, as chain did before wideners. Held line never widens
+##       again, since widener keeps guard there and no other fixer or wrap writes wide line, so
+##       held lines grow each attempt; inserted line left wide holds every line at once.
 ##   File whose last attempt still changes after `ROUNDS_MAX` rounds stays as written, and its
-##     fix says why (`Fix.unsettled`), so half-settled file is never written. Message names no
-##     rule: fault is tool's, and no source breaks rule of style there, so no article cites it.
+##       fix says why (`Fix.unsettled`), so half-settled file is never written. Message names no
+##       rule: fault is tool's, and no source breaks rule of style there, so no article cites it.
 ##   Nimble file whose copy `atlas.lock` holds (`nimbleFile`, `nimblesLocked`) is left to
-##     caller, which writes none of it and checks none of it: rewrite would leave lock's copy
-##     stale, and Atlas reads that as change of package.
+##       caller, which writes none of it and checks none of it: rewrite would leave lock's copy
+##       stale, and Atlas reads that as change of package.
 ##   Command line checks what fixers leave by every check knoller holds (`checkSource`): those
-##     `checkFormatting` holds, off fenced lines, and those static pass of `curator/audit` reads
-##     on Nim source (`checkStatic`): form, articles, verb opening each doc, entry block, names,
-##     idioms of dialect, and fixed waits of drive code. Fence keeps its lines from fixers alone,
-##     as static pass reads every line for those checks, so finding there fails command line as
-##     it fails static pass.
+##       `checkFormatting` holds, off fenced lines, and those static pass of `curator/audit` reads
+##       on Nim source (`checkStatic`): form, articles, verb opening each doc, entry block, names,
+##       idioms of dialect, and fixed waits of drive code. Fence keeps its lines from fixers alone,
+##       as static pass reads every line for those checks, so finding there fails command line as
+##       it fails static pass.
 ##   Fence's note runs checks as dry run: same checks on source unmasked, where each marker
-##     reads as plain comment and each line keeps its number, so note counts what same lines
-##     report unfenced. Finding fixer clears and finding left for hand count alike, and so does
-##     each check static pass reads. Fixer writes no fenced line still, and note changes no
-##     exit code.
+##       reads as plain comment and each line keeps its number, so note counts what same lines
+##       report unfenced. Finding fixer clears and finding left for hand count alike, and so does
+##       each check static pass reads. Fixer writes no fenced line still, and note changes no
+##       exit code.
 ##   Caller says of each file whether its comments drop their articles (`should_drop_articles`),
-##     true by default. Where they keep them, as comments in language other than English may,
-##     chain runs neither fixer nor check of articles, nor of capitals and periods of comment form
-##     (VI.10), and runs every other step, names of comment form among them. Policy is
-##     caller's, as words names may take are (`names.nim`), so knoller holds none; command line
-##     sets none, so it drops articles in every file it reads.
+##       true by default. Where they keep them, as comments in language other than English may,
+##       chain runs neither fixer nor check of articles, nor of capitals and periods of comment form
+##       (VI.10), and runs every other step, names of comment form among them. Policy is
+##       caller's, as words names may take are (`names.nim`), so knoller holds none; command line
+##       sets none, so it drops articles in every file it reads.
+##   Caller says too whether knoller reads sentences of each file's comments
+##       (`should_read_sentences`), true by default. Where comments keep their own language,
+##       indent alone tells continuation from nuance in outline, and no summary of doc is read
+##       (`outlines.nim`, `D3 a` of #1235). Command line sets none, so it reads sentences in every
+##       file, as it drops articles.
 ##   Caller names nimble file nearest each file (`nimble`), written as path is, empty where none
-##     stands above: lookup reads file system, so it stays with caller, and chain stays pure.
+##       stands above: lookup reads file system, so it stays with caller, and chain stays pure.
 ##   Caller says of each file whether it is drive code (`is_drive`), false by default. Folders of
-##     drive code are habit of caller's repository, as its verbs are, so knoller holds none, and
-##     command line says none, so it reads fixed waits nowhere.
+##       drive code are habit of caller's repository, as its verbs are, so knoller holds none, and
+##       command line says none, so it reads fixed waits nowhere.
 ##   Caller names what names of package tell rules of one file (`names`, `packages.nim`): name
-##     cut, landmark alias and calls of constructor read them, and empty names report none.
+##       cut, landmark alias and calls of constructor read them, and empty names report none.
 ##     Their fixes stand outside chain: rename of name cut through semantic pass, and alias of
-##     landmark as edit before chain, as type conversion is.
+##         landmark as edit before chain, as type conversion is.
 ##   Caller names rules run takes (`rules`), every rule but experimental by default (#1017,
-##     `RULES_LIBRARY`). Step whose rewrite fixes rule left out is skipped for that round, as
-##     step moving fenced line is, so no fix of it is written; prover step, which costs compile,
-##     runs only where needless parentheses do.
+##       `RULES_LIBRARY`). Step whose rewrite fixes rule left out is skipped for that round, as
+##       step moving fenced line is, so no fix of it is written; prover step, which costs compile,
+##       runs only where needless parentheses do.
 ##     Fence note counts rules taken alone. Checks report every rule, and caller drops those
-##     left out.
+##         left out.
 ##
 ##   Rejected: nimpretty, which sets one space before trailing comment where X.9 asks two,
-##     and `;` between parameters where STYLE.md §5 asks `,`; fork of nimpretty's layouter,
-##     second formatter whose layout rules would drift from checks; AST printer, which loses
-##     comment placement and every layout hand chose. Each holds rule twice: as check, and as
-##     layout.
+##       and `;` between parameters where STYLE.md §5 asks `,`; fork of nimpretty's layouter,
+##       second formatter whose layout rules would drift from checks; AST printer, which loses
+##       comment placement and every layout hand chose. Each holds rule twice: as check, and as
+##       layout.
 ##   Cost: file with fence takes checks twice, masked and as given; fenced catalogue of many
-##     calls runs near three times as long, measured (`PROVENANCE.md`, Fences). File with no
-##     fence takes them once.
+##       calls runs near three times as long, measured (`PROVENANCE.md`, Fences). File with no
+##       fence takes them once.
 
 {.experimental: "strictFuncs".}
 
@@ -119,24 +124,40 @@ const  #  TODO: Document.
     ## Bound rounds of whole chain; tree settles in two (`curator/audit/PROVENANCE.md`, Fixes).
   ATTEMPTS_MAX = 4
     ## Bound attempts of rounds, last holding every line; tree settles in two
-    ##   (`PROVENANCE.md`, Wraps).
+    ##     (`PROVENANCE.md`, Wraps).
   FILE_LOCK* = "atlas.lock"  ## Lock holding copy of project's nimble file.
   KEY_NIMBLE = "\"nimbleFile\""
     ## Spell key of lock's copy of nimble file, whose `filename` names it.
 
 
+func fixOutlinesSentences(path, source: string): Fix =
+  ## Move each line of comment off its step, reading end and capital of sentence, as step of
+  ##     chain takes fixer of path and source alone.
+  fixOutlines(path, source)
+
+
+func fixOutlinesIndent(path, source: string): Fix =
+  ## Move each line of comment off its step, where indent alone tells continuation from nuance.
+  fixOutlines(path, source, should_read_sentences = false)
+
+
 func steps(
-  dialect: Dialect, should_drop_articles = true, has_format_value = false, rules = RULES_LIBRARY
+  dialect: Dialect,
+  should_drop_articles = true,
+  should_read_sentences = true,
+  has_format_value = false,
+  rules: set[Rule] = RULES_LIBRARY
 ): seq[Step] =
   ## List steps dialect takes, in order header gives; fixer of articles, and of capitals and
-  ##   periods of comment, runs only where comments drop articles, as English does, and fixer of
-  ##   interpolations only where project declares no `formatValue`. Prover step runs only where
-  ##   `rules` takes needless parentheses, since each source it asks costs compile.
+  ##     periods of comment, runs only where comments drop articles, as English does, and fixer of
+  ##     interpolations only where project declares no `formatValue`. Fixer of outline reads
+  ##     sentences only where caller says so (`should_read_sentences`). Prover step runs only
+  ##     where `rules` takes needless parentheses, since each source it asks costs compile.
   result = @STEPS_FORM
   result.add guarded(fixBlockEntry)
   if should_drop_articles: result.add @[guarded(fixArticles), guarded(fixClaims)]
   else: result.add guarded(fixBackticks)
-  result.add guarded(fixOutlines)
+  result.add guarded(if should_read_sentences: fixOutlinesSentences else: fixOutlinesIndent)
   if not has_format_value: result.add guarded(fixInterpolations)
   result.add @[
     widening(fixMessages), widening(fixEchoes), widening(fixMixtures), guarded(fixPrefixes),
@@ -156,7 +177,7 @@ func steps(
 
 func nimblesLocked*(files: openArray[(string, string)]): seq[string] =
   ## Read path of each nimble file whose copy `atlas.lock` beside it holds, from path and text
-  ##   of each file; file of another name is passed over.
+  ##     of each file; file of another name is passed over.
   for (path, content) in files:
     if not path.endsWith("/" & FILE_LOCK) and path != FILE_LOCK: continue
     let at = content.find(KEY_NIMBLE)
@@ -175,19 +196,21 @@ func checkFormattingUnfenced(
   proofs: Proofs;
   nimble: string;
   should_drop_articles: bool;
+  should_read_sentences: bool;
   constants: seq[string];
   configurations: Configurations;
   names: NamesPackage;
 ): seq[Report] =
   ## Run on view each check `checkFormatting` holds that dialect takes; fence is caller's.
   ##   Parentheses check reads answers of parser, so it names only groups they prove, checks of
-  ##   tests and profiler import read nimble file nearest file, comment form reads capitals and
-  ##   periods only where comments drop articles, and name cut, landmark alias and calls of
-  ##   constructor read names of package.
+  ##       tests and profiler import read nimble file nearest file, comment form reads capitals and
+  ##       periods only where comments drop articles, outline reads sentences only where caller says
+  ##       so, and name cut, landmark alias and calls of constructor read names of package.
   let
+    checks_form = [checkComments, checkBanners]
     checks_before = [
-      checkComments, checkBanners, checkOutlines, checkInterpolations, checkMessages, checkEchoes,
-      checkMixtures, checkNegations, checkPrefixes, checkTargets, checkCommands,
+      checkInterpolations, checkMessages, checkEchoes, checkMixtures, checkNegations,
+      checkPrefixes, checkTargets, checkCommands,
     ]
     checks_after = [
       checkDefinitions, checkDocs, checkDefaults, checkSpacing, checkSeparators, checkSignatures,
@@ -195,8 +218,10 @@ func checkFormattingUnfenced(
     ]
 
   # Run checks in order of chain: configuration blocks, which read defaults of package, then
-  #   blank lines, which read nimble file nearest file, between.
+  #     blank lines, which read nimble file nearest file, between.
   result.add(if should_drop_articles: checkClaims(path, view) else: checkBackticks(path, view))
+  for check in checks_form: result.add check(path, view)
+  result.add checkOutlines(path, view, should_read_sentences)
   for check in checks_before: result.add check(path, view)
   result.add checkConfigurations(path, view, configurations)
   result.add checkBlanks(path, view, nimble)
@@ -216,27 +241,31 @@ func checkFormatting*(
   proofs = Proofs();
   nimble = "";
   should_drop_articles = true;
+  should_read_sentences = true;
   constants: seq[string] = @[];
   configurations = Configurations();
   names = NamesPackage();
 ): seq[Report] =
   ## Report each rule `koch fix` clears in full that static pass leaves out until projects fix,
-  ##   and X.4 `not` over binary expression, which waits with them and has no fixer.
+  ##     and X.4 `not` over binary expression, which waits with them and has no fixer.
   ##   Static pass of `curator/audit` reads two of them already: VI.10 comment form and VI.1
-  ##     summary of doc, off fenced lines (`prose.nim` there).
+  ##       summary of doc, off fenced lines (`prose.nim` there).
   ##   In every dialect: X.9 trailing comments and spaces, X.2 banners, IV.4 messages, X.4
-  ##   conditions and needless parentheses, STYLE.md §5 `to<Target>` calls and dotted call
-  ##   statements, suites and tests, STYLE.md §1 helpers, X.2 blank lines between definitions, doc
-  ##   position, X.12 defaults, and X.3 and STYLE.md §5 separators, signatures, calls, operator
-  ##   breaks and continuations, and X.1 comments above.
+  ##       conditions and needless parentheses, STYLE.md §5 `to<Target>` calls and dotted call
+  ##       statements, suites and tests, and STYLE.md §1 helpers.
+  ##     Every dialect takes these too: X.2 blank lines between definitions, doc position, X.12
+  ##         defaults, and X.3 and STYLE.md §5 separators, signatures, calls, operator breaks and
+  ##         continuations, and X.1 comments above.
   ##   On `.nim` alone, as idiom checks read it: X.5 import brackets, X.10 lists, STYLE.md §3
-  ##   profiler import, STYLE.md §2 compile-time family and STYLE.md §3 branch on what build
-  ##   fixes, which reads `constants` other modules of package export. Fenced lines are read by
-  ##   none, and fence fix cannot read is reported alone. Needless parentheses read `proofs`, so
-  ##   no answer reports none; tests and profiler import read `nimble`; capitals and periods of
-  ##   comment read where comments drop articles (`should_drop_articles`).
+  ##       profiler import, STYLE.md §2 compile-time family and STYLE.md §3 branch on what build
+  ##       fixes, which reads `constants` other modules of package export. Fenced lines are read by
+  ##       none, and fence fix cannot read is reported alone. Needless parentheses read `proofs`, so
+  ##       no answer reports none; tests and profiler import read `nimble`; capitals and periods of
+  ##       comment read where comments drop articles (`should_drop_articles`), and outline reads
+  ##       sentences where caller says so (`should_read_sentences`).
   ##   In every dialect too, from names of package (`names`): V.2 name cut, V.8 landmark alias and
-  ##   STYLE.md §5 calls of constructor, beside its compound `to<Target>`, which reads file alone.
+  ##       STYLE.md §5 calls of constructor.
+  ##     Compound `to<Target>` beside those calls reads file alone.
   let fence = source.fence
   if fence.fault >= 0: return checkFence(path, fence)
   let found = checkFormattingUnfenced(
@@ -246,6 +275,7 @@ func checkFormatting*(
     proofs,
     nimble,
     should_drop_articles,
+    should_read_sentences,
     constants,
     configurations,
     names,
@@ -256,10 +286,10 @@ func checkStatic(
   path, source: string; dialect: Dialect; should_drop_articles: bool; nimble: string; is_drive: bool
 ): seq[Report] =
   ## Run on source as given each check static pass of `curator/audit` reads on Nim source: form,
-  ##   articles and verb opening each doc where comments drop articles, entry block, names with no
-  ##   word exempt beyond `JARGON`, calls of `define…` and `emit…`, idioms of dialect, tests read
-  ##   from nimble file nearest file, and fixed waits where caller says file is drive code. Fence
-  ##   keeps no line from them.
+  ##     articles and verb opening each doc where comments drop articles, entry block, names with no
+  ##     word exempt beyond `JARGON`, calls of `define…` and `emit…`, idioms of dialect, tests read
+  ##     from nimble file nearest file, and fixed waits where caller says file is drive code. Fence
+  ##     keeps no line from them.
   result = checkForm(path, source)
   if should_drop_articles: result.add checkArticles(path, source) & checkDocsUnverbed(path, source)
   result.add checkBlockEntry(path, source) & checkNames(path, source, [])
@@ -273,6 +303,7 @@ func checkSource*(
   dialect: Dialect;
   proofs = Proofs();
   should_drop_articles = true;
+  should_read_sentences = true;
   nimble = "";
   is_drive = false;
   constants: seq[string] = @[];
@@ -280,20 +311,31 @@ func checkSource*(
   names = NamesPackage();
 ): seq[Report] =
   ## Report each rule knoller reads in source: those `checkFormatting` holds, off fenced lines,
-  ##   and those static pass of `curator/audit` reads (`checkStatic`), on every line, so finding
-  ##   fixers leave, or fence keeps from them, fails command line as it fails static pass.
+  ##     and those static pass of `curator/audit` reads (`checkStatic`), on every line, so finding
+  ##     fixers leave, or fence keeps from them, fails command line as it fails static pass.
   ##   Articles and verbs of docs are read only where comments drop articles
-  ##   (`should_drop_articles`), and tests from nimble file nearest file (`nimble`); caller says
-  ##   whether file is drive code (`is_drive`).
+  ##       (`should_drop_articles`), and sentences of outline only where caller says so
+  ##       (`should_read_sentences`).
+  ##   Tests are read from nimble file nearest file (`nimble`); caller says whether file is drive
+  ##       code (`is_drive`).
   checkFormatting(
-    path, source, dialect, proofs, nimble, should_drop_articles, constants, configurations, names
+    path,
+    source,
+    dialect,
+    proofs,
+    nimble,
+    should_drop_articles,
+    should_read_sentences,
+    constants,
+    configurations,
+    names,
   ) & checkStatic(path, source, dialect, should_drop_articles, nimble, is_drive)
 
 
 
 func heldThrough(held: Held; fix, step: Fix): Held =
   ## Read held lines of source step leaves, numbered there, from lines of source as given that
-  ##   fix, then step, trace back to; inserted line is held only where every line is.
+  ##     fix, then step, trace back to; inserted line is held only where every line is.
   if held.is_every: return held
   for line in 1 .. step.source.count('\n') + 1:
     let given = fix.traced(step.traced(line))
@@ -311,10 +353,10 @@ func settled(
   rules: set[Rule];
 ): tuple[fix: Option[Fix], asked: seq[string]] =
   ## Run steps over view until round changes nothing, at most `ROUNDS_MAX` rounds, wideners off
-  ##   held lines, prover step reading proofs, placed fixer reading nimble file nearest file;
-  ##   fixer that would move fenced line is skipped, and so is step whose rewrite fixes rule
-  ##   `rules` leaves out. `none` where last round changes; what any round asks parser stands
-  ##   either way.
+  ##     held lines, prover step reading proofs, placed fixer reading nimble file nearest file;
+  ##     fixer that would move fenced line is skipped, and so is step whose rewrite fixes rule
+  ##     `rules` leaves out. `none` where last round changes; what any round asks parser stands
+  ##     either way.
   let shape = view.shapeFence
   var fix = Fix(source: view)
   for round in 1 .. ROUNDS_MAX:
@@ -336,7 +378,7 @@ func settled(
 
 func widened(view: string, fix: Fix): seq[int] =
   ## Read line of view each wide line of fix traces to, where that line was narrow; `0` for
-  ##   inserted line.
+  ##     inserted line.
   let
     given = view.split('\n')
     lines = fix.source.split('\n')
@@ -356,9 +398,9 @@ func attempted(
   rules = RULES_LIBRARY;
 ): tuple[fix: Option[Fix], attempts: int, asked: seq[string]] =
   ## Settle view, each attempt holding every line attempts before left wide, until none is left;
-  ##   last attempt holds every line. Attempt that does not settle, holds no new line, or leaves
-  ##   inserted line wide, goes to last at once; `none` where last does not settle. What any
-  ##   attempt asks parser stands.
+  ##     last attempt holds every line. Attempt that does not settle, holds no new line, or leaves
+  ##     inserted line wide, goes to last at once; `none` where last does not settle. What any
+  ##     attempt asks parser stands.
   var held = Held()
   while result.attempts + 1 < ATTEMPTS_MAX:
     inc result.attempts
@@ -392,7 +434,7 @@ func formattedBy(
   rules = RULES_LIBRARY;
 ): Fix =
   ## Run steps on source until it settles, as `formatted` does; source that does not settle stays
-  ##   as written, and its fix reports why. Fix carries what parser was asked, either way.
+  ##     as written, and its fix reports why. Fix carries what parser was asked, either way.
   let fence = source.fence
   if fence.fault >= 0: return Fix(source: source)
   let (fix, _, asked) =
@@ -411,6 +453,7 @@ func formatted*(
   dialect: Dialect;
   proofs = Proofs();
   should_drop_articles = true;
+  should_read_sentences = true;
   nimble = "";
   has_format_value = false;
   constants: seq[string] = @[];
@@ -418,21 +461,22 @@ func formatted*(
   rules = RULES_LIBRARY;
 ): Fix =
   ## Run on source each fixer dialect takes, in order header gives, until source settles;
-  ##   fenced lines read as `FENCED`, and fixer that would move them is skipped. Source whose
-  ##   fence cannot be read stays as written, and `checkFormatting` reports why; source that does
-  ##   not settle stays as written too, and its fix says why (`Fix.unsettled`).
+  ##     fenced lines read as `FENCED`, and fixer that would move them is skipped. Source whose
+  ##     fence cannot be read stays as written, and `checkFormatting` reports why; source that does
+  ##     not settle stays as written too, and its fix says why (`Fix.unsettled`).
   ##   Needless parentheses go where `proofs` prove them; each source no answer reaches is in
-  ##   `Fix.asked`, for caller to ask parser and run again.
-  ##   Articles go only where comments drop them (`should_drop_articles`), and fixers of tests,
-  ##   stubs and umbrella read nimble file nearest file (`nimble`). Interpolated strings join
-  ##   only where project declares no `formatValue` (`has_format_value`). Branch on what build
-  ##   fixes reads `constants` other modules of package export, and configuration blocks read
-  ##   default of each configuration of package (`configurations`).
+  ##       `Fix.asked`, for caller to ask parser and run again.
+  ##   Articles go only where comments drop them (`should_drop_articles`), outline reads sentences
+  ##       where caller says so (`should_read_sentences`), and fixers of tests, stubs and umbrella
+  ##       read nimble file nearest file (`nimble`). Interpolated strings join
+  ##       only where project declares no `formatValue` (`has_format_value`). Branch on what build
+  ##       fixes reads `constants` other modules of package export, and configuration blocks read
+  ##       default of each configuration of package (`configurations`).
   ##   Rule `rules` leaves out writes nothing: step whose rewrite fixes it is skipped (`settled`).
   formattedBy(
     path,
     source,
-    dialect.steps(should_drop_articles, has_format_value, rules),
+    dialect.steps(should_drop_articles, should_read_sentences, has_format_value, rules),
     proofs,
     nimble,
     constants,
@@ -446,6 +490,7 @@ func checkFenceHeld*(
   dialect: Dialect;
   proofs = Proofs();
   should_drop_articles = true;
+  should_read_sentences = true;
   nimble = "";
   is_drive = false;
   constants: seq[string] = @[];
@@ -454,20 +499,30 @@ func checkFenceHeld*(
   rules = RULES_LIBRARY;
 ): seq[Report] =
   ## Report each run of fenced lines, markers included, as one note at its first line: each
-  ##   rule broken inside it, in order of `Rule`, with count and first line, so whoever runs fix
-  ##   sees what fence keeps. Fence fix cannot read gives none, since `checkFormatting` reports
-  ##   it alone. Note counts each rule `rules` takes alone, and run that leaves out
-  ##   `fence-held` gives none.
+  ##     rule broken inside it, in order of `Rule`, with count and first line, so whoever runs fix
+  ##     sees what fence keeps. Fence fix cannot read gives none, since `checkFormatting` reports
+  ##     it alone. Note counts each rule `rules` takes alone, and run that leaves out
+  ##     `fence-held` gives none.
   ##   Checks read source unmasked, so marker reads as plain comment and each line keeps its
-  ##     number: each check `checkSource` holds, those static pass reads among them. Source with
-  ##     no fence runs none. Needless parentheses count where `proofs` answer for source as given
-  ##     (`questions`), articles where comments drop them (`should_drop_articles`), tests where
-  ##     nimble file nearest file puts them (`nimble`), fixed waits where caller says file is
-  ##     drive code (`is_drive`), and rules reading names of package where caller names them.
+  ##       number: each check `checkSource` holds, those static pass reads among them. Source with
+  ##       no fence runs none. Needless parentheses count where `proofs` answer for source as given
+  ##       (`questions`), articles where comments drop them (`should_drop_articles`), sentences of
+  ##       outline where caller says so (`should_read_sentences`), tests where nimble file nearest
+  ##       file puts them (`nimble`), fixed waits where caller says file is drive code
+  ##       (`is_drive`), and rules reading names of package where caller names them.
   let fence = source.fence
   if fence.fault >= 0 or fence.lines.len == 0 or Rule.FenceHeld notin rules: return
   let found = checkFormattingUnfenced(
-    path, source, dialect, proofs, nimble, should_drop_articles, constants, configurations, names
+    path,
+    source,
+    dialect,
+    proofs,
+    nimble,
+    should_drop_articles,
+    should_read_sentences,
+    constants,
+    configurations,
+    names,
   ) & checkStatic(path, source, dialect, should_drop_articles, nimble, is_drive)
 
   # Count each rule broken inside each run, keep its first line, and name each in `Rule` order.

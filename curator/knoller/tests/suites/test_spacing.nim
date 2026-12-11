@@ -1,6 +1,6 @@
 ## Hold spaces inside expressions to X.9 list: each breach whose rewrite moves no reading is
-##   reported and fixed; asymmetric spacing, which lexer reads, is neither; fix changes nothing
-##   else, and nothing second time; fix never splits or merges token (Architect).
+##     reported and fixed; asymmetric spacing, which lexer reads, is neither; fix changes nothing
+##     else, and nothing second time; fix never splits or merges token (Architect).
 
 {.experimental: "strictFuncs".}
 
@@ -12,7 +12,7 @@ const  #  TODO: Document.
   STACKED =
     "let d = (|∙ ⊖(m ∧ n)) div (|∙ (⊖m ∧ ⊖n))\nlet x = - -y\nlet z = -  -y + (+ -1)\n"
     ## Hold prefix operator before operand opening with operator character, which glued would merge:
-    ##   glyph form of `suites.nim` of PGA library, and ASCII form.
+    ##     glyph form of `suites.nim` of PGA library, and ASCII form.
   FIXTURES = [
     "let x = a+b*c  -  d\nlet t = a  and  b\n",
     "let r = 0..<n\nlet s = x[1..2]\nfor i in 0  ..  3: discard\nlet t = x[1..^1]\n",
