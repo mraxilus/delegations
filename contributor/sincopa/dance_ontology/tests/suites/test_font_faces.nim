@@ -241,6 +241,26 @@ suite "Internal: Font faces":
       check families.len >= 3 and families[1] == "Noto Sans Math"
 
 
+  test "every stack of workbench names font families it ships, then generic family alone":
+    ## Enforce X.8: page never names font face viewer may lack.
+    ##   Stacks of shared style sheet and of `font_faces` named `Georgia`, `Times New Roman`,
+    ##     `ui-sans-serif`, `system-ui`, `ui-monospace`, `SFMono-Regular` and `Menlo` before their
+    ##     generic family, as review of #1068 found them (row 1 of its design list).
+    var shipped: seq[string]
+    for (_, family, _, _) in font_faces.FONT_FACES: shipped.add family
+    var stacks =
+      @[font_faces.SERIF, font_faces.SANS_SERIF, font_faces.MONOSPACE].mapIt(toFamilies(it))
+    for selector in ["body", "h1", "code"]:
+      stacks.add stackDeclared(page.STYLE.styles, selector)
+    for families in stacks:
+      checkpoint(families.join(", "))
+      check families.len >= 2
+      if families.len < 2: continue
+      check families[^1] in ["serif", "sans-serif", "monospace"]
+      for family in families[0..^2]:
+        check family in shipped
+
+
   test "dressed page declares utf-8 ahead of its font face block":
     ## Guard charset: font face block is half megabyte of ASCII, and browser that opens page from
     ##   file guesses its charset from bytes ahead of first that is not ASCII.  Reference and
