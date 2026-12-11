@@ -1,61 +1,86 @@
 ## Drive every check of repository from one compiled program, as Nim's own `koch` does.
-##   Build once with `nim c koch`, then `./koch <verb>`; or `nim r koch <verb>`, which
-##   rebuilds when sources changed, then runs (Article IX.6); warm run costs ~0.1 s.
+##   Build once with `nim c koch`, then `./koch <verb>`.
+##   Or `nim r koch <verb>`, which rebuilds when sources changed, then runs (Article IX.6).
+##     Warm run costs ~0.1 s.
 ##   `USAGE` names every verb and option with its effect, and `./koch` alone prints it.
 ##     `checker.nim` holds usage, dispatch and CURATOR.md table to one verb set, so no fourth
 ##     copy lives here.
 ##
-##   Verb names action and its object. `check` runs every check pull request runs but
-##     `check-role`, and each `check-<object>` runs one of them; other verbs act (`test`,
-##     `drive`, `fix`, `fetch-*`, `stamp`) or print (`list-*`). CI job running verb carries
-##     verb's name, so red job names command to run locally.
-##   Verb of one project is that project's own, in its `tools/build.nim`; koch names verb and
-##     selects projects carrying it, and holds none of what it does. `check-types` runs
-##     project's `types`, `drive` its `drive`, `head` its `head`, and `list-packages` its
-##     `system`. Koch learns which projects carry `drive`, `head` and `system` by reading that
-##     driver's own dispatch, and which carry `types` by node manifest beside its lock; never
-##     from list.
-##   `head` is no `check-` verb, and `check` never runs it: its verdict varies with outside
-##     reference rather than with code, so `head.yml` runs it daily, and merge waits on none.
+##   Verb names action and its object.
+##     `check` runs every check pull request runs but `check-role`.
+##     Each `check-<object>` runs one of them.
+##     Other verbs act (`test`, `drive`, `fix`, `fetch-*`, `stamp`) or print (`list-*`).
+##     CI job running verb carries verb's name, so red job names command to run locally.
+##   Verb of one project is that project's own, in its `tools/build.nim`.
+##     Koch names verb and selects projects carrying it, and holds none of what it does.
+##     `check-types` runs project's `types`, `drive` its `drive`, `head` its `head`, and
+##         `list-packages` its `system`.
+##     Koch learns which projects carry `drive`, `head` and `system` by reading that driver's own
+##         dispatch.
+##     Koch learns which carry `types` by node manifest beside its lock.
+##     Koch never learns them from list.
+##   `head` is no `check-` verb, and `check` never runs it.
+##     Its verdict varies with outside reference rather than with code.
+##     So `head.yml` runs it daily, and merge waits on none.
 ##     `releases` is none either, for same reason: it asks nim-lang.org, and `nim.yml` runs it.
-##   `check-types` runs on driver's compiler and `drive` on project's own, because type check
-##     compiles no project code and drive does: it builds page through JS backend. So `drive`
-##     is planned like `test`, through `list-projects --drive`, and reaches CI as matrix.
-##   Verb taking projects reads named one, else `--recent` window, else `--all`, else those
-##     whose code changed against base. Verb refuses option or argument it does not read, with
-##     usage and exit 2, so typo never passes as input nothing reads.
+##   `check-types` runs on driver's compiler and `drive` on project's own.
+##     Each runs on that compiler because type check compiles no project code and drive does.
+##       Drive builds page through JS backend.
+##     So `drive` is planned like `test`, through `list-projects --drive`, and reaches CI as matrix.
+##   Verb taking projects reads first of these that applies:
+##     Named one.
+##     `--recent` window.
+##     `--all`.
+##     Those whose code changed against base.
+##   Verb refuses option or argument it does not read, with usage and exit 2.
+##     So typo never passes as input nothing reads.
 ##     Exit: 0 clean, 1 findings, 2 usage error.
-##   Each verb that reports prints each finding and note through renderer of crier
-##     (STYLE.md §3): terminal form, with text of its line from disk, where stdout is terminal,
-##     else one line each; `--form` forces either, and koch of merge takes it too. Color shows at
-##     terminal alone, and `NO_COLOR` set to any text drops it (`output`). Rewrite of `fix`
-##     prints as row (STYLE.md §3): one line each in pipe, grouped by file and rule at terminal.
-##   `check-role` reads pull request rather than tree, so runner hands it two inputs through
-##     env: `ROLE_BODY` from event payload, and `ROLE_LABELS` from API as JSON array of label
-##     names. That is why `check` leaves it out: local run has no pull request to read.
+##   Each verb that reports prints each finding and note through renderer of crier (STYLE.md §3).
+##     Terminal form, with text of its line from disk, where stdout is terminal, else one line each.
+##     `--form` forces either, and koch of merge takes it too.
+##     Color shows at terminal alone, and `NO_COLOR` set to any text drops it (`output`).
+##     Rewrite of `fix` prints as row (STYLE.md §3).
+##       One line each in pipe, grouped by file and rule at terminal.
+##   `check-role` reads pull request rather than tree.
+##     So runner hands it two inputs through env:
+##       `ROLE_BODY` from event payload.
+##       `ROLE_LABELS` from API as JSON array of label names.
+##     So `check` leaves it out: local run has no pull request to read.
 ##
-##   `check` compiles only projects whose code changed, since static pass is cheap next to
-##     suites that compile and test (`curator/audit/PROVENANCE.md`, Figures); push run on `main`
-##     and weekly run do same against their own base, so nothing compiles every project
-##     (CURATOR.md duty 11). Matrix runs each on its own pin, as `check` does locally:
-##     `compilers.nim` of knoller serves each changed project's pin from PATH, cache or fetch, so
-##     which compiler PATH holds decides nothing.
-##   `check` judges clean checkout lacking base as merged with it, by koch of that merge, in
-##     second tree under git dir, as runner judges merge ref (`merge.nim`); drift, branch name
-##     and mark read checkout itself. Detached HEAD, as second tree holds, records no mark.
+##   `check` compiles only projects whose code changed (CURATOR.md duty 11).
+##     It does so since static pass is cheap next to suites that compile and test
+##         (`curator/audit/PROVENANCE.md`, Figures).
+##     Push run on `main` and weekly run do same against their own base.
+##       So nothing compiles every project.
+##     Matrix runs each on its own pin, as `check` does locally.
+##       `compilers.nim` of knoller serves each changed project's pin from PATH, cache or fetch.
+##         So which compiler PATH holds decides nothing.
+##   `check` judges clean checkout lacking base as merged with it, as runner judges merge ref
+##       (`merge.nim`).
+##     It judges by koch of that merge, in second tree under git dir.
+##     Drift, branch name and mark read checkout itself.
+##     Detached HEAD, as second tree holds, records no mark.
 ##
-##   Each verb first points git at `.githooks` (`setPathHooks` of `tree.nim`), so each harness
-##     running koch gets git hooks; it reads first, prints nothing, and fails no verb.
-##   Rejected: verb of its own for it, which reaches only harness following instruction, and
-##     adds verb to table, usage text and dispatch.
+##   Each verb first points git at `.githooks` (`setPathHooks` of `tree.nim`).
+##     So each harness running koch gets git hooks.
+##     `setPathHooks` reads first, prints nothing, and fails no verb.
+##   Rejected: verb of its own for it.
+##     It reaches only harness following instruction, and adds verb to table, usage text and
+##         dispatch.
 ##
-##   Rejected: make (second toolchain, recipe tabs, untested glue); NimScript tasks (compiler
-##     VM subset, script loaded on every compile, task names shadow compiler commands,
-##     untestable). Chosen: compiled driver, as Nim's repository builds with `koch`.
-##   Rejected: verb and object as two words (`koch check files`), which puts second dispatch
-##     inside first and makes project argument third. Hyphen keeps one word per verb.
-##   Cost: root file outside any project; every check it drives is library module under
-##     `curator/audit/src`, tested there; this file holds dispatch only.
+##   Rejected: make (second toolchain, recipe tabs, untested glue).
+##   Rejected: NimScript tasks, for these costs:
+##     Compiler VM subset.
+##     Script loaded on every compile.
+##     Task names shadow compiler commands.
+##     Untestable.
+##   Chosen: compiled driver, as Nim's repository builds with `koch`.
+##   Rejected: verb and object as two words (`koch check files`).
+##     It puts second dispatch inside first and makes project argument third.
+##     Hyphen keeps one word per verb.
+##   Cost: root file outside any project.
+##     Every check it drives is library module under `curator/audit/src`, tested there.
+##     This file holds dispatch only.
 
 {.experimental: "strictFuncs".}
 
@@ -169,10 +194,11 @@ proc parseOptions(): Option[Options] =
   for kind, key, value in getopt():
     case kind
     of cmdArgument:
-      # Third argument onward is refused for every verb but `fetch-assets` and `fix`, which
-      #   name files rather than one project, and `roll`, which names prefixes of keys; refusing
-      #   them everywhere would make those verbs impossible and accepting them everywhere would let
-      #   typo pass as argument nothing reads.
+      # Third argument onward is refused for every verb but `fetch-assets`, `fix` and `roll`.
+      #   `fetch-assets` and `fix` name files rather than one project.
+      #   `roll` names prefixes of keys.
+      #   Refusing third argument everywhere would make those verbs impossible.
+      #   Accepting it everywhere would let typo pass as argument nothing reads.
       if options.command.len == 0: options.command = key
       elif options.project.len == 0: options.project = key
       elif options.command in ["fetch-assets", "fix", "roll"]: options.rest.add key
@@ -213,8 +239,8 @@ func given(options: Options): set[Flag] =
 
 
 func isReadAll(options: Options, flags: set[Flag], has_project = false): bool =
-  ## Decide whether command line sets only what verb reads: those options, and project
-  ##   argument only where verb takes one.
+  ## Decide whether command line sets only what verb reads.
+  ##   Verb reads those options, and project argument only where verb takes one.
   options.given <= flags and (has_project or options.project.len == 0)
 
 
@@ -249,10 +275,11 @@ proc jobsPlanned(options: Options, tree: Tree): seq[Job] =
 
 proc directoriesScoped(options: Options, tree: Tree): seq[string] =
   ## Read project directories one-job check drives: named one, else those one change asks for.
-  ##   Directories rather than jobs, since type check runs on driver's compiler and so needs
-  ##   no pin; project pinning none is still type-checked.
-  ##   `--recent` scopes to window rather than to base commit, exactly as `list-projects` does
-  ##   on schedule; `--all` drops scoping.
+  ##   Directories rather than jobs, since type check runs on driver's compiler and so needs no pin.
+  ##   Project pinning none is still type-checked.
+  ##   `--recent` scopes to window rather than to base commit, exactly as `list-projects` does on
+  ##       schedule.
+  ##   `--all` drops scoping.
   if options.project.len > 0: @[options.project.strip(chars = {'/'})]
   elif options.is_recent: recentFor(options.root, tree, DAYS_RECENT).mapIt(it.directory)
   elif options.is_all: tree.directoriesProject
@@ -271,8 +298,9 @@ proc branch(checkout: string): string =
 
 
 proc refuse(found: seq[Finding], code: int): int =
-  ## Print findings to stderr for hook host, each in line form, help last (ruling 7197275206 of
-  ##   #1002), and return code; zero findings return 0.
+  ## Print findings to stderr for hook host, each in line form, and return code.
+  ##   Help stands last in each (ruling 7197275206 of #1002).
+  ##   Zero findings return 0.
   if found.len == 0: return 0
   for f in found: stderr.write f.toLine & "\n"
   code
@@ -280,14 +308,15 @@ proc refuse(found: seq[Finding], code: int): int =
 
 proc runHook(root, event, input: string): int =
   ## Answer one hook event from its stdin facts; dispatch over event name.
-  ##   `path`, `edit` and `bash` read checkout call acts in, never root alone: subagent works
-  ##     in worktree of its own, on branch of its own (GUIDE.md, Work for subagents). Call
-  ##     acting in other repository is that repository's, so these three pass it unread.
-  ##   `path` and `edit` read checkout and path of file write names through `fileWritten`, which
-  ##     both events and suite call; file outside every checkout reads as none, so both pass it.
-  ##   `path` judges through `checkPathEditMoved`, which suite calls too: name line of moved lock
-  ##     passes, as `check-scope` does, against base koch compares with, i.e. env `BASE`, else
-  ##     `origin/main`.
+  ##   `path`, `edit` and `bash` read checkout call acts in, never root alone.
+  ##     Subagent works in worktree of its own, on branch of its own (GUIDE.md, Work for subagents).
+  ##     Call acting in other repository is that repository's, so these three pass it unread.
+  ##   `path` and `edit` read checkout and path of file write names through `fileWritten`.
+  ##     Both events and suite call `fileWritten`.
+  ##     File outside every checkout reads as none, so both events pass it.
+  ##   `path` judges through `checkPathEditMoved`, which suite calls too.
+  ##     Name line of moved lock passes, as `check-scope` does, against base koch compares with.
+  ##       I.e. env `BASE`, else `origin/main`.
   let branch_root = root.branch
   case event
   of "path", "bash", "body", "edit", "stop":
@@ -338,8 +367,8 @@ proc runHook(root, event, input: string): int =
         tree = checkout.readTree
       var found = tree.auditTree
       found.add findingsPruned(checkout, tree)
-      # Held finding blocks no push, so it is named apart, for its project (duty 3); base
-      #   unread leaves no line owned, and `koch check` still reads it before push.
+      # Held finding blocks no push, so it is named apart, for its project (duty 3).
+      #   Base unread leaves no line owned, and `koch check` still reads it before push.
       let owned =
         try: linesOwned(checkout, tree, "origin/" & MAIN)
         except IOError: initTable[string, HashSet[int]]()
@@ -357,21 +386,24 @@ proc runHook(root, event, input: string): int =
       }}
       0
     else:
-      # Each row of reflection of turn reaches log of claims at every stop, reply to refusal
-      #   too; key keeps row from second write, and failed write blocks no turn (`logStop`).
+      # Each row of reflection of turn reaches log of claims at every stop, reply to refusal too
+      #     (`logStop`).
+      #   Key keeps row from second write, and failed write blocks no turn.
       let
         turn = readFile(data{"transcript_path"}.getStr).parseTurn
         kinds = readKinds(root)
       discard logStop(root, branch_root, pathWaiting(), turn.subagents)
       # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
       discard commitClaims(root, branch_root)
-      # Prose may write each term of glossary of project of branch (#1149). Merge commit names its
-      #   pull request, so group of earlier sign-off may drop once main holds it; first-parent
-      #   subjects are main's own, and failure of git reads as none.
-      # Finding in text of message never blocks it (#1300): log of conversation keeps it for next
-      #   turn, reply to refusal too, which passes, so blocked turn cannot loop (`verdictStop`).
-      #   Turn of skill `refresh` reads each file whole (`findingsRefresh`), and blocks of
-      #   subagents hold at end of every model turn, for kinds root names now.
+      # Prose may write each term of glossary of project of branch (#1149).
+      # Merge commit names its pull request, so group of earlier sign-off may drop once main
+      #     holds it.
+      #   First-parent subjects are main's own, and failure of git reads as none.
+      # Finding in text of message never blocks it (#1300).
+      #   Log of conversation keeps it for next turn, reply to refusal too (`verdictStop`).
+      #     Reply to refusal passes, so blocked turn cannot loop.
+      #   Turn of skill `refresh` reads each file whole (`findingsRefresh`).
+      #   Blocks of subagents hold at end of every model turn, for kinds root names now.
       let
         terms = termsBranch(root, branch_root)
         is_reply = data{"stop_hook_active"}.getBool
@@ -395,8 +427,9 @@ proc runHook(root, event, input: string): int =
       echo %*{"decision": "block", "reason": reason}
       0
   of "prompt":
-    # Line names skill of moment message holds, and log names findings of last message and kinds
-    #   last messages repeat (#1300); each adds context, and never blocks message.
+    # Line names skill of moment message holds.
+    #   Log names findings of last message and kinds last messages repeat (#1300).
+    #   Line and log each add context, and never block message.
     let
       data = input.parseJson
       context = [contextPrompt(data{"prompt"}.getStr), readReminders(data{"session_id"}.getStr)]
@@ -428,8 +461,9 @@ proc runHook(root, event, input: string): int =
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
     #   at commit of `main` reads as curator root, after fetch above moves `main` on (#1246).
-    #   Log of conversation gives findings and kinds after compaction too, which summary can drop
-    #   (#1300); harness without hooks sends no input, so reads none.
+    #   Log of conversation gives findings and kinds after compaction too (#1300).
+    #     It does so since summary can drop them.
+    #   Harness without hooks sends no input, so reads none.
     let
       is_detached_main = root.isDetachedMain
       record = pathRecord(branch_root, is_detached_main)
@@ -471,9 +505,9 @@ proc runHook(root, event, input: string): int =
 
 
 proc output(options: Options, file = stdout): tuple[form: Form, is_colored: bool] =
-  ## Read form each finding prints in on file, and whether it takes color: form `--form` names,
-  ##   else terminal form where file is terminal (STYLE.md §3); color at terminal alone, and
-  ##   `NO_COLOR` set to any text drops it.
+  ## Read form each finding prints in on file, and whether it takes color.
+  ##   Form is one `--form` names, else terminal form where file is terminal (STYLE.md §3).
+  ##   Color shows at terminal alone, and `NO_COLOR` set to any text drops it.
   let
     is_terminal = file.isatty
     forced =
@@ -485,8 +519,9 @@ proc output(options: Options, file = stdout): tuple[form: Form, is_colored: bool
 
 
 proc sourcesRead(root: string, found: openArray[Finding]): Table[string, string] =
-  ## Read text of each file finding names at its line, from disk under root, so terminal form
-  ##   shows that line; path naming no file reads none.
+  ## Read text of each file finding names at its line, from disk under root.
+  ##   So terminal form shows that line.
+  ##   Path naming no file reads none.
   for f in found:
     if f.line > 0 and f.path.len > 0 and f.path notin result and fileExists(root / f.path):
       result[f.path] = readFile(root / f.path)
@@ -499,8 +534,8 @@ proc report(found: seq[Finding], options: Options) =
 
 
 proc warn(found: seq[Finding], options: Options) =
-  ## Print each finding as note, through renderer in form options ask, with no count; terminal
-  ##   form takes blank line after last.
+  ## Print each finding as note, through renderer in form options ask, with no count.
+  ##   Terminal form takes blank line after last.
   let
     (form, is_colored) = options.output
     lines =
@@ -510,8 +545,9 @@ proc warn(found: seq[Finding], options: Options) =
 
 
 proc reportHeld(held: seq[Finding], options: Options) =
-  ## Print findings branch holds for their projects, which each clears in its next pull request
-  ##   (CURATOR.md, duty 3); nothing where none is held.
+  ## Print findings branch holds for their projects (CURATOR.md, duty 3).
+  ##   Each project clears them in its next pull request.
+  ##   Nothing where none is held.
   if held.len == 0: return
   echo "Held for their projects (CURATOR.md, duty 3, and the skill /enact); each clears them " &
     "in its next pull request:"
@@ -530,14 +566,17 @@ proc reportUnread(unread: openArray[RowUnread]) =
 proc checkInPlace(options: Options; branch, base: string): int =
   ## Run every check of `koch check` on checkout itself, then record mark where all pass; exit
   ##   code. `judgeCheckout` of `merge.nim` calls it for checkout it judges in place.
-  ##   Static checks run first, since they are cheap next to types, suites and drive, which
-  ##     compile and test; any finding among them stops run before those, which run again once
-  ##     finding is fixed.
+  ##   Static checks run first, since they are cheap next to types, suites and drive.
+  ##     Types, suites and drive compile and test.
+  ##   Any finding among static checks stops run before types, suites and drive.
+  ##     Those run again once finding is fixed.
   ##   Cost: suite failure shows only after static pass is clean.
-  ##   Cost: no suite runs `main` of koch, so this order, and call of `recordMark` after green
-  ##     run, hold by hand: read on 2026-11-15, and run that day as `nim r koch check` in place
-  ##     on branch holding `origin/main`, which recorded tree of HEAD
-  ##     (`curator/audit/PROVENANCE.md`, Merge with base).
+  ##   Cost: this order, and call of `recordMark` after green run, hold by hand
+  ##       (`curator/audit/PROVENANCE.md`, Merge with base).
+  ##     They hold so since no suite runs `main` of koch.
+  ##     Both were read on 2026-11-15, and run that day as `nim r koch check` in place on branch
+  ##         holding `origin/main`.
+  ##       That run recorded tree of HEAD.
   let tree = options.root.readTree
   var
     found = tree.auditTree
@@ -550,8 +589,8 @@ proc checkInPlace(options: Options; branch, base: string): int =
   found.add checkBase(readDrift(options.root, base))
   found.add checkSchemas(options.root, base)
 
-  # Finding inside project blocks only branch of role owning it (duty 3), and finding on line
-  #   branch changed blocks it wherever it lies; rest blocks here.
+  # Finding inside project blocks only branch of role owning it (duty 3).
+  #   Finding on line branch changed blocks that branch wherever finding lies; rest blocks here.
   let (held, own) = splitHeld(branch, found, linesOwned(options.root, tree, base))
   held.reportHeld(options)
   # Commit of lock that lags `main` is named, and fails nothing (D2 of #927); start prints same.
@@ -583,11 +622,14 @@ proc run(options: Options): int =
   var found: seq[Finding]
   case options.command
   of "check":
-    # Clean checkout lacking base is judged as merged with it, by koch of that merge, as runner
-    #   judges merge ref, and any other checkout in place (`judgeCheckout`); drift, branch name
-    #   and mark read this checkout.
-    #   Cost: no suite runs this arm, so its fetch, and proc giving `checkInPlace` branch and
-    #     base, hold by hand (`curator/audit/PROVENANCE.md`, Merge with base).
+    # Clean checkout lacking base is judged as merged with it, as runner judges merge ref
+    #     (`judgeCheckout`).
+    #   Koch of that merge judges it.
+    #   Any other checkout is judged in place.
+    #   Drift, branch name and mark read this checkout.
+    #   Cost: fetch here, and proc giving `checkInPlace` branch and base, hold by hand
+    #       (`curator/audit/PROVENANCE.md`, Merge with base).
+    #     They hold so since no suite runs this arm.
     if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
     let (branch, base) = (options.branchOrDefault, options.baseOrDefault)
     # Base runner compares with is fetched fresh; koch of merge is handed commit, fetching none.
@@ -642,8 +684,9 @@ proc run(options: Options): int =
     if not options.isReadAll({Root, Base, FormFinding}): return options.refused
     found = checkSchemas(options.root, options.baseOrDefault)
   of "check-role":
-    # Pull request's own facts, which runner alone holds: they arrive through environment,
-    #   never interpolated into script, as branch and event kind already do.
+    # Pull request's own facts, which runner alone holds:
+    #   They come through environment, never interpolated into script, as branch and event kind
+    #       already do.
     if not options.isReadAll({Root, Branch, FormFinding}): return options.refused
     let
       named = getEnv("ROLE_LABELS").strip
@@ -654,9 +697,10 @@ proc run(options: Options): int =
     found.add checkTitle(options.branchOrDefault, getEnv("ROLE_TITLE"))
     found.add checkBodyPull(getEnv("ROLE_BODY"))
   of "claims":
-    # Rows of checkout outside grammar wait outside tree, as root curator's do, since hook
-    #   never writes in detached checkout; root branch of curator takes them into its log, and
-    #   on other branch verb exits 1 only where rows wait (`claimsMoved`, #1117).
+    # Rows of checkout outside grammar wait outside tree, as root curator's do.
+    #   They wait there since hook never writes in detached checkout.
+    #   Root branch of curator takes them into its log (`claimsMoved`).
+    #   On other branch verb exits 1 only where rows wait (`claimsMoved`, #1117).
     if not options.isReadAll({Root}): return options.refused
     let (code, line) = claimsMoved(options.root, options.root.branch, pathWaiting())
     if code == 0: echo line else: stderr.writeLine line
@@ -673,8 +717,8 @@ proc run(options: Options): int =
     for line in lines: echo line
     return 0
   of "roll":
-    # Role rolls log of own branch alone (`D2 a` of #1049), as `claims` moves rows into it; each
-    #   argument is prefix of key whose rows stay, as delegate of study that still reads them.
+    # Role rolls log of own branch alone (`D2 a` of #1049), as `claims` moves rows into it.
+    #   Each argument is prefix of key whose rows stay, as delegate of study that still reads them.
     if not options.isReadAll({Root}, has_project = true): return options.refused
     let prefixes = (if options.project.len > 0: @[options.project] else: @[]) & options.rest
     try:
@@ -685,9 +729,11 @@ proc run(options: Options): int =
       return 1
     return 0
   of "hook":
-    # Event name arrives as argument; facts arrive on stdin in event's own protocol, and
-    #   answer leaves in that protocol too: exit 2 with stderr refuses tool before it runs,
-    #   JSON on stdout feeds context or blocks stop, exit 1 refuses git hook.
+    # Event name arrives as argument; facts arrive on stdin in event's own protocol.
+    #   Answer leaves in that protocol too:
+    #     Exit 2 with stderr refuses tool before it runs.
+    #     JSON on stdout feeds context or blocks stop.
+    #     Exit 1 refuses git hook.
     if not options.isReadAll({Root}, has_project = true): return options.refused
     return runHook(options.root, options.project, stdin.readAll)
   of "test":
@@ -711,8 +757,9 @@ proc run(options: Options): int =
     let tree = options.root.readTree
     found = jobsHead(options.root, tree, options.jobsPlanned(tree))
   of "releases":
-    # Asks reach nim-lang.org, whose answer moves with no commit here, so `nim.yml` runs verb
-    #   weekly and `check` never does; search and lines are `releases.nim`'s, offline in suite.
+    # Asks reach nim-lang.org, whose answer moves with no commit here.
+    #   So `nim.yml` runs verb weekly and `check` never does.
+    #   Search and lines are `releases.nim`'s, offline in suite.
     #   Failure of search exits 2, as usage error does, so `nim.yml` reads exit 1 as lag alone.
     if not options.isReadAll({Root}): return options.refused
     let (lines, named, failure) = checkReleases(readPins(options.root), askRelease)
@@ -722,9 +769,10 @@ proc run(options: Options): int =
       return 2
     found = named
   of "advisories":
-    # Asks reach npm registry, whose answer moves with no commit here, so `npm.yml` runs verb
-    #   weekly and `check` never does; search and lines are `packages_node.nim`'s, offline in
-    #   suite. Failure of search exits 2, so `npm.yml` reads exit 1 as advisory alone.
+    # Asks reach npm registry, whose answer moves with no commit here.
+    #   So `npm.yml` runs verb weekly and `check` never does.
+    #   Search and lines are `packages_node.nim`'s, offline in suite.
+    #   Failure of search exits 2, so `npm.yml` reads exit 1 as advisory alone.
     if not options.isReadAll({Root, Base, All, Recent}, has_project = true):
       return options.refused
     let
@@ -744,25 +792,35 @@ proc run(options: Options): int =
   of "fix":
     # Fixers, file selection and scope refusal live in `fixes.nim`; koch writes and prints.
     #   Named files or directories come first, else projects `--recent`, `--all` or change
-    #   selects, as every verb taking projects reads them. Run prints in form of knoller
-    #   (`linesFix`, ruling D2 of #1139): at terminal, rows of rewrites, block of each other
-    #   finding, then table and sentence; in pipe, `path:line: <rule-id> (<article>) fixed` for
-    #   each rewrite, each other finding, then sentence. Dry run writes nothing, prints `to fix`
-    #   for `fixed`, and exits 1 where any change would apply. File fix leaves as written, i.e.
-    #   locked nimble file or fence it cannot read, prints with reason. Refusal of scope writes
-    #   nothing and reports no rewrite: line saying so stands where rows would, each finding of
-    #   scope prints beside findings left, and one sentence counts them, last, as knoller counts.
-    #   Each fence prints as note naming each rule broken inside it, so lines no fixer reads
-    #   stay in view. Each file knoller's fixers do not settle prints as `path: unsettled:
-    #   <message>`, with no article, since fault is tool's, and sentence counts it, as knoller
-    #   prints and counts it. Exit code ignores notes, and is 1 for unsettled file, as knoller's
-    #   is (`codeFix`). Suite holds each line and code (`test_fixes.nim`); this verb only echoes
-    #   lines, writes, and returns code, which no suite runs.
+    #       selects.
+    #     Fix reads them as every verb taking projects reads them.
+    #   Run prints in form of knoller (`linesFix`, ruling D2 of #1139):
+    #     At terminal, rows of rewrites, block of each other finding, then table and sentence.
+    #     In pipe, `path:line: <rule-id> (<article>) fixed` for each rewrite, each other finding,
+    #         then sentence.
+    #   Dry run writes nothing, prints `to fix` for `fixed`, and exits 1 where any change would
+    #       apply.
+    #   File fix leaves as written, i.e. locked nimble file or fence it cannot read, prints with
+    #       reason.
+    #   Refusal of scope writes nothing and reports no rewrite:
+    #     Line saying so stands where rows would.
+    #     Each finding of scope prints beside findings left.
+    #     One sentence counts them, last, as knoller counts.
+    #   Each fence prints as note naming each rule broken inside it, so lines no fixer reads stay
+    #       in view.
+    #   Each file knoller's fixers do not settle prints as `path: unsettled: <message>`.
+    #     It prints with no article, since fault is tool's.
+    #     Sentence counts it.
+    #     Knoller prints and counts it same way.
+    #   Exit code ignores notes, and is 1 for unsettled file, as knoller's is (`codeFix`).
+    #   Suite holds each line and code (`test_fixes.nim`).
+    #     This verb only echoes lines, writes, and returns code, which no suite runs.
     #   Compiler and disk under root give what fixers read across project (`fixes.readFacts`).
-    #   Names of each project entries name, and renames they ask, are read once, for semantic
-    #   pass and fixers alike (`fixes.renames`); pass then runs on files holding candidate text
-    #   cannot settle (`symbols.nim`). Parser of each project's pin proves each needless group
-    #   (`fixes.fixProven`); run that proved nothing prints one note saying why.
+    #   Names of each project entries name, and renames they ask, are read once (`fixes.renames`).
+    #     One read serves semantic pass and fixers alike.
+    #   Semantic pass then runs on files holding candidate text cannot settle (`symbols.nim`).
+    #   Parser of each project's pin proves each needless group (`fixes.fixProven`).
+    #     Run that proved nothing prints one note saying why.
     if not options.isReadAll(
       {Root, Branch, Base, All, Recent, DryRun, FormFinding}, has_project = true
     ):
@@ -806,15 +864,16 @@ proc run(options: Options): int =
     let tree = options.root.readTree
     found = restoreJobs(options.root, options.jobsPlanned(tree))
   of "fetch-assets":
-    # Fetched file is repository's, never one project's: two targets pinning one file would
-    #   hold two copies of one digest. Store holds digest; caller names which files it wants,
-    #   so what is shared is bytes rather than choice.
+    # Fetched file is repository's, never one project's.
+    #   Two targets pinning one file would hold two copies of one digest.
+    #   Store holds digest; caller names which files it wants.
+    #     So what is shared is bytes rather than choice.
     if not options.isReadAll({FormFinding}, has_project = true): return options.refused
     let root = rootStore(getEnv(KEY_ASSETS))
     var wanted = options.rest
     if options.project.len > 0: wanted.insert(options.project, 0)
-    # Naming no file asks for declaration rather than for bytes: consumer checking whether
-    #   name is declared reads published rows, never this module's source.
+    # Naming no file asks for declaration rather than for bytes.
+    #   Consumer checking whether name is declared reads published rows, never this module's source.
     if wanted.len == 0:
       stdout.write declaration()
       return 0
@@ -826,10 +885,11 @@ proc run(options: Options): int =
     if found.len == 0: return 0
   of "list-packages":
     # Named project answers for that project, which is what runner asks per matrix job.
-    #   Named none answers for machine: koch's own packages and every project's, unscoped,
-    #   since question is what must be installed rather than what one change touched.
-    #   Driver that fails is named on stderr, since runner pipes stdout into installer, and exit
-    #   is 1, so step that installs goes red rather than suite that needs package (#934).
+    #   Named none answers for machine: koch's own packages and every project's, unscoped.
+    #     It does so since question is what must be installed rather than what one change touched.
+    #   Driver that fails is named on stderr, and exit is 1 (#934).
+    #     It is named on stderr since runner pipes stdout into installer.
+    #     Exit is 1 so step that installs goes red rather than suite that needs package.
     if not options.isReadAll({Root, FormFinding}, has_project = true): return options.refused
     let
       tree = options.root.readTree
@@ -868,8 +928,8 @@ proc run(options: Options): int =
 
 
 proc main(): int =
-  ## Parse options, point git at hooks of checkout, and run; `./koch` alone prints usage, and
-  ##   usage error exits 2.
+  ## Parse options, point git at hooks of checkout, and run.
+  ##   `./koch` alone prints usage, and usage error exits 2.
   let options = parseOptions()
   if options.isNone:
     stderr.write USAGE
