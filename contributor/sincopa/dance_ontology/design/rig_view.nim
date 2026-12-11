@@ -121,6 +121,7 @@ proc paintOn(
   canvas: JsObject; recording: JsObject; at: int; azimuth, elevation, zoom: float; framing: Framing
 ) =
   ## Draw one moment of one entry on one canvas, seen from one place.
+  ##   Hot path: stage paints at each tick (`TICK`) and each drag, and each thumb paints once.
   let
     context = contextDrawing(canvas)
     width = canvas.width.toFloat
@@ -175,6 +176,7 @@ proc paintOn(
     lit = $styleComputed("--body-lit")
 
   # Capsules, furthest first, in order `drawn` gives.
+  #   Linear in capsules times dabs of each, beside fixed floor; allocates pieces and colours.
   let marks = rig().marks
   var capsules: seq[tuple[a, z: Spot]]
   for i in 0..<count(recording.radii):
@@ -413,6 +415,7 @@ proc thumbs() =
 
 proc tick() =
   ## Step to next moment while playing, and redraw.
+  ##   Hot path: runs every `TICK` milliseconds, and paints stage while playing.
   if IS_PLAYING and moments() > 1:
     MOMENT_SHOWN = (MOMENT_SHOWN + 1) mod moments()
     show()
