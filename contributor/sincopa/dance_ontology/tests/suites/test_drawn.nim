@@ -2,10 +2,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/unittest
+import std/[strformat, unittest]
 
 import ../../design/drawn
-from ../../src/dance_ontology/measure import `=~`
+from ../../simulation/vector import SCALE_BODY
+from ../../src/dance_ontology/measure import `=~`, TOLERANCE_ABS
 
 
 
@@ -19,6 +20,21 @@ suite "Internal: Capsule on canvas":
     let sphere: Spot = (0.039, 0.211, 0.995)
     check drawnAs(sphere, sphere) == Drawn.Disc
     check drawnAs(sphere, (0.108, 0.244, 1.020)) == Drawn.Stroke
+
+
+  test "capsule whose ends part by rounding alone is put down as disc":
+    ## Read length of capsule at tolerance, at scale of body (Article IV.5).
+    ##   `drawnAs` compared two computed ends exactly, so sphere whose ends parted by last bit
+    ##     was put down as stroke of no length, which one browser draws as nothing.
+    ##   Each end stands half tolerance off, and twice tolerance off, of sphere's centre, at each
+    ##     axis: half is disc, twice is stroke.
+    let sphere: Spot = (0.039, 0.211, 0.995)
+    for axis in 0..2:
+      for (scale, drawn) in [(0.5, Drawn.Disc), (2.0, Drawn.Stroke)]:
+        var off = [sphere.x, sphere.y, sphere.z]
+        off[axis] += scale * TOLERANCE_ABS * SCALE_BODY
+        checkpoint(&"axis `{axis}`, scale `{scale}`")
+        check drawnAs(sphere, (off[0], off[1], off[2])) == drawn
 
 
   test "capsule hanging beside another is painted behind it where it is behind":
