@@ -1366,7 +1366,7 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
   box
 
 
-func unitsOf(model: Model): seq[Unit] =
+func units(model: Model): seq[Unit] =
   ## ro pagbu be le selci'a poi pa linji be le se ciska cu krasi bu'u ke'a to `D1 c` toi
   ##   .i pa pagbu cu cfari ca pa valsi pe `I` .a `NIhO` poi no linji be le selci'a cu sepli ke'a
   ##       le valsi poi lidne ke'a
@@ -2681,7 +2681,7 @@ proc viewed(host: JsObject, model: Model, kept: View = nil): View =
   ##   .i pa pagbu cu ponse le ni clani be pa pagbu pe `kept` poi ponse le mintu selci'a
   ##   .i se ki'u bo pa nu cenba pa valsi cu muvdu no drata pagbu
   let
-    units = model.unitsOf
+    units = model.units
     view = View(box: spanned("div", "flow named anim"), model: model, lookups: model.indexed,
         texts: initTexts(model.bars.len), is_rooted: newSeq[bool](model.bars.len), units: units,
         elements: newSeq[JsObject](units.len), heights: newSeq[float](units.len),
@@ -3333,7 +3333,7 @@ proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
     if model.places[k] != old.places[k]: return false
   for k in 0..<model.converted.len:
     if model.converted[k] != old.converted[k]: return false
-  let units = model.unitsOf
+  let units = model.units
   if units.len != view.units.len: return false
   for u in 0..<units.len:
     if units[u].first != view.units[u].first or units[u].last != view.units[u].last: return false
