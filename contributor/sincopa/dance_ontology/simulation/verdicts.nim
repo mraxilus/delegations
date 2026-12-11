@@ -166,9 +166,9 @@ proc singleHolds(): string =
   ## Tabulate every one-hand hold at every band, follow turned.
   result.add "## One hand held, the follow turned\n\n"
   result.add prose(
-    &"Counted from {restName(false)}, in turns.  A turn anticlockwise, seen from above, is " &
-    "positive.  Each row is the pose that the arms carry to that turn.  *Strain* is how far " &
-    "the worst joint is into the last stretch before its edge, where 1 is the edge.",
+    &"Counted from {restName(is_away = false)}, in turns.  A turn anticlockwise, seen from " &
+    "above, is positive.  Each row is the pose that the arms carry to that turn.  *Strain* is " &
+    "how far the worst joint is into the last stretch before its edge, where 1 is the edge.",
   )
   for (lead_arm, follow_arm, name) in [(Arm.Left, Arm.Left, "L-l"), (Arm.Right, Arm.Right, "R-r"),
                        (Arm.Left, Arm.Right, "L-r"), (Arm.Right, Arm.Left, "R-l")]:
@@ -197,9 +197,9 @@ proc floorClaim(): string =
   ## Tabulate floor's claim beside simulation's answer.
   result.add "## The floor's claim\n\n"
   result.add prose("The floor: *everything gets a full turn before it blocks, except a low " &
-    &"wrap, which gets half.*  L-l and L-r, turning the follow, from {restName(false)}.  For " &
-    "L-l, the lock way is negative and the wrap way is positive.  For L-r, the wrap way is " &
-    "negative and the lock way is positive.")
+    "wrap, which gets half.*  L-l and L-r, turning the follow, from " &
+    &"{restName(is_away = false)}.  For L-l, the lock way is negative and the wrap way is " &
+    "positive.  For L-r, the wrap way is negative and the lock way is positive.")
   result.add "| hold | level | way | floor says | simulation says | the simulation names |\n" &
       "|---|---|---|---|---|---|\n"
   for (lead_arm, follow_arm, name, lock_sign) in [(Arm.Left, Arm.Left, "L-l", -1.0),
@@ -222,13 +222,14 @@ proc floorClaim(): string =
 proc pairHolds(): string =
   ## Tabulate both two-hand holds at every band, follow turned.
   result.add "## Both hands held\n\n"
-  result.add prose(&"L-r.R-l rests {restName(false)}.  L-l.R-r rests {restName(true)}, where " &
-    "its two connections run parallel and cross nothing, and its turns count from there.  " &
-    &"{restName(false)}, the two connections cross, one over the other (rule 31).")
+  result.add prose(&"L-r.R-l rests {restName(is_away = false)}.  L-l.R-r rests " &
+    &"{restName(is_away = true)}, where its two connections run parallel and cross nothing, " &
+    "and its turns count from there.  " &
+    &"{restName(is_away = false)}, the two connections cross, one over the other (rule 31).")
   for (links, is_away, name) in [
       (twoLinks(Arm.Left, Arm.Right, Arm.Right, Arm.Left), false, "L-r.R-l"),
       (twoLinks(Arm.Left, Arm.Left, Arm.Right, Arm.Right), true,
-       "L-l.R-r, from " & restName(true))]:
+       "L-l.R-r, from " & restName(is_away = true))]:
     for band, word in LUT_WORD_BY_BAND:
       let sweep = sweepReading(band, links, is_away = is_away)
       result.add &"### {name}, {word}\n\n"

@@ -792,7 +792,8 @@ proc isReachingSearched(
   let step = (if turns >= 0'turns: STEP else: -STEP)
   var asks: seq[WalkAsk]
   for far in stands(rig):
-    asks.add (rig, band, links, who, far, abs(turns), step, is_away, head, false)
+    asks.add (rig: rig, band: band, links: links, who: who, apart: far, most: abs(turns),
+              step: step, is_away: is_away, head: head, is_raw: false)
   var first = 0
   while first < asks.len:
     let batch = asks.batchFrom(first)
@@ -974,14 +975,15 @@ proc swept*(
   ##   Raw sweep is engine's own: it reflects no twin, and keeps nothing, so no other
   ##     sweep reads it.
   if is_raw:
-    let (positive, negative) = ways(rig, band, links, who, most, step, apart, is_away, head, true)
+    let (positive, negative) =
+      ways(rig, band, links, who, most, step, apart, is_away, head, is_raw = true)
     return initSwept(positive, negative)
   let twin = twinAnswering(links, 1'turns, is_away)
   if twin.is_reflected and not isMirrorSame(links):
     let (positive, negative) = kept(
       SWEEPS,
       key(rig, twin.links, $band, $who, bits(most), bits(step), bits(apart), $is_away, $head),
-      ways(rig, band, twin.links, who, most, step, apart, is_away, head, false),
+      ways(rig, band, twin.links, who, most, step, apart, is_away, head, is_raw = false),
     )
     let partners = partners(rig)
     return initSwept(
@@ -991,7 +993,7 @@ proc swept*(
   let (positive, negative) = kept(
     SWEEPS,
     key(rig, links, $band, $who, bits(most), bits(step), bits(apart), $is_away, $head),
-    ways(rig, band, links, who, most, step, apart, is_away, head, false),
+    ways(rig, band, links, who, most, step, apart, is_away, head, is_raw = false),
   )
   initSwept(positive, negative)
 
