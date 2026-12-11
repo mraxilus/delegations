@@ -807,7 +807,7 @@ func number(token: string): string =
 
 func isNumber(label: string): bool =
   ## jdice lo du'u `label` cu namcu pa stuzi po'o mu'u `k3` to `#1186` toi
-  ##   .i le namcu cu lidne le lerfu be le selbri to `#1303` toi
+  ##   .i le namcu cu se lidne le lerfu be le selbri to `#1303` toi
   label.split(" · ").allIt(it.number.len > 0)
 
 
@@ -835,7 +835,7 @@ func isLetteredFrom(token: string, model: Model, bar: int): bool =
 func isPlace(label: string): bool =
   ## jdice lo du'u `label` cu cmene pa stuzi .a le se tavla to `#1186` toi
   ##   .i lo cmene be re stuzi cu se fendi fi `·`
-  ##   .i le namcu cu lidne le lerfu be le selbri mu'u `zv2 location` to `#1303` toi
+  ##   .i le namcu cu se lidne le lerfu be le selbri mu'u `zv2 location` to `#1303` toi
   label.split(" · ").allIt(it == CAPTIONS[Caption.Addressee][Language.English] or
       (let words = it.split(' ', 1); words.len == 2 and words[1].len > 0 and
       words[0].number in ["1", "2", "3", "4", "5"]))

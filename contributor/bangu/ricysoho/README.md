@@ -575,6 +575,7 @@ ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari 
   .i le se skicu cu culno le pamoi stuzi be le selbri pe pa sumti pe `LE` mu'u `friend › ●●`
   .i ku'i le pamoi stuzi be pa seltau cu kunti mu'u `beautiful › ○●○○`
   .i le ctuca be pa brivla cu liste ro stuzi be ri .e lo sumti poi zvati ke'a
+  .i ro namcu be pa stuzi cu se lidne le lerfu be le valsi poi ralju le selbri mu'u `k1` pe zo klama
   .i pa cmavo be `SE` cu galfi le porsi .e le namcu be ro stuzi mu'u `k1 destination` pe zo mi
       ne'i lu mi se klama li'u
   .i pa lujvo cu jarco le glico valsi .e ro pagbu poi le jvoste cu ciska ke'a

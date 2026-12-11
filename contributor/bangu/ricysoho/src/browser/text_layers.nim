@@ -1049,6 +1049,7 @@ func heads(model: Model, lookups: Lookups, root: int, tree: seq[int]): seq[int] 
 func lettering(model: Model, lookups: Lookups, root: int, tree: seq[int]): Lettering =
   ## le lerfu be ro selbri pe le tricu `tree` to `#1303` toi
   ##   .i le temci cu se rinka le klani be le tricu .e le kurfa be le klani be le selbri
+  ##   .i di'u se kanpe gi'e na se merli
   result.heads = model.heads(lookups, root, tree)
   result.letters = lettered(result.heads.mapIt($model.words[it].spoken), [])
 

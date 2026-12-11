@@ -340,6 +340,7 @@ const  # ro cmene .e ro batke
   MARK_REPEAT* = "′"
     ## le sinxa be pa selbri poi le valsi be ke'a cu ralju pa pu selbri pe le tricu mu'u `c′1`
     ##     to `#1303D7 a` toi
+    ##   .i ji'a pa valsi pe `others` poi du le lerfu be pa selbri cu ponse ri to `lettered` toi
   MARK_KIND* = " › "
     ## le sinxa poi fendi le klesi be pa jufra .e le selbri to `#1256` toi
     ##   .i le sinxa po'u `·` cu simsa pa sinxa be pa stuzi
@@ -407,6 +408,8 @@ func lettered*(frames, others: openArray[string]): seq[string] =
   ##   .i pa selbri poi le valsi be ke'a cu ralju pa pu selbri cu jmina `MARK_REPEAT`
   ##       to `#1303D7 a` toi
   ##   .i ro valsi pe `others` cu frica ro selbri gi'e na galfi le lerfu be ri to `#1303D8` toi
+  ##   .i ku'i pa valsi pe `others` poi du le lerfu be pa selbri cu jmina `MARK_REPEAT`
+  ##   .i xu le sinxa cu drani ca lo nu no valsi cu rapli to `#1303D10` toi
   ##   .i lo kunti valsi cu ponse lo kunti lerfu
   func letters(word: seq[Rune], words: openArray[seq[Rune]]): string =
     ## le traji cmalu pamoi pagbu be `word` poi no drata valsi pe `words` cu cfari fi ke'a
