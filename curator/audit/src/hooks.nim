@@ -1686,7 +1686,7 @@ func toGroup(line: string): Group =
 
 func groupsIn(lines: openArray[string]): seq[Group] =
   ## Read groups of work of sign-off in order: each bold line, then rows of its table.
-  ##   Table line before any bold line opens group with none, which shape check refuses; other
+  ##   Table line before any bold line opens group with none, which shape check reports; other
   ##     line, as text of bold line wrapped onto next, is passed over.
   for line in lines:
     let s = line.strip
@@ -2213,7 +2213,7 @@ func checkSignoffWindow*(
   ##     window finds base, and no field of harness is read.
   ##   Merge shows in first-parent subject of `main` that koch hands in, at no cost to shared
   ##     allowance; close shows on GitHub alone, so its group shows `closed` once, then drops.
-  ##   Cost: verdict of block alone is replayed, so sign-off refused only for bare number or
+  ##   Cost: verdict of block alone is replayed, so sign-off found only for bare number or
   ##     reference serves as base, as its rows stand whole.
   let merged = subjects.numbersMerged
   var
