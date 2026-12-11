@@ -18,15 +18,14 @@ import std/os
 const PAGES = "pages"  ## Name directory committed pages live in.
 
 
-proc copyShells(build: string) =
-  ## Copy every committed page shell under `build`, creating directories.
-  ##   One today: body simulation's shell went with its live solver, as header says.
-  for directory in ["app"]:
-    createDir(build / directory)
-    copyFile(PAGES / directory / "index.html", build / directory / "index.html")
-    echo "wrote ", build / directory / "index.html"
+proc copyShell(build: string) =
+  ## Copy Explorer's committed page shell under `build`, creating its directory.
+  ##   Only shell: body simulation's went with its live solver, as header says.
+  createDir(build / "app")
+  copyFile(PAGES / "app" / "index.html", build / "app" / "index.html")
+  echo "wrote ", build / "app" / "index.html"
 
 
 when isMainModule:
   doAssert paramCount() == 1, "Usage: pages <build>; got `" & $paramCount() & "` arguments."
-  copyShells(paramStr(1))
+  copyShell(paramStr(1))
