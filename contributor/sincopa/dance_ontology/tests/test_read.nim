@@ -18,8 +18,8 @@ import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, table
             unittest]
 
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
-from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, Metres, Radians, toRadians,
-  TOLERANCE_ABS, Turns
+from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, isAtLeast, isNought,
+  isNoughtSquare, Metres, Radians, toRadians, TOLERANCE_ABS, Turns
 
 
 const
@@ -54,7 +54,7 @@ func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
       delta_x = b.x - a.x
       delta_y = b.y - a.y
       run = delta_x * delta_x + delta_y * delta_y
-    if run < 1e-18:
+    if isNoughtSquare(run, 1.0):
       continue
     let
       u = clamp(((point.x - a.x) * delta_x + (point.y - a.y) * delta_y) / run, 0.0, 1.0)
@@ -129,7 +129,7 @@ suite "Internal: Two hands":
           on = first_line[k] + (first_line[k+1] - first_line[k]) * (crossing.along - float(k))
           other = nearestOn(second_line, crossing.at)
         check crossing.at.x =~ on.x and crossing.at.y =~ on.y
-        check other.offset < 1e-9
+        check isNought(other.offset, 1.0)
         check (crossing.over == 0) == (crossing.at.z >= other.z)
     checkpoint &"{seen} crossings read off two holds, three bands, five turns"
     check seen >= FLOOR_CROSSINGS
@@ -351,7 +351,7 @@ suite "Internal: How far one connection winds and runs":
         points[k] = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
         seen[k] = mirrored(points[k])
       checkpoint &"writhe {writhe(points)}, in mirror {writhe(seen)}"
-      check abs(writhe(seen) + writhe(points)) < 1e-12
+      check writhe(seen) =~ -writhe(points)
 
   test "polyline runs one length in plan along straight line, and more off it":
     ## Hold that points in order along line between its ends, at any height, run it once; points
@@ -372,8 +372,8 @@ suite "Internal: How far one connection winds and runs":
         bent[k] = (if k in [0, 6]: straight[k]
                    else: (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), straight[k].z))
       checkpoint &"straight runs {runInPlan(straight)}, bent {runInPlan(bent)}"
-      check abs(runInPlan(straight).get - 1.0) < 1e-9
-      check runInPlan(bent).get >= 1.0 - 1e-9
+      check runInPlan(straight).get =~ 1.0
+      check isAtLeast(runInPlan(bent).get, 1.0)
 
 
   test "polyline whose ends stand one above other in plan runs no length there":
@@ -401,7 +401,7 @@ suite "Internal: How far one connection winds and runs":
         let run = runInPlan(points)
         checkpoint &"ends {offset} apart in plan: run {run}"
         check run.isSome == is_run
-        if run.isSome: check run.get >= 1.0 - 1e-9 and run.get < Inf
+        if run.isSome: check isAtLeast(run.get, 1.0) and run.get < Inf
       var still = points
       for k in 0..6: (still[k].x, still[k].y) = (points[0].x, points[0].y)
       check runInPlan(still).isNone

@@ -19,7 +19,7 @@ from ../../design/rig as recording import KEPT_RIG
 import ../../simulation/[body, limb, rig, shoulder, vector]
 from ../../simulation/rigid import Mark
 from ../../src/dance_ontology/measure import `+`, `-`, `<`, `<=`, `=~`, abs, cos, Degrees,
-  Radians, sin, toDegrees, toRadians, TOLERANCE_ABS
+  isAtLeast, Radians, sin, toDegrees, toRadians, TOLERANCE_ABS
 
 
 const
@@ -307,7 +307,7 @@ suite "Engin and Chen 1987, chapter 3":
         )
         again = toPolar(toDirection(polar))
       check float(again.θ) =~ float(polar.θ)  # 3.5.1, p. 34
-      check abs(sin(again.φ - polar.φ)) < 1e-9 and cos(again.φ - polar.φ) > 0.0  # 3.5.1
+      check sin(again.φ - polar.φ) =~ 0.0 and cos(again.φ - polar.φ) > 0.0  # 3.5.1
 
 
   test "Table 3.3":
@@ -422,9 +422,9 @@ suite "Internal: Shoulder's edge as law reads it":
         right = placed(HUMAN, stance, Arm.Right, direction, twist, bend, wrist, roll)
         (read_left, read_right) = (outside(stance.toAxes, Arm.Left, left),
                                    outside(stance.toAxes, Arm.Right, right))
-      check abs(read_left.angle - read_right.angle) < Radians(1e-9)
-      check abs(read_left.angle - outside(direction).angle) < Radians(1e-9)
-      if abs(read_left.angle) > Radians(1e-9): check read_left.source == read_right.source
+      check read_left.angle =~ read_right.angle
+      check read_left.angle =~ outside(direction).angle
+      if not (read_left.angle =~ Radians(0.0)): check read_left.source == read_right.source
 
 
   test "the edge steps only where adults start and stop deciding, by how far past men":
@@ -498,7 +498,7 @@ suite "Internal: Shoulder's edge as law reads it":
     for i, direction in corpus:
       let (module_read, apart) = (outside(direction), outsideApart(direction))
       if apart.near < NEAR: continue
-      check abs(float(module_read.angle) - apart.angle) < 1e-9
+      check module_read.angle =~ Radians(apart.angle)
       check module_read.source == apart.source
       check module_read.isInside == (apart.angle <= 0.0)
       if i >= structured: inc agreed
@@ -574,7 +574,8 @@ suite "Internal: Every upper arm the simulation recorded, against shoulder's edg
         in_range, found, beyond = 0
         worst_case = ArmMoment(reading: Outside(angle: Radians(-Inf)))
       for moment in moments:
-        if moment.card != card or moment.at < lower - 1e-9 or moment.at > upper + 1e-9: continue
+        let is_within = isAtLeast(moment.at, lower) and isAtLeast(upper, moment.at)
+        if moment.card != card or not is_within: continue
         inc in_range
         if moment.who != who or moment.arm != arm: continue
         inc found

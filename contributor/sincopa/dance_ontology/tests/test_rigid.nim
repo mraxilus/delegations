@@ -381,7 +381,7 @@ suite "Internal: Two dancers in rigid body engine":
       let got = answered().walksKept(every)
       check got.len > 1
       for walk in got:
-        check walk.carried <= chose.carried + STEP + 1e-9'turns
+        check isAtLeast(chose.carried + STEP, walk.carried)
 
 
   test "turn couple are said to reach is turn some distance carries":
@@ -744,8 +744,11 @@ suite "Internal: Two dancers in rigid body engine":
     for went in [left_to_left_positive, left_to_left_negative, right_to_right_positive,
                  right_to_right_negative]:
       check went.is_holding
-    check abs(left_to_left.positive.apart - right_to_right.negative.apart) < SEEK + Metres(1e-9)
-    check abs(left_to_left.negative.apart - right_to_right.positive.apart) < SEEK + Metres(1e-9)
+    let
+      positive_apart = abs(left_to_left.positive.apart - right_to_right.negative.apart)
+      negative_apart = abs(left_to_left.negative.apart - right_to_right.positive.apart)
+    check isAtLeast(float(SEEK), float(positive_apart))
+    check isAtLeast(float(SEEK), float(negative_apart))
     check left_to_left_positive.is_stopped == right_to_right_negative.is_stopped
     check left_to_left_negative.is_stopped == right_to_right_positive.is_stopped
     ## Turn reached within one step, not exact, since bodies became solid:
@@ -753,8 +756,8 @@ suite "Internal: Two dancers in rigid body engine":
     ##   symmetric to step -- mirror-image holds stop one step apart from same
     ##   distance, 0.02, measured 2026-09-13.
     ##   What stopped them is still exact.
-    check abs(left_to_left_positive.at - right_to_right_negative.at) < STEP + 1e-9'turns
-    check abs(left_to_left_negative.at - right_to_right_positive.at) < STEP + 1e-9'turns
+    check isAtLeast(STEP, abs(left_to_left_positive.at - right_to_right_negative.at))
+    check isAtLeast(STEP, abs(left_to_left_negative.at - right_to_right_positive.at))
     check left_to_left_positive.why == right_to_right_negative.why
     check left_to_left_negative.why == right_to_right_positive.why
 
@@ -914,7 +917,7 @@ suite "Internal: Couple stand for sweep":
       (left_to_left_positive_else, right_to_right_negative_else),
       (left_to_left_high, right_to_right_high),
     ]:
-      check abs(standAt(walks_a) - standAt(walks_b)) < SEEK + Metres(1e-9)
+      check isAtLeast(float(SEEK), float(abs(standAt(walks_a) - standAt(walks_b))))
 
 
   test "turn that runs free is taken over any that stops, however far that one gave":
@@ -968,19 +971,19 @@ func between(a, b, c, d: Vector): float =
   var
     s = 0.0
     t = 0.0
-  if denominator > 1e-12:
+  if not isNoughtSquare(denominator, first_squared * second_squared):  # Not parallel.
     s = clamp(
       (first_dot_second * second_dot_offset - second_squared * first_dot_offset) / denominator,
       0.0,
       1.0,
     )
-  t = (first_dot_second * s + second_dot_offset) / max(second_squared, 1e-12)
+  t = (first_dot_second * s + second_dot_offset) / max(second_squared, TOLERANCE_ABS^2)
   if t < 0.0:
     t = 0.0
-    s = clamp(-first_dot_offset / max(first_squared, 1e-12), 0.0, 1.0)
+    s = clamp(-first_dot_offset / max(first_squared, TOLERANCE_ABS^2), 0.0, 1.0)
   elif t > 1.0:
     t = 1.0
-    s = clamp((first_dot_second - first_dot_offset) / max(first_squared, 1e-12), 0.0, 1.0)
+    s = clamp((first_dot_second - first_dot_offset) / max(first_squared, TOLERANCE_ABS^2), 0.0, 1.0)
   distance(a + first * s, c + second * t)
 
 func linkCapsules(
@@ -1201,7 +1204,7 @@ suite "Internal: Arms move as arms do":
       check went.is_holding
       check went.moments > 5
       echo &"    {name}: deepest any link sits in any body {-float(went.deepest) * 1000:.1f} mm"
-      check went.deepest > -THROUGH - Metres(1e-9)
+      check isAtLeast(float(went.deepest), float(-THROUGH))
 
 
   test "every shoulder hangs from its own body":

@@ -59,7 +59,7 @@ suite "Internal: The rig":
     check gripAtTips(HUMAN) < HUMAN.hand
     check HUMAN.band[Band.Torso].upper < HUMAN.band[Band.Neck].lower
     check HUMAN.band[Band.Neck].upper <= HUMAN.band[Band.Crown].lower
-    check HUMAN.band[Band.Crown].lower >= HUMAN.top[Part.Head] + HUMAN.limb - Metres(1e-9)
+    check isAtLeast(float(HUMAN.band[Band.Crown].lower), float(HUMAN.top[Part.Head] + HUMAN.limb))
     for part in Part:
       check rig.bottom(HUMAN, part) < HUMAN.top[part]
 
@@ -67,7 +67,7 @@ suite "Internal: The rig":
   test "a hand's section is a stadium of the tape's round and breadth":
     ## Check flat palm and back with round edges: two flats and one circle of hand's thickness.
     let thick = handThick(HUMAN)
-    check abs(2.0 * (HUMAN.hand_broad - thick) + PI * thick - HUMAN.hand_round) < Metres(1e-9)
+    check 2.0 * (HUMAN.hand_broad - thick) + PI * thick =~ HUMAN.hand_round
     check thick > Metres(0.025) and thick < Metres(0.035)  # about three centimetres, as hand is
 
 
@@ -77,10 +77,10 @@ suite "Internal: The rig":
     let
       (palm_cone, palm_twist) = gripFreedom(HUMAN, gripAtPalm(HUMAN))
       (tips_cone, tips_twist) = gripFreedom(HUMAN, gripAtTips(HUMAN))
-    check abs(palm_cone - GRIP_CONE_PALM) < Radians(1e-9)
-    check abs(palm_twist - GRIP_TWIST_PALM) < Radians(1e-9)
-    check abs(tips_cone - Radians(PI)) < Radians(1e-9)
-    check abs(tips_twist - Radians(PI)) < Radians(1e-9)
+    check palm_cone =~ GRIP_CONE_PALM
+    check palm_twist =~ GRIP_TWIST_PALM
+    check tips_cone =~ Radians(PI)
+    check tips_twist =~ Radians(PI)
     var (last_cone, last_twist) = (palm_cone, palm_twist)
     for k in 1..SAMPLES_GRIP:
       let
@@ -329,7 +329,7 @@ suite "Internal: Nothing passes through anybody":
         check got == Inf
       else:
         inc finite
-        check got <= truth + 1e-9
+        check isAtLeast(truth, got)
         check got >= truth - 0.003
     check finite >= FLOOR_CLIPPED
 
