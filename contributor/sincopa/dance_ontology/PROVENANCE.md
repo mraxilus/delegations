@@ -281,7 +281,8 @@ it from one cross to the other, through neutral, with no cut.
 
 Each arrangement has one frame state and one key (`canonical`). The neutral of the same-name pair
 is written from left over right, the side on which the Reference names it. Low and high keep the
-counts that they had before the rules reached them, and D3 of issue 796 asks how far they turn.
+counts of their blocks, measured low and assumed high (`CAPACITY_ARM`). D3 of issue 796 asks how
+far they turn.
 Verified by `suites/test_rotation.nim`, suite "Internal: Above", and by `suites/test_axle.nim`.
 
 The views do not show it. 141 frame states render as 17 distinct pictures, because level, contact
@@ -382,8 +383,8 @@ changes once. A crossing that dives under a hand mark can take no break, so the 
 
 The two connections do two different things past a whole turn, so they take two shapes rather than
 one shared between them. The straight one **hinges**: it gives up its bend late and then all at once
-(`EASE_SWAN`). The snake **pulls in** against it while the pair tightens (`DRAW_SWAN`,
-`EASE_SWAN_DRAW`), and only then **opens out** into loops that go round it (`SWING_SWAN`,
+(`EASE_SWAN`). The snake **pulls in** against it while the pair tightens (`PULL_SWAN`,
+`EASE_SWAN_PULL`), and only then **opens out** into loops that go round it (`SWING_SWAN`,
 `EASE_SWAN_OPEN`).
 
 That order is what does the work. The snake is at its tightest, 0.82 of the swing of one connection,
@@ -397,9 +398,11 @@ Rejected: one width for the whole stretch, which is what a single `SWING_SWAN` i
 swan that keeps the count monotonic bows 14.1, against the 22 that the Architect had. In that shape,
 width and crossing placement are one number.
 
-Cost: the snake gains 0.26 of its swing (`shareWind`) over the last hundredth of a turn, which is
-5.2 of line. Looked at frame by frame, 1.43 to 1.50, it reads as loops opening rather than as a
-jump. That was verified by looking, 2026-09-08, and not by test.
+Cost: the snake gains 0.26 of its swing (`shareWind`) over the last hundredth of a turn. Verified
+by `suites/test_route.nim`, suite "Internal: Hand-over to swan". On the page that is about 5.2 of
+line, a figure that no run keeps, so it is unmeasured. Looked at frame by frame, 1.43 to 1.50, it
+reads as loops opening rather than as a jump. That was verified by looking, 2026-09-08, and not by
+test.
 
 Verified by `suites/test_marks.nim`, which drives the build. A gate walks the stretch every
 hundredth of a turn, and fails if the count ever falls, or rises other than once. Two more hold the
@@ -408,7 +411,7 @@ snake to drawing in before it opens. The swan bows 22 round its straight connect
 **The two connections keep clear of each other where they run alongside.** Where their middles come
 closer than the line width, 3.4, the ink merges. One connection then seems to run into the other,
 and not across it. The pinch keeps growing past a whole turn (`NIP_WIND_MORE`). Rejected: a cap on
-the pinch at one turn, which draws the winding as stopped. The snake pulls in toward `DRAW_SWAN`
+the pinch at one turn, which draws the winding as stopped. The snake pulls in toward `PULL_SWAN`
 0.65, and reaches 0.82 at 1.42 turns, before it opens to `SWING_SWAN` 1.50.
 
 **Measured** over the stretch every hundredth of a turn: at 1.37 the middles keep 6.51 apart. The
@@ -479,14 +482,14 @@ also read 24 renders: each of eight frames started, then shown under each drawin
 nor the copy is kept.
 
 **A span of time on the page is `Milliseconds` (Article IV.2).** `motion.nim` defines it as a
-`distinct int`, and each span of `motion` and `spokes` takes it through the literal `'ms`. It is
-granted five operations, and the doc of each gives its reason. The page converts a span to `int`
-only for `setTimeout`, at its three calls in `app/app.nim`. No test holds that a plain integer is
-refused for a span.
+`distinct int`, and each span of `motion` and `spokes` takes it through the literal `'ms`. The
+library grants it `+` and `$`, which the library and the page use, and the doc of each gives its
+reason. The page converts a span to `int` only for `setTimeout`, at its three calls in
+`app/app.nim`. Without either operation, `nim check` of `app/app.nim` fails, as a run by hand
+showed on 2026-12-11. No test holds that a plain integer is refused for a span.
 
-The library and the page use `+` and `$`. Only `suites/test_spokes.nim` orders and compares spans,
-through `<`, `<=` and `==`. Verified by hand on 2026-12-11: with any one of the five removed,
-`nim check` of `app/app.nim` or of `tests/test_suites.nim` fails.
+`suites/test_spokes.nim` borrows `<`, `<=` and `==` for itself, since only its laws order and
+compare spans, and a helper that the library does not need stays in the suite (Article IX.11).
 
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
@@ -883,7 +886,7 @@ picture brings them back. Verified by `checkSingleTurns`.
 **The turn back to the lead is quicker and quieter than the turn itself (rule 26).** A `Walk`
 carries the time each frame is due, and the markup says so in `keyTimes`. So how long a stage lasts
 is a choice of the drawing. The turn back is paced at `PACE_RE_FRAME` of the turn, and
-`HOLD_ARRIVAL` holds a beat where the turn lands. Verified by `checkSingleTurns`, which reads the
+`PAUSE_ARRIVAL` holds a beat where the turn lands. Verified by `checkSingleTurns`, which reads the
 clock in the markup and checks that the turn back takes less than half the turn.
 
 **A hatched mark moves with its hand (rule 33).** An above fill is a pattern fixed to the drawing,
