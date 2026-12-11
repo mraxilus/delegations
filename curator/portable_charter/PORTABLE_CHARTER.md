@@ -714,6 +714,11 @@ code keeps the telegraphic register instead (VI.5).
   from the first line to the last. A diff, a search, a summary or an earlier read is no such read.
 - Paraphrase a ruling, and keep each condition, limit and exception of it.
 
+Choose alone where one option is clearly better: you would recommend it, and its choice binds no
+other role and no rule of this file. Record the choice and its reason where the decision would have
+gone, and name it in the sign-off as a `fact`. Ask the Architect only where the options are close,
+or where the choice binds another role or this file.
+
 Ask each question for the Architect as a decision. Each decision has a home, the issue or pull
 request where its ruling goes, and its name holds that home, as `#140D2`. Each home numbers its own
 decisions from 1, and a new one takes the number after the highest that its home ever held. Ask no
