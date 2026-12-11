@@ -1996,21 +1996,28 @@ proc deepest*(couple: Couple): Overlap =
   ##     stand with free arm inside partner and call it holding.
   result = OVERLAP_NONE
   # Every arm's three links, and every shoulder girdle, which squeezed between
-  # two torsos is shoulder through body.
-  var mine: seq[tuple[body: engine.BodyId, hand: Hand]]
+  # two torsos is shoulder through body.  Every slot is written, in this order.
+  var
+    mine: array[enumLen(Body) * enumLen(Arm) * (enumLen(Limb) + 1),
+                tuple[body: engine.BodyId, hand: Hand]]
+    k = 0
   for who in Body:
     for arm in Arm:
       for limb in Limb:
-        mine.add (couple.who[who].arm[arm].link[limb], (body: who, arm: arm))
-      mine.add (couple.who[who].arm[arm].girdle, (body: who, arm: arm))
+        mine[k] = (couple.who[who].arm[arm].link[limb], (body: who, arm: arm))
+        inc k
+      mine[k] = (couple.who[who].arm[arm].girdle, (body: who, arm: arm))
+      inc k
   # One loop for each axis of data: own link, contact, dancer, arm.
   # Split would hide its shape.
+  var seen: seq[engine.Touch]  # One buffer for every body, grown to largest room asked.
   for (me, hand) in mine:
     # Room for every contact body has: asked with room for eight, forearm
     # touching nine things had its deepest dropped unseen, and two forearms
     # stood 22 mm through each other with nothing said.
-    var seen = newSeq[engine.Touch](max(1, int(engine.touchRoom(me))))
-    let touch_count = engine.touches(me, addr seen[0], cint(seen.len))
+    let room = max(1, int(engine.touchRoom(me)))
+    if seen.len < room: seen.setLen(room)
+    let touch_count = engine.touches(me, addr seen[0], cint(room))
     for touch_index in 0..<touch_count:
       let other = (if engine.bodyOf(seen[touch_index].shape_id_a) == me:
                      engine.bodyOf(seen[touch_index].shape_id_b)
