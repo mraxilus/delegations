@@ -121,8 +121,7 @@ proc runQueue*(
 
 #[ Every Recording ]#
 
-#  Keep mutable and global: report's readings are listed once, by render, before threads start.
-var
+var  #  Keep mutable and global: render lists report's readings once, before threads start.
   READ_SWEEPS: seq[SweepAsk]  ## List sweeps report lacks, plain values each worker copies.
   READ_RUNGS: seq[RungAsk]  ## List rungs report lacks; their jobs come first.
 

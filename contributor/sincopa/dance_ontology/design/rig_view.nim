@@ -353,9 +353,10 @@ proc framingEntry(recording: JsObject): Framing =
         let coordinate = row[k*3+axis].toFloat
         lower[axis] = min(lower[axis], coordinate)
         upper[axis] = max(upper[axis], coordinate)
-  ## Fit frame to capsules, not to floor.
-  ##   Rig is trunk upward and has no legs, so forcing floor into frame spends half of it on gap
-  ##     where legs would be; grid is still drawn at nought and comes into view on zooming out.
+
+  # Fit frame to capsules, not to floor.
+  #   Rig is trunk upward and has no legs, so forcing floor into frame spends half of it on gap
+  #     where legs would be; grid is still drawn at nought and comes into view on zooming out.
   for axis in 0..2:
     result.middle[axis] = (lower[axis] + upper[axis]) / 2.0
   result.reach =

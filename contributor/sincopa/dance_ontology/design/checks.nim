@@ -161,7 +161,7 @@ proc checkFrame*() =
   # to its spot wrong way round still puts it in right place, but leaves stretch running
   # through it, and tiling above cannot see that, since it asks nothing of where hands are.
   const written = fromRadians(arcsin(0.05 * sqrt(2.0) / BODY_RADIUS))
-    ## Compute furthest one decimal of markup moves end of stretch round rim, in degrees.
+    #  Compute furthest one decimal of markup moves end of stretch round rim, in degrees.
   var
     rims_settled = 0
     clear_least = Degrees(Inf)
@@ -932,9 +932,9 @@ proc checkSingleTurns*(built: Parts) =
   #     that route within `written`.  Daylight and crest are places, which one decimal moves
   #     no further than that, so they are read off drawn line itself.
   const
-    crest_seen = 0.1  ## Set least offset counted as shape rather than as noise.
-    crest_in_floor = 0.25  ## Set how far in from either hand crest has to stand.
-    written = 0.05 * sqrt(2.0)  ## Compute furthest one decimal of markup moves drawn point.
+    crest_seen = 0.1  #  Set least offset counted as shape rather than as noise.
+    crest_in_floor = 0.25  #  Set how far in from either hand crest has to stand.
+    written = 0.05 * sqrt(2.0)  #  Compute furthest one decimal of markup moves drawn point.
   var
     turns: array[4, int]
     bought = 0.0
@@ -1307,9 +1307,9 @@ proc checkHandTurns*(built: Parts) =
   # into short stub and swan is built again rather than one opening into
   # other.  Architect danced it and called that out, 2026-09-08.
   const
-    holds_its_bend = 1.2'turns  ## Set wind by which straight one must still
-                         ##   carry most of its swing.
-    most_of_it = 0.5  ## Set what most of it is, as share.
+    holds_its_bend = 1.2'turns  #  Set wind by which straight one must still
+                               #    carry most of its swing.
+    most_of_it = 0.5  #  Set what most of it is, as share.
   # This chain's swans stand Face-to-back, where arm over at first crossing runs straight
   # (Architect, 2026-10-06, issue #375).
   doAssert windShare(holds_its_bend, overArm(holds_its_bend), true) > most_of_it,
@@ -1642,7 +1642,7 @@ proc checkHandTurns*(built: Parts) =
           along += run
         result.add here
 
-  const written = 0.15  ## Allow slack markup's own one decimal leaves in sum.
+  const written = 0.15  #  Allow slack markup's own one decimal leaves in sum.
   var gaps = 0
   # One loop for each axis of data: manner, edge of chain, frame, arm, end, mark, piece.
   # Split would hide its shape.

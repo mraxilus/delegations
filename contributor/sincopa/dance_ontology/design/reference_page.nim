@@ -439,7 +439,7 @@ func pageBody(parts: Parts): string =
 
 
   # `D`. Dual chain: same hold, follow starting away.
-  let  # Name facings of paired hold, this section's hold.
+  let  #  Name facings of paired hold, this section's hold.
     paired_rest = facingRest(PAIRED).name
     paired_whole = facingAt(PAIRED, 1'turns).get.name
     paired_half = facingAt(PAIRED, 0.5'turns).get.name
@@ -598,12 +598,13 @@ func pageBody(parts: Parts): string =
       body.add card(&"G{g_count:02}", said, "one edge at a time", steps, asks = asks_g)
   body.add "</div></section>"
 
+  # Style page: light step each switching cell shows, and colour each ruling.
+  #  Hold rules that show one step of switching cell and light its button.
+  #    Written out per step rather than by script: page is markup browser
+  #      draws with nothing running, and it stays that way.
+  #    Count follows longest walk on page, so cell of six steps cannot
+  #      quietly lose its last one.
   const switching = block:
-    ## Hold rules that show one step of switching cell and light its button.
-    ##   Written out per step rather than by script: page is markup browser
-    ##     draws with nothing running, and it stays that way.
-    ##   Count follows longest walk on page, so cell of six steps cannot
-    ##     quietly lose its last one.
     var css = ""
     for i in 1..max(QUARTERS_ROUND, CHAIN.len - 1):
       css.add &"  .steps input:nth-of-type({i}):checked ~ .frames > " &
