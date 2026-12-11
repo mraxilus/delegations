@@ -228,7 +228,8 @@ func jobs*(): seq[Job] =
 
 func toLinks(cut: Cut): seq[Link] =
   ## Join hands sweep `cut` holds: lead's arm to follow's, one link for each pair it names.
-  ##   Reached by `design/floors` through `{.all.}`, which plans same sweeps.
+  ##   Reached by `design/floors`, which plans same sweeps, and `tests/suites/test_asks` through
+  ##     `{.all.}`.
   for (lead_arm, follow_arm) in cut.arms:
     result.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
 

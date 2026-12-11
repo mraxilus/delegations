@@ -8,7 +8,7 @@ import std/[algorithm, json, jsonutils, math, options, sequtils, sets, strformat
 
 import ../../design/[asks, modelled, parts, rig_page, twins, watch]
 from ../../design/rig as recording import KEPT_RIG, rigStamp
-from ../../design/rig {.all.} import LUT_WORD_BY_BAND, PLACE, SHOWN
+from ../../design/rig {.all.} import LUT_WORD_BY_BAND, PLACE, SHOWN, toLinks
 import ../../simulation/[body, hold, limb, read, rig, vector, words]
 from ../../simulation/plan {.all.} import away, isMirrorSame, STRIDE
 from ../../simulation/readings import KEPT_READINGS, Readings
@@ -660,7 +660,7 @@ suite "Internal: Simulation against Reference":
         turns_asked = float(ask.turns)  # Recording reads plain float.
       check ask.turns > 0'turns
       for i, cut in SHOWN:
-        let links = cut.arms.mapIt(Link(ends: [(Body.One, it[0]), (Body.Two, it[1])]))
+        let links = cut.toLinks
         if cut.band != Band.Crown or links != ask.links: continue
         let sweep = sweeps[i]
         check sweep["hold"].getStr == cut.name and
