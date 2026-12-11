@@ -308,7 +308,7 @@ suite "Internal: The vocabulary":
 
 
   test "a move with another word says so, and one without does not":
-    check HELPER_SYNONYMS[Helper.Drop].len > 0
+    check LUT_SYNONYM_BY_HELPER[Helper.Drop].len > 0
     check Helper.Drop.manner.contains("flick")  # vocabulary: drop led with momentum
-    check HELPER_SYNONYMS[Helper.Collect].len == 0
+    check LUT_SYNONYM_BY_HELPER[Helper.Collect].len == 0
     check Helper.Collect.manner == "collect"

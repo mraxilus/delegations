@@ -175,7 +175,7 @@ func parallelSite*(side: Side, twist: HalfTurns): Site =
 
 #[ Facings ]#
 
-const SIDES: array[Seen, string] = ["Face", "Starboard", "Back", "Port"]
+const LUT_SIDE_BY_SEEN: array[Seen, string] = ["Face", "Starboard", "Back", "Port"]
   ## Hold glossary's word for side dancer turns to other, by where they see other.
   ##   Port and starboard name sides of body, so facing never reads as hold,
   ##     such as `Right-to-left`.
@@ -189,7 +189,8 @@ func sides*(facing: Facing): array[Dancer, Seen] =
 func name*(facing: Facing): string =
   ## Spell facing as glossary does: Lead's side capitalised, then Follow's.
   let seen = sides(facing)
-  SIDES[seen[Dancer.Lead]] & "-to-" & SIDES[seen[Dancer.Follow]].toLowerAscii
+  LUT_SIDE_BY_SEEN[seen[Dancer.Lead]] & "-to-" &
+      LUT_SIDE_BY_SEEN[seen[Dancer.Follow]].toLowerAscii
 
 
 func facing*(seen: array[Dancer, Seen]): Facing =
@@ -538,7 +539,8 @@ func turnsOffered*(state: FrameState): seq[Offer] =
 
 #[ Naming ]#
 
-const COUNT_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+const LUT_WORD_BY_COUNT: array[1..9, string] =
+  ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
   ## Spell each count of whole turns up to nine; larger counts read as digits.
 
 
@@ -555,7 +557,8 @@ func nameSize*(amount: HalfTurns): string =
     return if half.len > 0: "half a turn" else: "no turn"
   if whole == 1 and half.len == 0:
     return "one turn"
-  let count = if whole <= uint(COUNT_WORDS.len): COUNT_WORDS[int(whole) - 1] else: $whole
+  let count =
+    if whole <= uint(LUT_WORD_BY_COUNT.high): LUT_WORD_BY_COUNT[int(whole)] else: $whole
   count & half & " turns"
 
 

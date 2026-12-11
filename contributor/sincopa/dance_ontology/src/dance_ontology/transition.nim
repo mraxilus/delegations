@@ -59,7 +59,7 @@ type
     to*: Frame  ## Hold frame couple arrives in.
 
 
-const HELPER_SYNONYMS*: array[Helper, string] = [
+const LUT_SYNONYM_BY_HELPER*: array[Helper, string] = [
   Helper.Collect: "",
   Helper.Drop: "flick when led with momentum",
 ]  ## Give workbook's other word for move, where it has one.
@@ -74,10 +74,10 @@ func name*(compound: Compound): string = ($compound).toLowerAscii
 
 func manner*(helper: Helper): string =
   ## Name move together with workbook's other word for it.
-  if HELPER_SYNONYMS[helper].len == 0:
+  if LUT_SYNONYM_BY_HELPER[helper].len == 0:
     helper.name
   else:
-    helper.name & ", or " & HELPER_SYNONYMS[helper]
+    helper.name & ", or " & LUT_SYNONYM_BY_HELPER[helper]
 
 
 func inverse*(helper: Helper): Helper =

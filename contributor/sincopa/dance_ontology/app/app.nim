@@ -607,7 +607,7 @@ func renderGallery(narrowing: Filter): string =
 #[ Matrix View ]#
 
 const
-  HELPER_GLYPHS: array[Helper, string] = [
+  LUT_GLYPH_BY_HELPER: array[Helper, string] = [
     Helper.Collect: "&uarr;",
     Helper.Drop: "&darr;",
   ]  ## Draw move pointing way every other drawing points it.
@@ -616,7 +616,7 @@ const
     ##     collect, since collect builds frame up, and down for drop.
     ##   Matrix cell that said `c` and `d` made reader learn same fact
     ##     second way.
-  COMPOUND_GLYPHS: array[Compound, string] = [
+  LUT_GLYPH_BY_COMPOUND: array[Compound, string] = [
     Compound.Place: "&#8644;",
     Compound.Cut: "&times;",
   ]  ## Draw compound move as what it does: place hands hand across, cut
@@ -647,13 +647,13 @@ func renderMarks(): string {.compileTime.} =
     items.add tag(
       "span",
       "class=\"swatch\"",
-      renderMark("one", DIM, HELPER_GLYPHS[helper]) & helper.name,
+      renderMark("one", DIM, LUT_GLYPH_BY_HELPER[helper]) & helper.name,
     )
   for named in Compound:
     items.add tag(
       "span",
       "class=\"swatch\"",
-      renderMark("two", DIM, COMPOUND_GLYPHS[named]) &
+      renderMark("two", DIM, LUT_GLYPH_BY_COMPOUND[named]) &
       named.name & ", two moves",
     )
   tag("div", "class=\"legend\"", items)
@@ -753,14 +753,14 @@ func renderMatrix(): string {.compileTime.} =
           "one" & edge,
           colourArm(move.side),
           phrase(source, move),
-          tag("span", "class=\"tile one\"", HELPER_GLYPHS[move.helper]),
+          tag("span", "class=\"tile one\"", LUT_GLYPH_BY_HELPER[move.helper]),
         )
       elif named.isSome:
         row.add matrixCell(
           "two" & edge,
           colourArm(sideCompound(source, target).get),
           phraseCompound(source, target),
-          tag("span", "class=\"tile two\"", COMPOUND_GLYPHS[named.get]),
+          tag("span", "class=\"tile two\"", LUT_GLYPH_BY_COMPOUND[named.get]),
         )
       else:
         let far = route(source, target).len
