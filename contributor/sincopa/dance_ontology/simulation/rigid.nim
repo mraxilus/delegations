@@ -1052,7 +1052,7 @@ const  #  Set forces that carry hands to their band, and torques that hold swing
     ##     this is force dancer does not have: uncapped, hand twenty centimetres under its rise
     ##     pulled with eighty newtons, through joined hands, on partner's shoulder.
     ##   Assumed.
-  DRAW = [40.0, 40.0, 10.0]  ## Set, per band, newtons per metre hands are drawn toward
+  DRAW: array[Band, float] = [40.0, 40.0, 10.0]  ## Set, per band, newtons per metre hands are drawn toward
     ##   where couple mean to carry them: forty held low or high, and ten held above,
     ##   ratio assumed.
     ##   Weak on purpose: this is preference couple have, not constraint.
@@ -1269,7 +1269,7 @@ proc carry(couple: Couple) =
         # Drawn toward mid only as they rise, as lift is: face to face nothing
         # is asked.  Drawn at rest, over crown follow's hand was pulled to follow's own
         # axis before any turn, and follow's wrist sat at its cone from first moment.
-        pull = (if is_crown and not is_leaving: 1.0 else: risen) * DRAW[ord(couple.band)]
+        pull = (if is_crown and not is_leaving: 1.0 else: risen) * DRAW[couple.band]
         wanted: Vector = ((middle.x - tip.x) * pull - drift.x * FALL,
                        (middle.y - tip.y) * pull - drift.y * FALL, lift)
         want = norm(wanted)
