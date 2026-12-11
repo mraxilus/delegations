@@ -665,9 +665,9 @@ suite "Internal: Two dancers in rigid body engine":
           if shape.who != who or shape.arm != arm: continue
           let (a, z) = couple.ends(shape)
           if shape.mark in {Mark.Upper, Mark.Fore}: run.add (a, z, shape.radius)
-          elif shape.mark == Mark.Palm: hand.add (a, z, shape.radius)
+          elif shape.hand.isSome: hand.add (a, z, shape.radius)
+          if shape.hand == some(PartHand(PartArm.HandMiddle)): run.add (a, z, shape.radius)
         check hand.len == 3
-        if hand.len == 3: run.add hand[1]
         check run.len == 3
         for i in 0 ..< run.len - 1:
           check Metres(distance(run[i].z, run[i+1].a)) <
@@ -1413,23 +1413,27 @@ suite "Internal: Every still stands at ease":
     check is_holding
     for who in Body:
       for arm in Arm:
-        var hand: seq[tuple[a, z: Vector]]
+        var
+          hand: array[PartHand, tuple[a, z: Vector]]
+          found: set[PartArm]
         for shape in couple.shapes:
-          if shape.mark == Mark.Palm and shape.who == who and shape.arm == arm:
-            hand.add couple.ends(shape)
+          if shape.hand.isSome and shape.who == who and shape.arm == arm:
+            hand[shape.hand.get] = couple.ends(shape)
+            found.incl shape.hand.get
             # Engine's own capsule, and not only couple's record of what it was given.
             let held = engine.capsuleOf(shape.id)
             check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
             check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
-        check hand.len == 3
-        if hand.len != 3: continue
+        check found == {PartArm.HandThumb..PartArm.HandLittle}
+        if found != {PartArm.HandThumb..PartArm.HandLittle}: continue
         let
           pose = couple.armPoseNow(who, arm)
           along = unit(pose.join - pose.wrist).get
-          across = unit(hand[2].a - hand[0].a).get
+          across = unit(hand[PartArm.HandLittle].a - hand[PartArm.HandThumb].a).get
           palm = cross(across, along) * -side(arm)
-          finger = unit(hand[1].z - hand[1].a).get
-          tip = hand[1].z + finger * (handThick(HUMAN) / 2.0)
+          middle = hand[PartArm.HandMiddle]
+          finger = unit(middle.z - middle.a).get
+          tip = middle.z + finger * (handThick(HUMAN) / 2.0)
           curl = Radians(arccos(clamp(dot(finger, along), -1.0, 1.0)))
         echo &"    {who} {arm}: fingertip {distance(pose.wrist, tip) * 1000:.0f} mm from wrist, " &
             &"{float(toDegrees(curl)):.1f} degrees off hand's line"

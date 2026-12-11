@@ -17,7 +17,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[math, options, random, sequtils, strformat, unittest]
+import std/[algorithm, math, options, random, sequtils, strformat, unittest]
 
 import ../simulation/[body, hold, limb, plan {.all.}, rig, rigid, vector, walk]
 from ../simulation/engine import nil
@@ -309,10 +309,12 @@ suite "Internal: Planner and engine are one rig":
           toward = hand.fingers * cos(HUMAN.curled) + palm * sin(HUMAN.curled)
         check distance(finger, toward) < 1e-9
         let palms = couple.shapes.filterIt(it.mark == Mark.Palm and it.who == who and it.arm == arm)
-        check palms.len == 3
-        # Engine holds hand's capsules in `PartHand`'s order, as `rigid.buildLimb` hangs them.
-        for (part, shape) in zip(toSeq(PartHand), palms):
-          let ends = couple.ends(shape)
+        check palms.mapIt(PartArm(it.hand.get)).sorted ==
+            toSeq(PartArm.HandThumb..PartArm.HandLittle)
+        for shape in palms:
+          let
+            part = shape.hand.get
+            ends = couple.ends(shape)
           worst = max(worst, distance(ends.a, hand.capsules[part].a))
           worst = max(worst, distance(ends.z, hand.capsules[part].z))
       couple.free()
@@ -345,10 +347,10 @@ suite "Internal: Planner and engine are one rig":
           palms = couple.shapes.filterIt(
             it.mark == Mark.Palm and it.who == hand.body and it.arm == hand.arm
           )
-        check palms.len == 3
-        # Engine holds hand's capsules in `PartHand`'s order, as `rigid.buildLimb` hangs them.
-        for (part, shape) in zip(toSeq(PartHand), palms):
-          let held = engine.capsuleOf(shape.id)
+        check palms.mapIt(PartArm(it.hand.get)).sorted ==
+            toSeq(PartArm.HandThumb..PartArm.HandLittle)
+        for shape in palms:
+          let (held, part) = (engine.capsuleOf(shape.id), shape.hand.get)
           check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
           check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
           worst = max(worst, float(abs(Metres(float(held.center2.z)) + shape.radius - long)))

@@ -183,6 +183,7 @@ type
     who*: Body  ## Name whose it is.
     arm*: Arm  ## Name which arm, where `mark` is not `Trunk`.
     mark*: Mark
+    hand*: Option[PartHand]  ## Name which capsule of hand, where `mark` is `Palm`; none elsewhere.
     a*, z*: engine.Vector  ## Locate its segment's two ends, in that body's own terms.
     radius*: Metres  ## Measure radius round segment.
 
@@ -479,6 +480,7 @@ proc capsule(
   capsule_radius: Metres;
   density: float;
   group: cint;
+  hand = none(PartHand);
 ) =
   ## Hang one capsule on body, with its own group so arm's own links pass.
   ##   Kept on couple as well as handed to engine: page draws this list, so shape
@@ -507,6 +509,7 @@ proc capsule(
     who: who,
     arm: arm,
     mark: mark,
+    hand: hand,
     a: a,
     z: z,
     radius: capsule_radius,
@@ -662,7 +665,7 @@ proc buildLimb(
   body_definition.should_sleep = false
   result = engine.createBody(couple.world, addr body_definition)
   if mark == Mark.Palm:
-    for (a, z, radius) in handCapsules(couple.rig, couple.rig.hand):
+    for part, (a, z, radius) in handCapsules(couple.rig, couple.rig.hand):
       capsule(
         couple,
         result,
@@ -674,6 +677,7 @@ proc buildLimb(
         radius,
         DENSITY,
         group,
+        hand = some(part),
       )
     return
   let limb_radius = couple.rig.limb
@@ -909,17 +913,14 @@ proc curl(couple: var Couple, who: Body, arm: Arm) =
 proc relax(couple: var Couple, who: Body, arm: Arm) =
   ## Reshape one free hand to hang relaxed, its fingers curled toward its palm
   ##   (`relaxedCapsules`).
-  ##   Shapes hold hand's capsules in `PartHand`'s order, as `buildLimb` hangs them.
   let curled = relaxedCapsules(couple.rig, side(arm))
-  var part = PartHand.low
   for shape in couple.shapes.mitems:
-    if shape.mark != Mark.Palm or shape.who != who or shape.arm != arm: continue
+    if shape.hand.isNone or shape.who != who or shape.arm != arm: continue
+    let part = shape.hand.get
     shape.a = engine.initVector(curled[part].a.x, curled[part].a.y, curled[part].a.z)
     shape.z = engine.initVector(curled[part].z.x, curled[part].z.y, curled[part].z.z)
     var capsule = engine.Capsule(center1: shape.a, center2: shape.z, radius: asEngine(shape.radius))
     engine.reshape(shape.id, addr capsule)
-    if part == PartHand.high: return
-    inc part
 
 proc setTie(couple: var Couple, i: int) =
   ## Set connection `i`'s tie at its hands' depths, with freedom their grip gives.

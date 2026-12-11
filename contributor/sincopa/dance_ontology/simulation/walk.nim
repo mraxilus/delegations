@@ -423,14 +423,10 @@ proc toMoment(couple: Couple, at: Turns): tuple[moment: Moment, why: Stop,
     result.moment.arms.add pose.arms
     var hands: array[2, array[PartHand, Capsule]]
     for k, hand in couple.links[i].ends:
-      # Shapes hold hand's capsules in `PartHand`'s order, as `rigid.buildLimb` hangs them.
-      var part = PartHand.low
       for shape in couple.shapes:
-        if shape.mark != Mark.Palm or shape.who != hand.body or shape.arm != hand.arm: continue
+        if shape.hand.isNone or shape.who != hand.body or shape.arm != hand.arm: continue
         let ends = couple.ends(shape)
-        hands[k][part] = (ends.a, ends.z, shape.radius)
-        if part == PartHand.high: break
-        inc part
+        hands[k][shape.hand.get] = (ends.a, ends.z, shape.radius)
     result.moment.hands.add hands
     result.moment.room = min(result.moment.room, roomAt(couple, pose, i))
     if result.why == Stop.None:
