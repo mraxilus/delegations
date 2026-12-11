@@ -1879,16 +1879,19 @@ proc standAt*(
         engine.setSpin(body, still)
         engine.setDrift(body, still)
 
+proc stepOnce(couple: var Couple) =
+  ## Run engine one step, carrying hands toward their band unless plan steers joints (`steer`).
+  if not couple.is_steered:
+    carry(couple)
+  holdSwing(couple)
+  if not couple.is_steered:
+    elbowDown(couple)
+    easeOff(couple)
+  engine.step(couple.world, cfloat(1.0 / HERTZ), SUBSTEPS)
+
 proc advance*(couple: var Couple, steps: int) =
   ## Run engine on, carrying hands toward their band all through.
-  for _ in 1..steps:
-    if not couple.is_steered:
-      carry(couple)
-    holdSwing(couple)
-    if not couple.is_steered:
-      elbowDown(couple)
-      easeOff(couple)
-    engine.step(couple.world, cfloat(1.0 / HERTZ), SUBSTEPS)
+  for _ in 1..steps: stepOnce(couple)
 
 proc settle*(couple: var Couple) =
   ## Let first pose come to rest before anything is read off it, and read where
@@ -1909,13 +1912,7 @@ proc turn*(couple: var Couple, who: Body, by: Turns, steps: int) =
   let rate = float(toRadians(by)) * HERTZ / float(steps)  # Radians per second, as engine spins.
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, rate)))
   for _ in 1..steps:
-    if not couple.is_steered:
-      carry(couple)
-    holdSwing(couple)
-    if not couple.is_steered:
-      elbowDown(couple)
-      easeOff(couple)
-    engine.step(couple.world, cfloat(1.0 / HERTZ), SUBSTEPS)
+    stepOnce(couple)
     couple.stance = turned(couple.stance, who, by / float(steps))
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, 0.0)))
 
