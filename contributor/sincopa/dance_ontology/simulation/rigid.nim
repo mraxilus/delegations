@@ -168,6 +168,15 @@ type
 
   PartHand* = range[PartArm.HandThumb..PartArm.HandLittle]  ## Define hand's three capsules.
 
+  FreedomArm* {.pure.} = enum
+    ## Define each freedom plan turns one arm by, shoulder outward, in plan's order (`indexArm`).
+    ##   Shoulder and wrist are each one turn vector: axis scaled by angle (`turnAbout`).
+    CollarFore,  ## Mark collarbone's swing forward (`Collar.Fore`).
+    CollarUp,  ## Mark collarbone's swing up (`Collar.Up`).
+    ShoulderX, ShoulderY, ShoulderZ,
+    Elbow,  ## Mark elbow's bend.
+    WristX, WristY, WristZ
+
   Shape* = object  ## Define one capsule engine collides, as engine was given it.
     id*: engine.ShapeId
     body*: engine.BodyId
@@ -1649,54 +1658,80 @@ const MATRIX_REST {.used.}: Matrix =  # Used in `plan.nim`.
   ## Hold upper arm's frame at rest in body's terms, columns right, back, down (`restFrame`).
 
 const
-  DEPTHS* = 40
-    ## Locate where plan holds each arm's depth of grip, lead's left first: after waists and arms.
+  APART* = 0  ## Locate where plan holds how far apart dancers' axes stand, along lead's fore.
+  SIDEWAYS* = 1  ## Locate where plan holds follow's place across lead's fore: held nought.
+  WAISTS = 2  ## Locate where plan holds each waist, lead's first (`indexWaist`).
+  ARMS = 4  ## Locate where plan holds each arm's freedoms, lead's left first (`indexArm`).
+  PER_ARM = enumLen(FreedomArm)  ## Count freedoms of one arm.
+  DEPTHS = ARMS + enumLen(Body) * enumLen(Arm) * PER_ARM
+    ## Locate where plan holds each arm's depth of grip, lead's left first: after arms.
+  SIZE* = DEPTHS + enumLen(Body) * enumLen(Arm)
+    ## Count plan's freedoms: apart, sideways, two waists, four arms, and how deep each hand holds.
+  FREEDOMS_SHOULDER* = [FreedomArm.ShoulderX, FreedomArm.ShoulderY, FreedomArm.ShoulderZ]
+    ## List shoulder's turn vector, x first.
+  FREEDOMS_WRIST* = [FreedomArm.WristX, FreedomArm.WristY, FreedomArm.WristZ]
+    ## List wrist's turn vector, x first.
   WRIST_STEER* = 3.0
   ## Scale wrist spring over every other joint's: palm is lightest link, and spring in hertz
   ##   holds it by that, so hand at others' rate trails plan.
 
-func order(who: Body, arm: Arm): int =
+func order(who: Body, arm: Arm): int {.inline.} =
   ## Give arm's place in plan's order: lead's left, lead's right, follow's left, follow's right.
-  ##   Only number of arm: plan lays out its freedoms and depths in this order (`steer`), and
-  ##     its capsules (`plan.toCapsules`).
+  ##   Only number of arm: plan lays out its freedoms and depths in this order (`indexArm`,
+  ##     `indexDepth`), and its capsules (`plan.toCapsules`).
   enumLen(Arm) * ord(who) + ord(arm)
+
+func indexWaist*(who: Body): int {.inline.} = WAISTS + ord(who)
+  ## Locate where plan holds dancer's waist.
+
+func indexArm*(who: Body, arm: Arm, freedom: FreedomArm): int {.inline.} =
+  ## Locate where plan holds one freedom of one arm.
+  ARMS + PER_ARM * order(who, arm) + ord(freedom)
+
+func indexDepth*(who: Body, arm: Arm): int {.inline.} = DEPTHS + order(who, arm)
+  ## Locate where plan holds how deep arm's hand holds.
+
+func turnVector(
+  plan: openArray[float], who: Body, arm: Arm, freedoms: array[3, FreedomArm]
+): array[3, float] {.inline, noinit.} =  # Every element written.
+  ## Read turn vector plan holds for one ball of arm, at `FREEDOMS_SHOULDER` or `FREEDOMS_WRIST`.
+  ##   Emitted C read: static inline in each caller, each element written once, plan not copied.
+  for k, freedom in freedoms: result[k] = plan[indexArm(who, arm, freedom)]
 
 proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
   ## Aim every joint's spring at planned pose: waists, collarbones, shoulders,
   ##   elbows, wrists.
-  ##   Plan is waists then nine per arm, lead's left first.
+  ##   Plan is laid out as `indexWaist` and `indexArm` locate it.
   ##   Plan's depths, after arms, set how deep each hand holds: each tie moves there, and
   ##     each held hand reshapes to its grip (`setTie`).
   couple.is_steered = true
   for who in Body:
-    engine.aimHinge(couple.who[who].waist, asEngine(Radians(plan[2+ord(who)])))
+    engine.aimHinge(couple.who[who].waist, asEngine(Radians(plan[indexWaist(who)])))
     engine.stiffenHinge(couple.who[who].waist, cfloat(hertz))
     for arm in Arm:
       let
-        base = 4 + 9 * order(who, arm)
+        protract = plan[indexArm(who, arm, FreedomArm.CollarFore)]
+        elevate = plan[indexArm(who, arm, FreedomArm.CollarUp)]
         arm_rig = couple.who[who].arm[arm]
-      engine.aimHinge(arm_rig.swing[Collar.Fore], asEngine(Radians(side(arm) * plan[base])))
-      engine.aimHinge(arm_rig.swing[Collar.Up], asEngine(Radians(-side(arm) * plan[base+1])))
+      engine.aimHinge(arm_rig.swing[Collar.Fore], asEngine(Radians(side(arm) * protract)))
+      engine.aimHinge(arm_rig.swing[Collar.Up], asEngine(Radians(-side(arm) * elevate)))
       for k in Collar: engine.stiffenHinge(arm_rig.swing[k], cfloat(hertz))
       let shoulder_turn = times(
         transposed(MATRIX_REST),
-        times(turnAbout([plan[base+2], plan[base+3], plan[base+4]]), MATRIX_REST),
+        times(turnAbout(turnVector(plan, who, arm, FREEDOMS_SHOULDER)), MATRIX_REST),
       )
       engine.aimBall(arm_rig.shoulder, quaternionOfMatrix(shoulder_turn))
       engine.stiffenBall(arm_rig.shoulder, cfloat(hertz))
-      engine.aimHinge(arm_rig.elbow, asEngine(Radians(plan[base+5])))
-      engine.stiffenHinge(arm_rig.elbow, cfloat(hertz))
-      let wrist_turn = quaternionOfMatrix(
-        turnAbout(
-          [plan[base+6], plan[base+7],
-                                                         plan[base+8]],
-        ),
+      engine.aimHinge(
+        arm_rig.elbow, asEngine(Radians(plan[indexArm(who, arm, FreedomArm.Elbow)]))
       )
+      engine.stiffenHinge(arm_rig.elbow, cfloat(hertz))
+      let wrist_turn = quaternionOfMatrix(turnAbout(turnVector(plan, who, arm, FREEDOMS_WRIST)))
       engine.aimBall(arm_rig.wrist, wrist_turn)
       engine.stiffenBall(arm_rig.wrist, cfloat(hertz * WRIST_STEER))
-  if plan.len > DEPTHS + 3:
+  if plan.len >= SIZE:
     for who in Body:
-      for arm in Arm: couple.depth[who][arm] = Metres(plan[DEPTHS+order(who, arm)])
+      for arm in Arm: couple.depth[who][arm] = Metres(plan[indexDepth(who, arm)])
   for i in 0..<couple.links.len: setTie(couple, i)
 
 func turnVector(r: Matrix): array[3, float] =
@@ -1733,7 +1768,7 @@ proc axesInBody(couple: Couple, who: Body, link: engine.BodyId): Matrix =
     result[1][j] = own.y
     result[2][j] = own.z
 
-proc poseVector*(couple: Couple): array[44, float] =
+proc poseVector*(couple: Couple): array[SIZE, float] =
   ## Read couple's pose off engine in planner's own terms (`plan.Plan`): apart, sideways,
   ##   two waists, then each arm's collarbone, shoulder, elbow and wrist.
   ##   Depth each hand holds follows, as last set, and not read off engine.
@@ -1742,13 +1777,12 @@ proc poseVector*(couple: Couple): array[44, float] =
     two = couple.stance[Body.Two].toAxes.origin
   # Lead stands at origin facing along y in every planned turn, so plan's apart and
   # sideways are follow's place in those terms.
-  result[0] = two.y - one.y
-  result[1] = two.x - one.x
+  result[APART] = two.y - one.y
+  result[SIDEWAYS] = two.x - one.x
   for who in Body:
-    result[2+ord(who)] = float(asWorld(engine.angleOf(couple.who[who].waist)))
+    result[indexWaist(who)] = float(asWorld(engine.angleOf(couple.who[who].waist)))
     for arm in Arm:
       let
-        base = 4 + 9 * order(who, arm)
         arm_rig = couple.who[who].arm[arm]
         protract = side(arm) * float(asWorld(engine.angleOf(arm_rig.swing[Collar.Fore])))
         elevate = -side(arm) * float(asWorld(engine.angleOf(arm_rig.swing[Collar.Up])))
@@ -1766,13 +1800,13 @@ proc poseVector*(couple: Couple): array[44, float] =
         wrist_turn = times(transposed(forearm), hand)
         shoulder_vector = turnVector(shoulder_turn)
         wrist_vector = turnVector(wrist_turn)
-      result[base] = protract
-      result[base+1] = elevate
-      for k in 0..2: result[base+2+k] = shoulder_vector[k]
-      result[base+5] = float(asWorld(engine.angleOf(arm_rig.elbow)))
-      for k in 0..2: result[base+6+k] = wrist_vector[k]
+      result[indexArm(who, arm, FreedomArm.CollarFore)] = protract
+      result[indexArm(who, arm, FreedomArm.CollarUp)] = elevate
+      for k, freedom in FREEDOMS_SHOULDER: result[indexArm(who, arm, freedom)] = shoulder_vector[k]
+      result[indexArm(who, arm, FreedomArm.Elbow)] = float(asWorld(engine.angleOf(arm_rig.elbow)))
+      for k, freedom in FREEDOMS_WRIST: result[indexArm(who, arm, freedom)] = wrist_vector[k]
   for who in Body:
-    for arm in Arm: result[DEPTHS+order(who, arm)] = float(couple.depth[who][arm])
+    for arm in Arm: result[indexDepth(who, arm)] = float(couple.depth[who][arm])
 
 type ArmPlacing* = object  ## Define where one arm's five bodies stand, in world.
   root*, shoulder*, elbow*, wrist*: Vector

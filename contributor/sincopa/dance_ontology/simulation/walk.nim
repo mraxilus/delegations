@@ -1073,8 +1073,8 @@ proc follow(
   ## Find whether engine, every joint sprung toward plan and nothing else steering, holds every
   ##   moment of reached path, and stands at its end where `should_stand`; couple as left.
   ##   Turns plan's turner and steps follow toward lead, as plan does.
-  var stance = restStance(rig, Metres(path.plans[0][0]), is_away)
-  stance[Body.Two].centre.x = path.plans[0][1]
+  var stance = restStance(rig, Metres(path.plans[0][APART]), is_away)
+  stance[Body.Two].centre.x = path.plans[0][SIDEWAYS]
   var couple = build(rig, stance, band, links, head, is_away)
   let start = placings(rig, path.plans[0], 0'turns, is_away, path.problem.turner)
   couple.placeBodies(start.chests, start.arms)
@@ -1094,7 +1094,7 @@ proc follow(
       path.problem.turner,
       path.winds[i] - path.winds[i-1],
       Body.Two,
-      (target[1] - now[1], target[0] - now[0], 0.0),
+      (target[SIDEWAYS] - now[SIDEWAYS], target[APART] - now[APART], 0.0),
       BEATS,
       now,
       target,
@@ -1112,15 +1112,15 @@ proc follow(
 proc builtFor*(rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path):
     Couple =
   ## Build couple where plan starts, for its moments to be stood in turn (`standMoment`).
-  var base = restStance(rig, Metres(path.plans[0][0]), is_away)
-  base[Body.Two].centre.x = path.plans[0][1]
+  var base = restStance(rig, Metres(path.plans[0][APART]), is_away)
+  base[Body.Two].centre.x = path.plans[0][SIDEWAYS]
   build(rig, base, band, links, head, is_away)
 
 proc standMoment*(couple: var Couple, path: Path, i: int, is_away: bool) =
   ## Stand every body where plan has it at moment `i`, nothing moving, every joint aimed at
   ##   plan, and let engine find every contact (`STEPS_STAND`).
-  var stance = restStance(couple.rig, Metres(path.plans[i][0]), is_away)
-  stance[Body.Two].centre.x = path.plans[i][1]
+  var stance = restStance(couple.rig, Metres(path.plans[i][APART]), is_away)
+  stance[Body.Two].centre.x = path.plans[i][SIDEWAYS]
   stance = turned(stance, path.problem.turner, path.winds[i])
   let at = placings(couple.rig, path.plans[i], path.winds[i], is_away, path.problem.turner)
   couple.standAt(stance, at.chests, at.arms)
@@ -1293,7 +1293,7 @@ proc plannedStill*(
         if result.is_holding: result.couple.free()
         result.is_holding = true
         result.turns = way
-        result.apart = Metres(couple.poseVector[0])
+        result.apart = Metres(couple.poseVector[APART])
         result.couple = couple
         result.strain = strain
         if not should_seek_ease or strain <= 0.0: return
@@ -1385,7 +1385,7 @@ proc replayedWay(
   if path.plans.len == 0: return
   let at_swan = path.atSwan(swan)
   var couple = builtFor(rig, band, links, is_away, head, path)
-  result = Walk(apart: Metres(path.plans[0][0]), why: Stop.None, which: none(int))
+  result = Walk(apart: Metres(path.plans[0][APART]), why: Stop.None, which: none(int))
   result.path = Path(problem: path.problem, direction: path.direction)
   for i in 0..<path.plans.len:
     couple.standMoment(path, i, is_away)

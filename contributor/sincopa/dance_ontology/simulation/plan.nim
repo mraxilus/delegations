@@ -21,23 +21,21 @@ import ./[body, hold, rig, vector]
 from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`,
   abs, cos, isAtLeast, max, Metres, min, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 from ./shoulder import outside
-from ./rigid {.all.} import ArmPlacing, ELBOW_END, ELBOWS_APART, faceCapsule, GIRDLE_RADIUS,
-  DEPTHS, handCapsules, Matrix, MATRIX_REST, ON_UPPER, order, PartArm, PartHand, relaxedCapsules,
-  times, transposed, trunkCapsules, turnAbout, twistEnds
+from ./rigid {.all.} import APART, ArmPlacing, ARMS, DEPTHS, ELBOW_END, ELBOWS_APART, faceCapsule,
+  FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules, indexArm,
+  indexDepth, indexWaist, Matrix, MATRIX_REST, ON_UPPER, order, PartArm, PartHand,
+  relaxedCapsules, SIDEWAYS, SIZE, times, transposed, trunkCapsules, turnAbout, turnVector,
+  twistEnds
 
 
 const
-  PER_ARM* = 9
-    ## Count freedoms of one arm: two of collarbone, three of shoulder, elbow, three of wrist.
-  SIZE* = 4 + 4 * PER_ARM + 4
-    ## Count freedoms: apart, sideways (held nought), two waists, four arms, and how deep each arm's
-    ##   hand holds (`rigid.DEPTHS`).
   PER_ARM_CAPSULES = enumLen(PartArm)  ## Count capsules of one arm, shoulder outward.
   ARM_CAPSULES = enumLen(Body) * enumLen(Arm) * PER_ARM_CAPSULES
     ## Count capsules of four arms, after trunks.
 
 type
-  Plan* = array[SIZE, float]  ## Define one pose of couple, as planner holds it.
+  Plan* = array[SIZE, float]
+    ## Define one pose of couple, as planner holds it: laid out as `rigid.indexArm` locates it.
 
   Capsule* = tuple[a, z: Vector, radius: Metres]
 
@@ -131,16 +129,14 @@ func aboutRight(angle: float): Matrix =
 
 func shoulderTurn*(plan: Plan, who: Body, arm: Arm): Matrix =
   ## Get upper arm's turn from rest in frame of its girdle: what engine's ball reads.
-  let base = 4 + PER_ARM * order(who, arm)
   times(
     transposed(MATRIX_REST),
-    times(turnAbout([plan[base+2], plan[base+3], plan[base+4]]), MATRIX_REST),
+    times(turnAbout(turnVector(plan, who, arm, FREEDOMS_SHOULDER)), MATRIX_REST),
   )
 
 func wristTurn*(plan: Plan, who: Body, arm: Arm): Matrix =
   ## Get hand's turn in frame of its forearm: what engine's wrist reads.
-  let base = 4 + PER_ARM * order(who, arm)
-  turnAbout([plan[base+6], plan[base+7], plan[base+8]])
+  turnAbout(turnVector(plan, who, arm, FREEDOMS_WRIST))
 
 func twistBall(turn: Matrix): Radians =
   ## Read engine's twist of ball's turn about its own z (`b3GetTwistAngle`).
@@ -173,8 +169,9 @@ func facingChest*(plan: Plan, who: Body, wind: Turns, is_away: bool, turner = Bo
   ##   Wind is added second, in one order for both: swan's planned still holds or not on
   ##     last bit of this sum.  Added last, D01 and D07 stood no pose.
   let turned = (if who == turner: toRadians(wind) else: Radians(0.0))
-  if who == Body.One: Radians(PI / 2.0) + turned + Radians(plan[2])
-  else: Radians(-PI / 2.0) + turned + Radians(if is_away: PI else: 0.0) + Radians(plan[3])
+  let waist = Radians(plan[indexWaist(who)])
+  if who == Body.One: Radians(PI / 2.0) + turned + waist
+  else: Radians(-PI / 2.0) + turned + Radians(if is_away: PI else: 0.0) + waist
 
 type Frame = tuple[origin, right, fore: Vector]
   ## Define where one body stands, and its right and fore.
@@ -183,7 +180,7 @@ func frameChest(plan: Plan, who: Body, wind: Turns, is_away: bool, turner: Body)
   ## Find where body stands at this plan and wind, and which way its right and fore point.
   let
     facing = facingChest(plan, who, wind, is_away, turner)
-    origin: Vector = (if who == Body.One: (0.0, 0.0, 0.0) else: (plan[1], plan[0], 0.0))
+    origin: Vector = (if who == Body.One: (0.0, 0.0, 0.0) else: (plan[SIDEWAYS], plan[APART], 0.0))
     right: Vector = (sin(facing), -cos(facing), 0.0)
     fore: Vector = (cos(facing), sin(facing), 0.0)
   (origin, right, fore)
@@ -214,29 +211,31 @@ func placeArm(
   ##     arm, forearm or hand on, or from none where body alone moved.  Each is reckoned by same
   ##     steps from same freedoms, so arm is same to last bit; every point is carried into world
   ##     again.
-  ##   Hand holds as deep as plan's depth says (`DEPTHS`), and its capsules reach as far as
+  ##   Hand holds as deep as plan's depth says (`indexDepth`), and its capsules reach as far as
   ##     that depth lets (`rig.handLong`).
   let
     neck = halfBreadth(rig, Part.Neck)
-    base = 4 + PER_ARM * order(who, arm)
     handedness = side(arm)
     root: Vector = (float(handedness * neck), 0.0, float(rig.top[Part.Torso]))
   result = held
   if isReckoned(first, LinkArm.Girdle):
-    let reach: Vector = (
-      float(handedness * (rig.shoulder_out - neck)),
-      0.0,
-      float(rig.shoulder_up - rig.top[Part.Torso]),
-    )
+    let
+      reach: Vector = (
+        float(handedness * (rig.shoulder_out - neck)),
+        0.0,
+        float(rig.shoulder_up - rig.top[Part.Torso]),
+      )
+      protract = plan[indexArm(who, arm, FreedomArm.CollarFore)]
+      elevate = plan[indexArm(who, arm, FreedomArm.CollarUp)]
     result.turns[LinkArm.Girdle] =
-      times(aboutUp(handedness * plan[base]), aboutFore(-handedness * plan[base+1]))
+      times(aboutUp(handedness * protract), aboutFore(-handedness * elevate))
     result.joints.shoulder = root + apply(result.turns[LinkArm.Girdle], reach)
-    result.protract = Radians(plan[base])
-    result.elevate = Radians(plan[base+1])
+    result.protract = Radians(protract)
+    result.elevate = Radians(elevate)
   if isReckoned(first, LinkArm.Upper):
     result.turns[LinkArm.Upper] = times(
       result.turns[LinkArm.Girdle],
-      times(turnAbout([plan[base+2], plan[base+3], plan[base+4]]), MATRIX_REST),
+      times(turnAbout(turnVector(plan, who, arm, FREEDOMS_SHOULDER)), MATRIX_REST),
     )
     result.joints.elbow =
         result.joints.shoulder + column(result.turns[LinkArm.Upper], 2) * rig.upper
@@ -246,9 +245,10 @@ func placeArm(
     let along = column(result.turns[LinkArm.Upper], 2)
     result.outside = outside(if handedness < 0.0: mirrored(along) else: along).angle
   if isReckoned(first, LinkArm.Fore):
-    result.turns[LinkArm.Fore] = times(result.turns[LinkArm.Upper], aboutRight(plan[base+5]))
+    let bend = plan[indexArm(who, arm, FreedomArm.Elbow)]
+    result.turns[LinkArm.Fore] = times(result.turns[LinkArm.Upper], aboutRight(bend))
     result.joints.wrist = result.joints.elbow + column(result.turns[LinkArm.Fore], 2) * rig.fore
-    result.bend = Radians(plan[base+5])
+    result.bend = Radians(bend)
   if isReckoned(first, LinkArm.Hand):
     result.turns[LinkArm.Hand] = times(result.turns[LinkArm.Fore], wristTurn(plan, who, arm))
     result.cone = Radians(arccos(clamp(
@@ -260,7 +260,7 @@ func placeArm(
     (shoulder, elbow, wrist) = (result.joints.shoulder, result.joints.elbow, result.joints.wrist)
     (upper, forearm, hand) =
       (result.turns[LinkArm.Upper], result.turns[LinkArm.Fore], result.turns[LinkArm.Hand])
-    depth = Metres(plan[DEPTHS+order(who, arm)])
+    depth = Metres(plan[indexDepth(who, arm)])
     join = wrist + column(hand, 2) * depth
     direction = column(upper, 2)
   result.shoulder = frame.world(shoulder)
@@ -399,13 +399,13 @@ func eases(rig: Rig, placed: Placed): array[Body, array[Arm, array[6, float]]] =
   for who in Body:
     for arm in Arm: result[who][arm] = easesArm(rig, placed.arms[who][arm], arm)
 
-func waists(rig: Rig, plan: Plan): array[2, float] =
+func waists(rig: Rig, plan: Plan): array[Body, float] =
   ## Measure each waist's squared way into its ease.
-  for k in 0..1:
-    result[k] = ease(Radians(plan[2+k]), rig.waist.lower, rig.waist.upper, rig.waist.ease_lower,
-                     rig.waist.ease_upper)
+  for who in Body:
+    result[who] = ease(Radians(plan[indexWaist(who)]), rig.waist.lower, rig.waist.upper,
+                       rig.waist.ease_lower, rig.waist.ease_upper)
 
-func comfort(eases: array[Body, array[Arm, array[6, float]]], waists: array[2, float]): float =
+func comfort(eases: array[Body, array[Arm, array[6, float]]], waists: array[Body, float]): float =
   ## Add every joint's ease, arm by arm, then waists.
   for terms_arms in eases:
     for terms in terms_arms:
@@ -573,25 +573,22 @@ func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   ##   Held hand holds anywhere from palm to fingertips.  Free hand holds nothing, its depth
   ##     whole hand, and hangs relaxed, as engine builds it (`rigid.build`).
   let near = float(touching(rig) + Metres(0.10))
-  result[0] = (near, near + 1.0)
-  result[1] = (0.0, 0.0)
-  result[2] = (float(rig.waist.lower), float(rig.waist.upper))
-  result[3] = (float(rig.waist.lower), float(rig.waist.upper))
+  result[APART] = (near, near + 1.0)
+  result[SIDEWAYS] = (0.0, 0.0)
+  for who in Body: result[indexWaist(who)] = (float(rig.waist.lower), float(rig.waist.upper))
   for who in Body:
     for arm in Arm:
-      let
-        base = 4 + PER_ARM * order(who, arm)
-        (fore, up) = (rig.collar[Collar.Fore], rig.collar[Collar.Up])
-      result[base] = (float(fore.lower), float(fore.upper))
-      result[base+1] = (float(up.lower), float(up.upper))
-      for k in [2, 3, 4, 6, 7, 8]: result[base+k] = (-7.0, 7.0)
-      result[base+5] =
+      let (fore, up) = (rig.collar[Collar.Fore], rig.collar[Collar.Up])
+      result[indexArm(who, arm, FreedomArm.CollarFore)] = (float(fore.lower), float(fore.upper))
+      result[indexArm(who, arm, FreedomArm.CollarUp)] = (float(up.lower), float(up.upper))
+      for freedoms in [FREEDOMS_SHOULDER, FREEDOMS_WRIST]:
+        for freedom in freedoms: result[indexArm(who, arm, freedom)] = (-7.0, 7.0)
+      result[indexArm(who, arm, FreedomArm.Elbow)] =
         (float(rig.range[Dof.Bend].lower), float(rig.range[Dof.Bend].upper - margin))
-      result[DEPTHS+order(who, arm)] = (float(rig.hand), float(rig.hand))
+      result[indexDepth(who, arm)] = (float(rig.hand), float(rig.hand))
   for link in links:
     for hand in link.ends:
-      let index = DEPTHS + order(hand.body, hand.arm)
-      result[index] = (float(gripAtPalm(rig)), float(gripAtTips(rig)))
+      result[indexDepth(hand.body, hand.arm)] = (float(gripAtPalm(rig)), float(gripAtTips(rig)))
 
 func clamped(plan: Plan, bounds: Bounds): Plan =
   ## Hold every freedom of plan inside its bounds.
@@ -623,7 +620,7 @@ type
     trunk: seq[Capsule]  ## Hold one trunk's capsules in body's own frame (`rigid.trunkCapsules`).
     face: Capsule  ## Hold one face in body's own frame (`rigid.faceCapsule`).
     eases: array[Body, array[Arm, array[6, float]]]
-    waists: array[2, float]
+    waists: array[Body, float]
     margins: array[Body, array[Arm, array[4, float]]]
     leaps: seq[array[2, float]]  ## Hold each arm capsule's, or none with no last moment.
 
@@ -710,26 +707,28 @@ func total(r: Reckoning, rig: Rig, weighing: Weighing, plan: Plan): float =
   if problem.straight.isSome and abs(weighing.wind) > HOOP_FROM:
     result += HOOP * max(0.0, problem.straightOver(r.placed) + HOOP_ROOM)^2
 
-func firstMoved(freedom: int): LinkArm =
-  ## Find first link of its arm that arm freedom moves: collarbone moves girdle on, shoulder
-  ##   upper arm on, elbow forearm on, wrist and depth hand alone.
-  const links = [LinkArm.Girdle, LinkArm.Girdle, LinkArm.Upper, LinkArm.Upper, LinkArm.Upper,
-                 LinkArm.Fore, LinkArm.Hand, LinkArm.Hand, LinkArm.Hand]
-    ## List link each of arm's nine freedoms moves first, in plan's order.
-  if freedom >= DEPTHS: LinkArm.Hand else: links[(freedom-4) mod PER_ARM]
-
-#  Construct LUT of arm each arm freedom belongs to: its own nine, or its hand's depth (`DEPTHS`).
-#    Walks plan's layout once, at compile time, so no step works arm out of number.
-const LUT_HAND_BY_FREEDOM = block:
-  var lut: array[4..SIZE-1, Hand]
+#  Construct LUT of what each arm freedom moves: its arm, and first link of that arm it moves.
+#    Collarbone moves girdle on, shoulder upper arm on, elbow forearm on.
+#    Wrist and depth move hand alone.
+#    Walks plan's layout once, at compile time, so no step works arm or link out of number.
+#    Each lookup is one load from constant table (emitted C read).
+const LUT_MOVED_BY_FREEDOM = block:
+  const links: array[FreedomArm, LinkArm] = [
+    LinkArm.Girdle, LinkArm.Girdle, LinkArm.Upper, LinkArm.Upper, LinkArm.Upper, LinkArm.Fore,
+    LinkArm.Hand, LinkArm.Hand, LinkArm.Hand,
+  ]
+  var lut: array[ARMS..SIZE-1, tuple[hand: Hand, first: LinkArm]]
   for who in Body:
     for arm in Arm:
-      for k in 0..<PER_ARM: lut[4+PER_ARM*order(who, arm)+k] = (who, arm)
-      lut[DEPTHS+order(who, arm)] = (who, arm)
+      for freedom in FreedomArm: lut[indexArm(who, arm, freedom)] = ((who, arm), links[freedom])
+      lut[indexDepth(who, arm)] = ((who, arm), LinkArm.Hand)
   lut
 
-func armMoved(freedom: int): Hand = LUT_HAND_BY_FREEDOM[freedom]
+func armMoved(freedom: int): Hand = LUT_MOVED_BY_FREEDOM[freedom].hand
   ## Find arm that arm freedom belongs to.
+
+func firstMoved(freedom: int): LinkArm = LUT_MOVED_BY_FREEDOM[freedom].first
+  ## Find first link of its arm that arm freedom moves.
 
 type Moving = object
   ## Define pairs each step moves, listed once for every step of one solve.
@@ -848,13 +847,13 @@ type HeldBody = object  ## Define what one body's step re-reckoned away from, to
   balls_arms: array[Arm, array[PartArm, Ball]]
   ball_face: Ball
   leaps: array[Arm, array[PartArm, array[2, float]]]
-  waists: array[2, float]
+  waists: array[Body, float]
   gaps: seq[Metres]  ## Hold gap of each moved pair, in order moved.
   near: seq[uint64]
 
 func bodyMoving(freedom: int): Body =
   ## Find body whose frame freedom moves: one's waist turns lead, apart and other waist follow.
-  if freedom == 2: Body.One else: Body.Two
+  if freedom == indexWaist(Body.One): Body.One else: Body.Two
 
 proc stepBody(
   r: var Reckoning,
@@ -982,7 +981,7 @@ proc stepped(
     if bounds[k][0] == bounds[k][1]: continue
     var z = plan
     z[k] += STEP_GRADIENT
-    if k < 4:
+    if k < ARMS:
       let moved = moving.bodies[bodyMoving(k)]
       here.stepBody(held_body, rig, weighing.problem, z, weighing.wind, k, moved, weighing.before)
       result[k] = here.total(rig, weighing, z)
@@ -1176,9 +1175,9 @@ func spread(x: float): float = x - floor(x)
 
 func hanging*(apart: Metres): Plan =
   ## Make plan that hangs every arm, elbow soft, couple `apart` axis to axis.
-  result[0] = float(apart)
+  result[APART] = float(apart)
   for who in Body:
-    for arm in Arm: result[4+PER_ARM*order(who, arm)+5] = float(toRadians(30'deg))
+    for arm in Arm: result[indexArm(who, arm, FreedomArm.Elbow)] = float(toRadians(30'deg))
 
 proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, broken: float] =
   ## Find comfiest rest pose from several starts: couple stand where rest sits easiest.
@@ -1191,7 +1190,7 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
   for k in 0..<tries:
     var start = hanging(Metres(0.45 + 0.06 * float((k + problem.style.seed) mod tries)))
     # Deterministic spread of starting arms, by golden ratio.
-    for j in 4..<DEPTHS:
+    for j in ARMS..<DEPTHS:
       start[j] += 0.4 *
           (spread(float(j * (k + 1 + 17 * problem.style.seed)) * 0.6180339887) - 0.5) *
           float(min(k + problem.style.seed, 1))
@@ -1271,7 +1270,7 @@ proc planPath*(
         problem.upper = upper_at
         for walk in 0..<12:
           var start = result.plans[^1]
-          for j in 4..<DEPTHS:
+          for j in ARMS..<DEPTHS:
             start[j] += 0.3 * (spread(float(j * (walk + 5) + 31 * failures +
                                             17 * problem.style.seed) * 0.6180339887) - 0.5) * 2.0
           let
@@ -1293,7 +1292,7 @@ proc planPath*(
     problem.upper = upper_at
     for nudge in 0..<4:
       var start = result.plans[^1]
-      for j in 4..<DEPTHS:
+      for j in ARMS..<DEPTHS:
         start[j] += 0.1 * sqrt(float(failures)) *
             (spread(float(j * (nudge + 7 * failures)) * 0.7548776662) - 0.5) * 2.0
       let
@@ -1302,7 +1301,7 @@ proc planPath*(
       if nudged.broken < KEPT:
         result.winds.add at
         result.plans.add nudged.plan
-    for j in 4..<DEPTHS:
+    for j in ARMS..<DEPTHS:
       bias[j] = 0.02 * float(failures) *
                 (spread(float(j * (3 + 11 * failures + 13 * problem.style.seed)) *
                         0.5698402910) - 0.5) * 2.0
@@ -1339,26 +1338,18 @@ func mirrored*(plan: Plan): Plan =
   ##   Reflection `M` flips body's right.  Collarbone's two angles are unchanged by it,
   ##     elbow too, and turn `R(v)` becomes `M R M = R(-M v)`, so shoulder's and wrist's
   ##     vectors keep x and change sign in y and z.  Waists turn other way.
-  result[0] = plan[0]
-  result[1] = -plan[1]
-  result[2] = -plan[2]
-  result[3] = -plan[3]
+  const flipped = {FreedomArm.ShoulderY, FreedomArm.ShoulderZ, FreedomArm.WristY, FreedomArm.WristZ}
+    ## Name freedoms of arm that mirror changes sign of: y and z of each ball's vector.
+  result[APART] = plan[APART]
+  result[SIDEWAYS] = -plan[SIDEWAYS]
+  for who in Body: result[indexWaist(who)] = -plan[indexWaist(who)]
   for who in Body:
     for arm in Arm:
-      let
-        other = (if arm == Arm.Left: Arm.Right else: Arm.Left)
-        from_base = 4 + PER_ARM * order(who, arm)
-        to_base = 4 + PER_ARM * order(who, other)
-      result[to_base] = plan[from_base]
-      result[to_base+1] = plan[from_base+1]
-      result[to_base+2] = plan[from_base+2]
-      result[to_base+3] = -plan[from_base+3]
-      result[to_base+4] = -plan[from_base+4]
-      result[to_base+5] = plan[from_base+5]
-      result[to_base+6] = plan[from_base+6]
-      result[to_base+7] = -plan[from_base+7]
-      result[to_base+8] = -plan[from_base+8]
-      result[DEPTHS+order(who, other)] = plan[DEPTHS+order(who, arm)]
+      let other = (if arm == Arm.Left: Arm.Right else: Arm.Left)
+      for freedom in FreedomArm:
+        let value = plan[indexArm(who, arm, freedom)]
+        result[indexArm(who, other, freedom)] = (if freedom in flipped: -value else: value)
+      result[indexDepth(who, other)] = plan[indexDepth(who, arm)]
 
 func mirrored*(link: Link): Link =
   ## Mirror one connection: each hand on other arm.
@@ -1397,7 +1388,8 @@ func placings*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.T
   for who in Body:
     let
       facing = facingChest(plan, who, wind, is_away, turner)
-      origin: Vector = (if who == Body.One: (0.0, 0.0, 0.0) else: (plan[1], plan[0], 0.0))
+      origin: Vector =
+        (if who == Body.One: (0.0, 0.0, 0.0) else: (plan[SIDEWAYS], plan[APART], 0.0))
       right: Vector = (sin(facing), -cos(facing), 0.0)
       fore: Vector = (cos(facing), sin(facing), 0.0)
       world: Matrix = [[right.x, fore.x, 0.0], [right.y, fore.y, 0.0], [0.0, 0.0, 1.0]]
@@ -1406,7 +1398,6 @@ func placings*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.T
       ## Carry point from body's own frame into world.
     for arm in Arm:
       let
-        base = 4 + PER_ARM * order(who, arm)
         handedness = side(arm)
         root: Vector = (float(handedness * neck), 0.0, float(rig.top[Part.Torso]))
         reach: Vector = (
@@ -1414,15 +1405,16 @@ func placings*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.T
           0.0,
           float(rig.shoulder_up - rig.top[Part.Torso]),
         )
-        collar = aboutUp(handedness * plan[base])
-        girdle = times(collar, aboutFore(-handedness * plan[base+1]))
+        collar = aboutUp(handedness * plan[indexArm(who, arm, FreedomArm.CollarFore)])
+        girdle =
+          times(collar, aboutFore(-handedness * plan[indexArm(who, arm, FreedomArm.CollarUp)]))
         shoulder = root + apply(girdle, reach)
         upper = times(
           girdle,
-          times(turnAbout([plan[base+2], plan[base+3], plan[base+4]]), MATRIX_REST),
+          times(turnAbout(turnVector(plan, who, arm, FREEDOMS_SHOULDER)), MATRIX_REST),
         )
         elbow = shoulder + column(upper, 2) * rig.upper
-        forearm = times(upper, aboutRight(plan[base+5]))
+        forearm = times(upper, aboutRight(plan[indexArm(who, arm, FreedomArm.Elbow)]))
         wrist = elbow + column(forearm, 2) * rig.fore
         hand = times(forearm, wristTurn(plan, who, arm))
       result.arms[who][arm] = ArmPlacing(
@@ -1435,5 +1427,5 @@ func placings*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.T
         upper: times(world, upper),
         fore: times(world, forearm),
         palm: times(world, hand),
-        depth: Metres(plan[DEPTHS+order(who, arm)]),
+        depth: Metres(plan[indexDepth(who, arm)]),
       )

@@ -21,7 +21,7 @@ import std/[math, options, random, sequtils, strformat, unittest]
 
 import ../simulation/[body, hold, limb, plan {.all.}, rig, rigid, vector, walk]
 from ../simulation/engine import nil
-from ../simulation/rigid {.all.} import order
+from ../simulation/rigid {.all.} import ARMS
 from ../simulation/shoulder import GIVE_EDGE, outside
 import ../src/dance_ontology/measure
 
@@ -52,23 +52,25 @@ const
 
 func randomPlan(rig: Rig, generator: var Rand): Plan =
   ## Pose inside every range planner keeps, couple at arm's length or nearer.
-  result[0] = generator.rand(0.5..1.2)
+  result[APART] = generator.rand(0.5..1.2)
   # Plan holds each angle as plain float, as its solver steps it (`plan.Plan`).
   let (waist, fore, up, bend) =
     (rig.waist, rig.collar[Collar.Fore], rig.collar[Collar.Up], rig.range[Dof.Bend])
-  for k in 2..3: result[k] = generator.rand(float(waist.lower)..float(waist.upper))
+  for who in Body: result[indexWaist(who)] = generator.rand(float(waist.lower)..float(waist.upper))
   for who in Body:
     for arm in Arm:
-      let base = 4 + PER_ARM * order(who, arm)
-      result[base] = generator.rand(float(fore.lower)..float(fore.upper))
-      result[base+1] = generator.rand(float(up.lower)..float(up.upper))
-      for k in 2..4: result[base+k] = generator.rand(-1.5..1.5)
-      result[base+5] = generator.rand(float(bend.lower)..float(bend.upper))
-      for k in 6..8: result[base+k] = generator.rand(-0.8..0.8)
+      result[indexArm(who, arm, FreedomArm.CollarFore)] =
+        generator.rand(float(fore.lower)..float(fore.upper))
+      result[indexArm(who, arm, FreedomArm.CollarUp)] =
+        generator.rand(float(up.lower)..float(up.upper))
+      for freedom in FREEDOMS_SHOULDER:
+        result[indexArm(who, arm, freedom)] = generator.rand(-1.5..1.5)
+      result[indexArm(who, arm, FreedomArm.Elbow)] =
+        generator.rand(float(bend.lower)..float(bend.upper))
+      for freedom in FREEDOMS_WRIST: result[indexArm(who, arm, freedom)] = generator.rand(-0.8..0.8)
   for who in Body:
     for arm in Arm:
-      result[DEPTHS+order(who, arm)] =
-        generator.rand(float(gripAtPalm(rig))..float(gripAtTips(rig)))
+      result[indexDepth(who, arm)] = generator.rand(float(gripAtPalm(rig))..float(gripAtTips(rig)))
 
 func points(placed: ArmPlaced): array[4, Vector] =
   ## Read four points of arm planner placed, shoulder to join.
@@ -177,7 +179,7 @@ suite "Internal: Planner and engine are one rig":
           [(0'turns, Body.Two), (0.3'turns, Body.Two), (0.3'turns, Body.One)][sample mod 3]
         var couple = build(
           HUMAN,
-          turned(restStance(HUMAN, Metres(plan[0]), is_away), turner, wind),
+          turned(restStance(HUMAN, Metres(plan[APART]), is_away), turner, wind),
           Band.Crown,
           HAND_TO_HAND,
           turner,
@@ -220,8 +222,8 @@ suite "Internal: Planner and engine are one rig":
       let
         plan = randomPlan(HUMAN, generator)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
-      var held_couple = build(HUMAN, restStance(HUMAN, Metres(plan[0])), Band.Crown, HAND_TO_HAND,
-                             Body.Two)
+      var held_couple =
+        build(HUMAN, restStance(HUMAN, Metres(plan[APART])), Band.Crown, HAND_TO_HAND, Body.Two)
       held_couple.placeBodies(start.chests, start.arms)
       for i, link in HAND_TO_HAND:
         var expected = (why: Stop.None, whose: none(Hand))
@@ -246,7 +248,8 @@ suite "Internal: Planner and engine are one rig":
       check held_couple.stoppedFree.isNone
       held_couple.free()
       # Same pose, nothing held: every arm is free.
-      var free_couple = build(HUMAN, restStance(HUMAN, Metres(plan[0])), Band.Crown, @[], Body.Two)
+      var free_couple =
+        build(HUMAN, restStance(HUMAN, Metres(plan[APART])), Band.Crown, @[], Body.Two)
       free_couple.placeBodies(start.chests, start.arms)
       var past: seq[Hand]
       for who in Body:
@@ -281,11 +284,12 @@ suite "Internal: Planner and engine are one rig":
       worst = 0.0
     for sample in 0..<SAMPLES:
       var plan = randomPlan(HUMAN, generator)
-      for (who, arm) in free_hands: plan[DEPTHS+order(who, arm)] = float(HUMAN.hand)
+      for (who, arm) in free_hands: plan[indexDepth(who, arm)] = float(HUMAN.hand)
       let
         placed = place(HUMAN, plan, 0'turns, false)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
-      var couple = build(HUMAN, restStance(HUMAN, Metres(plan[0])), Band.Crown, single, Body.Two)
+      var couple =
+        build(HUMAN, restStance(HUMAN, Metres(plan[APART])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for (who, arm) in free_hands:
         let
@@ -332,10 +336,11 @@ suite "Internal: Planner and engine are one rig":
         plan = randomPlan(HUMAN, generator)
         placed = place(HUMAN, plan, 0'turns, false)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
-      var couple = build(HUMAN, restStance(HUMAN, Metres(plan[0])), Band.Crown, single, Body.Two)
+      var couple =
+        build(HUMAN, restStance(HUMAN, Metres(plan[APART])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for hand in single[0].ends:
-        let long = handLong(HUMAN, Metres(plan[DEPTHS+order(hand.body, hand.arm)]))
+        let long = handLong(HUMAN, Metres(plan[indexDepth(hand.body, hand.arm)]))
         let palms = couple.shapes.filterIt(
           it.mark == Mark.Palm and it.who == hand.body and it.arm == hand.arm
         )
@@ -366,7 +371,7 @@ suite "Internal: Planner and engine are one rig":
       worst = 0.0
     for sample in 0..<SAMPLES:
       var plan = randomPlan(HUMAN, generator)
-      plan[1] = generator.rand(-0.1..0.1)
+      plan[SIDEWAYS] = generator.rand(-0.1..0.1)
       for is_away in [false, true]:
         for wind in WINDS:
           let
@@ -483,14 +488,14 @@ suite "Internal: Planned turn":
     ##     swing, where plan reads angle between finger lines: with palms tilted far apart
     ##     those part, and engine dragged joined hands up to 0.8 mm apart, at winds 0.12 to
     ##     0.26, measured 2026-10-09.
-    var stance = restStance(HUMAN, Metres(path.plans[0][0]), false)
-    stance[Body.Two].centre.x = path.plans[0][1]
+    var stance = restStance(HUMAN, Metres(path.plans[0][APART]), false)
+    stance[Body.Two].centre.x = path.plans[0][SIDEWAYS]
     var
       couple = build(HUMAN, stance, Band.Crown, HAND_TO_HAND, Body.Two, false)
       most = Metres(0.0)
     for moment in 0..<path.plans.len:
-      var here = restStance(HUMAN, Metres(path.plans[moment][0]), false)
-      here[Body.Two].centre.x = path.plans[moment][1]
+      var here = restStance(HUMAN, Metres(path.plans[moment][APART]), false)
+      here[Body.Two].centre.x = path.plans[moment][SIDEWAYS]
       here = turned(here, path.problem.turner, path.winds[moment])
       let at = placings(HUMAN, path.plans[moment], path.winds[moment], false,
                         path.problem.turner)
@@ -539,7 +544,7 @@ suite "Internal: Planner's cost":
             if sample mod 2 == 1:
               weighing.before = toCapsules(place(HUMAN, randomPlan(HUMAN, generator), wind,
                                                  is_away))
-            for k in 4..<SIZE: weighing.bias[k] = generator.rand(-0.05..0.05)
+            for k in ARMS..<SIZE: weighing.bias[k] = generator.rand(-0.05..0.05)
             let plan = randomPlan(HUMAN, generator)
             var
               here: Reckoning
@@ -558,7 +563,7 @@ suite "Internal: Planner's cost":
               if bounds[k][0] == bounds[k][1]: continue
               var far_plan = plan
               far_plan[k] += generator.rand(-0.6..0.6)
-              if k < 4:
+              if k < ARMS:
                 let moved = moving.bodies[bodyMoving(k)]
                 here.stepBody(held_body, HUMAN, problem, far_plan, wind, k, moved, weighing.before)
                 check here.total(HUMAN, weighing, far_plan) == plainCost(weighing, far_plan)
