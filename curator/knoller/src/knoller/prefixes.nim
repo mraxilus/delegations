@@ -1,19 +1,20 @@
-## Write `to<Target>` call of compound argument as prefix call, as STYLE.md §5 gives
-##     (`toMultivector(a + b)`, never `(a + b).toMultivector`), and fix it (`koch fix`).
-##   Compound argument is bracket group holding expression with operator, as `(a + b)` or
-##       `(|𝐦)`: group of one plain operand, or of one literal, is none, and tuple is no group.
-##     Plain is name with calls, indexes and fields glued after it, as `targets.nim` reads it,
-##         and `to<Target>` is `to` and capital, as there, so `($rule).toLowerAscii` becomes
-##         `toLowerAscii($rule)`.
-##   Fix gives parentheses of group to call, so `(a + b).toX(c)` becomes `toX(a + b, c)`, and
-##       `.` binding tighter than any prefix operator before it moves no reading. Rewrite is
-##       reverse of `to<Target>` subject first, which leaves compound argument prefix call, so
-##       neither undoes other.
+## Write `to<Target>` call of compound argument as prefix call, as STYLE.md §5 gives.
+##   E.g. `toMultivector(a + b)`, never `(a + b).toMultivector`.
+##   Fix it (`koch fix`).
+##   Compound argument is bracket group holding expression with operator, as `(a + b)` or `(|𝐦)`.
+##     Group of one plain operand, or of one literal, is none, and tuple is no group.
+##     Plain is name with calls, indexes and fields glued after it, as `targets.nim` reads it.
+##     `to<Target>` is `to` and capital, as there.
+##       So `($rule).toLowerAscii` becomes `toLowerAscii($rule)`.
+##   Fix gives parentheses of group to call, so `(a + b).toX(c)` becomes `toX(a + b, c)`.
+##     `.` binding tighter than any prefix operator before it moves no reading.
+##   Rewrite is reverse of `to<Target>` subject first, which leaves compound argument prefix call.
+##     So neither undoes other.
 ##   No fixer, check reports still: generic call (`(a + b).toX[T]`), and call spanning lines,
 ##       whose layout hand chose.
 ##
-##   Cost: text reads no symbol, so field named as routine (`to_x`) would read as call; field is
-##       `snake_case` (V.1), so none is.
+##   Cost: field named as routine (`to_x`) would read as call, since text reads no symbol.
+##     Field is `snake_case` (V.1), so none is.
 
 {.experimental: "strictFuncs".}
 
@@ -35,8 +36,8 @@ const PASSES_MAX = 8  ## Bound passes fixer takes; each writes calls whose spans
 func isCompound(
   tokens: openArray[Token]; partners: openArray[int]; a, b: int; source: string
 ): bool =
-  ## Decide whether tokens `a` to `b` hold expression with operator: neither one plain operand nor
-  ##     one literal.
+  ## Decide whether tokens `a` to `b` hold expression with operator.
+  ##   Such tokens are neither one plain operand nor one literal.
   if a > b: return false
   if a == b and tokens[a].kind in {KindToken.Number, KindToken.Text, KindToken.Character}:
     return false
@@ -44,8 +45,8 @@ func isCompound(
 
 
 func prefixes(source: string): seq[Prefix] =
-  ## Find each `to<Target>` call glued by dot after group holding compound argument, with rewrite
-  ##     where fixer reaches it.
+  ## Find each `to<Target>` call glued by dot after group holding compound argument.
+  ##   Find its rewrite too where fixer reaches it.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -101,8 +102,9 @@ func checkPrefixes*(path, source: string): seq[Report] =
 
 
 func fixPrefixes*(path, source: string): Fix =
-  ## Write each call check reports as prefix call, where fixer reaches it; call whose span holds
-  ##     another waits for next pass, so inner one is written first, and its text carries outward.
+  ## Write each call check reports as prefix call, where fixer reaches it.
+  ##   Call whose span holds another waits for next pass.
+  ##     So inner one is written first, and its text carries outward.
   result.source = source
   for pass in 1 .. PASSES_MAX:
     let found = result.source.prefixes.filterIt(it.shaped.len > 0)

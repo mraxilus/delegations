@@ -1,5 +1,6 @@
-## Stand in for parser of code's compiler in suites, so they run with no compiler: each candidate
-##     group is proven but one `REJECTED` names, as commit `27763495` answered each (2026-10-05).
+## Stand in for parser of code's compiler in suites, so they run with no compiler.
+##   Each candidate group is proven but one `REJECTED` names, as commit `27763495` answered
+##       each (2026-10-05).
 ##   `test_proofs.nim` and `test_regressions.nim` hold verdicts to parser of pin itself.
 ##   Group is named by text alone, so suite writing one text twice gets one verdict for both.
 
@@ -40,8 +41,8 @@ func proverFailing*(sources: seq[string]): Proving =
 
 
 func proofsStub*(path, source: string; dialect: Dialect): Proofs =
-  ## Answer source as given, and each source chain asks while it fixes source, by stub parser,
-  ##     until chain asks nothing more.
+  ## Answer source as given, and each source chain asks while it fixes source, by stub parser.
+  ##   Repeat until chain asks nothing more.
   result.answers[source] = source.stubbed
   for ask in 1 .. ASKS_MAX:
     let asked = formatted(path, source, dialect, result).asked

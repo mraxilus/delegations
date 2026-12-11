@@ -1,14 +1,17 @@
-## Write `to<Target>` call with its plain subject first, as STYLE.md §5 gives (`b.toDigits`),
-##     and fix it (`koch fix`).
-##   `to<Target>` call: one argument, on one line, callee `to` and capital, neither generic
-##       (`toX[T](y)`) nor already method call. Argument is plain: name, then any call, index or
-##       field glued after it (`a.b(c)[i]`). Compound argument (`toMultivector(a + b)`, `-v`,
-##       literal) stays prefix call, so no parentheses hide it (STYLE.md §5). Call followed by
-##       bracket glued after it stays too, since `y.toX(z)` and `y.toX[T]` read otherwise.
-##   Rewrite moves no reading: `toX(y)` and `y.toX` are one call, and `.` binds tighter than
-##       any prefix operator before it.
-##   Cost: `to<Target>` text reads no symbol, so field named as routine (`to_x`) would capture
-##       method call; tree proof compares symbol each call resolves to, before and after.
+## Write `to<Target>` call with its plain subject first, as STYLE.md §5 gives (`b.toDigits`).
+##   Fix it (`koch fix`).
+##   `to<Target>` call: one argument, on one line, callee `to` and capital.
+##     Call is neither generic (`toX[T](y)`) nor already method call.
+##   Argument is plain: name, then any call, index or field glued after it (`a.b(c)[i]`).
+##   Compound argument (`toMultivector(a + b)`, `-v`, literal) stays prefix call, so no
+##       parentheses hide it (STYLE.md §5).
+##   Call followed by bracket glued after it stays too, since `y.toX(z)` and `y.toX[T]` read
+##       otherwise.
+##   Rewrite moves no reading: `toX(y)` and `y.toX` are one call.
+##     `.` also binds tighter than any prefix operator before it.
+##   Cost: field named as routine (`to_x`) would capture method call, since `to<Target>` text
+##       reads no symbol.
+##     Tree proof compares symbol each call resolves to, before and after.
 
 {.experimental: "strictFuncs".}
 
@@ -97,8 +100,9 @@ func checkTargets*(path, source: string): seq[Report] =
 
 
 func fixTargets*(path, source: string): Fix =
-  ## Write each call check reports subject first; call holding another such call waits for
-  ##     next pass, so inner one is written first, and its text carries into outer one.
+  ## Write each call check reports subject first.
+  ##   Call holding another such call waits for next pass.
+  ##     So inner one is written first, and its text carries into outer one.
   result.source = source
   for pass in 1 .. PASSES_MAX:
     let found = result.source.targets

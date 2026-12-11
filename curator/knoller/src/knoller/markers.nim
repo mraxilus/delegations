@@ -1,40 +1,54 @@
-## Enforce Article I.6 and STYLE.md §5 on sibling markers: private symbol sibling reaches through
-##     `{.all.}`, and its own module never uses, carries `{.used.}` and comment naming sibling;
-##     `{.all.}` import reaches private symbol. Check and fixer read uses caller passes (`Uses`), as
-##     semantic pass answered them.
+## Enforce Article I.6 and STYLE.md §5 on sibling markers.
+##   Private symbol sibling reaches through `{.all.}`, and its own module never uses, must carry
+##       `{.used.}`.
+##     It must carry comment naming sibling too.
+##   `{.all.}` import must reach private symbol.
+##   Check and fixer read uses caller passes (`Uses`), as semantic pass answered them.
 ##   Rulings of rule 7 (#443) fix three readings:
-##   - Q1: sibling is module of package outside its `tests`; suite reaching internal needs no
-##       marker, since test reaches internals by design. Its `{.all.}` still reaches something.
-##   - Q2: marker stands only where sibling reaches symbol and its own module never uses it, as
-##       compiler confirms: each such symbol is hint that it is declared and never used.
-##   - Q3: `{.all.}` import of module outside package stays unread, since its markers belong to
-##       its own package, as page of #443 proposes.
-##   Private symbol is name module declares at top level, under blocks opening no scope (`when`
-##       chain, section keyword), outside entry block, with no `*`: routine, operator among them,
-##       type, and single binding (`privatesTop`). Each is asked where every use of it stands
-##       (`use`), at last byte of its name, or first of its operator, so implicit `result` that
-##       routine at column 5 declares never answers. Answer lines of other symbol at same place,
-##       as one `{.borrow.}` calls, are left out by name and type; use inside its own name is none.
-##   Use counts where compiler resolves it, implicit call among them: `for d in x` calls `items`,
-##       and `x[i]` calls `[]`. Caller asks in entry of each file importing module with `{.all.}`,
-##       with no define (`resolveMarkers`).
+##   - Q1: sibling is module of package outside its `tests`.
+##     Suite reaching internal needs no marker, since test reaches internals by design.
+##     Its `{.all.}` still reaches something.
+##   - Q2: marker stands only where sibling reaches symbol and its own module never uses it.
+##     Compiler confirms it: each such symbol is hint that it is declared and never used.
+##   - Q3: `{.all.}` import of module outside package stays unread, as page of #443 proposes.
+##     It stays unread since that module's markers belong to its own package.
+##   Private symbol is name module declares at top level, outside entry block, with no `*`
+##       (`privatesTop`).
+##     Name under blocks opening no scope (`when` chain, section keyword) stands at top level too.
+##     It is routine, operator among them, type, or single binding.
+##   Each is asked where every use of it stands (`use`), at last byte of its name.
+##     Operator is asked at its first byte.
+##     So implicit `result` that routine at column 5 declares never answers.
+##     Answer lines of other symbol at same place, as one `{.borrow.}` calls, are left out by name
+##         and type.
+##     Use inside its own name is none.
+##   Use counts where compiler resolves it, implicit call among them.
+##     `for d in x` calls `items`, and `x[i]` calls `[]`.
+##   Caller asks in entry of each file importing module with `{.all.}`, with no define
+##       (`resolveMarkers`).
 ##   `from M {.all.} import a, b` names its reach in its text, so it reaches where it names
 ##       private symbol of `M`.
-##   Comment names sibling where it holds file name of each sibling reaching symbol, in any
-##       spelling, as `# Used in cayleys.nim.`; comment rule decides backticks.
-##   Fixer puts `used` among bare pragmas of block in dictionary order (X.10), or opens
-##       `{.used.}` after name and its placeholders and parameters; comment ``# Used in `x.nim`.``
-##       trails line holding pragma. Doc cannot share line with plain comment, so trailing doc moves
-##       to next line, one level in; fix moves that line, and caller traces it (`originApplied`).
-##     Line holding plain comment, marker whose comment names no sibling, line marker would widen
-##         past `LINE_MAX`, fenced line (X.1), and span edit of other fixer writes keep it for hand.
+##   Comment names sibling where it holds file name of each sibling reaching symbol.
+##     Any spelling counts, as `# Used in cayleys.nim.`; comment rule decides backticks.
+##   Fixer puts `used` among bare pragmas of block in dictionary order (X.10).
+##     Or it opens `{.used.}` after name and its placeholders and parameters.
+##     Comment ``# Used in `x.nim`.`` trails line holding pragma.
+##     Doc cannot share line with plain comment, so trailing doc moves to next line, one level in.
+##       Fix moves that line, and caller traces it (`originApplied`).
+##     These keep it for hand:
+##       - line holding plain comment;
+##       - marker whose comment names no sibling;
+##       - line marker would widen past `LINE_MAX`;
+##       - fenced line (X.1);
+##       - span edit of other fixer writes.
 ##   Fixer drops `{.all.}` of import reaching nothing, with space before it.
 ##
 ##   Cost: binding line declaring several names is unread, so its symbols take no marker.
-##   Cost: use inside template body of module counts as use of module, where compiler may count
-##       it only at expansion; fewer reports, never false one.
-##   Cost: forward declaration answers its routine's own name as use, so forward-declared
-##       symbol takes no marker.
+##   Cost: use inside template body of module counts as use of module.
+##     Compiler may count it only at expansion.
+##     So it gives fewer reports, never false one.
+##   Cost: forward-declared symbol takes no marker.
+##     It takes none since forward declaration answers its routine's own name as use.
 
 {.experimental: "strictFuncs".}
 
@@ -51,11 +65,13 @@ type  #  TODO: Document.
   Uses* = object  ## Define what semantic pass tells marker rule of one file.
     reason*: string  ## Explain why pass resolved nothing for file; empty where it resolved.
     privates*: Table[(int, int), UsePrivate]
-      ## Map use of each private symbol file declares at top level, by one-based line and zero-based
-      ##     byte column of its name; symbol no module of package imports with `{.all.}` is absent.
+      ## Map use of each private symbol file declares at top level.
+      ##   Map is keyed by one-based line and zero-based byte column of its name.
+      ##   Symbol no module of package imports with `{.all.}` is absent.
     imports*: Table[(int, int), bool]
-      ## Tell whether each `{.all.}` import of module of package reaches private symbol, by line and
-      ##     column of module it names; import of module outside package is absent.
+      ## Tell whether each `{.all.}` import of module of package reaches private symbol.
+      ##   Map is keyed by line and column of module it names.
+      ##   Import of module outside package is absent.
 
   Private* = object  ## Define private symbol module declares at top level.
     name*: string  ## Name as declared, operator in backticks.
@@ -99,8 +115,9 @@ func isExported(tokens: openArray[Token], k: int, source: string): bool =
 
 
 func privatesTop*(source: string): seq[Private] =
-  ## Read each private symbol source declares at top level: routine, operator among them, type and
-  ##     single binding, under blocks opening no scope, outside entry block, with no `*`.
+  ## Read each private symbol source declares at top level, under blocks opening no scope.
+  ##   Symbol stands outside entry block, with no `*`.
+  ##   It is routine, operator among them, type or single binding.
   let
     tokens = source.tokens
     starts = source.lineStarts
@@ -150,8 +167,9 @@ func privatesTop*(source: string): seq[Private] =
 
 
 func site(private: Private): (int, int) =
-  ## Read site semantic pass is asked at: first byte of operator past its backtick, else last
-  ##     byte of name, so implicit `result` of routine at column 5 never answers there.
+  ## Read site semantic pass is asked at.
+  ##   Site is first byte of operator past its backtick, else last byte of name.
+  ##     So implicit `result` of routine at column 5 never answers there.
   if private.name.startsWith('`'): (private.line, private.column + 1)
   else: (private.line, private.column + private.name.len - 1)
 
@@ -190,8 +208,9 @@ func itemAll(
 
 
 func importsAll*(source: string): seq[ImportAll] =
-  ## Read each item of `import` or `from` statement that `{.all.}` opens: module it names, its
-  ##     place, and span of `{.all.}`; bracket imports name each module apart.
+  ## Read each item of `import` or `from` statement that `{.all.}` opens.
+  ##   Item is module it names, its place, and span of `{.all.}`.
+  ##   Bracket imports name each module apart.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -250,8 +269,8 @@ func importsAll*(source: string): seq[ImportAll] =
 
 
 func pathImported(importer, module: string; paths: openArray[string]): string =
-  ## Read path, relative to package, of file of package import in `importer` names; empty where
-  ##     it names none, as module of standard library or of other package.
+  ## Read path, relative to package, of file of package import in `importer` names.
+  ##   Empty where it names none, as module of standard library or of other package.
   let path = slashed(normalizedPath(importer.parentDir / module & ".nim"), DirSep)
   if path in paths: path else: ""
 
@@ -273,10 +292,12 @@ func comment(tokens: openArray[Token]; line: int; source: string): int =
 func pragmaHead(
   tokens: openArray[Token]; partners: openArray[int]; name: int; keyword, source: string
 ): tuple[open, insert, line: int] =
-  ## Read index of `{.` opening pragma block of declaration whose name token is `name`, or byte
-  ##     offset `{.used.}` opens at where none, with zero-based line of either: after name and its
-  ##     placeholders, and for routine after parameters and return type too, before `=`, `:` of
-  ##     binding, or line end.
+  ## Read index of `{.` opening pragma block of declaration whose name token is `name`.
+  ##   Where none stands, read byte offset `{.used.}` opens at.
+  ##   Read zero-based line of either too.
+  ##   Either stands after name and its placeholders, and for routine after parameters and return
+  ##       type too.
+  ##   Either stands before `=`, `:` of binding, or line end.
   var k = name + 1
   result = (-1, tokens[name].after, tokens[name].line)
   while k < tokens.len:
@@ -309,8 +330,9 @@ func named(siblings: openArray[string]): string =
 
 
 func itemsOpened(files: openArray[(string, string)]): seq[(string, ImportAll, string)] =
-  ## Read each item `{.all.}` opens in files of package, as importer, item, and module of package
-  ##     it names; module that file of package includes is none, since it is no module.
+  ## Read each item `{.all.}` opens in files of package.
+  ##   Read it as importer, item, and module of package it names.
+  ##   Module that file of package includes is none, since it is no module.
   let paths = files.mapIt(it[0])
   for (path, text) in files:
     for item in text.importsAll:
@@ -319,8 +341,9 @@ func itemsOpened(files: openArray[(string, string)]): seq[(string, ImportAll, st
 
 
 func modulesOpened*(files: openArray[(string, string)]): seq[(string, string)] =
-  ## Read each module of package that file of package imports with `{.all.}`, as importer and
-  ##     module, each pair once: semantic pass asks each module in entry of its importer.
+  ## Read each module of package that file of package imports with `{.all.}`.
+  ##   Read it as importer and module, each pair once.
+  ##     Semantic pass asks each module in entry of its importer.
   ##   Files are path and text of every Nim file of package, paths relative to its root.
   for (importer, _, module) in files.itemsOpened:
     if (importer, module) notin result: result.add (importer, module)
@@ -333,18 +356,20 @@ func usesPackage*(
   unused = initTable[string, seq[(int, string)]](),
 ): Table[string, Uses] =
   ## Read uses of each file of package from answers of semantic pass, by path relative to root.
-  ##   Files are path and text of every Nim file of package; each answer is importer's, as path
-  ##       of file whose entry it ran in, and its module's uses, every configuration counting. File
-  ##       whose answer holds reason resolves nothing, and says why.
-  ##   Own use reads from hints compiler gives of each module too (`unused`), by path, as line
-  ##       and name of each symbol it hints is declared and never used: unmarked symbol of module
-  ##       it holds that it hints none of is used there, as use pass cannot read, inside braces
-  ##       strformat parses, counts. Module it lacks reads uses of pass alone.
+  ##   Files are path and text of every Nim file of package.
+  ##   Each answer is importer's, as path of file whose entry it ran in, and its module's uses.
+  ##     Every configuration counts.
+  ##   File whose answer holds reason resolves nothing, and says why.
+  ##   Own use reads from hints compiler gives of each module too (`unused`), by path.
+  ##     Hints give line and name of each symbol compiler hints is declared and never used.
+  ##     Unmarked symbol of module `unused` holds, and that compiler hints none of, is used there.
+  ##       Use inside braces strformat parses, which use pass cannot read, counts so.
+  ##   Module `unused` lacks reads uses of pass alone.
   let
     paths = files.mapIt(it[0])
     opened = files.itemsOpened
-    # Folder of root, as last part of its path: answer names file in its own form, so `\` and
-    #     short form of ancestor that Windows writes in root never match it (`below`).
+    # Folder of root, as last part of its path: answer names file in its own form.
+    #   So `\` and short form of ancestor that Windows writes in root never match it (`below`).
     folder = "/" & root.strip(leading = false, chars = {'/', '\\'}).rsplit({'/', '\\'}, 1)[^1]
   var texts = initTable[string, string]()
   for (path, text) in files: texts[path] = text
@@ -411,8 +436,9 @@ func usesPackage*(
 
 
 func marking(source: string; uses: Uses): seq[(Private, UsePrivate, bool, bool)] =
-  ## Read each private symbol sibling reaches and its own module never uses, with whether it
-  ##     carries `{.used.}`, and whether comment on line of its pragma names each sibling.
+  ## Read each private symbol sibling reaches and its own module never uses.
+  ##   Read whether it carries `{.used.}`, and whether comment on line of its pragma names each
+  ##       sibling.
   if uses.reason.len > 0: return
   let
     tokens = source.tokens
@@ -431,8 +457,9 @@ func marking(source: string; uses: Uses): seq[(Private, UsePrivate, bool, bool)]
 
 
 func checkMarkers*(path, source: string; uses: Uses): seq[Report] =
-  ## Report each private symbol sibling reaches without its marker, and each `{.all.}` that
-  ##     reaches none (STYLE.md §5), each at its name.
+  ## Report each private symbol sibling reaches without its marker (STYLE.md §5).
+  ##   Report each `{.all.}` that reaches none too.
+  ##   Each report stands at its name.
   let lines = source.split('\n')
   for (private, use, is_marked, is_named) in source.marking(uses):
     if is_marked and is_named: continue
@@ -469,10 +496,14 @@ func checkMarkers*(path, source: string; uses: Uses): seq[Report] =
 func editsMarkers*(
   path, source: string; uses: Uses; fenced: openArray[int]; held: openArray[Edit] = []
 ): (seq[Edit], seq[Report]) =
-  ## Read edits writing each marker and dropping each `{.all.}` check reports, and one report
-  ##     per symbol or import. Fenced line (X.1), line holding plain comment, marker whose comment
-  ##     names no sibling, line marker would widen past `LINE_MAX`, and span edit of other fixer
-  ##     writes keep it for hand.
+  ## Read edits writing each marker and dropping each `{.all.}` check reports.
+  ##   Read one report per symbol or import too.
+  ##   These keep it for hand:
+  ##     - fenced line (X.1);
+  ##     - line holding plain comment;
+  ##     - marker whose comment names no sibling;
+  ##     - line marker would widen past `LINE_MAX`;
+  ##     - span edit of other fixer writes.
   let
     tokens = source.tokens
     partners = tokens.partners

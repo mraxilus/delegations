@@ -1,5 +1,5 @@
-## Replicate Article IX.12 as `waits.nim` reads it: fixed wait in drive code reported, as Nim
-##     compares names in Nim source, and exactly in lines other syntax passes.
+## Replicate Article IX.12 as `waits.nim` reads it: fixed wait in drive code reported.
+##   Wait is reported as Nim compares names in Nim source, and exactly in lines other syntax passes.
 
 {.experimental: "strictFuncs".}
 

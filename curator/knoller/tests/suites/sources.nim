@@ -1,5 +1,5 @@
-## Hold Nim sources several suites read, so each suite reads one copy: declarations of every
-##     kind, operators, and entry blocks.
+## Hold Nim sources several suites read, so each suite reads one copy.
+##   Sources hold declarations of every kind, operators, and entry blocks.
 
 {.experimental: "strictFuncs".}
 

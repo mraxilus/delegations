@@ -1,18 +1,23 @@
-## Write call of `define…` or `emit…` routine as prefix call, as STYLE.md §5 gives
-##     (`emitFunc(name, docs)`, never `name.emitFunc(docs)`), and fix it (`koch fix`).
+## Write call of `define…` or `emit…` routine as prefix call (STYLE.md §5), and fix it (`koch fix`).
+##   Prefix call is `emitFunc(name, docs)`, never `name.emitFunc(docs)`.
 ##   Call: name opening `define` or `emit`, then capital, after `.` glued to it (V.3).
 ##     Receiver module file imports qualifies name (`tessellate.emitObject`), so it stays.
-##     Receiver is name with calls, indexes and fields glued after it, or bracket group, as
-##         conversion reads it (`conversions.nim`); bracket group gives its parentheses to call,
-##         tuple aside (`(a + b).emitF(c)` becomes `emitF(a + b, c)`).
+##     Receiver is name with calls, indexes and fields glued after it, or bracket group.
+##       Conversion reads receiver same way (`conversions.nim`).
+##     Bracket group gives its parentheses to call, tuple aside.
+##       E.g. `(a + b).emitF(c)` becomes `emitF(a + b, c)`.
 ##   `construct…` call takes subject test of STYLE.md §5, as every other call does.
-##   Rewrite moves no reading: `x.emitF(y)` and `emitF(x, y)` are one call, and `.` binds
-##       tighter than any prefix operator before it.
-##   No fixer, check reports still: receiver on line above `.`, generic call or index after name
-##       (`x.emitF[T](y)`), command call (`x.emitF y`), and call whose arguments open on line
-##       after `(`. Each keeps layout hand chose, so hand writes it.
-##   Cost: text reads no symbol, so field spelled as routine (`emitF`) would read as call; field
-##       is `snake_case` (V.1), so none is.
+##   Rewrite moves no reading.
+##     `x.emitF(y)` and `emitF(x, y)` are one call.
+##     `.` binds tighter than any prefix operator before it.
+##   No fixer, check reports still:
+##     Receiver on line above `.`.
+##     Generic call or index after name (`x.emitF[T](y)`).
+##     Command call (`x.emitF y`).
+##     Call whose arguments open on line after `(`.
+##   Each keeps layout hand chose, so hand writes it.
+##   Cost: text reads no symbol, so field spelled as routine (`emitF`) would read as call.
+##     Field is `snake_case` (V.1), so none is.
 
 {.experimental: "strictFuncs".}
 
@@ -116,8 +121,9 @@ func checkGenerations*(path, source: string): seq[Report] =
 
 
 func fixGenerations*(path, source: string): Fix =
-  ## Write each call check reports as prefix call, where fixer reaches it; call whose span holds
-  ##     another waits for next pass, so inner one is written first, and its text carries outward.
+  ## Write each call check reports as prefix call, where fixer reaches it.
+  ##   Call whose span holds another waits for next pass.
+  ##     So inner one is written first, and its text carries outward.
   result.source = source
   for pass in 1 .. PASSES_MAX:
     let found = result.source.generations.filterIt(it.shaped.len > 0)

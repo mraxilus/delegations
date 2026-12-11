@@ -1,6 +1,7 @@
-## Hold staging checks of compile time and their fixers: compile-time family carries
-##     `compileTime` alike and no runtime pragma (STYLE.md §2), branch on what build fixes is `when`
-##     (STYLE.md §3), and fix settles each report.
+## Hold staging checks of compile time and their fixers.
+##   Compile-time family carries `compileTime` alike and no runtime pragma (STYLE.md §2).
+##   Branch on what build fixes is `when` (STYLE.md §3).
+##   Fix settles each report.
 
 {.experimental: "strictFuncs".}
 
@@ -118,8 +119,9 @@ suite "Compile-time family":
 
 
   test "STYLE.md §2 routine nested in member carries its own compileTime":
-    # Case held: `pga/cayleys.nim` 279, `constructNormSquared` nests in `constructNormsSquared`,
-    #     whose every use lies in value of `const`, so compile time alone runs both.
+    # Case held: `pga/cayleys.nim` 279, `constructNormSquared` nests in `constructNormsSquared`.
+    #   Every use of `constructNormsSquared` lies in value of `const`.
+    #     So compile time alone runs both.
     let given = module(
       "func a(): int {.compileTime.} =\n" &
       "  func b(): int =\n" &
@@ -140,8 +142,8 @@ suite "Compile-time family":
 
 
   test "STYLE.md §2 private routine every use of which compile time runs is member":
-    # Case held: `pga/cayleys.nim` 273, `constructNormsSquared` carried no `compileTime`, and
-    #     value of `const` alone called it: incidental const evaluation.
+    # Case held: `pga/cayleys.nim` 273, `constructNormsSquared` carried no `compileTime`.
+    #   Value of `const` alone called it: incidental const evaluation.
     let cases = [
       ("const C = c()\n", true),
       ("static:\n  discard c()\n", true),
@@ -178,8 +180,8 @@ suite "Compile-time family":
 
 
   test "STYLE.md §2 operator reads as member by type of its parameter":
-    # Case held: `pga/cayleys.nim` 49, `func `==`(a, b: Order): bool {.borrow.}`, where only
-    #     compile-time code mentions `Order`, and no call names operator.
+    # Case held: `pga/cayleys.nim` 49, `func `==`(a, b: Order): bool {.borrow.}`.
+    #   There, only compile-time code mentions `Order`, and no call names operator.
     let
       body =
         "type O = distinct int\n" &
@@ -201,8 +203,8 @@ suite "Compile-time family":
 
 
   test "STYLE.md §2 family is module, staged where one member carries its own compileTime":
-    # Case held: `pga/multivectors.nim` 39 and 44, routines nested in macro of module where no
-    #     routine carries `compileTime`, pass.
+    # Case held: `pga/multivectors.nim` 39 and 44, routines nested in macro, pass.
+    #   They pass only where no routine of their module carries `compileTime`.
     let body = "macro m(): untyped =\n  func g(): int = 1\n  newLit(g())\n"
     check module(body).families.len == 0
     check module(body).fixedFamilies == module(body)
@@ -210,9 +212,10 @@ suite "Compile-time family":
 
 
   test "STYLE.md §2 code quote emits runs at runtime, so routine it calls or declares is none":
-    # Case held: `contributor/ronri/pga_benchmark/proposals/04-basis-set-forms/laws.nim` 108,
-    #     `isAgreeing`, which macro calls inside `quote do:` alone, and
-    #     `proposals/02-typed-multivectors/prototype.nim` 78, `bases`, which `quote do:` declares.
+    # Case held:
+    #   `contributor/ronri/pga_benchmark/proposals/04-basis-set-forms/laws.nim` 108, `isAgreeing`,
+    #       which macro calls inside `quote do:` alone.
+    #   `proposals/02-typed-multivectors/prototype.nim` 78, `bases`, which `quote do:` declares.
     for opening in ["quote do:", "quote(\"@\") do:", "genAst():", "genAst(x):"]:
       let
         calls = module(
@@ -303,8 +306,8 @@ suite "Compile-time family":
 suite "Branch on what build fixes":
   test "STYLE.md §3 if expression on constant is when, and fix keeps its else":
     # Case held: PGA library at `3d9696e`, `tests/suites.nim` 173 read
-    #     `let antiscalar = if DIMENSIONS != 3: 𝟙 else: -𝟙`, which constant of `pga/algebra.nim`
-    #     fixes.
+    #     `let antiscalar = if DIMENSIONS != 3: 𝟙 else: -𝟙`.
+    #   Constant of `pga/algebra.nim` fixes that `if`.
     let given =
       module("proc p() =\n  let antiscalar = if DIMENSIONS != 3: 1 else: -1\n  echo antiscalar\n")
     check given.branches == @[(LINES_HEAD + 2, branched("DIMENSIONS != 3"))]
@@ -377,7 +380,8 @@ suite "Branch on what build fixes":
 
   test "STYLE.md §3 if where compile time alone runs passes, since it is no runtime branch":
     # Case held: `pga/operators.nim` 81 and 105 read `if not as_unary` on static parameter of
-    #     macro, which Nim 2.4.0 cannot evaluate as `when` there.
+    #     macro.
+    #   Nim 2.4.0 cannot evaluate that `if` as `when` there.
     let cases = [
       "const C = if X: 1 else: 2\n",  # STYLE.md §5 writes `if` under `const`
       "const\n  C = if X: 1 else: 2\n",
@@ -406,7 +410,8 @@ suite "Branch on what build fixes":
 
   test "STYLE.md §3 if expression is static only where each elif below its line is":
     # Case held: `contributor/ronri/pga_visualiser/src/desktop/main.nim` 3145 opens `if` in
-    #     binding, and puts its `elif` on line below, which reading of its own line alone missed.
+    #     binding, and puts its `elif` on line below.
+    #   Reading of its own line alone missed that `elif`.
     let
       runtime = module(
         "proc p(x: int) =\n  let v = if X: 1\n    elif x > 1: 2\n    else: 3\n  echo v\n"
