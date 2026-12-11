@@ -183,7 +183,7 @@ func pageBody(parts: Parts): string =
   ## Build page, holding every card already ruled on to its own fixture.
   ##   Stays whole, one block per section in page order: sections share card builders and counts.
 
-  func stepped(
+  func stackSteps(
     id: string, steps: seq[tuple[pick, note, svg: string]], asks: seq[string] = @[]
   ): string =
     ## Stack several drawings in one cell, one shown at time, with button
@@ -285,7 +285,7 @@ func pageBody(parts: Parts): string =
       id,
       label,
       note,
-      stepped(id, steps, asks),
+      stackSteps(id, steps, asks),
       steps.mapIt(unpin(it.svg)),
       is_switching = true,
       asks = asks,

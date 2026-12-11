@@ -133,7 +133,7 @@ func stillAsks*(): seq[StillAsk] =
 
   #   Wound frame of two connections lays one over at first crossing, as chain does, by its
   #     wind (`route.overArm`): frame that names its own winds whichever way puts it over.
-  func laidOver(target: Frame, wind: Turns): Option[body.Arm] =
+  func armOver(target: Frame, wind: Turns): Option[body.Arm] =
     ## Say which of lead's arms card lays over, or none where it names none.
     if wind =~ 0'turns or target.toHolds.toLinks.len < 2: none(body.Arm)
     else: some(overArm(wind).toArm)
@@ -149,7 +149,7 @@ func stillAsks*(): seq[StillAsk] =
         who: Body.Two,
         head: Body.Two,
         is_either_way: not (amount =~ 0'turns) and target.over.isNone and isDrawnEitherWay(target),
-        over: laidOver(target, sense(target) * amount),
+        over: armOver(target, sense(target) * amount),
       )
   block:
     let target = FRAMES[^1]
@@ -160,7 +160,7 @@ func stillAsks*(): seq[StillAsk] =
       rest: toRest(facingRest(target)),
       who: Body.Two,
       head: Body.Two,
-      over: laidOver(target, -amountFor(target, 1)),
+      over: armOver(target, -amountFor(target, 1)),
     )
   # Ask `B`: four single-hand holds, four manners, four quarters.  Page turns every manner's
   # own dancer clockwise (`parts.quarterPose`), and simulation turns whoever `turner`
