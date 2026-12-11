@@ -20,7 +20,7 @@
 import std/[math, options]
 
 import ./[body, hold, limb, rig, rigid, vector, walk]
-from ../src/dance_ontology/measure import `'turns`, `<=`, Radians, Turns
+from ../src/dance_ontology/measure import `'turns`, `<=`, Metres, Radians, Turns
 
 
 type
@@ -29,7 +29,7 @@ type
     arm*: Arm  ## Name which arm, where `mark` is not `Trunk`.
     mark*: Mark
     a*, z*: Vector  ## Locate segment's two ends, in world.
-    radius*: float  ## Measure radius round it.
+    radius*: Metres  ## Measure radius round it.
 
   Ache* = object  ## Define one arm's joints, each beside range it has to stay inside.
     who*: Body
@@ -47,12 +47,12 @@ type
     bars*: seq[Bar]
     arms*: seq[Ache]
     joins*: seq[Vector]  ## Locate where each pair of joined hands has got to.
-    apart*: seq[float]  ## Measure how far engine has pulled each pair apart.
+    apart*: seq[Metres]  ## Measure how far engine has pulled each pair apart.
 
   Shown* = object  ## Define whole sweep, and what came of it.
     hold*: string  ## Name which hold, in words.
     band*: Band
-    apart*: float  ## Locate where couple stood for it.
+    apart*: Metres  ## Locate where couple stood for it.
     turns*: Turns  ## Measure how far it got.
     is_stopped*: bool
     why*: Stop

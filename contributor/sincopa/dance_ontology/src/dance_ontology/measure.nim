@@ -1,5 +1,6 @@
-## Name each measure of rotation this project keeps, so value of one unit cannot reach slot of
-##   another (Article IV.2), and compare computed angles through one tolerance (Article IV.5).
+## Name each measure of rotation and length this project keeps, so value of one unit cannot reach
+##     slot of another (Article IV.2), and compare computed angles and lengths through one tolerance
+##     (Article IV.5).
 ##
 ##   Half turn is grain of workbook, and quarter turn is grain facing needs.  Both were plain
 ##     `int`, so count of quarters passed where count of halves was meant reads twice as far, and
@@ -23,6 +24,12 @@
 ##       So one angle in degrees may cross to two radians one bit apart, one for each side.
 ##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
 ##     Nim lets distinct type refuse no conversion.
+##   Simulation measures each length in metres (`Metres`), so length in slot of angle or wind is
+##       refused, and exact `==` on two lengths fails at build time.
+##     Its `=~` takes floor of one metre, as `=~` of plain floats does (STYLE.md §4).
+##     Each operation keeps arithmetic simulation had as float, so no length moves by one bit.
+##       Held by `suites/test_route.nim` at `SAMPLES_LENGTH` seeded pairs, and by record's paths.
+##     Drawing keeps its own lengths as plain floats.
 ##   Tolerance is library's, since checks of pages compare computed angles through it, and
 ##     simulation and its rig viewer test their lengths, angles and turns through it.  Count of
 ##     decimal places comes from build, so one figure sets checks, simulation and tests alike.
@@ -57,6 +64,7 @@ type
   Degrees* = distinct float  ## Define angle in degrees, as drawing measures bearing and wind.
   Radians* = distinct float  ## Define angle in radians, as simulation turns joints and bodies.
   Turns* = distinct float  ## Define wind and twist in whole turns, as workbench counts them.
+  Metres* = distinct float  ## Define length in metres, as simulation measures bodies and stance.
   HalfTurns* = distinct int  ## Define count of rotation in half turns, grain workbook uses.
   QuarterTurns* = distinct int  ## Define count of rotation in quarter turns, grain facing needs.
 
@@ -253,3 +261,33 @@ func `=~`*(a, b: Radians): bool {.inline.} =
   abs(float(a) - float(b)) <= TOLERANCE_ABS * max(TAU, max(abs(float(a)), abs(float(b))))
 func `==`*(a, b: Radians): bool {.error: "compare computed angles through `=~` (Article IV.5)".}
   ## Refuse exact equality, since computed angle carries rounding.
+
+
+func `+`*(a, b: Metres): Metres {.borrow.}
+  ## Add two lengths, since reach adds link to link and band adds room to its edge.
+func `-`*(a, b: Metres): Metres {.borrow.}
+  ## Subtract length from length, since gap is how far one length lies short of another.
+func `-`*(a: Metres): Metres {.borrow.}
+  ## Negate length, since depth into body is separation read other way.
+func `*`*(by: float, length: Metres): Metres {.inline.} = Metres(by * float(length))
+  ## Scale length by ratio or sign, since each side of body mirrors other and band rises by share.
+func `/`*(a, b: Metres): float {.inline.} = float(a) / float(b)
+  ## Read ratio of two lengths, since grip's freedom and arm's room are fractions of length.
+func `/`*(length: Metres, by: float): Metres {.inline.} = Metres(float(length) / by)
+  ## Divide length by number, since grip at palm is half palm and girth is round over 2π.
+func `<`*(a, b: Metres): bool {.borrow.}
+  ## Order lengths, since band and clearance bound length.
+func `<=`*(a, b: Metres): bool {.borrow.}
+  ## Order lengths, since band and clearance bound length.
+func abs*(length: Metres): Metres {.borrow.}
+  ## Measure size of length, since hand settled within slack either way.
+func min*(a, b: Metres): Metres {.borrow.}
+  ## Take shorter length, since hand reaches no further than its own length.
+func max*(a, b: Metres): Metres {.borrow.}
+  ## Take longer length, since deeper of two grips sets their freedom.
+func `$`*(length: Metres): string {.borrow.}
+  ## Write length, since key of kept answer and message of check name it.
+func `=~`*(a, b: Metres): bool {.inline.} = float(a) =~ float(b)
+  ## Compare lengths through tolerance of scalars, with its floor of one metre.
+func `==`*(a, b: Metres): bool {.error: "compare computed lengths through `=~` (Article IV.5)".}
+  ## Refuse exact equality, since computed length carries rounding.

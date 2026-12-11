@@ -1,23 +1,23 @@
 ## Enforce that each gap of coverage shows in run (Article IX.9): skip gives its reason, gap is
-##   placeholder test that skips, and no test leaves run under bare `when`, as Architect ruled on
-##   rule 17 of #443. No fix, since no text gives reason.
+##     placeholder test that skips, and no test leaves run under bare `when`, as Architect ruled on
+##     rule 17 of #443. No fix, since no text gives reason.
 ##   Test is `test "…":` and lines deeper than it, in file under `tests` of its package. Reason of
-##     skip trails it on its line, as STYLE.md §6 writes it, or stands on comment line right above
-##     it at its indent, or in echo of text there, which run prints. Skip that is whole body of
-##     branch may give it above head of that branch, as `when IS_CONFORMAL: skip()` on one line
-##     gives it above itself. Placeholder, whose code is `skip()` alone, gives its reason in name
-##     opening with `TODO:`.
+##       skip trails it on its line, as STYLE.md §6 writes it, or stands on comment line right above
+##       it at its indent, or in echo of text there, which run prints. Skip that is whole body of
+##       branch may give it above head of that branch, as `when IS_CONFORMAL: skip()` on one line
+##       gives it above itself. Placeholder, whose code is `skip()` alone, gives its reason in name
+##       opening with `TODO:`.
 ##   TODO inside test that runs names gap run never shows, so it reports; TODO giving reason of
-##     skip is none, and test whose body skips at its own level shows in run as skipped, so it
-##     holds no gap.
+##       skip is none, and test whose body skips at its own level shows in run as skipped, so it
+##       holds no gap.
 ##   Test under `when` with no other branch leaves run where its condition is false, so it reports;
-##     `when isMainModule:` names no configuration. Such gate around whole suite configures
-##     suite, and skips no test in it, so test under it passes; gate inside suite reports (ruling
-##     `D3 a` of #980). Code under `quote do:` is generated, so its skip and TODO are none of
-##     file's.
+##       `when isMainModule:` names no configuration. Such gate around whole suite configures
+##       suite, and skips no test in it, so test under it passes; gate inside suite reports (ruling
+##       `D3 a` of #980). Code under `quote do:` is generated, so its skip and TODO are none of
+##       file's.
 ##
 ##   Cost: scanner on lines, never parser: test reads from line opening with `test` and ending in
-##     `:`, suite alike from `suite`, and line at its indent or shallower ends it.
+##       `:`, suite alike from `suite`, and line at its indent or shallower ends it.
 
 {.experimental: "strictFuncs".}
 
@@ -70,7 +70,7 @@ func codeText(line, view: string): string =
 
 func checkSkips*(path, source, nimble: string): seq[Report] =
   ## Report skip of test that gives no reason, gap inside test that runs, and test under bare
-  ##   `when`, in file under `tests` of its package (`nimble`).
+  ##     `when`, in file under `tests` of its package (`nimble`).
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
   if not path.isFileTest(nimble): return
   let
@@ -114,7 +114,7 @@ func checkSkips*(path, source, nimble: string): seq[Report] =
     for at, k in steps:
       if not code[k].isSkip: continue
       # Reason of skip that is whole body of branch may stand above that branch: next step leaves
-      #   branch, or none follows.
+      #     branch, or none follows.
       let
         is_head = k - 1 > i and lines[k - 1].indentWidth < lines[k].indentWidth and
           code[k - 1].strip.endsWith(":") and BRANCHES.anyIt(code[k - 1].strip.startsWith(it))
@@ -158,8 +158,8 @@ func checkSkips*(path, source, nimble: string): seq[Report] =
           )
 
     # Test under `when` with no other branch leaves run where its condition is false; innermost
-    #   such gate reports, once for each test. Gate around whole suite configures suite, and
-    #   skips no test in it, so read ends at suite (ruling `D3 a` of #980).
+    #     such gate reports, once for each test. Gate around whole suite configures suite, and
+    #     skips no test in it, so read ends at suite (ruling `D3 a` of #980).
     for j in heads:
       if code[j].isSuite: break
       let

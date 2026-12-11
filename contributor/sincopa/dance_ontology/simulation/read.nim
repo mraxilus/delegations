@@ -13,7 +13,8 @@
 import std/[math, options]
 
 import ./[body, contact, hold, limb, rig, vector]
-from ../src/dance_ontology/measure import isNought, isNoughtSquare, TOLERANCE_ABS
+from ../src/dance_ontology/measure import `*`, `+`, `<`, isNought, isNoughtSquare, Metres,
+  TOLERANCE_ABS
 
 
 type
@@ -71,7 +72,7 @@ func lyingOn*(
   var aspect: Aspect
   if join.y < -0.01:
     aspect = Aspect.Aft
-  elif join.x * own_side < -0.01 and join.y < halfDepth(rig, Part.Torso) + 4.0 * rig.limb:
+  elif join.x * own_side < -0.01 and Metres(join.y) < halfDepth(rig, Part.Torso) + 4.0 * rig.limb:
     aspect = Aspect.Fore
   else:
     return none(Lying)
@@ -96,9 +97,9 @@ func writhe*(arms: Arms, i: int): float = writhe(polyline(arms, i))
   ## Measure turns one connection winds on itself, shoulder to shoulder (`vector.writhe`): swan's
   ##   hoop winds, and pair that runs straight through it barely does.
 
-func runInPlan*(arms: Arms, i: int): float = runInPlan(polyline(arms, i))
+func runInPlan*(arms: Arms, i: int): Option[float] = runInPlan(polyline(arms, i))
   ## Measure how far one connection runs in plan, in lengths of straight line between its shoulders
-  ##   there (`vector.runInPlan`).
+  ##   there (`vector.runInPlan`); none where shoulders stand one above other in plan.
 
 
 const ON_LINE = TOLERANCE_ABS * SCALE_BODY

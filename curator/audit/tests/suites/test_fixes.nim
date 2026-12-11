@@ -319,6 +319,44 @@ suite "Fixes":
     ]  # and counts it elsewhere
 
 
+  test "fix reads outline of project keeping its own prose by indent alone (VI.2)":
+    # Case: `koch fix` moved line 2 of `forms.nim` of `ricysoho` from four spaces deep to two,
+    #     since knoller read quote mark `gy.` of lojban above it as end of sentence; Architect ruled
+    #     that indent alone decides there (`D3 a` of #1235). Domain: comment, its check and fence
+    #     warning, in listed project and in project of same domain list leaves out, each on branch
+    #     of its own.
+    const
+      branch_parser = DIRECTORY_PARSER & "/outline"
+      branch_tagger = DIRECTORY_TAGGER & "/outline"
+      head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
+      comment = "# Facki zoi gy. C .gy.\n#     .e zoi gy. V .gy.\n"
+      source = head & comment
+      fenced = head & FENCE_OFF & "\n" & comment & FENCE_ON & "\n"
+    let
+      parser = fixEntries(branch_parser, [entry(DIRECTORY_PARSER & "/src/a.nim", source)])
+      tagger = fixEntries(branch_tagger, [entry(DIRECTORY_TAGGER & "/src/a.nim", source)])
+    check parser.refused.len == 0 and tagger.refused.len == 0  # each inside its own scope
+    check parser.written.len == 0  # line stays four spaces deep
+    check tagger.written.mapIt(it.content) ==
+        @[head & "# Facki zoi gy. C .gy.\n#   .e zoi gy. V .gy.\n"]  # English ends sentence there
+    check checkFormatting(DIRECTORY_PARSER & "/src/a.nim", source, Kind.Nim).len == 0
+    check checkFormatting(DIRECTORY_TAGGER & "/src/a.nim", source, Kind.Nim).mapIt(
+      (it.line, it.rule),
+    ) == @[(6, Rule.OutlineDoc)]  # check of what fix clears reads both as fix does
+    check fixEntries(branch_parser, [entry(DIRECTORY_PARSER & "/src/a.nim", fenced)]).warned.mapIt(
+      it.brief,
+    ) == @[
+      "fence keeps its lines as written, and nothing inside breaks a rule (X.1); got lines `5` " &
+      "to `8`",
+    ]  # fence counts no outline there
+    check fixEntries(branch_tagger, [entry(DIRECTORY_TAGGER & "/src/a.nim", fenced)]).warned.mapIt(
+      it.brief,
+    ) == @[
+      "fence keeps its lines as written, and inside them doc-outline breaks once at line 7 " &
+      "(X.1); got lines `5` to `8`",
+    ]  # and counts it elsewhere
+
+
   test "fence warning counts fixed wait in `tests/` and `tools/` of project, as static pass reads":
     # Case held: knoller read each file under directory `tests` or `tools` as drive code, which
     #   is habit of this repository, so #886 moves it to koch, which names drive code of each

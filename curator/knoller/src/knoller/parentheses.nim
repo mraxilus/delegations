@@ -1,30 +1,30 @@
 ## Remove parentheses that group what parser groups anyway (Article X.4), and fix them (`koch
-##   fix`): group goes only where parser of code's own compiler reads same tree without it.
+##     fix`): group goes only where parser of code's own compiler reads same tree without it.
 ##   Candidates are three kinds and these alone, as Architect chose:
 ##   - around prefix term standing as one side of binary operator: `(|∙ ⊖(𝐦 ∧ 𝐧)) + (|∘ 𝐦)`
-##     becomes `|∙ ⊖(𝐦 ∧ 𝐧) + |∘ 𝐦`;
+##       becomes `|∙ ⊖(𝐦 ∧ 𝐧) + |∘ 𝐦`;
 ##   - around one plain operand right after prefix operator: `■(𝐧)` becomes `■𝐧`;
 ##   - around one plain operand as one side of binary operator: `2'u^(DIMENSIONS)` becomes
-##     `2'u^DIMENSIONS`.
+##       `2'u^DIMENSIONS`.
 ##   Plain operand: name or literal, with any call, index or field glued after it. Prefix term:
-##     symbol prefix operators, then one operand. Elements read as `precedence.nim` reads them
-##     (`elements`), on group's line, inside bracket around it. Candidate set is pure reading
-##     of text (`groupsCandidate`).
+##       symbol prefix operators, then one operand. Elements read as `precedence.nim` reads them
+##       (`elements`), on group's line, inside bracket around it. Candidate set is pure reading
+##       of text (`groupsCandidate`).
 ##   Parser decides each candidate (`Proofs`, answered by `proofs.nim`): group goes where source
-##     without it parses to same tree, each `nnkPar` of one child collapsed on both sides, alone
-##     and with every other group removed. So `@(x[i])` stays, since sigil `@` binds `x` before
-##     its index, and `a - (-b) -1` stays, since group is callee of command `(-b) -1`. Source no
-##     answer holds removes nothing and asks (`Fix.asked`); unreadable source keeps every group.
+##       without it parses to same tree, each `nnkPar` of one child collapsed on both sides, alone
+##       and with every other group removed. So `@(x[i])` stays, since sigil `@` binds `x` before
+##       its index, and `a - (-b) -1` stays, since group is callee of command `(-b) -1`. Source no
+##       answer holds removes nothing and asks (`Fix.asked`); unreadable source keeps every group.
 ##   Never candidate: group around binary expression, whatever its precedence, so X.4
-##     parentheses around `and` stay; tuple, call, signature and argument of command form
-##     (`x.f (a, b)`), which hold separator or glue to callee; group after power operator `^`
-##     whose removal glues exponent into operator, since spacing keeps `^` tight (X.9) and
-##     wraps that exponent again (`a^(-b)`), so both rules agree in one round.
+##       parentheses around `and` stay; tuple, call, signature and argument of command form
+##       (`x.f (a, b)`), which hold separator or glue to callee; group after power operator `^`
+##       whose removal glues exponent into operator, since spacing keeps `^` tight (X.9) and
+##       wraps that exponent again (`a^(-b)`), so both rules agree in one round.
 ##   Rewrite moves no reading, as parser proves. Removal never widens line. Chain runs it
-##     before spacing, which glues `|∘ (` as `|∘(` in same round.
+##       before spacing, which glues `|∘ (` as `|∘(` in same round.
 ##
 ##   Cost: group spanning lines or holding comment is no candidate, and neighbour on another
-##     line is not read; that only saves asking parser.
+##       line is not read; that only saves asking parser.
 ##   Cost: keyword prefix operator (`not`) is not read, since X.4 holds `not` apart.
 
 {.experimental: "strictFuncs".}
@@ -45,7 +45,7 @@ const KEYWORDS_OPERAND = ["false", "nil", "true"]  ## List keywords standing as 
 
 func isPlain(tokens: openArray[Token], k: int, source: string): bool =
   ## Decide whether operand opening at token `k` is plain: name or literal, call, index or field
-  ##   glued after it joining it as element.
+  ##     glued after it joining it as element.
   let t = tokens[k]
   case t.kind
   of KindToken.Quoted, KindToken.Number, KindToken.Text, KindToken.Character: true
@@ -55,7 +55,7 @@ func isPlain(tokens: openArray[Token], k: int, source: string): bool =
 
 func window(tokens: openArray[Token], partners: openArray[int], o: int): (int, int) =
   ## Read first and last token around group `o` on its line, inside bracket around it; bracket
-  ##   group of line is passed whole, and comment or bracket opening or closing elsewhere ends it.
+  ##     group of line is passed whole, and comment or bracket opening or closing elsewhere ends it.
   let line = tokens[o].line
   var first = o - 1
   while first >= 0 and tokens[first].line == line:
@@ -76,7 +76,7 @@ func window(tokens: openArray[Token], partners: openArray[int], o: int): (int, i
 
 func groupsCandidate*(source: string): seq[Group] =
   ## Find each group of one of three kinds header gives, in source order; parser decides which
-  ##   go.
+  ##     go.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -132,8 +132,8 @@ func questions*(source: string, proofs: Proofs): seq[string] =
 
 func checkParentheses*(path, source: string; proofs: Proofs): seq[Report] =
   ## Report parentheses parser proves needless: around prefix term or plain operand beside
-  ##   binary operator, or around plain operand after prefix operator (X.4). Group no proof
-  ##   reaches is reported by none, so check never names group fix keeps.
+  ##     binary operator, or around plain operand after prefix operator (X.4). Group no proof
+  ##     reaches is reported by none, so check never names group fix keeps.
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
   for group in source.groupsProven(proofs):
     let (column, span) = source.placedIn(group.opening[0], group.closing[1])
@@ -152,7 +152,7 @@ func checkParentheses*(path, source: string; proofs: Proofs): seq[Report] =
 
 func fixParentheses*(path, source: string; proofs: Proofs): Fix =
   ## Remove each group parser proves, spans last first, so earlier offsets hold; source holding
-  ##   candidate and no answer writes nothing, and asks.
+  ##     candidate and no answer writes nothing, and asks.
   result = Fix(source: source, asked: source.questions(proofs))
   var spans: seq[(int, int)]
   for group in source.groupsProven(proofs):

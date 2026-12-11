@@ -38,9 +38,10 @@ const BUILD_BASELINE: BuildCounted = {
  *
  *  Each baseline is repair's count at current pin, and band is zero; readings, and fault's, are in
  *  `PROVENANCE.md`. Count under baseline passes, and baseline is then counted again.
+ *  `Marker.lap_behind` adds 1 copy and 2 calls to each shaping, since copy walks every field.
  */
-const COPIES_MARKER = 15883; // Fault: outline summed sample by sample.
-const CALLS_MARKER = 48644;
+const COPIES_MARKER = 15888; // Fault: outline summed sample by sample.
+const CALLS_MARKER = 48654;
 
 /** Calls, copies and bytes lattice adds to `FRAMES_LATTICE` frames of moving camera. */
 const CALLS_LATTICE = 3531425; // Fault: fade sampled at each boundary.
@@ -53,8 +54,8 @@ const BYTES_LATTICE = 219136;
  *  span above reads it, as move of library pin can. Opening scene holds points and plane.
  */
 const FRAMES_PICKED = [
-  { kind: 'point', calls: 30894, copies: 4858 },
-  { kind: 'plane', calls: 93924, copies: 10016 },
+  { kind: 'point', calls: 30896, copies: 4859 },
+  { kind: 'plane', calls: 93926, copies: 10017 },
 ];
 
 /** Frames page draws after pick before one is counted, so pick's own first frames pass. */

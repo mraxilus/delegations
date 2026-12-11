@@ -28,7 +28,7 @@ suite "Selection":
         seconds += seconds_total / float(frames)
         let step = clock.secondsStep(seconds)
         clock.tick(seconds)
-        clock.advance(0, lap, step)
+        clock.advance(0, Marker(lap: lap), step)
       clock.travelAt(0)
 
     # One second at shared speed is `SPEED_MARKER_PULSE` pixels, whatever it laps on.
@@ -61,7 +61,7 @@ suite "Selection":
     #   loops use: one reading, then every handle advanced by it.
     let step = clock.secondsStep(1.0)
     clock.tick(1.0)
-    clock.advance(3, 600.0, step)
+    clock.advance(3, Marker(lap: 600.0), step)
     check clock.travelAt(3) > 0.0
     check clock.travelAt(4) == 0.0  # Untouched, so still at head of its own lap.
     clock.forget(3)
@@ -79,7 +79,7 @@ suite "Selection":
         seconds = float(frame) / 60.0
         step = carried.secondsStep(seconds)
       carried.tick(seconds)
-      carried.advance(0, 120.0, step)
+      carried.advance(0, Marker(lap: 120.0), step)
       check carried.travelAt(0) < 120.0
 
 

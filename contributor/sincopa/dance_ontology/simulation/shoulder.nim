@@ -209,7 +209,7 @@ const AXES_MEAN* = axesJoint(POLE)
 func toPolar*(direction: Vector): Polar =
   ## Read direction in body's mirrored terms on mean joint axes; any length but nought.
   let
-    d = unit(direction)
+    d = unit(direction).get  # Nought has no polar reading, so it fails at once.
     x = dot(AXES_MEAN[0], d)
     y = dot(AXES_MEAN[1], d)
   Polar(

@@ -178,10 +178,12 @@ bool guiIsWindowHovered() { return ImGui::IsWindowHovered(); }
 
 bool guiWantsKeyboard() { return ImGui::GetIO().WantCaptureKeyboard; }
 
-// Report whether keyboard navigation is actually in force.
-//   For headless run to check configuration it cannot check behaviour of: window that
-//   never takes focus never gives Dear ImGui focus its navigation needs, so scripted Tab
-//   demonstrates nothing there, while this at least demonstrates flag is set.
+// Report whether Dear ImGui reads control as held.
+//   For `--drive-chords`: control-click types into field only while it does.
+bool guiIsControlHeld() { return ImGui::GetIO().KeyCtrl; }
+
+// Report whether keyboard navigation is in force.
+//   For `--drive-keys` to print beside its Tab verdict: navigation off would explain miss.
 bool guiIsNavEnabled() {
   return (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard) != 0;
 }
@@ -198,6 +200,10 @@ bool guiIsNavEnabled() {
 bool guiWantsKeys() {
   return ImGui::GetIO().WantTextInput || ImGui::IsAnyItemFocused();
 }
+
+// Tell whether any popup stands open, at any level: list pointer opened, or top menu.
+//   Pointer leaves navigation cursor hidden, so open list is no focused item for `guiWantsKeys`.
+bool guiIsPopupOpen() { return ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup); }
 
 float guiFramerate() { return ImGui::GetIO().Framerate; }
 
@@ -443,6 +449,14 @@ void guiOpenNext() { ImGui::SetNextItemOpen(true); }
 
 bool guiCombo(const char* label, int* index, const char* const items[], int count) {
   return ImGui::Combo(label, index, items, count);
+}
+
+// Open list of combo drawn next under `label`, with no click, for scripted run.
+//   Combo names its popup `##ComboPopup` under its own ID, so pushing label reaches it.
+void guiOpenCombo(const char* label) {
+  ImGui::PushID(label);
+  ImGui::OpenPopup("##ComboPopup");
+  ImGui::PopID();
 }
 
 bool guiColorEdit3(const char* label, float* values) {
