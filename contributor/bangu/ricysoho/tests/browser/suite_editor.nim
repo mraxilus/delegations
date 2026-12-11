@@ -408,6 +408,16 @@ proc wordShownNear(y: float): JsObject {.importjs: "(function(y) { " &
   "for (var k = 0; k < all.length; k++) { var t = all[k].getBoundingClientRect().top; " &
   "if (t >= y && t < innerHeight) return all[k]; } return null; })(#)".}
   ## le pamoi valsi poi se viska gi'e zvati `y` .a le cnita be ri
+proc unitHeights(): JsObject {.importjs: "(function() { var out = {}; " &
+  "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(" &
+  "function(u) { out[u.dataset.u] = { h: u.getBoundingClientRect().height, el: u }; }); " &
+  "return out; })()".}
+  ## le ni clani .e le dacti be ro pagbu poi se pixra
+proc unitsResized(a, b: JsObject): cstring {.importjs: "(function(a, b) { var out = []; " &
+  "Object.keys(a).forEach(function(u) { if (b[u] && b[u].el === a[u].el && " &
+  "Math.abs(b[u].h - a[u].h) > 0.5) out.push(u + ': ' + a[u].h + ' to ' + b[u].h); }); " &
+  "return out.join(', '); })(#, #)".}
+  ## ro pagbu poi le dacti be ke'a cu stali ne'i `a` .e `b` zi'e poi le ni clani be ke'a cu cenba
 proc scrolledDown(shift: float) {.importjs: "window.scrollBy(0, #)".}
   ## muvdu le papri lo nu le se viska cu klama `shift` fi le cnita
 proc scrolledAt(): float {.importjs: "(window.scrollY)".}
@@ -2328,6 +2338,41 @@ proc runSuite() {.async.} =
       "each unit reads as a whole draw of same text: " & $unitsDiffering(drawn_partly, drawn_whole)
   await settled()
   ended "Pause draws again units whose text changed alone, and each unit reads as whole draw"
+
+  # pa nu muvdu fi le cnita ba pa nu pixra ro da cu cenba le ni clani be no pagbu poi stali lo nu
+  #     se pixra
+  #   .i se ki'u bo pa nu pixra pa pagbu poi zvati lo cnita cu muvdu no valsi poi se viska
+  drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+  await settled()
+  scrolledTo(0)
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let height_view = heightShown()
+  var units_resized = ""
+  for k in 0..<WAIT_MOST:
+    if units_resized.len > 0 or scrolledAt() >= height_view * (float(SCREENS_KEPT) - 0.5): break
+    let before = unitHeights()
+    scrolledDown(height_view / 4)
+    await nextFrame()
+    units_resized = $unitsResized(before, unitHeights())
+  expectThat units_resized.len > 0 or scrolledAt() >= height_view * (float(SCREENS_KEPT) - 0.5),
+      "scroll reaches edge of kept text: " & $scrolledAt()
+  expectThat units_resized == "", "load of far unit keeps height of each unit drawn: " &
+      units_resized
+  scrolledTo(0)
+  ended "Load of far unit keeps height of each unit drawn before it"
+
+  # ca lo nu no da muvdu kei ro pagbu cu kalri pa pagbu be lo ni gapru va'o lo nu pa cmene pe vo'a
+  #     cu zvati ke'a
+  await rowsStilled()
+  var rows_amiss = ""
+  for unit in queryAll("#editor .unit:not(.off)"):
+    let
+      u = $unit.getAttribute("data-u").to(cstring)
+      rows = $rowsAmiss(cstring("#editor .unit[data-u=\"" & u & "\"]"))
+    if rows.len > 0: rows_amiss.add " unit " & u & ": " & rows & ";"
+  expectThat rows_amiss == "", "each unit opens row only where label of its own stands:" &
+      rows_amiss
+  ended "At rest, each unit opens row only where one of its own labels stands"
 
   # pa pagbu poi pu se pixra cu stali lo nu se pixra ca lo nu le se viska cu muvdu fi le gapru
   #   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu rinka pa nu pixra po'o
