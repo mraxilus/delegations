@@ -35,6 +35,13 @@ func sentenceLong(): Finding =
   )
 
 
+func lineShown(f: Finding): string =
+  ## Render line of finding as reminder shows it, its help left to list of kinds.
+  var shown = f
+  shown.help = ""
+  shown.toLine
+
+
 func linesLog(messages: openArray[seq[Finding]]): string =
   ## Render log holding one line for each message, as `logFindings` writes it.
   messages.mapIt(lineMessage(it, AT)).join("\n") & "\n"
@@ -63,8 +70,8 @@ suite "Internal: Log of findings":
     ]))
     check reminders.splitLines == @[
       HEADER_FINDINGS,
-      numberBare(2).toLine,
-      numberBare(3).toLine,
+      numberBare(2).lineShown,
+      numberBare(3).lineShown,
       HEADER_KINDS % "3 messages",
       "- `koch.bare-number` in 2 of 3: give first mention as one link",
       "- `koch.sentence-length` in 1 of 3: split it",
@@ -99,6 +106,14 @@ suite "Internal: Log of findings":
     check reminders.splitLines[3] == HEADER_KINDS % "message"  # one message, so no plural
     check reminders.splitLines.len == 5  # header, two findings, header, one kind
 
+    # Case as found by review of #1302: remedy showed twice, in line of finding and in its kind.
+    let
+      helped = finding("", 0, "Turn reads nothing.", help = "read it")
+      shown = contextReminders(linesLog([@[numberBare(6), helped]]))
+    check shown.splitLines[1] == numberBare(6).lineShown  # remedy once, in list of kinds
+    check shown.count("give first mention as one link") == 1
+    check shown.splitLines[2] == helped.toLine  # finding of no kind keeps its help
+
 
   test "log of conversation lies under folder its key names, and id names no path outside it":
     let directory = createTempDir("delegations_", "_findings")
@@ -110,5 +125,5 @@ suite "Internal: Log of findings":
       check pathFindings(session) == ""
     check readReminders(SESSION) == ""  # no log yet
     logFindings(pathFindings(SESSION), [numberBare(5)], AT)
-    check readReminders(SESSION).splitLines[1] == numberBare(5).toLine
+    check readReminders(SESSION).splitLines[1] == numberBare(5).lineShown
     check readReminders("../escape") == ""
