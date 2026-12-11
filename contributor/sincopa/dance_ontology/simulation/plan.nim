@@ -1,7 +1,7 @@
 ## Plan couple's arms through turn: at each moment, comfiest pose near last one that keeps
 ##   hands joined, every capsule clear of every other, every joint inside its range, and
 ##   joined hands inside their band.
-##   Engine then springs every joint toward plan and judges.
+##   Engine then stands every moment of plan and judges it (`walk.replay`).
 ##
 ##   Why plan at all: engine carries arms where weak pulls on hands leave them, and arms
 ##     caught on head or on each other stay caught.  Dancer chooses whole arm, and so does
@@ -1136,7 +1136,7 @@ type Path* = object  ## Define planned turn: one pose per moment, and how far it
   winds*: seq[Turns]
   plans*: seq[Plan]
   is_reached*: bool
-  problem*: Problem  ## Hold what was planned, so moment can be planned again from engine's pose.
+  problem*: Problem  ## Hold what was planned: hold, band and turner each moment stands by.
   direction*: float
 
 func phase(wind: Turns, is_away: bool): Turns =
@@ -1317,26 +1317,6 @@ proc planPath*(
     biased = 15
     stride = STRIDE
   result.is_reached = true
-
-
-proc corrected*(rig: Rig, path: Path, i: int, now: Plan): Plan =
-  ## Plan moment `i` of path again from pose engine actually holds: nearest pose to
-  ##   plan's that keeps everything, one leap from where couple are, or plan's own where
-  ##   none is found.
-  ##   Planned again from engine's own pose, so engine's drift from plan is answered at
-  ##     each moment rather than carried to next.
-  var problem = path.problem
-  let
-    wind = path.winds[i]
-    (lower, upper) = bandAt(
-      rig, problem.band, wind, path.direction, problem.is_away, problem.style.room,
-    )
-  problem.lower = lower
-  problem.upper = upper
-  let
-    before = place(rig, now, path.winds[max(0, i-1)], problem.is_away, problem.turner).toCapsules
-    solved = solve(rig, problem, now, path.plans[i], wind, before)
-  if solved.broken < KEPT: solved.plan else: path.plans[i]
 
 
 

@@ -3,7 +3,7 @@ action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $options $file"
 """
 ## Hold planner to engine it plans for: one body in one place, mirror exact, turn keeping
-##   what it claims, and engine following that turn.
+##   what it claims, and engine standing that turn.
 ##
 ##   Planner is geometry alone (`simulation/plan`), and engine judges.  Plan placing any
 ##     body other than where engine stands it is plan of some other rig, so first law stands
@@ -11,7 +11,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 ##   Mirror is how planner answers wind one way from plan of other way, so it is held to
 ##     reflection of every point, not to its own formulas.
 ##   Turn is held to what planner claims of every moment, measured here again from points:
-##     hands together, capsules apart, no point leaping.  Then engine is asked to follow it.
+##     hands together, capsules apart, no point leaping.  Then engine stands each moment of it.
 
 {.experimental: "strictFuncs".}
 
@@ -460,26 +460,6 @@ suite "Internal: Planned turn":
           check Metres(distance(capsules[k].a, before[k].a)) < bound
           check Metres(distance(capsules[k].z, before[k].z)) < bound
       before = capsules
-
-
-  test "engine sprung toward plan follows it to cross and stands there":
-    ## Judge as engine judges every still (`rigid.gives`): nothing through anything,
-    ##   no joint past its end, hands not parted.
-    ##   Red with shoulder aimed at plan's turn outside its rest frame: Reach at first moment.
-    ##     Red with collarbone's lift read back with wrong sign: arm met arm at cross.  Both
-    ##     measured 2026-10-02.
-    let followed = followed(
-      HUMAN,
-      Band.Crown,
-      HAND_TO_HAND,
-      false,
-      Body.Two,
-      path,
-      should_stand = true,
-    )
-    checkpoint "stopped by " & $followed.why & " at " & $followed.at
-    check followed.is_holding
-    check followed.at =~ CROSS
 
 
   test "engine holds each planned moment with every tie whole":

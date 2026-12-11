@@ -1060,48 +1060,6 @@ const
 type Followed* = tuple[is_holding: bool, at: Turns, why: Stop]
   ## Define how far engine followed plan, and what gave if anything did.
 
-proc follow(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
-): tuple[followed: Followed, couple: Couple] =
-  ## Find whether engine, every joint sprung toward plan and nothing else steering, holds every
-  ##   moment of reached path, and stands at its end where `should_stand`; couple as left.
-  ##   Turns plan's turner and steps follow toward lead, as plan does.
-  var stance = restStance(rig, Metres(path.plans[0][INDEX_APART]), is_away)
-  stance[Body.Two].centre.x = path.plans[0][INDEX_SIDEWAYS]
-  var couple = build(rig, stance, band, links, head, is_away)
-  let start = placings(rig, path.plans[0], 0'turns, is_away, path.problem.turner)
-  couple.placeBodies(start.chests, start.arms)
-  couple.steer(path.plans[0], STEER)
-  couple.settle()
-  var
-    said: Followed = (couple.gives == Stop.None, 0'turns, couple.gives)
-    i = 1
-  while said.is_holding and i < path.plans.len:
-    # Steered toward plan planned again from where engine has couple, so drift is
-    # answered rather than carried.
-    var now: Plan
-    let read = couple.poseVector
-    for k in 0..<SIZE: now[k] = read[k]
-    let target = corrected(rig, path, i, now)
-    couple.turnStepping(
-      path.problem.turner,
-      path.winds[i] - path.winds[i-1],
-      Body.Two,
-      (target[INDEX_SIDEWAYS] - now[INDEX_SIDEWAYS], target[INDEX_APART] - now[INDEX_APART], 0.0),
-      BEATS,
-      now,
-      target,
-      STEER,
-    )
-    let why = couple.gives
-    said = (why == Stop.None, path.winds[i], why)
-    inc i
-  if said.is_holding and should_stand:
-    couple.advance(SETTLE)
-    let why = couple.gives
-    said = (why == Stop.None, said.at, why)
-  (said, couple)
-
 proc builtFor*(rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path):
     Couple =
   ## Build couple where plan starts, for its moments to be stood in turn (`standMoment`).
@@ -1150,16 +1108,6 @@ proc replayed*(
   ##   (`replay`).
   if not path.is_reached or path.plans.len == 0: return (false, 0'turns, Stop.None)
   let (said, couple) = replay(rig, band, links, is_away, head, path, should_stand)
-  couple.free()
-  said
-
-proc followed*(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
-): Followed =
-  ## Find whether engine follows plan through every moment of path, and stands at its end
-  ##   where `should_stand` (`follow`).
-  if not path.is_reached or path.plans.len == 0: return (false, 0'turns, Stop.None)
-  let (said, couple) = follow(rig, band, links, is_away, head, path, should_stand)
   couple.free()
   said
 

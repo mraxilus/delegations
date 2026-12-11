@@ -1926,48 +1926,6 @@ proc turn*(couple: var Couple, who: Body, by: Turns, steps: int) =
     couple.stance = turned(couple.stance, who, by / float(steps))
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, 0.0)))
 
-proc turnStepping*(
-  couple: var Couple,
-  who: Body,
-  by: Turns,
-  mover: Body,
-  step: Vector,
-  steps: int,
-  start: openArray[float] = [],
-  finish: openArray[float] = [],
-  hertz = 0.0,
-) =
-  ## Turn one dancer as `turn` does while `mover` steps by `step`, metres on floor, and
-  ##   where plans are given, steer from `start` to `finish` as turn goes.
-  ##   Target moves with bodies, every tenth step, so joints are asked for pose that fits
-  ##     where bodies are, and not for pose of moment's end while bodies are mid turn.
-  ##   Who turns and who steps are two: plan stands lead still and steps follow toward
-  ##     them, whichever of two turns.
-  let
-    rate = float(toRadians(by)) * HERTZ / float(steps)  # Radians per second, as engine spins.
-    speed = step * (HERTZ / float(steps))
-    is_blending = start.len == finish.len and finish.len > 0
-  engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, rate)))
-  engine.setDrift(couple.who[mover].trunk, asEngine(speed))
-  for k in 1..steps:
-    if is_blending and (k mod 10 == 1 or k == steps):
-      var between = newSeq[float](finish.len)
-      let share = float(k) / float(steps)
-      for j in 0..<finish.len: between[j] = start[j] + (finish[j] - start[j]) * share
-      couple.steer(between, hertz)
-    if not couple.is_steered:
-      carry(couple)
-    holdSwing(couple)
-    if not couple.is_steered:
-      elbowDown(couple)
-      easeOff(couple)
-    engine.step(couple.world, cfloat(1.0 / HERTZ), SUBSTEPS)
-    couple.stance = turned(couple.stance, who, by / float(steps))
-    couple.stance[mover].centre.x += step.x / float(steps)
-    couple.stance[mover].centre.y += step.y / float(steps)
-  engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, 0.0)))
-  engine.setDrift(couple.who[mover].trunk, asEngine((0.0, 0.0, 0.0)))
-
 proc armPoseNow*(couple: Couple, who: Body, arm: Arm): ArmPose =
   ## Read four points of one arm, joined or not.
   ##   Every arm, not only ones holding: arm hanging free is still arm, and
