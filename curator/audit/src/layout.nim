@@ -1,37 +1,47 @@
 ## Enforce repository layout: root entries, two project roots, project shape, README views.
-##   Layout is data (Article II.1): `FILES_ROOT`, `DIRECTORIES_ROOT`, `FILES_PROJECT` here plus
-##   `ROOTS`, `DOMAINS` and `PROJECTS_CURATOR`; check derives every rule from those lists and
-##   paths git reports.
+##   Layout is data (Article II.1):
+##     `FILES_ROOT`, `DIRECTORIES_ROOT` and `FILES_PROJECT` here.
+##     `ROOTS`, `DOMAINS` and `PROJECTS_CURATOR`.
+##   Check derives every rule from those lists and paths git reports.
 ##
-##   Project is `curator/<project>` or `contributor/<domain>/<project>`; both keep one
-##     shape: README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble`, and `tests/` holding
-##     at least one file. Packages required by nimble file demand `atlas.lock`, and nimble
-##     file pins its own compiler exactly (`toolchain.nim`), since no version serves every
-##     project.
-##   Root folders hold README.md and folders only: `curator/` project folders,
-##     `contributor/` domain folders, domain folders project folders. Each is checked at its
-##     depth; unknown root directory, unregistered domain or unregistered curator project is
-##     finding, never skipped.
+##   Project is `curator/<project>` or `contributor/<domain>/<project>`.
+##   Both keep one shape:
+##     README.md, PROVENANCE.md, GLOSSARY.md and `<project>.nimble`.
+##     `tests/` holding at least one file.
+##   Packages required by nimble file demand `atlas.lock`.
+##   Nimble file pins its own compiler exactly (`toolchain.nim`), since no version serves every
+##       project.
+##   Root folders hold README.md and folders only:
+##     `curator/` holds project folders.
+##     `contributor/` holds domain folders.
+##     Domain folders hold project folders.
+##   Each is checked at its depth.
+##     Unknown root directory, unregistered domain or unregistered curator project is finding.
+##     It is never skipped.
 ##   Root README.md, root folder READMEs and domain READMEs are derived views (Article I.4):
 ##     domain row per `DOMAINS`, `# <name>` heading, theme line per domain.
-##   Top-level GLOSSARY.md carries repository's agreed words, and every project carries its
-##     own; shape is checked here, agreement never is, since checker cannot know what
-##     Architect selected.
-##   Entry file `AGENTS.md` stands at root, and `CLAUDE.md` imports it on line `@AGENTS.md` of
-##     its own, outside code: Claude Code loads no import in code, and repository writes each
-##     path in backticks. Suite alone cannot hold it, since change to `CLAUDE.md` alone selects
-##     no suite. Tree without `CLAUDE.md` passes, since Claude Code then reads entry file itself.
+##   Top-level GLOSSARY.md carries repository's agreed words, and every project carries its own.
+##     Shape is checked here.
+##     Agreement never is, since checker cannot know what Architect selected.
+##   Entry file `AGENTS.md` stands at root.
+##   `CLAUDE.md` imports it on line `@AGENTS.md` of its own, outside code.
+##     Claude Code loads no import in code, and repository writes each path in backticks.
+##     Suite alone cannot hold it, since change to `CLAUDE.md` alone selects no suite.
+##   Tree without `CLAUDE.md` passes, since Claude Code then reads entry file itself.
 ##   Unregistered file kind anywhere is finding (Article VI.5), pointing at `kinds.nim`.
-##   Committed page (Html, Svg) lives in project's `pages/`, what project stands behind, or
-##     `mockups/`, one-off exploration kept for reference; generated markup stays under
-##     ignored `build/`. Separation is declared by directory, never inferred from content.
-##   No tracked path lies under `DIRECTORIES_UNTRACKED` at any depth (Article XI.3): ignore
-##     file keeps them out, and forced add is what this catches.
-##   Shell lives only in `DIRECTORIES_SHELL`: it is curator's hook glue, and never enters
-##     project (CONTRIBUTOR.md, Boundaries).
+##   Committed page (Html, Svg) lives in project's `pages/` or `mockups/`.
+##     `pages/` holds what project stands behind.
+##     `mockups/` holds one-off exploration kept for reference.
+##   Generated markup stays under ignored `build/`.
+##   Separation is declared by directory, never inferred from content.
+##   No tracked path lies under `DIRECTORIES_UNTRACKED` at any depth (Article XI.3).
+##     Ignore file keeps them out, and forced add is what this catches.
+##   Shell lives only in `DIRECTORIES_SHELL`.
+##     It is curator's hook glue, and never enters project (CONTRIBUTOR.md, Boundaries).
 ##
-##   Cost: rules read path strings, never disk, so tests feed synthetic trees and git
-##     enumeration lives in `tree.nim`. Empty directories are invisible to git and so here.
+##   Cost: rules read path strings, never disk.
+##     So tests feed synthetic trees, and git enumeration lives in `tree.nim`.
+##     Empty directories are invisible to git and so here.
 
 {.experimental: "strictFuncs".}
 
@@ -107,8 +117,9 @@ func directoryProject*(parts: seq[string]): string =
 
 
 func nimbleProject*(path: string): string =
-  ## Read nimble file of project holding path, which knoller reads tests, stubs and umbrella from
-  ##   (`reports.nim` there); empty for path in no project, such as `koch.nim`.
+  ## Read nimble file of project holding path.
+  ##   Knoller reads tests, stubs and umbrella from it (`reports.nim` there).
+  ##   Empty for path in no project, such as `koch.nim`.
   ##   Read from path alone: each project keeps `<project>.nimble` at its root, so file system
   ##     needs no lookup. Cost: package nested inside project reads as its project.
   let directory = path.split('/').directoryProject
@@ -305,7 +316,8 @@ func checkViewsRoot(tree: Tree, paths: Table[string, int]): seq[Finding] =
 
 func checkFileEntry(tree: Tree, paths: Table[string, int]): seq[Finding] =
   ## Report entry file missing, and `FILE_CLAUDE` that imports it on no line of its own, outside
-  ##   code; line is read whole, so import indented as Markdown code counts as none.
+  ##     code.
+  ##   Line is read whole, so import indented as Markdown code counts as none.
   if FILE_ENTRY notin paths:
     result.add finding(FILE_ENTRY, 0, Check.FileEntry, "Entry file missing.")
   if FILE_CLAUDE notin paths: return

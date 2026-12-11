@@ -1,14 +1,17 @@
 ## Check repository against charter and CONTRIBUTOR.md; library umbrella.
-##   Command line lives in root `koch.nim`, as Nim's own koch drives its repository; this
-##   module composes static checks so koch holds dispatch only.
-##   Module order is read from each module's own `import` line, never restated here: copy of
-##     graph drifts from graph. Breaks Article I.5, which asks umbrella for `->` diagram.
+##   Command line lives in root `koch.nim`, as Nim's own koch drives its repository.
+##   This module composes static checks so koch holds dispatch only.
+##   Module order is read from each module's own `import` line, never restated here.
+##     Copy of graph drifts from graph.
+##     Breaks Article I.5, which asks umbrella for `->` diagram.
 ##     Cost: reader derives order from imports rather than reading it in one place.
 ##
-##   Cost: tool runs once per check, so no hot path exists and Article VII figures stay
-##     unmeasured by design; whole-tree audit time is recorded in PROVENANCE.md.
+##   Cost: tool runs once per check, so no hot path exists.
+##     So Article VII figures stay unmeasured by design.
+##     Whole-tree audit time is recorded in PROVENANCE.md.
 ##   Cost: composition is `proc`, never `func`, since lock is read as JSON and Nim marks
-##     `parseJson` effectful; every rule it composes stays pure.
+##       `parseJson` effectful.
+##     Every rule it composes stays pure.
 
 {.experimental: "strictFuncs".}
 
@@ -47,8 +50,8 @@ func documentsRules(tree: Tree): seq[string] =
 
 
 func stampRules*(tree: Tree): string =
-  ## Compute stamp of rules documents as tree holds them, each without its sections of process;
-  ##   missing document digests empty.
+  ## Compute stamp of rules documents as tree holds them, each without its sections of process.
+  ##   Missing document digests empty.
   tree.documentsRules.stampRules
 
 
@@ -60,8 +63,8 @@ func stampPorted*(tree: Tree): string =
 
 proc writeRowsRules*(root: string, tree: Tree): seq[string] =
   ## Rewrite every project record's `Rules` row to tree's stamp; return paths that changed.
-  ##   Record is read from tree, as checks read it, and written back only when row moves, so
-  ##   diff is that row alone and duty 1's hand step is one verb.
+  ##   Record is read from tree, as checks read it, and written back only when row moves.
+  ##     So diff is that row alone, and duty 1's hand step is one verb.
   let stamp_now = tree.stampRules
   for directory in tree.directoriesProject:
     let path = directory & "/PROVENANCE.md"
@@ -76,36 +79,45 @@ proc writeRowsRules*(root: string, tree: Tree): seq[string] =
 proc findingsPruned*(
   root: string, tree: Tree; base: string; unread: var seq[RowUnread]
 ): seq[Finding] =
-  ## Report `Pruned` row naming commit that never touched its record, or whose chain of rows
-  ##   misses one row of base names, read from git; add to `unread` each row history lacks.
-  ##   Lives beside static pass rather than in it, since form of row is pure check's and
-  ##   existence of commit is git's; koch runs both under `check-files` and `check`.
-  ##   Shallow clone lacks old commits, so its log cannot tell commit git lacks from commit that
-  ##     never touched record (#1273). Row whose commit log lacks and HEAD does not reach is
-  ##     unread there, and never finding; so is row whose row of base HEAD does not reach, since
-  ##     commit fetched past cut reads as no ancestor. Koch names each (`reportUnread`), as read
-  ##     by hand in clone of depth 10, 2026-12-10.
-  ##     Cost: wrong row passes in shallow clone, and so does row naming cut, which log shows as
-  ##       adding each file. `check-files` job fetches depth 0, so CI reads each row.
+  ## Report `Pruned` row naming commit that never touched its record.
+  ##   Report it too where its chain of rows misses one row of base names.
+  ##   Both are read from git, and `unread` gains each row that history lacks.
+  ##   Lives beside static pass rather than in it.
+  ##     It lives there since form of row is pure check's, and existence of commit is git's.
+  ##     Koch runs both under `check-files` and `check`.
+  ##   Shallow clone lacks old commits, so its log cannot tell commit git lacks from commit
+  ##       that never touched record (#1273).
+  ##     Row whose commit log lacks and HEAD does not reach is unread there, and never finding.
+  ##     So is row whose row of base HEAD does not reach, since commit fetched past cut reads
+  ##         as no ancestor.
+  ##     Koch names each (`reportUnread`), as read by hand in clone of depth 10, 2026-12-10.
+  ##     Cost: wrong row passes in shallow clone, and so does row naming cut, which log shows
+  ##         as adding each file.
+  ##       `check-files` job fetches depth 0, so CI reads each row.
   ##     Cost: one `rev-parse` for each run, and in shallow clone one `merge-base` for each row
-  ##       log or chain misses.
+  ##         log or chain misses.
   ##     Rejected: fetch during check, which asks network of each check.
   ##   Plain log is read first, since it keeps merge commit that changed record on both sides.
-  ##     Log that follows renames is read only where plain one misses: move of project carries
-  ##     record and history with it (#631), but `--follow` drops such merge commit.
+  ##     Log that follows renames is read only where plain one misses.
+  ##       Move of project carries record and history with it (#631), but `--follow` drops such
+  ##           merge commit.
   ##     Cost: git pairs delete with similar add as rename, so such record inherits history.
   ##     Cost: second log for each row plain log misses, which true row reaches only after move.
-  ##   Row of base bounds row of tree where HEAD holds base: chain of rows from row of tree
-  ##     reaches commit row of base names, so it passes each prune of base. Merge of base that
-  ##     keeps row of branch fails it, since its chain skips what base pruned since fork (#1208).
+  ##   Row of base bounds row of tree where HEAD holds base.
+  ##     Chain of rows from row of tree reaches commit row of base names.
+  ##       So it passes each prune of base.
+  ##     Merge of base that keeps row of branch fails it (#1208).
+  ##       It fails, since its chain skips what base pruned since fork.
   ##     Walk follows rows while they stay after that commit, so later edit keeping such row
-  ##     fails too. Rejected: ancestry of commit alone, which that edit passes.
+  ##         fails too.
+  ##     Rejected: ancestry of commit alone, which that edit passes.
   ##     Branch lacking base bounds nothing, since it lost nothing yet and row of base fails its
-  ##       log; `koch check` judges merge before push. Base git cannot read, or whose record holds
-  ##       no row, bounds nothing.
+  ##         log.
+  ##       `koch check` judges merge before push.
+  ##     Base git cannot read, or whose record holds no row, bounds nothing.
   ##     Cost: one `git show` and two `merge-base` for each step of chain, and one for HEAD.
-  ##     Cost: prune of branch before merge, of lines base lacks, has no chain reaching both
-  ##       prunes; such prune runs again after merge.
+  ##     Cost: prune of branch before merge, of lines base lacks, has no chain reaching both prunes.
+  ##       Such prune runs again after merge.
   proc isLogged(path, named: string; should_follow: bool): bool =
     ## Tell whether log of record holds named commit, following renames on request.
     var arguments = @["log", "-z", "--format=%H"]
@@ -162,8 +174,9 @@ proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN):
 
 
 func isCodeContributor(path: string, directories: openArray[string]): bool =
-  ## Decide whether path is contributor's own code: inside contributor project, and not one of
-  ##   its records, which curator may write too.
+  ## Decide whether path is contributor's own code.
+  ##   Such path is inside contributor project, and not one of its records.
+  ##     Curator may write records too.
   for directory in directories:
     if directory.startsWith(CONTRIBUTOR & "/") and path.startsWith(directory & "/"):
       return path[directory.len + 1 .. ^1] notin FILES_PROJECT
@@ -171,8 +184,8 @@ func isCodeContributor(path: string, directories: openArray[string]): bool =
 
 proc findingsLock(tree: Tree, directories: openArray[string]): seq[Finding] =
   ## Compare each project's stored nimble copy against committed one.
-  ##   Tree is read here rather than in `layout.nim` so layout rules stay pure text over
-  ##   paths; reading lock needs JSON, which Nim marks effectful.
+  ##   Tree is read here rather than in `layout.nim` so layout rules stay pure text over paths.
+  ##     Reading lock needs JSON, which Nim marks effectful.
   for directory in directories:
     let
       path_nimble = directory.pathNimble
@@ -232,8 +245,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
       if e.kind.isSome and not e.path.isCodeContributor(tree.directoriesProject):
         result.add checkMentions(e.path, e.content, verbs)
 
-  # Each section of process stamp leaves out stands in its document, absent document included,
-  #   so list cannot rot.
+  # Each section of process stamp leaves out stands in its document, absent document included.
+  #   So list cannot rot.
   for k, document in tree.documentsRules: result.add checkSectionsProcess(RULES[k], document)
   # Each citation of section names section its document holds, in every file audit reads.
   result.add tree.checkCitationsSection
@@ -241,8 +254,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
   result.add tree.checkCitationsRule
   # Each project list of own prose names stands in tree, and so does each suite its entry demands.
   result.add tree.checkProjectsProseOwn(PROJECTS_PROSE_OWN)
-  # Import by path stays inside its project, but among projects of checker, and driver reaches
-  #   no package, since it runs before any restore (D1 of #927).
+  # Import by path stays inside its project, but among projects of checker (D1 of #927).
+  #   Driver reaches no package, since it runs before any restore (D1 of #927).
   result.add tree.checkImportsProject
   result.add tree.checkImportsDriver
   # Script takes base JavaScript, Node built-ins and tools of list alone (#1045).
@@ -256,7 +269,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
   for e in tree: paths.incl e.path
   var documents, glossaries: seq[(string, string)]
   # Terms of each glossary, keyed by its folder, so prose may write word its glossary defines
-  #   (#1149); glossary below root of project keys no project, and so serves none.
+  #     (#1149).
+  #   Glossary below root of project keys no project, and so serves none.
   var terms: Table[string, seq[string]]
   for e in tree:
     if e.path.extractFilename == GLOSSARY_ROOT: terms[e.path.parentDir] = e.content.termsIn
@@ -274,22 +288,23 @@ proc auditTree*(tree: Tree): seq[Finding] =
       result.add checkEnglish(e.path, e.content, e.path.termsPath(terms))
       # Charter teaches by fences of Nim, so checks of Nim source read each (`D2 a` of #1192).
       if e.path in RULES: result.add checkFencesCharter(e.path, e.content)
-      # Root files and curator records are held to glossary's people words; contributor
-      #   prose is its own, and glossary itself lists words it avoids.
+      # Root files and curator records are held to glossary's people words.
+      #   Contributor prose is its own, and glossary itself lists words it avoids.
       let is_governed = '/' notin e.path or e.path.startsWith(CURATOR & "/")
       if is_governed and not e.path.endsWith("GLOSSARY.md"):
         result.add checkWordsPeople(e.path, e.content)
     if e.path in PATHS_PROMPT: result.add checkPrompt(e.path, e.content)
     # Constitution opens each start through import of `CLAUDE.md`, so it holds cap of its own.
     if e.path == PATH_CONSTITUTION: result.add checkSizeConstitution(e.path, e.content)
-    # Each log of claims holds at most its cap, which role that writes log clears by roll, and reads
-    #   as figures read it (#1049).
+    # Each log of claims holds at most its cap, which role that writes log clears by roll.
+    #   Log reads as figures read it (#1049).
     if e.path.extractFilename == FILE_LOG:
       result.add checkCap(e.path, e.content)
       result.add checkFormLog(e.path, e.content)
-    # Checker's own project names these families as data and carries fixture pages, so it
-    #   would report itself; it holds no presentation target of its own to check. Paths of
-    #   one machine it names as fixtures, for same reason.
+    # Checker's own project names these families as data and carries fixture pages.
+    #   So it would report itself.
+    #   It holds no presentation target of its own to check.
+    #   Paths of one machine it names as fixtures, for same reason.
     if not e.path.startsWith(DIRECTORY_DRIVER & "/"):
       result.add checkFontFamilies(e.path, e.content)
       if e.kind.get != Kind.Markdown: result.add checkPathsMachine(e.path, e.content)
@@ -308,8 +323,9 @@ proc auditTree*(tree: Tree): seq[Finding] =
   result.add checkDuplicates(documents)
 
   # Coverage reads project whole: font faces it names anywhere against characters it writes
-  #   anywhere. Checker's own project names every font face as data, so exemption of font families
-  #   check holds here too.
+  #     anywhere.
+  #   Checker's own project names every font face as data.
+  #   So exemption of font families check holds here too.
   for directory in directories:
     if directory != DIRECTORY_DRIVER: result.add tree.checkCoverage(directory)
 
@@ -331,9 +347,10 @@ proc auditTree*(tree: Tree): seq[Finding] =
           "TypeScript).",
       )
 
-  # Names: every Nim file is held to words glossaries admit, root and its own project, acronyms
-  #   among them, which knoller reads no glossary for; binding of entry block is its own rule,
-  #   and so is prefix call of verb of generation (V.3, STYLE.md §5).
+  # Names: every Nim file is held to words glossaries admit, root and its own project.
+  #   Acronyms are among them, which knoller reads no glossary for.
+  #   Binding of entry block is its own rule.
+  #   So is prefix call of verb of generation (V.3, STYLE.md §5).
   for e in tree:
     if e.kind.isNone or e.kind.get notin [Kind.Nim, Kind.NimScript, Kind.Nimble]: continue
     let exempt = glossaries.exemptions(e.path)
@@ -342,8 +359,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
     result.add toFindings(checkGenerations(e.path, e.content))
     result.add checkAcronyms(e.path, e.content, exempt)
 
-  # Fixed waits: drive code of every project, checker's own included, since its suite holds
-  #   names as strings, which Nim source is read without.
+  # Fixed waits: drive code of every project, checker's own included.
+  #   Its suite holds names as strings, which Nim source is read without.
   for e in tree:
     if e.kind.isSome and e.path.isCodeDrive(directories):
       result.add checkWaits(e.path, e.content, e.kind.get)

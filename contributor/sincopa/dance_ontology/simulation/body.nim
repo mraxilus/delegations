@@ -64,6 +64,9 @@ func mirrored*(point: Vector): Vector = (-point.x, point.y, point.z)
 func side*(arm: Arm): float = (if arm == Arm.Right: 1.0 else: -1.0)
   ## Tell which way along body's right each arm's shoulder lies.
 
+func armOther*(arm: Arm): Arm = (if arm == Arm.Left: Arm.Right else: Arm.Left)
+  ## Get arm on other side of same body: one that mirror makes of this one.
+
 func shoulder*(rig: Rig, stance: Stance, arm: Arm): Vector =
   ## Locate joint's centre in world.
   toWorld(stance.toAxes, (float(side(arm) * rig.shoulder_out), 0.0, float(rig.shoulder_up)))

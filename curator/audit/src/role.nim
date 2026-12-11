@@ -1,47 +1,55 @@
-## Hold pull request's opening role line and its labels to role its branch names, its title to
-##   commit grammar, and its body to form of template.
-##   Role line says who speaks; label says whose work it is. On pull request both are branch's
-##     own role, since branch grammar names role and delegate on it writes under that role. So
-##     one string, derived by `parseBranch`, answers for both, and check is equality rather
-##     than presence.
-##   Inputs arrive through environment: branch, title and body from event payload, label names
-##     from API, read after job `label` of `role.yml` adds role label branch names.
-##   Title holds grammar, scope and width of commit subject (`checkCommits`), since merge commit
-##     takes title as its subject and `main` takes no rewrite after (pull request template).
+## Hold pull request's opening role line and its labels to role its branch names.
+##   Hold its title to commit grammar, and its body to form of template.
+##   Role line says who speaks; label says whose work it is.
+##     On pull request both are branch's own role.
+##     Branch grammar names role, and delegate on it writes under that role.
+##     So one string, derived by `parseBranch`, answers for both, and check is equality rather
+##         than presence.
+##   Inputs arrive through environment:
+##     Branch, title and body from event payload.
+##     Label names from API, read after job `label` of `role.yml` adds role label branch names.
+##   Title holds grammar, scope and width of commit subject (`checkCommits`).
+##     Merge commit takes title as its subject, and `main` takes no rewrite after (pull request
+##         template).
 ##     `edited` event runs check again on rename.
-##   Role line may stand below block harness writes above it, as Architect ruled on #845: lines
-##     of block take shapes of one entry of `HARNESSES`, whole and in order. Shape is known by
-##     its two ends, never by harness's words, so harness changing its words changes no rule.
-##     Harness writing nothing above role line needs no entry; one writing block no entry
-##     lists fails on its first pull request, and finding quotes each line above role line, so
-##     curator adds its entry.
+##   Role line may stand below block harness writes above it, as Architect ruled on #845.
+##     Lines of block take shapes of one entry of `HARNESSES`, whole and in order.
+##     Shape is known by its two ends, never by harness's words.
+##       So harness changing its words changes no rule.
+##     Harness writing nothing above role line needs no entry.
+##     Harness writing block no entry lists fails on its first pull request.
+##       Finding quotes each line above role line, so curator adds its entry.
 ##   Body holds sections of template once each and in order, as Architect shaped it on #845:
-##     What, Why, Evidence and Next steps. Each opens with summary of one to three sentences,
-##     then its points; at most `CHARACTERS_BODY` characters show while each fold is closed,
-##     each link counted by its text, so Architect skims whole of what merges. `body` hook
-##     holds same rules before post lands by calling `checkBodyPull`, since hook holds no rule
-##     of its own (`hooks.nim`).
-##   Every open body is read by same rules at its next event, as Architect ruled on #845: no
-##     cutoff by date or number.
+##     What, Why, Evidence and Next steps.
+##     Each opens with summary of one to three sentences, then its points.
+##     At most `CHARACTERS_BODY` characters show while each fold is closed, each link counted by
+##         its text.
+##       So Architect skims whole of what merges.
+##     `body` hook holds same rules before post lands by calling `checkBodyPull`.
+##       Hook holds no rule of its own (`hooks.nim`).
+##   Every open body is read by same rules at its next event, as Architect ruled on #845.
+##     No cutoff by date or number.
 ##   `ledger.yml` reads same two facts daily over open items, which samples rather than gates:
-##     pull request living half hour is almost never open when it runs, and it reports after
-##     merge rather than before.
+##     Pull request living half hour is almost never open when it runs.
+##     Ledger reports after merge rather than before.
 ##
-##   Role and title of branch outside grammar report nothing here: `check-scope` already fails
-##     it, and expected role cannot be derived from name grammar rejects.
+##   Role and title of branch outside grammar report nothing here.
+##     `check-scope` already fails it.
+##     Expected role cannot be derived from name grammar rejects.
 ##   Cost: issue carries no branch, so which label it needs is judgement, and stays ledger's.
 ##   Cost: comment is unreachable, and is what remains of CONTRIBUTOR.md's first carried rule.
-##   Cost: labels are searched for expected string rather than compared whole, since label is
-##     added when work hands across and never removed.
+##   Cost: labels are searched for expected string rather than compared whole.
+##     Label is added when work hands across, and never removed.
 ##   Cost: stray lines in shapes of listed block pass above role line, as block itself does.
 ##   Cost: marker with no credit line fails, as block that is not whole.
-##   Cost: italic line written in asterisks is other shape, so harness turning to it fails until
-##     its entry changes.
-##   Cost: marks of body are read outside code by their text alone: fold marked `open` shows its
-##     points, and they count as folded; last italic line below `---` rule counts nothing,
-##     whoever wrote it.
-##   Cost: link written as reference counts in full, and so do link and code span wrapped over
-##     line end, since `markdown.nim` reads both inside one line.
+##   Cost: italic line written in asterisks is other shape.
+##     So harness turning to it fails until its entry changes.
+##   Cost: marks of body are read outside code by their text alone.
+##     Fold marked `open` shows its points, and they count as folded.
+##     Last italic line below `---` rule counts nothing, whoever wrote it.
+##   Cost: link written as reference counts in full.
+##     So do link and code span wrapped over line end, since `markdown.nim` reads both inside one
+##         line.
 
 {.experimental: "strictFuncs".}
 
@@ -71,12 +79,12 @@ const  #  TODO: Document.
     ## List block each harness writes above role line, one entry for each harness writing one.
     ##   Claude Code writes marker naming who asked, then credit line linking its thread.
   ECHO_MAX* = 72
-    ## Bound runes echoed back from opening line: it is whatever somebody typed, and body opening
-    ##   with whole paragraph would otherwise print that paragraph as finding.
+    ## Bound runes echoed back from opening line: it is whatever somebody typed.
+    ##   Body opening with whole paragraph would otherwise print that paragraph as finding.
 
-  #  Bound lines above role line finding quotes: twice block of longest listed harness, so
-  #    block of new harness shows whole, and body whose role line stands low prints no whole
-  #    opening.
+  #  Bound lines above role line finding quotes: twice block of longest listed harness.
+  #    So block of new harness shows whole.
+  #    Body whose role line stands low prints no whole opening.
   LINES_QUOTED* = block:
     var longest = 0
     for harness in HARNESSES: longest = max(longest, harness.shapes.len)
@@ -105,8 +113,8 @@ func isShaped(line: string, shape: Shape): bool =
 
 
 func linesOpening(body: string): seq[string] =
-  ## Read each non-blank line of body outside fenced code, stripped, up to first role line and
-  ##   with it; every such line where none stands.
+  ## Read each non-blank line of body outside fenced code, stripped, up to first role line.
+  ##   Read role line too, and every such line where none stands.
   for line in body.fencedOut.splitLines:
     let s = line.strip
     if s.len == 0: continue
@@ -115,8 +123,8 @@ func linesOpening(body: string): seq[string] =
 
 
 func lenBlock(lines: openArray[string]): int =
-  ## Count opening lines that block of first listed harness writing them takes, whole and in
-  ##   order; 0 where block of none opens lines.
+  ## Count opening lines that block of first listed harness writing them takes, whole and in order.
+  ##   Count is 0 where block of none opens lines.
   for harness in HARNESSES:
     if lines.len < harness.shapes.len: continue
     var is_block = true
@@ -126,12 +134,14 @@ func lenBlock(lines: openArray[string]): int =
 
 
 func lineRole*(body: string): string =
-  ## Read opening line of body: first non-blank line outside fenced code below block of listed
-  ##   harness, with trailing HTML comment dropped.
-  ##   Unfilled template opens `**Role:** <!-- curator, or ... -->`, which then reads as key
-  ##     alone and fails equality below, rather than passing as line naming no role.
-  ##   Block is passed only whole and in its place, so lone marker, lone credit line or any
-  ##     other comment reads as opening, and fails equality below.
+  ## Read opening line of body, with trailing HTML comment dropped.
+  ##   It is first non-blank line outside fenced code below block of listed harness.
+  ##   Unfilled template opens `**Role:** <!-- curator, or ... -->`.
+  ##     That line then reads as key alone, and fails equality below.
+  ##     It does not pass as line naming no role.
+  ##   Block is passed only whole and in its place.
+  ##     So lone marker, lone credit line or any other comment reads as opening, and fails equality
+  ##         below.
   let
     lines = body.linesOpening
     at = lines.lenBlock
@@ -141,10 +151,12 @@ func lineRole*(body: string): string =
 
 
 func openingQuoted*(body: string): string =
-  ## Quote what finding on opening of body names, each line in backticks: each line above first
-  ##   role line where line no listed block holds stands there, else opening line alone.
+  ## Quote what finding on opening of body names, each line in backticks.
+  ##   Quote is each line above first role line, where line no listed block holds stands there.
+  ##   Else quote is opening line alone.
   ##   Quote holds role line and at most `LINES_QUOTED` lines above it, each cut to `ECHO_MAX`
-  ##     runes, since body is whatever somebody typed.
+  ##       runes.
+  ##     Body is whatever somebody typed.
   let lines = body.linesOpening
   if lines.len <= lines.lenBlock + 1 or not lines[^1].startsWith(KEY_ROLE):
     return "`" & body.lineRole.shortened & "`"
@@ -210,8 +222,8 @@ func checkTitle*(branch, title: string): seq[Finding] =
 
 
 func codeBlanked(text: string): string =
-  ## Replace fenced code and each code span of text by spaces, line ends kept, so offset of mark
-  ##   read in result names same byte of text.
+  ## Replace fenced code and each code span of text by spaces, line ends kept.
+  ##   So offset of mark read in result names same byte of text.
   var is_inside = false
   for line in text.splitLines(keepEol = true):
     let
@@ -223,8 +235,8 @@ func codeBlanked(text: string): string =
 
 
 func commentsOut(text: string): string =
-  ## Drop each HTML comment outside code, since it renders as nothing; comment left open runs
-  ##   to end of text.
+  ## Drop each HTML comment outside code, since it renders as nothing.
+  ##   Comment left open runs to end of text.
   let marked = text.codeBlanked
   var at = 0  # Offset past last comment dropped.
   while true:
@@ -238,8 +250,8 @@ func commentsOut(text: string): string =
 
 
 func spansFold(marked: string): seq[Slice[int]] =
-  ## Find span of each outer fold of text whose code `marked` blanks, lowercased: from tag
-  ##   opening it to past tag closing it, or to end where none closes it.
+  ## Find span of each outer fold of text whose code `marked` blanks, lowercased.
+  ##   Span runs from tag opening it to past tag closing it, or to end where none closes it.
   var
     depth = 0
     opened = 0  # Offset where outer fold opens.
@@ -272,10 +284,12 @@ func spanSummary(marked: string, fold: Slice[int]): Slice[int] =
 
 func textShown(body: string): string =
   ## Read text body shows while each fold is closed, as count of `CHARACTERS_BODY` reads it.
-  ##   Marks are read outside code alone: comment shows nothing, fold from `<details>` to its
-  ##     `</details>` shows text of its `<summary>` alone, and link shows its text alone.
-  ##   Last italic line below `---` rule is footer proxy appends after hook reads body, so it
-  ##     shows nothing, and hook and runner count alike.
+  ##   Marks are read outside code alone:
+  ##     Comment shows nothing.
+  ##     Fold from `<details>` to its `</details>` shows text of its `<summary>` alone.
+  ##     Link shows its text alone.
+  ##   Last italic line below `---` rule is footer proxy appends after hook reads body.
+  ##     So it shows nothing, and hook and runner count alike.
   ##   `\r` shows nothing, since body edited on GitHub ends each line with `\r\n`.
   let
     text = body.replace("\r", "").commentsOut
@@ -315,8 +329,8 @@ func textShown(body: string): string =
 
 func checkSummary(part: Section): seq[Finding] =
   ## Report section opening with no summary of one to three sentences before its points.
-  ##   Summary is first prose block, on first line holding text: list item, table, quotation,
-  ##     heading, fenced code or HTML tag there opens none.
+  ##   Summary is first prose block, on first line holding text.
+  ##     List item, table, quotation, heading, fenced code or HTML tag there opens none.
   let lines = part.text.splitLines
   var first = 1  # Index of first line holding text, below heading.
   while first < lines.len and lines[first].strip.len == 0: inc first
@@ -341,10 +355,10 @@ func checkSummary(part: Section): seq[Finding] =
 
 
 func checkBodyPull*(body: string): seq[Finding] =
-  ## Report pull request body out of form of template: its sections, their summaries, and
-  ##   characters it shows.
-  ##   Headings are read through `sections`, outside fenced code and comments, so example that
-  ##     quotes heading, as body of #895 quotes sign-off, cuts no section.
+  ## Report pull request body out of form of template.
+  ##   Report reads its sections, their summaries, and characters it shows.
+  ##   Headings are read through `sections`, outside fenced code and comments.
+  ##     So example that quotes heading, as body of #895 quotes sign-off, cuts no section.
   let
     parts = body.replace("\r", "").commentsOut.sections[1 .. ^1]
     headings = parts.mapIt(it.heading)

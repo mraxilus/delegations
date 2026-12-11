@@ -1,6 +1,8 @@
-## Replicate `font_stacks.nim` header: each character resolved down font stack of its element,
-##   against font faces page ships, as CSS Fonts 4 matches family and weight; what `found.json`
-##   holds for each page; and verdict `koch drive` gives over it, control page included.
+## Replicate `font_stacks.nim` header.
+##   Each character is resolved down font stack of its element, against font faces page ships.
+##     It resolves as CSS Fonts 4 matches family and weight.
+##   Suite holds what `found.json` holds for each page.
+##   It holds verdict `koch drive` gives over it, control page included.
 ##   Files are built here (`fixtures.nim`) into temporary folder, so suite needs no network.
 
 {.experimental: "strictFuncs".}
@@ -192,8 +194,8 @@ suite "Font stacks":
 
   test "run asking bold of family whose matched font face is lighter is synthesised (#730)":
     # Case as found: pga_visualiser cut its maths font face to 400 alone, in copy of its page.
-    #   Chromium drew operators at 600 with 39% more ink, in bold it synthesised, and resolver
-    #   found nothing, since character counted as drawn.
+    #   Chromium drew operators at 600 with 39% more ink, in bold it synthesised.
+    #   Resolver found nothing, since character counted as drawn.
     let found = page(
       "\"Noto Sans Math\"", 600, [OMEGA, ARROW], [rule("Noto Sans Math", "400", math)],
     ).toFound(directory)
@@ -231,16 +233,17 @@ suite "Font stacks":
 
 
   test "run of ASCII is judged for its bold, and character beyond ASCII alone for its font face":
-    # Case held: pages of pga_benchmark drew 267 runs of ASCII in bold browser synthesised, and
-    #   verdict saw none, since collector wrote runs past ASCII alone (#750). Architect ruled
-    #   that collector writes every run, ASCII included (D1 b of #751).
+    # Case held: pages of pga_benchmark drew 267 runs of ASCII in bold browser synthesised.
+    #   Verdict saw none, since collector wrote runs past ASCII alone (#750).
+    #   Architect ruled that collector writes every run, ASCII included (D1 b of #751).
     let code = [ord('a'), ord('{'), ord('~')]
     check page("Mono", 700, code, [rule("Mono", "400", sans)]).toFound(directory)
       .synthesisedFound == @[("p", "mono", 700, 400)]  # bold code, as found
     check page("Mono", 700, code, [rule("Mono", "700", sans)]).toFound(directory)
       .synthesisedFound.len == 0  # bold page ships
-    # Rule judges font face of system past ASCII alone: last ASCII character passes, first
-    #   one past it is finding, where font face page ships lacks both.
+    # Rule judges font face of system past ASCII alone.
+    #   Last ASCII character passes, and first one past it is finding.
+    #     This holds where font face page ships lacks both.
     check page("Mono", 400, @code & @[0x7F, 0x80, E_ACUTE], [rule("Mono", "400", math)])
       .toFound(directory).charactersFound == @[0x80, E_ACUTE]
 
@@ -369,8 +372,8 @@ suite "Font faces judged":
 
 
   test "place whose run drops ASCII digit beside its numeral is finding naming place (#822)":
-    # Case as found: control page held numerals alone, and `found.json` holds no ASCII, so
-    #   collector writing runs past ASCII alone passed, and hid bold of ASCII text (#822).
+    # Case as found: control page held numerals alone, and `found.json` holds no ASCII.
+    #   So collector writing runs past ASCII alone passed, and hid bold of ASCII text (#822).
     #   Domain is each state of each place, i.e. whole, digit dropped or skipped: 3^5 states.
     let
       root = createTempDir("delegations_", "_font_faces")

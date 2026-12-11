@@ -39,8 +39,8 @@ suite "Audit":
 
 
   test "edit of section of process moves no Rules row (D1 d of #843)":
-    # Case as found: edit of `GUIDE.md`, Output contract, as of sign-off, stamped every project
-    #   again and bound none of them.
+    # Case as found: edit of `GUIDE.md`, Output contract, as of sign-off.
+    #   It stamped every project again and bound none of them.
     let
       good = treeGood()
       guide = TEXT_RULES[4] & TEXT_PROCESS[4]
@@ -83,8 +83,8 @@ suite "Audit":
 
 
   test "opening, section of content and heading list does not name stay stamped":
-    # New or renamed heading stays stamped until list names it, so list fails closed; mixed
-    #   section, as Boundaries or Glossary process, is no row of it.
+    # New or renamed heading stays stamped until list names it, so list fails closed.
+    #   Mixed section, as Boundaries or Glossary process, is no row of it.
     let
       good = treeGood()
       guide = TEXT_RULES[4] & TEXT_PROCESS[4]
@@ -99,8 +99,8 @@ suite "Audit":
 
 
   test "Ported row reads each source whole, and blocks branch that can port (D9 of #1169)":
-    # Case as found: `curator/portable_charter` distils root files, process included, and its
-    #   own suite ran on no branch that changed one of them alone (`plan.nim`).
+    # Case as found: `curator/portable_charter` distils root files, process included.
+    #   Its own suite ran on no branch that changed one of them alone (`plan.nim`).
     let
       good = treeGood()
       path = DIRECTORY_AUDIT & "/PROVENANCE.md"
@@ -130,9 +130,9 @@ suite "Audit":
 
 
   test "word that glossary of project defines passes in that project alone (#1149)":
-    # Ruling of #1149: audit reads terms of glossary of each project, so term passes in its
-    #   records, and same word takes finding in record of any other project. Case found by
-    #   review of #1150: no suite held that audit hands terms to check.
+    # Ruling of #1149: audit reads terms of glossary of each project.
+    #   So term passes in its records, and same word takes finding in record of any other project.
+    #   Case found by review of #1150: no suite held that audit hands terms to check.
     let
       good = treeGood()
       glossary = DIRECTORY_ALPHA & "/GLOSSARY.md"
@@ -208,10 +208,10 @@ suite "Audit":
 
 
   test "idioms of any Nim code reach scripts and packages, and module's rules stay on modules":
-    # Case held: `auditTree` ran `checkIdioms` on `Kind.Nim` alone (`audit.nim`), so `.nims` and
-    #   `.nimble` took none of it (#557); domain is each kind of Nim, each reporting idioms that
-    #   read any Nim code, and `strictFuncs`, which STYLE.md §2 asks of module, reported nowhere
-    #   else.
+    # Case held: `auditTree` ran `checkIdioms` on `Kind.Nim` alone (`audit.nim`).
+    #   So `.nims` and `.nimble` took none of it (#557).
+    #   Domain is each kind of Nim, each reporting idioms that read any Nim code.
+    #     Each reports `strictFuncs` too, which STYLE.md §2 asks of module, reported nowhere else.
     let
       breach = "{.push inline.}\nproc f() = discard\n{.pop.}\nproc g(): int =\n  return result\n"
       found = @[
@@ -240,7 +240,9 @@ suite "Audit":
 
   test "acronym check reads glossary of root and of project, in each kind of Nim":
     # Domain: acronym root glossary lists, acronym project glossary lists, and acronym neither
-    #   lists, in module, script and package. V.9 is audit's, since knoller reads no glossary.
+    #     lists.
+    #   Each stands in module, script and package.
+    #   V.9 is audit's, since knoller reads no glossary.
     let
       heading = "## Standards\n"
       root = TEXT_GLOSSARY.replace(heading, heading & "\n- **Acronyms**, Architect: `JSON`.\n")
@@ -280,9 +282,12 @@ suite "Audit":
 
 
   test "records of project keeping its own prose take no rule of English, and every other check":
-    # Case: records of `lojban_parser` move to lojban, by ruling `D4 a` of #818. Domain: its
-    #   README, record lacking header table, record lacking field read by name, glossary lacking
-    #   heading read by name, and same README in project list leaves out.
+    # Case: records of `lojban_parser` move to lojban, by ruling `D4 a` of #818.
+    #   Domain:
+    #     Its README.
+    #     Record lacking header table, and record lacking field read by name.
+    #     Glossary lacking heading read by name.
+    #     Same README in project list leaves out.
     let readme = "# Project\n\n" & PROSE_LOJBAN
     check treeGood().replaced(DIRECTORY_PARSER & "/README.md", readme).auditTree.len == 0
     check treeGood().replaced(DIRECTORY_ALPHA & "/README.md", readme).auditTree.mapIt(
@@ -319,9 +324,11 @@ suite "Audit":
 
 
   test "entry of list of own prose whose project tree lacks is finding of umbrella, at list":
-    # Case: listed project moves or goes, and its entry stays, so exception names no project and
-    #   nothing says so. Domain: listed project gone whole, and present; gone project names no
-    #   suite besides, and entry demanding suite tree lacks is `checkProjectsProseOwn`'s case.
+    # Case: listed project moves or goes, and its entry stays.
+    #   So exception names no project and nothing says so.
+    #   Domain: listed project gone whole, and present.
+    #     Gone project names no suite besides.
+    #     Entry demanding suite tree lacks is `checkProjectsProseOwn`'s case.
     let gone = treeGood().filterIt(not it.path.startsWith(DIRECTORY_PARSER & "/"))
     check gone.auditTree.mapIt((it.path, it.brief)) == @[(
       PATH_PROSE_OWN,
@@ -332,10 +339,11 @@ suite "Audit":
 
 
   test "Pruned row reads history of record across move":
-    # Case held: `findingsPruned` read `git log -- <path>` without `--follow`, so move of
-    #   `rga_visualiser` to `pga_visualiser` lost commits of old path, and true row naming
-    #   `70ced35e` was finding (#631). Domain: commit before move, move itself, edit after it,
-    #   and commit that never touched record.
+    # Case held: `findingsPruned` read `git log -- <path>` without `--follow`.
+    #   So move of `rga_visualiser` to `pga_visualiser` lost commits of old path.
+    #     True row naming `70ced35e` was finding (#631).
+    #   Domain: commit before move, move itself, edit after it, and commit that never touched
+    #       record.
     let
       root = repoTemp()
       after = CONTRIBUTOR & "/ronri/beta/PROVENANCE.md"
@@ -365,7 +373,8 @@ suite "Audit":
 
   test "Pruned row names merge commit that log of renames drops":
     # Case held: `git log --follow` dropped merge commit `de53b987`, which `Pruned` row of
-    #   `pga_benchmark` names, once branch of move merged `main`, so true row was finding (#631).
+    #     `pga_benchmark` names.
+    #   It dropped it once branch of move merged `main`, so true row was finding (#631).
     #   Domain: merge that changed record on both sides, and commit of each side.
     let
       root = repoTemp()
@@ -467,11 +476,15 @@ suite "Audit":
 
 
   test "Pruned row reaches each prune that row of base reaches":
-    # Case held: merge of `main` into `curator/doc-period` kept row of branch, whose chain lost
-    #   six lines `main` pruned, while check read only whether row's commit touched record
-    #   (#1208). Domain: commit of branch, commit row of base names, commit after it whose chain
-    #   reaches it or skips it, branch that lacks base, base named in call, base whose record
-    #   holds no row, row of base naming commit git lacks, and base git cannot read.
+    # Case held: merge of `main` into `curator/doc-period` kept row of branch.
+    #   Its chain lost six lines `main` pruned.
+    #   Check read only whether row's commit touched record (#1208).
+    #   Domain:
+    #     Commit of branch, and commit row of base names.
+    #     Commit after it whose chain reaches it or skips it.
+    #     Branch that lacks base, and base named in call.
+    #     Base whose record holds no row.
+    #     Row of base naming commit git lacks, and base git cannot read.
     let
       root = repoTemp()
       path = DIRECTORY_ALPHA & "/PROVENANCE.md"

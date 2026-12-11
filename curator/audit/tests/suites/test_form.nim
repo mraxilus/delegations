@@ -1,5 +1,5 @@
-## Replicate Article X.1, X.2, X.9 and VIII.5: form of source as static pass reads it, in each
-##   kind; fixers of form are held in `curator/knoller/tests/suites/test_form.nim`.
+## Replicate Article X.1, X.2, X.9 and VIII.5: form of source as static pass reads it, in each kind.
+##   Fixers of form are held in `curator/knoller/tests/suites/test_form.nim`.
 
 {.experimental: "strictFuncs".}
 
@@ -31,7 +31,9 @@ suite "Article X":
 
   test "X.1 width passes by each `atlas.lock`, which Atlas writes (D1 of #821)":
     # Lock holds each line of nimble file as JSON string, behind six spaces and with each quote
-    #   escaped, so its line runs nine runes past its source; nimble file keeps its own width.
+    #     escaped.
+    #   So its line runs nine runes past its source.
+    #   Nimble file keeps its own width.
     const line = "      \"" & "x ".repeat(48) & "\",\n"
     check messages("contributor/ronri/alpha/atlas.lock", line, Kind.Json).len == 0
     check messages("atlas.lock", line, Kind.Json).len == 0
@@ -40,8 +42,8 @@ suite "Article X":
 
 
   test "X.1 width passes by each log of claims, which keeps one row to line (#1011)":
-    # Row of log runs far past width, and `union` joins two logs line by line, so no row breaks;
-    #   check reads text alone, so any breakable row proves exemption.
+    # Row of log runs far past width, and `union` joins two logs line by line, so no row breaks.
+    #   Check reads text alone, so any breakable row proves exemption.
     const row = "rows { " & "claim: \"word\" ".repeat(50) & "}\n"
     check messages("contributor/bangu/ricysoho/claims.txtpb", row, Kind.ProtobufText).len == 0
     check messages("curator/audit/claims.txtpb", row, Kind.ProtobufText).len == 0
@@ -69,9 +71,10 @@ suite "Article X":
 
 
   test "X.2 static pass reads banners exactly, as fixer writes them, in every kind of Nim":
-    # Case held: lenient banner check of `form.nim` stood beside exact one of knoller, so static
-    #   pass took two blank lines before first tier, where X.2 asks three (#557); domain is each
-    #   count exact check reads, in each kind of Nim syntax, and kind of other syntax reads none.
+    # Case held: lenient banner check of `form.nim` stood beside exact one of knoller.
+    #   So static pass took two blank lines before first tier, where X.2 asks three (#557).
+    #   Domain is each count exact check reads, in each kind of Nim syntax.
+    #     It holds kind of other syntax too, which reads none.
     for (path, kind) in [
       ("a.nim", Kind.Nim), ("a.nims", Kind.NimScript), ("a.nimble", Kind.Nimble)
     ]:

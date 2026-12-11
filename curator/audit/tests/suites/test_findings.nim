@@ -1,10 +1,12 @@
-## Replicate finding record of `findings.nim` header: its order, how it renders, and how
-##   report of knoller renders as finding, article where sentence of its message ends.
-##   Each finding prints through renderer of crier in form asked, summary keeping its article
-##     (D1 of #1002), and its short text is what each suite compares (D3 of #1002).
+## Replicate finding record of `findings.nim` header: its order, and how it renders.
+##   It holds how report of knoller renders as finding, article where sentence of its message ends.
+##   Each finding prints through renderer of crier in form asked.
+##     Summary keeps its article (D1 of #1002).
+##     Its short text is what each suite compares (D3 of #1002).
 ##   Every check reports through these, so they are held here, not only through checks.
-##   Messages of knoller's checks name no article, so each text koch prints with article is held
-##     here, through real check, rather than in suites of knoller.
+##   Messages of knoller's checks name no article.
+##     So each text koch prints with article is held here, through real check.
+##     It is not held in suites of knoller.
 
 {.experimental: "strictFuncs".}
 
@@ -72,9 +74,10 @@ suite "Findings":
 
 
   test "koch fix prints in form of knoller: rows, blocks, table and sentence, or line each":
-    # Case: `koch fix` printed each finding left, then one line for each rewrite, and closed on
-    #   `N to fix.` alone, at terminal too (ruling D2 of #1139). Domain: each form, fix and dry
-    #   run, each group, failure of prover with no path, and run of nothing.
+    # Case: `koch fix` printed each finding left, then one line for each rewrite.
+    #   It closed on `N to fix.` alone, at terminal too (ruling D2 of #1139).
+    #   Domain: each form, fix and dry run, each group, failure of prover with no path, and run of
+    #       nothing.
     let
       fixed = [
         initReport("b.nim", 4, Rule.SpacingExpression).toFinding,
@@ -216,8 +219,9 @@ suite "Findings":
 
 
   test "each caller takes report of rule library takes alone (ruling 7258512260 of #1130)":
-    # Case: static pass, each hook and `koch fix` read every report of knoller, experimental too,
-    #   so experimental rule would gate push. Domain: each rule, left out of set caller takes.
+    # Case: static pass, each hook and `koch fix` read every report of knoller, experimental too.
+    #   So experimental rule would gate push.
+    #   Domain: each rule, left out of set caller takes.
     let reports = toSeq(Rule.items).mapIt(initReport("a.nim", 1, it, "Broke; got `x`."))
     for rule in Rule:
       check reports.toFindings(RULES_EVERY - {rule}).mapIt(it.rule) ==

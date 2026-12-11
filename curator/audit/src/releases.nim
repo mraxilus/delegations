@@ -1,40 +1,51 @@
-## Name each Nim pin that lags: behind pin of `curator/audit`, in lines that fail nothing, and
-##   behind latest release of its series that nim-lang.org serves, in verb `releases`.
-##   Each project keeps up with patch releases of its series, and nothing fails while pin lags
-##     (GUIDE.md, Toolchain): bump is work of project holding pin (CURATOR.md, duty 8), so notice
-##     tells delegate of lag and blocks no branch, as notice of lock that lags does (`lags.nim`).
-##   Notice reads no network: release pin of each nimble file of project (`pinNim` of knoller),
-##     against pin of `curator/audit`, which koch builds on and curators move first. Commit pin
-##     is skipped, since no order holds between commit and release. `koch check` and `start`
-##     hook print it below notice of lock that lags.
-##   Verb asks nim-lang.org whether each later release exists, by HEAD request for tarball koch
-##     fetches (`urlRelease` of knoller), so release reads as published once koch can serve it.
+## Name each Nim pin that lags.
+##   Pin behind pin of `curator/audit` shows in lines that fail nothing.
+##   Pin behind latest release of its series that nim-lang.org serves shows in verb `releases`.
+##   Each project keeps up with patch releases of its series (GUIDE.md, Toolchain).
+##   Nothing fails while pin lags (GUIDE.md, Toolchain).
+##     Bump is work of project holding pin (CURATOR.md, duty 8).
+##     So notice tells delegate of lag and blocks no branch, as notice of lock that lags does
+##         (`lags.nim`).
+##   Notice reads no network.
+##     It compares release pin of each nimble file of project (`pinNim` of knoller) against pin of
+##         `curator/audit`.
+##     Koch builds on that pin, and curators move it first.
+##     Commit pin is skipped, since no order holds between commit and release.
+##   `koch check` and `start` hook print it below notice of lock that lags.
+##   Verb asks nim-lang.org whether each later release exists.
+##     It asks by HEAD request for tarball koch fetches (`urlRelease` of knoller).
+##     So release reads as published once koch can serve it.
 ##     Search is pure over answer of each ask (`searchReleases`), so suites run it offline.
-##     Series of pin `X.Y.Z`: each patch from `Z + 1` up, until two in row read missing, since
-##       nim-lang.org leaves out at most one patch number between two releases of series: odd
-##       one, which development builds carry.
+##     Series of pin `X.Y.Z`: each patch from `Z + 1` up, until two in row read missing.
+##       Between two releases of series, nim-lang.org leaves out at most one patch number.
+##       That is odd one, which development builds carry.
 ##     Newer series: `X.(Y + 1).0`, `X.(Y + 2).0` and `(X + 1).0.0`, since odd minor number is
-##       development series too. Each is note that waits on Architect, and never moves exit.
-##     Pin itself is asked first: host that holds no tarball of it reads each later one as
-##       missing too, so search would close issue for work it never did.
-##     Platform of each ask is first that knoller fetches for, whichever machine asks, so answer
-##       never varies with machine.
-##   Exit 1 where pin of `curator/audit` lags latest release of its series, else 0; `nim.yml`
-##     reads it weekly, and keeps one issue open while it is 1.
-##   Search that cannot stand exits 2, as usage error does: job goes red and `watch.yml` reports
-##     it, so issue of `nim.yml` names lag alone, and failure of one week never overwrites it.
-##   Ask answering neither 200 nor 404 is such failure, as check lacking its tool reports finding
-##     rather than skip (CURATOR.md, duty 8): read as missing, it would exit 0 for work never done.
-##     Failure names version asked and answer: status host gave, or exit of curl, so red run
-##       says whether host refused, failed or timed out.
+##         development series too.
+##       Each is note that waits on Architect, and never moves exit.
+##     Pin itself is asked first.
+##       Host that holds no tarball of it reads each later one as missing too.
+##       So search would close issue for work it never did.
+##     Platform of each ask is first that knoller fetches for, whichever machine asks.
+##       So answer never varies with machine.
+##   Exit 1 where pin of `curator/audit` lags latest release of its series, else 0.
+##     `nim.yml` reads it weekly, and keeps one issue open while it is 1.
+##   Search that cannot stand exits 2, as usage error does.
+##     Job goes red and `watch.yml` reports it.
+##     So issue of `nim.yml` names lag alone, and failure of one week never overwrites it.
+##   Ask answering neither 200 nor 404 is such failure.
+##     Check lacking its tool likewise reports finding rather than skip (CURATOR.md, duty 8).
+##     Read as missing, it would exit 0 for work never done.
+##     Failure names version asked and answer: status host gave, or exit of curl.
+##       So red run says whether host refused, failed or timed out.
 ##
-##   Rejected: list of tags of `nim-lang/Nim`, which names release by its tag rather than by
-##     tarball koch fetches, and reads second host.
+##   Rejected: list of tags of `nim-lang/Nim`.
+##     It names release by its tag rather than by tarball koch fetches, and reads second host.
 ##   Rejected: `cmp` of version text, which reads `2.4.10` below `2.4.2`.
 ##   Cost: run where nothing is newer asks six times: pin, two patches, three series.
 ##   Cost: release published at other address, or for other platform alone, reads as missing.
-##   Cost: start hook reads checkout as it stands, so branch forked before curators moved pin
-##     learns of lag at `koch check`, which judges merge with `origin/main`.
+##   Cost: start hook reads checkout as it stands.
+##     So branch forked before curators moved pin learns of lag at `koch check`.
+##     That check judges merge with `origin/main`.
 
 {.experimental: "strictFuncs".}
 
@@ -45,14 +56,15 @@ import ./[findings, layout, toolchain, tree]
 
 const  #  TODO: Document.
   ASKS_SERIES_MAX* = 50
-    ## Bound patch numbers search asks after pin; longest series nim-lang.org serves, 1.6,
-    ##   ends at `1.6.20`, so host answering published past bound answers for what it lacks.
+    ## Bound patch numbers search asks after pin.
+    ##   Longest series nim-lang.org serves, 1.6, ends at `1.6.20`.
+    ##   So host answering published past bound answers for what it lacks.
   MISSES_SERIES = 2
     ## Count patch numbers in row read missing that end series; series leaves out one at most.
   EXIT_UNFOUND = 127  ## Spell exit of shell that finds no command; curl gives none so high.
   SECONDS_ASK = 30
-    ## Bound seconds one ask waits; HEAD answers in under half second, so this marks host
-    ##   that does not answer.
+    ## Bound seconds one ask waits.
+    ##   HEAD answers in under half second, so this marks host that does not answer.
   STATUS_SERVED = "200"  ## Spell status nim-lang.org answers for tarball it serves.
   STATUS_ABSENT = "404"  ## Spell status nim-lang.org answers for tarball it holds none of.
   PLATFORM_ASK = PLATFORMS[0][2]
@@ -74,15 +86,15 @@ type  #  TODO: Document.
   Answer* = object  ## Define what one ask of nim-lang.org returned, and what it says of release.
     presence*: Presence  ## Read what answer says of release.
     reply*: string
-      ## Spell status host gave, or exit of curl where curl failed, before or after any status;
-      ##   or say curl never ran.
+      ## Spell status host gave, or exit of curl where curl failed, before or after any status.
+      ##   Or say curl never ran.
 
   Search* = object  ## Define what asks read of releases after pin.
     latest*: string  ## Name latest release of series of pin; pin itself where none is later.
     newer*: seq[string]  ## List first release of each newer series host serves, oldest first.
     failure*: string
-      ## Say why search cannot stand, naming version asked, and answer where ask read neither way;
-      ##   empty where it stands.
+      ## Say why search cannot stand, naming version asked, and answer where ask read neither way.
+      ##   Empty where it stands.
 
   Pinned* = object  ## Define release pin of one project, as its nimble file names it.
     path*: string  ## Locate nimble file, repository-relative.
@@ -90,8 +102,8 @@ type  #  TODO: Document.
 
 
 func partsVersion(version: string): seq[int] =
-  ## Read each number of dotted version, i.e. `2.4.10` as `@[2, 4, 10]`; number past `int`
-  ##   reads as `int.high`, so pin of any length raises nothing in `koch check`.
+  ## Read each number of dotted version, i.e. `2.4.10` as `@[2, 4, 10]`.
+  ##   Number past `int` reads as `int.high`, so pin of any length raises nothing in `koch check`.
   for part in version.split('.'):
     result.add(
       try: part.parseInt
@@ -123,8 +135,8 @@ func pinDriver(pins: openArray[Pinned]): Option[string] =
 
 
 proc readPins*(root: string): seq[Pinned] =
-  ## Read release pin of each nimble file of project in tree at root, in path order; commit pin
-  ##   and absent pin name none.
+  ## Read release pin of each nimble file of project in tree at root, in path order.
+  ##   Commit pin and absent pin name none.
   for path in root.listPaths:
     if path.nimbleProject != path: continue
     let pin = readFile(root / path).pinNim
@@ -132,8 +144,8 @@ proc readPins*(root: string): seq[Pinned] =
 
 
 func noticesPin*(pins: openArray[Pinned]): seq[string] =
-  ## Render heading, then one line for each release pin below pin of `curator/audit`; empty
-  ##   where none lags, or where that project pins no release.
+  ## Render heading, then one line for each release pin below pin of `curator/audit`.
+  ##   Empty where none lags, or where that project pins no release.
   let driver = pins.pinDriver
   if driver.isNone: return
   for pinned in pins:
@@ -157,8 +169,8 @@ func presence*(code: int, status: string): Presence =
 
 
 func answer*(code: int, status: string): Answer =
-  ## Read what one ask returned, from exit of curl and status it printed; output of curl that
-  ##   failed holds its error too, so reply names exit alone.
+  ## Read what one ask returned, from exit of curl and status it printed.
+  ##   Output of curl that failed holds its error too, so reply names exit alone.
   let reply =
     if code == EXIT_UNFOUND: "no curl on PATH"
     elif code != 0: "exit " & $code & " of curl"
@@ -185,10 +197,10 @@ proc askRelease*(version: string): Answer =
 func searchReleases*(
   pin: string, ask: proc(version: string): Answer
 ): Search {.effectsOf: ask.} =
-  ## Read latest release of series of pin `X.Y.Z`, and first release of each newer series, from
-  ##   what `ask` says of each version.
-  ##   Failure names version whose answer leaves search unsound, and search then holds pin alone,
-  ##     so no reading of half search stands.
+  ## Read latest release of series of pin `X.Y.Z`, and first release of each newer series.
+  ##   Read them from what `ask` says of each version.
+  ##   Failure names version whose answer leaves search unsound.
+  ##     Search then holds pin alone, so no reading of half search stands.
   func fail(why, got: string): Search =
     ## Construct search holding pin alone, and failure naming value it got.
     Search(latest: pin, failure: why & "; got `" & got & "`.")
@@ -237,9 +249,9 @@ func searchReleases*(
 func checkReleases*(
   pins: openArray[Pinned], ask: proc(version: string): Answer
 ): tuple[lines: seq[string], found: seq[Finding], failure: string] {.effectsOf: ask.} =
-  ## Read latest release of series of pin of `curator/audit`, and each newer series, through
-  ##   `ask`; return lines verb prints, finding where that pin lags its series, and failure of
-  ##   search that cannot stand, which prints no line and finds nothing.
+  ## Read latest release of series of pin of `curator/audit`, and each newer series, through `ask`.
+  ##   Return lines verb prints, and finding where that pin lags its series.
+  ##   Return too failure of search that cannot stand, which prints no line and finds nothing.
   let
     path_driver = DIRECTORY_DRIVER.pathNimble
     driver = pins.pinDriver

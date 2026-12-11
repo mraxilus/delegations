@@ -9,6 +9,8 @@
 ##       of machine lands on both alike, and ratio per measurand is median over runs;
 ##     - proposal claims: suites pass, tables equal pristine ones, programs run, counts hold,
 ##       and build of library alone costs no more than stated share of pristine build.
+##       Build claim runs `BUILDS_EVALUATION` rounds, each compiling both sides, first side
+##       alternating; ratio is median of per-round ratios, as for runtime.
 ##   Pristine side of tables or build claim is pin by default, so claim of stack bounds whole stack.
 ##     Claim naming `against` base reads pin with candidate's base: every change but its own last.
 ##     So it bounds own change alone, and compares table base adds, which pin lacks.
@@ -26,6 +28,9 @@
 ##   Cost: claim against base copies library once more per candidate, where base holds change.
 ##     Its builds take caches of their own, apart from pin's.
 ##   Cost: timings are machine's, as every runtime measurement is; evaluation names machine.
+##   Cost: build claim runs `BUILDS_EVALUATION` rounds where one round would read value.
+##     One round at cga5d spread ×1.93 to ×2.73 of base over five rounds (measured 2026-12-10).
+##     Four build claims of P12 took ten minutes, where one round takes two (measured 2026-12-11).
 ##   Cost: each stage of evaluation serves one or two callers, yet stays at module scope.
 ##     Stages are `prepareCopy`, `prepareBase`, `inspectStatic`, `runTables` and `buildCost`.
 ##     Nested, `runEvaluation` and `checkClaims` would pass two hundred lines, which X.4 splits.
@@ -38,7 +43,7 @@ import ./[changes, guard, head, report]
 from ./proposals import commandBackend, extensionBackend, flagsDefine, isAgainstBase
 
 
-type  # Define algebra, toolchain and candidate that evaluation reads.
+type  # Define algebra, toolchain, cost of one compile and candidate that evaluation reads.
   Algebra* = object  ## Define algebra evaluation measures: name, dimensions, metric.
     name*: string  ## Name algebra briefly, as `rga4d`.
     dimensions*: int  ## Count vector space dimensions.
@@ -50,6 +55,9 @@ type  # Define algebra, toolchain and candidate that evaluation reads.
     pga*: string  ## Name library commit: pin.
     flags*: string  ## List build flags every measured build carries.
     runs*: int  ## Count timed runs of each binary, alternating.
+    builds*: int  ## Count rounds of build claim, each compiling both sides; at least one.
+  CostBuild = tuple[seconds, peak: float, why: string]
+    ## Define seconds and peak MiB one compile reports, or why it did not build.
   Candidate* = object  ## Define what one evaluation tries: edits in order, programs and claims.
     name*: string  ## Name evaluation, as file name of its document.
     path*: string  ## Locate change file or proposal directory findings name.
@@ -60,6 +68,9 @@ type  # Define algebra, toolchain and candidate that evaluation reads.
 
 
 const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
+  BUILDS_EVALUATION* = 5
+    ## Count rounds of build claim per evaluation; claim reads median of per-round ratios.
+    ##   Odd, so each median is one round that ran.
   RUNS_EVALUATION* = 41
     ## Count timed runs of each binary per evaluation, alternating; ratio is median of paired
     ##   ratios.
@@ -90,6 +101,10 @@ const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
     ## List algebras every evaluation measures: 3D Euclidean ones; each more costs builds and runs.
   ALGEBRAS_THOROUGH* = ["rga3d", "cga4d"]
     ## List algebras thorough evaluation adds: 2D Euclidean ones.
+
+static:
+  doAssert BUILDS_EVALUATION mod 2 == 1,
+    "Count of rounds of build claim should be odd; got `" & $BUILDS_EVALUATION & "`."
 
 
 func algebrasEvaluated*(is_thorough: bool): seq[string] =
@@ -447,7 +462,7 @@ proc runTables(
 
 proc buildCost(
   chain: Toolchain; library, directory, side: string; algebra: Algebra
-): (float, float, string) =
+): CostBuild =
   ## Compile library alone to C from empty cache; seconds and peak MiB compiler reports.
   ##   Bench entry put harness in measured build: one change to its inspector moved peak of
   ##     changed side by fifty MiB, and pristine side by none, whose derivation peaks higher.
@@ -465,6 +480,48 @@ proc buildCost(
   if code != 0: return (0.0, 0.0, output.strip.splitLines[^1])
   let (seconds, peak) = compileCost(output)
   (seconds, peak, "")
+
+
+func median(costs: openArray[tuple[seconds, peak: float]]): tuple[seconds, peak: float] =
+  ## Get median seconds and median peak over rounds, each measure apart.
+  (median(costs.mapIt(it.seconds)), median(costs.mapIt(it.peak)))
+
+
+proc buildCosts(
+  chain: Toolchain;
+  library_pristine, library_changed, directory, side: string;
+  algebra: Algebra;
+  compile: proc (
+    chain: Toolchain; library, directory, side: string; algebra: Algebra
+  ): CostBuild = buildCost,
+): tuple[before, after, ratio: tuple[seconds, peak: float], why: string] =
+  ## Run `chain.builds` rounds of both sides; median of each side and of per-round ratios.
+  ##   Each round pairs its two compiles, so slow period spanning round moves its ratio less.
+  ##   Odd rounds compile pristine side first, even rounds changed side, so no side always leads.
+  ##   Stops at first round where compile fails or reads no success line; names round and side.
+  doAssert chain.builds >= 1, "Build claim needs one round at least; got `" & $chain.builds & "`."
+  var costs_before, costs_after, ratios: seq[tuple[seconds, peak: float]]
+  for round in 1..chain.builds:
+    let (before, after) =
+      if round mod 2 == 1:
+        let before = compile(chain, library_pristine, directory, side, algebra)
+        (before, compile(chain, library_changed, directory, "changed", algebra))
+      else:
+        let after = compile(chain, library_changed, directory, "changed", algebra)
+        (compile(chain, library_pristine, directory, side, algebra), after)
+
+    # Name first side that failed, or that read no success line, so claim never holds on zero.
+    for (name, cost) in [(side, before), ("changed", after)]:
+      if cost.why.len == 0 and cost.seconds > 0 and cost.peak > 0: continue
+      result.why = "round " & $round & ", " & name & ": " &
+        (if cost.why.len > 0: cost.why else: "no success line")
+      return
+
+    # Pair round's two compiles into its ratio; keep each side for page.
+    costs_before.add((before.seconds, before.peak))
+    costs_after.add((after.seconds, after.peak))
+    ratios.add((after.seconds / before.seconds, after.peak / before.peak))
+  (median(costs_before), median(costs_after), median(ratios), "")
 
 
 proc checkClaims(
@@ -560,26 +617,24 @@ proc checkClaims(
       let
         algebra = algebraNamed(claim{"algebra"}.getStr, algebras)
         (library_pristine, side) = sidePristine(claim, chain.library, base)
-        (seconds_before, peak_before, why_before) =
-          buildCost(chain, library_pristine, directory, side, algebra)
-        (seconds_after, peak_after, why_after) =
-          buildCost(chain, copy, directory, "changed", algebra)
-      if why_before.len > 0 or why_after.len > 0 or peak_before <= 0 or seconds_before <= 0:
+        (before, after, ratio_median, why) =
+          buildCosts(chain, library_pristine, copy, directory, side, algebra)
+      if why.len > 0:
         is_holding = false
-        detail.add algebra.name & " did not build: " & why_before & why_after
+        detail.add algebra.name & " did not build: " & why
       else:
         let
           ratio = case claim{"metric"}.getStr
-            of "seconds": seconds_after / seconds_before
-            else: peak_after / peak_before
+            of "seconds": ratio_median.seconds
+            else: ratio_median.peak
         is_holding = ratio <= claim{"at_most"}.getFloat
-        detail.add algebra.name & " peak " & formatFloat(peak_before, ffDecimal, 1) & " → " &
-          formatFloat(peak_after, ffDecimal, 1) & " MiB, " & formatFloat(
-            seconds_before,
+        detail.add algebra.name & " peak " & formatFloat(before.peak, ffDecimal, 1) & " → " &
+          formatFloat(after.peak, ffDecimal, 1) & " MiB, " & formatFloat(
+            before.seconds,
             ffDecimal,
             2,
-          ) & " → " & formatFloat(seconds_after, ffDecimal, 2) & " s, ×" &
-          formatFloat(ratio, ffDecimal, 2)
+          ) & " → " & formatFloat(after.seconds, ffDecimal, 2) & " s, ×" &
+          formatFloat(ratio, ffDecimal, 2) & ", median of " & $chain.builds & " rounds"
     of "count":
       let
         name_algebra = claim{"algebra"}.getStr

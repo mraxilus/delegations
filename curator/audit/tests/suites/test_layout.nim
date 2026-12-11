@@ -53,8 +53,8 @@ suite "Layout":
 
 
   test "curator folder outside registry of curator projects is reported (#1248)":
-    # `curator/<project>` reads as rest branch only where registry names project, so folder
-    #   outside it would let work branch of root curator, named as it, take commits.
+    # `curator/<project>` reads as rest branch only where registry names project.
+    #   So folder outside it would let work branch of root curator, named as it, take commits.
     let tree = treeGood() & @[entry("curator/nowhere/README.md", "# x\n")]
     check tree.messages.anyIt(it.startsWith("curator project outside registry; got `nowhere`"))
     check tree.checkLayout.anyIt(it.rule == "koch.curator-registry")
@@ -140,8 +140,9 @@ suite "Layout":
 
 
   test "nimble file of path is that of project holding it, and path at root takes none":
-    # Knoller reads tests, stubs and umbrella below folder of this file, and its name names
-    #   umbrella (#886). Domain: source, suite and umbrella of project under each root, and root.
+    # Knoller reads tests, stubs and umbrella below folder of this file.
+    #   Its name names umbrella (#886).
+    #   Domain: source, suite and umbrella of project under each root, and root.
     for (path, nimble) in [
       (DIRECTORY_ALPHA & "/src/alpha.nim", DIRECTORY_ALPHA & "/alpha.nimble"),  # umbrella
       (DIRECTORY_ALPHA & "/tests/suites/test_a.nim", DIRECTORY_ALPHA & "/alpha.nimble"),
@@ -159,10 +160,12 @@ suite "Layout":
 
 
   test "entry file stands at root, and CLAUDE.md imports it on line of its own, outside code":
-    # Claude Code loads no import in code, and repository writes each path in backticks, so
-    #   import in code span would load nothing, and no suite runs on change to `CLAUDE.md` alone.
-    #   Domain: import missing, of other file, in code span, in fence, indented as code, and entry
-    #   file missing, beside `CLAUDE.md` or without it.
+    # Claude Code loads no import in code, and repository writes each path in backticks.
+    #   So import in code span would load nothing.
+    #   No suite runs on change to `CLAUDE.md` alone.
+    #   Domain:
+    #     Import missing, of other file, in code span, in fence, and indented as code.
+    #     Entry file missing, beside `CLAUDE.md` or without it.
     const
       absent = "`CLAUDE.md` imports entry file on line `@AGENTS.md` of its own, outside code, " &
         "as Claude Code loads no import in code"

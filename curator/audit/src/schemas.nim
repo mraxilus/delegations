@@ -1,41 +1,51 @@
 ## Hold each folder of protobuf schemas branch changed to version base shipped, by `buf breaking`.
-##   Field numbers carry versions of format, as Architect ruled on #761, D1: field or enum value
-##     is added under new number, and deleted only by reserving its number and name; none is
-##     renumbered, retyped or renamed. Category `WIRE_JSON` of `buf breaking` refuses each of
-##     those, naming field or value, and passes what neither bytes nor JSON text can see.
-##   Rule `FIELD_SAME_CARDINALITY` refuses field gaining or losing `optional` too, which
-##     `WIRE_JSON` passes: bytes stay, but `optional` decides whether absent field reads as zero
-##     or as absent, so each older file changes meaning.
-##   Shipped is schema at tip of base, not at merge base: newest version anyone may have written
-##     files under is what branch must still read. Branch side is HEAD, as changed paths are.
-##   Unit held is folder: each folder holding changed schema is one module of `buf`, read at tip
-##     of base and at HEAD, so import between schemas of one folder resolves on both sides, and
-##     message moved between them is no deletion.
+##   Field numbers carry versions of format, as Architect ruled on #761, D1:
+##     Field or enum value is added under new number.
+##     It is deleted only by reserving its number and name.
+##     None is renumbered, retyped or renamed.
+##   Category `WIRE_JSON` of `buf breaking` refuses each of those, naming field or value.
+##     It passes what neither bytes nor JSON text can see.
+##   Rule `FIELD_SAME_CARDINALITY` refuses field gaining or losing `optional` too.
+##     `WIRE_JSON` passes such change.
+##     Bytes stay, but `optional` decides whether absent field reads as zero or as absent.
+##     So each older file changes meaning.
+##   Shipped is schema at tip of base, not at merge base.
+##     Newest version anyone may have written files under is what branch must still read.
+##   Branch side is HEAD, as changed paths are.
+##   Unit held is folder.
+##     Each folder holding changed schema is one module of `buf`, read at tip of base and at HEAD.
+##     So import between schemas of one folder resolves on both sides.
+##     So message moved between them is no deletion.
 ##   Folder new on branch, or gone from base, has nothing shipped to hold it to, and passes.
 ##   Message deleted whole passes: bytes carry no message name, so format retired is decision,
 ##     not drift. Field of its type is deleted too, and that deletion is held.
-##   New package moves, as Architect ruled on #981 (comment 7053327767): `buf` pairs messages of
-##     two sides by full name, and rule `FILE_SAME_PACKAGE` refuses new package of file of same
-##     path. So each side first builds to image, whose packages and names of types `buf` parsed
-##     and resolved. Where one package of base is gone and one new package stands, shipped image
-##     takes new package (`underPackage`), and branch is held against that image. So each field
-##     stays held, file renamed or not.
-##     Image names each type in full, so package moves by exact name: no form of statement or
-##       comment, nor package nested under moved one, reads wrong.
-##     New package beside `Any`, `service` or `extend` is refused, since full name of message
-##       reaches data or path there; so is folder whose packages do not map one to one, by split
-##       or merge.
-##   Rejected: rewrite of text of each shipped schema. Read of statement by text misses forms
-##     that `buf` reads, as comment before statement, and name of package nested under moved one
-##     reads as moved; each miss passes break of renamed file (#996).
+##   New package moves, as Architect ruled on #981 (comment 7053327767).
+##     `buf` pairs messages of two sides by full name.
+##     Rule `FILE_SAME_PACKAGE` refuses new package of file of same path.
+##     So each side first builds to image, whose packages and names of types `buf` parsed and
+##         resolved.
+##     Where one package of base is gone and one new package stands, shipped image takes new
+##         package (`underPackage`).
+##       Branch is held against that image, so each field stays held, file renamed or not.
+##     Image names each type in full, so package moves by exact name.
+##       No form of statement or comment, nor package nested under moved one, reads wrong.
+##     New package beside `Any`, `service` or `extend` is refused.
+##       Full name of message reaches data or path there.
+##     Folder whose packages do not map one to one, by split or merge, is refused too.
+##   Rejected: rewrite of text of each shipped schema.
+##     Read of statement by text misses forms that `buf` reads, as comment before statement.
+##     Name of package nested under moved one reads as moved.
+##     Each miss passes break of renamed file (#996).
 ##
-##   Cost: import resolves against schema's own folder, as Nim library of Status and
-##     `protobufjs` resolve it, so schema importing from another folder fails to compile here.
-##   Cost: `buf` is fetched where store lacks it (`bufbuild.nim`), and only where branch changed
-##     schema in folder base also holds.
-##   Cost: package whose messages move into other package of its folder, which base holds
-##     already, is held by `FILE_SAME_PACKAGE` alone, on file of same path; so where file goes,
-##     break of moved message passes.
+##   Cost: import resolves against schema's own folder, as Nim library of Status and `protobufjs`
+##       resolve it.
+##     So schema importing from another folder fails to compile here.
+##   Cost: `buf` is fetched where store lacks it (`bufbuild.nim`).
+##     It is fetched only where branch changed schema in folder base also holds.
+##   Cost: where file goes, break of message moved into other package of its folder passes.
+##     Base holds that other package already.
+##     Break passes since package that message leaves is held by `FILE_SAME_PACKAGE` alone.
+##       That rule holds it on file of same path.
 ##   Cost: each side builds to image before compare, so `buf` runs three times for each folder
 ##     held, not once.
 
@@ -50,8 +60,9 @@ const  #  TODO: Document.
   EXT_SCHEMA = ".proto"  ## Name extension of protobuf schema (`kinds.nim`).
   CONFIG_BREAKING =
     "version: v2\nbreaking:\n  use:\n    - WIRE_JSON\n    - FIELD_SAME_CARDINALITY\n"
-    ## Hold config each module carries: category holding bytes and JSON text, never file layout,
-    ##   and rule holding presence of each field.
+    ## Hold config each module carries.
+    ##   Category holds bytes and JSON text, never file layout.
+    ##   Rule holds presence of each field.
   CODE_BREAKING = 100  ## Hold exit code of `buf` where it found breaking change or compile error.
   EXT_IMAGE = ".json"  ## Name extension of image that `buf build` writes of side; it selects JSON.
   NAME_ANY = ".google.protobuf.Any"  ## Spell full name of type whose data names message it holds.
@@ -65,8 +76,8 @@ func schemasChanged*(paths: openArray[string]): seq[string] =
 
 
 func foldersChanged*(paths: openArray[string]): seq[string] =
-  ## Read each folder holding changed schema, once, in order of first change; root is empty,
-  ##   so git reads it as `<revision>:`.
+  ## Read each folder holding changed schema, once, in order of first change.
+  ##   Root is empty, so git reads it as `<revision>:`.
   for path in schemasChanged(paths):
     let folder = path.splitPath.head
     if folder notin result: result.add folder
@@ -74,8 +85,9 @@ func foldersChanged*(paths: openArray[string]): seq[string] =
 
 proc findingsBreaking*(output, folder: string): seq[Finding] =
   ## Read findings from lines `buf breaking --error-format json` printed, one object to line.
-  ##   Path printed is under module folder of its side; finding names schema in `folder`, and
-  ##     line only on branch's side, since shipped text has no line in branch.
+  ##   Path printed is under module folder of its side.
+  ##   Finding names schema in `folder`, and line only on branch's side.
+  ##     Shipped text has no line in branch.
   for line in output.splitLines:
     if line.strip.len == 0: continue
     var annotation: JsonNode
@@ -162,8 +174,8 @@ func namesDefined(message: JsonNode, scope: string): seq[string] =
 
 
 proc moveFields(message: JsonNode; names: openArray[string]; old, new: string) =
-  ## Write each field of message, and of each message nested in it, whose type is one of `names`
-  ##   under scope `new` in place of scope `old`.
+  ## Write each field of message, and of each message nested in it, whose type is one of `names`.
+  ##   Write it under scope `new` in place of scope `old`.
   for field in message.entries("field"):
     let name = field{"typeName"}.getStr
     if name in names: field["typeName"] = %(new & name[old.len .. ^1])
@@ -171,9 +183,11 @@ proc moveFields(message: JsonNode; names: openArray[string]; old, new: string) =
 
 
 proc underPackage(image: JsonNode; old, new: string) =
-  ## Write image under package `new` in place of `old`: each schema of `old` declares `new`, and
-  ##   each field whose type `old` defines names it under `new`. Match is by full name that `buf`
-  ##   resolved, so no form of text, nor package nested under `old`, moves wrong.
+  ## Write image under package `new` in place of `old`.
+  ##   Each schema of `old` declares `new`.
+  ##   Each field whose type `old` defines names it under `new`.
+  ##   Match is by full name that `buf` resolved.
+  ##     So no form of text, nor package nested under `old`, moves wrong.
   let (scope_old, scope_new) = (old.scopeFull, new.scopeFull)
   var names: seq[string]
   for file in image.entries("file"):
@@ -188,8 +202,8 @@ proc underPackage(image: JsonNode; old, new: string) =
 
 
 proc imageBuilt(binary, work, side: string): Option[JsonNode] =
-  ## Read image that `buf build` writes of module `side` under `work`; none where it does not
-  ##   compile, so that `buf breaking` names that error itself.
+  ## Read image that `buf build` writes of module `side` under `work`.
+  ##   None where it does not compile, so that `buf breaking` names that error itself.
   let
     image = side & EXT_IMAGE
     (_, code) = execCmdEx(quoteShellCommand([binary, "build", side, "-o", image]),
@@ -200,11 +214,12 @@ proc imageBuilt(binary, work, side: string): Option[JsonNode] =
 proc breakingFindings*(
   binary, folder: string; before, after: openArray[(string, string)]
 ): seq[Finding] =
-  ## Run `buf breaking` of schemas `after` against schemas `before`, each `(name, text)` of
-  ##   `folder`, with each side written under scratch work as module of its own.
-  ##   Where one package of `before` is gone and one new package stands, branch is held against
-  ##     image of `before` under new package (`underPackage`); new package beside full name in
-  ##     data, or packages that do not map one to one, is finding.
+  ## Run `buf breaking` of schemas `after` against schemas `before`.
+  ##   Each is `(name, text)` of `folder`.
+  ##   Each side is written under scratch work as module of its own.
+  ##   Where one package of `before` is gone and one new package stands, package moves.
+  ##     Branch is then held against image of `before` under new package (`underPackage`).
+  ##     New package beside full name in data, or packages that do not map one to one, is finding.
   let work = getTempDir() / "koch_schemas_" & $getCurrentProcessId()
   for (side, schemas) in [(SIDES[0], @before), (SIDES[1], @after)]:
     createDir(work / side)
@@ -269,8 +284,8 @@ proc schemasAt*(root, revision, folder: string): seq[(string, string)] =
 
 
 proc checkSchemas*(root, base: string): seq[Finding] =
-  ## Hold each folder of schemas branch changed to version base shipped; fetch `buf` only where
-  ##   such folder holds schema on both sides.
+  ## Hold each folder of schemas branch changed to version base shipped.
+  ##   Fetch `buf` only where such folder holds schema on both sides.
   var held: seq[(string, seq[(string, string)], seq[(string, string)])]
   for folder in foldersChanged(pathsChanged(root, base)):
     let

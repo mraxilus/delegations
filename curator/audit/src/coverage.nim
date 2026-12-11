@@ -1,34 +1,40 @@
-## Hold each character beyond ASCII that page sources of project use to font faces project ships
-##   (Article X.8): static half of coverage that article asks for.
-##   X.8 merges font faces by codepoint range where none covers everything, then renders each
-##     codepoint against `.notdef`. Render needs built page and browser, and static pass has
-##     neither; this half reads what sources write against what each font face's `cmap` maps, which
-##     store row carries (`assets.nim`). Character no font face of project maps falls to font face
-##     viewer may lack, which X.8 forbids.
+## Hold each character beyond ASCII that page sources of project use to font faces project ships.
+##   Static half of coverage that Article X.8 asks for.
+##   X.8 merges font faces by codepoint range where none covers everything.
+##     It then renders each codepoint against `.notdef`.
+##     Render needs built page and browser, and static pass has neither.
+##   This half reads what sources write against what each font face's `cmap` maps.
+##     Store row carries that map (`assets.nim`).
+##   Character no font face of project maps falls to font face viewer may lack, which X.8 forbids.
 ##
 ##   Font faces of project: every store font face its page sources name by file. Store refuses
 ##     file no row declares, so naming file is only way project reaches font face.
-##     Union over project, never per page or per stack: question is whether any font face project
-##     ships covers character, and which font face cascade picks is render's business.
-##     Cost: character no stack of its element reaches passes, where font face covering it serves
-##     other stack or desktop atlas alone.
-##   Page source: every file of project outside `tests/`, records aside. Pages are built from
-##     Nim, TypeScript, Markdown and JSON as well as from `pages/` and `mockups/`, and static
-##     pass cannot trace which file build reads. Tests are left out, since fixture holds
-##     character to prove its absence; records describe pages and are none.
+##     Union over project, never per page or per stack.
+##       Question is whether any font face project ships covers character.
+##       Which font face cascade picks is render's business.
+##     Cost: character no stack of its element reaches passes.
+##       That holds where font face covering it serves other stack or desktop atlas alone.
+##   Page source: every file of project outside `tests/`, records aside.
+##     Pages are built from Nim, TypeScript, Markdown and JSON as well as from `pages/` and
+##         `mockups/`.
+##     Static pass cannot trace which file build reads.
+##     Tests are left out, since fixture holds character to prove its absence.
+##     Records describe pages and are none.
 ##     Cost: character in file no page reads, e.g. message tool prints, is reported too.
 ##   Comments are set aside, line by line: character comment alone holds never reaches page.
 ##     Comments are read through `comments.nim`, so its blind spots are this check's too:
 ##     comment inside `<script>` or `<style>` reads as source.
 ##   References: `&name;` for names HTML 4.01 defined, `&#n;` and `&#xh;`. Name outside table
 ##     is unread rather than reported, since `&` opens no reference in most code here.
-##     C and C++ read none: `&name;` there takes address, and their text reaches screen
-##     through Dear ImGui, which decodes no reference.
+##     C and C++ read none: `&name;` there takes address.
+##       Their text reaches screen through Dear ImGui, which decodes no reference.
 ##
-##   Cost: project naming font face through computed name, e.g. `"NotoSans-" & weight`, ships
-##     font face check does not see, so characters only that font face covers read as uncovered.
-##   Cost: page shipping no font face at all is unseen: project naming no store font face is
-##     skipped, since nothing tells its page apart from tool printing non-ASCII text.
+##   Cost: project naming font face through computed name, e.g. `"NotoSans-" & weight`, ships font
+##       face check does not see.
+##     So characters only that font face covers read as uncovered.
+##   Cost: page shipping no font face at all is unseen.
+##     Project naming no store font face is skipped.
+##     It is skipped since nothing tells its page apart from tool printing non-ASCII text.
 ##   Cost: default-ignorable codepoint, e.g. `U+FE0F`, draws nothing, yet is reported where no
 ##     font face maps it. None stands in tree; first one adds exemption with its test.
 
@@ -106,8 +112,8 @@ const  #  TODO: Document.
     ("permil", 8240), ("lsaquo", 8249), ("rsaquo", 8250), ("euro", 8364),
   ]
     ## Pair each named character reference HTML 4.01 defined (section 24) with codepoint it draws.
-    ##   Codepoint is one WHATWG HTML maps it to (section 13.5), which browser draws, and not one
-    ##     of HTML 4.01.
+    ##   Codepoint is one WHATWG HTML maps it to (section 13.5), which browser draws.
+    ##     It is not one of HTML 4.01.
     ##   Two differ from HTML 4.01: `lang` and `rang`, which WHATWG moved off `2329` and `232a`.
     ##   Names WHATWG added since are unread, so `&check;` passes whatever font faces ship.
   FONT_FACES = ASSETS.mapIt((file: it[0], ranges: it[3].toRanges))

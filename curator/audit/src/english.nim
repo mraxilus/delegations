@@ -1,38 +1,48 @@
 ## Enforce Simplified Technical English in governed prose (Article VI.8).
-##   ASD-STE100 is ASD's specification, Issue 9: 53 writing rules and dictionary of about 900
-##     approved words. Dictionary is ASD's and is not copied here. Three rules are mechanical
-##     enough to check: sentence length, paragraph length, and words outside dictionary that
-##     have one approved replacement. Rest holds by reading, as `GUIDE.md` sets out.
-##   Root documents and five templates are data in `PATHS_ENGLISH`, and every other governed
-##     document derives from layout: README of each project root and each domain, and three
-##     records of each project. Project or domain added later is read from its first line,
-##     rather than when curator remembers to widen list.
-##   Charter text that other repositories copy is data too, in `DIRECTORIES_CHARTER`: each
-##     Markdown file below such directory, nested style included, since no check of copy reads it.
+##   ASD-STE100 is ASD's specification, Issue 9.
+##     It holds 53 writing rules and dictionary of about 900 approved words.
+##     Dictionary is ASD's and is not copied here.
+##   Three rules are mechanical enough to check:
+##     Sentence length.
+##     Paragraph length.
+##     Words outside dictionary that have one approved replacement.
+##   Rest holds by reading, as `GUIDE.md` sets out.
+##   Root documents and five templates are data in `PATHS_ENGLISH`.
+##   Every other governed document derives from layout:
+##     README of each project root and each domain.
+##     Three records of each project.
+##   Project or domain added later is read from its first line, not when curator remembers to
+##       widen list.
+##   Charter text that other repositories copy is data too, in `DIRECTORIES_CHARTER`.
+##     It is each Markdown file below such directory, nested style included.
+##     It is read since no check of copy reads it.
 ##     Cost: list names each directory, so project that starts to distil charter joins by hand.
-##   Record nested below project directory is not governed yet. Widening to prose under
-##     `simulation/` or `design/` reddens such project, so it lands as duty 3 says; record
-##     holds it as open question.
-##   Records of project whose prose stays in its own language are not governed: its entry names
-##     suite holding that prose (`prose_own.nim`). Every other check reads them.
-##   Block is bullet, numbered item or run of plain lines, each read alone: list of six
-##     bullets is six blocks rather than one paragraph of six sentences.
-##   Quotation is skipped whole: quoted text comes from outside this repository, so delegate may
-##     not rewrite it, and finding on it could never be fixed.
+##   Record nested below project directory is not governed yet.
+##     Widening to prose under `simulation/` or `design/` reddens such project.
+##     So it lands as duty 3 says, and record holds it as open question.
+##   Records of project whose prose stays in its own language are not governed.
+##     Its entry names suite holding that prose (`prose_own.nim`).
+##     Every other check reads them.
+##   Block is bullet, numbered item or run of plain lines, each read alone.
+##     So list of six bullets is six blocks rather than one paragraph of six sentences.
+##   Quotation is skipped whole.
+##     Quoted text comes from outside this repository, so delegate may not rewrite it.
+##     Finding on it could never be fixed.
 ##   Backticked span counts as one word, since reader takes `nim r koch check` as one name.
 ##
-##   Cost: finding names line block opens on, never line sentence opens on; block is short
-##     by rule this check enforces, so distance is small.
-##   Cost: sentence ends at stop after letter or closing bracket, so abbreviation carrying
-##     period ends sentence early; STE bans those abbreviations, and table below names two.
-##   Cost: replacement table is short list rather than dictionary; word outside it passes,
-##     and reading catches what table misses.
+##   Cost: finding names line block opens on, never line sentence opens on.
+##     Block is short by rule this check enforces, so distance is small.
+##   Cost: sentence ends at stop after letter or closing bracket.
+##     So abbreviation carrying period ends sentence early.
+##     STE bans those abbreviations, and table below names two.
+##   Cost: replacement table is short list rather than dictionary.
+##     Word outside it passes, and reading catches what table misses.
 ##   Cost: 25 words is limit for description. Procedure's 20 goes unchecked, since check
 ##     cannot tell instruction from description.
 ##   Cost: front matter and fenced code are skipped, so `about:` line of issue template holds
 ##     by reading.
-##   Cost: worked example inside quotation goes unchecked, such as one `GUIDE.md` carries; it
-##     holds by reading, as rest of guide does.
+##   Cost: worked example inside quotation goes unchecked, such as one `GUIDE.md` carries.
+##     It holds by reading, as rest of guide does.
 
 {.experimental: "strictFuncs".}
 
@@ -60,8 +70,9 @@ const  #  TODO: Document.
     "STYLE.md",
   ]
     ## List root documents and templates this check reads, which no rule derives.
-    ##   Records joined governed set once every one was written in this register, which was
-    ##     cheapest moment: widening costs more with every line of prose written after it.
+    ##   Records joined governed set once every one was written in this register.
+    ##     That was cheapest moment.
+    ##     Widening costs more with every line of prose written after it.
     ##   They are derived rather than listed since then, so next project pays that cost at birth.
   DIRECTORIES_CHARTER* = ["curator/portable_charter"]
     ## List project directories that hold charter text other repositories copy.
@@ -126,9 +137,9 @@ const  #  TODO: Document.
   ]
     ## Pair each word outside approved dictionary with word STE approves, matched without case.
     ##   Two carry period, since token keeps period STE's own spelling holds.
-    ##   Each form of `mend` and `mutant` stands here as Architect ruled on #1149, and its help
-    ##     asks for plain rewording rather than one word in its place, as ruling of 2026-12-02
-    ##     there says.
+    ##   Each form of `mend` and `mutant` stands here as Architect ruled on #1149.
+    ##     Its help asks for plain rewording rather than one word in its place.
+    ##     Ruling of 2026-12-02 there says so.
 
 
 type Block* = object  ## Define one prose block and lines it opens and closes on.
@@ -208,8 +219,8 @@ func blocks*(markdown: string): seq[Block] =
 
 
 func linesOpening*(markdown: string, changed: HashSet[int]): HashSet[int] =
-  ## Widen changed lines by line each prose block opens on where one of them falls inside it,
-  ##   since English finding names line block opens on (`findingsEnglish`).
+  ## Widen changed lines by line each prose block opens on where one of them falls inside it.
+  ##   English finding names line block opens on (`findingsEnglish`).
   result = changed
   for b in markdown.blocks:
     for line in b.line .. b.last:
@@ -261,9 +272,11 @@ func tokenised(text: string): string =
 func isGoverned*(path: string): bool =
   ## Decide whether this check reads document at path.
   ##   Data above names root documents and templates, and directories of charter text.
-  ##   Three arms beyond data above: README of project root, README of registered domain,
-  ##     and record sitting directly in project directory. Each derives from layout, so
-  ##     nothing has to be added by hand when project or domain arrives.
+  ##   Three arms beyond data above:
+  ##     README of project root.
+  ##     README of registered domain.
+  ##     Record sitting directly in project directory.
+  ##   Each derives from layout, so nothing has to be added by hand when project or domain arrives.
   ##   Record of project whose prose stays in its own language is none of them (`isProseOwn`).
   if path in PATHS_ENGLISH: return true
   if path.endsWith(".md") and DIRECTORIES_CHARTER.anyIt(path.startsWith(it & "/")): return true
@@ -279,16 +292,18 @@ func isGoverned*(path: string): bool =
 
 
 func isForm*(word, term: string): bool =
-  ## Decide whether word is term itself, or term with ending of plural, past or `-ing` form,
-  ##   without case, so term of glossary covers each form of itself (#1149).
+  ## Decide whether word is term itself, or term with ending of plural, past or `-ing` form.
+  ##   Case does not count.
+  ##   So term of glossary covers each form of itself (#1149).
   ##   Cost: ending alone counts, so `amend` is no form of `mend`, and neither is irregular form.
   let (w, t) = (word.toLowerAscii, term.toLowerAscii)
   w == t or w in [t & "s", t & "es", t & "d", t & "ed", t & "ing"]
 
 
 func termsPath*(path: string; glossaries: Table[string, seq[string]]): seq[string] =
-  ## Read terms path may write whatever table of replacements says: those of root glossary, keyed
-  ##   by empty folder, then those of glossary at root of project holding path (#1149).
+  ## Read terms path may write whatever table of replacements says (#1149).
+  ##   Terms of root glossary come first, keyed by empty folder.
+  ##   Terms of glossary at root of project holding path follow.
   result = glossaries.getOrDefault("")
   let directory = path.split('/').directoryProject
   if directory.len > 0: result.add glossaries.getOrDefault(directory)
@@ -299,8 +314,9 @@ func findingsEnglish*(
 ): seq[Finding] =
   ## Report long sentence, long paragraph and word outside approved dictionary, whatever path.
   ##   Governed files reach it through `checkEnglish`; hook reaches it with body of post.
-  ##   Word that glossary defines passes as term, in each form (`isForm`): glossary's word wins
-  ##     over any other (GUIDE.md, Simplified Technical English), as Architect ruled on #1149.
+  ##   Word that glossary defines passes as term, in each form (`isForm`).
+  ##     Glossary's word wins over any other (GUIDE.md, Simplified Technical English).
+  ##     Architect ruled so on #1149.
   for b in source.blocks:
     let found = b.text.sentences
     if found.len > SENTENCES_PARAGRAPH:

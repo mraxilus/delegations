@@ -1,27 +1,33 @@
 ## Hold opening prompts to CURATOR.md duty 10: short, and rules rather than diary.
 ##   Prompt is pasted into every delegate's first message, so every paragraph is read on every
-##     start. Two forms are checked: size, against `BYTES_PROMPT`, and diary references,
-##     i.e. date, `#N`, `issue N`, `pull request N` or `run N` in prose, since incident
-##     belongs in audit record or log and rule alone belongs here (duty 10).
+##       start.
+##   Two forms are checked:
+##     Size, against `BYTES_PROMPT`.
+##     Diary references, i.e. date, `#N`, `issue N`, `pull request N` or `run N` in prose.
+##       Incident belongs in audit record or log, and rule alone belongs here (duty 10).
 ##   Code spans and fences pass, so carried-list example naming `#140` stays legal.
-##   File of each role holds reading order of its role under `HEADING_READ`, and `start` prints
-##     that section from there, so list lives once. File lacking heading is finding, since
-##     `start` would print empty list and nothing else would see it; `SECTIONS_PROCESS` names
-##     heading in CONTRIBUTOR.md alone, as it lists rules documents only.
-##   `CLAUDE.md` imports `CONSTITUTION.md` into start of each delegate and subagent, so it holds
-##     cap of its own, `BYTES_CONSTITUTION` (`D3 a` of #1192). No size is right in advance, so
-##     cap is ratchet: pull request that grows constitution past it raises it, and says what new
-##     text is for. `BYTES_CEILING` bounds each raise at fifth of window Architect ruled, in bytes
-##     at ratio measured. Raise past nine tenths of ceiling measures ratio again; nine tenths is
-##     delegate's reading of `near` in ruling, which Architect may move.
+##   File of each role holds reading order of its role under `HEADING_READ`.
+##     `start` prints that section from there, so list lives once.
+##   File lacking heading is finding, since `start` would print empty list and nothing else would
+##       see it.
+##   `SECTIONS_PROCESS` names heading in CONTRIBUTOR.md alone, as it lists rules documents only.
+##   `CLAUDE.md` imports `CONSTITUTION.md` into start of each delegate and subagent.
+##     So it holds cap of its own, `BYTES_CONSTITUTION` (`D3 a` of #1192).
+##   No size is right in advance, so cap is ratchet.
+##     Pull request that grows constitution past it raises it, and says what new text is for.
+##   `BYTES_CEILING` bounds each raise at fifth of window Architect ruled, in bytes at ratio
+##       measured.
+##   Raise past nine tenths of ceiling measures ratio again.
+##     Nine tenths is delegate's reading of `near` in ruling, which Architect may move.
 ##
-##   Cost: article numbers such as `II.9` and duty numbers pass by shape, and so does
-##     `2026` alone; only whole date is diary here.
-##   Cost: ratio holds one text, constitution at `adc7b2f2`; four requests without import spread
-##     over 1,652 tokens, so tokens measured carry error near 5%.
+##   Cost: article numbers such as `II.9` and duty numbers pass by shape, and so does `2026` alone.
+##     Only whole date is diary here.
+##   Cost: ratio holds one text, constitution at `adc7b2f2`.
+##     Four requests without import spread over 1,652 tokens.
+##     So tokens measured carry error near 5%.
 ##   Cost: ratio moves with text and with tokenizer of model, so ceiling drifts until next measure.
-##   Cost: window is intended as smallest one delegate runs on; larger window leaves more room
-##     than ceiling grants.
+##   Cost: window is intended as smallest one delegate runs on.
+##     Larger window leaves more room than ceiling grants.
 ##   Cost: cap leaves 246 bytes over `82003253`, so nearly each growth raises it.
 ##   Cost: share counts constitution alone, and not `AGENTS.md` that `CLAUDE.md` imports beside it.
 
@@ -54,8 +60,8 @@ const  #  Name files that open delegates, limits each is held to, and inputs of 
     ## Bound share of that window constitution may take, as Architect ruled.
   (BYTES_MEASURED, TOKENS_MEASURED) = (54_422, 18_889)
     ## Count bytes of constitution at `adc7b2f2`, and tokens import of it added to first request.
-    ##   Measured on 2026-12-06 from transcripts of subagents: request with import, less mean of
-    ##     four requests without.
+    ##   Measured on 2026-12-06 from transcripts of subagents.
+    ##     Tokens are request with import, less mean of four requests without.
   BYTES_CEILING* = TOKENS_WINDOW * PERCENT_CEILING div 100 * BYTES_MEASURED div TOKENS_MEASURED
     ## Bound each raise of `BYTES_CONSTITUTION`: 115,245 bytes at ratio measured.
     ##   Raise past nine tenths of it, 103,720 bytes, measures ratio again (`isRatioCurrent`).
@@ -63,13 +69,14 @@ const  #  Name files that open delegates, limits each is held to, and inputs of 
 
 func isRatioCurrent*(cap, ceiling, measured: int): bool =
   ## Decide whether ratio measured still serves cap of constitution.
-  ##   It serves cap up to nine tenths of ceiling; past that, only ratio measured on text within
-  ##     tenth of cap serves, as ruling asks new measure near ceiling.
+  ##   It serves cap up to nine tenths of ceiling.
+  ##   Past that, only ratio measured on text within tenth of cap serves.
+  ##     Ruling asks new measure near ceiling.
   cap * 10 <= ceiling * 9 or measured * 10 >= cap * 9
 
 
-# Hold cap under ceiling, and cap near ceiling to ratio measured near cap, as Architect ruled;
-#   ceiling moves only by ruling that moves `PERCENT_CEILING` or `TOKENS_WINDOW`, or by new measure.
+# Hold cap under ceiling, and cap near ceiling to ratio measured near cap, as Architect ruled.
+#   Ceiling moves only by ruling that moves `PERCENT_CEILING` or `TOKENS_WINDOW`, or by new measure.
 static:
   doAssert BYTES_CONSTITUTION <= BYTES_CEILING,
     "Cap of constitution passes ceiling `" & $BYTES_CEILING & "`; got `" & $BYTES_CONSTITUTION &

@@ -9,8 +9,8 @@ import ./fixtures
 
 const  #  TODO: Document.
   DIRECTORIES = [DIRECTORY_ALPHA, DIRECTORY_AUDIT]
-    ## List unlisted project directories fixture tree holds, in sorted order selection returns them,
-    ##   since `contributor` sorts before `curator`.
+    ## List unlisted project directories fixture tree holds, in sorted order selection returns them.
+    ##   Order holds since `contributor` sorts before `curator`.
   DIRECTORY_IMPORTING = CURATOR & "/assayer"
     ## Name curator project of fixture that imports knoller, besides driver, by path or as package.
   DIRECTORY_PROBE = CURATOR & "/probe"  ## Name curator project importing no knoller.
@@ -46,8 +46,9 @@ suite "Plan":
 
   test "record change of project keeping its own prose selects it, whose suite holds that prose":
     # Case: records of `lojban_parser` move to lojban, by ruling `D4 a` of #818, and no rule of
-    #   English reads them. Domain: each record of listed project and of project of same domain
-    #   list leaves out, rules propagation over both, and importer of listed project.
+    #     English reads them.
+    #   Domain: each record of listed project and of project of same domain list leaves out.
+    #     Domain also holds rules propagation over both, and importer of listed project.
     let directories = [DIRECTORY_PARSER, DIRECTORY_TAGGER]
     for file in FILES_PROJECT:
       check projectsTest(directories, [DIRECTORY_PARSER & "/" & file]) == @[DIRECTORY_PARSER]
@@ -60,8 +61,9 @@ suite "Plan":
 
 
   test "project gains type check by carrying node manifest and its lock":
-    # Nothing lists which project is type-checked: `check.yml` names no project, exactly as
-    #   it names none for compiler matrix, so derivation is only place truth lives.
+    # Nothing lists which project is type-checked.
+    #   `check.yml` names no project, exactly as it names none for compiler matrix.
+    #   So derivation is only place truth lives.
     check treeGood().directoriesNode(DIRECTORIES).len == 0  # fixture carries neither file
     let manifest = treeGood().with(entry(DIRECTORY_ALPHA & "/package.json", "{}\n"))
     check manifest.directoriesNode(DIRECTORIES).len == 0  # manifest without lock pins no tool
@@ -86,8 +88,9 @@ suite "Plan":
 
 
   test "project gains driven checks by carrying that verb, read from its own driver":
-    # Nothing lists which project is driven either: koch reads driver's own dispatch, so
-    #   verb arriving is what selects project, exactly as manifest is for type check.
+    # Nothing lists which project is driven either.
+    #   Koch reads driver's own dispatch, so verb arriving is what selects project.
+    #     Manifest is exactly that for type check.
     const driver = DIRECTORY_ALPHA & "/tools/build.nim"
     check treeGood().directoriesVerb(DIRECTORIES, "drive").len == 0  # fixture carries no driver
     let quiet = treeGood().with(
@@ -129,8 +132,8 @@ suite "Plan":
 
 
   test "head set is projects whose driver carries `head`, filtered as driven set is":
-    # Daily run asks `--all`, so filter over every project is what selects one; driver
-    #   carrying `drive` alone carries no reference to read.
+    # Daily run asks `--all`, so filter over every project is what selects one.
+    #   Driver carrying `drive` alone carries no reference to read.
     const driver = DIRECTORY_ALPHA & "/tools/build.nim"
     let
       held = treeGood().with(
@@ -211,9 +214,9 @@ suite "Plan":
 
 
   test "knoller source selects no project requiring it as package, whose lock pins its commit":
-    # Case as found (#888): assayer imported knoller by path, so it built from checkout of this
-    #   repository alone; as package it compiles commit its lock pins, which change to knoller
-    #   leaves as it is.
+    # Case as found (#888): assayer imported knoller by path.
+    #   So it built from checkout of this repository alone.
+    #   As package it compiles commit its lock pins, which change to knoller leaves as it is.
     let
       required = TEXT_NIMBLE & "requires \"knoller#11403468a97c0d3ae922182d894606e2688504e9\"\n"
       tree = @[
@@ -238,8 +241,8 @@ suite "Plan":
 
 
   test "source of project selects each project importing it by path, and their importers":
-    # Case as found (#832): lojban_tagger imports lojban_parser by relative path, and change to
-    #   parser compiled no suite of tagger, so break of tagger merged unseen (#878).
+    # Case as found (#832): lojban_tagger imports lojban_parser by relative path.
+    #   Change to parser compiled no suite of tagger, so break of tagger merged unseen (#878).
     let
       parser = CONTRIBUTOR & "/ronri/parser"
       tagger = CONTRIBUTOR & "/ronri/tagger"
@@ -263,8 +266,8 @@ suite "Plan":
 
 
   test "folder importer imports selects it, in each form of import, and comment none":
-    # Case as found: `tools/lists.nim` of lojban_tagger imports `tools/lists` of lojban_parser,
-    #   and its suite imports that tool, so change to that tool compiled no suite of tagger.
+    # Case as found: `tools/lists.nim` of lojban_tagger imports `tools/lists` of lojban_parser.
+    #   Its suite imports that tool, so change to that tool compiled no suite of tagger.
     let
       parser = CONTRIBUTOR & "/ronri/parser"
       tagger = CONTRIBUTOR & "/ronri/tagger"
@@ -322,8 +325,8 @@ suite "Plan":
 
 
   test "koch declares what it needs, as the rule it enforces asks of every project":
-    # No project here declares anything, so what comes back is koch's own alone, which
-    #   makes this readable without running any project's verb.
+    # No project here declares anything, so what comes back is koch's own alone.
+    #   That makes this readable without running any project's verb.
     check systemRepository(".", treeGood(), newSeq[string]()) ==
       (packages: @["coreutils", "curl", "git", "libbrotli1", "tar"], failed: newSeq[Finding]())
     check SYSTEM_KOCH.mapIt(it[0]).deduplicate.len == SYSTEM_KOCH.len  # each package once
@@ -334,10 +337,11 @@ suite "Plan":
 
 
   test "driver that fails is finding through tree, so `list-packages` cannot exit 0 (#934)":
-    # Case: `koch list-packages` reads drivers through tree form of `packagesSystem`, and through
-    #   `systemRepository` where it names no project; no suite read either form, so finding of
-    #   driver that fails could drop there, and verb print nothing and exit 0 again. Domain:
-    #   driver that prints and driver compiler refuses, each read through both forms.
+    # Case: `koch list-packages` reads drivers through tree form of `packagesSystem`.
+    #   It reads them through `systemRepository` too, where it names no project.
+    #   No suite read either form, so finding of driver that fails could drop there.
+    #     Verb could then print nothing and exit 0 again.
+    #   Domain: driver that prints and driver compiler refuses, each read through both forms.
     let root = createTempDir("delegations_", "_system")
     defer: removeDir(root)
     const

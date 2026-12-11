@@ -61,8 +61,9 @@ suite "Branch grammar":
 
   test "rest branch of contributor parses apart from grammar, project as last part (#1248)":
     # Case as found: delegate rested on `contributor/ronri/pga_visualiser` once its work was
-    #   clean, and start printed grammar warning alone. Domain: rest form for each domain, work
-    #   branch, other roles and deviations, each of which is no rest branch.
+    #     clean, and start printed grammar warning alone.
+    #   Domain: rest form for each domain, work branch, other roles and deviations.
+    #     Each but rest form is no rest branch.
     for d in DOMAINS:  # 5 domains, exhaustive
       let parsed = ("contributor/" & d.folder & "/alpha").parseBranchRest
       check parsed.isSome and parsed.get.role == Role.Contributor  # three segments

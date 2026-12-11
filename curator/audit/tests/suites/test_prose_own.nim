@@ -1,5 +1,5 @@
-## Replicate list of `prose_own.nim` header: projects whose prose stays in their own language, and
-##   check holding each entry to tree (VI.5, VI.8).
+## Replicate list of `prose_own.nim` header: projects whose prose stays in their own language.
+##   Check holds each entry to tree (VI.5, VI.8).
 
 {.experimental: "strictFuncs".}
 
@@ -73,15 +73,17 @@ suite "Article VI":
 
 
   test "VI.5, VI.8 path finding at list names is path of this module":
-    # Finding on entry whose project tree lacks names `PATH_PROSE_OWN`; moved module would leave it
-    #   naming file that does not exist, and each test above would still pass.
+    # Finding on entry whose project tree lacks names `PATH_PROSE_OWN`.
+    #   Moved module would leave it naming file that does not exist, and each test above would
+    #       still pass.
     let root = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
     check fileExists(root / PATH_PROSE_OWN)  # constant leads to this module
 
 
   test "VI.5, VI.8 entry demands its suite once its project holds it":
     # Entry that demands no suite gives no finding where tree lacks its suite, so suite could go
-    #   unseen; demand follows suite once tree holds it.
+    #     unseen.
+    #   Demand follows suite once tree holds it.
     let root = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
     var held = 0  # Entries whose project holds its suite, so loop checks at least one.
     for p in PROJECTS_PROSE_OWN:
