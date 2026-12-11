@@ -3425,6 +3425,10 @@ reddens a law.
   all 534 jobs. Static checks of `koch` ran beside it for 1 to 2 minutes.
   With two sweeps planned, it took 24 min 8 s on a 2.8 GHz Xeon on 2026-10-20, and 90 min 9 s of
   user time.
+  With the way that the rig shows planned alone, one run took 33 min 5 s at `b3ae10218`, and
+  100 min 18 s of user time. It ran on four cores of a 2.1 GHz Xeon with Nim 2.4.0, on 2026-12-11,
+  and asked all 534 jobs. It is no pair with 21 min 42 s, since the machine differs and the load of
+  other work on it was not read. So the saving of the change is unmeasured.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
