@@ -91,8 +91,8 @@ func isMadeRoundBody*(level: Option[Level], modifier: Option[Modifier]): bool =
     not (level == some(Level.High) and modifier == some(Modifier.Lock))
 
 
-const WRAP_MIN* = 170'deg  ## Set least angle line must hug body for lock or
-                          ##   wrap to be one at all.
+const WRAP_MIN* = 170'deg
+  ## Set least angle line must hug body for lock or wrap to be one at all.
   ##   Rule 7 asks for `"no less than just under 1/2 of the circumference"`, of every lock
   ##     and wrap but high lock (rule 41, `isMadeRoundBody`).
   ##   Larger arc of each single hold at each quarter turn of follow falls at 0, 51, 90,

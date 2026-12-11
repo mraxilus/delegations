@@ -61,10 +61,10 @@ const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
     ##     its size and scrolls instead.
   NAME_ROOM = 24  ## Set room frame's own name takes above it.
   LABEL_DROP = 6  ## Leave gap between frame and name of move that reaches it.
-  ##   Move is named under frame it arrives in rather than along
-  ##     line that leads there.  Along line, four names leaving one
-  ##     middle crowd each other however far out they are put; under
-  ##     frames, they are as far apart as frames are.
+    ##   Move is named under frame it arrives in rather than along
+    ##     line that leads there.  Along line, four names leaving one
+    ##     middle crowd each other however far out they are put; under
+    ##     frames, they are as far apart as frames are.
   UP = 0'deg  ## Set bearing collect points along, clockwise from up as `bearing` of drawing reads.
   DOWN = 180'deg  ## Set bearing drop points along.
   ASIDE = 90'deg  ## Set bearing compound move points along.
