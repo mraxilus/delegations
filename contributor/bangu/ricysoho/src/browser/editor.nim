@@ -54,8 +54,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, strutils]
-from std/unicode import runeLen
+import std/[algorithm, options, sequtils, strutils]
+from std/unicode import Rune, runeLen, toRunes, `$`, `==`
 
 import ../ricysoho/[layers, places, selmaho, tanru]
 from ../ricysoho/names import namePlace, namesPlaces
@@ -337,6 +337,9 @@ const  # ro cmene .e ro batke
     ## le cmavo be `PA` pe ro lerfu pe `0` bi'o `9`
   DOT_FILLED* = "●"  ## le sinxa be pa stuzi poi pa sumti cu zvati ke'a to `D1 b` pe `#1256` toi
   DOT_UNSAID* = "○"  ## le sinxa be pa stuzi poi no sumti cu zvati ke'a to `D1 b` pe `#1256` toi
+  MARK_REPEAT* = "′"
+    ## le sinxa be pa selbri poi le valsi be ke'a cu ralju pa pu selbri pe le tricu mu'u `c′1`
+    ##     to `#1303D7 a` toi
   MARK_KIND* = " › "
     ## le sinxa poi fendi le klesi be pa jufra .e le selbri to `#1256` toi
     ##   .i le sinxa po'u `·` cu simsa pa sinxa be pa stuzi
@@ -390,14 +393,46 @@ func quotation(unit: string): string =
 
 
 func numbered*(letters: string, position: int): string =
-  ## le namcu be pa stuzi be lo selbri mu'u `x2` to `Place.position` toi
+  ## le namcu be pa stuzi be lo selbri mu'u `k2` to `Place.position` toi
   ##   .i lo cmavo be `SE` cu galfi le namcu to `D3 b` pe `#1186` toi
-  ##   .i `letters` cu lerfu le selbri poi ponse le stuzi mu'u `x`
+  ##   .i `letters` cu lerfu le selbri poi ponse le stuzi mu'u `k` pe zo klama
   letters & $position
 
 
+func lettered*(frames, others: openArray[string]): seq[string] =
+  ## le lerfu be ro selbri pe pa tricu mu'u `zv` pe zo zvati to `#1303` toi
+  ##   .i ro selbri pe `frames` cu ponse le pamoi lerfu be le valsi poi ralju ke'a
+  ##       to `#1303D5 a` toi
+  ##   .i ku'i re selbri poi ponse pa lerfu cu jmina lo lerfu pa roi gi'e frica to `#1303D6 a` toi
+  ##   .i pa selbri poi le valsi be ke'a cu ralju pa pu selbri cu jmina `MARK_REPEAT`
+  ##       to `#1303D7 a` toi
+  ##   .i ro valsi pe `others` cu frica ro selbri gi'e na galfi le lerfu be ri to `#1303D8` toi
+  ##   .i lo kunti valsi cu ponse lo kunti lerfu
+  func letters(word: seq[Rune], words: openArray[seq[Rune]]): string =
+    ## le traji cmalu pamoi pagbu be `word` poi no drata valsi pe `words` cu cfari fi ke'a
+    var width = 1
+    for other in words:
+      if other == word: continue
+      var common = 0
+      while common < min(word.len, other.len) and word[common] == other[common]: inc common
+      width = max(width, common + 1)
+    $word[0 ..< min(width, word.len)]
+
+  let
+    words_frames = frames.mapIt(it.toRunes).deduplicate
+    words_all = (@frames & @others).mapIt(it.toRunes).deduplicate
+  for frame in frames:
+    var label = letters(frame.toRunes, words_frames)
+    while label in result: label.add MARK_REPEAT
+    result.add label
+  for other in others:
+    var label = letters(other.toRunes, words_all)
+    while label in result: label.add MARK_REPEAT
+    result.add label
+
+
 func ofSelbri*(language: Language, letters: string, position: int, unit: string): string =
-  ## le cmene be pa stuzi be pa selbri ne'i lo tanxe be le tricu mu'u `x1 of se klama`
+  ## le cmene be pa stuzi be pa selbri ne'i lo tanxe be le tricu mu'u `k1 of se klama`
   ##   .i `letters` cu lerfu le selbri to `numbered` toi
   ##   .i le namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
   ##       to `D4 b` pe `#1186` toi
@@ -563,11 +598,11 @@ func placesSpelled*(
   filled, kept: openArray[int];
   letters: string
 ): string =
-  ## ro stuzi be pa selbri ta'i le porsi mu'u `● x1 seer ● x2 seen thing ○ x3 conditions`
+  ## ro stuzi be pa selbri ta'i le porsi mu'u `● v1 seer ● v2 seen thing ○ v3 conditions`
   ##   .i ro stuzi cu ponse le sinxa be ke'a
   ##   .i ro stuzi poi no sumti cu zvati ke'a .e ro stuzi pe `kept` cu ponse ji'a le namcu .e le
   ##       cmene be ke'a to `#1256` toi
-  ##   .i ro drata stuzi cu ponse le sinxa po'o mu'u `●● ○ x3 conditions` to `#1256D4` toi
+  ##   .i ro drata stuzi cu ponse le sinxa po'o mu'u `●● ○ v3 conditions` to `#1256D4` toi
   ##   .i ro stuzi poi ponse no cmene cu ponse le sinxa po'o mu'u `●●` pe zo du to `#1256D6 a` toi
   ##   .i ro sinxa po'o cu jorne le sinxa po'o poi lidne ke'a mu'i lo nu mintu `dots`
   var is_bare = false
