@@ -120,6 +120,11 @@ with GNU grep 3.11, 2026-10-04: the report holds no word that the glossary rejec
 table (Article II.1). Rejected: a copy for each reader, which keeps the translation visible in each,
 but drifts until one pose has two answers.
 
+**Each table of words that an enum indexes is an array over that enum** (`LUT_WORD_BY_BAND`,
+`LUT_WORD_BY_ASPECT`). So a member of `Band` or `Aspect` without a word fails at build time, and
+not at the run that reads its word. Verified 2026-12-11 by a probe outside the tree, with Nim
+2.4.0. Its table of four bands names three words, and fails to compile with a type mismatch.
+
 **The report names each rung with the word of the glossary.** Verified by
 `suites/test_glossary.nim`, which reads the rungs back out of `simulation/verdicts.md` (Article
 IX.5).
