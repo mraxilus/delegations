@@ -2567,10 +2567,13 @@ distance of the walk. There every style tried stalled, at 0.19 to 1.75 turns. Me
 a probe outside the tree, on the physics of that day, and unmeasured on the physics of this tree.
 
 The rig plans the way that turns positive alone, since no page and no law reads the other
-(`walk.wayPlanned`). A twin reflects its own way, as a sweep does (Mirror twins). The rig stands
-each moment of the kept path again from its plan (`seen.shown`), and marks the sweep `planned`. A
-planned way keeps no moment that gave. So no sweep of the rig keeps the moment of a stop, and no
-law of the rig has such a moment to leave out.
+(`walk.wayPlanned`). `wayPlanned` plans the way along its step, so a negative step plans the way
+that turns negative. A step that turns no way fails at once.
+
+A twin reflects its own way, as a sweep does (Mirror twins). The rig stands each moment of the kept
+path again from its plan (`seen.shown`), and marks the sweep `planned`. A planned way keeps no
+moment that gave. So no sweep of the rig keeps the moment of a stop, and no law of the rig has such
+a moment to leave out.
 
 A way that ends short of 2.5 turns names nothing that gave, because no planned pose stands further
 on. Every chain of the rig ends so, six of the eight sweeps. The rig viewer says "no plan carries
