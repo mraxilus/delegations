@@ -74,6 +74,9 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   VerbDoc = "doc verb"
     ## Ask that doc opens with verb stating purpose of its declaration, and doc of type with
     ##     `Define`.
+  WidthSentence = "sentence width"
+    ## Ask that sentence of comment fits in `LINE_MAX` characters, once its longest code string
+    ##     is removed.
   ValueMessage = "message value"  ## Ask that message echoes its value in backticks.
   BracesInterpolation = "interpolation braces"
     ## Ask that interpolated string takes each value in braces, and joins none to it by `&`.
@@ -153,12 +156,14 @@ type Class* {.pure.} = enum  ## Define what rule costs run, which decides runs t
 const  #  Classify each rule, and hold set of every rule.
   #  Classify each rule: markers, pure routines and cut renames each ask compiler for seconds on
   #      PGA library, where whole run of every other rule takes under 1 s.
+  #    Sentence width gates no push while curator projects and `koch.nim` hold long sentences.
   LUT_CLASS_BY_RULE* = block:
     var lut: array[Rule, Class]
     for rule in Rule:
       lut[rule] =
         case rule
         of Rule.UsedMarker, Rule.PureFunc, Rule.CutName: Class.Expensive
+        of Rule.WidthSentence: Class.Experimental
         of Rule.Conversion, Rule.WhitespaceTrailing, Rule.FileEnding, Rule.LineEnding,
             Rule.TabInString, Rule.Tab, Rule.LineWidth, Rule.CommentTrailing, Rule.SpacingBanner,
             Rule.BlockEntry, Rule.Abbreviation, Rule.VerbAction, Rule.NameBoolean,

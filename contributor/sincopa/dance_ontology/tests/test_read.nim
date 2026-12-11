@@ -289,7 +289,7 @@ suite "Internal: Two hands":
 
     func otherArm(hand: Hand): Hand =
       ## Get same body's other arm, which mirror makes of it.
-      (hand.body, (if hand.arm == Arm.Left: Arm.Right else: Arm.Left))
+      (hand.body, armOther(hand.arm))
 
     let
       stance = restStance(HUMAN, APART)

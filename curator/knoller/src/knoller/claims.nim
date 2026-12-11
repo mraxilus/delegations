@@ -429,6 +429,13 @@ func linesCode*(c: Comment): seq[bool] =
   c.reading.code
 
 
+func linesStepless*(c: Comment): seq[bool] =
+  ## Decide of each line of comment whether it holds no prose (`reading`).
+  ##   Such line holds no step, aligned column or commented code.
+  ##   Width of sentence reads it (`sentences.nim`).
+  c.reading.stepless
+
+
 func linesHeld*(c: Comment): seq[bool] =
   ## Decide of each line of comment whether its fix stays for hand: `#` line that reads as code
   ##     yet holds prose, and each line after it in its claim (`reading`). Article fixer reads it

@@ -665,9 +665,9 @@ suite "Internal: Two dancers in rigid body engine":
           if shape.who != who or shape.arm != arm: continue
           let (a, z) = couple.ends(shape)
           if shape.mark in {Mark.Upper, Mark.Fore}: run.add (a, z, shape.radius)
-          elif shape.mark == Mark.Palm: hand.add (a, z, shape.radius)
+          elif shape.part.isSome: hand.add (a, z, shape.radius)
+          if shape.part == some(PartHand(PartArm.HandMiddle)): run.add (a, z, shape.radius)
         check hand.len == 3
-        if hand.len == 3: run.add hand[1]
         check run.len == 3
         for i in 0 ..< run.len - 1:
           check Metres(distance(run[i].z, run[i+1].a)) <
@@ -774,9 +774,12 @@ suite "Internal: Two dancers in rigid body engine":
     check twinAnswering(RIGHT_TO_RIGHT, STEP, false).is_reflected
     for e in 0..1:
       let (seen, own) = (twin.moments[0].hands[0][e], raw.moments[0].hands[0][e])
-      for finger in [0, 2]:
-        let alike = dot(unit(seen[finger].a - seen[1].a).get, unit(own[finger].a - own[1].a).get)
-        checkpoint "end " & $e & ", capsule " & $finger & ": cosine " & $alike
+      for part in [PartArm.HandThumb, PartArm.HandLittle]:
+        let
+          middle = PartArm.HandMiddle
+          alike =
+            dot(unit(seen[part].a - seen[middle].a).get, unit(own[part].a - own[middle].a).get)
+        checkpoint "end " & $e & ", capsule " & $part & ": cosine " & $alike
         check alike > SAME_SIDE
 
 
@@ -981,7 +984,7 @@ func between(a, b, c, d: Vector): float =
   distance(a + first * s, c + second * t)
 
 func linkCapsules(
-  rig: Rig, pose: ArmPose, hand: array[3, tuple[a, z: Vector, radius: Metres]]
+  rig: Rig, pose: ArmPose, hand: array[PartHand, tuple[a, z: Vector, radius: Metres]]
 ): seq[tuple[p, q: Vector, radius: Metres]] =
   ## Build arm's links as engine holds them: upper arm and forearm set in from each joint by
   ##   their radius, and hand's three capsules where engine has them (`walk.Moment.hands`).
@@ -1348,8 +1351,14 @@ var STILLS_POSED: seq[Posed]  ## Hold corpus of stills, stood once.
 func named(strain: Strain): string =
   ## Name joint strain sits at, as echo writes it: which joint, whose, and on which arm.
   if strain.at.isNone: return "no joint"
-  let at = strain.at.get
-  at.what & " " & $at.who & (if at.arm.isSome: " " & $at.arm.get else: "")
+  let
+    at = strain.at.get
+    (joint, arm) =
+      case at.joint.kind
+      of KindJoint.Freedom: (toLowerAscii($at.joint.freedom.dof), " " & $at.joint.freedom.arm)
+      of KindJoint.Girdle: ("collar " & $at.joint.girdle.collar, " " & $at.joint.girdle.arm)
+      of KindJoint.Waist: ("waist", "")
+  joint & " " & $at.who & arm
 
 proc poses(): seq[Posed] =
   ## Stand every still of corpus live at its kept answer, once: strain for one
@@ -1404,23 +1413,27 @@ suite "Internal: Every still stands at ease":
     check is_holding
     for who in Body:
       for arm in Arm:
-        var hand: seq[tuple[a, z: Vector]]
+        var
+          hand: array[PartHand, tuple[a, z: Vector]]
+          found: set[PartArm]
         for shape in couple.shapes:
-          if shape.mark == Mark.Palm and shape.who == who and shape.arm == arm:
-            hand.add couple.ends(shape)
+          if shape.part.isSome and shape.who == who and shape.arm == arm:
+            hand[shape.part.get] = couple.ends(shape)
+            found.incl shape.part.get
             # Engine's own capsule, and not only couple's record of what it was given.
             let held = engine.capsuleOf(shape.id)
             check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
             check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
-        check hand.len == 3
-        if hand.len != 3: continue
+        check found == {PartArm.HandThumb..PartArm.HandLittle}
+        if found != {PartArm.HandThumb..PartArm.HandLittle}: continue
         let
           pose = couple.armPoseNow(who, arm)
           along = unit(pose.join - pose.wrist).get
-          across = unit(hand[2].a - hand[0].a).get
+          across = unit(hand[PartArm.HandLittle].a - hand[PartArm.HandThumb].a).get
           palm = cross(across, along) * -side(arm)
-          finger = unit(hand[1].z - hand[1].a).get
-          tip = hand[1].z + finger * (handThick(HUMAN) / 2.0)
+          middle = hand[PartArm.HandMiddle]
+          finger = unit(middle.z - middle.a).get
+          tip = middle.z + finger * (handThick(HUMAN) / 2.0)
           curl = Radians(arccos(clamp(dot(finger, along), -1.0, 1.0)))
         echo &"    {who} {arm}: fingertip {distance(pose.wrist, tip) * 1000:.0f} mm from wrist, " &
             &"{float(toDegrees(curl)):.1f} degrees off hand's line"

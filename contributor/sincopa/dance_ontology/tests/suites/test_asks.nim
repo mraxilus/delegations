@@ -144,16 +144,16 @@ func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
     tags = still["tag"].getElems
     points = still["points"][^1].getElems
     radii = still["radii"].getElems
-  var capsules: array[1..2, tuple[a, z: Vector, radius: float]]
+  var capsules: array[Mark.Upper..Mark.Fore, tuple[a, z: Vector, radius: float]]
   for i, tag in tags:
-    let part = tag[2].getInt
-    if tag[0].getInt == ord(who) and tag[1].getInt == ord(arm) and part in 1..2:
-      capsules[part] = ((points[6*i].getFloat, points[6*i+1].getFloat,
+    let (who_tag, arm_tag, mark) = (Body(tag[0].getInt), Arm(tag[1].getInt), Mark(tag[2].getInt))
+    if who_tag == who and arm_tag == arm and mark in {Mark.Upper, Mark.Fore}:
+      capsules[mark] = ((points[6*i].getFloat, points[6*i+1].getFloat,
                          points[6*i+2].getFloat),
                         (points[6*i+3].getFloat, points[6*i+4].getFloat,
                          points[6*i+5].getFloat), radii[i].getFloat)
   let
-    (upper, fore) = (capsules[1], capsules[2])
+    (upper, fore) = (capsules[Mark.Upper], capsules[Mark.Fore])
     upward = unit(upper.z - upper.a).get
     forward = unit(fore.z - fore.a).get
   result.shoulder = upper.a - upward * upper.radius
@@ -251,28 +251,29 @@ func isCrossed(recording, frame: JsonNode): bool =
   ##     two capsules side by side, left first (`rigid.trunkCapsules`), so they give chest's right.
   let (tags, radii) = (recording["tag"], recording["radii"])
   var
-    lines: seq[tuple[who, side, mark: int, a, z: Vector]]
-    trunks: array[2, seq[int]]
+    lines: seq[tuple[who: Body, arm: Arm, mark: Mark, a, z: Vector]]
+    trunks: array[Body, seq[int]]
   for i in 0..<tags.len:
     let
-      (who, side, mark) = (tags[i][0].getInt, tags[i][1].getInt, tags[i][2].getInt)
+      tag = tags[i]
+      (who, arm, mark) = (Body(tag[0].getInt), Arm(tag[1].getInt), Mark(tag[2].getInt))
       (a, z) = capsuleAt(frame, i)
-    if mark == ord(Mark.Trunk): trunks[who].add i
-    elif mark in [ord(Mark.Upper), ord(Mark.Fore)]:
+    if mark == Mark.Trunk: trunks[who].add i
+    elif mark in {Mark.Upper, Mark.Fore}:
       let along = unit(z - a).get * radii[i].getFloat
-      lines.add (who, side, mark, a - along, z + along)
-  for who in 0..1:
+      lines.add (who, arm, mark, a - along, z + along)
+  for who in Body:
     let
       (left, right) = (capsuleAt(frame, trunks[who][0]), capsuleAt(frame, trunks[who][1]))
       rightward = unit(right.a - left.a).get
-    var elbows: array[2, Vector]
+    var elbows: array[Arm, Vector]
     for line in lines:
-      if line.who == who and line.mark == ord(Mark.Upper): elbows[line.side] = line.z
-    if Metres(dot(elbows[1] - elbows[0], rightward)) < ELBOWS_APART: return true
+      if line.who == who and line.mark == Mark.Upper: elbows[line.arm] = line.z
+    if Metres(dot(elbows[Arm.Right] - elbows[Arm.Left], rightward)) < ELBOWS_APART: return true
   for upper in lines:
-    if upper.mark != ord(Mark.Upper): continue
+    if upper.mark != Mark.Upper: continue
     for other in lines:
-      if other.who != upper.who or other.side == upper.side: continue
+      if other.who != upper.who or other.arm == upper.arm: continue
       let met = closest(upper.a, upper.z, other.a, other.z)
       if Metres(met.gap) - 2.0 * HUMAN.limb < ON_UPPER and
           Metres((1.0 - met.t) * distance(upper.a, upper.z)) > ELBOW_END:

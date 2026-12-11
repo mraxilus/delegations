@@ -13,6 +13,7 @@ import std/[asyncjs, jsffi, options, sequtils, strutils]
 import ../../src/browser/[editor, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/ricysoho/layers import Category, Group
+from ../../src/ricysoho/names import namePlace
 from ../../src/ricysoho/tanru import Refusal
 from ../articles_wikipedia/articles import PARAGRAPHS_WIKIPEDIA
 import ./report
@@ -295,10 +296,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       (TEXT_BAJRA, Category.Tanru, "bajra", "fast run",
         "fast run › ● x1 runner ● x2 surface ○ x3 limbs ○ x4 gait"),
       (TEXT_DU, Category.Bridi, "du", "claim › same identity as › ●●",
-        "claim › same identity as › ● x1 ● x2"),
-      (TEXT_DU, Category.Selbri, "du", "same identity as", "same identity as › ● x1 ● x2"),
-      (TEXT_ME, Category.Bridi, "me", "claim › ●", "claim › ● x1"),
-      (TEXT_ME, Category.Selbri, "me", "", "● x1"),
+        "claim › same identity as › ●●"),
+      (TEXT_DU, Category.Selbri, "du", "same identity as", "same identity as › ●●"),
+      (TEXT_ME, Category.Bridi, "me", "claim › ●", "claim › ●"),
+      (TEXT_ME, Category.Selbri, "me", "", "●"),
       (TEXT_LINKED_TAGGED, Category.Linked, "be", "of friend", ""),
       (TEXT_LINKED_TAGGED, Category.Selbri, "pendo", "friend › ●○",
         "friend › ● x1 friend ○ x2 experiencer"),
@@ -693,21 +694,19 @@ func textBar(model: Model, bar: int): string =
     result.add $model.words[i].spoken
 
 
-func numbersNameless(model: Model, chosen: seq[string], bar: int): seq[string] =
-  ## dunda ro namcu be lo stuzi poi pa se cuxna selci'a ne'i le bridi be le linji `bar` cu jarco
-  ##     ke'a sepi'o no cmene to `#1256` toi
-  ##   .i mu'u `x1` pe `● x1 ● x2` pe zo du
+func numbersNameless(model: Model, bar: int): seq[string] =
+  ## dunda ro namcu be lo stuzi poi ke'a se zvati pa sumti ne'i le bridi be le linji `bar` gi'e
+  ##     ponse no glico cmene to `names.nim` toi
+  ##   .i mu'u `x1` pe zo du
   var bridi = bar
   while bridi >= 0 and Category(model.bars[bridi].category) != Category.Bridi:
     bridi = model.bars[bridi].parent
   let span = if bridi >= 0: model.bars[bridi].first..model.bars[bridi].last
     else: 0..model.words.high
-  for k, other in model.bars:
-    if other.first notin span or other.last notin span: continue
-    let words = chosen[k].split(' ')
-    for i, word in words:
-      if word.len == 2 and word[0] == 'x' and word[1] in '1'..'9' and word notin result and
-          (i == words.high or words[i+1] in [DOT_FILLED, DOT_UNSAID]): result.add word
+  for found in model.places:
+    if found.first notin span or found.last notin span: continue
+    if namePlace($model.words[found.head].spoken, found.place).isSome: continue
+    if numbered(found.position) notin result: result.add numbered(found.position)
 
 
 func headBefore(model: Model, bar, last: int): Option[int] =
@@ -1595,9 +1594,7 @@ proc runSuite() {.async.} =
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     loadedAll()
     await settled()
-    let
-      model = current()
-      chosen = toSeq(0..<model.bars.len).mapIt(labelChosen(it))
+    let model = current()
     for k, bar in model.bars:
       let
         category = Category(bar.category)
@@ -1687,7 +1684,7 @@ proc runSuite() {.async.} =
             Category(model.bars[bar.parent].category) == Category.Tagged and
             toSeq(model.bars[bar.parent].first ..< bar.first).anyIt(
               $model.words[it].gloss == "BAI")
-        let nameless = model.numbersNameless(chosen, k)
+        let nameless = model.numbersNameless(k)
         expectThat label.split(" · ").allIt(it.isPlace or it in nameless) or
             (is_modal and not label.isDotted),
             "sumti names its place, or its number where no name exists, place of its BAI, or " &
@@ -1753,7 +1750,9 @@ proc runSuite() {.async.} =
   # ro linji cu jarco le selci'a poi le jatna cu cuxna ke'a to `#1256` toi
   #   .i le se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi ta'i le sinxa .e le namcu .e
   #       le cmene
-  #   .i se ki'u bo no sinxa cu se rapli
+  #   .i ku'i pa stuzi poi ponse no cmene cu jarco le sinxa po'o to `#1256D6 a` toi
+  #   .i se ki'u bo ro stuzi cu ponse pa sinxa
+  #   .i no sinxa cu jorne le sinxa be pa stuzi poi ponse pa namcu
   for (text, category, word, rest, chosen) in BAR_TEXTS:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
@@ -1765,12 +1764,16 @@ proc runSuite() {.async.} =
         rest & ", " & chosen & (if bar >= 0: ", " & meaningAt(bar) & ", " & labelChosen(bar)
           else: "")
     if bar < 0: continue
-    let forms = labelsFitted(bar)
-    expectThat (DOT_FILLED & DOT_FILLED) notin labelChosen(bar) and
-        (DOT_FILLED & DOT_UNSAID) notin labelChosen(bar) and
-        (DOT_UNSAID & DOT_FILLED) notin labelChosen(bar) and
-        (DOT_UNSAID & DOT_UNSAID) notin labelChosen(bar),
-        "chosen text spells each place once, and repeats no dots: " & labelChosen(bar)
+    let
+      forms = labelsFitted(bar)
+      label_chosen = labelChosen(bar)
+      dots = [DOT_FILLED, DOT_UNSAID]
+      count_chosen = dots.mapIt(label_chosen.count(it)).foldl(a + b)
+      count_rest = dots.mapIt(meaningAt(bar).count(it)).foldl(a + b)
+      is_glued = dots.anyIt((let before = it; dots.anyIt((before & it & " x") in label_chosen)))
+    expectThat not is_glued and count_rest in [0, count_chosen],
+        "chosen text spells each place once, and glues no dot to dot of numbered place: " &
+        label_chosen
     expectThat toSeq(1..<forms.len).allIt(forms[it].len < forms[it - 1].len) and
         forms.allIt(bar.isNamedWhereCut(it)) and (forms.len == 0 or bar.isCutNamed(forms[0])),
         "forms of bar at rest drop words in turn, and first form names each filled place whose " &

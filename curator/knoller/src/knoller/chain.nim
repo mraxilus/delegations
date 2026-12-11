@@ -84,6 +84,7 @@
 ##       indent alone tells continuation from nuance in outline, and no summary of doc is read
 ##       (`outlines.nim`, `D3 a` of #1235). Command line sets none, so it reads sentences in every
 ##       file, as it drops articles.
+##     Width of sentence reads none there either (`sentences.nim`).
 ##   Caller names nimble file nearest each file (`nimble`), written as path is, empty where none
 ##       stands above: lookup reads file system, so it stays with caller, and chain stays pure.
 ##   Caller says of each file whether it is drive code (`is_drive`), false by default. Folders of
@@ -115,7 +116,8 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[
   articles, blanks, claims, commands, configurations, constructors, cuts, declarations, entry,
   fences, form, generations, idioms, landmarks, messages, names, outlines, packages, parentheses,
-  precedence, prefixes, reports, skips, spacing, stages, staging, targets, verbs, waits, wrapping,
+  precedence, prefixes, reports, sentences, skips, spacing, stages, staging, targets, verbs, waits,
+  wrapping,
 ]
 
 
@@ -206,6 +208,7 @@ func checkFormattingUnfenced(
   ##       tests and profiler import read nimble file nearest file, comment form reads capitals and
   ##       periods only where comments drop articles, outline reads sentences only where caller says
   ##       so, and name cut, landmark alias and calls of constructor read names of package.
+  ##     Width of sentence reads sentences only where caller says so too.
   let
     checks_form = [checkComments, checkBanners]
     checks_before = [
@@ -222,6 +225,7 @@ func checkFormattingUnfenced(
   result.add(if should_drop_articles: checkClaims(path, view) else: checkBackticks(path, view))
   for check in checks_form: result.add check(path, view)
   result.add checkOutlines(path, view, should_read_sentences)
+  if should_read_sentences: result.add checkSentences(path, view)
   for check in checks_before: result.add check(path, view)
   result.add checkConfigurations(path, view, configurations)
   result.add checkBlanks(path, view, nimble)
