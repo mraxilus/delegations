@@ -32,8 +32,8 @@
 
 import std/[atomics, cpuinfo, locks, math, options, sets, strutils, tables, typedthreads]
 import ./[body, hold, limb, plan, read, rig, rigid, vector]
-from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `+=`, `-`, `/`, `<`, `<=`,
-  `=~`, abs, isAtLeast, max, Metres, min, Radians, toRadians, Turns
+from ../src/dance_ontology/measure import `$`, `'deg`, `'turns`, `*`, `+`, `+=`, `-`, `/`, `<`,
+  `<=`, `=~`, abs, isAtLeast, max, Metres, min, Radians, toRadians, Turns
 
 
 const  #  Set step, pace and reach of each walk, and how distance search looks.
@@ -1360,6 +1360,8 @@ proc wayPlanned*(
 ): Walk =
   ## Plan one way of sweep, way `step` turns, at band of hold, however far walk would carry it
   ##   (`plannedWay`): what rig's recording keeps (`seen.shown`).
+  ##   Negative step plans way that turns negative: way along step, kept as `swept`'s `positive`.
+  ##   Step that turns no way fails at once: nought, negative nought, or float that is no number.
   ##   Each moment is planned as still is (Architect, issue 375, 2026-10-04, D5), and every stop
   ##     answered (pull request 629, 2026-10-12, D1 of its notes).
   ##   Other way is not planned, since nothing reads it.
@@ -1369,6 +1371,7 @@ proc wayPlanned*(
   ##   Chain names swan its way that turns positive winds (`swan`), and way that turns negative
   ##     winds mirror's swan, round other arm (`mirrored`).  Only chain has swan, and chain is
   ##     its own mirror image, so no twin carries it.
+  doAssert abs(step) > 0'turns, "Way is asked of step that turns; got `" & $step & "` for `step`."
   doAssert swan.isNone or isMirrorSame(links), "Swan is asked of chain alone; got `" & $swan & "`."
   if isMirrorSame(links) and not is_away:
     let ahead = plannedWay(rig, band, links, who, most, abs(step), is_away, head, swan)
