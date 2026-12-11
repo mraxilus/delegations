@@ -10,8 +10,9 @@
 //     `cmap` of each font face page ships, and reports each finding (CONTRIBUTOR.md, Pages and
 //     assets). This resolves nothing and judges nothing.
 //   Chromium is one `DANCE_CHROMIUM` names, else Playwright's own, which `package-lock.json`
-//     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` reads same
-//     variable, so one browser serves both.
+//     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` and
+//     `tools/build.nim` read same variable, each under its own copy of name, so one browser
+//     serves all three.
 
 import { chromium, type Browser } from '@playwright/test';
 import { basename } from 'node:path';
