@@ -21,11 +21,10 @@ import ./[body, hold, rig, vector]
 from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`,
   abs, cos, isAtLeast, max, Metres, min, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 from ./shoulder import outside
-from ./rigid {.all.} import APART, ArmPlacing, ARMS, DEPTHS, ELBOW_END, ELBOWS_APART, faceCapsule,
-  FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules, indexArm,
-  indexDepth, indexWaist, Matrix, MATRIX_REST, ON_UPPER, order, PartArm, PartHand,
-  relaxedCapsules, SIDEWAYS, SIZE, times, transposed, trunkCapsules, turnAbout, turnVector,
-  twistEnds
+from ./rigid {.all.} import APART, ARM_FIRST, ArmPlacing, DEPTH_FIRST, ELBOW_END, ELBOWS_APART,
+  faceCapsule, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules, indexArm,
+  indexDepth, indexWaist, Matrix, MATRIX_REST, ON_UPPER, order, PartArm, PartHand, relaxedCapsules,
+  SIDEWAYS, SIZE, times, transposed, trunkCapsules, turnAbout, turnVector, twistEnds
 
 
 const
@@ -718,7 +717,7 @@ const LUT_MOVED_BY_FREEDOM = block:
     LinkArm.Girdle, LinkArm.Girdle, LinkArm.Upper, LinkArm.Upper, LinkArm.Upper, LinkArm.Fore,
     LinkArm.Hand, LinkArm.Hand, LinkArm.Hand,
   ]
-  var lut: array[ARMS..SIZE-1, tuple[hand: Hand, first: LinkArm]]
+  var lut: array[ARM_FIRST..SIZE-1, tuple[hand: Hand, first: LinkArm]]
   for who in Body:
     for arm in Arm:
       for freedom in FreedomArm: lut[indexArm(who, arm, freedom)] = ((who, arm), links[freedom])
@@ -982,7 +981,7 @@ proc stepped(
     if bounds[k][0] == bounds[k][1]: continue
     var z = plan
     z[k] += STEP_GRADIENT
-    if k < ARMS:
+    if k < ARM_FIRST:
       let moved = moving.bodies[bodyMoving(k)]
       here.stepBody(held_body, rig, weighing.problem, z, weighing.wind, k, moved, weighing.before)
       result[k] = here.total(rig, weighing, z)
@@ -1191,7 +1190,7 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
   for k in 0..<tries:
     var start = hanging(Metres(0.45 + 0.06 * float((k + problem.style.seed) mod tries)))
     # Deterministic spread of starting arms, by golden ratio.
-    for j in ARMS..<DEPTHS:
+    for j in ARM_FIRST..<DEPTH_FIRST:
       start[j] += 0.4 *
           (spread(float(j * (k + 1 + 17 * problem.style.seed)) * 0.6180339887) - 0.5) *
           float(min(k + problem.style.seed, 1))
@@ -1271,7 +1270,7 @@ proc planPath*(
         problem.upper = upper_at
         for walk in 0..<12:
           var start = result.plans[^1]
-          for j in ARMS..<DEPTHS:
+          for j in ARM_FIRST..<DEPTH_FIRST:
             start[j] += 0.3 * (spread(float(j * (walk + 5) + 31 * failures +
                                             17 * problem.style.seed) * 0.6180339887) - 0.5) * 2.0
           let
@@ -1293,7 +1292,7 @@ proc planPath*(
     problem.upper = upper_at
     for nudge in 0..<4:
       var start = result.plans[^1]
-      for j in ARMS..<DEPTHS:
+      for j in ARM_FIRST..<DEPTH_FIRST:
         start[j] += 0.1 * sqrt(float(failures)) *
             (spread(float(j * (nudge + 7 * failures)) * 0.7548776662) - 0.5) * 2.0
       let
@@ -1302,7 +1301,7 @@ proc planPath*(
       if nudged.broken < KEPT:
         result.winds.add at
         result.plans.add nudged.plan
-    for j in ARMS..<DEPTHS:
+    for j in ARM_FIRST..<DEPTH_FIRST:
       bias[j] = 0.02 * float(failures) *
                 (spread(float(j * (3 + 11 * failures + 13 * problem.style.seed)) *
                         0.5698402910) - 0.5) * 2.0

@@ -21,7 +21,7 @@ import std/[algorithm, math, options, random, sequtils, strformat, unittest]
 
 import ../simulation/[body, hold, limb, plan {.all.}, rig, rigid, vector, walk]
 from ../simulation/engine import nil
-from ../simulation/rigid {.all.} import ARMS
+from ../simulation/rigid {.all.} import ARM_FIRST
 from ../simulation/shoulder import GIVE_EDGE, outside
 import ../src/dance_ontology/measure
 
@@ -547,7 +547,7 @@ suite "Internal: Planner's cost":
             if sample mod 2 == 1:
               weighing.before = toCapsules(place(HUMAN, randomPlan(HUMAN, generator), wind,
                                                  is_away))
-            for k in ARMS..<SIZE: weighing.bias[k] = generator.rand(-0.05..0.05)
+            for k in ARM_FIRST..<SIZE: weighing.bias[k] = generator.rand(-0.05..0.05)
             let plan = randomPlan(HUMAN, generator)
             var
               here: Reckoning
@@ -566,7 +566,7 @@ suite "Internal: Planner's cost":
               if bounds[k][0] == bounds[k][1]: continue
               var far_plan = plan
               far_plan[k] += generator.rand(-0.6..0.6)
-              if k < ARMS:
+              if k < ARM_FIRST:
                 let moved = moving.bodies[bodyMoving(k)]
                 here.stepBody(held_body, HUMAN, problem, far_plan, wind, k, moved, weighing.before)
                 check here.total(HUMAN, weighing, far_plan) == plainCost(weighing, far_plan)

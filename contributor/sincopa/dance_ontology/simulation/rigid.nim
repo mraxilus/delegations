@@ -1662,12 +1662,15 @@ const MATRIX_REST {.used.}: Matrix =  # Used in `plan.nim`.
 const
   APART* = 0  ## Locate where plan holds how far apart dancers' axes stand, along lead's fore.
   SIDEWAYS* = 1  ## Locate where plan holds follow's place across lead's fore: held nought.
-  WAISTS = 2  ## Locate where plan holds each waist, lead's first (`indexWaist`).
-  ARMS = 4  ## Locate where plan holds each arm's freedoms, lead's left first (`indexArm`).
+  WAIST_FIRST = SIDEWAYS + 1  ## Locate where plan holds lead's waist, then follow's (`indexWaist`).
+  ARM_FIRST = WAIST_FIRST + enumLen(Body)
+    ## Locate where plan holds freedoms of lead's left arm, other arms after it (`indexArm`).
+    ##   Reached by `plan.nim` and `test_plan.nim`, through `{.all.}`.
   PER_ARM = enumLen(FreedomArm)  ## Count freedoms of one arm.
-  DEPTHS = ARMS + enumLen(Body) * enumLen(Arm) * PER_ARM
-    ## Locate where plan holds each arm's depth of grip, lead's left first: after arms.
-  SIZE* = DEPTHS + enumLen(Body) * enumLen(Arm)
+  DEPTH_FIRST = ARM_FIRST + enumLen(Body) * enumLen(Arm) * PER_ARM
+    ## Locate where plan holds depth of grip of lead's left hand, after every arm's freedoms.
+    ##   Reached by `plan.nim`, through `{.all.}`.
+  SIZE* = DEPTH_FIRST + enumLen(Body) * enumLen(Arm)
     ## Count plan's freedoms: apart, sideways, two waists, four arms, and how deep each hand holds.
   FREEDOMS_SHOULDER* = [FreedomArm.ShoulderX, FreedomArm.ShoulderY, FreedomArm.ShoulderZ]
     ## List shoulder's turn vector, x first.
@@ -1677,25 +1680,25 @@ const
   ## Scale wrist spring over every other joint's: palm is lightest link, and spring in hertz
   ##   holds it by that, so hand at others' rate trails plan.
 
-func order(who: Body, arm: Arm): int {.inline.} =
+func order(who: Body, arm: Arm): int {.inline.} =  # Used in `plan.nim`.
   ## Give arm's place in plan's order: lead's left, lead's right, follow's left, follow's right.
   ##   Only number of arm: plan lays out its freedoms and depths in this order (`indexArm`,
   ##     `indexDepth`), and its capsules (`plan.toCapsules`).
   enumLen(Arm) * ord(who) + ord(arm)
 
-func indexWaist*(who: Body): int {.inline.} = WAISTS + ord(who)
+func indexWaist*(who: Body): int {.inline.} = WAIST_FIRST + ord(who)
   ## Locate where plan holds dancer's waist.
 
 func indexArm*(who: Body, arm: Arm, freedom: FreedomArm): int {.inline.} =
   ## Locate where plan holds one freedom of one arm.
-  ARMS + PER_ARM * order(who, arm) + ord(freedom)
+  ARM_FIRST + PER_ARM * order(who, arm) + ord(freedom)
 
-func indexDepth*(who: Body, arm: Arm): int {.inline.} = DEPTHS + order(who, arm)
+func indexDepth*(who: Body, arm: Arm): int {.inline.} = DEPTH_FIRST + order(who, arm)
   ## Locate where plan holds how deep arm's hand holds.
 
 func turnVector(
   plan: openArray[float], who: Body, arm: Arm, freedoms: array[3, FreedomArm]
-): array[3, float] {.inline, noinit.} =  # Every element written.
+): array[3, float] {.inline, noinit.} =  # Every element written. Used in `plan.nim`.
   ## Read turn vector plan holds for one ball of arm, at `FREEDOMS_SHOULDER` or `FREEDOMS_WRIST`.
   ##   Emitted C read: static inline in each caller, each element written once, plan not copied.
   for k, freedom in freedoms: result[k] = plan[indexArm(who, arm, freedom)]
