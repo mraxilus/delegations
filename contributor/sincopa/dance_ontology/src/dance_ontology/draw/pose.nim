@@ -294,11 +294,15 @@ func turnWalk*(
     # anchor is back in middle.  Nothing travels in it, so orbit's
     # ring goes out with it.  It is skipped where it would draw nothing --
     # framed on lead, that is every turn but lead's own (rule 25).
+    # Place compares at scale of pose, i.e. distance between dancers (Article IV.5).
     var settled_home = canonicalise(landed, on = on)
     settled_home.ring = none(Ring)
-    if settled_home.place == landed.place and
-        settled_home.facing[Dancer.Lead] =~ landed.facing[Dancer.Lead] and
-        settled_home.facing[Dancer.Follow] =~ landed.facing[Dancer.Follow]:
+    var is_framed = true
+    for who in Dancer:
+      is_framed = is_framed and
+          isNought(distance(settled_home.place[who], landed.place[who]), SEPARATION) and
+          settled_home.facing[who] =~ landed.facing[who]
+    if is_framed:
       result.poses[^1] = settled_home
       return
     # Beat on landing first: same pose twice, which is one still.
