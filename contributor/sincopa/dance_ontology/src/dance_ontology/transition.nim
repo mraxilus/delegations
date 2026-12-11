@@ -28,7 +28,7 @@
 ##     is scan over `FRAMES` rather than lookup.  Accepted -- written table
 ##     could silently disagree with physics it claims to record.
 ##
-## Every move and compound move is reversible: `collect` undoes `drop`, and `pass`
+## Every move and compound move is reversible: `collect` undoes `drop`, and `place`
 ## and `cut` undo themselves.
 ##   Relation is therefore symmetric, which is strongest law module offers
 ##     for testing.
@@ -54,7 +54,7 @@ type
 
   Move* = object  ## Define one move: change of one connection of frame.
     helper*: Helper  ## Name helper that carries change.
-    side*: Side  ## Name lead hand that acts: receiver for pass, arm that ends on
+    side*: Side  ## Name lead hand that acts: receiver for place, arm that ends on
                     ##   top for cut.
     to*: Frame  ## Hold frame couple arrives in.
 
