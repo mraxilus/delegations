@@ -486,7 +486,8 @@ nor the copy is kept.
 library grants it `+` and `$`, which the library and the page use, and the doc of each gives its
 reason. The page converts a span to `int` only for `setTimeout`, at its three calls in
 `app/app.nim`. Without either operation, `nim check` of `app/app.nim` fails, as a run by hand
-showed on 2026-12-11. No test holds that a plain integer is refused for a span.
+showed with Nim 2.4.0 at `917554d46`, on 2026-12-11. `suites/test_spokes.nim` holds that a plain
+integer is refused for a span.
 
 `suites/test_spokes.nim` borrows `<`, `<=` and `==` for itself, since only its laws order and
 compare spans. A helper that the library does not need stays in its suite (Article IX.11).
@@ -886,7 +887,7 @@ picture brings them back. Verified by `checkSingleTurns`.
 **The turn back to the lead is quicker and quieter than the turn itself (rule 26).** A `Walk`
 carries the time each frame is due, and the markup says so in `keyTimes`. So how long a stage lasts
 is a choice of the drawing. The turn back is paced at `PACE_RE_FRAME` of the turn, and
-`PAUSE_ARRIVAL` holds a beat where the turn lands. Verified by `checkSingleTurns`, which reads the
+`PAUSE_ARRIVAL` waits a beat where the turn lands. Verified by `checkSingleTurns`, which reads the
 clock in the markup and checks that the turn back takes less than half the turn.
 
 **A hatched mark moves with its hand (rule 33).** An above fill is a pattern fixed to the drawing,
