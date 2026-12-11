@@ -1222,6 +1222,7 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
       best = solved.cost
       result = (solved.plan, solved.broken)
 
+
 proc rearrangeAtFaceToFace(rig: Rig, problem: var Problem, path: var Path, failures: int): bool =
   ## Return to last moment couple faced, and place arms afresh there at standing wind, many
   ##   leaps: way down into facing decides way up.
