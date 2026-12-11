@@ -46,6 +46,24 @@ func toEnds(
    (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
 
 
+func countHatchedStill(figure, key: string): int =
+  ## Count hatched marks of `figure`, each held still inside its own outline (rules 21 and 33).
+  ##   Hatch is pattern anchored to user space, so mark animating its own coordinates slides
+  ##     across hatch standing still; hatched element with no children has none to animate.
+  for part in figure.split('<'):
+    if "url(#h" notin part:
+      continue
+    doAssert "/>" in part,
+      &"A hatched mark animates its own place, so its hatch will swim; got `{key}`."
+    inc result
+
+
+func bow(run: seq[Point]): float =
+  ## Measure how far `run` leaves straight line between its own two ends.
+  let chord = @[run[0], run[^1]]
+  for point in run: result = max(result, nearestOn(chord, point))
+
+
 func stage*(before, after: Pose): Stage =
   ## Say what clock between two frames of move is spent on, as rule 26 reads it.
   ##   Picture is read off its place key (`placeComparable`), where 360 meets nought.
@@ -838,13 +856,7 @@ proc checkSingleTurns*(built: Parts) =
       continue
     doAssert "url(#h" in figure,
       &"A moving hand lost its level; got no hatch in `{key}`."
-    for part in figure.split('<'):
-      if "url(#h" notin part:
-        continue
-      doAssert "/>" in part,
-        &"A hatched mark animates its own place, so its hatch will swim; " &
-        &"got `{key}`."
-      inc held_still
+    held_still += countHatchedStill(figure, key)
     inc moving_hatched
   doAssert moving_hatched == want + whole,
     &"A transition went unhatched; got `{moving_hatched}` of " &
@@ -1382,11 +1394,7 @@ proc checkHandTurns*(built: Parts) =
   for position in CHAIN:
     let pair = pairHand(position.wind)
     var bowed: array[Arm, float]
-    for arm in Arm:
-      # How far this reach leaves straight line between its own hands.
-      let chord = @[pair[arm][0], pair[arm][^1]]
-      for point in pair[arm]:
-        bowed[arm] = max(bowed[arm], nearestOn(chord, point))
+    for arm in Arm: bowed[arm] = bow(pair[arm])
     if int(abs(position.wind) / 0.5'turns) != 3:
       # Everything short of swan shares evenly, so neither reach is
       # straight one and pair stays symmetric.
@@ -1450,10 +1458,7 @@ proc checkHandTurns*(built: Parts) =
   for wind in [-1.5'turns, 1.5'turns]:
     let pair = pairAt(PAIRED, wind, phase_paired)
     var bowed: array[Arm, float]
-    for arm in Arm:
-      let chord = @[pair[arm][0], pair[arm][^1]]
-      for point in pair[arm]:
-        bowed[arm] = max(bowed[arm], nearestOn(chord, point))
+    for arm in Arm: bowed[arm] = bow(pair[arm])
     let
       snake = overArm(wind)
       straight = other(snake)
@@ -1857,13 +1862,7 @@ proc checkHandTurns*(built: Parts) =
       &"A high dot appears where above was asked for; got `{key}`."
     doAssert "url(#h" in figure,
       &"A hand lost its level; got no hatch in `{key}`."
-    for part in figure.split('<'):
-      if "url(#h" notin part:
-        continue
-      doAssert "/>" in part,
-        &"A hatched mark animates its own place, so its hatch will swim; " &
-        &"got `{key}`."
-      inc hatch_still
+    hatch_still += countHatchedStill(figure, key)
     inc hatched
   told.add &"every hand on all {hatched} figures carries the above hatch, " &
       &"moving and still alike, and every one of the {hatch_still} marks " &
