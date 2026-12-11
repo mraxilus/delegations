@@ -460,8 +460,6 @@ func paired*(markup, inner: string): string =
   markup[0 .. ^3] & ">" & inner & "</" & tag & ">"
 
 
-const LONG_ENOUGH = 999.0  ## Set dash long enough to be rest of any reach on any page.
-
 const GAPS_DRAWN = 2
   ## Count breaks moving reach has room for, whether it uses them or not.
   ##   Two, because swan crosses three times and alternation puts two
@@ -549,7 +547,7 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
       # run before it is long rather than nothing: zero-length dash
       # under round cap is drawn as dot, and unused gap must leave
       # no mark at all.
-      opens = if gap > 0: max(breaks[k].opens, at) else: at + LONG_ENOUGH
+      opens = if gap > 0: max(breaks[k].opens, at) else: at + float(LONG_ENOUGH)
     lengths.add opens - at
     lengths.add gap
     at = opens + gap

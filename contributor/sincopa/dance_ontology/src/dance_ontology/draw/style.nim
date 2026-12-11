@@ -40,3 +40,4 @@ const
     ##     is wide reads as dot rather than as line, and dot sitting in
     ##     middle of break reads as connection coming through it.
   CAP* = LINK_WIDTH / 2  ## Measure how far round cap reaches past endpoint.
+  LONG_ENOUGH* = 999  ## Set dash longer than any line or reach on any page, for stretch after gap.
