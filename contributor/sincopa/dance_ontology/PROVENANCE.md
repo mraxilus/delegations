@@ -3550,8 +3550,8 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   view is a `string` built at each render, and `HISTORY` of `app/app.nim` grows by one step for each
   move danced. `route` holds its search in arrays bound by `FRAMES.len`. It takes the heap for its
   answer, and through `moves`, which it calls once for each frame that it visits.
-  Cost: no arena owns these lifetimes, the collector of the browser frees them, and a long session
-  keeps each step it danced. Unmeasured.
+  Cost, unmeasured: no arena owns these lifetimes, the collector of the browser frees them, and a
+  long session keeps each step it danced.
 - IV.2: the drawing holds a hand of the lead and a hand of the follow as one type, `Arm`
   (`terms.Holds`). The model keeps them apart as `Side` and `Site`. The drawing and the
   workbench index both by the side of the body wherever they read `Holds`. Cost: the compiler takes
