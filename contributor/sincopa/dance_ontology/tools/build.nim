@@ -59,21 +59,12 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, json, options, os, osproc, sequtils, strutils]
+import std/[algorithm, json, os, osproc, strutils]
 
 import ../design/[font_faces, reference_page, render, watch]
 
 
-type  #  Define verbs of driver, and packages and clones build needs present.
-  Verb {.pure.} = enum  ## Define each command of driver, spelt as caller types it.
-    ##   One list that usage prints and dispatch reads, so new verb cannot miss either; table
-    ##     of header is read against it.
-    Pages = "pages", Assets = "assets", Types = "types", Drive = "drive",
-    Fixtures = "fixtures", Confirmed = "confirmed", Watched = "watched",
-    Modelled = "modelled", Rig = "rig", Record = "record", Verdicts = "verdicts",
-    Answers = "answers", Floors = "floors", Engine = "engine", Shot = "shot",
-    System = "system", Clean = "clean"
-
+type  #  Define packages and clones build needs present.
   Package = object  ## Define one system package build needs present before it runs.
     name {.requiresInit.}: string
     should_install {.requiresInit.}: bool  ## Say whether runner installs it.
@@ -96,8 +87,13 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
   DIRECTORY_FONTS = BUILD / "fonts"
     ## Name directory font faces land in.  Never committed: font faces are unregistered kind, so
     ##   lock is committed and checkout is not, as Atlas does for packages.
-  USAGE = "Usage: nim r tools/build.nim <" & toSeq(Verb).mapIt($it).join("|") & ">\n"
+  USAGE = "Usage: nim r tools/build.nim " &
+      "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
+      "answers|floors|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
+    ##   Verbs stand here as well as in dispatch: koch reads dispatch's quoted labels for
+    ##     verbs this project carries (`curator/audit/src/checker.nim`, `verbsDispatch`), so
+    ##     no enum of verbs can stand in for them.
   SYSTEM = [
     Package(
       name: "git",
@@ -548,39 +544,34 @@ proc clean() =
 
 #[ Dispatch ]#
 
-func toVerb(spelt: string): Option[Verb] =
-  ## Read verb exactly as caller typed it, where it names one.
-  for verb in Verb:
-    if $verb == spelt:
-      return some(verb)
-  none(Verb)
-
-
 proc main(): int =
   ## Run command named by first argument; usage error exits 2.
-  ##   Case over every verb, so compiler refuses verb that dispatch does not run.
-  if paramCount() != 1 or toVerb(paramStr(1)).isNone:
+  ##   Each branch is quoted label, which koch reads for verbs this project carries.
+  if paramCount() != 1:
     stderr.write USAGE
     return 2
   try:
-    case toVerb(paramStr(1)).get
-    of Verb.Pages: pages()
-    of Verb.Assets: assets()
-    of Verb.Types: types()
-    of Verb.Drive: drive()
-    of Verb.Fixtures: fixtures()
-    of Verb.Confirmed: confirmed()
-    of Verb.Watched: watched()
-    of Verb.Modelled: modelled()
-    of Verb.Rig: rig()
-    of Verb.Record: record()
-    of Verb.Verdicts: verdicts()
-    of Verb.Answers: answers()
-    of Verb.Floors: floors()
-    of Verb.Engine: engine()
-    of Verb.Shot: shot()
-    of Verb.System: system()
-    of Verb.Clean: clean()
+    case paramStr(1)
+    of "pages": pages()
+    of "assets": assets()
+    of "types": types()
+    of "drive": drive()
+    of "fixtures": fixtures()
+    of "confirmed": confirmed()
+    of "watched": watched()
+    of "modelled": modelled()
+    of "rig": rig()
+    of "record": record()
+    of "verdicts": verdicts()
+    of "answers": answers()
+    of "floors": floors()
+    of "engine": engine()
+    of "shot": shot()
+    of "system": system()
+    of "clean": clean()
+    else:
+      stderr.write USAGE
+      return 2
   except OSError as error:
     stderr.write error.msg & "\n"
     return 1
