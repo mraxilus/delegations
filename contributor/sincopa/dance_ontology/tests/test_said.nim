@@ -20,6 +20,10 @@ cmd: "nim $target --hints:off -d:testing -d:nodejs -d:nimUnittestAbortOnError:on
 ##     built from recording (`rig_view.where`), so law reads recording itself, through node.
 ##   Also holds verdict viewer gives each still to how simulation reached it, as recording
 ##     marks it: `showCaption` writes verdict into element, so law runs it and reads element.
+##   Also holds viewer to listening for each change of scheme, through whichever call
+##     browser's query offers.  Node has no window, so law stands one in for browser's own.
+##     No suite drives viewer in browser, so two laws of scheme are placeholders that skip
+##       (Article IX.9), and record holds what was driven by hand (`PROVENANCE.md`, Rig viewer).
 
 {.experimental: "strictFuncs".}
 
@@ -29,7 +33,8 @@ import std/[jsffi, json, math, options, strutils, unittest]
 from std/dom import `id=`, appendChild, createElement, document, getElementById
 
 import ../design/[plain, rig_recording, rig_view, twins]
-from ../design/rig_view {.all.} import ENTRIES_ALL, PICK, showCaption, toFixed, where
+from ../design/rig_view {.all.} import ENTRIES_ALL, onSchemeChange, PICK, showCaption, toFixed,
+    where
 import ../app/app {.all.}
 import ../src/dance_ontology
 
@@ -47,6 +52,10 @@ proc readText(path: cstring): cstring {.importjs: "require('fs').readFileSync(#,
   ## Read whole file as text, through node.
 func parsed(text: cstring): JsObject {.importjs: "JSON.parse(#)".}
   ## Read JSON text as object, read in place as viewer reads it.
+proc holdWindow(window: JsObject) {.importjs: "globalThis.window = #".}
+  ## Stand `window` in for browser's own, which node lacks.
+proc dropWindow() {.importjs: "delete globalThis.window@".}
+  ## Take stand-in window away again, so no later law reads it.
 
 
 func pages(): seq[(string, string)] =
@@ -193,3 +202,50 @@ suite "Internal: The rig viewer says how the simulation reached each still":
     check planned >= FLOOR_STILLS_PLANNED
     check wound >= FLOOR_STILLS_WOUND
     check wrong.len == 0
+
+
+
+suite "Internal: The rig viewer listens for each change of scheme":
+  test "viewer listens through whichever call browser's query offers, and never throws":
+    ## Check that viewer asks to hear each change of scheme (`rig_view.onSchemeChange`) through
+    ##   `addEventListener` where query offers it, else through `addListener`, else not at all.
+    ##   Domain: every shape query can take of those two calls: both, either alone, or neither.
+    ##   Law holds call viewer makes on query, and not page it draws: no suite drives browser.
+    ##   Regression of review of `3cd8c8149`, as found on 2026-12-11: query of Safari before 14
+    ##     offers no `addEventListener`, and `start` called it before its first draw, so `start`
+    ##     threw there and viewer drew nothing.
+    for (has_event, has_listener) in [(true, true), (true, false), (false, true), (false, false)]:
+      var heard: seq[string]
+      let
+        query = newJsObject()
+        window = newJsObject()
+        meant =
+          if has_event: @["event change"]
+          elif has_listener: @["listener"]
+          else: @[]
+      if has_event:
+        query.addEventListener = proc (kind: cstring, handler: JsObject) =
+          heard.add "event " & $kind
+      if has_listener:
+        query.addListener = proc (handler: JsObject) = heard.add "listener"
+      window.matchMedia = proc (text: cstring): JsObject = query
+      holdWindow(window)
+      try:
+        onSchemeChange(proc () = discard)
+      finally:
+        dropWindow()
+      checkpoint "Query offers `addEventListener`: `" & $has_event & "`, `addListener`: `" &
+          $has_listener & "`.  Heard: `" & heard.join(", ") & "`."
+      check heard == meant
+
+
+  test "change of scheme draws stage, readout and every thumb again in new colours":
+    ## Mark gap: no suite drives viewer in browser, so no law reads canvas after change of scheme.
+    ##   Driven by hand instead (`PROVENANCE.md`, Rig viewer).
+    skip()
+
+
+  test "failure to listen for scheme never stops first draw":
+    ## Mark gap: no suite drives viewer in browser, so no law reads stage once `start` has run.
+    ##   Driven by hand instead (`PROVENANCE.md`, Rig viewer).
+    skip()
