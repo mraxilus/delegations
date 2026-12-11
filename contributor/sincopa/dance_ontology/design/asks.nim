@@ -20,21 +20,25 @@ from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `-`, `=~`, Turn
 import ./parts
 
 
-type StillAsk* = object  ## Define one still card, as simulation is asked it.
-  key*: string  ## Hold question's key, as page keys its own pictures.
-  links*: seq[Link]
-  turns*: Turns  ## Hold how far `who` turns from where hold rests, simulation's own sense.
-  rest*: Facing  ## Name facing hold rests at (`parts.facingRest`).
-  who*: Body  ## Name who simulation turns: dancer at centre of turn.
-  head*: Body  ## Name whose crown joined hands go over: one who turns, since connection goes
-                  ##   round dancer whose facing turns against it.
-  is_either_way*: bool  ## Tell whether couple may be wound to this facing either way about:
-                  ##   card that draws same picture turned either way fixes neither.
-  over*: Option[body.Arm]  ## Name lead's arm card lays over at lead's crossing, or none: still
-                           ##   holds only where pose lays it so (`walk.standsAt`).
-  straight*: Option[body.Arm]
-    ## Name lead's arm swan's card draws straight through other's hoop, or none: still holds only
-    ##   where pose winds hoop so, and plan draws it there (`walk.standsAt`, `plan`).
+type  #  Define rest simulation is told, and one still card it is asked.
+  Rest* {.pure.} = enum  ## Define rest simulation stands couple at: no other is asked.
+    FaceToFace, FaceToBack
+
+  StillAsk* = object  ## Define one still card, as simulation is asked it.
+    key*: string  ## Hold question's key, as page keys its own pictures.
+    links*: seq[Link]
+    turns*: Turns  ## Hold how far `who` turns from where hold rests, simulation's own sense.
+    rest*: Rest  ## Name rest hold stands at (`parts.facingRest`), as simulation is told it.
+    who*: Body  ## Name who simulation turns: dancer at centre of turn.
+    head*: Body  ## Name whose crown joined hands go over: one who turns, since connection goes
+                    ##   round dancer whose facing turns against it.
+    is_either_way*: bool  ## Tell whether couple may be wound to this facing either way about:
+                    ##   card that draws same picture turned either way fixes neither.
+    over*: Option[body.Arm]  ## Name lead's arm card lays over at lead's crossing, or none: still
+                             ##   holds only where pose lays it so (`walk.standsAt`).
+    straight*: Option[body.Arm]
+      ## Name lead's arm swan's card draws straight through other's hoop, or none: still holds only
+      ##   where pose winds hoop so, and plan draws it there (`walk.standsAt`, `plan`).
 
 
 func toBodySimulation(who: terms.Dancer): Body =
@@ -64,14 +68,22 @@ func toTurnsSimulation*(wind: Turns): Turns = -wind
   ##   Every wind is flipped here, in one place, before it is asked.
   ##     Rejected: flipping for chains alone, which stands every other card as its picture's mirror.
 
-func isRestAway*(rest: Facing): bool =
-  ## Say rest as simulation is told it: Face-to-face, or follow turned half, which
-  ##   is Face-to-back and which simulation calls `away`.
-  ##   Simulation stands couple at no other rest, and no card asks one.
+func toRest*(facing: Facing): Rest =
+  ## Convert facing hold rests at to rest simulation is told: Face-to-face, or Face-to-back.
+  ##   Simulation stands couple at no other rest, and no card asks one: any other is defect.
+  case facing
+  of Facing.FaceToFace: Rest.FaceToFace
+  of Facing.FaceToBack: Rest.FaceToBack
+  else: raise newException(Defect, &"Simulation rests couple at no `{facing.name}`.")
+
+func toFacing*(rest: Rest): Facing =
+  ## Convert rest simulation is told back to facing page names.
   case rest
-  of Facing.FaceToFace: false
-  of Facing.FaceToBack: true
-  else: raise newException(Defect, &"Simulation rests couple at no `{rest.name}`.")
+  of Rest.FaceToFace: Facing.FaceToFace
+  of Rest.FaceToBack: Facing.FaceToBack
+
+func isRestAway*(rest: Rest): bool = rest == Rest.FaceToBack
+  ## Say rest as simulation is told it: follow turned half, which simulation calls `away`.
 
 func isRestAway*(ask: StillAsk): bool = isRestAway(ask.rest)
   ## Say card's rest as simulation is told it.
@@ -133,7 +145,7 @@ func stillAsks*(): seq[StillAsk] =
         key: &"A{i * 2 + twist + 1:02}",
         links: target.toHolds.toLinks,
         turns: toTurnsSimulation(sense(target) * amount),
-        rest: facingRest(target),
+        rest: toRest(facingRest(target)),
         who: Body.Two,
         head: Body.Two,
         is_either_way: not (amount =~ 0'turns) and target.over.isNone and isDrawnEitherWay(target),
@@ -145,7 +157,7 @@ func stillAsks*(): seq[StillAsk] =
       key: "A17",
       links: target.toHolds.toLinks,
       turns: toTurnsSimulation(-amountFor(target, 1)),
-      rest: facingRest(target),
+      rest: toRest(facingRest(target)),
       who: Body.Two,
       head: Body.Two,
       over: laidOver(target, -amountFor(target, 1)),
@@ -163,7 +175,7 @@ func stillAsks*(): seq[StillAsk] =
           key: &"st_{MANNERS[manner].tag}_{single_index}_{quarter}",
           links: single.holds.toLinks,
           turns: turns,
-          rest: facingRest(single.holds),
+          rest: toRest(facingRest(single.holds)),
           who: who,
           head: who,
           over: none(body.Arm),
@@ -177,7 +189,7 @@ func stillAsks*(): seq[StillAsk] =
         key: &"{tag}{i + 1:02}",
         links: arms.toLinks,
         turns: toTurnsSimulation(wind),
-        rest: facingRest(arms),
+        rest: toRest(facingRest(arms)),
         who: Body.Two,
         head: Body.Two,
         over: (if wind =~ 0'turns: none(body.Arm) else: some(overArm(wind).toArm)),

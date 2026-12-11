@@ -125,14 +125,14 @@ func questions*(): seq[Question] =
         result.add askMoving(
           &"tr_{tag}_{connection}_{quarter}_{(quarter + 1) mod QUARTERS_ROUND}",
           links,
-          isRestAway(facingRest(single.holds)),
+          isRestAway(toRest(facingRest(single.holds))),
           manner,
           float(quarter + 1) / float(QUARTERS_ROUND) * 1'turns,
         )
       result.add askMoving(
         &"rd_{tag}_{connection}",
         links,
-        isRestAway(facingRest(single.holds)),
+        isRestAway(toRest(facingRest(single.holds))),
         manner,
         1'turns,
       )
@@ -143,7 +143,7 @@ func questions*(): seq[Question] =
   for (key, arms) in [("h", HAND_TO_HAND), ("p", PAIRED)]:
     let
       links = arms.toLinks
-      is_away = isRestAway(facingRest(arms))
+      is_away = isRestAway(toRest(facingRest(arms)))
     for manner in Manner:
       let
         tag = MANNERS[manner].tag

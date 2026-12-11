@@ -547,16 +547,18 @@ suite "Internal: Each hold rests at named facing":
     ##   Distance puts no one at other side of other.
     for ask in stillAsks():
       checkpoint ask.key
-      check facingName(restStance(HUMAN, Metres(1.0), ask.isRestAway)) == some(ask.rest.name)
+      check facingName(restStance(HUMAN, Metres(1.0), ask.isRestAway)) ==
+          some(ask.rest.toFacing.name)
 
 
   test "simulation is asked no rest it cannot stand":
     ## Hold that simulation stands couple Face-to-face or follow turned half, and no other rest.
+    ##   Card converts its rest once (`asks.toRest`), so every other facing is refused there.
     for rest in Facing:
       if rest in {Facing.FaceToFace, Facing.FaceToBack}:
-        discard isRestAway(rest)
+        check toFacing(toRest(rest)) == rest
       else:
-        expect Defect: discard isRestAway(rest)
+        expect Defect: discard toRest(rest)
 
 
 
