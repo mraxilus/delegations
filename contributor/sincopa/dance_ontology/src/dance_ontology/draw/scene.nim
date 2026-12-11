@@ -53,6 +53,7 @@ func toArm(site: Site): Arm {.compileTime.} =
   ##   Two are separate types in model so that nothing can hold one
   ##     where it means other; here they land on one word, because
   ##     drawing puts them on same two sides of two bodies.
+  ##     Cost: past here, compiler no longer tells two hands apart (`terms.Holds`).
   case site
   of Site.LeftHand: Arm.Left
   of Site.RightHand: Arm.Right

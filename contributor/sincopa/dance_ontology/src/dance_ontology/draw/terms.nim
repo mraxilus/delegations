@@ -47,6 +47,11 @@ type  #  Define words of rules: sides, slots, settles, and holds of each lead ha
 
   Holds* = array[Arm, Option[Arm]]
     ## Define what each lead hand holds: follow's own side, where one is held.
+    ##   Both hands are `Arm`, where model keeps them apart as `Side` and `Site`.
+    ##     Cost: compiler takes follow's hand where lead's is meant, as model's types refuse.
+    ##     Accepted for now: drawing and workbench index both by side of body wherever they
+    ##       read `Holds`; two distinct enums are open (Article IV.2, `PROVENANCE.md`, Rules
+    ##       deferred).
   Levels* = array[Arm, Option[Level]]
     ## Define level of each held connection, where one has been said.
   Modifiers* = array[Arm, Option[Modifier]]
