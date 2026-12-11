@@ -23,10 +23,10 @@ import ./[body, geometry, style, terms]
 const
   ROUTE_COUNT* = 33  ## Count points in every emitted reach, so frames can morph.
   PASSES_MAX = 240
-    ## Bound passes walk round both rims may take, for drawing (`taut`) and for rule 7's measure
-    ##   (`wrapArc`) alike.  Each pass slides each end `RIM_STEP` round its rim, if straight
-    ##   stretch still cuts its body.
-    ##   One limit, so every lock or wrap that measure admits is one drawing can route.  Longest
+    ## Bound passes walk round both rims may take (`taut`).  Each pass slides each end
+    ##   `RIM_STEP` round its rim, if straight stretch still cuts its body.
+    ##   Rule 7's measure (`wrapArc`) reads same walk, so every lock or wrap it admits is one
+    ##     drawing can route.  Longest
     ##     walk of any allowed lock or wrap: 132 passes, low lock on crossed hold with follow
     ##     turned 85 degrees, where two ends slide mostly in turn.
 
@@ -41,6 +41,10 @@ type
   Ends* = tuple  ## Define one connection, as routing takes it.
     a, b: Point
     body_a, body_b: Body
+  Pulled* = tuple  ## Define string pulled tight from hand to hand round two bodies.
+    points: seq[Point]
+    length: float
+    steps: tuple[a, b: int]  ## Count steps each end paid out round its own rim.
 
   Mark* = tuple  ## Define something settled reach must not run through.
     centre: Point
@@ -240,13 +244,13 @@ func isSegmentHitting*(p, q: Point; body: Body): bool =
   false
 
 
-func taut*(ends: Ends, way: WayRound): Option[tuple[points: seq[Point], length: float]] =
+func taut*(ends: Ends, way: WayRound): Option[Pulled] =
   ## Pull string tight from hand to hand around two bodies.
   ##   Each end pays out along its own outline, sample by sample, until
   ##     straight stretch between two free ends clears both bodies --
   ##     so reach hugs rim exactly as far as it has to, and where
   ##     straight way is already clear it never hugs at all.
-  ##   None after `PASSES_MAX` passes, where `wrapArc` gives up too.
+  ##   None after `PASSES_MAX` passes.
   var
     bearing_a = bearing(ends.a.x - ends.body_a.centre.x, ends.a.y - ends.body_a.centre.y)
     bearing_b = bearing(ends.b.x - ends.body_b.centre.x, ends.b.y - ends.body_b.centre.y)
@@ -262,14 +266,14 @@ func taut*(ends: Ends, way: WayRound): Option[tuple[points: seq[Point], length: 
       let
         step = radians(RIM_STEP) * BODY_RADIUS
         length = step * float(arc_a.len + arc_b.len - 2) + distance(free_a, free_b)
-      return some (arc_a & arc_b.reversed, length)
+      return some (arc_a & arc_b.reversed, length, (arc_a.len - 1, arc_b.len - 1))
     if is_hitting_a:
       bearing_a = bearing_a + way.a * RIM_STEP
       arc_a.add outlinePoint(ends.body_a.centre, ends.body_a.facing, bearing_a)
     if is_hitting_b:
       bearing_b = bearing_b + way.b * RIM_STEP
       arc_b.add outlinePoint(ends.body_b.centre, ends.body_b.facing, bearing_b)
-  none(tuple[points: seq[Point], length: float])
+  none(Pulled)
 
 
 func polylineLength*(points: seq[Point]): float =
@@ -372,31 +376,12 @@ func wayFor*(ends: Ends, level: Option[Level], modifier: Option[Modifier]):
 
 func wrapArc*(ends: Ends, way: WayRound): Option[tuple[a, b: Degrees]] =
   ## Measure how far round each body line actually hugs, in degrees.
-  ##   `taut` walks these arcs already and throws count away; this keeps
-  ##     it, because wrap that does not wrap is not wrap (rule 7) and
+  ##   Read off steps `taut` walks, because wrap that does not wrap is not wrap (rule 7) and
   ##     only way to know is to measure what was drawn.
-  var
-    bearing_a = bearing(ends.a.x - ends.body_a.centre.x, ends.a.y - ends.body_a.centre.y)
-    bearing_b = bearing(ends.b.x - ends.body_b.centre.x, ends.b.y - ends.body_b.centre.y)
-    free_a = ends.a
-    free_b = ends.b
-    steps_a = 0
-    steps_b = 0
-  for _ in 0..<PASSES_MAX:
-    let
-      is_hitting_a = isSegmentHitting(free_a, free_b, ends.body_a)
-      is_hitting_b = isSegmentHitting(free_a, free_b, ends.body_b)
-    if not is_hitting_a and not is_hitting_b:
-      return some (float(steps_a) * RIM_STEP, float(steps_b) * RIM_STEP)
-    if is_hitting_a:
-      bearing_a = bearing_a + way.a * RIM_STEP
-      free_a = outlinePoint(ends.body_a.centre, ends.body_a.facing, bearing_a)
-      inc steps_a
-    if is_hitting_b:
-      bearing_b = bearing_b + way.b * RIM_STEP
-      free_b = outlinePoint(ends.body_b.centre, ends.body_b.facing, bearing_b)
-      inc steps_b
-  none(tuple[a, b: Degrees])
+  let pulled = taut(ends, way)
+  if pulled.isNone:
+    return none(tuple[a, b: Degrees])
+  some (float(pulled.get.steps.a) * RIM_STEP, float(pulled.get.steps.b) * RIM_STEP)
 
 
 func isWrappingEnough*(ends: Ends, level: Option[Level], modifier: Option[Modifier]): bool =
