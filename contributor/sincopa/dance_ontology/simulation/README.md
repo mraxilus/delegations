@@ -70,9 +70,9 @@ rigid.nim    two dancers in that engine: capsules, joints, their ranges,
              free arm
 walk.nim     a hold turned until something gives, from wherever the couple
              stand for that turn; whether a pose holds, whether a turn reaches;
-             the engine steered along a planned turn
+             the engine standing each moment of a planned turn
 plan.nim     the arms of both dancers planned through a turn, moment by
-             moment, as geometry, for the engine to follow
+             moment, as geometry, for the engine to stand
 seen.nim     one sweep recorded whole -- every capsule, every joint -- for
              the rig viewer to draw
 read.nim     what a pose says about itself, still in body words: crossings,

@@ -2134,8 +2134,7 @@ The plan is geometry alone. It uses the capsules, the ranges and the bands of th
 judge. So the engine meets nothing that the plan did not keep clear. No point of an arm moves more
 than 60 mm between two moments (`leap`), which is less than the thickness of an arm. `walk.replay`
 stands each moment afresh (`standAt`), so between two moments only the leap bounds where an arm
-goes. Sprung after the plan (`walk.follow`), the engine carries the arms as solid capsules, and
-stops an arm that would pass through another.
+goes.
 
 The plan also keeps the arms 40 mm clear where it can, at a cost (`ROOMY`, `slack`). It holds the
 hands at the `Torso` band until the couple are a fortieth of a turn from face to face. That is twice
@@ -2153,7 +2152,7 @@ every moment of its plan. A planned still must also hold after the pose settles 
 (`SETTLE`, `should_stand`).
 
 Each moment is stood afresh from the plan, so the engine judges the plan itself. Sprung after the
-plan instead (`walk.follow`), the answer turned on the drift of the springs. D01 and D07 held or not
+plan instead, the answer turned on the drift of the springs. D01 and D07 held or not
 on the last bit of one sum.
 
 The lead's turn of the same-name chain to its swan gave at 0.46 to 1.11 of a turn, sprung. It gave
@@ -2163,24 +2162,15 @@ true, every such plan held: 4 of 8 tries each way. Measured 2026-10-02.
 The plan holds every capsule clear at each moment, and no point leaps further than its style lets
 it between two moments. So the replay judges a path, and not a list of poses.
 
-**The engine can also follow the plan, sprung after it.** `walk.follow` stands every body exactly
-where the plan starts (`placeBodies`). It then aims every joint at the plan with a spring of 30
-hertz (`steer`, `STEER`). The wrist spring is three times as stiff, because the hand
-is the lightest link (`WRIST_STEER`). The engine turns the dancer that the plan turns, and steps
-the follow, as the plan does (`turnStepping`). The judge is `gives`, and nothing in it changes.
+**Each moment that the engine stands, it aims every joint at the plan.** `steer` aims every joint
+with a spring of 30 hertz (`STEER`). The wrist spring is three times as stiff, because the hand is
+the lightest link (`WRIST_STEER`). While the couple are steered, the lift, the draw, the weight of
+the elbow and the ease torques are off. The plan already holds what they do. The walls past the end
+of each swing stay on.
 
-At each moment the planner reads the pose of the engine (`poseVector`). It plans the moment again
-from that pose (`corrected`), so the drift of the engine is answered at each moment. The target
-moves across the moment from where the couple are to the plan (`turnStepping`). That is a choice,
-and not a need that was measured. Measured on 2026-10-02, with the target at the end of the moment
-from its first step. D07 stands too, with a strain of 0.33 against 0.34, and so does the cross of
-the test.
-
-While the couple are steered, the lift, the draw, the weight of the elbow and the ease torques are
-off. The plan already holds what they do. The walls past the end of each swing stay on.
-
-`test_plan.nim` holds the springs to one planned turn, so this way stays able to follow a plan.
-No card is answered by it.
+Rejected: the engine sprung after the plan through the whole turn, as a second way to judge a path.
+Its answer turns on the drift of the springs (above), and no card reads it. So the simulation holds
+no code for it, and no law.
 
 **A planned still stands in the easiest plan that holds.** The planner tries sixteen styles
 (`STYLES`). A style sets how hard the two joined pairs are drawn to one point. It also sets how hard
@@ -3472,7 +3462,7 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   - The distance apart and the four depths of a grip are coordinates of a plan (`plan.Plan`), and
     stay plain as each coordinate does. So do the bounds of `plan.initBounds`. A length takes
     `Metres` where it leaves the plan (`plan.placeArm`, `plan.placings`, `rigid.steer`,
-    `walk.follow`, `walk.builtFor`, `walk.standMoment`, `walk.plannedStill`, `walk.replayedWay`).
+    `walk.builtFor`, `walk.standMoment`, `walk.plannedStill`, `walk.replayedWay`).
     Cost: as for an angle of a plan.
   - A square of a length is no length. So the planner squares each length of its cost as a plain
     float (`plan.leaps`, `plan.cramped`, `plan.violation`, and the reach of `plan.gap`). So does
@@ -3828,7 +3818,7 @@ on, and division by a number halves a stride. `min` and `max` bound a stride and
 and `max` borrow the forms of `float`, since the generic forms of `system` read a NaN otherwise.
 
 Each sum keeps the value that it had as a float, to the last bit. `toRadians` reads a wind as
-`2.0 * PI * wind`, and `body.turned`, `rigid.turn` and `rigid.turnStepping` read a wind through it.
+`2.0 * PI * wind`, and `body.turned` and `rigid.turn` read a wind through it.
 A product with 2.0 is exact. So each order of the three factors rounds their product once, and gives
 the same bits.
 
