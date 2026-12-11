@@ -80,6 +80,7 @@ const
   PLACE = 4  ## Count decimal places kept.
             ##   Tenth of millimetre on lengths, and finer than any reading on angles; more is noise
             ##     from solver's own jitter.
+            ##   Reached by `tests/suites/test_asks` through `{.all.}`.
 
   #  Name level each band holds, as pages and record say it: viewer and its picker show these.
   #    Read off `words.BANDS`, which pairs each word with its band, so no word is written twice.
@@ -245,6 +246,7 @@ func sweptSwan(links: seq[Link]): Option[Swan] =
   ##   draws straight, and turns it stands at (`asks.StillAsk`), or none where no card draws
   ##   swan.
   ##   Read off card, so sweep and still cannot wind two different swans.
+  ##   Reached by `design/floors` through `{.all.}`.
   for ask in stillAsks():
     if ask.straight.isSome and ask.turns > 0'turns and ask.links == links:
       return some((ask.straight.get, ask.turns))

@@ -44,7 +44,7 @@ const VERDICTS* = [
   ##     and counted by nothing.
 
 
-# Browser's own calls, one line each.
+# Browser's own calls, one line each; `tests/test_said` reaches `toFixed` through `{.all.}`.
 func rig(): JsObject {.importjs: "RIG@".}
 func canvasOf(id: cstring): JsObject {.importjs: "document.getElementById(#)".}
 func contextDrawing(canvas: JsObject): JsObject {.importjs: "(#).getContext('2d')".}
@@ -90,6 +90,7 @@ var
   ZOOM = 1.0
   FRAMING_SHOWN: Framing = ([0.0, 0.0, 0.95], 1.2)
   ENTRIES_ALL: JsObject  ## List every still, then every sweep.
+    ##   Reached by `tests/test_said` through `{.all.}`, as `PICK` is.
   PICK = 0  ## Hold which entry is shown.
   MOMENT_SHOWN = 0  ## Hold which moment of it is shown.
   IS_PLAYING = true
@@ -322,6 +323,7 @@ proc where(recording: JsObject, at: int): cstring =
 
 proc caption() =
   ## Say what entry shows: its turns and distance, how still was reached, or what stopped sweep.
+  ##   Reached by `tests/test_said` through `{.all.}`.
   let sweep_shown = sweep()
   document.getElementById("where").innerHTML = where(sweep_shown, MOMENT_SHOWN)
   if isStill(sweep_shown):
