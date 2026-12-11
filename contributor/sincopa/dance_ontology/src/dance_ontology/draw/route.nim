@@ -112,8 +112,9 @@ const  #  Shape hand-over to swan: when it starts, how fast it goes, how far sna
                       ##   same scale.
     ##   Over one, so snake plainly goes *round* straight connection rather
     ##     than wobbling beside it (rule 31).
-    ##   Width is Architect's: snake bows about 22 (unmeasured here); `checks` holds it
-    ##     between `DIAMOND_ROOM / 2` and how far dancers stand apart.
+    ##   Width is Architect's: snake bows 22, to whole units, as `checks` reports it in each
+    ##     build of Reference (read 2026-12-11).
+    ##     `checks` holds it between `DIAMOND_ROOM / 2` and how far dancers stand apart.
   SWAN_OPENS_AT = 20.0  ## Set how late it opens, as power of way through.
     ##   Late, and that is what buys width.
     ##   Snake must stay in close where third crossing runs near hand -- around 1.42 turns -- or
