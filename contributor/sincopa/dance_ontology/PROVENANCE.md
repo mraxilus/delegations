@@ -1306,6 +1306,11 @@ every still card.
 An arm deeper than a centimetre (`THROUGH`) in a body or in another arm is a stop. That is read off
 the manifolds of the engine every moment.
 
+The arms of the two dancers meet each other. Rejected: the arms of the lead pass through the arms of
+the follow, since the lead moves an arm out of the way. That reaches the swan only where two arms
+hold one place, which no couple does, and the Architect ruled that it made the simulation worse. A
+lead who moves an arm away is still open (`rigid.capsule`, its TODO).
+
 The face meets the arms of both dancers and the girdles of the partner (`FACE_BIT`). Its own girdles
 share its group, so they pass it. The trunks keep two heads apart. Chest to chest, the two faces
 stand 9.5 mm apart, computed from the tape (`rigid.stadium`, `rigid.faceCapsule`), so no face can
