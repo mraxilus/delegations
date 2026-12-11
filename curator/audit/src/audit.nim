@@ -91,7 +91,7 @@ proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN):
   ##     Chain of rows from row of tree reaches commit row of base names.
   ##       So it passes each prune of base.
   ##     Merge of base that keeps row of branch fails it (#1208).
-  ##       It fails, since its chain skips what base pruned since fork (#1208).
+  ##       It fails, since its chain skips what base pruned since fork.
   ##     Walk follows rows while they stay after that commit, so later edit keeping such row
   ##         fails too.
   ##     Rejected: ancestry of commit alone, which that edit passes.

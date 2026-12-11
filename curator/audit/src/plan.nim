@@ -18,7 +18,7 @@
 ##     Check sources are that project's code, and select it as any code does.
 ##   Importer is project whose Nim source imports or includes folder of other project by relative
 ##       path.
-##     Such folder is as `src` or `tools`.
+##     E.g. `src` or `tools`.
 ##     Change inside that folder, or to nimble file of its project, selects importer.
 ##     Importers of those are selected next, until none is added, since each compiles what it
 ##         imports (`importersByFolder`).

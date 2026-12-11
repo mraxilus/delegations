@@ -13,9 +13,8 @@
 ##         So they cost nothing and stay free.
 ##       X.8's "names one viewer may lack" is violation only where primary is one viewer may lack.
 ##       Rule is crisp where allow-list of every acceptable fallback would be list nobody maintains.
-##     Heading. Selector whose *subject* is `h1`..`h6` must set serif family, one `var()` deep:
-##       stacks live in custom properties here, so resolver substitutes property's own value
-##         once.
+##     Heading. Selector whose *subject* is `h1`..`h6` must set serif family, one `var()` deep.
+##       Stacks live in custom properties here, so resolver substitutes property's own value once.
 ##       Subject rather than whole selector, since `.plate h3 .tag` styles label inside heading
 ##           rather than heading.
 ##       Reading whole selector accused two real pages of setting headings in mono.
