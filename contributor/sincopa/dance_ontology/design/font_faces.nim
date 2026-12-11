@@ -97,7 +97,7 @@ proc fontFaceStyle*(directory = DIRECTORY_FONTS): string =
   FONT_FACES_MARK & rules.join("\n") & "\n:root{font-variant-ligatures:contextual}</style>"
 
 
-func withoutFontFaces(html: string): string =
+func undressPage(html: string): string =
   ## Take every font face block earlier dressing put in back out again.
   ##   Replaces rather than skips, so page dressed before font face changed takes new
   ##     bytes rather than keeping old ones.
@@ -116,7 +116,7 @@ func withoutFontFaces(html: string): string =
     result = result[0..<opens] & result[cut_to .. ^1]
 
 
-proc withFontFaces*(raw: string, directory = DIRECTORY_FONTS): string =
+proc dressPage*(raw: string, directory = DIRECTORY_FONTS): string =
   ## Put font face style sheet last in page's head, so page ships what it draws with.
   ##   Last rather than first for two reasons: root rule keeping ligatures on then
   ##     wins over any page rule that would turn them off, and `bundle` folds head
@@ -138,7 +138,7 @@ proc withFontFaces*(raw: string, directory = DIRECTORY_FONTS): string =
     charset = "<meta charset=\"utf-8\">"
     head = "<head>"
   let
-    bare = withoutFontFaces(raw)
+    bare = undressPage(raw)
     opens = bare.find(head)
     html =
       if "<meta charset" in bare: bare

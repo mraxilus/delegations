@@ -761,7 +761,7 @@ func asksCard(html, id: string): seq[string] =
   let stops = html.find('"', starts + opening.len)
   html[starts+opening.len..<stops].split(' ')
 
-func confirmedIn*(html: string): string =
+func toFixturesConfirmed*(html: string): string =
   ## Read back which still every confirmed card stands for, as `confirmed-fixtures.json`
   ##   holds it.
   var held = newJObject()
@@ -769,7 +769,7 @@ func confirmedIn*(html: string): string =
     held[id] = %stillsFixture(asksCard(html, id))
   held.pretty & "\n"
 
-func fixturesIn*(html: string): string =
+func toFixturesReview*(html: string): string =
   ## Read back what every card on this page is drawn as, as `review-fixtures.json`
   ##   holds it.
   ##   Read off page rather than kept while building it, so what is held

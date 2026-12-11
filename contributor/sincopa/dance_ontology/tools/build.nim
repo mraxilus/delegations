@@ -277,7 +277,7 @@ proc dress() =
   ##     and page shipped is what has to carry its font faces (Article X.8).
   var dressed = 0
   for path in pagesBuilt():
-    writeFile(path, withFontFaces(readFile(path)))
+    writeFile(path, dressPage(readFile(path)))
     inc dressed
   echo "Font faces put into ", dressed, " pages."
 
@@ -314,7 +314,7 @@ proc fixtures() =
   let page = BUILD / "design" / "reference.html"
   if not fileExists(page):
     quit("No Reference to read; run `pages` first.", 1)
-  writeFile("design/review-fixtures.json", fixturesIn(readFile(page)))
+  writeFile("design/review-fixtures.json", toFixturesReview(readFile(page)))
   echo "wrote design/review-fixtures.json"
 
 
@@ -326,7 +326,7 @@ proc confirmed() =
   let page = BUILD / "design" / "reference.html"
   if not fileExists(page):
     quit("No Reference to read; run `pages` first.", 1)
-  writeFile("design/confirmed-fixtures.json", confirmedIn(readFile(page)))
+  writeFile("design/confirmed-fixtures.json", toFixturesConfirmed(readFile(page)))
   echo "wrote design/confirmed-fixtures.json"
 
 
@@ -339,7 +339,7 @@ proc watched() =
   let recording = "design" / "rig.json"
   if not fileExists(recording):
     quit("No rig recording to read; run `rig` first: got `" & recording & "`.", 1)
-  writeFile(KEPT_WATCHED, watchedIn(parseFile(recording)))
+  writeFile(KEPT_WATCHED, toFixturesWatched(parseFile(recording)))
   echo "wrote design/watched-fixtures.json"
 
 
@@ -436,7 +436,7 @@ proc drive() =
   ##   collector, into `build/font-faces/written.json` (CONTRIBUTOR.md, Pages and assets).
   ##   Every page `pages` writes is read, but `PAGE_UNBUNDLED`, so page added later is read
   ##     without being named here. Name is its path under `build/`, `/` read as `-`.
-  ##   Page is read as publish host serves it (`render.hosted`). Control page is read as
+  ##   Page is read as publish host serves it (`render.wrapHost`). Control page is read as
   ##     `koch drive` wrote it, outside skeleton: it declares its own charset, and skeleton adds
   ##     no place text stands in.
   ##   `koch drive` resolves file once this passes, and reports each finding; this judges nothing.
@@ -452,7 +452,7 @@ proc drive() =
     if path == PAGE_UNBUNDLED: continue
     let hosted_path = BUILD_HOSTED / path.relativePath(BUILD).changeFileExt("").replace('/', '-') &
         ".html"
-    writeFile(hosted_path, hosted(readFile(path)))
+    writeFile(hosted_path, wrapHost(readFile(path)))
     paths.add hosted_path
   let found_control = fileExists(PATH_CONTROL)
   if found_control: paths.add PATH_CONTROL

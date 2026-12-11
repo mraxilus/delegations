@@ -11,7 +11,7 @@ import ../../design/render
 
 suite "Internal: Page as host serves it":
   test "page sits inside host's skeleton, which names no font family":
-    let page = hosted("<p>x</p>")
+    let page = wrapHost("<p>x</p>")
     check page.startsWith("<!doctype html>")
     check page.find("<body>") < page.find("<p>x</p>")
     check page.find("<p>x</p>") < page.find("</body>")

@@ -30,7 +30,7 @@ const  #  List cards watched, where their fixture is kept, and how far each may 
     ## Bound metres capsule end of watched still may move and pass unreported (issue 611).
 
 
-func watchedIn*(recording: JsonNode): string =
+func toFixturesWatched*(recording: JsonNode): string =
   ## Write fixture of still each watched card shows, from rig recording, as page shows it: each
   ##   card by name, one capsule to line, as `[who, arm, mark, a x, a y, a z, z x, z y, z z]`.
   ##   Card whose still holds no pose is written with no capsule.
