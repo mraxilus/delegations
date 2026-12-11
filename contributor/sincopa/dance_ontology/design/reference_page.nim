@@ -143,6 +143,13 @@ func unpinned(svg: string): string =
     return
   result = result[0..<at] & result[shut+1 .. ^1]
 
+func badgeModelled(is_reached: bool, id: string): string =
+  ## Set simulation's badge on cell `id`: not modelled, modelled where Architect confirmed it,
+  ##   unconfirmed otherwise.
+  if not is_reached: """<em class="badge nomodel">not modelled</em>"""
+  elif id in CONFIRMED: """<em class="badge model">modelled</em>"""
+  else: """<em class="badge unsure">unconfirmed</em>"""
+
 proc checkRulings*() =
   ## Check every card ruled on has fixture holding it to what it was drawn as.
   ##   Ruling without fixture is ruling nothing guards, which is how ruled
@@ -199,10 +206,7 @@ func pageBody(parts: Parts): string =
       picks.add &"""<input type="radio" name="{id}" id="{at}""" &
           (if i == 0: "\" checked>" else: "\">")
       let says = if i >= asks.len or asks[i] notin LUT_MODELLED_BY_CARD: ""
-                 elif not LUT_MODELLED_BY_CARD[asks[i]]:
-                   """<em class="badge nomodel">not modelled</em>"""
-                 elif id in CONFIRMED: """<em class="badge model">modelled</em>"""
-                 else: """<em class="badge unsure">unconfirmed</em>"""
+                 else: badgeModelled(LUT_MODELLED_BY_CARD[asks[i]], id)
       frames.add &"""<div>{unpinned(step.svg)}{says}""" &
           &"""<span class="step">{escaped(step.note)}</span></div>"""
       buttons.add &"""<label for="{at}">{escaped(step.pick)}</label>"""
@@ -245,10 +249,7 @@ func pageBody(parts: Parts): string =
               elif is_reached and id in CONFIRMED: " met"
               elif is_reached or known.anyIt(LUT_MODELLED_BY_CARD[it]): " part"
               else: " unmet"
-      says = if is_switching or known.len == 0: ""
-             elif not is_reached: """<em class="badge nomodel">not modelled</em>"""
-             elif id in CONFIRMED: """<em class="badge model">modelled</em>"""
-             else: """<em class="badge unsure">unconfirmed</em>"""
+      says = if is_switching or known.len == 0: "" else: badgeModelled(is_reached, id)
     # Questions cell stands for are written on it, so rig viewer, laying simulation
     # beside each cell can find its still by question and not by cell's name.
     # Ruling was given on pictures, so picture that moved under one carries
