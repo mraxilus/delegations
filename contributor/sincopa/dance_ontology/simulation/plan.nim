@@ -37,8 +37,6 @@ type
   Plan* = array[SIZE, float]
     ## Define one pose of couple, as planner holds it: laid out as `rigid.indexArm` locates it.
 
-  Capsule* = tuple[a, z: Vector, radius: Metres]
-
   Owner = enum  ## Define what one capsule is part of.
     Trunk, Limb, Face
 

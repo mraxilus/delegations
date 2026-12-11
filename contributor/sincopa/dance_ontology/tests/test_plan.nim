@@ -437,7 +437,7 @@ suite "Internal: Planned turn":
     ##   miscounted its violation would agree with itself.
     ##   Red with joined hands' distance left out of planner's violation, measured
     ##     2026-10-02: every moment past rest parted hands.
-    var before: seq[plan.Capsule]
+    var before: seq[Capsule]
     for moment in 0..<path.plans.len:
       let
         placed = place(HUMAN, path.plans[moment], path.winds[moment], false)

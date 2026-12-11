@@ -329,7 +329,7 @@ func stadium(rig: Rig, part: Part): tuple[radius, spread: Metres] =
     wide = rig.round[part] / (2.0 * PI * flatness + 4.0 * (1.0 - flatness))
   (flatness * wide, 2.0 * (wide - flatness * wide))
 
-func trunkCapsules*(rig: Rig): seq[tuple[a, z: Vector, radius: Metres]] =
+func trunkCapsules*(rig: Rig): seq[Capsule] =
   ## List every capsule of one trunk in body's own terms: x right, y fore, z up.
   ##   One list, handed to engine and to anything reading engine's world, so
   ##     what is collided and what is measured are one shape.  Reader's own
@@ -348,7 +348,7 @@ func trunkCapsules*(rig: Rig): seq[tuple[a, z: Vector, radius: Metres]] =
       if float(spread) == 0.0:  # Exact: flatness of one gives spread of nought, and one capsule.
         break
 
-func handCapsules*(rig: Rig, long: Metres): array[PartHand, tuple[a, z: Vector, radius: Metres]] =
+func handCapsules*(rig: Rig, long: Metres): array[PartHand, Capsule] =
   ## Lay hand's three capsules in its link's own terms, reaching `long` past wrist (`handLong`):
   ##   z from wrist along fingers, y across knuckles, palm facing along x.
   ##   Hand's section is stadium as thick as hand (`rig.handThick`).  Three capsules side by
@@ -362,7 +362,7 @@ func handCapsules*(rig: Rig, long: Metres): array[PartHand, tuple[a, z: Vector, 
     result[part] = ((0.0, float(offset), float(radius)), (0.0, float(offset), float(long - radius)),
                     radius)
 
-func relaxedCapsules*(rig: Rig, side: float): array[PartHand, tuple[a, z: Vector, radius: Metres]] =
+func relaxedCapsules*(rig: Rig, side: float): array[PartHand, Capsule] =
   ## Lay free hand's three capsules in its link's own terms, laid as `handCapsules` lays them and
   ##   curled: each runs from wrist to fingertip, `rig.relaxed` away and `rig.curled` off hand's
   ##   line toward palm, which faces link's negative x for right arm (`side` one) and its x for
@@ -387,7 +387,7 @@ const
     ##   Head itself is its own capsule, so arm clear of both is clear of face.
     ##   Estimate and not tape.
 
-func faceCapsule*(rig: Rig): tuple[a, z: Vector, radius: Metres] =
+func faceCapsule*(rig: Rig): Capsule =
   ## Build face as one sphere ahead of head, in body's own terms: x right, y fore, z up.
   let
     head = trunkCapsules(rig)[^1]

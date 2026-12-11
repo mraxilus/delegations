@@ -59,8 +59,6 @@ const
 
 
 type
-  Capsule* = tuple[a, z: Vector, radius: Metres]  ## Define segment's two ends in world, and radius.
-
   Moment* = object  ## Define one moment of turn, all page needs to draw it.
     at*: Turns  ## Hold turns from rest, signed.
     stance*: array[Body, Stance]
