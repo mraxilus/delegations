@@ -26,6 +26,12 @@ import ./drawn
 from ../src/dance_ontology/measure import isNought
 
 
+type Inks = object  ## Define every colour stage paints with, read once for each scheme.
+  rule, ink: cstring
+  arms: array[2, array[2, cstring]]  ## Hold arm's colour by side, then whose: lead, follow.
+  body: array[0..LEVELS, cstring]  ## Hold body's colour at each step from shade to light.
+
+
 const VERDICTS* = [
   "Holds. The simulation wound the couple here from rest, lifted their joined hands, and let the " &
   "pose settle.",
@@ -64,16 +70,13 @@ func entriesOn(event: Event): cstring {.importjs:
 
 func styleComputed(name: cstring): cstring {.importjs:
   "getComputedStyle(document.documentElement).getPropertyValue(#).trim()".}
-  ## Read colours from page's own custom properties rather than writing them
-  ##   twice.
-  ##   `draw/style` names same four for arms, so arm here and arm on Reference are one arm to
-  ##     reader, and dark scheme moves both together.
-
-proc inkArm(side, who: int): cstring =
-  ## Colour arm with hue of side and shade of whose: plain for follow, deep for lead.
-  const names = [[cstring"--left-deep", cstring"--left"],
-                 [cstring"--right-deep", cstring"--right"]]
-  styleComputed(names[side][who])
+  ## Read colour from page's own custom properties rather than writing it twice.
+proc onSchemeChange(handler: proc ()) {.importjs:
+  "window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', #)".}
+  ## Call `handler` when viewer's system turns dark or light.
+proc onThemeSet(handler: proc ()) {.importjs: "new MutationObserver(#).observe(" &
+  "document.documentElement, {attributes: true, attributeFilter: ['data-theme']})".}
+  ## Call `handler` when page's own `data-theme` is set, which picks scheme over system's.
 
 const  #  Set strain margin, names of arms, start of camera and pace of play.
   NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as strained.
@@ -100,6 +103,28 @@ var
   LUT_ID_BY_ENTRY: seq[cstring]
     ## Name identifier of Reference card each entry belongs to, or empty.
   LUT_CARD_BY_ENTRY: seq[Option[Element]]  ## Hold card itself, or none.
+  INKS_SHOWN: Inks  ## Hold colours of scheme shown.
+
+
+proc readInks() =
+  ## Read every colour stage paints with from page's own custom properties, for scheme shown.
+  ##   Paint reads none, since each read asks browser for page's style again.
+  ##   `draw/style` names same four for arms, so arm here and arm on Reference are one arm to
+  ##     reader, and dark scheme moves both together.
+  const names = [[cstring"--left-deep", cstring"--left"],
+                 [cstring"--right-deep", cstring"--right"]]
+  INKS_SHOWN.rule = styleComputed("--rule")
+  INKS_SHOWN.ink = styleComputed("--ink")
+  for side in 0..1:
+    for who in 0..1:
+      INKS_SHOWN.arms[side][who] = styleComputed(names[side][who])
+  let shades = initShades($styleComputed("--body-shade"), $styleComputed("--body-lit"))
+  for step in 0..LEVELS:
+    INKS_SHOWN.body[step] = cstring(shades[step])
+
+proc inkArm(side, who: int): cstring =
+  ## Colour arm with hue of side and shade of whose: plain for follow, deep for lead.
+  INKS_SHOWN.arms[side][who]
 
 
 # Entries of recording, read as viewer reads them.
@@ -137,7 +162,7 @@ proc paintOn(
 
   # Draw floor, so height and distance have something to be read against.
   context.lineWidth = 1.0.toJs
-  context.strokeStyle = styleComputed("--rule").toJs
+  context.strokeStyle = INKS_SHOWN.rule.toJs
   let span = 1.5
   var grid_offset = -span
   while grid_offset <= span:  # Each offset is exact in binary, so last line needs no slop.
@@ -173,12 +198,10 @@ proc paintOn(
       y: seen_ahead.y - seen_here.y,
       depth: seen_ahead.depth - seen_here.depth,
     )
-  let
-    shade = $styleComputed("--body-shade")
-    lit = $styleComputed("--body-lit")
 
   # Paint capsules, furthest first, in order `drawn` gives.
-  #   Linear in capsules times dabs of each, beside fixed floor; allocates pieces and colours.
+  #   Linear in capsules times dabs of each, beside fixed floor; allocates pieces and gradients.
+  #   Reads colours from `INKS_SHOWN`, and none from page's style.
   let marks = rig().marks
   var capsules: seq[tuple[a, z: Spot]]
   for i in 0..<count(recording.radii):
@@ -204,7 +227,7 @@ proc paintOn(
         middle_x = centre_x + (seen_a.x + seen_z.x) / 2.0 * scale
         middle_y = centre_y + (seen_a.y + seen_z.y) / 2.0 * scale
       if across < 0.02:
-        ink = cstring(mixColours(shade, lit, litAt(fore, 0.0))).toJs
+        ink = INKS_SHOWN.body[level(litAt(fore, 0.0))].toJs
       else:
         let
           (edge_x, edge_y) = (fore.x / across * radius * scale, fore.y / across * radius * scale)
@@ -215,7 +238,7 @@ proc paintOn(
             middle_y + edge_y,
           )
         for (stop, offset) in [(0.0, -1.0), (0.5, 0.0), (1.0, 1.0)]:
-          discard gradient.addColorStop(stop, cstring(mixColours(shade, lit, litAt(fore, offset))))
+          discard gradient.addColorStop(stop, INKS_SHOWN.body[level(litAt(fore, offset))])
         ink = gradient
     else:
       ink = inkArm(int(tag[1].toFloat), int(tag[0].toFloat)).toJs
@@ -241,6 +264,7 @@ proc paintOn(
 
   # Mark where hands are joined, and how far engine has pulled them apart.
   let joined = recording.joins[at]
+  context.fillStyle = INKS_SHOWN.ink.toJs
   for k in 0 ..< count(joined) div 3:
     let seen_join = seen(
       (x: joined[k*3].toFloat, y: joined[k*3+1].toFloat,
@@ -249,7 +273,6 @@ proc paintOn(
       elevation,
       framing,
     )
-    context.fillStyle = styleComputed("--ink").toJs
     discard context.beginPath()
     discard context.arc(
       centre_x + seen_join.x * scale,
@@ -417,6 +440,14 @@ proc drawThumbs() =
       paintOn(canvas, recording, 0, AZIMUTH_START, ELEVATION_START, 1.0, framingEntry(recording))
 
 
+proc changeScheme() =
+  ## Read colours of scheme now shown, and draw stage, readout and every thumb in them.
+  ##   Thumbs are drawn once, so without this they would keep colours of scheme they were drawn in.
+  readInks()
+  show()
+  drawThumbs()
+
+
 proc tick() =
   ## Step to next moment while playing, and redraw.
   ##   Hot path: runs every `TICK` milliseconds, and paints stage while playing.
@@ -514,6 +545,11 @@ proc start() =
     sizeCanvas()
     drawThumbs())
   discard window.setInterval(proc () = tick(), TICK)
+
+  # Read colours of scheme shown before first paint, and again at each change of scheme.
+  readInks()
+  onSchemeChange(changeScheme)
+  onThemeSet(changeScheme)
   choose(0)
   sizeCanvas()
   drawThumbs()
