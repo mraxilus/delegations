@@ -1987,7 +1987,9 @@ drag. Each such read asks the browser for the style of the page again.
 The body takes each stop of its gradient from a table of 256 steps, from shade to light
 (`initShades`). A light between two steps takes the nearer step (`level`). So each channel is within
 one unit of the exact mix. In headless Chrome on 2026-12-11, the stage and five thumbs moved by one
-unit at most where opaque, in both schemes.
+unit at most where opaque, in both schemes. Verified by `suites/test_drawn.nim`: each step is the
+exact mix, and each light between two steps is within one unit of it. A floor in place of the
+nearer step fails that law.
 
 A capsule of no length, such as the face, which is a sphere, is filled as a disc. It is not stroked
 as a line of no length (`drawn`), because browsers disagree on what that is. Chromium draws the
@@ -1997,9 +1999,7 @@ that part by rounding alone make a disc.
 
 Verified by `suites/test_drawn.nim`. A capsule of no length is a disc. An arm hanging beside a torso
 is painted behind it where it is behind. The front of each body is lighter than its back. Light runs
-across each piece and never along it. The first two and the last were red first. Each step of the
-shades is the exact mix, and each light between two steps is within one unit of it. A floor in
-place of the nearer step fails that law.
+across each piece and never along it. The first two and the last were red first.
 
 Verified by `suites/test_drawn.nim` too: a capsule whose ends stand half the tolerance apart is a
 disc, and twice the tolerance apart is a stroke. Red first on 2026-12-11, since `drawnAs` compared
@@ -2809,8 +2809,8 @@ change the design.
 
 **Each stack of the workbench ends at its generic family, after the faces that it ships (X.8).** So
 no stack names a face that a viewer may lack. The shared sheet of `design/page.nim` holds the one
-copy of the three stacks. It also copies the rule that keeps ligatures on from the block of font
-faces, because the audit holds each source that names Commit Mono to that rule. Verified by
+copy of the three stacks. It also copies the ligature rule of the font faces, since the audit holds
+each source that names Commit Mono to it. Verified by
 `suites/test_font_faces.nim`, test "every stack of workbench names font families it ships, then
 generic family alone". Red first on 2026-12-11: each stack named a face of a system, as `Georgia` or
 `Menlo`, before its generic family.
