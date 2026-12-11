@@ -136,7 +136,8 @@ code { font: 0.88em var(--mono); background: var(--wash); padding: 0.1em 0.35em;
 </defs></svg>
 """ ## Hold whole shared style sheet, plus hatch patterns `above`
     ##   fill points at.
-    ##   Colour values live only here -- `style.nim` names custom properties, this defines them.
+    ##   Colour values of shared palette live here, and `style.nim` names custom properties.
+    ##     Reference adds colours of its rulings (`--keep`, `--drop`, `--mend`).
     ##   Each stack: own font family, Noto Sans Math, Commit Mono, then generic family (X.8).
     ##     Noto Sans Math draws arrows text font families lack, Commit Mono marks such as `✓`.
     ##     Generic family serves only font face that failed to load, never one viewer lacks.
