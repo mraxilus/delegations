@@ -24,8 +24,8 @@ from ./shoulder import outside
 from ./rigid {.all.} import ARM_FIRST, ArmPlacing, CLEAR, DEPTH_FIRST, ELBOW_END, ELBOWS_APART,
   faceCapsule, FACING, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules,
   INDEX_APART, indexArm, indexDepth, INDEX_SIDEWAYS, indexWaist, Matrix, MATRIX_REST, ON_UPPER,
-  order, OVER, PartArm, PartHand, RAISE, relaxedCapsules, ROOM, SAG, SIZE, times, transposed,
-  trunkCapsules, turnAbout, turnVector, twistRange
+  order, OVER, PartArm, PartHand, RAISE, relaxedCapsules, SAG, SIZE, SPREAD_STANDING, times,
+  transposed, trunkCapsules, turnAbout, turnVector, twistRange
 
 
 const  #  Count capsules and terms of cost of one arm, and capsules of all four.
@@ -597,7 +597,7 @@ func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   ##   Held hand holds anywhere from palm to fingertips.  Free hand holds nothing, its depth
   ##     whole hand, and hangs relaxed, as engine builds it (`rigid.build`).
   let near = float(touching(rig) + CLEAR)
-  result[INDEX_APART] = (near, near + float(ROOM))
+  result[INDEX_APART] = (near, near + float(SPREAD_STANDING))
   result[INDEX_SIDEWAYS] = (0.0, 0.0)
   for who in Body: result[indexWaist(who)] = (float(rig.waist.lower), float(rig.waist.upper))
   for who in Body:
@@ -1222,7 +1222,7 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
       best = solved.cost
       result = (solved.plan, solved.broken)
 
-proc rearrangeAtFacing(rig: Rig, problem: var Problem, path: var Path, failures: int): bool =
+proc rearrangeAtFaceToFace(rig: Rig, problem: var Problem, path: var Path, failures: int): bool =
   ## Return to last moment couple faced, and place arms afresh there at standing wind, many
   ##   leaps: way down into facing decides way up.
   ##   False where no moment past rest faced, path then as it was.
@@ -1340,7 +1340,7 @@ proc planPath*(
     inc failures
     if failures > 24: return
     # Every third time stuck, rearrange arms at last moment couple faced before going on.
-    if failures mod 3 == 0 and rearrangeAtFacing(rig, problem, result, failures):
+    if failures mod 3 == 0 and rearrangeAtFaceToFace(rig, problem, result, failures):
       stride = STRIDE
       continue
     # Back off, nudge arms at that wind, and bias next moments off where they stuck.

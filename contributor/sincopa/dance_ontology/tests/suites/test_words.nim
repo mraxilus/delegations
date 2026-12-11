@@ -31,7 +31,7 @@ func turnedOn(by_lead, by_follow: int; lap = 0'turns): array[Body, Stance] =
   ##   right, as model counts, and follow `lap` whole turns more.
   ##   Simulation turns anticlockwise seen from above, so turn to right is negative.
   turned(
-    turned(standFacing(Metres(1.0)), Body.One, Turns(-float(by_lead) / 4.0)),
+    turned(standFaceToFace(Metres(1.0)), Body.One, Turns(-float(by_lead) / 4.0)),
     Body.Two,
     Turns(-float(by_follow) / 4.0) + lap,
   )
@@ -124,7 +124,7 @@ suite "Internal: The simulation names each facing as the model does":
 
   test "no state between quarters carries name":
     for turn in [0.1'turns, 0.2'turns, 0.3'turns, 0.45'turns]:
-      check facingName(turned(standFacing(Metres(1.0)), Body.Two, turn)).isNone
+      check facingName(turned(standFaceToFace(Metres(1.0)), Body.Two, turn)).isNone
 
 
 

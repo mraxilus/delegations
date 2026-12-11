@@ -111,7 +111,7 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
                       ##   Expected to leave twist still at rest.
                       ##     Whether twist still moves at 1000 is unmeasured on current rig.
   CLEAR* = Metres(0.10)  ## Hold least clear air between two torsos.
-  ROOM* = Metres(1.0)
+  SPREAD_STANDING* = Metres(1.0)
     ## Set how far out from clear air couple may stand: what walk searches, and plan bounds.
   EASE* = 1.0  ## Set hertz of spring holding each joint toward its rest.
   EASE_DAMPING* = 1.0  ## Set its damping.  Soft: it biases pose, never drives it.
@@ -2017,7 +2017,7 @@ func restStance*(apart: Metres, is_away = false): array[Body, Stance] =
   ## Find where couple start.
   ##   Same-name pair is built Face-to-back, where its two connections run parallel and cross
   ##     nothing; face to face they cross, one over other (rule 31).
-  result = standFacing(apart)
+  result = standFaceToFace(apart)
   if is_away: result = turned(result, Body.Two, 0.5'turns)
 
 func isPastEdge(stance: Stance, arm: Arm, pose: ArmPose): bool =

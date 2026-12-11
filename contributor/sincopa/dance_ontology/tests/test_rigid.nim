@@ -138,7 +138,7 @@ type
 
 proc rest(band = Band.Torso, apart = APART): Couple =
   ## Build couple at rest at `band`, `apart` metres apart, and settle it.
-  result = build(HUMAN, standFacing(apart), band, SHAKE)
+  result = build(HUMAN, standFaceToFace(apart), band, SHAKE)
   result.settle()
 
 # Hold mutable state: answers are read on first law that wants them, then kept for rest.
@@ -292,7 +292,7 @@ suite "Internal: Two dancers in rigid body engine":
       let yaw = couple.chestStance(who).facing - couple.stance[who].facing
       check abs(yaw) <= toRadians(40'deg) + SLACK
     couple.free()
-    var free = build(HUMAN, standFacing(APART), Band.Torso, @[])
+    var free = build(HUMAN, standFaceToFace(APART), Band.Torso, @[])
     free.settle()
     for who in Body:
       check abs(free.chestStance(who).facing - free.stance[who].facing) < YAW_SETTLED
@@ -520,7 +520,7 @@ suite "Internal: Two dancers in rigid body engine":
     # Hold bend and wrist freer than any twist in ease, so room reads twist.
     #   Chain's two connections are each other's mirror: left to right, and right to left.
     let
-      couple = build(rig, standFacing(APART), Band.Torso, CHAIN_CROSS)
+      couple = build(rig, standFaceToFace(APART), Band.Torso, CHAIN_CROSS_NAME)
       twist_range = rig.range[Dof.Twist]
       bend = Radians(float(rig.range[Dof.Bend].lower + rig.range[Dof.Bend].upper) / 2.0)
     var checked = 0
@@ -1277,7 +1277,7 @@ suite "Internal: Arms move as arms do":
     ##     nothing between.
     ##   Rig had no shoulder girdle, in mass or in motion.
     ##   Shoulder joint must lie inside some capsule of its own body that is not arm.
-    var couple = build(HUMAN, standFacing(APART), Band.Torso, @[])
+    var couple = build(HUMAN, standFaceToFace(APART), Band.Torso, @[])
     couple.settle()
     for who in Body:
       for arm in Arm:
@@ -1304,10 +1304,10 @@ suite "Internal: Arms move as arms do":
     var found_pose = false
     for apart in stands(HUMAN):
       let (is_holding, couple) =
-        stood(HUMAN, Band.Crown, CHAIN_CROSS, 0.5'turns, false, Body.Two, apart)
+        stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 0.5'turns, false, Body.Two, apart)
       if is_holding:
         found_pose = true
-        for link in CHAIN_CROSS:
+        for link in CHAIN_CROSS_NAME:
           for hand in link.ends:
             let carried = pointCarried(HUMAN, couple.armPoseNow(hand.body, hand.arm))
             check Metres(carried.z) >= HUMAN.band[Band.Crown].lower - SAG
@@ -1328,14 +1328,14 @@ suite "Internal: Arms move as arms do":
     const diamond = Metres(0.70)
     proc crossed(turns: Turns): int =
       ## Count how many times two connections cross, wound there from `diamond`.
-      var couple = build(HUMAN, restStance(diamond), Band.Crown, CHAIN_CROSS, Body.Two)
+      var couple = build(HUMAN, restStance(diamond), Band.Crown, CHAIN_CROSS_NAME, Body.Two)
       couple.settle()
       var at = 0'turns
       while not isAtLeast(abs(at), abs(turns)):
         couple.turn(Body.Two, STEP, BEATS)
         at += STEP
       var arms: Arms
-      for i in 0..<CHAIN_CROSS.len:
+      for i in 0..<CHAIN_CROSS_NAME.len:
         arms.add couple.poseLink(i).arms
       result = crossings(arms).len
       couple.free()
@@ -1619,7 +1619,7 @@ suite "Internal: Every still stands at ease":
     check answered().stillKept(question.key).is_holding
     let (holds, couple, _) = standLive(question)
     check holds
-    for link in CHAIN_SAME:
+    for link in CHAIN_SAME_NAME:
       for hand in link.ends:
         let carried = pointCarried(HUMAN, couple.armPoseNow(hand.body, hand.arm))
         check Metres(carried.z) >= HUMAN.band[Band.Crown].lower - SAG
@@ -1638,7 +1638,7 @@ suite "Internal: Every still stands at ease":
     ##   all.  Going up hands rise over follow's head as they always did; coming
     ##   back they come forward off that crown first and then down: let down
     ##   straight from over crown to mid torso, they passed through head.
-    var couple = build(HUMAN, restStance(Metres(0.44)), Band.Crown, CHAIN_CROSS, Body.Two)
+    var couple = build(HUMAN, restStance(Metres(0.44)), Band.Crown, CHAIN_CROSS_NAME, Body.Two)
     for wind in [0'turns, 0.1'turns, 0.2'turns, 0.3'turns, 0.5'turns, 0.7'turns, 0.9'turns,
                  1'turns, 1.5'turns]:
       couple.stance = turned(restStance(Metres(0.44)), Body.Two, wind)
@@ -1656,7 +1656,7 @@ suite "Internal: Every still stands at ease":
       HUMAN,
       restStance(Metres(0.44), is_away = true),
       Band.Crown,
-      CHAIN_SAME,
+      CHAIN_SAME_NAME,
       Body.Two,
       is_away = true,
     )
@@ -1679,7 +1679,7 @@ suite "Internal: Every still stands at ease":
         HUMAN,
         rest,
         Band.Torso,
-        CHAIN_SAME,
+        CHAIN_SAME_NAME,
         Body.Two,
         is_away,
       )
@@ -1743,7 +1743,7 @@ suite "Internal: Every still stands at ease":
       var got: array[2, Option[float]]
       for run in 0..1:
         let (is_holding, couple) =
-          stood(HUMAN, Band.Crown, CHAIN_CROSS, 1'turns, false, Body.Two, Metres(0.44))
+          stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turns, false, Body.Two, Metres(0.44))
         got[run] = (if is_holding: some(couple.strainWorst.most) else: none(float))
         couple.free()
       check got[0] == got[1]

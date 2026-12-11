@@ -45,7 +45,7 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
     ##     How far first distance carries that way is unmeasured on current rig.
     ##   Turning her other way, first distance is meant to carry most, so search that gives up
     ##       after one distance would answer correctly; unmeasured on current rig.
-  CHAIN_SAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
+  CHAIN_SAME_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
                   Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name same-name chain, built Face-to-back: hold that stops from every distance at
     ##   torso height.
@@ -53,7 +53,7 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
   BEYOND* = 1.2'turns  ## Set turn no distance carries that chain, as its kept answer says
                       ##   (`simulation/answers.json`).
                       ##   How far best of them carries is unmeasured on current rig.
-  CHAIN_CROSS* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
+  CHAIN_CROSS_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name cross-name chain, L-r.R-l, whose stills Reference draws wound to turn and half, and
     ##   whose rungs report asks still (`readings`).
@@ -130,18 +130,18 @@ const  #  List every question laws ask, and stills every still law reads.
   ]  ## List every walk laws read from every distance.
   REACHES*: array[2, ReachAsked] = [
     ("shake asked", Band.Torso, SHAKE, -ASK, false),
-    ("chain beyond", Band.Torso, CHAIN_SAME, BEYOND, true),
+    ("chain beyond", Band.Torso, CHAIN_SAME_NAME, BEYOND, true),
   ]  ## List every `reaches` laws ask.
   STILLS*: array[11, StillAsked] = [
-    ("cross-name at -0.5", CHAIN_CROSS, -0.5'turns, false, false),
-    ("cross-name at +0.0", CHAIN_CROSS, 0'turns, false, false),
-    ("cross-name at +0.5", CHAIN_CROSS, 0.5'turns, false, false),
-    ("same-name at rest", CHAIN_SAME, 0'turns, true, false),
-    ("same-name at half, either way", CHAIN_SAME, -0.5'turns, true, true),
+    ("cross-name at -0.5", CHAIN_CROSS_NAME, -0.5'turns, false, false),
+    ("cross-name at +0.0", CHAIN_CROSS_NAME, 0'turns, false, false),
+    ("cross-name at +0.5", CHAIN_CROSS_NAME, 0.5'turns, false, false),
+    ("same-name at rest", CHAIN_SAME_NAME, 0'turns, true, false),
+    ("same-name at half, either way", CHAIN_SAME_NAME, -0.5'turns, true, true),
     ("free, Face-to-back", FREE, 0.5'turns, false, false),
     ("left to left at quarter", LEFT_TO_LEFT, 0.25'turns, false, false),
     ("left to left at half", LEFT_TO_LEFT, 0.5'turns, false, false),
-    ("same-name at half", CHAIN_SAME, -0.5'turns, true, false),
+    ("same-name at half", CHAIN_SAME_NAME, -0.5'turns, true, false),
     ("right to left at half", RIGHT_TO_LEFT, 0.5'turns, false, false),
     ("right to left at half, either way", RIGHT_TO_LEFT, 0.5'turns, false, true),
   ]  ## List every still laws stand couple for.

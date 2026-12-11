@@ -55,7 +55,7 @@ const  #  Set step, pace and reach of each walk, and how distance search looks.
                   ##     apart for one hold seen in mirror, and again for one hold built twice.
   LOOK* = Metres(0.1)
     ## Set distance further out looked once turn runs free, for stance moving arms less: free way is
-    ##     not walked over whole `ROOM`, fifty walks where one did.
+    ##     not walked over whole `SPREAD_STANDING`, fifty walks where one did.
 
 
 type  #  Define moment, walk, sweep, carry and still, as walk answers each.
@@ -394,7 +394,7 @@ iterator stands*(rig: Rig): Metres =
   ##   other.  Everything else is theirs to choose for what they are about to do.
   let least = touching(rig) + CLEAR
   var apart = least
-  while apart <= least + ROOM:
+  while apart <= least + SPREAD_STANDING:
     yield apart
     apart = apart + SEEK
 

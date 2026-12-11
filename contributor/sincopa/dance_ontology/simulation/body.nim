@@ -36,7 +36,7 @@ type  #  Define two bodies, their arms and hands, and where each stands.
     right*, fore*: Vector  ## Hold unit direction, horizontal.  Up is up.
 
 
-func standFacing*(apart: Metres): array[Body, Stance] =
+func standFaceToFace*(apart: Metres): array[Body, Stance] =
   ## Stand two face to face, `apart` axis to axis: One at origin facing +y, Two along +y facing
   ##     back.
   [Stance(centre: (0.0, 0.0), facing: Radians(PI / 2.0)),

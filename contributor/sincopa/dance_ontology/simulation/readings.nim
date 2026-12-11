@@ -166,7 +166,7 @@ proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
   ## Read rung as stood from one distance: what report reads of it, where pose holds there.
   {.cast(gcsafe).}:
     let
-      links = CHAIN_CROSS
+      links = CHAIN_CROSS_NAME
       (is_holding, couple) =
         stood(HUMAN, ask.band, links, ask.turn, is_away = false, head = Body.Two, apart = ask.apart)
     if is_holding:

@@ -125,7 +125,7 @@ suite "Internal: The rig":
 
   test "the shoulder stands outside its own torso, and a hanging arm clears it":
     check HUMAN.shoulder_out > halfBreadth(HUMAN, Part.Torso)
-    let stance = standFacing(APART)[Body.One]
+    let stance = standFaceToFace(APART)[Body.One]
     for arm in Arm:
       let shoulder_point = shoulder(HUMAN, stance, arm)
       check bodyGap(
@@ -144,14 +144,14 @@ suite "Internal: The rig":
       apart = touching(HUMAN)
       height = (rig.bottom(HUMAN, Part.Torso) + HUMAN.top[Part.Torso]) / 2.0
       chest: Vector = (x: 0.0, y: float(apart - halfDepth(HUMAN, Part.Torso)), z: float(height))
-    check bodyGap(HUMAN, standFacing(apart)[Body.One], chest, chest, is_own = true).gap =~
+    check bodyGap(HUMAN, standFaceToFace(apart)[Body.One], chest, chest, is_own = true).gap =~
         Metres(0.0)
 
 
   test "each shoulder stands a quarter turn off the way its body faces, at shoulder height":
     # Body one stands at origin and faces body two along y, so its left lies toward -x; body two
     #   faces back, so its left lies toward +x.
-    let stance = standFacing(APART)
+    let stance = standFaceToFace(APART)
     for (body, ahead, along) in [(Body.One, 1.0, Metres(0.0)), (Body.Two, -1.0, APART)]:
       for (arm, side) in [(LEFT, -1.0), (RIGHT, 1.0)]:
         let point = shoulder(HUMAN, stance[body], arm)
@@ -164,7 +164,7 @@ suite "Internal: The rig":
 #[ One Arm ]#
 
 suite "Internal: One arm, forward and back":
-  let stance = standFacing(APART)[Body.One]
+  let stance = standFaceToFace(APART)[Body.One]
 
 
   test "the elbow keeps both lengths on every swivel":
@@ -367,7 +367,7 @@ suite "Internal: Nothing passes through anybody":
 
   test "over the crown there is nothing to hit":
     let
-      stance = standFacing(APART)[Body.Two]
+      stance = standFaceToFace(APART)[Body.Two]
       top = float(HUMAN.top[Part.Head] + HUMAN.limb + Metres(0.001))
     check float(bodyGap(HUMAN, stance, (0.0, 0.0, top), (0.0, 0.8, top), is_own = false).gap) ==
         Inf  # Exact: nothing to hit reads infinity.
