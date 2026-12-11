@@ -3335,18 +3335,29 @@ Cost: a suite under `tests/suites/` is not run alone by testament. It runs as pa
 `test_suites.nim`, or alone by name as an argument to that binary.
 
 **Computed floats compare through `=~` (Article IV.5).** `measure.nim` defines it as STYLE.md §4
-does: a relative tolerance with an absolute floor. The drawing, the checks of the Reference and
-the simulation compare lengths and fractions through it, and each test imports it from there. The
-`=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places` sets
-the count of places, and the default is 9.
+does: a relative tolerance with an absolute floor. The drawing, the checks of the Reference, the
+simulation and each test compare through it. A value held to a bound takes `isAtLeast`, and a value
+held to nought takes `isNought` at the scale of what it measures. So no test adds a slack of its
+own, such as 1e-9 past a bound.
 
-Verified by runs of `test_suites.nim` on 2026-12-07. At 9 places every suite passes. At 15,
-`Equation 3.5.1` of `suites/test_shoulder.nim` fails, as it does on `main`, and at 16, under the
-precision of a double, seven fail.
+The `=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places`
+sets the count of places, and the default is 9.
+
+Verified by runs of `test_suites`, `test_read`, `test_plan` and `test_rigid` on 2026-12-11. At 9
+and at 12 places every law passes. At 15, four laws fail: `Equation 3.5.1` of
+`suites/test_shoulder.nim`, as it did before, and three that held a fixed 1e-9 until then. They are
+the mirror law of the shoulder, the reader at a knife edge and the curl of a free hand. On
+2026-12-07, at 16 places, under the precision of a double, seven laws of `test_suites` failed.
 
 A bound with a physical margin, such as 0.05 m, ten degrees or 1 mm of a measured girth, stays a
 bound. It is a law of its own, and not an equality. A value that a clamp, an empty sum or a stored
-literal gives exactly keeps `==`.
+literal gives exactly keeps `==`. So does a value that the engine stores and gives back, as the ends
+of each capsule and a spin. The engine keeps the single values that it was given.
+
+One bound comes from rounding, and not from the count of places. The reader of the joints takes
+`arccos` of a cosine that rounding leaves a few units of the last place below one. So it misses a
+joint set to nought by the root of those units. `READ_AT_NOUGHT` of `suites/test_limb.nim` allows 8
+units, and the worst read is 2.
 
 **The suites of the simulation open with `Internal:` too (Article IX.10).** The standards of the
 body give values to `simulation/rig.nim`, and no suite mirrors a chapter of them. The suites of
@@ -3409,9 +3420,8 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   counts those blank lines.
 - IV.5: `==` is poisoned on four types alone: `Degrees`, `Radians`, `Turns` and `Metres`. These
   are the angles of the drawing and of the simulation, the winds of both, and the lengths of the
-  simulation. The lengths of the drawing and each coordinate of a `Vector` are plain `float`, as are
-  the radians of `headingAt` and `hidesAt` in `route.nim`. Those radians never leave their
-  functions, and nor does the phase that `rigid.isLeavingCrown` reads, which is plain `float` too.
+  simulation. The lengths of the drawing and each coordinate of a `Vector` are plain `float`. So is
+  the phase that `rigid.isLeavingCrown` reads, which never leaves its function.
   So is the degree key of `relative` that `onQuarter` reads, to 1e-6 of a quarter, a bound of its
   own. Cost: a routine can compare two such computed floats exactly, and no check stops it.
 - IV.2: some angles of the simulation stay plain `float` (Radians of the simulation):
