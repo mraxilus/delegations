@@ -54,7 +54,7 @@ The two bodies are of one stature. In a walk, the couple stand at one distance f
 so they do not step as they turn. In a planned turn, the follow steps as the plan does. The arms
 weigh nothing. `PROVENANCE.md` gives the limits of the rig, joint by joint.
 
-## Reading it
+## How to read it
 
 ```
 vector.nim   points, directions, and the two contact tests
@@ -102,7 +102,7 @@ nim r tools/build.nim rig         # rewrite design/rig.json: sweeps the viewer p
 nim r tools/build.nim verdicts    # rewrite verdicts.md: seconds for words, minutes for physics
 ```
 
-## Running it
+## How to run it
 
 Run the laws before `nim r tools/build.nim pages`. A page that draws a model which has stopped
 holding is worse than no page.
