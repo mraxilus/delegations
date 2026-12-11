@@ -40,7 +40,7 @@
 {.experimental: "strictFuncs".}
 
 import ./[frame, rotation]
-import ./draw/scene
+import ./draw/[geometry, scene]
 
 
 
@@ -51,10 +51,10 @@ const
   HEIGHT = 116
     ## Set shape of frame picture's bounds, as everything laid out around one
     ##   measures it: twenty-five wide to twenty-nine tall.
-  VIEW = "-45 -52.2 90 104.4"
-    ## Set bounds themselves, in drawing's own units, which are centred on
+  WIDTH_VIEW = 90.0
+    ## Set width of bounds themselves, in drawing's own units, which are centred on
     ##   couple's own middle.
-    ##   Same twenty-five to twenty-nine, so nothing that places
+    ##   Height follows from same twenty-five to twenty-nine, so nothing that places
     ##     picture has to move; sized to what drawing actually reaches,
     ##     which is 53.5 across by 98.4 down, measured over all seventeen
     ##     distinct pictures with every stroke's cap counted in (probe outside
@@ -62,6 +62,10 @@ const
     ##   Taller than drawing is wide, and air is left at sides:
     ##     two bodies one above other make tall picture, and cropping
     ##     to it would make every node on every map tall and thin.
+  HEIGHT_VIEW = WIDTH_VIEW * float(HEIGHT) / float(WIDTH)  ## Set height of bounds, by their shape.
+  VIEW = numeral(-WIDTH_VIEW / 2) & " " & numeral(-HEIGHT_VIEW / 2) & " " & numeral(WIDTH_VIEW) &
+      " " & numeral(HEIGHT_VIEW)
+    ## Write bounds as `viewBox` takes them, i.e. `-45 -52.2 90 104.4`.
 
 
 
