@@ -29,7 +29,7 @@
 import std/[math, options, strutils]
 
 import ./[diagram, frame, map, measure, motion, transition]
-import ./draw/geometry
+import ./draw/[geometry, style]
 
 
 
@@ -208,7 +208,6 @@ func labelAt*(spoke: Spoke): (int, int) =
 const
   COLOUR_QUIET = "var(--dim, #6b716e)"
     ## Colour name whose line has no one ink of its own to lend it.
-  LABEL_FONT = "font: " & $LABEL_SIZE & "px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
 
   # Arm inks come from `map.armColour` and label plates from
   # `map.stack`, which this drawing shares rather than repeats: two views
@@ -225,7 +224,7 @@ func naming(x, y: int; lines: seq[string]; colour: string): string =
   ## Draw name of spoke, over plate so that it reads across its line.
   ##   `map.stack`, in this drawing's own font and ink: one plate rule, worn
   ##     by both views.
-  stack(x, y, lines, LABEL_FONT & "; fill: " & colour, "spoke-plate")
+  stack(x, y, lines, fontLabel(LABEL_SIZE) & "; fill: " & colour, "spoke-plate")
 
 
 

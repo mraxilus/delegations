@@ -125,9 +125,7 @@ func centreFrame*(target: Frame): (int, int) =
 const
   COLOUR_INK = "var(--ink, #1a1f1e)"
   COLOUR_DIM = "var(--dim, #6b716e)"
-  LABEL_FONT = "font: 11px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
   LINE_HEIGHT* = 12  ## Set height of one line of stacked name.
-  NAME_FONT = "font: 11px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
 
 
 func armColour*(side: Side): string =
@@ -445,7 +443,7 @@ func edge(
       "\" x2=\"" & $end_x & "\" y2=\"" & $end_y & "\" style=\"stroke: " &
       armColour(side) & "; stroke-linecap: round" & broken & "\"/></g>"
   (ink, "<g class=\"way naming" & marks & "\">" &
-    stack(label_x, label_y, naming, LABEL_FONT & "; fill: " & armColour(side),
+    stack(label_x, label_y, naming, FONT_LABEL & "; fill: " & armColour(side),
       "edge-plate") & "</g>")
 
 
@@ -515,7 +513,7 @@ func arc(
   # Curve is at its lowest halfway along, which is half dip below row.
   let (label_x, label_y) = placeBelow(middle_x, max(start_y, end_y) + dip div 2 + 4, @[name], used)
   (curve, "<g class=\"join naming" & lit & "\">" &
-    stack(label_x, label_y, @[name], LABEL_FONT & "; fill: " & COLOUR_DIM, "arc-plate") &
+    stack(label_x, label_y, @[name], FONT_LABEL & "; fill: " & COLOUR_DIM, "arc-plate") &
     "</g>")
 
 
@@ -542,7 +540,7 @@ func nodeAt*(target: Frame; centre_x, centre_y, width: int; classes: string; ext
     centre_x,
     centre_y - height div 2 - NAME_RISE,
     target.describe,
-    NAME_FONT & "; fill: " & COLOUR_INK,
+    FONT_LABEL & "; fill: " & COLOUR_INK,
     "node-name",
   )
   result.add "</g>"

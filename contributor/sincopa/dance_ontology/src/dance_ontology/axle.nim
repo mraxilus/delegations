@@ -22,6 +22,7 @@
 import std/options
 
 import ./[diagram, map, motion, rotation]
+import ./draw/style
 
 
 
@@ -34,7 +35,6 @@ const
   AXLE_Y = 250  ## Set row frame states are drawn in, under their arcs.
   NAME_RISE = 14  ## Set distance from top of picture up to its name.
   ARC_RISE = 100  ## Set how far above axle shortest turn's arc reaches.
-  LABEL_FONT = "font: 11px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
 
 
 func axleWidth*: int =
@@ -112,7 +112,7 @@ func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
       "\" y=\"" & $(label_y - 9) & "\" width=\"" & $(told.len * 6 + 10) &
       "\" height=\"15\" rx=\"3\"/>"
   result.add "<text class=\"turn-name\" x=\"" & $label_x & "\" y=\"" & $(label_y + 3) &
-      "\" text-anchor=\"middle\" style=\"" & LABEL_FONT & "\">" & told & "</text>"
+      "\" text-anchor=\"middle\" style=\"" & FONT_LABEL & "\">" & told & "</text>"
   result.add "</g>"
 
 
@@ -169,12 +169,12 @@ func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurn
     let name = stood.turnNameKept(twist)
     result.add "<text class=\"node-name\" x=\"" & $centre_x & "\" y=\"" &
         $(centre_y - frameHeight(NODE_WIDTH) div 2 - NAME_RISE) &
-        "\" text-anchor=\"middle\" style=\"" & LABEL_FONT & "\">" & name & "</text>"
+        "\" text-anchor=\"middle\" style=\"" & FONT_LABEL & "\">" & name & "</text>"
     let arms = landing.armName
     if arms.len > 0:
       result.add "<text class=\"node-arms\" x=\"" & $centre_x & "\" y=\"" &
           $(centre_y + frameHeight(NODE_WIDTH) div 2 + 18) &
-          "\" text-anchor=\"middle\" style=\"" & LABEL_FONT & "\">" & arms &
+          "\" text-anchor=\"middle\" style=\"" & FONT_LABEL & "\">" & arms &
           "</text>"
     result.add "</g>"
 

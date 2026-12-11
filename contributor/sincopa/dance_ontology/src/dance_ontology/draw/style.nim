@@ -41,3 +41,11 @@ const
     ##     middle of break reads as connection coming through it.
   CAP* = LINK_WIDTH / 2  ## Measure how far round cap reaches past endpoint.
   LONG_ENOUGH* = 999  ## Set dash longer than any line or reach on any page, for stretch after gap.
+
+
+func fontLabel*(size: int): string =
+  ## Write font every word of drawing is set in, at this size in drawing's own units.
+  "font: " & $size & "px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
+
+
+const FONT_LABEL* = fontLabel(11)  ## Set font names and labels of map and axle are set in.

@@ -313,5 +313,5 @@ func caption*(
       elif delta_x > 2: ("start", 3.0)
       else: ("middle", if point.y < centre.y: -3.0 else: 8.0)
   &"""<text x="{numeral(point.x)}" y="{numeral(point.y + shift_y)}" text-anchor="{anchor}"""" &
-      " style=\"font: 8px 'Noto Sans', ui-sans-serif, system-ui, sans-serif;" &
+      " style=\"" & fontLabel(8) & ";" &
       &""" fill: {ink}">{text}</text>"""
