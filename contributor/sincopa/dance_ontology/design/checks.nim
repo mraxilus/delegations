@@ -1344,7 +1344,8 @@ proc checkHandTurns*(built: Parts) =
   for step in countup(100, 150, 1):
     let
       wind = -float(step) / 100.0 * 1'turns
-      met = crossings(pairHand(wind)[Arm.Left], pairHand(wind)[Arm.Right])
+      pair = pairHand(wind)
+      met = crossings(pair[Arm.Left], pair[Arm.Right])
     fewest = min(fewest, met.len)
     doAssert met.len >= 2,
       &"Two connections cross fewer than twice between diamond and swan; " &
@@ -1601,6 +1602,28 @@ proc checkHandTurns*(built: Parts) =
       "its side to the centre turns the walker relative to their partner, " &
       "which is what lets the manners be equated at all"
 
+  # Walk each edge of chain once for each manner, settled and measured, as rules 29 and 30
+  # both read it: wind each arm makes, continuous over whole move.
+  var edges: array[Manner, seq[tuple[walk: Walk, put: seq[Pose], seen: array[Arm, seq[Degrees]]]]]
+  for manner in Manner:
+    let
+      description = MANNERS[manner]
+      sense = windSense(manner)
+    for edge in 0 ..< CHAIN.len - 1:
+      let
+        walk = turnWalk(
+          handPose(CHAIN[edge].wind),
+          description.who,
+          description.about,
+          sense * HALF,
+          on = Anchor.Lead,
+        )
+        put = walk.poses.mapIt(settled(it, HAND_TO_HAND, ABOVE_BOTH, default(Modifiers)))
+      var seen: array[Arm, seq[Degrees]]
+      for arm in Arm:
+        seen[arm] = continuous(put.mapIt(windMeasured(it, HAND_TO_HAND, arm).spread))
+      edges[manner].add (walk: walk, put: put, seen: seen)
+
   # RULE 29.  `"the animations don't have the proper breaks that the static`
   # `images do ... they end up on the wrong z order."`  Moving reach cannot
   # be cut into runs, so it wears its break as dash -- and what is
@@ -1646,16 +1669,13 @@ proc checkHandTurns*(built: Parts) =
   for manner in Manner:
     let description = MANNERS[manner]
     for edge in 0 ..< CHAIN.len - 1:
-      let
-        figure = built[&"hw_{description.tag}_{edge}"]
-        walk = turnWalk(
-          handPose(CHAIN[edge].wind),
-          description.who,
-          description.about,
-          windSense(manner) * HALF,
-          on = Anchor.Lead,
-        )
-        put = walk.poses.mapIt(settled(it, HAND_TO_HAND, ABOVE_BOTH, default(Modifiers)))
+      let figure = built[&"hw_{description.tag}_{edge}"]
+      template walk: untyped = edges[manner][edge].walk
+        ## Alias walk of edge, since `let` would copy its poses.
+      template put: untyped = edges[manner][edge].put
+        ## Alias settled poses of edge, since `let` would copy them.
+      template seen: untyped = edges[manner][edge].seen
+        ## Alias wind each arm makes over edge, since `let` would copy it.
       var shades: array[Arm, array[2, seq[seq[tuple[opens, shuts: float]]]]]
       for arm in Arm:
         for k, shade in [DEEP[arm], INK[HAND_TO_HAND[arm].get]]:
@@ -1672,10 +1692,8 @@ proc checkHandTurns*(built: Parts) =
           routes: array[Arm, seq[Point]]
           spun: array[Arm, Degrees]
         for arm in Arm:
-          let
-            seen = continuous(put.mapIt(windMeasured(it, HAND_TO_HAND, arm).spread))
-            hands = handPoints(put[i])
-          spun[arm] = seen[i] + degrees(CHAIN[edge].wind) - seen[0]
+          let hands = handPoints(put[i])
+          spun[arm] = seen[arm][i] + degrees(CHAIN[edge].wind) - seen[arm][0]
           routes[arm] = wound(
             hands[Dancer.Lead][arm],
             hands[Dancer.Follow][HAND_TO_HAND[arm].get],
@@ -1755,20 +1773,21 @@ proc checkHandTurns*(built: Parts) =
       # times -- which is disagreement this rule was given for.
       # Measured as length lost, so break that lands where two
       # shades meet is still seen.
-      let still = built[&"hw_{description.tag}_{edge}_still"]
+      let
+        still = built[&"hw_{description.tag}_{edge}_still"]
+        pair = pairHand(CHAIN[edge].wind)
       for arm in Arm:
         var ink = 0.0
         for shade in [DEEP[arm], INK[HAND_TO_HAND[arm].get]]:
           ink += inkLength(still, shade)
         let
-          settled_pair = pairHand(CHAIN[edge].wind)[arm]
-          whole = polylineLength(settled_pair)
+          whole = polylineLength(pair[arm])
           # What its still would lose if it were cut where move's own
           # first frame dives: same arm, same places, same
           # length gone.
           want_lost = whole - cutGapsAt(
-            settled_pair,
-            pairHand(CHAIN[edge].wind)[other(arm)],
+            pair[arm],
+            pair[other(arm)],
             first_cuts[arm],
           )
             .mapIt(polylineLength(it)).foldl(a + b, 0.0)
@@ -1797,19 +1816,12 @@ proc checkHandTurns*(built: Parts) =
     let description = MANNERS[manner]
     var is_winding_at_all = false
     for edge in 0 ..< CHAIN.len - 1:
-      let
-        walk = turnWalk(
-          handPose(CHAIN[edge].wind),
-          description.who,
-          description.about,
-          windSense(manner) * HALF,
-          on = Anchor.Lead,
-        )
-        put = walk.poses.mapIt(settled(it, HAND_TO_HAND, ABOVE_BOTH, default(Modifiers)))
+      template walk: untyped = edges[manner][edge].walk
+        ## Alias walk of edge, since `let` would copy its poses.
       for arm in Arm:
-        let
-          seen = continuous(put.mapIt(windMeasured(it, HAND_TO_HAND, arm).spread))
-          spun = seen.mapIt(it + degrees(CHAIN[edge].wind) - seen[0])
+        template seen: untyped = edges[manner][edge].seen[arm]
+          ## Alias wind arm makes over edge, since `let` would copy it.
+        let spun = seen.mapIt(it + degrees(CHAIN[edge].wind) - seen[0])
         # Rule itself: nowhere past end of chain, on any frame.
         for i, turned_by in spun:
           let last = degrees(abs(STEPS[^1]))

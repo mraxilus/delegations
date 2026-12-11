@@ -567,14 +567,14 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
     phase = phaseChain(holds)
   var
     walks: array[Manner, seq[Walk]]
+    senses: array[Manner, float]
     still_half = 0.0
     walk_half: array[Manner, float]
   for position in chain:
     still_half = max(still_half, extent(posedAt(position.wind, phase), has_captions = false))
   for manner in Manner:
-    let
-      description = MANNERS[manner]
-      sense = windSense(manner)
+    let description = MANNERS[manner]
+    senses[manner] = windSense(manner)
     walks[manner] = newSeq[Walk](chain.len - 1)
     for i in 0 ..< chain.len - 1:
       # Each edge starts where it starts and turns half, so manner that
@@ -589,7 +589,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
         posedAt(chain[i].wind, phase),
         description.who,
         description.about,
-        sense * HALF,
+        senses[manner] * HALF,
         on = Anchor.Lead,
       )
       for put in walks[manner][i].poses:
@@ -605,7 +605,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       posedAt(chain[0].wind, phase),
       description.who,
       description.about,
-      windSense(manner) * HALF,
+      senses[manner] * HALF,
       on = Anchor.Lead,
       steps = chain.len - 1,
     )
