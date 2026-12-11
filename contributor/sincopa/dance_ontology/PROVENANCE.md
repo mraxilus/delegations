@@ -3892,7 +3892,7 @@ facings at the tolerance.
 
 Verified by `suites/test_marks.nim`. A facing turned off a quarter by two places of its key names
 no facing. A frame whose picture holds its place is never spent on turning, though `pose.relative`
-can give one picture as 0 or as 360 degrees. Each law was red first on 2026-12-11.
+can give one picture as 0 or as 360 degrees. Each law was red first.
 
 Cost: the key is the coarser of the tolerance and the six places that `pose.relative` keeps. A
 static check holds the count of places to 16, so that 360 degrees of the key fits in `int`.
