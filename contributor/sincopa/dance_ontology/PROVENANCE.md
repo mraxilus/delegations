@@ -2003,6 +2003,19 @@ the page at start, and again at each change of scheme (`readInks`). Then it draw
 readout and each thumb again. Rejected: a read of the style at each piece, at each tick and at each
 drag. Each such read asks the browser for the style of the page again.
 
+**The viewer draws first, and listens for a change of scheme after.** So no failure to listen stops
+the first draw. It listens for the `data-theme` of the page first, then for the scheme of the
+system (`onSchemeChange`). That query offers `addEventListener` in a current browser, and
+`addListener` alone in Safari before 14. So the viewer calls the one that the query offers, and
+calls neither where it offers none.
+
+Verified by `test_said.nim` for the call, over each shape of the query. No suite drives the viewer
+in a browser, so two placeholders there skip. Verified by hand in headless Google Chrome for Testing
+158.0.8127.36, through Playwright, on 2026-12-11. One run took `addEventListener` off each query,
+one took `addListener` too, and one made `matchMedia` throw. In each run the stage and each thumb
+drew at start, and a change of `data-theme` drew them again. A change of the scheme of the system
+drew them again where the query offers either call.
+
 The body takes each stop of its gradient from a table of 256 steps, from shade to light
 (`initShades`). A light between two steps takes the nearer step (`level`). So each channel is within
 one unit of the exact mix. In headless Chrome on 2026-12-11, the stage and five thumbs moved by one
