@@ -11,8 +11,8 @@ import std/[options, sequtils, strutils, tables, unittest]
 import ../../src/knoller/[
   articles, blanks, chain, claims, commands, configurations, constructors, conversions, cuts,
   declarations, entry, fences, form, generations, idioms, landmarks, markers, messages, names,
-  outlines, parentheses, precedence, prefixes, purity, reports, skips, spacing, stages, staging,
-  symbols, targets, verbs, waits, wrapping,
+  outlines, parentheses, precedence, prefixes, purity, reports, sentences, skips, spacing, stages,
+  staging, symbols, targets, verbs, waits, wrapping,
 ]
 import ./sources
 
@@ -204,6 +204,7 @@ func found(rule: Rule): seq[Report] =
       checkParentheses("a.nim", grouped, Proofs(answers: {grouped: @[8]}.toTable))
     of Rule.DocMissing: checkDocsMissing("a.nim", "proc f() = discard\n")
     of Rule.VerbDoc: checkDocsUnverbed("a.nim", "const 𝐦 = 1  ## Vector of origin.\n")
+    of Rule.WidthSentence: checkSentences("a.nim", "## Hold " & "word ".repeat(20) & "end.\n")
     of Rule.PositionDoc:
       checkDocs("a.nim", "import std/math\n\n## Define order.\ntype Order = int\n")
     of Rule.DefaultLiteral: checkDefaults("a.nim", "proc f(n: int = 1) = discard\n")
@@ -458,6 +459,8 @@ suite "Parts":
       (12, 48, NONE, "end the summary line of `docs` with `.`, or wrap it four spaces deeper " &
         "inside one `\"\"\"` string"),
     ]  # text of second summary, of summary run on, and first literal of generated doc
+    check Rule.WidthSentence.found.mapIt(it.parts) == @[(4, 109, some("at most 100"),
+      "split the sentence, so that each part fits in 100 characters")]  # text of first line
     check Rule.SeparatorsParameter.found.mapIt(it.parts) == @[(14, 1, some(","), "write `,` there")]
     check Rule.SeparatorsTuple.found.mapIt(it.parts) ==
       @[(22, 1, some(","), "write `,` between the fields of the tuple")]

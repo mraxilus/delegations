@@ -584,8 +584,13 @@ together.
   2026-11-30, and its load is not recorded.
 - The library holds no conversion candidate and no needless group, so neither pass asks a
   compiler there.
-- So the fast class is every other rule. Its run takes about 0.6 s, and no expensive pass fits in
-  what is left of 1 s. No rule is experimental.
+- So the fast class is every other rule but `sentence-width`. Its run takes about 0.6 s without
+  the pass of `sentence-width`, and no expensive pass fits in what is left of 1 s.
+- `sentence-width` is experimental, so it gates no push. The curator projects and `koch.nim` hold
+  3,731 sentences that it reports (`## Sentences`). It moves to the fast class once they are split
+  (#1272).
+- Each run of the chain takes the pass of `sentence-width`, and each caller of the library drops
+  its findings (`RULES_LIBRARY`). The time of that pass in each run is unmeasured.
 
 **Verified by run at `40b017fe`, built by `nim c -d:release`, 2026-11-29.** Each figure is the
 median of 5 runs after one run to warm up, with the input and the machine above. It is real time,
@@ -3339,6 +3344,63 @@ every language.
 
 - Verified by `suites/test_claims.nim`: the chain reports a capital, a name and a period in the
   default mode, and the name alone in the other mode.
+
+## Sentences
+
+**A sentence of a comment fits in 100 characters, once its longest code string is removed
+(VI.2).** The rule `sentence-width` reports each sentence past that width at its first line, with
+its width in characters. It has no fix, so the hand splits each such sentence, as the Architect
+ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a line (X.1).
+
+- A sentence runs over the prose lines of one comment, as comment form reads them
+  (`linesStepless` of `claims.nim`). It opens at the start of a claim. It ends at a line that ends
+  a sentence (`isSentenceEnd`), or that opens a list with `:` or `…`. It ends too before a bullet,
+  a line shallower than its first line, or a line that holds no prose. Its lines join with one
+  space.
+- A sentence ends inside a line too, at `.`, `?` or `!` outside backticks. A space follows the
+  mark, then a capital, a digit, a backtick, a quote or `*`. An abbreviation ends none, as `e.g.`
+  does not. A reference ends none, as `p. 55` and `et al. 2023` do not
+  (`ABBREVIATIONS_REFERENCE`). A mark after a period ends none, so `0 .. 22` stays whole.
+- The width counts the runes of the joined text. The marker of the comment, the step and the
+  marker of a bullet stand aside.
+- A sentence passes where it fits once its longest code string is removed, as the Architect ruled
+  on #1272 (D1 b). A code string is a span in backticks or a URL. So one code string may make a
+  sentence long, as one token may make a line wide (`isUnbreakable`).
+- Where the comments of a file keep their own language, the rule reads no sentence, as the
+  Architect ruled on #1235 (D3 a). The chain runs the check only where its caller says that it
+  reads sentences (`should_read_sentences`).
+- The rule is experimental (`## Classes of rules`), so each caller of the library drops its
+  findings.
+- Verified by `suites/test_sentences.nim`. Each of 16 breaks of the rule fails a test there, by
+  hand on the code of `1843671c1`, 2026-12-11.
+- The breaks drop the exemption and the mask of backticks. They drop each end of a sentence:
+  inside a line, at `:` or `…`, before a bullet and before a shallower line. They drop the
+  abbreviation, the reference, the guard of a range, the openers and the space after a mark. They
+  drop the count of runes in a width and in a column, and the skip of a bullet marker. They also
+  drop the skip of lines with no prose and the guard of the chain.
+- Verified by hand with knoller at `1843671c1` over each Nim file of the tree there but
+  `ricysoho`, 2026-12-11. A run of `--check --rules:sentence-width` gives 9,496 findings. The
+  curator projects and `koch.nim` hold 3,731 of them. The table gives each project from that run.
+
+| Project | Findings | Files |
+| --- | ---: | ---: |
+| `contributor/bangu/rictadni` | 779 | 41 |
+| `contributor/ronri/pga_benchmark` | 560 | 63 |
+| `contributor/ronri/pga_visualiser` | 2,316 | 68 |
+| `contributor/sincopa/dance_ontology` | 2,110 | 91 |
+| `curator/assayer` | 87 | 12 |
+| `curator/audit` | 1,948 | 107 |
+| `curator/crier` | 73 | 5 |
+| `curator/knoller` | 1,563 | 99 |
+| `curator/probe` | 3 | 2 |
+| `koch.nim` | 57 | 1 |
+
+- Verified by hand on 12 findings of a run at `b944ce4d3`, drawn at random. Each is one sentence
+  past 100 characters. Two of them open inside a line, and the report gives the column where each
+  opens.
+- Cost: a claim that runs on to a capitalised line of its step joins it, as comment form reads a
+  wrap. So two claims read as one sentence where the hand closed the first with no mark.
+- Cost: a mark inside a line before a lowercase word, as `etc. and`, ends no sentence there.
 
 ## Names
 
