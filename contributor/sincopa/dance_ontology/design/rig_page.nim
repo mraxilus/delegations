@@ -296,7 +296,7 @@ proc main() =
   ## Fold recording, viewer and Reference into `rig.html`, in directory first argument names.
   let
     directory = if paramCount() >= 1: paramStr(1) else: "."
-    data = "design" / "rig.json"
+    data = "design" / "rig.json"  # Copy of `rig.KEPT_RIG`: importing `rig` compiles engine.
     view = directory / "rig_view.js"
     reference = directory / "reference.html"
   if not fileExists(data):

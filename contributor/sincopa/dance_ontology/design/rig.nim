@@ -42,6 +42,7 @@ import ./[asks, stamps]
 
 const KEPT_RIG* = currentSourcePath().parentDir / "rig.json"
   ## Name file where recording is kept, with its stamp.
+  ##   `design/rig_page` copies it, since importing this module compiles engine into page's verb.
 
 
 type
