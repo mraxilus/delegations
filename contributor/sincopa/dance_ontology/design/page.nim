@@ -7,7 +7,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/strformat
+import std/[strformat, strutils]
 
 import ../tools/title
 import ./font_faces
@@ -137,6 +137,11 @@ code { font: 0.88em var(--mono); background: var(--wash); padding: 0.1em 0.35em;
 """ ## Hold whole shared style sheet, plus hatch patterns `above`
     ##   fill points at.
     ##   Colour values live only here -- `style.nim` names custom properties, this defines them.
+
+
+func escaped*(text: string): string =
+  ## Escape text for markup: ampersand and angle brackets.
+  text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
 
 
 func titled*(name: string): string = WORK & " " & name

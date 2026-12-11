@@ -12,12 +12,11 @@
 import std/[options, strformat]
 
 import ../simulation/[body, hold]
-import ../src/dance_ontology/[diagram, frame]
+import ../src/dance_ontology/frame
 import ../src/dance_ontology/draw/terms
 from ../src/dance_ontology/draw/pose import About
 from ../src/dance_ontology/draw/route import isSwanFaceToBack, overArm, straightArm
 from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `-`, `=~`, Turns
-from ../src/dance_ontology/rotation import HALF_TURN, `-`
 import ./parts
 
 
@@ -58,16 +57,6 @@ func toLinks*(holds: Holds): seq[Link] =
     if follow.isSome:
       result.add Link(ends: [(Body.One, terms.Arm(lead).toArm), (Body.Two, follow.get.toArm)])
 
-func toHolds*(target: Frame): Holds =
-  ## Read which hands this frame joins, in `parts`'s own terms.
-  for side in Side:
-    if target.hold[side].isSome:
-      let
-        lead = (if ord(side) == ord(Side.Left): terms.Arm.Left else: terms.Arm.Right)
-        follow = (if ord(target.hold[side].get) == ord(Site.LeftHand): terms.Arm.Left
-                  else: terms.Arm.Right)
-      result[lead] = some follow
-
 func asked*(wind: Turns): Turns = -wind
   ## Read page's turn as simulation's.
   ##   Page counts clockwise seen from above (`rotation.wayTurn`, "how drawings see couple");
@@ -75,10 +64,6 @@ func asked*(wind: Turns): Turns = -wind
   ##   Every wind is flipped here, in one place, before it is asked: flipped for chains alone, A16
   ##     was stood in C03's pose and A17 in C05's, mirror of what each card draws, and every
   ##     single-hand card likewise.
-
-func facingRest*(target: Frame): Facing = facingRest(target.toHolds)
-  ## Name facing frame rests at.
-  ##   Same reading `reference_page` makes, by `parts.facingRest`, and never written down.
 
 func isRestAway*(rest: Facing): bool =
   ## Say rest as simulation is told it: Face-to-face, or follow turned half, which
@@ -124,11 +109,7 @@ func stillAsks*(): seq[StillAsk] =
   #     draw frame turned other way at all (A17).
   func amountFor(target: Frame, twist: int): Turns =
     ## Say how far frame winds from its rest to facing `twist` draws: nought or half turn.
-    if turnedFacing(0'deg, float(twist) * HALF) == some(facingRest(target)): 0'turns else: 0.5'turns
-
-  func isDrawnEitherWay(target: Frame): bool =
-    ## Decide whether frame draws same picture wound either way about.
-    renderFrame(target, HALF_TURN) == renderFrame(target, -HALF_TURN)
+    if facingTwist(twist) == some(facingRest(target)): 0'turns else: 0.5'turns
 
   #   Frame that names one connection over turns whichever way puts that one over, as
   #     chain names its positions (`route.overArm`): left over at positive wind.  So it

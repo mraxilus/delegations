@@ -20,7 +20,7 @@ import std/[hashes, json, math, options, sequtils, strformat, strutils, tables]
 
 import ./[page, parts]
 import ../src/dance_ontology
-import ../src/dance_ontology/draw/[figure, terms]
+import ../src/dance_ontology/draw/figure
 
 
 const FIXTURES = staticRead("review-fixtures.json")
@@ -110,10 +110,6 @@ const
     ##     again.
   FLAWED = initTable[string, string]()
     ## List cards whose frame state is right and drawing is not: kept, with what to mend.
-
-func escaped(text: string): string =
-  ## Escape text for markup: ampersand and angle brackets.
-  text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
 
 const
   MANNER_SAID = {"fa": "follow turns", "la": "lead turns",
@@ -321,39 +317,19 @@ func pageBody(parts: Parts): string =
   the two ways. They are the one frame of the eight where the way round changes the
   picture.</p><div class="grid">"""
 
-  func armFor(side: Side): Arm =
-    ## Say which drawn arm this side of lead is.
-    if side == Side.Left: Arm.Left else: Arm.Right
-
-  func armFor(site: Site): Arm =
-    ## Say which drawn arm this hand of follow is.
-    if site == Site.LeftHand: Arm.Left else: Arm.Right
-
-  func facingRest(target: Frame): Facing =
-    ## Name facing this frame rests at, by `parts.facingRest`, never written down.
-    var holds: Holds
-    for side in Side:
-      if target.hold[side].isSome:
-        holds[armFor(side)] = some armFor(target.hold[side].get)
-    facingRest(holds)
-
   proc facingNote(target: Frame, twist: int, way: string): string =
     ## Say which facing this picture draws, and what it is turned from.
     ##   Standard diagram turns follow alone, by half turns (`twist`).
     let
-      drawn = turnedFacing(0'deg, float(twist) * HALF).get.name
+      drawn = facingTwist(twist).get.name
       rest = facingRest(target).name
     if drawn == rest: &"{drawn}, at rest"
     elif way.len > 0: &"{drawn}, half a turn {way} from {rest}"
     else: &"{drawn}, half a turn from {rest}"
 
-  func isTurnShown(target: Frame): bool =
-    ## Say whether turning one way draws anything other way does not.
-    renderFrame(target, HALF_TURN) != renderFrame(target, -HALF_TURN)
-
   for i, target in FRAMES:
     for twist in [0, 1]:
-      let way = if twist == 1 and isTurnShown(target): "clockwise" else: ""
+      let way = if twist == 1 and not isDrawnEitherWay(target): "clockwise" else: ""
       body.add card(
         &"A{i * 2 + twist + 1:02}",
         describe(target),

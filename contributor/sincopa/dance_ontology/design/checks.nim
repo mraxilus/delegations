@@ -650,13 +650,7 @@ proc checkSingleTurns*(built: Parts) =
   for laid in frame.FRAMES:
     if frame.countHolds(laid) != 1:
       continue
-    var holds: Holds
-    for side in frame.Side:
-      if laid.hold[side].isSome:
-        holds[if side==frame.Side.Left: Arm.Left else: Arm.Right] =
-          some (if laid.hold[side].get == frame.Site.LeftHand: Arm.Left
-                else: Arm.Right)
-    explorer_singles.add holds
+    explorer_singles.add toHolds(laid)
   doAssert explorer_singles.len == SINGLES.len,
     &"The Explorer's single-hold frames moved; got `{explorer_singles.len}`."
   for single in SINGLES:

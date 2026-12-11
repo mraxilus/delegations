@@ -13,6 +13,8 @@ import std/[math, options, sequtils, strformat, strutils, tables]
 
 import ./rules
 import ../src/dance_ontology/draw/[body, figure, geometry, pose, route, style]
+from ../src/dance_ontology/diagram import renderFrame
+from ../src/dance_ontology/frame import Frame, Side, Site
 from ../src/dance_ontology/rotation import Facing, facing, name, Seen
   # Rotation's `Dancer` would meet drawing's, so only facing's words come in.
 export Facing, name
@@ -440,6 +442,28 @@ func facingRest*(holds: Holds): Facing =
   ##     and rests Face-to-face.
   if holds.countIt(it.isSome) < 2: Facing.FaceToFace
   else: facingAt(holds, 0'turns).get
+
+
+func toHolds*(target: Frame): Holds =
+  ## Read which hands frame of model joins, as drawing holds them: index is lead's arm, value is
+  ##   follow's arm it joins.
+  for side in Side:
+    if target.hold[side].isSome:
+      result[if side == Side.Left: Arm.Left else: Arm.Right] =
+        some(if target.hold[side].get == Site.LeftHand: Arm.Left else: Arm.Right)
+
+
+func facingRest*(target: Frame): Facing = facingRest(target.toHolds)
+  ## Name facing frame of model rests at, read through its hold.
+
+
+func facingTwist*(twist: int): Option[Facing] = turnedFacing(0'deg, float(twist) * HALF)
+  ## Name facing standard diagram draws at `twist`, follow alone turned that many half turns.
+
+
+func isDrawnEitherWay*(target: Frame): bool =
+  ## Decide whether frame draws same picture wound either way about.
+  renderFrame(target, HALF_TURN) == renderFrame(target, -HALF_TURN)
 
 
 func chainFor*(holds: Holds): seq[Position] =

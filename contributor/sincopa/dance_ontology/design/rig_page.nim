@@ -168,10 +168,6 @@ type
     caption: string  ## Hold its caption, whole.
 
 
-func escaped(text: string): string =
-  ## Escape text for markup: ampersand and angle brackets.
-  text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
-
 func between(text, opener, closer: string; start: int): Option[tuple[at, stop: int]] =
   ## Find where text between one opener and closer after it lies, or none.
   let opener_at = text.find(opener, start)
