@@ -205,8 +205,7 @@ the turns on the spot that reach each facing from Face-to-face.
 and cross nothing (rule 31). `parts.facingRest` names that facing, read off the pose through the
 model: Face-to-face for hand to hand, and Face-to-back for the crossed pair. `parts.facingAt` names
 the facing of each step of the chain in the same way. The Reference takes each name from there,
-and the rig viewer reads its headings from the Reference. Each card of the Reference carries its
-rest as a `Facing`.
+and the rig viewer reads its headings from the Reference.
 
 **The simulation reads its own facing, and `simulation/words.nim` names it.** The simulation imports
 nothing from the model, so it cannot be told a facing. `body.quartersTo` reads where each body sees
@@ -216,8 +215,10 @@ through that table, and prints the table with the rest of the translation.
 
 **The simulation rests a couple at two of the sixteen.** It stands them Face-to-face, or with the
 follow turned half, which is Face-to-back. Where the hands rest is keyed to twist alone (`up`), and
-twist does not tell Back-to-back from Face-to-face. So `asks.isRestAway` refuses every other rest,
-and no card asks one. Where the hands rest when a dancer turns a side to the other is not ruled.
+twist does not tell Back-to-back from Face-to-face. So each card that the simulation is asked
+carries its rest as an `asks.Rest`, which holds those two alone. `asks.toRest` refuses every other
+facing, and no card asks one. Where the hands rest when a dancer turns a side to the other is not
+ruled.
 
 Verified by `suites/test_words.nim`. In each of the sixteen states on a quarter, the name the
 simulation gives is the name the model gives. Verified by `suites/test_asks.nim`: each chain rests
@@ -1958,6 +1959,10 @@ simulation for it. That card is the drawing, the badges and the caption, cut fro
 so what is compared is what was ruled on. It is one list of entries, walked by two buttons or the
 arrow keys. The drawing of the Reference sits next to the joint readouts on the stage.
 
+`design/rig_page` copies the path of the recording from `design/rig`, and does not import it. That
+import compiles the engine into the verb of the page. A cold compile of `rig_page` took 2.2 s twice
+without it, and 8.6 s and 4.3 s with it. Measured on 2026-12-11, at a load of about 17 on 4 cores.
+
 A reflected twin card is the still that its mirror twin keeps, mirrored, as `design/rig_page`
 folds it in (Mirror twins).
 
@@ -1974,6 +1979,16 @@ The gradient runs square to each piece (`lightAcross`). Rejected: a gradient alo
 shows stripes on a torso where pieces meet. Rejected: a floor chevron or a shoulder line for facing,
 which the Architect rules noise. So facing is read from the body itself.
 
+**The viewer reads its colours once for each scheme.** It reads them from the custom properties of
+the page at start, and again at each change of scheme (`readInks`). Then it draws the stage, the
+readout and each thumb again. Rejected: a read of the style at each piece, at each tick and at each
+drag. Each such read asks the browser for the style of the page again.
+
+The body takes each stop of its gradient from a table of 256 steps, from shade to light
+(`initShades`). A light between two steps takes the nearer step (`level`). So each channel is within
+one unit of the exact mix. In headless Chrome on 2026-12-11, the stage and five thumbs moved by one
+unit at most where opaque, in both schemes.
+
 A capsule of no length, such as the face, which is a sphere, is filled as a disc. It is not stroked
 as a line of no length (`drawn`), because browsers disagree on what that is. Chromium draws the
 round caps as a disc, and WebKit draws nothing. Seen in WebKit on A07, on the phone of the
@@ -1982,7 +1997,9 @@ that part by rounding alone make a disc.
 
 Verified by `suites/test_drawn.nim`. A capsule of no length is a disc. An arm hanging beside a torso
 is painted behind it where it is behind. The front of each body is lighter than its back. Light runs
-across each piece and never along it. The first two and the last were red first.
+across each piece and never along it. The first two and the last were red first. Each step of the
+shades is the exact mix, and each light between two steps is within one unit of it. A floor in
+place of the nearer step fails that law.
 
 Verified by `suites/test_drawn.nim` too: a capsule whose ends stand half the tolerance apart is a
 disc, and twice the tolerance apart is a stroke. Red first on 2026-12-11, since `drawnAs` compared
