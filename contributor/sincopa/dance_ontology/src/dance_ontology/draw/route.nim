@@ -540,6 +540,9 @@ func letGo*(a, b: Point; marks: seq[Mark]; release: Release): seq[Point] =
   ##   Line through hand cell it does not end on says that hand is
   ##     held; line through chevron hides facing.  So line is
   ##     band, pinned at two hands, that no mark may be inside.
+  ##   One routine in commented stages: start, relaxation and widening each work on one band
+  ##     and its marks, which split would pass between helpers at every stage (Article X.4).
+  ##     Cost: one long routine, read in one place.
   ##   It is found as band finds its own shape: start it somewhere,
   ##     then take turns pulling it tight -- each point drawn towards
   ##     midpoint of its neighbours -- and pushing whatever has ended up

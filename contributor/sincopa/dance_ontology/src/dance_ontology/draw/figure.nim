@@ -589,6 +589,10 @@ func animatedPoses*(
   ##     *changes*, since whole turn puts every hand back where it was --
   ##     so whole turns already in hold are one thing walk has
   ##     to be told (rule 28).
+  ##   One routine in commented stages, and not one routine for each stage: ring, bodies,
+  ##     reaches and hands each read same settled poses, and each adds to one markup in order
+  ##     it is painted (Article X.4).
+  ##     Cost: one long routine, read in one place.
   let
     poses = walk.mapIt(settled(it, holds, levels, modifiers))
     bounds = if half.isSome: half.get
