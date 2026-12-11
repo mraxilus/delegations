@@ -360,9 +360,7 @@ func handCapsules*(rig: Rig, long: Metres): array[PartHand, tuple[a, z: Vector, 
     result[part] = ((0.0, float(offset), float(radius)), (0.0, float(offset), float(long - radius)),
                     radius)
 
-func relaxedCapsules*(
-  rig: Rig, side: float
-): array[PartHand, tuple[a, z: Vector, radius: Metres]] =
+func relaxedCapsules*(rig: Rig, side: float): array[PartHand, tuple[a, z: Vector, radius: Metres]] =
   ## Lay free hand's three capsules in its link's own terms, laid as `handCapsules` lays them and
   ##   curled: each runs from wrist to fingertip, `rig.relaxed` away and `rig.curled` off hand's
   ##   line toward palm, which faces link's negative x for right arm (`side` one) and its x for
@@ -1730,9 +1728,7 @@ proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
       )
       engine.aimBall(arm_rig.shoulder, quaternionOfMatrix(shoulder_turn))
       engine.stiffenBall(arm_rig.shoulder, cfloat(hertz))
-      engine.aimHinge(
-        arm_rig.elbow, asEngine(Radians(plan[indexArm(who, arm, FreedomArm.Elbow)]))
-      )
+      engine.aimHinge(arm_rig.elbow, asEngine(Radians(plan[indexArm(who, arm, FreedomArm.Elbow)])))
       engine.stiffenHinge(arm_rig.elbow, cfloat(hertz))
       let wrist_turn = quaternionOfMatrix(turnAbout(turnVector(plan, who, arm, FREEDOMS_WRIST)))
       engine.aimBall(arm_rig.wrist, wrist_turn)
