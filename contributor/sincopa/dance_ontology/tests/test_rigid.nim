@@ -1304,7 +1304,8 @@ suite "Internal: Arms move as arms do":
     var found_pose = false
     for apart in stands(HUMAN):
       let (is_holding, couple) =
-        stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 0.5'turns, false, Body.Two, apart)
+        stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 0.5'turns, is_away = false, head = Body.Two,
+              apart = apart)
       if is_holding:
         found_pose = true
         for link in CHAIN_CROSS_NAME:
@@ -1743,7 +1744,8 @@ suite "Internal: Every still stands at ease":
       var got: array[2, Option[float]]
       for run in 0..1:
         let (is_holding, couple) =
-          stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turns, false, Body.Two, Metres(0.44))
+          stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turns, is_away = false, head = Body.Two,
+                apart = Metres(0.44))
         got[run] = (if is_holding: some(couple.strainWorst.most) else: none(float))
         couple.free()
       check got[0] == got[1]

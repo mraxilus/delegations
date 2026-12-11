@@ -534,8 +534,8 @@ suite "Internal: Planned turn":
       var here = restStance(Metres(path.plans[moment][INDEX_APART]), is_away = false)
       here[Body.Two].centre.x = path.plans[moment][INDEX_SIDEWAYS]
       here = turned(here, path.problem.turner, path.winds[moment])
-      let at = placings(HUMAN, path.plans[moment], path.winds[moment], false,
-                        path.problem.turner)
+      let at = placings(HUMAN, path.plans[moment], path.winds[moment], is_away = false,
+                        turner = path.problem.turner)
       couple.standAt(here, at.chests, at.arms)
       couple.steer(path.plans[moment], STEER)
       couple.advance(BEATS)
