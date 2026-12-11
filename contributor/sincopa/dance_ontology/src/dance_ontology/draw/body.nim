@@ -50,16 +50,16 @@ const
   RADIUS_CAPTION* = REACH_HAND  ## Place caption just past hand that it names.
   FREE_FADE = 0.5  ## Set how far hand nobody holds fades, keeping its hue.
 
-const SLOT_OFFSET = 44'deg
-  ## Set how far round rim `front` and `back` sit from side.
-  ##   Wide enough that no two marks ever touch -- two need 34.9 degrees on
-  ##     this rim -- and narrow enough that spot still belongs to its own
-  ##     side.  Drawn convention, not something dance says;
-  ##     `PROVENANCE.md` keeps it on open list.
-
-const HAND_GAP* = fromRadians(arcsin((RADIUS_HAND + CAP) / RADIUS_BODY))
-  ## Set rim's clearance around hand mark: same reach connection
-  ##   keeps, turned into arc, so boundary and reach stop at one border.
+const  #  Space marks round rim: slots off side, and rim's gap round hand.
+  SLOT_OFFSET = 44'deg
+    ## Set how far round rim `front` and `back` sit from side.
+    ##   Wide enough that no two marks ever touch -- two need 34.9 degrees on
+    ##     this rim -- and narrow enough that spot still belongs to its own
+    ##     side.  Drawn convention, not something dance says;
+    ##     `PROVENANCE.md` keeps it on open list.
+  HAND_GAP* = fromRadians(arcsin((RADIUS_HAND + CAP) / RADIUS_BODY))
+    ## Set rim's clearance around hand mark: same reach connection
+    ##   keeps, turned into arc, so boundary and reach stop at one border.
 
 const
   MARK_STROKE* = 1.5  ## Set width hand mark is outlined at.

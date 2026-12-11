@@ -55,20 +55,19 @@ type
     Across,  ## Let band go bowed clear over every mark, on side chord's normal points to.
     Opposite  ## Let band go bowed clear over every mark, on other side.
 
-const WAYS*: array[4, WayRound] = [
-  (1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0),
-]  ## List four ways reach can set off.
-  ##   Which one whole move uses is settled once, before any of it is drawn -- see `oneWayRound`.
-
-const BREAK* = 11.0  ## Set margin checks and tests allow round break.
-  ##   No drawing code reads it: `hidesAt` sizes each gap as shadow of crossing line, about
-  ##     9.5 square on and up to 19.7 at `GRAZING`, and `gapFor` narrows it near hand.
-
-const SAME_SPOT* = 0.1  ## Set how far apart two meetings may lie and still be one meeting.
-  ##   Point is written to one decimal (`geometry.numeral`), so two meetings this
-  ##     close emit as one place and no picture can tell them apart.
-  ##   Duplicate this drops is exact: vertex of one reach lying on other is
-  ##     met by both segments sharing it, at that vertex both times.
+const  #  List ways reach sets off, and margins that make two breaks or meetings one.
+  WAYS*: array[4, WayRound] = [
+    (1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0),
+  ]  ## List four ways reach can set off.
+    ##   Which one whole move uses is settled once, before any of it is drawn -- see `oneWayRound`.
+  BREAK* = 11.0  ## Set margin checks and tests allow round break.
+    ##   No drawing code reads it: `hidesAt` sizes each gap as shadow of crossing line, about
+    ##     9.5 square on and up to 19.7 at `GRAZING`, and `gapFor` narrows it near hand.
+  SAME_SPOT* = 0.1  ## Set how far apart two meetings may lie and still be one meeting.
+    ##   Point is written to one decimal (`geometry.numeral`), so two meetings this
+    ##     close emit as one place and no picture can tell them apart.
+    ##   Duplicate this drops is exact: vertex of one reach lying on other is
+    ##     met by both segments sharing it, at that vertex both times.
 
 const
   DIAMOND_ROOM* = 24.0  ## Set how wide diamond that wound pair holds opens at

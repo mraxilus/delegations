@@ -58,18 +58,17 @@ type
     follow: Option[Site]  ## Name follow's hand, where this stretch names one.
 
 
-const SITE_OPTIONS = [
-  none(Site),
-  some(Site.LeftHand),
-  some(Site.RightHand),
-]
-
-
-const OVER_OPTIONS = [
-  none(Side),
-  some(Side.Left),
-  some(Side.Right),
-]
+const  #  List what each lead hand can hold, and which arm can lie over, for enumeration to walk.
+  SITE_OPTIONS = [
+    none(Site),
+    some(Site.LeftHand),
+    some(Site.RightHand),
+  ]
+  OVER_OPTIONS = [
+    none(Side),
+    some(Side.Left),
+    some(Side.Right),
+  ]
 
 
 

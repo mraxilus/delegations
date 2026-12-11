@@ -68,60 +68,67 @@ type
     detail*: string  ## Hold what model says, in ontology's vocabulary.
 
 
-const WORKBOOK_STATES*: array[9, string] = [
-  "closed",
-  "half-closed",
-  "Left to left",
-  "Left to right",
-  "Right to left",
-  "Right to right",
-  "Left-to-left over Right-to-right",
-  "Left-to-right and Right-to-left",
-  "Right-to-right over Left-to-left",
-]  ## Name rows and columns of `base` sheet, in sheet's order.
-
-
-const CELLS*: array[27, Cell] = [
-  Cell(source: "closed", destination: "half-closed", text: "drop"),
-  Cell(source: "closed", destination: "Left to right", text: "drop"),
-  Cell(source: "closed", destination: "Left-to-right and Right-to-left", text: "slide"),
-  Cell(source: "half-closed", destination: "closed", text: "collect"),
-  Cell(source: "half-closed", destination: "Right to left", text: "slide"),
-  Cell(source: "Left to left", destination: "half-closed", text: "place, collect"),
-  Cell(source: "Left to left", destination: "Right to left", text: "pass"),
-  Cell(source: "Left to left", destination: "Left-to-left over Right-to-right", text: "collect"),
-  Cell(source: "Left to left", destination: "Right-to-right over Left-to-left", text: "collect"),
-  Cell(source: "Left to right", destination: "closed", text: "collect"),
-  Cell(source: "Left to right", destination: "Right to right", text: "pass"),
-  Cell(source: "Left to right", destination: "Left-to-right and Right-to-left", text: "collect"),
-  Cell(source: "Right to left", destination: "Left to left", text: "pass"),
-  Cell(source: "Right to left", destination: "Left-to-right and Right-to-left", text: "collect"),
-  Cell(source: "Right to right", destination: "Left to right", text: "pass"),
-  Cell(source: "Right to right", destination: "Left-to-left over Right-to-right", text: "collect"),
-  Cell(source: "Right to right", destination: "Right-to-right over Left-to-left", text: "collect"),
-  Cell(
-    source: "Left-to-left over Right-to-right",
-    destination: "half-closed",
-    text: "place, drop, collect",
-  ),
-  Cell(source: "Left-to-left over Right-to-right", destination: "Left to left", text: "drop"),
-  Cell(source: "Left-to-left over Right-to-right", destination: "Right to right", text: "drop"),
-  Cell(
-    source: "Left-to-left over Right-to-right",
-    destination: "Right-to-right over Left-to-left",
-    text: "cut",
-  ),
-  Cell(source: "Left-to-right and Right-to-left", destination: "closed", text: "slide"),
-  Cell(source: "Left-to-right and Right-to-left", destination: "Left to right", text: "drop"),
-  Cell(source: "Left-to-right and Right-to-left", destination: "Right to left", text: "drop"),
-  Cell(source: "Right-to-right over Left-to-left", destination: "Left to left", text: "drop"),
-  Cell(source: "Right-to-right over Left-to-left", destination: "Right to right", text: "drop"),
-  Cell(
-    source: "Right-to-right over Left-to-left",
-    destination: "Left-to-left over Right-to-right",
-    text: "cut",
-  ),
-]  ## Hold every filled cell of `base` sheet, read row by row.
+const  #  Hold `base` sheet as data: its states, and every filled cell.
+  WORKBOOK_STATES*: array[9, string] = [
+    "closed",
+    "half-closed",
+    "Left to left",
+    "Left to right",
+    "Right to left",
+    "Right to right",
+    "Left-to-left over Right-to-right",
+    "Left-to-right and Right-to-left",
+    "Right-to-right over Left-to-left",
+  ]  ## Name rows and columns of `base` sheet, in sheet's order.
+  CELLS*: array[27, Cell] = [
+    Cell(source: "closed", destination: "half-closed", text: "drop"),
+    Cell(source: "closed", destination: "Left to right", text: "drop"),
+    Cell(source: "closed", destination: "Left-to-right and Right-to-left", text: "slide"),
+    Cell(source: "half-closed", destination: "closed", text: "collect"),
+    Cell(source: "half-closed", destination: "Right to left", text: "slide"),
+    Cell(source: "Left to left", destination: "half-closed", text: "place, collect"),
+    Cell(source: "Left to left", destination: "Right to left", text: "pass"),
+    Cell(source: "Left to left", destination: "Left-to-left over Right-to-right", text: "collect"),
+    Cell(source: "Left to left", destination: "Right-to-right over Left-to-left", text: "collect"),
+    Cell(source: "Left to right", destination: "closed", text: "collect"),
+    Cell(source: "Left to right", destination: "Right to right", text: "pass"),
+    Cell(source: "Left to right", destination: "Left-to-right and Right-to-left", text: "collect"),
+    Cell(source: "Right to left", destination: "Left to left", text: "pass"),
+    Cell(source: "Right to left", destination: "Left-to-right and Right-to-left", text: "collect"),
+    Cell(source: "Right to right", destination: "Left to right", text: "pass"),
+    Cell(
+      source: "Right to right",
+      destination: "Left-to-left over Right-to-right",
+      text: "collect",
+    ),
+    Cell(
+      source: "Right to right",
+      destination: "Right-to-right over Left-to-left",
+      text: "collect",
+    ),
+    Cell(
+      source: "Left-to-left over Right-to-right",
+      destination: "half-closed",
+      text: "place, drop, collect",
+    ),
+    Cell(source: "Left-to-left over Right-to-right", destination: "Left to left", text: "drop"),
+    Cell(source: "Left-to-left over Right-to-right", destination: "Right to right", text: "drop"),
+    Cell(
+      source: "Left-to-left over Right-to-right",
+      destination: "Right-to-right over Left-to-left",
+      text: "cut",
+    ),
+    Cell(source: "Left-to-right and Right-to-left", destination: "closed", text: "slide"),
+    Cell(source: "Left-to-right and Right-to-left", destination: "Left to right", text: "drop"),
+    Cell(source: "Left-to-right and Right-to-left", destination: "Right to left", text: "drop"),
+    Cell(source: "Right-to-right over Left-to-left", destination: "Left to left", text: "drop"),
+    Cell(source: "Right-to-right over Left-to-left", destination: "Right to right", text: "drop"),
+    Cell(
+      source: "Right-to-right over Left-to-left",
+      destination: "Left-to-left over Right-to-right",
+      text: "cut",
+    ),
+  ]  ## Hold every filled cell of `base` sheet, read row by row.
 
 
 
