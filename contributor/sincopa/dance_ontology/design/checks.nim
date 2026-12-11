@@ -573,7 +573,7 @@ proc checkSingleTurns*(built: Parts) =
     ## Read back reach of held `arm` as figure draws it, frame by frame: one frame of still
     ##   figure, and one for each value moving figure animates its line through.
     ##   Lead's half is drawn in deep shade and follow's in plain, and two share point where
-    ##     they meet (`figure.twoTone`), so each frame joins them there.
+    ##     they meet (`figure.tonesTwo`), so each frame joins them there.
     ##   Path is read as `inkLength` reads it: `M`, each `Q`'s control and closing `L` give
     ##     back points routing produced, written to one decimal.
     const

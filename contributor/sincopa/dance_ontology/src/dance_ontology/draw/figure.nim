@@ -41,7 +41,7 @@ const TWIST_NONE*: Twists = [0'turns, 0'turns]
 
 #[ Still Figure ]#
 
-func twoTone*(runs: seq[Run]; midpoint: Point; lead_side, follow_side: Arm):
+func tonesTwo*(runs: seq[Run]; midpoint: Point; lead_side, follow_side: Arm):
     seq[string] =
   ## Draw one reach in its two hands' own colours, meeting at its middle
   ##   point (rule 9).
@@ -307,7 +307,7 @@ func renderParts*(
           if is_winding: cutGapsAt(points, routes[other(arm)], dives[arm])
           elif on_top == some(other(arm)): cutGap(points, routes[other(arm)])
           else: @[points]
-      bits.add twoTone(runs, points[points.len div 2], arm, holds[arm].get)
+      bits.add tonesTwo(runs, points[points.len div 2], arm, holds[arm].get)
   for arm in Arm:
     let hand_centre = hands[Dancer.Lead][arm]
     bits.add hand(

@@ -407,25 +407,25 @@ suite "Internal: What there is":
     # as held low, `-l.:LL:-2`.
     var keys: seq[string] = @[]
     for stood in statesFrame():
-      check fromFrameStateKey(stood.key) == some(stood)
+      check fromKeyStateFrame(stood.key) == some(stood)
       keys.add stood.key
     check keys.deduplicate.len == keys.len
 
 
   test "a key is refused where model writes its frame state another way":
     # One arrangement has one key.  Each refused key, then key model writes for it.
-    check fromFrameStateKey("l-.:AL:2").isNone  # single hand above keeps no turn: `l-.:AL:0`
-    check fromFrameStateKey("l-.:AL:-1").isNone  # nor which way: `l-.:AL:1`
-    check fromFrameStateKey("lrR:AA:1").isNone  # neutral of same-name pair: `lrL:AA:-1`
-    check fromFrameStateKey("lrL:AA:-2").isNone  # other cross: `lrR:AA:0`
+    check fromKeyStateFrame("l-.:AL:2").isNone  # single hand above keeps no turn: `l-.:AL:0`
+    check fromKeyStateFrame("l-.:AL:-1").isNone  # nor which way: `l-.:AL:1`
+    check fromKeyStateFrame("lrR:AA:1").isNone  # neutral of same-name pair: `lrL:AA:-1`
+    check fromKeyStateFrame("lrL:AA:-2").isNone  # other cross: `lrR:AA:0`
     for key in ["l-.:AL:0", "l-.:AL:1", "lrL:AA:-1", "lrR:AA:0"]:
-      check fromFrameStateKey(key).isSome
+      check fromKeyStateFrame(key).isSome
 
 
   test "a key is refused where a letter spells no level":
     # Red with every letter but `H` read back as low (issue #698), so `l-.:XL:0` read as
     # `Left to left` at rest.  Letters that keys write are read off keys themselves.
-    check fromFrameStateKey("l-.:XL:0").isNone
+    check fromKeyStateFrame("l-.:XL:0").isNone
     var written: set[char] = {}
     for stood in statesFrame():
       for letter in stood.key.split(':')[1]:
@@ -438,7 +438,7 @@ suite "Internal: What there is":
           var levels = parts[1]
           levels[index] = letter
           inc tried
-          if fromFrameStateKey([parts[0], levels, parts[2]].join(":")).isNone:
+          if fromKeyStateFrame([parts[0], levels, parts[2]].join(":")).isNone:
             inc refused
     check tried > 0
     check refused == tried

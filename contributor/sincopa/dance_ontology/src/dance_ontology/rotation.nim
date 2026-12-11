@@ -625,7 +625,7 @@ func describe*(state: StateFrame): string =
 
 const LUT_LETTER_BY_LEVEL: array[Level, char] = ['L', 'H', 'A']
   ## Spell each level as letter of its own in frame state key.
-  ##   One table that `key` writes and `fromFrameStateKey` reads, so two cannot spell level
+  ##   One table that `key` writes and `fromKeyStateFrame` reads, so two cannot spell level
   ##     differently.
 
 
@@ -639,7 +639,7 @@ func key*(state: StateFrame): string =
   result.add ":" & $state.twist
 
 
-func fromFrameStateKey*(key: string): Option[StateFrame] =
+func fromKeyStateFrame*(key: string): Option[StateFrame] =
   ## Decode frame state identifier, rejecting anything model does not derive.
   ##   Rejecting will be what matters, as it is for frame: frame state that model does not
   ##     stand at could not then be arrived at by asking for it in link.
