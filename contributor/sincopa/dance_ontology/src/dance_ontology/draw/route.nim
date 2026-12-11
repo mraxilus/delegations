@@ -498,7 +498,6 @@ func bendsIn*(points: seq[Point]): int =
     if not is_counted and turned >= BEND_MIN:
       inc result
       is_counted = true
-  result
 
 
 func sharpestIn*(points: seq[Point]): Degrees =
