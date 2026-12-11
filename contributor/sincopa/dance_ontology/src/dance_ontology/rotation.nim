@@ -175,6 +175,7 @@ const LUT_SIDE_BY_SEEN: array[Seen, string] = ["Face", "Starboard", "Back", "Por
   ## Hold glossary's word for side dancer turns to other, by where they see other.
   ##   Port and starboard name sides of body, so facing never reads as hold,
   ##     such as `Right-to-left`.
+  ##   Copied as `SIDES` in `simulation/words.nim`, which does not import this module.
 
 
 func sides*(facing: Facing): array[Dancer, Seen] =

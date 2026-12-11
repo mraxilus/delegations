@@ -20,7 +20,10 @@ import { pathToFileURL } from 'node:url';
 import { readWritten, type Written } from './text';
 import { writeWritten } from './written';
 
-/** Variable naming Chromium to drive in place of Playwright's own. */
+/**
+ * Variable naming Chromium to drive in place of Playwright's own.
+ *   Copied in `tools/build.nim` and `design/shot.nim`, which read same variable.
+ */
 const VARIABLE_CHROMIUM = 'DANCE_CHROMIUM';
 
 /** Exit code where harness failed before writing what it read, as driver's own. */
