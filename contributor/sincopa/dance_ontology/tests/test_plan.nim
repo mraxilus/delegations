@@ -352,8 +352,7 @@ suite "Internal: Planner and engine are one rig":
             toSeq(PartArm.HandThumb..PartArm.HandLittle)
         for shape in palms:
           let (held, part) = (engine.capsuleOf(shape.id), shape.part.get)
-          check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
-          check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
+          check held.center1 == shape.a and held.center2 == shape.z  # Exact: stored as given.
           worst = max(worst, float(abs(Metres(float(held.center2.z)) + shape.radius - long)))
           worst = max(
             worst,

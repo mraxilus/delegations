@@ -1422,8 +1422,7 @@ suite "Internal: Every still stands at ease":
             found.incl shape.part.get
             # Engine's own capsule, and not only couple's record of what it was given.
             let held = engine.capsuleOf(shape.id)
-            check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
-            check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
+            check held.center1 == shape.a and held.center2 == shape.z  # Exact: stored as given.
         check found == {PartArm.HandThumb..PartArm.HandLittle}
         if found != {PartArm.HandThumb..PartArm.HandLittle}: continue
         let

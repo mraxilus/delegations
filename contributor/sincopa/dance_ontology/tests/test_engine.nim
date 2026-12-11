@@ -102,9 +102,7 @@ suite "Internal: The engine this project turns couples with":
       spin = initVector(0.5, -1.25, 2.0)
     setSpin(body, spin)
     let read = spinOf(body)
-    check abs(float(read.x - spin.x)) < 1e-6
-    check abs(float(read.y - spin.y)) < 1e-6
-    check abs(float(read.z - spin.z)) < 1e-6
+    check read == spin  # Exact: stored as given.
     setSpin(body, initVector(0, 1.5, 0))
     step(world_id, cfloat(1.0 / 240.0), 8)
     let kept = spinOf(body)
