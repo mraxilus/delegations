@@ -175,20 +175,20 @@ suite "Internal: Font faces":
 
 
   test "whole page takes font faces inside its head":
-    let dressed = dressPage(DOCUMENT, directory)
+    let dressed = dressPage(DOCUMENT, fontFaceStyle(directory))
     check dressed.find("@font-face") < dressed.find("</head>")
     check dressed.count("<title>") == 1
 
 
   test "headless page takes font faces after its title":
-    let dressed = dressPage(FRAGMENT, directory)
+    let dressed = dressPage(FRAGMENT, fontFaceStyle(directory))
     check dressed.find("</title>") < dressed.find("@font-face")
     check dressed.count("<main>") == 1
 
 
   test "page with neither head nor title is refused":
     expect ValueError:
-      discard dressPage("<p>no head here</p>", directory)
+      discard dressPage("<p>no head here</p>", fontFaceStyle(directory))
 
 
   test "dressing is not doubled where it runs twice":
@@ -199,8 +199,8 @@ suite "Internal: Font faces":
     ##     toward limit published page has to stay under.
     for page in [DOCUMENT, FRAGMENT]:
       let
-        once = dressPage(page, directory)
-        twice = dressPage(once, directory)
+        once = dressPage(page, fontFaceStyle(directory))
+        twice = dressPage(once, fontFaceStyle(directory))
       check once.count(";base64,") == font_faces.FONT_FACES.len
       check twice.count(";base64,") == font_faces.FONT_FACES.len
       check twice == once
@@ -260,6 +260,6 @@ suite "Internal: Font faces":
     for page in [DOCUMENT, FRAGMENT]:
       checkpoint(page)
       let
-        dressed = dressPage(page, directory)
+        dressed = dressPage(page, fontFaceStyle(directory))
         declared = dressed.find("<meta charset=\"utf-8\">")
       check declared >= 0 and declared < dressed.find("@font-face") and declared < 1024

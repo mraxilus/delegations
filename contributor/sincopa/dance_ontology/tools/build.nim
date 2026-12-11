@@ -275,9 +275,11 @@ proc dress() =
   ##   Done here rather than in each writer so that suites which write page need
   ##     neither network nor fetched byte: page they write is evidence about markup,
   ##     and page shipped is what has to carry its font faces (Article X.8).
+  ##   Font face block is built once, since it is same for every page.
+  let style = fontFaceStyle()
   var dressed = 0
   for path in pagesBuilt():
-    writeFile(path, dressPage(readFile(path)))
+    writeFile(path, dressPage(readFile(path), style))
     inc dressed
   echo "Font faces put into ", dressed, " pages."
 

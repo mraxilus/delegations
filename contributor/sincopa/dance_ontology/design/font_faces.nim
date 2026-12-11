@@ -116,8 +116,10 @@ func undressPage(html: string): string =
     result = result[0..<opens] & result[cut_to .. ^1]
 
 
-proc dressPage*(raw: string, directory = DIRECTORY_FONTS): string =
-  ## Put font face style sheet last in page's head, so page ships what it draws with.
+func dressPage*(raw, style: string): string =
+  ## Put font face style sheet `style` last in page's head, so page ships what it draws with.
+  ##   `style` is block `fontFaceStyle` builds, once for every page (`tools/build.nim`, `dress`).
+  ##     Block is same for each page, and dressing reads no font face: `func` holds that.
   ##   Last rather than first for two reasons: root rule keeping ligatures on then
   ##     wins over any page rule that would turn them off, and `bundle` folds head
   ##     from title to final style block, so font faces put before title would be
@@ -146,7 +148,7 @@ proc dressPage*(raw: string, directory = DIRECTORY_FONTS): string =
       else: bare[0..<opens+head.len] & "\n" & charset & bare[opens+head.len .. ^1]
     shuts = html.find(shut)
   if shuts >= 0:
-    return html[0..<shuts] & fontFaceStyle(directory) & "\n" & html[shuts .. ^1]
+    return html[0..<shuts] & style & "\n" & html[shuts .. ^1]
   let titled = html.find(title)
   if titled < 0:
     raise newException(
@@ -154,4 +156,4 @@ proc dressPage*(raw: string, directory = DIRECTORY_FONTS): string =
       "Page carries neither head nor title to put font faces by; got first 40 " &
       "characters `" & html[0..<min(40, html.len)] & "`.",
     )
-  html[0..<titled+title.len] & "\n" & fontFaceStyle(directory) & html[titled+title.len .. ^1]
+  html[0..<titled+title.len] & "\n" & style & html[titled+title.len .. ^1]
