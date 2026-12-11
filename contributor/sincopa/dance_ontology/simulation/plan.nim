@@ -51,7 +51,7 @@ type
 
   LinkArm {.pure.} = enum
     ## Define links of one arm plan turns, shoulder outward: each carries every link past it.
-    Girdle, Upper, Fore, Hand
+    Girdle, Upper, Fore, Palm
 
   Style* = object  ## Define how couple go about turn: one setting among several planner tries.
     gather*: float  ## Set newtons per metre, as weight, drawing two joined pairs to one point.
@@ -79,7 +79,7 @@ type
 
 const
   LUT_LINK_BY_PART: array[PartArm, LinkArm] =
-    [LinkArm.Girdle, LinkArm.Upper, LinkArm.Fore, LinkArm.Hand, LinkArm.Hand, LinkArm.Hand]
+    [LinkArm.Girdle, LinkArm.Upper, LinkArm.Fore, LinkArm.Palm, LinkArm.Palm, LinkArm.Palm]
     ## Give link each capsule of arm hangs on.
   CROSS_ROOM = ON_UPPER + Metres(0.005)
     ## Hold distance plan keeps upper arm from another arm, short of its elbow's end: judge's own,
@@ -249,17 +249,17 @@ func placeArm(
     result.turns[LinkArm.Fore] = times(result.turns[LinkArm.Upper], aboutRight(bend))
     result.joints.wrist = result.joints.elbow + column(result.turns[LinkArm.Fore], 2) * rig.fore
     result.bend = Radians(bend)
-  if isReckoned(first, LinkArm.Hand):
-    result.turns[LinkArm.Hand] = times(result.turns[LinkArm.Fore], wristTurn(plan, who, arm))
+  if isReckoned(first, LinkArm.Palm):
+    result.turns[LinkArm.Palm] = times(result.turns[LinkArm.Fore], wristTurn(plan, who, arm))
     result.cone = Radians(arccos(clamp(
-      dot(column(result.turns[LinkArm.Fore], 2), column(result.turns[LinkArm.Hand], 2)),
+      dot(column(result.turns[LinkArm.Fore], 2), column(result.turns[LinkArm.Palm], 2)),
       -1.0,
       1.0,
     )))
   let
     (shoulder, elbow, wrist) = (result.joints.shoulder, result.joints.elbow, result.joints.wrist)
     (upper, forearm, hand) =
-      (result.turns[LinkArm.Upper], result.turns[LinkArm.Fore], result.turns[LinkArm.Hand])
+      (result.turns[LinkArm.Upper], result.turns[LinkArm.Fore], result.turns[LinkArm.Palm])
     depth = Metres(plan[indexDepth(who, arm)])
     join = wrist + column(hand, 2) * depth
     direction = column(upper, 2)
@@ -357,8 +357,8 @@ func initProblem*(
         if p.part != PartArm.Girdle and q.part != PartArm.Girdle: continue
         if {p.part, q.part} == {PartArm.Girdle, PartArm.Upper}: continue
       # Joined hands are one joint apart.
-      if is_limb_pair and LUT_LINK_BY_PART[p.part] == LinkArm.Hand and
-          LUT_LINK_BY_PART[q.part] == LinkArm.Hand and (p.hand, q.hand) in joined:
+      if is_limb_pair and LUT_LINK_BY_PART[p.part] == LinkArm.Palm and
+          LUT_LINK_BY_PART[q.part] == LinkArm.Palm and (p.hand, q.hand) in joined:
         continue
       # Dancer's own arms cross below elbow alone: upper arm keeps off their other arm.
       if is_limb_pair and p.arm != q.arm and p.who == q.who and
@@ -715,13 +715,13 @@ func total(r: Reckoning, rig: Rig, weighing: Weighing, plan: Plan): float =
 const LUT_MOVED_BY_FREEDOM = block:
   const links: array[FreedomArm, LinkArm] = [
     LinkArm.Girdle, LinkArm.Girdle, LinkArm.Upper, LinkArm.Upper, LinkArm.Upper, LinkArm.Fore,
-    LinkArm.Hand, LinkArm.Hand, LinkArm.Hand,
+    LinkArm.Palm, LinkArm.Palm, LinkArm.Palm,
   ]
   var lut: array[ARM_FIRST..SIZE-1, tuple[hand: Hand, first: LinkArm]]
   for who in Body:
     for arm in Arm:
       for freedom in FreedomArm: lut[indexArm(who, arm, freedom)] = ((who, arm), links[freedom])
-      lut[indexDepth(who, arm)] = ((who, arm), LinkArm.Hand)
+      lut[indexDepth(who, arm)] = ((who, arm), LinkArm.Palm)
   lut
 
 func armMoved(freedom: int): Hand = LUT_MOVED_BY_FREEDOM[freedom].hand
