@@ -26,8 +26,8 @@
 ##       cannot round last digit differently from C one.
 ##     Cost of building them all: every frame is drawn whether session
 ##       ever shows it or not.  Accepted -- there are twenty-four, seventeen
-##       of them distinct, and whole table is smaller than code that would
-##       make one.
+##       of them distinct, and whole table is expected to be smaller than code
+##       that would make one, unmeasured.
 
 {.experimental: "strictFuncs".}
 
@@ -122,8 +122,8 @@ const SCENES = buildScenes()  ## Hold every frame picture, drawn in compiler and
 
 func sceneFor*(target: Frame; is_facing, is_clockwise: bool): string =
   ## Get picture of this frame, seen with follow facing or turned one way.
-  ##   Invalid frame has no picture rather than blank one: it is not
-  ##     state, so there is nothing to draw and nothing to make up.
+  ##   Invalid frame draws empty picture, i.e. `""`: it is not state, so there is
+  ##     nothing to draw and nothing to make up (Article IV.4, empty value).
   ##   `is_clockwise` is read only where follow is turned, and says which way
   ##     follow turned to get there.  Caller does that arithmetic, since
   ##     naming it here would need `rotation`'s words.
