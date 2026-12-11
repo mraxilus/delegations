@@ -1,14 +1,13 @@
 ## Bind rigid body engine this project turns couples with: Box3D, by Box2D's author.
 ##
-##   Not C of this project's own, and so argues for nothing under CONTRIBUTOR.md's
-##     gated-language rule: engine's own headers are C, and every line here is Nim but static
-##     assertions it emits (`CHECKS_KIND_BODY`).
-##     Source is cloned at pinned commit by `tools/build.nim engine`, never vendored
-##     (Article XI.3), and archived into `binaries/libbox3d.a` which this links.
-##   Those assertions are C on gift of Article II.9: check C compiler makes over whole file.
-##     Only C compiler reads header's values, so enum mirrored here is held to them at every
-##     build, and stale binding fails to build rather than to work.
-##     Cost: C held as Nim string, which `nim check` never compiles: C compile alone reads it.
+##   Nim throughout, but for static assertions it emits in C (`CHECKS_KIND_BODY`).
+##     Engine's headers are C of upstream, not this project's own, so they argue for nothing.
+##     Source is cloned at pinned commit by `tools/build.nim engine`, never vendored (XI.3).
+##     Build archives it into `binaries/libbox3d.a`, which this links.
+##   Assertions are C, not Nim because only C compiler reads header's values (II.9).
+##     So enum mirrored here meets header's values at every build that binds engine.
+##     Stale binding then fails to build, rather than to work.
+##     Cost: C held as Nim string, which `nim check` never compiles; C compile alone reads it.
 ##   Why engine at all: pose search this project had proposed poses and checked
 ##     them, with no notion of motion between two of them, so arms could not slide
 ##     along one another as couple's do. It wound chain to one crossing and no

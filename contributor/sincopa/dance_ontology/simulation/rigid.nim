@@ -158,8 +158,8 @@ type
 
   PartArm* {.pure.} = enum
     ## Define each capsule of one arm, shoulder outward: what planner keeps clear (`plan`).
-    ##   Hand is three capsules side by side across its knuckles (`handCapsules`), thumb's side
-    ##     first: link's negative y, ahead of wrist where arm hangs palm in.
+    ##   Hand is three capsules side by side across its knuckles (`handCapsules`), thumb's first.
+    ##     Thumb's lies at link's negative y on either arm, in every pose (`plan.placeArm`).
     Girdle,  ## Mark shoulder: from neck's side out to shoulder joint.
     Upper, Fore,
     HandThumb,  ## Mark hand's capsule on thumb's side.
@@ -1682,8 +1682,9 @@ const
 
 func order(who: Body, arm: Arm): int {.inline.} =  # Used in `plan.nim`.
   ## Give arm's place in plan's order: lead's left, lead's right, follow's left, follow's right.
-  ##   Only number of arm: plan lays out its freedoms and depths in this order (`indexArm`,
-  ##     `indexDepth`), and its capsules (`plan.toCapsules`).
+  ##   Only number of arm, since plan lays out each run of its own in this order.
+  ##     Freedoms and depths of plan follow it (`indexArm`, `indexDepth`).
+  ##     So do capsules of plan (`plan.toCapsules`).
   enumLen(Arm) * ord(who) + ord(arm)
 
 func indexWaist*(who: Body): int {.inline.} = WAIST_FIRST + ord(who)

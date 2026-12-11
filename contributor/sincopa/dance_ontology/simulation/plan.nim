@@ -207,12 +207,13 @@ func placeArm(
   held = default(ArmPlaced),
 ): ArmPlaced =
   ## Give one arm placed in world, its body standing in `frame`, and what its joints read.
-  ##   Turns and joints of links before `first` are `held`'s: arm placed from its girdle, upper
-  ##     arm, forearm or hand on, or from none where body alone moved.  Each is reckoned by same
-  ##     steps from same freedoms, so arm is same to last bit; every point is carried into world
-  ##     again.
-  ##   Hand holds as deep as plan's depth says (`indexDepth`), and its capsules reach as far as
-  ##     that depth lets (`rig.handLong`).
+  ##   Turns and joints of links before `first` are `held`'s.
+  ##     So arm is placed from its girdle, upper arm, forearm or palm on.
+  ##     Or from none, where body alone moved.
+  ##   Each link is reckoned by same steps from same freedoms, so arm is same to last bit.
+  ##     Every point is carried into world again.
+  ##   Hand holds as deep as plan's depth says (`indexDepth`).
+  ##     Its capsules reach as far as that depth lets (`rig.handLong`).
   let
     neck = halfBreadth(rig, Part.Neck)
     handedness = side(arm)
@@ -420,8 +421,9 @@ func gap(p, q: Capsule): Metres = Metres(closest(p.a, p.z, q.a, q.z).gap) - p.ra
   ## Measure how far apart two capsules' skins are: negative where they overlap.
 
 func marginsArm(rig: Rig, problem: Problem, a: ArmPlaced, arm: Arm): array[4, float] =
-  ## Measure one arm's twist, cone, extend and upper arm's direction past margin inside their ends,
-  ##   squared: direction's end is shoulder's edge, which engine's wall holds (`rigid.holdSwing`).
+  ## Measure how far one arm's twist, cone, extend and upper arm's direction pass margin, squared.
+  ##   Margin stands inside each end of each.
+  ##   Direction's end is shoulder's edge, which engine's wall holds (`rigid.holdSwing`).
   let (lower, upper) = twistEnds(rig, arm)
   [max(0.0, float(lower + problem.style.margin - a.twist))^2 +
      max(0.0, float(a.twist - upper + problem.style.margin))^2,
@@ -758,8 +760,8 @@ func movedPairs(problem: Problem): Moving =
       if p.who == who or q.who == who: result.bodies[who].add k
 
 func indexCapsule(first_arm: int, who: Body, arm: Arm, part: PartArm): int =
-  ## Locate capsule of arm among those `toCapsules` lists: arm by arm in plan's order
-  ##   (`rigid.order`), part by part, from `first_arm` on.
+  ## Locate capsule of arm among those `toCapsules` lists, from `first_arm` on.
+  ##   Arms run in plan's order (`rigid.order`), and parts of each arm in `PartArm`'s order.
   first_arm + PER_ARM_CAPSULES * order(who, arm) + ord(part)
 
 type Held = object  ## Define what one arm's step re-reckoned away from, to put back.
