@@ -1369,7 +1369,9 @@ given.
 Each moment of a walk keeps those capsules for that law alone (`walk.Moment`). The law cannot build
 them again after the walk, since the engine is freed when the walk returns and the girdles swing on
 springs. Cost: each moment keeps the eight capsules of the trunks in two lists, and the four of the
-girdles, in a time that is unmeasured.
+girdles, in a time that is unmeasured. On the search path nothing reads them, so this breaks work
+for nobody (VII.3). A flag through `walked` and `toMoment` would fill them only for the law, at the
+cost of one more mode in two routines. The flag waits for a measured cost of the copies.
 
 ## Wall at the seams
 
@@ -2314,7 +2316,7 @@ past rest, turned by the follow or by the lead.
 
 The mirror image of a plan stands every point at its reflection. A planned turn of the cross-name
 chain to its cross keeps the hands joined, the capsules apart and no point leaping. The engine
-follows it and stands there.
+stands each moment of that turn as the rig stands it (`walk.replayed`), then stands at the cross.
 
 Each law failed on a break made on purpose. The breaks were the lift read back with the wrong sign,
 and a sign kept in the mirror. Others were the joined hands left out of the plan, and the shoulder
@@ -2498,8 +2500,10 @@ pair keeps its sᵀy as the solver summed it when it kept the pair. The two loop
 read that sum, and sum it again nowhere. So no iteration makes a list of pairs or of alphas. The
 time that the ring saves is unmeasured.
 
-Verified 2026-12-11 by a probe outside the tree, which planned eight paths with the ring and with
-lists. Their 7788 values agree to the last bit. Verified by the record of 2026-12-11 too. Each
+Verified 2026-12-11 by a probe outside the tree, built by Nim 2.4.0 with `-d:danger` on x86-64. It
+planned eight paths with the ring and with lists, and their 7788 values give one 64-bit digest. The
+paths cover one chain, four styles, and turns at crown and torso. They do not cover a reset of the
+ring, another hold, the band at the neck, or a couple stood away. Verified by the record of 2026-12-11 too. Each
 recording in JSON equals its copy at `64fef8d8c`, before the ring, once each line that holds
 `"stamp"` is dropped.
 
@@ -3387,6 +3391,12 @@ at the scale of the round.
 `isAtLeast` takes `float` and `Turns`, the types whose bounds the library reads. A test holds a
 length or an angle to its bound through `float`. A helper that the library does not need stays out
 of it (Article IX.11).
+
+**A law that reads a private part of the engine reaches it from the suite (Article I.6).**
+`partedAt` of `test_rigid.nim` reads how far each joint of an arm has parted. The joints are private
+to `rigid`, since only `build` makes them, so the suite reaches `Couple`, `Figure` and `ArmRig`
+through `privateAccess`, and the doc of each type names that reach. Cost: a change to those fields
+breaks the build of the suite and not of the library, so a rename in `rigid` must run the suite.
 
 The `=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places`
 sets the count of places, and the default is 9.
