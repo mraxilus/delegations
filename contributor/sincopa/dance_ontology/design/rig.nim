@@ -3,10 +3,10 @@
 ##   Run at build time, natively: engine is C, page is script in browser, so every
 ##     figure page draws is found here and played there.
 ##   Written beside source rather than under `build/`, and recorded by verb of its own, as
-##     `design/modelled.json` is: recording costs eight stance searches, and every
-##     `pages` run would pay for it.  `rig_page` folds it into page, which is
-##     published as single document and so may leave nothing to fetch.  Its jobs share one
-##     queue with modelled's (`design/record`).
+##     `design/modelled.json` is: recording costs eight sweeps and one stance search for each
+##     still card that mirrors no other, and every `pages` run would pay for it.  `rig_page`
+##     folds it into page, which is published as single document and so may leave nothing to
+##     fetch.  Its jobs share one queue with modelled's (`design/record`).
 ##   Each sweep is planned way, at band of its hold, however far walk would carry it
 ##     (`seen.shown`), and says so (`planned`): it keeps no moment that gave, and its last moment
 ##     stands.
