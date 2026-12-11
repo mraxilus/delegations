@@ -1215,8 +1215,29 @@ cga5d.
 Rejected: the ratio of the fastest runs. It agrees with the median at 31 runs. But it reads the
 best run of each binary, and not the usual run.
 
-Verified by `test_rga4d.nim` and the other stubs: suite `Internal: Evaluations` covers the pairing
-of runs and the NaN shares, and suite `Internal: Pages` covers the spread.
+**A build claim runs five rounds, and reads the median of their ratios** (#921D59 a, #921D60 a).
+Each round compiles the pristine side and the changed side once, and divides the changed figure
+by the pristine figure. One round gives no band. With P10 at main, five rounds read P12 at cga5d
+from ×1.93 to ×2.73 of its base, median ×2.17. With the stable `tanh` of P10, they read ×2.14 to
+×2.82, median ×2.26. Measured under Nim 2.4.0 on 2026-12-10, on a Xeon of family 6 model 173.
+
+The pairing is the pairing of runs (`pairTimes`). A slow period that spans a round moves both of
+its compiles, and its ratio less. Odd rounds compile the pristine side first, and even rounds the
+changed side, so no side always leads. No measurement shows a cost of position, and the order
+costs nothing. The page shows the median of each side beside the ratio, and those two medians
+need not divide to the ratio.
+
+The cost is time. At cga6d one compile of P12 takes about 30 s. So the four build claims of P12
+are expected to take about 9 min in all, where one round of each takes about 2. `BUILDS_EVALUATION` holds the
+count, odd so that each median is one round, and the suite runs three rounds. The evaluation
+records the count under `taken`.
+
+Rejected: the ratio of the median of each side. It loses the pairing, so a slow period on one side
+moves it. On the rounds with the stable `tanh`, it reads ×2.67. Rejected as well: a wider bound,
+which holds the spread of one machine and not the cost of the change.
+
+Verified by `test_rga4d.nim` and the other stubs. Suite `Internal: Evaluations` covers the pairing
+of runs, the rounds of compiles and the NaN shares. Suite `Internal: Pages` covers the spread.
 
 ## Numbers and standing of proposals
 
