@@ -143,6 +143,10 @@ const DEFERRED_STATES* = ["closed", "half-closed"]
 
 func workbookFrame*(name: string): Option[Frame] =
   ## Read workbook state name as hand-to-hand frame, where it is one.
+  ##   Reading is by hand, and not through `describe`, so audit compares workbook with model.
+  ##     Reading through model's own names would let one fault in `describe` move row and
+  ##       audit alike, and audit would then agree with itself.
+  ##     Cost: seven frames kept by hand, as twenty-seven cells are.
   var built = Frame()
   case name
   of "Left to left":
