@@ -2241,7 +2241,7 @@ proc runSuite() {.async.} =
   drawn(model_double, none((int, int, bool)))
   let copies_double = copiesCounted()
   expectThat copies_single > 0, "counter sees copies of one draw: " & $copies_single
-  expectThat copies_double.float <= COPIES_GROWTH_MOST * copies_single.float,
+  expectThat float(copies_double) <= COPIES_GROWTH_MOST * float(copies_single),
       "draw of text twice as long copies at most " & $COPIES_GROWTH_MOST & " times as much: " &
       $copies_single & " and " & $copies_double
   await settled()
@@ -2260,7 +2260,7 @@ proc runSuite() {.async.} =
   drawn(model_whole, none((int, int, bool)))
   let indexes_whole = indexesCounted()
   expectThat indexes_half > 0, "counter sees index checks of one draw: " & $indexes_half
-  expectThat indexes_whole.float <= INDEXES_GROWTH_MOST * indexes_half.float,
+  expectThat float(indexes_whole) <= INDEXES_GROWTH_MOST * float(indexes_half),
       "draw of text twice as long checks at most " & $INDEXES_GROWTH_MOST &
       " times as many indexes: " & $indexes_half & " and " & $indexes_whole
   await settled()
