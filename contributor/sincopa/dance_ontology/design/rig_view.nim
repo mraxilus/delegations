@@ -71,9 +71,8 @@ func entriesOn(event: Event): cstring {.importjs:
 func styleComputed(name: cstring): cstring {.importjs:
   "getComputedStyle(document.documentElement).getPropertyValue(#).trim()".}
   ## Read colour from page's own custom properties rather than writing it twice.
-proc onSchemeChange(handler: proc ()) {.importjs:
-  "window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', #)".}
-  ## Run `handler` when viewer's system turns dark or light.
+func queryDark(): JsObject {.importjs: "window.matchMedia('(prefers-color-scheme: dark)')@".}
+  ## Read media query that matches while viewer's system is dark.
 proc onThemeSet(handler: proc ()) {.importjs: "new MutationObserver(#).observe(" &
   "document.documentElement, {attributes: true, attributeFilter: ['data-theme']})".}
   ## Run `handler` when page's own `data-theme` is set, which picks scheme over system's.
@@ -452,6 +451,14 @@ proc changeScheme() =
   show()
   drawThumbs()
 
+proc onSchemeChange(handler: proc ()) =
+  ## Run `handler` when viewer's system turns dark or light, through whichever call query offers.
+  ##   Safari before 14 offers `addListener` alone, and browser that offers neither is not heard.
+  ##   Reached by `tests/test_said` through `{.all.}`.
+  let query = queryDark()
+  if has(query, "addEventListener"): discard query.addEventListener(cstring"change", handler)
+  elif has(query, "addListener"): discard query.addListener(handler)
+
 
 proc tick() =
   ## Step to next moment while playing, and redraw.
@@ -551,13 +558,15 @@ proc start() =
     drawThumbs())
   discard window.setInterval(proc () = tick(), TICK)
 
-  # Read colours of scheme shown before first paint, and again at each change of scheme.
+  # Read colours of scheme shown, and draw first, so no failure to listen stops first draw.
   readInks()
-  onSchemeChange(changeScheme)
-  onThemeSet(changeScheme)
   choose(0)
   sizeCanvas()
   drawThumbs()
+
+  # Read colours and draw again at each change of scheme, of page or of system.
+  onThemeSet(changeScheme)
+  onSchemeChange(changeScheme)
 
 
 when isMainModule:
