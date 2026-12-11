@@ -3428,8 +3428,9 @@ reddens a law.
   user time.
 - `tools/build.nim record`, with the shown way of the rig planned alone: 33 min 5 s at
   `b3ae10218`. User time was 100 min 18 s. It ran on four cores of a 2.1 GHz Xeon with Nim 2.4.0,
-  on 2026-12-11, and asked all 534 jobs. It is no pair with 21 min 42 s, since the machine differs
-  and nobody read the load of other work on it. So the saving of the change is unmeasured.
+  on 2026-12-11, and asked all 534 jobs. A second run at `2adb28474`, beside another record on the
+  same machine, took 51 min 44 s and 100 min 15 s of user time. Neither is a pair with 21 min 42 s,
+  since the machine and its load differ. So the saving of the change is unmeasured.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
