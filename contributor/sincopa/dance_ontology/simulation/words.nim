@@ -34,10 +34,13 @@ import ./[body, hold, read, rig, walk]
 
 
 const  #  Name each reading as dance names it, and each side one dancer turns to other.
-  LUT_WORD_BY_BAND* = [Band.Torso: "low", Band.Neck: "high", Band.Crown: "above"]
+  LUT_WORD_BY_BAND*: array[Band, string] =
+    [Band.Torso: "low", Band.Neck: "high", Band.Crown: "above"]
     ## Name height arm is carried at.
-  LUT_WORD_BY_ASPECT* = [Aspect.Fore: "wrap", Aspect.Aft: "lock"]
+    ##   Typed by `Band`, so band without word fails at build.
+  LUT_WORD_BY_ASPECT*: array[Aspect, string] = [Aspect.Fore: "wrap", Aspect.Aft: "lock"]
     ## Name face of its own body held hand is carried to.
+    ##   Typed by `Aspect`, so aspect without word fails at build.
   WORD_OPEN* = "open"  ## Name arm on neither face of its own body.
   WORD_LED* = "led"  ## Name arm carried to its face but not pressing body.
   WORD_ELBOW_FORE* = "elbow forward"  ## Name elbow in front of body, on arm behind back.
