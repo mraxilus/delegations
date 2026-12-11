@@ -149,7 +149,7 @@ var
 proc answered(): Answers =
   ## Give every search's answer as kept (`simulation/answers.json`), read once.
   if not IS_GIVEN_READ:
-    ANSWERS_GIVEN = kept()
+    ANSWERS_GIVEN = readKept()
     IS_GIVEN_READ = true
   ANSWERS_GIVEN
 

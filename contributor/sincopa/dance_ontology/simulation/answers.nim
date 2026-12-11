@@ -192,7 +192,7 @@ proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
 
 #[ Reading ]#
 
-proc kept*(path = KEPT): Answers =
+proc readKept*(path = KEPT): Answers =
   ## Read answers as kept.
   let node = parseFile(path)
   node.to(Answers)
