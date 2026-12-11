@@ -3765,6 +3765,18 @@ Verified by hand on 2026-12-08. A build with a row of `.otf` stopped and named i
 markup with no `</style>` stopped and named that mark. `bundle` writes the same 356,713 bytes of the
 Explorer as `main` does.
 
+## Bearings of the pages
+
+**A bearing runs clockwise from up, wherever it is drawn (Article IV.2).** `geometry.bearing` reads
+it so, and the angle of each spoke of the Explorer (`spokes.Spoke.angle`) takes the same `Degrees`.
+So no angle of the pages counts from the right of the page instead. The heading of a route
+(`route.headingAt`) is `Radians`, and only the difference of two headings is read (`hidesAt`), so
+where it starts is free.
+
+Verified on 2026-12-11: each of the 26 spokes lands on the same pixel as before, compiled to C and
+to JavaScript. The Reference, the rig viewer and the index of the Explorer build to the same bytes.
+The artifact page differs only in its compiled script.
+
 ## Turns of the simulation
 
 **A count of turns of the simulation is a wind (Articles IV.2 and IV.5).** `Turns` holds each count
