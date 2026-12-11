@@ -76,7 +76,7 @@ func midpoint(pose: Pose): Point =
    (pose.place[Dancer.Lead].y + pose.place[Dancer.Follow].y) / 2)
 
 
-func movedPose*(pose: Pose; middle: Point; spin: Degrees; amount: float): Pose =
+func poseMoved*(pose: Pose; middle: Point; spin: Degrees; amount: float): Pose =
   ## Turn whole pose about `middle`, then pull it `amount` of way home.
 
   func moved(point: Point): Point =
@@ -111,7 +111,7 @@ func canonicalise*(pose: Pose, amount = 1.0, on = Anchor.Pair): Pose =
     of Anchor.Pair: pose.midpoint
     of Anchor.Lead:
       pose.place[Dancer.Lead]
-  movedPose(pose, hub, -amount * wrap180(pose.facing[Dancer.Lead]), amount)
+  poseMoved(pose, hub, -amount * wrap180(pose.facing[Dancer.Lead]), amount)
 
 
 func spinAbout*(pose: Pose, who: Dancer, by: Degrees): Pose =
@@ -141,7 +141,7 @@ func orbit*(pose: Pose, who: Dancer, by: Degrees, is_locked = true): Pose =
 func couple*(pose: Pose, by: Degrees): Pose =
   ## Turn both round each other: pair rotates rigidly about midpoint.
   let middle = pose.midpoint
-  result = movedPose(pose, middle, by, 0.0)
+  result = poseMoved(pose, middle, by, 0.0)
   result.ring = some (middle, distance(pose.place[Dancer.Lead], middle))
 
 
@@ -167,17 +167,17 @@ func ease*(t: float): float =
 
 
 const  #  Set pace of stages of move: re-framing, return, and beat on landing.
-  RE_FRAME_PACE* = 0.4  ## Set clock second stage gets beside first.
+  PACE_RE_FRAME* = 0.4  ## Set clock second stage gets beside first.
     ##   Turn is subject and re-framing is picture catching
     ##     up with it, so re-framing runs at well under half pace --
     ##     quick enough to read as settle rather than as second move.
-  RESET_PACE* = 0.7  ## Set clock coming back gets beside going out.
+  PACE_RESET* = 0.7  ## Set clock coming back gets beside going out.
     ##   Going out is what figure is of and coming back only undoes it, so
     ##     return runs quicker -- enough to read as reset rather than as
     ##     second turn, and not so quick that eye cannot follow it.
     ##   Judged by eye, not measured: it is smallest step that reads at
     ##     glance, and is meant to be tuned that way.
-  ARRIVAL_HOLD* = 0.25  ## Hold beat on turn's landing before it follows.
+  HOLD_ARRIVAL* = 0.25  ## Hold beat on turn's landing before it follows.
     ##   Without it two stages run together as one long motion; with it
     ##     turn is seen to finish, and what happens next is plainly
     ##     frame and not dance.
@@ -199,13 +199,13 @@ func cycle*(move: MoveApply, samples = 14): Walk =
   ##   Stages are ranked exactly as `turnWalk` ranks them, and for same
   ##     reasons (rule 26): move is what figure is of, coming home is
   ##     picture catching up with it, and second leg only undoes first,
-  ##     so whole of it runs at `RESET_PACE`.
+  ##     so whole of it runs at `PACE_RESET`.
   ##   Cycle drawn on one flat clock would read as four moves of equal weight.
   for sign in [1.0, -1.0]:
     let
       is_first = result.poses.len == 0
       base = if is_first: rest() else: result.poses[^1]
-      pace = if is_first: 1.0 else: RESET_PACE
+      pace = if is_first: 1.0 else: PACE_RESET
     for i in 0..samples:
       result.poses.add move(base, sign * ease(i / samples))
       # Clock starts at first pose of all; first pose of second leg stands
@@ -214,7 +214,7 @@ func cycle*(move: MoveApply, samples = 14): Walk =
       result.times.add (
         if i > 0: pace / float(samples)
         elif is_first: 0.0
-        else: ARRIVAL_HOLD)
+        else: HOLD_ARRIVAL)
     let landed = result.poses[^1]
     for i in 0..samples:
       # Nothing travels in second stage, so ring goes out with it.
@@ -222,8 +222,8 @@ func cycle*(move: MoveApply, samples = 14): Walk =
       home.ring = none(Ring)
       result.poses.add home
       result.times.add (
-        if i == 0: ARRIVAL_HOLD * pace
-        else: pace * RE_FRAME_PACE / float(samples))
+        if i == 0: HOLD_ARRIVAL * pace
+        else: pace * PACE_RE_FRAME / float(samples))
   result.times = timed(result.times)
 
 
@@ -309,19 +309,19 @@ func turnWalk*(
       return
     # Beat on landing first: same pose twice, which is one still.
     result.poses.add result.poses[^1]
-    result.times.add ARRIVAL_HOLD
+    result.times.add HOLD_ARRIVAL
     for i in 1..samples:
       var home = canonicalise(landed, ease(i / samples), on)
       home.ring = none(Ring)
       result.poses.add home
-      result.times.add RE_FRAME_PACE / float(samples)
+      result.times.add PACE_RE_FRAME / float(samples)
 
   # Two legs meet on one pose, so every join is beat like landing between
-  # stages.  Coming back runs at `RESET_PACE` throughout: emphasis rule 26
+  # stages.  Coming back runs at `PACE_RESET` throughout: emphasis rule 26
   # takes off re-framing comes off whole return for same reason, since
   # return is not what figure is of either.
   var standing = base
-  for (by, pace, is_return) in [(angle, 1.0, false), (-angle, RESET_PACE, true)]:
+  for (by, pace, is_return) in [(angle, 1.0, false), (-angle, PACE_RESET, true)]:
     if is_return and not has_return:
       break
     for step in 1..steps:
@@ -330,7 +330,7 @@ func turnWalk*(
         result.poses.add pose
         result.times.add (
           if result.poses.len == 1: 0.0
-          elif i == 0: ARRIVAL_HOLD
+          elif i == 0: HOLD_ARRIVAL
           else: one.times[i] * pace)
       standing = result.poses[^1]
   result.times = timed(result.times)

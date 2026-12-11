@@ -155,7 +155,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##   and `engine` clones there.
   DIRECTORY_DEPENDENCIES = "dependencies"
     ## Name directory source clones land in. Never committed, as Atlas checkouts are not.
-  ENGINE_LIBRARY = BINARIES / "libbox3d.a"
+  LIBRARY_ENGINE = BINARIES / "libbox3d.a"
     ## Locate engine archived into one library, which `simulation/engine.nim` links.
   PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
   PATH_HARNESS = "tools" / "drive" / "main.ts"  ## Locate harness source, where its finding points.
@@ -290,8 +290,8 @@ proc engine() =
         "Clone of `" & clone.name & "` stands at `" & got & "`, not pinned `" & clone.commit &
             "`.",
       )
-  if fileExists(ENGINE_LIBRARY):
-    echo "Engine already archived: ", ENGINE_LIBRARY
+  if fileExists(LIBRARY_ENGINE):
+    echo "Engine already archived: ", LIBRARY_ENGINE
     return
   createDir(BINARIES)
   let src = DIRECTORY_DEPENDENCIES / "box3d" / "src"
@@ -306,10 +306,10 @@ proc engine() =
     objects.add object_file
   if objects.len == 0:
     raise newException(OSError, "Engine's source holds no `.c` file; got `" & src & "`.")
-  run("ar", @["rcs", ENGINE_LIBRARY] & objects)
+  run("ar", @["rcs", LIBRARY_ENGINE] & objects)
   for object_file in objects:
     removeFile(object_file)
-  echo "Engine archived: ", ENGINE_LIBRARY, ", from ", objects.len, " files."
+  echo "Engine archived: ", LIBRARY_ENGINE, ", from ", objects.len, " files."
 
 
 proc pagesBuilt(): seq[string] =

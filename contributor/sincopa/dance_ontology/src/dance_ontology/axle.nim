@@ -32,12 +32,12 @@ const  #  Lay out axle: its height, frame states along it, and rise of names and
   HEIGHT_AXLE* = 360  ## Set height axle drawing asks its viewBox for.
   WIDTH_NODE = 84  ## Set width frame state is drawn at along axle.
   STEP = 132  ## Set distance along axle between one half turn and next.
-  AXLE_Y = 250  ## Set row frame states are drawn in, under their arcs.
-  NAME_RISE = 14  ## Set distance from top of picture up to its name.
-  ARC_RISE = 100  ## Set how far above axle shortest turn's arc reaches.
+  Y_AXLE = 250  ## Set row frame states are drawn in, under their arcs.
+  RISE_NAME = 14  ## Set distance from top of picture up to its name.
+  RISE_ARC = 100  ## Set how far above axle shortest turn's arc reaches.
 
 
-func axleWidth*: int =
+func widthAxle*: int =
   ## Get how wide axle has to be for frame states that stand on it.
   ##   Constant expression today -- every frame state stands on same axle
   ##     -- and callable so width can start depending on frame state
@@ -50,10 +50,10 @@ func centre*(twist: HalfTurns): (int, int) =
   ##   Placed by twist itself rather than by index, so distance
   ##     between two frame states on drawing is size of turn between
   ##     them.  Half turn is one step wherever it is taken.
-  (axleWidth() div 2 + int(twist) * STEP, AXLE_Y)
+  (widthAxle() div 2 + int(twist) * STEP, Y_AXLE)
 
 
-func placed*(stood: FrameState, twist: HalfTurns): HalfTurns =
+func placed*(stood: StateFrame, twist: HalfTurns): HalfTurns =
   ## Get where twist from this frame stands along axle.
   ##   Twist itself, but for hold that keeps orientation alone (`isKeepingTwist`), which
   ##     stands at orientation it keeps: couple who turn for ever stand at two places.
@@ -64,7 +64,7 @@ func placed*(stood: FrameState, twist: HalfTurns): HalfTurns =
   at.canonical.twist
 
 
-func standing*(stood: FrameState): seq[HalfTurns] =
+func standing*(stood: StateFrame): seq[HalfTurns] =
   ## Get every twist this frame, held at these heights, can stand at, once each.
   ##   Same-name pair above stands six: its far swan is two turns from its cross, past every
   ##     turn workbook offers.
@@ -76,7 +76,7 @@ func standing*(stood: FrameState): seq[HalfTurns] =
 
 #[ Drawing ]#
 
-func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
+func arc(stood: StateFrame, twist: HalfTurns, is_refused: bool): string =
   ## Draw one landing as arc from where couple are to where it puts
   ##   them.
   ##   One arc per place turn lands, not one per turn.  Twelve turns land
@@ -96,7 +96,7 @@ func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
     reach = int(abs(twist - stood.twist))
     # Stacked by how far turn goes, so long arc clears short one rather
     # than crossing it twice.
-    lift = ARC_RISE + reach * 30
+    lift = RISE_ARC + reach * 30
     (control_x, control_y) = ((start_x + end_x) div 2, start_y - lift)
     told = stood.nameTurnKept(twist - stood.twist)
   result = "<g class=\"turn" & (if is_refused: " refused" else: "") & "\">" &
@@ -117,10 +117,10 @@ func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
   result.add "</g>"
 
 
-func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurns)): string =
+func renderAxle*(stood: StateFrame, motion = Motion.Still, taken = none(HalfTurns)): string =
   ## Draw twist axis, frame states on it, and every turn out of one held.
   let
-    width = axleWidth()
+    width = widthAxle()
     is_leaving = motion == Motion.Leaving and taken.isSome
     here = if is_leaving: taken.get else: stood.twist
   result = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " & $width &
@@ -132,8 +132,8 @@ func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurn
   let ends = standing(stood)
   if ends.len > 0:
     result.add "<line class=\"axle-line\" x1=\"" &
-        $centre(ends[0])[0] & "\" y1=\"" & $AXLE_Y & "\" x2=\"" &
-        $centre(ends[^1])[0] & "\" y2=\"" & $AXLE_Y & "\"/>"
+        $centre(ends[0])[0] & "\" y1=\"" & $Y_AXLE & "\" x2=\"" &
+        $centre(ends[^1])[0] & "\" y2=\"" & $Y_AXLE & "\"/>"
 
   # Arcs: one per place turn can land, refused ones included.
   var drawn: seq[HalfTurns] = @[]
@@ -169,7 +169,7 @@ func renderAxle*(stood: FrameState, motion = Motion.Still, taken = none(HalfTurn
     )
     let name = stood.nameTurnKept(twist)
     result.add "<text class=\"node-name\" x=\"" & $centre_x & "\" y=\"" &
-        $(centre_y - heightFrame(WIDTH_NODE) div 2 - NAME_RISE) &
+        $(centre_y - heightFrame(WIDTH_NODE) div 2 - RISE_NAME) &
         "\" text-anchor=\"middle\" style=\"" & FONT_LABEL & "\">" & name & "</text>"
     let arms = landing.nameArm
     if arms.len > 0:

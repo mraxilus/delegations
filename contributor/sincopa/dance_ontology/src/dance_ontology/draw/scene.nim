@@ -78,7 +78,7 @@ func poseFor(is_facing: bool): Pose {.compileTime.} =
 func renderScene(target: Frame; is_facing, is_clockwise: bool): string {.compileTime.} =
   ## Draw one frame: two bodies, their hands, and what joins them.
   ##   No level is said, because `Frame` does not carry one -- levels live
-  ##     in `rotation.FrameState` and nothing hands them here yet.  So every
+  ##     in `rotation.StateFrame` and nothing hands them here yet.  So every
   ##     hand draws hollow, which is what unsaid level looks like, and
   ##     free hand is same outline at half strength.  What is held is
   ##     said by connection running out of it.
@@ -87,14 +87,14 @@ func renderScene(target: Frame; is_facing, is_clockwise: bool): string {.compile
   ##     colour says which side, and both survive any size.
   ##   Where frame says which connection is over, that stands.  Where it
   ##     says nothing and follow is turned, its two connections cross, and
-  ##     which one is over follows which way follow turned -- by `overArm`,
+  ##     which one is over follows which way follow turned -- by `armOver`,
   ##     same rule wound pair is drawn by (rules 27, 29).
   ##     Facing, nothing crosses, so there is nothing for way round to
   ##       decide and none is asked for.
   renderParts(poseFor(is_facing), target.toHolds, has_captions = false,
               over = (if target.over.isSome: some target.over.get.toArm
                       elif is_facing: none(Arm)
-                      else: some overArm(if is_clockwise: 1'turns else: -1'turns))).join("")
+                      else: some armOver(if is_clockwise: 1'turns else: -1'turns))).join("")
 
 
 func buildScenes(): array[FRAMES.len, array[Shown, string]] {.compileTime.} =

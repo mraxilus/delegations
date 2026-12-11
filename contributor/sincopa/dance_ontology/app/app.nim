@@ -57,7 +57,7 @@ type  #  Define session: view shown, drawing, filter, and one step of history.
     to: Frame
 
 
-func startFrame(): Frame =
+func frameStart(): Frame =
   ## Get frame dance begins in: `free`, nothing held.
   ##   Where couple starts, and one frame nothing has to lead up to.
   ##   Reader who opens Dance view without first picking frame in atlas starts there, and
@@ -70,8 +70,8 @@ func startFrame(): Frame =
 #  Hold page's mutable state, which every handler reads and changes.
 #    Browser calls handlers with nothing of their own, so state lives here.
 var
-  ORIGIN = startFrame()
-  CURRENT = startFrame()
+  ORIGIN = frameStart()
+  CURRENT = frameStart()
   VIEW_SHOWN = View.Atlas
   DRAWING_SHOWN = Drawing.Dynamic
   IS_DRAWING_CHOSEN = false  ## Tell whether reader has picked drawing themselves.
@@ -363,7 +363,7 @@ func renderHistory(danced: seq[Step]): string =
     tag("ol", "class=\"history\" reversed", rows))
 
 
-func renderDrawingSwitch(drawing: Drawing): string =
+func renderSwitchDrawing(drawing: Drawing): string =
   ## Show choice between two drawings.
   var tabs = ""
   for candidate in Drawing:
@@ -429,7 +429,7 @@ func renderKey(): string {.compileTime.} =
 const MARKUP_KEY = renderKey()  ## Hold key to frame picture, which depends on no state of session.
 
 
-func renderSpokesView(current: Frame, motion: Motion, taken: Option[Frame]): string =
+func renderViewSpokes(current: Frame, motion: Motion, taken: Option[Frame]): string =
   ## Draw where couple are and every way out, and nothing else.
   tag("div", "class=\"view-spokes\"",
     tag("div", "class=\"scroll\"", renderSpokes(current, motion, taken)) &
@@ -453,7 +453,7 @@ func renderSpokesView(current: Frame, motion: Motion, taken: Option[Frame]): str
     ))
 
 
-func renderMapView(current: Frame, motion: Motion, taken: Option[Frame]): string =
+func renderViewMap(current: Frame, motion: Motion, taken: Option[Frame]): string =
   ## Draw where couple stand in whole ontology.
   tag("div", "class=\"view-map\"",
     tag("div", "class=\"scroll\"", renderMap(some(current), motion, taken)) &
@@ -491,7 +491,7 @@ func renderMapView(current: Frame, motion: Motion, taken: Option[Frame]): string
     ))
 
 
-func renderStageBody(
+func renderBodyStage(
   current: Frame, drawing: Drawing, motion: Motion, taken: Option[Frame]
 ): string =
   ## Show frame couple hold, drawn way dancer has asked for.
@@ -500,13 +500,13 @@ func renderStageBody(
   ##     picture did would name something nobody can see.
   let shown =
     case drawing
-    of Drawing.Dynamic: renderSpokesView(current, motion, taken)
-    of Drawing.Overview: renderMapView(current, motion, taken)
+    of Drawing.Dynamic: renderViewSpokes(current, motion, taken)
+    of Drawing.Overview: renderViewMap(current, motion, taken)
   tag(
     "div",
     "class=\"stage-head\"",
     tag("h3", "", "frame") & tag("h2", "", inked(current.describe)) &
-    renderDrawingSwitch(drawing) & MARKUP_ARMS,
+    renderSwitchDrawing(drawing) & MARKUP_ARMS,
   ) &
     MARKUP_KEY & tag("div", "class=\"views\"", shown)
 
@@ -519,7 +519,7 @@ func renderDance(
     tag(
       "section",
       "class=\"panel wide\" id=\"stage\" tabindex=\"-1\"",
-      renderStageBody(current, drawing, motion, taken),
+      renderBodyStage(current, drawing, motion, taken),
     ) &
     renderMoves(current) & renderElsewhere(current) & renderHistory(danced))
 
@@ -616,7 +616,7 @@ const  #  Draw each move and compound move as glyph of matrix.
     ##   crosses one arm over other.
 
 
-func matrixCell(classes, tone, told, body: string): string {.compileTime.} =
+func cellMatrix(classes, tone, told, body: string): string {.compileTime.} =
   ## Form one matrix cell, inked and named for what it says.
   ##   Ink is carried as property rather than class because thing
   ##     matrix cell varies by is which arm dances it, and that is one value, not
@@ -698,7 +698,7 @@ func renderMatrix(): string {.compileTime.} =
   ##       written, not about two bodies, and Explorer is ontology:
   ##       `tools/audit.nim` prints it, in order, which is how it wants to be
   ##       read.
-  let order = towerOrder()
+  let order = orderTower()
   # Band opens wherever tower steps down row, and gap that marks it
   # has to fall in same place down rows as it does across columns.
   var opens: seq[bool] = @[]
@@ -731,22 +731,22 @@ func renderMatrix(): string {.compileTime.} =
         helper = classify(source, target)
         named = compound(source, target)
       if source == target:
-        row.add matrixCell(
+        row.add cellMatrix(
           "self" & edge,
           QUIET,
           source.describe,
           tag("span", "class=\"tile here\"", ""),
         )
       elif helper.isSome:
-        let move = Move(helper: helper.get, to: target, side: actingSide(source, target))
-        row.add matrixCell(
+        let move = Move(helper: helper.get, to: target, side: sideActing(source, target))
+        row.add cellMatrix(
           "one" & edge,
           colourArm(move.side),
           phrase(source, move),
           tag("span", "class=\"tile one\"", LUT_GLYPH_BY_HELPER[move.helper]),
         )
       elif named.isSome:
-        row.add matrixCell(
+        row.add cellMatrix(
           "two" & edge,
           colourArm(sideCompound(source, target).get),
           phraseCompound(source, target),
@@ -754,7 +754,7 @@ func renderMatrix(): string {.compileTime.} =
         )
       else:
         let far = route(source, target).len
-        row.add matrixCell("away" & edge, FAINT,
+        row.add cellMatrix("away" & edge, FAINT,
           (if far > 0: $far & " moves apart" else: ""),
           (if far > 0: $far else: ""))
     body.add tag("tr", "", row)
@@ -807,7 +807,7 @@ proc paintStage() =
   if stage == nil:
     return
   let held = holding()
-  stage.innerHTML = cstring(renderStageBody(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN))
+  stage.innerHTML = cstring(renderBodyStage(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN))
   standAgain(held)
   centreOnHeld()
 

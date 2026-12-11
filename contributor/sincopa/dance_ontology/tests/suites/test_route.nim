@@ -77,7 +77,7 @@ suite "Internal: Reach breaks":
 
 
   test "a break falls where the lines cross":
-    # Crossing within `SEEN_RUN + WIDTH_LINK / 2` (5.1) of either hand gets no
+    # Crossing within `RUN_SEEN + WIDTH_LINK / 2` (5.1) of either hand gets no
     # break (`gapFor`); every other one is covered.  `BREAK / 2` skips that and more.
     let span = float(POINT_COUNT - 1) * STEP
     for i in 0..<POINT_COUNT:
@@ -87,7 +87,7 @@ suite "Internal: Reach breaks":
       let
         runs = cutGapsAt(LINE_SAMPLED, crossingAt(float(i) * STEP), @[LINE_SAMPLED[i]])
         gap = gapFor(at, span, hidesAt(LINE_SAMPLED, crossingAt(at), LINE_SAMPLED[i]))
-        drawn = runs.mapIt(polylineLength(it)).foldl(a + b, 0.0)
+        drawn = runs.mapIt(lengthPolyline(it)).foldl(a + b, 0.0)
       check runs.len == 2
       # Reach loses exactly its gap, no more and no less.  Bare test that
       # crossing sits in no run passed while gap was cut to whole samples
@@ -172,7 +172,7 @@ suite "Internal: Crossings found":
 const
   SQUARE: seq[Point] = @[(0.0, 0.0), (3.0, 0.0), (3.0, 4.0)]
     ## Hold three corners: three-four-five triangle's two short sides.
-  WALKED = polylineLength(SQUARE)
+  WALKED = lengthPolyline(SQUARE)
     ## Take length in compiler's virtual machine, which is what this suite is for.
     ##   Scene table is built as `const` (`draw/scene.nim`), so length runs there,
     ##     on path ordinary call at run time never touches.  Nim 2.2.8 to 2.2.12
@@ -186,13 +186,13 @@ suite "Internal: Drawn run":
 
 
   test "length of run is same taken at run time":
-    check polylineLength(SQUARE) =~ WALKED
+    check lengthPolyline(SQUARE) =~ WALKED
 
 
   test "run of one point, or none, is no length at all":
-    check polylineLength(@[]) == 0.0
-    check polylineLength(@[(1.0, 2.0)]) == 0.0
-    const nothing = polylineLength(@[])
+    check lengthPolyline(@[]) == 0.0
+    check lengthPolyline(@[(1.0, 2.0)]) == 0.0
+    const nothing = lengthPolyline(@[])
     check nothing == 0.0
 
 
@@ -211,7 +211,7 @@ suite "Internal: Angles of the drawing":
     #   as angle reads 360 times too short.  `degrees` and `turns` cross between them.
     #   Calls that compile stand beside each refusal, so refusal is of type, and not of call.
     check not compiles(polar(0.0, 0.0, 1.0, 0.25'turns)) and compiles(polar(0.0, 0.0, 1.0, 90'deg))
-    check not compiles(overArm(0.5)) and compiles(overArm(0.5'turns))
+    check not compiles(armOver(0.5)) and compiles(armOver(0.5'turns))
     check not compiles(1'turns == 1'turns) and not compiles(1'turns + 1.0)
     check degrees(0.25'turns) =~ 90'deg and turns(90'deg) =~ 0.25'turns
 

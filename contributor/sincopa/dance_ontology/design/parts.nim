@@ -252,7 +252,7 @@ func singleTurnParts*(): Parts =
       for quarter in 0..<QUARTERS_ROUND:
         let to = (quarter + 1) mod QUARTERS_ROUND
         result[&"tr_{description.tag}_{single_index}_{quarter}_{to}"] = sized(
-          animatedPoses(
+          posesAnimated(
             "mv",
             single.holds,
             walks[manner][quarter].poses,
@@ -286,7 +286,7 @@ func singleTurnParts*(): Parts =
       # And whole round in one figure, at pace its own quarters run at:
       # four legs where edge has two, so twice their clock.
       result[&"rd_{description.tag}_{single_index}"] = sized(
-        animatedPoses(
+        posesAnimated(
           "mv",
           single.holds,
           rounds[manner].poses,
@@ -480,7 +480,7 @@ func pairAt*(holds: Holds; wind, phase: Turns): array[Arm, seq[Point]] =
   ## Make two reaches position draws, as drawing makes them.
   let
     put = settled(posedAt(wind, phase), holds, ABOVE_BOTH, default(Modifiers))
-    hands = handPoints(put)
+    hands = pointsHand(put)
   for arm in Arm:
     result[arm] = wound(
       hands[Dancer.Lead][arm],
@@ -488,7 +488,7 @@ func pairAt*(holds: Holds; wind, phase: Turns): array[Arm, seq[Point]] =
       axisPair(put).across,
       windMeasured(put, holds, arm).phi,
       degrees(wind),
-      share = windShare(wind, arm, holds.isSwanFaceToBack),
+      share = shareWind(wind, arm, holds.isSwanFaceToBack),
     )
 
 
@@ -617,7 +617,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
     let description = MANNERS[manner]
     for i in 0 ..< chain.len - 1:
       result[&"{key}w_{description.tag}_{i}"] = sized(
-        animatedPoses(
+        posesAnimated(
           "mv",
           holds,
           walks[manner][i].poses,
@@ -652,7 +652,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
     # And whole chain in one figure, at pace its own edges run at: six legs
     # out and six back where edge has one of each.
     result[&"{key}c_{description.tag}"] = sized(
-      animatedPoses(
+      posesAnimated(
         "mv",
         holds,
         chains[manner].poses,

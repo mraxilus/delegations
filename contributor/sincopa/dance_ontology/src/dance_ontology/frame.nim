@@ -59,12 +59,12 @@ type  #  Define hands of each dancer, frame they hold, and stretches of its name
 
 
 const  #  List what each lead hand can hold, and which arm can lie over, for enumeration to walk.
-  SITE_OPTIONS = [
+  OPTIONS_SITE = [
     none(Site),
     some(Site.LeftHand),
     some(Site.RightHand),
   ]
-  OVER_OPTIONS = [
+  OPTIONS_OVER = [
     none(Side),
     some(Side.Left),
     some(Side.Right),
@@ -74,21 +74,21 @@ const  #  List what each lead hand can hold, and which arm can lie over, for enu
 
 #[ Partner Geometry ]#
 
-func parallelSite*(side: Side): Site =
+func siteParallel*(side: Side): Site =
   ## Get follow hand this lead hand reaches without crossing midline.
   case side
   of Side.Left: Site.RightHand
   of Side.Right: Site.LeftHand
 
 
-func crossedSite*(side: Side): Site =
+func siteCrossed*(side: Side): Site =
   ## Get follow hand this lead hand reaches only by crossing midline.
   case side
   of Side.Left: Site.LeftHand
   of Side.Right: Site.RightHand
 
 
-func isCrossed*(side: Side, site: Site): bool = site == crossedSite(side)
+func isCrossed*(side: Side, site: Site): bool = site == siteCrossed(side)
   ## Test whether connection crosses midline between bodies.
 
 
@@ -101,8 +101,8 @@ func other*(side: Side): Side =
 
 func isOverlapping*(frame: Frame): bool =
   ## Test whether both forearms cross midline and so lie on top of each other.
-  frame.hold[Side.Left] == some(crossedSite(Side.Left)) and
-      frame.hold[Side.Right] == some(crossedSite(Side.Right))
+  frame.hold[Side.Left] == some(siteCrossed(Side.Left)) and
+      frame.hold[Side.Right] == some(siteCrossed(Side.Right))
 
 
 
@@ -169,9 +169,9 @@ func reflect*(frame: Frame): Frame =
 
 func constructFrames(): seq[Frame] {.compileTime.} =
   ## Enumerate every valid frame, ordered by lead's left hand then right.
-  for left in SITE_OPTIONS:
-    for right in SITE_OPTIONS:
-      for over in OVER_OPTIONS:
+  for left in OPTIONS_SITE:
+    for right in OPTIONS_SITE:
+      for over in OPTIONS_OVER:
         var frame = Frame(over: over)
         frame.hold[Side.Left] = left
         frame.hold[Side.Right] = right
@@ -291,7 +291,7 @@ func spell(frame: Frame, as_brief: bool): string =
   func connection(side: Side, site: Site, joiner: string, as_brief: bool): string =
     ## Name one connection, in words or in letters.
     ##   Takes `as_brief` rather than closing over it: compiler runs `describe` too
-    ##     (`spokes.spokesBounds`), and failed on closure in binary that also runs it.
+    ##     (`spokes.boundsSpokes`), and failed on closure in binary that also runs it.
     if as_brief: nameBrief(side) & joiner & nameBrief(site)
     else: describeConnection(side, site, joiner)
 

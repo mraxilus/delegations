@@ -69,7 +69,7 @@ const  #  Set size of frame picture, and bounds it is drawn in.
 
 #[ Frames ]#
 
-func frameBody(target: Frame, twist: HalfTurns): string =
+func bodyFrame(target: Frame, twist: HalfTurns): string =
   ## Draw contents of frame picture, without frame around them.
   ##   Two things reach drawing, and no more: whether follow faces, and
   ##     which way follow turned if follow does not.  Whole turn puts follow
@@ -92,7 +92,7 @@ func renderFrame*(target: Frame, twist = NO_TURN): string =
   ##   Given twist it draws frame state instead: same frame, seen with
   ##     follow turned as far as that twist has turned them.
   "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"" & VIEW &
-      "\" class=\"frame\" role=\"img\">" & frameBody(target, twist) & "</svg>"
+      "\" class=\"frame\" role=\"img\">" & bodyFrame(target, twist) & "</svg>"
 
 
 func renderFramePlaced*(target: Frame; x, y, width: int; twist = NO_TURN): string =
@@ -102,4 +102,4 @@ func renderFramePlaced*(target: Frame; x, y, width: int; twist = NO_TURN): strin
   ##     is made.
   "<svg x=\"" & $x & "\" y=\"" & $y & "\" width=\"" & $width & "\" height=\"" &
       $heightFrame(width) & "\" viewBox=\"" & VIEW &
-      "\" class=\"frame\">" & frameBody(target, twist) & "</svg>"
+      "\" class=\"frame\">" & bodyFrame(target, twist) & "</svg>"

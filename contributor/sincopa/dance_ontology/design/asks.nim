@@ -15,7 +15,7 @@ import ../simulation/[body, hold]
 import ../src/dance_ontology/[diagram, frame]
 import ../src/dance_ontology/draw/terms
 from ../src/dance_ontology/draw/pose import About
-from ../src/dance_ontology/draw/route import isSwanFaceToBack, overArm, straightArm
+from ../src/dance_ontology/draw/route import isSwanFaceToBack, armOver, straightArm
 from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `-`, `=~`, Turns
 from ../src/dance_ontology/rotation import HALF_TURN, `-`
 import ./parts
@@ -131,7 +131,7 @@ func stillAsks*(): seq[StillAsk] =
     renderFrame(target, HALF_TURN) == renderFrame(target, -HALF_TURN)
 
   #   Frame that names one connection over turns whichever way puts that one over, as
-  #     chain names its positions (`route.overArm`): left over at positive wind.  So it
+  #     chain names its positions (`route.armOver`): left over at positive wind.  So it
   #     fixes way about, though it draws same picture either way: drawing puts frame's own
   #     connection over whichever way couple turned.  Asked either way, A11 stood A09's
   #     crossing, left over right.
@@ -140,11 +140,11 @@ func stillAsks*(): seq[StillAsk] =
     if target.over.isSome and target.over.get == Side.Right: -1.0 else: 1.0
 
   #   Wound frame of two connections lays one over at first crossing, as chain does, by its
-  #     wind (`route.overArm`): frame that names its own winds whichever way puts it over.
+  #     wind (`route.armOver`): frame that names its own winds whichever way puts it over.
   func laidOver(target: Frame, wind: Turns): Option[body.Arm] =
     ## Say which of lead's arms card lays over, or none where it names none.
     if wind =~ 0'turns or target.toHolds.toLinks.len < 2: none(body.Arm)
-    else: some(overArm(wind).toArm)
+    else: some(armOver(wind).toArm)
 
   for i, target in FRAMES:
     for twist in [0, 1]:
@@ -189,7 +189,7 @@ func stillAsks*(): seq[StillAsk] =
           over: none(body.Arm),
         )
   # `C` and `D`: two chains, seven positions each, half turn apart.  Each wound position names
-  # lead's arm on top at first crossing by its wind (`route.overArm`).  Swan, each end of
+  # lead's arm on top at first crossing by its wind (`route.armOver`).  Swan, each end of
   # chain, names arm it draws straight too, as its facing sets it (`route.straightArm`).
   for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:
     for i, wind in STEPS:
@@ -200,7 +200,7 @@ func stillAsks*(): seq[StillAsk] =
         rest: facingRest(arms),
         who: Body.Two,
         head: Body.Two,
-        over: (if wind =~ 0'turns: none(body.Arm) else: some(overArm(wind).toArm)),
+        over: (if wind =~ 0'turns: none(body.Arm) else: some(armOver(wind).toArm)),
         straight: (if i in [STEPS.low, STEPS.high]:
                      some(straightArm(wind, isSwanFaceToBack(arms)).toArm)
                    else: none(body.Arm)),

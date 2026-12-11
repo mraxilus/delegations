@@ -94,7 +94,7 @@ suite "Internal: The picture":
 
 
   test "turned back to front, the follow's hands change sides":
-    # Picture's half of `crossedSite`.  At half turn hand that was
+    # Picture's half of `siteCrossed`.  At half turn hand that was
     # across couple's midline is near one, and drawing that left
     # follow's hands where they were would contradict one place
     # hand-to-hand model reads rotation.  Follow's whole body turns now,

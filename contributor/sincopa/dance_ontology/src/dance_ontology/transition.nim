@@ -142,7 +142,7 @@ func compound*(a, b: Frame): Option[Compound] =
   none(Compound)
 
 
-func actingSide*(a, b: Frame): Side =
+func sideActing*(a, b: Frame): Side =
   ## Get lead hand that carries change of frame.
   ##   Frames alone decide it, so caller passes no move.
   if a.hold[Side.Left] != b.hold[Side.Left]: Side.Left else: Side.Right
@@ -168,7 +168,7 @@ func moves*(source: Frame): seq[Move] =
     let helper = classify(source, destination)
     if helper.isNone:
       continue
-    result.add Move(helper: helper.get, side: actingSide(source, destination), to: destination)
+    result.add Move(helper: helper.get, side: sideActing(source, destination), to: destination)
   result.sort(compare)
 
 

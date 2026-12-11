@@ -51,7 +51,7 @@ func twoTone*(runs: seq[Run]; midpoint: Point; lead_side, follow_side: Arm):
   ##     instead of leaving it to two marks that go too small to read; and
   ##     shade still says which end is whose when both hands share one hue.
   let (near, far) = splitAt(runs, midpoint)
-  @[reachMarkup(near, DEEP[lead_side]), reachMarkup(far, INK[follow_side])]
+  @[markupReach(near, DEEP[lead_side]), markupReach(far, INK[follow_side])]
 
 
 func ghosts*(holds: Holds, levels: Levels, modifiers: Modifiers):
@@ -79,9 +79,9 @@ func settled*(pose: Pose, holds: Holds, levels: Levels, modifiers: Modifiers): P
   for arm in Arm:
     if holds[arm].isNone:
       continue
-    wind[Dancer.Lead][arm] = settledWind(arm, levels[arm], modifiers[arm])
+    wind[Dancer.Lead][arm] = windSettled(arm, levels[arm], modifiers[arm])
     let own = holds[arm].get
-    wind[Dancer.Follow][own] = settledWind(own, levels[arm], modifiers[arm])
+    wind[Dancer.Follow][own] = windSettled(own, levels[arm], modifiers[arm])
   result = pose
   result.wind = wind
 
@@ -125,10 +125,10 @@ func isDanceable*(
   ##     and this is what says so.
   ##   High lock is one exception (rule 41): no arc is asked of it.
   let put = settled(pose, holds, levels, modifiers)
-  isDanceableSettled(put, handPoints(put), holds, levels, modifiers)
+  isDanceableSettled(put, pointsHand(put), holds, levels, modifiers)
 
 
-func clearingMarks*(put: Pose; a, b: Point): seq[Mark] =
+func marksClearing*(put: Pose; a, b: Point): seq[Mark] =
   ## List what settled reach between these two hands has to keep out of
   ##   (rule 22).
   ##   Every hand mark but two it joins -- line through one says that
@@ -140,19 +140,19 @@ func clearingMarks*(put: Pose; a, b: Point): seq[Mark] =
   ##     thin V, so it is string of small discs walked along its own two
   ##     legs -- single disc over whole of it would cover middle
   ##     of body and push every reach outside it.
-  let hands = handPoints(put)
+  let hands = pointsHand(put)
   for who in Dancer:
-    let drawn = chevronPoints(put.place[who], put.facing[who])
+    let drawn = pointsChevron(put.place[who], put.facing[who])
     for leg in 0..1:
-      for step in 0..CHEVRON_STEPS:
-        let part = float(step) / float(CHEVRON_STEPS)
+      for step in 0..STEPS_CHEVRON:
+        let part = float(step) / float(STEPS_CHEVRON)
         result.add ((drawn[leg].x + (drawn[leg+1].x - drawn[leg].x) * part,
                      drawn[leg].y + (drawn[leg+1].y - drawn[leg].y) * part),
-                    CHEVRON_CLEAR)
+                    CLEAR_CHEVRON)
     for side in Arm:
       let hand_centre = hands[who][side]
       if not isNought(min(distance(hand_centre, a), distance(hand_centre, b)), RADIUS_BODY):
-        result.add (hand_centre, (if who == Dancer.Lead: LEAD_CLEAR else: FOLLOW_CLEAR))
+        result.add (hand_centre, (if who == Dancer.Lead: CLEAR_LEAD else: CLEAR_FOLLOW))
 
 
 func axisPair*(put: Pose): tuple[along, across: Point, bearing: Degrees] =
@@ -178,7 +178,7 @@ func windMeasured*(put: Pose, holds: Holds, arm: Arm): tuple[phi, spread: Degree
   ##     Measuring reads both answers from pose alone, so neither rule needs code here.
   let
     axis = axisPair(put)
-    hands = handPoints(put)
+    hands = pointsHand(put)
     a = hands[Dancer.Lead][arm]
     b = hands[Dancer.Follow][holds[arm].get]
     phi_a = bearing(a.x - put.place[Dancer.Lead].x, a.y - put.place[Dancer.Lead].y) - axis.bearing
@@ -187,12 +187,12 @@ func windMeasured*(put: Pose, holds: Holds, arm: Arm): tuple[phi, spread: Degree
   (phi_a, wrap180(phi_b - phi_a))
 
 
-func diveGap*(under, over: seq[Point]; meeting: Point): tuple[opens, shuts: float] =
+func gapDive*(under, over: seq[Point]; meeting: Point): tuple[opens, shuts: float] =
   ## Say where moving reach's break for this crossing opens and shuts,
   ##   measured along whole reach.
   ##   Same gap still reach is cut by, through same two funcs, so moving
   ##     figure breaks where its still breaks and at same width.
-  gapFor(alongAt(under, meeting), polylineLength(under), hidesAt(under, over, meeting))
+  gapFor(alongAt(under, meeting), lengthPolyline(under), hidesAt(under, over, meeting))
 
 
 func diver(index: int, on_top: Arm): Arm =
@@ -210,7 +210,7 @@ func divesPair*(one, other: seq[Point]; turns: Turns): array[Arm, seq[Point]] =
   ##   each one (`diver`).
   ##   Drawing and checks both ask here, so neither can hold its own idea
   ##     of which arm goes under where.
-  let on_top = overArm(turns)
+  let on_top = armOver(turns)
   for i, meeting in crossings(one, other):
     result[diver(i, on_top)].add meeting
 
@@ -237,7 +237,7 @@ func renderParts*(
   # this refuses rather than drawing something rules say does not exist.
   let
     put = settled(pose, holds, levels, modifiers)
-    hands = handPoints(put)
+    hands = pointsHand(put)
     (lead_body, follow_body) = put.toBodies
   doAssert isDanceableSettled(put, hands, holds, levels, modifiers),
     &"Undanceable state asked for; got `{holds}` at `{levels}`, `{modifiers}`."
@@ -251,7 +251,7 @@ func renderParts*(
   # how far hand was taken -- ghost of place it left says it instead, and
   # hand still at home has no ghost to confuse it with.
   for (who, arm) in ghosts(holds, levels, modifiers):
-    let home = handPoint(put.place[who], put.facing[who], arm)
+    let home = pointHand(put.place[who], put.facing[who], arm)
     bits.add hand(home.x, home.y, who == Dancer.Lead, arm, is_held = false, free = Free.Grey)
   # Wound pair crosses: once by half turn, twice by whole one, with
   # cross or diamond that makes (rules 27, 28).
@@ -259,7 +259,7 @@ func renderParts*(
       not (twist[Arm.Left] =~ 0'turns)
   # And wound pair says which way it wound by which arm it keeps on top,
   # so wind names over-arm rather than caller saying it twice.
-  let on_top = if not is_winding: over else: some(overArm(twist[Arm.Left]))
+  let on_top = if not is_winding: over else: some(armOver(twist[Arm.Left]))
   var routes: array[Arm, seq[Point]]
   for arm in Arm:
     if holds[arm].isNone:
@@ -282,12 +282,12 @@ func renderParts*(
             axisPair(put).across,
             windMeasured(put, holds, arm).phi,
             degrees(twist[arm]),
-            share = windShare(twist[arm], arm, holds.isSwanFaceToBack),
+            share = shareWind(twist[arm], arm, holds.isSwanFaceToBack),
           )
         elif should_clear_marks:
-          clearedReach(ends.a, ends.b, clearingMarks(put, ends.a, ends.b))
+          reachCleared(ends.a, ends.b, marksClearing(put, ends.a, ends.b))
         else:
-          straightReach(ends.a, ends.b)
+          reachStraight(ends.a, ends.b)
     else:
       # What hold says, if it says anything; short way if not.
       routes[arm] = routed(ends, wayFor(ends, levels[arm], modifiers[arm])).get.points
@@ -513,9 +513,9 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
     #     half that starts further along is second, and its seam is its
     #     start.
     if shuts > opens:
-      if starts > 0 and opens < SEEN_RUN:
+      if starts > 0 and opens < RUN_SEEN:
         opens = 0.0
-      if starts <= 0 and runs[^1] - shuts < SEEN_RUN:
+      if starts <= 0 and runs[^1] - shuts < RUN_SEEN:
         # Past end rather than to it: pattern is measured along polyline
         # and spent along smoothed curve drawn through it, which is
         # slightly longer, so gap stopping at polyline's end leaves
@@ -527,7 +527,7 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
   # which draws as dot for same reason.  One break covers both.
   var joined: seq[tuple[opens, shuts: float]]
   for gap in breaks:
-    if joined.len > 0 and gap.opens - joined[^1].shuts < SEEN_RUN:
+    if joined.len > 0 and gap.opens - joined[^1].shuts < RUN_SEEN:
       joined[^1].shuts = max(joined[^1].shuts, gap.shuts)
     else:
       joined.add gap
@@ -566,7 +566,7 @@ func facings*(poses: seq[Pose], who: Dancer): seq[Degrees] =
   continuous(poses.mapIt(it.facing[who]))
 
 
-func animatedPoses*(
+func posesAnimated*(
   classes: string,
   holds: Holds,
   walk: seq[Pose],
@@ -596,7 +596,7 @@ func animatedPoses*(
     poses = walk.mapIt(settled(it, holds, levels, modifiers))
     bounds = if half.isSome: half.get
           else: poses.mapIt(extent(it, has_captions = false)).max
-    hands = poses.mapIt(handPoints(it))
+    hands = poses.mapIt(pointsHand(it))
 
   var bits: seq[string]
   # Ring is drawn only where one is happening.  Move nobody orbits in
@@ -688,22 +688,22 @@ func animatedPoses*(
             axisPair(poses[i]).across,
             measured[i].phi,
             winds[arm][i],
-            share = windShare(turns(winds[arm][i]), arm, holds.isSwanFaceToBack),
+            share = shareWind(turns(winds[arm][i]), arm, holds.isSwanFaceToBack),
           )
       else:
-        routes[arm] = frames.mapIt(straightReach(it.a, it.b))
+        routes[arm] = frames.mapIt(reachStraight(it.a, it.b))
     else:
       # Hold that says which way round says it for every frame at once:
       # slot is fixed relative to its facing, so direction is too.
       # Where it says nothing, one way is picked for whole move instead.
       let
         said = wayFor(frames[0], levels[arm], modifiers[arm])
-        way = if said.isSome: said.get else: oneWayRound(frames)
+        way = if said.isSome: said.get else: wayRoundMove(frames)
       routes[arm] = frames.mapIt(routed(it, some(way)).get.points)
 
   # Where pair crosses, one of them dives, and it is same one
   # still figure breaks: crossings in order along reach, diving
-  # arm alternating from first, and first named by `overArm` -- same
+  # arm alternating from first, and first named by `armOver` -- same
   # answer still figure alternates from (rule 29).  Moving reach cannot be
   # cut into runs -- number of them would change from frame to frame and
   # path that changes shape
@@ -721,10 +721,10 @@ func animatedPoses*(
                     else: 0'deg
         # In turns, since every other reader of wind counts them; `winds`
         # counts degrees.
-        on_top = overArm(turns(turned_by))
+        on_top = armOver(turns(turned_by))
       for k, meeting in crossings(routes[Arm.Left][i], routes[Arm.Right][i]):
         let under = diver(k, on_top)
-        mine[under].add diveGap(routes[under][i], routes[other(under)][i], meeting)
+        mine[under].add gapDive(routes[under][i], routes[other(under)][i], meeting)
       for arm in Arm:
         dives[arm].add mine[arm]
 
@@ -743,7 +743,7 @@ func animatedPoses*(
         let part = points[lower..upper]
         paths.add smoothed(part)
         if dives[arm].len == poses.len:
-          let dashed = dashedAt(part, dives[arm][i], starts = polylineLength(points[0..lower]))
+          let dashed = dashedAt(part, dives[arm][i], starts = lengthPolyline(points[0..lower]))
           dashes.add dashed.pattern
           offsets.add dashed.offset
       bits.add paired(
@@ -812,4 +812,4 @@ func animated*(
 ): string =
   ## Draw same picture, moving: stage one travels, stage two comes home.
   let walk = cycle(move, samples)
-  animatedPoses(classes, holds, walk.poses, half, levels, modifiers, duration, times = walk.times)
+  posesAnimated(classes, holds, walk.poses, half, levels, modifiers, duration, times = walk.times)

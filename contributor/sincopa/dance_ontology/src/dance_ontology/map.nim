@@ -7,7 +7,7 @@
 ##     step down releases one and is `drop`.  So edge needs to say only
 ##     which arm acts, and row it moves between says rest.
 ##     Cost of rows by count: where frame sits is fixed by what it holds,
-##       so only order within row (`NODE_ORDER`) is free to keep lines
+##       so only order within row (`ORDER_NODE`) is free to keep lines
 ##       from crossing.  Accepted -- rows say collect or drop for every
 ##       edge at once.
 ##   `free` is at bottom and two-handed frames are at top,
@@ -24,7 +24,7 @@
 ##     frames that no single move joins: they are shape of graph
 ##     rather than edge of it.
 ##     Cost of drawing compound moves: curves hang below their rows, and
-##       drawing carries height they need (`ARC_DIP`, `HEIGHT_MAP`).
+##       drawing carries height they need (`DIP_ARC`, `HEIGHT_MAP`).
 ##       Accepted -- map missing them would be missing graph's shape.
 
 {.experimental: "strictFuncs".}
@@ -49,21 +49,21 @@ const  #  Lay out map: its size, rows, nodes, and plates that names sit on.
     ##   Unmeasured: no run, method or date is recorded for it.
     ##   Compound moves hang below their own row, and row that has none of them is bottom one.
   MARGIN = 44
-  ROW_Y = [510, 265, 70]
+  LUT_Y_BY_ROW = [510, 265, 70]
     ## Place row for each number of connections frame can carry.
     ##   Descending, because tower is built upwards: hold nothing and
     ##     you are at bottom, hold both hands and you are at top.
   WIDTH_NODE* = 74  ## Set width frame's picture is drawn at on map.
-  NAME_RISE = 12  ## Set distance from top of picture up to its name.
+  RISE_NAME = 12  ## Set distance from top of picture up to its name.
   WIDTH_CHARACTER* = 6  ## Set width one character of name takes, at size names are set in.
   PADDING_PLATE = 14  ## Leave room plate of stacked label gives its widest line, both sides.
   PADDING_NAME* = 10  ## Leave room plate of one name gives it, both sides.
   MARGIN_PLATE = (across: 8, down: 6)  ## Leave room node's plate gives its picture, each side.
   RADIUS_PLATE = 8  ## Round corners of node's plate, and of ring that marks frame held.
-  ARC_DIP = 100  ## Set how far curve of compound move hangs below row it joins.
+  DIP_ARC = 100  ## Set how far curve of compound move hangs below row it joins.
 
 
-const NODE_ORDER* = ["--.", "-r.", "l-.", "-l.", "r-.", "lrL", "lrR", "rl."]
+const ORDER_NODE* = ["--.", "-r.", "l-.", "-l.", "r-.", "lrL", "lrR", "rl."]
   ## Order frames along their rows, left to right.
   ##   Drawing decision rather than fact about dancing: order is
   ##     one that leaves fewest lines crossing.
@@ -92,10 +92,10 @@ func rowFrame(target: Frame): int = target.countHolds
   ## Get row that frame is drawn in.
 
 
-func constructTowerOrder(): seq[Frame] {.compileTime.} =
+func constructOrderTower(): seq[Frame] {.compileTime.} =
   ## Construct every frame in order tower stacks them, top row first.
-  for row in countdown(ROW_Y.high, 0):
-    for key in NODE_ORDER:
+  for row in countdown(LUT_Y_BY_ROW.high, 0):
+    for key in ORDER_NODE:
       let candidate = fromKey(key)
       if candidate.isSome and rowFrame(candidate.get) == row:
         result.add candidate.get
@@ -103,7 +103,7 @@ func constructTowerOrder(): seq[Frame] {.compileTime.} =
 
 func place(target: Frame): int {.compileTime.} =
   ## Get position of frame along its row, counting from left.
-  for key in NODE_ORDER:
+  for key in ORDER_NODE:
     let candidate = fromKey(key)
     if candidate.isNone or candidate.get == target:
       break
@@ -111,9 +111,9 @@ func place(target: Frame): int {.compileTime.} =
       inc result
 
 
-func rowSize(row: int): int {.compileTime.} =
+func sizeRow(row: int): int {.compileTime.} =
   ## Count frames drawn in one row.
-  for key in NODE_ORDER:
+  for key in ORDER_NODE:
     let candidate = fromKey(key)
     if candidate.isSome and rowFrame(candidate.get) == row:
       inc result
@@ -124,20 +124,20 @@ func constructCentres(): array[FRAMES.len, (int, int)] {.compileTime.} =
   for index, target in FRAMES:
     let
       span = WIDTH_MAP - 2 * MARGIN
-      size = rowSize(rowFrame(target))
+      size = sizeRow(rowFrame(target))
       step = span div size
-    result[index] = (MARGIN + step * place(target) + step div 2, ROW_Y[rowFrame(target)])
+    result[index] = (MARGIN + step * place(target) + step div 2, LUT_Y_BY_ROW[rowFrame(target)])
 
 
-const  #  Lay map out once, at compile time, since `NODE_ORDER` is known there.
-  ORDER_TOWER = constructTowerOrder()
+const  #  Lay map out once, at compile time, since `ORDER_NODE` is known there.
+  ORDER_TOWER = constructOrderTower()
   LUT_CENTRE_BY_FRAME = constructCentres()
 
 
-func towerOrder*(): seq[Frame] = ORDER_TOWER
+func orderTower*(): seq[Frame] = ORDER_TOWER
   ## Get every frame in order tower stacks them, top row first.
   ##   Here rather than where it is read, because where frame goes is what
-  ##     this module already decides, for `NODE_ORDER` and `rowFrame` alike.
+  ##     this module already decides, for `ORDER_NODE` and `rowFrame` alike.
   ##   Anything else that puts frames in order -- matrix orders both
   ##     its axes down tower, so that reading it and reading map are
   ##     same reading -- takes order from here and cannot drift from
@@ -223,7 +223,7 @@ func widest*(lines: seq[string]): int =
     result = max(result, line.len)
 
 
-func plateSpan*(lines: seq[string]): (int, int) =
+func spanPlate*(lines: seq[string]): (int, int) =
   ## Get width and height of plate stacked label sits on.
   ##   One encoding of plate rule, which this module and `spokes` both read, as they read
   ##     one shared palette for inks.
@@ -236,7 +236,7 @@ func stack*(x, y: int; lines: seq[string]; style, plate_class: string): string =
   ##     across drawing: three short words are third of width of
   ##     one long phrase.
   let
-    (width, height) = plateSpan(lines)
+    (width, height) = spanPlate(lines)
     top = y - height div 2
   result = "<rect class=\"" & plate_class & "\" x=\"" & $(x - width div 2) &
       "\" y=\"" & $top & "\" width=\"" & $width & "\" height=\"" & $height &
@@ -262,13 +262,13 @@ func isOverlapping*(a, b: Bounds): bool =
   a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height
 
 
-func labelBounds(x, y: int; lines: seq[string]): Bounds =
+func boundsLabel(x, y: int; lines: seq[string]): Bounds =
   ## Get room name takes up, centred on point.
-  let (width, height) = plateSpan(lines)
+  let (width, height) = spanPlate(lines)
   (x - width div 2, y - height div 2, width, height)
 
 
-func nameBounds*(target: Frame; centre_x, centre_y, width: int): Bounds =
+func boundsName*(target: Frame; centre_x, centre_y, width: int): Bounds =
   ## Get room frame's name takes up, above frame it names.
   ##   One answer, used both to draw plate that keeps lines off
   ##     words and to keep other names away from them, so two cannot
@@ -276,10 +276,10 @@ func nameBounds*(target: Frame; centre_x, centre_y, width: int): Bounds =
   let
     height = heightFrame(width)
     named = spanText(target.describe) + PADDING_NAME
-  (centre_x - named div 2, centre_y - height div 2 - NAME_RISE - 11, named, 15)
+  (centre_x - named div 2, centre_y - height div 2 - RISE_NAME - 11, named, 15)
 
 
-func frameBounds*(): seq[Bounds] =
+func boundsFrame*(): seq[Bounds] =
   ## Get room every frame on map takes up: its picture, and its name.
   ##   Two bounds rather than one around both, because frame's name is
   ##     often much wider than frame and sits only above it.  Bounds
@@ -289,13 +289,13 @@ func frameBounds*(): seq[Bounds] =
   for target in FRAMES:
     let (centre_x, centre_y) = centreFrame(target)
     result.add plateNode(centre_x, centre_y, WIDTH_NODE)
-    result.add nameBounds(target, centre_x, centre_y, WIDTH_NODE)
+    result.add boundsName(target, centre_x, centre_y, WIDTH_NODE)
 
 
 const  #  List places name may try along and beside its line, and air it keeps.
-  LABEL_ALONGS = [62, 44, 76, 34, 86, 26, 53, 69, 39, 81, 30, 90]
+  ALONGS_LABEL = [62, 44, 76, 34, 86, 26, 53, 69, 39, 81, 30, 90]
     ## List places along line where name will sit, in hundredths, in order of preference.
-  LABEL_ASIDES = [0, -26, 26, -48, 48, -72, 72, -96, 96]
+  ASIDES_LABEL = [0, -26, 26, -48, 48, -72, 72, -96, 96]
     ## List distances name may be nudged off its line, if nowhere on it is clear.
     ##   Naming every line rather than only ones underfoot means ten names in drawing, and
     ##     at one fixed place along they land on top of each other where lines converge.
@@ -303,7 +303,7 @@ const  #  List places name may try along and beside its line, and air it keeps.
     ##     drawn, so drawing spreads them out itself rather than being
     ##     hand-placed and going stale next time frame or word
     ##     changes.
-  LABEL_AIR = 5  ## Leave daylight between line's cut end and bounds of name that cut it.
+  AIR_LABEL = 5  ## Leave daylight between line's cut end and bounds of name that cut it.
 
 
 func gapAt(start_x, start_y, end_x, end_y: int; bounds: Bounds): Option[(int, int)] =
@@ -342,8 +342,8 @@ func gapAt(start_x, start_y, end_x, end_y: int; bounds: Bounds): Option[(int, in
   if upper <= lower:
     return none((int, int))  # name is not on this line at all
   let
-    opens = max(lower * length - float(LABEL_AIR), 1.0)
-    shuts = min(upper * length + float(LABEL_AIR), length)
+    opens = max(lower * length - float(AIR_LABEL), 1.0)
+    shuts = min(upper * length + float(AIR_LABEL), length)
   if shuts <= opens or int(shuts - opens) <= 0:
     return none((int, int))
   some((int(opens), int(shuts - opens)))
@@ -360,11 +360,11 @@ func isClear(bounds: Bounds, used: seq[Bounds]): bool =
 func placeBelow(x, y: int; lines: seq[string]; used: var seq[Bounds]): (int, int) =
   ## Get where curve's name can sit, sinking it until it is clear.
   for drop in [0, 22, -22, 44, -44, 66, 88]:
-    let bounds = labelBounds(x, y + drop, lines)
+    let bounds = boundsLabel(x, y + drop, lines)
     if bounds.isClear(used):
       used.add bounds
       return (x, y + drop)
-  used.add labelBounds(x, y, lines)
+  used.add boundsLabel(x, y, lines)
   (x, y)
 
 
@@ -376,21 +376,21 @@ func placeLabel(
     run = end_x - start_x
     rise = end_y - start_y
     length = max(1, int(sqrt(float(run * run + rise * rise))))
-  for aside in LABEL_ASIDES:
-    for along in LABEL_ALONGS:
+  for aside in ASIDES_LABEL:
+    for along in ALONGS_LABEL:
       let
         x = start_x + run * along div 100 - rise * aside div length
         y = start_y + rise * along div 100 + run * aside div length
-        bounds = labelBounds(x, y, lines)
+        bounds = boundsLabel(x, y, lines)
       if bounds.isClear(used):
         used.add bounds
         return (x, y)
   # Nowhere is clear, so take place it would have had and let it crowd:
   # name in wrong place still says more than no name at all.
   let
-    x = start_x + run * LABEL_ALONGS[0] div 100
-    y = start_y + rise * LABEL_ALONGS[0] div 100
-  used.add labelBounds(x, y, lines)
+    x = start_x + run * ALONGS_LABEL[0] div 100
+    y = start_y + rise * ALONGS_LABEL[0] div 100
+  used.add boundsLabel(x, y, lines)
   (x, y)
 
 
@@ -452,7 +452,7 @@ func edge(
   # pattern, because element cut into pieces is different number of
   # pieces -- and round cap on each side says ending was meant.
   let
-    cut = gapAt(start_x, start_y, end_x, end_y, labelBounds(label_x, label_y, naming))
+    cut = gapAt(start_x, start_y, end_x, end_y, boundsLabel(label_x, label_y, naming))
     broken = if cut.isNone: ""
              else: "; stroke-dasharray: " & $cut.get[0] & " " & $cut.get[1] &
                  " " & $LONG_ENOUGH
@@ -468,7 +468,7 @@ func edge(
       "edge-plate") & "</g>")
 
 
-func arcName(a, b: Frame; standing: Option[Frame]): string =
+func nameArc(a, b: Frame; standing: Option[Frame]): string =
   ## Name compound move that curve stands for, and hand it moves where it
   ##   can.
   ##   Stood on one end, curve has direction like any other line, so it
@@ -499,7 +499,7 @@ func arc(
     (start_x, start_y) = centreFrame(a)
     (end_x, end_y) = centreFrame(b)
     middle_x = (start_x + end_x) div 2
-    dip = ARC_DIP + (abs(start_x - end_x) div 5)
+    dip = DIP_ARC + (abs(start_x - end_x) div 5)
     is_lit = standing == some(a) or standing == some(b)
     is_lit_prev = was == some(a) or was == some(b)
     lit = (if is_lit: " lit" else: "") & waking(is_lit, is_lit_prev, was.isSome)
@@ -556,12 +556,12 @@ func nodeAt*(target: Frame; centre_x, centre_y, width: int; classes: string; ext
   # gets plate of its own as every other name in drawing has: lines leave
   # frame from its middle, so they run out through words above it, and word
   # with line drawn through it is not word.
-  let (name_x, name_y, name_width, name_height) = nameBounds(target, centre_x, centre_y, width)
+  let (name_x, name_y, name_width, name_height) = boundsName(target, centre_x, centre_y, width)
   result.add "<rect class=\"name-plate\" x=\"" & $name_x & "\" y=\"" & $name_y &
       "\" width=\"" & $name_width & "\" height=\"" & $name_height & "\" rx=\"3\"/>"
   result.add text(
     centre_x,
-    centre_y - height div 2 - NAME_RISE,
+    centre_y - height div 2 - RISE_NAME,
     target.describe,
     FONT_LABEL & "; fill: " & INK_TEXT,
     "node-name",
@@ -569,7 +569,7 @@ func nodeAt*(target: Frame; centre_x, centre_y, width: int; classes: string; ext
   result.add "</g>"
 
 
-func standingFrame(target: Frame, where: Option[Frame]): (bool, bool, bool) =
+func frameStanding(target: Frame, where: Option[Frame]): (bool, bool, bool) =
   ## Get how frame stands to wherever couple are: held, reachable, or two.
   if where.isNone:
     return (false, false, false)
@@ -597,8 +597,8 @@ func node(target: Frame; standing, was: Option[Frame]): string =
   ## Draw one frame in its row, on map of everything.
   let
     (centre_x, centre_y) = centreFrame(target)
-    (is_here, is_reachable, is_compound) = standingFrame(target, standing)
-    (is_here_prev, is_reachable_prev, is_compound_prev) = standingFrame(target, was)
+    (is_here, is_reachable, is_compound) = frameStanding(target, standing)
+    (is_here_prev, is_reachable_prev, is_compound_prev) = frameStanding(target, was)
     is_within = is_here or is_reachable or is_compound
   nodeAt(target, centre_x, centre_y, WIDTH_NODE,
     (if is_here: "here " else: "") & (if is_reachable: "reachable " else: "") &
@@ -652,7 +652,7 @@ func renderMap*(here: Option[Frame], motion = Motion.Still, taken = none(Frame))
   # each has only one place it can be named, and every name after has to
   # keep clear of ones already put down.
   var
-    used = frameBounds()
+    used = boundsFrame()
     ink, names = ""
     curve_ink, curve_names = ""
     drawn: seq[string] = @[]
@@ -668,7 +668,7 @@ func renderMap*(here: Option[Frame], motion = Motion.Still, taken = none(Frame))
       let (drawing, naming) = arc(
         source,
         target,
-        arcName(source, target, standing),
+        nameArc(source, target, standing),
         standing,
         was,
         used,

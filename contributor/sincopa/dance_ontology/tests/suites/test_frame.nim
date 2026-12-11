@@ -32,7 +32,7 @@ suite "Internal: Frames":
     check not isCrossed(Side.Left, Site.RightHand)
     check not isCrossed(Side.Right, Site.LeftHand)
     for side in Side:
-      check parallelSite(side) != crossedSite(side)
+      check siteParallel(side) != siteCrossed(side)
 
 
   test "a frame survives a round trip through its key":

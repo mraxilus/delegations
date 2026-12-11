@@ -14,12 +14,12 @@
 ##   | Code              | Workbook's Own Words                            |
 ##   |-------------------|-------------------------------------------------|
 ##   | `Cell`            | one filled cell of `base` sheet                 |
-##   | `WORKBOOK_STATES` | sheet's row/column headings, in sheet order     |
+##   | `STATES_WORKBOOK` | sheet's row/column headings, in sheet order     |
 ##   | `Helper.Collect`  | "collect"                                       |
 ##   | `Helper.Drop`     | "drop"; "flick" when led with momentum          |
 ##   | `Compound.Place`  | "pass"; "place"                                 |
 ##   | `Compound.Cut`    | "cut"                                           |
-##   | `DEFERRED_STATES` | "closed", "half-closed"                         |
+##   | `STATES_DEFERRED` | "closed", "half-closed"                         |
 ##   |-------------------|-------------------------------------------------|
 ##
 ## Transcription is of `base` sheet only.
@@ -33,9 +33,9 @@
 ##     rather than checked.
 ##   Cost of deferring rather than forcing them into frames: every cell that
 ##     touches them goes unaudited until rotation axis arrives -- see
-##     `countDeferredCells`.  Accepted -- reading them as hand-to-hand
+##     `countCellsDeferred`.  Accepted -- reading them as hand-to-hand
 ##     duplicates rows sheet already has and contradicts six of its cells;
-##     see `DEFERRED_STATES`.
+##     see `STATES_DEFERRED`.
 
 {.experimental: "strictFuncs".}
 
@@ -69,7 +69,7 @@ type  #  Define cells of sheet, and what audit finds in them.
 
 
 const  #  Hold `base` sheet as data: its states, and every filled cell.
-  WORKBOOK_STATES*: array[9, string] = [
+  STATES_WORKBOOK*: array[9, string] = [
     "closed",
     "half-closed",
     "Left to left",
@@ -134,7 +134,7 @@ const  #  Hold `base` sheet as data: its states, and every filled cell.
 
 #[ Workbook Reading ]#
 
-const DEFERRED_STATES* = ["closed", "half-closed"]
+const STATES_DEFERRED* = ["closed", "half-closed"]
   ## Name states that rest lead hand on follow's body.
   ##   Both are forced to be body-contact frames by cells that reach them.
   ##     `slide` keeps contact, and contact can only travel along body: there is no path
@@ -149,7 +149,7 @@ const DEFERRED_STATES* = ["closed", "half-closed"]
   ##   Either way they need place on body, so they wait for rotation axis.
 
 
-func workbookFrame*(name: string): Option[Frame] =
+func frameWorkbook*(name: string): Option[Frame] =
   ## Read workbook state name as hand-to-hand frame, where it is one.
   ##   Reading is by hand, and not through `describe`, so audit compares workbook with model.
   ##     Reading through model's own names would let one fault in `describe` move row and
@@ -181,10 +181,10 @@ func workbookFrame*(name: string): Option[Frame] =
   some(built)
 
 
-func workbookName*(target: Frame): Option[string] =
+func nameWorkbook*(target: Frame): Option[string] =
   ## Get workbook's name for frame, where workbook has one.
-  for name in WORKBOOK_STATES:
-    if workbookFrame(name) == some(target):
+  for name in STATES_WORKBOOK:
+    if frameWorkbook(name) == some(target):
       return some(name)
   none(string)
 
@@ -217,7 +217,7 @@ func readCell*(text: string): seq[string] =
       result.add trimmed
 
 
-func cellText*(source, destination: string): Option[string] =
+func textCell*(source, destination: string): Option[string] =
   ## Get text of one cell of workbook, where cell is filled.
   for cell in CELLS:
     if cell.source == source and cell.destination == destination:
@@ -225,11 +225,11 @@ func cellText*(source, destination: string): Option[string] =
   none(string)
 
 
-func isDeferred*(name: string): bool = name in DEFERRED_STATES
+func isDeferred*(name: string): bool = name in STATES_DEFERRED
   ## Test whether workbook state waits for place on body.
 
 
-func countDeferredCells*(): int =
+func countCellsDeferred*(): int =
   ## Count cells that cannot be checked until body sites arrive.
   for cell in CELLS:
     if cell.source.isDeferred or cell.destination.isDeferred:
@@ -241,7 +241,7 @@ func countDeferredCells*(): int =
 
 func auditStates(): seq[Finding] =
   ## Report states held back for want of place on body.
-  for name in DEFERRED_STATES:
+  for name in STATES_DEFERRED:
     var touched = 0
     for cell in CELLS:
       if cell.source == name or cell.destination == name:
@@ -258,7 +258,7 @@ func auditStates(): seq[Finding] =
 func auditFrames(): seq[Finding] =
   ## Report frames that model derives and workbook never names.
   for target in FRAMES:
-    if workbookName(target).isSome:
+    if nameWorkbook(target).isSome:
       continue
     result.add Finding(
       kind: KindFinding.FrameAbsent,
@@ -274,8 +274,8 @@ func auditCells(): seq[Finding] =
     if cell.source.isDeferred or cell.destination.isDeferred:
       continue
     let
-      source = workbookFrame(cell.source).get
-      destination = workbookFrame(cell.destination).get
+      source = frameWorkbook(cell.source).get
+      destination = frameWorkbook(cell.destination).get
       helper = classify(source, destination)
       words = readCell(cell.text)
       subject = cell.source & " -> " & cell.destination
@@ -322,27 +322,27 @@ func auditCells(): seq[Finding] =
 
 func auditEdges(): seq[Finding] =
   ## Report moves between checkable states that workbook leaves blank.
-  for source_name in WORKBOOK_STATES:
-    for destination_name in WORKBOOK_STATES:
+  for source_name in STATES_WORKBOOK:
+    for destination_name in STATES_WORKBOOK:
       if source_name == destination_name or source_name.isDeferred or
           destination_name.isDeferred:
         continue
       let
-        source = workbookFrame(source_name).get
-        destination = workbookFrame(destination_name).get
+        source = frameWorkbook(source_name).get
+        destination = frameWorkbook(destination_name).get
         helper = classify(source, destination)
         named = compound(source, destination)
-        filled = cellText(source_name, destination_name)
+        filled = textCell(source_name, destination_name)
       if (helper.isNone and named.isNone) or filled.isSome:
         continue
       let
         subject = source_name & " -> " & destination_name
-        reversed = cellText(destination_name, source_name)
+        reversed = textCell(destination_name, source_name)
         derived =
           if helper.isSome:
             let move = Move(
               helper: helper.get,
-              side: actingSide(source, destination),
+              side: sideActing(source, destination),
               to: destination,
             )
             manner(helper.get) & ": " & phrase(source, move)

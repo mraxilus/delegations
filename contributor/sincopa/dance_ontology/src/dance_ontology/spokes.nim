@@ -47,20 +47,20 @@ const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
     ##     would never quite line up.  Which frame is held is said by
     ##     mark around it instead of by its size.
   RADIUS_SPOKE = 240  ## Set length of lone spoke; crowded one reaches further.
-  SPOKE_STEP = 40'deg  ## Set angle between two spokes of same kind.
+  STEP_SPOKE = 40'deg  ## Set angle between two spokes of same kind.
   REACH_CROWDED = 30  ## Set how much further fan reaches for each spoke it holds past first.
-  LABEL_SIZE* = 11  ## Set size name is drawn at, in drawing's own units.
-  LEAST_READABLE* = 8
+  SIZE_LABEL* = 11  ## Set size name is drawn at, in drawing's own units.
+  SIZE_LABEL_LEAST* = 8
     ## Set smallest name may end up on screen, once drawing has been
     ##   shrunk.
-  UNIT_PLACES* = 3  ## Count decimal places style sheet writes least unit to.
+  PLACES_UNIT* = 3  ## Count decimal places style sheet writes least unit to.
     ##   Drawing shrinks to whatever room there is, and whole of it
     ##     shrinks together, names included.  Past this names are shapes
     ##     rather than words, and drawing of your options whose options
     ##     cannot be read is not worth fitting: below it drawing keeps
     ##     its size and scrolls instead.
-  NAME_ROOM = 24  ## Set room frame's own name takes above it.
-  LABEL_DROP = 6  ## Leave gap between frame and name of move that reaches it.
+  ROOM_NAME = 24  ## Set room frame's own name takes above it.
+  DROP_LABEL = 6  ## Leave gap between frame and name of move that reaches it.
     ##   Move is named under frame it arrives in rather than along
     ##     line that leads there.  Along line, four names leaving one
     ##     middle crowd each other however far out they are put; under
@@ -74,20 +74,20 @@ const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
 #[ Tempo ]#
 
 const  #  Set time of folding and growing of ways, in milliseconds.
-  FOLD_SPREAD* = 60'ms  ## Set budget for starting one way folding after another.
-  FOLD_LAG* = 50'ms  ## Set how far behind its own leaf branch begins to fold.
-  FOLD_LEAF* = 120'ms  ## Set time of folding one leaf away: leaf growing, run backwards.
-  FOLD_BRANCH* = 110'ms  ## Set time of folding one branch back into middle: branch growing,
+  SPREAD_FOLD* = 60'ms  ## Set budget for starting one way folding after another.
+  LAG_FOLD* = 50'ms  ## Set how far behind its own leaf branch begins to fold.
+  TIME_FOLD_LEAF* = 120'ms  ## Set time of folding one leaf away: leaf growing, run backwards.
+  TIME_FOLD_BRANCH* = 110'ms  ## Set time of folding one branch back into middle: branch growing,
                       ##   run backwards.
-  SHRINK_TIME* = 140'ms  ## Set time of shrinking away frame left behind, once mark has left it.
-  CENTRE_TIME* = 340'ms
+  TIME_SHRINK* = 140'ms  ## Set time of shrinking away frame left behind, once mark has left it.
+  TIME_CENTRE* = 340'ms
     ## Set time of recentring drawing on frame reached, which is now all there is.
-  GROW_DELAY* = 50'ms  ## Wait after drawing is replaced before first new way grows.
-  GROW_SPREAD* = 90'ms  ## Set budget for starting one way growing after another.
-  LEAF_DELAY* = 100'ms
+  DELAY_GROW* = 50'ms  ## Wait after drawing is replaced before first new way grows.
+  SPREAD_GROW* = 90'ms  ## Set budget for starting one way growing after another.
+  DELAY_LEAF* = 100'ms
     ## Wait between branch growing and its own leaf, which is what makes
     ##   drawing read as branches first and leaves after rather than as one bloom.
-  GROW_TIME* = 170'ms  ## Set time of growing one branch, or one leaf once its branch has arrived.
+  TIME_GROW* = 170'ms  ## Set time of growing one branch, or one leaf once its branch has arrived.
 
 
 const TEMPO_CLOSE* = Tempo(
@@ -96,17 +96,17 @@ const TEMPO_CLOSE* = Tempo(
   ##     out of way before mark can move, and ways out of
   ##     frame reached have to be built afterwards, so mark sets off
   ##     late and drawing is still working long after it has arrived.
-  pass_at: FOLD_SPREAD + FOLD_LAG + FOLD_BRANCH,
+  pass_at: SPREAD_FOLD + LAG_FOLD + TIME_FOLD_BRANCH,
   pass: 200'ms,
-  settle: SHRINK_TIME + CENTRE_TIME + MARGIN_SEAM,
-  grown: GROW_DELAY + GROW_SPREAD + LEAF_DELAY + GROW_TIME,
+  settle: TIME_SHRINK + TIME_CENTRE + MARGIN_SEAM,
+  grown: DELAY_GROW + SPREAD_GROW + DELAY_LEAF + TIME_GROW,
 )
 
 
 const  #  Set when frame left behind goes, and when drawing recentres.
-  SHRINK_AT* = TEMPO_CLOSE.pass_at + TEMPO_CLOSE.pass
+  START_SHRINK* = TEMPO_CLOSE.pass_at + TEMPO_CLOSE.pass
     ## Compute when frame left behind starts to go, which is once mark has left.
-  CENTRE_AT* = SHRINK_AT + SHRINK_TIME
+  START_CENTRE* = START_SHRINK + TIME_SHRINK
     ## Compute when drawing starts recentring on one frame left in it.
 
 
@@ -124,17 +124,17 @@ type  #  Define one way out of frame, as spoke draws it.
 
 func styleClose*(): string =
   ## Write this drawing's own times onto it, beside ones every drawing has.
-  stylePass(TEMPO_CLOSE) & "; --fold-spread: " & $FOLD_SPREAD &
-      "ms; --fold-lag: " & $FOLD_LAG & "ms; --fold-leaf: " & $FOLD_LEAF &
-      "ms; --fold-branch: " & $FOLD_BRANCH & "ms; --shrink-at: " & $SHRINK_AT &
-      "ms; --shrink: " & $SHRINK_TIME & "ms; --centre-at: " & $CENTRE_AT &
-      "ms; --centre: " & $CENTRE_TIME & "ms; --grow-delay: " & $GROW_DELAY &
-      "ms; --grow-spread: " & $GROW_SPREAD & "ms; --leaf-delay: " & $LEAF_DELAY &
-      "ms; --grow: " & $GROW_TIME & "ms" &
+  stylePass(TEMPO_CLOSE) & "; --fold-spread: " & $SPREAD_FOLD &
+      "ms; --fold-lag: " & $LAG_FOLD & "ms; --fold-leaf: " & $TIME_FOLD_LEAF &
+      "ms; --fold-branch: " & $TIME_FOLD_BRANCH & "ms; --shrink-at: " & $START_SHRINK &
+      "ms; --shrink: " & $TIME_SHRINK & "ms; --centre-at: " & $START_CENTRE &
+      "ms; --centre: " & $TIME_CENTRE & "ms; --grow-delay: " & $DELAY_GROW &
+      "ms; --grow-spread: " & $SPREAD_GROW & "ms; --leaf-delay: " & $DELAY_LEAF &
+      "ms; --grow: " & $TIME_GROW & "ms" &
     # Drawing is laid out in numbers rather than lengths so that
     # style sheet can divide room it has by them; these are what it
     # multiplies them back up by, and how far down it may go.
-    "; --least-unit: " & formatFloat(LEAST_READABLE / LABEL_SIZE, ffDecimal, UNIT_PLACES) &
+    "; --least-unit: " & formatFloat(SIZE_LABEL_LEAST / SIZE_LABEL, ffDecimal, PLACES_UNIT) &
     "px"
 
 
@@ -142,12 +142,12 @@ func styleClose*(): string =
 #[ Concepts ]#
 
 func fanned(spokes: seq[Spoke], base: Degrees): seq[Spoke] =
-  ## Place spokes of one kind about `base`, `SPOKE_STEP` apart.
+  ## Place spokes of one kind about `base`, `STEP_SPOKE` apart.
   ##   Crowded fan reaches further out, so that its spokes end up as far apart
   ##     as pair of them would be.
   for index, spoke in spokes:
     var placed = spoke
-    placed.angle = base + (float(index) - float(spokes.len - 1) / 2) * SPOKE_STEP
+    placed.angle = base + (float(index) - float(spokes.len - 1) / 2) * STEP_SPOKE
     placed.radius = RADIUS_SPOKE + (spokes.len - 1) * REACH_CROWDED
     result.add placed
 
@@ -199,8 +199,8 @@ func endSpoke*(spoke: Spoke): (int, int) =
 func labelAt*(spoke: Spoke): (int, int) =
   ## Get where name of spoke sits, under frame it arrives in.
   let (x, y) = endSpoke(spoke)
-  (x, y + heightFrame(WIDTH_NODE) div 2 + LABEL_DROP +
-    plateSpan(spoke.lines)[1] div 2)
+  (x, y + heightFrame(WIDTH_NODE) div 2 + DROP_LABEL +
+    spanPlate(spoke.lines)[1] div 2)
 
 
 
@@ -213,7 +213,7 @@ func labelAt*(spoke: Spoke): (int, int) =
 # something.
 
 
-func textHalf(lines: seq[string]): int = plateSpan(lines)[0] div 2
+func textHalf(lines: seq[string]): int = spanPlate(lines)[0] div 2
   ## Get how far plate of lines reaches either side of point it is centred on.
 
 
@@ -221,7 +221,7 @@ func naming(x, y: int; lines: seq[string]; colour: string): string =
   ## Draw name of spoke, over plate so that it reads across its line.
   ##   `map.stack`, in this drawing's own font and ink: one plate rule, worn
   ##     by both views.
-  stack(x, y, lines, fontLabel(LABEL_SIZE) & "; fill: " & colour, "spoke-plate")
+  stack(x, y, lines, fontLabel(SIZE_LABEL) & "; fill: " & colour, "spoke-plate")
 
 
 
@@ -243,7 +243,7 @@ func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
   var
     left = CENTRE_X - max(plate.across, textHalf(@[here.describe]))
     right = CENTRE_X + max(plate.across, textHalf(@[here.describe]))
-    top = CENTRE_Y - heightFrame(WIDTH_NODE) div 2 - NAME_ROOM
+    top = CENTRE_Y - heightFrame(WIDTH_NODE) div 2 - ROOM_NAME
     bottom = CENTRE_Y + plate.down
   for spoke in ways:
     let
@@ -254,10 +254,10 @@ func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
       half = max(textHalf(spoke.lines & spoke.to.describe), plate.across)
     left = min(left, x - half)
     right = max(right, x + half)
-    top = min(top, y - heightFrame(WIDTH_NODE) div 2 - NAME_ROOM)
+    top = min(top, y - heightFrame(WIDTH_NODE) div 2 - ROOM_NAME)
     bottom = max(
       bottom,
-      max(label_y + plateSpan(spoke.lines)[1] div 2, y + heightFrame(WIDTH_NODE) div 2),
+      max(label_y + spanPlate(spoke.lines)[1] div 2, y + heightFrame(WIDTH_NODE) div 2),
     )
   (left - pad, top - pad, right - left + 2 * pad, bottom - top + 2 * pad)
 
@@ -266,7 +266,7 @@ func windowFrame*(here: Frame): (int, int, int, int) = windowFrame(here, spokesF
   ## Get window one frame is seen through, for its own ways out.
 
 
-func spokesBounds(): (int, int, int, int) {.compileTime.} =
+func boundsSpokes(): (int, int, int, int) {.compileTime.} =
   ## Get one space every frame is drawn in: bounds that hold them all.
   ##   Fitting space to each frame would move middle from frame to
   ##     frame, and node travelling in from where it was would be
@@ -283,19 +283,19 @@ func spokesBounds(): (int, int, int, int) {.compileTime.} =
   (left, top, right - left, bottom - top)
 
 
-const SPOKES_BOUNDS* = spokesBounds()
+const BOUNDS_SPOKES* = boundsSpokes()
   ## Hold space every frame is drawn in, as `x`, `y`, `width`, `height`.
 
 
 func pan*(window: (int, int, int, int)): (int, int) =
   ## Get where drawing sits behind window, so window shows that part.
-  (SPOKES_BOUNDS[0] - window[0], SPOKES_BOUNDS[1] - window[1])
+  (BOUNDS_SPOKES[0] - window[0], BOUNDS_SPOKES[1] - window[1])
 
 
 
 #[ Drawing ]#
 
-func spokeClass(spoke: Spoke, motion: Motion, taken: Option[Frame]): string =
+func classSpoke(spoke: Spoke, motion: Motion, taken: Option[Frame]): string =
   ## Say what one way out of frame is doing while couple move.
   result = "spoke" & (if spoke.is_compound: " two" else: "")
   if motion != Motion.Leaving:
@@ -317,7 +317,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
   ##     is why page can replace one with other there and no
   ##     reader can tell.
   let
-    (bounds_x, bounds_y, bounds_width, bounds_height) = SPOKES_BOUNDS
+    (bounds_x, bounds_y, bounds_width, bounds_height) = BOUNDS_SPOKES
     is_leaving = motion == Motion.Leaving and taken.isSome
     ways = spokesFrame(here)
     window = windowFrame(here, ways)
@@ -378,7 +378,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
       share =
         if ways.len < 2: "0"
         else: formatFloat(spoke.turn / (ways.len - 1), ffDecimal, 3)
-    result.add "<g class=\"" & spokeClass(spoke, motion, taken) &
+    result.add "<g class=\"" & classSpoke(spoke, motion, taken) &
         "\" style=\"--turn: " & share & "; --lx: " & $x & "px; --ly: " & $y &
         "px\">"
     # Branch grows out of middle and leaf out of its own place, so each

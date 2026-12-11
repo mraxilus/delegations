@@ -72,9 +72,9 @@ func halfInk(picture: string, here, there: Frame): Option[string] =
 
 suite "Internal: The layout":
   test "the drawing order names every frame exactly once":
-    check NODE_ORDER.len == FRAMES.len
+    check ORDER_NODE.len == FRAMES.len
     var seen: seq[Frame] = @[]
-    for key in NODE_ORDER:
+    for key in ORDER_NODE:
       let target = fromKey(key)
       check target.isSome
       check target.get notin seen
@@ -119,7 +119,7 @@ suite "Internal: The layout":
     # Anything that puts frames in line -- matrix orders both its axes
     # this way -- takes order from here, so it cannot drift from drawing
     # and leave two saying opposite things about which way ladder runs.
-    let order = towerOrder()
+    let order = orderTower()
     check order.len == FRAMES.len
     for target in FRAMES:
       check target in order
@@ -265,7 +265,7 @@ suite "Internal: The map's drawing":
       for index, plate in plates:
         for other in plates[index+1 .. ^1]:
           check not isOverlapping(plate, other)
-        for frame in frameBounds():
+        for frame in boundsFrame():
           check not isOverlapping(plate, frame)
 
 
@@ -337,7 +337,7 @@ suite "Internal: The map's drawing":
     check renderSpokes(FRAMES[0]).count("class=\"name-plate\"") ==
         spokesFrame(FRAMES[0]).len + 1
     for here in FRAMES:
-      let (x, y, width, height) = nameBounds(here, centreFrame(here)[0], centreFrame(here)[1], 74)
+      let (x, y, width, height) = boundsName(here, centreFrame(here)[0], centreFrame(here)[1], 74)
       check picture.contains(
         "class=\"name-plate\" x=\"" & $x & "\" y=\"" & $y &
         "\" width=\"" & $width & "\" height=\"" & $height & "\"",

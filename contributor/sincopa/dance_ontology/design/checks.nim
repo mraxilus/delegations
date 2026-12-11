@@ -55,7 +55,7 @@ proc checkFrame*() =
     (Dancer.Follow, Arm.Left, (20.0, -28.0)),
     (Dancer.Follow, Arm.Right, (-20.0, -28.0)),
   ]
-  let hands = handPoints(rest())
+  let hands = pointsHand(rest())
   for (who, arm, at) in want:
     let got = hands[who][arm]
     doAssert got.x =~ at[0] and got.y =~ at[1],
@@ -87,15 +87,15 @@ proc checkFrame*() =
   # away, so tiling is asked only of windings below.
   for (swing_left, swing_right) in [(0'deg, 0'deg), (45'deg, 0'deg), (0'deg, 90'deg)]:
     let
-      right = ARM_REST + swing_right
-      left = ARM_REST + swing_left
-      edges = [right + HAND_GAP, 360'deg - left - HAND_GAP,
-               360'deg - left + HAND_GAP, 360'deg + right - HAND_GAP]
+      right = REST_ARM + swing_right
+      left = REST_ARM + swing_left
+      edges = [right + GAP_HAND, 360'deg - left - GAP_HAND,
+               360'deg - left + GAP_HAND, 360'deg + right - GAP_HAND]
     for i in 0..<edges.high:
       doAssert edges[i+1] >= edges[i],
         &"The rim's stretches overlap; got `{edges}` at winding `{swing_left}`, `{swing_right}`."
     let drawn = (edges[1] - edges[0]) + (edges[3] - edges[2])
-    doAssert drawn + 4 * HAND_GAP =~ 360'deg,
+    doAssert drawn + 4 * GAP_HAND =~ 360'deg,
       &"The rim does not tile; got `{drawn}` drawn at winding `{swing_left}`, `{swing_right}`."
   # Extreme winding squeezes back stretch away entirely; border skips
   # reversed stretch rather than drawing it backwards.
@@ -131,7 +131,7 @@ proc checkFrame*() =
               said(some level, arm),
               said(some modifier, arm),
             )
-            hands = handPoints(put)
+            hands = pointsHand(put)
           for who in Dancer:
             let centre = put.place[who]
             for stretch in stretchesDrawn(border(put, who), centre):
@@ -143,15 +143,15 @@ proc checkFrame*() =
                   clear = if past <= stretch.span: -min(past, stretch.span - past)
                           else: min(past - stretch.span, 360'deg - past)
                 clear_least = min(clear_least, clear)
-                doAssert clear >= HAND_GAP - written,
+                doAssert clear >= GAP_HAND - written,
                   &"A rim runs through a hand; got `{decimal(float(clear), 1)}` degrees clear of " &
                   &"`{who}` `{side}` on `{single.name}` held {level.word} {modifier.word}, " &
                   &"follow turned `{turn}`."
             inc rims_settled
 
   # Centred chevron stays well inside its own rim.
-  doAssert CHEVRON_OUT + WIDTH_RIM < RADIUS_BODY,
-    &"The chevron reaches its rim; got `{CHEVRON_OUT + WIDTH_RIM}`."
+  doAssert REACH_CHEVRON_OUT + WIDTH_RIM < RADIUS_BODY,
+    &"The chevron reaches its rim; got `{REACH_CHEVRON_OUT + WIDTH_RIM}`."
 
   # Rim is quiet, always: no arm colour fills up around body, because
   # how far hand has been carried is said by connection wrapping it.
@@ -164,14 +164,14 @@ proc checkFrame*() =
   # deep, follow's plain, and both halves same length.
   let
     turned_pose = canonicalise(spinAbout(rest(), Dancer.Follow, 90'deg))
-    turned_hands = handPoints(turned_pose)
+    turned_hands = pointsHand(turned_pose)
     ends: route.Ends = (
       turned_hands[Dancer.Lead][Arm.Left], turned_hands[Dancer.Follow][Arm.Left],
       (turned_pose.place[Dancer.Lead], turned_pose.facing[Dancer.Lead]),
       (turned_pose.place[Dancer.Follow], turned_pose.facing[Dancer.Follow]))
     points = routed(ends).get.points
     (near, far) = splitAt(@[points], points[points.len div 2])
-    lengths = (polylineLength(near[0]), polylineLength(far[0]))
+    lengths = (lengthPolyline(near[0]), lengthPolyline(far[0]))
   doAssert abs(lengths[0] - lengths[1]) < 0.05,
     &"The two shades are uneven; got `{lengths}`."
   doAssert near[0][0] == points[0] and far[0][^1] == points[^1],
@@ -208,7 +208,7 @@ proc checkFrame*() =
           pose = canonicalise(
             spinAbout(spinAbout(rest(), Dancer.Lead, lead_turn), Dancer.Follow, follow_turn),
           )
-          points_all = handPoints(pose)
+          points_all = pointsHand(pose)
         for arm in Arm:
           if holds[arm].isNone:
             continue
@@ -272,7 +272,7 @@ proc checkRules*() =
       poses = cycle(named_move.apply).poses.mapIt(
         settled(it, HOLD, default(Levels), default(Modifiers)),
       )
-      hands = poses.mapIt(handPoints(it))
+      hands = poses.mapIt(pointsHand(it))
     var frames: seq[route.Ends]
     for i, pose_hands in hands:
       frames.add (pose_hands[Dancer.Lead][Arm.Left], pose_hands[Dancer.Follow][Arm.Left],
@@ -280,7 +280,7 @@ proc checkRules*() =
                   (poses[i].place[Dancer.Follow],
                    poses[i].facing[Dancer.Follow]))
     let
-      way = oneWayRound(frames)
+      way = wayRoundMove(frames)
       runs = frames.mapIt(routed(it, some way).get.points)
     for k in 0..<runs.high:
       let
@@ -317,8 +317,8 @@ proc checkRules*() =
       (none Level, none Modifier, false), (some Level.Low, none Modifier, false),
       (none Level, some Modifier.Wrap, false),
       (some Level.Low, some Modifier.Lock, true)]:
-    let put = handPoints(settled(rest(), HOLD, said(level), said(modifier)))[Dancer.Lead][Arm.Left]
-    doAssert (put != handPoints(rest())[Dancer.Lead][Arm.Left]) == is_moving,
+    let put = pointsHand(settled(rest(), HOLD, said(level), said(modifier)))[Dancer.Lead][Arm.Left]
+    doAssert (put != pointsHand(rest())[Dancer.Lead][Arm.Left]) == is_moving,
       &"A hand moved on half a say; got level `{level}`, modifier `{modifier}`."
   told.add "a hand moves only when a level *and* a modifier are named"
 
@@ -329,7 +329,7 @@ proc checkRules*() =
   var places: seq[Degrees]
   for arm in Arm:
     for slot in Slot:
-      places.add slotBearing(arm, slot)
+      places.add bearingSlot(arm, slot)
   var apart = 360'deg
   for i, a in places:
     for b in places[i+1 .. ^1]:
@@ -348,9 +348,9 @@ proc checkRules*() =
     )
     for who in Dancer:
       let
-        got = handBearing(0'deg, Arm.Left, pose.wind[who][Arm.Left])
+        got = bearingHand(0'deg, Arm.Left, pose.wind[who][Arm.Left])
         landed = slotHand(Arm.Left, some Level.Low, some Modifier.Lock)
-      doAssert wrap180(got - slotBearing(landed.arm, landed.slot)) =~ 0'deg,
+      doAssert wrap180(got - bearingSlot(landed.arm, landed.slot)) =~ 0'deg,
         &"A spot is page-relative; got `{got}` at turn `{turn}` for `{who}`."
   told.add &"six spots, {decimal(float(apart), 0)} degrees apart at the closest, " &
       "off each dancer's own facing"
@@ -390,7 +390,7 @@ proc checkRules*() =
         said(some landing.level),
         said(some landing.modifier),
       )
-      hands = handPoints(pose)
+      hands = pointsHand(pose)
       ends: route.Ends = (hands[Dancer.Lead][Arm.Left], hands[Dancer.Follow][Arm.Left],
         (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
         (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
@@ -430,12 +430,12 @@ proc checkRules*() =
       for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
         let
           pose = canonicalise(spinAbout(rest(), Dancer.Follow, turn))
-          hands = handPoints(settled(pose, single.holds, levels, modifiers))
+          hands = pointsHand(settled(pose, single.holds, levels, modifiers))
           ends: route.Ends = (hands[Dancer.Lead][arm], hands[Dancer.Follow][single.holds[arm].get],
             (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
             (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
           asked = wayFor(ends, levels[arm], modifiers[arm])
-          arcs = if asked.isSome: wrapArc(ends, asked.get)
+          arcs = if asked.isSome: arcWrap(ends, asked.get)
                  else: none(tuple[a, b: Degrees])
           is_legal = isDanceable(pose, single.holds, levels, modifiers)
         doAssert is_legal == (arcs.isSome and max(arcs.get.a, arcs.get.b) >= WRAP_MIN),
@@ -494,7 +494,7 @@ proc checkRules*() =
         pose = canonicalise(spinAbout(rest(), Dancer.Follow, turn))
         levels = said(some freed.level, arm)
         modifiers = said(some freed.modifier, arm)
-        hands = handPoints(settled(pose, single.holds, levels, modifiers))
+        hands = pointsHand(settled(pose, single.holds, levels, modifiers))
         ends: route.Ends = (hands[Dancer.Lead][arm], hands[Dancer.Follow][single.holds[arm].get],
           (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
           (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
@@ -504,7 +504,7 @@ proc checkRules*() =
       doAssert drawn.isSome,
         &"A high lock found no route; got `{single.name}` at turn `{turn}`."
       # Arc is measured round way route was drawn, since no rule sends it.
-      let arcs = wrapArc(ends, drawn.get.way)
+      let arcs = arcWrap(ends, drawn.get.way)
       # Drawing refuses by raising, so drawing it whole is check that it stands.
       discard renderParts(pose, single.holds, levels = levels, modifiers = modifiers)
       inc drawn_freed
@@ -536,7 +536,7 @@ proc checkRules*() =
         if not isDanceable(pose, single.holds, levels, modifiers):
           continue
         let
-          hands = handPoints(settled(pose, single.holds, levels, modifiers))
+          hands = pointsHand(settled(pose, single.holds, levels, modifiers))
           ends: route.Ends = (hands[Dancer.Lead][arm], hands[Dancer.Follow][single.holds[arm].get],
             (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
             (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
@@ -957,10 +957,10 @@ proc checkSingleTurns*(built: Parts) =
               levelsFor(single.holds),
               default(Modifiers),
             )
-            hands = handPoints(put)
+            hands = pointsHand(put)
             (a, b) = (hands[Dancer.Lead][arm], hands[Dancer.Follow][single.holds[arm].get])
-            marks = clearingMarks(put, a, b)
-            stored = clearedReach(a, b, marks)
+            marks = marksClearing(put, a, b)
+            stored = reachCleared(a, b, marks)
             edge = &"tr_{tag}_{single_index}_{quarter}_{(quarter + 1) mod QUARTERS_ROUND}"
           turns[min(bendsIn(stored), turns.high)] += 1
           sharpest = max(sharpest, sharpestIn(stored))
@@ -969,11 +969,11 @@ proc checkSingleTurns*(built: Parts) =
             # must have cost more line than turn is worth.
             for release in Release:
               let other = letGo(a, b, marks, release)
-              doAssert readingCost(stored) <= readingCost(other) or
-                  readingCost(stored) =~ readingCost(other),
+              doAssert costReading(stored) <= costReading(other) or
+                  costReading(stored) =~ costReading(other),
                 &"A plainer reach went untaken; got `{manner}` on `{single.name}`."
               if bendsIn(other) < bendsIn(stored):
-                bought = max(bought, polylineLength(other) - polylineLength(stored))
+                bought = max(bought, lengthPolyline(other) - lengthPolyline(stored))
           # Every still that stands in this place, as drawn: position, edge's own still, and
           # whole round's, which sets off from first quarter.
           var stills = @[&"st_{tag}_{single_index}_{quarter}", edge & "_still"]
@@ -987,7 +987,7 @@ proc checkSingleTurns*(built: Parts) =
             # off, which is what reader actually sees.
             var least = Inf
             for mark in marks:
-              least = min(least, nearestOn(drawn, mark.centre) - mark.clear + SEEN_GAP)
+              least = min(least, nearestOn(drawn, mark.centre) - mark.clear + GAP_SEEN)
               inc kept
             doAssert least > 0,
               &"A settled reach ran through a mark; got `{decimal(least, 2)}` in `{key}`."
@@ -1012,10 +1012,10 @@ proc checkSingleTurns*(built: Parts) =
           # And move that sets off from here, at its first frame: rule's own exemption.
           let moving = reachesDrawn(built[edge], single.holds, arm)[0]
           for mark in marks:
-            fouled = max(fouled, mark.clear - SEEN_GAP - nearestOn(moving, mark.centre))
+            fouled = max(fouled, mark.clear - GAP_SEEN - nearestOn(moving, mark.centre))
   # And exemption is worth having: straight line these bends replace
   # really does foul something, so this is not bend drawn for nothing.
-  doAssert fouled > SEEN_GAP,
+  doAssert fouled > GAP_SEEN,
     &"Nothing was ever in a reach's way; got `{decimal(fouled, 2)}`."
   told.add &"a settled reach bends round every mark it does not join: " &
       &"{kept} clearances measured on the {stills_read} stills as drawn, the tightest " &
@@ -1030,7 +1030,7 @@ proc checkSingleTurns*(built: Parts) =
       &"and {turns[2]} twice, counted on the routed line that every drawn still keeps " &
       &"within {decimal(drift, 2)}, and no plainer way past the same marks was " &
       &"passed over -- a second turn is kept only where going round in one " &
-      &"would have cost more than {decimal(BEND_COST, 0)} of line" &
+      &"would have cost more than {decimal(COST_BEND, 0)} of line" &
       (if bought > 0: &", which here reaches {decimal(bought, 1)}" else: "")
 
   doAssert sharpest < SHARP_MAX,
@@ -1287,14 +1287,14 @@ proc checkHandTurns*(built: Parts) =
     for run in [pair[Arm.Left], reversed(pair[Arm.Right])]:
       for point in run:
         if distance(point, meetings[0]) + distance(point, meetings[1]) <
-            distance(meetings[0], meetings[1]) + DIAMOND_ROOM:
+            distance(meetings[0], meetings[1]) + ROOM_DIAMOND:
           ring.add point
     var twice = 0.0
     for k in 0..<ring.high:
       twice += ring[k].x * ring[k+1].y - ring[k+1].x * ring[k].y
     twice += ring[^1].x * ring[0].y - ring[0].x * ring[^1].y
     smallest = min(smallest, abs(twice) / 2)
-  doAssert smallest > 2 * DIAMOND_ROOM,
+  doAssert smallest > 2 * ROOM_DIAMOND,
     &"The diamond pinched shut; got `{decimal(smallest, 0)}` of room in it."
 
   # RULE 31.  `"don't draw it as a double box, draw it as one connection`
@@ -1313,10 +1313,10 @@ proc checkHandTurns*(built: Parts) =
     most_of_it = 0.5  ## Set what most of it is, as share.
   # This chain's swans stand Face-to-back, where arm over at first crossing runs straight
   # (Architect, 2026-10-06, issue #375).
-  doAssert windShare(holds_its_bend, overArm(holds_its_bend), true) > most_of_it,
+  doAssert shareWind(holds_its_bend, armOver(holds_its_bend), true) > most_of_it,
     &"The straight connection gives up its bend too early; at " &
     &"{decimal(float(holds_its_bend), 2)} turns it carries only " &
-    &"`{decimal(windShare(holds_its_bend, overArm(holds_its_bend), true), 2)}`."
+    &"`{decimal(shareWind(holds_its_bend, armOver(holds_its_bend), true), 2)}`."
   # And what that bend is for: diamond keeps its two crossings all way to
   # swan, where third joins them.  Pair that crosses once is one arm laid
   # over other rather than going round it, and no such state lies between
@@ -1355,7 +1355,7 @@ proc checkHandTurns*(built: Parts) =
     &"stretch."
   told.add &"and the diamond opens into the swan rather than coming apart " &
       &"on the way: the straight connection still carries " &
-      &"{decimal(windShare(holds_its_bend, overArm(holds_its_bend), true), 2)} " &
+      &"{decimal(shareWind(holds_its_bend, armOver(holds_its_bend), true), 2)} " &
       &"of its swing at {decimal(float(holds_its_bend), 2)} turns, nowhere over " &
       &"that stretch do the two cross fewer than {fewest} times, and the " &
       &"third crossing arrives once and stays -- at " &
@@ -1372,18 +1372,18 @@ proc checkHandTurns*(built: Parts) =
   for step in countup(100, 150, 1):
     let
       wind = -float(step) / 100.0 * 1'turns
-      carried = windShare(wind, other(overArm(wind)), true)
+      carried = shareWind(wind, other(armOver(wind)), true)
     if carried < tightest_snake.share: tightest_snake = (carried, wind)
   doAssert tightest_snake.share < 1.0,
     &"Snake never pulls in before it opens; got `" &
     &"{decimal(tightest_snake.share, 2)}` at its tightest."
-  doAssert windShare(-1.5'turns, other(overArm(-1.5'turns)), true) > 1.0,
+  doAssert shareWind(-1.5'turns, other(armOver(-1.5'turns)), true) > 1.0,
     &"Snake never opens out into its loops; got " &
-    &"`{decimal(windShare(-1.5'turns, other(overArm(-1.5'turns)), true), 2)}` at swan."
+    &"`{decimal(shareWind(-1.5'turns, other(armOver(-1.5'turns)), true), 2)}` at swan."
   told.add &"the snake draws in to " &
       &"{decimal(tightest_snake.share, 2)} of one connection's swing by " &
       &"{decimal(float(abs(tightest_snake.at)), 2)} of a turn and opens out to " &
-      &"{decimal(windShare(-1.5'turns, other(overArm(-1.5'turns)), true), 2)} at the swan, " &
+      &"{decimal(shareWind(-1.5'turns, other(armOver(-1.5'turns)), true), 2)} at the swan, " &
       &"which is the order that keeps the third crossing clear of the hands"
 
   var
@@ -1407,12 +1407,12 @@ proc checkHandTurns*(built: Parts) =
     # Which connection runs straight is set by loop, and loop by facing at swan
     # (Architect, 2026-10-06, issue #375).  This chain's swans stand Face-to-back,
     # where pair under at first crossing loops up round arm over: arm over runs straight.
-    # Named from `overArm` rather than from `straightArm`, so this states
+    # Named from `armOver` rather than from `straightArm`, so this states
     # rule instead of echoing whichever answer drawing happens to hold.
     let
-      straight = overArm(position.wind)
+      straight = armOver(position.wind)
       snake = other(straight)
-    doAssert bowed[straight] < MARK_STROKE,
+    doAssert bowed[straight] < WIDTH_MARK,
       &"A swan's straight connection is not straight; got " &
       &"`{decimal(bowed[straight], 1)}` of bow in `{position.name}`."
     # Wide enough to be going round straight one, and not so wide that
@@ -1428,7 +1428,7 @@ proc checkHandTurns*(built: Parts) =
         default(Modifiers),
       )
       apart = distance(put.place[Dancer.Lead], put.place[Dancer.Follow])
-    doAssert bowed[snake] > DIAMOND_ROOM / 2,
+    doAssert bowed[snake] > ROOM_DIAMOND / 2,
       &"A swan's snake does not go round anything; got " &
       &"`{decimal(bowed[snake], 1)}` of bow in `{position.name}`."
     doAssert bowed[snake] < apart,
@@ -1466,12 +1466,12 @@ proc checkHandTurns*(built: Parts) =
       for point in pair[arm]:
         bowed[arm] = max(bowed[arm], nearestOn(chord, point))
     let
-      snake = overArm(wind)
+      snake = armOver(wind)
       straight = other(snake)
-    doAssert bowed[straight] < MARK_STROKE,
+    doAssert bowed[straight] < WIDTH_MARK,
       &"A same-name swan's straight connection is not straight; got " &
       &"`{decimal(bowed[straight], 1)}` of bow at `{decimal(float(wind), 1)}` turns."
-    doAssert bowed[snake] > DIAMOND_ROOM / 2,
+    doAssert bowed[snake] > ROOM_DIAMOND / 2,
       &"A same-name swan's snake does not go round anything; got " &
       &"`{decimal(bowed[snake], 1)}` of bow at `{decimal(float(wind), 1)}` turns."
 
@@ -1516,13 +1516,13 @@ proc checkHandTurns*(built: Parts) =
       for shade in [DEEP[arm], INK[HAND_TO_HAND[arm].get]]:
         ink += inkLength(figure, shade)
       let
-        whole = polylineLength(pair[arm])
+        whole = lengthPolyline(pair[arm])
         lost = whole - ink
         # What breaking this reach where it dives takes out of it: cut
         # drops whole sampled points, and one against end of reach
         # drops fewer, so length is worked out rather than counted.
         want_lost = whole - cutGapsAt(pair[arm], pair[other(arm)], cuts[arm])
-          .mapIt(polylineLength(it)).foldl(a + b, 0.0)
+          .mapIt(lengthPolyline(it)).foldl(a + b, 0.0)
       doAssert abs(lost - want_lost) < 0.5,
         &"A reach is not drawn broken where it dives; got `{decimal(lost, 1)}` " &
         &"missing from `{arm}` for `{decimal(want_lost, 1)}` of breaking at " &
@@ -1665,7 +1665,7 @@ proc checkHandTurns*(built: Parts) =
         for arm in Arm:
           let
             seen = continuous(put.mapIt(windMeasured(it, HAND_TO_HAND, arm).spread))
-            hands = handPoints(put[i])
+            hands = pointsHand(put[i])
           spun[arm] = seen[i] + degrees(CHAIN[edge].wind) - seen[0]
           routes[arm] = wound(
             hands[Dancer.Lead][arm],
@@ -1673,7 +1673,7 @@ proc checkHandTurns*(built: Parts) =
             axisPair(put[i]).across,
             windMeasured(put[i], HAND_TO_HAND, arm).phi,
             spun[arm],
-            share = windShare(turns(spun[arm]), arm, true),
+            share = shareWind(turns(spun[arm]), arm, true),
           )
         # Drawing reads wind off Left connection to say which arm is on
         # top, so check reads it off same one and asks `divesPair` for
@@ -1682,7 +1682,7 @@ proc checkHandTurns*(built: Parts) =
         for arm in Arm:
           let
             middle = routes[arm].len div 2
-            deep = polylineLength(routes[arm][0..middle])
+            deep = lengthPolyline(routes[arm][0..middle])
           # Every break that drawing wrote, put into one measure along
           # whole reach: light shade's own distances run on from where
           # deep one leaves off.
@@ -1700,7 +1700,7 @@ proc checkHandTurns*(built: Parts) =
             # than worked out again.  Crossing lying nearer to hand than
             # half its own shadow carries none, since gap would hang off
             # end (`gapFor`), and there is then nothing to look for.
-            let gap = diveGap(routes[arm], routes[other(arm)], meeting)
+            let gap = gapDive(routes[arm], routes[other(arm)], meeting)
             if gap.shuts > gap.opens:
               dips.add (gap.opens + gap.shuts) / 2
           # Each dive wears one break, and no break is worn anywhere else --
@@ -1724,7 +1724,7 @@ proc checkHandTurns*(built: Parts) =
           # reads as connection coming through it.
           for k in 0..1:
             let
-              stretch = if k == 0: deep else: polylineLength(routes[arm]) - deep
+              stretch = if k == 0: deep else: lengthPolyline(routes[arm]) - deep
               here = shades[arm][k][i]
             for m, mark in here:
               let after = if m + 1 < here.len: here[m+1].opens - mark.shuts
@@ -1733,8 +1733,8 @@ proc checkHandTurns*(built: Parts) =
                 # Nothing at all is written as nothing to within precision
                 # markup carries, which is one decimal on each of several
                 # numbers.  Drawing emits no piece between that and
-                # `SEEN_RUN`, so gap between them is where fault shows.
-                doAssert piece <= written or piece >= SEEN_RUN - written,
+                # `RUN_SEEN`, so gap between them is where fault shows.
+                doAssert piece <= written or piece >= RUN_SEEN - written,
                   &"A break leaves a piece too short to read as line; got " &
                   &"`{decimal(piece, 2)}` on `{arm}` shade `{k}` in `{manner}` " &
                   &"edge `{edge}` frame `{i}`."
@@ -1753,7 +1753,7 @@ proc checkHandTurns*(built: Parts) =
           ink += inkLength(still, shade)
         let
           settled_pair = pairHand(CHAIN[edge].wind)[arm]
-          whole = polylineLength(settled_pair)
+          whole = lengthPolyline(settled_pair)
           # What its still would lose if it were cut where move's own
           # first frame dives: same arm, same places, same
           # length gone.
@@ -1762,7 +1762,7 @@ proc checkHandTurns*(built: Parts) =
             pairHand(CHAIN[edge].wind)[other(arm)],
             first_cuts[arm],
           )
-            .mapIt(polylineLength(it)).foldl(a + b, 0.0)
+            .mapIt(lengthPolyline(it)).foldl(a + b, 0.0)
         doAssert abs(whole - ink - want_lost) < 0.5,
           &"The moving figure breaks a different arm from its still, or in " &
           &"different places; got `{decimal(whole - ink, 1)}` missing from " &

@@ -22,7 +22,7 @@ func attribute(element, name: string): int =
   parseInt(element[at + key.len ..< element.find('"', at + key.len)])
 
 
-func heldAbove(target: Frame): FrameState =
+func heldAbove(target: Frame): StateFrame =
   ## Get frame at rest, each arm that holds carried above.
   result = target.rest
   for side in Side:
@@ -35,9 +35,9 @@ suite "Internal: The axle":
   test "the axle is one line: a twist's place is affine in the twist":
     # Placed by twist itself rather than by index, so distance between two frame states on
     #   drawing is size of turn between them, wherever it is taken.
-    #   Read over every frame state, since there are few of them (`frameStates`).
+    #   Read over every frame state, since there are few of them (`statesFrame`).
     var gap = 0
-    for stood in frameStates():
+    for stood in statesFrame():
       let places = standing(stood)
       check places.len > 1
       for i in 1..<places.len:
@@ -55,7 +55,7 @@ suite "Internal: The axle":
     #   every turn that lands at its place, so those turns agree, and arc says what they say.
     #   Read over every frame state; count of refused places keeps law from passing on none.
     var refused_seen = 0
-    for stood in frameStates():
+    for stood in statesFrame():
       var refused, open: seq[HalfTurns]
       for offer in turnsOffered(stood):
         let place = placed(stood, stood.stored(rotates(offer.who, offer.amount)))
@@ -75,15 +75,15 @@ suite "Internal: The axle":
   test "every frame state on the axle stands inside its width":
     # Read off drawing, its width and each plate, so axle that cuts off its end node fails.
     const plate = "<rect class=\"node-plate\""
-    for stood in frameStates():
+    for stood in statesFrame():
       let drawn = renderAxle(stood)
-      check ("viewBox=\"0 0 " & $axleWidth() & " ") in drawn
+      check ("viewBox=\"0 0 " & $widthAxle() & " ") in drawn
       var at = drawn.find(plate)
       check at >= 0
       while at >= 0:
         let element = drawn[at .. drawn.find('>', at)]
         check element.attribute("x") >= 0
-        check element.attribute("x") + element.attribute("width") <= axleWidth()
+        check element.attribute("x") + element.attribute("width") <= widthAxle()
         at = drawn.find(plate, at + 1)
 
 
@@ -95,7 +95,7 @@ suite "Internal: The axle":
     #   Single hand above keeps orientation alone (rule 16): its one arc stands for half turn
     #     and turn and half, either way, so it names size alone.
     var told: seq[string] = @[]
-    for stood in frameStates():
+    for stood in statesFrame():
       for chunk in renderAxle(stood).split("class=\"turn-name\"")[1 .. ^1]:
         let
           said = chunk[0..<chunk.find("</text>")]

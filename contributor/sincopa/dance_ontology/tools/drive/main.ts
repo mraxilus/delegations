@@ -30,7 +30,7 @@ const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;
 
 /** Render one page, and read what it writes and declares. */
-async function pageWritten(browser: Browser, path: string): Promise<Written> {
+async function writtenPage(browser: Browser, path: string): Promise<Written> {
   const page = await browser.newPage();
   await page.goto(pathToFileURL(path).href);
   const written = await readWritten(page);
@@ -57,7 +57,7 @@ async function main(): Promise<number> {
   const browser = await chromium.launch(named.length > 0 ? { executablePath: named } : {});
   const pages = new Map<string, Written>();
   try {
-    for (const path of paths) pages.set(basename(path, '.html'), await pageWritten(browser, path));
+    for (const path of paths) pages.set(basename(path, '.html'), await writtenPage(browser, path));
   } finally {
     await browser.close();
   }

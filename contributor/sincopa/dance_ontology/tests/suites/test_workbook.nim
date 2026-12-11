@@ -17,33 +17,33 @@ import ../../src/dance_ontology
 suite "the base sheet":
   test "seven of the sheet's nine states read as distinct valid frames":
     var seen: seq[Frame] = @[]
-    for name in WORKBOOK_STATES:
+    for name in STATES_WORKBOOK:
       if name.isDeferred:
-        check workbookFrame(name).isNone  # base: "closed" and "half-closed" rest hand on body
+        check frameWorkbook(name).isNone  # base: "closed" and "half-closed" rest hand on body
         continue
-      let target = workbookFrame(name)
+      let target = frameWorkbook(name)
       check target.isSome  # base: row of its name
       check target.get.isValid  # base: row of its name
       check target.get notin seen  # base: nine rows, each its own state
-      check workbookName(target.get) == some(name)  # base: row of its name
+      check nameWorkbook(target.get) == some(name)  # base: row of its name
       seen.add target.get
     check seen.len == 7  # base: nine states, two of them deferred
-    check workbookFrame("shine").isNone  # base: no row named "shine"
+    check frameWorkbook("shine").isNone  # base: no row named "shine"
 
 
   test "the two deferred states are the ones that rest on the body":
-    check DEFERRED_STATES == ["closed", "half-closed"]  # base: its first two rows
-    check countDeferredCells() == 9  # base: nine cells touch "closed" or "half-closed"
-    check CELLS.len - countDeferredCells() == 18  # base: hand-to-hand remainder
+    check STATES_DEFERRED == ["closed", "half-closed"]  # base: its first two rows
+    check countCellsDeferred() == 9  # base: nine cells touch "closed" or "half-closed"
+    check CELLS.len - countCellsDeferred() == 18  # base: hand-to-hand remainder
 
 
   test "each of the 27 filled cells names a known pair of states, once":
     check CELLS.len == 27  # base: 27 filled cells, read row by row
     for index, cell in CELLS:
-      check cell.source in WORKBOOK_STATES  # base: row of cell
-      check cell.destination in WORKBOOK_STATES  # base: column of cell
+      check cell.source in STATES_WORKBOOK  # base: row of cell
+      check cell.destination in STATES_WORKBOOK  # base: column of cell
       check cell.source != cell.destination  # base: no cell on its diagonal
-      check cellText(cell.source, cell.destination) == some(cell.text)  # base: cell's own words
+      check textCell(cell.source, cell.destination) == some(cell.text)  # base: cell's own words
       for later in index + 1 ..< CELLS.len:
         check not (CELLS[later].source == cell.source and
           CELLS[later].destination == cell.destination)  # base: one cell for each row and column
@@ -77,8 +77,8 @@ suite "the audit of the base sheet":
       if cell.source.isDeferred or cell.destination.isDeferred:
         continue
       let
-        source = workbookFrame(cell.source).get
-        destination = workbookFrame(cell.destination).get
+        source = frameWorkbook(cell.source).get
+        destination = frameWorkbook(cell.destination).get
         named = readCompound(cell.text)
       if named.isSome:
         inc compounds
@@ -95,13 +95,13 @@ suite "the audit of the base sheet":
 
   test "the checkable cells are every move between the states they name":
     var derived = 0
-    for source in WORKBOOK_STATES:
-      for destination in WORKBOOK_STATES:
+    for source in STATES_WORKBOOK:
+      for destination in STATES_WORKBOOK:
         if source.isDeferred or destination.isDeferred:
           continue
         let
-          a = workbookFrame(source).get
-          b = workbookFrame(destination).get
+          a = frameWorkbook(source).get
+          b = frameWorkbook(destination).get
         if classify(a, b).isSome or compound(a, b).isSome:
           inc derived
     check derived == 18  # base: matches its 18 hand-to-hand cells, none over
