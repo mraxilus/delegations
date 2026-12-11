@@ -58,7 +58,7 @@ from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, `<=`,
   Radians, toRadians
 
 
-type
+type  #  Define body's parts and bands, arm's freedoms and their ranges, and rig of tape.
   Part* {.pure.} = enum  ## Define three cylinders body is made of, floor upward.
     Torso, Neck, Head
 
@@ -114,7 +114,7 @@ type
     band*: array[Band, tuple[lower, upper: Metres]]  ## Bound hand heights offered per band.
 
 
-const
+const  #  Bound adduction and wrist's cone, where clinical figure and tape differ.
   ACROSS_UPPER = toRadians(130'deg)
     ## Bound adduction at clinical *horizontal* adduction, not hanging arm's.
     ##   Forty five is how far arm goes across with arm hanging, and what stops it there is belly;
@@ -273,7 +273,7 @@ func span*(rig: Rig): Metres = rig.upper + rig.fore + gripAtTips(rig)
   ## Measure shoulder to join with everything straight and hands held by fingertips: as far as
   ##   hand goes.
 
-const
+const  #  Bound grip's cone and twist, two hands held palm to palm.
   GRIP_CONE_PALM* = toRadians(30'deg)
     ## Set how far two palms held palm to palm tilt off facing each other.  Derived, since no
     ##   study measures it: slip limit of dry palm skin pressed flat, arctan of its friction

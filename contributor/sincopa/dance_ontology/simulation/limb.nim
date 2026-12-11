@@ -30,7 +30,7 @@ from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, cos, 
   Radians, sin, toRadians
 
 
-type
+type  #  Define arm as four points, as its joints read, and as laying it out finds it.
   ArmPose* = object  ## Define four points of one arm, in world.
     shoulder*, elbow*, wrist*, join*: Vector
       ## Locate shoulder, elbow, wrist, and join: where hand meets partner's.
@@ -56,7 +56,7 @@ type
     joints*: Joints  ## Hold everything but `twist`, which is nought here.
     upper*, fore*: Vector  ## Hold unit directions: upper arm and forearm, in body's mirrored terms.
 
-const
+const  #  Hold arm's rest, and bend under which elbow reads straight.
   REST_DOWN = (0.0, 0.0, -1.0)  ## Hold direction of upper arm hanging: swing's rest.
   REST_PLANE = (1.0, 0.0, 0.0)  ## Hold its elbow plane's normal at rest: bending
                                ##   forward, with arm read as right arm.

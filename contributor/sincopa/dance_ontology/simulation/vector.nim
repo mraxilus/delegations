@@ -31,7 +31,7 @@ import std/[math, options]
 from ../src/dance_ontology/measure import cos, isNought, isNoughtSquare, Metres, Radians, sin
 
 
-type  # Define point and segment that every module of simulation measures with.
+type  #  Define point and segment that every module of simulation measures with.
   Vector* = tuple[x, y, z: float]  ## Define point or direction, in metres.
   Capsule* = tuple[a, z: Vector, radius: Metres]  ## Define segment's two ends, and radius round it.
 

@@ -56,7 +56,7 @@ var LOCK_WORLDS: Lock
 initLock(LOCK_WORLDS)
 
 
-const
+const  #  Set engine's step, mass and contact, and bounds judge reads ends and bodies by.
   HERTZ* = 240.0  ## Set steps per second.
                       ##   Arm is short and stiff; slower step lets tie stretch before solver
                       ##     catches it.
@@ -134,7 +134,7 @@ const
                       ##     with room to spare.
 
 
-type
+type  #  Define couple as engine builds it: links, capsules, freedoms and dancers.
   Limb* {.pure.} = enum  ## Define three links of one arm, shoulder outward.
     Upper, Fore, Palm
 
@@ -387,7 +387,7 @@ func relaxedCapsules*(rig: Rig, side: float): array[PartHand, Capsule] =
     let across: Vector = (0.0, float(offset), 0.0)
     result[part] = (across + toward * radius, across + toward * (rig.relaxed - radius), radius)
 
-const
+const  #  Size face's sphere, and place it on head.
   FACE_RADIUS* = Metres(0.06)  ## Hold radius of face's sphere: half face's length, brow to chin.
   FACE_FORE* = Metres(0.06)  ## Hold distance face's sphere sits ahead of head's axis.
   FACE_DOWN* = Metres(0.04)
@@ -408,7 +408,7 @@ func faceCapsule*(trunk: openArray[Capsule]): Capsule =
 func faceCapsule*(rig: Rig): Capsule = faceCapsule(trunkCapsules(rig))
   ## Build face as one sphere ahead of head of rig's trunk (`trunkCapsules`).
 
-const
+const  #  Set how arm hangs, and how girdle, collarbone and waist are sprung.
   HANG_BEND = toRadians(10'deg)
     ## Set bend of elbow hanging free at side: relaxed arm hangs near straight.
     ##   Assumed.
@@ -460,7 +460,7 @@ const
     ##     they ran free without it, which is nearer floor's half turn though
     ##     still past it.
 
-const
+const  #  Mark each group of capsules engine's filters tell apart.
   TRUNK_BIT = 1'u64  ## Mark torso, neck and head.
   ARM_BIT: array[Body, uint64] = [2'u64, 4'u64]  ## Mark lead's arms, follow's arms.
   FACE_BIT = 8'u64  ## Mark faces, which meet arms and partner's girdles alone, since own girdles
@@ -1031,7 +1031,7 @@ proc free*(couple: Couple) =
 
 #[ Turn Readings ]#
 
-const
+const  #  Set forces that carry hands to their band, and torques that hold swing in range.
   LIFT = 400.0  ## Set newtons per metre couple carry joined hands toward their band by.
   RAISE = 0.25'turns  ## Set turns over which hands rise from where they rest to their band.
     ##   Reached by `plan.nim`, through `{.all.}`.
@@ -1457,7 +1457,7 @@ proc elbowDown(couple: Couple) =
       let turn = cross(unit(offset).get, unit(under).get)  # Guarded: both reach their bounds.
       engine.twistBy(arm_rig.link[Limb.Upper], asEngine(turn * ELBOW_DOWN), true)
 
-const
+const  #  Set torques that turn twist, elbow and wrist back out of their eases.
   TWIST_LEAN = 25.0  ## Set newton metres per radian twist is into its ease: eleven
                      ##   at ease's end.
                      ##   Was seven, three at end, gentle where `SWING_LEAN` is stiff, and joints
@@ -1562,7 +1562,7 @@ proc easeOff(couple: Couple) =
           engine.twistBy(arm_rig.link[Limb.Palm], asEngine(torque * -1.0), true)
           engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque), true)
 
-type Matrix* = array[3, array[3, float]]
+type Matrix* = array[3, array[3, float]]  ## Define turn as three columns: its frame's axes.
 
 func times(a, b: Matrix): Matrix =
   ## Multiply matrices of turn, i.e. turn by `b`, then by `a`.
@@ -1612,7 +1612,7 @@ const MATRIX_REST: Matrix = [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]
   ## Hold upper arm's frame at rest in body's terms, columns right, back, down (`restFrame`).
   ##   Reached by `plan.nim`, through `{.all.}`.
 
-const
+const  #  Lay out plan's numbers: where each freedom sits, and how hard wrist is steered.
   INDEX_APART* = 0
     ## Locate where plan holds how far apart dancers' axes stand, along lead's fore.
   INDEX_SIDEWAYS* = INDEX_APART + 1
@@ -1632,8 +1632,8 @@ const
   FREEDOMS_WRIST* = [FreedomArm.WristX, FreedomArm.WristY, FreedomArm.WristZ]
     ## List wrist's turn vector, x first.
   WRIST_STEER* = 3.0
-  ## Scale wrist spring over every other joint's: palm is lightest link, and spring in hertz
-  ##   holds it by that, so hand at others' rate trails plan.
+    ## Scale wrist spring over every other joint's: palm is lightest link, and spring in hertz
+    ##   holds it by that, so hand at others' rate trails plan.
 
 func order(who: Body, arm: Arm): int {.inline.} =  # Used in `plan.nim`.
   ## Give arm's place in plan's order: lead's left, lead's right, follow's left, follow's right.
@@ -2074,7 +2074,7 @@ proc stoppedFree*(couple: Couple): Option[Hand] =
         return some((body: who, arm: arm))
   none(Hand)
 
-const
+const  #  Bound how near couple face, and how far joined hand may sit off its band.
   FACING* = 0.05  ## Bound fraction of way up (`up`), within which couple count as facing and
                  ##   hands are asked into torso band: wound whole turn, couple
                  ##   come back within float of face to face, not to it.
@@ -2086,7 +2086,7 @@ const
     ## Hold distance joined hand may sit under its band's edge, once risen, lift being spring
     ##     against comfort and not wall.
 
-const
+const  #  Bound where arms cross: elbows apart, and arm on upper arm short of elbow.
   ELBOWS_APART* = Metres(-0.02)
     ## Hold distance each dancer's right elbow keeps to right of left one, along body's right:
     ##     elbows side by side touch, and do not cross over.

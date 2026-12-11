@@ -24,7 +24,7 @@
 
 import std/[os, strformat, typetraits]
 
-const
+const  #  Locate project, engine's library and engine's headers.
   HERE* = currentSourcePath().parentDir.parentDir
     ## Name project directory, which every path of simulation is relative to.
   LIBRARY = HERE / "binaries" / "libbox3d.a"
@@ -43,7 +43,7 @@ static:
 {.passL: LIBRARY & " -lm -lpthread".}
 
 {.push header: "box3d/box3d.h".}
-type
+type  #  Bind engine's handles, values and definitions, as its header lays them out.
   WorldId* {.bycopy, importc: "b3WorldId".} = object
   BodyId* {.bycopy, importc: "b3BodyId".} = object
     index1*: cint
@@ -194,7 +194,7 @@ proc limitCone*(joint: JointId, should_limit: bool) {.importc: "b3SphericalJoint
 proc coneBall*(joint: JointId, angle: cfloat) {.importc: "b3SphericalJoint_SetConeLimit".}
 {.pop.}
 
-const
+const  #  Hold turn by none, and name each kind of body as engine's header does.
   IDENTITY* = Quaternion(vector: Vector(x: 0, y: 0, z: 0), scalar: 1.0)
   LUT_NAME_BY_KIND_BODY: array[KindBody, string] =
     ["b3_staticBody", "b3_kinematicBody", "b3_dynamicBody"]

@@ -28,12 +28,12 @@ from ./rigid {.all.} import ARM_FIRST, ArmPlacing, CLEAR, DEPTH_FIRST, ELBOW_END
   trunkCapsules, turnAbout, turnVector, twistRange
 
 
-const
+const  #  Count capsules of one arm, and of all four.
   PER_ARM_CAPSULES = enumLen(PartArm)  ## Count capsules of one arm, shoulder outward.
   ARM_CAPSULES = enumLen(Body) * enumLen(Arm) * PER_ARM_CAPSULES
     ## Count capsules of four arms, after trunks.
 
-type
+type  #  Define plan, capsules it places, and what one moment asks of it.
   Plan* = array[SIZE, float]
     ## Define one pose of couple, as planner holds it: laid out as `rigid.indexArm` locates it.
 
@@ -76,7 +76,7 @@ type
     pairs: seq[(int, int)]
     crossing: seq[int]  ## List pairs of one dancer's upper arm and their other arm, by place.
 
-const
+const  #  Set room plan keeps round arms, hoop that winds swan, and window of facing.
   LUT_LINK_BY_PART: array[PartArm, LinkArm] =
     [LinkArm.Girdle, LinkArm.Upper, LinkArm.Fore, LinkArm.Palm, LinkArm.Palm, LinkArm.Palm]
     ## Give link each capsule of arm hangs on.
@@ -141,7 +141,7 @@ func twistBall(turn: Matrix): Radians =
   Radians(arctan2(turn[1][0] - turn[0][1], turn[0][0] + turn[1][1]))
 
 
-type
+type  #  Define arm and couple as plan places them.
   ArmPlaced* = object  ## Define one arm placed in world, and what its joints read.
     shoulder*, elbow*, wrist*, join*: Vector
     carried*: Vector  ## Locate where hand is carried, which band is asked of (`limb.pointCarried`).
@@ -617,7 +617,7 @@ const FAR_SLOP = Metres(TOLERANCE_ABS * SCALE_BODY)
   ##   left unreckoned: tolerance at scale of body, while rounding of bound and of gap are some
   ##   1e-15 metre, so pair left out is one whose term no sum would add.
 
-type
+type  #  Define what weighing keeps between steps, so each step reckons only what moved.
   Ball = tuple[centre: Vector, reach: Metres]  ## Define ball holding one capsule whole.
 
   Reckoning = object
@@ -1133,7 +1133,7 @@ proc solve*(
 
 #[ Path ]#
 
-const
+const  #  Bound violation plan counts as kept, and turns between its moments.
   KEPT* = 1e-6
     ## Bound violation under which plan counts as keeping everything: millimetre squared.
   STRIDE* = 0.02'turns  ## Hold turns between two moments of plan, as walk's own step.

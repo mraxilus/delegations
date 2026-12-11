@@ -34,7 +34,7 @@ from ./engine import HERE
 from ../src/dance_ontology/measure import `'turns`, `-`, Metres, Turns
 
 
-const
+const  #  Locate kept answers, hash their keys, and name each hold and turn laws ask.
   KEPT* = HERE / "simulation" / "answers.json"  ## Locate where answers are kept.
   HASH_OFFSET = 0xcbf29ce484222325'u64
   HASH_PRIME = 0x100000001b3'u64
@@ -71,7 +71,7 @@ const
     ## Name single hold, right to right: left to left seen in mirror.
 
 
-type
+type  #  Define each question laws ask, each answer kept, and each task that answers one.
   SweepAsked* = tuple[key: string, band: Band, links: seq[Link], most: Turns, is_raw: bool]
     ## Define ask of hold swept both ways, each from distance that carries it furthest.
     ##   Raw sweep is engine's own, where simulation answers mirror twin as other twin reflected
@@ -111,10 +111,10 @@ type
     reaches*: OrderedTable[string, bool]
     stills*: OrderedTable[string, Stand]
 
-  Job* = enum Sweep, WalkFrom, Reach, Still
+  Job* = enum Sweep, WalkFrom, Reach, Still  ## Define kind of search one task runs.
   Task* = tuple[job: Job, index, far: int]  ## Define one search, or one walk from one distance.
 
-const
+const  #  List every question laws ask, and stills every still law reads.
   SWEEPS*: array[7, SweepAsked] = [
     ("shake at torso", Band.Torso, SHAKE, 1.6'turns, false),
     ("left to left at torso", Band.Torso, LEFT_TO_LEFT, 0.8'turns, false),

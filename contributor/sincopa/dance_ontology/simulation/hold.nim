@@ -10,7 +10,7 @@
 import ./body
 
 
-type
+type  #  Define connection between two hands, and what ends turn.
   Link* = object  ## Define one connection: which two hands it joins.
     ends*: array[2, Hand]
 

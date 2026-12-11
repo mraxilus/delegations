@@ -23,7 +23,7 @@ from ./engine import HERE
 from ../src/dance_ontology/measure import `$`, `'turns`, `*`, `/`, `<`, Metres, Turns
 
 
-const
+const  #  Locate kept readings, and bound what stamp and report read.
   KEPT_READINGS* = HERE / "simulation" / "verdicts.json"
     ## Locate where readings are kept, beside report they render.
   LEAVING* = ["verdicts.nim", "words.nim", "answers.nim"]
@@ -32,7 +32,7 @@ const
   CROSSED = 8  ## Bound crossings one moment keeps, at most: two turns wound make four.
 
 
-type
+type  #  Define what report reads of sweeps and rungs, and what it asks for.
   Glance* = object  ## Define one moment of sweep, as report reads it.
     is_reached*: bool  ## Tell whether sweep reached this moment at all.
     lies*: array[2, array[Body, Option[Lying]]]

@@ -36,7 +36,7 @@ from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `+=`, `-`,
   `=~`, abs, isAtLeast, max, Metres, min, Radians, toRadians, Turns
 
 
-const
+const  #  Set step, pace and reach of each walk, and how distance search looks.
   STEP* = 0.02'turns  ## Set turns walked between two moments.
   BEATS* = 200  ## Count engine steps per moment.  Slow enough to stay quasi-static.
   MOST* = 2.5'turns  ## Bound turns tried each way before sweep gives up.
@@ -58,7 +58,7 @@ const
     ##     not walked over whole `ROOM`, fifty walks where one did.
 
 
-type
+type  #  Define moment, walk, sweep, carry and still, as walk answers each.
   Moment* = object  ## Define one moment of turn, all page needs to draw it.
     at*: Turns  ## Hold turns from rest, signed.
     stance*: array[Body, Stance]
@@ -202,7 +202,8 @@ func key*(rig: Rig, links: seq[Link], parts: varargs[string]): string =
   for link in links: result.add "|" & $link
   for part in parts: result.add "|" & part
 
-# Keep mutable and global: one run keeps every answer for every thread, set before any starts.
+#  Keep every answer one run gives, for every thread.
+#    Mutable and global: run sets each before any thread starts, and every thread reads it.
 var
   IS_KEEPING* = false  ## Tell whether answers are kept: off unless run asks, so laws ask afresh.
   PLANS: Store[Path]  ## Keep every path planned, by `keyOfPlan`.
@@ -996,16 +997,17 @@ proc swept*(
 
 #[ Planned Turn ]#
 
-const
+const  #  Set how engine stands planned moments, and styles planner tries.
   STEER* = 30.0  ## Set hertz every joint is sprung toward plan at: what dancer's muscles hold.
     ##   Measured on D07, 2026-10-01: at fifteen engine gave by twist at 1.47 of turn; at
     ##     twenty five, thirty and forty it stood, strain 0.33 to 0.34.
   STEPS_STAND = 2  ## Count engine steps each planned moment is stood for before it is judged:
                   ##   enough for engine to find every contact pose has (`replay`).
+
+  #  List ways couple go about turn, tried in order: each moment held near last loosely,
+  #      then firmly; joined pairs drawn hard to one point, then softly; from four starts
+  #      of rest.
   STYLES* = block:
-    ## List ways couple go about turn, tried in order: each moment held near last loosely,
-    ##   then firmly; joined pairs drawn hard to one point, then softly; from four starts
-    ##   of rest.
     var
       styles: array[16, Style]
       k = 0

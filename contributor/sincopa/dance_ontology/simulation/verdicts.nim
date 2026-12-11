@@ -20,7 +20,7 @@ import ./[body, hold, read, readings, rig, rigid, walk, words]
 from ../src/dance_ontology/measure import `'turns`, `*`, `-`, Metres, Radians, toDegrees, Turns
 
 
-const
+const  #  Name rungs and sides report says, and set width its prose wraps at.
   RUNGS = [(0.5'turns, "cross"), (1'turns, "diamond"), (1.5'turns, "swan")]
     ## Name each rung of chain, in glossary's own words.
     ##   Once said `X`, which sits on avoid line of **Cross**, while
@@ -91,9 +91,9 @@ func restName(is_away: bool): string =
 
 #[ Rendered Readings ]#
 
-# Hold what render reads and lacks.
-#   Mutable: render reads kept readings and gathers asks it lacks, and report renders through
-#     many routines, so each would carry them otherwise.
+#  Hold what render reads and lacks.
+#    Mutable and global: render reads kept readings and gathers asks it lacks, and report
+#        renders through many routines, so each would carry them otherwise.
 var
   READINGS_KEPT*: Readings  ## Hold readings report renders from.
   SWEEPS_WANTED: seq[SweepAsk]  ## List sweeps render asked for and `READINGS_KEPT` lacks, in order.

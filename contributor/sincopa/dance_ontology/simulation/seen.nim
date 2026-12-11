@@ -23,7 +23,7 @@ import ./[body, hold, limb, rig, rigid, vector, walk]
 from ../src/dance_ontology/measure import Metres, Radians, Turns
 
 
-type
+type  #  Define what page draws: capsules, joints, faces, each moment and whole sweep.
   Bar* = object  ## Define one capsule, where it lies now.
     who*: Body
     arm*: Arm  ## Name which arm, where `mark` is not `Trunk`.

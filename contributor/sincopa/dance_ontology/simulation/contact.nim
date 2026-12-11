@@ -25,7 +25,7 @@ import ./[body, rig, vector]
 from ../src/dance_ontology/measure import `*`, `+`, `-`, `<`, isNought, Metres
 
 
-type
+type  #  Define body as contact test sees it, and what test finds.
   Touch* = object  ## Define nearest link comes to body, and to which part.
     part*: Part
     gap*: Metres  ## Hold clearance; negative is through skin.

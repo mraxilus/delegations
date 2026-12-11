@@ -18,7 +18,7 @@ from ../src/dance_ontology/measure import `*`, `+`, `-`, `/`, `=~`, cos, floorMo
   sin, toRadians, Turns
 
 
-type
+type  #  Define two bodies, their arms and hands, and where each stands.
   Arm* {.pure.} = enum  ## Define one of body's two arms, from its own point of view.
     Left, Right
 

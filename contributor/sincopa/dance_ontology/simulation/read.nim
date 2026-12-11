@@ -17,7 +17,7 @@ from ../src/dance_ontology/measure import `*`, `+`, `<`, isNought, isNoughtSquar
   TOLERANCE_ABS
 
 
-type
+type  #  Define what reading finds: where arm lies, where connections cross, tightest joint.
   Aspect* {.pure.} = enum  ## Define which face of its own body hand is carried to.
     Fore,  ## Mark across front: past midline, on other arm's side.
     Aft  ## Mark behind back.
