@@ -77,8 +77,8 @@ const  #  Set time of folding and growing of ways, in milliseconds.
   SPREAD_FOLD* = 60'ms  ## Set budget for starting one way folding after another.
   LAG_FOLD* = 50'ms  ## Set how far behind its own leaf branch begins to fold.
   TIME_FOLD_LEAF* = 120'ms  ## Set time of folding one leaf away: leaf growing, run backwards.
-  TIME_FOLD_BRANCH* = 110'ms  ## Set time of folding one branch back into middle: branch growing,
-                      ##   run backwards.
+  TIME_FOLD_BRANCH* = 110'ms
+    ## Set time of folding one branch back into middle: branch growing, run backwards.
   TIME_SHRINK* = 140'ms  ## Set time of shrinking away frame left behind, once mark has left it.
   TIME_CENTRE* = 340'ms
     ## Set time of recentring drawing on frame reached, which is now all there is.

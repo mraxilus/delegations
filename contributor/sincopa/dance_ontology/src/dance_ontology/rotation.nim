@@ -71,10 +71,11 @@ type  #  Define turning: who turns, what holds it, where couple land, and why no
     Waist, Torso, Shoulder, Neck
 
   Modifier* {.pure.} = enum  ## Define what wound arm ends in, which stops it carrying more twist.
-    Lock,  ## Mark arm bent behind back (low), or folded at elbow, elbow in front of
-          ##   shoulder and hand on top of same shoulder (high; Architect, 2026-10-22).
-    Wrap  ## Mark arm crossed round front of body, under (low) or
-          ##   over (high) dancer's other arm (rule 38).
+    Lock,
+      ## Mark arm bent behind back (low), or folded at elbow in front of shoulder (high).
+      ##   High lock puts hand on top of same shoulder (Architect, 2026-10-22).
+    Wrap
+      ## Mark arm crossed round front of body, under (low) or over (high) other arm (rule 38).
 
   Turn* = object  ## Define one rotation of couple, one entry for each dancer.
     turns*: array[Dancer, HalfTurns]  ## Count half turns, positive to that dancer's right.

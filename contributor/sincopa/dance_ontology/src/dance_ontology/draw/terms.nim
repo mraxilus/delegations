@@ -42,8 +42,8 @@ type  #  Define words of rules: sides, slots, settles, and holds of each lead ha
   Settle* = tuple  ## Define what one lock or wrap does to its hand and its line.
     whose: Whose  ## Hold whose side hand settles on.
     slot: Slot  ## Hold how far round that side it sits.
-    sends: Option[Sends]  ## Hold which way round body line goes; none where no rule sends it,
-                          ##   and line takes short way.
+    sends: Option[Sends]
+      ## Hold which way round body line goes; none where no rule sends it, and line goes short way.
 
   Holds* = array[Arm, Option[Arm]]
     ## Define what each lead hand holds: follow's own side, where one is held.

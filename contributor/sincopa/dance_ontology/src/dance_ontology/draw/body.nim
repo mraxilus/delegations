@@ -66,8 +66,7 @@ const  #  Set size of hand marks, and daylight reach leaves past what it clears.
   RADIUS_DOT = 2.7  ## Set radius of dot that says hand is held high.
   RADIUS_CORNER = 1.5  ## Round corners of lead's square hand mark.
   GAP_SEEN* = 1.2  ## Leave plain daylight between reach and what it clears.
-  STEPS_CHEVRON* = 6  ## Count discs along one leg of chevron, so V is kept
-                       ##   clear as shape it is.
+  STEPS_CHEVRON* = 6  ## Count discs along one leg of chevron, so V is kept clear as shape it is.
 
 const  #  Set how far settled reach stays off each mark.
   CLEAR_LEAD* = RADIUS_HAND * sqrt(2.0) + WIDTH_MARK / 2 + CAP + GAP_SEEN

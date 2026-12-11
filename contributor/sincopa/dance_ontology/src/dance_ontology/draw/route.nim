@@ -37,8 +37,7 @@ type  #  Define what routing takes and gives: bodies, ends, string pulled taut, 
   Body* = tuple  ## Define one dancer, as routing sees them.
     centre: Point
     facing: Degrees
-  WayRound* = tuple  ## Define how reach sets off round each body: one side or
-                    ##   other.
+  WayRound* = tuple  ## Define how reach sets off round each body: one side or other.
     a, b: float
   Run* = seq[Point]  ## Define one unbroken stretch of drawn reach.
   Ends* = tuple  ## Define one connection, as routing takes it.
@@ -73,10 +72,8 @@ const  #  List ways reach sets off, and margins that make two breaks or meetings
     ##     met by both segments sharing it, at that vertex both times.
 
 const  #  Set shape of wound pair: room of its diamond, nip at its middle, points of band.
-  ROOM_DIAMOND* = 24.0  ## Set how wide diamond that wound pair holds opens at
-                       ##   its middle.
-  NIP_WIND = 0.4  ## Set how far wound pair draws together between its
-                      ##   hands, by whole turn.
+  ROOM_DIAMOND* = 24.0  ## Set how wide diamond that wound pair holds opens at its middle.
+  NIP_WIND = 0.4  ## Set how far wound pair draws together between its hands, by whole turn.
     ##   Two strands wound round each other pull in where they are wound and
     ##     are held apart only at their ends, so pair nips in at its middle
     ##     -- which is also what turns wide flat lens into diamond.  At no
@@ -91,10 +88,9 @@ const  #  Set shape of wound pair: room of its diamond, nip at its middle, point
   STEPS_BAND = 120  ## Count points along reach relaxed past marks, before it.
 
 const  #  Set shape of hand-over to swan: when it starts, how fast, how far snake swings.
-  START_SWAN = 1'turns  ## Set wind past which pair stops sharing its
-                      ##   swing evenly between two connections.
-  EASE_SWAN = 7.0  ## Set how quickly it hands over, as power of way
-                      ##   through.
+  START_SWAN = 1'turns
+    ## Set wind past which pair stops sharing its swing evenly between two connections.
+  EASE_SWAN = 7.0  ## Set how quickly it hands over, as power of way through.
     ##   Well over one, so hand-over is slow at start and quick at end:
     ##     connection that ends up straight keeps its bend nearly all
     ##     way to swan, and only gives it up at last.
@@ -102,14 +98,14 @@ const  #  Set shape of hand-over to swan: when it starts, how fast, how far snak
     ##     Third crossing arrives at swan either way (unmeasured: no run or date is recorded).
     ##     Quick hand-over collapses that connection to short stub through middle of walk.
     ##       So diamond falls apart, and swan is built again rather than opening out of it.
-  DRAW_SWAN* = 0.65  ## Set how far snake pulls in against its partner
-                       ##   before it opens, as multiple of one connection's own.
+  DRAW_SWAN* = 0.65
+    ## Set how far snake pulls in against its partner before it opens.
+    ##   As multiple of one connection's own.
     ##   Wind two strands past whole turn and they pull tight on each other
     ##     before either can wrap other, which is what `NIP_WIND` already
     ##     says of pair's middle.  Snake does it as whole.
   EASE_SWAN_DRAW = 3.0  ## Set how quickly it pulls in, as power of way through.
-  SWING_SWAN* = 1.50  ## Set how much swing it carries once opened, on
-                      ##   same scale.
+  SWING_SWAN* = 1.50  ## Set how much swing it carries once opened, on same scale.
     ##   Over one, so snake plainly goes *round* straight connection rather
     ##     than wobbling beside it (rule 31).
     ##   Width is Architect's: snake bows 22, to whole units, as `checks` reports it in each
@@ -860,8 +856,7 @@ func crossings*(one, other: seq[Point]): seq[Point] =
 
 
 const  #  Set size of each break: daylight round cut ends, and least angle it is sized from.
-  DAYLIGHT = WIDTH_LINK * 2 / 5  ## Leave space between cut end and what it
-                            ##   passes under.
+  DAYLIGHT = WIDTH_LINK * 2 / 5  ## Leave space between cut end and what it passes under.
     ##   Two fifths of stroke either side.
     ##   At none, cut ends sit against thing they pass beneath and break reads as touch rather than
     ##     as clearance; at half stroke or more, gap opens past what it hides and reads as hole in

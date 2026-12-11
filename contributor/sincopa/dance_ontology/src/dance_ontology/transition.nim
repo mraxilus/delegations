@@ -54,8 +54,7 @@ type  #  Define relation: moves, compound moves, and one move as taken.
 
   Move* = object  ## Define one move: change of one connection of frame.
     helper*: Helper  ## Name helper that carries change.
-    side*: Side  ## Name lead hand that acts: receiver for place, arm that ends on
-                    ##   top for cut.
+    side*: Side  ## Name lead hand that acts: receiver for place, arm that ends on top for cut.
     to*: Frame  ## Hold frame couple arrives in.
 
 
