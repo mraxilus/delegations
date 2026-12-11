@@ -1,12 +1,14 @@
-## Replicate two forms of finding of `report.nim` header (STYLE.md §3): terminal form, line form,
-##   their color, and pick of form by terminal and flag.
-##   Case held: both findings of example of #1002, drawn by hand from ruled design (2026-11-22),
-##     each text as that example prints it.
-##   Case held: both examples of ruling of 2026-11-30 on #1016, each line as it prints them, color
-##     aside, in gutter of crier: ruling draws number of line two runes left of where crier
-##     indents it, as each block, and right-aligns it in `WIDTH_GUTTER` runes (example of #1002).
-##   Reading of report of knoller, or of message of any check, as finding is knoller's, and its
-##     suite holds it (`curator/knoller/tests/suites/test_reports.nim`).
+## Replicate two forms of finding of `report.nim` header (STYLE.md §3).
+##   Suite replicates terminal form, line form, their color, and pick of form by terminal and flag.
+##   Case held: both findings of example of #1002, drawn by hand from ruled design (2026-11-22).
+##     Each text is as that example prints it.
+##   Case held: both examples of ruling of 2026-11-30 on #1016.
+##     Each line is as ruling prints them, color aside, in gutter of crier.
+##       Ruling draws number of line two runes left of where crier indents it, as each block.
+##       Crier right-aligns that number in `WIDTH_GUTTER` runes (example of #1002).
+##   Reading of report of knoller, or of message of any check, as finding is knoller's
+##       (`curator/knoller/tests/suites/test_reports.nim`).
+##     Suite of knoller holds that reading.
 
 {.experimental: "strictFuncs".}
 
@@ -406,8 +408,8 @@ suite "Optional parts":
 
 
   test "each rune under primary span takes `─`, each other under second span `┄`, and none else":
-    # Domain: line of 6 runes, primary and second span each at every column and every width
-    #   that stays inside line.
+    # Domain: line of 6 runes.
+    #   Primary and second span each at every column and every width that stays inside line.
     const text = "abcdef"
     var count = 0
     for p in 1 .. text.len:
@@ -583,8 +585,10 @@ suite "Optional parts":
 
 
   test "verbose list wraps under value at 80 runes, each item once and in order, never cut":
-    # Domain: lists of 1 to `COUNT_ITEMS_MAX` items of 1 to 12 runes, then list that fills line
-    #   exactly, item longer than line, and items that blank would hide.
+    # Domain: lists of 1 to `COUNT_ITEMS_MAX` items of 1 to 12 runes, then these:
+    #   List that fills line exactly.
+    #   Item longer than line.
+    #   Items that blank would hide.
     for count in 1 .. COUNT_ITEMS_MAX:
       let
         items = toSeq(1 .. count).mapIt("w".repeat(1 + it * 7 mod 12))
