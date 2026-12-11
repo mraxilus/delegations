@@ -59,7 +59,7 @@ when compileOption("profiler"): import std/nimprof
 
 import std/[algorithm, json, os, osproc, strutils]
 
-import ../design/[font_faces, reference_page, render, watch]
+import ../design/[font_faces, reference_page, render, rig_recording, watch]
 
 
 const
@@ -338,7 +338,7 @@ proc watched() =
   ##   Second step, as `fixtures` is, and for like reason: run by hand in pull request that
   ##     moves those stills, so its diff shows each end before and after.  Run to quiet watch
   ##     that says one moved, it would hide move nobody saw.
-  let recording = "design" / "rig.json"
+  let recording = PATH_RIG
   if not fileExists(recording):
     quit("No rig recording to read; run `rig` first: got `" & recording & "`.", 1)
   writeFile(PATH_WATCHED, toFixturesWatched(parseFile(recording)))

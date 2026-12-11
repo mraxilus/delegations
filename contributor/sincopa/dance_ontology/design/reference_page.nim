@@ -18,7 +18,7 @@
 
 import std/[hashes, json, math, options, sequtils, strformat, strutils, tables]
 
-import ./[page, parts]
+import ./[page, parts, rig_recording]
 import ../src/dance_ontology
 import ../src/dance_ontology/draw/figure
 
@@ -39,7 +39,7 @@ const  #  Hold fixtures and rulings of each card, and words page says turns in.
     ##     reads as unasked rather than as disagreement.
   CONFIRMED_FIXTURES = staticRead("confirmed-fixtures.json")
     ## Hold what every confirmed card's still was when Architect confirmed it.
-  RIG_RECORDING = staticRead("rig.json")
+  RIG_RECORDING = staticRead(PATH_RIG)
     ## Hold stills of rig viewer, which Architect confirms against their own body.
 
   #  Hold fixture of each still rig recording keeps, by question; reflected twin by still it
