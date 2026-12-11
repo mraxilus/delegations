@@ -58,6 +58,10 @@ func toWorld*(axes: Axes, point: Vector): Vector =
   ## Put body's own terms back in world.
   axes.origin + axes.right * point.x + axes.fore * point.y + (0.0, 0.0, point.z)
 
+func toWorldDirection*(axes: Axes, direction: Vector): Vector =
+  ## Put direction in body's own terms back in world: `toWorld` without body's place.
+  axes.right * direction.x + axes.fore * direction.y + (0.0, 0.0, direction.z)
+
 func mirrored*(point: Vector): Vector = (-point.x, point.y, point.z)
   ## Mirror body's own terms: left arm is right arm here.
 

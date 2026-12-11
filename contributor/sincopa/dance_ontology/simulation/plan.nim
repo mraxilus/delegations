@@ -174,26 +174,17 @@ func facingChest*(plan: Plan, who: Body, wind: Turns, is_away: bool, turner = Bo
   if who == Body.One: Radians(PI / 2.0) + turned + waist
   else: Radians(-PI / 2.0) + turned + Radians(if is_away: PI else: 0.0) + waist
 
-type Frame = tuple[origin, right, fore: Vector]
-  ## Define where one body stands, and its right and fore.
-
-func frameChest(plan: Plan, who: Body, wind: Turns, is_away: bool, turner: Body): Frame =
-  ## Find where body stands at this plan and wind, and which way its right and fore point.
+func axesChest(plan: Plan, who: Body, wind: Turns, is_away: bool, turner: Body): Axes =
+  ## Find where chest stands at this plan and wind, and which way its right and fore point.
   let
     facing = facingChest(plan, who, wind, is_away, turner)
     origin: Vector =
       if who == Body.One: (0.0, 0.0, 0.0) else: (plan[INDEX_SIDEWAYS], plan[INDEX_APART], 0.0)
-    right: Vector = (sin(facing), -cos(facing), 0.0)
-    fore: Vector = (cos(facing), sin(facing), 0.0)
-  (origin, right, fore)
-
-func world(frame: Frame, p: Vector): Vector =
-  ## Carry point from body's own frame into world.
-  frame.origin + frame.right * p.x + frame.fore * p.y + (0.0, 0.0, p.z)
-
-func toward(frame: Frame, v: Vector): Vector =
-  ## Carry direction from body's own frame into world.
-  frame.right * v.x + frame.fore * v.y + (0.0, 0.0, v.z)
+  Axes(
+    origin: origin,
+    right: (sin(facing), -cos(facing), 0.0),
+    fore: (cos(facing), sin(facing), 0.0),
+  )
 
 func isReckoned(first: Option[LinkArm], link: LinkArm): bool {.inline.} =
   ## Decide whether placing from link `first` on reckons `link` again; none reckons no link.
@@ -204,11 +195,11 @@ func placeArm(
   plan: Plan,
   who: Body,
   arm: Arm,
-  frame: Frame,
+  axes: Axes,
   first: Option[LinkArm] = some(LinkArm.Girdle),
   held = default(ArmPlaced),
 ): ArmPlaced =
-  ## Give one arm placed in world, its body standing in `frame`, and what its joints read.
+  ## Give one arm placed in world, its chest standing on `axes`, and what its joints read.
   ##   Turns and joints of links before `first` are `held`'s.
   ##     So arm is placed from its girdle, upper arm, forearm or palm on.
   ##     Or from none, where body alone moved.
@@ -268,24 +259,24 @@ func placeArm(
     depth = Metres(plan[indexDepth(who, arm)])
     join = wrist + column(hand, 2) * depth
     direction = column(upper, 2)
-  result.shoulder = frame.world(shoulder)
-  result.elbow = frame.world(elbow)
-  result.wrist = frame.world(wrist)
-  result.join = frame.world(join)
-  result.carried = frame.world(wrist + column(hand, 2) * rig.carry)
+  result.shoulder = axes.toWorld(shoulder)
+  result.elbow = axes.toWorld(elbow)
+  result.wrist = axes.toWorld(wrist)
+  result.join = axes.toWorld(join)
+  result.carried = axes.toWorld(wrist + column(hand, 2) * rig.carry)
   # Palm faces in toward body at rest: link's negative x for right arm (`rigid.tieFrame`).
-  result.palm = frame.toward(column(hand, 0) * -handedness)
-  result.fingers = frame.toward(column(hand, 2))
+  result.palm = axes.toWorldDirection(column(hand, 0) * -handedness)
+  result.fingers = axes.toWorldDirection(column(hand, 2))
   result.depth = depth
-  result.capsules[PartArm.Girdle] = (frame.world(root), frame.world(shoulder), GIRDLE_RADIUS)
+  result.capsules[PartArm.Girdle] = (axes.toWorld(root), axes.toWorld(shoulder), GIRDLE_RADIUS)
   result.capsules[PartArm.Upper] = (
-    frame.world(shoulder + direction * rig.limb),
-    frame.world(shoulder + direction * (rig.upper - rig.limb)),
+    axes.toWorld(shoulder + direction * rig.limb),
+    axes.toWorld(shoulder + direction * (rig.upper - rig.limb)),
     rig.limb,
   )
   result.capsules[PartArm.Fore] = (
-    frame.world(elbow + column(forearm, 2) * rig.limb),
-    frame.world(elbow + column(forearm, 2) * (rig.fore - rig.limb)),
+    axes.toWorld(elbow + column(forearm, 2) * rig.limb),
+    axes.toWorld(elbow + column(forearm, 2) * (rig.fore - rig.limb)),
     rig.limb,
   )
   # Free hand holds nothing, and its depth is whole hand (`initBounds`): it hangs relaxed.
@@ -293,18 +284,18 @@ func placeArm(
     if depth >= rig.hand: relaxedCapsules(rig, handedness)
     else: handCapsules(rig, handLong(rig, depth))
   for part, (a, z, radius) in hand_capsules:
-    result.capsules[part] = (frame.world(wrist + apply(hand, a)),
-                             frame.world(wrist + apply(hand, z)), radius)
+    result.capsules[part] = (axes.toWorld(wrist + apply(hand, a)),
+                             axes.toWorld(wrist + apply(hand, z)), radius)
 
 func place*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.Two): Placed =
   ## Get every capsule and joint reading of couple at this plan and wind.
   for who in Body:
-    let frame = frameChest(plan, who, wind, is_away, turner)
+    let axes = axesChest(plan, who, wind, is_away, turner)
     for (a, z, radius) in trunkCapsules(rig):
-      result.trunks[who].add (frame.world(a), frame.world(z), radius)
+      result.trunks[who].add (axes.toWorld(a), axes.toWorld(z), radius)
     let face = faceCapsule(rig)
-    result.faces[who] = (frame.world(face.a), frame.world(face.z), face.radius)
-    for arm in Arm: result.arms[who][arm] = placeArm(rig, plan, who, arm, frame)
+    result.faces[who] = (axes.toWorld(face.a), axes.toWorld(face.z), face.radius)
+    for arm in Arm: result.arms[who][arm] = placeArm(rig, plan, who, arm, axes)
 
 func pairsCollided*(problem: Problem): seq[(int, int)] = problem.pairs
   ## List every pair of capsules engine collides, by index into `toCapsules`.
@@ -807,7 +798,7 @@ proc stepArm(
     plan,
     who,
     arm,
-    frameChest(plan, who, wind, problem.is_away, problem.turner),
+    axesChest(plan, who, wind, problem.is_away, problem.turner),
     some(firstMoved(freedom)),
     held.arm,
   )
@@ -881,7 +872,7 @@ proc stepBody(
   ##     in reckoned again.
   let
     who = bodyMoving(freedom)
-    frame = frameChest(plan, who, wind, problem.is_away, problem.turner)
+    axes = axesChest(plan, who, wind, problem.is_away, problem.turner)
     trunk = r.trunk.len
     threshold = thresholdNear(problem)
   held.trunk.setLen(trunk)
@@ -890,18 +881,18 @@ proc stepBody(
     let k = ord(who) * trunk + t
     held.trunk[t] = r.capsules[k]
     held.balls_trunk[t] = r.balls[k]
-    r.capsules[k] = (frame.world(r.trunk[t].a), frame.world(r.trunk[t].z), r.trunk[t].radius)
+    r.capsules[k] = (axes.toWorld(r.trunk[t].a), axes.toWorld(r.trunk[t].z), r.trunk[t].radius)
     r.placed.trunks[who][t] = r.capsules[k]
     r.balls[k] = ballBounding(r.capsules[k])
   let face = r.first_face + ord(who)
   held.face = r.capsules[face]
   held.ball_face = r.balls[face]
-  r.capsules[face] = (frame.world(r.face.a), frame.world(r.face.z), r.face.radius)
+  r.capsules[face] = (axes.toWorld(r.face.a), axes.toWorld(r.face.z), r.face.radius)
   r.placed.faces[who] = r.capsules[face]
   r.balls[face] = ballBounding(r.capsules[face])
   for arm in Arm:
     held.arms[arm] = r.placed.arms[who][arm]
-    r.placed.arms[who][arm] = placeArm(rig, plan, who, arm, frame, none(LinkArm), held.arms[arm])
+    r.placed.arms[who][arm] = placeArm(rig, plan, who, arm, axes, none(LinkArm), held.arms[arm])
     for part in PartArm:
       let k = indexCapsule(r.first_arm, who, arm, part)
       held.balls_arms[arm][part] = r.balls[k]
