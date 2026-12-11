@@ -1156,6 +1156,14 @@ func bandNow*(couple: Couple): tuple[lower, upper: Metres] =
   (lower: low.lower + height_fraction * (high.lower - low.lower),
    upper: low.upper + height_fraction * (high.upper - low.upper))
 
+func pointOrigin(link: engine.BodyId): Vector =
+  ## Locate origin of link in world: joint it hangs from.
+  asWorld(engine.pointOf(link, engine.initVector(0, 0, 0)))
+
+func pointAlong(link: engine.BodyId, along: Metres): Vector =
+  ## Locate point `along` link's length from its origin, in world.
+  asWorld(engine.pointOf(link, engine.initVector(0, 0, asEngine(along))))
+
 func pointCarried(couple: Couple, who: Body, arm: Arm): Vector =
   ## Locate where hand is carried, which band is asked of (`limb.pointCarried`).
   ##   Hand alone, forearm's lower end not too: asked of elbow as well over
@@ -1163,21 +1171,11 @@ func pointCarried(couple: Couple, who: Body, arm: Arm): Vector =
   ##     elbow alone asked to climb swinging upper arm and hand at end of forearm
   ##     going three times as far -- 289 mm in one moment.  Forearm meeting head
   ##     is contact's to answer, and contact is stiff enough to now.
-  asWorld(
-    engine.pointOf(
-      couple.who[who].arm[arm].link[Limb.Palm],
-      engine.initVector(0, 0, asEngine(couple.rig.carry)),
-    ),
-  )
+  pointAlong(couple.who[who].arm[arm].link[Limb.Palm], couple.rig.carry)
 
 func join(couple: Couple, who: Body, arm: Arm): Vector =
   ## Locate join: where hand holds, as deep as it holds.
-  asWorld(
-    engine.pointOf(
-      couple.who[who].arm[arm].link[Limb.Palm],
-      engine.initVector(0, 0, asEngine(couple.depth[who][arm])),
-    ),
-  )
+  pointAlong(couple.who[who].arm[arm].link[Limb.Palm], couple.depth[who][arm])
 
 proc muscle(couple: Couple, arm_rig: ArmRig, force: Vector) =
   ## Carry this arm's wrist by `force`, put on as torque at shoulder and elbow
@@ -1194,9 +1192,9 @@ proc muscle(couple: Couple, arm_rig: ArmRig, force: Vector) =
   ##     whole arm.  Dancer raising joined hands raises arm; hand comes along.
   ##   `asEngine` is rotation and not mirror, so torque survives it whole.
   let
-    shoulder_point = asWorld(engine.pointOf(arm_rig.link[Limb.Upper], engine.initVector(0, 0, 0)))
-    elbow_point = asWorld(engine.pointOf(arm_rig.link[Limb.Fore], engine.initVector(0, 0, 0)))
-    wrist_point = asWorld(engine.pointOf(arm_rig.link[Limb.Palm], engine.initVector(0, 0, 0)))
+    shoulder_point = pointOrigin(arm_rig.link[Limb.Upper])
+    elbow_point = pointOrigin(arm_rig.link[Limb.Fore])
+    wrist_point = pointOrigin(arm_rig.link[Limb.Palm])
     shoulder_torque = cross(wrist_point - shoulder_point, force)
     elbow_torque = cross(wrist_point - elbow_point, force)
   engine.twistBy(arm_rig.girdle, asEngine(-shoulder_torque), true)
@@ -1350,15 +1348,8 @@ proc holdSwing(couple: Couple) =
     for arm in Arm:
       let
         arm_rig = couple.who[who].arm[arm]
-        shoulder_point = asWorld(
-          engine.pointOf(arm_rig.link[Limb.Upper], engine.initVector(0, 0, 0)),
-        )
-        elbow_point = asWorld(
-          engine.pointOf(
-            arm_rig.link[Limb.Upper],
-            engine.initVector(0, 0, asEngine(couple.rig.upper)),
-          ),
-        )
+        shoulder_point = pointOrigin(arm_rig.link[Limb.Upper])
+        elbow_point = pointAlong(arm_rig.link[Limb.Upper], couple.rig.upper)
         upper_arm = ownTerms(axes, arm, elbow_point) - ownTerms(axes, arm, shoulder_point)
         direction = unit(upper_arm).get  # Link of length rig gives it; C read: one test, 24 bytes.
       var back: Vector = (0.0, 0.0, 0.0)
@@ -1451,21 +1442,9 @@ proc elbowDown(couple: Couple) =
       if not couple.isHeld(who, arm): continue
       let
         arm_rig = couple.who[who].arm[arm]
-        shoulder_point = asWorld(
-          engine.pointOf(arm_rig.link[Limb.Upper], engine.initVector(0, 0, 0)),
-        )
-        elbow_point = asWorld(
-          engine.pointOf(
-            arm_rig.link[Limb.Upper],
-            engine.initVector(0, 0, asEngine(couple.rig.upper)),
-          ),
-        )
-        wrist_point = asWorld(
-          engine.pointOf(
-            arm_rig.link[Limb.Fore],
-            engine.initVector(0, 0, asEngine(couple.rig.fore)),
-          ),
-        )
+        shoulder_point = pointOrigin(arm_rig.link[Limb.Upper])
+        elbow_point = pointAlong(arm_rig.link[Limb.Upper], couple.rig.upper)
+        wrist_point = pointAlong(arm_rig.link[Limb.Fore], couple.rig.fore)
         line = wrist_point - shoulder_point
       if dot(line, line) < float(LINE_SHORTEST) * float(LINE_SHORTEST): continue
       let
@@ -1539,27 +1518,10 @@ proc easeOff(couple: Couple) =
     for arm in Arm:
       let
         arm_rig = couple.who[who].arm[arm]
-        shoulder_point = asWorld(
-          engine.pointOf(arm_rig.link[Limb.Upper], engine.initVector(0, 0, 0)),
-        )
-        elbow_point = asWorld(
-          engine.pointOf(
-            arm_rig.link[Limb.Upper],
-            engine.initVector(0, 0, asEngine(couple.rig.upper)),
-          ),
-        )
-        wrist_point = asWorld(
-          engine.pointOf(
-            arm_rig.link[Limb.Fore],
-            engine.initVector(0, 0, asEngine(couple.rig.fore)),
-          ),
-        )
-        tip_point = asWorld(
-          engine.pointOf(
-            arm_rig.link[Limb.Palm],
-            engine.initVector(0, 0, asEngine(couple.rig.hand)),
-          ),
-        )
+        shoulder_point = pointOrigin(arm_rig.link[Limb.Upper])
+        elbow_point = pointAlong(arm_rig.link[Limb.Upper], couple.rig.upper)
+        wrist_point = pointAlong(arm_rig.link[Limb.Fore], couple.rig.fore)
+        tip_point = pointAlong(arm_rig.link[Limb.Palm], couple.rig.hand)
         # Links, each of length rig gives it.
         upper_direction = unit(elbow_point - shoulder_point).get
         fore_direction = unit(wrist_point - elbow_point).get
@@ -1750,7 +1712,7 @@ proc axesInBody(couple: Couple, who: Body, link: engine.BodyId): Matrix =
   ## Read link's own three axes as columns, in its dancer's chest terms.
   let
     axes = couple.chestStance(who).toAxes
-    origin = asWorld(engine.pointOf(link, engine.initVector(0, 0, 0)))
+    origin = pointOrigin(link)
   for j in 0..2:
     # Link's local axes are engine's; project's are turned from them (`asEngine`).
     let
@@ -1922,9 +1884,9 @@ proc armPoseNow*(couple: Couple, who: Body, arm: Arm): ArmPose =
   ##     anything drawing couple has to draw it.
   let arm_rig = couple.who[who].arm[arm]
   ArmPose(
-    shoulder: asWorld(engine.pointOf(arm_rig.link[Limb.Upper], engine.initVector(0, 0, 0))),
-    elbow: asWorld(engine.pointOf(arm_rig.link[Limb.Fore], engine.initVector(0, 0, 0))),
-    wrist: asWorld(engine.pointOf(arm_rig.link[Limb.Palm], engine.initVector(0, 0, 0))),
+    shoulder: pointOrigin(arm_rig.link[Limb.Upper]),
+    elbow: pointOrigin(arm_rig.link[Limb.Fore]),
+    wrist: pointOrigin(arm_rig.link[Limb.Palm]),
     join: join(couple, who, arm),
   )
 
@@ -2141,17 +2103,15 @@ const
 
 proc elbow(couple: Couple, who: Body, arm: Arm): Vector =
   ## Locate elbow in world: where forearm hangs from.
-  asWorld(engine.pointOf(couple.who[who].arm[arm].link[Limb.Fore], engine.initVector(0, 0, 0)))
+  pointOrigin(couple.who[who].arm[arm].link[Limb.Fore])
 
 proc lineUpper(couple: Couple, who: Body, arm: Arm): tuple[a, z: Vector] =
   ## Get upper arm's line, shoulder to elbow.
-  (asWorld(engine.pointOf(couple.who[who].arm[arm].link[Limb.Upper], engine.initVector(0, 0, 0))),
-   couple.elbow(who, arm))
+  (pointOrigin(couple.who[who].arm[arm].link[Limb.Upper]), couple.elbow(who, arm))
 
 proc lineFore(couple: Couple, who: Body, arm: Arm): tuple[a, z: Vector] =
   ## Get forearm's line, elbow to wrist.
-  (couple.elbow(who, arm),
-   asWorld(engine.pointOf(couple.who[who].arm[arm].link[Limb.Palm], engine.initVector(0, 0, 0))))
+  (couple.elbow(who, arm), pointOrigin(couple.who[who].arm[arm].link[Limb.Palm]))
 
 proc crossing*(couple: Couple): Option[Hand] =
   ## Find whose arm crosses above elbow where one dancer's own arms do: elbows out of order, or
