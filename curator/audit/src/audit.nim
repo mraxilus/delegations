@@ -31,6 +31,10 @@ from ./claims_log import FILE_LOG
 export layout.Entry, layout.directoriesProject, layout.Tree
 
 
+type RowUnread* = tuple[path, named: string]
+  ## Define `Pruned` row shallow clone cannot read: its record, and commit it names.
+
+
 func documents(tree: Tree, paths: openArray[string]): seq[string] =
   ## Read each file at paths as tree holds it, in order given; empty where absent.
   for path in paths:
@@ -72,15 +76,27 @@ proc writeRowsRules*(root: string, tree: Tree): seq[string] =
         result.add path
 
 
-proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN): seq[Finding] =
+proc findingsPruned*(
+  root: string, tree: Tree; base: string; unread: var seq[RowUnread]
+): seq[Finding] =
   ## Report `Pruned` row naming commit that never touched its record.
   ##   Report it too where its chain of rows misses one row of base names.
-  ##   Both are read from git.
+  ##   Both are read from git, and `unread` gains each row that history lacks.
   ##   Lives beside static pass rather than in it.
   ##     It lives there since form of row is pure check's, and existence of commit is git's.
   ##     Koch runs both under `check-files` and `check`.
-  ##   Needs full log: shallow clone reports true row as missing, so `check-files` job fetches
-  ##   depth 0.
+  ##   Shallow clone lacks old commits, so its log cannot tell commit git lacks from commit
+  ##       that never touched record (#1273).
+  ##     Row whose commit log lacks and HEAD does not reach is unread there, and never finding.
+  ##     So is row whose row of base HEAD does not reach, since commit fetched past cut reads
+  ##         as no ancestor.
+  ##     Koch names each (`reportUnread`), as read by hand in clone of depth 10, 2026-12-10.
+  ##     Cost: wrong row passes in shallow clone, and so does row naming cut, which log shows
+  ##         as adding each file.
+  ##       `check-files` job fetches depth 0, so CI reads each row.
+  ##     Cost: one `rev-parse` for each run, and in shallow clone one `merge-base` for each row
+  ##         log or chain misses.
+  ##     Rejected: fetch during check, which asks network of each check.
   ##   Plain log is read first, since it keeps merge commit that changed record on both sides.
   ##     Log that follows renames is read only where plain one misses.
   ##       Move of project carries record and history with it (#631), but `--follow` drops such
@@ -116,7 +132,9 @@ proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN):
       if root.isAfter(earlier, step): return true  # Same commit.
       step = root.textAt(step, path).pruned
 
-  let is_holding_base = root.isAfter("HEAD", base)
+  let
+    is_holding_base = root.isAfter("HEAD", base)
+    is_shallow = root.isShallow
   for directory in tree.directoriesProject:
     let path = directory & "/PROVENANCE.md"
     for e in tree:
@@ -125,6 +143,9 @@ proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN):
       if not named.isIdCommit: continue
       if not isLogged(path, named, should_follow = false) and
           not isLogged(path, named, should_follow = true):
+        if is_shallow and not root.isReached(named):
+          unread.add (path: path, named: named)
+          continue
         result.add finding(
           path,
           0,
@@ -134,6 +155,9 @@ proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN):
         continue
       let earlier = if is_holding_base: root.textAt(base, path).pruned else: ""
       if not earlier.isIdCommit or isReaching(path, named, earlier): continue
+      if is_shallow and not root.isReached(earlier):
+        unread.add (path: path, named: named)
+        continue
       result.add finding(
         path,
         0,
@@ -141,6 +165,12 @@ proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN):
         "`" & PRUNED & "` must name `" & earlier & "`, which row of `" & base &
           "` names, or commit whose chain of rows reaches it; got `" & named & "`.",
       )
+
+
+proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN): seq[Finding] =
+  ## Report `Pruned` row as above, where caller names no row history lacks, as `edit` hook does.
+  var unread: seq[RowUnread]
+  findingsPruned(root, tree, base, unread)
 
 
 func isCodeContributor(path: string, directories: openArray[string]): bool =

@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, sequtils, strutils, unittest]
+import std/[algorithm, os, sequtils, strutils, tempfiles, unittest]
 import ../../../knoller/src/knoller
 import ../../src/[audit, domains, findings, prose_own, provenance, scope]
 import ./fixtures
@@ -395,6 +395,84 @@ suite "Audit":
     let merged = root.git("rev-parse HEAD").strip
     for named in [side, main_side, merged]:
       check findingsPruned(root, @[entry(path, pruned(named))]).len == 0  # record touched
+
+
+  test "Pruned row naming commit shallow clone cannot reach is unread, and never finding":
+    # Case held: clone of 858 commits lacked `4bcc5eecf`, which `Pruned` row of `pga_visualiser`
+    #   names, so true row was finding (#1273). Domain: true and wrong row beyond depth, true and
+    #   wrong row within it, and same rows in whole history.
+    let
+      root = repoTemp()
+      shallow = createTempDir("delegations_", "_shallow")
+      path = DIRECTORY_ALPHA & "/PROVENANCE.md"
+    defer:
+      removeDir(root)
+      removeDir(shallow)
+    root.writeInto(path, textProvenance("x"))
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(alpha): open record'")
+    let opened = root.git("rev-parse HEAD").strip
+    root.writeInto("README.md", "# r\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(curator): add readme'")
+    let elsewhere = root.git("rev-parse HEAD").strip
+    root.writeInto(path, textProvenance("y"))
+    discard root.git("commit -q -am 'docs(alpha): change stamp'")
+    let edited = root.git("rev-parse HEAD").strip
+    root.writeInto("README.md", "# s\n")
+    discard root.git("commit -q -am 'docs(curator): change readme'")
+    let latest = root.git("rev-parse HEAD").strip
+    discard shallow.git("clone -q --depth 2 file://" & root & " .")
+    for named in [opened, elsewhere]:
+      var unread: seq[RowUnread]
+      check findingsPruned(shallow, @[entry(path, pruned(named))], "origin/main", unread).len == 0
+      check unread == @[(path: path, named: named[0..7])]  # beyond depth, true or wrong
+    var unread: seq[RowUnread]
+    check findingsPruned(shallow, @[entry(path, pruned(edited))], "origin/main", unread).len == 0
+    check findingsPruned(shallow, @[entry(path, pruned(latest))], "origin/main", unread).len == 1
+    check unread.len == 0  # within depth, read
+    check findingsPruned(root, @[entry(path, pruned(opened))], "origin/main", unread).len == 0
+    check findingsPruned(root, @[entry(path, pruned(elsewhere))], "origin/main", unread).len == 1
+    check unread.len == 0  # whole history, read
+
+
+  test "Pruned row whose bound of base shallow clone cannot reach is unread, and never finding":
+    # Case held: commit of row of base, fetched alone, stood past cut of clone, so walk of chain
+    #   read it as no ancestor, and true row was finding (#1273). Domain: base row git lacks, and
+    #   same row fetched past cut.
+    let
+      root = repoTemp()
+      shallow = createTempDir("delegations_", "_shallow")
+      path = DIRECTORY_ALPHA & "/PROVENANCE.md"
+    defer:
+      removeDir(root)
+      removeDir(shallow)
+    root.writeInto(path, textProvenance("x"))
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(alpha): open record'")
+    root.writeInto(path, textProvenance("y"))
+    discard root.git("commit -q -am 'docs(alpha): change stamp'")
+    let named_base = root.git("rev-parse HEAD").strip
+    discard root.git("tag base " & named_base)
+    root.writeInto(path, pruned(named_base))
+    discard root.git("commit -q -am 'docs(alpha): prune record'")
+    let head_main = root.git("rev-parse HEAD").strip
+    discard root.git("checkout -q -b side")
+    root.writeInto(path, pruned(head_main))
+    discard root.git("commit -q -am 'docs(alpha): prune record again'")
+    root.writeInto("README.md", "# r\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(curator): add readme'")
+    discard shallow.git("clone -q --depth 3 -b side file://" & root & " .")
+    discard shallow.git("fetch -q --depth 1 origin main:refs/remotes/origin/main")
+    let tree = @[entry(path, pruned(head_main))]
+    var unread: seq[RowUnread]
+    check findingsPruned(shallow, tree, "origin/main", unread).len == 0  # base row git lacks
+    discard shallow.git("fetch -q --depth 1 origin tag base")
+    check findingsPruned(shallow, tree, "origin/main", unread).len == 0  # base row past cut
+    check unread == @[(path: path, named: head_main[0..7])]
+    check findingsPruned(root, tree, "main", unread).len == 0  # whole history
+    check unread.len == 1
 
 
   test "Pruned row reaches each prune that row of base reaches":

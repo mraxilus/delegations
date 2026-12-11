@@ -511,6 +511,15 @@ proc reportHeld(held: seq[Finding], options: Options) =
   held.report(options)
 
 
+proc reportUnread(unread: openArray[RowUnread]) =
+  ## Print each `Pruned` row shallow clone cannot read, which passes unread (#1273); nothing
+  ##   where none is.
+  if unread.len == 0: return
+  echo "Rows of `Pruned` that this shallow clone cannot read, so they pass unread; " &
+    "`git fetch --unshallow origin` reads them:"
+  for row in unread: echo "  " & row.path & ": `" & row.named & "`"
+
+
 proc checkInPlace(options: Options; branch, base: string): int =
   ## Run every check of `koch check` on checkout itself, then record mark where all pass; exit
   ##   code. `judgeCheckout` of `merge.nim` calls it for checkout it judges in place.
@@ -523,8 +532,11 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##     on branch holding `origin/main`, which recorded tree of HEAD
   ##     (`curator/audit/PROVENANCE.md`, Merge with base).
   let tree = options.root.readTree
-  var found = tree.auditTree
-  found.add findingsPruned(options.root, tree, base)
+  var
+    found = tree.auditTree
+    rows_unread: seq[RowUnread]
+  found.add findingsPruned(options.root, tree, base, rows_unread)
+  rows_unread.reportUnread
   found.add checkScope(branch, pathsChanged(options.root, base), pathsMoved(options.root, base))
   found.add checkHistory(branch, commitsBranch(options.root, base))
   found.add checkMerges(readMerges(options.root, base))
@@ -588,8 +600,10 @@ proc run(options: Options): int =
   of "check-files":
     if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
     let tree = options.root.readTree
+    var rows_unread: seq[RowUnread]
     found = tree.auditTree
-    found.add findingsPruned(options.root, tree, options.baseOrDefault)
+    found.add findingsPruned(options.root, tree, options.baseOrDefault, rows_unread)
+    rows_unread.reportUnread
     # Runner holds as hook does, so check that reddens project lands once rest is clean.
     let (held, own) = splitHeld(
       options.branchOrDefault, found, linesOwned(options.root, tree, options.baseOrDefault)
