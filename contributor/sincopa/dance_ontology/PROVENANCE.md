@@ -2493,6 +2493,16 @@ Rejected: a gradient from the derivative of each term. Its speed is unmeasured. 
 difference that the solver finds now, so every plan would move, and the Architect would judge every
 card again.
 
+**The solver keeps its last eight pairs of step and change in a fixed ring (`plan.solve`).** Each
+pair keeps its sᵀy as the solver summed it when it kept the pair. The two loops of the direction
+read that sum, and sum it again nowhere. So no iteration makes a list of pairs or of alphas. The
+time that the ring saves is unmeasured.
+
+Verified 2026-12-11 by a probe outside the tree, which planned eight paths with the ring and with
+lists. Their 7788 values agree to the last bit. Verified by the record of 2026-12-11 too. Each
+recording in JSON equals its copy at `64fef8d8c`, before the ring, once each line that holds
+`"stamp"` is dropped.
+
 ## Planned grip
 
 **The plan holds how far past the wrist each held hand grips, and the engine stands each hand at
