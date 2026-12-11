@@ -30,7 +30,7 @@
 ##   Cost: timings are machine's, as every runtime measurement is; evaluation names machine.
 ##   Cost: build claim runs `BUILDS_EVALUATION` rounds where one round would read value.
 ##     One round at cga5d spread ×1.93 to ×2.73 of base over five rounds (measured 2026-12-10).
-##     So four build claims of P12 expected to take nine minutes, where one round takes two.
+##     Four build claims of P12 took ten minutes, where one round takes two (measured 2026-12-11).
 ##   Cost: each stage of evaluation serves one or two callers, yet stays at module scope.
 ##     Stages are `prepareCopy`, `prepareBase`, `inspectStatic`, `runTables` and `buildCost`.
 ##     Nested, `runEvaluation` and `checkClaims` would pass two hundred lines, which X.4 splits.
