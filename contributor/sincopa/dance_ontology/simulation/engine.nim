@@ -40,7 +40,7 @@ static:
 {.passL: LIBRARY & " -lm -lpthread".}
 
 {.push header: "box3d/box3d.h".}
-type  #  Bind engine's handles, values and definitions, as its header lays them out.
+type  #  Define engine's handles, values and definitions, as its header lays them out.
   WorldId* {.bycopy, importc: "b3WorldId".} = object
   BodyId* {.bycopy, importc: "b3BodyId".} = object
     index1*: cint

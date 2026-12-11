@@ -385,7 +385,7 @@ func relaxedCapsules*(rig: Rig, side: float): array[PartHand, Capsule] =
     let across: Vector = (0.0, float(offset), 0.0)
     result[part] = (across + toward * radius, across + toward * (rig.relaxed - radius), radius)
 
-const  #  Size face's sphere, and place it on head.
+const  #  Set size of face's sphere, and place it on head.
   FACE_RADIUS* = Metres(0.06)  ## Hold radius of face's sphere: half face's length, brow to chin.
   FACE_FORE* = Metres(0.06)  ## Hold distance face's sphere sits ahead of head's axis.
   FACE_DOWN* = Metres(0.04)
