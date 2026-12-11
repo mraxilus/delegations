@@ -38,8 +38,12 @@ func decimal(value: float, places: int): string =
 
 func stage*(before, after: Pose): Stage =
   ## Say what clock between two frames of move is spent on, as rule 26 reads it.
-  if relative(before) != relative(after): Stage.Turning
-  elif before.place == after.place and Dancer.toSeq.allIt(before.facing[it] =~ after.facing[it]):
+  ##   Picture is read off its place key (`placeComparable`), where 360 meets nought.
+  ##   Places and facings compare at tolerance: place at radius of one body.
+  if placeComparable(before) != placeComparable(after): Stage.Turning
+  elif Dancer.toSeq.allIt(
+      isNought(distance(before.place[it], after.place[it]), BODY_RADIUS) and
+      before.facing[it] =~ after.facing[it]):
     Stage.Beat
   else: Stage.Framing
 
