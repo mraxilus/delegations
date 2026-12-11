@@ -112,9 +112,9 @@ const
     ## List cards whose frame state is right and drawing is not: kept, with what to mend.
 
 const
-  MANNER_SAID = {"fa": "follow turns", "la": "lead turns",
-              "fo": "follow orbits", "lo": "lead orbits"}.toTable
-    ## Say workbench's tags in words, since page is read by eye.
+  LUT_SAID_BY_MANNER: array[Manner, string] =
+    ["follow turns", "lead turns", "follow orbits", "lead orbits"]
+    ## Say each manner in words, since page is read by eye.
   QUARTER_SAID = ["none", "a quarter", "a half", "three quarters"]
     ## Say how far round that manner has gone, counted in quarter turns.
   QUARTER_FROM = ["the start", "a quarter", "a half", "three quarters"]
@@ -125,10 +125,10 @@ const QUARTER_WAY = wayName(wayTurn(sgn(float(QUARTER)) * HALF_TURN))
   ##   Read off turn itself rather than written down, so label cannot
   ##     outlive sign it describes.
 
-func said(tag: string, quarter: int): string =
+func said(manner: Manner, quarter: int): string =
   ## Name one manner of turn, how far it has gone, and which way round.
-  if quarter == 0: &"{MANNER_SAID[tag]} {QUARTER_SAID[quarter]}"
-  else: &"{MANNER_SAID[tag]} {QUARTER_SAID[quarter]} {QUARTER_WAY}"
+  if quarter == 0: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]}"
+  else: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]} {QUARTER_WAY}"
 
 func unpinned(svg: string): string =
   ## Take off pixel size workbench pins each figure to for its own rows, so
@@ -376,7 +376,7 @@ func pageBody(parts: Parts): string =
           inc b_count
           seen[svg] = &"B{b_count:02}"
           order.add svg
-        whose.mgetOrPut(svg, @[]).add said(MANNERS[manner].tag, quarter)
+        whose.mgetOrPut(svg, @[]).add said(manner, quarter)
         asked.mgetOrPut(svg, @[]).add &"st_{MANNERS[manner].tag}_{connection}_{quarter}"
     for svg in order:
       # Where every manner lands on one picture, say so once rather than four times.
@@ -489,7 +489,7 @@ func pageBody(parts: Parts): string =
     for manner in Manner:
       let
         tag = MANNERS[manner].tag
-        said = &"{MANNER_SAID[tag]} {QUARTER_WAY}"
+        said = &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_WAY}"
       if &"rd_{tag}_{connection}" in parts:
         inc e_count
         body.add card(
@@ -539,7 +539,7 @@ func pageBody(parts: Parts): string =
   for manner in Manner:
     let
       tag = MANNERS[manner].tag
-      said = &"{MANNER_SAID[tag]} {chainWay(manner)}"
+      said = &"{LUT_SAID_BY_MANNER[manner]} {chainWay(manner)}"
     if &"hc_{tag}" in parts:
       inc f_count
       body.add card(
@@ -576,7 +576,7 @@ func pageBody(parts: Parts): string =
   for manner in Manner:
     let
       tag = MANNERS[manner].tag
-      said = &"{MANNER_SAID[tag]} {chainWay(manner)}"
+      said = &"{LUT_SAID_BY_MANNER[manner]} {chainWay(manner)}"
     if &"pc_{tag}" in parts:
       inc g_count
       body.add card(
