@@ -166,7 +166,7 @@ func ease*(t: float): float =
   (1 - cos(PI * t)) / 2
 
 
-const  #  Pace stages of move: re-framing, return, and beat on landing.
+const  #  Set pace of stages of move: re-framing, return, and beat on landing.
   RE_FRAME_PACE* = 0.4  ## Set clock second stage gets beside first.
     ##   Turn is subject and re-framing is picture catching
     ##     up with it, so re-framing runs at well under half pace --

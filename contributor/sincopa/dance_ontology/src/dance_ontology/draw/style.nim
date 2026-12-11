@@ -34,7 +34,7 @@ const  #  Colour each side in its hue: plain for follow, deep for lead.
     "var(--left-deep, #133a72)", "var(--right-deep, #723a13)"]
     ## Hold deep shade of each side's hue: lead's.
 
-const  #  Size line of connection, and least piece of it that reads as line.
+const  #  Set width of connection's line, and least piece of it that reads as line.
   WIDTH_LINK* = 3.4  ## Set connection's stroke width.
   SEEN_RUN* = WIDTH_LINK  ## Set least piece of connection that reads as line.
     ##   Stroke is drawn with round cap, so piece of no length at all is

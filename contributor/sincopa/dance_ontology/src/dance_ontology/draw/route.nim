@@ -72,7 +72,7 @@ const  #  List ways reach sets off, and margins that make two breaks or meetings
     ##   Duplicate this drops is exact: vertex of one reach lying on other is
     ##     met by both segments sharing it, at that vertex both times.
 
-const  #  Shape wound pair: room of its diamond, nip at its middle, points of its band.
+const  #  Set shape of wound pair: room of its diamond, nip at its middle, points of band.
   DIAMOND_ROOM* = 24.0  ## Set how wide diamond that wound pair holds opens at
                        ##   its middle.
   WIND_NIP = 0.4  ## Set how far wound pair draws together between its
@@ -90,7 +90,7 @@ const  #  Shape wound pair: room of its diamond, nip at its middle, points of it
     ##       running into other rather than crossing it (`PROVENANCE.md`, Drawing chain).
   BAND_STEPS = 120  ## Count points along reach relaxed past marks, before it.
 
-const  #  Shape hand-over to swan: when it starts, how fast it goes, how far snake swings.
+const  #  Set shape of hand-over to swan: when it starts, how fast, how far snake swings.
   SWAN_FROM = 1'turns  ## Set wind past which pair stops sharing its
                       ##   swing evenly between two connections.
   SWAN_EASE = 7.0  ## Set how quickly it hands over, as power of way
@@ -860,7 +860,7 @@ func crossings*(one, other: seq[Point]): seq[Point] =
         result.add at
 
 
-const  #  Size each break: daylight round cut ends, and least angle it is sized from.
+const  #  Set size of each break: daylight round cut ends, and least angle it is sized from.
   DAYLIGHT = WIDTH_LINK * 2 / 5  ## Leave space between cut end and what it
                             ##   passes under.
     ##   Two fifths of stroke either side.

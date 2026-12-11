@@ -31,11 +31,11 @@ import std/[math, options, strformat]
 import ./[geometry, pose, style, terms]
 
 
-const  #  Size body seen from above, and its boundary.
+const  #  Set size of body seen from above, and of its boundary.
   RADIUS_BODY* = 20.0  ## Set radius of dancer, seen from above; their hands sit on its rim.
   WIDTH_RIM* = 2.2  ## Set one width for whole boundary.
 
-const  #  Size chevron that points where dancer faces.
+const  #  Set size of chevron that points where dancer faces.
   CHEVRON_OUT* = 7.0  ## Set how far centred chevron reaches forward.
   CHEVRON_BACK = 1.0  ## Set how little chevron reaches back.
   CHEVRON_HALF = 5.0  ## Set half chevron's width, well inside rim.
@@ -50,7 +50,7 @@ const  #  Place hands on rim, and measure how far their marks and captions reach
   RADIUS_CAPTION* = REACH_HAND  ## Place caption just past hand that it names.
   FREE_FADE = 0.5  ## Set how far hand nobody holds fades, keeping its hue.
 
-const  #  Space marks round rim: slots off side, and rim's gap round hand.
+const  #  Set room between marks on rim: slots off side, and rim's gap round hand.
   SLOT_OFFSET = 44'deg
     ## Set how far round rim `front` and `back` sit from side.
     ##   Wide enough that no two marks ever touch -- two need 34.9 degrees on
@@ -61,7 +61,7 @@ const  #  Space marks round rim: slots off side, and rim's gap round hand.
     ## Set rim's clearance around hand mark: same reach connection
     ##   keeps, turned into arc, so boundary and reach stop at one border.
 
-const  #  Size hand marks, and daylight reach leaves past what it clears.
+const  #  Set size of hand marks, and daylight reach leaves past what it clears.
   MARK_STROKE* = 1.5  ## Set width hand mark is outlined at.
   RADIUS_DOT = 2.7  ## Set radius of dot that says hand is held high.
   RADIUS_CORNER = 1.5  ## Round corners of lead's square hand mark.
