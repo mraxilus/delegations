@@ -37,11 +37,13 @@ import ../[frame, measure]
 import ./[figure, pose, route, terms]
 
 
-const HOW_MANY = FRAMES.len * 3
-  ## Count every frame, facing and turned each way: whole of what picture can say.
+type Shown {.pure.} = enum  ## Define each state frame picture draws follow in.
   ##   Follow's facing is only rotation frame picture carries: its parity, and
   ##     which way follow turned where two connections cross (`renderScene`).
   ##     So half turn and one and one-half turns same way draw alike.
+  Facing,  ## Draw follow facing lead.
+  Clockwise,  ## Draw follow turned away, having turned clockwise.
+  Anticlockwise  ## Draw follow turned away, having turned anticlockwise.
 
 
 func toArm(side: Side): Arm {.compileTime.} =
@@ -98,7 +100,7 @@ func renderScene(target: Frame; is_facing, is_clockwise: bool): string {.compile
                       else: some overArm(if is_clockwise: 1'turns else: -1'turns))).join("")
 
 
-func buildScenes(): array[HOW_MANY, string] {.compileTime.} =
+func buildScenes(): array[FRAMES.len, array[Shown, string]] {.compileTime.} =
   ## Draw every frame model has, in every state it draws, once and for all.
   ##   Three states, not two: facing, turned one way, turned other.  Third
   ##     earns its place on one frame alone -- Explorer's own, which holds both
@@ -107,9 +109,12 @@ func buildScenes(): array[HOW_MANY, string] {.compileTime.} =
   ##     apart; other way is one frame drawn with its crossing unbroken,
   ##     and rule 14 has no exception in it.
   for i, target in FRAMES:
-    result[i*3] = renderScene(target, is_facing = true, is_clockwise = true)
-    result[i*3+1] = renderScene(target, is_facing = false, is_clockwise = true)
-    result[i*3+2] = renderScene(target, is_facing = false, is_clockwise = false)
+    for shown in Shown:
+      result[i][shown] = renderScene(
+        target,
+        is_facing = shown == Shown.Facing,
+        is_clockwise = shown != Shown.Anticlockwise
+      )
 
 
 const SCENES = buildScenes()  ## Hold every frame picture, drawn in compiler and shipped as text.
@@ -125,4 +130,8 @@ func sceneFor*(target: Frame; is_facing, is_clockwise: bool): string =
   let at = frameIndex(target)
   if at.isNone:
     return ""
-  SCENES[at.get*3+(if is_facing: 0 elif is_clockwise: 1 else: 2)]
+  SCENES[at.get][
+    if is_facing: Shown.Facing
+    elif is_clockwise: Shown.Clockwise
+    else: Shown.Anticlockwise
+  ]
