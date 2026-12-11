@@ -122,10 +122,7 @@ func centreFrame*(target: Frame): (int, int) =
 
 #[ Ink ]#
 
-const
-  COLOUR_INK = "var(--ink, #1a1f1e)"
-  COLOUR_DIM = "var(--dim, #6b716e)"
-  LINE_HEIGHT* = 12  ## Set height of one line of stacked name.
+const LINE_HEIGHT* = 12  ## Set height of one line of stacked name.
 
 
 func armColour*(side: Side): string =
@@ -498,7 +495,7 @@ func arc(
 
   func ink(side: Option[Side]): string =
     ## Pick half's own arm's ink, or quiet ink where no arm acts.
-    if side.isSome: armColour(side.get) else: COLOUR_DIM
+    if side.isSome: armColour(side.get) else: DIM
 
   var curve = "<g class=\"join" & lit & "\">" &
       "<path class=\"arc\" d=\"M" & $start_x & " " & $start_y &
@@ -513,7 +510,7 @@ func arc(
   # Curve is at its lowest halfway along, which is half dip below row.
   let (label_x, label_y) = placeBelow(middle_x, max(start_y, end_y) + dip div 2 + 4, @[name], used)
   (curve, "<g class=\"join naming" & lit & "\">" &
-    stack(label_x, label_y, @[name], FONT_LABEL & "; fill: " & COLOUR_DIM, "arc-plate") &
+    stack(label_x, label_y, @[name], FONT_LABEL & "; fill: " & DIM, "arc-plate") &
     "</g>")
 
 
@@ -540,7 +537,7 @@ func nodeAt*(target: Frame; centre_x, centre_y, width: int; classes: string; ext
     centre_x,
     centre_y - height div 2 - NAME_RISE,
     target.describe,
-    FONT_LABEL & "; fill: " & COLOUR_INK,
+    FONT_LABEL & "; fill: " & INK_TEXT,
     "node-name",
   )
   result.add "</g>"

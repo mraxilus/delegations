@@ -205,15 +205,11 @@ func labelAt*(spoke: Spoke): (int, int) =
 
 #[ Ink ]#
 
-const
-  COLOUR_QUIET = "var(--dim, #6b716e)"
-    ## Colour name whose line has no one ink of its own to lend it.
-
-  # Arm inks come from `map.armColour` and label plates from
-  # `map.stack`, which this drawing shares rather than repeats: two views
-  # draw one ontology and reader moves between them, so line that changed
-  # hue on way, or name that changed its plate, would be saying
-  # something.
+# Arm inks come from `map.armColour`, quiet ink from `draw/style`, and label plates from
+# `map.stack`, which this drawing shares rather than repeats: two views
+# draw one ontology and reader moves between them, so line that changed
+# hue on way, or name that changed its plate, would be saying
+# something.
 
 
 func textHalf(text: string): int = text.len * 3 + 7
@@ -410,7 +406,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
     result.add "<g class=\"bud\">" & nodeAt(spoke.to, x, y, NODE_WIDTH,
       (if spoke.is_compound: "two" else: "reachable")) & "</g>"
     result.add "<g class=\"tag\">" & naming(label_x, label_y, spoke.lines,
-      (if spoke.is_compound: COLOUR_QUIET else: colour)) & "</g>"
+      (if spoke.is_compound: DIM else: colour)) & "</g>"
     result.add "</g></g>"
 
   # Frame held, and then mark on it: mark is drawn last so that it

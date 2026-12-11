@@ -23,6 +23,8 @@ import ./terms
 const
   QUIET* = "var(--rule-strong, #c2bbb0)"  ## Colour neutral stroke: rims, chevrons, rings.
   FAINT* = "var(--faint, #948d85)"  ## Colour caption text.
+  DIM* = "var(--dim, #6b716e)"  ## Colour name whose line has no one ink of its own to lend it.
+  INK_TEXT* = "var(--ink, #1a1f1e)"  ## Colour frame's own name.
 
 const
   INK*: array[Arm, string] = [

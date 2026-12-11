@@ -29,6 +29,7 @@ import std/[options, strutils]
 import std/dom except Frame  ## Exclude browser's own `Frame`, which is window.
 
 import ../src/dance_ontology
+import ../src/dance_ontology/draw/style
 import ../tools/title
 
 
@@ -622,16 +623,6 @@ const
     ##   crosses one arm over other.
 
 
-func tone(side: Side): string {.compileTime.} =
-  ## Name custom property holding ink of one of lead's arms.
-  ##   Deep shade, because matrix cell is lead acting -- same reading
-  ##     that inks line on map and acting word of every name.
-  ##     Plain shade is follow's, and matrix cell is never theirs.
-  ##   Key directly above this table draws two arms deep, so plain
-  ##     matrix cell disagreed with legend it was being read under.
-  if side == Side.Left: "var(--left-deep)" else: "var(--right-deep)"
-
-
 func matrixCell(classes, tone, told, body: string): string {.compileTime.} =
   ## Form one matrix cell, inked and named for what it says.
   ##   Ink is carried as property rather than class because thing
@@ -656,13 +647,13 @@ func renderMarks(): string {.compileTime.} =
     items.add tag(
       "span",
       "class=\"swatch\"",
-      renderMark("one", "var(--dim)", HELPER_GLYPHS[helper]) & helper.name,
+      renderMark("one", DIM, HELPER_GLYPHS[helper]) & helper.name,
     )
   for named in Compound:
     items.add tag(
       "span",
       "class=\"swatch\"",
-      renderMark("two", "var(--dim)", COMPOUND_GLYPHS[named]) &
+      renderMark("two", DIM, COMPOUND_GLYPHS[named]) &
       ($named).toLowerAscii & ", two moves",
     )
   tag("div", "class=\"legend\"", items)
@@ -752,7 +743,7 @@ func renderMatrix(): string {.compileTime.} =
       if source == target:
         row.add matrixCell(
           "self" & edge,
-          "var(--rule-strong)",
+          QUIET,
           source.describe,
           tag("span", "class=\"tile here\"", ""),
         )
@@ -760,20 +751,20 @@ func renderMatrix(): string {.compileTime.} =
         let move = Move(helper: helper.get, to: target, side: actingSide(source, target))
         row.add matrixCell(
           "one" & edge,
-          tone(move.side),
+          armColour(move.side),
           phrase(source, move),
           tag("span", "class=\"tile one\"", HELPER_GLYPHS[move.helper]),
         )
       elif named.isSome:
         row.add matrixCell(
           "two" & edge,
-          tone(compoundSide(source, target).get),
+          armColour(compoundSide(source, target).get),
           compoundPhrase(source, target),
           tag("span", "class=\"tile two\"", COMPOUND_GLYPHS[named.get]),
         )
       else:
         let far = route(source, target).len
-        row.add matrixCell("away" & edge, "var(--faint)",
+        row.add matrixCell("away" & edge, FAINT,
           (if far > 0: $far & " moves apart" else: ""),
           (if far > 0: $far else: ""))
     body.add tag("tr", "", row)
