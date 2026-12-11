@@ -303,15 +303,19 @@ func route*(source, destination: Frame): seq[Move] =
   if source == destination or source.frameIndex.isNone or
       destination.frameIndex.isNone:
     return @[]
+
+  # Search breadth first, in storage of one slot for each frame, bound by `queued`.
+  #   Falling out of search leaves `result` empty: no way joins two frames.
   let home = source.frameIndex.get
   var
-    reached = newSeq[bool](FRAMES.len)
-    arrival = newSeq[Move](FRAMES.len)
-    origin = newSeq[int](FRAMES.len)
-    queue = @[home]
+    reached: array[FRAMES.len, bool]
+    arrival: array[FRAMES.len, Move]
+    origin: array[FRAMES.len, int]
+    queue: array[FRAMES.len, int]
+    (head, queued) = (0, 1)
+  queue[0] = home
   reached[home] = true
-  var head = 0
-  while head < queue.len:
+  while head < queued:
     let current = queue[head]
     inc head
     for move in moves(FRAMES[current]):
@@ -323,11 +327,19 @@ func route*(source, destination: Frame): seq[Move] =
       reached[next] = true
       arrival[next] = move
       origin[next] = current
-      if move.to == destination:
-        var step = next
-        while step != home:
-          result.insert(arrival[step], 0)
-          step = origin[step]
-        return
-      queue.add next
-  @[]
+      if move.to != destination:
+        queue[queued] = next
+        inc queued
+        continue
+
+      # Walk back from destination to count way, then write it from its end.
+      var (step, count) = (next, 0)
+      while step != home:
+        inc count
+        step = origin[step]
+      result = newSeq[Move](count)
+      step = next
+      for index in countdown(count - 1, 0):
+        result[index] = arrival[step]
+        step = origin[step]
+      return
