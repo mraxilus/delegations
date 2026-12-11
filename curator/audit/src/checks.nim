@@ -176,6 +176,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   ReadIssues = "issue read"  ## Ask that sign-off follows read of open issues of role.
   PictureSent = "picture sent"
     ## Ask that done row of carried rule 4 naming picture follows file sent.
+  ReadWhole = "whole read"
+    ## Ask that turn of skill `refresh` reads each file of charter whole (GUIDE.md, Output
+    ##   contract).
   Prediction = "prediction"  ## Ask that call of subagent follows block of prediction.
   TablesPrediction = "prediction tables"
     ## Ask that tables of prediction give each claim number, text, confidence or rising
