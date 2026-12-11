@@ -1190,9 +1190,9 @@ material, ball and hinge joints with their springs, contact manifolds, step and 
 needs the readings of a joint, and the place, world point and velocities of a body. A capsule can be
 read and laid again, and a joint can take new frames and a limit of its cone.
 
-The binding also declares weld and distance joints, `engine.push` and `engine.turnOf`, which nothing
-calls. To import it builds the archive first, at compile time, so a suite that drives the engine
-drives its build too (Article IX.6).
+The binding declares nothing else, since a binding that nothing calls is code with no reader. To
+import it builds the archive first, at compile time, so a suite that drives the engine drives its
+build too (Article IX.6).
 
 Verified by `test_engine.nim`, which holds it to what the rig needs of it and no more. A body falls
 half g t squared, which catches a struct laid out wrong where linking would not. Two limb-thick
@@ -3465,7 +3465,7 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
     leaves the routine. Cost: an angle there can reach a slot of metres, and no check stops it.
 - IV.2: some lengths of the simulation stay plain `float` (Metres of the simulation):
   - A `Vector` holds three plain floats, for a point or a direction. So `distance`, `norm`,
-    `closest`, `axisNear` and `axisGap` of `vector` give plain numbers. The point of a body in plan
+    `closest` and `axisNear` of `vector` give plain numbers. The point of a body in plan
     (`body.Stance.centre`) is plain too. Each coordinate of a point would take the type, so each
     formula of `vector` would cross a conversion. Cost: a length that a vector gives can reach a
     slot of another unit before a caller converts it, and no check stops it.
@@ -4100,8 +4100,8 @@ So `polylineLength` adds to its `result` with no line before it, verified by `ko
 2026-11-03.
 
 `suites/test_route.nim` still takes a run length in a `const`, so the VM computes one on each run of
-the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cramped`,
-`plan.gripBroken`, `plan.violation` and `checks.inkLength` is safe for the same reason.
+the suites. `result +=` on a float in `plan.comfort`, `plan.cramped`, `plan.gripBroken`,
+`plan.violation` and `checks.inkLength` is safe for the same reason.
 
 ## Open questions
 
