@@ -95,7 +95,7 @@ func stillAsks*(): seq[StillAsk] =
   ## List every still card, in page's own order: standard diagram, single-hand
   ##   positions, then both chains.
 
-  # `A`. Standard diagram: eight frames, each drawn at two facings.
+  # Ask `A`, standard diagram: eight frames, each drawn at two facings.
   #   `twist` names facing *drawn* -- nought Face-to-face, one Face-to-back --
   #     and not half turns from frame's own rest.  Frame that rests Face-to-back is
   #     therefore at rest at twist of one, and half turn from it at nought: A10
@@ -150,7 +150,7 @@ func stillAsks*(): seq[StillAsk] =
       head: Body.Two,
       over: laidOver(target, -amountFor(target, 1)),
     )
-  # `B`: four single-hand holds, four manners, four quarters.  Page turns every manner's
+  # Ask `B`: four single-hand holds, four manners, four quarters.  Page turns every manner's
   # own dancer clockwise (`parts.quarterPose`), and simulation turns whoever `turner`
   # says, so each card stands as drawn: lead who turned has follow at their side.
   #   Rejected: turning follow alone, which stands lead's turn with follow ahead and orbit with
@@ -168,7 +168,7 @@ func stillAsks*(): seq[StillAsk] =
           head: who,
           over: none(body.Arm),
         )
-  # `C` and `D`: two chains, seven positions each, half turn apart.  Each wound position names
+  # Ask `C` and `D`: two chains, seven positions each, half turn apart.  Each wound position names
   # lead's arm on top at first crossing by its wind (`route.overArm`).  Swan, each end of
   # chain, names arm it draws straight too, as its facing sets it (`route.straightArm`).
   for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:

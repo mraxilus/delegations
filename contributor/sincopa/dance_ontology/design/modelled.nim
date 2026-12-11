@@ -96,7 +96,7 @@ func straightAtSwan(holds: Holds, wind: Turns): Option[Arm] =
 func questions*(): seq[Question] =
   ## List every card simulation can be asked about, keyed as page keys its own pictures, in
   ##   page's own order.
-  # Every still, as `asks` lists them: wound to its facing and asked whether
+  # Ask every still, as `asks` lists them: wound to its facing and asked whether
   # pose holds there.
   for ask in stillAsks():
     result.add Question(
@@ -112,7 +112,7 @@ func questions*(): seq[Question] =
       straight: ask.straight,
     )
 
-  # `B` and `E`: four single-hand holds, four manners, four quarters, moving.  Page walks
+  # Ask `B` and `E`: four single-hand holds, four manners, four quarters, moving.  Page walks
   # every manner's own dancer clockwise, one quarter per card (`parts.singleTurnParts`).
   #   Rejected: turning by chain's sense, which walks lead's own turn and lead's orbit
   #     anticlockwise where caption says clockwise.
@@ -136,7 +136,7 @@ func questions*(): seq[Question] =
         1'turns,
       )
 
-  # `F` and `G`: each chain under each manner, whole chain and each half of it.
+  # Ask `F` and `G`: each chain under each manner, whole chain and each half of it.
   #   These are moving cards, so they are asked whether couple carry along them
   #   rather than whether pose stands there.
   for (key, arms) in [("h", HAND_TO_HAND), ("p", PAIRED)]:

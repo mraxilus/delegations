@@ -292,7 +292,7 @@ func pageBody(parts: Parts): string =
 
   var body = ""
 
-  # `A`. Standard diagram: eight frames, two twist parities, and that is all of it.
+  # Lay out `A`, standard diagram: eight frames, two twist parities, and that is all of it.
   let same_name_rest = facingRest(PAIRED).name  # Same-name pair's rest, read through model.
   body.add &"""<section id="standard"><h2>A &middot; The standard diagram</h2>
   <p class="lede">Every drawing in this project is one of these, and a table built at compile
@@ -349,7 +349,7 @@ func pageBody(parts: Parts): string =
     )
   body.add "</div></section>"
 
-  # `B`. Single-hand turns: frame states single-hand turn walks through.
+  # Lay out `B`, single-hand turns: frame states single-hand turn walks through.
   body.add """<section id="single"><h2>B &middot; Single-hand turn frame states</h2>
   <p class="lede">These are the frame states that a single-hand turn walks between.
   Two manners of one round stand at the same four frame states, and manners of two rounds meet
@@ -395,7 +395,7 @@ func pageBody(parts: Parts): string =
     if wind =~ 0'turns: (if zero.len > 0: zero else: note)
     else: note & " " & wayName(wayTurn(sgn(float(wind)) * HALF_TURN))
 
-  # `C`. Chain section `F` walks.
+  # Lay out `C`: chain section `F` walks.
   let
     dual_phase = phaseChain(PAIRED)
     dual_chain = chainFor(PAIRED)
@@ -406,7 +406,7 @@ func pageBody(parts: Parts): string =
   for position in dual_chain:
     half = max(half, extent(posedAt(position.wind, dual_phase), has_captions = false))
 
-  # Each facing named here is read off pose through model, never written down.
+  # Read each facing named here off pose through model, never written down.
   let
     hand_rest = facingRest(HAND_TO_HAND).name
     whole = facingAt(HAND_TO_HAND, 1'turns).get.name
@@ -438,7 +438,7 @@ func pageBody(parts: Parts): string =
   body.add "</div></section>"
 
 
-  # `D`. Dual chain: same hold, follow starting away.
+  # Lay out `D`, dual chain: same hold, follow starting away.
   let  #  Name facings of paired hold, this section's hold.
     paired_rest = facingRest(PAIRED).name
     paired_whole = facingAt(PAIRED, 1'turns).get.name
@@ -468,7 +468,7 @@ func pageBody(parts: Parts): string =
     )
   body.add "</div></section>"
 
-  # `E`. Every single-hand turn animated, edge by edge.
+  # Lay out `E`: every single-hand turn animated, edge by edge.
   body.add """<section id="single-moving"><h2>E &middot; Single-hand turns, moving</h2>
   <p class="lede">Every edge of section B, walked by every manner of turn. Each manner of each hold
   takes <b>two cells</b>. One is the whole round in one figure. The other is the same round a
@@ -521,7 +521,7 @@ func pageBody(parts: Parts): string =
     ##     carries pair inward along chain, and that sense is measured.
     wayName(wayTurn(sgn(windSense(manner)) * HALF_TURN))
 
-  # `F`. Every chain edge animated.
+  # Lay out `F`: every chain edge animated.
   body.add """<section id="chain-moving"><h2>F &middot; The cross-name chain, moving</h2>
   <p class="lede">Every edge of section C, walked by every manner of turn. Each manner takes <b>two
   cells</b>. One is the whole chain in one figure. The other is the same chain an edge at a time,
@@ -560,7 +560,7 @@ func pageBody(parts: Parts): string =
       body.add card(&"F{f_count:02}", said, "one edge at a time", steps, asks = asks_f)
   body.add "</div></section>"
 
-  # `G`. Every edge of paired chain animated, as `F` does for section C.
+  # Lay out `G`: every edge of paired chain animated, as `F` does for section C.
   body.add &"""<section id="paired-moving">
   <h2>G &middot; The same-name chain, {paired_rest}, moving</h2>
   <p class="lede">Every edge of the same-name chain of section D, walked by every manner of
@@ -707,7 +707,7 @@ func pageBody(parts: Parts): string =
   ruling.</p>
   """ & body & "</div>"
 
-  # Counted off page itself rather than tallied while building it, so
+  # Count cards off page itself rather than tally them while building it, so
   # count cannot drift from what is drawn.
   let
     seen = markup.count("""<figure class="pic""")

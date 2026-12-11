@@ -134,7 +134,7 @@ proc paintOn(
   if moments(recording) == 0:
     return
 
-  # Floor, so height and distance have something to be read against.
+  # Draw floor, so height and distance have something to be read against.
   context.lineWidth = 1.0.toJs
   context.strokeStyle = styleComputed("--rule").toJs
   let span = 1.5
@@ -154,7 +154,7 @@ proc paintOn(
       discard context.stroke()
     grid_offset += 0.5
 
-  # Where each dancer faces, on screen: body is lit from its own front, since
+  # Find where each dancer faces, on screen: body is lit from its own front, since
   # capsule cannot say -- torso's section is symmetric front to back and head
   # is sphere.  Facing is unit vector, and projection is linear, so its screen
   # image is difference of two projected points.
@@ -176,7 +176,7 @@ proc paintOn(
     shade = $styleComputed("--body-shade")
     lit = $styleComputed("--body-lit")
 
-  # Capsules, furthest first, in order `drawn` gives.
+  # Paint capsules, furthest first, in order `drawn` gives.
   #   Linear in capsules times dabs of each, beside fixed floor; allocates pieces and colours.
   let marks = rig().marks
   var capsules: seq[tuple[a, z: Spot]]
@@ -238,7 +238,7 @@ proc paintOn(
       )
       discard context.fill()
 
-  # Where hands are joined, and how far engine has pulled them apart.
+  # Mark where hands are joined, and how far engine has pulled them apart.
   let joined = recording.joins[at]
   for k in 0 ..< count(joined) div 3:
     let seen_join = seen(
@@ -455,7 +455,7 @@ proc start() =
         choose(parseInt(first[0]))
         window.scrollTo(0, 0))
 
-  # Picker, stills by card and question, sweeps by hold and band.
+  # Fill picker: stills by card and question, sweeps by hold and band.
   var option_list = cstring""
   for i in 0..<count(ENTRIES_ALL):
     let

@@ -227,7 +227,7 @@ func singleTurnParts*(): Parts =
       for put in walks[manner][quarter].poses:
         walk_half[manner] = max(walk_half[manner], extent(put, has_captions = false))
 
-  # Whole round, walked in one figure.  Four quarters close it (rule 16), so
+  # Walk whole round in one figure.  Four quarters close it (rule 16), so
   # it needs no return leg: it ends where it set off.
   #   Its poses are ones four edges already pass through, so it asks bounds for
   #     nothing new -- which is measured here rather than assumed.
@@ -251,7 +251,7 @@ func singleTurnParts*(): Parts =
     for single_index, single in SINGLES:
       let levels = levelsFor(single.holds)
 
-      # Every derived position of this manner.
+      # Draw every derived position of this manner.
       for quarter in 0..<QUARTERS_ROUND:
         result[&"st_{description.tag}_{single_index}_{quarter}"] = sized(
           renderFigure(
@@ -268,7 +268,7 @@ func singleTurnParts*(): Parts =
           STILL_PIXELS,
         )
 
-      # And every edge, walked in stages rule 18 asks for.
+      # Walk every edge, in stages rule 18 asks for.
       for quarter in 0..<QUARTERS_ROUND:
         let to = (quarter + 1) mod QUARTERS_ROUND
         result[&"tr_{description.tag}_{single_index}_{quarter}_{to}"] = sized(
@@ -303,7 +303,7 @@ func singleTurnParts*(): Parts =
           PIXELS,
         )
 
-      # And whole round in one figure, at pace its own quarters run at:
+      # Walk whole round in one figure, at pace its own quarters run at:
       # four legs where edge has two, so twice their clock.
       result[&"rd_{description.tag}_{single_index}"] = sized(
         animatedPoses(
@@ -334,7 +334,7 @@ func singleTurnParts*(): Parts =
         PIXELS,
       )
 
-  # Every position of round draws differently, or position it is not.
+  # Assert every position of round draws differently, or position it is not.
   for manner in Manner:
     for single_index in 0..<SINGLES.len:
       var seen: seq[string]
@@ -344,7 +344,7 @@ func singleTurnParts*(): Parts =
           &"Two quarters draw alike; got `{quarter}` of `{manner}` on `{single_index}`."
         seen.add figure
 
-  # Manners of one round walk it together, and manners of different rounds never
+  # Assert manners of one round walk it together, and manners of different rounds never
   # meet except where every round meets, at rest.
   for manner in Manner:
     for mate in Manner:
@@ -358,7 +358,7 @@ func singleTurnParts*(): Parts =
       doAssert shared == (if is_same_round: QUARTERS_ROUND else: 1),
         &"A manner left its round; got `{shared}` shared of `{manner}` and `{mate}`."
 
-  # And no single-hand figure wraps body: reach is connection's own
+  # Assert no single-hand figure wraps body: reach is connection's own
   # stroke width, and one drawn with arc has walked round body.
   for key, figure in result:
     if not (key.startsWith("st_") or key.startsWith("tr_")):
@@ -616,7 +616,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       for put in walks[manner][i].poses:
         walk_half[manner] = max(walk_half[manner], extent(put, has_captions = false))
 
-  # Whole chain, walked in one figure: six halves out from one swan to
+  # Walk whole chain in one figure: six halves out from one swan to
   # other, and back.  Chain has ends (rule 30), so unlike round it cannot
   # close and takes return leg.
   var chains: array[Manner, Walk]
@@ -633,7 +633,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
     for put in chains[manner].poses:
       walk_half[manner] = max(walk_half[manner], extent(put, has_captions = false))
 
-  # Chain, drawn once: all four manners reach these same seven (rule 32), so
+  # Draw chain once: all four manners reach these same seven (rule 32), so
   # drawing them per manner would be same picture over again.
   for i, position in chain:
     result[&"{key}h_{i}"] = sized(
@@ -652,7 +652,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       STILL_PIXELS,
     )
 
-  # And every edge of it, walked by every manner of turn.
+  # Walk every edge of it, by every manner of turn.
   for manner in Manner:
     let description = MANNERS[manner]
     for i in 0 ..< chain.len - 1:
@@ -689,7 +689,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
         PIXELS,
       )
 
-    # And whole chain in one figure, at pace its own edges run at: six legs
+    # Walk whole chain in one figure, at pace its own edges run at: six legs
     # out and six back where edge has one of each.
     result[&"{key}c_{description.tag}"] = sized(
       animatedPoses(
@@ -722,7 +722,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       PIXELS,
     )
 
-  # Every position draws differently, or they are not seven positions.
+  # Assert every position draws differently, or they are not seven positions.
   for i in 0..<chain.len:
     for j in 0..<i:
       doAssert result[&"{key}h_{i}"] != result[&"{key}h_{j}"],
