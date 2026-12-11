@@ -109,9 +109,9 @@ suite "Internal: The report shows every word it says":
 
 
 suite "Internal: The simulation names each facing as the model does":
-  ## Compare `words.FACINGS`, naming state two stand in from where each body sees other,
-  ##   and `rotation.facing`, naming it from each dancer's turn on spot.  Neither
-  ##   reads other, so agreement here is evidence and not echo.
+  ## Compare `words.LUT_FACING_BY_QUARTERS`, naming state two stand in from where each body
+  ##   sees other, and `rotation.facing`, naming it from each dancer's turn on spot.
+  ##   Neither reads other, so agreement here is evidence and not echo.
   test "each of sixteen states on quarter carries model's name":
     for by_lead in 0..3:
       for by_follow in 0..3:

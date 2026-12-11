@@ -178,7 +178,7 @@ proc singleHolds(): string =
   for (lead_arm, follow_arm, name) in [(Arm.Left, Arm.Left, "L-l"), (Arm.Right, Arm.Right, "R-r"),
                        (Arm.Left, Arm.Right, "L-r"), (Arm.Right, Arm.Left, "R-l")]:
     let links = oneLink(lead_arm, follow_arm)
-    for (word, band) in BANDS:
+    for band, word in LUT_WORD_BY_BAND:
       let sweep = sweepReading(band, links)
       result.add &"### {name}, {word}\n\n"
       if not sweep.found_rest:
@@ -209,7 +209,7 @@ proc floorClaim(): string =
       "|---|---|---|---|---|---|\n"
   for (lead_arm, follow_arm, name, lock_sign) in [(Arm.Left, Arm.Left, "L-l", -1.0),
                                  (Arm.Left, Arm.Right, "L-r", 1.0)]:
-    for (word, band) in BANDS:
+    for band, word in LUT_WORD_BY_BAND:
       let sweep = sweepReading(band, oneLink(lead_arm, follow_arm))
       for (way, sign) in [("lock way", lock_sign), ("wrap way", -lock_sign)]:
         let
@@ -234,7 +234,7 @@ proc pairHolds(): string =
       (twoLinks(Arm.Left, Arm.Right, Arm.Right, Arm.Left), false, "L-r.R-l"),
       (twoLinks(Arm.Left, Arm.Left, Arm.Right, Arm.Right), true,
        "L-l.R-r, from " & restName(true))]:
-    for (word, band) in BANDS:
+    for band, word in LUT_WORD_BY_BAND:
       let sweep = sweepReading(band, links, is_away = is_away)
       result.add &"### {name}, {word}\n\n"
       if not sweep.found_rest:
@@ -271,7 +271,7 @@ proc chain(): string =
   )
   result.add "| level | rung | facing | holds | strain | crossings | standing |\n" &
       "|---|---|---|---|---|---|---|\n"
-  for (word, band) in BANDS:
+  for band, word in LUT_WORD_BY_BAND:
     for (turn, rung) in RUNGS:
       # Read off stance rung winds couple to, whether pose holds there or not.
       let
@@ -330,9 +330,10 @@ proc report(): string =
   result.add "| the hands over the crown | above |\n"
   result.add "| the arm carried there but not pressing the body | led |\n"
   result.add "| the elbow in front of the body, on an arm behind the back | elbow forward |\n"
-  for (seen, name) in FACINGS:
-    result.add &"| the lead has the follow {SEEN[seen[0]]}, the follow has the lead " &
-        &"{SEEN[seen[1]]} | {name} |\n"
+  for by_lead, names in LUT_FACING_BY_QUARTERS:
+    for by_follow, name in names:
+      result.add &"| the lead has the follow {SEEN[by_lead]}, the follow has the lead " &
+          &"{SEEN[by_follow]} | {name} |\n"
   result.add "\n"
   result.add prose(
     "Read with the model's limits in mind: the trunk twists " &
