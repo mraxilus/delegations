@@ -171,6 +171,7 @@ reading holds at a probability of about 0.8.
 | Grade test at pin, 1e-9 absolute | Residue grows with the coefficients, so far objects fail |
 | Round where the antiscalar part is 0 | Rounding leaves residue there in many moved objects |
 | Each part at its own scale alone | Residue falls in an empty part far from the origin |
+| `grade` of P07 | With its floor `^∘` is not homogeneous; without it, chains lose round weight |
 | Exact round weight test | It takes a plane sent through a sphere and back for a huge sphere |
 | `inline` on `^∘` | Its conformal body is large, and no run at cga5d shows a gain |
 
@@ -263,6 +264,13 @@ reading holds at a probability of about 0.8.
   test weighs each part at its own scale. In the conformal algebras it also counts a coefficient
   as zero within 16 rounding units of the largest coefficient. This rule does not build on P07,
   so once P07 lands, `grade` and the grade scan of `^∘` can read one element differently.
+- **One zero test.** The scan of `^∘` keeps its own test, and `grade` keeps that of P07, as the
+  Architect ruled on 2026-12-11 (#1294D1 b). With the floor of one of P07, `^∘` is not
+  homogeneous at λ = 1e-100. A measurement at pin on 2026-12-11 put a `grade` without that floor
+  in the scan of `^∘`, and its counts are on the issue:
+  [counts](https://github.com/mraxilus/delegations/issues/1294#issuecomment-7625609748).
+  Then each of 8 round objects in chains of a million moves lost its round weight of one, at cga4d
+  and at cga5d.
 - **Bulk normalization.** `^∙` stays as it is. A sphere has no round bulk, so a fallback to the
   flat bulk would divide every sphere by its flat bulk. Nothing in Lengyel defines it.
 - **Zero weight.** Lengyel's rigid wiki divides a point of zero weight by its bulk norm, as a
@@ -295,10 +303,6 @@ kind is in hand.
 
 ## Open decisions
 
-- One zero test for `grade` and for `^∘` once P07 lands, or two tests as now. P07 holds the same
-  decision. The scale of a part of P07 is at least one. So with that `grade`, one test fails the
-  law of `laws.nim` that `^∘` is homogeneous, at λ = 1e-100. So one test needs a `grade` whose
-  scale has no floor.
 - Whether a grade test exists that no motor changes, and that keeps the results of this rule. The
   probability is about 0.6. That figure is an estimate, and nothing here measures it.
 - `^∘` without `inline`, as here, or with it. Without it, each rigid unitize at rga4d costs
