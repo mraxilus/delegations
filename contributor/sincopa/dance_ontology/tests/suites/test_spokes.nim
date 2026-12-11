@@ -15,6 +15,12 @@ from ../../src/dance_ontology/spokes {.all.} import CENTRE_X, CENTRE_Y
 const MIDDLE = (CENTRE_X, CENTRE_Y)  ## Hold one place frame being held is drawn, in every frame.
 
 
+# Order and compare spans in suite, since library only adds and writes them (IX.11).
+func `<`(a, b: Milliseconds): bool {.borrow.}
+func `<=`(a, b: Milliseconds): bool {.borrow.}
+func `==`(a, b: Milliseconds): bool {.borrow.}
+
+
 
 suite "Internal: The spokes":
   test "a frame has one spoke per move and one per compound move, and no others":

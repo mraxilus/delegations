@@ -75,12 +75,6 @@ func `'ms`*(digits: string): Milliseconds {.compileTime.} =
 
 func `+`*(a, b: Milliseconds): Milliseconds {.borrow.}
   ## Add two spans, since clause starts once clauses before it have run.
-func `<`*(a, b: Milliseconds): bool {.borrow.}
-  ## Order spans, since clause may not start before one it waits on.
-func `<=`*(a, b: Milliseconds): bool {.borrow.}
-  ## Order spans, since clause may not start before one it waits on.
-func `==`*(a, b: Milliseconds): bool {.borrow.}
-  ## Compare spans exactly, since they are whole counts, and map waits on nothing.
 func `$`*(span: Milliseconds): string {.borrow.}
   ## Write span as count, since style sheet takes it with its unit.
 
