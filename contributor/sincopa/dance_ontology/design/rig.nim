@@ -34,6 +34,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[math, options, os, sequtils, strformat, strutils]
 
 import ../simulation/[body, hold, rig, seen]
+from ../simulation/rigid import Mark
 from ../simulation/walk import mirrored, Swan, twinAnswering
 from ../simulation/words import BANDS
 from ../src/dance_ontology/measure import `'turns`, `<`, Turns
@@ -105,6 +106,13 @@ func jsonArray(values: seq[float]): string =
   ## Write figures as JSON array, each to `PLACE` decimal places.
   var bits: seq[string]
   for value in values: bits.add figure(value)
+  "[" & bits.join(",") & "]"
+
+func jsonNames[E: enum](members: typedesc[E]): string =
+  ## Write name of each member of `members` as JSON array, lowercase, so viewer reads names enum
+  ##   gives and never copy of them.
+  var bits: seq[string]
+  for member in members: bits.add "\"" & toLowerAscii($member) & "\""
   "[" & bits.join(",") & "]"
 
 func wrapped(text: string, width = 96): string =
@@ -325,8 +333,8 @@ func assembled*(stamp: string, texts: seq[string]): string =
   head.add "\"upper\":" & figure(float(HUMAN.upper))
   head.add "\"fore\":" & figure(float(HUMAN.fore))
   head.add "\"hand\":" & figure(float(HUMAN.hand))
-  head.add "\"dofs\":[\"extend\",\"across\",\"twist\",\"bend\",\"wrist\"]"
-  head.add "\"marks\":[\"trunk\",\"upper\",\"fore\",\"palm\",\"girdle\",\"face\"]"
+  head.add "\"dofs\":" & jsonNames(Dof)
+  head.add "\"marks\":" & jsonNames(Mark)
   head.add "\"sweeps\":[\n" & cuts.join(",\n") & "]"
   head.add "\"stills\":[\n" & stills.join(",\n") & "]"
   "{" & head.join(",\n") & "}\n"

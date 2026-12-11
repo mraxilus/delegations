@@ -76,8 +76,6 @@ proc inkArm(side, who: int): cstring =
 
 const
   NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as strained.
-  DOFS = [cstring"extend", cstring"across", cstring"twist",
-          cstring"bend", cstring"wrist"]
   SIDES = [cstring"left", cstring"right"]
   WHOSE = [cstring"lead", cstring"follow"]
   AZIMUTH_START = 0.6  ## Turn camera round world's up at start, radians.
@@ -177,6 +175,7 @@ proc paintOn(
     lit = $styleComputed("--body-lit")
 
   # Capsules, furthest first, in order `drawn` gives.
+  let marks = rig().marks
   var capsules: seq[tuple[a, z: Spot]]
   for i in 0..<count(recording.radii):
     capsules.add ends(recording, i, at)
@@ -185,13 +184,13 @@ proc paintOn(
     let
       i = piece.capsule
       tag = recording.tag[i]
-      mark = int(tag[2].toFloat)
+      mark = marks[int(tag[2].toFloat)].text
       (a, z) = (piece.a, piece.z)
       seen_a = seen(a, azimuth, elevation, framing)
       seen_z = seen(z, azimuth, elevation, framing)
       radius = recording.radii[i].toFloat
     var ink: JsObject
-    if mark in [0, 4, 5]:
+    if mark in [cstring"trunk", cstring"girdle", cstring"face"]:
       # Trunk, girdle and face: light across from back edge to front edge, along
       # facing's image on screen, through piece's middle.
       let
@@ -265,7 +264,9 @@ proc paint() =
 
 proc readout() =
   ## Show every joint of every arm, beside range it is held between.
-  let sweep_shown = sweep()
+  let
+    sweep_shown = sweep()
+    dofs = rig().dofs
   var html = cstring""
   if moments() > 0:
     let angles = sweep_shown.angles[MOMENT_SHOWN]
@@ -277,9 +278,9 @@ proc readout() =
       html = html & cstring"<div class='arm'><p class='who'><i style='background:" &
           inkArm(side, who) & cstring"'></i>" & WHOSE[who] & cstring" " &
           SIDES[side] & cstring"</p>"
-      for dof in 0..<DOFS.len:
+      for dof in 0..<count(dofs):
         let
-          k = arm * DOFS.len + dof
+          k = arm * count(dofs) + dof
           angle = angles[k].toFloat
           lower = sweep_shown.lower[k].toFloat
           upper = sweep_shown.upper[k].toFloat
@@ -288,7 +289,7 @@ proc readout() =
           is_strained = angle <= lower + NEAR or angle >= upper - NEAR
         html = html & cstring"<div class='dof" &
             (if is_strained: cstring" strained" else: cstring"") & cstring"'><span>" &
-            DOFS[dof] & cstring"</span><div class='track'><b style='left:" &
+            dofs[dof].text & cstring"</span><div class='track'><b style='left:" &
             toFixed(max(0.0, min(1.0, at)) * 100.0, 1) & cstring"%'></b></div><em>" &
             toFixed(angle * 180.0 / PI, 0) & cstring"°</em><u>" &
             toFixed(lower * 180.0 / PI, 0) & cstring"…" &

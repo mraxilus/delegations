@@ -22,6 +22,7 @@ import std/json
 
 const ARM_MARKS = ["upper", "fore", "palm", "girdle"]
   ## List marks of capsule that belongs to one arm, so mirror names it as other arm's.
+  ##   Copy of names of `rigid.Mark`, since importing `rigid` compiles engine into page's verb.
 
 func negated(figure: JsonNode): JsonNode =
   ## Turn figure other sign, written as recording writes it: whole number stays whole.
