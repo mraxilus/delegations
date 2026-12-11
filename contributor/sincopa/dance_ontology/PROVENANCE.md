@@ -489,7 +489,7 @@ reason. The page converts a span to `int` only for `setTimeout`, at its three ca
 showed on 2026-12-11. No test holds that a plain integer is refused for a span.
 
 `suites/test_spokes.nim` borrows `<`, `<=` and `==` for itself, since only its laws order and
-compare spans, and a helper that the library does not need stays in the suite (Article IX.11).
+compare spans. A helper that the library does not need stays in its suite (Article IX.11).
 
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
