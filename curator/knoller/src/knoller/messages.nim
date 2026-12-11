@@ -7,6 +7,8 @@
 ##       literal (`$count`, `name`). It stands in backticks where span that backticks of message
 ##       open holds it, as message renders, counted from `got`, where earlier spans closed: so
 ##       `` `{width}x{height}` `` and `` `git " & sub & "` `` hold. Every value of tail is held so.
+##     Operand glued to backtick that closes span is text, as helper adding help (`` "`" & HELP ``):
+##         value there would run into value before it, with no word between.
 ##   Tail echoing no value ends on word (`got none.`, `got CRLF.`), and is no finding: message
 ##       then says what it got.
 ##   Fixer inserts backtick into literal on each side of bare value: around interpolation, at
@@ -192,18 +194,22 @@ func valuesBare(
   ##   Backticks of literals are counted from tail, where every span of message before `got`
   ##       has closed, interpolations aside; so value inside span another value or text opens
   ##       (`` `{w}x{h}` ``) is held already.
+  ##   Operand glued to backtick that closes span is text of message, never value.
   var is_inside = false
   for p, piece in chain:
     if piece.literal < 0:
       if is_inside or tokens[piece.first].first < tail: continue
+      let
+        previous = if p > 0: chain[p - 1].literal else: -1
+        next = if p + 1 < chain.len: chain[p + 1].literal else: -1
+        closing = if previous >= 0: tokens[previous].content(source)[1] - 1 else: -1
+      # Skip operand glued to backtick closing span: value there would run into value before it.
+      if closing >= 0 and source[closing] == BACKTICK: continue
       var value = Value(
         line: tokens[piece.first].line,
         first: tokens[piece.first].first,
         text: source[tokens[piece.first].first ..< tokens[piece.last].after],
       )
-      let
-        previous = if p > 0: chain[p - 1].literal else: -1
-        next = if p + 1 < chain.len: chain[p + 1].literal else: -1
       if previous >= 0 and next >= 0:
         value.inserts.add (tokens[previous].content(source)[1], $BACKTICK)
         value.inserts.add (tokens[next].content(source)[0], $BACKTICK)
