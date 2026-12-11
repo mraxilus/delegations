@@ -1418,6 +1418,13 @@ func placings*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.T
       centre: (axes.origin.x, axes.origin.y),
       facing: facingChest(plan, who, wind, is_away, turner),
     )
+    # TODO: Reckon only turns and joints here: `placeArm` also reads edge, twist, cone and
+    #   capsules, which this never reads (VII.3).
+    #     Candidate: split part of `placeArm` that sets `turns` and `joints` into routine both
+    #       call.
+    #     Benefit: each moment of replay skips ten polynomials of edge and nine capsules per arm.
+    #     Cost: one more routine, which must keep `first` and `held` as `placeArm` reads them.
+    #     Evidence needed: time of one replay before and after (VII.5).
     for arm in Arm:
       let placed = placeArm(rig, plan, who, arm, axes)
       result.arms[who][arm] = ArmPlacing(
