@@ -70,6 +70,12 @@ func rest*(wind = default(Winds)): Pose =
   )
 
 
+func midpoint(pose: Pose): Point =
+  ## Get point halfway between two dancers, which pair turns about.
+  ((pose.place[Dancer.Lead].x + pose.place[Dancer.Follow].x) / 2,
+   (pose.place[Dancer.Lead].y + pose.place[Dancer.Follow].y) / 2)
+
+
 func movedPose*(pose: Pose; middle: Point; spin: Degrees; amount: float): Pose =
   ## Turn whole pose about `middle`, then pull it `amount` of way home.
 
@@ -102,9 +108,7 @@ func canonicalise*(pose: Pose, amount = 1.0, on = Anchor.Pair): Pose =
   ##     so second stage of move is animated rather than snapped.
   let hub =
     case on
-    of Anchor.Pair:
-      ((pose.place[Dancer.Lead].x + pose.place[Dancer.Follow].x) / 2,
-       (pose.place[Dancer.Lead].y + pose.place[Dancer.Follow].y) / 2)
+    of Anchor.Pair: pose.midpoint
     of Anchor.Lead:
       pose.place[Dancer.Lead]
   movedPose(pose, hub, -amount * wrap180(pose.facing[Dancer.Lead]), amount)
@@ -136,10 +140,9 @@ func orbit*(pose: Pose, who: Dancer, by: Degrees, is_locked = true): Pose =
 
 func couple*(pose: Pose, by: Degrees): Pose =
   ## Turn both round each other: pair rotates rigidly about midpoint.
-  let midpoint = ((pose.place[Dancer.Lead].x + pose.place[Dancer.Follow].x) / 2,
-             (pose.place[Dancer.Lead].y + pose.place[Dancer.Follow].y) / 2)
-  result = movedPose(pose, midpoint, by, 0.0)
-  result.ring = some (midpoint, distance(pose.place[Dancer.Lead], midpoint))
+  let middle = pose.midpoint
+  result = movedPose(pose, middle, by, 0.0)
+  result.ring = some (middle, distance(pose.place[Dancer.Lead], middle))
 
 
 func relative*(pose: Pose): tuple[axis, facing: float] =
