@@ -22,7 +22,7 @@ import std/[algorithm, json, os, sequtils, strutils, tables]
 import ./findings
 
 
-type Logged = object  ## Define one finding as log holds it.
+type FindingLogged = object  ## Define one finding as log holds it.
   rule: string  ## Name id of rule, as `koch.bare-number`; empty where check names none.
   line: string  ## Hold line form of finding, help of kind left out (`lineShown`).
   help: string  ## Tell what reader does about finding; empty where check gives none.
@@ -82,14 +82,14 @@ proc contextReminders*(log: string): string =
   ##   count of messages holding it and help of its latest finding; empty where none holds one.
   ##   Line that is not JSON of message is skipped, so log cut by hand still reads.
   ##   Finding with no rule shows with its message, and counts as no kind.
-  var messages: seq[seq[Logged]]
+  var messages: seq[seq[FindingLogged]]
   for line in log.splitLines:
     if line.strip.len == 0: continue
     try:
       let node = line.parseJson
       if node.kind != JObject: continue
       messages.add node{"findings"}.getElems.mapIt(
-        Logged(rule: it{"rule"}.getStr, line: it{"line"}.getStr, help: it{"help"}.getStr)
+        FindingLogged(rule: it{"rule"}.getStr, line: it{"line"}.getStr, help: it{"help"}.getStr)
       )
     except JsonParsingError, ValueError: discard
   if messages.len == 0: return ""

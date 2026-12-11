@@ -428,14 +428,14 @@ proc runHook(root, event, input: string): int =
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
     #   at commit of `main` reads as curator root, after fetch above moves `main` on (#1246).
-    # Log of conversation gives findings and kinds after compaction too, which summary can drop
+    #   Log of conversation gives findings and kinds after compaction too, which summary can drop
     #   (#1300); harness without hooks sends no input, so reads none.
-    let reminders =
-      try: readReminders(input.parseJson{"session_id"}.getStr)
-      except JsonParsingError, ValueError: ""
     let
       is_detached_main = root.isDetachedMain
       record = pathRecord(branch_root, is_detached_main)
+      reminders =
+        try: readReminders(input.parseJson{"session_id"}.getStr)
+        except JsonParsingError, ValueError: ""
     echo contextStart(
       branch_root,
       readPrompt(root, branch_root, is_detached_main),
