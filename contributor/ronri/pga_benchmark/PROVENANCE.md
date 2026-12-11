@@ -1227,10 +1227,10 @@ changed side, so no side always leads. No measurement shows a cost of position, 
 costs nothing. The page shows the median of each side beside the ratio, and those two medians
 need not divide to the ratio.
 
-The cost is time. At cga6d one compile of P12 takes about 30 s. So the four build claims of P12
-are expected to take about 9 min in all, where one round of each takes about 2. `BUILDS_EVALUATION` holds the
-count, odd so that each median is one round, and the suite runs three rounds. The evaluation
-records the count under `taken`.
+The cost is time. The four build claims of P12 took about 10 min on 2026-12-11, on a Xeon of
+family 6 model 207. That sums five rounds at the median seconds that the compiler reports, and
+one round of each takes about 2. `BUILDS_EVALUATION` holds the count, odd so that each median is
+one round, and the suite runs three rounds. The evaluation records the count under `taken`.
 
 Rejected: the ratio of the median of each side. It loses the pairing, so a slow period on one side
 moves it. On the rounds with the stable `tanh`, it reads ×2.67. Rejected as well: a wider bound,
