@@ -9,7 +9,6 @@
 import std/[math, options, strutils, unittest]
 
 import ../../src/dance_ontology
-from ../../src/dance_ontology/measure import cos, toRadians
 
 
 
