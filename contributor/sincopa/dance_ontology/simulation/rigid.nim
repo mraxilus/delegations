@@ -274,32 +274,38 @@ func asWorldLength(length: cfloat): Metres = Metres(float(length))
 
 #[ Engine Turns ]#
 
-func toQuaternion(x, y, z: engine.Vector): engine.Quaternion =
+func toQuaternion[V: engine.Vector | Vector](x_axis, y_axis, z_axis: V): engine.Quaternion =
   ## Build turn whose frame these three units are, given in parent's terms.
-  let trace = x.x + y.y + z.z
+  ##   Reckoned in precision of units: engine's single, or double of planner's matrix, whose
+  ##     turns engine is aimed at (`toQuaternion` of `Matrix`).
+  let
+    (xx, xy, xz) = (x_axis.x, x_axis.y, x_axis.z)
+    (yx, yy, yz) = (y_axis.x, y_axis.y, y_axis.z)
+    (zx, zy, zz) = (z_axis.x, z_axis.y, z_axis.z)
+    trace = xx + yy + zz
   if trace > 0.0:
     let s = sqrt(trace + 1.0) * 2.0
     engine.Quaternion(
-      vector: engine.initVector((y.z - z.y) / s, (z.x - x.z) / s, (x.y - y.x) / s),
+      vector: engine.initVector((yz - zy) / s, (zx - xz) / s, (xy - yx) / s),
       scalar: cfloat(0.25 * s),
     )
-  elif x.x > y.y and x.x > z.z:
-    let s = sqrt(1.0 + x.x - y.y - z.z) * 2.0
+  elif xx > yy and xx > zz:
+    let s = sqrt(1.0 + xx - yy - zz) * 2.0
     engine.Quaternion(
-      vector: engine.initVector(0.25 * s, (y.x + x.y) / s, (z.x + x.z) / s),
-      scalar: cfloat((y.z - z.y) / s),
+      vector: engine.initVector(0.25 * s, (yx + xy) / s, (zx + xz) / s),
+      scalar: cfloat((yz - zy) / s),
     )
-  elif y.y > z.z:
-    let s = sqrt(1.0 + y.y - x.x - z.z) * 2.0
+  elif yy > zz:
+    let s = sqrt(1.0 + yy - xx - zz) * 2.0
     engine.Quaternion(
-      vector: engine.initVector((y.x + x.y) / s, 0.25 * s, (z.y + y.z) / s),
-      scalar: cfloat((z.x - x.z) / s),
+      vector: engine.initVector((yx + xy) / s, 0.25 * s, (zy + yz) / s),
+      scalar: cfloat((zx - xz) / s),
     )
   else:
-    let s = sqrt(1.0 + z.z - x.x - y.y) * 2.0
+    let s = sqrt(1.0 + zz - xx - yy) * 2.0
     engine.Quaternion(
-      vector: engine.initVector((z.x + x.z) / s, (z.y + y.z) / s, 0.25 * s),
-      scalar: cfloat((x.y - y.x) / s),
+      vector: engine.initVector((zx + xz) / s, (zy + yz) / s, 0.25 * s),
+      scalar: cfloat((xy - yx) / s),
     )
 
 func quaternionProduct(a, b: engine.Quaternion): engine.Quaternion =
@@ -1629,27 +1635,13 @@ func turnAbout(v: array[3, float]): Matrix {.used.} =  # Used in `plan.nim`.
     for j in 0..2:
       result[i][j] += sin(angle) * skew[i][j] + (1.0 - cos(angle)) * square[i][j]
 
-func quaternionOfMatrix(r: Matrix): engine.Quaternion =
-  ## Read matrix of turn as engine's quaternion: frame's own coordinates, so no axis swap.
-  let trace = r[0][0] + r[1][1] + r[2][2]
-  var w, x, y, z: float
-  if trace > 0.0:
-    let s = sqrt(trace + 1.0) * 2.0
-    (w, x, y, z) = (0.25 * s, (r[2][1] - r[1][2]) / s, (r[0][2] - r[2][0]) / s,
-                    (r[1][0] - r[0][1]) / s)
-  elif r[0][0] > r[1][1] and r[0][0] > r[2][2]:
-    let s = sqrt(1.0 + r[0][0] - r[1][1] - r[2][2]) * 2.0
-    (w, x, y, z) = ((r[2][1] - r[1][2]) / s, 0.25 * s, (r[0][1] + r[1][0]) / s,
-                    (r[0][2] + r[2][0]) / s)
-  elif r[1][1] > r[2][2]:
-    let s = sqrt(1.0 + r[1][1] - r[0][0] - r[2][2]) * 2.0
-    (w, x, y, z) = ((r[0][2] - r[2][0]) / s, (r[0][1] + r[1][0]) / s, 0.25 * s,
-                    (r[1][2] + r[2][1]) / s)
-  else:
-    let s = sqrt(1.0 + r[2][2] - r[0][0] - r[1][1]) * 2.0
-    (w, x, y, z) = ((r[1][0] - r[0][1]) / s, (r[0][2] + r[2][0]) / s,
-                    (r[1][2] + r[2][1]) / s, 0.25 * s)
-  engine.Quaternion(vector: engine.initVector(x, y, z), scalar: cfloat(w))
+func toQuaternion(r: Matrix): engine.Quaternion =
+  ## Read matrix of turn as engine's quaternion: its columns are its frame, in its own terms.
+  toQuaternion(
+    Vector((r[0][0], r[1][0], r[2][0])),
+    Vector((r[0][1], r[1][1], r[2][1])),
+    Vector((r[0][2], r[1][2], r[2][2])),
+  )
 
 const MATRIX_REST {.used.}: Matrix =  # Used in `plan.nim`.
   [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]]
@@ -1724,11 +1716,11 @@ proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
         transposed(MATRIX_REST),
         times(turnAbout(turnVector(plan, who, arm, FREEDOMS_SHOULDER)), MATRIX_REST),
       )
-      engine.aimBall(arm_rig.shoulder, quaternionOfMatrix(shoulder_turn))
+      engine.aimBall(arm_rig.shoulder, toQuaternion(shoulder_turn))
       engine.stiffenBall(arm_rig.shoulder, cfloat(hertz))
       engine.aimHinge(arm_rig.elbow, asEngine(Radians(plan[indexArm(who, arm, FreedomArm.Elbow)])))
       engine.stiffenHinge(arm_rig.elbow, cfloat(hertz))
-      let wrist_turn = quaternionOfMatrix(turnAbout(turnVector(plan, who, arm, FREEDOMS_WRIST)))
+      let wrist_turn = toQuaternion(turnAbout(turnVector(plan, who, arm, FREEDOMS_WRIST)))
       engine.aimBall(arm_rig.wrist, wrist_turn)
       engine.stiffenBall(arm_rig.wrist, cfloat(hertz * WRIST_STEER))
   if plan.len >= SIZE:
@@ -1825,6 +1817,10 @@ proc placeBodies*(
 
   func toQuaternionEngine(m: Matrix): engine.Quaternion =
     ## Read matrix of turn as engine's quaternion, its columns being frame's axes.
+    ##   Columns rounded to engine's single precision first, where aim reckons in double
+    ##     (`toQuaternion` of `Matrix`).
+    ##   TODO: Reckon both in double?  Moves last bits of every placing, so every recording;
+    ##     evidence needed: whether any answer moves past its bits.
     toQuaternion(
       asEngine((m[0][0], m[1][0], m[2][0])),
       asEngine((m[0][1], m[1][1], m[2][1])),
