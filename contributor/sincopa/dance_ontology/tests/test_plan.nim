@@ -21,6 +21,7 @@ import std/[math, options, random, sequtils, strformat, unittest]
 
 import ../simulation/[body, hold, limb, plan {.all.}, rig, rigid, vector, walk]
 from ../simulation/engine import nil
+from ../simulation/rigid {.all.} import order
 from ../simulation/shoulder import GIVE_EDGE, outside
 import ../src/dance_ontology/measure
 
@@ -56,14 +57,18 @@ func randomPlan(rig: Rig, generator: var Rand): Plan =
   let (waist, fore, up, bend) =
     (rig.waist, rig.collar[Collar.Fore], rig.collar[Collar.Up], rig.range[Dof.Bend])
   for k in 2..3: result[k] = generator.rand(float(waist.lower)..float(waist.upper))
-  for i in 0..3:
-    let base = 4 + PER_ARM * i
-    result[base] = generator.rand(float(fore.lower)..float(fore.upper))
-    result[base+1] = generator.rand(float(up.lower)..float(up.upper))
-    for k in 2..4: result[base+k] = generator.rand(-1.5..1.5)
-    result[base+5] = generator.rand(float(bend.lower)..float(bend.upper))
-    for k in 6..8: result[base+k] = generator.rand(-0.8..0.8)
-  for i in 0..3: result[DEPTHS+i] = generator.rand(float(gripAtPalm(rig))..float(gripAtTips(rig)))
+  for who in Body:
+    for arm in Arm:
+      let base = 4 + PER_ARM * order(who, arm)
+      result[base] = generator.rand(float(fore.lower)..float(fore.upper))
+      result[base+1] = generator.rand(float(up.lower)..float(up.upper))
+      for k in 2..4: result[base+k] = generator.rand(-1.5..1.5)
+      result[base+5] = generator.rand(float(bend.lower)..float(bend.upper))
+      for k in 6..8: result[base+k] = generator.rand(-0.8..0.8)
+  for who in Body:
+    for arm in Arm:
+      result[DEPTHS+order(who, arm)] =
+        generator.rand(float(gripAtPalm(rig))..float(gripAtTips(rig)))
 
 func points(placed: ArmPlaced): array[4, Vector] =
   ## Read four points of arm planner placed, shoulder to join.
@@ -97,8 +102,8 @@ proc plainCost(weighing: Weighing, plan: Plan): float =
   if problem.style.slack > 0.0: result += problem.style.slack * cramped(HUMAN, problem, placed)
   if problem.style.gather > 0.0 and problem.links.len == 2:
     let (one, two) = (problem.links[0].ends[0], problem.links[1].ends[0])
-    result += problem.style.gather * distance(placed.arms[armIndex(one.body, one.arm)].join,
-                                              placed.arms[armIndex(two.body, two.arm)].join)^2
+    result += problem.style.gather * distance(placed.arms[one.body][one.arm].join,
+                                              placed.arms[two.body][two.arm].join)^2
   if problem.straight.isSome and abs(weighing.wind) > HOOP_FROM:
     result += HOOP * max(0.0, problem.straightOver(placed) + HOOP_ROOM)^2
 
@@ -188,12 +193,13 @@ suite "Internal: Planner and engine are one rig":
           again = place(HUMAN, read, wind, is_away, turner)
         for who in Body:
           for arm in Arm:
-            let
-              i = armIndex(who, arm)
-              stood = points(couple.armPoseNow(who, arm))
+            let stood = points(couple.armPoseNow(who, arm))
             for k in 0..3:
-              worst = max(worst, distance(stood[k], points(planned.arms[i])[k]))
-              worst = max(worst, distance(points(again.arms[i])[k], points(planned.arms[i])[k]))
+              worst = max(worst, distance(stood[k], points(planned.arms[who][arm])[k]))
+              worst = max(
+                worst,
+                distance(points(again.arms[who][arm])[k], points(planned.arms[who][arm])[k]),
+              )
         couple.free()
     checkpoint "furthest point off plan: " & $worst
     check worst < PLACED
@@ -275,7 +281,7 @@ suite "Internal: Planner and engine are one rig":
       worst = 0.0
     for sample in 0..<SAMPLES:
       var plan = randomPlan(HUMAN, generator)
-      for (who, arm) in free_hands: plan[DEPTHS+armIndex(who, arm)] = float(HUMAN.hand)
+      for (who, arm) in free_hands: plan[DEPTHS+order(who, arm)] = float(HUMAN.hand)
       let
         placed = place(HUMAN, plan, 0'turns, false)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
@@ -283,7 +289,7 @@ suite "Internal: Planner and engine are one rig":
       couple.placeBodies(start.chests, start.arms)
       for (who, arm) in free_hands:
         let
-          hand = placed.arms[armIndex(who, arm)]
+          hand = placed.arms[who][arm]
           middle = hand.capsules[PartArm.HandMiddle]
           finger = unit(middle.z - middle.a).get
           tip = middle.z + finger * middle.radius
@@ -329,9 +335,7 @@ suite "Internal: Planner and engine are one rig":
       var couple = build(HUMAN, restStance(HUMAN, Metres(plan[0])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for hand in single[0].ends:
-        let
-          index = armIndex(hand.body, hand.arm)
-          long = handLong(HUMAN, Metres(plan[DEPTHS+index]))
+        let long = handLong(HUMAN, Metres(plan[DEPTHS+order(hand.body, hand.arm)]))
         let palms = couple.shapes.filterIt(
           it.mark == Mark.Palm and it.who == hand.body and it.arm == hand.arm
         )
@@ -342,7 +346,10 @@ suite "Internal: Planner and engine are one rig":
           check distance(asVector(held.center1), asVector(shape.a)) < 1e-6
           check distance(asVector(held.center2), asVector(shape.z)) < 1e-6
           worst = max(worst, float(abs(Metres(float(held.center2.z)) + shape.radius - long)))
-          worst = max(worst, distance(couple.ends(shape).z, placed.arms[index].capsules[part].z))
+          worst = max(
+            worst,
+            distance(couple.ends(shape).z, placed.arms[hand.body][hand.arm].capsules[part].z),
+          )
       couple.free()
     checkpoint "furthest held hand from its grip's length: " & $worst
     check worst < reshaped
@@ -365,12 +372,17 @@ suite "Internal: Planner and engine are one rig":
           let
             placed = place(HUMAN, plan, wind, is_away)
             image = place(HUMAN, mirrored(plan), -wind, is_away)
-          for i in 0..3:
-            for k in 0..3:
-              worst = max(
-                worst,
-                distance(reflected(points(placed.arms[i])[k]), points(image.arms[i xor 1])[k]),
-              )
+          for who in Body:
+            for arm in Arm:
+              let other = (if arm == Arm.Left: Arm.Right else: Arm.Left)
+              for k in 0..3:
+                worst = max(
+                  worst,
+                  distance(
+                    reflected(points(placed.arms[who][arm])[k]),
+                    points(image.arms[who][other])[k],
+                  ),
+                )
     checkpoint "furthest reflected point: " & $worst
     check worst < MIRRORED
 
@@ -427,8 +439,8 @@ suite "Internal: Planned turn":
       for link in HAND_TO_HAND:
         let (one, two) = (link.ends[0], link.ends[1])
         check distance(
-          placed.arms[armIndex(one.body, one.arm)].join,
-          placed.arms[armIndex(two.body, two.arm)].join,
+          placed.arms[one.body][one.arm].join,
+          placed.arms[two.body][two.arm].join,
         ) < JOINED
       for (i, j) in pairsCollided(path.problem):
         let
@@ -552,7 +564,9 @@ suite "Internal: Planner's cost":
                 check here.total(HUMAN, weighing, far_plan) == plainCost(weighing, far_plan)
                 here.restoreBody(held_body, k, moved)
               else:
-                let moved = moving.arms[armMoved(k)][firstMoved(k)]
+                let
+                  hand = armMoved(k)
+                  moved = moving.arms[hand.body][hand.arm][firstMoved(k)]
                 here.stepArm(held, HUMAN, problem, far_plan, wind, k, moved, weighing.before)
                 check here.total(HUMAN, weighing, far_plan) == plainCost(weighing, far_plan)
                 here.restore(held, k, moved)

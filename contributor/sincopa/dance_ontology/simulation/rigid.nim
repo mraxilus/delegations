@@ -37,7 +37,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[locks, math, options]
+import std/[locks, math, options, typetraits]
 
 import ./[body, hold, limb, rig, vector]
 from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `mod`,
@@ -191,7 +191,7 @@ type
       ## Locate where each joined hand settled at rest, per connection and end, from which it rises.
     who: array[Body, Figure]
     ties: seq[engine.JointId]
-    depth*: array[4, Metres]  ## Measure how far past each wrist its join sits, lead's left first.
+    depth*: array[Body, array[Arm, Metres]]  ## Measure how far past each wrist its join sits.
     is_steered*: bool  ## Tell whether joints are sprung to plan; carry's lift and draw left off.
     shapes*: seq[Shape]  ## List every capsule above, kept as it was handed to engine.
       ##   Recorded rather than worked out again, so anything drawing couple draws
@@ -889,7 +889,7 @@ proc curl(couple: var Couple, who: Body, arm: Arm) =
   ## Reshape one held hand to reach as far as its grip lets it (`handLong`): fingers past
   ##   join curl round partner's hand.
   ##   Left alone within two millimetres, since engine rebuilds every shape it reshapes.
-  let long = handLong(couple.rig, couple.depth[2*ord(who)+ord(arm)])
+  let long = handLong(couple.rig, couple.depth[who][arm])
   for shape in couple.shapes.mitems:
     if shape.mark != Mark.Palm or shape.who != who or shape.arm != arm: continue
     if abs(asWorldLength(shape.z.z) + shape.radius - long) < Metres(0.002): continue
@@ -925,8 +925,8 @@ proc setTie(couple: var Couple, i: int) =
   ##     joined hands up to 0.8 mm, measured 2026-10-09.
   let
     link = couple.links[i]
-    depth_a = couple.depth[2*ord(link.ends[0].body)+ord(link.ends[0].arm)]
-    depth_b = couple.depth[2*ord(link.ends[1].body)+ord(link.ends[1].arm)]
+    depth_a = couple.depth[link.ends[0].body][link.ends[0].arm]
+    depth_b = couple.depth[link.ends[1].body][link.ends[1].arm]
     cone = gripFreedom(couple.rig, max(depth_a, depth_b)).cone
     tie = couple.ties[i]
   for hand in link.ends: couple.curl(hand.body, hand.arm)
@@ -978,8 +978,7 @@ proc build*(
       group += 1
   for who in Body:
     for arm in Arm:
-      result.depth[2*ord(who)+ord(arm)] =
-        (if result.isHeld(who, arm): gripAtTips(rig) else: rig.hand)
+      result.depth[who][arm] = (if result.isHeld(who, arm): gripAtTips(rig) else: rig.hand)
       if not result.isHeld(who, arm): result.relax(who, arm)
   for link in links:
     var tie = engine.defaultBall()
@@ -1164,7 +1163,7 @@ func join(couple: Couple, who: Body, arm: Arm): Vector =
   asWorld(
     engine.pointOf(
       couple.who[who].arm[arm].link[Limb.Palm],
-      engine.initVector(0, 0, asEngine(couple.depth[2*ord(who)+ord(arm)])),
+      engine.initVector(0, 0, asEngine(couple.depth[who][arm])),
     ),
   )
 
@@ -1656,6 +1655,12 @@ const
   ## Scale wrist spring over every other joint's: palm is lightest link, and spring in hertz
   ##   holds it by that, so hand at others' rate trails plan.
 
+func order(who: Body, arm: Arm): int =
+  ## Give arm's place in plan's order: lead's left, lead's right, follow's left, follow's right.
+  ##   Only number of arm: plan lays out its freedoms and depths in this order (`steer`), and
+  ##     its capsules (`plan.toCapsules`).
+  enumLen(Arm) * ord(who) + ord(arm)
+
 proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
   ## Aim every joint's spring at planned pose: waists, collarbones, shoulders,
   ##   elbows, wrists.
@@ -1668,7 +1673,7 @@ proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
     engine.stiffenHinge(couple.who[who].waist, cfloat(hertz))
     for arm in Arm:
       let
-        base = 4 + 9 * (2 * ord(who) + ord(arm))
+        base = 4 + 9 * order(who, arm)
         arm_rig = couple.who[who].arm[arm]
       engine.aimHinge(arm_rig.swing[Collar.Fore], asEngine(Radians(side(arm) * plan[base])))
       engine.aimHinge(arm_rig.swing[Collar.Up], asEngine(Radians(-side(arm) * plan[base+1])))
@@ -1690,7 +1695,8 @@ proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
       engine.aimBall(arm_rig.wrist, wrist_turn)
       engine.stiffenBall(arm_rig.wrist, cfloat(hertz * WRIST_STEER))
   if plan.len > DEPTHS + 3:
-    for i in 0..3: couple.depth[i] = Metres(plan[DEPTHS+i])
+    for who in Body:
+      for arm in Arm: couple.depth[who][arm] = Metres(plan[DEPTHS+order(who, arm)])
   for i in 0..<couple.links.len: setTie(couple, i)
 
 func turnVector(r: Matrix): array[3, float] =
@@ -1742,7 +1748,7 @@ proc poseVector*(couple: Couple): array[44, float] =
     result[2+ord(who)] = float(asWorld(engine.angleOf(couple.who[who].waist)))
     for arm in Arm:
       let
-        base = 4 + 9 * (2 * ord(who) + ord(arm))
+        base = 4 + 9 * order(who, arm)
         arm_rig = couple.who[who].arm[arm]
         protract = side(arm) * float(asWorld(engine.angleOf(arm_rig.swing[Collar.Fore])))
         elevate = -side(arm) * float(asWorld(engine.angleOf(arm_rig.swing[Collar.Up])))
@@ -1765,7 +1771,8 @@ proc poseVector*(couple: Couple): array[44, float] =
       for k in 0..2: result[base+2+k] = shoulder_vector[k]
       result[base+5] = float(asWorld(engine.angleOf(arm_rig.elbow)))
       for k in 0..2: result[base+6+k] = wrist_vector[k]
-  for i in 0..3: result[DEPTHS+i] = float(couple.depth[i])
+  for who in Body:
+    for arm in Arm: result[DEPTHS+order(who, arm)] = float(couple.depth[who][arm])
 
 type ArmPlacing* = object  ## Define where one arm's five bodies stand, in world.
   root*, shoulder*, elbow*, wrist*: Vector
@@ -1774,7 +1781,9 @@ type ArmPlacing* = object  ## Define where one arm's five bodies stand, in world
     ##   its local x, y and z onto.
   depth*: Metres  ## Measure how far past wrist hand holds.
 
-proc placeBodies*(couple: var Couple, chests: array[Body, Stance], arms: array[4, ArmPlacing]) =
+proc placeBodies*(
+  couple: var Couple, chests: array[Body, Stance], arms: array[Body, array[Arm, ArmPlacing]]
+) =
   ## Stand couple where plan has them, every body at once, before anything is stepped:
   ##   couple start where plan starts, rather than walking there from arms hanging.
 
@@ -1791,7 +1800,7 @@ proc placeBodies*(couple: var Couple, chests: array[Body, Stance], arms: array[4
     engine.place(couple.who[who].chest, asPlace(axes.origin), standing(axes))
     for arm in Arm:
       let
-        placing = arms[2*ord(who)+ord(arm)]
+        placing = arms[who][arm]
         arm_rig = couple.who[who].arm[arm]
       engine.place(arm_rig.collar, asPlace(placing.root), placing.collar.toQuaternionEngine)
       engine.place(arm_rig.girdle, asPlace(placing.shoulder), placing.girdle.toQuaternionEngine)
@@ -1810,14 +1819,14 @@ proc placeBodies*(couple: var Couple, chests: array[Body, Stance], arms: array[4
         asPlace(placing.wrist),
         placing.palm.toQuaternionEngine,
       )
-      couple.depth[2*ord(who)+ord(arm)] = placing.depth
+      couple.depth[who][arm] = placing.depth
   for i in 0..<couple.links.len: setTie(couple, i)
 
 proc standAt*(
   couple: var Couple,
   stance: array[Body, Stance],
   chests: array[Body, Stance],
-  arms: array[4, ArmPlacing],
+  arms: array[Body, array[Arm, ArmPlacing]],
 ) =
   ## Stand couple at one planned moment, nothing moving: hips at `stance`, chests and arms
   ##   where plan places them (`walk.replay`).
