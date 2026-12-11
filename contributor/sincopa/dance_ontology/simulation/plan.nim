@@ -719,14 +719,15 @@ func total(r: Reckoning, rig: Rig, weighing: Weighing, plan: Plan): float =
 #    Walks plan's layout once, at compile time, so no step works arm or link out of number.
 #    Each lookup is one load from constant table (emitted C read).
 const LUT_MOVED_BY_FREEDOM = block:
-  const links: array[FreedomArm, LinkArm] = [
+  const lut_link_by_freedom: array[FreedomArm, LinkArm] = [
     LinkArm.Girdle, LinkArm.Girdle, LinkArm.Upper, LinkArm.Upper, LinkArm.Upper, LinkArm.Fore,
     LinkArm.Palm, LinkArm.Palm, LinkArm.Palm,
   ]
   var lut: array[ARM_FIRST..SIZE-1, tuple[hand: Hand, first: LinkArm]]
   for who in Body:
     for arm in Arm:
-      for freedom in FreedomArm: lut[indexArm(who, arm, freedom)] = ((who, arm), links[freedom])
+      for freedom in FreedomArm:
+        lut[indexArm(who, arm, freedom)] = ((who, arm), lut_link_by_freedom[freedom])
       lut[indexDepth(who, arm)] = ((who, arm), LinkArm.Palm)
   lut
 
