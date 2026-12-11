@@ -4841,8 +4841,8 @@ func findingsStop(
 ): tuple[unclosed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
   ##   Message lacking its close takes no shape check, since close is what it lacks.
-  ##   Window of sign-offs reads subjects of `main` that koch hands in, only where earlier
-  ##     sign-off exists (`isSignoffEarlier`).
+  ##   Window of sign-offs reads subjects of `main` that koch hands in.
+  ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
   let is_writing = turn.calls.isTurnWriting
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
   result.logged = checkNumbersBare(turn.text) & checkReferencesBare(turn.text) &
@@ -4863,10 +4863,10 @@ proc verdictStop*(
   is_reply: bool;
   unread_whole: openArray[Finding] = [],
 ): string =
-  ## Keep findings of text of closing message of turn in log at path, then render why `stop` blocks
-  ##   turn; empty where it blocks not.
-  ##   Reply to refusal logs its own findings, so next turn names it as last message, and blocks
-  ##     nothing, so blocked turn cannot loop (`stop_hook_active`).
+  ## Keep findings of text of closing message of turn in log at path.
+  ##   Then render why `stop` blocks turn; empty where it blocks not.
+  ##   Reply to refusal logs its own findings, so next turn names reply as last message.
+  ##   Such reply blocks nothing, so blocked turn cannot loop (`stop_hook_active`).
   ##   Empty path logs nothing, and failed write blocks no turn.
   let (unclosed, logged) = findingsStop(turn, branch, kinds, subjects, terms)
   if path.len > 0:

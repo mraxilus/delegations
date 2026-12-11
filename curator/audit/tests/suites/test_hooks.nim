@@ -968,8 +968,9 @@ suite "Hooks":
 
 
   test "stop logs finding in text of each message, reply to refusal too, and blocks for act alone":
-    # Case as found by review of #1302: reply to refusal returned before log, so next turn named
-    #   message before it as its last. Domain: quiet turn, turn with no close, and reply to it.
+    # Case as found by review of #1302: reply to refusal returned before log.
+    #   So next turn named message before reply as its last.
+    #   Domain: quiet turn, turn with no close, and reply to it.
     let directory = createTempDir("delegations_", "_stop")
     defer: removeDir(directory)
     let
@@ -1099,8 +1100,8 @@ suite "Hooks":
       )
     check reason.startsWith("Send each picture that sign-off names (CONTRIBUTOR.md")
     check "call `SendUserFile` with it, and reply with one line naming it, and no diff" in reason
-    # Case as found by review of #1302: row of no real picture took line naming it, which
-    #   corrects nothing, since row stays on screen and no log keeps it.
+    # Case as found by review of #1302: row of no real picture took line naming it.
+    #   That line corrects nothing, since row stays on screen and no log keeps it.
     check "picture that does not exist, reply with one line that withdraws that row" in reason
     check reason.splitLines.len == 2  # reason line, then finding
     check every.find("Read queue") < every.find("Send each picture")
