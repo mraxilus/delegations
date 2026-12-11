@@ -514,24 +514,28 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
 - **Timing one function (VII.9).** Call an `{.inline.}` function through a `{.volatile.}`
   variable of its procedure type. The C compiler then emits its body out of line, and cannot
   inline it into the caller.
-- **JS backend.** Every object and array is a JS object, and every copy is deep (`nimCopy`).
-  Each rule below was measured with `nim js -d:release` on Nim 2.4.0 and 2.4.2.
-  - A local `let` or `var` aliases its source, and copies nothing, where the compiler proves
-    the source unchanged until the last use (`computeCursors`). This holds for an object, a
-    `seq`, a string, an array and a tuple. The item of a `for` over such values does the same.
-  - The alias becomes a copy where its source can change before that use. A call that takes
-    the variable that the source reads from is such a change, as `view.touched` after
-    `let model = view.model`. A call that takes no such variable is not.
-  - The proof reads names, and not objects. So a call through another reference to the same
-    object changes the alias, which a value must never see. Where two references can name one
-    object, bind the value through a routine that returns it, since that return copies.
+- **JS backend.** Each copy of an object, a `seq`, a string, an array or a tuple is deep
+  (`nimCopy`). Each rule below holds for `nim js -d:release` on Nim 2.4.0 and 2.4.2, by a
+  probe of each shape.
+  - A local `let` or `var` of such a type can alias its source, and copy nothing. It does so
+    where the compiler proves the source unchanged until the last use (`computeCursors`). The
+    item of a `for` over such values does the same.
+  - The compiler copies at the binding where the source can change before that use. A write
+    through the variable that the source reads from is such a change. So is a call that takes
+    that variable as a `ref` or a `var`, as `view.touched` after `let model = view.model`.
+  - The compiler reads names, and not the data that they point to. So a change through another
+    name for the same data reaches the alias: a second `ref`, a global, or a call that takes
+    nothing. A copy never shows that change. Where another name can reach the source, bind the
+    value through a routine that returns it, since that return copies.
   - A `let`, or the item of a `for`, from a global always copies. A `let` from a `lent` or a
     `var` result copies too, so read such a result inline. A `template` alias and an index
     never copy.
-  - A closure copies each object that it captures, a parameter or a local, each time it is
-    made. Capture the fields that it reads, or an index, and never a large object.
+  - A closure copies each value of such a type that it captures, a parameter or a local, each
+    time it is made. Capture the scalar fields that it reads, or an index.
   - A by-value parameter copies nothing at the call. A by-value return copies inside the
-    callee, where `result` takes a value that already exists.
+    callee, a constructor included.
+  - A copy inside a loop runs once for each pass. So a scan of the emitted file counts the
+    places of copies, and not their runs.
   - `index in a..<b` builds a slice object, and `seq.add` and string concatenation allocate.
 
   Read one call site of each new binding shape in the emitted file. A test holds each copy that
