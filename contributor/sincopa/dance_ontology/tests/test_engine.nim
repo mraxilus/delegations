@@ -16,9 +16,13 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[math, unittest]
+import std/[fenv, math, unittest]
 
 import ../simulation/engine
+
+
+const SINGLE = float(epsilon(float32))
+  ## Set relative rounding of one value engine computes, since it reads and writes single floats.
 
 
 proc world(): WorldId =
@@ -107,8 +111,9 @@ suite "Internal: The engine this project turns couples with":
     step(world_id, cfloat(1.0 / 240.0), 8)
     let kept = spinOf(body)
     checkpoint("angular velocity after step " & $kept.x & ", " & $kept.y & ", " & $kept.z)
-    check abs(float(kept.y) - 1.5) < 1e-3
-    check abs(float(kept.x)) < 1e-6 and abs(float(kept.z)) < 1e-6
+    let within = 8.0 * 1.5 * SINGLE  # One rounding for each of 8 substeps, at scale of spin.
+    check abs(float(kept.y) - 1.5) <= within
+    check abs(float(kept.x)) <= within and abs(float(kept.z)) <= within
 
 
   test "body touched by more things than eight reports every one":

@@ -36,6 +36,9 @@ const
     ##   Margin, not 8: engine is chaotic, and same walks built into another binary differ
     ##     (`test_rigid.nim`, suite "Internal: Couple stand for sweep").
   TRIALS_JITTER = 1000  ## Count jittered copies of each knife-edge pose reader reads, seeded.
+  JITTER = TOLERANCE_ABS / 10.0
+    ## Bound how far jitter moves each point of knife-edge pose: tenth of tolerance, so reader
+    ##   must not tell jittered pose from exact one, at any count of places.
   SEED_MEASURES = 375  ## Set seed of polylines measures are read over: issue that rules swan.
   SAMPLES_MEASURES = 1000  ## Count polylines each law of measures reads.
   FLAT = 1e-6
@@ -142,8 +145,8 @@ suite "Internal: Two hands":
     ##   nought, one or two.
     ##   Two poses differing by less than float carries read as four crossings and as one
     ##     (repository issue 88).
-    ##   Same count for exact figures and for thousand poses jittered by 1e-13, which is below
-    ##     anything pose carries, and count in exact terms is one in both.
+    ##   Same count for exact figures and for thousand poses jittered by `JITTER`, which is below
+    ##     tolerance, and count in exact terms is one in both.
     func toArms(first, second: array[7, Vector]): Arms =
       ## Build two connections from their seven points each, join in middle.
 
@@ -181,13 +184,13 @@ suite "Internal: Two hands":
           other_jittered = other
         for i in 0..6:
           base_jittered[i] = (
-            base_jittered[i].x + random.rand(-1e-13..1e-13),
-            base_jittered[i].y + random.rand(-1e-13..1e-13),
+            base_jittered[i].x + random.rand(-JITTER..JITTER),
+            base_jittered[i].y + random.rand(-JITTER..JITTER),
             base_jittered[i].z,
           )
           other_jittered[i] = (
-            other_jittered[i].x + random.rand(-1e-13..1e-13),
-            other_jittered[i].y + random.rand(-1e-13..1e-13),
+            other_jittered[i].x + random.rand(-JITTER..JITTER),
+            other_jittered[i].y + random.rand(-JITTER..JITTER),
             other_jittered[i].z,
           )
         counts.inc crossings(toArms(base_jittered, other_jittered)).len

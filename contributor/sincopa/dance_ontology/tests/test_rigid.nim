@@ -65,8 +65,6 @@ const
     ##   Was where that hold left joints freest standing still, back when that was how standing was
     ##       chosen.
     ##   It is now only place to build couple at.
-  CLIMB_READ = Radians(1e-12)
-    ## Bound how far wall's edge may read off its climb on wedge: arithmetic alone.
   FLOOR_CROSSINGS = 48
     ## Set floor of crossings of seam at 270 law at seam reads, so it reads some: in 50 walks of
     ##   left to left above, 96 with wall on step and 109 with its slope, 2026-10-12.  Floor is half
@@ -103,6 +101,10 @@ const
     ##   shoulder's edge: cost `rigid.holdSwing` states, to tenth.
   WINDS_REST = [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]
     ## List winds rest flag is read at: rest, quarter and inside it, whole turns, back past rest.
+  YAW_SETTLED = Radians(1e-3)
+    ## Bound radians chest settled with nothing pulling may yaw off hips: milliradian.
+    ##   `rigid.settle` runs fixed count of steps, so chest nears square and stops short of it.
+    ##   Worst read was 1.6e-4, measured 2026-12-11.
 
 
 type
@@ -293,7 +295,7 @@ suite "Internal: Two dancers in rigid body engine":
     var free = build(HUMAN, facing(HUMAN, APART), Band.Torso, @[])
     free.settle()
     for who in Body:
-      check abs(free.chestStance(who).facing - free.stance[who].facing) < Radians(1e-3)
+      check abs(free.chestStance(who).facing - free.stance[who].facing) < YAW_SETTLED
     free.free()
 
 
@@ -623,7 +625,7 @@ suite "Internal: Two dancers in rigid body engine":
       if wall < shoulder:
         first = min(first, meridian)
         let climbed = edgeMen(seam) + SLOPE_SEAM * (seam - meridian)
-        if meridian > seam or abs(wall - climbed) > CLIMB_READ:
+        if meridian > seam or not (wall =~ climbed):
           off.add &"{float(toDegrees(meridian)):.2f}"
       elif first < meridian and meridian < seam:
         gaps.add &"{float(toDegrees(meridian)):.2f}"
@@ -1571,7 +1573,8 @@ suite "Internal: Every still stands at ease":
         phase = float(wind) mod 1.0
         away = min(phase, 1.0 - phase)
       check couple.up =~ min(1.0, away / 0.25)
-      if away > 1e-6 and away < 0.5 - 1e-6: check couple.isLeavingCrown == (wind < 0.5'turns)
+      if not isNought(away, 1.0) and not (away =~ 0.5):
+        check couple.isLeavingCrown == (wind < 0.5'turns)
       check couple.height >= couple.up
       if couple.isLeavingCrown: check couple.over == 1.0
     couple.free()

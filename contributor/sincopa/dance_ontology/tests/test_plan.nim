@@ -327,7 +327,7 @@ suite "Internal: Planner and engine are one rig":
     ##   capsule that couple records of it.
     ##   Within two millimetres of plan, since engine leaves hand that close alone.  Red with
     ##     no hand reshaped: every hand stood whole hand long, measured 2026-10-09.
-    const reshaped = 0.002 + 1e-6
+    const reshaped = 0.002
     let single = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
     var
       generator = initRand(41)
@@ -358,7 +358,7 @@ suite "Internal: Planner and engine are one rig":
           )
       couple.free()
     checkpoint "furthest held hand from its grip's length: " & $worst
-    check worst < reshaped
+    check isAtLeast(reshaped, worst)
 
 
   test "mirror image of plan stands every point at its reflection":

@@ -755,7 +755,7 @@ suite "Internal: Simulation against Reference":
       for strain in still["tried"].getElems:
         if strain.kind != JNull: easiest = min(easiest, strain.getFloat)
       checkpoint &"`{key}` stood at strain `{stood}`; easiest pose tried held at `{easiest}`."
-      check stood =~ easiest
+      check stood == easiest  # Exact: one recording writes both.
       if stood > 0.0: check still["tried"].len == candidates
       inc checked
     check checked == stillAsks().len
