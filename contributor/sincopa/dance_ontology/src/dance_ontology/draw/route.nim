@@ -319,6 +319,15 @@ func resample*(points: seq[Point], count: int): seq[Point] =
     result.add (p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t)
 
 
+func trimReach(points: seq[Point]; a, b: Point; length: float): seq[Point] =
+  ## Cut reach where it leaves each hand's mark, then sample it as every reach is.
+  ##   Trim takes no more than third of `length`, so short reach keeps its middle.
+  let
+    reach = min(HAND_RADIUS + CAP, length / 3)
+    cut = trimEnd(points, a, reach)
+  resample(trimEnd(cut.reversed, b, reach).reversed, ROUTE_COUNT)
+
+
 
 #[ Rim Directions ]#
 
@@ -401,10 +410,7 @@ func straightReach*(a, b: Point): seq[Point] =
   ##     across whatever it crosses (rule 1's one exception).
   ##   Trimmed and resampled like any other reach, so it has same shape
   ##     and animation can morph between it and wrapping one.
-  let reach = min(HAND_RADIUS + CAP, distance(a, b) / 3)
-  var points = trimEnd(@[a, b], a, reach)
-  points = reversed(trimEnd(reversed(points), b, reach))
-  resample(points, ROUTE_COUNT)
+  trimReach(@[a, b], a, b, distance(a, b))
 
 
 
@@ -575,10 +581,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; release: Release): seq[Point] =
     ## Cut one way past marks back to hands' own edges and sample it
     ##   as every reach is, so any two of them can be compared -- and so
     ##   animation can morph between one and wrapping reach.
-    let reach = min(HAND_RADIUS + CAP, span / 3)
-    var cut = trimEnd(points, a, reach)
-    cut = reversed(trimEnd(reversed(cut), b, reach))
-    resample(cut, ROUTE_COUNT)
+    trimReach(points, a, b, span)
 
   func placed(x, y: float): Point =
     ## Put point back where it belongs: so far along chord, so far off
@@ -790,10 +793,7 @@ func wound*(
           (offset_a + (offset_b - offset_a) * t)
     points.add (a.x + (b.x - a.x) * t + across.x * swung,
              a.y + (b.y - a.y) * t + across.y * swung)
-  let reach = min(HAND_RADIUS + CAP, distance(a, b) / 3)
-  var cut = trimEnd(points, a, reach)
-  cut = reversed(trimEnd(reversed(cut), b, reach))
-  resample(cut, ROUTE_COUNT)
+  trimReach(points, a, b, distance(a, b))
 
 
 func clearedReach*(a, b: Point; marks: seq[Mark]): seq[Point] =
@@ -1041,10 +1041,10 @@ func routed*(ends: Ends, way = none(WayRound)):
       best = some (pulled.get.points, pulled.get.length, combination)
   if best.isNone:
     return none(tuple[points: seq[Point], way: WayRound])
-  let reach = min(HAND_RADIUS + CAP, polylineLength(best.get.points) / 3)
-  var points = trimEnd(best.get.points, ends.a, reach)
-  points = reversed(trimEnd(reversed(points), ends.b, reach))
-  some (resample(points, ROUTE_COUNT), best.get.way)
+  some (
+    trimReach(best.get.points, ends.a, ends.b, polylineLength(best.get.points)),
+    best.get.way
+  )
 
 
 func oneWayRound*(frames: seq[Ends]): WayRound =
