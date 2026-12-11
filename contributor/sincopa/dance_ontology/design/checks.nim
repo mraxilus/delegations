@@ -25,9 +25,23 @@ import ../src/dance_ontology/draw/[body, figure, geometry, pose, route, style]
 from ../src/dance_ontology/frame import nil
 
 
+type Stage* {.pure.} = enum  ## Define what clock between two frames of move is spent on.
+  Turning,  ## Mark frame where pair's own configuration changes.
+  Framing,  ## Mark frame where whole picture moves rigidly.
+  Beat  ## Mark frame where nothing moves.
+
+
 func decimal(value: float, places: int): string =
   ## Write float as report lines expect it.
   formatFloat(value, ffDecimal, places).strip(leading = false, chars = {'.'})
+
+
+func stage*(before, after: Pose): Stage =
+  ## Say what clock between two frames of move is spent on, as rule 26 reads it.
+  if relative(before) != relative(after): Stage.Turning
+  elif before.place == after.place and Dancer.toSeq.allIt(before.facing[it] =~ after.facing[it]):
+    Stage.Beat
+  else: Stage.Framing
 
 
 
@@ -1098,16 +1112,11 @@ proc checkSingleTurns*(built: Parts) =
       )
     var turning, framing, beats = 0.0
     for i in 0..<walk.poses.high:
-      let
-        gap = walk.times[i+1] - walk.times[i]
-        (before, after) = (walk.poses[i], walk.poses[i+1])
-      if relative(before) != relative(after):
-        turning += gap
-      elif before.place == after.place and
-          Dancer.toSeq.allIt(before.facing[it] =~ after.facing[it]):
-        beats += gap
-      else:
-        framing += gap
+      let gap = walk.times[i+1] - walk.times[i]
+      case stage(walk.poses[i], walk.poses[i+1])
+      of Stage.Turning: turning += gap
+      of Stage.Framing: framing += gap
+      of Stage.Beat: beats += gap
     doAssert turning + framing + beats =~ 1.0,
       &"A move's clock does not add up; got `{turning + framing + beats}`."
     doAssert (framing > 0) == (description.who == Dancer.Lead),
