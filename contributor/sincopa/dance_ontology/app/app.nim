@@ -331,8 +331,9 @@ func renderElsewhere(source: Frame): string =
     # shortest route drops hand it collected, so hand route drops was held
     # before route began.  `tests/suites/test_transition.nim` holds both of those, so
     # this is written way it is true rather than way it is convenient.
+    let way = route(source, target)
     var standing = source
-    for step in route(source, target):
+    for step in way:
       detail.add tag(
         "span",
         "class=\"step\"",
@@ -343,7 +344,7 @@ func renderElsewhere(source: Frame): string =
       "div",
       "class=\"far\"",
       tag("span", "class=\"phrase\"", inked(target.describe)) &
-      tag("span", "class=\"target\"", $route(source, target).len & " moves") &
+      tag("span", "class=\"target\"", $way.len & " moves") &
       detail,
     )
   tag("section", "class=\"panel muted\"", tag("h3", "", "not from here &middot; " & $count) & rows)
