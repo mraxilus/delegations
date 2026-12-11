@@ -1959,9 +1959,17 @@ simulation for it. That card is the drawing, the badges and the caption, cut fro
 so what is compared is what was ruled on. It is one list of entries, walked by two buttons or the
 arrow keys. The drawing of the Reference sits next to the joint readouts on the stage.
 
-`design/rig_page` copies the path of the recording from `design/rig`, and does not import it. That
-import compiles the engine into the verb of the page. A cold compile of `rig_page` took 2.2 s twice
-without it, and 8.6 s and 4.3 s with it. Measured on 2026-12-11, at a load of about 17 on 4 cores.
+**One module names the file of the recording (`design/rig_recording`).** `design/record` writes
+the recording to that path, and `design/rig_page` and the suites read it from there. Neither
+`rig_page` nor `tests/test_said` can import `design/rig`. That import compiles the engine, and
+`test_said` runs on JS. Rejected: a copy of the path in each reader, which can drift from the file
+that the verb writes. Cost: one module for one constant.
+
+A cold compile of `rig_page` took 1.57 s twice with a copy of the path, and 1.62 s and 1.57 s with
+the module. Neither compiled a C file of `simulation/`. A probe that imports `design/rig` beside
+the page took 9.17 s and 3.61 s, and compiled the C of `simulation/`. Measured on 2026-12-11 with
+Nim 2.4.0 and gcc 13.3.0, on 4 cores of a 2.1 GHz Xeon at a load of 0.5 to 0.7. The verb `watched`
+of `tools/build.nim` and `design/reference_page` still spell `rig.json` for themselves.
 
 A reflected twin card is the still that its mirror twin keeps, mirrored, as `design/rig_page`
 folds it in (Mirror twins).
