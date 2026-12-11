@@ -440,7 +440,7 @@ suite "Internal: Editor":
         check shown.count(DOT_FILLED) == filled.countIt(it in 1..count)
         check shown.count(DOT_UNSAID) == count - filled.countIt(it in 1..count)
 
-  test "Spelled place gives its dot alone, or its dot, number and name, as kept names it":
+  test "Spelled place gives dot, number and name where kept and named, and else dot alone":
     check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [1, 2]) ==
         "● x1 seer ● x2 seen thing ○ x3 conditions"
     check placesSpelled(Language.English, "viska", @[], 3, [1, 2], []) == "●● ○ x3 conditions"
@@ -457,8 +457,13 @@ suite "Internal: Editor":
         "●● ○ x3 goer ○ x4 route ○ x5 means"
     check placesSpelled(Language.Lojban, "klama", @[], 5, [1, 3], []) ==
         "● ○ x2 le se klama ● ○ x4 le ve klama ○ x5 le xe klama"
-    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], [2]) == "○ x1 ● x2"
-    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], []) == "○ x1 ●"
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], [2]) == "○●"  # `#1256D6 a`
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], []) == "○●"
+    check placesSpelled(Language.English, "du", @[], 2, [1, 2], [1, 2]) == "●●"
+    check placesSpelled(Language.English, "viska", @[5], 5, [1, 2], [1, 2]) ==
+        "● ● x2 seen thing ○ x3 conditions ○ ○ x5 seer"
+    check placesSpelled(Language.Lojban, "viska", @[], 7, [1, 7], [1, 7]) ==
+        "● x1 le viska ○ x2 le se viska ○ x3 le te viska ○ x4 le ve viska ○ x5 le xe viska ○●"
     check placesSpelled(Language.English, "viska", @[], 0, [], []) == ""
     for language in Language:
       for count in 0..PLACE_MOST:
@@ -474,7 +479,10 @@ suite "Internal: Editor":
             check spelled.runeLen <= placesSpelled(language, "klama", @[], count, filled,
                 filled).runeLen
             for position in 1..count:
-              check numbered(position) in tokens == (position notin filled or position in kept)
+              let is_named =
+                  called(language, position, "klama", namePlace("klama", position)).isSome
+              check numbered(position) in tokens ==
+                  (is_named and (position notin filled or position in kept))
             for at in 0 ..< tokens.len - 1:
               if tokens[at].isDotted and tokens[at + 1].isDotted:
                 check at + 2 < tokens.len and tokens[at + 2].startsWith("x")
