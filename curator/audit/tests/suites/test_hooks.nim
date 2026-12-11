@@ -1086,6 +1086,9 @@ suite "Hooks":
       )
     check reason.startsWith("Send each picture that sign-off names (CONTRIBUTOR.md")
     check "call `SendUserFile` with it, and reply with one line naming it, and no diff" in reason
+    # Case as found by review of #1302: row of no real picture took line naming it, which
+    #   corrects nothing, since row stays on screen and no log keeps it.
+    check "picture that does not exist, reply with one line that withdraws that row" in reason
     check reason.splitLines.len == 2  # reason line, then finding
     check every.find("Read queue") < every.find("Send each picture")
     check every.splitLines[^1] == LINE_SIGNOFF
