@@ -1036,8 +1036,8 @@ const  #  Set how engine stands planned moments, and styles planner tries.
           inc k
     styles
 
-type Followed* = tuple[is_holding: bool, at: Turns, why: Stop]
-  ## Define how far engine followed plan, and what gave if anything did.
+type Replayed* = tuple[is_holding: bool, at: Turns, why: Stop]
+  ## Define how far engine stands plan replayed moment by moment, and what gave if anything did.
 
 proc builtFor*(rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path):
     Couple =
@@ -1059,7 +1059,7 @@ proc standMoment*(couple: var Couple, path: Path, i: int, is_away: bool) =
 
 proc replay*(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
-): tuple[followed: Followed, couple: Couple] =
+): tuple[replayed: Replayed, couple: Couple] =
   ## Replay plan: engine stood at every moment of plan in turn and judged there, then left to stand
   ##   at its end where `should_stand`; couple as left.
   ##   Each moment is stood afresh from plan, so what engine judges is plan itself and not
@@ -1068,7 +1068,7 @@ proc replay*(
   ##     of turn in every style that reached it.
   var
     couple = builtFor(rig, band, links, is_away, head, path)
-    said: Followed
+    said: Replayed
   for i in 0..<path.plans.len:
     couple.standMoment(path, i, is_away)
     let why = couple.gives
@@ -1082,7 +1082,7 @@ proc replay*(
 
 proc replayed*(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
-): Followed =
+): Replayed =
   ## Find whether engine stands every moment of plan, and at its end where `should_stand`
   ##   (`replay`).
   if not path.is_reached or path.plans.len == 0: return (false, 0'turns, Stop.None)
