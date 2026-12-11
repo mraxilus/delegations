@@ -521,7 +521,7 @@ page under `build/simulation/`.
 
 **The four are a manner of turn, and not a way of turning.** `Manner` and `MANNERS` name the four
 through the workbench. The pages, the checks and the ledger say "manner". "Way" names clockwise
-against anticlockwise, as `wayTurn` and `wayName` return it. Rejected: one word for both senses.
+against anticlockwise, as `wayTurn` and `nameWay` return it. Rejected: one word for both senses.
 Rejected: a rename of `Way` as well, which leaves the direction of the turn unnamed.
 
 The lock or wrap of the drawing is `terms.Modifier`, so `Way` names the direction alone
@@ -834,7 +834,7 @@ clears every mark. A curve of that kind turns one way only, so the route still b
 corner in it. Verified by `checkSingleTurns`, which checks the corner of the stored line.
 
 **A reach is drawn as curves through its sampled points (rule 35).** A reach is held as
-`ROUTE_COUNT` points, so that it can move from one shape to the next. Drawn with straight pieces, a
+`COUNT_ROUTE` points, so that it can move from one shape to the next. Drawn with straight pieces, a
 swan turns back inside a few points and shows its facets. So `route.smoothed` makes each sampled
 point a control point and draws through the midpoints between them. The ends stay on their hands,
 and the checks measure the sampled points, and not the drawn curve. Verified by `checkHandTurns`.
