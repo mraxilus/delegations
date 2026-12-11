@@ -106,7 +106,8 @@ type  #  TODO: Document.
 
 
 const  #  TODO: Document.
-  MARKS_SENTENCE = {'!', '.', '?'}  ## Mark end of sentence (VIII.2 asks question as one).
+  MARKS_SENTENCE = {'!', '.', '?'}
+    ## Mark end of sentence (VIII.2 asks question as one); `sentences.nim` reaches it too.
   CHARS_CLOSER = {'"', '\'', ')', ']', '}'}
     ## List characters past which closing mark stands; `claims.nim` reaches it too.
   ABBREVIATIONS_INLINE = ["e.g.", "i.e."]  ## List abbreviations whose period closes no sentence.
@@ -114,7 +115,8 @@ const  #  TODO: Document.
   STEP_WRAP = 4
     ## Count spaces continuation of sentence stands past where text of its first line starts, so
     ##     eye tells it from nuance (VI.2, D1 of #1235).
-  ENDS_LISTING = [":", "…"]  ## List ends of line after which claim may open, as list does.
+  ENDS_LISTING = [":", "…"]
+    ## List ends of line after which claim may open, as list does; `sentences.nim` reaches it too.
   OPERATORS_CODE = [" != ", " &= ", " *= ", " += ", " -= ", " /= ", " = ", " == ", " =~ "]
     ## List operators between spaces that make `#` line code, where name or bracket stands before.
   CHARS_NAMING = {
@@ -125,14 +127,14 @@ const  #  TODO: Document.
 
 
 func body(text: string): string =
-  ## Cut closing brackets and quotes from end of text, past which closing mark stands;
-  ##     `claims.nim` reaches it too.
+  ## Cut closing brackets and quotes from end of text, past which closing mark stands.
+  ##   `claims.nim` and `sentences.nim` reach it too.
   text.strip(leading = false, chars = CHARS_CLOSER)
 
 
 func isAbbreviated(text: string): bool =
-  ## Decide whether text ends on abbreviation whose period closes no sentence; `claims.nim`
-  ##     reaches it too.
+  ## Decide whether text ends on abbreviation whose period closes no sentence.
+  ##   `claims.nim` and `sentences.nim` reach it too.
   let lower = text.body.toLowerAscii
   ABBREVIATIONS_INLINE.anyIt(lower == it or lower.endsWith(" " & it) or lower.endsWith("(" & it))
 
@@ -140,6 +142,7 @@ func isAbbreviated(text: string): bool =
 func isSentenceEnd(text: string): bool =
   ## Decide whether text ends sentence, past closing brackets and quotes and on no abbreviation,
   ##     so line below it is new claim; `claims.nim` reaches it too, so both read one end.
+  ##   Width of sentence reaches it too (`sentences.nim`).
   let
     stripped = text.strip(leading = false)
     body = stripped.body
@@ -148,6 +151,7 @@ func isSentenceEnd(text: string): bool =
 
 func opening(text: string): int =
   ## Read byte offset where claim of text opens, past bullet marker; `0` where none stands.
+  ##   Width of sentence reaches it too (`sentences.nim`).
   if text.startsWith("- ") or text.startsWith("* "): return 2
   var k = 0
   while k < text.len and text[k] in Digits: inc k
@@ -155,7 +159,8 @@ func opening(text: string): int =
 
 
 func isBullet(text: string): bool =
-  ## Decide whether text opens with bullet marker, as `- ` or `1. `; `claims.nim` reaches it too.
+  ## Decide whether text opens with bullet marker, as `- ` or `1. `.
+  ##   `claims.nim` and `sentences.nim` reach it too.
   text.opening > 0
 
 

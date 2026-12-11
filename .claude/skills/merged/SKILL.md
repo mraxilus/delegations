@@ -19,7 +19,9 @@ Use this after a pull request of yours merges, before you take your next item.
      request, stay on that branch.
    - Fetch `main`, then make the rest branch: `git switch --no-track -c <rest> origin/main`.
    - The rest branch takes no work. Each hook refuses a write, a commit and a push there. The next
-     item renames it to its work branch: `git branch -m <rest> <rest>/<name>`.
+     item renames it to its work branch, then moves it to `main`, as `CONTRIBUTOR.md`, Branch
+     and commits, gives: `git branch -m <rest> <rest>/<name>`, then `git merge --ff-only
+     origin/main`.
 
    The root curator removes the local branch at once. Until its clone holds no branch under
    `curator/`, it keeps `main` detached (`CURATOR.md`, Branch and commits). It works in
