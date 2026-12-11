@@ -10,7 +10,6 @@
 import std/[strformat, strutils]
 
 import ../tools/title
-import ./font_faces
 
 
 const STYLE* = """<style>
@@ -21,9 +20,10 @@ const STYLE* = """<style>
   --left: #3d7fd0; --right: #d0763d;
   --left-deep: #133a72; --right-deep: #723a13;
   --body-lit: #e2ddd5; --body-shade: #9d968b;
-  --serif: """ & SERIF & """;
-  --sans: """ & SANS_SERIF & """;
-  --mono: """ & MONOSPACE & """;
+  --serif: "Noto Serif", "Noto Sans Math", "Commit Mono", serif;
+  --sans: "Noto Sans", "Noto Sans Math", "Commit Mono", sans-serif;
+  --mono: "Commit Mono", "Noto Sans Math", monospace;
+  font-variant-ligatures: contextual;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #16151a; --card: #1e1d24; --ink: #ece9e4; --dim: #9a948c;
@@ -137,6 +137,11 @@ code { font: 0.88em var(--mono); background: var(--wash); padding: 0.1em 0.35em;
 """ ## Hold whole shared style sheet, plus hatch patterns `above`
     ##   fill points at.
     ##   Colour values live only here -- `style.nim` names custom properties, this defines them.
+    ##   Each stack: own font family, Noto Sans Math, Commit Mono, then generic family (X.8).
+    ##     Noto Sans Math draws arrows text font families lack, Commit Mono marks such as `✓`.
+    ##     Generic family serves only font face that failed to load, never one viewer lacks.
+    ##   Ligature rule copies root rule of `font_faces.fontFaceStyle`, and that names this copy.
+    ##     Copy, since audit holds each source naming Commit Mono to enable its ligatures (X.8).
 
 
 func escaped*(text: string): string =

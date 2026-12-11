@@ -235,24 +235,15 @@ suite "Internal: Font faces":
         check families.len >= 3 and families[1] == "Noto Sans Math"
         if families.len >= 3 and families[0] != "Commit Mono":
           check families[2] == "Commit Mono"
-    for stack in [font_faces.SERIF, font_faces.SANS_SERIF, font_faces.MONOSPACE]:
-      checkpoint(stack)
-      let families = stack.toFamilies
-      check families.len >= 3 and families[1] == "Noto Sans Math"
 
 
   test "every stack of workbench names font families it ships, then generic family alone":
     ## Enforce X.8: page never names font face viewer may lack.
-    ##   Stacks of shared style sheet and of `font_faces` named `Georgia`, `Times New Roman`,
-    ##     `ui-sans-serif`, `system-ui`, `ui-monospace`, `SFMono-Regular` and `Menlo` before their
-    ##     generic family, as review of #1068 found them (row 1 of its design list).
+    ##   Fault it pins: stack naming face of system, as `Georgia` or `Menlo`, before generic family.
     var shipped: seq[string]
     for (_, family, _, _) in font_faces.FONT_FACES: shipped.add family
-    var stacks =
-      @[font_faces.SERIF, font_faces.SANS_SERIF, font_faces.MONOSPACE].mapIt(toFamilies(it))
     for selector in ["body", "h1", "code"]:
-      stacks.add stackDeclared(page.STYLE.styles, selector)
-    for families in stacks:
+      let families = stackDeclared(page.STYLE.styles, selector)
       checkpoint(families.join(", "))
       check families.len >= 2
       if families.len < 2: continue
