@@ -9,6 +9,7 @@ import ../../src/dance_ontology/draw/[body, geometry, route, style, terms]
 from ../../design/rig as recording import KEPT_RIG
 from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
 import ../../tools/title
+from ../../src/dance_ontology/measure import TOLERANCE_ABS
 from ../../src/dance_ontology/rotation import QuarterTurns, facing, seenAfter
 
 
@@ -270,6 +271,21 @@ suite "Internal: The sixteen facings, drawn":
   test "each drawn facing reads back as the facing it is named for":
     for named, orientation in ORIENTATIONS:
       check turnedFacing(orientation.lead_turn, orientation.follow_turn) == some(named)
+
+
+  test "facing turned off quarter by one place of its key names no facing":
+    ## Read bearing as quarter only where its key falls on quarter, at tolerance (Article IV.5).
+    ##   `parts.onQuarter` took any bearing within millionth of quarter as on it: bound of its own,
+    ##     90 millionths of degree.
+    ##   Key is coarser of tolerance and last place `pose.relative` keeps, so offset is twice that.
+    const place_relative = 1e-6  #  Set last place of degree `pose.relative` keeps.
+    let offset = Degrees(2.0 * max(place_relative, TOLERANCE_ABS))
+    for quarter in 0..3:
+      let turn = float(quarter) * QUARTER
+      checkpoint(&"quarter `{quarter}`")
+      check turnedFacing(0'deg, turn).isSome
+      check turnedFacing(0'deg, turn + offset).isNone
+      check turnedFacing(turn - offset, 0'deg).isNone
 
 
 
