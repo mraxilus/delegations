@@ -533,7 +533,7 @@ suite "Internal: Two dancers in rigid body engine":
           Pose(twist: [-twist, Radians(0.0)], bend: [bend, bend]),
         )
       checkpoint &"twist `{float(toDegrees(twist)):.1f}` degrees"
-      check roomAt(couple, left, 0) == roomAt(couple, right, 1)
+      check roomAt(couple, left, 0) == roomAt(couple, right, 1)  # Exact: mirror reads same numbers.
       if roomAt(couple, right, 1) < 1.0: inc checked
     couple.free()
     check checked >= floor_eased
