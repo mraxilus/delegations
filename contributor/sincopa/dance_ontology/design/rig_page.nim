@@ -239,15 +239,15 @@ proc cardsBody(reference: string, data: JsonNode): string =
   ## Lay every still card out as Reference does, simulation's still beside it.
   ##   Reached by `tests/suites/test_marks` through `{.all.}`.
   var
-    entry_of: Table[string, int]
-    held: Table[string, string]
+    lut_entry_by_key: Table[string, int]
+    lut_held_by_key: Table[string, string]
   for i, still in data["stills"].getElems:
     let key = still["key"].getStr
-    entry_of[key] = i
+    lut_entry_by_key[key] = i
     let apart = still["apart"].getFloat
-    held[key] = (if still.hasKey("at") and still["at"].len > 0:
-                   &"holds, {apart:.2f} m apart"
-                 else: "no pose holds at any distance")
+    lut_held_by_key[key] =
+      if still.hasKey("at") and still["at"].len > 0: &"holds, {apart:.2f} m apart"
+      else: "no pose holds at any distance"
   let cards = reference.toCards
   # Each heading is read off Reference, which names each chain's rest
   # through model, so two pages cannot name one section two ways.
@@ -269,13 +269,13 @@ proc cardsBody(reference: string, data: JsonNode): string =
     for card in cards.getOrDefault(letter):
       var entries: seq[string]
       for key in card.asks:
-        if key in entry_of: entries.add $entry_of[key]
+        if key in lut_entry_by_key: entries.add $lut_entry_by_key[key]
       result.add &"""<figure class="{card.classes}" data-id="{card.id}" """ &
           &"""data-entries="{entries.join(" ")}"><div class="pair">""" &
           &"""<div class="art">{card.art}</div><div class="simulation">"""
       if entries.len > 0:
         result.add &"""<canvas class="thumb" data-entry="{entries[0]}"></canvas>""" &
-            &"""<p class="held">{escaped(held[card.asks[0]])}</p>"""
+            &"""<p class="held">{escaped(lut_held_by_key[card.asks[0]])}</p>"""
       else:
         result.add """<p class="held">not asked of simulation</p>"""
       result.add &"""</div></div>{card.caption}</figure>"""
