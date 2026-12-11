@@ -18,14 +18,14 @@
 import std/[bitops, math, options, typetraits]
 
 import ./[body, hold, rig, vector]
-from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`,
-  abs, cos, isAtLeast, max, Metres, min, Radians, sin, toRadians, TOLERANCE_ABS, Turns
+from ../src/dance_ontology/measure import `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`, abs, cos,
+  isAtLeast, max, Metres, min, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 from ./shoulder import outside
-from ./rigid {.all.} import ARM_FIRST, ArmPlacing, DEPTH_FIRST, ELBOW_END, ELBOWS_APART,
-  faceCapsule, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules,
+from ./rigid {.all.} import ARM_FIRST, ArmPlacing, CLEAR, DEPTH_FIRST, ELBOW_END, ELBOWS_APART,
+  faceCapsule, FACING, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules,
   INDEX_APART, indexArm, indexDepth, INDEX_SIDEWAYS, indexWaist, Matrix, MATRIX_REST, ON_UPPER,
-  order, PartArm, PartHand, relaxedCapsules, SIZE, times, transposed, trunkCapsules, turnAbout,
-  turnVector, twistEnds
+  order, OVER, PartArm, PartHand, RAISE, relaxedCapsules, ROOM, SAG, SIZE, times, transposed,
+  trunkCapsules, turnAbout, turnVector, twistEnds
 
 
 const
@@ -101,9 +101,9 @@ const
     ##     unmeasured, to move which moment weighs hoop near whole turn, and every plan after it.
     ##   Rounding places wind of whole turn either side: 50 full strides sum to 1.0000000000000004,
     ##     past bound, so that moment weighs hoop.
-  FACE_WINDOW = 0.1
+  FACE_WINDOW = 2.0 * FACING
     ## Bound fraction of way up within which plan holds hands at torso band: twice judge's
-    ##   `rigid.FACING`, so engine following plan has hands down when judged.
+    ##   `rigid.FACING`, so engine standing plan has hands down when judged.
 
 func apply(a: Matrix, v: Vector): Vector =
   ## Turn vector by matrix, i.e. `a` `v`.
@@ -580,8 +580,8 @@ func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   ## Set each freedom's ends: collarbones, waists and elbow at engine's own, sideways held nought.
   ##   Held hand holds anywhere from palm to fingertips.  Free hand holds nothing, its depth
   ##     whole hand, and hangs relaxed, as engine builds it (`rigid.build`).
-  let near = float(touching(rig) + Metres(0.10))
-  result[INDEX_APART] = (near, near + 1.0)
+  let near = float(touching(rig) + CLEAR)
+  result[INDEX_APART] = (near, near + float(ROOM))
   result[INDEX_SIDEWAYS] = (0.0, 0.0)
   for who in Body: result[indexWaist(who)] = (float(rig.waist.lower), float(rig.waist.upper))
   for who in Body:
@@ -1160,15 +1160,15 @@ func bandAt*(
   ##     from quarter turn away: crown band less its sag.  Coming back, crown band to half way.
   if band != Band.Crown:
     let held = rig.band[band]
-    return (held.lower - Metres(0.03) + room, held.upper + Metres(0.05) - room)
+    return (held.lower - SAG + room, held.upper + OVER - room)
   let
     torso = rig.band[Band.Torso]
     crown = rig.band[Band.Crown]
-    low_torso = torso.lower - Metres(0.03) + room
-    high_torso = torso.upper + Metres(0.05) - room
-    low_crown = crown.lower - Metres(0.03) + room
+    low_torso = torso.lower - SAG + room
+    high_torso = torso.upper + OVER - room
+    low_crown = crown.lower - SAG + room
     high_crown = crown.upper - room
-    up = min(1.0, away(wind, is_away) / 0.25'turns)
+    up = min(1.0, away(wind, is_away) / RAISE)
     is_leaving = wind =~ 0'turns or ((phase(wind, is_away) < 0.5'turns) == (direction > 0.0))
   const window = FACE_WINDOW
   if up <= window: return (low_torso, high_torso)
@@ -1182,11 +1182,12 @@ func bandAt*(
 func spread(x: float): float = x - floor(x)
   ## Take fractional part: deterministic scatter for starts and nudges.
 
-func hanging*(apart: Metres): Plan =
-  ## Make plan that hangs every arm, elbow soft, couple `apart` axis to axis.
+func hanging*(rig: Rig, apart: Metres): Plan =
+  ## Make plan that hangs every arm, elbow soft at its neutral, couple `apart` axis to axis.
   result[INDEX_APART] = float(apart)
   for who in Body:
-    for arm in Arm: result[indexArm(who, arm, FreedomArm.Elbow)] = float(toRadians(30'deg))
+    for arm in Arm:
+      result[indexArm(who, arm, FreedomArm.Elbow)] = float(rig.range[Dof.Bend].neutral)
 
 proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, broken: float] =
   ## Find comfiest rest pose from several starts: couple stand where rest sits easiest.
@@ -1197,7 +1198,7 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
   result.broken = Inf
   var best = Inf
   for k in 0..<tries:
-    var start = hanging(Metres(0.45 + 0.06 * float((k + problem.style.seed) mod tries)))
+    var start = hanging(rig, Metres(0.45 + 0.06 * float((k + problem.style.seed) mod tries)))
     # Deterministic spread of starting arms, by golden ratio.
     for j in ARM_FIRST..<DEPTH_FIRST:
       start[j] += 0.4 *
@@ -1266,7 +1267,7 @@ proc planPath*(
     if failures mod 3 == 0:
       var facing_at = none(int)
       for k in countdown(result.winds.len - 1, 0):
-        if min(1.0, away(result.winds[k], is_away) / 0.25'turns) <= FACE_WINDOW:
+        if min(1.0, away(result.winds[k], is_away) / RAISE) <= FACE_WINDOW:
           facing_at = some(k)
           break
       if facing_at.isSome and facing_at.get > 0:

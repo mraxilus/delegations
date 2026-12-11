@@ -46,7 +46,6 @@ const
     ##   Measured landscape is plateaus four centimetres wide, so grid half of one cannot step over
     ##       one; finer than that buys under twentieth of turn, which is below anything any card
     ##       asks.
-  ROOM* = Metres(1.0)  ## Set how far out from clear air search looks.
   SMOOTHER* = 2.0  ## Set ratio: stance further out is taken over nearer one that carries turn as
                   ##   far only for arms moving this many times less between moments.
                   ##   Largest leap of walk is chaotic: seen in mirror it differs by up

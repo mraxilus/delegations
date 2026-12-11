@@ -111,6 +111,8 @@ const
   SETTLE* = 3000  ## Count steps given to first pose before anything is read off it.
                       ##   Measured: twist still moving at 1000, settled by 3000.
   CLEAR* = Metres(0.10)  ## Hold least clear air between two torsos.
+  ROOM* = Metres(1.0)
+    ## Set how far out from clear air couple may stand: what walk searches, and plan bounds.
   EASE* = 1.0  ## Set hertz of spring holding each joint toward its rest.
   EASE_DAMPING* = 1.0  ## Set its damping.  Soft: it biases pose, never drives it.
   HANG_HERTZ* = 5.0  ## Set hertz of shoulder's spring on arm hanging free, standing
@@ -1032,6 +1034,7 @@ proc free*(couple: Couple) =
 const
   LIFT = 400.0  ## Set newtons per metre couple carry joined hands toward their band by.
   RAISE = 0.25'turns  ## Set turns over which hands rise from where they rest to their band.
+    ##   Reached by `plan.nim`, through `{.all.}`.
     ##   Hands go up before head passes under, which is at quarter turn, and they
     ##     go up as arm moves and not as switch is thrown: asked for band's edge
     ##     outright, hand crossed 359 mm in first fiftieth of turn, which page draws
