@@ -212,8 +212,8 @@ func labelAt*(spoke: Spoke): (int, int) =
 # something.
 
 
-func textHalf(text: string): int = text.len * 3 + 7
-  ## Get how far line of text reaches either side of point it is centred on.
+func textHalf(lines: seq[string]): int = plateSpan(lines)[0] div 2
+  ## Get how far plate of lines reaches either side of point it is centred on.
 
 
 func naming(x, y: int; lines: seq[string]; colour: string): string =
@@ -236,8 +236,8 @@ func extent(here: Frame): (int, int, int, int) =
   # Frame's name is often wider than frame it names, and name is part of
   # drawing: bounds measured to pictures alone would cut words off.
   var
-    left = CENTRE_X - max(NODE_WIDTH div 2 + 8, textHalf(here.describe))
-    right = CENTRE_X + max(NODE_WIDTH div 2 + 8, textHalf(here.describe))
+    left = CENTRE_X - max(NODE_WIDTH div 2 + 8, textHalf(@[here.describe]))
+    right = CENTRE_X + max(NODE_WIDTH div 2 + 8, textHalf(@[here.describe]))
     top = CENTRE_Y - frameHeight(NODE_WIDTH) div 2 - NAME_ROOM
     bottom = CENTRE_Y + frameHeight(NODE_WIDTH) div 2 + 6
   for spoke in spokesFrame(here):
@@ -246,7 +246,7 @@ func extent(here: Frame): (int, int, int, int) =
       (_, label_y) = labelAt(spoke)
       # Measured at size way out grows to when it is one taken, since
       # it grows where it stands and window cut any tighter would clip it.
-      half = max(max(widest(spoke.lines), spoke.to.describe.len) * 3 + 7, NODE_WIDTH div 2 + 8)
+      half = max(textHalf(spoke.lines & spoke.to.describe), NODE_WIDTH div 2 + 8)
     left = min(left, x - half)
     right = max(right, x + half)
     top = min(top, y - frameHeight(NODE_WIDTH) div 2 - NAME_ROOM)

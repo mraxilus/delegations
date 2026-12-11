@@ -57,6 +57,9 @@ const
     ##     you are at bottom, hold both hands and you are at top.
   NODE_WIDTH* = 74  ## Set width frame's picture is drawn at on map.
   NAME_RISE = 12  ## Set distance from top of picture up to its name.
+  WIDTH_CHARACTER* = 6  ## Set width one character of name takes, at size names are set in.
+  PADDING_PLATE = 14  ## Leave room plate of stacked label gives its widest line, both sides.
+  PADDING_NAME* = 10  ## Leave room plate of one name gives it, both sides.
   ARC_DIP = 100  ## Set how far curve of compound move hangs below row it joins.
 
 
@@ -186,6 +189,10 @@ func text(x, y: int; body, style: string; classes = "map-label"): string =
       "</text>"
 
 
+func spanText*(text: string): int = text.len * WIDTH_CHARACTER
+  ## Measure how wide line of text is set, at size names are set in.
+
+
 func widest*(lines: seq[string]): int =
   ## Get length of longest line, in characters.
   for line in lines:
@@ -197,7 +204,7 @@ func plateSpan*(lines: seq[string]): (int, int) =
   ##   One encoding of plate rule.  This module and `spokes` each
   ##     had copy, character for character, which is drift shared
   ##     palette was made to end for inks.
-  (widest(lines) * 6 + 14, lines.len * LINE_HEIGHT + 4)
+  (widest(lines) * WIDTH_CHARACTER + PADDING_PLATE, lines.len * LINE_HEIGHT + 4)
 
 
 func stack*(x, y: int; lines: seq[string]; style, plate_class: string): string =
@@ -245,7 +252,7 @@ func nameBounds*(target: Frame; centre_x, centre_y, width: int): Bounds =
   ##     drift apart.
   let
     height = frameHeight(width)
-    named = target.describe.len * 6 + 10
+    named = spanText(target.describe) + PADDING_NAME
   (centre_x - named div 2, centre_y - height div 2 - NAME_RISE - 11, named, 15)
 
 

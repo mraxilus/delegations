@@ -107,9 +107,11 @@ func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
   #   every frame state's axle: way named from above is longer than `STEP` leaves room for.
   #   Candidates: stagger plates of one reach by way, or widen `STEP`, which widens axle.
   #   Evidence needed: page that places axle, and style it gives plate.
-  let (label_x, label_y) = (control_x, start_y - lift * 3 div 4)
-  result.add "<rect class=\"turn-plate\" x=\"" & $(label_x - told.len * 3 - 5) &
-      "\" y=\"" & $(label_y - 9) & "\" width=\"" & $(told.len * 6 + 10) &
+  let
+    (label_x, label_y) = (control_x, start_y - lift * 3 div 4)
+    plate_width = spanText(told) + PADDING_NAME
+  result.add "<rect class=\"turn-plate\" x=\"" & $(label_x - plate_width div 2) &
+      "\" y=\"" & $(label_y - 9) & "\" width=\"" & $plate_width &
       "\" height=\"15\" rx=\"3\"/>"
   result.add "<text class=\"turn-name\" x=\"" & $label_x & "\" y=\"" & $(label_y + 3) &
       "\" text-anchor=\"middle\" style=\"" & FONT_LABEL & "\">" & told & "</text>"
