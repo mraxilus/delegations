@@ -258,9 +258,16 @@ eighteen name the move that the model derives, with nothing missing and nothing 
 deferred cells are counted, and not hidden.
 
 **Rotation is provisional and off the page.** `rotation.nim` holds twist, the three arm heights, the
-two blocks, blockers, wraps and locks. It also holds the measured fact that a low wrap holds half
-a turn, where everything else holds a whole one. `axle.nim` draws its frame states as one line,
-placed by the twist itself.
+two blocks, and the modifier that ends a wound arm, a wrap or a lock. It also holds the measured
+fact that a low wrap holds half a turn, where everything else holds a whole one. `axle.nim` draws
+its frame states as one line, placed by the twist itself.
+
+**The model and the drawing hold one `Dancer`, one `Level` and one `Modifier`.** `rotation.nim`
+defines them and their words, and `draw/terms.nim` imports and re-exports them (Article II.9).
+Rejected: a copy of each in the drawing, which must be kept in step by hand. Cost: the drawing, and
+so the script of the Explorer, compiles `rotation.nim` to read three enums. The script is the same
+but for renumbered names, verified by a diff of `app.js` built with and without the change,
+2026-12-11.
 
 **Above, the rules give the turn, and the model follows them (rules 16, 17, 28, 30 and 31).** A
 single hand held above turns without end. Its hand turns in the grip and stores nothing, so the
@@ -426,8 +433,10 @@ again reaches the same wrong place.
 
 **The map and the spokes are the same picture at two distances.** `map.nim` draws the whole ontology
 with every line laid down before any word. Names are cut into the line with round caps, and never
-painted over. A hole in a line means that a connection passes underneath. The order of the tower is
-fixed once (`towerOrder`), so the matrix and the map read the same way.
+painted over. A hole in a line means that a connection passes underneath. The order of the tower
+and the centre of each frame are laid out once, at compile time (`ORDER_TOWER`,
+`LUT_CENTRE_BY_FRAME`). So the matrix and the map read the same way, and no call lays the map out
+again.
 
 `spokes.nim` draws only the frame held and every way out of it. `motion.nim` says when each drawing
 moves and for how long, so the page waits on the schedule of the drawing itself. Verified by
@@ -455,6 +464,13 @@ before the move. The mark and the frame land in the same place either side of th
 been driven again since, so it is **assumed**. Which browser, and on what date, was not recorded, so
 this cannot be repeated from a checkout. Whoever next touches the shell drives it again, and writes
 both down.
+
+**What never changes is drawn once, at compile time (Article VII.3).** The arms, the key and the
+matrix are markup constants of `app/app.nim` (`MARKUP_ARMS`, `MARKUP_KEY`, `MARKUP_MATRIX`), so no
+click builds them again. Cost: `app.js` grows from 338,381 to 379,179 bytes, built with Nim 2.4.0
+and `-d:release` before and after that change, 2026-12-11. The markup of each view is the same.
+Verified by hand on 2026-12-11, in Node 22.23.5, by a probe that drove the old script and the new
+one with a stub of the document and compared what each wrote. The probe is not kept.
 
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
@@ -929,10 +945,10 @@ break still shows at node size. A hand that nobody holds fades to half strength 
 The free frame is four free hands, and to grey them would hide the one thing that shows orientation.
 
 **A body is a plain circle, with a small chevron at its centre for its facing.** The centre is the
-one part of a dancer that nothing else uses. `outlineRadius` in `body.nim` is the one function for
-the edge, so the routing and the drawing agree on it. The rim says only that a body is there. It is
-one quiet stroke, broken round each hand by `HAND_GAP`, and it carries no colour of a side. Verified
-by `checkFrame`.
+one part of a dancer that nothing else uses. The edge is a circle of `RADIUS_BODY`, which
+`outlinePoint` and `rim` of `body.nim` read, so the routing and the drawing agree on it. The rim
+says only that a body is there. It is one quiet stroke, broken round each hand by `HAND_GAP`, and it
+carries no colour of a side. Verified by `checkFrame`.
 
 **The rim breaks where a hand is, because a settled hand winds the way its hold sends its line.**
 `border` reads where each hand went from how far its arm has wound, and not from where the hand
@@ -2687,9 +2703,11 @@ Chromium through Playwright. Rejected: an absolute path for either in `design/sh
 a version in the least durable place there is (issue 62).
 
 `tools/build.nim` declares `git`, `binutils`, `nodejs`, `libbrotli1` and `chromium` as data, each
-with what it is for and whether an installer takes it (`SYSTEM`). A `system` verb prints those that
-an installer takes, one to a line: `git`, `binutils`, `nodejs` and `libbrotli1`. The `shot` verb
-prints `chromium` as what the helper needs, since a person runs the helper by hand.
+with what it is for and whether an installer takes it (`SYSTEM`, of `Package`). Each field of a
+`Package` and of a source clone (`Clone`) is named and required, so an entry cannot leave one out. A
+`system` verb prints those that an installer takes, one to a line: `git`, `binutils`, `nodejs` and
+`libbrotli1`. The `shot` verb prints `chromium` as what the helper needs, since a person runs the
+helper by hand.
 
 `libbrotli1` serves `koch drive`, which reads the `cmap` of each font face that a page ships
 (Drive). The two font faces of Commit Mono ship as `woff2`, which keeps its tables in one Brotli
@@ -2724,6 +2742,10 @@ Explorer is `pages/app/index.html`, a page that the project stands behind.
 `tools/build.nim pages` copies the one shell, that of the Explorer, into `build/app/`, and compiles
 the script of the Explorer beside it. It folds the two into a single file with `tools/bundle.nim`.
 Generated pages stay uncommittable, because their lines run to thousands of characters.
+
+**The verbs of the build are one enum, `Verb`.** Usage prints it, and the dispatch is a case over
+it, so the compiler refuses a verb that the dispatch does not run. The table in the header of
+`tools/build.nim` is a third listing, read against the enum.
 
 Tool binaries land in `binaries/`, and pages land under `build/`. Test binaries land beside their
 sources. The root ignore file covers all three at any depth.
@@ -3506,6 +3528,16 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - VII.1: emitted code is read for `closest` (The simulation takes the same tolerance, but at four
   guards). It is read for one unwrap of `unit` too (Metres of the simulation). The binding shapes
   of the Explorer and the viewer are unread. Cost: a copy in a hot path may hide there.
+- IV.6: the Explorer takes the heap at runtime. `route` and `moves` return a `seq` of moves, and
+  `frame.named`, `map.renderMap` and `spokes.spokesFrame` grow a `seq` each. The markup of each
+  view is a `string` built at each render, and `HISTORY` of `app/app.nim` grows by one step for each
+  move danced, until the reader starts again. `route` searches in arrays bound by `FRAMES.len`, so
+  only its answer takes the heap. Cost: no arena owns these lifetimes, the collector of the browser
+  frees them, and a long session keeps each step it danced. Unmeasured.
+- IV.2: the drawing holds a hand of the lead and a hand of the follow as one type, `Arm`
+  (`terms.Holds`), where the model keeps them apart as `Side` and `Site`. The drawing and the
+  workbench index both by the side of the body wherever they read `Holds`. Cost: the compiler takes
+  a hand of the follow where one of the lead is meant, past `scene.toArm`, and no check stops it.
 - IV.4: a distance apart of nought asks for the distance that a couple stands at
   (`walk.isHoldingAt`, `walk.swept`, `verdicts.sweepReading`), where IV.4 asks for an `Option`. Two
   bodies stand no closer than chest to chest, so no caller asks for a walk at nought. Cost: a
@@ -3594,6 +3626,13 @@ same. A change of docs alone keeps every kept file to the last bit but its stamp
 diff on 2026-10-11.
 
 ## Types and tolerance
+
+**A span of time on the page is `Milliseconds` (Article IV.2).** `motion.nim` defines it as a
+`distinct int`. Each span of `motion` and `spokes` takes it, through the literal `'ms`. Each
+operation that it is granted is one that a routine uses, and its doc gives its reason. The page
+converts a span to `int` only where `setTimeout` takes one. Verified by a build of the pages and by
+`suites/test_spokes.nim`, 2026-12-11. No test holds that a plain integer is refused where a span is
+meant.
 
 **A count of turns is a type of its own (Article IV.2).** `measure.nim` defines two counts.
 `HalfTurns` is the grain of the workbook and of twist, and `QuarterTurns` is the grain that a facing
