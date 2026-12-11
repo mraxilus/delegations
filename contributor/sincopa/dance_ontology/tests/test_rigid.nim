@@ -1253,10 +1253,11 @@ suite "Internal: Arms move as arms do":
     ##     to face on Reference was answered with hands nowhere near its band.
     var found_pose = false
     for apart in stands(HUMAN):
-      let (is_holding, couple) = stood(HUMAN, Band.Crown, WOUND, 0.5'turns, false, Body.Two, apart)
+      let (is_holding, couple) =
+        stood(HUMAN, Band.Crown, CHAIN_CROSS, 0.5'turns, false, Body.Two, apart)
       if is_holding:
         found_pose = true
-        for link in WOUND:
+        for link in CHAIN_CROSS:
           for hand in link.ends:
             let carried = pointCarried(HUMAN, couple.armPoseNow(hand.body, hand.arm))
             check Metres(carried.z) >= HUMAN.band[Band.Crown].lower - SAG
@@ -1277,14 +1278,14 @@ suite "Internal: Arms move as arms do":
     const diamond = Metres(0.70)
     proc crossed(turns: Turns): int =
       ## Count how many times two connections cross, wound there from `diamond`.
-      var couple = build(HUMAN, restStance(HUMAN, diamond), Band.Crown, WOUND, Body.Two)
+      var couple = build(HUMAN, restStance(HUMAN, diamond), Band.Crown, CHAIN_CROSS, Body.Two)
       couple.settle()
       var at = 0'turns
       while not isAtLeast(abs(at), abs(turns)):
         couple.turn(Body.Two, STEP, BEATS)
         at += STEP
       var arms: Arms
-      for i in 0..<WOUND.len:
+      for i in 0..<CHAIN_CROSS.len:
         arms.add couple.poseLink(i).arms
       result = crossings(arms).len
       couple.free()
@@ -1554,7 +1555,7 @@ suite "Internal: Every still stands at ease":
     check answered().stillKept(question.key).is_holding
     let (holds, couple, _) = standLive(question)
     check holds
-    for link in answers.CHAIN:
+    for link in CHAIN_SAME:
       for hand in link.ends:
         let carried = pointCarried(HUMAN, couple.armPoseNow(hand.body, hand.arm))
         check Metres(carried.z) >= HUMAN.band[Band.Crown].lower - SAG
@@ -1573,7 +1574,7 @@ suite "Internal: Every still stands at ease":
     ##   all.  Going up hands rise over follow's head as they always did; coming
     ##   back they come forward off that crown first and then down: let down
     ##   straight from over crown to mid torso, they passed through head.
-    var couple = build(HUMAN, restStance(HUMAN, Metres(0.44)), Band.Crown, WOUND, Body.Two)
+    var couple = build(HUMAN, restStance(HUMAN, Metres(0.44)), Band.Crown, CHAIN_CROSS, Body.Two)
     for wind in [0'turns, 0.1'turns, 0.2'turns, 0.3'turns, 0.5'turns, 0.7'turns, 0.9'turns,
                  1'turns, 1.5'turns]:
       couple.stance = turned(restStance(HUMAN, Metres(0.44)), Body.Two, wind)
@@ -1591,7 +1592,7 @@ suite "Internal: Every still stands at ease":
       HUMAN,
       restStance(HUMAN, Metres(0.44), is_away = true),
       Band.Crown,
-      answers.CHAIN,
+      CHAIN_SAME,
       Body.Two,
       is_away = true,
     )
@@ -1614,7 +1615,7 @@ suite "Internal: Every still stands at ease":
         HUMAN,
         rest,
         Band.Torso,
-        answers.CHAIN,
+        CHAIN_SAME,
         Body.Two,
         is_away,
       )
@@ -1678,7 +1679,7 @@ suite "Internal: Every still stands at ease":
       var got: array[2, Option[float]]
       for run in 0..1:
         let (is_holding, couple) =
-          stood(HUMAN, Band.Crown, WOUND, 1'turns, false, Body.Two, Metres(0.44))
+          stood(HUMAN, Band.Crown, CHAIN_CROSS, 1'turns, false, Body.Two, Metres(0.44))
         got[run] = (if is_holding: some(couple.strainWorst.most) else: none(float))
         couple.free()
       check got[0] == got[1]

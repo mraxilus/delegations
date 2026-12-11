@@ -78,11 +78,6 @@ type
     rungs*: OrderedTable[string, RungRead]
 
 
-const CHAIN* = [Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
-                Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
-  ## Name cross-name chain, L-r.R-l, whose rungs report asks still.
-
-
 func linksAsked*(ask: SweepAsk): seq[Link] =
   ## List connections sweep asks for.
   for i in 0..<ask.count: result.add ask.links[i]
@@ -170,7 +165,7 @@ proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
   ## Read rung as stood from one distance: what report reads of it, where pose holds there.
   {.cast(gcsafe).}:
     let
-      links = @CHAIN
+      links = CHAIN_CROSS
       (is_holding, couple) = stood(HUMAN, ask.band, links, ask.turn, false, Body.Two, ask.apart)
     if is_holding:
       var arms: Arms
