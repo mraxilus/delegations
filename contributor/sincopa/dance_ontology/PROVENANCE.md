@@ -90,7 +90,7 @@ hand-to-hand half:
 - `frame.position` means the opposite of `Frame position`. It strips `over` and returns the frame
   hold said aloud.
 - `Frame` holds the frame hold and one part of the frame position, which arm is over.
-  `rotation.FrameState` holds the rest of the frame state beside it.
+  `rotation.StateFrame` holds the rest of the frame state beside it.
 - `isFacing` returns the parity of twist, where facing has sixteen values, as `Facing` holds them.
 - Twist is counted in quarters, where `HalfTurns` is half turns.
 - `Compound` is `Compound move`.
@@ -288,7 +288,7 @@ Verified by `suites/test_rotation.nim`, suite "Internal: Above", and by `suites/
 The views do not show it. 141 frame states render as 17 distinct pictures, because level, contact
 and twist beyond its parity have no marks, but for one frame. `Left-to-right and Right-to-left`
 draws half a turn of twist one way apart from half a turn the other way. Measured on 2026-11-03,
-with `renderFrame` over `frameStates()`. An Explorer whose picture cannot tell two
+with `renderFrame` over `statesFrame()`. An Explorer whose picture cannot tell two
 states apart cannot check them. The capacity constants are witnessed by the simulation
 (`simulation/verdicts.md`), which is evidence, and not authority.
 
@@ -305,9 +305,9 @@ and colour say whose hand it is at any size, and no caption is needed.
 A connection meets at its middle in the inks of both hands. It goes **round** a body and never
 through one. It is a taut string that hugs the rim only where the straight way would cross a body.
 Only `above` never hugs a rim, because it is over the head. It runs straight, unless the pair winds
-it (`route.wound`) or it bends past a mark (`route.clearedReach`).
+it (`route.wound`) or it bends past a mark (`route.reachCleared`).
 
-The way round of a move is settled once for the whole move (`oneWayRound`). No two animated frames
+The way round of a move is settled once for the whole move (`wayRoundMove`). No two animated frames
 can then disagree about which side of a body the line passes. Rejected: per-frame routing with a
 side bias and hysteresis. It drew lines that swept straight through a body, in the blend of the
 browser between two frames.
@@ -323,7 +323,7 @@ every picture says what its frame is, at any size. Verified by the gates of the 
 
 **Rule 24 is measured along the reach, and not only at its sharpest corner.** A settled reach picks
 its way past the marks it must not touch. It weighs three candidates on length and turns together
-(`readingCost`): the taut string, and a bow over each side. `crestReach` measures rule 24 along the
+(`costReading`): the taut string, and a bow over each side. `crestReach` measures rule 24 along the
 reach. A reach that leaves its chord must crest away from both hands.
 
 Rejected: the taut string taken unweighed where it turns little. It hugs a mark near a hand, so it
@@ -351,7 +351,7 @@ it. Verified by the fixtures of the Reference, which hold every ruled card to wh
 as (`design/reference_page.nim`). `suites/test_marks.nim` builds that page, so the fixtures run with
 the suite.
 
-The ease of the hand-over is 7.0 (`SWAN_EASE`). A softer ease lets one arm lie flat over the other
+The ease of the hand-over is 7.0 (`EASE_SWAN`). A softer ease lets one arm lie flat over the other
 near 1.3 turns. Measured over the stretch at two-hundredths of a turn, the connections cross at
 least twice everywhere. A check walks that stretch and holds it.
 
@@ -365,14 +365,14 @@ between two shades of a reach, or between two breaks. The last is the tail of th
 The dash pattern is measured along the polyline and spent along that curve, which is about half a
 per cent longer.
 
-`SEEN_RUN` names the least piece that reads as a line. `gapFor` narrows a break rather than drops
+`RUN_SEEN` names the least piece that reads as a line. `gapFor` narrows a break rather than drops
 it, and keeps that much line at each hand. It gives up only where the gap would be narrower than the
 line it hides. The dash pattern gives any shorter piece at a seam to the break, and runs it a stroke
 past the end of the polyline.
 
 Rejected: to widen the suppression threshold. That draws more crossings with no break at all, which
 is the opposite of what rule 14 asks. Verified by `suites/test_marks.nim`, which drives the build.
-Every piece that a break leaves is nothing at all, or at least `SEEN_RUN`, over every frame of every
+Every piece that a break leaves is nothing at all, or at least `RUN_SEEN`, over every frame of every
 edge of every manner.
 
 Cost: a break near a hand is shorter than a break in the middle.
@@ -383,9 +383,9 @@ changes once. A crossing that dives under a hand mark can take no break, so the 
 
 The two connections do two different things past a whole turn, so they take two shapes rather than
 one shared between them. The straight one **hinges**: it gives up its bend late and then all at once
-(`SWAN_EASE`). The snake **pulls in** against it while the pair tightens (`SWAN_DRAW_IN`,
-`SWAN_DRAWS_AT`), and only then **opens out** into loops that go round it (`SWAN_SWING`,
-`SWAN_OPENS_AT`).
+(`EASE_SWAN`). The snake **pulls in** against it while the pair tightens (`DRAW_SWAN`,
+`EASE_SWAN_DRAW`), and only then **opens out** into loops that go round it (`SWING_SWAN`,
+`EASE_SWAN_OPEN`).
 
 That order is what does the work. The snake is at its tightest, 0.82 of the swing of one connection,
 at 1.42 turns, and opens after. **Measured** every hundredth of a turn with `parts.pairAt` and
@@ -394,11 +394,11 @@ centre of the nearest hand, against a trim of 7.7. It moves away, then comes bac
 centre of a hand at 1.43, while the snake is still at 0.82. A snake that opens early drives it under
 the mark.
 
-Rejected: one width for the whole stretch, which is what a single `SWAN_SWING` is. The widest such
+Rejected: one width for the whole stretch, which is what a single `SWING_SWAN` is. The widest such
 swan that keeps the count monotonic bows 14.1, against the 22 that the Architect had. In that shape,
 width and crossing placement are one number.
 
-Cost: the snake gains 0.26 of its swing (`windShare`) over the last hundredth of a turn, which is
+Cost: the snake gains 0.26 of its swing (`shareWind`) over the last hundredth of a turn, which is
 5.2 of line. Looked at frame by frame, 1.43 to 1.50, it reads as loops opening rather than as a
 jump. That was verified by looking, 2026-09-08, and not by test.
 
@@ -408,9 +408,9 @@ snake to drawing in before it opens. The swan bows 22 round its straight connect
 
 **The two connections keep clear of each other where they run alongside.** Where their middles come
 closer than the line width, 3.4, the ink merges. One connection then seems to run into the other,
-and not across it. The pinch keeps growing past a whole turn (`WIND_NIP_MORE`). Rejected: a cap on
-the pinch at one turn, which draws the winding as stopped. The snake pulls in toward `SWAN_DRAW_IN`
-0.65, and reaches 0.82 at 1.42 turns, before it opens to `SWAN_SWING` 1.50.
+and not across it. The pinch keeps growing past a whole turn (`NIP_WIND_MORE`). Rejected: a cap on
+the pinch at one turn, which draws the winding as stopped. The snake pulls in toward `DRAW_SWAN`
+0.65, and reaches 0.82 at 1.42 turns, before it opens to `SWING_SWAN` 1.50.
 
 **Measured** over the stretch every hundredth of a turn: at 1.37 the middles keep 6.51 apart. The
 tightest gap where they do not cross is 4.81. The shallowest crossing is 28.9°, which is well clear
@@ -749,13 +749,13 @@ checks do not quote `RULES`, because their printed lines say what was measured.
 
 **A moving picture is checked where it is drawn, and not only at its frames (rule 1).** A browser
 blends two frames point by point. So two frames that disagree about which side of a body a line
-passes are drawn, between them, as a line through that body. `oneWayRound` in `route.nim` chooses
+passes are drawn, between them, as a line through that body. `wayRoundMove` in `route.nim` chooses
 the way round once for a whole move, and every frame of the move uses it. Verified by `checkRules`,
 which samples each blend part way between two frames.
 
 **A hand leaves its side only when its hold names a level and a modifier (rules 2 to 5).** A level
 alone does not say which side a hand goes to, so the hold must say lock or wrap as well. A hand
-settles in one of six places, each a bearing off its own dancer's facing (rule 3). `SLOT_OFFSET` in
+settles in one of six places, each a bearing off its own dancer's facing (rule 3). `OFFSET_SLOT` in
 `body.nim` sets them 44 degrees apart, and two marks need 34.9 degrees, so no two marks touch.
 
 Both wraps go round the front to the front of the other hand, and a low lock goes round the back
@@ -799,7 +799,7 @@ of turn, on each single hold. Verified by `checkRules`, which routes all of them
 for a high lock, against the back way of rule 6, which the Architect retired.
 
 **Above takes no lock and no wrap, and its line passes over the body (rule 8).** Above is over the
-head, so from overhead nothing is under it, and `straightReach` draws its line straight. Verified by
+head, so from overhead nothing is under it, and `reachStraight` draws its line straight. Verified by
 `checkRules` for that half. `FROM_ABOVE` in `rules.nim` holds where above may go next, and nothing
 checks it. Assumed: the "upper wrap" of rule 8 is the high wrap. That is a reading, and not the
 words of the rule.
@@ -851,7 +851,7 @@ as the rule allows. Verified by `checkSingleTurns`, which reads both halves as d
 picture does not follow rule 22 yet, because it does not pass `should_clear_marks`.
 
 **A reach is judged on its length and its bends together (rule 23).** The shortest way past the
-marks weaves, and a reader must follow each change of way. So a bend costs `BEND_COST` of length,
+marks weaves, and a reader must follow each change of way. So a bend costs `COST_BEND` of length,
 and the taut line held to each side of the chord is tried as well. Each of those bends once, by
 construction. All three are weighed every time, and the one that costs least in length and bends
 together is drawn. Verified by `checkSingleTurns`, which checks that no reach bends three times.
@@ -867,7 +867,7 @@ swan turns back inside a few points and shows its facets. So `route.smoothed` ma
 point a control point and draws through the midpoints between them. The ends stay on their hands,
 and the checks measure the sampled points, and not the drawn curve. Verified by `checkHandTurns`.
 
-**How wide the swan swings is set by eye, and not by a check (rules 33 to 35).** `SWAN_SWING` in
+**How wide the swan swings is set by eye, and not by a check (rules 33 to 35).** `SWING_SWAN` in
 `route.nim` holds it. Rule 34 took back the width that rule 33 asked for, and rule 35 set it again.
 The check on it is a backstop: the snake goes round something and stays inside its figure.
 
@@ -878,8 +878,8 @@ picture brings them back. Verified by `checkSingleTurns`.
 
 **The turn back to the lead is quicker and quieter than the turn itself (rule 26).** A `Walk`
 carries the time each frame is due, and the markup says so in `keyTimes`. So how long a stage lasts
-is a choice of the drawing. The turn back is paced at `RE_FRAME_PACE` of the turn, and
-`ARRIVAL_HOLD` holds a beat where the turn lands. Verified by `checkSingleTurns`, which reads the
+is a choice of the drawing. The turn back is paced at `PACE_RE_FRAME` of the turn, and
+`HOLD_ARRIVAL` holds a beat where the turn lands. Verified by `checkSingleTurns`, which reads the
 clock in the markup and checks that the turn back takes less than half the turn.
 
 **A hatched mark moves with its hand (rule 33).** An above fill is a pattern fixed to the drawing,
@@ -929,7 +929,7 @@ pose the walk reaches. Verified by `checkHandTurns`, which reads the twist on ev
 move.
 
 **Past a whole turn, one connection runs straight and the other goes round it (rule 31).** That is
-the swan. `route.windShare` gives the swing of the straight one to the snake. So at a turn and a
+the swan. `route.shareWind` gives the swing of the straight one to the snake. So at a turn and a
 half, one reach is the plain chord between its hands.
 
 **The facing at a swan sets its loop, and the loop sets which connection runs straight (Architect,
@@ -958,14 +958,14 @@ The free frame is four free hands, and to grey them would hide the one thing tha
 
 **A body is a plain circle, with a small chevron at its centre for its facing.** The centre is the
 one part of a dancer that nothing else uses. The edge is a circle of `RADIUS_BODY`, which
-`outlinePoint` and `rim` of `body.nim` read, so the routing and the drawing agree on it. The rim
-says only that a body is there. It is one quiet stroke, broken round each hand by `HAND_GAP`, and it
+`pointOutline` and `rim` of `body.nim` read, so the routing and the drawing agree on it. The rim
+says only that a body is there. It is one quiet stroke, broken round each hand by `GAP_HAND`, and it
 carries no colour of a side. Verified by `checkFrame`.
 
 **The rim breaks where a hand is, because a settled hand winds the way its hold sends its line.**
 `border` reads where each hand went from how far its arm has wound, and not from where the hand
 sits. So a low lock winds round the back to the back slot of the other side, as rule 5 sends its
-line (`body.settledWind`). Wound round the front to the same spot, it would draw one stretch through
+line (`body.windSettled`). Wound round the front to the same spot, it would draw one stretch through
 both hands. A wrap and a high lock wind round the front.
 
 Where two hands stand closer than two hand gaps, the stretch between them is not drawn. A settled
@@ -984,7 +984,7 @@ takes the short way, and there is no standing preference for the front of a danc
 
 **The drawing walks a line as far as rule 7 measures it.** In each pass of the walk, each end slides
 3 degrees round its rim if the straight stretch still cuts its body. The drawing (`taut`) and the
-measure of rule 7 (`wrapArc`) stop at the same limit, `PASSES_MAX`, of 240 passes. So each lock or
+measure of rule 7 (`arcWrap`) stop at the same limit, `PASSES_MAX`, of 240 passes. So each lock or
 wrap that the measure admits is one that the drawing can route. Verified by `checkRules`, which
 routes each allowed lock and wrap at each whole degree of the follow's turn.
 
@@ -1879,7 +1879,7 @@ carries its hands over the crown of the dancer who turns. Every single-hand move
 of its cell ends.
 
 **A crossed pair fixes its way about.** A frame that names one connection over turns whichever way
-puts that one over, as the chain names its frame states (`route.overArm`). Its drawing is the same
+puts that one over, as the chain names its frame states (`route.armOver`). Its drawing is the same
 either way about, because the drawing puts the named connection over whichever way the couple
 turned. Rejected: a crossed still asked either way about, which can stand it in the mirror crossing
 of its card.
@@ -1895,7 +1895,7 @@ for a still keeps only a pose that crosses the arms of the lead as the card draw
 search reads the crossing as the law reads it (`read.crossings`). So a pose that crosses nothing, or
 crosses the other way, is another frame state than the card draws, and does not answer it.
 
-A wound frame of two connections names its arm by its wind, as the chain does (`route.overArm`).
+A wound frame of two connections names its arm by its wind, as the chain does (`route.armOver`).
 So A16 and A17 name what C05 and C03 name, and each pair is one question. A frame that names its
 own connection over winds whichever way puts it over, so its wind names that same arm.
 
@@ -3419,7 +3419,7 @@ body give values to `simulation/rig.nim`, and no suite mirrors a chapter of them
 law there reads those names off the file and holds them to `PAGES`, so a new page cannot go
 unbuilt. It failed when the law of one page was taken out.
 
-A law that reads a page builds it once a run, through `pageWritten`, so it runs alone by name. It
+A law that reads a page builds it once a run, through `writtenPage`, so it runs alone by name. It
 never reads a page of an earlier run. A helper of a suite never returns a value in range for a
 missing one. `attribute` of `suites/test_map.nim` asserts, and `nearestOn` of `test_read.nim` folds
 from `Inf`.
@@ -4136,12 +4136,12 @@ the Explorer and the rig viewer differ. Verified 2026-10-29.
 unassigned float `result` an int register, and then reads `floatVal` from that register. The
 compiler then stops with `field 'floatVal' is not accessible for type 'TFullReg' using 'kind =
 rkInt'`. The crash occurs only at compile time, and only where the VM reaches the function. That is
-`polylineLength` in `draw/route.nim`, through `const SCENES = buildScenes()` in `draw/scene.nim`.
+`lengthPolyline` in `draw/route.nim`, through `const SCENES = buildScenes()` in `draw/scene.nim`.
 
 Five lines reproduce the crash on 2.2.12 with nothing from this project, verified 2026-09-10 (issue
 106). The same five lines run on 2.4.0 and print 3.0, verified 2026-10-29. Since 2026-11-03, koch
 and the runner build on 2.4.0 too (pull request 775), so no step compiles this project on 2.2.12.
-So `polylineLength` adds to its `result` with no line before it, verified by `koch check` on
+So `lengthPolyline` adds to its `result` with no line before it, verified by `koch check` on
 2026-11-03.
 
 `suites/test_route.nim` still takes a run length in a `const`, so the VM computes one on each run of
@@ -4268,7 +4268,7 @@ workbench draws the current reading meanwhile.
 
 - **Whether the "upper wrap" of rule 8 is the high wrap.** It is the one reading in the ledger that
   is not the words of a rule.
-- **How far round the rim `SLOT_OFFSET` sets front and back from a side.** It is a drawn convention,
+- **How far round the rim `OFFSET_SLOT` sets front and back from a side.** It is a drawn convention,
   and not something the dance says.
 - **Whether an arm carried past some limit is marked at all.** Nothing on the rim counts, and the
   amount is where the hand sits.
