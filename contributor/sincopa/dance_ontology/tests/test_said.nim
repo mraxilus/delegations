@@ -19,7 +19,7 @@ cmd: "nim $target --hints:off -d:testing -d:nodejs -d:nimUnittestAbortOnError:on
 ##   Also holds what viewer says of where couple stand to recording it plays: its line is
 ##     built from recording (`rig_view.where`), so law reads recording itself, through node.
 ##   Also holds verdict viewer gives each still to how simulation reached it, as recording
-##     marks it: caption writes verdict into element, so law runs caption and reads element.
+##     marks it: `showCaption` writes verdict into element, so law runs it and reads element.
 
 {.experimental: "strictFuncs".}
 
@@ -29,7 +29,7 @@ import std/[jsffi, json, math, options, os, strutils, unittest]
 from std/dom import `id=`, appendChild, createElement, document, getElementById
 
 import ../design/[plain, rig_view, twins]
-from ../design/rig_view {.all.} import caption, ENTRIES_ALL, PICK, toFixed, where
+from ../design/rig_view {.all.} import ENTRIES_ALL, PICK, showCaption, toFixed, where
 import ../app/app {.all.}
 import ../src/dance_ontology
 
@@ -154,7 +154,7 @@ suite "Internal: The rig viewer says where couple stand":
 
 suite "Internal: The rig viewer says how the simulation reached each still":
   test "every still that holds is said to be planned or wound, as the recording marks it":
-    ## Check that viewer's verdict on still that holds (`rig_view.caption`) says how simulation
+    ## Check that viewer's verdict on still that holds (`rig_view.showCaption`) says how simulation
     ##   reached it: wound from rest and let settle (`walk.stood`), or planned arm by arm, engine
     ##   standing each moment of plan (`walk.plannedStill`), as recording marks it (`planned`).
     ##   Domain: every still page shows (`twins.stillsShown`), twin card as still it names,
@@ -179,7 +179,7 @@ suite "Internal: The rig viewer says how the simulation reached each still":
     for i, still in shown:
       if not still.hasKey("at") or still["at"].len == 0: continue
       PICK = i
-      caption()
+      showCaption()
       let said = $document.getElementById("verdict").innerHTML
       if still{"planned"}.getBool:
         inc planned

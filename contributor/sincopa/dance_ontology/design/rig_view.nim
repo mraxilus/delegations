@@ -266,7 +266,7 @@ proc paint() =
   paintOn(canvasOf("view"), sweep(), MOMENT_SHOWN, AZIMUTH, ELEVATION, ZOOM, FRAMING_SHOWN)
 
 
-proc readout() =
+proc showReadout() =
   ## Show every joint of every arm, beside range it is held between.
   let
     sweep_shown = sweep()
@@ -322,7 +322,7 @@ proc where(recording: JsObject, at: int): cstring =
     cstring"<b>" & toFixed(recording.at[at].toFloat, 2) & cstring"</b> turns · stood <b>" &
         toFixed(apartAt(recording, at), 2) & cstring"</b> m apart"
 
-proc caption() =
+proc showCaption() =
   ## Say what entry shows: its turns and distance, how still was reached, or what stopped sweep.
   ##   Reached by `tests/test_said` through `{.all.}`.
   let sweep_shown = sweep()
@@ -369,7 +369,7 @@ proc fit() =
     FRAMING_SHOWN = framingEntry(sweep())
 
 
-proc reference() =
+proc showReference() =
   ## Show Reference's own drawing of this entry's card beside stage, and mark card.
   for held in LUT_CARD_BY_ENTRY:
     if held.isSome:
@@ -389,13 +389,13 @@ proc reference() =
 proc show() =
   ## Redraw stage, readout and caption, and move scrub bar to moment shown.
   paint()
-  readout()
-  caption()
+  showReadout()
+  showCaption()
   let bar = canvasOf("scrub")
   bar.value = MOMENT_SHOWN.toJs
 
 
-proc size() =
+proc sizeCanvas() =
   ## Match canvas to its box at twice its pixels, then redraw.
   let canvas = canvasOf("view")
   canvas.width = (canvas.clientWidth.toFloat * 2.0).toJs
@@ -403,7 +403,7 @@ proc size() =
   show()
 
 
-proc thumbs() =
+proc drawThumbs() =
   ## Draw every still small beside its own card, from one fixed place.
   for node in document.querySelectorAll("canvas.thumb"):
     let
@@ -432,7 +432,7 @@ proc choose(i: int) =
   canvasOf("pick").value = toFixed(float(PICK), 0).toJs
   canvasOf("scrub").max = (max(0, moments() - 1)).toJs
   document.getElementById("transport").toJs.hidden = (moments() <= 1).toJs
-  reference()
+  showReference()
   show()
 
 
@@ -511,12 +511,12 @@ proc start() =
     paint())
 
   window.addEventListener("resize", proc (event: Event) =
-    size()
-    thumbs())
+    sizeCanvas()
+    drawThumbs())
   discard window.setInterval(proc () = tick(), TICK)
   choose(0)
-  size()
-  thumbs()
+  sizeCanvas()
+  drawThumbs()
 
 
 when isMainModule:
