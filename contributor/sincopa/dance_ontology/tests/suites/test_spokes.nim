@@ -163,6 +163,14 @@ suite "Internal: The moving":
     check TEMPO_CLOSE.timeLeadOn >= TEMPO_CLOSE.timeMove
 
 
+  test "a plain integer is no span of time":
+    # Refuse count with no unit, so no span reads as pixels or beats.
+    check not compiles(MARGIN_SEAM + 1)
+    check not compiles(Tempo(pass: 60))
+    check compiles(MARGIN_SEAM + 1'ms)
+    check compiles(Tempo(pass: 60'ms))
+
+
   test "the drawing is sized in numbers, so the room it has can be divided by it":
     # Length cannot be divided by length, and one thing style sheet
     # has to work out is room it has over width drawing wants.  So
