@@ -1227,8 +1227,8 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
       result = (solved.plan, solved.broken)
 
 proc rearrangeAtFacing(rig: Rig, problem: var Problem, path: var Path, failures: int): bool =
-  ## Rearrange arms at last moment couple faced, at standing wind, many leaps: way down into
-  ##   facing decides way up.
+  ## Return to last moment couple faced, and place arms afresh there at standing wind, many
+  ##   leaps: way down into facing decides way up.
   ##   False where no moment past rest faced, path then as it was.
   var facing_at = none(int)
   for k in countdown(path.winds.len - 1, 0):
