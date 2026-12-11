@@ -34,7 +34,8 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 ## Draw rotation axis as one line, with couple's frame states along it.
 import ./dance_ontology/axle

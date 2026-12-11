@@ -57,7 +57,8 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[algorithm, json, options, os, osproc, sequtils, strutils]
 
