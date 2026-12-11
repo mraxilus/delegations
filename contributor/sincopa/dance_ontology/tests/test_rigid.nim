@@ -138,7 +138,7 @@ type
 
 proc rest(band = Band.Torso, apart = APART): Couple =
   ## Build couple at rest at `band`, `apart` metres apart, and settle it.
-  result = build(HUMAN, facing(HUMAN, apart), band, SHAKE)
+  result = build(HUMAN, standFacing(apart), band, SHAKE)
   result.settle()
 
 # Hold mutable state: answers are read on first law that wants them, then kept for rest.
@@ -292,7 +292,7 @@ suite "Internal: Two dancers in rigid body engine":
       let yaw = couple.chestStance(who).facing - couple.stance[who].facing
       check abs(yaw) <= toRadians(40'deg) + SLACK
     couple.free()
-    var free = build(HUMAN, facing(HUMAN, APART), Band.Torso, @[])
+    var free = build(HUMAN, standFacing(APART), Band.Torso, @[])
     free.settle()
     for who in Body:
       check abs(free.chestStance(who).facing - free.stance[who].facing) < YAW_SETTLED
@@ -1227,7 +1227,7 @@ suite "Internal: Arms move as arms do":
     ##     nothing between.
     ##   Rig had no shoulder girdle, in mass or in motion.
     ##   Shoulder joint must lie inside some capsule of its own body that is not arm.
-    var couple = build(HUMAN, facing(HUMAN, APART), Band.Torso, @[])
+    var couple = build(HUMAN, standFacing(APART), Band.Torso, @[])
     couple.settle()
     for who in Body:
       for arm in Arm:

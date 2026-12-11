@@ -2013,7 +2013,7 @@ func restStance*(rig: Rig, apart: Metres, is_away = false): array[Body, Stance] 
   ## Find where couple start.
   ##   Same-name pair is built Face-to-back, where its two connections run parallel and cross
   ##     nothing; face to face they cross, one over other (rule 31).
-  result = facing(rig, apart)
+  result = standFacing(apart)
   if is_away: result = turned(result, Body.Two, 0.5'turns)
 
 func isPastEdge(stance: Stance, arm: Arm, pose: ArmPose): bool =
