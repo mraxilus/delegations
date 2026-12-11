@@ -269,9 +269,8 @@ reads must keep it whole, though nobody reads what it draws.
 **The model and the drawing hold one `Dancer`, one `Level` and one `Modifier`.** `rotation.nim`
 defines them and their words, and `draw/terms.nim` imports and re-exports them (Article II.9).
 Rejected: a copy of each in the drawing, which must be kept in step by hand. Cost: the drawing, and
-so the script of the Explorer, compiles `rotation.nim` to read three enums. The script is the same
-but for renumbered names, verified by a diff of `app.js` built with and without the change,
-2026-12-11.
+so the script of the Explorer, compiles `rotation.nim` to read three enums. What that costs in
+bytes of `app.js` is unmeasured, since no kept check builds the drawing with a copy of each.
 
 **Above, the rules give the turn, and the model follows them (rules 16, 17, 28, 30 and 31).** A
 single hand held above turns without end. Its hand turns in the grip and stores nothing, so the
@@ -471,18 +470,23 @@ both down.
 
 **What never changes is drawn once, at compile time (Article VII.3).** The arms, the key and the
 matrix are markup constants of `app/app.nim` (`MARKUP_ARMS`, `MARKUP_KEY`, `MARKUP_MATRIX`), so no
-click builds them again. Cost: `app.js` grows from 338,381 to 379,179 bytes, built with Nim 2.4.0
-and `-d:release` before and after that change, 2026-12-11.
+click builds them again. Cost: `app.js` is 381,061 bytes, where a copy of `app/app.nim` that builds
+the three at each render makes 343,498. Measured on 2026-12-11, with Nim 2.4.0 and `-d:release`.
 
-The markup of each view is the same. Verified by hand on 2026-12-11, in Node 22.23.5. A probe drove
-the old script and the new one with a stub of the document, and compared what each wrote. The probe
-is not kept.
+Built either way, the script writes the same markup. Measured on 2026-12-11 in Node 22.23.5, on
+those two scripts, with a stub of the document. The probe read the Atlas, Dance and Matrix views. It
+also read 24 renders: each of eight frames started, then shown under each drawing. Neither the probe
+nor the copy is kept.
 
 **A span of time on the page is `Milliseconds` (Article IV.2).** `motion.nim` defines it as a
-`distinct int`, and each span of `motion` and `spokes` takes it through the literal `'ms`. Each
-operation that it is granted is one that a routine uses, and its doc gives its reason. The page
-converts a span to `int` only where `setTimeout` takes one. Verified by a build of the pages and by
-`suites/test_spokes.nim`, 2026-12-11. No test holds that a plain integer is refused for a span.
+`distinct int`, and each span of `motion` and `spokes` takes it through the literal `'ms`. It is
+granted five operations, and the doc of each gives its reason. The page converts a span to `int`
+only for `setTimeout`, at its three calls in `app/app.nim`. No test holds that a plain integer is
+refused for a span.
+
+The library and the page use `+` and `$`. Only `suites/test_spokes.nim` orders and compares spans,
+through `<`, `<=` and `==`. Verified by hand on 2026-12-11: with any one of the five removed,
+`nim check` of `app/app.nim` or of `tests/test_suites.nim` fails.
 
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
@@ -3544,7 +3548,8 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - IV.6: the Explorer takes the heap at runtime. `route` and `moves` return a `seq` of moves, and
   `frame.named`, `map.renderMap` and `spokes.spokesFrame` grow a `seq` each. The markup of each
   view is a `string` built at each render, and `HISTORY` of `app/app.nim` grows by one step for each
-  move danced. `route` searches in arrays bound by `FRAMES.len`, so only its answer takes the heap.
+  move danced. `route` holds its search in arrays bound by `FRAMES.len`, but takes the heap for its
+  answer, and through `moves`, which it calls once for each frame that it visits.
   Cost: no arena owns these lifetimes, the collector of the browser frees them, and a long session
   keeps each step it danced. Unmeasured.
 - IV.2: the drawing holds a hand of the lead and a hand of the follow as one type, `Arm`
