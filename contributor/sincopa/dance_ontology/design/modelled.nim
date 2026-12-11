@@ -165,7 +165,7 @@ func questions*(): seq[Question] =
         result.add moving(&"{key}w_{tag}_{i}", links, is_away, manner, sense * far,
                           straightAtSwan(arms, far))
 
-# Mutable and global: thread takes one argument, so workers write into slots allotted here.
+
 proc answered*(question: Question): bool =
   ## Tell whether simulation models one card: carried walk first, since it answers most cards in
   ##   seconds, and planned way only where it stops, since that pays minutes per card.
