@@ -115,8 +115,8 @@ func questions*(): seq[Question] =
 
   # `B` and `E`: four single-hand holds, four manners, four quarters, moving.  Page walks
   # every manner's own dancer clockwise, one quarter per card (`parts.singleTurnParts`).
-  #   Turned by chain's sense instead, lead's own turn and lead's orbit went anticlockwise
-  #     where caption says clockwise.
+  #   Rejected: turning by chain's sense, which walks lead's own turn and lead's orbit
+  #     anticlockwise where caption says clockwise.
   for connection, single in SINGLES:
     let links = single.holds.toLinks
     for manner in Manner:
@@ -153,13 +153,9 @@ func questions*(): seq[Question] =
       result.add moving(&"{key}c_{tag}", links, is_away, manner, sense * STEPS[^1],
                         straightAtSwan(arms, STEPS[^1]))
       for i in 0 ..< STEPS.len - 1:
-        # Edge is walked entire, so what it asks of couple is its *furthest*
-        # wound end, kept with its own sign, and not where it happens to
-        # finish.  Chain runs from swan in to frame and out to other swan, so
-        # magnitude falls then rises: asking destination alone made first edge,
-        # which leaves far swan, read as easy as its near end, while last edge,
-        # which arrives at other swan, read as hard as its far one.  Architect
-        # saw it at once -- they are same edge mirrored.
+        # Ask each edge at its *furthest* wound end, with its own sign, since edge is walked entire.
+        #   Rejected: asking where edge finishes, which reads edge leaving far swan as easy as its
+        #     near end, and its mirror, arriving at other swan, as hard as its far one.
         let far = (if abs(STEPS[i]) > abs(STEPS[i+1]): STEPS[i]
                    else: STEPS[i+1])
         result.add moving(&"{key}w_{tag}_{i}", links, is_away, manner, sense * far,

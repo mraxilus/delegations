@@ -57,8 +57,8 @@ func has(record: JsObject, name: cstring): bool {.importjs: "((#)[#] !== undefin
 func joined(a, b: JsObject): JsObject {.importjs: "(#).concat(#)".}
 func entriesOn(event: Event): cstring {.importjs:
   "(#).currentTarget.getAttribute('data-entries')".}
-  ## Read off card clicked at time of click: closure made in loop over cards
-  ##   saw every card's number as last one's, and every click chose D07.
+  ## Read off card clicked at time of click.
+  ##   Rejected: closure made in loop over cards, which sees every card's number as last one's.
 
 
 func styleComputed(name: cstring): cstring {.importjs:

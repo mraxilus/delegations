@@ -61,9 +61,8 @@ func asked*(wind: Turns): Turns = -wind
   ## Read page's turn as simulation's.
   ##   Page counts clockwise seen from above (`rotation.wayTurn`, "how drawings see couple");
   ##     simulation counts anticlockwise (`body.turned`).
-  ##   Every wind is flipped here, in one place, before it is asked: flipped for chains alone, A16
-  ##     was stood in C03's pose and A17 in C05's, mirror of what each card draws, and every
-  ##     single-hand card likewise.
+  ##   Every wind is flipped here, in one place, before it is asked.
+  ##     Rejected: flipping for chains alone, which stands every other card as its picture's mirror.
 
 func isRestAway*(rest: Facing): bool =
   ## Say rest as simulation is told it: Face-to-face, or follow turned half, which
@@ -100,8 +99,8 @@ func stillAsks*(): seq[StillAsk] =
   #   `twist` names facing *drawn* -- nought Face-to-face, one Face-to-back --
   #     and not half turns from frame's own rest.  Frame that rests Face-to-back is
   #     therefore at rest at twist of one, and half turn from it at nought: A10
-  #     and A12 read "at rest" for that reason, and asking them for half turn
-  #     called them unreachable.
+  #     and A12 read "at rest" for that reason.
+  #     Rejected: reading `twist` as half turns from rest, which calls A10 and A12 unreachable.
   #   A17 is last frame drawn turned other way about, and is asked so.
   #   Card whose picture is same turned either way fixes neither way, and is
   #     asked either way (`either`): half turn from rest is half turn whichever
@@ -114,8 +113,8 @@ func stillAsks*(): seq[StillAsk] =
   #   Frame that names one connection over turns whichever way puts that one over, as
   #     chain names its positions (`route.overArm`): left over at positive wind.  So it
   #     fixes way about, though it draws same picture either way: drawing puts frame's own
-  #     connection over whichever way couple turned.  Asked either way, A11 stood A09's
-  #     crossing, left over right.
+  #     connection over whichever way couple turned.
+  #     Rejected: asking it either way, which stands A11 in A09's crossing, left over right.
   func sense(target: Frame): float =
     ## Say which way frame's half turn goes: right over winds other way.
     if target.over.isSome and target.over.get == Side.Right: -1.0 else: 1.0
@@ -154,8 +153,8 @@ func stillAsks*(): seq[StillAsk] =
   # `B`: four single-hand holds, four manners, four quarters.  Page turns every manner's
   # own dancer clockwise (`parts.quarterPose`), and simulation turns whoever `turner`
   # says, so each card stands as drawn: lead who turned has follow at their side.
-  #   Turning follow alone stood every lead's turn with follow ahead, and orbit with hands
-  #     over walker's crown: twin cards of one picture stood two poses.
+  #   Rejected: turning follow alone, which stands lead's turn with follow ahead and orbit with
+  #     hands over walker's crown, so twin cards of one picture stand two poses.
   for single_index, single in SINGLES:
     for manner in Manner:
       for quarter in 0..<QUARTERS_ROUND:

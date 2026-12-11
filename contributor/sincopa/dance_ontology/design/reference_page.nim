@@ -152,8 +152,7 @@ func badgeModelled(is_reached: bool, id: string): string =
 
 proc checkRulings*() =
   ## Check every card ruled on has fixture holding it to what it was drawn as.
-  ##   Ruling without fixture is ruling nothing guards, which is how ruled
-  ##     card came to move under one in first place.
+  ##   Ruling without fixture is ruling nothing guards: ruled card could move under it.
   for id in KEPT:
     doAssert id in LUT_FIXTURE_BY_CARD,
       &"A kept card carries no fixture; run `tools/build.nim fixtures`: got `{id}`."
@@ -662,8 +661,8 @@ func pageBody(parts: Parts): string =
   .badge.keep { background: var(--keep); color: var(--card); }
   .badge.dropped { background: var(--drop); color: var(--card); }
   /* Cell is green only where Architect kept it *and* simulation reaches all of it.
-     Kept alone coloured nothing: it was page's one colour and said nothing of
-     second badge, so page read finished wherever ruling was given. */
+     Rejected: green where kept alone, which says nothing of second badge, so page
+     reads finished wherever ruling is given. */
   .pic.part { border-color: var(--mend); background: var(--mend-wash); }
   .pic.unmet { border-color: var(--drop); background: var(--drop-wash); }
   .pic.kept.met { border-color: var(--keep); background: var(--keep-wash); }

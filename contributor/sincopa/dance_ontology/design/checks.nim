@@ -309,8 +309,7 @@ proc checkRules*() =
   # goes round are drawn, in between, as line sweeping straight through
   # that body.  So this checks what is *drawn*: every consecutive pair, part
   # way between, with bodies interpolated too because they move as well.
-  # Version of this that looked only at sampled frames let line
-  # through middle of dancer, twice.
+  # Rejected: checking sampled frames alone, which passes line through middle of dancer.
   var swept = Inf
   # One loop for each axis of data: move, run, point along run, dancer, drawn segment, sample.
   # Split would hide its shape.
@@ -509,8 +508,7 @@ proc checkRules*() =
 
   # RULE 9.  Connecting line's two halves are its two hands' own
   # colours.  Shades are asked of palette rather than spelled out
-  # here, so this measures drawing and not how colour is written:
-  # spelled out, it broke when palette took its fallbacks.
+  # here, so this measures drawing and not how colour is written.
   let crossed = renderFigure("f", [some Arm.Right, none Arm], said(some Level.Low))
   doAssert DEEP[Arm.Left] in crossed and INK[Arm.Right] in crossed,
     "A crossed connection lost one of its two hands' colours."
@@ -654,8 +652,7 @@ proc checkSingleTurns*(built: Parts) =
   # RULE 11.  `"no additional frame positions, just the addition of`
   # `rotations that let us travel between them."`  Measured against ontology's
   # own model: single-hold frames are read out of `frame.FRAMES` rather
-  # than from list this file used to keep, which asserted copy against
-  # itself and would have missed model changing.
+  # than from list kept here, which would assert copy against itself and miss model changing.
   var explorer_singles: seq[Holds]
   for laid in frame.FRAMES:
     if frame.countHolds(laid) != 1:
@@ -1147,9 +1144,8 @@ proc checkSingleTurns*(built: Parts) =
       &"A move's reset does not read as quicker than its turn; got " &
       &"`{decimal(coming, 3)}` against `{decimal(going, 3)}` for `{manner}`."
     laziest = max(laziest, coming / going)
-  # Same law over other builder.  It draws its own animations and carried
-  # no clock at all until now, so its move, its settle and its reset all
-  # ran at one speed however rule 26 was worded.
+  # Same law over other builder, which draws its own animations: without clock of its own,
+  # its move, its settle and its reset would run at one speed, however rule 26 is worded.
   for named_move in MOVES:
     let walk = cycle(named_move.apply)
     doAssert walk.poses.len == walk.times.len and walk.poses.len mod 2 == 0,

@@ -476,9 +476,9 @@ func chainFor*(holds: Holds): seq[Position] =
   ##   Shape is glossary's word for that step of chain -- **neutral**,
   ##     **cross**, **diamond**, **swan** -- which is why neither `x` nor
   ##     `box` appears here: glossary names both as words to avoid.
-  ##   Middle said `open` until Architect ruled otherwise: `open` is what one
-  ##     arm is, on neither face of its own body, and sweeps show arm open at
-  ##     many twists while pair carrying no twist may hold two wrapped arms.
+  ##   Middle is **neutral**, not `open` (Architect): `open` is what one arm is, on neither face
+  ##     of its own body, and sweeps show arm open at many twists while pair carrying no twist may
+  ##     hold two wrapped arms.
   ##   Which arm is over is preliminary and user's: position is called
   ##     for whichever of lead's arms passes over other at lead's
   ##     own crossover, and for shape pair makes there.
@@ -589,8 +589,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
   ##     of turn.
   ##   Rule 32: all four of them walk chain, since orbit that keeps
   ##     its side to centre winds pair as far as it carries
-  ##     walker.  Which is measured rather than claimed, as it was when
-  ##     answer was other one.
+  ##     walker, which is measured rather than claimed.
   let
     chain = chainFor(holds)
     phase = phaseChain(holds)
@@ -612,7 +611,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       #   Which way it turns is manner that walks chain *inward*,
       #     because ends of chain are ends (rule 30): positive
       #     turn by lead unwinds what positive turn by follow
-      #     winds, so turning both same way sent lead's edges off
+      #     winds, so turning both same way sends lead's edges off
       #     end into second diamond.
       walks[manner][i] = turnWalk(
         posedAt(chain[i].wind, phase),

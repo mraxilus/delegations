@@ -116,14 +116,12 @@ func jsonNames[E: enum](members: typedesc[E]): string =
   "[" & bits.join(",") & "]"
 
 func wrapped(text: string, width = 96): string =
-  ## Wrap whole field, name and all: wrapped after its name, first line
-  ##   ran to 102 once shoulders were capsules too.
-  ##   Break long run of figures across lines after commas.
+  ## Wrap whole field, name and all, breaking long run of figures across lines after commas.
+  ##   Rejected: wrapping after its name, which runs first line past hundred columns.
   ##   Charter holds every committed file to hundred columns, and one sweep's points on one line
   ##     runs to hundreds of thousands.
   ##   Break is decided before piece is written, not after: deciding after lets
-  ##     line run one whole figure past width, which is how first try still left
-  ##     twenty one lines over hundred.
+  ##     line run one whole figure past width.
   ##   Only figures go through here, never text: hold's name carries comma of its
   ##     own, and breaking inside it would be breaking inside string.
   var

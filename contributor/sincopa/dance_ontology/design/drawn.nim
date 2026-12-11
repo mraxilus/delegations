@@ -5,9 +5,8 @@
 ##
 ##   One place to say so, compiled for browser by `rig_view` and natively by its
 ##     law, since browsers do not agree on what stroke of no length is: disc
-##     with round caps in one, nothing in another.  Face is sphere, capsule of
-##     no length.  Palm was one too, and on Architect's phone every hand
-##     vanished, forearm ending 118 mm short of where it was joined.
+##     with round caps in one, nothing in another.
+##     Face is sphere, capsule of no length, so it is disc on every browser.
 ##   Projection is orthographic on purpose.  Under it capsule's outline is
 ##     exactly stadium -- round capped line from one end to other, as wide as
 ##     twice its radius -- so line drawn with round cap *is* shape, not likeness
@@ -69,12 +68,11 @@ func drawOrder*(
 ): seq[Piece] =
   ## Cut every capsule in pieces no longer than `DAB`, painter's order: furthest
   ##   first, by depth of each piece's middle, equal depths in engine's order.
-  ##   Whole capsule by depth of its nearer end painted upper arm hanging from
-  ##     shoulder above torso's top over torso all way down, lower half showing
-  ##     through torso's silhouette from near overhead (A05).  Piece by its own
-  ##     depth goes under torso's top where it is below it.  Two capsules
-  ##     through one another can still come out wrong way round within one
-  ##     piece, and bodies are filtered not to.
+  ##   Piece by its own depth goes under torso's top where it is below it.
+  ##     Rejected: whole capsule by depth of its nearer end, which paints upper arm over torso
+  ##       all way down, seen from near overhead (A05).
+  ##   Two capsules through one another can still come out wrong way round within one piece,
+  ##     and bodies are filtered not to.
   var keyed: seq[(float, Piece)]
   for i, capsule in capsules:
     let
@@ -108,8 +106,8 @@ func lightAcross*(fore, axis: Seen): Seen =
   ## Find facing's image on screen as light runs across one piece whose screen
   ##   axis is `axis`: its part along piece dropped, so gradient runs square to
   ##   piece and one piece meets next without seam.
-  ##   Lit along facing as it fell, torso showed bands, each piece's gradient centred on its own
-  ##     middle.
+  ##   Rejected: light along facing as it falls, which bands torso, each piece's gradient centred
+  ##     on its own middle.
   ##   Sphere has no axis and takes facing whole.
   let long = axis.x * axis.x + axis.y * axis.y
   if isNoughtSquare(long, SCALE_BODY * SCALE_BODY): return fore
