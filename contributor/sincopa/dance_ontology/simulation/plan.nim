@@ -21,10 +21,11 @@ import ./[body, hold, rig, vector]
 from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`,
   abs, cos, isAtLeast, max, Metres, min, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 from ./shoulder import outside
-from ./rigid {.all.} import APART, ARM_FIRST, ArmPlacing, DEPTH_FIRST, ELBOW_END, ELBOWS_APART,
-  faceCapsule, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules, indexArm,
-  indexDepth, indexWaist, Matrix, MATRIX_REST, ON_UPPER, order, PartArm, PartHand, relaxedCapsules,
-  SIDEWAYS, SIZE, times, transposed, trunkCapsules, turnAbout, turnVector, twistEnds
+from ./rigid {.all.} import ARM_FIRST, ArmPlacing, DEPTH_FIRST, ELBOW_END, ELBOWS_APART,
+  faceCapsule, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules,
+  INDEX_APART, indexArm, indexDepth, INDEX_SIDEWAYS, indexWaist, Matrix, MATRIX_REST, ON_UPPER,
+  order, PartArm, PartHand, relaxedCapsules, SIZE, times, transposed, trunkCapsules, turnAbout,
+  turnVector, twistEnds
 
 
 const
@@ -180,7 +181,8 @@ func frameChest(plan: Plan, who: Body, wind: Turns, is_away: bool, turner: Body)
   ## Find where body stands at this plan and wind, and which way its right and fore point.
   let
     facing = facingChest(plan, who, wind, is_away, turner)
-    origin: Vector = (if who == Body.One: (0.0, 0.0, 0.0) else: (plan[SIDEWAYS], plan[APART], 0.0))
+    origin: Vector =
+      if who == Body.One: (0.0, 0.0, 0.0) else: (plan[INDEX_SIDEWAYS], plan[INDEX_APART], 0.0)
     right: Vector = (sin(facing), -cos(facing), 0.0)
     fore: Vector = (cos(facing), sin(facing), 0.0)
   (origin, right, fore)
@@ -575,8 +577,8 @@ func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   ##   Held hand holds anywhere from palm to fingertips.  Free hand holds nothing, its depth
   ##     whole hand, and hangs relaxed, as engine builds it (`rigid.build`).
   let near = float(touching(rig) + Metres(0.10))
-  result[APART] = (near, near + 1.0)
-  result[SIDEWAYS] = (0.0, 0.0)
+  result[INDEX_APART] = (near, near + 1.0)
+  result[INDEX_SIDEWAYS] = (0.0, 0.0)
   for who in Body: result[indexWaist(who)] = (float(rig.waist.lower), float(rig.waist.upper))
   for who in Body:
     for arm in Arm:
@@ -1177,7 +1179,7 @@ func spread(x: float): float = x - floor(x)
 
 func hanging*(apart: Metres): Plan =
   ## Make plan that hangs every arm, elbow soft, couple `apart` axis to axis.
-  result[APART] = float(apart)
+  result[INDEX_APART] = float(apart)
   for who in Body:
     for arm in Arm: result[indexArm(who, arm, FreedomArm.Elbow)] = float(toRadians(30'deg))
 
@@ -1342,8 +1344,8 @@ func mirrored*(plan: Plan): Plan =
   ##     vectors keep x and change sign in y and z.  Waists turn other way.
   const flipped = {FreedomArm.ShoulderY, FreedomArm.ShoulderZ, FreedomArm.WristY, FreedomArm.WristZ}
     ## Name freedoms of arm that mirror changes sign of: y and z of each ball's vector.
-  result[APART] = plan[APART]
-  result[SIDEWAYS] = -plan[SIDEWAYS]
+  result[INDEX_APART] = plan[INDEX_APART]
+  result[INDEX_SIDEWAYS] = -plan[INDEX_SIDEWAYS]
   for who in Body: result[indexWaist(who)] = -plan[indexWaist(who)]
   for who in Body:
     for arm in Arm:
@@ -1390,7 +1392,7 @@ func placings*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.T
     let
       facing = facingChest(plan, who, wind, is_away, turner)
       origin: Vector =
-        (if who == Body.One: (0.0, 0.0, 0.0) else: (plan[SIDEWAYS], plan[APART], 0.0))
+        (if who == Body.One: (0.0, 0.0, 0.0) else: (plan[INDEX_SIDEWAYS], plan[INDEX_APART], 0.0))
       right: Vector = (sin(facing), -cos(facing), 0.0)
       fore: Vector = (cos(facing), sin(facing), 0.0)
       world: Matrix = [[right.x, fore.x, 0.0], [right.y, fore.y, 0.0], [0.0, 0.0, 1.0]]

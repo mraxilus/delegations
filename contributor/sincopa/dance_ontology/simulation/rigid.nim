@@ -1660,14 +1660,16 @@ const MATRIX_REST {.used.}: Matrix =  # Used in `plan.nim`.
   ## Hold upper arm's frame at rest in body's terms, columns right, back, down (`restFrame`).
 
 const
-  APART* = 0  ## Locate where plan holds how far apart dancers' axes stand, along lead's fore.
-  SIDEWAYS* = 1  ## Locate where plan holds follow's place across lead's fore: held nought.
-  WAIST_FIRST = SIDEWAYS + 1  ## Locate where plan holds lead's waist, then follow's (`indexWaist`).
+  INDEX_APART* = 0
+    ## Locate where plan holds how far apart dancers' axes stand, along lead's fore.
+  INDEX_SIDEWAYS* = INDEX_APART + 1
+    ## Locate where plan holds follow's place across lead's fore: held nought.
+  WAIST_FIRST = INDEX_SIDEWAYS + 1
+    ## Locate where plan holds lead's waist, then follow's (`indexWaist`).
   ARM_FIRST = WAIST_FIRST + enumLen(Body)
     ## Locate where plan holds freedoms of lead's left arm, other arms after it (`indexArm`).
     ##   Reached by `plan.nim` and `test_plan.nim`, through `{.all.}`.
-  PER_ARM = enumLen(FreedomArm)  ## Count freedoms of one arm.
-  DEPTH_FIRST = ARM_FIRST + enumLen(Body) * enumLen(Arm) * PER_ARM
+  DEPTH_FIRST = ARM_FIRST + enumLen(Body) * enumLen(Arm) * enumLen(FreedomArm)
     ## Locate where plan holds depth of grip of lead's left hand, after every arm's freedoms.
     ##   Reached by `plan.nim`, through `{.all.}`.
   SIZE* = DEPTH_FIRST + enumLen(Body) * enumLen(Arm)
@@ -1692,7 +1694,7 @@ func indexWaist*(who: Body): int {.inline.} = WAIST_FIRST + ord(who)
 
 func indexArm*(who: Body, arm: Arm, freedom: FreedomArm): int {.inline.} =
   ## Locate where plan holds one freedom of one arm.
-  ARM_FIRST + PER_ARM * order(who, arm) + ord(freedom)
+  ARM_FIRST + enumLen(FreedomArm) * order(who, arm) + ord(freedom)
 
 func indexDepth*(who: Body, arm: Arm): int {.inline.} = DEPTH_FIRST + order(who, arm)
   ## Locate where plan holds how deep arm's hand holds.
@@ -1783,8 +1785,8 @@ proc poseVector*(couple: Couple): array[SIZE, float] =
     two = couple.stance[Body.Two].toAxes.origin
   # Lead stands at origin facing along y in every planned turn, so plan's apart and
   # sideways are follow's place in those terms.
-  result[APART] = two.y - one.y
-  result[SIDEWAYS] = two.x - one.x
+  result[INDEX_APART] = two.y - one.y
+  result[INDEX_SIDEWAYS] = two.x - one.x
   for who in Body:
     result[indexWaist(who)] = float(asWorld(engine.angleOf(couple.who[who].waist)))
     for arm in Arm:
