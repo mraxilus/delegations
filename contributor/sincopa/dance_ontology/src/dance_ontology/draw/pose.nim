@@ -315,8 +315,8 @@ func turnWalk*(
   # takes off re-framing comes off whole return for same reason, since
   # return is not what figure is of either.
   var standing = base
-  for (by, pace) in [(angle, 1.0), (-angle, RESET_PACE)]:
-    if pace != 1.0 and not has_return:
+  for (by, pace, is_return) in [(angle, 1.0, false), (-angle, RESET_PACE, true)]:
+    if is_return and not has_return:
       break
     for step in 1..steps:
       let one = legs(standing, by)
