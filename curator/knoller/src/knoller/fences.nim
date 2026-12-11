@@ -1,17 +1,21 @@
 ## Read fence of Nim source (Article X.1), so fixers leave its lines as written.
-##   Line `#!fix off` opens fence, line `#!fix on` closes it, each marker
-##       alone on its line as comment; fence left open runs to end of file. Fixers never write
-##       lines of fence, markers included, and layout checks report nothing there. Each fenced
-##       line reads as whole-line comment `FENCED` at its own indent while fixers run, so call,
-##       signature or list holding fence reads as holding comment, and stays as written.
-##     Fixer whose rewrite would move, re-indent, split or merge fenced lines is skipped for
-##         that file, and its finding stays for hand. Fence crossing bracket, or string or comment
-##         spanning lines, leaves whole file as written, with finding naming line.
+##   Line `#!fix off` opens fence, line `#!fix on` closes it, each marker alone on its line as
+##       comment.
+##     Fence left open runs to end of file.
+##   Fixers never write lines of fence, markers included, and layout checks report nothing there.
+##   Each fenced line reads as whole-line comment `FENCED` at its own indent while fixers run.
+##     So call, signature or list holding fence reads as holding comment, and stays as written.
+##     Fixer whose rewrite would move, re-indent, split or merge fenced lines is skipped for that
+##         file.
+##       Its finding stays for hand.
+##     Fence crossing bracket, or string or comment spanning lines, leaves whole file as written.
+##       Finding then names line.
 ##
 ##   Rejected: fixer told of fence, i.e. each rewrite tested against fenced lines. Every fixer
 ##       would carry fence; masking holds it in one place, at cost of skipping fixer whole.
-##   Cost: line reading exactly `FENCED` outside fence would be restored as fenced line, so
-##       file holding one is left as written, like fence crossing bracket.
+##   Cost: file holding line reading exactly `FENCED` outside fence is left as written.
+##     It is left so since that line would be restored as fenced line.
+##     It is left so, like file with fence crossing bracket.
 
 {.experimental: "strictFuncs".}
 
@@ -101,8 +105,8 @@ func restored*(fixed, source: string; fence: Fence): string =
 
 
 func runs*(fence: Fence): seq[Slice[int]] =
-  ## Read each run of consecutive fenced lines, zero-based, markers included; fence left open
-  ##     runs to end of file, and fences touching read as one run.
+  ## Read each run of consecutive fenced lines, zero-based, markers included.
+  ##   Fence left open runs to end of file, and fences touching read as one run.
   for k, line in fence.lines:
     if k == 0 or fence.lines[k - 1] != line - 1: result.add line .. line
     else: result[^1].b = line

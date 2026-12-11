@@ -1,31 +1,38 @@
 ## Prove each removal of needless parentheses by parser of code's own compiler (Article X.4):
-##     probe program, run by that compiler under `nim check`, reads each source asked with
-##     `staticRead`, parses it with `macros.parseStmt`, and answers which candidate groups go.
-##   Candidate goes where source without it parses to same tree, each `nnkPar` of one child
-##       collapsed on both sides (`same`). Every candidate proven alone is then tried together;
-##       where that tree differs, each joins in source order where set so far still proves, so
-##       answer is largest set one pass in source order finds, same on every run.
+##   Probe program, run by that compiler under `nim check`, reads each source asked with
+##       `staticRead`.
+##   It parses each with `macros.parseStmt`, and answers which candidate groups go.
+##   Candidate goes where source without it parses to same tree (`same`).
+##     Each `nnkPar` of one child is collapsed on both sides.
+##   Every candidate proven alone is then tried together.
+##     Where that tree differs, each joins in source order where set so far still proves.
+##     So answer is largest set one pass in source order finds, same on every run.
 ##   Source parser cannot read answers none, so every group stays.
-##   Compiler is caller's: `koch fix` passes pin of each project; command line takes `--nim`,
-##       else pin of nearest nimble file above each file, else `nim` on PATH (`command.nim`).
-##     Prover of each pin (`proversPin`) resolves compiler serving it through one `Toolchains`
-##         where first source asks, so pin no source asks about is never fetched.
-##   One run of compiler answers every source asked at once, in private temporary directory
-##       removed after; output lines `knoller-proof s<k>.nim: <offsets>` carry answers.
-##   Prover is proc value (`Prover`), so suites stub it and chain stays pure: chain asks
-##       (`Fix.asked`), caller runs prover and holds answers in `Proofs`, chain runs again.
+##   Compiler is caller's: `koch fix` passes pin of each project.
+##     Command line takes `--nim`, else pin of nearest nimble file above each file, else `nim` on
+##         PATH (`command.nim`).
+##     Prover of each pin (`proversPin`) resolves compiler serving it through one `Toolchains`.
+##       Prover resolves that compiler where first source asks.
+##         So pin no source asks about is never fetched.
+##   One run of compiler answers every source asked at once, in private temporary directory.
+##     That directory is removed after.
+##     Output lines `knoller-proof s<k>.nim: <offsets>` carry answers.
+##   Prover is proc value (`Prover`), so suites stub it and chain stays pure.
+##     Chain asks (`Fix.asked`), caller runs prover and holds answers in `Proofs`, chain runs again.
 ##
-##   Rejected: parser of compiler linked into knoller: it reads each project with grammar of one
-##       compiler, while each project may pin another; 2.2.12 lexes as names glyphs that 2.4.0
-##       lexes as operators.
-##   Cost: one compile of probe for each round of asking, about 0.5 s on this container
-##       (measured 2026-10-05, both pins); caller asks again only where answer moves source.
+##   Rejected: parser of compiler linked into knoller.
+##     It reads each project with grammar of one compiler, while each project may pin another.
+##     2.2.12 lexes as names glyphs that 2.4.0 lexes as operators.
+##   Cost: one compile of probe for each round of asking.
+##     It takes about 0.5 s on this container (measured 2026-10-05, both pins).
+##     Caller asks again only where answer moves source.
 ##   Cost: compiler that does not run answers none, so rule removes nothing; caller prints why.
 ##   Cost: wrong compiler can prove what right one refuses.
-##     Glyph operators of 2.4.0 lex as names under 2.2.12, so 2.2.12 keeps `☆(m) ∧ n`, since
-##         `☆(m)` reads as call there, but proves `(■m).x + y`, which 2.4.0 reads as `■(m.x) + y`.
-##     So `koch fix` passes pin of each project, and command line reads pin of nearest nimble file,
-##         so code takes its own pin with no option.
+##     Glyph operators of 2.4.0 lex as names under 2.2.12.
+##       So 2.2.12 keeps `☆(m) ∧ n`, since `☆(m)` reads as call there.
+##       But it proves `(■m).x + y`, which 2.4.0 reads as `■(m.x) + y`.
+##     So `koch fix` passes pin of each project, and command line reads pin of nearest nimble file.
+##       So code takes its own pin with no option.
 
 {.experimental: "strictFuncs".}
 
@@ -103,8 +110,8 @@ macro prove(name: static string, groups: static seq[array[4, int]]): untyped =
 
 
 func probe*(sources: openArray[string]): string =
-  ## Write probe program asking parser about each source, read from file `s<k>.nim` beside it,
-  ##     with candidate groups of each (`groupsCandidate`) as byte spans.
+  ## Write probe program asking parser about each source, read from file `s<k>.nim` beside it.
+  ##   Probe holds candidate groups of each (`groupsCandidate`) as byte spans.
   result = PROBE
   for k, source in sources:
     let groups = source.groupsCandidate.mapIt(
@@ -115,8 +122,9 @@ func probe*(sources: openArray[string]): string =
 
 
 func toProving*(output: string, count: int): Proving =
-  ## Read answers of probe from output of compiler for `count` sources; source probe answered
-  ##     none for proves none. Output holding no answer at all is failure, with its first line.
+  ## Read answers of probe from output of compiler for `count` sources.
+  ##   Source probe answered none for proves none.
+  ##   Output holding no answer at all is failure, with its first line.
   result.answers = newSeq[seq[int]](count)
   var found = 0
   for line in output.splitLines:
@@ -159,8 +167,9 @@ func proverFailure*(failure: string): Prover =
 
 
 proc proversPin*(toolchains: Toolchains): ProversPin =
-  ## Build prover of each pin: parser of compiler `toolchains` serve it, resolved where first
-  ##     source asks, once for each pin; pin nothing serves proves nothing, with reason naming it.
+  ## Build prover of each pin: parser of compiler `toolchains` serve it.
+  ##   Prover resolves its compiler where first source asks, once for each pin.
+  ##   Pin nothing serves proves nothing, with reason naming it.
   var held = toolchains
   result = proc (pin: string): Prover =
     result = proc (sources: seq[string]): Proving =
@@ -172,9 +181,9 @@ proc proversPin*(toolchains: Toolchains): ProversPin =
 
 
 proc answered*(proofs: var Proofs; asked: openArray[string]; prover: Prover): string =
-  ## Ask prover each source of `asked` no answer holds yet, and hold its answers; return why no
-  ##     compiler answered, empty where one did. Source of failed run is held answered with none,
-  ##     so its groups stay and no run asks it again.
+  ## Ask prover each source of `asked` no answer holds yet, and hold its answers.
+  ##   Return why no compiler answered, empty where one did.
+  ##   Source of failed run is held answered with none, so its groups stay and no run asks it again.
   let open = asked.filterIt(it notin proofs.answers).deduplicate
   if open.len == 0: return
   let proving = prover(open)

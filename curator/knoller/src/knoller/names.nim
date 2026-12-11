@@ -1,76 +1,104 @@
 ## Enforce declared names (Article III.5, V.1-V.6, V.11-V.13; V.10 globals), from text of one
 ##     file.
-##   Reads declarations alone, as `declared.nim` reads them: binding, routine, type, field,
-##       parameter, enum member and placeholder. Name library owns reaches code only at use site,
-##       which is never read. Foreign binding declares library's own name, so it is skipped; its
-##       parameters are ours.
+##   Reads declarations alone, as `declared.nim` reads them.
+##     They are binding, routine, type, field, parameter, enum member and placeholder.
+##   Name library owns reaches code only at use site, which is never read.
+##   Foreign binding declares library's own name, so it is skipped; its parameters are ours.
 ##   Word is run between `_` and case changes.
-##   Table `ABBREVIATIONS` gives each banned word its one replacement; word outside table
-##       passes, and reading catches rest. `JARGON` is closed list of V.6. Words name may take
-##       beyond them are caller's (`exempt`): `curator/audit` reads them from its glossaries
-##       (`exemptionsGlossary` there), and command line passes none.
-##   V.9 is no rule here: acronym stays only where glossary lists it, and glossary belongs to
-##       repository, so knoller, which runs on any repository, reads none. `curator/audit` checks
-##       acronyms (`checkAcronyms` there), from words of its glossaries (D2 of #572).
-##   V.1, V.11, V.12: case follows kind. Type and enum member are Pascal, routine camel, local,
-##       parameter and field snake, global SCREAMING, placeholder one capital. Pascal opens on
-##       capital, camel and snake on none; Pascal and camel hold no `_`, snake no capital,
-##       SCREAMING no lowercase. One letter fits by its own case: capital passes type, global and
-##       placeholder, lowercase passes routine, local, parameter and field. Plain ASCII is no
-##       notation, so capital local is finding (Architect's ruling).
+##   Table `ABBREVIATIONS` gives each banned word its one replacement.
+##     Word outside table passes, and reading catches rest.
+##   `JARGON` is closed list of V.6.
+##   Words name may take beyond them are caller's (`exempt`).
+##     `curator/audit` reads them from its glossaries (`exemptionsGlossary` there).
+##     Command line passes none.
+##   V.9 is no rule here: acronym stays only where glossary lists it.
+##     Glossary belongs to repository, so knoller, which runs on any repository, reads none.
+##     `curator/audit` checks acronyms (`checkAcronyms` there), from words of its glossaries
+##         (D2 of #572).
+##   V.1, V.11, V.12: case follows kind.
+##     Type and enum member are Pascal, and routine camel.
+##     Local, parameter and field are snake, global SCREAMING, and placeholder one capital.
+##     Pascal opens on capital, camel and snake on none.
+##     Pascal and camel hold no `_`, snake no capital, SCREAMING no lowercase.
+##     One letter fits by its own case.
+##       Capital passes type, global and placeholder.
+##       Lowercase passes routine, local, parameter and field.
+##     Plain ASCII is no notation, so capital local is finding (Architect's ruling).
 ##   III.5: source's notation is variable's name holding non-ASCII letter: binding, field or
-##       parameter. It holds over case at any scope, so its case is unread; at module scope it
-##       holds only for immutable global, so mutable global in notation is finding. Type,
-##       routine, member and placeholder are no variable, and their case is read; mathematical
-##       letters carry no case in `std/unicode`, so `caseLetter` reads them by block. Operator is
-##       backticked, so it is never read as name.
-##   V.10: binding of entry block is entry block's rule (`entry.nim`, `checkBlockEntry`), so it
-##       takes no finding here, its case unjudged. Global shares no word with type, compared
-##       without case and underscores, as Nim does.
+##       parameter.
+##     It holds over case at any scope, so its case is unread.
+##     At module scope it holds only for immutable global, so mutable global in notation is finding.
+##     Type, routine, member and placeholder are no variable, and their case is read.
+##     Mathematical letters carry no case in `std/unicode`, so `caseLetter` reads them by block.
+##     Operator is backticked, so it is never read as name.
+##   V.10: binding of entry block is entry block's rule (`entry.nim`, `checkBlockEntry`).
+##     So it takes no finding here, its case unjudged.
+##     Global shares no word with type, compared without case and underscores, as Nim does.
 ##   V.12: placeholder in brackets after routine or type name, or after `concept`, is one capital.
 ##     Generic parameter, i.e. of type `typedesc` alone (`declared.nim`), stands for any type as
-##         generic does, so it takes placeholder's letter, and no other form (Architect's ruling,
-##         #443). No rename of case touches it, since letter is choice. `typedesc[I]` holds
-##         placeholder `I`, so its parameter stays snake.
+##         generic does.
+##       So it takes placeholder's letter, and no other form (Architect's ruling, #443).
+##       No rename of case touches it, since letter is choice.
+##     `typedesc[I]` holds placeholder `I`, so its parameter stays snake.
 ##   V.4: boolean binding, field or parameter opens `is`, `as`, `should`, `found` or `has`,
-##       with word after it. `func` returning `bool` is predicate and opens `is`. `proc`
-##       returning `bool` reports success of action (V.3), so it is unread (Architect's ruling);
-##       `func` writing `var` parameter is action too, and is unread for same reason.
-##   V.3: routine never opens with `get`, `compute` or `new`. Verb of generation fixes kind of
-##       routine (`isKindOfVerb`): `construct…` is compile-time routine returning value, `define…`
-##       is macro, `emit…` returns `NimNode`. Kind never fixes verb, so other macro and helper
-##       building syntax tree keep names for their act. V.5: name opening `lut` reads
-##       `lut_<value>_by_<key>`.
+##       with word after it.
+##     `func` returning `bool` is predicate and opens `is`.
+##     `proc` returning `bool` reports success of action (V.3), so it is unread
+##         (Architect's ruling).
+##     `func` writing `var` parameter is action too, and is unread for same reason.
+##   V.3: routine never opens with `get`, `compute` or `new`.
+##     Verb of generation fixes kind of routine (`isKindOfVerb`):
+##       - `construct…` is compile-time routine returning value;
+##       - `define…` is macro;
+##       - `emit…` returns `NimNode`.
+##     Kind never fixes verb, so other macro and helper building syntax tree keep names for their
+##         act.
+##   V.5: name opening `lut` reads `lut_<value>_by_<key>`.
 ##   Compile time is read from routine's own `{.compileTime.}`, as STYLE.md §2 applies it across
-##       family, or from body it nests in that compile time alone runs (`declared.nim`).
-##   V.3: routine never closes with word `Of`, read without case: property drops it for bare
-##       noun, conversion takes `to<Target>`, action its verb. Routine keeps it only where its name
-##       spells generic type (V.13), as `toMultivectorOf` spells `MultivectorOf`. Generic type may
-##       stand in other module, and knoller reads one file, so spelling is read from words alone:
-##       first word is verb of V.3 taking type after it (`VERBS_TYPE`), and two words or more
-##       follow it, last `Of`. `Of` inside name (`basesOfGrade`) is unread.
-##   V.13: type closes with `Of` only where same file declares alias of its instance taking its
-##       bare name (`stem`): `Multivector = MultivectorOf[…]`. Alias reads from type's value
-##       (`declared.nim`), whose head is generic type and `[`. Proc type, generic alone, alias of
-##       other name or of no instance, and bare name of other type are findings.
+##       family (`declared.nim`).
+##     It is read too from body it nests in that compile time alone runs.
+##   V.3: routine never closes with word `Of`, read without case.
+##     Property drops it for bare noun, conversion takes `to<Target>`, action its verb.
+##     Routine keeps it only where its name spells generic type (V.13), as `toMultivectorOf`
+##         spells `MultivectorOf`.
+##     Generic type may stand in other module, and knoller reads one file.
+##       So spelling is read from words alone:
+##         - first word is verb of V.3 taking type after it (`VERBS_TYPE`);
+##         - two words or more follow it, last `Of`.
+##     `Of` inside name (`basesOfGrade`) is unread.
+##   V.13: type closes with `Of` only where same file declares alias of its instance (`stem`).
+##     It counts only where that alias takes bare name of type, as `Multivector = MultivectorOf[…]`.
+##     Alias reads from type's value (`declared.nim`), whose head is generic type and `[`.
+##     These are findings:
+##       - proc type;
+##       - generic alone;
+##       - alias of other name or of no instance;
+##       - bare name of other type.
 ##   V.6: collection type takes plural of its member (`Bases`), never member and word for form
-##       (`FORMS_COLLECTION`): word for form after type same file declares, as `MeshSet` beside
-##       `Mesh`, is finding. Plural before word for form passes, as `BasesSet` beside `Basis`, since
-##       V.6 asks for it where two collection types would share name. So does type file declares as
-##       collection, read from its value's opening (`OPENINGS_COLLECTION`): `BasesSet` beside
-##       `Bases = set[Basis]` is collection of collections, and member it names is no member.
-##   V.2: binding holding named value in another representation leads with name of its chain,
-##       where its name holds one: `c_dual_flags = c.dual.toFlags`, never `flags_c`. Last name of
-##       chain describes value, so both orders pass cut of V.2, and tie-breaker settles it. Syntax
-##       shows it: `$`, `to<Target>` call (V.3) or type conversion over chain of steps from one
-##       root (`namesConverted`); step is field or call of one input, by dot or by prefix call.
-##     Step may keep root, as dual of `c` is `c` in dual space (Architect's ruling, #608), or
-##         make new thing, as `m.grade` does, and syntax cannot tell which; so finding lists each
-##         name of chain, and reading picks one that passes cut. Type rooting chain is no value.
+##       (`FORMS_COLLECTION`).
+##     Word for form after type same file declares, as `MeshSet` beside `Mesh`, is finding.
+##     Plural before word for form passes, as `BasesSet` beside `Basis`.
+##       It passes since V.6 asks for it where two collection types would share name.
+##     So does type file declares as collection, read from its value's opening
+##         (`OPENINGS_COLLECTION`).
+##       `BasesSet` beside `Bases = set[Basis]` is collection of collections.
+##       Member it names is no member.
+##   V.2: binding holding named value in another representation leads with name of its chain.
+##     It leads so only where its name holds one.
+##     E.g. `c_dual_flags = c.dual.toFlags`, never `flags_c`.
+##     Last name of chain describes value, so both orders pass cut of V.2.
+##       Tie-breaker settles it.
+##     Syntax shows it (`namesConverted`):
+##       `$`, `to<Target>` call (V.3) or type conversion over chain of steps from one root.
+##       Step is field or call of one input, by dot or by prefix call.
+##     Step may keep root, as dual of `c` is `c` in dual space (Architect's ruling, #608).
+##     Step may also make new thing, as `m.grade` does, and syntax cannot tell which.
+##       So finding lists each name of chain, and reading picks one that passes cut.
+##     Type rooting chain is no value.
 ##     Cut itself, and property such as `grade_m`, hold by reading.
-##   Renames: `renamesAbbreviation` and `renamesCase` give rename each rule asks. Rename reaches
-##       every use of name, which only semantic pass of compiler finds, so `rewrites.nim` plans it,
-##       in scope caller gives (`command.nim`, or `curator/audit`).
+##   Renames: `renamesAbbreviation` and `renamesCase` give rename each rule asks.
+##     Rename reaches every use of name, which only semantic pass of compiler finds.
+##     So `rewrites.nim` plans it, in scope caller gives (`command.nim`, or `curator/audit`).
 ##
 ##   Cost: text scanner, never parser (`declared.nim`).
 ##   Cost: boolean is read only where declaration shows it: type `bool`, or value literal
@@ -83,17 +111,21 @@
 ##   Cost: change of representation is read by spelling, so call of other routine named
 ##       `to<Target>` reads as one. V.2 finding renames nothing: name that puts value first may
 ##       still need reading, as `is_moved = moved.toHashSet` does.
-##   Cost: chain with index, call of second input, operator or literal reads as no chain, so
-##       its name holds by reading. Wrong name of chain at head passes, as `m_grade_int` does.
-##   Cost: routine spelling generic type is read from its verb, never from type. So `toGradeOf`,
-##       spelling no type, passes and holds by reading; routine spelling generic type after other
-##       verb, as `sampleMultivectorOf`, is finding until rule names its verb.
-##   Cost: alias in other module of project is unread, so type closing with `Of` whose alias
-##       stands there is finding; alias wrapping past its line is unread too (`declared.nim`).
-##   Cost: member of collection is read only where same file declares it, and only where word
-##       for form follows it at once: member of other module, or qualifier between (`MeshAntiSet`),
-##       passes. Collection whose value opens otherwise, as alias of other alias (`Bases = Grades`)
-##       or `distinct set[Basis]`, reads as member, so word for form after it is finding.
+##   Cost: chain with index, call of second input, operator or literal reads as no chain.
+##     So its name holds by reading.
+##     Wrong name of chain at head passes, as `m_grade_int` does.
+##   Cost: routine spelling generic type is read from its verb, never from type.
+##     So `toGradeOf`, spelling no type, passes and holds by reading.
+##     Routine spelling generic type after other verb, as `sampleMultivectorOf`, is finding until
+##         rule names its verb.
+##   Cost: type closing with `Of` whose alias stands in other module of project is finding.
+##     It is finding since alias there is unread.
+##     Alias wrapping past its line is unread too (`declared.nim`).
+##   Cost: member of collection is read only where same file declares it.
+##     It is read only where word for form follows it at once.
+##     So member of other module, or qualifier between (`MeshAntiSet`), passes.
+##     Collection whose value opens otherwise reads as member, so word for form after it is finding.
+##       Alias of other alias (`Bases = Grades`) and `distinct set[Basis]` open otherwise.
 
 {.experimental: "strictFuncs".}
 
@@ -136,24 +168,26 @@ const  #  TODO: Document.
     ## Hold closed list of V.6, which Architect alone extends.
   VERBS_BANNED* = ["get", "compute", "new"]  ## List first words routine never takes (V.3).
   VERBS_TYPE = ["construct", "define", "emit", "init", "to"]
-    ## List verbs of V.3 taking type after them, so routine opening one may spell generic type
-    ##     closing with `Of` (V.13), as `toMultivectorOf` does.
+    ## List verbs of V.3 taking type after them.
+    ##   So routine opening one may spell generic type closing with `Of` (V.13), as
+    ##       `toMultivectorOf` does.
   FORMS_COLLECTION = ["Array", "Seq", "Set", "Table"]
-    ## List words for form of collection, which close type's name only where two collection types
-    ##     would share it (V.6).
+    ## List words for form of collection.
+    ##   They close type's name only where two collection types would share it (V.6).
   OPENINGS_COLLECTION = [
     "array[", "CountTable[", "HashSet[", "OrderedTable[", "seq[", "set[", "Table[",
   ]
-    ## List openings of value declaring collection type, so word for form after it names collection
-    ##     of collections, never member (V.6).
+    ## List openings of value declaring collection type.
+    ##   So word for form after it names collection of collections, never member (V.6).
   KINDS_VERB_GENERATION = [
     ("construct", "compile-time routine returning data structure"),
     ("define", "macro"),
     ("emit", "compile-time routine returning syntax tree, never macro"),
   ]
-    ## Pair verb of each stage of generation, in order generation runs, with kind of routine it
-    ##     fixes, as finding states it (V.3); kind never fixes verb, so other routine is named for
-    ##     its act.
+    ## Pair verb of each stage of generation with kind of routine it fixes (V.3).
+    ##   Pairs run in order generation runs.
+    ##   Kind is spelled as finding states it.
+    ##   Kind never fixes verb, so other routine is named for its act.
   ROUTINES_CALLED = ["func", "proc"]
     ## List keywords declaring routine that runs where called: neither macro, template nor iterator.
   PREFIXES_BOOLEAN* = ["is", "as", "should", "found", "has"]
@@ -205,8 +239,8 @@ func words*(name: string): seq[string] =
 
 
 func stem(name: string): string =
-  ## Read name before its last word: `MultivectorOf` gives `Multivector`, `Pair_of` gives `Pair`;
-  ##     empty where name is one word.
+  ## Read name before its last word; empty where name is one word.
+  ##   `MultivectorOf` gives `Multivector`, `Pair_of` gives `Pair`.
   let spans = name.spansWord
   if spans.len < 2: "" else: name[0..<spans[^2][1]]
 
@@ -231,8 +265,9 @@ func wordFull(word: string, exempt_lower: openArray[string]): string =
 
 
 func respelled*(name: string, exempt: openArray[string]): string =
-  ## Spell name with each coined abbreviation written out, case kept (V.6): `ctx_dir` gives
-  ##     `context_directory`, `bufSize` gives `bufferSize`. Same name where it coins none.
+  ## Spell name with each coined abbreviation written out, case kept (V.6).
+  ##   `ctx_dir` gives `context_directory`, `bufSize` gives `bufferSize`.
+  ##   Same name where it coins none.
   let exempt_lower = exempt.mapIt(it.toLowerAscii)
   result = name
   for (first, after) in name.spansWord.reversed:
@@ -242,8 +277,9 @@ func respelled*(name: string, exempt: openArray[string]): string =
 
 func caseLetter(r: Rune): CaseLetter =
   ## Read case of letter, mathematical alphanumerics by block, since `std/unicode` maps none.
-  ##   Latin styles run 52 letters, 26 capitals first; Greek styles run 58, 25 capitals first,
-  ##       then nabla, 25 small, partial differential and 6 small variants.
+  ##   Latin styles run 52 letters, 26 capitals first.
+  ##   Greek styles run 58, 25 capitals first, then nabla.
+  ##     Then come 25 small, partial differential and 6 small variants.
   let c = int(r)
   if c in 0x1D400..0x1D6A3:
     return (if (c - 0x1D400) mod 52 < 26: CaseLetter.Upper else: CaseLetter.Lower)
@@ -284,8 +320,8 @@ func isCased*(name: string, casing: Casing): bool =
 
 
 func casing*(d: Declared): Casing =
-  ## Read casing declared name takes by its kind and reach (V.1, V.11, V.12); generic parameter
-  ##     takes placeholder's.
+  ## Read casing declared name takes by its kind and reach (V.1, V.11, V.12).
+  ##   Generic parameter takes placeholder's.
   case d.kind
   of KindName.Type, KindName.Member: Casing.Pascal
   of KindName.Routine: Casing.Camel
@@ -296,8 +332,8 @@ func casing*(d: Declared): Casing =
 
 
 func isMiscased*(d: Declared): bool =
-  ## Decide whether name breaks case of its kind, as `checkNames` reads it (V.1, V.11, V.12);
-  ##     binding of entry block and variable in source's notation carry no case to read.
+  ## Decide whether name breaks case of its kind, as `checkNames` reads it (V.1, V.11, V.12).
+  ##   Binding of entry block and variable in source's notation carry no case to read.
   if d.kind == KindName.Binding and d.reach == Reach.Entry: return false
   if d.kind in KINDS_VARIABLE and d.name.isNotation: return false
   not d.name.isCased(d.casing)
@@ -347,9 +383,10 @@ type Chain = object  ## Define expression read as steps from one root (V.2).
 
 
 func toChain(text: string): Chain =
-  ## Read expression as chain of steps from one root. Step is field or call of one input, by dot
-  ##     or by prefix call, so `dual(c)` reads as `c.dual`, and empty call reads as its name
-  ##     (`a.basis()`). Index, call of second input, operator and literal read as no chain.
+  ## Read expression as chain of steps from one root.
+  ##   Step is field or call of one input, by dot or by prefix call.
+  ##     So `dual(c)` reads as `c.dual`, and empty call reads as its name (`a.basis()`).
+  ##   Index, call of second input, operator and literal read as no chain.
   let text = text.strip
   if text.len == 0: return
   if text[0] == '$':
@@ -385,10 +422,12 @@ func toChain(text: string): Chain =
 
 
 func namesConverted*(value: string): seq[string] =
-  ## Read names of chain whose value binding holds in another representation (V.2, V.3): root,
-  ##     then each step, where chain ends in `$`, `to<Target>` call or type conversion.
-  ##   `a.basis.toFlags` gives `a` and `basis`, `toFlags(dual(c))` gives `c` and `dual`, `uint(b)`
-  ##       and `$b` give `b`; `m.grade.get`, `dual[c].toFlags` and `toFlags(a + b)` give none.
+  ## Read names of chain whose value binding holds in another representation (V.2, V.3).
+  ##   Names are root, then each step.
+  ##   Read them only where chain ends in `$`, `to<Target>` call or type conversion.
+  ##   `a.basis.toFlags` gives `a` and `basis`, `toFlags(dual(c))` gives `c` and `dual`.
+  ##   `uint(b)` and `$b` give `b`.
+  ##   `m.grade.get`, `dual[c].toFlags` and `toFlags(a + b)` give none.
   let chain = value.toChain
   if chain.is_read and chain.is_converted: chain.names.deduplicate else: @[]
 
@@ -404,9 +443,9 @@ func indexRun(parts, run: openArray[string]): int =
 
 
 func namesLater*(d: Declared): seq[string] =
-  ## Read names of chain whose value binding holds in another representation, where binding's
-  ##     name holds one of them after its head and none at its head (V.2); empty otherwise, and
-  ##     for every other kind, type's value among them.
+  ## Read names of chain whose value binding holds in another representation (V.2).
+  ##   Read them only where binding's name holds one of them after its head and none at its head.
+  ##   Empty otherwise, and for every other kind, type's value among them.
   if d.kind != KindName.Binding: return
   let
     held = d.value.namesConverted
@@ -415,9 +454,11 @@ func namesLater*(d: Declared): seq[string] =
 
 
 func isKindOfVerb(d: Declared, verb: string): bool =
-  ## Decide whether routine is kind its verb of generation fixes (V.3): `construct…` is
-  ##     compile-time routine `ROUTINES_CALLED` lists returning value, `define…` is macro, and
-  ##     `emit…` is routine `ROUTINES_CALLED` lists returning `NimNode`; other verb fixes no kind.
+  ## Decide whether routine is kind its verb of generation fixes (V.3).
+  ##   `construct…` is compile-time routine `ROUTINES_CALLED` lists returning value.
+  ##   `define…` is macro.
+  ##   `emit…` is routine `ROUTINES_CALLED` lists returning `NimNode`.
+  ##   Other verb fixes no kind.
   case verb
   of "construct": d.keyword in ROUTINES_CALLED and d.is_compile_time and d.type_return.len > 0
   of "define": d.keyword == "macro"
@@ -432,10 +473,11 @@ func listed(names: openArray[string]): string =
 
 
 func cased*(name: string, casing: Casing): string =
-  ## Spell name in casing, word by word (V.1, V.11): `localValue` gives `local_value`,
-  ##     `Construct_table` gives `constructTable`, `base` gives `Base`.
-  ##   Camel and Pascal keep later letters of each word, so `parse_JSON` gives `parseJSON`,
-  ##       unless name is capitals alone.
+  ## Spell name in casing, word by word (V.1, V.11).
+  ##   `localValue` gives `local_value`, `Construct_table` gives `constructTable`, `base` gives
+  ##       `Base`.
+  ##   Camel and Pascal keep later letters of each word, unless name is capitals alone.
+  ##     So `parse_JSON` gives `parseJSON`.
   ##   `Letter` keeps name, since placeholder's initial is choice.
   let
     parts = name.words
@@ -454,8 +496,9 @@ func cased*(name: string, casing: Casing): string =
 func placedName*(
   source: string; tokens: openArray[Token]; line: int; name: string
 ): tuple[column, span: int] =
-  ## Read place of name as declaration on one-based line spells it: first word token of that
-  ##     line that spells it; none where it stands on line below, as parameter of signature does.
+  ## Read place of name as declaration on one-based line spells it.
+  ##   Place is first word token of that line that spells it.
+  ##   None where it stands on line below, as parameter of signature does.
   for t in tokens:
     if t.line + 1 < line or t.kind != KindToken.Word: continue
     if t.line + 1 > line: break
@@ -463,11 +506,17 @@ func placedName*(
 
 
 func checkNames*(path, source: string; exempt: openArray[string]): seq[Report] =
-  ## Report declared name that coins abbreviation `exempt` does not list, opens routine with
-  ##     banned verb, closes routine or type with `Of` where V.3 or V.13 forbids it, names
-  ##     collection by member and form, misnames lookup table or boolean, breaks case of its kind,
-  ##     or shares its word with type as global; binding of entry block is entry block's. Acronym
-  ##     is caller's (V.9).
+  ## Report declared name that breaks rule of names.
+  ##   Name breaks one where it does any of these:
+  ##     - coins abbreviation `exempt` does not list;
+  ##     - opens routine with banned verb;
+  ##     - closes routine or type with `Of` where V.3 or V.13 forbids it;
+  ##     - names collection by member and form;
+  ##     - misnames lookup table or boolean;
+  ##     - breaks case of its kind;
+  ##     - shares its word with type as global.
+  ##   Binding of entry block is entry block's.
+  ##   Acronym is caller's (V.9).
   let
     exempt_lower = exempt.mapIt(it.toLowerAscii)
     declared = source.declarations
@@ -679,8 +728,8 @@ func acronyms*(name: string): seq[string] =
 func renamesAbbreviation*(
   source: string, exempt: openArray[string]
 ): seq[(int, int, string, string)] =
-  ## Read one-based line, zero-based byte column, name and full spelling of each declared name
-  ##     coining abbreviation (V.6), as `checkNames` reads them.
+  ## Read each declared name coining abbreviation (V.6), as `checkNames` reads it.
+  ##   Read its one-based line, zero-based byte column, name and full spelling.
   let
     tokens = source.tokens
     starts = source.lineStarts
@@ -694,10 +743,13 @@ func renamesAbbreviation*(
 
 
 func markForeign(code: openArray[string], line: int, kind: KindName): string =
-  ## Read word marking name declared at zero-based line as one foreign code reads by spelling
-  ##     (`MARKS_FOREIGN`): on its signature or line, on each line enclosing field or member, or on
-  ##     `{.push.}` over it, which stands over foreign bindings alone (STYLE.md §2). Empty where
-  ##     none; parameter crosses no boundary by name, since foreign call passes arguments by place.
+  ## Read word marking name declared at zero-based line as one foreign code reads by spelling.
+  ##   Word is one `MARKS_FOREIGN` lists, and stands in one of these places:
+  ##     - signature or line of name;
+  ##     - each line enclosing field or member;
+  ##     - `{.push.}` over it, which stands over foreign bindings alone (STYLE.md §2).
+  ##   Empty where none.
+  ##   Parameter crosses no boundary by name, since foreign call passes arguments by place.
   if kind == KindName.Parameter: return
   var pushed = ""
   for i in 0 ..< line:
@@ -743,13 +795,18 @@ func isMemberSpelled(
 
 
 func renamesCase*(source: string, exempt: openArray[string]): seq[CaseRename] =
-  ## Read rename each declaration needs to take case of its kind, as `checkNames` reports case
-  ##     (V.1, V.11), each coined abbreviation spelled out too (V.6). Binding of entry block that
-  ##     fix moves into `proc main` takes case of local, as it reads there.
-  ##   Rename fix leaves to hand carries refusal: name foreign code reads, member `$` reads, name
-  ##       line declares twice, or new name that reads otherwise than rule asks, which clashes.
-  ##   Placeholder (V.12) has none, nor generic parameter, which takes its letter: letter is
-  ##       initial of what it ranges over, which is choice.
+  ## Read rename each declaration needs to take case of its kind (V.1, V.11).
+  ##   Case is as `checkNames` reports it.
+  ##   Each coined abbreviation is spelled out too (V.6).
+  ##   Binding of entry block that fix moves into `proc main` takes case of local, as it reads
+  ##       there.
+  ##   Rename fix leaves to hand carries refusal:
+  ##     - name foreign code reads;
+  ##     - member `$` reads;
+  ##     - name line declares twice;
+  ##     - new name that reads otherwise than rule asks, which clashes.
+  ##   Placeholder (V.12) has none, nor generic parameter, which takes its letter.
+  ##     Letter is initial of what it ranges over, which is choice.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -766,8 +823,8 @@ func renamesCase*(source: string, exempt: openArray[string]): seq[CaseRename] =
     let casing = subject.casing
     if casing == Casing.Letter or not subject.isMiscased: continue
 
-    # Name rule: case of member (V.11), else case of name's kind (V.1); spelling out each coined
-    #     abbreviation rides on it (V.6).
+    # Name rule: case of member (V.11), else case of name's kind (V.1).
+    #   Spelling out each coined abbreviation rides on it (V.6).
     let renamed = d.name.respelled(exempt).cased(casing)
     var rename = CaseRename(
       line: d.line,
@@ -777,8 +834,8 @@ func renamesCase*(source: string, exempt: openArray[string]): seq[CaseRename] =
       is_local: d.kind == KindName.Binding and subject.reach == Reach.Local,
     )
 
-    # Find declared name's token from declaration's first line on, where multi-line signature
-    #     places parameter below.
+    # Find declared name's token from declaration's first line on.
+    #   Multi-line signature places parameter below it.
     var k = 0
     while k < tokens.len and (tokens[k].line < d.line - 1 or tokens[k].kind != KindToken.Word or
         tokens[k].spelling(source) != d.name):

@@ -1,41 +1,48 @@
 ## Obtain compiler serving pin, fetching or building one when machine has none.
-##   Every project pins its own compiler and one machine has one `nim` on PATH, so one command
-##       over files of two pins would read one of them with wrong compiler. Resolution removes
-##       that: PATH when it already serves, else cache, else fetch.
+##   Every project pins its own compiler and one machine has one `nim` on PATH.
+##     So one command over files of two pins would read one of them with wrong compiler.
+##     Resolution removes that: PATH when it already serves, else cache, else fetch.
 ##   Compiler is what `nim --version` says (`compilerAt`), never `NimVersion` caller was built
-##       with: prebuilt binary and newer `nim` on PATH would otherwise disagree silently.
+##       with.
+##     Prebuilt binary and newer `nim` on PATH would otherwise disagree silently.
 ##
 ##   Cache is `$KNOLLER_NIM_DIR`, else `~/.cache/knoller/nim/<pin>`, beside Nim's own
-##       `~/.cache/nim`. Knoller owns it, and koch and `.claude/hooks.sh` use it too, so machine
-##       holds one toolchain for each pin whichever tool asked first. Never inside checkout: audit
-##       reads untracked files, so toolchain there would be audited.
-##   Release on platform nim-lang.org publishes arrives as tarball, in seconds. Commit, and
-##       platform publishing none, is built from source, in minutes, by recipe `check.yml`
-##       already ran, so it is proven rather than new.
-##   Fetched compiler is asked what it is before it is trusted: wrong tarball is not
-##       toolchain, and half-built tree carries bootstrap `bin/nim` answering with another
-##       commit entirely. Build therefore lands beside destination and moves in once finished.
+##       `~/.cache/nim`.
+##     Knoller owns cache, and koch and `.claude/hooks.sh` use it too.
+##       So machine holds one toolchain for each pin whichever tool asked first.
+##     Never inside checkout: audit reads untracked files, so toolchain there would be audited.
+##   Release on platform nim-lang.org publishes arrives as tarball, in seconds.
+##   Commit, and platform publishing none, is built from source, in minutes.
+##     It is built by recipe `check.yml` already ran, so it is proven rather than new.
+##   Fetched compiler is asked what it is before it is trusted.
+##     Wrong tarball is not toolchain.
+##     Half-built tree carries bootstrap `bin/nim` answering with another commit entirely.
+##       Build therefore lands beside destination and moves in once finished.
 ##   Caller holds one `Toolchains`, which resolves each pin once however many files or projects
-##       share it, and holds failure too, so pin nothing serves costs one try. Suites of koch,
-##       semantic pass of audit and prover of each pin (`proofs.nim`) all read it.
-##   Everything resolution prints goes to stderr: its own line, and output of curl, tar, git and
-##       build, streamed line by line (`runAside`). Stdout of caller holds its own product alone,
-##       such as report of `koch fix`.
+##       share it.
+##     `Toolchains` holds failure too, so pin nothing serves costs one try.
+##     Suites of koch, semantic pass of audit and prover of each pin (`proofs.nim`) all read it.
+##   Everything resolution prints goes to stderr (`runAside`).
+##     That is its own line, and output of curl, tar, git and build, streamed line by line.
+##     Stdout of caller holds its own product alone, such as report of `koch fix`.
 ##     Rejected: runner of `curator/audit`, which streams to stdout, since output of verb it
 ##         runs is that verb's product.
 ##
-##   Rejected: directory developer populates by hand, which leaves defect for anyone who has
-##       not; `choosenim` layout, second convention to maintain that cannot serve commit pin.
+##   Rejected:
+##     - directory developer populates by hand, which leaves defect for anyone who has not;
+##     - `choosenim` layout, second convention to maintain that cannot serve commit pin.
 ##   Cost: caller reaches network and may build compiler, once per pin, cached after.
-##   Cost: tarball is checked against digest nim-lang.org publishes beside it, which is served
-##       by same host over same TLS, so it catches truncated, mirrored or swapped file and not
-##       compromised nim-lang.org. Signature would answer that and none is published: no `.asc`
-##       exists for these tarballs, read rather than assumed. `<url>.sha256` is exactly
-##       `sha256sum` output, for every release checked.
+##   Cost: digest catches truncated, mirrored or swapped file, and not compromised nim-lang.org.
+##     Tarball is checked against digest nim-lang.org publishes beside it.
+##     Digest catches no more since same host serves it over same TLS as tarball.
+##     Signature would answer that and none is published.
+##       No `.asc` exists for these tarballs, read rather than assumed.
+##     `<url>.sha256` is exactly `sha256sum` output, for every release checked.
 ##   Cost: cached toolchain is few hundred megabytes and nothing prunes them.
-##   Cost: on Windows nothing is fetched or built, since nim-lang.org publishes no tarball for it
-##       and build needs `sh`; pin is served from PATH or cache alone there, and one line on
-##       stderr names both places, so pin nothing serves warns as it does elsewhere.
+##   Cost: on Windows nothing is fetched or built.
+##     It is so since nim-lang.org publishes no tarball for Windows, and build needs `sh`.
+##     Pin is served from PATH or cache alone there.
+##     One line on stderr names both places, so pin nothing serves warns as it does elsewhere.
 
 {.experimental: "strictFuncs".}
 
@@ -51,8 +58,10 @@ const  #  TODO: Document.
   DOWNLOAD* = "https://nim-lang.org/download/nim-"  ## Hold prefix of published release tarball.
   DIGEST* = ".sha256"
     ## Name suffix of digest nim-lang.org publishes beside each tarball, in `sha256sum` format.
-    ##   Format is digest, two spaces, file name. Read from site rather than assumed: same
-    ##       sidecar exists for 2.2.4, 2.2.12, 2.4.0 and 2.4.2, and no `.asc` is published for any.
+    ##   Format is digest, two spaces, file name.
+    ##   Read from site rather than assumed.
+    ##     Same sidecar exists for 2.2.4, 2.2.12, 2.4.0 and 2.4.2.
+    ##     No `.asc` is published for any.
   SOURCE* = "https://github.com/nim-lang/Nim"
     ## Locate repository to build from where no tarball serves pin.
   PLATFORMS* = [
@@ -84,10 +93,11 @@ func isServedBy*(pin: string, compiler: Compiler): bool =
 
 proc compilerAt(path_nim: string): Compiler =
   ## Read version and commit compiler at path reports; empty record when it will not run.
-  ##   Commit comes from `git hash:` line, which release tarballs carry as well as builds
-  ##       made from source, so commit pin is checkable either way.
-  ##   Absent compiler is empty record on Windows too, where no shell stands between, so start
-  ##       raises rather than exits 127 as `sh` does.
+  ##   Commit comes from `git hash:` line, which release tarballs carry as well as builds made from
+  ##       source.
+  ##     So commit pin is checkable either way.
+  ##   Absent compiler is empty record on Windows too, where no shell stands between.
+  ##     So start raises rather than exits 127 as `sh` does.
   let (output, code) =
     try: execCmdEx(path_nim.quoteShell & " --version")
     except OSError: ("", 1)
@@ -136,10 +146,10 @@ func urlDigest*(version, platform: string): string =
 func digestPinned*(published: string): string =
   ## Read digest out of what that address serves; empty when text is not one.
   ##   Sidecar is `sha256sum` output, so digest is first field and name is second. Only
-  ##       first field is read, and only when it is exactly sixty-four lowercase hex digits:
-  ##       page that answered with redirect, error document or nothing at all would
-  ##       otherwise arrive as digest that never matches, reporting mismatch where truth is
-  ##       that nothing was published.
+  ##       first field is read, and only when it is exactly sixty-four lowercase hex digits.
+  ##     Page that answered with redirect, error document or nothing at all would otherwise arrive
+  ##         as digest.
+  ##     That digest never matches, and reports mismatch where truth is that nothing was published.
   let first = published.strip.split(Whitespace)
   if first.len == 0: return ""
   let candidate = first[0]
@@ -161,17 +171,18 @@ func binCached*(root, pin: string): string =
 
 proc digest*(path: string): string =
   ## Read file's SHA-256, as `sha256sum` writes it; empty when it cannot be read.
-  ##   Shelled out rather than computed here for reason `std/sha1` is rejected: it is
-  ##       deprecated and too weak, and digest of this strength lives in `checksums`, which is
-  ##       package this project does not take (knoller is standard library alone).
+  ##   Shelled out rather than computed here for reason `std/sha1` is rejected.
+  ##     `std/sha1` is deprecated and too weak.
+  ##     Digest of this strength lives in `checksums`, package this project does not take.
+  ##       Knoller is standard library alone.
   let (written, code) = execCmdEx("sha256sum " & quoteShell(path))
   if code != 0: return ""
   digestPinned(written)
 
 
 proc runAside(directory, program: string; arguments: openArray[string]): int =
-  ## Run program with arguments in directory, its stdout and stderr streamed to stderr line by
-  ##     line; return exit code.
+  ## Run program with arguments in directory; return exit code.
+  ##   Its stdout and stderr stream to stderr line by line.
   let process = startProcess(
     program,
     args = arguments,
@@ -187,13 +198,15 @@ proc fetchRelease(version, platform, directory: string): bool =
   ## Fetch published tarball, check it against its digest, and unpack it as `directory`.
   ##   Digest is one published beside tarball.
   ##   Return false where any step fails.
-  ##   Tarball holds one top folder, `nim-<version>`, which becomes `directory` itself so every
-  ##       pin has same shape whether fetched or built.
-  ##   Digest is fetched from same host over same TLS as tarball, so what it defends against
-  ##       is truncated, mirrored or swapped file, never nim-lang.org itself. That is weaker than
-  ##       signature and is what is published: no `.asc` exists for these tarballs, checked
-  ##       rather than assumed. Repository pins every other fetch it makes; this is that pin for
-  ##       one that had none, and its limit is stated instead of overclaimed.
+  ##   Tarball holds one top folder, `nim-<version>`, which becomes `directory` itself.
+  ##     So every pin has same shape whether fetched or built.
+  ##   Digest is fetched from same host over same TLS as tarball.
+  ##     So what it defends against is truncated, mirrored or swapped file, never nim-lang.org
+  ##         itself.
+  ##   That is weaker than signature and is what is published.
+  ##     No `.asc` exists for these tarballs, checked rather than assumed.
+  ##   Repository pins every other fetch it makes; this is that pin for one that had none.
+  ##     Its limit is stated instead of overclaimed.
   let work = directory & ".fetching"
   removeDir(work)
   createDir(work)
@@ -223,10 +236,11 @@ proc buildSource(pin, directory: string): bool =
   ##   Same recipe `check.yml` runs for commit pin, so it is proven rather than new.
   ##   Version pin arrives here only where no tarball is published, and its tag is `v<x>`.
   ##   Commit has no release, so it builds from clone of git (`PROVENANCE.md`, Git).
-  ##   Build happens beside `directory` and moves in once done, as fetch does: half-built tree
-  ##       carries `bin/nim` of bootstrap stage, which answers `--version` with another commit
-  ##       entirely, so second caller reading it mid-build would take it for finished toolchain
-  ##       (measured 2026-09-06, probing bootstrap binary five minutes before boot completed).
+  ##   Build happens beside `directory` and moves in once done, as fetch does.
+  ##     Half-built tree carries `bin/nim` of bootstrap stage.
+  ##     That binary answers `--version` with another commit entirely (measured 2026-09-06).
+  ##       Probe read bootstrap binary five minutes before boot completed.
+  ##     So second caller reading it mid-build would take it for finished toolchain.
   let work = directory & ".building"
   removeDir(work)
   removeDir(directory)
@@ -241,9 +255,10 @@ proc buildSource(pin, directory: string): bool =
 
 proc resolve*(pin: string, running: Compiler, root: string): Option[string] =
   ## Read `bin` of toolchain serving pin, fetching or building it when absent.
-  ##   `none` is failure; `some("")` names compiler on PATH, which CI installs per job and
-  ##       so always takes first branch. Two outcomes stay apart, since empty string means
-  ##       PATH everywhere else here and would otherwise read as success.
+  ##   `none` is failure; `some("")` names compiler on PATH.
+  ##     CI installs that compiler per job, and so always takes first branch.
+  ##   Two outcomes stay apart, since empty string means PATH everywhere else here.
+  ##     It would otherwise read as success.
   if pin.isServedBy(running): return some("")
   let bin = binCached(root, pin)
   if pin.isServedBy(compilerAt(bin / NIM)): return some(bin)
@@ -270,14 +285,14 @@ proc resolve*(pin: string, running: Compiler, root: string): Option[string] =
 proc initToolchains*(
   root: string = rootCache(getEnv(KEY_CACHE)), running = none(Compiler)
 ): Toolchains =
-  ## Construct toolchains of none resolved yet, under cache `root`; compiler on PATH is read
-  ##     where first pin asks, unless `running` names it.
+  ## Construct toolchains of none resolved yet, under cache `root`.
+  ##   Compiler on PATH is read where first pin asks, unless `running` names it.
   Toolchains(root: root, running: running)
 
 
 proc binFor*(toolchains: var Toolchains, pin: string): Option[string] =
-  ## Read `bin` of toolchain serving pin, resolving it on first ask alone: `some("")` names PATH,
-  ##     `none` failure, which no later ask tries again.
+  ## Read `bin` of toolchain serving pin, resolving it on first ask alone.
+  ##   `some("")` names PATH, and `none` failure, which no later ask tries again.
   if pin notin toolchains.bins:
     if toolchains.running.isNone: toolchains.running = some(compilerRunning())
     toolchains.bins[pin] = resolve(pin, toolchains.running.get, toolchains.root)

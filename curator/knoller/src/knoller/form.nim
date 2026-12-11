@@ -1,45 +1,64 @@
-## Check form of text, fix form of Nim source (Article X.1, X.2, X.9, VIII.5), and read width
-##     each fixer guards.
-##   Width: line holds at most `LINE_MAX` runes, not bytes. Line over width passes only when
-##       breaking cannot fix it: one whitespace-free token with its indent already exceeds limit,
-##       that token is no longer than `TOKEN_MAX`, and rest of line fits without it. URL has no
-##       whitespace to break at; prose always does, and machine output is one run far past
-##       `TOKEN_MAX`.
-##   Trailing comment takes exactly two spaces before its marker (X.9). Marker is first `#`
-##       after code, read on code-only view and on code-and-comments view (`views.nim`), so `#`
-##       inside string never trips it. Line holding no code, i.e. whole comment, doc comment, or
-##       text inside block comment or long string, holds no trailing comment.
-##   Exact X.2 (`checkBanners`): first tier takes exactly three blank lines before, second tier
-##       exactly two, either exactly one after; second tier following its parent at once keeps its
-##       own two. Banner opening file, run ending file, and banner after banner other than parent
-##       and child stand outside rule, since X.2 gives no count there.
+## Check form of text, and fix form of Nim source (Article X.1, X.2, X.9, VIII.5).
+##   Read width each fixer guards.
+##   Width: line holds at most `LINE_MAX` runes, not bytes.
+##     Line over width passes only when breaking cannot fix it, i.e. when these all hold:
+##       - one whitespace-free token with its indent already exceeds limit;
+##       - that token is no longer than `TOKEN_MAX`;
+##       - rest of line fits without it.
+##     URL has no whitespace to break at; prose always does, and machine output is one run far past
+##         `TOKEN_MAX`.
+##   Trailing comment takes exactly two spaces before its marker (X.9).
+##     Marker is first `#` after code, read on code-only view and on code-and-comments view
+##         (`views.nim`).
+##       So `#` inside string never trips it.
+##     Line holding no code holds no trailing comment.
+##       Such line is whole comment, doc comment, or text inside block comment or long string.
+##   Exact X.2 (`checkBanners`):
+##     - first tier takes exactly three blank lines before, second tier exactly two;
+##     - either takes exactly one after;
+##     - second tier following its parent at once keeps its own two.
+##   These stand outside rule, since X.2 gives no count there:
+##     - banner opening file;
+##     - run ending file;
+##     - banner after banner other than parent and child.
 ##   Checks of whitespace, line ending, file ending, tab and width read text alone, never Nim
-##       (`checkForm`): line splits on LF only, so CR survives to be read, and line after final
-##       newline is none. So they serve every kind of text, and `curator/audit` runs them on each
-##       kind it reads; fixers here are Nim's.
+##       (`checkForm`).
+##     Line splits on LF only, so CR survives to be read, and line after final newline is none.
+##     So checks serve every kind of text, and `curator/audit` runs them on each kind it reads.
+##     Fixers here are Nim's.
 ##
 ##   Fixers share each check's own predicate, so each rule is written once (Article II.1):
-##       trailing whitespace is cut, CR of CRLF ending among it; ending becomes exactly one
-##       newline; gap before trailing comment becomes two spaces; run of blank lines beside
-##       banner takes count exact X.2 check reads.
-##   Tab and comment fixers are wideners (`reports.nim`): off held line they write gap or
-##       escape that widens line past `LINE_MAX`, and chain wraps line after; on held line, as in
-##       their two-argument form, gap or escape that would widen narrow line stays, finding and all.
-##   Plain `#` trailing comment on line wider than `LINE_MAX` moves to own line above, at
-##       indent of its line, where it fits there (`fixCommentsAbove`); lexer drops `#` comment, so
-##       tree stays, and wrapping reads line left behind in next round. Doc `##` and block comment
-##       stay, as does line inside token spanning lines, where line above lies inside that token.
-##     Doc Nim reads not, after `#` and two spaces, moves from bare section keyword alone, where
-##         STYLE.md §5 puts it above keyword; elsewhere doc position places it (D1 b of #1020).
-##   Tab inside one-line string that is neither raw nor long is written `\t`: escape reads as
-##       same byte, so string is unchanged.
-##   No fixer: other tab, since its width is guess, and raw or long string reads `\t` as two
-##       characters; lone CR, which is line break or stray byte; width, which reflow, wrap or
-##       rename each fix; empty file.
+##     - trailing whitespace is cut, CR of CRLF ending among it;
+##     - ending becomes exactly one newline;
+##     - gap before trailing comment becomes two spaces;
+##     - run of blank lines beside banner takes count exact X.2 check reads.
+##   Tab and comment fixers are wideners (`reports.nim`).
+##     Off held line they write gap or escape that widens line past `LINE_MAX`.
+##       Chain wraps line after.
+##     On held line, gap or escape that would widen narrow line stays, finding and all.
+##       Same holds in their two-argument form.
+##   Plain `#` trailing comment on line wider than `LINE_MAX` moves to own line above
+##       (`fixCommentsAbove`).
+##     It moves at indent of its line, and only where it fits there.
+##     Lexer drops `#` comment, so tree stays.
+##     Wrapping reads line left behind in next round.
+##     Doc `##` and block comment stay.
+##       So does line inside token spanning lines, where line above lies inside that token.
+##     Doc Nim reads not, after `#` and two spaces, moves from bare section keyword alone
+##         (D1 b of #1020).
+##       STYLE.md §5 puts it above keyword there.
+##       Elsewhere doc position places it.
+##   Tab inside one-line string that is neither raw nor long is written `\t`.
+##     Escape reads as same byte, so string is unchanged.
+##   No fixer:
+##     - other tab, since its width is guess, and raw or long string reads `\t` as two characters;
+##     - lone CR, which is line break or stray byte;
+##     - width, which reflow, wrap or rename each fix;
+##     - empty file.
 ##
 ##   Cost: column of aligned trailing comments reads as finding, and fixer sets each to two.
-##     Architect's ruling: X.9 asks exactly two, since column breaks on rename; one longer
-##         name moves every comment of block, so one-line change rewrites whole column.
+##     Architect's ruling: X.9 asks exactly two, since column breaks on rename.
+##       One longer name moves every comment of block, so one-line change rewrites whole column.
 
 {.experimental: "strictFuncs".}
 
@@ -51,8 +70,8 @@ const  #  TODO: Document.
   LINE_MAX* = 100  ## Bound widest line allowed, in runes (Article X.1).
   TOKEN_MAX* = 400
     ## Bound longest unbreakable token exemption covers, in runes.
-    ##   Font and data URLs run to few hundred characters; minified markup runs to thousands,
-    ##       and belongs under `build/`, never committed.
+    ##   Font and data URLs run to few hundred characters.
+    ##   Minified markup runs to thousands, and belongs under `build/`, never committed.
   GAP_COMMENT* = 2  ## Count spaces before trailing comment's marker (Article X.9).
   HELP_WIDTH = "break the line by hand, or put a block of fixed shape between `#!fix off` " &
     "and `#!fix on`"
@@ -110,8 +129,10 @@ func tierOfBanner(line: string): int =
 
 func isUnbreakable*(line: string): bool =
   ## Decide whether line exceeds limit only through one whitespace-free token, e.g. URL.
-  ##   True when no reflow helps: longest token with indent overruns limit, token is within
-  ##       `TOKEN_MAX`, and rest of line fits once that token is removed.
+  ##   True when no reflow helps, i.e. when these all hold:
+  ##     - longest token with indent overruns limit;
+  ##     - token is within `TOKEN_MAX`;
+  ##     - rest of line fits once that token is removed.
   let indent = line.len - line.strip(trailing = false).len
   var longest = 0
   for token in strutils.splitWhitespace(line):
@@ -130,8 +151,9 @@ func isEndedInWhitespace(line: string): bool =
 
 
 func checkForm*(path, source: string): seq[Report] =
-  ## Report text that breaks form: empty file, ending other than one newline, CR, tab, trailing
-  ##     whitespace, and width break can fix (X.1, VIII.5).
+  ## Report text that breaks form (X.1, VIII.5).
+  ##   Form breaks are empty file, ending other than one newline, CR, tab and trailing whitespace.
+  ##   Width break can fix breaks form too.
   if source.len == 0:
     return @[initReport(path, 0, Rule.FileEnding, "File is empty.", help = LUT_HELP_BY_ENDING[0])]
   if not source.endsWith("\n"):
@@ -229,8 +251,9 @@ func checkComments*(path, source: string): seq[Report] =
 
 
 func commentsLifted(source: string): seq[Gap] =
-  ## Find each plain `#` trailing comment of wide line whose comment fits own line above, at
-  ##     indent of its line; line inside or closing token spanning lines has no line above to take.
+  ## Find each plain `#` trailing comment of wide line whose comment fits own line above.
+  ##   Own line above takes indent of its line.
+  ##   Line inside or closing token spanning lines has no line above to take.
   ##   Doc Nim reads not moves from bare section keyword alone, since doc position places it
   ##       elsewhere.
   let lines = source.split('\n')
@@ -347,8 +370,9 @@ func fixComments*(path, source: string; held: Held): Fix =
 
 
 func runsBlank(lines: seq[string]): seq[RunBlank] =
-  ## Find each run of blank lines beside banner whose count breaks X.2, run between two lines
-  ##     of text; banner after banner other than parent and child gets no count from X.2.
+  ## Find each run of blank lines beside banner whose count breaks X.2.
+  ##   Run stands between two lines of text.
+  ##   Banner after banner other than parent and child gets no count from X.2.
   var above = -1
   for i, line in lines:
     if line.len == 0: continue
@@ -369,8 +393,8 @@ func runsBlank(lines: seq[string]): seq[RunBlank] =
 
 
 func checkBanners*(path, source: string): seq[Report] =
-  ## Report blank lines beside banner other than X.2 asks: three before first tier, two before
-  ##     second, one after either.
+  ## Report blank lines beside banner other than X.2 asks.
+  ##   X.2 asks three before first tier, two before second, one after either.
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   let runs = source.split('\n').runsBlank
   for run in runs:
@@ -415,5 +439,5 @@ const STEPS_FORM*: array[5, Step] = [
   widening(fixComments),
   guarded(fixBanners),
 ]
-  ## Form fixers of Nim source in order they run: line ends and ending first, so later fixers
-  ##     read clean line ends, which tab, comment and banner fixers each read.
+  ## Form fixers of Nim source in order they run: line ends and ending first.
+  ##   So later fixers read clean line ends, which tab, comment and banner fixers each read.

@@ -1,23 +1,28 @@
-## Read Nim source as tokens, as compiler's lexer reads them (`compiler/lexer.nim`), for layout
-##     rules no single line shows: separators, wrapping, operator spacing.
+## Read Nim source as tokens, as compiler's lexer reads them (`compiler/lexer.nim`).
+##   Tokens serve layout rules no single line shows: separators, wrapping, operator spacing.
 ##   Token holds kind, byte span and line; whitespace between tokens is what layout rules read.
-##   Comment opening with `#` and two spaces is doc Nim reads not (`isUnread`; VI.9, D1 b of
-##       #1020), so each rule reading doc reads that mark here alone.
+##   Comment opening with `#` and two spaces is doc Nim reads not (`isUnread`; VI.9, D1 b of #1020).
+##     So each rule reading doc reads that mark here alone.
 ##   Lexer's own rules, kept so token here is token there:
-##   - run of operator characters is one operator (`OpChars`, and glyphs `unicodeOprLen`
-##       lists), so `∧☆` is one token and `=-` is one;
+##   - run of operator characters is one operator (`OpChars`, and glyphs `unicodeOprLen` lists).
+##     So `∧☆` is one token and `=-` is one;
 ##   - `-` before digit opens number where whitespace, `,`, `;` or opening bracket stands before
-##       it (`UnaryMinusWhitelist`), so `a -1` holds literal `-1`;
+##       it (`UnaryMinusWhitelist`).
+##     So `a -1` holds literal `-1`;
 ##   - `{.`, `[.`, `(.` open and `.}`, `.]`, `.)` close, unless second dot follows; `[:` opens;
 ##   - `*` before lone `:` is operator alone, as in `x*: int`;
 ##   - string after identifier character is raw (`r"…"`, generalized `fmt"…"`), so `\` escapes
-##       nothing there; long string ends at last quote of run of three or more.
-##   Glyphs are largest set pinned compiler reads, that of 2.4.0 and 2.4.2: adds `☆ ⟑ ⟇ ⩓ ⩔ ■ □`
-##       to glyphs of 2.2.12, and commit `27763495` reads same set. Cost: code on pin reading fewer
-##       that spells one in name scans otherwise here; none on 2.2.12 did (checked 2026-10-29).
+##       nothing there;
+##   - long string ends at last quote of run of three or more.
+##   Glyphs are largest set pinned compiler reads, that of 2.4.0 and 2.4.2.
+##     That set adds `☆ ⟑ ⟇ ⩓ ⩔ ■ □` to glyphs of 2.2.12.
+##     Commit `27763495` reads same set.
+##   Cost: code on pin reading fewer that spells one in name scans otherwise here.
+##     None on 2.2.12 did (checked 2026-10-29).
 ##
-##   Cost: scanner, never parser. Token kind is what lexer tells apart, so whether `(` opens call,
-##       tuple or parameters is read by each rule from tokens around it.
+##   Cost: scanner, never parser.
+##     Token kind is what lexer tells apart.
+##     So whether `(` opens call, tuple or parameters is read by each rule from tokens around it.
 ##   Cost: character literal of several bytes, which compiler refuses, reads up to next quote.
 
 {.experimental: "strictFuncs".}
@@ -268,8 +273,8 @@ func spelling*(t: Token, source: string): string =
 
 
 func isUnread*(comment: string): bool =
-  ## Decide whether comment opens with mark of doc Nim reads not: `#`, `STEP_UNREAD` spaces,
-  ##     then text (VI.9; D1 b of #1020).
+  ## Decide whether comment opens with mark of doc Nim reads not (VI.9; D1 b of #1020).
+  ##   Mark is `#`, `STEP_UNREAD` spaces, then text.
   comment.len > MARK_UNREAD.len and comment.startsWith(MARK_UNREAD) and
     comment[MARK_UNREAD.len] notin Whitespace
 
@@ -311,8 +316,8 @@ func isOperandEnd*(tokens: openArray[Token], k: int, source: string): bool =
 
 func signature*(tokens: openArray[Token], partners: openArray[int], k: int, source: string): int =
   ## Read index of routine keyword whose parameters `(` at `k` opens; `-1` where it opens none.
-  ##   Named routine reads `proc name*[T](`, generic and export marker optional; `proc (` and
-  ##       `proc(` open parameters of routine type or lambda.
+  ##   Named routine reads `proc name*[T](`, generic and export marker optional.
+  ##   `proc (` and `proc(` open parameters of routine type or lambda.
   if tokens[k].spelling(source) != "(" or k == 0: return -1
   var j = k - 1
   if tokens[j].spelling(source) in KEYWORDS_ROUTINE: return j
@@ -324,8 +329,8 @@ func signature*(tokens: openArray[Token], partners: openArray[int], k: int, sour
 
 func isCallOpen*(tokens: openArray[Token], partners: openArray[int], k: int, source: string): bool =
   ## Decide whether `(` at `k` opens arguments of call: callee glued before it, never keyword.
-  ##   Callee is name, quoted name, or closing bracket of generic or of earlier call; `cast[T]`
-  ##       and parameters of routine are no call.
+  ##   Callee is name, quoted name, or closing bracket of generic or of earlier call.
+  ##   `cast[T]` and parameters of routine are no call.
   if tokens[k].spelling(source) != "(" or k == 0 or tokens[k - 1].after != tokens[k].first:
     return false
   let callee = tokens[k - 1]

@@ -1,37 +1,50 @@
-## Read words of each declared name in order of cut V.2 gives, where words decide it alone, and
-##     rename name that breaks it at every use, through semantic pass (`rewrites.nim`).
-##   Head is what name refers to, and each qualifier narrows it, so cut of last qualifier still
-##       names thing, more generally (V.2). Three shapes break it, read from words of name and of
-##       names package declares (`kindCut`):
-##   - property after its one-letter value: `m_norm_bulk`, where one-letter word opens name and
-##       property follows it (`PROPERTIES`), so property leads, as `norm_bulk_m`;
-##   - `anti` glued first: `antibasis`, where word after `anti` is word names of package take
-##       alone, of three letters or more (`LENGTH_GLUED_MIN`), so `anti` follows it, as
-##       `basis_anti`, since V.2 spells `scalarAnti`;
-##   - axis value first: `left_name`, where first words are axis values and other word follows,
-##       so axis values go last, as `name_left`. Axis value is field of wrapper of V.7 package
-##       declares (`axesDeclared`): generic object of one placeholder and two fields or more, named
-##       for adjective closing with `-al`, whose every field takes that placeholder, as `Chiral[T]`
-##       holds `left`.
+## Read words of each declared name in order of cut V.2 gives, where words decide it alone.
+##   Rename name that breaks it at every use, through semantic pass (`rewrites.nim`).
+##   Head is what name refers to, and each qualifier narrows it (V.2).
+##     So cut of last qualifier still names thing, more generally (V.2).
+##   Three shapes break it, read from words of name and of names package declares (`kindCut`):
+##   - property after its one-letter value: `m_norm_bulk`.
+##     It breaks only where one-letter word opens name and property follows it (`PROPERTIES`).
+##     So property leads, as `norm_bulk_m`.
+##   - `anti` glued first: `antibasis`.
+##     It breaks only where word after `anti` is word names of package take alone.
+##       That word must hold three letters or more (`LENGTH_GLUED_MIN`).
+##     So `anti` follows it, as `basis_anti`, since V.2 spells `scalarAnti`.
+##   - axis value first: `left_name`.
+##     It breaks only where first words are axis values and other word follows.
+##     So axis values go last, as `name_left`.
+##     Axis value is field of wrapper of V.7 package declares (`axesDeclared`).
+##       Wrapper is generic object of one placeholder and two fields or more.
+##       Wrapper is named for adjective closing with `-al`.
+##       Its every field takes that placeholder, as `Chiral[T]` holds `left`.
 ##   Name of axis values alone passes, since first value names thing, as `bulkFlat` does. Word of
 ##       library package imports is no axis value, so caller reads package's names alone.
-##   Every other order needs meaning of its words, so reading holds it: `c_complement`,
-##       `product_complement`, `constructVectorParity`. Type word first is no shape (Architect's
-##       ruling, #443), since its names are chosen on purpose, as `FLOAT_WIDTH` is.
+##   Every other order needs meaning of its words, so reading holds it:
+##     `c_complement`, `product_complement`, `constructVectorParity`.
+##   Type word first is no shape (Architect's ruling, #443).
+##     It is none since its names are chosen on purpose, as `FLOAT_WIDTH` is.
 ##   Rename moves words in case of name's kind (V.1, V.11), each coined abbreviation spelled out
-##       (V.6), so one rename settles cut and case where both break, and caller composes it with
-##       case rename of same declaration. Name in notation of source is renamed too, since no
-##       letter changes case: `𝐦_grade` becomes `grade_𝐦`.
-##   Rename is refused before semantic pass where `renamesCase` refuses: name foreign code reads,
-##       member `$` reads, name line declares twice, new name reading as acronym, routine of entry
-##       block. Constant define names is refused too, since caller passes define and fix never
-##       renames it (Architect's ruling, #443). Planner refuses rest: new name Nim reads as global,
-##       as `scalar_anti` reads as `scalarAnti`, so that binding needs name for what it holds.
-##   Caller reads axis values and words of package (`axesDeclared`, `wordsDeclared`), and passes
-##       them in (`NamesPackage`), since rule reads one file.
+##       (V.6).
+##     So one rename settles cut and case where both break.
+##     Caller composes it with case rename of same declaration.
+##   Name in notation of source is renamed too, since no letter changes case.
+##     `𝐦_grade` becomes `grade_𝐦`.
+##   Rename is refused before semantic pass where `renamesCase` refuses:
+##     - name foreign code reads;
+##     - member `$` reads;
+##     - name line declares twice;
+##     - new name reading as acronym;
+##     - routine of entry block.
+##   Constant define names is refused too (Architect's ruling, #443).
+##     It is refused since caller passes define and fix never renames it.
+##   Planner refuses rest: new name Nim reads as global, as `scalar_anti` reads as `scalarAnti`.
+##     So that binding needs name for what it holds.
+##   Caller reads axis values and words of package (`axesDeclared`, `wordsDeclared`).
+##     Caller passes them in (`NamesPackage`), since rule reads one file.
 ##
-##   Cost: shapes read words, never meaning, so one-letter word that names no value, or property
-##       word naming other noun, reads as shape too, and rename follows it.
+##   Cost: one-letter word that names no value reads as shape too, and rename follows it.
+##     So does property word naming other noun.
+##     Both read so since shapes read words, never meaning.
 
 {.experimental: "strictFuncs".}
 
@@ -64,9 +77,10 @@ func isLetterOne(word: string): bool =
 
 
 func axesDeclared*(source: string): seq[string] =
-  ## Read each axis value source declares: field of generic object of one placeholder and two
-  ##     fields or more, named for adjective closing with `-al`, whose every field takes that
-  ##     placeholder (V.7).
+  ## Read each axis value source declares (V.7).
+  ##   Axis value is field of generic object of one placeholder and two fields or more.
+  ##   That object is named for adjective closing with `-al`, and its every field takes that
+  ##       placeholder.
   let
     declared = source.declarations
     lines = source.codeOnly.split('\n')
@@ -135,10 +149,10 @@ func ordered(name: string; kind: KindCut; axes: openArray[string]): string =
 
 
 func checkCuts*(path, source: string; axes, words: openArray[string]): seq[Report] =
-  ## Report each declared name whose words break cut of V.2 where they decide it alone: property
-  ##     after its one-letter value, `anti` glued first, axis value first. `axes` and `words` are
-  ##     axis values and words of names package declares. Name in order of cut, in case of its
-  ##     kind, is value expected.
+  ## Report each declared name whose words break cut of V.2 where they decide it alone.
+  ##   Shapes are property after its one-letter value, `anti` glued first, axis value first.
+  ##   `axes` and `words` are axis values and words of names package declares.
+  ##   Name in order of cut, in case of its kind, is value expected.
   let tokens = source.tokens
   for d in source.declarations:
     if d.kind == KindName.Placeholder: continue
@@ -166,9 +180,10 @@ func checkCuts*(path, source: string; axes, words: openArray[string]): seq[Repor
 
 
 func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[CaseRename] =
-  ## Read rename each declaration needs to put its words in order of cut, as `checkCuts` reports
-  ##     it, in case of its kind, each coined abbreviation spelled out (V.1, V.6). Rename fix leaves
-  ##     to hand carries refusal, as `renamesCase` gives it, or where define names constant.
+  ## Read rename each declaration needs to put its words in order of cut, as `checkCuts` reports it.
+  ##   New name is in case of its kind, each coined abbreviation spelled out (V.1, V.6).
+  ##   Rename fix leaves to hand carries refusal, as `renamesCase` gives it, or where define names
+  ##       constant.
   ##   Refusal of new name itself clashes, as there.
   let
     tokens = source.tokens
@@ -195,8 +210,8 @@ func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[Ca
       is_local: d.kind == KindName.Binding and subject.reach == Reach.Local,
     )
 
-    # Find declared name's token from declaration's first line on, where multi-line signature
-    #     places parameter below.
+    # Find declared name's token from declaration's first line on.
+    #   Multi-line signature places parameter below it.
     var k = 0
     while k < tokens.len and (tokens[k].line < d.line - 1 or tokens[k].kind != KindToken.Word or
         tokens[k].spelling(source) != d.name):
@@ -229,10 +244,11 @@ func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[Ca
 
 
 func composed*(recased, cut: openArray[CaseRename]): seq[CaseRename] =
-  ## Join case rename and cut rename one declaration asks into one rename, whose new name settles
-  ##     both and whose rule is case's; cut rename of other declaration joins as it stands. Cut
-  ##     rename refused leaves case rename alone, and stays beside it, so its refusal warns. Case
-  ##     rename refused for its new name itself keeps that name, so no finding expects it.
+  ## Join case rename and cut rename one declaration asks into one rename.
+  ##   Its new name settles both, and its rule is case's.
+  ##   Cut rename of other declaration joins as it stands.
+  ##   Cut rename refused leaves case rename alone, and stays beside it, so its refusal warns.
+  ##   Case rename refused for its new name itself keeps that name, so no finding expects it.
   for r in recased:
     var each = r
     for c in cut:

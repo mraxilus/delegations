@@ -1,26 +1,33 @@
-## Enforce type conversion as prefix call STYLE.md §5 gives (`Grade(x)`, never `x.Grade`), and
-##     fix it through semantic pass (`symbols.nim`); caller resolves what `queryConversion` asks.
+## Enforce type conversion as prefix call STYLE.md §5 gives (`Grade(x)`, never `x.Grade`).
+##   Fix it through semantic pass (`symbols.nim`); caller resolves what `queryConversion` asks.
 ##   `to<Target>` call, which takes its plain subject first, is knoller's (`targets.nim`).
 ##   Type conversion `x.T`: text cannot tell it from field or module path (`rigid3.Point`,
-##       `Kind.Nim`), so compiler's semantic pass decides (`symbols.nim`). Candidate is name after
-##       `.` glued to receiver, builtin type or capitalised, whose receiver is neither capitalised
-##       name nor module file imports. Global, i.e. `SCREAMING_SNAKE_CASE` name of two characters
-##       or more, is value (V.1), never type or module, so it stays receiver of candidate
-##       (`FLOAT_TOLERANCE.float`, rule 15 of #443); one capital is placeholder's (V.12).
-##     It converts where name resolves to type, and receiver to value: its last name resolves to
-##         variable, constant, parameter, field, enum member or routine, or it ends on bracket or
-##         literal.
+##       `Kind.Nim`).
+##     So compiler's semantic pass decides (`symbols.nim`).
+##     Candidate is name after `.` glued to receiver, builtin type or capitalised.
+##       It is candidate only where its receiver is neither capitalised name nor module file
+##           imports.
+##     Global, i.e. `SCREAMING_SNAKE_CASE` name of two characters or more, is value (V.1).
+##       It is never type or module, so it stays receiver of candidate (`FLOAT_TOLERANCE.float`,
+##           rule 15 of #443).
+##       One capital is placeholder's (V.12).
+##     Candidate converts where name resolves to type, and receiver to value.
+##       Receiver is value where either holds:
+##         - its last name resolves to variable, constant, parameter, field, enum member or routine;
+##         - it ends on bracket or literal.
 ##     Receiver is name with calls, indexes and fields glued after it, or bracket group.
-##     `x.T` becomes `T(x)`, `.` binding tighter than any prefix operator before it, and
-##         parenthesised receiver gives call its parentheses (`(a + b).float` becomes
-##         `float(a + b)`), tuple aside.
+##     `x.T` becomes `T(x)`, `.` binding tighter than any prefix operator before it.
+##     Parenthesised receiver gives call its parentheses, tuple aside.
+##       `(a + b).float` becomes `float(a + b)`.
 ##     Conversion inside receiver of another nests (`x.float.int` becomes `int(float(x))`).
 ##   Check and fixer share one reading (`conversions`), so rule is written once (Article II.1).
-##     Check passes over conversion of global until static pass reads its rule (step 4 of
-##         #443), so fix writes it, and `koch check` reports none in any project meanwhile.
+##     Check passes over conversion of global until static pass reads its rule (step 4 of #443).
+##       So fix writes it, and `koch check` reports none in any project meanwhile.
 ##
-##   No fixer, check silent: conversion followed by bracket glued after it (`x.T(y)`, two
-##       arguments), receiver spanning lines, and name in file semantic pass cannot compile.
+##   No fixer, check silent:
+##     - conversion followed by bracket glued after it (`x.T(y)`, two arguments);
+##     - receiver spanning lines;
+##     - name in file semantic pass cannot compile.
 ##   Cost: conversion inside `template` resolves nothing, since template body is not checked,
 ##       and stays to hand.
 
@@ -74,8 +81,8 @@ func isGlobal(name: string): bool =
 func namesImported(
   tokens: openArray[Token], partners: openArray[int], source: string
 ): HashSet[string] {.used.} =  # Used in `generations.nim`.
-  ## Collect names standing in `import`, `include`, `from` and `export` statements: modules
-  ##     file may qualify name with.
+  ## Collect names standing in `import`, `include`, `from` and `export` statements.
+  ##   They are modules file may qualify name with.
   for k in tokens.tokensPath(partners, source):
     if tokens[k].kind == KindToken.Word: result.incl tokens[k].spelling(source)
 
@@ -83,8 +90,8 @@ func namesImported(
 func receiver(
   tokens: openArray[Token], partners: openArray[int], dot: int, source: string
 ): int {.used.} =  # Used in `generations.nim`.
-  ## Read index of first token of receiver ending before `.` at `dot`: name with calls, indexes
-  ##     and fields glued after it, or bracket group; `-1` where none stands there.
+  ## Read index of first token of receiver ending before `.` at `dot`; `-1` where none stands there.
+  ##   Receiver is name with calls, indexes and fields glued after it, or bracket group.
   var j = dot - 1
   while j >= 0:
     let t = tokens[j]
@@ -139,8 +146,8 @@ func candidates(source: string): seq[Candidate] =
 
 
 func queryConversion*(path, source: string): Query =
-  ## Build what conversion check asks semantic pass of file: each candidate's type name, and
-  ##     receiver's last name where it ends on one.
+  ## Build what conversion check asks semantic pass of file.
+  ##   Ask each candidate's type name, and receiver's last name where it ends on one.
   result.path = path
   let
     tokens = source.tokens
@@ -155,8 +162,8 @@ func queryConversion*(path, source: string): Query =
 func isGroup(
   tokens: openArray[Token]; partners: openArray[int]; first, last: int; source: string
 ): bool {.used.} =  # Used in `generations.nim`.
-  ## Decide whether tokens `first` to `last` are one parenthesis holding one expression, no
-  ##     tuple: no comma, semicolon or `:` at its own depth.
+  ## Decide whether tokens `first` to `last` are one parenthesis holding one expression, no tuple.
+  ##   No comma, semicolon or `:` stands at its own depth.
   if tokens[first].spelling(source) != "(" or partners[first] != last or last <= first + 1:
     return false
   var k = first + 1
@@ -216,8 +223,8 @@ func conversions(source: string, answer: Answer): seq[Conversion] =
 
 
 func checkConversions*(path, source: string; answer: Answer): seq[Report] =
-  ## Report type conversion written `x.T`, as semantic pass settles it (STYLE.md §5); conversion
-  ##     of global waits for static pass (#443), so none reports yet.
+  ## Report type conversion written `x.T`, as semantic pass settles it (STYLE.md §5).
+  ##   Conversion of global waits for static pass (#443), so none reports yet.
   for conversion in conversions(source, answer):
     if conversion.is_global: continue
     let
@@ -238,9 +245,10 @@ func checkConversions*(path, source: string; answer: Answer): seq[Report] =
 func editsConversion*(
   path, source: string; answer: Answer; fenced: openArray[int]; held: openArray[Edit] = []
 ): (seq[Edit], seq[Report]) =
-  ## Read edits writing each conversion check reports, and one report per conversion. Fenced
-  ##     line (X.1), and line conversions would widen beside `held` edits of other fixers, keep
-  ##     every conversion on them for hand; so does conversion touching span held edit writes.
+  ## Read edits writing each conversion check reports, and one report per conversion.
+  ##   Fenced line (X.1) keeps every conversion on it for hand.
+  ##   So does line conversions would widen beside `held` edits of other fixers.
+  ##   Conversion touching span held edit writes stays for hand too.
   var found = conversions(source, answer).filterIt(it.line notin fenced)
   found = found.filterIt(not it.edits.anyIt((let e = it; held.anyIt(it.isTouching(e)))))
   let before = source.split('\n')

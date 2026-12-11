@@ -1,15 +1,18 @@
 ## Move body of entry block into `proc main`, so block holds no binding (Article V.10).
 ##   `fixBlockEntry` moves body of entry block into `proc main` above it, doc `TODO: Document.`
-##       (VI.1), and leaves block calling `main()`; body keeps lines and indent.
-##   `blockEntry` refuses block routine would read otherwise: guard beyond `isMainModule`, which
-##       would compile body where guard fails; `{.global.}`, `{.threadvar.}` or foreign pragma;
-##       statement or export marker module level holds alone, at any depth; `quit` with value at
-##       block's own indent, whose code `quit main()` would carry; and `main` named already.
+##       (VI.1).
+##     It leaves block calling `main()`; body keeps lines and indent.
+##   `blockEntry` refuses block routine would read otherwise:
+##     - guard beyond `isMainModule`, which would compile body where guard fails;
+##     - `{.global.}`, `{.threadvar.}` or foreign pragma;
+##     - statement or export marker module level holds alone, at any depth;
+##     - `quit` with value at block's own indent, whose code `quit main()` would carry;
+##     - `main` named already.
 ##
-##   Rejected: `proc main` inside block, which V.10 allows; STYLE.md §1 and every program of
-##       tree put it at module level, and block then holds one call.
-##   Cost: value bound in moved block lives on stack, not in static storage; large array
-##       there can overflow stack, which `nim check` never reads.
+##   Rejected: `proc main` inside block, which V.10 allows.
+##     STYLE.md §1 and every program of tree put it at module level, and block then holds one call.
+##   Cost: value bound in moved block lives on stack, not in static storage.
+##     Large array there can overflow stack, which `nim check` never reads.
 
 {.experimental: "strictFuncs".}
 
@@ -23,8 +26,9 @@ const  #  TODO: Document.
     ## List pragmas binding name at module level alone, or across foreign boundary
     ##     (`MARKS_FOREIGN`), never in routine.
   KEYWORDS_MODULE = ["converter", "export", "from", "import", "include", "method"]
-    ## List keywords opening statement module level holds alone, or bringing what routine may not
-    ##     hold, as `include` brings exported declarations.
+    ## List keywords opening statement module level holds alone.
+    ##   Also list keywords bringing what routine may not hold.
+    ##     `include` is one, as it brings exported declarations.
   ROUTINE_ENTRY* = "main"  ## Name routine entry block calls (V.10).
   HELP_ENTRY = "move the code that binds into `proc main`"
     ## Tell what reader does about binding of entry block, before why fix refuses it where it does.
@@ -43,9 +47,14 @@ type  #  TODO: Document.
 
 
 func blockEntry*(source: string): BlockEntry =
-  ## Read entry block of module, each binding it holds, and why fix cannot move its body into
-  ##     `proc main` (V.10): more than one block, guard beyond `isMainModule`, pragma or statement
-  ##     no routine holds, export marker, `quit` with value at block's own indent, or `main` taken.
+  ## Read entry block of module, each binding it holds, and why fix cannot move its body.
+  ##   Body cannot move into `proc main` (V.10) where any of these holds:
+  ##     - more than one block;
+  ##     - guard beyond `isMainModule`;
+  ##     - pragma or statement no routine holds;
+  ##     - export marker;
+  ##     - `quit` with value at block's own indent;
+  ##     - `main` taken.
   ##   Block binding nothing reads no refusal, since nothing moves.
   result.head = -1
   for d in source.declarations:
@@ -116,9 +125,9 @@ func blockEntry*(source: string): BlockEntry =
 
 
 func checkBlockEntry*(path, source: string): seq[Report] =
-  ## Report each binding entry block holds, its case unjudged (V.10); fix moves block that
-  ##     `blockEntry` refuses none, so finding after fix is block fix refuses, and its help says
-  ##     why (#1127).
+  ## Report each binding entry block holds, its case unjudged (V.10).
+  ##   Fix moves block that `blockEntry` refuses none (#1127).
+  ##     So finding after fix is block fix refuses, and its help says why.
   let
     entry = source.blockEntry
     help =
@@ -131,8 +140,9 @@ func checkBlockEntry*(path, source: string): seq[Report] =
 
 
 func fixBlockEntry*(path, source: string): Fix =
-  ## Move body of entry block into `proc main` above block, documented `TODO: Document.` (VI.1),
-  ##     and leave block calling `main()` (V.10). Block whose move `blockEntry` refuses stays.
+  ## Move body of entry block into `proc main` above block (V.10).
+  ##   Document `proc main` `TODO: Document.` (VI.1), and leave block calling `main()` (V.10).
+  ##   Block whose move `blockEntry` refuses stays.
   ##   Body keeps its lines and indent, since block and routine indent body alike.
   let entry = source.blockEntry
   result.source = source
