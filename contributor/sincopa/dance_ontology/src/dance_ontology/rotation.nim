@@ -329,8 +329,6 @@ func armsCapacity*(state: FrameState, twist: HalfTurns): HalfTurns =
   ##       nothing to run out of.
   ##   With no arm holding at all there is nothing to run out: two people who
   ##     are not touching can each face wherever they like.
-  if state.frame.countHolds == 0:
-    return UNBOUNDED_TURNS
   result = UNBOUNDED_TURNS
   for side in Side:
     if state.frame.hold[side].isSome:

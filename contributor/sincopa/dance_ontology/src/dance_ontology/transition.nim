@@ -92,13 +92,13 @@ func inverse*(helper: Helper): Helper =
 
 func classify*(a, b: Frame): Option[Helper] =
   ## Get move taking one frame to another, where single one does.
-  if a == b or not a.isValid or not b.isValid:
+  if not a.isValid or not b.isValid:
     return none(Helper)
   let
     is_moved_left = a.hold[Side.Left] != b.hold[Side.Left]
     is_moved_right = a.hold[Side.Right] != b.hold[Side.Right]
   if not is_moved_left and not is_moved_right:
-    # Same connections, so only arm order differs, which is `cut`: arm
+    # Same connections: same frame, or only arm order differs, which is `cut`: arm
     # underneath has to be released and re-taken over other one.
     return none(Helper)
   if is_moved_left != is_moved_right:
