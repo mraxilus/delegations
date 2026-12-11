@@ -54,7 +54,13 @@ func endOwn*(links: seq[Link], i: int, who: Body): int =
 
 
 func lyingOn*(
-  rig: Rig, band: Band, links: seq[Link], stance: array[Body, Stance], arms: Arms, i: int, who: Body
+  rig: Rig,
+  band: Band,
+  links: seq[Link],
+  stances: array[Body, Stance],
+  arms: Arms,
+  i: int,
+  who: Body,
 ): Option[Lying] =
   ## Find where `who`'s arm in connection `i` lies on `who`'s own body; none where
   ##   it is out in front, or carried over crown.
@@ -64,7 +70,7 @@ func lyingOn*(
     end_index = endOwn(links, i, who)
     hand = links[i].ends[end_index]
     pose = arms[i][end_index]
-    stance = stance[who]
+    stance = stances[who]
     axes = stance.toAxes
     join = toBody(axes, pose.join)
     elbow = toBody(axes, pose.elbow)
@@ -183,7 +189,7 @@ func crossings*(arms: Arms): seq[Crossing] =
       )
 
 
-func tightest*(rig: Rig, stance: array[Body, Stance], links: seq[Link], arms: Arms): Tight =
+func tightest*(rig: Rig, stances: array[Body, Stance], links: seq[Link], arms: Arms): Tight =
   ## Find which joint of which held arm is nearest its edge, and how near; none where no arm
   ##   is held.
   ##   Read off pose by `joints`, so it says same thing whichever model posed it.
@@ -203,7 +209,7 @@ func tightest*(rig: Rig, stance: array[Body, Stance], links: seq[Link], arms: Ar
     for k in 0..1:
       let
         hand = links[i].ends[k]
-        room = margins(rig, joints(stance[hand.body], hand.arm, arms[i][k]))
+        room = margins(rig, joints(stances[hand.body], hand.arm, arms[i][k]))
       for dof in Dof:
         if room[dof] < result.room:
           result = Tight(room: room[dof], at: some((dof: dof, whose: hand)))

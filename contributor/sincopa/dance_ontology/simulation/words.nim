@@ -57,10 +57,10 @@ const  #  Name each reading as dance names it, and each side one dancer turns to
     lut
 
 
-func facingName*(stance: array[Body, Stance]): Option[string] =
+func facingName*(stances: array[Body, Stance]): Option[string] =
   ## Name state two stand in to one another, as dance names it (`LUT_FACING_BY_QUARTERS`).
   ##   None between quarters, where body sees other at no one side.
-  let (lead, follow) = (quartersTo(stance, Body.One), quartersTo(stance, Body.Two))
+  let (lead, follow) = (quartersTo(stances, Body.One), quartersTo(stances, Body.Two))
   if lead.isSome and follow.isSome: some(LUT_FACING_BY_QUARTERS[lead.get][follow.get])
   else: none(string)
 

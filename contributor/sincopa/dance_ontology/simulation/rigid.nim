@@ -949,7 +949,7 @@ proc setTie(couple: var Couple, i: int) =
 
 proc build*(
   rig: Rig,
-  stance: array[Body, Stance],
+  stances: array[Body, Stance],
   band: Band,
   links: seq[Link],
   turning = Body.Two,
@@ -967,7 +967,7 @@ proc build*(
   withLock LOCK_WORLDS:
     result.world = engine.createWorld(addr world_definition)
   result.rig = rig
-  result.stance = stance
+  result.stance = stances
   # Rest is Face-to-face, or Face-to-back for hold built so, whatever stance couple
   # are built at: still card built already wound is wound from that rest and
   # asks what turning does, and built as its own rest it asked for nothing --
@@ -1829,15 +1829,15 @@ proc placeBodies*(
 
 proc standAt*(
   couple: var Couple,
-  stance: array[Body, Stance],
+  stances: array[Body, Stance],
   chests: array[Body, Stance],
   arms: array[Body, array[Arm, ArmPlacing]],
 ) =
-  ## Stand couple at one planned moment, nothing moving: hips at `stance`, chests and arms
+  ## Stand couple at one planned moment, nothing moving: hips at `stances`, chests and arms
   ##   where plan places them (`walk.replay`).
-  couple.stance = stance
+  couple.stance = stances
   for who in Body:
-    let axes = stance[who].toAxes
+    let axes = stances[who].toAxes
     engine.place(couple.who[who].trunk, asPlace(axes.origin), standing(axes))
   couple.placeBodies(chests, arms)
   let still = asEngine((0.0, 0.0, 0.0))
