@@ -1364,6 +1364,9 @@ proc holdSwing(couple: Couple) =
         out_edge = polar.θ - edgeWall(polar.φ)
       # Lean through ease is comfort, which plan already holds when couple are steered;
       # wall past end is range, and holds always.
+      #   Across is arcsin, ninety degrees at most, so human cap of 130 and its ease from 110
+      #   never bind (`rig.ACROSS_UPPER`).  Branches of across stay for rig whose cap is lower:
+      #   routine is correct for each rig it takes (Article IV.8).
       if lean_extend > Radians(0.0) and not couple.is_steered:
         back = back + cross(direction, (0.0, 1.0, 0.0)) * (SWING_LEAN * float(lean_extend))
       if lean_across > Radians(0.0) and not couple.is_steered:
@@ -2032,6 +2035,7 @@ proc stoppedBy*(
       hand = couple.links[i].ends[k]
       stance = couple.chestStance(hand.body)
       arm_joints = joints(stance, hand.arm, pose.arms[k])
+    # Across never passes human cap (`holdSwing` says why), and is read for each rig all same.
     if margin(couple.rig.range[Dof.Extend], arm_joints.extend) < -GIVE or
         margin(couple.rig.range[Dof.Across], arm_joints.across) < -GIVE or
         isPastEdge(stance, hand.arm, pose.arms[k]):
