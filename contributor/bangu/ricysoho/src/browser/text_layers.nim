@@ -1,6 +1,7 @@
 ## le samtci pe le papri poi skari lo valsi gi'e pixra lo linji pe lo tricu ne'i le selci'a
 ##   .i le stuzi be lo nu ciska cu du le se ciska poi skari to `D2` pe `#1055` toi
-##   .i ro nu cenba cu cenba le selci'a gi'e rinka lo nu le papri cu pixra le selci'a ca pa roi
+##   .i ro nu cenba cu cenba le selci'a gi'e rinka lo nu le papri cu pixra le selci'a ba lo nu
+##       denpa ze'a `PAUSE_DRAW`
 ##   .i pa gunka cu tcidu le selci'a ta'i `readTextMarked` gi'e gunma le tricu ta'i lo linji to
 ##       `layers.nim` toi
 ##   .i va'o lo nu le papri cu to'e curmi le gunka kei le papri cu tcidu ba lo nu le nu ciska cu
@@ -3429,7 +3430,11 @@ proc textPatched(low, high: int, inserted: cstring): bool =
   ##   .i ro stuzi poi zvati ba le nu cenba cu muvdu le stuzi pe vo'a
   ##   .i le lerfu cu zvati le stuzi poi le korbi cu zvati ke'a
   ##   .i dunda `false` va'o lo nu le nu cenba cu pencu pa linji fanmo
-  ##   .i ki'u bo pa nu ciska cu pilno pa stuzi po'o gi'e pixra no linji
+  ##   .i ki'u bo pa nu ciska cu basti le selci'a be pa stuzi po'o gi'e pixra no linji
+  ##   .i ku'i pa nu ciska cu tcidu ro stuzi gi'e ciska `data-s` pe ro stuzi poi zvati ba le
+  ##       nu cenba to `VII.2` toi
+  ##   .i se ki'u bo le temci be pa batke cu zenba ta'i le klani be lo stuzi pe le se ciska
+  ##   .i ji'a `hostsAll` .e `opens` cu zbasu pa liste ca ro batke
   for k in 0..<inserted.lengthUnits:
     if inserted.slice(k, k + 1) == "\n": return false
   let
@@ -4690,6 +4695,7 @@ proc current*(): Model = CURRENT
 
 proc loadedAll*() =
   ## pixra ro pagbu be le selci'a pe le papri
+  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
   ##   .i le pixra poi ca zvati cu stali lo nu pixra ro pagbu
   ##   .i ku'i pa cnino pixra cu pixra lo pagbu poi jibni le se viska po'o
   if DRAWING.isNil: return
@@ -4707,6 +4713,7 @@ proc answersTaken*(): int = ANSWERS
 proc rootsLabeled*(): (int, int) =
   ## le klani be ro tricu poi se ciska ku'o .e le klani be ro tricu pe le pixra
   ##   .i pa tricu cu se ciska ca lo nu pa pagbu be ri cu se pixra po'o to `labeled` toi
+  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
   if DRAWING.isNil: return (0, 0)
   for k in 0..<DRAWING.model.bars.len:
     if DRAWING.model.bars[k].parent >= 0: continue
