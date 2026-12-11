@@ -1765,9 +1765,9 @@ but to keep the bodies apart.
 Rejected: a stance chosen at rest, wherever the joints sit freest. The couple walk straight out of
 it. How far that stance turns the chain over the crown on the rig of this tree is unmeasured.
 
-Every distance from clear of each other (`CLEAR`) outward over a metre (`ROOM`) is swept whole, two
-centimetres apart (`SEEK`). The landscape is expected to be plateaus four centimetres wide, so a
-grid of half of one steps over none. That width is unmeasured on the rig of this tree.
+Every distance from clear of each other (`CLEAR`) outward over a metre (`SPREAD_STANDING`) is swept
+whole, two centimetres apart (`SEEK`). The landscape is expected to be plateaus four centimetres
+wide, so a grid of half of one steps over none. That width is unmeasured on the rig of this tree.
 
 A card that asks whether the couple carry a turn (`walk.isReaching`) is answered at the first
 distance that does. A turn that ends at a swan counts only where it stands that swan as its card
@@ -2171,7 +2171,7 @@ it.
 The plan is geometry alone. It uses the capsules, the ranges and the bands of the engine and the
 judge. It reads each bound of the judge by name. These are the sag and the room over a band (`SAG`,
 `OVER`) and the rise (`RAISE`). They are also the window of facing (`FACING`), and where the couple
-may stand (`CLEAR`, `ROOM`). So a change to the judge moves the plan with it.
+may stand (`CLEAR`, `SPREAD_STANDING`). So a change to the judge moves the plan with it.
 
 So the engine meets nothing that the plan did not keep clear. No point of an arm moves more than 60
 mm between two moments (`leap`), which is less than the thickness of an arm. `walk.replay` stands
