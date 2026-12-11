@@ -831,6 +831,19 @@ suite "Internal: Two dancers in rigid body engine":
         check alike > SAME_SIDE
 
 
+  test "walk keeps capsules of trunks and girdles only where it is asked":
+    ## Hold search off work for nobody (VII.3): only law of depth reads these capsules.
+    let
+      bare = walkedRaw(HUMAN, Band.Torso, RIGHT_TO_RIGHT, Body.Two, APART, STEP, STEP,
+                       is_away = false, head = Body.Two)
+      kept = walkedRaw(HUMAN, Band.Torso, RIGHT_TO_RIGHT, Body.Two, APART, STEP, STEP,
+                       is_away = false, head = Body.Two, should_keep_capsules = true)
+    for who in Body:
+      check bare.moments[0].trunks[who].len == 0
+      check kept.moments[0].trunks[who].len == trunkCapsules(HUMAN).len
+      check kept.moments[0].girdles[who][Arm.Left].radius > Metres(0.0)
+
+
   test "kept sweep of mirror twin is its other twin's, ways swapped":
     ## Hold that simulation answers hold whose lead's right comes first as its mirror twin reflected
     ##   (`walk.twinAnswering`): way that turns positive is twin's that turns negative, and
@@ -1150,9 +1163,11 @@ proc going(id: int) {.thread.} =
           question = SWEEPS[task.index]
           step = (if task.is_positive: STEP else: -STEP)
           walk = (if question.is_raw: walkedRaw(HUMAN, question.band, question.links, Body.Two,
-                                                task.apart, question.most, step, false, Body.Two)
+                                                task.apart, question.most, step, is_away = false,
+                                                head = Body.Two, should_keep_capsules = true)
                   else: walked(HUMAN, question.band, question.links, Body.Two, task.apart,
-                               question.most, step, false, Body.Two))
+                               question.most, step, is_away = false, head = Body.Two,
+                               should_keep_capsules = true))
         WENTS[i] = toWent(walk, question.links)
       else:
         let
@@ -1165,8 +1180,9 @@ proc going(id: int) {.thread.} =
             task.apart,
             question.most,
             question.step,
-            false,
-            Body.Two,
+            is_away = false,
+            head = Body.Two,
+            should_keep_capsules = true,
           )
         WENTS[i] = toWent(walk, question.links)
 

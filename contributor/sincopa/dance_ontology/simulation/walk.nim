@@ -66,8 +66,7 @@ type  #  Define moment, walk, sweep, carry and still, as walk answers each.
     trunks*: array[Body, seq[Capsule]]  ## List every trunk capsule where engine has it.
       ##   Kept for law alone (`tests/test_rigid.nim`, `deepestHeld`), and reflected for twin
       ##       (`reflected`).  Law cannot work it out again: engine is freed once walk returns.
-      ##     Cost: twelve capsules read off engine, with girdles, and two lists made each moment,
-      ##         beside `BEATS` steps of engine; time unmeasured.
+      ##   Kept only where walk asks for it (`should_keep_capsules`), so search keeps none.
     girdles*: array[Body, array[Arm, Capsule]]  ## Hold each shoulder's capsule.
       ##   Kept for same law, as `trunks` is: girdle swings on its springs, so no stance places it.
     hands*: seq[array[2, array[PartHand, Capsule]]]
@@ -400,8 +399,8 @@ iterator stands*(rig: Rig): Metres =
     apart = apart + SEEK
 
 
-proc toMoment(couple: Couple, at: Turns): tuple[moment: Moment, why: Stop,
-                                           which: Option[int], whose: Option[Hand]] =
+proc toMoment(couple: Couple, at: Turns, should_keep_capsules = false): tuple[
+    moment: Moment, why: Stop, which: Option[int], whose: Option[Hand]] =
   ## Read every connection at this moment, and say what gave, if anything: connection, or
   ##   free arm, which names no connection (`rigid.stoppedFree`), or joined hand under crown.
   ##   Over crown, once couple are not face to face, joined hands stay above heads in every
@@ -411,14 +410,16 @@ proc toMoment(couple: Couple, at: Turns): tuple[moment: Moment, why: Stop,
   ##     request 629, 2026-10-12, D2).  Still holds band coming back from eighth turn too
   ##     (`rigid.height`), and walk does not.
   ##     Stop names lowest hand (`Stop.Band`).
+  ##   Capsules of trunks and girdles are read only where law asks (`should_keep_capsules`).
   result.moment = Moment(at: at, stance: couple.chestStances, room: Inf)
-  for shape in couple.shapes:
-    if shape.mark == Mark.Trunk:
-      let ends = couple.ends(shape)
-      result.moment.trunks[shape.who].add (ends.a, ends.z, shape.radius)
-    elif shape.mark == Mark.Girdle:
-      let ends = couple.ends(shape)
-      result.moment.girdles[shape.who][shape.arm] = (ends.a, ends.z, shape.radius)
+  if should_keep_capsules:
+    for shape in couple.shapes:
+      if shape.mark == Mark.Trunk:
+        let ends = couple.ends(shape)
+        result.moment.trunks[shape.who].add (ends.a, ends.z, shape.radius)
+      elif shape.mark == Mark.Girdle:
+        let ends = couple.ends(shape)
+        result.moment.girdles[shape.who][shape.arm] = (ends.a, ends.z, shape.radius)
   result.why = Stop.None
   result.which = none(int)
   result.whose = none(Hand)
@@ -462,6 +463,7 @@ proc walkedRaw*(
   most, step: Turns;
   is_away: bool;
   head: Body;
+  should_keep_capsules = false;
 ): Walk =
   ## Turn one way from one standing distance until something gives, or until
   ##   `most` is reached.
@@ -469,13 +471,13 @@ proc walkedRaw*(
   couple.settle()
   result.apart = apart
   var at = 0'turns
-  let first = toMoment(couple, at)
+  let first = toMoment(couple, at, should_keep_capsules)
   result.found_rest = first.why == Stop.None
   result.moments.add first.moment
   while not isAtLeast(abs(at), abs(most)):
     couple.turn(who, step, BEATS)
     at += step
-    let now = toMoment(couple, at)
+    let now = toMoment(couple, at, should_keep_capsules)
     if now.why != Stop.None:
       result.is_stopped = true
       result.at = abs(at)
@@ -513,6 +515,7 @@ proc walked*(
   most, step: Turns;
   is_away: bool;
   head: Body;
+  should_keep_capsules = false;
 ): Walk =
   ## Turn one way from one standing distance until something gives, or until `most` is
   ##   reached (`walkedRaw`).
@@ -521,17 +524,22 @@ proc walked*(
   ##     sweep walks every distance to `MOST`, and reach asks each again to its own turn.
   let twin = twinAnswering(links, step, is_away)
   if twin.is_reflected:
-    return reflected(walked(rig, band, twin.links, who, apart, most, twin.turns, is_away, head),
-                     twin.order, rests(rig, apart, is_away), partners(rig))
+    let walk = walked(
+      rig, band, twin.links, who, apart, most, twin.turns, is_away, head, should_keep_capsules
+    )
+    return reflected(walk, twin.order, rests(rig, apart, is_away), partners(rig))
   if not IS_KEEPING:
-    return walkedRaw(rig, band, links, who, apart, most, step, is_away, head)
-  let key = key(rig, links, $band, $who, bits(apart), bits(step), $is_away, $head)
+    return walkedRaw(rig, band, links, who, apart, most, step, is_away, head, should_keep_capsules)
+  let key = key(
+    rig, links, $band, $who, bits(apart), bits(step), $is_away, $head, $should_keep_capsules
+  )
   var got: tuple[walk: Walk, most: Turns]
   if WALKS.answered(key, got):
     if got.walk.is_stopped or abs(got.most) >= abs(most): return cut(got.walk, most)
-    return walkedRaw(rig, band, links, who, apart, most, step, is_away, head)
+    return walkedRaw(rig, band, links, who, apart, most, step, is_away, head, should_keep_capsules)
   try:
-    result = walkedRaw(rig, band, links, who, apart, most, step, is_away, head)
+    result =
+      walkedRaw(rig, band, links, who, apart, most, step, is_away, head, should_keep_capsules)
   except CatchableError as error:
     WALKS.forget(key)
     raise error
