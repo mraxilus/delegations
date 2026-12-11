@@ -6,11 +6,12 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, random, sequtils, strutils, unittest]
-from std/unicode import runeLen
+from std/unicode import runeLen, runeSubStr
 
 import ../../src/browser/editor
 import ../../src/ricysoho/[grammar, layers, places, prose, selmaho]
 from ../../src/ricysoho/lists/cmavo import LIST_CMAVO
+from ../../src/ricysoho/lists/gismu import LIST_GISMU
 from ../../src/ricysoho/names import namePlace
 from ../../src/ricysoho/tanru import Reading, Refusal, readWord
 
@@ -59,6 +60,21 @@ const  # lo stodi pe le cipra pe le papri
   COUNT_ABSTRACTORS = 12
     ## lo klani be lo cmavo be `NU` ne'i `cmavo.txt` .e lo cmene poi le jatna cu cuxna ke'a
     ##     to `#1256` toi
+  HEADS_CLL_8_82 = ["prenu", "zvati", "kumfa", "zbasu", "masno"]
+    ## ro selbri pe lu le prenu poi zvati le kumfa poi ke'axire zbasu ke'a cu masno li'u
+    ##     to `CLL 8.82` toi
+  WORDS_SHORT = ["ba", "du", "ka", "me", "nu"]
+    ## lo cmavo poi ponse lo stuzi gi'e se cfari lo gismu mu'u zo nu .e zo nupre
+  SEED_LETTERS = 1303  ## lo tsiju be lo liste be lo selbri pe pa tricu
+  COUNT_LETTERS = 2000  ## lo klani be lo liste be lo selbri poi le cipra cu cipra ke'a
+  COUNT_CLASHES_LEAST = 500
+    ## jdice lo traji cmalu klani be lo liste poi vasru re selbri poi lo mintu lerfu cu cfari ke'a
+    ##   .i se ki'u bo le cipra cu cipra lo nu jmina lo lerfu to `IX.3` toi
+  COUNT_REPEATS_LEAST = 500
+    ## jdice lo traji cmalu klani be lo liste poi vasru re selbri poi pa valsi cu ralju ke'a
+  COUNT_PREFIXES_LEAST = 100
+    ## jdice lo traji cmalu klani be lo liste poi vasru pa selbri poi pa drata selbri cu cfari ke'a
+    ##   .i zo nu cu cfari zo nupre
 
 
 func readOrdinal(text: string): Option[int] =
@@ -531,3 +547,76 @@ suite "Internal: Editor":
     check mood(["I", "come"]) == Mood.Claim
     check mood([]) == Mood.Claim
     check [$Mood.Claim, $Mood.Question, $Mood.Command] == ["claim", "question", "command"]
+
+  test "Each frame of tree takes letters of its head word, more where frames share them, and " &
+      "prime where its word repeats":
+    check lettered(HEADS_CLL_8_82, []) == @["p", "zv", "k", "zb", "m"]  # `#1303D5 a`
+    check lettered(["klama", "klani", "kurji"], []) == @["klam", "klan", "ku"]  # `#1303D6 a`
+    check lettered(["nu", "nupre"], []) == @["nu", "nup"]  # `#1303D6 a`
+    check lettered(["cmaci", "prenu", "cmaci"], []) == @["c", "p", "c′"]  # `#1303D7 a`
+    check lettered(["cmaci", "cmaci", "cmaci"], []) == @["c", "c′", "c′′"]  # `#1303D7 a`
+    check lettered(["masno"], []) == @["m"]  # `#1303D8`
+    check lettered(["bloti"], ["barda"]) == @["b", "ba"]
+    check lettered(["cmaci", "cmaci"], ["cmaci"]) == @["c", "c′", "c′′"]
+    check lettered([], []).len == 0
+    # ro liste cu se cuxna fi lo gismu .e `WORDS_SHORT` ta'i lo cunso
+    #   .i so'a liste cu vasru re valsi poi ponse lo mintu pamoi lerfu ku'o .a pa valsi poi
+    #       lo drata cu cfari fi ke'a
+    var
+      gismu: seq[string]
+      rng = initRand(SEED_LETTERS)
+      (count_clashes, count_repeats, count_prefixes) = (0, 0, 0)
+    for entry in LIST_GISMU: gismu.add entry.word
+    for _ in 0 ..< COUNT_LETTERS:
+      let
+        word = gismu[rng.rand(gismu.high)]
+        start = word[0 ..< min(rng.rand(1..3), word.len)]
+      var frames, others: seq[string]
+      for count in [rng.rand(1..7), rng.rand(0..2)]:
+        var words: seq[string]
+        for _ in 0 ..< count:
+          let pick = rng.rand(9)
+          if pick < 4:
+            let shared = gismu.filterIt(it.startsWith(start))
+            words.add shared[rng.rand(shared.high)]
+          elif pick < 6 and frames.len + words.len > 0:
+            let earlier = frames & words
+            words.add earlier[rng.rand(earlier.high)]
+          elif pick == 6:
+            let short = WORDS_SHORT[rng.rand(WORDS_SHORT.high)]
+            words.add short
+            if rng.rand(1) == 0:
+              let longer = gismu.filterIt(it.startsWith(short))
+              words.add longer[rng.rand(longer.high)]
+          else: words.add gismu[rng.rand(gismu.high)]
+        if frames.len == 0: frames = words else: others = words
+      let
+        labels = lettered(frames, others)
+        bares = labels.mapIt(it.replace("′", ""))
+      checkpoint $frames & " " & $others & ": " & $labels
+      check labels.len == frames.len + others.len
+      check labels.deduplicate.len == labels.len
+      check labels[0 ..< frames.len] == lettered(frames, [])  # `#1303D8`
+      for k, frame in frames:
+        let bare = bares[k]
+        check bare.len > 0 and frame.startsWith(bare)  # `#1303D5 a`
+        check labels[k].count("′") == frames[0 ..< k].count(frame)  # `#1303D7 a`
+        if bare.runeLen > 1:
+          check frames.anyIt(it != frame and
+              it.startsWith(bare.runeSubStr(0, bare.runeLen - 1)))  # `#1303D6 a`
+        if frames.allIt(it == frame or it[0] != frame[0]):
+          check bare.runeLen == 1  # `#1303D8`
+      for k, other in others:
+        let bare = bares[frames.len + k]
+        check bare.len > 0 and other.startsWith(bare)
+        if bare.len < other.len:
+          check (frames & others).allIt(it == other or not it.startsWith(bare))
+      let heads = frames.deduplicate
+      if heads.mapIt(it[0]).deduplicate.len < heads.len: inc count_clashes
+      if heads.len < frames.len: inc count_repeats
+      if heads.anyIt((let short = it; heads.anyIt(it != short and it.startsWith(short)))):
+        inc count_prefixes
+    checkpoint $count_clashes & " " & $count_repeats & " " & $count_prefixes
+    check count_clashes >= COUNT_CLASHES_LEAST
+    check count_repeats >= COUNT_REPEATS_LEAST
+    check count_prefixes >= COUNT_PREFIXES_LEAST
