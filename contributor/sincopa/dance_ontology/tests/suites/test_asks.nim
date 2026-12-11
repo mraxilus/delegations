@@ -24,8 +24,6 @@ import ../../src/dance_ontology/measure
 
 
 const
-  ARRANGED = 1e-6  ## Bound degrees two arrangements may differ by: arithmetic alone.
-  STRAIN_SAME = 1e-9  ## Bound strain two figures of one pose may differ by, in one recording: none.
   NOSE = 0.12  ## Set metres nose sits ahead of head's axis, by ANSUR II head length 0.20 / 0.19 m.
   FACE_HALF = 0.07  ## Set metres from middle of face to cheek: half breadth across cheekbones,
                     ##   about 0.14 m by ANSUR II.
@@ -121,7 +119,7 @@ func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
   ##   above: what `pose.relative` reads off drawing, read off simulation's stance.
   ##   Simulation counts anticlockwise from its x and drawing clockwise from up page, which
   ##     is simulation's y.
-  func page(radians: float): float = 90.0 - radians * 180.0 / PI
+  func page(radians: float): float = 90.0 - radToDeg(radians)
 
   let
     (one, two) = (stance[Body.One], stance[Body.Two])
@@ -460,8 +458,8 @@ suite "Internal: What each card asks of simulation":
             )
             drawn = relative(quarterPose(manner, quarter))
           checkpoint ask.key & ": stood " & $stood & ", drawn " & $drawn
-          check apart(stood.axis, drawn.axis) < ARRANGED
-          check apart(stood.facing, drawn.facing) < ARRANGED
+          check isNought(apart(stood.axis, drawn.axis), 360.0)
+          check isNought(apart(stood.facing, drawn.facing), 360.0)
 
 
   test "two cards of one cell stand one arrangement, turned by one dancer":
@@ -523,8 +521,8 @@ suite "Internal: What each card asks of simulation":
         drawn = relative(quarterPose(manner, parseInt(parts[4])))
       inc moves
       checkpoint question.key & ": stood " & $stood & ", drawn " & $drawn
-      check apart(stood.axis, drawn.axis) < ARRANGED
-      check apart(stood.facing, drawn.facing) < ARRANGED
+      check isNought(apart(stood.axis, drawn.axis), 360.0)
+      check isNought(apart(stood.facing, drawn.facing), 360.0)
     check moves == SINGLES.len * 4 * QUARTERS_ROUND
 
 
@@ -538,7 +536,7 @@ suite "Internal: Each hold rests at named facing":
                                  (PAIRED, Facing.FaceToBack, Facing.FaceToFace)]:
       check facingRest(holds) == rest
       for wind in STEPS:
-        let is_whole = abs(float(wind) - round(float(wind))) < 1e-9
+        let is_whole = float(wind) =~ round(float(wind))
         check facingAt(holds, wind) == some(if is_whole: rest else: other)
 
 
@@ -757,7 +755,7 @@ suite "Internal: Simulation against Reference":
       for strain in still["tried"].getElems:
         if strain.kind != JNull: easiest = min(easiest, strain.getFloat)
       checkpoint &"`{key}` stood at strain `{stood}`; easiest pose tried held at `{easiest}`."
-      check abs(stood - easiest) < STRAIN_SAME
+      check stood == easiest  # Exact: one recording writes both.
       if stood > 0.0: check still["tried"].len == candidates
       inc checked
     check checked == stillAsks().len
@@ -1012,7 +1010,7 @@ suite "Internal: Simulation against Reference":
     for (card, at, who, arm) in quoted:
       var (in_range, found) = (0, 0)
       for hand in got_rig.hands:
-        if hand.card != card or abs(hand.at - at) > 1e-9: continue
+        if hand.card != card or not (hand.at =~ at): continue
         inc in_range
         if hand.who == who and hand.arm == arm: inc found
       checkpoint &"Quoted: `{card}`, {who} {arm} at {at:+.2f}: `{found}` of `{in_range}` " &
