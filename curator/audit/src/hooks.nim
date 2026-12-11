@@ -4576,7 +4576,7 @@ func isSignoffEarlier*(turn: Turn): bool =
   turn.signoffs_earlier.len > 0 or turn.signoffs_before.len > 0
 
 
-func findingsStop*(
+func findingsStop(
   turn: Turn; branch: string; kinds, subjects, terms: openArray[string]
 ): tuple[unclosed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
@@ -4603,8 +4603,8 @@ proc verdictStop*(
   is_reply: bool;
   unread_whole: openArray[Finding] = [],
 ): string =
-  ## Log findings of text of closing message of turn at path, then render why `stop` blocks turn;
-  ##   empty where it blocks not.
+  ## Keep findings of text of closing message of turn in log at path, then render why `stop` blocks
+  ##   turn; empty where it blocks not.
   ##   Reply to refusal logs its own findings, so next turn names it as last message, and blocks
   ##     nothing, so blocked turn cannot loop (`stop_hook_active`).
   ##   Empty path logs nothing, and failed write blocks no turn.
