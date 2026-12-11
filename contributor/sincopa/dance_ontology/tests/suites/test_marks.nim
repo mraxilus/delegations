@@ -6,7 +6,7 @@ import std/[json, math, options, os, strformat, strutils, tables, unittest]
 
 import ../../design/[checks, marks, parts, plain, rig_page]
 import ../../src/dance_ontology/draw/[body, geometry, pose, route, style, terms]
-from ../../design/rig as recording import KEPT_RIG
+from ../../design/rig as recording import PATH_RIG
 from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
 import ../../tools/title
 from ../../src/dance_ontology/measure import TOLERANCE_ABS
@@ -253,7 +253,7 @@ suite "Internal: Every page this project publishes":
     ##     third paragraph of viewer's header held seven sentences, one of them 26 words long,
     ##     and no law read viewer's prose.
     let written = HEAD_BODY &
-        cardsBody(pageWritten("reference.html"), foldRecording(parseFile(KEPT_RIG)))
+        cardsBody(pageWritten("reference.html"), foldRecording(parseFile(PATH_RIG)))
     # Bounds below say nothing of markup that holds no paragraph.
     check written.prose.len > 0
     for said in written.longSentences:

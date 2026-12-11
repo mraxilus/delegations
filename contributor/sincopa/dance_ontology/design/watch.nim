@@ -24,7 +24,7 @@ import ./twins
 const  #  List cards watched, where their fixture is kept, and how far each may move.
   WATCHED* = ["C01", "C02", "C03", "C04", "C05", "C06", "C07"]
     ## List cards watched: those Architect left standing (issue 611).
-  KEPT_WATCHED* = currentSourcePath().parentDir / "watched-fixtures.json"
+  PATH_WATCHED* = currentSourcePath().parentDir / "watched-fixtures.json"
     ## Name file where fixture is kept, beside recording it is written from.
   MOVE_WATCHED* = 0.001
     ## Bound metres capsule end of watched still may move and pass unreported (issue 611).

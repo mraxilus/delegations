@@ -7,7 +7,7 @@ import std/[algorithm, json, jsonutils, math, options, sequtils, sets, strformat
             unittest]
 
 import ../../design/[asks, modelled, parts, rig_page, twins, watch]
-from ../../design/rig as recording import KEPT_RIG, rigStamp
+from ../../design/rig as recording import PATH_RIG, stampRig
 from ../../design/rig {.all.} import LUT_WORD_BY_BAND, PLACE, SHOWN, toLinks
 import ../../simulation/[body, hold, limb, read, rig, vector, words]
 from ../../simulation/plan {.all.} import away, isMirrorSame, STRIDE
@@ -565,7 +565,7 @@ suite "Internal: Simulation against Reference":
   ##   (`design/twins`).
   let recorded = block:
     var stills = initTable[string, JsonNode]()
-    for still in stillsShown(parseFile(KEPT_RIG)): stills[still["key"].getStr] = still
+    for still in stillsShown(parseFile(PATH_RIG)): stills[still["key"].getStr] = still
     stills
   var ask_by_key = initTable[string, StillAsk]()
   for ask in stillAsks(): ask_by_key[ask.key] = ask
@@ -648,7 +648,7 @@ suite "Internal: Simulation against Reference":
     #    Red as swept before, measured 2026-11-19: cross-name chain crossed twice at +1.49;
     #      same-name chain crossed once at +1.49, and at +1.45 three times round lead's right
     #      pair, where D01 draws left straight.
-    let sweeps = parseFile(KEPT_RIG)["sweeps"]
+    let sweeps = parseFile(PATH_RIG)["sweeps"]
     var swans = 0
     for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:
       let
@@ -767,7 +767,7 @@ suite "Internal: Simulation against Reference":
     ##   its mirror twin unreflected (`walk.twinAnswering`), and page shows that still mirrored.
     ##   Where no card asks it, twin card keeps that answer itself and names itself.
     ##   Mirror is its own undoing, figure for figure, on every still that holds.
-    let kept = parseFile(KEPT_RIG)
+    let kept = parseFile(PATH_RIG)
     var marks, dofs: seq[string]
     for name in kept["marks"]: marks.add name.getStr
     for name in kept["dofs"]: dofs.add name.getStr
@@ -816,7 +816,7 @@ suite "Internal: Simulation against Reference":
     ##     stop, and name one.
     ##   Red with hand kept as plain value, measured 2026-10-24: 4 sweeps and 57 stills that
     ##     nothing stopped named lead's left hand.
-    let kept = parseFile(KEPT_RIG)
+    let kept = parseFile(PATH_RIG)
     var (named, unnamed) = (0, 0)
     for entry in kept["sweeps"].getElems & kept["stills"].getElems:
       if not entry.hasKey("why"): continue
@@ -915,7 +915,7 @@ suite "Internal: Simulation against Reference":
     ##   Red with no face in planner or engine, measured 2026-10-03: 313 of 652 recorded moments
     ##     held arm inside face, 47 mm at deepest, nearly all dancer's own forearm across own face
     ##     with hand over crown.
-    let kept = parseFile(KEPT_RIG)
+    let kept = parseFile(PATH_RIG)
     var
       moments = 0
       inside: seq[string]
@@ -966,7 +966,7 @@ suite "Internal: Simulation against Reference":
     ##   Red before its fix, read 2026-10-12 on recording of wall with slope at 270 alone: 64 of
     ##     rig's 212 moments.
     let
-      rig = parseFile(KEPT_RIG)
+      rig = parseFile(PATH_RIG)
       floor_crown = float(HUMAN.band[Band.Crown].lower - SAG)
       under_rig = roundedUnder(
         PLACE_RIG,
@@ -1045,7 +1045,7 @@ suite "Internal: Simulation against Reference":
     ##     Cost: same-name chain's floor, 1.6625, lies under that +1.78, so law does not read it
     ##       short (`TURNS_PLANNED`).
     let
-      by_rig = turnsHeldRig(parseFile(KEPT_RIG))
+      by_rig = turnsHeldRig(parseFile(PATH_RIG))
       ways_rig = SHOWN.len
     var short, unfloored: seq[string]
     for (card, held) in by_rig:
@@ -1081,7 +1081,7 @@ suite "Internal: Simulation against Reference":
     var
       gaps: seq[string]
       read = 0
-    for sweep in parseFile(KEPT_RIG)["sweeps"]:
+    for sweep in parseFile(PATH_RIG)["sweeps"]:
       if not sweep.hasKey("at"): continue
       let
         card = sweep["hold"].getStr & " · " & sweep["band"].getStr
@@ -1110,7 +1110,7 @@ suite "Internal: Simulation against Reference":
     var
       over: seq[string]
       (moments, worst) = (0, 0.0)
-    for sweep in parseFile(KEPT_RIG)["sweeps"]:
+    for sweep in parseFile(PATH_RIG)["sweeps"]:
       if not sweep.hasKey("at"): continue
       let card = sweep["hold"].getStr & " · " & sweep["band"].getStr
       for (at, leap) in leapsRig(sweep):
@@ -1134,7 +1134,7 @@ suite "Internal: Simulation against Reference":
     var
       crossed: seq[string]
       moments = 0
-    for sweep in parseFile(KEPT_RIG)["sweeps"]:
+    for sweep in parseFile(PATH_RIG)["sweeps"]:
       if not sweep.hasKey("at"): continue
       let card = sweep["hold"].getStr & " · " & sweep["band"].getStr
       for m in 0..<heldMoments(sweep):
@@ -1164,7 +1164,7 @@ suite "Internal: Simulation against Reference":
     var
       off: seq[string]
       (moments, sweeps) = (0, 0)
-    for sweep in parseFile(KEPT_RIG)["sweeps"]:
+    for sweep in parseFile(PATH_RIG)["sweeps"]:
       let named = sweep["band"].getStr
       if named == LUT_WORD_BY_BAND[Band.Crown] or not sweep.hasKey("at"): continue
       inc sweeps
@@ -1215,7 +1215,7 @@ suite "Internal: Simulation against Reference":
     #      shows it not modelled.
     #    Each refused card stays unmodelled, so change that models one fails here and lifts its
     #      refusal.
-    let answers = parseFile(KEPT_MODELLED)["answers"]
+    let answers = parseFile(PATH_MODELLED)["answers"]
     var unmodelled, modelled_refused: seq[string]
     for key, answer in answers.pairs:
       let is_refused = CARDS_REFUSED.anyIt(it.key == key)
@@ -1237,18 +1237,18 @@ suite "Internal: Each recording is of tree it is kept in":
   ##   recording kept with other stamp is of other physics, other questions or other verb.  Page
   ##   would show it as this tree's answer.
   test "answers the Reference's badges carry the stamp the tree gives":
-    check parseFile(KEPT_MODELLED)["stamp"].getStr == modelledStamp()
+    check parseFile(PATH_MODELLED)["stamp"].getStr == stampModelled()
 
 
   test "recording the rig viewer plays carries the stamp the tree gives":
-    check parseFile(KEPT_RIG)["stamp"].getStr == rigStamp()
+    check parseFile(PATH_RIG)["stamp"].getStr == stampRig()
 
 
   test "rig viewer folds in the recording without its stamp, each twin mirrored, nothing left out":
     ## Stamp changes with any change to physics, where page shows none.  Twin card is folded
     ##   in as still it names, mirrored (`design/twins`).
     let
-      kept = parseFile(KEPT_RIG)
+      kept = parseFile(PATH_RIG)
       page = foldRecording(kept)
       shown = stillsShown(kept)
     check not page.hasKey("stamp")
@@ -1271,8 +1271,8 @@ suite "Internal: Stills C cards show, as they stand":
     ##   (`design/twins`), so card that comes to show other still moves too.  Card whose still
     ##   holds no pose, or comes to hold one, is named as moved.
     let
-      kept = parseFile(KEPT_RIG)
-      fixture = parseFile(KEPT_WATCHED)
+      kept = parseFile(PATH_RIG)
+      fixture = parseFile(PATH_WATCHED)
       marks = kept["marks"].getElems
     var shown: Table[string, JsonNode]
     for still in stillsShown(kept): shown[still["key"].getStr] = still

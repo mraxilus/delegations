@@ -339,7 +339,7 @@ proc watched() =
   let recording = "design" / "rig.json"
   if not fileExists(recording):
     quit("No rig recording to read; run `rig` first: got `" & recording & "`.", 1)
-  writeFile(KEPT_WATCHED, toFixturesWatched(parseFile(recording)))
+  writeFile(PATH_WATCHED, toFixturesWatched(parseFile(recording)))
   echo "wrote design/watched-fixtures.json"
 
 

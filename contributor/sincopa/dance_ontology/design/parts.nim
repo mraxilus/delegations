@@ -113,7 +113,7 @@ func replaceFirst(text, pattern, by: string): string =
 
 const  #  Set scale of turn's cells, and clock of one edge.
   PIXELS = 1.0  ## Set pixels one unit takes in turn's moving cell.
-  STILL_PIXELS = 0.72  ## Set pixels one unit takes in still cell, where figures are smaller.
+  PIXELS_STILL = 0.72  ## Set pixels one unit takes in still cell, where figures are smaller.
   WALK_SECONDS = 5.4  ## Set clock one edge of state graph takes, out and back.
     ##   Walk of several edges takes multiple of it, so every animation
     ##     runs at one pace and length of loop says how far it goes rather
@@ -265,7 +265,7 @@ func singleTurnParts*(): Parts =
           ),
           "tiny",
           still_half,
-          STILL_PIXELS,
+          PIXELS_STILL,
         )
 
       # Walk every edge, in stages rule 18 asks for.
@@ -506,7 +506,7 @@ func chainFor*(holds: Holds): seq[Position] =
 
 
 const  #  Measure phase of hand-to-hand chain, and lay out its seven positions.
-  HAND_PHASE* = phaseChain(HAND_TO_HAND)
+  PHASE_HAND* = phaseChain(HAND_TO_HAND)
     ## Measure phase: hand to hand runs parallel with partners facing one another, so
     ##   its chain sits at nothing -- measured on every build, not assumed.
   CHAIN* = chainFor(HAND_TO_HAND)  ## List seven positions of hand-to-hand chain, in chain order.
@@ -514,7 +514,7 @@ const  #  Measure phase of hand-to-hand chain, and lay out its seven positions.
 
 func handPose*(wind = 0'turns): Pose =
   ## Get pose one position of `CHAIN` stands in.
-  posedAt(wind, HAND_PHASE)
+  posedAt(wind, PHASE_HAND)
 
 
 func pairAt*(holds: Holds; wind, phase: Turns): array[Arm, seq[Point]] =
@@ -649,7 +649,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       ),
       "tiny",
       still_half,
-      STILL_PIXELS,
+      PIXELS_STILL,
     )
 
   # Walk every edge of it, by every manner of turn.

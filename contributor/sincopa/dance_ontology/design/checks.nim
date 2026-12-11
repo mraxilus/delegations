@@ -363,7 +363,9 @@ proc checkRules*() =
       (none Level, none Modifier, false), (some Level.Low, none Modifier, false),
       (none Level, some Modifier.Wrap, false),
       (some Level.Low, some Modifier.Lock, true)]:
-    let put = handPoints(settled(rest(), HOLD, toLevels(level), toModifiers(modifier)))[Dancer.Lead][Arm.Left]
+    let
+      hands = handPoints(settled(rest(), HOLD, toLevels(level), toModifiers(modifier)))
+      put = hands[Dancer.Lead][Arm.Left]
     doAssert (put != handPoints(rest())[Dancer.Lead][Arm.Left]) == is_moving,
       &"A hand moved on half a say; got level `{level}`, modifier `{modifier}`."
   told.add "a hand moves only when a level *and* a modifier are named"
@@ -1222,7 +1224,7 @@ proc checkHandTurns*(built: Parts) =
 
   func pairHand(wind: Turns): array[Arm, seq[Point]] =
     ## Pair as this position draws it, both reaches at once.
-    pairAt(HAND_TO_HAND, wind, HAND_PHASE)
+    pairAt(HAND_TO_HAND, wind, PHASE_HAND)
 
   # Check rules 28 and 31.  `"add the half turns which should actually form an`
   # `X overhead ... as states in-between the outside 2"`, and `"hand to hand`
@@ -1415,7 +1417,7 @@ proc checkHandTurns*(built: Parts) =
     # it was drawn with straight bits, which is checked below.
     let
       put = settled(
-        posedAt(position.wind, HAND_PHASE),
+        posedAt(position.wind, PHASE_HAND),
         HAND_TO_HAND,
         ABOVE_BOTH,
         default(Modifiers),
@@ -1839,7 +1841,7 @@ proc checkHandTurns*(built: Parts) =
       &"{decimal(float(turns(reach)), 2)} of a turn -- the swans, which are the ends"
   told.add &"and the two patterns are one chain read half a turn apart: " &
       &"hand to hand runs parallel with the partners facing one another, " &
-      &"measured at a phase of {decimal(float(HAND_PHASE), 2)} of a turn, and its " &
+      &"measured at a phase of {decimal(float(PHASE_HAND), 2)} of a turn, and its " &
       &"{CHAIN.len} positions step by halves from there to a turn and a half " &
       &"each way, where one connection runs straight to within " &
       &"{decimal(flattest, 2)} and the other snakes {decimal(snakiest, 0)} round it"

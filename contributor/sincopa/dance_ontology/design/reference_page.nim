@@ -447,7 +447,7 @@ func pageBody(parts: Parts): string =
   <p class="lede">This hold joins the left of the lead to the left of the follow, and right to
   right. It walks the chain of section C, read half a turn along. So it runs parallel
   <b>{paired_rest}</b> rather than {hand_rest}, and its phase measures {dual_phase} where the phase
-  of the other chain measures {HAND_PHASE}. """ &
+  of the other chain measures {PHASE_HAND}. """ &
     &"""Its facing alternates the other way about: {paired_whole} at the
   whole turns, and {paired_half} at the halves.</p><div class="grid wide">"""
   for i, position in dual_chain:
@@ -568,7 +568,7 @@ func pageBody(parts: Parts): string =
   is read the same. This chain rests <b>{paired_rest}</b> rather than {hand_rest}, because
   there its two connections run parallel and cross nothing. {hand_rest}, the two connections
   cross, one over the other (rule 31). Its phase measures {dual_phase}, where the phase of the
-  cross-name chain measures {HAND_PHASE}.</p>
+  cross-name chain measures {PHASE_HAND}.</p>
   <div class="grid wide">"""
   var g_count = 0
   for manner in Manner:

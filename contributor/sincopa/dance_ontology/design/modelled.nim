@@ -40,7 +40,7 @@ import ./[asks, parts, stamps]
 
 
 const  #  Name file of answers, and band every card is asked over.
-  KEPT_MODELLED* = currentSourcePath().parentDir / "modelled.json"
+  PATH_MODELLED* = currentSourcePath().parentDir / "modelled.json"
     ## Name file where answers are kept, with their stamp.
   CROWN = Band.Crown
     ## Ask every card over crown band.
@@ -215,7 +215,7 @@ proc answered*(question: Question): bool =
     )
 
 
-proc modelledStamp*(): string = stampRecording(currentSourcePath(), questions().mapIt($it))
+proc stampModelled*(): string = stampRecording(currentSourcePath(), questions().mapIt($it))
   ## Stamp answers carry: physics, this verb, and every question.
 
 

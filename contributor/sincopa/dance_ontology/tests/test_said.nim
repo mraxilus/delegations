@@ -35,8 +35,8 @@ import ../src/dance_ontology
 
 
 const
-  KEPT_RIG = currentSourcePath().parentDir.parentDir / "design" / "rig.json"
-    ## Locate recording viewer plays (`design/rig.KEPT_RIG`), read where this file was compiled.
+  PATH_RIG = currentSourcePath().parentDir.parentDir / "design" / "rig.json"
+    ## Locate recording viewer plays (`design/rig.PATH_RIG`), read where this file was compiled.
   FLOOR_MOMENTS = 394
     ## Set floor of moments read: half of 788, every still's and sweep's, read 2026-10-12.  Reader
     ##   that loses its way, by wrong file or wrong keys, reads nearly none.
@@ -125,7 +125,7 @@ suite "Internal: The rig viewer says where couple stand":
     ##     said 0.96 m at every moment of `Chain, cross name · above`, where couple stand 0.37 to
     ##     1.18 m apart, and 0.42 m for `Chain, same name · above`, where they stand 0.36 to
     ##     1.00 m apart.
-    let kept = parsed(readText(cstring(KEPT_RIG)))
+    let kept = parsed(readText(cstring(PATH_RIG)))
     var
       wrong: seq[string]
       read = 0
@@ -171,7 +171,7 @@ suite "Internal: The rig viewer says how the simulation reached each still":
       let element = document.createElement("p")
       element.id = name
       document.body.appendChild(element)
-    let shown = stillsShown(parseJson($readText(cstring(KEPT_RIG))))
+    let shown = stillsShown(parseJson($readText(cstring(PATH_RIG))))
     ENTRIES_ALL = parsed(cstring($ %shown))
     var
       wrong: seq[string]

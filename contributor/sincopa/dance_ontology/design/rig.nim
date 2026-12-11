@@ -42,7 +42,7 @@ from ../src/dance_ontology/measure import `'turns`, `<`, Turns
 import ./[asks, stamps]
 
 
-const KEPT_RIG* = currentSourcePath().parentDir / "rig.json"
+const PATH_RIG* = currentSourcePath().parentDir / "rig.json"
   ## Name file where recording is kept, with its stamp.
   ##   `design/rig_page` copies it, since importing this module compiles engine into page's verb.
 
@@ -315,7 +315,7 @@ proc recordJob*(job: Job): tuple[note, text: string] =
     result.text = bodyOfSweep(recording)
 
 
-proc rigStamp*(): string =
+proc stampRig*(): string =
   ## Stamp recording carries: physics, this verb, and every job.
   ##   Sweep job names only its place in `SHOWN`, and `SHOWN` is in this verb's source.
   stampRecording(currentSourcePath(), jobs().mapIt($it))
