@@ -1059,50 +1059,47 @@ proc solve*(
       for k in 0..<SIZE:
         if bounds[k][0] == bounds[k][1]: continue  # Exact: held freedom, as `stepped` reads it.
         result[k] = (costs[k] - at) / STEP_GRADIENT
-    const memory = 8
+    const memory = 8  # Pairs kept: oldest is written over once ring is full.
     var
-      steps: seq[Plan]
-      changes: seq[Plan]
+      steps, changes: array[memory, Plan]  # Ring of pairs, `first` oldest, `count` kept.
+      curvatures: array[memory, float]  # Hold sᵀy of each pair, summed once as it is kept.
+      (first, count) = (0, 0)
       cost_x = cost(here, x)
       g = gradient(x, cost_x)
     for iteration in 0..<iterations:
-      # Two-loop recursion for search direction: `curvature_pair` is sᵀy of one stored pair,
-      # `projection_step` sᵀq, `projection_change` yᵀq and `square_change` yᵀy.
+      # Two-loop recursion for search direction, newest pair first: `projection_step` is sᵀq,
+      # `projection_change` yᵀq and `square_change` yᵀy.
       var
         q = g
-        alphas = newSeq[float](steps.len)
-      for m in countdown(steps.len - 1, 0):
-        var curvature_pair, projection_step = 0.0
-        for k in 0..<SIZE:
-          curvature_pair += steps[m][k] * changes[m][k]
-          projection_step += steps[m][k] * q[k]
-        alphas[m] = projection_step / curvature_pair
+        alphas: array[memory, float]
+      for i in countdown(count - 1, 0):
+        let m = (first + i) mod memory
+        var projection_step = 0.0
+        for k in 0..<SIZE: projection_step += steps[m][k] * q[k]
+        alphas[m] = projection_step / curvatures[m]
         for k in 0..<SIZE: q[k] -= alphas[m] * changes[m][k]
-      if steps.len > 0:
-        var curvature_pair, square_change = 0.0
-        for k in 0..<SIZE:
-          curvature_pair += steps[^1][k] * changes[^1][k]
-          square_change += changes[^1][k] * changes[^1][k]
-        for k in 0..<SIZE: q[k] *= curvature_pair / square_change
-      for m in 0..<steps.len:
-        var projection_change, curvature_pair = 0.0
-        for k in 0..<SIZE:
-          projection_change += changes[m][k] * q[k]
-          curvature_pair += steps[m][k] * changes[m][k]
-        let beta = projection_change / curvature_pair
+      if count > 0:
+        let newest = (first + count - 1) mod memory
+        var square_change = 0.0
+        for k in 0..<SIZE: square_change += changes[newest][k] * changes[newest][k]
+        for k in 0..<SIZE: q[k] *= curvatures[newest] / square_change
+      for i in 0..<count:
+        let m = (first + i) mod memory
+        var projection_change = 0.0
+        for k in 0..<SIZE: projection_change += changes[m][k] * q[k]
+        let beta = projection_change / curvatures[m]
         for k in 0..<SIZE: q[k] += steps[m][k] * (alphas[m] - beta)
       var slope = 0.0
       for k in 0..<SIZE: slope -= g[k] * q[k]
       if slope >= 0.0:
         # Not descent: forget history, fall back to steepest descent.
-        steps.setLen 0
-        changes.setLen 0
+        (first, count) = (0, 0)
         q = g
         slope = 0.0
         for k in 0..<SIZE: slope -= g[k] * g[k]
       # Backtracking line search.
       var
-        length = (if steps.len == 0: 0.1 / max(sqrt(-slope), 0.1) else: 1.0)
+        length = (if count == 0: 0.1 / max(sqrt(-slope), 0.1) else: 1.0)
         is_accepted = false
         y: Plan
         cost_y: float
@@ -1125,11 +1122,10 @@ proc solve*(
         change[k] = gradient_y[k] - g[k]
         curvature += step[k] * change[k]
       if curvature > CURVATURE_LEAST:
-        steps.add step
-        changes.add change
-        if steps.len > memory:
-          steps.delete 0
-          changes.delete 0
+        let slot = (first + count) mod memory
+        (steps[slot], changes[slot], curvatures[slot]) = (step, change, curvature)
+        if count < memory: inc count
+        else: first = (first + 1) mod memory
       let improvement = cost_x - cost_y
       x = y
       cost_x = cost_y
