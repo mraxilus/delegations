@@ -41,7 +41,6 @@ type  #  Define tagged thing, index, and outcome of reading index.
       line*: int  ## Hold line, counted from one, reader refused.
       problem*: string  ## Tell what is wrong, ending in offending text.
 
-
 const  #  Fix format line of index file, and characters that no name holds.
   HEADER_INDEX* = "rictadni index 1"
     ## Hold first line of every index file written, naming format and version.
@@ -107,7 +106,7 @@ func readIndex*(text: string): Loaded =
     return Loaded(is_loaded: false, line: 1, problem: "Header should read `" & HEADER_INDEX &
         "`; got `" & (if lines.len > 0: lines[0] else: "") & "`.")
   var index: Index
-  for n in 1 ..< lines.len:
+  for n in 1..<lines.len:
     let line = lines[n]
     if line.len == 0 and n == lines.high: break
     let fields = line.split('\t')

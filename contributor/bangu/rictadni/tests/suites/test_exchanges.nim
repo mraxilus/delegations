@@ -150,7 +150,6 @@ type  #  Define part of exchange file, and fixtures of servers and authorities.
     head: Head  ## Request server read; no line where handshake was refused or none connected.
     connect: seq[string]  ## Hold head proxy read where tunnel carried request; else none.
 
-
 const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   SAMPLES_STAMPS = 500  ## Count random requests each stamp law is checked over.
   SAMPLES_EXCHANGES = 300  ## Count random exchanges round trip is checked over.
@@ -507,8 +506,8 @@ func readFixedReference(bytes: string, at: int): uint32 =
 func frameReference(message: string): string =
   ## Build frame of message as exchange file holds it, built apart from `toBytes`: format line,
   ##   length, and checksum of `checksumReference`, then message.
-  LINE_FORMAT_EXCHANGE & toFixedReference(uint32(message.len)) &
-      toFixedReference(checksumReference(message)) & message
+  LINE_FORMAT_EXCHANGE & uint32(message.len).toFixedReference &
+      checksumReference(message).toFixedReference & message
 
 
 func toVarint(value: uint64): string =
@@ -523,13 +522,13 @@ func toVarint(value: uint64): string =
 
 func toFieldBytes(number: int, bytes: string): string =
   ## Render field of wire type 2, length: key, length, then bytes.
-  toVarint(uint64(number shl 3 or 2)) & toVarint(uint64(bytes.len)) & bytes
+  uint64(number shl 3 or 2).toVarint & uint64(bytes.len).toVarint & bytes
 
 
 func toFieldVarint(number: int, value: int64): string =
   ## Render field of wire type 0, varint: key, then value; negative one takes ten bytes, as
   ##   protobuf writes `int32`.
-  toVarint(uint64(number shl 3)) & toVarint(cast[uint64](value))
+  uint64(number shl 3).toVarint & toVarint(cast[uint64](value))
 
 
 func part(at: int): Part =
@@ -557,7 +556,7 @@ func problemLineFormat(bytes: string): string =
   ##   break included, as `toEcho` shows it.
   let close = bytes.find('\n')
   "Exchange should open with `rictadni exchange 2\\u{A}`; got `" &
-      bytes[0 .. (if close < 0: bytes.high else: close)].toEcho & "`."
+      bytes[0..(if close<0: bytes.high else: close)].toEcho & "`."
 
 
 func problemFrame(count: int): string =
@@ -850,7 +849,7 @@ func splitsPort(digits: string): seq[string] =
   ##   `C(n-1, 2)` of them for `n` digits.
   for first in 1..<digits.len:
     result.add digits[0..<first] & ":" & digits[first .. ^1]
-    for second in first+1..<digits.len:
+    for second in first + 1 ..< digits.len:
       result.add digits[0..<first] & ":" & digits[first..<second] & ":" & digits[second .. ^1]
 
 
@@ -1458,8 +1457,8 @@ suite "Internal: Exchange":
     let
       hop = example("page").toExchanges(Service.Claude)[0]
       line_old = "lojban_tagger exchange 2\n"
-      older = line_old & toFixedReference(uint32(MESSAGE_EXAMPLE.len)) &
-          toFixedReference(checksumReference(MESSAGE_EXAMPLE)) & MESSAGE_EXAMPLE
+      older = line_old & uint32(MESSAGE_EXAMPLE.len).toFixedReference &
+          checksumReference(MESSAGE_EXAMPLE).toFixedReference & MESSAGE_EXAMPLE
       recorded = older.readExchange
     check LINE_FORMAT_EXCHANGE == "rictadni exchange 2\n"  # new name written
     check hop.toBytes.startsWith("rictadni exchange 2\n")  # writer opens file with it
@@ -1467,28 +1466,28 @@ suite "Internal: Exchange":
     if recorded.is_read:
       check recorded.exchange == hop  # message past old line read whole
       check recorded.exchange.toBytes == frameReference(MESSAGE_EXAMPLE)  # written back as new
-    check older[0 ..< line_old.len + 4].readExchange.problem ==
+    check older[0..<line_old.len+4].readExchange.problem ==
         problemFrame(4)  # frame past old line counts from its end
     check (older & "x").readExchange.problem ==
         problemLength(uint32(MESSAGE_EXAMPLE.len), MESSAGE_EXAMPLE.len + 1)  # byte appended
-    let changed = older[0 ..< line_old.len + 4] & toFixedReference(0) &
-        older[line_old.len + 8 .. ^1]
+    let changed = older[0..<line_old.len+4] & toFixedReference(0) &
+        older[line_old.len+8 .. ^1]
     check changed.readExchange.problem == problemChecksum(0,
         checksumReference(MESSAGE_EXAMPLE))  # checksum read past old line
 
     # Review finding F7 of #982: frame past old line held at three points alone; each cut, and
     #   each byte changed, is held now, as for file of new line.
     let at_old = line_old.len  # Byte length of message opens at, past old line.
-    for count in 0 ..< older.len:
+    for count in 0..<older.len:
       let
         named = $count & ": "
         expected =
-          if count < at_old: problemLineFormat(older[0 ..< count])
+          if count < at_old: problemLineFormat(older[0..<count])
           elif count < at_old + 8: problemFrame(count - at_old)
           else: problemLength(older.readFixedReference(at_old), count - at_old - 8)
-      check named & older[0 ..< count].readExchange.problem ==
+      check named & older[0..<count].readExchange.problem ==
           named & expected  # domain: every cut of file of old line, in part it ends in
-    for at in 0 ..< older.len:
+    for at in 0..<older.len:
       let
         named = $at & ": "
         changed = older.flipBit(8 * at)
@@ -1497,7 +1496,7 @@ suite "Internal: Exchange":
           elif at < at_old + 4: problemLength(changed.readFixedReference(at_old),
               older.len - at_old - 8)
           else: problemChecksum(changed.readFixedReference(at_old + 4),
-              checksumReference(changed[at_old + 8 .. ^1]))
+              checksumReference(changed[at_old+8 .. ^1]))
       check named & changed.readExchange.problem ==
           named & expected  # domain: lowest bit of each byte changed, in part holding it
 
@@ -1633,7 +1632,7 @@ suite "Internal: Exchange":
         request: "GET https://docs.example.org/report?token=SECRET-7f3a91c2",
         reply: reply,
       ).toBytes
-      lengthened = found[0..<AT_LENGTH] & toFixedReference(uint32(found.len - AT_MESSAGE + 1)) &
+      lengthened = found[0..<AT_LENGTH] & uint32(found.len - AT_MESSAGE + 1).toFixedReference &
           found[AT_CHECKSUM .. ^1]
     check lengthened.readExchange.problem == problemLength(uint32(found.len - AT_MESSAGE + 1),
         found.len - AT_MESSAGE)  # case as found: counts alone, never byte of request

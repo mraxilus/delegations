@@ -24,7 +24,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[asyncdispatch, asynchttpserver, os, osproc, strutils, tables, times]
-from std/posix import EINTR, Pid, SIGKILL, errno, kill, waitpid
+from std/posix import EINTR, errno, kill, Pid, SIGKILL, waitpid
 
 
 type  #  Define what page posted during one run.
@@ -33,7 +33,6 @@ type  #  Define what page posted during one run.
     posted*: Table[string, string]  ## Hold body page posted, by path.
     code*: int  ## Exit code page posted with its end; -1 where none came.
     is_done*: bool  ## Tell whether page posted its end.
-
 
 const  #  Fix bounds, address, flags of Chromium and media types of drive.
   TIMEOUT_PAGE = initDuration(seconds = 300)
@@ -52,10 +51,10 @@ const  #  Fix bounds, address, flags of Chromium and media types of drive.
   }.toTable
     ## Hold media type of each file served beside page.
 
-
 when defined(linux):
-  let OPTION_SUBREAPER {.importc: "PR_SET_CHILD_SUBREAPER", header: "<sys/prctl.h>".}: cint
+  let OPTION_SUBREAPER {.header: "<sys/prctl.h>", importc: "PR_SET_CHILD_SUBREAPER".}: cint
     ## Hold option of `prctl` that makes this process subreaper.
+
   proc prctl(option: cint, value: culong): cint {.importc, header: "<sys/prctl.h>".}
     ## Set option of this process.
 
@@ -64,7 +63,7 @@ when defined(linux):
 #[ Server ]#
 
 proc answerRequest(
-  run: ref RunPage, request: Request, page, root: string, headers: seq[(string, string)]
+  run: ref RunPage; request: Request; page, root: string; headers: seq[(string, string)]
 ) {.async.} =
   ## Answer one request: keep what page posts, serve page at `/`, serve file of root elsewhere.
   let path = request.url.path
@@ -97,7 +96,7 @@ proc answerRequest(
 
 
 proc serve(
-  server: AsyncHttpServer, run: ref RunPage, page, root: string, headers: seq[(string, string)]
+  server: AsyncHttpServer; run: ref RunPage; page, root: string; headers: seq[(string, string)]
 ) {.async.} =
   ## Answer requests until page posts its end, or server closes.
   while not run.is_done:
@@ -120,9 +119,7 @@ proc endGroup(process: Process) =
   process.close()
 
 
-proc runPage*(
-  chromium, page, root: string, headers: openArray[(string, string)] = []
-): RunPage =
+proc runPage*(chromium, page, root: string; headers: openArray[(string, string)] = []): RunPage =
   ## Serve page, run Chromium on it until it posts its end, and give what it posted.
   ##   Root holds files page may fetch, and profile of Chromium for this run alone.
   let

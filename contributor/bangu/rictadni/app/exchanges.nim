@@ -230,7 +230,6 @@ type  #  Define credential, exchange file, and outcome of each send and read.
         ## Hold part that fails, ending in value refused, made printable; text echoed from file
         ##   shows each URL it names by scheme, host, port and path alone, wherever it stands.
 
-
 const  #  Fix format of exchange file, its checksum, and rules of each request and reply.
   LINE_FORMAT_EXCHANGE = "rictadni exchange 2\n"
     ## Hold format line of exchange file written: format and version, then line break.
@@ -270,7 +269,6 @@ const  #  Fix format of exchange file, its checksum, and rules of each request a
   RULE_PORT* = "name port of one to five digits from 1 to 65535, or none"
     ## Hold rule each problem of port states, as `isPort` holds it: of proxy here, and of URL
     ##   argument and endpoint `app/suggester.nim` refuses where `isPortFaulty` holds.
-
 
 func `$`*(credential: Credential): string {.error:
     "Credential renders nowhere; `send` alone writes it, into `authorization` of request.".}
@@ -647,7 +645,7 @@ func readExchange*(bytes: string): Recorded =
   if at_length == 0:
     let close = bytes.find('\n')
     return refuse("Exchange should open with `" & LINE_FORMAT_EXCHANGE.toEcho & "`; got `" &
-        bytes[0 .. (if close < 0: bytes.high else: close)].toEcho & "`.")
+        bytes[0..(if close<0: bytes.high else: close)].toEcho & "`.")
   let
     at_checksum = at_length + AT_CHECKSUM - AT_LENGTH
     at_message = at_length + AT_MESSAGE - AT_LENGTH
@@ -684,14 +682,17 @@ func readExchange*(bytes: string): Recorded =
 when defined(ssl):
   proc SSL_CTX_get0_param(context: SslCtx): pointer {.cdecl, importc, dynlib: DLLSSLName.}
     ## Read verification parameters of context, which each connection it opens copies.
+
   proc X509_VERIFY_PARAM_set1_host(
     parameters: pointer, name: cstring, length: csize_t
   ): cint {.cdecl, importc, dynlib: DLLUtilName.}
     ## Set name peer certificate should hold, clearing names set before; nil clears alone; 1 done.
+
   proc X509_VERIFY_PARAM_set1_ip(
     parameters: pointer, address: cstring, length: csize_t
   ): cint {.cdecl, importc, dynlib: DLLUtilName.}
     ## Set address peer certificate should hold, as raw bytes; nil clears it; 1 done.
+
   proc X509_VERIFY_PARAM_set1_ip_asc(
     parameters: pointer, address: cstring
   ): cint {.cdecl, importc, dynlib: DLLUtilName.}

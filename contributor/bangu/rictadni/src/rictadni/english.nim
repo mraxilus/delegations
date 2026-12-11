@@ -51,7 +51,6 @@ type  #  Define origin of English, and each meaning it leads to.
     origin*: Origin  ## Hold field English came from.
     entry*: int  ## Hold index into `LIST_GISMU` for keyword or hint, into `LIST_LUJVO` for gloss.
 
-
 const WORDS_FUNCTION* = [
   "an", "and", "as", "at", "be", "by", "for", "from", "in", "into", "is", "it", "of", "on",
   "or", "so", "someone", "something", "the", "to", "with",
@@ -76,7 +75,7 @@ func english*(w: Word): lent EntryGismuEnglish {.inline.} = LIST_GISMU[w.index]
 
 func toTokens*(english: string): seq[string] =
   ## Split English into lowercase tokens of letters; one-letter tokens and function words dropped.
-  for token in english.toLowerAscii.split(AllChars - {'a' .. 'z'}):
+  for token in english.toLowerAscii.split(AllChars - {'a'..'z'}):
     if token.len >= 2 and WORDS_FUNCTION.binarySearch(token) < 0: result.add token
 
 
@@ -114,7 +113,6 @@ func constructMeanings(): seq[Meaning] {.compileTime.} =
     let words = entry.wordsLujvo
     if words.len > 0: result.add Meaning(words: words, origin: Origin.Gloss, entry: i)
 
-
 const MEANINGS* = constructMeanings()  ## Hold every meaning English leads to.
 
 
@@ -123,7 +121,6 @@ func constructEnglish(): seq[(string, int)] {.compileTime.} =
   for i, meaning in MEANINGS:
     for token in meaning.textEnglish.toTokens.deduplicate: result.add (token, i)
   result.sort(proc (a, b: (string, int)): int = cmp(a, b))
-
 
 const ENGLISH = constructEnglish()  ## Hold every English token, sorted, with meaning index.
 

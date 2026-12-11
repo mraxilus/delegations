@@ -190,7 +190,6 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
     name: string  ## Hold name value was read under, which problem names.
     value: string  ## Hold value read; empty where neither name holds one.
 
-
 const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   USAGE = "Usage: suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-\n" &
       "       suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]\n"
@@ -273,7 +272,7 @@ func readCommand(arguments: openArray[string]): Commanded =
     if command.port_served.isNone and (flag == FLAG_SERVE or flag.startsWith(FLAG_SERVE & ":")):
       let port =
         if flag == FLAG_SERVE: PORT_SERVED_DEFAULT
-        else: (try: flag[FLAG_SERVE.len + 1 .. ^1].parseInt except ValueError: -1)
+        else: (try: flag[FLAG_SERVE.len+1 .. ^1].parseInt except ValueError: -1)
       if port < 1 or port > 65_535:
         return Commanded(is_read: false, problem: "Port of `--serve` should be in 1..65535; got `" &
             flag.toPrintable(RUNES_SHOWN) & "`.")
@@ -491,7 +490,7 @@ proc exchange(
     ## Build outcome refusing exchange; caller made each outside part of detail printable.
     Exchanged(is_replied: false, failure: Failure.Replay, detail: detail)
 
-  func toLine(error: ref Exception): string =
+  proc toLine(error: ref Exception): string =
     ## Render first line of error, made printable and cut, as outside text.
     error.msg.splitLines[0].toPrintable(RUNES_SHOWN)
 
@@ -500,6 +499,7 @@ proc exchange(
     ##   resolves directory `isShared` stats; `joinPath` drops `<link>/..` lexically.
     if directory.endsWith('/'): directory & name else: directory & "/" & name
 
+  # Name exchange file of request, path shown of it, cut and made printable, and bound of its bytes.
   let
     name = request.stamp & ".exchange"
     path = command.directory.joinVerbatim(name)
@@ -615,14 +615,14 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
       if exchanged.reply.status in STATUSES_REDIRECT:
         let location = exchanged.reply.location.dropSecrets
         return Fetched(notes: notes, is_read: false, failure: Failure.Page,
-            detail: ("redirect to " & location).toPrintable(RUNES_SHOWN))
+            detail: toPrintable("redirect to " & location, RUNES_SHOWN))
       let paged = current.readPage(exchanged.reply)
       if not paged.is_read:
         return Fetched(notes: notes, is_read: false, failure: Failure.Page, detail: paged.detail)
       return Fetched(notes: notes, is_read: true, passage: paged.passage)
     if target.get in seen:
       return Fetched(notes: notes, is_read: false, failure: Failure.Page,
-          detail: ("redirect loop at " & target.get.dropSecrets).toPrintable(RUNES_SHOWN))
+          detail: toPrintable("redirect loop at " & target.get.dropSecrets, RUNES_SHOWN))
     seen.add target.get
     current = target.get
   Fetched(notes: notes, is_read: false, failure: Failure.Page,
@@ -632,13 +632,17 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
 
 #[ Tag page ]#
 
-func toPageServed(page, text, output, report: string, code: int): string =
+func toPageServed(page, text, output, report: string; code: int): string =
   ## Fill page with text posted, in its box, and run of child, in hidden elements its script
   ##   shows: report in `served` with exit as `data-code`, and gismu printed in `served-output`.
-  page.replace(MARK_TEXT, MARK_TEXT.replace("></textarea>", ">" & text.escapeMarkup &
-      "</textarea>")).replace(MARK_MAIN, "<pre id=\"served\" hidden data-code=\"" & $code &
-      "\">" & report.escapeMarkup & "</pre><pre id=\"served-output\" hidden>" &
-      output.escapeMarkup & "</pre>" & MARK_MAIN)
+  page.replace(
+    MARK_TEXT,
+    MARK_TEXT.replace("></textarea>", ">" & text.escapeMarkup & "</textarea>")
+  ).replace(
+    MARK_MAIN,
+    "<pre id=\"served\" hidden data-code=\"" & $code & "\">" & report.escapeMarkup &
+    "</pre><pre id=\"served-output\" hidden>" & output.escapeMarkup & "</pre>" & MARK_MAIN
+  )
 
 
 proc runChild(command: Command, text: string): tuple[output, report: string, code: int] =
@@ -667,8 +671,10 @@ proc answerPage(request: Request, page: string, port: int, command: Command) {.a
     hosts = ["127.0.0.1:" & $port, "localhost:" & $port]
     host = request.headers.getOrDefault("host")
     origin = request.headers.getOrDefault("origin")
-    headers = newHttpHeaders({"Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY"})
+    headers = newHttpHeaders(
+      {"Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY"}
+    )
       # Page of other site may not frame this one, so no click on it posts text unseen.
   if $host notin hosts:
     await request.respond(Http403, "Host should be `127.0.0.1:" & $port & "`.\n")
@@ -689,12 +695,12 @@ proc answerPage(request: Request, page: string, port: int, command: Command) {.a
   for (key, value) in request.body.decodeQuery:
     if key == "text": text = value
   let ran = command.runChild(text)
-  await request.respond(Http200, page.toPageServed(text, ran.output, ran.report, ran.code),
-      headers)
+  await request.respond(Http200, page.toPageServed(text, ran.output, ran.report, ran.code), headers)
 
 
-proc toProblemServed(command: Command, configured: Configured,
-    found: Option[Credentialed]): string =
+proc toProblemServed(
+  command: Command, configured: Configured, found: Option[Credentialed]
+): string =
   ## Name what stops each post from running, before server listens: settings, credential where
   ##   mode is not replay, or directory of replay; empty where none.
   if not configured.is_valid: return configured.problem
@@ -742,8 +748,10 @@ proc serve(command: Command): int =
         error.msg.splitLines[0].toPrintable(RUNES_SHOWN) & "`."
     return 2
   stderr.writeLine "Serving tag page at http://127.0.0.1:" & $port & "/ until stopped."
+
   proc answer(request: Request) {.async.} = await request.answerPage(page, port, command)
     ## Answer one request of page, as `answerPage` does.
+
   while true: waitFor server.acceptRequest(answer)
 
 
@@ -834,9 +842,11 @@ proc main(): int =
     answer =
       if exchanged.is_replied: settings.service.readReply(exchanged.reply)
       else:
-        Answer(verdicts: @[
-          Verdict(is_kept: false, failure: exchanged.failure, detail: exchanged.detail),
-        ])
+        Answer(
+          verdicts: @[
+            Verdict(is_kept: false, failure: exchanged.failure, detail: exchanged.detail),
+          ]
+        )
     kept = answer.verdicts.gismu
   if exchanged.is_replied and exchanged.note.len > 0: notes.add exchanged.note
   for note in notes: stderr.writeLine note

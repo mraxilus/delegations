@@ -33,23 +33,26 @@ let  #  Name globals of browser page reaches.
   WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
 
-
 proc settled(promise: JsObject): Future[JsObject] {.importjs:
     "#.then((v) => ({ok: true, value: v}), (e) => ({ok: false, error: e}))".}
   ## Settle promise into object that never rejects.
+
 proc clipped(text: cstring): JsObject {.importjs:
     "(navigator.clipboard ? navigator.clipboard.writeText(#) : Promise.reject(null))".}
   ## Write text to clipboard; promise rejected where clipboard is absent.
+
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
   ## Apply function of runtime to prompt and options.
+
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
+
 proc isTruthy(value: JsObject): bool {.importjs: "(!!#)".}
   ## Test value is neither absent nor false.
+
 proc toText(value: JsObject): string = (if value.isTruthy: $value.to(cstring) else: "")
   ## Read string of browser, empty where absent.
-
 
 proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
   ## Find element of page by id.
@@ -108,7 +111,7 @@ proc suggest(event: JsObject) {.async.} =
   options.model = cstring(MODEL_PAGE)
   options.modelTier = cstring(TIER_PAGE)
   options.effort = cstring($EFFORT_PAGE)
-  let answered = await used.value.called(cstring(toPromptAlone(toPassage(text))), options).settled
+  let answered = await used.value.called(cstring(text.toPassage.toPromptAlone), options).settled
   byId("suggest").disabled = false
   if answered.ok.to(bool):
     show(toShownAnswer(text, answered.value.text.toText, answered.value.modelApplied.toText))

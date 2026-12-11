@@ -100,7 +100,6 @@ type  #  Define run of `suggester`, its binary, random sample, and sink that hea
     reply: Reply  ## Reply exchange holds.
     label: string  ## Hold label exchange holds, of `LABELS`.
 
-
 const  #  Fix build, environment, sample counts and fixtures of suite.
   PREFIX_DIRECTORY = "rictadni_suite_suggester_"  ## Hold opening of temporary directory name.
   NIM = getCurrentCompilerExe()  ## Hold compiler building suite, which builds `suggester` too.
@@ -970,9 +969,16 @@ suite "Internal: Suggester":
       address = urlLoopback(port, "/")
     writeExchanges(directory_case, exchanges)
     writeFile(path_page, page)
-    let child = startProcess(binary.path, args = ["--replay:" & directory_case,
-        "--serve:" & $port], env = newStringTable({KEY_SERVICE: $Service.Claude,
-        KEY_PAGE: path_page}), options = {})
+    let child = startProcess(
+      binary.path,
+      args = ["--replay:" & directory_case,
+          "--serve:" & $port],
+      env = newStringTable(
+        {KEY_SERVICE: $Service.Claude,
+        KEY_PAGE: path_page}
+      ),
+      options = {}
+    )
 
     # Wait until server answers or child exits; each wait ends on event, never on span of time.
     var is_up = false
@@ -985,13 +991,22 @@ suite "Internal: Suggester":
       except OSError: poll(MS_POLL)
     check is_up  # server listens before any request
 
+    # Post text, as page of browser posts it, and read page served back.
     let
       client = newHttpClient()
-      shown = page.replace(MARK_TEXT, MARK_TEXT.replace("></textarea>", ">" &
-          example.argument.escapedSuite & "</textarea>"))
-      served = client.request(address, HttpPost, body = encodeQuery({"text": example.argument}),
-          headers = newHttpHeaders({"Content-Type": "application/x-www-form-urlencoded",
-          "Origin": "http://127.0.0.1:" & $port}))
+      shown = page.replace(
+        MARK_TEXT,
+        MARK_TEXT.replace("></textarea>", ">" & example.argument.escapedSuite & "</textarea>")
+      )
+      served = client.request(
+        address,
+        HttpPost,
+        body = encodeQuery({"text": example.argument}),
+        headers = newHttpHeaders(
+          {"Content-Type": "application/x-www-form-urlencoded",
+          "Origin": "http://127.0.0.1:" & $port}
+        )
+      )
     check served.code == Http200
     check served.body == shown.replace(MARK_MAIN, "<pre id=\"served\" hidden data-code=\"0\">" &
         expected.report.escapedSuite & "</pre><pre id=\"served-output\" hidden>" &

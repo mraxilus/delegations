@@ -62,7 +62,6 @@ type  #  Define parts and nodes of random markup tree, and states of comment tok
     End  ## Mark comment end state, 13.2.5.51.
     EndBang  ## Mark comment end bang state, 13.2.5.52.
 
-
 const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   SAMPLES_GISMU = 500  ## Count random lists of distinct gismu order law reads, seeded.
   SAMPLES_HYPHENED = 200
@@ -229,7 +228,7 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   #  Hold every CCV and CVV rafsi of list: short rafsi 4.11 lets end lujvo, steps 1 and 2.
   RAFSI_FINAL = block:
     var rafsi: seq[string]
-    for i in 0 ..< LIST_GISMU.len:
+    for i in 0..<LIST_GISMU.len:
       for one in Word(i).entry.rafsi:
         if one.form.get in {Form.Ccv, Form.Cvv}: rafsi.add one
     rafsi
@@ -576,7 +575,7 @@ func isHeld(answer: Answer): bool =
   true
 
 
-func keywordsSchema(node: JsonNode): seq[(string, JsonNode)] =
+proc keywordsSchema(node: JsonNode): seq[(string, JsonNode)] =
   ## List each keyword of each schema node holds, at any depth, with its value: keys of object
   ##   under `properties` name properties, so walk takes their schemas, never them as keywords.
   if node.kind != JObject: return
@@ -589,7 +588,7 @@ func keywordsSchema(node: JsonNode): seq[(string, JsonNode)] =
     else: discard
 
 
-func objectsSchema(node: JsonNode): seq[JsonNode] =
+proc objectsSchema(node: JsonNode): seq[JsonNode] =
   ## List each schema of type object node holds, at any depth, itself included.
   if node.kind != JObject: return
   if node{"type"}.getStr == "object": result.add node
@@ -598,12 +597,12 @@ func objectsSchema(node: JsonNode): seq[JsonNode] =
   if node{"items"} != nil: result.add node["items"].objectsSchema
 
 
-func toReply(node: JsonNode, status = 200): Reply =
+proc toReply(node: JsonNode, status = 200): Reply =
   ## Wrap JSON in reply of service, as served.
   Reply(status: status, content_type: "application/json", body: $node)
 
 
-func toMessage(content: JsonNode, model: string = MODEL_SUITE): Reply =
+proc toMessage(content: JsonNode, model: string = MODEL_SUITE): Reply =
   ## Wrap content blocks in Message object ending `end_turn`, as Messages API documents it.
   toReply(
     %*{
@@ -613,7 +612,7 @@ func toMessage(content: JsonNode, model: string = MODEL_SUITE): Reply =
   )
 
 
-func toCompletion(choice: JsonNode, model: string = MODEL_SUITE): Reply =
+proc toCompletion(choice: JsonNode, model: string = MODEL_SUITE): Reply =
   ## Wrap one choice in chat completion, as OpenRouter documents it.
   toReply(
     %*{
@@ -698,7 +697,7 @@ func toBodyDocumented(settings: Settings, element: string): JsonNode =
     ]
 
 
-func keysNested(node: JsonNode): seq[string] =
+proc keysNested(node: JsonNode): seq[string] =
   ## List every key of every object node holds, at any depth.
   case node.kind
   of JObject:
@@ -710,7 +709,7 @@ func keysNested(node: JsonNode): seq[string] =
   else: discard
 
 
-func textTurn(body: JsonNode, service: Service): string =
+proc textTurn(body: JsonNode, service: Service): string =
   ## Read text of last turn of body: block of content under `claude`, content itself otherwise.
   let turn = body["messages"].getElems[^1]
   if service == Service.Claude: turn["content"].getElems[0]["text"].getStr
@@ -754,7 +753,7 @@ func dropSecretsReference(url: string): string =
   result.add url[at..<stop]
 
 
-proc readGuarded(service: Service, reply: Reply): Option[Answer] =
+func readGuarded(service: Service, reply: Reply): Option[Answer] =
   ## Read reply, catching any exception, defect included; `none` where reading raised.
   try:
     some(readReply(service, reply))
@@ -762,7 +761,7 @@ proc readGuarded(service: Service, reply: Reply): Option[Answer] =
     none(Answer)
 
 
-proc isAnsweredGuarded(service: Service, reply: Reply): Option[bool] =
+func isAnsweredGuarded(service: Service, reply: Reply): Option[bool] =
   ## Test reply holds answer, catching any exception, defect included; `none` where test raised.
   try:
     some(isAnswered(service, reply))
@@ -779,7 +778,7 @@ func casings(text: string): seq[string] =
     result.add cased
 
 
-proc explainGuarded(verdict: Verdict): Option[string] =
+func explainGuarded(verdict: Verdict): Option[string] =
   ## Explain verdict, catching any exception, defect included; `none` where explaining raised.
   try:
     some(verdict.explain)
@@ -1750,12 +1749,15 @@ suite "Internal: Answer":
     randomize(0)
     let pool = poolGismu()
     for words in served(pool):  # `SAMPLES_GISMU` lists of 1 to 32 distinct gismu, seeded
-      let answer = readAnswer(toAnswer(words), MODEL_SUITE)
+      let answer = readAnswer(words.toAnswer, MODEL_SUITE)
       check answer.keptRead == words  # every gismu kept, in order of answer
       check answer.verdicts.allIt(it.is_kept and it.gloss == GLOSS_SUITE)  # each glossed
       check answer.count_cut == 0  # within cap, none cut
-    let glossed = readAnswer($ %*{"tags": [{"gismu": "cukta", "gloss": "book"},
-        {"gismu": "ractu", "gloss": "rabbit"}]}, MODEL_SUITE)
+    let glossed = readAnswer(
+      $ %*{"tags": [{"gismu": "cukta", "gloss": "book"},
+          {"gismu": "ractu", "gloss": "rabbit"}]},
+      MODEL_SUITE
+    )
     check glossed.verdicts.mapIt(it.gloss) == @["book", "rabbit"]  # gloss of each tag own
 
 
@@ -1990,7 +1992,7 @@ suite "Internal: Request":
     check ("Never give more than " & $COUNT_TAGS_MAX & " tags.") in
         PROMPT_SYSTEM  # cap prompt states
     check "You decide how many" in PROMPT_SYSTEM  # cap, never target: model decides
-    let prose = PROMPT_SYSTEM[0 ..< gismu].replace('\n', ' ')  # instructions, lines joined
+    let prose = PROMPT_SYSTEM[0..<gismu].replace('\n', ' ')  # instructions, lines joined
     check ("search by to find this passage again, even one who forgets its title or the " &
         "names in it") in prose  # ruling: each tag person might search by, title forgotten
     check "what the passage is, such as a book, a film or an article" in
@@ -2019,7 +2021,7 @@ suite "Internal: Request":
     for node in objects:
       check node{"additionalProperties"} == %false  # `URL_STRUCTURED`: object closed, else 400
       check node["required"].getElems.mapIt(it.getStr).sorted ==
-          toSeq(node["properties"].keys).sorted  # every property required, as strict mode needs
+          node["properties"].keys.toSeq.sorted  # every property required, as strict mode needs
     for service in Service:  # 3 services, exhaustive
       let
         body = parseJson(initSettings(service, some(EFFORT_DEFAULT)).toBody(toPassage("x")))
@@ -2194,7 +2196,7 @@ suite "Internal: Reply":
             "stop_details": {"category": "bio", "explanation": long}},
       )
     check readReply(Service.Claude, reply_long).failureRead == some((Failure.Declined,
-        ("bio: " & long).toPrintableReference(RUNES_SHOWN)))  # displayed: printable and cut
+        toPrintableReference("bio: " & long, RUNES_SHOWN)))  # displayed: printable and cut
 
 
   test "each row of reply table of chat completion gives its result":
@@ -2895,7 +2897,7 @@ suite "Internal: Page":
       check not bytes.isBlank  # ill-formed bytes repair to visible U+FFFD, `85` alone among them
 
     # Read pages of blank code points: each alone, as text and markup, and each pair.
-    let blanks = (0..0xFFFF).toSeq.filterIt(it.isBlankReference)
+    let blanks = toSeq(0..0xFFFF).filterIt(it.isBlankReference)
     var bodies, bodies_read: seq[string]
     for a in blanks:  # 105 blank code points, exhaustive
       bodies.add a.encode
@@ -3029,7 +3031,10 @@ suite "Internal: Report":
         for detail in ["", "x", "two words", "datna", "brodyci'a", "ciska+se", "7", "ciska",
             "datnyvreji", "selci'a"]:
           let explained = Verdict(
-            is_kept: false, failure: failure, detail: detail, position: position,
+            is_kept: false,
+            failure: failure,
+            detail: detail,
+            position: position,
           ).explainGuarded
           check explained.isSome  # explain never raises, detail reading as tag included
           if explained.isNone: continue

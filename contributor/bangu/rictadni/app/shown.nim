@@ -33,7 +33,6 @@ type  #  Define what page shows for answer or run.
     status*: string  ## Hold one sentence under button.
     is_fail*: bool  ## Tell whether status reports failure: no gismu, or run refused.
 
-
 const  #  Name command, models, tier, effort and each status that page shows.
   COMMAND_TAG = "tagger tag notes/text.md"
     ## Hold command of `tagger` that tags note, before gismu.
@@ -66,7 +65,7 @@ func spanObject*(answer: string): string =
   ## Cut answer to its span from first `{` to last `}`, since model may wrap object in words;
   ##   whole answer where none opens, so reader names what came.
   let start = answer.find('{')
-  if start < 0: answer else: answer[start .. max(start, answer.rfind('}'))]
+  if start < 0: answer else: answer[start..max(start, answer.rfind('}'))]
 
 
 func toShownAnswer*(text, answer, model: string): Shown =
@@ -78,14 +77,14 @@ func toShownAnswer*(text, answer, model: string): Shown =
     if not verdict.is_kept: continue
     for w in verdict.tag.gismu:
       if result.pairs.allIt(it.gismu != $w): result.pairs.add (gismu: $w, gloss: verdict.gloss)
-  result.report = read.toReport(toPassage(text), named)
+  result.report = read.toReport(text.toPassage, named)
   result.is_fail = result.pairs.len == 0
   result.status =
     if result.is_fail: "Claude gave no gismu of the list; report says why."
-    else: toStatusKept(result.pairs.len)
+    else: result.pairs.len.toStatusKept
 
 
-func toShownServed*(output, report: string, code: int): Shown =
+func toShownServed*(output, report: string; code: int): Shown =
   ## Read run of child of server: each gismu it printed, its report, and status by its exit.
   for line in output.splitLines:
     if line.len > 0: result.pairs.add (gismu: line, gloss: "")
@@ -93,7 +92,7 @@ func toShownServed*(output, report: string, code: int): Shown =
   result.is_fail = code != 0 or result.pairs.len == 0
   result.status =
     case code
-    of 0: toStatusKept(result.pairs.len)
+    of 0: result.pairs.len.toStatusKept
     of 1: "No gismu of the list was kept; report says why."
     else: "Suggester refused to run, with exit " & $code & "; report says why."
 

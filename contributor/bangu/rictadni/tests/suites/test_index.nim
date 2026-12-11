@@ -59,7 +59,6 @@ type  #  Define one random case of index, and walks that change it.
     start: Index  ## Hold index walk starts from.
     steps: seq[Step]  ## Hold changes, in order.
 
-
 const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Count random cases each law is checked over.
@@ -77,7 +76,7 @@ const  #  Fix seed, sample counts, floors and fixtures of laws of index.
     HEADER_INDEX & "\n",
     HEADER_INDEX & "\nnotes\tdatni\n",
     HEADER_INDEX & "\n a\tdatni+vreji cukta\nnotes/plan.md\tvreji datni datni+datni\n" &
-        "é\tmlatu+zdani\n",
+    "é\tmlatu+zdani\n",
   ]
     ## Hold canonical texts written by hand: empty index, one entity, names of space, path and `é`.
 
@@ -402,7 +401,7 @@ suite "Internal: Index":
     var pool = newSeqOfCap[tuple[index: Index, name: string, tag: Tag]](SAMPLES)
     for _ in 1..SAMPLES:
       var index: Index
-      for n in 0 ..< rand(2..5): index.addTags($n, [shared.sample, shared.sample])
+      for n in 0..<rand(2..5): index.addTags($n, [shared.sample, shared.sample])
       pool.add (index, $rand(0..4), shared.sample)
     var count_shared = 0
     for sample in served(pool):

@@ -29,7 +29,6 @@ type  #  Define where index is read and written.
     read: string  ## Hold path index is read from.
     written: string  ## Hold path change is written to.
 
-
 const  #  Name environment and folders that locate index.
   KEYS_INDEX = ["RICTADNI_INDEX", "LOJBAN_TAGGER_INDEX"]
     ## Hold environment names overriding where index is read, first nonempty winning; second is name

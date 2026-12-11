@@ -30,20 +30,22 @@ const  #  Fix elements, pseudos, DOM codes, reveal rule and paths of collector.
   PATH_COLLECTED = "/collected"  ## Hold path collector posts what it read to.
   PATH_DONE = "/done"  ## Hold path collector posts its end to.
 
-
 let  #  Name globals of browser collector reaches.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold `document` of page.
   SELF {.nodecl, importc: "self".}: JsObject  ## Hold global scope of page.
 
-
 proc styleOf(element: JsObject, pseudo: cstring): JsObject {.importjs: "getComputedStyle(@)".}
   ## Read computed style of element, or of its pseudo.
+
 proc stringify(value: JsObject): cstring {.importjs: "JSON.stringify(#)".}
   ## Render value as JSON, which `koch drive` reads.
+
 proc newRequest(): JsObject {.importjs: "new XMLHttpRequest()".}
   ## Make request; synchronous, so end posts after collection.
+
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
+
 proc loaded(font_face: JsObject): Future[JsObject] {.importjs: "#.load()".}
   ## Load font face, so its status is final.
 
@@ -53,7 +55,7 @@ proc loaded(font_face: JsObject): Future[JsObject] {.importjs: "#.load()".}
 
 proc named(element: JsObject): string =
   ## Name element as tag, id and classes, as CSS selects it.
-  result = ($element.tagName.to(cstring)).toLowerAscii
+  result = toLowerAscii($element.tagName.to(cstring))
   let id = $element.id.to(cstring)
   if id.len > 0: result.add "#" & id
   let classes = element.getAttribute(cstring("class"))
@@ -100,10 +102,10 @@ func joinStrings(value: string): string =
     var last = k + 1
     while last < value.len and last - k <= 6 and value[last] in HexDigits: inc last
     if last == k + 1:  # `\` before character that stands for itself.
-      result.add value[k + 1]
+      result.add value[k+1]
       k += 2
       continue
-    result.add Rune(fromHex[int](value[k + 1 ..< last])).toUTF8
+    result.add Rune(fromHex[int](value[k+1..<last])).toUTF8
     k = (if last < value.len and value[last] == ' ': last + 1 else: last)
 
 
@@ -114,7 +116,7 @@ proc collect(): Future[JsObject] {.async.} =
   ## Read each run of text page draws, each font face it declares, and each it failed to load.
   var runs: seq[JsObject]
 
-  proc add(element: JsObject, pseudo, text: string, pseudo_style = "") =
+  proc add(element: JsObject; pseudo, text: string; pseudo_style = "") =
     ## Add run of text of element, as transform of its style draws it.
     if text.len == 0: return
     let
@@ -164,7 +166,7 @@ proc collect(): Future[JsObject] {.async.} =
     let placeholder = element.getAttribute(cstring("placeholder"))
     if not placeholder.isNull: element.add("::placeholder", $placeholder.to(cstring))
     let is_button = $element.tagName.to(cstring) == "INPUT" and
-      ($element["type"].to(cstring)).toLowerAscii in TYPES_BUTTON
+        toLowerAscii($element["type"].to(cstring)) in TYPES_BUTTON
     if is_button: element.add("", $element.value.to(cstring))
     for pseudo in PSEUDOS:
       let content = $element.styleOf(cstring(pseudo)).content.to(cstring)

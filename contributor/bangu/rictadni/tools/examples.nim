@@ -54,7 +54,6 @@ type  #  Define one worked example.
       ## Hold tags answer names, most likely search first, each gismu with its gloss: documented
       ##   shape, values illustrative; `suggester` prints each gismu, one to line.
 
-
 const  #  Fix labels, texts and worked examples that verb writes.
   LABEL_MESSAGES* = "documented shape of Message object, " &
       "`https://platform.claude.com/docs/en/api/messages`; values illustrative, never captured"

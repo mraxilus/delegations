@@ -99,7 +99,6 @@ func constructKeywords(): seq[string] {.compileTime.} =
     if entry.word.isGismu: result.add entry.keyword.toLowerAscii
   result.sort
 
-
 const KEYWORDS = constructKeywords()  ## Hold keyword of every gismu, lowercase, sorted.
 
 
@@ -111,19 +110,18 @@ func isKeyword(part: string): bool =
 proc drawMeanings(): seq[(Meaning, seq[string])] =
   ## Draw `SAMPLES` meanings, seeded, each with its distinct tokens shuffled.
   randomize(0)
-  for _ in 1 .. SAMPLES:
+  for _ in 1..SAMPLES:
     let meaning = MEANINGS[rand(MEANINGS.high)]
     var tokens = meaning.textEnglish.toTokens.deduplicate
     tokens.shuffle
     result.add (meaning, tokens)
-
 
 let MEANINGS_SAMPLED = drawMeanings()  ## Hold random meanings phrase law reads, drawn once.
 
 
 iterator meaningsRandom(): (lent Meaning, lent seq[string]) =
   ## Serve each random meaning of pool with its shuffled tokens, with no copy.
-  for i in 0 ..< MEANINGS_SAMPLED.len: yield (MEANINGS_SAMPLED[i][0], MEANINGS_SAMPLED[i][1])
+  for i in 0..<MEANINGS_SAMPLED.len: yield (MEANINGS_SAMPLED[i][0], MEANINGS_SAMPLED[i][1])
 
 
 
@@ -136,7 +134,7 @@ suite "Internal: English":
       let
         text = meaning.textEnglish
         tokens = text.toTokens
-      check tokens.allIt(it.len >= 2 and it.allIt(it in 'a' .. 'z'))  # letters, two or more
+      check tokens.allIt(it.len >= 2 and it.allIt(it in 'a'..'z'))  # letters, two or more
       check text.toUpperAscii.toTokens == tokens  # case never changes tokens
       check tokens.join(" ").toTokens == tokens  # idempotent
 
@@ -256,8 +254,8 @@ suite "Internal: English":
   test "Gloss meanings are lujvo lines whose tanru reads, each once":
     let glosses = MEANINGS.filterIt(it.origin == Origin.Gloss)
     check glosses.len == LIST_LUJVO.countIt(it.wordsLujvo.len > 0)  # one per line read, no more
-    for n in 1 ..< glosses.len:
-      check glosses[n - 1].entry < glosses[n].entry  # each line once, in list order
+    for n in 1..<glosses.len:
+      check glosses[n-1].entry < glosses[n].entry  # each line once, in list order
     for meaning in glosses:
       let entry = LIST_LUJVO[meaning.entry]
       check meaning.words == entry.wordsLujvo  # meaning is tanru line names

@@ -148,7 +148,7 @@ func isReadingSame(a, b: ReadingTag): bool =
 
 func isStemShared(tag: Tag): bool =
   ## Test `$` must write shared `brod`: tag holds `brodi`, `brodo` or `brodu` before last gismu.
-  for i in 0 ..< tag.words.high:
+  for i in 0..<tag.words.high:
     if $tag.words[i] in GISMU_STEM_SHARED: return true
   false
 
@@ -163,7 +163,7 @@ func spellings(tag: Tag): seq[seq[string]] =
       forms_allowed = (if i == tag.words.high: FORMS_FINAL else: FORMS_SHORT + FORMS_UNREDUCED)
     var extended: seq[seq[string]]
     for chosen in result:
-      for one in entry.rafsi & @[entry.word[0 .. 3], entry.word]:
+      for one in entry.rafsi & @[entry.word[0..3], entry.word]:
         if one.form.get in forms_allowed: extended.add chosen & one
     result = extended
 
@@ -171,16 +171,15 @@ func spellings(tag: Tag): seq[seq[string]] =
 proc drawTags(): seq[Tag] =
   ## Draw `SAMPLES` tags of one to four gismu, seeded, each gismu from every gismu of list.
   randomize(0)
-  for _ in 1 .. SAMPLES:
-    result.add Tag(words: newSeqWith(rand(1 .. 4), WORDS_GISMU[rand(WORDS_GISMU.high)]))
-
+  for _ in 1..SAMPLES:
+    result.add Tag(words: newSeqWith(rand(1..4), WORDS_GISMU[rand(WORDS_GISMU.high)]))
 
 let TAGS = drawTags()  ## Hold random tags every law reads, drawn once.
 
 
 iterator tagsRandom(): lent Tag =
   ## Serve each random tag of pool, with no copy.
-  for i in 0 ..< TAGS.len: yield TAGS[i]
+  for i in 0..<TAGS.len: yield TAGS[i]
 
 
 proc drawTagsCmavo(): seq[Tag] =
@@ -188,10 +187,10 @@ proc drawTagsCmavo(): seq[Tag] =
   ##   each word before it cmavo one time in three, else `brodi`, `brodo` or `brodu` one time in
   ##   twenty-five, else gismu; each from every word of its kind in list.
   randomize(0)
-  for _ in 1 .. SAMPLES_CMAVO:
-    let count = rand(1 .. COUNT_WORDS_CMAVO_MAX)
+  for _ in 1..SAMPLES_CMAVO:
+    let count = rand(1..COUNT_WORDS_CMAVO_MAX)
     var words = newSeqOfCap[Word](count)
-    for i in 1 .. count:
+    for i in 1..count:
       words.add(
         if i == count: WORDS_GISMU[rand(WORDS_GISMU.high)]
         elif rand(2) == 0: WORDS_CMAVO[rand(WORDS_CMAVO.high)]
@@ -200,20 +199,19 @@ proc drawTagsCmavo(): seq[Tag] =
       )
     result.add Tag(words: words)
 
-
 let TAGS_CMAVO = drawTagsCmavo()  ## Hold random tags second round trip law reads, drawn once.
 
 
 iterator tagsCmavo(): lent Tag =
   ## Serve each random tag of second pool, cmavo among its words, with no copy.
-  for i in 0 ..< TAGS_CMAVO.len: yield TAGS_CMAVO[i]
+  for i in 0..<TAGS_CMAVO.len: yield TAGS_CMAVO[i]
 
 
 
 suite "Chapter 3":
   test "Section 3.1":
-    for c in char.low .. char.high:  # 256 bytes; inner comma in 3.3, ends and capitals internal
-      if c in ricysoho.LETTERS or c in {',', 'A' .. 'Z'}: continue
+    for c in char.low..char.high:  # 256 bytes; inner comma in 3.3, ends and capitals internal
+      if c in ricysoho.LETTERS or c in {',', 'A'..'Z'}: continue
       check ("bri" & c & "vla").refusalRead == some((RefusalTag.Letter, $c))  # 3.1, alphabet
 
 
@@ -226,8 +224,8 @@ suite "Chapter 3":
     check "bri.vla".refusalRead == some((RefusalTag.Letter, "."))  # 3.3, period makes two words
     for spelling in concat(@SPELLINGS_CLL, @SPELLINGS_CLL_REFUSED):  # each CLL spelling quoted
       let plain = spelling.readTag
-      for i in 1 ..< spelling.len:  # every position inside word
-        let (head, tail) = (spelling[0 ..< i], spelling[i .. ^1])
+      for i in 1..<spelling.len:  # every position inside word
+        let (head, tail) = (spelling[0..<i], spelling[i .. ^1])
         check isReadingSame((head & "," & tail).readTag, plain)  # 3.3, never differ by comma alone
         check (head & "." & tail).refusalRead ==
             some((RefusalTag.Letter, "."))  # 3.3, period embedded in word makes two words
@@ -425,7 +423,7 @@ suite "Internal: ReadingTag":
       let plain = spelling.readTag
       for text in ["," & spelling, spelling & ",", "," & spelling & ","]:
         check isReadingSame(text.readTag, plain)  # project choice, comma at ends stripped too
-    for c in 'A' .. 'Z':  # 26 capitals, exhaustive
+    for c in 'A'..'Z':  # 26 capitals, exhaustive
       let (upper, lower) = ("bri" & c & "vla", "bri" & c.toLowerAscii & "vla")
       check isReadingSame(upper.readTag, lower.readTag)  # project choice, capitals fold
     check "BRIVLA".tagRead == some(tanru("bridi+valsi"))  # project choice, capitals fold
@@ -545,7 +543,7 @@ suite "Internal: Laws":
   test "Reading is idempotent":
     for tag in tagsRandom():  # `SAMPLES` tags, seeded
       let
-        text = ($tag).toUpperAscii.replace("A", "A,")
+        text = toUpperAscii($tag).replace("A", "A,")
         reading = text.readTag
       check isReadingSame(reading.text.readTag, reading)  # read text reads same again
       check reading.text.readTag.text == reading.text  # normalising fixes point

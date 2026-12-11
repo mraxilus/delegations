@@ -72,7 +72,6 @@ type  #  Define tag, and outcome of reading text as one.
       refusal*: RefusalTag  ## Tell why text is no tag.
       detail*: string  ## Hold offending part, or form 4.11 gives.
 
-
 func `==`*(a, b: Tag): bool = a.words == b.words
   ## Compare tags by words of tanru, in order, cmavo included.
 

@@ -236,7 +236,6 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
     count_cut*: int  ## Count elements answer held past `COUNT_TAGS_MAX`, never read.
     model*: string  ## Hold model reply names, made printable; empty where no answer was read.
 
-
 const  #  Fix caps, defaults of each service, and tables that read pages and replies.
   COUNT_TAGS_MAX* = 32
     ## Bound tags of answer tool reads, which prompt states as cap, never target: model decides
@@ -252,10 +251,8 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ##   grows faster than length (figures in PROVENANCE.md, Figures). Cap of bytes caps no words:
     ##   64 bytes hold lujvo of 18, so shortcut counts words too.
   BYTES_PASSAGE_MAX* = 65_536  ## Bound bytes of text model reads, i.e. 64 KiB; cut is reported.
-  BYTES_PAGE_MAX* = 4_194_304
-    ## Bound bytes of page read, i.e. 4 MiB; rest unread, and reported.
-  BYTES_REPLY_MAX* = 1_048_576
-    ## Bound bytes of service reply read, i.e. 1 MiB; more is malformed.
+  BYTES_PAGE_MAX* = 4_194_304  ## Bound bytes of page read, i.e. 4 MiB; rest unread, and reported.
+  BYTES_REPLY_MAX* = 1_048_576  ## Bound bytes of service reply read, i.e. 1 MiB; more is malformed.
   EFFORT_DEFAULT* = Effort.Xhigh  ## Hold effort of `claude` and `openrouter` where none is named.
   LUT_ENDPOINT_BY_SERVICE*: array[Service, string] = [
     "https://api.anthropic.com/v1/messages", "https://openrouter.ai/api/v1/chat/completions", "",
@@ -1183,7 +1180,7 @@ func failWhole(failure: Failure, detail: string): Answer =
   Answer(verdicts: @[fail(failure, detail)])
 
 
-func readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdict =
+proc readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdict =
   ## Read tag at `position` of answer as one gismu of list: object holding string `gismu`, word
   ##   within its cap, read through `readTag` as one listed gismu no earlier tag kept; gloss made
   ##   printable, empty where no string.
@@ -1191,7 +1188,7 @@ func readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdic
   ##     cmavo of list and lujvo, which reader takes as words, are no gismu, and keep none.
   let at = some(position)
   if item.kind != JObject or item{"gismu"}.isNil or item{"gismu"}.kind != JString:
-    return fail(Failure.Malformed, ($item).toPrintable(RUNES_ANSWER_SHOWN), position = at)
+    return fail(Failure.Malformed, toPrintable($item, RUNES_ANSWER_SHOWN), position = at)
   let element = item{"gismu"}.getStr
   if element.len > BYTES_ELEMENT_MAX:
     return fail(Failure.Word, element, position = at, is_past_cap = true)
@@ -1232,7 +1229,7 @@ func readAnswer*(text, model: string): Answer =
     result.verdicts.add verdict
 
 
-func readError(status: int, node: JsonNode): Answer =
+proc readError(status: int, node: JsonNode): Answer =
   ## Read error envelope of either wire format: `Declined` where it names refusal, else
   ##   `Status` with status, type where envelope has one, and message.
   let error = node{"error"}
@@ -1352,7 +1349,7 @@ func isAnswered*(service: Service, reply: Reply): bool {.raises: [].} =
   ##     held by test "reply holds answer exactly where reader reads tags or failure of answer
   ##     itself" of `test_suggestions.nim`.
 
-  func isObject(node: JsonNode): bool =
+  proc isObject(node: JsonNode): bool =
     ## Test node is JSON object; false where field is absent.
     not node.isNil and node.kind == JObject
 

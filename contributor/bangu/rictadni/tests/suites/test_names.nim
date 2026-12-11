@@ -28,7 +28,7 @@ const  #  Locate project and parser, and fix floors and section keywords that su
     [DIRECTORY_PROJECT / "src", DIRECTORY_PROJECT / "app", DIRECTORY_PROJECT / "tools"]
     ## Hold folders of modules that suites and tools import beside umbrella of parser.
   DIRECTORY_PARSER =
-    DIRECTORY_PROJECT / "dependencies" / "ricysoho" / "contributor" / "bangu" /
+      DIRECTORY_PROJECT / "dependencies" / "ricysoho" / "contributor" / "bangu" /
       "ricysoho" / "src"
     ## Hold folder of umbrella of `ricysoho`, and of folder of its modules, in clone Atlas
     ##   restores from `atlas.lock`: search path of `nim.cfg`, so names read are names compiled.
@@ -65,12 +65,12 @@ func namesExported(text: string): seq[string] =
     var at = 0
     while at < declaration.len and declaration[at] in IdentChars: inc at
     if at == declaration.len or declaration[at] != '*': continue
-    var rest = declaration[at + 1 .. ^1].strip
-    if section == "type" and rest.startsWith('['): rest = rest[rest.find(']') + 1 .. ^1].strip
-    if rest.startsWith("{."): rest = rest[rest.find(".}") + 2 .. ^1].strip
+    var rest = declaration[at+1 .. ^1].strip
+    if section == "type" and rest.startsWith('['): rest = rest[rest.find(']')+1 .. ^1].strip
+    if rest.startsWith("{."): rest = rest[rest.find(".}")+2 .. ^1].strip
     let is_assigned = rest.startsWith('=') and not rest.startsWith("==")
     if is_assigned or (section != "type" and rest.startsWith(':')):
-      result.add declaration[0 ..< at]
+      result.add declaration[0..<at]
 
 
 func modulesExported(text: string): seq[string] =

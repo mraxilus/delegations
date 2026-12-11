@@ -48,7 +48,6 @@ type  #  Define one random case of search.
     lujvo: Tag  ## Hold random tag of two or three gismu, read back as lujvo.
     pick: int  ## Hold natural number choosing entity, and tag of it removed.
 
-
 const  #  Fix seed, sample counts, floors and pool of laws of search.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Count random cases each law is checked over.
@@ -534,7 +533,7 @@ suite "Internal: Search":
         var expected: seq[int]
         if run.len > 0:
           for start in 0 .. words.len - run.len:
-            if Tag(words: words[start ..< start + run.len]).toTanru == text: expected.add start
+            if Tag(words: words[start..<start+run.len]).toTanru == text: expected.add start
         check words.positions(run) == expected  # every place run stands, unbroken, in order
         check (expected.len > 0) ==
             (run.len > 0 and Tag(words: words).isHoldingText(text))  # oracles agree
