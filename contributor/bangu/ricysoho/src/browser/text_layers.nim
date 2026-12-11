@@ -1154,7 +1154,7 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
   #   .i le sinxa cu cuxna le valsi to `D3 a` pe `#1101` toi
   #   .i ro le sinxa cu se porsi ta'i le se ciska
   var
-    signs: seq[(int, int, int)]
+    signs: seq[(int, int, int, int)]
     spans = initHashSet[(int, int)]()  # le stuzi be ro valsi .e ro sinxa poi pu se jmina
     cursor = 0  # le pamoi sinxa poi no gapru be ke'a cu pu se pixra
     lut_number_by_row, lut_height_by_row, lut_top_by_row: seq[cstring]
@@ -1162,7 +1162,7 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
   for i in unit.first..unit.last:
     template word: untyped = model.words[i]
     if word.sign_s >= 0 and not spans.containsOrIncl((word.sign_s, word.sign_e)):
-      signs.add (word.sign_s, word.sign_e, i)
+      signs.add (word.sign_s, word.sign_e, i, word.group)
   proc rowsReady(count: int) =
     ## zbasu le selci'a pe `CSS` pe ro pagbu be lo ni gapru poi le pu se zbasu cu na vasru ke'a
     ##   .i se ki'u bo ro selci'a cu se zbasu pa roi po'o ca pa nu pixra
@@ -1181,10 +1181,10 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
     var at = a
     while cursor < signs.len and signs[cursor][0] < a: inc cursor
     while cursor < signs.len and signs[cursor][1] <= b:
-      let (first, last, i) = signs[cursor]
+      let (first, last, i, group) = signs[cursor]
       if first > at: result.add piece(at, first)
       let sign = piece(first, last)
-      sign.className = cstring("tx sign w ") & CLASS_GROUP[Group(model.words[i].group)]
+      sign.className = cstring("tx sign w ") & CLASS_GROUP[Group(group)]
       sign.attribute("data-w", cstring($i))
       result.add sign
       (at, cursor) = (last, cursor + 1)
@@ -1299,9 +1299,8 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
         cell.styled("top", lut_top_by_row[row])
       let k = per[row]
       if k >= 0:
-        let
-          bar = model.bars[k]
-          category = Category(bar.category)
+        template bar: untyped = model.bars[k]
+        let category = Category(bar.category)
         var marks = $CLASS_MARK[category]
         if bar.first == i: marks.add " s"
         if bar.last == i: marks.add " e"
@@ -1459,8 +1458,8 @@ func glossed(word: Word, found: Option[Found]): cstring =
 proc taughtKind(view: View, bar: int): (cstring, cstring) =
   ## le glico cmene .e le glico selci'a be pa linji
   ##   .i le selci'a cu du lo smuni pe le liste va'o lo nu le liste cu vasru ke'a to `D1 c` toi
+  template model: untyped = view.model
   let
-    model = view.model
     seen = model.bars[bar]
     lesson = LESSON_KIND[Category(seen.category)]
   case lesson.basis
@@ -1513,8 +1512,8 @@ proc lojbanic(node: JsObject): JsObject =
 proc listed(view: View, bar: int): JsObject =
   ## pa linji poi le ctuca cu skicu ke'a
   ##   .i ciska le klesi .e le glico cmene .e le valsi pe le linji .e le glico selci'a
+  template model: untyped = view.model
   let
-    model = view.model
     seen = model.bars[bar]
     category = Category(seen.category)
     swatch = spanned("i", cstring("sw " & $CLASS_MARK[category]))
@@ -1574,7 +1573,7 @@ proc pathed(view: View, bars: seq[int]): JsObject =
 proc parted(view: View, bar: int): seq[Key] =
   ## ro pagbu be pa linji ta'i le porsi pe le se ciska
   ##   .i pa pagbu cu du pa linji poi le linji cu vasru ke'a .a pa valsi poi no ri cu vasru
-  let model = view.model
+  template model: untyped = view.model
   var starts: seq[(int, Key)]
   for kid in view.lookups.kids[bar]:
     starts.add (model.bars[kid].first, Key(is_word: false, index: kid))
@@ -1593,7 +1592,7 @@ proc sibling(view: View, key: Key, step: int): Option[Key] =
   ##   .i va'o lo nu pa linji cu vasru pa pagbu po'o kei le linji cu basti le pagbu
   ##   .i ro linji poi no linji cu vasru ke'a cu pagbu le se ciska
   ##   .i dunda no da va'o lo nu no pagbu cu zvati le stuzi
-  let model = view.model
+  template model: untyped = view.model
   var node = key
   while true:
     var parent = -1
@@ -1625,15 +1624,16 @@ proc tabled(view: View, sheet: JsObject, index: int) =
   ##   .i ku'i ro cmene cu cmene lo stuzi be le brivla
   ##   .i le linji cu cusku `NotSaid` va'o lo nu no sumti cu zvati le stuzi
   ##   .i lo nu cuxna pa linji cu cuxna le sumti
+  template model: untyped = view.model
   let
-    model = view.model
     spoken = $model.words[index].spoken
     names = namesPlaces(spoken)
     conversions = model.conversions(view.lookups, index)
   var count = names.len
   for conversion in conversions: count = max(count, conversion)
-  for found in model.places:
-    if found.head == index: count = max(count, max(found.place, found.position))
+  for k in view.lookups.lut_places_by_head[index]:
+    template found: untyped = model.places[k]
+    count = max(count, max(found.place, found.position))
   if count == 0: return
   let table = spanned("table", "places")
   table.append spanned("caption", "heading", said(Caption.Here)).voiced
@@ -1650,8 +1650,9 @@ proc tabled(view: View, sheet: JsObject, index: int) =
     var
       fillers: seq[string]
       bar = none(int)
-    for found in model.places:
-      if found.head != index or found.position != position: continue
+    for k in view.lookups.lut_places_by_head[index]:
+      template found: untyped = model.places[k]
+      if found.position != position: continue
       let text = $model.text.slice(model.words[model.firstTagged(view.lookups, found)].s,
           model.words[found.last].e)
       if text notin fillers: fillers.add text
@@ -1674,8 +1675,9 @@ proc tabled(view: View, sheet: JsObject, index: int) =
 
 proc located(view: View, sheet: JsObject, bar: int) =
   ## jmina ro stuzi poi le sumti pe le linji `bar` cu zvati ke'a ne'i le bridi
-  let model = view.model
-  for found in model.places:
+  template model: untyped = view.model
+  for k in 0..<model.places.len:
+    template found: untyped = model.places[k]
     if not found.basis.isBridiPlace or view.lookups.sumtiBar(found) != some(bar): continue
     sheet.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, found.position, found.place,
         model.selbri(view.lookups, found), $model.words[found.head].spoken,
@@ -1731,10 +1733,11 @@ proc closing(): JsObject =
 proc noted(view: View, card: JsObject, index: int) =
   ## jmina lo selci'a poi cusku lo nu pa cmavo be `FA` cu punji pa sumti pa stuzi be le brivla
   ##     po'u le valsi `index` to `CLL 9.3` toi
-  let model = view.model
+  template model: untyped = view.model
   var lines: seq[string]
-  for found in model.places:
-    if found.head != index or found.basis != ord(places.Basis.Tag) or found.first == 0: continue
+  for k in view.lookups.lut_places_by_head[index]:
+    template found: untyped = model.places[k]
+    if found.basis != ord(places.Basis.Tag) or found.first == 0: continue
     let tag = model.words[found.first - 1]
     if $tag.gloss != "FA": continue
     let line = tagged(LANGUAGE_SHOWN, $tag.text,
@@ -1778,8 +1781,8 @@ proc faulted(view: View, index: int): JsObject =
   ## le karda be pa srera to le cimoi pixra pe `D1 c` toi
   ##   .i le karda cu cusku le srera ta'i lo sampu valsi .e le se denpa be le gerna
   ##   .i ji'a le karda cu ponse le batke poi vimcu le valsi ku'o .e le batke poi jarco le tricu
+  template model: untyped = view.model
   let
-    model = view.model
     word = model.words[index]
     is_refused = word.refusal >= 0
     spoken = $word.text
@@ -1849,9 +1852,9 @@ proc carded(view: View, key: Option[Key]) =
   if key.get.is_word and key.get.index in view.model.problems:
     host.replaced view.faulted(key.get.index)
     return
+  template model: untyped = view.model
   let
     chosen = key.get
-    model = view.model
     card = spanned("section", "card")
     handle = spanned("span", "handle")
     top = spanned("div", "top")
@@ -1880,8 +1883,8 @@ proc carded(view: View, key: Option[Key]) =
           if is_signed: model.text.slice(word.sign_s, word.sign_e) else: word.text)
     # le valsi poi le prenu cu kalri le karda be ke'a cu ganlo le glico valsi va'o `IS_ONLY_NEW`
     OPENED.incl $word.spoken
-    for k, other in model.words:
-      if other.spoken != word.spoken: continue
+    for k in 0..<model.words.len:
+      if model.words[k].spoken != word.spoken: continue
       let node = view.box.querySelector(cstring("[data-w=\"" & $k & "\"]"))
       if not node.isNull: node.toggled("seen", true)
     title.attribute("data-chosen", cstring("w" & $chosen.index))
@@ -1890,7 +1893,8 @@ proc carded(view: View, key: Option[Key]) =
         cstring(KINDS[group][LANGUAGE_SHOWN] & " · " & wordClass($word.gloss))).voiced
     if is_signed:
       # ro valsi poi le sinxa cu sinxa ke'a cu ponse pa smuni to `D3 a` pe `#1101` toi
-      for other in model.words:
+      for k in 0..<model.words.len:
+        template other: untyped = model.words[k]
         if other.sign_s != word.sign_s or other.sign_e != word.sign_e: continue
         let meaning = other.spoken.toMeaning
         card.append spanned("p", cstring(if meaning.isSome: "key meaning" else: "key meaning none"),
@@ -3058,6 +3062,14 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
     result.converted.add moved
 
 
+func shiftedTo(model: Model, text: cstring): Model =
+  ## le se tcidu pe `model` poi muvdu ja'i le nu cenba poi zbasu `text` to `shifted` toi
+  ##   .i le se tcidu poi le selci'a be ke'a du `text` cu stali
+  let (low, high, inserted) = diff(model.text, text)
+  if low == high and inserted.lengthUnits == 0 and model.text == text: model
+  else: model.shifted(low, high, inserted, text)
+
+
 func sentenceAt(model: Model, word: int): int =
   ## le namcu pe le jufra poi vasru le valsi `word`
   ##   .i ro valsi pe `I` .a `NIhO` poi lidne ke'a cu cfari pa cnino jufra
@@ -3216,11 +3228,9 @@ proc modelPending(): Model =
   if not IS_DRAW_PENDING: return CURRENT
   IS_DRAW_PENDING = false
   unlater(TIMER_DRAW)
-  let base = if ANSWER_PENDING.isSome: ANSWER_PENDING.get else: DRAWING.model
+  result = if ANSWER_PENDING.isSome: ANSWER_PENDING.get.shiftedTo(CURRENT.text)
+    else: DRAWING.model.shiftedTo(CURRENT.text)
   ANSWER_PENDING = none(Model)
-  let (low, high, inserted) = diff(base.text, CURRENT.text)
-  if low == high and inserted.lengthUnits == 0 and base.text == CURRENT.text: base
-  else: base.shifted(low, high, inserted, CURRENT.text)
 
 
 proc took(model: Model)
@@ -3582,8 +3592,8 @@ proc leafRoles(model: Model, lookups: Lookups): seq[string] =
 proc boxed(view: View, bar: int, names, roles: seq[string], path: seq[int]): JsObject =
   ## pa tanxe be pa linji .e ro pagbu be ri
   ##   .i ro tanxe cu jarco le sampu cmene .e le javni pe `CLL 21.1`
+  template model: untyped = view.model
   let
-    model = view.model
     seen = model.bars[bar]
     head = created("span")
     row = spanned("div", "r")
@@ -3637,9 +3647,9 @@ proc structured() =
   panel.hidden = not IS_STRUCTURE
   for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("structured", IS_STRUCTURE)
   if DRAWING.isNil or not IS_STRUCTURE: return
+  let view = DRAWING
+  template model: untyped = view.model
   let
-    view = DRAWING
-    model = view.model
     word = view.focusWord
     names = model.boxNames(view.lookups)
     roles = model.leafRoles(view.lookups)
