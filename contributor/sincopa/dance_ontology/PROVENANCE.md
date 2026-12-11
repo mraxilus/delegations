@@ -219,8 +219,8 @@ the other, in quarter turns clockwise from its own front. `words.LUT_FACING_BY_Q
 of the sixteen states from its own words for the four sides. The report names each rest and each
 rung of the chain through that table, and prints the table with the rest of the translation.
 
-Each word of the translation is one entry of `words`, indexed by what it names. The report reads
-each word of its table from there.
+Each table of words takes the enum that it names as its index, and each other word is one constant
+of `words`. The report reads each word of its table from there.
 
 **The simulation rests a couple at two of the sixteen.** It stands them Face-to-face, or with the
 follow turned half, which is Face-to-back. Where the hands rest is keyed to twist alone (`up`), and
@@ -1368,10 +1368,10 @@ given.
 
 Each moment of a walk keeps those capsules for that law alone (`walk.Moment`). The law cannot build
 them again after the walk, since the engine is freed when the walk returns and the girdles swing on
-springs. Cost: each moment keeps the eight capsules of the trunks in two lists, and the four of the
-girdles, in a time that is unmeasured. On the search path nothing reads them, so this breaks work
-for nobody (VII.3). A flag through `walked` and `toMoment` would fill them only for the law, at the
-cost of one more mode in two routines. The flag waits for a measured cost of the copies.
+springs. A walk keeps them only where it is asked (`should_keep_capsules`), and only the walks of
+that law ask. So the search keeps none, and does no work for nobody (VII.3). Verified by
+`test_rigid.nim`, which holds that a walk keeps no capsule unless it is asked. Cost: one more mode
+in `walked`, `walkedRaw` and `toMoment`, and in the key of each kept walk.
 
 ## Wall at the seams
 
@@ -2572,7 +2572,8 @@ a probe outside the tree, on the physics of that day, and unmeasured on the phys
 
 The rig plans the way that turns positive alone, since no page and no law reads the other
 (`walk.wayPlanned`). `wayPlanned` plans the way along its step, so a negative step plans the way
-that turns negative. A step that turns no way fails at once.
+that turns negative. A step that turns no way fails at once. The plan reads only the sign of the
+step, so an infinite step plans the whole way of its sign.
 
 A twin reflects its own way, as a sweep does (Mirror twins). The rig stands each moment of the kept
 path again from its plan (`seen.shown`), and marks the sweep `planned`. A planned way keeps no
