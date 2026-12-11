@@ -63,6 +63,8 @@ const HAND_GAP* = fromRadians(arcsin((HAND_RADIUS + CAP) / BODY_RADIUS))
 
 const
   MARK_STROKE* = 1.5  ## Set width hand mark is outlined at.
+  RADIUS_DOT = 2.7  ## Set radius of dot that says hand is held high.
+  RADIUS_CORNER = 1.5  ## Round corners of lead's square hand mark.
   SEEN_GAP* = 1.2  ## Leave plain daylight between reach and what it clears.
   CHEVRON_STEPS* = 6  ## Count discs along one leg of chevron, so V is kept
                        ##   clear as shape it is.
@@ -274,14 +276,15 @@ func hand*(
             else: &" opacity=\"{FREE_FADE}\""
     dot = if level == some(Level.High):
             &"""<circle cx="{numeral(centre_x)}" cy="{numeral(centre_y)}"""" &
-                &""" r="2.7" fill="{stroke}"/>"""
+                &""" r="{numeral(RADIUS_DOT)}" fill="{stroke}"/>"""
           else: ""
-    style = &"fill: {fill}; stroke: {stroke}; stroke-width: 1.5"
+    style = &"fill: {fill}; stroke: {stroke}; stroke-width: {numeral(MARK_STROKE)}"
     shape =
       if is_leading:
         &"""<rect x="{numeral(centre_x - HAND_RADIUS)}" y="{numeral(centre_y - HAND_RADIUS)}"""" &
             &""" width="{numeral(2 * HAND_RADIUS)}"""" &
-            &""" height="{numeral(2 * HAND_RADIUS)}" rx="1.5" style="{style}"{faded}/>"""
+            &""" height="{numeral(2 * HAND_RADIUS)}" rx="{numeral(RADIUS_CORNER)}"""" &
+            &""" style="{style}"{faded}/>"""
       else:
         &"""<circle cx="{numeral(centre_x)}" cy="{numeral(centre_y)}"""" &
             &""" r="{numeral(HAND_RADIUS)}" style="{style}"""" &
