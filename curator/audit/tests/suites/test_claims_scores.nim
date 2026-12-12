@@ -714,11 +714,39 @@ suite "spread of each kind":
     ]
 
 
+  test "spread leaves call untimed where its last number of time gives no result (#1413)":
+    # Case found by review of #1419 (finding 2): annulled time of subagent gave way.
+    #   Time of performance above it, which has result, took its place.
+    #   Tie of position still takes row with result, as row of resolver beside row of delegate.
+    func initTimeAt(call: string; position: int; outcome: Option[float]): Claim =
+      ## Build row of time of reviewer of call, at position in its block, whose result is outcome.
+      result = initTime("reviewer", call, 0)
+      result.number = some(Number(low: 5, median: 12, high: 30, outcome: outcome))
+      result.key = "d/" & call & "/" & $position & "/STATE_HIT"
+    var found = @[
+      initTimeAt("a", 4, some(0.75)),  # time of suite, with result
+      initTimeAt("a", 7, none(float)),  # time of subagent, annulled
+      initTimeAt("b", 7, none(float)),  # row of delegate, with no result
+      initTimeAt("b", 7, some(20.0)),  # row of resolver of same claim, with result
+      initTimeAt("c", 7, some(30.0)),
+      initTimeAt("d", 7, some(40.0)),
+    ]
+    for claim in found.mitems:
+      if claim.call == "a": claim.tokens = 1_000_000  # call gives tokens, so it counts untimed
+    check found.linesSpread == @[
+      LEGEND_SPREAD,
+      "| kind     | calls | tokens | cost | timed | time           |",
+      "| -------- | ----- | ------ | ---- | ----- | -------------- |",
+      # 20 + 0.1 × 10; 30 + 0.9 × 10. Call `a` takes no time, where fallback would give 0.75 min.
+      "| reviewer | 4     | -      | -    | 3     | 21, 30, 39 min |",
+    ]
+
+
   test "spread takes each figure of call from its last block, as numbers close them (#1413)":
     # Case as found: on 2026-12-07 one call of builder of `pga_visualiser` gave two blocks.
     #   Second numbered its claims 7 to 12, and gave 19.7M tokens, $7.24 and 17.11 min.
     #   First gave 11.6M tokens, $4.88 and 12.73 min.
-    #   Spread took tokens and cost of first row, and time of last position, so mixed two blocks.
+    #   Figures of first row beside time of last position would mix two blocks.
     func initBlockAt(call: string; position, tokens: int; cost, outcome: float): Claim =
       ## Build row of time of builder of call, at position, with figures that its block gives.
       result = initTime("builder", call, outcome)
