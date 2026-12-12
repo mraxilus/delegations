@@ -83,7 +83,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
   WAIT_BOOK = 12000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
-    ##   .i le gunka cu tcidu le selfi'i ze'a ji'i 35 snidu to `#1382` toi
+    ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ne'i le papri pe `651009652`
+    ##   .i di'u se merli ca `2026-12-12` ne'i la .kromium. poi na jarco
   COUNT_STOPS_ALICE = 68
     ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
