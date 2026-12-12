@@ -89,6 +89,7 @@ func isPast(stance: Stance, arm: Arm, pose: ArmPose): bool =
 
 func asVector(vector: engine.Vector): Vector =
   ## Convert engine's vector to this project's, in same body's own terms.
+  ##   Copy of `test_rigid.asVector`, since each binary links engine alone and shares no module.
   (float(vector.x), float(vector.y), float(vector.z))
 
 proc plainCost(weighing: Weighing, plan: Plan): float =

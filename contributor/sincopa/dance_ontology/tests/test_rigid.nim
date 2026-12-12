@@ -38,14 +38,11 @@ from ../simulation/walk {.all.} import atSwan, CROSSINGS_SWAN, cut, isSwanDrawn
 import ../src/dance_ontology/measure
 
 
-func asVector(vector: engine.Vector): Vector =
-  ## Convert engine's vector to this project's, in same body's own terms.
-  (float(vector.x), float(vector.y), float(vector.z))
-
-type
+type  #  Define what engine weighs, and what laws read of each walk and still stood live.
   Columns {.bycopy, header: "box3d/box3d.h", importc: "b3Matrix3".} = object
     ## Define engine's three by three matrix, column by column.
     cx, cy, cz: engine.Vector
+
   MassData {.bycopy, header: "box3d/box3d.h", importc: "b3MassData".} = object
     ## Define engine's weighing of one body: mass, its centre in body's own terms, inertia about
     ##   centre.
@@ -53,19 +50,38 @@ type
     center: engine.Vector
     inertia: Columns
 
-proc massOf(
-  body: engine.BodyId
-): MassData {.header: "box3d/box3d.h", importc: "b3Body_GetMassData".}
-  ## Get engine's own weighing of body, over every shape on it.
-  ##   Bound here and not in `simulation/engine`: only law below asks it, and model never does.
+  Went = object  ## Define one walk walked live, reduced to numbers laws read of it.
+    is_holding: bool  ## Tell whether hold stood at rest there.
+    is_stopped: bool
+    at: Turns  ## Count turns reached when something gave.
+    why: Stop
+    moments: int
+    deepest: Metres  ## Hold deepest any link sits in any body; below nought is inside.
+    leap: float  ## Hold furthest any point of held arm moves between two moments.
+    leap_at: Turns  ## Hold turn where it does.
+    peak: Radians  ## Hold furthest first connection's arms extend.
+    at_end: int  ## Count arm-moments of first connection at their swing's end.
+
+  Go = tuple[is_sweep: bool, index: int, is_positive: bool, apart: Metres]
+    ## Define one walk to walk live: way of sweep of `SWEEPS`, or walk of `WALKS` from one
+    ##   distance, from `apart`.
+    ##   Plain numbers, so threads share nothing but this list.
+
+  Seen = tuple[name: string, band: Band, links: seq[Link], went: Went]
+
+  Crossed = tuple[is_holding: bool, crossings: int, past: seq[string]]
+    ## Define one walk's crossings of seam at 270 by any arm between two moments, and each that
+    ##   landed past edge by more than its give, named.
+
+  Posed = tuple[key: string, is_holding: bool, strain: Strain, depth: Metres, pair: string,
+                     apart, parted: Metres]
+    ## Define one still of corpus stood live once, and every measure two laws read of it.
 
 
-const
+const  #  Set where couple stand, floors, bounds and counts laws read.
   APART = Metres(1.10)
     ## Set one distance laws below that do not care where couple stand use.
-    ##   Was where that hold left joints freest standing still, back when that was how standing was
-    ##       chosen.
-    ##   It is now only place to build couple at.
+    ##   It is only place to build couple at.
   FLOOR_CROSSINGS = 48
     ## Set floor of crossings of seam at 270 law at seam reads, so it reads some: in 50 walks of
     ##   left to left above, 96 with wall on step and 109 with its slope, 2026-10-12.  Floor is half
@@ -100,6 +116,7 @@ const
   WEDGE_SEAM = 9.5
     ## Hold degrees of meridian wedge before seam at 270 spans, where wall leans on arm inside
     ##   shoulder's edge: cost `rigid.holdSwing` states, to tenth.
+  WORST_SHOWN = 12  ## Count meridians off wall's climb that failure lists.
   WINDS_REST = [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]
     ## List winds rest flag is read at: rest, quarter and inside it, whole turns, back past rest.
   YAW_SETTLED = Radians(1e-3)
@@ -108,34 +125,16 @@ const
     ##   Worst read was 1.6e-4, measured 2026-12-11.
 
 
-type
-  Went = object  ## Define one walk walked live, reduced to numbers laws read of it.
-    is_holding: bool  ## Tell whether hold stood at rest there.
-    is_stopped: bool
-    at: Turns  ## Count turns reached when something gave.
-    why: Stop
-    moments: int
-    deepest: Metres  ## Hold deepest any link sits in any body; below nought is inside.
-    leap: float  ## Hold furthest any point of held arm moves between two moments.
-    leap_at: Turns  ## Hold turn where it does.
-    peak: Radians  ## Hold furthest first connection's arms extend.
-    at_end: int  ## Count arm-moments of first connection at their swing's end.
+func asVector(vector: engine.Vector): Vector =
+  ## Convert engine's vector to this project's, in same body's own terms.
+  ##   Copy of `test_plan.asVector`, since each binary links engine alone and shares no module.
+  (float(vector.x), float(vector.y), float(vector.z))
 
-  Go = tuple[is_sweep: bool, index: int, is_positive: bool, apart: Metres]
-    ## Define one walk to walk live: way of sweep of `SWEEPS`, or walk of `WALKS` from one
-    ##   distance, from `apart`.
-    ##   Plain numbers, so threads share nothing but this list.
-
-  Seen = tuple[name: string, band: Band, links: seq[Link], went: Went]
-
-  Crossed = tuple[is_holding: bool, crossings: int, past: seq[string]]
-    ## Define one walk's crossings of seam at 270 by any arm between two moments, and each that
-    ##   landed past edge by more than its give, named.
-
-  Posed = tuple[key: string, is_holding: bool, strain: Strain, depth: Metres, pair: string,
-                     apart, parted: Metres]
-    ## Define one still of corpus stood live once, and every measure two laws read of it.
-
+proc massOf(
+  body: engine.BodyId
+): MassData {.header: "box3d/box3d.h", importc: "b3Body_GetMassData".}
+  ## Get engine's own weighing of body, over every shape on it.
+  ##   Bound here and not in `simulation/engine`: only law below asks it, and model never does.
 
 proc rest(band = Band.Torso, apart = APART): Couple =
   ## Build couple at rest at `band`, `apart` metres apart, and settle it.
@@ -668,7 +667,7 @@ suite "Internal: Two dancers in rigid body engine":
       wide = float(toDegrees(seam - first))
       astray = off & gaps
     checkpoint &"Wedge `{wide:.2f}` degrees wide, off its climb at `{off.len}` meridians, and " &
-        &"broken at `{gaps.len}`: " & astray[0..<min(astray.len, 12)].join(" ")
+        &"broken at `{gaps.len}`: " & astray[0..<min(astray.len, WORST_SHOWN)].join(" ")
     check off.len == 0
     check gaps.len == 0
     check abs(wide - WEDGE_SEAM) <= WEDGE_READ
@@ -1000,7 +999,7 @@ suite "Internal: Couple stand for sweep":
 
 #[ Arm Motion ]#
 
-const
+const  #  Bound how far any point of arm may move between two moments.
   LEAP = float(toRadians(STEP)) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound furthest any point of arm may move between two moments: point carried at
     ##   arm's span from turning axis goes 115 mm in one fiftieth of turn, and
@@ -1119,7 +1118,7 @@ func extension(walk: Walk, links: seq[Link]): tuple[peak: Radians, at_end: int] 
       if joint_angles.extend > SWING_END: inc result.at_end
 
 func toWent(walk: Walk, links: seq[Link]): Went =
-  ## Walk reduced to numbers laws read.
+  ## Reduce walk to numbers laws read.
   let
     (most, at) = leapIn(walk, links)
     (peak, at_end) = extension(walk, links)
@@ -1212,7 +1211,8 @@ proc walkEveryWay() =
   joinThreads(workers)
 
 proc live(key: string, is_positive: bool): Went =
-  ## Walk is simulation's own, on this build: only where couple stand comes from
+  ## Walk sweep of `SWEEPS` live one way, from distance its kept answer chose.
+  ##   Walk is simulation's own, on this build: only where couple stand comes from
   ##   answers.  `walked` builds its own world, so it walks exactly what search
   ##   walked from that distance.  Raw question is walked on engine as it is
   ##   (`walkedRaw`), as its search was.
@@ -1354,7 +1354,7 @@ suite "Internal: Arms move as arms do":
 
 #[ Stills At Ease ]#
 
-const
+const  #  Bound overlap, strain, join and parting each still stands within.
   SLOP = Metres(0.005)  ## Allow engine's own linear slop, metres: overlap it never resolves.
   AT_EASE = 0.1  ## Bound strain no dancer feels: two degrees of twenty into ease that is
                 ##   assumed to begin there, under what its own start is known to.
@@ -1616,8 +1616,8 @@ suite "Internal: Every still stands at ease":
     #    Keyed to hold's own rest instead, every same-name still was wound from hold at hip.
     let question = asked("same-name at rest")
     check answered().stillKept(question.key).is_holding
-    let (holds, couple, _) = standLive(question)
-    check holds
+    let (is_holding, couple, _) = standLive(question)
+    check is_holding
     for link in CHAIN_SAME_NAME:
       for hand in link.ends:
         let carried = pointCarried(HUMAN, couple.armPoseNow(hand.body, hand.arm))
@@ -1700,8 +1700,8 @@ suite "Internal: Every still stands at ease":
         question = asked(name)
         where = answered().stillKept(name)
       check where.is_holding
-      let (holds, couple, links) = standLive(question)
-      check holds
+      let (is_holding, couple, links) = standLive(question)
+      check is_holding
       for link in links:
         for hand in link.ends:
           let z = Metres(pointCarried(HUMAN, couple.armPoseNow(hand.body, hand.arm)).z)
@@ -1738,15 +1738,14 @@ suite "Internal: Every still stands at ease":
     #  Check gives same verdict on same code.
     #    Winding is chaotic enough that distances differing in their last bit answer differently, so
     #      what is held is exact repetition: same distance, same numbers.
-    for i in 0..1:
-      var got: array[2, Option[float]]
-      for run in 0..1:
-        let (is_holding, couple) =
-          stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turns, is_away = false, head = Body.Two,
-                apart = Metres(0.44))
-        got[run] = (if is_holding: some(couple.strainWorst.most) else: none(float))
-        couple.free()
-      check got[0] == got[1]
+    var got: array[2, Option[float]]
+    for run in 0..1:
+      let (is_holding, couple) =
+        stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turns, is_away = false, head = Body.Two,
+              apart = Metres(0.44))
+      got[run] = (if is_holding: some(couple.strainWorst.most) else: none(float))
+      couple.free()
+    check got[0] == got[1]
 
 
 
