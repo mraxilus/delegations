@@ -145,7 +145,7 @@ subagent.
 | Researcher | reads sources outside the repository | each answer, its exact words and date |
 | Driver | runs a page or program through real events | what it shows, as pictures and output |
 | Builder | makes one change in its own worktree | its commits, its `koch check`, its choices |
-| Critic | checks the report of a subagent | each claim, marked ✅ held, 🚫 failed or ⬜ open |
+| Critic | checks the report of a subagent | each claim, marked ✅ held, 🚫 failed or ⬜ unresolved |
 | Resolver | marks how each claim of a prediction resolves | each state, with its evidence |
 
 Each template pins `model: opus` and the effort of its kind. A critic runs at the effort of the
@@ -723,9 +723,10 @@ context. So read each file again even where it already stands there.
 ### State markers
 
 A marker means one state wherever it stands: a row of a sign-off, a claim of a reflection or the
-class of a decision. Its family is the colour that the Architect gave it (#1425). Green marks what
-concluded since the last report, and blue what concluded before or only informs. Yellow marks what
-needs input or still runs, and red marks an error, a miss or a halt.
+class of a decision. The Architect gave four families of colour (#1425). Green marks what concluded
+since the last report. Blue marks what concluded before, what is set aside until an event, and
+what only informs. Yellow marks what needs input or still runs, and red marks an error, a miss or a
+halt. Outside them, white marks what is not yet resolved, and grey marks what concerns nothing.
 
 | Marker | Family | Meaning | Stands in |
 | --- | --- | --- | --- |
@@ -741,7 +742,7 @@ needs input or still runs, and red marks an error, a miss or a halt.
 | ⛔ | red | halted until another acts, as with a merge or a fix | a row |
 | ❌ | red | an error that this delegate fixes, as a red run | a row |
 | 🚫 | red | a claim that missed, in whole or in part | a claim |
-| ⬜ | white | not yet resolved: next for this delegate, or a claim that waits | a row, a claim |
+| ⬜ | white | to do, or not yet resolved, as a claim that no evidence decides | a row, a claim |
 | ➖ | grey | concerns nothing: a carried rule of no item, or an annulled claim | a row, a claim |
 
 Rows of a sign-off sort in the order of this table. The `stop` hook refuses a marker in a row, a
