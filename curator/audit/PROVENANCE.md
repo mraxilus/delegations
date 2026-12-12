@@ -4405,16 +4405,17 @@ root of the project. A root branch `curator/<name>` writes `curator/audit/claims
 `~/.cache/koch/claims/waiting.txtpb`, which `nim r koch claims` on a root branch moves into its log.
 On another branch, `koch claims` counts the rows that wait, and refuses only where some do.
 
-- A new log opens with a comment that names its schema. At each stop that passes, `stop` reads the
-  current turn, and writes no row whose key the log or the waiting file holds. A failed write
-  refuses no turn.
-- A stop that refuses writes no row (#1380). Its reply always passes, and reads the refused turn
-  too, since a refused turn ends where the model stops (`turnsModel`). The latest row of each claim
-  of those turns stands, so a reflection written again stands with its result and cause. Verified
-  by `suites/test_claims_log.nim`, and by hand in a transcript of Claude Code 2.1.346, 2026-12-12.
-- Rejected: rows at each stop, which kept a refused row beside the row of each state that the reply
-  changed. Cost: a refused turn whose reply never comes logs no row. A stop that another hook
-  refuses keeps the rows that `koch` wrote.
+- A new log opens with a comment that names its schema. `stop` writes no row whose key the log or
+  the waiting file holds, and a failed write refuses no turn.
+- A stop that refuses writes no row (#1380). Its reply always passes (`verdictStop`), and reads the
+  refused turn too, since a refused turn ends where the model stops (`turnsModel`). The latest row
+  of each claim of those turns stands, with its result and cause. Verified by
+  `suites/test_claims_log.nim`. No suite drives `koch hook stop`, which ran by hand on a refusal and
+  its reply in a transcript of Claude Code 2.1.346, 2026-12-12.
+- Rejected: rows at each stop, which kept a refused state and lost a cause that the reply added.
+  Rejected: a row that replaces a row of its key, which writes each row again and cannot change a
+  committed one. Cost: a refusal with no reply logs no row. A reply that drops a row, or writes no
+  reflection, logs its refused state and cause. A stop that another hook refuses keeps its rows.
 - Each row is one line, so `.gitattributes` gives each log the merge driver `union`. Two branches
   that add rows to one log then merge clean, by `git merge-tree` too. Git reads the attribute
   from the working tree, or from `HEAD` in a bare repository, and never from the merged commits.
@@ -4460,11 +4461,10 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
 - Rejected: bytes, then `protoc --decode`, as Data asks. By hand on 2026-11-21, `protoc` 3.21.12
   prints a row over 14 lines, and `union` joins two such rows into one block that it refuses.
   Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
-- Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A reply
-  that writes no reflection again logs the refused result and cause. A claim in blocks of calls of
-  one kind takes the latest, so a replay at another level needs its own reflection. Rows outside the
-  tree are lost if the machine ends before `koch claims`. Whether GitHub merges by `union` is
-  unmeasured, so a branch it refuses merges `main` itself.
+- Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A claim
+  in blocks of calls of one kind takes the latest, so a replay at another level needs its own
+  reflection. Rows outside the tree are lost if the machine ends before `koch claims`. Whether
+  GitHub merges by `union` is unmeasured, so a branch it refuses merges `main` itself.
 
 **`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
 names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
