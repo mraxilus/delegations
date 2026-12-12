@@ -101,8 +101,12 @@ through an internal of the compiler.
 - **Bounds of the peak.** The bounds, ×1.25 at cga5d and ×1.3 at cga6d, hold the ratio over the
   earlier base of this proposal plus about 5%. That base held P14, P04, P01, P08, P03 and P10.
   Against pin, the evaluation reads ×1.50 and ×1.48, so both claims fail. Over that base the cell
-  added about 50 and 190 MiB, and over pin it adds 104 and 297 MiB, for an unmeasured cause.
-  The same rule against pin gives ×1.6 at both algebras.
+  added about 50 and 196 MiB, and over pin it adds 104 and 297 MiB.
+  - A build peaks at its largest use, and not at a sum of uses. On 2026-12-11 the old stack with
+    this proposal peaked at 312.1 and 937.7 MiB. Alone at pin, this proposal peaks at 314.5 and
+    912.5 MiB. So the bases hid about half of the cost of the cell at cga5d. This is expected
+    from the two evaluations, and no run isolates it.
+  - The same rule against pin gives ×1.6 at both algebras.
 
 The Architect ruled on
 [the order of proposals (#1385)](https://github.com/mraxilus/delegations/issues/1385) that this
@@ -168,7 +172,8 @@ A builder of this delegate took the figures below on 2026-12-12, under Nim 2.4.0
 pin with the edits of this proposal.
 
 - **Laws.** `laws.nim` holds at rga2d and cga6d. Its walk reads 408 cells of 36 tables at rga2d,
-  and 136,256 cells of 50 tables at cga6d.
+  and 136,256 cells of 50 tables at cga6d. A claim of P01 runs it on the stack of P01 too, where
+  P01 derives each table that the walk reads.
 - **Faults.** Each copy of this proposal with one fault below fails `laws.nim`, or stops its build:
   - a cell of three terms under the conformal metric fails the law of size at cga3d;
   - a cell of one term there stops the build at cga3d, where `add` names the full cell;

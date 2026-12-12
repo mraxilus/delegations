@@ -187,7 +187,8 @@ of 2026-12-12. Two evaluations of this proposal on its stack without P12 read ×
 cga4d.
 
 Two calls at cga5d show the change before and after. Before is this proposal as `main` holds it,
-on the same stack of P14, P04, P01 and P08:
+on its stack there of P14, P04, P01 and P08. After is this proposal on its stack here, which adds
+P12:
 
 - `⊛point`, where `point: Multivector1` and the caller imports no `std/options`. Before, the build
   stops on `undeclared field: 'get'`. After, it builds, and its type is `Multivector1`.
