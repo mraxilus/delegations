@@ -47,6 +47,7 @@ const
   FLOOR_STILLS_PLANNED = 4
     ## Set floor of planned stills read that hold: half of nine, rounded down, read 2026-10-23.
   FLOOR_STILLS_WOUND = 43  ## Set floor of wound stills read that hold: half of 86, read 2026-10-23.
+  WORST_SHOWN = 6  ## Count moments of wrong distance that failure lists.
 
 
 proc readText(path: cstring): cstring {.importjs: "require('fs').readFileSync(#, 'utf8')".}
@@ -142,6 +143,7 @@ suite "Internal: The rig viewer says where couple stand":
       for i in 0..<entries.length.to(int):
         let entry = entries[i]
         if isUndefined(entry.at): continue
+        # Copy of name viewer gives (`rig_view.start`), as `test_asks.cardSweep` is, read in node.
         let name = (if kind == "stills": $entry.key.to(cstring)
                     else: $entry.hold.to(cstring) & " · " & $entry.band.to(cstring))
         for at in 0..<entry.at.length.to(int):
@@ -154,7 +156,7 @@ suite "Internal: The rig viewer says where couple stand":
             meant = "stood <b>" & $toFixed(apart, 2) & "</b> m apart"
           if meant notin said: wrong.add name & " moment " & $at
     checkpoint "Moments read: `" & $read & "`.  Wrong distance: `" & $wrong.len & "`, from: `" &
-        wrong[0..<min(wrong.len, 6)].join(", ") & "`."
+        wrong[0..<min(wrong.len, WORST_SHOWN)].join(", ") & "`."
     check read >= FLOOR_MOMENTS
     check wrong.len == 0
 

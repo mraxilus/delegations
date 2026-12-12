@@ -36,6 +36,9 @@ const
   LEAP_RIG = float(toRadians(STEP)) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound furthest any joint of joined hand's arm, or any join, may move between two moments of
     ##   rig sweep: bound each walk is held to (`test_rigid.LEAP`), 195 mm on true-size hand.
+  WORST_SHOWN* = 12
+    ## Count cases furthest out that failure lists.
+    ##   Exported for `test_shoulder.nim`, which lists its moments past edge by it.
   FLOOR_AWAY_RIG = 106
     ## Set floor of moments past face to face law on hands over crown reads from rig's sweeps over
     ##   crown: half of 213 read 2026-10-12, on recording of wall on step.  Fix may stop sweep
@@ -119,6 +122,7 @@ func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
   ##   above: what `pose.relative` reads off drawing, read off simulation's stance.
   ##   Simulation counts anticlockwise from its x and drawing clockwise from up page, which
   ##     is simulation's y.
+
   func page(radians: float): float = 90.0 - radToDeg(radians)
 
   let
@@ -132,6 +136,31 @@ func apart(a, b: float): float =
   let d = floorMod(a - b, 360.0)
   min(d, 360.0 - d)
 
+func capsuleAt*(frame: JsonNode, i: int): tuple[a, z: Vector] =
+  ## Read two ends of `i`th capsule of one recorded moment.
+  ##   Exported for `test_shoulder.nim`, which reads links of rig's recording by it.
+  ((frame[6*i].getFloat, frame[6*i+1].getFloat, frame[6*i+2].getFloat),
+   (frame[6*i+3].getFloat, frame[6*i+4].getFloat, frame[6*i+5].getFloat))
+
+func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
+  ## Find capsule of each hand that `rig.carry` is read along: middle of its three
+  ##   (`rigid.handCapsules`).
+  ##   Hand recorded with fewer than two capsules fails, so no hand reads capsule nought.
+  for who in Body:
+    for arm in Arm:
+      var seen = 0
+      for i, tag in recording["tag"].getElems:
+        if tag[0].getInt != ord(who) or tag[1].getInt != ord(arm) or
+            tag[2].getInt != ord(Mark.Palm): continue
+        if seen == 1: result[who][arm] = i
+        inc seen
+      doAssert seen > 1, &"No hand of three capsules recorded for `{who}` `{arm}`; got `{seen}`."
+
+func cardSweep*(sweep: JsonNode): string =
+  ## Name sweep of rig's recording as viewer names it: hold, then band (`rig_view.start`).
+  ##   Exported for `test_shoulder.nim`, which names its arm-moments by it.
+  sweep["hold"].getStr & " · " & sweep["band"].getStr
+
 func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
   ## Build one arm as recording keeps it, from engine's own capsules, holding at `join`: each
   ##   limb's capsule runs its radius in from both joints.
@@ -140,16 +169,14 @@ func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
   ##     differ by elbow's parting, up to 7.8 mm in `One hand, same name · above`.
   let
     tags = still["tag"].getElems
-    points = still["points"][^1].getElems
+    frame = still["points"][^1]
     radii = still["radii"].getElems
   var capsules: array[Mark.Upper..Mark.Fore, tuple[a, z: Vector, radius: float]]
   for i, tag in tags:
     let (who_tag, arm_tag, mark) = (Body(tag[0].getInt), Arm(tag[1].getInt), Mark(tag[2].getInt))
     if who_tag == who and arm_tag == arm and mark in {Mark.Upper, Mark.Fore}:
-      capsules[mark] = ((points[6*i].getFloat, points[6*i+1].getFloat,
-                         points[6*i+2].getFloat),
-                        (points[6*i+3].getFloat, points[6*i+4].getFloat,
-                         points[6*i+5].getFloat), radii[i].getFloat)
+      let (a, z) = capsuleAt(frame, i)
+      capsules[mark] = (a, z, radii[i].getFloat)
   let
     (upper, fore) = (capsules[Mark.Upper], capsules[Mark.Fore])
     upward = unit(upper.z - upper.a).get
@@ -160,19 +187,8 @@ func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
   result.join = join
 
 func lineHand(still: JsonNode, who: Body, arm: Arm): tuple[a, z: Vector] =
-  ## Read hand's own line as recording keeps it: middle of its three capsules
-  ##   (`rigid.handCapsules`).
-  let
-    tags = still["tag"].getElems
-    points = still["points"][^1].getElems
-  var seen = 0
-  for i, tag in tags:
-    if tag[0].getInt == ord(who) and tag[1].getInt == ord(arm) and tag[2].getInt == ord(Mark.Palm):
-      if seen == 1:
-        return ((points[6*i].getFloat, points[6*i+1].getFloat, points[6*i+2].getFloat),
-                (points[6*i+3].getFloat, points[6*i+4].getFloat, points[6*i+5].getFloat))
-      inc seen
-  raiseAssert "No hand of three capsules recorded for " & $who & " " & $arm & "."
+  ## Read hand's own line as recording keeps it: middle of its three capsules (`palmMiddles`).
+  capsuleAt(still["points"][^1], palmMiddles(still)[who][arm])
 
 func toArms(still: JsonNode, links: seq[Link]): Arms =
   ## Build every connection's two arms, lead's first, as recording keeps them.
@@ -202,11 +218,6 @@ proc momentRig(recording: JsonNode, m: int): JsonNode =
   ##   (`toArms`).
   %*{"tag": recording["tag"], "radii": recording["radii"], "points": [recording["points"][m]],
      "joins": [recording["joins"][m]]}
-
-func capsuleAt(frame: JsonNode, i: int): tuple[a, z: Vector] =
-  ## Read two ends of `i`th capsule of one recorded moment.
-  ((frame[6*i].getFloat, frame[6*i+1].getFloat, frame[6*i+2].getFloat),
-   (frame[6*i+3].getFloat, frame[6*i+4].getFloat, frame[6*i+5].getFloat))
 
 func gapFace(recording, frame: JsonNode): float =
   ## Measure nearest any arm of either dancer comes to either face at one recorded moment, past both
@@ -291,18 +302,6 @@ func heldMoments(recording: JsonNode): int =
   recording["at"].len -
       (if recording["stopped"].getBool and not recording{"planned"}.getBool: 1 else: 0)
 
-func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
-  ## Find capsule of each hand that `rig.carry` is read along: middle of its three
-  ##   (`rigid.handCapsules`).
-  for who in Body:
-    for arm in Arm:
-      var seen = 0
-      for i, tag in recording["tag"].getElems:
-        if tag[0].getInt != ord(who) or tag[1].getInt != ord(arm) or
-            tag[2].getInt != ord(Mark.Palm): continue
-        if seen == 1: result[who][arm] = i
-        inc seen
-
 func heldRig(recording: JsonNode): seq[Hand] =
   ## Find joined hands of one rig sweep: of each dancer, one whose hand's line passes nearest each
   ##   join at rest, two to each join.
@@ -336,7 +335,7 @@ func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
   ##   Moments read are those sweep holds (`heldMoments`): every rig sweep is planned, and keeps
   ##     no moment that gave (`seen.shownAsked`).
   let
-    card = recording["hold"].getStr & " · " & recording["band"].getStr
+    card = cardSweep(recording)
     look = recording["faces"][0]
     is_away = look[2].getFloat * look[6].getFloat + look[3].getFloat * look[7].getFloat > 0.0
     held = heldRig(recording)
@@ -399,7 +398,7 @@ func turnsHeldRig(kept: JsonNode): seq[tuple[card: string, held: float]] =
     var held = 0.0
     if sweep.hasKey("at"):
       for m in 0..<heldMoments(sweep): held = max(held, abs(sweep["at"][m].getFloat))
-    result.add (sweep["hold"].getStr & " · " & sweep["band"].getStr, held)
+    result.add (cardSweep(sweep), held)
 
 func floorPlanned(card: string): Option[float] =
   ## Read turns plan carries rig's sweep `card`, at band of its hold, way that turns positive
@@ -862,8 +861,8 @@ suite "Internal: Simulation against Reference":
           (who, side) = (tags[i][0].getInt, tags[i][1].getInt)
           (at_x, at_y) = (look[4*who].getFloat, look[4*who+1].getFloat)
           (fore_x, fore_y) = (look[4*who+2].getFloat, look[4*who+3].getFloat)
-          middle_x = (row[6*i].getFloat + row[6*i+3].getFloat) / 2.0
-          middle_y = (row[6*i+1].getFloat + row[6*i+4].getFloat) / 2.0
+          (a, z) = capsuleAt(row, i)
+          (middle_x, middle_y) = ((a.x + z.x) / 2.0, (a.y + z.y) / 2.0)
           rightward = (middle_x - at_x) * fore_y - (middle_y - at_y) * fore_x
         checkpoint &"`{key}` girdle of `{who}` `{side}` stands `{rightward:.3f}` rightward"
         check (rightward > 0.0) == (side == ord(Arm.Right))
@@ -931,7 +930,7 @@ suite "Internal: Simulation against Reference":
         deepest = min(deepest, gap)
         if gap < -FACE_SLOP: inside.add &"{name}@{moment}"
     checkpoint &"`{inside.len}` of `{moments}` moments hold arm inside face, deepest at " &
-        &"`{deepest}` m: " & inside[0..<min(inside.len, 12)].join(" ")
+        &"`{deepest}` m: " & inside[0..<min(inside.len, WORST_SHOWN)].join(" ")
     check moments >= stillAsks().len
     check inside.len == 0
 
@@ -1002,7 +1001,7 @@ suite "Internal: Simulation against Reference":
     var shown: seq[string]
     for card, count in by_card: shown.add &"{card} {count}"
     var worst: seq[string]
-    for hand in under[0..<min(under.len, 12)]: worst.add hand.named
+    for hand in under[0..<min(under.len, WORST_SHOWN)]: worst.add hand.named
     checkpoint &"Moments past face to face read: `{got_rig.moments}` of rig's sweeps over crown; " &
         &"hands read under `{floor_crown:.3f}` m less `{under_rig * 1000.0:.2f}` mm of rounding."
     check got_rig.moments >= FLOOR_AWAY_RIG
@@ -1085,7 +1084,7 @@ suite "Internal: Simulation against Reference":
     for sweep in parseFile(PATH_RIG)["sweeps"]:
       if not sweep.hasKey("at"): continue
       let
-        card = sweep["hold"].getStr & " · " & sweep["band"].getStr
+        card = cardSweep(sweep)
         turns = sweep["at"].getElems.mapIt(it.getFloat)
       if turns.len == 0: continue
       inc read
@@ -1113,7 +1112,7 @@ suite "Internal: Simulation against Reference":
       (moments, worst) = (0, 0.0)
     for sweep in parseFile(PATH_RIG)["sweeps"]:
       if not sweep.hasKey("at"): continue
-      let card = sweep["hold"].getStr & " · " & sweep["band"].getStr
+      let card = cardSweep(sweep)
       for (at, leap) in leapsRig(sweep):
         inc moments
         worst = max(worst, leap)
@@ -1121,7 +1120,7 @@ suite "Internal: Simulation against Reference":
           over.add &"{card} {at:+.2f}: {int(round(leap * 1000.0))} mm"
     checkpoint &"`{over.len}` of `{moments}` moments leap past " &
         &"`{int(round(LEAP_RIG * 1000.0))}` mm, worst `{int(round(worst * 1000.0))}` mm: " &
-        over[0..<min(over.len, 12)].join(", ")
+        over[0..<min(over.len, WORST_SHOWN)].join(", ")
     check moments > 0
     check over.len == 0
 
@@ -1137,13 +1136,13 @@ suite "Internal: Simulation against Reference":
       moments = 0
     for sweep in parseFile(PATH_RIG)["sweeps"]:
       if not sweep.hasKey("at"): continue
-      let card = sweep["hold"].getStr & " · " & sweep["band"].getStr
+      let card = cardSweep(sweep)
       for m in 0..<heldMoments(sweep):
         inc moments
         if isCrossed(sweep, sweep["points"][m]):
           crossed.add &"{card} {sweep[\"at\"][m].getFloat:+.2f}"
     checkpoint &"`{crossed.len}` of `{moments}` moments cross above elbow: " &
-        crossed[0..<min(crossed.len, 12)].join(", ")
+        crossed[0..<min(crossed.len, WORST_SHOWN)].join(", ")
     check moments > 0
     check crossed.len == 0
 
@@ -1180,7 +1179,7 @@ suite "Internal: Simulation against Reference":
           if z < float(band.lower - SAG) - rounding or z > float(band.upper + OVER) + rounding:
             off.add &"{card} {hand.body} {hand.arm} {sweep[\"at\"][m].getFloat:+.2f}: {z:.3f} m"
     checkpoint &"`{off.len}` joined hands off band in `{moments}` moments of `{sweeps}` sweeps: " &
-        off[0..<min(off.len, 12)].join(", ")
+        off[0..<min(off.len, WORST_SHOWN)].join(", ")
     check sweeps == SHOWN.countIt(it.band != Band.Crown)
     check moments > 0
     check off.len == 0
@@ -1291,7 +1290,7 @@ suite "Internal: Stills C cards show, as they stand":
         continue
       let
         tags = shown[card]["tag"].getElems
-        points = shown[card]["points"][0].getElems
+        frame = shown[card]["points"][0]
       if tags.len != held.len:
         moved.add &"{card} holds {tags.len} capsules, where fixture holds {held.len}"
         continue
@@ -1302,10 +1301,9 @@ suite "Internal: Stills C cards show, as they stand":
         if tag != was:
           moved.add &"{card} capsule {i} is {tag}, where fixture holds {was}"
           continue
-        for (side, offset) in [("a", 0), ("z", 3)]:
+        let (end_a, end_z) = capsuleAt(frame, i)
+        for (side, now, offset) in [("a", end_a, 0), ("z", end_z, 3)]:
           let
-            now: Vector = (points[6*i+offset].getFloat, points[6*i+offset+1].getFloat,
-                           points[6*i+offset+2].getFloat)
             was: Vector = (held[i][3+offset].getFloat, held[i][4+offset].getFloat,
                            held[i][5+offset].getFloat)
             move = distance(now, was)

@@ -17,6 +17,7 @@ import std/[algorithm, json, math, options, random, strformat, strutils, tables,
 
 from ../../design/rig_recording import PATH_RIG
 from ../kinematics import placed
+from ./test_asks import capsuleAt, cardSweep, WORST_SHOWN
 import ../../simulation/[body, limb, rig, shoulder, vector]
 from ../../simulation/rigid import Mark
 from ../../src/dance_ontology/measure import `+`, `-`, `<`, `<=`, `=~`, abs, cos, Degrees,
@@ -68,7 +69,6 @@ const
     ##   Fix may stop sweep early and shed some; reader that loses its way sheds nearly all.
   FLOOR_STILLS = 114
     ## Set floor of arm-moments law reads from rig's stills: half of 228, likewise.
-  WORST_SHOWN = 12  ## Count moments furthest past edge that failure lists.
 
   SUBJECTS: array[Man, tuple[φ, θ: float]] = [
     (57.37, 72.24), (56.52, 77.32), (55.51, 81.61), (59.72, 83.20), (58.82, 79.53),
@@ -182,9 +182,8 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
   ##   Chest's stance is read off where each dancer faces, as recording keeps it.
 
   func linkOrigin(points: JsonNode, i: int, radius: float): Vector =
-    let
-      a: Vector = (points[6*i].getFloat, points[6*i+1].getFloat, points[6*i+2].getFloat)
-      z: Vector = (points[6*i+3].getFloat, points[6*i+4].getFloat, points[6*i+5].getFloat)
+    ## Run link's capsule back its radius from its first end.
+    let (a, z) = capsuleAt(points, i)
     a - unit(z - a).get * radius
 
   for (kind, items) in [("rig sweep", kept["sweeps"]), ("rig still", kept["stills"])]:
@@ -192,7 +191,7 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
       if not item.hasKey("at"): continue
       let
         card = (if kind == "rig still": item["key"].getStr
-                else: item["hold"].getStr & " · " & item["band"].getStr)
+                else: cardSweep(item))
         tags = item["tag"].getElems
       for m, at in item["at"].getElems:
         let (points, faces) = (item["points"][m], item["faces"][m])
@@ -218,7 +217,7 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
 func cardsKept(rig: JsonNode): tuple[cards, unheld: seq[string]] =
   ## Name every sweep and still rig keeps, as `ArmMoment.card` names it, and each still that
   ##   holds no pose: one that keeps no moment and mirrors no other still.
-  for sweep in rig["sweeps"]: result.cards.add sweep["hold"].getStr & " · " & sweep["band"].getStr
+  for sweep in rig["sweeps"]: result.cards.add cardSweep(sweep)
   for still in rig["stills"]:
     let key = still["key"].getStr
     result.cards.add key
