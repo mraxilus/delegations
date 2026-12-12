@@ -19,9 +19,8 @@ from ../../simulation/rigid {.all.} import RAISE
 from ../../simulation/walk import mirrored, MOST, stands, STEP, STYLES, twinAnswering
 import ../../src/dance_ontology/rotation
 from ../../src/dance_ontology/draw/pose import relative
-from ../../src/dance_ontology/draw/route import isSwanFaceToBack, armOver, straightArm
-import ../../src/dance_ontology/frame
-import ../../src/dance_ontology/measure
+from ../../src/dance_ontology/draw/route import armOver, isSwanFaceToBack, straightArm
+import ../../src/dance_ontology/[frame, measure]
 
 
 const
@@ -1172,7 +1171,7 @@ suite "Internal: Simulation against Reference":
       inc sweeps
       let
         card = sweep["hold"].getStr & " · " & named
-        band = HUMAN.band[(if named == LUT_WORD_BY_BAND[Band.Torso]: Band.Torso else: Band.Neck)]
+        band = HUMAN.band[(if named==LUT_WORD_BY_BAND[Band.Torso]: Band.Torso else: Band.Neck)]
         held = heldRig(sweep)
       for m in 0..<heldMoments(sweep):
         inc moments

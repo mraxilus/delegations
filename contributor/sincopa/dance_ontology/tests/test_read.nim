@@ -12,7 +12,8 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, tables, typedthreads,
             unittest]
@@ -321,12 +322,12 @@ suite "Internal: Two hands":
     check swept > 0
 
 
+
 suite "Internal: How far one connection winds and runs":
   #  Hold each measure to what it claims, over seeded polylines of seven points, as connection is.
   #    Swan is one connection making hoop and other passing straight through it (issue 375).
   #    Reader tells which is which by how far each winds on itself (`vector.writhe`) and runs
   #      in plan (`vector.runInPlan`).
-
   test "polyline in one plane that crosses itself nowhere winds nowhere":
     #  Take arc of circle short of whole turn, in plane tilted at random: it crosses itself nowhere.
     var seeded = initRand(SEED_MEASURES)
@@ -337,14 +338,15 @@ suite "Internal: How far one connection winds and runs":
         along = cross(normal, across)
         centre: Vector = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
         radius = seeded.rand(0.1..1.0)
-        start = seeded.rand(0.0..2.0 * PI)
-        span = seeded.rand(0.2..1.8 * PI)
+        start = seeded.rand(0.0 .. 2.0 * PI)
+        span = seeded.rand(0.2 .. 1.8 * PI)
       var points: array[7, Vector]
       for k in 0..6:
         let angle = start + span * float(k) / 6.0
         points[k] = centre + across * (radius * cos(angle)) + along * (radius * sin(angle))
       checkpoint &"arc of {span} radians, radius {radius}: writhe {writhe(points)}"
       check abs(writhe(points)) < FLAT
+
 
   test "every polyline winds other way round in mirror, by as much":
     var seeded = initRand(SEED_MEASURES)
@@ -355,6 +357,7 @@ suite "Internal: How far one connection winds and runs":
         seen[k] = mirrored(points[k])
       checkpoint &"writhe {writhe(points)}, in mirror {writhe(seen)}"
       check writhe(seen) =~ -writhe(points)
+
 
   test "polyline runs one length in plan along straight line, and more off it":
     #  Hold that points in order along line between its ends, at any height, run it once; points
@@ -397,7 +400,7 @@ suite "Internal: How far one connection winds and runs":
       var points: array[7, Vector]
       for k in 0..5:
         points[k] = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
-      let (bearing, height) = (seeded.rand(0.0..2.0 * PI), seeded.rand(-1.0..1.0))
+      let (bearing, height) = (seeded.rand(0.0 .. 2.0 * PI), seeded.rand(-1.0..1.0))
       for (offset, is_run) in [(0.0, false), (0.5 * edge, false), (2.0 * edge, true)]:
         points[6] =
           (points[0].x + offset * cos(bearing), points[0].y + offset * sin(bearing), height)

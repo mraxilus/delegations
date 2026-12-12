@@ -203,7 +203,7 @@ suite "Internal: What the arm can carry":
 func isHoldingAbove(state: StateFrame): bool =
   ## Tell whether some arm holds, and every arm that holds is carried above.
   state.frame.countHolds > 0 and
-    [Side.Left, Side.Right].allIt(state.frame.hold[it].isNone or state.level[it] == Level.Above)
+      [Side.Left, Side.Right].allIt(state.frame.hold[it].isNone or state.level[it] == Level.Above)
 
 
 func isOneHandAbove(state: StateFrame): bool =

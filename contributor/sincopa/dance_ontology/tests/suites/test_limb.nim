@@ -69,6 +69,7 @@ func bodyGap(rig: Rig; stance: Stance; a, b: Vector; is_own: bool): Touch =
         result = Touch(part: part, gap: gap)
 
 
+
 suite "Internal: The rig":
   test "a body's rounds are the tape's, and the radii follow":
     for part in Part:

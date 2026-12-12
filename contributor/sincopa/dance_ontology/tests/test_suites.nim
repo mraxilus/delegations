@@ -23,7 +23,8 @@ cmd: "nim c --hints:off -d:testing $options $file"
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import
   ./suites/[test_asks, test_axle, test_diagram, test_drawn, test_font_faces, test_frame,

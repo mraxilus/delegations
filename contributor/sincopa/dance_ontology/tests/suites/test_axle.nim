@@ -19,7 +19,7 @@ func attribute(element, name: string): int =
     key = " " & name & "=\""
     at = element.find(key)
   doAssert at >= 0, "Element should carry `" & name & "`; got `" & element & "`."
-  parseInt(element[at + key.len ..< element.find('"', at + key.len)])
+  parseInt(element[at+key.len..<element.find('"', at+key.len)])
 
 
 func heldAbove(target: Frame): StateFrame =
@@ -81,7 +81,7 @@ suite "Internal: The axle":
       var at = drawn.find(plate)
       check at >= 0
       while at >= 0:
-        let element = drawn[at .. drawn.find('>', at)]
+        let element = drawn[at..drawn.find('>', at)]
         check element.attribute("x") >= 0
         check element.attribute("x") + element.attribute("width") <= widthAxle()
         at = drawn.find(plate, at + 1)
@@ -99,7 +99,7 @@ suite "Internal: The axle":
       for chunk in renderAxle(stood).split("class=\"turn-name\"")[1 .. ^1]:
         let
           said = chunk[0..<chunk.find("</text>")]
-          name = said[said.find('>') + 1 .. ^1]
+          name = said[said.find('>')+1 .. ^1]
         if name notin told:
           told.add name
     let ways = told.filterIt(it.split(' ')[^1] in ["clockwise", "anticlockwise"])

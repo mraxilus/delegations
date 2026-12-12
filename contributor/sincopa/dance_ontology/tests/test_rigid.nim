@@ -22,7 +22,8 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[atomics, cpuinfo, importutils, json, math, options, os, random, strformat, strutils,
           tables, typedthreads, unittest]
@@ -478,7 +479,7 @@ suite "Internal: Two dancers in rigid body engine":
       pole: array[7, Vector]
     for k in 0..6: pole[k] = (-1.0 + float(k) / 3.0, 0.0, 0.0)
     for _ in 0..<SAMPLES_HOOP:
-      let bearing = seeded.rand(0.0..2.0 * PI)
+      let bearing = seeded.rand(0.0 .. 2.0 * PI)
       for (offset, is_drawn) in [(0.0, false), (0.5, false), (2.0, true)]:
         let
           (x, y) = (offset * edge * cos(bearing), -0.5 + offset * edge * sin(bearing))
@@ -814,8 +815,7 @@ suite "Internal: Two dancers in rigid body engine":
     #      twin's wrist stands 34 mm from question's.  Red with order turned about: each side
     #      capsule on other side, measured 2026-10-09.
     let
-      twin = walked(HUMAN, Band.Torso, RIGHT_TO_RIGHT, Body.Two, APART, STEP, STEP, false,
-                    Body.Two)
+      twin = walked(HUMAN, Band.Torso, RIGHT_TO_RIGHT, Body.Two, APART, STEP, STEP, false, Body.Two)
       raw = walkedRaw(HUMAN, Band.Torso, RIGHT_TO_RIGHT, Body.Two, APART, STEP, STEP, false,
                       Body.Two)
     check twinAnswering(RIGHT_TO_RIGHT, STEP, false).is_reflected

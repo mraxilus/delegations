@@ -10,7 +10,7 @@ from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
 from ../../design/rig_recording import PATH_RIG
 import ../../tools/title
 from ../../src/dance_ontology/measure import TOLERANCE_ABS
-from ../../src/dance_ontology/rotation import QuarterTurns, facing, seenAfter
+from ../../src/dance_ontology/rotation import facing, QuarterTurns, seenAfter
 
 
 const  #  Name where pages land, words title case keeps small, and each way couple face.
@@ -61,7 +61,7 @@ func titlePage(page: string): string =
     shuts = page.find("</title>", opens)
     named = page[opens+"<title>".len..<shuts]
   doAssert named.startsWith(WORK & " "), "Title opens with no name of work; got `" & named & "`."
-  named[(WORK & " ").len .. ^1]
+  named[(WORK&" ").len .. ^1]
 
 func pageIndex(name: string): int =
   ## Find index of page `name` in `PAGES`, which builds it.
@@ -134,7 +134,7 @@ func bowedFrame(figure, shade: string; frame: int; swell: float): string =
     let
       at = part.find(opens) + opens.len
       shuts = part.find('"', at)
-    var frames = part[at ..< shuts].split(';')
+    var frames = part[at..<shuts].split(';')
     let
       run = pointsDrawn(frames[frame])
       span = distance(run[0], run[^1])
@@ -144,7 +144,7 @@ func bowedFrame(figure, shade: string; frame: int; swell: float): string =
       let lift = swell * sin(PI * float(k) / float(run.high))
       bowed.add (point.x + across.x * lift, point.y + across.y * lift)
     frames[frame] = smoothed(bowed)
-    parts[i] = part[0 ..< at] & frames.join(";") & part[shuts .. ^1]
+    parts[i] = part[0..<at] & frames.join(";") & part[shuts .. ^1]
   parts.join("<path ")
 
 func drawnThrough(figure: string; shades: array[2, string]; point: Point): string =
@@ -158,7 +158,7 @@ func drawnThrough(figure: string; shades: array[2, string]; point: Point): strin
     for i, part in parts:
       if &"stroke=\"{shade}\"" in part:
         let at = part.find(opens) + opens.len
-        (found[k], halves[k]) = (i, pointsDrawn(part[at ..< part.find('"', at)]))
+        (found[k], halves[k]) = (i, pointsDrawn(part[at..<part.find('"', at)]))
   let
     reach = halves[0] & halves[1][1 .. ^1]
     middle = reach[halves[0].high]
@@ -166,12 +166,12 @@ func drawnThrough(figure: string; shades: array[2, string]; point: Point): strin
   for k, along in reach:
     let pull = sin(PI * float(k) / float(reach.high))
     pulled.add (along.x + (point.x - middle.x) * pull, along.y + (point.y - middle.y) * pull)
-  let runs = [pulled[0 .. halves[0].high], pulled[halves[0].high .. ^1]]
+  let runs = [pulled[0..halves[0].high], pulled[halves[0].high .. ^1]]
   for k in 0..1:
     let
       part = parts[found[k]]
       at = part.find(opens) + opens.len
-    parts[found[k]] = part[0 ..< at] & smoothed(runs[k]) & part[part.find('"', at) .. ^1]
+    parts[found[k]] = part[0..<at] & smoothed(runs[k]) & part[part.find('"', at) .. ^1]
   parts.join("<path ")
 
 proc refusal(built: Parts): string =

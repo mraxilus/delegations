@@ -18,7 +18,7 @@ func drawn(picture, tag: string): seq[string] =
   while at >= 0:
     let shut = picture.find('>', at)
     doAssert shut > at, "Element should close; got `" & picture[at .. ^1] & "`."
-    result.add picture[at .. shut]
+    result.add picture[at..shut]
     at = picture.find(tag, shut)
 
 
@@ -30,7 +30,7 @@ func number(element, name: string): Option[float] =
   if at >= 0:
     let shut = element.find('"', at + key.len)
     doAssert shut >= 0, "Attribute should close its quote; got `" & element & "`."
-    result = some(parseFloat(element[at + key.len ..< shut]))
+    result = some(parseFloat(element[at+key.len..<shut]))
 
 
 

@@ -203,7 +203,7 @@ suite "Internal: The moving":
     let shuts = style.find("px", at)
     require shuts > at
     let
-      unit = parseFloat(style[at + key.len ..< shuts])
+      unit = parseFloat(style[at+key.len..<shuts])
       rounding = 0.5 * pow(10.0, -float(PLACES_UNIT))  # Most that writing to its places moves it.
     check abs(unit * SIZE_LABEL - SIZE_LABEL_LEAST) <= rounding * SIZE_LABEL
 

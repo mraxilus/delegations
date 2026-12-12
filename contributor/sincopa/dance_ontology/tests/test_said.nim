@@ -27,7 +27,8 @@ cmd: "nim $target --hints:off -d:testing -d:nodejs -d:nimUnittestAbortOnError:on
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[jsffi, json, math, options, strutils, unittest]
 from std/dom import `id=`, appendChild, createElement, document, getElementById
@@ -153,7 +154,7 @@ suite "Internal: The rig viewer says where couple stand":
             meant = "stood <b>" & $toFixed(apart, 2) & "</b> m apart"
           if meant notin said: wrong.add name & " moment " & $at
     checkpoint "Moments read: `" & $read & "`.  Wrong distance: `" & $wrong.len & "`, from: `" &
-        wrong[0 ..< min(wrong.len, 6)].join(", ") & "`."
+        wrong[0..<min(wrong.len, 6)].join(", ") & "`."
     check read >= FLOOR_MOMENTS
     check wrong.len == 0
 

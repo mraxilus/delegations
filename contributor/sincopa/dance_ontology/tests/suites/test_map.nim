@@ -49,11 +49,11 @@ func halves(picture: string): seq[tuple[start, finish: (int, int), ink: string]]
     doAssert shuts >= 0 and picture.continuesWith(stroke, shuts),
       "Half should give its ink as stroke after its path; got `" & picture[at .. ^1] & "`."
     let
-      points = picture[at + opens.len ..< shuts].replace("Q", " ").splitWhitespace.map(parseInt)
+      points = picture[at+opens.len..<shuts].replace("Q", " ").splitWhitespace.map(parseInt)
       inked = shuts + stroke.len
       ends = picture.find('"', inked)
     doAssert ends >= 0, "Ink should close its quote; got `" & picture[at .. ^1] & "`."
-    result.add ((points[0], points[1]), (points[^2], points[^1]), picture[inked ..< ends])
+    result.add ((points[0], points[1]), (points[^2], points[^1]), picture[inked..<ends])
     at = picture.find(opens, ends)
 
 
@@ -62,7 +62,7 @@ func halfInk(picture: string, here, there: Frame): Option[string] =
   ##   Curve is drawn as two halves in turn, from one end to other.
   let found = picture.halves
   for at in countup(0, found.high - 1, 2):
-    let (first, second) = (found[at], found[at + 1])
+    let (first, second) = (found[at], found[at+1])
     if first.start == centreFrame(here) and second.finish == centreFrame(there):
       return some(first.ink)
     if first.start == centreFrame(there) and second.finish == centreFrame(here):

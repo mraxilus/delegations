@@ -207,6 +207,7 @@ suite "Internal: Angles of the drawing":
     check not compiles(90'deg + 1.0)
     check compiles(90'deg =~ 90'deg) and 90'deg / 360'deg =~ 0.25
 
+
   test "a wind in turns is refused where an angle or a plain number is meant":
     # Article IV.2: workbench winds in whole turns and drawing bears in degrees, so wind read
     #   as angle reads 360 times too short.  `degrees` and `turns` cross between them.
@@ -215,6 +216,7 @@ suite "Internal: Angles of the drawing":
     check not compiles(armOver(0.5)) and compiles(armOver(0.5'turns))
     check not compiles(1'turns == 1'turns) and not compiles(1'turns + 1.0)
     check degrees(0.25'turns) =~ 90'deg and turns(90'deg) =~ 0.25'turns
+
 
   test "a wound reach takes its angles in degrees, and refuses radians as a plain number":
     # Article IV.2: `sin` takes radians and drawing bears in degrees, so radians passed as

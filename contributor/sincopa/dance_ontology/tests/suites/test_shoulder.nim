@@ -140,11 +140,12 @@ func isUnion(direction: Vector): bool =
     elevation = radToDeg(arccos(clamp(-direction.z / norm(direction), -1.0, 1.0)))
     i = min(int(floor(plane)), OUTLINE_ADULTS.high - 1)
     along = plane - float(i)
-  elevation <= OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i + 1] - OUTLINE_ADULTS[i]) * along
+  elevation <= OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i+1] - OUTLINE_ADULTS[i]) * along
 
 func edgeCrept(φ: float): float =
   ## Step out along meridian `φ`, degrees, from pole by `CREEP`, halving each crossing, to
   ##   where adults' union stops holding it with break of `BREAK_ADULTS` or wider: degrees.
+
   func isHeld(φ, θ: float): bool =
     ## Decide whether union holds direction `θ` from pole along meridian `φ`, both degrees.
     isUnion(toDirection(Polar(φ: Radians(degToRad(φ)), θ: Radians(degToRad(θ)))))
@@ -179,6 +180,7 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
   ##   Sibling: `test_asks.toArmPose` reads elbow off upper arm's capsule instead, as page draws
   ##     it.  Two differ by elbow's parting, up to 7.8 mm in `One hand, same name · above`.
   ##   Chest's stance is read off where each dancer faces, as recording keeps it.
+
   func linkOrigin(points: JsonNode, i: int, radius: float): Vector =
     let
       a: Vector = (points[6*i].getFloat, points[6*i+1].getFloat, points[6*i+2].getFloat)
@@ -252,10 +254,10 @@ func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: 
   result.near = min(abs(θ - men), min(abs(φ - degToRad(lower)), abs(φ - degToRad(upper))))
   if in_span:
     var k = EDGES_ADULTS.low
-    while k + 1 < EDGES_ADULTS.high and float(EDGES_ADULTS[k + 1].φ) < radToDeg(φ): inc k
+    while k + 1 < EDGES_ADULTS.high and float(EDGES_ADULTS[k+1].φ) < radToDeg(φ): inc k
     let
       (a_φ, a_θ) = (float(EDGES_ADULTS[k].φ), float(EDGES_ADULTS[k].θ))
-      (z_φ, z_θ) = (float(EDGES_ADULTS[k + 1].φ), float(EDGES_ADULTS[k + 1].θ))
+      (z_φ, z_θ) = (float(EDGES_ADULTS[k+1].φ), float(EDGES_ADULTS[k+1].θ))
       adults = degToRad(a_θ * (z_φ - radToDeg(φ)) / (z_φ - a_φ) +
           z_θ * (radToDeg(φ) - a_φ) / (z_φ - a_φ))
     result.near = min(result.near, abs(θ - adults))
@@ -313,8 +315,8 @@ suite "Engin and Chen 1987, chapter 3":
       for man in Man.low..Man.high: mean += COEFFICIENTS[man][c] / 10.0
       var variance = 0.0
       for man in Man.low..Man.high: variance += (COEFFICIENTS[man][c] - mean)^2 / 9.0
-      check abs(mean - MEAN_SPACE_BASED[c - 1]) <= PRINTED + TOLERANCE_ABS  # Table 3.3, p. 38
-      check abs(variance - VARIANCE_SPACE_BASED[c - 1]) <= PRINTED + TOLERANCE_ABS  # Table 3.3
+      check abs(mean - MEAN_SPACE_BASED[c-1]) <= PRINTED + TOLERANCE_ABS  # Table 3.3, p. 38
+      check abs(variance - VARIANCE_SPACE_BASED[c-1]) <= PRINTED + TOLERANCE_ABS  # Table 3.3
 
 
   test "Tables 3.1 to 3.3, each man his own row":
@@ -373,7 +375,7 @@ suite "Haering 2015, Fig. 15a":
         at = toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ))))
         plane = radToDeg(arctan2(at.y, at.x)) + 180.0
         i = min(int(floor(plane)), OUTLINE_ADULTS.high - 1)
-        outline = OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i + 1] - OUTLINE_ADULTS[i]) *
+        outline = OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i+1] - OUTLINE_ADULTS[i]) *
             (plane - float(i))
         off = abs(radToDeg(arccos(-at.z)) - outline)
       checkpoint &"knot at meridian {knot_φ:.7f}, edge {knot_θ:.4f}"
@@ -409,8 +411,9 @@ suite "Internal: Shoulder's edge as law reads it":
       let
         stance = Stance(centre: (random.rand(-2.0..2.0), random.rand(-2.0..2.0)),
                         facing: Radians(random.rand(-10.0..10.0)))
-        direction = unit((random.rand(-1.0..1.0), random.rand(-1.0..1.0),
-                          random.rand(-1.0..1.0))).get
+        direction = unit(
+          (random.rand(-1.0..1.0), random.rand(-1.0..1.0), random.rand(-1.0..1.0))
+        ).get
         (twist, bend) = (Radians(random.rand(-1.5..1.5)), Radians(random.rand(0.0..2.4)))
         (wrist, roll) = (Radians(random.rand(0.0..1.0)), Radians(random.rand(-PI..PI)))
         left = placed(HUMAN, stance, Arm.Left, direction, twist, bend, wrist, roll)
