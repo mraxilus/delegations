@@ -7,7 +7,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, osproc, sequtils, strtabs, strutils, tempfiles, unittest]
+import std/[json, options, os, osproc, sequtils, strtabs, strutils, tempfiles, unittest]
 import ../../src/[findings, workflows]
 
 
@@ -54,14 +54,22 @@ case "$1 $2" in
     ;;
   "issue list")
     [ "$fail" = 1 ] && refuse
-    cat "$state/issue" 2>/dev/null || true
+    filter=""
+    while [ $# -gt 0 ]; do [ "$1" = --jq ] && filter="$2"; shift; done
+    [ -f "$state/issues.json" ] || echo "[]" > "$state/issues.json"
+    jq -r "$filter" "$state/issues.json"
     ;;
   "issue create" | "issue comment")
     [ "$fail" = 1 ] && [ "${FAKE_FAIL_LANDS:-0}" != 1 ] && refuse
     if [ "$2" = create ]; then
-      echo 41 > "$state/issue"
+      body=""
+      while [ $# -gt 0 ]; do [ "$1" = --body ] && body="$2"; shift; done
+      printf '%s' "$body" > "$state/body"
+      [ -f "$state/issues.json" ] || echo "[]" > "$state/issues.json"
+      jq --arg body "$body" '. + [{number: 41, body: $body}]' "$state/issues.json" \
+        > "$state/issues.next"
+      mv "$state/issues.next" "$state/issues.json"
       echo create >> "$state/reports"
-      while [ $# -gt 0 ]; do [ "$1" = --body ] && printf '%s' "$2" > "$state/body"; shift; done
     else
       echo "comment $3" >> "$state/reports"
     fi
@@ -75,11 +83,14 @@ case "$1 $2" in
 esac
 """
     ## Answer each call of report step from files of `FAKE_STATE`, and fail where suite asks.
+    ##   Open issues are JSON, and list answers with `--jq` filter of step itself.
     ##   Failed call prints start of what GitHub printed on 2026-11-25, and exits 1.
     ##   Issue call that lands acts before it fails, as call whose reply is lost does.
   SCRIPT_SLEEP = "#!/usr/bin/env bash\necho \"$1\" >> \"$FAKE_STATE/sleeps\"\n"
     ## Record each wait, and wait for nothing.
   COUNT_CALLS = 4  ## Count `gh` calls of report that fails nowhere: run, jobs, issues, report.
+  MARKER_CHECK = "<!-- watch:red:check -->"  ## Mark issue of `check`, whose run fake reads.
+  MARKER_LEDGER = "<!-- watch:red:ledger -->"  ## Mark issue of `ledger`, which `check` never finds.
 
 type  #  Define what one drive of report step leaves behind.
   Trace = object
@@ -125,12 +136,13 @@ proc drive(
   script: string,
   fail_at = 0,
   conclusion = "failure",
-  has_issue = false,
+  marker_standing = "",
   should_fail_always = false,
   should_land = false,
 ): Trace =
   ## Run report step under `bash -e`, as runner does, with fake `gh` and `sleep` first on `PATH`.
   ##   `fail_at` names call that fails, counted from 1 over every attempt, and 0 fails none.
+  ##   `marker_standing` opens issue 41 with that marker first, and empty opens none.
   ##   `should_land` lets failed issue call act first, as call whose reply is lost does.
 
   # Lay out fakes, step and issue that stands, in directory of their own.
@@ -142,7 +154,8 @@ proc drive(
     writeFile(bin / name, script_fake)
     setFilePermissions(bin / name, {fpUserRead, fpUserWrite, fpUserExec})
   writeFile(state / "step.sh", script)
-  if has_issue: writeFile(state / "issue", "41\n")
+  if marker_standing.len > 0:
+    writeFile(state / "issues.json", $(%*[{"number": 41, "body": marker_standing & "\n"}]))
 
   # Hand step environment of runner, and fakes their orders.
   let environment = newStringTable(modeCaseSensitive)
@@ -319,15 +332,18 @@ suite "Watch":
     #   Issue call that lands and still fails repeats on retry: cost of retry of whole report.
     whereDrivable:
       let script = readFile(PATH_WATCH).scriptReport
-      for has_issue in [false, true]:
+      for marker_standing in ["", MARKER_CHECK]:
         for fail_at in 1..COUNT_CALLS:
           for should_land in [false, true]:
             let trace = drive(
-              script, fail_at = fail_at, has_issue = has_issue, should_land = should_land
+              script,
+              fail_at = fail_at,
+              marker_standing = marker_standing,
+              should_land = should_land
             )
             check trace.code == 0
             check trace.sleeps == @["30"]  # one retry, after first wait of backoff
-            check trace.reports.countIt(it == "create") == ord(not has_issue)  # one issue stands
+            check trace.reports.countIt(it == "create") == ord(marker_standing.len == 0)
             check trace.reports.len == 1 + ord(should_land and fail_at == COUNT_CALLS)
 
 
@@ -350,11 +366,17 @@ suite "Watch":
         check trace.sleeps.len == 0
 
 
-  test "a report carries the marker that the next red run of its workflow finds":
+  test "a report finds the open issue of its own workflow, and never that of another":
+    # Filter of step itself picks issue, so issue that failed try opened is found by its marker.
     whereDrivable:
-      let trace = drive(readFile(PATH_WATCH).scriptReport)
-      check trace.code == 0
-      check trace.reports == @["create"]
-      check trace.body.startsWith("<!-- watch:red:check -->")
-      check trace.calls.len == COUNT_CALLS
-      check trace.sleeps.len == 0
+      let
+        script = readFile(PATH_WATCH).scriptReport
+        fresh = drive(script)
+      check fresh.code == 0
+      check fresh.reports == @["create"]
+      check fresh.body.startsWith(MARKER_CHECK)  # next red run of `check` finds it by this
+      check fresh.calls.len == COUNT_CALLS
+      check fresh.sleeps.len == 0
+      check drive(script, marker_standing = MARKER_CHECK).reports == @["comment 41"]
+      # Red `ledger` never hides red `check`, so issue of other workflow takes no comment.
+      check drive(script, marker_standing = MARKER_LEDGER).reports == @["create"]
