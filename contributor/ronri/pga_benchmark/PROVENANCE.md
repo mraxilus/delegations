@@ -1945,8 +1945,10 @@ same compiler and flags makes the same machine code, so the times stand.
 
 An evaluation is tried again with its times kept, so its suites, counts and claims are taken at
 the pin. Its `taken` keeps the date and the machine of those times. So a claim, a build round among
-them, can be later than its `taken.date`. The suites of the library hold line numbers in their C, so `restamp` cannot keep them. A
-record whose C differs is a finding, and `bench`, `sweep` or `evaluate` takes it again. Each
+them, can be later than its `taken.date`. The suites of the library hold line numbers in their C,
+so `restamp` cannot keep them.
+
+A record whose C differs is a finding, and `bench`, `sweep` or `evaluate` takes it again. Each
 evaluation timed at `d9be8ae` predates digests, and carries the digest of its builds at its own
 pin. The Architect chose this rule for a head that moved only comments and form.
 
