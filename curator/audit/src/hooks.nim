@@ -771,10 +771,11 @@ const  #  TODO: Document.
     "says under `" & COLUMN_CAUSE & "` why claim missed, or why delegate doubted it, so log " &
     "keeps cause (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of row that needs cause, whose cell gives none (`isPlaceholderCause`).
-  RULE_STATE = "Cell under `" & COLUMN_STATE & "` of row of reflection opens with ✅, ⬜, ⏸️ or ➖, " &
-    "one state of claim, so log keeps its row (GUIDE.md, Prediction, critic and reflection)"
+  RULE_STATE = "Cell under `" & COLUMN_STATE & "` of each row of reflection opens with state of " &
+    "claim: ✅, ⬜, ⏸️ or ➖ (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of row whose state opens with no marker of `MARKERS_CLAIM`.
-    ##   Log keeps no row of other state, so its claim leaves figures in silence (#1420).
+    ##   Log keeps no row of claim of other state, so claim would leave figures in silence (#1420).
+    ##   Row of `No prediction` takes it too, as GUIDE.md gives its states to each row.
   RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
     "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
     "its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection)"
@@ -3854,7 +3855,9 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##       Comment 7466945693 of #1216 says so.
   ##       Yet log keeps no row of it.
   ##   Cell under `State` that opens with no marker of `MARKERS_CLAIM` is finding too (#1420).
-  ##     Log keeps no row of such state, so its claim would leave figures in silence.
+  ##     Log keeps no row of claim of such state, so claim would leave figures in silence.
+  ##     Row of `No prediction` takes it too, as GUIDE.md gives its states to each row.
+  ##     Table with `Predicted` and no column `State` takes it on each row, as cell reads empty.
   ##     Row that quotes no claim takes finding of its quote alone, as with cause.
   let
     tables = text.tablesReflection
