@@ -611,12 +611,15 @@ suite "Outlines":
     check "Width 5\" calls f(x)".isCode  # call glued to name
 
 
-  test "double quote pairs only before next backtick, so span between two quotes is code":
-    # Case of reviewer of #1402: quote paired past span in backticks, so span hid.
-    #   Domain: span between two lone marks, quote inside span, and pair before span.
-    check "5\" `y` 6\"".quotes == @[3..5]
+  test "backtick span reads first, and double quotes pair outside it alone":
+    # Case of reviewers of #1402: quote paired past span in backticks, so span hid.
+    #   Second review: pair holding span read as none, so its closing quote paired on.
+    #   Domain: span between marks, quote inside span, pair holding span, pair before span.
+    check "5\" `y` 6\"".quotes == @[1..8, 3..5]  # marks pair, and span inside stays span
     check "5\" `a \"b\" c`".quotes == @[3..11]
+    check "\"a `b` c\" and x.nim \"d\"".quotes == @[0..8, 3..5, 20..22]
     check "\"a\" `y`".quotes == @[0..2, 4..6]  # pair closes before backtick, so holds its text
+    check not "Note reads \"call f(x) at `y`\".".isCode  # call inside quotes is no code
 
 
   test "comment whose first line stands at even step is commented code, so no outline":

@@ -533,11 +533,15 @@ suite "Claims":
     check "## Cell of 5\" width reads b.nim.\n".fixed == "## Cell of 5\" width reads `b.nim`.\n"
 
 
-  test "double quote pairs only before next backtick, so path after span takes backticks":
-    # Case of reviewer of #1402: `5"` paired with quote inside span, which hid `b.nim`.
+  test "backtick span reads before double quotes, so path outside both takes backticks":
+    # Case of reviewers of #1402: `5"` paired with quote inside span, which hid `b.nim`.
+    #   Second review: pair holding span read as none, so its closing quote hid `x.nim`.
     let text = "## Cell of 5\" width reads `x\"y` and b.nim here.\n"
     check text.found == @[(1, bare("path", "b.nim"))]
     check text.fixed == "## Cell of 5\" width reads `x\"y` and `b.nim` here.\n"
+    let pair = "## Cell reads \"a `b` c\" and x.nim \"d\" here.\n"
+    check pair.found == @[(1, bare("path", "x.nim"))]
+    check pair.fixed == "## Cell reads \"a `b` c\" and `x.nim` \"d\" here.\n"
 
 
   test "comment in its own language reads names alone":

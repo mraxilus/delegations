@@ -110,12 +110,15 @@ suite "Article VI":
         @[(1, 5, "114")]  # 106 without span
 
 
-  test "VI.2 double quote pairs only before next backtick, so span between two quotes is code":
-    # Case of reviewer of #1402: quote paired past span in backticks, so span counted.
-    #   Domain: span between two lone marks, quote inside span, and quote on next line.
+  test "VI.2 backtick span reads before double quotes, so span between or inside them is code":
+    # Case of reviewers of #1402: quote paired past span in backticks, so span counted.
+    #   Second review: `#` line whose quotes held call and span read as code, so no sentence.
+    #   Domain: span between marks, quote inside span, quote on next line, and call in quotes.
     check found("  # Cell of 5\" width reads `tokens of each call of kind` and value of each " &
         "claim, and 6\" cell\n  #     counts each figure here.\n").len == 0  # 85 without span
     check found("  # Cell of 5\" width reads value of each claim, and counts each figure it " &
         "finds before here\n  #     `tokens of \"each call\" of kind` here.\n").len == 0  # 94
     check found("  # Cell of 5\" width reads `tokens of each call of kind` and value of each " &
         "claim it finds\n  #     before \"x\" here.\n").len == 0  # 72 without span
+    check found("  # message reads \"call f(x) at `y`\" and each word of each claim, and counts " &
+        "each figure it finds\n  #     before it reads x.nim here.\n") == @[(1, 5, "121")]
