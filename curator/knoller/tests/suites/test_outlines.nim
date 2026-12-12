@@ -605,8 +605,8 @@ suite "Outlines":
   test "lone double quote opens no span, so each reader reads text after it":
     # Case of #1310: lone `"` of `5"` hid rest of its text from each reader of `quotes`.
     #   Domain: span, run left open and code after lone quote, and pair of quotes.
-    check "5\" `y` z".quotes == @[3 .. 5]
-    check "x\"q\" `y".quotes == @[1 .. 3, 5 .. 6]  # pair of quotes still holds its text
+    check "5\" `y` z".quotes == @[3..5]
+    check "\"q\" 5\" `y`".quotes == @[0..2, 7..9]  # pair of quotes still holds its text
     check "5\" `y".runOpen == 1
     check "Width 5\" calls f(x)".isCode  # call glued to name
 

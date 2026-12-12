@@ -104,3 +104,7 @@ suite "Article VI":
         "finds before\n  #     " & span & " here.\n").len == 0  # 88 without span
     check found("## 5\" " & span & " " & sentence(89) & "\n").len == 0  # 93 without span
     check found("## 5\" " & sentence(101) & "\n") == @[(1, 4, "104")]  # no span to remove
+    # Case of reviewer of #1402: period in span after lone quote ended sentence.
+    check found("  # Cell of 5\" reads `a. Bx` and value of each claim, and counts each figure " &
+        "it finds before it\n  #     reads more of it here.\n") ==
+        @[(1, 5, "114")]  # 106 without span
