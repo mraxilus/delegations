@@ -11,6 +11,7 @@
 import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils]
 
 import ../../src/browser/[editor, text_layers]
+from ../../src/browser/draw import nil
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/ricysoho/layers import Category, Group
 from ../../src/ricysoho/names import namePlace
@@ -72,6 +73,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## ci ju'agri poi pa linji be lo kunti lerfu po'o cu fendi to `#1277D4` toi
     ##   .i le gerna cu sisti bu'u le pamoi ju'agri .e le romoi ju'agri
     ##   .i ku'i le remoi ju'agri cu mulno
+  TEXTS_ALONE = [
+    TEXT_PARAGRAPHS, TEXT_OPEN & "\n\ncoi", "coi\n\n" & TEXT_OPEN,
+    TEXT_OPEN & "\n\ndo se klama li 3\n\n" & TEXT_OPEN, "mi cusku zo\n\ncoi",
+  ]
+    ## lo selci'a poi vasru lo ju'agri poi na mulno ku'o ne'i lo stuzi poi drata
+    ##   .i re ju'agri pe pa selci'a cu mintu
+    ##   .i pa ju'agri cu vasru zo se .e pa namcu
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
   WAIT_BOOK = 12000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
@@ -862,16 +870,19 @@ proc barsHolding(word: int): string =
 
 proc paragraphsAmiss(model: Model): string =
   ## liste ro ju'agri be `model` poi na mintu le se tcidu be ke'a ku'o poi se tcidu po'o
-  ##   .i ro valsi .e ro linji .e ro stuzi poi le gerna cu sisti bu'u ke'a cu muvdu ja'i le ju'agri
+  ##   .i ro valsi .e ro sinxa .e ro linji .e ro sumti .e ro brivla poi se galfi .e ro stuzi poi
+  ##       le gerna cu sisti bu'u ke'a cu muvdu ja'i le ju'agri
   let text = $model.text
-  var (words, bars, stops) = (0, 0, 0)
+  var (words, bars, places, converted, stops) = (0, 0, 0, 0, 0)
   for p, range in text.toParagraphs:
     let
       alone = cstring(text[range]).toModel(model.is_placed)
-      shift = cstring(text[0 ..< range.a]).unitsCounted
+      shift = cstring(text[0..<range.a]).unitsCounted
     for k, word in alone.words:
       let found = if words + k < model.words.len: model.words[words + k] else: Word()
-      if found.text != word.text or found.s != word.s + shift or found.e != word.e + shift:
+      if found.text != word.text or found.s != word.s + shift or found.e != word.e + shift or
+          found.sign_s != (if word.sign_s < 0: word.sign_s else: word.sign_s + shift) or
+          found.sign_e != (if word.sign_s < 0: word.sign_e else: word.sign_e + shift):
         result.add "paragraph " & $p & " word " & $k & " `" & $word.text & "`; "
     for k, bar in alone.bars:
       let found = if bars + k < model.bars.len: model.bars[bars + k] else: BarView()
@@ -879,17 +890,41 @@ proc paragraphsAmiss(model: Model): string =
           found.parent != (if bar.parent < 0: -1 else: bar.parent + bars) or
           found.category != bar.category:
         result.add "paragraph " & $p & " bar " & $k & "; "
+    for k, place in alone.places:
+      let found = if places + k < model.places.len: model.places[places + k] else: PlaceView()
+      if found.first != place.first + words or found.last != place.last + words or
+          found.head != place.head + words or found.unit_first != place.unit_first + words or
+          found.unit_last != place.unit_last + words or found.place != place.place or
+          found.position != place.position or found.basis != place.basis or
+          found.name != place.name:
+        result.add "paragraph " & $p & " place " & $k & "; "
+    for k, conversion in alone.converted:
+      let found =
+        if converted + k < model.converted.len: model.converted[converted + k]
+        else: ConvertedView()
+      if found.first != conversion.first + words or found.head != conversion.head + words or
+          found.conversions != conversion.conversions:
+        result.add "paragraph " & $p & " converted " & $k & "; "
     for k, stop in alone.stops:
       let found = if stops + k < model.stops.len: model.stops[stops + k] else: StopView()
       if found.at != stop.at + shift or found.is_open != stop.is_open or
           found.opened != stop.opened + shift or found.ending != stop.ending + shift:
         result.add "paragraph " & $p & " stop " & $k & "; "
-    (words, bars, stops) = (words + alone.words.len, bars + alone.bars.len,
-        stops + alone.stops.len)
-  if words != model.words.len or bars != model.bars.len or stops != model.stops.len:
+    (words, bars, places) = (words + alone.words.len, bars + alone.bars.len,
+        places + alone.places.len)
+    (converted, stops) = (converted + alone.converted.len, stops + alone.stops.len)
+  if words != model.words.len or bars != model.bars.len or places != model.places.len or
+      converted != model.converted.len or stops != model.stops.len:
     result.add "counts " & $model.words.len & " words, " & $model.bars.len & " bars, " &
+        $model.places.len & " places, " & $model.converted.len & " converted, " &
         $model.stops.len & " stops, and paragraphs hold " & $words & ", " & $bars & ", " &
-        $stops & "; "
+        $places & ", " & $converted & ", " & $stops & "; "
+
+
+func levelsCounted(html: string): array[2, int] =
+  ## kancu ro tanxe poi srera ku'o .e ro tanxe poi na mulno ne'i le pixra be le tricu
+  ##   .i lo karda .e lo linji cu se kancu ji'a
+  [html.count(" err\""), html.count(" inc\"")]
 
 
 proc barInnermost(category: Category, word: int): int =
@@ -2558,6 +2593,38 @@ proc runSuite() {.async.} =
   expectThat edited.len == 0, "each paragraph of edited text holds what it holds when read " &
       "alone; got `" & edited & "`"
   ended "Edit reads again only paragraph that it changes, and holds what fresh read holds"
+
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  for text in TEXTS_ALONE:
+    drawn(cstring(text).toModel(true, is_structured = true), none((int, int, bool)))
+    await settled()
+    discard DOCUMENT.getElementById("tab-tree").click()
+    var alone: array[2, int]
+    for range in text.toParagraphs:
+      let found = levelsCounted(draw.drawn($cstring(text[range]).toModel(true,
+          is_structured = true).nif, "").html)
+      alone = [alone[0] + found[0], alone[1] + found[1]]
+    let
+      tree = levelsCounted($DOCUMENT.getElementById("view-tree").innerHTML.to(cstring))
+      merged = paragraphsAmiss(current())
+    expectThat alone[1] > 0, "some paragraph stays open: `" & text.escape & "`"
+    expectThat tree == alone, "tree marks each paragraph as tree of paragraph alone marks it, " &
+        "as error or unfinished: `" & text.escape & "`; got `" & $tree & "` for `" & $alone & "`"
+    expectThat merged.len == 0, "each paragraph holds what it holds when read alone: `" &
+        text.escape & "`; got `" & merged & "`"
+  discard DOCUMENT.getElementById("tab-boxes").click()
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  ended "Tree draws each paragraph as parser reads it alone, and merge keeps each place and sign"
+
+  drawn(cstring(TEXT_OPEN & "\n\n" & TEXT_OPEN).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat fired() == 1 and not DOCUMENT.getElementById("count-open").hidden.to(bool),
+      "pause shows unfinished sentences"
+  expectThat shown("#count-open-text") == "2 unfinished",
+      "count of unfinished sentences counts each open paragraph; got `" &
+      shown("#count-open-text") & "`"
+  ended "Count of unfinished sentences counts each open paragraph"
 
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()

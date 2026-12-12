@@ -327,6 +327,13 @@ suite "Internal: Editor":
     check problemsLine(Language.Lojban, 1) == "1 srera"
     check problemsLine(Language.Lojban, 2) == "2 srera"
 
+
+  test "Count of unfinished sentences names its number, and Lojban counts bare":
+    check openLine(Language.English, 1) == "1 unfinished"
+    check openLine(Language.English, 2) == "2 unfinished"
+    check openLine(Language.Lojban, 1) == "1 na mulno"
+    check openLine(Language.Lojban, 2) == "2 na mulno"
+
   test "Title and button of problem name its word, and Lojban quotes no refused text":
     check problemTitle(Language.English, "cu", false) == "This cu has no place here"
     check problemTitle(Language.Lojban, "cu", false) == "zo cu na mapti le stuzi"
