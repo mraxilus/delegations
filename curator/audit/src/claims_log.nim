@@ -206,9 +206,9 @@ const  #  TODO: Document.
   ]
     ## List paths under git directory that merge, cherry-pick, revert or rebase in progress leaves.
   MARK_COMMENT = '#'  ## Open comment line of log, as header of log does.
-  MARKERS_STATE = [("✅", State.Hit), ("⬜", State.Miss), ("➖", State.Annulled),
-    ("⏸", State.Waiting)]
-    ## Map markers of cell under `State` to states, as GUIDE.md gives them; `⏸️` opens with `⏸`.
+  MARKERS_STATE = [(MARKER_HIT, State.Hit), (MARKER_MISS, State.Miss),
+    (MARKER_ANNULLED, State.Annulled), (MARKER_WAITING, State.Waiting)]
+    ## Map markers of cell under `State` to states, as GUIDE.md gives them and `hooks.nim` names.
   NAMES_STATE: array[State, string] =
     ["STATE_UNSPECIFIED", "STATE_HIT", "STATE_MISS", "STATE_ANNULLED", "STATE_WAITING"]
     ## Name each value of enum `State` of `claims.proto`.
@@ -224,6 +224,12 @@ const  #  TODO: Document.
   LENGTH_DATE = 10  ## Count characters of day of ISO 8601 timestamp, as `2026-11-20`.
   OFFSET_FNV = 0xcbf29ce484222325'u64  ## Start hash of FNV-1a, 64 bits, before first byte.
   PRIME_FNV = 0x100000001b3'u64  ## Hold prime of FNV-1a, 64 bits, that each byte meets.
+
+
+static:
+  # Map of states holds each marker that hook accepts, and no other, so no state hook accepts drops.
+  doAssert MARKERS_STATE.mapIt(it[0]).toHashSet == MARKERS_CLAIM.toHashSet,
+    "Map of states holds markers of `MARKERS_CLAIM`; got `" & $MARKERS_STATE.mapIt(it[0]) & "`."
 
 
 func numbersIn*(text: string): seq[float] =

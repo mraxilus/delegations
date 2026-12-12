@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 6e52b77731379e1a50e72680242fc85a62fbe5da |
+| Pruned  | 8be28e452bac77538c2c7daa24234eb79deb1b19 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -4366,7 +4366,8 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 
 - A claim is a row of a table of claims of a `## Reflection` of the current model turn, below a
   sign-off too. It quotes a claim of a block that a call took (`isQuoting`). `No prediction`, a row
-  that quotes no claim, and a cell under `State` with no marker give none.
+  that quotes no claim, and a cell under `State` with no marker give none. The hook refuses such a
+  cell, as `❌` (#1420). Rejected: a log that reads `❌` as a miss, which no rule gives. Cost: a turn.
 - The claim takes the latest call before the reflection whose block holds it, of the kind that its
   line `**Subagent:**` names, else of any kind. A claim of a block of a critic takes the critic.
 - The kind is the `subagent_type` of the call, and the effort is its input `effort`, else the
@@ -4393,7 +4394,7 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 - Verified by `suites/test_claims_log.nim`, over a `reviewer` and `critic`, a `critic`, three calls
   of one claim, the case as found, and one claim in both forms. By hand on 2026-11-20,
   `koch hook stop` at `176d9e7a` read the input `effort` of a background call on #963. Assumed: so
-  does a foreground call. Both suites hold the cause, and `suites/test_hooks.nim` its refusal.
+  does a foreground call. Both suites hold the cause, and `suites/test_hooks.nim` each refusal.
 
 **The branch of the checkout names the log, in the scope that its role may write.**
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
@@ -4431,10 +4432,9 @@ names each new kind where it fits `SUBJECT_MAX`, and else the subagents.
 - The commit takes the path alone (`--only`), so a change staged for another path stays staged. A
   commit that git refuses prints its error, refuses no turn, and unstages the log that it staged.
 - During a merge, git refuses the partial commit too, so no test tells that guard from git.
-- Verified by `suites/test_claims_log.nim`, in scratch repositories, with the checks that the
-  commit hook runs on the message. Verified by hand on
-  2026-11-27 too, with `koch hook stop` of this change in a scratch worktree on a branch of
-  `rictadni`. It wrote the 8 rows of a `reviewer`, and committed the log alone.
+- Verified by `suites/test_claims_log.nim`, in scratch repositories, with the checks that the commit
+  hook runs on the message. Verified by hand on 2026-11-27 with `koch hook stop` in a scratch
+  worktree on a branch of `rictadni`. It wrote 8 rows of a `reviewer`, and committed the log alone.
 - Cost: a commit appears that the delegate did not type, and its subject names it. It moves the
   tree, so a push after it needs `koch check` again, as each commit does.
 - Rejected: a tree hash that skips the log (proposal 2 of #1059), so no check judges pushed rows.

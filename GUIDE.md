@@ -313,7 +313,8 @@ Then the subagent runs, and these steps follow:
   cause also takes the column `Cause`, after `Result`.
 - **The states are ✅ a hit, ⬜ a miss, and ⏸️ a claim that waits on a later event.** The state
   ➖ marks a claim that is ambiguous or annulled, and the row gives its cause. A claim that holds
-  only in part is a miss.
+  only in part is a miss. The `stop` hook refuses a row whose cell under `State` is empty, or
+  opens with anything else, as ❌ does. The log keeps no row of a claim so marked.
 - **Each row names its claim by its number, and quotes the text of that claim whole.** The hook
   reads each run of whitespace as one space. A part of a claim quotes no claim.
 - **The cause of each miss, and of each hit at 60% or less, stands under `Cause` in its row.**
@@ -341,9 +342,9 @@ Then the subagent runs, and these steps follow:
   their order. A block with fewer than two claims beside the numbers takes that refusal too, and so
   does a block with no claim. It refuses a second estimate of tokens or of cost as well.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
-  took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
-  lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result` opens
-  with no value in its unit. A symbol of time takes one space before it, so the hook refuses
+  took.** A row that holds `No prediction` passes that rule. It also refuses a table of claims whose
+  header lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result`
+  opens with no value in its unit. A symbol of time takes one space before it, so the hook refuses
   `15min`, `15m` and `15 m`.
   Each mark between digits but a comma of a group and one decimal point makes no value, as
   `1.234.567`, `170_000` or `15:30`.
