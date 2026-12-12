@@ -210,8 +210,8 @@ return it confirmed.
   among the five, so that each delegate learns to estimate them. No other estimate takes tokens or
   cost, so give each other quantity as a count, as findings or lines. A claim about performance
   may still take time, as `The suite runs in 30 to 90 s`. The three numbers close the table of
-  estimates, in the order tokens, cost and time. So the log takes the last time as the time of the
-  subagent.
+  estimates, in the order tokens, cost and time. The hook and the log read that order by claim
+  number, so the log takes the last time as that of the subagent.
 - **Make at least two claims about the outcome beside the three numbers.** Each one is a judgement
   or an estimate. So a block holds from five to ten claims.
 - **The block holds the line `**Subagent:**`, the line `**Basis:**`, then three tables.** Each
@@ -337,9 +337,9 @@ Then the subagent runs, and these steps follow:
   `#` holds no number, or names no claim or a claim of an earlier criterion. Write the block again,
   whole and fixed, in your reply, a later turn whose block serves the call.
 - **The hook refuses a block of tables that holds more than five judgements or five estimates.**
-  It also refuses a block whose estimates do not close with the three numbers in their order. A
-  block with fewer than two claims beside the numbers takes that refusal too, and so does a block
-  with no claim. It refuses a second estimate of tokens or of cost as well.
+  It also refuses a block whose estimates, read by number, do not close with the three numbers in
+  their order. A block with fewer than two claims beside the numbers takes that refusal too, and so
+  does a block with no claim. It refuses a second estimate of tokens or of cost as well.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
   lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result` opens
