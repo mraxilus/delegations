@@ -147,6 +147,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_NU = "lo nu do nupre cu nandu"
     ## le valsi be pa selbri cu cfari fi zo nu poi ponse pa stuzi gi'e na selbri to `#1303D12 b` toi
   NUMBERS_NU = ["na1", "nu1"]  ## le namcu be ro sumti pe `TEXT_NU`
+  TEXT_LUJVO = "lo jbobau cu banlanzu"
+    ## pa lujvo poi le jvoste cu vasru ke'a .e pa lujvo poi le jvoste na vasru ke'a to `#1415` toi
+  PARTS_CARD = [("banlanzu", ["bangu · language", "lanzu · family"], "language + family"),
+      ("jbobau", ["lojbo · Lojbanic", "bangu · language"], "Lojban")]
+    ## lo lujvo .e lo linji be ro pagbu ne'i le karda .e le glico valsi poi cnita le lujvo
+    ##   .i le jvoste cu dunda le glico valsi be zo jbobau to `#1415D1 b` toi
   TEXT_NESTED = "mi djica fe lo nu do klama fi lo zarci"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati pa drata sumti poi pa tcita cu lidne
     ##     ke'a to `#1186` toi
@@ -175,8 +181,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       ("lo to'e melbi zdani cu xunre", "zdani", "opposite beautiful nest"),
       ("lo na'e melbi zdani cu xunre", "zdani", "contrary beautiful nest"),
       ("lo je'a melbi zdani cu xunre", "zdani", "beautiful nest"),
-      ("lo melbi barzda cu xunre", "barzda", "beautiful barzda"),
-      ("lo barda berpau cu xunre", "berpau", "big northern part of something")]
+      ("lo melbi barzda cu xunre", "barzda", "beautiful out + nest"),
+      ("lo melbi spageti cu xunre", "spageti", "beautiful spageti"),
+      ("lo barda berpau cu xunre", "berpau", "big northern part of something"),
+      ("lo barda banlanzu cu xunre", "barda", "big language + family")]
     ## pa selci'a .e pa valsi .e le cmene be le traji cmalu tanru poi vasru le valsi to `#1186` toi
     ##   .i ro gerna valsi mu'u zo ke .e zo se cu jmina no selci'a
     ##   .i pa jorne valsi cu jmina le romoi valsi be le selci'a be vo'a
@@ -187,7 +195,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i zo nai cu jmina `not`
     ##   .i zo na poi lidne pa jorne valsi cu jmina `not` pu le pagbu poi lidne zo na
     ##   .i le pagbu cu du le traji clani linji poi fanmo pu zo na mu'u lu ke barda melbi ke'e li'u
-    ##   .i pa brivla poi ponse no selci'a cu jmina vo'a
+    ##   .i pa lujvo poi le liste na vasru ke'a cu jmina le selci'a be ro pagbu be vo'a
+    ##       to `#1415D1 b` toi
+    ##   .i pa drata brivla poi ponse no selci'a cu jmina vo'a
     ##   .i ro se vasru be lo kurfa pe pa selci'a cu se vimcu mu'u `(e.g. territory)`
   COPIES_GROWTH_MOST = 2.5
     ## jdice lo traji barda ni lo klani be lo nu fukpi cu zenba ca lo nu le selci'a cu re roi clani
@@ -2260,6 +2270,21 @@ proc runSuite() {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   ended "Places of each frame take letters of its head word on bars, tags, card, structure " &
       "and palette, as Architect ruled in #1303"
+
+  # ro lujvo cu jarco ro pagbu .e lo glico valsi be ri ne'i le karda to `#1415D2 b` toi
+  #   .i pa lujvo poi le jvoste na vasru ke'a cu ponse lo glico valsi be ro pagbu to `#1415D1 b` toi
+  drawn(cstring(TEXT_LUJVO).toModel(true), none((int, int, bool)))
+  await settled()
+  for (word, rows, rest) in PARTS_CARD:
+    let at = wordAt(word)
+    expectThat englishAt(at) == rest, "gloss under " & word & " reads: " & englishAt(at)
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $at & "\"]")).click()
+    let shown_rows = shownAll("#lesson .parts .part")
+    expectThat shown("#lesson .parts .heading") == CAPTIONS[Caption.Parts][Language.English] and
+        shown_rows == @rows, "card of " & word & " shows one row for each part: " & $shown_rows
+    editor.keyed("Escape", "Escape", false, false)
+  ended "Card of each lujvo shows each part with its gloss, and lujvo that list lacks glosses " &
+      "its parts under it, as Architect ruled in #1415"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
