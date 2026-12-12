@@ -1,10 +1,10 @@
 ## Put two dancers in rigid body engine, and find what turning one of them does to their arms.
 ##
-##   Arms are bodies with mass, on joints with ends, and turn is motion, so arms slide along
+##   Arms are bodies with mass, on joints with ends, and turn is motion.  So arms slide along
 ##     one another as couple's do (`simulation/engine` says why engine).
 ##   Engine stands Y up and project stands Z up.  `simulation/engine` holds no translation on
 ##     purpose, so this module is that one place.  `asEngine` and `asWorld` are only
-##     two doors between them and both are rotations, never swaps of two axes: swap
+##     two doors between them, and both are rotations, never swaps of two axes.  Swap
 ##     mirrors world, and mirrored swan is other-handed swan.
 ##     Angle crosses same two doors, so no plain float of engine reaches slot of angle.
 ##       Engine's side holds radians of single precision, and project's side holds `Radians`.
@@ -13,23 +13,23 @@
 ##       Point in link's own frame crosses as plain coordinates, as each `Vector` stays plain.
 ##   Joint axes are engine's own convention, read off its source rather than guessed.
 ##     Spherical joint twists about frame B's local z and cones about frame A's local
-##     z; revolute joint hinges about frame A's local z.  So every link is built with
-##     its own length along its local z, which puts humeral rotation onto shoulder's
+##     z.  Revolute joint hinges about frame A's local z.  So every link is built with
+##     its own length along its local z.  That puts humeral rotation onto shoulder's
 ##     twist by construction.
-##   What each joint may do comes from `simulation/rig`, which is tape and clinical tables,
-##     and from `simulation/shoulder`, which is two studies.  Engine holds elbow's hinge and
-##     wrist's cone exactly.  Shoulder's swing it cannot: rig gives extension and adduction
-##     as two ranges of their own, and shoulder's edge bounds upper arm's direction on each
-##     meridian round its pole, past ninety degrees on most; engine offers one cone about
-##     rest, of ninety at most.  Cone is left off rather than invented.  Swing is read back
-##     off pose, held by torque (`holdSwing`), and judged against rig and edge, held arm and
-##     free (`stoppedBy`, `stoppedFree`).
+##   What each joint may do comes from `simulation/rig`, which is tape and clinical tables.
+##     It comes also from `simulation/shoulder`, which is two studies.  Engine holds elbow's
+##     hinge and wrist's cone exactly.  Shoulder's swing it cannot.  Rig gives extension and
+##     adduction as two ranges of their own.  Shoulder's edge bounds upper arm's direction on
+##     each meridian round its pole.  On most it lies past ninety degrees.  Engine offers one
+##     cone about rest, of ninety at most.  Cone is left off rather than invented.  Swing is
+##     read back off pose, and held by torque (`holdSwing`).  It is judged against rig and
+##     edge, held arm and free (`stoppedBy`, `stoppedFree`).
 ##   Over crown, where arms are clear of both bodies, twist and edge are left to run out.
 ##     Edge refuses arm straight up by 5.2 degrees, so arm over crown leans fore or out.
 ##   Twist's ends are stated for right arm, in negative and out positive.  Left arm is
-##     same joint seen in mirror, so its frame is not mirrored -- that would turn its
-##     elbow backwards -- and its two ends are swapped instead.
-##   Torso's section is stadium rather than ellipse: engine collides capsules, and two
+##     same joint seen in mirror.  Its frame is not mirrored, since that would turn its
+##     elbow backwards.  Its two ends are swapped instead.
+##   Torso's section is stadium rather than ellipse.  Engine collides capsules.  Two
 ##     of them side by side give stadium of same tape round at same flatness.  Neck and
 ##     head fall out of same formula, flatness of one leaving one capsule.
 
@@ -38,8 +38,9 @@
 import std/[locks, math, options, typetraits]
 
 import ./[body, hold, limb, rig, vector]
-from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `mod`,
-  abs, cos, isNought, max, Metres, min, Radians, sin, toRadians, toTurns, Turns
+from ../src/dance_ontology/measure import `'deg`, `'turnsSimulation`, `*`, `+`, `-`, `/`, `<`, `<=`,
+  `mod`, abs, cos, isNought, max, Metres, min, Radians, sin, toRadians, toTurnsSimulation,
+  TurnsSimulation
 from ./engine import nil
 from ./shoulder import AXES_MEAN, edge, edgeMen, GIVE_EDGE, outside, SPAN_ADULTS, toPolar
 
@@ -47,9 +48,10 @@ from ./shoulder import AXES_MEAN, edge, edgeMen, GIVE_EDGE, outside, SPAN_ADULTS
 # Mutable: lock is state by nature.  Global, because every couple on every thread shares
 # engine's one table of worlds.
 var LOCK_WORLDS: Lock
-  ## Guard world table: engine keeps its worlds in one table and makes and destroys them without
-  ##   locking, so two threads building couples at once took one slot for two
-  ##   worlds and died of illegal instruction inside engine.
+  ## Guard world table: engine keeps its worlds in one table.
+  ##   It makes and destroys them without locking.
+  ##   So two threads building couples at once took one slot for two worlds.
+  ##   They died of illegal instruction inside engine.
   ##   Stepping is each world's own and needs no lock.
 initLock(LOCK_WORLDS)
 
@@ -66,15 +68,15 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
   PARTED* = Metres(0.02)  ## Mark hands this far apart as no longer joined.
   AT_END* = Radians(0.02)  ## Mark joint within this of its end as at its end.
   GIVE* = 0.1  ## Set how far past its end joint may sit and still hold, in that
-                      ##   end's ease: under three degrees at joint, which is less than
+                      ##   end's ease.  It is under three degrees at joint, which is less than
                       ##   flesh gives.
                       ##   Without it arm cannot rest against its limit and slide along it, which is
-                      ##     what arm does: hold reads blocked at very moment limit is first
-                      ##     touched, and torque that should push arm back never gets one step to
+                      ##     what arm does.  Hold reads blocked at very moment limit is first
+                      ##     touched.  Torque that should push arm back never gets one step to
                       ##     act in.
   CONTACT = 0.125 * HERTZ * float(SUBSTEPS)  ## Set hertz overlap is pushed apart at:
                       ##   engine's own cap, eighth of its substep rate.
-                      ##   Its default of thirty is softer than simulation's own forces, so arms
+                      ##   Its default of thirty is softer than simulation's own forces.  So arms
                       ##       are expected to be crushed through bodies with hands still joined.
                       ##   Architect: arms "get crushed and phase through".
                       ##   At this, arm sinks past `THROUGH` in no moment of two walks that law
@@ -84,27 +86,29 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
                       ##   Engine's default of 0.6 is rubber on road; cloth on cloth is nearer
                       ##       this.
                       ##   At 0.6, arm lying over head is expected to be dragged round with
-                      ##       dancer turning under, and to wind follow's shoulder to its end.
+                      ##       dancer turning under.  It is expected to wind follow's shoulder
+                      ##       to its end.
                       ##     Where cross-name crown hold stops, at 0.6, nought and this, is
                       ##         unmeasured on current rig.
   THROUGH* = Metres(0.01)
-    ## Mark overlap this deep as arm through body: twice engine's slop, where contact holding is
-    ##     never seen.
-  TIE = 30.0  ## Set hertz joined hands hold at: half engine's default, and
-                      ##   softest thing in couple after shoulder girdle, so
+    ## Mark overlap this deep as arm through body: twice engine's slop.
+    ##   Holding contact is never seen that deep.
+  TIE = 30.0  ## Set hertz joined hands hold at: half engine's default.  It is
+                      ##   softest thing in couple after shoulder girdle.  So
                       ##   hold forced past what arms can do gives at hands, in
-                      ##   life as here, and parting is what says which joint was
+                      ##   life as here.  Parting is what says which joint was
                       ##   at its end.
                       ##   Held as stiffly as joints, joints are expected to tear before hands
                       ##       part.
-                      ##     How far past its end forced whole turn carries each joint, at sixty
-                      ##         and at this, is unmeasured on current rig.
+                      ##     How far past its end forced whole turn carries each joint is
+                      ##         unmeasured on current rig.  That is so at sixty and at this.
   HOLD = 0.25 * HERTZ * float(SUBSTEPS)  ## Set hertz every joint but tie holds at: engine's
-                      ##   own cap, quarter of its substep rate, and above contact's,
+                      ##   own cap, quarter of its substep rate.  It is above contact's,
                       ##   so what gives first is contact and not joint.
                       ##   Softer, arm pressing own chest is expected to carry chest off hips'
-                      ##       axis, and under stiff contact joints to tear instead: elbow past
-                      ##       straight, wrist past its cone, twist past its end.
+                      ##       axis.  Softer, joints are expected to tear instead under stiff
+                      ##       contact.  They would carry elbow past straight, wrist past its
+                      ##       cone, twist past its end.
                       ##     How far, at its default of sixty and at this, is unmeasured on
                       ##         current rig.
   SETTLE* = 3000  ## Count steps given to first pose before anything is read off it.
@@ -115,17 +119,18 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
     ## Set how far out from clear air couple may stand: what walk searches, and plan bounds.
   EASE* = 1.0  ## Set hertz of spring holding each joint toward its rest.
   EASE_DAMPING* = 1.0  ## Set its damping.  Soft: it biases pose, never drives it.
-  HANG_HERTZ* = 5.0  ## Set hertz of shoulder's spring on arm hanging free, standing
-                      ##   in for weight that holds hanging arm plumb: five kilograms
+  HANG_HERTZ* = 5.0  ## Set hertz of shoulder's spring on arm hanging free.  It stands
+                      ##   in for weight that holds hanging arm plumb.  Five kilograms
                       ##   of arm at third of metre is seventeen newton metres per
                       ##   radian.
                       ##   Softer, flank's friction is expected to drag follow's arms behind
-                      ##       follow's slow half turn, further than settle brings them back.
+                      ##       follow's slow half turn.  It would drag them further than settle
+                      ##       brings them back.
                       ##     Lag at one, two, three and five hertz is unmeasured on current rig.
                       ##   Assumed.
   WRIST_EASE* = 5.0  ## Set hertz of wrist's spring.
-                      ##   Hand weighs four hundred grams, so at one hertz its spring is three
-                      ##       hundredths of newton metre per radian, and wrist joined at rest meets
+                      ##   Hand weighs four hundred grams.  So at one hertz its spring is three
+                      ##       hundredths of newton metre per radian.  Wrist joined at rest meets
                       ##       nothing before its cone.
                       ##   Passive wrist stiffness is about one newton metre per radian, which on
                       ##       that hand is five hertz.
@@ -141,8 +146,8 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
   ArmRig = object  ## Define one arm's bodies and its three joints, and what it hangs from.
     ##   Reached by `test_rigid.partedAt` through `privateAccess`, to read how far joints part.
     collar: engine.BodyId  ## Hold collarbone: hinged to chest at breastbone about trunk's up.
-    girdle: engine.BodyId  ## Hold shoulder girdle: hinged to collarbone about trunk's fore,
-                       ##   so shoulder joint rolls fore and aft and shrugs up, as
+    girdle: engine.BodyId  ## Hold shoulder girdle: hinged to collarbone about trunk's fore.
+                       ##   So shoulder joint rolls fore and aft and shrugs up, as
                        ##   scapula on its collarbone does.
     link: array[Limb, engine.BodyId]
     swing: array[Collar, engine.JointId]  ## Hold collarbone's two hinges, `Collar`'s order.
@@ -192,8 +197,8 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     radius*: Metres  ## Measure radius round segment.
 
   Couple* = object  ## Define both dancers, their world, and connections between their hands.
-    ##   Private fields are reached by `test_rigid.nim` through `privateAccess`: by `partedAt`
-    ##       for joints, and by one law for flag only `build` sets.
+    ##   Private fields are reached by `test_rigid.nim` through `privateAccess`.  `partedAt`
+    ##       reaches them for joints, and one law for flag only `build` sets.
     world: engine.WorldId
     rig*: Rig
     stance*: array[Body, Stance]
@@ -201,8 +206,8 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     links*: seq[Link]
     turning*: Body  ## Name whose head hands are carried over, at crown.
     is_away: bool
-      ## Tell whether couple rest Face-to-back, as `build` was asked, so how far they have wound
-      ##     is read from that rest (`twistRest`).
+      ## Tell whether couple rest Face-to-back, as `build` was asked.
+      ##   So how far they have wound is read from that rest (`twistRest`).
     rest_tip: seq[array[2, Metres]]
       ## Locate where each joined hand settled at rest, per connection and end, from which it rises.
     who: array[Body, Figure]
@@ -210,8 +215,8 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     depth*: array[Body, array[Arm, Metres]]  ## Measure how far past each wrist its join sits.
     is_steered*: bool  ## Tell whether joints are sprung to plan; carry's lift and draw left off.
     shapes*: seq[Shape]  ## List every capsule above, kept as it was handed to engine.
-      ##   Recorded rather than worked out again, so anything drawing couple draws
-      ##     what is being simulated and cannot quietly disagree with it.
+      ##   Recorded rather than worked out again.  So anything drawing couple draws
+      ##     what is being simulated, and cannot quietly disagree with it.
 
   Overlap* = tuple[depth: Metres, met: Stop, whose: Option[Hand]]
     ## Define deepest any link of any arm sits in anything, what it met, and whose arm it is:
@@ -222,8 +227,8 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     twist*, bend*, wrist*: array[2, Radians]  ## Hold each arm's three joints.
     apart*: Metres  ## Measure how far engine has pulled two hands apart.
 
-  Strain* = object  ## Define where couple's pose is nearest some end, over every arm,
-                        ##   both waists and every shoulder girdle.
+  Strain* = object  ## Define where couple's pose is nearest some end.
+                        ##   It reads every arm, both waists and every shoulder girdle.
     most*: float  ## Hold most strain: nought outside every ease, one at some end, more past it.
     at*: Option[tuple[who: Body, joint: Joint]]
       ## Name joint it sits at, and whose; none where every joint sits in its ease.
@@ -280,8 +285,8 @@ func asWorldLength(length: cfloat): Metres = Metres(float(length))
 
 func toQuaternion[V: engine.Vector | Vector](x_axis, y_axis, z_axis: V): engine.Quaternion =
   ## Build turn whose frame these three units are, given in parent's terms.
-  ##   Reckoned in precision of units: engine's single, or double of planner's matrix, whose
-  ##     turns engine is aimed at (`toQuaternion` of `Matrix`).
+  ##   Reckoned in precision of units: engine's single, or double of planner's matrix.  Engine
+  ##     is aimed at that matrix's turns (`toQuaternion` of `Matrix`).
   let
     (xx, xy, xz) = (x_axis.x, x_axis.y, x_axis.z)
     (yx, yy, yz) = (y_axis.x, y_axis.y, y_axis.z)
@@ -345,10 +350,10 @@ func stadium(rig: Rig, part: Part): tuple[radius, spread: Metres] =
 
 func trunkCapsules*(rig: Rig): seq[Capsule] =
   ## List every capsule of one trunk in body's own terms: x right, y fore, z up.
-  ##   One list, handed to engine and to anything reading engine's world, so
+  ##   One list, handed to engine and to anything reading engine's world.  So
   ##     what is collided and what is measured are one shape.  Reader's own
-  ##     `contact` draws parts as cylinders with flat ends, and over torso's
-  ##     dome of 125 mm that reads arm inside body where engine has it clear.
+  ##     `contact` draws parts as cylinders with flat ends.  Over torso's
+  ##     dome of 125 mm, that reads arm inside body where engine has it clear.
   for part in Part:
     let
       (capsule_radius, spread) = stadium(rig, part)
@@ -366,8 +371,8 @@ func handCapsules*(rig: Rig, long: Metres): array[PartHand, Capsule] =
   ## Lay hand's three capsules in its link's own terms, reaching `long` past wrist (`handLong`):
   ##   z from wrist along fingers, y across knuckles, palm facing along x.
   ##   Hand's section is stadium as thick as hand (`rig.handThick`).  Three capsules side by
-  ##     side across its breadth hold that within 8.2 mm; one capsule as thick as hand is
-  ##     third as broad, and ball as broad as hand is near three times as thick.
+  ##     side across its breadth hold that within 8.2 mm.  One capsule as thick as hand is
+  ##     third as broad.  Ball as broad as hand is near three times as thick.
   let
     radius = handThick(rig) / 2.0
     spread = rig.hand_broad / 2.0 - radius
@@ -377,10 +382,10 @@ func handCapsules*(rig: Rig, long: Metres): array[PartHand, Capsule] =
                     radius)
 
 func relaxedCapsules*(rig: Rig, side: float): array[PartHand, Capsule] =
-  ## Lay free hand's three capsules in its link's own terms, laid as `handCapsules` lays them and
-  ##   curled: each runs from wrist to fingertip, `rig.relaxed` away and `rig.curled` off hand's
-  ##   line toward palm, which faces link's negative x for right arm (`side` one) and its x for
-  ##   left (`tieFrame`).
+  ## Lay free hand's three capsules in its link's own terms, as `handCapsules` lays them, curled.
+  ##   Each runs from wrist to fingertip, `rig.relaxed` away, and `rig.curled` off hand's line
+  ##     toward palm.
+  ##   Palm faces link's negative x for right arm (`side` one), and its x for left (`tieFrame`).
   ##   Free hand hangs relaxed, half curled, as hand at rest does (Architect, 2026-10-04).
   let
     radius = handThick(rig) / 2.0
@@ -396,8 +401,8 @@ const  #  Set size of face's sphere, and place it on head.
   FACE_FORE* = Metres(0.06)  ## Hold distance face's sphere sits ahead of head's axis.
   FACE_DOWN* = Metres(0.04)
     ## Hold distance face's sphere sits under head's centre, midway brow to chin.
-    ##   Sphere covers face alone (Architect, 2026-10-04): its front reaches 12 cm ahead of head's
-    ##       axis, where nose sits by ANSUR II head length 0.20 / 0.19 m, and it is 12 cm across.
+    ##   Sphere covers face alone (Architect, 2026-10-04).  Its front reaches 12 cm ahead of head's
+    ##       axis.  Nose sits there by ANSUR II head length 0.20 / 0.19 m.  It is 12 cm across.
     ##   Head itself is its own capsule, so arm clear of both is clear of face.
     ##   Estimate and not tape.
 
@@ -417,39 +422,40 @@ const  #  Set how arm hangs, and how girdle, collarbone and waist are sprung.
     ## Set bend of elbow hanging free at side: relaxed arm hangs near straight.
     ##   Assumed.
   GIRDLE_RADIUS* = Metres(0.06)
-    ## Set radius of shoulder's capsule, neck's side to shoulder joint: deltoid and trapezius,
-    ##     estimate and not tape.
+    ## Set radius of shoulder's capsule, neck's side to shoulder joint: deltoid and trapezius.
+    ##   Estimate and not tape.
     ##   Architect's to measure.
   COLLAR_HERTZ = 4.5  ## Set hertz of spring holding each collarbone hinge where tape
                    ##   puts shoulder.
-                   ##   Engine sizes hinge's spring from inertias of two bodies it joins, so this is
-                   ##     about seven newton metres per radian fore and aft, and four up and down.
+                   ##   Engine sizes hinge's spring from inertias of two bodies it joins.  So this
+                   ##     is about seven newton metres per radian fore and aft, and four up and
+                   ##     down.
                    ##   `MUSCLE`, what one arm pulls with, put on shoulder
-                   ##     twelve centimetres out, is about 4.8 newton metres: it
+                   ##     twelve centimetres out, is about 4.8 newton metres.  It
                    ##     carries shoulder into its ease, where `COLLAR_LEAN` holds
                    ##     it near 19 degrees fore and 33 up.
                    ##   Those figures are computed from capsules, and not measured.
                    ##   Hinges, since roll of shoulder turns glenoid too, which arm raised overhead
-                   ##     twists by (`PROVENANCE.md`, Joints that give, rejects spring and rope).
+                   ##     twists by.  `PROVENANCE.md`, Joints that give, rejects spring and rope.
                    ##   Assumed.
   COLLAR_LEAN = 40.0  ## Set newton metres per radian collarbone is turned back once
                    ##   into its ease: seven at ease's end.
                    ##   Assumed.
   COLLAR_RADIUS = Metres(0.06)
-    ## Set radius of collarbone's own capsule, which meets nothing: girdle's own, so collarbone
-    ##     weighs what girdle does, 2.35 kg.
-    ##   At one centimetre, fiftieth of that, both girdles are expected to stay on their hinges,
-    ##       but each shoulder of free couple at rest to rise further than at this.
+    ## Set radius of collarbone's own capsule, which meets nothing: girdle's own.
+    ##   So collarbone weighs what girdle does, 2.35 kg.
+    ##   At one centimetre, fiftieth of that, both girdles are expected to stay on their hinges.
+    ##       But each shoulder of free couple at rest is expected to rise further than at this.
     ##     How far, at one centimetre and at this, is unmeasured on current rig.
     ##   Architect: bodies are too rigid, arms get dislocated because of it.  Girdle on collarbone
     ##       is what lets shoulder joint give (`PROVENANCE.md`, Joints that give).
   WAIST_LEAN = 60.0  ## Set newton metres per radian chest is turned back toward
-    ##   square once yawed into waist's ease: fifteen at ease's end, about what
+    ##   square once yawed into waist's ease.  It is fifteen at ease's end.  That is about what
     ##   trunk's passive stiffness gives near end of thoracic rotation.
     ##   Assumed.
     ##   Waist's range is rig's (`Rig.waist`).
     ##   Shoulders lag or lead hips by it, sprung to neutral.
-    ##   Without waist, stop leaves several joints at their ends at once, which is arm reaching
+    ##   Without waist, stop leaves several joints at their ends at once.  That is arm reaching
     ##       where rigid trunk cannot help it.
     ##   Dancer winding chain turns shoulders ahead of or behind hips, and this is that.
     ##   Where each hold stops with waist is report's (`simulation/verdicts.md`).
@@ -461,16 +467,16 @@ const  #  Mark each group of capsules engine's filters tell apart.
   FACE_BIT = 8'u64  ## Mark faces, which meet arms and partner's girdles alone, since own girdles
                    ##   share their group.
                    ##   Trunks keep heads apart: chest to chest, two faces of couple stand 9.5 mm
-                   ##     apart, computed from tape (`stadium`, `faceCapsule`), so no face meets
-                   ##     another.
+                   ##     apart.  That is computed from tape (`stadium`, `faceCapsule`), so no face
+                   ##     meets another.
   EVERY = high(uint64)  ## Meet everything.
 
 func ownGroup(who: Body): cint =
   ## Give group one dancer's trunk and shoulder girdles share, so they never meet:
-  ##   girdle lies through neck and torso by construction, and hung on its
-  ##   collarbone rather than welded to chest it is no longer one joint from it.
-  ##   Engine skips pairs in one negative group.  Arms keep groups of their own,
-  ##     so arm still meets its own trunk and other dancer's girdle meets both.
+  ##   girdle lies through neck and torso by construction.  Hung on its
+  ##   collarbone rather than welded to chest, it is no longer one joint from it.
+  ##   Engine skips pairs in one negative group.  Arms keep groups of their own.
+  ##     So arm still meets its own trunk, and other dancer's girdle meets both.
   -cint(100 + ord(who))
 
 func isHeld(couple: Couple, who: Body, arm: Arm): bool =
@@ -493,7 +499,7 @@ proc capsule(
   part = none(PartHand);
 ) =
   ## Hang one capsule on body, with its own group so arm's own links pass.
-  ##   Kept on couple as well as handed to engine: page draws this list, so shape
+  ##   Kept on couple as well as handed to engine.  Page draws this list, so shape
   ##     drawn and shape collided are one thing said once.
   var
     capsule = engine.Capsule(center1: a, center2: z, radius: asEngine(capsule_radius))
@@ -506,9 +512,9 @@ proc capsule(
     of Mark.Trunk: TRUNK_BIT
     of Mark.Face: FACE_BIT
     else: ARM_BIT[who]
-  # Everything meets everything, arms of two dancers included: arms that pass through each
+  # Everything meets everything, arms of two dancers included.  Arms that pass through each
   # other hold one place, which no couple does (`PROVENANCE.md`, Rigid body engine).
-  # TODO: Lead gets lead's own arm out of way: model lead who moves that arm, not one whose arm
+  # TODO: Lead gets lead's own arm out of way.  Model lead who moves that arm, not one whose arm
   #   is absent.
   shape_definition.filter.mask_bits =
     if mark == Mark.Face: ARM_BIT[Body.One] or ARM_BIT[Body.Two] else: EVERY
@@ -528,20 +534,20 @@ func standing(axes: Axes): engine.Quaternion =
   ## Build turn carrying dancer's own axes onto world's, in engine's terms.
   ##   Engine's basis is not project's: body's forward is engine's negative z, and
   ##     its up is engine's y.  Frame is built from that correspondence, never from
-  ##     project's three axes in project's order, which lays dancer down.
+  ##     project's three axes in project's order.  That order lays dancer down.
   toQuaternion(asEngine(axes.right), asEngine((0.0, 0.0, 1.0)), asEngine(-axes.fore))
 
 func upFrame(): engine.Quaternion =
   ## Build frame whose z is trunk's own up, for hinge that yaws.
   ##   Trunk's local frame has up on its y (`standing`), and revolute hinges
-  ##     about frame A's local z, so hinge frame turns local z onto local y.
+  ##     about frame A's local z.  So hinge frame turns local z onto local y.
   toQuaternion(engine.initVector(1, 0, 0), engine.initVector(0, 0, -1), engine.initVector(0, 1, 0))
 
 proc buildTrunk(couple: var Couple, who: Body): tuple[hips, chest: engine.BodyId,
                                              waist: engine.JointId] =
-  ## Build hips as kinematic body, turned and never pushed, carrying nothing; every
-  ##   capsule on dynamic chest hinged to them about trunk's up, sprung to neutral
-  ##   and stopped at thoracic rotation.
+  ## Build hips as kinematic body, turned and never pushed, carrying nothing.
+  ##   Every capsule goes on dynamic chest, hinged to hips about trunk's up.
+  ##   Hinge is sprung to neutral, and stopped at thoracic rotation.
   ##   Shoulders hang from chest.
   let
     stance = couple.stance[who]
@@ -611,7 +617,7 @@ const LUT_MARK_BY_LIMB: array[Limb, Mark] = [Mark.Upper, Mark.Fore, Mark.Palm]
 func restFrame(): engine.Quaternion =
   ## Build shoulder's frame at rest, in trunk's own terms: arm hanging, elbow forward.
   ##   Its z is arm's length, which is what engine twists about.  Its x is elbow's
-  ##     hinge, which points along body's right for both arms -- mirroring it would
+  ##     hinge, which points along body's right for both arms.  Mirroring it would
   ##     bend left elbow backwards.  Twist's two ends are swapped instead.
   toQuaternion(asEngine((1.0, 0.0, 0.0)), asEngine((0.0, -1.0, 0.0)), asEngine((0.0, 0.0, -1.0)))
 
@@ -641,7 +647,7 @@ func collarRange(rig: Rig, arm: Arm, hinge: Collar): Range =
 
 func twistRange*(rig: Rig, arm: Arm): Range =
   ## Get humeral rotation's range for one arm, eases carried with ends.
-  ##   Rig states it for right arm, in negative and out positive; left arm is same joint
+  ##   Rig states it for right arm, in negative and out positive.  Left arm is same joint
   ##     mirrored, so ends swap and each ease goes with its end.
   if arm == Arm.Right: rig.range[Dof.Twist] else: mirrored(rig.range[Dof.Twist])
 
@@ -700,10 +706,11 @@ proc buildLimb(
     capsule(couple, result, who, arm, mark, middle, middle, long / 2.0, DENSITY, group)
 
 proc buildGirdle(couple: var Couple, who: Body, arm: Arm, arm_rig: var ArmRig) =
-  ## Build shoulder girdle: its own body at shoulder joint, carrying capsule from neck's side out
-  ##   to joint, on collarbone hinged to chest at breastbone.
-  ##   Collarbone is body of its own at neck's side, hinged to chest about trunk's up
-  ##       (protraction, retraction); girdle hinges on it about trunk's fore (elevation,
+  ## Build shoulder girdle: its own body at shoulder joint, on collarbone.
+  ##   Girdle carries capsule from neck's side out to joint.
+  ##   Collarbone is hinged to chest at breastbone.
+  ##   Collarbone is body of its own at neck's side.  It is hinged to chest about trunk's up
+  ##       (protraction, retraction).  Girdle hinges on it about trunk's fore (elevation,
   ##       depression).
   ##     Two hinges in series are one universal joint, which engine has no one joint for.
   ##     Each is sprung to tape and stopped at collarbone's own range.
@@ -764,9 +771,9 @@ proc buildGirdle(couple: var Couple, who: Body, arm: Arm, arm_rig: var ArmRig) =
   )
   # Hinge's angle is turn about its frame's local z, right handed.  Right
   # shoulder at trunk's right turned about trunk's up goes fore for positive
-  # angle, and about trunk's fore goes down; left shoulder goes other way each
-  # time.  Ranges are stated for right arm's fore and up, so left's are turned
-  # about, and rise's sign is turned for both (`collarRange`).
+  # angle.  Turned about trunk's fore, it goes down.  Left shoulder goes other way
+  # each time.  Ranges are stated for right arm's fore and up, so left's are turned
+  # about.  Rise's sign is turned for both (`collarRange`).
   for k in Collar:
     var hinge = engine.defaultHinge()
     if k == Collar.Fore:
@@ -810,8 +817,8 @@ proc buildShoulder(
     rotation: engine.IDENTITY,
   )
   # Upper arm and girdle overlap at joint by construction and never collide.
-  # Upper arm hangs three joints from chest, through girdle and collarbone, and
-  # engine skips only bodies that one joint joins, so arm meets own torso, neck
+  # Upper arm hangs three joints from chest, through girdle and collarbone.
+  # Engine skips only bodies that one joint joins, so arm meets own torso, neck
   # and head.
   # Held arm is placed by its hold and biased alone; free arm hangs by weight.
   ball.should_spring = true
@@ -841,9 +848,9 @@ proc buildElbow(couple: Couple, who: Body, arm: Arm, upper, fore: engine.BodyId)
   hinge.should_spring = true
   hinge.hertz = cfloat(EASE)
   hinge.damping_ratio = cfloat(EASE_DAMPING)
-  # Held arm rests at soft elbow, rig's neutral; free arm hangs, elbow near
+  # Held arm rests at soft elbow, rig's neutral.  Free arm hangs, elbow near
   # straight, as relaxed arm at side does.  Hanging at thirty, forearm pointed
-  # at partner and free couple at rest stood with arms crossed between them.
+  # at partner.  Free couple at rest then stood with arms crossed between them.
   hinge.target_angle = asEngine(if couple.isHeld(who, arm): couple.rig.range[Dof.Bend].neutral
                                else: HANG_BEND)
   hinge.should_limit = true
@@ -876,7 +883,7 @@ proc buildWrist(couple: Couple, fore, palm: engine.BodyId): engine.JointId =
 
 proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
   ## Build three links on shoulder, elbow and wrist, laid out hanging, and girdle they hang from.
-  ##   Engine numbers bodies and joints as they are made, so stages run in one order: links,
+  ##   Engine numbers bodies and joints as they are made.  So stages run in one order: links,
   ##       girdle, shoulder, elbow, wrist.
   ##     Another order is expected to move last bits of every recording, and is unmeasured.
   ##     Record holds this one to last bit.
@@ -900,7 +907,7 @@ func tieFrame(arm: Arm, depth: Metres, is_first: bool): engine.Frame =
   ## Build tie's frame on one hand, `depth` past wrist: z out of palm, x along fingers.
   ##   Palm faces in toward body at rest, which is link's negative x for right arm and its x
   ##     for left.  Second hand's frame is turned so two frames are one held palm to palm,
-  ##     fingers opposed, which is where grip's cone and twist count from (`gripFreedom`).
+  ##     fingers opposed.  Grip's cone and twist count from there (`gripFreedom`).
   let
     s = side(arm)
     toward = (if is_first: 1.0 else: -1.0)
@@ -914,8 +921,8 @@ func tieFrame(arm: Arm, depth: Metres, is_first: bool): engine.Frame =
   )
 
 proc curl(couple: var Couple, who: Body, arm: Arm) =
-  ## Reshape one held hand to reach as far as its grip lets it (`handLong`): fingers past
-  ##   join curl round partner's hand.
+  ## Reshape one held hand to reach as far as its grip lets it (`handLong`).
+  ##   Fingers past join curl round partner's hand.
   ##   Left alone within two millimetres, since engine rebuilds every shape it reshapes.
   let long = handLong(couple.rig, couple.depth[who][arm])
   for shape in couple.shapes.mitems:
@@ -940,13 +947,13 @@ proc relax(couple: var Couple, who: Body, arm: Arm) =
 proc setTie(couple: var Couple, i: int) =
   ## Set connection `i`'s tie at its hands' depths, with freedom their grip gives.
   ##   Carried, connection nobody planned holds at fingertips, always (Architect,
-  ##     2026-10-04), and hooked fingers turn as they will: no limit is set.  Steered, plan
-  ##     has kept freedom, and engine holds cone of it: its swing is plan's tilt of palms
+  ##     2026-10-04).  Hooked fingers turn as they will: no limit is set.  Steered, plan
+  ##     has kept freedom, and engine holds cone of it.  Its swing is plan's tilt of palms
   ##     to last bit.  Engine's cone stops at quarter turn, so wider cone is held by plan
   ##     alone, and so is twist.
-  ##   Twist is left to plan, since two measure it apart: engine about second palm after
-  ##     swing, plan as angle between finger lines.  With palms tilted far apart they part
-  ##     by up to 35 degrees.  Limited by engine's own measure, twist fought plan and parted
+  ##   Twist is left to plan, since two measure it apart.  Engine measures about second palm
+  ##     after swing, plan as angle between finger lines.  With palms tilted far apart they part
+  ##     by up to 35 degrees.  Limited by engine's own measure, twist fought plan.  It parted
   ##     joined hands up to 0.8 mm, measured 2026-10-09.
   let
     link = couple.links[i]
@@ -971,8 +978,8 @@ proc build*(
 ): Couple =
   ## Stand two dancers, hang four arms, and join hands each link names.
   ##   No gravity.  Question Reference asks is where arms can be, not what they
-  ##     weigh, and weightless arms stay where turn leaves them, so pose at one
-  ##     moment is pose before it carried forward rather than found afresh.
+  ##     weigh.  Weightless arms stay where turn leaves them.  So pose at one
+  ##     moment is pose before it carried forward, rather than found afresh.
   var world_definition = engine.defaultWorld()
   world_definition.gravity = engine.initVector(0, 0, 0)
   world_definition.contact_hertz = cfloat(CONTACT)
@@ -983,7 +990,7 @@ proc build*(
   result.rig = rig
   result.stance = stances
   # Rest is Face-to-face, or Face-to-back for hold built so, whatever stance couple
-  # are built at: still card built already wound is wound from that rest and
+  # are built at.  Still card built already wound is wound from that rest, and
   # asks what turning does.  Built as its own rest, it would ask no lift and no draw.
   result.is_away = is_away
   result.band = band
@@ -1016,8 +1023,8 @@ proc build*(
 
 proc chestStance*(couple: Couple, who: Body): Stance =
   ## Find where shoulders stand: hips' stance, turned by waist.
-  ##   Every reading of arm in body's own terms goes through this, since arm
-  ##     hangs from chest and not from hips.
+  ##   Every reading of arm in body's own terms goes through this.  Arm
+  ##     hangs from chest, and not from hips.
   result = couple.stance[who]
   result.facing = result.facing + asWorld(engine.angleOf(couple.who[who].waist))
 
@@ -1036,107 +1043,107 @@ proc free*(couple: Couple) =
 
 const  #  Set forces that carry hands to their band, and torques that hold swing in range.
   LIFT = 400.0  ## Set newtons per metre couple carry joined hands toward their band by.
-  RAISE = 0.25'turns  ## Set turns over which hands rise from where they rest to their band.
+  RAISE = 0.25'turnsSimulation
+    ## Set turns over which hands rise from where they rest to their band.
     ##   Reached by `plan.nim`, through `{.all.}`.
-    ##   Hands go up before head passes under, which is at quarter turn, and they
-    ##     go up as arm moves and not as switch is thrown: asked for band's edge
-    ##     outright, hand crossed 359 mm in first fiftieth of turn, which page draws
+    ##   Hands go up before head passes under, which is at quarter turn.  They
+    ##     go up as arm moves, and not as switch is thrown.  Asked for band's edge
+    ##     outright, hand crossed 359 mm in first fiftieth of turn.  Page draws that
     ##     as leap.
     ##   Architect: watch for sharp movements.
-    ##   Rise starts from where each hand settled, and pull is not eased in on top of it: eased in,
-    ##     hand lagged ramp and caught up in one burst of 200 mm.
+    ##   Rise starts from where each hand settled, and pull is not eased in on top of it.
+    ##     Eased in, hand lagged ramp and caught up in one burst of 200 mm.
   FALL = 40.0  ## Set damping on it, so hands arrive rather than swing.
   MUSCLE = 40.0  ## Set newtons one arm carries its wrist with, at most: arm's own
-    ##   weight, which is what dancer lifts arm against and plainly can.
-    ##   Lift and draw are springs toward where hands are meant to be, and spring wanting more than
-    ##     this is force dancer does not have: uncapped, hand twenty centimetres under its rise
-    ##     pulled with eighty newtons, through joined hands, on partner's shoulder.
+    ##   weight.  That is what dancer lifts arm against, and plainly can.
+    ##   Lift and draw are springs toward where hands are meant to be.  Spring wanting more than
+    ##     this is force dancer does not have.  Uncapped, hand twenty centimetres under its rise
+    ##     pulled with eighty newtons.  It pulled through joined hands, on partner's shoulder.
     ##   Assumed.
   DRAW: array[Band, float] = [40.0, 40.0, 10.0]
     ## Set, per band, newtons per metre hands are drawn toward where couple mean to carry them:
     ##     forty held low or high, and ten held above, ratio assumed.
     ##   Weak on purpose: this is preference couple have, not constraint.
-    ##   Strong, it drags hands to one spot and arms trail into swings no shoulder makes, and hold
-    ##       reads blocked when only hands are held wrongly.
+    ##   Strong, it drags hands to one spot, and arms trail into swings no shoulder makes.  Hold
+    ##       then reads blocked when only hands are held wrongly.
     ##     At two hundred newtons per metre, where crown blocks is unmeasured on current rig.
   SHOULDER_BACK = 200.0  ## Set newton metres per radian arm is past its swing.
     ##   Stiff, so arm pressed against its end stays within `GIVE` of it rather than
     ##     sinking through.
-    ##   Upper arm's inertia about shoulder is 0.0555 (`inertiaUpper`), so this rings at about nine
-    ##     and half hertz, well inside step of two hundred and forty.
+    ##   Upper arm's inertia about shoulder is 0.0555 (`inertiaUpper`).  So this rings at about
+    ##     nine and half hertz, well inside step of two hundred and forty.
     ##   Swing is only range engine was never given.
     ##   Judging it after each step and never resisting it let engine walk arm into places no
-    ##     shoulder goes and made hold read blocked where dancer would simply have put arm
+    ##     shoulder goes.  It made hold read blocked where dancer would simply have put arm
     ##     elsewhere.
     ##   Torque is what other three joints already get from engine; this gives swing same.
   SWING_LEAN = 200.0  ## Set newton metres per radian arm is into its swing's ease: as
     ##   stiff as wall past its end.
-    ##   End alone is wall, and arm led over crown goes round back of head at that wall, behind
-    ##       frontal plane at head's height, where going over top costs nothing.
+    ##   End alone is wall, and arm led over crown goes round back of head at that wall.  That is
+    ##       behind frontal plane at head's height, where going over top costs nothing.
     ##   Architect: no one would let their arm wrap behind their head like this.
     ##   Comfort is slope inside range, and this is that slope for swing.
-    ##   Gentler, at ten, three and half newton metres at ease's end, hold is expected to carry
-    ##       follow's arm to wall in cross-name crown turn and stop there.
+    ##   Gentler, at ten, it gives three and half newton metres at ease's end.  Hold is then
+    ##       expected to carry follow's arm to wall in cross-name crown turn, and stop there.
     ##     Where it stops at ten, and where extension peaks at this, is unmeasured on current rig.
 
-func awayFrom*(couple: Couple): Turns =
-  ## Measure how far couple are from face to face, in turns, nought to half: whole
-  ##   turns are not counted, since face to face is facing and not winding.
+func awayFrom*(couple: Couple): TurnsSimulation =
+  ## Measure how far couple are from face to face, in turns, nought to half.
+  ##   Whole turns are not counted, since face to face is facing and not winding.
   ##   Twist is angle, read as turns once here.
   var angle = twist(couple.stance) mod Radians(2.0 * PI)
   if angle > Radians(PI): angle = angle - Radians(2.0 * PI)
   elif angle <= Radians(-PI): angle = angle + Radians(2.0 * PI)
-  toTurns(abs(angle))
+  toTurnsSimulation(abs(angle))
 
 func twistRest(couple: Couple): Radians = Radians(if couple.is_away: PI else: 0.0)
   ## Read twist of couple's rest, so how far they have wound is known.
 
-func wound*(couple: Couple): Turns =
+func wound*(couple: Couple): TurnsSimulation =
   ## Measure how far couple have wound from their rest, in turns, whole turns and all.
   ##   Twist is angle, read as turns once here.
-  toTurns(abs(twist(couple.stance) - couple.twistRest))
+  toTurnsSimulation(abs(twist(couple.stance) - couple.twistRest))
 
 func risen*(couple: Couple): float =
   ## Measure how far joined hands have risen from where they rest toward their band,
   ##   nought to one.
   ##   Whole from rest for hold that rests Face-to-back, which is not Face-to-face.
-  ##     Otherwise hands rise over first `RAISE` of wind and stay up: head that
+  ##     Otherwise hands rise over first `RAISE` of wind and stay up.  Head that
   ##         passes under them is under them at every wind past that, whole turns
   ##         and all.
-  ##     Rejected: keyed to distance from face to face, which folds whole turns away,
-  ##         hands would come down onto follow's head through second half of every
-  ##         whole turn, and every diamond and swan would be wound with hands at shoulder.
+  ##     Rejected: keyed to distance from face to face, which folds whole turns away.
+  ##         Hands would come down onto follow's head through second half of every
+  ##         whole turn.  Every diamond and swan would be wound with hands at shoulder.
   if couple.is_away: 1.0 else: min(1.0, couple.wound / RAISE)
 
 func up*(couple: Couple): float =
-  ## Measure how far joined hands are from resting at mid torso toward being over
-  ##   crown, nought to one, by how far couple are from face to face: whole by
-  ##   `RAISE` of turn away, whole turns folding away.
-  ##   Architect: relaxed position facing is hands at mid torso; pillion or back
-  ##     to back they have to be above; facing, arms come down.  Couple wound
-  ##     whole turn face each other again and their hands are down again,
-  ##     which `risen` keyed to wind from rest never let them be: A09 stood
+  ## Measure how far joined hands are from resting at mid torso toward being over crown.
+  ##   Nought to one, by how far couple are from face to face.
+  ##   Whole by `RAISE` of turn away, whole turns folding away.
+  ##   Architect: relaxed position facing is hands at mid torso.
+  ##   Architect: pillion or back to back they have to be above; facing, arms come down.
+  ##   Couple wound whole turn face each other again, and their hands are down again.
+  ##     `risen` keyed to wind from rest never let them be so: A09 stood
   ##     facing with hands over heads.
   if couple.band != Band.Crown: return couple.risen
   min(1.0, couple.awayFrom / RAISE)
 
 func isLeavingCrown*(couple: Couple): bool =
-  ## Decide whether couple are winding away from face to face rather than back toward
-  ##   it: hands go up and over follow's head one way, and come down in front of follow's
-  ##   other way.
-  ##   Let down straight from over follow's crown as follow came back to face to face,
-  ##     hands passed through follow's head; coming back they first come forward
-  ##     off follow's crown to between two bodies, at crown height, then down.
+  ## Decide whether couple are winding away from face to face rather than back toward it.
+  ##   Hands go up and over follow's head one way, and come down in front of follow's other way.
+  ##   Let down straight from over follow's crown, hands passed through follow's head.  That
+  ##     was as follow came back to face to face.  Coming back, they first come forward
+  ##     off follow's crown to between two bodies, at crown height.  Then they come down.
   let
-    fraction = floorMod(float(toTurns(twist(couple.stance))), 1.0)
+    fraction = floorMod(float(toTurnsSimulation(twist(couple.stance))), 1.0)
     direction = twist(couple.stance) - couple.twistRest
   if float(direction) == 0.0: return true  # Exact: tie of sign, and near nought either way holds.
   (fraction < 0.5) == (direction > Radians(0.0))
 
 func over*(couple: Couple): float =
-  ## Measure how far joined hands are carried from between two bodies toward over crown
-  ##   of dancer who turns, nought to one: all way while going up, and coming
-  ##   back, first half of way down.
+  ## Measure how far joined hands are carried from between two bodies toward over crown.
+  ##   Crown is that of dancer who turns, and measure runs nought to one.
+  ##   It is all way while going up, and coming back, first half of way down.
   if couple.band != Band.Crown or couple.isLeavingCrown: 1.0
   else: clamp((couple.up - 0.5) / 0.5, 0.0, 1.0)
 
@@ -1148,8 +1155,8 @@ func height*(couple: Couple): float =
   else: clamp(couple.up / 0.5, 0.0, 1.0)
 
 func bandNow*(couple: Couple): tuple[lower, upper: Metres] =
-  ## Get band joined hands are held to here: asked over crown, torso band facing,
-  ##   crown band away, and between by `height`.
+  ## Get band joined hands are held to here.
+  ##   Asked over crown, it is torso band facing, crown band away, and between by `height`.
   if couple.band != Band.Crown: return couple.rig.band[couple.band]
   let
     low = couple.rig.band[Band.Torso]
@@ -1168,10 +1175,10 @@ func pointAlong(link: engine.BodyId, along: Metres): Vector =
 
 func pointCarried(couple: Couple, who: Body, arm: Arm): Vector =
   ## Locate where hand is carried, which band is asked of (`limb.pointCarried`).
-  ##   Hand alone, forearm's lower end not too: asked of elbow as well over
-  ##     crown, so forearm would clear head outright, every rise went in bursts,
-  ##     elbow alone asked to climb swinging upper arm and hand at end of forearm
-  ##     going three times as far -- 289 mm in one moment.  Forearm meeting head
+  ##   Hand alone, forearm's lower end not too.  Asked of elbow as well over
+  ##     crown, so forearm would clear head outright, every rise went in bursts.
+  ##     Elbow alone was asked to climb, swinging upper arm.  Hand at end of forearm
+  ##     went three times as far, 289 mm in one moment.  Forearm meeting head
   ##     is contact's to answer, and contact is stiff enough to now.
   pointAlong(couple.who[who].arm[arm].link[Limb.Palm], couple.rig.carry)
 
@@ -1180,17 +1187,17 @@ func join(couple: Couple, who: Body, arm: Arm): Vector =
   pointAlong(couple.who[who].arm[arm].link[Limb.Palm], couple.depth[who][arm])
 
 proc muscle(couple: Couple, arm_rig: ArmRig, force: Vector) =
-  ## Carry this arm's wrist by `force`, put on as torque at shoulder and elbow
-  ##   with equal and opposite torque on link inside: what muscle does.
-  ##   Force on links alone pulls whole chain up through shoulder, where nothing pulls
-  ##     on any socket in life: muscle spans joint and pushes against link on its
+  ## Carry this arm's wrist by `force`, put on as torque at shoulder and elbow.
+  ##   Equal and opposite torque goes on link inside: what muscle does.
+  ##   Force on links alone pulls whole chain up through shoulder.  In life, nothing pulls
+  ##     on any socket.  Muscle spans joint, and pushes against link on its
   ##     other side.  Torque at joint is lever from joint to wrist crossed with
-  ##     force, so what arm feels is force at wrist, and what socket feels is
+  ##     force.  So what arm feels is force at wrist, and what socket feels is
   ##     nothing.  Shoulder's reaction goes to girdle, which swings on sprung
-  ##     hinges of its collarbone, and on to chest, which yaws on sprung waist.
-  ##   Wrist is carried, never levered: hand is what band is asked of, and force
+  ##     hinges of its collarbone.  It goes on to chest, which yaws on sprung waist.
+  ##   Wrist is carried, never levered: hand is what band is asked of.  Force
   ##     put on fingertip as torque at wrist too bent every wrist to its cone in
-  ##     first moments of rise, hand being lightest link and torque sized for
+  ##     first moments of rise.  Hand is lightest link, and torque was sized for
   ##     whole arm.  Dancer raising joined hands raises arm; hand comes along.
   ##   `asEngine` is rotation and not mirror, so torque survives it whole.
   let
@@ -1211,21 +1218,21 @@ proc carry(couple: Couple) =
   ## Enforce couple's own intent: keep each pair of joined hands somewhere in their band.
   ##   Band's two edges are held; everything between them is free.  Architect:
   ##     hand height is for turn, and nothing is fixed but keeping bodies apart.
-  ##     Held at middle instead, couple spend on height reach turn wanted, and
+  ##     Held at middle instead, couple spend on height reach turn wanted.  So
   ##     card is answered about pose couple would never have chosen.
   ##   Lift is put on as muscle torque at every joint of arm, never as force on
   ##     hand alone.  Hand alone levers wrist, which then sits at its cone while
-  ##     shoulder and elbow do nothing -- dancer raising joined hands raises arm.
+  ##     shoulder and elbow do nothing.  Dancer raising joined hands raises arm.
   ##   Hands are drawn toward point between two bodies as well as to their band.
-  ##     Without it joined hands float off sideways and arms trail away behind, which
+  ##     Without it joined hands float off sideways, and arms trail away behind.  That
   ##     reads as shoulder giving out when it is only hands left unheld.
   let
     band = couple.bandNow
     # Asked over crown, hands rest at mid torso facing and are over crown away
-    # (`up`).  Going up, lower edge rises as couple wind from rest, from where
-    # hand settled to where crown band puts it, by `RAISE`, and hands are drawn
-    # over follow's head as they rise; coming back, they come forward off follow's crown
-    # first and then down, both edges of band let down with them (`over`,
+    # (`up`).  Going up, lower edge rises by `RAISE` as couple wind from rest.  It
+    # rises from where hand settled to where crown band puts it.  Hands are drawn
+    # over follow's head as they rise.  Coming back, they come forward off follow's
+    # crown first and then down.  Both edges of band are let down with them (`over`,
     # `height`).  Asked lower, lower edge rises from where hand settled by
     # `RAISE` of wind (`risen`) and stays up.  Nothing is asked until rest has
     # settled and been read.
@@ -1239,8 +1246,8 @@ proc carry(couple: Couple) =
                         (couple.stance[couple.turning].toAxes.origin - between) * couple.over
               else: between)
       ## Locate middle: over crown, hands go over head of dancer who turns, not between two:
-      ##   couple setting hold up put them there, and pulling them to midpoint
-      ##   instead makes both reach across their own body and spends adduction
+      ##   couple setting hold up put them there.  Pulling them to midpoint
+      ##   instead makes both reach across their own body.  That spends adduction
       ##   they need for turn.
   for i, link in couple.links:
     for k in 0..1:
@@ -1250,9 +1257,9 @@ proc carry(couple: Couple) =
         height = Metres(tip.z)
         drift = asWorld(engine.driftOf(arm_rig.link[Limb.Palm]))
       # While hand rises it is carried along its rise, held to it from both
-      # sides, and nothing is asked of rise until rest has settled and been
-      # read.  Risen, band is what holds, from first step: nought anywhere
-      # inside it, hands pressed back toward whichever edge they left, and
+      # sides.  Nothing is asked of rise until rest has settled and been
+      # read.  Risen, band is what holds, from first step.  Nought is asked anywhere
+      # inside it.  Hands are pressed back toward whichever edge they left, and
       # left alone between them.
       var offset = Metres(0.0)
       if risen >= 1.0 or risen <= 0.0 or (is_crown and not is_leaving):
@@ -1268,7 +1275,7 @@ proc carry(couple: Couple) =
         lift = LIFT * float(offset) - FALL * drift.z
         # Drawn toward mid only as they rise, as lift is: face to face nothing
         # is asked.  Drawn at rest, over crown follow's hand was pulled to follow's own
-        # axis before any turn, and follow's wrist sat at its cone from first moment.
+        # axis before any turn.  Follow's wrist then sat at its cone from first moment.
         pull = (if is_crown and not is_leaving: 1.0 else: risen) * DRAW[couple.band]
         wanted: Vector = ((middle.x - tip.x) * pull - drift.x * FALL,
                        (middle.y - tip.y) * pull - drift.y * FALL, lift)
@@ -1277,8 +1284,8 @@ proc carry(couple: Couple) =
       muscle(couple, arm_rig, toward)
 
 func inertiaUpper(rig: Rig): float =
-  ## Measure upper arm's inertia about shoulder, across its length, kilogram square metres: its
-  ##   capsule (`buildLimb`) at `DENSITY`, as engine weighs it.
+  ## Measure upper arm's inertia about shoulder, across its length, kilogram square metres.
+  ##   It is its capsule (`buildLimb`) at `DENSITY`, as engine weighs it.
   ##   Cylinder and two half balls, each about capsule's middle, then carried to shoulder.
   ##   Lengths read as plain floats, since inertia multiplies them.
   let
@@ -1290,65 +1297,69 @@ func inertiaUpper(rig: Rig): float =
 
 const  #  Place seam at 270, where shoulder's edge steps down, and slope wall's edge climbs from it.
   SLOPE_SEAM = 1.0
-    ## Set radians wall's edge climbs per radian of meridian, back into adults' span from seam at
-    ##   270: one degree for each degree.
-    ##   Arm carried across seam then meets wall's whole hold over `GIVE_EDGE` of its travel, as
-    ##     arm meeting edge head on does: 104 to 113 degrees from pole, where step stands, degree
+    ## Set radians wall's edge climbs per radian of meridian, back into adults' span from seam.
+    ##   Seam is at 270, and edge climbs one degree for each degree.
+    ##   Arm carried across seam then meets wall's whole hold over `GIVE_EDGE` of its travel.  So
+    ##     does arm meeting edge head on.  Step stands 104 to 113 degrees from pole.  There degree
     ##     of meridian is 0.92 to 0.97 of degree of arc.
   SEAM = toRadians(SPAN_ADULTS.upper)  ## Place seam where adults' span ends.
   EDGE_MEN_SEAM = edgeMen(SEAM)
     ## Read men's edge at seam once, at build time, not for each arm at each engine step.
     ##   Compiler's `cos` and `sin` give same bits as run time's here, and law holds it
-    ##     (`tests/test_rigid.nim`): recordings hold bit for bit.
+    ##     (`tests/test_rigid.nim`).  So recordings hold bit for bit.
 
 func edgeWall(φ: Radians): Radians =
-  ## Read edge wall holds arm to on meridian `φ`: shoulder's (`shoulder.edge`), but no
-  ##     further from pole than men's edge at seam at 270, climbing `SLOPE_SEAM` back from it.
+  ## Read edge wall holds arm to on meridian `φ`: shoulder's (`shoulder.edge`).
+  ##   But it is no further from pole than men's edge at seam at 270.
+  ##   It climbs `SLOPE_SEAM` back from that seam.
   ##   Shoulder's edge steps down there, 8.6 degrees, from adults' to men's.  Wall held to step
-  ##     meets arm carried across it only once it has crossed, past give at once, and judge
-  ##     stops walk at next moment.  Judge reads shoulder's edge as ruled (`isPastEdge`); this
+  ##     meets arm carried across it only once it has crossed, past give at once.  Judge then
+  ##     stops walk at next moment.  Judge reads shoulder's edge as ruled (`isPastEdge`).  This
   ##     edge is wall's alone, and law reaches it (`tests/test_rigid.nim`).
   result = edge(φ).θ
   if φ <= SEAM: result = min(result, EDGE_MEN_SEAM + SLOPE_SEAM * (SEAM - φ))
 
 proc holdSwing(couple: Couple) =
   ## Resist upper arm that has gone past extension or adduction, or past shoulder's edge.
-  ##   Torque turns arm back toward range it left, about axis that carries its
+  ##   Torque turns arm back toward range it left.  Axis is one that carries its
   ##     own direction toward one it should not have passed.  Body's own terms
   ##     throughout, then back to world, then to engine.
   ##   Past wall's edge (`edgeWall`), torque turns arm toward pole along its own meridian, by
-  ##     polar margin: every arm, held or free, steered or not.  It grows to what swing's end
-  ##     holds at its give, `GIVE_EDGE` past, about 84 newton metres, and holds that past it.
+  ##     polar margin.  It does so for every arm, held or free, steered or not.  It grows to what
+  ##     swing's end holds at its give, `GIVE_EDGE` past, about 84 newton metres.  It holds that
+  ##     past it.
   ##     Damper, critical on upper arm's own inertia (`inertiaUpper`), takes off what arm
   ##     already moves back by.
   ##     Cost: 2400 newton metres per radian, twelve times `SHOULDER_BACK`, since edge has no
   ##       ease to lean through first.  At `SHOULDER_BACK` alone, carry and tie pushed arm past
-  ##       give: follow's arm, left to right above from 0.36 m, lay 6.3 degrees past at 0.42 of
-  ##       turn; at this it lies 1.5 past there, inside give, measured 2026-10-11.
-  ##     Cost: wall holds no more than that, so carry and tie can still press arm past give,
-  ##       and judge stops walk there: left to left low from 0.36 m, follow's held arm lay 4.8
-  ##       degrees past at -0.46 of turn, and free one 5.1 at +0.40, measured 2026-10-11.
-  ##     Cost: forearm and hand hang on upper arm, so whole arm is damped under critical: 0.34
-  ##       of it held straight, 0.43 with elbow at right angle, from engine's weighing of each
-  ##       link, 2026-10-11; how arm rings so is unmeasured.  Ratio of two, as engine damps its
-  ##       own limits, is unstable on upper arm alone, computed: torque put on once each step needs
-  ##       `(w h)^2 + 2 z w h` under four, and two gives 4.2.
-  ##   Shoulder's edge steps at seams of `shoulder.SPAN_ADULTS`, 42.1 degrees at 180 and 8.6 at
-  ##     270, and meridian runs along seam, so wall pushes along seam and never across it.
+  ##       give.  Follow's arm, left to right above from 0.36 m, lay 6.3 degrees past at 0.42 of
+  ##       turn.  At this it lies 1.5 past there, inside give.  Both measured 2026-10-11.
+  ##     Cost: wall holds no more than that, so carry and tie can still press arm past give.
+  ##       Judge then stops walk there.  Left to left low from 0.36 m, follow's held arm lay 4.8
+  ##       degrees past at -0.46 of turn.  Free one lay 5.1 past at +0.40.  Both measured
+  ##       2026-10-11.
+  ##     Cost: forearm and hand hang on upper arm, so whole arm is damped under critical.  It is
+  ##       0.34 of critical held straight, and 0.43 with elbow at right angle.  That is from
+  ##       engine's weighing of each link, 2026-10-11.  How arm rings so is unmeasured.  Ratio of
+  ##       two, as engine damps its own limits, is unstable on upper arm alone, computed.  Torque
+  ##       put on once each step needs `(w h)^2 + 2 z w h` under four, and two gives 4.2.
+  ##   Shoulder's edge steps at seams of `shoulder.SPAN_ADULTS`, 42.1 degrees at 180
+  ##     and 8.6 at 270.  Meridian runs along seam, so wall pushes along seam and never across it.
   ##     Step at 270 is arm across chest at shoulder's height.  Wall's edge climbs back from it
-  ##       (`edgeWall`), so arm carried across seam is held to men's edge before it crosses: in
-  ##       50 walks of left to left above, 4 of 96 crossings landed past give with step, and none
-  ##       of 109 with slope, measured 2026-10-12.
-  ##       Cost: wall leans on arm inside shoulder's edge, on wedge beside seam 9.5 degrees of
-  ##         meridian wide and 8.6 deep at seam, measured 2026-10-12: law holds wedge's width,
-  ##         and its climb across it (`tests/test_rigid.nim`).
-  ##     Step at 180 is left as shoulder's edge has it.  It runs from plumb into trunk: free arm
-  ##       hangs about thirteen degrees out of plumb, against flank, and five inside men's edge,
-  ##       where wall never acts.  Of 300 walks of three holds at torso and 200 of two above,
-  ##       from every distance, none stops at arm just past seam at 180, measured 2026-10-12.
-  ##       Wall's edge climbing back from it at `SLOPE_SEAM` would lean on arms in front of plumb
-  ##       over up to 42 degrees of meridian, and would move holds at torso: so laid, left to
-  ##       right low leapt 180 mm where it leaps 137, measured 2026-10-11.
+  ##       (`edgeWall`).  So arm carried across seam is held to men's edge before it crosses.  In
+  ##       50 walks of left to left above, 4 of 96 crossings landed past give with step.  None
+  ##       of 109 did with slope, measured 2026-10-12.
+  ##       Cost: wall leans on arm inside shoulder's edge, on wedge beside seam.  Wedge is 9.5
+  ##         degrees of meridian wide and 8.6 deep at seam, measured 2026-10-12.  Law holds
+  ##         wedge's width, and its climb across it (`tests/test_rigid.nim`).
+  ##     Step at 180 is left as shoulder's edge has it.  It runs from plumb into trunk.  Free arm
+  ##       hangs about thirteen degrees out of plumb, against flank.  It hangs five inside men's
+  ##       edge, where wall never acts.  Of 300 walks of three holds at torso and 200 of two
+  ##       above, none stops at arm just past seam at 180.  Walks ran from every distance, and
+  ##       all were measured 2026-10-12.
+  ##       Wall's edge climbing back from it at `SLOPE_SEAM` would lean on arms in front of plumb.
+  ##       It would do so over up to 42 degrees of meridian, and would move holds at torso.  So
+  ##       laid, left to right low leapt 180 mm where it leaps 137, measured 2026-10-11.
   for who in Body:
     let axes = couple.chestStance(who).toAxes
     for arm in Arm:
@@ -1370,8 +1381,8 @@ proc holdSwing(couple: Couple) =
         out_across = across - across_range.upper
         polar = toPolar(direction)
         out_edge = polar.θ - edgeWall(polar.φ)
-      # Lean through ease is comfort, which plan already holds when couple are steered;
-      # wall past end is range, and holds always.
+      # Lean through ease is comfort, which plan already holds when couple are steered.
+      # Wall past end is range, and holds always.
       #   Across is arcsin, ninety degrees at most, so human cap of 130 and its ease from 110
       #   never bind (`rig.ACROSS_UPPER`).  Branches of across stay for rig whose cap is lower:
       #   routine is correct for each rig it takes (Article IV.8).
@@ -1383,17 +1394,17 @@ proc holdSwing(couple: Couple) =
         back = back + cross(direction, (0.0, 1.0, 0.0)) * (SHOULDER_BACK * float(out_extend))
       if out_across > Radians(0.0):
         back = back + cross(direction, (1.0, 0.0, 0.0)) * (SHOULDER_BACK * float(out_across))
-      # Edge has no ease, since no source gives width of one: its wall holds at its give
-      # what swing's end holds at its own, ease and wall together, and no more past it, where
-      # judge has stopped walk.  Pole's far end lies on every meridian, and no way back from
-      # it is nearer; arm there is left to judge.
+      # Edge has no ease, since no source gives width of one.  Its wall holds at its give
+      # what swing's end holds at its own, ease and wall together.  It holds no more past it,
+      # where judge has stopped walk.  Pole's far end lies on every meridian, and no way back
+      # from it is nearer.  Arm there is left to judge.
       let
         give_extend = GIVE * extend_range.ease_upper
         held = SWING_LEAN * float(extend_range.ease_upper + give_extend) +
             SHOULDER_BACK * float(give_extend)
         toward_pole = cross(direction, AXES_MEAN[2])
       if out_edge > Radians(0.0) and dot(toward_pole, toward_pole) > SINE_PARALLEL * SINE_PARALLEL:
-        # Damped critically on upper arm's own inertia, so arm meeting wall comes to rest on it
+        # Damped critically on upper arm's own inertia.  So arm meeting wall comes to rest on it,
         # and is not thrown back.  Angular velocity is pseudovector, so left arm's is mirrored as
         # torque is below.
         let
@@ -1410,8 +1421,8 @@ proc holdSwing(couple: Couple) =
       # Exact: nought where no term above added torque.
       if back.x != 0.0 or back.y != 0.0 or back.z != 0.0:
         # Torque is pseudovector.  Mirrored frame is left handed, so cross product
-        # worked out in it comes back negated: un-mirroring it as plain vector
-        # gives exactly minus what is wanted, and turns correction into shove.
+        # worked out in it comes back negated.  Un-mirroring it as plain vector
+        # gives exactly minus what is wanted.  That turns correction into shove.
         let own: Vector = (if arm == Arm.Left: (x: back.x, y: -back.y, z: -back.z)
                         else: back)
         engine.twistBy(
@@ -1422,9 +1433,9 @@ proc holdSwing(couple: Couple) =
 
 const  #  Set torque that turns elbow down, and bounds under which arm gives it no turn.
   ELBOW_DOWN = 1.0  ## Set newton metres elbow is turned down by: upper arm's
-    ##   weight about that line at half its lever, two kilograms at five centimetres.
-    ##   At nought, elbow is expected to wander between moments, and arms to rest twisted to
-    ##       keep wrists straight.
+    ##   weight about that line.  It acts at half its lever, two kilograms at five centimetres.
+    ##   At nought, elbow is expected to wander between moments.  At nought, arms are also
+    ##       expected to rest twisted to keep wrists straight.
     ##     Elbow's leap and arms' twist at nought, two and this are unmeasured on current rig.
   LINE_SHORTEST = Metres(0.01)
     ## Bound distance of wrist from shoulder under which arm gives elbow no line to turn about.
@@ -1438,14 +1449,14 @@ const  #  Set torque that turns elbow down, and bounds under which arm gives it 
 
 proc elbowDown(couple: Couple) =
   ## Turn each elbow toward hanging below line from shoulder to wrist.
-  ##   Arm has no weight here, so nothing else chooses where elbow swivels about that line, and
-  ##       it wanders (`ELBOW_DOWN`).
-  ##   This is what weight does to elbow about that line and nothing else weight does: it neither
+  ##   Arm has no weight here, so nothing else chooses where elbow swivels about that line.
+  ##       Left alone, it wanders (`ELBOW_DOWN`).
+  ##   This is what weight does to elbow about that line, and nothing else weight does.  It neither
   ##       loads raise nor pulls hand down.
   for who in Body:
     for arm in Arm:
-      # Held arm alone: free arm hangs, and fixed newton metre about its near
-      # vertical line twists it 29 degrees and swings it forward 2, past twist of
+      # Held arm alone: free arm hangs.  Fixed newton metre about its near
+      # vertical line twists it 29 degrees and swings it forward 2.  That is past twist of
       # 15 free couple at rest allows (`test_rigid`).  Measured 2026-11-03.
       if not couple.isHeld(who, arm): continue
       let
@@ -1476,7 +1487,7 @@ const  #  Set torques that turn twist, elbow and wrist back out of their eases.
   ELBOW_LEAN = 15.0  ## Set same for elbow, whose ease is thirty five degrees: nine
                      ##   at end.
                      ##   Assumed.
-  WRIST_LEAN = 6.0  ## Set same for wrist, two at cone: hand about it is four and half
+  WRIST_LEAN = 6.0  ## Set same for wrist, two at cone.  Hand about it is four and half
                      ##   thousandths, so this rings at six hertz there, well
                      ##   inside step.
                      ##   Assumed.
@@ -1487,11 +1498,11 @@ const  #  Set torques that turn twist, elbow and wrist back out of their eases.
 proc easeOff(couple: Couple) =
   ## Turn each joint engine holds back out of its ease, as `holdSwing` turns
   ##   swing back.
-  ##   Engine's limits are walls and its springs, at one hertz, are nothing, so
+  ##   Engine's limits are walls, and its springs, at one hertz, are nothing.  So
   ##     every joint ran to its end and stayed: twist at ninety through rise and
-  ##     at minus seventy after, wrist at its cone from 0.40 on, elbow straight.
+  ##     at minus seventy after.  Wrist sat at its cone from 0.40 on, and elbow straight.
   ##     Architect: arms are not following comfort.  Comfort is slope inside
-  ##     range, free in middle and rising through ease to end; this is that
+  ##     range, free in middle and rising through ease to end.  This is that
   ##     slope, as torque between two links each joint joins.
   for who in Body:
     # Waist, about trunk's up: chest turned back toward square once into ease.
@@ -1508,7 +1519,7 @@ proc easeOff(couple: Couple) =
     let axes = couple.chestStance(who).toAxes
     for arm in Arm:
       let arm_rig = couple.who[who].arm[arm]
-      # Collarbone, each hinge about its own axis in world: girdle turned back
+      # Collarbone, each hinge about its own axis in world.  Girdle is turned back
       # toward tape once into ease, chest taking reaction.
       for k in Collar:
         let
@@ -1534,7 +1545,7 @@ proc easeOff(couple: Couple) =
         upper_direction = unit(elbow_point - shoulder_point).get
         fore_direction = unit(wrist_point - elbow_point).get
         hand_direction = unit(tip_point - wrist_point).get
-      # Twist, about arm's own line, as engine reads it: left is same joint, not mirrored
+      # Twist, about arm's own line, as engine reads it.  Left is same joint, not mirrored
       # here, so its range is mirrored (`twistRange`).
       let
         twist_range = twistRange(couple.rig, arm)
@@ -1550,8 +1561,8 @@ proc easeOff(couple: Couple) =
           asEngine(upper_direction * back),
           should_wake = true,
         )
-      # Elbow, about its hinge: rotating forearm toward upper arm closes nothing
-      # that is already straight, and only far end has ease.
+      # Elbow, about its hinge.  Rotating forearm toward upper arm closes nothing
+      # that is already straight.  Only far end has ease.
       let
         bend = asWorld(engine.angleOf(arm_rig.elbow))
         over_bend = bend -
@@ -1595,7 +1606,7 @@ func transposed(a: Matrix): Matrix =
 const ANGLE_LEAST = 1e-12
   ## Bound radians under which `turnAbout` turns by none, and gives identity.
   ##   Under tolerance, and kept so: planner meets angles between two thousands of times each
-  ##     record, and its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
+  ##     record.  Its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
 
 
 func turnAbout(v: array[3, float]): Matrix =
@@ -1625,8 +1636,7 @@ const MATRIX_REST: Matrix = [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]
   ##   Reached by `plan.nim`, through `{.all.}`.
 
 const  #  Lay out plan's numbers: where each freedom sits, and how hard wrist is steered.
-  INDEX_APART* = 0
-    ## Locate where plan holds how far apart dancers' axes stand, along lead's fore.
+  INDEX_APART* = 0  ## Locate where plan holds how far apart dancers' axes stand, along lead's fore.
   INDEX_SIDEWAYS* = INDEX_APART + 1
     ## Locate where plan holds follow's place across lead's fore: held nought.
   WAIST_FIRST = INDEX_SIDEWAYS + 1
@@ -1644,8 +1654,9 @@ const  #  Lay out plan's numbers: where each freedom sits, and how hard wrist is
   FREEDOMS_WRIST* = [FreedomArm.WristX, FreedomArm.WristY, FreedomArm.WristZ]
     ## List wrist's turn vector, x first.
   WRIST_STEER* = 3.0
-    ## Scale wrist spring over every other joint's: palm is lightest link, and spring in hertz
-    ##   holds it by that, so hand at others' rate trails plan.
+    ## Scale wrist spring over every other joint's.
+    ##   Palm is lightest link, and spring in hertz holds it by that.
+    ##   So hand at others' rate trails plan.
 
 func order(who: Body, arm: Arm): int {.inline.} =  # Used in `plan.nim`.
   ## Give arm's place in plan's order: lead's left, lead's right, follow's left, follow's right.
@@ -1675,7 +1686,7 @@ proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
   ## Aim every joint's spring at planned pose: waists, collarbones, shoulders,
   ##   elbows, wrists.
   ##   Plan is laid out as `indexWaist` and `indexArm` locate it.
-  ##   Plan's depths, after arms, set how deep each hand holds: each tie moves there, and
+  ##   Plan's depths, after arms, set how deep each hand holds.  Each tie moves there, and
   ##     each held hand reshapes to its grip (`setTie`).
   couple.is_steered = true
   for who in Body:
@@ -1740,13 +1751,13 @@ proc axesInBody(couple: Couple, who: Body, link: engine.BodyId): Matrix =
     result[2][j] = own.z
 
 proc poseVector*(couple: Couple): array[SIZE, float] =
-  ## Read couple's pose off engine in planner's own terms (`plan.Plan`): apart, sideways,
-  ##   two waists, then each arm's collarbone, shoulder, elbow and wrist.
+  ## Read couple's pose off engine in planner's own terms (`plan.Plan`).
+  ##   Order is apart, sideways, two waists, then each arm's collarbone, shoulder, elbow and wrist.
   ##   Depth each hand holds follows, as last set, and not read off engine.
   let
     one = couple.stance[Body.One].toAxes.origin
     two = couple.stance[Body.Two].toAxes.origin
-  # Lead stands at origin facing along y in every planned turn, so plan's apart and
+  # Lead stands at origin facing along y in every planned turn.  So plan's apart and
   # sideways are follow's place in those terms.
   result[INDEX_APART] = two.y - one.y
   result[INDEX_SIDEWAYS] = two.x - one.x
@@ -1782,8 +1793,8 @@ proc poseVector*(couple: Couple): array[SIZE, float] =
 type ArmPlacing* = object  ## Define where one arm's five bodies stand, in world.
   root*, shoulder*, elbow*, wrist*: Vector
   collar*, girdle*, upper*, fore*, palm*: Matrix
-    ## Hold each body's own three axes as columns, in world: what engine's turn of it carries
-    ##   its local x, y and z onto.
+    ## Hold each body's own three axes as columns, in world.
+    ##   They are what engine's turn of it carries its local x, y and z onto.
   depth*: Metres  ## Measure how far past wrist hand holds.
 
 proc placeBodies*(
@@ -1796,8 +1807,8 @@ proc placeBodies*(
     ## Read matrix of turn as engine's quaternion, its columns being frame's axes.
     ##   Columns rounded to engine's single precision first, where aim reckons in double
     ##     (`toQuaternion` of `Matrix`).
-    ##   TODO: Reckon both in double?  Moves last bits of every placing, so every recording;
-    ##     evidence needed: whether any answer moves past its bits.
+    ##   TODO: Reckon both in double?  Moves last bits of every placing, so every recording.
+    ##     Evidence needed: whether any answer moves past its bits.
     toQuaternion(
       asEngine((m[0][0], m[1][0], m[2][0])),
       asEngine((m[0][1], m[1][1], m[2][1])),
@@ -1837,8 +1848,8 @@ proc standAt*(
   chests: array[Body, Stance],
   arms: array[Body, array[Arm, ArmPlacing]],
 ) =
-  ## Stand couple at one planned moment, nothing moving: hips at `stances`, chests and arms
-  ##   where plan places them (`walk.replay`).
+  ## Stand couple at one planned moment, nothing moving: hips at `stances`.
+  ##   Chests and arms stand where plan places them (`walk.replay`).
   couple.stance = stances
   for who in Body:
     let axes = stances[who].toAxes
@@ -1871,8 +1882,8 @@ proc advance*(couple: var Couple, steps: int) =
   for _ in 1..steps: stepOnce(couple)
 
 proc settle*(couple: var Couple) =
-  ## Let first pose come to rest before anything is read off it, and read where
-  ##   each joined hand settled, which is where its rise starts.
+  ## Let first pose come to rest before anything is read off it.
+  ##   Read where each joined hand settled, which is where its rise starts.
   advance(couple, SETTLE)
   couple.rest_tip = @[]
   for link in couple.links:
@@ -1881,10 +1892,10 @@ proc settle*(couple: var Couple) =
       tip[k] = Metres(pointCarried(couple, link.ends[k].body, link.ends[k].arm).z)
     couple.rest_tip.add tip
 
-proc turn*(couple: var Couple, who: Body, by: Turns, steps: int) =
+proc turn*(couple: var Couple, who: Body, by: TurnsSimulation, steps: int) =
   ## Turn one dancer on their own spot, anticlockwise seen from above.
-  ##   Stance is carried along step by step rather than set at end: swing is read
-  ##     in dancer's own terms, so leaving stance behind for whole move judges
+  ##   Stance is carried along step by step rather than set at end.  Swing is read
+  ##     in dancer's own terms.  So leaving stance behind for whole move judges
   ##     every arm against frame dancer has already left.
   let rate = float(toRadians(by)) * HERTZ / float(steps)  # Radians per second, as engine spins.
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, rate)))
@@ -1895,8 +1906,8 @@ proc turn*(couple: var Couple, who: Body, by: Turns, steps: int) =
 
 proc armPoseNow*(couple: Couple, who: Body, arm: Arm): ArmPose =
   ## Read four points of one arm, joined or not.
-  ##   Every arm, not only ones holding: arm hanging free is still arm, and
-  ##     anything drawing couple has to draw it.
+  ##   Every arm, not only ones holding: arm hanging free is still arm.
+  ##     Anything drawing couple has to draw it.
   let arm_rig = couple.who[who].arm[arm]
   ArmPose(
     shoulder: pointOrigin(arm_rig.link[Limb.Upper]),
@@ -1908,8 +1919,8 @@ proc armPoseNow*(couple: Couple, who: Body, arm: Arm): ArmPose =
 proc jointsNow*(
   couple: Couple, who: Body, arm: Arm
 ): tuple[swings: Joints, twist_angle, bend_angle, wrist_angle: Radians] =
-  ## Get what one arm's joints read: three swings worked off its pose, and three
-  ##   engine states its own joints in.
+  ## Get what one arm's joints read: three swings worked off its pose.
+  ##   Three more are those engine states its own joints in.
   let arm_rig = couple.who[who].arm[arm]
   (joints(couple.chestStance(who), arm, couple.armPoseNow(who, arm)),
    asWorld(engine.twistAngleOf(arm_rig.shoulder)), asWorld(engine.angleOf(arm_rig.elbow)),
@@ -1917,7 +1928,7 @@ proc jointsNow*(
 
 proc ends*(couple: Couple, shape: Shape): tuple[a, z: Vector] =
   ## Find where one capsule's segment lies in world now.
-  ##   Asked of engine rather than worked out from stance, so drawing cannot
+  ##   Asked of engine rather than worked out from stance.  So drawing cannot
   ##     drift from what is being simulated.
   (asWorld(engine.pointOf(shape.body, shape.a)), asWorld(engine.pointOf(shape.body, shape.z)))
 
@@ -1937,15 +1948,16 @@ const OVERLAP_NONE* = (depth: Metres(0.0), met: Stop.None, whose: none(Hand))
   ## Hold overlap of couple where no link touches anything.
 
 proc deepest*(couple: Couple): Overlap =
-  ## Find deepest any link of any arm sits in anything, by engine's own manifolds, whether
-  ##   that is body or arm, and whose arm it is; none where no link touches anything.
+  ## Find deepest any link of any arm sits in anything, by engine's own manifolds.
+  ##   Say whether that is body or arm, and whose arm it is.
+  ##   None where no link touches anything.
   ##   Asked whatever hands are doing: hold that stands with arm through body
-  ##     is not hold couple have, and before this only hands parting said so.
-  ##   Every arm, held or free: free arm crushed between two torsos is arm
-  ##     through body as much as held one, and asking only held arms let couple
+  ##     is not hold couple have.  Before this, only hands parting said so.
+  ##   Every arm, held or free.  Free arm crushed between two torsos is arm
+  ##     through body as much as held one.  Asking only held arms let couple
   ##     stand with free arm inside partner and call it holding.
   result = OVERLAP_NONE
-  # Every arm's three links, and every shoulder girdle, which squeezed between
+  # Every arm's three links, and every shoulder girdle.  Girdle squeezed between
   # two torsos is shoulder through body.  Every slot is written, in this order.
   var
     mine: array[enumLen(Body) * enumLen(Arm) * (enumLen(Limb) + 1),
@@ -1962,8 +1974,8 @@ proc deepest*(couple: Couple): Overlap =
   # Split would hide its shape.
   var seen: seq[engine.Touch]  # One buffer for every body, grown to largest room asked.
   for (me, hand) in mine:
-    # Room for every contact body has: asked with room for eight, forearm
-    # touching nine things had its deepest dropped unseen, and two forearms
+    # Room for every contact body has.  Asked with room for eight, forearm
+    # touching nine things had its deepest dropped unseen.  Two forearms then
     # stood 22 mm through each other with nothing said.
     let room = max(1, int(engine.touchRoom(me)))
     if seen.len < room: seen.setLen(room)
@@ -1989,8 +2001,8 @@ proc deepest*(couple: Couple): Overlap =
 func freedom(joint_range: Range, value: Radians, as_both_ends: bool): float =
   ## Measure how far value sits from nearer end of range, in that end's ease.
   ##   Not `margin`: margin counts stop with no ease as costing nothing to lean
-  ##     on, so straight elbow reads infinitely comfortable.  Choosing where to
-  ##     stand asks what arm is free to do, and straight elbow cannot straighten
+  ##     on.  So straight elbow reads infinitely comfortable.  Choosing where to
+  ##     stand asks what arm is free to do.  Straight elbow cannot straighten
   ##     further however painless it is, so both ends count here.
   let
     ease_lower = if joint_range.ease_lower > Radians(0.0): joint_range.ease_lower
@@ -2003,8 +2015,8 @@ func freedom(joint_range: Range, value: Radians, as_both_ends: bool): float =
 
 func roomAt*(couple: Couple, pose: Pose, i: int): float =
   ## Measure how free this connection's tightest joint still is to move either way.
-  ##   Read off engine's own joints rather than off pose again, and without
-  ##     swing, which engine was never given.  Wrist's range is cone, so its
+  ##   Read off engine's own joints rather than off pose again.  Swing is left out,
+  ##     since engine was never given it.  Wrist's range is cone, so its
   ##     nought is middle of it and only its edge counts.
   result = Inf
   for k in 0..1:
@@ -2016,9 +2028,9 @@ func roomAt*(couple: Couple, pose: Pose, i: int): float =
 func restStance*(apart: Metres, is_away = false): array[Body, Stance] =
   ## Find where couple start.
   ##   Same-name pair is built Face-to-back, where its two connections run parallel and cross
-  ##     nothing; face to face they cross, one over other (rule 31).
+  ##     nothing.  Face to face they cross, one over other (rule 31).
   result = standFaceToFace(apart)
-  if is_away: result = turned(result, Body.Two, 0.5'turns)
+  if is_away: result = turned(result, Body.Two, 0.5'turnsSimulation)
 
 func isPastEdge(stance: Stance, arm: Arm, pose: ArmPose): bool =
   ## Decide whether upper arm lies past shoulder's edge by more than its give, `GIVE_EDGE`.
@@ -2030,13 +2042,13 @@ proc stoppedBy*(
   ## Find what stops this connection here, if anything does, and at whose arm; none where nothing
   ##   does.
   ##   Reads connection's `pose` (`poseLink`) and couple's deepest contact (`deepest`) as caller
-  ##     read them, since engine stands still while one moment or still is judged.
+  ##     read them.  That holds, since engine stands still while one moment or still is judged.
   ##   Swing is asked first and whatever hands are doing, because engine was never
-  ##     given it: nothing else in model holds extension or adduction, so asking
+  ##     given it.  Nothing else in model holds extension or adduction.  So asking
   ##     only once hands had parted left them unheld through every hold that stood.
   ##     Swing is also upper arm past shoulder's edge by more than its give (`shoulder`).
   ##   Everything else engine itself enforces, so it can only be reached by hands
-  ##     coming apart, and then engine's own joints say which gave.
+  ##     coming apart.  Then engine's own joints say which gave.
   ##   Arm through body or arm is named by its own hand, held or free (`deepest`).  Span
   ##     names connection's first hand: two arms together fall short, and neither alone.
   for k in 0..1:
@@ -2068,17 +2080,18 @@ proc stoppedBy*(
   else: (Stop.Span, some(couple.links[i].ends[0]))
 
 proc stoppedBy*(couple: Couple, i: int): tuple[why: Stop, whose: Option[Hand]] =
-  ## Find what stops this connection here, if anything does, and at whose arm, reading its pose
-  ##   and deepest contact here (`stoppedBy`).
+  ## Find what stops this connection here, if anything does, and at whose arm.
+  ##   Read its pose and deepest contact here (`stoppedBy`).
   stoppedBy(couple, i, poseLink(couple, i), deepest(couple))
 
 proc stopLink*(couple: Couple, i: int): Stop = stoppedBy(couple, i).why
   ## Find what stops this connection here, if anything does.
 
 proc stoppedFree*(couple: Couple): Option[Hand] =
-  ## Find whose arm that holds nothing stops couple by swing, if any does: its upper arm past
-  ##   shoulder's edge by more than its give, as `stoppedBy` asks of held arm.
-  ##   Free arm is arm as much as held one: wall holds it (`holdSwing`), and arm hanging
+  ## Find whose arm that holds nothing stops couple by swing, if any does.
+  ##   Such arm has its upper arm past shoulder's edge by more than its give.
+  ##   `stoppedBy` asks same of held arm.
+  ##   Free arm is arm as much as held one: wall holds it (`holdSwing`).  Arm hanging
   ##     where no shoulder takes it is pose no couple stand in.
   for who in Body:
     for arm in Arm:
@@ -2088,16 +2101,17 @@ proc stoppedFree*(couple: Couple): Option[Hand] =
   none(Hand)
 
 const  #  Bound how near couple face, and how far joined hand may sit off its band.
-  FACING* = 0.05  ## Bound fraction of way up (`up`), within which couple count as facing and
-                 ##   hands are asked into torso band: wound whole turn, couple
+  FACING* = 0.05  ## Bound fraction of way up (`up`), within which couple count as facing.
+                 ##   There hands are asked into torso band.  Wound whole turn, couple
                  ##   come back within float of face to face, not to it.
   OVER* = Metres(0.05)
     ## Hold distance joined hand may sit over torso band's top facing, assumed.
-    ##   Plans held low carry joined hand to 1.361 m, 11 mm over 1.35; same-name chain come round to
-    ##       face to face carries its first hand at 1.04 m, report's kept readings 2026-11-03.
+    ##   Plans held low carry joined hand to 1.361 m, 11 mm over 1.35.  Same-name chain come round
+    ##       to face to face carries its first hand at 1.04 m.  Both figures are report's kept
+    ##       readings 2026-11-03.
   SAG* = Metres(0.03)
-    ## Hold distance joined hand may sit under its band's edge, once risen, lift being spring
-    ##     against comfort and not wall.
+    ## Hold distance joined hand may sit under its band's edge, once risen.
+    ##   Lift is spring against comfort, and not wall.
 
 const  #  Bound where arms cross: elbows apart, and arm on upper arm short of elbow.
   ELBOWS_APART* = Metres(-0.02)
@@ -2106,16 +2120,17 @@ const  #  Bound where arms cross: elbows apart, and arm on upper arm short of el
   ON_UPPER* = Metres(0.005)
     ## Hold distance within which dancer's arm meets upper arm of their other arm.
   ELBOW_END* = Metres(0.045)
-    ## Hold distance before elbow within which other arm may lie on upper arm: one arm's radius,
-    ##     where arms cross just before elbow.
-    ##   Each dancer's own two arms cross at hands or forearms, up to just before elbow, and their
-    ##       elbows rarely if ever cross over (Architect, 2026-10-04).
+    ## Hold distance before elbow within which other arm may lie on upper arm: one arm's radius.
+    ##   There arms cross just before elbow.
+    ##   Each dancer's own two arms cross at hands or forearms (Architect, 2026-10-04).  They
+    ##       cross up to just before elbow, and their elbows rarely if ever cross over, by same
+    ##       ruling.
     ##   Partners' arms are free of rule: crossed half turn lays lead's forearm on follow's upper
     ##       arm.
-    ##   Measured 2026-10-04: D02 without rule passes follow's elbows 37 mm, and lays follow's upper
+    ##   Measured 2026-10-04: D02 without rule passes follow's elbows 37 mm.  It lays follow's upper
     ##       arms on each other 9 cm before elbow.
-    ##     Crossed half turn stands follow's elbows side by side, 9 to 17 mm past, and other forearm
-    ##         2 to 3 cm before elbow; A17 and C03, 1 cm before it.
+    ##     Crossed half turn stands follow's elbows side by side, 9 to 17 mm past.  It stands
+    ##         other forearm 2 to 3 cm before elbow.  A17 and C03 stand it 1 cm before elbow.
 
 proc elbow(couple: Couple, who: Body, arm: Arm): Vector =
   ## Locate elbow in world: where forearm hangs from.
@@ -2130,8 +2145,9 @@ proc lineFore(couple: Couple, who: Body, arm: Arm): tuple[a, z: Vector] =
   (couple.elbow(who, arm), pointOrigin(couple.who[who].arm[arm].link[Limb.Palm]))
 
 proc crossing*(couple: Couple): Option[Hand] =
-  ## Find whose arm crosses above elbow where one dancer's own arms do: elbows out of order, or
-  ##   other arm against upper arm short of its elbow's end; none where no arms cross.
+  ## Find whose arm crosses above elbow where one dancer's own arms do.
+  ##   That is elbows out of order, or other arm against upper arm short of its elbow's end.
+  ##   None where no arms cross.
   for who in Body:
     let axes = couple.chestStance(who).toAxes
     if Metres(dot(couple.elbow(who, Arm.Right) - couple.elbow(who, Arm.Left), axes.right)) <
@@ -2151,10 +2167,10 @@ proc crossed*(couple: Couple): bool = couple.crossing.isSome
   ## Decide whether arms cross above elbow anywhere.
 
 proc handUnder*(couple: Couple, lower: Metres): Option[tuple[which: int, whose: Hand]] =
-  ## Find joined hand carried furthest under `lower` past `SAG`, and connection that holds it; none
-  ##   where every joined hand is within.
-  ##   One rule for still (`gives`) and walk (`walk.toMoment`): carried point, as band is asked
-  ##     of it (`pointCarried`), and lift's own slack.
+  ## Find joined hand carried furthest under `lower` past `SAG`, and connection that holds it.
+  ##   None where every joined hand is within.
+  ##   One rule for still (`gives`) and walk (`walk.toMoment`).  It reads carried point, as band
+  ##     is asked of it (`pointCarried`), and lift's own slack.
   var lowest = lower - SAG
   for i, link in couple.links:
     for hand in link.ends:
@@ -2162,14 +2178,15 @@ proc handUnder*(couple: Couple, lower: Metres): Option[tuple[which: int, whose: 
       if z < lowest: (lowest, result) = (z, some((i, hand)))
 
 proc gives*(couple: Couple): Stop =
-  ## Find what stops couple's pose here, if anything does: first connection that
-  ##   gives, free arm past shoulder's edge, any arm through body or arm, or joined hands
-  ##   that never reached their band once couple are no longer face to face.
-  ##   Couple with nothing held is judged by contact too: else two free frames stood Face-to-back
-  ##       chest to back, with follow's arm crushed between torsos, would read as holding, since
-  ##       no connection could give.
-  ##   Hands under their band are hold at some other height, not this one: else still whose
-  ##       hands never rose would read as holding, and card asked over crown would be
+  ## Find what stops couple's pose here, if anything does.
+  ##   It is first connection that gives, or free arm past shoulder's edge.
+  ##   It is any arm through body or arm.
+  ##   It is joined hands that never reached their band once couple are no longer face to face.
+  ##   Couple with nothing held is judged by contact too.  Else two free frames stood Face-to-back
+  ##       chest to back would read as holding.  They would read so with follow's arm crushed
+  ##       between torsos, since no connection could give.
+  ##   Hands under their band are hold at some other height, not this one.  Else still whose
+  ##       hands never rose would read as holding.  Card asked over crown would then be
   ##       answered by hold at hip.
   ##     `SAG` is lift's own slack.
   ##     Stop is `Stop.Band`, and not span: hands that sank have not pulled apart.
@@ -2185,8 +2202,8 @@ proc gives*(couple: Couple): Stop =
   if couple.height >= 1.0 or is_facing:
     let band = couple.bandNow
     if couple.handUnder(band.lower).isSome: return Stop.Band
-    # Facing, hands over crown are hold at some other height too: A09 stood
-    # facing with every hand at 1.90 m and read as holding.
+    # Facing, hands over crown are hold at some other height too.  A09 stood
+    # facing with every hand at 1.90 m, and read as holding.
     if is_facing:
       for link in couple.links:
         for hand in link.ends:
@@ -2199,12 +2216,13 @@ proc gives*(couple: Couple): Stop =
 #[ Pose Strain ]#
 
 proc strainWorst*(couple: Couple): Strain =
-  ## Find how near couple's pose is to any end, and where: worst of every joint of
-  ##   every arm held or free, each waist, and each collarbone's two swings.
-  ##   Read where laws read: swing off pose in body's own terms, twist, bend and
-  ##     wrist off engine's own joints, twist's ends mirrored for left arm.
-  ##   Every arm, not held ones alone: free arm shoved to its twist's end by
-  ##     partner's trunk is strain couple feel, and asking held arms alone let
+  ## Find how near couple's pose is to any end, and where.
+  ##   Take worst of every joint of every arm held or free, each waist, and each collarbone's
+  ##     two swings.
+  ##   Read where laws read: swing off pose in body's own terms.  Twist, bend and
+  ##     wrist are read off engine's own joints, twist's ends mirrored for left arm.
+  ##   Every arm, not held ones alone.  Free arm shoved to its twist's end by
+  ##     partner's trunk is strain couple feel.  Asking held arms alone let
   ##     couple stand with free arm at its end and read as at ease.
   result = Strain(most: 0.0)
   for who in Body:

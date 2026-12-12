@@ -6,8 +6,8 @@
 ##   Declarations import through header, so C compiler owns every struct layout.
 ##     Cost is that SDL3 development headers must be present to compile.
 ## Event kinds and flags are mirrored as Nim constants so `case` can bind them.
-##   Every value is checked against header's own by generated static assertion, so stale
-##   binding fails to compile rather than to work.
+##   Every value is checked against header's own by generated static assertion.
+##     So stale binding fails to compile rather than to work.
 ##
 ## Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
@@ -64,8 +64,8 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     Escape = 41,
     Tab = 43,
       ## Keep unbound by this application.
-      ##   Dear ImGui's keyboard navigation owns it, and rebinding it inside view would
-      ##   risk keyboard trap WCAG 2.1.2 rules out.
+      ##   Dear ImGui's keyboard navigation owns it.
+      ##   Rebinding it inside view would risk keyboard trap WCAG 2.1.2 rules out.
       ##   Declared so `--drive-keys` can synthesise one and prove nav has it.
     Space = 44,
       ## Raise camera along its own up, in free flight.
@@ -87,13 +87,14 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
       ## Allow `--drive-chords` to hold one: view keys under it are refused.
     ControlRight = 228,
       ## Bind both control keys to same thing, as both shift keys are bound.
-      ##   Lowers camera in free flight. Accelerators read modifier bitmask instead, so
-      ##   binding press and release here takes nothing from them.
+      ##   Lowers camera in free flight.
+      ##   Accelerators read modifier bitmask instead.
+      ##     So binding press and release here takes nothing from them.
     ShiftRight = 229,
       ## Bind both shift keys to same thing.
       ##   Reader holds whichever their other hand is nearer.
-      ##   Modifier bitmask cannot serve: what is wanted is shift's own press and release,
-      ##   not its state at some other key's event.
+      ##   Modifier bitmask cannot serve.
+      ##     Shift's own press and release is wanted, not its state at some other key's event.
 
   MouseButton* {.pure.} = enum  ## Define mouse buttons visualiser reacts to.
     Left = 1,
@@ -108,8 +109,9 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
       ##   Read for `/` alone, which reaches objects search: it names character printed, as
       ##     page's `e.key` does.
       ##   Every key view binds is read by scancode instead.
-      ##   Dear ImGui's SDL3 backend reads it, so synthesised event leaving it zero is one that
-      ##     backend does not recognise; `--drive-keys` must fill it to prove anything.
+      ##   Dear ImGui's SDL3 backend reads it.
+      ##     So synthesised event leaving it zero is one that backend does not recognise.
+      ##     `--drive-keys` must fill it to prove anything.
     is_down* {.importc: "down".}: bool  ## Tell whether key is pressed rather than released.
     modifiers* {.importc: "mod".}: uint16  ## Flag modifier keys held as this one went down.
 
@@ -174,8 +176,8 @@ const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
 
 # Import SDL3 entry points one to one; see SDL3 documentation for each.
 # Mark every binding `sideEffect`.
-#   Compiler assumes imported body is pure, so `func` calling one would compile; marked,
-#   only `proc` may reach effects, which is what makes `func` mean anything here.
+#   Compiler assumes imported body is pure, so `func` calling one would compile.
+#   Marked, only `proc` may reach effects, which is what makes `func` mean anything here.
 proc init*(flags: uint32): bool {.discardable, sideEffect, header: HEADER, importc: "SDL_Init".}
   ## Start SDL subsystems named by `flags`, reporting success.
 

@@ -1,13 +1,14 @@
 ## Hold pin of `pga` to head of its repository, for driver's `head` verb.
-##   Library sits three directories inside `replications`, so head is compared by tree of
-##     library's own directory, never by commit: commit elsewhere in that repository changes
-##     nothing this project builds against.
-##   Pure over what driver reads, i.e. lock, commits and trees, so suite feeds it on both
-##     backends; git and network stay in driver. Module of its own for reason
-##     `declarations.nim` gives: driver compiles no project code.
+##   Library sits three directories inside `replications`.
+##     So head is compared by tree of library's own directory, never by commit.
+##     Commit elsewhere in that repository changes nothing this project builds against.
+##   Pure over what driver reads, i.e. lock, commits and trees.
+##     So suite feeds it on both backends; git and network stay in driver.
+##   Module of its own for reason `declarations.nim` gives: driver compiles no project code.
 ##   Rejected: comparing commits, which opens issue for every change elsewhere in repository.
-##   Cost: pin that lags head fails `head`, which `head.yml` runs daily and which keeps one
-##     issue open until pin follows; no merge waits on it, so library moving is never red here.
+##   Cost: pin that lags head fails `head`, which `head.yml` runs daily.
+##     Daily run keeps one issue open until pin follows.
+##     No merge waits on it, so library moving is never red here.
 
 {.experimental: "strictFuncs".}
 

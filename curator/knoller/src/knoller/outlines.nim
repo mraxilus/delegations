@@ -86,14 +86,16 @@
 ##         any line.
 ##   Cost: generated doc passed by place, not by name, is unread; so is its outline past summary.
 ##   Cost: line of table, diagram or code stays where its parent moves.
-##   Cost: double-quoted text that wraps opens outside its quotes on next line.
-##     It does so as quote left open runs to end of its line alone.
+##   Cost: double-quoted text that wraps reads as prose on each of its lines (#1310).
+##     So path or name in it takes backticks there.
+##   Cost: two marks of inch on one line pair as quote, so text between them reads as quote.
+##   Cost: quote shields no backtick, so lone backtick in quotes opens run, as one outside does.
 ##   Cost: run of backticks that no line of its paragraph closes masks rest of its own line.
 ##     CommonMark reads such run as literal backticks.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 from std/unicode import isUpper, runeAt
 import ./[form, reports, tokens]
 
@@ -242,35 +244,52 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
   ## Read byte span of each backtick span and double-quoted text of text, marks included.
   ##   Read backticks of span it leaves open at its end too.
   ##   Text opens inside span of `run` backticks where `run` exceeds `0`.
+  ##   Backtick spans read before quotes, by analogy with CommonMark 0.31.2, section 6.1.
+  ##     It ranks code span over each of its inline marks but HTML tag and autolink.
+  ##     It has no mark of quote, so rank over quote is choice of knoller, not rule of it.
   var
     spans: seq[Slice[int]]
+    run_open = 0
     k = 0
+
+  # Read each backtick span, whatever quotes stand around or inside it.
   if run > 0:
     let close = text.closer(0, run)
     if close < 0: return (@[0 .. text.high], run)
     spans.add 0 .. close + run - 1
     k = close + run
   while k < text.len:
-    case text[k]
-    of '"':
-      var close = text.find('"', k + 1)
-      if close < 0: close = text.high
-      spans.add k .. close
-      k = close + 1
-    of '`':
-      let
-        width = text.runAt(k)
-        close = text.closer(k + width, width)
-      if close < 0: return (spans & @[k .. text.high], width)
-      spans.add k .. close + width - 1
-      k = close + width
-    else: inc k
-  (spans, 0)
+    if text[k] != '`':
+      inc k
+      continue
+    let
+      width = text.runAt(k)
+      close = text.closer(k + width, width)
+    if close < 0:
+      spans.add k..text.high
+      run_open = width
+      break
+    spans.add k .. close + width - 1
+    k = close + width
+
+  # Pair double quotes outside each backtick span, in order, so last with no pair opens none.
+  var marks: seq[int]
+  for i in 0..<text.len:
+    if text[i] == '"' and not spans.anyIt(i in it): marks.add i
+  for i in countup(0, marks.len - 2, 2): spans.add marks[i]..marks[i+1]
+
+  # Order spans by start, so carried span stands first, where pairs joined them last.
+  if marks.len > 1: spans.sort(func (x, y: Slice[int]): int = cmp(x.a, y.a))
+  (spans, run_open)
 
 
 func quotes*(text: string, run = 0): seq[Slice[int]] =
   ## Read byte span of each backtick span and double-quoted text of text, marks included.
   ##   Run of backticks closes at next run of its length, and one left open runs to end of text.
+  ##   Double quotes pair in order outside each backtick span (#1310).
+  ##     Last with no pair, as mark of inch, opens no span.
+  ##     Quoted text may hold backtick span, and list holds both, so spans may overlap.
+  ##   List runs by start, so span carried from line above stands first.
   ##   Text opens inside span of `run` backticks, which line above leaves open (`runOpen`).
   text.scanQuotes(run)[0]
 

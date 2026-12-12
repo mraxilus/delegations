@@ -2,13 +2,14 @@
 ##
 ## Nim's `$` and `strformat` produce heap-allocated `string`; C's `snprintf` writes into
 ## storage caller owns.
-##   Every visible object's coefficients are redrawn once per object per frame, so difference
-##   is allocator call per number against none.
-## Sits beside `sdl3`, `opengl` and `image` as binding over something external, C
-## runtime's formatter, rather than beside `scene` or `mesh`.
+##   Every visible object's coefficients are redrawn once per object per frame.
+##     So difference is allocator call per number against none.
+## Sits beside `sdl3`, `opengl` and `image`, not beside `scene` or `mesh`.
+##   It is binding over something external, C runtime's formatter.
 ## `snprintf` is C entry point, so browser build cannot reach it.
-##   What magnitude should *read* as is project's own rule, so `formatMagnitude` states it
-##   in plain Nim for that build, and `magnitudesAgree` in suite holds two to same answer.
+##   What magnitude should *read* as is project's own rule.
+##     So `formatMagnitude` states it in plain Nim for that build.
+##     `magnitudesAgree` in suite holds two to same answer.
 ##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths,
 ## transitively through `interaction`.
@@ -24,12 +25,13 @@ import std/[math, strutils]
 const HEADER = "<stdio.h>"  ## Name header C runtime's formatter is imported through.
 
 # Import C runtime's formatter one-to-one; see its manual page.
-#   Guarded rather than left to fail at run time: JS backend *compiles* `importc` it has no
-#   definition for and throws only when call is reached, browser crash rather than build
-#   error. Every appender needing it is guarded to match.
-#   `noSideEffect`, sole binding without `sideEffect`: formatter writes only buffer it is
-#   handed, and every caller hands one on its own stack, so `func` formatting through it
-#   stays pure. Suite holds both backends to one answer (`magnitudesAgree`).
+#   Guarded rather than left to fail at run time.
+#     JS backend *compiles* `importc` it has no definition for.
+#     It throws only when call is reached: browser crash rather than build error.
+#     Every appender needing it is guarded to match.
+#   `noSideEffect`, sole binding without `sideEffect`: formatter writes only buffer it is handed.
+#     Every caller hands one on its own stack, so `func` formatting through it stays pure.
+#     Suite holds both backends to one answer (`magnitudesAgree`).
 when not defined(js):
   proc snprintf(buffer: cstring, size: csize_t, format: cstring): cint
     {.importc: "snprintf", header: HEADER, varargs, discardable, noSideEffect.}
@@ -45,8 +47,8 @@ const DIGITS_SIGNIFICANT* = 4
 func roundHalfToEven(value: float): float =
   ## Round to nearest whole number, breaking exact half toward even one.
   ##   Rule C's formatter rounds decimal digits by.
-  ##   Nim's `round` breaks half away from zero, so two differ on every exact tie: 1012.5
-  ##   to 1012 here against 1013 there.
+  ##   Nim's `round` breaks half away from zero, so two differ on every exact tie.
+  ##     1012.5 rounds to 1012 here against 1013 there.
   let
     whole = floor(value)
     fraction = value - whole
@@ -57,20 +59,23 @@ func roundHalfToEven(value: float): float =
 
 
 func roundedExact(value: float): tuple[whole: float, exponent: int] =
-  ## Round `|value|` to `DIGITS_SIGNIFICANT` digits off its exact decimal digits, as whole
-  ##   number with decimal exponent of its first digit, breaking exact half toward even.
-  ##   Rule C's formatter rounds by, read exactly where product of value and power of ten
-  ##     cannot say which side of tie value stands on (repository issue 1053).
+  ## Round `|value|` to `DIGITS_SIGNIFICANT` digits off its exact decimal digits.
+  ##   Result is whole number with decimal exponent of its first digit.
+  ##   Exact half breaks toward even.
+  ##   Rule C's formatter rounds by (repository issue 1053).
+  ##     Read exactly where product of value and power of ten cannot say which side of tie
+  ##         value stands on.
   ##   Module scope, not nested in `formatMagnitude`, whose derivation of `%g` runs past
   ##     sixty lines already.
-  ##   Tuple, not `var` exponent: JS backend boxes `var` local in array, and box would then
-  ##     stand in each call of `formatMagnitude`, near tie or not.
+  ##   Tuple, not `var` exponent: JS backend boxes `var` local in array.
+  ##     Box would then stand in each call of `formatMagnitude`, near tie or not.
   func digitsExact(value: float, exponent: var int): seq[int] =
-    ## Write each decimal digit of `|value|` exactly, most significant first, and decimal
-    ##   exponent of first digit into `exponent`.
+    ## Write each decimal digit of `|value|` exactly, and decimal exponent of first digit into
+    ##     `exponent`.
+    ##   Digits run most significant first.
     ##   Whole mantissa times power of two is read off by halving and doubling, each exact.
-    ##     Power is then carried into limbs of base 10^4 by 2^13 or 5^6 at time: each
-    ##     product stands under 2^28, which either backend holds exactly.
+    ##     Power is then carried into limbs of base 10^4 by 2^13 or 5^6 at time.
+    ##       Each product stands under 2^28, which either backend holds exactly.
     ##   Up to 767 digits, for subnormal value.
     func multiply(limbs: var seq[int], factor: int) =
       ## Multiply whole number that `limbs` hold by `factor`, under 2^15.
@@ -131,8 +136,8 @@ func roundedExact(value: float): tuple[whole: float, exponent: int] =
 const MARGIN_TIE = 1.0 / 1099511627776.0
   ## Bound, as fraction of product, within which `formatMagnitude` reads side of tie off
   ##   exact digits: `2^-40`.
-  ##   Product carries few ulps of error, from `pow` and up to three roundings: margin holds
-  ##     2^12 of them, so value outside it rounds off product to same digits.
+  ##   Product carries few ulps of error, from `pow` and up to three roundings.
+  ##     Margin holds 2^12 of them, so value outside it rounds off product to same digits.
 
 
 func formatMagnitude*(value: float): string =
@@ -142,18 +147,18 @@ func formatMagnitude*(value: float): string =
   ##   Allocates, unlike everything else here.
   ##     Browser rebuilds number fields when grid changes, not per object per frame.
   ##     Never call from desktop's draw loop.
-  ##   `%g`'s rule, from C standard: take exponent value rounds to at this precision,
-  ##   write scientifically where it falls outside [-4, `DIGITS_SIGNIFICANT`), fixed
-  ##   otherwise; trailing zeros go.
-  ##   Kept whole past sixty lines: one derivation of `%g`, whose rounding, exponent and
-  ##   trimming steps read as one rule.
+  ##   `%g`'s rule, from C standard: take exponent value rounds to at this precision.
+  ##     Write scientifically where it falls outside [-4, `DIGITS_SIGNIFICANT`), fixed otherwise.
+  ##     Trailing zeros go.
+  ##   Kept whole past sixty lines: one derivation of `%g`.
+  ##     Its rounding, exponent and trimming steps read as one rule.
   ##   Derives own digits rather than asking runtime.
-  ##     `formatBiggestFloat` lands on whatever conversion backend has, and two disagree on
-  ##     ties: C rounds tie to even and JavaScript away from zero.
+  ##     `formatBiggestFloat` lands on whatever conversion backend has, and two disagree on ties.
+  ##       C rounds tie to even and JavaScript away from zero.
   ##     Same value must read same in both.
   ##   Scales by *multiplying* by positive power of ten wherever it can.
-  ##     10^k is exact as double for k in 0 .. 22, 10^-k never is, and inexact divisor
-  ##     moves true tie off half.
+  ##     10^k is exact as double for k in 0 .. 22, and 10^-k never is.
+  ##     Inexact divisor moves true tie off half.
 
   func trimmed(text: string): string =
     ## Drop trailing zeros, and point left bare by dropping them.
@@ -236,10 +241,10 @@ func formatMagnitude*(value: float): string =
 
 func bytesCharacter*(lead: char): int =
   ## Say how many bytes UTF-8 character starting with this byte occupies.
-  ##   One for ASCII and for any byte that is not valid lead, so buffer holding something
-  ##   not UTF-8 still advances byte at time.
-  ##   Three multi-byte widths are what project writes: operator notation (`∧`, `∨`, `⊖`),
-  ##   subscripts, ellipsis.
+  ##   One for ASCII and for any byte that is not valid lead.
+  ##     So buffer holding something not UTF-8 still advances byte at time.
+  ##   Three multi-byte widths are what project writes.
+  ##     They are operator notation (`∧`, `∨`, `⊖`), subscripts and ellipsis.
   let value = uint8(lead)
   if value < 0x80: 1
   elif value < 0xC0: 1  # Stray continuation byte; not lead, so not character start.
@@ -250,8 +255,8 @@ func bytesCharacter*(lead: char): int =
 
 func lengthFitting*(text: openArray[char], capacity: int): int =
   ## Measure how many leading bytes of `text` fit in `capacity` without splitting character.
-  ##   Separate from copy below so boundary rule is stated once: `toChars` needs same
-  ##   answer against smaller capacity, to leave room for mark it adds.
+  ##   Separate from copy below so boundary rule is stated once.
+  ##     `toChars` needs same answer against smaller capacity, to leave room for mark it adds.
   let bound = min(capacity, len(text))
   while result < len(text):
     let width = bytesCharacter(text[result])
@@ -264,8 +269,9 @@ func appendChars*(storage: var openArray[char], cursor: var int, text: openArray
   ##   Silently truncates rather than overrunning `storage`, as `toChars` does.
   ##     Storage is display only, and GUI must never write past own buffer.
   ##   Truncates whole characters, never part of one.
-  ##     Byte-wise copy cut three-byte operator in half, and invalid tail reached browser
-  ##     as literal `%e2%8a`: Nim's JS backend percent-escapes what it cannot decode.
+  ##     Byte-wise copy cut three-byte operator in half.
+  ##     Invalid tail reached browser as literal `%e2%8a`.
+  ##       Nim's JS backend percent-escapes what it cannot decode.
   ##     Same mismatch scene file's label field had, other half of it.
   for offset in 0..<lengthFitting(text, len(storage) - 1 - cursor):
     storage[cursor] = text[offset]
@@ -285,12 +291,12 @@ func toText*(storage: openArray[char]): string =
 
 func appendMagnitude*(storage: var openArray[char], cursor: var int, value: float) =
   ## Format `value` to `DIGITS_SIGNIFICANT` significant digits straight into `storage`.
-  ##   Significant digits, not decimal places, and no `#` flag: 3.5 reads `3.5` rather
-  ##   than `3.5000`, and 1664 keeps integer part.
+  ##   Significant digits, not decimal places, and no `#` flag.
+  ##     So 3.5 reads `3.5` rather than `3.5000`, and 1664 keeps integer part.
   ##   Shared, so both render paths print coefficient identically, each through what costs
   ##   least.
-  ##     Desktop redraws sixteen coefficients per visible object per frame through C's
-  ##     formatter, touching no heap.
+  ##     Desktop redraws sixteen coefficients per visible object per frame through C's formatter.
+  ##       It touches no heap.
   ##     Browser has no C runtime and states same rule in `formatMagnitude` at cost of
   ##     one string.
   ##     Suite's `magnitudesAgree` holds them to same answer.
@@ -309,8 +315,9 @@ func appendInt*(storage: var openArray[char], cursor: var int, value: int) =
   ## Format `value` as plain decimal integer straight into `storage`.
   ##   Every caller counts something small and bounded, so narrowing to `cint` never
   ##   truncates real value.
-  ##   Shared, as `appendMagnitude` is: objects list says how many search shows on both
-  ##   render paths, through `wording.appendShownCounted`.
+  ##   Shared, as `appendMagnitude` is.
+  ##     Objects list says how many search shows on both render paths.
+  ##     It says so through `wording.appendShownCounted`.
   ##     Desktop formats through C, touching no heap; browser has no C runtime and pays one
   ##     string.
   when defined(js):
@@ -346,8 +353,8 @@ func finishChars*(storage: var openArray[char], cursor: int) =
 when not defined(js):
   template buildChars*(storage: var openArray[char], body: untyped): cstring =
     ## Build one line into `storage` from `append*` calls in `body`, and hand back its address.
-    ##   Zeroes fresh injected `cursor`, runs `body`, then terminates, so building one line
-    ##   costs only calls that vary between sites.
+    ##   Zeroes fresh injected `cursor`, runs `body`, then terminates.
+    ##     So building one line costs only calls that vary between sites.
     ##   Desktop-only, as `scene.toCstring` is.
     ##     Hands back address, which Dear ImGui takes and JS backend has no notion of.
     ##     Browser caller wants `toText` on storage.

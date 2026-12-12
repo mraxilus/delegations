@@ -1,14 +1,18 @@
 ## Measure what each side of algebra boundary cost this frame.
 ##
-## Panel could say what each *stage* of frame cost, not how much went on geometric algebra
-## against turning its answers into triangles, question project exists to ask.
-##   `tessellate` resolves every place through algebra and emits afterwards (see
-##   `mesh.RibbonPiece`), so there is seam with two sides to bracket.
+## Panel could say what each *stage* of frame cost.
+## It could not say how much went on geometric algebra against turning its answers into triangles.
+## That is question project exists to ask.
+##   `tessellate` resolves every place through algebra and emits afterwards.
+##     See `mesh.RibbonPiece`.
+##     So there is seam with two sides to bracket.
 ##   `Placing` is working out where things are; `Emitting` is turning places into vertices.
 ##   Emitting is pure by construction: reached through `mesh`, which imports `euclid` alone.
 ##   Placing is dominated by algebra but not free of Euclidean arithmetic.
-##     Lattice line's across-vector is one cross product; each piece's two fade colours
-##     are scalar work; both charged here. Saying so beats claiming purity loop lacks.
+##     Lattice line's across-vector is one cross product.
+##     Each piece's two fade colours are scalar work.
+##     Both charged here.
+##     Saying so beats claiming purity loop lacks.
 ## Clock is chosen at compile time, not installed at run time.
 ##   Two builds share no clock, and proc variable would put indirect call in every bracket.
 ## Also carries few figures that cannot be measured inside one frame; see `FrameRecord`.
@@ -44,8 +48,8 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
     ##   Machine faster than floor fills it in less time.
   SECONDS_EXCEEDANCE = 17.0
     ## Set span page's exceedance curve summarises, in seconds.
-    ##   Long enough to hold stall, short enough that one ages out again rather than flattening
-    ##   curve for minute.
+    ##   Long enough to hold stall.
+    ##   Short enough that one ages out again rather than flattening curve for minute.
   FRAMES_EXCEEDANCE* = int(SECONDS_EXCEEDANCE * RATE_FRAME_LEAST)
     ## Bound how many recent frames exceedance curve summarises: `SECONDS_EXCEEDANCE` at floor.
 
@@ -61,8 +65,8 @@ type  #  Define side of boundary, and record frame carries to next one.
   FrameRecord* = object
     ## Define what frame measured that *next* frame reports.
     ##   Only for work outside frame's own build.
-    ##   On browser, hover picking runs from event handlers, so no bracket inside
-    ##   `nimBuildFrame` sees it; measured where it happens.
+    ##   On browser, hover picking runs from event handlers.
+    ##     So no bracket inside `nimBuildFrame` sees it; measured where it happens.
     ms_hover_pick*: float  ## Measure what picking under cursor cost since last frame.
 
 
@@ -73,8 +77,8 @@ var  #  Hold cost of each side, and records of this frame and last.
   SPENT_SIDE: array[Side, float]
     ## Accumulate what each side has cost since `openFrameTimings`.
     ##   Module state because that is what instrumentation is.
-    ##   Threading accumulator through every tessellation proc would put measurement into
-    ##   signatures that describe drawing.
+    ##   Signatures of tessellation procs describe drawing.
+    ##     Threading accumulator through every one of them would put measurement into them.
 
   RECORDS_FRAME: array[2, FrameRecord]
     ## Hold this frame's record and last frame's, turned over per frame.
@@ -93,8 +97,8 @@ proc openFrameTimings*() =
 var IS_TALLYING = true
   ## Say whether anyone reads per-side and per-kind breakdowns this frame.
   ##   Instrumentation this fine must be switchable, because it runs per object.
-  ##     `timed` brackets both halves of *one object*: two clock reads per object per
-  ##     frame, paid for rows nothing displays unless gated (Art. VII.4).
+  ##     `timed` brackets both halves of *one object*: two clock reads per object per frame.
+  ##       They are paid for rows nothing displays, unless gated (Art. VII.4).
   ##   *Counts* are not gated: increment each, true whether or not anyone watches.
   ##   Defaults on, so front-end that never says otherwise measures everything.
 
@@ -110,8 +114,9 @@ proc isTallying*(): bool = IS_TALLYING
 
 func statementLeaving(body: NimNode, loops: int, labels: seq[string]): NimNode {.compileTime.} =
   ## Find statement that leaves `body` before its end, or empty node where none does.
-  ##   `return` always leaves. `break` and `continue` leave unless loop or block inside
-  ##   `body` catches them: `loops` counts loops entered so far, `labels` names blocks.
+  ##   `return` always leaves.
+  ##   `break` and `continue` leave unless loop or block inside `body` catches them.
+  ##     `loops` counts loops entered so far, `labels` names blocks.
   ##     Unnamed block enters as empty name: it catches bare `break`, never named one.
   ##   Routine declared inside is scope of its own: its `return` leaves it, not `body`.
   case body.kind
@@ -152,8 +157,8 @@ template timed*(side: Side, body: untyped) =
   ## Charge whatever `body` does to one side of boundary.
   ##   Never nest two: inner stretch would be counted by both, undetectably.
   ##     Call sites bracket disjoint halves of one proc.
-  ##   Never leave before end: build refuses `return`, and `break` or `continue` no loop or
-  ##   block inside catches (`refuseLeaving`).
+  ##   Never leave before end: build refuses `return` (`refuseLeaving`).
+  ##     It refuses `break` or `continue` too, where no loop or block inside catches it.
   ##     Closing clock read is last statement, so stretch that leaves is never charged.
   ##   Body runs either way; only two clock reads are skipped.
   ##     One body with guarded pair, not two branches, so measured and unmeasured paths

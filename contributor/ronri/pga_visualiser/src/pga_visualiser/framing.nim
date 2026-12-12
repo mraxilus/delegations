@@ -1,7 +1,8 @@
 ## Keep whatever is being worked on in frame: point camera so every selected object is in view.
 ##
-## One rule, applied once per frame by both front-ends rather than at each event, so no
-## path changing scene has to know camera exists. What it watches, in order:
+## One rule, applied once per frame by both front-ends rather than at each event.
+##   So no path changing scene has to know camera exists.
+## What it watches, in order:
 ##
 ##   |----------------------|-----------------------------------------------------------|
 ##   | Staged preview       | Thing being made, whatever is selected: open edit         |
@@ -11,15 +12,15 @@
 ##   | Neither              | Nothing; standing offer is withdrawn (`release`).         |
 ##   |----------------------|-----------------------------------------------------------|
 ##
-## *In view* is `picking.isShownCentrally`: point's dot and finite plane's whole disc
-## inside centred box, line merely crossing it.
-## *Framed* means camera's pivot moves to middle of everything finite picked, and orbit
-## distance grows until every one satisfies that test.
+## *In view* is `picking.isShownCentrally`.
+##   Point's dot and finite plane's whole disc are inside centred box; line merely crosses it.
+## *Framed* means camera's pivot moves to middle of everything finite picked.
+##   Orbit distance grows until every one satisfies that test.
 ##   Grows only if it must, never shrinks.
-## Lives above `picking` because folding selection needs `Selection`, and `picking` cannot
-## import it: `selection` imports `marker`, which imports `picking`.
-## Aim is world's, as geometry is, so it compares equal frame to frame while view origin
-## moves; every place it names is read about camera's view origin where frame uses it.
+## Lives above `picking` because folding selection needs `Selection`.
+##   `picking` cannot import it: `selection` imports `marker`, which imports `picking`.
+## Aim is world's, as geometry is, so it compares equal frame to frame while view origin moves.
+##   Every place it names is read about camera's view origin where frame uses it.
 ##   Destination stance is held about that origin too, as camera is (`CameraStance.origin`).
 ##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths.
@@ -39,29 +40,30 @@ import ./[boundary, camera, objects, picking, scene, selection, tessellate]
 const  #  Fix slack of framing, and size and least angle that pointer pick comes in to.
   SLACK_FRAMED* = 1.0e-9
     ## Allow eye this fraction of fitting reach inside it, and still count as framed.
-    ##   Frame rule is floor, and `camera.stepOutTo` solves for eye standing exactly on
-    ##   that floor: bare `>=` against figure solver lands on fails by one ulp, and
-    ##   framing then reported its own answer as unframed.
+    ##   Frame rule is floor, and `camera.stepOutTo` solves for eye standing exactly on that floor.
+    ##     Bare `>=` against figure solver lands on fails by one ulp.
+    ##     Framing then reported its own answer as unframed.
     ##   Relative, not absolute: reach spans thousandths of unit to millions of them.
-    ##   Round trip is eye to motor to dolly and back, handful of operations on doubles,
-    ##   so about 1e-14 of relative error. This is million times that, and still sixty
-    ##   nanometres at one astronomical unit.
-    ##   Three searches over projections stood here, and `camera.stepOutTo` replaced all
-    ##   of them; their halving counts went with them.
+    ##   Round trip is eye to motor to dolly and back, handful of operations on doubles.
+    ##     So relative error is about 1e-14.
+    ##   This is million times that, and still sixty nanometres at one astronomical unit.
+    ##   Three searches over projections stood here, and `camera.stepOutTo` replaced all of them.
+    ##     Their halving counts went with them.
   FRACTION_HEIGHT_APPROACH_POINT* = 0.01
     ## Fix how much of frame's height picked dot's disc spans once pointer pick has come in.
-    ##   Chosen by eye: sixth of frame was too close, object filling view with nothing
-    ##   about it, and twentieth still too close; hundredth is disc rather than dot, with
-    ##   its neighbourhood in frame.
+    ##   Chosen by eye: sixth of frame was too close, object filling view with nothing about it.
+    ##     Twentieth was still too close.
+    ##     Hundredth is disc rather than dot, with its neighbourhood in frame.
     ##   Also floor every other pick of dot eases out to; see `stanceFitted`.
   FRACTION_HEIGHT_APPROACH_PLANE* = 0.40
     ## Fix how much of frame's height picked plane's disc spans once pick has come in.
-    ##   Disc's major axis, whatever its tilt. Chosen by eye beside point's: plane that
-    ##   only ever pulled back to keep its rim on screen never came to be looked at.
+    ##   Disc's major axis, whatever its tilt.
+    ##   Chosen by eye beside point's.
+    ##     Plane that only ever pulled back to keep its rim on screen never came to be looked at.
   ANGLE_PLANE_LEAST* = degToRad(10.0)
     ## Fix least angle sight stands off plane picked alone, in radians: ruling of #454.
-    ##   Plane nearer level with sight than this draws as sliver, and pick of it lifts view
-    ##   by least turn that reaches this; see `stanceLifted`.
+    ##   Plane nearer level with sight than this draws as sliver.
+    ##     Pick of it lifts view by least turn that reaches this; see `stanceLifted`.
 
 
 type PointerPick* = object  ## Define pick made by pointer, awaiting camera's aim.
@@ -76,22 +78,23 @@ type PointerPick* = object  ## Define pick made by pointer, awaiting camera's ai
 
 iterator handlesWatched*(scene: Scene, picked: Selection, staged: Option[Preview]): int =
   ## Walk handles camera is asked to show, in order module doc states.
-  ##   Something staged takes whole offer: it is thing being made, and selection beside it
-  ##   is not what reader looks at. Staged geometry is no handle; see `watched`.
+  ##   Something staged takes whole offer: it is thing being made.
+  ##     Selection beside it is not what reader looks at.
+  ##     Staged geometry is no handle; see `watched`.
   ##   What goes with it depends on where it came from, which `Preview.operands` says.
-  ##     Preview named operands, so they are framed *with* it: result judged without
-  ##     objects it was applied to is half picture.
-  ##     Open edit session names none, and must not: its staged geometry *replaces* object
-  ##     selected beside it.
+  ##     Preview named operands, so they are framed *with* it.
+  ##       Result judged without objects it was applied to is half picture.
+  ##     Open edit session names none, and must not.
+  ##       Its staged geometry *replaces* object selected beside it.
   ##   Skips handles gone dead since selection was made.
-  ##     Selection outlives removal of what it names, and operand can go same way with
-  ##     picker left open across delete.
+  ##     Selection outlives removal of what it names.
+  ##     Operand can go same way with picker left open across delete.
   if staged.isSome:
     if staged.get.operands.isSome:
       let (first, second) = staged.get.operands.get
       # Yield unary operation's operand once.
-      #   Bound cannot be widened by ball it holds, but middle folded twice is pulled
-      #   toward, and camera turns about that middle.
+      #   Bound cannot be widened by ball it holds, but middle folded twice is pulled toward.
+      #   Camera turns about that middle.
       for handle in (if first == second: @[first] else: @[first, second]):
         if scene.isAlive(handle): yield handle
   else:
@@ -137,8 +140,9 @@ func reachOfPlacement(placed: Placement, radius: float): float =
 
 proc placeEvery*(placed: var PlacementsWhole, scene: Scene) =
   ## Place every live handle through algebra, into `placed` by handle.
-  ##   Each frame's first step, on both front-ends: placing side runs for whole scene, still
-  ##   or moving, and every walk of that frame reads answer (reach, cull, emission, pick).
+  ##   Each frame's first step, on both front-ends.
+  ##     Placing side runs for whole scene, still or moving.
+  ##     Every walk of that frame reads answer (reach, cull, emission, pick).
   ##   Dead handles keep whatever last occupant left; every walk skips them.
   for handle in 0..<scene.bound:
     if scene.isAlive(handle):
@@ -147,8 +151,8 @@ proc placeEvery*(placed: var PlacementsWhole, scene: Scene) =
 
 proc placeStamped*(placed: var PlacementsWhole, scene: Scene, revision: int) =
   ## Place handles whose placing inputs changed after `revision`, into `placed` by handle.
-  ##   For reader landing between two frames, after edit frame has not placed: one handle
-  ##   per edit, every handle after restore; see `scene.revisionPlacingAt`.
+  ##   For reader landing between two frames, after edit frame has not placed.
+  ##     One handle per edit, every handle after restore; see `scene.revisionPlacingAt`.
   ##   Next frame places every handle again, so nothing placed here outlives it.
   for handle in 0..<scene.bound:
     if scene.isAlive(handle) and scene.revisionPlacingAt(handle) > revision:
@@ -170,23 +174,25 @@ func reachNear*(
 ): float =
   ## Measure how near nearest drawn object stands ahead of eye.
   ##   For `Camera.reach_near`, from frame's own placements.
-  ##   `eye` is about view `origin`; each world place is read about it, in components, so
-  ##   walk builds nothing for each object (Art. VII.1).
+  ##   `eye` is about view `origin`; each world place is read about it, in components.
+  ##     So walk builds nothing for each object (Art. VII.1).
   ##   Point or plane: depth along sight, never distance, and never behind eye.
   ##     What reader turned away from is not drawn, and scale read off it would follow
   ##     that.
-  ##   Object's own middle, with no drawn radius taken off: camera at planet's surface
-  ##   then reads that planet's radius rather than zero, and near clip of one
-  ##   four-hundredth of it still holds whole planet.
+  ##   Object's own middle, with no drawn radius taken off.
+  ##     Camera at planet's surface then reads that planet's radius rather than zero.
+  ##     Near clip of one four-hundredth of it still holds whole planet.
   ##   Line: its distance from eye, where any point of it stands ahead.
   ##     No point of line stands nearer eye, so near clip at four-hundredth of that cuts
-  ##     none of its image. Read where it passed nearest pivot, line alone 0.01 beside eye
-  ##     set near clip far ahead, and lost up to 449 px of its image (#929).
-  ##     Never at its support: support, its point nearest world origin, stood 4.7e6 units
-  ##     behind eye of line picked far out, and next object ahead put near clip at 21.3
-  ##     units, so line 2.4e-7 off was cut away (#767).
-  ##     Nothing for line nearer eye than `DISTANCE_LIMIT_NEAR`, whose image is one point,
-  ##     nor for line square to sight behind eye, within rounding, of which no point is drawn.
+  ##         none of its image.
+  ##     Read where it passed nearest pivot, line alone 0.01 beside eye set near clip far ahead.
+  ##       It lost up to 449 px of its image (#929).
+  ##     Never at its support, its point nearest world origin.
+  ##       Support stood 4.7e6 units behind eye of line picked far out.
+  ##       Next object ahead put near clip at 21.3 units, so line 2.4e-7 off was cut away (#767).
+  ##     Nothing for line nearer eye than `DISTANCE_LIMIT_NEAR`, whose image is one point.
+  ##     Nothing either for line square to sight behind eye, within rounding.
+  ##       No point of it is drawn.
   ##   Horizon kinds answer nothing, as they do for `reachOfPlacement`: neither stands
   ##   anywhere.
   ##   Zero where nothing is drawn ahead, which hands scale back to distance to pivot.
@@ -244,10 +250,10 @@ func aimFor*(
   placed: PlacementsHeld = PlacementsNone(),
 ): Option[CameraAim] =
   ## Resolve what camera is asked to bring into view, or none where nothing is.
-  ##   Pure function of geometry: see `CameraAim`, whose worth is that caller re-offering
-  ##   same selection every frame offers something comparing equal.
-  ##   `placed` is frame's placements, where caller has them: each handle watched is read
-  ##   from there in place, classified and anchored once in frame.
+  ##   Pure function of geometry: see `CameraAim`.
+  ##     Its worth: caller re-offering same selection every frame offers something comparing equal.
+  ##   `placed` is frame's placements, where caller has them.
+  ##     Each handle watched is read from there in place, classified and anchored once in frame.
   ##     Pass nothing and each is placed here instead, as for staged geometry, no handle.
   result = none(CameraAim)
   when placed is PlacementsNone:
@@ -275,8 +281,8 @@ func isShownAll*(
 func isFramed*(aim: CameraAim; camera: Camera; width, height: int): bool =
   ## Report whether camera already holds every finite object `aim` names.
   ##   One comparison against one bounding sphere, and no projection of anything.
-  ##   True where `aim` names nothing finite: horizon objects are bound by their own rule,
-  ##   and camera asked to hold no finite object holds them all.
+  ##   True where `aim` names nothing finite: horizon objects are bound by their own rule.
+  ##     Camera asked to hold no finite object holds them all.
   if aim.sphere.isNone: return true
   let
     reach = distanceFitting(aim.sphere.get.radius, camera, width, height, INSET_POINT_SHOWN)
@@ -286,9 +292,10 @@ func isFramed*(aim: CameraAim; camera: Camera; width, height: int): bool =
 
 func headingFacing*(aim: CameraAim): Option[Direction] =
   ## Read direction camera should face to show horizon objects `aim` names, or none.
-  ##   Horizon point is faced along its own direction. Where only lines were asked for,
-  ##   first axis spanning perpendicular to their circle's normal is faced, which puts some
-  ##   of that circle in view.
+  ##   Horizon point is faced along its own direction.
+  ##   Where only lines were asked for, their circle's normal decides what is faced.
+  ##     First axis spanning perpendicular to that normal is faced.
+  ##     That puts some of that circle in view.
   ##   Point wins where both were asked for, because point is stricter.
   if aim.heading.isSome: return aim.heading
   if aim.normal_crossing.isNone: return none(Direction)
@@ -299,11 +306,12 @@ func headingFacing*(aim: CameraAim): Option[Direction] =
 
 func isBounded*(aim: CameraAim; camera: Camera; width, height: int): bool =
   ## Report whether camera already satisfies every horizon bound `aim` names.
-  ##   True where anything finite was asked for: finite framing wins outright, and horizon
-  ##   object then stays selected with its own demand unmet. Two can disagree, and star
-  ##   behind reader beside point in front has no placement showing both.
-  ##   True where no horizon object was asked for, and for horizon plane, which is in view
-  ##   at every orientation.
+  ##   True where anything finite was asked for: finite framing wins outright.
+  ##     Horizon object then stays selected with its own demand unmet.
+  ##     Two can disagree.
+  ##     Star behind reader beside point in front has no placement showing both.
+  ##   True where no horizon object was asked for.
+  ##   True for horizon plane too, which is in view at every orientation.
   if aim.sphere.isSome: return true
   let
     sight = camera.frame.forward.toMultivector
@@ -320,9 +328,9 @@ func isBounded*(aim: CameraAim; camera: Camera; width, height: int): bool =
 func holdHorizon*(camera: var Camera; aim: CameraAim; width, height: int) =
   ## Turn camera least it takes to satisfy every horizon bound `aim` names.
   ##   Turn about line through eye, because horizon object is direction and eye stands.
-  ##   Least turn is along great circle from sight toward what is demanded, so whatever
-  ##   reader turned across bound survives, and only part through it is given
-  ##   up: camera slides along bound rather than stopping dead.
+  ##   Least turn is along great circle from sight toward what is demanded.
+  ##     So whatever reader turned across bound survives, and only part through it is given up.
+  ##     Camera slides along bound rather than stopping dead.
   ##   Refuses outright where finite framing is also asked for; see `isBounded`.
   if aim.sphere.isSome: return
   if aim.isBounded(camera, width, height): return
@@ -335,40 +343,42 @@ func holdHorizon*(camera: var Camera; aim: CameraAim; width, height: int) =
     else: return
   # Axis is normal to pencil sight and what is demanded span, which turns one into other:
   #   their join is horizon line, and `directionNormalHorizon` reads its normal.
-  #   Parallel pair names no axis. Every axis square to sight turns it same way off,
-  #   so camera's own across stands in: sight straight down onto ecliptic, its circle's
-  #   normal, has whole bound to turn through, and nothing clamps it off pole.
+  #   Parallel pair names no axis.
+  #     Every axis square to sight turns it same way off, so camera's own across stands in.
+  #     Sight straight down onto ecliptic, its circle's normal, has whole bound to turn through.
+  #     Nothing clamps it off pole.
   let
     (sight, demanded) = (forward.toMultivector, toward.toMultivector)
     pencil = sight ∧ demanded
     axis = directionNormalHorizon(pencil, scale = 1.0).get(camera.frame.axis_right)
     cosine = inner(sight, demanded)
-  # Angle off inner product and pencil's bulk norm, which is its sine: `arccos` alone
-  #   reads 2e-8 radians off parallel pair, twenty times `SLACK_FRAMED`.
+  # Angle off inner product and pencil's bulk norm, which is its sine.
+  #   `arccos` alone reads 2e-8 radians off parallel pair, twenty times `SLACK_FRAMED`.
   let
     angle_now = arctan2((|∙pencil)[Basis.scalar], cosine)
     angle_held =
       if aim.heading.isSome: half
-      # Circle's plane is what sight must come near, so target is quarter turn off normal,
-      #   on whichever side sight already stands.
+      # Circle's plane is what sight must come near, so target is quarter turn off normal.
+      #   Target stands on whichever side sight already stands.
       else: (
         if cosine >= 0.0: 0.5 * PI - half else: 0.5 * PI + half
       )
-  # Positive turn about sight crossed with what is demanded carries sight toward it, so
-  #   overshoot is what is given back.
+  # Positive turn about sight crossed with what is demanded carries sight toward it.
+  #   So overshoot is what is given back.
   camera.turnAboutEye(axis, angle_now - angle_held)
 
 
 func holdFramed*(camera: var Camera; aim: CameraAim; width, height: int) =
   ## Carry eye back out until it holds every finite object `aim` names.
-  ##   Floor, not fit: reader standing further out is left alone, and only nearer than
-  ##   fitting reach is refused.
-  ##   Eye goes back along its own sight, by closed form `stanceFor` pulls back with, so
-  ##   nothing turns and nothing slides across: whichever way round reader had got to is
-  ##   kept, and camera slides along bound rather than stopping dead against it.
-  ##     Straight out from sphere's centre was least move. But sphere's centre is not
-  ##     middle of what is picked once three objects part them, so that slid view sideways
-  ##     and carried pivot off middle that orbit turns about.
+  ##   Floor, not fit: reader standing further out is left alone.
+  ##     Only nearer than fitting reach is refused.
+  ##   Eye goes back along its own sight, by closed form `stanceFor` pulls back with.
+  ##     So nothing turns and nothing slides across.
+  ##     Whichever way round reader had got to is kept.
+  ##     Camera slides along bound rather than stopping dead against it.
+  ##     Straight out from sphere's centre was least move.
+  ##     But sphere's centre is not middle of what is picked once three objects part them.
+  ##       So that slid view sideways and carried pivot off middle that orbit turns about.
   ##   Pivot is re-stamped at middle's depth, so distance to pivot follows eye rather than
   ##   going stale. Middle stands on sight line after any pick, so there pivot is middle itself.
   ##   Nothing finite named means no bound; horizon objects are bound by their own rule.
@@ -391,21 +401,23 @@ func holdFramed*(camera: var Camera; aim: CameraAim; width, height: int) =
 
 func stanceFor*(aim: CameraAim; camera: Camera; width, height: int): CameraStance =
   ## Resolve `aim` against camera as it stands into placement ease should end at.
-  ##   Pivot to middle of everything finite picked, and distance to pivot pulled back only as
-  ##   far as frame rule demands. Never in: rule is floor, so reader standing further out
-  ##   keeps their own framing.
+  ##   Pivot to middle of everything finite picked.
+  ##   Distance to pivot pulled back only as far as frame rule demands.
+  ##   Never in: rule is floor, so reader standing further out keeps their own framing.
   ##   Turn faces horizon objects only where nothing finite was.
-  ##     Finite framing wins outright over facing star, since two can disagree. Star
-  ##     behind reader and point in front have no placement showing both, and selection
-  ##     with something finite is one reader works on.
-  ##   Pivot comes to middle of what was picked even where nothing is pulled back: reader
-  ##   who picks object and turns means to turn about *it*. Bound still decides distance to pivot.
+  ##     Finite framing wins outright over facing star, since two can disagree.
+  ##     Star behind reader and point in front have no placement showing both.
+  ##     Selection with something finite is one reader works on.
+  ##   Pivot comes to middle of what was picked even where nothing is pulled back.
+  ##     Reader who picks object and turns means to turn about *it*.
+  ##     Bound still decides distance to pivot.
   ##   Two searches stood here, and both are gone.
-  ##     One bisected distance to pivot between where camera stood and distance whole sphere
-  ##     fits, running `isShownAll` at each halving. `camera.stepOutTo` answers in closed form.
-  ##     Other bisected fraction of whole move already showing everything. Move is least by
-  ##     construction now: pivot goes to centroid, and distance to it gives up exactly what
-  ##     rule demands.
+  ##     One bisected distance to pivot between where camera stood and distance whole sphere fits.
+  ##       It ran `isShownAll` at each halving.
+  ##       `camera.stepOutTo` answers in closed form.
+  ##     Other bisected fraction of whole move already showing everything.
+  ##       Move is least by construction now: pivot goes to centroid.
+  ##       Distance to it gives up exactly what rule demands.
   ##   Price is named in `CameraAim`: one bounding sphere frames line further out than
   ##   crossing frame would need.
   ##   Stance is held about centroid of what was picked, and aim's places are read about it;
@@ -418,8 +430,8 @@ func stanceFor*(aim: CameraAim; camera: Camera; width, height: int): CameraStanc
     if aim.centroid.isSome: camera.stanceRepivotedAt(aim.centroid.get)
     else: camera.stanceRepivoted(pivot)
   if aim.sphere.isNone:
-    # Horizon object alone, and it turns only where its own bound is broken: one already
-    #   in view keeps reader's own framing, as finite selection already fitting does.
+    # Horizon object alone, and it turns only where its own bound is broken.
+    #   One already in view keeps reader's own framing, as finite selection already fitting does.
     let facing = aim.headingFacing
     if facing.isNone or aim.isBounded(camera, width, height): return settled
     # Level stance facing that way names that turn, about pivot and at reader's distance to it:
@@ -428,8 +440,8 @@ func stanceFor*(aim: CameraAim; camera: Camera; width, height: int): CameraStanc
     let length = sqrt(inner(facing.get.toMultivector, facing.get.toMultivector))
     return stanceFacing(pointAlong(pivot, facing.get, -camera.distance / length), pivot, origin)
   # Pull eye back along its own sight, by least step carrying it out to fitting reach.
-  #   Sphere's centre is not pivot, so distance to pivot is not that reach; quadratic is what
-  #   accounts for offset between them.
+  #   Sphere's centre is not pivot, so distance to pivot is not that reach.
+  #   Quadratic is what accounts for offset between them.
   let
     placed = camera.placed(settled)
     axes = placed.frame
@@ -444,33 +456,36 @@ func stanceApproaching*(
   shaped: Kind, radius: float, place: Position, camera: Camera, scale: DrawExtent
 ): Option[CameraStance] =
   ## Resolve where camera ends after pick of object alone: object centred, and come in to.
-  ##   Pivot goes onto `place` on object itself, so it sits at middle of frame and orbit
-  ##   turns about it rather than about empty point beside it.
-  ##     Held under pointer before, on whichever pixel reader clicked. Pivot then stood on
-  ##     sight line at that object's depth, units away from object itself, and every orbit
-  ##     swung object round screen rather than turning it where it stood.
+  ##   Pivot goes onto `place` on object itself, so it sits at middle of frame.
+  ##     Orbit turns about it rather than about empty point beside it.
+  ##     Held under pointer before, on whichever pixel reader clicked.
+  ##     Pivot then stood on sight line at that object's depth, units away from object itself.
+  ##     Every orbit swung object round screen rather than turning it where it stood.
   ##   Camera slides rather than turns, so angles and roll both survive; see
   ##   `camera.stanceRepivotedAt`.
   ##   How far in depends on shape and on what reader could see.
-  ##     Point drawn at floor dot (`DIAMETER_POINT_LEAST`) is only place, so camera comes
-  ##     in until its disc spans `FRACTION_HEIGHT_APPROACH_POINT` of frame's height: moon
-  ##     picked from 168 units out becomes moon.
-  ##     Point seen at its size, and line, come in no further than orbit distance: reader
-  ##     at working scale picking operands keeps that scale, as ever.
-  ##     Neither moves eye further off than object already stands: pick of one already
-  ##     close leaves reader's own scale alone.
-  ##     Plane comes in until its whole disc spans `FRACTION_HEIGHT_APPROACH_PLANE`, which
-  ##     is reach its own centre asks for rather than one any crossing does.
-  ##   `place` is world's, as scene stores it. Reach and depth read it about view origin,
-  ##   and stance is held about it, so pivot lands on it from any distance.
-  ##   None where object is not ahead of eye, leaving caller `stanceFor`. Centring one
-  ##   behind reader would slide camera back past it rather than turn, which is jump
-  ##   nobody asked for; frame rule turns nothing and handles it by its own bound.
-  ##     Line is exempt: its place is its point nearest eye (ruling of #767), which stands
-  ##     beside eye as often as ahead, and slide there is what that ruling asks.
-  ##     Ahead is judged against object's own reach from eye: depth no more than
-  ##     `TOLERANCE_ABS` of it stands in eye's plane. Never against fixed millionth,
-  ##     which object picked from hundredth of millionth off stands well under.
+  ##     Point drawn at floor dot (`DIAMETER_POINT_LEAST`) is only place.
+  ##       Camera comes in until its disc spans `FRACTION_HEIGHT_APPROACH_POINT` of frame's height.
+  ##       Moon picked from 168 units out becomes moon.
+  ##     Point seen at its size, and line, come in no further than orbit distance.
+  ##       Reader at working scale picking operands keeps that scale, as ever.
+  ##     Neither moves eye further off than object already stands.
+  ##       Pick of one already close leaves reader's own scale alone.
+  ##     Plane comes in until its whole disc spans `FRACTION_HEIGHT_APPROACH_PLANE`.
+  ##       That is reach its own centre asks for rather than one any crossing does.
+  ##   `place` is world's, as scene stores it.
+  ##     Reach and depth read it about view origin, and stance is held about it.
+  ##     So pivot lands on it from any distance.
+  ##   None where object is not ahead of eye, leaving caller `stanceFor`.
+  ##     Centring one behind reader would slide camera back past it rather than turn.
+  ##     That is jump nobody asked for.
+  ##     Frame rule turns nothing and handles it by its own bound.
+  ##     Line is exempt: its place is its point nearest eye (ruling of #767).
+  ##       That point stands beside eye as often as ahead, and slide there is what that ruling asks.
+  ##     Ahead is judged against object's own reach from eye.
+  ##       Depth no more than `TOLERANCE_ABS` of it stands in eye's plane.
+  ##     Never against fixed millionth.
+  ##       Object picked from hundredth of millionth off stands well under it.
   let
     (eye, frame) = camera.sight
     centre = place.toView(camera.originView)
@@ -496,10 +511,11 @@ func stanceApproaching*(
 func positionOnLineNearest(placed: Placement, place: Position): Position =
   ## Find point of line `placed` places that stands nearest `place`, both in world.
   ##   Orthogonal projection onto line: `offerAim` brings pivot there for line picked alone.
-  ##     Not support: line's point nearest world origin can stand millions of units off
-  ##     reader, inside object (#767).
-  ##   Held in world, as scene stores line: from star 4.7e6 units out, point lands 4e-11
-  ##   off line, which is fifth of pixel at orbit distance of 2.4e-7, frame 900 high.
+  ##     Not support (#767).
+  ##       Line's point nearest world origin can stand millions of units off reader, inside object.
+  ##   Held in world, as scene stores line.
+  ##     From star 4.7e6 units out, point lands 4e-11 off line.
+  ##     That is fifth of pixel at orbit distance of 2.4e-7, frame 900 high.
   ##   Support itself where projection has no weight.
   let line = wedge(placed.at.toMultivector, placed.toward.toMultivector)
   position(projectOrthogonal(place.toMultivector, line)).get(placed.at)
@@ -507,17 +523,18 @@ func positionOnLineNearest(placed: Placement, place: Position): Position =
 
 func stanceLifted*(stance: CameraStance, camera: Camera, normal: Direction): CameraStance =
   ## Turn `stance` about its pivot, by least turn, until sight stands `ANGLE_PLANE_LEAST` off
-  ##   plane of unit `normal`; return it unchanged where sight already stands that far off.
+  ##     plane of unit `normal`.
+  ##   Return it unchanged where sight already stands that far off.
   ##   Plane picked alone from level view draws as sliver, and centring sliver shows nothing.
   ##     Ruling of #454 turns view for plane alone, as its own bound turns it for star.
-  ##   Sight keeps its level direction in plane and gains just enough of normal, on side eye
-  ##     already stands, so view lifts rather than flips.
+  ##   Sight keeps its level direction in plane and gains just enough of normal.
+  ##     It gains it on side eye already stands, so view lifts rather than flips.
   ##     Sight lying in plane takes side world up leans to.
   ##     Level direction is meet of plane with plane holding sight and normal, both through
   ##       origin.
   ##     Turned sight is sum of two weightless points, read back unit.
-  ##   Result is level stance facing pivot along turned sight, at stance's own distance to it,
-  ##     as `stanceFor` faces star: least turn off steep sight leaves view rolled.
+  ##   Result is level stance facing pivot along turned sight, at stance's own distance to it.
+  ##     It faces as `stanceFor` faces star: least turn off steep sight leaves view rolled.
   ##   Held about stance's own origin, which its pivot is read about.
   let
     placed = camera.placed(stance)
@@ -556,18 +573,20 @@ func stanceFitted*(
   placed: PlacementsHeld = PlacementsNone(),
 ): CameraStance =
   ## Carry `stance` back out to fit of point picked alone where it lands nearer: ruling of #535.
-  ##   Selection never starts nearer than its fit. Far star picked from list then draws as
-  ##   disc spanning `FRACTION_HEIGHT_APPROACH_POINT` of frame, and not as sphere at whatever
-  ##   distance to pivot wheel over empty sky left.
-  ##   Fit is depth pointer pick of dot comes in to (`stanceApproaching`): own reach where
-  ##   that is nearer, as neither moves eye further off than object already stands.
+  ##   Selection never starts nearer than its fit.
+  ##     Far star picked from list then draws as disc.
+  ##       Disc spans `FRACTION_HEIGHT_APPROACH_POINT` of frame.
+  ##       It does not draw as sphere at whatever distance to pivot wheel over empty sky left.
+  ##   Fit is depth pointer pick of dot comes in to (`stanceApproaching`).
+  ##     Fit is own reach where that is nearer.
+  ##       Neither moves eye further off than object already stands.
   ##   Only point read as floor dot has fit. Point seen at its size is reader's working
   ##   scale, kept as pointer pick keeps it.
-  ##     Read by reach from eye, not depth along sight as pointer pick reads it: pick from
-  ##     list may stand behind eye or off screen, where depth names nothing.
+  ##     Read by reach from eye, not depth along sight as pointer pick reads it.
+  ##       Pick from list may stand behind eye or off screen, where depth names nothing.
   ##   Floor, not fit: stance standing further out keeps reader's own scale, as frame rule does.
-  ##   Pivot stands on point after `stanceFor`, so distance to pivot is reach to it, and dolly
-  ##   holding pivot carries eye back along sight.
+  ##   Pivot stands on point after `stanceFor`, so distance to pivot is reach to it.
+  ##     Dolly holding pivot carries eye back along sight.
   ##   `placed` is frame's placements, where caller has them; see `aimFor`.
   if picked.len != 1: return stance
   let handle = picked.at(0)
@@ -598,8 +617,9 @@ func holdFilled*(
   placed: PlacementsHeld = PlacementsNone();
 ) =
   ## Carry eye back out until point picked alone fills frame, and no further in.
-  ##   Nearer shows nothing more of it: its sphere already reaches every corner, as
-  ##   `picking.isCoveringView` reads, and eye would go on into it.
+  ##   Nearer shows nothing more of it.
+  ##     Its sphere already reaches every corner, as `picking.isCoveringView` reads.
+  ##     Eye would go on into it.
   ##   Floor, as frame rule is, so it holds whatever moved camera: drag, keys, wheel and
   ##   pinch alike. Eye goes back along its own sight, so nothing turns.
   ##   There point is backdrop, so every press on it moves view.
@@ -634,23 +654,25 @@ func offerAim*(
 ) =
   ## Offer camera whatever is being worked on to look at.
   ##   One call both front-ends and storyboard make, once per frame.
-  ##   Standing offer, re-made every frame: `aimAt` ignores goal it already holds, so
-  ##   unchanged scene costs nothing while moving one (coefficient being dragged) reads as
-  ##   one continuous chase.
-  ##   Anything drawing nothing, empty selection included, aims at nothing and releases,
-  ##   which lets picking same object again aim at it afresh.
-  ##   `isGoalHeld` guard skips re-offering aim already held, and is passed over while
-  ##   frame rule is broken: that is how resize corrects itself.
+  ##   Standing offer, re-made every frame: `aimAt` ignores goal it already holds.
+  ##     So unchanged scene costs nothing.
+  ##     Moving one (coefficient being dragged) reads as one continuous chase.
+  ##   Anything drawing nothing, empty selection included, aims at nothing and releases.
+  ##     That lets picking same object again aim at it afresh.
+  ##   `isGoalHeld` guard skips re-offering aim already held.
+  ##     It is passed over while frame rule is broken: that is how resize corrects itself.
   ##   `pointer` is pick made since last offer, consumed here whatever comes of it.
   ##     Guard is skipped for it: object already held, picked again, is taken to again.
-  ##     Where selection is exactly that object and nothing is staged, destination centres
-  ##     it and comes in to it (`stanceApproaching`); group and horizon shape frame as
-  ##     ever, since group has to fit, which one object's reach cannot promise.
+  ##     Where selection is exactly that object and nothing is staged, destination centres it.
+  ##       It also comes in to it (`stanceApproaching`).
+  ##     Group and horizon shape frame as ever.
+  ##       Group has to fit, which one object's reach cannot promise.
   ##   Every other pick of dot alone lands no nearer than its fit (`stanceFitted`).
-  ##   Line alone comes to its point nearest eye, picked by list as by pointer, and never
-  ##   to its support (ruling of #767); see `positionOnLineNearest`.
-  ##   `placed` is frame's placements, where caller has them, so every object watched is
-  ##   read as frame placed it; pass nothing and each is placed here; see `aimFor`.
+  ##   Line alone comes to its point nearest eye, picked by list as by pointer.
+  ##     It never comes to its support (ruling of #767); see `positionOnLineNearest`.
+  ##   `placed` is frame's placements, where caller has them.
+  ##     So every object watched is read as frame placed it.
+  ##     Pass nothing and each is placed here; see `aimFor`.
   # Take caller's extent, not second derivation.
   #   Building another here ran `algebraFilled` and `camera.frame`'s joins twice per frame.
   let
@@ -670,15 +692,15 @@ func offerAim*(
     tween.destination = camera.stance
     tween.is_arrived = true
     tween.is_yielded = false
-  # Hold point picked alone off its fill whenever no ease carries camera: ease landing
-  #   is its own to place, and hold fighting it each frame would shake view.
+  # Hold point picked alone off its fill whenever no ease carries camera.
+  #   Ease landing is its own to place, and hold fighting it each frame would shake view.
   if staged.isNone and (is_moving_camera or tween.is_arrived):
     camera.holdFilled(scene, picked, scale, width, height, placed)
   # Hold frame rule, in whichever way suits what reader is doing.
-  #   Reader moving camera is cut back at once: ease would fight their own drag, and they
-  #   are one in control.
-  #   Still camera eases back in instead, which is what window resized and selection grown
-  #   both get, through same standing offer.
+  #   Reader moving camera is cut back at once: ease would fight their own drag.
+  #     They are one in control.
+  #   Still camera eases back in instead.
+  #     Window resized and selection grown both get that, through same standing offer.
   let is_framed = aim.get.isFramed(camera, width, height) and
       aim.get.isBounded(camera, width, height)
   if not is_framed and is_moving_camera:
@@ -707,8 +729,9 @@ func offerAim*(
         scale,
       )
   # Bring line alone to its point nearest reader, never to its support (ruling of #767).
-  #   Pick reads eye, once. Slide keeps sight, so eye's own nearest point then stands
-  #   further along line, and eye read at each offer would carry camera along it forever.
+  #   Pick reads eye, once.
+  #     Slide keeps sight, so eye's own nearest point then stands further along line.
+  #     Eye read at each offer would carry camera along it forever.
   #   Same line offered again, rewritten or shown again, reads pivot and keeps distance:
   #   pivot on line projects to itself, and nothing moves.
   if destination.isNone and is_new_goal and staged.isNone and picked.len == 1 and
@@ -756,8 +779,9 @@ func offerAimAt*(
   ##   could name it.
   ##   Same rule, so captured frame and interactive one agree on where object is worth
   ##   looking from.
-  ##   Empty scene and selection are never read: `previewStaging` names no operands, so
-  ##   `watched` yields one object and stops. Empty scene's reach is zero.
+  ##   Empty scene and selection are never read: `previewStaging` names no operands.
+  ##     So `watched` yields one object and stops.
+  ##     Empty scene's reach is zero.
   ##     Cost is one zeroed `Scene` per capture, storyboard's rather than frame loop's.
   var
     alone: Scene
@@ -792,8 +816,8 @@ proc addLatticesPicked*(
   ## Lay lattice on every visible finite plane picked; see `tessellate.addLattice`.
   ##   One loop both front-ends' furniture runs, so which plane is ruled is decided once.
   ##   Here rather than in `tessellate`, which holds no scene: selection is what asks.
-  ##   `placed` is frame's placements, where caller has them: plane is read as placed, and
-  ##   its frame read from there in place rather than spanned again.
+  ##   `placed` is frame's placements, where caller has them: plane is read as placed.
+  ##     Its frame is read from there in place rather than spanned again.
   ##     Pass nothing and each plane's kind and frame are read from its multivector.
   for position in 0..<picked.len:
     let handle = picked.at(position)

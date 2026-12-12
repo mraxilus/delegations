@@ -1,10 +1,11 @@
 ## Fold page's script into its markup, as one file that carries whole page.
 ##   Usage: `bundle <dir> <name>` reads `<dir>/index.html` and `<dir>/<name>.js`, writes
 ##     `<dir>/artifact.html`.
-##   Bundle drops document wrapper as well: it is written to be embedded in page that
-##     supplies its own, which is what publishing it expects.
-##   Published page is titled for body of work as well as for itself, so gallery holding
-##     several sorts them together; page served locally keeps its own plain name.
+##   Bundle drops document wrapper too: it is written for embedding in page that supplies its own.
+##     That is what publishing it expects.
+##   Published page is titled for body of work as well as for itself.
+##     So gallery holding several sorts them together.
+##     Page served locally keeps its own plain name.
 ##   Cost: runs once per build, so no hot path exists (unmeasured).
 
 {.experimental: "strictFuncs".}

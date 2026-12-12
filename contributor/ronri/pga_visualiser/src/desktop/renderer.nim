@@ -1,8 +1,8 @@
 ## Create OpenGL resources, and draw meshes through them.
 ##
 ## One program per record kind, and plain one for points.
-##   Each record type in `mesh` has vertex shader here that widens it over static corner
-##   geometry (see each `SOURCE_VERTEX_*` and reference proc it names).
+##   Each record type in `mesh` has vertex shader here that widens it over static corner geometry.
+##     See each `SOURCE_VERTEX_*` and reference proc it names.
 ##   CPU hands over compact records and no per-frame expansion.
 ## Buffers are reuploaded whole each frame rather than tracked for changes.
 ##   Upload is far below any frame's own reach, and nothing can be stale after user edits
@@ -26,8 +26,9 @@ import ./opengl as gl
 #[ Renderer Configuration ]#
 
 # Read `DIAMETER_POINT_LEAST`, `WIDTH_LINE_FURNITURE` and `WIDTH_LINE_OBJECT` from `mesh`.
-#   `marker` derives selection marker's clearance from them and cannot import module
-#   binding straight to OpenGL; one home, read by both render paths.
+#   `marker` derives selection marker's clearance from them.
+#     It cannot import module binding straight to OpenGL.
+#   One home, read by both render paths.
 const LOG_MAX = 1024  ## Bound how much of driver's compile log is reported.
 
 
@@ -74,14 +75,15 @@ void main() {
   vertex_light = vec3(axis_right.z, axis_up.z, -forward.z);
 }
 """ ## Expand one point record into camera-facing quad at its own radius.
-  ##   Sibling copy of `mesh.radiusDrawnAt` and of `glue.js`'s `SOURCE_VERTEX_POINT`;
-  ##   change to any one is not finished until other two are checked.
-  ##   Quad spans camera's screen axes at centre's depth, so disc shrinks with distance
-  ##   exactly as perspective says and floors at `diameter_least` pixels.
+  ##   Sibling copy of `mesh.radiusDrawnAt` and of `glue.js`'s `SOURCE_VERTEX_POINT`.
+  ##     Change to any one is not finished until other two are checked.
+  ##   Quad spans camera's screen axes at centre's depth.
+  ##     So disc shrinks with distance exactly as perspective says.
+  ##     Disc floors at `diameter_least` pixels.
   ##   Behind near plane it collapses to clip-space point outside frustum.
-  ##   Light is world's up, `camera.UP_WORLD`, turned into camera's basis here once per
-  ##   corner: right, up, toward eye, which is basis fragment stage builds sphere's normal
-  ##   in. Its components are those axes' own z, since up is `(0, 0, 1)`.
+  ##   Light is world's up, `camera.UP_WORLD`, turned into camera's basis here once per corner.
+  ##     Basis is right, up, toward eye, which is basis fragment stage builds sphere's normal in.
+  ##     Its components are those axes' own z, since up is `(0, 0, 1)`.
 
 
 const SOURCE_FRAGMENT_POINT = """
@@ -105,8 +107,8 @@ void main() {
   out_colour = vec4(vertex_colour.rgb*shade, vertex_colour.a*edge);
 }
 """ ## Round point's quad into disc, fading its last pixel of rim, shaded as sphere.
-  ##   Corner pair is unit-circle coordinate, so edge is where its length passes one, and
-  ##   sphere's normal is that pair with height lifted off it.
+  ##   Corner pair is unit-circle coordinate, so edge is where its length passes one.
+  ##   Sphere's normal is that pair with height lifted off it.
   ##   Every disc is lit: Lambert toward world's up over `ambient` floor. Sibling of
   ##   `glue.js`'s `SOURCE_FRAGMENT_POINT`.
   ##   Fade over one pixel of radius keeps small disc from shimmering as it moves.
@@ -221,13 +223,17 @@ void main() {
   vertex_colour = mix(tint_near, tint_far, in_corner.x);
 }
 """ ## Widen one ribbon record into corner this invocation is, on GPU.
-  ##   Sibling copy of `mesh.expandRibbon`, reference suite pins to algebra, and of WebGL
-  ##   source in `glue.js`; change to any one is not finished until other two are checked.
-  ##   Line for line: reject segment wholly behind near plane (six coincident clipped
-  ##   corners), clip end crossing it by stepping from end crossing stands nearer (see
-  ##   `mesh.expandRibbon` for what steps from far end cost) and blend tint by same step,
-  ##   cut to guard pyramid `mesh.FACTOR_GUARD` half-views wide same way, derive across as
-  ##   cross join reduces to, step corner off by half width of its end's world-per-pixel.
+  ##   Sibling copy of `mesh.expandRibbon` and of WebGL source in `glue.js`.
+  ##     `mesh.expandRibbon` is reference suite pins to algebra.
+  ##     Change to any one is not finished until other two are checked.
+  ##   Line for line:
+  ##     Reject segment wholly behind near plane (six coincident clipped corners).
+  ##     Clip end crossing it by stepping from end crossing stands nearer.
+  ##       See `mesh.expandRibbon` for what steps from far end cost.
+  ##     Blend tint by same step.
+  ##     Cut to guard pyramid `mesh.FACTOR_GUARD` half-views wide same way.
+  ##     Derive across as cross join reduces to.
+  ##     Step corner off by half width of its end's world-per-pixel.
   ##   `in_corner` is (end, side).
   ##   `in_fog` and world position pass through for fragment stage's fog; see
   ##   `SOURCE_FRAGMENT_RIBBON`.
@@ -256,10 +262,10 @@ void main() {
   );
 }
 """ ## Shade one ribbon fragment, fading fogged record by its distance from eye.
-  ##   Sibling copy of `mesh.alphaGridFade` and of WebGL source in `glue.js`; change to
-  ##   any one is not finished until other two are checked.
-  ##   Per fragment rather than per vertex, so fade is exact along record of any length,
-  ##   which lets lattice line be one record.
+  ##   Sibling copy of `mesh.alphaGridFade` and of WebGL source in `glue.js`.
+  ##     Change to any one is not finished until other two are checked.
+  ##   Per fragment rather than per vertex, so fade is exact along record of any length.
+  ##     That lets lattice line be one record.
   ##   Record with `fog` zero passes through untouched, which is every scene ribbon.
 
 
@@ -350,16 +356,18 @@ void main() {
   vertex_arm_second = in_arm_second;
 }
 """ ## Span one disc record over its sphere's box, tightened to rim's, stopped at vanishing line.
-  ##   Sibling copy of `mesh.viewBoxOfDisc` and `mesh.expandDiscCorner`, and of WebGL
-  ##   source in `gl.ts`; change to any one is not finished until other two are checked.
-  ##   View turns until plane's normal, signed toward eye's side, points up; each turned axis
-  ##   is bounded by sphere's limb in that axis's plane with sight axis; whole turned view
-  ##   where sphere holds eye; box tightens to rim's own picture where centre's depth passes
-  ##   1.001 times rim's depth swing, `mesh.FACTOR_RIM_AHEAD`, padded by 0.002,
-  ##   `mesh.MARGIN_BOX_RIM`; floor rises to vanishing line, below which no ray meets plane
-  ##   in front of eye; corner is box's middle plus corner scaled by half extents, turned
-  ##   back, so quad is box. Clip depth is centre's logarithmic one, for fragment stage to
-  ##   overwrite.
+  ##   Sibling copy of `mesh.viewBoxOfDisc` and `mesh.expandDiscCorner`.
+  ##     Also sibling copy of WebGL source in `gl.ts`.
+  ##     Change to any one is not finished until other two are checked.
+  ##   View turns until plane's normal, signed toward eye's side, points up.
+  ##   Each turned axis is bounded by sphere's limb in that axis's plane with sight axis.
+  ##     Whole turned view where sphere holds eye.
+  ##   Box tightens to rim's own picture where centre's depth passes 1.001 times rim's depth swing.
+  ##     Factor 1.001 is `mesh.FACTOR_RIM_AHEAD`.
+  ##     Box is padded by 0.002, `mesh.MARGIN_BOX_RIM`.
+  ##   Floor rises to vanishing line, below which no ray meets plane in front of eye.
+  ##   Corner is box's middle plus corner scaled by half extents, turned back, so quad is box.
+  ##   Clip depth is centre's logarithmic one, for fragment stage to overwrite.
 
 
 const SOURCE_FRAGMENT_DISC = """
@@ -394,8 +402,8 @@ void main() {
 }
 """ ## Fill disc's box by casting each fragment's own ray at plane.
   ##   Sibling copy of `mesh.hitDiscAlong` and of WebGL source in `gl.ts`, same rule.
-  ##   Discarded where ray runs along plane, meets it behind eye, or lands past rim;
-  ##   nearer than near plane is still drawn, at buffer's floor.
+  ##   Discarded where ray runs along plane, meets it behind eye, or lands past rim.
+  ##   Fragment nearer than near plane is still drawn, at buffer's floor.
 
 const SOURCE_VERTEX_DOME = """
 #version 330 core
@@ -501,14 +509,14 @@ void main() {
   vertex_colour = in_fill;
 }
 """ ## Widen one ring record into whole plane rim, on GPU.
-  ##   Sibling copy of `mesh.expandRingVertex` and of WebGL source in `glue.js`; change to
-  ##   any one is not finished until other two are checked.
+  ##   Sibling copy of `mesh.expandRingVertex` and of WebGL source in `glue.js`.
+  ##     Change to any one is not finished until other two are checked.
   ##   One instance is entire circle.
-  ##     Static corner buffer carries every segment of closed walk, and `in_arc` names
-  ##     this invocation's segment as two angles' `(cos, sin)` pairs.
-  ##   Two steps, only first ring's: place segment's ends on circle as
-  ##   `mesh.expandRingVertex` steps them, then widen pair by ribbon source's body, line
-  ##   for line, since rim is line.
+  ##     Static corner buffer carries every segment of closed walk.
+  ##     `in_arc` names this invocation's segment as two angles' `(cos, sin)` pairs.
+  ##   Two steps, only first ring's.
+  ##     Place segment's ends on circle as `mesh.expandRingVertex` steps them.
+  ##     Then widen pair by ribbon source's body, line for line, since rim is line.
   ##     Tint is flat, so ribbon's blend collapses to `in_fill`; fog is zero, so this
   ##     shares plain fragment stage.
 
@@ -669,8 +677,8 @@ const  #  Hold views of each record and corner buffer, by attribute location.
 proc pointViews(stride: gl.Sizei, views: openArray[AttributeView], is_instanced: bool, base = 0) =
   ## Aim each view at its floats within current buffer, `base` bytes in.
   ##   `is_instanced` advances view once per instance rather than once per vertex.
-  ##   Called at build with `base` zero, and per run at draw time with run's first byte, so
-  ##   one table serves both.
+  ##   Called at build with `base` zero, and per run at draw time with run's first byte.
+  ##     So one table serves both.
   for (index, floats, offset) in views:
     gl.enableVertexAttribArray(index)
     gl.vertexAttribPointer(index, floats, gl.FLOAT_TYPE, gl.FALSE, stride,
@@ -691,8 +699,8 @@ proc uploadCorners(buffer: gl.Uint, corners: openArray[float32]) =
 
 proc initPointProgram(renderer: var Renderer) =
   ## Build point program over `mesh.pointCorners`, same source `glue.js` uploads.
-  ##   One record per point, fanned into quad by vertex shader; takes ribbon program's
-  ##   camera uniforms and camera's two screen axes besides.
+  ##   One record per point, fanned into quad by vertex shader.
+  ##   Program takes ribbon program's camera uniforms and camera's two screen axes besides.
   renderer.program = linkProgram(SOURCE_VERTEX_POINT, SOURCE_FRAGMENT_POINT)
   renderer.location_view_projection =
     gl.getUniformLocation(renderer.program, "view_projection")
@@ -846,9 +854,9 @@ proc initRenderer*(): Renderer =
   result.initPointProgram()
   result.initRibbonProgram()
   # Build veil and rim programs on one shape.
-  #   Each has static corner geometry from `mesh`'s generators, same source `glue.js`
-  #   uploads through `nim*Corners`, and one record buffer of divisor-one instance
-  #   attributes beside it.
+  #   Each has static corner geometry from `mesh`'s generators.
+  #     It is same source `glue.js` uploads through `nim*Corners`.
+  #   Each has one record buffer of divisor-one instance attributes beside it.
   result.initDiscProgram()
   result.initRingProgram()
   result.initDomeProgram()
@@ -859,9 +867,10 @@ proc initRenderer*(): Renderer =
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
   gl.enable(gl.PROGRAM_POINT_SIZE)
   # Smooth ribbon edges by multisampling.
-  #   Ribbon is ordinary triangle pair, so nothing smooths its edges as `GL_LINE_SMOOTH`
-  #   smoothed line's; without this thin grid ribbon rasterises only where it covers pixel
-  #   centre, and whole grid reads as dotted.
+  #   Ribbon is ordinary triangle pair.
+  #     So nothing smooths its edges as `GL_LINE_SMOOTH` smoothed line's.
+  #   Without this thin grid ribbon rasterises only where it covers pixel centre.
+  #     Whole grid then reads as dotted.
   #   Context asks for multisampled framebuffer in `main.main`; this turns it on.
   #   Browser asks `antialias: true`.
   gl.enable(gl.MULTISAMPLE)
@@ -948,8 +957,8 @@ func runOfRibbons(ribbons: RibbonMesh, is_overlay: bool): tuple[first, count: in
 
 proc drawRibbonRun(renderer: Renderer, meshes: Meshes, is_overlay: bool) =
   ## Draw one run of already-uploaded ribbon records as instanced triangle pairs.
-  ##   GL 3.3 has no base instance, so run not starting at first record re-points five
-  ##   instance attributes at its first byte.
+  ##   GL 3.3 has no base instance.
+  ##     So run not starting at first record re-points five instance attributes at its first byte.
   ##     Same pointers `initRenderer` set, offset by run's start.
   let run = runOfRibbons(meshes.ribbons, is_overlay)
   if run.count == 0: return
@@ -1077,17 +1086,17 @@ proc drawMeshes*(
   renderer: Renderer, meshes: Meshes, view_projection: Matrix4, scale: DrawScale, aspect: float
 ) =
   ## Draw every mesh, opaque kinds before translucent ones, then overlay over both.
-  ##   Takes frame's `DrawScale` because ribbon program needs camera, and `aspect`, width
-  ##   over height, because disc program spans its box in view.
+  ##   Takes frame's `DrawScale` because ribbon program needs camera.
   ##     Widening, near clip and screen-constant width run in its vertex shader, fed by
   ##     fields `mesh.expandRibbon` reads.
+  ##   Takes `aspect`, width over height, because disc program spans its box in view.
   ##   Overlay is second pass over every kind, not tail on each one.
-  ##     Tail leaves selected line over other lines and still tinted by plane's veil,
-  ##     because veil is later kind and overlay run writes no depth for it to be rejected
-  ##     against.
+  ##     Tail leaves selected line over other lines and still tinted by plane's veil.
+  ##       Veil is later kind, and overlay run writes no depth for it to be rejected against.
   ##   Overlay is drawn against depth buffer cleared first, not with test off.
-  ##     Nothing unselected is left to reject against, so selected object shows through
-  ##     whatever stands before it; selected objects still reject one another by depth.
+  ##     Nothing unselected is left to reject against.
+  ##       So selected object shows through whatever stands before it.
+  ##     Selected objects still reject one another by depth.
   # Matrix as `float32` once; eye is about view origin, as records are: its remainder.
   let
     flat = view_projection.flattened
@@ -1183,9 +1192,9 @@ proc drawMeshes*(
   gl.depthMask(gl.TRUE)
 
   # Draw overlay over all of it, against depth cleared first.
-  #   With test off, emission order decided among selected objects, and planet selected
-  #   after its moon buried moon standing in front of it. Veils write no depth here
-  #   either, as above.
+  #   With test off, emission order decided among selected objects.
+  #     Planet selected after its moon buried moon standing in front of it.
+  #   Veils write no depth here either, as above.
   if meshes.isHoldingOverlay:
     gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.useProgram(renderer.program_ribbon)

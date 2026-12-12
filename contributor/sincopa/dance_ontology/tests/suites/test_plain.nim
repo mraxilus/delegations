@@ -1,17 +1,19 @@
 ## Hold reader of prose to markup pages are really written in.
-##   `plain.nim` reads prose off markup by line forms, so every element whose name opens same
-##     way as `p` or `li` is one it must step over: `path`, `polyline`, `pattern` and
-##     `polygon` for `p`, and `line` for `li`.  Drawn page carries hundreds of them.
-##   Read of that kind went wrong once in way no page could show: reader stepped over drawn
-##     element by jumping to next closing tag of kind it wanted, which is closing tag of next
-##     real paragraph, so paragraph after any drawing was never read.  Sign page held 24
-##     blocks of prose and reader saw 14.  Law then passed pages it had never read.
-##   So bound is held here on markup written for test, where count is known, rather than only
-##     on pages, where nothing says how many blocks there should be.
+##   `plain.nim` reads prose off markup by line forms.
+##     So it must step over every element whose name opens same way as `p` or `li`.
+##     They are `path`, `polyline`, `pattern` and `polygon` for `p`, and `line` for `li`.
+##     Drawn page carries hundreds of them.
+##   Read of that kind went wrong once in way no page could show.
+##     Reader stepped over drawn element by jumping to next closing tag of kind it wanted.
+##     That is closing tag of next real paragraph, so paragraph after any drawing was never read.
+##     Sign page held 24 blocks of prose and reader saw 14.
+##     Law then passed pages it had never read.
+##   So bound is held here on markup written for test, where count is known.
+##     On pages alone, nothing says how many blocks there should be.
 
 {.experimental: "strictFuncs".}
 
-import std/[strutils, unittest]
+import std/[sequtils, strutils, unittest]
 
 import ../../design/plain
 
@@ -69,14 +71,15 @@ suite "Internal: Prose off markup":
   test "sentence ends at stop, and its words are counted whole":
     let markup = "<p>One sentence here. Two sentences now!  Three?</p>"
     check markup.prose[0].sentences == @["One sentence here.", "Two sentences now!", "Three?"]
+    check markup.prose[0].sentences.mapIt(it.splitWhitespace.len) == @[3, 3, 1]
 
 
 
 suite "Internal: Prose off Markdown":
-  ## Hold reader to repository's `english` check, copied rather than imported (`markdownProse`), so
-  ##   each way it could part from that check is pinned here.
-  ##   Checked against that check on nine documents of repository, 1158 blocks and 2746 sentences,
-  ##     every one same.
+  #  Hold reader to repository's `english` check, copied rather than imported (`markdownProse`).
+  #    So each way it could part from that check is pinned here.
+  #    Checked against that check on nine documents of repository, every one same.
+  #      That is 1158 blocks and 2746 sentences.
   test "fenced code is not read, however long its lines":
     let document = "Before.\n\n```\n" & "word ".repeat(WORDS + 10) & "\n```\n\nAfter."
     check document.markdownProse == @["Before.", "After."]
@@ -103,17 +106,17 @@ suite "Internal: Prose off Markdown":
 
 
   test "sentence ends inside closing quote and emphasis, on page as in Markdown":
-    ## Read `**"Stop here."** Next.` as two sentences, and quoted rule on page likewise.
-    ##   Red with page reader that closed at bare stop alone, read 2026-12-07: it read page's
-    ##     quoted rule and sentence after it as one, so seven sentences would pass as six.
+    #  Read `**"Stop here."** Next.` as two sentences, and quoted rule on page likewise.
+    #    Red with page reader that closed at bare stop alone, read 2026-12-07.
+    #      It read page's quoted rule and next sentence as one, so seven sentences passed as six.
     check "**\"Stop here.\"** Next one.".sentences.len == 2
     check "<p>Sign reads \"Stop here.\" Couple stops.</p>".prose[0].sentences.len == 2
 
 
   test "tag of element inside line reads as no space, and any other tag as space":
-    # Stop after inline tag closes word it follows, and `br` parts two words, as browser lays
-    #   them out.  Names pages put inside prose are listed apart from `INLINE`, read off built
-    #   pages 2026-12-07, so list cut short fails.
+    # Stop after inline tag closes word it follows; `br` parts two words, as browser lays them out.
+    #   Names pages put in prose are listed apart from `INLINE`, read off built pages 2026-12-07.
+    #     So list cut short fails.
     for name in @["b", "code", "i", "span"] & @INLINE:
       check ("<p>Stops after <" & name & ">it</" & name & ">.</p>").prose[0] == "Stops after it."
     check "<p>Stops after <b>bold</b>. Then on.</p>".prose[0].sentences ==

@@ -3,8 +3,8 @@
 ## GIF is written out by hand, as PNG is in `image.nim`.
 ##   Container below compression is handful of length- or count-tagged blocks.
 ##   GIF's compression is LZW rather than deflate, so no system codec carries it.
-##   Encoder below is small enough to write directly, on same "depend only where
-##   genuinely external" line `image.nim` draws.
+##   Encoder below is small enough to write directly.
+##     Writing it keeps to same "depend only where genuinely external" line `image.nim` draws.
 ## Every frame is quantized to one fixed colour cube, six levels per channel.
 ##   One integer divide per channel, no per-pixel palette search.
 ##   Runs only for storyboard's diagnostic capture, never in draw loop.
@@ -42,8 +42,8 @@ const  #  Fix channels, palette and codes of encoder, and capacity of its dictio
     ## Set how many evenly spaced samples each channel is quantized to.
   BITS_CODE = 8
     ## Fix LZW's root code size at 8 bits.
-    ##   Global colour table is then simplest legal size, 256, regardless of how few
-    ##   entries colour cube fills.
+    ##   Global colour table is then simplest legal size, 256.
+    ##     Size holds regardless of how few entries colour cube fills.
   COUNT_TABLE = 1 shl BITS_CODE
   COUNT_PALETTE = LEVELS_PER_CHANNEL * LEVELS_PER_CHANNEL * LEVELS_PER_CHANNEL
   CODE_CLEAR = COUNT_TABLE
@@ -104,8 +104,8 @@ func byteToLevel(value: uint8): int =
 
 func paletteIndex*(red, green, blue: uint8): uint8 =
   ## Quantize one pixel straight to its index in fixed colour cube.
-  ##   Exported so test can compute same index written frame quantized to, independent
-  ##   of decoding LZW stream.
+  ##   Exported so test can compute same index written frame quantized to.
+  ##     Test computes it independent of decoding LZW stream.
   uint8(
     (byteToLevel(red) * LEVELS_PER_CHANNEL + byteToLevel(green)) * LEVELS_PER_CHANNEL +
     byteToLevel(blue),
@@ -193,10 +193,10 @@ proc encodeLempelZivWelch(
   arena: var Arena, dictionary: var DictionaryLempelZivWelch, indices: openArray[uint8]
 ): BitWriter =
   ## Compress quantized pixel indices with GIF's variable-width LZW.
-  ##   Root codes 0 ..< `COUNT_TABLE` are palette indices; clear and end codes follow, and
-  ##   every invented code follows those.
-  ##   Output is reserved at double input plus slack: LZW never expands data this
-  ##   repetitive by more than occasional wider code.
+  ##   Root codes 0 ..< `COUNT_TABLE` are palette indices.
+  ##   Clear and end codes follow, and every invented code follows those.
+  ##   Output is reserved at double input plus slack.
+  ##     LZW never expands data this repetitive by more than occasional wider code.
   dictionary.clear()
   let capacity_output = 2 * len(indices) + 256
   var
@@ -304,8 +304,8 @@ proc writeGif*(
   centiseconds_delay: int;
 ) =
   ## Write `count_frames` frames as one looping animated GIF, flipping rows to read top-down.
-  ##   `frames_bottom_up` holds every frame back to back, each same tightly packed RGB
-  ##   triples `capturePixels` reads and `writePng` takes.
+  ##   `frames_bottom_up` holds every frame back to back.
+  ##     Each is same tightly packed RGB triples `capturePixels` reads and `writePng` takes.
   ##   Every scratch buffer comes from `arena`; caller resets it once this returns.
   doAssert width > 0 and height > 0,
     &"Image must have positive extent; got `{width}x{height}`."

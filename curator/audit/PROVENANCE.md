@@ -6,9 +6,9 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | c0d7193d3001678e |
+| Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | fc13cf3384b6f937f9b49e885da95cd0dfac2e31 |
+| Pruned  | 00d535e86b31d7800f9c436a3433e4641c282d14 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -2069,22 +2069,12 @@ pin 2.4.2, the first patch release of 2.4. Each project keeps up with the patch 
 series, security fixes first, as the Architect asked on 2026-11-26. Nothing fails while a pin
 lags, and a project leaves the series only when the Architect asks.
 
-- The notes of 2.4.2 fix 23 bugs of 2.4.0. Among them are a segfault of destructors under
-  `-d:release`, and parsers that raise on bad input. No suite sets `-d:release`, but the build of
-  assayer that its README gives does, so that fix reaches it. No curator project reads XML.
-- The sources of 2.4.2 also harden two places that the notes do not list. The lexer stops an
-  unterminated `\u{` escape at the end of the buffer, and each compile and each proof of knoller
-  reaches it. On Windows, `osproc` refuses an unsafe argument to a batch file (CVE-2024-24576).
-  `npm`, the one batch file that a curator project starts, takes constant arguments, and the
-  quoted name of each dev dependency that a manifest names.
-- Verified by `check.yml` on the runner at `d4f7e2b1`, 2026-11-26: the suites of `curator/audit`,
-  `curator/knoller`, `curator/assayer` and `curator/probe` pass on 2.4.2. `nim r koch check` on
-  2.4.2 gives 0 findings, and knoller prints the same 4,434 lines over the tree on both releases.
+- Verified by `check.yml` on the runner at `d4f7e2b1`, 2026-11-26: the suites of audit, knoller,
+  assayer and probe pass on 2.4.2, and `nim r koch check` gives 0 findings.
 - Atlas moved with the toolchain, from 0.14.7 to 0.16.3. Its claims below were verified on 0.14.7.
   On 0.16.3 a restore of assayer joins `srcDir` to the root of the clone, warns that the remote
   differs, and `atlas changed` exits 0, 2026-11-26.
-- Cost: the modules of koch compile under every pin in the tree, because the job of every
-  project installs its own. The matrix proves that, and not this paragraph.
+- Cost: koch compiles under each pin, as each project installs its own, which the matrix shows.
 
 **Two mechanisms name a pin that lags, and neither blocks a branch** (CURATOR.md, duty 8).
 
@@ -2094,29 +2084,39 @@ lags, and a project leaves the series only when the Architect asks.
   curators moved learns of the lag at `koch check`, which judges the merge with `main`.
 - `koch releases` sends a HEAD request for the `linux_x64` tarball that koch fetches, so a release
   counts once koch can serve it. 200 reads as published, 404 as missing, and else as unread. Cost:
-  six asks where nothing is newer, each 0.18 s to 0.55 s through an HTTPS proxy, 2026-11-26.
+  three asks where nothing is newer, four with `--newer`, each 0.18 s to 0.55 s, 2026-11-26.
 - In the series of `X.Y.Z`, it asks each patch from `Z + 1` until two in a row are missing. From 1.6
   to 2.4, each series leaves out one patch number at most (HEAD of patches 0 to 24, 2026-11-26).
   Cost: a later gap of two would read as the end of the series, and exit 0.
-- It notes each of `X.(Y + 1).0`, `X.(Y + 2).0` and `(X + 1).0.0` that exists, for the Architect. It
-  exits 1 where the pin of `curator/audit` lags its series, or names no release. A failed search
-  exits 2, so the issue names a lag alone and never closes for work not done. An unread answer, a
-  pin the host lacks, or 50 patches with no two misses in a row fail it, though 1.6 ends at 1.6.20.
-- Verified by `suites/test_releases.nim` over a fake host, 2026-11-26: the suite fails on each of 34
-  faults put on purpose into the search and the notice. `askRelease`, which no suite reaches, holds
-  by reading. By hand, `koch releases` names 2.4.2 and exits 0 in 2.54 s. It exits 1 on a copy whose
-  driver pins 2.4.0, and 2 through a proxy that answers nothing. `nim r koch hook start` names each
-  contributor pin.
+- The default run exits 1 where the pin of `curator/audit` lags its series, or names no release. A
+  failed search exits 2 in either mode, so it edits no issue and closes none. An unread answer, a
+  pin the host lacks, or 50 patches with no two misses in a row fail it (`ASKS_SERIES_MAX`).
+- `--newer` asks `X.(Y + 1).0`, `X.(Y + 2).0` and `(X + 1).0.0` in place of the patches of the pin,
+  and walks the patches of each that exists. It exits 1 where one exists, with a finding for its
+  latest release, so each later patch changes the finding. Each mode asks only what it reads, so an
+  unread answer for one never fails the other. It fails on a driver of no release pin, which the
+  default run finds. Cost: a release past `X.(Y + 2)` changes no finding, so its rerun waits until
+  the pin moves.
+- Verified by `suites/test_releases.nim` over a fake host. It fails on each of 34 faults put on
+  purpose into the search and the notice, 2026-11-26. It fails on each of 7 put into the modes,
+  2026-12-12. `askRelease`, which no suite reaches, holds by reading.
+- By hand, `koch releases` names 2.4.2 and exits 0 in 1.31 s, and 1.03 s with `--newer`, 2026-12-12.
+  It exits 1 on a copy whose driver pins 2.4.0, and 2 through a proxy that answers nothing,
+  2026-11-26. With `--newer`, it exits 1 on a driver at 2.2.14, and 2 on a commit pin.
 
-**The `nim` workflow runs the verb each Monday, as the Architect asked, and keeps one issue open
-while it exits 1.** The issue is labelled `curator`, edited to the latest run, and commented where
-the output changed. Exit 0 closes it, and a branch run edits no issue. Each other exit turns the job
-red, and so does exit 1 with no count of findings, which a crash of koch gives.
+**The `nim` workflow runs both verdicts each Monday, as the Architect asked, and keeps an issue open
+for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone hides a
+newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict as a job
+of its own, so a failure of one never edits the issue of the other. Each issue is labelled
+`curator`, edited to the latest run, commented where the output changed, and closed by exit 0. Each
+other exit turns the job red, and so does exit 1 with no count of findings, which a crash of koch
+gives.
 
-- Cost: a pin may lag a release for a week, and a project that moves its pin while the issue is open
-  adds a comment. Verified by hand against a stub `gh`, GNU bash 5.2.21, 2026-11-27. A lag opens the
-  issue, a repeat adds no comment, and a new lag adds one. Exit 0 closes it, and 2, a trace, or a
-  branch run posts none.
+- Rejected: one issue for both, which a newer series would edit, and a moved pin would close.
+- Cost: a pin may lag a release for a week, and a moved pin adds a comment while its issue is open.
+  Koch builds twice each week. Verified by hand against a stub `gh`, GNU bash 5.2.21, 2026-12-12,
+  for each verdict. A finding opens its issue, a repeat adds no comment, and a new one adds one.
+  Exit 0 closes that issue alone, and 2, a trace, or a branch run posts none.
 
 **Koch runs each project on the compiler of its pin, and knoller serves that compiler.** Koch
 imports the resolution of knoller: `PATH` where that already serves, then
@@ -2166,12 +2166,12 @@ then by a zero exit of `atlas changed`.
 - Rejected: one Atlas project at the root. Atlas 0.9.0 has no shared-workspace model, and a
   root `nim.cfg` would leak every dependency into every project through parent-config lookup.
   The constitution also wants each dependency justified where it is imported (II.8).
-- Koch discards the exit of `atlas rep`, since `rep` can fail where each checkout matches the
-  lock. Atlas 0.14.7 exits 1 where it cannot read its list of packages, which it keeps in
-  `dependencies/.cache`. Verified by hand, 2026-11-16, with the checkout of knoller at the commit
-  of the lock, no cache, and the network cut by `unshare -n`. On a copy of `curator/assayer`, and
-  in a clone at `3dad30abe`, `rep` exited 1 and `atlas changed` exited 0. In that clone,
-  `koch fetch-deps curator/assayer` gave no finding.
+- Koch discards the exit of `atlas rep`, since `rep` can fail where each checkout matches the lock.
+  Atlas 0.14.7 exits 1 where its list of packages is absent from `dependencies/.cache` and cannot be
+  downloaded; 0.16.3 names it `packages.json` (`packageInfosFile`). Verified by hand, 2026-11-16,
+  with the checkout of knoller at the commit of the lock, no cache, and the network cut by `unshare
+  -n`. On a copy of `curator/assayer`, and in a clone at `3dad30abe`, `rep` exited 1 and `atlas
+  changed` exited 0. In that clone, `koch fetch-deps curator/assayer` gave no finding.
 - A restore needs the network only where its checkouts are cold, since the verdict reads no cache.
   Verified by hand on the same copy, with the cache warm and the network cut. `atlas --noexec rep`
   and `atlas changed` each exited 0, also where `rep` moved the checkout from another commit to the
@@ -4660,14 +4660,12 @@ one with no limit reads 2,000 lines, as the description of Read says (assumed).
 ## Watching main
 
 **A red `main` opens its own issue, because a duty to remember to look fails in silence.**
-`watch.yml` reads each finished run of `check`, `ledger`, `head` and `nim` on `main`. It opens an
-issue labelled `curator` when the run concludes failure. That issue lands in the queue that
-CURATOR.md asks every delegate to read first, so no new rule exists. An existing rule produces an
-issue that the rule already asks the next delegate to read.
+`watch.yml` reads each finished run of `check`, `head`, `ledger`, `nim` and `npm` on `main`. It
+opens an issue labelled `curator` when the run concludes failure. That issue lands in the queue that
+CURATOR.md asks every delegate to read first, so no new rule exists.
 
-It is a separate workflow, because a run cannot watch its own outcome. `workflow_run` fires
-only from the copy on the default branch, so it cannot be driven from a branch at all. That is
-why it also takes `workflow_dispatch`, which names the run to read.
+It is a separate workflow, because a run cannot watch its own outcome. `workflow_run` fires only
+from the copy on the default branch, so `workflow_dispatch` drives it from a branch, at a named run.
 
 There is one issue for each workflow rather than one for each red run. A watcher that opened an
 issue for each run trains its reader to skim, which is the failure it exists to prevent. The marker
@@ -4685,10 +4683,16 @@ than searched, because a cold search index would produce exactly the duplicate b
   open issues, find none, and open two. The group sits on the job rather than on the workflow,
   so that only red runs queue in it. A group on the workflow would let a green completion
   replace a red one that still waits.
-- Cost: a third red run that arrives while a second waits replaces it. The issue then gains
-  comments for the first and the third, and none for the second.
-- Unverified on the runner: the guard and the group take effect only from the default branch,
-  so they are read, and not yet driven.
+- Cost: a third red run that arrives while a second waits replaces it, so the issue gains no comment
+  for the second. A retry holds the group up to 90 s longer, so such a loss grows more likely.
+- Unverified on the runner: the guard on `pull_request` and the group, which act from `main` alone.
+
+**The step tries its whole report up to three times, 30 s and then 60 s apart (#1401).** A GitHub
+error on 2026-11-25 lost the report of a red run. A retry reads the open issues again, so an issue
+that a failed try opened takes a comment. Rejected: a retry of each call, which opens a second issue
+where a create lands and still fails. Cost: that call repeats, so a comment can land twice, and an
+error that lasts fails the job 90 s later. Verified by `suites/test_workflows.nim`, with a fake `gh`
+that fails once at each call, but not yet on the runner.
 
 **A rule leaves the list of what no check can reach when it turns on a fact that something
 already writes down.** The conclusion of a run is such a fact, so `watch.yml` holds it. The
@@ -4721,12 +4725,10 @@ a new shape is taught to `daysCron` first.
 - Verified by `suites/test_workflows.nim`. Verified by breaking it on purpose: delete
   `actions: read` from `watch.yml`, and `koch check-files` reports it by name and by what was
   granted. Restore it, and 0 findings return.
-- Verified on the runner, 2026-09-09, against real red runs rather than a manufactured one.
-  Dispatched at a red run of `main`, it opened one issue that named the run and each job that
-  concluded failure. Dispatched at a second red run, it commented on that issue rather than
-  opened another.
-- In the same check, runs on green `check` completions concluded `skipped`, which is the guard
-  working on green.
+- Verified on the runner, 2026-09-09: dispatched at a real red run of `main`, it opened one issue
+  that named the run and each failed job. At a second, it commented on that issue instead.
+- In the same check, the guard skipped each run that a green completion of `check` started.
+- Verified on the runner, 2026-09-26 to 2026-12-07: 15 `workflow_run` firings reported 13 red runs.
 
 ## Continuous integration
 
@@ -4976,9 +4978,6 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
 - Whether a run that authenticates as `GITHUB_TOKEN` spends the allowance of the repository or
   the allowance of the account. The repository's would keep the ledger off the budget that
   every delegate shares. Nothing here has measured it.
-- Whether `watch.yml` fires from a `main` run that went red on its own. Each recorded firing
-  was dispatched at a run already known to be red. So the reading and the reporting are proven,
-  and the selection of the trigger is not. A red `main` is not worth causing to prove it.
 - Whether `koch fix` with no name reads the changed files rather than the changed projects. Each
   verb reads projects, so a run can rewrite a file that the branch did not touch (Precedence 2).
 - Whether a rename should read the uses of its declaration through `dus`, as a second answer for
@@ -4994,6 +4993,8 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
 - Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
-  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). Once
-  70 stand after the merge, a gap of +0.4 or more proves D1 d wrong, and option `c` comes back. A
-  gap of +0.33 or less closes half the gap. Else a check-in of the curator waits for 70 more.
+  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). The
+  check counts only delegates whose earliest row, on `main` or at `03285c331`, is dated 2026-12-08
+  or later (D2 b). An older one started before `GUIDE.md` named the column, so the verdict waits for
+  new ones. Once 70 stand, +0.4 or more proves D1 d wrong and brings back option `c`, and +0.33 or
+  less closes about half the gap. Else a check-in of the curator waits for 70 more.

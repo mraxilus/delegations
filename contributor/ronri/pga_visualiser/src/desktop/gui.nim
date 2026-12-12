@@ -37,10 +37,10 @@ const
 {.passC: "-I" & PATH_IMGUI_ROOTED.}
 
 # Widen `ImWchar` to 32 bits, which Dear ImGui offers and defaults off.
-#   Notation uses Lengyel's bold operands (`𝐦`, U+1D426), and 16-bit `ImWchar` cannot
-#   express codepoint past U+FFFF.
-#   Compiler flag rather than edit to checkout's `imconfig.h`: checkout is build-time
-#   dependency never committed, so edit would not survive reclone.
+#   Notation uses Lengyel's bold operands (`𝐦`, U+1D426).
+#   16-bit `ImWchar` cannot express codepoint past U+FFFF.
+#   Compiler flag rather than edit to checkout's `imconfig.h`.
+#     Checkout is build-time dependency never committed, so edit would not survive reclone.
 {.passC: "-DIMGUI_USE_WCHAR32".}
 
 # Compile Dear ImGui and its two backends into binary, alongside facade over them.
@@ -69,8 +69,8 @@ type RoleFontFace* {.pure, size: sizeof(cint).} = enum  ## Define role whose fon
 
 # Import `gui_shim.cpp` one to one; see that file for what each wraps.
 # Mark every binding `sideEffect`.
-#   Compiler assumes imported body is pure, so `func` calling one would compile; marked,
-#   only `proc` may reach effects, which is what makes `func` mean anything here.
+#   Compiler assumes imported body is pure, so `func` calling one would compile.
+#   Marked, only `proc` may reach effects, which is what makes `func` mean anything here.
 proc init*(
   window: Window;
   context: GlContext;
@@ -83,8 +83,9 @@ proc init*(
   ## Start Dear ImGui over SDL3 window and OpenGL context, loading six font faces.
   ##   Fourth font face, `path_font_label` at `size_label`, sets selected object's name label;
   ##   heavier than UI text. Missing file leaves label in UI font face.
-  ##   Fifth sets every heading and sixth sets notation and figures -- title and mono roles,
-  ##   which page draws too. Missing file leaves that role in UI font face rather than unset.
+  ##   Fifth sets every heading and sixth sets notation and figures.
+  ##     These are title and mono roles, which page draws too.
+  ##   Missing file leaves that role in UI font face rather than unset.
 
 proc shutdown*() {.sideEffect, importc: "guiShutdown".}
   ## Tear Dear ImGui and both its backends down.
@@ -292,8 +293,8 @@ proc tabEnd*() {.sideEffect, importc: "guiTabEnd".}
 
 proc monoPush*() {.sideEffect, importc: "guiMonoPush".}
   ## Set text written until `monoPop` in mono font face: notation, figures, message line.
-  ##   Pair rather than mono twin of every text proc: three of them write such text, and
-  ##   caller says role once around block instead.
+  ##   Pair rather than mono twin of every text proc.
+  ##     Three of them write such text, and caller says role once around block instead.
   ##   No-op where mono font face was not loaded, so absent font face degrades rather than raising.
 
 proc monoPop*() {.sideEffect, importc: "guiMonoPop".}
@@ -412,8 +413,9 @@ proc overlayCircle*(
   centre_x, centre_y, radius, red, green, blue, alpha, thickness: cfloat; is_over_windows: cint
 ) {.sideEffect, importc: "guiOverlayCircle".}
   ## Stroke whole circle.
-  ##   `is_over_windows` picks layer: zero for mark on object, which panels cover; one for
-  ##   drag menu's centre dot, part of control being steered; see shim's `overlayList`.
+  ##   `is_over_windows` picks layer; see shim's `overlayList`.
+  ##     Zero for mark on object, which panels cover.
+  ##     One for drag menu's centre dot, part of control being steered.
 
 proc overlayArc*(
   centre_x, centre_y, radius, fraction, red, green, blue, alpha, thickness: cfloat

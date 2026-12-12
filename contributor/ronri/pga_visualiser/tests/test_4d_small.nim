@@ -7,8 +7,8 @@ matrix: "-d:visualiser.objects_max=12 -d:visualiser.label_max=12 -d:visualiser.h
 ##
 ## Every capacity is `.define`; at defaults suite reaches limits only where test spells
 ## limit out.
-##   Shrinking them makes boundaries cheap to reach and makes any constant tuned to
-##   default rather than derived from define fail here.
+##   Shrinking them makes boundaries cheap to reach.
+##   It also makes any constant tuned to default rather than derived from define fail here.
 ##   `LABEL_MAX` at 12 is sharpest: under length of several labels suite constructs, so
 ##   truncation happens for real.
 ## Backend is C, matching desktop entry point.

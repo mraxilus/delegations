@@ -1,21 +1,22 @@
 ## Name what drawing of couple is made of: sides, levels, holds.
 ##
 ##   This is vocabulary that rules speak in, and drawing replicates.
-##     Explorer and workbench both draw with it, so words stand where drawing is and ledger
-##       stays where argument is (`design/rules.nim`, which re-exports this).
-##   Settle table encodes rules 4 and 5, and Architect's high lock, once; where hand lands,
-##     which way it winds there and which way its line goes round are derived from it, never
-##     restated.
+##     Explorer and workbench both draw with it.
+##       So words stand where drawing is, and ledger stays where argument is.
+##       Ledger is `design/rules.nim`, which re-exports this.
+##   Settle table encodes rules 4 and 5, and Architect's high lock, once.
+##     Where hand lands is derived from it, never restated.
+##     So is which way it winds there, and which way its line goes round.
 ##     Cost of one table: reader of `body` or `route` follows lookup here
 ##       to see what dance says.  Accepted -- alternative is same
 ##       fact written twice, where one copy can break rule other keeps.
-##   `Dancer`, `Level` and `Modifier`, with their words, are model's (`../rotation`), and this
-##     re-exports them, so drawing and model hold one of each.
+##   `Dancer`, `Level` and `Modifier`, with their words, are model's (`../rotation`).
+##     This re-exports them, so drawing and model hold one of each.
 ##     Cost: drawing, and so Explorer's script, compiles `rotation` to read three enums.
 ##       Accepted -- alternative is copy of each, kept in step by hand (Article II.9).
-##   `draw/scene` imports only this one, and reaches model through `frame`: it translates
-##     model's `Side` and `Site` into `Arm` for frame picture, as `map` does for its inks and
-##     workbench where it reads Explorer's frames.
+##   `draw/scene` imports only this one, and reaches model through `frame`.
+##     It translates model's `Side` and `Site` into `Arm` for frame picture.
+##     So does `map` for its inks, and workbench where it reads Explorer's frames.
 
 {.experimental: "strictFuncs".}
 
@@ -49,9 +50,9 @@ type  #  Define words of rules: sides, slots, settles, and holds of each lead ha
     ## Define what each lead hand holds: follow's own side, where one is held.
     ##   Both hands are `Arm`, where model keeps them apart as `Side` and `Site`.
     ##     Cost: compiler takes follow's hand where lead's is meant, as model's types refuse.
-    ##     Accepted for now: drawing and workbench index both by side of body wherever they
-    ##       read `Holds`; two distinct enums are open (Article IV.2, `PROVENANCE.md`, Rules
-    ##       deferred).
+    ##     Accepted for now: drawing and workbench index both by side of body.
+    ##       They do so wherever they read `Holds`.
+    ##       Two distinct enums are open (Article IV.2, `PROVENANCE.md`, Rules deferred).
   Levels* = array[Arm, Option[Level]]
     ## Define level of each held connection, where one has been said.
   Modifiers* = array[Arm, Option[Modifier]]
@@ -59,13 +60,13 @@ type  #  Define words of rules: sides, slots, settles, and holds of each lead ha
 
 
 func settleHold*(level: Option[Level], modifier: Option[Modifier]): Option[Settle] =
-  ## Get what this hold does to its hand and its line, where rules 4 and 5, or Architect's
-  ##   high lock, say anything.
-  ##   Rules 4 and 5 name *other* hand.  High lock folds arm in front, hand on top
-  ##     of same shoulder, so its hand settles in front slot of its own side, and
-  ##     no rule sends its line (Architect, 2026-10-22).
-  ##   Hold that names no level, or level without lock or wrap, has no
-  ##     settle: there is no knowing which spot it means (rule 2's reading).
+  ## Get what this hold does to its hand and its line.
+  ##   Result stands only where rules 4 and 5, or Architect's high lock, say anything.
+  ##   Rules 4 and 5 name *other* hand.
+  ##   High lock folds arm in front, hand on top of same shoulder (Architect, 2026-10-22).
+  ##     So its hand settles in front slot of its own side, and no rule sends its line.
+  ##   Hold that names no level, or level without lock or wrap, has no settle.
+  ##     There is no knowing which spot it means (rule 2's reading).
   ##   `above` never locks or wraps (rule 8), so it has no settle either.
   if level.isNone or modifier.isNone:
     return none(Settle)
@@ -85,10 +86,10 @@ func settleHold*(level: Option[Level], modifier: Option[Modifier]): Option[Settl
 
 
 func isMadeRoundBody*(level: Option[Level], modifier: Option[Modifier]): bool =
-  ## Test whether this lock or wrap is made by its line going round body, which rule 7
-  ##   asks of every lock and wrap but high lock (rule 41).
-  ##   High lock folds arm at elbow, elbow in front of shoulder and hand on top of same
-  ##     shoulder (Architect, 2026-10-22), so no line round body makes it.
+  ## Test whether this lock or wrap is made by its line going round body.
+  ##   Rule 7 asks that of every lock and wrap but high lock (rule 41).
+  ##   High lock folds arm at elbow, elbow in front of shoulder and hand on top of same shoulder.
+  ##     So no line round body makes it (Architect, 2026-10-22).
   settleHold(level, modifier).isSome and
     not (level == some(Level.High) and modifier == some(Modifier.Lock))
 
@@ -97,9 +98,10 @@ const WRAP_MIN* = 170'deg
   ## Set least angle line must hug body for lock or wrap to be one at all.
   ##   Rule 7 asks for `"no less than just under 1/2 of the circumference"`, of every lock
   ##     and wrap but high lock (rule 41, `isMadeRoundBody`).
-  ##   Larger arc of each single hold at each quarter turn of follow falls at 0, 51, 90,
-  ##     132, 135, 141 or 180 degrees, so any threshold between 141 and 180 picks out
-  ##     same set; 170 sits squarely in that gap, and `checks` asserts gap holds.
+  ##   Larger arc of each single hold falls at one of seven angles, at each quarter turn of follow.
+  ##     They are 0, 51, 90, 132, 135, 141 and 180 degrees.
+  ##   So any threshold between 141 and 180 picks out same set.
+  ##     Value 170 sits squarely in that gap, and `checks` asserts gap holds.
 
 
 func other*(arm: Arm): Arm =
