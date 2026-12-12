@@ -1213,7 +1213,10 @@ func choose(chart: var Chart, head, start, finish: int): bool =
   # `JavaScript` cu zbasu pa dacti be re namcu ca ro nu pilno `choose` gi'e ralte ri ne'i
   #     `Chart.open`
   #   .i lo na'e zmiku cipra cu tcidu le samtci pe `JavaScript`
-  #   .i le temci be lo nu tcidu le cukta pe la .alis. cu na zmadu le ni frica be re nu merli
+  #   .i de'i `2026-12-11` `node` cu tcidu pa pagbu be 9001 genvla ca `03285c3` ze'a `4792 ms` .e
+  #       `4812 ms`
+  #   .i ca `79060e8` le pagbu cu se tcidu ze'a `4814 ms` .e `4633 ms`
+  #   .i se ki'u bo le temci cu na zmadu le ni frica be re nu merli
   let opened = (key, finish)
   if chart.open.containsOrIncl(opened): return false
   defer: chart.open.excl(opened)
