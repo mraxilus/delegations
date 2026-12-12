@@ -1110,11 +1110,8 @@ the whole stack. Against base, its pristine side is the library at pin with the 
 candidate applied. The base is every change of the candidate but the last, which is its own. So
 the claim bounds its own change alone, and a tables claim can compare a table that a base adds.
 
-P12 needs it. Against pin, its build claims would read ×1.48 of the peak at cga5d and ×1.50 at
-cga6d, and its bases give most of that. The evaluation of P12 gives its bases 262.3 MiB at cga5d
-and 742.5 MiB at cga6d. One build of pin, as a build claim runs it, gives 210.7 and 615.6 MiB. So
-the bases alone take ×1.24 and ×1.21. Measured under Nim 2.4.0 on 2026-12-08, on a Xeon of family
-6 model 207.
+No claim names base now. P12 makes the build claims, and it builds on no other proposal
+(#1385D1 a), so pin is the library that its own change starts from.
 
 The evaluation copies the base once for each candidate, beside the changed copy. It copies nothing
 where no claim names base. It copies nothing where the base is empty either, as for a change of
@@ -1147,11 +1144,13 @@ over long chains and frames, at rga3d, rga4d, cga4d and cga5d.
 
 `proposals/12-cayley-cells/laws.nim` holds the size, equality, `$` and exports of the cell of P12
 at the nine algebras. It holds the order of the rest after a `delete` at the conformal algebras
-alone, since a rigid cell holds one term. The program claim of P12 runs it at the nine algebras,
-and the evaluation of 2026-12-08 holds it. A cell of three terms under the conformal metric fails
-it at cga3d, and a cell of one term there stops the build at cga3d. A `delete` that keeps the term
-of a freed slot fails it at rga2d and cga3d. Verified by hand under Nim 2.4.0 on 2026-12-08 on its
-base, with the other faults that the Evidence of P12 names.
+alone, since a rigid cell holds one term. Its walk reads each table of pin. The program claim of
+P12 runs it at the nine algebras, and the evaluation of 2026-12-12 holds it.
+
+A cell of three terms under the conformal metric fails the laws at cga3d, and a cell of one term
+there stops the build at cga3d. A `delete` that keeps the term of a freed slot fails them at rga2d
+and cga3d. Verified by hand under Nim 2.4.0 on 2026-12-12 at pin, with the other faults that the
+Evidence of P12 names.
 
 A basis-set form of P04 that reaches no basis returns the type of no bases. At each type and pair
 that they sweep, its laws hold each value to the library, which gives zero there. They hold each
@@ -1221,9 +1220,12 @@ best run of each binary, and not the usual run.
 
 **A build claim runs five rounds, and reads the median of their ratios** (#921D59 a, #921D60 a).
 Each round compiles the pristine side and the changed side once, and divides the changed figure
-by the pristine figure. One round gives no band. With P10 at main, five rounds read P12 at cga5d
-from ×1.93 to ×2.73 of its base, median ×2.17. With the stable `tanh` of P10, they read ×2.14 to
-×2.82, median ×2.26. Measured under Nim 2.4.0 on 2026-12-10, on a Xeon of family 6 model 173.
+by the pristine figure. One round gives no band.
+
+Five rounds read P12 at cga5d on a stack of P14, P04, P01, P08, P03 and P10, as main held them.
+They read ×1.93 to ×2.73 of that stack, median ×2.17. With the stable `tanh` of P10, they read
+×2.14 to ×2.82, median ×2.26. Measured under Nim 2.4.0 on 2026-12-10, on a Xeon of family 6 model
+173.
 
 The pairing is the pairing of runs (`pairTimes`). A slow period that spans a round moves both of
 its compiles, and its ratio less. Odd rounds compile the pristine side first, and even rounds the
