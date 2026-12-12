@@ -4,7 +4,8 @@
 #   (GUIDE.md, Toolchain). `koch releases` asks by HEAD request for tarball koch fetches, and
 #   exits 1 where pin of `curator/audit` lags, and 2 where nim-lang.org answers so that search
 #   cannot stand (`releases.nim`). Curators then move their pins and `NIM_VERSION` of each
-#   workflow together (CURATOR.md, duty 8), and `koch check` names each contributor pin that lags.
+#   workflow together, and run test of each open fault of Nim again (CURATOR.md, duty 8).
+#   `koch check` names each contributor pin that lags.
 #   Verdict varies with nim-lang.org rather than with code, so it never runs where merge waits,
 #   as `head.yml` holds for `head`.
 #

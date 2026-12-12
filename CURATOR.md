@@ -266,21 +266,21 @@ and the shared allowance. This section adds only what differs for a curator.
    version.
 
    The `nim` workflow keeps an issue open while the pin of `curator/audit` lags a release of its
-   series. While it is open, move the curator pins and `NIM_VERSION` of each workflow together,
-   to the release that it names. The next run after the merge closes the issue. Each contributor
-   project then reads its lag in `koch check`, and moves its own pin as `GUIDE.md`, Toolchain,
-   asks.
-
-   While that issue is open, also run again the test of each open sub-issue of the issue `Faults of
-   Nim and Nimony that this repository found`, where the fault is of Nim. Each sub-issue holds its
-   test. Run it on the new release and on the head of `devel`. Run a fault of Atlas on the Atlas
-   that the release ships, and on Atlas `master`. Close each fault that passes on one of them, and
-   name the version that passes it. Cost: each release needs a build of `devel` and of its
-   nimsuggest.
+   series. While it is open, bump the pins and workflows to the release that it names, as above. The
+   next run after the merge closes the issue. Each contributor project then reads its lag in
+   `koch check`, and moves its own pin as `GUIDE.md`, Toolchain, asks.
 
    `curator/knoller` and `curator/crier` pin the same version, because the checker imports each
    by path, and `toolchain.nim` fails the audit where one disagrees. A sibling imported by path is
    not a package, so it needs no lock. Each pin moves with the pin of `curator/audit`.
+
+   At each release of Nim, run the test of each open Nim fault again. Each fault is a sub-issue of
+   "Faults of Nim and Nimony that this repository found", with its test and an id that opens with
+   `N`. Run it on the release and the head of `devel`, and on Atlas `master` for Atlas.
+
+   Close each sub-issue whose test passes, name that version, and remove it from the parent. Record
+   each result in its sub-issue and the parent. Only the run log of the `nim` workflow names a newer
+   series. Cost: a build of `devel`, its nimsuggest and Atlas `master`.
 
    Knoller, crier and assayer serve other repositories too. So no rule of any of them reads a
    detail of this repository. Koch passes in what a rule needs, as it passes the words of the
