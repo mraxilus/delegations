@@ -533,6 +533,7 @@ proc start() =
         cstring"'>" & name & cstring"</option>"
   document.getElementById("pick").innerHTML = option_list
 
+  # Let picker and its two arrows choose recording shown.
   document.getElementById("pick").addEventListener("change", proc (event: Event) =
     choose(parseInt($text(canvasOf("pick").value))))
   document.getElementById("prev").addEventListener("click", proc (event: Event) =
@@ -555,6 +556,7 @@ proc start() =
     MOMENT_SHOWN = int(canvasOf("scrub").value.toFloat)
     show())
 
+  # Let pointer turn and zoom view.
   let canvas = canvasOf("view")
   canvas.addEventListener(cstring"pointerdown", proc (event: Event) =
     IS_DRAGGING = true
@@ -576,6 +578,7 @@ proc start() =
     ZOOM = max(0.35, min(4.0, ZOOM * (if event.toJs.deltaY.toFloat > 0.0: 0.92 else: 1.08)))
     paint())
 
+  # Fit view to window, and step animation each tick.
   window.addEventListener("resize", proc (event: Event) =
     sizeCanvas()
     drawThumbs())

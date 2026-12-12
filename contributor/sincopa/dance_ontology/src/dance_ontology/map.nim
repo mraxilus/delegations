@@ -676,6 +676,7 @@ func renderMap*(here: Option[Frame], motion = Motion.Still, taken = none(Frame))
   for target in FRAMES:
     result.add node(target, standing, was)
 
+  # Mark frame held, and how far move chosen carries it.
   if here.isSome:
     # Mark sits on frame held, and carries distance to frame chosen while move is being made.
     #   Taking move is mark passing along line between them.

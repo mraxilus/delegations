@@ -106,6 +106,7 @@ proc checkFrame*() =
       result.add (if says[6] == "1": (start, wrap360(stop - start))
                   else: (stop, wrap360(start - stop)))
 
+  # Hold each hand at rest to column its dancer and arm stand in.
   const want = [
     (Dancer.Lead, Arm.Left, (-20.0, 28.0)), (Dancer.Lead, Arm.Right, (20.0, 28.0)),
     (Dancer.Follow, Arm.Left, (20.0, -28.0)),
@@ -1054,6 +1055,7 @@ proc checkSingleTurns*(built: Parts) =
       &"in the move from the same place buries itself {decimal(fouled, 1)} into a mark; " &
       "a turning reach stays straight and passes smoothly across, as the rule allows"
 
+  # Hold each settled reach to two turns at most, and say how plain each one runs.
   doAssert turns[3] == 0,
     &"A reach turned three times or more; got `{turns[3]}` of them."
   told.add &"a settled reach is the plainest way past those marks, not " &
@@ -1064,6 +1066,7 @@ proc checkSingleTurns*(built: Parts) =
       &"would have cost more than {decimal(COST_BEND, 0)} of line" &
       (if bought > 0: &", which here reaches {decimal(bought, 1)}" else: "")
 
+  # Hold each turn of reach to run of line, and never to one point.
   doAssert sharpest < SHARP_MAX,
     &"A reach turns at a point rather than over a run; got " &
     &"`{decimal(float(sharpest), 1)}` degrees at one corner."
@@ -1191,6 +1194,7 @@ proc checkSingleTurns*(built: Parts) =
       &"at most {decimal(100 * laziest, 0)} per cent of the clock going out " &
       "takes, in every animation either builder draws"
 
+  # Say how few manners take lead off their spot.
   let manners = Manner.toSeq.len
   told.add &"the lead is the still point: they stand on the same spot in " &
       &"every position of every round, and never move through " &
@@ -1415,6 +1419,7 @@ proc checkHandTurns*(built: Parts) =
       &"{decimal(shareWind(-1.5'turns, other(armOver(-1.5'turns)), true), 2)} at the swan, " &
       &"which is the order that keeps the third crossing clear of the hands"
 
+  # Hold each pair short of swan to even share, and straight arm of swan to loop's rule.
   var
     swans = 0
     flattest = Inf
@@ -1677,6 +1682,7 @@ proc checkHandTurns*(built: Parts) =
           along += run
         result.add here
 
+  # Hold each crossing of each walked edge broken once, on arm alternation names.
   const written = 0.15  #  Allow slack markup's own one decimal leaves in sum.
   var gaps = 0
   # One loop for each axis of data: manner, edge of chain, frame, arm, end, mark, piece.

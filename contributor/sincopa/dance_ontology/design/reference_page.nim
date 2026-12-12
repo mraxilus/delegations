@@ -339,6 +339,7 @@ func pageBody(parts: Parts): string =
     elif way.len > 0: &"{drawn}, half a turn {way} from {rest}"
     else: &"{drawn}, half a turn from {rest}"
 
+  # Lay out first section's cards: each frame at rest, and half turn from it.
   for i, target in FRAMES:
     for twist in [0, 1]:
       let way = if twist == 1 and not isDrawnEitherWay(target): "clockwise" else: ""
@@ -704,6 +705,7 @@ func pageBody(parts: Parts): string =
     outline-offset: 3px; }
 """ & switching & """  </style>"""
 
+  # Join head, lede, tally and sections into one page.
   let markup = head & """<div class="wrap">
   <h1>""" & TITLE.toTitle & """</h1>
   <p class="lede">Every frame state this project draws, in one place, so that the Architect

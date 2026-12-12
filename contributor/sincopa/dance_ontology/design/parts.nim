@@ -241,6 +241,7 @@ func singleTurnParts*(): Parts =
     for put in rounds[manner].poses:
       walk_half[manner] = max(walk_half[manner], extent(put, has_captions = false))
 
+  # Draw every position of each manner, for each single hand.
   for manner in Manner:
     let description = MANNERS[manner]
     for single_index, single in SINGLES:

@@ -239,6 +239,7 @@ func renderParts*(
   doAssert isDanceableSettled(put, hands, holds, levels, modifiers),
     &"Undanceable state asked for; got `{holds}` at `{levels}`, `{modifiers}`."
 
+  # Lay ring, borders and chevrons under hands.
   var bits = @[renderRing(put), border(put, Dancer.Lead),
                border(put, Dancer.Follow)]
   for who in Dancer:
@@ -294,6 +295,7 @@ func renderParts*(
   if is_winding:
     dives = divesPair(routes[Arm.Left], routes[Arm.Right], twist[Arm.Left])
 
+  # Draw arm under first, so arm on top covers it.
   let order = if on_top == some(Arm.Left): [Arm.Right, Arm.Left] else: [Arm.Left, Arm.Right]
   for arm in order:
     if holds[arm].isSome:
@@ -591,6 +593,7 @@ func posesAnimated*(
           else: poses.mapIt(extent(it, has_captions = false)).max
     hands = poses.mapIt(pointsHand(it))
 
+  # Gather parts of moving figure, ring first.
   var bits: seq[string]
   # Ring is drawn only where one is happening.
   #   Move nobody orbits in has no ring at all, rather than ring of no radius.
@@ -719,6 +722,7 @@ func posesAnimated*(
       for arm in Arm:
         dives[arm].add mine[arm]
 
+  # Draw each held arm in two inks, its own near body and its site's near hand.
   for arm in Arm:
     if holds[arm].isNone:
       continue
@@ -773,6 +777,7 @@ func posesAnimated*(
         &""" values="{series(places)}"""" & keyed(times, points.len) &
         &""" dur="{duration}s" repeatCount="indefinite"/>""" & mark & "</g>"
 
+  # Carry each hand of lead through places of move.
   for arm in Arm:
     bits.add carried(
       hand(0, 0, is_leading = true, arm = arm, is_held = holds[arm].isSome, level = levels[arm]),
