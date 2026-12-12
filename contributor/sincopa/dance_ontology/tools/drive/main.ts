@@ -10,8 +10,9 @@
 //     `cmap` of each font face page ships, and reports each finding (CONTRIBUTOR.md, Pages and
 //     assets). This resolves nothing and judges nothing.
 //   Chromium is one `DANCE_CHROMIUM` names, else Playwright's own, which `package-lock.json`
-//     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` reads same
-//     variable, so one browser serves both.
+//     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` and
+//     `tools/build.nim` read same variable, each under its own copy of name, so one browser
+//     serves all three.
 
 import { chromium, type Browser } from '@playwright/test';
 import { basename } from 'node:path';
@@ -19,7 +20,10 @@ import { pathToFileURL } from 'node:url';
 import { readWritten, type Written } from './text';
 import { writeWritten } from './written';
 
-/** Variable naming Chromium to drive in place of Playwright's own. */
+/**
+ * Variable naming Chromium to drive in place of Playwright's own.
+ *   Copied in `tools/build.nim` and `design/shot.nim`, which read same variable.
+ */
 const VARIABLE_CHROMIUM = 'DANCE_CHROMIUM';
 
 /** Exit code where harness failed before writing what it read, as driver's own. */
@@ -29,7 +33,7 @@ const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;
 
 /** Render one page, and read what it writes and declares. */
-async function pageWritten(browser: Browser, path: string): Promise<Written> {
+async function writtenPage(browser: Browser, path: string): Promise<Written> {
   const page = await browser.newPage();
   await page.goto(pathToFileURL(path).href);
   const written = await readWritten(page);
@@ -56,7 +60,7 @@ async function main(): Promise<number> {
   const browser = await chromium.launch(named.length > 0 ? { executablePath: named } : {});
   const pages = new Map<string, Written>();
   try {
-    for (const path of paths) pages.set(basename(path, '.html'), await pageWritten(browser, path));
+    for (const path of paths) pages.set(basename(path, '.html'), await writtenPage(browser, path));
   } finally {
     await browser.close();
   }

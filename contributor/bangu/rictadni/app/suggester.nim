@@ -140,98 +140,102 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
     Replay  ## Read every exchange from its file; send nothing, read no credential.
 
   Command = object  ## Define what arguments ask.
-    mode: Mode  ## How run reaches exchanges.
-    directory: string  ## Directory of exchange files; empty for live run.
-    argument: string  ## Text given, joined by one space, or URL; text of input once read.
-    is_url: bool  ## Argument is one http or https URL, so page is fetched.
-    is_input: bool  ## Argument is `-` alone, so text is read from standard input.
-    port_served: Option[int]  ## Port `--serve` serves tag page on; `none` where run reads text.
+    mode: Mode  ## Tell how run reaches exchanges.
+    directory: string  ## Hold directory of exchange files; empty for live run.
+    argument: string  ## Hold text given, joined by one space, or URL; text of input once read.
+    is_url: bool  ## Tell whether argument is one http or https URL, so page is fetched.
+    is_input: bool  ## Tell whether argument is `-` alone, so text is read from standard input.
+    port_served: Option[int]
+      ## Hold port `--serve` serves tag page on; `none` where run reads text.
 
   Commanded = object  ## Define outcome of reading arguments: command, or usage error.
-    case is_read: bool  ## Arguments read as command usage takes.
+    case is_read: bool  ## Tell whether arguments read as command usage takes.
     of true:
-      command: Command  ## Command arguments ask.
+      command: Command  ## Hold command arguments ask.
     of false:
       problem: string
-        ## Fault printed before usage, ending in offending value; empty where usage alone tells it.
+        ## Hold fault printed before usage, ending in offending value; empty where usage alone
+        ##   tells it.
 
   Configured = object  ## Define outcome of reading settings from environment.
-    case is_valid: bool  ## Every variable read is valid.
+    case is_valid: bool  ## Tell whether every variable read is valid.
     of true:
-      settings: Settings  ## Settings read, defaults applied.
+      settings: Settings  ## Hold settings read, defaults applied.
     of false:
-      problem: string  ## Which variable is wrong, ending in its value for its name.
+      problem: string  ## Tell which variable is wrong, ending in its value for its name.
 
   Exchanged = object  ## Define outcome of one exchange in any mode.
-    case is_replied: bool  ## Reply came, sent or replayed.
+    case is_replied: bool  ## Tell whether reply came, sent or replayed.
     of true:
       reply: Reply  ## Reply sent or replayed.
       note: string
-        ## Report line naming exchange file replayed, written or unwritten, at path refusal names;
-        ##   empty if live.
+        ## Hold report line naming exchange file replayed, written or unwritten, at path refusal
+        ##   names; empty if live.
     of false:
-      failure: Failure  ## `Network` or `Replay`.
+      failure: Failure  ## Hold `Network` or `Replay`.
       detail: string
-        ## Offending value, made printable; for `Replay`, problem, then path whose directory
+        ## Hold offending value, made printable; for `Replay`, problem, then path whose directory
         ##   alone is cut.
 
   Fetched = object  ## Define outcome of fetching page: passage, or failure; notes of each hop.
-    notes: seq[string]  ## Report line of each hop replayed or written.
-    case is_read: bool  ## Page gave passage.
+    notes: seq[string]  ## Hold report line of each hop replayed or written.
+    case is_read: bool  ## Tell whether page gave passage.
     of true:
-      passage: Passage  ## Passage final page gives.
+      passage: Passage  ## Hold passage final page gives.
     of false:
-      failure: Failure  ## `Network`, `Replay` or `Page`.
-      detail: string  ## Offending value, made printable.
+      failure: Failure  ## Hold `Network`, `Replay` or `Page`.
+      detail: string  ## Hold offending value, made printable.
 
   Variable = object  ## Define one variable read from environment.
-    name: string  ## Name value was read under, which problem names.
-    value: string  ## Value read; empty where neither name holds one.
-
+    name: string  ## Hold name value was read under, which problem names.
+    value: string  ## Hold value read; empty where neither name holds one.
 
 const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   USAGE = "Usage: suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-\n" &
       "       suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]\n"
-    ## Text printed on usage error.
+    ## Hold text printed on usage error.
   RULE_AUTHORITY = "name host and port as RFC 3986 section 3.2 splits them"
-    ## Rule problem of URL argument and of endpoint states where `isURL` refuses authority past
+    ## Hold rule problem of URL argument and of endpoint states where `isURL` refuses authority past
     ##   its port alone, i.e. where `isPortFaulty` holds not; proxy problem of `send` in
     ##   `exchanges.nim` words same rule.
-  FLAG_RECORD = "--record:"  ## Prefix of flag naming directory record mode writes.
-  FLAG_REPLAY = "--replay:"  ## Prefix of flag naming directory replay mode reads.
-  FLAG_SERVE = "--serve"  ## Flag serving tag page; `:<port>` after it names port.
-  PORT_SERVED_DEFAULT = 8461  ## Port `--serve` takes where flag names none; any free port serves.
-  KEY_PAGE = "RICTADNI_PAGE"  ## Environment name of built page `--serve` serves.
+  FLAG_RECORD = "--record:"  ## Hold prefix of flag naming directory record mode writes.
+  FLAG_REPLAY = "--replay:"  ## Hold prefix of flag naming directory replay mode reads.
+  FLAG_SERVE = "--serve"  ## Hold flag serving tag page; `:<port>` after it names port.
+  PORT_SERVED_DEFAULT = 8461
+    ## Hold port `--serve` takes where flag names none; any free port serves.
+  KEY_PAGE = "RICTADNI_PAGE"  ## Hold environment name of built page `--serve` serves.
   PATH_PAGE_DEFAULT = "build" / "page" / "tagger.html"
-    ## Page `--serve` serves where `KEY_PAGE` is empty: as verb `page` writes it, in project folder.
+    ## Hold page `--serve` serves where `KEY_PAGE` is empty.
+    ##   Page stands where verb `page` writes it, in project folder.
     ##   Sibling: `PATH_PAGE` of `tools/page.nim`, which app may not import (II.9).
   MARK_TEXT = "<textarea id=\"text\" name=\"text\" spellcheck=\"false\"></textarea>"
-    ## Empty text box of page, which served page fills with text posted.
-  MARK_MAIN = "</main>"  ## End of main of page, before which served page puts report.
-  KEY_SERVICE = "RICTADNI_SERVICE"  ## Environment name of service.
-  KEY_ENDPOINT = "RICTADNI_ENDPOINT"  ## Environment name overriding endpoint.
-  KEY_MODEL = "RICTADNI_MODEL"  ## Environment name overriding model.
-  KEY_EFFORT = "RICTADNI_EFFORT"  ## Environment name of effort.
-  KEY_WORKSPACE = "RICTADNI_WORKSPACE"  ## Environment name of workspace `claude` sends.
-  OPENING_KEY = "RICTADNI_"  ## Opening of each environment name read.
+    ## Hold empty text box of page, which served page fills with text posted.
+  MARK_MAIN = "</main>"  ## Mark end of main of page, before which served page puts report.
+  KEY_SERVICE = "RICTADNI_SERVICE"  ## Hold environment name of service.
+  KEY_ENDPOINT = "RICTADNI_ENDPOINT"  ## Hold environment name overriding endpoint.
+  KEY_MODEL = "RICTADNI_MODEL"  ## Hold environment name overriding model.
+  KEY_EFFORT = "RICTADNI_EFFORT"  ## Hold environment name of effort.
+  KEY_WORKSPACE = "RICTADNI_WORKSPACE"  ## Hold environment name of workspace `claude` sends.
+  OPENING_KEY = "RICTADNI_"  ## Hold opening of each environment name read.
   OPENING_KEY_OLD = "LOJBAN_TAGGER_"
-    ## Opening read where name of `OPENING_KEY` is empty: opening before rename (#946).
-  OPENING_WORKSPACE = "wrkspc_"  ## Opening of ID of workspace, as Anthropic issues it.
+    ## Hold opening read where name of `OPENING_KEY` is empty: opening before rename (#946).
+  OPENING_WORKSPACE = "wrkspc_"  ## Hold opening of ID of workspace, as Anthropic issues it.
   BYTES_WORKSPACE_MAX = 128
-    ## Most bytes of ID of workspace read; project cap, past length of IDs Anthropic issues.
-  KEY_CREDENTIAL = "RICTADNI_API_KEY"  ## Environment name read first for credential.
+    ## Bound bytes of ID of workspace read; project cap, past length of IDs Anthropic issues.
+  KEY_CREDENTIAL = "RICTADNI_API_KEY"  ## Hold environment name read first for credential.
   LUT_KEY_CREDENTIAL_BY_SERVICE: array[Service, string] =
     ["ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", ""]
-    ## Environment name read second where first is unset; `chat` reads first alone.
+    ## Hold environment name read second where first is unset; `chat` reads first alone.
   NAMES_PROXY = ["HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"]
-    ## Environment names `proxy` reads; uppercase `HTTP_PROXY` stays unread, as curl leaves it.
-  COUNT_REDIRECTS_MAX = 5  ## Redirects page fetch follows, as many as client follows by default.
-  MS_DEADLINE_PAGE = 30_000  ## Milliseconds one page hop may take, whole.
+    ## Hold environment names `proxy` reads; uppercase `HTTP_PROXY` stays unread, as curl leaves it.
+  COUNT_REDIRECTS_MAX = 5
+    ## Bound redirects page fetch follows, as many as client follows by default.
+  MS_DEADLINE_PAGE = 30_000  ## Hold milliseconds one page hop may take, whole.
   MS_DEADLINE_SERVICE = 600_000
-    ## Milliseconds service request may take, whole; long answer without streaming needs it.
+    ## Hold milliseconds service request may take, whole; long answer without streaming needs it.
   BYTES_FIELDS_MAX = 65_536
-    ## Most bytes exchange file holds past its request and cap of its body: frame, label, headers
-    ##   and keys of fields, i.e. 64 KiB; larger file is refused before it is read.
+    ## Bound bytes exchange file holds past its request and cap of its body: frame, label,
+    ##   headers and keys of fields, i.e. 64 KiB; larger file is refused before it is read.
 
 
 
@@ -252,7 +256,7 @@ func readCommand(arguments: openArray[string]): Commanded =
   ##     by scheme, host, port and path alone (`dropSecrets`), never passage, so mistyped port or
   ##     host never goes out as paid request; problem states `RULE_PORT` where port alone fails
   ##     (`isPortFaulty`), else `RULE_AUTHORITY`.
-  ##   `--serve` or `--serve:<port>`, port in 1..65535, serves tag page and takes no text, since
+  ##   `--serve` or `--serve:<port>`, port in `1..65535`, serves tag page and takes no text, since
   ##     page posts each; text after it is usage error, so no word goes out unasked.
   var
     command = Command(mode: Mode.Live)
@@ -268,7 +272,7 @@ func readCommand(arguments: openArray[string]): Commanded =
     if command.port_served.isNone and (flag == FLAG_SERVE or flag.startsWith(FLAG_SERVE & ":")):
       let port =
         if flag == FLAG_SERVE: PORT_SERVED_DEFAULT
-        else: (try: flag[FLAG_SERVE.len + 1 .. ^1].parseInt except ValueError: -1)
+        else: (try: flag[FLAG_SERVE.len+1 .. ^1].parseInt except ValueError: -1)
       if port < 1 or port > 65_535:
         return Commanded(is_read: false, problem: "Port of `--serve` should be in 1..65535; got `" &
             flag.toPrintable(RUNES_SHOWN) & "`.")
@@ -486,7 +490,7 @@ proc exchange(
     ## Build outcome refusing exchange; caller made each outside part of detail printable.
     Exchanged(is_replied: false, failure: Failure.Replay, detail: detail)
 
-  func toLine(error: ref Exception): string =
+  proc toLine(error: ref Exception): string =
     ## Render first line of error, made printable and cut, as outside text.
     error.msg.splitLines[0].toPrintable(RUNES_SHOWN)
 
@@ -495,6 +499,7 @@ proc exchange(
     ##   resolves directory `isShared` stats; `joinPath` drops `<link>/..` lexically.
     if directory.endsWith('/'): directory & name else: directory & "/" & name
 
+  # Name exchange file of request, path shown of it, cut and made printable, and bound of its bytes.
   let
     name = request.stamp & ".exchange"
     path = command.directory.joinVerbatim(name)
@@ -610,14 +615,14 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
       if exchanged.reply.status in STATUSES_REDIRECT:
         let location = exchanged.reply.location.dropSecrets
         return Fetched(notes: notes, is_read: false, failure: Failure.Page,
-            detail: ("redirect to " & location).toPrintable(RUNES_SHOWN))
+            detail: toPrintable("redirect to " & location, RUNES_SHOWN))
       let paged = current.readPage(exchanged.reply)
       if not paged.is_read:
         return Fetched(notes: notes, is_read: false, failure: Failure.Page, detail: paged.detail)
       return Fetched(notes: notes, is_read: true, passage: paged.passage)
     if target.get in seen:
       return Fetched(notes: notes, is_read: false, failure: Failure.Page,
-          detail: ("redirect loop at " & target.get.dropSecrets).toPrintable(RUNES_SHOWN))
+          detail: toPrintable("redirect loop at " & target.get.dropSecrets, RUNES_SHOWN))
     seen.add target.get
     current = target.get
   Fetched(notes: notes, is_read: false, failure: Failure.Page,
@@ -627,13 +632,17 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
 
 #[ Tag page ]#
 
-func toPageServed(page, text, output, report: string, code: int): string =
+func toPageServed(page, text, output, report: string; code: int): string =
   ## Fill page with text posted, in its box, and run of child, in hidden elements its script
   ##   shows: report in `served` with exit as `data-code`, and gismu printed in `served-output`.
-  page.replace(MARK_TEXT, MARK_TEXT.replace("></textarea>", ">" & text.escapeMarkup &
-      "</textarea>")).replace(MARK_MAIN, "<pre id=\"served\" hidden data-code=\"" & $code &
-      "\">" & report.escapeMarkup & "</pre><pre id=\"served-output\" hidden>" &
-      output.escapeMarkup & "</pre>" & MARK_MAIN)
+  page.replace(
+    MARK_TEXT,
+    MARK_TEXT.replace("></textarea>", ">" & text.escapeMarkup & "</textarea>")
+  ).replace(
+    MARK_MAIN,
+    "<pre id=\"served\" hidden data-code=\"" & $code & "\">" & report.escapeMarkup &
+    "</pre><pre id=\"served-output\" hidden>" & output.escapeMarkup & "</pre>" & MARK_MAIN
+  )
 
 
 proc runChild(command: Command, text: string): tuple[output, report: string, code: int] =
@@ -662,8 +671,10 @@ proc answerPage(request: Request, page: string, port: int, command: Command) {.a
     hosts = ["127.0.0.1:" & $port, "localhost:" & $port]
     host = request.headers.getOrDefault("host")
     origin = request.headers.getOrDefault("origin")
-    headers = newHttpHeaders({"Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY"})
+    headers = newHttpHeaders(
+      {"Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY"}
+    )
       # Page of other site may not frame this one, so no click on it posts text unseen.
   if $host notin hosts:
     await request.respond(Http403, "Host should be `127.0.0.1:" & $port & "`.\n")
@@ -684,12 +695,12 @@ proc answerPage(request: Request, page: string, port: int, command: Command) {.a
   for (key, value) in request.body.decodeQuery:
     if key == "text": text = value
   let ran = command.runChild(text)
-  await request.respond(Http200, page.toPageServed(text, ran.output, ran.report, ran.code),
-      headers)
+  await request.respond(Http200, page.toPageServed(text, ran.output, ran.report, ran.code), headers)
 
 
-proc toProblemServed(command: Command, configured: Configured,
-    found: Option[Credentialed]): string =
+proc toProblemServed(
+  command: Command, configured: Configured, found: Option[Credentialed]
+): string =
   ## Name what stops each post from running, before server listens: settings, credential where
   ##   mode is not replay, or directory of replay; empty where none.
   if not configured.is_valid: return configured.problem
@@ -737,8 +748,10 @@ proc serve(command: Command): int =
         error.msg.splitLines[0].toPrintable(RUNES_SHOWN) & "`."
     return 2
   stderr.writeLine "Serving tag page at http://127.0.0.1:" & $port & "/ until stopped."
+
   proc answer(request: Request) {.async.} = await request.answerPage(page, port, command)
     ## Answer one request of page, as `answerPage` does.
+
   while true: waitFor server.acceptRequest(answer)
 
 
@@ -829,9 +842,11 @@ proc main(): int =
     answer =
       if exchanged.is_replied: settings.service.readReply(exchanged.reply)
       else:
-        Answer(verdicts: @[
-          Verdict(is_kept: false, failure: exchanged.failure, detail: exchanged.detail),
-        ])
+        Answer(
+          verdicts: @[
+            Verdict(is_kept: false, failure: exchanged.failure, detail: exchanged.detail),
+          ]
+        )
     kept = answer.verdicts.gismu
   if exchanged.is_replied and exchanged.note.len > 0: notes.add exchanged.note
   for note in notes: stderr.writeLine note

@@ -14,14 +14,16 @@
 
 import std/[math, options, random, sequtils, unittest]
 
-import ../../src/dance_ontology/draw/[body, geometry, route]
+import ../../src/dance_ontology/draw/[body, geometry, route, terms]
+from ../../design/checks import BREAK
 
 
 const
   SAMPLES_WIND = 1000  ## Count winds round trip law of radians draws, seeded.
   SAMPLES_LENGTH = 1000  ## Count pairs of lengths law of metres reckons with, seeded.
+  SAMPLES_TURNING = 200  ## Count turnings law of `continuous` draws, seeded.
   STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
-  POINT_COUNT = 33  ## Count points in it, which is `ROUTE_COUNT`.
+  POINT_COUNT = 33  ## Count points in it, which is `COUNT_ROUTE`.
 
 let
   LINE_SAMPLED = (0..<POINT_COUNT).mapIt((x: float(it) * STEP, y: 0.0))
@@ -76,7 +78,7 @@ suite "Internal: Reach breaks":
 
 
   test "a break falls where the lines cross":
-    # Crossing within `SEEN_RUN + LINK_WIDTH / 2` (5.1) of either hand gets no
+    # Crossing within `RUN_SEEN + WIDTH_LINK / 2` (5.1) of either hand gets no
     # break (`gapFor`); every other one is covered.  `BREAK / 2` skips that and more.
     let span = float(POINT_COUNT - 1) * STEP
     for i in 0..<POINT_COUNT:
@@ -86,7 +88,7 @@ suite "Internal: Reach breaks":
       let
         runs = cutGapsAt(LINE_SAMPLED, crossingAt(float(i) * STEP), @[LINE_SAMPLED[i]])
         gap = gapFor(at, span, hidesAt(LINE_SAMPLED, crossingAt(at), LINE_SAMPLED[i]))
-        drawn = runs.mapIt(polylineLength(it)).foldl(a + b, 0.0)
+        drawn = runs.mapIt(lengthPolyline(it)).foldl(a + b, 0.0)
       check runs.len == 2
       # Reach loses exactly its gap, no more and no less.  Bare test that
       # crossing sits in no run passed while gap was cut to whole samples
@@ -138,7 +140,7 @@ suite "Internal: Crossings found":
   test "crossings close together are still separate crossings":
     # Crossing is where two reaches swap which side of one another they lie,
     # so how many there are is how many times that happens -- and every one
-    # of them earns break, whatever its spacing.  Reach held as `ROUTE_COUNT`
+    # of them earns break, whatever its spacing.  Reach held as `COUNT_ROUTE`
     # points doubles back inside handful of them, which puts two crossings
     # within stroke of each other; picture merging them states one
     # over-under where there are two, which is opposite of what rule 14 asks.
@@ -171,7 +173,7 @@ suite "Internal: Crossings found":
 const
   SQUARE: seq[Point] = @[(0.0, 0.0), (3.0, 0.0), (3.0, 4.0)]
     ## Hold three corners: three-four-five triangle's two short sides.
-  WALKED = polylineLength(SQUARE)
+  WALKED = lengthPolyline(SQUARE)
     ## Take length in compiler's virtual machine, which is what this suite is for.
     ##   Scene table is built as `const` (`draw/scene.nim`), so length runs there,
     ##     on path ordinary call at run time never touches.  Nim 2.2.8 to 2.2.12
@@ -185,13 +187,13 @@ suite "Internal: Drawn run":
 
 
   test "length of run is same taken at run time":
-    check polylineLength(SQUARE) =~ WALKED
+    check lengthPolyline(SQUARE) =~ WALKED
 
 
   test "run of one point, or none, is no length at all":
-    check polylineLength(@[]) == 0.0
-    check polylineLength(@[(1.0, 2.0)]) == 0.0
-    const nothing = polylineLength(@[])
+    check lengthPolyline(@[]) == 0.0
+    check lengthPolyline(@[(1.0, 2.0)]) == 0.0
+    const nothing = lengthPolyline(@[])
     check nothing == 0.0
 
 
@@ -210,7 +212,7 @@ suite "Internal: Angles of the drawing":
     #   as angle reads 360 times too short.  `degrees` and `turns` cross between them.
     #   Calls that compile stand beside each refusal, so refusal is of type, and not of call.
     check not compiles(polar(0.0, 0.0, 1.0, 0.25'turns)) and compiles(polar(0.0, 0.0, 1.0, 90'deg))
-    check not compiles(overArm(0.5)) and compiles(overArm(0.5'turns))
+    check not compiles(armOver(0.5)) and compiles(armOver(0.5'turns))
     check not compiles(1'turns == 1'turns) and not compiles(1'turns + 1.0)
     check degrees(0.25'turns) =~ 90'deg and turns(90'deg) =~ 0.25'turns
 
@@ -220,6 +222,22 @@ suite "Internal: Angles of the drawing":
     let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
     check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
     check compiles(wound(a, b, b, 30'deg, 180'deg))
+
+
+  test "a turning without jump keeps each angle, steps short way round, and takes no angle at all":
+    # Article IV.8: `continuous` read first angle of its input, so turning of none failed with
+    #   index error (issue 1068, list of `src/`, row 41).  Each angle it gives is angle it took,
+    #   modulo round, and stands no more than half round from one before.
+    var random = initRand(37)
+    check continuous(@[]).len == 0
+    for _ in 1..SAMPLES_TURNING:
+      let
+        angles = (0..<random.rand(1..8)).mapIt(Degrees(random.rand(-720.0..720.0)))
+        turning = continuous(angles)
+      check turning.len == angles.len
+      for i, angle in turning:
+        check wrap180(angle - angles[i]) =~ 0'deg
+        if i > 0: check abs(angle - turning[i-1]) <= 180'deg
 
 
 
@@ -315,12 +333,12 @@ suite "Internal: Lengths of the drawing":
     #   with what drawing measures, and reach of nought length takes distance to its one point.
     #   Each length stands half or twice tolerance off bound, since rounding decides length on it.
     let
-      edge = TOLERANCE_ABS * BODY_RADIUS
+      edge = TOLERANCE_ABS * RADIUS_BODY
       (inside, outside) = (0.5 * edge, 2 * edge)
       (p, q) = ((x: 3.0, y: 4.0), (x: 0.0, y: 0.0))
-    check isNought(inside, BODY_RADIUS) and isNought(-inside, BODY_RADIUS)
-    check not isNought(outside, BODY_RADIUS)
-    check isNoughtSquare(inside^2, BODY_RADIUS^2) and not isNoughtSquare(outside^2, BODY_RADIUS^2)
+    check isNought(inside, RADIUS_BODY) and isNought(-inside, RADIUS_BODY)
+    check not isNought(outside, RADIUS_BODY)
+    check isNoughtSquare(inside^2, RADIUS_BODY^2) and not isNoughtSquare(outside^2, RADIUS_BODY^2)
     check nearestOn(@[p, p], q) =~ 5.0
 
 
@@ -330,9 +348,21 @@ suite "Internal: Crest of a reach":
     # Hold rule 24's reading through `crestReach`: offset that rounding could give, or chord of no
     #   length, is no crest.  Each offset stands half or twice tolerance of one body off bound.
     let
-      edge = TOLERANCE_ABS * BODY_RADIUS
+      edge = TOLERANCE_ABS * RADIUS_BODY
       crest = crestReach(@[(x: 0.0, y: 0.0), (x: 10.0, y: 30.0), (x: 40.0, y: 0.0)])
     check crest.isSome and crest.get.at =~ 0.25 and crest.get.offset =~ 30.0
     check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 0.5 * edge), (x: 40.0, y: 0.0)]).isNone
     check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 2 * edge), (x: 40.0, y: 0.0)]).isSome
     check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 30.0), (x: 0.0, y: 0.0)]).isNone
+
+
+
+suite "Internal: Hand-over to swan":
+  test "the snake gains about a quarter of its swing over the last hundredth of a turn":
+    # Hold cost that doc of `EASE_SWAN_OPEN` gives, at either facing of swan.
+    for is_face_to_back in [false, true]:
+      let
+        snake = other(straightArm(1.5'turns, is_face_to_back))
+        gain = shareWind(1.5'turns, snake, is_face_to_back) -
+            shareWind(1.49'turns, snake, is_face_to_back)
+      check abs(gain - 0.262) < 0.0005  # `draw/route.nim`, `EASE_SWAN_OPEN`

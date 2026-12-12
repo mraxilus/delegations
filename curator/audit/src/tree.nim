@@ -219,8 +219,8 @@ proc isShallow*(root: string): bool =
 
 
 proc isReached*(root, commit: string): bool =
-  ## Decide whether HEAD holds commit in history git has; false where git lacks commit, or where
-  ##   cut of shallow clone parts it from HEAD.
+  ## Decide whether HEAD holds commit in history git has.
+  ##   False where git lacks commit, or where cut of shallow clone parts it from HEAD.
   runGit(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).code == 0
 
 

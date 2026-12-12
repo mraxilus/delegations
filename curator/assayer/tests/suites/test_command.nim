@@ -1,5 +1,5 @@
-## Replicate command line of `command.nim`: options, color, compiler of each file, and report of
-##   real runs through compiler that built suite.
+## Replicate command line of `command.nim`: options, color, compiler of each file, and report.
+##   Report is of real runs through compiler that built suite.
 
 {.experimental: "strictFuncs".}
 

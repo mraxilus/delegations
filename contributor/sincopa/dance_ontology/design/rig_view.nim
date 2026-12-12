@@ -303,7 +303,7 @@ proc readout() =
 proc apartAt(recording: JsObject, at: int): float =
   ## Measure metres between two dancers' axes at moment `at` of entry, as recording has each stand.
   ##   Read off each moment, not off `apart`: planned sweep moves couple as plan has them
-  ##     (`walk.swept`), and its `apart` is where its path starts.
+  ##     (`walk.wayPlanned`), and its `apart` is where its path starts.
   let look = recording.faces[at]
   hypot(look[4].toFloat - look[0].toFloat, look[5].toFloat - look[1].toFloat)
 

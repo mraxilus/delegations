@@ -1,74 +1,98 @@
-## Render finding of any tool in one of two forms (STYLE.md §3): terminal form for reader at
-##   terminal, and line form for pipe or log.
-##   Finding holds only parts its check knows (ruling D3 of #1002, option `a`): location runs
-##     path, line and column, each only behind part before it. Terminal form shows source line
-##     only where finding holds line and its text, and marker only where it holds column too.
-##   Terminal form, block by block where held: location and rule; summary; source line under
-##     gutter of its number, then marker under its span; `actual` and `expect` in two columns;
-##     `help:` line. Blank line stands between two blocks, and between two findings.
-##   Line form: `path:line:column: rule: actual="…" expect="…" message="…" identity="…" help="…"`,
-##     each value quoted and escaped, so finding takes one line and each value parses back by its
-##     key. Help stands last, so hook and log keep remedy each finding gives (ruling 7197275206 of
-##     #1002).
-##   Each finding takes one group, by who acts on it (#1127): `auto`, which run of tool fixes;
-##     `manual`, which person fixes, as its rule has no fix or its fix is refused there; `note`,
-##     which asks no fix: fence, debug output, or check that could not run. Note prints in both
-##     forms, with `note` after its rule, where D2 of #1002 gave `warning`; mark names group, so
-##     reader of either form sees no fix is asked.
-##   Location is bold in default color of terminal, as summary is; label `help` keeps cyan, so
-##     no two parts of block share color.
-##   Run in terminal form (`renderRows`, `renderTally`): findings of `auto` join into one row
-##     for each file and rule, path once for each file, list of lines wrapping under its column
-##     and never cut, so reader reads each line of each row; count reads `fixed` after run that
-##     writes fixes. Table by rule and group, then one sentence, close run, so reader sees size
-##     of what is left; sentence leaves out each group that holds none, and counts each file
-##     fixers do not settle, which is no finding, since fault is tool's, but fails run.
+## Render finding of any tool in one of two forms (STYLE.md §3).
+##   Terminal form is for reader at terminal, and line form for pipe or log.
+##   Finding holds only parts its check knows (ruling D3 of #1002, option `a`).
+##     Location runs path, line and column, each only behind part before it.
+##   Terminal form shows source line only where finding holds line and its text.
+##     It shows marker only where finding holds column too.
+##   Terminal form, block by block where held:
+##     Location and rule.
+##     Summary.
+##     Source line under gutter of its number, then marker under its span.
+##     `actual` and `expect` in two columns.
+##     `help:` line.
+##   Blank line stands between two blocks, and between two findings.
+##   Line form: `path:line:column: rule: actual="…" expect="…" message="…" identity="…" help="…"`.
+##     Each value is quoted and escaped.
+##       So finding takes one line and each value parses back by its key.
+##     Help stands last, so hook and log keep remedy each finding gives (ruling 7197275206 of
+##         #1002).
+##   Each finding takes one group, by who acts on it (#1127):
+##     `auto`, which run of tool fixes.
+##     `manual`, which person fixes, as its rule has no fix or its fix is refused there.
+##     `note`, which asks no fix: fence, debug output, or check that could not run.
+##   Note prints in both forms, with `note` after its rule, where D2 of #1002 gave `warning`.
+##     Mark names group, so reader of either form sees no fix is asked.
+##   Location is bold in default color of terminal, as summary is, and label `help` keeps cyan.
+##     So no two parts of block share color.
+##   Run in terminal form (`renderRows`, `renderTally`):
+##     Findings of `auto` join into one row for each file and rule.
+##     Path prints once for each file.
+##     List of lines wraps under its column and is never cut.
+##       So reader reads each line of each row.
+##     Count reads `fixed` after run that writes fixes.
+##     Table by rule and group, then one sentence, close run.
+##       So reader sees size of what is left.
+##     Sentence leaves out each group that holds none.
+##     Sentence counts each file fixers do not settle.
+##       Unsettled file is no finding, since fault is tool's, but fails run.
 ##   Run in line form closes on that sentence alone, with no table (`renderSentence`, ruling D2
-##     of #1139), so tool reading last line reads each group, and each file left unsettled.
+##       of #1139).
+##     So tool reading last line reads each group, and each file left unsettled.
 ##   Rewrite is no finding of line form, so its caller keeps its one line there.
-##   Renderer stays pure: caller reads terminal, flag and `NO_COLOR`, and passes what they say
-##     (`formOutput`, `isColored`), as color shows in terminal form on terminal alone.
-##   Column and span count runes, as width of line counts them (`form.nim` of knoller);
-##     control character of source line prints as its picture, one rune wide, so marker stays
-##     under its rune.
-##   Source line past `WIDTH_SOURCE` runes shows window around span, each cut edge marked `…`,
-##     since finding of width names line of hundreds of runes, and terminal wraps it.
-##   Terminal form quotes value that is empty, or whose edge or control character would hide in
-##     column, as line form quotes it, so each value stays visible (Article IV.4).
-##   Five needs of ricysoho take optional part, in same style, so finding holding none prints as
-##     before (ruling of 2026-11-30 on #1016); each earlier case of suite holds its text. Catalog
-##     of messages, one more need of that ruling, waits.
-##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim, with
-##       primary drawn over it, and its label dim on line of its own, at its column, in order
-##       given; line form shows no marker, so no other span either.
-##     Primary span takes label too (`label`), first of labels and in color of its marker, so
-##       each span holds label, as ruling gives; empty one prints none, as ruling draws primary.
-##     Incomplete, finding not finished yet, takes its name after rule in both forms, as note
-##       does, and soft block, yellow where wrong finding takes red; it asks no fix yet, so table
-##       and sentence count it under `note`.
-##     Expect may sum up items (`expected_items`), as rule sums up word classes: terminal form
-##       prints their count after it, dim, with noun in its number (`Noun`), as `bridi-tail (43
-##       word classes)`, and lists them under its value where verbose; line form keeps summary.
-##     Source that is no file takes its name (`source_name`), which location prints in angle
-##       brackets, as `<live text>`, line and column after it, as after path; sentence counts it
-##       as no file.
-##     Identity tells findings apart (`identity`), as hash caller gives: line form prints it after
-##       message, terminal form shows none, and short text leaves it out.
+##   Renderer stays pure.
+##     Caller reads terminal, flag and `NO_COLOR`, and passes what they say (`formOutput`,
+##         `isColored`).
+##     Caller does so, as color shows in terminal form on terminal alone.
+##   Column and span count runes, as width of line counts them (`form.nim` of knoller).
+##   Control character of source line prints as its picture, one rune wide.
+##     So marker stays under its rune.
+##   Source line past `WIDTH_SOURCE` runes shows window around span, each cut edge marked `…`.
+##     It does so since finding of width names line of hundreds of runes, and terminal wraps it.
+##   Terminal form quotes these values, as line form does, so each stays visible (Article IV.4):
+##     Value that is empty.
+##     Value whose edge or control character would hide in column.
+##   Five needs of ricysoho take optional part, in same style (ruling of 2026-11-30 on #1016).
+##     So finding holding none prints as before.
+##     Each earlier case of suite holds its text.
+##     Catalog of messages, one more need of that ruling, waits.
+##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim.
+##       Primary is drawn over that marker.
+##       Label of other span prints dim on line of its own, at its column, in order given.
+##       Line form shows no marker, so no other span either.
+##     Primary span takes label too (`label`), first of labels and in color of its marker.
+##       So each span holds label, as ruling gives.
+##       Empty label prints none, as ruling draws primary.
+##     Incomplete, finding not finished yet, takes its name after rule in both forms, as note does.
+##       Incomplete finding takes soft block too, yellow where wrong finding takes red.
+##       Incomplete finding asks no fix yet, so table and sentence count it under `note`.
+##     Expect may sum up items (`expected_items`), as rule sums up word classes.
+##       Terminal form prints count of items after expect, dim, with noun in its number (`Noun`),
+##           as `bridi-tail (43 word classes)`.
+##       Terminal form lists items under value of expect where verbose.
+##       Line form keeps summary.
+##     Source that is no file takes its name (`source_name`).
+##       Location prints that name in angle brackets, as `<live text>`, line and column after it,
+##           as after path.
+##       Sentence counts such source as no file.
+##     Identity tells findings apart (`identity`), as hash caller gives.
+##       Line form prints it after message, terminal form shows none, and short text leaves it out.
 ##
-##   Cost: marker counts each rune as one column, so wide glyph, as of East Asian text or emoji,
-##     shifts marker right of its span.
+##   Cost: wide glyph, as of East Asian text or emoji, shifts marker right of its span.
+##     It does so since marker counts each rune as one column.
 ##   Cost: other span lies on line of finding alone, so sentence opened on earlier line marks no
-##     opening; window keeps primary, so other span cuts at its edge, or shows none past it.
-##   Cost: noun of items holds two numbers, as English counts them; language of more numbers
-##     waits on catalog of messages. Line form drops items, so pipe reads summary alone.
-##   Cost: renderer adds angle brackets, so name given in them prints in two pairs; path wins
-##     where finding names both, so name of source then shows nowhere.
+##       opening.
+##   Cost: window keeps primary, so other span cuts at its edge, or shows none past it.
+##   Cost: noun of items holds two numbers, as English counts them.
+##     Language of more numbers waits on catalog of messages.
+##     Line form drops items, so pipe reads summary alone.
+##   Cost: renderer adds angle brackets, so name given in them prints in two pairs.
+##   Cost: path wins where finding names both, so name of source then shows nowhere.
 ##   Cost: path and rule print bare in line form, so path holding `: ` reads ambiguously there.
 ##   Cost: summary is bold too, so location and summary differ by place alone.
-##   Cost: each tool hashes its own parts, so two tools can form identity in two ways; only
-##     ricysoho holds part and offset now, so helper of crier would serve one tool.
-##   Cost: table names group `auto` after run that fixes too, where row and sentence read
-##     `fixed`, since its column names group.
+##   Cost: each tool hashes its own parts, so two tools can form identity in two ways.
+##     Only ricysoho holds part and offset now, so helper of crier would serve one tool.
+##   Cost: table names group `auto` after run that fixes too, where row and sentence read `fixed`.
+##     Table does so since its column names group.
 
 {.experimental: "strictFuncs".}
 
@@ -87,14 +111,15 @@ type  #  TODO: Document.
     Auto = "auto"  ## Mark finding run of tool fixes.
     Note = "note"  ## Mark finding asking no fix: fence, debug output, or check that could not run.
     Incomplete = "incomplete"
-      ## Mark finding not finished yet, in place of wrong: more text can complete it, so it asks
-      ##   no fix yet, and table counts it under `note`.
+      ## Mark finding not finished yet, in place of wrong.
+      ##   More text can complete it, so it asks no fix yet, and table counts it under `note`.
 
   Notice* = object  ## Define finding as renderer reads it, with each part its check holds.
     path*: string  ## Locate file by path, `/` separated; empty where finding names no file.
     source_name*: string
-      ## Name source that is no file, as `live text`, which location prints in angle brackets
-      ##   where finding names no path; empty where it names none.
+      ## Name source that is no file, as `live text`.
+      ##   Location prints that name in angle brackets where finding names no path.
+      ##   Empty where finding names none.
     line*: int  ## Locate finding by one-based line; `0` where finding names none.
     column*: int  ## Locate finding by one-based column, in runes; `0` where finding names none.
     span*: int  ## Count runes marker underlines from column; one where `0`.
@@ -110,8 +135,9 @@ type  #  TODO: Document.
     source*: Option[string]  ## Quote text of line finding names; none where caller read none.
     group*: GroupNotice  ## Name who acts on finding; `note` and `incomplete` follow rule, as mark.
     identity*: string
-      ## Tell findings apart, as hash caller gives, so log drops duplicate and page keeps card
-      ##   in place; empty where caller gives none.
+      ## Tell findings apart, as hash caller gives.
+      ##   So log drops duplicate and page keeps card in place.
+      ##   Empty where caller gives none.
 
   Span* = object  ## Define span of line of finding beside primary one, as where sentence opened.
     column*: int  ## Locate span by one-based column, in runes; `0` where it names none.
@@ -148,8 +174,9 @@ const  #  TODO: Document.
   WIDTH_ITEMS = 80  ## Bound runes of each line listing items, indent included, as terminal of 80.
   INDENT_ITEMS = ' '.repeat("  expect  ".len)  ## Pad each line listing items under its value.
   WIDTH_LINES = 22
-    ## Bound runes list of lines of row takes at most before it wraps, as mock of PGA library ruled
-    ##   on #1127 wraps it; row of path of 20 runes and longest rule stays under 80 runes.
+    ## Bound runes list of lines of row takes at most before it wraps.
+    ##   List wraps as mock of PGA library ruled on #1127 wraps it.
+    ##   Row of path of 20 runes and longest rule stays under 80 runes.
   INDENT_LINES = "  "  ## Pad each line list of row wraps onto, under its `:`.
   MARK_EMPTY = "·"  ## Mark cell of table that holds no finding.
   RULE_TABLE = "─"  ## Draw rule under rows of table, above its total.
@@ -176,8 +203,10 @@ func isControl(c: char): bool =
 
 
 func quoted*(value: string): string =
-  ## Quote value as line form quotes it: `"` around it, with `\`, `"` and each control character
-  ##   escaped, so value spans one line and parses back; text beyond ASCII stays as written.
+  ## Quote value as line form quotes it.
+  ##   `"` goes around value, with `\`, `"` and each control character escaped.
+  ##     So value spans one line and parses back.
+  ##   Text beyond ASCII stays as written.
   result = "\""
   for c in value:
     case c
@@ -192,16 +221,17 @@ func quoted*(value: string): string =
 
 
 func shown(value: string): string =
-  ## Print value as terminal form shows it: bare, or quoted where empty, or where blank edge or
-  ##   control character would hide it in its column.
+  ## Print value as terminal form shows it: bare, or quoted where empty.
+  ##   Value is quoted too where blank edge or control character would hide it in its column.
   let is_hidden = value.len == 0 or value[0] in Whitespace or value[^1] in Whitespace or
     value.anyIt(it.isControl)
   if is_hidden: value.quoted else: value
 
 
 func pictured(text: string): string =
-  ## Print each control character of text as its control picture, one rune wide, i.e. tab as
-  ##   `␉` and CR as `␍`; other text as written.
+  ## Print each control character of text as its control picture, one rune wide.
+  ##   I.e. tab as `␉` and CR as `␍`.
+  ##   Other text prints as written.
   for c in text:
     if c == '\x7F': result.add PICTURE_DELETE
     elif c.isControl: result.add Rune(0x2400 + c.ord).toUTF8
@@ -219,16 +249,19 @@ func pictured(runes: openArray[Rune]): string =
 #[ Forms ]#
 
 func origin(notice: Notice): string =
-  ## Read where finding stands: its path, else name of its source in angle brackets, as
-  ##   `<live text>`, since file locates more exactly; empty where it names neither.
+  ## Read where finding stands: its path, else name of its source in angle brackets.
+  ##   Name in angle brackets reads as `<live text>`.
+  ##   Path comes first, since file locates more exactly.
+  ##   Empty where finding names neither.
   if notice.path.len > 0: notice.path
   elif notice.source_name.len > 0: "<" & notice.source_name & ">"
   else: ""
 
 
 func location(notice: Notice): string =
-  ## Join parts of location finding holds: path or name of source (`origin`), then line, then
-  ##   column, each only behind part before it.
+  ## Join parts of location finding holds.
+  ##   Parts are path or name of source (`origin`), then line, then column.
+  ##   Each part stands only behind part before it.
   result = notice.origin
   if result.len == 0 or notice.line == 0: return
   result.add ":" & $notice.line
@@ -236,17 +269,20 @@ func location(notice: Notice): string =
 
 
 func window(count, start: int): Slice[int] =
-  ## Pick runes of source line terminal form shows: whole line where it fits `WIDTH_SOURCE`, else
-  ##   that many, `WIDTH_BEFORE` of them before span where line runs on past window, and up to
-  ##   end of line where it does not.
+  ## Pick runes of source line terminal form shows.
+  ##   Whole line where it fits `WIDTH_SOURCE`.
+  ##   Else that many runes:
+  ##     `WIDTH_BEFORE` of them before span where line runs on past window.
+  ##     Up to end of line where it does not.
   if count <= WIDTH_SOURCE: return 0 ..< count
   let first = min(max(start - WIDTH_BEFORE, 0), count - WIDTH_SOURCE)
   first ..< first + WIDTH_SOURCE
 
 
 func marked(start, span, count: int; shown: Slice[int]): Slice[int] =
-  ## Pick runes of source line marker of span stands under: span cut to window, or one rune past
-  ##   end of line where span opens there; empty where span lies outside window.
+  ## Pick runes of source line marker of span stands under.
+  ##   Span cut to window, or one rune past end of line where span opens there.
+  ##   Empty where span lies outside window.
   let
     first = max(start, shown.a)
     stop = min(start + max(span, 1), shown.b + 1)
@@ -256,15 +292,16 @@ func marked(start, span, count: int; shown: Slice[int]): Slice[int] =
 
 
 func colors(notice: Notice): tuple[value, marker: string] =
-  ## Pick colors of span, marker and `actual`: red where finding is wrong, and soft yellow where it
-  ##   is incomplete, so nothing in its block reads wrong.
+  ## Pick colors of span, marker and `actual`.
+  ##   Red where finding is wrong.
+  ##   Soft yellow where finding is incomplete, so nothing in its block reads wrong.
   if notice.group == GroupNotice.Incomplete: (COLOR_SOFT, COLOR_SOFT)
   else: (COLOR_ACTUAL, COLOR_MARKER)
 
 
 func markers(glyphs: openArray[string], color_primary: string, is_colored: bool): string =
-  ## Render glyph under each rune as line of markers, each run of one glyph colored once: primary
-  ##   in its color, other span dim, blank plain.
+  ## Render glyph under each rune as line of markers, each run of one glyph colored once.
+  ##   Primary in its color, other span dim, blank plain.
   var first = 0
   while first < glyphs.len:
     var stop = first
@@ -279,9 +316,11 @@ func markers(glyphs: openArray[string], color_primary: string, is_colored: bool)
 
 
 func blockSource(notice: Notice, is_colored: bool): seq[string] =
-  ## Render source line of finding under gutter of its number, its span red, or soft where
-  ##   incomplete, and marker under span where finding holds column, with each other span it marks
-  ##   and label of each span; none where it holds no line or no text of line.
+  ## Render source line of finding under gutter of its number.
+  ##   Span of finding shows red, or soft where finding is incomplete.
+  ##   Marker stands under span where finding holds column.
+  ##     Marker comes with each other span finding marks, and label of each span.
+  ##   None where finding holds no line or no text of line.
   if notice.line == 0 or notice.source.isNone: return
   let
     number = $notice.line
@@ -337,8 +376,10 @@ func ruled(notice: Notice, is_colored: bool): string =
 
 
 func listed(items: openArray[string]): seq[string] =
-  ## Join items as `a, b, c`, each shown as value is, in lines of at most `WIDTH_ITEMS` runes under
-  ##   `INDENT_ITEMS`, wrapping after comma, so no item is cut; item longer than line stands alone.
+  ## Join items as `a, b, c`, each shown as value is.
+  ##   Items go in lines of at most `WIDTH_ITEMS` runes under `INDENT_ITEMS`.
+  ##   Line wraps after comma, so no item is cut.
+  ##   Item longer than line stands alone.
   var line = ""
   for k, item in items:
     let word = item.shown & (if k < items.high: "," else: "")
@@ -352,8 +393,8 @@ func listed(items: openArray[string]): seq[string] =
 
 func blockValues(notice: Notice, is_colored, is_verbose: bool): seq[string] =
   ## Render `actual` and `expect` finding holds, in two columns; none where it holds neither.
-  ##   Expect that sums up items shows their count dim, with noun in its number, and lists them
-  ##   under its value where verbose.
+  ##   Expect that sums up items shows their count dim, with noun in its number.
+  ##   Such expect lists items under its value where verbose.
   if notice.actual.isSome:
     result.add "  " & "actual".painted(notice.colors.marker, is_colored) & "  " &
       notice.actual.get.shown.painted(notice.colors.value, is_colored)
@@ -371,8 +412,8 @@ func blockValues(notice: Notice, is_colored, is_verbose: bool): seq[string] =
 
 
 func renderTerminal(notice: Notice, is_colored, is_verbose: bool): string =
-  ## Render finding in terminal form: each block it holds, blank line between two; items of
-  ##   `expect` listed where verbose.
+  ## Render finding in terminal form: each block it holds, blank line between two.
+  ##   Items of `expect` are listed where verbose.
   var blocks: seq[seq[string]]
   let head = [notice.location.painted(COLOR_LOCATION, is_colored), notice.ruled(is_colored)]
   blocks.add @[head.filterIt(it.len > 0).join("  ")]
@@ -423,9 +464,10 @@ func aligned(text: string, width: int): string =
 
 
 func rows(notices: openArray[Notice]): seq[Row] =
-  ## Join each finding of group `auto` into row of its file and rule: files in order of path,
-  ##   rows of one file in order of first line, then id of rule. Source that is no file takes
-  ##   row by its name (`origin`).
+  ## Join each finding of group `auto` into row of its file and rule.
+  ##   Files go in order of path.
+  ##   Rows of one file go in order of first line, then id of rule.
+  ##   Source that is no file takes row by its name (`origin`).
   var at: Table[(string, string), int]
   for notice in notices:
     if notice.group != GroupNotice.Auto: continue
@@ -442,8 +484,9 @@ func rows(notices: openArray[Notice]): seq[Row] =
 
 
 func wrapped(lines: openArray[int]): seq[string] =
-  ## Join lines of row as `:a, b, c`, each piece at most `WIDTH_LINES` runes, wrapping after comma
-  ##   onto piece under `INDENT_LINES`, so list is never cut; whole file shows empty piece.
+  ## Join lines of row as `:a, b, c`, each piece at most `WIDTH_LINES` runes.
+  ##   List wraps after comma onto piece under `INDENT_LINES`, so list is never cut.
+  ##   Whole file shows empty piece.
   if lines.len == 0: return @[""]
   var piece = ":"
   for k, line in lines:
@@ -464,9 +507,12 @@ func wordAuto(is_fixed: bool): string =
 
 
 func renderRows*(notices: openArray[Notice], is_fixed = false, is_colored = false): seq[string] =
-  ## Render findings of group `auto` as one row for each file and rule, columns aligned: path,
-  ##   once for each file, and list of lines, both bold; rule, dim; then count and `auto`, or
-  ##   `fixed` after run that writes fixes (`is_fixed`). List of lines wraps under its column.
+  ## Render findings of group `auto` as one row for each file and rule, columns aligned.
+  ##   Columns are these, in order:
+  ##     Path, once for each file, and list of lines, both bold.
+  ##     Rule, dim.
+  ##     Count and `auto`, or `fixed` after run that writes fixes (`is_fixed`).
+  ##   List of lines wraps under its column.
   let found = notices.rows
   if found.len == 0: return
   var
@@ -494,16 +540,18 @@ func renderRows*(notices: openArray[Notice], is_fixed = false, is_colored = fals
 
 
 func column(group: GroupNotice): GroupNotice =
-  ## Read group whose column of table and sentence counts finding of group: `note` for
-  ##   incomplete, which asks no fix yet, and group itself for each other.
+  ## Read group whose column of table and sentence counts finding of group.
+  ##   `note` for incomplete, which asks no fix yet, and group itself for each other.
   if group == GroupNotice.Incomplete: GroupNotice.Note else: group
 
 
 func renderTable(notices: openArray[Notice], is_colored: bool): seq[string] =
-  ## Render count of findings of each rule in each group (`GROUPS_TABLE`), head and rule names
-  ##   dim, empty cell dim `·`, then rule and total row, bold where it counts any.
-  ##   Rules holding findings of group `auto` come first, most first, then `manual`, then
-  ##   `note`; ties take order of id. Incomplete counts under `note` (`column`).
+  ## Render count of findings of each rule in each group (`GROUPS_TABLE`).
+  ##   Head and rule names show dim, and empty cell shows dim `·`.
+  ##   Then rule and total row follow, bold where total row counts any.
+  ##   Rules holding findings of group `auto` come first, most first, then `manual`, then `note`.
+  ##     Ties take order of id.
+  ##   Incomplete counts under `note` (`column`).
   var
     counts: Table[string, array[GroupNotice, int]]
     total: array[GroupNotice, int]
@@ -549,11 +597,13 @@ func counted(count: int, word: string): string =
 func renderSentence*(
   notices: openArray[Notice], is_fixed = false, is_colored = false, unsettled = 0
 ): string =
-  ## Render closing sentence of run in either form: findings in files, then count of each group
-  ##   that holds any, as `38 findings in 6 files: 33 auto, 5 manual.`; files count paths alone,
-  ##   and run of no finding reads `0 findings.`. Count of files fixers do not settle closes it, as
-  ##   `0 findings; 1 file unsettled.`, so no clean count stands beside exit 1. Incomplete counts
-  ##   as note, as table counts it (`column`).
+  ## Render closing sentence of run in either form.
+  ##   Findings in files come first, then count of each group that holds any, as
+  ##       `38 findings in 6 files: 33 auto, 5 manual.`.
+  ##   Files count paths alone, and run of no finding reads `0 findings.`.
+  ##   Count of files fixers do not settle closes sentence, as `0 findings; 1 file unsettled.`.
+  ##     So no clean count stands beside exit 1.
+  ##   Incomplete counts as note, as table counts it (`column`).
   let
     files = notices.mapIt(it.path).filterIt(it.len > 0).deduplicate.len
     head = counted(notices.len, "finding").painted(COLOR_TOTAL, is_colored)
@@ -578,9 +628,9 @@ func renderSentence*(
 func renderTally*(
   notices: openArray[Notice], is_fixed = false, is_colored = false, unsettled = 0
 ): seq[string] =
-  ## Render end of run in terminal form: table by rule and group, blank line, then one sentence
-  ##   (`renderSentence`), which counts `unsettled` files too; sentence alone where run finds
-  ##   nothing.
+  ## Render end of run in terminal form: table by rule and group, blank line, then one sentence.
+  ##   Sentence (`renderSentence`) counts `unsettled` files too.
+  ##   Sentence alone where run finds nothing.
   if notices.len > 0: result.add notices.renderTable(is_colored) & @[""]
   result.add notices.renderSentence(is_fixed, is_colored, unsettled)
 
@@ -589,8 +639,8 @@ func renderTally*(
 #[ Output ]#
 
 func render*(notice: Notice, form: Form, is_colored = false, is_verbose = false): string =
-  ## Render finding in form: terminal form colored where `is_colored`, and line form never; items
-  ##   of `expect` listed in terminal form where `is_verbose`, as `--verbose` of tool asks.
+  ## Render finding in form: terminal form colored where `is_colored`, and line form never.
+  ##   Items of `expect` listed in terminal form where `is_verbose`, as `--verbose` of tool asks.
   case form
   of Form.Terminal: notice.renderTerminal(is_colored, is_verbose)
   of Form.Line: notice.renderLine
@@ -599,22 +649,27 @@ func render*(notice: Notice, form: Form, is_colored = false, is_verbose = false)
 func render*(
   notices: openArray[Notice], form: Form, is_colored = false, is_verbose = false
 ): string =
-  ## Render findings in form, in order given: blank line between two in terminal form, and line
-  ##   break alone in line form.
+  ## Render findings in form, in order given.
+  ##   Blank line goes between two in terminal form, and line break alone in line form.
   let gap = if form == Form.Terminal: "\n\n" else: "\n"
   notices.mapIt(it.render(form, is_colored, is_verbose)).join(gap)
 
 
 func spanned(value: string): string =
-  ## Wrap value in backticks as code span, so empty value shows; value holding code span of its
-  ##   own prints bare, as text around code.
+  ## Wrap value in backticks as code span, so empty value shows.
+  ##   Value holding code span of its own prints bare, as text around code.
   if '`' in value: value else: "`" & value & "`"
 
 
 func brief*(notice: Notice): string =
-  ## Read short text of each part finding holds, as test of each check compares it (ruling D3 of
-  ##   #1002, option `c`): summary, then actual after `; got`, value after `; expect` and text
-  ##   after `; help:`, each where held. Rule and location stand apart, so text reads as message.
+  ## Read short text of each part finding holds (ruling D3 of #1002, option `c`).
+  ##   Test of each check compares that text.
+  ##   Text holds these, in order, each where held:
+  ##     Summary.
+  ##     Actual after `; got`.
+  ##     Value after `; expect`.
+  ##     Text after `; help:`.
+  ##   Rule and location stand apart, so text reads as message.
   result = notice.summary
   if notice.actual.isSome: result.add "; got " & notice.actual.get.spanned
   if notice.expected.isSome: result.add "; expect " & notice.expected.get.spanned
@@ -622,14 +677,14 @@ func brief*(notice: Notice): string =
 
 
 func formOutput*(is_terminal: bool, forced = none(Form)): Form =
-  ## Pick form of output: one flag forces where given, else terminal form at terminal, and line
-  ##   form in pipe or log.
+  ## Pick form of output: one flag forces where given.
+  ##   Else terminal form at terminal, and line form in pipe or log.
   if forced.isSome: forced.get
   elif is_terminal: Form.Terminal
   else: Form.Line
 
 
 func isColored*(is_terminal: bool, no_color: string): bool =
-  ## Decide whether terminal form shows color: on terminal alone, and only where `NO_COLOR` is
-  ##   unset or empty, as no-color.org reads it.
+  ## Decide whether terminal form shows color: on terminal alone.
+  ##   Color shows only where `NO_COLOR` is unset or empty, as no-color.org reads it.
   is_terminal and no_color.len == 0

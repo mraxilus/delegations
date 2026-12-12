@@ -23,19 +23,21 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[options, strutils]
 import std/dom except Frame  ## Exclude browser's own `Frame`, which is window.
 
 import ../src/dance_ontology
+import ../src/dance_ontology/draw/style
 import ../tools/title
 
 
 
 #[ Session ]#
 
-type
+type  #  Define session: view shown, drawing, filter, and one step of history.
   View {.pure.} = enum  ## Define what page is showing.
     Atlas,  ## Show every frame there is, which is what ontology *is*.
     Dance,  ## Show one frame alone, and what can be done from it.
@@ -55,22 +57,21 @@ type
     to: Frame
 
 
-func startFrame(): Frame =
+func frameStart(): Frame =
   ## Get frame dance begins in: `free`, nothing held.
   ##   Where couple starts, and one frame nothing has to lead up to.
-  ##   Reader who opens Dance view without first picking frame in
-  ##     atlas used to be put down in one-hand hold, in middle of
-  ##     ontology, with no account of how they got there.
+  ##   Reader who opens Dance view without first picking frame in atlas starts there, and
+  ##     not in one-hand hold in middle of ontology, with no account of how they got there.
   ##   From here every way out is collect, which is ladder seen from
   ##     bottom of it.
   fromKey("--.").get
 
 
-# Hold page's mutable state, which every handler reads and changes.
-#   Browser calls handlers with nothing of their own, so state lives here.
+#  Hold page's mutable state, which every handler reads and changes.
+#    Browser calls handlers with nothing of their own, so state lives here.
 var
-  ORIGIN = startFrame()
-  CURRENT = startFrame()
+  ORIGIN = frameStart()
+  CURRENT = frameStart()
   VIEW_SHOWN = View.Atlas
   DRAWING_SHOWN = Drawing.Dynamic
   IS_DRAWING_CHOSEN = false  ## Tell whether reader has picked drawing themselves.
@@ -91,8 +92,8 @@ func tempoDrawing(drawing: Drawing): Tempo =
   ##     waiting, which reads as page having stopped rather than as move
   ##     being made.
   case drawing
-  of Drawing.Dynamic: CLOSE_TEMPO
-  of Drawing.Overview: WIDE_TEMPO
+  of Drawing.Dynamic: TEMPO_CLOSE
+  of Drawing.Overview: TEMPO_WIDE
 
 
 proc holding(): string =
@@ -166,8 +167,8 @@ proc setScrollLeft(box: Node, value: int) {.nodecl, importcpp: "#.scrollLeft = #
 
 proc centreOnHeld() =
   ## Slide close drawing so frame being held is part you can see.
-  ##   Drawing is cut to frame, and widest frame is wider than
-  ##     phone: `free` fans four ways out and wants 728 pixels.
+  ##   Drawing is cut to frame, and widest frame is wider than phone: `free` fans four ways out
+  ##     and wants 728 of drawing's units (`windowFrame`; `tests/suites/test_spokes.nim` holds it).
   ##   Left where browser puts scrolling box, narrow screen shows
   ##     left edge of that fan and not frame whole view is about.
   ##   Nothing is unreachable either way -- every way out is button in
@@ -230,8 +231,8 @@ func inked(said: string): string =
     if run.lead.isNone and run.follow.isNone:
       result.add escaped(run.text)
       continue
-    let ink = if run.lead.isSome: armColour(run.lead.get)
-              else: followColour(run.follow.get)
+    let ink = if run.lead.isSome: colourArm(run.lead.get)
+              else: colourFollow(run.follow.get)
     result.add tag("span", "style=\"color: " & ink & "\"", escaped(run.text))
 
 
@@ -290,7 +291,7 @@ func renderMoves(source: Frame): string =
       "compound",
       target.key,
       "move two",
-      tag("span", "class=\"phrase\"", inked(compoundPhrase(source, target))) &
+      tag("span", "class=\"phrase\"", inked(phraseCompound(source, target))) &
       tag("span", "class=\"target\"", inked(target.describe) & " &middot; " & spelled),
     )
   if shortcuts.len > 0:
@@ -308,14 +309,9 @@ func renderElsewhere(source: Frame): string =
   ##     can be seen but not danced, and route says exactly what is missing.
   ##   Named step by step, in words moves panel uses for same
   ##     move.
-  ##     `collect, then collect` is shape of answer rather than
-  ##       answer: from `free` it was what all three frames two moves away
-  ##       said, so panel gave same seven words for three different
-  ##       places, while four collects sat unlabelled above it -- two of which,
-  ##       for any one of those places, lead away from it rather than towards
-  ##       it.
-  ##     Route always knew which two; it was throwing answer away and
-  ##       printing only its shape.
+  ##     `collect, then collect` is shape of answer rather than answer: from `free` all three
+  ##       frames two moves away would say it, same seven words for three different places.
+  ##     Route knows which two moves, so panel prints them, and not only their shape.
   var
     rows = ""
     count = 0
@@ -331,8 +327,9 @@ func renderElsewhere(source: Frame): string =
     # shortest route drops hand it collected, so hand route drops was held
     # before route began.  `tests/suites/test_transition.nim` holds both of those, so
     # this is written way it is true rather than way it is convenient.
+    let way = route(source, target)
     var standing = source
-    for step in route(source, target):
+    for step in way:
       detail.add tag(
         "span",
         "class=\"step\"",
@@ -343,7 +340,7 @@ func renderElsewhere(source: Frame): string =
       "div",
       "class=\"far\"",
       tag("span", "class=\"phrase\"", inked(target.describe)) &
-      tag("span", "class=\"target\"", $route(source, target).len & " moves") &
+      tag("span", "class=\"target\"", $way.len & " moves") &
       detail,
     )
   tag("section", "class=\"panel muted\"", tag("h3", "", "not from here &middot; " & $count) & rows)
@@ -366,7 +363,7 @@ func renderHistory(danced: seq[Step]): string =
     tag("ol", "class=\"history\" reversed", rows))
 
 
-func renderDrawingSwitch(drawing: Drawing): string =
+func renderSwitchDrawing(drawing: Drawing): string =
   ## Show choice between two drawings.
   var tabs = ""
   for candidate in Drawing:
@@ -375,7 +372,7 @@ func renderDrawingSwitch(drawing: Drawing): string =
   tag("div", "class=\"tabs small\"", tabs)
 
 
-func renderArms(): string =
+func renderArms(): string {.compileTime.} =
   ## Say which ink is which arm, and how hand says whose it is.
   ##   Nothing in ontology says *whose* hand it means, because case
   ##     says it: `Left` is lead's and `left` is follow's, in frame's
@@ -389,7 +386,7 @@ func renderArms(): string =
     # would otherwise push sentence apart at exactly word being read.
     swatches.add tag("span", "class=\"swatch\"",
       "<i class=\"arm-" & (if side == Side.Left: "left" else: "right") & "\"></i>" &
-      tag("span", "", "the lead's " & inked(leadName(side)) & " arm"))
+      tag("span", "", "the lead's " & inked(nameLead(side)) & " arm"))
   # Said in two inks it is about, so sentence that explains
   # convention is itself instance of it, and taken from model rather
   # than spelled again here.
@@ -399,14 +396,17 @@ func renderArms(): string =
     tag(
       "span",
       "",
-      "&ldquo;" & inked(leadName(Side.Left)) & "&rdquo; is the lead's hand, " &
-      "&ldquo;" & inked(followName(Site.LeftHand)) & "&rdquo; the follow's",
+      "&ldquo;" & inked(nameLead(Side.Left)) & "&rdquo; is the lead's hand, " &
+      "&ldquo;" & inked(nameFollow(Site.LeftHand)) & "&rdquo; the follow's",
     ),
   )
   tag("div", "class=\"legend\"", swatches)
 
 
-func renderKey(): string =
+const MARKUP_ARMS = renderArms()  ## Hold legend of arms, which depends on no state of session.
+
+
+func renderKey(): string {.compileTime.} =
   ## Say what picture of frame is picture of.
   ##   Every view is built on it, and nothing else anywhere says that it is
   ##     couple seen from above, which body is whose, or how to read
@@ -426,7 +426,10 @@ func renderKey(): string =
   )
 
 
-func renderSpokesView(current: Frame, motion: Motion, taken: Option[Frame]): string =
+const MARKUP_KEY = renderKey()  ## Hold key to frame picture, which depends on no state of session.
+
+
+func renderViewSpokes(current: Frame, motion: Motion, taken: Option[Frame]): string =
   ## Draw where couple are and every way out, and nothing else.
   tag("div", "class=\"view-spokes\"",
     tag("div", "class=\"scroll\"", renderSpokes(current, motion, taken)) &
@@ -450,7 +453,7 @@ func renderSpokesView(current: Frame, motion: Motion, taken: Option[Frame]): str
     ))
 
 
-func renderMapView(current: Frame, motion: Motion, taken: Option[Frame]): string =
+func renderViewMap(current: Frame, motion: Motion, taken: Option[Frame]): string =
   ## Draw where couple stand in whole ontology.
   tag("div", "class=\"view-map\"",
     tag("div", "class=\"scroll\"", renderMap(some(current), motion, taken)) &
@@ -488,7 +491,7 @@ func renderMapView(current: Frame, motion: Motion, taken: Option[Frame]): string
     ))
 
 
-func renderStageBody(
+func renderBodyStage(
   current: Frame, drawing: Drawing, motion: Motion, taken: Option[Frame]
 ): string =
   ## Show frame couple hold, drawn way dancer has asked for.
@@ -497,15 +500,15 @@ func renderStageBody(
   ##     picture did would name something nobody can see.
   let shown =
     case drawing
-    of Drawing.Dynamic: renderSpokesView(current, motion, taken)
-    of Drawing.Overview: renderMapView(current, motion, taken)
+    of Drawing.Dynamic: renderViewSpokes(current, motion, taken)
+    of Drawing.Overview: renderViewMap(current, motion, taken)
   tag(
     "div",
     "class=\"stage-head\"",
     tag("h3", "", "frame") & tag("h2", "", inked(current.describe)) &
-    renderDrawingSwitch(drawing) & renderArms(),
+    renderSwitchDrawing(drawing) & MARKUP_ARMS,
   ) &
-    renderKey() & tag("div", "class=\"views\"", shown)
+    MARKUP_KEY & tag("div", "class=\"views\"", shown)
 
 
 func renderDance(
@@ -516,7 +519,7 @@ func renderDance(
     tag(
       "section",
       "class=\"panel wide\" id=\"stage\" tabindex=\"-1\"",
-      renderStageBody(current, drawing, motion, taken),
+      renderBodyStage(current, drawing, motion, taken),
     ) &
     renderMoves(current) & renderElsewhere(current) & renderHistory(danced))
 
@@ -526,10 +529,9 @@ func renderDance(
 
 func isAdmitting(narrowing: Filter, target: Frame): bool =
   ## Test whether frame answers everything dancer has asked to see.
-  ##
-  ## Every question left unasked admits everything, and asked ones are read
-  ## together: dancer looking for two-handed frame that uses lead's left
-  ## wants both to be true of same frame.
+  ##   Every question left unasked admits everything.
+  ##   Asked ones are read together: dancer looking for two-handed frame that uses lead's left
+  ##     wants both to be true of same frame.
   if narrowing.holds.isSome and target.countHolds != narrowing.holds.get:
     return false
   if narrowing.lead.isSome and not target.isUsingHand(narrowing.lead.get):
@@ -552,10 +554,10 @@ func renderFilters(narrowing: Filter): string =
       narrowing.holds == some(count))
   var lead = chip("lead", "any", "either", is_chosen = narrowing.lead.isNone)
   for side in Side:
-    lead.add chip("lead", $side, leadName(side), is_chosen = narrowing.lead == some(side))
+    lead.add chip("lead", $side, nameLead(side), is_chosen = narrowing.lead == some(side))
   var follow = chip("follow", "any", "either", is_chosen = narrowing.follow.isNone)
   for site in Site:
-    follow.add chip("follow", $site, followName(site), is_chosen = narrowing.follow == some(site))
+    follow.add chip("follow", $site, nameFollow(site), is_chosen = narrowing.follow == some(site))
   tag(
     "div",
     "class=\"filters\"",
@@ -586,7 +588,7 @@ func renderGallery(narrowing: Filter): string =
         $target.countHolds & (if target.countHolds == 1: " hand" else: " hands")))
   tag("div", "class=\"stage\"", tag("section", "class=\"panel wide\"",
     tag("h3", "", "every frame &middot; " & $shown & " of " & $FRAMES.len) &
-    renderArms() & renderKey() &
+    MARKUP_ARMS & MARKUP_KEY &
     renderFilters(narrowing) &
     tag("p", "class=\"note\"", "Click a frame to begin the dance from it.") &
     (if shown == 0:
@@ -598,34 +600,23 @@ func renderGallery(narrowing: Filter): string =
 
 #[ Matrix View ]#
 
-const
-  HELPER_GLYPHS: array[Helper, string] = [
+const  #  Draw each move and compound move as glyph of matrix.
+  LUT_GLYPH_BY_HELPER: array[Helper, string] = [
     Helper.Collect: "&uarr;",
     Helper.Drop: "&darr;",
   ]  ## Draw move pointing way every other drawing points it.
     ##   Collect adds connection and drop takes one away, and both
     ##     map and close drawing say that by direction: up page for
     ##     collect, since collect builds frame up, and down for drop.
-    ##   Matrix cell that said `c` and `d` made reader learn same fact
-    ##     second way.
-  COMPOUND_GLYPHS: array[Compound, string] = [
+    ##   Letters `c` and `d` in matrix cell would make reader learn same fact second way.
+  LUT_GLYPH_BY_COMPOUND: array[Compound, string] = [
     Compound.Place: "&#8644;",
     Compound.Cut: "&times;",
   ]  ## Draw compound move as what it does: place hands hand across, cut
     ##   crosses one arm over other.
 
 
-func tone(side: Side): string =
-  ## Name custom property holding ink of one of lead's arms.
-  ##   Deep shade, because matrix cell is lead acting -- same reading
-  ##     that inks line on map and acting word of every name.
-  ##     Plain shade is follow's, and matrix cell is never theirs.
-  ##   Key directly above this table draws two arms deep, so plain
-  ##     matrix cell disagreed with legend it was being read under.
-  if side == Side.Left: "var(--left-deep)" else: "var(--right-deep)"
-
-
-func matrixCell(classes, tone, told, body: string): string =
+func cellMatrix(classes, tone, told, body: string): string {.compileTime.} =
   ## Form one matrix cell, inked and named for what it says.
   ##   Ink is carried as property rather than class because thing
   ##     matrix cell varies by is which arm dances it, and that is one value, not
@@ -634,34 +625,34 @@ func matrixCell(classes, tone, told, body: string): string =
     (if told.len > 0: " title=\"" & escaped(told) & "\"" else: ""), body)
 
 
-func renderMark(kind, tone, glyph: string): string =
+func renderMark(kind, tone, glyph: string): string {.compileTime.} =
   ## Draw mark matrix cell carries, in ink of arm that dances it.
   tag("span", "class=\"tile " & kind & "\" style=\"--tone: " & tone & "\"", glyph)
 
 
-func renderMarks(): string =
+func renderMarks(): string {.compileTime.} =
   ## Show what each mark in matrix means, drawn as matrix draws it.
-  ##   Old legend spelled four letters out in sentence, which asked
-  ##     reader to hold code in their head while they read grid.
+  ##   Rejected: legend that spells four letters out in sentence.
+  ##     It asks reader to hold code in their head while they read grid.
   ##   Drawn, legend and matrix cell are same thing seen twice.
   var items = ""
   for helper in Helper:
     items.add tag(
       "span",
       "class=\"swatch\"",
-      renderMark("one", "var(--dim)", HELPER_GLYPHS[helper]) & helper.name,
+      renderMark("one", DIM, LUT_GLYPH_BY_HELPER[helper]) & helper.name,
     )
   for named in Compound:
     items.add tag(
       "span",
       "class=\"swatch\"",
-      renderMark("two", "var(--dim)", COMPOUND_GLYPHS[named]) &
-      ($named).toLowerAscii & ", two moves",
+      renderMark("two", DIM, LUT_GLYPH_BY_COMPOUND[named]) &
+      named.name & ", two moves",
     )
   tag("div", "class=\"legend\"", items)
 
 
-func renderCrosshair(across: int): string =
+func renderCrosshair(across: int): string {.compileTime.} =
   ## Write rules that light column under pointer.
   ##   Row lights itself, because row is one element; column is not, so
   ##     it takes one rule per column and count of them is fact about
@@ -676,14 +667,13 @@ func renderCrosshair(across: int): string =
   result.add "</style>"
 
 
-func renderMatrix(): string =
+func renderMatrix(): string {.compileTime.} =
   ## Show every move there is, as one chart.
   ##   Its own view, because it answers different question from gallery.
   ##     Gallery is what frames *are*, one picture each, and is where
   ##       reader starts; matrix is what joins them, all sixty-four pairs
   ##       at once, and is what you consult once you know what frame is.
-  ##     Under one heading table was wall below pictures that nobody
-  ##       scrolled to.
+  ##     Under gallery's heading, table would be wall below pictures that few scroll to.
   ##   Drawn rather than tabulated, for reason gallery is: frame's
   ##     name is claim about it and its picture is frame, so axes
   ##     carry pictures and reader can check vocabulary instead of
@@ -692,9 +682,8 @@ func renderMatrix(): string =
   ##       its ink, which is vocabulary map already uses, so same
   ##       three facts are said same way wherever page says them.
   ##   Every pair is answered.
-  ##     Pair no move joins used to be blank, which is half of chart
-  ##       saying nothing; it now carries how many moves apart two frames
-  ##       are, which is question blank matrix cell provokes.
+  ##     Pair no move joins carries how many moves apart two frames are, which is question
+  ##       blank matrix cell would provoke; blank, half of chart would say nothing.
   ##   Both axes run down tower, taking their order from drawing that
   ##     owns it, so that reading matrix top to bottom and reading map
   ##     top to bottom are same reading.
@@ -709,7 +698,7 @@ func renderMatrix(): string =
   ##       written, not about two bodies, and Explorer is ontology:
   ##       `tools/audit.nim` prints it, in order, which is how it wants to be
   ##       read.
-  let order = towerOrder()
+  let order = orderTower()
   # Band opens wherever tower steps down row, and gap that marks it
   # has to fall in same place down rows as it does across columns.
   var opens: seq[bool] = @[]
@@ -729,9 +718,8 @@ func renderMatrix(): string =
     let step = if opens[down]: " top" else: ""
     # Same picture down side as across top, so reader following
     # row never has to count columns back to find out what they are reading.
-    # It fits beside name now that name is short, and it is legible at
-    # that size now that lead's hands are squares: whose row is whose is in
-    # marks, where before it was only in captions too small to read.
+    # It fits beside short name, and it is legible at that size since lead's hands are
+    # squares: whose row is whose is in marks, and not only in captions too small to read.
     var row = tag(
       "th",
       "class=\"row" & step & "\" title=\"" & escaped(source.describe) & "\"",
@@ -743,37 +731,37 @@ func renderMatrix(): string =
         helper = classify(source, target)
         named = compound(source, target)
       if source == target:
-        row.add matrixCell(
+        row.add cellMatrix(
           "self" & edge,
-          "var(--rule-strong)",
+          QUIET,
           source.describe,
           tag("span", "class=\"tile here\"", ""),
         )
       elif helper.isSome:
-        let move = Move(helper: helper.get, to: target, side: actingSide(source, target))
-        row.add matrixCell(
+        let move = Move(helper: helper.get, to: target, side: sideActing(source, target))
+        row.add cellMatrix(
           "one" & edge,
-          tone(move.side),
+          colourArm(move.side),
           phrase(source, move),
-          tag("span", "class=\"tile one\"", HELPER_GLYPHS[move.helper]),
+          tag("span", "class=\"tile one\"", LUT_GLYPH_BY_HELPER[move.helper]),
         )
       elif named.isSome:
-        row.add matrixCell(
+        row.add cellMatrix(
           "two" & edge,
-          tone(compoundSide(source, target).get),
-          compoundPhrase(source, target),
-          tag("span", "class=\"tile two\"", COMPOUND_GLYPHS[named.get]),
+          colourArm(sideCompound(source, target).get),
+          phraseCompound(source, target),
+          tag("span", "class=\"tile two\"", LUT_GLYPH_BY_COMPOUND[named.get]),
         )
       else:
         let far = route(source, target).len
-        row.add matrixCell("away" & edge, "var(--faint)",
+        row.add cellMatrix("away" & edge, FAINT,
           (if far > 0: $far & " moves apart" else: ""),
           (if far > 0: $far else: ""))
     body.add tag("tr", "", row)
   tag("div", "class=\"stage\"",
     tag("section", "class=\"panel wide\"",
       tag("h3", "", "derived transition matrix") &
-      renderMarks() & renderArms() & renderKey() &
+      renderMarks() & MARKUP_ARMS & MARKUP_KEY &
       tag("div", "class=\"scroll\"", renderCrosshair(order.len) &
         tag(
           "table",
@@ -791,6 +779,10 @@ func renderMatrix(): string =
         "held and not how much. A faded number is a pair that no single move " &
         "joins, and it says how far apart they are.",
       )))
+
+
+const MARKUP_MATRIX = renderMatrix()
+  ## Hold whole matrix view, built once at compile time, since it depends on no state of session.
 
 
 
@@ -815,7 +807,7 @@ proc paintStage() =
   if stage == nil:
     return
   let held = holding()
-  stage.innerHTML = cstring(renderStageBody(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN))
+  stage.innerHTML = cstring(renderBodyStage(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN))
   standAgain(held)
   centreOnHeld()
 
@@ -827,7 +819,7 @@ proc render() =
       case VIEW_SHOWN
       of View.Dance: renderDance(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN, HISTORY)
       of View.Atlas: renderGallery(FILTER_APPLIED)
-      of View.Matrix: renderMatrix()
+      of View.Matrix: MARKUP_MATRIX
     held = holding()
   document.getElementById("app").innerHTML = cstring(renderControls(VIEW_SHOWN) & body)
   standAgain(held)
@@ -904,17 +896,17 @@ proc dance(key: string) =
     arrive(target.get)
     MOTION_NOW = Motion.Arriving
     FRAME_TAKEN = none(Frame)
-    render(), tempo.leaveTime)
+    render(), int(tempo.timeLeave))
 
   discard setTimeout(proc () =
     if GENERATION != mine:
       return
-    leadOn(), tempo.leadOnTime)
+    leadOn(), int(tempo.timeLeadOn))
 
   discard setTimeout(proc () =
     if GENERATION != mine:
       return
-    MOTION_NOW = Motion.Still, tempo.moveTime)
+    MOTION_NOW = Motion.Still, int(tempo.timeMove))
 
 
 proc danceCompound(key: string) =
@@ -930,7 +922,7 @@ proc danceCompound(key: string) =
   # Way vocabulary means, not any shortest way: cut can be led with
   # either arm and only one of those is one phrase on this very button
   # describes.  Dancing other would be doing one thing while saying another.
-  let steps = compoundWay(CURRENT, target.get)
+  let steps = wayCompound(CURRENT, target.get)
   if steps.len != 2:
     return
   FRAME_QUEUED = some(target.get)

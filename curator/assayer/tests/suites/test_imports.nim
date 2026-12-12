@@ -1,12 +1,16 @@
-## Hold every import of assayer to standard library, module of project, or package that
-##   `assayer.nimble` requires, which Atlas restores from `atlas.lock` (PROVENANCE.md, Package).
-##   Import leaving project by path reaches sibling project, which install of package lacks, so
-##   assayer would build from checkout of this repository alone.
+## Hold every import of assayer to standard library, module of project, or package it requires.
+##   Such package is one that `assayer.nimble` requires (PROVENANCE.md, Package).
+##     Atlas restores each such package from `atlas.lock`.
+##   Import leaving project by path reaches sibling project, which install of package lacks.
+##     So assayer would build from checkout of this repository alone.
 ##   Copy of `curator/knoller/tests/suites/test_imports.nim`, with packages of nimble file and
-##     files under `tests/` added; fix to one is finished only when other is checked
-##     (Article II.9).
-##   Cost: statement is read by line, not by token: import opening line at column zero, after
-##     `when …:` there, or two spaces deep in block of such `when`, outside triple-quoted string.
+##       files under `tests/` added.
+##     Fix to one is finished only when other is checked (Article II.9).
+##   Cost: statement is read by line, not by token.
+##     Import is read outside triple-quoted string, where it opens line:
+##       At column zero.
+##       After `when …:` at column zero.
+##       Two spaces deep in block of such `when`.
 ##     Import inside routine is unread.
 
 {.experimental: "strictFuncs".}

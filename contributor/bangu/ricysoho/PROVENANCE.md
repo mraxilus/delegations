@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | ac98a94689613ac547d86110bbec5ce57cd7cb7c |
+| Pruned  | 960be0e9df29be4f11fe12d3ed33b90d223b8ac7 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3796,15 +3796,23 @@ ni'o **le papri cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe `#1172
   .i zo nai cu jmina `not` Verified by `browser/suite_editor.nim`.
   .i zo na pe pa jorne valsi cu jmina `not` pu le traji clani linji poi fanmo pu ke'a
   .i zo moi po'o cu jmina le fanmo be le namcu poi lidne ke'a mu'u `1st`
-  .i pa tcita pe `FA` cu jarco le namcu mu'u `x3` Verified by `browser/suite_editor.nim`.
+  .i pa tcita pe `FA` cu jarco le namcu mu'u `k3` Verified by `browser/suite_editor.nim`.
   .i le sumti cu jarco le cmene po'o mu'u `origin` Verified by `browser/suite_editor.nim`.
   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
   .i le tcita cu mamta le linji be le sumti Verified by `browser/suite_editor.nim`.
   .i pa sumti poi zvati re stuzi cu jarco re cmene Verified by `browser/suite_editor.nim`.
   .i ro namcu be lo cmene .e lo tanxe .e le liste cu namcu le stuzi be le selbri
       to `D3 b` .e `D4 b` pe `#1186` toi Verified by `browser/suite_editor.nim`.
-  .i se ki'u bo ro namcu be pa tcita cu mintu gi'e se jarco pa roi to `D1 b` pe `#1186` toi
+  .i se ki'u bo pa tcita cu jarco ro namcu poi frica pa roi mu'u `k1 · c1` to `D1 b` pe `#1186` toi
       Verified by `browser/suite_editor.nim`.
+  .i ro namcu cu se lidne le lerfu be le valsi poi ralju le selbri mu'u `k2` to `#1303D5 a` toi
+  .i re selbri poi ponse lo mintu pamoi lerfu cu jmina lo lerfu pa roi gi'e frica mu'u `zv2`
+      Verified by `suites/test_editor.nim`.
+  .i pa selbri poi le valsi be ke'a cu ralju pa pu selbri cu jmina `MARK_REPEAT` mu'u `k′1`
+      Verified by `browser/suite_editor.nim`.
+  .i pa seltau .a zo du'u cu na galfi le lerfu be lo selbri Verified by `browser/suite_editor.nim`.
+  .i ro valsi poi ponse lo stuzi na selbri ki'u lo nu zo barda ba galfi zo bloti fi `bl`
+  .i ku'i le lerfu be pa selbri cu ka'e cenba ca lo nu pa drata selbri cu se jmina le tricu
   .i ro linji poi vasru le valsi poi se cuxna .e pa linji poi se cuxna cu jarco le mulno selci'a
       be vo'a to `#1256` toi Verified by `browser/suite_editor.nim`.
   .i ro linji poi le se cuxna linji cu vasru ke'a cu jarco le selci'a .a le klesi be vo'a
@@ -3842,12 +3850,12 @@ ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
   .i pa bridi cu jarco le selci'a be le selbri .e `›` .e pa sinxa ro stuzi mu'u `see › ●●○`
   .i pa jufra po'o cu jmina le klesi .e `›` pu ri mu'u `claim › see › ●●○` to `D3 b` toi
   .i ro se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu
-      .e le cmene mu'u `see › ● x1 seer ● x2 seen thing ○ x3 conditions`
+      .e le cmene mu'u `see › ● v1 seer ● v2 seen thing ○ v3 conditions`
   .i ku'i pa stuzi poi ponse no cmene cu jarco le sinxa po'o mu'u `●●` pe zo du to `D6 a` toi
       Verified by `suites/test_editor.nim`.
   .i ca lo nu no da cu se cuxna kei pa culno stuzi cu jarco le sinxa po'o va'o lo nu le linji be
       le sumti be ri cu jarco le mulno cmene Verified by `browser/suite_editor.nim`.
-  .i ro sinxa po'o cu jorne mu'u `see › ●● ○ x3 conditions` Verified by `suites/test_editor.nim`.
+  .i ro sinxa po'o cu jorne mu'u `see › ●● ○ v3 conditions` Verified by `suites/test_editor.nim`.
   .i va'o lo nu no cmene cu mapti kei le bridi cu jarco le sinxa po'o mu'u `see › ●●○`
   .i pa linji pe zo be cu jarco `of` .e le selci'a be le valsi poi ri jorne ke'a to `D7 a` toi
   .i le linji poi zo be cu jorne ke'a cu simsa pa bridi va'o lo nu no bridi cu jarco le stuzi
@@ -4650,14 +4658,6 @@ ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
 ni'o ro namcu cu jarco lo detri .e lo samtci gi'e selmre sepi'o le stofanva bu'u le skami poi lu lo
     namcu li'u jarco ke'a
 
-- ny.mai **lo sresni .e le selci'agri**
-  .i de'i `2026-11-10` ca `7920484b` pa samtci poi selzba le stofanva sepi'o `-d:release` tcidu ro
-      le 1941 selci'a pe le selci'agri
-  .i ro namcu cu midju lo ci namcu pe ci nu rapli ne'i pa le re nu gunka
-  .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-  .i `readText` gunka ze'a `1,193 ms` .e `1,187 ms` ca `7920484b` gi'e gunka ze'a `1,235 ms` .e
-      `1,345 ms` ca `df215592`
-  .i `readTextMarked` gunka ze'a `1,399 ms` .e `1,426 ms` ca `7920484b`
 - ny.mai **lo sresni .e lo selci'a poi se to'e curmi**
   .i de'i `2026-11-10` ca `7920484b` le mitselzba cu tcidu le 110 selci'a poi pagbu le selci'agri
       gi'e se to'e curmi `readText`

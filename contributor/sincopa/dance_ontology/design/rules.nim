@@ -205,8 +205,8 @@ const RULES* = [
   ##     line that weaves -- one mark on left, next on right --
   ##     costs reader one turn to follow at every change of direction.
   ##     So length is not only price route pays.  Bend is worth
-  ##       `route.BEND_COST` of line, and route is chosen on both
-  ##       together, every time: bend must save more than `BEND_COST` of
+  ##       `route.COST_BEND` of line, and route is chosen on both
+  ##       together, every time: bend must save more than `COST_BEND` of
   ##       line to be kept.
   ##   Rule 24 asks one bend to be curve rather than corner.  Rule
   ##     23's one-bend route was hull of marks, and hull is
@@ -227,9 +227,9 @@ const RULES* = [
   ##       than turn and picture following it.
   ##     Three things carry ranking, and they are what motion design
   ##       does with any secondary or camera move: re-framing takes far
-  ##       less of clock than turn (`RE_FRAME_PACE`), beat is
+  ##       less of clock than turn (`PACE_RE_FRAME`), beat is
   ##       held on turn's landing so two do not blur into one
-  ##       (`ARRIVAL_HOLD`), and it still starts and ends softly, because
+  ##       (`PAUSE_ARRIVAL`), and it still starts and ends softly, because
   ##       abrupt start is one thing that would pull eye back to
   ##       it.
   ##     How long each stage lasts is now drawing's business rather
@@ -377,7 +377,7 @@ const RULES* = [
   ##   Rule 33 tightens swan and fixes mark that would not hold still.
   ##     Swan's snake took whole of straight connection's swing
   ##       as well as its own, which opened loops wider than pair they
-  ##       belong to.  `route.SWAN_SWING` says how much it ends up carrying
+  ##       belong to.  `route.SWING_SWAN` says how much it ends up carrying
   ##       instead: enough to read as going *round* straight one, not so
   ##       much that zig-zag leaves figure.
   ##     Hatch is other half, and it was real fault rather than
@@ -389,7 +389,7 @@ const RULES* = [
   ##       hatch is carried with it and holds its place (rule 21).
   ##   Rule 34 keeps hatch and takes tightening back: *`"the hatching`
   ##     `is good, but revert the swan change, it looks worse."`*
-  ##     So `SWAN_SWING` went back to two, which is whole of what
+  ##     So `SWING_SWAN` went back to two, which is whole of what
   ##       straight connection gives up, and check's upper bound on
   ##       bow dropped back to backstop -- far enough out to catch snake
   ##       that has left figure, and no opinion within that.  **Rule 35
@@ -402,7 +402,7 @@ const RULES* = [
   ##   Rule 35 finds what was actually wrong with both swans, and it was
   ##     never width: *`"they both have the same issue ... it looks`
   ##     `jagged/sharp."`*
-  ##     Reach is held as `ROUTE_COUNT` points because that is what lets it
+  ##     Reach is held as `COUNT_ROUTE` points because that is what lets it
   ##       morph, and it was **drawn** between them with straight bits.
   ##       Everywhere else on every page that is invisible -- rule 24 keeps
   ##       settled reach turning few degrees per corner -- but swan's
@@ -416,7 +416,7 @@ const RULES* = [
   ##       fraction of its own width -- and command count still follows
   ##       point count, so it morphs as before.
   ##     Width comes down as well, and rule asks for tighter than
-  ##       either width that was tried -- so `SWAN_SWING` goes below both,
+  ##       either width that was tried -- so `SWING_SWAN` goes below both,
   ##       and snake keeps in closer to straight connection than any
   ##       version before it.  What it is set to remains author's call
   ##       and not checker's (rule 34); check is only backstop.

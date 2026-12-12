@@ -1,8 +1,7 @@
 ## Build every page and script of this project: `nim r tools/build.nim <command>`.
 ##   Repository drives tests through koch, which holds no verb for this project's pages, so
 ##   project carries its own compiled driver, same pattern one level down (Article IX.6).
-##   Translation of retired Makefile, recipe for recipe: same programs, same arguments, same
-##   order. Rejected: make (retired with its recipe tabs), nimble tasks (compiler VM, second
+##   Rejected: make (its recipe tabs), nimble tasks (compiler VM, second
 ##   runner), extending koch (verbs of one project do not belong to every project).
 ##
 ##   |----------|-----------------------------------------------------------------------|
@@ -11,7 +10,7 @@
 ##   | pages    | fetch font faces, copy Explorer's shell, compile its script and fold  |
 ##   |          | it into one self-contained file, build Reference, then rig viewer     |
 ##   | assets   | fetch font faces pages embed from repository store into build/fonts   |
-##   | types    | type-check harness `tools/drive/`, and emit it into build/drive        |
+##   | types    | type-check harness `tools/drive/`, and emit it into build/drive       |
 ##   | drive    | build every page, then read each as publish host serves it, and       |
 ##   |          | control page koch drive writes, into build/font-faces/written.json    |
 ##   | fixtures | rewrite design/review-fixtures.json from page just built: run when    |
@@ -32,7 +31,9 @@
 ##   |          | stamped                                                               |
 ##   | floors   | instrument run, not build: how far plan carries each rig sweep at its |
 ##   |          | band, printed as rows of floors law of planned sweep reads            |
+##   | engine   | clone engine at its pinned commit, archive it into one library        |
 ##   | shot     | screenshot helper, for node and Playwright                            |
+##   | system   | print every system package runner installs, one to line               |
 ##   | clean    | remove binaries, build, nimcache, testresults and testament binaries  |
 ##   |----------|-----------------------------------------------------------------------|
 ##   Tool binaries land in `binaries/`, and pages under `build/`; root `.gitignore` covers both
@@ -55,14 +56,29 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[algorithm, json, os, osproc, strutils]
 
 import ../design/[font_faces, reference_page, render, watch]
 
 
-const
+type  #  Define packages and clones build needs present.
+  Package = object  ## Define one system package build needs present before it runs.
+    name {.requiresInit.}: string
+    should_install {.requiresInit.}: bool  ## Say whether runner installs it.
+    purpose {.requiresInit.}: string  ## Say what build needs it for.
+
+  Clone = object  ## Define one source clone no package manager carries, pinned by its commit.
+    name {.requiresInit.}: string  ## Name directory clone lands in, under `dependencies/`.
+    url {.requiresInit.}: string
+    commit {.requiresInit.}: string
+    reason {.requiresInit.}: string  ## Say why project depends on it.
+    licence {.requiresInit.}: string
+
+
+const  #  Locate and set up build: directories, options, usage, packages, clones, paths.
   BUILD = "build"  ## Name directory every page and script lands in.
   BINARIES = "binaries"  ## Name directory tool binaries land in.
   DANGER = @["-d:danger", "--hints:off"]  ## Set options of runs whose speed is point, i.e. sweeps.
@@ -75,22 +91,46 @@ const
       "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
       "answers|floors|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
+    ##   Verbs stand here as well as in dispatch: koch reads dispatch's quoted labels for
+    ##     verbs this project carries (`curator/audit/src/checker.nim`, `verbsDispatch`), so
+    ##     no enum of verbs can stand in for them.
+    ##   No test trips on verb one list misses: koch's parser is in package nimble file lacks.
   SYSTEM = [
-    ("git", true, "clone engine's source at its pinned commit; `engine` shells out to it"),
-    ("binutils", true, "archive engine's objects into one library; `engine` runs `ar`"),
-    ("nodejs", true, "run type-checker `types` drives and harness `drive` runs"),
-    ("libbrotli1", true, "decode `woff2` font faces pages ship; `koch drive` reads their `cmap`"),
-    ("chromium", false, "browser `shot` drives; helper takes its path from environment"),
+    Package(
+      name: "git",
+      should_install: true,
+      purpose: "clone engine's source at its pinned commit; `engine` shells out to it",
+    ),
+    Package(
+      name: "binutils",
+      should_install: true,
+      purpose: "archive engine's objects into one library; `engine` runs `ar`",
+    ),
+    Package(
+      name: "nodejs",
+      should_install: true,
+      purpose: "run type-checker `types` drives and harness `drive` runs",
+    ),
+    Package(
+      name: "libbrotli1",
+      should_install: true,
+      purpose: "decode `woff2` font faces pages ship; `koch drive` reads their `cmap`",
+    ),
+    Package(
+      name: "chromium",
+      should_install: false,
+      purpose: "browser `shot` drives; helper takes its path from environment",
+    ),
   ]
     ## List system packages this build needs present before it runs, with what each is for
     ##   (CONTRIBUTOR.md, "System dependencies"). Nim packages are in nimble file; type-checker
     ##   and Playwright are node packages, pinned by `package-lock.json`.
     ##   No version is pinned and none is invented: package's version is whatever machine
     ##   carries, which is honest limit rather than omission.
-    ##   Flag says whether runner installs it: it installs what `system` prints, and opens
-    ##   nothing else.  `engine` needs first two and C compiler, which Nim brings already and
-    ##   so is not named twice, and each suite compiled to C builds engine.  `types` and
-    ##   `drive` need node.
+    ##   `should_install` says whether runner installs it: it installs what `system` prints,
+    ##   and opens nothing else.  `engine` needs first two and C compiler, which Nim brings
+    ##   already and so is not named twice, and each suite compiled to C builds engine.
+    ##   `types` and `drive` need node.
     ##   `libbrotli1` serves `koch drive`, which reads `cmap` of each font face pages ship:
     ##   Commit Mono ships as `woff2`, whose tables are one Brotli stream (CONTRIBUTOR.md,
     ##   Pages and assets).
@@ -101,11 +141,14 @@ const
     ##   `rig`, `modelled`, `answers`, `record` and `floors` do, so each needs what `engine`
     ##   needs.
   SOURCES = [
-    ("box3d", "https://github.com/erincatto/box3d",
-     "47d7f7cc7e091142c08d11dc7d2e493c5d34f536",
-     "rigid body solver with contacts that slide; pose search this project had could " &
-     "not wind chain past half turn without arms passing through each other",
-     "MIT"),
+    Clone(
+      name: "box3d",
+      url: "https://github.com/erincatto/box3d",
+      commit: "47d7f7cc7e091142c08d11dc7d2e493c5d34f536",
+      reason: "rigid body solver with contacts that slide; pose search this project had could " &
+          "not wind chain past half turn without arms passing through each other",
+      licence: "MIT",
+    ),
   ]
     ## List source clones no package manager carries, each pinned by its commit, which is what
     ##   stands where checksum stands for fetched file (CONTRIBUTOR.md, "System
@@ -113,7 +156,7 @@ const
     ##   and `engine` clones there.
   DIRECTORY_DEPENDENCIES = "dependencies"
     ## Name directory source clones land in. Never committed, as Atlas checkouts are not.
-  ENGINE_LIBRARY = BINARIES / "libbox3d.a"
+  LIBRARY_ENGINE = BINARIES / "libbox3d.a"
     ## Locate engine archived into one library, which `simulation/engine.nim` links.
   PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
   PATH_HARNESS = "tools" / "drive" / "main.ts"  ## Locate harness source, where its finding points.
@@ -138,19 +181,22 @@ const
     ##   which hosted copy has not, and `app/artifact.html` is same page as published.
   VARIABLE_CHROMIUM = "DANCE_CHROMIUM"
     ## Name environment variable naming Chromium to drive; empty fetches Playwright's own.
-    ##   Same name `design/shot.nim` reads, so one browser serves both.
+    ##   Same name `design/shot.nim` and `tools/drive/main.ts` read, so one browser serves all
+    ##     three.  Copy, not import: harness is TypeScript, and `shot` compiles to JavaScript alone.
 
 
-proc run(program: string, arguments: openArray[string]) =
+proc run(program: string, arguments: openArray[string], failure = "") =
   ## Run program with args from project directory; raise on non-zero exit.
   ##   Named rather than shelled through string, so no argument needs quoting and no
   ##     path with space in it can split.
+  ##   `failure` opens message in place of program's name, where finding points at source.
   let
     process = startProcess(program, args = arguments, options = {poUsePath, poParentStreams})
     code = process.waitForExit
   process.close
   if code != 0:
-    raise newException(OSError, program & " failed; got exit `" & $code & "`.")
+    let opening = if failure.len > 0: failure else: program & " failed"
+    raise newException(OSError, opening & "; got exit `" & $code & "`.")
 
 proc nim(arguments: openArray[string]) =
   ## Run compiler with args from project directory; raise on non-zero exit.
@@ -159,6 +205,10 @@ proc nim(arguments: openArray[string]) =
 proc compileRun(arguments: openArray[string]) =
   ## Compile and run program with args, quietly, binary into `binaries/`.
   nim(@["c", "-r"] & QUIET & @["--outdir:" & BINARIES] & @arguments)
+
+proc compileRunDanger(arguments: openArray[string]) =
+  ## Compile and run program with args, at full speed, binary into `binaries/`.
+  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES] & @arguments)
 
 
 
@@ -225,23 +275,24 @@ proc engine() =
   ##   Cloned whole rather than shallow at ref: engine's history is 41 commits and 4.6 MB, so
   ##     whole clone costs nothing and reaches any commit without ref to fetch. Pin is therefore
   ##     commit alone, with no tag beside it, and that is measurement rather than taste.
-  for (name, url, commit, _, _) in SOURCES:
-    let into = DIRECTORY_DEPENDENCIES / name
+  for clone in SOURCES:
+    let into = DIRECTORY_DEPENDENCIES / clone.name
     if not dirExists(into):
       createDir(DIRECTORY_DEPENDENCIES)
-      run("git", ["clone", "--quiet", url, into])
-      run("git", ["-C", into, "checkout", "--quiet", commit])
+      run("git", ["clone", "--quiet", clone.url, into])
+      run("git", ["-C", into, "checkout", "--quiet", clone.commit])
     let (written, code) = execCmdEx("git -C " & quoteShell(into) & " rev-parse HEAD")
     if code != 0:
       raise newException(OSError, "Cannot read commit of `" & into & "`; got exit `" & $code & "`.")
     let got = written.strip
-    if got != commit:
+    if got != clone.commit:
       raise newException(
         OSError,
-        "Clone of `" & name & "` stands at `" & got & "`, not pinned `" & commit & "`.",
+        "Clone of `" & clone.name & "` stands at `" & got & "`, not pinned `" & clone.commit &
+            "`.",
       )
-  if fileExists(ENGINE_LIBRARY):
-    echo "Engine already archived: ", ENGINE_LIBRARY
+  if fileExists(LIBRARY_ENGINE):
+    echo "Engine already archived: ", LIBRARY_ENGINE
     return
   createDir(BINARIES)
   let src = DIRECTORY_DEPENDENCIES / "box3d" / "src"
@@ -256,10 +307,10 @@ proc engine() =
     objects.add object_file
   if objects.len == 0:
     raise newException(OSError, "Engine's source holds no `.c` file; got `" & src & "`.")
-  run("ar", @["rcs", ENGINE_LIBRARY] & objects)
+  run("ar", @["rcs", LIBRARY_ENGINE] & objects)
   for object_file in objects:
     removeFile(object_file)
-  echo "Engine archived: ", ENGINE_LIBRARY, ", from ", objects.len, " files."
+  echo "Engine archived: ", LIBRARY_ENGINE, ", from ", objects.len, " files."
 
 
 proc pagesBuilt(): seq[string] =
@@ -349,7 +400,7 @@ proc modelled() =
   ##     is claim, and it is added deliberately rather than refreshed by build
   ##     into agreeing with whatever model happens to say today.
   ##   Verb asks nothing again where its stamp is unchanged (`design/stamps`).
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim", "modelled"])
+  compileRunDanger(["design/record.nim", "modelled"])
 
 
 proc rig() =
@@ -359,7 +410,7 @@ proc rig() =
   ##     stance searches over every distance couple may stand at, and every
   ##     `pages` run would pay for it.  Page folds in whatever was last recorded.
   ##   Verb records nothing again where its stamp is unchanged (`design/stamps`).
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim", "rig"])
+  compileRunDanger(["design/record.nim", "rig"])
 
 
 proc record() =
@@ -369,12 +420,12 @@ proc record() =
   ##     after other leave cores idle.  One run asks each question once, and every job that
   ##     asks it again reads answer kept (`walk.keepAnswers`).  Each result is kept as it
   ##     comes, so run stopped part way asks only what is left.
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim"])
+  compileRunDanger(["design/record.nim"])
 
 
 proc verdicts() =
   ## Rewrite `simulation/verdicts.md` from model; instrument run, not build.
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim", "verdicts"])
+  compileRunDanger(["design/record.nim", "verdicts"])
 
 
 proc answers() =
@@ -384,7 +435,7 @@ proc answers() =
   ##     that read them from here would otherwise pay for them on every run.  Run
   ##     whenever any `simulation/*.nim` changes, since law refuses answers whose stamp is
   ##     not that of tree.
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/record.nim", "answers"])
+  compileRunDanger(["design/record.nim", "answers"])
 
 
 proc floors() =
@@ -392,13 +443,13 @@ proc floors() =
   ##   law of planned sweep holds rig's recording to (`tests/suites/test_asks.TURNS_PLANNED`).
   ##   Instrument run, not build: it writes nothing, and plans every style of each rig sweep,
   ##     which costs minutes.  Run where planner or engine moves, and paste rows it prints.
-  nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/floors.nim"])
+  compileRunDanger(["design/floors.nim"])
 
 
 func helpers(): seq[string] =
   ## List packages only hand-run helper needs, which runner is never asked to install.
-  for (package, is_installed, _) in SYSTEM:
-    if not is_installed: result.add package
+  for package in SYSTEM:
+    if not package.should_install: result.add package.name
 
 
 proc shot() =
@@ -458,18 +509,11 @@ proc drive() =
   if found_control: paths.add PATH_CONTROL
   createDir(DIRECTORY_FONT_FACES)
   removeFile(PATH_WRITTEN)
-  let
-    process = startProcess(
-      "node", args = @[ENTRY_HARNESS, PATH_WRITTEN] & paths, options = {poUsePath, poParentStreams}
-    )
-    code = process.waitForExit
-  process.close
-  if code != 0:
-    raise newException(
-      OSError,
-      PATH_HARNESS & ":0: Render of pages failed, as harness printed above; got exit `" &
-      $code & "`.",
-    )
+  run(
+    "node",
+    @[ENTRY_HARNESS, PATH_WRITTEN] & paths,
+    failure = PATH_HARNESS & ":0: Render of pages failed, as harness printed above",
+  )
   if found_control:
     echo "Wrote ", PATH_WRITTEN, " from ", paths.len - 1, " pages and control page."
   else:
@@ -486,8 +530,8 @@ proc system() =
   ##   and varies by distribution, while list is this project's. Caller pipes it, so reason
   ##   each carries stays in `SYSTEM` above and out of this output, which is what makes
   ##   output machine-readable.
-  for (package, is_installed, _) in SYSTEM:
-    if is_installed: echo package
+  for package in SYSTEM:
+    if package.should_install: echo package.name
 
 
 proc clean() =
@@ -503,6 +547,7 @@ proc clean() =
 
 proc main(): int =
   ## Run command named by first argument; usage error exits 2.
+  ##   Each branch is quoted label, which koch reads for verbs this project carries.
   if paramCount() != 1:
     stderr.write USAGE
     return 2

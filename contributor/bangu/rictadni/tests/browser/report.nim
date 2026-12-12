@@ -10,12 +10,9 @@
 
 import std/jsffi
 
+var COUNT_FAILURES = 0  ## Hold checks failed so far.
 
-var COUNT_FAILURES = 0  ## Checks failed so far.
-
-
-let SELF {.nodecl, importc: "self".}: JsObject  ## Global scope of page.
-
+let SELF {.nodecl, importc: "self".}: JsObject  ## Hold global scope of page.
 
 proc newRequest(): JsObject {.importjs: "new XMLHttpRequest()".}
   ## Make request; synchronous, so end posts after each line.
@@ -25,8 +22,7 @@ proc send(path, body: string) =
   ## Post body to server at path, and wait for its answer.
   let request = newRequest()
   request.open(cstring("POST"), cstring(path), false)
-  request.send(cstring(body))
-
+  request.send cstring(body)
 
 proc report*(line: string) = send("/log", line)
   ## Post one line of run.
@@ -53,7 +49,6 @@ proc expectThat*(is_held: bool, claim: string) =
   if is_held: return
   inc COUNT_FAILURES
   report "    Check failed: " & claim
-
 
 proc countFailures*(): int = COUNT_FAILURES
   ## Give checks failed so far.

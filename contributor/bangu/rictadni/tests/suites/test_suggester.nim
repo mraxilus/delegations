@@ -72,59 +72,59 @@ from ../../tools/examples {.all.} import DIRECTORY_EXAMPLES
 
 type  #  Define run of `suggester`, its binary, random sample, and sink that hears it.
   Exited = object  ## Define what one run of `suggester` prints and exits with.
-    output: string  ## Standard output.
-    report: string  ## Standard error.
+    output: string  ## Hold standard output.
+    report: string  ## Hold standard error.
     code: int  ## Exit code.
 
   Heard = object  ## Define one request server read, byte for byte.
     lines: seq[string]  ## Request line, then each header line, line breaks dropped.
-    body: string  ## Body, as many bytes as `content-length` names.
+    body: string  ## Hold body, as many bytes as `content-length` names.
 
   Server = ref object  ## Define loopback server answering by target, shared with its loop.
-    socket: AsyncSocket  ## Listener on `127.0.0.1`.
+    socket: AsyncSocket  ## Hold listener on `127.0.0.1`.
     port: int  ## Port system chose.
     routes: seq[(string, Reply)]  ## Reply of each target request line names; other is missing.
-    heard: seq[Heard]  ## Each request read, in order.
+    heard: seq[Heard]  ## Hold each request read, in order.
     accepting: Future[void]  ## Loop accepting clients; ends once listener closes.
 
   Binary = object  ## Define built `suggester`, beside sink each run names at `KEY_BASE`.
-    path: string  ## Binary built.
+    path: string  ## Hold binary built.
     sink: Server
-      ## Server no run may reach, named at `KEY_BASE` and as proxy where test names none, so
+      ## Hold server no run may reach, named at `KEY_BASE` and as proxy where test names none, so
       ##   request off loopback meets it.
 
   Sample = object  ## Define one random replay: text given, settings and environment, exchange.
-    arguments: seq[string]  ## Text given, as arguments binary joins by one space.
-    settings: Settings  ## Settings binary should read from environment.
-    environment: seq[(string, string)]  ## Variables naming settings.
+    arguments: seq[string]  ## Hold text given, as arguments binary joins by one space.
+    settings: Settings  ## Hold settings binary should read from environment.
+    environment: seq[(string, string)]  ## Hold variables naming settings.
     reply: Reply  ## Reply exchange holds.
-    label: string  ## Label exchange holds, of `LABELS`.
-
+    label: string  ## Hold label exchange holds, of `LABELS`.
 
 const  #  Fix build, environment, sample counts and fixtures of suite.
-  PREFIX_DIRECTORY = "rictadni_suite_suggester_"  ## Opening of temporary directory name.
-  NIM = getCurrentCompilerExe()  ## Compiler building suite, which builds `suggester` too.
+  PREFIX_DIRECTORY = "rictadni_suite_suggester_"  ## Hold opening of temporary directory name.
+  NIM = getCurrentCompilerExe()  ## Hold compiler building suite, which builds `suggester` too.
   PATH_APP = currentSourcePath().parentDir.parentDir.parentDir / "app" / "suggester.nim"
-    ## Source of `suggester`, found from this file.
-  KEY_SERVICE = "RICTADNI_SERVICE"  ## Environment name binary reads service from.
-  KEY_ENDPOINT = "RICTADNI_ENDPOINT"  ## Environment name binary reads endpoint from.
-  KEY_MODEL = "RICTADNI_MODEL"  ## Environment name binary reads model from.
-  KEY_EFFORT = "RICTADNI_EFFORT"  ## Environment name binary reads effort from.
-  KEY_CREDENTIAL = "RICTADNI_API_KEY"  ## Environment name binary reads credential from first.
-  KEY_WORKSPACE = "RICTADNI_WORKSPACE"  ## Environment name binary reads workspace from.
-  OPENING_KEY = "RICTADNI_"  ## Opening of each environment name binary reads.
+    ## Hold source of `suggester`, found from this file.
+  KEY_SERVICE = "RICTADNI_SERVICE"  ## Hold environment name binary reads service from.
+  KEY_ENDPOINT = "RICTADNI_ENDPOINT"  ## Hold environment name binary reads endpoint from.
+  KEY_MODEL = "RICTADNI_MODEL"  ## Hold environment name binary reads model from.
+  KEY_EFFORT = "RICTADNI_EFFORT"  ## Hold environment name binary reads effort from.
+  KEY_CREDENTIAL = "RICTADNI_API_KEY"  ## Hold environment name binary reads credential from first.
+  KEY_WORKSPACE = "RICTADNI_WORKSPACE"  ## Hold environment name binary reads workspace from.
+  OPENING_KEY = "RICTADNI_"  ## Hold opening of each environment name binary reads.
   OPENING_KEY_OLD = "LOJBAN_TAGGER_"
-    ## Opening binary reads where name of `OPENING_KEY` is unset: opening before rename (#946).
-  KEY_BASE = "ANTHROPIC_BASE_URL"  ## Environment name agent reads endpoint from; binary never does.
+    ## Hold opening binary reads where name of `OPENING_KEY` is unset: opening before rename (#946).
+  KEY_BASE = "ANTHROPIC_BASE_URL"
+    ## Hold environment name agent reads endpoint from; binary never does.
   LUT_KEY_CREDENTIAL_BY_SERVICE: array[Service, string] =
     ["ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", ""]
-    ## Usual name of credential of each service, which binary reads second; `chat` has none.
+    ## Hold usual name of credential of each service, which binary reads second; `chat` has none.
   NAMES_CREDENTIAL = @[KEY_CREDENTIAL] & @LUT_KEY_CREDENTIAL_BY_SERVICE.filterIt(it.len > 0)
-    ## Variables binary reads credential from, under any service.
+    ## Hold variables binary reads credential from, under any service.
   NAMES_PROXY = ["HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"]
-    ## Proxy variables, in both cases curl and host set.
+    ## Hold proxy variables, in both cases curl and host set.
 
-  #  Variables each run blanks where test gives no value: each binary reads, old name of each
+  #  Hold variables each run blanks where test gives no value: each binary reads, old name of each
   #    too, and every proxy.
   NAMES_BLANK = block:
     let names = @[KEY_EFFORT, KEY_ENDPOINT, KEY_MODEL, KEY_SERVICE, KEY_WORKSPACE] &
@@ -132,103 +132,114 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
     names & names.filterIt(it.startsWith(OPENING_KEY)).mapIt(it.replace(OPENING_KEY,
         OPENING_KEY_OLD))
   MS_POLL = 5
-    ## Most milliseconds `poll` waits for event while child runs; exit of child ends loop, so no
-    ##   verdict reads time.
-  CREDENTIAL_SUITE = "credential-for-suite"  ## Credential live and record runs carry.
-  WORKSPACE_LONG = "wrkspc_" & "a".repeat(122)  ## Workspace of 129 bytes, one past cap.
+    ## Bound milliseconds `poll` waits for event while child runs; exit of child ends loop, so
+    ##   no verdict reads time.
+  CREDENTIAL_SUITE = "credential-for-suite"  ## Hold credential live and record runs carry.
+  WORKSPACE_LONG = "wrkspc_" & "a".repeat(122)  ## Hold workspace of 129 bytes, one past cap.
   PROBLEM_WORKSPACE = "Workspace should open with `wrkspc_` and hold at most 128 bytes of " &
       "visible ASCII; got "
-    ## Opening of problem binary gives where it refuses workspace of `claude`.
-  MODEL_SUITE = "model-of-suite"  ## Model runs name where service has none, or default moves.
-  MODEL_SERVED = "model-served"  ## Model reply names where it is not model asked.
-  GLOSS_SUITE = "gloss of suite"  ## Gloss answers give where test names none.
-  LABEL_SUITE = "documented shape, built in suite"  ## Label of exchanges suite builds itself.
-  LABEL_DATED = "recorded yyyy-MM-dd"  ## Label as long as one record writes, sizing file it writes.
-  PATH_SERVICE = "/v1/messages"  ## Path fake service answers at.
-  STATUS_MISSING = 404  ## Status server answers where no route names target.
-  TEXT_GIVEN = "datnyvreji"  ## Text reading as tag already, i.e. `datni+vreji`.
-  OUTPUT_GIVEN = "datni\nvreji\n"  ## Gismu binary prints for `TEXT_GIVEN`, one to line.
+    ## Hold opening of problem binary gives where it refuses workspace of `claude`.
+  MODEL_SUITE = "model-of-suite"  ## Hold model runs name where service has none, or default moves.
+  MODEL_SERVED = "model-served"  ## Hold model reply names where it is not model asked.
+  GLOSS_SUITE = "gloss of suite"  ## Hold gloss answers give where test names none.
+  LABEL_SUITE = "documented shape, built in suite"  ## Hold label of exchanges suite builds itself.
+  LABEL_DATED = "recorded yyyy-MM-dd"
+    ## Hold label as long as one record writes, sizing file it writes.
+  PATH_SERVICE = "/v1/messages"  ## Hold path fake service answers at.
+  STATUS_MISSING = 404  ## Hold status server answers where no route names target.
+  TEXT_GIVEN = "datnyvreji"  ## Hold text reading as tag already, i.e. `datni+vreji`.
+  OUTPUT_GIVEN = "datni\nvreji\n"  ## Hold gismu binary prints for `TEXT_GIVEN`, one to line.
   TEXT_GIVEN_LONG = "lotconrotybanbalbapybembedbejbesybefybevbixybimbolbogbotmlatu"
-    ## Text reading as tag of 18 words in 61 bytes, which binary rendered without bound.
+    ## Hold text reading as tag of 18 words in 61 bytes, which binary rendered without bound.
     ##   Sibling of `TEXT_GIVEN_LONG` in `test_suggestions.nim` (II.9): each suite runs alone, and
     ##     import of one by other would run its tests too, so copy is forced.
-  PIECE_PAGE = "Alice was beginning to get very tired. "  ## Text large page repeats.
-  SAMPLES_REPLAY = 200  ## Random replays wiring law reads, seeded.
+  PIECE_PAGE = "Alice was beginning to get very tired. "  ## Hold text large page repeats.
+  SAMPLES_REPLAY = 200  ## Count random replays wiring law reads, seeded.
   FLOOR_REPLAYED = 180
-    ## Fewest random replays whose text reads as no tag and holds visible character; 199 read at
-    ##   seed `0`.
-  FLOOR_SUGGESTED = 70  ## Fewest random replays printing gismu; 92 read at seed `0`.
-  FLOOR_REFUSED = 90  ## Fewest random replays keeping none; 107 read at seed `0`.
-  FLOOR_CUT = 8  ## Fewest random replays whose passage is cut; 12 read at seed `0`.
-  SAMPLES_GIVEN = 200  ## Random texts given shortcut law reads, seeded.
-  FLOOR_GIVEN = 100  ## Fewest random texts read as tag; 128 read at seed `0`.
-  FLOOR_ASKED = 55  ## Fewest random texts sent to service; 72 read at seed `0`.
-  SAMPLES_FLAGS = 100  ## Random flags usage law reads, seeded.
+    ## Bound from below random replays whose text reads as no tag and holds visible character; 199
+    ##   read at seed `0`.
+  FLOOR_SUGGESTED = 70  ## Bound from below random replays printing gismu; 92 read at seed `0`.
+  FLOOR_REFUSED = 90  ## Bound from below random replays keeping none; 107 read at seed `0`.
+  FLOOR_CUT = 8  ## Bound from below random replays whose passage is cut; 12 read at seed `0`.
+  SAMPLES_GIVEN = 200  ## Count random texts given shortcut law reads, seeded.
+  FLOOR_GIVEN = 100  ## Bound from below random texts read as tag; 128 read at seed `0`.
+  FLOOR_ASKED = 55  ## Bound from below random texts sent to service; 72 read at seed `0`.
+  SAMPLES_FLAGS = 100  ## Count random flags usage law reads, seeded.
   FLOOR_FLAGS = 80
-    ## Fewest random flags refused, past guard of flags usage takes; 99 read at seed `0`.
-  FLOOR_FLAGS_AFTER = 40  ## Fewest random flags after first word of text; 60 read at seed `0`.
+    ## Bound from below random flags refused, past guard of flags usage takes; 99 read at seed `0`.
+  FLOOR_FLAGS_AFTER = 40
+    ## Bound from below random flags after first word of text; 60 read at seed `0`.
   PIECES_FLAG = ["-", "h", "help", "record", "replay", ":", "=", " ", "dir", "R", "\xC3\xA9", "\t"]
-    ## Pieces random flag joins after its `-`: dashes, names of help and of modes, their
+    ## Hold pieces random flag joins after its `-`: dashes, names of help and of modes, their
     ##   separators and wrong ones, directory, capital, multibyte and whitespace.
-  SAMPLES_BLANK = 100  ## Random texts of one to three code points blank law reads, seeded.
-  FLOOR_BLANK = 50  ## Fewest random texts `isBlank` reads as blank; 65 read at seed `0`.
-  FLOOR_VISIBLE = 25  ## Fewest random texts holding visible character; 35 read at seed `0`.
+  SAMPLES_BLANK = 100  ## Count random texts of one to three code points blank law reads, seeded.
+  FLOOR_BLANK = 50  ## Bound from below random texts `isBlank` reads as blank; 65 read at seed `0`.
+  FLOOR_VISIBLE = 25
+    ## Bound from below random texts holding visible character; 35 read at seed `0`.
   CODE_LOW_MAX = 0x3100
-    ## Highest code point of low run random texts draw from: C0, Latin, C1, general punctuation,
-    ##   spaces and marks up to ideographic space; no zero, which no argument carries.
+    ## Bound from above code point of low run random texts draw from: C0, Latin, C1, general
+    ##   punctuation, spaces and marks up to ideographic space; no zero, which no argument carries.
   CODES_HIGH = [0xFEFF, 0xFFFD, 0x1F600]
-    ## Code points past low run random texts draw too: byte order mark, replacement, emoji.
+    ## Hold code points past low run random texts draw too: byte order mark, replacement, emoji.
   PADS_BLANK = [" ", "\xC2\xA0", "\xE3\x80\x80"]
-    ## Blank characters of one, two and three bytes padding text up to cut of passage: space,
+    ## Hold blank characters of one, two and three bytes padding text up to cut of passage: space,
     ##   NBSP and ideographic space.
   TAILS_VISIBLE = ["c", "\xC3\xA9", "\xE2\x82\xAC", "\xF0\x9F\x98\x80"]
-    ## Visible characters of one to four bytes standing after pad: before cut, across it, past it.
+    ## Hold visible characters of one to four bytes standing after pad: before cut, across it,
+    ##   past it.
   OFFSETS_CUT = -4..4
-    ## Bytes each pad reaches past `BYTES_PASSAGE_MAX`, rounded down to whole characters; with
+    ## Hold bytes each pad reaches past `BYTES_PASSAGE_MAX`, rounded down to whole characters; with
     ##   3 pads, 4 tails and 2 routes, 216 runs, exhaustive over alignments of tail to cut.
   BYTES_SPARSE = 8_589_934_592
-    ## Bytes of sparse exchange and input, i.e. 8 GiB, past every cap; sparse, so disk holds none.
+    ## Hold bytes of sparse exchange and input, i.e. 8 GiB, past every cap; sparse, so disk
+    ##   holds none.
   KIB_ADDRESS_MAX = 1_048_576
-    ## Cap of address space of run holding memory bounds, in KiB, i.e. 1 GiB: 64 MiB served
+    ## Bound address space of run holding memory bounds, in KiB, i.e. 1 GiB: 64 MiB served
     ##   binary measured 2026-10-30, debug build on x86-64; read whole, sparse file passes it.
   WORDS_PASSAGE = [
     "Alice", "was", "tired", "mi", "ciska", "<passage>", "</passage>", "&amp;", "\"sister\"",
     "it's", "line\nbreak", "tab\there", "caf\xC3\xA9", "\xE2\x80\xA6", "\xC4\x89u", "\xFF",
     "\xE2\x80", "\xED\xA0\x80", "\x01", "\x7F", "\xE2\x80\xAE",
   ]
-    ## Words random passages draw: markup, quotes, line breaks, multibyte, ill-formed bytes,
+    ## Hold words random passages draw: markup, quotes, line breaks, multibyte, ill-formed bytes,
     ##   control and bidirectional marks, lojban; no zero byte, which no argument carries.
-  PIECE_LONG = "Alice \xC3\xA9 "  ## Text long passage repeats: ASCII, then two bytes of one rune.
+  PIECE_LONG = "Alice \xC3\xA9 "
+    ## Hold text long passage repeats: ASCII, then two bytes of one rune.
   COUNT_LONG_MIN = BYTES_PASSAGE_MAX div PIECE_LONG.len + 1
-    ## Fewest pieces long passage holds, so it outgrows `BYTES_PASSAGE_MAX`.
-  COUNT_LONG_EXTRA = 400  ## Most pieces long passage holds past `COUNT_LONG_MIN`.
+    ## Bound from below pieces long passage holds, so it outgrows `BYTES_PASSAGE_MAX`.
+  COUNT_LONG_EXTRA = 400  ## Bound pieces long passage holds past `COUNT_LONG_MIN`.
   WORDS_ANSWER = [
     "cukta", "datni", "vreji", "ciska", "xatra", "pixra", "tatpi", "brodi", "se", "nu", "na'e",
     "datnyvei", "Ciska", " ci,ska ", "datna", "qwzx", "lo",
   ]
-    ## Words random answers draw: gismu, cmavo, lujvo, folded spellings, and words reader refuses.
+    ## Hold words random answers draw: gismu, cmavo, lujvo, folded spellings, and words
+    ##   reader refuses.
   GLOSSES = [GLOSS_SUITE, "  gloss \t spaced  ", "gloss \xE2\x80\xAE reversed"]
-    ## Glosses random answers give: plain, spaced, and holding bidirectional mark.
-  STATUSES_ERROR = [400, 401, 413, 429, 500, 529]  ## Statuses random error replies take.
+    ## Hold glosses random answers give: plain, spaced, and holding bidirectional mark.
+  STATUSES_ERROR = [400, 401, 413, 429, 500, 529]  ## Hold statuses random error replies take.
   LUT_REASON_DECLINED_BY_SERVICE: array[Service, string] =
     ["refusal", "content_filter", "content_filter"]
     ## Stop reason of reply declining in wire format of each service.
   LUT_REASON_TRUNCATED_BY_SERVICE: array[Service, string] = ["max_tokens", "length", "length"]
     ## Stop reason of reply stopped at limit in wire format of each service.
   BODIES_MALFORMED = ["", "not json", "[]", "{\"tags\": [{\"gismu\": \"ciska\"}"]
-    ## Bodies of 2xx reply reading as no reply of either wire format.
+    ## Hold bodies of 2xx reply reading as no reply of either wire format.
   BODY_ERROR_INSIDE = """{"error":{"code":502,"message":"provider down"}}"""
-    ## Body of 200 OpenRouter gives where provider fails after it accepts request, as review found.
+    ## Hold body of 200 OpenRouter gives where provider fails after it accepts request, as
+    ##   review found.
   BODY_FLAGGED = "{\"error\":{\"code\":403,\"message\":\"Flagged\",\"metadata\":" &
       "{\"error_type\":\"content_policy_violation\"}}}"
-    ## Body of moderation envelope OpenRouter gives, by status 403 or inside 200, as recheck found.
+    ## Hold body of moderation envelope OpenRouter gives, by status 403 or inside 200, as
+    ##   recheck found.
   BODY_GATEWAY = "<html><body><h1>Gateway maintenance</h1></body></html>"
-    ## Body of page gateway gives in place of service, holding no JSON object, as recheck found.
-  BODY_CODED = "\x1F\x8B\x08"  ## Opening bytes of gzip, which error of gateway may come coded in.
+    ## Hold body of page gateway gives in place of service, holding no JSON object, as
+    ##   recheck found.
+  BODY_CODED = "\x1F\x8B\x08"
+    ## Hold opening bytes of gzip, which error of gateway may come coded in.
   LABEL_FOUND = "evil \e[31mred\e[0m \u202Eabc"
-    ## Label suite review found printed raw: escape sequences, then right-to-left override.
+    ## Hold label suite review found printed raw: escape sequences, then right-to-left override.
 
-  #  Label holding each code point below U+00A0 report escapes: C0 but line feed, `DEL`, C1.
+  #  Hold label holding each code point below U+00A0 report escapes: C0 but line feed, `DEL`, C1.
   LABEL_CONTROLS = block:
     var label = "controls "
     for code in 0x00..0x9F:
@@ -242,73 +253,76 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
     "ill-formed \xFF \xE2\x80 \xED\xA0\x80 \xC0\xAF",
     "\xC3\xA9".repeat(RUNES_SHOWN + 1),
   ]
-    ## Labels note makes printable or cuts: as found, controls, every bidirectional mark,
+    ## Hold labels note makes printable or cuts: as found, controls, every bidirectional mark,
     ##   ill-formed UTF-8, and one character past `RUNES_SHOWN`.
   LABELS = @[LABEL_MESSAGES, LABEL_CHAT, LABEL_SUITE, "recorded 2026-10-29", ""] &
       @LABELS_UNPRINTABLE
-    ## Labels random exchanges carry: documented shapes, date, empty, and each unprintable.
+    ## Hold labels random exchanges carry: documented shapes, date, empty, and each unprintable.
   CHARACTERS_CONTROL = {'\x00'..'\x09', '\x0B'..'\x1F', '\x7F'}
-    ## Bytes of C0 but line feed, and `DEL`, which act on terminal; no report holds one.
+    ## Hold bytes of C0 but line feed, and `DEL`, which act on terminal; no report holds one.
   GISMU_GIVEN = ["cukta", "datni", "gerku", "pixra", "tatpi", "vreji", "xatra"]
-    ## Gismu random texts given join into tag.
+    ## Hold gismu random texts given join into tag.
   TEXTS_ASKED = [
     "se", "lo", "file", "lojban", "mi ciska lo xatra", "datni+vreji", "datni vreji", "datna",
     "cihska", "qwzx",
   ]
-    ## Texts reading as no tag: cmavo alone, English, lojban prose, tanru joined by `+` or by
+    ## Hold texts reading as no tag: cmavo alone, English, lojban prose, tanru joined by `+` or by
     ##   space, unlisted word, unknown letter.
   USERS_REDIRECT = ["", "alice@", "alice:SECRET-PASSWORD@"]
-    ## User parts redirect URLs hold: none, name alone, and name with password.
+    ## Hold user parts redirect URLs hold: none, name alone, and name with password.
   QUERIES_REDIRECT = ["", "?", "?access_token=SECRET-TOKEN"]
-    ## Queries redirect URLs hold: none, empty, and token of capability URL.
+    ## Hold queries redirect URLs hold: none, empty, and token of capability URL.
   FRAGMENTS_REDIRECT = ["", "#", "#SECRET-FRAGMENT"]
-    ## Fragments redirect URLs hold: none, empty, and token.
+    ## Hold fragments redirect URLs hold: none, empty, and token.
   SCHEMES_REDIRECT = [("http", true), ("https", true), ("http", false), ("ftp", false)]
-    ## Scheme of redirect URL beside whether it loops: loop by http and by https; else location
+    ## Hold scheme of redirect URL beside whether it loops: loop by http and by https; else location
     ##   refused, falling from https to http, or naming ftp.
   OPENINGS_PORT = ["http://127.0.0.1:", "https://example.org:", "HTTP://[::1]:"]
-    ## Openings of URL argument before its port: each scheme, in either case, and each kind of host.
+    ## Hold openings of URL argument before its port: each scheme, in either case, and each kind
+    ##   of host.
   PORTS_URL = [
     ("", true), ("0", false), ("1", true), ("00080", true), ("65535", true), ("65536", false),
     ("65616", false), ("70000", false), ("99999", false), ("109821", false), ("000080", false),
     ("8a", false), ("-1", false),
   ]
-    ## Ports of URL argument at bounds of one to five digits from 1 to 65535, beside whether
+    ## Hold ports of URL argument at bounds of one to five digits from 1 to 65535, beside whether
     ##   `isURL` takes each: none, zero, five digits with zeros leading, past 65535, case as found,
     ##   six digits, no digits. Bounds of `PORTS_PROXY` in `test_exchanges.nim`, since neither
     ##   suite imports other (II.9).
-  SAMPLES_PORTS = 100  ## Random URL arguments port law reads, seeded.
-  FLOOR_PORTS_TAKEN = 15  ## Fewest random URL arguments whose port is taken; 22 read at seed `0`.
+  SAMPLES_PORTS = 100  ## Count random URL arguments port law reads, seeded.
+  FLOOR_PORTS_TAKEN = 15
+    ## Bound from below random URL arguments whose port is taken; 22 read at seed `0`.
   FLOOR_PORTS_REFUSED = 60
-    ## Fewest random URL arguments whose port is refused; 78 read at seed `0`.
+    ## Bound from below random URL arguments whose port is refused; 78 read at seed `0`.
   OPENINGS_ENDPOINT = [
     ("https://api.example.org:", true), ("HTTPS://api.example.org:", true),
     ("http://127.0.0.1:", true), ("http://[::1]:", true), ("http://api.example.org:", false),
   ]
-    ## Openings of endpoint before its port, beside whether URL may carry credential: https in
+    ## Hold openings of endpoint before its port, beside whether URL may carry credential: https in
     ##   either case, http to loopback address of each kind, and http to other host.
   PROBLEM_ENDPOINT_PORT = "Endpoint should name port of one to five digits from 1 to 65535, " &
       "or none; got "
-    ## Opening of problem binary gives where port of endpoint is refused, whatever its scheme.
+    ## Hold opening of problem binary gives where port of endpoint is refused, whatever its scheme.
   PROBLEM_ENDPOINT_URL = "Endpoint should be http or https URL with host and no whitespace; got "
-    ## Opening of problem binary gives where endpoint is not shaped as URL, authority aside.
+    ## Hold opening of problem binary gives where endpoint is not shaped as URL, authority aside.
   PROBLEM_ENDPOINT_AUTHORITY = "Endpoint should name host and port as RFC 3986 section 3.2 " &
       "splits them; got "
-    ## Opening of problem binary gives where authority of endpoint fails past its port alone.
+    ## Hold opening of problem binary gives where authority of endpoint fails past its port alone.
   PROBLEM_ENDPOINT_SCHEME = "Endpoint should be https, or http to loopback host; got "
-    ## Opening of problem binary gives where endpoint is URL that may not carry credential.
+    ## Hold opening of problem binary gives where endpoint is URL that may not carry credential.
   USERS_AUTHORITY = [("", true), ("alice@", true), ("user[1]@", false)]
-    ## User parts of authority beside whether RFC 3986 section 3.2 splits them: none, name, and
+    ## Hold user parts of authority beside whether RFC 3986 section 3.2 splits them: none, name, and
     ##   name holding bracket, as recheck found.
   HOSTS_AUTHORITY = [
     ("example.org", true), ("127.0.0.1", true), ("[::1]", true), ("[example.org]", false),
     ("[127.0.0.1]", false), ("[v1.fe]", false), ("[::1%25lo]", false), ("exa]mple.org", false),
     ("[::1", false),
   ]
-    ## Hosts of authority beside whether `isURL` takes them: name, IPv4 and IPv6 address; brackets
-    ##   holding name or IPv4 address, IPvFuture, zone, stray bracket, and bracket left open.
+    ## Hold hosts of authority beside whether `isURL` takes them: name, IPv4 and IPv6 address;
+    ##   brackets holding name or IPv4 address, IPvFuture, zone, stray bracket, and bracket
+    ##   left open.
   PORTS_AUTHORITY = [("", true), (":8080", true), (":99999", false), (":80:90", false)]
-    ## Ports of authority beside whether `isURL` takes them: none, taken, past 65535, and two
+    ## Hold ports of authority beside whether `isURL` takes them: none, taken, past 65535, and two
     ##   colons `std/uri` joins; bounds of each port stand in `PORTS_URL`.
 
 
@@ -955,9 +969,16 @@ suite "Internal: Suggester":
       address = urlLoopback(port, "/")
     writeExchanges(directory_case, exchanges)
     writeFile(path_page, page)
-    let child = startProcess(binary.path, args = ["--replay:" & directory_case,
-        "--serve:" & $port], env = newStringTable({KEY_SERVICE: $Service.Claude,
-        KEY_PAGE: path_page}), options = {})
+    let child = startProcess(
+      binary.path,
+      args = ["--replay:" & directory_case,
+          "--serve:" & $port],
+      env = newStringTable(
+        {KEY_SERVICE: $Service.Claude,
+        KEY_PAGE: path_page}
+      ),
+      options = {}
+    )
 
     # Wait until server answers or child exits; each wait ends on event, never on span of time.
     var is_up = false
@@ -970,13 +991,22 @@ suite "Internal: Suggester":
       except OSError: poll(MS_POLL)
     check is_up  # server listens before any request
 
+    # Post text, as page of browser posts it, and read page served back.
     let
       client = newHttpClient()
-      shown = page.replace(MARK_TEXT, MARK_TEXT.replace("></textarea>", ">" &
-          example.argument.escapedSuite & "</textarea>"))
-      served = client.request(address, HttpPost, body = encodeQuery({"text": example.argument}),
-          headers = newHttpHeaders({"Content-Type": "application/x-www-form-urlencoded",
-          "Origin": "http://127.0.0.1:" & $port}))
+      shown = page.replace(
+        MARK_TEXT,
+        MARK_TEXT.replace("></textarea>", ">" & example.argument.escapedSuite & "</textarea>")
+      )
+      served = client.request(
+        address,
+        HttpPost,
+        body = encodeQuery({"text": example.argument}),
+        headers = newHttpHeaders(
+          {"Content-Type": "application/x-www-form-urlencoded",
+          "Origin": "http://127.0.0.1:" & $port}
+        )
+      )
     check served.code == Http200
     check served.body == shown.replace(MARK_MAIN, "<pre id=\"served\" hidden data-code=\"0\">" &
         expected.report.escapedSuite & "</pre><pre id=\"served-output\" hidden>" &

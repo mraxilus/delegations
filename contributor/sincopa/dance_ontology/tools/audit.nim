@@ -13,7 +13,8 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[options, strutils]
 
@@ -24,7 +25,7 @@ proc printFrames() =
   ## List every frame, with its name and number of moves it carries.
   echo "frames (", FRAMES.len, "):"
   for target in FRAMES:
-    let known = if workbookName(target).isSome: "  " else: "* "
+    let known = if nameWorkbook(target).isSome: "  " else: "* "
     echo "  ", known, target.key, "  ", target.describe.alignLeft(38),
       $moves(target).len, " moves"
   echo "  (* marks a frame the workbook has no row for)"
@@ -37,7 +38,7 @@ proc printMatrix() =
     echo "  from ", source.describe, "  [", source.key, "]"
     for move in moves(source):
       let
-        cell = cellText(workbookName(source).get(""), workbookName(move.to).get(""))
+        cell = textCell(nameWorkbook(source).get(""), nameWorkbook(move.to).get(""))
         mark = if cell.isSome: "  " else: "* "
       echo "    ", mark, move.helper.name.alignLeft(9),
         move.to.describe.alignLeft(36), phrase(source, move)
@@ -46,18 +47,18 @@ proc printMatrix() =
       if named.isNone:
         continue
       let
-        cell = cellText(workbookName(source).get(""), workbookName(target).get(""))
+        cell = textCell(nameWorkbook(source).get(""), nameWorkbook(target).get(""))
         mark = if cell.isSome: "  " else: "* "
-      echo "    ", mark, ($named.get).toLowerAscii.alignLeft(9),
-        target.describe.alignLeft(36), compoundPhrase(source, target)
+      echo "    ", mark, named.get.name.alignLeft(9),
+        target.describe.alignLeft(36), phraseCompound(source, target)
 
 
 proc printAudit() =
   ## Report what model says about workbook, grouped by kind.
   let findings = audit()
   echo "\naudit of the base sheet (", findings.len, " findings, ",
-    CELLS.len - countDeferredCells(), " of ", CELLS.len, " cells checkable):"
-  for kind in FindingKind:
+    CELLS.len - countCellsDeferred(), " of ", CELLS.len, " cells checkable):"
+  for kind in KindFinding:
     var is_shown = false
     for finding in findings:
       if finding.kind != kind:

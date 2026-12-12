@@ -26,19 +26,18 @@ import ../src/rictadni
 
 type  #  Define where index is read and written.
   Paths = object  ## Define where index is read from, and where change to it is written.
-    read: string  ## Path index is read from.
-    written: string  ## Path change is written to.
-
+    read: string  ## Hold path index is read from.
+    written: string  ## Hold path change is written to.
 
 const  #  Name environment and folders that locate index.
   KEYS_INDEX = ["RICTADNI_INDEX", "LOJBAN_TAGGER_INDEX"]
-    ## Environment names overriding where index is read, first nonempty winning; second is name
+    ## Hold environment names overriding where index is read, first nonempty winning; second is name
     ##   before rename (#946).
   FOLDERS_INDEX = ["rictadni", "lojban_tagger"]
-    ## Folders of data directory holding index: first written, second read where first holds
+    ## Hold folders of data directory holding index: first written, second read where first holds
     ##   none, as folder before rename (#946).
-  FILE_INDEX = "index"  ## Name of index file in its folder.
-  FLAG_INDEX = "--index:"  ## Prefix of first argument naming index path.
+  FILE_INDEX = "index"  ## Hold name of index file in its folder.
+  FLAG_INDEX = "--index:"  ## Hold prefix of first argument naming index path.
 
 
 

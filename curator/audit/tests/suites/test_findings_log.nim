@@ -1,5 +1,6 @@
-## Replicate log of `findings_log.nim`: findings of each closing message, kept for next turn, with
-##   count of each kind over last messages, as Architect ruled on #1300.
+## Replicate log of `findings_log.nim`, as Architect ruled on #1300.
+##   Findings of each closing message are kept for next turn, with count of each kind over last
+##       messages.
 
 {.experimental: "strictFuncs".}
 

@@ -1,8 +1,7 @@
 ## Say what couple is asked to do: which hands are joined, and what may stop turn.
 ##
 ##   Kept apart from anything that answers it, so question outlives whichever
-##     engine answers.  Solver this project began with is gone; these words are
-##     what survived it, and they are named for what dancer feels, not for how
+##     engine answers.  Its words are named for what dancer feels, not for how
 ##     engine is built.
 
 {.experimental: "strictFuncs".}
@@ -10,7 +9,7 @@
 import ./body
 
 
-type
+type  #  Define connection between two hands, and what ends turn.
   Link* = object  ## Define one connection: which two hands it joins.
     ends*: array[2, Hand]
 

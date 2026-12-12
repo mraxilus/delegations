@@ -5,11 +5,9 @@
 ##     lead at bottom facing up page.  Connection runs hand to hand
 ##     as taut string that goes **round** body rather than through one, so
 ##     hold that crosses is drawn crossing.
-##     What this replaces is schematic: two rows of hands with dashed
-##       midline between them, where whether connection crossed had to be
-##       read off which side of line it passed.  Bodies are in
-##       picture now, so crossing is thing you can see instead of
-##       convention you have to know.
+##     Rejected: schematic of two rows of hands with dashed midline between them, where
+##       whether connection crossed is read off which side of line it passes.  With bodies
+##       in picture, crossing is thing you can see instead of convention you have to know.
 ##   Lead's hands are squares and follow's are circles, so picture
 ##     drawn too small for word beside it still says which is whose.  Each
 ##     is in **its own side's colour** -- Left hand is blue whoever holds it
@@ -32,29 +30,29 @@
 ##     Cost of fallback ink: on its own picture is tuned to neither
 ##       ground, only readable on either.  Accepted -- standalone file
 ##       cannot know ground it will be shown on.
-##   None of drawing is here.  Marks were settled in design
-##     workbench and live in `draw/`, which workbench and Explorer both
+##   None of drawing is here.  Marks are design workbench's, and
+##     live in `draw/`, which workbench and Explorer both
 ##     read, so two cannot drift; `draw/scene` builds every frame's
 ##     picture at compile time and this module is frame around it.
 
 {.experimental: "strictFuncs".}
 
 import ./[frame, rotation]
-import ./draw/scene
+import ./draw/[geometry, scene]
 
 
 
 #[ Geometry ]#
 
-const
+const  #  Set size of frame picture, and bounds it is drawn in.
   WIDTH = 100
   HEIGHT = 116
     ## Set shape of frame picture's bounds, as everything laid out around one
     ##   measures it: twenty-five wide to twenty-nine tall.
-  VIEW = "-45 -52.2 90 104.4"
-    ## Set bounds themselves, in drawing's own units, which are centred on
+  WIDTH_VIEW = 90.0
+    ## Set width of bounds themselves, in drawing's own units, which are centred on
     ##   couple's own middle.
-    ##   Same twenty-five to twenty-nine, so nothing that places
+    ##   Height follows from same twenty-five to twenty-nine, so nothing that places
     ##     picture has to move; sized to what drawing actually reaches,
     ##     which is 53.5 across by 98.4 down, measured over all seventeen
     ##     distinct pictures with every stroke's cap counted in (probe outside
@@ -62,12 +60,16 @@ const
     ##   Taller than drawing is wide, and air is left at sides:
     ##     two bodies one above other make tall picture, and cropping
     ##     to it would make every node on every map tall and thin.
+  HEIGHT_VIEW = WIDTH_VIEW * float(HEIGHT) / float(WIDTH)  ## Set height of bounds, by their shape.
+  VIEW = numeral(-WIDTH_VIEW / 2) & " " & numeral(-HEIGHT_VIEW / 2) & " " & numeral(WIDTH_VIEW) &
+      " " & numeral(HEIGHT_VIEW)
+    ## Write bounds as `viewBox` takes them, i.e. `-45 -52.2 90 104.4`.
 
 
 
 #[ Frames ]#
 
-func frameBody(target: Frame, twist: HalfTurns): string =
+func bodyFrame(target: Frame, twist: HalfTurns): string =
   ## Draw contents of frame picture, without frame around them.
   ##   Two things reach drawing, and no more: whether follow faces, and
   ##     which way follow turned if follow does not.  Whole turn puts follow
@@ -80,7 +82,7 @@ func frameBody(target: Frame, twist: HalfTurns): string =
       sceneFor(target, isFacing(twist), is_clockwise = twist > NO_TURN)
 
 
-func frameHeight*(width: int): int =
+func heightFrame*(width: int): int =
   ## Get how tall frame picture is when drawn to given width.
   (width * HEIGHT) div WIDTH
 
@@ -90,7 +92,7 @@ func renderFrame*(target: Frame, twist = NO_TURN): string =
   ##   Given twist it draws frame state instead: same frame, seen with
   ##     follow turned as far as that twist has turned them.
   "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"" & VIEW &
-      "\" class=\"frame\" role=\"img\">" & frameBody(target, twist) & "</svg>"
+      "\" class=\"frame\" role=\"img\">" & bodyFrame(target, twist) & "</svg>"
 
 
 func renderFramePlaced*(target: Frame; x, y, width: int; twist = NO_TURN): string =
@@ -99,5 +101,5 @@ func renderFramePlaced*(target: Frame; x, y, width: int; twist = NO_TURN): strin
   ##     coordinates, so drawing around it never has to know how frame
   ##     is made.
   "<svg x=\"" & $x & "\" y=\"" & $y & "\" width=\"" & $width & "\" height=\"" &
-      $frameHeight(width) & "\" viewBox=\"" & VIEW &
-      "\" class=\"frame\">" & frameBody(target, twist) & "</svg>"
+      $heightFrame(width) & "\" viewBox=\"" & VIEW &
+      "\" class=\"frame\">" & bodyFrame(target, twist) & "</svg>"

@@ -11,6 +11,7 @@
 
 import std/[math, options, random, unittest]
 
+from ../kinematics import Chain, initCircle, placed, posed
 import ../../simulation/[body, contact, limb, rig, vector]
 from ../../simulation/vector {.all.} import LENGTH_LEAST
 from ../../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`,
@@ -37,6 +38,35 @@ const
     ##   Arccos of 1 less k units (2^-53 each) is sqrt(k * 2^-52), so rounding, not places, sets it.
     ##   Worst read was 2 units, 2.1073424255447017e-8, measured 2026-12-11.
 
+
+
+type Touch = object  ## Define nearest link comes to body, and to which part.
+  part: Part
+  gap: Metres  ## Hold clearance; negative is through skin.
+
+
+func lifted(point: Vector, delta_z: Metres): Vector = (point.x, point.y, point.z + float(delta_z))
+  ## Raise point by `delta_z`.
+
+
+func bodyGap(rig: Rig; stance: Stance; a, b: Vector; is_own: bool): Touch =
+  ## Find least clearance of link `a`-`b` from one body's three parts.
+  ##   Against its own body arm is allowed to press: clearance asked is part's radius alone, so
+  ##       link's axis may touch skin.
+  ##     Shoulder joint itself sits only 8 mm outside torso, which is less than limb's radius, so
+  ##         nothing else lets arm hang.
+  ##     Cost: arm can sink half its thickness into its own chest.  Accepted: flesh gives about
+  ##         that much, and alternative refuses standing.
+  let
+    shape = toBodyShape(rig, stance)
+    pad = if is_own: Metres(0.0) else: rig.limb
+  result = Touch(part: Part.Torso, gap: Metres(Inf))
+  for part in Part:
+    let clearance = partGap(shape.axes, shape.parts[part], a, b)
+    if clearance < Metres(Inf):
+      let gap = clearance - pad
+      if gap < result.gap:
+        result = Touch(part: part, gap: gap)
 
 
 suite "Internal: The rig":
@@ -95,7 +125,7 @@ suite "Internal: The rig":
 
   test "the shoulder stands outside its own torso, and a hanging arm clears it":
     check HUMAN.shoulder_out > halfBreadth(HUMAN, Part.Torso)
-    let stance = facing(HUMAN, APART)[Body.One]
+    let stance = standFaceToFace(APART)[Body.One]
     for arm in Arm:
       let shoulder_point = shoulder(HUMAN, stance, arm)
       check bodyGap(
@@ -114,14 +144,14 @@ suite "Internal: The rig":
       apart = touching(HUMAN)
       height = (rig.bottom(HUMAN, Part.Torso) + HUMAN.top[Part.Torso]) / 2.0
       chest: Vector = (x: 0.0, y: float(apart - halfDepth(HUMAN, Part.Torso)), z: float(height))
-    check bodyGap(HUMAN, facing(HUMAN, apart)[Body.One], chest, chest, is_own = true).gap =~
+    check bodyGap(HUMAN, standFaceToFace(apart)[Body.One], chest, chest, is_own = true).gap =~
         Metres(0.0)
 
 
   test "each shoulder stands a quarter turn off the way its body faces, at shoulder height":
     # Body one stands at origin and faces body two along y, so its left lies toward -x; body two
     #   faces back, so its left lies toward +x.
-    let stance = facing(HUMAN, APART)
+    let stance = standFaceToFace(APART)
     for (body, ahead, along) in [(Body.One, 1.0, Metres(0.0)), (Body.Two, -1.0, APART)]:
       for (arm, side) in [(LEFT, -1.0), (RIGHT, 1.0)]:
         let point = shoulder(HUMAN, stance[body], arm)
@@ -134,7 +164,7 @@ suite "Internal: The rig":
 #[ One Arm ]#
 
 suite "Internal: One arm, forward and back":
-  let stance = facing(HUMAN, APART)[Body.One]
+  let stance = standFaceToFace(APART)[Body.One]
 
 
   test "the elbow keeps both lengths on every swivel":
@@ -337,7 +367,7 @@ suite "Internal: Nothing passes through anybody":
 
   test "over the crown there is nothing to hit":
     let
-      stance = facing(HUMAN, APART)[Body.Two]
+      stance = standFaceToFace(APART)[Body.Two]
       top = float(HUMAN.top[Part.Head] + HUMAN.limb + Metres(0.001))
     check float(bodyGap(HUMAN, stance, (0.0, 0.0, top), (0.0, 0.8, top), is_own = false).gap) ==
         Inf  # Exact: nothing to hit reads infinity.

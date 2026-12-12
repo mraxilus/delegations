@@ -25,17 +25,14 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
-
 import std/[algorithm, json, os, strutils, tables]
 
 import ./[body, hold, rig, walk]
+from ./engine import HERE
 from ../src/dance_ontology/measure import `'turns`, `-`, Metres, Turns
 
 
-const
-  HERE* = currentSourcePath().parentDir.parentDir
-    ## Name project directory, which every path below is relative to.
+const  #  Locate kept answers, hash their keys, and name each hold and turn laws ask.
   KEPT* = HERE / "simulation" / "answers.json"  ## Locate where answers are kept.
   HASH_OFFSET = 0xcbf29ce484222325'u64
   HASH_PRIME = 0x100000001b3'u64
@@ -43,23 +40,23 @@ const
   SHAKE* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name plainest hold there is: one hand each, face to face.
   ASK* = 0.6'turns  ## Set turn laws put to that hold, in turns, turning her negative way.
-    ##   Chosen to make search work for its answer: measured 2026-09-13 with bodies
-    ##     solid, that hold carries 0.28 that way from first distance couple may stand
-    ##     at and 0.64 only from 0.70 to 0.72 m, so this is reached only by looking
-    ##     past first.
-    ##   Turning her other way first distance carries most, 0.64, and search that gave up after one
-    ##     distance would answer correctly.
-    ##   Before bodies were solid it carried 1.04, arm through torso.
-  CHAIN* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
-             Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
+    ##   Chosen to make search work for its answer: intended to be reached only past first
+    ##       distance couple may stand at.  Kept answer reaches it (`simulation/answers.json`).
+    ##     How far first distance carries that way is unmeasured on current rig.
+    ##   Turning her other way, first distance is meant to carry most, so search that gives up
+    ##       after one distance would answer correctly; unmeasured on current rig.
+  CHAIN_SAME_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
+                  Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name same-name chain, built Face-to-back: hold that stops from every distance at
     ##   torso height.
     ##   Turn no distance carries has to be asked of hold that has one.
-  BEYOND* = 1.2'turns  ## Set turn no distance carries that chain; best of them is 0.92, measured
-                      ##   2026-09-13 with shoulder girdles giving, against 0.42 before them.
-  WOUND* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
-             Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
-    ## Name cross-name chain, whose stills Reference draws wound to turn and half.
+  BEYOND* = 1.2'turns  ## Set turn no distance carries that chain, as its kept answer says
+                      ##   (`simulation/answers.json`).
+                      ##   How far best of them carries is unmeasured on current rig.
+  CHAIN_CROSS_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
+                   Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
+    ## Name cross-name chain, L-r.R-l, whose stills Reference draws wound to turn and half, and
+    ##   whose rungs report asks still (`readings`).
   FREE*: seq[Link] = @[]  ## Name hold with no hands joined.
   LEFT_TO_LEFT* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)])]
     ## Name single hold, left to left.
@@ -71,7 +68,7 @@ const
     ## Name single hold, right to right: left to left seen in mirror.
 
 
-type
+type  #  Define each question laws ask, each answer kept, and each task that answers one.
   SweepAsked* = tuple[key: string, band: Band, links: seq[Link], most: Turns, is_raw: bool]
     ## Define ask of hold swept both ways, each from distance that carries it furthest.
     ##   Raw sweep is engine's own, where simulation answers mirror twin as other twin reflected
@@ -111,10 +108,10 @@ type
     reaches*: OrderedTable[string, bool]
     stills*: OrderedTable[string, Stand]
 
-  Job* = enum Sweep, WalkFrom, Reach, Still
+  Job* = enum Sweep, WalkFrom, Reach, Still  ## Define kind of search one task runs.
   Task* = tuple[job: Job, index, far: int]  ## Define one search, or one walk from one distance.
 
-const
+const  #  List every question laws ask, and stills every still law reads.
   SWEEPS*: array[7, SweepAsked] = [
     ("shake at torso", Band.Torso, SHAKE, 1.6'turns, false),
     ("left to left at torso", Band.Torso, LEFT_TO_LEFT, 0.8'turns, false),
@@ -133,18 +130,18 @@ const
   ]  ## List every walk laws read from every distance.
   REACHES*: array[2, ReachAsked] = [
     ("shake asked", Band.Torso, SHAKE, -ASK, false),
-    ("chain beyond", Band.Torso, CHAIN, BEYOND, true),
+    ("chain beyond", Band.Torso, CHAIN_SAME_NAME, BEYOND, true),
   ]  ## List every `reaches` laws ask.
   STILLS*: array[11, StillAsked] = [
-    ("cross-name at -0.5", WOUND, -0.5'turns, false, false),
-    ("cross-name at +0.0", WOUND, 0'turns, false, false),
-    ("cross-name at +0.5", WOUND, 0.5'turns, false, false),
-    ("same-name at rest", CHAIN, 0'turns, true, false),
-    ("same-name at half, either way", CHAIN, -0.5'turns, true, true),
+    ("cross-name at -0.5", CHAIN_CROSS_NAME, -0.5'turns, false, false),
+    ("cross-name at +0.0", CHAIN_CROSS_NAME, 0'turns, false, false),
+    ("cross-name at +0.5", CHAIN_CROSS_NAME, 0.5'turns, false, false),
+    ("same-name at rest", CHAIN_SAME_NAME, 0'turns, true, false),
+    ("same-name at half, either way", CHAIN_SAME_NAME, -0.5'turns, true, true),
     ("free, Face-to-back", FREE, 0.5'turns, false, false),
     ("left to left at quarter", LEFT_TO_LEFT, 0.25'turns, false, false),
     ("left to left at half", LEFT_TO_LEFT, 0.5'turns, false, false),
-    ("same-name at half", CHAIN, -0.5'turns, true, false),
+    ("same-name at half", CHAIN_SAME_NAME, -0.5'turns, true, false),
     ("right to left at half", RIGHT_TO_LEFT, 0.5'turns, false, false),
     ("right to left at half, either way", RIGHT_TO_LEFT, 0.5'turns, false, true),
   ]  ## List every still laws stand couple for.
@@ -194,11 +191,6 @@ proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
 
 
 #[ Reading ]#
-
-proc kept*(path = KEPT): Answers =
-  ## Read answers as kept.
-  let node = parseFile(path)
-  node.to(Answers)
 
 proc sweepKept*(answers: Answers, key: string): Ways =
   ## Get kept sweep, or failure naming verb that answers it.
@@ -283,8 +275,8 @@ proc taskText*(task: Task): string =
         apart,
         question.most,
         question.step,
-        false,
-        Body.Two,
+        is_away = false,
+        head = Body.Two,
       )
     $(%Walked(apart: apart, is_holding: walk.found_rest, is_stopped: walk.is_stopped,
               at: walk.at))

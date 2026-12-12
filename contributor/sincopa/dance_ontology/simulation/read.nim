@@ -4,9 +4,8 @@
 ##     back, at chest or neck, pressing or merely carried there --
 ##     and where two connections cross in plan and which is higher.
 ##     Dance's words for these are put on outside simulation.
-##   Read off poses alone.  Solver this once read from is gone; what
-##     answers now is `rigid`, and it hands over same four points per
-##     arm, so nothing here needed to know which answered.
+##   Read off poses alone: four points per arm, whichever model posed them, so nothing here
+##     knows which answered.
 
 {.experimental: "strictFuncs".}
 
@@ -17,7 +16,7 @@ from ../src/dance_ontology/measure import `*`, `+`, `<`, isNought, isNoughtSquar
   TOLERANCE_ABS
 
 
-type
+type  #  Define what reading finds: where arm lies, where connections cross, tightest joint.
   Aspect* {.pure.} = enum  ## Define which face of its own body hand is carried to.
     Fore,  ## Mark across front: past midline, on other arm's side.
     Aft  ## Mark behind back.
@@ -54,7 +53,13 @@ func endOwn*(links: seq[Link], i: int, who: Body): int =
 
 
 func lyingOn*(
-  rig: Rig, band: Band, links: seq[Link], stance: array[Body, Stance], arms: Arms, i: int, who: Body
+  rig: Rig,
+  band: Band,
+  links: seq[Link],
+  stances: array[Body, Stance],
+  arms: Arms,
+  i: int,
+  who: Body,
 ): Option[Lying] =
   ## Find where `who`'s arm in connection `i` lies on `who`'s own body; none where
   ##   it is out in front, or carried over crown.
@@ -64,7 +69,7 @@ func lyingOn*(
     end_index = endOwn(links, i, who)
     hand = links[i].ends[end_index]
     pose = arms[i][end_index]
-    stance = stance[who]
+    stance = stances[who]
     axes = stance.toAxes
     join = toBody(axes, pose.join)
     elbow = toBody(axes, pose.elbow)
@@ -131,9 +136,10 @@ func lifted(side: int): int =
 func crossings*(arms: Arms): seq[Crossing] =
   ## Find where two connections cross in plan, and which is over at each.
   ##   Two segments cross where each has other's ends on opposite sides of its
-  ##     line, sides read with points on line lifted.  Read as parametric intersection
-  ##     alone, crossing at vertex of both polylines was counted four times and
-  ##     once under any jitter, and arm laid along other read nought, one or two.
+  ##       line, sides read with points on line lifted.
+  ##     Rejected: parametric intersection alone, which would count crossing at vertex of
+  ##         both polylines four times, and once under any jitter, and arm laid along
+  ##         other as nought, one or two.
   if arms.len < 2:
     return
   let
@@ -159,8 +165,9 @@ func crossings*(arms: Arms): seq[Crossing] =
       if isNoughtSquare(denominator * denominator, run * (other_x * other_x + other_y * other_y)):
         # Sides differ only where point sits on line: segments run along one another, sine
         # between them within tolerance, and one end sits on other's line.  Crossing is that end.
-        if sideLine(a, b, c) == 0: u = 0.0 else: u = 1.0
-        let end_point = (if u == 0.0: c else: d)
+        let is_first_end = sideLine(a, b, c) == 0
+        u = (if is_first_end: 0.0 else: 1.0)
+        let end_point = (if is_first_end: c else: d)
         t = (if isNoughtSquare(run, SCALE_BODY * SCALE_BODY): 0.0
              else: clamp(
                ((end_point.x - a.x) * delta_x + (end_point.y - a.y) * delta_y) / run,
@@ -182,13 +189,13 @@ func crossings*(arms: Arms): seq[Crossing] =
       )
 
 
-func tightest*(rig: Rig, stance: array[Body, Stance], links: seq[Link], arms: Arms): Tight =
+func tightest*(rig: Rig, stances: array[Body, Stance], links: seq[Link], arms: Arms): Tight =
   ## Find which joint of which held arm is nearest its edge, and how near; none where no arm
   ##   is held.
   ##   Read off pose by `joints`, so it says same thing whichever model posed it.
   ##   `joints` reads left arm in mirror, so rig's own ranges serve both arms as
   ##     they stand: twist's ends are swapped only for engine's own reading
-  ##     (`rigid.twistEnds`), which is not mirrored.
+  ##     (`rigid.twistRange`), which is not mirrored.
   # TODO: Should twist read here be engine's own?  Off four points, `joints` reads twist that
   #   lies -101 to +76 degrees from engine's on planned way of same-name chain held above, where
   #   engine's matches plan's to 0.01 degree inside its ends: here 106 of 207 moments read 1.00,
@@ -202,7 +209,7 @@ func tightest*(rig: Rig, stance: array[Body, Stance], links: seq[Link], arms: Ar
     for k in 0..1:
       let
         hand = links[i].ends[k]
-        room = margins(rig, joints(stance[hand.body], hand.arm, arms[i][k]))
+        room = margins(rig, joints(stances[hand.body], hand.arm, arms[i][k]))
       for dof in Dof:
         if room[dof] < result.room:
           result = Tight(room: room[dof], at: some((dof: dof, whose: hand)))

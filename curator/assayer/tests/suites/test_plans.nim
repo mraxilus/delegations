@@ -1,5 +1,6 @@
-## Replicate planning of `plans.nim`: one run for each backend under each configuration, each with
-##   cache of its own, and command built as testament builds it.
+## Replicate planning of `plans.nim`: one run for each backend under each configuration.
+##   Each run has cache of its own.
+##   Command is built as testament builds it.
 
 {.experimental: "strictFuncs".}
 

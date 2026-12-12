@@ -3,7 +3,7 @@ action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $options $file"
 """
 ## Hold planner to engine it plans for: one body in one place, mirror exact, turn keeping
-##   what it claims, and engine following that turn.
+##   what it claims, and engine standing that turn.
 ##
 ##   Planner is geometry alone (`simulation/plan`), and engine judges.  Plan placing any
 ##     body other than where engine stands it is plan of some other rig, so first law stands
@@ -11,7 +11,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 ##   Mirror is how planner answers wind one way from plan of other way, so it is held to
 ##     reflection of every point, not to its own formulas.
 ##   Turn is held to what planner claims of every moment, measured here again from points:
-##     hands together, capsules apart, no point leaping.  Then engine is asked to follow it.
+##     hands together, capsules apart, no point leaping.  Then engine stands each moment of it.
 
 {.experimental: "strictFuncs".}
 
@@ -178,7 +178,7 @@ suite "Internal: Planner and engine are one rig":
           [(0'turns, Body.Two), (0.3'turns, Body.Two), (0.3'turns, Body.One)][sample mod 3]
         var couple = build(
           HUMAN,
-          turned(restStance(HUMAN, Metres(plan[INDEX_APART]), is_away), turner, wind),
+          turned(restStance(Metres(plan[INDEX_APART]), is_away), turner, wind),
           Band.Crown,
           HAND_TO_HAND,
           turner,
@@ -222,7 +222,7 @@ suite "Internal: Planner and engine are one rig":
         plan = randomPlan(HUMAN, generator)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
       var held_couple = build(
-        HUMAN, restStance(HUMAN, Metres(plan[INDEX_APART])), Band.Crown, HAND_TO_HAND, Body.Two
+        HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, HAND_TO_HAND, Body.Two
       )
       held_couple.placeBodies(start.chests, start.arms)
       for i, link in HAND_TO_HAND:
@@ -249,7 +249,7 @@ suite "Internal: Planner and engine are one rig":
       held_couple.free()
       # Same pose, nothing held: every arm is free.
       var free_couple =
-        build(HUMAN, restStance(HUMAN, Metres(plan[INDEX_APART])), Band.Crown, @[], Body.Two)
+        build(HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, @[], Body.Two)
       free_couple.placeBodies(start.chests, start.arms)
       var past: seq[Hand]
       for who in Body:
@@ -289,7 +289,7 @@ suite "Internal: Planner and engine are one rig":
         placed = place(HUMAN, plan, 0'turns, false)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
       var couple =
-        build(HUMAN, restStance(HUMAN, Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
+        build(HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for (who, arm) in free_hands:
         let
@@ -338,7 +338,7 @@ suite "Internal: Planner and engine are one rig":
         placed = place(HUMAN, plan, 0'turns, false)
         start = placings(HUMAN, plan, 0'turns, false, Body.Two)
       var couple =
-        build(HUMAN, restStance(HUMAN, Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
+        build(HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for hand in single[0].ends:
         let
@@ -393,6 +393,41 @@ suite "Internal: Planner and engine are one rig":
     check isNought(worst, 1.0)
 
 
+  test "worst strain of plan's mirror image is plan's, eases carried with their ends":
+    ## Check worst strain on rig whose two twist eases differ: left arm mirrors right arm's
+    ##     joint.
+    ##   Its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
+    ##   Plan and its mirror image stand one pose on other arms, so worst of each is same.
+    ##   Human's twist eases are equal, so only rig that parts them reads ease left behind.
+    ##   Red with `strainWorst`'s own copy of swap, which swapped left arm's ends and left each
+    ##       ease where rig names it, found 2026-12-11.
+    const floor_twisted = 3  # Count poses of 64 whose worst is twist: 7, measured 2026-12-11.
+    var rig = HUMAN
+    rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
+    rig.range[Dof.Twist].ease_upper = toRadians(30'deg)
+    var
+      generator = initRand(41)
+      twisted = 0
+      worst = 0.0
+    for sample in 0..<SAMPLES:
+      let plan = randomPlan(rig, generator)
+      var strains: array[2, Strain]
+      for k, each in [plan, mirrored(plan)]:
+        var couple = build(rig, restStance(Metres(each[INDEX_APART])), Band.Crown, HAND_TO_HAND)
+        let start = placings(rig, each, 0'turns, is_away = false)
+        couple.placeBodies(start.chests, start.arms)
+        strains[k] = couple.strainWorst
+        couple.free()
+      worst = max(worst, abs(strains[0].most - strains[1].most))
+      let at = strains[0].at
+      if at.isSome and at.get.joint.kind == KindJoint.Freedom and
+          at.get.joint.freedom.dof == Dof.Twist:
+        inc twisted
+    checkpoint "furthest worst strain off its mirror image's: " & $worst
+    check isNought(worst, 1.0)
+    check twisted >= floor_twisted
+
+
   test "plan keeps each face from every capsule engine's face meets":
     ## Hold plan to what engine's face meets: every link of every arm and partner's girdles, and
     ##   nothing of its own trunk and girdles, which share its group (`rigid.FACE_BIT`,
@@ -437,7 +472,7 @@ suite "Internal: Planned turn":
     ##   miscounted its violation would agree with itself.
     ##   Red with joined hands' distance left out of planner's violation, measured
     ##     2026-10-02: every moment past rest parted hands.
-    var before: seq[plan.Capsule]
+    var before: seq[Capsule]
     for moment in 0..<path.plans.len:
       let
         placed = place(HUMAN, path.plans[moment], path.winds[moment], false)
@@ -462,24 +497,25 @@ suite "Internal: Planned turn":
       before = capsules
 
 
-  test "engine sprung toward plan follows it to cross and stands there":
-    ## Judge as engine judges every still (`rigid.gives`): nothing through anything,
-    ##   no joint past its end, hands not parted.
-    ##   Red with shoulder aimed at plan's turn outside its rest frame: Reach at first moment.
-    ##     Red with collarbone's lift read back with wrong sign: arm met arm at cross.  Both
-    ##     measured 2026-10-02.
-    let followed = followed(
+  test "engine stood at each moment of plan holds it to cross, and stands there":
+    ## Judge as engine judges every still (`rigid.gives`): nothing through anything, no joint
+    ##     past its end, hands not parted.
+    ##   Each moment is stood afresh and every joint aimed at plan (`rigid.steer`), as rig's
+    ##       recording stands it (`walk.replay`), then left to stand at cross.
+    ##   Red with shoulder aimed at plan's turn outside its rest frame: every moment holds, and
+    ##       swing gives once couple stand at cross, measured 2026-12-11.
+    let replayed = replayed(
       HUMAN,
       Band.Crown,
       HAND_TO_HAND,
-      false,
-      Body.Two,
-      path,
+      is_away = false,
+      head = Body.Two,
+      path = path,
       should_stand = true,
     )
-    checkpoint "stopped by " & $followed.why & " at " & $followed.at
-    check followed.is_holding
-    check followed.at =~ CROSS
+    checkpoint "stopped by " & $replayed.why & " at " & $replayed.at
+    check replayed.is_holding
+    check replayed.at =~ CROSS
 
 
   test "engine holds each planned moment with every tie whole":
@@ -489,17 +525,17 @@ suite "Internal: Planned turn":
     ##     swing, where plan reads angle between finger lines: with palms tilted far apart
     ##     those part, and engine dragged joined hands up to 0.8 mm apart, at winds 0.12 to
     ##     0.26, measured 2026-10-09.
-    var stance = restStance(HUMAN, Metres(path.plans[0][INDEX_APART]), false)
+    var stance = restStance(Metres(path.plans[0][INDEX_APART]), is_away = false)
     stance[Body.Two].centre.x = path.plans[0][INDEX_SIDEWAYS]
     var
-      couple = build(HUMAN, stance, Band.Crown, HAND_TO_HAND, Body.Two, false)
+      couple = build(HUMAN, stance, Band.Crown, HAND_TO_HAND, Body.Two, is_away = false)
       most = Metres(0.0)
     for moment in 0..<path.plans.len:
-      var here = restStance(HUMAN, Metres(path.plans[moment][INDEX_APART]), false)
+      var here = restStance(Metres(path.plans[moment][INDEX_APART]), is_away = false)
       here[Body.Two].centre.x = path.plans[moment][INDEX_SIDEWAYS]
       here = turned(here, path.problem.turner, path.winds[moment])
-      let at = placings(HUMAN, path.plans[moment], path.winds[moment], false,
-                        path.problem.turner)
+      let at = placings(HUMAN, path.plans[moment], path.winds[moment], is_away = false,
+                        turner = path.problem.turner)
       couple.standAt(here, at.chests, at.arms)
       couple.steer(path.plans[moment], STEER)
       couple.advance(BEATS)
@@ -577,3 +613,25 @@ suite "Internal: Planner's cost":
                 check here.total(HUMAN, weighing, far_plan) == plainCost(weighing, far_plan)
                 here.restore(held, k, moved)
               check here.total(HUMAN, weighing, plan) == plainCost(weighing, plan)
+
+
+  test "left arm's ease is right arm's mirrored, eases carried with their ends":
+    ## Check twist's cost on rig whose two eases differ: left arm is right arm's joint mirrored,
+    ##     so its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
+    ##   Human's twist eases are equal, so only rig that parts them can read ease left behind.
+    ##   Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
+    const floor_eased = 8  #  Count samples of 41 that sit in ease: 10, computed 2026-12-11.
+    var rig = HUMAN
+    rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
+    rig.range[Dof.Twist].ease_upper = toRadians(30'deg)
+    let twist_range = rig.range[Dof.Twist]
+    var checked = 0
+    for step in 0..40:
+      let
+        twist = Radians(float(twist_range.lower) +
+            float(twist_range.upper - twist_range.lower) * float(step) / 40.0)
+        (right, left) = (ArmPlaced(twist: twist), ArmPlaced(twist: -twist))
+      checkpoint &"twist `{float(toDegrees(twist)):.1f}` degrees"
+      check easesArm(rig, left, Arm.Left)[0] == easesArm(rig, right, Arm.Right)[0]
+      if easesArm(rig, right, Arm.Right)[0] > 0.0: inc checked
+    check checked >= floor_eased

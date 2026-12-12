@@ -22848,4 +22848,4 @@ const LIST_LUJVO* = [
     gloss: "registration table [for conferences]",
   ),
 ]
-  ## Every well-formed entry of lujvo list, in its order.
+  ## Hold every well-formed entry of lujvo list, in its order.

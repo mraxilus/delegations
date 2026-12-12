@@ -1,28 +1,38 @@
-## Run assayer from shell: `assayer [--jobs:n] [--nim:path] file...`, each test file under each
-##   configuration of its testament header, all in parallel.
-##   File is read whole from path as named; path naming no file is usage error. Same file named
-##     twice, by any path, runs once, since two runs of one configuration would share cache.
-##   Compiler of file is one `--nim` names; else one serving pin of nearest nimble file at or
-##     above directory of file, from toolchain of knoller (`compilers.nim`); else `nim` on PATH,
-##     which testament takes too (`compiler`). Pin nothing serves refuses file, and so does
-##     directory holding several nimble files: no other compiler stands in silently (`GUIDE.md`,
-##     Toolchain).
+## Run assayer from shell: `assayer [--jobs:n] [--nim:path] file...`.
+##   Assayer runs each test file under each configuration of its testament header, all in parallel.
+##   File is read whole from path as named; path naming no file is usage error.
+##   Same file named twice, by any path, runs once.
+##     It does so since two runs of one configuration would share cache.
+##   Compiler of file is first of these that applies (`compiler`):
+##     One `--nim` names.
+##     One serving pin of nearest nimble file at or above directory of file, from toolchain of
+##         knoller (`compilers.nim`).
+##     `nim` on PATH, which testament takes too.
+##   Pin nothing serves refuses file, and so does directory holding several nimble files
+##       (`GUIDE.md`, Toolchain).
+##     No other compiler stands in silently.
 ##   Runs go `--jobs` at once at most, by default one for each processor.
-##   Output, all on stdout, in lines `reports.nim` writes: each refused file, line naming what
-##     starts, each run in plan order, block of each failure, then count. Line of run prints once
-##     every run before it is done, so order never varies. Log of each failed run lands on disk
-##     once every run is done, so no file opens while thread starts or closes process (`runs.nim`).
-##   Color goes where stdout is terminal other than `dumb`; `NO_COLOR` holding text turns it off,
-##     and `FORCE_COLOR` holding text turns it on, in that order (`isColoredBy`; no-color.org,
-##     force-color.org).
+##   Output, all on stdout, in lines `reports.nim` writes, in this order:
+##     Each refused file.
+##     Line naming what starts.
+##     Each run in plan order.
+##     Block of each failure.
+##     Count.
+##   Line of run prints once every run before it is done, so order never varies.
+##   Log of each failed run lands on disk once every run is done (`runs.nim`).
+##     So no file opens while thread starts or closes process.
+##   Color goes where stdout is terminal other than `dumb` (`isColoredBy`).
+##     `NO_COLOR` holding text turns it off (no-color.org).
+##     Else `FORCE_COLOR` holding text turns it on (force-color.org).
 ##   Usage error prints its reason, synopsis and pointer to `--help` on stderr, as `clap` prints
-##     them; `--help` prints usage on stdout.
+##       them.
+##   `--help` prints usage on stdout.
 ##   Exit: 0 every run passed; 1 run failed or file refused; 2 usage error.
-##   `assay` decides what run prints and returns, so suite drives it without command line; `main`
-##     reads command line, checks paths, and prints.
+##   `assay` decides what run prints and returns, so suite drives it without command line.
+##   `main` reads command line, checks paths, and prints.
 ##
-##   Cost: compile and program run from working directory, so path in header resolves against it,
-##     as under testament, which koch runs from directory of project.
+##   Cost: compile and program run from working directory, so path in header resolves against it.
+##     Same holds under testament, which koch runs from directory of project.
 ##   Cost: first run on pin machine lacks fetches release, or builds commit, once (`compilers.nim`).
 
 {.experimental: "strictFuncs".}
@@ -89,16 +99,21 @@ proc parseOptions*(arguments: openArray[string]): tuple[options: Options, failur
 
 
 func isColoredBy*(no_color, force_color, term: string; is_terminal: bool): bool =
-  ## Decide whether report takes color: not where `NO_COLOR` holds text, yes where `FORCE_COLOR`
-  ##   does, else where stdout is terminal other than `dumb`.
+  ## Decide whether report takes color.
+  ##   Not where `NO_COLOR` holds text, yes where `FORCE_COLOR` does, else where stdout is
+  ##       terminal other than `dumb`.
   if no_color.len > 0: return false
   if force_color.len > 0: return true
   term != "dumb" and is_terminal
 
 
 proc compiler*(path, nim: string; toolchains: var Toolchains): tuple[compiler, refusal: string] =
-  ## Read compiler of test file at path: one `nim` names, else one serving pin of nearest nimble
-  ##   file at or above its directory, else `nim` on PATH; refusal says why none serves.
+  ## Read compiler of test file at path.
+  ##   Compiler is first of these that applies:
+  ##     One `nim` names.
+  ##     One serving pin of nearest nimble file at or above directory of file.
+  ##     `nim` on PATH.
+  ##   Refusal says why none serves.
   ##   Nimble file naming no exact pin takes `nim` on PATH, as knoller takes it.
   if nim.len > 0: return (nim.absolutePath.addFileExt(ExeExt), "")
   var directory = path.absolutePath.parentDir
@@ -129,15 +144,15 @@ proc compiler*(path, nim: string; toolchains: var Toolchains): tuple[compiler, r
 
 
 proc nodeOnPath(): string =
-  ## Read Node.js on PATH, as `nodejs`, else `node`, which testament seeks in that order; empty
-  ##   where neither stands.
+  ## Read Node.js on PATH, as `nodejs`, else `node`, which testament seeks in that order.
+  ##   Empty where neither stands.
   result = findExe("nodejs")
   if result.len == 0: result = findExe("node")
 
 
 proc assay*(options: Options, write: proc(line: string), as_color = false): int =
-  ## Run each test file options name, from working directory, writing each line of report through
-  ##   `write`; return exit code.
+  ## Run each test file options name, from working directory; return exit code.
+  ##   Write each line of report through `write`.
   let started = getMonoTime()
   var
     toolchains = initToolchains()
