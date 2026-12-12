@@ -9,7 +9,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils, unittest]
+import std/[algorithm, math, sequtils, strutils, unittest]
 import ../../src/knoller/[outlines, reports, tokens]
 
 
@@ -133,6 +133,9 @@ const  #  TODO: Document.
       "##   OpenGL is.\n"
     ## Quote lines 1 to 6 of `src/desktop/image.nim` of `pga_visualiser` at `85ff80641`.
     ##   Line 6 continues its sentence at its step, on proper noun.
+  ALPHABET_LAW = "a \"`"  ## Give letter, space, double quote and backtick, which law reads.
+  WIDTH_LAW = 6  ## Bound bytes of each text that law of quotes reads.
+  COUNT_TEXTS_LAW = 5461  ## Count texts that law of quotes reads, i.e. 4⁰ + 4¹ + … + 4⁶.
 
 
 func nuance(spaces: int): string =
@@ -185,6 +188,17 @@ func spellingsCode(source: string): seq[string] =
   ## Read spelling of each token of source but comments, in order.
   for t in source.tokens:
     if t.kind != KindToken.Comment: result.add t.spelling(source)
+
+
+iterator texts(alphabet: string, width_max: int): string =
+  ## Yield each text of up to `width_max` bytes over `alphabet`, shortest first.
+  for width in 0..width_max:
+    for n in 0 ..< alphabet.len^width:
+      var (text, rest) = (newString(width), n)
+      for k in 0..<width:
+        text[k] = alphabet[rest mod alphabet.len]
+        rest = rest div alphabet.len
+      yield text
 
 
 
@@ -618,8 +632,26 @@ suite "Outlines":
     check "5\" `y` 6\"".quotes == @[1..8, 3..5]  # marks pair, and span inside stays span
     check "5\" `a \"b\" c`".quotes == @[3..11]
     check "\"a `b` c\" and x.nim \"d\"".quotes == @[0..8, 3..5, 20..22]
-    check "\"a\" `y`".quotes == @[0..2, 4..6]  # pair closes before backtick, so holds its text
+    check "\"a\" `y`".quotes == @[0..2, 4..6]  # pair before span holds its own text
     check not "Note reads \"call f(x) at `y`\".".isCode  # call inside quotes is no code
+    check "a \"`\" b".runOpen == 1  # quote shields no backtick, so its run stays open
+
+
+  test "law: double quote moves no backtick span, and each pair holds span whole or apart":
+    # Third review of #1402 asked for law over each short text, beside examples.
+    #   Domain: each text of up to `WIDTH_LAW` bytes over `ALPHABET_LAW`, opening in run 0 to 2.
+    var count = 0
+    for text in texts(ALPHABET_LAW, WIDTH_LAW):
+      inc count
+      let plain = text.replace('"', ' ')
+      for run in 0..2:
+        let (spans, ticks) = (text.quotes(run), plain.quotes(run))
+        check text.runOpen(run) == plain.runOpen(run)
+        check ticks.allIt(it in spans) and spans.mapIt(it.a).isSorted
+        for pair in spans.filterIt(it notin ticks):
+          check text[pair.a] == '"' and text[pair.b] == '"'
+          check ticks.allIt(it.b < pair.a or it.a > pair.b or (it.a > pair.a and it.b < pair.b))
+    check count == COUNT_TEXTS_LAW
 
 
   test "comment whose first line stands at even step is commented code, so no outline":
