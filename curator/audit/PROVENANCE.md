@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 8be28e452bac77538c2c7daa24234eb79deb1b19 |
+| Pruned  | 58dfd86d33e5c490ef8561fef03ae0cb388891d7 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -1469,8 +1469,7 @@ and the runner agree. The hook holds no rule of its own (section Hooks on tool c
   `sentences` of `english.nim` counts the sentences of the summary.
 - Every open body is read by the same rules at its next event, as the Architect ruled on #845.
   No cutoff by date or number stands in `role.nim`.
-- Rejected: a limit of 2,000 characters, which is too tight once each section opens with a
-  summary (#845).
+- Rejected: a limit of 2,000 characters, too tight once each section opens with a summary (#845).
 - The example of #845 keeps two refusals of the hook: a keyword that closes #783 inside a point,
   and a point of 26 words. So the template asks for `Closes #N` alone on the last line.
 - Verified by `suites/test_role.nim`: each heading missing, doubled, or turned with the next,
@@ -3838,9 +3837,8 @@ has that form. So `(X.2, X.9)` after text passes whole, and a line or a bullet t
 
 **The sign-off follows the order that the Architect set, and `stop` holds that order.** The
 Architect reads the block first: who the delegate is and what it works on, then what happened.
-Where it stands and what waits on them come last (`GUIDE.md`, The sign-off). Each decision reads as
-a decision card, and its class says what blocks. Each ⚠️ row names the role that it waits on.
-The coordinator, once the Architect trials it, lifts each decision onto a card, its words unchanged.
+Where it stands and what waits on them come last (`GUIDE.md`, The sign-off). Each decision reads
+as a card that the coordinator, once trialed, lifts unchanged, and its class says what blocks.
 
 The block carries seven parts in order: `Role`, `Context`, the work, `Summary`, `State`,
 `Decisions` and `Next step`. The Architect set the order of the parts on 2026-10-04, and the
@@ -3865,7 +3863,8 @@ finds work before the context, a state before the summary, and a block with no r
 - Rejected: numbers across open items (#1240), as a delegate read each to number one. Rejected by
   the Architect: a hyphen, as `#1138-D2`. Cost: a name carries the digits of its home.
 - A class is `blocks this delegate`, that class with `and` and the role strings that wait too,
-  `has a workaround:` with the workaround, or `fact`.
+  `has a workaround:` with the workaround, or `fact`. Its marker opens it, so a card shows whether
+  it asks for a ruling: ⚠️ where it does, and ℹ️ for a `fact` (#1425).
 - A `fact` offers no option and picks none. Every other decision asks a question that ends with
   `?`. It offers two to four options, each with a label of at most three words, and recommends
   one by its letter. Four is what a decision card holds.
@@ -3887,10 +3886,14 @@ claim. A group opens with a bold line that links its pull request and gives its
 state: `draft`, `ready`, `merged` or `closed`. The table under `**Outside a pull request.**`
 closes the work of each sign-off, even where the ➖ row is its only row (#844, question 3).
 
-- Rows number from 1 across the tables, and sort by state inside each table, as
-  `☑️ ✅ ⚠️ ⏸️ ⬜ ➖`. A first cell that opens with no state is named with the six states. The
-  second cell of each row holds text. A ⚠️ row opens it with a role string or `outside`, after
-  any carried tag. A ⏸️ row names a decision that the block holds, by its whole name.
+- Rows number from 1 across the tables, and sort by state inside each table, in the order that
+  `GUIDE.md`, The table, lists. A first cell with no state is named with each state. Each second
+  cell holds text, and a ⛔ row opens it with a role string, `Architect` or `outside`, after any
+  carried tag. A ⚠️ row names a decision of the block by its whole name, and a ⏸️ row names none.
+- `GUIDE.md`, State markers, gives each marker its family, meaning and places, and a suite holds
+  that table to the hook (#1425). Choice: what concluded sorts first, then what waits on time, an
+  event, a ruling, an act and a fix, then the next step. Cost: Noto Color Emoji draws ⏭️ and ⏸️
+  orange, outside their blue family.
 - The tag of a carried rule stands in the second cell, as `carried 5` or `carried 3 and 4`.
   Each of the six rules stands beside an item or in the one ➖ row, and never in both. A rule
   may stand beside two items, since one rule can concern two pull requests.
@@ -3934,8 +3937,7 @@ of a background call of the turn gives the median and range of the last time est
   `12 m` read as no time, and a table out of shape is found.
 - Cost: the hook cannot count waits, so it asks for one time in the line, and never a table.
 - Rejected by `D3 a` of #1214: a scored claim for the time of each command.
-- Cost: a call of an earlier turn, in the foreground, or handed back takes no demand, since it
-  ran part of its time or ended.
+- Cost: a call of an earlier turn, in the foreground, or handed back takes no demand, since it ran.
 - Cost: the hook reads the last line alone, so a working line that wraps ends no turn.
 
 **Each message that holds a sign-off takes the shape check, whatever its turn did.** The
@@ -3999,25 +4001,22 @@ group comes back inside that span alone.
   carry it and none is `human`, the span is the whole transcript. Only a message of the
   Architect starts one, as the Architect ruled (#844, question 4).
 - `parseTurn` gives the sign-offs of each earlier span too, one list for each, oldest first, and
-  a span that holds none is left out. So the base of a group of a pull request can sit before
-  the last message of the Architect. Verified by `suites/test_hooks.nim`: a group that drops
-  whole past the message, and one that loses a row there, are found. A row of work outside a
-  pull request may drop there.
+  skips a span with none. So the base of a group of a pull request can sit before the last message
+  of the Architect. Verified by `suites/test_hooks.nim`: a group that drops whole past the message,
+  and one that loses a row there, are found. A row outside a pull request may drop there.
 - The field is not the form of a notice, which the Architect rejected for the working line in
   section Sign-off. It is one field of each entry, and its absence falls back to the turn.
 - Cost: the span holds one field of the harness. Where the harness writes the field and never
-  `human`, the span holds the whole transcript, so each sign-off grows. Where it writes `human`
-  on a wake, the span opens at each wake. A row of work outside a pull request can then drop with
-  no finding.
+  `human`, the span holds the whole transcript, so each sign-off grows. Where it writes `human` on a
+  wake, the span opens at each wake, so a row outside a pull request can drop with no finding.
 - Read with `jq` over the transcript of one curator, 2026-11-14. Of 480 entries of type `user` that
   hold text and no tool result, 95 carry `human`, over 12 versions of the harness. The others carry
   another kind or none. They are wakes, reports of subagents, refusals of hooks, summaries of
   compactions, texts of skills, restarts, reminders, interrupts, an image and a command.
 - The group of a pull request comes back, with as many items, until a first-parent subject of
-  `origin/main` names its merge. The subject ends with `(#N)` or opens with `Merge pull request
-  #N`. Each merge here is a merge commit, so git answers at no cost to the shared allowance.
-  Read with git, 2026-11-14: each first-parent commit of `main` after the commits of 2026-09-05
-  has two parents.
+  `origin/main` names its merge. The subject ends with `(#N)` or opens with `Merge pull request #N`.
+  Each merge here is a merge commit, so git answers at no cost to the shared allowance. Read with
+  git, 2026-11-14: each first-parent commit of `main` after 2026-09-05 has two parents.
 - A close shows on GitHub alone. So the group of a closed pull request shows `closed` on its bold
   line once, and may drop after it. The word `merged` alone lets no group drop, as `main` holds
   that fact.
@@ -4039,10 +4038,9 @@ group comes back inside that span alone.
   sign-off, it also replays each earlier sign-off. Measured on 2026-12-11 on 4 cores of an Intel
   Xeon at 2.10 GHz, over a transcript of 219 MB whose last message holds one. Three runs each took
   7.89 to 8.53 s at `78f58c836`, and 7.41 to 7.98 s with the log of findings (#1300).
-- Verified by `suites/test_hooks.nim`: two sign-offs after one message of the Architect, where
-  the second drops an item, as the case found. The domain adds a wake of each kind between them,
-  a new message of the Architect and the fallback. It also holds each form of merge, a close, a
-  fold and new words.
+- Verified by `suites/test_hooks.nim`: two sign-offs after one message of the Architect, where the
+  second drops an item, as found. The domain adds a wake of each kind between them, a new message of
+  the Architect and the fallback. It also holds each form of merge, a close, a fold and new words.
 - Verified by hand through the built hook, 2026-11-14. A wake parts two sign-offs of one
   transcript, and the hook finds the second, which drops a row of a pull request. Its finding
   names the count and the rows of the group. With a message of the Architect in place of the
@@ -4255,8 +4253,8 @@ tokens where the text holds `tokens`, else a count.
 
 **A row of a table with column `#` names its claim by number, and quotes its text whole.**
 `isQuoting` holds both, as D5 b of #969 holds a cell to a whole claim. A row of `No prediction`
-passes whatever its number. An estimate marked ✅ or ⬜ opens its cell under `Result` with a value in
-its unit (`outcomeResult`), so `15, inside` gives no minutes. One marked ➖ or ⏸️ needs none. A table
+passes whatever its number. An estimate marked ✅ or 🚫 opens its cell under `Result` with a value in
+its unit (`outcomeResult`), so `15, inside` gives no minutes. One marked ➖ or ⬜ needs none. A table
 with `#`, `Judgement` or `Estimate @ 90%` whose header holds no form of a reflection is refused.
 
 - Choice of the delegate: a row that quotes a part of its claim is refused, as no ruling lets a row
@@ -4368,6 +4366,8 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   sign-off too. It quotes a claim of a block that a call took (`isQuoting`). `No prediction`, a row
   that quotes no claim, and a cell under `State` with no marker give none. The hook refuses such a
   cell, as `❌` (#1420). Rejected: a log that reads `❌` as a miss, which no rule gives. Cost: a turn.
+- A ⬜ row with a cause or an arrow takes a finding, as its claim has no result yet, and a miss
+  takes 🚫 (#1425). The log stores states by name, as `STATE_MISS`, so it needs no rewrite.
 - The claim takes the latest call before the reflection whose block holds it, of the kind that its
   line `**Subagent:**` names, else of any kind. A claim of a block of a critic takes the critic.
 - The kind is the `subagent_type` of the call, and the effort is its input `effort`, else the
