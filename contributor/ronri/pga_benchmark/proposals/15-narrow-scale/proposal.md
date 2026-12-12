@@ -8,11 +8,12 @@ bound, and both `grade` and the narrowing call it.
 
 **What it is for.** A finite element narrows to the type of a grade exactly where `grade` reads
 that grade. At pin a far object of one grade often cannot narrow to the type of its grade, since
-the noise of a product grows with the size of the object.
+the noise of a product grows with the size of the object. At cga5d, pin narrows 24 of 56 objects
+moved once at deviation 1e4, and this proposal narrows all 56.
 
 **What it costs.** A narrowing that drops a basis first reads the scale of each part that holds a
-dropped basis. In a conformal algebra it also scans every coefficient. A widening drops nothing,
-so it reads no bound.
+dropped basis. In a conformal algebra it also scans every coefficient. At cga5d a whole multivector
+narrows in ×1.94 to ×2.33 the time of pin. A widening drops nothing, so it reads no bound.
 
 ## Problem
 
@@ -102,6 +103,53 @@ At cga5d, a round point at x = 1e6 holds a stray of 1e-6 in its trivector `E3215
 
 ### Laws
 
+The evaluation of 2026-12-12 holds each of its 6 claims, on a Xeon of family 6 model 173. The suites
+pass at rga4d and cga5d, at 64 and at 32 bits. `laws.nim` passes at rga3d, rga4d, cga4d and cga5d,
+at both widths, and `timing.nim` runs at rga4d, cga4d and cga5d.
+
+- Each finite element of each population narrows to the type of a grade exactly where `grade` reads
+  that grade. Each one that narrows reads its grade after.
+- In RGA each finite narrowed element equals its source once widened. In CGA, runs by hand on
+  2026-12-12 count the narrowed elements that differ from their source under `=~`. They are 18 of
+  1 040 at cga4d and 30 of 1 424 at cga5d at 64 bits, and 116 of 1 040 and 84 of 1 066 at 32 bits.
+- An element of one parity narrows from the type of its parity as from the whole element.
+- A dropped coefficient that is not finite stops the narrowing. So does an exact zero dropped from
+  the part of an infinite coefficient, and in CGA from any part.
+
 ### Narrowings of far objects
 
+`laws.nim` prints how many objects moved once narrow to the type of the grade of their kind. A
+coordinate of each point has the deviation of its row. Runs on 2026-12-12, at 64 bits:
+
+| Deviation | rga3d     | rga4d     | cga4d       | cga5d       |
+| --------- | --------- | --------- | ----------- | ----------- |
+| 1e3       | 16 and 16 | 24 and 24 | 40 and 40   | 56 and 56   |
+| 1e4       | 16 and 16 | 24 and 24 | 29 and 40   | 24 and 56   |
+| 1e6       | 16 and 16 | 24 and 24 | 29 and 40   | 27 and 56   |
+| 1e8       | 11 and 16 | 2 and 24  | 12 and 40   | 5 and 56    |
+
+Each cell gives pin, then P15, of every readable object: 16, 24, 40 or 56 at each row. At 32 bits
+pin narrows fewer. At deviation 1e4 it narrows 11 of 16 at rga3d, 5 of 24 at rga4d, 13 of 40 at
+cga4d and 5 of 56 at cga5d, and P15 narrows each one. From 1e5 most far objects at rga4d and cga5d
+overflow at 32 bits, so no law reads them.
+
 ### Speed
+
+`timing.nim` narrows 1 024 points at deviation 1 000, and gives the median of 41 rounds. Two runs
+by hand on 2026-12-12, on a Xeon of family 6 model 173, give each time under P15 over that of pin:
+
+| Build          | Whole           | Odd             | Widen           |
+| -------------- | --------------- | --------------- | --------------- |
+| rga4d, 64 bits | ×0.83 to ×0.84  | ×1.57 to ×1.61  | ×0.97 to ×1.01  |
+| cga4d, 64 bits | ×1.19 to ×1.49  | ×0.88           | ×1.01 to ×1.05  |
+| cga5d, 64 bits | ×2.23 to ×2.33  | ×2.07 to ×2.21  | ×1.26 to ×1.30  |
+| rga4d, 32 bits | ×1.33 to ×1.38  | ×1.39 to ×2.35  | ×0.97 to ×0.99  |
+| cga4d, 32 bits | ×1.73 to ×1.76  | ×0.60 to ×0.65  | ×0.92           |
+| cga5d, 32 bits | ×1.94 to ×1.99  | ×1.29 to ×1.41  | ×1.24 to ×1.28  |
+
+- **Band.** A widening runs the same code under both rules, so its column, ×0.92 to ×1.30, is the
+  spread of layout. Only a ratio outside it shows a cost of the rule.
+- **Whole at cga5d.** At 64 bits a whole multivector narrows to the type of grade 1 in 116 to 119
+  ns, against 50 to 53 ns under the rule of pin.
+- **Faster rows.** The odd type at cga4d and the whole one at rga4d, 64 bits, read below the band.
+  Why they run faster is unmeasured.
