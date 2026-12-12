@@ -486,14 +486,23 @@ proc runSuite() {.async.} =
           KINDS[Group(word.group)][Language.English] & " · " & wordClass($word.gloss),
           "card names word, or digit or sign that stands for it, its group and class: " &
           $word.text
-      expectThat shownLessons(".meaning") == expected[4 .. ^1],
+      expectThat shownLessons(".meaning") == expected[5 .. ^1],
           "word takes meaning native build gives it, for each word of its sign: " & $word.text
       expectThat shownLesson(".entry p:not(.credit)") == expected[3],
           "entry of word holds definition native build gives it: " & $word.text
-      expectThat shownLesson(".parts") ==
-          (if expected[2].len > 0: CAPTIONS[Caption.Parts][Language.English] & " " & expected[2]
-          else: ""),
-          "lujvo takes parts that list gives it, and other word none: " & $word.text
+      # pa lujvo cu jarco pa linji ro pagbu .e le glico valsi be ri to `#1415D2 b` toi
+      expectThat shownLesson(".parts .heading") ==
+          (if expected[2].len > 0: CAPTIONS[Caption.Parts][Language.English] else: "") and
+          shownLessons(".parts .part") == (if expected[2].len > 0: expected[2].split(" | ")
+          else: @[]),
+          "lujvo takes row of word and gloss for each of its rafsi, and other word none: " &
+          $word.text
+      # pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu to `#1415D1 b` toi
+      let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]")).closest(
+          cstring(".col"))
+      expectThat $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) == expected[4],
+          "word takes gloss under it that native build gives, and unlisted lujvo glosses of its " &
+          "parts: " & $word.text
       var holding: seq[int]
       for b, bar in model.bars:
         if bar.first <= i and i <= bar.last: holding.add b

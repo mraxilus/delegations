@@ -13,7 +13,7 @@
 import std/[algorithm, options, os, sequtils, strutils, tables, unittest]
 
 import ../../src/browser/lessons
-from ../../src/browser/editor import placeModal, tense
+from ../../src/browser/editor import partsLujvo, placeModal, tense
 import ../../src/ricysoho/[layers, selmaho]
 import ../../src/ricysoho/lists/[cmavo, gismu]
 from ../../src/ricysoho/names import namePlace
@@ -36,6 +36,15 @@ const  # lo klani .e lo mupli smuni
     ## lo klani be lo valsi be le jvoste poi selpu'i ku'o poi se gunma lo lojbo lerfu po'o
   COUNT_GLOSSLESS = 14
     ## lo klani be lo valsi be le jvoste poi selpu'i ku'o poi ponse no glico valsi
+  COUNT_PARTS_SAME = 3023
+    ## jdice lo traji cmalu klani be lo lujvo pe le jvoste poi selpu'i ku'o poi lo jbovla cu pagbu
+    ##     ke'a
+    ##   .i ro rafsi be ro le lujvo cu sinxa le pagbu to `#1415` toi
+    ##   .i 26 lujvo cu ponse lo pagbu poi le jvoste na ciska ke'a mu'u zo mumcte
+  COUNT_PARTS_ENGLISH = 765
+    ## jdice lo traji cmalu klani be lo lujvo pe le jvoste poi selpu'i ku'o poi lo glikikyvla cu
+    ##     pagbu ke'a
+    ##   .i ro rafsi be ro le lujvo cu sinxa pa valsi to `#1415` toi
   TEXT_FREE = "Stands outside the bridi. It calls someone, or adds a remark, an aside or a number."
     ## le glico selci'a pe lo linji pe `free` to `D1 a` pe `#1101` toi
   COUNT_BAI = 65  ## lo klani be lo cmavo be `BAI` ne'i `cmavo.txt`
@@ -252,6 +261,22 @@ suite "Internal: Meanings of the wordlists":
       check found["prulamdei"] == Meaning(
           gloss: "yesterday, the immediately preceding day, the previous day",
           parts: "purci+lamji+djedi")
+
+
+  test "each lujvo of installed list splits into parts that list gives, past named floors":
+    if not isInstalled("lujvo.txt", DIGEST_LUJVO):
+      # `lojban-common` na zvati gi'a na ponse lo liste poi mapti le stosni
+      skip()
+    else:
+      var (same, english) = (0, 0)
+      for word, meaning in toMeanings("header\n", "header\n", readSource("lujvo.txt").text):
+        let parts = partsLujvo(word)
+        if meaning.is_english:
+          if parts.len > 0: inc english
+        elif parts == meaning.parts.split('+'): inc same
+      checkpoint $same & " " & $english
+      check same >= COUNT_PARTS_SAME  # `#1415`
+      check english >= COUNT_PARTS_ENGLISH  # `#1415`
 
 
   test "free bar keeps text of page in place of definition of zifre, as D1 a of #1101 rules":

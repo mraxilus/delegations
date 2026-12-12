@@ -61,6 +61,7 @@
 import std/[base64, json, options, os, osproc, sequtils, strutils, tables, unicode]
 
 import ../src/browser/[draw, lessons, samples_layers]
+from ../src/browser/editor import partsLujvo
 import ../src/ricysoho/[layers, live, nif, prose]
 import ../tests/sample_tatoeba/sentences
 import ./[drive, lists, meanings, page]
@@ -209,7 +210,10 @@ func described(text: string): string =
 func meant(text: string, found: OrderedTable[string, Meaning]): string =
   ## ciska le karda be ro valsi pe le se tcidu pe `text` ta'i pa linji
   ##   .i lo tabmlu cu sepli le stedu .e le glico valsi pe le pagbu .e le pagbu be le lujvo .e le
-  ##       smuni pe le liste .e ro smuni pe le karda
+  ##       smuni pe le liste .e le glico valsi poi cnita le valsi .e ro smuni pe le karda
+  ##   .i ro pagbu be pa lujvo cu du pa valsi .e le glico valsi be ri to `#1415D2 b` toi
+  ##   .i pa lujvo poi le liste na vasru ke'a cu ponse lo glico valsi be ro pagbu be ri
+  ##       to `#1415D1 b` toi
   ##   .i le valsi cu du le valsi poi le genturfa'i cu tcidu ke'a ta'i ke'a to `toSpoken` toi
   ##   .i pa valsi poi pa lerfu .a pa sinxa cu sinxa ke'a cu jarco le smuni be ro valsi pe le sinxa
   ##   .i pa smuni be pa valsi pe pa sinxa cu du le valsi .e le glico valsi
@@ -220,6 +224,13 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
       is_signed = occurrence.sign.isSome
       meaning = found.getOrDefault(spoken)
       gloss = if spoken in found and meaning.gloss.len > 0: meaning.gloss else: LESSON_NONE
+      parts = if occurrence.reading.toGloss == "BRIVLA": partsLujvo(spoken) else: @[]
+      glosses = parts.mapIt(found.getOrDefault(it).gloss)
+      rows = toSeq(0..<parts.len).mapIt(
+          if glosses[it].len > 0: parts[it] & " · " & glosses[it] else: parts[it])
+      rest = if spoken in found: meaning.gloss
+          else: toSeq(0..<parts.len).mapIt(
+              if glosses[it].len > 0: glosses[it] else: parts[it]).join(" + ")
     var lines: seq[string]
     if is_signed:
       for other in occurrences:
@@ -228,8 +239,8 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
         lines.add word & " · " & (if word in found: found[word].gloss else: LESSON_NONE)
     else: lines.add gloss
     result.add [if is_signed: text[occurrence.sign.get] else: occurrence.text,
-        if is_signed: spoken & " · " & gloss else: gloss, meaning.parts.replace("+", " + "),
-        meaning.definition].join("\t") & "\t" & lines.join("\t") & "\n"
+        if is_signed: spoken & " · " & gloss else: gloss, rows.join(" | "), meaning.definition,
+        rest].join("\t") & "\t" & lines.join("\t") & "\n"
 
 
 func kinded(text: string, found: OrderedTable[string, Meaning]): string =

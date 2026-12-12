@@ -147,6 +147,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_NU = "lo nu do nupre cu nandu"
     ## le valsi be pa selbri cu cfari fi zo nu poi ponse pa stuzi gi'e na selbri to `#1303D12 b` toi
   NUMBERS_NU = ["na1", "nu1"]  ## le namcu be ro sumti pe `TEXT_NU`
+  TEXT_LUJVO = "lo jbobau cu banlanzu"
+    ## pa lujvo poi le jvoste cu vasru ke'a .e pa lujvo poi le jvoste na vasru ke'a to `#1415` toi
+  PARTS_CARD = [("banlanzu", ["bangu · language", "lanzu · family"], "language + family"),
+      ("jbobau", ["lojbo · Lojbanic", "bangu · language"], "Lojban")]
+    ## lo lujvo .e lo linji be ro pagbu ne'i le karda .e le glico valsi poi cnita le lujvo
+    ##   .i le jvoste cu dunda le glico valsi be zo jbobau to `#1415D1 b` toi
   TEXT_NESTED = "mi djica fe lo nu do klama fi lo zarci"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati pa drata sumti poi pa tcita cu lidne
     ##     ke'a to `#1186` toi
@@ -2260,6 +2266,21 @@ proc runSuite() {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   ended "Places of each frame take letters of its head word on bars, tags, card, structure " &
       "and palette, as Architect ruled in #1303"
+
+  # ro lujvo cu jarco ro pagbu .e lo glico valsi be ri ne'i le karda to `#1415D2 b` toi
+  #   .i pa lujvo poi le jvoste na vasru ke'a cu ponse lo glico valsi be ro pagbu to `#1415D1 b` toi
+  drawn(cstring(TEXT_LUJVO).toModel(true), none((int, int, bool)))
+  await settled()
+  for (word, rows, rest) in PARTS_CARD:
+    let at = wordAt(word)
+    expectThat englishAt(at) == rest, "gloss under " & word & " reads: " & englishAt(at)
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $at & "\"]")).click()
+    let shown_rows = shownAll("#lesson .parts .part")
+    expectThat shown("#lesson .parts .heading") == CAPTIONS[Caption.Parts][Language.English] and
+        shown_rows == @rows, "card of " & word & " shows one row for each part: " & $shown_rows
+    editor.keyed("Escape", "Escape", false, false)
+  ended "Card of each lujvo shows each part with its gloss, and lujvo that list lacks glosses " &
+      "its parts under it, as Architect ruled in #1415"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
