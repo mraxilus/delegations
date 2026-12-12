@@ -57,12 +57,12 @@ type  #  Define what engine weighs, and what laws read of each walk and still st
   Went = object  ## Define one walk walked live, reduced to numbers laws read of it.
     is_holding: bool  ## Tell whether hold stood at rest there.
     is_stopped: bool
-    at: Turns  ## Count turns reached when something gave.
+    at: TurnsSimulation  ## Count turns reached when something gave.
     why: Stop
     moments: int
     deepest: Metres  ## Hold deepest any link sits in any body; below nought is inside.
     leap: float  ## Hold furthest any point of held arm moves between two moments.
-    leap_at: Turns  ## Hold turn where it does.
+    leap_at: TurnsSimulation  ## Hold turn where it does.
     peak: Radians  ## Hold furthest first connection's arms extend.
     at_end: int  ## Count arm-moments of first connection at their swing's end.
 
@@ -130,7 +130,8 @@ const  #  Set where couple stand, floors, bounds and counts laws read.
   WEDGE_SEAM = 9.5
     ## Hold degrees of meridian wedge before seam at 270 spans.
     ##   There wall leans on arm inside shoulder's edge: cost `rigid.holdSwing` states, to tenth.
-  WINDS_REST = [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]
+  WINDS_REST = [0'turnsSimulation, 0.1'turnsSimulation, 0.25'turnsSimulation, 0.5'turnsSimulation,
+                1'turnsSimulation, 1.5'turnsSimulation, -0.5'turnsSimulation]
     ## List winds rest flag is read at: rest, quarter and inside it, whole turns, back past rest.
   WORST_SHOWN = 12  ## Count meridians off wall's climb that failure lists.
   WRIST_READ = Radians(0.01)
@@ -194,14 +195,18 @@ func asked(key: string): StillAsked =
     if question.key == key: return question
   raiseAssert "No still asked by that key; got `" & key & "`."
 
-func carried(walk: Walk): Turns =
+func carried(walk: Walk): TurnsSimulation =
   ## Measure how far this walk went, ranking one that never stopped over any that did (`Inf`).
   ##   Rank one with no rest under all, as bound of empty set (`-Inf`).
-  if not walk.found_rest: Turns(-Inf) elif walk.is_stopped: walk.at else: Turns(Inf)
+  if not walk.found_rest: TurnsSimulation(-Inf)
+  elif walk.is_stopped: walk.at
+  else: TurnsSimulation(Inf)
 
-func carried(walk: Way | Walked | Went): Turns =
+func carried(walk: Way | Walked | Went): TurnsSimulation =
   ## Measure how far kept walk went, counted as live one is.
-  if not walk.is_holding: Turns(-Inf) elif walk.is_stopped: walk.at else: Turns(Inf)
+  if not walk.is_holding: TurnsSimulation(-Inf)
+  elif walk.is_stopped: walk.at
+  else: TurnsSimulation(Inf)
 
 func askedSweep(key: string): SweepAsked =
   ## Find sweep of `SWEEPS` by its key.
@@ -222,7 +227,7 @@ proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
     var
       couple = build(HUMAN, restStance(apart), question.band, question.links)
       before: array[Body, array[Arm, Polar]]
-      at = 0'turns
+      at = 0'turnsSimulation
     couple.settle()
     while true:
       # Read each arm's direction, and what judge says of moment.
@@ -236,7 +241,7 @@ proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
               ownTerms(axes, arm, pose.shoulder))
       var why = couple.stoppedBy(0).why
       if why == Stop.None and couple.stoppedFree.isSome: why = Stop.Swing
-      if at =~ 0'turns:
+      if at =~ 0'turnsSimulation:
         result.is_holding = why == Stop.None
         if not result.is_holding: break
       else:
@@ -304,7 +309,7 @@ suite "Internal: Two dancers in rigid body engine":
     for who in Body:
       let yaw = couple.chestStance(who).facing - couple.stance[who].facing
       check abs(yaw) <= toRadians(40'deg) + SLACK
-    couple.turn(Body.Two, 0.5'turns, 600)
+    couple.turn(Body.Two, 0.5'turnsSimulation, 600)
     for who in Body:
       let yaw = couple.chestStance(who).facing - couple.stance[who].facing
       check abs(yaw) <= toRadians(40'deg) + SLACK
@@ -360,7 +365,7 @@ suite "Internal: Two dancers in rigid body engine":
             check pose.bend[k] >= HUMAN.range[Dof.Bend].lower - SLACK
             check pose.bend[k] <= HUMAN.range[Dof.Bend].upper + SLACK
             check pose.wrist[k] <= HUMAN.range[Dof.Wrist].upper + SLACK
-        couple.turn(Body.Two, 0.25'turns, 600)
+        couple.turn(Body.Two, 0.25'turnsSimulation, 600)
       couple.free()
     check checked >= 2 * 3
 
@@ -469,7 +474,7 @@ suite "Internal: Two dancers in rigid body engine":
     #    Plan strides at most one stride: path wound `n` strides, swan at `n + 1`.
     #    Red with window read exactly, 2026-12-08.
     #      Wind of ten strides of 0.02 sums under 0.2, so swan at 0.22 had no wind within stride.
-    var path = Path(winds: @[0'turns])
+    var path = Path(winds: @[0'turnsSimulation])
     for n in 1..STRIDES_WINDOW:
       path.winds.add path.winds[^1] + STRIDE
       let swan = some((straight: Arm.Left, turns: float(n + 1) * STRIDE))
@@ -571,7 +576,7 @@ suite "Internal: Two dancers in rigid body engine":
     #      Slackening this figure to make suite pass would be weakening test.
     #      It is here because model now says arm may lean on its end.
     #      It still fails outright if that lean is not held.
-    let sweep = swept(HUMAN, Band.Torso, SHAKE, most = 1.5'turns, apart = APART)
+    let sweep = swept(HUMAN, Band.Torso, SHAKE, most = 1.5'turnsSimulation, apart = APART)
     check sweep.found_rest
     for walk in [sweep.positive, sweep.negative]:
       for moment in walk.moments:
@@ -754,7 +759,7 @@ suite "Internal: Two dancers in rigid body engine":
     var arms_before: seq[tuple[a, z: Vector]]
     for shape in couple.shapes:
       if shape.mark != Mark.Trunk and shape.who == Body.Two: arms_before.add couple.ends(shape)
-    couple.turn(Body.Two, 0.25'turns, 600)
+    couple.turn(Body.Two, 0.25'turnsSimulation, 600)
     var arms_after: seq[tuple[a, z: Vector]]
     for shape in couple.shapes:
       if shape.mark != Mark.Trunk and shape.who == Body.Two: arms_after.add couple.ends(shape)
@@ -879,7 +884,7 @@ suite "Internal: Two dancers in rigid body engine":
     var pairs = 0
     let given = answered()
     for question in SWEEPS:
-      let twin = twinAnswering(question.links, 1'turns, false)
+      let twin = twinAnswering(question.links, 1'turnsSimulation, false)
       if question.is_raw or not twin.is_reflected: continue
       for other in SWEEPS:
         # Exact: one ask, as `SWEEPS` spells it.
@@ -942,7 +947,7 @@ suite "Internal: Couple stand for sweep":
   #    Both are chaotic: two walks differing in last bit answer differently.
   #      Same source built by another compiler differs in last bits.
   #    Choice has to stand still under that.
-  func toCarries(rows: openArray[(float, Turns, bool, float)]): seq[Carry] =
+  func toCarries(rows: openArray[(float, TurnsSimulation, bool, float)]): seq[Carry] =
     ## Read walked distances as recorded below, each length as figure in metres.
     for (apart, got, is_free, leap) in rows: result.add (Metres(apart), got, is_free, Metres(leap))
 
@@ -953,30 +958,30 @@ suite "Internal: Couple stand for sweep":
   #    Nearer distances carry 0.46 at most, and 0.52 on carries 0.66.
   const
     left_to_left_positive = toCarries([
-      (0.44, 0.72'turns, false, 0.125), (0.46, 0.72'turns, false, 0.171),
-      (0.48, 0.72'turns, false, 0.126), (0.50, 0.68'turns, false, 0.121)])
+      (0.44, 0.72'turnsSimulation, false, 0.125), (0.46, 0.72'turnsSimulation, false, 0.171),
+      (0.48, 0.72'turnsSimulation, false, 0.126), (0.50, 0.68'turnsSimulation, false, 0.121)])
     right_to_right_negative = toCarries([
-      (0.44, 0.72'turns, false, 0.135), (0.46, 0.72'turns, false, 0.174),
-      (0.48, 0.72'turns, false, 0.106), (0.50, 0.72'turns, false, 0.121)])
+      (0.44, 0.72'turnsSimulation, false, 0.135), (0.46, 0.72'turnsSimulation, false, 0.174),
+      (0.48, 0.72'turnsSimulation, false, 0.106), (0.50, 0.72'turnsSimulation, false, 0.121)])
     #  Record same walks from same source, built into another binary.
     #    Leaps differ by up to thirty five per cent, and at 0.50 L-l carries 0.68 either way.
     left_to_left_positive_else = toCarries([
-      (0.44, 0.72'turns, false, 0.114), (0.46, 0.72'turns, false, 0.169),
-      (0.48, 0.72'turns, false, 0.133), (0.50, 0.68'turns, false, 0.163)])
+      (0.44, 0.72'turnsSimulation, false, 0.114), (0.46, 0.72'turnsSimulation, false, 0.169),
+      (0.48, 0.72'turnsSimulation, false, 0.133), (0.50, 0.68'turnsSimulation, false, 0.163)])
     right_to_right_negative_else = toCarries([
-      (0.44, 0.72'turns, false, 0.116), (0.46, 0.72'turns, false, 0.155),
-      (0.48, 0.72'turns, false, 0.124), (0.50, 0.68'turns, false, 0.159)])
+      (0.44, 0.72'turnsSimulation, false, 0.116), (0.46, 0.72'turnsSimulation, false, 0.155),
+      (0.48, 0.72'turnsSimulation, false, 0.124), (0.50, 0.68'turnsSimulation, false, 0.159)])
     #  Record same hold at neck, walked whole sweep.
     #    L-l carries 1.00 from 0.42 and 0.98 from 0.38, and R-r 0.98 from both.
     #    That is one step, which is how exactly stop is decided.
     left_to_left_high = toCarries([
-      (0.36, 0.22'turns, false, 0.045), (0.38, 0.98'turns, false, 0.093),
-      (0.40, 0.96'turns, false, 0.100), (0.42, 1.00'turns, false, 0.099),
-      (0.44, 0.82'turns, false, 0.114), (0.46, 0.96'turns, false, 0.104)])
+      (0.36, 0.22'turnsSimulation, false, 0.045), (0.38, 0.98'turnsSimulation, false, 0.093),
+      (0.40, 0.96'turnsSimulation, false, 0.100), (0.42, 1.00'turnsSimulation, false, 0.099),
+      (0.44, 0.82'turnsSimulation, false, 0.114), (0.46, 0.96'turnsSimulation, false, 0.104)])
     right_to_right_high = toCarries([
-      (0.36, 0.22'turns, false, 0.046), (0.38, 0.98'turns, false, 0.099),
-      (0.40, 0.96'turns, false, 0.097), (0.42, 0.98'turns, false, 0.100),
-      (0.44, 0.82'turns, false, 0.109), (0.46, 0.98'turns, false, 0.104)])
+      (0.36, 0.22'turnsSimulation, false, 0.046), (0.38, 0.98'turnsSimulation, false, 0.099),
+      (0.40, 0.96'turnsSimulation, false, 0.097), (0.42, 0.98'turnsSimulation, false, 0.100),
+      (0.44, 0.82'turnsSimulation, false, 0.109), (0.46, 0.98'turnsSimulation, false, 0.104)])
     #  Record same hold over crown, running free from first distance.
     #    Chest to chest, joined hands are pinned between torsos and pop up, 189 mm in one moment.
     #    From 0.42 on, arms move under 90 mm.
@@ -1108,7 +1113,7 @@ func deepestHeld(walk: Walk, links: seq[Link]): Metres =
                 Metres(between(link_a, link_b, girdle_a, girdle_b)) - link_radius - girdle_radius,
               )
 
-func leapIn(walk: Walk, links: seq[Link]): tuple[most: float, at: Turns] =
+func leapIn(walk: Walk, links: seq[Link]): tuple[most: float, at: TurnsSimulation] =
   ## Measure furthest any joint or join of any held arm moves between two moments, and where.
   ##   Worked out here rather than borrowed from `walk.leap`.
   ##     So law does not check simulation against itself.
@@ -1329,8 +1334,8 @@ suite "Internal: Arms move as arms do":
     var found_pose = false
     for apart in stands(HUMAN):
       let (is_holding, couple) =
-        stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 0.5'turns, is_away = false, head = Body.Two,
-              apart = apart)
+        stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 0.5'turnsSimulation, is_away = false,
+              head = Body.Two, apart = apart)
       if is_holding:
         found_pose = true
         for link in CHAIN_CROSS_NAME:
@@ -1354,11 +1359,11 @@ suite "Internal: Arms move as arms do":
     #      Measured 2026-09-18 with hands asked down to mid torso facing.
     #    From 0.70 it comes round with nothing given.
     const diamond = Metres(0.70)
-    proc crossed(turns: Turns): int =
+    proc crossed(turns: TurnsSimulation): int =
       ## Count how many times two connections cross, wound there from `diamond`.
       var couple = build(HUMAN, restStance(diamond), Band.Crown, CHAIN_CROSS_NAME, Body.Two)
       couple.settle()
-      var at = 0'turns
+      var at = 0'turnsSimulation
       while not isAtLeast(abs(at), abs(turns)):
         couple.turn(Body.Two, STEP, BEATS)
         at += STEP
@@ -1367,8 +1372,8 @@ suite "Internal: Arms move as arms do":
         arms.add couple.poseLink(i).arms
       result = crossings(arms).len
       couple.free()
-    check crossed(0'turns) == 0
-    check crossed(1'turns) >= 2
+    check crossed(0'turnsSimulation) == 0
+    check crossed(1'turnsSimulation) >= 2
 
 
   test "no joint of any arm, nor its join, leaps between two moments":
@@ -1524,7 +1529,7 @@ suite "Internal: Every still stands at ease":
     #    Red with curl turned across knuckles, 30 degrees off line still, measured 2026-10-09.
     #    Red too with engine never told of curl.
     let (is_holding, couple) =
-      stood(HUMAN, Band.Crown, FREE, 0'turns, false, Body.Two, Metres(0.36))
+      stood(HUMAN, Band.Crown, FREE, 0'turnsSimulation, false, Body.Two, Metres(0.36))
     check is_holding
     for who in Body:
       for arm in Arm:
@@ -1568,7 +1573,7 @@ suite "Internal: Every still stands at ease":
     #    Hand is read where it is carried (`pointCarried`), on hand's own line.
     #      Free hand hangs relaxed, its fingers curled off that line.
     let (is_holding, couple) =
-      stood(HUMAN, Band.Crown, FREE, 0'turns, false, Body.Two, Metres(0.36))
+      stood(HUMAN, Band.Crown, FREE, 0'turnsSimulation, false, Body.Two, Metres(0.36))
     check is_holding
     var nearest = Metres(Inf)
     for who in Body:
@@ -1608,7 +1613,7 @@ suite "Internal: Every still stands at ease":
     #      Follow's arms lagged slow half turn by twenty five and forty nine degrees.
     #      Then they crept back through settle to eighteen and thirty three, hand 413 mm off plumb.
     #      Flank's friction against spring was nothing like weight of arm.
-    for turns in [-0.5'turns, 0.5'turns]:
+    for turns in [-0.5'turnsSimulation, 0.5'turnsSimulation]:
       let (is_holding, couple) =
         stood(HUMAN, Band.Crown, FREE, turns, false, Body.Two, Metres(0.48))
       check is_holding
@@ -1674,8 +1679,9 @@ suite "Internal: Every still stands at ease":
     #    Coming back, they come forward off that crown first and then down.
     #      Let down straight from over crown to mid torso, they passed through head.
     var couple = build(HUMAN, restStance(Metres(0.44)), Band.Crown, CHAIN_CROSS_NAME, Body.Two)
-    for wind in [0'turns, 0.1'turns, 0.2'turns, 0.3'turns, 0.5'turns, 0.7'turns, 0.9'turns,
-                 1'turns, 1.5'turns]:
+    for wind in [0'turnsSimulation, 0.1'turnsSimulation, 0.2'turnsSimulation, 0.3'turnsSimulation,
+                 0.5'turnsSimulation, 0.7'turnsSimulation, 0.9'turnsSimulation, 1'turnsSimulation,
+                 1.5'turnsSimulation]:
       couple.stance = turned(restStance(Metres(0.44)), Body.Two, wind)
       check couple.wound =~ wind
       let
@@ -1683,7 +1689,7 @@ suite "Internal: Every still stands at ease":
         away = min(phase, 1.0 - phase)
       check couple.up =~ min(1.0, away / 0.25)
       if not isNought(away, 1.0) and not (away =~ 0.5):
-        check couple.isLeavingCrown == (wind < 0.5'turns)
+        check couple.isLeavingCrown == (wind < 0.5'turnsSimulation)
       check couple.height >= couple.up
       if couple.isLeavingCrown: check couple.over == 1.0
     couple.free()
@@ -1777,8 +1783,8 @@ suite "Internal: Every still stands at ease":
     var got: array[2, Option[float]]
     for run in 0..1:
       let (is_holding, couple) =
-        stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turns, is_away = false, head = Body.Two,
-              apart = Metres(0.44))
+        stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turnsSimulation, is_away = false,
+              head = Body.Two, apart = Metres(0.44))
       got[run] = (if is_holding: some(couple.strainWorst.most) else: none(float))
       couple.free()
     check got[0] == got[1]

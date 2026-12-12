@@ -82,7 +82,7 @@ func bodyFrame(target: Frame, twist: HalfTurns): string =
   ##   Arithmetic is done here because `scene` may not have `rotation`'s
   ##     words; it takes two plain flags.
   "<title>" & target.describe & "</title>" &
-      sceneFor(target, isFacing(twist), is_clockwise = twist > NO_TURN)
+      sceneFor(target, isFacing(twist), is_clockwise = twist > HalfTurns.nought)
 
 
 func heightFrame*(width: int): int =
@@ -90,7 +90,7 @@ func heightFrame*(width: int): int =
   (width * HEIGHT) div WIDTH
 
 
-func renderFrame*(target: Frame, twist = NO_TURN): string =
+func renderFrame*(target: Frame, twist: HalfTurns = HalfTurns.nought): string =
   ## Draw frame as picture that stands on its own.
   ##   Given twist, it draws frame state instead.
   ##     That is same frame, seen with follow turned as far as that twist has turned them.
@@ -98,7 +98,9 @@ func renderFrame*(target: Frame, twist = NO_TURN): string =
       "\" class=\"frame\" role=\"img\">" & bodyFrame(target, twist) & "</svg>"
 
 
-func renderFramePlaced*(target: Frame; x, y, width: int; twist = NO_TURN): string =
+func renderFramePlaced*(
+  target: Frame; x, y, width: int; twist: HalfTurns = HalfTurns.nought
+): string =
   ## Draw frame picture at place inside larger drawing.
   ##   Same body, given its own viewport.
   ##     Nested picture keeps its own coordinates.

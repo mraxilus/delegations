@@ -32,6 +32,10 @@ const  #  Name playwright, and variables of environment that locate it and its b
     ##   That is global one, which is where package manager puts it.
   VARIABLE_CHROMIUM = "DANCE_CHROMIUM"
     ## Name browser outright, for chromium other than playwright's own.
+    ##   Copied in `tools/build.nim` and `tools/drive/main.ts`, which read same variable.
+    ##     So one browser serves all three.
+    ##     Copy, not import: `build` needs `osproc`, which JavaScript lacks, and harness is
+    ##         TypeScript.
   VARIABLE_BROWSERS = "PLAYWRIGHT_BROWSERS_PATH"
     ## Name playwright's own store, which usually holds `chromium` beside its numbered builds.
     ##   Where it does not, playwright resolves its own from that same variable.

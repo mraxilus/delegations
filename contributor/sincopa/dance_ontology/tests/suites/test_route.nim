@@ -16,7 +16,8 @@ from ../../design/checks import BREAK
 
 
 const  #  Count samples, lay line, reaches across it and waves, and bound gain that laws below read.
-  SAMPLES_WIND = 1000  ## Count winds round trip law of radians draws, seeded.
+  SAMPLES_TURN_PAGE = 1000  ## Count turns of page round trip of degrees draws, seeded.
+  SAMPLES_TURN_SIMULATION = 1000  ## Count turns of simulation round trip of radians draws, seeded.
   SAMPLES_LENGTH = 1000  ## Count pairs of lengths law of metres reckons with, seeded.
   SAMPLES_TURNING = 200  ## Count turnings law of `continuous` draws, seeded.
   STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
@@ -199,6 +200,18 @@ suite "Internal: Angles of the drawing":
     check degrees(0.25'turns) =~ 90'deg and turns(90'deg) =~ 0.25'turns
 
 
+  test "a turn of the page crosses to degrees and back, over every whole degree and seeded turns":
+    # Article IX.2: `degrees` and `turns` are inverses of each other.
+    #   So each round trip gives back what it took, through tolerance.
+    for whole in -720..720:
+      let angle = Degrees(float(whole))
+      check degrees(turns(angle)) =~ angle
+    var random = initRand(31)
+    for _ in 0..<SAMPLES_TURN_PAGE:
+      let turn = Turns(random.rand(-4.0..4.0))
+      check turns(degrees(turn)) =~ turn
+
+
   test "a wound reach takes its angles in degrees, and refuses radians as a plain number":
     # Article IV.2: `sin` takes radians, and drawing bears in degrees.
     #   So radians passed as plain number read 57 times too short.
@@ -244,12 +257,14 @@ suite "Internal: Angles of the simulation":
 
 
   test "an angle in radians crosses to degrees and turns and back, as simulation reckoned it":
-    # Article IV.2: simulation turns by radians, its tables give degrees, and couple wind in turns.
+    # Article IV.2: simulation turns by radians, its tables give degrees, and it counts turns.
     #   So each crosses by name alone.
-    #   `toRadians` keeps simulation's arithmetic to last bit: `x * PI / 180.0`, `2.0 * PI * wind`.
+    #   `toRadians` keeps simulation's arithmetic to last bit: `x * PI / 180.0`, `2.0 * PI * turn`.
     #     Planner is chaotic, so that bit is expected to move its path, unmeasured.
     #   Trap: `degToRad` rounds 6 degrees one bit off it.
-    check not compiles(sin(30'deg)) and not compiles(sin(0.25'turns))
+    #   Page's turns reach no radians, since page counts them other way about.
+    check not compiles(sin(30'deg)) and not compiles(sin(0.25'turnsSimulation))
+    check not compiles(toRadians(0.25'turns)) and compiles(toRadians(0.25'turnsSimulation))
     check compiles(sin(Radians(PI))) and compiles(sin(toRadians(30'deg)))
     check not compiles(toRadians(30.0)) and not compiles(Radians(PI) =~ 180'deg)
     check float(toRadians(6'deg)) == 6.0 * PI / 180.0  # Exact: simulation's arithmetic.
@@ -258,15 +273,29 @@ suite "Internal: Angles of the simulation":
       let angle = Degrees(float(whole))
       check float(toRadians(angle)) == float(whole) * PI / 180.0  # Exact: simulation's arithmetic.
       check toDegrees(toRadians(angle)) =~ angle
-      check toRadians(turns(angle)) =~ toRadians(angle)
-      check toTurns(toRadians(angle)) =~ turns(angle)
+      check toRadians(TurnsSimulation(angle / 360'deg)) =~ toRadians(angle)
+      check float(toTurnsSimulation(toRadians(angle))) =~ angle / 360'deg
     var random = initRand(29)
-    for _ in 0..<SAMPLES_WIND:
-      let wind = Turns(random.rand(-4.0..4.0))
-      check float(toRadians(wind)) == 2.0 * PI * float(wind)  # Exact: simulation's arithmetic.
-      check toTurns(toRadians(wind)) =~ wind
-      check toRadians(degrees(wind)) =~ toRadians(wind)
-      check toDegrees(toRadians(wind)) =~ degrees(wind)
+    for _ in 0..<SAMPLES_TURN_SIMULATION:
+      let turn = TurnsSimulation(random.rand(-4.0..4.0))
+      check float(toRadians(turn)) == 2.0 * PI * float(turn)  # Exact: simulation's arithmetic.
+      check toTurnsSimulation(toRadians(turn)) =~ turn
+      check toRadians(float(turn) * 360'deg) =~ toRadians(turn)
+      check toDegrees(toRadians(turn)) =~ float(turn) * 360'deg
+
+
+  test "a turn of the simulation is refused where the page's turn, an angle or a number is meant":
+    # Article IV.2: page counts turns clockwise seen from above, and simulation anticlockwise.
+    #   So turn of one read as other turns couple other way about.
+    #   `asks.toTurnsSimulation` alone crosses, and flips sign (`suites/test_asks.nim`).
+    #   Calls that compile stand beside each refusal, so refusal is of type, and not of call.
+    let (page, simulation) = (0.5'turns, 0.5'turnsSimulation)
+    check not compiles(armOver(simulation)) and compiles(armOver(page))
+    check not compiles(page + simulation) and not compiles(page =~ simulation)
+    check not compiles(page < simulation) and compiles(simulation < simulation)
+    check not compiles(polar(0.0, 0.0, 1.0, simulation)) and not compiles(Metres(1.0) =~ simulation)
+    check not compiles(simulation == simulation) and not compiles(simulation + 1.0)
+    check compiles(simulation =~ simulation) and compiles(simulation + simulation)
 
 
 

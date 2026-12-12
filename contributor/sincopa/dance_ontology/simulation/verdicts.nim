@@ -14,11 +14,13 @@
 import std/[json, jsonutils, math, options, sets, strformat, strutils, tables, wordwrap]
 
 import ./[body, hold, read, readings, rig, rigid, walk, words]
-from ../src/dance_ontology/measure import `'turns`, `*`, `-`, Metres, Radians, toDegrees, Turns
+from ../src/dance_ontology/measure import `'turnsSimulation`, `*`, `-`, Metres, Radians, toDegrees,
+  TurnsSimulation
 
 
 const  #  Name rungs and sides report says, and set width its prose wraps at.
-  RUNGS = [(0.5'turns, "cross"), (1'turns, "diamond"), (1.5'turns, "swan")]
+  RUNGS =
+    [(0.5'turnsSimulation, "cross"), (1'turnsSimulation, "diamond"), (1.5'turnsSimulation, "swan")]
     ## Name each rung of chain, in glossary's own words.
     ##   `tests/suites/test_glossary` reads these and `design/parts`, so one chain has one naming.
   WIDTH = 100  ## Set columns report's prose wraps at.
@@ -104,7 +106,7 @@ proc sweepReading(band: Band, links: seq[Link], is_away = false, apart = Metres(
   if key in READINGS_KEPT.sweeps: return READINGS_KEPT.sweeps[key]
   if ask notin SWEEPS_WANTED: SWEEPS_WANTED.add ask
 
-proc rungReading(band: Band, turn: Turns): RungRead =
+proc rungReading(band: Band, turn: TurnsSimulation): RungRead =
   ## Get kept reading of rung; lacking it, ask for it and render blank for now.
   let
     ask = RungAsk(band: band, turn: turn)

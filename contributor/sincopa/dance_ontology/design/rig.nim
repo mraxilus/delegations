@@ -38,7 +38,7 @@ import ../simulation/[body, hold, rig, seen]
 from ../simulation/rigid import Mark
 from ../simulation/walk import mirrored, Swan, twinAnswering
 from ../simulation/words import LUT_WORD_BY_BAND
-from ../src/dance_ontology/measure import `'turns`, `<`, Turns
+from ../src/dance_ontology/measure import `'turnsSimulation`, `<`, TurnsSimulation
 import ./[asks, stamps]
 
 
@@ -234,7 +234,7 @@ func sweptSwan(links: seq[Link]): Option[Swan] =
   ##   Read off card, so sweep and still cannot wind two different swans.
   ##   Reached by `design/floors` through `{.all.}`.
   for ask in stillAsks():
-    if ask.straight.isSome and ask.turns > 0'turns and ask.links == links:
+    if ask.straight.isSome and ask.turns > 0'turnsSimulation and ask.links == links:
       return some((ask.straight.get, ask.turns))
 
 func nameJob*(job: Job): string =
@@ -242,7 +242,7 @@ func nameJob*(job: Job): string =
   if job.is_still: job.ask.key
   else: &"{SHOWN[job.cut].name}, {LUT_WORD_BY_BAND[SHOWN[job.cut].band]}"
 
-func keeperTwin(ask: StillAsk, links: seq[Link], turns: Turns): string =
+func keeperTwin(ask: StillAsk, links: seq[Link], turns: TurnsSimulation): string =
   ## Find card that keeps answer to reflected twin `ask`.
   ##   It is first card that asks it unreflected, or `ask` itself where none does.
   for other in stillAsks():

@@ -19,8 +19,8 @@
 import std/[bitops, math, options, typetraits]
 
 import ./[body, hold, rig, vector]
-from ../src/dance_ontology/measure import `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`, abs, cos,
-  isAtLeast, max, Metres, min, Radians, sin, toRadians, TOLERANCE_ABS, Turns
+from ../src/dance_ontology/measure import `'turnsSimulation`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`,
+  abs, cos, isAtLeast, max, Metres, min, Radians, sin, toRadians, TOLERANCE_ABS, TurnsSimulation
 from ./shoulder import outside
 from ./rigid {.all.} import ARM_FIRST, ArmPlacing, CLEAR, DEPTH_FIRST, ELBOW_END, ELBOWS_APART,
   faceCapsule, FACING, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules,
@@ -96,7 +96,7 @@ const  #  Set room plan keeps round arms, hoop that winds swan, window of facing
     ##     gives it to same pair in both chains.  That is right for Face-to-back C01, and wrong
     ##     for Face-to-face D01 (`PROVENANCE.md`, Rules of chain).
   HOOP_ROOM = 0.3  ## Hold turns of writhe hoop is drawn to keep over straight pair.
-  HOOP_FROM = 1'turns
+  HOOP_FROM = 1'turnsSimulation
     ## Hold turns of wind past which plan draws hoop: swan is wound beyond whole turn.
     ##   Compared exactly: bound is choice, and planner is chaotic.  So tolerance there is expected,
     ##     unmeasured, to move which moment weighs hoop near whole turn.  That would move every
@@ -168,7 +168,9 @@ type  #  Define arm and couple as plan places them.
     faces*: array[Body, Capsule]  ## Hold sphere ahead of each head, which every arm keeps off.
 
 
-func facingChest*(plan: Plan, who: Body, wind: Turns, is_away: bool, turner = Body.Two): Radians =
+func facingChest*(
+  plan: Plan, who: Body, wind: TurnsSimulation, is_away: bool, turner = Body.Two
+): Radians =
   ## Give way chest faces: lead along y, follow back along it, turner turned by wind.
   ##   Turner turns on own spot and partner stays where they stand, as card draws it.  Lead
   ##     who turns quarter has follow at side, and follow who turns quarter is still ahead.
@@ -180,7 +182,7 @@ func facingChest*(plan: Plan, who: Body, wind: Turns, is_away: bool, turner = Bo
   if who == Body.One: Radians(PI / 2.0) + turned + waist
   else: Radians(-PI / 2.0) + turned + Radians(if is_away: PI else: 0.0) + waist
 
-func axesChest(plan: Plan, who: Body, wind: Turns, is_away: bool, turner: Body): Axes =
+func axesChest(plan: Plan, who: Body, wind: TurnsSimulation, is_away: bool, turner: Body): Axes =
   ## Find where chest stands at this plan and wind, and which way its right and fore point.
   let
     facing = facingChest(plan, who, wind, is_away, turner)
@@ -300,7 +302,7 @@ func placeArm(
 func place(
   rig: Rig,
   plan: Plan,
-  wind: Turns,
+  wind: TurnsSimulation,
   is_away: bool,
   turner: Body,
   trunk: openArray[Capsule],
@@ -315,7 +317,7 @@ func place(
     result.faces[who] = (axes.toWorld(face.a), axes.toWorld(face.z), face.radius)
     for arm in Arm: result.arms[who][arm] = placeArm(rig, plan, who, arm, axes)
 
-func place*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.Two): Placed =
+func place*(rig: Rig, plan: Plan, wind: TurnsSimulation, is_away: bool, turner = Body.Two): Placed =
   ## Get every capsule and joint reading of couple at this plan and wind.
   ##   Rig's trunk and face are built once here, for both bodies.
   let trunk = trunkCapsules(rig)
@@ -675,7 +677,12 @@ func thresholdNear(problem: Problem): Metres =
   else: max(problem.style.clearance, CROSS_ROOM)
 
 proc reckon(
-  r: var Reckoning, rig: Rig, problem: Problem, plan: Plan, wind: Turns, before: seq[Capsule]
+  r: var Reckoning,
+  rig: Rig,
+  problem: Problem,
+  plan: Plan,
+  wind: TurnsSimulation,
+  before: seq[Capsule],
 ) =
   ## Compute every term of pose at `plan`.
   ##   Trunk and face are built at first reckoning, and placed from what `r` holds after it.
@@ -703,7 +710,7 @@ type Weighing = object
   ## Define what one stage of `solve` weighs every pose by, beyond pose itself.
   ##   Fields are open to `tests/test_plan.nim`, which weighs plain cost by them.
   problem*: Problem
-  wind*: Turns
+  wind*: TurnsSimulation
   before*: seq[Capsule]  ## Hold last moment's capsules, or none.
   last*, bias*: Plan
   weight*, holding*: float  ## Set weight on violation, and on staying near `last`.
@@ -807,7 +814,7 @@ proc stepArm(
   rig: Rig,
   problem: Problem,
   plan: Plan,
-  wind: Turns,
+  wind: TurnsSimulation,
   freedom: int,
   moved: seq[int],
   before: seq[Capsule],
@@ -891,7 +898,7 @@ proc stepBody(
   rig: Rig,
   problem: Problem,
   plan: Plan,
-  wind: Turns,
+  wind: TurnsSimulation,
   freedom: int,
   moved: seq[int],
   before: seq[Capsule],
@@ -1036,7 +1043,7 @@ proc solve*(
   rig: Rig;
   problem: Problem;
   start, last: Plan;
-  wind: Turns;
+  wind: TurnsSimulation;
   before: seq[Capsule];
   stay = none(float);
   iterations = 200;
@@ -1149,27 +1156,27 @@ proc solve*(
 const  #  Bound violation plan counts as kept, and turns between its moments.
   KEPT* = 1e-6
     ## Bound violation under which plan counts as keeping everything: millimetre squared.
-  STRIDE* = 0.02'turns  ## Hold turns between two moments of plan, as walk's own step.
+  STRIDE* = 0.02'turnsSimulation  ## Hold turns between two moments of plan, as walk's own step.
 
 type Path* = object  ## Define planned turn: one pose per moment, and how far it got.
-  winds*: seq[Turns]
+  winds*: seq[TurnsSimulation]
   plans*: seq[Plan]
   is_reached*: bool
   problem*: Problem  ## Hold what was planned: hold, band and turner each moment stands by.
   direction*: float
 
-func phase(wind: Turns, is_away: bool): Turns =
+func phase(wind: TurnsSimulation, is_away: bool): TurnsSimulation =
   ## Measure how far round from face to face couple are wound, turns, nought to whole.
   ##   Whole turns fold away.
-  Turns(floorMod(float(wind) + (if is_away: 0.5 else: 0.0), 1.0))
+  TurnsSimulation(floorMod(float(wind) + (if is_away: 0.5 else: 0.0), 1.0))
 
-func away(wind: Turns, is_away: bool): Turns =
+func away(wind: TurnsSimulation, is_away: bool): TurnsSimulation =
   ## Measure how far couple are from face to face, turns, nought to half.
   let turned = phase(wind, is_away)
-  min(turned, 1'turns - turned)
+  min(turned, 1'turnsSimulation - turned)
 
 func bandAt*(
-  rig: Rig, band: Band, wind: Turns, direction: float, is_away: bool, room: Metres
+  rig: Rig, band: Band, wind: TurnsSimulation, direction: float, is_away: bool, room: Metres
 ): tuple[lower, upper: Metres] =
   ## Get band plan holds joined hands to: judge's own where judge reads it, with margin.
   ##   Band is continuous between, as carry lets hands down and lifts them.
@@ -1188,7 +1195,8 @@ func bandAt*(
     low_crown = crown.lower - SAG + room
     high_crown = crown.upper - room
     up = min(1.0, away(wind, is_away) / RAISE)
-    is_leaving = wind =~ 0'turns or ((phase(wind, is_away) < 0.5'turns) == (direction > 0.0))
+    is_leaving = wind =~ 0'turnsSimulation or
+        ((phase(wind, is_away) < 0.5'turnsSimulation) == (direction > 0.0))
   const window = FACE_WINDOW
   if up <= window: return (low_torso, high_torso)
   if is_leaving:
@@ -1211,7 +1219,8 @@ func hanging*(rig: Rig, apart: Metres): Plan =
 proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, broken: float] =
   ## Find comfiest rest pose from several starts: couple stand where rest sits easiest.
   ##   Starts are fixed, so plan is same on every build and every core.
-  let (lower, upper) = bandAt(rig, problem.band, 0'turns, 1.0, problem.is_away, problem.style.room)
+  let (lower, upper) =
+    bandAt(rig, problem.band, 0'turnsSimulation, 1.0, problem.is_away, problem.style.room)
   problem.lower = lower
   problem.upper = upper
   result.broken = Inf
@@ -1223,7 +1232,8 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
       start[j] += 0.4 *
           (spread(float(j * (k + 1 + 17 * problem.style.seed)) * 0.6180339887) - 0.5) *
           float(min(k + problem.style.seed, 1))
-    let solved = solve(rig, problem, start, start, 0'turns, @[], stay = some(0.0), iterations = 400)
+    let solved =
+      solve(rig, problem, start, start, 0'turnsSimulation, @[], stay = some(0.0), iterations = 400)
     if solved.broken < KEPT and solved.cost < best:
       best = solved.cost
       result = (solved.plan, solved.broken)
@@ -1298,7 +1308,7 @@ proc planPath*(
   band: Band,
   links: seq[Link],
   is_away: bool,
-  turns: Turns,
+  turns: TurnsSimulation,
   style: Style,
   turner = Body.Two,
   straight = none(Arm),
@@ -1312,10 +1322,10 @@ proc planPath*(
   problem.straight = straight
   let rest = planRest(rig, problem)
   if rest.broken >= KEPT: return
-  let direction = (if turns >= 0'turns: 1.0 else: -1.0)
+  let direction = (if turns >= 0'turnsSimulation: 1.0 else: -1.0)
   result.problem = problem
   result.direction = direction
-  result.winds = @[0'turns]
+  result.winds = @[0'turnsSimulation]
   result.plans = @[rest.plan]
   var
     stride = STRIDE
@@ -1408,7 +1418,7 @@ func mirrored*(path: Path): Path =
     result.plans[i] = mirrored(path.plans[i])
 
 
-func placings*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.Two):
+func placings*(rig: Rig, plan: Plan, wind: TurnsSimulation, is_away: bool, turner = Body.Two):
     tuple[chests: array[Body, Stance], arms: array[Body, array[Arm, ArmPlacing]]] =
   ## Find where every body of couple stands at this plan, as engine places bodies.
   ##   It is what `rigid.placeBodies` is handed, so couple start where plan starts.

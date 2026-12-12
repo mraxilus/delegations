@@ -37,12 +37,12 @@ const  #  Count samples, and set floors, bounds, winds and holds laws of planner
   PLACED = 1e-4
     ## Bound metres engine may stand point from plan's.
     ##   Engine holds single precision, and float's own error over one metre is under this.
-  WINDS = [0'turns, 0.3'turns, -0.7'turns, 1.25'turns]
+  WINDS = [0'turnsSimulation, 0.3'turnsSimulation, -0.7'turnsSimulation, 1.25'turnsSimulation]
     ## List winds mirror law asks: facing, away, and past whole turn.
   HAND_TO_HAND = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Join hands in cross-name two-hand hold, uncrossed Face-to-face: chain this suite turns.
-  CROSS = 0.5'turns
+  CROSS = 0.5'turnsSimulation
     ## Count turns from rest to its cross, Face-to-back.
     ##   It is shortest wind of chain that lifts hands over crown, where they stay.
   JOINED = 1e-3
@@ -182,7 +182,8 @@ suite "Internal: Planner and engine are one rig":
       let plan = randomPlan(HUMAN, generator)
       for is_away in [false, true]:
         let (wind, turner) =
-          [(0'turns, Body.Two), (0.3'turns, Body.Two), (0.3'turns, Body.One)][sample mod 3]
+          [(0'turnsSimulation, Body.Two), (0.3'turnsSimulation, Body.Two),
+           (0.3'turnsSimulation, Body.One)][sample mod 3]
         var couple = build(
           HUMAN,
           turned(restStance(Metres(plan[INDEX_APART]), is_away), turner, wind),
@@ -228,7 +229,7 @@ suite "Internal: Planner and engine are one rig":
     for sample in 0..<SAMPLES:
       let
         plan = randomPlan(HUMAN, generator)
-        start = placings(HUMAN, plan, 0'turns, false, Body.Two)
+        start = placings(HUMAN, plan, 0'turnsSimulation, false, Body.Two)
       var held_couple = build(
         HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, HAND_TO_HAND, Body.Two
       )
@@ -294,8 +295,8 @@ suite "Internal: Planner and engine are one rig":
       var plan = randomPlan(HUMAN, generator)
       for (who, arm) in free_hands: plan[indexDepth(who, arm)] = float(HUMAN.hand)
       let
-        placed = place(HUMAN, plan, 0'turns, false)
-        start = placings(HUMAN, plan, 0'turns, false, Body.Two)
+        placed = place(HUMAN, plan, 0'turnsSimulation, false)
+        start = placings(HUMAN, plan, 0'turnsSimulation, false, Body.Two)
       var couple =
         build(HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
@@ -343,8 +344,8 @@ suite "Internal: Planner and engine are one rig":
     for sample in 0..<SAMPLES:
       let
         plan = randomPlan(HUMAN, generator)
-        placed = place(HUMAN, plan, 0'turns, false)
-        start = placings(HUMAN, plan, 0'turns, false, Body.Two)
+        placed = place(HUMAN, plan, 0'turnsSimulation, false)
+        start = placings(HUMAN, plan, 0'turnsSimulation, false, Body.Two)
       var couple =
         build(HUMAN, restStance(Metres(plan[INDEX_APART])), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
@@ -421,7 +422,7 @@ suite "Internal: Planner and engine are one rig":
       var strains: array[2, Strain]
       for k, each in [plan, mirrored(plan)]:
         var couple = build(rig, restStance(Metres(each[INDEX_APART])), Band.Crown, HAND_TO_HAND)
-        let start = placings(rig, each, 0'turns, is_away = false)
+        let start = placings(rig, each, 0'turnsSimulation, is_away = false)
         couple.placeBodies(start.chests, start.arms)
         strains[k] = couple.strainWorst
         couple.free()
@@ -442,7 +443,7 @@ suite "Internal: Planner and engine are one rig":
     #    Plan keeping less stands engine against what plan never kept clear.
     #    Red with partner's girdles left out of plan, found 2026-10-04 by reading both filters.
     let
-      placed = place(HUMAN, default(Plan), 0'turns, false)
+      placed = place(HUMAN, default(Plan), 0'turnsSimulation, false)
       capsules = placed.toCapsules
       first_arm = 2 * trunkCapsules(HUMAN).len
       first_face = capsules.len - placed.faces.len
@@ -467,7 +468,7 @@ suite "Internal: Planner and engine are one rig":
 
 
 suite "Internal: Planned turn":
-  let path = planPath(HUMAN, Band.Crown, HAND_TO_HAND, false, CROSS, STYLES[0])
+  let path = planPath(HUMAN, Band.Crown, HAND_TO_HAND, false, CROSS, Style.first)
 
 
   test "plan winds hand-to-hand from rest to its cross":
@@ -578,17 +579,17 @@ suite "Internal: Planner's cost":
                         Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     for links in [HAND_TO_HAND, same_name, @[HAND_TO_HAND[0]]]:
       for is_away in [false, true]:
-        for style in [STYLES[0], STYLES[13]]:
+        for style in [Style.first, Style.firmSoftSecond]:
           var problem = initProblem(HUMAN, Band.Crown, links, is_away)
           problem.style = style
           if links.len == 2: problem.straight = some(Arm.Left)
           (problem.lower, problem.upper) =
-            bandAt(HUMAN, Band.Crown, 0.3'turns, 1.0, is_away, style.room)
+            bandAt(HUMAN, Band.Crown, 0.3'turnsSimulation, 1.0, is_away, style.room)
           let
             bounds = initBounds(HUMAN, style.margin, links)
             moving = movedPairs(problem)
           for sample in 0 ..< SAMPLES div 8:
-            let wind = Turns(generator.rand(-1.5..1.5))
+            let wind = TurnsSimulation(generator.rand(-1.5..1.5))
             var weighing = Weighing(problem: problem, wind: wind,
                                     last: randomPlan(HUMAN, generator),
                                     weight: [1e3, 1e5, 1e7][sample mod 3],

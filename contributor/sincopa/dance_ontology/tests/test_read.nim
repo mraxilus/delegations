@@ -19,8 +19,8 @@ import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, table
 
 from ./kinematics import placed
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
-from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, isAtLeast, isNought,
-  isNoughtSquare, Metres, Radians, toRadians, TOLERANCE_ABS, Turns
+from ../src/dance_ontology/measure import `'turnsSimulation`, `-`, `=~`, Degrees, isAtLeast,
+  isNought, isNoughtSquare, Metres, Radians, toRadians, TOLERANCE_ABS, TurnsSimulation
 
 
 const  #  Set distance, holds, turns, samples and bounds laws of reader read.
@@ -30,7 +30,8 @@ const  #  Set distance, holds, turns, samples and bounds laws of reader read.
            (@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
               Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])], true)]
     ## List both two-hand holds, and whether each rests with follow turned away.
-  TURNS = [0'turns, 0.25'turns, 0.5'turns, 0.75'turns, 1'turns]
+  TURNS = [0'turnsSimulation, 0.25'turnsSimulation, 0.5'turnsSimulation, 0.75'turnsSimulation,
+           1'turnsSimulation]
     ## List turns each hold is settled at.
   FLOOR_CROSSINGS = 4
     ## Set floor of crossings settled holds show, so crossing law reads some: 8 on 2026-10-02.
@@ -71,7 +72,7 @@ func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
 #[ Parallel Settling ]#
 
 var  #  Hold mutable globals: thread takes one argument, so workers write into slots allotted here.
-  SETTLES: seq[tuple[pair: int, band: Band, turn: Turns]]
+  SETTLES: seq[tuple[pair: int, band: Band, turn: TurnsSimulation]]
     ## List every couple to settle, set before any thread starts.
   SETTLE_NEXT: Atomic[int]  ## Mark next couple not yet taken.
   SETTLED_ARMS: seq[array[2, array[2, ArmPose]]]  ## Hold each couple's arms, at its own index.

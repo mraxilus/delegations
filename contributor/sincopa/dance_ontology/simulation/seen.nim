@@ -20,7 +20,7 @@
 import std/[math, options]
 
 import ./[body, hold, limb, rig, rigid, vector, walk]
-from ../src/dance_ontology/measure import Metres, Radians, Turns
+from ../src/dance_ontology/measure import Metres, Radians, TurnsSimulation
 
 
 type  #  Define what page draws: capsules, joints, faces, each moment and whole sweep.
@@ -42,7 +42,7 @@ type  #  Define what page draws: capsules, joints, faces, each moment and whole 
     fore*: Vector  ## Hold unit direction, horizontal, out of their chest.
 
   Still* = object  ## Define one moment, everything page draws of it.
-    at*: Turns  ## Hold turns from rest, signed.
+    at*: TurnsSimulation  ## Hold turns from rest, signed.
     faces*: array[Body, Faces]
     bars*: seq[Bar]
     arms*: seq[Ache]
@@ -53,7 +53,7 @@ type  #  Define what page draws: capsules, joints, faces, each moment and whole 
     hold*: string  ## Name which hold, in words.
     band*: Band
     apart*: Metres  ## Locate where couple stood for it.
-    turns*: Turns  ## Measure how far it got.
+    turns*: TurnsSimulation  ## Measure how far it got.
     is_stopped*: bool
     why*: Stop
     whose*: Option[Hand]  ## Name whose hand it gave at, or none where nothing gave.
@@ -80,7 +80,7 @@ proc toAche(couple: Couple, who: Body, arm: Arm): Ache =
   result.lower[Dof.Twist] = twist_range.lower
   result.upper[Dof.Twist] = twist_range.upper
 
-proc toStill(couple: Couple, at: Turns): Still =
+proc toStill(couple: Couple, at: TurnsSimulation): Still =
   ## Read everything page draws of couple as they stand this moment.
   result.at = at
   for who in Body:
@@ -109,7 +109,7 @@ proc stillAsked(
   band: Band,
   links: seq[Link],
   name: string,
-  turns: Turns,
+  turns: TurnsSimulation,
   is_away: bool,
   head: Body,
   is_either_way: bool,
@@ -168,7 +168,7 @@ proc shownAsked(
   links: seq[Link],
   name: string,
   who: Body,
-  step: Turns,
+  step: TurnsSimulation,
   is_away: bool,
   head: Body,
   swan: Option[Swan],
@@ -211,7 +211,7 @@ proc still*(
   band: Band,
   links: seq[Link],
   name: string,
-  turns: Turns,
+  turns: TurnsSimulation,
   is_away = false,
   head = Body.Two,
   is_either_way = false,

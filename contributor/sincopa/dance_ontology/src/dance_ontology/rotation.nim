@@ -126,21 +126,22 @@ const  #  Set how far each hold, and each arm, lets couple turn before it binds.
     ##     Cost of saturation constant: reader must learn that one value of
     ##       axis means never.  Accepted -- alternative wraps every
     ##       comparison in unwrap for no prevented mistake.
-  CAPACITY_SINGLE* = WHOLE_TURN  ## Hold one full turn on one hand-to-hand connection, low or high.
-  CAPACITY_PAIR* = HALF_TURN  ## Hold half turn on two hand-to-hand connections, low or high.
+  CAPACITY_SINGLE* = HalfTurns.whole
+    ## Hold one full turn on one hand-to-hand connection, low or high.
+  CAPACITY_PAIR* = HalfTurns.half  ## Hold half turn on two hand-to-hand connections, low or high.
   END_CHAIN* = 3'ht
     ## Hold turn and half either way of neutral on two connections above: swan, end of chain.
     ##   Glossary's `Chain` is seven frame states half turn apart, with ends and never cycle:
     ##     swan, diamond, cross, neutral, cross, diamond, swan (rules 28, 30 and 31).
     ##   Block of hold, not of arm: arm above runs out of nothing (`capacityArm`).
-  CAPACITY_CONTACT* = NO_TURN  ## Hold nothing while hand rests on partner's body.
-  CAPACITY_WRAP_LOW* = HALF_TURN
+  CAPACITY_CONTACT* = HalfTurns.nought  ## Hold nothing while hand rests on partner's body.
+  CAPACITY_WRAP_LOW* = HalfTurns.half
     ## Hold half turn while arm is wrapped low.  Measured, not derived.
     ##   Jointed-arm simulation is independent witness, not derivation.
     ##     It turns body, and lets arms take most comfortable pose that holds.
     ##     Answers print in `simulation/verdicts.md`, in `The floor's claim` and `Both hands held`.
     ##     Where row disagrees with floor, ruling is Architect's.
-  CAPACITY_ARM* = WHOLE_TURN
+  CAPACITY_ARM* = HalfTurns.whole
     ## Hold full turn while arm is anywhere else.
     ##   Measured for low lock; assumed for two high ones, which is next thing to dance.
     ##   Jointed-arm simulation is witness, not derivation.
@@ -255,9 +256,9 @@ func offsetNeutral*(target: Frame): HalfTurns =
   ##     So frame stands at cross, and its rest is Face-to-back (rule 31; glossary's `Rest`).
   ##   Left over right stands on clockwise side of neutral, and its mirror twin on other side.
   ##     That is as Reference names chain (`design/parts.chainFor`).
-  if not target.isOverlapping: NO_TURN
-  elif target.over == some(Side.Left): HALF_TURN
-  else: -HALF_TURN
+  if not target.isOverlapping: HalfTurns.nought
+  elif target.over == some(Side.Left): HalfTurns.half
+  else: -HalfTurns.half
 
 
 func fromNeutral*(state: StateFrame, twist: HalfTurns): HalfTurns =
@@ -362,7 +363,9 @@ func around*(modifier: Modifier, level: Level): Option[SiteBody] =
 func rest*(target: Frame): StateFrame =
   ## Get frame state of frame that has not turned, which is where hand-to-hand
   ##   ontology lives.
-  StateFrame(frame: target, level: [Level.Low, Level.Low], contact: none(Contact), twist: NO_TURN)
+  StateFrame(
+    frame: target, level: [Level.Low, Level.Low], contact: none(Contact), twist: HalfTurns.nought
+  )
 
 
 func rests*(state: StateFrame, side: Side, where: SiteBody): StateFrame =
@@ -414,7 +417,7 @@ func canonical*(state: StateFrame): StateFrame =
     result.twist = HalfTurns(floorMod(int(state.twist), 2))
   elif state.isHeldAbove and state.frame.isOverlapping:
     let away = state.fromNeutral(state.twist)
-    result.frame.over = some(if away >= NO_TURN: Side.Left else: Side.Right)
+    result.frame.over = some(if away >= HalfTurns.nought: Side.Left else: Side.Right)
     result.twist = away - result.frame.offsetNeutral
 
 
@@ -469,7 +472,9 @@ func statesFrame*(): seq[StateFrame] =
     for left in Level:
       for right in Level:
         let held = normalised(
-          StateFrame(frame: target, level: [left, right], contact: none(Contact), twist: NO_TURN),
+          StateFrame(
+            frame: target, level: [left, right], contact: none(Contact), twist: HalfTurns.nought
+          ),
         )
         if held.level != [left, right]:
           continue
@@ -513,7 +518,7 @@ func turnsOffered*(state: StateFrame): seq[Offer] =
   ##       That is one thing it is for not doing.
   for who in Dancer:
     for way in WAYS_TURN:
-      for size in HALF_TURN..TURN_MOST:
+      for size in HalfTurns.half..TURN_MOST:
         let
           amount = way * size
           motion = rotates(who, amount)
@@ -539,7 +544,7 @@ func nameSize*(amount: HalfTurns): string =
   ##   Past it, same form by halves, with digits past nine whole turns, which is project's own form.
   ##   Size reads in unsigned, so lowest `int` keeps its size.
   let
-    size = if amount < NO_TURN: 0'u - cast[uint](amount) else: cast[uint](amount)
+    size = if amount < HalfTurns.nought: 0'u - cast[uint](amount) else: cast[uint](amount)
     whole = size div 2
     half = if size mod 2 == 1: " and a half" else: ""
   if whole == 0:
@@ -555,7 +560,7 @@ func wayTurn*(amount: HalfTurns): Way =
   ## Get which way turn of this sign goes.
   ##   Clockwise seen from above, which is how drawings see couple.
   ##     Unlike dancer's own right and left, it means same thing whichever of them is turning.
-  if amount >= NO_TURN: Way.Clockwise else: Way.Anticlockwise
+  if amount >= HalfTurns.nought: Way.Clockwise else: Way.Anticlockwise
 
 
 func nameWay*(way: Way): string =
@@ -567,7 +572,7 @@ func nameWay*(way: Way): string =
 
 func nameTurn*(amount: HalfTurns): string =
   ## Name turn by its size and way it goes.
-  if amount == NO_TURN:
+  if amount == HalfTurns.nought:
     return "no turn"
   nameSize(amount) & " " & nameWay(wayTurn(amount))
 
@@ -620,7 +625,7 @@ func nameArm*(state: StateFrame): string =
 
 func describe*(state: StateFrame): string =
   ## Name frame state: frame it is held in, and what turning has done to it.
-  if state.twist == NO_TURN:
+  if state.twist == HalfTurns.nought:
     return state.frame.describe
   result = state.frame.describe & ", " & state.nameTurnKept(state.twist)
   let arms = state.nameArm

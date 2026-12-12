@@ -50,7 +50,8 @@ proc main() =
       style = indexStyle(way.path.problem.style)
       style_shown = (if style.isSome: $style.get else: "none")
       floor =
-        if way.found_rest and not way.is_stopped: "MOST" else: &"{float(turnsHeld(way)):.4f}'turns"
+        if way.found_rest and not way.is_stopped: "MOST"
+        else: &"{float(turnsHeld(way)):.4f}'turnsSimulation"
     echo &"(card: \"{cut.name} · {LUT_WORD_BY_BAND[cut.band]}\", positive: {floor}),  # style " &
         &"{style_shown} from {float(way.apart):.3f} m, {way.moments.len} moments"
 
