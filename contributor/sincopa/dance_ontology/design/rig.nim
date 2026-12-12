@@ -166,7 +166,7 @@ func bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   bits.add &"\"band\":\"{LUT_WORD_BY_BAND[recording.band]}\""
   bits.add &"\"apart\":{toFigure(float(recording.apart))}"
   bits.add &"\"turns\":{toFigure(float(recording.turns))}"
-  bits.add &"\"stopped\":" & (if recording.is_stopped: "true" else: "false")
+  bits.add &"\"stopped\":{recording.is_stopped}"
   bits.add &"\"why\":\"{recording.why}\""
   bits.add "\"says\":\"" & (if key.len > 0 and recording.stills.len == 0:
                              "no pose holds at any distance"
@@ -182,7 +182,7 @@ func bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   if recording.stills.len == 0:
     bits.add "\"stills\":[]"
     return "{" & bits.join(",\n") & "}"
-  bits.add &"\"planned\":" & (if recording.is_planned: "true" else: "false")
+  bits.add &"\"planned\":{recording.is_planned}"
   if key.len > 0:
     var tried: seq[string]
     for strain in recording.tried: tried.add (if strain.isSome: strain.get.toFigure else: "null")

@@ -398,8 +398,8 @@ func renderFigure*(
       twist = twist,
       should_clear_marks = should_clear_marks,
     )
-  &"""<svg class="{classes}" {view(bounds)}>""" & "\n        " &
-      bits.join("\n        ") & "\n      </svg>"
+    markup = bits.join("\n        ")
+  &"<svg class=\"{classes}\" {view(bounds)}>\n        {markup}\n      </svg>"
 
 
 
@@ -445,8 +445,7 @@ func animate*(
   attribute: string, steps: seq[float], duration: float, times: seq[float] = @[]
 ): string =
   ## Animate one attribute over cycle.
-  &"""<animate attributeName="{attribute}" values="{series(steps)}"""" &
-      keyed(times, steps.len) &
+  &"""<animate attributeName="{attribute}" values="{series(steps)}"{keyed(times, steps.len)}""" &
       &""" dur="{duration}s" repeatCount="indefinite"/>"""
 
 
@@ -622,17 +621,15 @@ func posesAnimated*(
     still.place[who] = (0.0, 0.0)
     still.facing[who] = 0'deg
     still.wind[who] = poses[0].wind[who]
-    let places = poses.mapIt(&"{numeral(it.place[who].x)} {numeral(it.place[who].y)}")
-    bits.add "<g>" &
-        """<animateTransform attributeName="transform" type="translate"""" &
-        &""" values="{series(places)}"""" & keyed(times, poses.len) &
-        &""" dur="{duration}s" repeatCount="indefinite"/>""" &
-        """<animateTransform attributeName="transform" type="rotate"""" &
-        &""" additive="sum" values="{series(facings(poses, who).mapIt(float(it)))}"""" &
-        keyed(times, poses.len) &
-        &""" dur="{duration}s" repeatCount="indefinite"/>""" &
-        border(still, who) & chevron(still.place[who], still.facing[who]) &
-        "</g>"
+    let
+      places = poses.mapIt(&"{numeral(it.place[who].x)} {numeral(it.place[who].y)}")
+      turned = series(facings(poses, who).mapIt(float(it)))
+      keys = keyed(times, poses.len)
+      marks = border(still, who) & chevron(still.place[who], still.facing[who])
+    bits.add &"""<g><animateTransform attributeName="transform" type="translate"""" &
+        &""" values="{series(places)}"{keys} dur="{duration}s" repeatCount="indefinite"/>""" &
+        &"""<animateTransform attributeName="transform" type="rotate" additive="sum"""" &
+        &""" values="{turned}"{keys} dur="{duration}s" repeatCount="indefinite"/>{marks}</g>"""
 
   # One reach per frame, and every frame same number of points.
   #   Whole of it is this: **one way round both bodies for entire move** (rule 1).
@@ -741,23 +738,23 @@ func posesAnimated*(
           let dashed = dashedAt(part, dives[arm][i], starts = lengthPolyline(points[0..lower]))
           dashes.add dashed.pattern
           offsets.add dashed.offset
+      let
+        keys = keyed(times, poses.len)
+        dashed =
+          if dashes.len == 0: ""
+          else: &""" stroke-dasharray="{dashes[0]}" stroke-dashoffset="{offsets[0]}""""
+        dashing =
+          if dashes.len == 0: ""
+          else: &"""<animate attributeName="stroke-dasharray" values="{dashes.join(";")}"""" &
+              &"""{keys} dur="{duration}s" repeatCount="indefinite"/>""" &
+              &"""<animate attributeName="stroke-dashoffset" values="{offsets.join(";")}"""" &
+              &"""{keys} dur="{duration}s" repeatCount="indefinite"/>"""
       bits.add paired(
-        &"""<path d="{paths[0]}" fill="none" stroke="{ink}"""" &
-          (if dashes.len == 0: ""
-           else: &""" stroke-dasharray="{dashes[0]}"""" &
-             &""" stroke-dashoffset="{offsets[0]}"""") &
-          &""" stroke-width="{WIDTH_LINK}" stroke-linecap="round"""" &
-          """ stroke-linejoin="round"/>""",
-        &"""<animate attributeName="d" values="{series(paths)}"""" &
-          keyed(times, poses.len) &
-          &""" dur="{duration}s" repeatCount="indefinite"/>""" &
-          (if dashes.len == 0: ""
-           else: &"""<animate attributeName="stroke-dasharray"""" &
-               &""" values="{dashes.join(";")}"""" & keyed(times, poses.len) &
-               &""" dur="{duration}s" repeatCount="indefinite"/>""" &
-               &"""<animate attributeName="stroke-dashoffset"""" &
-               &""" values="{offsets.join(";")}"""" & keyed(times, poses.len) &
-               &""" dur="{duration}s" repeatCount="indefinite"/>"""))
+        &"""<path d="{paths[0]}" fill="none" stroke="{ink}"{dashed}""" &
+        &""" stroke-width="{WIDTH_LINK}" stroke-linecap="round" stroke-linejoin="round"/>""",
+        &"""<animate attributeName="d" values="{series(paths)}"{keys}""" &
+        &""" dur="{duration}s" repeatCount="indefinite"/>{dashing}""",
+      )
 
   # Moving hand says its level, as still one does (rule 21) -- and it
   #     has to say it same way throughout.
@@ -772,10 +769,9 @@ func posesAnimated*(
   func carried(mark: string, points: seq[Point]): string =
     ## Carry mark along points, looped over whole cycle.
     let places = points.mapIt(coordinates(it))
-    "<g>" &
-        """<animateTransform attributeName="transform" type="translate"""" &
-        &""" values="{series(places)}"""" & keyed(times, points.len) &
-        &""" dur="{duration}s" repeatCount="indefinite"/>""" & mark & "</g>"
+    &"""<g><animateTransform attributeName="transform" type="translate"""" &
+        &""" values="{series(places)}"{keyed(times, points.len)}""" &
+        &""" dur="{duration}s" repeatCount="indefinite"/>{mark}</g>"""
 
   # Carry each hand of lead through places of move.
   for arm in Arm:
@@ -791,8 +787,8 @@ func posesAnimated*(
       hand(0, 0, is_leading = false, arm = own, is_held = is_held,
            level = (if is_held: levels[by[0]] else: none(Level))),
       hands.mapIt(it[Dancer.Follow][own]))
-  &"""<svg class="{classes}" {view(bounds)}>""" & "\n        " &
-      bits.join("\n        ") & "\n      </svg>"
+  let markup = bits.join("\n        ")
+  &"<svg class=\"{classes}\" {view(bounds)}>\n        {markup}\n      </svg>"
 
 
 func animated*(

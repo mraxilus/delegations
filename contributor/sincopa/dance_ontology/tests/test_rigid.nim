@@ -665,7 +665,8 @@ suite "Internal: Two dancers in rigid body engine":
       inc walks
       crossings += got.crossings
       past.add got.past
-    checkpoint &"`{crossings}` crossings in `{walks}` walks; past give: " & past.join("; ")
+    let past_all = past.join("; ")
+    checkpoint &"`{crossings}` crossings in `{walks}` walks; past give: {past_all}"
     check crossings >= FLOOR_CROSSINGS
     check past.len == 0
 
@@ -704,8 +705,9 @@ suite "Internal: Two dancers in rigid body engine":
     let
       wide = float(toDegrees(seam - first))
       astray = off & gaps
+      astray_first = astray[0..<min(astray.len, WORST_SHOWN)].join(" ")
     checkpoint &"Wedge `{wide:.2f}` degrees wide, off its climb at `{off.len}` meridians, and " &
-        &"broken at `{gaps.len}`: " & astray[0..<min(astray.len, WORST_SHOWN)].join(" ")
+        &"broken at `{gaps.len}`: {astray_first}"
     check off.len == 0
     check gaps.len == 0
     check abs(wide - WEDGE_SEAM) <= WEDGE_READ

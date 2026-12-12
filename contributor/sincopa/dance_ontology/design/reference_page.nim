@@ -211,16 +211,16 @@ func pageBody(parts: Parts): string =
       frames = ""
       buttons = ""
     for i, step in steps:
-      let at = &"{id}-{i + 1}"
-      picks.add &"""<input type="radio" name="{id}" id="{at}""" &
-          (if i == 0: "\" checked>" else: "\">")
+      let
+        at = &"{id}-{i + 1}"
+        checked = if i == 0: " checked" else: ""
+      picks.add &"""<input type="radio" name="{id}" id="{at}"{checked}>"""
       let says = if i >= asks.len or asks[i] notin LUT_MODELLED_BY_CARD: ""
                  else: badgeModelled(LUT_MODELLED_BY_CARD[asks[i]], id)
       frames.add &"""<div>{unpin(step.svg)}{says}""" &
           &"""<span class="step">{escapeMarkup(step.note)}</span></div>"""
       buttons.add &"""<label for="{at}">{escapeMarkup(step.pick)}</label>"""
-    &"""{picks}<div class="frames">{frames}</div>""" &
-        &"""<div class="picks">{buttons}</div>"""
+    &"""{picks}<div class="frames">{frames}</div><div class="picks">{buttons}</div>"""
 
   func card(
     id, label, note, art: string;
@@ -260,6 +260,9 @@ func pageBody(parts: Parts): string =
               elif is_reached or known.anyIt(LUT_MODELLED_BY_CARD[it]): " part"
               else: " unmet"
       says = if is_switching or known.len == 0: "" else: badgeModelled(is_reached, id)
+      stepping = if is_switching: " steps" else: ""
+      noted = if note.len > 0: &"""<span>{escapeMarkup(note)}</span>""" else: ""
+      fix = if is_flawed: &"""<span class="fix">{escapeMarkup(FLAWED[id])}</span>""" else: ""
     # Questions cell stands for are written on it.
     #   So rig viewer, laying simulation beside each cell, can find its still by question.
     #   It does not find it by cell's name.
@@ -278,12 +281,10 @@ func pageBody(parts: Parts): string =
       doAssert stillsFixture(put) == LUT_STILLS_BY_CARD.getOrDefault(id),
         &"A confirmed card now shows another still: `{id}`.  Its confirmation goes " &
         "back until the Architect confirms it again."
-    &"""<figure class="pic{mark}{stand}" data-asks="{put.join(" ")}"><div class="art""" &
-        (if is_switching: " steps" else: "") & &"""">{art}{badge}{says}</div>""" &
-        &"""<figcaption><code>{escapeMarkup(id)}</code><b>{escapeMarkup(label)}</b>""" &
-        (if note.len > 0: &"""<span>{escapeMarkup(note)}</span>""" else: "") &
-        (if is_flawed: &"""<span class="fix">{escapeMarkup(FLAWED[id])}</span>""" else: "") &
-        "</figcaption></figure>"
+    &"""<figure class="pic{mark}{stand}" data-asks="{put.join(" ")}">""" &
+        &"""<div class="art{stepping}">{art}{badge}{says}</div>""" &
+        &"""<figcaption><code>{escapeMarkup(id)}</code>""" &
+        &"""<b>{escapeMarkup(label)}</b>{noted}{fix}</figcaption></figure>"""
 
   func card(id, label, note, svg: string; asks: seq[string] = @[]): string =
     ## Set one drawing in cell of its own.

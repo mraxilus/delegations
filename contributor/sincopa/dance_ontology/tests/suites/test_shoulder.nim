@@ -408,9 +408,10 @@ suite "Haering 2015, Fig. 15a":
       if miss > largest_miss.miss: largest_miss = (miss, φ)
       if miss >= TRACE_MISS:
         missed.add &"meridian {φ:.2f}: edge {edge_θ:.3f}, union ends {crept:.3f}"
+    let missed_all = missed.join("\n      ")
     checkpoint &"`{missed.len}` of `{MERIDIANS_ADULTS}` meridians off trace by `{TRACE_MISS}` " &
         &"degrees or more; largest `{largest_miss.miss:.4f}` at `{largest_miss.φ:.2f}`, " &
-        &"largest off outline `{largest_outline:.2e}`:\n      " & missed.join("\n      ")
+        &"largest off outline `{largest_outline:.2e}`:\n      {missed_all}"
     check missed.len == 0  # Fig. 15a, p. 59
 
 
@@ -577,11 +578,14 @@ suite "Internal: Every upper arm the simulation recorded, against shoulder's edg
         &"`{kept.unheld.join(\", \")}`."
     check read["rig sweep"] >= FLOOR_SWEEPS
     check read["rig still"] >= FLOOR_STILLS
+    let
+      recordings_all = recordings.join(", ")
+      cards_all = cards.join(", ")
+      worst_all = worst.join("\n      ")
     checkpoint &"`{past.len}` of `{moments.len}` arm-moments lie past edge by more than " &
         &"`{radToDeg(float(GIVE_EDGE)):.1f}` degrees, and `{past_any}` past it at all.\n" &
-        "    By recording: " & recordings.join(", ") & ".\n" &
-        "    By card: " & cards.join(", ") & ".\n" &
-        "    Worst:\n      " & worst.join("\n      ")
+        &"    By recording: {recordings_all}.\n    By card: {cards_all}.\n" &
+        &"    Worst:\n      {worst_all}"
     var cases: seq[string]
     for (card, who, arm, lower, upper) in quoted:
       var

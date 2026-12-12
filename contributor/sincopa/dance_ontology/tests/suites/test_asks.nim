@@ -971,8 +971,9 @@ suite "Internal: Simulation against Reference":
         inc moments
         deepest = min(deepest, gap)
         if gap < -FACE_SLOP: inside.add &"{name}@{moment}"
+    let inside_first = inside[0..<min(inside.len, WORST_SHOWN)].join(" ")
     checkpoint &"`{inside.len}` of `{moments}` moments hold arm inside face, deepest at " &
-        &"`{deepest}` m: " & inside[0..<min(inside.len, WORST_SHOWN)].join(" ")
+        &"`{deepest}` m: {inside_first}"
     check moments >= stillAsks().len
     check inside.len == 0
 
@@ -1052,9 +1053,9 @@ suite "Internal: Simulation against Reference":
     checkpoint &"Moments past face to face read: `{got_rig.moments}` of rig's sweeps over crown; " &
         &"hands read under `{floor_crown:.3f}` m less `{under_rig * 1000.0:.2f}` mm of rounding."
     check got_rig.moments >= FLOOR_AWAY_RIG
+    let (shown_all, worst_all) = (shown.join(", "), worst.join("\n      "))
     checkpoint &"`{moments_under.len}` of `{got_rig.moments}` moments hold joined hand under " &
-        "crown band.\n    By card: " & shown.join(", ") & ".\n" &
-        "    Lowest:\n      " & worst.join("\n      ")
+        &"crown band.\n    By card: {shown_all}.\n    Lowest:\n      {worst_all}"
     for (card, at, who, arm) in quoted:
       var (in_range, found) = (0, 0)
       for hand in got_rig.hands:
@@ -1174,9 +1175,10 @@ suite "Internal: Simulation against Reference":
         worst = max(worst, leap)
         if leap > LEAP_RIG + 2.0 * PLACE_RIG:
           over.add &"{card} {at:+.2f}: {int(round(leap * 1000.0))} mm"
+    let over_first = over[0..<min(over.len, WORST_SHOWN)].join(", ")
     checkpoint &"`{over.len}` of `{moments}` moments leap past " &
         &"`{int(round(LEAP_RIG * 1000.0))}` mm, worst `{int(round(worst * 1000.0))}` mm: " &
-        over[0..<min(over.len, WORST_SHOWN)].join(", ")
+        &"{over_first}"
     check moments > 0
     check over.len == 0
 
@@ -1198,8 +1200,8 @@ suite "Internal: Simulation against Reference":
         inc moments
         if isCrossed(sweep, sweep["points"][m]):
           crossed.add &"{card} {sweep[\"at\"][m].getFloat:+.2f}"
-    checkpoint &"`{crossed.len}` of `{moments}` moments cross above elbow: " &
-        crossed[0..<min(crossed.len, WORST_SHOWN)].join(", ")
+    let crossed_first = crossed[0..<min(crossed.len, WORST_SHOWN)].join(", ")
+    checkpoint &"`{crossed.len}` of `{moments}` moments cross above elbow: {crossed_first}"
     check moments > 0
     check crossed.len == 0
 
@@ -1236,8 +1238,9 @@ suite "Internal: Simulation against Reference":
           let z = carriedRig(sweep, m, hand).z
           if z < float(band.lower - SAG) - rounding or z > float(band.upper + OVER) + rounding:
             off.add &"{card} {hand.body} {hand.arm} {sweep[\"at\"][m].getFloat:+.2f}: {z:.3f} m"
+    let off_first = off[0..<min(off.len, WORST_SHOWN)].join(", ")
     checkpoint &"`{off.len}` joined hands off band in `{moments}` moments of `{sweeps}` sweeps: " &
-        off[0..<min(off.len, WORST_SHOWN)].join(", ")
+        &"{off_first}"
     check sweeps == SHOWN.countIt(it.band != Band.Crown)
     check moments > 0
     check off.len == 0
@@ -1257,7 +1260,8 @@ suite "Internal: Simulation against Reference":
       for frame in still["points"].getElems:
         inc moments
         if isCrossed(still, frame): crossed.add key
-    checkpoint &"`{crossed.len}` of `{moments}` moments cross above elbow: " & crossed.join(" ")
+    let crossed_all = crossed.join(" ")
+    checkpoint &"`{crossed.len}` of `{moments}` moments cross above elbow: {crossed_all}"
     check moments > 0
     check crossed.len == 0
 
@@ -1374,9 +1378,9 @@ suite "Internal: Stills C cards show, as they stand":
               arm = (if tag[1] == ord(Arm.Left): "left" else: "right")
             moved.add &"{card} capsule {i}, {who} {arm} {marks[tag[2]].getStr}, end {side} " &
                 &"moved {move * 1000.0:.1f} mm"
+    let moved_all = moved.join("\n    ")
     checkpoint &"`{moved.len}` changes, `{ends}` of `{2 * capsules_held}` ends compared, past " &
         &"`{MOVE_WATCHED * 1000.0}` mm; where change is meant, write fixture again with " &
-        "`nim r tools/build.nim watched` in pull request that makes it:\n    " &
-        moved.join("\n    ")
+        &"`nim r tools/build.nim watched` in pull request that makes it:\n    {moved_all}"
     check moved.len == 0
     check ends == 2 * capsules_held

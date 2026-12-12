@@ -159,5 +159,4 @@ func document*(title, page_body: string): string =
   ##   Title is what browser tab and published gallery both show.
   ##     So it carries name of work as well as name of page.
   ##   Project stands behind every page this wraps: name of work, space, then page's own name.
-  &"<meta charset=\"utf-8\">\n<title>{toTitle(title)}</title>\n" &
-      &"{STYLE}{page_body}"
+  &"<meta charset=\"utf-8\">\n<title>{toTitle(title)}</title>\n{STYLE}{page_body}"
