@@ -1,21 +1,24 @@
 ## Build Reference: parts, checks, page, file.
 ##
-##   Build refuses to write page whose claims fail: checks run between building page's
-##     parts and writing it, and several figures are asserted during their own construction.
+##   Build refuses to write page whose claims fail.
+##     Checks run between building page's parts and writing it.
+##     Several figures are asserted during their own construction.
 ##     Cost of refusing whole build: one broken rule stops page, not just card it is about.
 ##       Accepted -- workbench that publishes half-checked page is worse than one that stops.
-##   Page is build product under `build/design/`, never committed: repository reads only
-##     registered file kinds.  It is published at fixed URL listed in `../README.md`;
-##     republishing rebuilt file to that URL is whole release step.
+##   Page is build product under `build/design/`, never committed.
+##     Repository reads only registered file kinds.
+##     It is published at fixed URL listed in `../README.md`.
+##     Republishing rebuilt file to that URL is whole release step.
 ##     Project stands behind it, so its title is name of work, then page's own name.
 ##   `tests/suites/test_marks.nim` drives `buildPage` for every page, so every gate runs under
 ##     `nim r koch test` (Article IX.6).
 ##   Each chain's parts are built once in process and kept (`LUT_PARTS_BY_KIND`).
 ##     Reference places both chains, and their checks read them, so no figure is built twice.
-##     Routing is most of what build costs.  Check of single-hand turns reads every reach it
-##     measures off figures, yet routes each settled place once more: one decimal of markup
-##     cannot carry turning, so turning is read on that route, and every drawn still is held
-##     to it.
+##     Routing is most of what build costs.
+##     Check of single-hand turns reads every reach it measures off figures.
+##       Yet it routes each settled place once more.
+##       One decimal of markup cannot carry turning, so turning is read on that route.
+##       Every drawn still is held to it.
 
 {.experimental: "strictFuncs".}
 
@@ -68,8 +71,9 @@ const PAGES* = [
    check: checkReference,
    render: proc (parts: Parts): string {.nimcall.} = reference_page.render(parts)),
 ]  ## List each page: its file, its figures, its checks, its layout.
-  ##   List though it holds one page: law of `tests/suites/test_marks` holds each page here to law
-  ##     of its own, so page added here cannot go unbuilt there.
+  ##   List though it holds one page.
+  ##     Law of `tests/suites/test_marks` holds each page here to law of its own.
+  ##     So page added here cannot go unbuilt there.
   ##   Rejected: `checkReference` and `render` called straight from `buildPage`, which leaves that
   ##     law nothing to read.
 

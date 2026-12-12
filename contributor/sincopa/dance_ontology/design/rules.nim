@@ -2,13 +2,14 @@
 ##
 ##   This module is authority workbench replicates: README quotes each
 ##     entry, and checks cite by number.
-##     README's quotations are held to this word for word by
-##       `tests/suites/test_readme.nim`, so that copy cannot drift.  Checks' printed
-##       lines are not: they are worded for what was measured, not for
-##       rule's own phrasing, and rewording them to quote this ledger
-##       would change what every build prints.
-##   Vocabulary rules speak in -- sides, levels, holds, settle table -- lives in
-##     `dance_ontology/draw/terms`, and this re-exports it, so reader of ledger has words in scope.
+##     README's quotations are held to this word for word by `tests/suites/test_readme.nim`.
+##       So README's copy cannot drift.
+##     Checks' printed lines are not: they are worded for what was measured.
+##       They are not worded for rule's own phrasing.
+##       Rewording them to quote this ledger would change what every build prints.
+##   Vocabulary rules speak in lives in `dance_ontology/draw/terms`.
+##     It covers sides, levels, holds and settle table.
+##     This module re-exports it, so reader of ledger has words in scope.
 ##     Words stand beside drawing, which Explorer makes too; argument for them stands here.
 ##   Rule that is only implemented and not asserted quietly stops being true.
 ##     Checkers in `checks.nim` verify standing rules on every build, one printed line each.
@@ -19,10 +20,10 @@
 ##     confirmed is trusted.
 
 # TODO: Make ledger load-bearing for checks.
-#   README half is done: its quotations are held to `RULES`.  Checks
-#   could assert their rule numbers against `RULES` too, at cost of
-#   freezing wordings into build's output; needs decision on what
-#   printed lines should say.
+#   README half is done: its quotations are held to `RULES`.
+#   Checks could assert their rule numbers against `RULES` too.
+#     Cost: freezing wordings into build's output.
+#     Needs decision on what printed lines should say.
 
 {.experimental: "strictFuncs".}
 
@@ -146,8 +147,9 @@ const RULES* = [
   "half-closed, Left to left held low: wrap at left@0.5, lock at right@1",
   "that applies to everything but high lock",
 ]  ## List each rule verbatim, one-indexed in prose as `RULES[i - 1]`.
-  ##   Standing of each rule is in `design/README.md`, and reason for each reading in
-  ##     `PROVENANCE.md`, in its sections on rules of drawing and of chain.
+  ##   Standing of each rule is in `design/README.md`.
+  ##   Reason for each reading is in `PROVENANCE.md`.
+  ##     Its sections on rules of drawing and of chain hold them.
   ##   Lines below give reading drawing holds where words leave room for more than one.
   ##   Rule 8: "upper wrap" is read as high wrap, and nothing checks where above may lead.
   ##   Rules 10 to 14 name retired rotation page: 10, 12 and 13 are replaced, 11 and 14 held.

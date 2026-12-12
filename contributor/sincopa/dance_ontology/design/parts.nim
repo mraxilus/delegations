@@ -1,8 +1,8 @@
 ## Build every figure Reference places, keyed by name it uses.
 ##
 ##   Split by hold: single-hand turns, then hand-to-hand chain and same-name pair.
-##   Inline assertions are part of build -- page whose quarters
-##     or positions draw alike is refused, not published.
+##   Inline assertions are part of build.
+##     Page whose quarters or positions draw alike is refused, not published.
 ##     Cost of asserting in builder: broken figure stops whole
 ##       build rather than one plate.  Accepted -- published page with one
 ##       wrong plate is worse than no page.
@@ -33,8 +33,9 @@ type  #  Define figures, manners and rounds of turn, and places on chain and pic
     ## Define one place on chain: how far it is wound, and how page says so.
 
   Place* = tuple[axis, facing: int]
-    ## Define place of picture as key: bearing of follow from lead, and follow's facing against
-    ##   lead's, each in units of `SCALE_KEY` to degree, so two places compare exactly.
+    ## Define place of picture as key.
+    ##   Key holds bearing of follow from lead, and follow's facing against lead's.
+    ##   Each is in units of `SCALE_KEY` to degree, so two places compare exactly.
 
 
 const SCALE_KEY = 10^TOLERANCE_PLACES
@@ -115,9 +116,8 @@ const  #  Set scale of turn's cells, and clock of one edge.
   PIXELS = 1.0  ## Set pixels one unit takes in turn's moving cell.
   PIXELS_STILL = 0.72  ## Set pixels one unit takes in still cell, where figures are smaller.
   WALK_SECONDS = 5.4  ## Set clock one edge of state graph takes, out and back.
-    ##   Walk of several edges takes multiple of it, so every animation
-    ##     runs at one pace and length of loop says how far it goes rather
-    ##     than how fast.
+    ##   Walk of several edges takes multiple of it, so every animation runs at one pace.
+    ##     Length of loop then says how far it goes rather than how fast.
 
 
 func sizeCell(svg, classes: string; half, pixels: float): string =
@@ -136,10 +136,9 @@ const  #  Name single holds and their level, quarter turns, and each manner of t
     ([none Arm, some Arm.Right], "Right to right"),
   ]  ## List Explorer's four single-hand frames, named as workbook names them.
   ABOVE_ONE*: Levels = [some Level.Above, none Level]
-    ## Make rule 17's assumption visible on left arm: held arm is
-    ##   carried over head, sole level with no lock and no wrap in it
-    ##   (rule 8), and one that draws its connection straight over
-    ##   everything.
+    ## Make rule 17's assumption visible on left arm: held arm is carried over head.
+    ##   Over head is sole level with no lock and no wrap in it (rule 8).
+    ##   It is also one that draws its connection straight over everything.
   ABOVE_OTHER*: Levels = [none Level, some Level.Above]
     ## Make rule 17's assumption visible on right arm, as `ABOVE_ONE` does on left.
   QUARTERS_ROUND* = 4  ## Count quarter turns in round, and so positions.
@@ -155,10 +154,9 @@ const  #  Name single holds and their level, quarter turns, and each manner of t
     Round.FollowFacing, Round.PairSwung, Round.PairSwung,
     Round.FollowFacing,
   ]  ## List which round each manner walks, measured and asserted below.
-    ##   Orbit that faces centre turns walker as far as it carries
-    ##     them (rule 32), so it comes to same thing as their partner's
-    ##     axis turn other way: two rounds between four manners, each
-    ##     reached by one axis turn and one orbit.
+    ##   Orbit that faces centre turns walker as far as it carries them (rule 32).
+    ##     So it comes to same thing as their partner's axis turn other way.
+    ##     Two rounds stand between four manners, each reached by one axis turn and one orbit.
     ##   Which is point of correction.  Half turn is then half
     ##     turn however it is danced, and manners can be equated.
 
@@ -175,13 +173,13 @@ func levelsFor*(holds: Holds): Levels =
 
 func quarterPose*(manner: Manner, quarter: int): Pose =
   ## Get pose this manner of turn reaches after so many quarters.
-  ##   Drawn canonically, with lead facing up: that is what position
-  ##     is, whatever stages turning took to arrive at it.
-  ##   And without ring: dashed ring says *somebody is going round
-  ##     somebody*, which is true of transition and not of place to
-  ##     stand.  It is why orbit rounds draw as their axis partners do.
-  ##   Framed on lead (rule 25), so they stand in same spot in
-  ##     every cell of row and it is follow who is seen to move.
+  ##   Drawn canonically, with lead facing up.
+  ##     That is what position is, whatever stages turning took to arrive at it.
+  ##   And without ring: dashed ring says *somebody is going round somebody*.
+  ##     That is true of transition and not of place to stand.
+  ##     It is why orbit rounds draw as their axis partners do.
+  ##   Framed on lead (rule 25), so they stand in same spot in every cell of row.
+  ##     It is follow who is seen to move.
   let description = MANNERS[manner]
   result = canonicalise(
     turned(rest(), description.who, description.about, float(quarter) * QUARTER),
@@ -192,23 +190,21 @@ func quarterPose*(manner: Manner, quarter: int): Pose =
 
 func singleTurnParts*(): Parts =
   ## Build every SVG of single-hand turns, which Reference places and checks read.
-  ##   Rule 16: single hand held above turns for ever, so no position is
-  ##     ever refused and how far it has wound is not part of its state.
+  ##   Rule 16: single hand held above turns for ever, so no position is ever refused.
+  ##     How far it has wound is not part of its state.
   ##     What is left is four quarter-turn orientations per connection.
-  ##   Rule 19: four manners of turn reach them -- each dancer's own axis
-  ##     turn and each dancer's orbit of other.
+  ##   Rule 19: four manners of turn reach them.
+  ##     They are each dancer's own axis turn and each dancer's orbit of other.
   ##   Rule 15: every position drawn, every edge animated.
-  ##   Rule 25: framed on lead, who therefore falls on same spot in
-  ##     every cell -- which only reads if cells beside each other hold
-  ##     same bounds.
-  ##     Row of positions takes one set of bounds for whole page, since every
-  ##       position stands same distance apart.  Row of transitions
-  ##       takes one set of bounds per manner of turn, because lead who walks
-  ##       ring needs room lead who stands still does not, and spending
-  ##       that room on every cell of every row would shrink all of them.
-  ##     Each cell is then given what its bounds need at scale its own row
-  ##       draws at, so marks stay size they were and it is
-  ##       cells that grow.
+  ##   Rule 25: framed on lead, who therefore falls on same spot in every cell.
+  ##     That only reads if cells beside each other hold same bounds.
+  ##     Row of positions takes one set of bounds for whole page.
+  ##       Every position stands same distance apart.
+  ##     Row of transitions takes one set of bounds per manner of turn.
+  ##       Lead who walks ring needs room lead who stands still does not.
+  ##       Spending that room on every cell of every row would shrink all of them.
+  ##     Each cell is then given what its bounds need at scale its own row draws at.
+  ##       So marks stay size they were, and it is cells that grow.
   var
     walks: array[Manner, array[QUARTERS_ROUND, Walk]]
     still_half = 0.0
@@ -229,8 +225,8 @@ func singleTurnParts*(): Parts =
 
   # Walk whole round in one figure.  Four quarters close it (rule 16), so
   # it needs no return leg: it ends where it set off.
-  #   Its poses are ones four edges already pass through, so it asks bounds for
-  #     nothing new -- which is measured here rather than assumed.
+  #   Its poses are ones four edges already pass through, so it asks bounds for nothing new.
+  #     That is measured here rather than assumed.
   var rounds: array[Manner, Walk]
   for manner in Manner:
     let description = MANNERS[manner]
@@ -285,9 +281,9 @@ func singleTurnParts*(): Parts =
           walk_half[manner],
           PIXELS,
         )
-        # Still stands in where motion is turned off, so it is settled
-        # picture and bends by rule 22; moving figure it replaces is
-        # rule's own exemption and stays straight.
+        # Still stands in where motion is turned off, so it is settled picture.
+        #   It bends by rule 22.
+        #   Moving figure it replaces is rule's own exemption and stays straight.
         result[&"tr_{description.tag}_{single_index}_{quarter}_{to}_still"] = sizeCell(
           renderFigure(
             "mv still",
@@ -344,8 +340,8 @@ func singleTurnParts*(): Parts =
           &"Two quarters draw alike; got `{quarter}` of `{manner}` on `{single_index}`."
         seen.add figure
 
-  # Assert manners of one round walk it together, and manners of different rounds never
-  # meet except where every round meets, at rest.
+  # Assert manners of one round walk it together.
+  # Assert manners of different rounds never meet except where every round meets, at rest.
   # One loop for each axis of data: manner, mate, quarter, quarter of mate.
   for manner in Manner:
     for mate in Manner:
@@ -359,8 +355,8 @@ func singleTurnParts*(): Parts =
       doAssert shared == (if is_same_round: QUARTERS_ROUND else: 1),
         &"A manner left its round; got `{shared}` shared of `{manner}` and `{mate}`."
 
-  # Assert no single-hand figure wraps body: reach is connection's own
-  # stroke width, and one drawn with arc has walked round body.
+  # Assert no single-hand figure wraps body.
+  #   Reach is connection's own stroke width, and one drawn with arc has walked round body.
   for key, figure in result:
     if not (key.startsWith("st_") or key.startsWith("tr_")):
       continue
@@ -375,20 +371,20 @@ func singleTurnParts*(): Parts =
 
 const  #  Name two-hand frame and its level, step between positions, and steps of one chain.
   HAND_TO_HAND*: Holds = [some Arm.Right, some Arm.Left]
-    ## Name Explorer's own two-hand frame: lead's Left in follow's right
-    ##   and lead's Right in follow's left, uncrossed.
+    ## Name Explorer's own two-hand frame, uncrossed.
+    ##   Lead's Left is in follow's right, and lead's Right in follow's left.
   ABOVE_BOTH*: Levels = [some Level.Above, some Level.Above]
     ## Carry both arms over head, this scope's one level (rules 17, 21).
   HALF* = 180'deg  ## Set turn between one position and next (rule 28).
   STEPS* = [-1.5'turns, -1'turns, -0.5'turns, 0'turns, 0.5'turns, 1'turns, 1.5'turns]
     ## List one chain, in turns of wind from hold's own parallel state (rule 31).
-    ##   Seven positions half turn apart: hold's own frame in middle,
-    ##     rule 28's cross either side of it, rule 27's diamond beyond each
-    ##     of those, and rule 13's extra arm twist -- **swan** -- at each end.
-    ##   Steps are whole of chain; what differs between one hold
-    ##     and another is only which facing sits at nothing wound, which is
-    ##     half turn of offset rule 31 names, and that is measured rather
-    ##     than written down here.
+    ##   Seven positions half turn apart: hold's own frame in middle.
+    ##     Rule 28's cross stands either side of it, and rule 27's diamond beyond each of those.
+    ##     Rule 13's extra arm twist, **swan**, stands at each end.
+    ##   Steps are whole of chain.
+    ##     What differs between one hold and another is only which facing sits at nothing wound.
+    ##     That is half turn of offset rule 31 names.
+    ##     It is measured rather than written down here.
 
 
 func windTwist*(wind: Turns): Twists =
@@ -397,12 +393,11 @@ func windTwist*(wind: Turns): Twists =
 
 
 func posedAt*(wind, phase: Turns): Pose =
-  ## Get pose hold stands in when it is wound this far from its own
-  ##   parallel state, that state being `phase` turns off Face-to-face.
-  ##   Follow's own axis turn is what poses are built from, so
-  ##     half turn faces them away where they stand and whole turn brings
-  ##     everything back.  Which dancer did turning is not something
-  ##     position can say; page animates all of them.
+  ## Get pose hold stands in when it is wound this far from its own parallel state.
+  ##   That state is `phase` turns off Face-to-face.
+  ##   Follow's own axis turn is what poses are built from.
+  ##     So half turn faces them away where they stand, and whole turn brings everything back.
+  ##     Which dancer did turning is not something position can say; page animates all of them.
   result = canonicalise(
     turned(rest(), Dancer.Follow, About.Axis, degrees(wind + phase)),
     on = Anchor.Lead,
@@ -413,13 +408,12 @@ func posedAt*(wind, phase: Turns): Pose =
 func phaseChain*(holds: Holds): Turns =
   ## Say how far off Face-to-face this hold's two connections run parallel:
   ##   phase of chain it sits on (rule 31).
-  ##   Measured, in rule 28's habit: hold is parallel where angle
-  ##     its two ends make with pair's axis agree, and `windMeasured` is
-  ##     already thing that measures that.
-  ##   Two candidates and no more, because chain steps by half turns:
-  ##     hand to hand runs parallel with partners Face-to-face,
-  ##     crossed pair Face-to-back, and those are
-  ##     same chain read half turn apart.
+  ##   Measured, in rule 28's habit.
+  ##     Hold is parallel where angle its two ends make with pair's axis agree.
+  ##     `windMeasured` is already thing that measures that.
+  ##   Two candidates and no more, because chain steps by half turns.
+  ##     Hand to hand runs parallel with partners Face-to-face, and crossed pair Face-to-back.
+  ##     Those are same chain read half turn apart.
   for phase in [0'turns, 0.5'turns]:
     let put = settled(posedAt(0'turns, phase), holds, ABOVE_BOTH, default(Modifiers))
     if windMeasured(put, holds, Arm.Left).spread =~ 0'deg:
@@ -435,17 +429,16 @@ func facingAt*(holds: Holds, wind: Turns): Option[Facing] =
 
 func facingRest*(holds: Holds): Facing =
   ## Name facing hold rests at (rule 31).
-  ##   Hold rests where its two connections run parallel and cross nothing,
-  ##     which `phaseChain` measures: Face-to-face for hand to hand, Face-to-back
-  ##     for crossed pair.  Hold with fewer than two connections has no such state,
-  ##     and rests Face-to-face.
+  ##   Hold rests where its two connections run parallel and cross nothing.
+  ##     `phaseChain` measures that: Face-to-face for hand to hand, Face-to-back for crossed pair.
+  ##     Hold with fewer than two connections has no such state, and rests Face-to-face.
   if holds.countIt(it.isSome) < 2: Facing.FaceToFace
   else: facingAt(holds, 0'turns).get
 
 
 func toHolds*(target: Frame): Holds =
-  ## Read which hands frame of model joins, as drawing holds them: index is lead's arm, value is
-  ##   follow's arm it joins.
+  ## Read which hands frame of model joins, as drawing holds them.
+  ##   Index is lead's arm, and value is follow's arm it joins.
   for side in Side:
     if target.hold[side].isSome:
       result[if side == Side.Left: Arm.Left else: Arm.Right] =
@@ -467,17 +460,19 @@ func isDrawnEitherWay*(target: Frame): bool =
 
 func chainFor*(holds: Holds): seq[Position] =
   ## Lay out chain one hold walks: every step of it, named and noted.
-  ##   Shape is glossary's word for that step of chain -- **neutral**,
-  ##     **cross**, **diamond**, **swan** -- which is why neither `x` nor
-  ##     `box` appears here: glossary names both as words to avoid.
-  ##   Middle is **neutral**, not `open` (Architect): `open` is what one arm is, on neither face
-  ##     of its own body, and sweeps show arm open at many twists while pair carrying no twist may
-  ##     hold two wrapped arms.
-  ##   Which arm is over is preliminary and user's: position is called
-  ##     for whichever of lead's arms passes over other at lead's
-  ##     own crossover, and for shape pair makes there.
-  # Asked for its refusal alone: hold that runs parallel at neither
-  # phase cannot walk chain, and dies here rather than mid-table.
+  ##   Shape is glossary's word for that step of chain.
+  ##     Words are **neutral**, **cross**, **diamond** and **swan**.
+  ##     So neither `x` nor `box` appears here: glossary names both as words to avoid.
+  ##   Middle is **neutral**, not `open` (Architect).
+  ##     `open` is what one arm is, on neither face of its own body.
+  ##     Sweeps show arm open at many twists.
+  ##     Pair carrying no twist may hold two wrapped arms.
+  ##   Which arm is over is preliminary and user's.
+  ##     Position is called for whichever of lead's arms passes over other at lead's own crossover.
+  ##     It is called too for shape pair makes there.
+  # Asked for its refusal alone.
+  #   Hold that runs parallel at neither phase cannot walk chain.
+  #   It dies here rather than mid-table.
   discard phaseChain(holds)
   for wind in STEPS:
     let
@@ -492,14 +487,13 @@ func chainFor*(holds: Holds): seq[Position] =
             of 1: "a half turn"
             of 2: "a whole turn"
             else: "a turn and a half"
-    # Which way partners face is pose's business and follows from
-    # wind, so page says rule of it once in prose rather than
-    # every caption saying it over: Face-to-face at whole number of
-    # turns, Face-to-back at half.  It is also whole of offset
-    # between this hold and its dual (rule 31).
+    # Which way partners face is pose's business and follows from wind.
+    #   So page says rule of it once in prose rather than every caption saying it over.
+    #   Rule: Face-to-face at whole number of turns, Face-to-back at half.
+    #   It is also whole of offset between this hold and its dual (rule 31).
     result.add (wind,
-      # Middle of chain is glossary's **neutral**, and it alone says
-      # which hands are joined, since every other position inherits that.
+      # Middle of chain is glossary's **neutral**, and it alone says which hands are joined.
+      #   Every other position inherits that.
       if wind =~ 0'turns: &"{shape} neutral"
       elif wind > 0'turns: &"Left over Right {shape}"
       else: &"Right over Left {shape}",
@@ -508,8 +502,8 @@ func chainFor*(holds: Holds): seq[Position] =
 
 const  #  Measure phase of hand-to-hand chain, and lay out its seven positions.
   PHASE_HAND* = phaseChain(HAND_TO_HAND)
-    ## Measure phase: hand to hand runs parallel with partners facing one another, so
-    ##   its chain sits at nothing -- measured on every build, not assumed.
+    ## Measure phase: hand to hand runs parallel with partners facing one another.
+    ##   So its chain sits at nothing, measured on every build, not assumed.
   CHAIN* = chainFor(HAND_TO_HAND)  ## List seven positions of hand-to-hand chain, in chain order.
 
 
@@ -536,16 +530,15 @@ func pairAt*(holds: Holds; wind, phase: Turns): array[Arm, seq[Point]] =
 
 func windSense*(manner: Manner): float =
   ## Say which way along chain positive turn by this manner winds.
-  ##   Measured, not tabulated (rule 30, and rule 28's habit): turn
-  ##     quarter from frame and read wind off farthest pose it
-  ##     passes through.
-  ##   Farthest, not last: walk rocks out to its turn and back
-  ##     again, so it ends where it began and end says nothing.
+  ##   Measured, not tabulated (rule 30, and rule 28's habit).
+  ##     Turn quarter from frame and read wind off farthest pose it passes through.
+  ##   Farthest, not last: walk rocks out to its turn and back again.
+  ##     So it ends where it began, and end says nothing.
   ##   Quarter, because half turn's wind sits exactly on `wrap180`'s
   ##     seam and so carries no sign to read.
-  ##   Manner that winds nothing at all has no sense, and fails assertion that names it: since
-  ##     rule 32 every one of four winds, so such manner is fault of model, and default sense
-  ##     would hide it.
+  ##   Manner that winds nothing at all has no sense, and fails assertion that names it.
+  ##     Since rule 32 every one of four winds, so such manner is fault of model.
+  ##     Default sense would hide it.
   let description = MANNERS[manner]
   var turned_by = 0'deg
   for put in turnWalk(handPose(), description.who, description.about, 0.5 * HALF,
@@ -565,25 +558,26 @@ func windSense*(manner: Manner): float =
 const PAIRED*: Holds = [some Arm.Left, some Arm.Right]
   ## Name same-name chain: lead's left to follow's left, right to right.
   ##   Index is lead's arm and value is follow's it joins, as `HAND_TO_HAND` is read.
-  ##   Rests Face-to-back rather than Face-to-face, since Face-to-back its two
-  ##     connections run parallel and cross nothing; Face-to-face they cross,
-  ##     one over other (rule 31).
+  ##   Rests Face-to-back rather than Face-to-face.
+  ##     Face-to-back its two connections run parallel and cross nothing.
+  ##     Face-to-face they cross, one over other (rule 31).
 
 
 func chainTurnParts*(holds: Holds, key: string): Parts =
   ## Build every SVG of one chain's turns, which Reference places, keyed under `key`.
-  ##   Two chains are drawn -- hand to hand, and same-name pair -- and they
-  ##     differ only in which hands are joined and where chain rests.  Written
-  ##     once and called twice rather than copied: what is true of walking one
-  ##     is true of walking other, and second copy is second thing to get wrong.
-  ##   Rules 28 and 31: seven positions, half turn apart -- frame,
-  ##     cross either side of it, diamond beyond each cross, and swan
-  ##     beyond each diamond.
+  ##   Two chains are drawn: hand to hand, and same-name pair.
+  ##     They differ only in which hands are joined and where chain rests.
+  ##     Written once and called twice rather than copied.
+  ##       What is true of walking one is true of walking other.
+  ##       Second copy is second thing to get wrong.
+  ##   Rules 28 and 31: seven positions, half turn apart.
+  ##     They are frame, cross either side of it, and diamond beyond each cross.
+  ##     Swan stands beyond each diamond.
   ##   Rule 15: every position drawn, every edge animated, by every manner
   ##     of turn.
-  ##   Rule 32: all four of them walk chain, since orbit that keeps
-  ##     its side to centre winds pair as far as it carries
-  ##     walker, which is measured rather than claimed.
+  ##   Rule 32: all four of them walk chain.
+  ##     Orbit that keeps its side to centre winds pair as far as it carries walker.
+  ##     That is measured rather than claimed.
   let
     chain = chainFor(holds)
     phase = phaseChain(holds)
@@ -599,14 +593,13 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
     senses[manner] = windSense(manner)
     walks[manner] = newSeq[Walk](chain.len - 1)
     for i in 0 ..< chain.len - 1:
-      # Each edge starts where it starts and turns half, so manner that
-      # winds walks one step along chain and manner that does not
-      # simply carries pair out and back.
-      #   Which way it turns is manner that walks chain *inward*,
-      #     because ends of chain are ends (rule 30): positive
-      #     turn by lead unwinds what positive turn by follow
-      #     winds, so turning both same way sends lead's edges off
-      #     end into second diamond.
+      # Each edge starts where it starts and turns half.
+      #   So manner that winds walks one step along chain.
+      #   Manner that does not simply carries pair out and back.
+      #   Which way it turns is manner that walks chain *inward*.
+      #     Ends of chain are ends (rule 30).
+      #     Positive turn by lead unwinds what positive turn by follow winds.
+      #     So turning both same way sends lead's edges off end into second diamond.
       walks[manner][i] = turnWalk(
         posedAt(chain[i].wind, phase),
         description.who,
@@ -634,8 +627,8 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
     for put in chains[manner].poses:
       walk_half[manner] = max(walk_half[manner], extent(put, has_captions = false))
 
-  # Draw chain once: all four manners reach these same seven (rule 32), so
-  # drawing them per manner would be same picture over again.
+  # Draw chain once: all four manners reach these same seven (rule 32).
+  #   Drawing them per manner would be same picture over again.
   for i, position in chain:
     result[&"{key}h_{i}"] = sizeCell(
       renderFigure(
@@ -672,8 +665,8 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
         walk_half[manner],
         PIXELS,
       )
-      # Still stands in where motion is turned off, so it is
-      # picture move sets off from (rule 22's exemption again).
+      # Still stands in where motion is turned off.
+      #   So it is picture move sets off from (rule 22's exemption again).
       result[&"{key}w_{description.tag}_{i}_still"] = sizeCell(
         renderFigure(
           "mv still",
@@ -690,8 +683,8 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
         PIXELS,
       )
 
-    # Walk whole chain in one figure, at pace its own edges run at: six legs
-    # out and six back where edge has one of each.
+    # Walk whole chain in one figure, at pace its own edges run at.
+    #   It takes six legs out and six back where edge has one of each.
     result[&"{key}c_{description.tag}"] = sizeCell(
       posesAnimated(
         "mv",

@@ -1,8 +1,8 @@
 ## Screenshot one page of workbench, light and dark, full length.
 ##
-##   Animations only exist in browser, so any still build passing says
-##     nothing about them; this is cheap half of checking they run (take
-##     two shots one moment apart and diff them for expensive half).
+##   Animations only exist in browser, so any still build passing says nothing about them.
+##     This is cheap half of checking they run.
+##     For expensive half, take two shots one moment apart and diff them.
 ##   Compiled to javascript and run under node, so workbench stays one
 ##     language:
 ##       ```
@@ -11,12 +11,11 @@
 ##       ```
 ##     Cost of port: one page of foreign-function glue for thirty lines of
 ##       work.  Accepted -- one language in repo is worth one page.
-##   Neither playwright nor chromium is named by path here: path names one
-##     machine's layout, and browser version inside one pins in least
-##     durable place there is (repository issue 62).  Both come from
-##     environment, falling back to what `tools/build.nim system` declares,
-##     and absent playwright stops naming that verb rather than as missing
-##     file.
+##   Neither playwright nor chromium is named by path here.
+##     Path names one machine's layout.
+##     Browser version inside one pins in least durable place there is (repository issue 62).
+##     Both come from environment, falling back to what `tools/build.nim system` declares.
+##     Absent playwright stops naming that verb rather than as missing file.
 
 {.experimental: "strictFuncs".}
 
@@ -29,14 +28,14 @@ import std/[asyncjs, jsffi]
 const  #  Name playwright, and variables of environment that locate it and its browser.
   PLAYWRIGHT = "playwright"  ## Name module node resolves for itself, where environment names none.
   VARIABLE_PLAYWRIGHT = "DANCE_PLAYWRIGHT"
-    ## Name playwright outright, for install node cannot resolve -- global
-    ##   one, which is where package manager puts it.
+    ## Name playwright outright, for install node cannot resolve.
+    ##   That is global one, which is where package manager puts it.
   VARIABLE_CHROMIUM = "DANCE_CHROMIUM"
     ## Name browser outright, for chromium other than playwright's own.
   VARIABLE_BROWSERS = "PLAYWRIGHT_BROWSERS_PATH"
-    ## Name playwright's own store, which usually holds `chromium` beside its
-    ##   numbered builds.  Where it does not, playwright resolves its own
-    ##   from that same variable, so nothing here knows its layout.
+    ## Name playwright's own store, which usually holds `chromium` beside its numbered builds.
+    ##   Where it does not, playwright resolves its own from that same variable.
+    ##   So nothing here knows its layout.
 
 
 proc require(module: cstring): JsObject {.importjs: "require(#)".}
@@ -80,9 +79,9 @@ proc playwrightFrom(): cstring =
 
 proc chromiumFrom(): cstring =
   ## Get browser to drive, or nothing where playwright resolves its own.
-  ##   Environment names one outright; failing that, playwright's own store
-  ##     usually holds `chromium` beside its numbered builds.  Absent both,
-  ##     playwright is left to find what it installed.
+  ##   Environment names one outright.
+  ##   Failing that, playwright's own store usually holds `chromium` beside its numbered builds.
+  ##   Absent both, playwright is left to find what it installed.
   let named = variableNamed(VARIABLE_CHROMIUM)
   if named.len > 0: return named
   let store = variableNamed(VARIABLE_BROWSERS)
@@ -115,8 +114,8 @@ proc shoot() {.async.} =
     url = cstring("file://" & $resolve(page_file))
     chromium = playwright().chromium
     named = chromiumFrom()
-    # Playwright refuses empty path, so option is left out rather than handed
-    # in empty wherever nothing in environment names browser.
+    # Playwright refuses empty path, so option is left out rather than handed in empty.
+    #   That holds wherever nothing in environment names browser.
     browser = await (if named.len > 0:
         chromium.launch(JsObject{executablePath: named})
       else: chromium.launch()).to(Future[JsObject])

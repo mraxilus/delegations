@@ -1,22 +1,23 @@
 ## Write rig viewer: markup and its two scripts, which verb `pages` then dresses in font faces.
 ##
-##   Three built things are folded into one self-contained document: sweeps and
-##     stills recorded by `design/rig`, and viewer compiled from `design/rig_view` by
-##     `nim js`.
+##   Three built things are folded into one self-contained document.
+##     Sweeps and stills are recorded by `design/rig`.
+##     Viewer is compiled from `design/rig_view` by `nim js`.
 ##     Page is published as single file, so nothing may be left to fetch.
-##   Page is laid out as Reference is, section by section and card by
-##     card, with simulation's own still of each card drawn beside Reference's drawing
-##     of it.  Architect: lay Reference and simulation side by side so each card can be
-##     compared with what it looks like in model.  Cards are cut from built
-##     Reference itself rather than drawn again, so what is compared is
-##     what was ruled on, badge for badge.
-##   Font faces are put in by verb `pages`, which dresses every page it wrote once all are
-##     written (`tools/build.nim`, `dress`).  Article X.8: presentation target ships font
-##     faces it draws with, never naming one reader may lack.
-##   Recording's stamp is left out (`foldRecording`): it says what physics gave recording, and
-##     page that carried it would change on every change to physics, where page shows none.
-##   Reflected twin card is folded in as still it names, mirrored and its arms recoloured
-##     (`design/twins`), so viewer draws every card from same fields.
+##   Page is laid out as Reference is, section by section and card by card.
+##     Simulation's own still of each card is drawn beside Reference's drawing of it.
+##     Architect: lay Reference and simulation side by side.
+##       So each card can be compared with what it looks like in model.
+##     Cards are cut from built Reference itself rather than drawn again.
+##       So what is compared is what was ruled on, badge for badge.
+##   Font faces are put in by verb `pages`.
+##     It dresses every page it wrote once all are written (`tools/build.nim`, `dress`).
+##     Article X.8: presentation target ships font faces it draws with,
+##         never naming one reader may lack.
+##   Recording's stamp is left out (`foldRecording`): it says what physics gave recording.
+##     Page that carried it would change on every change to physics, where page shows none.
+##   Reflected twin card is folded in as still it names, mirrored and its arms recoloured.
+##     `design/twins` does that, so viewer draws every card from same fields.
 ##
 ##   Usage: rig_page <dir>   reads design/rig.json, <dir>/rig_view.js and
 ##                           <dir>/reference.html, writes <dir>/rig.html
@@ -249,8 +250,8 @@ proc cardsBody(reference: string, data: JsonNode): string =
       if still.hasKey("at") and still["at"].len > 0: &"holds, {apart:.2f} m apart"
       else: "no pose holds at any distance"
   let cards = reference.toCards
-  # Each heading is read off Reference, which names each chain's rest
-  # through model, so two pages cannot name one section two ways.
+  # Each heading is read off Reference, which names each chain's rest through model.
+  #   So two pages cannot name one section two ways.
   var titles: seq[tuple[letter, title: string]]
   for letter in SECTIONS_STILL:
     let

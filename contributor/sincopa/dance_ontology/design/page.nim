@@ -2,8 +2,9 @@
 ##
 ##   What they share is palette and furniture, which is here so it
 ##     cannot drift between them.
-##   Rig viewer is wrapped here too, and also takes Reference's own sheet back from built
-##     page (`rig_page.styleSheetReference`), so its cards dress as Reference's do.
+##   Rig viewer is wrapped here too.
+##     It also takes Reference's own sheet back from built page (`rig_page.styleSheetReference`).
+##     So its cards dress as Reference's do.
 
 {.experimental: "strictFuncs".}
 
@@ -156,8 +157,8 @@ func toTitle*(name: string): string = WORK & " " & name
 
 func document*(title, page_body: string): string =
   ## Wrap one page: shared style sheet, then whatever page is about.
-  ##   Title is what browser tab and published gallery both show, so
-  ##     it carries name of work as well as name of page.
+  ##   Title is what browser tab and published gallery both show.
+  ##     So it carries name of work as well as name of page.
   ##   Project stands behind every page this wraps: name of work, space, then page's own name.
   &"<meta charset=\"utf-8\">\n<title>{toTitle(title)}</title>\n" &
       &"{STYLE}{page_body}"
