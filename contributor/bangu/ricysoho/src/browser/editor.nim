@@ -46,6 +46,7 @@
 ##   | `nounAbstraction` | le glico cmene be le klesi be pa se tadji mu'u `event`                 |
 ##   | `mood`            | le klesi be pa jufra ja'i le glico selci'a be ro valsi be ri           |
 ##   | `partsLujvo`      | ro valsi poi ro rafsi be pa lujvo cu sinxa ke'a                        |
+##   | `toParagraphs`    | le stuzi be ro ju'agri be pa selci'a                                   |
 ##   |-------------------|------------------------------------------------------------------------|
 ##
 ## ni'o lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a
@@ -477,6 +478,37 @@ func partsLujvo*(word: string): seq[string] =
         elif stems.len == 1: $stems[0]
         elif whole.isSome: $whole.get
         else: piece.rafsi)
+
+
+func toParagraphs*(text: string): seq[Slice[int]] =
+  ## dunda le stuzi be ro ju'agri be `text` ta'i le porsi to `#1277D4` toi
+  ##   .i pa linji poi vasru lo kunti lerfu po'o cu fendi lo ju'agri
+  ##   .i lo kunti lerfu cu du `' '` .a `'\t'` .a `'\r'`
+  ##   .i pa linji poi kunti ja vasru lo kunti lerfu po'o cu cmima no ju'agri
+  ##   .i ro ju'agri cu cfari bu'u le cfari be pa linji gi'e fanmo bu'u le fanmo be pa linji
+  var
+    first = -1  # le cfari be le ca ju'agri
+    last = -1  # le fanmo be le romoi linji poi na kunti
+    line = 0  # le cfari be le ca linji
+  for at in 0 .. text.len:
+    if at < text.len and text[at] != '\n': continue
+
+    # facki lo du'u le linji cu vasru lo kunti lerfu po'o
+    var is_blank = true
+    for k in line ..< at:
+      if text[k] notin {' ', '\t', '\r'}:
+        is_blank = false
+        break
+
+    # fanmo le ju'agri bu'u pa kunti linji gi'a jmina le linji le ju'agri
+    if is_blank:
+      if first >= 0: result.add first .. last
+      first = -1
+    else:
+      if first < 0: first = line
+      last = at - 1
+    line = at + 1
+  if first >= 0: result.add first .. last
 
 
 func called*(
