@@ -154,13 +154,16 @@ that it spells, as (VI.9).
   pointers. On the JavaScript backend, each copy is deep, and `index in a..<b` allocates. So
   write `index >= 0 and index < n` in a hot path. Read the emitted code for each new shape of
   binding.
-  - On the JavaScript backend, a local `let` copies nothing where the compiler proves its source
-    unchanged until its last use. A write, or a call that takes the source as a `ref` or a `var`,
-    is a change, and the `let` then copies. A `let` or a `for` item from a global always copies,
-    and so does a `let` from a `lent` or `var` result. So read such a result inline. A `template`
-    alias and an index never copy. A closure copies each object, `seq` or string that it captures.
-  - The compiler reads names, and not the data that they point to. Where a global or a second
-    `ref` can reach the source, bind the value through a routine that returns it. That return
+  - On the JavaScript backend, a local `let` or a `for` item copies nothing where the compiler
+    proves its source unchanged until its last use. Where the source can change before that use,
+    the binding copies. A write, or a call that takes the source as a `ref` or a `var`, is such a
+    change. A `let` or a `for` item from a global always copies, and so does a `let` from a `lent`
+    or `var` result. So read such a result inline. A `template` alias and an index never copy.
+  - On the JavaScript backend, a closure copies each object, `seq`, string, array or tuple that it
+    captures, each time it is made. So capture the scalar fields that it reads, or an index.
+  - The compiler reads names, and not the data that they point to. So a change through a global, a
+    second `ref` or a call that takes nothing reaches a binding that copied nothing. Where another
+    name can reach the source, bind the value through a routine that returns it. That return
     copies.
 - **Data:** no `JsonNode` leaves the module that speaks to the service that forces JSON.
 
