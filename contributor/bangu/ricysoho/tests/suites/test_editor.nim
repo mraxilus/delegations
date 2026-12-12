@@ -153,6 +153,7 @@ suite "Internal: Editor":
             checkpoint $language & " x" & $position & " of x" & $place & ": " & label
             check label == "x" & $position & (if word.isSome: " " & word.get else: "")
             check numbered("x", position) == "x" & $position  # `#1186`
+            check numbered("", position) == $position  # `#1303D12 b`
             check called(language, place, "klama", name) == word  # `#1186`
 
   test "Sumti names its place in converted selbri, then in brivla, in both languages":
@@ -557,7 +558,6 @@ suite "Internal: Editor":
     check lettered(["cmaci", "cmaci", "cmaci"]) == @["c", "c′", "c′′"]  # `#1303D7 a`
     check lettered(["masno"]) == @["m"]  # `#1303D8`
     check lettered([]).len == 0
-    check numbered("", 1) == "1"  # `#1303D12 b`
     # ro liste cu se cuxna fi lo gismu .e `WORDS_SHORT` ta'i lo cunso
     #   .i so'a liste cu vasru re valsi poi ponse lo mintu pamoi lerfu ku'o .a pa valsi poi
     #       lo drata cu cfari fi ke'a
