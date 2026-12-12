@@ -185,8 +185,7 @@ proc main() =
         wanted.add recording
         is_known = true
     if not is_known:
-      quit("Usage: record [rig] [modelled] [answers] [verdicts]; got `" &
-           asked.join(" ") & "`.", 2)
+      quit("Usage: record [rig] [modelled] [answers] [verdicts]; got `" & asked.join(" ") & "`.", 2)
   if wanted.len == 0:
     # Report first: it walks every hold rig sweeps, so rig takes those walks kept.  Rig's
     #     stills before modelled's, which ask same stills again.

@@ -440,7 +440,7 @@ func toHolds*(target: Frame): Holds =
   ##   Index is lead's arm, and value is follow's arm it joins.
   for side in Side:
     if target.hold[side].isSome:
-      result[if side == Side.Left: Arm.Left else: Arm.Right] =
+      result[if side==Side.Left: Arm.Left else: Arm.Right] =
         some(if target.hold[side].get == Site.LeftHand: Arm.Left else: Arm.Right)
 
 

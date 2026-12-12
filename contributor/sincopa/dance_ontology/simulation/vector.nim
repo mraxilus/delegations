@@ -259,7 +259,7 @@ func linkedBy(a, b, c, d: Vector): float =
   # Guarded: each face reaches `FACE_LEAST`, which reaches `LENGTH_LEAST` (static check above).
   for face in faces.mitems: face = unit(face).get
   var solid = 0.0
-  for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k + 1) mod 4]), -1.0, 1.0))
+  for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k+1) mod 4]), -1.0, 1.0))
   let way = dot(cross(d - c, b - a), from_a)
   # Exact: tie of sign alone; near it four ends near one plane, and solid near nought either way.
   if way == 0.0: 0.0 else: copySign(solid, way) / (4.0 * PI)
@@ -270,9 +270,9 @@ func writhe*(points: openArray[Vector]): float =
   ##     share no end.
   ##   Nought where it lies in one plane, and other way round in mirror.
   ##   Coil that hoop makes round straight line, as swan's (`read.writhe`, `plan`).
-  for i in 0 ..< points.high:
+  for i in 0..<points.high:
     for j in i + 2 ..< points.high:
-      result += 2.0 * linkedBy(points[i], points[i + 1], points[j], points[j + 1])
+      result += 2.0 * linkedBy(points[i], points[i+1], points[j], points[j+1])
 
 
 func runInPlan*(points: openArray[Vector]): Option[float] =
@@ -283,6 +283,6 @@ func runInPlan*(points: openArray[Vector]): Option[float] =
   if isNought(straight, SCALE_BODY):
     return none(float)
   var run = 0.0
-  for i in 0 ..< points.high:
-    run += hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y)
+  for i in 0..<points.high:
+    run += hypot(points[i+1].x - points[i].x, points[i+1].y - points[i].y)
   some(run / straight)

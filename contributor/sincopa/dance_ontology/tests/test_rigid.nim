@@ -964,37 +964,51 @@ suite "Internal: Couple stand for sweep":
   #    L-l turning follow's positive way and R-r follow's negative are one hold seen in mirror.
   #    Nearer distances carry 0.46 at most, and 0.52 on carries 0.66.
   const
-    left_to_left_positive = toCarries([
-      (0.44, 0.72'turnsSimulation, false, 0.125), (0.46, 0.72'turnsSimulation, false, 0.171),
-      (0.48, 0.72'turnsSimulation, false, 0.126), (0.50, 0.68'turnsSimulation, false, 0.121)])
-    right_to_right_negative = toCarries([
-      (0.44, 0.72'turnsSimulation, false, 0.135), (0.46, 0.72'turnsSimulation, false, 0.174),
-      (0.48, 0.72'turnsSimulation, false, 0.106), (0.50, 0.72'turnsSimulation, false, 0.121)])
+    left_to_left_positive = toCarries(
+      [
+        (0.44, 0.72'turnsSimulation, false, 0.125), (0.46, 0.72'turnsSimulation, false, 0.171),
+        (0.48, 0.72'turnsSimulation, false, 0.126), (0.50, 0.68'turnsSimulation, false, 0.121)]
+    )
+    right_to_right_negative = toCarries(
+      [
+        (0.44, 0.72'turnsSimulation, false, 0.135), (0.46, 0.72'turnsSimulation, false, 0.174),
+        (0.48, 0.72'turnsSimulation, false, 0.106), (0.50, 0.72'turnsSimulation, false, 0.121)]
+    )
     #  Record same walks from same source, built into another binary.
     #    Leaps differ by up to thirty five per cent, and at 0.50 L-l carries 0.68 either way.
-    left_to_left_positive_else = toCarries([
-      (0.44, 0.72'turnsSimulation, false, 0.114), (0.46, 0.72'turnsSimulation, false, 0.169),
-      (0.48, 0.72'turnsSimulation, false, 0.133), (0.50, 0.68'turnsSimulation, false, 0.163)])
-    right_to_right_negative_else = toCarries([
-      (0.44, 0.72'turnsSimulation, false, 0.116), (0.46, 0.72'turnsSimulation, false, 0.155),
-      (0.48, 0.72'turnsSimulation, false, 0.124), (0.50, 0.68'turnsSimulation, false, 0.159)])
+    left_to_left_positive_else = toCarries(
+      [
+        (0.44, 0.72'turnsSimulation, false, 0.114), (0.46, 0.72'turnsSimulation, false, 0.169),
+        (0.48, 0.72'turnsSimulation, false, 0.133), (0.50, 0.68'turnsSimulation, false, 0.163)]
+    )
+    right_to_right_negative_else = toCarries(
+      [
+        (0.44, 0.72'turnsSimulation, false, 0.116), (0.46, 0.72'turnsSimulation, false, 0.155),
+        (0.48, 0.72'turnsSimulation, false, 0.124), (0.50, 0.68'turnsSimulation, false, 0.159)]
+    )
     #  Record same hold at neck, walked whole sweep.
     #    L-l carries 1.00 from 0.42 and 0.98 from 0.38, and R-r 0.98 from both.
     #    That is one step, which is how exactly stop is decided.
-    left_to_left_high = toCarries([
-      (0.36, 0.22'turnsSimulation, false, 0.045), (0.38, 0.98'turnsSimulation, false, 0.093),
-      (0.40, 0.96'turnsSimulation, false, 0.100), (0.42, 1.00'turnsSimulation, false, 0.099),
-      (0.44, 0.82'turnsSimulation, false, 0.114), (0.46, 0.96'turnsSimulation, false, 0.104)])
-    right_to_right_high = toCarries([
-      (0.36, 0.22'turnsSimulation, false, 0.046), (0.38, 0.98'turnsSimulation, false, 0.099),
-      (0.40, 0.96'turnsSimulation, false, 0.097), (0.42, 0.98'turnsSimulation, false, 0.100),
-      (0.44, 0.82'turnsSimulation, false, 0.109), (0.46, 0.98'turnsSimulation, false, 0.104)])
+    left_to_left_high = toCarries(
+      [
+        (0.36, 0.22'turnsSimulation, false, 0.045), (0.38, 0.98'turnsSimulation, false, 0.093),
+        (0.40, 0.96'turnsSimulation, false, 0.100), (0.42, 1.00'turnsSimulation, false, 0.099),
+        (0.44, 0.82'turnsSimulation, false, 0.114), (0.46, 0.96'turnsSimulation, false, 0.104)]
+    )
+    right_to_right_high = toCarries(
+      [
+        (0.36, 0.22'turnsSimulation, false, 0.046), (0.38, 0.98'turnsSimulation, false, 0.099),
+        (0.40, 0.96'turnsSimulation, false, 0.097), (0.42, 0.98'turnsSimulation, false, 0.100),
+        (0.44, 0.82'turnsSimulation, false, 0.109), (0.46, 0.98'turnsSimulation, false, 0.104)]
+    )
     #  Record same hold over crown, running free from first distance.
     #    Chest to chest, joined hands are pinned between torsos and pop up, 189 mm in one moment.
     #    From 0.42 on, arms move under 90 mm.
-    left_to_left_above = toCarries([
-      (0.36, MOST, true, 0.189), (0.38, MOST, true, 0.155), (0.40, MOST, true, 0.131),
-      (0.42, MOST, true, 0.086), (0.44, MOST, true, 0.077), (0.46, MOST, true, 0.084)])
+    left_to_left_above = toCarries(
+      [
+        (0.36, MOST, true, 0.189), (0.38, MOST, true, 0.155), (0.40, MOST, true, 0.131),
+        (0.42, MOST, true, 0.086), (0.44, MOST, true, 0.077), (0.46, MOST, true, 0.084)]
+    )
 
   func standAt(walks: openArray[Carry]): Metres = walks[chosen(walks).get].apart
     ## Read distance kept walks chose.
@@ -1020,9 +1034,11 @@ suite "Internal: Couple stand for sweep":
     #    That holds however little that one's arms move.
     #    Smoother of two free ones is taken (`walk.chosen`).
     #    Free carry is marked by its own flag, and not by turn it carried (Article IV.4).
-    const walks = toCarries([
-      (0.36, MOST, false, 0.010), (0.38, MOST, true, 0.200), (0.40, MOST, true, 0.050),
-      (0.42, MOST, false, 0.001)])
+    const walks = toCarries(
+      [
+        (0.36, MOST, false, 0.010), (0.38, MOST, true, 0.200), (0.40, MOST, true, 0.050),
+        (0.42, MOST, false, 0.001)]
+    )
     check chosen(walks) == some(2)
     check chosen([walks[0], walks[3]]) == some(1)
     check chosen(newSeq[Carry]()) == none(int)

@@ -73,7 +73,7 @@ func midpoint(pose: Pose): Point =
    (pose.place[Dancer.Lead].y + pose.place[Dancer.Follow].y) / 2)
 
 
-func poseMoved*(pose: Pose; middle: Point; spin: Degrees; amount: float): Pose =
+func poseMoved*(pose: Pose, middle: Point, spin: Degrees, amount: float): Pose =
   ## Turn whole pose about `middle`, then pull it `amount` of way home.
 
   func moved(point: Point): Point =

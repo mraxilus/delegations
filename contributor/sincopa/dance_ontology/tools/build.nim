@@ -305,8 +305,7 @@ proc engine() =
     if got != clone.commit:
       raise newException(
         OSError,
-        "Clone of `" & clone.name & "` stands at `" & got & "`, not pinned `" & clone.commit &
-            "`.",
+        "Clone of `" & clone.name & "` stands at `" & got & "`, not pinned `" & clone.commit & "`.",
       )
   if fileExists(LIBRARY_ENGINE):
     echo "Engine already archived: ", LIBRARY_ENGINE

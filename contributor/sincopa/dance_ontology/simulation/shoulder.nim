@@ -233,7 +233,7 @@ func edgeMan*(man: Man, φ: Radians): Radians =
   let (c, s) = (cos(φ), sin(φ))
   var (power, θ) = (1.0, 0.0)
   for n in 1..5:
-    θ += power * (COEFFICIENTS[man][2 * n - 1] + COEFFICIENTS[man][2 * n] * s)
+    θ += power * (COEFFICIENTS[man][2*n-1] + COEFFICIENTS[man][2*n] * s)
     power *= c
   Radians(θ)
 
@@ -269,9 +269,9 @@ func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
       plane = arctan2(y, x) * 180.0 / PI + 180.0
       i = min(int(plane), OUTLINE_ADULTS.high - 1)
     arccos(clamp(-z, -1.0, 1.0)) * 180.0 / PI <=
-        OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i + 1] - OUTLINE_ADULTS[i]) * (plane - float(i))
+        OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i+1] - OUTLINE_ADULTS[i]) * (plane - float(i))
 
-  func crossing(held, left: Degrees, across: Vector): Degrees =
+  func crossing(held, left: Degrees; across: Vector): Degrees =
     ## Narrow crossing between `held`, which union holds, and `left`, which it does not.
     var (inner, outer) = (held, left)
     for _ in 1..HALVINGS_ADULTS:
@@ -304,7 +304,7 @@ func knotsTraced(): seq[Knot] {.compileTime.} =
   ##   Middle alone is read, so feature that spares middle of its chord goes unseen.  Suite reads
   ##       edge every hundredth of degree.
 
-  func split(a, z: Knot, knots: var seq[Knot]) =
+  func split(a, z: Knot; knots: var seq[Knot]) =
     ## Put knots between `a` and `z`, in order, while chord misses trace.
     if z.φ - a.φ <= NARROWEST_ADULTS: return
     let middle = (φ: 0.5 * (a.φ + z.φ), θ: edgeTraced(0.5 * (a.φ + z.φ)))

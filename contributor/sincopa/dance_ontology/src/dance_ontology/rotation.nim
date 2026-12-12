@@ -525,7 +525,10 @@ func turnsOffered*(state: StateFrame): seq[Offer] =
         var landing = state
         landing.twist = reached
         result.add Offer(
-          who: who, amount: amount, to: landing.canonical, refused: state.refusal(reached),
+          who: who,
+          amount: amount,
+          to: landing.canonical,
+          refused: state.refusal(reached),
         )
 
 

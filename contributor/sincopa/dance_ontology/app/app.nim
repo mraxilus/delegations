@@ -637,8 +637,7 @@ func renderMarks(): string {.compileTime.} =
     items.add tag(
       "span",
       "class=\"swatch\"",
-      renderMark("two", DIM, LUT_GLYPH_BY_COMPOUND[named]) &
-      named.name & ", two moves",
+      renderMark("two", DIM, LUT_GLYPH_BY_COMPOUND[named]) & named.name & ", two moves",
     )
   tag("div", "class=\"legend\"", items)
 

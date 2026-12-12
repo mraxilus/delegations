@@ -732,15 +732,15 @@ proc stoodFor(ask: StandAsk): Stood {.gcsafe, nimcall.} =
 
 
 proc standingSearched(
-  rig: Rig,
-  band: Band,
-  links: seq[Link],
-  turns: TurnsSimulation,
-  is_away: bool,
-  head: Body,
-  is_either_way: bool,
-  who: Body,
-  over, straight: Option[Arm],
+  rig: Rig;
+  band: Band;
+  links: seq[Link];
+  turns: TurnsSimulation;
+  is_away: bool;
+  head: Body;
+  is_either_way: bool;
+  who: Body;
+  over, straight: Option[Arm];
 ): Stood =
   ## Find where couple stand for this still.
   ##   It is distance whose pose holds nearest to ease, of every distance couple may stand at.
@@ -801,8 +801,7 @@ proc standing*(
                               who, mirrored(over), mirrored(straight)))
   kept(
     STANDS,
-    key(rig, links, $band, bits(turns), $is_away, $head, $is_either_way, $who, $over,
-        $straight),
+    key(rig, links, $band, bits(turns), $is_away, $head, $is_either_way, $who, $over, $straight),
     standingSearched(rig, band, links, turns, is_away, head, is_either_way, who, over, straight),
   )
 
@@ -828,14 +827,17 @@ proc isHoldingAt*(
     return isHoldingAt(rig, band, twin.links, twin.turns, is_away, head, apart, is_either_way,
                        who, mirrored(over), mirrored(straight))
   if apart > Metres(0.0):
-    return standsAt(rig, band, links, turns, is_away, head, apart, who, over,
-                    straight).is_holding
-  standing(rig, band, links, turns, is_away, head, is_either_way, who, over,
-           straight).is_holding
+    return standsAt(rig, band, links, turns, is_away, head, apart, who, over, straight).is_holding
+  standing(rig, band, links, turns, is_away, head, is_either_way, who, over, straight).is_holding
 
 
 proc isReachingSearched(
-  rig: Rig; band: Band; links: seq[Link]; turns: TurnsSimulation; is_away: bool; who, head: Body;
+  rig: Rig;
+  band: Band;
+  links: seq[Link];
+  turns: TurnsSimulation;
+  is_away: bool;
+  who, head: Body;
   swan: Option[Swan]
 ): bool =
   ## Decide whether couple carry this hold that far from any distance they may stand at.
@@ -1169,8 +1171,14 @@ proc replayed*(
 
 
 func keyOfPlan(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: TurnsSimulation, style: Style,
-  turner: Body, straight: Option[Arm],
+  rig: Rig,
+  band: Band,
+  links: seq[Link],
+  is_away: bool,
+  wind: TurnsSimulation,
+  style: Style,
+  turner: Body,
+  straight: Option[Arm],
 ): string =
   ## Build key of one path: every argument `planPath` reads, style field by field.
   key(rig, links, $band, $is_away, bits(wind), $turner, bits(style.gather), bits(style.leap),
@@ -1179,8 +1187,14 @@ func keyOfPlan(
 
 
 proc planned(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: TurnsSimulation, style: Style,
-  turner: Body, straight: Option[Arm],
+  rig: Rig,
+  band: Band,
+  links: seq[Link],
+  is_away: bool,
+  wind: TurnsSimulation,
+  style: Style,
+  turner: Body,
+  straight: Option[Arm],
 ): Path =
   ## Get path `planPath` plans for these arguments, planned once in run whichever job asks it.
   kept(PLANS, keyOfPlan(rig, band, links, is_away, wind, style, turner, straight),
@@ -1188,8 +1202,14 @@ proc planned(
 
 
 proc pathsFor(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: TurnsSimulation, style: Style,
-  turner: Body, straight = none(Arm),
+  rig: Rig,
+  band: Band,
+  links: seq[Link],
+  is_away: bool,
+  wind: TurnsSimulation,
+  style: Style,
+  turner: Body,
+  straight = none(Arm),
 ): seq[Path] =
   ## Get way this style plans wind.
   ##   Where hold is its own mirror image, get too same style's plan of other way seen in mirror.
@@ -1226,7 +1246,12 @@ proc plannedIfFree(ask: PlanAsk): bool {.gcsafe, nimcall.} =
 
 
 proc planAhead(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, winds: seq[TurnsSimulation], turner: Body,
+  rig: Rig,
+  band: Band,
+  links: seq[Link],
+  is_away: bool,
+  winds: seq[TurnsSimulation],
+  turner: Body,
   straight = none(Arm),
 ) =
   ## Plan every path that these winds ask in every style, on every core at once.
@@ -1333,14 +1358,20 @@ proc isPlannedHolding*(
     if found.is_holding: found.couple.free()
     found.is_holding
 
-  kept(PLANNED_HOLDS,
-       key(rig, links, $band, bits(turns), $is_away, $head, $is_either_way, $who, $over,
-           $straight),
-       asked())
+  kept(
+    PLANNED_HOLDS,
+    key(rig, links, $band, bits(turns), $is_away, $head, $is_either_way, $who, $over, $straight),
+    asked()
+  )
 
 # Forward: planned reach through swan stands each path as planned way does, which follows.
 proc replayedWay(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path,
+  rig: Rig,
+  band: Band,
+  links: seq[Link],
+  is_away: bool,
+  head: Body,
+  path: Path,
   swan: Option[Swan],
 ): Walk
   ## Read way of planned path as engine stands it, moment by moment (`replay`).
@@ -1353,7 +1384,12 @@ proc replayedWay(
 
 
 proc isPlannedReaching*(
-  rig: Rig; band: Band; links: seq[Link]; turns: TurnsSimulation; is_away: bool; who, head: Body;
+  rig: Rig;
+  band: Band;
+  links: seq[Link];
+  turns: TurnsSimulation;
+  is_away: bool;
+  who, head: Body;
   swan = none(Swan)
 ): bool =
   ## Decide whether some planned way carries couple this far, `who` turning.
@@ -1362,8 +1398,7 @@ proc isPlannedReaching*(
   ##       only where it stands swan as its card draws it (`replayedWay`).
   let twin = twinAnswering(links, turns, is_away)
   if twin.is_reflected:
-    return isPlannedReaching(rig, band, twin.links, twin.turns, is_away, who, head,
-                             mirrored(swan))
+    return isPlannedReaching(rig, band, twin.links, twin.turns, is_away, who, head, mirrored(swan))
 
   proc asked(): bool =
     ## Try each style's paths until one carries couple this far, through `swan` where card asks it.
@@ -1379,8 +1414,7 @@ proc isPlannedReaching*(
           return true
     false
 
-  kept(PLANNED_REACHES, key(rig, links, $band, bits(turns), $is_away, $who, $head, $swan),
-       asked())
+  kept(PLANNED_REACHES, key(rig, links, $band, bits(turns), $is_away, $who, $head, $swan), asked())
 
 
 func atSwan(path: Path, swan: Option[Swan]): Option[TurnsSimulation] =
@@ -1393,7 +1427,12 @@ func atSwan(path: Path, swan: Option[Swan]): Option[TurnsSimulation] =
 
 
 proc replayedWay(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path,
+  rig: Rig,
+  band: Band,
+  links: seq[Link],
+  is_away: bool,
+  head: Body,
+  path: Path,
   swan: Option[Swan],
 ): Walk =
   ## Read way of planned path as engine stands it, moment by moment (`replay`).
@@ -1417,8 +1456,14 @@ proc replayedWay(
 
 
 proc plannedWay*(
-  rig: Rig; band: Band; links: seq[Link]; who: Body; most, step: TurnsSimulation; is_away: bool;
-  head: Body; swan = none(Swan)
+  rig: Rig;
+  band: Band;
+  links: seq[Link];
+  who: Body;
+  most, step: TurnsSimulation;
+  is_away: bool;
+  head: Body;
+  swan = none(Swan)
 ): Walk =
   ## Find furthest way any style plans toward `most`, own path or its mirror's (`pathsFor`).
   ##   Read it as engine stands it (`replayedWay`).
@@ -1454,8 +1499,14 @@ proc plannedWay*(
 
 
 proc wayPlanned*(
-  rig: Rig; band: Band; links: seq[Link]; who: Body; most, step: TurnsSimulation; is_away: bool;
-  head: Body; swan = none(Swan)
+  rig: Rig;
+  band: Band;
+  links: seq[Link];
+  who: Body;
+  most, step: TurnsSimulation;
+  is_away: bool;
+  head: Body;
+  swan = none(Swan)
 ): Walk =
   ## Plan one way of sweep, way `step` turns, at band of hold (`plannedWay`).
   ##   Plan it however far walk would carry it.  That is what rig's recording keeps (`seen.shown`).

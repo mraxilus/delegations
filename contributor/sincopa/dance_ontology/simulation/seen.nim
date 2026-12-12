@@ -107,16 +107,16 @@ proc toStill(couple: Couple, at: TurnsSimulation): Still =
 
 
 proc stillAsked(
-  rig: Rig,
-  band: Band,
-  links: seq[Link],
-  name: string,
-  turns: TurnsSimulation,
-  is_away: bool,
-  head: Body,
-  is_either_way: bool,
-  who: Body,
-  over, straight: Option[Arm],
+  rig: Rig;
+  band: Band;
+  links: seq[Link];
+  name: string;
+  turns: TurnsSimulation;
+  is_away: bool;
+  head: Body;
+  is_either_way: bool;
+  who: Body;
+  over, straight: Option[Arm];
 ): Shown =
   ## Stand one still, `who` turning, from distance couple stand for it, or none if no distance
   ##     holds.
@@ -128,8 +128,7 @@ proc stillAsked(
   ##     Of every plan that holds, it takes way that stands it nearest to ease, as distance is
   ##         chosen.
   result = Shown(hold: name, band: band, turns: turns, is_stopped: true, why: Stop.None)
-  let where = standing(rig, band, links, turns, is_away, head, is_either_way, who, over,
-                       straight)
+  let where = standing(rig, band, links, turns, is_away, head, is_either_way, who, over, straight)
   if not where.is_holding:
     let planned = plannedStill(
       rig,
@@ -230,8 +229,7 @@ proc still*(
   ##       lead's arm it draws straight through other's hoop (`straight`), or none.
   result = kept(
     STILLS,
-    key(rig, links, $band, bits(turns), $is_away, $head, $is_either_way, $who, $over,
-        $straight),
+    key(rig, links, $band, bits(turns), $is_away, $head, $is_either_way, $who, $over, $straight),
     stillAsked(rig, band, links, name, turns, is_away, head, is_either_way, who, over, straight),
   )
   result.hold = name

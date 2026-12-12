@@ -308,8 +308,8 @@ proc recordJob*(job: Job): tuple[note, text: string] =
       recording =
         shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away, swan = sweptSwan(links))
     result.note =
-      &"{cut.name}, {LUT_WORD_BY_BAND[cut.band]}: stood {float(recording.apart):.2f}, " &
-          &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
+        &"{cut.name}, {LUT_WORD_BY_BAND[cut.band]}: stood {float(recording.apart):.2f}, " &
+        &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
     result.text = bodyOfSweep(recording)
 
 

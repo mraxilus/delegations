@@ -45,7 +45,7 @@ func decimal(value: float, places: int): string =
 
 
 func toEnds(
-  pose: Pose, hands: array[Dancer, array[Arm, Point]], arm_lead, arm_follow: Arm
+  pose: Pose; hands: array[Dancer, array[Arm, Point]]; arm_lead, arm_follow: Arm
 ): route.Ends =
   ## View joined pair of hands as routing takes it: lead's `arm_lead` to follow's `arm_follow`.
   ##   Each body stands at its place and facing in `pose`.
@@ -100,7 +100,7 @@ proc checkFrame*() =
       const opens = "d=\"M"
       let
         at = part.find(opens) + opens.len
-        says = part[at ..< part.find('"', at)].replace("A", "").splitWhitespace
+        says = part[at..<part.find('"', at)].replace("A", "").splitWhitespace
         start = bearing(parseFloat(says[0]) - centre.x, parseFloat(says[1]) - centre.y)
         stop = bearing(parseFloat(says[7]) - centre.x, parseFloat(says[8]) - centre.y)
       result.add (if says[6] == "1": (start, wrap360(stop - start))
@@ -627,7 +627,7 @@ proc checkSingleTurns*(built: Parts) =
         let
           at = part.find(moving)
           opens = if at >= 0: at + moving.len else: part.find(still) + still.len
-        for frame in part[opens ..< part.find('"', opens)].split(';'):
+        for frame in part[opens..<part.find('"', opens)].split(';'):
           var run: seq[Point]
           for step in frame.split({'M', 'Q', 'L'}):
             let says = step.splitWhitespace
@@ -833,8 +833,10 @@ proc checkSingleTurns*(built: Parts) =
       swung = max(
         swung,
         abs(
-          wrap180(toDegrees(placeComparable(quarterPose(manner, 1)).axis -
-              placeComparable(quarterPose(manner, 0)).axis)),
+          wrap180(
+            toDegrees(placeComparable(quarterPose(manner, 1)).axis -
+                placeComparable(quarterPose(manner, 0)).axis)
+          ),
         ),
       )
     doAssert carried > 45'deg,
@@ -1733,8 +1735,7 @@ proc checkHandTurns*(built: Parts) =
           # And where this reach dives, in same measure: crossings
           #     in order, diving arm alternating from first.
           var dips: seq[float]
-          for meeting in divesPair(routes[Arm.Left], routes[Arm.Right],
-                                   turns(spun[Arm.Left]))[arm]:
+          for meeting in divesPair(routes[Arm.Left], routes[Arm.Right], turns(spun[Arm.Left]))[arm]:
             # Where break for that crossing sits, asked of drawing rather than worked out again.
             #   Crossing lying nearer to hand than half its own shadow carries none.
             #     Gap would hang off end (`gapFor`).

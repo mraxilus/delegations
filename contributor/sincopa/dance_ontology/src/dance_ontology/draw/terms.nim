@@ -91,7 +91,7 @@ func isMadeRoundBody*(level: Option[Level], modifier: Option[Modifier]): bool =
   ##   High lock folds arm at elbow, elbow in front of shoulder and hand on top of same shoulder.
   ##     So no line round body makes it (Architect, 2026-10-22).
   settleHold(level, modifier).isSome and
-    not (level == some(Level.High) and modifier == some(Modifier.Lock))
+      not (level == some(Level.High) and modifier == some(Modifier.Lock))
 
 const WRAP_MIN* = 170'deg
   ## Set least angle line must hug body for lock or wrap to be one at all.

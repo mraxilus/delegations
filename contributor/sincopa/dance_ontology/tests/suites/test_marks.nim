@@ -152,7 +152,7 @@ func bowedFrame(figure, shade: string; frame: int; swell: float): string =
   parts.join("<path ")
 
 
-func drawnThrough(figure: string; shades: array[2, string]; point: Point): string =
+func drawnThrough(figure: string, shades: array[2, string], point: Point): string =
   ## Pull still figure's reach smoothly aside until its middle runs through `point`.
   const opens = "d=\""
   var

@@ -16,7 +16,7 @@ import ../simulation/[body, hold]
 import ../src/dance_ontology/frame
 import ../src/dance_ontology/draw/terms
 from ../src/dance_ontology/draw/pose import About
-from ../src/dance_ontology/draw/route import isSwanFaceToBack, armOver, straightArm
+from ../src/dance_ontology/draw/route import armOver, isSwanFaceToBack, straightArm
 from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `-`, `=~`, Turns, TurnsSimulation
 import ./parts
 

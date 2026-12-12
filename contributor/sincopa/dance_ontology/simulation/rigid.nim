@@ -824,7 +824,7 @@ proc buildGirdle(couple: var Couple, who: Body, arm: Arm, arm_rig: var ArmRig) =
 
 
 proc buildShoulder(
-  couple: Couple, who: Body, arm: Arm, girdle, upper: engine.BodyId
+  couple: Couple; who: Body; arm: Arm; girdle, upper: engine.BodyId
 ): engine.JointId =
   ## Build shoulder joint: ball from girdle to upper arm, twist held to arm's own range.
   let frame = restFrame()
@@ -853,7 +853,7 @@ proc buildShoulder(
   engine.createBall(couple.world, addr ball)
 
 
-proc buildElbow(couple: Couple, who: Body, arm: Arm, upper, fore: engine.BodyId): engine.JointId =
+proc buildElbow(couple: Couple; who: Body; arm: Arm; upper, fore: engine.BodyId): engine.JointId =
   ## Build elbow: hinge from upper arm to forearm, bend held to rig's range.
   var hinge = engine.defaultHinge()
   hinge.base.body_id_a = upper
@@ -881,7 +881,7 @@ proc buildElbow(couple: Couple, who: Body, arm: Arm, upper, fore: engine.BodyId)
   engine.createHinge(couple.world, addr hinge)
 
 
-proc buildWrist(couple: Couple, fore, palm: engine.BodyId): engine.JointId =
+proc buildWrist(couple: Couple; fore, palm: engine.BodyId): engine.JointId =
   ## Build wrist: ball from forearm to hand, held inside its cone.
   var cuff = engine.defaultBall()
   cuff.base.body_id_a = fore
@@ -2034,7 +2034,7 @@ proc deepest*(couple: Couple): Overlap =
   # Every arm's three links, and every shoulder girdle.  Girdle squeezed between
   #     two torsos is shoulder through body.  Every slot is written, in this order.
   var
-    mine: array[enumLen(Body) * enumLen(Arm) * (enumLen(Limb) + 1),
+    mine: array[enumLen(Body)*enumLen(Arm)*(enumLen(Limb)+1),
                 tuple[body: engine.BodyId, hand: Hand]]
     k = 0
   for who in Body:

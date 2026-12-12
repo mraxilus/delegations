@@ -357,7 +357,7 @@ proc liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
       result.hands.add (card, at, hand.body, hand.arm, carriedRig(recording, m, hand).z)
 
 
-proc jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
+proc jointsHeld(recording, frame: JsonNode; held: seq[Hand]): seq[Vector] =
   ## Find shoulder, elbow and wrist of each joined hand's arm at one recorded moment.
   ##   Each arm capsule stops its radius short of both joints (`plan.placeArm`).
   ##   `isCrossed` reads it so too.
