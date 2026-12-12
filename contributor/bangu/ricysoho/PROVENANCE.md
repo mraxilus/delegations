@@ -2002,8 +2002,7 @@ ni'o jdima fa lo nu lo gacri poi ro roi cuxna lo traji cu na du lo gacri poi tra
   .i se to'e cuxna fa lo nu le cipra cu tcidu le mulvei ca ro nu benji lo cenba
   .i le nu tcidu cu seldi'a lo temci poi jibni `38 s` ne'i lo selzba pe `debug`
 
-ni'o le mupli cu vasru 237 jufra noi jarco 601 tcila .e 86 lo 88 javni poi selcme ne'i
-    `CLL 21.1`
+ni'o le mupli cu vasru 237 jufra noi jarco 601 tcila .e 86 lo 88 javni poi selcme ne'i `CLL 21.1`
   .i no jufra pe le vreji cu jarco `rp-expression` .a `rp-operand`
   .i `suites/test_grammar.nim` cipra le re javni sepi'o `CLL 18.16`
   .i de'i `2026-11-20` lo nu lanli poi na'e zmiku gi'e pilno le minde cu jarco di'u
@@ -2189,8 +2188,7 @@ ni'o jdima fa lo nu `accent` pe `Oz` sinxa lo nu basna
   .i `Oz` sinxa ji'a lo nu basna kei poi na ralju mu'u zoi gy. jbìbì'o .gy.
   .i `CLL 3.9` to'e curmi lo nu lo nu basna kei poi ralju gi'e na drani cu zvati pa brivla
 
-ni'o **le genturfa'i cu tcidu 780 lo 856 ju'agri pe `Alice` ge'u .e 56 lo 173 ju'agri pe
-    `Oz`**
+ni'o **le genturfa'i cu tcidu 780 lo 856 ju'agri pe `Alice` ge'u .e 56 lo 173 ju'agri pe `Oz`**
   .i lo ju'agri pe `Oz` vasru ji'i 300 valsi
   .i lo ju'agri pe `Oz` zi'e poi traji lo ka ce'u clani cu vasru 2233 valsi
   .i se ki'u bo pa srera cu rinka lo nu le genturfa'i cu to'e curmi le mulno ju'agri
@@ -3696,8 +3694,7 @@ ni'o **le ctuca cu glico gi'e pilno lo smuni pe le liste ge'u va'o lo nu le list
       mulno kei .e le cmene .e le judri be le girzu noi krasi lo zmadu datni
   .i le papri cu cusku ro di'u Verified by `browser/suite_layers.nim`.
 
-ni'o **pa lujvo cu jarco le glico valsi .e ro pagbu poi `lujvo.txt` cu ciska ke'a to `D3 a` pe
-    `#1101` toi**
+ni'o **ro lujvo cu jarco le glico valsi .e lo pagbu to `D3 a` pe `#1101` .e `#1415D2 b` toi**
   .i `lujvo.txt` ciska lo tanru sepi'o lo jbovla .a lo glikikyvla ba `#`
   .i le pagbu pe lo jbovla cu du le datnypau poi vasru `+` Verified by `suites/test_meanings.nim`.
   .i le glico valsi cu du le datnypau poi lidne le pagbu
@@ -3706,8 +3703,11 @@ ni'o **pa lujvo cu jarco le glico valsi .e ro pagbu poi `lujvo.txt` cu ciska ke'
   .i se ki'u bo 14 lujvo pe lo 3816 lujvo cu ponse no glico valsi
       Verified by `suites/test_meanings.nim`.
   .i va'o lo nu re linji cu vasru pa valsi kei le pamoi linji cu se tcidu
-  .i ku'i le liste cu ciska le glico valsi be so'u lujvo ne'i le datnypau pe le pagbu
-  .i le ctuca cu jarco le datnypau ta'i le pagbu
+  .i le pagbu cu se fendi ta'i le tarmi be ro rafsi Verified by `suites/test_editor.nim`.
+  .i le jvoste cu ciska le pagbu be 3023 lo 3049 lujvo Verified by `suites/test_meanings.nim`.
+  .i re lujvo poi se fendi no rafsi po'o cu jarco le pagbu pe le jvoste
+  .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu ne'i le cnita
+      to `#1415D1 b` toi Verified by `browser/suite_layers.nim`.
   .i le smuni pe le ma'oste .a le gimste cu basti le smuni pe le jvoste
       Verified by `suites/test_meanings.nim`.
 
