@@ -274,7 +274,10 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
   for i in 0..<text.len:
     if text[i] == '"' and not spans.anyIt(i in it): marks.add i
   for i in countup(0, marks.len - 2, 2): spans.add marks[i]..marks[i+1]
-  (spans.sortedByIt(it.a), run_open)
+
+  # Order spans by start, in place, where pairs joined them after backtick spans.
+  if marks.len > 1: spans.sort(proc (x, y: Slice[int]): int = cmp(x.a, y.a))
+  (spans, run_open)
 
 
 func quotes*(text: string, run = 0): seq[Slice[int]] =
