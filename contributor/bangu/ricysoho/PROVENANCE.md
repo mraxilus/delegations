@@ -3699,17 +3699,17 @@ ni'o **le ctuca cu glico gi'e pilno lo smuni pe le liste ge'u va'o lo nu le list
 ni'o **ro lujvo cu jarco le glico valsi .e lo pagbu to `D3 a` pe `#1101` .e `#1415D2 b` toi**
   .i `lujvo.txt` ciska lo tanru sepi'o lo jbovla .a lo glikikyvla ba `#`
   .i le pagbu pe lo jbovla cu du le datnypau poi vasru `+` Verified by `suites/test_meanings.nim`.
-  .i le glico valsi cu du le datnypau poi lidne le pagbu
-  .i `:` poi zvati lo jbini be `[]` .a `()` cu fendi no datnypau
-  .i lo datnypau poi kunti gi'a cfari fi `$` cu na glico valsi
-  .i se ki'u bo 14 lo 3816 lujvo cu ponse no glico valsi Verified by `suites/test_meanings.nim`.
-  .i va'o lo nu re linji cu vasru pa valsi kei le pamoi linji cu se tcidu
-  .i le pagbu cu se fendi ta'i le tarmi be ro rafsi Verified by `suites/test_editor.nim`.
-  .i le jvoste cu ciska le pagbu be 3023 lo 3049 lujvo Verified by `suites/test_meanings.nim`.
-  .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu ne'i le cnita
-      .e le cmene be le linji to `#1415D1 b` toi Verified by `browser/suite_editor.nim`.
+  .i 14 lo 3816 lujvo cu ponse no glico valsi Verified by `suites/test_meanings.nim`.
   .i le smuni pe le ma'oste .a le gimste cu basti le smuni pe le jvoste
       Verified by `suites/test_meanings.nim`.
+  .i ku'i le karda cu jarco ro pagbu ta'i lo rafsi Verified by `suites/test_editor.nim`.
+  .i ki'u bo le jvoste cu srera mu'u `mumcte` noi le jvoste cu ciska ke'a ta'i `re+nicte`
+  .i le pagbu pe le jvoste cu du le pagbu pe le rafsi va'o 3023 lo 3049 lujvo po'o
+      Verified by `suites/test_meanings.nim`.
+  .i re lujvo poi se fendi no rafsi cu jarco le pagbu pe le jvoste mu'u `maicpukai`
+  .i pa karda linji cu jarco pa pagbu .e le glico valsi Verified by `browser/suite_editor.nim`.
+  .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu ne'i le cnita
+      .e le cmene be le linji to `#1415D1 b` toi Verified by `browser/suite_editor.nim`.
 
 ni'o **le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le lerfu .a le sinxa cu
     sinxa ke'a to `D3 a` pe `#1101` toi**
