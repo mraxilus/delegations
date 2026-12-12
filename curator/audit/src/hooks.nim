@@ -804,6 +804,9 @@ const  #  TODO: Document.
     ##   `D2 c` of #1413 rules it, so block holds 5 claims at least and 10 at most.
   UNITS_SUBAGENT = {UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time}
     ## Name unit of each of three numbers of subagent that block gives among its estimates.
+  UNITS_SOLE = {UnitNumber.Tokens, UnitNumber.Cost}
+    ## Name unit that one estimate of block alone takes, number of subagent (`D4 a` of #1413).
+    ##   Time stays out, as claim about performance may take it too.
   RULE_ESTIMATE = "Estimate states its 5th, 50th and 95th percentiles under their columns, each " &
     "cell one value, of one unit, each above one before: `$` for cost, `s`, `min` or `h` after " &
     "space for time, bare number for tokens or count, each scaled by `k` or `M` where it needs " &
@@ -839,6 +842,10 @@ const  #  TODO: Document.
     $CLAIMS_BESIDE_MIN & " claims beside them, each judgement or estimate (GUIDE.md, " &
     "Prediction, critic and reflection)"
     ## State rule of finding of block under its floor of claims (`D2 c` of #1413).
+  RULE_SOLE = "Block gives tokens and cost in one estimate each, those of its subagent, and each " &
+    "other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
+    "Prediction, critic and reflection)"
+    ## State rule of finding of block with second estimate of tokens or of cost (`D4 a` of #1413).
   RULE_FORM_REFLECTION = "Table of reflection whose header holds `#`, `Judgement` or " &
     "`Estimate @ 90%` holds each column of one form: `#`, `State`, `%`, `Judgement` and " &
     "`Result`, or `#`, `State`, `Estimate @ 90%` and `Result` (GUIDE.md, Prediction, critic and " &
@@ -3566,12 +3573,14 @@ func forecasts*(text: string): seq[Forecast] =
 
 
 func findingsCount(text: string): seq[Finding] =
-  ## Report block over its cap or under its floor of claims (`D1 b`, `D2 c` of #1413).
+  ## Report block past its cap or floor, or with second number (`D1 b`, `D2 c`, `D4 a` of #1413).
   ##   Cap is `JUDGEMENTS_MAX` judgements and `ESTIMATES_MAX` estimates.
   ##     Three numbers of subagent count among estimates.
   ##   Floor is three numbers of subagent, and `CLAIMS_BESIDE_MIN` claims beside them.
   ##     Each claim beside them is judgement or estimate, so block holds 5 to 10 claims.
   ##     Block of no table and no bullet holds no claim, so it takes floor.
+  ##   Tokens and cost take one estimate each, number of subagent (`D4 a`).
+  ##     Time may take more, as claim about performance may give it.
   ##   Floor holds only where each estimate reads whole, since unit of each names its number.
   ##     Estimate whose cells read as none takes finding of its own, so floor waits on it (choice).
   ##   Block of bullets, form that tables replaced, takes neither (cost).
@@ -3589,16 +3598,26 @@ func findingsCount(text: string): seq[Finding] =
       "` judgements and `" & $estimates & "` estimates.")
 
   # Read unit of each estimate, and stop where one reads as none.
-  var units: set[UnitNumber]
+  var
+    units: seq[UnitNumber]  # Unit of each estimate, in order.
+    present: set[UnitNumber]  # Each unit that one estimate takes at least.
   for row in rows:
     if not row.is_estimate: continue
     let estimate = row.text.estimateCells(row.percentiles)
     if estimate.isNone: return
-    units.incl estimate.get.unit
+    units.add estimate.get.unit
+    present.incl estimate.get.unit
+
+  # Refuse second estimate of tokens or of cost, which number of subagent alone takes.
+  for unit in UNITS_SOLE:
+    let count = units.count(unit)
+    if count > 1:
+      result.add finding("", 0, Check.TablesPrediction, RULE_SOLE & "; got `" & $count &
+        "` for `" & ($unit).toLowerAscii & "`.")
 
   # Refuse block that lacks number of subagent, or holds too few claims beside them.
   let
-    given = UNITS_SUBAGENT * units
+    given = UNITS_SUBAGENT * present
     beside = rows.len - given.card
   if given != UNITS_SUBAGENT or beside < CLAIMS_BESIDE_MIN:
     result.add finding("", 0, Check.TablesPrediction, RULE_FLOOR & "; got `" &

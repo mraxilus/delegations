@@ -179,6 +179,10 @@ The gap list reads the baseline of each algebra.
     "least 2 claims beside them, each judgement or estimate (GUIDE.md, Prediction, critic and " &
     "reflection); got `"
     ## Open finding of block under its floor of claims (`D2 c` of #1413).
+  REFUSAL_SOLE = "block gives tokens and cost in one estimate each, those of its subagent, and " &
+    "each other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
+    "Prediction, critic and reflection); got `"
+    ## Open finding of block with second estimate of tokens or of cost (`D4 a` of #1413).
   ROWS_NUMBERS = ["| The builder uses 1M to 4M tokens. | 1M | 2M | 4M |",
     "| The builder costs $1.00 to $4.00. | $1.00 | $2.00 | $4.00 |",
     "| The builder takes 10 to 40 min. | 10 min | 20 min | 40 min |"]
@@ -377,17 +381,36 @@ func fixed(reflection: string): string =
 
 func blockEstimate(text: string, cells: array[3, string], has_criterion = true): string =
   ## Write block whose claim 1 is estimate of text with cells, with its criterion where asked.
-  ##   Claims 2 to 5 are three numbers of builder and one judgement, each with its criterion.
-  ##     So block meets its floor of claims (`D2 c` of #1413), and takes findings of claim 1 alone.
+  ##   Numbers of builder follow, but one in unit of claim 1, then judgements to 5 claims.
+  ##     So block meets its floor of claims (`D2 c` of #1413), with one estimate of each number
+  ##         (`D4 a`).
+  ##     So it takes findings of claim 1 alone.
+  const units_rows = [UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time]  # Unit of each row.
+
+  # Read unit of claim 1, which takes place of number of its unit.
+  let
+    claim = "| 1 | " & text & " | " & cells.join(" | ") & " |\n"
+    header = "| # | Estimate @ 90% | 5th | 50th | 95th |\n| --- | --- | ---: | ---: | ---: |\n"
+    read = (header & claim).forecasts
+    unit = (if read.len > 0 and read[0].estimate.isSome: read[0].estimate.get.unit
+      else: UnitNumber.Count)
+
+  # Write claim 1, each other number, then judgements, each with its criterion.
   result = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
-    "**Estimates.** Claim under test, then three numbers.\n\n" &
-    "| # | Estimate @ 90% | 5th | 50th | 95th |\n| --- | --- | ---: | ---: | ---: |\n" &
-    "| 1 | " & text & " | " & cells.join(" | ") & " |\n"
-  for k, row in ROWS_NUMBERS: result.add "| " & $(k + 2) & " " & row & "\n"
-  result.add "\n**Judgements.** One judgement.\n\n| # | % | Judgement |\n| --- | --- | --- |\n" &
-    "| 5 | 70% | The fix passes its suite. |\n\n| # | Resolution criterion |\n| --- | --- |\n"
+    "**Estimates.** Claim under test, then numbers.\n\n" & header & claim
+  var number = 1
+  for k, row in ROWS_NUMBERS:
+    if units_rows[k] == unit: continue
+    inc number
+    result.add "| " & $number & " " & row & "\n"
+  result.add "\n**Judgements.** Claims beside numbers.\n\n| # | % | Judgement |\n" &
+    "| --- | --- | --- |\n"
+  while number < 5:
+    inc number
+    result.add "| " & $number & " | 70% | The fix holds part " & $number & ". |\n"
+  result.add "\n| # | Resolution criterion |\n| --- | --- |\n"
   let first = (if has_criterion: 1 else: 2)
-  for number in first..5: result.add "| " & $number & " | The line. |\n"
+  for k in first..5: result.add "| " & $k & " | The line. |\n"
 
 
 func isNear(value, expected: float): bool =
@@ -4972,14 +4995,14 @@ suite "Hooks":
           if rows.len > 0:
             prediction.add "| # | % | Judgement |\n| --- | --- | --- |\n" & rows.join("\n") & "\n\n"
 
-          # Write each number that mask holds, then each count, after judgements.
+          # Write each count, then each number that mask holds, after judgements.
+          #   Numbers close estimates, as worked example of GUIDE.md writes them.
           rows.setLen 0
+          for k in 1..counts: rows.add "| " & $(judgements + k) & count
           for k, row in ROWS_NUMBERS:
             if (mask and (1 shl k)) == 0: continue
             given.add units[k]
-            rows.add "| " & $(judgements + given.len) & " " & row
-          for k in 1..counts:
-            rows.add "| " & $(judgements + given.len + k) & count
+            rows.add "| " & $(judgements + counts + given.len) & " " & row
           if rows.len > 0:
             prediction.add "| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
               "| --- | --- | ---: | ---: | ---: |\n" & rows.join("\n") & "\n\n"
@@ -5003,6 +5026,28 @@ suite "Hooks":
     # Block of bullets takes neither, whatever it counts (cost).
     #   Its 3 numbers and 1 count stand under floor of tables.
     check heldBlock(NUMBERS_BULLETS).len == 0
+
+
+  test "only numbers of subagent take tokens and cost, and claim of performance takes time (#1413)":
+    # Domain: second estimate of each unit of numbers, and claim of performance in seconds.
+    #   Each stands before three numbers, beside two judgements.
+    #   Second estimate of tokens or of cost is refused (`D4 a`).
+    #   Second estimate of time passes, as claim about performance may take time.
+    proc held(extra: string): seq[string] =
+      ## Read findings of block whose estimate 3 is row extra, past its `#`.
+      var prediction = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
+        "| # | % | Judgement |\n| --- | --- | --- |\n| 1 | 70% | The fix holds part 1. |\n" &
+        "| 2 | 60% | The fix holds part 2. |\n\n| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
+        "| --- | --- | ---: | ---: | ---: |\n| 3 " & extra & "\n"
+      for k, row in ROWS_NUMBERS: prediction.add "| " & $(k + 4) & " " & row & "\n"
+      prediction.add "\n| # | Resolution criterion |\n| --- | --- |\n" &
+        toSeq(1..6).mapIt("| " & $it & " | The line. |").join("\n") & "\n"
+      heldBlock(prediction)
+    check held(ROWS_NUMBERS[0]) == @[REFUSAL_SOLE & "2` for `tokens`"]
+    check held(ROWS_NUMBERS[1]) == @[REFUSAL_SOLE & "2` for `cost`"]
+    check held(ROWS_NUMBERS[2]).len == 0
+    check held("| The suite runs in 30 to 90 s. | 30 s | 45 s | 90 s |").len == 0
+    check held("| The page loads in 0.2 to 2 s. | 0.2 s | 0.5 s | 2 s |").len == 0
 
 
   test "number under `#` of each table of claims of block is digits alone, from 1 (#1028)":
