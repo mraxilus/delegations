@@ -17,6 +17,7 @@ import std/[algorithm, math, options, sequtils, sets, strformat, strutils,
 
 import ./[parts, rules]
 import ../src/dance_ontology/draw/[body, figure, geometry, pose, route, style]
+from ../src/dance_ontology/draw/body {.all.} import RADIUS_DOT
 # Qualified, and only here: rule 11 claims turn figures add no frame that Explorer does not have.
 #   Only way to check *that* is to ask ontology's own model, not list this file could let drift.
 from ../src/dance_ontology/frame import nil
@@ -27,12 +28,15 @@ type Stage* {.pure.} = enum  ## Define what clock between two frames of move is 
   Framing,  ## Mark frame where whole picture moves rigidly.
   Beat  ## Mark frame where nothing moves.
 
-const BREAK* = 11.0
-  ## Set margin round break that checks and `tests/suites/test_route.nim` allow.
-  ##   Here and not in drawing, since no drawing code reads it.
-  ##     `route.hidesAt` sizes each gap as shadow of crossing line.
-  ##       Gap is about 9.5 square on, and up to 19.7 at `GRAZING`.
-  ##       `route.gapFor` narrows it near hand.
+const  #  Set margin round break, and spell radius of high dot as markup writes it.
+  BREAK* = 11.0
+    ## Set margin round break that checks and `tests/suites/test_route.nim` allow.
+    ##   Here and not in drawing, since no drawing code reads it.
+    ##     `route.hidesAt` sizes each gap as shadow of crossing line.
+    ##       Gap is about 9.5 square on, and up to 19.7 at `GRAZING`.
+    ##       `route.gapFor` narrows it near hand.
+  MARKUP_RADIUS_DOT = &"r=\"{numeral(RADIUS_DOT)}\""
+    ## Spell radius of high dot as `body.hand` writes it, so checks read drawing's own radius.
 
 
 func decimal(value: float, places: int): string =
@@ -647,7 +651,7 @@ proc checkSingleTurns*(built: Parts) =
   for key, figure in built:
     if not (key.startsWith("st_") or key.startsWith("tr_")):
       continue
-    doAssert "r=\"2.7\"" notin figure,
+    doAssert MARKUP_RADIUS_DOT notin figure,
       &"A high dot appears where above was asked for; got `{key}`."
     if "url(#h" in figure:
       inc hatched
@@ -1879,7 +1883,7 @@ proc checkHandTurns*(built: Parts) =
     if not (key.startsWith("hh_") or key.startsWith("hw_") or
             key.startsWith("hc_")):
       continue
-    doAssert "r=\"2.7\"" notin figure,
+    doAssert MARKUP_RADIUS_DOT notin figure,
       &"A high dot appears where above was asked for; got `{key}`."
     doAssert "url(#h" in figure,
       &"A hand lost its level; got no hatch in `{key}`."

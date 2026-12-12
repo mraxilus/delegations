@@ -62,6 +62,7 @@ const  #  Set room between marks on rim: slots off side, and rim's gap round han
 const  #  Set size of hand marks, and daylight reach leaves past what it clears.
   WIDTH_MARK* = 1.5  ## Set width hand mark is outlined at.
   RADIUS_DOT = 2.7  ## Set radius of dot that says hand is held high.
+    ##   Reached by `design/checks` through `{.all.}`, which finds high dot by it.
   RADIUS_CORNER = 1.5  ## Round corners of lead's square hand mark.
   GAP_SEEN* = 1.2  ## Leave plain daylight between reach and what it clears.
   STEPS_CHEVRON* = 6  ## Count discs along one leg of chevron, so V is kept clear as shape it is.
