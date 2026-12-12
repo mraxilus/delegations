@@ -137,7 +137,7 @@ Verbs:
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
   drive          fetch deps, project's own `drive` verb on its own pin, then judge its font faces
   head           fetch deps, then project's own `head` verb, on project's own pin
-  releases       ask nim-lang.org for later Nim releases; exit 1 where driver lags, 2 on failure
+  releases       ask nim-lang.org for later Nim releases; exit 1 on finding, 2 on failure
   advisories     ask npm for advisories of each node lock; exit 1 on one, 2 on failure
   fix            apply in place each fix checks name, refusing all where path is out of scope
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
@@ -155,7 +155,7 @@ Options:
   --drive          list-projects keeps projects carrying `drive` verb
   --head           list-projects keeps projects carrying `head` verb
   --node           list-projects keeps projects carrying node manifest beside its lock
-  --newer          releases reads newer series alone; exit 1 where one is out
+  --newer          releases finds each newer series Nim serves, rather than lag of driver
   --write          stamp writes every Rules row rather than printing
   --dry-run        fix prints each change it would make, writes none, exits 1 where any
   --form:<form>    finding form, `terminal` or `line` (default terminal at terminal, else line)
