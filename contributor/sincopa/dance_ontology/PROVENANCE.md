@@ -3677,9 +3677,6 @@ is 0.2 s for `test_suites.nim` and 0.004 s for `test_rigid.nim`.
 
 Declared unmet, so the Style row above stays true (Article VIII.1):
 
-- VI.1: some declarations in `simulation/verdicts.nim` carry no doc. Cost: a reader opens the body.
-- X.2: many routines of several lines stand one blank line apart, where X.2 asks two. No check
-  counts those blank lines.
 - IV.5: `==` is poisoned on five types alone: `Degrees`, `Radians`, `Turns`, `TurnsSimulation` and
   `Metres`. These are the angles of the drawing and of the simulation, the turns of each, and the
   lengths of the simulation. The lengths of the drawing and each coordinate of a `Vector` are plain
@@ -3795,6 +3792,14 @@ The planner spells out its names too, as `handedness` and `cost_x`. The search n
 of its two loops, as `curvature_pair` and `projection_step`. An acronym stays only where a glossary
 lists it (V.9).
 The glossary of this project lists `Dof` as a term, and `svg`, `html`, `css` and `js` as standards.
+
+**Knoller passes the project but at one line.** Its full run reports 2 findings, both manual, at
+`run` of `tools/build.nim`. That run took 45 s, with knoller built by Nim 2.4.2 from
+`curator/knoller` at `11fdbf1cf`, on 2026-12-12. The message of `run` opens with the finding that
+its caller gives, as `path:0: claim`, so that an editor goes to that place. Knoller reads that
+opening as a value, so it asks for backticks and for a claim before it (`message-echo`). The
+opening is a claim, and it is never empty, so the message keeps it. Cost: each run of knoller
+reports those two findings.
 
 **A path is a name too.** The simulation is in `simulation/`, and the build folders are
 `dependencies/` and `binaries/`. The root ignore file ignores both, so this project has no ignore
