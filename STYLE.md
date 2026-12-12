@@ -504,9 +504,11 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
 - **C and C++ backends.** A `let` of an object copies the struct. `lent` and `var` are
   pointers. An `array[N, T]` of objects is contiguous. The emitted C sits in the nimcache
   directory, so grep there for the name of the proc.
-- **Parameters on C and C++ backends.** An object parameter over 24 bytes is a pointer, with or
-  without `var`, and a smaller one is a copy. That holds for `nim c -d:release` on Nim 2.4.2,
-  64-bit, by a probe. So take a `var` parameter only for a write.
+- **Parameters on C and C++ backends.** An object or tuple parameter over 24 bytes is a pointer,
+  with or without `var`, unless `{.bycopy.}` marks it. A final object of 24 bytes or less is a copy,
+  and an inheritable object is always a pointer. That holds by `ccgIntroducedPtr` in
+  `compiler/ccgutils.nim` of Nim 2.4.2, and probes of `nim c` and `nim cpp` confirm it, 2026-12-12.
+  So take a `var` parameter only for a write, or to pass a large `{.bycopy.}` type by pointer.
 - **Fills on C and C++ backends (VII.8).** gcc turns a loop of constant stores into `memset`,
   and the default fill of `result` is a `memset` too. Above a size that depends on `-march`,
   gcc emits that `memset` as `rep stos`, which costs more than straight stores. Generate such a
