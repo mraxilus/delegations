@@ -26,6 +26,14 @@ func spoken(picture: string): string =
   result = result.replace("</tspan>", "")
 
 
+func countMoves(): tuple[moved, joined: int] =
+  ## Count moves out of every frame, and compound moves from every frame to every other.
+  for source in FRAMES:
+    result.moved += moves(source).len
+    for target in FRAMES:
+      if compound(source, target).isSome: inc result.joined
+
+
 func attribute(chunk, name: string): int =
   ## Read one number out of drawn element, for measuring what was drawn.
   ##   Element that lacks it fails assertion, since every plate this suite reads draws each.
@@ -131,12 +139,7 @@ suite "Internal: The layout":
 suite "Internal: The map's drawing":
   test "every move is one line and every compound move is one curve":
     let picture = renderMap(none(Frame))
-    var moved, joined = 0
-    for source in FRAMES:
-      moved += moves(source).len
-      for target in FRAMES:
-        if compound(source, target).isSome:
-          inc joined
+    let (moved, joined) = countMoves()
     # Each line stands for pair of moves that cross it.  Curve stands for
     # pair too, but is drawn in halves, because two moves it stands for
     # are led by different arms and each half is inked for its own.
@@ -240,12 +243,7 @@ suite "Internal: The map's drawing":
     # meant names moved about every time couple did.  Naming all of them
     # is only useful if they can all be read at once, so drawing places each
     # one itself and this holds it to having found room.
-    var moved, joined = 0
-    for source in FRAMES:
-      moved += moves(source).len
-      for target in FRAMES:
-        if compound(source, target).isSome:
-          inc joined
+    let (moved, joined) = countMoves()
     # In every state, not just unread map: name is read from where
     # couple stand, so words change as they dance and room they need
     # changes with them.
@@ -337,7 +335,8 @@ suite "Internal: The map's drawing":
     check renderSpokes(FRAMES[0]).count("class=\"name-plate\"") ==
         spokesFrame(FRAMES[0]).len + 1
     for here in FRAMES:
-      let (x, y, width, height) = boundsName(here, centreFrame(here)[0], centreFrame(here)[1], 74)
+      let (x, y, width, height) =
+          boundsName(here, centreFrame(here)[0], centreFrame(here)[1], WIDTH_NODE)
       check picture.contains(
         "class=\"name-plate\" x=\"" & $x & "\" y=\"" & $y &
         "\" width=\"" & $width & "\" height=\"" & $height & "\"",
@@ -363,10 +362,7 @@ suite "Internal: The map's drawing":
           element.contains("var(--right-deep")
       check not element.contains("var(--left,")
       check not element.contains("var(--right,")
-    var moved = 0
-    for source in FRAMES:
-      moved += moves(source).len
-    check lines == moved div 2
+    check lines == countMoves().moved div 2
 
 
   test "a name says the follow's hand in the follow's own ink":
