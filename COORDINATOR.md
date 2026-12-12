@@ -219,7 +219,7 @@ Architect. The ledger reports each closed issue or pull request that still carri
 
 An item enters the queue from any of these:
 
-- a ⏸️ row in the sign-off of a delegate;
+- a ⚠️ row in the sign-off of a delegate;
 - a request that its role answered, which now waits on the Architect to rule;
 - a pull request that is green and ready;
 - an issue that the ledger, the watch or the head workflow opened;
@@ -262,10 +262,10 @@ Its parts come in one order, and a part with nothing in it says `None.`:
    `Pull request and run`, `Waits on`, `Report`. Sort it `blocked`, `waiting`, then
    `working`, the state of a delegate whose last message closes with the working line. The
    `Report` cell links the full sign-off on GitHub, or that line where no sign-off exists.
-4. **Done.** Each ✅ and ☑️ row of those sign-offs, under its role string and its pull request,
-   with its evidence as the delegate wrote it. A delegate that is now `done` is one line here,
-   with its report link.
-5. **Facts.** Each decision of class `fact`, word for word, with its role string.
+4. **Done.** Each row of those sign-offs marked ☑️, ✅, ❎, ⏭️ or ↩️, since it concluded. It
+   stands under its role string and its pull request, with its evidence as the delegate wrote
+   it. A delegate that is now `done` is one line here, with its report link.
+5. **Facts.** Each decision of class `fact` and each ℹ️ row, word for word, with its role string.
 6. **Folded.** Each row that you merged into another, or left out, and where it went.
 7. **Not read.** Each source that was out of reach, and why.
 8. **Written on GitHub.** One line for each post you made: what it was, and its link.
@@ -273,10 +273,10 @@ Its parts come in one order, and a part with nothing in it says `None.`:
 ## Combine without hiding
 
 Every row of every sign-off lands in exactly one part of the digest, or in Folded with where it
-went. A decision goes to Decisions or Facts. A ✅ or ☑️ row goes to Done, since the latest
-digest is enough on its own. So does a ➖ row, with each carried rule that it names. A ⚠️ or ⬜
-row goes to the `Waits on` cell of Delegates. A ⏸️ row goes with the card of the decision that
-it names.
+went. A decision goes to Decisions or Facts, and so does an ℹ️ row that names its decision. A
+row that concluded goes to Done, since the latest digest is enough on its own. So does a ➖ row,
+with each carried rule that it names. A row marked ⏳, ⏸️, ⛔, ❌ or ⬜ goes to the `Waits on`
+cell of Delegates. A ⚠️ row goes with the card of the decision that it names.
 
 - **Keep the words of the delegate.** Never reword a question, an option or a consequence.
   Where one does not fit a card, shorten it, say in the card that you shortened it, and link

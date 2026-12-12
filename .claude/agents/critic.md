@@ -17,7 +17,8 @@ and never do the work again.
 
 ## Report
 
-1. Each claim, ranked by consequence, marked as holds, fails or unchecked, with its evidence.
+1. Each claim, ranked by consequence, with its evidence and its state: ✅ where it holds, 🚫
+   where it fails, and ⬜ where no evidence in hand decides it.
 2. Each thing that the first prompt asked and that the report left out.
 3. The strongest other reading of the evidence, or the strongest case for another option.
 4. Each claim or rule that reaches further than its evidence.
