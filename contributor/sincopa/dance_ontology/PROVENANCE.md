@@ -2786,9 +2786,9 @@ path. Its rows come in the order of `design/rig.SHOWN`.
 
 The table holds the values that `floors` printed on 2026-11-19, on the physics of `032503f2`. For
 the six sweeps other than the chains held above, these are the rows, styles and starts that it
-printed on 2026-10-29. Their styles are 0 and 2 for the single hands, 1 and 14 for the chains held
-high, and 11 and 3 for the chains held low, cross name first. Its time on an idle machine is unmeasured, since the run of 2026-11-19
-shared four cores with one probe.
+printed on 2026-10-29. Their styles are 0 and 2 for the single hands, and 1 and 14 for the chains
+held high. The chains held low take 11 and 3. Cross name comes first in each pair. Its time on an
+idle machine is unmeasured, since the run of 2026-11-19 shared four cores with one probe.
 
 Cost: the law reads each floor as a figure, and does not plan again. A change that carries a chain
 less far fails the law. A change that carries it further passes, and its floor stays short until
@@ -3487,8 +3487,8 @@ so these figures are unmeasured for the binary as it stands. A release build kee
 `test_asks` and `test_limb` do not take `-d:danger`, so they keep bounds, overflow and `assert`
 checks.
 
-Not taken: to turn stack traces off. That took 11.2 s to 11.8 s cold, a figure that is unmeasured for
-the binary as it stands, and it keeps every check. But a test that fails on an exception it did not
+Not taken: to turn stack traces off. That took 11.2 s to 11.8 s cold, and it keeps every check. The
+figure is unmeasured for the binary as it stands. But a test that fails on an exception it did not
 expect then prints no trace of where it came from.
 
 **Every failure shows in one run.** `test_suites.nim` leaves out `-d:nimUnittestAbortOnError:on`, as
@@ -3547,9 +3547,10 @@ The climb of the wall in `test_rigid.nim` took 1e-12, and `=~` is about 6,000 ti
 
 A bound that remains a literal is a constant, and names its cause where it is defined. The engine
 computes in single floats, so `test_engine.nim` allows one rounding of a single for each substep
-(`SINGLE`). The reader
-of the joints takes `arccos` of a cosine that rounding leaves a few units of the last place below
-one. So it misses a joint set to nought by the root of those units. `READ_AT_NOUGHT` of
+(`SINGLE`).
+
+The reader of the joints takes `arccos` of a cosine that rounding leaves a few units of the last
+place below one. So it misses a joint set to nought by the root of those units. `READ_AT_NOUGHT` of
 `suites/test_limb.nim` allows 8 units, and the worst read is 2. The noise of `arcsin` (`FLAT`) and
 the halving of the shoulder's module (`OUTLINE`) name their causes too. Where no figure gives the
 cause, the doc of the bound says it is a margin, and unmeasured, as `WRIST_READ` of `test_rigid.nim`
@@ -3597,9 +3598,10 @@ viewer does in its own copy, since it reads JavaScript objects and not `JsonNode
 **A law stated beside a pinned figure stays.** `suites/test_transition.nim` holds the relation to
 20 edges, and to fewer than every pair. `suites/test_workbook.nim` counts the findings of the
 audit, and holds that none is of a kind that the hand-to-hand part could give. Each pin moves with
-the model, so each law beside it is what catches a change that the pin is moved to admit. The law of
-one crossing met twice repeated the law over every wavelength, of which `ON_ZEROS` is the first, so
-it is folded into that law.
+the model, so each law beside it is what catches a change that the pin is moved to admit.
+
+**One crossing met twice has no law of its own.** The law over every wavelength of
+`suites/test_route.nim` holds it, since its first wavelength, `ON_ZEROS`, meets each crossing twice.
 
 `suites/test_words.nim` holds each line of `simulation/verdicts.md` to 100 columns. The audit holds
 the same width, but passes a line that one long token makes wide (`isUnbreakable` of knoller), so
@@ -3615,14 +3617,17 @@ record cites.
 and clear it at the end. So two runs at once read none of each other's files.
 
 **Two slow laws stay, each measured.** "Fig. 15a, lower panel" of `suites/test_shoulder.nim` traces
-the adults' union along 9001 meridians. Its run took 3.7 s in the debug build of `test_suites.nim`,
-of a whole run of 16.2 s, on four cores of a Linux amd64 container with Nim 2.4.0, on 2026-12-12.
+the adults' union along 9001 meridians. Its run took 3.7 s of a whole run of 16.2 s, in the debug
+build of `test_suites.nim`.
+
 "still asked past face to face has its joined hands in their band" of `test_rigid.nim` stands
-couples live from each distance until one holds. Its run took 2.1 s in the danger build, on the
-same machine and day. Each figure is the run of that law alone by name, less the 0.2 s and 0.004 s
-that each binary takes with no law named. No other law stands a couple live at the first distance
-that holds: `suites/test_asks.nim` reads the recording, and the law of hands above stands the kept
-answer.
+couples live from each distance until one holds. Its run took 2.1 s in the danger build. No other
+law stands a couple live at the first distance that holds. `suites/test_asks.nim` reads the
+recording, and the law of hands above stands the kept answer.
+
+Both figures come from four cores of a Linux amd64 container with Nim 2.4.0, on 2026-12-12. Each is
+the run of that law alone by name, less the time that its binary takes with no law named. That time
+is 0.2 s for `test_suites.nim` and 0.004 s for `test_rigid.nim`.
 
 ## Figures
 
@@ -3763,8 +3768,8 @@ before its routines.
 
 Two nested routines have no doc: `asked` twice in `simulation/walk.nim`. These modules declare a
 type after a routine: `simulation/plan.nim`, `simulation/walk.nim`, `simulation/rigid.nim` and
-`simulation/readings.nim`. Each declares types in several sections. Verified by the audit of #302, and
-by a scan of every global, conversion, routine and type section on 2026-10-09.
+`simulation/readings.nim`. Each declares types in several sections. Verified by the audit of #302,
+and by a scan of every global, conversion, routine and type section on 2026-10-09.
 
 **A name spells its words out, but for a few that wait.** The Architect ruled so on #305, past the
 closed list of V.6. `Vector`, `Position` and `Quaternion` are in full, and so is each name of the
