@@ -802,8 +802,8 @@ const  #  TODO: Document.
   CLAIMS_BESIDE_MIN = 2
     ## Count fewest claims of block beside three numbers of subagent, each judgement or estimate.
     ##   `D2 c` of #1413 rules it, so block holds 5 claims at least and 10 at most.
-  UNITS_SUBAGENT = {UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time}
-    ## Name unit of each of three numbers of subagent that block gives among its estimates.
+  UNITS_SUBAGENT = [UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time]
+    ## Name unit of each of three numbers of subagent, in order that closes estimates (`D6 a`).
   UNITS_SOLE = {UnitNumber.Tokens, UnitNumber.Cost}
     ## Name unit that one estimate of block alone takes, number of subagent (`D4 a` of #1413).
     ##   Time stays out, as claim about performance may take it too.
@@ -838,10 +838,10 @@ const  #  TODO: Document.
     " estimates, with tokens, cost and time of its subagent among estimates (GUIDE.md, " &
     "Prediction, critic and reflection)"
     ## State rule of finding of block over its cap of claims (`D1 b` of #1413).
-  RULE_FLOOR = "Block holds tokens, cost and time of its subagent among estimates, and at least " &
-    $CLAIMS_BESIDE_MIN & " claims beside them, each judgement or estimate (GUIDE.md, " &
-    "Prediction, critic and reflection)"
-    ## State rule of finding of block under its floor of claims (`D2 c` of #1413).
+  RULE_FLOOR = "Block closes its estimates with tokens, cost and time of its subagent, in that " &
+    "order, and holds at least " & $CLAIMS_BESIDE_MIN & " claims beside them, each judgement or " &
+    "estimate (GUIDE.md, Prediction, critic and reflection)"
+    ## State rule of finding of block under its floor of claims (`D2 c`, `D6 a` of #1413).
   RULE_SOLE = "Block gives tokens and cost in one estimate each, those of its subagent, and each " &
     "other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
     "Prediction, critic and reflection)"
@@ -3579,6 +3579,8 @@ func findingsCount(text: string): seq[Finding] =
   ##   Floor is three numbers of subagent, and `CLAIMS_BESIDE_MIN` claims beside them.
   ##     Each claim beside them is judgement or estimate, so block holds 5 to 10 claims.
   ##     Block of no table and no bullet holds no claim, so it takes floor.
+  ##     Numbers close estimates, as tokens, cost and time, in order rows stand (`D6 a`).
+  ##       So claim about performance in time stands above them, and log tells times apart.
   ##   Tokens and cost take one estimate each, number of subagent (`D4 a`).
   ##     Time may take more, as claim about performance may give it.
   ##   Floor holds only where each estimate reads whole, since unit of each names its number.
@@ -3615,14 +3617,15 @@ func findingsCount(text: string): seq[Finding] =
       result.add finding("", 0, Check.TablesPrediction, RULE_SOLE & "; got `" & $count &
         "` for `" & ($unit).toLowerAscii & "`.")
 
-  # Refuse block that lacks number of subagent, or holds too few claims beside them.
+  # Refuse block whose estimates close with no numbers of subagent, or with too few claims beside.
   let
-    given = UNITS_SUBAGENT * present
-    beside = rows.len - given.card
-  if given != UNITS_SUBAGENT or beside < CLAIMS_BESIDE_MIN:
+    start = max(0, units.len - UNITS_SUBAGENT.len)  # Place of first of last three estimates.
+    closing = units[start .. ^1]
+    beside = rows.len - UNITS_SUBAGENT.countIt(it in present)
+  if closing != @UNITS_SUBAGENT or beside < CLAIMS_BESIDE_MIN:
     result.add finding("", 0, Check.TablesPrediction, RULE_FLOOR & "; got `" &
-      toSeq(given).mapIt(($it).toLowerAscii).join(", ") & "` for numbers of subagent, and `" &
-      $beside & "` for claims beside them.")
+      closing.mapIt(($it).toLowerAscii).join(", ") & "` for last estimates, and `" & $beside &
+      "` for claims beside numbers.")
 
 
 func findingsPrediction*(text: string): seq[Finding] =

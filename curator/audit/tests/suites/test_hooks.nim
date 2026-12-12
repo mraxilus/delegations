@@ -175,10 +175,10 @@ The gap list reads the baseline of each algebra.
   REFUSAL_CAP = "block holds at most 5 judgements and 5 estimates, with tokens, cost and time " &
     "of its subagent among estimates (GUIDE.md, Prediction, critic and reflection); got `"
     ## Open finding of block over its cap of claims (`D1 b` of #1413).
-  REFUSAL_FLOOR = "block holds tokens, cost and time of its subagent among estimates, and at " &
-    "least 2 claims beside them, each judgement or estimate (GUIDE.md, Prediction, critic and " &
-    "reflection); got `"
-    ## Open finding of block under its floor of claims (`D2 c` of #1413).
+  REFUSAL_FLOOR = "block closes its estimates with tokens, cost and time of its subagent, in " &
+    "that order, and holds at least 2 claims beside them, each judgement or estimate (GUIDE.md, " &
+    "Prediction, critic and reflection); got `"
+    ## Open finding of block under its floor of claims (`D2 c`, `D6 a` of #1413).
   REFUSAL_SOLE = "block gives tokens and cost in one estimate each, those of its subagent, and " &
     "each other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
     "Prediction, critic and reflection); got `"
@@ -381,7 +381,8 @@ func fixed(reflection: string): string =
 
 func blockEstimate(text: string, cells: array[3, string], has_criterion = true): string =
   ## Write block whose claim 1 is estimate of text with cells, with its criterion where asked.
-  ##   Numbers of builder follow, but one in unit of claim 1, then judgements to 5 claims.
+  ##   Numbers of builder close estimates, with claim 1 in place of one in its unit (`D6 a`).
+  ##   Judgements follow, to 5 claims.
   ##     So block meets its floor of claims (`D2 c` of #1413), with one estimate of each number
   ##         (`D4 a`).
   ##     So it takes findings of claim 1 alone.
@@ -395,14 +396,19 @@ func blockEstimate(text: string, cells: array[3, string], has_criterion = true):
     unit = (if read.len > 0 and read[0].estimate.isSome: read[0].estimate.get.unit
       else: UnitNumber.Count)
 
-  # Write claim 1, each other number, then judgements, each with its criterion.
+  # Write claim 1, then numbers in their order, claim 1 in place of one of its unit.
   result = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
-    "**Estimates.** Claim under test, then numbers.\n\n" & header & claim
+    "**Estimates.** Claim under test, then numbers.\n\n" & header
+  if unit notin units_rows: result.add claim
   var number = 1
   for k, row in ROWS_NUMBERS:
-    if units_rows[k] == unit: continue
+    if units_rows[k] == unit:
+      result.add claim
+      continue
     inc number
     result.add "| " & $number & " " & row & "\n"
+
+  # Write judgements to 5 claims, then criterion of each.
   result.add "\n**Judgements.** Claims beside numbers.\n\n| # | % | Judgement |\n" &
     "| --- | --- | --- |\n"
   while number < 5:
@@ -4656,7 +4662,7 @@ suite "Hooks":
     check found.len == 6
     check found.countIt(it.startsWith("row of table of criteria of block names")) == 5
     check found.countIt(it == REFUSAL_FLOOR &
-      "tokens, cost, time` for numbers of subagent, and `0` for claims beside them") == 1
+      "tokens, cost, time` for last estimates, and `0` for claims beside numbers") == 1
 
 
   test "block of tables reads each claim from its row, by its number (7200557915 of #1028)":
@@ -4738,8 +4744,8 @@ suite "Hooks":
 
   test "estimate takes unit of its cells, in one unit, rising (7194411522 of #1028)":
     func estimate(text: string, cells: array[3, string]): Option[Estimate] =
-      ## Read estimate of block of one estimate of text with cells.
-      blockEstimate(text, cells).forecasts[0].estimate
+      ## Read estimate of claim 1 of block whose claim 1 is estimate of text with cells.
+      blockEstimate(text, cells).forecasts.filterIt(it.position == 1)[0].estimate
     check estimate("~2 tokens.", ["1", "2", "3"]).get.unit == UnitNumber.Tokens
     check estimate("~2 TOKENS.", ["1", "2", "3"]).get.unit == UnitNumber.Tokens  # any case
     check estimate("Tokens: ~2.", ["1", "2", "3"]).get.unit == UnitNumber.Tokens
@@ -5018,9 +5024,13 @@ suite "Hooks":
           if judgements > 5 or given.len + counts > 5:
             expected.add REFUSAL_CAP & $judgements & "` judgements and `" & $(given.len + counts) &
               "` estimates"
+          let
+            units_block = newSeqWith(counts, "count") & given  # Unit of each estimate, in order.
+            start = max(0, units_block.len - 3)  # Place of first of last three estimates.
+            closing = units_block[start .. ^1]
           if given.len < 3 or judgements + counts < 2:
-            expected.add REFUSAL_FLOOR & given.join(", ") & "` for numbers of subagent, and `" &
-              $(judgements + counts) & "` for claims beside them"
+            expected.add REFUSAL_FLOOR & closing.join(", ") & "` for last estimates, and `" &
+              $(judgements + counts) & "` for claims beside numbers"
           check heldBlock(prediction) == expected
           held += int(expected.len == 0)
     check held == 6 * 3 - 3  # 0 to 5 judgements by 0 to 2 counts, less 3 of fewer than 2 beside
@@ -5050,6 +5060,38 @@ suite "Hooks":
     check held(ROWS_NUMBERS[2]).len == 0
     check held("| The suite runs in 30 to 90 s. | 30 s | 45 s | 90 s |").len == 0
     check held("| The page loads in 0.2 to 2 s. | 0.2 s | 0.5 s | 2 s |").len == 0
+
+
+  test "three numbers close estimates of block, as tokens, cost and time (`D6 a` of #1413)":
+    # Domain: each order of three numbers after count, and count or time of performance after them.
+    #   Only order tokens, cost and time closes estimates.
+    #   So claim about performance in time stands above numbers, and log tells times apart.
+    const
+      count = "| It ranks 3 to 11 findings. | 3 | 6 | 11 |"
+      performance = "| The suite runs in 30 to 90 s. | 30 s | 45 s | 90 s |"
+      names = ["tokens", "cost", "time"]
+    proc held(estimates: seq[string]): seq[string] =
+      ## Read findings of block of two judgements, then estimates of rows past their `#`.
+      var prediction = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
+        "| # | % | Judgement |\n| --- | --- | --- |\n| 1 | 70% | The fix holds part 1. |\n" &
+        "| 2 | 60% | The fix holds part 2. |\n\n| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
+        "| --- | --- | ---: | ---: | ---: |\n"
+      for k, row in estimates: prediction.add "| " & $(k + 3) & " " & row & "\n"
+      prediction.add "\n| # | Resolution criterion |\n| --- | --- |\n" &
+        toSeq(1 .. estimates.len + 2).mapIt("| " & $it & " | The line. |").join("\n") & "\n"
+      heldBlock(prediction)
+    var order = @[0, 1, 2]
+    while true:
+      let found = held(@[count] & order.mapIt(ROWS_NUMBERS[it]))
+      if order == @[0, 1, 2]: check found.len == 0
+      else: check found == @[REFUSAL_FLOOR & order.mapIt(names[it]).join(", ") &
+        "` for last estimates, and `3` for claims beside numbers"]
+      if not order.nextPermutation: break
+    check held(@ROWS_NUMBERS & count) ==
+      @[REFUSAL_FLOOR & "cost, time, count` for last estimates, and `3` for claims beside numbers"]
+    check held(@ROWS_NUMBERS & performance) ==
+      @[REFUSAL_FLOOR & "cost, time, time` for last estimates, and `3` for claims beside numbers"]
+    check held(@[performance] & @ROWS_NUMBERS).len == 0
 
 
   test "number under `#` of each table of claims of block is digits alone, from 1 (#1028)":
