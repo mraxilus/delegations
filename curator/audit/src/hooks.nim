@@ -689,14 +689,16 @@ const  #  TODO: Document.
     ##   `State`, `%` and `Result` stay out, as table of other figures may hold them.
   CONFIDENCE_ESTIMATE* = 0.9
     ## Hold confidence of estimate: mass between its 5th and 95th percentiles.
-  MARKER_HIT* = "✅"
-    ## Mark state of claim that held.
-    ##   `claims_log.nim` reaches each marker of state of claim, so log reads states hook reads.
-  MARKER_MISS* = "⬜"  ## Mark state of claim that missed.
-  MARKER_WAITING* = "⏸"  ## Mark state of claim that waits on later event; `⏸️` opens with it.
-  MARKER_ANNULLED* = "➖"  ## Mark state of claim that is ambiguous or annulled.
-  MARKERS_CLAIM = [MARKER_HIT, MARKER_MISS, MARKER_WAITING, MARKER_ANNULLED]
+  MARKER_HIT* = "✅"  ## Mark state of claim that held; `claims_log.nim` reaches it.
+  MARKER_MISS* = "⬜"  ## Mark state of claim that missed; `claims_log.nim` reaches it.
+  MARKER_WAITING* = "⏸"
+    ## Mark state of claim that waits on later event; `claims_log.nim` reaches it.
+    ##   `⏸️` opens with it.
+  MARKER_ANNULLED* = "➖"
+    ## Mark state of claim that is ambiguous or annulled; `claims_log.nim` reaches it.
+  MARKERS_CLAIM* = [MARKER_HIT, MARKER_MISS, MARKER_WAITING, MARKER_ANNULLED]
     ## List marker of each state of claim, in order GUIDE.md gives them.
+    ##   `claims_log.nim` reaches it, so its map of states holds these markers and no other.
   MARKERS_SCORED = [MARKER_HIT, MARKER_MISS]
     ## List markers under `State` of claim that takes score, hit and miss, so estimate takes
     ##   outcome.
@@ -3914,7 +3916,6 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
       if not is_stated:
         result.add finding("", 0, Check.TableReflection, RULE_STATE & "; got `" & row.state &
           "` under `" & COLUMN_STATE & "` for claim `" & $forecast.position & "`.")
-        continue
       if not MARKERS_SCORED.anyIt(row.state.startsWith(it)): continue
       let should_cause = row.state.startsWith(MARKER_MISS) or
         forecast.confidence.get(1.0) <= CONFIDENCE_CAUSE

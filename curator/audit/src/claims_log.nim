@@ -226,6 +226,12 @@ const  #  TODO: Document.
   PRIME_FNV = 0x100000001b3'u64  ## Hold prime of FNV-1a, 64 bits, that each byte meets.
 
 
+static:
+  # Map of states holds each marker that hook accepts, and no other, so no state hook accepts drops.
+  doAssert MARKERS_STATE.mapIt(it[0]).toHashSet == MARKERS_CLAIM.toHashSet,
+    "Map of states holds markers of `MARKERS_CLAIM`; got `" & $MARKERS_STATE.mapIt(it[0]) & "`."
+
+
 func numbersIn*(text: string): seq[float] =
   ## Read each number of text, in order: digits, each group of three after comma, then decimal part.
   ##   Mark before, as `$`, and comma or full stop after stay out, so `$1.10,` reads 1.1.
