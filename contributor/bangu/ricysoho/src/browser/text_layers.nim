@@ -48,8 +48,17 @@ const  # lo stodi pe le papri
     ##   .i le ni jbini cu zmadu le ni jbini be re valsi pe pa cmene
     ##   .i se ki'u bo le prenu na viska re cmene ta'i pa cmene po'o
   MARK_MORE = "…"
-    ## le cmene be ro pagbu be pa linji poi na traji lo ka clani to `#1186` toi
-    ##   .i ri sinxa lo du'u le cmene cu zvati pa drata linji be le se ciska
+    ## le romoi lerfu be pa cmene poi le fanmo be le se ciska .a le sferi pe `DOTS` cu katna ke'a
+    ##     to `#1186` toi
+  DOTS = 3
+    ## le traji klani be lo cmalu sferi poi sinxa pa fanmo be pa linji poi le se ciska cu katna
+    ##     ke'a to `#1395` toi
+    ##   .i pa pagbu poi cmalu cu ponse su'o pa sferi poi ro ke'a cu zvati le pagbu
+    ##   .i ro sferi cu mintu le linji lo ka clani .e lo ka skari
+    ##   .i se ki'u bo le sferi cu simsa lo nu le linji cu ranji
+  PITCH_DOT = 5.0
+    ## lo ni jbini be le midju be re sferi pe `DOTS` to `px` toi
+    ##   .i le kunti pagbu be re sferi cu du lo kunti pagbu be le sferi .e le linji
   HEIGHT_WORD = 15.0
     ## lo ni clani be pa valsi pe pa pagbu poi no pagbu cu ponse lo merli ni clani to `px` toi
     ##   .i ca le pamoi nu pixra le papri cu merli ro pagbu poi se pixra gi'e basti le namcu
@@ -176,6 +185,9 @@ type  # lo klesi pe le se tcidu pe le papri
     target: float
     edge: float
     edge_target: float
+    lead: float  ## le ni ganra be le sferi pe le cfari va'o lo nu le se ciska cu katna ke'a
+    tail: float  ## le ni ganra be le sferi pe le fanmo va'o lo nu le se ciska cu katna ke'a
+    dots: seq[JsObject]  ## ro dasri be lo sferi pe le pagbu to `DOTS` toi
 
   Label = ref object  ## pa cmene be pa linji
     el: JsObject
@@ -1537,14 +1549,40 @@ proc built(view: View) =
       groups[found][8].add piece
 
   # le papri cu ciska ro tanxe ba lo nu tcidu ro stuzi
+  #   .i ro fanmo poi le linji be le se ciska cu katna ke'a cu ponse pa dasri be lo sferi to `#1395`
+  #       toi
+  #   .i pa fanmo cu se katna va'o lo nu no pagbu be le linji cu ponse le klesi po'u `s` .a `e`
+  #   .i le linji cu cfari pa `px` ba le romoi kunti pagbu be le sferi
+  #   .i pa cmalu pagbu cu ponse lo mleca sferi gi'e ponse su'o pa sferi bu'u ro fanmo poi se katna
   for k in 0..<groups.len:
     template group: untyped = groups[k]
-    let fill = spanned("span", "fill")
-    fill.styled("right", cstring($(group[7] - group[4]) & "px"))
+    let
+      fill = spanned("span", "fill")
+      right = group[7] - group[4]
+      is_cut_start = not group[8].anyIt(it.hasClass("s"))
+      is_cut_end = not group[8].anyIt(it.hasClass("e"))
+      ends = ord(is_cut_start) + ord(is_cut_end)
+      count = if ends == 0: 0
+        else: clamp(int((group[4] - group[3] - 1.0) / (PITCH_DOT * float(ends))), 1, DOTS)
+      reach = float(count) * PITCH_DOT + 1.0
+      lead = if is_cut_start: reach else: 0.0
+      tail = if is_cut_end: reach else: 0.0
+    var dots: seq[JsObject]
+    for (is_cut, side) in [(is_cut_start, "s"), (is_cut_end, "e")]:
+      if not is_cut: continue
+      let mark = spanned("span", cstring("more " & side))
+      mark.styled("width", cstring($(float(count) * PITCH_DOT) & "px"))
+      mark.styled("background-size", cstring($PITCH_DOT & "px 100%"))
+      if side == "e": mark.styled("right", cstring($right & "px"))
+      group[5].append mark
+      dots.add mark
+    fill.styled("right", cstring($(right + tail) & "px"))
+    fill.styled("left", cstring($lead & "px"))
     group[5].prepend fill
     for part in group[8]: part.toggled("solo", true)
     view.fills.add Fill(el: fill, host: group[5], bar: group[0], unit: group[9], line: group[1],
-        row: group[2], left: group[3], width: group[4] - group[3])
+        row: group[2], left: group[3], width: group[4] - group[3], cut: lead, lead: lead,
+        tail: tail, dots: dots)
 
 
 var
@@ -2121,7 +2159,7 @@ func barsNamed(view: View, key: Option[Key]): seq[bool] =
 
 func rowsWanted(view: View, u: int, is_named: seq[bool]): seq[bool] =
   ## ro ni gapru poi pa cmene pe le pagbu `u` cu zvati ke'a
-  ##   .i ro pagbu be pa linji poi se cmene cu ponse pa cmene .a `MARK_MORE`
+  ##   .i pa linji poi se cmene cu ponse pa cmene ne'i pa pagbu be vo'a
   ##   .i se ki'u bo pa ni gapru cu kalri ne'i pa pagbu va'o lo nu pa linji pe ke'a cu se cmene
   ##   .i pa ni gapru cu kalri ne'i pa pagbu po'o gi'e na kalri ne'i ro pagbu
   ##   .i se ki'u bo pa nu cmene pa pagbu cu cenba le ni clani be no drata pagbu to `#1277` toi
@@ -2259,8 +2297,10 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
   ##   .i ba bo lo cnino cmene cu muvdu
   ##   .i ro linji pe `always` cu se cmene ji'a
   ##   .i pa linji cu ponse pa cmene po'o bu'u le linji poi le pagbu be ke'a cu traji lo ka clani
-  ##   .i ro drata pagbu be le linji cu ponse `MARK_MORE`
-  ##   .i pa cmene poi le fanmo be le se ciska cu fendi ke'a cu se katna to `#1186` toi
+  ##   .i ro drata pagbu be le linji cu ponse no cmene
+  ##   .i ro fanmo poi le se ciska cu katna ke'a cu ponse lo sferi pe `built` to `#1395` toi
+  ##   .i pa cmene poi le fanmo be le se ciska .a le sferi cu fendi ke'a cu se katna to `#1186` toi
+  ##   .i pa cmene poi jarco `MARK_MORE` po'o cu ka'e gapru le sferi pe pa cmalu pagbu
   ##   .i pa cmene poi lo bavla'i cmene cu fendi ke'a cu mulno gi'e muvdu le bavla'i fi lo pritu
   ##   .i ku'i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
   ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
@@ -2358,14 +2398,20 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     # lo cmene cu zvati lo pritu be lo cmene poi lidne ke'a
     #   .i le ni jbini be pa cmene .e le cmene poi lidne ke'a ne'i pa porsi cu du `LABELS_APART`
     var runs: seq[(float, float)]
-    # ro drata pagbu be pa linji poi se cmene cu ponse `MARK_MORE` to `#1186` toi
-    #   .i pa cmene cu se katna pu le fanmo be le se ciska po'o to `#1186` toi
-    let marked = list.filterIt(is_named[it.bar])
+    # pa linji cu ponse pa cmene po'o bu'u le linji poi le pagbu be ke'a cu traji lo ka clani
+    #   .i ro drata pagbu cu ponse no cmene gi'e ponse lo sferi pe `built` to `#1395` toi
+    #   .i pa cmene cu se katna pu le fanmo be le se ciska .a le sferi pe pa fanmo poi se katna
+    #       to `#1186` toi
+    #   .i pa cmene cu cfari ba le sferi pe le cfari
+    let marked = list.filterIt(is_named[it.bar] and it.unit == lut_unit_by_bar[it.bar] and
+        it.line == lut_line_by_bar[it.bar])
     for at, fill in marked:
-      let is_new = runs.len == 0 or runs[^1][1] - GAP + LABELS_APART <= fill.left
+      let
+        origin = fill.left + fill.lead
+        is_new = runs.len == 0 or runs[^1][1] - GAP + LABELS_APART <= origin
       if is_new: runs.add (fill.left, fill.left)
       let
-        start = if is_new: fill.left else: max(fill.left, runs[^1][1] - GAP + LABELS_APART)
+        start = if is_new: origin else: max(origin, runs[^1][1] - GAP + LABELS_APART)
         key_label = $fill.bar & ":" & $fill.unit & ":" & $fill.line
       var label = lut_label_by_key.getOrDefault(key_label)
       if label.isNil:
@@ -2379,12 +2425,10 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
       label.is_alive = true
       label.el.styled("left", cstring($(start - fill.left) & "px"))
       let
-        is_line = fill.unit == lut_unit_by_bar[fill.bar] and fill.line == lut_line_by_bar[fill.bar]
         is_whole = fill.bar in whole
-        text = if not is_line: cstring(MARK_MORE)
-          elif is_whole and fill.host.hasAttribute("data-f"): fill.host.attributeOf("data-f")
+        text = if is_whole and fill.host.hasAttribute("data-f"): fill.host.attributeOf("data-f")
           else: fill.host.attributeOf("data-n")
-        limit = if is_whole: Inf else: edge
+        limit = if is_whole: Inf elif fill.tail > 0: fill.left + fill.width - fill.tail else: edge
       # pa bridi cu jarco le pamoi cmene be `formsRest` poi mapti le linji be vo'a to `#1256` toi
       #   .i pa cmene cu mapti va'o lo nu ri fanmo pu le fanmo be le linji .e le se ciska
       #   .i ji'a ri jbini le bavla'i cmene lo ni zmadu `LABELS_APART`
@@ -2394,8 +2438,10 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
       #   .i ca ro nu le papri cu pilno `named` kei ro bridi cu troci su'e ci cmene
       #   .i ro nu troci cu zbasu pa cnino selci'a gi'e tcidu pa `rect`
       #   .i le temci cu na se merli to `VII.2` toi
+      #   .i le cmene be pa linji pe `whole` cu mulno gi'e ka'e gapru le sferi to `#1395D1` toi
+      #   .i le cmene ji le sferi cu stali
       var found_fitted = false
-      if is_line and not is_whole and view.texts.spellings[fill.bar].isSome:
+      if not is_whole and view.texts.spellings[fill.bar].isSome:
         let
           next = if at + 1 < marked.len: marked[at + 1].left else: Inf
           forms = view.formsRest(fill.bar)
@@ -2404,23 +2450,24 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
         for form in forms:
           label.el.lettered(cstring(form), Inf)
           let right = label.el.rect.right.to(float)
-          if right <= min(edge, fill.left + fill.width) + 0.5 and
+          if right <= min(edge, fill.left + fill.width - fill.tail) + 0.5 and
               right + LABELS_APART <= next + 0.5:
             found_fitted = true
             break
       if not found_fitted: label.el.lettered(text, limit)
       runs[^1][1] = label.el.rect.right.to(float) + GAP
     for fill in list:
-      fill.target = 0
+      fill.target = fill.lead
       fill.edge_target = 0
       for run in runs:
         if fill.left >= run[0] - 0.5 and fill.left < run[1]:
-          fill.target = min(fill.width, run[1] - fill.left)
+          fill.target = max(fill.lead, min(fill.width - fill.tail, run[1] - fill.left))
           fill.edge_target = run[1]
     # lo korbi poi ca zvati
+    #   .i le sferi pe le cfari cu na korbi
     var regions: seq[(float, float)]
     for fill in list:
-      if fill.cut <= 0.5: continue
+      if fill.cut <= fill.lead + 0.5: continue
       let reach_end = max(fill.left + fill.cut, fill.edge)
       if regions.len > 0 and fill.left < regions[^1][1] + 0.5:
         regions[^1][1] = max(regions[^1][1], reach_end)
@@ -2598,7 +2645,9 @@ proc reset(view: View) =
   view.is_unit_pending.setLen 0
   for label in view.labels: label.el.removed
   view.labels.setLen 0
-  for fill in view.fills: fill.el.removed
+  for fill in view.fills:
+    fill.el.removed
+    for dot in fill.dots: dot.removed
   view.fills.setLen 0
   for node in view.box.queryAll(".solo"): node.toggled("solo", false)
   for u in 0..<view.rows_open.len:

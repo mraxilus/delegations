@@ -15,7 +15,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils]
+import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tables]
 
 import ../../src/browser/[lessons, text_layers]
 from ../../src/browser/draw import nil
@@ -101,6 +101,13 @@ proc caretLeft(): float {.importjs:
   ## le stuzi pe le cuxna ne'i le papri ta'i lo mulna'u pe `px`
 proc slice(text: cstring, a, b: int): cstring {.importjs: "#.slice(#, #)".}
   ## le pagbu be le selci'a poi zvati `a` bi'o `b`
+proc queryIn(node: JsObject, selector: cstring): seq[JsObject]
+    {.importjs: "Array.from(#.querySelectorAll(#))".}
+  ## ro se ciska poi mapti `selector` ne'i `node`
+proc scrolledAt(node: JsObject) {.importjs: "#.scrollIntoView({ block: 'start' })".}
+  ## punji `node` le se viska
+proc scrolledTop() {.importjs: "window.scrollTo(0, 0)".}
+  ## punji le cfari be le papri le se viska
 
 
 proc described(model: Model): string =
@@ -127,6 +134,44 @@ proc settled() {.async.} =
   for k in 0 ..< WAIT_MOST:
     if not isAsking() and not current().is_moved: return
     await nextFrame()
+
+
+proc drawnUnit(selector: cstring) {.async.} =
+  ## punji le pagbu poi mapti `selector` le se viska gi'e denpa lo nu le papri cu pixra ri
+  ##   .i le papri cu pixra lo pagbu poi jibni le se viska po'o to `SCREENS_LOADED` toi
+  if not DOCUMENT.querySelector(selector).classList.contains(cstring("off")).to(bool): return
+  DOCUMENT.querySelector(selector).scrolledAt
+  for _ in 0..<WAIT_MOST:
+    await nextFrame()
+    if not DOCUMENT.querySelector(selector).classList.contains(cstring("off")).to(bool): return
+  expectThat false, "part draws once it is in view: " & $selector
+
+
+proc shownAt(offset: int) {.async.} =
+  ## punji le pagbu poi vasru le stuzi `offset` le se viska gi'e denpa lo nu le papri cu pixra ri
+  var held = "0"
+  for unit in queryAll("#editor .unit"):
+    let starts = unit.queryIn("[data-s]")
+    if starts.len > 0 and parseInt($starts[0].getAttribute("data-s").to(cstring)) <= offset:
+      held = $unit.getAttribute("data-u").to(cstring)
+  await drawnUnit(cstring("#editor .unit[data-u=\"" & held & "\"]"))
+
+
+proc namesDrawn(): Future[Table[int, string]] {.async.} =
+  ## le cmene poi ro linji cu ponse ke'a ne'i le se ciska to `nameDrawn` toi
+  ##   .i le cipra cu punji ro pagbu le se viska ja'i le porsi
+  var
+    names: Table[int, string]
+    u = 0
+  while not DOCUMENT.querySelector(cstring("#editor .unit[data-u=\"" & $u & "\"]")).isNull:
+    let selector = cstring("#editor .unit[data-u=\"" & $u & "\"]")
+    await drawnUnit(selector)
+    for node in DOCUMENT.querySelector(selector).queryIn("[data-b][data-n]"):
+      names[parseInt($node.getAttribute("data-b").to(cstring))] =
+          $node.getAttribute("data-n").to(cstring)
+    inc u
+  scrolledTop()
+  return names
 
 
 proc chosenKey(): string =
@@ -227,10 +272,12 @@ proc runSuite() {.async.} =
   for k, text in texts:
     let model = cstring(text).toModel
     expectThat model.described == expectations[k], "page folds as native build: " & text
+    scrolledTop()
     drawn(model, none((int, int, bool)))
     await nextFrame()
     expectThat editor.shownText == text, "box holds text alone: " & text
     for i, word in model.words:
+      await shownAt(word.s)
       let
         node = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]"))
         is_classed = not node.isNull and
@@ -238,9 +285,11 @@ proc runSuite() {.async.} =
       expectThat is_classed, "word " & $i & " takes class of its group: " & text
     for b, bar in model.bars:
       for i in bar.first .. bar.last:
+        await shownAt(model.words[i].s)
         let piece = DOCUMENT.querySelector(cstring("#editor .tk:has([data-w=\"" & $i &
             "\"]) [data-b=\"" & $b & "\"]"))
         expectThat not piece.isNull, "bar " & $b & " reaches word " & $i & ": " & text
+  scrolledTop()
   ended "Page folds each case as native build does, and draws each bar under each word of it"
 
   for k, text in texts:
@@ -419,9 +468,11 @@ proc runSuite() {.async.} =
       model = cstring(text).toModel
       found = meanings[k].split('\n')
       problemed = model.problems
+    scrolledTop()
     drawn(model, none((int, int, bool)))
     await nextFrame()
     for i, word in model.words:
+      await shownAt(word.s)
       DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]")).hovered
       let expected = found[i].split('\t')
       expectThat chosenKey() == "w" & $i, "lesson takes word under pointer: " & $word.text
@@ -454,6 +505,7 @@ proc runSuite() {.async.} =
         expectThat $button.textContent.to(cstring) == bar.nameDrawn,
             "bar of path takes name it takes under text: " & $word.text
       expectThat partKeys().len == 0, "word lists no parts: " & $word.text
+  scrolledTop()
   ended "Lesson teaches word under pointer, its meaning and each bar that holds it as path"
 
   # lo sinxa poi zvati no valsi cu cuxna le pamoi valsi pe vo'a
@@ -461,11 +513,13 @@ proc runSuite() {.async.} =
   var signs_drawn = 0
   for k, text in texts:
     let model = cstring(text).toModel
+    scrolledTop()
     drawn(model, none((int, int, bool)))
     await nextFrame()
     for i, word in model.words:
       if word.sign_s < 0 or model.words.anyIt(it.s == word.sign_s and it.e == word.sign_e):
         continue
+      await shownAt(word.s)
       var first = i  # le pamoi valsi pe le sinxa
       while first > 0 and model.words[first - 1].sign_s == word.sign_s and
           model.words[first - 1].sign_e == word.sign_e: dec first
@@ -479,15 +533,21 @@ proc runSuite() {.async.} =
       if i == first: inc signs_drawn
   expectThat signs_drawn >= COUNT_SIGNS_LEAST,
       "cases hold " & $COUNT_SIGNS_LEAST & " signs that lie in no word"
+  scrolledTop()
   ended "Sign that lies in no word takes pointer, and teaches each word it stands for"
 
   for k, text in texts:
     let
       model = cstring(text).toModel
       taught = kinds[k].split('\n')
+    scrolledTop()
     drawn(model, none((int, int, bool)))
     await nextFrame()
+    # le papri cu pixra lo pagbu poi jibni le se viska po'o
+    #   .i se ki'u bo le cmene be ro linji cu se tcidu pu lo nu le cipra cu pencu lo linji
+    let names = await namesDrawn()
     for b, bar in model.bars:
+      await shownAt(model.words[bar.first].s)
       DOCUMENT.querySelector(cstring("#editor .cell [data-b=\"" & $b & "\"]")).hovered
       let
         lesson_kind = LESSON_KIND[Category(bar.category)]
@@ -500,7 +560,8 @@ proc runSuite() {.async.} =
         parent = model.bars[parent].parent
       expectThat chosenKey() == "b" & $b, "lesson takes bar under pointer: " & text
       expectThat shownLesson(".titles .kind > span:first-child") == lesson_kind.lojban and
-          lesson_kind.lojban == b.nameDrawn, "bar takes Lojban name it takes under text: " & text
+          b in names and lesson_kind.lojban == names.getOrDefault(b),
+          "bar takes Lojban name it takes under text: " & text
       expectThat shownLesson(".titles .kind > span:last-child") == expected[0] and
           shownLesson(".meaning") == expected[1],
           "bar takes English name and text native build gives it: " & text
@@ -511,7 +572,7 @@ proc runSuite() {.async.} =
           "lesson quotes words of bar: " & text
       for button in queryAll("#lesson .path button"):
         let held = parseInt($button.getAttribute("data-b").to(cstring))
-        expectThat $button.textContent.to(cstring) == held.nameDrawn,
+        expectThat held in names and $button.textContent.to(cstring) == names.getOrDefault(held),
             "bar of path takes name it takes under text: " & text
       expectThat partKeys() == model.parted(b), "lesson lists parts of bar in order: " & text
       for item in queryAll("#lesson ol li"):
@@ -526,14 +587,17 @@ proc runSuite() {.async.} =
               $item.querySelector(".sel").textContent.to(cstring) == $model.words[w].gloss,
               "word part names word and its selma'o: " & text
         else:
-          let p = parseInt($part.to(cstring))
-          expectThat $item.querySelector(".kind").textContent.to(cstring) == p.nameDrawn and
+          let
+            p = parseInt($part.to(cstring))
+            name = names.getOrDefault(p)
+          expectThat p in names and $item.querySelector(".kind").textContent.to(cstring) == name and
               $item.querySelector(".en").textContent.to(cstring) == taught[p].split('\t')[0] and
               $item.querySelector(".what").textContent.to(cstring) == taught[p].split('\t')[1],
               "bar part takes names and text native build gives it: " & text
           expectThat $item.querySelector("q").textContent.to(cstring) ==
               $model.text.slice(model.words[model.bars[p].first].s,
               model.words[model.bars[p].last].e), "bar part quotes its words: " & text
+  scrolledTop()
   ended "Lesson teaches bar under pointer, its text, each bar that holds it, and each part of it"
 
   # pa nu samcu'a pa pagbu .a pa linji pe le pritu cu muvdu le ctuca
