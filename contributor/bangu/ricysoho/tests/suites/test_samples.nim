@@ -1,6 +1,8 @@
 ## cipra le mupli pe le papri pe lo nu ciska to `#1382` toi
 ##   .i le genturfa'i cu tcidu ro valsi pe ro mupli
 ##   .i le re cmalu mupli cu du le re xe fanva poi `D2 a` cuxna ke'a
+##   .i le romoi mupli cu du `citri lo glibau` to `#1382D5 b` toi
+##   .i le notci pe ri cu cusku le terga'i .e le citri .e le crujva be ri
 
 {.experimental: "strictFuncs".}
 
