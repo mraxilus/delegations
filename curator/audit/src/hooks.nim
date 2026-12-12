@@ -86,7 +86,7 @@
 ##   Phone shows first column alone.
 ##     So first cell opens with state, number and claim.
 ##     Second holds evidence or who acts, with tag of each carried rule.
-##   Each decision block reads as card, class says what blocks, and each ⚠️ row names role it waits
+##   Each decision block reads as card, class says what blocks, and each ⛔ row names role it waits
 ##       on.
 ##     Coordinator, once trialed, lifts each block onto card unchanged.
 ##   So shape check holds what Architect decides on:
@@ -211,7 +211,9 @@ type  #  TODO: Document.
     home: int  ## Hold number of issue or pull request `#<home>D<n>` names; 0 for bare `D<n>`.
     number: int  ## Hold `n` of `**#<home>D<n>.**`.
     question: string  ## Hold text after number, on its first line.
-    class: string  ## Hold text after `Class:`; empty where block lacks item.
+    marker: string
+      ## Hold marker that opens text after `Class:`, selector stripped; empty where none does.
+    class: string  ## Hold text after `Class:` and its marker; empty where block lacks item.
     where: string  ## Hold text after `Where:`; empty where block lacks item.
     has_options: bool  ## Tell whether block holds `Options:` item.
     options: seq[tuple[letter: char, label: string]]
@@ -484,12 +486,22 @@ const  #  TODO: Document.
   ITEM_WHERE = "- Where:"  ## Open item naming issue or pull request where ruling goes.
   ITEM_OPTIONS = "- Options:"  ## Open item over lettered options.
   ITEM_RECOMMENDS = "- Recommends:"  ## Open item naming letter of option delegate picks, then why.
-  OUTSIDE = "outside"  ## Spell word ⚠️ row opens last cell with where no role acts.
-  MARKER_WAIT = "⚠"  ## Mark state of row another delegate or outside party acts on.
-  MARKER_HOLD = "⏸"  ## Mark state of row Architect acts on.
-  MARKER_UNNEEDED = "➖"  ## Mark state of row naming each carried rule that concerns no item.
-  MARKERS* = ["☑", "✅", MARKER_WAIT, MARKER_HOLD, "⬜", MARKER_UNNEEDED]
+  OUTSIDE = "outside"  ## Spell word ⛔ row opens last cell with where no role acts.
+  ACTOR_ARCHITECT = "Architect"  ## Spell word ⛔ row opens last cell with where Architect acts.
+  SELECTOR = "️"  ## Spell variation selector some markers carry; stripped before match.
+  MARKERS_SHOWN = ["☑️", "✅", "❎", "⏭️", "↩️", "ℹ️", "⏳", "⏸️", "⚠️", "⛔", "❌", "⬜", "➖"]
+    ## List state markers of row in sort order, as table of GUIDE.md, State markers, gives them.
+    ##   Suite holds that table to this list, so each meaning stands in one place (#1425).
+    ##   Concluded first, then what waits: on time, on event, on ruling, on act, on fix.
+    ##   What this delegate does next closes, before ➖ row.
+  MARKERS* = MARKERS_SHOWN.mapIt(it.replace(SELECTOR, ""))
     ## List state markers in sort order, variation selector stripped; first two mark row done.
+  MARKER_HOLD = "⏸"  ## Mark state of row set aside until event it names.
+  MARKER_INPUT = "⚠"
+    ## Mark state of row that waits on ruling, and class of decision that asks for one.
+  MARKER_HALT = "⛔"  ## Mark state of row that waits on act of Architect, delegate or outside party.
+  MARKER_FACT = "ℹ"  ## Mark class `fact` of decision, which asks for no ruling.
+  MARKER_UNNEEDED = "➖"  ## Mark state of row naming each carried rule that concerns no item.
   STATES_DONE = 0 .. 1  ## Locate states in `MARKERS` that mark row done, which fold holds.
   STATE_DONE_NOW = MARKERS.find("✅")
     ## Locate state of row done since last sign-off, by index in `MARKERS`.
@@ -504,7 +516,6 @@ const  #  TODO: Document.
   REACH_DENIAL = 2
     ## Bound words after word for picture where denial still reaches it, as `do not`.
   MARKS_CLAUSE = {',', '.', ';'}  ## List marks that end clause, and so reach of denial before word.
-  SELECTOR = "️"  ## Spell variation selector some markers carry; stripped before match.
   DASHES_FOLD = ["–", "-"]  ## List marks between first and last number of fold, as `☑️ 1–5.`.
   DIGITS_NUMBER = 9  ## Bound digits number of row or pull request holds, so it parses.
   TAG_CARRIED = "carried "  ## Open tag of carried rule in second cell, before its numbers.
@@ -690,10 +701,11 @@ const  #  TODO: Document.
   CONFIDENCE_ESTIMATE* = 0.9
     ## Hold confidence of estimate: mass between its 5th and 95th percentiles.
   MARKER_HIT* = "✅"  ## Mark state of claim that held; `claims_log.nim` reaches it.
-  MARKER_MISS* = "⬜"  ## Mark state of claim that missed; `claims_log.nim` reaches it.
-  MARKER_WAITING* = "⏸"
-    ## Mark state of claim that waits on later event; `claims_log.nim` reaches it.
-    ##   `⏸️` opens with it.
+  MARKER_MISS* = "🚫"  ## Mark state of claim that missed; `claims_log.nim` reaches it.
+  MARKER_WAITING* = "⬜"
+    ## Mark state of claim not yet resolved, which waits on later event.
+    ##   `claims_log.nim` reaches it, and `⬜️` opens with it.
+    ##   Row marked so holds no cause and no arrow (`RULE_OPEN`).
   MARKER_ANNULLED* = "➖"
     ## Mark state of claim that is ambiguous or annulled; `claims_log.nim` reaches it.
   MARKERS_CLAIM* = [MARKER_HIT, MARKER_MISS, MARKER_WAITING, MARKER_ANNULLED]
@@ -762,28 +774,36 @@ const  #  TODO: Document.
     HEADING_PREDICTION & "` block that call took by its number under `#`, and quotes that " &
     "claim whole, or holds `" & NO_PREDICTION & "` (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of row of table with column `#`, empty or quoting no claim.
-  RULE_OUTCOME = "Cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit " &
-    "of its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
-    "or count " &
-    "(GUIDE.md, Prediction, critic and reflection)"
+  RULE_OUTCOME = "Cell under `Result` of estimate marked " & MARKER_HIT & " or " & MARKER_MISS &
+    " opens with its value in unit of its cells: `$` for cost, `s`, `min` or `h` after space for " &
+    "time, bare number for tokens or count (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of result of estimate, since log reads its outcome there.
-  RULE_CAUSE = "Row of reflection marked ⬜, or marked ✅ at " & $PERCENT_CAUSE & "% or less, " &
-    "says under `" & COLUMN_CAUSE & "` why claim missed, or why delegate doubted it, so log " &
-    "keeps cause (GUIDE.md, Prediction, critic and reflection)"
+  RULE_CAUSE = "Row of reflection marked " & MARKER_MISS & ", or marked " & MARKER_HIT & " at " &
+    $PERCENT_CAUSE & "% or less, says under `" & COLUMN_CAUSE & "` why claim missed, or why " &
+    "delegate doubted it, so log keeps cause (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of row that needs cause, whose cell gives none (`isPlaceholderCause`).
   RULE_STATE = "Cell under `" & COLUMN_STATE & "` of each row of reflection opens with state of " &
-    "claim: ✅, ⬜, ⏸️ or ➖ (GUIDE.md, Prediction, critic and reflection)"
+    "claim: " & MARKERS_CLAIM[0 .. ^2].join(", ") & " or " & MARKERS_CLAIM[^1] & " (GUIDE.md, " &
+    "Prediction, critic and reflection)"
     ## State rule of finding of row whose state opens with no marker of `MARKERS_CLAIM`.
     ##   Log keeps no row of claim of other state, so claim would leave figures in silence (#1420).
     ##   Row of `No prediction` takes it too, as GUIDE.md gives its states to each row.
-  RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
-    "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
-    "its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection)"
+  RULE_OPEN = "Row of reflection marked " & MARKER_WAITING & " holds no cause under `" &
+    COLUMN_CAUSE & "` and no arrow under `Result`, as its claim waits on later event, and miss " &
+    "takes " & MARKER_MISS & " (GUIDE.md, Prediction, critic and reflection)"
+    ## State rule of finding of row marked `MARKER_WAITING` that holds cause or arrow of miss.
+    ##   Claim that waits has no result yet, so cause or arrow marks miss under wrong state.
+    ##     Log would keep that miss as claim that waits, outside each score (#1425).
+  RULE_ARROW = "Result of estimate marked " & MARKER_HIT & " lies from its 5th to its 95th " &
+    "percentile and takes no arrow, and one marked " & MARKER_MISS & " takes `↑` right after " &
+    "its value above its 95th, or `↓` below its 5th, and no other arrow (GUIDE.md, Prediction, " &
+    "critic and reflection)"
     ## State rule of finding of result of estimate that disagrees with side of its value.
     ##   Its state or its arrow differs from that side (`D2 b` of #1175).
-  RULE_OUTCOME_BULLETS = "Cell under `Result` of number of bullets marked ✅ or ⬜ opens with its " &
-    "value, bare in unit its text names, with no scale for cost or time, or with mark of that " &
-    "unit: `$` for cost, `s`, `min` or `h` after space for time " & CITATION_BULLETS
+  RULE_OUTCOME_BULLETS = "Cell under `Result` of number of bullets marked " & MARKER_HIT & " or " &
+    MARKER_MISS & " opens with its value, bare in unit its text names, with no scale for cost or " &
+    "time, or with mark of that unit: `$` for cost, `s`, `min` or `h` after space for time " &
+    CITATION_BULLETS
     ## State rule of finding of result of number of bullets.
     ##   Its percentiles stand bare in its text.
     ##     So bare value reads in unit text names (`outcomeBullets`).
@@ -1620,6 +1640,7 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
   ##   Item is read with bold taken out.
   ##     Card sets label of each option and letter of pick in bold (#844).
   ##     Bold changes no word that shape check reads.
+  ##   Marker that opens class reads apart from its words, so each check of class reads words.
   for line in lines:
     let
       raw = line.strip
@@ -1636,7 +1657,12 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
       continue
     if result.len == 0: continue
     let s = raw.replace(BOLD, "")
-    if s.startsWith(ITEM_CLASS): result[^1].class = s[ITEM_CLASS.len .. ^1].strip
+    if s.startsWith(ITEM_CLASS):
+      let text = s[ITEM_CLASS.len .. ^1].strip.replace(SELECTOR, "")
+      result[^1].class = text
+      for marker in [MARKER_INPUT, MARKER_FACT]:
+        if text.startsWith(marker):
+          (result[^1].marker, result[^1].class) = (marker, text[marker.len .. ^1].strip)
     elif s.startsWith(ITEM_WHERE): result[^1].where = s[ITEM_WHERE.len .. ^1].strip
     elif s.startsWith(ITEM_OPTIONS): result[^1].has_options = true
     elif s.startsWith(ITEM_RECOMMENDS):
@@ -1655,6 +1681,8 @@ func findingsDecision(d: Decision): seq[Finding] =
   ##     home it concerns too.
   ##   Class `fact` asks nothing, so it offers no option and picks none.
   ##   Every other class asks question with two to four options, and names pick among them.
+  ##   Class opens with marker of its kind: ⚠️ asks for ruling, and ℹ️ marks `fact` (#1425).
+  ##     So card shows at once whether it asks Architect for anything.
   let quoted = "`" & d.name & "`"
   if d.home == 0:
     result.add finding(
@@ -1701,6 +1729,15 @@ func findingsDecision(d: Decision): seq[Finding] =
       Check.Decision,
       "Class is `" & CLASS_BLOCKS & "`, `" & CLASS_BLOCKS_OTHERS & "<role>`, `" &
         CLASS_WORKAROUND & " <workaround>` or `" & CLASS_FACT & "`; got `" & d.class & "`.",
+    )
+  if d.class.len > 0 and d.marker != (if d.class == CLASS_FACT: MARKER_FACT else: MARKER_INPUT):
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "Class opens with marker of its kind: ⚠️ where decision asks for ruling, and ℹ️ for `" &
+        CLASS_FACT & "` (#1425); got `" & (if d.marker.len == 0: "none" else: d.marker) &
+        "` in " & quoted & ".",
     )
   if d.class == CLASS_FACT:
     if d.has_options or d.options.len > 0:
@@ -1860,9 +1897,10 @@ func linesWork(lines: seq[string], starts: array[Part, int]): seq[string] =
 func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ## Report rows out of shape: cells, state, number, order, evidence, who acts, fold and tag.
   ##   Rows number from 1 across tables, and sort by state inside each table.
-  ##   ⚠️ row opens second cell with role that acts, or `outside`.
+  ##   ⛔ row opens second cell with role that acts, `Architect` or `outside` (#1425).
   ##     So coordinator sees which delegate blocks which.
-  ##   ⏸️ row names decision it waits on, so its card carries it.
+  ##   ⚠️ row names decision it waits on, so its card carries it.
+  ##   ⏸️ row names none, as row that waits on ruling takes ⚠️.
   ##   Table whose header is out of shape is named alone, since its rows cannot be read.
   var is_readable = true
   for g in groups:
@@ -1897,7 +1935,8 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
           "",
           0,
           Check.RowsSignoff,
-          "Sign-off row opens first cell with state, one of ☑️ ✅ ⚠️ ⏸️ ⬜ ➖; got `" & word & "`.",
+          "Sign-off row opens first cell with state, one of " & MARKERS_SHOWN.join(" ") &
+            "; got `" & word & "`.",
         )
         continue
       if row.first == 0:
@@ -1927,7 +1966,7 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
           "",
           0,
           Check.RowsSignoff,
-          "Sign-off states sort ☑️ ✅ ⚠️ ⏸️ ⬜ ➖ inside each table; got `" &
+          "Sign-off states sort " & MARKERS_SHOWN.join(" ") & " inside each table; got `" &
             row.cells[0].splitWhitespace[0] & "` after later state.",
         )
       else: last = row.state
@@ -1948,21 +1987,30 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
             name & "`.",
         )
       let actor = evidence.actorRow
-      if marker == MARKER_WAIT and actor != OUTSIDE and not actor.isStringRole:
+      if marker == MARKER_HALT and actor notin [ACTOR_ARCHITECT, OUTSIDE] and
+          not actor.isStringRole:
         result.add finding(
           "",
           0,
           Check.RowsSignoff,
-          "Sign-off ⚠️ row opens second cell with role string or `" & OUTSIDE & "`, after any " &
-            "carried tag; got `" & actor & "` in row `" & name & "`.",
+          "Sign-off ⛔ row opens second cell with role string, `" & ACTOR_ARCHITECT & "` or `" &
+            OUTSIDE & "`, after any carried tag; got `" & actor & "` in row `" & name & "`.",
         )
       let named = evidence.namesDecision
-      if marker == MARKER_HOLD and (named.len == 0 or named.anyIt(it notin names)):
+      if marker == MARKER_INPUT and (named.len == 0 or named.anyIt(it notin names)):
         result.add finding(
           "",
           0,
           Check.RowsSignoff,
-          "Sign-off ⏸️ row names decision it waits on by its whole name, as `#1138D2`; got `" &
+          "Sign-off ⚠️ row names decision it waits on by its whole name, as `#1138D2`, and row " &
+            "that waits on act takes ⛔; got `" & evidence & "` in row `" & name & "`.",
+        )
+      if marker == MARKER_HOLD and named.len > 0:
+        result.add finding(
+          "",
+          0,
+          Check.RowsSignoff,
+          "Sign-off ⏸️ row names no decision, as row that waits on ruling takes ⚠️; got `" &
             evidence & "` in row `" & name & "`.",
         )
       if marker == MARKER_UNNEEDED:
@@ -3776,6 +3824,13 @@ func isPlaceholderCause*(cell: string): bool =
   cell.strip(chars = Whitespace + {'.'}).toLowerAscii in PLACEHOLDERS_CAUSE
 
 
+func isOpenMiss(row: RowReflection): bool =
+  ## Decide whether row marked `MARKER_WAITING` holds cause or arrow, as claim with result does.
+  ##   Claim not yet resolved has neither, so such row takes `RULE_OPEN` (#1425).
+  row.state.startsWith(MARKER_WAITING) and
+    (not row.cause.isPlaceholderCause or [ARROW_ABOVE, ARROW_BELOW].anyIt(it in row.result))
+
+
 func rowsTable(table: TableMarkdown): seq[RowReflection] =
   ## Read each row of table of claims of reflection, its cells collapsed.
   ##   Claim stands under `Predicted`, else `Judgement`, else `Estimate @ 90%`.
@@ -3859,6 +3914,8 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##     Row of `No prediction` takes it too, as GUIDE.md gives its states to each row.
   ##     Table with `Predicted` and no column `State` takes it on each row, as cell reads empty.
   ##     Row that quotes no claim takes finding of its quote alone, as with cause.
+  ##   Row marked `MARKER_WAITING` that holds cause or arrow is finding too (`isOpenMiss`, #1425).
+  ##     Such row reads as miss, which log would keep as claim that waits.
   let
     tables = text.tablesReflection
     misnamed = text.tablesMarkdown.filterIt(COLUMN_PREDICTED notin it.header and
@@ -3906,6 +3963,10 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
           result.add finding("", 0, Check.TableReflection, RULE_CAUSE & "; got `" & row.cause &
             "` under `" & COLUMN_CAUSE & "` for `" & NO_PREDICTION & "` in row `" & $(n + 1) &
             "`.")
+        elif row.isOpenMiss:
+          result.add finding("", 0, Check.TableReflection, RULE_OPEN & "; got `" & row.cause &
+            "` under `" & COLUMN_CAUSE & "` for `" & NO_PREDICTION & "` in row `" & $(n + 1) &
+            "`.")
         continue
       let quoting = forecasts.filterIt(row.isQuoting(it))
       if quoting.len == 0:
@@ -3919,6 +3980,10 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
       if not is_stated:
         result.add finding("", 0, Check.TableReflection, RULE_STATE & "; got `" & row.state &
           "` under `" & COLUMN_STATE & "` for claim `" & $forecast.position & "`.")
+      if row.isOpenMiss:
+        result.add finding("", 0, Check.TableReflection, RULE_OPEN & "; got `" & row.cause &
+          "` under `" & COLUMN_CAUSE & "` and `" & row.result & "` under `Result` for claim `" &
+          $forecast.position & "`.")
       if not MARKERS_SCORED.anyIt(row.state.startsWith(it)): continue
       let should_cause = row.state.startsWith(MARKER_MISS) or
         forecast.confidence.get(1.0) <= CONFIDENCE_CAUSE
