@@ -125,7 +125,7 @@ type  #  TODO: Document.
     tokens: float  ## Count tokens of call; 0 where no row gives them.
     cost: float  ## Hold dollars of call; 0 where no row gives them.
     time: Option[float]
-      ## Hold minutes that result of its number of time gives; none where none does.
+      ## Hold minutes that result of its last number of time gives; none where none does.
 
 const  #  TODO: Document.
   CONFIDENCE_EVEN = 0.5  ## Hold confidence of coin, against which baseline score counts.
@@ -829,20 +829,31 @@ func spread*(values: openArray[float]): Option[Spread] =
 func calls(claims: openArray[Claim]): seq[Call] =
   ## List each call that rows of claims give, once, in order of its first row.
   ##   Key is delegate and id of call, so rows of delegate and of resolver give one call.
-  ##   First row that gives tokens, cost or result of number of time gives that figure.
-  ##     Each row of one call gives same tokens and cost.
-  var at: Table[string, int]
+  ##   Row of last position that gives figure gives it to call (`D6 a` of #1413).
+  ##     Three numbers close estimates, so claim about performance in time stands above them.
+  ##     Later block that numbers its claims after earlier one gives all three figures.
+  ##       Each of its rows gives tokens and cost of its turn, which cover more of call.
+  ##     Tie keeps first row, so call of rows of no position keeps its first.
+  var
+    at: Table[string, int]
+    positions: seq[tuple[tokens, cost, time: int]]  # Position of row that gave each; 0 where none.
   for claim in claims:
     let key = claim.keyCall
     if key notin at:
       at[key] = result.len
       result.add Call(kind: claim.kind)
-    let i = at[key]
-    if result[i].tokens == 0 and claim.tokens > 0: result[i].tokens = float(claim.tokens)
-    if result[i].cost == 0 and claim.cost > 0: result[i].cost = claim.cost
-    if result[i].time.isNone and claim.number.isSome and claim.unitNumber == UnitNumber.Time and
-        claim.number.get.outcome.isSome:
-      result[i].time = claim.number.get.outcome
+      positions.add (0, 0, 0)
+    let
+      i = at[key]
+      position = claim.position.get(0)  # Row of no key stands first.
+    if claim.tokens > 0 and (result[i].tokens == 0 or position > positions[i].tokens):
+      (result[i].tokens, positions[i].tokens) = (float(claim.tokens), position)
+    if claim.cost > 0 and (result[i].cost == 0 or position > positions[i].cost):
+      (result[i].cost, positions[i].cost) = (claim.cost, position)
+    if claim.number.isNone or claim.unitNumber != UnitNumber.Time or
+        claim.number.get.outcome.isNone: continue
+    if result[i].time.isNone or position > positions[i].time:
+      (result[i].time, positions[i].time) = (claim.number.get.outcome, position)
 
 
 func digits(amount: float): string =

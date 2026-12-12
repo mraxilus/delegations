@@ -685,6 +685,60 @@ suite "spread of each kind":
     check newSeq[Claim]().linesSpread.len == 0
 
 
+  test "spread takes time of last estimate of time of each call, as numbers close them (#1413)":
+    # Domain: claim about performance in time above time of subagent, and rows of no key.
+    #   Row of time of subagent stands last of its call by position, whatever place in log.
+    #   So row of resolver of claim above it takes no place (`D6 a`).
+    #   Row of no key keeps first time of its call, and row with position stands after it.
+    func initTimeAt(call: string; position: int; outcome: float): Claim =
+      ## Build row of time of reviewer of call, at position in its block, whose result is outcome.
+      result = initTime("reviewer", call, outcome)
+      result.key = "d/" & call & "/" & $position & "/STATE_HIT"
+    var resolver = initTimeAt("a", 4, 0.75)
+    (resolver.key, resolver.marker) = (resolver.key & "/MARKER_RESOLVER", Marker.Resolver)
+    let found = @[
+      initTimeAt("a", 4, 0.75),  # time of suite, above numbers, first in log
+      initTimeAt("a", 7, 20),  # time of subagent, last of three numbers
+      resolver,  # later in log, but at position above time of subagent
+      initTime("reviewer", "b", 12),  # row of no key
+      initTime("reviewer", "b", 99),  # second row of no key keeps first
+      initTime("reviewer", "c", 30),  # row of no key
+      initTimeAt("c", 3, 31),  # row with position stands after it
+    ]
+    check found.linesSpread == @[
+      LEGEND_SPREAD,
+      "| kind     | calls | tokens | cost | timed | time           |",
+      "| -------- | ----- | ------ | ---- | ----- | -------------- |",
+      # 12 + 0.1 × 8; 20; 20 + 0.9 × 11. First rows would give 1.9, 12 and 28 min.
+      "| reviewer | 3     | -      | -    | 3     | 13, 20, 30 min |",
+    ]
+
+
+  test "spread takes each figure of call from its last block, as numbers close them (#1413)":
+    # Case as found: on 2026-12-07 one call of builder of `pga_visualiser` gave two blocks.
+    #   Second numbered its claims 7 to 12, and gave 19.7M tokens, $7.24 and 17.11 min.
+    #   First gave 11.6M tokens, $4.88 and 12.73 min.
+    #   Spread took tokens and cost of first row, and time of last position, so mixed two blocks.
+    func initBlockAt(call: string; position, tokens: int; cost, outcome: float): Claim =
+      ## Build row of time of builder of call, at position, with figures that its block gives.
+      result = initTime("builder", call, outcome)
+      (result.tokens, result.cost) = (tokens, cost)
+      result.key = "d/" & call & "/" & $position & "/STATE_HIT"
+    let found = @[
+      initBlockAt("a", 6, 1_000_000, 1, 10),  # first block of call
+      initBlockAt("a", 12, 2_000_000, 2, 20),  # second block, numbered after first
+      initBlockAt("b", 6, 3_000_000, 3, 30),
+      initBlockAt("c", 6, 4_000_000, 4, 40),
+    ]
+    check found.linesSpread == @[
+      LEGEND_SPREAD,
+      "| kind    | calls | tokens           | cost                | timed | time           |",
+      "| ------- | ----- | ---------------- | ------------------- | ----- | -------------- |",
+      # 2 + 0.1 × 1; 3 + 0.9 × 1. First block would give 1.2M and $1.20, and time 12 min.
+      "| builder | 3     | 2.1M, 3.0M, 3.9M | $2.10, $3.00, $3.90 | 3     | 21, 30, 39 min |",
+    ]
+
+
   test "cell of spread keeps two digits, rounds to whole number from 10, and to `M` from 1000k":
     # 9.96 rounds to 10.0 at one place, so cell writes `10`, never `10.0`. 999.5k rounds to
     #   1000k, so cell writes `1.0M`, as review of #1183 found.
