@@ -61,7 +61,7 @@ import ./[catalogue, declarations, head]
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
   BUILD = "build"  ## Name directory every product lands in.
   PATH_LOCK = "atlas.lock"  ## Lock naming commit library is pinned at, which `head` reads.
-  DIRECTORY_REPLICATIONS = "dependencies" / "replications.mraxilus.gitlab.com"
+  DIRECTORY_REPLICATIONS = "dependencies" / "replications"
     ## Name Atlas checkout of repository library sits in, at pin; never committed (Article XI.3).
   PATH_LIBRARY = "lengyel/projective_geometric_algebra_illuminated"
     ## Name library's directory inside that repository, as git names tree; `nim.cfg` names it too.
