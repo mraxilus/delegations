@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 78d7616ac6a8ab016d162e468e1c77c7cf878165 |
+| Pruned  | 00d535e86b31d7800f9c436a3433e4641c282d14 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -2069,14 +2069,6 @@ pin 2.4.2, the first patch release of 2.4. Each project keeps up with the patch 
 series, security fixes first, as the Architect asked on 2026-11-26. Nothing fails while a pin
 lags, and a project leaves the series only when the Architect asks.
 
-- The notes of 2.4.2 fix 23 bugs of 2.4.0. Among them are a segfault of destructors under
-  `-d:release`, and parsers that raise on bad input. No suite sets `-d:release`, but the build of
-  assayer that its README gives does, so that fix reaches it. No curator project reads XML.
-- The sources of 2.4.2 also harden two places that the notes do not list. The lexer stops an
-  unterminated `\u{` escape at the end of the buffer, and each compile and each proof of knoller
-  reaches it. On Windows, `osproc` refuses an unsafe argument to a batch file (CVE-2024-24576).
-  `npm`, the one batch file that a curator project starts, takes constant arguments, and the
-  quoted name of each dev dependency that a manifest names.
 - Verified by `check.yml` on the runner at `d4f7e2b1`, 2026-11-26: the suites of `curator/audit`,
   `curator/knoller`, `curator/assayer` and `curator/probe` pass on 2.4.2. `nim r koch check` on
   2.4.2 gives 0 findings, and knoller prints the same 4,434 lines over the tree on both releases.
@@ -2098,25 +2090,33 @@ lags, and a project leaves the series only when the Architect asks.
 - In the series of `X.Y.Z`, it asks each patch from `Z + 1` until two in a row are missing. From 1.6
   to 2.4, each series leaves out one patch number at most (HEAD of patches 0 to 24, 2026-11-26).
   Cost: a later gap of two would read as the end of the series, and exit 0.
-- It notes each of `X.(Y + 1).0`, `X.(Y + 2).0` and `(X + 1).0.0` that exists, for the Architect. It
-  exits 1 where the pin of `curator/audit` lags its series, or names no release. A failed search
-  exits 2, so the issue names a lag alone and never closes for work not done. An unread answer, a
-  pin the host lacks, or 50 patches with no two misses in a row fail it, though 1.6 ends at 1.6.20.
-- Verified by `suites/test_releases.nim` over a fake host, 2026-11-26: the suite fails on each of 34
-  faults put on purpose into the search and the notice. `askRelease`, which no suite reaches, holds
-  by reading. By hand, `koch releases` names 2.4.2 and exits 0 in 2.54 s. It exits 1 on a copy whose
-  driver pins 2.4.0, and 2 through a proxy that answers nothing. `nim r koch hook start` names each
-  contributor pin.
+- It asks `X.(Y + 1).0`, `X.(Y + 2).0` and `(X + 1).0.0`, and walks the patches of each that exists
+  as above. It exits 1 where the pin of `curator/audit` lags its series, or names no release. With
+  `--newer`, it exits 1 where a newer series exists instead, with a finding for its latest release,
+  so each later patch changes the finding. Cost: a series past `X.(Y + 2)` reads as nothing until
+  the pin moves. A failed search exits 2, so an issue names a finding alone and never closes for
+  work not done. An unread answer, a pin the host lacks, or 50 patches with no two misses in a row
+  fail it, though 1.6 ends at 1.6.20.
+- Verified by `suites/test_releases.nim` over a fake host. It fails on each of 34 faults put on
+  purpose into the search and the notice, 2026-11-26. It fails on each of 4 put into the walk of a
+  newer series and `--newer`, 2026-12-12. `askRelease`, which no suite reaches, holds by reading.
+- By hand, `koch releases` names 2.4.2 and exits 0 in 2.54 s. It exits 1 on a copy whose driver pins
+  2.4.0, and 2 through a proxy that answers nothing. With `--newer`, it exits 0 on the tree, and 1
+  on a copy whose driver pins 2.2.14, naming 2.4.2, 2026-12-12. `koch hook start` names each pin
+  that lags.
 
-**The `nim` workflow runs the verb each Monday, as the Architect asked, and keeps one issue open
-while it exits 1.** The issue is labelled `curator`, edited to the latest run, and commented where
-the output changed. Exit 0 closes it, and a branch run edits no issue. Each other exit turns the job
-red, and so does exit 1 with no count of findings, which a crash of koch gives.
+**The `nim` workflow runs both verdicts each Monday, and keeps an issue open for each while it exits
+1.** The Architect asked for the weekly run, and ruled the second issue (`#1311D5 a`). A newer
+series is a release too, and the rerun of each open Nim fault (CURATOR.md, duty 8) misses it in a
+log alone. A matrix runs each verdict as a job of its own, so a failure of one never edits the issue
+of the other. Each issue is labelled `curator`, edited to the latest run, commented where the output
+changed, and closed by exit 0. Each other exit turns the job red, and so does exit 1 with no count
+of findings, which a crash of koch gives.
 
 - Cost: a pin may lag a release for a week, and a project that moves its pin while the issue is open
-  adds a comment. Verified by hand against a stub `gh`, GNU bash 5.2.21, 2026-11-27. A lag opens the
-  issue, a repeat adds no comment, and a new lag adds one. Exit 0 closes it, and 2, a trace, or a
-  branch run posts none.
+  adds a comment. Koch builds twice each week. Verified by hand against a stub `gh`, GNU bash
+  5.2.21, 2026-12-12, for each verdict. A finding opens its issue, a repeat adds no comment, and a
+  new one adds one. Exit 0 closes that issue alone, and 2, a trace, or a branch run posts none.
 
 **Koch runs each project on the compiler of its pin, and knoller serves that compiler.** Koch
 imports the resolution of knoller: `PATH` where that already serves, then
@@ -2167,8 +2167,8 @@ then by a zero exit of `atlas changed`.
   root `nim.cfg` would leak every dependency into every project through parent-config lookup.
   The constitution also wants each dependency justified where it is imported (II.8).
 - Koch discards the exit of `atlas rep`, since `rep` can fail where each checkout matches the
-  lock. Atlas 0.14.7 exits 1 where it cannot read its list of packages, which it keeps in
-  `dependencies/.cache`. Verified by hand, 2026-11-16, with the checkout of knoller at the commit
+  lock. Atlas 0.14.7 exits 1 where `packages.json` is absent from `dependencies/.cache` and its
+  download fails. Verified by hand, 2026-11-16, with the checkout of knoller at the commit
   of the lock, no cache, and the network cut by `unshare -n`. On a copy of `curator/assayer`, and
   in a clone at `3dad30abe`, `rep` exited 1 and `atlas changed` exited 0. In that clone,
   `koch fetch-deps curator/assayer` gave no finding.
