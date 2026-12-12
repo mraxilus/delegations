@@ -75,11 +75,17 @@ through an internal of the compiler.
 
 - **Build.** Against pin, `import pga` peaks at ×1.49 of the memory at cga5d and ×1.48 at cga6d.
   It takes ×2.03 of the time at cga5d and ×2.04 at cga6d. Each figure is the median of the ratios
-  of five rounds, in the evaluation (Evidence). Four build claims bound it: the peak at most ×1.25
-  and ×1.3, and the time at most ×2.25 and ×2.6. So both claims of the peak fail at pin (Open
-  decisions). The expected cause is unmeasured.
+  of five rounds, in the evaluation (Evidence). Four build claims bound it: the peak at most ×1.6
+  at both algebras, and the time at most ×2.25 and ×2.6. The expected cause is unmeasured.
   - The compile-time evaluator holds a value as nodes, and an empty `seq` is expected to be one
     node. A cell of this form is several nodes, empty or not, and most cells are empty.
+  - Each bound of the peak sits about 5% over the ratio read, rounded up. Over pin the cell adds
+    102 and 297 MiB. Over its earlier base of P14, P04, P01, P08, P03 and P10, it added about 50
+    and 196 MiB.
+  - A build peaks at its largest use, and not at a sum of uses. In the evaluation of 2026-12-11, at
+    commit `4cd79dfa4`, the old stack with this proposal peaked at 312.1 and 937.7 MiB. Alone at
+    pin, this proposal peaks at 312.3 and 912.4 MiB. So the bases hid about half of the cost of the
+    cell at cga5d. This is expected from the two evaluations, and no run isolates it.
 - **Suites.** The suites of the library build `import pga`, so they pay the cost of the build
   too. Their time at pin is unmeasured.
 - **Run time.** None at rga4d and cga5d, where the evaluation finds no function whose counts move.
@@ -98,15 +104,9 @@ through an internal of the compiler.
 
 ## Open decisions
 
-- **Bounds of the peak.** The bounds, ×1.25 at cga5d and ×1.3 at cga6d, hold the ratio over the
-  earlier base of this proposal plus about 5%. That base held P14, P04, P01, P08, P03 and P10.
-  Against pin, the evaluation reads ×1.49 and ×1.48, so both claims fail. Over that base the cell
-  added about 50 and 196 MiB, and over pin it adds 102 and 297 MiB.
-  - A build peaks at its largest use, and not at a sum of uses. In the evaluation of 2026-12-11, at
-    commit `4cd79dfa4`, the old stack with this proposal peaked at 312.1 and 937.7 MiB. Alone at
-    pin, this proposal peaks at 312.3 and 912.4 MiB. So the bases hid about half of the cost of the
-    cell at cga5d. This is expected from the two evaluations, and no run isolates it.
-  - The same rule against pin gives ×1.6 at both algebras.
+None. The Architect ruled on
+[P12 at pin (#1410)](https://github.com/mraxilus/delegations/pull/1410) that each bound of the
+peak is ×1.6 (#1410D1 a), by the rule that set the earlier bounds.
 
 The Architect ruled on
 [the order of proposals (#1385)](https://github.com/mraxilus/delegations/issues/1385) that this
