@@ -20,8 +20,8 @@ the narrowing stops on each coefficient that it drops. In a rigid algebra, a coe
 drops from another part still drops, though `grade` reads no grade for the element. At pin, an
 infinite coefficient compares equal to zero, so the narrowing drops it with no notice.
 
-A narrowing that drops no basis, as a widening does, reads no bound. So its cost stays that of
-pin.
+A narrowing that drops no basis, as a widening does, reads no bound and checks no coefficient. A
+part that holds no dropped basis reads no bound either.
 
 The narrowing no longer reads the private `=~` of two scalars. That function stays, since the
 suites of the library reach it through `multivectors {.all.}`.
@@ -99,11 +99,13 @@ func convertByBasis[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B] {
     let rounding = m.rounding
     for forms in CAYLEYS_PARTS.fields:
       for part in forms.fields:
-        let bound = m.boundZero(part, rounding)
-        for b in part.bases(bases_dropped):
-          doAssert abs(m[b]) <= bound and bound < Inf,
-            &"Narrow only coefficient that counts as zero; got `{m[b]}` for `{b}`, " &
-              &"at bound `{bound}`."
+        const bases_part = part.bases(bases_dropped)
+        when bases_part.len > 0:  # Find no bound for part that drops nothing.
+          let bound = m.boundZero(part, rounding)
+          for b in bases_part:
+            doAssert abs(m[b]) <= bound and bound < Inf,
+              &"Narrow only coefficient that counts as zero; got `{m[b]}` for `{b}`, " &
+                &"at bound `{bound}`."
 
   # Copy each coefficient that both forms hold.
   when Bases(B).card > 0:  # Skip empty set: its `index` returns empty range, which Nim refuses.
