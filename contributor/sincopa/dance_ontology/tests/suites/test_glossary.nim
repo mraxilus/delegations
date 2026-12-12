@@ -71,22 +71,8 @@ let pair = {"lead": "Swan"}
     ##   characters, suffix of number, raw strings, block comment, label of case branch, key.
 
 
-func replaced(source, term: string): seq[string] =
-  ## Collect capitalised words entry `term` rejects, in lower case: names that
-  ##   thing once carried, and not common words it also rejects.
-  var is_inside = false
-  for line in source.splitLines:
-    let bare = line.strip
-    if bare.startsWith("**") and bare.endsWith("**:"):
-      is_inside = bare[2..<bare.len-3] == term
-    elif bare.startsWith("_Avoid_:") and is_inside:
-      for word in bare["_Avoid_:".len .. ^1].split(','):
-        let trimmed = word.strip
-        if trimmed.len > 0 and trimmed[0].isUpperAscii: result.add trimmed.toLowerAscii
-
-
-func avoided(source: string, terms: openArray[string]): Table[string, seq[string]] =
-  ## Collect words each named entry replaced, by term entry names.
+func rejections(source: string): Table[string, seq[string]] =
+  ## Read words each entry rejects, case kept, by term entry names.
   ##   Entry opens `**Term**:` and its rejected words sit on `_Avoid_:` line
   ##     inside same entry, comma separated.
   var term = ""
@@ -94,9 +80,22 @@ func avoided(source: string, terms: openArray[string]): Table[string, seq[string
     let bare = line.strip
     if bare.startsWith("**") and bare.endsWith("**:"):
       term = bare[2..<bare.len-3]
-    elif bare.startsWith("_Avoid_:") and term in terms:
+    elif bare.startsWith("_Avoid_:"):
       for word in bare["_Avoid_:".len .. ^1].split(','):
-        result.mgetOrPut(term, @[]).add word.strip.toLowerAscii
+        result.mgetOrPut(term, @[]).add word.strip
+
+
+func replaced(source, term: string): seq[string] =
+  ## Collect capitalised words entry `term` rejects, in lower case: names that
+  ##   thing once carried, and not common words it also rejects.
+  for word in source.rejections.getOrDefault(term):
+    if word.len > 0 and word[0].isUpperAscii: result.add word.toLowerAscii
+
+
+func avoided(source: string, terms: openArray[string]): Table[string, seq[string]] =
+  ## Collect words each named entry rejects, in lower case, by term entry names.
+  for term, words in source.rejections:
+    if term in terms: result[term] = words.mapIt(it.toLowerAscii)
 
 
 func literals(source: string): seq[tuple[said: string, is_key: bool]] {.compileTime.} =
