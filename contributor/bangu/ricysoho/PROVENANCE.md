@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | bc538bb239f9d8eddb6d306da9d11faa8823a304 |
+| Pruned  | 8a94ef227a1779ed8903292fd44ca99c51cb66db |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -1349,19 +1349,26 @@ ni'o **lo cmima poi denpa pa jvasni ne'i pa selcmi cu porsi ta'i lo nu ro le cmi
   .i lo nu mulno cu tcidu le porsi gi'e viska lo cmima poi jmina ca lo nu tcidu
   .i ku'i no se tcidu cu nitcu le cmima poi jmina ca lo nu tcidu
   .i ki'u bo ro cmima cu pagre ro jvasni poi ka'e binxo lo kutpoi ca lo nu kanpe
+  .i de'i `2026-11-19` lo na'e zmiku cipra cu facki di'u sepi'o lo samtci poi na tcidu le cmima ku'o
+      gi'e tcidu ro selci'a pe le selci'agri
 
 ni'o **pa namcu po'o cu sinxa ro cmima pe `seen` .e ro jvasni .e lo kraselcmi pe `Completions` .e ro
     se cuxna**
   .i le namcu cu selzba sepi'o lo nu pilji ki'u lo nu `shl` cu katna lo namcu ne'i `JavaScript`
   .i `Completions` .e `Chart.choices` cu fendi lo cmima ja'i le fanmo selcmi
-  .i ne'i ro selcmi le namcu cu pilno `WIDTH_KEY` gi'e na pilno le klani be le pagbu
+  .i ne'i `Completions` .e `Chart.choices` le namcu cu pilno `WIDTH_KEY` gi'e na pilno le klani
+      be le pagbu
   .i se ki'u bo ro namcu cu stali va'o lo zenba be le pagbu Verified by `suites/test_grammar.nim`.
   .i ro namcu pe `keyCompleted` cu mleca li 2 te'a 31 va'o lo nu lo te kancu be lo genvla pe ro
       pagbu cu mleca `WIDTH_KEY`
   .i `fillSets` cu cipra di'u
-  .i `Chart.open` cu pilno le namcu pe `keyCompleted` .e le fanmo gi'e na pilno le klani be le pagbu
-  .i se ki'u bo no namcu pe `Chart.open` cu zmadu li 2 te'a 31 ne'i `JavaScript`
-      Verified by `browser/suite_script.nim`.
+  .i ku'i le namcu pe `seen` cu pilno le klani be le pagbu
+  .i se ki'u bo ri ka'e zmadu li 2 te'a 31 va'o lo nu le pagbu cu vasru za'u 353497 genvla
+      to `#1398` toi
+  .i `Chart.open` cu pilno re namcu po'u le namcu pe `keyCompleted` .e le fanmo
+  .i se ki'u bo no namcu pe `Chart.open` cu zmadu li 2 te'a 31 ki'u `fillSets`
+      Verified by `suites/test_grammar.nim`.
+  .i pa pagbu be 4002 genvla cu se tcidu ne'i `JavaScript` Verified by `browser/suite_script.nim`.
 
 ni'o se to'e cuxna fa lo nu tcidu ro cmima be le kraselcmi ca ro nu mulno kei noi lo temci pe ke'a
     zensmi lo pilji be lo klani be le selcmi be'o bei le klani
@@ -3783,6 +3790,12 @@ ni'o **le ctuca cu cpana le dizlo be le papri ne'i lo cmalu skami to le mumoi pi
   .i se ki'u bo `Chromium` cu samcu'a gi'e kalri le ctuca ca `d31b43c` po'o to lo xance cipra toi
   .i le cipra na ka'e pencu le papri ki'u lo nu `koch drive` na pilno `DevTools` to `#859` toi
 
+ni'o **ro linji be le se ciska cu vasru su'e 100 lerfu va'o lo nu le skami cu ganra banzu
+    to `#1395` toi** Verified by `browser/suite_editor.nim`.
+  .i lo linji cu fanmo pu le 100moi lerfu va'o lo nu le skami cu cmalu
+  .i no da cu muvdu fi lo zunle .a lo pritu Verified by `browser/suite_editor.nim`.
+  .i `ch` cu merli le lerfu pe le se ciska ki'u lo nu `.text` cu ponse le ni barda be le lerfu
+
 ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
   .i lo cmene pe lo linji cu se pixra ca le bavla'i nu pixra Verified by `browser/suite_editor.nim`.
   .i se ki'u bo `ResizeObserver` cu jarco no srera
@@ -3825,7 +3838,11 @@ ni'o **le papri cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe `#1172
   .i pa linji poi pagbu re linji be le se ciska cu ponse pa cmene po'o bu'u le linji poi le pagbu
       be ke'a cu traji lo ka clani Verified by `browser/suite_editor.nim`.
   .i se ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
-  .i ro drata pagbu be le linji cu ponse `MARK_MORE` Verified by `browser/suite_editor.nim`.
+  .i ro drata pagbu be le linji cu ponse no cmene Verified by `browser/suite_editor.nim`.
+  .i ro pagbu be le linji cu jarco ci cmalu cukla bu'u ro fanmo poi lo fanmo be lo linji be le
+      se ciska cu katna ke'a to `#1395` toi Verified by `browser/suite_editor.nim`.
+  .i lo ni gapru be ro cukla cu du lo ni gapru be le linji Verified by `browser/suite_editor.nim`.
+  .i lo se skari be ro cukla cu du lo se skari be le linji Verified by `browser/suite_editor.nim`.
   .i pa cmene cu se katna bu'u le fanmo be le se ciska po'o gi'e fanmo fi `MARK_MORE` to `#1186`
       toi Verified by `browser/suite_editor.nim`.
   .i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
@@ -4376,16 +4393,6 @@ ni'o le jicmu cu du `40718874` no'u le romoi cenba pe `#828`
   .i le samtci cu gunka ze'a `10.2 s` .e `10.4 s` sepi'o le stofanva
   .i se ki'u bo pa jufra cu se tcidu ze'a lo jibni be `0.6 ms`
   .i le samtci cu tcidu 16469 le jufra
-- ny.mai **lo mupli pe `Tatoeba`**
-  .i de'i `2026-11-06` ca `6a44ab94` pa samtci cu vasru le cipra pe le mupli po'o gi'e selzba ta'i
-      le samtci poi pilno ro cipra
-  .i le cipra cu gunka ze'a `2.7 s` .e `3.0 s`
-- ny.mai **lo claselci'a**
-  .i de'i `2026-11-06` ca `8f14bfdd` pa samtci cu vasru le cipra pe le prosa pe `Wikipedia` po'o
-  .i le cipra cu gunka ze'a `3.4 s` .e `3.6 s`
-  .i ca lo nu le re papri cu zvati kei le cipra pe lo xe fanva cu gunka ze'a `27.7 s` .e `27.8 s`
-  .i ca lo nu no papri cu zvati le vi skami .a le cipskami kei le samtci poi pilno ro cipra cu gunka
-      ze'a `27.0 s` .e `27.5 s`
 - ny.mai **lo girzu poi ponse lo liste zi'e pe `Earley`**
   .i de'i `2026-11-06` le stofanva cu zbasu le samtci poi pilno ro cipra ku'o sepi'o
       `nim c -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES tests/test_suites.nim`
@@ -4412,13 +4419,6 @@ ni'o le jicmu cu du `40718874` no'u le romoi cenba pe `#828`
       gi'e se tcidu ze'a `2,144 ms` ca `a6e61b33`
   .i lo nu cuxna le tricu cu pilno so'a le temci
   .i lo nu le girzu cu tisna cu pilno lo temci poi jbini `50 ms` ce `71 ms`
-- ny.mai **ro cipra .e le romoi sinxa**
-  .i de'i `2026-11-06` le samtci poi pilno ro cipra cu gunka ze'a `23.5 s` .e `22.5 s` ca `e5b6e632`
-      gi'e gunka ze'a `23.7 s` .e `23.5 s` ca `a6e61b33`
-  .i le cipra pe le selci'agri cu gunka ze'a `5.6 s` .e `5.3 s` ca `e5b6e632` gi'e gunka ze'a
-      `6.5 s` .e `6.1 s` ca `a6e61b33`
-  .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-  .i le selku'e be le namcu pe le samtci poi pilno ro cipra cu jorne
 - ny.mai **le selzba pe `JavaScript`**
   .i de'i `2026-11-08` ca `5fa0c368` sepi'o le stofanva ro samtci cu tcidu le 234 jufra pe le
       mupli pe `Tatoeba` ze roi ne'i pa nu gunka
