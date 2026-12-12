@@ -1235,7 +1235,7 @@ changed side, so no side always leads. No measurement shows a cost of position, 
 costs nothing. The page shows the median of each side beside the ratio, and those two medians
 need not divide to the ratio.
 
-The cost is time. The four build claims of P12 at pin take about 6.5 min, on a Xeon of family 6
+The cost is time. The four build claims of P12 at pin take about 8.4 min, on a Xeon of family 6
 model 207. That is expected, and not measured. It sums two sides of five rounds of each claim, at
 the median seconds that the evaluation of P12 records. `BUILDS_EVALUATION`
 holds the count, odd so that each median is one round, and the suite runs three rounds. The
