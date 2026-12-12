@@ -1235,8 +1235,8 @@ costs nothing. The page shows the median of each side beside the ratio, and thos
 need not divide to the ratio.
 
 The cost is time. The four build claims of P12 at pin take about 7.5 min, on a Xeon of family 6
-model 207. That is expected, and not measured: two sides of five rounds at the median seconds
-that the evaluation of 2026-12-12 reports, 3.54, 6.58, 11.63 and 23.56 s. `BUILDS_EVALUATION`
+model 207. That is expected, and not measured. It sums two sides of five rounds, at the median
+seconds of the evaluation of 2026-12-12: 3.54, 6.58, 11.63 and 23.56 s. `BUILDS_EVALUATION`
 holds the count, odd so that each median is one round, and the suite runs three rounds. The
 evaluation records the count under `taken`.
 
