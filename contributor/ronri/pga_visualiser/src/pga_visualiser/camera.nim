@@ -1771,8 +1771,8 @@ func abandon*(tween: var CameraTween) =
   ##     `advance` carries pivot rest of its path underneath.
   ##     So what they turn about is still what was picked.
   ##     Stopping outright left pivot partway, and nothing aimed again.
-  ##     Reader who added object and turned at once turned about empty point short of group's
-  ##         middle.
+  ##       Reader who added object and turned at once turned about empty point short of group's
+  ##           middle.
   ##   Path placing pivot itself halts instead; see `halt`.
   ##   Deliberately not `release`.
   ##     Aim is standing offer re-made every frame.

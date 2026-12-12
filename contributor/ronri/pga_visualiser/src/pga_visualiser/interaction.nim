@@ -1576,7 +1576,7 @@ proc gripFingers*(
   ##   Free flight holds place at depth of other finger's object.
   ##     Where neither finger stands on one, depth is that of object shown nearest fingers' middle.
   ##       Only objects near pivot's depth count.
-  ##     Where none stands there, depth is pivot's own; see `placeShownNearest`.
+  ##       Where none stands there, depth is pivot's own; see `placeShownNearest`.
   ##     Not sky itself, which no slide moves, so pinch on sky after zoom out moves nothing.
   ##     Pivot follows what fingers hold; see `slideGripped`.
   ##   Every place stands on its finger's ray, so first step starts at no miss.
