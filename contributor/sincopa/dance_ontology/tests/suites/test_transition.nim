@@ -61,7 +61,7 @@ suite "Internal: Collect and drop":
 
   test "one hand cannot travel from one hand of the follow to the other":
     # That move is trace, and there is nothing between follow's hands to
-    # trace along. It becomes move when arms and body are places to hold.
+    #     trace along. It becomes move when arms and body are places to hold.
     for side in Side:
       var
         source = Frame()

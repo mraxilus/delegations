@@ -39,7 +39,7 @@ proc stub(directory: string) =
 
 func styles(markup: string): string =
   ## Join every `<style>` block of markup, comments cut, so no brace of script or comment
-  ##   reads as rule.
+  ##     reads as rule.
   var at = 0
   while true:
     let opens = markup.find("<style", at)

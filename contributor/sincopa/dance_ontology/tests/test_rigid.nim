@@ -49,7 +49,7 @@ type  #  Define what engine weighs, and what laws read of each walk and still st
 
   MassData {.bycopy, header: "box3d/box3d.h", importc: "b3MassData".} = object
     ## Define engine's weighing of one body: mass, its centre in body's own terms, inertia about
-    ##   centre.
+    ##     centre.
     mass: cfloat
     center: engine.Vector
     inertia: Columns
@@ -68,7 +68,7 @@ type  #  Define what engine weighs, and what laws read of each walk and still st
 
   Go = tuple[is_sweep: bool, index: int, is_positive: bool, apart: Metres]
     ## Define one walk to walk live: way of sweep of `SWEEPS`, or walk of `WALKS` from one
-    ##   distance, from `apart`.
+    ##     distance, from `apart`.
     ##   Plain numbers, so threads share nothing but this list.
 
   Seen = tuple[name: string, band: Band, links: seq[Link], went: Went]
@@ -119,9 +119,9 @@ const  #  Set where couple stand, floors, bounds and counts laws read.
     ## Count strides swan's window law winds to, each count in turn: `MOST`.
   TURN_MOVED = 0.05
     ## Set metres some end of turned dancer's arms must move in quarter turn: frozen drawing moves
-    ##   none.
+    ##     none.
   TWINS_SWEPT = 1  ## Count pairs of `SWEEPS` that are each other's mirror twin: shake, and left
-                   ##   to right as far.
+                   ##     to right as far.
   WEDGE_READ = 0.05
     ## Bound degrees wedge's width may read off `WEDGE_SEAM`: half of tenth that figure is given to.
   WEDGE_SEAM = 9.5
@@ -1239,11 +1239,11 @@ proc walkEveryWay() =
 proc live(key: string, is_positive: bool): Went =
   ## Walk sweep of `SWEEPS` live one way, from distance its kept answer chose.
   ##   Walk is simulation's own, on this build: only where couple stand comes from
-  ##   answers.  `walked` builds its own world, so it walks exactly what search
-  ##   walked from that distance.  Raw question is walked on engine as it is
-  ##   (`walkedRaw`), as its search was.
+  ##       answers.  `walked` builds its own world, so it walks exactly what search
+  ##       walked from that distance.  Raw question is walked on engine as it is
+  ##       (`walkedRaw`), as its search was.
   ##   Way whose search found no distance to stand at is not walked, and reads
-  ##   as hold that did not stand.
+  ##       as hold that did not stand.
   walkEveryWay()
   for i, question in SWEEPS:
     if question.key == key:
@@ -1370,7 +1370,7 @@ suite "Internal: Arms move as arms do":
 
   test "no joint of any arm, nor its join, leaps between two moments":
     #  Read shoulder, elbow, wrist and join of each held arm, and not breadth of hand
-    #    (`leapIn`, issue 605).
+    #      (`leapIn`, issue 605).
     for (name, band, links, went) in corpus():
       echo &"    {name}: furthest any point moves between moments {went.leap * 1000:.0f} mm, " &
           &"at {float(went.leap_at):.2f}"
@@ -1743,8 +1743,8 @@ suite "Internal: Every still stands at ease":
 
   test "still that fixes no way about is wound whichever way sits easier":
     #  Take easier way: card whose picture is same turned either way claims position, not path:
-    #    couple take whichever way there sits easier, and answer is never worse
-    #    than way asked alone.
+    #      couple take whichever way there sits easier, and answer is never worse
+    #      than way asked alone.
     #    Both searches' answers are kept; each pose is stood live there.
     let
       (is_asked_holding, asked_at, _) = standLive(asked("right to left at half"))
@@ -1782,14 +1782,14 @@ suite "Internal: Every still stands at ease":
 
 suite "Internal: Answers":
   #  Serve laws above, which read where couple stand from `simulation/answers.json`, and search for
-  #    nothing.
+  #      nothing.
   #    These hold that file to tree: every question laws ask is answered there, by simulation as it
-  #      is now.
+  #        is now.
   test "answers carry stamp of simulation that gave them":
     #  Stamp is digest of every `simulation/*.nim` and engine's pinned commit
-    #    (`answers.stamp`).
+    #      (`answers.stamp`).
     #    Simulation changed and not answered again reads other stamp here, and fails until
-    #      `nim r tools/build.nim answers` is run.
+    #        `nim r tools/build.nim answers` is run.
     check engineCommit(readFile(engine.HERE / "tools" / "build.nim")).len == 40
     check answered().stamp == stamp()
 

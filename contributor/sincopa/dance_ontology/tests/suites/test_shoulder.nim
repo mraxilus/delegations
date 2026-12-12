@@ -80,7 +80,7 @@ const  #  Set printed places, bounds, samples, floors and tables of two studies 
     (62.58, 77.86), (59.43, 78.87), (57.12, 77.90), (60.98, 84.31), (64.87, 77.93),
   ]
     ## List each subject's joint axis in degrees (φ_n, θ_n), from fixed body axes
-    ##   (Table 3.1, p. 19).
+    ##     (Table 3.1, p. 19).
     ##   Subject 3's θ_n prints broken; printed mean 79.08 and deviation 3.42 need 81.61.
   DEVIATION_THETA = 3.42  ## Hold sample deviation of θ_n printed, in degrees (Table 3.1, p. 19).
   SUBJECT_BASED: array[Man, array[1..10, float]] = [
@@ -294,7 +294,7 @@ suite "Engin and Chen 1987, chapter 3":
 
   test "Equation 3.5.1":
     #  Hold that joint axes are right-handed and orthonormal, z is pole, and polar reading
-    #    round trips.
+    #      round trips.
     let (x, y, z) = (AXES_MEAN[0], AXES_MEAN[1], AXES_MEAN[2])
     for a in AXES_MEAN: check norm(a) =~ 1.0  # 3.5.1
     check dot(x, y) =~ 0.0 and dot(y, z) =~ 0.0 and dot(z, x) =~ 0.0  # 3.5.1
@@ -459,7 +459,7 @@ suite "Internal: Shoulder's edge as law reads it":
 
   test "the arm straight up lies 5.2 degrees outside, by the men's edge":
     #  Check figure known before law: straight up is 5.2 degrees past edge
-    #    (D3 of step 2's cost report).
+    #      (D3 of step 2's cost report).
     let up = outside((0.0, 0.0, 1.0))
     check abs(radToDeg(float(up.angle)) - UP_OUTSIDE) < UP_PLACE
     check up.source == Source.Men

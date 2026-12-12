@@ -299,7 +299,7 @@ suite "Internal: The clock of each move (rule 26)":
 
 suite "Internal: The sixteen facings, drawn":
   # Glossary agrees sixteen facings, and model holds them (`rotation.Facing`).  Reference
-  # names facings through `parts.turnedFacing`, so law holds it over all sixteen.
+  #     names facings through `parts.turnedFacing`, so law holds it over all sixteen.
   test "each drawn facing reads back as the facing it is named for":
     for named, orientation in ORIENTATIONS:
       check turnedFacing(orientation.lead_turn, orientation.follow_turn) == some(named)
@@ -308,7 +308,7 @@ suite "Internal: The sixteen facings, drawn":
   test "facing turned off quarter by one place of its key names no facing":
     #  Read bearing as quarter only where its key falls on quarter, at tolerance (Article IV.5).
     #    `parts.onQuarter` took any bearing within millionth of quarter as on it: bound of its own,
-    #      90 millionths of degree.
+    #        90 millionths of degree.
     #    Key is coarser of tolerance and last place `pose.relative` keeps, so offset is twice that.
     const place_relative = 1e-6  #  Set last place of degree `pose.relative` keeps.
     let offset = Degrees(2.0 * max(place_relative, TOLERANCE_ABS))
@@ -323,13 +323,13 @@ suite "Internal: The sixteen facings, drawn":
 
 suite "Internal: The rests and the chains, named by model":
   #  Hold Reference to naming each chain's rest through `parts.facingRest`; law reads written page
-  #    back (Article IX.5).
+  #      back (Article IX.5).
   test "the Reference heads each section of a chain with the name of that chain":
     #  Hold that cross-name chain stands in C and moves in F; same-name chain stands in D
-    #    and moves in G.
+    #      and moves in G.
     #    Headings of C, D and G also name facing their chain rests at.
     #    Red with G headed `Hand-to-hand chain`, name of cross-name hold, as audit of #698
-    #      found it.
+    #        found it.
     let page = writtenPage("reference.html")
     check page.contains(
       "<h2>C &middot; The cross-name chain, " & facingRest(HAND_TO_HAND).name & " at rest</h2>",
@@ -345,7 +345,7 @@ suite "Internal: The rests and the chains, named by model":
 
   test "the Reference names every card by its section's letter and two digits":
     #  Name card A01 to G08, so no card reads as decision `D1` of sign-off (Architect,
-    #    2026-10-04).  Red with cards named A1 to G8, read 2026-10-04: 57 of 107 had one digit.
+    #      2026-10-04).  Red with cards named A1 to G8, read 2026-10-04: 57 of 107 had one digit.
     let page = writtenPage("reference.html")
     var
       names: seq[string]

@@ -66,7 +66,7 @@ func posedOn(
   rig: Rig; circle: Circle; join_point: Vector; cosine_swivel, sine_swivel: float
 ): Chain =
   ## Lay arm with its elbow on circle at swivel whose cosine and
-  ##   sine these are.
+  ##     sine these are.
   result.stretch = circle.stretch
   if circle.axis.isNone:
     result.pose = ArmPose(

@@ -92,7 +92,7 @@ suite "Internal: The report shows every word it says":
 
   test "report still prints its translation table":
     # Law below says nothing where table is missing, so terms are demanded
-    # first.
+    #     first.
     check terms.len > 0
     check "wrap" in terms
     check "lock" in terms

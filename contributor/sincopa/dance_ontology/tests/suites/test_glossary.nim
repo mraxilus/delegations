@@ -26,14 +26,14 @@ const  #  Locate documents, and name terms, places and samples glossary laws rea
   RUNG_AT = {50: "cross", 100: "diamond", 150: "swan"}.toTable
     ## Name glossary's word for each rung of chain, by turns in hundredths.
     ##   Hundredths because report prints turns to two places, and key must
-    ##     compare exactly.
+    ##       compare exactly.
   SHAPE_AT = {0: "Neutral", 5: "Cross", 10: "Diamond", 15: "Swan"}.toTable
     ## Name glossary's word for each step of chain, by wind in tenths of turn.
     ##   Tenths because wind is float and key must compare exactly.
   CHAIN_TERMS = ["Neutral", "Cross", "Diamond", "Swan"]
     ## List entries naming step of chain, which are only ones position may speak.
     ##   Rest of glossary is held to elsewhere; word another entry rejects is
-    ##     no business of position's name.
+    ##       no business of position's name.
   FACING_TERM = "Facing"
     ## Hold entry naming facing.
     ##   Its capitalised rejected words are names facing once carried, which no reader may meet.
@@ -76,7 +76,7 @@ let pair = {"lead": "Swan"}
 func rejections(source: string): Table[string, seq[string]] =
   ## Read words each entry rejects, case kept, by term entry names.
   ##   Entry opens `**Term**:` and its rejected words sit on `_Avoid_:` line
-  ##     inside same entry, comma separated.
+  ##       inside same entry, comma separated.
   var term = ""
   for line in source.splitLines:
     let bare = line.strip
@@ -102,9 +102,9 @@ func avoided(source: string, terms: openArray[string]): Table[string, seq[string
 
 func literals(source: string): seq[tuple[said: string, is_key: bool]] {.compileTime.} =
   ## Read every string literal of Nim source as Nim's own parser reads it, and whether it keys
-  ##   table.
+  ##     table.
   ##   Key is data, not text page shows: recorded answers hold `"stamp":` as key, and are read
-  ##     back by that name.  Cost: gendered word written as key passes this check.
+  ##       back by that name.  Cost: gendered word written as key passes this check.
   var pending = @[(parseStmt(source), false)]
   while pending.len > 0:
     let (node, is_key) = pending.pop
@@ -180,7 +180,7 @@ suite "Internal: Chain speaks glossary":
 
   test "glossary still names every step of chain":
     # Laws below are vacuous where entries they read are missing, so entries
-    # are demanded first.
+    #     are demanded first.
     for term in CHAIN_TERMS:
       check term in rejected
       check rejected[term].len > 0
@@ -231,7 +231,7 @@ suite "Internal: Pages speak of the lead and the follow":
   test "reader takes each literal of source as Nim reads it, and no code between them":
     # Character literal of quote put reader out of phase in eight files, read 2026-12-06:
     #   `draw/figure.nim` gave 89 literals where Nim reads 59, so code read as text and text
-    #   went unread.
+    #       went unread.
     const taken = literals(SAMPLE)
     check taken.mapIt(it.said) == @["step\\", "<g class=\"turn\">", "Cross", "lead", "Swan"]
     check taken.filterIt(it.is_key).mapIt(it.said) == @["lead"]
@@ -248,7 +248,7 @@ suite "Internal: Pages speak of the lead and the follow":
 
   test "no string a page shows names a facing by name glossary replaced":
     #  Keep out old names: glossary replaced Pillion and Sidecar (issue #289), and they stood on
-    #    six pages.  `simulation/rigid.nim` quotes Architect's own word in comment,
+    #      six pages.  `simulation/rigid.nim` quotes Architect's own word in comment,
     #      which no page shows.
     let names = source.replaced(FACING_TERM)
     check names.len > 0
@@ -320,7 +320,7 @@ suite "Internal: The report speaks glossary":
 
   test "report still tabulates every rung of chain":
     # Laws below say nothing where table is missing or unparsed, so rows are
-    # demanded first.
+    #     demanded first.
     check rungs.len > 0
     for (wound, _, _) in rungs:
       check wound in RUNG_AT
@@ -355,7 +355,7 @@ suite "Internal: The report speaks glossary":
 
   test "no facing of report is named by name glossary replaced":
     #  Report named rest of same-name pair `pillion lead`, while every page
-    #    named it otherwise.  Entry **Facing** rejects each name it replaced.
+    #      named it otherwise.  Entry **Facing** rejects each name it replaced.
     let names = source.replaced(FACING_TERM)
     check names.len > 0
     for word in names:

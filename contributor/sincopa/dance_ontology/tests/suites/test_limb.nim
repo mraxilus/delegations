@@ -31,7 +31,7 @@ const  #  Set distance, arms, samples, floors and noise of reader that laws of l
   SAMPLES_FOLDED = 200  ## Count wrists folded law lays nearer shoulder than arm unfolds, seeded.
   FLOOR_CLIPPED = 200
     ## Set floor of those that meet torso band, so its wide error is read: 226 at seed 11,
-    ##   2026-10-02.
+    ##     2026-10-02.
   GIRTH_READ = Metres(1e-3)
     ## Bound metres round worked from radii may part from tape's: millimetre tape reads girth to.
   TRUTH_SAMPLED = 0.003
@@ -386,9 +386,9 @@ suite "Internal: Nothing passes through anybody":
 
 suite "Internal: Tolerance of the simulation":
   test "a segment within tolerance of one metre long is a point, and its near end is its start":
-    # Zero test of length takes one metre as its scale (`vector.SCALE_BODY`).  Each length stands
-    #   half or twice tolerance off bound, since rounding decides length on it.  Point at one metre
-    #   along segment's line is nearest its far end, unless segment is point.
+    # Zero test of length takes one metre as its scale (`vector.SCALE_BODY`).
+    #   Each length stands half or twice tolerance off bound, since rounding decides length on it.
+    #   Point at one metre along segment's line is nearest its far end, unless segment is point.
     let
       edge = TOLERANCE_ABS * SCALE_BODY
       (inside, outside) = (0.5 * edge, 2 * edge)

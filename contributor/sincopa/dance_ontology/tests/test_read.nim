@@ -79,8 +79,8 @@ var  #  Hold mutable globals: thread takes one argument, so workers write into s
 proc settling(id: int) {.thread.} =
   ## Take couples until none is left, and give back arm poses alone.
   ##   Holds are constants, so each worker reads its own copy, and each couple
-  ##     builds its own world.  Poses are plain numbers, each written to place
-  ##     allotted before any thread starts.
+  ##       builds its own world.  Poses are plain numbers, each written to place
+  ##       allotted before any thread starts.
   {.cast(gcsafe).}:
     while true:
       let i = SETTLE_NEXT.fetchAdd(1)
@@ -332,7 +332,7 @@ suite "Internal: How far one connection winds and runs":
   #  Hold each measure to what it claims, over seeded polylines of seven points, as connection is.
   #    Swan is one connection making hoop and other passing straight through it (issue 375).
   #    Reader tells which is which by how far each winds on itself (`vector.writhe`) and runs
-  #      in plan (`vector.runInPlan`).
+  #        in plan (`vector.runInPlan`).
   test "polyline in one plane that crosses itself nowhere winds nowhere":
     #  Take arc of circle short of whole turn, in plane tilted at random: it crosses itself nowhere.
     var seeded = initRand(SEED_MEASURES)

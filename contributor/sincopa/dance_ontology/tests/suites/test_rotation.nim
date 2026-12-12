@@ -48,7 +48,7 @@ suite "Internal: Twist":
   test "each size of turn takes a name of its own, with a half only where it has one":
     # Landing of turn from stored twist of three halves reaches six halves, and page names it.
     #   Red with sizes past three named as three, read 2026-12-06: four, five and six halves
-    #     each read `one and a half turns`.
+    #       each read `one and a half turns`.
     var names: seq[string] = @[]
     for size in NO_TURN..HALVES_NAMED:
       for way in [1, -1]:
@@ -60,7 +60,7 @@ suite "Internal: Twist":
 
   test "a turn is named by its count of whole turns, then its half":
     # Workbook's names to `TURN_MOST`, same form past it, digits past nine whole turns, and both
-    #   ends of `int`.
+    #     ends of `int`.
     check nameSize(1'ht) == "half a turn" and nameSize(2'ht) == "one turn"
     check nameSize(3'ht) == "one and a half turns" and nameSize(4'ht) == "two turns"
     check nameSize(18'ht) == "nine turns" and nameSize(20'ht) == "10 turns"
@@ -73,7 +73,7 @@ suite "Internal: Twist":
 
   test "a count of quarters, or a plain integer, is refused where a count of halves is meant":
     # Article IV.2: one grain does not pass for other, and literal says its grain.  Calls that
-    #   compile stand beside each refusal, so refusal is of grain, and not of call.
+    #     compile stand beside each refusal, so refusal is of grain, and not of call.
     check not compiles(isFacing(1'qt)) and not compiles(isFacing(1))
     check not compiles(seenAfter([NO_TURN, HALF_TURN]))
     check compiles(isFacing(1'ht)) and compiles(seenAfter([0'qt, 2'qt]))
@@ -119,7 +119,7 @@ suite "the rotations sheet":
   #  Mirror `rotations` sheet of Architect's workbook, which measured what arm carries (IX.1).
   test "the measured table is reproduced, cell by cell":
     # `Left to left`, one hand, danced.  Low wrap holds half turn; low
-    # lock, high wrap and high lock each hold full one.
+    #     lock, high wrap and high lock each hold full one.
     check capacityArm(some(Modifier.Wrap), Level.Low) == 1'ht  # rotations: low wrap, half turn
     check capacityArm(some(Modifier.Lock), Level.Low) == 2'ht  # rotations: low lock, full turn
     check capacityArm(some(Modifier.Wrap), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
@@ -165,7 +165,7 @@ suite "Internal: What the arm can carry":
     for way in [HALF_TURN, -HALF_TURN]:
       check low.turn(rotates(Dancer.Follow, 3 * way)).isNone
       # Past hold's block, which is one that binds there: arm is
-      # lock by then, and lock is roomier of two.
+      #     lock by then, and lock is roomier of two.
       check 3'ht > low.capacity
       check capacityArm(modifier(3 * way), Level.Low) == CAPACITY_ARM
 
@@ -190,7 +190,7 @@ suite "Internal: What the arm can carry":
 
   test "only an arm that is holding can be the one that runs out":
     # Free arm carries nothing, so height it happens to be at cannot stop
-    # turn.  Raising hand that is not holding changes nothing.
+    #     turn.  Raising hand that is not holding changes nothing.
     for target in FRAMES:
       for side in Side:
         if target.hold[side].isSome:
@@ -233,7 +233,7 @@ func heldAbove*(target: Frame): StateFrame =
 func written(state: StateFrame): StateFrame =
   ## Get frame state as model writes it: its frame at its heights, turned by its twist.
   ##   One arrangement has one frame state, so mirror twin is compared as model writes it:
-  ##     neutral of same-name pair above is one frame state, reached from either cross.
+  ##       neutral of same-name pair above is one frame state, reached from either cross.
   var rested = state
   rested.twist = NO_TURN
   rested.turn(rotates(Dancer.Follow, state.twist)).get
@@ -242,7 +242,7 @@ func written(state: StateFrame): StateFrame =
 func reflect(state: StateFrame): StateFrame =
   ## Mirror frame state through plane between bodies, as `frame.reflect` mirrors frame.
   ##   Each connection goes to other arm at its height, and twist turns other way: glossary's
-  ##     mirror twin.  No frame state of `statesFrame` rests hand on body, so contact is kept.
+  ##       mirror twin.  No frame state of `statesFrame` rests hand on body, so contact is kept.
   result = state
   result.frame = state.frame.reflect
   for side in Side:
@@ -313,7 +313,7 @@ suite "Internal: Above":
   test "a single hand held above turns without end, either way":
     # Rule 16, read through rule 17: held above, it can turn for ever.
     #   Red with one full turn on one connection, measured 2026-11-03 (issue #698, D-5):
-    #     one-and-a-half turns refused on every single hand.
+    #       one-and-a-half turns refused on every single hand.
     for target in FRAMES:
       if target.countHolds != 1:
         continue
@@ -428,7 +428,7 @@ suite "Internal: What there is":
 
   test "a key is refused where a letter spells no level":
     # Red with every letter but `H` read back as low (issue #698), so `l-.:XL:0` read as
-    # `Left to left` at rest.  Letters that keys write are read off keys themselves.
+    #     `Left to left` at rest.  Letters that keys write are read off keys themselves.
     check fromKeyStateFrame("l-.:XL:0").isNone
     var written: set[char] = {}
     for stood in statesFrame():
@@ -496,7 +496,7 @@ suite "Internal: What there is":
         of Refusal.Hold: check abs(over) > stood.capacity
         of Refusal.Arm:
           # Named only where hold would have allowed it, so reason given
-          # is reason, and not merely one of two.
+          #     is reason, and not merely one of two.
           check abs(over) <= stood.capacity
           check abs(over) > stood.capacityArms(over)
 
@@ -560,7 +560,7 @@ suite "Internal: Facings":
 
   test "each name gives the Lead's side, then the Follow's, in the glossary's words":
     # Glossary lists sides in order each is met turning on spot to right:
-    # face, starboard, back, port.
+    #     face, starboard, back, port.
     let words = glossarySides()
     check words == @["face", "starboard", "back", "port"]
     for named in Facing:

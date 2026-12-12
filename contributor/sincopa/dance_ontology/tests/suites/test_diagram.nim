@@ -140,7 +140,7 @@ suite "Internal: The picture":
       var inks: seq[string] = @[]
       for piece in renderFrame(target).split("<path "):
         # Connection is one thing drawn at connection's own width;
-        # rims that make up body are thinner.
+        #     rims that make up body are thinner.
         if not piece.contains("stroke-width=\"3.4\""):
           continue
         let at = piece.find("stroke=\"") + 8

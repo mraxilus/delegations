@@ -57,7 +57,7 @@ suite "Internal: The spokes":
 
   test "a collect points up, a drop points down, and a compound move goes aside":
     # Tower is built upwards, so taking hand climbs and letting one go
-    # falls.  Screen's y grows downwards, so climbing is negative rise.
+    #     falls.  Screen's y grows downwards, so climbing is negative rise.
     for here in FRAMES:
       for spoke in spokesFrame(here):
         let rise = -cos(toRadians(spoke.angle))
@@ -185,7 +185,7 @@ suite "Internal: The moving":
       check picture.contains("--bw: " & $BOUNDS_SPOKES[2] & "; --bh: " &
         $BOUNDS_SPOKES[3])
     # What is read inside picture stays length: those are its own units,
-    # and they scale with it already.
+    #     and they scale with it already.
     check renderSpokes(FRAMES[0]).contains("--ox: " & $MIDDLE[0] & "px")
 
 
@@ -320,7 +320,7 @@ suite "Internal: The close drawing":
     for here in FRAMES:
       let picture = renderSpokes(here)
       # Drawn at middle of space, whatever window that frame is seen
-      # through: window moves, middle does not.
+      #     through: window moves, middle does not.
       check picture.contains(
         "<g class=\"core\"><g class=\"node held\" " & "data-frame=\"" & here.key & "\">",
       )

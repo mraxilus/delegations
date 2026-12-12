@@ -43,7 +43,7 @@ import ../src/dance_ontology
 const  #  Set floors of what laws read, and count failures listed.
   FLOOR_MOMENTS = 394
     ## Set floor of moments read: half of 788, every still's and sweep's, read 2026-10-12.  Reader
-    ##   that loses its way, by wrong file or wrong keys, reads nearly none.
+    ##     that loses its way, by wrong file or wrong keys, reads nearly none.
   FLOOR_STILLS_PLANNED = 4
     ## Set floor of planned stills read that hold: half of nine, rounded down, read 2026-10-23.
   FLOOR_STILLS_WOUND = 43  ## Set floor of wound stills read that hold: half of 86, read 2026-10-23.

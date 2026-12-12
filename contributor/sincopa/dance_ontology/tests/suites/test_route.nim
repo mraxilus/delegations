@@ -69,7 +69,7 @@ suite "Internal: Reach breaks":
 
   test "a break falls where the lines cross":
     # Crossing within `RUN_SEEN + WIDTH_LINK / 2` (5.1) of either hand gets no
-    # break (`gapFor`); every other one is covered.  `BREAK / 2` skips that and more.
+    #     break (`gapFor`); every other one is covered.  `BREAK / 2` skips that and more.
     for i in 0..<POINT_COUNT:
       let at = float(i) * STEP
       if at < BREAK / 2 or at > SPAN - BREAK / 2:
@@ -105,8 +105,8 @@ suite "Internal: Reach breaks":
 
   test "a break sits on its crossing, not beside it":
     # Break says this line passes under that one, and it says it where
-    # they cross.  Gap pushed off to one side leaves crossing drawn whole
-    # and puts hole in line where nothing happens.
+    #     they cross.  Gap pushed off to one side leaves crossing drawn whole
+    #     and puts hole in line where nothing happens.
     for i in 0..<POINT_COUNT:
       let
         at = float(i) * STEP
@@ -180,7 +180,7 @@ suite "Internal: Drawn run":
 suite "Internal: Angles of the drawing":
   test "an angle compares only through tolerance, and divides only by an angle":
     # Article IV.5: computed angle carries rounding, so exact `==` fails at build time.  Angle over
-    #   plain number would stay degrees where turns are meant, so ratio takes angle under it.
+    #     plain number would stay degrees where turns are meant, so ratio takes angle under it.
     #   Calls that compile stand beside each refusal, so refusal is of operation, and not of call.
     check not compiles(90'deg == 90'deg) and not compiles(90'deg / 360.0)
     check not compiles(90'deg + 1.0)

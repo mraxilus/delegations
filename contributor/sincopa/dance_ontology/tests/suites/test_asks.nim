@@ -25,13 +25,13 @@ import ../../src/dance_ontology/[frame, measure]
 const  #  Set face, rounding, bounds, floors and refusals laws of Reference read.
   NOSE = 0.12  ## Set metres nose sits ahead of head's axis, by ANSUR II head length 0.20 / 0.19 m.
   FACE_HALF = 0.07  ## Set metres from middle of face to cheek: half breadth across cheekbones,
-                    ##   about 0.14 m by ANSUR II.
+                    ##     about 0.14 m by ANSUR II.
                     ##   Estimate and not tape.
   FACE_SLOP = 0.005  ## Bound metres arm may sit inside face: engine's own linear slop, which it
-                    ##   never resolves (`test_rigid.SLOP`).
+                    ##     never resolves (`test_rigid.SLOP`).
   PLACE_RIG = 1.0 / 10.0^PLACE
     ## Hold place rig's recording rounds every figure to, metres and turns alike
-    ##   (`design/rig.PLACE`).
+    ##     (`design/rig.PLACE`).
   LEAP_RIG = float(toRadians(STEP)) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound move of any joint of joined hand's arm, or any join, between two moments of rig sweep.
     ##   It is bound each walk is held to (`test_rigid.LEAP`), 195 mm on true-size hand.
@@ -136,7 +136,7 @@ func capsuleAt*(frame: JsonNode, i: int): tuple[a, z: Vector] =
 
 func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
   ## Find capsule of each hand that `rig.carry` is read along: middle of its three
-  ##   (`rigid.handCapsules`).
+  ##     (`rigid.handCapsules`).
   ##   Hand recorded with fewer than two capsules fails, so no hand reads capsule nought.
   for who in Body:
     for arm in Arm:
@@ -209,7 +209,7 @@ func toArms(still: JsonNode, links: seq[Link]): Arms =
 
 proc momentRig(recording: JsonNode, m: int): JsonNode =
   ## Keep moment `m` of rig sweep as still keeps its one moment, so still's readers read it
-  ##   (`toArms`).
+  ##     (`toArms`).
   %*{"tag": recording["tag"], "radii": recording["radii"], "points": [recording["points"][m]],
      "joins": [recording["joins"][m]]}
 
@@ -295,7 +295,7 @@ func roundedUnder(place, line, along: float): float =
 
 func heldMoments(recording: JsonNode): int =
   ## Count moments one rig sweep holds: every moment it keeps but one it stops at, where walk gave
-  ##   (`seen.shownAsked`).  Planned sweep keeps no such moment: its last stands.
+  ##     (`seen.shownAsked`).  Planned sweep keeps no such moment: its last stands.
   recording["at"].len -
       (if recording["stopped"].getBool and not recording{"planned"}.getBool: 1 else: 0)
 
@@ -443,11 +443,11 @@ suite "Internal: What each card asks of simulation":
 
   test "every single-hand card stands where its cell draws follow, facing as drawn":
     #  Hold that simulation turns one dancer on their own spot, and partner stays where they stand:
-    #    lead who turned quarter has follow at their side, and follow who turned is still
-    #    ahead.  So who turns is half of what card asks, and drawing says which half
-    #    (`parts.quarterPose`).
+    #      lead who turned quarter has follow at their side, and follow who turned is still
+    #      ahead.  So who turns is half of what card asks, and drawing says which half
+    #      (`parts.quarterPose`).
     #    Red with every single-hand card wound by turning follow alone, measured 2026-10-02:
-    #      every lead's turn and every orbit of follow stood follow ahead of lead.
+    #        every lead's turn and every orbit of follow stood follow ahead of lead.
     for single_index, single in SINGLES:
       for manner in Manner:
         for quarter in 0..<QUARTERS_ROUND:
@@ -532,7 +532,7 @@ suite "Internal: Each hold rests at named facing":
   test "each chain rests where its connections run parallel, and alternates from there":
     #  Hold that hand to hand runs parallel Face-to-face, and crossed pair Face-to-back (rule 31).
     #    Chain steps by half turns, so facing is rest at whole turns and other
-    #      of two at halves.
+    #        of two at halves.
     for (holds, rest, other) in [(HAND_TO_HAND, Facing.FaceToFace, Facing.FaceToBack),
                                  (PAIRED, Facing.FaceToBack, Facing.FaceToFace)]:
       check facingRest(holds) == rest
@@ -564,7 +564,7 @@ suite "Internal: Each hold rests at named facing":
 
 suite "Internal: Simulation against Reference":
   #  Read each still as page shows it, so twin card is read as still it mirrors
-  #    (`design/twins`).
+  #      (`design/twins`).
   let recorded = block:
     var stills = initTable[string, JsonNode]()
     for still in stillsShown(parseFile(PATH_RIG)): stills[still["key"].getStr] = still
@@ -1277,7 +1277,7 @@ suite "Internal: Each recording is of tree it is kept in":
 
   test "rig viewer folds in the recording without its stamp, each twin mirrored, nothing left out":
     #  Stamp changes with any change to physics, where page shows none.  Twin card is folded
-    #    in as still it names, mirrored (`design/twins`).
+    #      in as still it names, mirrored (`design/twins`).
     let
       kept = parseFile(PATH_RIG)
       page = foldRecording(kept)

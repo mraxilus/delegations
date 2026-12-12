@@ -47,7 +47,7 @@ func attribute(chunk, name: string): int =
 
 func halves(picture: string): seq[tuple[start, finish: (int, int), ink: string]] =
   ## Read each half of compound curve in drawing, in order drawn: where it starts and ends, and
-  ##   its ink.
+  ##     its ink.
   const
     opens = "<path class=\"arc\" d=\"M"
     stroke = "\" style=\"stroke: "
@@ -326,7 +326,7 @@ suite "Internal: The map's drawing":
 
   test "every frame's name has a plate to keep the lines off it":
     # Lines leave frame from its middle, so they run out through words
-    # above it.  Every other name in drawing has plate; so does this one.
+    #     above it.  Every other name in drawing has plate; so does this one.
     let picture = renderMap(none(Frame))
     check picture.count("class=\"name-plate\"") == FRAMES.len
     check renderSpokes(FRAMES[0]).count("class=\"name-plate\"") ==
