@@ -266,9 +266,10 @@ and the shared allowance. This section adds only what differs for a curator.
    version.
 
    The `nim` workflow keeps an issue open while the pin of `curator/audit` lags a release of its
-   series. While it is open, bump them to the release that it names. The next run after the merge
-   closes the issue. Each contributor project then reads its lag in `koch check`, and moves its own
-   pin as `GUIDE.md`, Toolchain, asks. A second issue stays open while Nim serves a newer series.
+   series. While it is open, bump the pins and workflows to the release that it names. The next run
+   after the merge closes the issue. Each contributor project then reads its lag in `koch check`,
+   and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open while Nim serves
+   a newer series.
 
    `curator/knoller` and `curator/crier` pin the same version, because the checker imports each
    by path, and `toolchain.nim` fails the audit where one disagrees. A sibling imported by path is
@@ -510,7 +511,7 @@ every record (duty 1).
 | `test` | changed projects, or one | fetch dependencies, then testament, on that project's pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
 | `head` | projects with a `head` verb, or one | fetch dependencies, then the verb, on its pin |
-| `releases` | Nim pins, and nim-lang.org | later releases; exit 1 where driver lags, 2 on failure |
+| `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
 | `advisories` | node locks, and npm | advisories, packages behind; exit 1 on one, 2 on failure |
 | `fix` | Nim files named, or projects | each fix a check names, in place; nothing outside scope |
 | `fetch-deps` | changed projects' `atlas.lock` | checkouts made and matching the lock |
