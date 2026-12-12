@@ -39,6 +39,7 @@ const  #  Set distance, arms, samples, floors and noise of reader that laws of l
   TRUTH_SAMPLED = 0.003
     ## Allow metres sampled truth may sit above nearest point: half of widest of 400 steps.
     ##   Segment law draws runs at most 1.92 m, so step is 4.8 mm and half 2.4 mm.
+    ##   Bound keeps 0.6 mm above that as margin, unmeasured.
   TWIST_ACROSS = Radians(0.05)
     ## Bound radians twist may change across arm pointing forward.
     ##   Two directions read lie 0.04 apart, and reading that flips there moves half turn.

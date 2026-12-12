@@ -151,6 +151,7 @@ func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
 func cardSweep*(sweep: JsonNode): string =
   ## Name sweep of rig's recording as viewer names it: hold, then band (`rig_view.start`).
   ##   Exported for `test_shoulder.nim`, which names its arm-moments by it.
+  ##   Copy in `test_said.nim` reads same name in node, so fix to one is checked in other.
   sweep["hold"].getStr & " · " & sweep["band"].getStr
 
 func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
