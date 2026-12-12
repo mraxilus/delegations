@@ -4,17 +4,21 @@
 ##     Verb opening each doc (VI.1).
 ##     Form of each comment (VI.10).
 ##     Period closing summary of each doc (VI.1).
+##     Width of each sentence of comment (VI.2).
 ##   Articles are found, reported and fixed in Nim by knoller (`articles.nim`).
 ##     Nim source takes its check whole, which reads comments as its fixer does.
 ##     Comments of every other syntax are read here and passed to same check.
 ##     So each kind reports in same words, with article `toFinding` cites.
 ##   Verb of doc is read by knoller (`verbs.nim`) in Nim alone, since it places docs of Nim alone.
-##   Form of comment and summary of doc are read by knoller (`claims.nim`, `outlines.nim`).
+##   Form of comment, summary of doc and width of sentence are read by knoller.
+##     Its modules are `claims.nim`, `outlines.nim` and `sentences.nim`.
 ##     They are read in Nim alone, off fenced lines, as `koch fix` reads them.
-##     Both join ahead of rest of step 4 of issue #443, as Architect ruled (`D1 a` there).
+##     They join ahead of rest of step 4 of issue #443.
+##       Form and summary join as Architect ruled (`D1 a` there).
+##       Width of sentence joins as #1272 asks.
 ##     Outline of doc (VI.2), which `checkOutlines` reports beside summary, waits with that step.
-##     Step 4 runs `checkFormatting` of tree, which reads both rules and fence.
-##       It drops `checkSentences` then, or each finding of both reports twice.
+##     Step 4 runs `checkFormatting` of tree, which reads these rules and fence.
+##       It drops `checkSentencesUnfenced` then, or each finding of these reports twice.
 ##   File of project whose prose stays in its own language is read by none of this.
 ##     Backticks of Nim comment are one exception (`prose_own.nim`).
 ##     Word reading as English article is word of that language there.
@@ -29,7 +33,7 @@
 ##   Cost: label `A` (as in "Appendix `A`") is flagged unless written in backticks.
 ##   Cost: only English articles; other languages' articles pass.
 ##   Cost: doc of other kind, as `/** */` of TypeScript, is read by none; reading holds VI.1 there.
-##   File whose fence fix cannot read takes neither check of form.
+##   File whose fence fix cannot read takes no check of form.
 ##     It reports fence alone, as `koch fix` and knoller do (`checkFence`).
 ##     So broken fence hides no comment from check.
 
@@ -41,9 +45,10 @@ import ./[comments, findings, kinds, prose_own]
 
 
 
-func checkSentences(path, source: string; is_own: bool): seq[Report] =
+func checkSentencesUnfenced(path, source: string; is_own: bool): seq[Report] =
   ## Report each claim of comment off its form (VI.10), off fenced lines.
   ##   Each summary of doc running on with no period counts too (VI.1).
+  ##   So does each sentence past `LINE_MAX` without its longest code string (VI.2).
   ##   Report backticks alone where comments keep their own language.
   ##   Fence fix cannot read is reported in their place.
   let fence = source.fence
@@ -52,7 +57,10 @@ func checkSentences(path, source: string; is_own: bool): seq[Report] =
     view = source.masked(fence)
     found =
       if is_own: checkBackticks(path, view)
-      else: checkClaims(path, view) & checkOutlines(path, view).filterIt(it.rule == Rule.SummaryDoc)
+      else:
+        checkClaims(path, view) &
+          checkOutlines(path, view).filterIt(it.rule == Rule.SummaryDoc) &
+          checkSentences(path, view)
   found.filterIt(it.line - 1 notin fence.lines)
 
 
@@ -61,9 +69,10 @@ func checkProse*(path, source: string; syntax: Syntax): seq[Finding] =
   ##   Report both outside project keeping its own prose.
   ##   Report each comment of Nim off its form, and each summary of its doc running on with no
   ##       period.
+  ##   Report each sentence of comment of Nim past width.
   let is_own = path.isProseOwn
   if syntax != Syntax.Nim:
     if is_own: return
     return checkArticles(path, comments(source, syntax).mapIt((it.line, it.text))).toFindings
   if not is_own: result = (checkArticles(path, source) & checkDocsUnverbed(path, source)).toFindings
-  result.add checkSentences(path, source, is_own).toFindings
+  result.add checkSentencesUnfenced(path, source, is_own).toFindings
