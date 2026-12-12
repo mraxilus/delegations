@@ -182,7 +182,7 @@ pin with the edits of this proposal.
   that commit. At cga6d, builds there gave it about half the time and memory of the form of this
   proposal then. No build measures it at pin.
 
-**Evaluation.** The evaluation of 2026-12-12 holds 13 of its 15 claims, on the machine that it
+**Evaluation.** The evaluation of 2026-12-12 holds 10 of its 12 claims, on the machine that it
 names. The tables claims read every table of pin at each of the nine algebras, through
 `cells.nim`, and each of the 388 tables equals pin in order. `laws.nim` holds at the nine
 algebras, and the suites of the library pass at rga4d and cga5d. No function moves its counts
