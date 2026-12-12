@@ -361,7 +361,7 @@ func reflected(stood: Stood): Stood =
   result.turns = -stood.turns
 
 
-proc rests(rig: Rig, apart: Metres, is_away: bool): array[Body, Radians] =
+func rests(rig: Rig, apart: Metres, is_away: bool): array[Body, Radians] =
   ## Find way each body faces at rest: what its facing is reflected about.
   let stance = restStance(apart, is_away)
   for who in Body: result[who] = stance[who].facing

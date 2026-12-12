@@ -36,7 +36,7 @@ const  #  List cards watched, where their fixture is kept, and how far each may 
     ## Bound metres capsule end of watched still may move and pass unreported (issue 611).
 
 
-func toFixturesWatched*(recording: JsonNode): string =
+proc toFixturesWatched*(recording: JsonNode): string =
   ## Write fixture of still each watched card shows, from rig recording, as page shows it.
   ##   Each card goes by name, one capsule to line,
   ##       as `[who, arm, mark, a x, a y, a z, z x, z y, z z]`.

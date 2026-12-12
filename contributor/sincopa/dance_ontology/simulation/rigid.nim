@@ -1974,7 +1974,7 @@ proc turn*(couple: var Couple, who: Body, by: TurnsSimulation, steps: int) =
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, 0.0)))
 
 
-proc armPoseNow*(couple: Couple, who: Body, arm: Arm): ArmPose =
+func armPoseNow*(couple: Couple, who: Body, arm: Arm): ArmPose =
   ## Read four points of one arm, joined or not.
   ##   Every arm, not only ones holding: arm hanging free is still arm.
   ##     Anything drawing couple has to draw it.
@@ -2215,17 +2215,17 @@ const  #  Bound where arms cross: elbows apart, and arm on upper arm short of el
     ##         other forearm 2 to 3 cm before elbow.  A17 and C03 stand it 1 cm before elbow.
 
 
-proc elbow(couple: Couple, who: Body, arm: Arm): Vector =
+func elbow(couple: Couple, who: Body, arm: Arm): Vector =
   ## Locate elbow in world: where forearm hangs from.
   pointOrigin(couple.who[who].arm[arm].link[Limb.Fore])
 
 
-proc lineUpper(couple: Couple, who: Body, arm: Arm): tuple[a, z: Vector] =
+func lineUpper(couple: Couple, who: Body, arm: Arm): tuple[a, z: Vector] =
   ## Get upper arm's line, shoulder to elbow.
   (pointOrigin(couple.who[who].arm[arm].link[Limb.Upper]), couple.elbow(who, arm))
 
 
-proc lineFore(couple: Couple, who: Body, arm: Arm): tuple[a, z: Vector] =
+func lineFore(couple: Couple, who: Body, arm: Arm): tuple[a, z: Vector] =
   ## Get forearm's line, elbow to wrist.
   (couple.elbow(who, arm), pointOrigin(couple.who[who].arm[arm].link[Limb.Palm]))
 

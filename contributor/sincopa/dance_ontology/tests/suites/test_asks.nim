@@ -129,14 +129,14 @@ func apart(a, b: float): float =
   min(d, 360.0 - d)
 
 
-func capsuleAt*(frame: JsonNode, i: int): tuple[a, z: Vector] =
+proc capsuleAt*(frame: JsonNode, i: int): tuple[a, z: Vector] =
   ## Read two ends of `i`th capsule of one recorded moment.
   ##   Exported for `test_shoulder.nim`, which reads links of rig's recording by it.
   ((frame[6*i].getFloat, frame[6*i+1].getFloat, frame[6*i+2].getFloat),
    (frame[6*i+3].getFloat, frame[6*i+4].getFloat, frame[6*i+5].getFloat))
 
 
-func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
+proc palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
   ## Find capsule of each hand that `rig.carry` is read along: middle of its three
   ##     (`rigid.handCapsules`).
   ##   Hand recorded with fewer than two capsules fails, so no hand reads capsule nought.
@@ -151,14 +151,14 @@ func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
       doAssert seen > 1, &"No hand of three capsules recorded for `{who}` `{arm}`; got `{seen}`."
 
 
-func cardSweep*(sweep: JsonNode): string =
+proc cardSweep*(sweep: JsonNode): string =
   ## Name sweep of rig's recording as viewer names it: hold, then band (`rig_view.start`).
   ##   Exported for `test_shoulder.nim`, which names its arm-moments by it.
   ##   Copy in `test_said.nim` reads same name in node, so fix to one is checked in other.
   sweep["hold"].getStr & " · " & sweep["band"].getStr
 
 
-func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
+proc toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
   ## Build one arm as recording keeps it, from engine's own capsules, holding at `join`.
   ##   Each limb's capsule runs its radius in from both joints.
   ##   Sibling: `test_shoulder.armMomentsRig` reads elbow at forearm link's origin instead.
@@ -185,12 +185,12 @@ func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
   result.join = join
 
 
-func lineHand(still: JsonNode, who: Body, arm: Arm): tuple[a, z: Vector] =
+proc lineHand(still: JsonNode, who: Body, arm: Arm): tuple[a, z: Vector] =
   ## Read hand's own line as recording keeps it: middle of its three capsules (`palmMiddles`).
   capsuleAt(still["points"][^1], palmMiddles(still)[who][arm])
 
 
-func toArms(still: JsonNode, links: seq[Link]): Arms =
+proc toArms(still: JsonNode, links: seq[Link]): Arms =
   ## Build every connection's two arms, lead's first, as recording keeps them.
   ##   Join of each connection is found where it lies, on both its hands' lines.
   ##     Mirror twin keeps its twin's joins in its twin's order (`twins.mirrorStill`).
@@ -222,7 +222,7 @@ proc momentRig(recording: JsonNode, m: int): JsonNode =
      "joins": [recording["joins"][m]]}
 
 
-func gapFace(recording, frame: JsonNode): float =
+proc gapFace(recording, frame: JsonNode): float =
   ## Measure nearest any arm of either dancer comes to either face at one recorded moment.
   ##   Distance is past both radii.
   ##   Face is placed off recording's own head and torso, as `rigid.faceCapsule` sets it.
@@ -256,7 +256,7 @@ func gapFace(recording, frame: JsonNode): float =
       )
 
 
-func isCrossed(recording, frame: JsonNode): bool =
+proc isCrossed(recording, frame: JsonNode): bool =
   ## Decide whether one dancer's own arms cross above elbow at one recorded moment.
   ##   Judged as `rigid.crossed` judges it.
   ##     Elbows out of order, or other arm on upper arm short of its elbow's end.
@@ -303,14 +303,14 @@ func roundedUnder(place, line, along: float): float =
   place / 2.0 + along * sqrt(3.0) * place / line
 
 
-func heldMoments(recording: JsonNode): int =
+proc heldMoments(recording: JsonNode): int =
   ## Count moments one rig sweep holds: every moment it keeps but one it stops at, where walk gave
   ##     (`seen.shownAsked`).  Planned sweep keeps no such moment: its last stands.
   recording["at"].len -
       (if recording["stopped"].getBool and not recording{"planned"}.getBool: 1 else: 0)
 
 
-func heldRig(recording: JsonNode): seq[Hand] =
+proc heldRig(recording: JsonNode): seq[Hand] =
   ## Find joined hands of one rig sweep, two to each join.
   ##   Of each dancer, it is one whose hand's line passes nearest each join at rest.
   let
@@ -328,7 +328,7 @@ func heldRig(recording: JsonNode): seq[Hand] =
       result.add (who, nearest)
 
 
-func carriedRig(recording: JsonNode, m: int, hand: Hand): Vector =
+proc carriedRig(recording: JsonNode, m: int, hand: Hand): Vector =
   ## Find where `hand` is carried at moment `m`, as `limb.pointCarried` reads it.
   ##   Middle of its hand's capsules, run back its radius to wrist, then `rig.carry` along it.
   let
@@ -337,7 +337,7 @@ func carriedRig(recording: JsonNode, m: int, hand: Hand): Vector =
   a + unit(z - a).get * (HUMAN.carry - Metres(recording["radii"][i].getFloat))
 
 
-func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
+proc liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
   ## List each joined hand of rig sweep at each moment couple are `RAISE` or more from face to face.
   ##   Give where it is carried (`carriedRig`).
   ##   Joined hand is one of each dancer whose line passes nearest each join at rest (`heldRig`).
@@ -357,7 +357,7 @@ func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
       result.hands.add (card, at, hand.body, hand.arm, carriedRig(recording, m, hand).z)
 
 
-func jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
+proc jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
   ## Find shoulder, elbow and wrist of each joined hand's arm at one recorded moment.
   ##   Each arm capsule stops its radius short of both joints (`plan.placeArm`).
   ##   `isCrossed` reads it so too.
@@ -374,7 +374,7 @@ func jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
       else: result.add z + along
 
 
-func leapsRig(recording: JsonNode): seq[tuple[at, leap: float]] =
+proc leapsRig(recording: JsonNode): seq[tuple[at, leap: float]] =
   ## Measure furthest any joint of joined hand's arm, or any join, moves into each moment of sweep.
   ##   Move is from moment before, over moments one rig sweep holds (`jointsHeld`, `heldMoments`).
   let
@@ -405,7 +405,7 @@ func named(hand: Lifted): string =
   &"{hand.card} {who} {arm} {hand.at:+.2f}: {hand.z:.3f} m"
 
 
-func turnsHeldRig(kept: JsonNode): seq[tuple[card: string, held: float]] =
+proc turnsHeldRig(kept: JsonNode): seq[tuple[card: string, held: float]] =
   ## Read turns from rest of furthest moment each rig sweep holds, by its card and level.
   ##   Each sweep is its way that turns positive (`seen.shown`).
   for sweep in kept["sweeps"]:

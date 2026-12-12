@@ -183,7 +183,7 @@ func edgeCrept(φ: float): float =
   stopped.get(180.0)
 
 
-func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
+proc armMomentsRig(kept: JsonNode): seq[ArmMoment] =
   ## Read every arm of every moment of rig recording, sweeps and stills, all four arms.
   ##   Shoulder and elbow are origins of upper arm's and forearm's links, as judge reads them.
   ##     Each origin is link's capsule run back its radius from its first end (`rigid.armPoseNow`).
@@ -191,7 +191,7 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
   ##     Two differ by elbow's parting, up to 7.8 mm in `One hand, same name · above`.
   ##   Chest's stance is read off where each dancer faces, as recording keeps it.
 
-  func linkOrigin(points: JsonNode, i: int, radius: float): Vector =
+  proc linkOrigin(points: JsonNode, i: int, radius: float): Vector =
     ## Run link's capsule back its radius from its first end.
     let (a, z) = capsuleAt(points, i)
     a - unit(z - a).get * radius
@@ -225,7 +225,7 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
                                reading: outside(stance.toAxes, arm, pose))
 
 
-func cardsKept(rig: JsonNode): tuple[cards, unheld: seq[string]] =
+proc cardsKept(rig: JsonNode): tuple[cards, unheld: seq[string]] =
   ## Name every sweep and still rig keeps, as `ArmMoment.card` names it.
   ##   Name also each still that holds no pose: one that keeps no moment and mirrors no other still.
   for sweep in rig["sweeps"]: result.cards.add cardSweep(sweep)

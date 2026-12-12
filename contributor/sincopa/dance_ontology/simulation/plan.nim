@@ -854,7 +854,7 @@ type Held = object  ## Define what one arm's step re-reckoned away from, to put 
   near: seq[uint64]
 
 
-proc stepArm(
+func stepArm(
   r: var Reckoning,
   held: var Held,
   rig: Rig,
@@ -906,7 +906,7 @@ proc stepArm(
   r.margins[who][arm] = marginsArm(rig, problem, r.placed.arms[who][arm], arm)
 
 
-proc restore(r: var Reckoning, held: Held, freedom: int, moved: seq[int]) =
+func restore(r: var Reckoning, held: Held, freedom: int, moved: seq[int]) =
   ## Put back pose `stepArm` re-reckoned away from.
   let
     (who, arm) = armMoved(freedom)
@@ -941,7 +941,7 @@ func bodyMoving(freedom: int): Body =
   if freedom == indexWaist(Body.One): Body.One else: Body.Two
 
 
-proc stepBody(
+func stepBody(
   r: var Reckoning,
   held: var HeldBody,
   rig: Rig,
@@ -1001,7 +1001,7 @@ proc stepBody(
     r.gaps.mark(k, threshold)
 
 
-proc restoreBody(r: var Reckoning, held: HeldBody, freedom: int, moved: seq[int]) =
+func restoreBody(r: var Reckoning, held: HeldBody, freedom: int, moved: seq[int]) =
   ## Put back pose `stepBody` re-reckoned away from.
   let
     who = bodyMoving(freedom)
@@ -1051,7 +1051,7 @@ const  #  Set numerics of `solve`: step of gradient, line search, kept pairs and
     ##   Chosen; what looser bound costs answers is unmeasured.
 
 
-proc stepped(
+func stepped(
   here: var Reckoning,
   held: var Held,
   held_body: var HeldBody,

@@ -128,7 +128,7 @@ proc rungReading(band: Band, turn: TurnsSimulation): RungRead =
 
 #[ Sections ]#
 
-proc rigTable(): string =
+func rigTable(): string =
   ## Tabulate rig's measurements.
   result.add "## The rig\n\n"
   result.add prose(

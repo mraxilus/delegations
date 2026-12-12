@@ -159,7 +159,7 @@ func badgeModelled(is_reached: bool, id: string): string =
   else: """<em class="badge unsure">unconfirmed</em>"""
 
 
-proc checkRulings*() =
+func checkRulings*() =
   ## Check every card ruled on has fixture holding it to what it was drawn as.
   ##   Ruling without fixture is ruling nothing guards: ruled card could move under it.
   for id in KEPT:
@@ -329,7 +329,7 @@ func pageBody(parts: Parts): string =
   the two ways. They are the one frame of the eight where the way round changes the
   picture.</p><div class="grid">"""
 
-  proc facingNote(target: Frame, twist: int, way: string): string =
+  func facingNote(target: Frame, twist: int, way: string): string =
     ## Say which facing this picture draws, and what it is turned from.
     ##   Standard diagram turns follow alone, by half turns (`twist`).
     let

@@ -154,7 +154,7 @@ func coordinates(moment: Still): seq[float] =
   for join in moment.joins: result.add [join.x, join.y, join.z]
 
 
-proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
+func bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   ## Write one sweep as page reads it, or one still, keyed by question it answers.
   ##   Twin card that keeps its own answer names itself as `mirror`.
   var bits: seq[string]

@@ -284,7 +284,7 @@ proc cardsBody(reference: string, data: JsonNode): string =
   result.add "</section></main>"
 
 
-func foldRecording*(recording: JsonNode): JsonNode =
+proc foldRecording*(recording: JsonNode): JsonNode =
   ## Read recording as page folds it in: stamp left out, and each twin card as still it names,
   ##     mirrored.
   result = recording.copy

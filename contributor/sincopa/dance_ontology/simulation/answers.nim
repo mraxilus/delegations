@@ -197,28 +197,28 @@ proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
 
 #[ Reading ]#
 
-proc sweepKept*(answers: Answers, key: string): Ways =
+func sweepKept*(answers: Answers, key: string): Ways =
   ## Get kept sweep, or failure naming verb that answers it.
   doAssert key in answers.sweeps, "No sweep answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.sweeps[key]
 
 
-proc walksKept*(answers: Answers, key: string): seq[Walked] =
+func walksKept*(answers: Answers, key: string): seq[Walked] =
   ## Get kept walks from every distance, nearest first.
   doAssert key in answers.walks, "No walks answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.walks[key]
 
 
-proc isReaching*(answers: Answers, key: string): bool =
+func isReaching*(answers: Answers, key: string): bool =
   ## Get kept answer of `reaches`.
   doAssert key in answers.reaches, "No reach answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.reaches[key]
 
 
-proc stillKept*(answers: Answers, key: string): Stand =
+func stillKept*(answers: Answers, key: string): Stand =
   ## Get kept distance couple stand at for still.
   doAssert key in answers.stills, "No still answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
@@ -246,7 +246,7 @@ func toWay(walk: Walk): Way =
   )
 
 
-proc fars(): seq[Metres] =
+func fars(): seq[Metres] =
   ## List every distance couple may stand at.
   for far in stands(HUMAN): result.add far
 

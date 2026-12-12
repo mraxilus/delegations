@@ -86,7 +86,7 @@ suite "Internal: Capsule on canvas":
     #    Light between two steps takes nearer one, so channel can round one unit other way.
     #    Pairs are shade and light of both schemes, as `design/page` sets them.
     #      Then black to white, whose channels part most.
-    proc channels(colour: string): array[3, int] =
+    func channels(colour: string): array[3, int] =
       ## Read each channel of `rgb(r, g, b)`.
       let parts = colour[4..^2].split(", ")
       for k in 0..2: result[k] = parseInt(parts[k])
