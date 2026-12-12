@@ -4993,6 +4993,8 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
 - Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
-  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). Once
-  70 stand from delegates first seen on 2026-12-08 or later (D2 b), +0.4 or more proves D1 d wrong.
-  Then option `c` comes back. +0.33 or less closes half the gap. Else a check-in waits for 70 more.
+  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). The
+  check counts only delegates whose earliest row, on `main` or at `03285c331`, is dated 2026-12-08
+  or later (D2 b). An older one started before `GUIDE.md` named the column, so the verdict waits for
+  new ones. Once 70 stand, +0.4 or more proves D1 d wrong and brings back option `c`, and +0.33 or
+  less closes about half the gap. Else a check-in of the curator waits for 70 more.
