@@ -4145,7 +4145,7 @@ beside them:
   unmeasured, to move which moment weighs the hoop near a whole turn, and each plan after it.
   Rounding places a walk of one whole turn on either side of it: 50 full strides sum to
   1.0000000000000004, past the bound.
-- The turn at the swan in `walk.replayedWay` is one of the winds of the path (`Path.winds`), and a
+- The turn at the swan in `walk.replayedWay` is one of the winds of the path (`Path.winds`). A
   plan stands several moments at one of them.
 - `rig.keeperTwin` matches one question, as the key of its answer spells it, to the last bit.
 - `readings.RungAsk` compares by its key, which spells the turn to the last bit.
