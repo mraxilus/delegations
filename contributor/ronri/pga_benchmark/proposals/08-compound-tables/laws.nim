@@ -7,8 +7,8 @@
 ##   Conformal laws: 𝐦⊞ = 𝐦☆ ∧ 𝐞∞, 𝐦⊙ = (𝐦☆ ∧ 𝐞∞) ∨ 𝐦 and 𝐦⊡ = 𝐦 ∧ (𝐦⊟)☆. Center is spelled
 ##     through ☆ and ∧, not through ⊞, since proposal replaces ⊞ with table too.
 ##   Samples are dense, every coefficient drawn, so each law reads every cell of its table.
-##   Typed laws: each table operator takes each basis-set type library declares (`basis-set-forms`).
-##     Every other operator of one table takes them alike.
+##   Typed laws: each table operator takes each basis-set type library declares.
+##     Every other operator of one table takes them alike (`basis-set-forms`).
 ##     Its value equals whole form of library on widened copy of same sample.
 ##     Its type holds exactly bases its table reaches from bases of operand. Product table reads
 ##       operand on both sides, so each pair of its bases counts.
