@@ -4996,5 +4996,5 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
 - Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
   `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). Once
-  70 stand after the merge, a gap of +0.4 or more proves D1 d wrong, and option `c` comes back. A
-  gap of +0.33 or less closes half the gap. Else a check-in of the curator waits for 70 more.
+  70 stand from delegates first seen on 2026-12-08 or later (D2 b), +0.4 or more proves D1 d wrong.
+  Then option `c` comes back. +0.33 or less closes half the gap. Else a check-in waits for 70 more.
