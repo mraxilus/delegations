@@ -206,9 +206,9 @@ const  #  TODO: Document.
   ]
     ## List paths under git directory that merge, cherry-pick, revert or rebase in progress leaves.
   MARK_COMMENT = '#'  ## Open comment line of log, as header of log does.
-  MARKERS_STATE = [("✅", State.Hit), ("⬜", State.Miss), ("➖", State.Annulled),
-    ("⏸", State.Waiting)]
-    ## Map markers of cell under `State` to states, as GUIDE.md gives them; `⏸️` opens with `⏸`.
+  MARKERS_STATE = [(MARKER_HIT, State.Hit), (MARKER_MISS, State.Miss),
+    (MARKER_ANNULLED, State.Annulled), (MARKER_WAITING, State.Waiting)]
+    ## Map markers of cell under `State` to states, as GUIDE.md gives them and `hooks.nim` names.
   NAMES_STATE: array[State, string] =
     ["STATE_UNSPECIFIED", "STATE_HIT", "STATE_MISS", "STATE_ANNULLED", "STATE_WAITING"]
     ## Name each value of enum `State` of `claims.proto`.

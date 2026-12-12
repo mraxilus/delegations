@@ -689,8 +689,12 @@ const  #  TODO: Document.
     ##   `State`, `%` and `Result` stay out, as table of other figures may hold them.
   CONFIDENCE_ESTIMATE* = 0.9
     ## Hold confidence of estimate: mass between its 5th and 95th percentiles.
-  MARKER_HIT = "✅"  ## Mark state of claim that held.
-  MARKER_MISS = "⬜"  ## Mark state of claim that missed.
+  MARKER_HIT* = "✅"
+    ## Mark state of claim that held.
+    ##   `claims_log.nim` reaches each marker of state of claim, so log reads states hook reads.
+  MARKER_MISS* = "⬜"  ## Mark state of claim that missed.
+  MARKER_WAITING* = "⏸"  ## Mark state of claim that waits on later event; `⏸️` opens with it.
+  MARKER_ANNULLED* = "➖"  ## Mark state of claim that is ambiguous or annulled.
   MARKERS_SCORED = [MARKER_HIT, MARKER_MISS]
     ## List markers under `State` of claim that takes score, hit and miss, so estimate takes
     ##   outcome.
