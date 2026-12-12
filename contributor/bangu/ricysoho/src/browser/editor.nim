@@ -340,7 +340,6 @@ const  # ro cmene .e ro batke
   MARK_REPEAT* = "′"
     ## le sinxa be pa selbri poi le valsi be ke'a cu ralju pa pu selbri pe le tricu mu'u `c′1`
     ##     to `#1303D7 a` toi
-    ##   .i ji'a pa valsi pe `others` poi du le lerfu be pa selbri cu ponse ri to `lettered` toi
   MARK_KIND* = " › "
     ## le sinxa poi fendi le klesi be pa jufra .e le selbri to `#1256` toi
     ##   .i le sinxa po'u `·` cu simsa pa sinxa be pa stuzi
@@ -400,16 +399,14 @@ func numbered*(letters: string, position: int): string =
   letters & $position
 
 
-func lettered*(frames, others: openArray[string]): seq[string] =
+func lettered*(frames: openArray[string]): seq[string] =
   ## le lerfu be ro selbri pe pa tricu mu'u `zv` pe zo zvati to `#1303` toi
   ##   .i ro selbri pe `frames` cu ponse le pamoi lerfu be le valsi poi ralju ke'a
   ##       to `#1303D5 a` toi
   ##   .i ku'i re selbri poi ponse pa lerfu cu jmina lo lerfu pa roi gi'e frica to `#1303D6 a` toi
   ##   .i pa selbri poi le valsi be ke'a cu ralju pa pu selbri cu jmina `MARK_REPEAT`
   ##       to `#1303D7 a` toi
-  ##   .i ro valsi pe `others` cu frica ro selbri gi'e na galfi le lerfu be ri to `#1303D8` toi
-  ##   .i ku'i pa valsi pe `others` poi du le lerfu be pa selbri cu jmina `MARK_REPEAT`
-  ##   .i xu le sinxa cu drani ca lo nu no valsi cu rapli to `#1303D10` toi
+  ##   .i pa valsi poi na selbri cu ponse no lerfu gi'e na galfi le lerfu to `#1303D12 b` toi
   ##   .i lo kunti valsi cu ponse lo kunti lerfu
   func letters(word: seq[Rune], words: openArray[seq[Rune]]): string =
     ## le traji cmalu pamoi pagbu be `word` poi no drata valsi pe `words` cu cfari fi ke'a
@@ -421,15 +418,9 @@ func lettered*(frames, others: openArray[string]): seq[string] =
       width = max(width, common + 1)
     $word[0 ..< min(width, word.len)]
 
-  let
-    words_frames = frames.mapIt(it.toRunes).deduplicate
-    words_all = (@frames & @others).mapIt(it.toRunes).deduplicate
+  let words_frames = frames.mapIt(it.toRunes).deduplicate
   for frame in frames:
     var label = letters(frame.toRunes, words_frames)
-    while label in result: label.add MARK_REPEAT
-    result.add label
-  for other in others:
-    var label = letters(other.toRunes, words_all)
     while label in result: label.add MARK_REPEAT
     result.add label
 
