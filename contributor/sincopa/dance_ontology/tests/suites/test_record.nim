@@ -1,7 +1,9 @@
-## Hold recorder's one queue to what its header claims: restart asks only jobs with no result,
-##   slowest job goes first, and recording made in two parts is recording made in one.
+## Hold recorder's one queue to what its header claims.
+##   Restart asks only jobs with no result, and slowest job goes first.
+##   Recording made in two parts is recording made in one.
 ##   Jobs are stubs that answer at once, so laws read queue and its files, and never wait on
-##     simulation: real job takes seconds to hours, and queue is same either way.
+##       simulation.
+##     Real job takes seconds to hours, and queue is same either way.
 
 {.experimental: "strictFuncs".}
 
@@ -10,7 +12,7 @@ import std/[atomics, os, strformat, unittest]
 import ../../design/record
 
 
-const
+const  #  Name stamps, and count jobs and threads of stub recording.
   STAMPS: array[Recording, string] = ["stamp-of-rig", "stamp-of-modelled", "stamp-of-answers",
                                       "stamp-of-verdicts"]
     ## Name stamp of each recording, as recorder keys its results.

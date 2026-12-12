@@ -10,13 +10,13 @@
 ##     Cost: C held as Nim string, which `nim check` never compiles; C compile alone reads it.
 ##   Engine, since it integrates motion with contacts, so arms slide along one another as
 ##       couple's do.
-##     Search of poses with no motion between them winds chain to one crossing, where Reference
-##         draws two at whole turn and three at turn and half (`PROVENANCE.md`).
+##     Search of poses with no motion between them winds chain to one crossing.
+##       Reference draws two crossings at whole turn and three at turn and half (`PROVENANCE.md`).
 ##   Engine stands Y up and this project stands Z up. Translation is deliberately not
-##     made here: this module is binding and nothing more, so what calls it says which
-##     way is up and one place holds that decision.
-##   Library is built before anything links it, by same verb reader would run by hand,
-##     so suite that drives engine drives its build too (Article IX.6).
+##     made here.  This module is binding and nothing more.  So what calls it says which
+##     way is up, and one place holds that decision.
+##   Library is built before anything links it, by same verb reader would run by hand.
+##     So suite that drives engine drives its build too (Article IX.6).
 
 {.experimental: "strictFuncs".}
 
@@ -90,8 +90,8 @@ type  #  Define engine's handles, values and definitions, as its header lays the
     should_report_contacts* {.importc: "enableContactEvents".}: bool
   Filter* {.bycopy, importc: "b3Filter".} = object
     ## Define which shapes meet which.
-    ##   Negative `group_index` shared by two shapes keeps them apart whatever bits say: how
-    ##     neighbouring links of one arm are stopped from colliding at joint they share.
+    ##   Negative `group_index` shared by two shapes keeps them apart whatever bits say.
+    ##     It is how neighbouring links of one arm are stopped from colliding at joint they share.
     category_bits* {.importc: "categoryBits".}: uint64
     mask_bits* {.importc: "maskBits".}: uint64
     group_index* {.importc: "groupIndex".}: cint

@@ -1,7 +1,9 @@
-## Copy page shell into build: `pages <build>` copies `pages/app/index.html` to
-##   `<build>/app/`, where build driver compiles that page's script beside it.
-##   Explorer's is only shell: body simulation's engine is C, which no browser runs, so that
-##     page is player of sweeps run here, and needs no shell of its own.
+## Copy page shell into build.
+##   Command `pages <build>` copies `pages/app/index.html` to `<build>/app/`.
+##     There build driver compiles that page's script beside it.
+##   Explorer's is only shell.
+##     Body simulation's engine is C, which no browser runs.
+##     So that page is player of sweeps run here, and needs no shell of its own.
 ##   Shell is committed file, since repository registers `Html` and `Svg` as kinds it reads.
 ##     Cost: page and its script are built by two steps that must agree on directory name.
 ##   Cost: paths are relative to project directory, as every path in build driver is.

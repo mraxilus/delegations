@@ -1,32 +1,30 @@
 ## Describe frame two dancers hold, and name it in vocabulary of dance.
 ##
-## *Frame* is everything two bodies hold at one instant: which hand of lead
-## holds which hand of follow, and how arms lie where they overlap.
+## *Frame* is everything two bodies hold at one instant.
+##   That is which hand of lead holds which hand of follow, and how arms lie where they overlap.
 ##   It is state of ontology.
 ##   Every non-rotating move is change of frame, and every change is derived
 ##     from three physical facts:
 ##     Hand holds at most one hand, and hand of follow is held by at most one
 ##       hand of lead.
-##     Partners face each other, so lead hand reaches *opposite* hand of
-##       follow without crossing midline between bodies, and *same-named*
-##       hand only by crossing it.
-##     When both connections cross, forearms overlap, so one arm lies over
-##       other and which one is part of state, not decoration.
-##       Third fact is why `Left-to-left and Right-to-right` has over/under
-##         distinction and `Left-to-right and Right-to-left` does not: only
-##         first pair crosses.
-##       Cost of recording arm order in state: two crossing orders are two
-##         frames one `cut` apart, so reader asking for *position* must strip
-##         order -- see `position`.  Accepted -- merging them would offer
-##         move arms forbid.
+##     Partners face each other.
+##       So lead hand reaches *opposite* hand of follow without crossing midline between bodies.
+##       It reaches *same-named* hand only by crossing it.
+##     When both connections cross, forearms overlap, so one arm lies over other.
+##       Which one is part of state, not decoration.
+##       Third fact is why `Left-to-left and Right-to-right` has over/under distinction.
+##         Frame `Left-to-right and Right-to-left` has none, since only first pair crosses.
+##       Cost of recording arm order in state: two crossing orders are two frames one `cut` apart.
+##         So reader asking for *position* must strip order (`position`).
+##         Accepted -- merging them would offer move arms forbid.
 ##
 ## Only hands connect here.
 ##   Hand resting on partner's body is real and is deliberately absent:
-##     nothing in hand-to-hand ontology depends on it, and where it does
-##     matter is in stopping turn, so it belongs with rotation axis in
-##     `rotation.nim`.
-##   Cost of leaving body contact out: workbook's `closed` and `half-closed`
-##     states have no frame here, so `workbook.nim` defers them unchecked.
+##     Nothing in hand-to-hand ontology depends on it.
+##     Where it does matter is in stopping turn.
+##       So it belongs with rotation axis in `rotation.nim`.
+##   Cost of leaving body contact out: workbook's `closed` and `half-closed` have no frame here.
+##     So `workbook.nim` defers them unchecked.
 ##     Accepted -- audit reports deferral rather than hiding it.
 
 {.experimental: "strictFuncs".}
@@ -48,10 +46,10 @@ type  #  Define hands of each dancer, frame they hold, and stretches of its name
     hold*: array[Side, Option[Site]]  ## Name hand each lead hand holds, where it holds one.
     over*: Option[Side]  ## Name lead arm lying over other, where they overlap.
 
-  # At most one of two hands is ever filled, and which one is whole of what
-  # drawing needs to know to ink word: model's own two types are what keep
-  # dancers' hands apart, so they are what this hands back rather than one
-  # side and flag beside it.
+  # At most one of two hands is ever filled.
+  #   Which one is whole of what drawing needs to know to ink word.
+  # Model's own two types are what keep dancers' hands apart.
+  #   So they are what this hands back, rather than one side and flag beside it.
   Named* = tuple  ## Define one stretch of name, and hand it names.
     text: string  ## Hold letters, as they were written.
     lead: Option[Side]  ## Name lead's hand, where this stretch names one.
@@ -134,9 +132,9 @@ func isHeld*(frame: Frame, site: Site): bool = frame.holder(site).isSome
 func isValid*(frame: Frame): bool =
   ## Test two laws every frame obeys.
   ##   No hand is shared.
-  ##     One hand of follow cannot be held by both hands of lead, and
-  ##       ontology leaves out `Left-to-all` for mirrored reason: hand
-  ##       joined to two things is ambiguous lead.
+  ##     One hand of follow cannot be held by both hands of lead.
+  ##     Ontology leaves out `Left-to-all` for mirrored reason.
+  ##       Hand joined to two things is ambiguous lead.
   ##     It is what makes state space finite.
   ##     Law is what sends hand-off through free frame rather than through
   ##       moment where two hands hold one.
@@ -185,8 +183,8 @@ const FRAMES* = constructFrames()
 
 func indexFrame*(frame: Frame): Option[int] =
   ## Get position of frame in `FRAMES`, where frame is valid.
-  ##   Absence is typed rather than in-range: invalid frame has no position,
-  ##     not position of -1 that reader must know to test for.
+  ##   Absence is typed rather than in-range: invalid frame has no position.
+  ##     It has no position of -1 that reader must know to test for.
   for index, candidate in FRAMES:
     if candidate == frame:
       return some index
@@ -198,10 +196,10 @@ func indexFrame*(frame: Frame): Option[int] =
 
 func nameLead*(side: Side): string =
   ## Name hand of lead, capitalised as ontology writes it.
-  ##   Case is whole of how two dancers are told apart in this vocabulary: `Left` is lead's
-  ##     and `left` is follow's, in frame's name and in move's alike.
-  ##   So nothing anywhere needs to say *whose* hand it means, and nothing should: name that
-  ##     said it would be repeating what its own first letter has already said.
+  ##   Case is whole of how two dancers are told apart in this vocabulary.
+  ##     Hand `Left` is lead's and `left` is follow's, in frame's name and in move's alike.
+  ##   So nothing anywhere needs to say *whose* hand it means, and nothing should.
+  ##     Name that said it would be repeating what its own first letter has already said.
   case side
   of Side.Left: "Left"
   of Side.Right: "Right"
@@ -230,30 +228,30 @@ func nameBrief*(site: Site): string = nameFollow(site)[0..0]
 
 func named*(said: string): seq[Named] =
   ## Break name into stretches, marking each word that names hand.
-  ##   Case is whole of what says whose hand word means: `Left` is lead's where `left` is
-  ##     follow's, throughout ontology.
-  ##     So name can be *read* for its hands rather than carrying them alongside as second
-  ##       thing to keep in step.
+  ##   Case is whole of what says whose hand word means.
+  ##     Hand `Left` is lead's where `left` is follow's, throughout ontology.
+  ##     So name can be *read* for its hands.
+  ##       It does not carry them alongside as second thing to keep in step.
   ##     `collect Left to left` says which two hands it joins in letters it is already made of.
-  ##   Which is why this takes finished name rather than being folded into
-  ##     naming: `phrase`, `label` and `nameCompound` all spell hands one
-  ##     way, and reader of any of them can be told apart same way.
-  ##   Words are stretches of letters; everything else -- spaces, commas,
-  ##     hyphens in `Left-to-left` -- rides along with words it sits between,
-  ##     so name comes back in order it was written and joins back into
-  ##     itself exactly.
+  ##   That is why this takes finished name rather than being folded into naming.
+  ##     Routines `phrase`, `label` and `nameCompound` all spell hands one way.
+  ##     So reader of any of them can be told apart same way.
+  ##   Words are stretches of letters.
+  ##     Everything else rides along with words it sits between.
+  ##       That is spaces, commas, and hyphens in `Left-to-left`.
+  ##     So name comes back in order it was written, and joins back into itself exactly.
   var
     plain = ""
     word = ""
 
   func hand(word: string): Named =
     ## Read one word as hand, where it is one.
-    ##   Abbreviations count as much as words.  `brief` shortens name to its
-    ##     letters precisely because letter has case and so says whose hand
-    ##     it is on its own, and `L to l` in matrix's margin is same sentence
-    ##     as `Left to left` in drawing.
-    ##   `L` and `l` are only one-letter words this vocabulary has, so
-    ##     nothing else can be caught by reading them.
+    ##   Abbreviations count as much as words.
+    ##     Routine `brief` shortens name to its letters precisely because letter has case.
+    ##       So letter says whose hand it is on its own.
+    ##     In matrix's margin, `L to l` is same sentence as `Left to left` in drawing.
+    ##   `L` and `l` are only one-letter words this vocabulary has.
+    ##     So nothing else can be caught by reading them.
     for side in Side:
       if word == nameLead(side) or word == nameBrief(side):
         return ("", some side, none(Site))
@@ -290,8 +288,9 @@ func spell(frame: Frame, as_brief: bool): string =
 
   func connection(side: Side, site: Site, joiner: string, as_brief: bool): string =
     ## Name one connection, in words or in letters.
-    ##   Takes `as_brief` rather than closing over it: compiler runs `describe` too
-    ##     (`spokes.boundsSpokes`), and failed on closure in binary that also runs it.
+    ##   Takes `as_brief` rather than closing over it.
+    ##     Compiler runs `describe` too (`spokes.boundsSpokes`).
+    ##     It failed on closure in binary that also runs it.
     if as_brief: nameBrief(side) & joiner & nameBrief(site)
     else: describeConnection(side, site, joiner)
 
@@ -314,25 +313,26 @@ func describe*(frame: Frame): string =
   ##   Frame that holds nothing is `free`, and not `open`, which is taken.
   ##     Dancers call hand-to-hand frame named here `Left-to-right and Right-to-left` open
   ##       position.
-  ##     Reader who knows dance would meet `open` on picture with no connection in it at all,
-  ##       and read it as one with two.
-  ##   `free` is what frame already is, and says so in word this vocabulary already uses for
-  ##     hand nobody holds: it is frame where all four of them are.
+  ##     Reader who knows dance would meet `open` on picture with no connection in it at all.
+  ##       They would read it as one with two.
+  ##   `free` is what frame already is.
+  ##     It says so in word this vocabulary already uses for hand nobody holds.
+  ##     It is frame where all four of them are.
   spell(frame, as_brief = false)
 
 
 func brief*(frame: Frame): string =
   ## Name frame in as few letters as still say which frame it is.
-  ##   `Left-to-left over Right-to-right` is name, and where name will not
-  ##     fit -- down side of matrix, across top of it -- choice is between
-  ##     abbreviating it and wrapping it over three lines.
+  ##   `Left-to-left over Right-to-right` is name.
+  ##     It will not fit down side of matrix, or across top of it.
+  ##     There choice is between abbreviating it and wrapping it over three lines.
   ##     Wrapped, reader has to parse paragraph per axis; abbreviated,
   ##       `L-to-l over R-to-r` is read in one glance.
-  ##   Nothing is lost, because hand's case is whole of what says whose it
-  ##     is and letter has case: `L` is lead's where `l` is follow's, exactly
-  ##     as words are.  See `nameLead`.
-  ##   Frame that holds nothing is not abbreviated: `free` is already as
-  ##     short as shortest of these, so there is nothing to take out of it.
+  ##   Nothing is lost, because hand's case is whole of what says whose it is.
+  ##     Letter has case: `L` is lead's where `l` is follow's, exactly as words are.
+  ##     See `nameLead`.
+  ##   Frame that holds nothing is not abbreviated.
+  ##     `free` is already as short as shortest of these, so there is nothing to take out of it.
   ##   Spelled by same rule as `describe` (`spell`), so two names cannot disagree.
   spell(frame, as_brief = true)
 

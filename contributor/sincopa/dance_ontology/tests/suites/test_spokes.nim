@@ -1,8 +1,8 @@
 ## Test that close drawing shows where couple are and nothing further.
 ##
-## Map of everything can afford to be wrong about detail and still be
-## useful.  This drawing cannot: it is answer to "what can I do now", so
-## frame on it that is not reachable would be claim ontology does not make.
+## Map of everything can afford to be wrong about detail and still be useful.
+##   This drawing cannot: it is answer to "what can I do now".
+##   So frame on it that is not reachable would be claim ontology does not make.
 
 {.experimental: "strictFuncs".}
 
@@ -57,7 +57,7 @@ suite "Internal: The spokes":
 
   test "a collect points up, a drop points down, and a compound move goes aside":
     # Tower is built upwards, so taking hand climbs and letting one go
-    # falls.  Screen's y grows downwards, so climbing is negative rise.
+    #     falls.  Screen's y grows downwards, so climbing is negative rise.
     for here in FRAMES:
       for spoke in spokesFrame(here):
         let rise = -cos(toRadians(spoke.angle))
@@ -72,8 +72,8 @@ suite "Internal: The spokes":
 
 suite "Internal: The space and the window":
   test "every frame is drawn inside the one space":
-    # Space is what lets node travel: coordinate has to mean same
-    # place in frame arrived at as it did in frame left behind.
+    # Space is what lets node travel.
+    #   Coordinate has to mean same place in frame arrived at as it did in frame left behind.
     let (bounds_x, bounds_y, bounds_width, bounds_height) = BOUNDS_SPOKES
     for here in FRAMES:
       let (x, y, width, height) = windowFrame(here)
@@ -96,8 +96,8 @@ suite "Internal: The space and the window":
 
 
   test "a window is cut to its frame rather than to the widest one":
-    # Every frame in one set of bounds would leave frames with ways out one way only
-    # mostly empty, which is whole reason window moves at all.
+    # Every frame in one set of bounds would leave frames with ways out one way only mostly empty.
+    #   That is whole reason window moves at all.
     var sizes: seq[(int, int)] = @[]
     for here in FRAMES:
       let (_, _, width, height) = windowFrame(here)
@@ -142,9 +142,9 @@ suite "Internal: The moving":
 
 
   test "the move is told one clause at a time, in the one order":
-    # Ways not taken go first, so that what mark does next is only
-    # thing moving; frame left behind goes only once mark has left it;
-    # drawing recentres only once that frame has gone.
+    # Ways not taken go first, so that what mark does next is only thing moving.
+    #   Frame left behind goes only once mark has left it.
+    #   Drawing recentres only once that frame has gone.
     check TEMPO_CLOSE.pass_at >= SPREAD_FOLD + LAG_FOLD + TIME_FOLD_BRANCH
     check TEMPO_CLOSE.pass_at >= SPREAD_FOLD + TIME_FOLD_LEAF
     check START_SHRINK >= TEMPO_CLOSE.pass_at + TEMPO_CLOSE.pass
@@ -154,9 +154,9 @@ suite "Internal: The moving":
 
 
   test "nothing is still moving when the drawing is replaced":
-    # Animation's clock starts frame or two after page asks for
-    # phase, so anything timed to end exactly on time in fact ends late and is
-    # cut off wherever it had got to.  That is what seam looks like.
+    # Animation's clock starts frame or two after page asks for phase.
+    #   So anything timed to end exactly on time ends late, and is cut off wherever it got to.
+    #   That is what seam looks like.
     check MARGIN_SEAM > 0'ms
     check START_CENTRE + TIME_CENTRE + MARGIN_SEAM <= TEMPO_CLOSE.timeLeave
     check TEMPO_CLOSE.timeMove > TEMPO_CLOSE.timeLeave
@@ -172,10 +172,10 @@ suite "Internal: The moving":
 
 
   test "the drawing is sized in numbers, so the room it has can be divided by it":
-    # Length cannot be divided by length, and one thing style sheet
-    # has to work out is room it has over width drawing wants.  So
-    # drawing hands over numbers and takes back unit to multiply them
-    # by, and everything it is made of is multiple of that one unit.
+    # Length cannot be divided by length.
+    #   One thing style sheet has to work out is room it has over width drawing wants.
+    #   So drawing hands over numbers and takes back unit to multiply them by.
+    #   Everything drawing is made of is multiple of that one unit.
     for here in FRAMES:
       let
         picture = renderSpokes(here)
@@ -183,16 +183,16 @@ suite "Internal: The moving":
       check picture.contains("--w: " & $width & "; --h: " & $height & ";")
       check not picture.contains("--w: " & $width & "px")
       check picture.contains("--bw: " & $BOUNDS_SPOKES[2] & "; --bh: " &
-        $BOUNDS_SPOKES[3])
+          $BOUNDS_SPOKES[3])
     # What is read inside picture stays length: those are its own units,
-    # and they scale with it already.
+    #     and they scale with it already.
     check renderSpokes(FRAMES[0]).contains("--ox: " & $MIDDLE[0] & "px")
 
 
   test "a drawing may shrink to fit, but never past reading its own names":
-    # Whole drawing shrinks together, names included, so fitting it into any
-    # room at all would mean fitting it into room where it says nothing.
-    # Floor is tied to size name is drawn at, so two cannot drift.
+    # Whole drawing shrinks together, names included.
+    #   So fitting it into any room at all would mean fitting it into room where it says nothing.
+    #   Floor is tied to size name is drawn at, so two cannot drift.
     #   Read back off style sheet, so floor page applies is checked, not formula that writes it.
     check SIZE_LABEL_LEAST < SIZE_LABEL
     const key = "--least-unit: "
@@ -203,19 +203,19 @@ suite "Internal: The moving":
     let shuts = style.find("px", at)
     require shuts > at
     let
-      unit = parseFloat(style[at + key.len ..< shuts])
+      unit = parseFloat(style[at+key.len..<shuts])
       rounding = 0.5 * pow(10.0, -float(PLACES_UNIT))  # Most that writing to its places moves it.
     check abs(unit * SIZE_LABEL - SIZE_LABEL_LEAST) <= rounding * SIZE_LABEL
 
 
   test "the map says a move in less time, having less to say":
-    # Both drawings pass same mark along same move, and that is all
-    # map has to do: made to keep close drawing's time it would stand there
-    # finished, which is read as page having stopped rather than as move.
+    # Both drawings pass same mark along same move, and that is all map has to do.
+    #   Made to keep close drawing's time, it would stand there finished.
+    #   That is read as page having stopped rather than as move.
     check TEMPO_WIDE.timeLeave < TEMPO_CLOSE.timeLeave
     check TEMPO_WIDE.timeMove < TEMPO_CLOSE.timeMove
-    # Nothing is built or torn down on map, so mark leaves at once and
-    # nothing is left running once it lands.
+    # Nothing is built or torn down on map.
+    #   So mark leaves at once, and nothing is left running once it lands.
     check TEMPO_WIDE.pass_at == 0'ms
     check TEMPO_WIDE.grown == 0'ms
     check TEMPO_WIDE.settle == MARGIN_SEAM
@@ -227,8 +227,8 @@ suite "Internal: The moving":
   test "a stagger is shared out, so a crowded frame still finishes on time":
     for here in FRAMES:
       let picture = renderSpokes(here)
-      # Last way out is given whole budget and no more, however many
-      # ways there are: step per way would run past end of phase.
+      # Last way out is given whole budget and no more, however many ways there are.
+      #   Step per way would run past end of phase.
       check picture.count("--turn: 0") >= 1
       if spokesFrame(here).len > 1:
         check picture.contains("--turn: 1.000")
@@ -269,9 +269,9 @@ suite "Internal: The moving":
 
 
   test "a move ends on the very drawing the frame reached is given at rest":
-    # This is whole of why swap cannot be seen.  What leaving drawing
-    # recentres on has to be, to pixel, what frame reached is drawn as
-    # when it is standing still: same window, same place on screen.
+    # This is whole of why swap cannot be seen.
+    #   What leaving drawing recentres on has to be, to pixel, what frame reached is drawn as.
+    #   That is frame standing still: same window, same place on screen.
     for here in FRAMES:
       for spoke in spokesFrame(here):
         let
@@ -283,8 +283,8 @@ suite "Internal: The moving":
         # Window it ends in is window frame reached is given.
         check leaving.contains("--to-w: " & $width & "; --to-h: " & $height)
         check resting.contains("--w: " & $width & "; --h: " & $height)
-        # And it ends panned so that frame reached, which is standing out
-        # where its way out put it, is left exactly where middle will be.
+        # And it ends panned so that frame reached is left exactly where middle will be.
+        #   That frame stands out where its way out put it.
         check leaving.contains(
           "--to-px: " & $(pan_x + MIDDLE[0] - end_x) & "; --to-py: " & $(pan_y + MIDDLE[1] - end_y),
         )
@@ -298,7 +298,7 @@ suite "Internal: The moving":
           picture = renderSpokes(here, Motion.Leaving, some(spoke.to))
           (end_x, end_y) = endSpoke(spoke)
         check picture.contains("--mx: " & $(end_x - MIDDLE[0]) & "px; --my: " &
-          $(end_y - MIDDLE[1]) & "px")
+            $(end_y - MIDDLE[1]) & "px")
     # Standing still it goes nowhere.
     check renderSpokes(FRAMES[0]).contains("--mx: 0px; --my: 0px")
 
@@ -320,7 +320,7 @@ suite "Internal: The close drawing":
     for here in FRAMES:
       let picture = renderSpokes(here)
       # Drawn at middle of space, whatever window that frame is seen
-      # through: window moves, middle does not.
+      #     through: window moves, middle does not.
       check picture.contains(
         "<g class=\"core\"><g class=\"node held\" " & "data-frame=\"" & here.key & "\">",
       )

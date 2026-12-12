@@ -1,15 +1,15 @@
 ## Hold axle drawing to its own claims.
 ##
-## Axle has no page yet -- Explorer's Dance view is graph-first and
-## rotation exploration lives in design workbench -- so these laws are
-## what keeps it from rotting while it waits: drawing still says what
-## its header says it says.
+## Axle has no page yet, so these laws keep it from rotting while it waits.
+##   Explorer's Dance view is graph-first, and rotation exploration lives in design workbench.
+##   Laws hold that drawing still says what its header says it says.
 
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils, unittest]
 
 import ../../src/dance_ontology
+from ./test_rotation import heldAbove
 
 
 
@@ -19,22 +19,14 @@ func attribute(element, name: string): int =
     key = " " & name & "=\""
     at = element.find(key)
   doAssert at >= 0, "Element should carry `" & name & "`; got `" & element & "`."
-  parseInt(element[at + key.len ..< element.find('"', at + key.len)])
-
-
-func heldAbove(target: Frame): StateFrame =
-  ## Get frame at rest, each arm that holds carried above.
-  result = target.rest
-  for side in Side:
-    if target.hold[side].isSome:
-      result.level[side] = Level.Above
+  parseInt(element[at+key.len..<element.find('"', at+key.len)])
 
 
 
 suite "Internal: The axle":
   test "the axle is one line: a twist's place is affine in the twist":
-    # Placed by twist itself rather than by index, so distance between two frame states on
-    #   drawing is size of turn between them, wherever it is taken.
+    # Placed by twist itself rather than by index.
+    #   So distance between two frame states on drawing is size of turn between them, anywhere.
     #   Read over every frame state, since there are few of them (`statesFrame`).
     var gap = 0
     for stood in statesFrame():
@@ -51,8 +43,9 @@ suite "Internal: The axle":
 
 
   test "the couple stand on one frame state, and each landing is drawn as its turns say":
-    # Header's claim: drawing can show turn and refuse it in same breath.  One arc stands for
-    #   every turn that lands at its place, so those turns agree, and arc says what they say.
+    # Header's claim: drawing can show turn and refuse it in same breath.
+    #   One arc stands for every turn that lands at its place.
+    #     So those turns agree, and arc says what they say.
     #   Read over every frame state; count of refused places keeps law from passing on none.
     var refused_seen = 0
     for stood in statesFrame():
@@ -81,25 +74,26 @@ suite "Internal: The axle":
       var at = drawn.find(plate)
       check at >= 0
       while at >= 0:
-        let element = drawn[at .. drawn.find('>', at)]
+        let element = drawn[at..drawn.find('>', at)]
         check element.attribute("x") >= 0
         check element.attribute("x") + element.attribute("width") <= widthAxle()
         at = drawn.find(plate, at + 1)
 
 
   test "an arc names its turn clockwise or anticlockwise, and never right or left":
-    # One arc stands for two landings, follow's turn one way and lead's turn other, so right
-    # or left is wrong for half of what it names.  Frame states on axle are named from above
-    # too (`nameTurn`).  Red with arcs named right and left, measured 2026-10-22
-    # (issue #698): `Right to left` at rest drew `half a turn right`.
-    #   Single hand above keeps orientation alone (rule 16): its one arc stands for half turn
-    #     and turn and half, either way, so it names size alone.
+    # One arc stands for two landings, follow's turn one way and lead's turn other.
+    #   So right or left is wrong for half of what it names.
+    #   Frame states on axle are named from above too (`nameTurn`).
+    #   Red with arcs named right and left, measured 2026-10-22 (issue #698).
+    #     `Right to left` at rest drew `half a turn right`.
+    #   Single hand above keeps orientation alone (rule 16).
+    #     Its one arc stands for half turn and turn and half, either way, so it names size alone.
     var told: seq[string] = @[]
     for stood in statesFrame():
       for chunk in renderAxle(stood).split("class=\"turn-name\"")[1 .. ^1]:
         let
           said = chunk[0..<chunk.find("</text>")]
-          name = said[said.find('>') + 1 .. ^1]
+          name = said[said.find('>')+1 .. ^1]
         if name notin told:
           told.add name
     let ways = told.filterIt(it.split(' ')[^1] in ["clockwise", "anticlockwise"])
@@ -113,9 +107,11 @@ suite "Internal: The axle":
 
   test "held above, a single hand stands two frame states and a pair its chain":
     # Single hand keeps orientation alone, so its axle holds rest and half turn from it.
-    #   Hand to hand stands all seven of its chain.  Same-name pair stands six: its far swan
-    #   is two turns from its cross, past every turn workbook offers.  Red with one full turn
-    #   on one connection and half turn on two, measured 2026-11-03 (issue #698, D-5).
+    #   Hand to hand stands all seven of its chain.
+    #   Same-name pair stands six: its far swan is two turns from its cross.
+    #     That swan lies past every turn workbook offers.
+    #   Red with one full turn on one connection and half turn on two.
+    #     Measured 2026-11-03 (issue #698, D-5).
     for target in FRAMES:
       let stood = target.heldAbove
       checkpoint stood.key

@@ -1,5 +1,5 @@
-## Hold page `drive` renders to skeleton publish host serves it in: one place for page, and no
-##   font family named.
+## Hold page `drive` renders to skeleton publish host serves it in.
+##   It holds one place for page, and names no font family.
 
 {.experimental: "strictFuncs".}
 
