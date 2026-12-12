@@ -5371,42 +5371,47 @@ suite "Hooks":
       @[ruled & "` under `Cause` for `No prediction` in row `6`"]  # row ends before cell
 
 
-  test "cell under `State` opens with state of claim GUIDE.md gives, as log keeps no other (#1420)":
+  test "cell under `State` of each row opens with state of claim GUIDE.md gives (#1420)":
     # Case as found (#1420): claim 1 of call `toolu_01UQxagPTtMvP3aukm3Frxea` was marked ❌.
     #   Hook passed it, and log kept no row of it.
     #   Domain: each state of GUIDE.md, with variation selector and without.
     #     Then mark outside guide, empty cell, word, and mark after word.
-    #     Each in row of judgement, of estimate, of `No prediction`, and of bullets.
+    #     Each in row of judgement, of estimate, of `No prediction`, and of table with `Predicted`.
+    #   Table with `Predicted` and no column `State` reads each cell under it as empty.
     let
       whole = REFLECTION_TABLES_POSTED.fixed
       three = whole.splitLines.filterIt(it.startsWith("| 3 |"))[0]
-      six = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
-    const ruled = "cell under `State` of row of reflection opens with ✅, ⬜, ⏸️ or ➖, one state " &
-      "of claim, so log keeps its row (GUIDE.md, Prediction, critic and reflection); got `"
-      ## Open finding of row whose state opens with no state of claim, up to cell it read.
-    for state in ["✅", "⬜", "⬜️", "⏸️", "⏸", "➖"]:
-      let marked = three.replace("| ✅ |", "| " & state & " |") & " I read `main`. |"
-      check heldReflection(PREDICTION_TABLES, whole.replace(three, marked)).len == 0
-    for state in ["❌", "", "☑️", "✔️", "held", "held ✅"]:
-      let marked = three.replace("| ✅ |", "| " & state & " |")
-      check heldReflection(PREDICTION_TABLES, whole.replace(three, marked)) ==
-        @[ruled & state & "` under `State` for claim `3`"]
-      check heldReflection(PREDICTION_TABLES, whole.replace(six,
-        six.replace("| ✅ |", "| " & state & " |"))) ==
-        @[ruled & state & "` under `State` for claim `6`"]
-
-    # Row of `No prediction`, and row of bullets, open with state of claim too.
-    let
       five = whole.splitLines.filterIt(it.startsWith("| 5 |"))[0]
-      unpredicted = whole.replace(five, five & "\n| – | ❌ | – | No prediction | It ran. | I " &
-        "started it before its block. |")
-      bullets = "## Reflection\n\n| State | Confidence | Predicted | Result |\n" &
-        "| --- | --- | --- | --- |\n| ❌ | 75% | It adds no network call to the start hook. | no |\n"
-    check heldReflection(PREDICTION_TABLES, unpredicted) ==
-      @[ruled & "❌` under `State` for `No prediction` in row `6`"]
-    check heldReflection(PREDICTION_TABLES, bullets) ==
-      @[ruled & "❌` under `State` for claim `3`"]
-    check heldReflection(PREDICTION_TABLES, bullets.replace("| ❌ |", "| ✅ |")).len == 0
+      six = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
+      predicted = "## Reflection\n\n| State | Confidence | Predicted | Result | Cause |\n" &
+        "| --- | --- | --- | --- | --- |\n| ✅ | 75% | It adds no network call to the start " &
+        "hook. | no | I read `main`. |\n"
+    const ruled = "cell under `State` of each row of reflection opens with state of claim: " &
+      "✅, ⬜, ⏸️ or ➖ (GUIDE.md, Prediction, critic and reflection); got `"
+      ## Open finding of row whose state opens with no state of claim, up to cell it read.
+    proc marked(state: string): array[4, (string, string)] =
+      ## Write reflection with row of each form marked `state`, beside place its finding names.
+      ##   Miss takes cause, and miss of estimate takes arrow of its side, so each state passes.
+      let outcome = (if state.startsWith(MARKER_MISS): "46M ↑" else: "39.1M, inside")
+      [
+        (whole.replace(three, three.replace("| ✅ |", "| " & state & " |") & " I read `main`. |"),
+          "for claim `3`"),
+        (whole.replace(six, six.replace("| ✅ |", "| " & state & " |").replace("39.1M, inside",
+          outcome)), "for claim `6`"),
+        (whole.replace(five, five & "\n| – | " & state & " | – | No prediction | It ran. | " &
+          "I started it before its block. |"), "for `No prediction` in row `6`"),
+        (predicted.replace("| ✅ |", "| " & state & " |"), "for claim `3`"),
+      ]
+    for state in ["✅", "⬜", "⬜️", "⏸️", "⏸", "➖"]:
+      for (reflection, _) in marked(state):
+        check heldReflection(PREDICTION_TABLES, reflection).len == 0
+    for state in ["❌", "", "☑️", "✔️", "held", "held ✅"]:
+      for (reflection, place) in marked(state):
+        check heldReflection(PREDICTION_TABLES, reflection) ==
+          @[ruled & state & "` under `State` " & place]
+    check heldReflection(PREDICTION_TABLES, "## Reflection\n\n| Confidence | Predicted | " &
+      "Result |\n| --- | --- | --- |\n| 75% | It adds no network call to the start hook. " &
+      "| no |\n") == @[ruled & "` under `State` for claim `3`"]  # no column `State`
 
 
   test "each table of claims of reflection holds its form whole (7200557915 of #1028)":
