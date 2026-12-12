@@ -154,9 +154,11 @@ that it spells, as (VI.9).
   pointers. On the JavaScript backend, each copy is deep, and `index in a..<b` allocates. So
   write `index >= 0 and index < n` in a hot path. Read the emitted code for each new shape of
   binding.
-  - On the JavaScript backend, a local `let` copies at the binding only where its source can
-    change before its last use. A write, or a call that takes the source as a `ref` or a `var`,
-    is such a change. A closure copies each object, `seq` or string that it captures.
+  - On the JavaScript backend, a local `let` copies nothing where the compiler proves its source
+    unchanged until its last use. A write, or a call that takes the source as a `ref` or a `var`,
+    is a change, and the `let` then copies. A `let` or a `for` item from a global always copies,
+    and so does a `let` from a `lent` or `var` result. So read such a result inline. A `template`
+    alias and an index never copy. A closure copies each object, `seq` or string that it captures.
   - The compiler reads names, and not the data that they point to. Where a global or a second
     `ref` can reach the source, bind the value through a routine that returns it. That return
     copies.
