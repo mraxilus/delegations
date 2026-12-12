@@ -10,9 +10,9 @@ import std/[options, os, sequtils, strutils, unittest]
 
 import ../../src/dance_ontology/[frame, rotation]
 
-const HALVES_NAMED = 4 * MOST_TURN
-  ## Bound sizes of turn naming law reads: twice widest landing, which is turn of `MOST_TURN` from
-  ##   stored twist of `MOST_TURN`.
+const HALVES_NAMED = 4 * TURN_MOST
+  ## Bound sizes of turn naming law reads: twice widest landing, which is turn of `TURN_MOST` from
+  ##   stored twist of `TURN_MOST`.
 
 
 
@@ -53,23 +53,23 @@ suite "Internal: Twist":
     var names: seq[string] = @[]
     for size in NO_TURN..HALVES_NAMED:
       for way in [1, -1]:
-        let name = turnName(way * size)
+        let name = nameTurn(way * size)
         check name notin names or size == NO_TURN
         check ("half" in name) == (size mod 2 == 1)
         names.add name
 
 
   test "a turn is named by its count of whole turns, then its half":
-    # Workbook's names to `MOST_TURN`, same form past it, digits past nine whole turns, and both
+    # Workbook's names to `TURN_MOST`, same form past it, digits past nine whole turns, and both
     #   ends of `int`.
-    check sizeName(1'ht) == "half a turn" and sizeName(2'ht) == "one turn"
-    check sizeName(3'ht) == "one and a half turns" and sizeName(4'ht) == "two turns"
-    check sizeName(18'ht) == "nine turns" and sizeName(20'ht) == "10 turns"
-    check sizeName(low(HalfTurns)) == "4611686018427387904 turns"
-    check sizeName(high(HalfTurns)) == "4611686018427387903 and a half turns"
+    check nameSize(1'ht) == "half a turn" and nameSize(2'ht) == "one turn"
+    check nameSize(3'ht) == "one and a half turns" and nameSize(4'ht) == "two turns"
+    check nameSize(18'ht) == "nine turns" and nameSize(20'ht) == "10 turns"
+    check nameSize(low(HalfTurns)) == "4611686018427387904 turns"
+    check nameSize(high(HalfTurns)) == "4611686018427387903 and a half turns"
     for whole in 2..int(HALVES_NAMED):
-      check sizeName(HalfTurns(2 * whole + 1)) ==
-          sizeName(HalfTurns(2 * whole)).replace(" turns", " and a half turns")
+      check nameSize(HalfTurns(2 * whole + 1)) ==
+          nameSize(HalfTurns(2 * whole)).replace(" turns", " and a half turns")
 
 
   test "a count of quarters, or a plain integer, is refused where a count of halves is meant":
@@ -95,7 +95,7 @@ suite "Internal: Capacity":
   test "a hand resting on the body gives no turn away":
     # This is what closed position is, and why turn out of it needs lead's
     # right hand to leave follow's back first.
-    let closed = fromKey("r-.").get.rest.rests(Side.Right, BodySite.Torso)
+    let closed = fromKey("r-.").get.rest.rests(Side.Right, SiteBody.Torso)
     check closed.capacity == 0'ht
     check closed.turn(rotates(Dancer.Follow, 1'ht)).isNone
     check closed.turn(together(2'ht)) == some(closed)
@@ -105,12 +105,12 @@ suite "Internal: Capacity":
 suite "Internal: Geometry":
   test "half a turn exchanges the crossed and the parallel hand":
     for side in Side:
-      check crossedSite(side, 0'ht) == crossedSite(side)
-      check parallelSite(side, 0'ht) == parallelSite(side)
-      check crossedSite(side, 1'ht) == parallelSite(side)
-      check parallelSite(side, 1'ht) == crossedSite(side)
-      check crossedSite(side, 2'ht) == crossedSite(side)
-      check crossedSite(side, -1'ht) == parallelSite(side)
+      check siteCrossed(side, 0'ht) == siteCrossed(side)
+      check siteParallel(side, 0'ht) == siteParallel(side)
+      check siteCrossed(side, 1'ht) == siteParallel(side)
+      check siteParallel(side, 1'ht) == siteCrossed(side)
+      check siteCrossed(side, 2'ht) == siteCrossed(side)
+      check siteCrossed(side, -1'ht) == siteParallel(side)
     check isFacing(0'ht) and isFacing(2'ht) and isFacing(-2'ht)
     check not isFacing(1'ht) and not isFacing(-1'ht)
 
@@ -120,10 +120,10 @@ suite "Internal: What the arm can carry":
   test "the measured table is reproduced, cell by cell":
     # `Left to left`, one hand, danced.  Low wrap holds half turn; low
     # lock, high wrap and high lock each hold full one.
-    check armCapacity(some(Blocker.Wrap), Level.Low) == 1'ht  # rotations: low wrap, half turn
-    check armCapacity(some(Blocker.Lock), Level.Low) == 2'ht  # rotations: low lock, full turn
-    check armCapacity(some(Blocker.Wrap), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
-    check armCapacity(some(Blocker.Lock), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
+    check capacityArm(some(Modifier.Wrap), Level.Low) == 1'ht  # rotations: low wrap, half turn
+    check capacityArm(some(Modifier.Lock), Level.Low) == 2'ht  # rotations: low lock, full turn
+    check capacityArm(some(Modifier.Wrap), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
+    check capacityArm(some(Modifier.Lock), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
 
 
   test "a low wrap is the one thing that binds tighter than its hold":
@@ -131,8 +131,8 @@ suite "Internal: What the arm can carry":
     # couple, it is property of what arm is doing.
     let low = fromKey("l-.").get.rest
     for twist in -2'ht..2'ht:
-      let arm = armCapacity(blocker(twist), low.level[Side.Left])
-      if blocker(twist) == some(Blocker.Wrap):
+      let arm = capacityArm(modifier(twist), low.level[Side.Left])
+      if modifier(twist) == some(Modifier.Wrap):
         check arm < low.capacity
       else:
         check arm >= low.capacity
@@ -145,10 +145,10 @@ suite "Internal: What the arm can carry":
     for way in [HALF_TURN, -HALF_TURN]:
       let half = low.turn(rotates(Dancer.Follow, way))
       check half.isSome
-      check blocker(half.get.twist) == some(Blocker.Wrap)
+      check modifier(half.get.twist) == some(Modifier.Wrap)
       let full = low.turn(rotates(Dancer.Follow, 2 * way))
       check full.isSome
-      check blocker(full.get.twist) == some(Blocker.Lock)
+      check modifier(full.get.twist) == some(Modifier.Lock)
 
 
   test "one and a half turns is refused, and the hold is what refuses it":
@@ -158,7 +158,7 @@ suite "Internal: What the arm can carry":
       # Past hold's block, which is one that binds there: arm is
       # lock by then, and lock is roomier of two.
       check 3'ht > low.capacity
-      check armCapacity(blocker(3 * way), Level.Low) == CAPACITY_ARM
+      check capacityArm(modifier(3 * way), Level.Low) == CAPACITY_ARM
 
 
   test "a frame state stands only where both blocks allow it":
@@ -200,18 +200,18 @@ suite "Internal: What the arm can carry":
       check apart.isHolding(twist)
 
 
-func isHoldingAbove(state: FrameState): bool =
+func isHoldingAbove(state: StateFrame): bool =
   ## Tell whether some arm holds, and every arm that holds is carried above.
   state.frame.countHolds > 0 and
     [Side.Left, Side.Right].allIt(state.frame.hold[it].isNone or state.level[it] == Level.Above)
 
 
-func isOneHandAbove(state: FrameState): bool =
+func isOneHandAbove(state: StateFrame): bool =
   ## Tell whether one hand holds, carried above.
   state.frame.countHolds == 1 and state.isHoldingAbove
 
 
-func heldAbove(target: Frame): FrameState =
+func heldAbove(target: Frame): StateFrame =
   ## Get frame at rest, each arm that holds carried above.
   result = target.rest
   for side in Side:
@@ -219,7 +219,7 @@ func heldAbove(target: Frame): FrameState =
       result.level[side] = Level.Above
 
 
-func written(state: FrameState): FrameState =
+func written(state: StateFrame): StateFrame =
   ## Get frame state as model writes it: its frame at its heights, turned by its twist.
   ##   One arrangement has one frame state, so mirror twin is compared as model writes it:
   ##     neutral of same-name pair above is one frame state, reached from either cross.
@@ -228,10 +228,10 @@ func written(state: FrameState): FrameState =
   rested.turn(rotates(Dancer.Follow, state.twist)).get
 
 
-func reflect(state: FrameState): FrameState =
+func reflect(state: StateFrame): StateFrame =
   ## Mirror frame state through plane between bodies, as `frame.reflect` mirrors frame.
   ##   Each connection goes to other arm at its height, and twist turns other way: glossary's
-  ##     mirror twin.  No frame state of `frameStates` rests hand on body, so contact is kept.
+  ##     mirror twin.  No frame state of `statesFrame` rests hand on body, so contact is kept.
   result = state
   result.frame = state.frame.reflect
   for side in Side:
@@ -243,21 +243,21 @@ func reflect(state: FrameState): FrameState =
 suite "Internal: Modifiers":
   test "the two filled cells of the rotations sheet are reproduced":
     # `Left to left` held low: half turn left wraps, full turn right locks.
-    check blocker(0'ht).isNone
-    check blocker(-1'ht) == some(Blocker.Wrap)  # rotations: half turn left wraps
-    check blocker(2'ht) == some(Blocker.Lock)  # rotations: full turn right locks
+    check modifier(0'ht).isNone
+    check modifier(-1'ht) == some(Modifier.Wrap)  # rotations: half turn left wraps
+    check modifier(2'ht) == some(Modifier.Lock)  # rotations: full turn right locks
 
 
   test "a wrap is reachable from a pair and a lock is not":
-    check blocker(fromKey("rl.").get.rest.capacity) == some(Blocker.Wrap)
-    check blocker(fromKey("l-.").get.rest.capacity) == some(Blocker.Lock)
+    check modifier(fromKey("rl.").get.rest.capacity) == some(Modifier.Wrap)
+    check modifier(fromKey("l-.").get.rest.capacity) == some(Modifier.Lock)
 
 
   test "the level an arm is carried at decides where it lands":
-    check around(Blocker.Wrap, Level.Low) == some(BodySite.Torso)
-    check around(Blocker.Wrap, Level.High) == some(BodySite.Neck)
-    check around(Blocker.Lock, Level.Low) == some(BodySite.Waist)
-    check around(Blocker.Lock, Level.High) == some(BodySite.Shoulder)
+    check around(Modifier.Wrap, Level.Low) == some(SiteBody.Torso)
+    check around(Modifier.Wrap, Level.High) == some(SiteBody.Neck)
+    check around(Modifier.Lock, Level.Low) == some(SiteBody.Waist)
+    check around(Modifier.Lock, Level.High) == some(SiteBody.Shoulder)
 
 
   test "an arm over the head is around nothing, and blocks on nothing":
@@ -265,12 +265,12 @@ suite "Internal: Modifiers":
     # across front of or behind line of.  That is why it does not run
     # out.  Pair held above stops at swan all same, and that is block of
     # its hold, not of its arm (suite `Above`).
-    for what in Blocker:
+    for what in Modifier:
       check around(what, Level.Above).isNone
     for twist in -6'ht..6'ht:
-      check blockerArm(twist, Level.Above).isNone
-      check armCapacity(blockerArm(twist, Level.Above), Level.Above) ==
-          UNBOUNDED_TURNS
+      check modifierArm(twist, Level.Above).isNone
+      check capacityArm(modifierArm(twist, Level.Above), Level.Above) ==
+          TURNS_UNBOUNDED
 
 
   test "only an arm that holds below the head names a modifier":
@@ -279,7 +279,7 @@ suite "Internal: Modifiers":
     # (issue #698): `Right to left` held above at one turn anticlockwise named `above lock`,
     # and `free` at one-and-a-half turns named `lock`.
     var checked = 0
-    for stood in frameStates():
+    for stood in statesFrame():
       var is_held_below = false
       for side in Side:
         if stood.frame.hold[side].isSome and stood.level[side] != Level.Above:
@@ -288,7 +288,7 @@ suite "Internal: Modifiers":
         continue
       inc checked
       checkpoint stood.key & ": " & stood.describe
-      check stood.armName == ""
+      check stood.nameArm == ""
     check checked >= FRAMES.len  # Floor: every frame, held above at rest.
 
 
@@ -296,12 +296,12 @@ suite "Internal: Modifiers":
     # Reflection is symmetry of physics (`frame.reflect`), so it cannot change what arm
     # winds into.  Red with modifier read off left arm (issue #698): `Right to left` held
     # above at one turn anticlockwise named `above lock`, where its twin named none.
-    let states = frameStates()
+    let states = statesFrame()
     for stood in states:
       let twin = stood.reflect.written
       checkpoint stood.key & " against " & twin.key
       check twin in states
-      check stood.armName == twin.armName
+      check stood.nameArm == twin.nameArm
 
 
 
@@ -335,7 +335,7 @@ suite "Internal: Above":
           check stood.turn(rotates(who, 2 * way)) == some(stood)
           check stood.turn(rotates(who, 3 * way)) == stood.turn(rotates(who, way))
       check stood.turn(rotates(Dancer.Follow, 1'ht)) == stood.turn(rotates(Dancer.Follow, -1'ht))
-      check frameStates().countIt(it.frame == target and it.level == stood.level) == 2
+      check statesFrame().countIt(it.frame == target and it.level == stood.level) == 2
 
 
   test "a pair held above stands on its chain: seven frame states, swan to swan":
@@ -345,7 +345,7 @@ suite "Internal: Above":
     #     frame states for hand to hand, and three for each frame of same-name pair.
     for keys in [@["rl."], @["lrL", "lrR"]]:
       checkpoint $keys
-      check frameStates().countIt(it.frame.key in keys and
+      check statesFrame().countIt(it.frame.key in keys and
           it.level == [Level.Above, Level.Above]) == 7
     let hand = fromKey("rl.").get.heldAbove
     for twist in -3'ht..3'ht:
@@ -381,24 +381,24 @@ suite "Internal: Above":
 
 suite "Internal: What there is":
   test "every frame state stands, and no frame state is counted twice":
-    var seen: seq[FrameState] = @[]
-    for stood in frameStates():
+    var seen: seq[StateFrame] = @[]
+    for stood in statesFrame():
       check stood.isHolding(stood.twist)
       check stood notin seen
       seen.add stood
-    check frameStates().len > FRAMES.len
+    check statesFrame().len > FRAMES.len
 
 
   test "a free hand's height is not a frame state of its own":
     # Two frame states differing only in where hand that is holding nothing is
     # carried are one frame state, because that height cannot stop turn.
-    for stood in frameStates():
+    for stood in statesFrame():
       check stood == normalised(stood)
 
 
   test "every frame at rest is a frame state, and is where its turns start from":
     for target in FRAMES:
-      check target.rest in frameStates()
+      check target.rest in statesFrame()
 
 
   test "a frame state survives a round trip through its key":
@@ -406,39 +406,39 @@ suite "Internal: What there is":
     # states had 83 keys, and `Right to left` held above at one turn anticlockwise read back
     # as held low, `-l.:LL:-2`.
     var keys: seq[string] = @[]
-    for stood in frameStates():
-      check fromFrameStateKey(stood.key) == some(stood)
+    for stood in statesFrame():
+      check fromKeyStateFrame(stood.key) == some(stood)
       keys.add stood.key
     check keys.deduplicate.len == keys.len
 
 
   test "a key is refused where model writes its frame state another way":
     # One arrangement has one key.  Each refused key, then key model writes for it.
-    check fromFrameStateKey("l-.:AL:2").isNone  # single hand above keeps no turn: `l-.:AL:0`
-    check fromFrameStateKey("l-.:AL:-1").isNone  # nor which way: `l-.:AL:1`
-    check fromFrameStateKey("lrR:AA:1").isNone  # neutral of same-name pair: `lrL:AA:-1`
-    check fromFrameStateKey("lrL:AA:-2").isNone  # other cross: `lrR:AA:0`
+    check fromKeyStateFrame("l-.:AL:2").isNone  # single hand above keeps no turn: `l-.:AL:0`
+    check fromKeyStateFrame("l-.:AL:-1").isNone  # nor which way: `l-.:AL:1`
+    check fromKeyStateFrame("lrR:AA:1").isNone  # neutral of same-name pair: `lrL:AA:-1`
+    check fromKeyStateFrame("lrL:AA:-2").isNone  # other cross: `lrR:AA:0`
     for key in ["l-.:AL:0", "l-.:AL:1", "lrL:AA:-1", "lrR:AA:0"]:
-      check fromFrameStateKey(key).isSome
+      check fromKeyStateFrame(key).isSome
 
 
   test "a key is refused where a letter spells no level":
     # Red with every letter but `H` read back as low (issue #698), so `l-.:XL:0` read as
     # `Left to left` at rest.  Letters that keys write are read off keys themselves.
-    check fromFrameStateKey("l-.:XL:0").isNone
+    check fromKeyStateFrame("l-.:XL:0").isNone
     var written: set[char] = {}
-    for stood in frameStates():
+    for stood in statesFrame():
       for letter in stood.key.split(':')[1]:
         written.incl letter
     var (tried, refused) = (0, 0)
-    for stood in frameStates():
+    for stood in statesFrame():
       let parts = stood.key.split(':')
       for index in 0..<parts[1].len:
         for letter in {'!'..'~'} - written:
           var levels = parts[1]
           levels[index] = letter
           inc tried
-          if fromFrameStateKey([parts[0], levels, parts[2]].join(":")).isNone:
+          if fromKeyStateFrame([parts[0], levels, parts[2]].join(":")).isNone:
             inc refused
     check tried > 0
     check refused == tried
@@ -451,27 +451,27 @@ suite "Internal: What there is":
     # twelve sheets are other half read backwards.
     #   Single hand above keeps orientation alone (rule 16), so its six land in two
     #     places: half turn away, and back where it began.
-    for stood in frameStates():
+    for stood in statesFrame():
       let offers = turnsOffered(stood)
       check offers.len == 12
       for offer in offers:
         if offer.who == Dancer.Lead:
           check offers.anyIt(it.who == Dancer.Follow and it.amount == -offer.amount and
               it.to == offer.to)
-      var landings: seq[FrameState] = @[]
+      var landings: seq[StateFrame] = @[]
       for offer in offers:
         if offer.to notin landings:
           landings.add offer.to
       checkpoint stood.key
       check landings.len == (if stood.isOneHandAbove: 2 else: 6)
     let lone = fromKey("l-.").get.rest
-    for size in HALF_TURN..MOST_TURN:
+    for size in HALF_TURN..TURN_MOST:
       check lone.turn(rotates(Dancer.Lead, size)) ==
           lone.turn(rotates(Dancer.Follow, -size))
 
 
   test "a turn is offered exactly when it is not refused":
-    for stood in frameStates():
+    for stood in statesFrame():
       for offer in turnsOffered(stood):
         let taken = stood.turn(rotates(offer.who, offer.amount))
         check taken.isSome == offer.refused.isNone
@@ -480,7 +480,7 @@ suite "Internal: What there is":
 
 
   test "a refusal names the block that refuses, and the hold comes first":
-    for stood in frameStates():
+    for stood in statesFrame():
       for offer in turnsOffered(stood):
         if offer.refused.isNone:
           continue
@@ -495,7 +495,7 @@ suite "Internal: What there is":
           # Named only where hold would have allowed it, so reason given
           # is reason, and not merely one of two.
           check abs(over) <= stood.capacity
-          check abs(over) > stood.armsCapacity(over)
+          check abs(over) > stood.capacityArms(over)
 
 
   test "held low on one hand, the hold refuses and the arm never does":

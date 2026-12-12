@@ -1,20 +1,26 @@
-## Read testament header of test file: `action`, `cmd`, `matrix` and `targets`, as testament reads
-##   them (`testament/specs.nim`, same in Nim 2.4.0 and 2.4.2); every other key is refusal.
+## Read testament header of test file: `action`, `cmd`, `matrix` and `targets`.
+##   Keys read as testament reads them (`testament/specs.nim`, same in Nim 2.4.0 and 2.4.2).
+##   Every other key is refusal.
 ##   Header is text between `discard """` and next `"""` (`textHeader`). Opening counts only where
 ##     no space stands before it, so indented one is code, and only by line `LINE_OPENING_MAX`.
 ##     Second opening anywhere in file is refusal, and so is opening never closed.
-##   File opening no header asks for defaults, which are testament's: action `run`, command
-##     `COMMAND_DEFAULT`, one configuration of no options, C backend.
-##   Text parses as configuration file through `std/parsecfg`, each key normalized as testament
-##     normalizes it: lowercase, underscores dropped. `cmd` stays as written, since compiler
-##     replacing its leading `nim` is planner's to know (`plans.nim`).
-##   Key outside four is refusal, never passed by: testament honours keys such as `output` and
-##     `exitcode`, so run passing here what they fail there would report green for check never
-##     made. Key given twice is refusal too; testament stops on assertion there.
+##   File opening no header asks for defaults, which are testament's:
+##     Action `run`.
+##     Command `COMMAND_DEFAULT`.
+##     One configuration of no options.
+##     C backend.
+##   Text parses as configuration file through `std/parsecfg`.
+##     Each key is normalized as testament normalizes it: lowercase, underscores dropped.
+##   `cmd` stays as written, since compiler replacing its leading `nim` is planner's to know
+##       (`plans.nim`).
+##   Key outside four is refusal, never passed by.
+##     Testament honours keys such as `output` and `exitcode`.
+##     So run passing here what they fail there would report green for check never made.
+##   Key given twice is refusal too; testament stops on assertion there.
 ##
 ##   Cost: inline error markers (`#[tt.`) go unread, so reject run checks file of its last error
-##     alone; `NIM_COMPILE_TO_CPP`, which turns default backend of testament to C++, goes unread
-##     too.
+##       alone.
+##   Cost: `NIM_COMPILE_TO_CPP`, which turns default backend of testament to C++, goes unread too.
 
 {.experimental: "strictFuncs".}
 
@@ -67,8 +73,8 @@ func toTarget*(word: string): Option[Target] =
 
 
 func textHeader*(source: string): tuple[text, refusal: string] =
-  ## Read text of testament header source opens, as testament reads it; both empty where source
-  ##   opens none.
+  ## Read text of testament header source opens, as testament reads it.
+  ##   Text and refusal both empty where source opens none.
   ##   `'''` inside reads as `"""`, and `\31` as unit separator, since testament replaces both.
   var
     first = -1
@@ -97,8 +103,8 @@ func textHeader*(source: string): tuple[text, refusal: string] =
 
 
 proc header*(source: string): Header =
-  ## Read testament header source opens, as testament reads it; defaults where source opens none,
-  ##   and refusal where header cannot be read.
+  ## Read testament header source opens, as testament reads it.
+  ##   Defaults where source opens none, and refusal where header cannot be read.
   ##   Proc, since `std/parsecfg` reads through stream, whose calls compiler cannot prove pure.
   ##   `result` starts from `Header()`, since implicit result starts zeroed, without defaults of
   ##     its fields.

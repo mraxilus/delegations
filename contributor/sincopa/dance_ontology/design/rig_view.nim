@@ -17,12 +17,19 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[dom, jsffi, math, options, strutils]
 
 import ./drawn
 from ../src/dance_ontology/measure import isNought
+
+
+type Inks = object  ## Define every colour stage paints with, read once for each scheme.
+  rule, ink: cstring
+  arms: array[2, array[2, cstring]]  ## Hold arm's colour by side, then whose: lead, follow.
+  body: array[0..LEVELS, cstring]  ## Hold body's colour at each step from shade to light.
 
 
 const VERDICTS* = [
@@ -44,11 +51,8 @@ const VERDICTS* = [
   ##     and counted by nothing.
 
 
-# Browser's own calls, one line each.
+# Browser's own calls, one line each; `tests/test_said` reaches `toFixed` through `{.all.}`.
 func rig(): JsObject {.importjs: "RIG@".}
-func contextDrawing(id: cstring): JsObject {.importjs:
-  "document.getElementById(#).getContext('2d')".}
-  ## Get drawing context of canvas named `id`.
 func canvasOf(id: cstring): JsObject {.importjs: "document.getElementById(#)".}
 func contextDrawing(canvas: JsObject): JsObject {.importjs: "(#).getContext('2d')".}
 func toFixed(number: float, places: int): cstring {.importjs: "(#).toFixed(#)".}
@@ -60,41 +64,36 @@ func has(record: JsObject, name: cstring): bool {.importjs: "((#)[#] !== undefin
 func joined(a, b: JsObject): JsObject {.importjs: "(#).concat(#)".}
 func entriesOn(event: Event): cstring {.importjs:
   "(#).currentTarget.getAttribute('data-entries')".}
-  ## Read off card clicked at time of click: closure made in loop over cards
-  ##   saw every card's number as last one's, and every click chose D07.
+  ## Read off card clicked at time of click.
+  ##   Rejected: closure made in loop over cards, which sees every card's number as last one's.
 
 
 func styleComputed(name: cstring): cstring {.importjs:
   "getComputedStyle(document.documentElement).getPropertyValue(#).trim()".}
-  ## Read colours from page's own custom properties rather than writing them
-  ##   twice.
-  ##   `draw/style` names same four for arms, so arm here and arm on Reference are one arm to
-  ##     reader, and dark scheme moves both together.
+  ## Read colour from page's own custom properties rather than writing it twice.
+func queryDark(): JsObject {.importjs: "window.matchMedia('(prefers-color-scheme: dark)')@".}
+  ## Read media query that matches while viewer's system is dark.
+proc onThemeSet(handler: proc ()) {.importjs: "new MutationObserver(#).observe(" &
+  "document.documentElement, {attributes: true, attributeFilter: ['data-theme']})".}
+  ## Run `handler` when page's own `data-theme` is set, which picks scheme over system's.
 
-proc inkArm(side, who: int): cstring =
-  ## Colour arm with hue of side and shade of whose: plain for follow, deep for lead.
-  const names = [[cstring"--left-deep", cstring"--left"],
-                 [cstring"--right-deep", cstring"--right"]]
-  styleComputed(names[side][who])
-
-const
+const  #  Set strain margin, names of arms, start of camera and pace of play.
   NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as strained.
-  DOFS = [cstring"extend", cstring"across", cstring"twist",
-          cstring"bend", cstring"wrist"]
   SIDES = [cstring"left", cstring"right"]
   WHOSE = [cstring"lead", cstring"follow"]
   AZIMUTH_START = 0.6  ## Turn camera round world's up at start, radians.
   ELEVATION_START = 0.18  ## Set camera's tilt above floor at start.
   TICK = 40  ## Set milliseconds between two steps of play, which draw stage again.
 
-# Hold viewer's mutable state, which every handler reads and changes.
-#   Browser calls handlers with nothing of their own, so state lives here.
+#  Hold viewer's mutable state, which every handler reads and changes.
+#    Browser calls handlers with nothing of their own, so state lives here.
 var
   AZIMUTH = AZIMUTH_START
   ELEVATION = ELEVATION_START
   ZOOM = 1.0
   FRAMING_SHOWN: Framing = ([0.0, 0.0, 0.95], 1.2)
   ENTRIES_ALL: JsObject  ## List every still, then every sweep.
+    ##   Reached by `tests/test_said` through `{.all.}`, as `PICK` is.
   PICK = 0  ## Hold which entry is shown.
   MOMENT_SHOWN = 0  ## Hold which moment of it is shown.
   IS_PLAYING = true
@@ -103,6 +102,28 @@ var
   LUT_ID_BY_ENTRY: seq[cstring]
     ## Name identifier of Reference card each entry belongs to, or empty.
   LUT_CARD_BY_ENTRY: seq[Option[Element]]  ## Hold card itself, or none.
+  INKS_SHOWN: Inks  ## Hold colours of scheme shown.
+
+
+proc readInks() =
+  ## Read every colour stage paints with from page's own custom properties, for scheme shown.
+  ##   Paint reads none, since each read asks browser for page's style again.
+  ##   `draw/style` names same four for arms, so arm here and arm on Reference are one arm to
+  ##     reader, and dark scheme moves both together.
+  const names = [[cstring"--left-deep", cstring"--left"],
+                 [cstring"--right-deep", cstring"--right"]]
+  INKS_SHOWN.rule = styleComputed("--rule")
+  INKS_SHOWN.ink = styleComputed("--ink")
+  for side in 0..1:
+    for who in 0..1:
+      INKS_SHOWN.arms[side][who] = styleComputed(names[side][who])
+  let shades = initShades($styleComputed("--body-shade"), $styleComputed("--body-lit"))
+  for step in 0..LEVELS:
+    INKS_SHOWN.body[step] = cstring(shades[step])
+
+proc inkArm(side, who: int): cstring =
+  ## Colour arm with hue of side and shade of whose: plain for follow, deep for lead.
+  INKS_SHOWN.arms[side][who]
 
 
 # Entries of recording, read as viewer reads them.
@@ -126,6 +147,7 @@ proc paintOn(
   canvas: JsObject; recording: JsObject; at: int; azimuth, elevation, zoom: float; framing: Framing
 ) =
   ## Draw one moment of one entry on one canvas, seen from one place.
+  ##   Hot path: stage paints at each tick (`TICK`) and each drag, and each thumb paints once.
   let
     context = contextDrawing(canvas)
     width = canvas.width.toFloat
@@ -137,9 +159,9 @@ proc paintOn(
   if moments(recording) == 0:
     return
 
-  # Floor, so height and distance have something to be read against.
+  # Draw floor, so height and distance have something to be read against.
   context.lineWidth = 1.0.toJs
-  context.strokeStyle = styleComputed("--rule").toJs
+  context.strokeStyle = INKS_SHOWN.rule.toJs
   let span = 1.5
   var grid_offset = -span
   while grid_offset <= span:  # Each offset is exact in binary, so last line needs no slop.
@@ -157,7 +179,7 @@ proc paintOn(
       discard context.stroke()
     grid_offset += 0.5
 
-  # Where each dancer faces, on screen: body is lit from its own front, since
+  # Find where each dancer faces, on screen: body is lit from its own front, since
   # capsule cannot say -- torso's section is symmetric front to back and head
   # is sphere.  Facing is unit vector, and projection is linear, so its screen
   # image is difference of two projected points.
@@ -175,11 +197,16 @@ proc paintOn(
       y: seen_ahead.y - seen_here.y,
       depth: seen_ahead.depth - seen_here.depth,
     )
-  let
-    shade = $styleComputed("--body-shade")
-    lit = $styleComputed("--body-lit")
 
-  # Capsules, furthest first, in order `drawn` gives.
+  # Paint capsules, furthest first, in order `drawn` gives.
+  #   Linear in capsules times dabs of each, beside fixed floor; allocates pieces and gradients.
+  #   Reads colours from `INKS_SHOWN`, and none from page's style.
+  #   TODO: Hold capsules and pieces in arenas sized once from recording (Article IV.6).
+  #     Fixed arrays of tuples stop growth alone: on JS each tuple is object, made at each write.
+  #     `toOpenArray` of value copies on JS, and std `sort` allocates buffer of its own.
+  #     Flat arrays of floats would allocate nothing, at cost of `drawn`'s tuples and their laws.
+  #     Evidence needed: pair of measurements of paint, with what it allocates.
+  let marks = rig().marks
   var capsules: seq[tuple[a, z: Spot]]
   for i in 0..<count(recording.radii):
     capsules.add ends(recording, i, at)
@@ -188,13 +215,13 @@ proc paintOn(
     let
       i = piece.capsule
       tag = recording.tag[i]
-      mark = int(tag[2].toFloat)
+      mark = marks[int(tag[2].toFloat)].text
       (a, z) = (piece.a, piece.z)
       seen_a = seen(a, azimuth, elevation, framing)
       seen_z = seen(z, azimuth, elevation, framing)
       radius = recording.radii[i].toFloat
     var ink: JsObject
-    if mark in [0, 4, 5]:
+    if mark in [cstring"trunk", cstring"girdle", cstring"face"]:
       # Trunk, girdle and face: light across from back edge to front edge, along
       # facing's image on screen, through piece's middle.
       let
@@ -204,7 +231,7 @@ proc paintOn(
         middle_x = centre_x + (seen_a.x + seen_z.x) / 2.0 * scale
         middle_y = centre_y + (seen_a.y + seen_z.y) / 2.0 * scale
       if across < 0.02:
-        ink = cstring(mixColours(shade, lit, litAt(fore, 0.0))).toJs
+        ink = INKS_SHOWN.body[level(litAt(fore, 0.0))].toJs
       else:
         let
           (edge_x, edge_y) = (fore.x / across * radius * scale, fore.y / across * radius * scale)
@@ -215,7 +242,7 @@ proc paintOn(
             middle_y + edge_y,
           )
         for (stop, offset) in [(0.0, -1.0), (0.5, 0.0), (1.0, 1.0)]:
-          discard gradient.addColorStop(stop, cstring(mixColours(shade, lit, litAt(fore, offset))))
+          discard gradient.addColorStop(stop, INKS_SHOWN.body[level(litAt(fore, offset))])
         ink = gradient
     else:
       ink = inkArm(int(tag[1].toFloat), int(tag[0].toFloat)).toJs
@@ -239,8 +266,9 @@ proc paintOn(
       )
       discard context.fill()
 
-  # Where hands are joined, and how far engine has pulled them apart.
+  # Mark where hands are joined, and how far engine has pulled them apart.
   let joined = recording.joins[at]
+  context.fillStyle = INKS_SHOWN.ink.toJs
   for k in 0 ..< count(joined) div 3:
     let seen_join = seen(
       (x: joined[k*3].toFloat, y: joined[k*3+1].toFloat,
@@ -249,7 +277,6 @@ proc paintOn(
       elevation,
       framing,
     )
-    context.fillStyle = styleComputed("--ink").toJs
     discard context.beginPath()
     discard context.arc(
       centre_x + seen_join.x * scale,
@@ -266,9 +293,11 @@ proc paint() =
   paintOn(canvasOf("view"), sweep(), MOMENT_SHOWN, AZIMUTH, ELEVATION, ZOOM, FRAMING_SHOWN)
 
 
-proc readout() =
+proc showReadout() =
   ## Show every joint of every arm, beside range it is held between.
-  let sweep_shown = sweep()
+  let
+    sweep_shown = sweep()
+    dofs = rig().dofs
   var html = cstring""
   if moments() > 0:
     let angles = sweep_shown.angles[MOMENT_SHOWN]
@@ -280,9 +309,9 @@ proc readout() =
       html = html & cstring"<div class='arm'><p class='who'><i style='background:" &
           inkArm(side, who) & cstring"'></i>" & WHOSE[who] & cstring" " &
           SIDES[side] & cstring"</p>"
-      for dof in 0..<DOFS.len:
+      for dof in 0..<count(dofs):
         let
-          k = arm * DOFS.len + dof
+          k = arm * count(dofs) + dof
           angle = angles[k].toFloat
           lower = sweep_shown.lower[k].toFloat
           upper = sweep_shown.upper[k].toFloat
@@ -291,7 +320,7 @@ proc readout() =
           is_strained = angle <= lower + NEAR or angle >= upper - NEAR
         html = html & cstring"<div class='dof" &
             (if is_strained: cstring" strained" else: cstring"") & cstring"'><span>" &
-            DOFS[dof] & cstring"</span><div class='track'><b style='left:" &
+            dofs[dof].text & cstring"</span><div class='track'><b style='left:" &
             toFixed(max(0.0, min(1.0, at)) * 100.0, 1) & cstring"%'></b></div><em>" &
             toFixed(angle * 180.0 / PI, 0) & cstring"°</em><u>" &
             toFixed(lower * 180.0 / PI, 0) & cstring"…" &
@@ -303,7 +332,7 @@ proc readout() =
 proc apartAt(recording: JsObject, at: int): float =
   ## Measure metres between two dancers' axes at moment `at` of entry, as recording has each stand.
   ##   Read off each moment, not off `apart`: planned sweep moves couple as plan has them
-  ##     (`walk.swept`), and its `apart` is where its path starts.
+  ##     (`walk.wayPlanned`), and its `apart` is where its path starts.
   let look = recording.faces[at]
   hypot(look[4].toFloat - look[0].toFloat, look[5].toFloat - look[1].toFloat)
 
@@ -320,8 +349,9 @@ proc where(recording: JsObject, at: int): cstring =
     cstring"<b>" & toFixed(recording.at[at].toFloat, 2) & cstring"</b> turns · stood <b>" &
         toFixed(apartAt(recording, at), 2) & cstring"</b> m apart"
 
-proc caption() =
+proc showCaption() =
   ## Say what entry shows: its turns and distance, how still was reached, or what stopped sweep.
+  ##   Reached by `tests/test_said` through `{.all.}`.
   let sweep_shown = sweep()
   document.getElementById("where").innerHTML = where(sweep_shown, MOMENT_SHOWN)
   if isStill(sweep_shown):
@@ -351,9 +381,10 @@ proc framingEntry(recording: JsObject): Framing =
         let coordinate = row[k*3+axis].toFloat
         lower[axis] = min(lower[axis], coordinate)
         upper[axis] = max(upper[axis], coordinate)
-  ## Fit frame to capsules, not to floor.
-  ##   Rig is trunk upward and has no legs, so forcing floor into frame spends half of it on gap
-  ##     where legs would be; grid is still drawn at nought and comes into view on zooming out.
+
+  # Fit frame to capsules, not to floor.
+  #   Rig is trunk upward and has no legs, so forcing floor into frame spends half of it on gap
+  #     where legs would be; grid is still drawn at nought and comes into view on zooming out.
   for axis in 0..2:
     result.middle[axis] = (lower[axis] + upper[axis]) / 2.0
   result.reach =
@@ -365,7 +396,7 @@ proc fit() =
     FRAMING_SHOWN = framingEntry(sweep())
 
 
-proc reference() =
+proc showReference() =
   ## Show Reference's own drawing of this entry's card beside stage, and mark card.
   for held in LUT_CARD_BY_ENTRY:
     if held.isSome:
@@ -385,13 +416,13 @@ proc reference() =
 proc show() =
   ## Redraw stage, readout and caption, and move scrub bar to moment shown.
   paint()
-  readout()
-  caption()
+  showReadout()
+  showCaption()
   let bar = canvasOf("scrub")
   bar.value = MOMENT_SHOWN.toJs
 
 
-proc size() =
+proc sizeCanvas() =
   ## Match canvas to its box at twice its pixels, then redraw.
   let canvas = canvasOf("view")
   canvas.width = (canvas.clientWidth.toFloat * 2.0).toJs
@@ -399,7 +430,7 @@ proc size() =
   show()
 
 
-proc thumbs() =
+proc drawThumbs() =
   ## Draw every still small beside its own card, from one fixed place.
   for node in document.querySelectorAll("canvas.thumb"):
     let
@@ -413,8 +444,25 @@ proc thumbs() =
       paintOn(canvas, recording, 0, AZIMUTH_START, ELEVATION_START, 1.0, framingEntry(recording))
 
 
+proc changeScheme() =
+  ## Read colours of scheme now shown, and draw stage, readout and every thumb in them.
+  ##   Thumbs are drawn once, so without this they would keep colours of scheme they were drawn in.
+  readInks()
+  show()
+  drawThumbs()
+
+proc onSchemeChange(handler: proc ()) =
+  ## Run `handler` when viewer's system turns dark or light, through whichever call query offers.
+  ##   Safari before 14 offers `addListener` alone, and browser that offers neither is not heard.
+  ##   Reached by `tests/test_said` through `{.all.}`.
+  let query = queryDark()
+  if has(query, "addEventListener"): discard query.addEventListener(cstring"change", handler)
+  elif has(query, "addListener"): discard query.addListener(handler)
+
+
 proc tick() =
   ## Step to next moment while playing, and redraw.
+  ##   Hot path: runs every `TICK` milliseconds, and paints stage while playing.
   if IS_PLAYING and moments() > 1:
     MOMENT_SHOWN = (MOMENT_SHOWN + 1) mod moments()
     show()
@@ -427,7 +475,7 @@ proc choose(i: int) =
   canvasOf("pick").value = toFixed(float(PICK), 0).toJs
   canvasOf("scrub").max = (max(0, moments() - 1)).toJs
   document.getElementById("transport").toJs.hidden = (moments() <= 1).toJs
-  reference()
+  showReference()
   show()
 
 
@@ -451,7 +499,7 @@ proc start() =
         choose(parseInt(first[0]))
         window.scrollTo(0, 0))
 
-  # Picker, stills by card and question, sweeps by hold and band.
+  # Fill picker: stills by card and question, sweeps by hold and band.
   var option_list = cstring""
   for i in 0..<count(ENTRIES_ALL):
     let
@@ -506,12 +554,19 @@ proc start() =
     paint())
 
   window.addEventListener("resize", proc (event: Event) =
-    size()
-    thumbs())
+    sizeCanvas()
+    drawThumbs())
   discard window.setInterval(proc () = tick(), TICK)
+
+  # Read colours of scheme shown, and draw first, so no failure to listen stops first draw.
+  readInks()
   choose(0)
-  size()
-  thumbs()
+  sizeCanvas()
+  drawThumbs()
+
+  # Read colours and draw again at each change of scheme, of page or of system.
+  onThemeSet(changeScheme)
+  onSchemeChange(changeScheme)
 
 
 when isMainModule:

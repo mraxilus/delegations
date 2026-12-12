@@ -17,6 +17,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, tables, typedthreads,
             unittest]
 
+from ./kinematics import placed
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
 from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, isAtLeast, isNought,
   isNoughtSquare, Metres, Radians, toRadians, TOLERANCE_ABS, Turns
@@ -91,7 +92,7 @@ proc settling(id: int) {.thread.} =
         is_away = PAIRS[task.pair][1]
       var couple = build(
         HUMAN,
-        turned(restStance(HUMAN, APART, is_away), Body.Two, task.turn),
+        turned(restStance(APART, is_away), Body.Two, task.turn),
         task.band,
         links,
         is_away = is_away,
@@ -227,14 +228,14 @@ suite "Internal: Two hands":
 
     settleAll()
     let links = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
-    var couple = build(HUMAN, restStance(HUMAN, APART), Band.Torso, links)
+    var couple = build(HUMAN, restStance(APART), Band.Torso, links)
     couple.settle()
     var poses = @[(stance: couple.stance, links: links, arms: @[couple.poseLink(0).arms])]
     couple.free()
     for i, task in SETTLES:
       # Stance each couple was built at, which settling keeps.
       poses.add (
-        stance: turned(restStance(HUMAN, APART, PAIRS[task.pair][1]), Body.Two, task.turn),
+        stance: turned(restStance(APART, PAIRS[task.pair][1]), Body.Two, task.turn),
         links: PAIRS[task.pair][0],
         arms: @[SETTLED_ARMS[i][0], SETTLED_ARMS[i][1]],
       )
@@ -254,7 +255,7 @@ suite "Internal: Two hands":
   test "couple holding nothing reads no tightest joint, and room without bound":
     ## Hold that no held arm has joint, so reading names none, and its room is bound of empty set
     ##   (`read.Tight`): strain there is nought.
-    let tight = tightest(HUMAN, restStance(HUMAN, APART), @[], @[])
+    let tight = tightest(HUMAN, restStance(APART), @[], @[])
     check tight.at.isNone
     check tight.room == Inf
     check tight.strain =~ 0.0
@@ -295,7 +296,7 @@ suite "Internal: Two hands":
       (hand.body, armOther(hand.arm))
 
     let
-      stance = restStance(HUMAN, APART)
+      stance = restStance(APART)
       links = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
       seen_links = @[Link(ends: [otherArm(links[0].ends[0]), otherArm(links[0].ends[1])])]
       upper_direction = unit((0.3, 0.4, -0.8)).get

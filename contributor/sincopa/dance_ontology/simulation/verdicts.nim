@@ -7,25 +7,20 @@
 ##   Report renders from readings (`readings`), kept with stamp of physics in
 ##     `simulation/verdicts.json`: words alone render in seconds, and physics changed is
 ##     read again on every core.
-##   Solver this once asked is gone.  What is asked has not changed; what answers
-##     has, and figures in report are whatever it answers today.
+##   Figures in report are whatever simulation answers at stamp of its readings.
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
-
 import std/[json, jsonutils, math, options, sets, strformat, strutils, tables, wordwrap]
 
-import ./[body, hold, readings, rig, rigid, walk, words]
+import ./[body, hold, read, readings, rig, rigid, walk, words]
 from ../src/dance_ontology/measure import `'turns`, `*`, `-`, Metres, Radians, toDegrees, Turns
 
 
-const
+const  #  Name rungs and sides report says, and set width its prose wraps at.
   RUNGS = [(0.5'turns, "cross"), (1'turns, "diamond"), (1.5'turns, "swan")]
     ## Name each rung of chain, in glossary's own words.
-    ##   Once said `X`, which sits on avoid line of **Cross**, while
-    ##     `design/parts` named same rung right: two namings of one chain, and
-    ##     only one of them correct.  `tests/suites/test_glossary` now reads both.
+    ##   `tests/suites/test_glossary` reads these and `design/parts`, so one chain has one naming.
   WIDTH = 100  ## Set columns report's prose wraps at.
   SEEN = ["ahead", "at right", "behind", "at left"]
     ## Say where one has other, by quarters clockwise (`body.quartersTo`).
@@ -85,15 +80,15 @@ func blocks(sweep: SweepRead): string =
 func restName(is_away: bool): string =
   ## Name facing couple rest at, read off stance simulation stands them in.
   ##   Distance puts no one at other side of other, so any distance names it.
-  facingName(restStance(HUMAN, Metres(1.0), is_away)).get
+  facingName(restStance(Metres(1.0), is_away)).get
 
 
 
 #[ Rendered Readings ]#
 
-# Hold what render reads and lacks.
-#   Mutable: render reads kept readings and gathers asks it lacks, and report renders through
-#     many routines, so each would carry them otherwise.
+#  Hold what render reads and lacks.
+#    Mutable and global: render reads kept readings and gathers asks it lacks, and report
+#        renders through many routines, so each would carry them otherwise.
 var
   READINGS_KEPT*: Readings  ## Hold readings report renders from.
   SWEEPS_WANTED: seq[SweepAsk]  ## List sweeps render asked for and `READINGS_KEPT` lacks, in order.
@@ -126,8 +121,8 @@ proc rigTable(): string =
   ## Tabulate rig's measurements.
   result.add "## The rig\n\n"
   result.add prose(
-    "Every measurement is a mixed-sex midpoint of ANSUR II medians; the " &
-    "joints are the AAOS ranges held to what a dancer will do without pain.",
+    "Every measurement is a mixed-sex midpoint of ANSUR II medians.  The joints are the " &
+    "AAOS ranges, held to what a dancer does without pain.",
   )
   result.add "| measure | value |\n|---|---|\n"
   result.add &"| torso round | {float(HUMAN.round[Part.Torso])} m, an ellipse " &
@@ -171,14 +166,14 @@ proc singleHolds(): string =
   ## Tabulate every one-hand hold at every band, follow turned.
   result.add "## One hand held, the follow turned\n\n"
   result.add prose(
-    &"Counted from {restName(false)}, in turns, anticlockwise seen from above " &
-    "positive.  Each row is the pose the arms carry to that turn; *strain* is how far " &
-    "into the last stretch before a joint's edge the worst joint is (1 is the edge).",
+    &"Counted from {restName(is_away = false)}, in turns.  A turn anticlockwise, seen from " &
+    "above, is positive.  Each row is the pose that the arms carry to that turn.  *Strain* is " &
+    "how far the worst joint is into the last stretch before its edge, where 1 is the edge.",
   )
   for (lead_arm, follow_arm, name) in [(Arm.Left, Arm.Left, "L-l"), (Arm.Right, Arm.Right, "R-r"),
                        (Arm.Left, Arm.Right, "L-r"), (Arm.Right, Arm.Left, "R-l")]:
     let links = oneLink(lead_arm, follow_arm)
-    for (word, band) in BANDS:
+    for band, word in LUT_WORD_BY_BAND:
       let sweep = sweepReading(band, links)
       result.add &"### {name}, {word}\n\n"
       if not sweep.found_rest:
@@ -202,14 +197,14 @@ proc floorClaim(): string =
   ## Tabulate floor's claim beside simulation's answer.
   result.add "## The floor's claim\n\n"
   result.add prose("The floor: *everything gets a full turn before it blocks, except a low " &
-    &"wrap, which gets half.*  L-l and L-r, turning the follow, from {restName(false)}.  For L-l " &
-    "the lock way is negative and the wrap way positive; for L-r the wrap way is negative " &
-    "and the lock way positive.")
+    "wrap, which gets half.*  L-l and L-r, turning the follow, from " &
+    &"{restName(is_away = false)}.  For L-l, the lock way is negative and the wrap way is " &
+    "positive.  For L-r, the wrap way is negative and the lock way is positive.")
   result.add "| hold | level | way | floor says | simulation says | the simulation names |\n" &
       "|---|---|---|---|---|---|\n"
   for (lead_arm, follow_arm, name, lock_sign) in [(Arm.Left, Arm.Left, "L-l", -1.0),
                                  (Arm.Left, Arm.Right, "L-r", 1.0)]:
-    for (word, band) in BANDS:
+    for band, word in LUT_WORD_BY_BAND:
       let sweep = sweepReading(band, oneLink(lead_arm, follow_arm))
       for (way, sign) in [("lock way", lock_sign), ("wrap way", -lock_sign)]:
         let
@@ -227,14 +222,15 @@ proc floorClaim(): string =
 proc pairHolds(): string =
   ## Tabulate both two-hand holds at every band, follow turned.
   result.add "## Both hands held\n\n"
-  result.add prose(&"L-r.R-l rests {restName(false)}.  L-l.R-r rests {restName(true)}, where " &
-    "its two connections run parallel and cross nothing, and its turns count from there.  " &
-    &"{restName(false)}, the two connections cross, one over the other (rule 31).")
+  result.add prose(&"L-r.R-l rests {restName(is_away = false)}.  L-l.R-r rests " &
+    &"{restName(is_away = true)}, where its two connections run parallel and cross nothing, " &
+    "and its turns count from there.  " &
+    &"{restName(is_away = false)}, the two connections cross, one over the other (rule 31).")
   for (links, is_away, name) in [
       (twoLinks(Arm.Left, Arm.Right, Arm.Right, Arm.Left), false, "L-r.R-l"),
       (twoLinks(Arm.Left, Arm.Left, Arm.Right, Arm.Right), true,
-       "L-l.R-r, from " & restName(true))]:
-    for (word, band) in BANDS:
+       "L-l.R-r, from " & restName(is_away = true))]:
+    for band, word in LUT_WORD_BY_BAND:
       let sweep = sweepReading(band, links, is_away = is_away)
       result.add &"### {name}, {word}\n\n"
       if not sweep.found_rest:
@@ -263,19 +259,20 @@ proc chain(): string =
   ## Tabulate whether any pose holds at each rung of chain, asked still.
   result.add "## The chain, asked still\n\n"
   result.add prose(
-    "L-r.R-l wound to each rung and asked whether pose holds there standing " &
-    "still -- not whether the arms carry to it at the pace of the turn, which the sweeps " &
-    "above say.  Wound, not built there: a rung is a winding of the arms, which no facing " &
-    "says, so the couple are turned to it with the hands lifted and then left to stand.  " &
-    "Asked from every distance the couple may stand at, and shown from first that holds.",
+    "L-r.R-l is wound to each rung, and asked whether the pose holds there, standing " &
+    "still.  This is not whether the arms carry to the rung at the pace of the turn, which " &
+    "the sweeps above say.  The couple are wound to the rung, and not built there, since a " &
+    "rung is a winding of the arms, which no facing says.  So the couple are turned to it " &
+    "with the hands lifted, and then left to stand.  Each rung is asked from every distance " &
+    "that the couple may stand at, and shown from the first that holds.",
   )
   result.add "| level | rung | facing | holds | strain | crossings | standing |\n" &
       "|---|---|---|---|---|---|---|\n"
-  for (word, band) in BANDS:
+  for band, word in LUT_WORD_BY_BAND:
     for (turn, rung) in RUNGS:
       # Read off stance rung winds couple to, whether pose holds there or not.
       let
-        facing = facingName(turned(restStance(HUMAN, Metres(1.0)), Body.Two, turn)).get
+        facing = facingName(turned(restStance(Metres(1.0)), Body.Two, turn)).get
         rung_read = rungReading(band, turn)
       if rung_read.found_pose:
         result.add &"| {word} | {rung} ({decimals(float(turn))}) | {facing} | yes | " &
@@ -316,30 +313,33 @@ proc report(): string =
   ## Write whole report.
   result.add "# What the simulation says\n\n"
   result.add prose(
-    "Generated by `nim r tools/build.nim verdicts` from " &
-    "`simulation/verdicts.nim`; do not edit by hand.  The simulation answers in its own " &
-    "physical words, and `simulation/words.nim` translates once.  The report says every pose " &
-    "below in the words of that one table:",
+    "Generated by `nim r tools/build.nim verdicts` from `simulation/verdicts.nim`.  Do not " &
+    "edit it by hand.  The simulation answers in its own physical words, and " &
+    "`simulation/words.nim` translates them once.  The report says every pose below in the " &
+    "words of that one table:",
   )
   result.add "| the simulation says | the sheet says |\n|---|---|\n"
-  result.add "| the arm out in front, on neither face of its own body | open |\n"
-  result.add "| the hand across the front of its own body | wrap |\n"
-  result.add "| the hand behind its own back | lock |\n"
-  result.add "| the hands in the torso band | low |\n"
-  result.add "| the hands in the neck band | high |\n"
-  result.add "| the hands over the crown | above |\n"
-  result.add "| the arm carried there but not pressing the body | led |\n"
-  result.add "| the elbow in front of the body, on an arm behind the back | elbow forward |\n"
-  for (seen, name) in FACINGS:
-    result.add &"| the lead has the follow {SEEN[seen[0]]}, the follow has the lead " &
-        &"{SEEN[seen[1]]} | {name} |\n"
+  for (reading, word) in [
+      ("the arm out in front, on neither face of its own body", WORD_OPEN),
+      ("the hand across the front of its own body", LUT_WORD_BY_ASPECT[Aspect.Fore]),
+      ("the hand behind its own back", LUT_WORD_BY_ASPECT[Aspect.Aft]),
+      ("the hands in the torso band", LUT_WORD_BY_BAND[Band.Torso]),
+      ("the hands in the neck band", LUT_WORD_BY_BAND[Band.Neck]),
+      ("the hands over the crown", LUT_WORD_BY_BAND[Band.Crown]),
+      ("the arm carried there but not pressing the body", WORD_LED),
+      ("the elbow in front of the body, on an arm behind the back", WORD_ELBOW_FORE),
+  ]:
+    result.add &"| {reading} | {word} |\n"
+  for by_lead, names in LUT_FACING_BY_QUARTERS:
+    for by_follow, name in names:
+      result.add &"| the lead has the follow {SEEN[by_lead]}, the follow has the lead " &
+          &"{SEEN[by_follow]} | {name} |\n"
   result.add "\n"
   result.add prose(
-    "Read with the model's limits in mind: the trunk twists " &
-    "at the waist and does not bend; a torso is a stadium of its round; and the couple " &
-    "stand for each turn wherever it carries furthest, never inside each other.  A " &
-    "*blocks* is therefore a little early, and a *holds* says the pose exists without " &
-    "any of that help.",
+    "Read the report with the limits of the model in mind.  The trunk twists at the waist, " &
+    "and does not bend.  A torso is a stadium of its round.  The couple stand for each turn " &
+    "wherever it carries furthest, and never inside each other.  So a *blocks* is a little " &
+    "early, and a *holds* says that the pose exists without any of that help.",
   )
   result.add rigTable()
   result.add singleHolds()

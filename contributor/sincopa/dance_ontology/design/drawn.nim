@@ -5,9 +5,8 @@
 ##
 ##   One place to say so, compiled for browser by `rig_view` and natively by its
 ##     law, since browsers do not agree on what stroke of no length is: disc
-##     with round caps in one, nothing in another.  Face is sphere, capsule of
-##     no length.  Palm was one too, and on Architect's phone every hand
-##     vanished, forearm ending 118 mm short of where it was joined.
+##     with round caps in one, nothing in another.
+##     Face is sphere, capsule of no length, so it is disc on every browser.
 ##   Projection is orthographic on purpose.  Under it capsule's outline is
 ##     exactly stadium -- round capped line from one end to other, as wide as
 ##     twice its radius -- so line drawn with round cap *is* shape, not likeness
@@ -22,10 +21,14 @@ from ../simulation/vector import SCALE_BODY
 from ../src/dance_ontology/measure import isNoughtSquare
 
 
-const DAB* = 0.04  ## Set longest dab one capsule is painted in, metres: torso in
-                  ##   eight, upper arm in six, sphere in one.
+const  #  Set longest dab, and steps from shade to light.
+  DAB = 0.04  ## Set longest dab one capsule is painted in, metres: torso in eight, upper arm in
+              ##   six, sphere in one.
+  LEVELS* = 255  ## Set steps `Shades` mixes from shade to light.
+    ##   Light between two steps takes nearer, which moves each channel at most
+    ##     `0.5 * 255 / LEVELS` before rounding: within one unit of exact mix, held by `test_drawn`.
 
-type
+type  #  Define points viewer projects, and pieces it paints.
   Spot* = tuple[x, y, z: float]  ## Define one point in world, metres, z up.
   Framing* = tuple[middle: array[3, float], reach: float]
     ## Define middle of what one entry covers, and half of how far it spreads.
@@ -34,6 +37,8 @@ type
     Stroke, Disc
   Piece* = tuple[capsule: int, a, z: Spot]
     ## Define part of capsule `capsule` put down as one stroke.
+  Shades* = array[0..LEVELS, string]
+    ## Define colour at each step from shade to light, mixed once for each scheme.
 
 
 func seen*(point: Spot; azimuth, elevation: float; framing: Framing): Seen =
@@ -54,8 +59,11 @@ func seen*(point: Spot; azimuth, elevation: float; framing: Framing): Seen =
        sine_elevation * z)
 
 func drawnAs*(a, z: Spot): Drawn =
-  ## Stroke between its two ends, and disc where they are one point.
-  if a == z: Drawn.Disc else: Drawn.Stroke
+  ## Choose stroke between its two ends, and disc where they are one point.
+  ##   One point at tolerance, at scale of body (`isNoughtSquare`): ends that part by rounding
+  ##     alone would be stroke of no length, which one browser draws as nothing.
+  let long = (z.x - a.x) * (z.x - a.x) + (z.y - a.y) * (z.y - a.y) + (z.z - a.z) * (z.z - a.z)
+  if isNoughtSquare(long, SCALE_BODY * SCALE_BODY): Drawn.Disc else: Drawn.Stroke
 
 func along(a, z: Spot; t: float): Spot =
   ## Find point fraction `t` of way from `a` to `z`.
@@ -66,12 +74,11 @@ func drawOrder*(
 ): seq[Piece] =
   ## Cut every capsule in pieces no longer than `DAB`, painter's order: furthest
   ##   first, by depth of each piece's middle, equal depths in engine's order.
-  ##   Whole capsule by depth of its nearer end painted upper arm hanging from
-  ##     shoulder above torso's top over torso all way down, lower half showing
-  ##     through torso's silhouette from near overhead (A05).  Piece by its own
-  ##     depth goes under torso's top where it is below it.  Two capsules
-  ##     through one another can still come out wrong way round within one
-  ##     piece, and bodies are filtered not to.
+  ##   Piece by its own depth goes under torso's top where it is below it.
+  ##     Rejected: whole capsule by depth of its nearer end, which paints upper arm over torso
+  ##       all way down, seen from near overhead (A05).
+  ##   Two capsules through one another can still come out wrong way round within one piece,
+  ##     and bodies are filtered not to.
   var keyed: seq[(float, Piece)]
   for i, capsule in capsules:
     let
@@ -105,8 +112,8 @@ func lightAcross*(fore, axis: Seen): Seen =
   ## Find facing's image on screen as light runs across one piece whose screen
   ##   axis is `axis`: its part along piece dropped, so gradient runs square to
   ##   piece and one piece meets next without seam.
-  ##   Lit along facing as it fell, torso showed bands, each piece's gradient centred on its own
-  ##     middle.
+  ##   Rejected: light along facing as it falls, which bands torso, each piece's gradient centred
+  ##     on its own middle.
   ##   Sphere has no axis and takes facing whole.
   let long = axis.x * axis.x + axis.y * axis.y
   if isNoughtSquare(long, SCALE_BODY * SCALE_BODY): return fore
@@ -122,3 +129,12 @@ func mixColours*(dark, light: string; t: float): string =
       b = float(parseHexInt(light[1+2*k..2+2*k]))
     parts.add $int(round(a + (b - a) * t))
   "rgb(" & parts.join(", ") & ")"
+
+func initShades*(dark, light: string): Shades =
+  ## Build colour at each step from `dark` to `light`, so painting picks each stop and mixes none.
+  for step in 0..LEVELS:
+    result[step] = mixColours(dark, light, step / LEVELS)
+
+func level*(lit: float): int =
+  ## Find step of `Shades` nearest light `lit`, nought dark to one light.
+  int(round(lit * float(LEVELS)))

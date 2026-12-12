@@ -95,7 +95,7 @@ suite "Internal: The compound moves":
           continue
         check classify(source, destination).isNone
         check route(source, destination).len == 2
-        check compoundPhrase(source, destination).len > 0
+        check phraseCompound(source, destination).len > 0
 
 
   test "every compound move reverses, and undoes itself":
@@ -172,7 +172,7 @@ suite "Internal: The way a compound move is led":
   test "it is two moves, and they land where the compound move says":
     for source in FRAMES:
       for destination in FRAMES:
-        let way = compoundWay(source, destination)
+        let way = wayCompound(source, destination)
         if compound(source, destination).isNone:
           check way.len == 0
           continue
@@ -190,22 +190,22 @@ suite "Internal: The way a compound move is led":
     # thing while its own words said another.  This is what stops that.
     for source in FRAMES:
       for destination in FRAMES:
-        let way = compoundWay(source, destination)
+        let way = wayCompound(source, destination)
         if way.len == 0:
           continue
         let
-          side = compoundSide(source, destination).get
-          said = compoundPhrase(source, destination)
+          side = sideCompound(source, destination).get
+          said = phraseCompound(source, destination)
         check way[1].side == side
         case compound(source, destination).get
         of Compound.Cut:
           # One arm lets go and comes back over other, so it does both.
           check way[0].side == side
-          check said.contains("drop " & leadName(side))
+          check said.contains("drop " & nameLead(side))
         of Compound.Place:
           # One arm lets go and other takes, so they are not same arm.
           check way[0].side == other(side)
-          check said.contains("from " & leadName(other(side)) & " into " & leadName(side))
+          check said.contains("from " & nameLead(other(side)) & " into " & nameLead(side))
 
 
   test "the two arms of a compound move are always the two different arms":
@@ -214,8 +214,8 @@ suite "Internal: The way a compound move is led":
         if compound(source, destination).isNone:
           continue
         let
-          there = compoundSide(source, destination)
-          back = compoundSide(destination, source)
+          there = sideCompound(source, destination)
+          back = sideCompound(destination, source)
         check there.isSome and back.isSome
         check there.get != back.get
 
@@ -308,7 +308,7 @@ suite "Internal: The vocabulary":
 
 
   test "a move with another word says so, and one without does not":
-    check HELPER_SYNONYMS[Helper.Drop].len > 0
+    check LUT_SYNONYM_BY_HELPER[Helper.Drop].len > 0
     check Helper.Drop.manner.contains("flick")  # vocabulary: drop led with momentum
-    check HELPER_SYNONYMS[Helper.Collect].len == 0
+    check LUT_SYNONYM_BY_HELPER[Helper.Collect].len == 0
     check Helper.Collect.manner == "collect"

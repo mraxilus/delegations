@@ -15,7 +15,8 @@
 
 import std/[algorithm, json, math, options, random, strformat, strutils, tables, unittest]
 
-from ../../design/rig as recording import KEPT_RIG
+from ../../design/rig_recording import PATH_RIG
+from ../kinematics import placed
 import ../../simulation/[body, limb, rig, shoulder, vector]
 from ../../simulation/rigid import Mark
 from ../../src/dance_ontology/measure import `+`, `-`, `<`, `<=`, `=~`, abs, cos, Degrees,
@@ -522,7 +523,7 @@ suite "Internal: Every upper arm the simulation recorded, against shoulder's edg
     ##   Rig's sweeps are planned, and keep no moment that gave (`seen.shownAsked`), so none
     ##     records arm judge stopped at edge.
     let
-      rig = parseFile(KEPT_RIG)
+      rig = parseFile(PATH_RIG)
       moments = armMomentsRig(rig)
       kept = cardsKept(rig)
       quoted = [

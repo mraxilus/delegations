@@ -33,44 +33,39 @@ import std/[options, strutils]
 import ./[body, hold, read, rig, walk]
 
 
-const BANDS* = [("low", Band.Torso), ("high", Band.Neck), ("above", Band.Crown)]
-  ## Name each band, in order report tabulates them.
+const  #  Name each reading as dance names it, and each side one dancer turns to other.
+  LUT_WORD_BY_BAND*: array[Band, string] =
+    [Band.Torso: "low", Band.Neck: "high", Band.Crown: "above"]
+    ## Name height arm is carried at.
+    ##   Typed by `Band`, so band without word fails at build.
+  LUT_WORD_BY_ASPECT*: array[Aspect, string] = [Aspect.Fore: "wrap", Aspect.Aft: "lock"]
+    ## Name face of its own body held hand is carried to.
+    ##   Typed by `Aspect`, so aspect without word fails at build.
+  WORD_OPEN* = "open"  ## Name arm on neither face of its own body.
+  WORD_LED* = "led"  ## Name arm carried to its face but not pressing body.
+  WORD_ELBOW_FORE* = "elbow forward"  ## Name elbow in front of body, on arm behind back.
+  SIDES = ["Face", "Starboard", "Back", "Port"]
+    ## Name side each dancer turns to other, by quarters clockwise from own front
+    ##   at which they see other (`body.quartersTo`).
+    ##   Port and starboard name sides of body, so facing never reads as hold.
 
-const SIDES = ["Face", "Starboard", "Back", "Port"]
-  ## Name side each dancer turns to other, by quarters clockwise from own front
-  ##   at which they see other (`body.quartersTo`).
-  ##   Port and starboard name sides of body, so facing never reads as hold.
-
-const FACINGS* =
-  block:
-    var each: array[16, ((int, int), string)]
+  #  Name each state two stand in to one another: where lead sees follow, then
+  #    where follow sees lead, in quarters clockwise (`body.quartersTo`).
+  #    Name gives lead's side, then follow's, as glossary does, such as `Face-to-port`.
+  LUT_FACING_BY_QUARTERS* = block:
+    var lut: array[0..3, array[0..3, string]]
     for by_lead in 0..3:
       for by_follow in 0..3:
-        each[by_lead*4+by_follow] = ((by_lead, by_follow),
-          SIDES[by_lead] & "-to-" & SIDES[by_follow].toLowerAscii)
-    each
-  ## Name each state two stand in to one another: where lead sees follow, then
-  ##   where follow sees lead.
-  ##   Name gives lead's side, then follow's, as glossary does, such as `Face-to-port`.
+        lut[by_lead][by_follow] = SIDES[by_lead] & "-to-" & SIDES[by_follow].toLowerAscii
+    lut
 
 
-func bandName*(band: Band): string =
-  ## Name band as dance names height arm is carried at.
-  for (word, which) in BANDS:
-    if which == band:
-      return word
-  raise newException(Defect, "No word names band; got `" & $band & "`.")
-
-
-func facingName*(stance: array[Body, Stance]): Option[string] =
-  ## Name state two stand in to one another, as dance names it (`FACINGS`).
+func facingName*(stances: array[Body, Stance]): Option[string] =
+  ## Name state two stand in to one another, as dance names it (`LUT_FACING_BY_QUARTERS`).
   ##   None between quarters, where body sees other at no one side.
-  let (lead, follow) = (quartersTo(stance, Body.One), quartersTo(stance, Body.Two))
-  if lead.isSome and follow.isSome:
-    for (seen, name) in FACINGS:
-      if seen == (lead.get, follow.get):
-        return some(name)
-  none(string)
+  let (lead, follow) = (quartersTo(stances, Body.One), quartersTo(stances, Body.Two))
+  if lead.isSome and follow.isSome: some(LUT_FACING_BY_QUARTERS[lead.get][follow.get])
+  else: none(string)
 
 
 func whose(hand: Hand): string =
@@ -85,15 +80,16 @@ func said*(lying: Option[Lying], band: Band): string =
   ##   Elbow forward is named only behind back, where it is what lets arm
   ##     reach at all, and where drawing cannot show it.
   if band == Band.Crown:
-    return bandName(band)
+    return LUT_WORD_BY_BAND[band]
   if lying.isNone:
-    return "open"
+    return WORD_OPEN
   let
-    way = if lying.get.aspect == Aspect.Fore: "wrap" else: "lock"
-    at = bandName(lying.get.band)
-    held = if lying.get.is_pressing: "" else: " (led)"
+    way = LUT_WORD_BY_ASPECT[lying.get.aspect]
+    at = LUT_WORD_BY_BAND[lying.get.band]
+    held = if lying.get.is_pressing: "" else: " (" & WORD_LED & ")"
     elbow =
-      if lying.get.is_elbow_fore and lying.get.aspect == Aspect.Aft: ", elbow forward" else: ""
+      if lying.get.is_elbow_fore and lying.get.aspect == Aspect.Aft: ", " & WORD_ELBOW_FORE
+      else: ""
   way & " " & at & held & elbow
 
 

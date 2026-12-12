@@ -1,5 +1,7 @@
-## Replicate making and judging of runs in `runs.nim`: verdict as testament gives it, outcomes in
-##   plan order, each from real processes under POSIX shell.
+## Replicate making and judging of runs in `runs.nim`.
+##   Suite replicates these, each from real processes under POSIX shell:
+##     Verdict as testament gives it.
+##     Outcomes in plan order.
 
 {.experimental: "strictFuncs".}
 

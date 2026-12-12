@@ -1,4 +1,4 @@
-## Write rig viewer: markup, its two scripts, and font faces it draws with.
+## Write rig viewer: markup and its two scripts, which verb `pages` then dresses in font faces.
 ##
 ##   Three built things are folded into one self-contained document: sweeps and
 ##     stills recorded by `design/rig`, and viewer compiled from `design/rig_view` by
@@ -10,10 +10,10 @@
 ##     compared with what it looks like in model.  Cards are cut from built
 ##     Reference itself rather than drawn again, so what is compared is
 ##     what was ruled on, badge for badge.
-##   Font faces are inlined by `design/font_faces`, which also turns Commit Mono's
-##     ligatures on at root.  Article X.8: presentation target ships font faces it
-##     draws with, never naming one reader may lack.
-##   Recording's stamp is left out (`folded`): it says what physics gave recording, and
+##   Font faces are put in by verb `pages`, which dresses every page it wrote once all are
+##     written (`tools/build.nim`, `dress`).  Article X.8: presentation target ships font
+##     faces it draws with, never naming one reader may lack.
+##   Recording's stamp is left out (`foldRecording`): it says what physics gave recording, and
 ##     page that carried it would change on every change to physics, where page shows none.
 ##   Reflected twin card is folded in as still it names, mirrored and its arms recoloured
 ##     (`design/twins`), so viewer draws every card from same fields.
@@ -23,22 +23,24 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[json, options, os, strformat, strutils, tables]
 
-import ./[font_faces, page, twins]
+import ./[page, rig_recording, twins]
 
 
-const TITLE* = "Simulation"
-  ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
-
-
-const HEAD_BODY = """
+const  #  Name page, and hold markup and style rules it adds to shared ones.
+  TITLE* = "Simulation"
+    ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
+  SECTIONS_STILL = ["A", "B", "C", "D"]
+    ## Name sections of Reference that hold still cards, as their headings letter them.
+  HEAD_BODY = """
 <main class="rigview">
   <header>
     <p class="kicker">Body simulation</p>
-    <h1>""" & titled(TITLE) & """</h1>
+    <h1>""" & toTitle(TITLE) & """</h1>
     <p class="lede">The stage draws every capsule the engine tests for contact, and
       nothing more. Each capsule runs between the two points the engine reports, at
       the radius the engine gives it. A gap shows below the hips because the rig stops
@@ -82,9 +84,9 @@ const HEAD_BODY = """
         ends belong to the arm and not to this table.</p>
     </aside>
   </div>
-"""
-
-const STYLE_SHEET = """<style>
+""" ## Hold markup of viewer's head and stage.
+    ##   Reached by `tests/suites/test_marks` through `{.all.}`.
+  STYLE_SHEET = """<style>
 .rigview { max-width: 76rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 .rigview header { max-width: 44rem; margin-bottom: 1.5rem; }
 .rigview h1 { font-size: 1.6rem; line-height: 1.2; font-weight: 600; margin: 0.2rem 0 0.6rem; }
@@ -156,10 +158,10 @@ figure.pic.picked { outline: 2px solid var(--ink); outline-offset: 2px; }
   .rigwrap { grid-template-columns: minmax(0, 1fr); }
   .stage canvas { height: 22rem; }
 }
-</style>"""
+</style>""" ## Hold style rules viewer adds to shared sheet.
 
 
-type
+type  #  Define still card of Reference.
   Card = object  ## Define one still card of Reference, as built page holds it.
     id: string
     asks: seq[string]  ## List questions it stands for, as `design/asks` keys them.
@@ -167,10 +169,6 @@ type
     art: string  ## Hold inner markup of its drawing, badges and all.
     caption: string  ## Hold its caption, whole.
 
-
-func escaped(text: string): string =
-  ## Escape text for markup: ampersand and angle brackets.
-  text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
 
 func between(text, opener, closer: string; start: int): Option[tuple[at, stop: int]] =
   ## Find where text between one opener and closer after it lies, or none.
@@ -205,7 +203,7 @@ func toCards(html: string): Table[string, seq[Card]] =
     doAssert shut > figure_start, "A card on Reference never closes."
     let whole = html[figure_start..<shut+"</figure>".len]
     at = shut + 1
-    if section notin ["A", "B", "C", "D"]: continue
+    if section notin SECTIONS_STILL: continue
     let
       tag_end = whole.find('>')
       opening = whole[0..tag_end]
@@ -239,21 +237,22 @@ func styleSheetReference(html: string): string =
 
 proc cardsBody(reference: string, data: JsonNode): string =
   ## Lay every still card out as Reference does, simulation's still beside it.
+  ##   Reached by `tests/suites/test_marks` through `{.all.}`.
   var
-    entry_of: Table[string, int]
-    held: Table[string, string]
+    lut_entry_by_key: Table[string, int]
+    lut_held_by_key: Table[string, string]
   for i, still in data["stills"].getElems:
     let key = still["key"].getStr
-    entry_of[key] = i
+    lut_entry_by_key[key] = i
     let apart = still["apart"].getFloat
-    held[key] = (if still.hasKey("at") and still["at"].len > 0:
-                   &"holds, {apart:.2f} m apart"
-                 else: "no pose holds at any distance")
+    lut_held_by_key[key] =
+      if still.hasKey("at") and still["at"].len > 0: &"holds, {apart:.2f} m apart"
+      else: "no pose holds at any distance"
   let cards = reference.toCards
   # Each heading is read off Reference, which names each chain's rest
   # through model, so two pages cannot name one section two ways.
   var titles: seq[tuple[letter, title: string]]
-  for letter in ["A", "B", "C", "D"]:
+  for letter in SECTIONS_STILL:
     let
       head = &"<h2>{letter} &middot; "
       opens = reference.find(head)
@@ -270,13 +269,13 @@ proc cardsBody(reference: string, data: JsonNode): string =
     for card in cards.getOrDefault(letter):
       var entries: seq[string]
       for key in card.asks:
-        if key in entry_of: entries.add $entry_of[key]
+        if key in lut_entry_by_key: entries.add $lut_entry_by_key[key]
       result.add &"""<figure class="{card.classes}" data-id="{card.id}" """ &
           &"""data-entries="{entries.join(" ")}"><div class="pair">""" &
           &"""<div class="art">{card.art}</div><div class="simulation">"""
       if entries.len > 0:
         result.add &"""<canvas class="thumb" data-entry="{entries[0]}"></canvas>""" &
-            &"""<p class="held">{escaped(held[card.asks[0]])}</p>"""
+            &"""<p class="held">{escapeMarkup(lut_held_by_key[card.asks[0]])}</p>"""
       else:
         result.add """<p class="held">not asked of simulation</p>"""
       result.add &"""</div></div>{card.caption}</figure>"""
@@ -284,7 +283,7 @@ proc cardsBody(reference: string, data: JsonNode): string =
   result.add "</section></main>"
 
 
-func folded*(recording: JsonNode): JsonNode =
+func foldRecording*(recording: JsonNode): JsonNode =
   ## Read recording as page folds it in: stamp left out, and each twin card as still it names,
   ##   mirrored.
   result = recording.copy
@@ -296,18 +295,17 @@ proc main() =
   ## Fold recording, viewer and Reference into `rig.html`, in directory first argument names.
   let
     directory = if paramCount() >= 1: paramStr(1) else: "."
-    data = "design" / "rig.json"
     view = directory / "rig_view.js"
     reference = directory / "reference.html"
-  if not fileExists(data):
-    quit(&"Rig viewer has no sweeps; run `nim r tools/build.nim rig`: got `{data}`.", 1)
+  if not fileExists(PATH_RIG):
+    quit(&"Rig viewer has no sweeps; run `nim r tools/build.nim rig`: got `{PATH_RIG}`.", 1)
   if not fileExists(view):
     quit(&"Rig viewer has no script; run `pages` first: got `{view}`.", 1)
   if not fileExists(reference):
     quit(&"Rig viewer has no Reference to lay beside; run `pages` first: got `{reference}`.", 1)
   let
     reference_html = readFile(reference)
-    shown = folded(parseFile(data))
+    shown = foldRecording(parseFile(PATH_RIG))
     html = document(
       TITLE,
       styleSheetReference(reference_html) & STYLE_SHEET & HEAD_BODY &
@@ -315,7 +313,7 @@ proc main() =
       "<script>var RIG = " & $shown & ";</script>\n" &
       "<script>" & readFile(view) & "</script>\n",
     )
-  writeFile(directory / "rig.html", withFontFaces(html))
+  writeFile(directory / "rig.html", html)
   echo "wrote ", directory / "rig.html"
 
 

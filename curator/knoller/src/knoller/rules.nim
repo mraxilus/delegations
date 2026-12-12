@@ -1,25 +1,32 @@
 ## Name each rule knoller fixes or reports, so report carries its rule rather than wording.
-##   Name is enum's string, as reports name rule (`expression spacing`); id is its slug, i.e.
-##       letters and digits in lowercase, each other run one `-` (`expression-spacing`), stable
-##       for tool reading output.
-##   Article citing each rule is caller's: `curator/audit` holds `CITATIONS`, indexed by
-##       `Rule`, so rule without citation fails to compile there.
-##   Rule with no fixer names check alone: `LineEnding`, `Tab`, `LineWidth`, `NotOverBinary`,
-##       `VerbDoc`, `Fence` for fence fix cannot read, and `FenceHeld` for lines fence keeps as
-##       written, which run reports as note.
-##   List holds rules of style source can break, alone. Fixers that do not settle are fault of
-##       tool, so their fix carries message of its own (`Fix.unsettled`), and no article cites it.
-##   Each rule takes one class, which decides runs taking it (`LUT_CLASS_BY_RULE`, #1017): fast
-##       rule runs in every run, expensive one under `--full` or where run names it, experimental
-##       one where run names it alone. Case over every rule builds table, so rule added without
-##       class fails to compile, and author of new rule chooses it.
-##   Class reads time of pass of rule on PGA library (`PROVENANCE.md`, Classes of rules): fast
-##       rules are largest set whose run stays under 1 s there, and each expensive rule's pass
-##       takes seconds alone.
+##   Name is enum's string, as reports name rule (`expression spacing`).
+##   Id is its slug, stable for tool reading output.
+##     Slug is letters and digits in lowercase, each other run one `-` (`expression-spacing`).
+##   Article citing each rule is caller's: `curator/audit` holds `CITATIONS`, indexed by `Rule`.
+##     So rule without citation fails to compile there.
+##   Rule with no fixer names check alone:
+##     - `LineEnding`, `Tab`, `LineWidth`, `NotOverBinary` and `VerbDoc`;
+##     - `Fence`, for fence fix cannot read;
+##     - `FenceHeld`, for lines fence keeps as written, which run reports as note.
+##   List holds rules of style source can break, alone.
+##   Fixers that do not settle are fault of tool.
+##     So their fix carries message of its own (`Fix.unsettled`), and no article cites that message.
+##   Each rule takes one class, which decides runs taking it (`LUT_CLASS_BY_RULE`, #1017):
+##     - fast rule runs in every run;
+##     - expensive one runs under `--full` or where run names it;
+##     - experimental one runs where run names it alone.
+##   Case over every rule builds table.
+##     So rule added without class fails to compile, and author of new rule chooses class.
+##   Class reads time of pass of rule on PGA library (`PROVENANCE.md`, Classes of rules):
+##     Fast rules are largest set whose run stays under 1 s there.
+##     Each expensive rule's pass takes seconds alone.
 ##   Library caller takes every rule but experimental one (`RULES_LIBRARY`, ruling 7258512260 of
-##       #1130), so static pass of `curator/audit`, each hook, `koch check` and `koch fix` keep
-##       each fast and expensive rule, and experimental rule gates no push; command line alone
-##       chooses (`rulesTaken`), and runs experimental rule only where `--rules` names it.
+##       #1130).
+##     So static pass of `curator/audit`, each hook, `koch check` and `koch fix` keep each fast
+##         and expensive rule.
+##     So experimental rule gates no push.
+##   Command line alone chooses (`rulesTaken`).
+##     It runs experimental rule only where `--rules` names it.
 
 {.experimental: "strictFuncs".}
 
@@ -30,8 +37,9 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   Conversion = "type conversion"
     ## Ask that type conversion is prefix call; semantic pass settles it before chain runs.
   UsedMarker = "marker used"
-    ## Ask that private symbol sibling reaches carries `{.used.}` and comment naming sibling, and
-    ##     `{.all.}` reaches private symbol; semantic pass settles both before chain runs.
+    ## Ask that private symbol sibling reaches carries `{.used.}` and comment naming sibling.
+    ##   Ask that `{.all.}` reaches private symbol too.
+    ##   Semantic pass settles both before chain runs.
   PureFunc = "func pure"
     ## Ask that routine with no effect beyond its parameters is `func`; compiler settles it before
     ##     chain runs.
@@ -154,8 +162,9 @@ type Class* {.pure.} = enum  ## Define what rule costs run, which decides runs t
   Experimental = "experimental"  ## Mark rule run takes where it names it alone.
 
 const  #  Classify each rule, and hold set of every rule.
-  #  Classify each rule: markers, pure routines and cut renames each ask compiler for seconds on
-  #      PGA library, where whole run of every other rule takes under 1 s.
+  #  Classify each rule.
+  #    Markers, pure routines and cut renames each ask compiler for seconds on PGA library.
+  #    Whole run of every other rule takes under 1 s there.
   #    Sentence width gates no push while curator projects and `koch.nim` hold long sentences.
   LUT_CLASS_BY_RULE* = block:
     var lut: array[Rule, Class]
@@ -189,8 +198,9 @@ const  #  Classify each rule, and hold set of every rule.
 
 
 func slug*(name: string): string =
-  ## Read slug of name: name in lowercase, each run of other characters one `-`, none at either
-  ##     end; caller naming checks of its own, as koch, reads its ids so.
+  ## Read slug of name.
+  ##   Slug is name in lowercase, each run of other characters one `-`, none at either end.
+  ##   Caller naming checks of its own, as koch, reads its ids so.
   for c in name.toLowerAscii:
     if c in {'a' .. 'z', '0' .. '9'}: result.add c
     elif result.len > 0 and result[^1] != '-': result.add '-'
@@ -223,8 +233,10 @@ const RULES_LIBRARY* = rulesLibrary()
 func rulesTaken*(
   named, skipped: openArray[Rule]; is_full: bool; classes = LUT_CLASS_BY_RULE
 ): set[Rule] =
-  ## Read rules run takes: each rule named, beside every rule but experimental under `is_full`;
-  ##     fast rules alone where it names none and is not full; each rule skipped taken never.
+  ## Read rules run takes.
+  ##   It takes each rule named, beside every rule but experimental under `is_full`.
+  ##   It takes fast rules alone where it names none and is not full.
+  ##   It never takes rule skipped.
   for rule in Rule:
     let
       class = classes[rule]

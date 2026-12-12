@@ -19,10 +19,11 @@
 import std/[algorithm, json, jsonutils, options, os, sequtils, tables]
 
 import ./[answers, body, hold, limb, read, rig, rigid, walk]
+from ./engine import HERE
 from ../src/dance_ontology/measure import `$`, `'turns`, `*`, `/`, `<`, Metres, Turns
 
 
-const
+const  #  Locate kept readings, and bound what stamp and report read.
   KEPT_READINGS* = HERE / "simulation" / "verdicts.json"
     ## Locate where readings are kept, beside report they render.
   LEAVING* = ["verdicts.nim", "words.nim", "answers.nim"]
@@ -31,7 +32,7 @@ const
   CROSSED = 8  ## Bound crossings one moment keeps, at most: two turns wound make four.
 
 
-type
+type  #  Define what report reads of sweeps and rungs, and what it asks for.
   Glance* = object  ## Define one moment of sweep, as report reads it.
     is_reached*: bool  ## Tell whether sweep reached this moment at all.
     lies*: array[2, array[Body, Option[Lying]]]
@@ -76,11 +77,6 @@ type
     stamp*: string
     sweeps*: OrderedTable[string, SweepRead]
     rungs*: OrderedTable[string, RungRead]
-
-
-const CHAIN* = [Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
-                Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
-  ## Name cross-name chain, L-r.R-l, whose rungs report asks still.
 
 
 func linksAsked*(ask: SweepAsk): seq[Link] =
@@ -170,8 +166,9 @@ proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
   ## Read rung as stood from one distance: what report reads of it, where pose holds there.
   {.cast(gcsafe).}:
     let
-      links = @CHAIN
-      (is_holding, couple) = stood(HUMAN, ask.band, links, ask.turn, false, Body.Two, ask.apart)
+      links = CHAIN_CROSS_NAME
+      (is_holding, couple) =
+        stood(HUMAN, ask.band, links, ask.turn, is_away = false, head = Body.Two, apart = ask.apart)
     if is_holding:
       var arms: Arms
       for i in 0..<links.len: arms.add couple.poseLink(i).arms

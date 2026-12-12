@@ -16,7 +16,7 @@ import std/strutils
 import ../simulation/readings
 
 
-const
+const  #  Set offset and prime of FNV-1a, on 64 bits.
   HASH_OFFSET = 0xcbf29ce484222325'u64
   HASH_PRIME = 0x100000001b3'u64
 

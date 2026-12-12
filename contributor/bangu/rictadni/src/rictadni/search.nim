@@ -57,11 +57,11 @@ import ./[english, index, runs, tags]
 
 type  #  Define one term of query, as read.
   Term* = object  ## Define one term of query, as read.
-    reading*: ReadingTag  ## Term read as lojban tag, refused or not.
-    meanings*: seq[Meaning]  ## Meanings term leads to as English; empty where lojban read.
-    alternatives*: seq[seq[Word]]  ## Gismu sets, any one of which satisfies term.
+    reading*: ReadingTag  ## Hold term read as lojban tag, refused or not.
+    meanings*: seq[Meaning]  ## Hold meanings term leads to as English; empty where lojban read.
+    alternatives*: seq[seq[Word]]  ## Hold gismu sets, any one of which satisfies term.
     specific*: seq[TanruUnit]
-      ## Tanru units of lojban term holding cmavo, which rank entities first; empty where
+      ## Hold tanru units of lojban term holding cmavo, which rank entities first; empty where
       ##   term holds none, or where its cmavo all fold away.
 
 

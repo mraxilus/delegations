@@ -9,14 +9,15 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[os, strutils]
 
 import ./title
 
 
-const TITLE_PREFIX = WORK & " "
+const PREFIX_TITLE = WORK & " "
   ## Hold prefix published page's title carries, so gallery sorts body of work together.
   ##   Same form `page.document` gives: name of work, space, then page's own name.
 
@@ -38,7 +39,7 @@ proc bundle(directory, name: string) =
     body_first = markup.find("<body>") + "<body>".len
     body_end = markup.find("</body>")
   var head = markup[head_first..<head_end]
-  head = head.replace("<title>", "<title>" & TITLE_PREFIX)
+  head = head.replace("<title>", "<title>" & PREFIX_TITLE)
   var body = markup[body_first..<body_end]
   doAssert body.contains(tag),
     "Markup should load its script as bundle expects; got `" & path_markup & "`."

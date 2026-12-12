@@ -27,6 +27,9 @@
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import std/[options, os, sequtils, strutils]
 
 from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists import
@@ -38,10 +41,10 @@ export DIGEST_GISMU, DIGEST_LUJVO, DIRECTORY_LISTS, KEY_LISTS, readSource, Sourc
 
 
 const  #  Fix paths, width, letters and notice of lists rendered.
-  PATH_GISMU* = "src/rictadni/lists/gismu.nim"  ## Module gismu list renders to.
-  PATH_LUJVO* = "src/rictadni/lists/lujvo.nim"  ## Module lujvo list renders to.
-  WIDTH = 100  ## Column limit of Article X.1, which rendered lines keep.
-  LETTERS_LOJBAN = {'a' .. 'z', '\''}  ## Characters word of kept lujvo line may hold.
+  PATH_GISMU* = "src/rictadni/lists/gismu.nim"  ## Hold module gismu list renders to.
+  PATH_LUJVO* = "src/rictadni/lists/lujvo.nim"  ## Hold module lujvo list renders to.
+  WIDTH = 100  ## Hold column limit of Article X.1, which rendered lines keep.
+  LETTERS_LOJBAN = {'a'..'z', '\''}  ## Hold characters word of kept lujvo line may hold.
   NOTICE = [
     "Derived from material Logical Language Group placed in public domain; facts of",
     "  derivation stated here as group asks: columns cut to fields of `entries.nim`,",
@@ -49,16 +52,16 @@ const  #  Fix paths, width, letters and notice of lists rendered.
     "  Lojban: Logical Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA,",
     "  https://www.lojban.org/.",
   ]
-    ## Lines every rendered module carries, honouring request of public-domain notice.
+    ## Hold lines every rendered module carries, honouring request of public-domain notice.
 
 
 
 #[ Reading ]#
 
-func field(line: string, first, last: int): string =
+func field(line: string; first, last: int): string =
   ## Read columns `first` .. `last`, counted from one as `entries.nim` tables them, trimmed.
   if line.len < first: return ""
-  line[first - 1 .. min(last, line.len) - 1].strip
+  line[first-1..min(last, line.len)-1].strip
 
 
 func toEntriesGismu*(text: string): seq[EntryGismuEnglish] =
@@ -133,13 +136,13 @@ func toSegments(text: string): seq[string] =
   var current = ""
   for i, character in text:
     current.add character
-    if character == ' ' and (i == text.high or text[i + 1] != ' '):
+    if character == ' ' and (i == text.high or text[i+1] != ' '):
       result.add current
       current = ""
   if current.len > 0: result.add current
 
 
-func toLinesWrapped(head, text, tail: string, as_literal = true): seq[string] =
+func toLinesWrapped(head, text, tail: string; as_literal = true): seq[string] =
   ## Render `head` then `text` as literal then `tail`, split after runs of spaces into `&` pieces.
   ##   Pieces join back into text exactly, every space kept, so wrapping changes no field.
   ##   Continuation lines take four spaces past head's indent (STYLE.md §5).
@@ -148,25 +151,25 @@ func toLinesWrapped(head, text, tail: string, as_literal = true): seq[string] =
     indent = head.len - head.strip(trailing = false).len
     continuation = repeat(' ', indent + 4)
   if not as_literal: return @[head & text & tail]
-  if (head & toLiteral(text) & tail).len <= WIDTH: return @[head & toLiteral(text) & tail]
+  if (head & text.toLiteral & tail).len <= WIDTH: return @[head & text.toLiteral & tail]
   var
     line = head
     piece = ""
   for segment in text.toSegments:
     let candidate = piece & segment
-    if (line & toLiteral(candidate) & " &").len > WIDTH and piece.len > 0:
-      result.add line & toLiteral(piece) & " &"
+    if (line & candidate.toLiteral & " &").len > WIDTH and piece.len > 0:
+      result.add line & piece.toLiteral & " &"
       line = continuation
       piece = segment
     else: piece = candidate
-  result.add line & toLiteral(piece) & tail
+  result.add line & piece.toLiteral & tail
 
 
-func toHeader(purpose, source: string, digest: string, extra: openArray[string]): seq[string] =
+func toHeader(purpose, source: string; digest: string; extra: openArray[string]): seq[string] =
   ## Render header shared by both modules: purpose, origin, digest, notice, extra lines.
   result.add "## " & purpose
   result.add "##   Written by `nim r tools/build.nim lists` from `" & source & "` of Debian"
-  result.add "##   package `lojban-common`, SHA-256 `" & digest[0 .. 31] & "`"
+  result.add "##   package `lojban-common`, SHA-256 `" & digest[0..31] & "`"
   result.add "##   `" & digest[32 .. ^1] & "`; never edit by hand, run verb again."
   for line in extra: result.add "##   " & line
   for line in NOTICE: result.add "##   " & line
@@ -192,13 +195,13 @@ func toModuleGismu*(entries: openArray[EntryGismuEnglish], digest: string): stri
   lines.add "const LIST_GISMU* = ["
   for entry in entries:
     lines.add "  EntryGismuEnglish("
-    lines.add "    word: " & toLiteral(entry.word) & ","
+    lines.add "    word: " & entry.word.toLiteral & ","
     lines.add toLinesWrapped("    keyword: ", entry.keyword, ",")
     lines.add toLinesWrapped("    hint: ", entry.hint, ",")
     lines.add toLinesWrapped("    definition: ", entry.definition, ",")
     lines.add "  ),"
   lines.add "]"
-  lines.add "  ## Every entry of gismu list, in its order."
+  lines.add "  ## Hold every entry of gismu list, in its order."
   lines.join("\n") & "\n"
 
 
@@ -216,22 +219,22 @@ func toModuleLujvo*(entries: openArray[EntryLujvo], count_left: int, digest: str
   lines.add "const LIST_LUJVO* = ["
   for entry in entries:
     var parts: seq[string]
-    for part in entry.parts: parts.add toLiteral(part)
+    for part in entry.parts: parts.add part.toLiteral
     lines.add "  EntryLujvo("
-    lines.add "    word: " & toLiteral(entry.word) & ","
+    lines.add "    word: " & entry.word.toLiteral & ","
     lines.add "    notation: Notation." & $entry.notation & ","
     lines.add toLinesWrapped("    parts: @[", parts.join(", "), "],", as_literal = false)
     lines.add toLinesWrapped("    gloss: ", entry.gloss, ",")
     lines.add "  ),"
   lines.add "]"
-  lines.add "  ## Every well-formed entry of lujvo list, in its order."
+  lines.add "  ## Hold every well-formed entry of lujvo list, in its order."
   lines.join("\n") & "\n"
 
 
 
 #[ Verbs ]#
 
-const USAGE = "Usage: nim r tools/lists.nim <lists|head>\n"  ## Text printed on usage error.
+const USAGE = "Usage: nim r tools/lists.nim <lists|head>\n"  ## Hold text printed on usage error.
 
 
 proc readLists(): tuple[gismu, lujvo: string, digests: array[2, string]] =

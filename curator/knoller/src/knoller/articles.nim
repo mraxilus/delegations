@@ -1,26 +1,34 @@
 ## Find articles in comment text, and delete them from Nim comments (Article VI.5, `koch fix`).
-##   Rule is data: `ARTICLES` lists banned words. Tokeniser is whitespace split with
-##       surrounding punctuation stripped, so `(a` and `the.` are caught while `2.2a` and URLs
-##       pass. Backtick spans are removed first, so quoted identifiers `a` and `the` pass.
-##   Check reads comments of Nim source from tokens, as fixer reads them (`linesComment`), one
-##       finding to line; caller reading comments of other syntax passes its lines, so every
-##       kind reports in same words (`curator/audit`, `prose.nim`).
-##   Fixer deletes lowercase article, with space after it, in comment of Nim syntax, outside
-##       backticks and double quotes, where word after it can open noun phrase: it starts with
-##       letter, digit or backtick, is not one letter, and is no function word (`and`, `to`,
-##       `is`, …). So `swap a and b` and `a, b` stay, since there `a` names value.
-##   No fixer: capital `A`, `An` or `The`, since `A` is often label and capital opens
-##       sentence; article with punctuation glued after it (`the.`), at line end, or before
-##       word above.
-##   Commented code holds no prose (VI.10), so check and fixer skip each line comment form
-##       reads as code (`linesCode` of `claims.nim`): hand comments it with no space after
-##       marker, and tool with one, as Architect ruled (#980, `D3 a` on commented code). So
-##       `#func <=(a, b)` names value `a`, never article. Doc Nim reads not, after `#` and two
-##       spaces, holds prose, so its articles report (D1 b of #1020). Line comment form reads as
-##       code yet holding prose reports, but fixer leaves it, as comment form does (`linesHeld`).
+##   Rule is data: `ARTICLES` lists banned words.
+##   Tokeniser is whitespace split with surrounding punctuation stripped.
+##     So `(a` and `the.` are caught while `2.2a` and URLs pass.
+##   Backtick spans are removed first, so quoted identifiers `a` and `the` pass.
+##   Check reads comments of Nim source from tokens, as fixer reads them (`linesComment`).
+##     Check gives one finding to line.
+##   Caller reading comments of other syntax passes its lines (`curator/audit`, `prose.nim`).
+##     So every kind reports in same words.
+##   Fixer deletes lowercase article, with space after it, in comment of Nim syntax.
+##     Fixer deletes article only outside backticks and double quotes.
+##     Fixer deletes article only where word after it can open noun phrase:
+##       Word starts with letter, digit or backtick.
+##       Word is not one letter.
+##       Word is no function word (`and`, `to`, `is`, …).
+##     So `swap a and b` and `a, b` stay, since there `a` names value.
+##   No fixer:
+##     Capital `A`, `An` or `The`, since `A` is often label and capital opens sentence.
+##     Article with punctuation glued after it (`the.`), at line end, or before word above.
+##   Commented code holds no prose (VI.10).
+##     So check and fixer skip each line comment form reads as code (`linesCode` of `claims.nim`).
+##       Hand comments code with no space after marker, and tool with one.
+##         Architect ruled so (#980, `D3 a` on commented code).
+##     So `#func <=(a, b)` names value `a`, never article.
+##   Doc Nim reads not, after `#` and two spaces, holds prose, so its articles report
+##       (D1 b of #1020).
+##   Line comment form reads as code yet holding prose reports, but fixer leaves it.
+##     Fixer leaves such line as comment form does (`linesHeld`).
 ##
-##   Cost: variable named `a` before noun stays article to fixer, as in `scale a vector`; fix
-##       deletes it, and reading holds that case, which VI.10 asks in backticks anyway.
+##   Cost: variable named `a` before noun stays article to fixer, as in `scale a vector`.
+##     Fix deletes it, and reading holds that case, which VI.10 asks in backticks anyway.
 
 {.experimental: "strictFuncs".}
 
@@ -64,10 +72,12 @@ func findArticles*(text: string): seq[string] =
 
 
 func linesComment*(source: string): seq[(int, string)] =
-  ## Read text comments of Nim source hold on each line, as one-based line and text: markers
-  ##     stripped, comments of one line joined, whitespace runs collapsed, line of no text left out.
-  ##   Line comment drops its run of `#`; block comment drops `#[`, `##[` and each nested
-  ##       opener, and `]#` with run of `#` after it, as lexer pairs them (`tokens.nim`).
+  ## Read text comments of Nim source hold on each line, as one-based line and text.
+  ##   Markers are stripped, comments of one line joined, and whitespace runs collapsed.
+  ##   Line of no text is left out.
+  ##   Line comment drops its run of `#`.
+  ##   Block comment drops `#[`, `##[` and each nested opener, and `]#` with run of `#` after it.
+  ##     Openers and closers pair as lexer pairs them (`tokens.nim`).
 
   template keep(line: int, text: string) =
     ## Add text to entry of its line, joined to comment before it there.
@@ -106,8 +116,8 @@ func linesComment*(source: string): seq[(int, string)] =
 
 
 func checkArticles*(path: string, lines: openArray[(int, string)]): seq[Report] =
-  ## Report each comment line holding article, from one-based line and text of each (VI.5), so
-  ##     caller reading comments of other syntax reports in same words.
+  ## Report each comment line holding article, from one-based line and text of each (VI.5).
+  ##   So caller reading comments of other syntax reports in same words.
   for (line, text) in lines:
     let found = text.findArticles
     if found.len == 0: continue
@@ -121,8 +131,8 @@ func checkArticles*(path: string, lines: openArray[(int, string)]): seq[Report] 
 
 
 func linesCode(source: string): seq[int] =
-  ## Read one-based line of each comment line of source that holds commented code, as comment
-  ##     form reads it (`linesCode` of `claims.nim`).
+  ## Read one-based line of each comment line of source that holds commented code.
+  ##   Comment form reads it so (`linesCode` of `claims.nim`).
   for c in source.comments:
     for i, is_code in c.linesCode:
       if is_code: result.add c.lines[i].line + 1
@@ -130,8 +140,8 @@ func linesCode(source: string): seq[int] =
 
 func linesHeld(source: string): seq[int] =
   ## Read one-based line of each comment line of source whose fix stays for hand.
-  ##   Comment form reads it so (`linesHeld` of `claims.nim`): line reads as code yet holds prose,
-  ##       or continues claim of such line.
+  ##   Comment form reads it so (`linesHeld` of `claims.nim`).
+  ##     Line reads as code yet holds prose, or continues claim of such line.
   for c in source.comments:
     for i, is_held in c.linesHeld:
       if is_held: result.add c.lines[i].line + 1
@@ -144,8 +154,8 @@ func checkArticles*(path, source: string): seq[Report] =
 
 
 func cutsArticle(source: string): seq[(int, int)] =
-  ## Find byte span of each lowercase article fixer deletes, with spaces after it, in Nim
-  ##     comments; outside backtick spans and double quotes, before word opening noun phrase.
+  ## Find byte span of each lowercase article fixer deletes, with spaces after it, in Nim comments.
+  ##   Find article only outside backtick spans and double quotes, before word opening noun phrase.
   for t in source.tokens:
     if t.kind != KindToken.Comment: continue
     var
@@ -187,8 +197,8 @@ func cutsArticle(source: string): seq[(int, int)] =
 
 
 func fixArticles*(path, source: string): Fix =
-  ## Delete each article `cutsArticle` finds outside commented code and lines whose fix stays for
-  ##     hand (`linesHeld`), last first, so earlier offsets hold.
+  ## Delete each article `cutsArticle` finds, last first, so earlier offsets hold.
+  ##   Delete it only outside commented code and lines whose fix stays for hand (`linesHeld`).
   let
     skipped = source.linesCode & source.linesHeld
     cuts = source.cutsArticle.filterIt(source[0 ..< it[0]].count('\n') + 1 notin skipped)

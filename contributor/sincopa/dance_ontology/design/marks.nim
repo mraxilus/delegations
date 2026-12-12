@@ -10,7 +10,7 @@
 ##     Project stands behind it, so its title is name of work, then page's own name.
 ##   `tests/suites/test_marks.nim` drives `buildPage` for every page, so every gate runs under
 ##     `nim r koch test` (Article IX.6).
-##   Each chain's parts are built once in process and kept (`LUT_PARTS_BY_NAME`).
+##   Each chain's parts are built once in process and kept (`LUT_PARTS_BY_KIND`).
 ##     Reference places both chains, and their checks read them, so no figure is built twice.
 ##     Routing is most of what build costs.  Check of single-hand turns reads every reach it
 ##     measures off figures, yet routes each settled place once more: one decimal of markup
@@ -19,27 +19,32 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
-import std/[os, strformat, tables, unicode]
+import std/[options, os, strformat, tables, unicode]
 
 import ./[checks, parts, reference_page]
 
 
+type PartsKind {.pure.} = enum  ## Define each set of parts built once in process.
+  Single, Hand, Reference
+
+
 # Mutable: filled as parts build, one run long.
-var LUT_PARTS_BY_NAME: Table[string, Parts]
-  ## Hold parts built so far, by name, so none is routed twice.
+var LUT_PARTS_BY_KIND: array[PartsKind, Option[Parts]]
+  ## Hold parts built so far, by kind, so none is routed twice.
 
-proc once(name: string, build: proc (): Parts {.nimcall.}): Parts =
-  ## Build parts named `name` on first asking, and keep them.
-  if name notin LUT_PARTS_BY_NAME:
-    LUT_PARTS_BY_NAME[name] = build()
-  LUT_PARTS_BY_NAME[name]
+proc once(kind: PartsKind, build: proc (): Parts {.nimcall.}): Parts =
+  ## Build parts of `kind` on first asking, and keep them.
+  if LUT_PARTS_BY_KIND[kind].isNone:
+    LUT_PARTS_BY_KIND[kind] = some(build())
+  LUT_PARTS_BY_KIND[kind].get
 
-proc singleParts*(): Parts = once("single", singleTurnParts)
+proc singleParts*(): Parts = once(PartsKind.Single, singleTurnParts)
   ## Build single-hand turns' parts once; `tests/suites/test_marks.nim` reads them too.
 
-proc handParts(): Parts = once("hand", handTurnParts)
+proc handParts(): Parts = once(PartsKind.Hand, handTurnParts)
   ## Build hand-to-hand chain's parts once.
 
 proc reference(): Parts = referenceParts(singleParts(), handParts())
@@ -59,10 +64,14 @@ proc checkReference() =
 
 const PAGES* = [
   (name: "reference.html",
-   parts_of: proc (): Parts {.nimcall.} = once("reference.html", reference),
-   check: proc (parts: Parts) {.nimcall.} = checkReference(),
+   parts_of: proc (): Parts {.nimcall.} = once(PartsKind.Reference, reference),
+   check: checkReference,
    render: proc (parts: Parts): string {.nimcall.} = reference_page.render(parts)),
 ]  ## List each page: its file, its figures, its checks, its layout.
+  ##   List though it holds one page: law of `tests/suites/test_marks` holds each page here to law
+  ##     of its own, so page added here cannot go unbuilt there.
+  ##   Rejected: `checkReference` and `render` called straight from `buildPage`, which leaves that
+  ##     law nothing to read.
 
 
 proc buildPage*(page_index: int, directory_out: string) =
@@ -71,7 +80,7 @@ proc buildPage*(page_index: int, directory_out: string) =
     page = PAGES[page_index]
     built = page.parts_of()
   echo &"{page.name}: {built.len} pieces"
-  page.check(built)
+  page.check()
   let
     html = page.render(built)
     path = directory_out / page.name
@@ -79,7 +88,7 @@ proc buildPage*(page_index: int, directory_out: string) =
   echo &"  written {html.runeLen} characters to {path}"
 
 
-proc buildPages*(directory_out: string) =
+proc buildPages(directory_out: string) =
   ## Check and rebuild every page into `directory_out`.
   for i in 0..<PAGES.len:
     buildPage(i, directory_out)

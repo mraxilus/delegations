@@ -54,7 +54,7 @@ The two bodies are of one stature. In a walk, the couple stand at one distance f
 so they do not step as they turn. In a planned turn, the follow steps as the plan does. The arms
 weigh nothing. `PROVENANCE.md` gives the limits of the rig, joint by joint.
 
-## Reading it
+## How to read it
 
 ```
 vector.nim   points, directions, and the two contact tests
@@ -70,9 +70,9 @@ rigid.nim    two dancers in that engine: capsules, joints, their ranges,
              free arm
 walk.nim     a hold turned until something gives, from wherever the couple
              stand for that turn; whether a pose holds, whether a turn reaches;
-             the engine steered along a planned turn
+             the engine standing each moment of a planned turn
 plan.nim     the arms of both dancers planned through a turn, moment by
-             moment, as geometry, for the engine to follow
+             moment, as geometry, for the engine to stand
 seen.nim     one sweep recorded whole -- every capsule, every joint -- for
              the rig viewer to draw
 read.nim     what a pose says about itself, still in body words: crossings,
@@ -82,6 +82,9 @@ readings.nim what the report reads off the simulation, as plain numbers, on ever
 verdicts.nim the simulation run as an instrument against the ontology's sheet
 verdicts.json the readings it renders from, kept with a stamp of the physics
 verdicts.md  what it said, translated once and generated, not edited
+answers.nim  where the couple stand for each law of the rig: the questions, each in
+             one list, and the queue that answers them once
+answers.json those answers, kept with a stamp of the simulation that gave them
 ../tests/test_rigid.nim  the rig held to tape, geometry and the rows of the
              Architect's floor held above
 ../tests/suites/test_limb.nim  the tape's numbers and one arm's kinematics
@@ -102,7 +105,7 @@ nim r tools/build.nim rig         # rewrite design/rig.json: sweeps the viewer p
 nim r tools/build.nim verdicts    # rewrite verdicts.md: seconds for words, minutes for physics
 ```
 
-## Running it
+## How to run it
 
 Run the laws before `nim r tools/build.nim pages`. A page that draws a model which has stopped
 holding is worse than no page.

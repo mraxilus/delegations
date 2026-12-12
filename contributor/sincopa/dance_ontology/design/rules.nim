@@ -7,16 +7,13 @@
 ##       lines are not: they are worded for what was measured, not for
 ##       rule's own phrasing, and rewording them to quote this ledger
 ##       would change what every build prints.
-##   Vocabulary rules speak in -- sides, levels, holds, settle
-##     table -- lives in `dance_ontology/draw/terms` now, and this re-exports it
-##     so reader of ledger still has words in scope.  It moved
-##     because Explorer draws these marks now: words belong beside
-##     drawing, and argument for them belongs here.
-##   Rule that is only implemented and not asserted quietly stops being
-##     true; checkers in `checks.nim` verify standing ones on every
-##     build, one printed line each -- superseded six living here with
-##     their corrections, and sheet's five (36 to 40) checked by nothing
-##     here -- simulation reports in their words, which is not check.
+##   Vocabulary rules speak in -- sides, levels, holds, settle table -- lives in
+##     `dance_ontology/draw/terms`, and this re-exports it, so reader of ledger has words in scope.
+##     Words stand beside drawing, which Explorer makes too; argument for them stands here.
+##   Rule that is only implemented and not asserted quietly stops being true.
+##     Checkers in `checks.nim` verify standing rules on every build, one printed line each.
+##     Superseded rule names rule that replaces it (`design/README.md`).
+##     Sheet's five (36 to 40) are checked by nothing here; simulation reports in their words.
 ##   What these checks verify is that drawing follows rule as written,
 ##     never that couple can dance it.  Only cell of Reference kept, modelled and
 ##     confirmed is trusted.
@@ -28,8 +25,6 @@
 #   printed lines should say.
 
 {.experimental: "strictFuncs".}
-
-import std/options
 
 import ../src/dance_ontology/draw/terms
 export terms
@@ -151,324 +146,32 @@ const RULES* = [
   "half-closed, Left to left held low: wrap at left@0.5, lock at right@1",
   "that applies to everything but high lock",
 ]  ## List each rule verbatim, one-indexed in prose as `RULES[i - 1]`.
-  ##   Rules 10 to 14 name rotation page, which is retired: rotation as edges
-  ##     over Explorer's eight frames, everything held high.
-  ##     `design/README.md` says where each stands: 10 and 12 replaced, 11 and
-  ##       14 held by `checkSingleTurns`, 13 replaced by rules 28 and 31.
-  ##   In rule 13 twisted states are ends of chain, not cycle --
-  ##     middle edge is full turn that swaps which arm is over.
-  ##     That chain shape is implementer's reading of words.
-  ##   Rule 14 rules out drawing first draft reached for: at high
-  ##     arms are up, so connection passes *over* turning body and
-  ##     never routes round one.  Twist is said as crossover is
-  ##     said -- lines crossing, with over-under break naming which is
-  ##     on top -- and never by which side of body line hugs.
-  ##   Rules 15 and 16 turn work into one set of drawings per kind of turn, and
-  ##     rule 16 takes block off high single hand.
-  ##     Hold that turns for ever has no wound-out end, so how far it has
-  ##       wound is not part of its state; only orientation is, which is
-  ##       why single hand has exactly four positions and no more.
-  ##     That retires rule 14's pigtail for single hands: it was invented to
-  ##       tell one wind from its mirror, and with no block there is
-  ##       nothing left for it to tell apart.  Crossing convention
-  ##       stands for pairs, where geometry makes crossing itself.
-  ##   Rule 17 moves assumption from `high` to `above`, and says why:
-  ##     high and low are levels wrap or lock is made at, so turn
-  ##     drawn at either invites very states this work is holding out
-  ##     of scope.  Above is over head, on axis couple turns
-  ##     about, and has no lock and no wrap by rule 8.
-  ##   Rule 18 keeps two stages frame picture dances lead's move in:
-  ##     lead turns while world holds still, and only then does
-  ##     picture turn back to face them up.
-  ##   Rule 19 adds orbit turns beside axis turns.
-  ##   Rule 20 said what orbit is: orbiter walks ring and keeps
-  ##     their own bearing, arriving facing way they set off.
-  ##     **Rule 32 has since reversed this**, and paragraphs below are
-  ##       kept for what they measured rather than for what they concluded.
-  ##     `pose.orbit` has always had this as `is_locked = false`; locked
-  ##       form keeps orbiter's face to their partner, which is
-  ##       orbit and axis turn danced together, not orbit.
-  ##     Measured with bearing kept: two orbits reach one round of
-  ##       positions -- drawing cannot say which dancer walked -- and
-  ##       that round is not either axis round.  Four manners of turn,
-  ##       three rounds of positions.
-  ##   Rule 21 puts level on moving hand as well as still one; on
-  ##     turn figures that is above, only level in scope.
-  ##   Rule 22 keeps settled reach out of marks it does not join.
-  ##     Line through hand cell says hand is held, and line
-  ##       through chevron hides which way its dancer faces; settled
-  ##       picture must say neither.
-  ##     Exemption for moving reach is rule's own: passing
-  ##       smoothly across mark is what turn does, and bend that
-  ##       appeared and vanished mid-move would be mark of its own.
-  ##   Rule 23 says shortest way past those marks is not plainest:
-  ##     line that weaves -- one mark on left, next on right --
-  ##     costs reader one turn to follow at every change of direction.
-  ##     So length is not only price route pays.  Bend is worth
-  ##       `route.BEND_COST` of line, and route is chosen on both
-  ##       together, every time: bend must save more than `BEND_COST` of
-  ##       line to be kept.
-  ##   Rule 24 asks one bend to be curve rather than corner.  Rule
-  ##     23's one-bend route was hull of marks, and hull is
-  ##     polyline: its apex is break.  Quadratic bezier over same
-  ##     apex says same thing, turns one way only, and has no corner in
-  ##     it anywhere.
-  ##   Rule 25 frames picture on lead rather than on pair.
-  ##     `canonicalise` turned world about couple's midpoint, so
-  ##       move that shifts that midpoint carried lead across picture's bounds
-  ##       in second stage, and reader had to find them again.
-  ##     Turning about lead's own place instead: follow's orbit needs
-  ##       no second stage at all, lead's axis turn swings only
-  ##       follow, and lead's own orbit -- one case rule allows
-  ##       -- comes home as straight slide.
-  ##   Rule 26 makes second stage subordinate to first.
-  ##     Two stages had sample each way and so share of clock
-  ##       each way, which read as one long motion in two halves rather
-  ##       than turn and picture following it.
-  ##     Three things carry ranking, and they are what motion design
-  ##       does with any secondary or camera move: re-framing takes far
-  ##       less of clock than turn (`RE_FRAME_PACE`), beat is
-  ##       held on turn's landing so two do not blur into one
-  ##       (`ARRIVAL_HOLD`), and it still starts and ends softly, because
-  ##       abrupt start is one thing that would pull eye back to
-  ##       it.
-  ##     How long each stage lasts is now drawing's business rather
-  ##       than side effect of how finely it was sampled: walk carries
-  ##       when each of its frames is due, and markup says so.
-  ##   Rule 27 says what twisted ends of two-hand chain look like.
-  ##     Parallel pair does not cross; pair wound whole turn crosses
-  ##       twice, once by each dancer, and what two crossings enclose
-  ##       is diamond rule names.
-  ##     Two answers settle how it is read.  *"three positions, full turn
-  ##       required between them"*: step along that chain is whole turn,
-  ##       which is what makes rule 12's three into chain -- whole turn puts
-  ##       every place and every facing back where it was, and what it
-  ##       leaves behind is wind.  And *"they alternate"*: whichever
-  ##       connection is over at lead's crossover is under at
-  ##       follow's, because that is what being wound together means.  Two
-  ##       crossings same way round would be one arm lying on another.
-  ##     So both chains are duals.  Single hand turns for ever, so its
-  ##       wind is not part of its state and its orientation is all of it
-  ##       (rule 16); hold both hands and whole turn returns every
-  ##       orientation, so wind is all of it instead.
-  ##   Rule 28 adds half turns, and in doing so says where rule 27's
-  ##     first drawing went wrong.
-  ##     At half turn partners face same way and pair makes
-  ##       **cross**, which is crossing geometry itself gives --
-  ##       same mark Explorer already uses for crossed pair.  So chain
-  ##       is five: diamond, cross, frame, cross, diamond, half turn apart.
-  ##     `"tied to the final visual representations"` is fault named:
-  ##       wind was number handed to drawing, and diamond was swelled
-  ##       by it on top of geometry that was not winding at all.  It is now
-  ##       **measured** instead -- angle each held hand makes with
-  ##       pair's own axis, and difference between two ends is
-  ##       wind.  Reach is then shadow of wound arm: its offset
-  ##       from axis swings as far round as pair has wound, which
-  ##       is straight at none, cross at half, and diamond at whole,
-  ##       with nothing imposed and nothing to jump.
-  ##     Measured that way, orbit that keeps its bearing does not wind
-  ##       pair at all: such walker never turns relative to their
-  ##       partner.  First drawing claimed all four manners wound, which
-  ##       was only true because all four were told to.
-  ##     **Rule 32 has since made that finding moot** by changing what
-  ##       orbit is.  Walker who keeps their side to centre does turn
-  ##       relative to their partner, so all four manners wind after all --
-  ##       and this time it is measured rather than claimed.
-  ##   Rule 29 gives moving crossing break that still one has.
-  ##     Still reach is cut into runs at every crossing it dives under,
-  ##       and how many runs that makes depends on how many crossings there
-  ##       are -- which is why moving reach was left whole: path whose
-  ##       number of pieces changes cannot be morphed between frames.  With
-  ##       nothing broken, which strand is on top was decided by order
-  ##       both were written in, so one of them was over at *both*
-  ##       crossings.  That is not twist, and it disagreed with still
-  ##       move landed on.
-  ##     Gap in stroke is not same thing as gap in path,
-  ##       though.  Moving reach keeps its one piece and carries
-  ##       break as dash instead, which travels with crossing and
-  ##       closes to nothing where there is no crossing to mark -- so
-  ##       markup never changes shape and there is nothing to jump.
-  ##     Which arm dives is not new decision: crossings are found as
-  ##       stills find them, diving arm alternates from first
-  ##       as stills alternate it, and first is named by sign
-  ##       of measured wind -- so moving figure and still it
-  ##       lands on cannot disagree.
-  ##   Rule 30 says chain is chain and not cycle, and that its ends
-  ##     hold: whole turn either way is as far as this scope winds, so
-  ##     nothing may be drawn wound one and half turns.
-  ##     Fault was in turning, not drawing.  Every edge was
-  ##       built with same positive half turn, but two axis turns
-  ##       wind opposite ways -- positive turn by lead unwinds what
-  ##       positive turn by follow winds.  Chain's winds are
-  ##       follow's way round, so lead's edges were walking backwards
-  ##       off end: from diamond at whole turn out to one and half
-  ##       turns, which drew third crossing and second diamond.
-  ##     So each way's sense is **measured**, as rule 28 measures wind
-  ##       itself: turn quarter from frame and see which way pair
-  ##       wound.  Quarter and not half, because half turn's wind is
-  ##       exactly wrap point of `wrap180` and carries no sign.  Way
-  ##       that winds nothing -- either orbit, as orbits then were -- takes
-  ##       positive sense, since it has real half turn to travel and no
-  ##       end to walk off.  **Rule 32 has since left no such way**: every one
-  ##       of four winds, so that fallback is unreachable and stands only
-  ##       so way that stopped winding could not silently freeze.
-  ##     Rule 31 has since moved those ends: they are swans, at one
-  ##       and half turns.  Rule was that chain *has* ends and they
-  ##       hold, never that they sat at whole turn -- and what it refused,
-  ##       double box, is refused still, by swan being drawn as
-  ##       swan rather than as two diamonds stacked.
-  ##   Rule 31 makes two two-hand patterns one chain, and hands this
-  ##     page two positions it was missing.
-  ##     Rule 13 had already said crossed pair has `"the two sides with`
-  ##       `an extra arm twist, in either direction"`, and that extra twist
-  ##       was read as belonging to that pattern alone.  It does not: hand
-  ##       to hand has one at each end too, so chain is seven -- swan,
-  ##       diamond, cross, frame, cross, diamond, swan.
-  ##     What differs between two holds is only *where chain sits*.
-  ##       Hold is unwound where its two connections run parallel, and
-  ##       that falls at different facing for each: hand to hand
-  ##       Face-to-face, crossed pair Face-to-back.  So
-  ##       phase is measured -- turn follow to each candidate and see
-  ##       which leaves hold unwound -- and crossed page becomes
-  ##       this page's code with different hold rather than rewrite.
-  ##     What one and half turns looks like is rule's own answer: *`"don't`
-  ##       `draw it as a double box, draw it as one connection being straight`
-  ##       `and the other snaking around it (as that's how it looks in`
-  ##       `reality when I tried it). I'm giving it the preliminary name of`
-  ##       `swan, as it looks like the necks of two mating swans surrounding`
-  ##       `a center straight connection."`*.
-  ##     Which geometry now does rather than fakes: past whole turn
-  ##       pair stops sharing its swing evenly and hands it over, so at
-  ##       one and half turns one reach is plain chord between its own
-  ##       hands and other carries all of it.  Handed *over* and not
-  ##       merely given up, or loops would be too shallow to read as
-  ##       thing going round.
-  ##     Face-to-face, snake is one on top at first crossing, so by
-  ##       alternation it dives once and straight one twice: its loop goes
-  ##       down.  Face-to-back, snake is one under, so it dives twice and
-  ##       its loop goes up over straight one (`route.straightArm`): rulings
-  ##       of 2026-10-05 and 2026-10-06 (#375).
-  ##   Rule 32 corrects rule 20, and says what orbit is for good:
-  ##     walker keeps **whatever side of them faced centre facing it**,
-  ##     so they turn as far as they travel.
-  ##     Reason given is one that matters, and is about whole
-  ##       scheme rather than about orbits: *`"otherwise we can't equate the`
-  ##       `1/2 turns"`*.  Rule 20's orbit turned walker not at all
-  ##       relative to their partner, so -- measured, under rule 28 -- it
-  ##       wound pair by nothing.  Half turn of it was half turn of
-  ##       no quantity, and two of four manners of turn did not walk
-  ##       chain at all.  Facing centre, orbit winds exactly as far
-  ##       as it carries, and every way steps one position per half turn.
-  ##     `pose.orbit` has always had this as `is_locked = true`; rule 20 turned
-  ##       it off and rule 32 turns it back on.  What rule 20 objected to --
-  ##       *"combining orbit and axis turns"* -- is same arithmetic seen
-  ##       from other side, and it is bearing-keeping walk that is
-  ##       compound turn now: orbit with counter-turn danced into it.
-  ##     Consequence runs through everything.  Orbit lands where
-  ##       *other* dancer's axis turn lands, so four manners walk **two**
-  ##       rounds of positions rather than three, each round reached by one
-  ##       axis turn and by other dancer's orbit.  All four are still
-  ##       drawn: which dancer walked is fact about path, and only
-  ##       path can say it.
-  ##     So orbit lands on matching axis turn, and
-  ##       bearing-keeping compound turn lands somewhere of its own --
-  ##       one picture either dancer's compound turn reaches, since only
-  ##       pair's axis has swung.
-  ##   Rule 33 tightens swan and fixes mark that would not hold still.
-  ##     Swan's snake took whole of straight connection's swing
-  ##       as well as its own, which opened loops wider than pair they
-  ##       belong to.  `route.SWAN_SWING` says how much it ends up carrying
-  ##       instead: enough to read as going *round* straight one, not so
-  ##       much that zig-zag leaves figure.
-  ##     Hatch is other half, and it was real fault rather than
-  ##       matter of taste.  `above` fill is SVG pattern anchored to
-  ##       **user space**, so mark that animates its own coordinates
-  ##       slides across hatch that is standing still, and fill swims
-  ##       about inside its own outline.  Moving hand is drawn once at
-  ##       origin and carried by transform now, exactly as body is:
-  ##       hatch is carried with it and holds its place (rule 21).
-  ##   Rule 34 keeps hatch and takes tightening back: *`"the hatching`
-  ##     `is good, but revert the swan change, it looks worse."`*
-  ##     So `SWAN_SWING` went back to two, which is whole of what
-  ##       straight connection gives up, and check's upper bound on
-  ##       bow dropped back to backstop -- far enough out to catch snake
-  ##       that has left figure, and no opinion within that.  **Rule 35
-  ##       has since set width again**; backstop is what stayed.
-  ##     Two halves of rule 33 were one instruction and turned out to be
-  ##       two different kinds of thing.  One was fault drawing could
-  ##       be held to; other was matter of looks, and looks are
-  ##       settled by looking.  Naming knob was worth doing anyway --
-  ##       what it is set to is author's call, not checker's.
-  ##   Rule 35 finds what was actually wrong with both swans, and it was
-  ##     never width: *`"they both have the same issue ... it looks`
-  ##     `jagged/sharp."`*
-  ##     Reach is held as `ROUTE_COUNT` points because that is what lets it
-  ##       morph, and it was **drawn** between them with straight bits.
-  ##       Everywhere else on every page that is invisible -- rule 24 keeps
-  ##       settled reach turning few degrees per corner -- but swan's
-  ##       lobes double back inside handful of points, so polygon it
-  ##       is stored as was exactly what was on screen.  Widening or
-  ##       narrowing it only changed how big facets were.
-  ##     So reach is drawn as quadratics now (`route.smoothed`):
-  ##       sampled points become control points and midpoints between
-  ##       them places curve passes through.  Corners round off,
-  ##       ends stay on their hands, line that hardly turns moves by
-  ##       fraction of its own width -- and command count still follows
-  ##       point count, so it morphs as before.
-  ##     Width comes down as well, and rule asks for tighter than
-  ##       either width that was tried -- so `SWAN_SWING` goes below both,
-  ##       and snake keeps in closer to straight connection than any
-  ##       version before it.  What it is set to remains author's call
-  ##       and not checker's (rule 34); check is only backstop.
-  ##   Rules 36 to 40 arrive from ontology sheet's own vocabulary and
-  ##     rotation tables, and 36 corrects reading this codebase had held:
-  ##     **every level is height**.  Low and high were documented here as
-  ##     relative -- which arm lies over which -- and that was wrong:
-  ##     over-under of two arms is part of what *wrap* is (rule 38, under
-  ##     other arm low, over it high), while level says only where
-  ##     on body connection rides.
-  ##   Rule 37 settles what high lock is: arm bent to shoulder of
-  ##     *same* arm.  Architect, 2026-10-22: arm folds at elbow, elbow
-  ##     in front of shoulder, hand on top of it.  Rule 6 sent its line
-  ##     round back of modified body, and Architect retired it: settle
-  ##     table puts hand in front slot of its own side and sends its line
-  ##     no way, so it takes short way.  Entry note is transition
-  ##     fact, first ledger has that is about safety rather than
-  ##     shape; `simulation/verdicts.md` gives what jointed-arm simulation
-  ##     finds for low lock.
-  ##   Rule 38's under-or-over *other* arm is mark no drawing here
-  ##     makes yet: settled reach bends around hands it does not join
-  ##     (rule 22), so crossing wrap makes with its dancer's other
-  ##     arm -- very thing that tells low wrap from high one -- is
-  ##     exactly what routing avoids drawing.  Recorded as open rather
-  ##     than patched: saying it needs other arm in picture, and
-  ##     decision about rule 22's scope.
-  ##   Rule 39 makes modifiers per-arm for either dancer, up to one
-  ##     each.  Drawing model holds level and modifier per *connection*,
-  ##     and settles both hands of each connection, lead's and follow's.
-  ##     That covers sheet's validated rows but not its enumeration;
-  ##     widening it is restructure, noted in `PROVENANCE.md`'s open
-  ##     questions rather than done quietly here.
-  ##   Rule 40 is sheet's one filled rotation row, and simulation asks it
-  ##     independently: `simulation/verdicts.md` gives what it finds for
-  ##     Left to left held low, turned from face to face.  Neither was told
-  ##     other's answer.
-  ##   Rule 41 answers rule 7: its second sentence, that lock or wrap
-  ##     means nothing unless line goes round body, holds for every
-  ##     hold but high lock.  High lock folds arm in front, hand on top of
-  ##     its own shoulder (Architect, 2026-10-22), so no line round body
-  ##     makes it.  `isMadeRoundBody` frees high
-  ##     lock from `WRAP_MIN`, and `checkRules` draws it on every single hold
-  ##     at every quarter turn of follow.
-
-
-const FROM_ABOVE*: array[2, tuple[level: Option[Level], modifier: Option[Modifier]]] = [
-  (some Level.High, some Modifier.Wrap),
-  (none Level, none Modifier),
-]  ## List only transitions out of `above`, per rule 8: upper wrap, or back
-  ##   to default.
-  ##   *Upper wrap* is read as high wrap; that reading is
-  ##     implementer's, not rule's, and `design/README.md` says so.
-  ##   Ledger data like `RULES`: nothing loads it yet.  Check used to
-  ##     doAssert it against its own spelled-out copy, which checked
-  ##     nothing and is gone; making it load-bearing is same open TODO.
+  ##   Standing of each rule is in `design/README.md`, and reason for each reading in
+  ##     `PROVENANCE.md`, in its sections on rules of drawing and of chain.
+  ##   Lines below give reading drawing holds where words leave room for more than one.
+  ##   Rule 8: "upper wrap" is read as high wrap, and nothing checks where above may lead.
+  ##   Rules 10 to 14 name retired rotation page: 10, 12 and 13 are replaced, 11 and 14 held.
+  ##   Rule 14: twist is said by crossing and its break, never by side of body line hugs.
+  ##   Rule 16: hand held above turns without end, so orientation alone is its state.
+  ##   Rule 17: every turn is drawn above, which takes no lock and no wrap (rule 8).
+  ##   Rule 20: replaced by rule 32.
+  ##   Rule 22: moving reach may pass mark, since bend that came and went would be mark itself.
+  ##     Cost: frame picture does not follow rule 22 yet.
+  ##   Rule 23: bend costs `route.COST_BEND` of length, weighed with length on every route.
+  ##   Rule 24: one bend is one quadratic curve over apex of hull, with no corner in it.
+  ##   Rule 25: turn figures frame on lead (`Anchor.Lead`), so only lead's orbit moves lead.
+  ##   Rule 26: turn back takes `PACE_RE_FRAME` of turn, after `PAUSE_ARRIVAL` where turn lands.
+  ##   Rule 27: crossings alternate, and step of two-hand chain is whole turn.
+  ##   Rule 28: twist is measured off pose and never told: cross at half, diamond at whole.
+  ##   Rule 29: moving reach keeps one path and carries its break as dash, so it can morph.
+  ##   Rule 30: chain has ends, and each manner reads its sense over quarter turn.
+  ##   Rule 31: both holds walk one chain of seven, swan at each end, from facing hold sets.
+  ##   Rule 32: orbiter keeps side that faced centre facing it, so four manners walk two rounds.
+  ##   Rules 33 to 35: hatch is carried by transform, and eye sets swan's width (`SWING_SWAN`).
+  ##     Check of width is backstop alone, and holds no opinion of looks.
+  ##   Rule 35: reach is drawn as quadratics through its sampled points (`route.smoothed`).
+  ##   Rules 36 to 40 come from sheet, and nothing here checks them.
+  ##     Rule 38: wrap crossing its dancer's other arm is undrawn, since rule 22 keeps reach off.
+  ##     Rule 39: drawing holds level and modifier for each connection, not each arm: open.
+  ##   Rule 41: high lock asks no arc of rule 7 (`terms.isMadeRoundBody`).
+  ##     Cost: drawing refuses no high lock for its arc, and simulation holds few of them.

@@ -563,9 +563,20 @@ ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari 
   .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
   .i pa tanru cu jarco le selci'a be ro pagbu be vo'a mu'u `beautiful nest`
   .i pa jorne valsi .e pa cmavo poi natfe cu jmina lo glico valsi mu'u `and` .e `not`
-  .i ro drata linji cu jarco le klesi be vo'a
+  .i pa selbri .e pa tcita .e pa namcu cu jarco le glico selci'a .a le namcu be vo'a
+  .i pa bridi cu jarco le selbri .e `›` .e pa sinxa ro stuzi mu'u `claim › see › ●●○`
+  .i le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu .e le cmene mu'u
+      `see › ● v1 seer ● v2 seen thing ○ v3 conditions`
+  .i ca lo nu no da cu se cuxna kei pa culno stuzi cu jarco le sinxa po'o mu'u `●● ○ v3 conditions`
+  .i ku'i ri jarco le cmene va'o lo nu le linji be le sumti be ri cu katna ri
+  .i pa linji pe zo be cu jarco `of` .e le selci'a be le valsi poi ri jorne ke'a mu'u `of friend`
+  .i le linji poi zo be cu jorne ke'a cu simsa pa bridi va'o lo nu no bridi cu jarco le stuzi
+  .i lo kunti selci'a cu jmina no sinxa mu'u `claim › ●` pe lu mi me la djan. li'u
+  .i le se skicu cu culno le pamoi stuzi be le selbri pe pa sumti pe `LE` mu'u `friend › ●●`
+  .i ku'i le pamoi stuzi be pa seltau cu kunti mu'u `beautiful › ○●○○`
   .i le ctuca be pa brivla cu liste ro stuzi be ri .e lo sumti poi zvati ke'a
-  .i pa cmavo be `SE` cu galfi le porsi .e le namcu be ro stuzi mu'u `x1 destination` pe zo mi
+  .i ro namcu be pa stuzi cu se lidne le lerfu be le valsi poi ralju le selbri mu'u `k1` pe zo klama
+  .i pa cmavo be `SE` cu galfi le porsi .e le namcu be ro stuzi mu'u `k1 destination` pe zo mi
       ne'i lu mi se klama li'u
   .i pa lujvo cu jarco le glico valsi .e ro pagbu poi le jvoste cu ciska ke'a
   .i le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le lerfu .a le sinxa cu

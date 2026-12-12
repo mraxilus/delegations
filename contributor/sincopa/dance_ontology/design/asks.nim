@@ -12,39 +12,42 @@
 import std/[options, strformat]
 
 import ../simulation/[body, hold]
-import ../src/dance_ontology/[diagram, frame]
+import ../src/dance_ontology/frame
 import ../src/dance_ontology/draw/terms
 from ../src/dance_ontology/draw/pose import About
-from ../src/dance_ontology/draw/route import isSwanFaceToBack, overArm, straightArm
+from ../src/dance_ontology/draw/route import isSwanFaceToBack, armOver, straightArm
 from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `-`, `=~`, Turns
-from ../src/dance_ontology/rotation import HALF_TURN, `-`
 import ./parts
 
 
-type StillAsk* = object  ## Define one still card, as simulation is asked it.
-  key*: string  ## Hold question's key, as page keys its own pictures.
-  links*: seq[Link]
-  turns*: Turns  ## Hold how far `who` turns from where hold rests, simulation's own sense.
-  rest*: Facing  ## Name facing hold rests at (`parts.facingRest`).
-  who*: Body  ## Name who simulation turns: dancer at centre of turn.
-  head*: Body  ## Name whose crown joined hands go over: one who turns, since connection goes
-                  ##   round dancer whose facing turns against it.
-  is_either_way*: bool  ## Tell whether couple may be wound to this facing either way about:
-                  ##   card that draws same picture turned either way fixes neither.
-  over*: Option[body.Arm]  ## Name lead's arm card lays over at lead's crossing, or none: still
-                           ##   holds only where pose lays it so (`walk.standsAt`).
-  straight*: Option[body.Arm]
-    ## Name lead's arm swan's card draws straight through other's hoop, or none: still holds only
-    ##   where pose winds hoop so, and plan draws it there (`walk.standsAt`, `plan`).
+type  #  Define rest simulation is told, and one still card it is asked.
+  Rest* {.pure.} = enum  ## Define rest simulation stands couple at: no other is asked.
+    FaceToFace, FaceToBack
+
+  StillAsk* = object  ## Define one still card, as simulation is asked it.
+    key*: string  ## Hold question's key, as page keys its own pictures.
+    links*: seq[Link]
+    turns*: Turns  ## Hold how far `who` turns from where hold rests, simulation's own sense.
+    rest*: Rest  ## Name rest hold stands at (`parts.facingRest`), as simulation is told it.
+    who*: Body  ## Name who simulation turns: dancer at centre of turn.
+    head*: Body  ## Name whose crown joined hands go over: one who turns, since connection goes
+                    ##   round dancer whose facing turns against it.
+    is_either_way*: bool  ## Tell whether couple may be wound to this facing either way about:
+                    ##   card that draws same picture turned either way fixes neither.
+    over*: Option[body.Arm]  ## Name lead's arm card lays over at lead's crossing, or none: still
+                             ##   holds only where pose lays it so (`walk.standsAt`).
+    straight*: Option[body.Arm]
+      ## Name lead's arm swan's card draws straight through other's hoop, or none: still holds only
+      ##   where pose winds hoop so, and plan draws it there (`walk.standsAt`, `plan`).
 
 
-func toBodySimulation*(who: terms.Dancer): Body =
+func toBodySimulation(who: terms.Dancer): Body =
   ## Convert `terms`' `Dancer` to dancer of body simulation.
   ##   Two enums are named `Dancer` in this tree, `terms`' and `rotation`'s.
   ##   `parts.MANNERS` carries `terms`' one, beside `rotation`'s `About`.
   if ord(who) == ord(terms.Dancer.Lead): Body.One else: Body.Two
 
-func otherThan*(who: Body): Body =
+func otherThan(who: Body): Body =
   ## Name other dancer of two.
   if ord(who) == ord(Body.One): Body.Two else: Body.One
 
@@ -58,36 +61,29 @@ func toLinks*(holds: Holds): seq[Link] =
     if follow.isSome:
       result.add Link(ends: [(Body.One, terms.Arm(lead).toArm), (Body.Two, follow.get.toArm)])
 
-func toHolds*(target: Frame): Holds =
-  ## Read which hands this frame joins, in `parts`'s own terms.
-  for side in Side:
-    if target.hold[side].isSome:
-      let
-        lead = (if ord(side) == ord(Side.Left): terms.Arm.Left else: terms.Arm.Right)
-        follow = (if ord(target.hold[side].get) == ord(Site.LeftHand): terms.Arm.Left
-                  else: terms.Arm.Right)
-      result[lead] = some follow
-
-func asked*(wind: Turns): Turns = -wind
+func toTurnsSimulation*(wind: Turns): Turns = -wind
   ## Read page's turn as simulation's.
   ##   Page counts clockwise seen from above (`rotation.wayTurn`, "how drawings see couple");
   ##     simulation counts anticlockwise (`body.turned`).
-  ##   Every wind is flipped here, in one place, before it is asked: flipped for chains alone, A16
-  ##     was stood in C03's pose and A17 in C05's, mirror of what each card draws, and every
-  ##     single-hand card likewise.
+  ##   Every wind is flipped here, in one place, before it is asked.
+  ##     Rejected: flipping for chains alone, which stands every other card as its picture's mirror.
 
-func facingRest*(target: Frame): Facing = facingRest(target.toHolds)
-  ## Name facing frame rests at.
-  ##   Same reading `reference_page` makes, by `parts.facingRest`, and never written down.
+func toRest*(facing: Facing): Rest =
+  ## Convert facing hold rests at to rest simulation is told: Face-to-face, or Face-to-back.
+  ##   Simulation stands couple at no other rest, and no card asks one: any other is defect.
+  case facing
+  of Facing.FaceToFace: Rest.FaceToFace
+  of Facing.FaceToBack: Rest.FaceToBack
+  else: raise newException(Defect, &"Simulation rests couple at no `{facing.name}`.")
 
-func isRestAway*(rest: Facing): bool =
-  ## Say rest as simulation is told it: Face-to-face, or follow turned half, which
-  ##   is Face-to-back and which simulation calls `away`.
-  ##   Simulation stands couple at no other rest, and no card asks one.
+func toFacing*(rest: Rest): Facing =
+  ## Convert rest simulation is told back to facing page names.
   case rest
-  of Facing.FaceToFace: false
-  of Facing.FaceToBack: true
-  else: raise newException(Defect, &"Simulation rests couple at no `{rest.name}`.")
+  of Rest.FaceToFace: Facing.FaceToFace
+  of Rest.FaceToBack: Facing.FaceToBack
+
+func isRestAway*(rest: Rest): bool = rest == Rest.FaceToBack
+  ## Say rest as simulation is told it: follow turned half, which simulation calls `away`.
 
 func isRestAway*(ask: StillAsk): bool = isRestAway(ask.rest)
   ## Say card's rest as simulation is told it.
@@ -103,20 +99,20 @@ func turner*(manner: Manner, amount: Turns): tuple[who: Body, turns: Turns] =
   ##     round them and over their crown.  Card draws same: orbit lands on picture partner's
   ##     axis turn reaches (`parts.LUT_ROUND_BY_MANNER`).
   let walker = MANNERS[manner].who.toBodySimulation
-  if MANNERS[manner].about == About.Axis: (walker, asked(amount))
-  else: (otherThan(walker), asked(-amount))
+  if MANNERS[manner].about == About.Axis: (walker, toTurnsSimulation(amount))
+  else: (otherThan(walker), toTurnsSimulation(-amount))
 
 
 func stillAsks*(): seq[StillAsk] =
   ## List every still card, in page's own order: standard diagram, single-hand
   ##   positions, then both chains.
 
-  # `A`. Standard diagram: eight frames, each drawn at two facings.
+  # Ask `A`, standard diagram: eight frames, each drawn at two facings.
   #   `twist` names facing *drawn* -- nought Face-to-face, one Face-to-back --
   #     and not half turns from frame's own rest.  Frame that rests Face-to-back is
   #     therefore at rest at twist of one, and half turn from it at nought: A10
-  #     and A12 read "at rest" for that reason, and asking them for half turn
-  #     called them unreachable.
+  #     and A12 read "at rest" for that reason.
+  #     Rejected: reading `twist` as half turns from rest, which calls A10 and A12 unreachable.
   #   A17 is last frame drawn turned other way about, and is asked so.
   #   Card whose picture is same turned either way fixes neither way, and is
   #     asked either way (`either`): half turn from rest is half turn whichever
@@ -124,27 +120,24 @@ func stillAsks*(): seq[StillAsk] =
   #     draw frame turned other way at all (A17).
   func amountFor(target: Frame, twist: int): Turns =
     ## Say how far frame winds from its rest to facing `twist` draws: nought or half turn.
-    if turnedFacing(0'deg, float(twist) * HALF) == some(facingRest(target)): 0'turns else: 0.5'turns
-
-  func isDrawnEitherWay(target: Frame): bool =
-    ## Decide whether frame draws same picture wound either way about.
-    renderFrame(target, HALF_TURN) == renderFrame(target, -HALF_TURN)
+    if facingTwist(twist) == some(facingRest(target)): 0'turns else: 0.5'turns
 
   #   Frame that names one connection over turns whichever way puts that one over, as
-  #     chain names its positions (`route.overArm`): left over at positive wind.  So it
+  #     chain names its positions (`route.armOver`): left over at positive wind.  So it
   #     fixes way about, though it draws same picture either way: drawing puts frame's own
-  #     connection over whichever way couple turned.  Asked either way, A11 stood A09's
-  #     crossing, left over right.
+  #     connection over whichever way couple turned.
+  #     Rejected: asking it either way, which stands A11 in A09's crossing, left over right.
   func sense(target: Frame): float =
     ## Say which way frame's half turn goes: right over winds other way.
     if target.over.isSome and target.over.get == Side.Right: -1.0 else: 1.0
 
   #   Wound frame of two connections lays one over at first crossing, as chain does, by its
-  #     wind (`route.overArm`): frame that names its own winds whichever way puts it over.
-  func laidOver(target: Frame, wind: Turns): Option[body.Arm] =
+  #     wind (`route.armOver`): frame that names its own winds whichever way puts it over.
+  func armOverFrame(target: Frame, wind: Turns): Option[body.Arm] =
     ## Say which of lead's arms card lays over, or none where it names none.
+    ##   Reads `route.armOver`, which names arm of chain, for card's own frame.
     if wind =~ 0'turns or target.toHolds.toLinks.len < 2: none(body.Arm)
-    else: some(overArm(wind).toArm)
+    else: some(armOver(wind).toArm)
 
   for i, target in FRAMES:
     for twist in [0, 1]:
@@ -152,29 +145,29 @@ func stillAsks*(): seq[StillAsk] =
       result.add StillAsk(
         key: &"A{i * 2 + twist + 1:02}",
         links: target.toHolds.toLinks,
-        turns: asked(sense(target) * amount),
-        rest: facingRest(target),
+        turns: toTurnsSimulation(sense(target) * amount),
+        rest: toRest(facingRest(target)),
         who: Body.Two,
         head: Body.Two,
         is_either_way: not (amount =~ 0'turns) and target.over.isNone and isDrawnEitherWay(target),
-        over: laidOver(target, sense(target) * amount),
+        over: armOverFrame(target, sense(target) * amount),
       )
   block:
     let target = FRAMES[^1]
     result.add StillAsk(
       key: "A17",
       links: target.toHolds.toLinks,
-      turns: asked(-amountFor(target, 1)),
-      rest: facingRest(target),
+      turns: toTurnsSimulation(-amountFor(target, 1)),
+      rest: toRest(facingRest(target)),
       who: Body.Two,
       head: Body.Two,
-      over: laidOver(target, -amountFor(target, 1)),
+      over: armOverFrame(target, -amountFor(target, 1)),
     )
-  # `B`: four single-hand holds, four manners, four quarters.  Page turns every manner's
+  # Ask `B`: four single-hand holds, four manners, four quarters.  Page turns every manner's
   # own dancer clockwise (`parts.quarterPose`), and simulation turns whoever `turner`
   # says, so each card stands as drawn: lead who turned has follow at their side.
-  #   Turning follow alone stood every lead's turn with follow ahead, and orbit with hands
-  #     over walker's crown: twin cards of one picture stood two poses.
+  #   Rejected: turning follow alone, which stands lead's turn with follow ahead and orbit with
+  #     hands over walker's crown, so twin cards of one picture stand two poses.
   for single_index, single in SINGLES:
     for manner in Manner:
       for quarter in 0..<QUARTERS_ROUND:
@@ -183,24 +176,24 @@ func stillAsks*(): seq[StillAsk] =
           key: &"st_{MANNERS[manner].tag}_{single_index}_{quarter}",
           links: single.holds.toLinks,
           turns: turns,
-          rest: facingRest(single.holds),
+          rest: toRest(facingRest(single.holds)),
           who: who,
           head: who,
           over: none(body.Arm),
         )
-  # `C` and `D`: two chains, seven positions each, half turn apart.  Each wound position names
-  # lead's arm on top at first crossing by its wind (`route.overArm`).  Swan, each end of
+  # Ask `C` and `D`: two chains, seven positions each, half turn apart.  Each wound position names
+  # lead's arm on top at first crossing by its wind (`route.armOver`).  Swan, each end of
   # chain, names arm it draws straight too, as its facing sets it (`route.straightArm`).
   for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:
     for i, wind in STEPS:
       result.add StillAsk(
         key: &"{tag}{i + 1:02}",
         links: arms.toLinks,
-        turns: asked(wind),
-        rest: facingRest(arms),
+        turns: toTurnsSimulation(wind),
+        rest: toRest(facingRest(arms)),
         who: Body.Two,
         head: Body.Two,
-        over: (if wind =~ 0'turns: none(body.Arm) else: some(overArm(wind).toArm)),
+        over: (if wind =~ 0'turns: none(body.Arm) else: some(armOver(wind).toArm)),
         straight: (if i in [STEPS.low, STEPS.high]:
                      some(straightArm(wind, isSwanFaceToBack(arms)).toArm)
                    else: none(body.Arm)),

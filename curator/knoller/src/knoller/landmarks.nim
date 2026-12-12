@@ -1,35 +1,43 @@
-## Write each landmark index as alias its type declares, as V.8 gives (`Grade.vector`, never
-##     `Grade(1)`), and fix it (`koch fix`); caller reads aliases of package and of library it
-##     builds on (`landmarksDeclared`), and passes them in (`NamesPackage`).
-##   Alias is template or routine at module level whose one parameter is `typedesc[T]`, which
-##       returns `T`, and whose body is one expression, on its line or alone below it
-##       (`aliasesDeclared`). `T` is type, or placeholder whose constraint lists types
-##       (`[G: Grade | GradeAnti]`).
-##   Body is read for each type (`indexNamed`): `when G is GradeAnti: … else: …` takes branch of
-##       type; conversion of constant to placeholder or to type itself, as `G(1)`, names index;
-##       `t.low`, `G.low` or `T.low` names index alias `low` names, read through it. Constant is
-##       literal, name and arithmetic (`CHARS_INDEX`), so `sample` of `Coefficient(rand(…))` names
-##       none. Other `when` branches on configuration, as `origin` does, and other body names no
-##       index, so no bare form matches it.
-##   Alias declared under `when`, as `infinity` is, exists in one configuration alone, so fix
-##       never writes it, and it names no index here.
+## Write each landmark index as alias its type declares, as V.8 gives, and fix it (`koch fix`).
+##   E.g. `Grade.vector`, never `Grade(1)`.
+##   Caller reads aliases of package and of library it builds on (`landmarksDeclared`).
+##     Caller passes them in (`NamesPackage`).
+##   Alias is template or routine at module level whose one parameter is `typedesc[T]`
+##       (`aliasesDeclared`).
+##     It is alias only where it returns `T`, and its body is one expression, on its line or alone
+##         below it.
+##     `T` is type, or placeholder whose constraint lists types (`[G: Grade | GradeAnti]`).
+##   Body is read for each type (`indexNamed`):
+##     - `when G is GradeAnti: … else: …` takes branch of type;
+##     - conversion of constant to placeholder or to type itself, as `G(1)`, names index;
+##     - `t.low`, `G.low` or `T.low` names index alias `low` names, read through it.
+##   Constant is literal, name and arithmetic (`CHARS_INDEX`).
+##     So `sample` of `Coefficient(rand(…))` names none.
+##   Other `when` branches on configuration, as `origin` does, and other body names no index.
+##     So no bare form matches it.
+##   Alias declared under `when`, as `infinity` is, exists in one configuration alone.
+##     So fix never writes it, and it names no index here.
 ##   Bare form is conversion `T(…)` whose argument, spaces aside, is index of alias of `T`
-##       (`conversionsBare`); body of alias itself passes, so its own index stays.
-##   Fix writes alias where one names index. Where several do, it writes `low` or `high` among
-##       them (Architect's ruling, #443), as library writes grade in 20 of 21 places; other choice
-##       stays for hand. Edit replaces conversion whole, and `.` binds tighter than any prefix
-##       operator before it, so reading holds.
-##   Edits apply once, before chain, on source as given, as type conversions do: none moves line,
-##       so fence holds, and none lands on fenced line. Edit widening narrow line past `LINE_MAX`,
-##       or touching span other edit writes, stays for hand.
+##       (`conversionsBare`).
+##     Body of alias itself passes, so its own index stays.
+##   Fix writes alias where one names index.
+##     Where several do, it writes `low` or `high` among them (Architect's ruling, #443).
+##       Library writes grade so in 20 of 21 places.
+##       Other choice stays for hand.
+##     Edit replaces conversion whole, and `.` binds tighter than any prefix operator before it.
+##       So reading holds.
+##   Edits apply once, before chain, on source as given, as type conversions do.
+##     None moves line, so fence holds, and none lands on fenced line.
+##     Edit widening narrow line past `LINE_MAX`, or touching span other edit writes, stays for
+##         hand.
 ##
-##   Cost: `low` and `high` of enum are builtin, so alias read through them names no index, as
-##       `Basis.scalar` does; `ord(Basis.high) + 1` counts bases elsewhere, and only reading tells
-##       it from antiscalar.
+##   Cost: alias read through `low` and `high` of enum names no index, as `Basis.scalar` does.
+##     It names none since `low` and `high` of enum are builtin.
+##     `ord(Basis.high) + 1` counts bases elsewhere, and only reading tells it from antiscalar.
 ##   Cost: where no alias names index, as for `Basis.scalar.succ`, rule is silent, since new alias
 ##       is choice of design.
-##   Cost: fix reads no import, so module that sees type and not its alias fails to build; build
-##       of fixed tree reads it.
+##   Cost: module that sees type and not its alias fails to build, since fix reads no import.
+##     Build of fixed tree reads it.
 
 {.experimental: "strictFuncs".}
 
@@ -65,8 +73,8 @@ const  #  TODO: Document.
     ## Alias fix writes where several name one index, as library writes grade (#443).
   DEPTH_MAX = 8  ## Bound aliases read through one another.
   CHARS_INDEX = {'A' .. 'Z', 'a' .. 'z', '0' .. '9', '_', '+', '-', '*'}
-    ## List characters constant index is written in: literal, name and arithmetic, never call,
-    ##     field, float, range or string.
+    ## List characters constant index is written in: literal, name and arithmetic.
+    ##   Constant index is never call, field, float, range or string.
 
 
 func spaceless(text: string): string =
@@ -97,8 +105,9 @@ func closingAt(text: string, open: int): int =
 
 
 func aliasesDeclared(source: string): seq[Alias] =
-  ## Read each alias source declares at module level: template or routine whose one parameter is
-  ##     `typedesc[T]`, which returns `T`, and whose body is one expression.
+  ## Read each alias source declares at module level.
+  ##   Alias is template or routine whose one parameter is `typedesc[T]`, which returns `T`.
+  ##     It is alias only where its body is one expression.
   let lines = source.codeOnly.split('\n')
   for i, line in lines:
     let keyword = line.identifierAt(0)
@@ -207,8 +216,8 @@ func landmarksDeclared*(sources: openArray[string]): seq[Landmark] =
 
 
 func written(landmark: Landmark): string =
-  ## Read alias fix writes for landmark: one alias, else `low` or `high` among several; empty
-  ##     where choice stays for hand.
+  ## Read alias fix writes for landmark: one alias, else `low` or `high` among several.
+  ##   Empty where choice stays for hand.
   if landmark.aliases.len == 1: return landmark.aliases[0]
   for preferred in ALIASES_PREFERRED:
     if preferred in landmark.aliases: return preferred
@@ -243,8 +252,8 @@ func conversionsBare(source: string; landmarks: openArray[Landmark]): seq[Bare] 
 
 
 func checkLandmarks*(path, source: string; landmarks: openArray[Landmark]): seq[Report] =
-  ## Report each landmark index written bare where alias of its type names it (V.8); `landmarks`
-  ##     holds those of package and of library it builds on.
+  ## Report each landmark index written bare where alias of its type names it (V.8).
+  ##   `landmarks` holds those of package and of library it builds on.
   for bare in source.conversionsBare(landmarks):
     let
       written = bare.landmark.written
@@ -273,8 +282,11 @@ func editsLandmark*(
   held: openArray[Edit] = [],
 ): (seq[Edit], seq[Report]) =
   ## Read edits writing alias of each landmark index check reports, and one report for each.
-  ##   Fenced line (X.1), choice of several aliases, edit touching span `held` edits write, and
-  ##       line edits would widen past `LINE_MAX`, keep index bare for hand.
+  ##   These keep index bare for hand:
+  ##     - fenced line (X.1);
+  ##     - choice of several aliases;
+  ##     - edit touching span `held` edits write;
+  ##     - line edits would widen past `LINE_MAX`.
   var found: seq[(int, Edit)]
   for bare in source.conversionsBare(landmarks):
     let written = bare.landmark.written

@@ -24,14 +24,14 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[atomics, cpuinfo, importutils, math, options, os, random, strformat, strutils, tables,
-          typedthreads, unittest]
+import std/[atomics, cpuinfo, importutils, json, math, options, os, random, strformat, strutils,
+          tables, typedthreads, unittest]
 
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
 from ../simulation/plan import Path, STRIDE
-from ../simulation/rigid {.all.} import asEngine, asWorldLength, edgeWall, inertiaUpper, RAISE,
-  SLOPE_SEAM
+from ../simulation/rigid {.all.} import ArmRig, asEngine, asWorldLength, EDGE_MEN_SEAM, edgeWall,
+  Figure, inertiaUpper, RAISE, SEAM, SLOPE_SEAM
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
 from ../simulation/walk {.all.} import atSwan, CROSSINGS_SWAN, cut, isSwanDrawn
 import ../src/dance_ontology/measure
@@ -138,7 +138,7 @@ type
 
 proc rest(band = Band.Torso, apart = APART): Couple =
   ## Build couple at rest at `band`, `apart` metres apart, and settle it.
-  result = build(HUMAN, facing(HUMAN, apart), band, SHAKE)
+  result = build(HUMAN, standFaceToFace(apart), band, SHAKE)
   result.settle()
 
 # Hold mutable state: answers are read on first law that wants them, then kept for rest.
@@ -149,7 +149,7 @@ var
 proc answered(): Answers =
   ## Give every search's answer as kept (`simulation/answers.json`), read once.
   if not IS_GIVEN_READ:
-    ANSWERS_GIVEN = kept()
+    ANSWERS_GIVEN = parseFile(KEPT).to(Answers)  # Read here, since only laws read kept file whole.
     IS_GIVEN_READ = true
   ANSWERS_GIVEN
 
@@ -202,9 +202,9 @@ proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
   {.cast(gcsafe).}:
     let
       question = askedSweep("left to left over crown")
-      seam = toRadians(SPAN_ADULTS.upper)
+      seam = SEAM
     var
-      couple = build(HUMAN, restStance(HUMAN, apart), question.band, question.links)
+      couple = build(HUMAN, restStance(apart), question.band, question.links)
       before: array[Body, array[Arm, Polar]]
       at = 0'turns
     couple.settle()
@@ -292,7 +292,7 @@ suite "Internal: Two dancers in rigid body engine":
       let yaw = couple.chestStance(who).facing - couple.stance[who].facing
       check abs(yaw) <= toRadians(40'deg) + SLACK
     couple.free()
-    var free = build(HUMAN, facing(HUMAN, APART), Band.Torso, @[])
+    var free = build(HUMAN, standFaceToFace(APART), Band.Torso, @[])
     free.settle()
     for who in Body:
       check abs(free.chestStance(who).facing - free.stance[who].facing) < YAW_SETTLED
@@ -336,9 +336,9 @@ suite "Internal: Two dancers in rigid body engine":
         if pose.apart < PARTED:
           inc checked
           for k in 0..1:
-            let (lower, upper) = twistEnds(HUMAN, couple.links[0].ends[k].arm)
-            check pose.twist[k] >= lower - SLACK
-            check pose.twist[k] <= upper + SLACK
+            let twist_range = twistRange(HUMAN, couple.links[0].ends[k].arm)
+            check pose.twist[k] >= twist_range.lower - SLACK
+            check pose.twist[k] <= twist_range.upper + SLACK
             check pose.bend[k] >= HUMAN.range[Dof.Bend].lower - SLACK
             check pose.bend[k] <= HUMAN.range[Dof.Bend].upper + SLACK
             check pose.wrist[k] <= HUMAN.range[Dof.Wrist].upper + SLACK
@@ -505,6 +505,40 @@ suite "Internal: Two dancers in rigid body engine":
       couple.free()
 
 
+  test "left arm's room is right arm's mirrored, eases carried with their ends":
+    ## Check judge's room on rig whose two twist eases differ: left arm mirrors right arm's
+    ##     joint.
+    ##   Its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
+    ##   Human's twist eases are equal, so only rig that parts them reads ease left behind.
+    ##   Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
+    ##   Red with `roomAt`'s own copy of swap, which swapped left arm's ends and left each ease
+    ##       where rig names it, found 2026-12-11.
+    const floor_eased = 8  # Count samples of 41 whose twist sits in ease: 10, computed 2026-12-11.
+    var rig = HUMAN
+    rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
+    rig.range[Dof.Twist].ease_upper = toRadians(30'deg)
+    # Hold bend and wrist freer than any twist in ease, so room reads twist.
+    #   Chain's two connections are each other's mirror: left to right, and right to left.
+    let
+      couple = build(rig, standFaceToFace(APART), Band.Torso, CHAIN_CROSS_NAME)
+      twist_range = rig.range[Dof.Twist]
+      bend = Radians(float(rig.range[Dof.Bend].lower + rig.range[Dof.Bend].upper) / 2.0)
+    var checked = 0
+    for step in 0..40:
+      let
+        twist = Radians(float(twist_range.lower) +
+            float(twist_range.upper - twist_range.lower) * float(step) / 40.0)
+        (right, left) = (
+          Pose(twist: [twist, Radians(0.0)], bend: [bend, bend]),
+          Pose(twist: [-twist, Radians(0.0)], bend: [bend, bend]),
+        )
+      checkpoint &"twist `{float(toDegrees(twist)):.1f}` degrees"
+      check roomAt(couple, left, 0) == roomAt(couple, right, 1)  # Exact: mirror reads same numbers.
+      if roomAt(couple, right, 1) < 1.0: inc checked
+    couple.free()
+    check checked >= floor_eased
+
+
   test "no arm swings past what rig allows while hold still stands":
     ## Read what engine lacks: it holds elbow, wrist and twist.
     ##   Extension and adduction across body it was never given -- rig states them as two ranges of
@@ -613,7 +647,7 @@ suite "Internal: Two dancers in rigid body engine":
     ##     2026-10-12.
     ##   Read every hundredth of degree of meridian, and either side of seam from `HUNDREDTH`
     ##     down to millionth of it, where shoulder's own edge steps.
-    let seam = toRadians(SPAN_ADULTS.upper)
+    let seam = SEAM
     var
       meridian = Radians(0.0)
       first = seam
@@ -646,6 +680,15 @@ suite "Internal: Two dancers in rigid body engine":
           &"`{float(toDegrees(edge(seam - Radians(near)).θ))}` before"
       check float(abs(before - after)) <= SLOPE_SEAM * 2.0 * near
       near /= 10.0
+
+
+  test "men's edge at seam read at build time is one run time reads":
+    ## Hold bits of `rigid.EDGE_MEN_SEAM`, which compiler's `cos` and `sin` read, to those run
+    ##   time's read: wall's edge, and so every recording, holds bit for bit only where they agree.
+    ##   Bits, not tolerance, since tolerance would pass edge that moves recordings.
+    let seam = toRadians(SPAN_ADULTS.upper)
+    check cast[uint64](float(SEAM)) == cast[uint64](float(seam))
+    check cast[uint64](float(EDGE_MEN_SEAM)) == cast[uint64](float(edgeMen(seam)))
 
 
   test "arm's three links run end to end":
@@ -786,6 +829,19 @@ suite "Internal: Two dancers in rigid body engine":
             dot(unit(seen[part].a - seen[middle].a).get, unit(own[part].a - own[middle].a).get)
         checkpoint "end " & $e & ", capsule " & $part & ": cosine " & $alike
         check alike > SAME_SIDE
+
+
+  test "walk keeps capsules of trunks and girdles only where it is asked":
+    ## Hold search off work for nobody (VII.3): only law of depth reads these capsules.
+    let
+      bare = walkedRaw(HUMAN, Band.Torso, RIGHT_TO_RIGHT, Body.Two, APART, STEP, STEP,
+                       is_away = false, head = Body.Two)
+      kept = walkedRaw(HUMAN, Band.Torso, RIGHT_TO_RIGHT, Body.Two, APART, STEP, STEP,
+                       is_away = false, head = Body.Two, should_keep_capsules = true)
+    for who in Body:
+      check bare.moments[0].trunks[who].len == 0
+      check kept.moments[0].trunks[who].len == trunkCapsules(HUMAN).len
+      check kept.moments[0].girdles[who][Arm.Left].radius > Metres(0.0)
 
 
   test "kept sweep of mirror twin is its other twin's, ways swapped":
@@ -1107,9 +1163,11 @@ proc going(id: int) {.thread.} =
           question = SWEEPS[task.index]
           step = (if task.is_positive: STEP else: -STEP)
           walk = (if question.is_raw: walkedRaw(HUMAN, question.band, question.links, Body.Two,
-                                                task.apart, question.most, step, false, Body.Two)
+                                                task.apart, question.most, step, is_away = false,
+                                                head = Body.Two, should_keep_capsules = true)
                   else: walked(HUMAN, question.band, question.links, Body.Two, task.apart,
-                               question.most, step, false, Body.Two))
+                               question.most, step, is_away = false, head = Body.Two,
+                               should_keep_capsules = true))
         WENTS[i] = toWent(walk, question.links)
       else:
         let
@@ -1122,8 +1180,9 @@ proc going(id: int) {.thread.} =
             task.apart,
             question.most,
             question.step,
-            false,
-            Body.Two,
+            is_away = false,
+            head = Body.Two,
+            should_keep_capsules = true,
           )
         WENTS[i] = toWent(walk, question.links)
 
@@ -1218,7 +1277,7 @@ suite "Internal: Arms move as arms do":
     ##     nothing between.
     ##   Rig had no shoulder girdle, in mass or in motion.
     ##   Shoulder joint must lie inside some capsule of its own body that is not arm.
-    var couple = build(HUMAN, facing(HUMAN, APART), Band.Torso, @[])
+    var couple = build(HUMAN, standFaceToFace(APART), Band.Torso, @[])
     couple.settle()
     for who in Body:
       for arm in Arm:
@@ -1244,10 +1303,12 @@ suite "Internal: Arms move as arms do":
     ##     to face on Reference was answered with hands nowhere near its band.
     var found_pose = false
     for apart in stands(HUMAN):
-      let (is_holding, couple) = stood(HUMAN, Band.Crown, WOUND, 0.5'turns, false, Body.Two, apart)
+      let (is_holding, couple) =
+        stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 0.5'turns, is_away = false, head = Body.Two,
+              apart = apart)
       if is_holding:
         found_pose = true
-        for link in WOUND:
+        for link in CHAIN_CROSS_NAME:
           for hand in link.ends:
             let carried = pointCarried(HUMAN, couple.armPoseNow(hand.body, hand.arm))
             check Metres(carried.z) >= HUMAN.band[Band.Crown].lower - SAG
@@ -1268,14 +1329,14 @@ suite "Internal: Arms move as arms do":
     const diamond = Metres(0.70)
     proc crossed(turns: Turns): int =
       ## Count how many times two connections cross, wound there from `diamond`.
-      var couple = build(HUMAN, restStance(HUMAN, diamond), Band.Crown, WOUND, Body.Two)
+      var couple = build(HUMAN, restStance(diamond), Band.Crown, CHAIN_CROSS_NAME, Body.Two)
       couple.settle()
       var at = 0'turns
       while not isAtLeast(abs(at), abs(turns)):
         couple.turn(Body.Two, STEP, BEATS)
         at += STEP
       var arms: Arms
-      for i in 0..<WOUND.len:
+      for i in 0..<CHAIN_CROSS_NAME.len:
         arms.add couple.poseLink(i).arms
       result = crossings(arms).len
       couple.free()
@@ -1364,6 +1425,20 @@ func named(strain: Strain): string =
       of KindJoint.Girdle: ("collar " & $at.joint.girdle.collar, " " & $at.joint.girdle.arm)
       of KindJoint.Waist: ("waist", "")
   joint & " " & $at.who & arm
+
+proc partedAt(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
+  ## Measure how far shoulder, elbow and wrist of one arm have each been pulled apart: engine's
+  ##     joints are soft, and what they give is dislocation.
+  ##   Joints are private to `rigid`, since only `build` makes them, so law reaches them here.
+  privateAccess(Couple)
+  privateAccess(Figure)
+  privateAccess(ArmRig)
+  let arm_rig = couple.who[who].arm[arm]
+  [
+    asWorldLength(engine.partedBy(arm_rig.shoulder)),
+    asWorldLength(engine.partedBy(arm_rig.elbow)),
+    asWorldLength(engine.partedBy(arm_rig.wrist)),
+  ]
 
 proc poses(): seq[Posed] =
   ## Stand every still of corpus live at its kept answer, once: strain for one
@@ -1545,7 +1620,7 @@ suite "Internal: Every still stands at ease":
     check answered().stillKept(question.key).is_holding
     let (holds, couple, _) = standLive(question)
     check holds
-    for link in answers.CHAIN:
+    for link in CHAIN_SAME_NAME:
       for hand in link.ends:
         let carried = pointCarried(HUMAN, couple.armPoseNow(hand.body, hand.arm))
         check Metres(carried.z) >= HUMAN.band[Band.Crown].lower - SAG
@@ -1564,10 +1639,10 @@ suite "Internal: Every still stands at ease":
     ##   all.  Going up hands rise over follow's head as they always did; coming
     ##   back they come forward off that crown first and then down: let down
     ##   straight from over crown to mid torso, they passed through head.
-    var couple = build(HUMAN, restStance(HUMAN, Metres(0.44)), Band.Crown, WOUND, Body.Two)
+    var couple = build(HUMAN, restStance(Metres(0.44)), Band.Crown, CHAIN_CROSS_NAME, Body.Two)
     for wind in [0'turns, 0.1'turns, 0.2'turns, 0.3'turns, 0.5'turns, 0.7'turns, 0.9'turns,
                  1'turns, 1.5'turns]:
-      couple.stance = turned(restStance(HUMAN, Metres(0.44)), Body.Two, wind)
+      couple.stance = turned(restStance(Metres(0.44)), Body.Two, wind)
       check couple.wound =~ wind
       let
         phase = float(wind) mod 1.0
@@ -1580,9 +1655,9 @@ suite "Internal: Every still stands at ease":
     couple.free()
     var turned_away = build(
       HUMAN,
-      restStance(HUMAN, Metres(0.44), is_away = true),
+      restStance(Metres(0.44), is_away = true),
       Band.Crown,
-      answers.CHAIN,
+      CHAIN_SAME_NAME,
       Body.Two,
       is_away = true,
     )
@@ -1600,12 +1675,12 @@ suite "Internal: Every still stands at ease":
     ##   Stance is turned after build, so rest stays where wind is read from, either way round.
     privateAccess(Couple)  # Flag is private to `rigid`, since only `build` sets it.
     for is_away in [false, true]:
-      let rest = restStance(HUMAN, Metres(0.44), is_away)
+      let rest = restStance(Metres(0.44), is_away)
       var couple = build(
         HUMAN,
         rest,
         Band.Torso,
-        answers.CHAIN,
+        CHAIN_SAME_NAME,
         Body.Two,
         is_away,
       )
@@ -1669,7 +1744,8 @@ suite "Internal: Every still stands at ease":
       var got: array[2, Option[float]]
       for run in 0..1:
         let (is_holding, couple) =
-          stood(HUMAN, Band.Crown, WOUND, 1'turns, false, Body.Two, Metres(0.44))
+          stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turns, is_away = false, head = Body.Two,
+                apart = Metres(0.44))
         got[run] = (if is_holding: some(couple.strainWorst.most) else: none(float))
         couple.free()
       check got[0] == got[1]
@@ -1688,7 +1764,7 @@ suite "Internal: Answers":
     ##   (`answers.stamp`).
     ##   Simulation changed and not answered again reads other stamp here, and fails until
     ##     `nim r tools/build.nim answers` is run.
-    check engineCommit(readFile(HERE / "tools" / "build.nim")).len == 40
+    check engineCommit(readFile(engine.HERE / "tools" / "build.nim")).len == 40
     check answered().stamp == stamp()
 
 

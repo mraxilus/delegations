@@ -71,6 +71,7 @@ ruled on 2026-10-12.
 | The split of P11 | At 64 bits it misreads more conformal elements than this bound |
 | `max` in place of the branch | Each step of `max` waits on the last, so a scan takes longer |
 | A loop that tests the part of each basis | `=~` takes 1.6 to 15 times as long, `grade` 1.3 to 5 |
+| One zero test with `^∘` of P11 | Without the floor, `grade` misreads, and laws of P11 fail |
 
 The normals of those two planes differ by 1, and the bound of the whole object would be 1e-4 times
 10 000. Each part takes a scale of its own, as the Architect ruled on 2026-10-06, since the gain
@@ -82,6 +83,15 @@ misreads none at 64 bits.
 
 The split of P11 tells a round object by its round weight. Its zero test takes the part scale where
 that test reads flat, and the largest coefficient where it reads round.
+
+`grade` and the grade scan of `^∘` of P11 keep two tests, as the Architect ruled on 2026-12-11
+(#1294D1 b). So the two can read one element differently. One test needs a `grade` with no floor
+of one, since with the floor `^∘` is not homogeneous at a factor of 1e-100. A measurement at pin on
+2026-12-11 built that `grade`:
+[counts](https://github.com/mraxilus/delegations/issues/1294#issuecomment-7625609748).
+At 64 bits it misread 9 moved round objects at cga4d and 9 at cga5d, where this `grade` misreads
+none. In the scan of `^∘`, each of 8 round objects in chains of a million moves lost its round
+weight of one.
 
 The branch stands in the scan of `grade` and in `scale`. Evidence, Time, gives the measures of
 `max` and of the loop that tests the part of each basis.
@@ -140,10 +150,6 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
 
 ## Open decisions
 
-- One zero test for `grade` and for `^∘` of P11, or two tests as now. P11 holds the same
-  decision. One test with this `grade` fails the law of P11 that `^∘` is homogeneous, at a factor
-  of 1e-100 in its `laws.nim`, since the scale of a part is at least one. So one test needs a
-  `grade` whose part scale has no floor.
 - The macro `bases` and the read of `CAYLEYS_PARTS` in `pga/multivectors.nim`, as here, or a
   lookup table from each basis to its part. With that table `=~` takes 1.6 to 15 times as long,
   and `grade` 1.3 to 5 times.

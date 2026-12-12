@@ -58,7 +58,7 @@ from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, `<=`,
   Radians, toRadians
 
 
-type
+type  #  Define body's parts and bands, arm's freedoms and their ranges, and rig of tape.
   Part* {.pure.} = enum  ## Define three cylinders body is made of, floor upward.
     Torso, Neck, Head
 
@@ -114,7 +114,7 @@ type
     band*: array[Band, tuple[lower, upper: Metres]]  ## Bound hand heights offered per band.
 
 
-const
+const  #  Bound adduction and wrist's cone, where clinical figure and tape differ.
   ACROSS_UPPER = toRadians(130'deg)
     ## Bound adduction at clinical *horizontal* adduction, not hanging arm's.
     ##   Forty five is how far arm goes across with arm hanging, and what stops it there is belly;
@@ -122,15 +122,11 @@ const
     ##     is chest.
     ##   Either way limit is trunk, which simulation collides already.
     ##   Reading is arcsin and cannot pass ninety, so at this figure cap never binds and body does
-    ##     stopping -- as in life.
-    ##   Measured: every chain jammed on old cap with arm raised.  Freed, chains
-    ##     go from 18 to 47 of 56 questions and Reference from 193 to 223 of 231,
-    ##     with nothing lost; every law holds, and mirror law was corrected on way.
+    ##     stopping, as in life (`PROVENANCE.md`, Body rig).
   WRIST_UPPER = toRadians(60'deg)
     ## Bound cone under clinical flexion and extension, which are seventy to eighty.
-    ##   Widened to seventy five and measured: chains carry 47 of 56 questions
-    ##     either way, gaining one manner and losing another, so it is not what
-    ##     binds and is left where tape had it until something shows it does.
+    ##   Left where tape has it until something shows it binds.
+    ##     Chain questions carried at seventy five are unmeasured on current rig.
 
 
 const HUMAN* = Rig(
@@ -273,7 +269,7 @@ func span*(rig: Rig): Metres = rig.upper + rig.fore + gripAtTips(rig)
   ## Measure shoulder to join with everything straight and hands held by fingertips: as far as
   ##   hand goes.
 
-const
+const  #  Bound grip's cone and twist, two hands held palm to palm.
   GRIP_CONE_PALM* = toRadians(30'deg)
     ## Set how far two palms held palm to palm tilt off facing each other.  Derived, since no
     ##   study measures it: slip limit of dry palm skin pressed flat, arctan of its friction
@@ -306,6 +302,17 @@ const SLACK* = toRadians(0.5'deg)
   ##   its limits rather than clamping them, so joint leant on its stop reads hair
   ##   past it.
 
+func mirrored*(range: Range): Range =
+  ## Mirror range of joint for arm on other side: ends swap and turn sign, each ease goes with
+  ##   its end, and neutral turns sign.
+  Range(
+    lower: -range.upper,
+    upper: -range.lower,
+    ease_lower: range.ease_upper,
+    ease_upper: range.ease_lower,
+    neutral: -range.neutral,
+  )
+
 func strainRange*(range: Range, value: Radians): float =
   ## Measure how far into ease before either end `value` sits: nought outside every
   ##   ease, one at end, more past it.
@@ -334,7 +341,6 @@ func margin*(range: Range, value: Radians): float =
     from_upper = range.upper - value
     unit_lower = if range.ease_lower > Radians(0.0): range.ease_lower else: range.ease_upper
     unit_upper = if range.ease_upper > Radians(0.0): range.ease_upper else: range.ease_lower
-  var
     margin_lower = if range.ease_lower > Radians(0.0): from_lower / unit_lower
           elif from_lower < Radians(0.0): from_lower / unit_lower
           else: Inf
@@ -342,9 +348,3 @@ func margin*(range: Range, value: Radians): float =
           elif from_upper < Radians(0.0): from_upper / unit_upper
           else: Inf
   min(margin_lower, margin_upper)
-
-func eased*(range: Range, value: Radians): float =
-  ## Measure distance from joint's neutral, as fraction of way to
-  ##   farther end: smooth cost `limb.comfort` sums, which nothing calls.
-  let width = max(range.upper - range.neutral, range.neutral - range.lower)
-  (value - range.neutral) / width

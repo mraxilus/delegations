@@ -8,12 +8,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, options, sequtils, strutils]
+import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils]
 
 import ../../src/browser/[editor, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/ricysoho/layers import Category, Group
+from ../../src/ricysoho/names import namePlace
 from ../../src/ricysoho/tanru import Refusal
+from ../articles_wikipedia/articles import PARAGRAPHS_WIKIPEDIA
 import ./report
 
 
@@ -25,13 +27,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       ("means", "")]
     ## le glico cmene .e le sumti pe ro stuzi be zo klama ne'i `TEXT_CLL`
     ##   .i le liste cu porsi ja'i le stuzi be lu se klama li'u to `D3 b` pe `#1186` toi
-  LABELS_ENGLISH = ["x1 destination", "x2 goer"]
+  LABELS_ENGLISH = ["k1 destination", "k2 goer"]
     ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i lo glico
     ##   .i le namcu cu namcu le stuzi be lu se klama li'u to `D3 b` pe `#1186` toi
-  LABELS_LOJBAN = ["x1 le se klama", "x2 le klama"]
+  LABELS_LOJBAN = ["k1 le se klama", "k2 le klama"]
     ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i la lojban.
-  LABEL_VOCATIVE = "x1 goer"  ## le cmene be le linji pe zo mi ne'i `TEXT_VOCATIVE`
-  FILLED_DESTINATION = "fills x1 of se klama, x2 of klama, the destination"
+  LABEL_VOCATIVE = "k1 goer"  ## le cmene be le linji pe zo mi ne'i `TEXT_VOCATIVE`
+  FILLED_DESTINATION = "fills k1 of se klama, k2 of klama, the destination"
     ## le selci'a pe le linji pe lu la bastn. li'u
   TEXT_TAG = "mi djica lo nu klama fi lo zarci .i mi klama"
     ## le selci'a cu vasru re jufra
@@ -86,13 +88,27 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_SE_SELTAU = "lo se klama zdani cu barda"
     ## pa tanru poi zo se cu galfi le seltau be ke'a to `D3 b` pe `#1186` toi
     ##   .i no sumti cu zvati pa stuzi be zo klama
-  ROWS_SE_KLAMA = ["x1 destination", "x2 goer", "x3 origin", "x4 route", "x5 means"]
+  ROWS_SE_KLAMA = ["k1 destination", "k2 goer", "k3 origin", "k4 route", "k5 means"]
     ## le namcu .e le glico cmene be ro stuzi be lu se klama li'u ta'i le porsi be ri
   TEXT_XE = "mi xe prami do"
     ## pa cmavo be `SE` cu galfi pa stuzi poi le liste be lo cmene cu na vasru ke'a
     ##   .i zo prami cu ponse re cmene po'o to `names.nim` toi
   NAMES_XE_PRAMI = ["", "beloved", "", "", "lover"]
     ## le glico cmene be ro stuzi be lu xe prami li'u ta'i le porsi be ri
+  TEXT_CLL_8_82 = "le prenu poi zvati le kumfa poi ke'axire zbasu ke'a cu masno"
+    ## le mupli pe `CLL 8.82` poi vasru ci bridi .e re se skicu
+  NUMBERS_CLL_8_82 = ["m1", "zb1", "zb2", "zv2"]
+    ## le namcu be ro sumti pe `TEXT_CLL_8_82` ta'i le lerfu be le selbri to `#1303D6 a` toi
+  BOXES_CLL_8_82 = ["m1 of masno", "zv2 of zvati", "zb1 of zbasu", "zb2 of zbasu"]
+    ## le cmene be le tanxe be ro sumti pe `TEXT_CLL_8_82` ne'i le tricu
+  TEXT_REPEAT = "lo klama be lo zarci cu klama lo zdani"
+    ## pa valsi cu ralju re selbri pe pa tricu to `#1303D7 a` toi
+  NUMBERS_REPEAT = ["k2", "k′1", "k′2"]  ## le namcu be ro sumti pe `TEXT_REPEAT`
+  TEXT_SELTAU_LETTERS = "lo barda bloti cu klama"
+    ## pa seltau poi ralju no selbri cu frica ro selbri ne'i le karda be vo'a to `#1303D8` toi
+  TEXT_ABSTRACTION_LETTERS = "mi djuno lo du'u do klama"
+    ## pa jufra poi zo du'u cu ponse lo stuzi gi'e na selbri ne'i ke'a to `#1303D9` toi
+  NUMBERS_ABSTRACTION = ["d1", "d2", "k1"]  ## le namcu be ro sumti pe `TEXT_ABSTRACTION_LETTERS`
   TEXT_NESTED = "mi djica fe lo nu do klama fi lo zarci"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati pa drata sumti poi pa tcita cu lidne
     ##     ke'a to `#1186` toi
@@ -135,9 +151,22 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i le pagbu cu du le traji clani linji poi fanmo pu zo na mu'u lu ke barda melbi ke'e li'u
     ##   .i pa brivla poi ponse no selci'a cu jmina vo'a
     ##   .i ro se vasru be lo kurfa pe pa selci'a cu se vimcu mu'u `(e.g. territory)`
+  COPIES_GROWTH_MOST = 2.5
+    ## jdice lo traji barda ni lo klani be lo nu fukpi cu zenba ca lo nu le selci'a cu re roi clani
+    ##   .i lo pixra poi mapti `VII.10` cu zenba le klani re roi
+    ##   .i lo pixra poi le nu fukpi cu se srera cu zenba le klani vo roi
+  INDEXES_GROWTH_MOST = 2.5
+    ## jdice lo traji barda ni lo klani be lo nu cipra pa stuna'u cu zenba ca lo nu le selci'a cu
+    ##     re roi clani
+    ##   .i lo pixra poi mapti `VII.10` cu zenba le klani re roi
+    ##   .i lo pixra poi pa nu sisku cu tcidu ro linji ca ro linji cu zenba le klani vo roi
   TANRU_LEAST = 2
     ## jdice lo traji cmalu klani be lo tanru poi jarco le selci'a be lo pagbu be vo'a
     ##   .i le tanru cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
+    ##   .i `IX.3` cu cpedu ri
+  GLOSSED_LEAST = 5
+    ## jdice lo traji cmalu klani be lo selbri be pa valsi poi jarco le pamoi selci'a be le valsi
+    ##   .i le selbri cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
     ##   .i `IX.3` cu cpedu ri
   PLACES_LEAST = 30
     ## jdice lo traji cmalu klani be lo sumti poi jarco le cmene be le stuzi be vo'a
@@ -166,6 +195,173 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo traji ni jbini be pa se katna cmene .e le fanmo be le se ciska to `px` toi
     ##   .i pa cmene cu se katna bu'u pa lerfu .e pa kunti lerfu pu le fanmo
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
+  FRAMES_WATCHED = 10
+    ## lo klani be lo pixra poi le cipra cu denpa ke'a pu lo nu pixra
+    ##   .i le papri cu catlu le pagbu poi muvdu ne'i le pixra
+  SCREENS_WAITED = 1.5
+    ## lo klani be lo se viska poi le papri cu muvdu ca lo nu pa nu pixra cu denpa
+  SCREENS_AFTER = 3.2  ## lo klani be lo se viska poi le papri cu muvdu ba lo nu pixra
+  FRAMES_ANCHORED_LEAST = 0.9
+    ## jdice lo traji cmalu ni lo klani be lo pixra poi pa valsi cu zvati le se viska cu cmima
+    ##     ro pixra
+    ##   .i pa valsi poi le cipra cu facki ke'a cu ka'e cliva le papri ca lo nu muvdu
+  DRIFT_MOST = 1.0
+    ## jdice lo traji barda ni pa valsi cu muvdu ta'i lo drata be lo nu muvdu le papri to `px` toi
+    ##   .i le papri cu muvdu le valsi ta'i pa pixra be lo tcika po'o
+  TEXT_MODAL = "mi pu klama ti'u lo nu do cliva"
+    ## pa sumti poi zo ti'u cu lidne ke'a cu zvati le pamoi stuzi be zo tcika to `cmavo.txt` toi
+  TEXT_SE_MODAL = "mi klama se pi'o lo karce"
+    ## pa sumti poi lu se pi'o li'u cu lidne ke'a cu zvati le remoi stuzi be zo pilno
+  TEXT_QUESTION = "xu do klama"  ## pa jufra poi zo xu cu preti ke'a pu le linji be le bridi
+  TEXT_COMMAND = "ko klama"  ## pa jufra poi zo ko cu minde ke'a
+  TEXT_DOI = "doi djan. mi klama"  ## pa linji pe zo doi poi jarco no glico selci'a
+  TEXT_RUN = "lo gerku cu sutra bajra"  ## pa bridi poi le selbri be ke'a cu tanru
+  TEXT_LINKED = "xamgu be do zdani"
+    ## pa bridi poi pa sumti cu zvati pa stuzi be le seltau po'o to `#1256` toi
+    ##   .i le bridi cu ponse no sumti
+  TEXT_GIHO = "mi sipna gi'o citka"  ## pa bridi poi ponse re selbri to `#1256` toi
+  TEXT_PENDO = "mi viska lo pendo be do"
+    ## pa sumti poi le selbri be ke'a cu ponse pa sumti pe zo be to `#1256` toi
+  TEXT_MELBI = "ti melbi be mi zdani"
+    ## pa bridi poi le seltau be ke'a cu ponse pa sumti pe zo be to `#1256` toi
+  TEXT_TAVLA = "la djan. cu tavla be lo glico bei mi"
+    ## pa bridi poi le selbri be ke'a cu ponse lo sumti pe zo be .e zo bei to `#1256` toi
+  TEXT_BAJRA = "lo sutra bajra be lo tumla cu klama"
+    ## pa sumti poi le tertau be le tanru be ke'a cu ponse pa sumti pe zo be to `#1256` toi
+  TEXT_DU = "mi du do"  ## pa bridi poi le selbri be ke'a cu cmavo be `GOhA`
+  TEXT_ME = "mi me la djan."  ## pa bridi poi le selbri be ke'a cu ponse no glico selci'a
+  TEXT_LINKED_TAGGED = "lo pendo be ca lo prulamdei cu klama"
+    ## pa sumti poi le selbri be ke'a cu ponse pa sumti pe zo be poi tcita lidne ke'a
+    ##   .i ri zvati no stuzi be le selbri to `CLL 5.7` toi
+  TEXT_GIHO_LINKED = "mi sipna gi'o pendo be do"
+    ## pa bridi poi le remoi selbri be ke'a cu ponse pa sumti pe zo be to `#1256` toi
+  TEXT_SE_DESCRIBED = "mi viska lo se zdani be do"
+    ## pa sumti poi le selbri be ke'a cu ponse zo se .e pa sumti pe zo be to `#1256` toi
+  TEXTS_LINKED = [TEXT_BAJRA, TEXT_DU, TEXT_ME, TEXT_GIHO_LINKED, TEXT_SE_DESCRIBED,
+      TEXT_LINKED_TAGGED, TEXT_PENDO, TEXT_MELBI, TEXT_TAVLA]
+    ## lo selci'a poi zo be .a pa cmavo selbri cu galfi le cmene be lo linji be ke'a to `#1256` toi
+  PARAGRAPHS_LONG = [("eliogabalus", 9), ("eliogabalus", 19), ("eliogabalus", 22),
+      ("lo jbobau", 20)]
+    ## le prosa .e le namcu be lo ju'agri pe `PARAGRAPHS_WIKIPEDIA` poi le cipra cu jarco ke'a
+    ##   .i ro ju'agri cu vasru lo sumti pe zo be .e lo sumti pe `LE` .e lo linji pe `NOI` .e
+    ##       lo linji pe `NU` .e lo tanru .e lo tcita
+    ##   .i ro valsi pe le ju'agri cu jbini li 68 ce li 197
+  TEXTS_CUT = ["mi viska do", "do dunda ti mi", "mi klama le zarci", "ti xamgu be do zdani"]
+    ## lo jufra poi le cipra cu jarco ke'a ta'i ro ni ganra pe `WIDTHS_CUT` to `#1256` toi
+    ##   .i le romoi sumti be ro jufra cu ponse pa cmene poi clani
+  WIDTHS_CUT = ["160px", "180px", "200px", "240px", "300px"]
+    ## ro ni ganra poi le cipra cu jarco `TEXTS_CUT` ta'i ke'a to `#1256` toi
+    ##   .i pa cmene be pa sumti poi zvati le fanmo cu se katna ta'i pa ni ganra be ri
+    ##   .i zo mi ne'i lu do dunda ti mi li'u cu katna le cmene ta'i `160px` .e `180px` .e
+    ##       `200px`
+  NAMED_CUT_LEAST = 2
+    ## jdice lo traji cmalu klani be lo bridi poi jarco le cmene be pa culno stuzi ki'u lo nu le
+    ##     sumti be ri cu katna le cmene to `#1256` toi
+  CHECKED_CUT_LEAST = 4
+    ## jdice lo traji cmalu klani be lo bridi poi jarco pa cmene be `data-x` ne'i `TEXTS_CUT`
+    ##     to `#1256` toi
+    ##   .i `IX.3` cu cpedu ri
+  TEXT_ROOM = "mi klama le zarci le zdani le dargu"
+    ## pa bridi poi le linji be ke'a cu clani zmadu le mulno selci'a be ke'a
+    ##     to `D2 b` pe `#1256` toi
+  TEXT_CRAMPED = "mi viska"
+    ## pa bridi poi le linji be ke'a cu clani mleca le mulno selci'a be ke'a
+    ##     to `D2 b` pe `#1256` toi
+  CHOSEN_LOJBAN = "come › ● k1 le se klama ● k2 le klama ○ k3 le te klama ○ k4 le ve klama " &
+      "○ k5 le xe klama"
+    ## le selci'a be le se cuxna selbri pe `TEXT_CLL` ta'i la lojban.
+    ##   .i le glico selci'a be le brivla cu glico ki'u lo nu le liste cu ponse lo glico smuni po'o
+  BAR_TEXTS = [(TEXT_RELATIVE, Category.Free, "coi", "greetings", ""),
+      (TEXT_RELATIVE, Category.Bridi, "barda", "claim › big › ●○○",
+        "claim › big › ● b1 big thing ○ b2 property ○ b3 standard"),
+      (TEXT_RELATIVE, Category.Clause, "poi", "restrictive", ""),
+      (TEXT_RELATIVE, Category.Bridi, "viska", "see › ●●○",
+        "see › ● v1 seer ● v2 seen thing ○ v3 conditions"),
+      (TEXT_RELATIVE, Category.Selbri, "viska", "see",
+        "see › ● v1 seer ● v2 seen thing ○ v3 conditions"),
+      (TEXT_RELATIVE, Category.Abstraction, "nu", "event", ""),
+      (TEXT_RELATIVE, Category.Bridi, "klama", "come › ○○●○○",
+        "come › ○ k1 goer ○ k2 destination ● k3 origin ○ k4 route ○ k5 means"),
+      (TEXT_RELATIVE, Category.Tag, "pu", "past", ""),
+      (TEXT_RELATIVE, Category.Number, "pa", "1", ""),
+      (TEXT_RELATIVE, Category.Bridi, "dunda", "claim › give › ●●●",
+        "claim › give › ● d1 giver ● d2 gift ● d3 recipient"),
+      (TEXT_MODAL, Category.Tagged, "ti'u", "associated with time", ""),
+      (TEXT_MODAL, Category.Sumti, "lo", "time of day", ""),
+      (TEXT_SE_MODAL, Category.Tagged, "se", "", ""),
+      (TEXT_SE_MODAL, Category.Sumti, "lo", "tool", ""),
+      (TEXT_QUESTION, Category.Bridi, "klama", "question › come › ●○○○○",
+        "question › come › ● k1 goer ○ k2 destination ○ k3 origin ○ k4 route ○ k5 means"),
+      (TEXT_COMMAND, Category.Bridi, "klama", "command › come › ●○○○○",
+        "command › come › ● k1 goer ○ k2 destination ○ k3 origin ○ k4 route ○ k5 means"),
+      (TEXT_NUMBER, Category.Number, "pa", "12", ""),
+      (TEXT_BAI, Category.Tagged, "ne'i", "within", ""),
+      (TEXT_BAI, Category.Sumti, "lo", "", ""),
+      (TEXT_SE_TAG, Category.Bridi, "klama", "claim › come › ●●○○○",
+        "claim › come › ● k1 destination ● k2 goer ○ k3 origin ○ k4 route ○ k5 means"),
+      (TEXT_SE_TAG, Category.Selbri, "klama", "come",
+        "come › ● k1 destination ● k2 goer ○ k3 origin ○ k4 route ○ k5 means"),
+      (TEXT_DOI, Category.Free, "doi", "", ""),
+      (TEXT_RUN, Category.Tanru, "sutra", "fast run",
+        "fast run › ● b1 runner ○ b2 surface ○ b3 limbs ○ b4 gait"),
+      (TEXT_LINKED, Category.Bridi, "zdani", "claim › good nest › ○○",
+        "claim › good nest › ○ z1 house ○ z2 inhabitant"),
+      (TEXT_GIHO, Category.Bridi, "sipna", "claim › sleep › ●", "claim › sleep › ● s1 sleeper"),
+      (TEXT_GIHO, Category.Selbri, "citka", "eat", "eat › ● c1 eater ○ c2 food"),
+      (TEXT_PENDO, Category.Linked, "be", "of friend", ""),
+      (TEXT_PENDO, Category.Selbri, "pendo", "friend › ●●",
+        "friend › ● p1 friend ● p2 experiencer"),
+      (TEXT_MELBI, Category.Linked, "be", "of beautiful", ""),
+      (TEXT_MELBI, Category.Unit, "melbi", "beautiful › ○●○○",
+        "beautiful › ○ m1 object ● m2 observer ○ m3 aspect ○ m4 standard"),
+      (TEXT_TAVLA, Category.Linked, "be", "of talk", ""),
+      (TEXT_TAVLA, Category.Selbri, "tavla", "talk",
+        "talk › ● t1 talker ● t2 audience ● t3 topic ○ t4 language"),
+      (TEXT_BAJRA, Category.Linked, "be", "of run", ""),
+      (TEXT_BAJRA, Category.Unit, "bajra", "run › ●●○○",
+        "run › ● b1 runner ● b2 surface ○ b3 limbs ○ b4 gait"),
+      (TEXT_BAJRA, Category.Tanru, "bajra", "fast run",
+        "fast run › ● b1 runner ● b2 surface ○ b3 limbs ○ b4 gait"),
+      (TEXT_DU, Category.Bridi, "du", "claim › same identity as › ●●",
+        "claim › same identity as › ●●"),
+      (TEXT_DU, Category.Selbri, "du", "same identity as", "same identity as › ●●"),
+      (TEXT_ME, Category.Bridi, "me", "claim › ●", "claim › ●"),
+      (TEXT_ME, Category.Selbri, "me", "", "●"),
+      (TEXT_LINKED_TAGGED, Category.Linked, "be", "of friend", ""),
+      (TEXT_LINKED_TAGGED, Category.Selbri, "pendo", "friend › ●○",
+        "friend › ● pe1 friend ○ pe2 experiencer"),
+      (TEXT_GIHO_LINKED, Category.Selbri, "pendo", "friend › ●●",
+        "friend › ● p1 friend ● p2 experiencer"),
+      (TEXT_SE_DESCRIBED, Category.Selbri, "zdani", "nest › ●●",
+        "nest › ● z1 inhabitant ● z2 house"),
+      (TEXT_RELATIVE, Category.Tanru, "zdani", "beautiful nest",
+        "beautiful nest › ● z1 house ○ z2 inhabitant"),
+      (TEXTS_HELD[2], Category.Clause, "noi", "incidental", ""),
+      (TEXTS_HELD[4], Category.Abstraction, "ka", "property", "")]
+    ## pa selci'a .e pa klesi .e pa valsi .e le selci'a be le traji cmalu linji be le klesi poi
+    ##     vasru le valsi to `#1256` toi
+    ##   .i le remoi selci'a cu du le selci'a ca lo nu le linji cu se cuxna
+    ##   .i lo kunti selci'a cu sinxa le klesi be le linji
+    ##   .i ji'a ri sinxa lo nu le se cuxna linji cu jarco le selci'a be vo'a pe lo nu no da cu
+    ##       se cuxna
+  FITTED_LEAST = 3
+    ## jdice lo traji cmalu klani be lo bridi poi jarco ro stuzi be vo'a ca lo nu no da cu se cuxna
+    ##   .i le bridi cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
+    ##   .i `IX.3` cu cpedu ri
+  SHORTENED_LEAST = 2
+    ## jdice lo traji cmalu klani be lo bridi poi jarco le sinxa po'o be ro stuzi poi pa sumti cu
+    ##     zvati ke'a ku'o .e le cmene be lo drata stuzi ca lo nu no da cu se cuxna to `#1256D4` toi
+    ##   .i `IX.3` cu cpedu ri
+  DOTTED_LEAST = 20
+    ## jdice lo traji cmalu klani be lo bridi poi jarco le sinxa be ro stuzi be vo'a
+    ##   .i `IX.3` cu cpedu ri
+  LINKED_LEAST = 9
+    ## jdice lo traji cmalu klani be lo linji pe zo be poi jarco le selci'a be vo'a to `#1256` toi
+    ##   .i ze jufra pe `TEXTS_LINKED` .e re jufra pe `TEXTS_HELD` cu ponse zo be
+  PLACED_LEAST = 5
+    ## jdice lo traji cmalu klani be lo linji poi zo be cu rinka lo nu ri simsa pa bridi
+    ##     to `#1256` toi
+    ##   .i `IX.3` cu cpedu ri
   MOVES_LEAST = 10
     ## jdice lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE`
     ##   .i `IX.3` cu cpedu ri
@@ -180,6 +376,116 @@ let
 proc queryAll(selector: cstring): seq[JsObject]
     {.importjs: "Array.from(document.querySelectorAll(#))".}
   ## dunda ro dacti poi mapti `selector`
+proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
+  "window.copiesOuter = 0; window.copiesDepth = 0; nimCopy = function(d, s, t) { " &
+  "if (window.copiesDepth === 0) window.copiesOuter += 1; window.copiesDepth += 1; " &
+  "try { return window.copiesHeld(d, s, t); } finally { window.copiesDepth -= 1; } }; })()".}
+  ## cfari lo nu kancu ro nu fukpi pe `nimCopy` poi no drata nu fukpi cu vasru ke'a
+proc copiesCounted(): int {.importjs:
+  "(function() { nimCopy = window.copiesHeld; return window.copiesOuter; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
+proc indexesWatched() {.importjs: "(function() { window.indexesHeld = chckIndx; " &
+  "window.indexesCount = 0; chckIndx = function(i, a, b) { window.indexesCount += 1; " &
+  "return window.indexesHeld(i, a, b); }; })()".}
+  ## cfari lo nu kancu ro nu cipra pa stuna'u pe `chckIndx`
+proc indexesCounted(): int {.importjs:
+  "(function() { chckIndx = window.indexesHeld; return window.indexesCount; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu cipra
+proc copiesOfModel(script: cstring): int {.importjs: "(function(s) { " &
+  "return (s.match(/nimCopy\\(null, [A-Za-z0-9_\\[\\]]+\\.model, /g) || []).length + " &
+  "(s.match(/HEX3Aenv_\\d+\\.model_\\d+ = nimCopy\\(/g) || []).length + " &
+  "(s.match(/nimCopy\\(null, get_\\w+\\([A-Z][A-Z0-9_]*_\\d+\\[0\\]\\)/g) || []).length; })(#)".}
+  ## le klani be lo nu fukpi le se tcidu pe pa pixra .a lo nu fukpi le se tcidu fi pa fancu
+  ##   .i ji'a le klani be lo nu fukpi le se vasru be pa `Option` poi ro fancu cu ka'e tcidu ke'a
+proc copiesAll(script: cstring): int {.importjs: "((#).match(/nimCopy\\(/g) || []).length".}
+  ## le klani be ro nu fukpi pe `nimCopy` ne'i le samtci
+proc copiesOfWords(script: cstring): int {.importjs:
+    "((#).match(/= nimCopy\\([A-Za-z0-9_]+, CURRENT_\\d+\\[0\\]\\.words\\[/g) || []).length".}
+  ## le klani be lo nu fukpi pa valsi pe `CURRENT` to `#1304` toi
+proc copiesOfLookups(script: cstring): int {.importjs:
+    "((#).match(/lookups_\\d+ = nimCopy\\(/g) || []).length".}
+  ## le klani be lo nu fukpi pa liste pe `Lookups` to `#1304` toi
+  ##   .i le cipra cu facki lo se cmene be `lookups` po'o
+proc unitsDrawn(): JsObject {.importjs: "(function() { var out = {}; " &
+  "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(function(u) { " &
+  "var parts = []; " &
+  "u.querySelectorAll('[data-b], [data-w], b.auto').forEach(function(n) { var d = n.dataset; " &
+  "parts.push([n.tagName, d.b, d.w, d.s, d.n, d.f, n.tagName === 'B' || d.w ? n.textContent : '']" &
+  ".join(':')); }); out[u.dataset.u] = parts.join('|'); }); return out; })()".}
+  ## le linji .e le valsi .e le cmene pe ro pagbu poi se pixra ta'i le stuna'u be le pagbu
+proc unitsDiffering(a, b: JsObject): cstring {.importjs: "(function(a, b) { var out = []; " &
+  "for (var u in a) if (u in b && a[u] !== b[u]) out.push(u); return out.join(', '); })(#, #)".}
+  ## liste ro pagbu poi se pixra ne'i `a` .e `b` gi'e ponse lo drata linji .a lo drata valsi .a
+  ##     lo drata cmene
+proc unitsShared(a, b: JsObject): int {.importjs: "(function(a, b) { var n = 0; " &
+  "for (var u in a) if (u in b) n += 1; return n; })(#, #)".}
+  ## le klani be lo pagbu poi se pixra ne'i `a` .e `b`
+proc unitsAmiss(selector: cstring, loaded, kept: int): cstring {.importjs: "(function(s, l, k) { " &
+  "var h = innerHeight, out = []; document.querySelectorAll(s).forEach(function(u) { " &
+  "var r = u.getBoundingClientRect(), off = u.classList.contains('off'); " &
+  "if (off && r.bottom > -h * (l - 0.5) && r.top < h * (l + 0.5)) " &
+  "out.push('off near ' + u.dataset.u); " &
+  "if (!off && (r.bottom < -h * (k + 0.5) || r.top > h * (k + 1.5))) " &
+  "out.push('on far ' + u.dataset.u); }); return out.join(', '); })(#, #, #)".}
+  ## liste ro pagbu poi na se pixra gi'e zvati le se viska pe `loaded` ku'o .e ro pagbu poi se
+  ##     pixra gi'e darno ro se viska pe `kept`
+proc unitBelow(edge: float): int {.importjs: "(function(e) { " &
+  "var all = document.querySelectorAll('.flow .unit.off'); for (var k = 0; k < all.length; k++) " &
+  "if (all[k].getBoundingClientRect().top >= e) return +all[k].dataset.u; return -1; })(#)".}
+  ## le stuna'u pe le pamoi pagbu poi na se pixra gi'e cfari ba `edge`
+proc unitElement(u: int): JsObject {.importjs:
+  "document.querySelector('.flow .unit[data-u=\"' + # + '\"]')".}
+  ## le dacti pe le pagbu `u`
+proc unitsOffShown(): int {.importjs: "(function() { var h = innerHeight, n = 0; " &
+  "document.querySelectorAll('.flow .unit.off').forEach(function(u) { " &
+  "var r = u.getBoundingClientRect(); if (r.bottom > 0 && r.top < h) n++; }); return n; })()".}
+  ## le klani be lo pagbu poi na se pixra gi'e se viska
+proc wordShownNear(y: float): JsObject {.importjs: "(function(y) { " &
+  "var all = document.querySelectorAll('.flow .unit:not(.off) .w[data-w]'); " &
+  "for (var k = 0; k < all.length; k++) { var t = all[k].getBoundingClientRect().top; " &
+  "if (t >= y && t < innerHeight) return all[k]; } return null; })(#)".}
+  ## le pamoi valsi poi se viska gi'e zvati `y` .a le cnita be ri
+proc unitHeights(): JsObject {.importjs: "(function() { var out = {}; " &
+  "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(" &
+  "function(u) { out[u.dataset.u] = { h: u.getBoundingClientRect().height, el: u }; }); " &
+  "return out; })()".}
+  ## le ni clani .e le dacti be ro pagbu poi se pixra
+proc unitsResized(a, b: JsObject): cstring {.importjs: "(function(a, b) { var out = []; " &
+  "Object.keys(a).forEach(function(u) { if (b[u] && b[u].el === a[u].el && " &
+  "Math.abs(b[u].h - a[u].h) > 0.5) out.push(u + ': ' + a[u].h + ' to ' + b[u].h); }); " &
+  "return out.join(', '); })(#, #)".}
+  ## ro pagbu poi le dacti be ke'a cu stali ne'i `a` .e `b` zi'e poi le ni clani be ke'a cu cenba
+proc scrolledDown(shift: float) {.importjs: "window.scrollBy(0, #)".}
+  ## muvdu le papri lo nu le se viska cu klama `shift` fi le cnita
+proc scrolledAt(): float {.importjs: "(window.scrollY)".}
+  ## le stuzi pe le gapru be le se viska
+proc heightShown(): float {.importjs: "(window.innerHeight)".}
+  ## le ni clani be le se viska
+proc unselected() {.importjs: "getSelection().removeAllRanges()".}
+  ## vimcu le cuxna
+proc pointerLeft(node: JsObject) {.importjs:
+  "#.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))".}
+  ## rinka lo nu le pevycpu cu cliva le dacti
+proc placeheldAmiss(selector, text: cstring): cstring {.importjs: "(function(q, t) { " &
+  "var out = []; document.querySelectorAll(q).forEach(function(n) { " &
+  "var s = +n.dataset.s, c = n.textContent; " &
+  "if (t.slice(s, s + c.length) !== c) out.push(n.parentNode.dataset.u); }); " &
+  "return out.join(', '); })(#, #)".}
+  ## liste ro pagbu poi na se pixra gi'e vasru lo selci'a poi na mintu le selci'a be ri ne'i `text`
+proc textAfter(selector: cstring): cstring {.importjs: "(function(s) { " &
+  "var b = document.querySelector(s); if (!b) return ''; " &
+  "var all = b.closest('.flow').querySelectorAll('.tk'); " &
+  "for (var k = 0; k < all.length; k++) " &
+  "if (b.compareDocumentPosition(all[k]) & Node.DOCUMENT_POSITION_FOLLOWING) " &
+  "return all[k].textContent; return ''; })(#)".}
+  ## le selci'a be le pamoi `tk` poi zvati ba le dacti poi mapti `selector`
+proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
+  ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
+proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
+  ## le ni clani be le papri
+proc isUnitDrawn(selector: cstring): bool {.importjs: "(function(s) { var u = " &
+  "document.querySelector(s); return !!u && !u.classList.contains('off'); })(#)".}
+  ## jdice lo du'u le pagbu poi mapti `selector` cu se pixra
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## dunda pa nupre be le bavla'i nu pixra
@@ -193,30 +499,58 @@ proc keyedKept(node: JsObject, code, key: cstring, is_alt: bool): bool {.importj
   ## rinka pa nu danre pa batke gi'e jdice lo du'u no fancu cu rivbi le nu danre
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
+proc formsCleared(selector: cstring) {.importjs:
+  "document.querySelectorAll(#).forEach(function(i) { i.removeAttribute('data-x'); })".}
+  ## vimcu `data-x` ro dacti poi mapti `selector` to `#1256` toi
+proc drivenMarked(is_driven: bool) {.importjs:
+  "Object.defineProperty(navigator, 'webdriver', { value: #, configurable: true })".}
+  ## galfi `navigator.webdriver` lo du'u pa samtci cu jitro le papri mu'i le cipra
+proc drivenUnmarked() {.importjs: "(delete navigator.webdriver)".}
+  ## vimcu le se galfi pe `drivenMarked`
 proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
   "#.dispatchEvent(new InputEvent('beforeinput', " &
   "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
   ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc crossed(node: JsObject, pointer: cstring) {.importjs: "(function(n, p) { " &
+    "var r = n.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; " &
     "['pointerover', 'pointermove'].forEach(function(t) { n.dispatchEvent(new PointerEvent(t, " &
-    "{ pointerType: p, bubbles: true })); }); ['mouseover', 'mousemove'].forEach(function(t) { " &
-    "n.dispatchEvent(new MouseEvent(t, { bubbles: true })); }); })(#, #)".}
-  ## rinka ro nu fasnu poi `Chromium` cu rinka ke'a ca lo nu `pointer` cu klama le dacti
+    "{ pointerType: p, bubbles: true, clientX: x, clientY: y })); }); " &
+    "['mouseover', 'mousemove'].forEach(function(t) { " &
+    "n.dispatchEvent(new MouseEvent(t, { bubbles: true, clientX: x, clientY: y })); }); })(#, #)".}
+  ## rinka ro nu fasnu poi `Chromium` cu rinka ke'a ca lo nu `pointer` cu klama le midju be le dacti
+proc crossedStill(node: JsObject, x, y: float) {.importjs: "(function(n, x, y) { " &
+    "n.dispatchEvent(new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true, " &
+    "clientX: x, clientY: y })); n.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, " &
+    "clientX: x, clientY: y })); })(#, #, #)".}
+  ## rinka ro nu fasnu poi `Chromium` cu rinka ke'a ca lo nu le dacti cu muvdu fi le pevycpu
+  ##   .i le pevycpu cu stali bu'u `x` .e `y`
 proc clickedMouse(node: JsObject) {.importjs: "(function(n) { " &
     "getSelection().collapse(n.firstChild || n, 0); n.click(); })(#)".}
   ## samcu'a le dacti ta'i pa pevycpu
   ##   .i le cuxna cu klama le dacti pa moi to'i le nu samcu'a toi
 proc faked(pause: int) {.importjs: "(function(p) { var real = window.setTimeout, " &
-    "clear = window.clearTimeout; window.pausesHeld = {}; window.pauseNext = 1e9; " &
+    "clear = window.clearTimeout; window.fakesHeld = window.fakesHeld || []; " &
+    "window.fakesHeld.push([real, clear]); window.pausesHeld = window.pausesHeld || {}; " &
+    "window.pausesMs = window.pausesMs || {}; window.pauseNext = window.pauseNext || 1e9; " &
     "window.setTimeout = function(f, ms) { if (ms !== p) return real.apply(window, arguments); " &
-    "var id = window.pauseNext++; window.pausesHeld[id] = f; return id; }; " &
-    "window.clearTimeout = function(id) { if (id in window.pausesHeld) " &
+    "var id = window.pauseNext++; window.pausesHeld[id] = f; window.pausesMs[id] = ms; " &
+    "return id; }; window.clearTimeout = function(id) { if (id in window.pausesHeld) " &
     "delete window.pausesHeld[id]; else clear(id); }; })(#)".}
   ## basti lo temci poi le cipra cu muvdu ke'a ro temci be `pause` ku'o to `IX.12` toi
-proc fired(): int {.importjs: "(function() { var ids = Object.keys(window.pausesHeld); " &
+proc unfaked() {.importjs: "(function() { var f = window.fakesHeld.pop(); " &
+    "window.setTimeout = f[0]; window.clearTimeout = f[1]; })()".}
+  ## xruti le temci poi le romoi nu basti cu basti ke'a
+proc fired(pause = 0): int {.importjs: "(function(p) { var ids = " &
+    "Object.keys(window.pausesHeld).filter(function(id) { " &
+    "return p === 0 || window.pausesMs[id] === p; }); " &
     "ids.forEach(function(id) { var f = window.pausesHeld[id]; delete window.pausesHeld[id]; " &
-    "f(); }); return ids.length; })()".}
-  ## muvdu le temci fi le fanmo be ro temci poi denpa gi'e jarco le klani be ri
+    "f(); }); return ids.length; })(#)".}
+  ## muvdu le temci fi le fanmo be ro temci be `pause` poi denpa gi'e jarco le klani be ri
+  ##   .i va'o lo nu `pause` du li 0 kei ro temci poi denpa cu fanmo
+proc pausesHeld(pause: int): int {.importjs: "(function(p) { return " &
+    "Object.keys(window.pausesHeld).filter(function(id) { " &
+    "return window.pausesMs[id] === p; }).length; })(#)".}
+  ## le klani be lo temci be `pause` poi denpa
 proc searched(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
     "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
   ## ciska `text` ne'i le stuzi be lo nu sisku gi'e rinka pa nu ciska
@@ -354,6 +688,88 @@ proc labelAt(bar: int): string =
   attributed(cstring("#editor [data-b=\"" & $bar & "\"][data-n]"), "data-n")
 
 
+proc labelChosen(bar: int): string =
+  ## dunda le cmene poi le linji `bar` cu jarco ke'a ca lo nu ri se cuxna to `#1256` toi
+  ##   .i `data-n` va'o lo nu le linji cu ponse no `data-f`
+  let chosen = attributed(cstring("#editor [data-b=\"" & $bar & "\"][data-n]"), "data-f")
+  if chosen.len > 0: chosen else: labelAt(bar)
+
+
+proc labelsFitted(bar: int): seq[string] =
+  ## dunda ro cmene poi le linji `bar` cu troci ke'a ca lo nu no da cu se cuxna to `#1256` toi
+  ##   .i lo kunti liste va'o lo nu le linji cu ponse no `data-x`
+  let forms = attributed(cstring("#editor [data-b=\"" & $bar & "\"][data-n]"), "data-x")
+  if forms.len == 0: @[] else: forms.split('\n')
+
+
+func isDotted(label: string): bool =
+  ## jdice lo du'u le romoi valsi be `label` cu sinxa ro stuzi be pa selbri mu'u `●●○`
+  let last = label.split(' ')[^1]
+  last.len > 0 and last.replace(DOT_FILLED, "").replace(DOT_UNSAID, "").len == 0
+
+
+func selbriFirst(model: Model, bridi: int): Option[int] =
+  ## dunda le pamoi selbri pe le bridi `bridi` noi le bridi cu jarco le stuzi be ke'a to `#1256` toi
+  for k, other in model.bars:
+    if Category(other.category) notin {Category.Selbri, Category.Tanru}: continue
+    let parent = other.parent
+    if parent == bridi or (parent >= 0 and model.bars[parent].parent == bridi and
+        Category(model.bars[parent].category) == Category.Tail): return some(k)
+
+
+func isShownAbove(model: Model, bar: int): bool =
+  ## jdice lo du'u pa bridi cu jarco le stuzi be le selbri .a le tertau `bar` to `#1256` toi
+  ##   .i pa bridi cu jarco le stuzi be le pamoi selbri be vo'a po'o
+  ##   .i le tertau cu romoi pagbu be le tanru
+  var selbri = bar
+  if Category(model.bars[bar].category) == Category.Unit:
+    selbri = model.bars[bar].parent
+    if selbri < 0: return false
+    for other in model.bars:
+      if other.parent == selbri and Category(other.category) == Category.Unit and
+          other.first > model.bars[bar].first: return false
+  var bridi = model.bars[selbri].parent
+  if bridi >= 0 and Category(model.bars[bridi].category) == Category.Tail:
+    bridi = model.bars[bridi].parent
+  bridi >= 0 and Category(model.bars[bridi].category) == Category.Bridi and
+      model.selbriFirst(bridi) == some(selbri)
+
+
+func textBar(model: Model, bar: int): string =
+  ## dunda ro valsi pe le linji `bar` ta'i le porsi
+  for i in model.bars[bar].first..min(model.bars[bar].last, model.words.high):
+    if result.len > 0: result.add ' '
+    result.add $model.words[i].spoken
+
+
+func numbersNameless(model: Model, bar: int): seq[string] =
+  ## dunda ro namcu be lo stuzi poi ke'a se zvati pa sumti ne'i le bridi be le linji `bar` gi'e
+  ##     ponse no glico cmene to `names.nim` toi
+  ##   .i mu'u `1` pe zo du
+  var bridi = bar
+  while bridi >= 0 and Category(model.bars[bridi].category) != Category.Bridi:
+    bridi = model.bars[bridi].parent
+  let span = if bridi >= 0: model.bars[bridi].first..model.bars[bridi].last
+    else: 0..model.words.high
+  for found in model.places:
+    if found.first notin span or found.last notin span: continue
+    if namePlace($model.words[found.head].spoken, found.place).isSome: continue
+    if $found.position notin result: result.add $found.position
+
+
+func headBefore(model: Model, bar, last: int): Option[int] =
+  ## dunda le romoi brivla pe le linji `bar` poi lidne le valsi `last`
+  for i in model.bars[bar].first ..< last:
+    if $model.words[i].gloss == "BRIVLA": result = some(i)
+
+
+func paragraphsLong(): seq[string] =
+  ## dunda le selci'a be ro ju'agri pe `PARAGRAPHS_LONG`
+  for (article, index) in PARAGRAPHS_LONG:
+    for paragraph in PARAGRAPHS_WIKIPEDIA:
+      if paragraph.article == article and paragraph.index == index: result.add paragraph.text
+
+
 proc wordAt(text: string): int =
   ## le valsi pe le se tcidu poi du `text`
   result = -1
@@ -378,9 +794,27 @@ proc meaningAt(bar: int): string =
   if label == $LESSON_KIND[Category(current().bars[bar].category)].lojban: "" else: label
 
 
+func number(token: string): string =
+  ## le namcu be pa stuzi poi `token` cu namcu ke'a mu'u `2` pe `zv2` .a lo kunti selci'a
+  ##   .i `token` cu cfari le lerfu be pa selbri .e lo sinxa pe `MARK_REPEAT` to `#1303` toi
+  var at = 0
+  while at < token.len and (token[at] in 'a'..'z' or token[at] == '\''): inc at
+  if at == 0: return ""
+  while token.continuesWith(MARK_REPEAT, at): at += MARK_REPEAT.len
+  if at < token.len and token[at ..< token.len].allCharsInSet(Digits): token[at ..< token.len]
+  else: ""
+
+
 func isNumber(label: string): bool =
-  ## jdice lo du'u `label` cu namcu pa stuzi po'o mu'u `x3` to `#1186` toi
-  label.split(" · ").allIt(it.len >= 2 and it[0] == 'x' and it[1..^1].allCharsInSet(Digits))
+  ## jdice lo du'u `label` cu namcu pa stuzi po'o mu'u `k3` to `#1186` toi
+  ##   .i le namcu cu se lidne le lerfu be le selbri to `#1303` toi
+  label.split(" · ").allIt(it.number.len > 0)
+
+
+proc numbersDrawn(): seq[string] =
+  ## le pamoi valsi be ro cmene ne'i le se ciska poi namcu pa stuzi to `#1303` toi
+  ##   .i ro valsi cu zvati le liste pa roi ta'i le porsi
+  namesDrawn().mapIt(it.splitWhitespace[0]).filterIt(it.number.len > 0).deduplicate.sorted
 
 
 proc isSplit(model: Model, k: int): bool =
@@ -389,11 +823,22 @@ proc isSplit(model: Model, k: int): bool =
       $model.words[model.bars[k].first].gloss == "FA" and labelAt(k).isNumber
 
 
+func isLetteredFrom(token: string, model: Model, bar: int): bool =
+  ## jdice lo du'u le lerfu pe `token` cu cfari le valsi poi ralju pa stuzi poi le sumti `bar` cu
+  ##     zvati ke'a gi'e ponse le namcu pe `token` to `#1303D5 a` toi
+  let letters = token[0 ..< token.len - token.number.len].replace(MARK_REPEAT, "")
+  letters.len > 0 and model.places.anyIt(it.first == model.bars[bar].first and
+      it.last == model.bars[bar].last and $it.position == token.number and
+      ($model.words[it.head].spoken).startsWith(letters))
+
+
 func isPlace(label: string): bool =
   ## jdice lo du'u `label` cu cmene pa stuzi .a le se tavla to `#1186` toi
   ##   .i lo cmene be re stuzi cu se fendi fi `·`
+  ##   .i le namcu cu se lidne le lerfu be le selbri mu'u `zv2 location` to `#1303` toi
   label.split(" · ").allIt(it == CAPTIONS[Caption.Addressee][Language.English] or
-      (it.len > 3 and it[0] == 'x' and it[1] in '1'..'5' and it[2] == ' '))
+      (let words = it.split(' ', 1); words.len == 2 and words[1].len > 0 and
+      words[0].number in ["1", "2", "3", "4", "5"]))
 
 
 proc rowsAmiss(selector: cstring): cstring {.importjs:
@@ -430,6 +875,51 @@ proc labelShown(selector: cstring, bar: int): cstring {.importjs:
     "return; var name = spans.map(function(s) { return s.getAttribute('data-c'); }).join(''); " &
     "if (name !== '\\u2026') out = name; }); return out; })(#, #)".}
   ## dunda le cmene poi le papri cu jarco ke'a fi le linji `bar` gi'e na du `MARK_MORE`
+
+
+proc cutsWithin(bar: int): seq[int] =
+  ## ro linji be lo sumti poi pagbu `bar` gi'e ponse pa cmene poi se katna to `#1256` toi
+  ##   .i pa cmene poi se katna fi `MARK_MORE` po'o cu jarco no lerfu be le cmene
+  let model = current()
+  for k, other in model.bars:
+    if Category(other.category) != Category.Sumti or not labelAt(k).isPlace: continue
+    var parent = other.parent
+    while parent >= 0 and parent != bar: parent = model.bars[parent].parent
+    let shown = $labelShown("#editor", k)
+    if parent == bar and (shown.len == 0 or shown.endsWith("…")): result.add k
+
+
+func placesNamedFilled(text: string): seq[string] =
+  ## ro culno stuzi poi `text` cu cmene ke'a mu'u `d3 recipient` to `#1256` toi
+  for segment in text.split(DOT_FILLED)[1..^1]:
+    let place = segment.split(DOT_UNSAID)[0].strip
+    if place.len > 0: result.add place
+
+
+proc isNamedWhereCut(bar: int, form: string): bool =
+  ## jdice lo du'u `form` cu cmene pa culno stuzi va'o lo nu le linji be le sumti be ri cu katna
+  ##     le cmene po'o to `#1256` toi
+  ##   .i le namcu .e le cmene cu du le se cuxna cmene be `bar`
+  let
+    chosen = labelChosen(bar).placesNamedFilled
+    cut = bar.cutsWithin.mapIt(labelAt(it).split(" · ")).concat
+  form.placesNamedFilled.allIt(it in chosen and it in cut)
+
+
+proc isCutNamed(bar: int, form: string): bool =
+  ## jdice lo du'u `form` cu cmene ro culno stuzi poi le linji be le sumti be ke'a cu katna le
+  ##     cmene to `#1256` toi
+  let
+    named = form.placesNamedFilled
+    cut = bar.cutsWithin.mapIt(labelAt(it).split(" · ")).concat
+  labelChosen(bar).placesNamedFilled.allIt(it notin cut or it in named)
+
+
+proc englishAt(word: int): string =
+  ## le glico selci'a be le valsi `word` poi le papri cu ciska ke'a to `#1256` toi
+  let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).closest(
+      cstring(".col"))
+  $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring)
 proc barsWrapped(selector: cstring): cstring {.importjs:
     "(function(sel) { var tops = {}; " &
     "document.querySelectorAll(sel + ' .cell i[data-b]').forEach(function(i) { " &
@@ -478,6 +968,24 @@ proc labelsCrowded(selector: cstring, least: float): cstring {.importjs:
     "if (gap < least) out.push(a.text + ' | ' + c.text + ' ' + gap.toFixed(1)); }); }); " &
     "return out.join(', '); })(#, #)".}
   ## facki ro re cmene poi zvati pa pagbu be lo ni gapru gi'e jbini lo ni mleca `least`
+proc labelsInBar(selector: cstring): cstring {.importjs:
+    "(function(sel) { var out = []; " &
+    "document.querySelectorAll(sel + ' .cell i[data-x] b').forEach(function(b) { " &
+    "var spans = Array.from(b.querySelectorAll('span[data-c]')); " &
+    "if (!spans.some(function(s) { return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
+    "return; var text = spans.map(function(s) { return s.getAttribute('data-c'); }).join(''); " &
+    "if (b.parentNode.getAttribute('data-x').split('\\n').indexOf(text) < 0) return; " &
+    "var right = Math.max.apply(null, spans.map(function(s) { " &
+    "return s.getBoundingClientRect().right; })), k = b.parentNode.getAttribute('data-b'), " &
+    "top = Math.round(b.parentNode.getBoundingClientRect().top), end = 0; " &
+    "document.querySelectorAll(sel + ' .cell i[data-b=\"' + k + '\"]').forEach(function(i) { " &
+    "var r = i.getBoundingClientRect(); if (Math.round(r.top) === top) " &
+    "end = Math.max(end, r.right); }); " &
+    "out.push(k + (right <= end + 0.5 ? ' in' : ' out ' + (right - end).toFixed(1))); }); " &
+    "return out.join(', '); })(#)".}
+  ## dunda le namcu be ro linji poi jarco pa cmene be `data-x` ca lo nu no da cu se cuxna
+  ##   .i ro namcu cu lidne `in` va'o lo nu le selci'a cu fanmo pu le fanmo be le linji
+  ##   .i ro drata namcu cu lidne `out` .e lo ni le selci'a cu zmadu
 proc labelsPushed(selector: cstring): cstring {.importjs:
     "(function(sel) { var out = []; " &
     "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
@@ -505,11 +1013,14 @@ proc labelsCut(selector: cstring): cstring {.importjs:
     "if (!spans.some(function(s) { return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
     "return; var text = spans.map(function(s) { return s.getAttribute('data-c'); }).join(''), " &
     "full = b.parentNode.getAttribute('data-n'); " &
-    "if (text !== full && text !== '\\u2026') out.push(b.parentNode.getAttribute('data-b') + " &
+    "if (text !== full && text !== '\\u2026' && " &
+    "(b.parentNode.getAttribute('data-x') || '').split('\\n').indexOf(text) < 0) " &
+    "out.push(b.parentNode.getAttribute('data-b') + " &
     "'|' + text + '|' + full + '|' + (document.querySelector(sel + ' .flow')" &
     ".getBoundingClientRect().right - Math.max.apply(null, spans.map(function(s) { " &
     "return s.getBoundingClientRect().right; })))); }); return out.join('\\n'); })(#)".}
   ## dunda le namcu .e le se jarco .e le mulno cmene .e le ni jbini be le fanmo be ro se katna cmene
+  ##   .i pa cmene pe `data-x` cu na se katna to `#1256` toi
   ##   .i ro le vo pagbu cu se fendi `|`
   ##   .i ro cmene cu se fendi pa cnino linji
 
@@ -582,7 +1093,8 @@ proc runSuite() {.async.} =
 
   forgotten()
   wiredPage()
-  started(scriptText())
+  let script = scriptText()
+  started(script)
   let editor = DOCUMENT.getElementById("editor")
 
   expectThat attributed(".page", "lang") == "en", "page starts in English"
@@ -770,7 +1282,7 @@ proc runSuite() {.async.} =
   # pa sumti poi pa tcita pe `FA` cu lidne ke'a cu jarco le jbocme be le stuzi po'o to `#1186` toi
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "x3" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "k3" and
       labelAt(barInnermost(Category.Sumti, wordAt("zarci"))) == described("klama", 3).get,
       "tag of FA names number in Lojban, and its sumti Lojban name of place"
   # le selci'a be pa tanru cu glico ki'u lo nu le liste cu ponse lo glico smuni po'o to `#1186` toi
@@ -794,9 +1306,7 @@ proc runSuite() {.async.} =
     market = wordAt("zarci")
     breaks = queryAll("#editor .brk")
   expectThat breaks.len == 1, "second sentence opens its own line"
-  if breaks.len == 1:
-    expectThat $breaks[0].nextElementSibling.textContent.to(cstring) == ".",
-        "pause before .i moves to line of its sentence"
+  expectThat $textAfter("#editor .brk") == ".", "pause before .i moves to line of its sentence"
   expectThat $current().text == TEXT_TAG, "line of sentence leaves text as it was"
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $verb & "\"]")).click()
   expectThat shown("#lesson .kind") == KINDS[Group.Predicate][Language.English] & " · brivla",
@@ -807,7 +1317,7 @@ proc runSuite() {.async.} =
   expectThat shown("#lesson .note") ==
       tagged(Language.English, "fi", "lo zarci", 3, "klama", some("origin")),
       "card says which place tag puts sumti in"
-  expectThat shownAll("#lesson .path button").anyIt(it.startsWith("sumti · x2 ")),
+  expectThat shownAll("#lesson .path button").anyIt(it.startsWith("sumti · d2 ")),
       "path names place of sumti that holds word"
   expectThat attributed(".page", "class").contains("carded"), "page marks card as open"
   discard DOCUMENT.querySelector("#lesson .close").click()
@@ -837,9 +1347,9 @@ proc runSuite() {.async.} =
   expectThat attributed(".page", "class").contains("structured") and barsHidden() == 0,
       "each sentence keeps its bars while structure shows"
   expectThat not DOCUMENT.querySelector("#view-boxes .n.here").isNull, "box of word is marked"
-  expectThat shownAll("#view-boxes .lab").anyIt(it == "x2 of djica"),
+  expectThat shownAll("#view-boxes .lab").anyIt(it == "d2 of djica"),
       "box of sumti names its place of brivla"
-  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · x1 of djica"),
+  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · d1 of djica"),
       "leaf of sumti of one word names its place"
   let place = DOCUMENT.querySelector("#view-boxes .n .n")
   place.hovered
@@ -904,10 +1414,10 @@ proc runSuite() {.async.} =
   await settled()
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("mi") & "\"]")).click()
   let boxes_converted = shownAll("#view-boxes .lab")
-  expectThat "x1 of se klama" in boxes_converted and "x2 of se klama" in boxes_converted and
+  expectThat "k1 of se klama" in boxes_converted and "k2 of se klama" in boxes_converted and
       not boxes_converted.anyIt(it.endsWith(" of klama")),
       "box of sumti names its place of converted selbri: " & $boxes_converted
-  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · x1 of se klama"),
+  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · k1 of se klama"),
       "leaf of sumti of one word names its place of converted selbri"
   editor.keyed("Escape", "Escape", false, false)
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
@@ -915,7 +1425,7 @@ proc runSuite() {.async.} =
   let search_box = DOCUMENT.getElementById("palette-input")
   search_box.searched("mi")
   expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
-      "In this text: sentence 1, in mi, as x1 of se klama: the destination"),
+      "In this text: sentence 1, in mi, as k1 of se klama: the destination"),
       "row of word in text names its place of converted selbri"
   search_box.keyed("Escape", "Escape", false, false)
   # le selbri cu se cmene lo cmavo be `SE` .e le brivla poi le genturfa'i cu tcidu ke'a po'o
@@ -925,14 +1435,14 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   await settled()
   let boxes_free = shownAll("#view-boxes .lab")
-  expectThat "x1 of klama" in boxes_free and "x2 of klama" in boxes_free and
+  expectThat "k1 of klama" in boxes_free and "k2 of klama" in boxes_free and
       not boxes_free.anyIt("KLAma" in it or " ui" in it),
       "box names selbri by its brivla as spoken, and no free word: " & $boxes_free
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   expectThat pressed("#palette-open"), "button opens palette for word before brivla in capitals"
   search_box.searched("mi")
   expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
-      "In this text: sentence 1, in mi, as x1 of klama: the goer"),
+      "In this text: sentence 1, in mi, as k1 of klama: the goer"),
       "row of word in text names selbri by its brivla as spoken"
   search_box.keyed("Escape", "Escape", false, false)
   ended "Structure and palette name place of converted selbri, as Architect chose in #1186"
@@ -944,7 +1454,7 @@ proc runSuite() {.async.} =
   for width in [cstring("420px"), cstring("")]:
     text_column.style.maxWidth = width
     for k in 0 ..< 3: await nextFrame()
-    expectThat namesDrawn().anyIt(it.startsWith("x1 ")),
+    expectThat namesDrawn().anyIt(it.startsWith("d1 ")),
         "names of places stay once width of text changes: " & $width
   let resized = wordAt("klama")
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $resized & "\"]")).click()
@@ -1022,13 +1532,13 @@ proc runSuite() {.async.} =
     discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $current().bars[bar].first &
         "\"]")).click()
     await rowsStilled()
-    expectThat $labelShown("#editor", bar) == labelAt(bar),
+    expectThat $labelShown("#editor", bar) == labelChosen(bar),
         "with word chosen, each bar that holds it shows its label in full: " & cut & ", " &
         $labelShown("#editor", bar)
     editor.keyed("Escape", "Escape", false, false)
     discard DOCUMENT.querySelector(cstring("#editor .cell i[data-b=\"" & $bar & "\"]")).click()
     await rowsStilled()
-    expectThat $labelShown("#editor", bar) == labelAt(bar),
+    expectThat $labelShown("#editor", bar) == labelChosen(bar),
         "with bar chosen, it shows its label in full: " & cut & ", " & $labelShown("#editor", bar)
     editor.keyed("Escape", "Escape", false, false)
   text_column.style.maxWidth = cstring("")
@@ -1052,39 +1562,37 @@ proc runSuite() {.async.} =
 
   # pa sumti cu jarco le cmene be le stuzi be vo'a to `#1186` toi
   #   .i pa tanru cu jarco le selci'a be ro pagbu be vo'a
-  #   .i ro drata linji cu jarco le klesi be vo'a
+  #   .i ro drata linji cu jarco le selci'a poi le jatna cu cuxna ke'a to `#1256` toi
   #   .i le kunti selci'a cu sinxa lo nu le linji cu jarco le klesi be vo'a po'o
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   await settled()
   let
-    labeled = [(Category.Selbri, wordAt("viska"), "", "selbri"),
+    labeled = [(Category.Selbri, wordAt("viska"), "see", "selbri"),
         (Category.Tanru, wordAt("melbi"), "beautiful nest", "tanru"),
         (Category.Unit, wordAt("melbi"), "", "tanru pagbu"),
-        (Category.Bridi, wordAt("mi"), "", "bridi"),
-        (Category.Clause, wordAt("poi"), "", "poi"),
-        (Category.Abstraction, wordAt("nu"), "", "nu"),
+        (Category.Bridi, wordAt("mi"), "see › ●●○", "bridi"),
+        (Category.Clause, wordAt("poi"), "restrictive", "poi"),
+        (Category.Abstraction, wordAt("nu"), "event", "nu"),
         (Category.Selbri, wordAt("nu"), "", "selbri"),
-        (Category.Tagged, wordAt("fi"), "x3", "tcita sumti"),
-        (Category.Sumti, wordAt("mi"), "x1 seer", "sumti"),
-        (Category.Sumti, wordAt("ke'a"), "x2 seen thing", "sumti"),
-        (Category.Sumti, wordAt("lo"), "x1 big thing", "sumti"),
+        (Category.Tagged, wordAt("fi"), "k3", "tcita sumti"),
+        (Category.Sumti, wordAt("mi"), "v1 seer", "sumti"),
+        (Category.Sumti, wordAt("ke'a"), "v2 seen thing", "sumti"),
+        (Category.Sumti, wordAt("lo"), "b1 big thing", "sumti"),
         (Category.Sumti, wordAt("zarci"), "origin", "sumti"),
-        (Category.Free, wordAt("coi"), "", "zifre"),
-        (Category.Number, wordAt("pa"), "", "namcu")]
+        (Category.Free, wordAt("coi"), "greetings", "zifre"),
+        (Category.Number, wordAt("pa"), "1", "namcu")]
     viska = wordAt("viska")
   await rowsStilled()
   for (category, first, place, role) in labeled:
     let bar = barInnermost(category, first)
     expectThat bar >= 0 and labelAt(bar) == (if place.len > 0: place else: role),
-        "sumti names its place, tag of FA its number, tanru gloss of its parts, and each other " &
-        "bar its role: " & role & ", " & place & ", " & labelAt(bar)
-  # va'o lo nu no da cu se cuxna kei pa sumti .a pa tcita pe `FA` .a pa tanru po'o cu jarco pa
-  #     cmene
+        "sumti names its place, tag of FA its number, tanru gloss of its parts, each other bar " &
+        "text Architect chose in #1256, or its role: " & role & ", " & place & ", " & labelAt(bar)
+  # va'o lo nu no da cu se cuxna kei pa linji poi ponse pa selci'a po'o cu jarco pa cmene
   let bars_named = ($barsNamed("#editor")).split(' ')
   for k in 0..<current().bars.len:
     expectThat (meaningAt(k).len > 0) == ($k in bars_named),
-        "with no choice, bar shows its name where it names place of sumti, its number or gloss " &
-        "of tanru, and else none: " &
+        "with no choice, bar shows its name where it has text, and else none: " &
         $k & ", " & labelAt(k)
   expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
       "with no choice, labels of one row stand apart: " &
@@ -1098,16 +1606,17 @@ proc runSuite() {.async.} =
     let shown = $labelShown("#editor", k)
     if viska in bar.first..bar.last:
       inc holders
-      expectThat shown == labelAt(k),
-          "with word chosen, each bar that holds it shows its place or role in full: " &
-          labelAt(k) & ", " & shown
+      expectThat shown == labelChosen(k),
+          "with word chosen, each bar that holds it shows its chosen text or role in full: " &
+          labelChosen(k) & ", " & shown
       continue
     let
       wanted = if meaningAt(k).len > 0: meaningAt(k) else: ""
       kept = if shown.endsWith("…"): shown[0 ..< shown.len - "…".len] else: shown
-    expectThat shown == wanted or (kept != shown and wanted.startsWith(kept)),
-        "with word chosen, each other sumti, tag of place and tanru shows its name, cut with … " &
-        "at right edge, and each other bar no name: " & wanted & ", " & shown
+    expectThat shown == wanted or (shown.len > 0 and shown in labelsFitted(k)) or
+        (kept != shown and wanted.startsWith(kept)),
+        "with word chosen, each other bar with text shows it, cut with … at right edge, and " &
+        "each other bar no name: " & wanted & ", " & shown
   expectThat holders >= HOLDERS_LEAST,
       "bars that hold viska meet floor: " & $holders
   editor.keyed("Escape", "Escape", false, false)
@@ -1125,12 +1634,14 @@ proc runSuite() {.async.} =
     while at >= 0 and at != clause: at = current().bars[at].parent
     let
       shown = $labelShown("#editor", k)
-      wanted = if at >= 0: labelAt(k) elif meaningAt(k).len > 0: meaningAt(k) else: ""
+      wanted = if k == clause: labelChosen(k) elif at >= 0: labelAt(k)
+        elif meaningAt(k).len > 0: meaningAt(k) else: ""
       kept = if shown.endsWith("…"): shown[0 ..< shown.len - "…".len] else: shown
     if at >= 0: inc inside
-    expectThat shown == wanted or (k != clause and kept != shown and wanted.startsWith(kept)),
-        "with bar chosen, it and each bar inside it show its name or role, each other sumti, " &
-        "tag of place and tanru its name, and each other bar no name: " & wanted & ", " & shown
+    expectThat shown == wanted or (k != clause and shown.len > 0 and shown in labelsFitted(k)) or
+        (k != clause and kept != shown and wanted.startsWith(kept)),
+        "with bar chosen, it and each bar inside it show its text or role, each other bar with " &
+        "text that text, and each other bar no name: " & wanted & ", " & shown
   expectThat inside >= INSIDE_LEAST, "bars inside chosen clause meet floor: " & $inside
   editor.keyed("Escape", "Escape", false, false)
   await settled()
@@ -1140,24 +1651,32 @@ proc runSuite() {.async.} =
     expectThat labelAt(barInnermost(category, first)) == role, "role of bar is its role: " & role
   expectThat labelsShown().len == 0, "with role and no choice, bars show no name"
   editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
-  ended "Each sumti names its place and each other bar its role, and with Alt+M each bar its " &
-      "role, as Architect chose in #1186"
+  ended "Each sumti names its place and each other bar its text or role, and with Alt+M each " &
+      "bar its role, as Architect chose in #1186 and #1256"
 
-  # ro linji poi na sumti gi'e na tanru cu jarco le klesi be vo'a to `#1186` toi
-  #   .i pa sumti cu jarco le cmene be le stuzi be vo'a .a le klesi be vo'a
+  # pa sumti cu jarco le cmene be le stuzi be vo'a .a le klesi be vo'a to `#1186` toi
   #   .i pa tcita pe `FA` cu jarco le namcu be le stuzi
   #   .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
-  #   .i pa tanru po'o cu jarco lo selci'a be lo valsi
-  var (places_checked, tags_checked, tanru_checked) = (0, 0, 0)
+  #   .i pa tanru cu jarco lo selci'a be lo valsi
+  #   .i ro drata linji cu jarco le selci'a be le klesi be vo'a .a le klesi to `#1256` toi
+  var (places_checked, tags_checked, tanru_checked, glossed_checked, dotted, linked_checked) =
+      (0, 0, 0, 0, 0, 0)
+  var (placed_checked, lettered_checked) = (0, 0)
+  let paragraphs = paragraphsLong()
+  expectThat paragraphs.len == PARAGRAPHS_LONG.len,
+      "each long paragraph stands in corpus: " & $paragraphs.len
   for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_NUMBER, TEXT_BAI, TEXT_VOCATIVE, TEXT_TAG,
-      TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES, TEXT_TWO_PLACES_CONVERTED] & @TEXTS_HELD:
+      TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES, TEXT_TWO_PLACES_CONVERTED] & @TEXTS_HELD &
+      @TEXTS_LINKED & paragraphs:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
+    loadedAll()
     await settled()
     let model = current()
     for k, bar in model.bars:
       let
         category = Category(bar.category)
         role = $LESSON_KIND[category].lojban
+        context = (if text.len > 30: text[0..29] & "…" else: text) & " / " & model.textBar(k)
       if model.isSplit(k):
         let
           inner = toSeq(0..<model.bars.len).filterIt(model.bars[it].parent == k and
@@ -1173,28 +1692,100 @@ proc runSuite() {.async.} =
             names.allIt((let name = it; numbers.anyIt((it & " " & name).isPlace))) and
             numbers.allIt((let number = it; names.anyIt((number & " " & it).isPlace))))),
             "tag of FA names each different number once, each a place, and its sumti name of " &
-            "each place alone: " & text & ", " & labelAt(k) & ", " & labelAt(inner[0])
+            "each place alone: " & context & ", " & labelAt(k) & ", " & labelAt(inner[0])
         inc tags_checked
         inc places_checked
         continue
-      if category == Category.Tanru:
-        expectThat labelAt(k).len > 0 and labelAt(k) != role and not labelAt(k).isPlace,
-            "tanru names gloss of its parts: " & text & ", " & labelAt(k)
+      let
+        label = labelAt(k)
+        is_linked = toSeq(0..<model.bars.len).anyIt(model.bars[it].parent == k and
+            Category(model.bars[it].category) == Category.Linked)
+      case category
+      of Category.Tanru:
+        expectThat label.len > 0 and label != role and not label.isPlace and not label.isDotted,
+            "tanru names gloss of its parts: " & context & ", " & label
         inc tanru_checked
-        continue
-      if category != Category.Sumti or labelAt(k) == role:
-        expectThat labelAt(k) == role,
-            "bar names its role where it is no sumti, tag of place or tanru: " & text & ", " &
-            role & ", " & labelAt(k)
-        continue
-      if model.isSplit(bar.parent): continue
-      expectThat labelAt(k).isPlace,
-          "sumti names its place, or else its role: " & text & ", " & labelAt(k)
-      inc places_checked
+      of Category.Tail:
+        expectThat label == role, "bar of tail names its role: " & context & ", " & label
+      of Category.Unit:
+        let is_placed = is_linked and not model.isShownAbove(k)
+        expectThat (if is_placed: label.isDotted else: label == role),
+            "tanru unit names its gloss and dots where be joins it and no bridi shows its " &
+            "places, and else its role: " & context & ", " & label
+        if is_placed: inc placed_checked
+      of Category.Linked:
+        let
+          parent = labelAt(bar.parent)
+          head = model.headBefore(bar.parent, bar.first)
+          english = if head.isSome: englishAt(head.get) else: ""
+          is_role = parent == $LESSON_KIND[Category(model.bars[bar.parent].category)].lojban
+        if is_role and english.contains({'(', '['}): continue
+        let gloss = if is_role: glossFirst(english) else: parent.split(MARK_KIND)[0]
+        expectThat label == "of " & gloss and gloss.len > 0,
+            "be names of and gloss of word that it joins: " & context & ", " & label & ", " & parent
+        inc linked_checked
+      of Category.Bridi:
+        let
+          moods = [$Mood.Claim, $Mood.Question, $Mood.Command]
+          selbri = model.selbriFirst(k)
+        expectThat label == role or label.split(MARK_KIND)[0] in moods or label.isDotted or
+            (selbri.isSome and label == labelAt(selbri.get)),
+            "bridi names its kind or its dots, or gloss of its selbri where no place is known, " &
+            "and else its role: " & context & ", " & label
+        if label.isDotted: inc dotted
+      of Category.Selbri, Category.Tag, Category.Tagged, Category.Number:
+        let is_placed = is_linked and not model.isShownAbove(k)
+        expectThat label == role or (not label.isPlace and label.isDotted == is_placed),
+            "selbri, tag and number name their gloss with no dots, or their role, and selbri " &
+            "that be joins shows dots where no bridi shows its places: " & context & ", " & label
+        if is_placed: inc placed_checked
+        let english = englishAt(bar.first)
+        if category != Category.Selbri or bar.first != bar.last or english.len == 0 or
+            english.contains({'(', '['}): continue
+        expectThat label == glossFirst(english),
+            "selbri of one word names first gloss of its word: " & context & ", " & label & ", " &
+            english
+        inc glossed_checked
+      of Category.Abstraction:
+        expectThat some(label) == nounAbstraction($model.words[bar.first].spoken),
+            "abstraction names its kind: " & context & ", " & label
+      of Category.Clause:
+        expectThat label == role or (label.len > 0 and ' ' notin label),
+            "clause names first word of its gloss, or its role: " & context & ", " & label
+      of Category.Free:
+        expectThat label == role or $model.words[bar.first].gloss == "COI",
+            "free bar names gloss only after COI, and else its role: " & context & ", " & label
+      of Category.Sumti:
+        if label == role or model.isSplit(bar.parent): continue
+        let is_modal = bar.parent >= 0 and
+            Category(model.bars[bar.parent].category) == Category.Tagged and
+            toSeq(model.bars[bar.parent].first ..< bar.first).anyIt(
+              $model.words[it].gloss == "BAI")
+        let nameless = model.numbersNameless(k)
+        expectThat label.split(" · ").allIt(it.isPlace or it.number in nameless) or
+            (is_modal and not label.isDotted),
+            "sumti names its place, or its number where no name exists, place of its BAI, or " &
+            "else its role: " & context & ", " & label
+        if label.isPlace: inc places_checked
+        for token in label.split(" · ").mapIt(it.split(' ', 1)[0]):
+          if token.number.len == 0: continue
+          expectThat token.isLetteredFrom(model, k),
+              "number of place takes letters that start head word of its frame, as #1303 " &
+              "rules: " & context & ", " & label
+          inc lettered_checked
   expectThat places_checked >= PLACES_LEAST,
       "sumti that name their place meet floor: " & $places_checked
+  expectThat lettered_checked >= PLACES_LEAST,
+      "numbers of places that take letters of their frame meet floor: " & $lettered_checked
   expectThat tags_checked >= TAGS_LEAST, "tags of FA that name number meet floor: " & $tags_checked
   expectThat tanru_checked >= TANRU_LEAST, "tanru that name gloss meet floor: " & $tanru_checked
+  expectThat glossed_checked >= GLOSSED_LEAST,
+      "selbri of one word that name first gloss meet floor: " & $glossed_checked
+  expectThat dotted >= DOTTED_LEAST, "bridi that show dots meet floor: " & $dotted
+  expectThat linked_checked >= LINKED_LEAST, "bars of be that name gloss meet floor: " &
+      $linked_checked
+  expectThat placed_checked >= PLACED_LEAST,
+      "bars that be makes act as bridi meet floor: " & $placed_checked
   # pa tanru cu jarco le selci'a be ro pagbu be vo'a ta'i le porsi be le se ciska to `#1186` toi
   for (text, word, gloss) in TANRU_GLOSSES:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
@@ -1204,21 +1795,21 @@ proc runSuite() {.async.} =
         "tanru names gloss of each part in order of text: " & text & ", " & gloss & ", " &
         labelAt(tanru)
   # le namcu cu namcu le stuzi be le selbri poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
-  #   .i se ki'u bo zo fe cu jarco `x2` ne'i `TEXT_SE_TAG`
+  #   .i se ki'u bo zo fe cu jarco `k2` ne'i `TEXT_SE_TAG`
   #   .i le cmene cu cmene le stuzi be zo klama
   drawn(cstring(TEXT_SE_TAG).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x2" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "k2" and
       labelAt(barInnermost(Category.Sumti, wordAt("do"))) == "goer",
       "tag after se names place of converted selbri, and its sumti name of that place"
-  expectThat labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "x1 destination",
-      "sumti before se klama names x1 of converted selbri"
+  expectThat labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "k1 destination",
+      "sumti before se klama names k1 of converted selbri"
   # pa tcita cu jarco le namcu be le stuzi po'u le stuzi be le sumti poi ri lidne ke'a
   #   .i le tcita poi vasru ri cu go'i fi le sumti poi ke'a lidne ke'a po'o
   drawn(cstring(TEXT_NESTED).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x2" and
-      labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "x3" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "d2" and
+      labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "k3" and
       labelAt(barInnermost(Category.Sumti, wordAt("zarci"))) == "origin",
       "each tag names number of place of sumti that it heads, inside tag that holds it too"
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("klama") & "\"]")).click()
@@ -1228,18 +1819,157 @@ proc runSuite() {.async.} =
   await settled()
   # pa sumti poi zvati re stuzi cu jarco re cmene
   #   .i le tcita cu jarco ro namcu pa roi po'o to `D1 b` pe `#1186` toi
+  #   .i le lerfu cu fendi le namcu be re selbri to `#1303` toi
   drawn(cstring(TEXT_TWO_PLACES).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "x1" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "k1 · c1" and
       labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "goer · eater",
-      "tag of sumti in two places names its number once, and sumti each name in order"
+      "tag of sumti in two places names number of each frame, and sumti each name in order"
   drawn(cstring(TEXT_TWO_PLACES_CONVERTED).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x2" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "k2 · c2" and
       labelAt(barInnermost(Category.Sumti, wordAt("do"))) == "goer · food",
-      "tag before se names number of converted selbri once, and sumti each name in order"
+      "tag before se names number of converted selbri, and sumti each name in order"
   ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its " &
-      "parts, and each other bar its role"
+      "parts, and each other bar text of its kind or its role"
+
+  # ro linji cu jarco le selci'a poi le jatna cu cuxna ke'a to `#1256` toi
+  #   .i le se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi ta'i le sinxa .e le namcu .e
+  #       le cmene
+  #   .i ku'i pa stuzi poi ponse no cmene cu jarco le sinxa po'o to `#1256D6 a` toi
+  #   .i se ki'u bo ro stuzi cu ponse pa sinxa
+  #   .i no sinxa cu jorne le sinxa be pa stuzi poi ponse pa namcu
+  for (text, category, word, rest, chosen) in BAR_TEXTS:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    await settled()
+    await rowsStilled()
+    let bar = barInnermost(category, wordAt(word))
+    expectThat bar >= 0 and meaningAt(bar) == rest and
+        labelChosen(bar) == (if chosen.len > 0: chosen else: labelAt(bar)),
+        "bar takes text Architect chose, at rest and when chosen: " & text & ", " & word & ", " &
+        rest & ", " & chosen & (if bar >= 0: ", " & meaningAt(bar) & ", " & labelChosen(bar)
+          else: "")
+    if bar < 0: continue
+    let
+      forms = labelsFitted(bar)
+      label_chosen = labelChosen(bar)
+      dots = [DOT_FILLED, DOT_UNSAID]
+      count_chosen = dots.mapIt(label_chosen.count(it)).foldl(a + b)
+      count_rest = dots.mapIt(meaningAt(bar).count(it)).foldl(a + b)
+      is_glued = dots.anyIt((let before = it; dots.anyIt((before & it & " x") in label_chosen)))
+    expectThat not is_glued and count_rest in [0, count_chosen],
+        "chosen text spells each place once, and glues no dot to dot of numbered place: " &
+        label_chosen
+    expectThat toSeq(1..<forms.len).allIt(forms[it].len < forms[it - 1].len) and
+        forms.allIt(bar.isNamedWhereCut(it)) and (forms.len == 0 or bar.isCutNamed(forms[0])),
+        "forms of bar at rest drop words in turn, and first form names each filled place whose " &
+        "own sumti cuts its name, and no other: " & forms.join(" | ")
+    expectThat forms.len <= 2 and forms.allIt(it != labelAt(bar)) and
+        forms[min(1, forms.len)..^1].allIt((DOT_FILLED & " x") notin it and
+          (DOT_FILLED & " " & DOT_FILLED) notin it),
+        "shorter form at rest gives each filled place its dot alone, glued, and differs from " &
+        "compact dots: " & forms.join(" | ")
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt(word) & "\"]")).click()
+    await rowsStilled()
+    expectThat $labelShown("#editor", bar) == labelChosen(bar),
+        "with word chosen, bar that holds it shows its chosen text in full: " & text & ", " &
+        word & ", " & $labelShown("#editor", bar)
+    editor.keyed("Escape", "Escape", false, false)
+    await settled()
+  # pa bridi cu jarco ro stuzi ta'i le cmene va'o lo nu ri mapti le linji be vo'a po'o to `D2 b`
+  #     pe `#1256` toi
+  drawn(cstring(TEXT_ROOM).toModel(true), none((int, int, bool)))
+  await settled()
+  await rowsStilled()
+  let roomy = barInnermost(Category.Bridi, wordAt("klama"))
+  expectThat labelsFitted(roomy).len > 0 and
+      $labelShown("#editor", roomy) == labelsFitted(roomy)[0],
+      "with no choice, bridi with room on its bar spells its places in first form: " &
+      $labelShown("#editor", roomy)
+  drawn(cstring(TEXT_CRAMPED).toModel(true), none((int, int, bool)))
+  await settled()
+  await rowsStilled()
+  let cramped = barInnermost(Category.Bridi, wordAt("viska"))
+  expectThat labelsFitted(cramped).len > 0 and $labelShown("#editor", cramped) == labelAt(cramped),
+      "with no choice, bridi with no room on its bar shows kind and dots alone: " &
+      $labelShown("#editor", cramped)
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("viska") & "\"]")).click()
+  await rowsStilled()
+  expectThat $labelShown("#editor", cramped) == labelChosen(cramped),
+      "with word chosen, bridi with no room spells each place: " & $labelShown("#editor", cramped)
+  editor.keyed("Escape", "Escape", false, false)
+  await settled()
+  var (fitted, shortened) = (0, 0)
+  for width in ["", WIDTH_WRAPPED]:
+    text_column.style.maxWidth = cstring(width)
+    for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_ROOM, TEXT_MODAL, TEXT_BAI] & @TEXTS_HELD:
+      drawn(cstring(text).toModel(true), none((int, int, bool)))
+      await settled()
+      await rowsStilled()
+      let shown = ($labelsInBar("#editor")).split(", ").filterIt(it.len > 0)
+      expectThat shown.allIt(it.endsWith(" in")),
+          "with no choice, spelled places of bridi end before end of its bar: " & width & ", " &
+          text & ", " & shown.join(", ")
+      if width.len > 0: continue
+      fitted += shown.len
+      for entry in shown:
+        let label = $labelShown("#editor", entry.split(' ')[0].parseInt)
+        if DOT_FILLED in label and (DOT_FILLED & " x") notin label: shortened += 1
+  text_column.style.maxWidth = cstring("")
+  for k in 0..<3: await nextFrame()
+  expectThat fitted >= FITTED_LEAST, "bridi that spell places at rest meet floor: " & $fitted
+  expectThat shortened >= SHORTENED_LEAST,
+      "bridi that give filled places their dots alone at rest meet floor: " & $shortened
+  # pa culno stuzi cu ponse le cmene be vo'a ne'i le bridi va'o lo nu le sumti cu katna ri po'o
+  #     to `#1256` toi
+  #   .i se ki'u bo le pamoi cmene poi mapti cu se jarco
+  var named_cut, checked_cut = 0
+  for width in WIDTHS_CUT:
+    text_column.style.maxWidth = cstring(width)
+    for text in TEXTS_CUT:
+      drawn(cstring(text).toModel(true), none((int, int, bool)))
+      await settled()
+      await rowsStilled()
+      for k in 0..<current().bars.len:
+        let (shown, forms) = ($labelShown("#editor", k), labelsFitted(k))
+        if shown notin forms: continue
+        inc checked_cut
+        expectThat k.isNamedWhereCut(shown) and (shown != forms[0] or k.isCutNamed(shown)),
+            "bar at rest names each filled place whose own sumti cuts its name, and no other: " &
+            width & ", " & text & ", " & shown & " | " & k.cutsWithin.mapIt(labelAt(it)).join(", ")
+        if shown.placesNamedFilled.len > 0: inc named_cut
+  text_column.style.maxWidth = cstring("")
+  for k in 0..<3: await nextFrame()
+  expectThat named_cut >= NAMED_CUT_LEAST and checked_cut >= CHECKED_CUT_LEAST,
+      "bridi that name filled place whose sumti cuts its name, and bridi that show form at rest, " &
+      "meet floors: " & $named_cut & ", " & $checked_cut
+  # le papri cu ciska `data-x` va'o lo nu pa samtci cu jitro ri po'o to `VII.4` toi
+  #   .i ki'u bo no da pe le papri cu tcidu `data-x`
+  formsCleared("#editor [data-x]")
+  drivenMarked(false)
+  drawn(cstring(TEXTS_CUT[1]).toModel(true), none((int, int, bool)))
+  await settled()
+  let forms_undriven = queryAll("#editor [data-x]").len
+  drivenUnmarked()
+  drawn(cstring(TEXTS_CUT[0]).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat forms_undriven == 0 and queryAll("#editor [data-x]").len > 0,
+      "page writes forms at rest only while driver marks it: " & $forms_undriven
+  # le jbocme be lo stuzi cu se ciska ta'i la lojban.
+  #   .i le glico selci'a .e le klesi be le jufra cu glico
+  editor.keyed("KeyL", "", true, false)
+  drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
+  await settled()
+  let klama_cll = wordAt("klama")
+  expectThat labelChosen(barInnermost(Category.Selbri, klama_cll)) == CHOSEN_LOJBAN and
+      labelAt(barInnermost(Category.Bridi, klama_cll)) == "claim › come › ●●○○○",
+      "on Lojban page, chosen selbri names unsaid places in Lojban, and bridi keeps English " &
+      "kind and gloss: " & labelChosen(barInnermost(Category.Selbri, klama_cll)) & ", " &
+      labelAt(barInnermost(Category.Bridi, klama_cll))
+  discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
+  await settled()
+  ended "Each bar shows text Architect chose in #1256, and selbri or bridi spells each place " &
+      "once when chosen, or where it fits on its bar"
 
   # le liste be ro stuzi cu porsi ja'i le selbri poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
   #   .i le liste cu go'i ji'a va'o lo nu no sumti cu zvati pa stuzi be le brivla
@@ -1258,6 +1988,77 @@ proc runSuite() {.async.} =
       shown("#lesson tr[data-place=\"1\"] td.filler") == "mi",
       "card after xe lists five places of converted selbri, though brivla names two"
   ended "Card of brivla after SE lists places of converted selbri, also where no sumti fills them"
+
+  # ro stuzi be pa selbri cu ponse le lerfu be le valsi poi ralju ke'a to `#1303D5 a` toi
+  #   .i zo zvati .e zo zbasu cu ponse re lerfu ki'u lo nu frica to `#1303D6 a` toi
+  #   .i le linji .e le ctuca .e le tricu .e le liste be lo se zukte cu ponse le lerfu
+  drawn(cstring(TEXT_CLL_8_82).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat numbersDrawn() == @NUMBERS_CLL_8_82,
+      "each sumti names its place by letters of head word of its frame: " & $namesDrawn()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("zvati") & "\"]")).click()
+  expectThat shownAll("#lesson table.places th") == @["zv1", "zv2"],
+      "card numbers each place by letters of its frame: " & $shownAll("#lesson table.places th")
+  editor.keyed("Escape", "Escape", false, false)
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  let boxes_lettered = shownAll("#view-boxes .lab")
+  expectThat BOXES_CLL_8_82.allIt(it in boxes_lettered),
+      "box of each sumti names its place by letters of its frame: " & $boxes_lettered
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  expectThat pressed("#palette-open"), "button opens palette over text of CLL 8.82"
+  let search_lettered = DOCUMENT.getElementById("palette-input")
+  search_lettered.searched("kumfa")
+  expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(
+      "as zv2 of zvati" in it), "row of word in text names its place by letters of its frame"
+  search_lettered.keyed("Escape", "Escape", false, false)
+  # pa tcita pe `FA` cu ponse le lerfu be le selbri
+  drawn(cstring(TEXTS_HELD[0]).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "k2" and
+      labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "k1",
+      "tag names number of place by letters of its frame"
+  # le romoi selbri poi le valsi be ke'a cu ralju pa pu selbri cu ponse `MARK_REPEAT`
+  #     to `#1303D7 a` toi
+  drawn(cstring(TEXT_REPEAT).toModel(true), none((int, int, bool)))
+  await settled()
+  let
+    words_repeat = current().words
+    klamas = toSeq(0 ..< words_repeat.len).filterIt($words_repeat[it].text == "klama")
+  expectThat numbersDrawn() == @NUMBERS_REPEAT,
+      "later frame of same head word takes prime: " & $namesDrawn()
+  for (word, letters) in [(klamas[0], "k"), (klamas[1], "k′")]:
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).click()
+    let numbers = shownAll("#lesson table.places th")
+    expectThat numbers.len == 5 and toSeq(0 ..< 5).allIt(numbers[it] == letters & $(it + 1)),
+        "card of each frame of same head word takes its own letters: " & $numbers
+    editor.keyed("Escape", "Escape", false, false)
+  expectThat labelChosen(barInnermost(Category.Bridi, klamas[1])).contains("k′3 origin"),
+      "chosen bridi spells each place by letters of its frame: " &
+      labelChosen(barInnermost(Category.Bridi, klamas[1]))
+  # pa seltau cu ponse lo lerfu poi frica ro selbri gi'e na galfi ri to `#1303D8` toi
+  drawn(cstring(TEXT_SELTAU_LETTERS).toModel(true), none((int, int, bool)))
+  await settled()
+  for (word, letters) in [("barda", "ba"), ("bloti", "b")]:
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt(word) & "\"]")).click()
+    let numbers = shownAll("#lesson table.places th")
+    expectThat numbers.len > 0 and toSeq(0 ..< numbers.len).allIt(
+        numbers[it] == letters & $(it + 1)),
+        "card of seltau parts it from each frame, and frame keeps one letter: " & $numbers
+    editor.keyed("Escape", "Escape", false, false)
+  # zo du'u cu ponse lo lerfu poi frica ro selbri gi'e na galfi ri to `#1303D9` toi
+  drawn(cstring(TEXT_ABSTRACTION_LETTERS).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat numbersDrawn() == @NUMBERS_ABSTRACTION,
+      "abstraction is no frame, so frame of djuno keeps one letter: " & $numbersDrawn()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("du'u") & "\"]")).click()
+  let numbers_abstraction = shownAll("#lesson table.places th")
+  expectThat numbers_abstraction.len > 0 and numbers_abstraction.allIt(
+      it.startsWith("du") and it.number.len > 0),
+      "card of abstraction parts it from each frame: " & $numbers_abstraction
+  editor.keyed("Escape", "Escape", false, false)
+  ended "Places of each frame take letters of its head word on bars, tags, card, structure " &
+      "and palette, as Architect ruled in #1303"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
@@ -1504,7 +2305,7 @@ proc runSuite() {.async.} =
       "search for word gives its row first"
   expectThat cramped("#palette", "240px") == 0, "short palette scrolls, and no row shrinks"
   expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
-      "In this text: sentence 1, in fi lo zarci, as x3 of klama: the origin"),
+      "In this text: sentence 1, in fi lo zarci, as k3 of klama: the origin"),
       "row of word in text names sentence, phrase and place"
   let commands_after = shownAll("#palette-list [role=option] > span:first-child")
   expectThat shownAll("#palette-list .grp") == @[CAPTIONS[Caption.WordGroup][Language.English],
@@ -1586,6 +2387,335 @@ proc runSuite() {.async.} =
   expectThat $editor.innerHTML.to(cstring) != marked, "mouse over box marks its words"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Touch over word, row or box changes nothing, so tap acts, and mouse over each marks it"
+
+  # le klani be lo nu fukpi ca pa nu pixra cu zenba ta'i le ni clani be le selci'a
+  #   .i ro pagbu cu se pixra ki'u lo nu pa nu pixra cu pixra lo pagbu poi jibni le se viska po'o
+  discard DOCUMENT.querySelector("[data-reading=\"meaning\"]").click()
+  let
+    text_single = paragraphsLong()[0..1].join(" ")
+    model_single = cstring(text_single).toModel(true)
+    model_double = cstring(text_single & " " & text_single).toModel(true)
+  copiesWatched()
+  drawn(model_single, none((int, int, bool)))
+  loadedAll()
+  let copies_single = copiesCounted()
+  copiesWatched()
+  drawn(model_double, none((int, int, bool)))
+  loadedAll()
+  let copies_double = copiesCounted()
+  expectThat copies_single > 0, "counter sees copies of one draw: " & $copies_single
+  expectThat float(copies_double) <= COPIES_GROWTH_MOST * float(copies_single),
+      "draw of text twice as long copies at most " & $COPIES_GROWTH_MOST & " times as much: " &
+      $copies_single & " and " & $copies_double
+  await settled()
+  ended "Draw of text twice as long copies at most 2.5 times as much, so no draw grows as square"
+
+  # le klani be lo nu cipra pa stuna'u ca pa nu pixra cu zenba ta'i le ni clani be le selci'a
+  #   .i se ki'u bo no nu sisku pe le selci'a be lo linji cu tcidu ro linji ca ro linji
+  #   .i ro pagbu cu se pixra ki'u lo nu pa nu pixra cu pixra lo pagbu poi jibni le se viska po'o
+  let
+    text_half = paragraphsLong().join(" ")
+    model_half = cstring(text_half).toModel(true)
+    model_whole = cstring(text_half & " " & text_half).toModel(true)
+  indexesWatched()
+  drawn(model_half, none((int, int, bool)))
+  loadedAll()
+  let indexes_half = indexesCounted()
+  indexesWatched()
+  drawn(model_whole, none((int, int, bool)))
+  loadedAll()
+  let indexes_whole = indexesCounted()
+  expectThat indexes_half > 0, "counter sees index checks of one draw: " & $indexes_half
+  expectThat float(indexes_whole) <= INDEXES_GROWTH_MOST * float(indexes_half),
+      "draw of text twice as long checks at most " & $INDEXES_GROWTH_MOST &
+      " times as many indexes: " & $indexes_half & " and " & $indexes_whole
+  await settled()
+  ended "Draw of twice the text checks at most 2.5 times the indexes, so no label scan is square"
+
+  # no fancu cu fukpi le se tcidu pe pa pixra gi'a punji pa fukpi be ri pa fancu
+  #   .i ji'a no fancu cu fukpi le se tcidu poi denpa lo nu se pixra
+  #   .i se ki'u bo pa karda .a pa pagbu .a le tricu cu pilno lo ni barda be vo'a po'o
+  expectThat script.copiesAll > 0, "script holds copies: " & $script.copiesAll
+  expectThat script.copiesOfModel == 0,
+      "no routine copies whole model out of view, out of global option or into closure: " &
+      $script.copiesOfModel
+  ended "No routine copies whole model out of view, out of global option or into closure, " &
+      "so hover costs its own card"
+
+  # no fancu cu fukpi ro valsi pe `CURRENT` to `#1304` toi
+  #   .i no fancu cu fukpi le liste pe `Lookups`
+  #   .i se ki'u bo pa nu sisku cu pilno lo ni barda be le se sisku po'o
+  expectThat script.copiesOfWords == 0 and script.copiesOfLookups == 0,
+      "no loop copies each word of current text, and no routine copies index of lookups: " &
+      $script.copiesOfWords & ", " & $script.copiesOfLookups
+  ended "No loop copies each word of current text, and palette copies no index of lookups, " &
+      "as #1304 asks"
+
+  # le pixra cu ciska le selci'a be ro tricu pe ro pagbu poi jibni le se viska po'o
+  #   .i pa pagbu cu ciska le selci'a be ro tricu pe vo'a ca lo nu ri se pixra
+  drawn(model_whole, none((int, int, bool)))
+  await settled()
+  let (rooted, roots) = rootsLabeled()
+  expectThat rooted > 0 and rooted < roots,
+      "draw of long text labels sentences near view alone: " & $rooted & " of " & $roots
+  loadedAll()
+  expectThat rootsLabeled() == (roots, roots),
+      "load of every unit labels every sentence: " & $rootsLabeled()
+  await settled()
+  ended "Draw labels sentences near view alone, and each unit labels its own as it loads"
+
+  # le pagbu poi darno le se viska cu vasru le selci'a po'o gi'e se pixra ca lo nu ri jibni
+  let text_long = (paragraphsLong() & paragraphsLong()).join(" ")
+  drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+  await settled()
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let (units_all, units_off) = (queryAll("#editor .unit").len, queryAll("#editor .unit.off").len)
+  expectThat units_off > 0 and units_off < units_all,
+      "long text draws units near view only: " & $units_off & " of " & $units_all & " off"
+  let
+    units_amiss = $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT)
+    units_lost = $placeheldAmiss("#editor .unit.off [data-s]", cstring(text_long))
+  expectThat units_amiss == "", "each unit near view is drawn, and each far one is not: " &
+      units_amiss
+  expectThat units_lost == "", "each unit far from view keeps its text: " & units_lost
+  expectThat queryAll("#editor .unit.off [data-b]").len == 0, "no unit far from view holds bars"
+  scrolledTo(heightPage())
+  for k in 0..<WAIT_MOST:
+    if isUnitDrawn("#editor .unit:last-child") and not isUnitDrawn("#editor .unit"): break
+    await nextFrame()
+  expectThat isUnitDrawn("#editor .unit:last-child") and not isUnitDrawn("#editor .unit"),
+      "scroll to end draws last unit and lets first one go"
+  let units_amiss_end = $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT)
+  expectThat units_amiss_end == "", "after scroll, each unit near view is drawn: " & units_amiss_end
+  scrolledTo(0)
+  ended "Text far from view keeps its words but no bars, and its bars come as view nears it"
+
+  # pa nu denpa ba lo nu ciska cu pixra ro pagbu poi cenba po'o
+  #   .i ro drata pagbu cu stali le dacti be vo'a
+  #   .i ro pagbu poi se pixra cu mintu le pixra be le mintu se tcidu ta'i pa nu pixra ro da
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  editor.focused
+  let
+    word_typed = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+    at_typed = parseInt($word_typed.getAttribute("data-s").to(cstring)) +
+        ($word_typed.textContent.to(cstring)).len
+    (unit_typed, unit_kept) = (unitElement(0), unitElement(1))
+  expectThat not unit_kept.classList.contains(cstring("off")).to(bool), "unit after key is drawn"
+  selected(at_typed, at_typed)
+  editor.inputted("insertText", "y")
+  drawnPending()
+  expectThat unitElement(1) == unit_kept, "pause keeps element of unit whose text stays"
+  expectThat unitElement(0) != unit_typed, "pause draws again unit of key"
+  let caret_typed = selectionOffsets()
+  expectThat caret_typed.isSome and caret_typed.get[0] == at_typed + 1,
+      "pause keeps caret after letter: " & $caret_typed
+  let drawn_partly = unitsDrawn()
+  drawn(current(), none((int, int, bool)))
+  let drawn_whole = unitsDrawn()
+  expectThat unitsShared(drawn_partly, drawn_whole) > 1, "both draws draw units near view"
+  expectThat $unitsDiffering(drawn_partly, drawn_whole) == "",
+      "each unit reads as a whole draw of same text: " & $unitsDiffering(drawn_partly, drawn_whole)
+  await settled()
+  ended "Pause draws again units whose text changed alone, and each unit reads as whole draw"
+
+  # pa batke na pixra lo linji
+  #   .i le linji cu se pixra ba lo nu le prenu cu sisti ze'a `PAUSE_DRAW`
+  #   .i pa batke poi lidne cu basti le nu denpa
+  faked(PAUSE_DRAW)
+  drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+  await settled()
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  editor.focused
+  let
+    word_paused = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+    at_paused = parseInt($word_paused.getAttribute("data-s").to(cstring)) +
+        ($word_paused.textContent.to(cstring)).len
+    unit_paused = unitElement(0)
+  selected(at_paused, at_paused)
+  editor.inputted("insertText", "y")
+  editor.inputted("insertText", "y")
+  expectThat unitElement(0) == unit_paused and pausesHeld(PAUSE_DRAW) == 1,
+      "two keys draw no bars and wait for one pause: " & $pausesHeld(PAUSE_DRAW) & " held"
+  expectThat fired(PAUSE_DRAW) == 1 and unitElement(0) != unit_paused,
+      "end of pause draws unit of keys"
+  unfaked()
+  await settled()
+  ended "Keys draw no bars, and bars draw once after pause that last key starts"
+
+  # pa nu muvdu le papri ca lo nu pa nu pixra cu denpa cu na rinka lo nu pa pagbu poi jibni le se
+  #     viska cu na se pixra
+  #   .i ba lo nu pixra le papri cu rapli lo nu catlu ro pagbu
+  faked(PAUSE_DRAW)
+  drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+  await settled()
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  editor.focused
+  let
+    word_waited = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+    at_waited = parseInt($word_waited.getAttribute("data-s").to(cstring)) +
+        ($word_waited.textContent.to(cstring)).len
+  selected(at_waited, at_waited)
+  editor.inputted("insertText", "y")
+  scrolledTo(heightShown() * SCREENS_WAITED)
+  for k in 0..<FRAMES_WATCHED: await nextFrame()
+  expectThat fired(PAUSE_DRAW) == 1, "scroll comes while draw waits"
+  scrolledTo(heightShown() * SCREENS_AFTER)
+  var (units_waited, frames_waited) = ("", 0)
+  for k in 0..<WAIT_MOST:
+    units_waited = $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT)
+    if units_waited == "" and unitsOffShown() == 0: break
+    await nextFrame()
+    inc frames_waited
+  expectThat frames_waited <= FRAMES_WATCHED,
+      "scroll while draw waits draws each unit near view within " & $FRAMES_WATCHED &
+      " frames: " & $frames_waited & " frames, " & units_waited
+  scrolledTo(0)
+  unfaked()
+  await settled()
+  ended "Scroll while draw waits draws each unit near view within ten frames once draw runs"
+
+  # pa nu muvdu fi le cnita ba pa nu pixra ro da cu cenba le ni clani be no pagbu poi stali lo nu
+  #     se pixra
+  #   .i se ki'u bo pa nu pixra pa pagbu poi zvati lo cnita cu muvdu no valsi poi se viska
+  drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+  await settled()
+  scrolledTo(0)
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let height_view = heightShown()
+  var units_resized = ""
+  for k in 0..<WAIT_MOST:
+    if units_resized.len > 0 or scrolledAt() >= height_view * (float(SCREENS_KEPT) - 0.5): break
+    let before = unitHeights()
+    scrolledDown(height_view / 4)
+    await nextFrame()
+    units_resized = $unitsResized(before, unitHeights())
+  expectThat units_resized.len > 0 or scrolledAt() >= height_view * (float(SCREENS_KEPT) - 0.5),
+      "scroll reaches edge of kept text: " & $scrolledAt()
+  expectThat units_resized == "", "load of far unit keeps height of each unit drawn: " &
+      units_resized
+  scrolledTo(0)
+  ended "Load of far unit keeps height of each unit drawn before it"
+
+  # ca lo nu no da muvdu kei ro pagbu cu kalri pa pagbu be lo ni gapru va'o lo nu pa cmene pe vo'a
+  #     cu zvati ke'a
+  await rowsStilled()
+  var rows_amiss = ""
+  for unit in queryAll("#editor .unit:not(.off)"):
+    let
+      u = $unit.getAttribute("data-u").to(cstring)
+      rows = $rowsAmiss(cstring("#editor .unit[data-u=\"" & u & "\"]"))
+    if rows.len > 0: rows_amiss.add " unit " & u & ": " & rows & ";"
+  expectThat rows_amiss == "", "each unit opens row only where label of its own stands:" &
+      rows_amiss
+  ended "At rest, each unit opens row only where one of its own labels stands"
+
+  # pa pagbu poi pu se pixra cu stali lo nu se pixra ca lo nu le se viska cu muvdu fi le gapru
+  #   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu rinka pa nu pixra po'o
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let
+    height_shown = heightShown()
+    edge_loaded = height_shown * float(1 + SCREENS_LOADED)
+    unit_near = unitBelow(edge_loaded)
+  expectThat unit_near >= 0, "long text holds unit beyond loaded text"
+  if unit_near >= 0:
+    scrolledDown(unitElement(unit_near).getBoundingClientRect().top.to(float) - edge_loaded +
+        height_shown / 10)
+    for k in 0..<FRAMES_STILL: await nextFrame()
+    let element = unitElement(unit_near)
+    expectThat not element.classList.contains(cstring("off")).to(bool),
+        "unit that nears view is drawn: " & $unit_near
+    for k in 0..<5:
+      scrolledDown(-height_shown / 5)
+      for k in 0..<FRAMES_STILL: await nextFrame()
+      scrolledDown(height_shown / 5)
+      for k in 0..<FRAMES_STILL: await nextFrame()
+    expectThat unitElement(unit_near) == element and
+        not element.classList.contains(cstring("off")).to(bool),
+        "scroll back and forth across edge of loaded text draws unit once: " & $unit_near
+  scrolledTo(0)
+  ended "Scroll back and forth across edge of loaded text draws its unit once, and keeps it"
+
+  # pa nu muvdu le papri cu jarco ro linji pe ro pagbu poi se viska ca ro pixra
+  #   .i ji'a pa valsi poi se viska cu muvdu fi le se viska lo ni du le nu muvdu le papri po'o
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  var (frames_off, drift_most, frames, frames_anchored) = (0, 0.0, 0, 0)
+  for direction in [1.0, -1.0]:
+    for k in 0..<WAIT_MOST:
+      let at = scrolledAt()
+      if (direction > 0 and at >= heightPage() - height_shown - 1) or (direction < 0 and at <= 0):
+        break
+      let
+        anchor = wordShownNear(height_shown / 3)
+        top = if anchor.isNull: 0.0 else: anchor.getBoundingClientRect().top.to(float)
+      scrolledDown(direction * height_shown / 4)
+      let moved = scrolledAt() - at
+      await nextFrame()
+      inc frames
+      if unitsOffShown() > 0: inc frames_off
+      if not anchor.isNull and anchor.isConnected.to(bool):
+        inc frames_anchored
+        drift_most = max(drift_most, abs(anchor.getBoundingClientRect().top.to(float) -
+            (top - moved)))
+  expectThat frames > 0 and frames_off == 0,
+      "each frame of scroll draws each unit in view: " & $frames_off & " of " & $frames & " not"
+  expectThat float(frames_anchored) >= FRAMES_ANCHORED_LEAST * float(frames),
+      "scroll finds word in view at most frames: " & $frames_anchored & " of " & $frames
+  expectThat drift_most <= DRIFT_MOST,
+      "word in view moves by scroll alone: " & $drift_most & " px apart"
+  ended "Scroll by quarter of view a frame draws each unit in view, and moves words by scroll alone"
+
+  # pa nu muvdu le papri cu vimcu le se cuxna pe le pevycpu
+  #   .i pa valsi poi muvdu fi le pevycpu poi stali cu cenba no da
+  #   .i ku'i pa nu muvdu le pevycpu cu cuxna le valsi
+  scrolledTo(0)
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let
+    word_hovered = wordShownNear(height_shown / 4)
+    word_under = if word_hovered.isNull: word_hovered
+      else: wordShownNear(word_hovered.getBoundingClientRect().bottom.to(float) + 1)
+  expectThat not word_hovered.isNull and not word_under.isNull and word_hovered != word_under,
+      "view shows two words to point at"
+  if not word_hovered.isNull and not word_under.isNull and word_hovered != word_under:
+    word_hovered.hovered
+    let key_hovered = chosenKey()
+    expectThat key_hovered == "w" & $word_hovered.getAttribute("data-w").to(cstring),
+        "mouse over word shows its card: " & key_hovered
+    let
+      r = word_hovered.getBoundingClientRect()
+      (x, y) = (r.left.to(float) + r.width.to(float) / 2, r.top.to(float) + r.height.to(float) / 2)
+    scrolledDown(height_shown / 6)
+    for k in 0..<FRAMES_STILL: await nextFrame()
+    expectThat chosenKey() == "", "scroll under still pointer lets hovered word go: " & chosenKey()
+    word_under.crossedStill(x, y)
+    expectThat chosenKey() == "", "word that scroll brings under still pointer shows no card: " &
+        chosenKey()
+    word_under.hovered
+    expectThat chosenKey() == "w" & $word_under.getAttribute("data-w").to(cstring),
+        "move of pointer over word shows its card: " & chosenKey()
+    pointerLeft(DOCUMENT.querySelector("#editor .flow"))
+  scrolledTo(0)
+  ended "Scroll under still pointer shows no card, and move of pointer over word shows its card"
+
+  # le cuxna cu stali le stuzi be vo'a ca lo nu le pagbu pe vo'a cu se vimcu gi'e se pixra
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  selected(3, 3)
+  scrolledTo(heightPage())
+  for k in 0..<WAIT_MOST:
+    if not isUnitDrawn("#editor .unit"): break
+    await nextFrame()
+  let (caret_far, unit_first_far) = (selectionOffsets(), isUnitDrawn("#editor .unit"))
+  expectThat not unit_first_far, "unit that holds caret goes as view leaves it"
+  expectThat caret_far.isSome and caret_far.get[0] == 3 and caret_far.get[1] == 3,
+      "caret keeps its place in text far from view: " & $caret_far
+  scrolledTo(0)
+  for k in 0..<WAIT_MOST:
+    if isUnitDrawn("#editor .unit"): break
+    await nextFrame()
+  let caret_near = selectionOffsets()
+  expectThat caret_near.isSome and caret_near.get[0] == 3 and caret_near.get[1] == 3,
+      "caret keeps its place as its unit is drawn again: " & $caret_near
+  unselected()
+  ended "Caret keeps its place in text as its unit goes far from view and comes back"
 
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
   let frame = DOCUMENT.createElement("iframe")

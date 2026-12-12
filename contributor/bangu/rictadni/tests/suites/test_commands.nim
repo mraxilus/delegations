@@ -22,17 +22,18 @@ import ../../src/rictadni/[commands, english, index, search, tags]
 
 
 const  #  Fix seed, sample counts, floors and fixtures of laws of verbs.
-  SEED = 1997  ## Seed of every random draw, year of CLL first edition.
-  SAMPLES = 800  ## Random argument lists, and random queries, each law is checked over.
-  FLOOR_TAGGING = 160  ## Fewest argument lists done tagging; 215 of `SAMPLES` read at `SEED`.
-  VERBS = ["tag", "untag", "find", "show", "read", "frob", "TAG"]  ## Verbs random lists draw.
-  VERBS_TAGGING = ["tag", "untag"]  ## Verbs that change index, drawn half time.
-  NAMES = ["cats", "notes", "photo", "missing"]  ## Names random lists draw.
-  NAMES_REFUSED = ["a\tb", ""]  ## Names usage refuses, drawn one time in eight.
+  SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
+  SAMPLES = 800  ## Count random argument lists, and random queries, each law is checked over.
+  FLOOR_TAGGING = 160
+    ## Bound from below argument lists done tagging; 215 of `SAMPLES` read at `SEED`.
+  VERBS = ["tag", "untag", "find", "show", "read", "frob", "TAG"]  ## Hold verbs random lists draw.
+  VERBS_TAGGING = ["tag", "untag"]  ## Hold verbs that change index, drawn half time.
+  NAMES = ["cats", "notes", "photo", "missing"]  ## Hold names random lists draw.
+  NAMES_REFUSED = ["a\tb", ""]  ## Hold names usage refuses, drawn one time in eight.
   WORDS = ["datni", "vreji", "datnyvei", "datnyvreji", "mlatu"]
-    ## Words random lists draw: tags, two spellings of one tag among them.
+    ## Hold words random lists draw: tags, two spellings of one tag among them.
   WORDS_REFUSED = ["bi", "qqqqq", "file", "qwzx"]
-    ## Words reader refuses as tag, drawn one time in eight; English and unknown among them.
+    ## Hold words reader refuses as tag, drawn one time in eight; English and unknown among them.
   REFUSED = [
     (RefusalTag.Empty, " "),
     (RefusalTag.Letter, "qqqqq"),
@@ -43,14 +44,14 @@ const  #  Fix seed, sample counts, floors and fixtures of laws of verbs.
     (RefusalTag.Hyphen, "zaizbasu"),
     (RefusalTag.Shape, "xyz"),
   ]
-    ## Word reader refuses for each reason.
-  TERMS = @WORDS & @WORDS_REFUSED & @["pixra", "gerku"]  ## Terms random queries draw.
+    ## Hold word reader refuses for each reason.
+  TERMS = @WORDS & @WORDS_REFUSED & @["pixra", "gerku"]  ## Hold terms random queries draw.
   TAGS_ALICE = [
     "cukta", "nixli", "ractu", "kevna", "mlatu", "cisma", "nobli", "traji", "turni", "karda",
     "tcati", "fenki", "mapku", "junla", "senva", "lisri", "verba", "xanri", "cizra", "smacu",
     "pinxe", "citka", "banro", "pixra", "glico",
   ]
-    ## Tags `tagger tag` gave Alice's Adventures in Wonderland in worked example of #779.
+    ## Hold tags `tagger tag` gave Alice's Adventures in Wonderland in worked example of #779.
 
 
 func toIndex(rows: openArray[(string, seq[string])]): Index =

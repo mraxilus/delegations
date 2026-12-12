@@ -1,11 +1,14 @@
 ## Hold every import of crier to standard library or module inside `src/`.
-##   Import leaving `src/` reaches sibling project, which install of package lacks; import of
-##   package needs requirement and lock, and `crier.nimble` requires compiler alone. So renderer
-##   never reaches knoller, which imports it.
+##   Import leaving `src/` reaches sibling project, which install of package lacks.
+##   Import of package needs requirement and lock, and `crier.nimble` requires compiler alone.
+##   So renderer never reaches knoller, which imports it.
 ##   Copy of `curator/knoller/tests/suites/test_imports.nim`; fix to one is finished only when
 ##     other is checked (Article II.9).
-##   Cost: statement is read by line, not by token: import opening line at column zero, after
-##     `when …:` there, or two spaces deep in block of such `when`, outside triple-quoted string.
+##   Cost: statement is read by line, not by token.
+##     Import is read outside triple-quoted string, where it opens line:
+##       At column zero.
+##       After `when …:` at column zero.
+##       Two spaces deep in block of such `when`.
 ##     Import inside routine is unread.
 
 {.experimental: "strictFuncs".}

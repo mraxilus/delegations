@@ -41,18 +41,18 @@
 type  #  Define one entry of each word list, and how lujvo list writes its tanru.
   EntryGismuEnglish* = object
     ## Define English of one line of gismu list: gismu, or cmavo carrying rafsi.
-    word* {.requiresInit.}: string  ## Word itself; five letters for gismu, fewer for cmavo.
-    keyword* {.requiresInit.}: string  ## English gloss keyword.
-    hint*: string  ## Second English hint word, often empty.
-    definition* {.requiresInit.}: string  ## Place structure in English, i.e. `x1 is ... x2`.
+    word* {.requiresInit.}: string  ## Hold word itself; five letters for gismu, fewer for cmavo.
+    keyword* {.requiresInit.}: string  ## Hold English gloss keyword.
+    hint*: string  ## Hold second English hint word, often empty.
+    definition* {.requiresInit.}: string  ## Hold place structure in English, i.e. `x1 is ... x2`.
 
   Notation* {.pure.} = enum  ## Define how lujvo list writes tanru of one line.
-    Lojban  ## `word:part+part:gloss`, parts gismu or cmavo.
-    English  ## `word#keyword+keyword:gloss`, parts English keywords of gismu, or phrases.
+    Lojban  ## Mark `word:part+part:gloss`, parts gismu or cmavo.
+    English  ## Mark `word#keyword+keyword:gloss`, parts English keywords of gismu, or phrases.
 
   EntryLujvo* = object  ## Define one well-formed line of lujvo list.
-    word* {.requiresInit.}: string  ## Lujvo as list spells it.
-    notation* {.requiresInit.}: Notation  ## Language parts are written in.
+    word* {.requiresInit.}: string  ## Hold lujvo as list spells it.
+    notation* {.requiresInit.}: Notation  ## Hold language parts are written in.
     parts* {.requiresInit.}: seq[string]
-      ## Parts of tanru lujvo stands for, as list writes them, in order.
-    gloss* {.requiresInit.}: string  ## English gloss.
+      ## Hold parts of tanru lujvo stands for, as list writes them, in order.
+    gloss* {.requiresInit.}: string  ## Hold English gloss.
