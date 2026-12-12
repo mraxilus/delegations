@@ -176,12 +176,11 @@ source takes the check of knoller whole, which reads its comments as the fixer o
 comments of every other kind go to that same check, so each kind reports in the same words and cites
 VI.5. The rule, its data and its fixer are in the record of knoller, under Articles.
 
-**In Nim, the check also reads the verb and summary of each doc, and each claim and sentence.**
-Rules `doc verb` and `doc summary` of knoller hold the doc (VI.1). `comment form` holds the capital,
-period and backticks of a claim (VI.10), and `sentence width` holds the width of a sentence (VI.2).
-The last three skip fenced lines, as `koch fix` does, and run in the static pass before step 4 of
-#443 (`D1 a` there). The outline of a doc (VI.2) waits with that step. A project that keeps its own
-prose takes backticks alone. Where fix cannot read a fence, the check reports the fence instead.
+**In Nim, the check also reads each doc, claim and sentence.** Rules `doc verb` and `doc summary`
+hold the doc (VI.1), `comment form` the claim (VI.10), and `sentence width` the sentence (VI.2). The
+last three skip fenced lines, as `koch fix` does, and run in the static pass before step 4 of #443.
+The outline of a doc (VI.2) waits for that step. A project of its own prose takes backticks alone.
+Where fix cannot read a fence, the check reports the fence instead.
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
   in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule. A
@@ -4883,11 +4882,11 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 Warm means that koch and the test binaries were already compiled.
 
-**The static pass costs about 45 s, and rules `comment-form` and `doc-summary` add about 12 s.**
-Warm `nim r koch check-files` took 44.4 s and 45.8 s at `5e7f20684`, on `main`. It took 53.7 s and
-61.5 s at `78f64f91a`, which reads both rules (`## Prose`). The runs alternated on 2026-12-06, from
-separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container, timed with
-`date +%s.%N`. A second pair on that day gave 42.7 s and 44.9 s, against 55.1 s and 57.5 s.
+**The static pass costs about 70 s, and rule `sentence width` adds about 6 s of it.** Warm `nim r
+koch check-files` took 69.4 s and 66.6 s at `f49058faf` of `main`. It took 73.9 s and 74.2 s at
+`77d1bca07`, which reads the rule (`## Prose`). The runs alternated on 2026-12-12, from separate
+worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
+Rules `comment-form` and `doc-summary` added about 12 s at `78f64f91a`, in two pairs of 2026-12-06.
 
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
