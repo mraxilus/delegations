@@ -1,13 +1,13 @@
 ## Describe two bodies standing somewhere and facing some way, and where their
 ##   shoulders are.
 ##
-##   Body is rig's stack of cylinders on vertical axis, so all it has of
+##   Body is rig's stack of cylinders on vertical axis.  So all it has of
 ##     its own is plan position and facing.  Facing accumulates: two
-##     whole turns are not no turns to anyone counting them, and couple's
+##     whole turns are not no turns to anyone counting them.  Couple's
 ##     twist is read off difference.
-##   Simulation has its own `Arm` and `Body` on purpose: ontology next door
-##     has enums near these in meaning and this directory shares nothing with
-##     it, so that what simulation says is evidence rather than echo.
+##   Simulation has its own `Arm` and `Body` on purpose.  Ontology next door
+##     has enums near these in meaning, and this directory shares nothing with
+##     it.  Thus what simulation says is evidence rather than echo.
 
 {.experimental: "strictFuncs".}
 
@@ -90,8 +90,8 @@ func turned*(stances: array[Body, Stance], who: Body, turns: Turns): array[Body,
   result[who].facing = result[who].facing + toRadians(turns)
 
 func quartersTo*(stances: array[Body, Stance], who: Body): Option[int] =
-  ## Tell where this body sees other, in whole quarter turns clockwise from its own
-  ##   front: nought ahead, one at its right, two behind, three at its left.
+  ## Tell where this body sees other, in whole quarter turns clockwise from its own front.
+  ##   Nought is ahead, one at its right, two behind, three at its left.
   ##   Clockwise, so turning on spot to right steps through them in order.
   ##   None between quarters: body there sees other at no one side.
   let

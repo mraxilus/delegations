@@ -1,50 +1,50 @@
 ## List every measurement simulation is built from, each with where it came from.
 ##
-##   Rig is tape's numbers: rounds of torso, neck and head,
-##     lengths of arm's three links, and how far each joint will go before
+##   Rig is tape's numbers: rounds of torso, neck and head, and
+##     lengths of arm's three links.  It is also how far each joint will go before
 ##     it hurts.  Radii and reaches are derived from them, never entered.
-##   Figures are mixed-sex midpoints of ANSUR II (2012) medians, with
-##     NASA-STD-3000 and AAOS tables for joints.  Male / female:
+##   Figures are mixed-sex midpoints of ANSUR II (2012) medians.  Joints take
+##     NASA-STD-3000 and AAOS tables.  Male / female:
 ##       chest round 1.00 / 0.92 and waist 0.94 / 0.86, so one-cylinder
-##         torso takes 0.95;  neck round 0.39 / 0.34 -> 0.37;  head 0.57 / 0.55
-##         -> 0.56;  stature 1.76 / 1.62 -> crown at 1.69;  acromion height
-##         1.44 / 1.33 -> shoulders at 1.40;  biacromial breadth 0.40 / 0.36
-##         with joint's centre two centimetres or so inside bone
-##         -> shoulders 0.18 out from axis;  acromion to radiale 0.34 /
-##         0.31 less that offset -> upper arm of 0.31;  radiale to stylion
-##         0.27 / 0.24 -> forearm of 0.25;  grip's centre about 0.08 past wrist
-##         crease;  hand length 0.193 / 0.180 -> hand of 0.19;  palm length 0.116 /
-##         0.108 -> 0.11;  hand breadth 0.088 / 0.078 -> 0.083;  hand round 0.212 /
-##         0.187 -> 0.20;  forearm round 0.27 -> limb radius 0.045.
+##         torso takes 0.95.  Neck round 0.39 / 0.34 -> 0.37.  Head 0.57 / 0.55
+##         -> 0.56.  Stature 1.76 / 1.62 -> crown at 1.69.  Acromion height
+##         1.44 / 1.33 -> shoulders at 1.40.  Joint's centre lies two centimetres
+##         or so inside bone.  So biacromial breadth 0.40 / 0.36 -> shoulders 0.18
+##         out from axis.  Acromion to radiale 0.34 / 0.31 less that offset -> upper
+##         arm of 0.31.  Radiale to stylion 0.27 / 0.24 -> forearm of 0.25.  Grip's
+##         centre about 0.08 past wrist crease.  Hand length 0.193 / 0.180 -> hand of
+##         0.19.  Palm length 0.116 / 0.108 -> 0.11.  Hand breadth 0.088 / 0.078 ->
+##         0.083.  Hand round 0.212 / 0.187 -> 0.20.  Forearm round 0.27 -> limb
+##         radius 0.045.
 ##       Relaxed hand: middle finger at rest with arm hanging, 32, 27 and 10 degrees at
-##         its three joints (Lee and Jung 2010, forty adults), curled further so hanging
-##         hand shortens to 0.77 of straight, as measured (Garrett 1971) -> fingertip 0.15
-##         from wrist crease, about 30 degrees toward palm.  Derived: no study measures
-##         that distance.
+##         its three joints.  Lee and Jung 2010 measured these on forty adults.  Rig curls
+##         it further, so hanging hand shortens to 0.77 of straight, as measured (Garrett
+##         1971).  So fingertip sits 0.15 from wrist crease, about 30 degrees toward palm.
+##         Derived: no study measures that distance.
 ##       Shoulder extension 50-60 degrees and horizontal abduction 40-45 are
-##         held to 45 behind frontal plane; adduction across body to 130
-##         past sagittal plane, cap that never binds, since trunk stops arm
-##         first (`ACROSS_UPPER`); humeral rotation 90 in and 105 out, with
-##         ease of 25 at either end, so that rotation costs nothing to 65 in
-##         and 80 out (AAOS: 70 and 90) and is refused past 90 and 105 (AMA
-##         Guides: 90 in; Boone and Azen 1979: 104 out) -- tables disagree by
-##         about ease's width, and ease is where they disagree;
-##         elbow flexion 140-150 held to 140; wrist flexion 75 and extension
-##         70 taken as one 60 degree cone, since forearm's own rotation
-##         can turn plane it bends in.
+##         held to 45 behind frontal plane.  Adduction across body to 130
+##         past sagittal plane.  That cap never binds, since trunk stops arm
+##         first (`ACROSS_UPPER`).  Humeral rotation 90 in and 105 out, with
+##         ease of 25 at either end.  So rotation costs nothing to 65 in
+##         and 80 out (AAOS: 70 and 90).  It is refused past 90 and 105 (AMA
+##         Guides: 90 in; Boone and Azen 1979: 104 out).  Tables disagree by
+##         about ease's width, and ease is where they disagree.  Elbow flexion
+##         140-150 held to 140.  Wrist flexion 75 and extension 70 taken as one
+##         60 degree cone.  Cone serves, since forearm's own rotation can turn
+##         plane it bends in.
 ##       Upper arm's direction is held to shoulder's edge as well, which two studies
-##         measured (`shoulder`): extension and adduction above stand beside it, and
+##         measured (`shoulder`).  Extension and adduction above stand beside it, and
 ##         whichever binds first holds.  Edge has no ease; these ranges keep theirs.
 ##   Ranges are what dancer will do without pain, not what joint can
-##     be forced to.  Past range is refused, and joint is named;
-##     last stretch before it is reported as strain, so pose near its edge
+##     be forced to.  Past range is refused, and joint is named.
+##     Last stretch before it is reported as strain, so pose near its edge
 ##     is seen coming.
-##   Torso's section is ellipse of tape's round: chest and waist
-##     are about three quarters as deep as they are broad (ANSUR chest depth
-##     0.25 to breadth 0.31, waist 0.22 to 0.30), and round section of
+##   Torso's section is ellipse of tape's round.  Chest and waist
+##     are about three quarters as deep as they are broad.  ANSUR gives chest depth
+##     0.25 to breadth 0.31, and waist 0.22 to 0.30.  Round section of
 ##     same girth stands 3 cm too far out at front and 3 cm too far in at
-##     flank -- enough to refuse forearm laid across one's own belly,
-##     which is first thing crossed hold does.  Neck and head stay
+##     flank.  Error is enough to refuse forearm laid across one's own belly.
+##     That is first thing crossed hold does.  Neck and head stay
 ##     round.
 ##     Cost: one more number in rig, and contact test that scales
 ##       section to circle first.  Accepted -- alternative is model
@@ -117,12 +117,12 @@ type  #  Define body's parts and bands, arm's freedoms and their ranges, and rig
 const  #  Bound adduction and wrist's cone, where clinical figure and tape differ.
   ACROSS_UPPER = toRadians(130'deg)
     ## Bound adduction at clinical *horizontal* adduction, not hanging arm's.
-    ##   Forty five is how far arm goes across with arm hanging, and what stops it there is belly;
-    ##     raised, arm passes in front of chest to about hundred and thirty, and what stops it then
+    ##   Forty five is how far arm goes across with arm hanging, and what stops it there is belly.
+    ##     Raised, arm passes in front of chest to about hundred and thirty, and what stops it then
     ##     is chest.
     ##   Either way limit is trunk, which simulation collides already.
-    ##   Reading is arcsin and cannot pass ninety, so at this figure cap never binds and body does
-    ##     stopping, as in life (`PROVENANCE.md`, Body rig).
+    ##   Reading is arcsin and cannot pass ninety.  So at this figure cap never binds, and body
+    ##     does stopping, as in life (`PROVENANCE.md`, Body rig).
   WRIST_UPPER = toRadians(60'deg)
     ## Bound cone under clinical flexion and extension, which are seventy to eighty.
     ##   Left where tape has it until something shows it binds.
@@ -214,21 +214,21 @@ const HUMAN* = Rig(
 )
   ## Describe average adult.
   ##   Crown band starts limb's radius over head so hand carried there clears it by construction.
-  ##   Waist is thoracic rotation, forty degrees each way, clinical; its ease is
+  ##   Waist is thoracic rotation, forty degrees each way, clinical.  Its ease is
   ##     assumed at fifteen, since tables give end and not where end starts to
   ##     cost.
   ##   Collar is shoulder girdle swinging on collarbone about its joint at
-  ##     breastbone (Kapandji): protraction and retraction about twenty five
-  ##     degrees each way, elevation forty and depression ten.  Twelve
-  ##     centimetres out from that joint, twenty five degrees carries shoulder
-  ##     five centimetres fore or aft and forty carries it eight up: shrug and
-  ##     roll of shoulder that tape does not have and dancer does.  Eases
+  ##     breastbone (Kapandji).  Protraction and retraction about twenty five
+  ##     degrees each way, elevation forty and depression ten.  Shoulder sits twelve
+  ##     centimetres out from that joint.  There twenty five degrees carries it
+  ##     five centimetres fore or aft, and forty carries it eight up.  That is shrug
+  ##     and roll of shoulder that tape does not have and dancer does.  Eases
   ##     assumed, as waist's is.
 
 
 func halfBreadth*(rig: Rig, part: Part): Metres =
-  ## Measure side to side, from axis: what tape's round makes ellipse of
-  ##   part's flatness (Ramanujan's perimeter, inverted).
+  ## Measure side to side, from axis.
+  ##   It is what tape's round makes ellipse of part's flatness (Ramanujan's perimeter, inverted).
   let flatness = rig.flat[part]
   rig.round[part] / (PI * (3.0 * (1.0 + flatness) -
                            sqrt((3.0 + flatness) * (1.0 + 3.0 * flatness))))
@@ -253,15 +253,15 @@ func handThick*(rig: Rig): Metres = (rig.hand_round - 2.0 * rig.hand_broad) / (P
   ##     and one circle of thickness, so tape's 0.20 and 0.083 give 0.030.
 
 func gripAtPalm*(rig: Rig): Metres = rig.palm / 2.0
-  ## Measure how far past wrist hands meet held palm to palm: full handshake holds partner's hand
-  ##   across middle of palm.
+  ## Measure how far past wrist hands meet held palm to palm.
+  ##   Full handshake holds partner's hand across middle of palm.
 
 func gripAtTips*(rig: Rig): Metres = rig.hand - handThick(rig) / 2.0
   ## Measure how far past wrist hands meet held by fingertips: hooked fingers hold at hand's end.
 
 func handLong*(rig: Rig, depth: Metres): Metres = min(rig.hand, depth + handThick(rig))
-  ## Measure how far past wrist hand that holds `depth` deep reaches: fingers past join curl round
-  ##   partner's hand, about one thickness deep.
+  ## Measure how far past wrist hand that holds `depth` deep reaches.
+  ##   Fingers past join curl round partner's hand, about one thickness deep.
   ##   Hand held at fingertips is whole hand.
   ##   Free hand holds nothing, and hangs relaxed instead (`rigid.relaxedCapsules`).
 
@@ -272,21 +272,22 @@ func span*(rig: Rig): Metres = rig.upper + rig.fore + gripAtTips(rig)
 const  #  Bound grip's cone and twist, two hands held palm to palm.
   GRIP_CONE_PALM* = toRadians(30'deg)
     ## Set how far two palms held palm to palm tilt off facing each other.  Derived, since no
-    ##   study measures it: slip limit of dry palm skin pressed flat, arctan of its friction
-    ##   of 0.5 to 0.62 (Derler and Gerhardt 2012; Zhang and Mak 1999), 27 to 32 degrees.
-    ##   Each hand presses along its own palm's normal onto partner's palm, so angle between
+    ##   study measures it.  It is slip limit of dry palm skin pressed flat: arctan of its
+    ##   friction, 27 to 32 degrees.  Friction is 0.5 to 0.62 (Derler and Gerhardt 2012; Zhang
+    ##   and Mak 1999).
+    ##   Each hand presses along its own palm's normal onto partner's palm.  So angle between
     ##   palms is angle of that press.
   GRIP_TWIST_PALM* = toRadians(60'deg)
-    ## Set how far two hands held palm to palm turn off fingers opposed, where they meet: stop,
-    ##   and not comfort.  Derived, since no study measures it.  Arms turn hands by their own
-    ##   joints, so this is skin alone: finger pad twisted on glass slips whole at 16 to 59
-    ##   degrees, mean of each person (du Bois de Dunilac et al. 2023).  Comfort of forearm
-    ##   and wrist ends near 30 degrees (Kee and Karwowski 2001; Khan et al. 2009).
+    ## Set how far two hands held palm to palm turn off fingers opposed, where they meet.  It is
+    ##   stop, and not comfort.  Derived, since no study measures it.  Arms turn hands by their
+    ##   own joints, so this is skin alone.  Finger pad twisted on glass slips whole at 16 to 59
+    ##   degrees, mean of each person.  Source: du Bois de Dunilac et al. 2023.  Comfort of
+    ##   forearm and wrist ends near 30 degrees (Kee and Karwowski 2001; Khan et al. 2009).
 
 func gripFreedom*(rig: Rig, depth: Metres): tuple[cone, twist: Radians] =
   ## Measure how far two joined hands turn against each other, when they meet this far past wrist.
   ##   Palm to palm, hands lock; by fingertips, hooked fingers turn freely.  So straight
-  ##     connection holds anywhere from fingertips to full handshake, and connection that
+  ##     connection holds anywhere from fingertips to full handshake.  Connection that
   ##     curls holds at fingertips alone (Architect, issue 375).  Between, freedom grows in
   ##     step with depth.  Assumed: that step.
   let toward = clamp((depth - gripAtPalm(rig)) / (gripAtTips(rig) - gripAtPalm(rig)), 0.0, 1.0)
@@ -298,13 +299,13 @@ func touching*(rig: Rig): Metres = 2.0 * halfDepth(rig, Part.Torso)
   ## Give closest two bodies stand: chest to chest.
 
 const SLACK* = toRadians(0.5'deg)
-  ## Set slack: past stop that has no ease by less than this is at that stop: engine solves
-  ##   its limits rather than clamping them, so joint leant on its stop reads hair
-  ##   past it.
+  ## Set slack: past stop that has no ease by less than this is at that stop.
+  ##   Engine solves its limits rather than clamping them.
+  ##   So joint leant on its stop reads hair past it.
 
 func mirrored*(range: Range): Range =
-  ## Mirror range of joint for arm on other side: ends swap and turn sign, each ease goes with
-  ##   its end, and neutral turns sign.
+  ## Mirror range of joint for arm on other side.
+  ##   Ends swap and turn sign, each ease goes with its end, and neutral turns sign.
   Range(
     lower: -range.upper,
     upper: -range.lower,
@@ -314,9 +315,9 @@ func mirrored*(range: Range): Range =
   )
 
 func strainRange*(range: Range, value: Radians): float =
-  ## Measure how far into ease before either end `value` sits: nought outside every
-  ##   ease, one at end, more past it.
-  ##   Stop with no ease costs nothing to lean on, and counts only once value is past it by more
+  ## Measure how far into ease before either end `value` sits.
+  ##   Nought outside every ease, one at end, more past it.
+  ##   Stop with no ease costs nothing to lean on.  It counts only once value is past it by more
   ##     than `SLACK`, in units of whole range.
   let width = range.upper - range.lower
   var worst = 0.0
@@ -331,10 +332,10 @@ func strainRange*(range: Range, value: Radians): float =
   max(0.0, worst)
 
 func margin*(range: Range, value: Radians): float =
-  ## Measure how far `value` is inside range, in units of ease at nearer
-  ##   end: one and more is comfortable, nought is edge, negative is past it.
-  ##   End with no ease is stop that costs nothing to lean on, so
-  ##     margin there is counted in other end's ease and is only ever
+  ## Measure how far `value` is inside range, in units of ease at nearer end.
+  ##   One and more is comfortable, nought is edge, negative is past it.
+  ##   End with no ease is stop that costs nothing to lean on.  So
+  ##     margin there is counted in other end's ease, and is only ever
   ##     negative when value is past stop.
   let
     from_lower = value - range.lower
