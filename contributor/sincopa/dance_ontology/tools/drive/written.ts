@@ -36,6 +36,7 @@ interface Lists {
   refused: Loaded[];
 }
 
+
 /** Write what collector read on every page as JSON, with each font face file beside it. */
 export function writeWritten(path: string, pages: Map<string, Written>): void {
   const folder = dirname(path);
