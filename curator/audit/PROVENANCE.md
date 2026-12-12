@@ -2089,9 +2089,8 @@ lags, and a project leaves the series only when the Architect asks.
   to 2.4, each series leaves out one patch number at most (HEAD of patches 0 to 24, 2026-11-26).
   Cost: a later gap of two would read as the end of the series, and exit 0.
 - The default run exits 1 where the pin of `curator/audit` lags its series, or names no release. A
-  failed search exits 2 in either mode, so an issue names a finding alone and never closes for work
-  not done. An unread answer, a pin the host lacks, or 50 patches with no two misses in a row fail
-  it; 1.6 ends at 1.6.20.
+  failed search exits 2 in either mode, so it edits no issue and closes none. An unread answer, a
+  pin the host lacks, or 50 patches with no two misses in a row fail it (`ASKS_SERIES_MAX`).
 - `--newer` asks `X.(Y + 1).0`, `X.(Y + 2).0` and `(X + 1).0.0` in place of the patches of the pin,
   and walks the patches of each that exists. It exits 1 where one exists, with a finding for its
   latest release, so each later patch changes the finding. Each mode asks only what it reads, so an
