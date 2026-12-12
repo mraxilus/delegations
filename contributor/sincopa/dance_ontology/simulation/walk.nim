@@ -1063,7 +1063,7 @@ type Replayed* = tuple[is_holding: bool, at: TurnsSimulation, why: Stop]
 template first*(t: typedesc[Style]): Style = STYLES[0]
   ## Name style planner tries first: each moment held loosely, pairs drawn hard, first start.
 
-template firmSoft*(t: typedesc[Style]): Style = STYLES[13]
+template firmSoftSecond*(t: typedesc[Style]): Style = STYLES[13]
   ## Name style that holds each moment firmly and draws pairs softly, from second start.
 
 

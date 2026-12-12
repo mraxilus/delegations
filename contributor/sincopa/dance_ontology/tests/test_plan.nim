@@ -579,7 +579,7 @@ suite "Internal: Planner's cost":
                         Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     for links in [HAND_TO_HAND, same_name, @[HAND_TO_HAND[0]]]:
       for is_away in [false, true]:
-        for style in [Style.first, Style.firmSoft]:
+        for style in [Style.first, Style.firmSoftSecond]:
           var problem = initProblem(HUMAN, Band.Crown, links, is_away)
           problem.style = style
           if links.len == 2: problem.straight = some(Arm.Left)
