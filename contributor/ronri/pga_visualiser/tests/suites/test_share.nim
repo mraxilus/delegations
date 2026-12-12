@@ -14,9 +14,9 @@ suite "Share":
   test "a page function is owned by the module its mangled name ends in":
     # Names as JS backend emits them into built page, one for each kind of owner.
     let names = [
-      ("HEX5BHEX5D_u0__OOZOOZdependenciesZreplicationsOmraxilusOgitlabOcomZlengyelZ" &
+      ("HEX5BHEX5D_u0__OOZOOZdependenciesZreplicationsZlengyelZ" &
         "projective95geometric95algebra95illuminatedZpgaZmultivectors", Owner.Pga),
-      ("wedge_u12__OOZOOZdependenciesZreplicationsOmraxilusOgitlabOcomZlengyelZ" &
+      ("wedge_u12__OOZOOZdependenciesZreplicationsZlengyelZ" &
         "projective95geometric95algebra95illuminatedZpga", Owner.Pga),
       ("classify_u3__OOZpga95visualiserZobjects", Owner.Algebra),
       ("carried_u1__OOZpga95visualiserZmotors", Owner.Algebra),
@@ -37,9 +37,9 @@ suite "Share":
     test "a desktop frame is owned by the file its code is in":
       # Paths as debug build's frames carry them, absolute and checkout-dependent.
       let paths = [
-        ("/c/pga_visualiser/dependencies/replications.mraxilus.gitlab.com/lengyel/" &
+        ("/c/pga_visualiser/dependencies/replications/lengyel/" &
           "projective_geometric_algebra_illuminated/pga/multivectors.nim", Owner.Pga),
-        ("/c/pga_visualiser/dependencies/replications.mraxilus.gitlab.com/lengyel/" &
+        ("/c/pga_visualiser/dependencies/replications/lengyel/" &
           "projective_geometric_algebra_illuminated/pga.nim", Owner.Pga),
         ("/c/pga_visualiser/src/pga_visualiser/objects.nim", Owner.Algebra),
         ("/c/pga_visualiser/src/pga_visualiser/motors.nim", Owner.Algebra),
@@ -61,8 +61,8 @@ suite "Share":
         framing = "/c/pga_visualiser/src/pga_visualiser/framing.nim"
         boundary = "/c/pga_visualiser/src/pga_visualiser/boundary.nim"
         objects = "/c/pga_visualiser/src/pga_visualiser/objects.nim"
-        multivectors = "/c/pga_visualiser/dependencies/replications.mraxilus.gitlab.com/" &
-            "lengyel/projective_geometric_algebra_illuminated/pga/multivectors.nim"
+        multivectors = "/c/pga_visualiser/dependencies/replications/lengyel/" &
+            "projective_geometric_algebra_illuminated/pga/multivectors.nim"
       let stacks = [
         (@[framing, boundary, "/c/pga_visualiser/src/pga_visualiser/euclid.nim"],
           Owner.Euclidean),
