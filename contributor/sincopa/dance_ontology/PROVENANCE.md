@@ -2786,7 +2786,8 @@ path. Its rows come in the order of `design/rig.SHOWN`.
 
 The table holds the values that `floors` printed on 2026-11-19, on the physics of `032503f2`. For
 the six sweeps other than the chains held above, these are the rows, styles and starts that it
-printed on 2026-10-29. Its time on an idle machine is unmeasured, since the run of 2026-11-19
+printed on 2026-10-29. Their styles are 0 and 2 for the single hands, 1 and 14 for the chains held
+high, and 11 and 3 for the chains held low, cross name first. Its time on an idle machine is unmeasured, since the run of 2026-11-19
 shared four cores with one probe.
 
 Cost: the law reads each floor as a figure, and does not plan again. A change that carries a chain
@@ -3474,7 +3475,8 @@ nineteen took 62.4 s under testament.
 
 Joined, and with the pages built once, they take 18.5 s cold. That is 11.1 s of compile and 7.4 s of
 running, and 7.1 s of the running is the page suite. Measured on 2026-09-24, on four cores of a
-Linux amd64 container, with Nim 2.2.12.
+Linux amd64 container, with Nim 2.2.12. The binary joined fewer suites then than it does now, so
+these figures are unmeasured for the binary as it stands.
 
 **It builds in debug, because compile is most of a cold run.** The runner keeps no cache, so each
 run compiles cold. Cold, on four cores on 2026-09-24, the debug build took 14.1 s to 16.4 s. A
@@ -3526,6 +3528,12 @@ that a clamp, an empty sum or a stored literal gives exactly keeps `==`. So does
 engine stores and gives back, as the ends of each capsule and a spin. The engine keeps the single
 values that it was given.
 
+The cost of each step of the planner keeps `==` against the plain cost too. A recording made either
+way must be the same, so the two agree to the last bit (Planner's cost). Cost: a change of the order
+of a sum in either path fails `test_plan.nim`, though both costs stay within the tolerance. A value
+that arithmetic gives exactly, and no clamp or literal does, takes `=~`. So the full and the dark
+light of a body in `suites/test_drawn.nim` compare through it.
+
 Some laws are looser at 9 places than the fixed slack that they replace. The writhe of a mirrored
 pose in `test_read.nim` took 1e-12, and `=~` is 1,000 times wider. An angle compared through `=~`
 takes the scale of the round, 6.3 times the floor of a scalar. That holds at the grips of
@@ -3535,20 +3543,27 @@ takes the scale of the round, 6.3 times the floor of a scalar. That holds at the
 The climb of the wall in `test_rigid.nim` took 1e-12, and `=~` is about 6,000 times wider. It reads
 0 at each of 952 meridians, measured 2026-12-11. More places tighten each of these laws.
 
-A bound that remains a literal names its cause where it is defined. The engine computes in single
-floats, so `test_engine.nim` allows one rounding of a single for each substep (`SINGLE`). The reader
+A bound that remains a literal is a constant, and names its cause where it is defined. The engine
+computes in single floats, so `test_engine.nim` allows one rounding of a single for each substep
+(`SINGLE`). The reader
 of the joints takes `arccos` of a cosine that rounding leaves a few units of the last place below
 one. So it misses a joint set to nought by the root of those units. `READ_AT_NOUGHT` of
 `suites/test_limb.nim` allows 8 units, and the worst read is 2. The noise of `arcsin` (`FLAT`) and
-the halving of the shoulder's module (`OUTLINE`) name their causes too.
+the halving of the shoulder's module (`OUTLINE`) name their causes too. Where no figure gives the
+cause, the doc of the bound says it is a margin, and unmeasured, as `WRIST_READ` of `test_rigid.nim`
+does.
 
 **The suites of the simulation open with `Internal:` too (Article IX.10).** The standards of the
 body give values to `simulation/rig.nim`, and no suite mirrors a chapter of them. The suites of
-`suites/test_workbook.nim` mirror the base sheet, which is an authority, and keep its names.
+`suites/test_workbook.nim` mirror the base sheet, which is an authority, and keep its names. The two
+laws that reproduce the `rotations` sheet cell by cell stand in a suite named for that sheet, in
+`suites/test_rotation.nim`. Each other law there tests the model, which no sheet states, so it
+stays `Internal:`.
 
 `suites/test_marks.nim` holds each page of the workbench in a law of its own, named by the page. A
 law there reads those names off the file and holds them to `PAGES`, so a new page cannot go
-unbuilt. It failed when the law of one page was taken out.
+unbuilt. It failed when the law of one page was taken out. Cost: each such law is named by a file
+and not by a behaviour (Article IX.1). So its name says which page failed, and not which gate.
 
 A law that reads a page builds it once a run, through `writtenPage`, so it runs alone by name. It
 never reads a page of an earlier run. A helper of a suite never returns a value in range for a
@@ -3568,6 +3583,44 @@ there, and to run it from the repository root breaks it.
 
 Cost: a model change that leaves a sweep with no moments crashes a danger build, rather than
 reddens a law.
+
+**Suites of one binary share a helper, and two binaries each keep a copy.** `suites/test_asks.nim`
+exports `capsuleAt`, `cardSweep` and `WORST_SHOWN`, and `suites/test_rotation.nim` exports
+`heldAbove`, since `test_suites.nim` builds them with the suites that reach them (Article II.9).
+`test_rigid.nim` and `test_plan.nim` each keep `asVector`, and each doc names the other. Each binary
+links the engine alone, and a module for one line of conversion costs more than the copy. Cost: a
+suite that reaches another runs the suites of that one first. `test_said.nim` names a sweep as the
+viewer does in its own copy, since it reads JavaScript objects and not `JsonNode`.
+
+**A law stated beside a pinned figure stays.** `suites/test_transition.nim` holds the relation to
+20 edges, and to fewer than every pair. `suites/test_workbook.nim` counts the findings of the
+audit, and holds that none is of a kind that the hand-to-hand part could give. Each pin moves with
+the model, so each law beside it is what catches a change that the pin is moved to admit. The law of
+one crossing met twice repeated the law over every wavelength, of which `ON_ZEROS` is the first, so
+it is folded into that law.
+
+`suites/test_words.nim` holds each line of `simulation/verdicts.md` to 100 columns. The audit holds
+the same width, but passes a line that one long token makes wide (`isUnbreakable` of knoller), so
+the law stays.
+
+**An `echo` that labels a measured figure stays in a test.** Knoller reads such an `echo` as the
+report of a figure, and one under a condition that fails as a diagnostic. Neither is debug output
+(`curator/knoller/PROVENANCE.md`, Idioms). The laws of `test_rigid.nim` print the figures that this
+record cites.
+
+**A suite that writes files writes them in a folder of its own run.** `suites/test_words.nim` and
+`suites/test_font_faces.nim` name the folder by the process id, as `suites/test_record.nim` does,
+and clear it at the end. So two runs at once read none of each other's files.
+
+**Two slow laws stay, each measured.** "Fig. 15a, lower panel" of `suites/test_shoulder.nim` traces
+the adults' union along 9001 meridians. Its run took 3.7 s in the debug build of `test_suites.nim`,
+of a whole run of 16.2 s, on four cores of a Linux amd64 container with Nim 2.4.0, on 2026-12-12.
+"still asked past face to face has its joined hands in their band" of `test_rigid.nim` stands
+couples live from each distance until one holds. Its run took 2.1 s in the danger build, on the
+same machine and day. Each figure is the run of that law alone by name, less the 0.2 s and 0.004 s
+that each binary takes with no law named. No other law stands a couple live at the first distance
+that holds: `suites/test_asks.nim` reads the recording, and the law of hands above stands the kept
+answer.
 
 ## Figures
 
@@ -3706,10 +3759,9 @@ call. A routine has a doc, or stands in a stack under one group comment (VI.1). 
 that aliases storage says so in a comment instead. A module declares its types in one section,
 before its routines.
 
-Three nested routines have no doc: `asked` twice in `simulation/walk.nim`, and `page` in
-`tests/suites/test_asks.nim`. These modules declare a type after a routine: `simulation/plan.nim`,
-`simulation/walk.nim`, `simulation/rigid.nim`, `simulation/readings.nim` and `tests/test_rigid.nim`.
-All but `tests/test_rigid.nim` declare types in several sections. Verified by the audit of #302, and
+Two nested routines have no doc: `asked` twice in `simulation/walk.nim`. These modules declare a
+type after a routine: `simulation/plan.nim`, `simulation/walk.nim`, `simulation/rigid.nim` and
+`simulation/readings.nim`. Each declares types in several sections. Verified by the audit of #302, and
 by a scan of every global, conversion, routine and type section on 2026-10-09.
 
 **A name spells its words out, but for a few that wait.** The Architect ruled so on #305, past the
