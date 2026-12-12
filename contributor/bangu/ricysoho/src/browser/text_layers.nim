@@ -5032,6 +5032,32 @@ proc wiredControls() =
         CARET_KEPT = 0
         drawn(sample.toModel(true, IS_STRUCTURE), none((int, int, bool)))
         structured())
+
+  # ro selfi'i poi le zbasu cu punji ke'a le papri cu ponse pa batke to `#1382D7` toi
+  #   .i le batke cu ralte le namcu be le selfi'i po'o
+  #   .i ki'u bo le selfi'i pe `Alice` cu vasru ji'i 150 ki'o lerfu
+  #   .i le gunka cu tcidu le selfi'i ta'i lo nu cenba to `changed` toi
+  #   .i se ki'u bo le papri na denpa le nu tcidu ro ju'agri
+  let
+    node_works = byId("works")
+    found = if node_works.isNull: parsed("[]") else: parsed(node_works.textContent.to(cstring))
+  for k in 0 ..< found.length.to(int):
+    let
+      work = found[k]
+      button = spanned("button", "chip", work.name.to(cstring))
+      text = work.text.to(cstring)
+    button.attribute("type", "button")
+    button.attribute("data-work", cstring($k))
+    button.attribute("title", work.source.to(cstring))
+    chips.append button
+    capture text:
+      button.listened("click", proc(event: JsObject) =
+        if text == CURRENT.text: return
+        UNDO.add Edit(text: CURRENT.text, a: 0, f: 0)
+        REDO.setLen 0
+        CARET_KEPT = 0
+        changed(text, 0, is_shown = true)
+        structured())
   for (id, class_name) in [(cstring("show-gloss"), cstring("no-gloss")),
       (cstring("show-bars"), cstring("no-bars")), (cstring("show-english"), cstring("no-english"))]:
     let toggle = byId(id)

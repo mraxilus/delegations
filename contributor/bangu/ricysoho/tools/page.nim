@@ -8,6 +8,7 @@
 ##   | `compileJs`      | fanva pa datnyvei fi `JavaScript` ta'i le samtci poi selbe'i            |
 ##   | `fontFaces`      | lo stuzi pe ro lertai poi le calku cu vasru ke'a ku'o ta'i le sorcu     |
 ##   | `compiledLayers` | le se fanva samtci pe le papri                                          |
+##   | `works`          | ro selfi'i poi lo stopapri be ke'a cu zvati `build/translations/`       |
 ##   | `builtEditor`    | le papri poi selzba fi le calku .e le se dunda samtci                   |
 ##   | `writePage`      | zbasu ne'i `build/` gi'e ciska le judri .e le snina'u .e le ni barda    |
 ##   |------------------|-------------------------------------------------------------------------|
@@ -22,6 +23,10 @@
 ##   .i se ki'u bo le papri cu cusku no cmene be lo lertai poi lo viska ka'e claxu ke'a to
 ##       `Article X.8` toi
 ##
+## ni'o le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi
+##   .i le selfi'i na selra'e `delegations` to `D3 a` pe `#819` toi
+##   .i se ki'u bo pa papri poi selzba ne'i le cipskami cu vasru no selfi'i
+##
 ## ni'o le selzbapapri cu du pa clali'i ne'i `build/` noi `git` na jundi ke'a
 ##   .i le papri cu no roi selra'e `git`
 ##   .i jdima fa lo nu le papri cu vasru le mulno genturfa'i .e xa lertai
@@ -29,9 +34,16 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[base64, os, osproc, strutils, tables]
+import std/[base64, json, options, os, osproc, strutils, tables]
 
-import ./meanings
+import ./[meanings, translations]
+
+
+type Work* = object
+  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke to `#1382D7` toi
+  name*: string  ## le cmene pe le batke
+  text*: string  ## le selci'a be le selfi'i
+  source*: string  ## le krasi be le selfi'i
 
 
 const  # lo stodi pe le zbasu be le papri
@@ -46,7 +58,10 @@ const  # lo stodi pe le zbasu be le papri
   TOKEN_EMBED = "@EMBED:"
     ## lo krasi be lo sinxa poi pa lertai cu basti ke'a
     ##   .i `@` fanmo le sinxa
+  NAMES_WORKS = [("alis", "la .alis.")]
+    ## le cmene be ro xe fanva poi le papri cu vasru ke'a ku'o jo'u le cmene pe le batke
   TOKEN_MEANINGS = "@MEANINGS@"  ## le sinxa poi le smuni be ro valsi ta'i `JSON` cu basti ke'a
+  TOKEN_WORKS = "@WORKS@"  ## le sinxa poi ro selfi'i ta'i `JSON` cu basti ke'a
   TOKEN_SCRIPT = "@SCRIPT@"
     ## le sinxa poi le samtci cu basti ke'a
     ##   .i le sinxa cu se basti ba ro drata
@@ -131,6 +146,29 @@ proc compiledLayers*(): string =
   readFile(PATH_COMPILED_LAYERS)
 
 
+proc works*(root: string): seq[Work] =
+  ## ro selfi'i poi lo stopapri be ke'a cu zvati `root` gi'e mapti le stosni
+  ##   .i ro ju'agri cu se fendi lo kunti linji to `#1277D4` toi
+  for (name_translation, name) in NAMES_WORKS:
+    for translation in TRANSLATIONS:
+      if translation.name != name_translation: continue
+      let paragraphs = translation.readTranslation(root)
+      if paragraphs.isNone: continue
+      result.add Work(
+        name: name,
+        text: paragraphs.get.join("\n\n"),
+        source: translation.title & ", " & translation.url,
+      )
+
+
+proc worksJson(root: string): string =
+  ## ro selfi'i poi zvati `root` ta'i `JSON` to `works` toi
+  var nodes = newJArray()
+  for work in works(root):
+    nodes.add %*{"name": work.name, "text": work.text, "source": work.source}
+  $nodes
+
+
 proc builtEditor*(script: string, faces: Table[string, string]): string =
   ## zbasu le papri pe lo nu ciska le calku po'u `pages/editor.html`
   ##   .i punji lo lertai gi'e ba bo punji `script`
@@ -149,6 +187,8 @@ proc builtEditor*(script: string, faces: Table[string, string]): string =
   #   .i ki'u bo pa dacti pe `script` cu vasru `@SCRIPT@` po'o to `#1102` toi
   result = result.replace(TOKEN_MEANINGS,
       meaningsJson().multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;")))
+  result = result.replace(TOKEN_WORKS,
+      worksJson(getCurrentDir()).multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;")))
   result = result.replace(TOKEN_SCRIPT, script)
 
 
