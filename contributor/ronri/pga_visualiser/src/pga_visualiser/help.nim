@@ -1,16 +1,18 @@
 ## Say what every gesture, button and key in this visualiser does, once, for both UIs.
 ##
-## Desktop wrote this in its panel and browser in hint that vanished after four seconds;
-## two had drifted.
+## Desktop wrote this in its panel, and browser in hint that vanished after four seconds.
+## Two had drifted.
 ##   Both render this table, so control gaining binding is described in one place or in
 ##   neither.
 ## Entries name *user's* action and its outcome, in reader's words, not handler.
 ##   "Drag one object onto another", not "pointerdown then pointermove".
-##   Words are `wording`'s: every cell, title and line is key there, and this module holds
-##   which cell sits in which row. Cell naming button or key composes through `wording`'s
-##   own funcs, so no word reader sees is written here.
-##   Binding derived from rule stated elsewhere is read from there: `HELP_ENTRIES`
-##   builds construct rows out of `interaction.arming`, so rebinding button rewrites help.
+##   Words are `wording`'s: every cell, title and line is key there.
+##     This module holds which cell sits in which row.
+##     Cell naming button or key composes through `wording`'s own funcs.
+##     So no word reader sees is written here.
+##   Binding derived from rule stated elsewhere is read from there.
+##     `HELP_ENTRIES` builds construct rows out of `interaction.arming`.
+##     So rebinding button rewrites help.
 ## Every row has to make sense with rows above it covered up.
 ##   Reader opens one tab, finds line they need, leaves.
 ##   Three failures, found by reading rendered panel cold.
@@ -21,8 +23,9 @@
 ## One word, one meaning: objects are *selected*, operations are *chosen*.
 ## Cut by how reader is working, not by what control is.
 ##   Reader opens this mid-task, and only that task's rows are of use.
-##   `HelpPath` is axis, one tab per path; `ENTRIES_MAX_PATH` holds each tab to what fits
-##   phone without scrolling, checked at compile time.
+##   `HelpPath` is axis, one tab per path.
+##   `ENTRIES_MAX_PATH` holds each tab to what fits phone without scrolling.
+##     Bound is checked at compile time.
 ##     Cost: table that outgrows tab fails build until path is split or bound is raised.
 ##
 ## Shared between desktop (`main.nim`) and browser (`bridge.nim`) render paths;
@@ -41,32 +44,32 @@ import ./[interaction, scene, wording]
 const  #  Bound how many entries each help path may hold.
   ENTRIES_MAX_PATH_CATALOGUE* = COUNT_OPERATION
     ## Bound `operations` path at exactly size of catalogue it lists.
-    ##   Not height: this tab *is* catalogue, one row per operation, and only bound worth
-    ##   checking is that it holds every one.
+    ##   Not height: this tab *is* catalogue, one row per operation.
+    ##     Only bound worth checking is that it holds every one.
     ##   Scrolls on any screen; reference list read by lookup.
 
   ENTRIES_MAX_PATH_KEYS* = 13
     ## Bound how many entries `keys` path may hold, checked at compile time.
-    ##   Larger than other paths': keyboard tab describes what phone-sized viewport lacks, so
-    ##   fitting it there is wrong trade; measurement in `PROVENANCE.md`.
+    ##   Larger than other paths': keyboard tab describes what phone-sized viewport lacks.
+    ##     So fitting it there is wrong trade; measurement in `PROVENANCE.md`.
     ##   Bound stays so tab cannot grow unnoticed; raising it is deliberate.
-    ##     Thirteenth is `/`, which reaches objects search: key belongs on keys tab, and tab
-    ##     already scrolls on phone.
+    ##     Thirteenth is `/`, which reaches objects search.
+    ##       Key belongs on keys tab, and tab already scrolls on phone.
 
   ENTRIES_MAX_PATH* = 8
     ## Bound how many entries any other path may hold, checked at compile time.
     ##   Proxy: real constraint is *rendered height*, and count is what compile time checks.
     ##   Measured on 320x568 viewport, each tab asked how far its rows overflow box given;
     ##   figures in `PROVENANCE.md`.
-    ##     `select` scrolls by one row; trade taken for two rows teaching bindings reader
-    ##     cannot discover otherwise, after shortening recovered too little.
+    ##     `select` scrolls by one row, after shortening recovered too little.
+    ##       Trade taken for two rows teaching bindings reader cannot discover otherwise.
     ##     `keys` scrolls and is left scrolling; see `ENTRIES_MAX_PATH_KEYS`.
     ##     Other five fit exactly, two only after descriptions were cut.
     ##   Count of rows is not count of lines; path nearing cap prompts re-measurement, never
     ##   trust in number.
     ##   Cap forces question to be asked again, not promise nothing scrolls.
-    ##     Splitting path is nearly always better than raising; not here, since regrouping
-    ##     keyboard rows onto tabs whose work they do overflowed `camera` and `select`.
+    ##     Splitting path is nearly always better than raising; not here.
+    ##       Regrouping keyboard rows onto tabs whose work they do overflowed `camera` and `select`.
 
 type  #  Define path of help, and one entry of help.
   HelpPath* {.pure.} = enum  ## Define which way of working entries belong to.
@@ -85,8 +88,9 @@ type  #  Define path of help, and one entry of help.
     action*: string  ## Say what reader does.
     outcome*: string  ## Say what happens when they do it.
     is_touch*: bool  ## Tell whether this is touch way rather than pointer way.
-      ##   Both always listed: laptop with touchscreen is one device, and hiding either behind
-      ##     guess about hardware leaves reader believing gesture does not exist.
+      ##   Both always listed: laptop with touchscreen is one device.
+      ##     Hiding either behind guess about hardware leaves reader believing
+      ##         gesture does not exist.
 
 
 func title*(path: HelpPath): string =
@@ -105,17 +109,18 @@ func title*(path: HelpPath): string =
 
 func wheelPairs(): seq[tuple[notation, word: string]] =
   ## Pair each wheel wedge's notation with word it is, for `wording.wheelWordsTaught`.
-  ##   `More` is left out -- its wedge is bare ellipsis, which needs no decoding, and row
-  ##   in this tab already says what it hands over.
+  ##   `More` is left out.
+  ##     Its wedge is bare ellipsis, which needs no decoding.
+  ##     Row in this tab already says what it hands over.
   for choice in [DragChoice.Join, DragChoice.Meet, DragChoice.Project]:
     result.add (label(choice), word(choice))
 
 
 func description*(path: HelpPath): string =
   ## Say in one sentence what tab is about, for line above its rows.
-  ##   Row stands on its own only so far: `the … wedge` and `the apply section` name
-  ##   things met *inside* one way of working, and `menu` rows name five buttons without
-  ##   saying which menu.
+  ##   Row stands on its own only so far.
+  ##     `the … wedge` and `the apply section` name things met *inside* one way of working.
+  ##     `menu` rows name five buttons without saying which menu.
   ##   Context stated once, above rows, for reader who has just opened this tab.
   case path
   of HelpPath.Drag:
@@ -142,11 +147,11 @@ func nameSpoken(button: PointerButton): string =
 
 
 #  Hold every entry two UIs render, grouped by path and in order reader meets them.
-#    Fixed array with `count` asserted against length at compile time, so adding entry
-#      without resizing fails build rather than leaving blank row.
+#    Fixed array with `count` asserted against length at compile time.
+#      So adding entry without resizing fails build rather than leaving blank row.
 #      Size is hand-written rows plus catalogue, which is generated.
-#    Entries of one path are written together, asserted below: both front-ends walk this
-#      once in order, so split path renders as two tabs of same name.
+#    Entries of one path are written together, asserted below.
+#      Both front-ends walk this once in order, so split path renders as two tabs of same name.
 #    Every cell is `wording`'s key, or composed by `wording`'s func from one.
 #      Row whose action names button or key composes it, so button's name is
 #        `interaction`'s alone.
@@ -187,8 +192,8 @@ const HELP_ENTRIES* = block:
   add(HelpPath.Drag, wedgeNamed(label(DragChoice.More)), HelpHandToPicker)
 
   # Ask `interaction.isMenuRevealedOn` which button brings menu, as drag rows ask `arming`.
-  #   Shift gets one row, not one per button: shift means same thing whichever button,
-  #   and four rows overflow phone.
+  #   Shift gets one row, not one per button: shift means same thing whichever button.
+  #     Four rows overflow phone.
   for button in [PointerButton.Left, PointerButton.Right]:
     add(
       HelpPath.Select, withButton(nameSpoken(button), HelpClickObject),
@@ -209,8 +214,8 @@ const HELP_ENTRIES* = block:
   add(HelpPath.Menu, NamePickClose, HelpClearClose)
 
   # Name rows by button rather than by where it sits.
-  #   `add` and toggles are in desktop's top bar and browser's chip row, so row naming
-  #   place is false on one build.
+  #   `add` and toggles are in desktop's top bar and browser's chip row.
+  #     So row naming place is false on one build.
   add(HelpPath.Panel, NameChipAdd, HelpCreatePoint)
   add(HelpPath.Panel, sectionNamed(NameHeadApply), HelpRunCatalogue)
   add(HelpPath.Panel, sectionNamed(NameHeadObjects), HelpEveryObject)
@@ -236,8 +241,8 @@ const HELP_ENTRIES* = block:
     HelpSlideSideways,
   )
   add(HelpPath.Camera, HelpWheel, HelpMoveToward)
-  # Say `empty space or a crowd`, not just `with one finger`: finger starting on *lone*
-  #   object builds; over several it moves, and zooming in separates them.
+  # Say `empty space or a crowd`, not just `with one finger`.
+  #   Finger starting on *lone* object builds; over several it moves, and zooming in separates them.
   add(HelpPath.Camera, HelpDragEmptyOrCrowd, HelpOrbit, is_touch = true)
   add(HelpPath.Camera, HelpPinch, HelpMoveCloser, is_touch = true)
   add(HelpPath.Camera, HelpDragTwoFingers, HelpSlideSideways, is_touch = true)

@@ -1,25 +1,27 @@
 ## Turn geometry into picture through algebra, handing plain places down to `mesh`.
 ##
-## Reads what object is through algebra, places every point of its drawing through
-## algebra, and hands places to `mesh` to pack into vertices.
+## Reads what object is through algebra, and places every point of its drawing through algebra.
+## Hands places to `mesh` to pack into vertices.
 ## Geometry side of drawing.
-##   Owns what thing is and where it stands: scene object, lattice line of picked plane,
-##   world axis, and everything in horizon, where point becomes star, line becomes great
-##   circle of directions it stands for, and plane becomes whole sky.
+##   Owns what thing is and where it stands.
+##     Scene object, lattice line of picked plane, world axis, and everything in horizon.
+##     In horizon point becomes star, and line becomes great circle of directions it stands for.
+##     Plane there becomes whole sky.
 ##   Those are geometric objects placed through library, which project exists to exercise.
 ## Does *not* own picture drawn to stand for them.
-##   Disc is not plane and ribbon is not line: both are stand-ins sized for eye, built in
-##   `mesh` out of ordinary arithmetic.
+##   Disc is not plane and ribbon is not line: both are stand-ins sized for eye.
+##     Both are built in `mesh` out of ordinary arithmetic.
 ##   See `euclid.nim` header for split, and `boundary.nim` for one place two languages meet.
 ## Finite objects are tessellated about support point, i.e. point nearest origin.
-##   Objects in horizon are drawn fixed to `DrawExtent.eye` at `DrawExtent.radiusHorizon`,
-##   so orbiting or dollying leaves each in same apparent direction, as real star would.
+##   Objects in horizon are drawn fixed to `DrawExtent.eye` at `DrawExtent.radiusHorizon`.
+##     So orbiting or dollying leaves each in same apparent direction, as real star would.
 ## Every place handed to `mesh` is about frame's view origin, `DrawScale.origin`.
-##   Placement and geometry are world's, so each world place is read about it once, where
-##   it enters frame (`euclid.toView`): subtraction for each object, as record writer once
-##   made. Eye, furniture and horizon are reckoned about it from start.
-##   Lattice line decimetre apart two million units out has no world double, so nothing
-##   is lifted back to world before it is written.
+##   Placement and geometry are world's, so each world place is read about it once.
+##     It is read where it enters frame (`euclid.toView`): subtraction for each object.
+##     Record writer once made same subtraction.
+##   Eye, furniture and horizon are reckoned about it from start.
+##   Lattice line decimetre apart two million units out has no world double.
+##     So nothing is lifted back to world before it is written.
 ##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths.
 
@@ -63,8 +65,8 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
 
   Placement* = object  ## Define everything *algebra* says about one object, and nothing else.
     ##   Camera is not in it, and that is whole point.
-    ##     Every reader here is pure function of multivector, so one answer serves every reader
-    ##       of its frame at that frame's camera.
+    ##     Every reader here is pure function of multivector.
+    ##       So one answer serves every reader of its frame at that frame's camera.
     ##       Readers: `position`, `positionAnchor`, `direction`, `directionHorizon`, `frame`,
     ##         and `spanPerpendicular`.
     ##     Each frame places every object once, and its walks read that answer: reach, cull,
@@ -136,17 +138,18 @@ func depthLog*(d: DrawExtent): float = d.scale.depth_log
   ## Read scale depth's logarithm maps by; see `camera.depthClip`.
 
 # Convert whole half implicitly, so extent hands to any of `mesh`'s procs unwrapped.
-#   Extent *is* scale with algebra's reading beside it, conversion runs one way, and no
-#   second type could be confused for it.
+#   Extent *is* scale with algebra's reading beside it.
+#   Conversion runs one way, and no second type could be confused for it.
 converter toScale*(d: DrawExtent): DrawScale = d.scale
 
 
 func algebraFilled*(scale: DrawExtent): DrawExtent =
   ## Return extent with its four multivector twins derived from its plain fields.
-  ##   One derivation point: `camera.drawExtentFor` goes through here, and so must any
-  ##   hand-built extent (test fixture, partial one).
-  ##     Otherwise twins are zero multivectors and everything algebraic downstream silently
-  ##     draws nothing; suite's fixtures once built extents fieldwise and lost lattice.
+  ##   One derivation point: `camera.drawExtentFor` goes through here.
+  ##   So must any hand-built extent (test fixture, partial one).
+  ##     Otherwise twins are zero multivectors.
+  ##       Everything algebraic downstream then silently draws nothing.
+  ##     Suite's fixtures once built extents fieldwise and lost lattice.
   result = scale
   result.eye_point = scale.eye.toMultivector
   result.forward_point = scale.forward.toMultivector
@@ -163,8 +166,8 @@ func algebraFilled*(scale: DrawExtent): DrawExtent =
 func anchorWorld*(m: Multivector): Option[Position] =
   ## Resolve one finite point standing for `m`, as world position.
   ##   Point's own place, and line's or plane's support point, what mesh anchors on.
-  ##   For `anchorFor` reading multivector, which reads it about view origin; placement holds
-  ##   same place as `Placement.at`.
+  ##   For `anchorFor` reading multivector, which reads it about view origin.
+  ##   Placement holds same place as `Placement.at`.
   ##   None in horizon, and where `m` carries no drawable geometry.
   let kind = classify(m)
   if kind.isNone: return
@@ -178,8 +181,9 @@ func anchorFor*(m: Multivector, scale: DrawExtent): Option[Position] =
   ##   Point uses own place, or own star position in horizon, matching where
   ##   `mesh.addPoint` draws it.
   ##   Line and plane use support point, what mesh anchors on.
-  ##     Neither needs horizon anchor: `pickNearest` tests horizon line against great
-  ##     circle it is drawn as and matches horizon plane outright.
+  ##     Neither needs horizon anchor.
+  ##       `pickNearest` tests horizon line against great circle it is drawn as.
+  ##       It matches horizon plane outright.
   ##   Finite place is world's `anchorWorld`, read about `scale.origin`; star stands about
   ##   eye, which already is.
   ##   None where `m` carries no drawable geometry.
@@ -195,12 +199,12 @@ func anchorFor*(
   m: Multivector, anchor_override: Option[Position], scale: DrawExtent
 ): Option[Position] =
   ## Resolve one point standing for `m` as it is drawn.
-  ##   For anything meeting object on screen: rubber-band leaving it, comet aimed from it,
-  ##   menu hanging off it.
+  ##   For anything meeting object on screen.
+  ##     Rubber-band leaving it, comet aimed from it, menu hanging off it.
   ##   Reads `anchor_override` as `addPlane` and `marker.markerFor` do, so plane's disc has
   ##   one centre.
-  ##     Stored creation anchor can stand units from support, so band from support left
-  ##     from point nowhere on visible circle.
+  ##     Stored creation anchor can stand units from support.
+  ##       So band from support left from point nowhere on visible circle.
   ##   Ignored for every other kind, as `addObject` ignores it.
   ##   Override is world's, as scene stores it, so it is read about view origin too.
   if anchor_override.isSome and classify(m) == some(Kind.Plane):
@@ -210,11 +214,12 @@ func anchorFor*(
 
 func anchorFor*(placed: Placement, scale: DrawExtent): Option[Position] =
   ## Resolve one point standing for placed object as it is drawn, about view origin.
-  ##   Frame's twin of `anchorFor(m, anchor_override, scale)`, for every reader holding
-  ##   frame's placement: it holds plane's override applied, point's place or heading, and
-  ##   line's support, so nothing is classified or read out of algebra again.
-  ##   Star stands about eye, which moves with camera, so it is read off heading as
-  ##   emission reads it: eye plus `radius_horizon` along it.
+  ##   Frame's twin of `anchorFor(m, anchor_override, scale)`.
+  ##     For every reader holding frame's placement.
+  ##     Placement holds plane's override applied, point's place or heading, and line's support.
+  ##     So nothing is classified or read out of algebra again.
+  ##   Star stands about eye, which moves with camera.
+  ##     So it is read off heading as emission reads it: eye plus `radius_horizon` along it.
   ##   None for horizon line, horizon plane and no geometry, as for multivector.
   ##   `placed` read in place, never copied (read in emitted JS).
   case placed.kind
@@ -238,9 +243,9 @@ func addGreatCircle(
   ##   Great circle horizon line traces across sky, standing for pencil of directions it
   ##   names.
   ##   Very circle `mesh.addRing` describes, delegated so two cannot drift.
-  ##     Which plane arms span is algebra's answer (`spanPerpendicular`, at caller); ring
-  ##     itself is arithmetic off fixed angle table; `picking.pickNearest` samples its copy
-  ##     same way.
+  ##     Which plane arms span is algebra's answer (`spanPerpendicular`, at caller).
+  ##     Ring itself is arithmetic off fixed angle table.
+  ##     `picking.pickNearest` samples its copy same way.
   meshes.addRing(center, axis_first, axis_second, radius, tint, WIDTH_LINE_OBJECT)
 
 
@@ -256,8 +261,8 @@ func placeChord(
   scale: DrawExtent;
 ) =
   ## Resolve one furniture line into `scratch.ribbons` as single piece.
-  ##   Runs `span` either side of `centre` along `axis_point`, at full tint: fog fade runs
-  ##   per fragment in shaders, against `mesh.alphaGridFade`.
+  ##   Runs `span` either side of `centre` along `axis_point`, at full tint.
+  ##     Fog fade runs per fragment in shaders, against `mesh.alphaGridFade`.
   ##   Silently stops at scratch's end, for reason `placeGridFamily` gives.
   ##   Shared by grid and axes.
   ##   Whole line behind eye is culled here, not carried.
@@ -282,15 +287,15 @@ func placeChord(
 
 func placeAxes(scratch: var DrawScratch, extent: float, scale: DrawExtent): int =
   ## Resolve world axes into `scratch` and report how many pieces.
-  ##   One through origin along each of x, y and z (x red, y green, z blue), so
-  ##   orientation reads at glance.
+  ##   One through origin along each of x, y and z (x red, y green, z blue).
+  ##     So orientation reads at glance.
   ##   Draws nothing; algebra's half of seam, as `placeGridFamily` is.
   ##   Faded out and cut off in lattice's own fog, rather than running full furniture
   ##   extent at flat alpha.
-  ##     Axis reaching horizon at full strength was longest, brightest mark in frame, and
-  ##     readers took them for drawn lines.
-  ##     Sharing grid's fog puts all furniture inside one horizon, so reference reads as
-  ##     neighbourhood around *reader*.
+  ##     Axis reaching horizon at full strength was longest, brightest mark in frame.
+  ##     Readers took them for drawn lines.
+  ##     Sharing grid's fog puts all furniture inside one horizon.
+  ##       So reference reads as neighbourhood around *reader*.
   ##   Each axis is drawn only over stretch inside fog: chord of sphere of radius
   ##   `radius_gone` about eye. Axis eye has flown clear of contributes nothing.
   ##   Axes run through world origin, read about view origin as eye is.
@@ -306,8 +311,8 @@ func placeAxes(scratch: var DrawScratch, extent: float, scale: DrawExtent): int 
   for (axis, ink) in axes_world:
     # Solve chord of fog sphere along this axis, about eye's perpendicular foot on it.
     #   Foot is algebra's orthogonal projection of eye onto axis line.
-    #   Chord half-length stays scalar solve, since sphere has no representative in rigid
-    #   algebra: one documented exception.
+    #   Chord half-length stays scalar solve: one documented exception.
+    #     Sphere has no representative in rigid algebra.
     let
       axis_line = wedge(origin_world, axis.toMultivector)
       foot_raw = projectOrthogonal(scale.eye_point, axis_line)
@@ -344,8 +349,8 @@ proc addAxes*(meshes: var Meshes, scratch: var DrawScratch, extent: float, scale
 
 func radiusOnPlaneFor*(extent: float, scale: DrawExtent, plane: Multivector): Option[float] =
   ## Solve how far lattice laid on `plane` reaches from eye's foot on it.
-  ##   Fog is sphere about eye, so what it leaves on any plane is disc about that foot, of
-  ##   radius `sqrt(radius_gone^2 - height^2)`, height being eye's depth against plane.
+  ##   Fog is sphere about eye, so what it leaves on any plane is disc about that foot.
+  ##     Disc has radius `sqrt(radius_gone^2 - height^2)`, height being eye's depth against plane.
   ##     Algebra's answer for any plane, not ground's alone.
   ##   `plane` is about view origin, as eye is; `addLattice` builds one.
   ##   None where eye stands further off than fog reaches.
@@ -366,17 +371,18 @@ func placeGridFamily(
   origin: Position;
 ): int =
   ## Resolve one family of lattice lines into `scratch`, one piece per line; report count.
-  ##   Every line runs along `along`, stepped by `size_cell` along `across`, within
-  ##   `radius_ground` of eye's foot on plane two span.
+  ##   Every line runs along `along`, stepped by `size_cell` along `across`.
+  ##     It stays within `radius_ground` of eye's foot on plane two span.
   ##   Draws nothing: algebra's half of seam, all multivector work.
-  ##     Per-piece fade colours moved to fragment shader with fog (`mesh.alphaGridFade`),
-  ##     taking family from boundary sum per fade piece to two per line.
-  ##   Lattice is laid on any plane through `origin` spanned by `along` and `across`; see
-  ##   `addLattice`, which lays one on each selected plane.
-  ##     `origin` is about view origin, as eye is, so line decimetre apart far out keeps its
-  ##     place: world double there steps by tens of metres.
-  ##   Cell is passed in rather than read from `SIZE_CELL_GRID`, so both families lie on
-  ##   one `sizeCellGridFor` answered for this frame's disc.
+  ##     Per-piece fade colours moved to fragment shader with fog (`mesh.alphaGridFade`).
+  ##       That took family from boundary sum per fade piece to two per line.
+  ##   Lattice is laid on any plane through `origin` spanned by `along` and `across`.
+  ##     See `addLattice`, which lays one on each selected plane.
+  ##     `origin` is about view origin, as eye is.
+  ##       So line decimetre apart far out keeps its place.
+  ##       World double there steps by tens of metres.
+  ##   Cell is passed in rather than read from `SIZE_CELL_GRID`.
+  ##     So both families lie on one `sizeCellGridFor` answered for this frame's disc.
   ##   Lines sit on *world* multiples of cell size, not offsets from camera.
   ##     What slides past as reader moves is world going by, and line stays where it was.
   # Resolve eye onto two lattice axes.
@@ -406,8 +412,8 @@ func placeGridFamily(
       reach = sqrt(reach_squared)
       base = add(origin_point, add(wedge(offset, across_point), wedge(centre_along, along_point)))
     # Assemble, not draw; see `placeChord`, which stops silently at scratch's end.
-    #   `mesh.LINES_GRID_MAX` sizes it from bound `CELLS_GRID_HALF_MAX` puts on
-    #   `first .. last`, so full buffer means bound was raised and this was not.
+    #   `mesh.LINES_GRID_MAX` sizes it from bound `CELLS_GRID_HALF_MAX` puts on `first .. last`.
+    #     So full buffer means bound was raised and this was not.
     scratch.placeChord(count_assembled, base, along_point, reach, tint, scale)
 
   count_assembled
@@ -425,9 +431,10 @@ proc addGridFamily*(
   ## Append one family of lattice lines; `placeGridFamily` says what family is.
   ##   `origin` is about view origin; default is view origin itself.
   ##   Seam, as two calls.
-  ##     Where pieces go is worked out by one proc and drawn by another, so line between
-  ##     algebra and picture runs between two functions, and each side is timed by bracket
-  ##     enclosing none of other's work. See `timings`.
+  ##     Where pieces go is worked out by one proc and drawn by another.
+  ##       So line between algebra and picture runs between two functions.
+  ##       Each side is timed by bracket enclosing none of other's work.
+  ##       See `timings`.
   var count_assembled = 0
   timed(Side.Placing):
     count_assembled = placeGridFamily(
@@ -452,23 +459,24 @@ proc addLattice*(
   meshes: var Meshes, scratch: var DrawScratch, extent: float, scale: DrawExtent, plane: Multivector
 ) =
   ## Append lattice on `plane`, so distance and direction on it stay judgeable.
-  ##   For each selected plane; world itself carries no ground, since its origin is Sol
-  ##   and no plane through it is anybody's floor.
-  ##   Laid on plane's own frame from its anchor, world origin's foot on it, so lines
-  ##   stand on world's multiples of cell rather than following camera. Plane whose normal
-  ##   is world axis is ruled along other two world axes; see `boundary.frame`.
+  ##   For each selected plane; world itself carries no ground.
+  ##     Its origin is Sol, and no plane through it is anybody's floor.
+  ##   Laid on plane's own frame from its anchor, world origin's foot on it.
+  ##     So lines stand on world's multiples of cell rather than following camera.
+  ##     Plane whose normal is world axis is ruled along other two world axes; see `boundary.frame`.
   ##   Fog, not halo.
-  ##     Every line is faded by its endpoints' distance from eye and cut off at
-  ##     `fogFurnitureFor`'s outer radius, so plane is solid near eye and gone in distance.
-  ##     Cutting geometry rather than drawing ever-fainter alpha: past that radius cells
-  ##     crowd into so few pixels that even faint line aliases.
+  ##     Every line is faded by its endpoints' distance from eye.
+  ##     Each is cut off at `fogFurnitureFor`'s outer radius.
+  ##     So plane is solid near eye and gone in distance.
+  ##     Cutting geometry rather than drawing ever-fainter alpha.
+  ##       Past that radius cells crowd into so few pixels that even faint line aliases.
   ##   Disc fog sphere leaves about eye's foot on plane; see `radiusOnPlaneFor`.
   ##     Eye further off than fog reaches sees none.
   ##   Dimmed by `ALPHA_GRID` on top of fade, so ruling reads as reference rather than
   ##   content; see that constant.
   ##   Nothing for plane in horizon, which has no finite point to rule about.
-  ##   `plane` is world's, as scene stores it; lattice is laid about view origin, from
-  ##   plane's anchor read about it and its own normal.
+  ##   `plane` is world's, as scene stores it.
+  ##   Lattice is laid about view origin, from plane's anchor read about it and its own normal.
   ##   Frame is spanned here from multivector; twin below takes placement's.
   let axes = frame(plane)
   if axes.isNone: return
@@ -536,11 +544,11 @@ func placeUntimed(placed: var Placement, geometry: Multivector, anchor_override:
   ##   point or line.
   ##   Plane whose support or frame algebra cannot give lands on `PlaneEverywhere`, what
   ##   infinite plane is: sky.
-  ##   Tests horizon at most once, inside `boundary.readLineInto` or `readPlaneInto`, which
-  ##   hand answer to each read; suite holds each exit to one test and to answers reads
-  ##   standing alone give.
-  ##   Written field by field, never assigned whole: frame places every object, and
-  ##   `Placement` or `Option` built and assigned is copy on JS backend (read in emitted JS).
+  ##   Tests horizon at most once, inside `boundary.readLineInto` or `readPlaneInto`.
+  ##     They hand answer to each read.
+  ##     Suite holds each exit to one test and to answers reads standing alone give.
+  ##   Written field by field, never assigned whole: frame places every object.
+  ##     `Placement` or `Option` built and assigned is copy on JS backend (read in emitted JS).
   ##     Coordinates go one by one (`euclid.setTo`), so `placed` shares no storage with any
   ##     input. Fields `kind` leaves meaningless keep whatever they held.
   var kind = Kind.Point
@@ -567,8 +575,8 @@ func placeUntimed(placed: var Placement, geometry: Multivector, anchor_override:
       return
     of ReadingLine.Across:
       # Span great circle's plane at origin.
-      #   Which plane depends on line, not eye, so circle is centred on eye when drawn
-      #   rather than when placed.
+      #   Which plane depends on line, not eye.
+      #     So circle is centred on eye when drawn rather than when placed.
       let spanned = spanPerpendicular(ORIGIN_WORLD, normal)
       if spanned.isSome:
         placed.kind = Case.LineAcross
@@ -578,8 +586,8 @@ func placeUntimed(placed: var Placement, geometry: Multivector, anchor_override:
         return
     of ReadingLine.Nothing: discard
   of Kind.Plane:
-    # Read tests horizon once, and reads support once: frame spans about it, and override
-    #   moves only disc's centre.
+    # Read tests horizon once, and reads support once: frame spans about it.
+    #   Override moves only disc's centre.
     #   Sky where support, normal or span is none, as where frame itself gave none.
     var
       support: Position
@@ -603,8 +611,8 @@ func placeUntimed(placed: var Placement, geometry: Multivector, anchor_override:
 proc placeInto*(placed: var Placement, geometry: Multivector, anchor_override: Option[Position]) =
   ## Ask algebra what object is and where, into `placed`: whole placing side, none of emitting.
   ##   Split from `addObject` so frame places once and reads answer in each walk.
-  ##   Derivation is `placeUntimed`'s, one call inside stretch, so each answer it leaves by
-  ##   is charged: `timed` refuses `return`; see `timings.timed`.
+  ##   Derivation is `placeUntimed`'s, one call inside stretch.
+  ##     So each answer it leaves by is charged: `timed` refuses `return`; see `timings.timed`.
   timed(Side.Placing): placed.placeUntimed(geometry, anchor_override)
 
 
@@ -623,13 +631,14 @@ func toPlacement*(geometry: Multivector, anchor_override = none(Position)): Plac
 
 func isPointInView*(placed: Placement, radius: float, bounds: ViewBounds): bool =
   ## Report whether point lands inside frustum, own `radius` and least margin included.
-  ##   True for every other kind: line crosses whole frame whatever its support, and disc
-  ##   reaches past its centre, so neither is tested.
-  ##   Radius widens side bounds by itself, in world units: disc whose centre is just
-  ##   past edge still shows its near half.
-  ##   Horizon point stands along its direction from eye, so its offset is direction
-  ##   alone and only sides are tested: its depth is `radius_horizon` scaled by appear
-  ##   progress, inside clip either way.
+  ##   True for every other kind.
+  ##     Line crosses whole frame whatever its support, and disc reaches past its centre.
+  ##     So neither is tested.
+  ##   Radius widens side bounds by itself, in world units.
+  ##     Disc whose centre is just past edge still shows its near half.
+  ##   Horizon point stands along its direction from eye.
+  ##     So its offset is direction alone, and only sides are tested.
+  ##     Its depth is `radius_horizon` scaled by appear progress, inside clip either way.
   ##   Components rather than `Direction` difference: object per point per frame on JS
   ##   backend (Art. VII.1). Parameters are read in place, never bound (read in emitted JS).
   ##   Placement is world's: its place is read about view origin first, then against eye.
@@ -666,24 +675,23 @@ proc tessellateObject*(
   radius: float = RADIUS_OBJECT_DEFAULT,
 ): Outcome =
   ## Turn one placed object into this frame's records, at this frame's camera.
-  ##   Other half of `placeObject`: takes no multivector, so what object *is* was settled
-  ##   before and cannot be re-decided here.
+  ##   Other half of `placeObject`: takes no multivector.
+  ##     So what object *is* was settled before and cannot be re-decided here.
   ##   `progress` is how much of appear animation object has completed, from
   ##   `mesh.animationProgress`.
   ##     Fades every kind in, grows plane's disc from nothing, pushes horizon object out
   ##     to full reach.
   ##   `radius` is how large point is drawn, in world units; every other kind ignores it.
-  ##     Horizon point stands at `radius_horizon`, where any radius falls to least
-  ##     on-screen size, so star reads as dot whatever its object says.
-  ##   `placed` is `var` because nothing here writes it (Art. VII.1).
-  ##     Under JS backend value parameter is deep-copied at every call, and caller
-  ##     emitting thousand placements per frame would copy thousand nested objects.
-  ##     Invisible to allocation grep because parameter looks like read.
+  ##     Horizon point stands at `radius_horizon`, where any radius falls to least on-screen size.
+  ##       So star reads as dot whatever its object says.
+  ##   `placed` is `var` though nothing here writes it, as STYLE.md §1 asks of large value read.
+  ##     On JS backend, 2.4.2 copies no by-value parameter at call either (STYLE.md §7).
+  ##       So `var` saves no copy there, and costs each caller mutable placement.
   ##     Nothing here assigns to it, and nothing may.
   ##   Two steps are still charged to placing side, deliberately.
-  ##     Horizon marker's stand-off and line's two vanishing points are multivector
-  ##     arithmetic about where eye is: placing work that depends on camera. Cut is by
-  ##     *kind of work*, not by which proc it sits in.
+  ##     Horizon marker's stand-off and line's two vanishing points are multivector arithmetic.
+  ##       That arithmetic is about where eye is: placing work that depends on camera.
+  ##     Cut is by *kind of work*, not by which proc it sits in.
   ##   Placement is world's; its place is read about view origin as it enters frame, once.
   case placed.kind
   of Case.Nothing:
@@ -706,20 +714,22 @@ proc tessellateObject*(
     Outcome.Horizon
 
   of Case.LineThrough:
-    # Draw two segments meeting at line's point nearest eye, each running to one of line's
-    #   vanishing points.
-    #   Vanishing point is `scale.eye` plus or minus `scale.radiusHorizon` along attitude,
-    #   exactly where horizon marker draws attitude, so line reaches it with no gap.
-    #   Two because vanishing point is property of *eye*: end anchored fixed reach from
-    #   support stops short by eye-to-line separation over that reach.
-    #   Each segment has one end on true line and one at `eye +- radius*axis`, so both
-    #   lie in plane through eye containing line, which projects to one screen line.
-    #   Cost is depth: far ends are displaced along view ray, so occlusion there is
-    #   approximate. Rebuilt against current eye every frame, so not part of `Placement`.
-    #   Met nearest eye, not at support or pivot: either can stand millions of units off,
-    #   and `float32` record stepped from there loses line where it passes eye. Line picked
-    #   far out passes 1e-8 from eye, and pivot zoomed out stands 1e5 off (repository issue
-    #   922). Image is same from any point of line, so meeting sets only precision.
+    # Draw two segments meeting at line's point nearest eye.
+    #   Each runs to one of line's vanishing points.
+    #   Vanishing point is `scale.eye` plus or minus `scale.radiusHorizon` along attitude.
+    #     That is exactly where horizon marker draws attitude, so line reaches it with no gap.
+    #   Two because vanishing point is property of *eye*.
+    #     End anchored fixed reach from support stops short.
+    #     It stops short by eye-to-line separation over that reach.
+    #   Each segment has one end on true line and one at `eye +- radius*axis`.
+    #     So both lie in plane through eye containing line, which projects to one screen line.
+    #   Cost is depth: far ends are displaced along view ray, so occlusion there is approximate.
+    #   Rebuilt against current eye every frame, so not part of `Placement`.
+    #   Met nearest eye, not at support or pivot: either can stand millions of units off.
+    #     `float32` record stepped from there loses line where it passes eye.
+    #     Line picked far out passes 1e-8 from eye.
+    #     Pivot zoomed out stands 1e5 off (repository issue 922).
+    #     Image is same from any point of line, so meeting sets only precision.
     var far_ahead, far_behind = ORIGIN_WORLD
     timed(Side.Placing):
       let
@@ -796,8 +806,8 @@ proc addObject*(
   radius: float = RADIUS_OBJECT_DEFAULT,
 ): Outcome =
   ## Append object, dispatching on geometry its grade stands for.
-  ##   Place then emit in one call, for caller with no other reader of placement: preview,
-  ##   storyboard, suite.
+  ##   Place then emit in one call, for caller with no other reader of placement.
+  ##     Preview, storyboard and suite are such callers.
   ##     Frame that placed its scene already reads those placements and calls `tessellateObject`;
   ##     see `placeObject`.
   ##   Empty where multivector carries no drawable geometry.

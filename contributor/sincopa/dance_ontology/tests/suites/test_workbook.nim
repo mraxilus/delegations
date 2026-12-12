@@ -1,10 +1,9 @@
 ## Test model against workbook it was read from.
 ##
-## Workbook is independent reference: it was written by hand, before
-## model existed.  Every filled cell of `base` sheet that holds between two
-## hand-to-hand frames must agree with move model derives for
-## same pair, and cells that wait for place on body are pinned here so
-## that size of what is deferred stays visible.
+## Workbook is independent reference: it was written by hand, before model existed.
+##   Every filled cell of `base` sheet that holds between two hand-to-hand frames is held to model.
+##     It must agree with move model derives for same pair.
+##   Cells that wait for place on body are pinned here, so size of what is deferred stays visible.
 
 {.experimental: "strictFuncs".}
 
@@ -46,7 +45,7 @@ suite "the base sheet":
       check textCell(cell.source, cell.destination) == some(cell.text)  # base: cell's own words
       for later in index + 1 ..< CELLS.len:
         check not (CELLS[later].source == cell.source and
-          CELLS[later].destination == cell.destination)  # base: one cell for each row and column
+            CELLS[later].destination == cell.destination)  # base: one cell for each row and column
 
 
   test "every cell naming a slide reaches a deferred state":

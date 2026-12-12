@@ -1,16 +1,17 @@
 ## Hold objects visualiser draws, and catalogue of operations that derive new ones.
 ##
 ## Scene is fixed-capacity and owned by caller, so nothing is allocated after setup.
-##   Storage is structure-of-arrays, one array per field, addressed by handle rather than
-##   dense position: handle is assigned once, on `addObject`, and never moves again.
+##   Storage is structure-of-arrays, one array per field.
+##     It is addressed by handle rather than dense position.
+##     Handle is assigned once, on `addObject`, and never moves again.
 ##   Label is fixed char storage rather than string, so GUI can edit it in place.
 ## Free handles thread onto intrusive singly-linked list, `next_free`.
 ##   `addObject` and `removeObject` run in constant time however many objects scene holds.
-##   Link lives inside handle array itself; dead handle's `next_free` costs nothing beyond what
-##   handle carries while alive.
-##   Stable handle keeps every cross-frame index GUI holds (operands picked, object hovered,
-##   object mid-drag) valid, narrowing staleness to removed object's own references, without
-##   generation counter.
+##   Link lives inside handle array itself.
+##     Dead handle's `next_free` costs nothing beyond what handle carries while alive.
+##   Stable handle keeps every cross-frame index GUI holds valid, without generation counter.
+##     Such indexes are operands picked, object hovered, object mid-drag.
+##     Staleness narrows to removed object's own references.
 ## Operation catalogue is what makes scene live rather than scripted.
 ##   Every entry is one of library's named aliases, applied to objects user picks.
 ##
@@ -42,8 +43,8 @@ const
   OBJECTS_MAX* {.define: "visualiser.objects_max".} = 5040
     ## Bound objects scene may hold at once.
     ##   Sized so demo holds real solar neighbourhood; see `orrery`.
-    ##   Four capacities in `mesh` are sized against this and checked below, since `mesh`
-    ##   cannot see it from where it sits in import order.
+    ##   Four capacities in `mesh` are sized against this and checked below.
+    ##     `mesh` cannot see it from where it sits in import order.
   LABEL_MAX* {.define: "visualiser.label_max".} = 40  ## Bound characters label may hold.
 static:
   doAssert OBJECTS_MAX > 0, &"Scene capacity must be positive; got `{OBJECTS_MAX}`."
@@ -80,8 +81,8 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
     ## Define object's display text, terminated by 0, so GUI may edit it without allocating.
 
   Object* = object  ## Define handle onto one live handle's data.
-    ##   View on native builds, copy under JS backend, where value parameter's address does not
-    ##     carry across calls.
+    ##   View on native builds, copy under JS backend.
+    ##     There value parameter's address does not carry across calls.
     ##   Holds pointer into `scene`'s storage plus handle number.
     ##     Reading `.geometry`, `.label`, `.ink`, `.isVisible` or `.born` resolves into that
     ##       storage each time.
@@ -112,15 +113,17 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
     orders: array[OBJECTS_MAX, uint32]  ## Store per-handle creation ordinal.
       ##   How many objects scene had ever been given when this one arrived.
       ##   Separate from `borns` because clock reading cannot answer this.
-      ##     Two objects added in one frame share reading, loaded readings are stamped for replay,
-      ##       and refilled handle keeps old reading until overwritten.
-      ##   Only ever increases, is never reused, and survives save and load because file's
-      ##     object sequence is this order.
-      ##     Buys `saveScene` writing objects in order built, so reload replays construction
-      ##       even after removals scrambled handle order.
+      ##     Two objects added in one frame share reading.
+      ##     Loaded readings are stamped for replay.
+      ##     Refilled handle keeps old reading until overwritten.
+      ##   Only ever increases, and is never reused.
+      ##   Survives save and load, because file's object sequence is this order.
+      ##     Buys `saveScene` writing objects in order built.
+      ##       So reload replays construction even after removals scrambled handle order.
     anchor_overrides: array[OBJECTS_MAX, Option[Position]]  ## Mark where plane's circle should
-      ##   centre, for object whose construction fixes that more specifically than its
-      ##   closest-to-origin support; see `creationAnchor`.
+      ##     centre.
+      ##   For object whose construction fixes that more specifically than its support.
+      ##     Support is closest to origin; see `creationAnchor`.
       ##   None for anything else.
       ##   Not saved or loaded: rendering hint recomputed from how object was built.
     next_free: array[OBJECTS_MAX, Option[int]]  ## Link to next free handle; intrusive free list.
@@ -250,16 +253,16 @@ const LUT_NOTATION_BY_OPERATION* = [
   Operation.ProjectOrthogonal: "𝐧 ∨ (𝐦 ∧ 𝐧☆)  orthogonal projection",
 ]  ## Map operation to notation and name GUI offers it under, for both render paths.
   ##   Operands in Lengyel's mathematical bold, every symbol's placement his.
-  ##   Written with spacing modifier letters (`ˆ` U+02C6, `ˍ` U+02CD, `¯` U+00AF, `˜`
-  ##   U+02DC, `˷` U+02F7) rather than combining marks.
-  ##     Combining marks need shaper Dear ImGui lacks, landing beside operand instead of
-  ##     over it; spacing modifier carries own advance, so both renderers place it same
-  ##     way.
+  ##   Written with spacing modifier letters rather than combining marks.
+  ##     Letters are `ˆ` U+02C6, `ˍ` U+02CD, `¯` U+00AF, `˜` U+02DC and `˷` U+02F7.
+  ##     Combining marks need shaper Dear ImGui lacks, landing beside operand instead of over it.
+  ##     Spacing modifier carries own advance, so both renderers place it same way.
   ##   Not second plain-ASCII table: atlas merges font faces carrying astral-plane glyphs (see
   ##   `visualiser.font_face_math`).
   ##   `const` of `string`, with `cstring` array picker needs built from it below.
-  ##     `help.nim` builds own table at compile time, so catalogue tab needs text before
-  ##     program runs; addresses derive from text, never text from addresses.
+  ##     `help.nim` builds own table at compile time.
+  ##       So catalogue tab needs text before program runs.
+  ##     Addresses derive from text, never text from addresses.
 
 
 #  Map operation to same entries as `cstring`, what picker offers.
@@ -276,8 +279,8 @@ const  #  Count operations, and split each into its symbols and its name.
     ## Count operations, for handing whole catalogue to picker.
 
   #  Map operation to its two halves: symbols it is written with, and English name after.
-  #    One split, at one place, i.e. double space between them, so no caller cuts at second
-  #      place that drifts.
+  #    One split, at one place, i.e. double space between them.
+  #      So no caller cuts at second place that drifts.
   #    `const`, so `help.nim` can build catalogue tab from it at compile time.
   LUT_SPLIT_BY_OPERATION* = block:
     var lut: array[Operation, tuple[symbols, name: string]]
@@ -294,8 +297,8 @@ const  #  Count operations, and split each into its symbols and its name.
 func notationSymbolic*(operation: Operation): string =
   ## Report symbols operation is written with, without English name.
   ##   `𝐦 ∧ 𝐧`, not `𝐦 ∧ 𝐧  wedge (join)`.
-  ##   What picker offers on both front-ends: full entry is several times wider, and
-  ##   pushes selection menu's popover past what hand can reach on phone.
+  ##   What picker offers on both front-ends: full entry is several times wider.
+  ##     It pushes selection menu's popover past what hand can reach on phone.
   LUT_SPLIT_BY_OPERATION[operation].symbols
 
 
@@ -342,11 +345,13 @@ func isParenthesised(name: string): bool =
 
 
 func nameInContext(name, operator_binding: string; is_unary: bool): string =
-  ## Wrap composite operand name in parentheses where template binds it tighter than its
-  ##   own outermost operator; leave atomic or already wrapped name alone.
-  ##   Under postfix or negation, every composite is wrapped: `(a ∧ b)★`. Under binary
-  ##   operator, composite whose only outermost operator is that same associative one
-  ##   stays flat, `a ∧ b ∧ c`; any other is wrapped, `(a ∧ b) ∨ c`, `a - (b - c)`.
+  ## Wrap composite operand name in parentheses where template binds it tighter.
+  ##   Tighter is measured against name's own outermost operator.
+  ##   Leave atomic or already wrapped name alone.
+  ##   Under postfix or negation, every composite is wrapped: `(a ∧ b)★`.
+  ##   Under binary operator, composite whose only outermost operator is that same one stays flat.
+  ##     That holds where operator is associative, as in `a ∧ b ∧ c`.
+  ##     Any other composite is wrapped, `(a ∧ b) ∨ c`, `a - (b - c)`.
   ##   Not bare substitution, which read `a ∧ b ∨ c` and named another object.
   if isParenthesised(name): return name
   let outer = operatorsOutermost(name)
@@ -360,13 +365,15 @@ func nameInContext(name, operator_binding: string; is_unary: bool): string =
 func notationSubstituted*(operation: Operation; name_first, name_second: string): string =
   ## Build label text applied operation reads as, with real operand names in place.
   ##   Substitutes template's `𝐦`/`𝐧`: `Operation.Wedge` with `a`/`b` gives `a ∧ b`.
-  ##   Matches bold operands, not plain ASCII `m`/`n`: English description after symbols
-  ##   contains ordinary `m` and `n` constantly.
-  ##   Walks template token by token, so operand name is inserted once and never rescanned
-  ##   (name containing placeholder survives), and template where `𝐧` appears twice
-  ##   (ProjectCentral/ProjectOrthogonal) substitutes both. Each occurrence is wrapped for
-  ##   its own binding, `nameInContext`: postfix symbol right after it or negation right
-  ##   before it is unary; otherwise binary operator token beside it binds it.
+  ##   Matches bold operands, not plain ASCII `m`/`n`.
+  ##     English description after symbols contains ordinary `m` and `n` constantly.
+  ##   Walks template token by token.
+  ##     So operand name is inserted once and never rescanned.
+  ##       Name containing placeholder survives.
+  ##     Template where `𝐧` appears twice (ProjectCentral/ProjectOrthogonal) substitutes both.
+  ##   Each occurrence is wrapped for its own binding, `nameInContext`.
+  ##     Postfix symbol right after it or negation right before it is unary.
+  ##     Otherwise binary operator token beside it binds it.
   const
     operand_first = "𝐦"
     operand_second = "𝐧"
@@ -401,11 +408,11 @@ const OPERATIONS_SLIDING = {
   Operation.Reverse, Operation.ReverseAnti, Operation.Subtract, Operation.Unitize,
   Operation.Wedge, Operation.WedgeAnti, Operation.WedgeDotAnti,
 }
-  ## Name operations that commute with slide: run about any origin, then slid back, each gives
-  ##   what it gives about world origin, so `applyOperation` runs each about point near its
-  ##   operands.
-  ##   Other twelve read origin itself (support, bulk, weight dot, complements, central
-  ##   projection), and run about world origin, which is origin they mean.
+  ## Name operations that commute with slide.
+  ##   Run about any origin, then slid back, each gives what it gives about world origin.
+  ##   So `applyOperation` runs each about point near its operands.
+  ##   Other twelve read origin itself, and run about world origin, which is origin they mean.
+  ##     They are support, bulk, weight dot, complements, central projection.
   ##   Suite holds set to exactly operations that commute; reached there through `{.all.}`.
 
 
@@ -444,29 +451,34 @@ func operated(operation: Operation; m, n: Multivector): Multivector =
 
 func applyOperation*(operation: Operation; m, n: Multivector): Multivector =
   ## Apply operation to operands, ignoring `n` where operation is unary.
-  ##   Operation that commutes with slide (`OPERATIONS_SLIDING`) runs about its model origin, point
-  ##   of one of its operands, then slides back through library's own motor.
+  ##   Operation that commutes with slide (`OPERATIONS_SLIDING`) runs about its model origin.
+  ##     Model origin is point of one of its operands.
+  ##     Then it slides back through library's own motor.
   ##     Join of two points metre apart one unit out then holds both to micrometres.
-  ##     Never about world origin: one unit out its moment, `p × q`, cancels there to about
-  ##     1e-5 of itself, and both points stand hundreds of kilometres off it.
+  ##     Never about world origin.
+  ##       One unit out, its moment `p × q` cancels there to about 1e-5 of itself.
+  ##       Both points stand hundreds of kilometres off it.
   ##     Slide back adds `t × d` to small moment, cancelling nothing: rounding is `ε` of
   ##     distance slid.
-  ##   Model origin is point operand's own place, first operand's first: cancellation is about
-  ##   point joined. Else first finite operand's anchor, its support. Else world origin,
-  ##   where no operand stands anywhere finite. Implicit: nothing stores it.
+  ##   Model origin is point operand's own place, first operand's first.
+  ##     Cancellation is about point joined.
+  ##   Else first finite operand's anchor, its support.
+  ##   Else world origin, where no operand stands anywhere finite.
+  ##   Implicit: nothing stores it.
   ##   Each slide keeps only grades its multivector occupies; see `slid`.
   ##   Result within rounding of zero, judged against operands that made it, is zero:
   ##   point lying on line joins with it to nothing, never to rounding.
-  ##     `objects.classify` reads object at its own scale, so rounding left standing reads
-  ##     as plane, and every path building from catalogue builds through here.
-  ##     Judged on operands as slid, against scale of point they were slid from: each
-  ##     carries rounding of where it stood, so far out rounding still reads as zero.
+  ##     `objects.classify` reads object at its own scale.
+  ##       So rounding left standing reads as plane.
+  ##     Every path building from catalogue builds through here.
+  ##     Judged on operands as slid, against scale of point they were slid from.
+  ##       Each carries rounding of where it stood, so far out rounding still reads as zero.
   ##   Sum is judged against its larger operand, as it rounds to that.
-  ##   Every other operation is homogeneous in each operand, so it runs again on
-  ##   `scaleFree` copies: positive multiple of result, rounding at `TOLERANCE_ROUNDING`
-  ##   of one whatever degree operation has in each operand.
-  ##   Cost: three slides, two antiproducts each, and second run of operation, once for
-  ##   each preview and each build.
+  ##   Every other operation is homogeneous in each operand.
+  ##     So it runs again on `scaleFree` copies, giving positive multiple of result.
+  ##     Rounding is at `TOLERANCE_ROUNDING` of one, whatever degree operation has in each operand.
+  ##   Cost: three slides, two antiproducts each, and second run of operation.
+  ##     Cost is paid once for each preview and each build.
 
   func originModel(m, n: Multivector): Option[Position] =
     ## Choose model origin: point operand's own place, else finite operand's anchor.
@@ -481,8 +493,9 @@ func applyOperation*(operation: Operation; m, n: Multivector): Multivector =
 
   func slid(m, slide: Multivector): Multivector =
     ## Carry `m` through slide, keeping only grades `m` occupies.
-    ##   Slide keeps every grade, so what lands on another is sandwich's rounding: about `ε`
-    ##   of distance slid, against `m`. Join metre across one unit out reads it as mixed.
+    ##   Slide keeps every grade, so what lands on another is sandwich's rounding.
+    ##     That rounding is about `ε` of distance slid, against `m`.
+    ##     Join metre across one unit out reads it as mixed.
     let moved = m.carried(slide)
     var occupied: array[0..DIMENSIONS, bool]
     for b in Basis:
@@ -558,8 +571,8 @@ func creationAnchor*(operation: Operation; m, n, derived: Multivector): Option[P
 
 #  Name each basis element as library's `$` names it.
 #    `𝟏` for scalar, `𝟙` for antiscalar, bold `𝐞` carrying subscript digits for rest.
-#    Exported so both GUIs label coefficient with its basis element, reading same as
-#      multivector text beside them.
+#    Exported so both GUIs label coefficient with its basis element.
+#      Label reads same as multivector text beside them.
 #    Derived rather than transcribed, so build of another dimension names own elements.
 #      Rule is second copy of one inside `pga/multivectors.nim`'s `$`, which does not expose it.
 #        Check that one whenever this is touched.
@@ -587,8 +600,8 @@ const LUT_NAME_BY_BASIS* = block:
 const  #  Bound printed term and printed multivector, in bytes.
   WIDTH_TERM = 32
     ## Bound one printed term in bytes.
-    ##   Separator, magnitude at `DIGITS_SIGNIFICANT` with sign and exponent, space, and
-    ##   basis name in mathematical bold with subscripts at up to 13 bytes.
+    ##   Separator, magnitude at `DIGITS_SIGNIFICANT` with sign and exponent, space, and basis name.
+    ##     Basis name is in mathematical bold with subscripts, at up to 13 bytes.
     ##   Bytes, since that is what buffer holds.
   WIDTH_MULTIVECTOR* = (ord(Basis.high) + 1) * WIDTH_TERM + 1
     ## Bound one printed multivector: every basis term at `WIDTH_TERM`, plus terminator.
@@ -604,16 +617,17 @@ func coefficientLargestFinite(m: Multivector): float =
 
 func formatMultivector*(m: Multivector, storage: var openArray[char], cursor: var int) =
   ## Print multivector into fixed storage, in same shape library's `$` uses.
-  ##   Basis elements named exactly as library names them; both GUIs carry font faces covering
-  ##   those codepoints.
+  ##   Basis elements named exactly as library names them.
+  ##   Both GUIs carry font faces covering those codepoints.
   ##   Magnitudes stay project's four significant digits.
-  ##   Appends from `cursor` rather than returning `string`, so redrawing every visible
-  ##   object's coefficients every frame never touches heap.
+  ##   Appends from `cursor` rather than returning `string`.
+  ##     So redrawing every visible object's coefficients every frame never touches heap.
   ##   Term prints where it stands over billionth of largest, as `objects.classify` reads it.
-  ##     Never against library's absolute tolerance, as `$` judges: line metre long one
-  ##     unit out carries coefficients near 1e-12, which that prints as zero.
-  ##     Largest is read off finite coefficients alone, so each coefficient not finite
-  ##       prints, and so does each term beside it. Infinite largest would floor each term.
+  ##     Never against library's absolute tolerance, as `$` judges.
+  ##       Line metre long one unit out carries coefficients near 1e-12, which that prints as zero.
+  ##     Largest is read off finite coefficients alone.
+  ##       So each coefficient not finite prints, and so does each term beside it.
+  ##       Infinite largest would floor each term.
   var floor = TOLERANCE_ABS * m.coefficientLargest
   if floor == Inf: floor = TOLERANCE_ABS * m.coefficientLargestFinite
   var has_written = false
@@ -636,8 +650,8 @@ const WIDTH_KIND_WORD* = 32
 
 const SCALE_SUBNORMAL = powerOfTwo(600)
   ## Lift subnormal value into normal range, exactly, for reading its grade alone.
-  ##   Takes largest coefficient under `2^-1022` to under `2^-422`, and least `2^-1074` to
-  ##     `2^-474`: `scaleFree` then reads it, and nothing overflows.
+  ##   Takes largest coefficient under `2^-1022` to under `2^-422`, and least `2^-1074` to `2^-474`.
+  ##     `scaleFree` then reads it, and nothing overflows.
   ##   Power of two, so lifted copy carries every bit value carried.
 
 
@@ -662,11 +676,12 @@ func describeKind*(m: Multivector, storage: var openArray[char], cursor: var int
   ##   Value with NaN or infinite coefficient reads "not finite", before `classify`, which
   ##     can name kind for it.
   ##   Value of no kind is named for what it is: zero, scalar, antiscalar, or mixed grade.
-  ##     Grade is read off one `scaleFree` copy, as `kindInto` reads it, so rounding under
-  ##     billionth of largest coefficient reads as zero.
+  ##     Grade is read off one `scaleFree` copy, as `kindInto` reads it.
+  ##       So rounding under billionth of largest coefficient reads as zero.
   ##     Subnormal value is read off copy `SCALE_SUBNORMAL` lifts, since `scaleFree` gives zero
-  ##       for it. Object read so names its kind, and says it draws nothing: `classify`,
-  ##       which drawing reads, still names no kind for it.
+  ##         for it.
+  ##       Object read so names its kind, and says it draws nothing.
+  ##       `classify`, which drawing reads, still names no kind for it.
   if not m.isFinite:
     appendChars(storage, cursor, "not finite, nothing to draw")
     return
@@ -725,14 +740,15 @@ func kindText*(m: Multivector): string =
 const ELLIPSIS_LABEL = "…"
   ## Mark label that did not fit, so shortened name says it was shortened.
   ##   Three bytes of buffer it warns about.
-  ##   Derived names compound, so few steps in every name is long enough to cut, and one
-  ##   ending mid-word reads as name someone chose.
+  ##   Derived names compound, so few steps in every name is long enough to cut.
+  ##     One ending mid-word reads as name someone chose.
 
 func toChars*(text: string, storage: var openArray[char]) =
   ## Copy text into fixed char storage, marking it with `…` where it will not fit.
   ##   Truncation is deliberate: storage is display only, and GUI must never overrun it.
-  ##   Room for mark is measured by `lengthFitting` against smaller capacity rather than
-  ##   by backing up over what was written, so rewind never lands inside character.
+  ##   Room for mark is measured by `lengthFitting` against smaller capacity.
+  ##     It is not measured by backing up over what was written.
+  ##     So rewind never lands inside character.
   let capacity = len(storage) - 1
   var cursor = 0
   if lengthFitting(text, capacity) == len(text):
@@ -770,19 +786,21 @@ func len*(scene: Scene): int = scene.count_live
 func bound*(scene: Scene): int = scene.handle_live_last
   ## Report one past highest handle this scene has ever occupied.
   ##   What walk over "every handle" runs to.
-  ##     Handles are stable addresses, so by-handle reader sweeps range rather than dense list,
-  ##     and at capacity that means testing every handle per frame to draw few.
-  ##   High-water mark rather than live count, because freed handle in middle leaves ones
-  ##   above occupied; only ever rises.
-  ##   Three walks stay at capacity, each saying so where it stands: free list `initScene`
-  ##   threads, and two object-pool strips, whose subject is how much room is left.
+  ##     Handles are stable addresses, so by-handle reader sweeps range rather than dense list.
+  ##       At capacity that means testing every handle per frame to draw few.
+  ##   High-water mark rather than live count.
+  ##     Freed handle in middle leaves ones above occupied.
+  ##   Only ever rises.
+  ##   Three walks stay at capacity, each saying so where it stands.
+  ##     They are free list `initScene` threads, and two object-pool strips.
+  ##     Subject of those strips is how much room is left.
   ##   Not `len`: living are not packed at bottom.
 
 
 func revision*(scene: Scene): int = scene.count_edits
   ## Report how many times scene's drawn content has changed.
-  ##   Named apart from field, as `len` and `bound` are: reader named for field it reads
-  ##   recurses under this module's scoping.
+  ##   Named apart from field, as `len` and `bound` are.
+  ##     Reader named for field it reads recurses under this module's scoping.
   ##   For reader holding something derived from scene between frames, nothing else.
   ##     Object-pool strip and objects list's text, and placements edit between two frames
   ##     moves past; see `bridge.placeEdited`. Frame itself places and builds whole scene.
@@ -790,14 +808,14 @@ func revision*(scene: Scene): int = scene.count_edits
   ##     differs.
   ##     Not version number user sees, not saved.
   ##   Everything changing what is drawn bumps it, and ways to do that are closed.
-  ##     Geometry through `setGeometryAt`, ink through `setInk`, visibility through
-  ##     `setVisible`, existence through `addObject`/`removeObject`, birth stamps through
-  ##     `replayFrom`; all here, since fields are private.
+  ##     Geometry through `setGeometryAt`, ink through `setInk`, visibility through `setVisible`.
+  ##     Existence through `addObject`/`removeObject`, birth stamps through `replayFrom`.
+  ##     All here, since fields are private.
   ##     Label is not among them: labels are never tessellated.
   ##   Never assign whole scene over live one; go through `restoreFrom`.
-  ##     Assignment restores snapshot's own revision, and bump after it lands on number
-  ##     already seen, i.e. edit being undone; reader keyed on that number reads undone
-  ##     scene as current.
+  ##     Assignment restores snapshot's own revision.
+  ##       Bump after it lands on number already seen, i.e. edit being undone.
+  ##       Reader keyed on that number reads undone scene as current.
 
 func markEdited*(scene: var Scene) =
   ## Say that scene's drawn content just changed; see `revision`.
@@ -811,8 +829,8 @@ func restoreFrom*(scene: var Scene, snapshot: Scene) =
   ## Replace scene's whole content with snapshot, at revision no earlier state carried.
   ##   Every whole-scene replacement, i.e. undo, redo, clear, load, comes through here.
   ##     Revision only ever rises and no two states front-end has drawn share one.
-  ##   Every live handle is stamped as re-placed, since any of them may differ from
-  ##   placements standing for revision before.
+  ##   Every live handle is stamped as re-placed.
+  ##     Any of them may differ from placements standing for revision before.
   let revision_live = scene.count_edits
   scene = snapshot
   scene.count_edits = max(revision_live, snapshot.count_edits) + 1
@@ -822,8 +840,8 @@ func restoreFrom*(scene: var Scene, snapshot: Scene) =
 
 func revisionPlacingAt*(scene: Scene, handle: int): int =
   ## Report revision at which handle's placing inputs last changed.
-  ##   Reader between two frames re-places only handles stamped past frame's placements: one
-  ##   handle per edit, every handle after `restoreFrom`; see `bridge.placeEdited`.
+  ##   Reader between two frames re-places only handles stamped past frame's placements.
+  ##     One handle per edit, every handle after `restoreFrom`; see `bridge.placeEdited`.
   ##   Frame build itself places every handle.
   scene.revisions_placing[handle]
 
@@ -836,8 +854,8 @@ func isAlive*(scene: Scene, handle: int): bool =
   ## Report whether handle currently holds live object.
   ##   For handle read back across frame boundary, e.g. operand picked earlier.
   ##   Two comparisons, not `handle in 0 ..< OBJECTS_MAX`.
-  ##     JS backend builds slice object per call, and every by-handle reader asserts through
-  ##     here, so one moving frame at capacity allocated one per handle.
+  ##     JS backend builds slice object per call, and every by-handle reader asserts through here.
+  ##       So one moving frame at capacity allocated one per handle.
   handle >= 0 and handle < OBJECTS_MAX and scene.are_alive[handle]
 
 
@@ -845,8 +863,8 @@ func handleStepped*(scene: Scene, handle: Option[int], step: int): Option[int] =
   ## Walk to next live handle `step` places on from `handle`, wrapping past both ends.
   ##   None where scene holds nothing; first live handle from start where `handle` is none.
   ##   Handles are sparse, so this searches rather than computes; `OBJECTS_MAX` bounds search.
-  ##   Wraps deliberately: drives keyboard traversal, and walk stopping dead leaves reader
-  ##   pressing key that silently stopped working.
+  ##   Wraps deliberately: drives keyboard traversal.
+  ##     Walk stopping dead leaves reader pressing key that silently stopped working.
   if scene.len == 0: return none(int)
   doAssert step != 0, &"Step must be non-zero, or search runs forever; got `{step}`."
   let start = if handle.isSome: handle.get else: -1
@@ -897,8 +915,9 @@ func anchorOverride*(one: Object): Option[Position] = one.scene.anchor_overrides
 when defined(js):
   template geometryAt*(scene: Scene, handle: int): Multivector =
     ## Read object's geometry in place, by handle, without mutable scene.
-    ##   Template on JS backend: `lent` func there builds its default result, fresh
-    ##   `Multivector` in 128-byte array V8 backs off its heap, before returning slot over it.
+    ##   Template on JS backend: `lent` func there builds its default result first.
+    ##     Result is fresh `Multivector` in 128-byte array V8 backs off its heap.
+    ##     Only then does it return slot over it.
     ##     Placing reads every object each frame, so that was one build per object.
     ##     `noinit` leaves that build in place, as library's own `+` shows.
     ##   Expansion ends in `block`, so it is value rather than location.
@@ -916,8 +935,8 @@ else:
     ##   `lent`, not `var`: borrow cannot be written through.
     ##   Func on C backend, where `lent` is pointer and builds nothing.
     ##     JS template's `block` would copy twice here, into temporary and out.
-    ##   `lent` pays only where result is never bound: binding result to `let` copies, so
-    ##   caller wanting saving uses call inline.
+    ##   `lent` pays only where result is never bound: binding result to `let` copies.
+    ##     So caller wanting saving uses call inline.
     ##   Borrow lives only while scene is unchanged; do not hold one across edit.
     doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
     scene.geometries[handle]
@@ -926,8 +945,8 @@ else:
 func setGeometryAt*(scene: var Scene, handle: int, geometry: Multivector) =
   ## Write object's geometry, by handle, only way live object's geometry changes.
   ##   Setter rather than `var Multivector`, for reason `geometryAt` gives and second.
-  ##     Front-end holding last frame's meshes can only know scene changed if every write
-  ##     passes one door; see `revision`.
+  ##     Every write passes one door; see `revision`.
+  ##       Only so can front-end holding last frame's meshes know scene changed.
   doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
   scene.geometries[handle] = geometry
   scene.markEdited()
@@ -943,16 +962,17 @@ func labelAt*(scene: var Scene, handle: int): var Label =
 func isVisible*(scene: Scene, handle: int): bool =
   ## Read object's visibility by value, by handle rather than through `Object`; see `inkAt`.
   ##   Read and written through plain accessor pair, never `var bool`-returning one.
-  ##     Proc handing back `var bool` over `array[N, bool]` miscompiles under JS backend,
-  ##     reading `undefined` and writing to dropped copy; `setVisible` is writer.
+  ##     Proc handing back `var bool` over `array[N, bool]` miscompiles under JS backend.
+  ##       It reads `undefined` and writes to dropped copy.
+  ##     `setVisible` is writer.
   scene.are_visible[handle]
 
 
 func inkAt*(scene: Scene, handle: int): Ink =
   ## Read object's palette index, by handle rather than through `Object`.
   ##   Beside `Object.ink` for caller reading many objects per frame.
-  ##     Under JS backend `Object` holds `Scene` by value, so constructing one to read single
-  ##     field copies whole scene.
+  ##     Under JS backend `Object` holds `Scene` by value.
+  ##       So constructing one to read single field copies whole scene.
   doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
   scene.inks[handle]
 
@@ -960,8 +980,9 @@ func inkAt*(scene: Scene, handle: int): Ink =
 func radiusAt*(scene: Scene, handle: int): float =
   ## Read object's drawn radius, in world units, by handle rather than through `Object`.
   ##   Beside `Object.radius` for same reason `inkAt` sits beside `Object.ink`.
-  ##   World units rather than pixels, so object shrinks with distance as everything else
-  ##   drawn at position does; front-end holds least on-screen size, not this.
+  ##   World units rather than pixels.
+  ##     So object shrinks with distance as everything else drawn at position does.
+  ##   Front-end holds least on-screen size, not this.
   doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
   scene.radii[handle]
 
@@ -974,10 +995,10 @@ func bornAt*(scene: Scene, handle: int): float =
 
 func orderAt*(scene: Scene, handle: int): uint32 =
   ## Read where object stands in order this scene's objects were created, by handle.
-  ##   Comparable only within one scene: counts additions to this arena, says nothing
-  ##   about wall-clock time or another scene's ordinals.
-  ##   Steps of one undo timeline count as one scene: each restores count beside its
-  ##   objects, and edit after undo truncates future that held any ordinal it reuses.
+  ##   Comparable only within one scene: counts additions to this arena.
+  ##     Says nothing about wall-clock time or another scene's ordinals.
+  ##   Steps of one undo timeline count as one scene: each restores count beside its objects.
+  ##     Edit after undo truncates future that held any ordinal it reuses.
   doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
   scene.orders[handle]
 
@@ -999,9 +1020,8 @@ func handlesCreated*(scene: Scene, handles: var array[OBJECTS_MAX, int]): int =
   ## Fill `handles` with every live handle, oldest creation first; report how many were filled.
   ##   Caller's own array rather than `seq`, so no allocation on either backend.
   ##   Heapsort on `orders`, in place, O(n log n).
-  ##     Runs per drawer refresh on browser and per edit on desktop, not once per save;
-  ##     quadratic sort here was most of desktop frame at capacity; figures in
-  ##     `PROVENANCE.md`.
+  ##     Runs per drawer refresh on browser and per edit on desktop, not once per save.
+  ##     Quadratic sort here was most of desktop frame at capacity; figures in `PROVENANCE.md`.
   ##   To `bound`, by handle: no handle above watermark has ever held anything.
   for handle in 0..<scene.bound:
     if not scene.are_alive[handle]: continue
@@ -1039,8 +1059,8 @@ func isSearching*(query: openArray[char]): bool =
 
 func isMatchingSearch*(scene: Scene, handle: int, query: openArray[char]): bool =
   ## Report whether object answers `query`: each word of it stands in label or kind word.
-  ##   Word matches anywhere, ASCII case folded, so `jup` finds `Jupiter` and `horizon` finds
-  ##   every horizon object, whatever it is called.
+  ##   Word matches anywhere, ASCII case folded.
+  ##     So `jup` finds `Jupiter`, and `horizon` finds every horizon object, whatever it is called.
   ##   Every word must stand, each in either place: `horizon m1` is horizon object whose label
   ##   holds `m1`.
   ##   Blank query answers every object, since list with nothing typed is whole list.
@@ -1092,16 +1112,17 @@ func isMatchingSearch*(scene: Scene, handle: int, query: openArray[char]): bool 
 func handlesMatching*(
   scene: Scene, query: openArray[char], handles: var array[OBJECTS_MAX, int], kept: openArray[int]
 ): tuple[count_shown, count_matched: int] =
-  ## Fill `handles` with every live handle `query` matches or `kept` names, oldest creation
-  ##   first; report how many were filled, and how many of those `query` matches.
-  ##   `kept` stays whatever query says: selection, and row open for edit, never leave list
-  ##     under reader searching past them.
+  ## Fill `handles` with every live handle `query` matches or `kept` names, oldest creation first.
+  ##   Report how many were filled, and how many of those `query` matches.
+  ##   `kept` stays whatever query says.
+  ##     Selection, and row open for edit, never leave list under reader searching past them.
   ##   Kept handle sits in creation order among matches, where it sits without search.
-  ##   Count matched is what query alone lists, so front-end can say that nothing matched
-  ##     while kept rows still stand.
+  ##   Count matched is what query alone lists.
+  ##     So front-end can say that nothing matched while kept rows still stand.
   ##   Filters `handlesCreated` in place, so order is creation order.
-  ##     Marks kept handles once, rather than scanning `kept` per handle: whole selection can
-  ##     be kept, and scan per handle costs 25 million comparisons at capacity.
+  ##     Marks kept handles once, rather than scanning `kept` per handle.
+  ##       Whole selection can be kept.
+  ##       Scan per handle costs 25 million comparisons at capacity.
   var is_kept: array[OBJECTS_MAX, bool]
   for handle in kept:
     doAssert handle in 0..<OBJECTS_MAX, &"Kept handle must be in range; got `{handle}`."
@@ -1144,10 +1165,11 @@ func previewApplying*(scene: Scene; operation: Operation; first, second: int): O
 
 func previewStaging*(geometry: Multivector, radius: float): Preview =
   ## Hold open edit session's staged geometry as preview, at session's own radius.
-  ##   No anchor and no operands: neither front-end draws that preview about stored point,
-  ##   and object it would be framed against is one it replaces; see `Preview`.
-  ##   Radius is staged one, or preview of moon under edit was drawn at default and read as
-  ##   grey disc three times its size.
+  ##   No anchor and no operands: neither front-end draws that preview about stored point.
+  ##     Object it would be framed against is one it replaces; see `Preview`.
+  ##   Radius is staged one.
+  ##     Otherwise preview of moon under edit was drawn at default.
+  ##     It then read as grey disc three times its size.
   Preview(geometry: geometry, anchor: none(Position), operands: none((int, int)), radius: radius)
 
 
@@ -1186,8 +1208,8 @@ iterator items*(scene: Scene): Object =
 
 iterator pairs*(scene: Scene): (int, Object) =
   ## Yield each live object together with handle it stands at, in handle order.
-  ##   Walks to `bound` rather than capacity, so every consumer stops sweeping empty handles
-  ##   at once; sibling of `objects`.
+  ##   Walks to `bound` rather than capacity; sibling of `objects`.
+  ##     So every consumer stops sweeping empty handles at once.
   for handle in 0..<scene.bound:
     if scene.are_alive[handle]: yield (handle, scene[handle])
 
@@ -1205,8 +1227,8 @@ func addObject*(
   ##   Silently refuses nothing: caller checks `isFull` first, as scene cannot grow.
   ##   `now` is stamped as object's `born` reading.
   ##     Default reads as "born at dawn of time" and never animates.
-  ##   `anchor_override` is where plane's circle should centre instead of support, where
-  ##   construction fixes that; see `creationAnchor`.
+  ##   `anchor_override` is where plane's circle should centre instead of support.
+  ##     That holds where construction fixes it; see `creationAnchor`.
   ##   `radius` is how large point is drawn, in world units; see `radiusAt`.
   doAssert not scene.isFull,
     &"Scene holds at most {OBJECTS_MAX} objects, raise `--define:visualiser.objects_max`; got " &
@@ -1247,10 +1269,10 @@ func removeObject*(scene: var Scene, handle: int) =
 
 ## Define binary format project invents for itself.
 ##   Every multi-byte field is little-endian, rule rather than habit.
-##     Browser script writes and reads same file through `DataView`, which demands explicit
-##     order and is given `true`.
-##     Host-native layout leaves two agreeing only while every machine is little-endian;
-##     on big-endian one desktop would write file its own browser build could not read.
+##     Browser script writes and reads same file through `DataView`.
+##       `DataView` demands explicit order and is given `true`.
+##     Host-native layout leaves two agreeing only while every machine is little-endian.
+##       On big-endian one desktop would write file its own browser build could not read.
 ##   Little-endian because it is what every file written so far contains, so rule cost no
 ##   format version.
 ##
@@ -1269,8 +1291,8 @@ func removeObject*(scene: var Scene, handle: int) =
 ##   |----------|--------------------------------------------------------------|
 ##
 ## Only live objects are written, in order created, whole of what version 3 added.
-##   Handle numbers mean nothing once reloaded; sequence carries ordering, so no ordinal is
-##   written beside each object.
+##   Handle numbers mean nothing once reloaded.
+##     Sequence carries ordering, so no ordinal is written beside each object.
 ##   `born` is not written: clock reading meaningless across runs.
 ##     Loaded object is stamped by `bornReplaying`, so file plays back own construction.
 ##   Label is written as exactly as many bytes as it holds, not padded to `LABEL_MAX`.
@@ -1298,10 +1320,10 @@ func removeObject*(scene: var Scene, handle: int) =
 ##
 ## Old file is upgraded to today's shape, never read in old build's dialect.
 ##   Reading is written once, against `VERSION_SCENE`.
-##   Everything past version did differently lives in one `upgradedFrom<n>` per boundary,
-##   and `objectUpgraded` walks objects up chain one step at time.
-##   Reader branching on version at each field spreads every past decision across whole
-##   reader, and version that breaks is one nobody has file of to notice.
+##   Everything past version did differently lives in one `upgradedFrom<n>` per boundary.
+##     `objectUpgraded` walks objects up chain one step at time.
+##   Reader branching on version at each field spreads every past decision across whole reader.
+##     Version that breaks is then one nobody has file of to notice.
 ##   Adding version means adding one func.
 
 const  #  Name magic, extension and versions of scene file.
@@ -1317,11 +1339,11 @@ const  #  Name magic, extension and versions of scene file.
   VERSION_SCENE* = 7'u8
     ## Stamp format version this build writes.
     ##   Every version down to `VERSION_SCENE_LEAST` is still read; see table above.
-    ##   Version 2 moved every stored ink ordinal, when `Ink` gained reserved `Invalid`
-    ##   handle and lost three categorical ones.
+    ##   Version 2 moved every stored ink ordinal.
+    ##     `Ink` then gained reserved `Invalid` handle and lost three categorical ones.
     ##   Version 3 began writing objects in creation order.
-    ##     Bytes are shaped identically, so this number alone says whether sequence is
-    ##     build order or handle order.
+    ##     Bytes are shaped identically.
+    ##       So this number alone says whether sequence is build order or handle order.
     ##   Version 4 appended one `float64` radius to each object, after its geometry.
     ##   Version 5 appended one shines byte to each object, after its radius.
     ##   Version 7 dropped it: nothing shines, every point is shaded from world's up.
@@ -1343,8 +1365,8 @@ func inkCycled*(index: int): Ink = inkCategorical(index mod COUNT_INK_CATEGORICA
 
 func inkNext*(scene: Scene): Ink = inkCycled(scene.index_ink)
   ## Read hue next object built will wear, without taking it.
-  ##   What drag in flight is drawn in, so band, comet and preview show colour thing being
-  ##   built will be; see `interaction.inkOfDrag`.
+  ##   What drag in flight is drawn in; see `interaction.inkOfDrag`.
+  ##     So band, comet and preview show colour thing being built will be.
   ##   Peeking and taking are separate because previewing happens every frame.
 
 
@@ -1356,8 +1378,9 @@ func takeInk*(scene: var Scene): Ink =
 
 func skipInk*(scene: var Scene) =
   ## Step cycle without building anything.
-  ##   For construction gesture that ended in no object: reader was shown colour for whole
-  ##   drag, and offering same colour again reads as gesture not registering.
+  ##   For construction gesture that ended in no object.
+  ##     Reader was shown colour for whole drag.
+  ##     Offering same colour again reads as gesture not registering.
   inc scene.index_ink
 
 const  #  Record first categorical and last palette index of version-1 file.
@@ -1365,13 +1388,14 @@ const  #  Record first categorical and last palette index of version-1 file.
     ## Record where categorical hues began in `Ink` version-1 file was written under.
     ##   That palette ran `Backdrop, AxisX, AxisY, AxisZ, Grid, Guide, Outline` then eight
     ##   hues `Rose, Copper, Olive, Jade, Cobalt, Violet, Magenta, Cerise`.
-    ##   Seven structural inks are unchanged; structural ink reserved after them,
-    ##   `Invalid`, moves hues along, so fold reads today's start through `inkCycled`.
+    ##   Seven structural inks are unchanged.
+    ##   Structural ink reserved after them, `Invalid`, moves hues along.
+    ##     So fold reads today's start through `inkCycled`.
     ##   Recorded as number because enum it indexes no longer exists.
   ORDINAL_INK_HIGH_V1* = 14
     ## Record last palette index version-1 file could name, `Cerise`'s.
-    ##   Bounded because fold would otherwise turn any number into some hue, and quietly
-    ##   colouring corrupt byte is guessing format refuses everywhere else.
+    ##   Bounded because fold would otherwise turn any number into some hue.
+    ##     Quietly colouring corrupt byte is guessing format refuses everywhere else.
 
 
 func isSceneMagic*(magic: string): bool =
@@ -1409,10 +1433,10 @@ func upgradedFrom1(saved: ObjectSaved): Option[ObjectSaved] =
   ## Carry one object from what version 1 meant to what version 2 means.
   ##   None where version 1 could not have written it.
   ##   Only palette moved: version 1's hues began earlier and ran three longer.
-  ##     Seven structural inks untouched, five surviving hues land on today's first five,
-  ##     three retired ones fold onto hues by same cycle `inkCycled` walks.
-  ##   One file this gets wrong is browser's own, which stamped version 1 onto version-2
-  ##   content for while; nothing in bytes tells it apart.
+  ##     Seven structural inks untouched, five surviving hues land on today's first five.
+  ##     Three retired ones fold onto hues by same cycle `inkCycled` walks.
+  ##   One file this gets wrong is browser's own.
+  ##     It stamped version 1 onto version-2 content for while; nothing in bytes tells it apart.
   ##     Its colours come back one hue along; saving restamps it.
   ##     Treating version 1 as 2 would refuse genuine version-1 file whose `Magenta` and
   ##     `Cerise` fall past palette.
@@ -1452,8 +1476,8 @@ func upgradedFrom4(saved: ObjectSaved): Option[ObjectSaved] = some(saved)
 func upgradedFrom5(saved: ObjectSaved): Option[ObjectSaved] =
   ## Carry one object from what version 5 meant to what version 6 means.
   ##   Version 6 dropped `Algebra` from palette; hues past it move one down.
-  ##   None for object wearing it: structural ink no build ever assigned to object, so
-  ##   byte saying so is corrupt, refused as every other unwritable byte is.
+  ##   None for object wearing it: structural ink no build ever assigned to object.
+  ##     So byte saying so is corrupt, refused as every other unwritable byte is.
   if saved.ink_ordinal == ORDINAL_INK_ALGEBRA_V5: return none(ObjectSaved)
   var carried = saved
   if carried.ink_ordinal > ORDINAL_INK_ALGEBRA_V5: dec carried.ink_ordinal
@@ -1462,8 +1486,8 @@ func upgradedFrom5(saved: ObjectSaved): Option[ObjectSaved] =
 
 func upgradedFrom6(saved: ObjectSaved): Option[ObjectSaved] = some(saved)
   ## Carry one object from what version 6 meant to what version 7 means, which is nothing.
-  ##   Version 7 dropped shines byte; reader skipped it before this step, and object
-  ##   carries nothing from it.
+  ##   Version 7 dropped shines byte; reader skipped it before this step.
+  ##     Object carries nothing from it.
 
 
 func objectUpgraded*(saved: ObjectSaved, version: uint8): Option[ObjectSaved] =
@@ -1496,18 +1520,19 @@ func objectUpgraded*(saved: ObjectSaved, version: uint8): Option[ObjectSaved] =
 const  #  Schedule appearance of loaded objects, and bound whole replay.
   SECONDS_REPLAY_STEP* = 0.12
     ## Separate one loaded object's appearance from next by this beat.
-    ##   Shorter than `tessellate.ANIMATION_SECONDS`, so each object is still growing as
-    ##   next arrives: replay reads as one construction unfolding.
+    ##   Shorter than `tessellate.ANIMATION_SECONDS`.
+    ##     So each object is still growing as next arrives.
+    ##     Replay reads as one construction unfolding.
   SECONDS_REPLAY_WHOLE* = 2.5
     ## Bound how long whole replay may take, however many objects arrive.
-    ##   Full `OBJECTS_MAX` scene at full beat would take many times longer; beat shortens
-    ##   instead, keeping order legible while bounding wait.
+    ##   Full `OBJECTS_MAX` scene at full beat would take many times longer.
+    ##     Beat shortens instead, keeping order legible while bounding wait.
 
 
 func bornReplaying*(index, count: int; now: float): float =
   ## Stamp `index`-th of `count` objects arriving together, one after another from `now`.
-  ##   One rule both loaders use, i.e. desktop's `loadScene` and browser's
-  ##   `bridge.nimSceneAddRaw`, because beat computed twice drifts.
+  ##   One rule both loaders use, i.e. desktop's `loadScene` and browser's `bridge.nimSceneAddRaw`.
+  ##     Beat computed twice drifts.
   ##   `count` is whole arrival, so beat can be shortened to fit cap.
   ##     Caller not knowing whole passes own index plus one and gets unbounded beat.
   let step =
@@ -1519,8 +1544,9 @@ func bornReplaying*(index, count: int; now: float): float =
 func replayFrom*(scene: var Scene, now: float) =
   ## Stamp every live object to arrive one after another from `now`, oldest creation first.
   ##   Scene assembled at once then plays back as construction it is.
-  ##   For arrivals reader did not build and is about to be shown whole, i.e. opening
-  ##   scene and demo preset; scene built by hand never wants this.
+  ##   For arrivals reader did not build and is about to be shown whole.
+  ##     Such arrivals are opening scene and demo preset.
+  ##     Scene built by hand never wants this.
   ##   `loadScene` and `nimSceneAddRaw` stamp as they add instead; this is same rule
   ##   applied after fact.
   var handles: array[OBJECTS_MAX, int]
@@ -1531,10 +1557,12 @@ func replayFrom*(scene: var Scene, now: float) =
 
 
 ## Keep constants above outside desktop-only guard below, exported.
-##   They describe format rather than file handling: browser build gets them via
-##   `bridge.nimSceneMagic`/`nimSceneVersion` rather than literals of own.
-##   Derived value behind export cannot drift; literal in other language did, stamping
-##   version 1 on version-2 content and refusing every desktop file.
+##   They describe format rather than file handling.
+##     Browser build gets them via `bridge.nimSceneMagic`/`nimSceneVersion`.
+##     It holds no literals of own.
+##   Derived value behind export cannot drift.
+##     Literal in other language did, stamping version 1 on version-2 content.
+##     It also refused every desktop file.
 
 when not defined(js):
   # Import filesystem here, under guard excluding save and load.
@@ -1544,8 +1572,8 @@ when not defined(js):
 
   proc writeLittle[T](file: File, value: T) =
     ## Write one multi-byte field in file's little-endian order.
-    ##   Through staging array: `littleEndian32`/`64` write into destination, and handing
-    ##   caller's variable would byte-swap live value on big-endian host.
+    ##   Through staging array: `littleEndian32`/`64` write into destination.
+    ##     Handing caller's variable would byte-swap live value on big-endian host.
     ##   Sized off `T`, so field can never be written at width its type lacks.
     var bytes: array[sizeof(T), byte]
     when sizeof(T) == 4: littleEndian32(addr bytes[0], unsafeAddr value)
@@ -1596,13 +1624,13 @@ when not defined(js):
 
   proc loadScene*(scene: var Scene, path: string, now = 0.0): string =
     ## Replace scene's contents with what `path` holds; report outcome for display.
-    ##   Parses into scene of own and replaces caller's only on complete success, so bad
-    ##   or foreign file leaves scene untouched rather than half-overwritten.
+    ##   Parses into scene of own and replaces caller's only on complete success.
+    ##     So bad or foreign file leaves scene untouched rather than half-overwritten.
     ##   `now` is clock arrival is staggered from (see `bornReplaying`).
     ##     Default lands every object long in past, fully grown.
     ##   Reads every version down to `VERSION_SCENE_LEAST`; see format table.
-    ##   Exceeds 60-line default: format is strict sequence of fixed-size fields, each
-    ##   needing own guard against truncated or foreign file.
+    ##   Exceeds 60-line default: format is strict sequence of fixed-size fields.
+    ##     Each field needs own guard against truncated or foreign file.
     if len(path) == 0: return "Load path is empty; nothing read."
     if not fileExists(path): return &"No such file `{path}`."
 
@@ -1713,8 +1741,8 @@ func operationLast*(memory: OperationMemory, arity: Arity): Operation =
 
 func remember*(memory: var OperationMemory, operation: Operation) =
   ## Note operation as one its arity should open on next.
-  ##   Call from every path applying one, drag menu's `more…` handover included, or picker
-  ##   forgets what was reached for by another route.
+  ##   Call from every path applying one, drag menu's `more…` handover included.
+  ##     Otherwise picker forgets what was reached for by another route.
   if not memory.is_started:
     memory.unary = OPERATION_FIRST_UNARY
     memory.binary = OPERATION_FIRST_BINARY

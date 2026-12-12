@@ -28,7 +28,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, random, sequtils, strutils, unittest]
+import std/[importutils, options, random, sequtils, sets, strutils, unittest]
 
 import ../../src/ricysoho/[grammar {.all.}, prose, selmaho, stream]
 import ../../src/ricysoho/lists/cmavo
@@ -565,6 +565,26 @@ suite "Internal: Grammar":
         check tree.get.leaves == toSeq(0 ..< text.occurrencesRead.len)  # `#815`
         inc count
     check count == 2 * EXAMPLES.len
+
+
+  test "Completion key of each head of grammar and each start stays below 2^31 and names one pair":
+    # `Chart.open` cu pilno le namcu pe `keyCompleted` .e le fanmo to `#1382` toi
+    #   .i le papri cu pu dukse ca lo nu tcidu le mulno cukta pe la .alis.
+    #   .i `fillSets` cu cipra lo du'u ro krasi .e ro fanmo cu mleca `WIDTH_KEY`
+    #   .i le cipra cu tcidu ro jvasni pe le gerna .e le traji krasi
+    #   .i se ki'u bo le cipra cu fliba va'o lo nu `WIDTH_KEY` cu zmadu lo mapti
+    privateAccess(Grammar)
+    let heads = GRAMMAR_EBNF.heads.len
+    var
+      keys = initHashSet[int]()
+      count_over = 0
+    for head in 0..<heads:
+      for start in [0, 1, WIDTH_KEY - 2, WIDTH_KEY - 1]:
+        let key = keyCompleted(head, start)
+        if key > int(high(int32)): inc count_over
+        keys.incl key
+    check count_over == 0  # le namcu cu mleca li 2 te'a 31
+    check keys.len == 4 * heads  # pa namcu cu sinxa pa jvasni .e pa krasi po'o
 
 
   test "Terminator text leaves out changes no tree, as square brackets of CLL mark":

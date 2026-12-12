@@ -2,18 +2,19 @@
 ##
 ## Timer counts main thread's own CPU time, so every sample is busy one.
 ##   Wait in vsync or in event poll spends no CPU, so it is never sampled.
-##   `timer_create` on `CLOCK_THREAD_CPUTIME_ID`, delivering `SIGPROF` to that thread alone
-##   (`SIGEV_THREAD_ID`), which is Linux's own.
-##     On macOS sampler would need `setitimer(ITIMER_PROF)`, and Windows has no `SIGPROF`;
-##     sampler is unavailable there, and panel says so.
+##   `timer_create` on `CLOCK_THREAD_CPUTIME_ID`, delivering `SIGPROF` to that thread alone.
+##   Delivery uses `SIGEV_THREAD_ID`, which is Linux's own.
+##     On macOS sampler would need `setitimer(ITIMER_PROF)`, and Windows has no `SIGPROF`.
+##     Sampler is unavailable there, and panel says so.
 ## Handler walks Nim's own frames (`getFrame`), which build keeps only where stack traces are on.
-##   Debug build `tools/build.nim desktop` makes keeps them; release build does not, and
-##   sampler is then unavailable rather than wrong.
-##   Sample landing in frame push or pop of tiny library proc, as `[]`, misses its frame, so
-##   share reads low against native unwinding; figures in `PROVENANCE.md`.
+##   Debug build `tools/build.nim desktop` makes keeps them; release build does not.
+##     Sampler is then unavailable rather than wrong.
+##   Sample landing in frame push or pop of tiny library proc, as `[]`, misses its frame.
+##     So share reads low against native unwinding; figures in `PROVENANCE.md`.
 ## Handler allocates nothing and takes no lock.
-##   It walks frames from innermost out to first one `share.ownerOfPath` names side for, as
-##   `share` rules, and adds one to that side atomically.
+##   It walks frames from innermost out, as `share` rules.
+##     Walk stops at first frame `share.ownerOfPath` names side for.
+##   It adds one to that side atomically.
 ##   Main thread drains counts by atomic exchange, so no sample is lost or counted twice.
 
 {.experimental: "strictFuncs".}

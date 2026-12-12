@@ -1,8 +1,13 @@
-## Replicate grant `permissions` block makes: scope left out is `none`, never left alone.
+## Replicate grant `permissions` block makes, and drive report step of `watch.yml` as runner does.
+##   Scope left out of block is `none`, never left alone.
+##   Report step runs its own `run` block under `bash -e`, as runner hands it over.
+##     Fake `gh` and fake `sleep` stand first on `PATH`, so no call reaches GitHub.
+##     Suite moves time itself, so no wait passes (Article IX.12).
+##   Cost: drive needs `bash` and `jq`, and skips where either lacks or where fake cannot run.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils, unittest]
+import std/[json, options, os, osproc, sequtils, strtabs, strutils, tempfiles, unittest]
 import ../../src/[findings, workflows]
 
 
@@ -20,6 +25,170 @@ jobs:
 """
   ## Hold workflow reading runs and granting no `actions`, so read gets 403.
   ##   Block naming any scope sets `actions` to `none` rather than leaving it alone.
+
+const  #  Locate report step of `watch.yml`, and hold fakes that drive it.
+  PATH_WATCH = currentSourcePath().parentDir / "../../../../.github/workflows/watch.yml"
+  SCRIPT_GH = """#!/usr/bin/env bash
+[ "${1:-}" = --probe ] && exit 0
+state="$FAKE_STATE"
+count=$(( $(cat "$state/count" 2>/dev/null || echo 0) + 1 ))
+echo "$count" > "$state/count"
+printf '%s %s\n' "$1" "${2:-}" >> "$state/calls"
+fail=0
+[ "${FAKE_FAIL_ALWAYS:-0}" = 1 ] && fail=1
+[ "$count" = "${FAKE_FAIL_AT:-0}" ] && fail=1
+refuse() {
+  echo "GraphQL: Something went wrong while executing your query." >&2
+  exit 1
+}
+case "$1 $2" in
+  "api repos/"*)
+    [ "$fail" = 1 ] && refuse
+    if [[ "$2" == */jobs ]]; then
+      echo '- `build`'
+    else
+      conclusion="${FAKE_CONCLUSION:-failure}"
+      printf '{"conclusion": "%s", "html_url": "u", "run_number": 7,' "$conclusion"
+      printf ' "head_sha": "0123456789", "display_title": "t", "name": "check"}\n'
+    fi
+    ;;
+  "issue list")
+    [ "$fail" = 1 ] && refuse
+    filter=""
+    while [ $# -gt 0 ]; do [ "$1" = --jq ] && filter="$2"; shift; done
+    [ -f "$state/issues.json" ] || echo "[]" > "$state/issues.json"
+    jq -r "$filter" "$state/issues.json"
+    ;;
+  "issue create" | "issue comment")
+    [ "$fail" = 1 ] && [ "${FAKE_FAIL_LANDS:-0}" != 1 ] && refuse
+    if [ "$2" = create ]; then
+      body=""
+      while [ $# -gt 0 ]; do [ "$1" = --body ] && body="$2"; shift; done
+      printf '%s' "$body" > "$state/body"
+      [ -f "$state/issues.json" ] || echo "[]" > "$state/issues.json"
+      jq --arg body "$body" '. + [{number: 41, body: $body}]' "$state/issues.json" \
+        > "$state/issues.next"
+      mv "$state/issues.next" "$state/issues.json"
+      echo create >> "$state/reports"
+    else
+      echo "comment $3" >> "$state/reports"
+    fi
+    [ "$fail" = 1 ] && refuse
+    echo "https://github.com/o/r/issues/41"
+    ;;
+  *)
+    echo "fake gh: no answer for: $*" >&2
+    exit 2
+    ;;
+esac
+"""
+    ## Answer each call of report step from files of `FAKE_STATE`, and fail where suite asks.
+    ##   Open issues are JSON, and list answers with `--jq` filter of step itself.
+    ##   Failed call prints start of what GitHub printed on 2026-11-25, and exits 1.
+    ##   Issue call that lands acts before it fails, as call whose reply is lost does.
+  SCRIPT_SLEEP = "#!/usr/bin/env bash\necho \"$1\" >> \"$FAKE_STATE/sleeps\"\n"
+    ## Record each wait, and wait for nothing.
+  COUNT_CALLS = 4  ## Count `gh` calls of report that fails nowhere: run, jobs, issues, report.
+  MARKER_CHECK = "<!-- watch:red:check -->"  ## Mark issue of `check`, whose run fake reads.
+  MARKER_LEDGER = "<!-- watch:red:ledger -->"  ## Mark issue of `ledger`, which `check` never finds.
+
+type  #  Define what one drive of report step leaves behind.
+  Trace = object
+    code: int
+    body, output: string
+    calls, reports, sleeps: seq[string]
+
+
+func scriptReport(workflow: string): string =
+  ## Cut `run` block of report step from workflow, dedented as runner hands it to `bash -e`.
+  ##   Workflow holds one block scalar, so first `run: |` opens report step.
+  var
+    lines: seq[string]
+    indent = -1
+  for line in workflow.splitLines:
+    let depth = line.len - line.strip(trailing = false).len
+    if indent < 0:
+      if line.strip == "run: |": indent = depth
+      continue
+    if line.strip.len > 0 and depth <= indent: break
+    lines.add line
+  lines.join("\n").dedent
+
+
+proc readEntries(path: string): seq[string] =
+  ## Read each line that fake wrote to file, or none where it wrote none.
+  if not fileExists(path): return
+  readFile(path).splitLines.filterIt(it.len > 0)
+
+
+proc isDrivable(): bool =
+  ## Tell whether machine drives report step: `bash` and `jq` stand, and fake runs.
+  ##   Gap: Windows runs no fake by its first line, and runner of `watch` is Linux alone.
+  if hostOS == "windows" or findExe("bash").len == 0 or findExe("jq").len == 0: return false
+  let bin = createTempDir("watch_probe_", "")
+  defer: removeDir(bin)
+  writeFile(bin / "gh", SCRIPT_GH)
+  setFilePermissions(bin / "gh", {fpUserRead, fpUserWrite, fpUserExec})
+  execCmdEx(quoteShellCommand([bin / "gh", "--probe"])).exitCode == 0
+
+
+proc drive(
+  script: string,
+  fail_at = 0,
+  conclusion = "failure",
+  marker_standing = "",
+  should_fail_always = false,
+  should_land = false,
+): Trace =
+  ## Run report step under `bash -e`, as runner does, with fake `gh` and `sleep` first on `PATH`.
+  ##   `fail_at` names call that fails, counted from 1 over every attempt, and 0 fails none.
+  ##   `marker_standing` opens issue 41 with that marker first, and empty opens none.
+  ##   `should_land` lets failed issue call act first, as call whose reply is lost does.
+
+  # Lay out fakes, step and issue that stands, in directory of their own.
+  let
+    state = createTempDir("watch_", "")
+    bin = state / "bin"
+  createDir(bin)
+  for (name, script_fake) in [("gh", SCRIPT_GH), ("sleep", SCRIPT_SLEEP)]:
+    writeFile(bin / name, script_fake)
+    setFilePermissions(bin / name, {fpUserRead, fpUserWrite, fpUserExec})
+  writeFile(state / "step.sh", script)
+  if marker_standing.len > 0:
+    writeFile(state / "issues.json", $(%*[{"number": 41, "body": marker_standing & "\n"}]))
+
+  # Hand step environment of runner, and fakes their orders.
+  let environment = newStringTable(modeCaseSensitive)
+  for key, value in envPairs(): environment[key] = value
+  environment["PATH"] = bin & PathSep & getEnv("PATH")
+  environment["FAKE_STATE"] = state
+  environment["FAKE_FAIL_AT"] = $fail_at
+  environment["FAKE_FAIL_ALWAYS"] = $ord(should_fail_always)
+  environment["FAKE_FAIL_LANDS"] = $ord(should_land)
+  environment["FAKE_CONCLUSION"] = conclusion
+  environment["GH_TOKEN"] = "fake"
+  environment["REPO"] = "o/r"
+  environment["RUN_ID"] = "5"
+
+  # Run step, then read back what it left.
+  let (output, code) =
+    execCmdEx(quoteShellCommand(["bash", "-e", state / "step.sh"]), env = environment)
+  checkpoint(output)
+  result = Trace(
+    code: code,
+    body: if fileExists(state / "body"): readFile(state / "body") else: "",
+    output: output,
+    calls: readEntries(state / "calls"),
+    reports: readEntries(state / "reports"),
+    sleeps: readEntries(state / "sleeps"),
+  )
+  removeDir(state)
+
+
+template whereDrivable(body: untyped) =
+  ## Run body where machine drives report step, and skip it elsewhere (Article IX.9).
+  if not isDrivable(): skip()
+  else: body
 
 
 
@@ -152,3 +321,62 @@ jobs:
     check weekly.replace("* * 1", "* * *").daysCron == 1
     check weekly.replace("* * 1", "* * 1-5").daysCron == 0  # shape untaught reads as 0
     check checkWindow("ledger.yml", weekly.replace("--recent", ""), 1).len == 0  # no window
+
+
+
+suite "Watch":
+  test "one failed call of GitHub at any place delays the report, and never loses it":
+    # Case: run 45649185975 stopped on "GraphQL: Something went wrong" on 2026-11-25 (#1401).
+    #   So red run of `head` opened no issue.
+    # Domain is small, so each call that can fail is enumerated, with and without issue standing.
+    #   Issue call that lands and still fails repeats on retry: cost of retry of whole report.
+    whereDrivable:
+      let script = readFile(PATH_WATCH).scriptReport
+      for marker_standing in ["", MARKER_CHECK]:
+        for fail_at in 1..COUNT_CALLS:
+          for should_land in [false, true]:
+            let trace = drive(
+              script,
+              fail_at = fail_at,
+              marker_standing = marker_standing,
+              should_land = should_land
+            )
+            check trace.code == 0
+            check trace.sleeps == @["30"]  # one retry, after first wait of backoff
+            check trace.reports.countIt(it == "create") == ord(marker_standing.len == 0)
+            check trace.reports.len == 1 + ord(should_land and fail_at == COUNT_CALLS)
+
+
+  test "an error that lasts fails the job after three attempts, 30 s and then 60 s apart":
+    whereDrivable:
+      let trace = drive(readFile(PATH_WATCH).scriptReport, should_fail_always = true)
+      check trace.code != 0
+      check trace.sleeps == @["30", "60"]  # backoff doubles each wait, as `GUIDE.md` waits
+      check trace.calls.len == 3  # each attempt fails at its first call, read of run
+      check trace.reports.len == 0
+
+
+  test "a run that is not red reports nothing, and waits for nothing":
+    whereDrivable:
+      let script = readFile(PATH_WATCH).scriptReport
+      for conclusion in ["success", "cancelled", "skipped"]:
+        let trace = drive(script, conclusion = conclusion)
+        check trace.code == 0
+        check trace.reports.len == 0
+        check trace.sleeps.len == 0
+
+
+  test "a report finds the open issue of its own workflow, and never that of another":
+    # Filter of step itself picks issue, so issue that failed try opened is found by its marker.
+    whereDrivable:
+      let
+        script = readFile(PATH_WATCH).scriptReport
+        fresh = drive(script)
+      check fresh.code == 0
+      check fresh.reports == @["create"]
+      check fresh.body.startsWith(MARKER_CHECK)  # next red run of `check` finds it by this
+      check fresh.calls.len == COUNT_CALLS
+      check fresh.sleeps.len == 0
+      check drive(script, marker_standing = MARKER_CHECK).reports == @["comment 41"]
+      # Red `ledger` never hides red `check`, so issue of other workflow takes no comment.
+      check drive(script, marker_standing = MARKER_LEDGER).reports == @["create"]

@@ -153,6 +153,7 @@ suite "Internal: Editor":
             checkpoint $language & " x" & $position & " of x" & $place & ": " & label
             check label == "x" & $position & (if word.isSome: " " & word.get else: "")
             check numbered("x", position) == "x" & $position  # `#1186`
+            check numbered("", position) == $position  # `#1303D12 b`
             check called(language, place, "klama", name) == word  # `#1186`
 
   test "Sumti names its place in converted selbri, then in brivla, in both languages":
@@ -550,15 +551,13 @@ suite "Internal: Editor":
 
   test "Each frame of tree takes letters of its head word, more where frames share them, and " &
       "prime where its word repeats":
-    check lettered(HEADS_CLL_8_82, []) == @["p", "zv", "k", "zb", "m"]  # `#1303D5 a`
-    check lettered(["klama", "klani", "kurji"], []) == @["klam", "klan", "ku"]  # `#1303D6 a`
-    check lettered(["nu", "nupre"], []) == @["nu", "nup"]  # `#1303D6 a`
-    check lettered(["cmaci", "prenu", "cmaci"], []) == @["c", "p", "c′"]  # `#1303D7 a`
-    check lettered(["cmaci", "cmaci", "cmaci"], []) == @["c", "c′", "c′′"]  # `#1303D7 a`
-    check lettered(["masno"], []) == @["m"]  # `#1303D8`
-    check lettered(["bloti"], ["barda"]) == @["b", "ba"]
-    check lettered(["cmaci", "cmaci"], ["cmaci"]) == @["c", "c′", "c′′"]
-    check lettered([], []).len == 0
+    check lettered(HEADS_CLL_8_82) == @["p", "zv", "k", "zb", "m"]  # `#1303D5 a`
+    check lettered(["klama", "klani", "kurji"]) == @["klam", "klan", "ku"]  # `#1303D6 a`
+    check lettered(["nu", "nupre"]) == @["nu", "nup"]  # `#1303D6 a`
+    check lettered(["cmaci", "prenu", "cmaci"]) == @["c", "p", "c′"]  # `#1303D7 a`
+    check lettered(["cmaci", "cmaci", "cmaci"]) == @["c", "c′", "c′′"]  # `#1303D7 a`
+    check lettered(["masno"]) == @["m"]  # `#1303D8`
+    check lettered([]).len == 0
     # ro liste cu se cuxna fi lo gismu .e `WORDS_SHORT` ta'i lo cunso
     #   .i so'a liste cu vasru re valsi poi ponse lo mintu pamoi lerfu ku'o .a pa valsi poi
     #       lo drata cu cfari fi ke'a
@@ -571,32 +570,28 @@ suite "Internal: Editor":
       let
         word = gismu[rng.rand(gismu.high)]
         start = word[0 ..< min(rng.rand(1..3), word.len)]
-      var frames, others: seq[string]
-      for count in [rng.rand(1..7), rng.rand(0..2)]:
-        var words: seq[string]
-        for _ in 0 ..< count:
-          let pick = rng.rand(9)
-          if pick < 4:
-            let shared = gismu.filterIt(it.startsWith(start))
-            words.add shared[rng.rand(shared.high)]
-          elif pick < 6 and frames.len + words.len > 0:
-            let earlier = frames & words
-            words.add earlier[rng.rand(earlier.high)]
-          elif pick == 6:
-            let short = WORDS_SHORT[rng.rand(WORDS_SHORT.high)]
-            words.add short
-            if rng.rand(1) == 0:
-              let longer = gismu.filterIt(it.startsWith(short))
-              words.add longer[rng.rand(longer.high)]
-          else: words.add gismu[rng.rand(gismu.high)]
-        if frames.len == 0: frames = words else: others = words
+      var frames: seq[string]
+      for _ in 0 ..< rng.rand(1..7):
+        let pick = rng.rand(9)
+        if pick < 4:
+          let shared = gismu.filterIt(it.startsWith(start))
+          frames.add shared[rng.rand(shared.high)]
+        elif pick < 6 and frames.len > 0:
+          let earlier = frames[rng.rand(frames.high)]
+          frames.add earlier
+        elif pick == 6:
+          let short = WORDS_SHORT[rng.rand(WORDS_SHORT.high)]
+          frames.add short
+          if rng.rand(1) == 0:
+            let longer = gismu.filterIt(it.startsWith(short))
+            frames.add longer[rng.rand(longer.high)]
+        else: frames.add gismu[rng.rand(gismu.high)]
       let
-        labels = lettered(frames, others)
+        labels = lettered(frames)
         bares = labels.mapIt(it.replace("′", ""))
-      checkpoint $frames & " " & $others & ": " & $labels
-      check labels.len == frames.len + others.len
+      checkpoint $frames & ": " & $labels
+      check labels.len == frames.len
       check labels.deduplicate.len == labels.len
-      check labels[0 ..< frames.len] == lettered(frames, [])  # `#1303D8`
       for k, frame in frames:
         let bare = bares[k]
         check bare.len > 0 and frame.startsWith(bare)  # `#1303D5 a`
@@ -606,11 +601,6 @@ suite "Internal: Editor":
               it.startsWith(bare.runeSubStr(0, bare.runeLen - 1)))  # `#1303D6 a`
         if frames.allIt(it == frame or it[0] != frame[0]):
           check bare.runeLen == 1  # `#1303D8`
-      for k, other in others:
-        let bare = bares[frames.len + k]
-        check bare.len > 0 and other.startsWith(bare)
-        if bare.len < other.len:
-          check (frames & others).allIt(it == other or not it.startsWith(bare))
       let heads = frames.deduplicate
       if heads.mapIt(it[0]).deduplicate.len < heads.len: inc count_clashes
       if heads.len < frames.len: inc count_repeats

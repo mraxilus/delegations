@@ -5,12 +5,12 @@
 import ./fixtures
 
 
-# Arena is desktop-only -- it casts pointer over global and carves typed slices
-#   from it, which JS backend cannot do -- so its own suite runs on that backend alone.
+# Arena is desktop-only, so its own suite runs on that backend alone.
+#   It casts pointer over global and carves typed slices from it, which JS backend cannot do.
 when not defined(js):
   suite "Frame Arenas":
-    # Two blocks big enough to tell apart by what is written into them, and small enough
-    #   that filling one is test rather than wait.
+    # Two blocks big enough to tell apart by what is written into them.
+    #   Each is small enough that filling one is test rather than wait.
     var
       backing_first: array[512, byte]
       backing_second: array[512, byte]
@@ -37,16 +37,18 @@ when not defined(js):
       discard arenas.current.push[:int32](2)
       check arenas.current.used == 2 * sizeof(int32)
       # Swap again: first block comes back current and is reclaimed on way in.
-      #   What "starts completely clean" means; not reclaimed on way out, since that
-      #   would take last frame's bytes away while they were still wanted.
+      #   What "starts completely clean" means.
+      #   Not reclaimed on way out.
+      #     That would take last frame's bytes away while they were still wanted.
       arenas.swap()
       check arenas.current.used == 0
       check arenas.previous.used == 2 * sizeof(int32)
 
 
     test "a carve outlives exactly one swap and no more":
-      # Two frames is lifetime. On second swap block is current again and its
-      #   offset is back to zero, so next carve hands out very same bytes.
+      # Two frames is lifetime.
+      #   On second swap block is current again and its offset is back to zero.
+      #   So next carve hands out very same bytes.
       var arenas = initArenasFrame(backing_first, backing_second)
       let first = arenas.current.push[:int32](1)
       arenas.swap()
@@ -61,7 +63,8 @@ when not defined(js):
       discard arenas.current.push[:int32](6)
       arenas.swap()
       discard arenas.current.push[:int32](2)
-      # Larger of two, never their sum: they hold one frame's work each, so sum
-      #   would name quantity no single frame ever reached.
+      # Larger of two, never their sum.
+      #   They hold one frame's work each.
+      #   So sum would name quantity no single frame ever reached.
       check arenas.peakUsed == 6 * sizeof(int32)
       check arenas.used == 2 * sizeof(int32)

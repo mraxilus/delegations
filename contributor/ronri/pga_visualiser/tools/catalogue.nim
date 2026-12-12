@@ -1,10 +1,12 @@
 ## Read wording catalogue's keys and words, and members of other enums page names, as text.
-##   Driver compiles no project code: type check runs it on koch's compiler, never on this
-##   project's pin, and importing `wording.nim` compiled that module there (#385).
-##   Suite holds both readings to compiled enum and table on pin, so key moved or row
-##   reworded where reading cannot follow fails `test` rather than passing in silence.
-##   Rejected: import of catalogue, which compiled project code on driver's compiler; split
-##   of enum on lines alone, which stopped at first blank line inside it.
+##   Driver compiles no project code.
+##     Type check runs it on koch's compiler, never on this project's pin.
+##     Importing `wording.nim` compiled that module there (#385).
+##   Suite holds both readings to compiled enum and table on pin.
+##     So key moved or row reworded where reading cannot follow fails `test`.
+##     Such change never passes in silence.
+##   Rejected: import of catalogue, which compiled project code on driver's compiler.
+##   Rejected: split of enum on lines alone, which stopped at first blank line inside it.
 ##   Pure, so suite reaches it on both backends.
 
 {.experimental: "strictFuncs".}
@@ -23,8 +25,8 @@ const OPENING_WORDS = "const LUT_TEXT_BY_WORDING"  ## Mark line opening table wh
 
 func blockAfter(source, opening: string): seq[string] =
   ## Read lines after line opening with `opening`, up to first line at column zero.
-  ##   Nim block ends there, and both blocks read here are followed by section banner or
-  ##   closing bracket at column zero.
+  ##   Nim block ends there.
+  ##   Both blocks read here are followed by section banner or closing bracket at column zero.
   let lines = source.splitLines
   var at = -1
   for i, line in lines:

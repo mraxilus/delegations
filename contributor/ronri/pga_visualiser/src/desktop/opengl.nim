@@ -22,8 +22,8 @@
 const HEADER = "<GL/gl.h>"  ## Name header every declaration below imports through.
 
 # Ask header for prototypes above OpenGL 1.1, and link loader.
-#   Here rather than in project config, so every binary importing this module builds
-#   without extra flags.
+#   Here rather than in project config.
+#     So every binary importing this module builds without extra flags.
 {.passC: "-DGL_GLEXT_PROTOTYPES".}
 {.passL: "-lGL".}
 
@@ -78,8 +78,8 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
 
 # Import OpenGL entry points one to one; see OpenGL reference for each.
 # Mark every binding `sideEffect`.
-#   Compiler assumes imported body is pure, so `func` calling one would compile; marked,
-#   only `proc` may reach effects, which is what makes `func` mean anything here.
+#   Compiler assumes imported body is pure, so `func` calling one would compile.
+#   Marked, only `proc` may reach effects, which is what makes `func` mean anything here.
 proc clearColor*(red, green, blue, alpha: Float)
   {.importc: "glClearColor", header: HEADER, sideEffect.}
   ## Set colour `clear` fills colour buffer with.

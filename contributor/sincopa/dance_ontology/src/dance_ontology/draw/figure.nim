@@ -1,18 +1,18 @@
 ## Draw whole picture: two dancers, their connections, and how it moves.
 ##
-##   Static figure is drawn from canonical pose.  Animated one samples
-##     cycle of poses on one clock -- bodies carried rigidly by
-##     transforms, reach re-routed each frame with one way round settled
-##     for whole move -- so everything stays in one piece.
+##   Static figure is drawn from canonical pose.
+##   Animated one samples cycle of poses on one clock, so everything stays in one piece.
+##     Bodies are carried rigidly by transforms.
+##     Reach is re-routed each frame, with one way round settled for whole move.
 ##     Cost of sampling: animation is as smooth as its samples, and every
 ##       sample is full routing.  Accepted -- routes are built once,
 ##       into markup, not per frame in browser.
-##   State that rules say does not exist is refused, not drawn: `renderParts`
-##     asserts `isDanceable`, so build fails rather than publishing wrap
-##     that does not wrap (rule 7).
-##     Cost of refusing at build time: page asking for impossible state
-##       dies with assertion rather than showing gap.  Accepted --
-##       gap is author's decision to make, not drawing's.
+##   State that rules say does not exist is refused, not drawn.
+##     Routine `renderParts` asserts `isDanceable`.
+##     So build fails rather than publishing wrap that does not wrap (rule 7).
+##     Cost of refusing at build time: page asking for impossible state dies with assertion.
+##       It does not show gap instead.
+##       Accepted -- gap is author's decision to make, not drawing's.
 
 {.experimental: "strictFuncs".}
 
@@ -45,11 +45,11 @@ func tonesTwo*(runs: seq[Run]; midpoint: Point; lead_side, follow_side: Arm):
     seq[string] =
   ## Draw one reach in its two hands' own colours, meeting at its middle
   ##   point (rule 9).
-  ##   Each half is exactly mark it ends on: lead's in their arm's
-  ##     ink and deep shade, follow's in theirs and plain one.
-  ##   So line draws pair of colours that names which hands are joined,
-  ##     instead of leaving it to two marks that go too small to read; and
-  ##     shade still says which end is whose when both hands share one hue.
+  ##   Each half is exactly mark it ends on.
+  ##     Lead's is in their arm's ink and deep shade, and follow's in theirs and plain one.
+  ##   So line draws pair of colours that names which hands are joined.
+  ##     It does not leave that to two marks that go too small to read.
+  ##     Shade still says which end is whose when both hands share one hue.
   let (near, far) = splitAt(runs, midpoint)
   @[markupReach(near, DEEP[lead_side]), markupReach(far, INK[follow_side])]
 
@@ -69,9 +69,9 @@ func ghosts*(holds: Holds, levels: Levels, modifiers: Modifiers):
 func settled*(pose: Pose, holds: Holds, levels: Levels, modifiers: Modifiers): Pose =
   ## Get same pose with every hand put in slot its hold settles it
   ##   in.
-  ##   There is nothing to solve: settled hand is in one of six places, and
-  ##     which one is decided by its own side and by level and modifier of
-  ##     hold it is part of (rules 2 to 5, and Architect's high lock).
+  ##   There is nothing to solve: settled hand is in one of six places.
+  ##     Its own side decides which one, with level and modifier of hold it is part of.
+  ##     Rules 2 to 5, and Architect's high lock, say so.
   ##   Hand that is free, or held by hold that has not said both, stays
   ##     where arm hangs.  Hands still move smoothly between slots when
   ##     picture moves; it is settled state that is discrete.
@@ -118,11 +118,10 @@ func isDanceable*(
   pose: Pose, holds: Holds, levels = default(Levels), modifiers = default(Modifiers)
 ): bool =
   ## Test whether every lock and wrap in this hold really is one (rules 7 and 41).
-  ##   Lock or wrap position may only be used when line goes round no
-  ##     less than just under half circumference -- it does not mean
-  ##     anything to have wrap without line actually going round
-  ##     body.  So whether state exists at all depends on orientation,
-  ##     and this is what says so.
+  ##   Lock or wrap position may only be used when line goes round body far enough.
+  ##     That is no less than just under half circumference.
+  ##     It does not mean anything to have wrap without line actually going round body.
+  ##   So whether state exists at all depends on orientation, and this is what says so.
   ##   High lock is one exception (rule 41): no arc is asked of it.
   let put = settled(pose, holds, levels, modifiers)
   isDanceableSettled(put, pointsHand(put), holds, levels, modifiers)
@@ -131,15 +130,14 @@ func isDanceable*(
 func marksClearing*(put: Pose; a, b: Point): seq[Mark] =
   ## List what settled reach between these two hands has to keep out of
   ##   (rule 22).
-  ##   Every hand mark but two it joins -- line through one says that
-  ##     hand is held -- and both chevrons, which line through hides.
-  ##   Each clearance is what that mark actually reaches, so daylight is
-  ##     seen and not guessed; and this is sole list, read by drawing
-  ##     and by check that measures it.
-  ##   Hand is one disc, because hand's mark is compact.  Chevron is
-  ##     thin V, so it is string of small discs walked along its own two
-  ##     legs -- single disc over whole of it would cover middle
-  ##     of body and push every reach outside it.
+  ##   Every hand mark but two it joins, and both chevrons.
+  ##     Line through hand mark says that hand is held.
+  ##     Line through chevron hides it.
+  ##   Each clearance is what that mark actually reaches, so daylight is seen and not guessed.
+  ##   This is sole list, read by drawing and by check that measures it.
+  ##   Hand is one disc, because hand's mark is compact.
+  ##   Chevron is thin V, so it is string of small discs walked along its own two legs.
+  ##     Single disc over whole of it would cover middle of body, and push every reach outside it.
   let hands = pointsHand(put)
   for who in Dancer:
     let drawn = pointsChevron(put.place[who], put.facing[who])
@@ -168,10 +166,9 @@ func axisPair*(put: Pose): tuple[along, across: Point, bearing: Degrees] =
 
 func windMeasured*(put: Pose, holds: Holds, arm: Arm): tuple[phi, spread: Degrees] =
   ## Measure how far one connection has wound, in degrees (rules 27, 28).
-  ##   Each held hand sits on its own body's rim, and both bodies stand on
-  ##     pair's axis, so angle hand makes with that axis is what
-  ##     going round means here.  Where two ends make same angle,
-  ##     pair is unwound; difference between them is wind.
+  ##   Each held hand sits on its own body's rim, and both bodies stand on pair's axis.
+  ##     So angle hand makes with that axis is what going round means here.
+  ##     Where two ends make same angle, pair is unwound; difference between them is wind.
   ##   Measured, never handed in: drawing told how far it has wound can be told wrong.
   ##     Orbit that keeps its bearing turns nobody and so winds nothing (rule 28).
   ##     Orbit that keeps its side to centre winds as far as it carries (rule 32).
@@ -190,18 +187,18 @@ func windMeasured*(put: Pose, holds: Holds, arm: Arm): tuple[phi, spread: Degree
 func gapDive*(under, over: seq[Point]; meeting: Point): tuple[opens, shuts: float] =
   ## Say where moving reach's break for this crossing opens and shuts,
   ##   measured along whole reach.
-  ##   Same gap still reach is cut by, through same two funcs, so moving
-  ##     figure breaks where its still breaks and at same width.
+  ##   Same gap still reach is cut by, through same two funcs.
+  ##     So moving figure breaks where its still breaks, and at same width.
   gapFor(alongAt(under, meeting), lengthPolyline(under), hidesAt(under, over, meeting))
 
 
 func diver(index: int, on_top: Arm): Arm =
   ## Get arm that dives under at crossing `index` along reach, from arm on top at first.
-  ##   Arm on top at first crossing stays on top there, so it is other one
-  ##     that dives, and they swap at every crossing after -- which is what
-  ##     makes diamond into twist and not overlap (rule 27).
-  ##   Still and moving figures both ask here, so neither can hold its own idea
-  ##     of which arm goes under where.
+  ##   Arm on top at first crossing stays on top there, so it is other one that dives.
+  ##     They swap at every crossing after.
+  ##     That is what makes diamond into twist and not overlap (rule 27).
+  ##   Still and moving figures both ask here.
+  ##     So neither can hold its own idea of which arm goes under where.
   if (index mod 2 == 0) == (on_top == Arm.Left): Arm.Right else: Arm.Left
 
 
@@ -230,11 +227,11 @@ func renderParts*(
   ##   `should_clear_marks` asks straight reach to bend round marks it does
   ##     not join (rule 22).  It is off by default so that only pages
   ##     that have been looked at under rule take it.
-  # Every still drawing path comes through here, so this is where still
-  # figure's hands are put: pose handed in ready-made is settled exactly
-  # like one built below.  Lock or wrap that does not go round body is not
-  # one, and state that cannot be danced is edge that is not drawn -- so
-  # this refuses rather than drawing something rules say does not exist.
+  # Every still drawing path comes through here, so this is where still figure's hands are put.
+  #   Pose handed in ready-made is settled exactly like one built below.
+  # Lock or wrap that does not go round body is not one.
+  #   State that cannot be danced is edge that is not drawn.
+  #   So this refuses rather than drawing something rules say does not exist.
   let
     put = settled(pose, holds, levels, modifiers)
     hands = pointsHand(put)
@@ -247,18 +244,18 @@ func renderParts*(
   for who in Dancer:
     bits.add chevron(put.place[who], put.facing[who])
   # Where each displaced hand came from, as grey outline of its own mark.
-  # Lock or wrap settles hand at slot (`settled`), and slot says nothing of
-  # how far hand was taken -- ghost of place it left says it instead, and
-  # hand still at home has no ghost to confuse it with.
+  # Lock or wrap settles hand at slot (`settled`), and slot says nothing of how far hand was taken.
+  #   Ghost of place it left says it instead.
+  #   Hand still at home has no ghost to confuse it with.
   for (who, arm) in ghosts(holds, levels, modifiers):
     let home = pointHand(put.place[who], put.facing[who], arm)
     bits.add hand(home.x, home.y, who == Dancer.Lead, arm, is_held = false, free = Free.Grey)
-  # Wound pair crosses: once by half turn, twice by whole one, with
-  # cross or diamond that makes (rules 27, 28).
+  # Wound pair crosses: once by half turn, twice by whole one.
+  #   That makes cross or diamond (rules 27, 28).
   let is_winding = holds[Arm.Left].isSome and holds[Arm.Right].isSome and
       not (twist[Arm.Left] =~ 0'turns)
-  # And wound pair says which way it wound by which arm it keeps on top,
-  # so wind names over-arm rather than caller saying it twice.
+  # And wound pair says which way it wound by which arm it keeps on top.
+  #   So wind names over-arm, rather than caller saying it twice.
   let on_top = if not is_winding: over else: some(armOver(twist[Arm.Left]))
   var routes: array[Arm, seq[Point]]
   for arm in Arm:
@@ -268,14 +265,13 @@ func renderParts*(
                             hands[Dancer.Follow][holds[arm].get],
                             lead_body, follow_body)
     if levels[arm] == some(Level.Above):
-      # Over head: nothing is in way from above, and wind is
-      # said by crossing rather than by hugging (rules 1 and 14).
+      # Over head: nothing is in way from above.
+      #   Wind is said by crossing rather than by hugging (rules 1 and 14).
       routes[arm] =
         if is_winding:
-          # Pose says where hands are and which way arm went
-          # round; wind says how far.  Half turn's sweep is pose's
-          # own -- hands really have swapped sides -- and whole turn's
-          # is full round on top of it.
+          # Pose says where hands are and which way arm went round; wind says how far.
+          # Half turn's sweep is pose's own, since hands really have swapped sides.
+          # Whole turn's is full round on top of it.
           wound(
             ends.a,
             ends.b,
@@ -291,9 +287,9 @@ func renderParts*(
     else:
       # What hold says, if it says anything; short way if not.
       routes[arm] = routed(ends, wayFor(ends, levels[arm], modifiers[arm])).get.points
-  # Wound pair meets more than once, and rope alternates: each strand
-  # dives under at every second crossing.  So crossings are found once,
-  # in order along line, and shared out between two arms.
+  # Wound pair meets more than once, and rope alternates.
+  #   Each strand dives under at every second crossing.
+  #   So crossings are found once, in order along line, and shared out between two arms.
   var dives: array[Arm, seq[Point]]
   if is_winding:
     dives = divesPair(routes[Arm.Left], routes[Arm.Right], twist[Arm.Left])
@@ -419,8 +415,8 @@ func series*(steps: seq[string]): string =
 func beat*(t: float): string =
   ## Write one moment of animation's clock, finely enough to keep
   ##   frames in order.
-  ##   Not `numeral`, which writes tenths: whole move is one unit long here, so
-  ##     one tenth would collapse whole stages of it into same instant.
+  ##   Not `numeral`, which writes tenths: whole move is one unit long here.
+  ##     So one tenth would collapse whole stages of it into same instant.
   let written = formatFloat(t, ffDecimal, 4)
   result = written.strip(leading = false, chars = {'0'})
                   .strip(leading = false, chars = {'.'})
@@ -431,9 +427,9 @@ func beat*(t: float): string =
 func keyed*(times: seq[float], count: int): string =
   ## Say when each frame of animation is due, where they are not evenly
   ##   spread (rule 26).
-  ##   Evenly spread is what browser assumes, so nothing is written for
-  ##     it: move that spends its clock evenly says so by saying nothing,
-  ##     and only move that ranks its stages carries extra attribute.
+  ##   Evenly spread is what browser assumes, so nothing is written for it.
+  ##     Move that spends its clock evenly says so by saying nothing.
+  ##     Only move that ranks its stages carries extra attribute.
   if times.len != count or count < 2:
     return ""
   for i, t in times:
@@ -468,63 +464,62 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
     tuple[pattern, offset: string] =
   ## Say moving reach's breaks as dash pattern: run, gap, run, gap, and rest
   ##   of it (rule 29).
-  ##   Still reach is cut into runs where it dives under its partner, but
-  ##     number of runs changes with number of crossings and path
-  ##     that changes shape cannot be morphed between frames.  Dash puts
-  ##     same break in same place and leaves path one piece.
-  ##   Where this half of reach has no crossing in it, break is zero
-  ##     long, which draws as no break at all -- so every frame says
-  ##     `2 * GAPS_DRAWN + 1` numbers whether it is broken or not, and nothing
-  ##     jumps.
-  ##   Crossing that sits on join between two halves breaks both
-  ##     of them, each by as much of gap as falls inside it, so
-  ##     break slides across middle instead of hopping.
-  ##   Which is why dive is given as how far along *whole* reach it
-  ##     lies, with `starts` saying where this half begins: how near
-  ##     crossing is in plane says nothing about where on line it
-  ##     falls once line snakes back past itself (rule 31), and taking
-  ##     nearness for position would draw breaks where there is no crossing.
-  ##   Pattern is written one gap longer than it needs and started one gap
-  ##     in, which comes to same line and keeps first dash off
-  ##     zero: zero-length dash under round cap is drawn as dot, and
-  ##     break that begins at half's own start would leave one.
+  ##   Still reach is cut into runs where it dives under its partner.
+  ##     But number of runs changes with number of crossings.
+  ##     Path that changes shape cannot be morphed between frames.
+  ##     Dash puts same break in same place, and leaves path one piece.
+  ##   Where this half of reach has no crossing in it, break is zero long.
+  ##     That draws as no break at all.
+  ##     So every frame says `2 * GAPS_DRAWN + 1` numbers whether it is broken or not.
+  ##     Nothing jumps.
+  ##   Crossing that sits on join between two halves breaks both of them.
+  ##     Each breaks by as much of gap as falls inside it.
+  ##     So break slides across middle instead of hopping.
+  ##   That is why dive is given as how far along *whole* reach it lies.
+  ##     Parameter `starts` says where this half begins.
+  ##     How near crossing is in plane says nothing about where on line it falls.
+  ##       That holds once line snakes back past itself (rule 31).
+  ##     Taking nearness for position would draw breaks where there is no crossing.
+  ##   Pattern is written one gap longer than it needs, and started one gap in.
+  ##     That comes to same line, and keeps first dash off zero.
+  ##     Zero-length dash under round cap is drawn as dot.
+  ##     Break that begins at half's own start would leave one.
   ##   Room for `GAPS_DRAWN` of them, always written and mostly zero long:
-  ##     swan crosses three times and alternation puts two of those on
-  ##     one connection (rule 31), while frame has none at all, and
-  ##     markup has to say same number of things either way.
+  ##     Swan crosses three times, and alternation puts two of those on one connection (rule 31).
+  ##     Frame has none at all.
+  ##     Markup has to say same number of things either way.
   let runs = alongPoints(points)
-  # Where along this half each break falls, in order, so pattern reads
-  # from one end to other.  Gap is centred on crossing and
-  # clipped to this half's own ends, which is what lets it cross join
-  # without flickering; crossing outside this half leaves nothing.
+  # Where along this half each break falls, in order, so pattern reads from one end to other.
+  #   Gap is centred on crossing, and clipped to this half's own ends.
+  #     That is what lets it cross join without flickering.
+  #   Crossing outside this half leaves nothing.
   var breaks: seq[tuple[opens, shuts: float]]
   for dive in dives:
     var
       opens = clamp(dive.opens - starts, 0.0, runs[^1])
       shuts = clamp(dive.shuts - starts, 0.0, runs[^1])
-    # Sliver of paint at seam between two halves draws as dot under round
-    # cap, and dot sitting inside break reads as line coming through it.
-    # So piece too short to read as line is given to break there, since
-    # other half carries line on.
-    #   Only at seam.  Other end of half is hand, where `gapFor` has
-    #     already left piece long enough to read, and taking it would draw
-    #     reach stopping short of its own hand.
-    #   Half that starts at nothing is first, so its seam is its end;
-    #     half that starts further along is second, and its seam is its
-    #     start.
+    # Sliver of paint at seam between two halves draws as dot under round cap.
+    #   Dot sitting inside break reads as line coming through it.
+    # So piece too short to read as line is given to break there, since other half carries line on.
+    #   Only at seam.
+    #     Other end of half is hand, where `gapFor` has already left piece long enough to read.
+    #     Taking it would draw reach stopping short of its own hand.
+    #   Half that starts at nothing is first, so its seam is its end.
+    #   Half that starts further along is second, and its seam is its start.
     if shuts > opens:
       if starts > 0 and opens < RUN_SEEN:
         opens = 0.0
       if starts <= 0 and runs[^1] - shuts < RUN_SEEN:
-        # Past end rather than to it: pattern is measured along polyline
-        # and spent along smoothed curve drawn through it, which is
-        # slightly longer, so gap stopping at polyline's end leaves
-        # curve's own tail painted -- which is dot again.
+        # Past end rather than to it.
+        #   Pattern is measured along polyline, and spent along smoothed curve drawn through it.
+        #   That curve is slightly longer.
+        #   So gap stopping at polyline's end leaves curve's own tail painted, which is dot again.
         shuts = runs[^1] + WIDTH_LINK
       breaks.add (opens, shuts)
   breaks = breaks.sortedByIt(it.opens)
-  # Two crossings close together leave hair of paint between their breaks,
-  # which draws as dot for same reason.  One break covers both.
+  # Two crossings close together leave hair of paint between their breaks.
+  #   It draws as dot for same reason.
+  #   One break covers both.
   var joined: seq[tuple[opens, shuts: float]]
   for gap in breaks:
     if joined.len > 0 and gap.opens - joined[^1].shuts < RUN_SEEN:
@@ -540,16 +535,16 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
     let
       gap = if k < breaks.len: max(breaks[k].shuts - breaks[k].opens, 0.0)
             else: 0.0
-      # Break there is none of is parked one whole line past end, so
-      # run before it is long rather than nothing: zero-length dash
-      # under round cap is drawn as dot, and unused gap must leave
-      # no mark at all.
+      # Break there is none of is parked one whole line past end.
+      #   So run before it is long rather than nothing.
+      #   Zero-length dash under round cap is drawn as dot.
+      #   Unused gap must leave no mark at all.
       opens = if gap > 0: max(breaks[k].opens, at) else: at + float(LONG_ENOUGH)
     lengths.add opens - at
     lengths.add gap
     at = opens + gap
-  # Pattern is written one gap longer at front and started one gap in,
-  # which comes to same line and keeps first dash off zero.
+  # Pattern is written one gap longer at front, and started one gap in.
+  #   That comes to same line, and keeps first dash off zero.
   var says = @[numeral(lengths[0] + lengths[1])]
   for k in 1..<lengths.len:
     says.add numeral(lengths[k])
@@ -560,9 +555,9 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
 func facings*(poses: seq[Pose], who: Dancer): seq[Degrees] =
   ## Get dancer's facing through cycle, continuous so it turns way
   ##   it turned.
-  ##   Wrapped angles step from 179 to -179 at half turn and are read as
-  ##     most of one turn other way -- body spinning backwards while its
-  ##     own hands, placed absolutely, travel right way.
+  ##   Wrapped angles step from 179 to -179 at half turn.
+  ##     They are read as most of one turn other way.
+  ##     Body then spins backwards while its own hands, placed absolutely, travel right way.
   continuous(poses.mapIt(it.facing[who]))
 
 
@@ -578,19 +573,17 @@ func posesAnimated*(
   wound = 0'turns,
 ): string =
   ## Draw one picture moving through walk of poses handed in.
-  ##   Every moving figure comes through here, whether its walk is whole
-  ##     move's cycle or one edge of state graph rocked back and forth.
-  ##   `times` says when each frame is due, for move that ranks its own
-  ##     stages (rule 26); without it frames are evenly spread, which
-  ##     is what browser does anyway.
+  ##   Every moving figure comes through here.
+  ##     Its walk is whole move's cycle, or one edge of state graph rocked back and forth.
+  ##   `times` says when each frame is due, for move that ranks its own stages (rule 26).
+  ##     Without it, frames are evenly spread, which is what browser does anyway.
   ##   `wound` says how far pair was already wound at first frame.
-  ##     What drawing can measure for itself is how far wind
-  ##     *changes*, since whole turn puts every hand back where it was --
-  ##     so whole turns already in hold are one thing walk has
-  ##     to be told (rule 28).
-  ##   One routine in commented stages, and not one routine for each stage: ring, bodies,
-  ##     reaches and hands each read same settled poses, and each adds to one markup in order
-  ##     it is painted (Article X.4).
+  ##     What drawing can measure for itself is how far wind *changes*.
+  ##       Whole turn puts every hand back where it was.
+  ##     So whole turns already in hold are one thing walk has to be told (rule 28).
+  ##   One routine in commented stages, and not one routine for each stage.
+  ##     Ring, bodies, reaches and hands each read same settled poses.
+  ##     Each adds to one markup in order it is painted (Article X.4).
   ##     Cost: one long routine, read in one place.
   let
     poses = walk.mapIt(settled(it, holds, levels, modifiers))
@@ -599,10 +592,10 @@ func posesAnimated*(
     hands = poses.mapIt(pointsHand(it))
 
   var bits: seq[string]
-  # Ring is drawn only where one is happening.  Move nobody orbits in
-  # has no ring at all, rather than ring of no radius: mark says
-  # *somebody is going round somebody*, and mark that is always there,
-  # invisible, says it of every move.
+  # Ring is drawn only where one is happening.
+  #   Move nobody orbits in has no ring at all, rather than ring of no radius.
+  #   Mark says *somebody is going round somebody*.
+  #     Mark that is always there, invisible, says it of every move.
   if poses.anyIt(it.ring.isSome):
     var ring_centre_x, ring_centre_y, ring_radius: seq[float]
     for pose in poses:
@@ -618,9 +611,9 @@ func posesAnimated*(
       animate("r", ring_radius, duration, times),
     )
 
-  # Body is rigid: only where it is and which way it faces ever change.  So
-  # it is drawn once, at origin facing up, and carried about by pair of
-  # transforms -- which is exact, and spares markup one boundary per frame.
+  # Body is rigid: only where it is and which way it faces ever change.
+  #   So it is drawn once, at origin facing up, and carried about by pair of transforms.
+  #   That is exact, and spares markup one boundary per frame.
   for who in Dancer:
     var still = rest()
     still.place[who] = (0.0, 0.0)
@@ -638,20 +631,20 @@ func posesAnimated*(
         border(still, who) & chevron(still.place[who], still.facing[who]) &
         "</g>"
 
-  # One reach per frame, every frame same number of points, and -- this
-  # is whole of it -- **one way round both bodies for entire move**
-  # (rule 1).  What browser draws between two sample frames is two
-  # reaches blended point by point, so two neighbouring frames that disagree
-  # about which side of body line passes are drawn, in between, as
-  # line sweeping straight through that body.  Only `above` connection may
-  # ever do that.  Settling way round once, before any frame is routed,
-  # makes disagreement impossible rather than unlikely.  Halves are
-  # split at fixed index, which even resampling makes middle of
-  # line, so both shades morph as one shape.
+  # One reach per frame, and every frame same number of points.
+  #   Whole of it is this: **one way round both bodies for entire move** (rule 1).
+  #   What browser draws between two sample frames is two reaches blended point by point.
+  #     Two neighbouring frames may disagree about which side of body line passes.
+  #     In between, they are drawn as line sweeping straight through that body.
+  #     Only `above` connection may ever do that.
+  #   Settling way round once, before any frame is routed, makes disagreement impossible.
+  #     It is not merely unlikely.
+  #   Halves are split at fixed index, which even resampling makes middle of line.
+  #     So both shades morph as one shape.
   #
-  # Both arms are routed before either is drawn, because crossing is
-  # fact about two of them together and each has to know where it dives
-  # under other (rule 29).
+  # Both arms are routed before either is drawn.
+  #   Crossing is fact about two of them together.
+  #   Each has to know where it dives under other (rule 29).
   var
     routes: array[Arm, seq[seq[Point]]]
     winds: array[Arm, seq[Degrees]]
@@ -669,11 +662,10 @@ func posesAnimated*(
     if levels[arm] == some(Level.Above):
       # Over head: from above nothing is in way, and nothing hugs
       # (rules 1, 14).
-      # Pair winds as it turns, and drawing follows rather than being
-      # told (rule 28).  How far it has wound is measured on every frame
-      # and read as one continuous turning, so reach that has gone right
-      # round is not mistaken for one that has not moved -- and so nothing
-      # jumps between two frames.
+      # Pair winds as it turns, and drawing follows rather than being told (rule 28).
+      # How far it has wound is measured on every frame, and read as one continuous turning.
+      #   So reach that has gone right round is not mistaken for one that has not moved.
+      #   So too nothing jumps between two frames.
       if holds[other(arm)].isSome:
         let
           measured = poses.mapIt(windMeasured(it, holds, arm))
@@ -701,17 +693,16 @@ func posesAnimated*(
         way = if said.isSome: said.get else: wayRoundMove(frames)
       routes[arm] = frames.mapIt(routed(it, some(way)).get.points)
 
-  # Where pair crosses, one of them dives, and it is same one
-  # still figure breaks: crossings in order along reach, diving
-  # arm alternating from first, and first named by `armOver` -- same
-  # answer still figure alternates from (rule 29).  Moving reach cannot be
-  # cut into runs -- number of them would change from frame to frame and
-  # path that changes shape
-  # cannot morph -- so it keeps its one piece and wears break as dash.
-  # Swan crosses three times, so arm can dive more than once and every
-  # crossing is kept rather than only first (rule 31).
-  # Kept as how far along its own reach each dive lies, not as where it is
-  # on page: snake passes near its own line again further along.
+  # Where pair crosses, one of them dives, and it is same one still figure breaks.
+  #   Crossings stand in order along reach, and diving arm alternates from first.
+  #   First is named by `armOver`, same answer still figure alternates from (rule 29).
+  # Moving reach cannot be cut into runs, so it keeps its one piece and wears break as dash.
+  #   Number of runs would change from frame to frame.
+  #   Path that changes shape cannot morph.
+  # Swan crosses three times, so arm can dive more than once.
+  #   Every crossing is kept rather than only first (rule 31).
+  # Kept as how far along its own reach each dive lies, not as where it is on page.
+  #   Snake passes near its own line again further along.
   var dives: array[Arm, seq[seq[tuple[opens, shuts: float]]]]
   if holds[Arm.Left].isSome and holds[Arm.Right].isSome:
     for i in 0..<poses.len:
@@ -766,15 +757,14 @@ func posesAnimated*(
 
   # Moving hand says its level, as still one does (rule 21) -- and it
   # has to say it same way throughout.
-  #   So hand is drawn once at origin and *carried* by transform,
-  #     exactly as body is, rather than animating its own coordinates.
-  #     `above` hatch is pattern anchored to user space, so mark
-  #     that slides through user space slides across hatch that stands
-  #     still, and fill swims about inside its own outline.  Carried by
-  #     transform, hatch is carried with it and holds its place.
-  #   It also lets mark keep its own dot rather than having one
-  #     animated alongside it: group can hold two elements where
-  #     `paired` reopens one.
+  #   So hand is drawn once at origin and *carried* by transform, exactly as body is.
+  #     It does not animate its own coordinates.
+  #     Hatch of `above` is pattern anchored to user space.
+  #       So mark that slides through user space slides across hatch that stands still.
+  #       Its fill then swims about inside its own outline.
+  #     Carried by transform, hatch is carried with it and holds its place.
+  #   It also lets mark keep its own dot rather than having one animated alongside it.
+  #     Group can hold two elements where `paired` reopens one.
   func carried(mark: string, points: seq[Point]): string =
     ## Carry mark along points, looped over whole cycle.
     let places = points.mapIt(coordinates(it))

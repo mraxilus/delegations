@@ -1,7 +1,7 @@
 ## Derive TypeScript declarations of bridge's exports from bridge's own source, as text.
-##   Driver compiles no project code, for reason `catalogue.nim` gives, so it reads
-##   signatures rather than importing bridge. Module of its own, so suite reaches each
-##   reading as it reaches catalogue's.
+##   Driver compiles no project code, for reason `catalogue.nim` gives.
+##     So it reads signatures rather than importing bridge.
+##   Module of its own, so suite reaches each reading as it reaches catalogue's.
 ##   Rejected: hand-written `bridge.d.ts`, second home for each signature (Article I.4).
 ##   Pure, so suite reaches it on both backends.
 
@@ -15,8 +15,8 @@ import std/strutils
 
 func toTypeScript(nim_type: string): string =
   ## Map Nim type at bridge boundary onto its TypeScript spelling.
-  ##   `FlatBuffer` is opaque handle on JS `Float32Array`, never constructed in Nim; every
-  ##   `seq` reaches JS as plain array, since JS backend boxes elements.
+  ##   `FlatBuffer` is opaque handle on JS `Float32Array`, never constructed in Nim.
+  ##   Every `seq` reaches JS as plain array, since JS backend boxes elements.
   case nim_type.strip
   of "cint", "cfloat", "float", "float32", "int": "number"
   of "bool": "boolean"
@@ -65,9 +65,9 @@ func renderDeclaration*(signature: string): string =
     closed = signature.rfind(')')
   if closed < opened: return ""
 
-  # Nim lets one group carry several types (`a, b: int, c: float`) and lets several names
-  #   share one (`a, b: int`), so names accumulate until fragment states type, and that
-  #   type covers every name waiting.
+  # Nim lets one group carry several types (`a, b: int, c: float`).
+  #   It also lets several names share one (`a, b: int`).
+  #   So names accumulate until fragment states type, and that type covers every name waiting.
   var rendered, waiting: seq[string]
   for group in signature[opened+1..<closed].split(';'):
     for fragment in group.split(','):
@@ -79,10 +79,10 @@ func renderDeclaration*(signature: string): string =
         if fragment.strip.len > 0: waiting.add fragment.strip
         continue
       # Default value belongs to declaration, never to type, and never reaches page.
-      #   Nim applies it to Nim caller alone: JS call omitting argument passes `undefined`,
-      #   which proc then compares and computes with. So every parameter is required on
-      #   page, and omission fails type check rather than at run time; see
-      #   `bridge.MARKER_SHAPED`.
+      #   Nim applies it to Nim caller alone.
+      #   JS call omitting argument passes `undefined`, which proc then compares and computes with.
+      #   So every parameter is required on page.
+      #     Omission fails type check rather than at run time; see `bridge.MARKER_SHAPED`.
       #   Literal default states no type, since it fixes one (Article X.12), so type is read
       #   from literal.
       let nim_type =
@@ -94,8 +94,9 @@ func renderDeclaration*(signature: string): string =
       for name in waiting:
         rendered.add name & ": " & nim_type.toTypeScript
       waiting.setLen 0
-  # Name left without type: declaration short of it lets page omit that argument, and
-  #   `undefined` then passes type check. Absent declaration fails at each call instead.
+  # Name left without type: declaration short of it lets page omit that argument.
+  #   `undefined` then passes type check.
+  #   Absent declaration fails at each call instead.
   if waiting.len > 0: return ""
 
   let
@@ -115,10 +116,10 @@ func renderDeclarations*(lines: openArray[string]): seq[string] =
 
 func renderRecord*(lines: openArray[string], name: string): string =
   ## Render TypeScript interface from Nim object type of `name`; empty where absent.
-  ##   Read from bridge rather than kept beside it, so record crossing boundary has one
-  ##   home and no second copy can drift from it (Article I.4).
-  ##   Found as `type` of its own or as member of `type` section; bridge holds every type
-  ##   in one section (Article X.6).
+  ##   Read from bridge rather than kept beside it, so record crossing boundary has one home.
+  ##     No second copy can drift from it (Article I.4).
+  ##   Found as `type` of its own or as member of `type` section.
+  ##     Bridge holds every type in one section (Article X.6).
   var
     start = -1
     indent_declared = 0

@@ -2,11 +2,11 @@
 ##
 ## Reaches same 31.53 parsecs `neighbourhood.nim` does.
 ## Data only, written once by tool that stays in tree this project was ported from.
-##   Kept here as written, less `12` composite entries cut by hand by tool's own rule;
-##   fence keeps `koch fix` out of data (X.1).
-##   Nothing here is chosen; it is snapshot of SIMBAD, taken once and shipped, as
-##   `neighbourhood.nim` ships one of NASA Exoplanet Archive and `ramp.nim` one of
-##   published colour map.
+##   Kept here as written, less `12` composite entries cut by hand by tool's own rule.
+##   Fence keeps `koch fix` out of data (X.1).
+##   Nothing here is chosen; it is snapshot of SIMBAD, taken once and shipped.
+##     `neighbourhood.nim` ships one of NASA Exoplanet Archive in same way.
+##     `ramp.nim` ships one of published colour map in same way.
 ##   `PROVENANCE.md` carries source, date and acknowledgement SIMBAD asks for.
 ##   Query:
 ##
@@ -19,8 +19,9 @@
 ##   Every claim below checkable without network is checked by suite's "Orrery" cases:
 ##   ordering, distance bound, absence of duplicates, and that each planet range indexes
 ##   `neighbourhood.PLANETS` exactly once.
-##   `otype = '*..'` is SIMBAD's star hierarchy, so brown and white dwarfs are included
-##   with main-sequence stars: census of neighbourhood, not cut of it.
+##   `otype = '*..'` is SIMBAD's star hierarchy.
+##     So brown and white dwarfs are included with main-sequence stars.
+##     Census of neighbourhood, not cut of it.
 ##     Filter is named so it can be re-run.
 ## `11240` stars, ordered outward from Sol, of `11432` query returned.
 ##   Other `192` are composite entries, doubles and multiples whose components stand here.
@@ -29,17 +30,17 @@
 ## This is one layer that says where anything is.
 ##   `neighbourhood.nim` carries its own coordinates and distances; where two disagree
 ##   this one is right.
-##     Archive puts GJ 411 at 5.676 parsecs against SIMBAD's 2.546, and two more differ by
-##     over factor of two.
-##   Star carries its geometry here and names archive's planets by range; archive is
-##   source of which planets exist, nothing else.
+##     Archive puts GJ 411 at 5.676 parsecs against SIMBAD's 2.546.
+##     Two more differ by over factor of two.
+##   Star carries its geometry here and names archive's planets by range.
+##   Archive is source of which planets exist, nothing else.
 ## `planets` and `first` index `neighbourhood.PLANETS`, zero for great majority.
 ##   `331` of these stars carry known planet.
 ##   Match was made by sky position alone, every host to exactly one star, worst
 ##   separation `161` arcseconds.
-##     Not slack: archives sit at different epochs and these are nearest, fastest-moving
-##     stars, so Barnard's star and Kapteyn's star really do stand about two arcminutes
-##     apart between them.
+##     Not slack: archives sit at different epochs, and these are nearest, fastest-moving stars.
+##       So Barnard's star and Kapteyn's star really do stand about two arcminutes apart
+##           between them.
 ##   Distance is not used to match, because distance is what they disagree about.
 
 {.experimental: "strictFuncs".}

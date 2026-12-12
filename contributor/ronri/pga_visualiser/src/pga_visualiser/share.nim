@@ -8,14 +8,16 @@
 ##     Euclidean owns `euclid` and `mesh`, which never name multivector.
 ##   Rest is everything else: consumers' own work, panel, browser's or driver's own work.
 ##   Innermost, not outermost: `boundary` calling `euclid.normalize` spends Euclidean time.
-##     PGA calls back into nothing of project's, so frame in PGA is innermost owned one
-##     wherever it stands, and PGA share is time in its operators from any caller.
+##     PGA calls back into nothing of project's.
+##       So frame in PGA is innermost owned one wherever it stands.
+##       PGA share is time in its operators from any caller.
 ##     Frame no side owns, as `system`'s copy, belongs to owned frame that called it.
 ## Each front-end samples its own way, and both read their stacks through this one rule.
 ##   Desktop: timer on main thread's CPU clock, walking Nim's frames; see `desktop/sampler`.
 ##   Page: browser's own sampling profiler, where browser allows it; see `diagnostics.ts`.
-##   Both name module by its path: desktop frame by file, page function by name JS backend
-##   mangles from that same path (`mangled`).
+##   Both name module by its path.
+##     Desktop frame names it by file.
+##     Page function names it by name JS backend mangles from that same path (`mangled`).
 ## Share is pooled over `SECONDS_SHARE`: one frame holds few samples, so one frame's is noise.
 ##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths.
@@ -27,8 +29,9 @@ import std/strutils
 
 const SECONDS_SHARE* = 20
   ## Span share is pooled over, in seconds.
-  ##   Page samples every 10 ms at best, and opening scene's build gets about 4 samples each
-  ##   second: 20 s holds about 80, against 11 to 17 in 4 s, which read 35 to 64%.
+  ##   Page samples every 10 ms at best.
+  ##   Opening scene's build gets about 4 samples each second.
+  ##     20 s holds about 80, against 11 to 17 in 4 s, which read 35 to 64%.
 
 
 
@@ -48,13 +51,14 @@ type  #  Define owner of sample's time, counts by owner, and ring that pools the
     ## Define counts pooled over `SECONDS_SHARE`, one bucket for each whole second.
     ##   `T` is array of counts, as `CountsShare` is: buckets add it element by element.
     ##     `boundary.CountsCrossing` pools through same ring, so its window is share's.
-    ##   Bucket whose second has passed out of window is skipped, never cleared ahead of time,
-    ##   so second with no samples costs nothing.
+    ##   Bucket whose second has passed out of window is skipped, never cleared ahead of time.
+    ##     So second with no samples costs nothing.
     counts: array[SECONDS_SHARE, T]
     seconds: array[SECONDS_SHARE, Natural]
       ## Record whole second each bucket counts.
-      ##   Bucket that counts none yet is empty value, as IV.4 asks: its zero counts add nothing
-      ##     to any pool, whatever second it names, so no mark in range of second stands for it.
+      ##   Bucket that counts none yet is empty value, as IV.4 asks.
+      ##     Its zero counts add nothing to any pool, whatever second it names.
+      ##     So no mark in range of second stands for it.
       ##   Rejected: `Option` for each second, which JS backend copies on each read of ring.
 
 
@@ -164,8 +168,9 @@ func initRingShare*[T](): RingShare[T] =
 
 func add*[T](ring: var RingShare[T], second: Natural, counts: T) =
   ## Count `counts` into whole `second`'s bucket, starting it afresh where it held older second.
-  ##   `Natural`, since no bucket holds second before start: negative one would index ring
-  ##     below its first, or, as multiple of `SECONDS_SHARE`, write into one.
+  ##   `Natural`, since no bucket holds second before start.
+  ##     Negative one would index ring below its first.
+  ##     Or, as multiple of `SECONDS_SHARE`, it would write into one.
   let at = second mod SECONDS_SHARE
   if ring.seconds[at] != second:
     ring.seconds[at] = second

@@ -2,14 +2,14 @@
 ##
 ## Ontology has one state, `Frame`, and one relation, move between two
 ## frames.
-##   Everything else is derived from those: names, transitions, audit of workbook
-##     from which model came, and unfinished rotation axis.
+##   Everything else is derived from those: names, transitions and unfinished rotation axis.
+##     So is audit of workbook from which model came.
 ##
-## Notation gate is closed: partner dance has no canonical
-## symbolic notation, so plain names are only spelling used.
+## Notation gate is closed: partner dance has no canonical symbolic notation.
+##   So plain names are only spelling used.
 ##
-## Umbrella indexes and re-exports model's modules rather than forwarding
-## each symbol through documented one-liner.
+## Umbrella indexes and re-exports model's modules.
+##   It forwards no symbol through documented one-liner.
 ##   Cost of re-exporting instead of forwarding: per-symbol docs live at
 ##     definitions, one hop away.  Accepted -- index below names that hop,
 ##     and forwarder layer would restate every signature to say it.
@@ -44,8 +44,8 @@
 ##   [diagram, draw/[style, terms], frame, measure, motion, transition] -> map
 ##   [diagram, draw/[geometry, style], frame, map, measure, motion, transition] -> spokes
 ##   [diagram, draw/style, map, motion, rotation] -> axle
-##   `draw/` chain is indexed by its own umbrella-less imports: it serves pages
-##     and Explorer directly and is not re-exported here.
+##   `draw/` chain is indexed by its own umbrella-less imports.
+##     It serves pages and Explorer directly, and is not re-exported here.
 
 {.experimental: "strictFuncs".}
 

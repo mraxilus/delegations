@@ -1,25 +1,26 @@
 ## Embed font faces every page draws with, inlined, so page names none viewer may lack.
 ##
-##   Article X.8 asks presentation target to ship its font faces.  Pages here are opened
-##     from `build/`, from published artefact and from file, none of which can be
-##     relied on to reach host of font faces, so bytes travel inside page as data URI rather
-##     than as link to one.
-##     Cost of inlining: every page carries same 5.66 MB font face block, whatever of it that
-##       page uses, measured in `build/` on 2026-10-03, where Latin subsets made 536 kB.
-##       Rejected: linking host's copy, which names font face viewer may lack and needs
-##       network at reading time; rejected: subsetting per page, which trades one
-##       shared block for five that drift.
-##   Noto ships whole, never as subset (X.8): Noto was chosen so no character of page
-##     falls outside its font faces, and subset undoes that.  Commit Mono is no Noto, and keeps
-##     its Latin subset.
-##   Font faces themselves are fetched and pinned by `tools/build.nim`, verb `assets`;
-##     this module only reads what that wrote, and says so loudly when it is absent,
-##     because page drawn without them is page nobody can compare with another.
-##   Ligatures are why `contextual` is set at root: Commit Mono carries its
-##     ligatures in `calt` rather than in `liga`, and `calt` is on by default only
-##     until some rule sets `font-variant-ligatures` otherwise.  Setting it here
-##     costs nothing on Noto, whose `liga` is unaffected, and makes ligature
-##     survive any later reset.
+##   Article X.8 asks presentation target to ship its font faces.
+##     Pages here are opened from `build/`, from published artefact and from file.
+##     None of those can be relied on to reach host of font faces.
+##     So bytes travel inside page as data URI rather than as link to one.
+##     Cost of inlining: every page carries same 5.66 MB font face block, whatever part it uses.
+##       Measured in `build/` on 2026-10-03, where Latin subsets made 536 kB.
+##       Rejected: linking host's copy, which names font face viewer may lack.
+##         It also needs network at reading time.
+##       Rejected: subsetting per page, which trades one shared block for five that drift.
+##   Noto ships whole, never as subset (X.8).
+##     Noto was chosen so no character of page falls outside its font faces.
+##     Subset undoes that.
+##     Commit Mono is no Noto, and keeps its Latin subset.
+##   Font faces themselves are fetched and pinned by `tools/build.nim`, verb `assets`.
+##     This module only reads what that wrote, and says so loudly when it is absent.
+##     Page drawn without them is page nobody can compare with another.
+##   Ligatures are why `contextual` is set at root.
+##     Commit Mono carries its ligatures in `calt` rather than in `liga`.
+##     `calt` is on by default only until some rule sets `font-variant-ligatures` otherwise.
+##     Setting it here costs nothing on Noto, whose `liga` is unaffected.
+##     It makes ligature survive any later reset.
 ##     `page.STYLE` copies rule, since audit holds each source naming Commit Mono to enable it.
 
 {.experimental: "strictFuncs".}
@@ -40,11 +41,12 @@ const  #  Locate font faces, list each, and mark block they are inlined in.
     ("commit-mono-latin-700-normal.woff2", "Commit Mono", "700", "normal"),
     ("NotoSansMath-Regular.ttf", "Noto Sans Math", "400", "normal"),
   ]
-    ## List each font face with family, weight and style it answers to.  Repository's store pins
-    ##   bytes of each file by digest (`curator/audit/src/assets.nim`), and verb `assets`
-    ##   of `tools/build.nim` fetches every row: row here is what to add to ship font face.
-    ##   Noto Sans Math draws arrows, which neither text font family holds, and every stack names
-    ##     it after its own font family: merge by codepoint range (X.8).
+    ## List each font face with family, weight and style it answers to.
+    ##   Repository's store pins bytes of each file by digest (`curator/audit/src/assets.nim`).
+    ##   Verb `assets` of `tools/build.nim` fetches every row.
+    ##     So row here is what to add to ship font face.
+    ##   Noto Sans Math draws arrows, which neither text font family holds.
+    ##     Every stack names it after its own font family: merge by codepoint range (X.8).
     ##     Cost: its 862 kB as base64 is about 15 percent of font face block on every page, for
     ##       five arrows.
     ##     Rejected: Commit Mono alone, which draws no `⇄`; another mark for `place`, which
@@ -53,9 +55,9 @@ const  #  Locate font faces, list each, and mark block they are inlined in.
     ## List media type and CSS format that each kind of font face file declares, by its extension.
   FONT_FACES_MARK = "<style data-font-faces>"
     ## Spell opening tag of font face block, which names block so later run can find it.
-    ##   Build dresses every page under `build/`, and not only pages it wrote, so
-    ##     page earlier run left there arrives already dressed.  Marked block is
-    ##     what lets dressing take old one out before it puts new one in.
+    ##   Build dresses every page under `build/`, and not only pages it wrote.
+    ##     So page earlier run left there arrives already dressed.
+    ##     Marked block is what lets dressing take old one out before it puts new one in.
 
 
 func formatDeclared*(file: string): tuple[media, format: string] =
@@ -79,8 +81,8 @@ static:
 
 proc fontFaceStyle*(directory = DIRECTORY_FONTS): string =
   ## Build `<style>` holding every font face inlined, and root that keeps ligatures on.
-  ##   Raises where font face is missing, rather than writing page that silently falls
-  ##     back to whatever machine building it happens to carry.
+  ##   Raises where font face is missing, rather than writing page that silently falls back.
+  ##     Such page falls back to whatever machine building it happens to carry.
   var rules: seq[string]
   for (file, family, weight, style) in FONT_FACES:
     let path = directory / file
@@ -99,8 +101,8 @@ proc fontFaceStyle*(directory = DIRECTORY_FONTS): string =
 
 func undressPage(html: string): string =
   ## Take every font face block earlier dressing put in back out again.
-  ##   Replaces rather than skips, so page dressed before font face changed takes new
-  ##     bytes rather than keeping old ones.
+  ##   Replaces rather than skips.
+  ##     So page dressed before font face changed takes new bytes rather than keeping old ones.
   result = html
   const shut = "</style>"
   while true:
@@ -120,20 +122,21 @@ func dressPage*(raw, style: string): string =
   ## Put font face style sheet `style` last in page's head, so page ships what it draws with.
   ##   `style` is block `fontFaceStyle` builds, once for every page (`tools/build.nim`, `dress`).
   ##     Block is same for each page, and dressing reads no font face: `func` holds that.
-  ##   Last rather than first for two reasons: root rule keeping ligatures on then
-  ##     wins over any page rule that would turn them off, and `bundle` folds head
-  ##     from title to final style block, so font faces put before title would be
-  ##     dropped from published page exactly where they are wanted most.
+  ##   Last rather than first for two reasons:
+  ##     Root rule keeping ligatures on then wins over any page rule that would turn them off.
+  ##     `bundle` folds head from title to final style block.
+  ##       Font faces put before title would be dropped from published page.
+  ##       That is exactly where they are wanted most.
   ##   Two page shapes reach here.  Whole document takes font faces last in its head.
-  ##     Fragment takes them after its title, since publishing wraps it in head of
-  ##     its own and there is none here to put them in; nothing in these pages sets
-  ##     `font-variant-ligatures`, so order costs nothing either way.
-  ##   Block earlier run left is taken out first, so dressing twice gives
-  ##     one page and not one that grows by every font face on every build.
-  ##   Page that declares no charset is given UTF-8, first in its head or first in
-  ##     fragment.  Block is half megabyte of ASCII, and browser that opens page from
-  ##     file guesses charset from bytes ahead of first that is not ASCII: Chromium 141
-  ##     read Reference and whole-cloth page as windows-1250 behind it.
+  ##     Fragment takes them after its title, since publishing wraps it in head of its own.
+  ##     Fragment holds no head here to put them in.
+  ##     Nothing in these pages sets `font-variant-ligatures`, so order costs nothing either way.
+  ##   Block earlier run left is taken out first, so dressing twice gives one page.
+  ##     Without that, page would grow by every font face on every build.
+  ##   Page that declares no charset is given UTF-8, first in its head or first in fragment.
+  ##     Block is half megabyte of ASCII.
+  ##     Browser opening page from file guesses charset from bytes before first that is not ASCII.
+  ##     Chromium 141 read Reference and whole-cloth page as windows-1250 behind it.
   const
     shut = "</head>"
     title = "</title>"

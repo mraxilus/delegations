@@ -2,10 +2,11 @@
 ##
 ## Tree tints each row by its share of frame: cyan at nothing, orange at half frame or more.
 ##   Ramp is CET-I1, re-lit to drawer's own text tones.
-##   `tools/check_ramp.nim` regenerates every entry from published map and stylesheet
-##   tokens, and fails where two disagree, so table cannot drift from what it claims.
-##   Two ramps, one per text weight: label and value take hue and chroma from map and
-##   lightness from tone untinted text wears, so tinting never disturbs type hierarchy.
+##   `tools/check_ramp.nim` regenerates every entry from published map and stylesheet tokens.
+##     It fails where two disagree, so table cannot drift from what it claims.
+##   Two ramps, one per text weight.
+##     Label and value take hue and chroma from map, and lightness from tone untinted text wears.
+##     So tinting never disturbs type hierarchy.
 ##     Cost: second table of `STEPS_RAMP_TREE` triples.
 ##
 ## Lives in `core` rather than `browser/`: verifying tool is native and must not import

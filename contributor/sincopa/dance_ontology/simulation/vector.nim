@@ -1,28 +1,29 @@
 ## Define points and directions in space, and few things done with them.
 ##
 ##   Three numbers and no more.  Simulation's whole geometry is capsules against
-##     cylinders and against each other, which needs distances, projections
-##     and one rotation, and nothing here knows what body is.
+##     cylinders and against each other.  That needs distances, projections
+##     and one rotation.  Nothing here knows what body is.
 ##   Three helpers are spelt out in scalars: `distance`, `closest` and
-##     `axisNear`; operators serve every other path.  Planner measures each
-##     near pair of capsules by `closest` each time it weighs pose (`plan`),
-##     and reader's contact test runs `axisNear` (`contact`).  What scalars
+##     `axisNear`.  Operators serve every other path.  Planner measures each
+##     near pair of capsules by `closest` each time it weighs pose (`plan`).
+##     Reader's contact test runs `axisNear` (`contact`).  What scalars
 ##     save there over operators is unmeasured.
 ##     Cost: two spellings of same arithmetic.  Accepted -- scalar ones
 ##       are three, and each is few lines.
-##   Zero test of length takes one metre as its scale, and of square its square, through tolerance
-##     of `measure.nim` (Article IV.5): order of one body, and floor of tolerance.
-##     Cost: hand is tested at scale some five times its length, and half thickness of arm at 22
-##       times its own.
+##   Zero test of length takes one metre as its scale, and of square its square.
+##     Both pass through tolerance of `measure.nim` (Article IV.5).
+##     One metre is order of one body, and floor of tolerance.
+##     Cost: hand is tested at scale some five times its length.  Half thickness of arm is
+##       tested at 22 times its own.
 ##   Two directions whose sine falls under `SINE_PARALLEL` count as one line, so axis across them
 ##     is taken another way.  Bound is chosen, and not tolerance: it keeps axis to ten digits.
 ##   Three guards keep their first bounds, under tolerance (`LENGTH_LEAST`, `DENOMINATOR_PARALLEL`,
-##     `FACE_LEAST`): planner meets values between bound and tolerance thousands of times each
-##     record, and its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
-##   Vector under `LENGTH_LEAST` has no direction, so `unit` gives none, and never nought vector
-##       as direction (Article IV.4).
-##     Cost: each caller unwraps it.  Caller that guards length first unwraps behind its guard,
-##         and link of arm unwraps on length rig gives it, so link of no length fails at once.
+##     `FACE_LEAST`).  Planner meets values between bound and tolerance thousands of times each
+##     record.  Its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
+##   Vector under `LENGTH_LEAST` has no direction, so `unit` gives none.  It never gives nought
+##       vector as direction (Article IV.4).
+##     Cost: each caller unwraps it.  Caller that guards length first unwraps behind its guard.
+##         Link of arm unwraps on length rig gives it, so link of no length fails at once.
 
 {.experimental: "strictFuncs".}
 
@@ -66,6 +67,7 @@ func cross*(a, b: Vector): Vector =
   ## Multiply vectors across, i.e. `a × b`.
   (a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
 func norm*(a: Vector): float = sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
+  ## Measure length of vector, i.e. `‖a‖`.
 func distance*(a, b: Vector): float =
   ## Measure straight distance between two points.
   let
@@ -80,11 +82,11 @@ func unit*(a: Vector): Option[Vector] =
   if n < LENGTH_LEAST: none(Vector) else: some((a.x / n, a.y / n, a.z / n))
 
 func spunBy*(v, axis: Vector; c, s: float): Vector =
-  ## Turn `v` about unit `axis` by angle whose cosine and sine are
-  ##   `c` and `s`, anticlockwise looking down axis (Rodrigues).
+  ## Turn `v` about unit `axis` by angle whose cosine and sine are `c` and `s` (Rodrigues).
+  ##   Turn is anticlockwise looking down axis.
   ##   Form `carried` wants, for arm's forward kinematics and joint readings
-  ##     that reader and laws take (`limb`): swing is known by dot and
-  ##     cross of two directions, which are that cosine and sine already, so
+  ##     that reader and laws take (`limb`).  Swing is known by dot and
+  ##     cross of two directions, which are that cosine and sine already.  So
   ##     no angle need be taken and its cosine and sine found again.
   let
     k = cross(axis, v)
@@ -98,10 +100,10 @@ func spun*(v, axis: Vector; by: Radians): Vector =
   spunBy(v, axis, cos(by), sin(by))
 
 func carried*(v, from_direction, to_direction: Vector): Vector =
-  ## Move `v` by least rotation that takes unit `from_direction` to unit
-  ##   `to_direction`: swing of joint, with no twist in it.
+  ## Move `v` by least rotation that takes unit `from_direction` to unit `to_direction`.
+  ##   It is swing of joint, with no twist in it.
   ##   Singular only where two are opposite, where "least" is not one
-  ##     rotation; any axis across them is taken, and law keeps model
+  ##     rotation.  Any axis across them is taken, and law keeps model
   ##     off that line.
   let
     axis = cross(from_direction, to_direction)
@@ -188,11 +190,11 @@ func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =
 
 
 func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y: float] =
-  ## Measure least horizontal distance from part of segment `a`-`b` that lies
-  ##   between heights `bottom` and `top` to vertical axis through origin,
-  ##   and plan offset of nearest point; infinite if none of
-  ##   segment is between them.
-  ##   This is whole of cylinder test: caller has already widened
+  ## Measure least horizontal distance from segment `a`-`b` to vertical axis through origin.
+  ##   Only part between heights `bottom` and `top` counts.
+  ##   Give plan offset of nearest point too.
+  ##   Infinite if none of segment is between them.
+  ##   This is whole of cylinder test.  Caller has already widened
   ##     height band by limb's radius, so caps are covered too.
   let delta_z = b.z - a.z
   var lower, upper: float
@@ -229,8 +231,9 @@ func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y
 
 # Polylines: how far one winds on itself, and how far it runs in plan.
 func linkedBy(a, b, c, d: Vector): float =
-  ## Measure turns segment `a` to `b` and segment `c` to `d` wind round each other: solid angle each
-  ##   sees other through, over four pi, signed by which way round (Klenin and Langowski 2000).
+  ## Measure turns segment `a` to `b` and segment `c` to `d` wind round each other.
+  ##   Turns are solid angle each sees other through, over four pi (Klenin and Langowski 2000).
+  ##   Sign tells which way round, as same source signs it.
   ##   Nought where four ends lie in one plane, or two of them meet.
   let
     from_a = c - a
