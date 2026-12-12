@@ -24,6 +24,7 @@
 #   again, so issue opened by failed attempt takes comment instead. Rejected: retry of each
 #   call, which opens second issue where create lands and still fails. Cost: such call
 #   repeats, so comment can land twice, and error that lasts fails job 90 s later.
+#   Retry also holds concurrency group up to 90 s longer, so window above grows by as much.
 #   Issue opens with role line after marker, as every issue does, and says workflow wrote it,
 #   so nobody reads it as delegate having judged anything.
 #   Cost: `issues: write`, which `ledger.yml` holds as well. Neither runs on event that pull
