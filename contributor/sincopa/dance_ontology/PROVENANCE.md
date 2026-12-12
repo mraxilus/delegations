@@ -3545,9 +3545,11 @@ takes the scale of the round, 6.3 times the floor of a scalar. That holds at the
 The climb of the wall in `test_rigid.nim` took 1e-12, and `=~` is about 6,000 times wider. It reads
 0 at each of 952 meridians, measured 2026-12-11. More places tighten each of these laws.
 
-A bound that remains a literal is a constant, and names its cause where it is defined. The engine
-computes in single floats, so `test_engine.nim` allows one rounding of a single for each substep
-(`SINGLE`).
+A bound of tolerance that remains a literal is a constant, and names its cause where it is defined.
+The engine computes in single floats, so `test_engine.nim` allows one rounding of a single for each
+substep (`SINGLE`). A bound that states a ruling stays in its law, under the doc that quotes the
+ruling. The Architect asked that arms hang down by the sides. So a hanging arm of `test_rigid.nim`
+swings at most 10 degrees, and its hand hangs at most 0.2 m off the plumb of its shoulder.
 
 The reader of the joints takes `arccos` of a cosine that rounding leaves a few units of the last
 place below one. So it misses a joint set to nought by the root of those units. `READ_AT_NOUGHT` of
