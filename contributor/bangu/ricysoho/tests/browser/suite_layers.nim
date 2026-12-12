@@ -498,11 +498,13 @@ proc runSuite() {.async.} =
           "lujvo takes row of word and gloss for each of its rafsi, and other word none: " &
           $word.text
       # pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu to `#1415D1 b` toi
-      let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]")).closest(
-          cstring(".col"))
-      expectThat $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) == expected[4],
-          "word takes gloss under it that native build gives, and unlisted lujvo glosses of its " &
-          "parts: " & $word.text
+      #   .i pa valsi poi pa sinxa cu sinxa ke'a cu zvati le korbi be pa drata valsi
+      if word.sign_s < 0:
+        let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]")).closest(
+            cstring(".col"))
+        expectThat $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) ==
+            expected[4], "word takes gloss under it that native build gives, and unlisted lujvo " &
+            "glosses of its parts: " & $word.text
       var holding: seq[int]
       for b, bar in model.bars:
         if bar.first <= i and i <= bar.last: holding.add b

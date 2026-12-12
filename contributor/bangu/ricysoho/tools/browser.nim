@@ -212,6 +212,7 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
   ##   .i lo tabmlu cu sepli le stedu .e le glico valsi pe le pagbu .e le pagbu be le lujvo .e le
   ##       smuni pe le liste .e le glico valsi poi cnita le valsi .e ro smuni pe le karda
   ##   .i ro pagbu be pa lujvo cu du pa valsi .e le glico valsi be ri to `#1415D2 b` toi
+  ##   .i pa lujvo poi se fendi no rafsi cu ponse le pagbu pe le jvoste
   ##   .i pa lujvo poi le liste na vasru ke'a cu ponse lo glico valsi be ro pagbu be ri
   ##       to `#1415D1 b` toi
   ##   .i le valsi cu du le valsi poi le genturfa'i cu tcidu ke'a ta'i ke'a to `toSpoken` toi
@@ -226,8 +227,9 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
       gloss = if spoken in found and meaning.gloss.len > 0: meaning.gloss else: LESSON_NONE
       parts = if occurrence.reading.toGloss == "BRIVLA": partsLujvo(spoken) else: @[]
       glosses = parts.mapIt(found.getOrDefault(it).gloss)
-      rows = toSeq(0..<parts.len).mapIt(
-          if glosses[it].len > 0: parts[it] & " · " & glosses[it] else: parts[it])
+      rows = if parts.len == 0: (if meaning.parts.len > 0: meaning.parts.split('+') else: @[])
+          else: toSeq(0..<parts.len).mapIt(
+              if glosses[it].len > 0: parts[it] & " · " & glosses[it] else: parts[it])
       rest = if spoken in found: meaning.gloss
           else: toSeq(0..<parts.len).mapIt(
               if glosses[it].len > 0: glosses[it] else: parts[it]).join(" + ")
