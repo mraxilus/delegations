@@ -533,6 +533,13 @@ suite "Claims":
     check "## Cell of 5\" width reads b.nim.\n".fixed == "## Cell of 5\" width reads `b.nim`.\n"
 
 
+  test "double quote pairs only before next backtick, so path after span takes backticks":
+    # Case of reviewer of #1402: `5"` paired with quote inside span, which hid `b.nim`.
+    let text = "## Cell of 5\" width reads `x\"y` and b.nim here.\n"
+    check text.found == @[(1, bare("path", "b.nim"))]
+    check text.fixed == "## Cell of 5\" width reads `x\"y` and `b.nim` here.\n"
+
+
   test "comment in its own language reads names alone":
     let own = "## convert seq once\n"
     check checkBackticks("a.nim", own).mapIt((it.line, it.brief)) == @[

@@ -611,6 +611,14 @@ suite "Outlines":
     check "Width 5\" calls f(x)".isCode  # call glued to name
 
 
+  test "double quote pairs only before next backtick, so span between two quotes is code":
+    # Case of reviewer of #1402: quote paired past span in backticks, so span hid.
+    #   Domain: span between two lone marks, quote inside span, and pair before span.
+    check "5\" `y` 6\"".quotes == @[3..5]
+    check "5\" `a \"b\" c`".quotes == @[3..11]
+    check "\"a\" `y`".quotes == @[0..2, 4..6]  # pair closes before backtick, so holds its text
+
+
   test "comment whose first line stands at even step is commented code, so no outline":
     # Ruling D1 b of #1020 gives step two to doc Nim reads not (below).
     #   So step two is code where its text reads as code (`isCode`).
