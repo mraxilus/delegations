@@ -199,24 +199,25 @@ suite "Mesh":
 
   #  Hold eye off-origin deliberately, since horizon geometry is anchored to eye.
   #    Anchoring to origin by mistake, instead of to `eye`, would fail every horizon check below.
-  #    `extent_furniture` held distinct from `EXTENT_PLANE_F` (plane's own fixed radius, no
-  #      longer part of `DrawExtent` at all), so line test checking against wrong one of two
-  #      would fail rather than pass by coincidence.
+  #    `extent_furniture` held distinct from `EXTENT_PLANE_F`, plane's own fixed radius.
+  #      `EXTENT_PLANE_F` is no longer part of `DrawExtent` at all.
+  #      So line test checking against wrong one of two would fail rather than pass by coincidence.
   #    Radius held modest rather than close to real far clip distance (hundreds of units).
   #      Vertices round-trip through `Vertex`'s own `float32` storage.
-  #      `isNear`'s tolerance is calibrated for coordinates near same scale every other
-  #        geometry test in this suite uses, not for additional rounding much larger radius
-  #        would carry through unrelated to anything this suite tests here.
+  #      `isNear`'s tolerance is calibrated for coordinates near same scale.
+  #        Every other geometry test in this suite uses that scale.
+  #        It is not calibrated for additional rounding much larger radius would carry through.
+  #        Such rounding is unrelated to anything this suite tests here.
   let scale_test = block:
     let eye = Position(x: 5, y: -3, z: 7)
-    # Looking back at origin, which is where every fixture below is built around; screen
-    #   axes about that sight axis as camera's frame lays them, right level and up over it.
+    # Looking back at origin, which is where every fixture below is built around.
+    #   Screen axes about that sight axis as camera's frame lays them, right level and up over it.
     let
       forward = direction(eye.toMultivector ∧ ORIGIN.toMultivector).get
       level = cross(forward, Direction(x: 0, y: 0, z: 1))
       right = (1.0 / norm(level)) * level
-    # `algebraFilled`, as every hand-built extent must be, or multivector twins
-    #   tessellation reads are zero and it silently draws nothing.
+    # `algebraFilled`, as every hand-built extent must be.
+    #   Else multivector twins tessellation reads are zero and it silently draws nothing.
     algebraFilled(DrawExtent(scale: DrawScale(
       extent_furniture: 30.0,
       eye: eye,
@@ -232,9 +233,9 @@ suite "Mesh":
 
   test "an object's drawn centre is its own anchor, and only a plane's disc moves":
     # One reader everything that has to meet object on screen goes through:
-    #   rubber-band leaving it, comet aimed from it, menu hanging off it. Plane's
-    #   disc is centred on its creation anchor and every other shape ignores one, which is
-    #   exactly what `mesh.addObject` does with same argument.
+    #   Rubber-band leaving it, comet aimed from it, menu hanging off it.
+    #   Plane's disc is centred on its creation anchor and every other shape ignores one.
+    #     That is exactly what `mesh.addObject` does with same argument.
     let elsewhere = Position(x: -4.0, y: 6.0, z: 2.0)
     let
       point = GENERAL_POINTS[0]
@@ -249,12 +250,14 @@ suite "Mesh":
 
 
   test "placing an object tests its horizon once at most, and lands where its reads land":
-    # As found (repository issue 556): `placeInto` ran horizon test, weight norm and bulk norm
-    #   through library, once for each read: up to three times for line and twice for plane,
-    #   for each object in each frame. `positionAnchor`, `direction`, `directionNormalHorizon`
-    #   and `directionHorizon` each asked `isHorizon` again.
-    #   Domain is every exit of placing, as timings suite builds them, and line and plane
-    #   through origin, whose support is none, so anchor asks horizon too.
+    # As found (repository issue 556):
+    #   `placeInto` ran horizon test, weight norm and bulk norm through library, once for each read.
+    #     That was up to three times for line and twice for plane, for each object in each frame.
+    #   `positionAnchor`, `direction`, `directionNormalHorizon` and `directionHorizon` each asked
+    #       `isHorizon` again.
+    #   Domain is every exit of placing, as timings suite builds them.
+    #   Domain also takes line and plane through origin, whose support is none.
+    #     So anchor asks horizon too.
     #   Each lands where reads standing alone land: one test, same answer.
     let
       origin = ORIGIN.toMultivector
@@ -318,8 +321,8 @@ suite "Mesh":
 
   proc ringEnds(meshes: Meshes; index, segment: int): (Position, Position) =
     ## Recover segment `segment`-th piece of `index`-th ring was built around.
-    ##   By `ribbonEnds`'s own midpoint argument, through `expandRingVertex`, reference of
-    ##   shader that widens it, so what is read back is what is drawn.
+    ##   By `ribbonEnds`'s own midpoint argument, through `expandRingVertex`.
+    ##     That is reference of shader that widens it, so what is read back is what is drawn.
 
     proc midpoint(a, b: Vertex): Position =
       ## Read midpoint of two vertices, as position.
@@ -342,8 +345,8 @@ suite "Mesh":
     ## Recover segment `index`-th ribbon was built around.
     ##   Each end's own two corners sit equal step either side of it, so their midpoint
     ##   is endpoint again.
-    ##   Also property being asserted whenever this is used to check where line was
-    ##   drawn: ribbon not centred on its own line would fail every one of those checks.
+    ##   Also property being asserted whenever this is used to check where line was drawn.
+    ##     Ribbon not centred on its own line would fail every one of those checks.
 
     proc midpoint(a, b: Vertex): Position =
       ## Read midpoint of two vertices, as position.
@@ -423,9 +426,10 @@ suite "Mesh":
 
 
   test "every record is stored about the view origin its frame's extent names":
-    # Emission reads each world place about view origin once, and five writers store what
-    #   they are handed: what camera looks at million units from world origin is stored
-    #   exact. Point, line, plane and sky, each through `tessellateObject` as frame draws them.
+    # Emission reads each world place about view origin once.
+    #   Five writers store what they are handed.
+    #   So what camera looks at million units from world origin is stored exact.
+    #   Point, line, plane and sky, each through `tessellateObject` as frame draws them.
     let origin = Position(x: 1.0e6, y: -2.0e6, z: 3.0e5)
     var scale_far = scale_test
     scale_far.scale.origin = origin
@@ -440,8 +444,8 @@ suite "Mesh":
     discard MESHES_SCENE.tessellateObject(placed, Ink.Rose.colour, scale_far)
     let vertex = MESHES_SCENE.points.vertices[0]
     check float(vertex.x) == 0.25 and float(vertex.y) == 0.5 and float(vertex.z) == -0.125
-    # Line's halves meet at its point nearest eye, which extent holds about view origin: on
-    #   line through `at` along x, that is `at` with eye's own offset along x.
+    # Line's halves meet at its point nearest eye, which extent holds about view origin.
+    #   On line through `at` along x, that is `at` with eye's own offset along x.
     placed = placeObject(line)
     discard MESHES_SCENE.tessellateObject(placed, Ink.Rose.colour, scale_far)
     let ribbon = MESHES_SCENE.ribbons.records[0]
@@ -480,8 +484,8 @@ suite "Mesh":
       MESHES_SCENE.clearMeshes
       check MESHES_SCENE.addObject(SCRATCH, line, Ink.Jade.colour, scale_test) == Outcome.Finite
       check 6 * MESHES_SCENE.ribbons.count == 2 * vertices_ribbon
-      # No point marker: line's own segment already passes through its support, so
-      #   marking that point again would only add stray dot segment does not need.
+      # No point marker: line's own segment already passes through its support.
+      #   So marking that point again would only add stray dot segment does not need.
       check MESHES_SCENE.points.count_vertices == 0
       let (anchor, axis) = (positionAnchor(line), direction(line))
       check anchor.isSome and axis.isSome
@@ -494,11 +498,12 @@ suite "Mesh":
           Position(x: float(record.tail_x), y: float(record.tail_y), z: float(record.tail_z)),
           meeting,
         )
-      # Ribbon is clipped to near plane and guard pyramid first, since width proportional to
-      #   depth is meaningless behind eye (see `addSegment`). Meeting ahead of near plane and
-      #   inside cone that pyramid holds keeps both tails there. Elsewhere clip only shortens
-      #   half: it starts on segment from meeting toward its vanishing point, and half wholly
-      #   outside is dropped whole.
+      # Ribbon is clipped to near plane and guard pyramid first.
+      #   That is since width proportional to depth is meaningless behind eye (see `addSegment`).
+      #   Meeting ahead of near plane and inside cone that pyramid holds keeps both tails there.
+      #   Elsewhere clip only shortens half.
+      #     It starts on segment from meeting toward its vanishing point.
+      #     Half wholly outside is dropped whole.
       let
         depth = dot(meeting - scale_test.eye, scale_test.forward)
         lateral = norm(meeting - (scale_test.eye + depth * scale_test.forward))
@@ -540,9 +545,10 @@ suite "Mesh":
 
   test "a drawn line projects onto the true line, however far its ends leave it":
     # Each half has one end on line and one at `eye +- radius*axis`, so both lie in
-    #   plane through eye containing line. That plane projects to single
-    #   screen line, which is what lets far ends sit well off line in world
-    #   space -- displaced along view ray -- without drawing showing it.
+    #     plane through eye containing line.
+    #   That plane projects to single screen line.
+    #     That lets far ends sit well off line in world space without drawing showing it.
+    #     Ends are displaced along view ray.
     let camera = cameraAround(Position(x: 0, y: 0, z: 1), 19.0, Direction(x: 8, y: 14, z: 7))
     let
       eye = camera.eye
@@ -610,9 +616,10 @@ suite "Mesh":
     ## Measure pixels true line beside eye stands off its drawn halves, at worst, in frame.
     ##   Pivot `distance` off; line `beside` eye, at `degrees` to sight. Frame is read as
     ##   front-ends read it: placements, nearest reach ahead, extent, transform.
-    ##   With near point, point unit ahead sets near clip close, as scene about eye does, and
-    ##   samples stand past twice that clip. Alone, line sets near clip itself, and every
-    ##   sample ahead in frame counts, so part that clip cuts away counts too.
+    ##   With near point, point unit ahead sets near clip close, as scene about eye does.
+    ##     Samples stand past twice that clip.
+    ##   Alone, line sets near clip itself, and every sample ahead in frame counts.
+    ##     So part that clip cuts away counts too.
     var camera = cameraAround(
       Position(x: 1000.0, y: -2000.0, z: 300.0), distance, Direction(x: 0.3, y: -1.0, z: 0.2)
     )
@@ -620,9 +627,9 @@ suite "Mesh":
       axes = camera.frame
       along = cos(degToRad(degrees)) * axes.forward + sin(degToRad(degrees)) * axes.axis_right
       base = camera.eyeWorld + beside * axes.axis_up
-    # Joined through `applyOperation`, as every build joins: about its own point. Bare join
-    #   about world origin stands line 4.7e6 out 8.6e-5 off where meant, which is no fault of
-    #   drawing.
+    # Joined through `applyOperation`, as every build joins: about its own point.
+    #   Bare join about world origin stands line 4.7e6 out 8.6e-5 off where meant.
+    #   That is no fault of drawing.
     var scene = initScene()
     discard scene.addObject(
       applyOperation(Operation.Wedge, base.toMultivector, (base + along).toMultivector),
@@ -665,8 +672,10 @@ suite "Mesh":
 
   test "a line beside the eye stays on its image while the pivot stands far off":
     # Fault: halves met at line's point nearest pivot, which `float32` record holds about view
-    #   origin. Pivot 100,000 units out put that point as far, and line 0.01 beside eye ran
-    #   75 px off its image (repository issue 922). Image is same from any point of line.
+    #     origin.
+    #   Pivot 100,000 units out put that point as far.
+    #   Line 0.01 beside eye ran 75 px off its image (repository issue 922).
+    #   Image is same from any point of line.
     for distance in distances_pivot:
       for beside in offsets_eye:
         for degrees in degrees_sight:
@@ -674,10 +683,10 @@ suite "Mesh":
 
 
   test "a line alone beside the eye keeps its near part, whatever the distance to the pivot":
-    # Fault: `reachNear` read line where it passes nearest pivot. Line alone beside eye then
-    #   set near clip far ahead, and clip cut away up to 449 px of its image, from edge of
-    #   frame in (repository issue 929). Even at home, 19 units, line 0.01 beside eye lost
-    #   140 to 219 px.
+    # Fault: `reachNear` read line where it passes nearest pivot.
+    #   Line alone beside eye then set near clip far ahead.
+    #   Clip cut away up to 449 px of its image, from edge of frame in (repository issue 929).
+    #   Even at home, 19 units, line 0.01 beside eye lost 140 to 219 px.
     for distance in distances_pivot:
       for beside in offsets_eye:
         for degrees in degrees_sight:
@@ -737,9 +746,11 @@ suite "Mesh":
 
 
   test "a line through a body stays on it, with the camera inside and the horizon far out":
-    # Record held as limitation, measured 2026-09-21: line drawn with camera inside body it
-    #   frames stood 0.4 px off body at orbit distance 0.0001, and 3.2 px at 0.00001, with
-    #   horizon half million units out (repository issue 930). Here it must stand 0.1 px.
+    # Record held as limitation, measured 2026-09-21 (repository issue 930):
+    #   Line drawn with camera inside body it frames stood 0.4 px off body at orbit distance 0.0001.
+    #   It stood 3.2 px off at 0.00001.
+    #   Horizon stood half million units out.
+    #   Here it must stand 0.1 px.
     #   Holds reference alone: no kept check reads shaders' own `float32` arithmetic here.
     const
       distances_orbit = [1.0e-3, 1.0e-4, 1.0e-5, 1.0e-6]  #  List orbit distances inside body.
@@ -778,12 +789,14 @@ suite "Mesh":
 
 
   test "a line's near crossing holds its place with the camera close on the line":
-    # Crossing was stepped from end being cut away -- `head + fraction*(tail - head)`,
-    #   fraction hair under one where head is far end -- so difference of two places
-    #   decades apart carried whole rounding of far one. Line is drawn out to its
-    #   vanishing point, `radius_horizon` away, which orrery puts half million units
-    #   off, and near plane is four-hundredth of orbit distance: camera close on moon
-    #   leaves that difference carrying hundreds of pixels at plane it lands on.
+    # Crossing was stepped from end being cut away: `head + fraction*(tail - head)`.
+    #   Fraction is hair under one where head is far end.
+    #   So difference of two places decades apart carried whole rounding of far one.
+    #   Line is drawn out to its vanishing point, `radius_horizon` away.
+    #     Orrery puts that half million units off.
+    #   Near plane is four-hundredth of orbit distance.
+    #   So camera close on moon leaves that difference carrying hundreds of pixels.
+    #     That holds at plane it lands on.
     #   Stepping from end crossing stands nearer keeps rounding proportional to short step.
     #   Holds reference alone; shaders carry same arithmetic and are read by driven check
     #   `driveLineCrossing`.
@@ -796,8 +809,8 @@ suite "Mesh":
       forward_close = Direction(x: 1.0, y: 0.0, z: 0.0)
       # Unit by construction, and slanted across sight axis so eye stands off line.
       along = Direction(x: 0.6, y: 0.8, z: 0.0)
-      # Line runs through what camera looks at, and its anchor is unit out along it,
-      #   which is where support point lands in orrery.
+      # Line runs through what camera looks at, and its anchor is unit out along it.
+      #   That is where support point lands in orrery.
       through = eye_close + distance_close * forward_close
       scale_close = algebraFilled(DrawExtent(scale: DrawScale(
         extent_furniture: 30.0,
@@ -835,11 +848,12 @@ suite "Mesh":
 
 
   test "a ribbon is cut to the guard pyramid just where the algebra's planes cut it":
-    # Ribbon crossing near plane close by eye projected its cut end million pixels off screen,
-    #   and GPU's interpolation over so stretched quad ran colour off ink, depth 55% too near.
-    #   Reference cuts to pyramid through eye, `FACTOR_GUARD` half-views wide; each drawn end
-    #   is held here to meet of segment with plane, `clipToEyeSide` chained over near plane
-    #   and four guard planes. 400 segments, long enough to leave pyramid on every side.
+    # Ribbon crossing near plane close by eye projected its cut end million pixels off screen.
+    #   GPU's interpolation over so stretched quad ran colour off ink, depth 55% too near.
+    #   Reference cuts to pyramid through eye, `FACTOR_GUARD` half-views wide.
+    #   Each drawn end is held here to meet of segment with plane.
+    #     `clipToEyeSide` is chained over near plane and four guard planes.
+    #   400 segments, long enough to leave pyramid on every side.
     let
       scale = scale_test.toScale
       slope = FACTOR_GUARD * scale.tangentHalfView
@@ -899,11 +913,11 @@ suite "Mesh":
 
 
   test "line's own far end coincides exactly with where its attitude is drawn":
-    # Property "lines look cut off" feedback chased: line and its own
-    #   attitude are two different objects (finite segment and horizon point)
-    #   drawn through two different branches of `mesh`, so nothing forces them to
-    #   agree geometrically unless segment's own far end is deliberately built to
-    #   land on same point horizon marker would.
+    # Property "lines look cut off" feedback chased:
+    #   Line and its own attitude are two different objects (finite segment and horizon point).
+    #   They are drawn through two different branches of `mesh`.
+    #   So nothing forces them to agree geometrically, unless segment's own far end does.
+    #     It does only where deliberately built to land on same point horizon marker would.
     for line in LINES:
       let attitude = ⊖line
       MESHES_SCENE.clearMeshes
@@ -919,14 +933,15 @@ suite "Mesh":
         ## Read head of ribbon record `index`, as position.
         let record = MESHES_SCENE.ribbons.records[index]
         Position(x: float(record.head_x), y: float(record.head_y), z: float(record.head_z))
-      # Whichever half runs toward star has to land on it -- but only where star
-      #   itself stands in front of near plane. Ribbon is clipped there (see
-      #   `mesh.addSegment`), so star behind camera is met by half that stops at
-      #   near plane instead. Nothing is visible there either way; what would be
-      #   real defect is gap between two *on screen*, which this still catches.
-      #   Record's own far end is held to star wherever star stands in front; drawn end
-      #   wherever star stands inside guard pyramid too, since past it drawing is cut
-      #   (`mesh.FACTOR_GUARD`) eight half-views off screen.
+      # Whichever half runs toward star has to land on it.
+      #   But only where star itself stands in front of near plane.
+      #   Ribbon is clipped there (see `mesh.addSegment`).
+      #     So star behind camera is met by half that stops at near plane instead.
+      #   Nothing is visible there either way.
+      #     What would be real defect is gap between two *on screen*, which this still catches.
+      #   Record's own far end is held to star wherever star stands in front.
+      #   Drawn end is held so wherever star stands inside guard pyramid too.
+      #     That is since past it drawing is cut (`mesh.FACTOR_GUARD`) eight half-views off screen.
       if dot(star - scale_test.eye, scale_test.forward) >= scale_test.depthNear:
         check isNear(headRibbon(0), star) or isNear(headRibbon(1), star)
         if isInsideGuard(star):
@@ -955,8 +970,9 @@ suite "Mesh":
       record, eye, rayThroughView(0.0, 0.5, right, up, forward, tangent, 1.0)
     ).isNone
     check hitDiscAlong(record, eye, forward).isNone
-    # Sphere holds eye, so box is whole view up to plane's vanishing line, which level sight
-    #   puts across view's middle: quad is lower half, and not one row of sky over it.
+    # Sphere holds eye, so box is whole view up to plane's vanishing line.
+    #   Level sight puts that line across view's middle.
+    #   So quad is lower half, and not one row of sky over it.
     let
       box = viewBoxOfDisc(record, eye, right, up, forward, tangent, 1.0)
       corner_one = expandDiscCorner(box, -1.0, -1.0)
@@ -965,9 +981,9 @@ suite "Mesh":
         isNear(max(corner_one[0], corner_two[0]), 1.0)
     check isNear(min(corner_one[1], corner_two[1]), -1.0) and
         isNear(max(corner_one[1], corner_two[1]), 0.0)
-    # From ten units above, disc of radius one subtends 5.74 degrees each way: box is its
-    #   tangent over view's, aspect widening across; rim is hit just inside and missed just
-    #   outside, at depth ten.
+    # From ten units above, disc of radius one subtends 5.74 degrees each way.
+    #   Box is its tangent over view's, aspect widening across.
+    #   Rim is hit just inside and missed just outside, at depth ten.
     let
       small = DiscRecord(arm_first_x: 1.0, arm_second_y: 1.0, fill_alpha: 1.0)
       above = Position(x: 0.0, y: 0.0, z: 10.0)
@@ -1001,11 +1017,13 @@ suite "Mesh":
 
   test "a disc's box stops at its plane's vanishing line, and holds every spot of it shown":
     # **No ray past vanishing line meets plane in front of eye**, so clip there is exact.
-    #   Quad reaching past line spans fragments that all discard; one stopping short of it
-    #   cuts disc. Both held over seeded views of planes in every attitude, eye mostly within
-    #   one radius of plane on either side, sight aimed near disc, roll drawn at random.
-    #   Every corner `expandDiscCorner` places stands on plane's side of its vanishing line,
-    #   and every spot of grid whose ray `hitDiscAlong` lands on disc lies inside that quad.
+    #   Quad reaching past line spans fragments that all discard.
+    #   One stopping short of it cuts disc.
+    #   Both held over seeded views of planes in every attitude, sight aimed near disc.
+    #     Eye stands mostly within one radius of plane on either side.
+    #     Roll is drawn at random.
+    #   Every corner `expandDiscCorner` places stands on plane's side of its vanishing line.
+    #   Every spot of grid whose ray `hitDiscAlong` lands on disc lies inside that quad.
     const
       seed_views = 474  #  Set seed of generator views are drawn from, local to this test.
       samples_views = 256  #  Count views drawn, each with plane, eye and sight of its own.
@@ -1118,13 +1136,15 @@ suite "Mesh":
 
 
   test "a disc's box reaches its rim's picture and no further, where the whole rim is ahead":
-    # **Where whole rim stands in front of eye, rim's picture bounds disc's.** Disc then
-    #   stands ahead too, and view keeps convex set ahead of eye convex, so rim's extremes
-    #   along each turned axis are disc's. Box past them spans fragments that all discard:
-    #   from opening stance, ground's sphere spans 50 degrees of view's height, its disc 21.
-    #   Held over seeded views of planes in every attitude and roll, eye from grazing plane
-    #   to six radii off it, sight aimed inside rim. Extremes come from walk round rim and
-    #   golden-section search about walk's best step, and never from closed form.
+    # **Where whole rim stands in front of eye, rim's picture bounds disc's**.
+    #   Disc then stands ahead too, and view keeps convex set ahead of eye convex.
+    #   So rim's extremes along each turned axis are disc's.
+    #   Box past them spans fragments that all discard:
+    #     From opening stance, ground's sphere spans 50 degrees of view's height, its disc 21.
+    #   Held over seeded views of planes in every attitude and roll, sight aimed inside rim.
+    #     Eye stands from grazing plane to six radii off it.
+    #   Extremes come from walk round rim and golden-section search about walk's best step.
+    #     They never come from closed form.
     const
       seed_views = 501  #  Set seed of generator views are drawn from, local to this test.
       samples_views = 256  #  Count views drawn, each with plane, eye and sight of its own.
@@ -1132,8 +1152,8 @@ suite "Mesh":
       lead_least = 1.0e-3
         #  Bound below lead of rim's nearest point ahead of eye, as share of rim's depth swing.
         #    Swing runs either side of its centre's depth.
-        #    Nearer, rim's picture runs toward infinity and `float32` closed form loses precision,
-        #      so box may keep sphere's.
+        #    Nearer, rim's picture runs toward infinity and `float32` closed form loses precision.
+        #      So box may keep sphere's.
       steps_rim = 360  #  Count steps of walk round rim, before search about best of them.
       steps_search = 64  #  Count golden-section steps about walk's best step.
         #    Bracket ends under 1e-13.
@@ -1185,8 +1205,9 @@ suite "Mesh":
           arm_second_z: float32(arm_second.z),
           fill_alpha: 1.0,
         )
-      # Eye over or under disc or past rim, hundredth of radius to six radii off plane, spread
-      #   evenly in scale so lead runs from grazing to wide; sight inside rim, roll at random.
+      # Eye over or under disc or past rim, hundredth of radius to six radii off plane.
+      #   Spread evenly in scale so lead runs from grazing to wide.
+      #   Sight inside rim, roll at random.
       let
         height = pow(10.0, generator.rand(-2.0..0.8)) * radius *
             (if generator.rand(1.0) < 0.5: -1.0 else: 1.0)
@@ -1270,24 +1291,26 @@ suite "Mesh":
       #   `expandDiscVertex` -- its reference -- is what its corners are read through.
       check MESHES_SCENE.discs.count == 1
       check MESHES_SCENE.veils.count == 1
-      # Rim and nothing else, and rim is **one record**: ring, not.
-      #   `SEGMENTS_CIRCLE_HORIZON` ribbons. Plane used to add one ribbon more for
-      #   normal shaft out of its anchor; orientation now rides on selection marker's
-      #   own pulse, so unselected plane draws no such thing -- and no ribbon at all.
+      # Rim and nothing else, and rim is **one record**.
+      #   It is ring, not `SEGMENTS_CIRCLE_HORIZON` ribbons.
+      #   Plane used to add one ribbon more for normal shaft out of its anchor.
+      #   Orientation now rides on selection marker's own pulse.
+      #     So unselected plane draws no such thing -- and no ribbon at all.
       check MESHES_SCENE.rings.count == 1
       check MESHES_SCENE.ribbons.count == 0
-      # No point marker at all: neither anchor marker nor normal arrowhead, so
-      #   plane never adds scattered dot beyond what fill and rim already draw.
+      # No point marker at all: neither anchor marker nor normal arrowhead.
+      #   So plane never adds scattered dot beyond what fill and rim already draw.
       check MESHES_SCENE.points.count_vertices == 0
       # Vertex lies on plane exactly when its offset from support is normal to normal.
       let (anchor, normal) = (positionAnchor(plane), directionNormal(plane))
       check anchor.isSome and normal.isSome
-      # Disc is spanned over box of its sphere, or of its rim where whole rim stands ahead,
-      #   and filled by fragment's own ray.
+      # Disc is spanned over box of its sphere, or of its rim where whole rim stands ahead.
+      #   It is filled by fragment's own ray.
       #   `viewBoxOfDisc` and `hitDiscAlong` -- its references -- are what is read here.
-      #   Every rim point in front of eye projects inside box, read in box's turned fractions
-      #   and clamped to turned view as box is; ray through centre lands at centre's depth;
-      #   alpha is veil's, flat.
+      #   Every rim point in front of eye projects inside box.
+      #     It is read in box's turned fractions and clamped to turned view as box is.
+      #   Ray through centre lands at centre's depth.
+      #   Alpha is veil's, flat.
       let
         record = MESHES_SCENE.discs.records[0]
         (eye, right, up, forward) =
@@ -1329,21 +1352,21 @@ suite "Mesh":
         tangent,
         1.0,
       )
-      # Record's floats are narrowed, and ray grazing plane multiplies that into depth,
-      #   so plane met under six degrees is left to its box check alone.
+      # Record's floats are narrowed, and ray grazing plane multiplies that into depth.
+      #   So plane met under six degrees is left to its box check alone.
       if depth_centre > scale_test.depthNear and
           abs(dot(ray, normal.get)) > 0.1 * norm(ray) * norm(normal.get):
         let hit = hitDiscAlong(record, eye, ray)
         check hit.isSome and isNear(hit.get, depth_centre)
-      # Rim is drawn as line is, so its own *corners* stand half line width off
-      #   plane -- step sideways is perpendicular to segment and to sight
-      #   ray, which is only in plane when eye happens to lie in it. What is still
-      #   exactly on plane, and at exactly plane's own radius, is segment each
-      #   piece was built around; `ringEnds` recovers it.
-      #   Every segment of one record is walked, which is what makes record's
-      #   fourteen floats provably same circle ninety-six ribbons drew.
-      #   Segment is read off record itself (`ribbonOfRing`), which guard never touches;
-      #   drawn piece of it, where guard keeps any, through `ringEnds`.
+      # Rim is drawn as line is, so its own *corners* stand half line width off plane.
+      #   Step sideways is perpendicular to segment and to sight ray.
+      #     That is only in plane when eye happens to lie in it.
+      #   What is still exactly on plane, and at exactly plane's own radius, is segment.
+      #     Each piece was built around it, and `ringEnds` recovers it.
+      #   Every segment of one record is walked.
+      #     That makes record's fourteen floats provably same circle ninety-six ribbons drew.
+      #   Segment is read off record itself (`ribbonOfRing`), which guard never touches.
+      #   Drawn piece of it, where guard keeps any, is read through `ringEnds`.
       for i in 0..<segments_ring:
         let
           piece = ribbonOfRing(MESHES_SCENE.rings.records[0], i)
@@ -1363,8 +1386,8 @@ suite "Mesh":
         let (tail_drawn, head_drawn) = ringEnds(MESHES_SCENE, 0, i)
         for place in [tail_drawn, head_drawn]:
           check isNear(dot(place - anchor.get, normal.get), 0)
-        # And every corner stays within that half width of plane, so bulge is
-        #   fraction of pixel on screen rather than anything reader could see.
+        # And every corner stays within that half width of plane.
+        #   So bulge is fraction of pixel on screen rather than anything reader could see.
         let bound = 0.5 * float(WIDTH_LINE_OBJECT) *
             max(worldPerPixelAt(tail, scale_test), worldPerPixelAt(head, scale_test))
         for j in 0..<vertices_ribbon:
@@ -1373,13 +1396,14 @@ suite "Mesh":
 
 
   test "the ring's static corners are the circle's own angles, in the ribbon's winding":
-    # **One table both ring shaders read, and only part of rim they are not
-    #   handed.** Shader reads segment's two angles from here and record supplies
-    #   everything else, so table that drifted would move drawn circle with nothing
-    #   else changing -- exactly failure `mesh.ringCorners` exists in Nim to prevent.
-    #   What it must be is stated twice over: angles are `UNIT_CIRCLE_RIM`'s own
-    #   consecutive pairs, and `(end, side)` half is `expandRibbon`'s own winding,
-    #   which is what makes rim widen like every other line.
+    # **One table both ring shaders read, and only part of rim they are not handed**.
+    #   Shader reads segment's two angles from here and record supplies everything else.
+    #   So table that drifted would move drawn circle with nothing else changing.
+    #     That is exactly failure `mesh.ringCorners` exists in Nim to prevent.
+    #   What it must be is stated twice over:
+    #     Angles are `UNIT_CIRCLE_RIM`'s own consecutive pairs.
+    #     `(end, side)` half is `expandRibbon`'s own winding.
+    #       That is what makes rim widen like every other line.
     const winding = [(0.0, -1.0), (1.0, -1.0), (1.0, 1.0), (0.0, -1.0), (1.0, 1.0),
       (0.0, 1.0)]
     let corners = ringCorners()
@@ -1393,9 +1417,9 @@ suite "Mesh":
         check isNear(float(corners[at+3]), UNIT_CIRCLE_RIM[segment+1].sin_angle)
         check float(corners[at+4]) == winding[corner][0]
         check float(corners[at+5]) == winding[corner][1]
-    # And ends those angles name are very ends `ribbonOfRing` derives, which is
-    #   join between this table and reference shaders expand: place ring
-    #   whose arms are world's own axes and check every segment against it.
+    # And ends those angles name are very ends `ribbonOfRing` derives.
+    #   That is join between this table and reference shaders expand.
+    #   Place ring whose arms are world's own axes and check every segment against it.
     MESHES_SCENE.clearMeshes
     MESHES_SCENE.addRing(
       ORIGIN,
@@ -1413,8 +1437,8 @@ suite "Mesh":
       check isNear(float(record.tail_y), 2.0 * float(corners[at+1]))
       check isNear(float(record.head_x), 2.0 * float(corners[at+2]))
       check isNear(float(record.head_y), 2.0 * float(corners[at+3]))
-      # Ring's tint and width reach both ends of every segment, flat: it is what lets
-      #   shaders drop ribbon's two-end blend and read one `fill`.
+      # Ring's tint and width reach both ends of every segment, flat.
+      #   That is what lets shaders drop ribbon's two-end blend and read one `fill`.
       check isNear(float(record.width), float(WIDTH_LINE_OBJECT))
       check isNear(float(record.tail_alpha), Ink.Olive.colour.alpha)
       check isNear(float(record.head_alpha), Ink.Olive.colour.alpha)
@@ -1422,10 +1446,11 @@ suite "Mesh":
 
 
   test "the disc's static corners are two triangles that tile its box, wound alike":
-    # Quad is box itself once `expandDiscCorner` places it: table leaving gap drops part of
-    #   disc, and one overlapping draws veil twice over.
-    #   Every corner is corner of box; two triangles, each turning counter-clockwise, hold
-    #   area of whole box between them and all four of its corners.
+    # Quad is box itself once `expandDiscCorner` places it.
+    #   Table leaving gap drops part of disc, and one overlapping draws veil twice over.
+    #   Every corner is corner of box.
+    #   Two triangles, each turning counter-clockwise, hold area of whole box between them.
+    #     They hold all four of its corners too.
     let corners = discCorners()
     check len(corners) == 2 * COUNT_CORNERS_DISC
     var
@@ -1449,12 +1474,13 @@ suite "Mesh":
 
 
   test "the disc is stepped in arithmetic, and lands where the algebra says":
-    # **Algebra is reference, not implementation.** Disc is stand-in
-    #   drawn for plane, not plane, so its rim and its fan are stepped with
-    #   `euclid.onCircle`; what that is held against is multivector sum it replaced --
-    #   centre plus two scaled arms, read back out as place. Swept over real plane
-    #   frames rather than one contrived pair, since arms come from `boundary.frame`
-    #   and claim about them should hold wherever it puts them.
+    # **Algebra is reference, not implementation**.
+    #   Disc is stand-in drawn for plane, not plane.
+    #   So its rim and its fan are stepped with `euclid.onCircle`.
+    #   What that is held against is multivector sum it replaced.
+    #     That sum is centre plus two scaled arms, read back out as place.
+    #   Swept over real plane frames rather than one contrived pair.
+    #     Arms come from `boundary.frame`, and claim about them should hold wherever it puts them.
     for plane in PLANES:
       let
         anchor = positionAnchor(plane)
@@ -1467,10 +1493,11 @@ suite "Mesh":
         arm_second = radius * axes.get.axis_second
         arm_first_point = wedge(radius, axes.get.axis_first.toMultivector)
         arm_second_point = wedge(radius, axes.get.axis_second.toMultivector)
-      # Record's own rim beside plain stepping: arms `hitDiscAlong` reads are what both
-      #   disc fragment shaders bound by, so record's narrowed floats too must land on
-      #   multivector sums, corner for corner, and ray from ten radii above cast at point
-      #   just inside each corner lands on disc where one just outside misses.
+      # Record's own rim beside plain stepping.
+      #   Arms `hitDiscAlong` reads are what both disc fragment shaders bound by.
+      #   So record's narrowed floats too must land on multivector sums, corner for corner.
+      #   Ray from ten radii above, cast at point just inside each corner, lands on disc.
+      #     One cast just outside misses.
       MESHES_SCENE.clearMeshes
       MESHES_SCENE.addDisc(
         anchor.get, axes.get.axis_first, axes.get.axis_second, radius, Ink.Olive.colour
@@ -1522,9 +1549,10 @@ suite "Mesh":
 
 
   test "a horizon past a billion units still holds each kind where the algebra puts it":
-    # Fault: horizon stands at 0.9 of far bound, and past `1 / TOLERANCE_ABS` its unit
-    #   weight read as direction against its bulk. `pointFrom` asserted in frame loop, so
-    #   page stopped drawing, and star's anchor read none. Largest demo reached it 5.6e7 out.
+    # Fault: horizon stands at 0.9 of far bound.
+    #   Past `1 / TOLERANCE_ABS` its unit weight read as direction against its bulk.
+    #   `pointFrom` asserted in frame loop, so page stopped drawing, and star's anchor read none.
+    #   Largest demo reached it 5.6e7 out.
     let scale_far = block:
       var far = scale_test
       far.scale.radius_horizon = 4.0e9
@@ -1554,30 +1582,31 @@ suite "Mesh":
       let attitude = ⊖plane
       check MESHES_SCENE.addObject(SCRATCH, attitude, Ink.Jade.colour, scale_test) ==
           Outcome.Horizon
-      # One record for whole circle now, drawn or not: segment wholly behind
-      #   camera is *shader's* to reject, and `expandRingVertex` -- its reference --
-      #   reports it as six coincident vertices. About half circle stands behind
-      #   eye, so drawn count must fall well short of full ring; both halves of
-      #   that are held below rather than assumed.
+      # One record for whole circle now, drawn or not.
+      #   Segment wholly behind camera is *shader's* to reject.
+      #   `expandRingVertex` -- its reference -- reports it as six coincident vertices.
+      #   About half circle stands behind eye, so drawn count must fall well short of full ring.
+      #   Both halves of that are held below rather than assumed.
       check MESHES_SCENE.rings.count == 1
       check MESHES_SCENE.ribbons.count == 0
       const segments_ring = SEGMENTS_CIRCLE_HORIZON
       var count_drawn = 0
-      # `directionNormalHorizon` reads straight off horizon line's own raw
-      #   coefficients; confirm it agrees with finite plane's own normal, read
-      #   through wholly different pair of library operators, before trusting either
-      #   to check where circle itself landed.
+      # `directionNormalHorizon` reads straight off horizon line's own raw coefficients.
+      #   Confirm it agrees with finite plane's own normal.
+      #     That normal is read through wholly different pair of library operators.
+      #   Do so before trusting either to check where circle itself landed.
       let
         normal_from_plane = directionNormal(plane)
         normal_from_horizon = directionNormalHorizon(attitude)
       check normal_from_plane.isSome and normal_from_horizon.isSome
       check normal_from_plane.get =~ normal_from_horizon.get
       # Checked on segment each piece was built around rather than on its corners:
-      #   corner stands half line width off that segment, so it is neither exactly on
-      #   circle's own radius nor exactly in its plane. See plane rim above.
+      #   Corner stands half line width off that segment.
+      #   So it is neither exactly on circle's own radius nor exactly in its plane.
+      #   See plane rim above.
       var count_at_radius = 0
-      # Whether any end stands in front and inside guard pyramid, which is where ring
-      #   must show; past guard, drawing is cut (`mesh.FACTOR_GUARD`) off screen.
+      # Whether any end stands in front and inside guard pyramid, which is where ring must show.
+      #   Past guard, drawing is cut (`mesh.FACTOR_GUARD`) off screen.
       var is_showable = false
       for i in 0..<segments_ring:
         let piece = ribbonOfRing(MESHES_SCENE.rings.records[0], i)
@@ -1598,15 +1627,15 @@ suite "Mesh":
         let (tail, head) = ringEnds(MESHES_SCENE, 0, i)
         for place in [tail, head]:
           let offset = place - scale_test.eye
-          # In circle's own plane exactly, clipped or not: clip slides point
-          #   along chord, which lies in that plane too.
+          # In circle's own plane exactly, clipped or not.
+          #   Clip slides point along chord, which lies in that plane too.
           check isNear(dot(offset, normal_from_plane.get), 0)
           # And out at circle's own radius, unless clip pulled it in along that
           #   chord -- never past it.
           check norm(offset) <= scale_test.radiusHorizon * (1.0 + 1e-5)
           if isNear(norm(offset), scale_test.radiusHorizon): inc count_at_radius
-      # Half-behind claim, held rather than assumed: some of ring is drawn wherever some
-      #   stands in view, and well under all of it.
+      # Half-behind claim, held rather than assumed:
+      #   Some of ring is drawn wherever some stands in view, and well under all of it.
       check count_drawn < segments_ring
       if is_showable:
         inc count_showable
@@ -1617,13 +1646,14 @@ suite "Mesh":
 
 
   test "horizon plane becomes a dome over the whole sky around eye":
-    # Every horizon plane is same universal object regardless of source (see.
-    #   `objects.directionNormalHorizon`'s own doc comment), so two unrelated planes'
-    #   own attitudes should both land dome at exactly same distance from eye,
-    #   with nothing about either plane's own coefficients read to decide it.
-    #   Attitude of plane (grade 3) gives horizon line, not plane: reaching
-    #   horizon plane needs grade-4 volume first, built here from point wedged
-    #   with unrelated plane it does not lie on.
+    # Every horizon plane is same universal object regardless of source.
+    #   See `objects.directionNormalHorizon`'s own doc comment.
+    #   So two unrelated planes' own attitudes should both land dome at exactly same distance from
+    #       eye.
+    #     Nothing about either plane's own coefficients is read to decide it.
+    #   Attitude of plane (grade 3) gives horizon line, not plane.
+    #     Reaching horizon plane needs grade-4 volume first.
+    #     It is built here from point wedged with unrelated plane it does not lie on.
     let
       volume_first = POINTS[10] ∧ PLANES[0]
       volume_second = POINTS[20] ∧ PLANES[7]
@@ -1634,9 +1664,8 @@ suite "Mesh":
 
     check MESHES_SCENE.addObject(SCRATCH, attitude_first, Ink.Cobalt.colour, scale_test) ==
         Outcome.Horizon
-    # One dome record in one veil run: sphere itself is static geometry shader
-    #   widens, and `expandDomeVertex` -- its reference -- is what its corners are read
-    #   through.
+    # One dome record in one veil run: sphere itself is static geometry shader widens.
+    #   `expandDomeVertex` -- its reference -- is what its corners are read through.
     check MESHES_SCENE.domes.count == 1
     check MESHES_SCENE.veils.count == 1
     let
@@ -1674,10 +1703,11 @@ suite "Mesh":
 
 
   test "a scene filled with planes fits the bounds the record meshes reserve":
-    # Binding case for `RIBBONS_MAX` and `DISCS_MAX`: plane draws most ribbons
-    #   of any object and one disc besides, and every record append asserts rather than
-    #   overflowing. Built rather than calculated, so bounds are checked against what
-    #   is actually emitted rather than against arithmetic that could drift from it.
+    # Binding case for `RIBBONS_MAX` and `DISCS_MAX`:
+    #   Plane draws most ribbons of any object and one disc besides.
+    #   Every record append asserts rather than overflowing.
+    #   Built rather than calculated, so bounds are checked against what is actually emitted.
+    #     They are not checked against arithmetic that could drift from it.
     MESHES_SCENE.clearMeshes
     var built = 0
     for i in 0..<OBJECTS_MAX:
@@ -1697,10 +1727,10 @@ suite "Mesh":
 
   func scaleFurnitureAt(eye: Position, extent: float): DrawExtent =
     ## Place eye somewhere, with stated furniture reach, for fog cases below.
-    ##   `scale_test` cannot serve them: its fog reach is shorter than its eye's height,
-    ##   so its fog never reaches ground and no grid is drawn at all.
-    ##   Fog case needs eye standing inside its own fog, and several need it far from
-    ##   origin, which is whole point of rule being checked.
+    ##   `scale_test` cannot serve them: its fog reach is shorter than its eye's height.
+    ##     So its fog never reaches ground and no grid is drawn at all.
+    ##   Fog case needs eye standing inside its own fog.
+    ##   Several need it far from origin, which is whole point of rule being checked.
     algebraFilled(DrawExtent(scale: DrawScale(
       extent_furniture: extent,
       eye: eye, radius_horizon: extent,
@@ -1716,10 +1746,11 @@ suite "Mesh":
   let scale_fog = scaleFurnitureAt(Position(x: 103, y: -97, z: 5), 300.0)
     #  Place eye inside its own fog.
     #    Reach of 300 fades out well past five units eye stands above ground.
-    #    Stood few units off lattice crossing rather than anywhere convenient, so that
-    #      hundred-unit cell actually lays line through fog's solid core.
-    #      Nearest lines are three units away, and eye parked between crossings would
-    #        leave core empty and fade case with nothing to measure.
+    #    Stood few units off lattice crossing rather than anywhere convenient.
+    #      That way hundred-unit cell actually lays line through fog's solid core.
+    #      Nearest lines are three units away.
+    #      Eye parked between crossings would leave core empty.
+    #        Fade case would then have nothing to measure.
 
 
   test "world furniture stays inside the fog it is drawn in":
@@ -1729,8 +1760,8 @@ suite "Mesh":
     check 6 * MESHES_SCENE.ribbons.count > 0
     let fog = fogFurnitureFor(scale_fog.extentFurniture)
     for i in 0..<MESHES_SCENE.ribbons.count:
-      # Expanded through reference of shader that now does widening, with
-      #   slack of one unit for half-width it steps each corner off by.
+      # Expanded through reference of shader that now does widening.
+      #   Slack of one unit allows for half-width it steps each corner off by.
       let corners = expandRibbon(MESHES_SCENE.ribbons.records[i], scale_fog.toScale)
       if not isRibbonDrawn(corners): continue
       for vertex in corners:
@@ -1738,9 +1769,9 @@ suite "Mesh":
 
 
   test "world furniture is fog about the camera, not a halo about the origin":
-    # Rule this project had before: furniture was laid about world origin and
-    #   reader who panned away from it lost ground entirely. Both halves are checked,
-    #   since either alone passes under old behaviour.
+    # Rule this project had before: furniture was laid about world origin.
+    #   Reader who panned away from it lost ground entirely.
+    #   Both halves are checked, since either alone passes under old behaviour.
     let scale_afar = scaleFurnitureAt(Position(x: 1000, y: -700, z: 6), 300.0)
     MESHES_SCENE.clearMeshes
     MESHES_SCENE.addLattice(SCRATCH, scale_afar.extentFurniture, scale_afar, groundPlane())
@@ -1755,10 +1786,11 @@ suite "Mesh":
 
 
   test "a lattice holds full alpha near the camera and fades to nothing at its reach":
-    # Fade runs per fragment in shaders now, so what records carry is
-    #   grid's own full tint with fog *flag* set, and drawn alpha is that tint
-    #   times `alphaGridFade` -- reference both fragment shaders are held to --
-    #   evaluated here at each corner's own distance from eye, exactly as they do.
+    # Fade runs per fragment in shaders now.
+    #   So what records carry is grid's own full tint with fog *flag* set.
+    #   Drawn alpha is that tint times `alphaGridFade`.
+    #     That is reference both fragment shaders are held to.
+    #   It is evaluated here at each corner's own distance from eye, exactly as they do.
     MESHES_SCENE.clearMeshes
     MESHES_SCENE.addLattice(SCRATCH, scale_fog.extentFurniture, scale_fog, groundPlane())
     let fog = fogFurnitureFor(scale_fog.extentFurniture)
@@ -1771,9 +1803,10 @@ suite "Mesh":
       check record.fog > 0.5
       check isNear(float(record.tail_alpha), Ink.Grid.colour.alpha * ALPHA_GRID)
       check isNear(float(record.head_alpha), Ink.Grid.colour.alpha * ALPHA_GRID)
-      # Sampled *along* each record rather than at its corners alone: line is one
-      #   record spanning its whole chord now, and fade is fragment's, evaluated
-      #   at every point of it -- so claim is checked where fragments are.
+      # Sampled *along* each record rather than at its corners alone.
+      #   Line is one record spanning its whole chord now.
+      #   Fade is fragment's, evaluated at every point of it.
+      #   So claim is checked where fragments are.
       let
         tail = Position(
           x: float(record.tail_x),
@@ -1807,17 +1840,19 @@ suite "Mesh":
 
 
   test "the grid reads as reference: dimmer than the ink an object of that colour takes":
-    # `Ink.Grid` is also `INK_POOL_FREE`, so dimming has to live in grid rather
-    #   than in palette entry; object taking that ink must stay opaque.
+    # `Ink.Grid` is also `INK_POOL_FREE`.
+    #   So dimming has to live in grid rather than in palette entry.
+    #   Object taking that ink must stay opaque.
     check ALPHA_GRID < 1.0
     check isNear(Ink.Grid.colour.alpha, 1.0)
 
 
   test "the join's normal is the classical cross product, sign included":
-    # `mesh.directionAcross` IS join -- `directionNormal(tail ∧ head ∧ eye)` -- and
-    #   this holds algebra against classical cross product computed HERE, in
-    #   test, which is project's purpose. **Sign included**: agreement up to sign
-    #   would let ribbon's two edges swap sides without word from suite.
+    # `mesh.directionAcross` IS join -- `directionNormal(tail ∧ head ∧ eye)`.
+    #   This holds algebra against classical cross product computed HERE, in test.
+    #     That is project's purpose.
+    #   **Sign included**.
+    #     Agreement up to sign would let ribbon's two edges swap sides without word from suite.
     var seed = 1.0
     proc pseudo(): float =
       ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
@@ -1830,11 +1865,13 @@ suite "Mesh":
         head = Position(x: pseudo(), y: pseudo(), z: pseudo())
         eye = Position(x: pseudo(), y: pseudo(), z: pseudo())
         computed = directionAcross(tail, head, eye)
-        # **Algebra is reference now, not implementation.** Shipped form is
-        #   cross product, because ribbon's width is picture's business and not
-        #   geometry's; what it is held against is join it replaced -- one plane
-        #   through segment and eye, read for its normal. Sign included: two
-        #   agree exactly, or picture has quietly started flanking lines wrong way.
+        # **Algebra is reference now, not implementation**.
+        #   Shipped form is cross product, because ribbon's width is picture's business.
+        #     It is not geometry's.
+        #   What it is held against is join it replaced.
+        #     That join is one plane through segment and eye, read for its normal.
+        #   Sign included: two agree exactly.
+        #     Else picture has quietly started flanking lines wrong way.
         algebraic = directionNormal(tail.toMultivector ∧ head.toMultivector ∧ eye.toMultivector)
       check algebraic.isSome == computed.isSome
       if algebraic.isSome:
@@ -1847,9 +1884,10 @@ suite "Mesh":
 
 
   test "a segment steps off as the join does at every scale, and refuses at tolerance of one unit":
-    # Untested below unit scale (repository issue 970). Cross is judged at scale one, as
-    #   ribbon shaders' sibling tests are: segment whose cross is no more than tolerance
-    #   refuses, where scale-free join still names direction.
+    # Untested below unit scale (repository issue 970).
+    #   Cross is judged at scale one, as ribbon shaders' sibling tests are.
+    #   Segment whose cross is no more than tolerance refuses.
+    #     Scale-free join still names direction there.
     func scaled(at: Position, factor: float): Position =
       ## Move place `factor` times as far from origin.
       Position(x: factor * at.x, y: factor * at.y, z: factor * at.z)
@@ -1873,8 +1911,9 @@ suite "Mesh":
 
 
   test "the anchor of a placement is the anchor of its multivector, override included":
-    # Untested against its twin (repository issue 970): frame's form of `anchorFor` reads
-    #   placement, and form that reads multivector is its reference, for every kind.
+    # Untested against its twin (repository issue 970):
+    #   Frame's form of `anchorFor` reads placement.
+    #   Form that reads multivector is its reference, for every kind.
     # View origin moved to eye, as each frame moves it, so both forms read about it.
     var camera = cameraAround(Position(x: 0.5, y: -0.3, z: 0.2), 14.0, Direction(x: 3, y: 2, z: 1))
     let
@@ -1898,23 +1937,24 @@ suite "Mesh":
 
 
   test "grid cells are one fixed size, at every reach the camera asks for":
-    # Size this replaced doubled with reach, so reader who dollied out found
-    #   ground silently re-scaled under them and no distance read off it was comparable
-    #   with last. Checked by counting what is actually laid, at two reaches four
-    #   doublings apart, against what fixed cell says should be there.
+    # Size this replaced doubled with reach.
+    #   So reader who dollied out found ground silently re-scaled under them.
+    #   No distance read off it was comparable with last.
+    #   Checked by counting what is actually laid, at two reaches four doublings apart.
+    #     Count is held against what fixed cell says should be there.
     check SIZE_CELL_GRID =~ 10.0
     for (extent, height) in [(1000.0, 60.0), (4000.0, 60.0)]:
       # Both reaches are inside what fixed cell covers, which is claim being made:
       #   nothing here is stepped cell `sizeCellGridFor` falls back on far out.
-      # Straight down from high above lattice crossing, so every line fog reaches is
-      #   drawn whole: nothing falls behind near plane to be clipped, and count
-      #   below is then exact arithmetic rather than reading of what happened to survive.
+      # Straight down from high above lattice crossing, so every line fog reaches is drawn whole.
+      #   Nothing falls behind near plane to be clipped.
+      #   Count below is then exact arithmetic rather than reading of what happened to survive.
       let
         scale_above = scaleFurnitureAt(Position(x: 0, y: 0, z: height), extent)
         fog = fogFurnitureFor(extent)
         radius = sqrt(fog.radius_gone * fog.radius_gone - height * height)
-        # Lines each way from eye, in each of two families, skipping one
-        #   through origin that coincides with world axis.
+        # Lines each way from eye, in each of two families.
+        #   One through origin that coincides with world axis is skipped.
         lines = 4 * int(floor(radius / SIZE_CELL_GRID))
       MESHES_SCENE.clearMeshes
       MESHES_SCENE.addLattice(SCRATCH, extent, scale_above, groundPlane())
@@ -1932,13 +1972,15 @@ suite "Mesh":
 
 
   test "the fog fade is the shader's, held here to the reference it is a copy of":
-    # **Successor to fade-piece budget's regression case.** Each grid line used
-    #   to be cut into fade pieces under segment budget, whose cost sawtoothed with
-    #   camera distance -- measured at 154 segments/7.3 ms at orbit distance 19 against
-    #   2,084/126.5 ms at 300 before budget, and ~920 per-boundary sums per moving
-    #   frame under it. Line is one record now and `alphaGridFade` runs per fragment,
-    #   so what is held is reference's own shape: full inside fade start, gone at
-    #   reach, monotone between -- very curve both fragment shaders copy.
+    # **Successor to fade-piece budget's regression case**.
+    #   Each grid line used to be cut into fade pieces under segment budget.
+    #   That budget's cost sawtoothed with camera distance.
+    #     Measured at 154 segments/7.3 ms at orbit distance 19.
+    #     That was against 2,084/126.5 ms at 300 before budget.
+    #     And ~920 per-boundary sums per moving frame under it.
+    #   Line is one record now and `alphaGridFade` runs per fragment.
+    #   So what is held is reference's own shape -- very curve both fragment shaders copy:
+    #     Full inside fade start, gone at reach, monotone between.
     let fog = fogFurnitureFor(scale_fog.extentFurniture)
     check isNear(alphaGridFade(0.0, fog.radius_full, fog.radius_gone), 1.0)
     check isNear(alphaGridFade(fog.radius_full, fog.radius_full, fog.radius_gone), 1.0)
@@ -1955,8 +1997,8 @@ suite "Mesh":
 
   test "the grid stays inside its line bound however far the camera pulls back":
     # Hold on what is actually laid rather than on rule alone.
-    #   Line is one record, so grid's whole spend is its line count, which
-    #   `CELLS_GRID_HALF_MAX` bounds per family through stepped cell.
+    #   Line is one record, so grid's whole spend is its line count.
+    #     `CELLS_GRID_HALF_MAX` bounds that count per family through stepped cell.
     for (extent, height) in [
       (1.0e3, 6.0e1), (4.0e3, 6.0e1), (1.0e4, 5.0e2), (1.0e6, 5.0e4), (1.0e9, 5.0e7),
     ]:
@@ -1968,23 +2010,22 @@ suite "Mesh":
 
 
   test "a camera dollied far out still has lattice under it, at a coarser cell":
-    # Fault: fog's reach was capped at `CELLS_GRID_HALF_MAX` cells, so past 1,200
-    #   units ground stopped reaching what camera was looking at, and past twice
-    #   that there was nothing drawn at all -- black void, axes included. Bound now
-    #   steps *cell*, which lays same count of lines across reach camera
-    #   actually has.
+    # Fault: fog's reach was capped at `CELLS_GRID_HALF_MAX` cells.
+    #   So past 1,200 units ground stopped reaching what camera was looking at.
+    #   Past twice that there was nothing drawn at all -- black void, axes included.
+    #   Bound now steps *cell*, which lays same count of lines across reach camera actually has.
     check fogFurnitureFor(1.0e9).radius_gone =~ FRACTION_GRID_FADE_END * 1.0e9
     check fogFurnitureFor(1.0e9).radius_full < fogFurnitureFor(1.0e9).radius_gone
 
-    # Cell holds at its fixed size right up to reach it can cover, and steps only
-    #   past it -- reader working at any ordinary distance never meets step.
+    # Cell holds at its fixed size right up to reach it can cover, and steps only past it.
+    #   Reader working at any ordinary distance never meets step.
     let radius_fixed = float(CELLS_GRID_HALF_MAX) * SIZE_CELL_GRID
     check sizeCellGridFor(0.0) =~ SIZE_CELL_GRID
     check sizeCellGridFor(radius_fixed) =~ SIZE_CELL_GRID
     check sizeCellGridFor(1.5 * radius_fixed) =~ 10.0 * SIZE_CELL_GRID
     check sizeCellGridFor(15.0 * radius_fixed) =~ 100.0 * SIZE_CELL_GRID
-    # By decades, so every line of coarser lattice is line of finer one and
-    #   step coarsens what is drawn without moving anything reader was measuring against.
+    # By decades, so every line of coarser lattice is line of finer one.
+    #   Step thus coarsens what is drawn without moving anything reader was measuring against.
     for radius in [2.0e3, 5.0e4, 3.0e6, 1.0e9]:
       let decades = log10(sizeCellGridFor(radius) / SIZE_CELL_GRID)
       check decades =~ round(decades)
@@ -1998,8 +2039,8 @@ suite "Mesh":
       MESHES_SCENE.addLattice(SCRATCH, extent, scale_afar, groundPlane())
       check MESHES_SCENE.ribbons.count > 0
       check MESHES_SCENE.ribbons.count <= RIBBONS_MAX
-      # Laid on world multiples of cell this reach asked for, so lattice is still
-      #   world's rather than one dragged along under camera.
+      # Laid on world multiples of cell this reach asked for.
+      #   So lattice is still world's rather than one dragged along under camera.
       let
         fog = fogFurnitureFor(extent)
         size_cell = sizeCellGridFor(sqrt(fog.radius_gone * fog.radius_gone - height * height))
@@ -2011,16 +2052,16 @@ suite "Mesh":
             at = vertex.toPosition
             off_x = abs(at.x - size_cell * round(at.x / size_cell))
             off_y = abs(at.y - size_cell * round(at.y / size_cell))
-          # Within fiftieth of cell rather than exactly on it: line is drawn as
-          #   ribbon, so its vertices stand half its own screen width either side of
-          #   lattice line, which in world units grows with distance it is drawn at.
+          # Within fiftieth of cell rather than exactly on it: line is drawn as ribbon.
+          #   So its vertices stand half its own screen width either side of lattice line.
+          #   That width in world units grows with distance it is drawn at.
           #   Measured at 0.005 of cell across all three reaches.
           check min(off_x, off_y) <= 0.02 * size_cell
 
 
   test "a picked plane is ruled on itself, in its own frame, and nothing else is":
-    # World rules no ground: lattice lies on plane picked, so tilted plane's lines lie in
-    #   it, stepped by cell from its anchor along its own two axes.
+    # World rules no ground: lattice lies on plane picked.
+    #   So tilted plane's lines lie in it, stepped by cell from its anchor along its own two axes.
     let
       normal = normalize(Direction(x: 1.0, y: 2.0, z: 2.0)).get
       through = Position(x: 2.0, y: -1.0, z: 3.0)
@@ -2069,10 +2110,10 @@ suite "Mesh":
 
 
   test "the axes fog too: the one the camera stands by is drawn, the far ones are not":
-    # Fog applies to axes as well, so all furniture ends at one horizon rather
-    #   than grid stopping while axes run on. Eye thousand units out along x
-    #   stands beside that axis and has flown clear of other two -- and both halves
-    #   matter, since axis rule that draws nothing at all passes second alone.
+    # Fog applies to axes as well.
+    #   So all furniture ends at one horizon rather than grid stopping while axes run on.
+    #   Eye thousand units out along x stands beside that axis and has flown clear of other two.
+    #   Both halves matter, since axis rule that draws nothing at all passes second alone.
     let
       scale_afar = scaleFurnitureAt(Position(x: 1000, y: 0, z: 6), 300.0)
       fog = fogFurnitureFor(scale_afar.extentFurniture)
@@ -2085,8 +2126,8 @@ suite "Mesh":
       if not isRibbonDrawn(corners): continue
       for vertex in corners:
         let at = vertex.toPosition
-        # Everything drawn lies on x axis: y and z axes are outside fog, and
-        #   stretch of x axis that is drawn is stretch inside it.
+        # Everything drawn lies on x axis: y and z axes are outside fog.
+        #   Stretch of x axis that is drawn is stretch inside it.
         check abs(at.y) <= 1.0 and abs(at.z) <= 1.0
         check norm(at - scale_afar.eye) <= fog.radius_gone + 1.0
 
@@ -2167,8 +2208,8 @@ suite "Mesh":
     var offered: seq[string]
     for index in 0..<COUNT_INK_CATEGORICAL: offered.add($inkCategorical(index))
     check offered == @["Rose", "Copper", "Olive", "Jade", "Cobalt"]
-    # `Invalid` is structural precisely so it can never be offered: status colour
-    #   caller could also pick for ordinary object would say nothing.
+    # `Invalid` is structural precisely so it can never be offered.
+    #   Status colour caller could also pick for ordinary object would say nothing.
     for structural in [Ink.Backdrop, Ink.AxisX, Ink.AxisY, Ink.AxisZ, Ink.Grid,
                        Ink.Guide, Ink.Outline, Ink.Invalid]:
       check categoricalIndex(structural) < 0

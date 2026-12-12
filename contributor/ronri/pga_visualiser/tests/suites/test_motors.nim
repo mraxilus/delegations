@@ -17,8 +17,8 @@ suite "Motors":
     for basis in [Basis.E23, Basis.E31, Basis.E12]:
       check wedgeDotAnti(initElement(basis, 1.0), initElement(basis, 1.0)) =~ Multivector()
     # Pin trap that header warns of: under base product two halves swap roles outright.
-    #   Sandwich built there turns about line at infinity rather than about line meant,
-    #   and both products compile, so only reading catches it without this.
+    #   Sandwich built there turns about line at infinity rather than about line meant.
+    #   Both products compile, so only reading catches it without this.
     for basis in [Basis.E23, Basis.E31, Basis.E12]:
       check wedgeDot(initElement(basis, 1.0), initElement(basis, 1.0)) =~
           initElement(Basis.scalar, -1.0)
@@ -28,8 +28,8 @@ suite "Motors":
 
   test "a turn about the z axis agrees with the classical rotation, poles included":
     # Reference is plain trigonometry, which is what `turnAbout` reproduces.
-    #   Half turn is on list deliberately: stance of orbit angles clamped 0.02 rad short
-    #   of pole, and rotor has no pole to clamp.
+    #   Half turn is on list deliberately.
+    #     Stance of orbit angles clamped 0.02 rad short of pole, and rotor has no pole to clamp.
     for radians in [0.0, 0.25 * PI, 0.5 * PI, PI, 1.5 * PI, -0.75 * PI]:
       let turned = turnAbout(1.0.e43, radians)
       check turned.isSome
@@ -78,10 +78,11 @@ suite "Motors":
 
   test "every motor is unit, and the exponential and the logarithm invert each other":
     # Screws drawn from seeded pool, one for each sample, so failure reproduces by name.
-    #   Angle sweeps whole turn across pool, and every seventh sample takes angle far
-    #   below `ANGLE_SERIES`, so both arms of `scales` are walked.
-    #   Round trip is exact in coefficients here because `turnAbout` holds every angle
-    #   inside half turn, which is where `log` reads motor back unnegated.
+    #   Angle sweeps whole turn across pool.
+    #   Every seventh sample takes angle far below `ANGLE_SERIES`.
+    #     So both arms of `scales` are walked.
+    #   Round trip is exact in coefficients here, as `turnAbout` holds every angle inside half turn.
+    #     Half turn is where `log` reads motor back unnegated.
     for i in 0..<SAMPLES:
       let radians =
         if i mod 7 == 0: 1.0e-9 + 1.0e-6 * float(i)
@@ -97,8 +98,8 @@ suite "Motors":
 
 
   test "exp reads a bivector alone, and log a motor at any weight; each fails on another part":
-    # Fault: `exp` dropped every part outside bivector, and `log` read motor at other weight as
-    #   unit one, both in silence (repository issue 970).
+    # Fault: `exp` dropped every part outside bivector, in silence (repository issue 970).
+    #   `log` read motor at other weight as unit one, in silence too.
     for i in 0..<COUNT_GENERAL:
       let
         screw = turnAbout(LINES[i], 0.6 + 0.1 * float(i)).get
@@ -121,8 +122,9 @@ suite "Motors":
 
 
   test "both series of the half-angle hold their reference to a trillionth, at every angle":
-    # Fault: closed form of second series, taken from crossing at 1e-4, lost about `3ε/a²` of
-    #   its digits there, so two arms of `scales` disagreed by 2e-8 (repository issue 970).
+    # Fault: closed form of second series was taken from crossing at 1e-4.
+    #   There it lost about `3ε/a²` of its digits.
+    #   So two arms of `scales` disagreed by 2e-8 (repository issue 970).
     proc reference(angle: float): (float, float) =
       ## Read both series term by term near zero, where neither cancels, else closed form.
       if abs(angle) >= 0.5:

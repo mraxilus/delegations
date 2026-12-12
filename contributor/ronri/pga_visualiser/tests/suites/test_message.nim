@@ -8,10 +8,10 @@ import ./fixtures
 
 suite "Message":
   test "an outcome stands its time, fades, and reaches nothing at all":
-    # Whole defect this module exists for. Window had no age on its message: line stood
-    #   until something else replaced it, so scene carried outcome of action taken
-    #   minutes ago as if it had just happened, and opened carrying "Ready.", which was
-    #   outcome of nothing.
+    # Whole defect this module exists for.
+    #   Window had no age on its message: line stood until something else replaced it.
+    #   So scene carried outcome of action taken minutes ago as if it had just happened.
+    #   Scene also opened carrying "Ready.", which was outcome of nothing.
     #   Read as fraction still on screen, which is what drawing multiplies alpha by.
     check messageFade(0.0) == 1.0
     check messageFade(0.5 * SECONDS_MESSAGE) == 1.0
@@ -30,8 +30,8 @@ suite "Message":
 
 
   test "a count says how many, in words that are not `object(s)`":
-    # Page counted what it acted on and window named selection instead, for one press of
-    #   one button; parenthesis was page's way of holding both numbers at once.
+    # Page counted what it acted on and window named selection instead, for one press of one button.
+    #   Parenthesis was page's way of holding both numbers at once.
     check objectsCounted(1) == "1 object"
     check objectsCounted(2) == "2 objects"
     check objectsCounted(0) == "0 objects"
@@ -40,9 +40,9 @@ suite "Message":
 
 
   test "every outcome both front-ends report is one sentence, said once":
-    # Wording is pinned here rather than left to whichever front-end is read first: two
-    #   copies is what drifted, and case that quotes sentence fails moment either side
-    #   is edited on its own.
+    # Wording is pinned here rather than left to whichever front-end is read first.
+    #   Two copies is what drifted.
+    #   Case that quotes sentence fails moment either side is edited on its own.
     check deletedMessage(3) == "Deleted 3 objects."
     check deletedMessage(1) == "Deleted 1 object."
     check visibilityMessage(2, is_shown = true) == "Showed 2 objects."
@@ -58,8 +58,9 @@ suite "Message":
 
 
   test "a refusal names what the scene holds by the word the glossary settled on":
-    # One side asked for "point" and other for "multivector"; scene holds objects, and
-    #   kind is what point, line and plane are. Neither front-end said that.
+    # One side asked for "point" and other for "multivector".
+    #   Scene holds objects, and kind is what point, line and plane are.
+    #   Neither front-end said that.
     check emptyMessage() == "Scene is empty; add an object first."
     check "multivector" notin emptyMessage()
     check "point" notin emptyMessage()
@@ -67,8 +68,8 @@ suite "Message":
 
   test "every sentence fits the storage window draws it through":
     # Window copies outcome into `MESSAGE_MAX` chars and marks truncation with ellipsis.
-    #   Longest sentence here is orrery's at full pool, and case fails before reader sees
-    #   sentence cut off mid-word.
+    #   Longest sentence here is orrery's at full pool.
+    #   Case fails before reader sees sentence cut off mid-word.
     let longest = orreryMessage(OBJECTS_MAX, OBJECTS_MAX)
     check len(longest) < MESSAGE_MAX
     for text in [

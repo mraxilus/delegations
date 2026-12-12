@@ -16,12 +16,13 @@ suite "Help":
 
 
   test "no tab holds more than fits the smallest screen this help supports":
-    # Asserted at compile time too, in `help.nim`'s own `static` block; stated here as well
-    #   because that assertion is invisible in passing run, and this is property
-    #   whole tab split exists to hold.
-    #   Two paths have bounds of their own. `keys` describes keyboard, and screen this
-    #   bound is proxy for is phone; `operations` *is* catalogue, one row per
-    #   operation, and only bound worth holding it to is that size exactly.
+    # Asserted at compile time too, in `help.nim`'s own `static` block.
+    #   Stated here as well because that assertion is invisible in passing run.
+    #   Also this is property whole tab split exists to hold.
+    #   Two paths have bounds of their own.
+    #     `keys` describes keyboard, and screen this bound is proxy for is phone.
+    #     `operations` *is* catalogue, one row per operation.
+    #       Only bound worth holding it to is that size exactly.
     for path in HelpPath:
       let entries_max =
         case path
@@ -32,8 +33,8 @@ suite "Help":
 
 
   test "the help records every operation the build offers, by the name it offers it under":
-    # Generated from catalogue rather than transcribed, so this cannot drift -- and
-    #   case is here to say that if anyone ever transcribes it, drift fails build.
+    # Generated from catalogue rather than transcribed, so this cannot drift.
+    #   Case is here to say that if anyone ever transcribes it, drift fails build.
     for operation in Operation:
       var is_listed = false
       for entry in HELP_ENTRIES:
@@ -46,10 +47,11 @@ suite "Help":
 
   test "the help names every wedge the drag wheel offers, and says which word it is":
     # Wedge wears notation alone, which names nothing until reader is told it is `join`.
-    #   Desktop taught that above its sections and browser in line it has since dropped, so
-    #   nothing taught it for while; help's drag tab is where it lives now, and this is
-    #   what keeps it there. Wedge renamed with no telling fails here rather than quietly
-    #   leaving reader with three symbols and no words.
+    #   Desktop taught that above its sections and browser in line it has since dropped.
+    #     So nothing taught it for while.
+    #   Help's drag tab is where it lives now, and this is what keeps it there.
+    #   Wedge renamed with no telling fails here.
+    #     So it never quietly leaves reader with three symbols and no words.
     let described = description(HelpPath.Drag)
     for choice in [DragChoice.Join, DragChoice.Meet, DragChoice.Project]:
       check word(choice) in described
@@ -59,17 +61,18 @@ suite "Help":
 
 
   test "the help records every key, every motion and every action the view answers":
-    # What "up to date" has to mean if it is to stay true: binding added without row
-    #   fails build day it is added, rather than being noticed by reader who
-    #   went looking for it and found nothing.
+    # What "up to date" has to mean if it is to stay true:
+    #   Binding added without row fails build day it is added.
+    #   Otherwise reader who went looking for it and found nothing would notice it.
     let text = block:
       var joined = ""
       for entry in HELP_ENTRIES: joined &= entry.action & " " & entry.outcome & " "
       joined
     for key in Key:
       check nameSpoken(key) in text
-    # Every motion and action is *described* by some row; rows group them by job, so
-    #   this asks for words reader would look for rather than enum's own name.
+    # Every motion and action is *described* by some row.
+    #   Rows group them by job.
+    #   So this asks for words reader would look for rather than enum's own name.
     for phrase in [
       "slide the view", "raise or lower", "orbit", "further out", "faster", "roll",
       "twist",
@@ -96,8 +99,9 @@ suite "Help":
 
 
   test "the menu tab names each button by the button's own key":
-    # Row whose action is button is read from that button's key, so button renamed is
-    #   renamed in its row; row written out again would have been copy that drifted.
+    # Row whose action is button is read from that button's key.
+    #   So button renamed is renamed in its row.
+    #   Row written out again would have been copy that drifted.
     var actions: seq[string]
     for entry in HELP_ENTRIES:
       if entry.path == HelpPath.Menu: actions.add(entry.action)
@@ -108,16 +112,17 @@ suite "Help":
 
 
   test "an apply's outcome is one sentence, however it was applied":
-    # Written at four sites before: drag's outcome in `interaction`, panel's apply, desktop's
-    #   storyboard and bridge's apply, so one edit moved one of them.
+    # Written at four sites before, so one edit moved one of them:
+    #   Drag's outcome in `interaction`, panel's apply, desktop's storyboard and bridge's apply.
     check derivedMessage("m ∧ n", "line") == "m ∧ n gave line."
     check len(derivedMessage("m ∧ n", "line")) < MESSAGE_MAX
 
 
   test "every tab says what it is about, so none opens on rows with no context":
     # Check line above rows, carrying what two-column row cannot.
-    #   Which menu this is, what wedge is; path added without one would render that line
-    #   blank, which reads as gap rather than as omission.
+    #   Which menu this is, what wedge is.
+    #   Path added without one would render that line blank.
+    #     Blank line reads as gap rather than as omission.
     for path in HelpPath:
       check len(description(path)) > 0
       # Sentence, not label: tab strip already carries short form.

@@ -5,8 +5,8 @@
 import ./fixtures
 
 
-# PNG and GIF encoding, and arena backing both, are desktop-only: each binds C
-#   entry point JS backend has none of, so these run on that backend alone.
+# PNG and GIF encoding, and arena backing both, are desktop-only.
+#   Each binds C entry point JS backend has none of, so these run on that backend alone.
 when not defined(js):
   suite "Image":
     var buffer_arena: array[1024*1024, byte]
@@ -77,8 +77,8 @@ when not defined(js):
       check uint8(document[8]) == uint8(height) and uint8(document[9]) == 0
       check document[^1] == char(0x3B)
 
-      # Walk every frame's own blocks by their own lengths, landing exactly on
-      #   trailer proves each frame's sub-blocks are sound, exactly as PNG test does.
+      # Walk every frame's own blocks by their own lengths, landing exactly on trailer.
+      #   That proves each frame's sub-blocks are sound, exactly as PNG test does.
       # Signature, logical screen, colour table, application extension.
       const header_length = 6 + 7 + 256 * 3 + 19
       var
@@ -101,13 +101,13 @@ when not defined(js):
 
     proc decodeGifFrame(data: seq[uint8]): seq[uint8] =
       ## Decode one frame's own LZW sub-block stream back to palette indices.
-      ##   By exactly algorithm any GIF89a reader implements, mirroring `gif.nim`'s
-      ##   encoder, not calling into it, so this stands as independent check of what it
-      ##   wrote.
+      ##   By exactly algorithm any GIF89a reader implements.
+      ##   Mirrors `gif.nim`'s encoder, not calling into it.
+      ##     So this stands as independent check of what it wrote.
       ##   Widens its own code width one step earlier than encoder does.
-      ##     GIF's LZW is asymmetric here by design ("early change"), since decoder's
-      ##     dictionary always trails encoder's by one entry it has not yet been told
-      ##     about.
+      ##     GIF's LZW is asymmetric here by design ("early change").
+      ##       Decoder's dictionary always trails encoder's by one entry.
+      ##       Decoder has not yet been told about that entry.
       const
         bits_code = 8
         count_table = 1 shl bits_code
@@ -157,8 +157,8 @@ when not defined(js):
     test "written frame decodes back to what it was quantized to, past a code-width growth":
       #  Guard against growing LZW code width one symbol too early.
       #    Packs bits real reader disagrees with, corrupting every code from there on.
-      #    Flat or small image never reaches dictionary sizes where that bites, so this
-      #      drives enough distinct colour pairs to grow code width at least once.
+      #    Flat or small image never reaches dictionary sizes where that bites.
+      #    So this drives enough distinct colour pairs to grow code width at least once.
       const (width, height) = (64, 64)
       var frame = newSeq[uint8](width * height * 3)
       for i in 0 ..< width * height:
@@ -166,8 +166,8 @@ when not defined(js):
         frame[i*3+1] = uint8((i * 97) mod 256)
         frame[i*3+2] = uint8((i * 211) mod 256)
 
-      # `writeGif` takes rows bottom-up and writes them top-down, exactly as `writePng`
-      #   does; build expected indices in that same written order, not source's.
+      # `writeGif` takes rows bottom-up and writes them top-down, exactly as `writePng` does.
+      #   Build expected indices in that same written order, not source's.
       var expected: seq[uint8]
       for row_top in 0..<height:
         let row_source = height - 1 - row_top

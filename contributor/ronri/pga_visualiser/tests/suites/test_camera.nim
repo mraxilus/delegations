@@ -34,8 +34,8 @@ const PLACES_FAR = [
 
 func cameraFarAt(place: Position, distance: float): Camera =
   ## Build camera `distance` from pivot at `place`, view origin moved as frame moves it.
-  ##   Built at 19 units, where world's doubles hold stance, then dollied in about view
-  ##   origin: far pivot named alone by world points carries their step.
+  ##   Built at 19 units, where world's doubles hold stance, then dollied in about view origin.
+  ##     Far pivot named alone by world points carries their step.
   result = cameraAround(place, 19.0, Direction(x: 3, y: -2, z: 1))
   discard result.moveOriginView
   result.dollyTo(distance)
@@ -67,8 +67,10 @@ suite "Camera":
 
   test "a stance named by eye and pivot stands at the eye, faces the pivot, and is level":
     # Whole claim of stance held as rigid motion: eye and pivot name it, and nothing else.
-    #   416 cases. Distance to pivot spans five decades, and eye stands off pivot along every
-    #   one of 26 lattice directions, straight above and straight below included: no pole.
+    #   416 cases.
+    #   Distance to pivot spans five decades.
+    #   Eye stands off pivot along every one of 26 lattice directions.
+    #     Straight above and straight below are included: no pole.
     var count = 0
     for i_pivot in 0..3:
       for distance in [0.001, 1.0, 19.0, 4000.0]:
@@ -124,9 +126,9 @@ suite "Camera":
 
   test "a reader handed the camera alone reads its stance once":
     # Eye and frame are each read off stance through its motor, so each read lifts motor again.
-    #   Extent and transform read both, and far bound reads eye once more; `sight` reads both
-    #   off one lift (PROVENANCE.md, Camera). Counted rather than timed: count never moves
-    #   with load.
+    #   Extent and transform read both, and far bound reads eye once more.
+    #   `sight` reads both off one lift (PROVENANCE.md, Camera).
+    #   Counted rather than timed: count never moves with load.
     #   Moving view origin reads both as `sight` does, sliding motor already lifted.
     var moved = cameraAround(PLACES[1], 7.0, Direction(x: 1.0, y: -0.4, z: 0.6))
     let
@@ -148,9 +150,10 @@ suite "Camera":
 
 
   test "the readers of a frame handed its eye and frame read the stance no more":
-    # Each front-end reads `sight` once for each frame and hands eye and frame on, so extent,
-    #   frustum, transform, far bound and view origin lift nothing more. Page's driven
-    #   check counts its whole frame build; desktop's frame is held by this and by reading.
+    # Each front-end reads `sight` once for each frame and hands eye and frame on.
+    #   So extent, frustum, transform, far bound and view origin lift nothing more.
+    #   Page's driven check counts its whole frame build.
+    #   Desktop's frame is held by this and by reading.
     let
       camera = cameraAround(PLACES[2], 11.0, Direction(x: -0.3, y: 1.0, z: 0.5))
       (eye, frame) = camera.sight
@@ -195,8 +198,8 @@ suite "Camera":
     # `orbit` composes motion now, so loss accumulates over steps rather than being
     #   rebuilt away. Pivot and distance to it must survive every one, because both axes it
     #   turns about run through pivot.
-    #   Axis is camera's own up, which its own turn leaves standing, so many steps and
-    #   one turn of their sum are one motion.
+    #   Axis is camera's own up, which its own turn leaves standing.
+    #     So many steps and one turn of their sum are one motion.
     const (steps, turn) = (2000, 0.004)
     let pivot = Position(x: 2.0, y: -1.0, z: 0.5)
     var stepped = cameraAround(pivot, 19.0, Direction(x: 19, y: 6, z: 4))
@@ -219,13 +222,15 @@ suite "Camera":
 
 
   test "an orbit a metre wide far from the world origin keeps its pivot to a micrometre":
-    # As found (repository issue 535), two million units out: orbit asked 1.0 m held 149.6 m,
-    #   and its pivot drifted up to 872.86 m over 2,000 steps.
-    #   World's doubles step by 17 to 35 m there, so orbit 150 m wide about far object broke
-    #   on that step, and one metre wide could not be named at all.
-    #   Stance is held about view origin, moved after each step as each frame moves it, so
-    #   every motion composes near eye. Metre and 150 m, floor orbit had before, at each of
-    #   `PLACES_FAR`: domain is any pivot far from world origin, out to demo's farthest.
+    # As found (repository issue 535), two million units out:
+    #   Orbit asked 1.0 m held 149.6 m, and its pivot drifted up to 872.86 m over 2,000 steps.
+    #   World's doubles step by 17 to 35 m there.
+    #     So orbit 150 m wide about far object broke on that step.
+    #     And one metre wide could not be named at all.
+    #   Stance is held about view origin, moved after each step as each frame moves it.
+    #     So every motion composes near eye.
+    #   Metre and 150 m, floor orbit had before, at each of `PLACES_FAR`.
+    #     Domain is any pivot far from world origin, out to demo's farthest.
     const (steps, turn) = (2000, 0.004)
     for (place, distance) in [
         (PLACES_FAR[0], METRE), (PLACES_FAR[1], METRE), (PLACES_FAR[2], METRE),
@@ -254,9 +259,10 @@ suite "Camera":
 
 
   test "the view origin carries the eye's remainder over exactly, out and back":
-    # Ten thousand moves out, each under world's step there, then ten thousand back, view
-    #   origin moved after each as frames move it. World's doubles alone swallow every one;
-    #   eye about view origin keeps each, and comes back to where it began.
+    # Ten thousand moves out, each under world's step there, then ten thousand back.
+    #   View origin moved after each as frames move it.
+    #   World's doubles alone swallow every one.
+    #   Eye about view origin keeps each, and comes back to where it began.
     const
       moves = 10_000
       step = 0.3 * METRE
@@ -282,10 +288,11 @@ suite "Camera":
 
 
   test "a metre-wide object two million units out fills the frame, with depth to spare":
-    # Floor of orbit is 1.5 cm, so camera comes in until metre-wide object fills frame, as it
-    #   does with any other. Near clip and logarithmic depth span that close-up out to far
-    #   bound millions of units off, monotone across it, and keep object's near and far
-    #   sides apart by more than sixteen-bit step.
+    # Floor of orbit is 1.5 cm.
+    #   So camera comes in until metre-wide object fills frame, as it does with any other.
+    #   Near clip and logarithmic depth span that close-up out to far bound millions of units off.
+    #     They are monotone across it.
+    #     They keep object's near and far sides apart by more than sixteen-bit step.
     const
       (wide, tall) = (1440, 900)
       reach = 6.5e6
@@ -327,8 +334,8 @@ suite "Camera":
     let
       start = cameraAround(Position(x: 2.0, y: -1.0, z: 0.5), 19.0, Direction(x: 10, y: 3, z: 0))
       (eye_start, axes_start) = (start.eye, start.frame)
-    # Yaw at level horizon turns azimuth by exactly what was asked, since camera's own up
-    #   is world up there.
+    # Yaw at level horizon turns azimuth by exactly what was asked.
+    #   It does so, since camera's own up is world up there.
     var turned = start
     turned.look(0.4, 0.0)
     check turned.eye =~ eye_start
@@ -358,8 +365,8 @@ suite "Camera":
     for _ in 1..8:
       flown.look(0.0, 0.25)
       orbited.orbit(0.0, 0.25)
-    # Eight quarter-radian pitches compose to exactly two radians of turn, and two radians
-    #   is past straight down, where old frame's joins collapsed.
+    # Eight quarter-radian pitches compose to exactly two radians of turn.
+    #   Two radians is past straight down, where old frame's joins collapsed.
     let forward_start = cameraAround(ORIGIN, 19.0, Direction(x: 1, y: 0, z: 0)).frame.forward
     check abs(dot(flown.frame.forward, forward_start) - cos(2.0)) < TOLERANCE_TEST
     check abs(dot(orbited.frame.forward, forward_start) - cos(2.0)) < TOLERANCE_TEST
@@ -471,9 +478,9 @@ suite "Camera":
 
 
   test "the frustum takes its scale from the nearest drawn object, not the distance to the pivot":
-    # Distance to pivot alone kept scale of stance reader set off from. Near clip is one
-    #   four-hundredth of it, so camera flying from opening stance at planet met that
-    #   plane long before planet.
+    # Distance to pivot alone kept scale of stance reader set off from.
+    #   Near clip is one four-hundredth of it.
+    #   So camera flying from opening stance at planet met that plane long before planet.
     var camera = cameraAround(ORIGIN, 19.0, Direction(x: 12, y: 5, z: 4))
     check camera.scaleLocal =~ 19.0
     check camera.distanceNear =~ 19.0 * FACTOR_CLIP_NEAR
@@ -520,9 +527,10 @@ suite "Camera":
 
 
   test "a line reaches as near as it passes the eye, and one through it or square behind none":
-    # Fault: line reached where it passes nearest pivot, and near clip that this set cut away
-    #   its part nearer eye (repository issue 929). No point of line stands nearer eye than
-    #   line's own distance, so clip at four-hundredth of that distance cuts none of it.
+    # Fault: line reached where it passes nearest pivot (repository issue 929).
+    #   Near clip that this set cut away its part nearer eye.
+    #   No point of line stands nearer eye than line's own distance.
+    #   So clip at four-hundredth of that distance cuts none of it.
     # Camera at origin looking along -x, as above: eye stands one unit out at +x.
     let camera = cameraAround(ORIGIN, 1.0, Direction(x: 1, y: 0, z: 0))
     proc reachLines(lines: openArray[(Position, Direction)]): float =
@@ -560,9 +568,10 @@ suite "Camera":
 
 
   test "a moved camera carries the view origin to its eye, and a still one leaves it standing":
-    # Front-ends move origin once for each frame. Eye stands where it stood, now about origin
-    #   at it; frame whose camera stood still keeps origin and motor bit for bit, so every
-    #   record stays about same origin.
+    # Front-ends move origin once for each frame.
+    #   Eye stands where it stood, now about origin at it.
+    #   Frame whose camera stood still keeps origin and motor bit for bit.
+    #     So every record stays about same origin.
     var camera = cameraAround(ORIGIN, 19.0, Direction(x: 1, y: 0, z: 0))
     for step in [0.5, 1.0e5, 3.0e-7, 2.5e6]:
       camera.travel(step, 0.3 * step, -0.2 * step)
@@ -609,8 +618,9 @@ suite "Camera":
     check not isPointInView(
       placeObject(toMultivector(camera.pivot + (1.1 * reach_above) * bounds.up)), radius, bounds
     )
-    # Point's own radius widens margin: same centre just past edge stays once its disc
-    #   reaches back in, exactly as far as radius says.
+    # Point's own radius widens margin.
+    #   Same centre just past edge stays once its disc reaches back in.
+    #     Disc reaches exactly as far as radius says.
     let just_out = placeObject(toMultivector(camera.pivot + (1.1 * reach_across) * bounds.right))
     check isPointInView(just_out, 0.2 * reach_across, bounds)
     check not isPointInView(just_out, 0.05 * reach_across, bounds)
@@ -699,11 +709,13 @@ suite "Camera":
 
 
   test "nothing far clips: the farthest star and the sky dome keep a float32 margin":
-    # Bug this guards: with far plane at star field's reach, `(far + near)/(far - near)`
-    #   put farthest stars and dome at 0.9 of far within two `float32` ulps of far plane,
-    #   and Android GPU's rounding clipped them, points flickering as camera moved and
-    #   dome drawn in patches. Read as GPU reads: flattened `float32` matrix, row dotted
-    #   in `float32`, at demo's reach and four orbit distances down to one unit.
+    # Bug this guards: far plane stood at star field's reach.
+    #   There `(far + near)/(far - near)` put farthest stars within two `float32` ulps of far plane.
+    #     It put dome, at 0.9 of far, there too.
+    #   Android GPU's rounding clipped them.
+    #     Points flickered as camera moved, and dome was drawn in patches.
+    #   Read as GPU reads: flattened `float32` matrix, row dotted in `float32`.
+    #     Read at demo's reach and four orbit distances down to one unit.
     when not defined(js):
       const reach = 268557.0
       for distance in [122.0, 36.6, 5.0, 1.0]:
@@ -737,9 +749,10 @@ suite "Camera":
 
 
   test "a transform about the view origin agrees with the world one, and keeps a far close-up":
-    # Records are stored about view origin (`tessellate`) and GPU takes transform built about
-    #   same point, so position about origin lands where world transform puts world position:
-    #   storing relative to view origin is invisible on screen.
+    # Records are stored about view origin (`tessellate`).
+    #   GPU takes transform built about same point.
+    #   So position about origin lands where world transform puts world position.
+    #   Storing relative to view origin is invisible on screen.
     for i in 0..<SAMPLES:
       var moved = cameraAround(PLACES[i], 3.0, randomOutTo())
       let camera = moved
@@ -753,9 +766,10 @@ suite "Camera":
         )
       for k in 0..3:
         check abs(about_world[k] - about_view[k]) <= 1.0e-9 * max(1.0, abs(about_world[k]))
-    # Far out is where it matters: pivot million units off and moon thousandth of unit from
-    #   it, as demo's moons are. Float32 of world position steps by sixteenth there, so
-    #   moon's whole offset is lost; `float32` about view origin carries what close-up needs.
+    # Far out is where it matters:
+    #   Pivot million units off and moon thousandth of unit from it, as demo's moons are.
+    #   Float32 of world position steps by sixteenth there, so moon's whole offset is lost.
+    #   `float32` about view origin carries what close-up needs.
     var moved = cameraAround(
       Position(x: 1.0e6, y: -2.0e6, z: 3.0e5), 0.004, Direction(x: 16, y: 5, z: 7)
     )
@@ -784,11 +798,11 @@ suite "Camera":
 
 
   test "the clip planes follow the orbit distance, rather than where they were built":
-    # Bug this guards: pair was stored at construction and kept its value through
-    #   every dolly, so far plane sat at fixed 400 while orbit could reach 500 --
-    #   dollying past it clipped whole scene away, and well before that line's own far
-    #   end came back inside frame and read as stopping in mid-air. Deriving both is
-    #   also what let orbit ceiling go, so this is load-bearing twice over.
+    # Bug this guards: pair was stored at construction and kept its value through every dolly.
+    #   So far plane sat at fixed 400 while orbit could reach 500.
+    #   Dollying past it clipped whole scene away.
+    #   Well before that, line's own far end came back inside frame and read as stopping in mid-air.
+    #   Deriving both is also what let orbit ceiling go, so this is load-bearing twice over.
     var camera = initCameraDefault(WIDTH_OPENED, HEIGHT_OPENED)
     let (near_opened, far_opened) = (camera.distanceNear, camera.distanceFar(0.0))
     camera.dolly(4.0)
@@ -800,11 +814,12 @@ suite "Camera":
 
 
   test "depth is logarithmic, so a moon before its planet and the sky behind a star stay apart":
-    # Linear depth spent nearly all of buffer inside first few orbit distances, and with
-    #   far at star field's reach whole field and sky fell into its last steps: on device
-    #   with coarse depth every star past few hundred thousand units failed test and
-    #   vanished from beside far star. Pinned against sixteen-bit step, coarsest buffer
-    #   WebGL may hand out, at demo's own camera and at moon's.
+    # Linear depth spent nearly all of buffer inside first few orbit distances.
+    #   With far at star field's reach, whole field and sky fell into its last steps.
+    #   On device with coarse depth every star past few hundred thousand units failed test.
+    #     It vanished from beside far star.
+    #   Pinned against sixteen-bit step, coarsest buffer WebGL may hand out.
+    #     Pinned at demo's own camera and at moon's.
     const
       step_sixteen_bit = 2.0 / 65535.0
       reach = 6.5e6
@@ -812,8 +827,8 @@ suite "Camera":
     let far = camera.distanceFar(reach)
     check camera.depthClip(camera.distanceNear, reach) =~ -1.0
     check camera.depthClip(far, reach) =~ 1.0
-    # Star at million units stands clear of sky dome at nine tenths of far, and of star
-    #   at fifth of its distance.
+    # Star at million units stands clear of sky dome at nine tenths of far.
+    #   It stands clear too of star at fifth of its distance.
     check camera.depthClip(0.9 * far, reach) - camera.depthClip(1.0e6, reach) > step_sixteen_bit
     check camera.depthClip(1.0e6, reach) - camera.depthClip(2.0e5, reach) > step_sixteen_bit
     # Io before Jupiter, from where occlusion check stands: three spans out, moon one in.
@@ -842,9 +857,10 @@ suite "Camera":
 
 
   test "an orbit distance has a floor and no ceiling":
-    # Floor is geometry: at zero eye coincides with its pivot and every direction
-    #   derived from line joining them collapses. Ceiling was round number, and
-    #   reader who dollied out to look at something kilometre across simply stopped.
+    # Floor is geometry: at zero eye coincides with its pivot.
+    #   There every direction derived from line joining them collapses.
+    #   Ceiling was round number.
+    #     Reader who dollied out to look at something kilometre across simply stopped.
     check distanceHeld(0.0) =~ DISTANCE_LIMIT_NEAR
     check distanceHeld(-5.0) =~ DISTANCE_LIMIT_NEAR
     for distance in [1.0, 500.0, 5_000.0, 1.0e6]:
@@ -858,8 +874,8 @@ suite "Camera":
 
 
   test "the opening shows every seed object whole, on a phone as on a desktop":
-    # Bug this guards: opening stood 19 units out on every screen, and upright phone cut
-    #   ground's disc off both sides, point `a` with it.
+    # Bug this guards: opening stood 19 units out on every screen.
+    #   Upright phone cut ground's disc off both sides, point `a` with it.
     #   Six frames, upright phones through wide desktop; rim sampled as picking samples it.
     var scene = initScene()
     addSeeds(scene)
@@ -894,8 +910,8 @@ suite "Camera":
 
 
   test "the camera still derives a frame and a transform a thousand kilometres out":
-    # Nothing downstream of distance has ceiling of its own: both clip planes are
-    #   fractions of it, so frustum keeps its shape however far eye stands.
+    # Nothing downstream of distance has ceiling of its own: both clip planes are fractions of it.
+    #   So frustum keeps its shape however far eye stands.
     let camera = cameraAround(ORIGIN, 1.0e6, Direction(x: 12, y: 15, z: 8))
     check camera.distance =~ 1.0e6
     let axes = camera.frame
@@ -911,9 +927,9 @@ suite "Camera":
 
 
   test "a travel aimed at the cursor keeps what is under it under it":
-    # Map reading of free flight's wheel: reader points at something and arrives there,
-    #   rather than zooming at middle of frame and panning afterwards. Checked where it
-    #   has to hold -- in pixels, against transform frame is actually drawn with.
+    # Map reading of free flight's wheel: reader points at something and arrives there.
+    #   Reader does not zoom at middle of frame and pan afterwards.
+    #   Checked where it has to hold -- in pixels, against transform frame is actually drawn with.
     const (width_zoom, height_zoom) = (1440, 900)
     for cursor in [
       ScreenPosition(x: 200.0, y: 700.0), ScreenPosition(x: 1300.0, y: 120.0),
@@ -947,8 +963,8 @@ suite "Camera":
 
 
   test "travelling in and back out returns the camera exactly where it stood":
-    # Wheel notch each way has to be round trip, or reader who overshoots and corrects
-    #   ends up somewhere they never chose.
+    # Wheel notch each way has to be round trip.
+    #   Else reader who overshoots and corrects ends up somewhere they never chose.
     var camera = initCameraDefault(WIDTH_OPENED, HEIGHT_OPENED)
     let
       opening = camera
@@ -995,10 +1011,10 @@ suite "Camera":
 
 
   test "free flight's wheel does nothing on empty sky, and a pinch keeps the distance to the pivot":
-    # Fault: wheel carried eye along pointer's ray at camera's own scale, which was
-    #   distance to pivot, and scaled it by each notch: 200 notches over empty sky took it to
-    #   near floor while nearest object stood 0.26 ahead (repository issue 535). Wheel refers
-    #   to object under pointer, and with none there it has nothing to come in to.
+    # Fault: wheel carried eye along pointer's ray at camera's own scale (repository issue 535).
+    #   That scale was distance to pivot, and wheel scaled it by each notch.
+    #   Over empty sky, 200 notches took it to near floor while nearest object stood 0.26 ahead.
+    #   Wheel refers to object under pointer, and with none there it has nothing to come in to.
     const (wide, tall) = (1440, 900)
     let cursor = ScreenPosition(x: 260.0, y: 720.0)
     var camera = cameraAround(ORIGIN, 12.0, Direction(x: 11, y: 6, z: 4))
@@ -1095,10 +1111,11 @@ suite "Camera":
 
 
   test "with no selection a zoom out over a far star holds the pivot's distance on its ray":
-    # Fault: zoom out took far star under pointer at any depth, and carried eye out by
-    #   notch's share of star's depth, out of solar system in one notch (repository issue
-    #   846). Past twice distance to point last zoom took, zoom out holds that distance on
-    #   pointer's ray instead. That point is pivot, where nothing has zoomed since placing.
+    # Fault: zoom out took far star under pointer at any depth (repository issue 846).
+    #   It carried eye out by notch's share of star's depth, out of solar system in one notch.
+    #   Past twice distance to point last zoom took, zoom out holds that distance on pointer's
+    #       ray instead.
+    #   That point is pivot, where nothing has zoomed since placing.
     const (wide, tall) = (1440, 900)
     let
       opened = cameraAround(ORIGIN, 19.0, Direction(x: 10, y: 15, z: 6))
@@ -1170,9 +1187,9 @@ suite "Camera":
 
 
   test "with no selection a pinch in over far stars holds the pivot's distance":
-    # Pinch takes places as second finger lands, before it knows its direction. Fingers
-    #   that then close past slop hold no place past twice distance to point last zoom took,
-    #   so pinch in over far stars backs eye off by fingers' ratio, as wheel's notch does.
+    # Pinch takes places as second finger lands, before it knows its direction.
+    #   Fingers that then close past slop hold no place past twice distance to point last zoom took.
+    #   So pinch in over far stars backs eye off by fingers' ratio, as wheel's notch does.
     const (wide, tall) = (1440, 900)
     let
       opened = cameraAround(ORIGIN, 19.0, Direction(x: 10, y: 15, z: 6))
@@ -1246,9 +1263,10 @@ suite "Camera":
     check abs(after.x - before.x) <= 0.5
     check abs(after.y - before.y) <= 0.5
     check norm(camera.eye - planet) =~ 10.0
-    # Notch after notch stops where point's sphere reaches every corner of frame: nearer
-    #   shows nothing more of it. Its drawn radius was floor before, and eye came on into
-    #   it until it filled screen and went past.
+    # Notch after notch stops where point's sphere reaches every corner of frame.
+    #   Nearer shows nothing more of it.
+    #   Its drawn radius was floor before.
+    #     Eye came on into it until it filled screen and went past.
     for _ in 1..40:
       interaction.dollyAtCursor(
         camera,
@@ -1270,8 +1288,9 @@ suite "Camera":
 
 
   test "a wheel with a selection stops where the point in the middle fills the frame":
-    # Fault: turntable's wheel had no floor, so notch after notch onto point in middle
-    #   carried eye into it, past where its sphere reached every corner.
+    # Fault: turntable's wheel had no floor.
+    #   So notch after notch onto point in middle carried eye into it.
+    #   Eye went past where its sphere reached every corner.
     const (wide, tall) = (1440, 900)
     let planet = Position(x: 3.0, y: 1.0, z: 0.0)
     var scene = initScene()
@@ -1298,9 +1317,9 @@ suite "Camera":
 
 
   test "free flight's wheel onto a line or a plane comes in past its radius, as neither draws one":
-    # Fault: floor of line or plane was its radius, 0.08 where nothing chose one, though
-    #   line is drawn at fixed width and plane at fixed extent. Wheel stopped 0.08 off
-    #   empty place on either.
+    # Fault: floor of line or plane was its radius, 0.08 where nothing chose one.
+    #   Yet line is drawn at fixed width and plane at fixed extent.
+    #   Wheel stopped 0.08 off empty place on either.
     const (wide, tall) = (1440, 900)
     let
       opened = cameraAround(ORIGIN, 2.0, Direction(x: 1, y: -3, z: 2))
@@ -1383,9 +1402,9 @@ suite "Camera":
 
 
   test "with a selection the wheel dollies about the pivot, wherever the pointer stands":
-    # Fault: selection's wheel came in to object under pointer, so eye slid along its line to
-    #   it, and sight, with pivot on it, left what is picked. Notches in and out over scene
-    #   carried pivot off point picked.
+    # Fault: selection's wheel came in to object under pointer.
+    #   So eye slid along its line to it, and sight, with pivot on it, left what is picked.
+    #   Notches in and out over scene carried pivot off point picked.
     const (wide, tall) = (1440, 900)
     let
       picked = Position(x: 3.0, y: 1.0, z: 0.0)
@@ -1441,9 +1460,9 @@ suite "Camera":
 
 
   test "free flight's zoom onto a point brings the pivot to its depth, and a selection's stands":
-    # Free flight follows what reader looks at: eye carried up to planet while pivot stayed
-    #   far behind left scale of frame behind too. With selection, wheel dollies about
-    #   pivot, which leaves it where it stands.
+    # Free flight follows what reader looks at.
+    #   Eye carried up to planet while pivot stayed far behind left scale of frame behind too.
+    #   With selection, wheel dollies about pivot, which leaves it where it stands.
     const (wide, tall) = (1440, 900)
     let planet = Position(x: 3.0, y: 1.0, z: 0.0)
     var scene = initScene()
@@ -1486,8 +1505,8 @@ suite "Camera":
     )
     check abs(level.distance - 6.0) < 1.0e-6
     check abs(level.pivot.z) < 1.0e-6
-    # Low in frame, where ground stood under raised pivot, nothing answers either: world
-    #   has no ground, so pivot stands and distance scales alone.
+    # Low in frame, where ground stood under raised pivot, nothing answers either.
+    #   World has no ground, so pivot stands and distance scales alone.
     var over_ground = cameraAround(
       Position(x: 0.0, y: 0.0, z: 1.0), 12.0, Direction(x: 11, y: 6, z: 7)
     )
@@ -1509,14 +1528,15 @@ suite "Camera":
 
   test "a zoom aims at the object under the cursor, and at nothing else":
     # Reader pointing at object means that object, at depth it actually stands at.
-    #   Anchored on plane through pivot instead, zoom crept past or short of it and
-    #   what was under cursor slid away as wheel turned.
+    #   Anchored on plane through pivot instead, zoom crept past or short of it.
+    #   What was under cursor slid away as wheel turned.
     const (wide, tall) = (1440, 900)
     let
       camera = cameraAround(ORIGIN, 20.0, Direction(x: 12, y: 5, z: 7))
       view_projection = camera.initMatrixViewProjection(float(wide) / float(tall))
-      # Point standing well above ground, so aiming at *it* and aiming at ground
-      #   under cursor are different answers and test can tell them apart.
+      # Point standing well above ground.
+      #   So aiming at *it* and aiming at ground under cursor are different answers.
+      #     Test can tell them apart.
       raised = Position(x: 2.0, y: -1.0, z: 6.0)
       on_screen = projectToScreen(view_projection, wide, tall, raised)
     var scene = initScene()
@@ -1552,8 +1572,8 @@ suite "Camera":
         cursor,
       ).isNone
 
-    # Plane under cursor is crossing, not place: anchored where ray meets it, but not
-    #   followed to depth, which is not plane's depth at middle of frame.
+    # Plane under cursor is crossing, not place: anchored where ray meets it.
+    #   But it is not followed to depth, which is not plane's depth at middle of frame.
     var scene_floor = initScene()
     scene_floor.addObject(
       planeThrough(ORIGIN.toMultivector, Direction(x: 0, y: 0, z: 1).toMultivector),
@@ -1576,8 +1596,8 @@ suite "Camera":
 
   test "a line is aimed at where the cursor crosses it, not at its stored support":
     # Cursor is ray and line is line, so in three dimensions two miss.
-    #   Point of line nearest ray is only answer both on line and under
-    #   cursor, and it moves along line as cursor slides down it.
+    #   Point of line nearest ray is only answer both on line and under cursor.
+    #   It moves along line as cursor slides down it.
     let
       anchor = Position(x: 0.0, y: 0.0, z: 0.0)
       axis = Direction(x: 1.0, y: 0.0, z: 0.0)
@@ -1595,10 +1615,11 @@ suite "Camera":
 
 
   test "the algebra's nearest point on a line agrees with the closed form":
-    # `positionOnLineNearest` answers through joins and meet; classical two-dot
-    #   closed form lives HERE, in test -- checking algebra against it is
-    #   project's purpose. Deterministic scatter of line/ray pairs, comfortably away
-    #   from parallel, so failure names same pair on every run.
+    # `positionOnLineNearest` answers through joins and meet.
+    #   Classical two-dot closed form lives HERE, in test.
+    #     Checking algebra against it is project's purpose.
+    #   Deterministic scatter of line/ray pairs, comfortably away from parallel.
+    #     So failure names same pair on every run.
     var seed = 9.0
     proc pseudo(): float =
       ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
@@ -1629,10 +1650,10 @@ suite "Camera":
 
 
   test "the algebra's near clip agrees with the componentwise clip":
-    # `clipToEyeSide` clips by plane depths and meet; componentwise interpolation.
-    #   -- very formula `mesh.addSegment`'s boundary packing still performs -- lives
-    #   HERE as reference, which also pins two clips to each other so
-    #   deliberate boundary asymmetry cannot drift.
+    # `clipToEyeSide` clips by plane depths and meet.
+    #   Componentwise interpolation lives HERE as reference.
+    #     It is very formula `mesh.addSegment`'s boundary packing still performs.
+    #     It also pins two clips to each other, so deliberate boundary asymmetry cannot drift.
     var seed = 17.0
     proc pseudo(): float =
       ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
@@ -1675,9 +1696,10 @@ suite "Camera":
 
 
   test "a right drag in free flight carries the point it holds under the pointer":
-    # Fault: rate stood here, share of distance to pivot for each pixel, which matched cursor
-    #   at one canvas height alone and ran 1.74 times it on 900 px. Held at three depths,
-    #   nearer than pivot, at it and far past it, since grab holds whatever depth it took.
+    # Fault: rate stood here, share of distance to pivot for each pixel.
+    #   It matched cursor at one canvas height alone and ran 1.74 times it on 900 px.
+    #   Held at three depths, since grab holds whatever depth it took:
+    #     Nearer than pivot, at it and far past it.
     const (wide, tall) = (1440, 900)
     let
       before = ScreenPosition(x: 700.0, y: 560.0)
@@ -1718,8 +1740,9 @@ suite "Camera":
 
 
   test "with no selection a right drag over empty sky keeps what the last zoom took under it":
-    # Fault: drag over nothing held pivot's depth, which key flight carries along, so after
-    #   flight ten home distances back pan moved sun tenth of pointer (repository issue 910).
+    # Fault: drag over nothing held pivot's depth (repository issue 910).
+    #   Key flight carries that depth along.
+    #   So after flight ten home distances back pan moved sun tenth of pointer.
     #   It holds reach of point last zoom took, as zoom out and pinch do.
     const (wide, tall) = (1440, 900)
     let
@@ -1747,8 +1770,9 @@ suite "Camera":
   test "a right drag with a selection zooms by the pointer's heights, and turns along the row":
     # Fault: rates stood here, fixed angle and fixed factor for each pixel, which matched
     #   cursor nowhere. Point held is one left drag's orbit holds, on sphere about pivot.
-    #   Across turns as left drag along pivot's row turns. Then point's height over row,
-    #   where that turn left it, scales as pointer's does, so away from row zooms in.
+    #   Across turns as left drag along pivot's row turns.
+    #   Then point's height over row, where that turn left it, scales as pointer's does.
+    #     So away from row zooms in.
     const (wide, tall) = (1440, 900)
     let
       row = 0.5 * float(tall)
@@ -1801,8 +1825,9 @@ suite "Camera":
 
 
   test "a right drag with a selection keeps the point it took at the press":
-    # Point asked again at each step lies on sphere zoom resizes, so it is other point, and
-    #   zoom turned on how many steps pointer sent. Taken once, path matters little.
+    # Point asked again at each step lies on sphere zoom resizes, so it is other point.
+    #   Zoom then turned on how many steps pointer sent.
+    #   Taken once, path matters little.
     const (wide, tall) = (1440, 900)
     let opening = cameraAround(ORIGIN, 19.0, Direction(x: 8, y: 14, z: 7))
     proc dragged(
@@ -1824,8 +1849,9 @@ suite "Camera":
             point_held = interaction.point_pan)
           at = next
       (camera, interaction.point_pan.get)
-    # Slant: twelve steps turn as one left drag along row, and leave point within 0.5 px of
-    #   height released at. Measured 0.21.
+    # Slant: twelve steps turn as one left drag along row.
+    #   They leave point within 0.5 px of height released at.
+    #   Measured 0.21.
     let
       (slant_press, slant_release) =
         (ScreenPosition(x: 760.0, y: 330.0), ScreenPosition(x: 700.0, y: 240.0))
@@ -1847,8 +1873,8 @@ suite "Camera":
     check slanted.distance < opening.distance
     check slanted.frame.forward =~ left.frame.forward
     check abs(seen.y - slant_release.y) < 0.5
-    # Middle column: dolly alone moves camera, so one step and twelve land alike, and out
-    #   and back returns exactly.
+    # Middle column: dolly alone moves camera, so one step and twelve land alike.
+    #   Out and back returns exactly.
     let
       (column_press, column_release) =
         (ScreenPosition(x: 720.0, y: 330.0), ScreenPosition(x: 720.0, y: 200.0))
@@ -1867,9 +1893,10 @@ suite "Camera":
 
 
   test "a vertical right drag with a selection zooms, and turns nothing":
-    # Fault: turn chased point's column after dolly spread it, and point stood near line
-    #   above pivot, where column asks for great yaw. One drag out, 80 px off middle,
-    #   swung azimuth 1.14 radians and sank elevation from 0.32 to 0.06.
+    # Fault: turn chased point's column after dolly spread it.
+    #   Point stood near line above pivot, where column asks for great yaw.
+    #   One drag out, 80 px off middle, swung azimuth 1.14 radians.
+    #     It sank elevation from 0.32 to 0.06.
     const (wide, tall) = (1440, 900)
     let opening = cameraAround(ORIGIN, 19.0, Direction(x: 8, y: 14, z: 7))
     for (press, release) in [
@@ -1901,9 +1928,10 @@ suite "Camera":
 
 
   test "a right drag with a selection turns across as a left drag along the pivot's row":
-    # Fault: turn carried point press took across, and point taken near top of frame stands
-    #   near line above pivot, where each pixel across asks for great yaw. Drag down from top
-    #   with hand's drift of few pixels swung azimuth 0.17 radians for each step.
+    # Fault: turn carried point press took across.
+    #   Point taken near top of frame stands near line above pivot.
+    #     There each pixel across asks for great yaw.
+    #   Drag down from top with hand's drift of few pixels swung azimuth 0.17 radians for each step.
     const (wide, tall) = (1440, 900)
     let
       opening = cameraAround(ORIGIN, 19.0, Direction(x: 8, y: 14, z: 7))
@@ -1949,8 +1977,9 @@ suite "Camera":
 
 
   test "framing a selection wider than the old ceiling pulls back past it":
-    # `distanceFitting` used to be clamped to same 500, so anything larger than
-    #   frame could hold at that distance was framed by giving up rather than by moving.
+    # `distanceFitting` used to be clamped to same 500.
+    #   So anything larger than frame could hold at that distance was framed by giving up.
+    #     It was not framed by moving.
     let camera = cameraAround(ORIGIN, 19.0, Direction(x: 5, y: 8, z: 4))
     check distanceFitting(4_000.0, camera, 1440, 900, 0.0) > 500.0
 

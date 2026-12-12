@@ -121,11 +121,11 @@ suite "Share":
 
 
   test "an empty bucket of the ring is an empty value, and no mark in the range of its second":
-    # Fault: fresh ring marked each bucket's second -1, sentinel in range of `int`, where empty
-    #   bucket's zero counts already add nothing to any pool (Article IV.4, review of pull
-    #   request 1036).
-    # Domain: fresh ring against default value of its type, for both counts it pools; its pool
-    #   at each second of first two windows, before and after one sample at second 0; and
+    # Fault: fresh ring marked each bucket's second -1, sentinel in range of `int` (Article IV.4).
+    #   Empty bucket's zero counts already add nothing to any pool (review of pull request 1036).
+    # Domain:
+    #   Fresh ring against default value of its type, for both counts it pools.
+    #   Its pool at each second of first two windows, before and after one sample at second 0.
     #   `count_sequences` seeded runs of adds, each pool against direct sum of its window.
     const
       count_sequences = 100
@@ -142,8 +142,9 @@ suite "Share":
     for second in 0 ..< 2 * SECONDS_SHARE:
       checkpoint $second
       check ring.pooled(second) == (if second < SECONDS_SHARE: sample else: default(CountsShare))
-    # Seconds climb by 0 to 3, or by whole window, so buckets that still name second 0 stand
-    #   beside one used again; each pool is read from last second added to one window past it.
+    # Seconds climb by 0 to 3, or by whole window.
+    #   So buckets that still name second 0 stand beside one used again.
+    #   Each pool is read from last second added to one window past it.
     var random_seeded = initRand(1060)
     for run in 0 ..< count_sequences:
       var
@@ -166,9 +167,9 @@ suite "Share":
 
 
   test "a second before the start has no bucket, so the ring refuses it by its type":
-    # Fault: negative second indexed ring below its first bucket and stopped, or, as multiple of
-    #   `SECONDS_SHARE`, wrote into one in silence. `pooled` read -1 as ring's own mark of empty
-    #   bucket (repository issue 970).
+    # Fault: negative second indexed ring below its first bucket and stopped.
+    #   Or, as multiple of `SECONDS_SHARE`, it wrote into one in silence.
+    #   `pooled` read -1 as ring's own mark of empty bucket (repository issue 970).
     # Domain: each second of two spans before start, both multiples among them. Second 0, low
     #   end of `Natural`, keeps what it counts.
     var ring = initRingShare[CountsShare]()

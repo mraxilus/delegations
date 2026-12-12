@@ -59,8 +59,8 @@ suite "Objects":
 
 
   test "a slide reads a weightless offset alone, and a motor reads back with no odd part":
-    # Fault: `motorSliding` dropped weight and every other grade of its offset, and `toMotor`
-    #   dropped every odd grade of its motor, both in silence (repository issue 970).
+    # Fault: `motorSliding` dropped weight and every other grade of its offset, in silence.
+    #   `toMotor` dropped every odd grade of its motor, in silence too (repository issue 970).
     for i in 0..<SAMPLES:
       let
         p = PLACES[i]
@@ -103,9 +103,9 @@ suite "Objects":
 
 
   test "a point reads its grade against its largest coefficient, whatever its weight":
-    # Guards against break on purpose that no case caught (repository issue 970): library's
-    #   reading off point itself at weight under one, against its absolute tolerance, takes
-    #   point of half weight beside stray term under billionth for point.
+    # Guards against break on purpose that no case caught (repository issue 970):
+    #   Library reads off point itself at weight under one, against its absolute tolerance.
+    #   That reading takes point of half weight beside stray term under billionth for point.
     # Stray term stays under absolute tolerance, and above billionth of each weight below.
     let
       point = Position(x: 0.25, y: -0.5, z: 0.75).toMultivector
@@ -139,8 +139,8 @@ suite "Objects":
 
 
   test "a read takes no horizon answer from its caller":
-    # Fault: five reads took `is_horizon` from caller, and answer that disagreed with value
-    #   gave wrong place or direction in silence (repository issue 970).
+    # Fault: five reads took `is_horizon` from caller (repository issue 970).
+    #   Answer that disagreed with value gave wrong place or direction in silence.
     let line_horizon = ⊖PLANES[0]
     check positionAnchor(line_horizon).isNone
     check not compiles(positionAnchor(line_horizon, is_horizon = false))
@@ -177,10 +177,12 @@ suite "Objects":
 
 
   test "a value reads in the horizon or out of it alike at each scale":
-    # Fault: norms of point at scale 1e-300 squared each coefficient to zero, so it read as
-    #   horizon point (repository issue 970). Scale past `2^512` squared them to infinity.
-    # Domain: point, line and plane of each sample, and their attitudes in horizon, each at
-    #   each power of two from `2^-1000` to `2^1000` by 100, which keeps every coefficient normal.
+    # Fault: norms of point at scale 1e-300 squared each coefficient to zero.
+    #   So it read as horizon point (repository issue 970).
+    #   Scale past `2^512` squared them to infinity.
+    # Domain: point, line and plane of each sample, and their attitudes in horizon.
+    #   Each at each power of two from `2^-1000` to `2^1000` by 100.
+    #   That range keeps every coefficient normal.
     check not isHorizon(1.0e-300 * POINTS[0])
     for i in 0..<SAMPLES:
       for m in [POINTS[i], LINES[i], PLANES[i], ⊖LINES[i], ⊖PLANES[i]]:
@@ -191,11 +193,14 @@ suite "Objects":
 
 
   test "an object on either side of the ratio of the horizon reads alike at each scale":
-    # Fault: case above held no object near ratio `TOLERANCE_ABS`, so scale by inexact factor,
-    #   bound of exact norms at 2^-540, and test of infinite weight alone each passed suite
-    #   (review of repository issue 970).
-    # Domain: point, line and plane of each sample, weight scaled to last value that reads as
-    #   horizon and to next, at each seventh power of two that keeps each coefficient normal.
+    # Fault: case above held no object near ratio `TOLERANCE_ABS`.
+    #   So each of these passed suite (review of repository issue 970):
+    #     Scale by inexact factor.
+    #     Bound of exact norms at 2^-540.
+    #     Test of infinite weight alone.
+    # Domain: point, line and plane of each sample.
+    #   Weight scaled to last value that reads as horizon and to next.
+    #   Each at each seventh power of two that keeps each coefficient normal.
     func weighted(m: Multivector, scale: float): Multivector =
       ## Scale each coefficient that weight norm reads, and keep each that it does not.
       for b in Basis:
@@ -226,9 +231,9 @@ suite "Objects":
 
   test "the incidence vocabulary answers what the classical forms answer, sign included":
     # Classical forms live HERE, in test, and algebra lives in `objects.nim`.
-    #   -- holding two equal is project's purpose, and it is also what pins every
-    #   sign and argument order before anything downstream leans on them. Deterministic
-    #   scatter, so failure names same case on every run.
+    #   -- holding two equal is project's purpose.
+    #   It is also what pins every sign and argument order before anything downstream leans on them.
+    #   Deterministic scatter, so failure names same case on every run.
     var seed = 3.0
     proc pseudo(): float =
       ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
@@ -243,9 +248,10 @@ suite "Objects":
       while norm(d) < 0.1: d = Direction(x: pseudo(), y: pseudo(), z: pseudo())
       normalize(d).get
 
-    # One fixed pin first: point one unit along plane's own construction
-    #   direction reads exactly +1 -- `plane ∨ point`, in that order; other order
-    #   negates and must not be what ships.
+    # One fixed pin first:
+    #   Point one unit along plane's own construction direction reads exactly +1.
+    #   That is `plane ∨ point`, in that order.
+    #     Other order negates and must not be what ships.
     let plane_pin = planeThrough(
       Position(x: 0, y: 0, z: 2).toMultivector,
       Direction(x: 0, y: 0, z: 1).toMultivector,
@@ -253,8 +259,8 @@ suite "Objects":
     check depthAgainst(plane_pin, Position(x: 0, y: 0, z: 3).toMultivector) =~ 1.0
     check depthAgainst(plane_pin, Position(x: 0, y: 0, z: 2).toMultivector) =~ 0.0
     check depthAgainst(plane_pin, Position(x: 5, y: -4, z: 1).toMultivector) =~ -1.0
-    # Doubled construction direction must change nothing: `planeThrough` unitizes, so
-    #   depth read is metric whatever length caller's direction happened to have.
+    # Doubled construction direction must change nothing: `planeThrough` unitizes.
+    #   So depth read is metric whatever length caller's direction happened to have.
     let plane_doubled = planeThrough(
       Position(x: 0, y: 0, z: 2).toMultivector,
       Direction(x: 0, y: 0, z: 2).toMultivector,
@@ -280,15 +286,15 @@ suite "Objects":
     let level = levelPlaneThrough(Position(x: 1, y: 2, z: 4).toMultivector)
     check depthAgainst(level, Position(x: -9, y: 6, z: 7).toMultivector) =~ 3.0
 
-    # Centroid, folded one place at time, against mean written out here. Sum
-    #   of unit-weight points carries weight n and total of coordinates, so
-    #   division `position` already does *is* averaging -- which is claim.
+    # Centroid, folded one place at time, against mean written out here.
+    #   Sum of unit-weight points carries weight n and total of coordinates.
+    #   So division `position` already does *is* averaging, which is claim.
     let places = [
       Position(x: 3.0, y: -1.0, z: 2.0), Position(x: -5.0, y: 4.0, z: 0.5),
       Position(x: 1.0, y: 9.0, z: -3.5), Position(x: 8.0, y: -2.0, z: 6.0),
     ]
-    # Fold starts from first point itself -- one place is its own middle -- and
-    #   carries running sum as multivector, so nothing has to be told count.
+    # Fold starts from first point itself: one place is its own middle.
+    #   It carries running sum as multivector, so nothing has to be told count.
     var middle = places[0].toMultivector
     check position(middle).get =~ places[0]
     for counted in 1..places.high:
@@ -298,15 +304,16 @@ suite "Objects":
         sum_x += places[i].x
         sum_y += places[i].y
         sum_z += places[i].z
-      # Every prefix, not only whole: incremental fold that is right at end and
-      #   wrong halfway is right by luck, and camera reads it at every length.
+      # Every prefix, not only whole.
+      #   Incremental fold that is right at end and wrong halfway is right by luck.
+      #   Camera reads it at every length.
       check position(middle).get =~ Position(
         x: sum_x / float(counted + 1),
         y: sum_y / float(counted + 1),
         z: sum_z / float(counted + 1),
       )
-      # And sum's own weight *is* how many places it is middle of -- which is what
-      #   lets running total stand in for count nobody carries.
+      # And sum's own weight *is* how many places it is middle of.
+      #   That lets running total stand in for count nobody carries.
       check middle[Basis.E4] =~ float(counted + 1)
 
 
@@ -326,9 +333,9 @@ suite "Objects":
 
 
   test "a line a metre long holds both its points, one unit out as near the origin, as placed":
-    # Join is catalogue's own, as reader builds it. About world origin its moment would
-    #   cancel to about 1e-5 of itself one unit out, and points would stand hundreds of
-    #   kilometres off.
+    # Join is catalogue's own, as reader builds it.
+    #   About world origin its moment would cancel to about 1e-5 of itself one unit out.
+    #   Points would then stand hundreds of kilometres off.
     let metre = 1.0 / (1000.0 * KILOMETRES_PER_ASTRONOMICAL_UNIT)
     for base in [PLACE_EARTH, PLACE_NEAR_ORIGIN]:
       for along in ALONGS_METRE:
@@ -351,8 +358,9 @@ suite "Objects":
 
 
   test "a plane a metre across holds its three points, and a line meets it where it crosses":
-    # Plane joined in catalogue from points metre apart carries weight near 1e-23, area
-    #   of their triangle; one unit out as near origin it holds all three, as does meet.
+    # Plane joined in catalogue from points metre apart carries weight near 1e-23.
+    #   That weight is area of their triangle.
+    #   One unit out as near origin it holds all three, as does meet.
     let
       metre = 1.0 / (1000.0 * KILOMETRES_PER_ASTRONOMICAL_UNIT)
       (first, second) = (ALONGS_METRE[0], Direction(x: 2.0 / 3.0, y: 1.0 / 3.0, z: -2.0 / 3.0))
