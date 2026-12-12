@@ -16,7 +16,8 @@ from ../../design/checks import BREAK
 
 
 const  #  Count samples, lay line, reaches across it and waves, and bound gain that laws below read.
-  SAMPLES_TURN = 1000  ## Count turns of simulation round trip law of radians draws, seeded.
+  SAMPLES_TURN_PAGE = 1000  ## Count turns of page round trip of degrees draws, seeded.
+  SAMPLES_TURN_SIMULATION = 1000  ## Count turns of simulation round trip of radians draws, seeded.
   SAMPLES_LENGTH = 1000  ## Count pairs of lengths law of metres reckons with, seeded.
   SAMPLES_TURNING = 200  ## Count turnings law of `continuous` draws, seeded.
   STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
@@ -199,6 +200,18 @@ suite "Internal: Angles of the drawing":
     check degrees(0.25'turns) =~ 90'deg and turns(90'deg) =~ 0.25'turns
 
 
+  test "a turn of the page crosses to degrees and back, over every whole degree and seeded turns":
+    # Article IX.2: `degrees` and `turns` are inverses of each other.
+    #   So each round trip gives back what it took, through tolerance.
+    for whole in -720..720:
+      let angle = Degrees(float(whole))
+      check degrees(turns(angle)) =~ angle
+    var random = initRand(31)
+    for _ in 0..<SAMPLES_TURN_PAGE:
+      let turn = Turns(random.rand(-4.0..4.0))
+      check turns(degrees(turn)) =~ turn
+
+
   test "a wound reach takes its angles in degrees, and refuses radians as a plain number":
     # Article IV.2: `sin` takes radians, and drawing bears in degrees.
     #   So radians passed as plain number read 57 times too short.
@@ -263,7 +276,7 @@ suite "Internal: Angles of the simulation":
       check toRadians(TurnsSimulation(angle / 360'deg)) =~ toRadians(angle)
       check float(toTurnsSimulation(toRadians(angle))) =~ angle / 360'deg
     var random = initRand(29)
-    for _ in 0..<SAMPLES_TURN:
+    for _ in 0..<SAMPLES_TURN_SIMULATION:
       let turn = TurnsSimulation(random.rand(-4.0..4.0))
       check float(toRadians(turn)) == 2.0 * PI * float(turn)  # Exact: simulation's arithmetic.
       check toTurnsSimulation(toRadians(turn)) =~ turn
