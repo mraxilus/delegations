@@ -271,6 +271,13 @@ and the shared allowance. This section adds only what differs for a curator.
    project then reads its lag in `koch check`, and moves its own pin as `GUIDE.md`, Toolchain,
    asks.
 
+   While that issue is open, also run again the test of each open sub-issue of the issue `Faults of
+   Nim and Nimony that this repository found`, where the fault is of Nim. Each sub-issue holds its
+   test. Run it on the new release and on the head of `devel`. Run a fault of Atlas on the Atlas
+   that the release ships, and on Atlas `master`. Close each fault that passes on one of them, and
+   name the version that passes it. Cost: each release needs a build of `devel` and of its
+   nimsuggest.
+
    `curator/knoller` and `curator/crier` pin the same version, because the checker imports each
    by path, and `toolchain.nim` fails the audit where one disagrees. A sibling imported by path is
    not a package, so it needs no lock. Each pin moves with the pin of `curator/audit`.
