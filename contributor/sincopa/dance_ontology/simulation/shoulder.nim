@@ -254,7 +254,7 @@ func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
   ##   Close every break narrower than `BREAK_ADULTS`: outer end of run that holds pole.
   ##   Each crossing is halved down, so break is measured end to end and not by stride.
 
-  func isHeld(θ: Degrees, across: Vector): bool =
+  func isHeld(θ: Degrees, across: Vector): bool {.compileTime.} =
     ## Decide whether union holds direction `θ` from pole toward `across`.
     ##   It does where elevation from hanging is under outline at its plane.
     ##   Outline runs straight between whole degrees.
@@ -271,7 +271,7 @@ func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
     arccos(clamp(-z, -1.0, 1.0)) * 180.0 / PI <=
         OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i+1] - OUTLINE_ADULTS[i]) * (plane - float(i))
 
-  func crossing(held, left: Degrees; across: Vector): Degrees =
+  func crossing(held, left: Degrees; across: Vector): Degrees {.compileTime.} =
     ## Narrow crossing between `held`, which union holds, and `left`, which it does not.
     var (inner, outer) = (held, left)
     for _ in 1..HALVINGS_ADULTS:
@@ -304,7 +304,7 @@ func knotsTraced(): seq[Knot] {.compileTime.} =
   ##   Middle alone is read, so feature that spares middle of its chord goes unseen.  Suite reads
   ##       edge every hundredth of degree.
 
-  func split(a, z: Knot; knots: var seq[Knot]) =
+  func split(a, z: Knot; knots: var seq[Knot]) {.compileTime.} =
     ## Put knots between `a` and `z`, in order, while chord misses trace.
     if z.φ - a.φ <= NARROWEST_ADULTS: return
     let middle = (φ: 0.5 * (a.φ + z.φ), θ: edgeTraced(0.5 * (a.φ + z.φ)))
