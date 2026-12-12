@@ -182,7 +182,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       ("lo na'e melbi zdani cu xunre", "zdani", "contrary beautiful nest"),
       ("lo je'a melbi zdani cu xunre", "zdani", "beautiful nest"),
       ("lo melbi barzda cu xunre", "barzda", "beautiful barzda"),
-      ("lo barda berpau cu xunre", "berpau", "big northern part of something")]
+      ("lo barda berpau cu xunre", "berpau", "big northern part of something"),
+      ("lo barda banlanzu cu xunre", "barda", "big language + family")]
     ## pa selci'a .e pa valsi .e le cmene be le traji cmalu tanru poi vasru le valsi to `#1186` toi
     ##   .i ro gerna valsi mu'u zo ke .e zo se cu jmina no selci'a
     ##   .i pa jorne valsi cu jmina le romoi valsi be le selci'a be vo'a
@@ -193,7 +194,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i zo nai cu jmina `not`
     ##   .i zo na poi lidne pa jorne valsi cu jmina `not` pu le pagbu poi lidne zo na
     ##   .i le pagbu cu du le traji clani linji poi fanmo pu zo na mu'u lu ke barda melbi ke'e li'u
-    ##   .i pa brivla poi ponse no selci'a cu jmina vo'a
+    ##   .i pa lujvo poi ponse no selci'a cu jmina le selci'a be ro pagbu be vo'a to `#1415D1 b` toi
+    ##   .i pa drata brivla poi ponse no selci'a cu jmina vo'a
     ##   .i ro se vasru be lo kurfa pe pa selci'a cu se vimcu mu'u `(e.g. territory)`
   COPIES_GROWTH_MOST = 2.5
     ## jdice lo traji barda ni lo klani be lo nu fukpi cu zenba ca lo nu le selci'a cu re roi clani
