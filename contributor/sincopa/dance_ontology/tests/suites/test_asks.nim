@@ -439,7 +439,7 @@ suite "Internal: What each card asks of simulation":
     #    Simulation turns anticlockwise for positive turns.
     check float(ask_by_key["C05"].turns) == -0.5  # Exact: half turn, whole in binary.
     check float(ask_by_key["C03"].turns) == 0.5  # Exact: half turn, whole in binary.
-    check wayTurn(HALF_TURN) == Way.Clockwise
+    check wayTurn(HalfTurns.half) == Way.Clockwise
 
 
   test "every single-hand card stands where its cell draws follow, facing as drawn":

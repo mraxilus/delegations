@@ -75,10 +75,14 @@ type
   HalfTurns* = distinct int  ## Define count of rotation in half turns, grain workbook uses.
   QuarterTurns* = distinct int  ## Define count of rotation in quarter turns, grain facing needs.
 
-const
-  NO_TURN* = HalfTurns(0)  ## Count rotation of nothing at all.
-  HALF_TURN* = HalfTurns(1)  ## Count rotation of half turn, grain of workbook.
-  WHOLE_TURN* = HalfTurns(2)  ## Count rotation of one whole turn.
+template nought*(t: typedesc[HalfTurns]): HalfTurns = HalfTurns(0)
+  ## Count rotation of nothing at all.
+
+template half*(t: typedesc[HalfTurns]): HalfTurns = HalfTurns(1)
+  ## Count rotation of half turn, grain of workbook.
+
+template whole*(t: typedesc[HalfTurns]): HalfTurns = HalfTurns(2)
+  ## Count rotation of one whole turn.
 
 
 func `=~`*(a, b: float): bool {.inline.} =

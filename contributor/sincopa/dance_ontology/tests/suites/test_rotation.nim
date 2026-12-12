@@ -50,10 +50,10 @@ suite "Internal: Twist":
     #   Red with sizes past three named as three, read 2026-12-06: four, five and six halves
     #       each read `one and a half turns`.
     var names: seq[string] = @[]
-    for size in NO_TURN..HALVES_NAMED:
+    for size in HalfTurns.nought..HALVES_NAMED:
       for way in [1, -1]:
         let name = nameTurn(way * size)
-        check name notin names or size == NO_TURN
+        check name notin names or size == HalfTurns.nought
         check ("half" in name) == (size mod 2 == 1)
         names.add name
 
@@ -75,7 +75,7 @@ suite "Internal: Twist":
     # Article IV.2: one grain does not pass for other, and literal says its grain.  Calls that
     #     compile stand beside each refusal, so refusal is of grain, and not of call.
     check not compiles(isFacing(1'qt)) and not compiles(isFacing(1))
-    check not compiles(seenAfter([NO_TURN, HALF_TURN]))
+    check not compiles(seenAfter([HalfTurns.nought, HalfTurns.half]))
     check compiles(isFacing(1'ht)) and compiles(seenAfter([0'qt, 2'qt]))
 
 
@@ -151,7 +151,7 @@ suite "Internal: What the arm can carry":
     # And not because rule says so: low wrap cannot hold full turn.
     #   So arm carried low that has turned that far has gone behind back.
     let low = fromKey("l-.").get.rest
-    for way in [HALF_TURN, -HALF_TURN]:
+    for way in [HalfTurns.half, -HalfTurns.half]:
       let half = low.turn(rotates(Dancer.Follow, way))
       check half.isSome
       check modifier(half.get.twist) == some(Modifier.Wrap)
@@ -162,7 +162,7 @@ suite "Internal: What the arm can carry":
 
   test "one and a half turns is refused, and the hold is what refuses it":
     let low = fromKey("l-.").get.rest
-    for way in [HALF_TURN, -HALF_TURN]:
+    for way in [HalfTurns.half, -HalfTurns.half]:
       check low.turn(rotates(Dancer.Follow, 3 * way)).isNone
       # Past hold's block, which is one that binds there: arm is
       #     lock by then, and lock is roomier of two.
@@ -235,7 +235,7 @@ func written(state: StateFrame): StateFrame =
   ##   One arrangement has one frame state, so mirror twin is compared as model writes it:
   ##       neutral of same-name pair above is one frame state, reached from either cross.
   var rested = state
-  rested.twist = NO_TURN
+  rested.twist = HalfTurns.nought
   rested.turn(rotates(Dancer.Follow, state.twist)).get
 
 
@@ -335,7 +335,7 @@ suite "Internal: Above":
       let stood = target.heldAbove
       checkpoint stood.key
       for who in Dancer:
-        for way in [HALF_TURN, -HALF_TURN]:
+        for way in [HalfTurns.half, -HalfTurns.half]:
           check stood.turn(rotates(who, 2 * way)) == some(stood)
           check stood.turn(rotates(who, 3 * way)) == stood.turn(rotates(who, way))
       check stood.turn(rotates(Dancer.Follow, 1'ht)) == stood.turn(rotates(Dancer.Follow, -1'ht))
@@ -374,7 +374,7 @@ suite "Internal: Above":
     check right_over.turn(rotates(Dancer.Follow, 2'ht)) == some(left_over)
     # Wound on past each cross to its diamond and its swan, and no further.
     #   Back past neutral to other diamond.
-    for (stood, way) in [(left_over, HALF_TURN), (right_over, -HALF_TURN)]:
+    for (stood, way) in [(left_over, HalfTurns.half), (right_over, -HalfTurns.half)]:
       checkpoint stood.key
       check stood.turn(rotates(Dancer.Follow, way)).isSome
       check stood.turn(rotates(Dancer.Follow, 2 * way)).isSome
@@ -468,7 +468,7 @@ suite "Internal: What there is":
       checkpoint stood.key
       check landings.len == (if stood.isOneHandAbove: 2 else: 6)
     let lone = fromKey("l-.").get.rest
-    for size in HALF_TURN..TURN_MOST:
+    for size in HalfTurns.half..TURN_MOST:
       check lone.turn(rotates(Dancer.Lead, size)) ==
           lone.turn(rotates(Dancer.Follow, -size))
 
@@ -593,6 +593,6 @@ suite "Internal: Facings":
     # Twist is follow's turn less lead's, so half turn each stores same twist as none.
     let (face, back) = ([0'qt, 0'qt], [2'qt, 2'qt])  # Quarter turns of each, from Face-to-face.
     check FRAMES[0].rest.stored(inHalves(face)) == FRAMES[0].rest.stored(inHalves(back))
-    check FRAMES[0].rest.stored(Turn(turns: [NO_TURN, HALF_TURN])) !=
-        FRAMES[0].rest.stored(Turn(turns: [NO_TURN, NO_TURN]))
+    check FRAMES[0].rest.stored(Turn(turns: [HalfTurns.nought, HalfTurns.half])) !=
+        FRAMES[0].rest.stored(Turn(turns: [HalfTurns.nought, HalfTurns.nought]))
     check facing(seenAfter(face)) != facing(seenAfter(back))

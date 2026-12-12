@@ -455,7 +455,7 @@ func facingTwist*(twist: int): Option[Facing] = turnedFacing(0'deg, float(twist)
 
 func isDrawnEitherWay*(target: Frame): bool =
   ## Decide whether frame draws same picture wound either way about.
-  renderFrame(target, HALF_TURN) == renderFrame(target, -HALF_TURN)
+  renderFrame(target, HalfTurns.half) == renderFrame(target, -HalfTurns.half)
 
 
 func chainFor*(holds: Holds): seq[Position] =
