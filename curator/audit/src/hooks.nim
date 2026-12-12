@@ -86,9 +86,8 @@
 ##   Phone shows first column alone.
 ##     So first cell opens with state, number and claim.
 ##     Second holds evidence or who acts, with tag of each carried rule.
-##   Each decision block reads as card, class says what blocks, and each ⛔ row names role it waits
-##       on.
-##     Coordinator, once trialed, lifts each block onto card unchanged.
+##   Each decision block reads as card, class says what blocks, and each ⛔ row names who acts.
+##     Coordinator lifts each block onto card unchanged, once Architect trials it.
 ##   So shape check holds what Architect decides on:
 ##     State word, class and place of each decision.
 ##     Two to four short options, and recommendation naming one.
