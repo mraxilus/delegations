@@ -1,16 +1,18 @@
-## Measure time of comparison and grade under rule of P07 against rule of pin, at width of
-##   this build (`part-scale`).
-##   Evaluation compiles this against changed library at rga4d, cga4d and cga5d, at default width
-##     and at 32 bits; exit code says it ran, and figures it prints are evidence that never gates.
+## Measure time of comparison and grade under rule of P07 against rule of pin (`part-scale`).
+##   Measure it at width of this build.
+##   Evaluation compiles this against changed library at rga4d, cga4d and cga5d.
+##     It compiles at default width and at 32 bits.
+##   Exit code says it ran, and figures it prints are evidence that never gates.
 ##   Rule of pin is copied here, since claim builds against changed library alone.
 ##   Equal pairs read every coefficient under both rules. Unequal pairs differ in scalar: rule of
 ##     pin stops at first coefficient. Rule of P07 stops in part holding scalar, after it reads
-##     scale of that part; in CGA it first reads and compares whole of part that bulk flat holds.
+##     scale of that part. In CGA it first reads and compares whole of part that bulk flat holds.
 ##   Points have Gaussian coordinates of deviation 1000 units: unit points in RGA, round points in
-##     CGA, whose grade under rule of P07 also scans for largest coefficient. Stray pairs, in
-##     RGA alone, are such points, one holding stray of 50 tolerances in its plane coefficient: rule
-##     of P07 calls them equal, and rule of pin stops there and does not.
-##   Near-zero multivectors hold Gaussian coefficients of deviation tenth of tolerance: both rules
+##     CGA. Grade of round points under rule of P07 also scans for largest coefficient.
+##   Stray pairs, in RGA alone, are such points. One point of each holds stray of 50 tolerances
+##     in its plane coefficient. Rule of P07 calls them equal, and rule of pin stops there and
+##     does not.
+##   Near-zero multivectors hold Gaussian coefficients of deviation tenth of tolerance. Both rules
 ##     call each equal to scalar zero and read every coefficient. They are drawn last, so other
 ##     cases read same objects as before.
 ##   Each timed loop sits in procedure of its own, so compiler estimates it hot, as caller's.

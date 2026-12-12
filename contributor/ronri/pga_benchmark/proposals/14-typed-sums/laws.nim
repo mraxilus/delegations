@@ -1,9 +1,11 @@
 ## Hold sums and differences of any two named types to their rule (`typed-sums`).
-##   Evaluation compiles this against changed library at each algebra its claim names; exit code
-##     is verdict: every law below holds, or program stops on assertion.
-##   Laws: for named types P and Q, each coefficient of 𝐦 + 𝐧 and 𝐦 − 𝐧 is sum or difference of
-##     coefficients at that basis, absent one read as zero; result is P where P is Q, else exact
-##     union of their bases, as named type with exactly those bases where one has them.
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##   Exit code is verdict: every law below holds, or program stops on assertion.
+##   Laws, for named types P and Q:
+##     - each coefficient of 𝐦 + 𝐧 and 𝐦 − 𝐧 is sum or difference of coefficients at that basis;
+##     - absent coefficient reads as zero;
+##     - result is P where P is Q, else exact union of their bases;
+##     - union is named type with exactly those bases where one has them.
 ##   −𝐦 keeps its type; s + 𝐦, 𝐦 + s, s − 𝐦 and 𝐦 − s hold bases of 𝐦 and scalar, by same rule.
 ##   Pairs sweep every named type algebra declares with every one, on either side.
 

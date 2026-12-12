@@ -1,34 +1,39 @@
-## Hold comparison and grade among moved objects at every distance from origin, and weigh noise
-##   each rule sees (`part-scale`).
-##   Evaluation compiles this against changed library at rga3d, rga4d, cga4d and cga5d, at
-##     default width and at 32 bits; exit code is verdict: every law below holds, or program
-##     stops on assertion.
-##   Rigid laws, at rga4d: point moved twice equals point moved once by composed motor; join
-##     moved equals join of moved points; meet moved equals meet of moved planes; moved point
-##     keeps grade one; plane whose normal turns by ten tolerances never equals plane it came from.
-##   Laws of grade, in each algebra: multivector with coefficient not finite equals nothing, finite
-##     one included, and one with infinite coefficient holds no grade. Scalar comparison weighs
-##     stray against scale of its part. `grade` agrees on each element with its twin here, at each
-##     width; at 64 bits it also reads every element of each population, and reads it right. Twin
-##     is part scale in RGA, and in CGA part scale or 16 rounding units of largest coefficient.
-##   Mixed populations: motion operators, products of two of them, general multivectors; in CGA
-##     products of two spheres; at cga5d transversions and dilations. One-grade populations:
-##     objects moved once or 30 times, k-vectors; in CGA round objects moved by conformal motion
+## Hold comparison and grade among moved objects at every distance from origin (`part-scale`).
+##   Weigh noise each rule sees.
+##   Evaluation compiles this against changed library at rga3d, rga4d, cga4d and cga5d.
+##     It compiles at default width and at 32 bits.
+##   Exit code is verdict: every law below holds, or program stops on assertion.
+##   Rigid laws, at rga4d:
+##     - point moved twice equals point moved once by composed motor;
+##     - join moved equals join of moved points;
+##     - meet moved equals meet of moved planes;
+##     - moved point keeps grade one;
+##     - plane whose normal turns by ten tolerances never equals plane it came from.
+##   Laws of grade, in each algebra:
+##     - multivector with coefficient not finite equals nothing, finite one included;
+##     - multivector with infinite coefficient holds no grade;
+##     - scalar comparison weighs stray against scale of its part;
+##     - `grade` agrees on each element with its twin here, at each width;
+##     - at 64 bits `grade` also reads every element of each population, and reads it right.
+##     Twin is part scale in RGA, and in CGA part scale or 16 rounding units of largest coefficient.
+##   Mixed populations: motion operators, products of two of them, general multivectors. CGA adds
+##     products of two spheres, and cga5d adds transversions and dilations. One-grade populations:
+##     objects moved once or 30 times, k-vectors. CGA adds round objects moved by conformal motion
 ##     operator, and spheres of every radius.
 ##   Figures it prints are evidence that never gates. Rigid figure is most decimal places one
-##     rule keeps with no noise in any sample: "pin" weighs coefficient against max(1, |x|, |y|),
-##     as pin does at each width; "P07" weighs it against largest absolute value
-##     of its part, bulk or weight, in either. Population figure is misreads of each zero test, as
-##     `Test` names each.
-##   Rigid scene sits at distance from origin: each coordinate and translation is Gaussian, with
+##     rule keeps with no noise in any sample. Rule "pin" weighs coefficient against
+##     max(1, |x|, |y|), as pin does at each width. Rule "P07" weighs it against largest absolute
+##     value of its part, bulk or weight, in either. Population figure is misreads of each zero
+##     test, as `Test` names each.
+##   Rigid scene sits at distance from origin. Each coordinate and translation is Gaussian, with
 ##     deviation distance / sqrt(3). Population scene draws each coordinate with deviation of its
-##     row, so its points lie about that deviation times square root of coordinate count away.
-##   Helpers `largest`, `part` and `unitizeAntidot` serve as P11's `laws.nim` ones do; here
+##     row. So its points lie about that deviation times square root of coordinate count away.
+##   Helpers `largest`, `part` and `unitizeAntidot` serve as P11's `laws.nim` ones do. Here
 ##     `part` returns index of part, and RGA uses two. Proposal does not build on P11.
-##   Rigid helpers `moved`, `sampleCoordinate`, `sampleDirection`, `samplePlane` and `sampleMotor`
-##     mirror those of P06's `noise.nim`, and `noisePin` mirrors `noise` there; fix to one reaches
-##     each. Here `samplePoint` takes deviation of each coordinate, so rigid laws pass distance /
-##     sqrt(3) and draw what `samplePoint` of P06 draws.
+##   Rigid helpers `moved`, `sampleCoordinate` and `sampleDirection` mirror those of P06's
+##     `noise.nim`. So do `samplePlane` and `sampleMotor`, and `noisePin` mirrors `noise` there.
+##     Fix to one reaches each. Here `samplePoint` takes deviation of each coordinate. So rigid
+##     laws pass distance / sqrt(3) and draw what `samplePoint` of P06 draws.
 
 {.experimental: "strictFuncs".}
 
@@ -51,8 +56,8 @@ type  # Define zero tests laws compare, and kinds of object they build.
     Library = "grade"  ## Read `grade` of changed library.
 
   KindObject = tuple[name: string, count_points: int, is_flat: bool]
-    ## Define kind of object: points it wedges, and whether it is flat; in CGA flat one wedges
-    ##   infinity too.
+    ## Define kind of object: points it wedges, and whether it is flat.
+    ##   In CGA flat one wedges infinity too.
 
 const  # Fix samples, distances, deviations and radii of laws, and name algebra and twin test.
   SAMPLES = 4096  ## Count samples of each rigid law at each distance.
@@ -365,9 +370,9 @@ func kinds(): seq[KindObject] =
 
 
 proc holdNonFinite() =
-  ## Hold that multivector with coefficient not finite equals nothing, itself included, where at
-  ##   pin infinity equals any finite coefficient; and that one with infinite coefficient holds no
-  ##   grade, wherever infinity lies.
+  ## Hold that multivector with coefficient not finite equals nothing, itself included.
+  ##   At pin, by contrast, infinity equals any finite coefficient.
+  ##   Hold too that multivector with infinite coefficient holds no grade, wherever infinity lies.
   for b in Basis:
     for value in [Inf, NaN]:
       let source = samplePoint(1)
@@ -383,8 +388,8 @@ proc holdNonFinite() =
 
 
 proc holdPopulations() =
-  ## Read every population with each zero test, print misreads of each, and hold `grade` with its
-  ##   twin on every population, and right on every population at 64 bits.
+  ## Read every population with each zero test, and print misreads of each.
+  ##   Hold `grade` with its twin on every population, and right on every population at 64 bits.
 
   template tally(label: string, is_one_grade_expected: bool, sampled: untyped) =
     ## Sample elements of one population, then print and add misreads of each test.
@@ -420,8 +425,8 @@ proc holdPopulations() =
   for b in Basis: parts[b] = b.part
   echo "population: elements read, then misreads of each zero test"
 
-  # Tally mixed populations: motion operators and their products; in CGA products of spheres,
-  # and at cga5d transversions and dilations.
+  # Tally mixed populations: motion operators and their products.
+  # In CGA tally products of spheres too, and at cga5d transversions and dilations.
   for deviation in DEVIATIONS:
     tally(&"motion operator of two planes, deviation {deviation:.0e}", false,
       sampleMotion(deviation))
@@ -471,8 +476,8 @@ proc holdPopulations() =
 
 
 proc holdScalar() =
-  ## Hold that scalar comparison weighs stray against scale of its part; first basis vector lies
-  ##   in part of scalar in each algebra.
+  ## Hold that scalar comparison weighs stray against scale of its part.
+  ##   First basis vector lies in part of scalar in each algebra.
   var m: Multivector
   m[Basis.scalar] = 1000
   m[Basis.scalar.succ] = TOLERANCE_ABS * 500
