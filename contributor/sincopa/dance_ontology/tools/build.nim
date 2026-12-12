@@ -191,8 +191,9 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##   which hosted copy has not, and `app/artifact.html` is same page as published.
   VARIABLE_CHROMIUM = "DANCE_CHROMIUM"
     ## Name environment variable naming Chromium to drive; empty fetches Playwright's own.
-    ##   Same name `design/shot.nim` and `tools/drive/main.ts` read, so one browser serves all
-    ##     three.  Copy, not import: harness is TypeScript, and `shot` compiles to JavaScript alone.
+    ##   Copied in `design/shot.nim` and `tools/drive/main.ts`, which read same variable.
+    ##     So one browser serves all three.
+    ##     Copy, not import: `shot` needs `asyncjs`, which C lacks, and harness is TypeScript.
 
 
 proc run(program: string, arguments: openArray[string], failure = "") =
