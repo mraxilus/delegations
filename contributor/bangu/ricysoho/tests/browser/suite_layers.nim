@@ -559,6 +559,7 @@ proc runSuite() {.async.} =
   scrolledTop()
   ended "Sign that lies in no word takes pointer, and teaches each word it stands for"
 
+  var parts_glossed = 0
   for k, text in texts:
     let
       model = cstring(text).toModel
@@ -603,9 +604,17 @@ proc runSuite() {.async.} =
         if part.isNull:
           let
             w = parseInt($item.getAttribute("data-p").to(cstring))
-            meaning = meanings[k].split('\n')[w]
-          expectThat $item.querySelector(".en").textContent.to(cstring) == meaning.split('\t')[1],
-              "word part takes gloss native build gives it: " & text
+            fields = meanings[k].split('\n')[w].split('\t')
+            # pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu
+            #   .i se ki'u bo pa linji pe le karda be pa linji cu jarco le glico valsi poi le cnita
+            #       cu jarco ke'a
+            shown = if fields[1].endsWith(LESSON_NONE) and fields[4].len > 0:
+                fields[1].replace(LESSON_NONE, fields[4])
+              else: fields[1]
+          expectThat $item.querySelector(".en").textContent.to(cstring) == shown,
+              "word part takes gloss native build gives it, and unlisted lujvo glosses of its " &
+              "parts: " & text
+          if shown != fields[1]: inc parts_glossed
           expectThat $item.querySelector("b").textContent.to(cstring) == $model.words[w].text and
               $item.querySelector(".sel").textContent.to(cstring) == $model.words[w].gloss,
               "word part names word and its selma'o: " & text
@@ -620,6 +629,9 @@ proc runSuite() {.async.} =
           expectThat $item.querySelector("q").textContent.to(cstring) ==
               $model.text.slice(model.words[model.bars[p].first].s,
               model.words[model.bars[p].last].e), "bar part quotes its words: " & text
+  expectThat parts_glossed >= COUNT_GLOSSES_PARTS_LEAST,
+      "cases hold " & $COUNT_GLOSSES_PARTS_LEAST & " word parts glossed by their parts; got `" &
+      $parts_glossed & "`"
   scrolledTop()
   ended "Lesson teaches bar under pointer, its text, each bar that holds it, and each part of it"
 
