@@ -211,8 +211,9 @@ func isOneHandAbove(state: StateFrame): bool =
   state.frame.countHolds == 1 and state.isHoldingAbove
 
 
-func heldAbove(target: Frame): StateFrame =
+func heldAbove*(target: Frame): StateFrame =
   ## Get frame at rest, each arm that holds carried above.
+  ##   Exported for `test_axle.nim`, which stands each frame of axle so.
   result = target.rest
   for side in Side:
     if target.hold[side].isSome:

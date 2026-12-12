@@ -10,6 +10,7 @@
 import std/[options, sequtils, strutils, unittest]
 
 import ../../src/dance_ontology
+from ./test_rotation import heldAbove
 
 
 
@@ -20,15 +21,6 @@ func attribute(element, name: string): int =
     at = element.find(key)
   doAssert at >= 0, "Element should carry `" & name & "`; got `" & element & "`."
   parseInt(element[at+key.len..<element.find('"', at+key.len)])
-
-
-func heldAbove(target: Frame): StateFrame =
-  ## Get frame at rest, each arm that holds carried above.
-  result = target.rest
-  for side in Side:
-    if target.hold[side].isSome:
-      result.level[side] = Level.Above
-
 
 
 suite "Internal: The axle":
