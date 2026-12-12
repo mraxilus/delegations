@@ -109,7 +109,7 @@ suite "Internal: The rig":
     #  Check flat palm and back with round edges: two flats and one circle of hand's thickness.
     let thick = handThick(HUMAN)
     check 2.0 * (HUMAN.hand_broad - thick) + PI * thick =~ HUMAN.hand_round
-    check thick > Metres(0.025) and thick < Metres(0.035)  # about three centimetres, as hand is
+    check thick > Metres(0.025) and thick < Metres(0.035)  # About three centimetres, as hand is.
 
 
   test "a grip locks palm to palm, frees at the fingertips, and frees more as it holds less deep":
@@ -340,8 +340,8 @@ suite "Internal: One arm, forward and back":
     check margin(twist_range, twist_range.upper + Radians(0.1)) < 0.0
     check margin(twist_range, twist_range.lower) =~ 0.0
     let bend_range = HUMAN.range[Dof.Bend]
-    check margin(bend_range, Radians(0.0)) > 1.0  # stop leant on costs nothing
-    check margin(bend_range, Radians(-0.1)) < 0.0  # past stop refuses
+    check margin(bend_range, Radians(0.0)) > 1.0  # Stop leant on costs nothing.
+    check margin(bend_range, Radians(-0.1)) < 0.0  # Past stop refuses.
 
 
 

@@ -239,7 +239,7 @@ suite "Internal: Pages speak of the lead and the follow":
 
   test "no string a page shows says a gendered word":
     for (file, said, is_key) in SAID:
-      if is_key: continue  # read back by that name
+      if is_key: continue  # Read back by that name.
       for word in gendered:
         if said.toLowerAscii.isSaying(word):
           checkpoint file & " says `" & word & "`: " & said
@@ -295,7 +295,7 @@ suite "Internal: Pages name each page by glossary's own word":
     #    Cost: shell of Explorer is not read.
     #      Its markup names element `app` and script `app.js`, and its one line of text is title.
     for (file, said, is_key) in SAID:
-      if is_key or ' ' notin said: continue  # key, or name of element
+      if is_key or ' ' notin said: continue  # Key, or name of element.
       let words = said.toLowerAscii.replace(RIG_VIEWER, "")
       for term, rejects in rejected:
         for word in rejects:
