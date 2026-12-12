@@ -1147,8 +1147,8 @@ at the nine algebras. It holds the order of the rest after a `delete` at the con
 alone, since a rigid cell holds one term. Its walk reads each table of pin. The program claim of
 P12 runs it at the nine algebras, and the evaluation of 2026-12-12 holds it.
 
-A cell of three terms under the conformal metric fails the laws at cga3d, and a cell of one term
-there stops the build at cga3d. A `delete` that keeps the term of a freed slot fails them at rga2d
+A cell of three terms under the conformal metric fails the laws at cga3d. A cell of one term there
+stops the build at cga3d. A `delete` that keeps the term of a freed slot fails them at rga2d
 and cga3d. Verified by hand under Nim 2.4.0 on 2026-12-12 at pin, with the other faults that the
 Evidence of P12 names.
 
