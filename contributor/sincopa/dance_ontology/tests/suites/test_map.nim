@@ -137,8 +137,9 @@ suite "Internal: The layout":
 
 suite "Internal: The map's drawing":
   test "every move is one line and every compound move is one curve":
-    let picture = renderMap(none(Frame))
-    let (moved, joined) = countMoves()
+    let
+      picture = renderMap(none(Frame))
+      (moved, joined) = countMoves()
     # Each line stands for pair of moves that cross it.
     #   Curve stands for pair too, but is drawn in halves.
     #     Two moves it stands for are led by different arms, and each half is inked for its own.
