@@ -48,10 +48,11 @@ proc hostServing(served: openArray[string]): proc(version: string): Answer =
 
 
 proc searchLogged(
-  pin: string, served, unread: openArray[string]
+  pin: string, served, unread: openArray[string], as_newer = false
 ): tuple[search: Search, asked: seq[string]] =
   ## Search after pin on host serving `served`, answering neither way for `unread`.
   ##   Return search and each version asked, in order.
+  ##   `as_newer` reads newer series alone, as `searchReleases` does.
   var asked: seq[string]
   let (held, silent) = (served.toHashSet, unread.toHashSet)
 
@@ -62,7 +63,7 @@ proc searchLogged(
     elif version in held: answer(0, "200")
     else: answer(0, "404")
 
-  let search = searchReleases(pin, ask)
+  let search = searchReleases(pin, ask, as_newer = as_newer)
   (search, asked)
 
 
@@ -145,24 +146,27 @@ suite "Search":
         let
           pin = series & "." & $patch
           (search, _) = searchLogged(pin, served, [])
+          (search_newer, _) = searchLogged(pin, served, [], as_newer = true)
           parts = pin.split('.').mapIt(it.parseInt)
           newer = [
             $parts[0] & "." & $(parts[1] + 1) & ".0",
             $parts[0] & "." & $(parts[1] + 2) & ".0",
             $(parts[0] + 1) & ".0.0",
           ].filterIt(it in served).mapIt(it.latestServed)
-        check search.failure == ""
-        check search.latest == series & "." & $patches[^1]
-        check search.newer == newer
+        check search == Search(latest: series & "." & $patches[^1])  # newer series unread
+        check search_newer == Search(latest: pin, newer: newer)  # series of pin unread
         inc count
     check count == COUNT_SERVED
 
 
-  test "search asks pin, each patch until two in row read missing, then three newer series":
+  test "search asks pin and each patch until two in row read missing; newer, pin and three series":
     # Case: curators pin `2.4.2`, on host as read 2026-11-26.
     let (search, asked) = searchLogged("2.4.2", versionsServed(), [])
-    check asked == @["2.4.2", "2.4.3", "2.4.4", "2.5.0", "2.6.0", "3.0.0"]
+    check asked == @["2.4.2", "2.4.3", "2.4.4"]
     check search == Search(latest: "2.4.2")
+    let (search_newer, asked_newer) = searchLogged("2.4.2", versionsServed(), [], as_newer = true)
+    check asked_newer == @["2.4.2", "2.5.0", "2.6.0", "3.0.0"]
+    check search_newer == Search(latest: "2.4.2")
 
 
   test "one patch missing between two keeps series, two end it, and patches compare by number":
@@ -182,7 +186,7 @@ suite "Search":
     for mask in 0 ..< COUNT_SUBSETS:
       let
         chosen = (0 .. 2).toSeq.filterIt((mask shr it and 1) == 1).mapIt(newer[it])
-        (search, _) = searchLogged("2.4.2", @["2.4.2"] & chosen, [])
+        (search, _) = searchLogged("2.4.2", @["2.4.2"] & chosen, [], as_newer = true)
       check search == Search(latest: "2.4.2", newer: chosen)
       inc count
     check count == COUNT_SUBSETS
@@ -192,37 +196,50 @@ suite "Search":
     # Case: Architect ruled `#1311D5 a`, so each release of newer series reaches curators.
     # Domain: gaps of one in two newer series, and gap of two ending one.
     let (search, asked) = searchLogged(
-      "2.4.2", ["2.4.2", "2.6.0", "2.6.2", "2.6.4", "3.0.0", "3.0.1"], []
+      "2.4.2", ["2.4.2", "2.6.0", "2.6.2", "2.6.4", "3.0.0", "3.0.1"], [], as_newer = true
     )
     check search == Search(latest: "2.4.2", newer: @["2.6.4", "3.0.1"])
     check asked == @[
-      "2.4.2", "2.4.3", "2.4.4", "2.5.0", "2.6.0", "2.6.1", "2.6.2", "2.6.3", "2.6.4", "2.6.5",
-      "2.6.6", "3.0.0", "3.0.1", "3.0.2", "3.0.3",
+      "2.4.2", "2.5.0", "2.6.0", "2.6.1", "2.6.2", "2.6.3", "2.6.4", "2.6.5", "2.6.6", "3.0.0",
+      "3.0.1", "3.0.2", "3.0.3",
     ]
-    let (gapped, asked_gapped) = searchLogged("2.4.2", ["2.4.2", "2.6.0", "2.6.3"], [])
+    let (gapped, asked_gapped) =
+      searchLogged("2.4.2", ["2.4.2", "2.6.0", "2.6.3"], [], as_newer = true)
     check gapped.newer == @["2.6.0"]  # gap of two ends newer series too
     check "2.6.3" notin asked_gapped
 
 
   test "host holding no tarball of pin itself leaves search unsound, and is asked nothing more":
     # Domain: host that moved its tarballs, which would read each later release as missing.
-    let (search, asked) = searchLogged("2.4.2", ["2.4.4"], [])
-    check asked == @["2.4.2"]
-    check "pin itself" in search.failure and search.failure.endsWith("got `2.4.2`.")
-    check search.latest == "2.4.2"
+    for as_newer in [false, true]:
+      let (search, asked) = searchLogged("2.4.2", ["2.4.4", "2.6.0"], [], as_newer = as_newer)
+      check asked == @["2.4.2"]
+      check "pin itself" in search.failure and search.failure.endsWith("got `2.4.2`.")
+      check search.latest == "2.4.2"
 
 
   test "ask answering neither way stops search at that version, and names version and answer":
     # Domain: pin, each patch, each newer series, and each patch of newer series served.
-    for (unread, asks) in [
-      ("2.4.2", 1), ("2.4.3", 2), ("2.4.4", 3), ("2.5.0", 4), ("2.6.0", 5), ("2.6.1", 6),
-      ("2.6.2", 7), ("3.0.0", 8),
+    for (unread, asks, as_newer) in [
+      ("2.4.2", 1, false), ("2.4.3", 2, false), ("2.4.4", 3, false), ("2.4.2", 1, true),
+      ("2.5.0", 2, true), ("2.6.0", 3, true), ("2.6.1", 4, true), ("2.6.2", 5, true),
+      ("3.0.0", 6, true),
     ]:
-      let (search, asked) = searchLogged("2.4.2", ["2.4.2", "2.6.0"], [unread])
+      let (search, asked) =
+        searchLogged("2.4.2", ["2.4.2", "2.6.0"], [unread], as_newer = as_newer)
       check asked.len == asks and asked[^1] == unread  # nothing asked after it
       check ("for `" & unread & "`") in search.failure
       check search.failure.endsWith("got `503`.")  # status fake host gave
       check search.newer.len == 0
+
+
+  test "answer neither way that verdict never reads fails nothing":
+    # Case: review of `#1311D5 a`; search that asked both failed lag for unread newer series.
+    let (search, asked) = searchLogged("2.4.2", ["2.4.2", "2.6.0"], ["2.6.0"])
+    check search == Search(latest: "2.4.2") and "2.6.0" notin asked
+    let (search_newer, asked_newer) =
+      searchLogged("2.4.2", ["2.4.2", "2.4.4"], ["2.4.3"], as_newer = true)
+    check search_newer == Search(latest: "2.4.2") and "2.4.3" notin asked_newer
 
 
   test "host answering published for every patch is caught at bound, and never asked forever":
@@ -243,7 +260,7 @@ suite "Search":
     # Domain: host answering published for each patch of `2.6`, past bound.
     var served = @["2.4.2"]
     for patch in 0 .. ASKS_SERIES_MAX + 1: served.add "2.6." & $patch
-    let search = searchReleases("2.4.2", hostServing(served))
+    let search = searchReleases("2.4.2", hostServing(served), as_newer = true)
     check "answers for what it lacks" in search.failure
     check search.failure.endsWith("got `2.6.0`.")
     check search == Search(latest: "2.4.2", failure: search.failure)  # no half search stands
@@ -260,9 +277,10 @@ suite "Search":
 
   test "pin of other shape than `X.Y.Z` is failure, and asks nothing":
     for pin in ["2.4", "2.4.2.1", "", "2.4.x", COMMIT]:
-      let (search, asked) = searchLogged(pin, ["2.4.2"], [])
-      check asked.len == 0
-      check search.failure.endsWith("got `" & pin & "`.")
+      for as_newer in [false, true]:
+        let (search, asked) = searchLogged(pin, ["2.4.2"], [], as_newer = as_newer)
+        check asked.len == 0
+        check search.failure.endsWith("got `" & pin & "`.")
 
 
 
@@ -381,7 +399,8 @@ suite "Verb":
         check failure.endsWith(tail)
 
 
-  test "driver of no release pin is finding, and asks nothing":
+  test "driver of no release pin is finding, failure as newer, and asks nothing":
+    # Case: review of `#1311D5 a`; finding as newer opened issue of newer series that names none.
     var count = 0
 
     proc ask(version: string): Answer =
@@ -389,8 +408,10 @@ suite "Verb":
       inc count
       answer(0, "200")
 
-    for as_newer in [false, true]:
-      let (lines, found, failure) =
-        checkReleases([Pinned(path: PATH_RICTADNI, pin: "2.4.0")], ask, as_newer = as_newer)
-      check lines.len == 0 and count == 0 and failure == ""
-      check found.len == 1 and found[0].message.startsWith("Driver pins no release")
+    let pins = [Pinned(path: PATH_RICTADNI, pin: "2.4.0")]
+    let (lines, found, failure) = checkReleases(pins, ask)
+    check lines.len == 0 and count == 0 and failure == ""
+    check found.len == 1 and found[0].message.startsWith("Driver pins no release")
+    let newer = checkReleases(pins, ask, as_newer = true)
+    check newer.lines.len == 0 and newer.found.len == 0 and count == 0
+    check newer.failure == "Driver pins no release, so no newer series can be read; got none."
