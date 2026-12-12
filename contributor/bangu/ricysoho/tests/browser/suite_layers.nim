@@ -141,9 +141,10 @@ proc drawnUnit(selector: cstring) {.async.} =
   ##   .i le papri cu pixra lo pagbu poi jibni le se viska po'o to `SCREENS_LOADED` toi
   if not DOCUMENT.querySelector(selector).classList.contains(cstring("off")).to(bool): return
   DOCUMENT.querySelector(selector).scrolledAt
-  for k in 0 ..< WAIT_MOST:
+  for _ in 0..<WAIT_MOST:
     await nextFrame()
     if not DOCUMENT.querySelector(selector).classList.contains(cstring("off")).to(bool): return
+  expectThat false, "part draws once it is in view: " & $selector
 
 
 proc shownAt(offset: int) {.async.} =
@@ -559,7 +560,7 @@ proc runSuite() {.async.} =
         parent = model.bars[parent].parent
       expectThat chosenKey() == "b" & $b, "lesson takes bar under pointer: " & text
       expectThat shownLesson(".titles .kind > span:first-child") == lesson_kind.lojban and
-          lesson_kind.lojban == names.getOrDefault(b),
+          b in names and lesson_kind.lojban == names.getOrDefault(b),
           "bar takes Lojban name it takes under text: " & text
       expectThat shownLesson(".titles .kind > span:last-child") == expected[0] and
           shownLesson(".meaning") == expected[1],
@@ -571,7 +572,7 @@ proc runSuite() {.async.} =
           "lesson quotes words of bar: " & text
       for button in queryAll("#lesson .path button"):
         let held = parseInt($button.getAttribute("data-b").to(cstring))
-        expectThat $button.textContent.to(cstring) == names.getOrDefault(held),
+        expectThat held in names and $button.textContent.to(cstring) == names.getOrDefault(held),
             "bar of path takes name it takes under text: " & text
       expectThat partKeys() == model.parted(b), "lesson lists parts of bar in order: " & text
       for item in queryAll("#lesson ol li"):
@@ -589,7 +590,7 @@ proc runSuite() {.async.} =
           let
             p = parseInt($part.to(cstring))
             name = names.getOrDefault(p)
-          expectThat $item.querySelector(".kind").textContent.to(cstring) == name and
+          expectThat p in names and $item.querySelector(".kind").textContent.to(cstring) == name and
               $item.querySelector(".en").textContent.to(cstring) == taught[p].split('\t')[0] and
               $item.querySelector(".what").textContent.to(cstring) == taught[p].split('\t')[1],
               "bar part takes names and text native build gives it: " & text
