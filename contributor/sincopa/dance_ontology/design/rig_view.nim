@@ -1,19 +1,22 @@
 ## View sweeps and stills `design/rig` recorded: draw what engine collides.
 ##
-##   Debug view, not illustration.  Every capsule engine was handed is drawn, at
-##     world ends engine reports, at radius engine collides on.  Nothing is added
-##     for looks and nothing is left out: arm that is not holding is still drawn,
-##     because arm that is not holding is still in room.
-##   Projection, painter's order and what each capsule is put down as are
-##     `drawn`'s, pure and held to laws natively; this file only puts ink on
-##     canvas in that order.
-##   One list of entries: every still of Reference first, in page's order, then
-##     every sweep.  Stage shows one; every still is also drawn small beside its
-##     own card of Reference, and clicking card puts it on stage.  Architect: lay
-##     Reference and simulation side by side, with next and previous.
-##   Data is read in place through `jsffi`, never copied into Nim values: every
-##     copy on JS backend is deep (STYLE.md), and this is read each time stage is drawn: each
-##     step of play (`TICK`), and each drag, zoom, scrub and choice of entry.
+##   Debug view, not illustration.
+##     Every capsule engine was handed is drawn, at world ends engine reports.
+##     Each is drawn at radius engine collides on.
+##     Nothing is added for looks and nothing is left out.
+##     Arm that is not holding is still drawn, because arm that is not holding is still in room.
+##   Projection, painter's order and what each capsule is put down as are `drawn`'s.
+##     `drawn` is pure and held to laws natively.
+##     This file only puts ink on canvas in that order.
+##   One list of entries: every still of Reference first, in page's order, then every sweep.
+##     Stage shows one.
+##     Every still is also drawn small beside its own card of Reference.
+##     Clicking card puts it on stage.
+##     Architect: lay Reference and simulation side by side, with next and previous.
+##   Data is read in place through `jsffi`, never copied into Nim values.
+##     Every copy on JS backend is deep (STYLE.md).
+##     Data is read each time stage is drawn: each step of play (`TICK`).
+##       Each drag, zoom, scrub and choice of entry draws stage too.
 
 {.experimental: "strictFuncs".}
 
@@ -43,12 +46,13 @@ const VERDICTS* = [
   ## List every whole sentence viewer shows as its verdict, in one table.
   ##   Still that holds says how simulation reached it, as recording marks it (`planned`):
   ##     wound from rest by walk (`walk.stood`), or planned arm by arm (`walk.plannedStill`).
-  ##   Page is built in browser, so no page on disk carries these sentences and
-  ##     `test_marks` cannot read them.  Table is what `test_said` counts instead, which
-  ##     holds them to same two rules as prose written into markup (Article VI.8).
-  ##   Verdict of sweep that stops is not whole sentence: it opens `Stops at <b>N</b> turns:`
-  ##     and closes with reason recorded by simulation, so it is built at reading time
-  ##     and counted by nothing.
+  ##   Page is built in browser, so no page on disk carries these sentences.
+  ##     So `test_marks` cannot read them.
+  ##     Table is what `test_said` counts instead.
+  ##     It holds them to same two rules as prose written into markup (Article VI.8).
+  ##   Verdict of sweep that stops is not whole sentence.
+  ##     It opens `Stops at <b>N</b> turns:` and closes with reason recorded by simulation.
+  ##     So it is built at reading time and counted by nothing.
 
 
 # Browser's own calls, one line each; `tests/test_said` reaches `toFixed` through `{.all.}`.
@@ -108,8 +112,9 @@ var
 proc readInks() =
   ## Read every colour stage paints with from page's own custom properties, for scheme shown.
   ##   Paint reads none, since each read asks browser for page's style again.
-  ##   `draw/style` names same four for arms, so arm here and arm on Reference are one arm to
-  ##     reader, and dark scheme moves both together.
+  ##   `draw/style` names same four for arms.
+  ##     So arm here and arm on Reference are one arm to reader.
+  ##     Dark scheme moves both together.
   const names = [[cstring"--left-deep", cstring"--left"],
                  [cstring"--right-deep", cstring"--right"]]
   INKS_SHOWN.rule = styleComputed("--rule")
@@ -179,10 +184,11 @@ proc paintOn(
       discard context.stroke()
     grid_offset += 0.5
 
-  # Find where each dancer faces, on screen: body is lit from its own front, since
-  # capsule cannot say -- torso's section is symmetric front to back and head
-  # is sphere.  Facing is unit vector, and projection is linear, so its screen
-  # image is difference of two projected points.
+  # Find where each dancer faces, on screen: body is lit from its own front.
+  #   Capsule cannot say where it faces.
+  #     Torso's section is symmetric front to back, and head is sphere.
+  #   Facing is unit vector, and projection is linear.
+  #     So its screen image is difference of two projected points.
   let look = recording.faces[at]
   var facing: array[2, Seen]
   for who in 0..1:
@@ -222,8 +228,8 @@ proc paintOn(
       radius = recording.radii[i].toFloat
     var ink: JsObject
     if mark in [cstring"trunk", cstring"girdle", cstring"face"]:
-      # Trunk, girdle and face: light across from back edge to front edge, along
-      # facing's image on screen, through piece's middle.
+      # Trunk, girdle and face: light across from back edge to front edge.
+      #   Light runs along facing's image on screen, through piece's middle.
       let
         axis: Seen = (x: seen_z.x - seen_a.x, y: seen_z.y - seen_a.y, depth: 0.0)
         fore = lightAcross(facing[int(tag[0].toFloat)], axis)
@@ -331,8 +337,9 @@ proc showReadout() =
 
 proc apartAt(recording: JsObject, at: int): float =
   ## Measure metres between two dancers' axes at moment `at` of entry, as recording has each stand.
-  ##   Read off each moment, not off `apart`: planned sweep moves couple as plan has them
-  ##     (`walk.wayPlanned`), and its `apart` is where its path starts.
+  ##   Read off each moment, not off `apart`.
+  ##     Planned sweep moves couple as plan has them (`walk.wayPlanned`).
+  ##     Its `apart` is where its path starts.
   let look = recording.faces[at]
   hypot(look[4].toFloat - look[0].toFloat, look[5].toFloat - look[1].toFloat)
 
@@ -369,8 +376,8 @@ proc showCaption() =
 
 
 proc framingEntry(recording: JsObject): Framing =
-  ## Fit frame of one entry to what it holds, over every moment of it, so view does
-  ##   not jump as couple turn and nothing wanders off edge part way through.
+  ## Fit frame of one entry to what it holds, over every moment of it.
+  ##   So view does not jump as couple turn, and nothing wanders off edge part way through.
   var
     lower = [1e9, 1e9, 1e9]
     upper = [-1e9, -1e9, -1e9]
@@ -383,8 +390,9 @@ proc framingEntry(recording: JsObject): Framing =
         upper[axis] = max(upper[axis], coordinate)
 
   # Fit frame to capsules, not to floor.
-  #   Rig is trunk upward and has no legs, so forcing floor into frame spends half of it on gap
-  #     where legs would be; grid is still drawn at nought and comes into view on zooming out.
+  #   Rig is trunk upward and has no legs.
+  #     So forcing floor into frame spends half of it on gap where legs would be.
+  #   Grid is still drawn at nought and comes into view on zooming out.
   for axis in 0..2:
     result.middle[axis] = (lower[axis] + upper[axis]) / 2.0
   result.reach =

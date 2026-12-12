@@ -1,15 +1,15 @@
-## Read prose off page, and hold it to two countable rules of Simplified Technical English
-##   (`GUIDE.md`, Article VI.8).
+## Read prose off page, and hold it to two countable rules of Simplified Technical English.
+##   Rules come from `GUIDE.md`, as Article VI.8 asks.
 ##
-##   Two rules of subset can be counted: sentence's words and paragraph's sentences.  Rest of
-##     subset, from approved word to active voice, is read rather than counted, so nothing here
-##     claims to check it.
-##   Prose is `p` and `li` text alone.  Caption, swatch label and heading are set in fragments
-##     nobody writes sentences in, and to hold them to sentence rule would count label as
-##     sentence without full stop.
+##   Two rules of subset can be counted: sentence's words and paragraph's sentences.
+##     Rest of subset, from approved word to active voice, is read rather than counted.
+##     So nothing here claims to check it.
+##   Prose is `p` and `li` text alone.
+##     Caption, swatch label and heading are set in fragments nobody writes sentences in.
+##     To hold them to sentence rule would count label as sentence without full stop.
 ##   Cost: markup is read by line forms, never parsed, exactly as curator's record checks are.
-##     Page carries no comment or fenced block inside its prose, and script and style are cut
-##     before reading.
+##     Page carries no comment or fenced block inside its prose.
+##     Script and style are cut before reading.
 
 {.experimental: "strictFuncs".}
 
@@ -39,8 +39,8 @@ func cut(markup, opens, shuts: string): string =
 
 func plain(markup: string): string =
   ## Read text of markup: tags out, entities said as what they stand for.
-  ##   Tag of element inside line (`INLINE`) stands for nothing, and any other tag for space, as
-  ##     browser lays them out: stop after `</b>` closes word it follows.
+  ##   Tag of element inside line (`INLINE`) stands for nothing, and any other tag for space.
+  ##     Browser lays them out so: stop after `</b>` closes word it follows.
   var
     out_text = newStringOfCap(markup.len)
     is_inside = false
@@ -95,9 +95,10 @@ func prose*(markup: string): seq[string] =
     while true:
       let opens = body.find("<" & kind, at)
       if opens < 0 or opens + 1 + kind.len >= body.len: break
-      # Element of another kind whose name starts same way, such as `path` or `line`.  Step
-      #   over its opening tag alone: closing tag reader would find is next paragraph's, so
-      #   jumping there skipped every paragraph that stands behind drawing (`test_plain.nim`).
+      # Element of another kind whose name starts same way, such as `path` or `line`.
+      #   Step over its opening tag alone.
+      #   Closing tag reader would find is next paragraph's.
+      #   Jumping there skipped every paragraph that stands behind drawing (`test_plain.nim`).
       if body[opens+1+kind.len] notin {' ', '>'}:
         at = opens + 1
         continue
@@ -111,10 +112,11 @@ func prose*(markup: string): seq[string] =
 
 
 func isClosing(word: string): bool =
-  ## Tell whether word closes sentence: stop after letter, digit, bracket or mark, with closing
-  ##   quote and emphasis stepped over first.
-  ##   Make same test as repository's `english` check (`isSentenceEnd`), so `**"Stop."**`
-  ##     closes sentence here as there, on page and in Markdown alike.  Ellipsis closes none.
+  ## Tell whether word closes sentence: stop after letter, digit, bracket or mark.
+  ##   Closing quote and emphasis are stepped over first.
+  ##   Make same test as repository's `english` check (`isSentenceEnd`).
+  ##     So `**"Stop."**` closes sentence here as there, on page and in Markdown alike.
+  ##     Ellipsis closes none.
   var i = word.high
   while i >= 0 and word[i] in {'"', '*', '_', '\''}: dec i
   if i < 1 or word[i] notin {'.', '!', '?'}: return false
@@ -172,14 +174,16 @@ func gather(fragments: openArray[string]): string =
 
 func markdownProse*(document: string): seq[string] =
   ## Read every block of prose in Markdown document, as text.
-  ##   Read as repository's `english` check reads documents it governs
-  ##     (`curator/audit/src/english.nim`), so document passing here passes there too.
-  ##     Fenced code, table row, heading, rule and `>` quotation carry no prose; blank line
-  ##     ends block; list item opens one.  Front matter is not stepped over: no README
-  ##     carries it.
-  ##   Rule is copied rather than imported.  Suite compiled against curator's own check would
-  ##     break whenever curator changed that check, which duty 3 forbids curator to do to
-  ##     project.  Cost is two copies to keep agreeing, and `test_plain.nim` pins this one.
+  ##   Read as repository's `english` check reads documents it governs.
+  ##     Check lives in `curator/audit/src/english.nim`.
+  ##     So document passing here passes there too.
+  ##     Fenced code, table row, heading, rule and `>` quotation carry no prose.
+  ##     Blank line ends block, and list item opens one.
+  ##     Front matter is not stepped over: no README carries it.
+  ##   Rule is copied rather than imported.
+  ##     Suite compiled against curator's own check would break whenever curator changed it.
+  ##     Duty 3 forbids curator to do that to project.
+  ##     Cost is two copies to keep agreeing, and `test_plain.nim` pins this one.
   var
     carried: seq[string]
     is_fenced = false
