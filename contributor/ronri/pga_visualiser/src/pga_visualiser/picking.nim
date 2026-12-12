@@ -1,16 +1,18 @@
 ## Test scene objects against cursor, so mouse action knows which object it touched.
 ##
-## Every world-space derivation goes through algebra: rays as joins, hits as meets, depths
-## as `depthAgainst`, nearest points and clips by library's operators.
-##   Only *pixel* half of test is screen math: point or line is judged by pixel distance
-##   to its projection, rasterisation question.
+## Every world-space derivation goes through algebra.
+##   Rays as joins, hits as meets, depths as `depthAgainst`.
+##   Nearest points and clips by library's operators.
+##   Only *pixel* half of test is screen math.
+##     Point or line is judged by pixel distance to its projection, rasterisation question.
 ##   Line's endpoints are assembled as `tessellate.addLine` draws them, so hit agrees with
 ##   what is drawn.
 ## Plane is tested through algebra rather than around it.
 ##   Cursor's sight ray is RGA line (eye ∧ heading) met with plane directly, `ray ∨ plane`,
 ##   giving exact point struck.
-##   Screen-space quad projection is trap: corner near eye sends its projection to
-##   infinity, and point-in-polygon on blown-up quad accepts cursor nowhere near plane.
+##   Screen-space quad projection is trap.
+##     Corner near eye sends its projection to infinity.
+##     Point-in-polygon on blown-up quad then accepts cursor nowhere near plane.
 ##   Meet in 3D fails cleanly (ray parallel, hit behind eye) instead of wrongly.
 ##
 ##   |------------|-------------------------------------------------------------------|
@@ -25,15 +27,17 @@
 ## Point wins tie over line, and line over plane.
 ##   Smaller pivot should not be swallowed by larger one drawn behind or through it.
 ## Every place reckoned here is about view origin, as frame's eye and transform are.
-##   Placement and geometry are world's, so each world place is read about it once
-##   (`euclid.toView`), and plane is met as plane through its anchor so read.
+##   Placement and geometry are world's.
+##     So each world place is read about view origin once (`euclid.toView`).
+##     Plane is met as plane through its anchor so read.
 ##   Cost: one subtraction for each object walked, as record writing pays.
 ##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths.
 
 {.experimental: "strictFuncs".}
-# `handle` names loop variable std's `typedthreads.handle` would win over: template body
-#   reads it, and generic `some` instantiates with symbol captured at its own declaration.
+# `handle` names loop variable std's `typedthreads.handle` would win over.
+#   Template body reads it.
+#   Generic `some` instantiates with symbol captured at its own declaration.
 #   Cost of naming object address `handle`; see `GLOSSARY.md`.
 {.experimental: "openSym".}
 
@@ -50,49 +54,53 @@ const  #  Bound reach, depth and crowd of pick, and fill of backdrop.
   FACTOR_ANCHOR_DEPTH* = 2.0
     ## Take object as zoom anchor with selection only within this factor of orbit distance.
     ##   Depth either way; otherwise nothing answers, and zoom keeps middle of frame.
-    ##   Anchor at depth of what reader looks at is what map zoom means. Star field put
-    ##   some star under every pixel, and anchoring on one thousand units off carried
-    ##   eye across field in few notches and clipped scene away behind it.
-    ##   Free flight takes object at any depth: wheel there refers to object under pointer,
-    ##   and band about distance to pivot left it nothing to refer to once flight had moved
-    ##   on while distance to pivot stood (repository issue 535).
+    ##   Anchor at depth of what reader looks at is what map zoom means.
+    ##   Star field put some star under every pixel.
+    ##     Anchoring on one thousand units off carried eye across field in few notches.
+    ##     That also clipped scene away behind eye.
+    ##   Free flight takes object at any depth.
+    ##     Wheel there refers to object under pointer.
+    ##     Band about distance to pivot left it nothing to refer to once flight had moved on.
+    ##       Distance to pivot stood meanwhile (repository issue 535).
     ##   Of objects crowding pointer it takes one nearest eye; see `Rank.Eye`.
     ##   Finger of pinch reaching past fingertip takes object only within it too; see
     ##   `interaction.reachPinch`.
   FACTOR_DEPTH_PLACE* = 2.0
     ## Count object within this factor of nearest one's depth as standing at one place with it.
     ##   Zoom with nothing selected ranks by kind there, as click does; see `Rank.Eye`.
-    ##   Line through planet passes nearest finger's ray short of it, by 4% of depth beside
-    ##   Earth: depth alone took line, and pinch about Earth stopped (repository issue 745).
+    ##   Line through planet passes nearest finger's ray short of it, by 4% of depth beside Earth.
+    ##     Depth alone took line, and pinch about Earth stopped (repository issue 745).
     ##   Objects factors apart part as zoom comes in, and nearest of them is reached first.
   FRACTION_FILLED_BACKDROP* = 0.9
     ## Take plane as backdrop where its disc covers this share of frame or more.
-    ##   Plane nearly filling frame leaves bare glass only in slivers, which no reader aims
-    ##   press at, so press on plane must move view, as press on sky does.
-    ##   Share measured where disc stands, not its reach about middle: disc reaching
-    ##   every corner was asked before, and ground covering 98.2% of frame read as handle
-    ##   (repository issue 758).
+    ##   Plane nearly filling frame leaves bare glass only in slivers.
+    ##     No reader aims press at those.
+    ##     So press on plane must move view, as press on sky does.
+    ##   Share measured where disc stands, not its reach about middle.
+    ##     Disc reaching every corner was asked before.
+    ##     Under that, ground covering 98.2% of frame read as handle (repository issue 758).
   COUNT_SAMPLES_FILLED* = 32
     ## Sample frame on this many columns, and on rows in proportion, to read share disc covers.
     ##   One sample is 1/32 of width, 33 px on frame 1058 px wide.
   SLACK_COVERED* = 1.0e-9
     ## Allow disc this fraction short of frame's corners, and still count as covering it.
-    ##   Eye held on fill (`framing.holdFilled`) stands exactly at `depthFilling`, and bare
-    ##   `>=` fails there by one ulp: point held at cap read as handle again.
+    ##   Eye held on fill (`framing.holdFilled`) stands exactly at `depthFilling`.
+    ##     Bare `>=` fails there by one ulp: point held at cap read as handle again.
     ##   Relative, as `framing.SLACK_FRAMED` is, since radii span many decades.
   RADIUS_PICK_POINT* = 34.0
     ## Bound how far, in pixels, cursor may sit from point's marker and still hit it.
     ##   Fingertip's contact patch is roughly this wide at phone density.
-    ##   Kind priority (point beats line beats plane) keeps generous radius from
-    ##   misfiring where targets overlap.
+    ##   Where targets overlap, kind priority keeps generous radius from misfiring.
+    ##     Point beats line beats plane.
   RADIUS_PICK_LINE* = 24.0
     ## Bound how far, in pixels, cursor may sit from line's drawn segment and still hit it.
     ##   Widened with `RADIUS_PICK_POINT`, for same reason.
   RADIUS_CROWD_TOUCH* = 72.0
     ## Bound how far, in pixels, second object may stand from finger and still make crowd.
-    ##   Wider than either pick reach: what is asked is not what finger hit but whether it
-    ##   could have meant something else, and finger lands whole fingertip wide of where
-    ##   reader aimed. At pick reach alone, star field still turned orbits into drags.
+    ##   Wider than either pick reach.
+    ##     What is asked is not what finger hit but whether it could have meant something else.
+    ##     Finger lands whole fingertip wide of where reader aimed.
+    ##   At pick reach alone, star field still turned orbits into drags.
     ##   Rivals are counted here; what is picked stays at pick reach. See `PickReport`.
   HIDERS_MAX = 8
     ## Bound how many drawn discs under cursor one pick keeps, nearest first found.
@@ -106,18 +114,20 @@ const  #  Inset box that asks whether point or rim is in view.
   INSET_POINT_SHOWN* = 0.5 * float(DIAMETER_POINT_LEAST)
     ## Shrink centred box by this many pixels when asking whether *point* is in view.
     ##   Smallest drawn dot then fits inside rather than only its middle.
-    ##   Least radius rather than point's own: disc filling half of frame is shown once its
-    ##   centre is, and framing against its disc would push camera out to hold rim.
+    ##   Least radius rather than point's own.
+    ##     Disc filling half of frame is shown once its centre is.
+    ##     Framing against its disc would push camera out to hold rim.
     ##   Deliberately not selection marker's radius.
-    ##     That ring swells while touch hold fills (see `marker.clearanceTouch`), and box
-    ##     breathing with gesture would re-frame view mid-hold.
+    ##     That ring swells while touch hold fills (see `marker.clearanceTouch`).
+    ##       Box breathing with gesture would re-frame view mid-hold.
     ##   Nothing equivalent for line, which has only to cross; `INSET_RIM_SHOWN` is plane's.
 
   INSET_RIM_SHOWN* = 0.5 * float(WIDTH_LINE_OBJECT)
     ## Shrink *frame* by this many pixels when asking whether *plane* is in view.
     ##   Rim resting on edge then has whole stroke drawn rather than half clipped.
-    ##   Half of what `mesh.addRing` strokes rim at, same relationship `INSET_POINT_SHOWN`
-    ##   has to dot, and entire price of letting disc reach edge.
+    ##   Half of what `mesh.addRing` strokes rim at.
+    ##     Same relationship `INSET_POINT_SHOWN` has to dot.
+    ##     It is entire price of letting disc reach edge.
 
 
 
@@ -133,27 +143,29 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
     ##     nearest eye wins.
     Pointer,  ## Mark nearest cursor in pixels, points over lines over planes: what click means.
     Eye,  ## Mark nearest eye, of any kind within reach of cursor: what zoom means.
-      ##   Reach is `RADIUS_CROWD_TOUCH` for wheel, and further for finger of pinch, which
-      ##     lands beside object reader means; past fingertip, only about depth view is about.
+      ##   Reach is `RADIUS_CROWD_TOUCH` for wheel.
+      ##     It is further for finger of pinch, which lands beside object reader means.
+      ##     Past fingertip, only about depth view is about.
       ##     See `interaction.reachPinch`.
-      ##   Zoom comes in toward what it takes, and objects crowding one spot part as it does,
-      ##     so nearest of them is what reader reaches first (repository issue 745).
-      ##   Objects within `FACTOR_DEPTH_PLACE` of nearest depth stand at one place, and there
-      ##     point beats line beats plane, as in `Pointer`: line through planet never parts
-      ##     from it.
+      ##   Zoom comes in toward what it takes, and objects crowding one spot part as it does.
+      ##     So nearest of them is what reader reaches first (repository issue 745).
+      ##   Objects within `FACTOR_DEPTH_PLACE` of nearest depth stand at one place.
+      ##     There point beats line beats plane, as in `Pointer`.
+      ##       Line through planet never parts from it.
       ##   Horizon shapes stand nowhere to come in to, so none is taken.
 
   PickReport* = object  ## Define what one pick found under cursor.
     handle*: Option[int]  ## Name nearest object of winning rank; none where nothing is in reach.
-    count_rivals*: int  ## Count how many objects of winner's rank or better stood within reach,
-      ##   winner included; zero where nothing was picked.
+    count_rivals*: int  ## Count how many objects of winner's rank or better stood within reach.
+      ##   Winner included; zero where nothing was picked.
       ##   Reach is `RADIUS_CROWD_TOUCH`, or wider for point whose pick radius is wider.
       ##     Finite plane counts where ray meets its disc, and sky counts always.
       ##   One where pick is unambiguous.
-      ##     Touch has no hover ring to say which of several finger is over, so its drag refuses
-      ##       to start above one; see `interaction.beginDrag`.
-      ##   Winner's rank or better: point beside picked line is rival, since finger may have
-      ##     meant it; plane under picked point is not, since rank already decides.
+      ##     Touch has no hover ring to say which of several finger is over.
+      ##       So its drag refuses to start above one; see `interaction.beginDrag`.
+      ##   Winner's rank or better.
+      ##     Point beside picked line is rival, since finger may have meant it.
+      ##     Plane under picked point is not, since rank already decides.
       ##   Point hidden behind drawn disc is not either; see `pickAt`.
 
   Hider = object  ## Define one drawn disc cursor lies inside, as seen on screen.
@@ -161,8 +173,8 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
     x, y, radius: float  ## Give centre and radius in pixels.
 
   Hiders = object  ## Define drawn discs under cursor, in fixed storage.
-    ##   Fixed array rather than sequence: pick runs per pointer event, and sequence per
-    ##   event was allocation per event.
+    ##   Fixed array rather than sequence: pick runs per pointer event.
+    ##     Sequence per event was allocation per event.
     discs: array[HIDERS_MAX, Hider]
     count: int
 
@@ -172,8 +184,8 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
     hiders: Hiders  ## List drawn discs cursor lay inside, gathered as walk went.
 
   PlacementsWhole* = array[OBJECTS_MAX, Placement]  ## Define frame's placements, by handle.
-    ##   Whole by its type: each handle below scene's bound has its entry, so walk to bound
-    ##     never reads past end.
+    ##   Whole by its type: each handle below scene's bound has its entry.
+    ##     So walk to bound never reads past end.
     ##   Each front-end holds two, for this frame and frame before; see `main.turnFrame` and
     ##     `bridge.PLACEMENTS_FRAME`.
 
@@ -190,20 +202,22 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
     floor_reach*: float  ## Bound how near wheel may come to `at`.
       ##   Point's is reach at which its depth fills frame (`depthFilling`): nearer shows
       ##     nothing more of it.
-      ##   Line's and plane's is none: line is drawn at fixed width and plane at fixed extent,
-      ##     never at radius, so neither has surface to stop at.
+      ##   Line's and plane's is none.
+      ##     Line is drawn at fixed width and plane at fixed extent, never at radius.
+      ##     So neither has surface to stop at.
     is_standing*: bool  ## Tell whether `at` is where point or line stands, not crossing of ray.
       ##   What stands somewhere has surface to stop at, so selection's wheel floors at it.
       ##     See `interaction.dollyAbout`.
-      ##   Plane is crossing, met where ray happens to fall, so wheel stopped there would stop
-      ##     at nothing reader picked.
+      ##   Plane is crossing, met where ray happens to fall.
+      ##     So wheel stopped there would stop at nothing reader picked.
 
 
 func towards*(start, finish: ScreenPosition; fraction: float): ScreenPosition =
   ## Step `fraction` of way from `start` to `finish`, along screen.
   ##   Returns `finish` itself at fraction 1 rather than `start + 1.0*(finish - start)`.
-  ##     Same point in arithmetic and not always same bits: overlay shortening segment
-  ##     for animation has to land exactly on segment it drew before animation existed.
+  ##     Same point in arithmetic and not always same bits.
+  ##       Overlay shortening segment for animation has to land exactly on earlier segment.
+  ##         Earlier segment is one it drew before animation existed.
   if fraction >= 1.0: return finish
   ScreenPosition(
     x: start.x + fraction * (finish.x - start.x),
@@ -220,8 +234,8 @@ func projectToScreen*(
 ): ScreenPosition =
   ## Project position, about view origin, through clip space onto window pixels.
   ##   Written out rather than looped; hot proc.
-  ##     Nested loops allocated two four-element arrays per call on JS backend, once per
-  ##     live handle per pick, and copies dominated pick's profile.
+  ##     Nested loops allocated two four-element arrays per call on JS backend.
+  ##       That was once per live handle per pick, and copies dominated pick's profile.
   ##   Only three rows read are computed: depth is taken from w, which `isInFront` tests.
   let
     x = position.x
@@ -242,8 +256,9 @@ func projectToScreen*(
 
 func depthAlongSight*(view_projection: Matrix4, position: Position): float =
   ## Report how far `position` stands along sight axis, from eye; negative behind it.
-  ##   Projection's own homogeneous weight, what perspective divides by, so same reading
-  ##   `worldPerPixelAt` takes off eye and forward, without building offset per point.
+  ##   Projection's own homogeneous weight, what perspective divides by.
+  ##     So same reading `worldPerPixelAt` takes off eye and forward, without building offset
+  ##         per point.
   ##   Held equal to that dot product by suite case.
   float(view_projection.at(3, 0)) * position.x + float(view_projection.at(3, 1)) * position.y +
       float(view_projection.at(3, 2)) * position.z + float(view_projection.at(3, 3))
@@ -258,8 +273,8 @@ func pixelsFromCursor*(
   ##     `ScreenPosition` per handle was allocation per handle per hover on full scene.
   ##     Distance is float, and float is free.
   ##   `Inf` rather than `Option[float]` for same reason.
-  ##     Option is object too, and no real pixel distance is infinite, so sentinel cannot
-  ##     collide with answer.
+  ##     Option is object too.
+  ##     No real pixel distance is infinite, so sentinel cannot collide with answer.
   let clip_w = float(view_projection.at(3, 0)) * position.x +
       float(view_projection.at(3, 1)) * position.y +
       float(view_projection.at(3, 2)) * position.z + float(view_projection.at(3, 3))
@@ -290,15 +305,15 @@ func isInFront*(screen: ScreenPosition): bool = screen.depth > DISTANCE_LIMIT_NE
 func clipToEyeSide*(tail, head: Position; plane_near: Multivector): Option[(Position, Position)] =
   ## Clip segment `tail`-`head` to near side of `plane_near`.
   ##   Camera's near plane, `DrawExtent.plane_near`: same clip GPU performs when drawing.
-  ##   Needed since screen-space hit test divides by each endpoint's depth, which
-  ##   `tessellate.addLine`'s far reach can put at or behind eye while near half fills
-  ##   screen.
+  ##   Needed since screen-space hit test divides by each endpoint's depth.
+  ##     `tessellate.addLine`'s far reach can put that depth at or behind eye while near half
+  ##         fills screen.
   ##   Crossing is meet of segment's line with plane, and each end's side is its
   ##   `depthAgainst` sign.
   ##     Held equal to componentwise interpolation `tessellate.addSegment` still performs
   ##     by suite case.
-  ##   Exported for `marker.markerRails`, which flanks exactly this run: marker drawn past
-  ##   eye plane wraps to opposite side of screen.
+  ##   Exported for `marker.markerRails`, which flanks exactly this run.
+  ##     Marker drawn past eye plane wraps to opposite side of screen.
   ##   None where whole segment lies behind plane.
   let
     depth_tail = depthAgainst(plane_near, tail.toMultivector)
@@ -332,8 +347,9 @@ func headingThrough*(
   camera: Camera; frame: FrameCamera; width, height: int; cursor: ScreenPosition
 ): Direction =
   ## Solve direction running from eye through cursor's pixel, into scene.
-  ##   Undoes `initMatrixProjection`'s construction: cursor becomes NDC again, scaled by
-  ##   same field-of-view tangent, composed from camera's right/up/forward.
+  ##   Undoes `initMatrixProjection`'s construction.
+  ##     Cursor becomes NDC again, scaled by same field-of-view tangent.
+  ##     Direction is composed from camera's right/up/forward.
   ##   Not unit: one depth along sight, plus what pixel is off middle. `castRay` joins it
   ##   as it stands, and caller travelling this ray by distance normalises it first.
   let
@@ -348,8 +364,8 @@ func pixelThrough*(
   camera: Camera; frame: FrameCamera; width, height: int; heading: Direction
 ): Option[ScreenPosition] =
   ## Solve pixel that `heading` from eye passes through; inverse of `headingThrough`.
-  ##   Any length: direction of sky and offset of place from eye read alike, so two fingers'
-  ##   grip projects both through one statement.
+  ##   Any length: direction of sky and offset of place from eye read alike.
+  ##     So two fingers' grip projects both through one statement.
   ##   None where heading runs behind eye, or along plane through it square to sight.
   let depth = dot(heading, frame.forward)
   if depth <= 0.0: return
@@ -368,8 +384,8 @@ func castRay*(
 ): Multivector =
   ## Build RGA line running from eye through cursor's pixel, into scene.
   ##   Takes eye and frame precomputed.
-  ##     One cursor tests against every object with same ray, and recomputing per object
-  ##     repeats two joins and antiduals up to `OBJECTS_MAX` times.
+  ##     One cursor tests against every object with same ray.
+  ##       Recomputing per object repeats two joins and antiduals up to `OBJECTS_MAX` times.
   eye.toMultivector ∧ headingThrough(camera, frame, width, height, cursor).toMultivector
 
 
@@ -377,16 +393,16 @@ func positionOnLineNearest*(
   anchor: Position, axis: Direction, ray_from: Position, ray_along: Direction
 ): Option[Position] =
   ## Find point of line through `anchor` along `axis` nearest ray from `ray_from`.
-  ##   What line-under-cursor means: cursor is ray, line is line, and in three
-  ##   dimensions two miss each other.
+  ##   What line-under-cursor means: cursor is ray, line is line.
+  ##     In three dimensions two miss each other.
   ##     Point of line nearest ray is only answer on line and under cursor at once.
   ##   None where two run parallel, which has no one nearest point.
   ##   Algebra's answer, in three moves.
-  ##     Join of two lines' attitudes is horizon line through both directions, whose
-  ##     normal is their common perpendicular: `directionNormalHorizon`'s reading,
-  ##     vanishing where lines run parallel, judged against lengths of both directions.
-  ##     Plane `ray ∧ commonPerpendicular` contains ray and segment realising nearest
-  ##     approach, so its meet with line is that approach's foot.
+  ##     Join of two lines' attitudes is horizon line through both directions.
+  ##       Its normal is their common perpendicular: `directionNormalHorizon`'s reading.
+  ##       It vanishes where lines run parallel, judged against lengths of both directions.
+  ##     Plane `ray ∧ commonPerpendicular` contains ray and segment realising nearest approach.
+  ##       So its meet with line is that approach's foot.
   ##     Held equal to classical two-dot closed form in suite over scatter of line/ray
   ##     pairs.
   let
@@ -401,8 +417,8 @@ func positionOnLineNearest*(
 
 func scaleCrossing(ray, plane: Multivector): float =
   ## Read scale ray's meet with plane is judged against: their weights' norms multiplied.
-  ##   Meet's weight is that scale times cosine between ray and plane's normal, so ray
-  ##   grazing plane, or lying in it, reads none rather than rounding's place.
+  ##   Meet's weight is that scale times cosine between ray and plane's normal.
+  ##     So ray grazing plane, or lying in it, reads none rather than rounding's place.
   normWeight(ray)[Basis.scalarAnti] * normWeight(plane)[Basis.scalarAnti]
 
 
@@ -410,24 +426,26 @@ func positionOnObjectUnder(
   placed: Placement; geometry, ray, plane_eye, point_eye: Multivector; origin: Position
 ): Option[Position] =
   ## Solve point of one object cursor's sight `ray` is over, about view origin `origin`.
-  ##   Point stands where it stands, plane is met where ray crosses it, line is read at
-  ##   nearest point to ray; see `positionOnLineNearest`.
-  ##   `placed` is object's placement, which says what it is, which way line runs and
-  ##   plane faces: nothing is classified again. Anchor tests horizon only where object
-  ##   passes through origin.
-  ##   Anchor is support of `geometry`, read once, as hit has always been reckoned: support
-  ##   of point differs from its place by rounding, and plane's disc centre is not support.
-  ##   `geometry` is world's, so its anchor is read about `origin`, and plane is met as
-  ##   plane through that anchor along its own normal: ray met with world plane far out
-  ##   lands on world's step.
+  ##   Point stands where it stands, plane is met where ray crosses it.
+  ##   Line is read at nearest point to ray; see `positionOnLineNearest`.
+  ##   `placed` is object's placement, which says what it is, which way line runs and plane faces.
+  ##     Nothing is classified again.
+  ##   Anchor tests horizon only where object passes through origin.
+  ##   Anchor is support of `geometry`, read once, as hit has always been reckoned.
+  ##     Support of point differs from its place by rounding.
+  ##     Plane's disc centre is not support.
+  ##   `geometry` is world's, so its anchor is read about `origin`.
+  ##   Plane is met as plane through that anchor along its own normal.
+  ##     Ray met with world plane far out lands on world's step.
   ##   Finite shapes only.
   ##     Object in horizon is drawn at `radius_horizon` about eye and is not *at* any
   ##     place, so nothing there to fly toward.
   ##   None also for hit behind eye (depth against `plane_eye`) and for ray with no
   ##   direction.
-  ##     Behind is judged against hit's own reach from `point_eye`: depth no more than
-  ##     `TOLERANCE_ABS` of it stands in eye's plane. Never against fixed millionth,
-  ##     which camera standing hundredth of millionth off object stands well under.
+  ##     Behind is judged against hit's own reach from `point_eye`.
+  ##       Depth no more than `TOLERANCE_ABS` of it stands in eye's plane.
+  ##     Never against fixed millionth.
+  ##       Camera standing hundredth of millionth off object stands well under it.
   case placed.kind
   of Case.PointAt, Case.LineThrough, Case.PlaneOn: discard
   of Case.Nothing, Case.PointToward, Case.LineAcross, Case.PlaneEverywhere: return
@@ -467,8 +485,8 @@ func isBeyondDisc(
   ##   Broad phase only, so plane's meet may be skipped: what it lets through, algebra
   ##   decides.
   ##   Bound is sphere about centre.
-  ##     Point `c + r*u` projects within `f*r*(1 + |c_xy|/d)/(d - r)` pixels of centre's
-  ##     projection, `d` being centre's depth and `f` focal length in pixels.
+  ##     Point `c + r*u` projects within `f*r*(1 + |c_xy|/d)/(d - r)` pixels of centre's projection.
+  ##       `d` is centre's depth and `f` focal length in pixels.
   ##     Never true with eye inside that sphere. Loose off-axis, which broad phase may be.
   ##     Checked numerically off screen as well as on; see `PROVENANCE.md`.
   ##   Without it every plane's meet runs per hover, for cursor nowhere near most discs.
@@ -507,9 +525,10 @@ func rayPlaneHit(
   ##   Meet is read back as point it names before anything signed is asked of it.
   ##     Meet's weight carries orientation of crossing, and `unitize` divides by weight's
   ##     *norm*, so sign survives it.
-  ##     `depthAgainst` is linear in its point, so meet left as it came reports distance
-  ##     negated on every plane met from behind its normal, refusing each such plane at
-  ##     every pixel of its disc.
+  ##     `depthAgainst` is linear in its point.
+  ##       So meet left as it came reports distance negated on every plane met from behind
+  ##           its normal.
+  ##       That refuses each such plane at every pixel of its disc.
   ##     `position` divides by signed weight and `toMultivector` restates answer at
   ##     weight one.
   let
@@ -537,8 +556,8 @@ func widest(hiders: Hiders): float =
 
 func cover(hiders: Hiders, depth: float, at: ScreenPosition): float =
   ## Measure widest disc covering point at `depth` projecting to `at`, in pixels; 0 if none.
-  ##   Disc hides point where it is nearer eye and its drawn disc covers point's centre;
-  ##   disc merely under cursor beside point hides nothing of it.
+  ##   Disc hides point where it is nearer eye and its drawn disc covers point's centre.
+  ##     Disc merely under cursor beside point hides nothing of it.
   ##   For rival counting: point behind fingertip-wide cover is not what finger could
   ##   have meant; see `pickAt`.
   result = 0.0
@@ -574,21 +593,22 @@ proc pickWalk(
   reach_eye: float;
 ): PickWalk =
   ## Walk every visible object once, ranking what stands within reach of cursor.
-  ##   `pickAt`'s one pass; see it for rule. Points `hiders_known` hide are passed over,
-  ##   as winner and as rival; discs under cursor met on way are gathered for caller.
+  ##   `pickAt`'s one pass; see it for rule.
+  ##   Points `hiders_known` hide are passed over, as winner and as rival.
+  ##   Discs under cursor met on way are gathered for caller.
   ##   `is_points_only` skips every other kind, for second pass whose winner is already
   ##   known to be point.
   ##   `rank` says which object within reach wins; see `Rank`. `reach_eye` is how far, in
   ##   pixels, `Rank.Eye` reaches from cursor; rivals count as `PickReport.count_rivals` says.
   ##     Past `RADIUS_CROWD_TOUCH` it takes only object within `FACTOR_ANCHOR_DEPTH` of
-  ##     distance to pivot: star there is none of what reader means, and held it carried
-  ##     pinch in out about it.
-  ##   Exceeds 60-line default: three shape branches are irreducibly different geometry,
-  ##   each minimal, sharing `eye`/`frame_camera`/`ray`/`scale` setup computed once.
+  ##         distance to pivot.
+  ##       Star there is none of what reader means, and held it carried pinch in out about it.
+  ##   Exceeds 60-line default: three shape branches are irreducibly different geometry.
+  ##     Each is minimal, sharing `eye`/`frame_camera`/`ray`/`scale` setup computed once.
 
   # Build eye, camera frame and sight ray once: they depend on camera and cursor alone.
-  #   `scale` is this camera's own extent, built by `drawExtentFor` this frame; deriving
-  #   fresh one here ran `algebraFilled` third time per frame.
+  #   `scale` is this camera's own extent, built by `drawExtentFor` this frame.
+  #     Deriving fresh one here ran `algebraFilled` third time per frame.
   let
     eye = scale.eye
     frame_camera = camera.frame
@@ -606,11 +626,13 @@ proc pickWalk(
     ## Count one more rival of pick at `priority`.
 
   # Rank within kind by what is literally under pointer.
-  #   Disc cursor lies inside beats every point it does not, and among those nearest eye
-  #   wins; among rest, nearest cursor in pixels. Reach in pixels is for imprecision
-  #   where nothing is under pointer.
-  #   `Rank.Eye` ranks discs under cursor by depth alone, and holds rest apart by rank,
-  #   nearest eye of each, to settle once walk is over; see `FACTOR_DEPTH_PLACE`.
+  #   Disc cursor lies inside beats every point it does not.
+  #     Among those, nearest eye wins.
+  #     Among rest, nearest cursor in pixels.
+  #   Reach in pixels is for imprecision where nothing is under pointer.
+  #   `Rank.Eye` ranks discs under cursor by depth alone.
+  #     It holds rest apart by rank, nearest eye of each, to settle once walk is over.
+  #     See `FACTOR_DEPTH_PLACE`.
   var
     is_under_best = false
     handles_nearest: array[5, Option[int]]  # Per rank, nearest eye; `Rank.Eye` alone.
@@ -718,8 +740,9 @@ proc pickWalk(
       if is_points_only or rank == Rank.Eye: continue
       # Test against great circle it is drawn as, sampled as `tessellate.addGreatCircle` does.
       #   Hit then agrees with what is drawn.
-      #   Stepped off same fixed table: which plane arms span is placement's answer, ring
-      #   itself is arithmetic. Sums per candidate per pointer move were price of drift.
+      #   Stepped off same fixed table.
+      #     Which plane arms span is placement's answer; ring itself is arithmetic.
+      #   Sums per candidate per pointer move were price of drift.
       let
         arm_first = scale.radiusHorizon * place.axes.axis_first
         arm_second = scale.radiusHorizon * place.axes.axis_second
@@ -778,8 +801,9 @@ proc pickWalk(
     of Case.PlaneOn:
       if is_points_only: continue
       # Meet only where disc could reach cursor at all; see `isBeyondDisc`.
-      #   Frame guard is kind's to say: `placeObject` reaches `PlaneOn` only with anchor
-      #   and frame in hand, anchor carrying override where disc is actually centred.
+      #   Frame guard is kind's to say.
+      #     `placeObject` reaches `PlaneOn` only with anchor and frame in hand.
+      #     Anchor carries override where disc is actually centred.
       let centre = place.at.toView(scale.origin)
       if isBeyondDisc(
         view_projection,
@@ -814,14 +838,14 @@ proc pickWalk(
     of Case.PlaneEverywhere:
       if is_points_only or rank == Rank.Eye: continue
       # Match whole sky last of all, with no distance to measure, so anything else wins.
-      #   Asked of geometry, not kind: finite plane whose frame algebra cannot give lands
-      #   on this kind, and it was never drawn.
+      #   Asked of geometry, not kind.
+      #     Finite plane whose frame algebra cannot give lands on this kind, and it was never drawn.
       if geometry.isHorizon:
         consider(4, 0.0, Inf, false)
         crowd(4)
 
-  # Settle eye's rank where cursor lies inside no disc: nearest depth names place, and
-  #   rank decides among what stands there.
+  # Settle eye's rank where cursor lies inside no disc.
+  #   Nearest depth names place, and rank decides among what stands there.
   if rank == Rank.Eye and handle_best.isNone:
     let nearest = min(depths_nearest)
     for priority, depth in depths_nearest:
@@ -855,36 +879,42 @@ proc pickAt*(
   ##   Prefers points over lines over planes; see `PickReport`.
   ##   `rank` of `Rank.Eye` takes object nearest eye within `reach_eye` instead, for zoom.
   ##   `placed` is frame's own placements, where caller has them.
-  ##     `tessellate.placeObject` already answers what object is and where, and
-  ##     front-end holding frame's answers (`bridge.PLACEMENTS_FRAME`, `main.PLACEMENTS`)
-  ##     hands them over instead of having walk ask again.
+  ##     `tessellate.placeObject` already answers what object is and where.
+  ##     Front-end holding frame's answers hands them over instead of having walk ask again.
+  ##       Those answers are held in `bridge.PLACEMENTS_FRAME` and `main.PLACEMENTS`.
   ##     Pick then ranks *what was drawn*, off frame's one derivation, and runs no placing
   ##     side of its own.
-  ##   Pass nothing and every handle is placed here instead: caller holding no frame's
-  ##   placements, as suite case can. Type of `placed` selects form; see `PlacementsHeld`.
+  ##   Pass nothing and every handle is placed here instead.
+  ##     For caller holding no frame's placements, as suite case can.
+  ##   Type of `placed` selects form; see `PlacementsHeld`.
   ##   None where nothing visible falls within its shape's pick radius.
-  ##   Every drawn shape is pickable, horizon or not, ranked point, finite line, horizon
-  ##   line, finite plane, horizon plane.
-  ##     Thin things beat wide ones, and sky comes last: drawn as dome filling every
-  ##     direction, it matches every ray and would swallow scene from any other rank.
+  ##   Every drawn shape is pickable, horizon or not.
+  ##     Rank runs point, finite line, horizon line, finite plane, horizon plane.
+  ##     Thin things beat wide ones, and sky comes last.
+  ##       Drawn as dome filling every direction, it matches every ray.
+  ##       It would swallow scene from any other rank.
   ##   Horizon plane being pickable means cursor is over *something* almost everywhere.
-  ##     `interaction.beginDrag` refuses to start drag on it for exactly that reason, or
-  ##     orbit and pan stop working moment sky is in scene.
-  ##   What is under pointer is what is meant. Where cursor lies inside drawn disc of
-  ##   some point, nearest such disc to eye wins over every point cursor is not inside,
-  ##   however near their centres: star beside planet's rim, and star behind its disc,
-  ##   both lost to planet. Pixel reach `RADIUS_PICK_POINT` decides only where cursor is
-  ##   inside nothing. Rival counting follows finger, not eye: point covered by nearer
-  ##   disc narrower than fingertip is still rival, since two dots overlapping are one
-  ##   blob to finger; point covered by fingertip-wide body is not, star behind planet
-  ##   being no ambiguity for finger on planet; see `cover`. Point covered by disc
-  ##   cursor is not inside is left alone: it is reachable from beside its cover, and
-  ##   knowing it covered would take every disc, not ones under cursor.
-  ##     Discs under cursor are only known once walk is over, and covered rivals only
-  ##     then, so second walk where fingertip-wide disc lies under cursor, points only:
-  ##     winner is already that disc, and no line or plane needs meeting again. Common
-  ##     case is one walk; candidate list per walk was allocation per pointer event, and
-  ##     star field puts dozens within reach.
+  ##     `interaction.beginDrag` refuses to start drag on it for exactly that reason.
+  ##       Otherwise orbit and pan stop working moment sky is in scene.
+  ##   What is under pointer is what is meant.
+  ##   Where cursor lies inside drawn disc of some point, nearest such disc to eye wins.
+  ##     It wins over every point cursor is not inside, however near their centres.
+  ##     Star beside planet's rim, and star behind its disc, both lost to planet.
+  ##   Pixel reach `RADIUS_PICK_POINT` decides only where cursor is inside nothing.
+  ##   Rival counting follows finger, not eye.
+  ##     Point covered by nearer disc narrower than fingertip is still rival.
+  ##       Two dots overlapping are one blob to finger.
+  ##     Point covered by fingertip-wide body is not; see `cover`.
+  ##       Star behind planet is no ambiguity for finger on planet.
+  ##   Point covered by disc cursor is not inside is left alone.
+  ##     It is reachable from beside its cover.
+  ##     Knowing it covered would take every disc, not ones under cursor.
+  ##     Discs under cursor are only known once walk is over, and covered rivals only then.
+  ##       So second walk where fingertip-wide disc lies under cursor, points only.
+  ##       Winner is already that disc, and no line or plane needs meeting again.
+  ##     Common case is one walk.
+  ##       Candidate list per walk was allocation per pointer event.
+  ##       Star field puts dozens within reach.
   let first = pickWalk(
     scene,
     camera,
@@ -937,15 +967,17 @@ proc pickNearest*(
 
 func isCoveringView*(centre: Position; radius: float; scale: DrawExtent; width, height: int): bool =
   ## Report whether disc of `radius` about `centre` reaches every corner of frame.
-  ##   Cursor over such disc has no empty glass beside it to press instead, so it is
-  ##   treated as backdrop; see `isBackdropUnder`. Point's sphere; plane's disc is judged
-  ##   by share it covers, `fractionDiscFilled`.
-  ##   Half of diagonal is reach from middle of frame to furthest corner, which is what
-  ##   covering every pixel asks for. Longer side was asked for before, which is 1.6 times
-  ##   that on 4:3 frame: plane covering whole window still read as drag handle, and view
-  ##   could not be moved off it.
-  ##   Measured about middle, so disc whose own centre stands well off screen is judged
-  ##   by reach it has rather than by where it sits.
+  ##   Cursor over such disc has no empty glass beside it to press instead.
+  ##     So it is treated as backdrop; see `isBackdropUnder`.
+  ##   Point's sphere; plane's disc is judged by share it covers, `fractionDiscFilled`.
+  ##   Half of diagonal is reach from middle of frame to furthest corner.
+  ##     That is what covering every pixel asks for.
+  ##   Longer side was asked for before, which is 1.6 times that on 4:3 frame.
+  ##     Plane covering whole window still read as drag handle.
+  ##     View could not be moved off it.
+  ##   Measured about middle.
+  ##     Disc whose own centre stands well off screen is judged by reach it has.
+  ##     It is not judged by where it sits.
   radius / worldPerPixelAt(centre, scale.scale) >=
       0.5 * hypot(float(width), float(height)) * (1.0 - SLACK_COVERED)
 
@@ -983,8 +1015,9 @@ func fractionDiscFilled*(
 func depthFilling*(radius: float; scale: DrawExtent; width, height: int): float =
   ## Solve depth along sight at which disc of `radius` reaches every corner of frame.
   ##   Inverse of `isCoveringView`: nearer, disc covers frame; further, corners stand bare.
-  ##   Where zoom toward point stops: nearer shows nothing more of it, and there it is
-  ##   backdrop, so every press moves view. See `framing.holdFilled`.
+  ##   Where zoom toward point stops: nearer shows nothing more of it.
+  ##     There it is backdrop, so every press moves view.
+  ##   See `framing.holdFilled`.
   ##   One pixel spans `2*depth*tan(half field)/height`, and half diagonal reaches corner.
   radius * float(max(scale.heightPixels, 1)) /
       (scale.tangentHalfView * hypot(float(width), float(height)))
@@ -1027,12 +1060,13 @@ func isBackdropUnder*(
   width, height: int;
   placed: PlacementsHeld = PlacementsNone();
 ): bool =
-  ## Report whether hovered object is backdrop: horizon plane, plane nearly filling view, or
-  ##   point filling it.
-  ##   Backdrop is click and hold pivot, never drag handle: press on it falls through to
-  ##     camera, or view cannot be moved while plane fills every pixel.
-  ##   Point fills view as reader zooms into it, and then left no glass to press: drag armed on
-  ##     it, and view could come no nearer.
+  ## Report whether hovered object is backdrop.
+  ##   Horizon plane, plane nearly filling view, or point filling it.
+  ##   Backdrop is click and hold pivot, never drag handle.
+  ##     Press on it falls through to camera.
+  ##     Otherwise view cannot be moved while plane fills every pixel.
+  ##   Point fills view as reader zooms into it, and then left no glass to press.
+  ##     Drag armed on it, and view could come no nearer.
   ##     Judged by sphere drawn, as plane is by disc; see `mesh.radiusDrawnAt`.
   ##   `placed` is frame's placements, where caller has them, read in place.
   ##     Pass nothing and object is placed here.
@@ -1067,8 +1101,8 @@ func positionUnderPointerOn*(
   ##   For zoom's anchor and for pointer pick's aim, both holding that place on its pixel.
   ##   None for horizon shapes and hits behind eye; see `positionOnObjectUnder`.
   ##   No nearness filter: caller wanting one applies `isAnchorNear`.
-  ##   `placed` is frame's placements, where caller has them, read in place; pass nothing and
-  ##   object is placed here.
+  ##   `placed` is frame's placements, where caller has them, read in place.
+  ##     Pass nothing and object is placed here.
   let
     frame_camera = camera.frame
     ray = castRay(camera, scale.eye, frame_camera, width, height, cursor)
@@ -1099,23 +1133,23 @@ proc anchorZoomAt*(
   reach_eye = RADIUS_CROWD_TOUCH;
 ): Option[AnchorZoom] =
   ## Solve which object cursor is over, and where on that object cursor stands.
-  ##   Object alone. World has no ground, and level through pivot names no place reader
-  ##   points at: over empty sky wheel with selection keeps middle of frame, and free
-  ##   flight's does nothing.
-  ##   Reader pointing at object means that object at depth it stands at; zoom anchored
-  ##   on plane through pivot crept past or short of it.
-  ##   None where nothing is under cursor, and, where `is_banded`, where what is stands
-  ##   outside depth band; see `FACTOR_ANCHOR_DEPTH`. Selection's wheel bands, free
-  ##   flight's does not.
-  ##   Free flight takes object nearest eye within `reach_eye` (`Rank.Eye`): far star
-  ##   beside near planet on screen loses to planet (repository issue 745). Selection's
-  ##   takes object nearest cursor, as click does.
-  ##   `pickNearest` ranks horizon plane last and matches it everywhere, so sky is under
-  ##   cursor almost always; `positionOnObjectUnder` refuses horizon shapes for exactly
-  ##   that reason.
+  ##   Object alone.
+  ##   World has no ground, and level through pivot names no place reader points at.
+  ##     Over empty sky wheel with selection keeps middle of frame, and free flight's does nothing.
+  ##   Reader pointing at object means that object at depth it stands at.
+  ##     Zoom anchored on plane through pivot crept past or short of it.
+  ##   None where nothing is under cursor.
+  ##     Where `is_banded`, also where what is stands outside depth band; see `FACTOR_ANCHOR_DEPTH`.
+  ##       Selection's wheel bands, free flight's does not.
+  ##   Free flight takes object nearest eye within `reach_eye` (`Rank.Eye`).
+  ##     Far star beside near planet on screen loses to planet (repository issue 745).
+  ##   Selection's takes object nearest cursor, as click does.
+  ##   `pickNearest` ranks horizon plane last and matches it everywhere.
+  ##     So sky is under cursor almost always.
+  ##     `positionOnObjectUnder` refuses horizon shapes for exactly that reason.
   # Take caller's extent.
-  #   Wheel handler holds overlay cache's extent for exactly this camera, and deriving
-  #   fresh one ran `algebraFilled` and joins per wheel notch.
+  #   Wheel handler holds overlay cache's extent for exactly this camera.
+  #     Deriving fresh one ran `algebraFilled` and joins per wheel notch.
   let handle = pickNearest(
     scene,
     camera,
@@ -1140,8 +1174,8 @@ proc anchorZoomAt*(
     placed,
   )
   if found.isNone or (is_banded and not isAnchorNear(found.get, camera, scale)): return
-  # Read kind off placement, frame's where caller brought them: hit stands only on finite
-  #   point, line or plane.
+  # Read kind off placement, frame's where caller brought them.
+  #   Hit stands only on finite point, line or plane.
   let kind = placementAt(placed, scene, handle.get).kind
   # Point alone is drawn at its radius, so line and plane have no surface to stop at.
   #   Lines through Earth took pinch, and their radius, 0.08 unless chosen, held it 0.08 off.
@@ -1149,9 +1183,10 @@ proc anchorZoomAt*(
     return some(AnchorZoom(at: found.get, floor_reach: 0.0, is_standing: kind != Case.PlaneOn))
   let
     radius = scene.radiusAt(handle.get)
-    # Fill is depth along sight, and floor is reach: eye moving on its line to anchor
-    #   scales both alike, so fill read as reach is fill times their ratio. Off middle,
-    #   reach runs longer than depth.
+    # Fill is depth along sight, and floor is reach.
+    #   Eye moving on its line to anchor scales both alike.
+    #   So fill read as reach is fill times their ratio.
+    #   Off middle, reach runs longer than depth.
     filling =
       depthFilling(radius, scale, width, height) *
           distanceBetween(scale.eye.toMultivector, found.get.toMultivector) /
@@ -1166,8 +1201,8 @@ func marginCentred(width, height: int; inset: float): (float, float) =
   ## Measure how far in, across and down, centred box begins.
   ##   `inset` pulls both margins further in, for caller asking whether something of its
   ##   own size fits.
-  ##   Box itself is `camera.reachCentred`'s to shape, so pixel test here and cone
-  ##   `camera.distanceFitting` solves cannot disagree about in view.
+  ##   Box itself is `camera.reachCentred`'s to shape.
+  ##     So pixel test here and cone `camera.distanceFitting` solves cannot disagree about in view.
   let (reach_across, reach_down) = reachCentred(width, height, inset)
   (0.5 * (float(width) - reach_across), 0.5 * (float(height) - reach_down))
 
@@ -1193,16 +1228,16 @@ func isWithinFrame(screen: ScreenPosition; width, height: int; inset: float): bo
 func isCrossingCentre(tail, head: ScreenPosition; width, height: int): bool =
   ## Report whether any part of screen segment `tail`-`head` falls inside centred box.
   ##   Both ends are taken as already in front of eye; callers clip first.
-  ##   Clipped rather than sampled: straight segment either crosses axis-aligned box or
-  ##   not, asked exactly for less than sampling enough points to be sure of near-miss.
+  ##   Clipped rather than sampled: straight segment either crosses axis-aligned box or not.
+  ##     It is asked exactly for less than sampling enough points to be sure of near-miss.
   # Use no inset: line and plane have only to cross box, never fit inside it.
   let
     (margin_x, margin_y) = marginCentred(width, height, 0.0)
     (offset_x, offset_y) = (head.x - tail.x, head.y - tail.y)
   var (enter, leave) = (0.0, 1.0)
   # Cut back run that could still be inside against each edge, Liang-Barsky.
-  #   Entering where segment heads into edge, leaving where it heads out; parallel edge
-  #   admits or rejects outright.
+  #   Entering where segment heads into edge, leaving where it heads out.
+  #   Parallel edge admits or rejects outright.
   for (rate, room) in [
     (-offset_x, tail.x - margin_x), (offset_x, float(width) - margin_x - tail.x),
     (-offset_y, tail.y - margin_y), (offset_y, float(height) - margin_y - tail.y),
@@ -1256,10 +1291,11 @@ func isRingWithinFrame(
   width, height: int;
 ): bool =
   ## Report whether every point of world circle, sampled as project draws one, is on screen.
-  ##   Rim alone answers for disc it bounds: disc is flat and frame convex, so rim wholly
-  ##   inside carries interior with it.
-  ##   False moment any sample falls behind eye: disc reaching past eye has no screen
-  ##   extent to fit at any distance without first turning to face it.
+  ##   Rim alone answers for disc it bounds.
+  ##     Disc is flat and frame convex, so rim wholly inside carries interior with it.
+  ##   False moment any sample falls behind eye.
+  ##     Disc reaching past eye has no screen extent to fit at any distance without first
+  ##         turning to face it.
   let
     centre_point = centre.toMultivector
     arm_first = wedge(radius, axis_first.toMultivector)
@@ -1300,8 +1336,8 @@ func isLineShownCentrally(
 
   # Test both halves `tessellate` draws, clipped to eye side as `pickNearest` clips.
   #   Half can sit behind eye while other half fills frame.
-  #   Support is world's, read about view origin as frame is; halves meet at line's point
-  #   nearest eye, as drawn.
+  #   Support is world's, read about view origin as frame is.
+  #   Halves meet at line's point nearest eye, as drawn.
   let (anchor, axis) = (positionAnchor(m), direction(m))
   if anchor.isNone or axis.isNone: return false
   let meeting = positionOnLineNearest(anchor.get.toView(scale.origin), axis.get, scale.eye)
@@ -1331,12 +1367,12 @@ func isPlaneShownCentrally(
   ##   Two bounds, because disc has middle and extent answering different questions.
   ##     Centre says whether plane is what view is about, so it is held to same box as
   ##     every position.
-  ##     Rim says only whether reader sees whole circle, so it is held to frame: disc
-  ##     made to fit *centred box* had to be pushed half again further away than showing
-  ##     whole circle needed.
+  ##     Rim says only whether reader sees whole circle, so it is held to frame.
+  ##       Disc made to fit *centred box* had to be pushed further away.
+  ##         That was half again further than showing whole circle needed.
   ##   Horizon plane is whole sky, in view from every camera.
-  ##   `anchor_override` centres disc there instead of support, as `tessellate.addPlane`
-  ##   reads it; two can stand units apart against disc's radius.
+  ##   `anchor_override` centres disc there instead of support, as `tessellate.addPlane` reads it.
+  ##     Two can stand units apart against disc's radius.
   ##   Either anchor is world's, read about view `origin` as transform is.
   if m.isHorizon: return true
   let
@@ -1372,15 +1408,16 @@ func isShownCentrally*(
   ##   |--------|---------------------------------------------------------------------|
   ##
   ##   Three readings, following what each shape is drawn at rather than grade.
-  ##     Point's dot and plane's disc are drawn at fixed size camera does not set, so
-  ##     each is bounded thing frame can hold.
-  ##     Line is drawn out to horizon, which moves with camera, so it has no size to
-  ##     fit; crossing middle of frame is what seeing it means.
+  ##     Point's dot and plane's disc are drawn at fixed size camera does not set.
+  ##       So each is bounded thing frame can hold.
+  ##     Line is drawn out to horizon, which moves with camera, so it has no size to fit.
+  ##       Crossing middle of frame is what seeing it means.
   ##     Plane splits question in two; see `isPlaneShownCentrally`.
-  ##   Each shape is tested against exactly what `tessellate.addObject` puts on screen,
-  ##   `anchor_override` included, rule `pickNearest` follows for same reason.
-  ##   Only *ratio* of `width` to `height` matters, so caller holding aspect and one
-  ##   dimension may pass any pair in that ratio.
+  ##   Each shape is tested against exactly what `tessellate.addObject` puts on screen.
+  ##     `anchor_override` included.
+  ##     It is rule `pickNearest` follows for same reason.
+  ##   Only *ratio* of `width` to `height` matters.
+  ##     So caller holding aspect and one dimension may pass any pair in that ratio.
   ##   False where `m` draws nothing at all.
   let shape_m = classify(m)
   if shape_m.isNone: return false

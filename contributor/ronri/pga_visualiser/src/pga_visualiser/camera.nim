@@ -21,11 +21,11 @@
 ## Pivot and both angles are read out rather than stored.
 ##   Stored beside stance, one could go stale against another: dolly left pivot where no
 ##   angle pointed.
-##   Rotor has no pole, so `frame` needs no clamp, and no stance is named by angles: eye
-##   and pivot name it; see `stanceFacing`.
+##   Rotor has no pole, so `frame` needs no clamp.
+##   No stance is named by angles: eye and pivot name it; see `stanceFacing`.
 ## Only projection is left to convention.
-##   Perspective divide, depth range and clip volume belong to graphics pipeline rather
-##   than to geometry, so they are written out directly.
+##   Perspective divide, depth range and clip volume belong to graphics pipeline, not geometry.
+##   So they are written out directly.
 ## Every verb composes motion directly, `orbit` included, so roll reader sets survives.
 ## Readers of frame take eye and frame caller read once (`sight`), and never read them again.
 ##   Each read of `eye` or `frame` lifts motor and carries reference stance through it.
@@ -33,12 +33,13 @@
 ##   where something moved camera since, as `framing.offerAim`'s holds can.
 ##   Forms taking camera alone stay for readers outside frame, and read stance once.
 ## Stance is held about view origin, double nearest eye, and never about world origin.
-##   Every calculation of frame reads eye, frame and pivot about it, so what stands near eye
-##   keeps every bit wherever eye has flown: world's doubles step by 17 to 35 m two million
-##   units out, and orbit 150 m wide about far object broke on that step.
+##   Every calculation of frame reads eye, frame and pivot about it.
+##   So what stands near eye keeps every bit wherever eye has flown.
+##     World's doubles step by 17 to 35 m two million units out.
+##     Orbit 150 m wide about far object broke on that step.
 ##   `moveOriginView` moves it to eye once for each frame, carrying eye's remainder over.
-##   Cost: what stores or shows stance reads it about world origin (`stanceWorld`), so stance
-##   restored far out lands on world's step.
+##   Cost: what stores or shows stance reads it about world origin (`stanceWorld`).
+##     So stance restored far out lands on world's step.
 ##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths.
 
@@ -70,30 +71,33 @@ const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
     ## Fix reference stance's +y up, which motor carries to `FrameCamera.axis_up`.
   FORWARD_REFERENCE* = Direction(x: -1.0, y: 0.0, z: 0.0)
     ## Fix reference stance's sight direction, which motor carries to `FrameCamera.forward`.
-    ##   Three above are turntable's own axes at azimuth 0 and elevation 0, and not OpenGL's
-    ##   reference triple. Taking OpenGL's would put fixed 120 degree turn in every
-    ##   construction, for no reader's benefit: `initMatrixView` reads axes, never motor.
+    ##   Three above are turntable's own axes at azimuth 0 and elevation 0.
+    ##   They are not OpenGL's reference triple.
+    ##   Taking OpenGL's would put fixed 120 degree turn in every construction.
+    ##     No reader benefits: `initMatrixView` reads axes, never motor.
   COSINE_POLE_ROLL* = 0.996
     ## Bound how near sight may come to `UP_WORLD` and still have roll read off it.
-    ##   Five degrees. Roll against world up is angle between camera's own up and that
-    ##   direction projected across sight, and sight running along it leaves nothing to
-    ##   project: reading is noise before it is undefined. See `rollHeld`.
+    ##   Five degrees.
+    ##   Roll against world up is angle between camera's own up and that direction projected
+    ##       across sight.
+    ##   Sight running along it leaves nothing to project: reading is noise before it is undefined.
+    ##   See `rollHeld`.
   DISTANCE_LIMIT_NEAR* = 1.0e-13
     ## Bound how close eye may orbit to pivot, through `distanceHeld`.
     ##   Only bound on where camera may stand.
-    ##     At orbit distance zero eye coincides with pivot, sight axis is undefined, and
-    ##     every direction `frame` derives collapses.
+    ##     At orbit distance zero eye coincides with pivot, and sight axis is undefined.
+    ##     Every direction `frame` derives then collapses.
     ##   Tiny, not small: 1.5 cm at astronomical unit, so object metre wide fills frame.
-    ##     Stance, records and transform are all held about view origin, near eye, so
-    ##     doubles and `float32` hold this close-up wherever eye stands; see `moveOriginView`.
-    ##     Near clip is four-hundredth of it, and logarithmic depth spans it to far bound
-    ##     millions of units out; suite holds both ends.
+    ##     Stance, records and transform are all held about view origin, near eye.
+    ##     So doubles and `float32` hold this close-up wherever eye stands; see `moveOriginView`.
+    ##     Near clip is four-hundredth of it.
+    ##     Logarithmic depth spans it to far bound millions of units out; suite holds both ends.
     ##   No far bound: nothing downstream needs ceiling.
-    ##     Clip planes are fractions of orbit distance (`FACTOR_CLIP_NEAR`,
-    ##     `FACTOR_CLIP_FAR`), so frustum keeps shape, and grid bounds own line count
-    ##     (`tessellate.CELLS_GRID_HALF_MAX`).
-    ##     What degrades far out is `float32` in what stands far from eye: object million
-    ##     units from it carries under tenth of unit, which is invisible at that reach.
+    ##     Clip planes are fractions of orbit distance (`FACTOR_CLIP_NEAR`, `FACTOR_CLIP_FAR`).
+    ##     So frustum keeps shape.
+    ##     Grid bounds own line count (`tessellate.CELLS_GRID_HALF_MAX`).
+    ##     What degrades far out is `float32` in what stands far from eye.
+    ##       Object million units from it carries under tenth of unit, invisible at that reach.
   DEGREES_FIELD_OF_VIEW_LEAST* = 10.0
     ## Bound how narrow vertical field of view may be set, through `fieldOfViewHeld`.
   DEGREES_FIELD_OF_VIEW_MOST* = 120.0
@@ -101,66 +105,72 @@ const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
   MARGIN_REACH_FAR* = 1.05
     ## Widen far bound past scene's reach by this, so farthest object never sits on it.
   SLACK_CLIP_FAR* = 1.0 / 1024.0
-    ## Hold projective depth this far under far plane at any depth: `initMatrixProjection`
-    ##   sends depth toward `1 - SLACK_CLIP_FAR` rather than 1, so nothing far clips.
+    ## Hold projective depth this far under far plane at any depth.
+    ##   `initMatrixProjection` sends depth toward `1 - SLACK_CLIP_FAR` rather than 1.
+    ##   So nothing far clips.
     ##   Depth buffer takes fragment's logarithm (`depthClip`), so projective depth only
     ##   clips, and slack costs nothing.
     ##   Not `(far + near)/(far - near)` at stars' reach: GPU rounding clips stars within two ulps.
-    ##   Suite reads flattened `float32` matrix for farthest star and dome at four orbit
-    ##   distances and holds margin over half of this.
+    ##   Suite reads flattened `float32` matrix for farthest star and dome at four orbit distances.
+    ##   It holds margin over half of this.
   FACTOR_CLIP_FAR* = 20.0
     ## Set far bound this many orbit distances out, or at scene's reach where farther.
-    ##   Scaled alone clipped field away as zoom carried orbit distance down to foreground
-    ##   star: twenty of thirty units is six hundred, and field is three thousand across.
+    ##   Scaled alone clipped field away as zoom carried orbit distance down to foreground star.
+    ##     Twenty of thirty units is six hundred, and field is three thousand across.
     ##   See `distanceFar`, which takes scene's reach from whoever owns scene.
-    ##   Scaled rather than fixed so everything meant to read in horizon
-    ##   (`tessellate.radiusHorizonFor`, `tessellate.extentFurnitureFor`, far end of
-    ##   every drawn line) stays past what frame shows at any orbit distance.
-    ##   Fixed plane cannot: view's extent grows with distance while plane does not, so
-    ##   dollying out brings line's far end inside frame, and clips pivot away once eye
-    ##   orbits past it.
+    ##   Scaled rather than fixed for everything meant to read in horizon.
+    ##     That is `tessellate.radiusHorizonFor`, `tessellate.extentFurnitureFor` and far end of
+    ##         every drawn line.
+    ##     Scaling keeps each past what frame shows at any orbit distance.
+    ##   Fixed plane cannot: view's extent grows with distance while plane does not.
+    ##     So dollying out brings line's far end inside frame, and clips pivot away once eye
+    ##         orbits past it.
   FRACTION_VIEW_CENTRED* = 2.0 / 3.0
     ## Fix fraction of frame that counts as being looked at.
     ##   This much of height, and this much of width *or height, whichever is less*;
     ##   `reachCentred` writes that shape down.
-    ##   Box rather than whole frame: object clinging to edge is on screen without being
-    ##   what view is about, and marker ringing it is half off-frame.
+    ##   Box rather than whole frame: object clinging to edge is on screen without being what
+    ##       view is about.
+    ##   Marker ringing it is half off-frame.
     ##   Not exact middle: selection is *framed* inside box, spread across it.
-    ##   Here rather than beside pixel test in `picking` because camera needs it too, to
-    ##   solve how far back eye must stand (`distanceFitting`), and `picking` imports this.
+    ##   Here rather than beside pixel test in `picking`, and `picking` imports this.
+    ##     Camera needs it too, to solve how far back eye must stand (`distanceFitting`).
   RADIUS_OPENING* = 8.6
     ## Bound seed scene by sphere this wide about opening's pivot; see `initCameraDefault`.
-    ##   Ground's rim reaches 8.53 of it: disc of `mesh.EXTENT_PLANE` centred third of unit
-    ##   off origin along x and y, and pivot one unit above origin. Points stand within 5.6.
+    ##   Ground's rim reaches 8.53 of it.
+    ##     Disc of `mesh.EXTENT_PLANE` is centred third of unit off origin along x and y.
+    ##     Pivot stands one unit above origin.
+    ##   Points stand within 5.6.
     ##   Suite holds every seed inside frame that opening solves, so drift here fails there.
   FRACTION_OPENING* = 0.92
     ## Fit that sphere across this fraction of frame's width at opening.
     ##   Margin keeps ground's rim off frame's edge.
   FRACTION_HELD_CANVAS* = 1.0 / 3.0
     ## Fix smallest sphere finger's orbit holds, as share of canvas's short side at pivot.
-    ##   Centre of it then turns about as fast as half turn per short side did, which
-    ##   Architect found almost right; see `radiusHeld`.
+    ##   Centre of it then turns about as fast as half turn per short side did.
+    ##   Architect found that almost right; see `radiusHeld`.
   FRACTION_HELD_INSIDE* = 0.9
     ## Bound sphere finger's orbit holds to this share of eye's distance to pivot.
     ##   Eye inside sphere would meet it from behind, and hold point it cannot see.
   FACTOR_CLIP_NEAR* = 1.0 / 400.0
     ## Set near clip plane this fraction of orbit distance out.
     ##   Scaled beside `FACTOR_CLIP_FAR` so frustum stays same shape at every distance.
-    ##   Never raised: depth is logarithmic (`depthClip`), so far plane reaching scene
-    ##   millions of units out costs near end nothing, where linear depth had near raised
-    ##   to half orbit distance to hold ratio and still lost far field on device.
+    ##   Never raised: depth is logarithmic (`depthClip`).
+    ##     So far plane reaching scene millions of units out costs near end nothing.
+    ##     Linear depth had near raised to half orbit distance to hold ratio.
+    ##     It still lost far field on device.
 
 #  Fix rates held key moves camera at, per second of holding.
-#    Shared by both front-ends, unlike drags, which carry what pointer holds pixel for pixel
-#      and so have no rate.
+#    Shared by both front-ends, unlike drags.
+#      Drags carry what pointer holds pixel for pixel, and so have no rate.
 #      Held key has no pixels in it.
 #    Per second, not per press.
-#      Per-press steps leaned on operating system's auto-repeat: movement began after
-#        repeat delay and arrived in stutters.
-#      `interaction.driveHeld` applies these once per frame, scaled by elapsed time, so
-#        distance depends on hold length, not draw rate.
-#    Sized so reader crosses useful range in second or two of holding, while still
-#      controllable in short taps.
+#      Per-press steps leaned on operating system's auto-repeat.
+#        Movement began after repeat delay and arrived in stutters.
+#      `interaction.driveHeld` applies these once per frame, scaled by elapsed time.
+#        So distance depends on hold length, not draw rate.
+#    Sized so reader crosses useful range in second or two of holding.
+#      Still controllable in short taps.
 const
   TURN_SECOND* = 1.4  ## Set azimuth held arrow turns through per second, in radians.
   RISE_SECOND* = 1.1  ## Set elevation held arrow rises through per second, in radians.
@@ -176,18 +186,18 @@ const
 
 #  Fix speed curve key flight accelerates along while movement key is held.
 #    Held key climbs toward ship's own speed and never reaches it; see `speedTravelling`.
-#    That speed is camera's alone, as ship's is: nothing pointer is over and no pivot sets it,
-#      and only plus and minus change it (repository issue 535).
+#    That speed is camera's alone, as ship's is: nothing pointer is over and no pivot sets it.
+#    Only plus and minus change it (repository issue 535).
 const
   SECONDS_SPEED_RISE* = 0.6
     ## Set time constant of climb toward ship's speed, in seconds of holding.
     ##   Speed reaches 63 percent of it at this, 95 percent at three of these.
-    ##   Sized so tap of quarter second still moves camera about third of that rate,
-    ##   while hold of two seconds is at full rate.
+    ##   Sized so tap of quarter second still moves camera about third of that rate.
+    ##   Hold of two seconds is at full rate.
   SPEED_CEILING* = 300_000.0
     ## Bound ship's own speed at this many units per second, however long plus is held.
-    ##   Crosses star field's reach of about 6.5 million units in about 22 seconds, so
-    ##   farthest catalogued star is minute away and nothing is unreachable.
+    ##   Crosses star field's reach of about 6.5 million units in about 22 seconds.
+    ##   So farthest catalogued star is minute away and nothing is unreachable.
   SPEED_FLOOR* = DISTANCE_LIMIT_NEAR
     ## Bound ship's own speed from below at this many units per second, however long minus is held.
     ##   Near floor of every distance to pivot each second. Held off zero, so plus climbs back
@@ -195,10 +205,11 @@ const
   SPEED_LIGHT* = 1.0 / 499.0
     ## Fix speed of light in this world's own units, at one unit one astronomical unit.
     ##   Light crosses astronomical unit in 499 seconds; see `orrery.nim`.
-    ##   Reporting unit alone. Panel divides speed by this, so reader reads multiple of
-    ##   `c` rather than units per second, which matches scale bar's own reading.
-    ##   Never cap: `SPEED_CEILING` is about 1.5e8 of these, and camera held to `c` would
-    ##   take two and half hours to cross opening view of 19 units.
+    ##   Reporting unit alone.
+    ##   Panel divides speed by this, so reader reads multiple of `c` rather than units per second.
+    ##     That matches scale bar's own reading.
+    ##   Never cap: `SPEED_CEILING` is about 1.5e8 of these.
+    ##     Camera held to `c` would take two and half hours to cross opening view of 19 units.
 
 
 
@@ -223,20 +234,21 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
       ##   World origin until first frame moves it, so camera built from world points reads
       ##     as world reads.
     motor*: Motor  ## Carry reference stance to this one by rigid motion, about view origin.
-      ##   Reference stance places eye at view origin, facing `FORWARD_REFERENCE`,
-      ##     with `RIGHT_REFERENCE` across and `UP_REFERENCE` up; see `motorFacing`.
+      ##   Reference stance places eye at view origin, facing `FORWARD_REFERENCE`.
+      ##     `RIGHT_REFERENCE` stands across and `UP_REFERENCE` up; see `motorFacing`.
     depth_pivot: float  ## Measure how far along sight line pivot stands from eye.
       ##   Private, and read through `distance`.
-      ##     Pivot is derived here where it was stored before, so assignment to it would move
-      ##       pivot while eye stood, where it once moved eye while pivot stood.
-      ##     Opposite readings of one spelling, so spelling is withdrawn and `dolly`, `dollyTo`
-      ##       and `repivotToDepth` say which is meant.
+      ##     Pivot is derived here where it was stored before.
+      ##     So assignment to it would move pivot while eye stood.
+      ##       It once moved eye while pivot stood.
+      ##     Opposite readings of one spelling, so spelling is withdrawn.
+      ##       `dolly`, `dollyTo` and `repivotToDepth` say which is meant.
     degrees_field_of_view*: float  ## Set vertical field of view, in degrees.
     point_taken: Position  ## Place world point free flight's zoom out reads its reach from.
       ##   What last zoom took, or pivot where camera was last placed; see `pointTaken`.
       ##     Flight, turns and pans leave it, as they leave what reader zoomed toward.
-      ##       Not pivot, which held key carries along: after flight out, zoom out read reach
-      ##         home left, and crawled (repository issue 846).
+      ##       Not pivot, which held key carries along.
+      ##       After flight out, zoom out read reach home left, and crawled (repository issue 846).
     reach_near*: float  ## Measure how far nearest drawn object stands ahead of eye, along sight.
       ##   Scale frustum and furniture take, in place of distance to pivot; see `scaleLocal`.
       ##     Zero where nothing is drawn ahead, which hands scale back to distance to pivot.
@@ -250,8 +262,9 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
     forward*: Direction  ## Give unit direction eye looks along.
 
   SphereWorld* = object  ## Define bound of world points by centre and radius.
-    ##   What selection means to camera framing it: everything finite it was asked to show
-    ##     sits inside, so distance fitting sphere fits every one.
+    ##   What selection means to camera framing it.
+    ##     Everything finite it was asked to show sits inside.
+    ##     So distance fitting sphere fits every one.
     centre*: Position  ## Place point orbit should turn about.
     radius*: float  ## Measure how far furthest object stands from `centre`. Zero for one point.
 
@@ -263,8 +276,8 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
     ##   Two halves are reached differently.
     ##     Finite object is somewhere, so camera moves pivot onto it and pulls back until
     ##       several fit.
-    ##     Horizon object is only direction, drawn fixed to eye, so camera turns to face
-    ##       along it and leaves pivot and distance alone.
+    ##     Horizon object is only direction, drawn fixed to eye.
+    ##       So camera turns to face along it and leaves pivot and distance alone.
     sphere*: Option[SphereWorld]  ## Bound finite objects to frame, or none where there are none.
     is_bound_by_fitted*: bool  ## Tell whether `sphere` is over objects that have to *fit* alone.
       ##   Point and finite plane are drawn at size camera does not set, so each fits inside
@@ -275,21 +288,23 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
       ##       beside it.
       ##   Where nothing has to fit (lines alone) sphere falls back to their support points.
     heading*: Option[Direction]  ## Give direction of horizon points to face, or none.
-      ##   Merged where several were asked for: sum of unit directions is nearest thing to
-      ##     one facing two stars.
-      ##   Binds two degrees of freedom: star has to be on screen, so sight has to come
-      ##     within centred box's own half-angle of it.
+      ##   Merged where several were asked for.
+      ##     Sum of unit directions is nearest thing to one facing two stars.
+      ##   Binds two degrees of freedom: star has to be on screen.
+      ##     So sight has to come within centred box's own half-angle of it.
     normal_crossing*: Option[Direction]  ## Give normal of horizon lines' great circle, or none.
-      ##   Horizon line is drawn as whole great circle, and seeing it means that circle
-      ##     crossing frame, which binds one degree of freedom rather than two.
-      ##     Circle crosses centred box exactly where sight stands within that box's half-angle
-      ##       of that circle's own plane; see `framing.holdHorizon`.
+      ##   Horizon line is drawn as whole great circle.
+      ##     Seeing it means that circle crossing frame.
+      ##     That binds one degree of freedom rather than two.
+      ##     Circle crosses centred box exactly where sight is within box's half-angle of
+      ##         circle's own plane.
+      ##     See `framing.holdHorizon`.
       ##   Merged as headings are, and kept apart from them.
       ##     Point is stricter, so where both were asked for point is what binds.
     centroid_sum*: Option[Multivector]  ## Locate middle of same finite objects `sphere` is over.
       ##   Carried as sum algebra makes it out of, rather than as place.
-      ##     Sum's weight is how many places it is middle of, and `centroid` reads mean
-      ##       straight out: division reading point out *is* averaging.
+      ##     Sum's weight is how many places it is middle of.
+      ##     `centroid` reads mean straight out: division reading point out *is* averaging.
       ##     Rebuilt from nothing on every `aimFor`, so it never accumulates across frames.
       ##       Restart is what makes aim compare equal to itself.
       ##   What orbit turns about once selection stands.
@@ -315,13 +330,13 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
   CameraTween* = object  ## Define ease carrying camera from where it was toward its goal.
     ##   Eased over `duration`, so camera jumping to freshly built object is followed rather
     ##     than teleported after.
-    ##     Repivoting captures wherever tween had reached as new start (see `aimAt`), which lets
-    ##       goal moving every frame (staged geometry of open edit session) read as one chase.
+    ##     Repivoting captures wherever tween had reached as new start (see `aimAt`).
+    ##     So goal moving every frame, as staged geometry of open edit session, reads as one chase.
     ##   Empty until something aims it.
     goal*: Option[CameraAim]  ## Name what camera is watching, or has settled on.
       ##   None only while nothing is aimed at all.
-      ##   *Requirement*, not stance: derived from selected geometry alone, so re-offer
-      ##     compares equal every frame.
+      ##   *Requirement*, not stance: derived from selected geometry alone.
+      ##     So re-offer compares equal every frame.
       ##     Ignore rule in `aimAt` and standing-offer rule in `abandon` both rest on it.
       ##       Where ease ends is kept separately below.
     destination*: CameraStance  ## Mark where ease ends.
@@ -330,8 +345,8 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
       ##   Meaningless while `goal` is none; set beside it and never alone.
     is_arrived*: bool  ## Tell whether `destination` has been reached.
       ##   Set once ease runs out, stopping `advance` writing camera from then on.
-      ##     Caller offering same goal every frame must not keep holding camera there, or
-      ##       user's own orbit, pan and dolly are overridden.
+      ##     Caller offering same goal every frame must not keep holding camera there.
+      ##       Otherwise user's own orbit, pan and dolly are overridden.
       ##   `goal` is kept rather than cleared, so same offer is recognised as delivered instead
       ##     of re-arming ease.
     started*: float  ## Record clock reading `goal` was last set or repivoted at.
@@ -340,12 +355,13 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
     progress_last*: float  ## Record eased progress `advance` last carried camera to.
       ##   What next step is measured from once reader holds camera; see `is_yielded`.
     is_yielded*: bool  ## Tell whether reader has taken camera mid-ease; see `abandon`.
-      ##   Ease then carries pivot alone, by each frame's own share of its path, and way round
-      ##     and distance stay reader's.
+      ##   Ease then carries pivot alone, by each frame's own share of its path.
+      ##   Way round and distance stay reader's.
     is_adopting*: bool  ## Tell whether next offer takes its aim as delivered; see `adoptNext`.
     revision_offered*: int  ## Record `Selection.revision` last offer was made for.
-      ##   Revision changed since is pick, by list as by pointer, and `framing.offerAim` reads
-      ##     eye for line only then; same selection offered again reads pivot.
+      ##   Revision changed since is pick, by list as by pointer.
+      ##   `framing.offerAim` reads eye for line only then.
+      ##   Same selection offered again reads pivot.
 
 
 
@@ -372,10 +388,11 @@ func `*`*(a, b: Matrix4): Matrix4 =
 
 func initMatrixProjection*(degrees_field_of_view, aspect, distance_near: float): Matrix4 =
   ## Construct perspective projection onto OpenGL's clip volume, with no far plane.
-  ##   Camera looks along its own -z, as pipeline expects. Depth `D` maps to
-  ##   `(1 - slack) - (2 - slack)*near/D`: -1 at near plane, toward `1 - SLACK_CLIP_FAR`
-  ##   as depth grows, never reaching 1, so far plane clips nothing at any depth; see
-  ##   `SLACK_CLIP_FAR`. Depth buffer itself takes `depthClip` per fragment.
+  ##   Camera looks along its own -z, as pipeline expects.
+  ##   Depth `D` maps to `(1 - slack) - (2 - slack)*near/D`.
+  ##     It is -1 at near plane, and goes toward `1 - SLACK_CLIP_FAR` as depth grows.
+  ##     It never reaches 1, so far plane clips nothing at any depth; see `SLACK_CLIP_FAR`.
+  ##   Depth buffer itself takes `depthClip` per fragment.
   let focal = 1.0 / tan(0.5 * degToRad(degrees_field_of_view))
   result.elements[0] = focal / aspect
   result.elements[5] = focal
@@ -404,16 +421,15 @@ func initMatrixView*(eye: Position, frame: FrameCamera): Matrix4 =
 
 func distanceHeld*(distance: float): float = max(distance, DISTANCE_LIMIT_NEAR)
   ## Hold orbit distance off one value it may not take; see `DISTANCE_LIMIT_NEAR`.
-  ##   Every path writing distance goes through here (construction, dolly, both
-  ##   front-ends' numeric fields, fitted distance framing solves), so floor is stated
-  ##   once.
+  ##   Every path writing distance goes through here, so floor is stated once.
+  ##     Construction, dolly, both front-ends' numeric fields, fitted distance framing solves.
   ##   Replaced `clamp` written at each site, shape limit takes when site is missed.
 
 
 func fieldOfViewHeld*(degrees: float): float =
   ## Hold vertical field of view inside `DEGREES_FIELD_OF_VIEW_LEAST` to `_MOST`.
-  ##   Both front-ends' fields write it through here, typed value as well as dragged one,
-  ##   so bounds are stated once (repository issue 632).
+  ##   Both front-ends' fields write it through here, typed value as well as dragged one.
+  ##   So bounds are stated once (repository issue 632).
   clamp(degrees, DEGREES_FIELD_OF_VIEW_LEAST, DEGREES_FIELD_OF_VIEW_MOST)
 
 
@@ -425,11 +441,11 @@ func motorFacing*(eye, pivot: Position): Motor =
   ##     Pitch about line through reference eye along `RIGHT_REFERENCE`, by heading's rise.
   ##     Yaw about line through reference eye along `UP_WORLD`, by heading's bearing.
   ##     Slide reference eye to `eye`.
-  ##   Heading is difference of two points, weightless point; rise and bearing are read
-  ##   out of its inner products with reference axes.
-  ##   Heading along world up has no bearing, and yaws by none: frame stays orthonormal,
-  ##   and there is no pole to clamp. Eye on pivot names no heading, and keeps reference
-  ##   sight.
+  ##   Heading is difference of two points, weightless point.
+  ##     Rise and bearing are read out of its inner products with reference axes.
+  ##   Heading along world up has no bearing, and yaws by none.
+  ##     Frame stays orthonormal, and there is no pole to clamp.
+  ##   Eye on pivot names no heading, and keeps reference sight.
   let
     origin = EYE_REFERENCE.toMultivector
     heading = subtract(pivot.toMultivector, eye.toMultivector)
@@ -467,9 +483,9 @@ func initCameraDefault*(width, height: int): Camera =
   ##   Shows seed scene whole, from above its plane, so plane reads as plane rather than
   ##   line. Eye stands 19 units from pivot on frame wide enough, since 10² + 15² + 6²
   ##   is 19².
-  ##   Frame narrower than that stands eye farther out along same line, until sphere of
-  ##   `RADIUS_OPENING` spans `FRACTION_OPENING` of width: upright phone opens about 50
-  ##   units out.
+  ##   Frame narrower than that stands eye farther out along same line.
+  ##     Eye goes out until sphere of `RADIUS_OPENING` spans `FRACTION_OPENING` of width.
+  ##     Upright phone opens about 50 units out.
   ##     Across alone: field of view is vertical, so frame narrower than tall is what cuts
   ##     scene off. Seed scene is flat and seen from above, so it fits down at 19 units on
   ##     every frame suite tries.
@@ -491,8 +507,9 @@ func initCameraDefault*(width, height: int): Camera =
 func speedOpening*(width, height: int): float =
   ## Read ship's own speed both front-ends open at, in units per second.
   ##   Opening's distance to pivot each second, on frame opening was fitted to.
-  ##   Read once, at open. From then on speed is reader's alone, and only plus and minus
-  ##   change it; `home` returns stance and leaves speed, as it leaves lens.
+  ##   Read once, at open.
+  ##   From then on speed is reader's alone, and only plus and minus change it.
+  ##   `home` returns stance and leaves speed, as it leaves lens.
   initCameraDefault(width, height).distance
 
 
@@ -511,11 +528,12 @@ func scaleLocal*(camera: Camera): float =
   ## Read distance frustum and furniture take their scale from.
   ##   Reach to nearest drawn object where one is stamped, and distance to pivot where
   ##   none is.
-  ##     Distance to pivot alone kept scale of stance reader set off from: near clip is one
-  ##     four-hundredth of it, and camera flying from opening stance at planet met that
-  ##     plane long before planet.
-  ##     Never pointer's own depth: pointer figure would move grid and `depthLogScale` at
-  ##     every pointer move while camera stood still.
+  ##     Distance to pivot alone kept scale of stance reader set off from.
+  ##       Near clip is one four-hundredth of it.
+  ##       Camera flying from opening stance at planet met that plane long before planet.
+  ##     Never pointer's own depth.
+  ##       Pointer figure would move grid and `depthLogScale` at every pointer move while camera
+  ##           stood still.
   ##   Held off zero, since every reader divides or scales by it.
   if camera.reach_near > 0.0: camera.reach_near else: max(camera.distance, DISTANCE_LIMIT_NEAR)
 
@@ -528,12 +546,13 @@ func distanceFar*(camera: Camera, reach_scene: float): float =
 func distanceFar*(camera: Camera, eye: Position, reach_scene: float): float =
   ## Read far bound depth's logarithm spans and horizon stands within; see `distanceNear`
   ##   for why derived. Nothing clips at it: see `initMatrixProjection`.
-  ##   Twenty orbit distances, or eye's distance to origin plus scene's reach where that
-  ##   is farther, so logarithm spans whole scene; see `FACTOR_CLIP_FAR`.
-  ##     `reach_scene` is how far farthest finite object stands from world origin, disc's
-  ##     own reach included: `framing.reachFar`, zero for empty scene.
-  ##     Caller's rather than camera's: every path replacing camera value dropped field
-  ##     stamped on it, and far clip then cut scene away.
+  ##   Twenty orbit distances, or eye's distance to origin plus scene's reach where that is farther.
+  ##     So logarithm spans whole scene; see `FACTOR_CLIP_FAR`.
+  ##     `reach_scene` is how far farthest finite object stands from world origin.
+  ##       Disc's own reach is included: `framing.reachFar`, zero for empty scene.
+  ##     Caller's rather than camera's.
+  ##       Every path replacing camera value dropped field stamped on it.
+  ##       Far clip then cut scene away.
   ##   `eye` is camera's own, about view origin, read once for frame by caller; see
   ##   `drawExtentFor`. Its reach is from world origin, which scene's reach is measured from.
   ##   Ratio to near is unbounded; `depthClip` is what makes that affordable.
@@ -561,22 +580,29 @@ func depthLogScale*(camera: Camera, reach_scene: float): float =
 
 func depthClip*(camera: Camera; depth, reach_scene: float): float =
   ## Map view depth to clip depth, in -1 .. 1, as every shader does.
-  ##   Logarithmic: `log2(depth/near)` over `log2(far/near)`, so buffer's steps are spread
-  ##   evenly over decades and resolution is fixed fraction of distance at every distance.
-  ##     Linear depth spends nearly all of its steps inside first few orbit distances:
-  ##     with far at scene's reach millions of units out, whole star field and sky dome
-  ##     fell into buffer's last steps, and on device with coarse depth every object past
-  ##     few hundred thousand units failed test and vanished, while sixteen-bit buffer
-  ##     could not hold moon before its planet at same time.
-  ##   Reference of every fragment shader on both front-ends: each writes this of its own
-  ##   view depth, through `EXT_frag_depth` or GL 3.3's `gl_FragDepth`. Page without
-  ##   extension keeps linear depth. Suite pins this against sixteen-bit step for moon
-  ##   before planet, star before sky, and monotone across every decade scene spans.
-  ##   Fragment only, never clip position: clipper interpolates clip coordinates linearly
-  ##   and cuts where interpolated depth meets plane, so corner behind eye mapped far past
-  ##   far plane had its triangle cut beside its front corner, and plane's disc ended at
-  ##   hard chord under camera standing inside it. Projective clip depth keeps near cut
-  ##   where it belongs and never far clips; driven check reads disc under camera.
+  ##   Logarithmic: `log2(depth/near)` over `log2(far/near)`.
+  ##     So buffer's steps are spread evenly over decades.
+  ##     Resolution is fixed fraction of distance at every distance.
+  ##     Linear depth spends nearly all of its steps inside first few orbit distances.
+  ##       Far stood at scene's reach, millions of units out.
+  ##       So whole star field and sky dome fell into buffer's last steps.
+  ##       On device with coarse depth, every object past few hundred thousand units failed test
+  ##           and vanished.
+  ##       Sixteen-bit buffer could not hold moon before its planet at same time.
+  ##   Reference of every fragment shader on both front-ends.
+  ##     Each writes this of its own view depth, through `EXT_frag_depth` or GL 3.3's
+  ##         `gl_FragDepth`.
+  ##     Page without extension keeps linear depth.
+  ##   Suite pins this against sixteen-bit step for moon before planet, and star before sky.
+  ##     Suite also pins it monotone across every decade scene spans.
+  ##   Fragment only, never clip position.
+  ##     Clipper interpolates clip coordinates linearly and cuts where interpolated depth meets
+  ##         plane.
+  ##     So corner behind eye mapped far past far plane had its triangle cut beside its front
+  ##         corner.
+  ##     Plane's disc ended at hard chord under camera standing inside it.
+  ##     Projective clip depth keeps near cut where it belongs and never far clips.
+  ##     Driven check reads disc under camera.
   log2(depth / camera.distanceNear) * camera.depthLogScale(reach_scene) - 1.0
 
 
@@ -661,8 +687,9 @@ func pivot*(camera: Camera): Position =
 
 
 func depthAlong*(eye: Position, forward: Direction, place: Position): float =
-  ## Measure signed depth of `place` along sight: its height over plane through eye square
-  ##   to `forward`, positive ahead. `objects.depthAgainst` on `objects.planeThrough`.
+  ## Measure signed depth of `place` along sight, positive ahead.
+  ##   Depth is its height over plane through eye square to `forward`.
+  ##   `objects.depthAgainst` on `objects.planeThrough`.
   ##   For camera's own geometry: which way it turns, how far it repivots, what it frames.
   ##   Depth that only clips or sizes picture is picture's, and stays there.
   depthAgainst(planeThrough(eye.toMultivector, forward.toMultivector), place.toMultivector)
@@ -691,10 +718,10 @@ func elevation*(camera: Camera): float = camera.frame.forward.azimuthElevationFo
 
 func slideBy*(camera: var Camera, offset: Multivector) =
   ## Slide whole camera by weightless `offset` point, leaving which way it faces alone.
-  ##   World slide composed on left, so it moves eye and leaves every axis: slide carries
-  ##   weightless direction unchanged.
-  ##   Every caller assembles its offset as multivector sum, so nothing reads coefficients
-  ##   out and back in on this path.
+  ##   World slide composed on left, so it moves eye and leaves every axis.
+  ##     Slide carries weightless direction unchanged.
+  ##   Every caller assembles its offset as multivector sum.
+  ##     So nothing reads coefficients out and back in on this path.
   camera.motor = wedgeDotAnti(motorSliding(offset), camera.motor.toMultivector).toMotor
 
 
@@ -734,8 +761,9 @@ func acrossLevel(frame: FrameCamera): Direction =
   ## Read level axis at right angles to sight, signed to agree with camera's own across.
   ##   Normal to pencil sight and world up span: their join is horizon line, and
   ##   `directionNormalHorizon` reads its normal. Unit.
-  ##   Camera's own across where sight runs along world up, pencil collapses, and no level
-  ##   axis is named: judged against scale one, as both directions are unit.
+  ##   Camera's own across where sight runs along world up.
+  ##     There pencil collapses, and no level axis is named.
+  ##     Judged against scale one, as both directions are unit.
   let level = directionNormalHorizon(
     frame.forward.toMultivector ∧ UP_WORLD.toMultivector, scale = 1.0
   )
@@ -747,8 +775,9 @@ func acrossLevel(frame: FrameCamera): Direction =
 func dolly*(camera: var Camera, factor: float) =
   ## Scale eye's distance to pivot, holding it off near bound.
   ##   Eye slides along sight line and pivot stands, which is what dolly means.
-  ##     Pivot is derived now, so holding it means sliding eye by what distance to pivot
-  ##     gave up, then naming new distance.
+  ##     Pivot is derived now.
+  ##     So holding it means sliding eye by what distance to pivot gave up, then naming new
+  ##         distance.
   let settled = distanceHeld(camera.depth_pivot * factor)
   camera.slideBy wedge(camera.depth_pivot - settled, camera.frame.forward.toMultivector)
   camera.depth_pivot = settled
@@ -765,12 +794,14 @@ func dollyTo*(camera: var Camera, distance: float) =
 func repivotToDepth*(camera: var Camera, depth: float) =
   ## Move pivot along sight line to `depth` from eye, leaving picture unchanged.
   ##   Eye and sight direction stay; only distance to pivot moves, so nothing on screen shifts.
-  ##   What turntable revolves about, and what every rate scaled by orbit distance reads,
-  ##   then follows what reader looks at: zoom that carried eye up to planet while pivot
-  ##   stayed on Sol far behind left every orbit swinging planet across frame.
+  ##   What turntable revolves about then follows what reader looks at.
+  ##     So does what every rate scaled by orbit distance reads.
+  ##     Zoom carried eye up to planet while pivot stayed on Sol far behind.
+  ##       That left every orbit swinging planet across frame.
   ##   Held off near floor as every distance is.
-  ##   One assignment now: pivot is read off sight line at this depth, so naming depth moves
-  ##   it and moves nothing else. Eye and every axis live in `motor`, which stands.
+  ##   One assignment now: pivot is read off sight line at this depth.
+  ##     So naming depth moves it and moves nothing else.
+  ##     Eye and every axis live in `motor`, which stands.
   camera.depth_pivot = distanceHeld(depth)
 
 
@@ -793,23 +824,24 @@ func turnedAboutEye(camera: Camera, along: Direction, radians: float): Motor =
 
 func turnAboutEye*(camera: var Camera, along: Direction, radians: float) =
   ## Turn camera about line through eye along `along`, leaving eye where it stands.
-  ##   For caller whose axis is neither of camera's own: horizon bounds turn about axis
-  ##   solved from where star stands, and nothing about frame names it.
+  ##   For caller whose axis is neither of camera's own.
+  ##     Horizon bounds turn about axis solved from where star stands.
+  ##     Nothing about frame names it.
   camera.motor = camera.turnedAboutEye(along, radians)
 
 
 func look*(camera: var Camera; turn, rise: float) =
   ## Turn which way eye faces, leaving eye where it stands.
-  ##   Arguments read as `orbit`'s do, so one drag feeds either verb unchanged: `turn`
-  ##   swings sight as azimuth does, `rise` raises eye's own reading as elevation does.
+  ##   Arguments read as `orbit`'s do, so one drag feeds either verb unchanged.
+  ##     `turn` swings sight as azimuth does, `rise` raises eye's own reading as elevation does.
   ##     Signs match `azimuth` and `elevation` readings, which `turn` and `rise` raise.
   ##   Axes are camera's own, never world's, so there is no pole and no clamp.
   ##     Yaw about world up would tip sight as roll accumulated, and would stall at pole.
-  ##   Pivot rides along, since it is read off sight line: free flight turns about eye, and
-  ##   nothing anchors what `distance` separates from.
-  ##   Frame is read again between two turns. Across axis after yaw is not across axis
-  ##   before it, and pitching about stale one tips up axis off sight: that is roll nobody
-  ##   asked for.
+  ##   Pivot rides along, since it is read off sight line.
+  ##     Free flight turns about eye, and nothing anchors what `distance` separates from.
+  ##   Frame is read again between two turns.
+  ##     Across axis after yaw is not across axis before it.
+  ##     Pitching about stale one tips up axis off sight: that is roll nobody asked for.
   camera.motor = camera.turnedAboutEye(camera.frame.axis_up, turn)
   camera.motor = camera.turnedAboutEye(camera.frame.axis_right, -rise)
 
@@ -821,17 +853,20 @@ func wrapAngle*(radians: float): float =
 
 func turnsCarrying(frame: FrameCamera; held, under: Direction): (Direction, float, float) =
   ## Solve turntable's turn that carries `under` onto `held`: level axis, pitch, yaw.
-  ##   Pitch about level across axis first, by what lifts `under` to `held`'s height; then
-  ##   yaw about world up, by what closes their bearings. Neither changes roll.
-  ##     Two pitches reach that height, and each has its yaw. Pair that turns least is
-  ##     taken: other one flips sight half turn about world up, and carries just as
-  ##     exactly.
-  ##   Height out of pitch's reach, as for pixel far off middle near pole, takes nearest
-  ##   height it reaches, and what finger holds slips under it there.
+  ##   Pitch about level across axis first, by what lifts `under` to `held`'s height.
+  ##   Then yaw about world up, by what closes their bearings.
+  ##   Neither changes roll.
+  ##     Two pitches reach that height, and each has its yaw.
+  ##     Pair that turns least is taken.
+  ##       Other one flips sight half turn about world up, and carries just as exactly.
+  ##   Height out of pitch's reach takes nearest height it reaches, as for pixel far off middle
+  ##       near pole.
+  ##     What finger holds slips under it there.
   ##   Neither direction needs to be unit. Directions only: where turn stands is caller's.
-  ##   Geometry is algebra's: directions are weightless points, `ahead` is normal to pencil
-  ##   of world up and `across`, heights are inner products, and lift is sandwich through
-  ##   `turnAbout`'s motor. Angles are read out of what those return.
+  ##   Geometry is algebra's: directions are weightless points.
+  ##     `ahead` is normal to pencil of world up and `across`.
+  ##     Heights are inner products, and lift is sandwich through `turnAbout`'s motor.
+  ##   Angles are read out of what those return.
   let
     across = frame.acrossLevel
     up = UP_WORLD.toMultivector
@@ -877,9 +912,11 @@ func turnsCarrying(frame: FrameCamera; held, under: Direction): (Direction, floa
 
 func lookCarrying*(camera: var Camera; held, under: Direction) =
   ## Turn which way eye faces as turntable does, so `held` comes to be seen where `under` is.
-  ##   Finger's free aim: `held` runs through pixel finger left, `under` through pixel it
-  ##   reached, both read off this frame. So sky under finger moves with finger, pixel for
-  ##   pixel, and drag that comes back brings camera back. See `turnsCarrying`.
+  ##   Finger's free aim: `held` runs through pixel finger left, `under` through pixel it reached.
+  ##     Both are read off this frame.
+  ##   So sky under finger moves with finger, pixel for pixel.
+  ##   Drag that comes back brings camera back.
+  ##   See `turnsCarrying`.
   let (across, pitch, bearing) = camera.frame.turnsCarrying(held, under)
   camera.motor = camera.turnedAboutEye(across, pitch)
   camera.motor = camera.turnedAboutEye(UP_WORLD, bearing)
@@ -887,10 +924,10 @@ func lookCarrying*(camera: var Camera; held, under: Direction) =
 
 func radiusHeld*(camera: Camera; width, height: int; reach_selection: float): float =
   ## Choose radius of sphere about pivot that finger's orbit holds.
-  ##   Selection's own reach from pivot, so what is picked follows finger over its extent;
-  ##   no smaller than `FRACTION_HELD_CANVAS` of short side at pivot's depth, so single
-  ##   point still gives finger something to hold; inside `FRACTION_HELD_INSIDE` of
-  ##   distance to pivot, so eye stays outside it.
+  ##   Selection's own reach from pivot, so what is picked follows finger over its extent.
+  ##   No smaller than `FRACTION_HELD_CANVAS` of short side at pivot's depth.
+  ##     So single point still gives finger something to hold.
+  ##   Inside `FRACTION_HELD_INSIDE` of distance to pivot, so eye stays outside it.
   let
     half_height = tan(0.5 * degToRad(camera.degrees_field_of_view))
     per_pixel = 2.0 * camera.distance * half_height / float(height)
@@ -914,16 +951,19 @@ func reachAimed*(tween: CameraTween, camera: Camera): float =
 func pointHeld*(eye, pivot: Position; heading: Direction; radius: float): Position =
   ## Place point finger's orbit holds along sight `heading` from `eye`.
   ##   On sphere of `radius` about `pivot`, nearer side, where ray passes within
-  ##   `radius/sqrt(2)` of pivot. Beyond, on sheet that ray's miss sets: lifted toward eye
-  ##   by `radius^2/(2*miss)`, which meets sphere at that bound with same slope.
-  ##     Sphere alone runs out at its rim, where tiny drag asks for whole quarter turn;
-  ##     sheet carries on past it, and finger off sphere still turns view.
-  ##   Always on ray, so point held is under pixel exactly; only its distance from pivot
-  ##   leaves sphere, and there turn carries direction and lets distance slip.
+  ##       `radius/sqrt(2)` of pivot.
+  ##   Beyond, on sheet that ray's miss sets: lifted toward eye by `radius^2/(2*miss)`.
+  ##     Sheet meets sphere at that bound with same slope.
+  ##     Sphere alone runs out at its rim, where tiny drag asks for whole quarter turn.
+  ##     Sheet carries on past it, and finger off sphere still turns view.
+  ##   Always on ray, so point held is under pixel exactly.
+  ##     Only its distance from pivot leaves sphere.
+  ##     There turn carries direction and lets distance slip.
   ##   Eye and pivot passed in, not camera: per finger event, twice, and each is sandwich.
-  ##   Algebra's: ray is join of eye with heading, `nearest` is pivot's depth over plane
-  ##   through eye square to it, and `miss` is pivot's distance from its orthogonal
-  ##   projection onto ray. Point held is eye plus weightless heading, scaled.
+  ##   Algebra's: ray is join of eye with heading.
+  ##     `nearest` is pivot's depth over plane through eye square to it.
+  ##     `miss` is pivot's distance from its orthogonal projection onto ray.
+  ##   Point held is eye plus weightless heading, scaled.
   let
     eye_place = eye.toMultivector
     pivot_place = pivot.toMultivector
@@ -940,11 +980,12 @@ func pointHeld*(eye, pivot: Position; heading: Direction; radius: float): Positi
 func turnCarrying(held, under: Direction): Option[(Direction, float)] =
   ## Solve trackball's turn that carries `under` onto `held`: least turn, about axis square
   ##   to both.
-  ##   Axis is normal to pencil of two directions, and angle is read off their inner product
-  ##     and size of their wedge, so it holds from least turn to nearly half turn.
+  ##   Axis is normal to pencil of two directions.
+  ##   Angle is read off their inner product and size of their wedge.
+  ##     So it holds from least turn to nearly half turn.
   ##   None where two name one direction or opposite ones: no turn, or no one axis for it.
-  ##   Geometry is algebra's, as in `turnsCarrying`: directions are weightless points, and
-  ##     their wedge is horizon line, whose pencil's normal is axis.
+  ##   Geometry is algebra's, as in `turnsCarrying`: directions are weightless points.
+  ##     Their wedge is horizon line, whose pencil's normal is axis.
   ##     Neither needs to be unit.
   let
     toward = ^∙under.toMultivector
@@ -957,8 +998,8 @@ func turnCarrying(held, under: Direction): Option[(Direction, float)] =
 
 
 func orbitCarrying*(camera: var Camera; held, under: Direction; pivot: Position) =
-  ## Turn eye about `pivot` as trackball does, so point `held` off pivot comes to be seen
-  ##   where point `under` off pivot is seen now.
+  ## Turn eye about `pivot` as trackball does, so `held` comes to be seen where `under` is seen now.
+  ##   Both are points off pivot.
   ##   Finger's orbit: both are points `pointHeld` places under pixel finger left and pixel
   ##     it reached, less pivot.
   ##     Turn about pivot keeps sphere they lie on, so point finger took moves with finger,
@@ -966,12 +1007,13 @@ func orbitCarrying*(camera: var Camera; held, under: Direction; pivot: Position)
   ##     See `turnCarrying`.
   ##   Caller reads pivot off stance once for both pixels it maps, so stance is read once
   ##     per event.
-  ##   Least turn, about axis square to both, by ruling of 2026-10-18: drag turns view alike
-  ##     at every height, over top too, as camera itself sees it.
-  ##     Not turntable about world up and level across, which near pole spins picture about
-  ##       middle and lets point held slip; suite case trips on it.
-  ##     Cost: loop of drag leaves roll by solid angle it encloses, as held keys' `orbit` does;
-  ##       keys Q, E and Home set it.
+  ##   Least turn, about axis square to both, by ruling of 2026-10-18.
+  ##     Drag turns view alike at every height, over top too, as camera itself sees it.
+  ##     Not turntable about world up and level across.
+  ##       Near pole it spins picture about middle and lets point held slip.
+  ##       Suite case trips on it.
+  ##     Cost: loop of drag leaves roll by solid angle it encloses, as held keys' `orbit` does.
+  ##       Keys Q, E and Home set it.
   let turn = turnCarrying(held, under)
   if turn.isNone: return
   camera.motor = camera.turnedAboutPivot(pivot, turn.get[0], turn.get[1])
@@ -1003,10 +1045,10 @@ func travel*(camera: var Camera; ahead, across, rise: float) =
 
 func travelToward*(camera: var Camera, factor: float, anchor: Position, floor_reach: float) =
   ## Carry eye along its own line to `anchor`, scaling what separates them by `factor`.
-  ##   Whatever stands at `anchor` keeps its pixel: sight direction never moves, and eye stays
-  ##   on its line to `anchor`, so point on view ray is still on it afterwards.
-  ##   Floor is reach caller names, where point stands there its fill, so wheel stops where
-  ##   nearer shows nothing more of it; see `picking.AnchorZoom`.
+  ##   Whatever stands at `anchor` keeps its pixel: sight direction never moves.
+  ##     Eye stays on its line to `anchor`, so point on view ray is still on it afterwards.
+  ##   Floor is reach caller names, where point stands there its fill.
+  ##     So wheel stops where nearer shows nothing more of it; see `picking.AnchorZoom`.
   ##     Floor never pushes eye out: it applies only where eye is already further out.
   ##   Distance to pivot is left to caller, which knows anchor's own depth.
   let
@@ -1028,11 +1070,11 @@ func speedTravelling*(seconds_held, cap: float): float =
 func distanceTravelled*(seconds_before, seconds_after, cap: float): float =
   ## Read distance one hold covers between two of its own ages, in units.
   ##   Integral of `speedTravelling` across that span, written out rather than sampled.
-  ##     Speed at one end times frame's length is wrong by square of frame's length, so
-  ##     144 Hz reader would part from 60 Hz one over same hold. Same rule `dolly`
-  ##     compounds under; see `FACTOR_DOLLY_SECOND`.
-  ##   Suite holds sum of halves equal to whole, and holds long hold to cap times span
-  ##   less cap times time constant.
+  ##     Speed at one end times frame's length is wrong by square of frame's length.
+  ##     So 144 Hz reader would part from 60 Hz one over same hold.
+  ##     Same rule `dolly` compounds under; see `FACTOR_DOLLY_SECOND`.
+  ##   Suite holds sum of halves equal to whole.
+  ##   It holds long hold to cap times span less cap times time constant.
   let (before, after) = (max(seconds_before, 0.0), max(seconds_after, 0.0))
   cap*((after - before) + SECONDS_SPEED_RISE * (
     exp(-after / SECONDS_SPEED_RISE) - exp(-before / SECONDS_SPEED_RISE)
@@ -1049,13 +1091,15 @@ func originView*(camera: Camera): Position = camera.origin_view
 func moveOriginView*(camera: var Camera): (Position, FrameCamera) =
   ## Move view origin to double nearest eye, and read eye and frame about it, off one lift.
   ##   Front-ends call it once for each frame, in place of `sight`; nothing else moves it.
-  ##   Eye rather than pivot: free flight turns about eye, so pivot swings through whole arc
-  ##   while eye stands, and what reader is about to reach stands near eye.
-  ##   Followed every frame rather than held: still camera leaves it where it stands, since
-  ##   eye is then within half world step of it, and moving one rebuilds every record anyway.
-  ##   New origin is old plus eye, rounded once to world's doubles. Motor slides back by step
-  ##   between two, which is exact for nearby doubles, so eye keeps remainder world double
-  ##   cannot hold.
+  ##   Eye rather than pivot: free flight turns about eye.
+  ##     So pivot swings through whole arc while eye stands.
+  ##     What reader is about to reach stands near eye.
+  ##   Followed every frame rather than held: still camera leaves it where it stands.
+  ##     Eye is then within half world step of it.
+  ##     Moving one rebuilds every record anyway.
+  ##   New origin is old plus eye, rounded once to world's doubles.
+  ##   Motor slides back by step between two, which is exact for nearby doubles.
+  ##     So eye keeps remainder world double cannot hold.
   ##   One lift, as `sight`: slide composes onto motion already lifted (counted by
   ##   `driveStanceReadOnce`).
   let
@@ -1131,12 +1175,12 @@ func drawExtentFor*(
   ##   One constructor: literal copies in each front-end drifted.
   ##     Here rather than `tessellate` because it reads `Camera`, and `camera` imports
   ##     `tessellate`.
-  ##   `eye` and `frame` are read off camera's stance once by caller (`moveOriginView`, or
-  ##   `sight`), and handed to every reader of its frame.
-  ##     Each read of either lifts motor and carries reference stance through it again;
-  ##     figures in PROVENANCE.md, Camera.
-  ##   Extent is about view origin, which it carries, so reader of world position reads it
-  ##   about that origin (`euclid.toView`).
+  ##   `eye` and `frame` are read off camera's stance once by caller (`moveOriginView`, or `sight`).
+  ##     They are handed to every reader of its frame.
+  ##     Each read of either lifts motor and carries reference stance through it again.
+  ##       Figures in PROVENANCE.md, Camera.
+  ##   Extent is about view origin, which it carries.
+  ##     So reader of world position reads it about that origin (`euclid.toView`).
   ##   `height_pixels` is framebuffer's, not window's: ribbon's width is measured in
   ##   pixels actually drawn.
   ##   `reach_scene` is scene's, and only far bound reads it; see `distanceFar`.
@@ -1163,8 +1207,8 @@ func drawExtentFor*(
 
 func atHeight*(scale: DrawExtent, height_pixels: int): DrawExtent =
   ## Read same extent at another pixel height: overlay's, at CSS height, off frame's.
-  ##   Height is only field `drawExtentFor` takes from viewport, so rest is camera's and
-  ##   stands as derived; four algebra twins are not derived again.
+  ##   Height is only field `drawExtentFor` takes from viewport.
+  ##   So rest is camera's and stands as derived; four algebra twins are not derived again.
   result = scale
   result.scale.height_pixels = height_pixels
 
@@ -1173,9 +1217,10 @@ func viewBoundsFor*(
   camera: Camera; eye: Position; frame: FrameCamera; scale: DrawExtent; aspect, reach_scene: float
 ): ViewBounds =
   ## Derive frustum points are culled against, once per frame; see `tessellate.isPointInView`.
-  ##   Margin is least on-screen radius and one pixel more, as tangent per unit of depth,
-  ##   so smallest disc straddling edge is still emitted whatever GPU does with centre
-  ##   just outside; point's own radius is added per point by `isPointInView`.
+  ##   Margin is least on-screen radius and one pixel more, as tangent per unit of depth.
+  ##     So smallest disc straddling edge is still emitted whatever GPU does with centre just
+  ##         outside.
+  ##     Point's own radius is added per point by `isPointInView`.
   ##   `eye` and `frame` are read off camera's stance once for frame by caller; see
   ##   `drawExtentFor`.
   ##   `aspect` is framebuffer's width over height, which `drawExtentFor` never needs.
@@ -1205,10 +1250,10 @@ func initMatrixViewProjection*(
   ## Compose whole transform from view origin's space to clip space.
   ##   `eye` and `frame` are read off camera's stance once for frame by caller; see
   ##   `drawExtentFor`.
-  ##   One transform for GPU, picking and markers alike: records, and every position each
-  ##   reader projects, stand about view origin.
-  ##     Translation is eye's remainder about it, under half world step: about zero at world
-  ##     scale, and what keeps metre-wide orbit far out from snapping to that step.
+  ##   One transform for GPU, picking and markers alike.
+  ##     Records, and every position each reader projects, stand about view origin.
+  ##     Translation is eye's remainder about it, under half world step: about zero at world scale.
+  ##       It is what keeps metre-wide orbit far out from snapping to that step.
   initMatrixProjection(camera.degrees_field_of_view, aspect, camera.distanceNear) *
       initMatrixView(eye, frame)
 
@@ -1232,8 +1277,8 @@ func centroid*(aim: CameraAim): Option[Position] =
 
 func `==`*(a, b: CameraAim): bool =
   ## Compare two aims exactly, where reason for comparison is stated.
-  ##   Exact, not approximate: answers whether this is same request already given, so
-  ##   caller offering same selection every frame does not restart ease.
+  ##   Exact, not approximate: answers whether this is same request already given.
+  ##     So caller offering same selection every frame does not restart ease.
   ##   Selection moved by hair should restart it.
   if a.sphere.isSome != b.sphere.isSome: return false
   if a.sphere.isSome and not (a.sphere.get == b.sphere.get): return false
@@ -1263,8 +1308,8 @@ func widened*(bound: SphereWorld, place: Position, reach: float): SphereWorld =
   ##   `tessellate.EXTENT_PLANE_F`.
   ##   Incremental rather than fit over whole set, so caller folding selection allocates
   ##   nothing.
-  ##     Result depends on arrival order and can be little wider than tightest sphere;
-  ##     always true bound, which is all framing needs.
+  ##     Result depends on arrival order and can be little wider than tightest sphere.
+  ##     Always true bound, which is all framing needs.
   let
     centre_point = bound.centre.toMultivector
     place_point = place.toMultivector
@@ -1292,26 +1337,28 @@ func aimIncluding*(aim: Option[CameraAim], placed: Placement): Option[CameraAim]
   ## Fold one more placed object into aim, or start one where there was none.
   ##   World's, as geometry is: aim compares equal frame to frame, while view origin moves
   ##   with camera. Readers take its places about view origin (`euclid.toView`).
-  ##   `placed` is object's placement, plane's creation anchor applied: frame's own where
-  ##   object is handle, so aim classifies nothing again. Read in place (read in emitted JS).
+  ##   `placed` is object's placement, plane's creation anchor applied.
+  ##     Frame's own where object is handle, so aim classifies nothing again.
+  ##     Read in place (read in emitted JS).
   ##   Unchanged by geometry drawing nothing, and by horizon plane, in view from every
   ##   camera.
   ##   Horizon point is fixed star, faced along own direction.
-  ##   Horizon line keeps its circle's normal instead, because crossing frame is what
-  ##   seeing it means; `framing.headingFacing` reads which way to face from either.
-  ##   Everything finite widens sphere about its place, as `anchorFor` reads it; finite
-  ##   plane widens it by whole disc round that place.
-  ##     Except first object that has to *fit* throws away whatever lines contributed,
-  ##     and they contribute nothing thereafter; see `CameraAim.is_bound_by_fitted`.
+  ##   Horizon line keeps its circle's normal instead.
+  ##     Crossing frame is what seeing it means.
+  ##     `framing.headingFacing` reads which way to face from either.
+  ##   Everything finite widens sphere about its place, as `anchorFor` reads it.
+  ##     Finite plane widens it by whole disc round that place.
+  ##     Except first object that has to *fit* throws away whatever lines contributed.
+  ##       Lines contribute nothing thereafter; see `CameraAim.is_bound_by_fitted`.
   ##     Which objects contribute does not depend on order.
   ##   Horizon objects widen nothing.
-  ##     Star is drawn about eye, and goal built from where camera stands would stop
-  ##     comparing equal frame to frame.
+  ##     Star is drawn about eye.
+  ##     Goal built from where camera stands would stop comparing equal frame to frame.
   ##     Twice over for centroid: middle moving with eye would re-aim camera every frame.
 
   # Merge directions as sum of horizon points, read back through horizon reader.
-  #   Reader also refuses cancelling pair, judged against scale one of two unit directions,
-  #   and first one standing is kept then: neither turn shows both.
+  #   Reader also refuses cancelling pair, judged against scale one of two unit directions.
+  #   First one standing is kept then: neither turn shows both.
   func folded(held: Option[Direction], one: Direction): Option[Direction] =
     ## Merge `one` into `held` as sum of horizon points, or keep `held` where pair cancels.
     if held.isNone: return some(one)
@@ -1322,8 +1369,8 @@ func aimIncluding*(aim: Option[CameraAim], placed: Placement): Option[CameraAim]
   var grown = if aim.isSome: aim.get else: CameraAim()
 
   # Fold horizon shapes by direction alone.
-  #   Line's own normal, and not one axis of its circle: circle crossing frame is what
-  #   seeing it means, and only normal states that.
+  #   Line's own normal, and not one axis of its circle.
+  #   Circle crossing frame is what seeing it means, and only normal states that.
   case placed.kind
   of Case.PointToward:
     grown.heading = folded(grown.heading, placed.toward)
@@ -1364,8 +1411,8 @@ func aimIncluding*(
 ): Option[CameraAim] =
   ## Fold one more object into aim, placing it first; see placement twin above.
   ##   For object no frame placed: staged preview, storyboard's step, suite.
-  ##   `anchor_override` centres plane's disc there instead of on support, read as
-  ##   `tessellate.placeObject` reads it; ignored for every other kind.
+  ##   `anchor_override` centres plane's disc there instead of on support.
+  ##     It is read as `tessellate.placeObject` reads it; ignored for every other kind.
   aimIncluding(aim, toPlacement(m, anchor_override))
 
 
@@ -1377,18 +1424,19 @@ func aimFor*(m: Multivector, anchor_override = none(Position)): Option[CameraAim
 
 func reachCentred*(width, height: int; inset: float): (float, float) =
   ## Measure centred box, across and down, in pixels of `width` x `height` frame.
-  ##   One statement of box's shape: `picking` turns it into pixel margins, and
-  ##   `halfAngleCentred` into cone `distanceFitting` solves. Written twice, two drifted.
+  ##   One statement of box's shape: `picking` turns it into pixel margins.
+  ##     `halfAngleCentred` turns it into cone `distanceFitting` solves.
+  ##     Written twice, two drifted.
   ##   Width is capped at height.
-  ##     Field of view is vertical, so fraction of width is `aspect` times as much
-  ##     *world*; on wide desktop window picking object then almost never moved camera.
+  ##     Field of view is vertical, so fraction of width is `aspect` times as much *world*.
+  ##     On wide desktop window picking object then almost never moved camera.
   ##     Capping makes reach same in angle both ways.
-  ##   Cap is one-sided: on frame taller than wide width is already shorter side, so touch
-  ##   keeps behaviour it had.
+  ##   Cap is one-sided: on frame taller than wide width is already shorter side.
+  ##     So touch keeps behaviour it had.
   ##     `min` on both axes would tighten phone's vertical band to under third of frame.
   ##   `inset` pulls box in by that many pixels on every side.
-  ##     `framing` passes room point's dot takes, so distance solved here satisfies pixel
-  ##     test in `picking`, which insets by same amount.
+  ##     `framing` passes room point's dot takes.
+  ##     So distance solved here satisfies pixel test in `picking`, which insets by same amount.
   ##     Box inset past nothing collapses to middle rather than turning inside out.
   (
     max(FRACTION_VIEW_CENTRED * float(min(width, height)) - 2.0 * inset, 0.0),
@@ -1399,10 +1447,10 @@ func reachCentred*(width, height: int; inset: float): (float, float) =
 func halfAngleCentred*(camera: Camera; width, height: int; inset: float): float =
   ## Measure half-angle, from sight axis, centred box covers.
   ##   Narrower of its two, so anything inside that cone is inside box both ways.
-  ##   Box is fraction of frame *in projection plane*, not in angle, so its half-angles
-  ##   come from scaling tangents.
-  ##     Both scale by frame's height, dimension vertical field of view sizes; box's
-  ##     width already carries what aspect did to it.
+  ##   Box is fraction of frame *in projection plane*, not in angle.
+  ##     So its half-angles come from scaling tangents.
+  ##     Both scale by frame's height, dimension vertical field of view sizes.
+  ##     Box's width already carries what aspect did to it.
   let
     tangent_half = tan(0.5 * degToRad(camera.degrees_field_of_view))
     (reach_across, reach_down) = reachCentred(width, height, inset)
@@ -1413,13 +1461,14 @@ func halfAngleCentred*(camera: Camera; width, height: int; inset: float): float 
 
 func stepOutTo*(eye, centre: Position; heading: Direction; reach: float): float =
   ## Solve least step along `heading` carrying `eye` out to `reach` from `centre`.
-  ##   `|offset + r*heading| = reach` with `offset` from centre to eye and unit `heading`,
-  ##   which is one quadratic in `r`: `r² + 2r(offset·heading) + (|offset|² − reach²) = 0`.
-  ##   Both coefficients are algebra's: `offset·heading` is eye's depth over plane through
-  ##   centre square to heading, and `|offset|` is distance between them.
-  ##   Positive root is answer, and it always exists where offset falls short: term under
-  ##   root is `along² − outside`, and `outside` is negative exactly then, so root exceeds
-  ##   `|along|` and difference is positive whichever way `along` points.
+  ##   `|offset + r*heading| = reach` with `offset` from centre to eye and unit `heading`.
+  ##     That is one quadratic in `r`: `r² + 2r(offset·heading) + (|offset|² − reach²) = 0`.
+  ##   Both coefficients are algebra's.
+  ##     `offset·heading` is eye's depth over plane through centre square to heading.
+  ##     `|offset|` is distance between them.
+  ##   Positive root is answer, and it always exists where offset falls short.
+  ##     Term under root is `along² − outside`, and `outside` is negative exactly then.
+  ##     So root exceeds `|along|` and difference is positive whichever way `along` points.
   ##   Zero where offset already reaches that far, which is what makes frame rule floor
   ##   rather than fit.
   ##   Replaced bisection over `framing.isShownAll`, about 25 projections of every watched
@@ -1435,10 +1484,10 @@ func stepOutTo*(eye, centre: Position; heading: Direction; reach: float): float 
 
 func distanceFitting*(radius: float; camera: Camera; width, height: int; inset: float): float =
   ## Solve how far eye must stand from sphere's centre for whole of it to fit centred box.
-  ##   Sphere's tangent condition, `sin`, not flat one, `tan`: near side stands as far off
-  ##   sight axis as far side while closer, so subtends more.
-  ##   Held off near bound as user's dolly is, and unbounded above: nothing about frustum
-  ##   or furniture stops working at distance.
+  ##   Sphere's tangent condition, `sin`, not flat one, `tan`.
+  ##     Near side stands as far off sight axis as far side while closer, so subtends more.
+  ##   Held off near bound as user's dolly is, and unbounded above.
+  ##     Nothing about frustum or furniture stops working at distance.
   ##   Solves centred box, what point is held to and stricter than plane's rim
   ##   (`picking.isPlaneShownCentrally` holds that to frame).
   ##     Keeps this valid *upper bracket* for `framing.stanceFor`'s bisection, never
@@ -1450,8 +1499,9 @@ func distanceFitting*(radius: float; camera: Camera; width, height: int; inset: 
 func depthSpanning*(diameter, fraction: float; camera: Camera): float =
   ## Solve depth along sight line at which world `diameter` spans `fraction` of frame's height.
   ##   Flat projection: span in pixels is diameter over world-per-pixel at that depth
-  ##   (`mesh.worldPerPixelAt`), and disc's projected major axis is its diameter whatever
-  ##   its tilt, so one formula sizes point's ball and plane's disc alike.
+  ##       (`mesh.worldPerPixelAt`).
+  ##   Disc's projected major axis is its diameter whatever its tilt.
+  ##     So one formula sizes point's ball and plane's disc alike.
   ##   Held off near floor as every depth is.
   ##   For pointer pick's approach; see `framing.stanceApproaching`.
   let tangent_half = tan(0.5 * degToRad(camera.degrees_field_of_view))
@@ -1460,15 +1510,16 @@ func depthSpanning*(diameter, fraction: float; camera: Camera): float =
 
 func isGoalHeld*(tween: CameraTween, goal: CameraAim): bool =
   ## Report whether `goal` is one this tween already holds, and would ignore.
-  ##   For caller whose preparation is worth skipping: `framing.offerAim` projects every
-  ##   selected object several times over, and re-offers same goal every frame.
+  ##   For caller whose preparation is worth skipping.
+  ##     `framing.offerAim` projects every selected object several times over.
+  ##     It re-offers same goal every frame.
   tween.goal.isSome and tween.goal.get == goal
 
 
 func stanceFacing*(eye, pivot: Position; origin: Position = ORIGIN_WORLD): CameraStance =
   ## Build stance standing at `eye`, facing `pivot`, level; see `motorFacing`.
-  ##   Both points are about `origin`, which stance is then held about: world origin for
-  ##   world points, camera's view origin for what frame reads.
+  ##   Both points are about `origin`, which stance is then held about.
+  ##     World origin for world points, camera's view origin for what frame reads.
   ##   Distance to pivot is held off near bound.
   CameraStance(
     origin: origin,
@@ -1486,8 +1537,9 @@ func stanceDollied*(camera: Camera, stance: CameraStance, distance: float): Came
   ## Read `stance` with its distance to pivot set to `distance`, pivot standing.
   ##   Distance to pivot is depth of pivot along sight now, so naming it alone moves pivot
   ##   and leaves eye. Dolly is what moves eye and holds pivot; see `dollyTo`.
-  ##     Four turntable numbers named stance before, and distance to pivot was one of them,
-  ##     so writing it rebuilt eye. Whoever wrote it now writes this.
+  ##     Four turntable numbers named stance before, and distance to pivot was one of them.
+  ##     So writing it rebuilt eye.
+  ##     Whoever wrote it now writes this.
   var held = camera.placed(stance)
   held.dollyTo(distance)
   held.stance
@@ -1495,8 +1547,8 @@ func stanceDollied*(camera: Camera, stance: CameraStance, distance: float): Came
 
 func stanceRepivoted*(camera: Camera, pivot: Position): CameraStance =
   ## Read stance camera would stand at with its pivot moved to `pivot`.
-  ##   Whole camera slides by step between two pivots, so eye follows exactly as far as
-  ##   turntable rebuild moved it, and roll survives.
+  ##   Whole camera slides by step between two pivots.
+  ##     So eye follows exactly as far as turntable rebuild moved it, and roll survives.
   ##   Sight direction and distance to pivot both stand, so nothing turns and nothing zooms.
   ##   `pivot` is about camera's view origin, as `camera.pivot` is, and stance is held there.
   CameraStance(
@@ -1514,8 +1566,8 @@ func stanceRepivoted*(camera: Camera, pivot: Position): CameraStance =
 func stanceRepivotedAt*(camera: Camera, pivot: Position): CameraStance =
   ## Read stance camera would stand at with its pivot moved to world position `pivot`.
   ##   Same slide as `stanceRepivoted`, held about `pivot` itself rather than view origin.
-  ##     Not about view origin: millions of units off, pivot rounds on its doubles and orbit
-  ##     swings what pick landed on; suite case trips on it.
+  ##     Not about view origin: millions of units off, pivot rounds on its doubles.
+  ##       Orbit swings what pick landed on; suite case trips on it.
   ##   Slide composes onto copy whose view origin `moveOriginView` carries to eye, so no
   ##   number far out enters it. Turn crosses whole, roll with it.
   var near = camera
@@ -1549,12 +1601,13 @@ func placed*(camera: Camera, stance: CameraStance): Camera =
 
 func motorRigid*(m: Multivector): Option[Motor] =
   ## Read rigid motion `m` names, for coefficients reader types into panel.
-  ##   Odd grades name no rigid motion, and drop: even part is read by bases of library's
-  ##   `MultivectorEven`. It is carried through `log`, which unitizes it, and `exp`, whose
-  ##   round trip lands on unit motor meeting rigid condition whatever was typed: its turn,
-  ##   and slide consistent with that turn.
-  ##     `unitize` alone leaves slide that turn does not allow, which carries eye off
-  ##     orthonormal frame rather than moving it.
+  ##   Odd grades name no rigid motion, and drop.
+  ##   Even part is read by bases of library's `MultivectorEven`.
+  ##   It is carried through `log`, which unitizes it, and `exp`.
+  ##     Their round trip lands on unit motor meeting rigid condition whatever was typed.
+  ##     That is its turn, and slide consistent with that turn.
+  ##     `unitize` alone leaves slide that turn does not allow.
+  ##       That slide carries eye off orthonormal frame rather than moving it.
   ##   Library's own `unitize`, which `log` takes; nothing here normalises.
   ##   None where even part carries no weight, i.e. names no motion at all.
   var even: Multivector
@@ -1580,23 +1633,24 @@ func toward*(from_stance, to_stance: CameraStance; progress: float): CameraStanc
   ## Step `progress` of way from one stance to another.
   ##   Motion eases as one screw, and distance to pivot eases geometrically beside it.
   ##   Screw rather than four numbers eased apart.
-  ##     Roll survives, which four turntable numbers cannot carry: rolling and then
-  ##     framing snapped view upright.
-  ##     Turn takes short way round without being told to. `motors.log` flips sign of
-  ##     motion whose antiscalar is negative, which is same motion by shorter arc, so
-  ##     destination just past -pi stays next door to camera short of +pi.
+  ##     Roll survives, which four turntable numbers cannot carry.
+  ##       Rolling and then framing snapped view upright.
+  ##     Turn takes short way round without being told to.
+  ##       `motors.log` flips sign of motion whose antiscalar is negative.
+  ##       That is same motion by shorter arc.
+  ##       So destination just past -pi stays next door to camera short of +pi.
   ##     One path, rather than pivot linear and distance to pivot geometric pulling apart
   ##     mid-ease.
-  ##   Distance to pivot is multiplicative, and linear ease from 12 to 300 covers most
-  ##   visible change in first few frames then crawls.
-  ##     Held off zero by `distanceHeld`, floor of every distance to pivot, so ease lands on
-  ##     destination's own: pointer pick of star at least radius asks 2.4e-7.
+  ##   Distance to pivot is multiplicative.
+  ##     Linear ease from 12 to 300 covers most visible change in first few frames then crawls.
+  ##     Held off zero by `distanceHeld`, floor of every distance to pivot.
+  ##       So ease lands on destination's own: pointer pick of star at least radius asks 2.4e-7.
   ##     Not fixed millionth, which stood pivot 7.6e-7 past that star; suite case trips on it.
   ##   Eased about destination's own origin; where two origins differ, start is read about
   ##   it (`rebasedTo`).
   ##   Progress 1 is destination itself, bit for bit.
-  ##     Not screw at 1: from millions of units off, `exp` of `log` of step rounds off
-  ##     destination, and orbit swings what pick landed on; suite case trips on it.
+  ##     Not screw at 1: from millions of units off, `exp` of `log` of step rounds off destination.
+  ##       Orbit swings what pick landed on; suite case trips on it.
   if progress >= 1.0: return to_stance
   let
     (near, far) = (distanceHeld(from_stance.distance), distanceHeld(to_stance.distance))
@@ -1613,8 +1667,8 @@ func toward*(from_stance, to_stance: CameraStance; progress: float): CameraStanc
 
 func `==`*(a, b: CameraStance): bool =
   ## Compare two stances exactly, for caller asking whether camera would move at all.
-  ##   Motor and its origin are stored state, so two stances agreeing here agree on eye,
-  ##   every axis, pivot and both angles.
+  ##   Motor and its origin are stored state.
+  ##     So two stances agreeing here agree on eye, every axis, pivot and both angles.
   ##   Two about different origins compare unequal, as rounding would make them anyway.
   a.origin.x == b.origin.x and a.origin.y == b.origin.y and a.origin.z == b.origin.z and
       a.motor == b.motor and a.distance == b.distance
@@ -1629,16 +1683,17 @@ func aimAt*(
   is_renewed = false;
 ) =
   ## Set camera watching `goal` and ease it to `destination`, from where it stands now.
-  ##   Requirement and stance, not one thing twice: `goal` is what re-offer is
-  ##   recognised by, `destination` where that puts camera once resolved.
-  ##   Start is read off live camera rather than previous goal, so moving goal stays
-  ##   smooth: `advance` has already eased partway, and next ease continues motion.
-  ##   Re-aiming at goal already set is ignored, so caller may offer same goal every
-  ##   frame without ease restarting forever.
+  ##   Requirement and stance, not one thing twice.
+  ##     `goal` is what re-offer is recognised by.
+  ##     `destination` is where that puts camera once resolved.
+  ##   Start is read off live camera rather than previous goal, so moving goal stays smooth.
+  ##     `advance` has already eased partway, and next ease continues motion.
+  ##   Re-aiming at goal already set is ignored.
+  ##     So caller may offer same goal every frame without ease restarting forever.
   ##     Holds after arrival too, keeping standing offer from taking camera back off user
   ##     each frame. `release` withdraws offer; only then does same goal aim camera again.
-  ##     `is_renewed` overrides: pointer pick of object already held aims afresh, since
-  ##     reader who clicks again means to be taken there again.
+  ##     `is_renewed` overrides: pointer pick of object already held aims afresh.
+  ##       Reader who clicks again means to be taken there again.
   if tween.isGoalHeld(goal) and not is_renewed: return
   tween.goal = some(goal)
   tween.destination = destination
@@ -1655,8 +1710,8 @@ func aimAt*(
 
 func slideOwed(tween: CameraTween, camera: Camera, progress: float): Multivector =
   ## Read slide carrying pivot from where ease last stood it to where `progress` stands it.
-  ##   Both read off ease's own path, so pivot held by reader follows same track ease
-  ##   would have, and lands where it would have.
+  ##   Both read off ease's own path.
+  ##   So pivot held by reader follows same track ease would have, and lands where it would have.
   let
     was = camera.placed(tween.stance_from.toward(tween.destination, tween.progress_last))
     now_at = camera.placed(tween.stance_from.toward(tween.destination, progress))
@@ -1674,8 +1729,8 @@ func advance*(
   ##   project keeps easing curve.
   ##     Callers hand `tessellate.easeOutCubic`, same curve and duration freshly added
   ##     object grows in with.
-  ##   Held by reader, it slides camera by this frame's share of pivot's path and does
-  ##   nothing else, so their turn and their distance stand; see `abandon`.
+  ##   Held by reader, it slides camera by this frame's share of pivot's path and does nothing else.
+  ##     So their turn and their distance stand; see `abandon`.
   if tween.goal.isNone or tween.is_arrived: return
   let progress = ease(clamp((now - tween.started) / max(tween.duration, 1.0e-6), 0.0, 1.0))
   if tween.is_yielded: camera.slideBy(tween.slideOwed(camera, progress))
@@ -1709,35 +1764,41 @@ func release*(tween: var CameraTween) =
 
 func abandon*(tween: var CameraTween) =
   ## Yield camera to reader mid-ease, and let pivot alone finish arriving.
-  ##   For path turning or scaling camera about pivot it already has: orbit, look, roll,
-  ##   plain dolly, keys, and selection's wheel, right drag and two fingers; see
-  ##   `interaction.yieldOrHalt`. Reader wins way round and distance outright, and `advance`
-  ##   carries pivot rest of its path underneath, so what they turn about is still what
-  ##   was picked. Path placing pivot itself halts instead; see `halt`.
-  ##     Stopping outright left pivot partway, and nothing aimed again: reader who added
-  ##     object and turned at once turned about empty point short of group's middle.
+  ##   For path turning or scaling camera about pivot it already has.
+  ##     Orbit, look, roll, plain dolly and keys are such paths.
+  ##     So are selection's wheel, right drag and two fingers; see `interaction.yieldOrHalt`.
+  ##   Reader wins way round and distance outright.
+  ##     `advance` carries pivot rest of its path underneath.
+  ##     So what they turn about is still what was picked.
+  ##     Stopping outright left pivot partway, and nothing aimed again.
+  ##     Reader who added object and turned at once turned about empty point short of group's
+  ##         middle.
+  ##   Path placing pivot itself halts instead; see `halt`.
   ##   Deliberately not `release`.
-  ##     Aim is standing offer re-made every frame, so goal cleared here is offered again
-  ##     next frame and camera is taken straight back off user.
+  ##     Aim is standing offer re-made every frame.
+  ##     So goal cleared here is offered again next frame and camera is taken straight back
+  ##         off user.
   ##     Keeping goal makes standing offer read as already answered.
   if tween.goal.isSome and not tween.is_arrived: tween.is_yielded = true
 
 
 func halt*(tween: var CameraTween) =
   ## Stop carrying camera where it stands, and remember what it was carrying it toward.
-  ##   For path placing pivot itself: free flight's pan and its zoom landing pivot on what
-  ##   pointer is over, figure typed into view fields, and placement undo restores. Pivot
-  ##   still arriving would slide camera off what reader set.
+  ##   For path placing pivot itself.
+  ##     Free flight's pan, and its zoom landing pivot on what pointer is over.
+  ##     Figure typed into view fields, and placement undo restores.
+  ##   Pivot still arriving would slide camera off what reader set.
   ##   Not `release`, for reason `abandon` gives.
   if tween.goal.isSome: tween.is_arrived = true
 
 
 func adoptNext*(tween: var CameraTween) =
   ## Halt, and take whatever next offer aims at as delivered where camera then stands.
-  ##   For placement undo and redo restore, along with selection kept across it. Aim that
-  ##   restored scene reads is new wherever step changed what is picked, and new aim eases
-  ##   camera off stance just restored, framed or not.
-  ##   Frame rule alone moves camera then: restored stance that breaks it eases back into
-  ##   range, as resized window does; see `framing.offerAim`.
+  ##   For placement undo and redo restore, along with selection kept across it.
+  ##   Aim that restored scene reads is new wherever step changed what is picked.
+  ##     New aim eases camera off stance just restored, framed or not.
+  ##   Frame rule alone moves camera then.
+  ##     Restored stance that breaks it eases back into range, as resized window does.
+  ##     See `framing.offerAim`.
   tween.halt()
   tween.is_adopting = true
