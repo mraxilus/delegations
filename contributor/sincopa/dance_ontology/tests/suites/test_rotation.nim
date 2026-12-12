@@ -116,7 +116,8 @@ suite "Internal: Geometry":
 
 
 
-suite "Internal: What the arm can carry":
+suite "the rotations sheet":
+  #  Mirror `rotations` sheet of Architect's workbook, which measured what arm carries (IX.1).
   test "the measured table is reproduced, cell by cell":
     # `Left to left`, one hand, danced.  Low wrap holds half turn; low
     # lock, high wrap and high lock each hold full one.
@@ -126,6 +127,15 @@ suite "Internal: What the arm can carry":
     check capacityArm(some(Modifier.Lock), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
 
 
+  test "the two filled cells of the rotations sheet are reproduced":
+    # `Left to left` held low: half turn left wraps, full turn right locks.
+    check modifier(0'ht).isNone
+    check modifier(-1'ht) == some(Modifier.Wrap)  # rotations: half turn left wraps
+    check modifier(2'ht) == some(Modifier.Lock)  # rotations: full turn right locks
+
+
+
+suite "Internal: What the arm can carry":
   test "a low wrap is the one thing that binds tighter than its hold":
     # Which is whole finding: limit is not property of what joins
     # couple, it is property of what arm is doing.
@@ -242,13 +252,6 @@ func reflect(state: StateFrame): StateFrame =
 
 
 suite "Internal: Modifiers":
-  test "the two filled cells of the rotations sheet are reproduced":
-    # `Left to left` held low: half turn left wraps, full turn right locks.
-    check modifier(0'ht).isNone
-    check modifier(-1'ht) == some(Modifier.Wrap)  # rotations: half turn left wraps
-    check modifier(2'ht) == some(Modifier.Lock)  # rotations: full turn right locks
-
-
   test "a wrap is reachable from a pair and a lock is not":
     check modifier(fromKey("rl.").get.rest.capacity) == some(Modifier.Wrap)
     check modifier(fromKey("l-.").get.rest.capacity) == some(Modifier.Lock)
