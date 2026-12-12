@@ -2438,7 +2438,7 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
       #   .i ca ro nu le papri cu pilno `named` kei ro bridi cu troci su'e ci cmene
       #   .i ro nu troci cu zbasu pa cnino selci'a gi'e tcidu pa `rect`
       #   .i le temci cu na se merli to `VII.2` toi
-      #   .i le cmene be pa linji pe `whole` cu mulno gi'e ka'e gapru le sferi to `#1395D1` toi
+      #   .i le cmene be pa linji pe `whole` cu mulno gi'e ka'e gapru le sferi to `#1395D1 a` toi
       #   .i le cmene ji le sferi cu stali
       var found_fitted = false
       if not is_whole and view.texts.spellings[fill.bar].isSome:
