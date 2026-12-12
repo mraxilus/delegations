@@ -48,10 +48,12 @@ const  # lo stodi pe le papri
     ##   .i le ni jbini cu zmadu le ni jbini be re valsi pe pa cmene
     ##   .i se ki'u bo le prenu na viska re cmene ta'i pa cmene po'o
   MARK_MORE = "…"
-    ## le romoi lerfu be pa cmene poi le fanmo be le se ciska cu katna ke'a to `#1186` toi
+    ## le romoi lerfu be pa cmene poi le fanmo be le se ciska .a le sferi pe `DOTS` cu katna ke'a
+    ##     to `#1186` toi
   DOTS = 3
-    ## le klani be lo cmalu sferi poi sinxa pa fanmo be pa linji poi le se ciska cu katna ke'a
-    ##     to `#1395` toi
+    ## le traji klani be lo cmalu sferi poi sinxa pa fanmo be pa linji poi le se ciska cu katna
+    ##     ke'a to `#1395` toi
+    ##   .i pa pagbu poi cmalu cu ponse su'o pa sferi poi ro ke'a cu zvati le pagbu
     ##   .i ro sferi cu mintu le linji lo ka clani .e lo ka skari
     ##   .i se ki'u bo le sferi cu simsa lo nu le linji cu ranji
   PITCH_DOT = 5.0
@@ -1551,19 +1553,25 @@ proc built(view: View) =
   #       toi
   #   .i pa fanmo cu se katna va'o lo nu no pagbu be le linji cu ponse le klesi po'u `s` .a `e`
   #   .i le linji cu cfari pa `px` ba le romoi kunti pagbu be le sferi
-  let reach = float(DOTS) * PITCH_DOT + 1.0
+  #   .i pa cmalu pagbu cu ponse lo mleca sferi gi'e ponse su'o pa sferi bu'u ro fanmo poi se katna
   for k in 0..<groups.len:
     template group: untyped = groups[k]
     let
       fill = spanned("span", "fill")
       right = group[7] - group[4]
-      lead = if group[8].anyIt(it.hasClass("s")): 0.0 else: reach
-      tail = if group[8].anyIt(it.hasClass("e")): 0.0 else: reach
+      is_cut_start = not group[8].anyIt(it.hasClass("s"))
+      is_cut_end = not group[8].anyIt(it.hasClass("e"))
+      ends = ord(is_cut_start) + ord(is_cut_end)
+      count = if ends == 0: 0
+        else: clamp(int((group[4] - group[3] - 1.0) / (PITCH_DOT * float(ends))), 1, DOTS)
+      reach = float(count) * PITCH_DOT + 1.0
+      lead = if is_cut_start: reach else: 0.0
+      tail = if is_cut_end: reach else: 0.0
     var dots: seq[JsObject]
-    for (is_cut, side) in [(lead > 0, "s"), (tail > 0, "e")]:
+    for (is_cut, side) in [(is_cut_start, "s"), (is_cut_end, "e")]:
       if not is_cut: continue
       let mark = spanned("span", cstring("more " & side))
-      mark.styled("width", cstring($(float(DOTS) * PITCH_DOT) & "px"))
+      mark.styled("width", cstring($(float(count) * PITCH_DOT) & "px"))
       mark.styled("background-size", cstring($PITCH_DOT & "px 100%"))
       if side == "e": mark.styled("right", cstring($right & "px"))
       group[5].append mark
@@ -2291,7 +2299,8 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
   ##   .i pa linji cu ponse pa cmene po'o bu'u le linji poi le pagbu be ke'a cu traji lo ka clani
   ##   .i ro drata pagbu be le linji cu ponse no cmene
   ##   .i ro fanmo poi le se ciska cu katna ke'a cu ponse lo sferi pe `built` to `#1395` toi
-  ##   .i pa cmene poi le fanmo be le se ciska cu fendi ke'a cu se katna to `#1186` toi
+  ##   .i pa cmene poi le fanmo be le se ciska .a le sferi cu fendi ke'a cu se katna to `#1186` toi
+  ##   .i pa cmene poi jarco `MARK_MORE` po'o cu ka'e gapru le sferi pe pa cmalu pagbu
   ##   .i pa cmene poi lo bavla'i cmene cu fendi ke'a cu mulno gi'e muvdu le bavla'i fi lo pritu
   ##   .i ku'i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
   ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
@@ -2391,7 +2400,8 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
     var runs: seq[(float, float)]
     # pa linji cu ponse pa cmene po'o bu'u le linji poi le pagbu be ke'a cu traji lo ka clani
     #   .i ro drata pagbu cu ponse no cmene gi'e ponse lo sferi pe `built` to `#1395` toi
-    #   .i pa cmene cu se katna pu le fanmo be le se ciska po'o to `#1186` toi
+    #   .i pa cmene cu se katna pu le fanmo be le se ciska .a le sferi pe pa fanmo poi se katna
+    #       to `#1186` toi
     #   .i pa cmene cu cfari ba le sferi pe le cfari
     let marked = list.filterIt(is_named[it.bar] and it.unit == lut_unit_by_bar[it.bar] and
         it.line == lut_line_by_bar[it.bar])
@@ -2428,6 +2438,8 @@ proc namedUnits(view: View, key: Option[Key], is_instant: bool, is_unit_asked: s
       #   .i ca ro nu le papri cu pilno `named` kei ro bridi cu troci su'e ci cmene
       #   .i ro nu troci cu zbasu pa cnino selci'a gi'e tcidu pa `rect`
       #   .i le temci cu na se merli to `VII.2` toi
+      #   .i le cmene be pa linji pe `whole` cu mulno gi'e ka'e gapru le sferi to `#1395D1` toi
+      #   .i le cmene ji le sferi cu stali
       var found_fitted = false
       if not is_whole and view.texts.spellings[fill.bar].isSome:
         let
