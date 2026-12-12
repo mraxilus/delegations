@@ -3795,7 +3795,7 @@ ni'o **le se ciska cu ganra 100 lerfu po'u `0` va'o lo nu le skami cu ganra banz
   .i ro cmalu skami cu katna lo linji pu ri Verified by `browser/suite_editor.nim`.
   .i no da cu muvdu fi lo zunle .a lo pritu Verified by `browser/suite_editor.nim`.
   .i `ch` cu merli le lerfu po'u `0` ki'u lo nu `.text` cu ponse le ni barda be le lerfu
-  .i se ki'u bo pa linji cu ka'e vasru za'u 100 lerfu to `#1395D2` toi
+  .i se ki'u bo pa linji cu ka'e vasru za'u 100 lerfu to `#1395D2 a` toi
   .i de'i `2026-12-12` pa linji pe la .kits. cu vasru 129 lerfu bu'u pa skami poi ganra li 2400
 
 ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
@@ -3855,7 +3855,7 @@ ni'o **le papri cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe `#1172
   .i pa cmene poi jarco `MARK_MORE` po'o cu ka'e gapru le cukla pe pa cmalu pagbu
   .i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
       Verified by `browser/suite_editor.nim`.
-  .i se ki'u bo ri ka'e gapru le cukla to `#1395D1` toi
+  .i se ki'u bo ri ka'e gapru le cukla to `#1395D1 a` toi
   .i re cmene poi zvati pa pagbu be lo ni gapru cu jbini su'o li 8 `px` gi'e se fendi `LABELS_APART`
       Verified by `browser/suite_editor.nim`.
   .i pa pagbu be lo ni gapru cu kalri va'o lo nu pa cmene cu zvati ke'a gi'e ganlo va'o lo drata
