@@ -1,12 +1,14 @@
 ## Derive bytes one call moves, from counts read out of C and sizes of what it reads and writes.
-##   Movement is what memory sees: operands read, result written, whole-object zero fills,
-##   whole-object copies and intermediates materialised. Sizes come from type stems C names:
-##   library's dense multivector is 8 × 2^dimensions, its typed motor half that, typed reference
-##   objects are their Nim sizes, scalars eight bytes.
+##   Movement is what memory sees: operands read and result written. It also sees
+##   whole-object zero fills, whole-object copies and intermediates materialised.
+##   Sizes come from type stems C names:
+##     - library's dense multivector is 8 × 2^dimensions, and its typed motor half that;
+##     - typed reference objects are their Nim sizes;
+##     - scalars are eight bytes.
 ##
-##   Cost: model counts bytes named by code, not cache lines touched; it ranks data
-##     movement between forms, and is not measurement of traffic (Article VIII.1: modelled,
-##     never promoted to measured).
+##   Cost: model counts bytes named by code, not cache lines touched. It ranks data
+##     movement between forms, and is not measurement of traffic. Article VIII.1 holds it
+##     modelled, never promoted to measured.
 
 {.experimental: "strictFuncs".}
 
@@ -29,8 +31,8 @@ type Movement* = object  ## Define bytes one call moves, by cause.
 
 func sizeOfStem*(stem: string, size_multivector: int, module = ""): int =
   ## Read bytes of type named by C stem; zero for stems model does not know.
-  ##   Typed stems repeat across algebras at other sizes, so module of function reading them
-  ##   names reference whose types they are; 3D Euclidean reference where module names none.
+  ##   Typed stems repeat across algebras at other sizes. So module of function reading them
+  ##   names reference whose types they are. 3D Euclidean reference serves where module names none.
   case stem
   of "Multivector": size_multivector
   of "MultivectorMotor": size_multivector div 2  # typed motor: bases of even antigrade, half of all

@@ -1,17 +1,17 @@
 ## List every library operation as data: which expression, on what, against which reference.
-##   One `Measurand` per operation per algebra, built at compile time under `when`, so every
-##   later instrument (timing, C inspection, gap list) walks one list and nothing is
-##   benchmarked by hand. Expression is library code over `m` and `n`, fully parenthesised
-##   since library's own header warns `∨` parses additive and `∧` multiplicative; reference
+##   One `Measurand` stands per operation per algebra, built at compile time under `when`. So
+##   every later instrument (timing, C inspection, gap list) walks one list. Nothing is
+##   benchmarked by hand. Expression is library code over `m` and `n`. It is fully parenthesised
+##   since library's own header warns `∨` parses additive and `∧` multiplicative. Reference
 ##   is expression over same names in typed reference, empty where reference has none.
 ##   `MISSING` names operations reference carries and library lacks, each one gap.
 ##
-##   Cost: expressions are strings lowered by `parseExpr` where measurands are emitted, so
-##     misspelt one fails at that compile rather than here; suite `Internal: Catalogue`
+##   Cost: expressions are strings lowered by `parseExpr` where measurands are emitted. So
+##     misspelt one fails at that compile rather than here. Suite `Internal: Catalogue`
 ##     compiles every one.
-##   Cost: `cite` is book equation where library's own suites cite one, else wiki page name,
-##     never invented number.
-##   Cost: conformal aliases differ from rigid ones in library (`bulkRound` for `bulk`), so
+##   Cost: `cite` is book equation where library's own suites cite one, else wiki page name.
+##     It is never invented number.
+##   Cost: conformal aliases differ from rigid ones in library (`bulkRound` for `bulk`). So
 ##     alias names stand under `when`, and suite holds them to umbrella's exports.
 
 {.experimental: "strictFuncs".}
@@ -38,8 +38,8 @@ type  # Define measurand, and row each kind of measurand is listed by.
     grade*: Option[int]
       ## Set grade `General` operands are drawn at, where operation needs k-vector; none = mixed.
     typed*: set[0..1]
-      ## Mark operands library reads at their own type, not widened; motor of transform alone,
-      ##   where library declares its typed form.
+      ## Mark operands library reads at their own type, not widened.
+      ##   Motor of transform alone is so read, where library declares its typed form.
     reference*: string
       ## Spell reference expression over same names, e.g. `wedge(m, n)`; empty where none.
     cite*: string
@@ -67,8 +67,8 @@ const  # Name aliases of library that metric changes, and form of transform libr
   IS_TRANSFORM_TYPED =
     when IS_RIGID: compiles(default(Multivector) ⟇⟇~∘ default(MultivectorOf[BASES_MOTOR]))
     else: false
-    ## Tell whether library's transform takes motor at its own type, as P13 by type adds; motor
-    ##   then stays so.
+    ## Tell whether library's transform takes motor at its own type, as P13 by type adds.
+    ##   Motor then stays so.
     ##   Probed under rigid metric alone, which alone holds transforms, since probe builds table.
   IS_TRANSFORM_DECLARED = declared(`⟇⟇~∘`)
     ## Tell whether library declares sandwich operator, as `transform-operator` adds; transforms
@@ -99,7 +99,7 @@ func addGeneral(catalogue: var seq[Measurand], rows: openArray[RowGeneral]) {.co
 
 func addTyped(catalogue: var seq[Measurand], rows: openArray[RowTyped]) {.compileTime.} =
   ## Append measurand over typed operands, held to reference expression, per row.
-  ##   Arity follows second operand: `General` there marks unary measurand, since no typed
+  ##   Arity follows second operand. `General` there marks unary measurand, since no typed
   ##   measurand pairs typed object with dense one.
   for row in rows:
     catalogue.add Measurand(
@@ -141,8 +141,8 @@ func addUnary(
 #[ Catalogue ]#
 
 func isTypingSound(p: Measurand): bool =
-  ## Hold that measurand types no operand, or motor of transform alone, as pools and stems of
-  ##   inspector assume. Reached by `tests/suites.nim` through `{.all.}`.
+  ## Hold that measurand types no operand, or motor of transform alone.
+  ##   Pools and stems of inspector assume so. Reached by `tests/suites.nim` through `{.all.}`.
   p.typed.card == 0 or
     (p.typed == {1} and $p.operands[1] == "Motor" and p.expression == EXPRESSION_TRANSFORM)
 
@@ -207,10 +207,10 @@ const CATALOGUE* = block:
     ("norm_bulk", "|∙", ALIAS_NORM_BULK, "(|∙ m)", 1, "2.87"),
     ("norm_weight", "|∘", ALIAS_NORM_WEIGHT, "(|∘ m)", 1, "2.88"),
     # Squared norms carry no umbrella alias, so alias stands empty and alias suite skips them.
-    #   Cite is equation defining norm, since squared quantity is what stands under its root
-    #   and library's own suites cite none.
-    #   Expression spells operator in backticks: `²` is no operator character to lexer, so
-    #     prefix form splits it off as identifier and `parseExpr` fails.
+    #   Cite is equation defining norm, since squared quantity is what stands under its root.
+    #   Library's own suites cite none.
+    #   Expression spells operator in backticks, since `²` is no operator character to lexer.
+    #     So prefix form splits it off as identifier, and `parseExpr` fails.
     ("norm_bulk_squared", "|∙²", "", "(`|∙²`(m))", 1, "2.87"),
     ("norm_weight_squared", "|∘²", "", "(`|∘²`(m))", 1, "2.88"),
     ("norm", "|", "norm", "(| m)", 1, "2.90"),
@@ -391,8 +391,8 @@ const CATALOGUE* = block:
         ("weight", "∘", "weight", "(∘ m)", "weight(m)", "2.68"),
         ("norm_bulk", "|∙", "normBulk", "(|∙ m)", "normBulk(m)", "2.87"),
         ("norm_weight", "|∘", "normWeight", "(|∘ m)", "normWeight(m)", "2.88"),
-        # Weight squared norm lands in antiscalar coefficient, so reference wears `Antiscalar`;
-        #   conversion is free, since type is distinct float, and widening reads coefficient from
+        # Weight squared norm lands in antiscalar coefficient, so reference wears `Antiscalar`.
+        #   Conversion is free, since type is distinct float, and widening reads coefficient from
         #   it.
         ("norm_bulk_squared", "|∙²", "", "(`|∙²`(m))", "normBulkSquared(m)", "2.87"),
         (
@@ -543,8 +543,8 @@ const CATALOGUE* = block:
       ],
     )
 
-    # Parts and their norms every flat object carries, by Tables 4.11 and 4.12 of book; round
-    #   parts and norms of flat object are zero, and flat object has no center or radius.
+    # Parts and their norms every flat object carries, by Tables 4.11 and 4.12 of book.
+    #   Round parts and norms of flat object are zero, and flat object has no center or radius.
     catalogue.addUnary(
       kinds = [
         (Kind.PointFlat, "point_flat"),
@@ -676,8 +676,8 @@ const CATALOGUE* = block:
         ("weight", "∘", "weight", "(∘ m)", "weight(m)", "2.68"),
         ("norm_bulk", "|∙", "normBulk", "(|∙ m)", "normBulk(m)", "2.87"),
         ("norm_weight", "|∘", "normWeight", "(|∘ m)", "normWeight(m)", "2.88"),
-        # Weight squared norm lands in antiscalar coefficient, so reference wears `Antiscalar`;
-        #   conversion is free, since type is distinct float, and widening reads coefficient from
+        # Weight squared norm lands in antiscalar coefficient, so reference wears `Antiscalar`.
+        #   Conversion is free, since type is distinct float, and widening reads coefficient from
         #   it.
         ("norm_bulk_squared", "|∙²", "", "(`|∙²`(m))", "normBulkSquared(m)", "2.87"),
         (
@@ -818,8 +818,8 @@ const CATALOGUE* = block:
       ],
     )
 
-    # Parts and their norms every flat object carries, by Tables 4.27 and 4.28 of book; round
-    #   parts and norms of flat object are zero, and flat object has no center or radius.
+    # Parts and their norms every flat object carries, by Tables 4.27 and 4.28 of book.
+    #   Round parts and norms of flat object are zero, and flat object has no center or radius.
     catalogue.addUnary(
       kinds = [
         (Kind.PointFlat, "point_flat"),
@@ -896,7 +896,7 @@ const SHAPES* = [
   ("{}", Shape.Permutation),
 ]
   ## Map each library symbol to its arithmetic shape, i.e. which rule derives its lower bound.
-  ##   Symbol absent here carries no lower bound, and gap list shows dash rather than
+  ##   Symbol absent here carries no lower bound. Gap list shows dash rather than
   ##   number without ground. Binary `∙` and `∘` stand apart, since library spells same
   ##   symbol for bilinear form and for unary part.
 
@@ -905,8 +905,8 @@ const CHAINS* = [
   # Norm reads two coefficients, each one root over one part, i.e. `‖m‖∙` then `‖m‖∘`.
   ("(| m)", @[Shape.NormPart, Shape.NormPart]),
   # Support, center and container fold their maps into one table (`Shape.Support` and
-  #   siblings). Partner is cubic, so it stays chain: container of weight dual, then antiwedge
-  #   against carrier, i.e. `(m☆)⊡ ∨ m⊟`, each step one folded table.
+  #   siblings). Partner is cubic, so it stays chain. Chain is container of weight dual, then
+  #   antiwedge against carrier, i.e. `(m☆)⊡ ∨ m⊟`. Each step is one folded table.
   ("(⊛ m)", @[Shape.Permutation, Shape.Container, Shape.JoinCarrier]),
   # Projection takes dual product, then full product, i.e. `n ∨ (m ∧☆ n)`.
   ("projectCentral(m, n)", @[Shape.ExpandBulk, Shape.Wedge]),
@@ -917,8 +917,8 @@ const CHAINS* = [
   ("((n ⟇ m) ⟇ (~∘ n))", @[Shape.Permutation, Shape.Geometric, Shape.Geometric]),
 ]
   ## List steps of each measurand library composes from several operators, keyed by expression.
-  ##   Expression is what distinguishes compound measurand, since such measurand spells no
-  ##   symbol of its own and typed rows repeat general row's expression. Bound of chain is
+  ##   Expression is what distinguishes compound measurand. Such measurand spells no
+  ##   symbol of its own, and typed rows repeat general row's expression. Bound of chain is
   ##   sum over steps, and record marks it as estimate rather than proved minimum.
 
 
@@ -931,7 +931,7 @@ func chain*(p: Measurand): seq[Shape] =
 
 func shape*(p: Measurand): Shape =
   ## Read arithmetic shape of measurand, from its symbol, arity and operand kinds.
-  ##   Unary `∙` and `∘` read bulk and weight parts, which are permutations; binary ones
+  ##   Unary `∙` and `∘` read bulk and weight parts, which are permutations. Binary ones
   ##   are bilinear forms landing in one coefficient.
   # Product against scalar operand scales every coefficient, whatever symbol spells it.
   if p.arity == 2 and Kind.Scalar in p.operands: return Shape.Scale
@@ -954,8 +954,8 @@ func boundLower*(p: Measurand, m: Metric): BoundLower =
 
 func nameShape*(p: Measurand): string =
   ## Name shape of measurand: one shape, or steps of chain joined by plus.
-  ##   Repeated step carries its count rather than its name twice, since whole chain of
-  ##   partner outruns width record allows. `stepsNamed` carries chain itself.
+  ##   Whole chain of partner outruns width record allows. So repeated step carries its count
+  ##   rather than its name twice. `stepsNamed` carries chain itself.
   let parts = p.chain
   if parts.len == 0: return $p.shape
   var
@@ -986,7 +986,7 @@ func stepsNamed*(p: Measurand): seq[string] =
 
 const INLINED* = ["[]"]
   ## List symbols library spells as template over field read, so C carries no function at all.
-  ##   Head made component accessor template, where it was `func` with `{.inline.}`, so
+  ##   Head made component accessor template, where it was `func` with `{.inline.}`. So
   ##   emission suite passes over these rather than demanding function that cannot exist.
   ##   Suite holds each one to library source.
 

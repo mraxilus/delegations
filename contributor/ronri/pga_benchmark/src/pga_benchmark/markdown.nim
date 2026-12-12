@@ -1,20 +1,21 @@
 ## Read Markdown files into blocks, and render blocks as HTML for pages.
-##   Files this project keeps for pages (changes, notes, proposals) are Markdown, since audit reads
-##   it and reader edits it; pages render them rather than restate them, so file stays only home.
-##   Subset is what those files use: headings, paragraphs, bullet, numbered and task lists, pipe
-##     tables, fenced code, and inline code, bold, italic and links. Anything else renders as
-##     paragraph text, escaped, so unknown syntax degrades to words rather than to markup.
-##   Fence closes on run of backticks at least as long as one that opened it, so quoted code
+##   Files this project keeps for pages (changes, notes, proposals) are Markdown. Audit reads
+##   it and reader edits it. Pages render them rather than restate them, so file stays only home.
+##   Subset is what those files use: headings, paragraphs, and bullet, numbered and task lists.
+##     It holds pipe tables and fenced code too, and inline code, bold, italic and links.
+##     Anything else renders as paragraph text, escaped. So unknown syntax degrades to words
+##     rather than to markup.
+##   Fence closes on run of backticks at least as long as one that opened it. So quoted code
 ##     holding shorter run stays whole.
-##   Fence of Nim marks its keywords, declared names, comments, literals and pragmas, so
-##     signature reads apart from its doc comment; shell colours each mark.
+##   Fence of Nim marks its keywords, declared names, comments, literals and pragmas. So
+##     signature reads apart from its doc comment. Shell colours each mark.
 ##
-##   Cost: nested lists flatten to one level; files keep one level, and renderer says so
+##   Cost: nested lists flatten to one level. Files keep one level, and renderer says so
 ##     here rather than guessing indentation.
 ##   Cost: inline parse is left to right with no backtracking; unmatched marker renders as
 ##     itself.
-##   Cost: Nim marks line by line, so string or comment spanning lines, and char literal of `#`,
-##     mark wrongly; fences here hold neither.
+##   Cost: Nim marks line by line. So string or comment spanning lines, and char literal of `#`,
+##     mark wrongly. Fences here hold neither.
 
 {.experimental: "strictFuncs".}
 

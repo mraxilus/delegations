@@ -1,35 +1,36 @@
 ## Measure time and counts of every catalogued measurand in every implementation, from one entry.
-##   Each measurand becomes one timed loop over its pool, `ROUNDS` times, median and minimum
-##   nanoseconds per object reported. Around every timed run, allocation counters are read
-##   so any heap use shows as count, and every result is folded into one sink after timing
-##   so nothing is optimised away; share of results carrying NaN is counted alongside, since
-##   pin's radius norm returns NaN where 𝐦 ∘ 𝐦 is negative and that is measured, not stated.
+##   Each measurand becomes one timed loop over its pool, `ROUNDS` times. Median and minimum
+##   nanoseconds per object are reported. Around every timed run, allocation counters are read
+##   so any heap use shows as count. Every result is folded into one sink after timing
+##   so nothing is optimised away. Share of results carrying NaN is counted alongside. Pin's
+##   radius norm returns NaN where 𝐦 ∘ 𝐦 is negative, and that is measured, not stated.
 ##   Optional result folds its value, and none folds nothing and counts as no NaN.
 ##     So change whose operation returns `Option` builds and times in bench, as pin's operations do.
-##   Operands are aliases into pools (template, never `let`), so loop reads pool element and
+##   Operands are aliases into pools (template, never `let`). So loop reads pool element and
 ##   writes result element: what moves is operation's own traffic.
-##   Result elements start uninitialised (`noinit`): array filled with zeros would let C compiler
-##     drop each zero store that inlined operation repeats, and so time fewer stores than any
-##     caller pays.
+##   Result elements start uninitialised (`noinit`). Array filled with zeros would let C compiler
+##     drop each zero store that inlined operation repeats. So it would time fewer stores than
+##     any caller pays.
 ##   Result of three floats or fewer returns by value, and loop binds it before storing it.
-##     Stored straight, under Nim 2.3.1 it passed through temporary that call site zero-filled
-##     out of line in large function, about 11 ns per object; Nim 2.4.0 stores it in place.
-##     Binding holds loop free of that fill under either. Suite `Internal: Inspector` holds it.
+##     Stored straight, under Nim 2.3.1 it passed through temporary that call site zero-filled.
+##     Fill ran out of line in large function, about 11 ns per object. Nim 2.4.0 stores it in
+##     place. Binding holds loop free of that fill under either. Suite `Internal: Inspector`
+##     holds it.
 ##   Each measurand times in procedure of its own per implementation, as caller's function
-##     would call it. In one function holding every loop, error check after each call drains
-##     compiler's estimate of reaching code below it to zero from second measurand on; code
-##     estimated cold is optimised for size, so library's loops stay scalar while straight-line
-##     forms still vectorise. Suite `Internal: Inspector` holds it.
-##   Result elements align to cache line, so every implementation writes same layout; alignment
+##     would call it. In one function holding every loop, error check follows each call. From
+##     second measurand on, it drains compiler's estimate of reaching code below it to zero.
+##     Code estimated cold is optimised for size. So library's loops stay scalar while
+##     straight-line forms still vectorise. Suite `Internal: Inspector` holds it.
+##   Result elements align to cache line, so every implementation writes same layout. Alignment
 ##     alone moves time of identical code by up to one fifth.
 ##
-##   Instrument gates: allocation counts are live only under `-d:nimAllocStats`, and
+##   Instrument gates: allocation counts are live only under `-d:nimAllocStats`.
 ##     `isAllocationMeasured` says so, since counter reading zero means nothing otherwise
-##     (Article VII.4); driver runs plain build for timings and instrumented one for counts.
+##     (Article VII.4). Driver runs plain build for timings and instrumented one for counts.
 ##   Dense form runs beside library on general measurand, from same pools, and never on typed
-##     one; reference runs on typed measurand alone. Build under
-##     `-d:pga_benchmark.has_forms_dense=false` neither imports nor times dense forms, since they
-##     read tables by name at pin and change may rename them; evaluation builds so.
+##     one. Reference runs on typed measurand alone. Build under
+##     `-d:pga_benchmark.has_forms_dense=false` neither imports nor times dense forms. They
+##     read tables by name at pin, and change may rename them. Evaluation builds so.
 ##
 ##   Cost: measurements arrays hold one entry per measurand per implementation; sink is float.
 ##   Cost: pairing element i with element (7i + 3) mod OBJECTS costs integer ops in both.
@@ -77,8 +78,8 @@ func isAllocationMeasured*(): bool =
 
 func countAllocations*(stats: AllocStats): int =
   ## Read allocation count out of counter difference.
-  ##   `AllocStats` exports its fields to nobody and only `-` and default `$`, so count is
-  ##   read back from its rendering, `(allocCount: N, deallocCount: M)`; tool it, after
+  ##   `AllocStats` exports its fields to nobody and only `-` and default `$`. So count is
+  ##   read back from its rendering, `(allocCount: N, deallocCount: M)`. Tool it, after
   ##   timing, never on hot path.
   let
     text = $stats
@@ -195,8 +196,9 @@ macro defineMeasurand(
           `body`)]
         rounds: array[ROUNDS, int64]
       let statistics_before = getAllocStats()
-      # Hot path, per pool element: index and pool reads constant; work linear in `OBJECTS` times
-      #   `ROUNDS`; nothing allocates but `body`, and `allocations` counts what it does.
+      # Hot path, per pool element: index and pool reads constant.
+      #   Work is linear in `OBJECTS` times `ROUNDS`.
+      #   Nothing allocates but `body`, and `allocations` counts what it does.
       timeRounds(rounds):
         for i in 0..<OBJECTS:
           let j = (i * 7 + 3) mod OBJECTS
@@ -225,7 +227,7 @@ macro defineMeasurand(
 
 macro defineCatalogue(): untyped =
   ## Define one procedure per measurand per implementation, then `measureCatalogue` calling each.
-  ##   Calls follow catalogue order, and implementations of one measurand run back to back, so
+  ##   Calls follow catalogue order, and implementations of one measurand run back to back. So
   ##   machine drift lands on each alike.
   result = newStmtList()
   let calls = newStmtList()

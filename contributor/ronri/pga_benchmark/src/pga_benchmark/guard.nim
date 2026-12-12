@@ -1,15 +1,15 @@
-## Compare static and machine measurements against their committed baselines; any count grown
-##   is finding.
-##   Gate is monotone: growth in any gated count or in bytes moved fails, shrink is noticed
+## Compare static and machine measurements against their committed baselines.
+##   Any count grown is finding.
+##   Gate is monotone: growth in any gated count or in bytes moved fails. Shrink is noticed
 ##   and never fails, so baseline moves by choice (`baseline` verb) and never by drift.
-##   Headers must name same algebra, compiler commit and flags, since counts of another
-##   build are not comparable; date and machine are ignored, as counts are theirs to vary
+##   Headers must name same algebra, compiler commit and flags. Counts of another
+##   build are not comparable. Date and machine are ignored, as counts are theirs to vary
 ##   by nothing.
-##   Machine measurements take zero band (VII.12): same build runs same instructions, and wrapper
+##   Machine measurements take zero band (VII.12). Same build runs same instructions. Wrapper
 ##     reaching no shared object runs no code processor selects. So header names C compiler and
-##     tracer too (VII.11), and wrapper reaching shared object is finding, since its band would
-##     need readings of runner and delegate that no record holds.
-##   Static count of measurand's library function stands beside each machine finding, since it
+##     tracer too (VII.11). Wrapper reaching shared object is finding. Its band would need
+##     readings of runner and delegate that no record holds.
+##   Static count of measurand's library function stands beside each machine finding. It
 ##     names line of C (VII.10).
 ##   Wrapper whose copy, later in same C file on same operands, reads other counts is finding:
 ##     its count moves with code around it, as when gcc's limits over whole file decide what it
@@ -175,8 +175,9 @@ func messageMachine(work, id, verb: string; now, was: int; statics: JsonNode): s
 
 
 func compareMachine*(baseline, current, statics: JsonNode; path: string): Verdict =
-  ## Compare current machine document against baseline at path, static document of same
-  ##   inspect beside it; growth, mismatch, or wrapper reaching shared object is finding.
+  ## Compare current machine document against baseline at path.
+  ##   Static document of same inspect stands beside it.
+  ##   Growth, mismatch, or wrapper reaching shared object is finding.
   result.findings = checkHeaders(baseline, current, "machine", HEADER_MACHINE, path)
   if result.findings.len > 0: return
   let

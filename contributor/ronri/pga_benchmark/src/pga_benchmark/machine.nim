@@ -1,25 +1,26 @@
-## Run every measurand's library expression once, each in function of its own, so tracer counts
-##   machine's work per measurand: `machine <entries.tsv>`.
+## Run every measurand's library expression once, each in function of its own.
+##   So tracer counts machine's work per measurand: `machine <entries.tsv>`.
 ##   Run under valgrind's `lackey` by `inspect`, which reads trace with `trace.nim`. Writes
-##     runtime entry of every wrapper, and of driver calling them, so reader knows where each
-##     wrapper's work starts and ends; trace alone names no function.
+##     runtime entry of every wrapper, and of driver calling them. So reader knows where each
+##     wrapper's work starts and ends. Trace alone names no function.
 ##   Each wrapper has copy, later in same C file, on same operands. Copy must read counts of its
-##     original, so `guard` finds wrapper whose count moves with code around it (`guard.nim`).
-##     Rejected: twin of same C over other operands, since operator such as `⊛` branches on
-##     kind of its operand, and twins then read apart with no coupling.
-##   Each wrapper holds one expression and is called across boundary optimiser cannot see
-##     through (VII.9): gcc's `noipa` keeps caller from inlining, cloning or dropping call, and
-##     wrapper from knowing its operands. Library inlines each operator into every caller, so
-##     count of bench names no operator, and count of wrapper does (VII.10).
-##   Wrapper is `noinit` and returns expression as `result`, so work counted is operator's own
-##     plus what its call site pays there: temporaries, fills and copies of returning by pointer.
+##     original. So `guard` finds wrapper whose count moves with code around it (`guard.nim`).
+##     Rejected: twin of same C over other operands. Operator such as `⊛` branches on
+##     kind of its operand, so twins then read apart with no coupling.
+##   Each wrapper holds one expression. It is called across boundary optimiser cannot see
+##     through (VII.9). Attribute `noipa` of gcc keeps caller from inlining, cloning or dropping
+##     call. It keeps wrapper from knowing its operands too. Library inlines each operator into
+##     every caller. So count of bench names no operator, and count of wrapper does (VII.10).
+##   Wrapper is `noinit` and returns expression as `result`. So work counted is operator's own
+##     plus what its call site pays there. Call site pays temporaries, fills and copies of
+##     returning by pointer.
 ##   Every wrapper shares one C file, so `inspect` builds it with no limit gcc sets over whole
-##     file; then what gcc inlines into one wrapper depends on that wrapper alone (`verbs.nim`).
-##   Operands come from pools of `OBJECTS` each, seeded as bench seeds them; `m` is first and `n`
+##     file. Then what gcc inlines into one wrapper depends on that wrapper alone (`verbs.nim`).
+##   Operands come from pools of `OBJECTS` each, seeded as bench seeds them. `m` is first and `n`
 ##     last, so binary measurand never reads one object twice.
 ##   Library implementation alone: reference and dense forms move with no library change.
 ##
-##   Cost: build is not one that ships, since shipped caller inlines operator; counts are
+##   Cost: build is not one that ships, since shipped caller inlines operator. Counts are
 ##     evidence for this build alone (VII.11, IX.6), and driver names it.
 ##   Cost: `noipa` is gcc's; clang ignores it and may inline wrapper, so build pins gcc.
 
@@ -59,10 +60,10 @@ macro defineWrapper(name: untyped; measurand: static Measurand): untyped =
 
 
 macro defineWrappers(): untyped =
-  ## Define every wrapper and its copy, driver calling each once, and `entries` listing runtime
-  ##   entry of each, driver's first.
+  ## Define every wrapper and its copy, and driver calling each once.
+  ##   Define `entries` too, listing runtime entry of each, driver's first.
   ##   Originals come in catalogue order, then copies in same order, in definition, call and list
-  ##     alike, so each copy stands later in same C file than its original.
+  ##     alike. So each copy stands later in same C file than its original.
   result = newStmtList()
   let
     calls = newStmtList()

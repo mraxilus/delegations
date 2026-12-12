@@ -1,14 +1,15 @@
 ## Read operator surface library's own sources export, so catalogue is held to it, not to memory.
-##   Library defines generated operators as `defineOperator(symbols = "∧", ...)` calls,
-##   hand-written ones as backticked `func`/`template` declarations, and named aliases as
-##   plain exported funcs in its umbrella, each under `when IS_RIGID:` or
-##   `when IS_CONFORMAL:` where algebra decides. Reader here tracks those blocks by
-##   indentation, so one call answers what one algebra exports.
+##   Library defines its operators and aliases so:
+##     - generated operators as `defineOperator(symbols = "∧", ...)` calls;
+##     - hand-written ones as backticked `func`/`template` declarations;
+##     - named aliases as plain exported funcs in its umbrella.
+##     Each stands under `when IS_RIGID:` or `when IS_CONFORMAL:` where algebra decides.
+##   Reader here tracks those blocks by indentation, so one call answers what one algebra exports.
 ##   Pure string functions: suite calls them on `staticRead` of restored sources at compile
-##   time, and on fixtures it writes itself.
+##   time. It calls them too on fixtures it writes itself.
 ##
-##   Cost: reader knows two gates by name and treats every other `when` as transparent, so
-##     gate spelled another way would leak declarations into wrong algebra; suites cover
+##   Cost: reader knows two gates by name and treats every other `when` as transparent. So
+##     gate spelled another way would leak declarations into wrong algebra. Suites cover
 ##     both gates and `else:` on fixtures.
 
 {.experimental: "strictFuncs".}

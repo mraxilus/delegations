@@ -1,30 +1,30 @@
 ## Try proposed change on copy of library at pin: its suites, counts, timings and claims.
 ##   Evaluation is how change or proposal earns figures page shows. It copies library checkout,
-##     applies edits (base proposal first where proposal builds on one), then measures copy
-##     against pin:
+##     and applies edits (base proposal first where proposal builds on one). Then it measures
+##     copy against pin:
 ##     - library's own suites, at rga4d and cga5d or all four when thorough, pristine counts
 ##       beside;
 ##     - static measurements of every function change touches, pin's baseline as before;
-##     - runtime of every measurand, pristine and changed binaries run alternately, so drift
+##     - runtime of every measurand, pristine and changed binaries run alternately. So drift
 ##       of machine lands on both alike, and ratio per measurand is median over runs;
-##     - proposal claims: suites pass, tables equal pristine ones, programs run, counts hold,
-##       and build of library alone costs no more than stated share of pristine build.
+##     - proposal claims: suites pass, tables equal pristine ones, programs run, counts hold.
+##       One more claim: build of library alone costs no more than stated share of pristine build.
 ##       Build claim runs `BUILDS_EVALUATION` rounds, each compiling both sides, first side
-##       alternating; ratio is median of per-round ratios, as for runtime.
+##       alternating. Ratio is median of per-round ratios, as for runtime.
 ##   Pristine side of tables or build claim is pin by default, so claim of stack bounds whole stack.
 ##     Claim naming `against` base reads pin with candidate's base: every change but its own last.
 ##     So it bounds own change alone, and compares table base adds, which pin lacks.
-##   Tables compare as JSON, terms in order, unless claim names sorted terms: table whose cells
-##     change only order of terms emits same terms, summed in another order, which claim may allow.
-##   Result is one document in `evaluations/`, taken at pin and naming digest of edits it tried,
-##     so `drive` refuses evaluation of another commit or of edits since changed (`head.nim`).
+##   Tables compare as JSON, terms in order, unless claim names sorted terms. Table whose cells
+##     change only order of terms emits same terms, summed in another order. Claim may allow it.
+##   Result is one document in `evaluations/`, taken at pin and naming digest of edits it tried.
+##     So `drive` refuses evaluation of another commit or of edits since changed (`head.nim`).
 ##   Each algebra names digest of C its two timed builds emitted. Restamped evaluation takes
-##     every figure again but times, which it keeps where both builds emit same C (`head.nim`).
-##   Working copy keeps checkout's directory name, since function keys and module tails are
-##     read from path and must match baseline's.
+##     every figure again but times. It keeps times where both builds emit same C (`head.nim`).
+##   Function keys and module tails are read from path and must match baseline's. So working
+##     copy keeps checkout's directory name.
 ##
 ##   Cost: every evaluation compiles library four times per algebra (suites, counts, two timed
-##     binaries); pristine binaries are built once per run of driver and shared.
+##     binaries). Pristine binaries are built once per run of driver and shared.
 ##   Cost: claim against base copies library once more per candidate, where base holds change.
 ##     Its builds take caches of their own, apart from pin's.
 ##   Cost: timings are machine's, as every runtime measurement is; evaluation names machine.
@@ -223,8 +223,8 @@ proc compileAgainst(
 proc suites(
   library, cache: string; algebra: Algebra; defines: openArray[string] = []
 ): JsonNode =
-  ## Compile and run library's own suites on copy, with defines claim adds; count passed and
-  ##   failed tests.
+  ## Compile and run library's own suites on copy, with defines claim adds.
+  ##   Count passed and failed tests.
   let stub = library / PATH_STUB % algebra.name
   if not fileExists(stub): return %*{"ok": 0, "failed": 0, "built": false}
   var arguments = @["c", "--hints:off", "--warnings:off", "--skipParentCfg:on", "--noNimblePath",
@@ -291,10 +291,10 @@ func stem(key: string): string =
 func functionsChanged*(before, after: JsonNode): JsonNode =
   ## Compare static documents function by function; keep those whose counts differ.
   ##   Function on one side only is JSON null on other, never nil, so document prints.
-  ##   Dense form changed build leaves out is no move: changed build omits dense forms, since
-  ##     change may rename tables they read, and pristine counts hold them.
-  ##   Instance whose number alone moved is no move: compiler numbers instance of generic
-  ##     among every symbol before it, so change above it moves that number. Key gone and key
+  ##   Dense form changed build leaves out is no move. Changed build omits dense forms, since
+  ##     change may rename tables they read. Pristine counts hold them.
+  ##   Instance whose number alone moved is no move. Compiler numbers instance of generic
+  ##     among every symbol before it. So change above it moves that number. Key gone and key
   ##     new that share stem and counts pair, first with first in order of keys.
   ##
   ##   Cost: instance whose number and counts both moved reads gone and new, never moved.
@@ -436,7 +436,7 @@ $1
 echo tables
 """
   ## Hold program printing tables as JSON, one `tables.add cells(<expression>)` line per table.
-  ##   Serialiser is `cells.nim`, which suites run against pin, so it reads both cell types
+  ##   Serialiser is `cells.nim`, which suites run against pin. So it reads both cell types
   ##   and program itself holds nothing to test.
 
 
@@ -464,8 +464,8 @@ proc buildCost(
   chain: Toolchain; library, directory, side: string; algebra: Algebra
 ): CostBuild =
   ## Compile library alone to C from empty cache; seconds and peak MiB compiler reports.
-  ##   Bench entry put harness in measured build: one change to its inspector moved peak of
-  ##     changed side by fifty MiB, and pristine side by none, whose derivation peaks higher.
+  ##   Bench entry put harness in measured build. One change to its inspector moved peak of
+  ##     changed side by fifty MiB, and pristine side by none. Pristine derivation peaks higher.
   let
     cache = directory / "cache_build_" & side & "_" & algebra.name
     entry = directory / "build_" & side & ".nim"
@@ -667,8 +667,9 @@ proc runEvaluation*(
   earlier: JsonNode = nil;
 ): (JsonNode, seq[Finding]) =
   ## Try candidate on every algebra; evaluation document and findings that stopped it.
-  ##   With `earlier`, earlier evaluation of candidate: keep its times where both timed builds
-  ##     emit C they were timed on, and find where they do not; time nothing.
+  ##   With `earlier`, earlier evaluation of candidate, time nothing.
+  ##     Keep its times where both timed builds emit C they were timed on.
+  ##     Find where they do not.
   ##   Work directory starts empty, so digest reads C of this build alone.
   let directory = chain.work / candidate.name
   removeDir directory
@@ -755,8 +756,8 @@ proc suitesPristine*(chain: Toolchain, algebras: openArray[Algebra]): JsonNode =
 
 
 proc binaryPristine*(chain: Toolchain, algebra: Algebra): string =
-  ## Build timed bench against library at pin from empty cache, which digest then reads alone;
-  ##   path of binary.
+  ## Build timed bench against library at pin from empty cache, which digest then reads alone.
+  ##   Return path of binary.
   let directory = chain.work / "pristine"
   createDir directory
   removeDir directory / "cache_timed_" & algebra.name

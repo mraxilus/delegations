@@ -1,23 +1,23 @@
 ## Read counts out of C compiler emits: terms, divisions, zero fills, intermediates, checks.
-##   Library's operators are straight-line C, one function each; what that function spends
-##   is countable from its text, deterministically, so regression in it is finding rather
-##   than timing noise (Article VII.1 asks emitted code be read; this reads it every run).
-##   Reference forms are inline functions in same cache, counted same way, so both implementations
+##   Library's operators are straight-line C, one function each. What that function spends
+##   is countable from its text, deterministically. So regression in it is finding rather
+##   than timing noise. Article VII.1 asks emitted code be read, and this reads it every run.
+##   Reference forms are inline functions in same cache, counted same way. So both implementations
 ##   of gap list come from one reader.
 ##
-##   Names are read back through compiler's own mangling: ASCII operator characters become
-##     words (`bar` for `|`, `roof` for `^`), other bytes become `X<hex>`, and any of those
-##     appends `_`; then `_u<n>` disambiguates overloads and `__<module>` names module.
+##   Names are read back through compiler's own mangling. ASCII operator characters become
+##     words (`bar` for `|`, `roof` for `^`). Other bytes become `X<hex>`, and any of those
+##     appends `_`. Then `_u<n>` disambiguates overloads and `__<module>` names module.
 ##     Reader strips suffix from last `__`, then decodes head only where trailing `_` says
 ##     it was encoded.
 ##   Terms inside loop count once per trip where loop's bound is literal (`for b in Basis`,
-##     `0 ..< 16`); bound naming variable counts once, since trips are not in text.
-##   Counts are own body's, then total with callees found in same reading, recursively,
-##     since library chains (norm calls both norms; support calls three products) spend
-##     what their callees spend.
+##     `0 ..< 16`). Bound naming variable counts once, since trips are not in text.
+##   Library chains (norm calls both norms; support calls three products) spend what their
+##     callees spend. So counts are own body's, then total with callees found in same reading,
+##     recursively.
 ##
-##   Cost: text reading is by substring, so pattern compiler changes would silently miss;
-##     suite `Internal: Inspector` holds reader to fixture and to this project's own nimcache.
+##   Cost: text reading is by substring, so pattern compiler changes would silently miss.
+##     Suite `Internal: Inspector` holds reader to fixture and to this project's own nimcache.
 
 {.experimental: "strictFuncs".}
 
@@ -120,8 +120,8 @@ func demangle*(name: string): string =
 
 func stem(parameter: string): string =
   ## Read type stem of one C parameter or return type.
-  ##   E.g. `Point` from `tyObject_Point__hash* p_p0`, `float` from `NF`, `Basis` from
-  ##     `tyEnum_Basis__hash`, `set[Basis]` from `tySet_tyEnum_Basis__hash`.
+  ##   E.g. `Point` from `tyObject_Point__hash* p_p0`, and `float` from `NF`.
+  ##   E.g. `Basis` from `tyEnum_Basis__hash`, and `set[Basis]` from `tySet_tyEnum_Basis__hash`.
   ##   Hash follows path of module, so stem drops it, and key holds on every machine.
   let text = parameter.strip
   if text.startsWith("tySet_"): return "set[" & text["tySet_".len..^1].stem & "]"
@@ -145,7 +145,7 @@ func moduleSuffix(name: string): string =
 
 func overloadIndex*(name: string): int =
   ## Read overload index `_u<n>` before module suffix; `-1` where name carries none.
-  ##   Compiler numbers overloads in declaration order within module, so index is stable
+  ##   Compiler numbers overloads in declaration order within module. So index is stable
   ##   where emission order is not.
   let stop = name.rfind("__")
   if stop < 0: return -1
@@ -161,10 +161,10 @@ func overloadIndex*(name: string): int =
 
 func named(source: string, stems: openArray[(int, string)]): string =
   ## Name each `MultivectorOf` instance C source defines after library type of its count.
-  ##   C names every instance `tyObject_MultivectorOf__<hash>`, so element count tells them
+  ##   C names every instance `tyObject_MultivectorOf__<hash>`. So element count tells them
   ##     apart: `struct <name> {` holds `<array> elements;`, and `typedef NF <array>[<n>];`.
   ##     Field that carries alignment opens with `NIM_ALIGN(<bytes>)`, which is skipped.
-  ##   Renamed instance reads `tyObject_<type>__<hash>`, as one type per object did, so every
+  ##   Renamed instance reads `tyObject_<type>__<hash>`, as one type per object did. So every
   ##     reader below sees one stem per library type. Count no stem names keeps its C name.
   ##   First stem of shared count wins, since `multiReplace` applies earliest rename at each place.
   var counts: Table[string, int]
@@ -194,10 +194,12 @@ func named(source: string, stems: openArray[(int, string)]): string =
 func functionsIn*(emitted: string, stems: openArray[(int, string)] = []): seq[FunctionC] =
   ## Read every function definition of C source, with its parameter stems and body.
   ##   Instances of `MultivectorOf` are named first, after library type of their element count,
-  ##     which `stems` maps; none named where it is empty, as in fixture C.
-  ##   Definition opens on line `N_NIMCALL(<type>, <name>)(<params>) {`,
-  ##   `N_NOINLINE(<type>, <name>)(<params>) {` or `static N_INLINE(<type>, <name>)(<params>) {`;
-  ##   declarations end in `;` and are skipped. Body runs to brace closing that line's.
+  ##     which `stems` maps. None is named where it is empty, as in fixture C.
+  ##   Definition opens on one of these lines:
+  ##     - `N_NIMCALL(<type>, <name>)(<params>) {`;
+  ##     - `N_NOINLINE(<type>, <name>)(<params>) {`;
+  ##     - `static N_INLINE(<type>, <name>)(<params>) {`.
+  ##   Declarations end in `;` and are skipped. Body runs to brace closing that line's.
   let source = emitted.named(stems)
   var position = 0
   while position < source.len:
@@ -456,8 +458,8 @@ func isTimed*(f: FunctionC): bool =
 func isKept*(f: FunctionC, heads: openArray[string]): bool =
   ## Decide whether function belongs to library, reference or dense forms, i.e. to gap list.
   ##   C names generic instance after module that instantiates it first. In `bench`, where no
-  ##     code of library instantiates it first, timed calls do, so it sits in `measurements`
-  ##     beside helpers of bench; head of measurand among `heads` tells it from them.
+  ##     code of library instantiates it first, timed calls do. So it sits in `measurements`
+  ##     beside helpers of bench. Head of measurand among `heads` tells it from them.
   MARK_LIBRARY in f.module or f.module.startsWith(MARK_REFERENCE) or
       f.isModule(MODULE_DENSE) or f.isTimed and f.symbol in heads
 
@@ -510,10 +512,10 @@ func totals*(functions: seq[FunctionC]): Table[string, Counts] =
 
 func totals*(functions: seq[FunctionC], roots: openArray[string]): Table[string, Counts] =
   ## Count named functions only, with their callees folded in; same fold as whole-cache one.
-  ##   Folding one root walks its whole call graph, so cost of folding every function of
+  ##   Folding one root walks its whole call graph. So cost of folding every function of
   ##   cache grows past what suite can spend (Article IX.8). Reader wanting few functions
   ##   asks for those, and gets same counts whole-cache fold would give.
-  ##   Only functions roots reach are counted: test build's own bodies are megabytes of C that
+  ##   Only functions roots reach are counted. Test build's own bodies are megabytes of C that
   ##   no root calls, and counting them cost minutes.
   var
     positions: Table[string, int]
