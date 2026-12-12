@@ -4217,23 +4217,23 @@ from its row, and its criterion from the row of the same number.
   one named before. It then refuses a count of claims past its cap or floor (`findingsCount`). A
   block written again in the reply serves the call (comment 7027197745).
 - A block holds at most 5 judgements and 5 estimates (`D1 b` of #1413). It holds at least the three
-  numbers and 2 claims beside them (`D2 c`). Only the numbers take tokens and cost (`D4 a`), and a
-  claim of performance may take time, which reading alone tells apart. A count whose 5th and 50th
-  stand at 0 does not rise, so a claim of none stays a judgement (`D3 a`). Choice: the floor waits
-  on each estimate to read, as its unit names its number. A block with no claim takes the floor.
+  numbers and 2 claims beside them (`D2 c`). A count whose 5th and 50th stand at 0 does not rise, so
+  a claim of none stays a judgement (`D3 a`). Only the numbers take tokens and cost (`D4 a`). They
+  close the estimates as tokens, cost and time, so a claim of performance in time stands above them
+  (`D6 a`). Choice: the floor waits on each estimate to read, as its unit names its number.
 - Choice: a block after its call is no evidence, so the stop of the call is too late. The cells rise
   strictly, as a number that does not rise takes no score. A bullet and a row share keys of the log.
   Each bullet with no indent reads as a claim, one with no mark too (comment 7017902016), so one of
   the basis is refused too. Claims meet criteria once each table holds its form, as a row read as
   none reads as missing. Rejected: a check of the sentences, and a key of its own for each form.
 - Cost: an unmended block serves its call, and the log keeps one of a bullet and a row of one
-  number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table. The
-  sample then reads 3 claims of 8, and takes 5 findings of its criteria and 1 of its floor. A table
-  of other content takes none. A block of bullets takes no count, so an older charter escapes it.
+  number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table, so
+  its block takes findings. A block of bullets takes no count, so an older charter escapes it.
 - Verified by `suites/test_hooks.nim`: the case found, with no sentence, each refusal and each block
   written again, samples of `GUIDE.md`, and each order. It holds each column of a form dropped or a
   character off, and each that makes a table of claims or none. It holds each cell under `#` and
   each cost above. It holds the count of each set of numbers beside up to 6 judgements and 3 counts.
+  It holds each order of the numbers, and a count or a claim of time on each side of them.
 
 **A value is `$` of cost, digits, `k` or `M` of scale, then `s`, `min` or `h` of time** (comment
 7194411522). A space stands before that symbol, as SI writes it (#1090). `valueAt` reads it, and
@@ -4261,8 +4261,7 @@ its unit (`outcomeResult`), so `15, inside` gives no minutes. One marked ➖ or 
 with `#`, `Judgement` or `Estimate @ 90%` whose header holds no form of a reflection is refused.
 
 - Choice of the delegate: a row that quotes a part of its claim is refused, as no ruling lets a row
-  quote a part. Rejected: a match by number alone, as design c of #1028 offered and the Architect
-  did not pick.
+  quote a part. Rejected: a match by number alone, which design c of #1028 offered.
 - Verified by `suites/test_hooks.nim`: a number of another claim or none, a part, whitespace, an
   empty row, and `No prediction`. It holds no table, an empty one, each state, result and header.
 
@@ -4568,15 +4567,16 @@ its row, which only the baseline score charges. Verified by `suites/test_claims_
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
 the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. A
 delegate starts each range from it, then adjusts it for its case. Each call counts once, and its
-time is the result of its number of time. A cell under 3 calls takes `-`.
+row of last position gives each figure (`D6 a` of #1413). A cell under 3 calls takes `-`.
 
-- A number takes the unit of its cells, else of its text (`unitNumber`). On 2026-12-05, each
-  number of time in the logs is the time of its call.
+- Choice: a later block of a call gives each figure, as it covers more of the call. On `6c97f2e80`,
+  one call of 403 gives two blocks, and no block gives two estimates of one unit.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
 - Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
-  94 ms, and 105 ms with the column `doubted`, and the spread 65 ms. Each is the median of nine
-  alternated runs of nine reads in a debug build, Nim 2.4.2, four-core Xeon at 2.30 GHz, 2026-12-08.
+  94 ms, and 105 ms with `doubted`. Over those of `8ed9b01b4`, the spread took 117 to 132 ms with or
+  without `D6 a`. Each is the median of nine alternated runs of nine reads in a debug build of Nim
+  2.4.2. A four-core Xeon ran them at 2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
