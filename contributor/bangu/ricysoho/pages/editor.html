@@ -200,6 +200,14 @@ button.count:hover { text-decoration: underline; }
   background: repeating-linear-gradient(90deg, var(--k) 0 5px, transparent 5px 8px); }
 .cell i.dot::before, .cell i.dot .fill {
   background: repeating-linear-gradient(90deg, var(--k) 0 2px, transparent 2px 5px); }
+/* ro fanmo poi le linji be le se ciska cu katna ke'a cu ponse lo sferi to `#1395` toi
+   .i ro sferi cu mintu le linji lo ka clani .e lo ka skari
+   .i `built` cu ciska le ni ganra .e le ni jbini be le sferi */
+.cell i .more { position: absolute; top: 0; bottom: 0; left: 0; color: var(--k);
+  background: radial-gradient(circle closest-side, currentColor 90%, transparent) 0 0 repeat-x;
+  pointer-events: none; }
+.cell i .more.e { left: auto; }
+.cell i.half .more { color: color-mix(in oklab, var(--k) 55%, var(--bg)); }
 
 /* le ctuca */
 .lesson .start { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
