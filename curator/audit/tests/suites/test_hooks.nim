@@ -1903,6 +1903,12 @@ suite "Hooks":
     check checkSignoff(SIGNOFF.replace("- Class: ⚠️ blocks this delegate",
       "- Class: ⚠️ has a workaround: x"), BRANCH).messages.allIt(kind notin it)
 
+    # Class outside four classes takes finding that lists each, with its marker.
+    const listed = "class is `⚠️ blocks this delegate`, `⚠️ blocks this delegate and <role>`, " &
+      "`⚠️ has a workaround: <workaround>` or `ℹ️ fact`; got `urgent`"
+    check checkSignoff(SIGNOFF.replace("- Class: ⚠️ blocks this delegate", "- Class: ⚠️ urgent"),
+      BRANCH).messages.anyIt(listed in it)
+
 
   test "sign-off holds group for each pull request, each with table of two columns (#844)":
     # Case as found: table of five columns of each sign-off before #844.
@@ -5573,7 +5579,7 @@ suite "Hooks":
     for state in ["✅", "🚫", "⬜", "⬜️", "➖"]:
       for (reflection, _) in marked(state):
         check heldReflection(PREDICTION_TABLES, reflection).len == 0
-    for state in ["❌", "", "☑️", "✔️", "held", "held ✅", "⏸️"]:
+    for state in ["❌", "", "☑️", "✔️", "held", "held ✅", "⏸", "⏸️"]:
       for (reflection, place) in marked(state):
         check heldReflection(PREDICTION_TABLES, reflection) ==
           @[ruled & state & "` under `State` " & place]
