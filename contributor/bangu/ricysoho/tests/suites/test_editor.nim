@@ -9,6 +9,7 @@ import std/[options, random, sequtils, strutils, unittest]
 from std/unicode import runeLen, runeSubStr
 
 import ../../src/browser/editor
+from ../../src/browser/samples_layers import SAMPLES
 import ../../src/ricysoho/[grammar, layers, places, prose, selmaho]
 from ../../src/ricysoho/lists/cmavo import LIST_CMAVO
 from ../../src/ricysoho/lists/gismu import LIST_GISMU
@@ -82,6 +83,13 @@ const  # lo stodi pe le cipra pe le papri
     ##   .i ro tarmi be lo rafsi .e ro lerjo'e cu zvati pa lujvo to `CLL 4.5` .e `CLL 4.6` toi
   WORDS_UNSPLIT = ["bangu", "lo", "coi", "spageti", "djan", ""]
     ## lo valsi poi na lujvo gi'e se fendi no rafsi
+  PARAGRAPHS_TEXT = [("", newSeq[Slice[int]]()), ("mi klama", @[0 .. 7]), ("a\nb", @[0 .. 2]),
+      ("a\n\nb", @[0 .. 0, 3 .. 3]), ("a\n \t\nb", @[0 .. 0, 5 .. 5]),
+      ("\n\na\n\n\n\nb\n\n", @[2 .. 2, 7 .. 7]), (" a\r\n\r\nb ", @[0 .. 2, 6 .. 7]),
+      ("\n \n", newSeq[Slice[int]]())]
+    ## lo selci'a .e lo stuzi be ro ju'agri be ke'a to `#1277D4` toi
+    ##   .i pa linji poi vasru lo kunti lerfu po'o cu fendi lo ju'agri
+    ##   .i pa linji poi kunti ja vasru lo kunti lerfu po'o cu cmima no ju'agri
 
 
 func readOrdinal(text: string): Option[int] =
@@ -636,3 +644,22 @@ suite "Internal: Editor":
   test "Lujvo that splits two ways gives no parts":
     # no valsi poi se djuno cu se fendi re porsi to `ambiguous` pe `test_meanings.nim` toi
     skip()
+
+
+  test "Paragraph ends at line of blanks alone, and holds no line of blanks":
+    for (text, paragraphs) in PARAGRAPHS_TEXT:
+      checkpoint text.escape
+      check text.toParagraphs == paragraphs  # `#1277D4`
+
+
+  test "Text outside paragraphs holds blanks alone, and each sample of page is one paragraph":
+    for (_, text) in SAMPLES:
+      let paragraphs = text.toParagraphs
+      checkpoint text[0 ..< min(text.len, 40)]
+      check paragraphs == @[0 .. text.high]  # `#1277D4`
+    for (text, _) in PARAGRAPHS_TEXT:
+      var is_inside = newSeq[bool](text.len)
+      for paragraph in text.toParagraphs:
+        for at in paragraph: is_inside[at] = true
+      for at in 0 ..< text.len:
+        if not is_inside[at]: check text[at] in {' ', '\t', '\r', '\n'}  # `#1277D4`
