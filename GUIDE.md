@@ -145,7 +145,7 @@ subagent.
 | Researcher | reads sources outside the repository | each answer, its exact words and date |
 | Driver | runs a page or program through real events | what it shows, as pictures and output |
 | Builder | makes one change in its own worktree | its commits, its `koch check`, its choices |
-| Critic | checks the report of a subagent | each claim held, failed or unchecked |
+| Critic | checks the report of a subagent | each claim, marked ✅ held, 🚫 failed or ⬜ unresolved |
 | Resolver | marks how each claim of a prediction resolves | each state, with its evidence |
 
 Each template pins `model: opus` and the effort of its kind. A critic runs at the effort of the
@@ -293,8 +293,9 @@ Then the subagent runs, and these steps follow:
 - **A critic runs after a builder, an investigator or a measurer, whose reports others build on,
   before your reflection.** After any other kind, check the report against its evidence yourself.
   The critic is a fresh subagent too. Its prompt holds the first prompt, the report, and the paths
-  of the evidence, but never your prediction. It checks each claim against the evidence, and
-  never does the work again. It runs the checks of a build again, and no critic checks a critic.
+  of the evidence, but never your prediction. It marks each claim against the evidence: ✅ where
+  it holds, 🚫 where it fails, and ⬜ where no evidence in hand decides it. It never does the work
+  again, but it runs the checks of a build again, and no critic checks a critic.
 - **After its first critic, a change gets one more round of work by a subagent, and no more**
   (#1083). The critic of that round runs as before. Make each minor follow-up after it yourself,
   and start no subagent for it, since each further round costs more than it finds.
@@ -311,10 +312,13 @@ Then the subagent runs, and these steps follow:
   `**Judgements.**` takes the columns `#`, `State`, `%`, `Judgement` and `Result`, and
   `**Estimates.**` takes `#`, `State`, `Estimate @ 90%` and `Result`. A table where a row needs a
   cause also takes the column `Cause`, after `Result`.
-- **The states are ✅ a hit, ⬜ a miss, and ⏸️ a claim that waits on a later event.** The state
+- **The states are ✅ a hit, 🚫 a miss, and ⬜ a claim that a later event resolves.** The state
   ➖ marks a claim that is ambiguous or annulled, and the row gives its cause. A claim that holds
   only in part is a miss. The `stop` hook refuses a row whose cell under `State` is empty, or
-  opens with anything else, as ❌ does. The log keeps no row of a claim so marked.
+  opens with anything else, as ❌ and ⏸️ do. The log keeps no row of a claim so marked.
+- **A row marked ⬜ holds no cause and no arrow, since its claim has no result yet.** The hook
+  refuses a cause under `Cause` in such a row, and an arrow under `Result`, since a miss takes
+  🚫.
 - **Each row names its claim by its number, and quotes the text of that claim whole.** The hook
   reads each run of whitespace as one space. A part of a claim quotes no claim.
 - **The cause of each miss, and of each hit at 60% or less, stands under `Cause` in its row.**
@@ -424,7 +428,7 @@ price, 57 calls, 35 min.
 | --- | :---: | :---: | --- | --- | --- |
 | 1 | ✅ | 74% | The race to save one shared key leads the findings. | It leads, as high. | |
 | 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | No fetch hides it. | |
-| 3 | ⬜ | 58% | The report names a lock as a risk. | It names none. | I read `main`, not the diff. |
+| 3 | 🚫 | 58% | The report names a lock as a risk. | It names none. | I read `main`, not the diff. |
 
 **Estimates.** Three results fell inside their 90% range, and the time fell above it: 5
 findings, 170k tokens, $1.10 and 35 min.
@@ -434,7 +438,7 @@ findings, 170k tokens, $1.10 and 35 min.
 | 4 | ✅ | The report ranks 2 to 8 findings. | 5 | |
 | 5 | ✅ | The reviewer uses 100k to 300k tokens. | 170k | |
 | 6 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 | |
-| 7 | ⬜ | The reviewer takes 5 to 30 min. | 35 min ↑ | I counted one run of the suites, not two. |
+| 7 | 🚫 | The reviewer takes 5 to 30 min. | 35 min ↑ | I counted one run of the suites, not two. |
 
 - **Not predicted:** the line of the log that no test reads.
 - **Disagreement:** none.
@@ -716,15 +720,43 @@ A diff, a search and a summary are no such read, because each one leaves out tex
 that `CLAUDE.md` imports, or a read earlier in the conversation, because it stands far back in your
 context. So read each file again even where it already stands there.
 
+### State markers
+
+A marker means one state wherever it stands: a row of a sign-off, a claim of a reflection or the
+class of a decision. The Architect gave four families of colour (#1425). Green marks what concluded
+since the last report. Blue marks what concluded before, what is set aside until an event, and
+what only informs. Yellow marks what needs input or still runs, and red marks an error, a miss or a
+halt. Outside them, white marks what is not yet resolved, and grey marks what concerns nothing.
+
+| Marker | Family | Meaning | Stands in |
+| --- | --- | --- | --- |
+| ☑️ | blue | concluded, as an earlier report showed | a row |
+| ✅ | green | done or decided since the last report, or a claim that held | a row, a claim |
+| ❎ | green | decided against since the last report, as a plan or an option | a row |
+| ⏭️ | blue | skipped, so the work ends without being done | a row |
+| ↩️ | blue | undone after it concluded, as a reverted change or ruling | a row |
+| ℹ️ | blue | a fact, which asks nobody to act | a row, a class |
+| ⏳ | yellow | still runs, and reports on its own, as a run or a subagent | a row |
+| ⏸️ | blue | set aside until an event | a row |
+| ⚠️ | yellow | waits on a ruling of the Architect | a row, a class |
+| ⛔ | red | halted until another acts, as with a merge or a fix | a row |
+| ❌ | red | an error that this delegate fixes, as a red run | a row |
+| 🚫 | red | a claim that missed, in whole or in part | a claim |
+| ⬜ | white | to do, or not yet resolved, as a claim that no evidence decides | a row, a claim |
+| ➖ | grey | concerns nothing: a carried rule of no item, or an annulled claim | a row, a claim |
+
+Rows of a sign-off sort in the order of this table. The `stop` hook refuses a marker in a row, a
+claim or a class where this table does not place it.
+
 ### The sign-off
 
 The skill `sign-off` points here.
 
 **Sign off when you stop, and when a pull request goes ready.** You stop when nothing is left,
 or when nothing moves until someone else acts. A pull request that you mark ready waits on the
-Architect, so that turn signs off as `waiting`, even while other work goes on. Each run and
-subagent that has not reported is then a row. The message that ends that turn, and the message
-of a handover, closes with one block, `## Sign-off`. Nothing follows it.
+Architect, so that turn signs off as `waiting`, even while other work goes on. Then a row marked
+⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
+the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
 sign-off replaces each earlier one, and it is enough on its own. A wake, such as the
@@ -843,7 +875,7 @@ Write each decision so that the Architect can decide it from the block alone.
 
 ```md
 **#310D1.** Keep the names `rga4d` and `cga5d` in the tests?
-- Class: blocks this delegate
+- Class: ⚠️ blocks this delegate
 - Where: [names in the tests (#310)](https://github.com/mraxilus/delegations/issues/310)
 - Options:
   - **a. Keep:** the tests stay as they are, and the root glossary gains two names.
@@ -853,11 +885,12 @@ Write each decision so that the Architect can decide it from the block alone.
 ```
 
 - **The question** is one sentence that ends with `?`, verb first where it can be.
-- **Class** is one of these, so that the Architect sees first what blocks.
-  - `blocks this delegate`
-  - `blocks this delegate and <role>`, with each role string that waits too
-  - `has a workaround: <the workaround>`
-  - `fact`, for something the Architect must know and need not decide
+- **Class** is one of these, so that the Architect sees first what blocks. Its marker shows
+  whether it asks for a ruling: ⚠️ where it does, and ℹ️ for a `fact`.
+  - `⚠️ blocks this delegate`
+  - `⚠️ blocks this delegate and <role>`, with each role string that waits too
+  - `⚠️ has a workaround: <the workaround>`
+  - `ℹ️ fact`, for something the Architect must know and need not decide
 - **Where** is the home of the decision, the issue or pull request where the ruling goes. Its number
   opens the name of the decision. Open one first where none exists, because a ruling in chat alone
   is lost. Label it `architect` the moment a decision waits there (`CONTRIBUTOR.md`, Boundaries).
@@ -948,16 +981,24 @@ row.
 Each table has the two columns `Item` and `Evidence, or who acts`, because a phone shows the
 first column alone. The first cell opens with the state, then the number of the row and a claim
 of about six words, as `✅ 3. A test covers each rafsi form`. The second cell holds the evidence,
-or who acts. Rows are numbered from 1 across the tables. Inside each table they sort by state,
-and a state never returns once the next one begins:
+or who acts. Rows are numbered from 1 across the tables. Inside each table they sort by state, in
+the order of State markers, and a state never returns once the next one begins. The second cell of
+each state holds:
 
-- ☑️ done, as an earlier sign-off showed. Nobody acts, and the second cell keeps its evidence.
-- ✅ done since the last sign-off. Nobody acts, and the second cell gives the evidence.
-- ⚠️ another delegate or an outside party acts. The second cell opens with that role string, or
-  with `outside`, then says on what.
-- ⏸️ the Architect acts. The second cell names the decision by its whole name, as `#913D1`.
-- ⬜ up next, this delegate acts.
-- ➖ a carried rule that concerns no item of the sign-off. One row names each such rule.
+- ☑️ the evidence that the earlier sign-off gave. A row that was ❎ takes ☑️ too, and its words
+  then say that it was decided against.
+- ✅ the evidence of what concluded.
+- ❎ the ruling or the reason.
+- ⏭️ the reason, or a link to what replaced the work.
+- ↩️ what undid it, as a commit or a ruling.
+- ℹ️ the evidence, or the name of its decision of class `fact`.
+- ⏳ the run or the subagent, and when it reports.
+- ⏸️ the event or its date, and no decision.
+- ⚠️ the whole name of its decision, as `#913D1`, whose block the sign-off holds.
+- ⛔ `Architect`, the role string of a delegate, or `outside`, then what it waits on.
+- ❌ the failure.
+- ⬜ `this delegate`.
+- ➖ each carried rule that concerns no item, and one such row names them all.
 
 **Each row of an earlier sign-off since the last message of the Architect comes back.** Its
 words may change and its state may move on, but it never moves to another group. The group of a
@@ -1004,7 +1045,7 @@ rafsi form.
 | ☑️ 2. The record covers the split | `c3d4e5f`, run 1041 green |
 | ✅ 3. A test covers each rafsi form | `e5f6a7b`, run 1052 green |
 | ✅ 4. The change is shown | carried 5, in the pull request body |
-| ⏸️ 5. A term for unlisted lujvo | carried 6, #913D1 |
+| ⚠️ 5. A term for unlisted lujvo | carried 6, #913D1 |
 | ⬜ 6. The ruled term, then ready | this delegate |
 
 **Outside a pull request.**
@@ -1013,7 +1054,7 @@ rafsi form.
 | --- | --- |
 | ☑️ 7. The answered issue is closed | carried 1, #904 |
 | ✅ 8. The curator's request is answered | carried 2, #917 |
-| ⚠️ 9. The parser lacks some rafsi | contributor/bangu/ricysoho, on #915 |
+| ⛔ 9. The parser lacks some rafsi | contributor/bangu/ricysoho, on #915 |
 | ➖ 10. Not needed: draft rule, page link | carried 3 and 4: no push after ready, no page |
 
 **Summary:** The search, its record and the test that the curator asked for are done and green.
@@ -1024,7 +1065,7 @@ The pull request waits only on #913D1. Row 9 belongs to ricyso'o and blocks noth
 **Decisions:**
 
 **#913D1.** Take `unlisted lujvo` as the term for a lujvo that the lujvo list lacks?
-- Class: blocks this delegate
+- Class: ⚠️ blocks this delegate
 - Where: [glossary term (#913)](https://github.com/mraxilus/delegations/issues/913)
 - Options:
   - **a. Unlisted lujvo:** the glossary gains one term, and the names in the code read `unlisted`.

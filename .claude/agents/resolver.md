@@ -19,8 +19,8 @@ again.
 
 ## Report
 
-1. Each claim, by its number, with its state and its evidence: ✅ where it holds, ⬜ where it
-   does not, ➖ where no reader can resolve it or its premise failed, and ⏸️ where it waits on a
+1. Each claim, by its number, with its state and its evidence: ✅ where it holds, 🚫 where it
+   does not, ➖ where no reader can resolve it or its premise failed, and ⬜ where it waits on a
    later event. An estimate also gives its result first, in the unit of its cells.
 2. Each resolution criterion that leaves two readings, with both readings.
 

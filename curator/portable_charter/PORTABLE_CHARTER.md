@@ -729,7 +729,7 @@ in chat alone is lost. Write each decision in this shape:
 
 ```md
 **#140D1.** Keep the names `accrual` and `prepayment` in the tests?
-- Class: blocks this delegate
+- Class: ⚠️ blocks this delegate
 - Where: #140
 - Options:
   - **a. Keep:** the tests stay as they are, and the glossary gains two names.
@@ -738,8 +738,8 @@ in chat alone is lost. Write each decision in this shape:
 - Delay costs: the next suite waits.
 ```
 
-- The class is `blocks this delegate`, `has a workaround: <the workaround>`, or `fact`. A
-  `fact` has no options and no recommendation.
+- The class is `⚠️ blocks this delegate`, `⚠️ has a workaround: <the workaround>`, or `ℹ️ fact`.
+  Its marker shows whether it asks for a ruling. A `fact` has no options and no recommendation.
 - Give two to four options. Each has a label of at most three words, and one sentence that says
   what happens.
 - The Architect may answer with the whole name, as `#140D2 a`, or with the last two digits of
