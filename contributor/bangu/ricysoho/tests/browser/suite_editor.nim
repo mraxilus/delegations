@@ -73,7 +73,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   WIDTH_WIDEST = "2400px"
-    ## le ni ganra be pa korbi poi banzu lo nu pa linji be le se ciska cu vasru 100 lerfu
+    ## le ni ganra be pa korbi poi banzu lo nu le se ciska cu ganra 100 lerfu po'u `0`
+  WIDTHS_NARROWER = ["1800px", "1300px", "800px", "390px"]
+    ## ro ni ganra be lo korbi poi le cipra cu cenba fi ke'a ba `WIDTH_WIDEST`
   CHARS_LINE = 100
     ## le klani be lo lerfu po'u `0` poi le linji be le se ciska cu vasru ke'a pu lo nu katna to
     ##     `#1395` toi
@@ -87,6 +89,33 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WRAPPED_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi pagbu re linji bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
+  DOTS_CUT = 3
+    ## le klani be lo sferi poi pa fanmo poi se katna cu ponse ke'a va'o lo nu le pagbu cu ganra
+    ##     banzu to `#1395` toi
+    ##   .i le cipra cu cusku le namcu gi'e na tcidu `DOTS` pe `text_layers.nim`
+  PITCH_DOTS = 5.0
+    ## le ni jbini be re sferi to `px` toi
+    ##   .i mintu `PITCH_DOT` pe `text_layers.nim`
+  TEXT_CUTS = "coi la .alis. poi mi viska ke'a .i lo pendo be lo melbi zdani poi mi viska ke'a " &
+      "cu klama"
+    ## pa selci'a poi pa linji pe `dash` .e pa linji pe `half` cu pagbu re linji ke'a bu'u
+    ##     `WIDTH_CUTS`
+    ##   .i pa linji cu pagbu ci linji gi'e se katna re fanmo be pa pagbu be vo'a
+  WIDTH_CUTS = "240px"  ## le ni ganra be le se ciska poi `TEXT_CUTS` cu katna ke'a
+  PIECES_BOTH_LEAST = 3
+    ## jdice lo traji cmalu klani be lo pagbu poi le linji be le se ciska cu katna re fanmo be ke'a
+    ##     bu'u `WIDTH_CUTS`
+    ##   .i lo nu merli cu facki li 5 de'i `2026-12-12`
+  PIECES_HALF_LEAST = 2
+    ## jdice lo traji cmalu klani be lo pagbu pe `half` poi le linji be le se ciska cu katna ke'a
+    ##   .i lo nu merli cu facki li 3 de'i `2026-12-12`
+  PIECES_DASHED_LEAST = 2
+    ## jdice lo traji cmalu klani be lo pagbu pe `dash` .a `dot` poi le linji be le se ciska cu
+    ##     katna ke'a
+    ##   .i lo nu merli cu facki li 2 de'i `2026-12-12`
+  TEXT_DIGIT = "mi viska li 5"
+    ## pa sumti poi le romoi valsi be ke'a cu vasru pa lerfu po'o
+    ##   .i le cipra cu katna le linji pu zo 5 gi'e cipra le sferi pe le cmalu pagbu
   TEXT_SE_TAG = "mi se klama fe do"
     ## pa sumti poi zo fe cu lidne ke'a gi'e zvati le pamoi stuzi be zo klama to `#1186` toi
     ##   .i zo fe cu punji zo do le remoi stuzi be lu se klama li'u
@@ -613,9 +642,10 @@ proc widthCharsFramed(frame: JsObject, count: int): float {.importjs: "(function
     "d.body.append(s); var w = s.getBoundingClientRect().width; s.remove(); return w; })(#, #)".}
   ## le ni ganra be `count` lerfu po'u `0` ne'i le ratcu pe le se ciska pe le korbi to `px` toi
 proc isSidewaysFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
-    "var e = f.contentDocument.scrollingElement; " &
-    "return e.scrollWidth > e.clientWidth + 0.5; })(#)".}
-  ## jdice lo du'u le papri pe le korbi cu ka'e muvdu fi le zunle .a le pritu
+    "var d = f.contentDocument, e = d.scrollingElement, n = d.getElementById('editor'); " &
+    "return e.scrollWidth > e.clientWidth + 0.5 || " &
+    "(n !== null && n.scrollWidth > n.clientWidth + 0.5); })(#)".}
+  ## jdice lo du'u le papri .a `#editor` pe le korbi cu ka'e muvdu fi le zunle .a le pritu
 proc positionFramed(frame: JsObject, selector: cstring): cstring {.importjs: "(function(f, s) { " &
     "var n = f.contentDocument.querySelector(s); " &
     "return n ? f.contentWindow.getComputedStyle(n).position : ''; })(#, #)".}
@@ -795,6 +825,13 @@ proc wordAt(text: string): int =
     if $word.text == text: return k
 
 
+proc barsHolding(word: int): string =
+  ## liste ro linji poi vasru le valsi `word` gi'e se fendi lo kunti
+  result = " "
+  for k, bar in current().bars:
+    if bar.first <= word and word <= bar.last: result.add $k & " "
+
+
 proc barInnermost(category: Category, word: int): int =
   ## le linji be `category` poi vasru le valsi `word` gi'e traji lo ka cmalu
   ##   .i li -1 va'o lo nu no da go'i
@@ -967,16 +1004,23 @@ proc labelsAmiss(selector: cstring): cstring {.importjs:
     "return out.join(', '); })(#)".}
   ## facki ro linji poi ponse su'o re cmene .a pa cmene poi zvati pa linji poi na traji lo ka clani
   ##   .i ji'a facki ro cmene poi du `MARK_MORE` po'o
-proc dotsAmiss(selector: cstring): cstring {.importjs:
-    "(function(sel) { var out = [], lines = {}; " &
+proc dotsAmiss(selector: cstring, pitch: float, most: int, wholes: cstring): cstring {.importjs:
+    "(function(sel, pitch, most, wholes) { var out = [], lines = {}, " &
+    "probe = document.createElement('i'); document.body.append(probe); " &
+    "function hue(c) { probe.style.color = c; return getComputedStyle(probe).color; } " &
     "document.querySelectorAll(sel + ' .cell i[data-b]').forEach(function(i) { " &
     "var k = i.getAttribute('data-b'), r = i.getBoundingClientRect(), t = Math.round(r.top), " &
     "by = (lines[k] = lines[k] || {}), " &
     "w = by[t] || (by[t] = { left: r.left, right: r.right, s: false, e: false, h: r.height }); " &
     "w.left = Math.min(w.left, r.left); w.right = Math.max(w.right, r.right); " &
     "if (i.classList.contains('s')) w.s = true; if (i.classList.contains('e')) w.e = true; }); " &
-    "var dots = Array.from(document.querySelectorAll(sel + ' .cell i[data-b] > .more')); " &
-    "for (var k in lines) for (var t in lines[k]) { var w = lines[k][t]; " &
+    "var dots = Array.from(document.querySelectorAll(sel + ' .cell i[data-b] > .more')), " &
+    "labels = [].concat.apply([], Array.from(document.querySelectorAll(sel + ' .cell i b')).map(" &
+    "function(b) { var spans = Array.from(b.querySelectorAll('span[data-c]')).filter(" &
+    "function(n) { return parseFloat(getComputedStyle(n).opacity) > 0.05; }); " &
+    "if (spans.map(function(n) { return n.getAttribute('data-c'); }).join('') === '…') " &
+    "return []; return spans.map(function(n) { return n.getBoundingClientRect(); }); })); " &
+    "for (var k in lines) for (var t in lines[k]) { var w = lines[k][t], strips = {}; " &
     "['s', 'e'].forEach(function(end) { " &
     "var found = dots.filter(function(d) { return d.parentNode.getAttribute('data-b') === k && " &
     "d.classList.contains(end) && Math.round(d.getBoundingClientRect().top) === +t; }); " &
@@ -985,24 +1029,69 @@ proc dotsAmiss(selector: cstring): cstring {.importjs:
     "if (found.length !== 1) { " &
     "out.push(k + ': ' + found.length + ' dots at ' + end + ' of ' + t); return; } " &
     "var r = found[0].getBoundingClientRect(), " &
-    "at = end === 's' ? r.left - w.left : w.right - r.right; " &
+    "at = end === 's' ? r.left - w.left : w.right - r.right, n = r.width / pitch; " &
+    "strips[end] = r; " &
     "if (Math.abs(at) > 1) " &
     "out.push(k + ': dots ' + at.toFixed(1) + ' from ' + end + ' of ' + t); " &
+    "if (r.left < w.left - 0.5 || r.right > w.right + 0.5) " &
+    "out.push(k + ': dots past piece at ' + end + ' of ' + t + ', ' + r.width + ' in ' + " &
+    "(w.right - w.left)); " &
+    "if (Math.abs(n - Math.round(n)) * pitch > 0.5 || Math.round(n) < 1 || Math.round(n) > most) " &
+    "out.push(k + ': dots ' + r.width + ' wide at ' + end + ' of ' + t); " &
+    "if (w.right - w.left >= 2 * (most * pitch + 1) && Math.round(n) !== most) " &
+    "out.push(k + ': ' + Math.round(n) + ' dots on wide piece at ' + end + ' of ' + t); " &
     "if (Math.abs(r.height - w.h) > 0.5) " &
     "out.push(k + ': dots ' + r.height + ' high on bar ' + w.h + ' high'); " &
+    "if (wholes.indexOf(' ' + k + ' ') < 0 && labels.some(function(b) { " &
+    "return Math.min(b.right, r.right) - " &
+    "Math.max(b.left, r.left) > 0.5 && Math.min(b.bottom, r.bottom) - " &
+    "Math.max(b.top, r.top) > 0.5; })) " &
+    "out.push(k + ': label over dots at ' + end + ' of ' + t); " &
     "var fill = Array.from(document.querySelectorAll(sel + ' .cell i[data-b=\"' + k + " &
     "'\"] > .fill')).filter(function(f) { " &
     "return Math.round(f.getBoundingClientRect().top) === +t; })[0]; " &
-    "if (!fill) return; var f = fill.getBoundingClientRect(); " &
+    "if (!fill) return; var f = fill.getBoundingClientRect(), style = getComputedStyle(fill), " &
+    "c = style.backgroundColor; " &
     "if (end === 's' ? f.left < r.right - 0.5 : f.right > r.left + 0.5) " &
     "out.push(k + ': bar over dots at ' + end + ' of ' + t); " &
-    "var c = getComputedStyle(fill).backgroundColor; " &
-    "if (c !== 'rgba(0, 0, 0, 0)' && getComputedStyle(found[0]).color !== c) " &
-    "out.push(k + ': dots ' + getComputedStyle(found[0]).color + ' on bar ' + c); }); } " &
-    "return out.join(', '); })(#)".}
+    "if (c === 'rgba(0, 0, 0, 0)') { var m = style.backgroundImage.match(" &
+    "/(rgba?|oklab|oklch|color|lab|lch|hsla?)\\([^()]*\\)/); c = m ? m[0] : c; } " &
+    "if (hue(getComputedStyle(found[0]).color) !== hue(c)) " &
+    "out.push(k + ': dots ' + getComputedStyle(found[0]).color + ' on bar ' + c); }); " &
+    "if (strips.s && strips.e && strips.s.right > strips.e.left + 0.5) " &
+    "out.push(k + ': dots of both ends meet on ' + t); } " &
+    "probe.remove(); return out.join(', '); })(#, #, #, #)".}
   ## facki ro fanmo be pa pagbu be pa linji poi le linji be le se ciska cu katna ke'a gi'e na ponse
   ##     lo dasri be lo cmalu sferi poi mintu le linji lo ka clani .e lo ka skari
   ##   .i ji'a facki ro dasri poi zvati pa fanmo poi na se katna
+  ##   .i ji'a facki ro dasri poi bartu le pagbu .e ro dasri poi pa cmene cu gapru ke'a
+  ##   .i ku'i pa cmene pe pa linji pe `wholes` cu ka'e gapru le dasri pe vo'a
+  ##   .i ji'a pa cmene poi jarco `MARK_MORE` po'o cu ka'e gapru le dasri
+  ##   .i ji'a facki ro dasri poi le klani be lo sferi be ke'a na du `most` va'o lo nu le pagbu
+  ##       cu ganra banzu
+
+
+proc boxWord(selector: cstring, key: int): JsObject {.importjs:
+    "document.querySelector(# + ' [data-w=\"' + # + '\"]').getBoundingClientRect()".}
+  ## le kurfa be le valsi `key` ne'i `selector`
+
+
+proc dotsCases(selector: cstring): cstring {.importjs:
+    "(function(sel) { var lines = {}, count = { both: 0, half: 0, dashed: 0 }; " &
+    "document.querySelectorAll(sel + ' .cell i[data-b]').forEach(function(i) { " &
+    "var k = i.getAttribute('data-b') + ':' + Math.round(i.getBoundingClientRect().top), " &
+    "w = lines[k] || (lines[k] = { s: false, e: false, half: false, dashed: false }); " &
+    "if (i.classList.contains('s')) w.s = true; if (i.classList.contains('e')) w.e = true; " &
+    "if (i.classList.contains('half')) w.half = true; " &
+    "if (i.classList.contains('dash') || i.classList.contains('dot')) w.dashed = true; }); " &
+    "for (var k in lines) { var w = lines[k]; if (w.s && w.e) continue; " &
+    "if (!w.s && !w.e) count.both++; if (w.half) count.half++; if (w.dashed) count.dashed++; } " &
+    "return count.both + ' ' + count.half + ' ' + count.dashed; })(#)".}
+  ## kancu ro linji be pa pagbu poi le linji be le se ciska cu katna ke'a
+  ##   .i le pamoi namcu cu kancu lo linji poi re fanmo be ke'a cu se katna
+  ##   .i le remoi .e le cimoi namcu cu kancu lo linji pe `half` .e lo linji pe `dash` .a `dot`
+
+
 proc labelsCrowded(selector: cstring, least: float): cstring {.importjs:
     "(function(sel, least) { var boxes = [], out = []; " &
     "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
@@ -1524,37 +1613,77 @@ proc runSuite() {.async.} =
   #   .i le cmene cu zvati le linji poi le pagbu be le linji cu traji lo ka clani bu'u ke'a
   #   .i ro fanmo poi le linji be le se ciska cu katna ke'a cu ponse lo dasri be lo cmalu sferi
   #       to `#1395` toi
-  drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
-  text_column.style.maxWidth = cstring(WIDTH_WRAPPED)
-  await settled()
-  await rowsStilled()
-  let wrapped = ($barsWrapped("#editor")).split(' ').filterIt(it.len > 0)
-  expectThat wrapped.len >= WRAPPED_LEAST,
-      "bars of sample that wrap at " & WIDTH_WRAPPED & " meet floor: " & $wrapped.len
-  expectThat $labelsAmiss("#editor") == "",
-      "with no choice, each bar shows one label, on line of its widest piece, and no … as label: " &
-      $labelsAmiss("#editor")
-  expectThat $dotsAmiss("#editor") == "",
-      "with no choice, each end that a line cuts shows dots of its bar, and no other end does: " &
-      $dotsAmiss("#editor")
-  expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
-      "with no choice and lines that wrap, labels of one row stand apart: " &
-      $labelsCrowded("#editor", LABELS_APART_LEAST)
-  for bar in wrapped:
-    let chosen = current().bars[parseInt(bar)].last
-    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $chosen & "\"]")).click()
+  #   .i `TEXT_CUTS` cu jmina lo pagbu poi se katna re fanmo .e lo linji pe `half` .e `dash`
+  for (text, width) in [(TEXT_RELATIVE, WIDTH_WRAPPED), (TEXT_CUTS, WIDTH_CUTS)]:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    text_column.style.maxWidth = cstring(width)
+    await settled()
     await rowsStilled()
+    let wrapped = ($barsWrapped("#editor")).split(' ').filterIt(it.len > 0)
+    expectThat wrapped.len >= WRAPPED_LEAST,
+        "bars of sample that wrap at " & width & " meet floor: " & $wrapped.len
     expectThat $labelsAmiss("#editor") == "",
-        "with last word of wrapped bar chosen, each bar shows one label, on line of its widest " &
-        "piece, and no … as label: " & bar & ", " & $labelsAmiss("#editor")
-    expectThat $dotsAmiss("#editor") == "",
-        "with last word of wrapped bar chosen, each end that a line cuts shows dots of its bar: " &
-        bar & ", " & $dotsAmiss("#editor")
-    editor.keyed("Escape", "Escape", false, false)
+        "with no choice, each bar shows one label, on line of its widest piece, and no … as " &
+        "label: " & width & ", " & $labelsAmiss("#editor")
+    expectThat $dotsAmiss("#editor", PITCH_DOTS, DOTS_CUT, " ") == "",
+        "with no choice, each end that a line cuts shows dots of its bar, and no other end does: " &
+        width & ", " & $dotsAmiss("#editor", PITCH_DOTS, DOTS_CUT, " ")
+    if text == TEXT_CUTS:
+      let cases = ($dotsCases("#editor")).split(' ').mapIt(parseInt(it))
+      expectThat cases[0] >= PIECES_BOTH_LEAST and cases[1] >= PIECES_HALF_LEAST and
+          cases[2] >= PIECES_DASHED_LEAST,
+          "pieces cut at both ends, of half bars and of dashed bars meet floors: " & $cases
+    expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
+        "with no choice and lines that wrap, labels of one row stand apart: " & width & ", " &
+        $labelsCrowded("#editor", LABELS_APART_LEAST)
+    for bar in wrapped:
+      let chosen = current().bars[parseInt(bar)].last
+      discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $chosen & "\"]")).click()
+      await rowsStilled()
+      expectThat $labelsAmiss("#editor") == "",
+          "with last word of wrapped bar chosen, each bar shows one label, on line of its " &
+          "widest piece, and no … as label: " & bar & ", " & $labelsAmiss("#editor")
+      # le cmene be lo linji poi vasru le se cuxna valsi cu mulno gi'e gapru le dasri
+      #   .i le cmene ji le dasri cu stali to `#1395D1` toi
+      expectThat $dotsAmiss("#editor", PITCH_DOTS, DOTS_CUT, cstring(barsHolding(chosen))) == "",
+          "with last word of wrapped bar chosen, each end that a line cuts shows dots of its " &
+          "bar: " & bar & ", " &
+          $dotsAmiss("#editor", PITCH_DOTS, DOTS_CUT, cstring(barsHolding(chosen)))
+      editor.keyed("Escape", "Escape", false, false)
   text_column.style.maxWidth = cstring("")
   for k in 0 ..< 3: await nextFrame()
   ended "Bar that wraps onto two lines shows its label once, on line of its widest piece, and " &
       "dots of its size at each end that line cuts"
+
+  # pa pagbu poi pa lerfu po'o cu zvati ke'a zi'e poi le linji be le se ciska cu katna ke'a cu
+  #     ponse le sferi ne'i vo'a to `IV.8` toi
+  drawn(cstring(TEXT_DIGIT).toModel(true), none((int, int, bool)))
+  await settled()
+  let
+    (key_viska, key_li, key_digit) = (wordAt("viska"), wordAt("li"), wordAt("5"))
+    left_text = text_column.getBoundingClientRect().left.to(float)
+  var width = boxWord("#editor", key_digit).right.to(float) - left_text
+  # lo nu jdika le ni ganra cu katna le linji pu zo 5 po'o
+  for _ in 0..<WAIT_MOST:
+    let (top_li, top_digit) = (boxWord("#editor", key_li).top.to(float),
+        boxWord("#editor", key_digit).top.to(float))
+    if top_digit > top_li: break
+    width -= 2
+    text_column.style.maxWidth = cstring($width & "px")
+    await nextFrame()
+  await settled()
+  await rowsStilled()
+  let (top_viska, top_li, top_digit) = (boxWord("#editor", key_viska).top.to(float),
+      boxWord("#editor", key_li).top.to(float), boxWord("#editor", key_digit).top.to(float))
+  expectThat key_digit >= 0 and top_digit > top_li and top_li == top_viska,
+      "word of one letter starts next line alone: " & $key_digit & ", " & $top_digit & " at " &
+      $width
+  expectThat $dotsAmiss("#editor", PITCH_DOTS, DOTS_CUT, " ") == "",
+      "piece of one letter that line cuts holds its dots inside it: " &
+      $dotsAmiss("#editor", PITCH_DOTS, DOTS_CUT, " ")
+  text_column.style.maxWidth = cstring("")
+  for k in 0 ..< 3: await nextFrame()
+  ended "Piece of one letter that line cuts holds its dots inside it"
 
   # pa cmene poi le fanmo be le se ciska cu fendi ke'a cu se katna to `#1186` toi
   #   .i le se katna cmene cu fanmo fi `MARK_MORE`
@@ -2776,7 +2905,8 @@ proc runSuite() {.async.} =
   unselected()
   ended "Caret keeps its place in text as its unit goes far from view and comes back"
 
-  # pa linji be le se ciska cu vasru 100 lerfu va'o lo nu le korbi cu banzu to `#1395` toi
+  # le se ciska cu ganra 100 lerfu po'u `0` va'o lo nu le korbi cu banzu to `#1395` toi
+  #   .i `ch` pe `CSS` cu merli le lerfu po'u `0` po'o
   #   .i pa cmalu korbi cu katna le linji pu ri gi'e na muvdu fi le zunle .a le pritu
   let wide = DOCUMENT.createElement("iframe")
   wide.style.width = cstring(WIDTH_WIDEST)
@@ -2787,16 +2917,23 @@ proc runSuite() {.async.} =
   wide.drawnFramed(cstring(TEXT_RELATIVE))
   await wide.settledFramed
   let chars = wide.widthCharsFramed(CHARS_LINE)
-  expectThat abs(wide.widthTextFramed - chars) <= 1,
-      "wide window gives text " & $CHARS_LINE & " characters of its font: " &
+  expectThat abs(wide.widthTextFramed - chars) <= 1 and not wide.isSidewaysFramed,
+      "wide window gives text width of " & $CHARS_LINE & " digits of its font: " &
       $wide.widthTextFramed & " for " & $chars
-  wide.style.width = cstring(WIDTH_WIDE)
-  for _ in 0..<3: await nextFrame()
-  expectThat wide.widthTextFramed < chars and not wide.isSidewaysFramed,
-      "narrow window wraps text earlier, and nothing scrolls sideways: " & $wide.widthTextFramed
+  var width_prev = wide.widthTextFramed
+  for width in WIDTHS_NARROWER:
+    wide.style.width = cstring(width)
+    for _ in 0..<3: await nextFrame()
+    let width_text = wide.widthTextFramed
+    expectThat width_text <= width_prev + 0.5 and width_text <= chars + 1 and
+        not wide.isSidewaysFramed,
+        "window of " & width & " gives text no wider than wider window, and nothing scrolls " &
+        "sideways: " & $width_text
+    width_prev = width_text
+  expectThat width_prev < chars, "narrowest window wraps text earlier: " & $width_prev
   wide.remove()
-  ended "Text holds " & $CHARS_LINE & " characters to line where window allows, and fits " &
-      "narrower window"
+  ended "Text is as wide as " & $CHARS_LINE & " digits of its font where window allows, and " &
+      "fits each narrower window"
 
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
   let frame = DOCUMENT.createElement("iframe")
