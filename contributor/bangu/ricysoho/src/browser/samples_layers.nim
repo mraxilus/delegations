@@ -3,6 +3,8 @@
 
 {.experimental: "strictFuncs".}
 
+import ./wikipedia/citri_lo_glibau
+
 
 const  # lo mupli pe le papri pe lo nu ciska
   SAMPLES* = [
@@ -35,7 +37,9 @@ const  # lo mupli pe le papri pe lo nu ciska
         "no da danfu ke'a\n" &
         "to ni'o lo nu sezyticygau cu ka'e se cuxna lo drata be do gi'e ku'i na ka'e se cuxna " &
         "do toi\nli'u se cusku la .eli'ezer.iudykauskis."),
+    (TITLE_ARTICLE, TEXT_ARTICLE),
   ]
     ## le cmene .e le selci'a be ro mupli
     ##   .i le papri cu pixra le pamoi mupli ca lo nu cfari
-    ##   .i le re romoi mupli cu xe fanva lo se cusku to `D2 a` pe `#1382` toi
+    ##   .i la .gendlin. .e la .kits. cu xe fanva lo se cusku to `D2 a` pe `#1382` toi
+    ##   .i le romoi mupli cu se cpacu fi `Wikipedia` to `#1382D5 b` toi
