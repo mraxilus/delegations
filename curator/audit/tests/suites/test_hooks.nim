@@ -4769,11 +4769,13 @@ suite "Hooks":
       refused.add cells  # value of one unit opens each cell, and text runs on past it
     for order in [[1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]:
       refused.add [$order[0], $order[1], $order[2]]  # each order of 1, 2 and 3 but rising
+    refused.add ["0", "0", "2"]  # count most likely 0, whose claim is judgement (`D3 a` of #1413)
     for cells in refused:
       check estimate("~2 findings.", cells).isNone
       check heldBlock(blockEstimate("~2 findings.", cells)) ==
         @[rule & "; got `" & cells.join("`, `") & "` for claim `1`"]
     check heldBlock(blockEstimate("1 to 3 findings.", ["1", "2", "3"])).len == 0
+    check heldBlock(blockEstimate("0 to 3 findings.", ["0", "1", "3"])).len == 0  # 5th at 0 alone
 
 
   test "text of estimate names its 5th and 95th percentiles as range, equal to cells (#1175)":

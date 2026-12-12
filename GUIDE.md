@@ -202,11 +202,14 @@ return it confirmed.
 - **A judgement is a claim that can only be true or false.** A claim of a quantity that falls
   within a range is an estimate, as `The report ranks 2 to 8 findings`. A judgement on a
   threshold, as `The report ranks 2 findings or more`, keeps only the side where the result fell.
-  An estimate also keeps how far from its range the result fell.
+  An estimate also keeps how far from its range the result fell. A claim that a count is most
+  likely 0 stays a judgement, as `The report finds no line over 100 characters`.
 - **Make at most five judgements and five estimates, the claims that matter most to the
   outcome.** Each claim takes a row to read and to resolve.
 - **Three of the estimates give the tokens, the cost and the time of the subagent.** They count
-  among the five, so that each delegate learns to estimate them.
+  among the five, so that each delegate learns to estimate them. No other estimate takes tokens or
+  cost, so give each other quantity as a count, as findings or lines. A claim about performance
+  may still take time, as `The suite runs in 30 to 90 s`.
 - **Make at least two claims about the outcome beside the three numbers.** Each one is a judgement
   or an estimate. So a block holds from five to ten claims.
 - **The block holds the line `**Subagent:**`, the line `**Basis:**`, then three tables.** Each
@@ -333,7 +336,8 @@ Then the subagent runs, and these steps follow:
   whole and fixed, in your reply, a later turn whose block serves the call.
 - **The hook refuses a block of tables that holds more than five judgements or five estimates.**
   It also refuses a block that lacks one of the three numbers, or holds fewer than two claims
-  beside them. A block with no claim takes that refusal too.
+  beside them. A block with no claim takes that refusal too. It refuses a second estimate of tokens
+  or of cost as well.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
   lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result` opens
