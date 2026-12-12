@@ -135,7 +135,8 @@ const  #  TODO: Document.
     ##   Line 6 continues its sentence at its step, on proper noun.
   ALPHABET_LAW = "a \"`"  ## Give letter, space, double quote and backtick, which law reads.
   WIDTH_LAW = 6  ## Bound bytes of each text that law of quotes reads.
-  COUNT_TEXTS_LAW = 5461  ## Count texts that law of quotes reads, i.e. 4⁰ + 4¹ + … + 4⁶.
+  COUNT_TEXTS_LAW = (ALPHABET_LAW.len^(WIDTH_LAW + 1) - 1) div (ALPHABET_LAW.len - 1)
+    ## Count texts that law of quotes reads, i.e. 4⁰ + 4¹ + … + 4⁶ = 5461, as geometric series.
 
 
 func nuance(spaces: int): string =
@@ -638,7 +639,7 @@ suite "Outlines":
 
 
   test "law: double quote moves no backtick span, and each pair holds span whole or apart":
-    # Third review of #1402 asked for law over each short text, beside examples.
+    # Hold reading over each short text, beside examples, so no case slips between them.
     #   Domain: each text of up to `WIDTH_LAW` bytes over `ALPHABET_LAW`, opening in run 0 to 2.
     var count = 0
     for text in texts(ALPHABET_LAW, WIDTH_LAW):
@@ -646,8 +647,12 @@ suite "Outlines":
       let plain = text.replace('"', ' ')
       for run in 0..2:
         let (spans, ticks) = (text.quotes(run), plain.quotes(run))
+        var marks = 0
+        for i in 0..<text.len:
+          if text[i] == '"' and not ticks.anyIt(i in it): inc marks
         check text.runOpen(run) == plain.runOpen(run)
         check ticks.allIt(it in spans) and spans.mapIt(it.a).isSorted
+        check spans.len - ticks.len == marks div 2  # each quote outside spans pairs, but last odd
         for pair in spans.filterIt(it notin ticks):
           check text[pair.a] == '"' and text[pair.b] == '"'
           check ticks.allIt(it.b < pair.a or it.a > pair.b or (it.a > pair.a and it.b < pair.b))
