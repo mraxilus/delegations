@@ -3480,14 +3480,16 @@ these figures are unmeasured for the binary as it stands.
 
 **It builds in debug, because compile is most of a cold run.** The runner keeps no cache, so each
 run compiles cold. Cold, on four cores on 2026-09-24, the debug build took 14.1 s to 16.4 s. A
-`-d:release` build took 20.8 s, of which 19.1 s was compile. A release build keeps `doAssert`,
+`-d:release` build took 20.8 s, of which 19.1 s was compile. The binary joined fewer suites then,
+so these figures are unmeasured for the binary as it stands. A release build keeps `doAssert`,
 `assert`, bounds and overflow checks too, so the choice is about time alone.
 
 `test_asks` and `test_limb` do not take `-d:danger`, so they keep bounds, overflow and `assert`
 checks.
 
-Not taken: to turn stack traces off. That took 11.2 s to 11.8 s cold, and it keeps every check. But
-a test that fails on an exception it did not expect then prints no trace of where it came from.
+Not taken: to turn stack traces off. That took 11.2 s to 11.8 s cold, a figure that is unmeasured for
+the binary as it stands, and it keeps every check. But a test that fails on an exception it did not
+expect then prints no trace of where it came from.
 
 **Every failure shows in one run.** `test_suites.nim` leaves out `-d:nimUnittestAbortOnError:on`, as
 STYLE.md §6 asks, so a failing check does not stop the suites after it.
