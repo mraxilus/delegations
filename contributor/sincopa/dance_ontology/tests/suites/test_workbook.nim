@@ -45,7 +45,7 @@ suite "the base sheet":
       check textCell(cell.source, cell.destination) == some(cell.text)  # base: cell's own words
       for later in index + 1 ..< CELLS.len:
         check not (CELLS[later].source == cell.source and
-          CELLS[later].destination == cell.destination)  # base: one cell for each row and column
+            CELLS[later].destination == cell.destination)  # base: one cell for each row and column
 
 
   test "every cell naming a slide reaches a deferred state":

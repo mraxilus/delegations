@@ -183,7 +183,7 @@ suite "Internal: The moving":
       check picture.contains("--w: " & $width & "; --h: " & $height & ";")
       check not picture.contains("--w: " & $width & "px")
       check picture.contains("--bw: " & $BOUNDS_SPOKES[2] & "; --bh: " &
-        $BOUNDS_SPOKES[3])
+          $BOUNDS_SPOKES[3])
     # What is read inside picture stays length: those are its own units,
     #     and they scale with it already.
     check renderSpokes(FRAMES[0]).contains("--ox: " & $MIDDLE[0] & "px")
@@ -298,7 +298,7 @@ suite "Internal: The moving":
           picture = renderSpokes(here, Motion.Leaving, some(spoke.to))
           (end_x, end_y) = endSpoke(spoke)
         check picture.contains("--mx: " & $(end_x - MIDDLE[0]) & "px; --my: " &
-          $(end_y - MIDDLE[1]) & "px")
+            $(end_y - MIDDLE[1]) & "px")
     # Standing still it goes nowhere.
     check renderSpokes(FRAMES[0]).contains("--mx: 0px; --my: 0px")
 

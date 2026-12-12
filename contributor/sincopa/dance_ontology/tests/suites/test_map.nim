@@ -218,8 +218,8 @@ suite "Internal: The map's drawing":
         let picture = renderMap(some(here), Motion.Leaving, some(move.to))
         check picture.contains(
           "--mx: " & $(centreFrame(move.to)[0] -
-            centreFrame(here)[0]) & "px; --my: " & $(centreFrame(move.to)[1] -
-            centreFrame(here)[1]) & "px",
+          centreFrame(here)[0]) & "px; --my: " & $(centreFrame(move.to)[1] -
+          centreFrame(here)[1]) & "px",
         )
 
 
