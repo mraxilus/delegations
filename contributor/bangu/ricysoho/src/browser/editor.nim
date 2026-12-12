@@ -47,6 +47,7 @@
 ##   | `nounAbstraction` | le glico cmene be le klesi be pa se tadji mu'u `event`                 |
 ##   | `mood`            | le klesi be pa jufra ja'i le glico selci'a be ro valsi be ri           |
 ##   | `partsLujvo`      | ro valsi poi ro rafsi be pa lujvo cu sinxa ke'a                        |
+##   | `unitsByByte`     | le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ne'i pa selci'a            |
 ##   | `toParagraphs`    | le stuzi be ro ju'agri be pa selci'a                                   |
 ##   |-------------------|------------------------------------------------------------------------|
 ##
@@ -58,7 +59,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils]
-from std/unicode import Rune, runeLen, toRunes, `$`, `==`
+from std/unicode import `$`, `==`, Rune, runeAt, runeLen, toRunes
 
 import ../ricysoho/[layers, places, selmaho, tanru]
 from ../ricysoho/dictionary import `$`, wordRafsi, wordsStem
@@ -477,6 +478,32 @@ func partsLujvo*(word: string): seq[string] =
         elif stems.len == 1: $stems[0]
         elif whole.isSome: $whole.get
         else: piece.rafsi)
+
+
+func unitsByByte*(text: string): seq[int] =
+  ## le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ne'i le selci'a
+  ##   .i le pamoi bivjetka pe pa lerfu cu jarco le klani be lo bivjetka pe le lerfu
+  ##   .i pa lerfu be su'o vo bivjetka cu se tcidu ta'i `runeAt` po'o
+  ##   .i `runeLenAt` na se pilno ki'u lo nu ke'a fukpi le selci'a ro roi ne'i `JavaScript`
+  ##   .i pa lerfu poi le selci'a cu katna ke'a cu klani pa pagbu
+  result = newSeq[int](text.len + 1)
+  var (at, units) = (0, 0)
+  while at < text.len:
+    let
+      lead = ord(text[at])
+      size =
+        if lead < 0x80: 1
+        elif lead shr 5 == 0b110: 2
+        elif lead shr 4 == 0b1110: 3
+        elif lead shr 3 == 0b11110: 4
+        elif lead shr 2 == 0b111110: 5
+        elif lead shr 1 == 0b1111110: 6
+        else: 1
+      ending = min(at + size, text.len)
+    for k in at..<ending: result[k] = units
+    units += (if size < 4 or ending - at < size or int32(text.runeAt(at)) <= 0xFFFF: 1 else: 2)
+    at = ending
+  result[text.len] = units
 
 
 func toParagraphs*(text: string): seq[Slice[int]] =

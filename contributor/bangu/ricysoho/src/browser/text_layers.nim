@@ -26,7 +26,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, jsffi, options, sequtils, sets, sugar, tables, unicode]
+import std/[algorithm, jsffi, options, sequtils, sets, sugar, tables]
 from std/strutils import find, join, parseEnum, parseFloat, replace, split, splitWhitespace,
   strip, toLowerAscii
 
@@ -481,20 +481,6 @@ var  # lo selra'e pe le papri pe lo nu ciska
 
 
 #[ ni'o ni'o ni'o lo nu tcidu ]#
-
-func unitsByByte(text: string): seq[int] =
-  ## le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ne'i le selci'a
-  result = newSeq[int](text.len + 1)
-  var (at, units) = (0, 0)
-  while at < text.len:
-    let
-      size = text.runeLenAt(at)
-      rune = text.runeAt(at)
-    for k in 0 ..< size: result[at + k] = units
-    units += (if int32(rune) > 0xFFFF: 2 else: 1)
-    at += size
-  result[text.len] = units
-
 
 func counted(node: Node): int =
   ## lo klani be lo jgena poi na genvla gi'e zvati `node`
