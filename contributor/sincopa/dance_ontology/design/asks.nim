@@ -17,7 +17,7 @@ import ../src/dance_ontology/frame
 import ../src/dance_ontology/draw/terms
 from ../src/dance_ontology/draw/pose import About
 from ../src/dance_ontology/draw/route import isSwanFaceToBack, armOver, straightArm
-from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `-`, `=~`, Turns
+from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `-`, `=~`, Turns, TurnsSimulation
 import ./parts
 
 
@@ -28,7 +28,7 @@ type  #  Define rest simulation is told, and one still card it is asked.
   StillAsk* = object  ## Define one still card, as simulation is asked it.
     key*: string  ## Hold question's key, as page keys its own pictures.
     links*: seq[Link]
-    turns*: Turns  ## Hold how far `who` turns from where hold rests, simulation's own sense.
+    turns*: TurnsSimulation  ## Hold how far `who` turns from where hold rests.
     rest*: Rest  ## Name rest hold stands at (`parts.facingRest`), as simulation is told it.
     who*: Body  ## Name who simulation turns: dancer at centre of turn.
     head*: Body  ## Name whose crown joined hands go over: one who turns.
@@ -63,11 +63,12 @@ func toLinks*(holds: Holds): seq[Link] =
     if follow.isSome:
       result.add Link(ends: [(Body.One, terms.Arm(lead).toArm), (Body.Two, follow.get.toArm)])
 
-func toTurnsSimulation*(wind: Turns): Turns = -wind
+func toTurnsSimulation*(wind: Turns): TurnsSimulation = TurnsSimulation(-float(wind))
   ## Read page's turn as simulation's.
   ##   Page counts clockwise seen from above (`rotation.wayTurn`, "how drawings see couple").
   ##   Simulation counts anticlockwise (`body.turned`).
   ##   Every wind is flipped here, in one place, before it is asked.
+  ##     Held at build time: no slot of `TurnsSimulation` takes `Turns` (Article IV.2).
   ##     Rejected: flipping for chains alone, which stands every other card as its picture's mirror.
 
 func toRest*(facing: Facing): Rest =
@@ -91,7 +92,7 @@ func isRestAway*(ask: StillAsk): bool = isRestAway(ask.rest)
   ## Say card's rest as simulation is told it.
 
 
-func turner*(manner: Manner, amount: Turns): tuple[who: Body, turns: Turns] =
+func turner*(manner: Manner, amount: Turns): tuple[who: Body, turns: TurnsSimulation] =
   ## Find who simulation turns for this manner, and how far in its own sense.
   ##   Page turns manner's own dancer `amount` turns clockwise.
   ##   Axis turn is walker's own: they turn on spot, and partner stays where they stand.

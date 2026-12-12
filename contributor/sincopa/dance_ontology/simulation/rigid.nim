@@ -38,8 +38,9 @@
 import std/[locks, math, options, typetraits]
 
 import ./[body, hold, limb, rig, vector]
-from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `mod`,
-  abs, cos, isNought, max, Metres, min, Radians, sin, toRadians, toTurns, Turns
+from ../src/dance_ontology/measure import `'deg`, `'turnsSimulation`, `*`, `+`, `-`, `/`, `<`, `<=`,
+  `mod`, abs, cos, isNought, max, Metres, min, Radians, sin, toRadians, toTurnsSimulation,
+  TurnsSimulation
 from ./engine import nil
 from ./shoulder import AXES_MEAN, edge, edgeMen, GIVE_EDGE, outside, SPAN_ADULTS, toPolar
 
@@ -1042,7 +1043,8 @@ proc free*(couple: Couple) =
 
 const  #  Set forces that carry hands to their band, and torques that hold swing in range.
   LIFT = 400.0  ## Set newtons per metre couple carry joined hands toward their band by.
-  RAISE = 0.25'turns  ## Set turns over which hands rise from where they rest to their band.
+  RAISE = 0.25'turnsSimulation
+    ## Set turns over which hands rise from where they rest to their band.
     ##   Reached by `plan.nim`, through `{.all.}`.
     ##   Hands go up before head passes under, which is at quarter turn.  They
     ##     go up as arm moves, and not as switch is thrown.  Asked for band's edge
@@ -1085,22 +1087,22 @@ const  #  Set forces that carry hands to their band, and torques that hold swing
     ##       expected to carry follow's arm to wall in cross-name crown turn, and stop there.
     ##     Where it stops at ten, and where extension peaks at this, is unmeasured on current rig.
 
-func awayFrom*(couple: Couple): Turns =
+func awayFrom*(couple: Couple): TurnsSimulation =
   ## Measure how far couple are from face to face, in turns, nought to half.
   ##   Whole turns are not counted, since face to face is facing and not winding.
   ##   Twist is angle, read as turns once here.
   var angle = twist(couple.stance) mod Radians(2.0 * PI)
   if angle > Radians(PI): angle = angle - Radians(2.0 * PI)
   elif angle <= Radians(-PI): angle = angle + Radians(2.0 * PI)
-  toTurns(abs(angle))
+  toTurnsSimulation(abs(angle))
 
 func twistRest(couple: Couple): Radians = Radians(if couple.is_away: PI else: 0.0)
   ## Read twist of couple's rest, so how far they have wound is known.
 
-func wound*(couple: Couple): Turns =
+func wound*(couple: Couple): TurnsSimulation =
   ## Measure how far couple have wound from their rest, in turns, whole turns and all.
   ##   Twist is angle, read as turns once here.
-  toTurns(abs(twist(couple.stance) - couple.twistRest))
+  toTurnsSimulation(abs(twist(couple.stance) - couple.twistRest))
 
 func risen*(couple: Couple): float =
   ## Measure how far joined hands have risen from where they rest toward their band,
@@ -1133,7 +1135,7 @@ func isLeavingCrown*(couple: Couple): bool =
   ##     was as follow came back to face to face.  Coming back, they first come forward
   ##     off follow's crown to between two bodies, at crown height.  Then they come down.
   let
-    fraction = floorMod(float(toTurns(twist(couple.stance))), 1.0)
+    fraction = floorMod(float(toTurnsSimulation(twist(couple.stance))), 1.0)
     direction = twist(couple.stance) - couple.twistRest
   if float(direction) == 0.0: return true  # Exact: tie of sign, and near nought either way holds.
   (fraction < 0.5) == (direction > Radians(0.0))
@@ -1891,7 +1893,7 @@ proc settle*(couple: var Couple) =
       tip[k] = Metres(pointCarried(couple, link.ends[k].body, link.ends[k].arm).z)
     couple.rest_tip.add tip
 
-proc turn*(couple: var Couple, who: Body, by: Turns, steps: int) =
+proc turn*(couple: var Couple, who: Body, by: TurnsSimulation, steps: int) =
   ## Turn one dancer on their own spot, anticlockwise seen from above.
   ##   Stance is carried along step by step rather than set at end.  Swing is read
   ##     in dancer's own terms.  So leaving stance behind for whole move judges
@@ -2029,7 +2031,7 @@ func restStance*(apart: Metres, is_away = false): array[Body, Stance] =
   ##   Same-name pair is built Face-to-back, where its two connections run parallel and cross
   ##     nothing.  Face to face they cross, one over other (rule 31).
   result = standFaceToFace(apart)
-  if is_away: result = turned(result, Body.Two, 0.5'turns)
+  if is_away: result = turned(result, Body.Two, 0.5'turnsSimulation)
 
 func isPastEdge(stance: Stance, arm: Arm, pose: ArmPose): bool =
   ## Decide whether upper arm lies past shoulder's edge by more than its give, `GIVE_EDGE`.

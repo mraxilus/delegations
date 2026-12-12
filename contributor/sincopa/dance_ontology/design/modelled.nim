@@ -35,7 +35,7 @@ import std/[json, options, os, sequtils, strformat, tables]
 import ../simulation/[body, hold, rig, walk]
 from ../src/dance_ontology/draw/route import isSwanFaceToBack, straightArm
 from ../src/dance_ontology/draw/terms import Holds
-from ../src/dance_ontology/measure import `'turns`, `*`, `<`, `=~`, abs, Turns
+from ../src/dance_ontology/measure import `'turns`, `*`, `<`, `=~`, abs, Turns, TurnsSimulation
 import ./[asks, parts, stamps]
 
 
@@ -54,7 +54,7 @@ type Question* = object  ## Define one card's question, as data, so threads may 
   links*: seq[Link]
   is_away*: bool
   is_still*: bool  ## Mark still card: whether pose holds; else whether couple carry.
-  turns*: Turns  ## Hold how far `who` turns, simulation's own sense: to still, or carried.
+  turns*: TurnsSimulation  ## Hold how far `who` turns: to still, or carried.
   is_either_way*: bool  ## Mark still that fixes no way about: wound either way.
   who*, head*: Body  ## Name who turns, and whose crown hands go over: one dancer.
   over*: Option[Arm]  ## Name lead's arm still card lays over, or none.

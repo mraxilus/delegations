@@ -15,7 +15,7 @@ import std/[math, options]
 
 import ./[rig, vector]
 from ../src/dance_ontology/measure import `*`, `+`, `-`, `/`, `=~`, cos, floorMod, Metres, Radians,
-  sin, toRadians, Turns
+  sin, toRadians, TurnsSimulation
 
 
 type  #  Define two bodies, their arms and hands, and where each stands.
@@ -83,7 +83,7 @@ func twist*(stances: array[Body, Stance]): Radians =
   ## Measure how far Two has turned relative to One, from face-to-face.
   stances[Body.Two].facing - stances[Body.One].facing + Radians(PI)
 
-func turned*(stances: array[Body, Stance], who: Body, turns: Turns): array[Body, Stance] =
+func turned*(stances: array[Body, Stance], who: Body, turns: TurnsSimulation): array[Body, Stance] =
   ## Give stances with one body turned on its spot by `turns` whole turns,
   ##   anticlockwise seen from above.
   result = stances

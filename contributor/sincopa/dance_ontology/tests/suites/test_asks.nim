@@ -47,12 +47,12 @@ const  #  Set face, rounding, bounds, floors and refusals laws of Reference read
   TURNS_PLANNED = [
     (card: "One hand, same name · above", positive: MOST),
     (card: "One hand, cross name · above", positive: MOST),
-    (card: "Chain, cross name · above", positive: 1.7100'turns),
-    (card: "Chain, same name · above", positive: 1.6625'turns),
-    (card: "Chain, cross name · high", positive: 0.8438'turns),
-    (card: "Chain, same name · high", positive: 0.6500'turns),
-    (card: "Chain, cross name · low", positive: 0.8650'turns),
-    (card: "Chain, same name · low", positive: 0.7400'turns),
+    (card: "Chain, cross name · above", positive: 1.7100'turnsSimulation),
+    (card: "Chain, same name · above", positive: 1.6625'turnsSimulation),
+    (card: "Chain, cross name · high", positive: 0.8438'turnsSimulation),
+    (card: "Chain, same name · high", positive: 0.6500'turnsSimulation),
+    (card: "Chain, cross name · low", positive: 0.8650'turnsSimulation),
+    (card: "Chain, same name · low", positive: 0.7400'turnsSimulation),
   ]
     ## List floor turns plan carries each rig sweep from rest, at band of its hold.
     ##   Way that turns positive, follow turning: rig keeps that way alone (`seen.shown`).
@@ -339,7 +339,7 @@ func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
     held = heldRig(recording)
   for m in 0..<heldMoments(recording):
     let at = recording["at"][m].getFloat
-    if away(Turns(at), is_away) < RAISE: continue
+    if away(TurnsSimulation(at), is_away) < RAISE: continue
     inc result.moments
     for hand in held:
       result.hands.add (card, at, hand.body, hand.arm, carriedRig(recording, m, hand).z)
@@ -587,7 +587,7 @@ suite "Internal: Simulation against Reference":
     for i, target in FRAMES:
       if target.over.isSome:
         let key = &"A{i * 2 + 1:02}"
-        if not (ask_by_key[key].turns =~ 0'turns):
+        if not (ask_by_key[key].turns =~ 0'turnsSimulation):
           named.add (key, (if target.over.get == Side.Left: Arm.Left else: Arm.Right))
     for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:
       for i, wind in STEPS:
@@ -667,7 +667,7 @@ suite "Internal: Simulation against Reference":
         pole = (if ask.links[0].ends[0].arm == straight: 0 else: 1)
         hoop = 1 - pole
         turns_asked = float(ask.turns)  # Recording reads plain float.
-      check ask.turns > 0'turns
+      check ask.turns > 0'turnsSimulation
       for i, cut in SHOWN:
         let links = cut.toLinks
         if cut.band != Band.Crown or links != ask.links: continue
@@ -784,7 +784,7 @@ suite "Internal: Simulation against Reference":
     var marks, dofs: seq[string]
     for name in kept["marks"]: marks.add name.getStr
     for name in kept["dofs"]: dofs.add name.getStr
-    func isAnswerTo(other, ask: StillAsk; links: seq[Link]; turns: Turns): bool =
+    func isAnswerTo(other, ask: StillAsk; links: seq[Link]; turns: TurnsSimulation): bool =
       ## Decide whether `other` asks question that answers twin `ask`, unreflected.
       ##   Turns compare exactly, as `design/rig.keeperTwin` compares them.
       not twinAnswering(other.links, other.turns, other.isRestAway).is_reflected and

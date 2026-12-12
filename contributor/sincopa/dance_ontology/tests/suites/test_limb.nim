@@ -14,8 +14,9 @@ import std/[math, options, random, unittest]
 from ../kinematics import Chain, initCircle, placed, posed
 import ../../simulation/[body, contact, limb, rig, vector]
 from ../../simulation/vector {.all.} import LENGTH_LEAST
-from ../../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`,
-  `=~`, abs, cos, Degrees, isAtLeast, Metres, Radians, sin, toRadians, TOLERANCE_ABS, Turns
+from ../../src/dance_ontology/measure import `'deg`, `'turnsSimulation`, `*`, `+`, `-`, `/`, `<`,
+  `<=`, `=~`, abs, cos, Degrees, isAtLeast, Metres, Radians, sin, toRadians, TOLERANCE_ABS,
+  TurnsSimulation
 
 
 const  #  Set distance, arms, samples, floors and noise of reader that laws of limb read.
@@ -422,9 +423,11 @@ suite "Internal: Tolerance of the simulation":
       let edge = TOLERANCE_ABS * max(1.0, bound)
       check isAtLeast(bound - 0.5 * edge, bound) and isAtLeast(bound + 1.0, bound)
       check not isAtLeast(bound - 2 * edge, bound)
-      check isAtLeast(Turns(bound - 0.5 * edge), Turns(bound))  # Count of turns, as walk has it.
-      check not isAtLeast(Turns(bound - 2 * edge), Turns(bound))
+      # Count of turns, as walk has it.
+      check isAtLeast(TurnsSimulation(bound - 0.5 * edge), TurnsSimulation(bound))
+      check not isAtLeast(TurnsSimulation(bound - 2 * edge), TurnsSimulation(bound))
     check isAtLeast(Inf, 0.5) and not isAtLeast(-Inf, 0.5)
-    check not isAtLeast(Turns(-Inf), 0.5'turns)  # Walk that holds no rest reaches no turn.
+    # Walk that holds no rest reaches no turn.
+    check not isAtLeast(TurnsSimulation(-Inf), 0.5'turnsSimulation)
     check isAtLeast(Inf, Inf) and not isAtLeast(1e300, Inf)
     check -Inf =~ 0.5  # Trap `isAtLeast` exists for.

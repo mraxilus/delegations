@@ -14,7 +14,7 @@ import std/[algorithm, json, jsonutils, options, os, strformat, strutils, tables
 from std/unicode import runeLen
 
 import ../../simulation/[body, read, readings, rig, verdicts, words]
-from ../../src/dance_ontology/measure import `$`, `'turns`, `+`, Metres, Turns
+from ../../src/dance_ontology/measure import `$`, `'turnsSimulation`, `+`, Metres, TurnsSimulation
 from ../../src/dance_ontology/rotation import Dancer, facing, name, QuarterTurns, seenAfter
 
 
@@ -25,14 +25,14 @@ const  #  Locate report, and count columns audit holds each line to.
     ## Count columns audit holds every line of every committed file to (Article X.1).
 
 
-func turnedOn(by_lead, by_follow: int; lap = 0'turns): array[Body, Stance] =
+func turnedOn(by_lead, by_follow: int; lap = 0'turnsSimulation): array[Body, Stance] =
   ## Stand two face to face, then turn each on spot this many quarters to own right.
   ##   Quarters count as model counts, and follow turns `lap` whole turns more.
   ##   Simulation turns anticlockwise seen from above, so turn to right is negative.
   turned(
-    turned(standFaceToFace(Metres(1.0)), Body.One, Turns(-float(by_lead) / 4.0)),
+    turned(standFaceToFace(Metres(1.0)), Body.One, TurnsSimulation(-float(by_lead) / 4.0)),
     Body.Two,
-    Turns(-float(by_follow) / 4.0) + lap,
+    TurnsSimulation(-float(by_follow) / 4.0) + lap,
   )
 
 
@@ -118,13 +118,14 @@ suite "Internal: The simulation names each facing as the model does":
         let want = facing(seenAfter(
           [Dancer.Lead: QuarterTurns(by_lead), Dancer.Follow: QuarterTurns(by_follow)]
         ))
-        for lap in [-1'turns, 0'turns, 2'turns]:
+        for lap in [-1'turnsSimulation, 0'turnsSimulation, 2'turnsSimulation]:
           checkpoint &"lead {by_lead}, follow {by_follow}, lap {lap}"
           check facingName(turnedOn(by_lead, by_follow, lap)) == some(want.name)
 
 
   test "no state between quarters carries name":
-    for turn in [0.1'turns, 0.2'turns, 0.3'turns, 0.45'turns]:
+    for turn in [0.1'turnsSimulation, 0.2'turnsSimulation, 0.3'turnsSimulation,
+                 0.45'turnsSimulation]:
       check facingName(turned(standFaceToFace(Metres(1.0)), Body.Two, turn)).isNone
 
 
