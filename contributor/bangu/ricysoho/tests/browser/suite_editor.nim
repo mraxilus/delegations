@@ -72,6 +72,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
+  WIDTH_WIDEST = "2400px"
+    ## le ni ganra be pa korbi poi banzu lo nu pa linji be le se ciska cu vasru 100 lerfu
+  CHARS_LINE = 100
+    ## le klani be lo lerfu po'u `0` poi le linji be le se ciska cu vasru ke'a pu lo nu katna to
+    ##     `#1395` toi
   WIDTH_WRAPPED = "320px"
     ## le ni ganra be le se ciska poi su'o pa linji pe `TEXT_RELATIVE` cu pagbu re linji ke'a
   LABELS_APART_LEAST = 9.5
@@ -598,6 +603,19 @@ proc scrolledFramed(frame: JsObject, top: int) {.importjs: "#.contentWindow.scro
   ## muvdu le papri pe le korbi fi `top`
 proc scrollFramed(frame: JsObject): float {.importjs: "#.contentWindow.scrollY".}
   ## le ni le papri pe le korbi cu muvdu
+proc widthTextFramed(frame: JsObject): float {.importjs:
+    "#.contentDocument.querySelector('.text').getBoundingClientRect().width".}
+  ## le ni ganra be le se ciska pe le papri pe le korbi to `px` toi
+proc widthCharsFramed(frame: JsObject, count: int): float {.importjs: "(function(f, n) { " &
+    "var d = f.contentDocument, s = d.createElement('span'); " &
+    "s.style.font = f.contentWindow.getComputedStyle(d.querySelector('.flow')).font; " &
+    "s.style.whiteSpace = 'pre'; s.style.position = 'absolute'; s.textContent = '0'.repeat(n); " &
+    "d.body.append(s); var w = s.getBoundingClientRect().width; s.remove(); return w; })(#, #)".}
+  ## le ni ganra be `count` lerfu po'u `0` ne'i le ratcu pe le se ciska pe le korbi to `px` toi
+proc isSidewaysFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
+    "var e = f.contentDocument.scrollingElement; " &
+    "return e.scrollWidth > e.clientWidth + 0.5; })(#)".}
+  ## jdice lo du'u le papri pe le korbi cu ka'e muvdu fi le zunle .a le pritu
 proc positionFramed(frame: JsObject, selector: cstring): cstring {.importjs: "(function(f, s) { " &
     "var n = f.contentDocument.querySelector(s); " &
     "return n ? f.contentWindow.getComputedStyle(n).position : ''; })(#, #)".}
@@ -2757,6 +2775,28 @@ proc runSuite() {.async.} =
       "caret keeps its place as its unit is drawn again: " & $caret_near
   unselected()
   ended "Caret keeps its place in text as its unit goes far from view and comes back"
+
+  # pa linji be le se ciska cu vasru 100 lerfu va'o lo nu le korbi cu banzu to `#1395` toi
+  #   .i pa cmalu korbi cu katna le linji pu ri gi'e na muvdu fi le zunle .a le pritu
+  let wide = DOCUMENT.createElement("iframe")
+  wide.style.width = cstring(WIDTH_WIDEST)
+  wide.style.height = cstring(HEIGHT_PHONE)
+  wide.src = cstring("/")
+  DOCUMENT.body.append(wide)
+  await wide.settledFramed
+  wide.drawnFramed(cstring(TEXT_RELATIVE))
+  await wide.settledFramed
+  let chars = wide.widthCharsFramed(CHARS_LINE)
+  expectThat abs(wide.widthTextFramed - chars) <= 1,
+      "wide window gives text " & $CHARS_LINE & " characters of its font: " &
+      $wide.widthTextFramed & " for " & $chars
+  wide.style.width = cstring(WIDTH_WIDE)
+  for _ in 0..<3: await nextFrame()
+  expectThat wide.widthTextFramed < chars and not wide.isSidewaysFramed,
+      "narrow window wraps text earlier, and nothing scrolls sideways: " & $wide.widthTextFramed
+  wide.remove()
+  ended "Text holds " & $CHARS_LINE & " characters to line where window allows, and fits " &
+      "narrower window"
 
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
   let frame = DOCUMENT.createElement("iframe")
