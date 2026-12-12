@@ -16,6 +16,11 @@
 ##     - `grade` agrees on each element with its twin here, at each width;
 ##     - at 64 bits `grade` also reads every element of each population, and reads it right.
 ##     Twin is part scale in RGA, and in CGA part scale or 16 rounding units of largest coefficient.
+##   Laws of types, in each algebra:
+##     - `grade` and scalar comparison of element narrowed to type read as on element;
+##     - moved objects and motion operators narrow to type of their parity;
+##     - vectors narrow to type of their grade;
+##     - type of no bases holds grade zero, and equals zero alone.
 ##   Mixed populations: motion operators, products of two of them, general multivectors. CGA adds
 ##     products of two spheres, and cga5d adds transversions and dilations. One-grade populations:
 ##     objects moved once or 30 times, k-vectors. CGA adds round objects moved by conformal motion
@@ -71,6 +76,9 @@ const  # Fix samples, distances, deviations and radii of laws, and name algebra 
   DEVIATIONS_KEPT = [1.0, 1e2, 1e4]  ## Pick deviations of objects moved from move to move.
   RADII = [1.0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6]  ## Set radius of sphere about its center, in units.
   MOVES_KEPT = 30  ## Count moves of object kept from move to move, unitized after each.
+  ROUNDS_TYPED = 8  ## Count rounds of typed laws, each reading every kind at each deviation.
+  SAMPLES_TYPED_FLOOR = 100
+    ## Bound elements typed laws read below; 240 at most at rga3d, and 32 bits skips far ones.
   NAME_ALGEBRA = (when IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
     ## Name algebra of build.
   TWIN = (when IS_CONFORMAL: Test.Rounding16 else: Test.ScalePart)
@@ -487,6 +495,55 @@ proc holdScalar() =
   doAssert not (m =~ Coefficient(1000)), "Stray past bound differs from scalar; got equal."
 
 
+proc holdNarrowed[B: static Bases](element: Multivector, t: typedesc[MultivectorOf[B]]) =
+  ## Hold `grade` and scalar comparison of element narrowed to type: each reads as on element.
+  let narrowed = toMultivectorOf[{Basis.scalar..Basis.scalarAnti}, B](element)
+  doAssert narrowed.grade == element.grade,
+    &"`grade` of type reads as on element; got `{narrowed.grade}` for `{element.grade}`."
+  for s in [Coefficient(0), Coefficient(1), element[Basis.scalar]]:
+    doAssert (narrowed =~ s) == (element =~ s) and (s =~ narrowed) == (s =~ element),
+      &"Scalar comparison of type reads as on element; got other verdict at `{s}`."
+
+
+proc holdParity(element: Multivector) =
+  ## Hold `grade` and scalar comparison on element of one parity, narrowed to type of that parity.
+  var is_even = true
+  for b in Basis:
+    if element[b] != 0 and int(b.grade) mod 2 == 1: is_even = false
+  if is_even: element.holdNarrowed(MultivectorEven) else: element.holdNarrowed(MultivectorOdd)
+
+
+proc holdTyped(): int =
+  ## Hold `grade` and scalar comparison of each type as on element widened; count elements read.
+  ##   Moved objects and motion operators narrow to type of their parity, vectors to their grade.
+  ##   Type of no bases holds grade zero, and equals zero alone.
+  for _ in 1..ROUNDS_TYPED:
+    for kind in kinds():
+      for deviation in DEVIATIONS:
+        let element = sampleObject(kind, deviation).moved(sampleMotion(deviation)).unitized(kind)
+        if not element.isReadable: continue
+        element.holdParity
+        inc result
+    for deviation in DEVIATIONS:
+      let operator_motion = sampleMotion(deviation)
+      if not operator_motion.isReadable: continue
+      operator_motion.holdParity
+      inc result
+    for scale in [1.0, 1e6]:
+      sampleGeneral(scale, some(Grade(1))).holdNarrowed(Multivector1)
+      sampleGeneral(scale, some(Grade(2))).holdNarrowed(Multivector2)
+      var scalars: Multivector
+      scalars[Basis.scalar] = Coefficient(gauss() * scale)
+      scalars[Basis.scalarAnti] = Coefficient(gauss() * scale)
+      scalars.holdNarrowed(MultivectorScalars)
+      inc result, 3
+  var top: MultivectorOf[{Basis.scalarAnti}]
+  top[Basis.scalarAnti] = 1
+  let none = top ∧ top
+  doAssert none.grade == some(Grade.low) and none =~ 0 and not (none =~ 1) and 0 =~ none,
+    "Type of no bases holds grade zero, and equals zero alone."
+
+
 proc main() =
   ## Print width of this build, then hold laws of its algebra.
   randomize(SEED)
@@ -494,6 +551,10 @@ proc main() =
   when IS_RIGID and DIMENSIONS == 4: holdRigid()
   holdPopulations()
   holdScalar()
+  let count_typed = holdTyped()
+  doAssert count_typed >= SAMPLES_TYPED_FLOOR,
+    &"Typed laws read enough elements; got `{count_typed}` of floor `{SAMPLES_TYPED_FLOOR}`."
+  echo "typed elements read as widened: ", count_typed
   holdNonFinite()  # Last, so populations draw from seed alone.
 
 
