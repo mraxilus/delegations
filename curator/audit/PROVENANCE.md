@@ -4662,8 +4662,7 @@ one with no limit reads 2,000 lines, as the description of Read says (assumed).
 **A red `main` opens its own issue, because a duty to remember to look fails in silence.**
 `watch.yml` reads each finished run of `check`, `head`, `ledger`, `nim` and `npm` on `main`. It
 opens an issue labelled `curator` when the run concludes failure. That issue lands in the queue that
-CURATOR.md asks every delegate to read first, so no new rule exists. An existing rule produces an
-issue that the rule already asks the next delegate to read.
+CURATOR.md asks every delegate to read first, so no new rule exists.
 
 It is a separate workflow, because a run cannot watch its own outcome. `workflow_run` fires only
 from the copy on the default branch, so `workflow_dispatch` drives it from a branch, at a named run.
@@ -4684,15 +4683,16 @@ than searched, because a cold search index would produce exactly the duplicate b
   open issues, find none, and open two. The group sits on the job rather than on the workflow,
   so that only red runs queue in it. A group on the workflow would let a green completion
   replace a red one that still waits.
-- Cost: a third red run that arrives while a second waits replaces it. The issue then gains
-  comments for the first and the third, and none for the second.
+- Cost: a third red run that arrives while a second waits replaces it, so the issue gains no comment
+  for the second. A retry holds the group up to 90 s longer, so such a loss grows more likely.
 - Unverified on the runner: the guard on `pull_request` and the group, which act from `main` alone.
 
 **The step tries its whole report up to three times, 30 s and then 60 s apart (#1401).** A GitHub
 error on 2026-11-25 lost the report of a red run. A retry reads the open issues again, so an issue
 that a failed try opened takes a comment. Rejected: a retry of each call, which opens a second issue
-where a create lands and still fails. Cost: that call repeats, so a comment can land twice. Verified
-by `suites/test_workflows.nim`, with a fake `gh` that fails once at each call.
+where a create lands and still fails. Cost: that call repeats, so a comment can land twice, and an
+error that lasts fails the job 90 s later. Verified by `suites/test_workflows.nim`, with a fake `gh`
+that fails once at each call, but not yet on the runner.
 
 **A rule leaves the list of what no check can reach when it turns on a fact that something
 already writes down.** The conclusion of a run is such a fact, so `watch.yml` holds it. The
@@ -4725,10 +4725,10 @@ a new shape is taught to `daysCron` first.
 - Verified by `suites/test_workflows.nim`. Verified by breaking it on purpose: delete
   `actions: read` from `watch.yml`, and `koch check-files` reports it by name and by what was
   granted. Restore it, and 0 findings return.
-- Verified on the runner, 2026-09-09: dispatched at a red run of `main`, it opened one issue that
-  named the run and each failed job. At a second, it commented on that issue instead.
+- Verified on the runner, 2026-09-09: dispatched at a real red run of `main`, it opened one issue
+  that named the run and each failed job. At a second, it commented on that issue instead.
 - In the same check, the guard skipped each run that a green completion of `check` started.
-- Verified on the runner, 2026-09-26 to 2026-12-07: 15 firings reported 13 red runs of `main`.
+- Verified on the runner, 2026-09-26 to 2026-12-07: 15 `workflow_run` firings reported 13 red runs.
 
 ## Continuous integration
 
