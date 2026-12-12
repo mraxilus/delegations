@@ -838,9 +838,9 @@ const  #  TODO: Document.
     " estimates, with tokens, cost and time of its subagent among estimates (GUIDE.md, " &
     "Prediction, critic and reflection)"
     ## State rule of finding of block over its cap of claims (`D1 b` of #1413).
-  RULE_FLOOR = "Block closes its estimates with tokens, cost and time of its subagent, in that " &
-    "order, and holds at least " & $CLAIMS_BESIDE_MIN & " claims beside them, each judgement or " &
-    "estimate (GUIDE.md, Prediction, critic and reflection)"
+  RULE_FLOOR = "Block closes its estimates by number with tokens, cost and time of its subagent, " &
+    "in that order, and holds at least " & $CLAIMS_BESIDE_MIN & " claims beside them, each " &
+    "judgement or estimate (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of block under its floor of claims (`D2 c`, `D6 a` of #1413).
   RULE_SOLE = "Block gives tokens and cost in one estimate each, those of its subagent, and each " &
     "other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
@@ -3579,8 +3579,9 @@ func findingsCount(text: string): seq[Finding] =
   ##   Floor is three numbers of subagent, and `CLAIMS_BESIDE_MIN` claims beside them.
   ##     Each claim beside them is judgement or estimate, so block holds 5 to 10 claims.
   ##     Block of no table and no bullet holds no claim, so it takes floor.
-  ##     Numbers close estimates, as tokens, cost and time, in order rows stand (`D6 a`).
-  ##       So claim about performance in time stands above them, and log tells times apart.
+  ##     Numbers close estimates by number, as tokens, cost and time (`D6 a`).
+  ##       Log keeps number of each claim and not its row, so order of rows counts for nothing.
+  ##       So claim about performance in time takes lower number, and log tells times apart.
   ##   Tokens and cost take one estimate each, number of subagent (`D4 a`).
   ##     Time may take more, as claim about performance may give it.
   ##   Floor holds only where each estimate reads whole, since unit of each names its number.
@@ -3599,12 +3600,11 @@ func findingsCount(text: string): seq[Finding] =
     result.add finding("", 0, Check.TablesPrediction, RULE_CAP & "; got `" & $judgements &
       "` judgements and `" & $estimates & "` estimates.")
 
-  # Read unit of each estimate, and stop where one reads as none.
+  # Read unit of each estimate by its number, as log reads it, and stop where one reads as none.
   var
-    units: seq[UnitNumber]  # Unit of each estimate, in order.
+    units: seq[UnitNumber]  # Unit of each estimate, in order of its number.
     present: set[UnitNumber]  # Each unit that one estimate takes at least.
-  for row in rows:
-    if not row.is_estimate: continue
+  for row in rows.filterIt(it.is_estimate).sortedByIt(it.cell_number.numberCell.get):
     let estimate = row.text.estimateCells(row.percentiles)
     if estimate.isNone: return
     units.add estimate.get.unit
