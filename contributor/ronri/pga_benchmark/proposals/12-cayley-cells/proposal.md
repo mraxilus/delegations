@@ -74,7 +74,7 @@ through an internal of the compiler.
 ## Costs
 
 - **Build.** Against pin, `import pga` peaks at ×1.49 of the memory at cga5d and ×1.48 at cga6d.
-  It takes ×2.03 of the time at cga5d and ×2.04 at cga6d. Each figure is the median of the ratios
+  It takes ×1.93 of the time at cga5d and ×1.97 at cga6d. Each figure is the median of the ratios
   of five rounds, in the evaluation (Evidence). Four build claims bound it: the peak at most ×1.6
   at both algebras, and the time at most ×2.25 and ×2.6. The expected cause is unmeasured.
   - The compile-time evaluator holds a value as nodes, and an empty `seq` is expected to be one
@@ -84,7 +84,7 @@ through an internal of the compiler.
     and 196 MiB.
   - A build peaks at its largest use, and not at a sum of uses. In the evaluation of 2026-12-11, at
     commit `4cd79dfa4`, the old stack with this proposal peaked at 312.1 and 937.7 MiB. Alone at
-    pin, this proposal peaks at 312.3 and 912.4 MiB. So the bases hid about half of the cost of the
+    pin, this proposal peaks at 312.2 and 912.3 MiB. So the bases hid about half of the cost of the
     cell at cga5d. This is expected from the two evaluations, and no run isolates it.
 - **Suites.** The suites of the library build `import pga`, so they pay the cost of the build
   too. Their time at pin is unmeasured.
@@ -189,7 +189,7 @@ the edits of this proposal.
   that commit. At cga6d, builds there gave it about half the time and memory of the form of this
   proposal then. No build measures it at pin.
 
-**Evaluation.** The evaluation of 2026-12-12 holds 10 of its 12 claims, on the machine that it
+**Evaluation.** The evaluation of 2026-12-12 holds each of its 12 claims, on the machine that it
 names. The tables claims read every table of pin at each of the nine algebras, through
 `cells.nim`. Each of the 388 tables equals pin in order. `laws.nim` holds at the nine algebras,
 and the suites of the library pass at rga4d and cga5d. No run holds the suites at pin at the other
@@ -203,5 +203,5 @@ comes from the claims of the peak, and the seconds from the claims of the time.
 
 | Algebra | Peak, pin → here | Seconds, median of pin → here | Median ratio, peak and seconds |
 |---------|------------------|-------------------------------|--------------------------------|
-| cga5d | 210.2 → 312.3 MiB | 3.05 → 6.23 s | ×1.49 and ×2.03 |
-| cga6d | 615.0 → 912.4 MiB | 9.94 → 20.08 s | ×1.48 and ×2.04 |
+| cga5d | 210.2 → 312.2 MiB | 4.24 → 8.15 s | ×1.49 and ×1.93 |
+| cga6d | 615.0 → 912.3 MiB | 12.90 → 27.61 s | ×1.48 and ×1.97 |
