@@ -6,7 +6,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, random, sequtils, strutils, unittest]
-from std/unicode import runeLen, runeSubStr
+from std/unicode import `$`, Rune, runeAt, runeLen, runeLenAt, runeSubStr
 
 import ../../src/browser/editor
 from ../../src/browser/samples_layers import SAMPLES
@@ -67,6 +67,11 @@ const  # lo stodi pe le cipra pe le papri
   WORDS_SHORT = ["ba", "du", "ka", "me", "nu"]
     ## lo cmavo poi ponse lo stuzi gi'e se cfari lo gismu mu'u zo nu .e zo nupre
   SEED_LETTERS = 1303  ## lo tsiju be lo liste be lo selbri pe pa tricu
+  SEED_UNITS = 1277  ## lo tsiju be lo selci'a poi le cipra cu kancu lo pagbu be ke'a pe `UTF-16`
+  COUNT_UNITS = 500  ## lo klani be lo selci'a poi le cipra cu kancu lo pagbu be ke'a
+  TEXTS_UNITS = ["", "mi", "ĉu", "a😀b", "\x80abc", "a\xF8\x88\x80\x80\x80b"]
+    ## lo selci'a poi vasru lo lerfu be pa bivjetka .e lo lerfu be vo bivjetka
+    ##   .i pa selci'a cu vasru pa bivjetka poi na cfari pa lerfu
   COUNT_LETTERS = 2000  ## lo klani be lo liste be lo selbri poi le cipra cu cipra ke'a
   COUNT_CLASHES_LEAST = 500
     ## jdice lo traji cmalu klani be lo liste poi vasru re selbri poi lo mintu lerfu cu cfari ke'a
@@ -428,6 +433,37 @@ suite "Internal: Editor":
     check foundLine(Language.English, 2, "", "") == "In this text: sentence 2"
     check foundLine(Language.Lojban, 1, "lo zarci", "") ==
         "ne'i le se ciska: le pamoi jufra · lu lo zarci li'u"
+
+  test "UTF-16 count of each byte equals count that decodes each rune, over seeded texts":
+    func unitsDecoded(text: string): seq[int] =
+      ## le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ta'i lo nu tcidu ro lerfu
+      result = newSeq[int](text.len + 1)
+      var (at, units) = (0, 0)
+      while at < text.len:
+        let size = text.runeLenAt(at)
+        for k in 0..<size: result[at + k] = units
+        units += (if int32(text.runeAt(at)) > 0xFFFF: 2 else: 1)
+        at += size
+      result[text.len] = units
+    var rng = initRand(SEED_UNITS)
+    for text in TEXTS_UNITS:
+      checkpoint text.escape
+      check text.unitsByByte == text.unitsDecoded
+    for sample in 0..<COUNT_UNITS:
+      var text = ""
+      for k in 0..<rng.rand(40):
+        text.add(
+          case rng.rand(5)
+          of 0, 1: $chr(rng.rand(0x20..0x7E))
+          of 2: $Rune(rng.rand(0x80..0x7FF))
+          of 3: $Rune(rng.rand(0x800..0xD7FF))
+          of 4: $Rune(rng.rand(0x10000..0x10FFFF))
+          else: $chr(rng.rand(0x80..0xFF)))
+      text.add "aaaaaa"  # lo romoi lerfu cu mulno
+      checkpoint text.escape
+      check text.unitsByByte == text.unitsDecoded
+    check "a\xF0\x9F".unitsByByte == @[0, 1, 1, 2]  # lo romoi lerfu na mulno
+
 
   test "Interlinear gloss sets each word over its gloss, and a blank line between sentences":
     check interlinear([@[("mi", "I"), ("klama", "come")], @[("coi", "hello")]]) ==

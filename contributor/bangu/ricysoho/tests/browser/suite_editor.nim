@@ -87,6 +87,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i di'u se merli ca `2026-12-12` ne'i la .kromium. poi na jarco
   COUNT_STOPS_ALICE = 68
     ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
+  COUNT_PARAGRAPHS_SLICED = 40
+    ## lo klani be lo ju'agri pe le selci'a poi le cipra cu kancu lo nu fukpi be ke'a
+  SLICES_WHOLE_MOST = 0
+    ## lo traji klani be lo nu pa nu tcidu cu fukpi le selci'a
+    ##   .i ro nu fukpi cu se kancu va'o lo nu ke'a klani su'o lo mijyfi'u be le selci'a
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
@@ -452,6 +457,14 @@ proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
   ## cfari lo nu kancu ro nu fukpi pe `nimCopy` poi no drata nu fukpi cu vasru ke'a
 proc copiesCounted(): int {.importjs:
   "(function() { nimCopy = window.copiesHeld; return window.copiesOuter; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
+proc slicesWatched(least: int) {.importjs: "(function(n) { var f = Array.prototype.slice; " &
+  "window.slicesHeld = [f, 0]; Array.prototype.slice = function() { " &
+  "var r = f.apply(this, arguments); if (r.length >= n) window.slicesHeld[1] += 1; " &
+  "return r; }; })(#)".}
+  ## cfari lo nu kancu ro nu `slice` cu fukpi lo liste poi klani su'o `least`
+proc slicesCounted(): int {.importjs:
+  "(function() { Array.prototype.slice = window.slicesHeld[0]; return window.slicesHeld[1]; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
 proc indexesWatched() {.importjs: "(function() { window.indexesHeld = chckIndx; " &
   "window.indexesCount = 0; chckIndx = function(i, a, b) { window.indexesCount += 1; " &
@@ -2820,6 +2833,18 @@ proc runSuite() {.async.} =
       " times as many indexes: " & $indexes_half & " and " & $indexes_whole
   await settled()
   ended "Draw of twice the text checks at most 2.5 times the indexes, so no label scan is square"
+
+  # pa nu tcidu cu fukpi le selci'a no roi ro lerfu to `VII.3` toi
+  #   .i se ki'u bo le temci be pa nu tcidu cu zenba ta'i le ni clani be le selci'a po'o
+  let
+    text_sliced = "mi klama le zarci\n\n".repeat(COUNT_PARAGRAPHS_SLICED)
+    middle = text_sliced.len div 2
+  slicesWatched(middle)
+  discard cstring(text_sliced[0..<middle] & "a" & text_sliced[middle..^1]).toModel(true)
+  let slices = slicesCounted()
+  expectThat slices <= SLICES_WHOLE_MOST, "read of text copies half of text or more at most " &
+      $SLICES_WHOLE_MOST & " times; got `" & $slices & "`"
+  ended "Read of text copies whole text a fixed count of times, and never once for each letter"
 
   # no fancu cu fukpi le se tcidu pe pa pixra gi'a punji pa fukpi be ri pa fancu
   #   .i ji'a no fancu cu fukpi le se tcidu poi denpa lo nu se pixra
