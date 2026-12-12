@@ -86,8 +86,8 @@
 ##         any line.
 ##   Cost: generated doc passed by place, not by name, is unread; so is its outline past summary.
 ##   Cost: line of table, diagram or code stays where its parent moves.
-##   Cost: double-quoted text that wraps opens outside its quotes on next line.
-##     It does so as quote left open runs to end of its line alone.
+##   Cost: double-quoted text reads as prose where it wraps or holds backtick.
+##     Its quote then opens no span (#1310), so path or name in it takes backticks.
 ##   Cost: run of backticks that no line of its paragraph closes masks rest of its own line.
 ##     CommonMark reads such run as literal backticks.
 
@@ -254,7 +254,7 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
     case text[k]
     of '"':
       let close = text.find('"', k + 1)
-      if close < 0:  # Lone mark, as of inch, opens no span.
+      if close < 0 or text.find('`', k + 1, close) >= 0:  # Lone mark, as of inch, opens none.
         inc k
         continue
       spans.add k .. close
@@ -273,7 +273,7 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
 func quotes*(text: string, run = 0): seq[Slice[int]] =
   ## Read byte span of each backtick span and double-quoted text of text, marks included.
   ##   Run of backticks closes at next run of its length, and one left open runs to end of text.
-  ##   Double quote opens span only where second one closes it (#1310).
+  ##   Double quote opens span only where second one closes it before next backtick (#1310).
   ##   Text opens inside span of `run` backticks, which line above leaves open (`runOpen`).
   text.scanQuotes(run)[0]
 
