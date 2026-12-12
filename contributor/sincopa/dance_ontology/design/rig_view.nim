@@ -263,7 +263,7 @@ proc paintOn(
       ink = inkArm(int(tag[1].toFloat), int(tag[0].toFloat)).toJs
     case drawnAs(a, z)
     of Drawn.Stroke:
-      context.lineWidth = (2.0 * radius * scale).toJs
+      context.lineWidth = toJs(2.0 * radius * scale)
       context.strokeStyle = ink
       discard context.beginPath()
       discard context.moveTo(centre_x + seen_a.x * scale, centre_y + seen_a.y * scale)
@@ -446,8 +446,8 @@ proc show() =
 proc sizeCanvas() =
   ## Match canvas to its box at twice its pixels, then redraw.
   let canvas = canvasOf("view")
-  canvas.width = (canvas.clientWidth.toFloat * 2.0).toJs
-  canvas.height = (canvas.clientHeight.toFloat * 2.0).toJs
+  canvas.width = toJs(canvas.clientWidth.toFloat * 2.0)
+  canvas.height = toJs(canvas.clientHeight.toFloat * 2.0)
   show()
 
 
@@ -497,7 +497,7 @@ proc choose(i: int) =
   fit()
   canvasOf("pick").value = toFixed(float(PICK), 0).toJs
   canvasOf("scrub").max = (max(0, moments() - 1)).toJs
-  document.getElementById("transport").toJs.hidden = (moments() <= 1).toJs
+  document.getElementById("transport").toJs.hidden = toJs(moments() <= 1)
   showReference()
   show()
 

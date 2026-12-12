@@ -60,10 +60,10 @@ const LUT_SYNONYM_BY_HELPER*: array[Helper, string] = [
   Helper.Drop: "flick when led with momentum",
 ]  ## Give workbook's other word for move, where it has one.
 
-func name*(helper: Helper): string = ($helper).toLowerAscii
+func name*(helper: Helper): string = toLowerAscii($helper)
   ## Name move as ontology writes it.
 
-func name*(compound: Compound): string = ($compound).toLowerAscii
+func name*(compound: Compound): string = toLowerAscii($compound)
   ## Name compound move as ontology writes it.
 
 
