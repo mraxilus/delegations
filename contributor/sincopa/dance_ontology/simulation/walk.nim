@@ -1258,6 +1258,7 @@ proc isPlannedHolding*(
                             mirrored(over), mirrored(straight))
 
   proc asked(): bool =
+    ## Ask planned still whether it holds, and free couple it stood; `kept` keeps answer.
     let found = plannedStill(rig, band, links, turns, is_away, head, is_either_way, who,
                              over = over, straight = straight)
     if found.is_holding: found.couple.free()
@@ -1288,6 +1289,7 @@ proc isPlannedReaching*(
                              mirrored(swan))
 
   proc asked(): bool =
+    ## Try each style's paths until one carries couple this far, through `swan` where card asks it.
     let straight = (if swan.isSome: some(swan.get.straight) else: none(Arm))
     planAhead(rig, band, links, is_away, @[turns], who, straight)
     for style in STYLES:
