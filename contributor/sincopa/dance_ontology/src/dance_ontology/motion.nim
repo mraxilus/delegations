@@ -1,36 +1,37 @@
 ## Say when drawing moves, so picture and page agree about it.
 ##
-##   Move is no instant.  It is something drawing does, and every drawing
-##     says it same way at heart: mark that says *you are here* leaves frame
-##     being held and arrives at frame chosen.
-##     That much is shared, and is what makes two drawings of one ontology
-##     read as two views of one movement.
-##   How much else drawing has to do around that is its own business, and
-##     differs by how much it is showing.  Drawing of one frame and its ways
-##     out has to clear ways not taken before mark can move and grow new ones
-##     after it has, and needs time to do it; drawing of whole ontology has
-##     every frame already in place and nothing to build -- mark moves, what
-##     is within reach changes, and that is whole of it.  So each drawing
-##     carries its own `Tempo` rather than sharing one schedule.
-##     Cost of tempo per drawing: page can assume nothing about timing -- it
-##       must read each drawing's own numbers.  Accepted -- one shared
-##       schedule makes whole-ontology drawing wait out clauses it has
-##       nothing to say.
-##   `Tempo` is what drawing tells page: when mark moves, and when drawing
-##     has finished saying what it has to say.  Page needs that to know when
-##     state may move, and style sheet needs same numbers to run animation.
-##     Cost of writing times onto drawing as custom properties: style sheet
-##       cannot be read alone -- its numbers arrive with markup.  Accepted --
-##       written once onto drawing, page and style sheet cannot drift from
-##       each other.
-##   Whole of move is told in one drawing.  Page replaces drawing exactly
-##     once, at end, at one instant when what is on screen and what would
-##     replace it are same picture.
-##     Cost of swapping only at seam: page holds old drawing through whole
-##       telling, however long that takes.  Accepted -- swap made there
-##       cannot be seen, which is why it is made there and nowhere else.
-##   Every time is span in milliseconds, of its own type (Article IV.2), counted from move
-##     being asked for or from clause before it; no time here is reading of clock.
+##   Move is no instant.
+##     It is something drawing does, and every drawing says it same way at heart.
+##     Mark that says *you are here* leaves frame being held and arrives at frame chosen.
+##     That much is shared.
+##       It makes two drawings of one ontology read as two views of one movement.
+##   How much else drawing has to do around that is its own business.
+##     It differs by how much it is showing.
+##     Drawing of one frame and its ways out has to clear ways not taken before mark can move.
+##       It grows new ones after mark has moved, and needs time to do it.
+##     Drawing of whole ontology has every frame already in place and nothing to build.
+##       Mark moves, what is within reach changes, and that is whole of it.
+##     So each drawing carries its own `Tempo` rather than sharing one schedule.
+##     Cost of tempo per drawing: page can assume nothing about timing.
+##       It must read each drawing's own numbers.
+##       Accepted -- one shared schedule makes whole-ontology drawing wait out clauses it has
+##           nothing to say.
+##   `Tempo` is what drawing tells page.
+##     It says when mark moves, and when drawing has finished saying what it has to say.
+##     Page needs that to know when state may move.
+##     Style sheet needs same numbers to run animation.
+##     Cost of writing times onto drawing as custom properties: style sheet cannot be read alone.
+##       Its numbers arrive with markup.
+##       Accepted -- written once onto drawing, page and style sheet cannot drift from each other.
+##   Whole of move is told in one drawing.
+##     Page replaces drawing exactly once, at end, at one instant.
+##       At that instant, what is on screen and what would replace it are same picture.
+##     Cost of swapping only at seam: page holds old drawing through whole telling.
+##       It holds it however long that takes.
+##       Accepted -- swap made there cannot be seen, which is why it is made there and nowhere else.
+##   Every time is span in milliseconds, of its own type (Article IV.2).
+##     It counts from move being asked for, or from clause before it.
+##     No time here is reading of clock.
 ##     Plain count beside it, as pixel or order of spoke, is refused where span is meant.
 ##     Cost: browser takes plain count, so page converts each span it hands to timer.
 
@@ -89,10 +90,10 @@ func timeMove*(tempo: Tempo): Milliseconds = tempo.timeLeave + tempo.grown
 
 func timeLeadOn*(tempo: Tempo): Milliseconds = tempo.timeMove
   ## Get when second move of compound move may start.
-  ##   Not before first has finished being told.  Lead thinks of two as one
-  ##     thing, but ontology knows frame between them is real, and drawing
-  ##     that began unsaying it before it had finished saying it would be
-  ##     claiming couple were never there.
+  ##   Not before first has finished being told.
+  ##     Lead thinks of two as one thing, but ontology knows frame between them is real.
+  ##     Drawing might begin unsaying it before it had finished saying it.
+  ##       That drawing would be claiming couple were never there.
 
 
 func stylePass*(tempo: Tempo): string =
@@ -103,8 +104,8 @@ func stylePass*(tempo: Tempo): string =
 const MARGIN_SEAM* = 60'ms
   ## Set room every drawing leaves between its last movement ending and page
   ##   replacing it.
-  ##   Animation's clock starts when browser first draws element, frame or
-  ##     two after page asked for phase, so anything timed to end exactly
-  ##     when drawing is replaced is in fact still running then, and is cut
-  ##     off wherever it had got to.
+  ##   Animation's clock starts when browser first draws element.
+  ##     That is frame or two after page asked for phase.
+  ##     So anything timed to end exactly when drawing is replaced is in fact still running then.
+  ##       It is cut off wherever it had got to.
   ##   Nothing is moving during margin, so it costs reader nothing.

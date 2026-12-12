@@ -1,26 +1,26 @@
 ## Record one sweep in full, as engine holds it, for page to draw.
 ##
-##   Page cannot run engine -- engine is C and page is script in browser -- so what
-##     page draws is recorded here, natively, at build time, and nothing on page guesses
+##   Page cannot run engine, since engine is C and page is script in browser.  So what
+##     page draws is recorded here, natively, at build time.  Nothing on page guesses
 ##     at physics.
 ##   Every figure comes off engine.  Capsules are ones `rigid` handed it, asked
-##     for their world ends rather than worked out again from stance; joints are
+##     for their world ends rather than worked out again from stance.  Joints are
 ##     read where laws read them.  Drawing that works anything out for itself can
-##     disagree with what was simulated, and this is meant to be way to see what
+##     disagree with what was simulated.  This is meant to be way to see what
 ##     was simulated.
 ##   Kept apart from `walk` on purpose.  `walk` searches, and search runs whole
-##     sweep at every distance couple may stand at; carrying this much at each of
+##     sweep at every distance couple may stand at.  Carrying this much at each of
 ##     them would cost tens of times what answering costs.  So sweep is answered
 ##     first, and only one that won is recorded.
-##   Each sweep is recorded as planned way, at band of its hold, however far walk would carry
-##     it: its moments are stood again from plan, as `walk.plannedWay` stood them.
+##   Each sweep is recorded as planned way, at band of its hold, however far walk would carry it.
+##     Its moments are stood again from plan, as `walk.plannedWay` stood them.
 
 {.experimental: "strictFuncs".}
 
 import std/[math, options]
 
 import ./[body, hold, limb, rig, rigid, vector, walk]
-from ../src/dance_ontology/measure import Metres, Radians, Turns
+from ../src/dance_ontology/measure import Metres, Radians, TurnsSimulation
 
 
 type  #  Define what page draws: capsules, joints, faces, each moment and whole sweep.
@@ -42,7 +42,7 @@ type  #  Define what page draws: capsules, joints, faces, each moment and whole 
     fore*: Vector  ## Hold unit direction, horizontal, out of their chest.
 
   Still* = object  ## Define one moment, everything page draws of it.
-    at*: Turns  ## Hold turns from rest, signed.
+    at*: TurnsSimulation  ## Hold turns from rest, signed.
     faces*: array[Body, Faces]
     bars*: seq[Bar]
     arms*: seq[Ache]
@@ -53,21 +53,21 @@ type  #  Define what page draws: capsules, joints, faces, each moment and whole 
     hold*: string  ## Name which hold, in words.
     band*: Band
     apart*: Metres  ## Locate where couple stood for it.
-    turns*: Turns  ## Measure how far it got.
+    turns*: TurnsSimulation  ## Measure how far it got.
     is_stopped*: bool
     why*: Stop
     whose*: Option[Hand]  ## Name whose hand it gave at, or none where nothing gave.
     stills*: seq[Still]
     is_planned*: bool
-      ## Tell whether planner stood it: still no distance of carried walk held, or sweep, whose way
-      ##   is planned wherever it holds rest (`walk.wayPlanned`).
+      ## Tell whether planner stood it: still no distance of carried walk held, or sweep.
+      ##   Sweep's way is planned wherever it holds rest (`walk.wayPlanned`).
     strain*: float  ## Measure worst joint of still, nought at ease and one at end.
     tried*: seq[Option[float]]  ## List strain of each pose its search tried, in order: none gave.
 
 
 proc toAche(couple: Couple, who: Body, arm: Arm): Ache =
   ## Read one arm's five degrees of freedom (`Dof`), each against its own two ends.
-  ##   Twist's range is mirrored for left arm, as `twistRange` has it, so range
+  ##   Twist's range is mirrored for left arm, as `twistRange` has it.  So range
   ##     quoted here is arm's own rather than rig's unmirrored one.
   let
     (swings, twist_angle, bend_angle, wrist_angle) = couple.jointsNow(who, arm)
@@ -80,7 +80,7 @@ proc toAche(couple: Couple, who: Body, arm: Arm): Ache =
   result.lower[Dof.Twist] = twist_range.lower
   result.upper[Dof.Twist] = twist_range.upper
 
-proc toStill(couple: Couple, at: Turns): Still =
+proc toStill(couple: Couple, at: TurnsSimulation): Still =
   ## Read everything page draws of couple as they stand this moment.
   result.at = at
   for who in Body:
@@ -109,7 +109,7 @@ proc stillAsked(
   band: Band,
   links: seq[Link],
   name: string,
-  turns: Turns,
+  turns: TurnsSimulation,
   is_away: bool,
   head: Body,
   is_either_way: bool,
@@ -118,12 +118,13 @@ proc stillAsked(
 ): Shown =
   ## Stand one still, `who` turning, from distance couple stand for it, or none if no distance
   ##   holds.
-  ##   Still is wound to its facing and left standing, as `walk.stood` has it,
-  ##     and distance is `walk.standing`'s choice, as is way about where still
-  ##     fixes none, so what page draws of it is what `modelled` answered about
+  ##   Still is wound to its facing and left standing, as `walk.stood` has it.
+  ##     Distance is `walk.standing`'s choice, as is way about where still
+  ##     fixes none.  So what page draws of it is what `modelled` answered about
   ##     it, where model has couple stand.
-  ##   Still no carried walk holds is stood where planned way stands it nearest to ease,
-  ##     of every plan that holds (`walk.plannedStill`), as distance is chosen.
+  ##   Still no carried walk holds is stood by plan (`walk.plannedStill`).
+  ##     Of every plan that holds, it takes way that stands it nearest to ease, as distance is
+  ##     chosen.
   result = Shown(hold: name, band: band, turns: turns, is_stopped: true, why: Stop.None)
   let where = standing(rig, band, links, turns, is_away, head, is_either_way, who, over,
                        straight)
@@ -167,16 +168,16 @@ proc shownAsked(
   links: seq[Link],
   name: string,
   who: Body,
-  step: Turns,
+  step: TurnsSimulation,
   is_away: bool,
   head: Body,
   swan: Option[Swan],
 ): Shown =
   ## Plan one way, keeping every moment whole.
-  ##   Way is planned way that `walk.wayPlanned` gives, so page shows couple standing exactly
-  ##     where model has them stand and not somewhere chosen for drawing.
+  ##   Way is planned way that `walk.wayPlanned` gives.  So page shows couple standing exactly
+  ##     where model has them stand, not somewhere chosen for drawing.
   ##   Each moment it keeps is stood again from plan (`walk.standMoment`), as `walk.replayedWay`
-  ##     stood it, and none past them.
+  ##     stood it.  It stands none past them.
   let best = wayPlanned(rig, band, links, who, MOST, step, is_away, head, swan)
   result = Shown(
     hold: name,
@@ -210,7 +211,7 @@ proc still*(
   band: Band,
   links: seq[Link],
   name: string,
-  turns: Turns,
+  turns: TurnsSimulation,
   is_away = false,
   head = Body.Two,
   is_either_way = false,

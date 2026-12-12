@@ -1,49 +1,64 @@
-## Name each measure of rotation and length this project keeps, so value of one unit cannot reach
-##     slot of another (Article IV.2), and compare computed angles and lengths through one tolerance
-##     (Article IV.5).
+## Name each kept measure of rotation and length, and compare computed ones through one tolerance.
+##   Each name keeps value of one unit out of slot of another (Article IV.2).
+##   Computed angles and lengths compare through one tolerance (Article IV.5).
 ##
-##   Half turn is grain of workbook, and quarter turn is grain facing needs.  Both were plain
-##     `int`, so count of quarters passed where count of halves was meant reads twice as far, and
-##     nothing refused it.  Each is now `distinct`, and no operation crosses between them.
+##   Half turn is grain of workbook, and quarter turn is grain facing needs.
+##     Both were plain `int`, and nothing refused one passed for other.
+##       So count of quarters passed where count of halves was meant reads twice as far.
+##     Each is now `distinct`, and no operation crosses between them.
 ##   Each operation granted is one some routine uses, with its reason beside it.  Quarter turns
 ##     are only read, so they are granted their literal alone.
-##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
+##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters.
 ##     Nim lets distinct type refuse no conversion.
 ##   Drawing bears in degrees, and simulation turns joints and bodies in radians.
-##   Drawing, workbench and simulation wind in whole turns.
-##   `Degrees`, `Radians` and `Turns` are distinct, so value of one read as other is refused.
+##   Drawing and workbench count whole turns clockwise seen from above (`Turns`).
+##   Simulation counts whole turns anticlockwise (`TurnsSimulation`).
+##     So turn of one sense in slot of other fails at build time.
+##     `asks.toTurnsSimulation` alone crosses, page to simulation, and flips sign.
+##     No routine crosses back: page reads simulation's answers as figures of its recordings.
+##   `Degrees`, `Radians`, `Turns` and `TurnsSimulation` are distinct.
+##     So value of one read as other is refused.
 ##   Exact `==` on each fails at build time, since what each computes carries rounding.
 ##     Each compares through `=~`, or reaches its bound through `isAtLeast`.
 ##   `degrees` and `turns` cross between degrees and turns, with arithmetic each had as float.
-##   `toRadians`, `toDegrees` and `toTurns` cross into radians and out, likewise.
-##     `toRadians` reads wind as 2π · wind, rounded once, since product with 2.0 is exact.
+##   `toRadians`, `toDegrees` and `toTurnsSimulation` cross into radians and out, likewise.
+##     Turns of page cross into no radians, since page counts other way about.
+##     `toRadians` reads turn as 2π · turn, rounded once, since product with 2.0 is exact.
 ##     `toRadians` reads degrees as `x * PI / 180.0`, as simulation wrote it by hand.
 ##       Not through `degToRad`, which rounds x · (π / 180): last bit differs at 6 degrees.
 ##       Planner is chaotic, so that bit is expected to move its path, unmeasured.
 ##     Cost: `radians` and `fromRadians` of drawing round through `degToRad` and `radToDeg`.
 ##       So one angle in degrees may cross to two radians one bit apart, one for each side.
-##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
+##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off.
+##     So does `TurnsSimulation(float(wind))`, which crosses sense and flips no sign.
+##     So does chain through degrees, as `toTurnsSimulation(toRadians(degrees(wind)))`.
 ##     Nim lets distinct type refuse no conversion.
-##   Simulation measures each length in metres (`Metres`), so length in slot of angle or wind is
-##       refused, and exact `==` on two lengths fails at build time.
+##   Simulation measures each length in metres (`Metres`).
+##     So length in slot of angle or wind is refused.
+##     Exact `==` on two lengths fails at build time.
 ##     Its `=~` takes floor of one metre, as `=~` of plain floats does (STYLE.md §4).
 ##     Each operation keeps arithmetic simulation had as float, so no length moves by one bit.
 ##       Held by `suites/test_route.nim` at `SAMPLES_LENGTH` seeded pairs, and by record's paths.
 ##     Drawing keeps its own lengths as plain floats.
-##   Tolerance is library's, since checks of pages compare computed angles through it, and
-##     simulation and its rig viewer test their lengths, angles and turns through it.  Count of
-##     decimal places comes from build, so one figure sets checks, simulation and tests alike.
-##   `=~` on plain floats is library's too, since drawing and checks compare lengths and
-##     fractions through it.
-##   Zero test takes scale of what it tests (`isNought`), as radius of one body for length of
-##     drawing, since floor of one unit is no scale there.  Square tests as its root does
-##     (`isNoughtSquare`), since tolerance times square passes root about 31,600 times longer, at
-##     9 places.
-##   Count of turns reaches its bound through `isAtLeast`, one-sided, at scale of bound alone: `=~`
-##     holds infinity near every finite value, and walk holds infinity as turns of no rest.
-##   Each test is inline, since planner tests every near pair of capsules through them each time it
-##     weighs pose, and build joins no two modules.  Object code of `closest` read, 2026-12-08, at
-##     `-d:danger` with Nim 2.4.0 and 2.4.2 and gcc 13.3: it calls `clamp` alone.
+##   Tolerance is library's, since checks of pages compare computed angles through it.
+##     Simulation and its rig viewer test their lengths, angles and turns through it too.
+##     Count of decimal places comes from build.
+##       So one figure sets checks, simulation and tests alike.
+##   `=~` on plain floats is library's too.
+##     Drawing and checks compare lengths and fractions through it.
+##   Zero test takes scale of what it tests (`isNought`).
+##     For length of drawing, that scale is radius of one body.
+##       Floor of one unit is no scale there.
+##   Square tests as its root does (`isNoughtSquare`).
+##     Tolerance times square passes root about 31,600 times longer, at 9 places.
+##   Count of turns reaches its bound through `isAtLeast`, one-sided, at scale of bound alone.
+##     Operator `=~` holds infinity near every finite value.
+##     Walk holds infinity as turns of no rest.
+##   Each test is inline.
+##     Planner tests every near pair of capsules through them each time it weighs pose.
+##     Build joins no two modules.
+##     Object code of `closest` calls `clamp` alone.
+##       Read 2026-12-08 at `-d:danger`, with Nim 2.4.0 and 2.4.2 and gcc 13.3.
 ##     Square of tolerance is product, which compiler folds, and not `^`, which C calls in
 ##       `std/math` each time.
 ##     Cost: each module that calls one compiles its own copy.
@@ -53,25 +68,32 @@
 import std/[math, strutils]
 
 
-const
+const  #  Set tolerance of each compare of computed floats, from count of places build sets.
   TOLERANCE_PLACES* {.intdefine: "dance_ontology.tolerance_places".} = 9
     ## Count decimal places two computed floats agree to; build sets it.
   TOLERANCE_ABS* = 10.0.pow(-float(TOLERANCE_PLACES))
     ## Set absolute floor of tolerance, and its scale per unit of size.
 
 
-type
+type  #  Define units of rotation and length, so value of one is refused in slot of another.
   Degrees* = distinct float  ## Define angle in degrees, as drawing measures bearing and wind.
   Radians* = distinct float  ## Define angle in radians, as simulation turns joints and bodies.
-  Turns* = distinct float  ## Define wind and twist in whole turns, as workbench counts them.
+  Turns* = distinct float
+    ## Define wind and twist in whole turns clockwise seen from above, as workbench counts them.
+  TurnsSimulation* = distinct float
+    ## Define whole turns anticlockwise seen from above, as simulation counts turn and twist.
   Metres* = distinct float  ## Define length in metres, as simulation measures bodies and stance.
   HalfTurns* = distinct int  ## Define count of rotation in half turns, grain workbook uses.
   QuarterTurns* = distinct int  ## Define count of rotation in quarter turns, grain facing needs.
 
-const
-  NO_TURN* = HalfTurns(0)  ## Count rotation of nothing at all.
-  HALF_TURN* = HalfTurns(1)  ## Count rotation of half turn, grain of workbook.
-  WHOLE_TURN* = HalfTurns(2)  ## Count rotation of one whole turn.
+template nought*(t: typedesc[HalfTurns]): HalfTurns = HalfTurns(0)
+  ## Count rotation of nothing at all.
+
+template half*(t: typedesc[HalfTurns]): HalfTurns = HalfTurns(1)
+  ## Count rotation of half turn, grain of workbook.
+
+template whole*(t: typedesc[HalfTurns]): HalfTurns = HalfTurns(2)
+  ## Count rotation of one whole turn.
 
 
 func `=~`*(a, b: float): bool {.inline.} =
@@ -162,8 +184,8 @@ func `$`*(angle: Degrees): string {.borrow.}
   ## Write angle, since message of check names what it measured.
 func `=~`*(a, b: Degrees): bool =
   ## Compare angles through tolerance at scale of whole round, since bearing is taken modulo it.
-  ##   Near nought, angle computed from two bearings carries their rounding, so floor of
-  ##     tolerance scales with round, and not with unit.
+  ##   Near nought, angle computed from two bearings carries their rounding.
+  ##     So floor of tolerance scales with round, and not with unit.
   abs(float(a) - float(b)) <= TOLERANCE_ABS * max(360.0, max(abs(float(a)), abs(float(b))))
 func `==`*(a, b: Degrees): bool {.error: "compare computed angles through `=~` (Article IV.5)".}
   ## Refuse exact equality, since computed angle carries rounding.
@@ -202,26 +224,80 @@ func `=~`*(a, b: Turns): bool = float(a) =~ float(b)
   ## Compare winds through tolerance of scalars, with its floor of one turn.
 func `==`*(a, b: Turns): bool {.error: "compare computed winds through `=~` (Article IV.5)".}
   ## Refuse exact equality, since computed wind carries rounding.
-func isAtLeast*(value, bound: Turns): bool {.inline.} = isAtLeast(float(value), float(bound))
+
+
+func `'turnsSimulation`*(digits: string): TurnsSimulation {.compileTime.} =
+  ## Read literal count of whole turns of simulation, as `0.5'turnsSimulation`.
+  TurnsSimulation(parseFloat(digits))
+
+func `+`*(a, b: TurnsSimulation): TurnsSimulation {.borrow.}
+  ## Add turn to turn, since plan strides on from turn it reached.
+
+func `-`*(a, b: TurnsSimulation): TurnsSimulation {.borrow.}
+  ## Subtract turn from turn, since stride is no longer than turn left.
+
+func `-`*(a: TurnsSimulation): TurnsSimulation {.borrow.}
+  ## Negate turn, since each way about mirrors other.
+
+
+func `*`*(by: float, amount: TurnsSimulation): TurnsSimulation =
+  ## Scale turn by sign or count, since plan strides either way and report reads sweep by halves.
+  TurnsSimulation(by * float(amount))
+
+func `/`*(a, b: TurnsSimulation): float = float(a) / float(b)
+  ## Read ratio of two turns, since hands rise by share of turn.
+
+func `<`*(a, b: TurnsSimulation): bool {.borrow.}
+  ## Order turns, since sign picks way, and walk and plan bound turn.
+
+func `<=`*(a, b: TurnsSimulation): bool {.borrow.}
+  ## Order turns, since sign picks way, and walk and plan bound turn.
+
+func abs*(amount: TurnsSimulation): TurnsSimulation {.borrow.}
+  ## Measure size of turn, since bound holds either way.
+
+func `$`*(amount: TurnsSimulation): string {.borrow.}
+  ## Write turn, since key of kept answer and message of check name it.
+
+func `=~`*(a, b: TurnsSimulation): bool = float(a) =~ float(b)
+  ## Compare turns through tolerance of scalars, with its floor of one turn.
+
+func `==`*(a, b: TurnsSimulation): bool
+    {.error: "compare computed turns through `=~` (Article IV.5)".}
+  ## Refuse exact equality, since computed turn carries rounding.
+
+
+func isAtLeast*(value, bound: TurnsSimulation): bool {.inline.} =
   ## Test count of turns against bound it should reach, since walk and plan stop there.
-func `+=`*(amount: var Turns, by: Turns) {.inline.} = amount = amount + by
-  ## Step wind on, since walk turns couple step by step.
-func `/`*(amount: Turns, by: float): Turns {.inline.} = Turns(float(amount) / by)
-  ## Divide wind by number, since plan halves stride that fails, and moment's window is half step.
-func min*(a, b: Turns): Turns {.borrow.}
-  ## Take nearer wind, since plan strides no further than turn left.
-func max*(a, b: Turns): Turns {.borrow.}
-  ## Take further wind, since stance search keeps furthest turn carried.
+  isAtLeast(float(value), float(bound))
+
+func `+=`*(amount: var TurnsSimulation, by: TurnsSimulation) {.inline.} = amount = amount + by
+  ## Step turn on, since walk turns couple step by step.
+
+
+func `/`*(amount: TurnsSimulation, by: float): TurnsSimulation {.inline.} =
+  ## Divide turn by number, since plan halves stride that fails, and moment's window is half step.
+  TurnsSimulation(float(amount) / by)
+
+func min*(a, b: TurnsSimulation): TurnsSimulation {.borrow.}
+  ## Take nearer turn, since plan strides no further than turn left.
+
+func max*(a, b: TurnsSimulation): TurnsSimulation {.borrow.}
+  ## Take further turn, since stance search keeps furthest turn carried.
 
 
 func toRadians*(angle: Degrees): Radians {.inline.} = Radians(float(angle) * PI / 180.0)
   ## Read angle in degrees as radians, since tables of joints and shoulder's edge give degrees.
 func toDegrees*(angle: Radians): Degrees {.inline.} = Degrees(float(angle) * 180.0 / PI)
   ## Read angle in radians as degrees, since report and shoulder's figure give degrees.
-func toRadians*(amount: Turns): Radians {.inline.} = Radians(2.0 * PI * float(amount))
-  ## Read wind as angle, since facing of simulation, and `sin`, take radians.
-func toTurns*(angle: Radians): Turns {.inline.} = Turns(float(angle) / (2.0 * PI))
-  ## Read angle as count of turns, since couple wind in turns.
+
+func toRadians*(amount: TurnsSimulation): Radians {.inline.} = Radians(2.0 * PI * float(amount))
+  ## Read turn as angle, since facing of simulation, and `sin`, take radians.
+
+
+func toTurnsSimulation*(angle: Radians): TurnsSimulation {.inline.} =
+  ## Read angle as count of turns, since engine gives twist in radians.
+  TurnsSimulation(float(angle) / (2.0 * PI))
 
 
 func `+`*(a, b: Radians): Radians {.borrow.}

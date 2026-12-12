@@ -1,14 +1,12 @@
 ## Assert claims eye cannot check, instead of trusting them.
 ##
-##   Everything Reference argues is here as test: hands land where
-##     rules put them, orbit lands on state of matching axis turn,
-##     every cycle closes, no reach enters body, and bare
-##     border carries no arm ink.
-##   Each checker is ledger made executable: one block per rule,
-##     each opening with rule in words it was given, each printing
-##     one line on every build.  Rule that is only implemented and not
-##     asserted is rule that quietly stops being true, which has happened
-##     here more than once.
+##   Everything Reference argues is here as test.
+##     Hands land where rules put them, and orbit lands on state of matching axis turn.
+##     Every cycle closes, no reach enters body, and bare border carries no arm ink.
+##   Each checker is ledger made executable: one block per rule.
+##     Each block opens with rule in words it was given, and prints one line on every build.
+##     Rule that is only implemented and not asserted is rule that quietly stops being true.
+##       That has happened here more than once.
 ##     Cost of spoken ledger: one line of build noise per rule.
 ##       Accepted -- noise is receipt.
 
@@ -19,9 +17,9 @@ import std/[algorithm, math, options, sequtils, sets, strformat, strutils,
 
 import ./[parts, rules]
 import ../src/dance_ontology/draw/[body, figure, geometry, pose, route, style]
-# Qualified, and only here: rule 11 claims turn figures add no frame that
-# Explorer does not have, and only way to check *that* is to ask ontology's
-# own model rather than list this file could let drift.
+from ../src/dance_ontology/draw/body {.all.} import RADIUS_DOT
+# Qualified, and only here: rule 11 claims turn figures add no frame that Explorer does not have.
+#   Only way to check *that* is to ask ontology's own model, not list this file could let drift.
 from ../src/dance_ontology/frame import nil
 
 
@@ -30,11 +28,15 @@ type Stage* {.pure.} = enum  ## Define what clock between two frames of move is 
   Framing,  ## Mark frame where whole picture moves rigidly.
   Beat  ## Mark frame where nothing moves.
 
-const BREAK* = 11.0
-  ## Set margin round break that checks and `tests/suites/test_route.nim` allow.
-  ##   Here and not in drawing, since no drawing code reads it.
-  ##     `route.hidesAt` sizes each gap as shadow of crossing line, about 9.5 square on and up
-  ##       to 19.7 at `GRAZING`, and `route.gapFor` narrows it near hand.
+const  #  Set margin round break, and spell radius of high dot as markup writes it.
+  BREAK* = 11.0
+    ## Set margin round break that checks and `tests/suites/test_route.nim` allow.
+    ##   Here and not in drawing, since no drawing code reads it.
+    ##     `route.hidesAt` sizes each gap as shadow of crossing line.
+    ##       Gap is about 9.5 square on, and up to 19.7 at `GRAZING`.
+    ##       `route.gapFor` narrows it near hand.
+  MARKUP_RADIUS_DOT = &"r=\"{numeral(RADIUS_DOT)}\""
+    ## Spell radius of high dot as `body.hand` writes it, so checks read drawing's own radius.
 
 
 func decimal(value: float, places: int): string =
@@ -45,8 +47,8 @@ func decimal(value: float, places: int): string =
 func toEnds(
   pose: Pose, hands: array[Dancer, array[Arm, Point]], arm_lead, arm_follow: Arm
 ): route.Ends =
-  ## View joined pair of hands as routing takes it: lead's `arm_lead` to follow's `arm_follow`,
-  ##   each body at its place and facing in `pose`.
+  ## View joined pair of hands as routing takes it: lead's `arm_lead` to follow's `arm_follow`.
+  ##   Each body stands at its place and facing in `pose`.
   (hands[Dancer.Lead][arm_lead], hands[Dancer.Follow][arm_follow],
    (pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
    (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
@@ -54,8 +56,9 @@ func toEnds(
 
 func countHatchedStill(figure, key: string): int =
   ## Count hatched marks of `figure`, each held still inside its own outline (rules 21 and 33).
-  ##   Hatch is pattern anchored to user space, so mark animating its own coordinates slides
-  ##     across hatch standing still; hatched element with no children has none to animate.
+  ##   Hatch is pattern anchored to user space.
+  ##     So mark animating its own coordinates slides across hatch standing still.
+  ##     Hatched element with no children has none to animate.
   for part in figure.split('<'):
     if "url(#h" notin part:
       continue
@@ -90,8 +93,9 @@ proc checkFrame*() =
 
   func stretchesDrawn(rim: string, centre: Point): seq[tuple[start, span: Degrees]] =
     ## Read back each stretch rim draws: bearing it starts at, and how far clockwise it runs.
-    ##   Read off markup, as page draws it: each stretch is one arc, from its start round to
-    ##     its stop, clockwise where its sweep flag is set (`body.rim`).
+    ##   Read off markup, as page draws it.
+    ##     Each stretch is one arc, from its start round to its stop.
+    ##     Arc runs clockwise where its sweep flag is set (`body.rim`).
     for part in rim.split("<path ")[1 .. ^1]:
       const opens = "d=\"M"
       let
@@ -113,9 +117,9 @@ proc checkFrame*() =
     doAssert got.x =~ at[0] and got.y =~ at[1],
       &"A hand at rest sits off its column; got `{got}` for `{who}` `{arm}`."
 
-  # Check collapse: orbit lands where axis turn lands.  Follow who
-  # walks quarter round lead keeping their face to them arrives at
-  # state lead reaches by turning quarter on spot.
+  # Check collapse: orbit lands where axis turn lands.
+  #   Follow walks quarter round lead, keeping their face to them.
+  #   They arrive at state lead reaches by turning quarter on spot.
   let
     walked = placeComparable(canonicalise(orbit(rest(), Dancer.Follow, 90'deg, is_locked = true)))
     turned = placeComparable(spinAbout(rest(), Dancer.Lead, -90'deg))
@@ -132,11 +136,12 @@ proc checkFrame*() =
     doAssert placeComparable(poses[^1]) == placeComparable(rest()),
       &"A cycle does not close; got `{placeComparable(poses[^1])}` for `{named_move.name}`."
 
-  # Check boundary is plain circle.  Where no stretch is squeezed between two close hands, its two
-  # stretches tile it once: what is drawn plus hand gap either side of each hand covers rim
-  # exactly, and every stretch ends one hand-gap short of hand it meets.  Not every winding:
-  # settled wrap puts its two hands 44 degrees apart, which squeezes stretch between them
-  # away, so tiling is asked only of windings below.
+  # Check boundary is plain circle.
+  #   Where no stretch is squeezed between two close hands, its two stretches tile it once.
+  #     What is drawn plus hand gap either side of each hand covers rim exactly.
+  #     Every stretch ends one hand-gap short of hand it meets.
+  #   Not every winding: settled wrap puts its two hands 44 degrees apart.
+  #     That squeezes stretch between them away, so tiling is asked only of windings below.
   for (swing_left, swing_right) in [(0'deg, 0'deg), (45'deg, 0'deg), (0'deg, 90'deg)]:
     let
       right = BEARING_HOME + swing_right
@@ -149,19 +154,21 @@ proc checkFrame*() =
     let drawn = (edges[1] - edges[0]) + (edges[3] - edges[2])
     doAssert drawn + 4 * GAP_HAND =~ 360'deg,
       &"The rim does not tile; got `{drawn}` drawn at winding `{swing_left}`, `{swing_right}`."
-  # Extreme winding squeezes back stretch away entirely; border skips
-  # reversed stretch rather than drawing it backwards.
+  # Extreme winding squeezes back stretch away entirely.
+  #   Border skips reversed stretch rather than drawing it backwards.
   var squeezed_wind: Winds
   squeezed_wind[Dancer.Lead] = [135'deg, 0'deg]
   let squeezed = border(rest(squeezed_wind), Dancer.Lead)
   doAssert squeezed.count("<path") == 1,
     &"Extreme winding should squeeze one stretch away; got `{squeezed.count(\"<path\")}`."
 
-  # Check rim breaks round hand wherever settle table puts it.  At every settle of table, on
-  # each single hold at each quarter turn of follow, every stretch drawn for either dancer
-  # stays hand-gap off both of their hands.  Read off rim as drawn: winding that carries hand
-  # to its spot wrong way round still puts it in right place, but leaves stretch running
-  # through it, and tiling above cannot see that, since it asks nothing of where hands are.
+  # Check rim breaks round hand wherever settle table puts it.
+  #   Every settle of table is asked, on each single hold at each quarter turn of follow.
+  #   Every stretch drawn for either dancer stays hand-gap off both of their hands.
+  #   Read off rim as drawn.
+  #     Winding that carries hand to its spot wrong way round still puts it in right place.
+  #     But it leaves stretch running through it.
+  #     Tiling above cannot see that, since it asks nothing of where hands are.
   const written = fromRadians(arcsin(0.05 * sqrt(2.0) / RADIUS_BODY))
     #  Compute furthest one decimal of markup moves end of stretch round rim, in degrees.
   var
@@ -205,15 +212,15 @@ proc checkFrame*() =
   doAssert EXTENT_CHEVRON_OUT + WIDTH_RIM < RADIUS_BODY,
     &"The chevron reaches its rim; got `{EXTENT_CHEVRON_OUT + WIDTH_RIM}`."
 
-  # Check rim is quiet, always: no arm colour fills up around body, because
-  # how far hand has been carried is said by connection wrapping it.
+  # Check rim is quiet, always: no arm colour fills up around body.
+  #   How far hand has been carried is said by connection wrapping it.
   for wind in [default(Winds), squeezed_wind]:
     let rimmed = border(rest(wind), Dancer.Lead)
     doAssert "var(--left" notin rimmed and "var(--right" notin rimmed,
       "The rim took an arm's colour."
 
-  # Check reach is two shades of one hue meeting at its middle: lead's end
-  # deep, follow's plain, and both halves same length.
+  # Check reach is two shades of one hue meeting at its middle.
+  #   Lead's end is deep, follow's plain, and both halves same length.
   let
     turned_pose = canonicalise(spinAbout(rest(), Dancer.Follow, 90'deg))
     turned_hands = pointsHand(turned_pose)
@@ -227,8 +234,8 @@ proc checkFrame*() =
     "The halves are out of order."
   doAssert near[0][^1] == far[0][0], "The halves do not meet."
 
-  # Check body turns way it turned: facings handed to animation never
-  # step half turn, so nothing interpolating them can go long way.
+  # Check body turns way it turned: facings handed to animation never step half turn.
+  #   So nothing interpolating them can go long way.
   doAssert zip(continuous(@[170'deg, 175'deg, -175'deg]), @[170'deg, 175'deg, 185'deg]).allIt(
       it[0] =~ it[1]),
     "Continuity breaks at the wrap."
@@ -241,8 +248,8 @@ proc checkFrame*() =
         biggest = max(biggest, abs(steps[i+1] - steps[i]))
   doAssert biggest < 90'deg, &"A facing steps too far; got `{biggest}`."
 
-  # Check no reach ever crosses into body: every hold, every quarter-turn
-  # orientation, sampled along route it would actually be drawn with.
+  # Check no reach ever crosses into body: every hold, every quarter-turn orientation.
+  #   Each is sampled along route it would actually be drawn with.
   var
     worst = Inf
     ends_off = 0.0
@@ -303,12 +310,13 @@ proc checkRules*() =
   var told: seq[string]
 
   # Check rule 1.  `"the hands should only pass through the circle when the hand`
-  # `positions are above"` -- and moving picture is not frames it is
-  # sampled at, it is blend between them, point by point.  Two
-  # neighbouring frames that disagree about which side of body line
-  # goes round are drawn, in between, as line sweeping straight through
-  # that body.  So this checks what is *drawn*: every consecutive pair, part
-  # way between, with bodies interpolated too because they move as well.
+  #     `positions are above"`.
+  #   Moving picture is not frames it is sampled at.
+  #   It is blend between them, point by point.
+  #   Two neighbouring frames can disagree about which side of body line goes round.
+  #     They are drawn, in between, as line sweeping straight through that body.
+  #   So this checks what is *drawn*: every consecutive pair, part way between.
+  #     Bodies are interpolated too, because they move as well.
   # Rejected: checking sampled frames alone, which passes line through middle of dancer.
   var swept = Inf
   # One loop for each axis of data: move, run, point along run, dancer, drawn segment, sample.
@@ -368,9 +376,9 @@ proc checkRules*() =
   told.add "a hand moves only when a level *and* a modifier are named"
 
   # Check rule 3.  `"the slots are relative to the front facing side of the`
-  # `lead/follow, not from the diagram itself."`  Six spots: default, and one
-  # slightly towards front and one slightly towards back, measured
-  # off dancer's own facing and never off page.
+  #     `lead/follow, not from the diagram itself."`.
+  #   Six spots: default, and one slightly towards front and one slightly towards back.
+  #   Each is measured off dancer's own facing and never off page.
   var places: seq[Degrees]
   for arm in Arm:
     for slot in Slot:
@@ -382,8 +390,8 @@ proc checkRules*() =
   doAssert places.len == 6, &"Six spots expected; got `{places.len}`."
   doAssert apart > 2 * fromRadians(arcsin(RADIUS_HAND / RADIUS_BODY)),
     &"Two spots touch; got `{apart}` degrees apart."
-  # And they turn with dancer: settle hold, turn follow, and every
-  # hand is still exactly where its spot says relative to its own facing.
+  # And they turn with dancer: settle hold, turn follow.
+  #   Every hand is still exactly where its spot says, relative to its own facing.
   for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
     let pose = settled(
       canonicalise(spinAbout(rest(), Dancer.Follow, turn)),
@@ -402,10 +410,11 @@ proc checkRules*() =
 
   # Check rules 4 and 5.  `"high and low wraps go around to the front of the`
   # `other hand, low lock goes around the back to the back of the other hand"`.
-  # Rule 6 sent high lock round back, and Architect retired it on 2026-10-22:
-  # high-locked hand settles in front slot of its own side, and no rule sends
-  # its line, so it takes short way.  Table here is rules and that ruling
-  # transcribed, held against settle table that drawing derives from.
+  # Rule 6 sent high lock round back, and Architect retired it on 2026-10-22.
+  #   High-locked hand settles in front slot of its own side.
+  #   No rule sends its line, so it takes short way.
+  # Table here is rules and that ruling transcribed.
+  #   It is held against settle table that drawing derives from.
   const landings = [
     (level: Level.High, modifier: Modifier.Wrap, whose: Whose.Other, spot: Slot.Front,
      sends: some(Sends.FrontWay)),
@@ -456,10 +465,10 @@ proc checkRules*() =
       "the short way"
 
   # Check rule 7.  `"lock/wrap positions can only be used when the connecting line`
-  # `goes around no less than just under 1/2 of the circumference.  it`
-  # `doesn't make sense to have a wrap or a lock without the line actually`
-  # `going around the body."`
-  # Rule 41 frees high lock from this sentence, and block for rule 41 holds it.
+  #     `goes around no less than just under 1/2 of the circumference.`.
+  #   `it doesn't make sense to have a wrap or a lock without the line actually`
+  #       `going around the body."`.
+  #     Rule 41 frees high lock from this sentence, and block for rule 41 holds it.
   const freed = (level: Level.High, modifier: Modifier.Lock)
   var arc_seen: HashSet[int]  # Whole degrees, since each arc is count of rim steps.
   for landing in landings:
@@ -495,8 +504,8 @@ proc checkRules*() =
       &"the arcs single holds make at quarter turns are [{quanta.mapIt($it).join(\", \")}]"
 
   # Check rule 8.  `"above has no locks/wraps and can only transition to upper wrap`
-  # `or back to default (physical restrictions)."`  `upper wrap` is read as
-  # high wrap; that reading is implementer's and not rule's.
+  #     `or back to default (physical restrictions)."`.
+  #   `upper wrap` is read as high wrap; that reading is implementer's and not rule's.
   for modifier in [some Modifier.Lock, some Modifier.Wrap, none(Modifier)]:
     doAssert slotHand(Arm.Left, some Level.Above, modifier) == (Arm.Left, Slot.Default),
       &"Above settled away from home; got modifier `{modifier}`."
@@ -505,20 +514,21 @@ proc checkRules*() =
   # "Can only transition to" half: no figure moves out of above, so drawing holds nothing of it.
   told.add "`above` takes no lock or wrap; where it may lead next is not checked"
 
-  # Check rule 9.  Connecting line's two halves are its two hands' own
-  # colours.  Shades are asked of palette rather than spelled out
-  # here, so this measures drawing and not how colour is written.
+  # Check rule 9.  Connecting line's two halves are its two hands' own colours.
+  #   Shades are asked of palette rather than spelled out here.
+  #   So this measures drawing and not how colour is written.
   let crossed = renderFigure("f", [some Arm.Right, none Arm], toLevels(some Level.Low))
   doAssert DEEP[Arm.Left] in crossed and INK[Arm.Right] in crossed,
     "A crossed connection lost one of its two hands' colours."
   told.add "a connection is drawn in its two hands' own colours"
 
   # Check rule 41.  `"that applies to everything but high lock"` -- answer to second sentence
-  # of rule 7.  High lock folds arm at elbow, elbow in front of shoulder and hand on top
-  # of same shoulder (Architect, 2026-10-22), so no line round body makes it.  Every
-  # single hold is drawn high locked at every quarter turn of
-  # follow, and some must hug less than rule 7 asks, or this would hold nothing rule 7
-  # does not.
+  #     of rule 7.
+  #   High lock folds arm at elbow (Architect, 2026-10-22).
+  #     Same ruling puts elbow in front of shoulder, and hand on top of same shoulder.
+  #     So no line round body makes it.
+  #   Every single hold is drawn high locked at every quarter turn of follow.
+  #     Some must hug less than rule 7 asks, or this would hold nothing rule 7 does not.
   var
     drawn_freed = 0
     short_freed = 0
@@ -553,8 +563,9 @@ proc checkRules*() =
       &"hold at every quarter turn, {short_freed} of them short of " &
       &"{decimal(float(WRAP_MIN), 0)} degrees, at [{shorts.mapIt($it).join(\", \")}]"
 
-  # Check rules 7 and 41 between quarter turns.  Each lock or wrap that drawing allows is one
-  # it draws: route found at every whole degree of follow's turn, on each single hold.
+  # Check rules 7 and 41 between quarter turns.
+  #   Each lock or wrap that drawing allows is one it draws.
+  #     Route is found at every whole degree of follow's turn, on each single hold.
   # Rule 7 binds every landing here but high lock, whose line takes short way (rule 41).
   # Rule 7's measure and drawing stop at same `PASSES_MAX` of `route.nim`, which this holds.
   var allowed, tried = 0
@@ -588,20 +599,23 @@ proc checkRules*() =
 
 proc checkSingleTurns*(built: Parts) =
   ## Verify rules of single-hand turns as given, one line each.
-  ##   Reads each reach off figures `singleTurnParts` built for Reference, so check holds what
-  ##     was drawn, and builds no figure of its own, which would cost every build second set.
-  ##   Turning of settled reach is one thing markup cannot carry, since it writes one decimal:
-  ##     rules 23 and 24 route each settled place once more, hold every drawn still to that
-  ##     route, and count turning on it.
+  ##   Reads each reach off figures `singleTurnParts` built for Reference.
+  ##     So check holds what was drawn, and builds no figure of its own.
+  ##     Figures of its own would cost every build second set.
+  ##   Turning of settled reach is one thing markup cannot carry, since it writes one decimal.
+  ##     So rules 23 and 24 route each settled place once more.
+  ##     They hold every drawn still to that route, and count turning on it.
   ##   Stays whole, one block per rule, as `checkRules` is: every block reads one table, `built`.
 
   func reachesDrawn(figure: string, holds: Holds, arm: Arm): seq[seq[Point]] =
-    ## Read back reach of held `arm` as figure draws it, frame by frame: one frame of still
-    ##   figure, and one for each value moving figure animates its line through.
-    ##   Lead's half is drawn in deep shade and follow's in plain, and two share point where
-    ##     they meet (`figure.tonesTwo`), so each frame joins them there.
-    ##   Path is read as `inkLength` reads it: `M`, each `Q`'s control and closing `L` give
-    ##     back points routing produced, written to one decimal.
+    ## Read back reach of held `arm` as figure draws it, frame by frame.
+    ##   Still figure gives one frame.
+    ##   Moving figure gives one for each value it animates its line through.
+    ##   Lead's half is drawn in deep shade and follow's in plain.
+    ##     Two share point where they meet (`figure.tonesTwo`), so each frame joins them there.
+    ##   Path is read as `inkLength` reads it.
+    ##     `M`, each `Q`'s control and closing `L` give back points routing produced.
+    ##     Points are written to one decimal.
     const
       moving = "attributeName=\"d\" values=\""
       still = "d=\""
@@ -629,14 +643,15 @@ proc checkSingleTurns*(built: Parts) =
   var told: seq[string]
 
   # Check rule 17.  `"all turns should be in the \"above\" position, not the high.`
-  # `high/low causes wraps/locks, so we're currently making the assumption`
-  # `to avoid those."`  Every held hand carries above hatch, and above is
-  # level that cannot lock or wrap however couple is turned.
+  #     `high/low causes wraps/locks, so we're currently making the assumption`
+  #     `to avoid those."`.
+  #   Every held hand carries above hatch.
+  #   Above is level that cannot lock or wrap however couple is turned.
   var hatched = 0
   for key, figure in built:
     if not (key.startsWith("st_") or key.startsWith("tr_")):
       continue
-    doAssert "r=\"2.7\"" notin figure,
+    doAssert MARKUP_RADIUS_DOT notin figure,
       &"A high dot appears where above was asked for; got `{key}`."
     if "url(#h" in figure:
       inc hatched
@@ -650,9 +665,10 @@ proc checkSingleTurns*(built: Parts) =
       "one level that cannot lock or wrap whichever way the couple turns"
 
   # Check rule 11.  `"no additional frame positions, just the addition of`
-  # `rotations that let us travel between them."`  Measured against ontology's
-  # own model: single-hold frames are read out of `frame.FRAMES` rather
-  # than from list kept here, which would assert copy against itself and miss model changing.
+  #     `rotations that let us travel between them."`.
+  #   Measured against ontology's own model: single-hold frames are read out of `frame.FRAMES`.
+  #     They are not read from list kept here.
+  #     Such list would assert copy against itself and miss model changing.
   var explorer_singles: seq[Holds]
   for laid in frame.FRAMES:
     if frame.countHolds(laid) != 1:
@@ -667,10 +683,12 @@ proc checkSingleTurns*(built: Parts) =
       "frames, turned; nothing new is drawn"
 
   # Check rule 19.  `"you should also include orbit turns not just the axis`
-  # `turns."`  Four manners: each dancer's own axis turn and each dancer's orbit
-  # of other -- orbits ringed, since ring says who is standing
-  # still.  Which manners share round of positions is measured where parts are built, which
-  # holds table to measurement (`parts.singleTurnParts`), so rounds are counted off table here.
+  #     `turns."`.
+  #   Four manners: each dancer's own axis turn and each dancer's orbit of other.
+  #     Orbits are ringed, since ring says who is standing still.
+  #   Which manners share round of positions is measured where parts are built.
+  #     That holds table to measurement (`parts.singleTurnParts`).
+  #     So rounds are counted off table here.
   var axis_manners, orbit_manners = 0
   for manner in Manner:
     let description = MANNERS[manner]
@@ -690,12 +708,12 @@ proc checkSingleTurns*(built: Parts) =
       "consequence, and what lets the manners be equated"
 
   # Check rule 18.  `"the leads' transitions should still be in the 2 stage form,`
-  # `stage 1 is the lead turns with the original perspective stage 2 is`
-  # `reorienting the perspective."`  Measured on walk: stage one leaves
-  # picture off canonical -- leaning, or off centre, or both -- and
-  # stage two brings it back.  Turn that leaves framing exactly as
-  # it found it has no second stage to draw, and framed on lead
-  # (rule 25) that is every turn but lead's own.
+  #     `stage 1 is the lead turns with the original perspective stage 2 is`
+  #     `reorienting the perspective."`.
+  #   Measured on walk: stage one leaves picture off canonical, and stage two brings it back.
+  #     Off canonical is leaning, or off centre, or both.
+  #   Turn that leaves framing exactly as it found it has no second stage to draw.
+  #     Framed on lead (rule 25), that is every turn but lead's own.
   for manner in Manner:
     let
       description = MANNERS[manner]
@@ -731,9 +749,9 @@ proc checkSingleTurns*(built: Parts) =
       "to the lead facing up and back on their own spot; framed on the lead, " &
       "only a lead's own move has anything to bring back"
 
-  # Check rules 16 and 15.  Four orientations per connection, round
-  # closing rather than refusing; every one of them drawn and every edge
-  # between them animated.
+  # Check rules 16 and 15.
+  #   Four orientations per connection, round closing rather than refusing.
+  #   Every one of them is drawn, and every edge between them animated.
   var statics, moving, walked_whole = 0
   for key in built.keys:
     if key.startsWith("st_"): inc statics
@@ -746,9 +764,8 @@ proc checkSingleTurns*(built: Parts) =
     &"A position went undrawn; got `{statics}` of `{want}`."
   doAssert moving == want,
     &"An edge went unanimated; got `{moving}` of `{want}`."
-  # Round is walked whole as well as edge by edge, and it closes, so its
-  # last pose is its first: walk that ended anywhere else would be round
-  # of four quarters that is not round.
+  # Round is walked whole as well as edge by edge, and it closes, so its last pose is its first.
+  #   Walk that ended anywhere else would be round of four quarters that is not round.
   doAssert walked_whole == whole,
     &"A round went unwalked whole; got `{walked_whole}` of `{whole}`."
   for manner in Manner:
@@ -776,10 +793,10 @@ proc checkSingleTurns*(built: Parts) =
       "where it set off"
 
   # Check rule 32.  `"orbit should not maintain bearing, but instead keep whatever`
-  # `side faces the center, facing the center."`  Measured through every orbit
-  # walk: walker turns as far as they travel, so angle their facing
-  # makes with line to centre never moves.  Which is what makes half
-  # turn of orbit half turn of anything at all.
+  #     `side faces the center, facing the center."`.
+  #   Measured through every orbit walk: walker turns as far as they travel.
+  #     So angle their facing makes with line to centre never moves.
+  #     Which is what makes half turn of orbit half turn of anything at all.
   var
     swung = 0'deg
     held = 0'deg
@@ -833,17 +850,17 @@ proc checkSingleTurns*(built: Parts) =
       "however it is danced"
 
   # Check rule 21.  `"also, the animations should also have the above level as`
-  # `that's the only valid one for the current scope."`  Moving hand says
-  # its level as still one does: every held hand of every transition
-  # carries above hatch.
-  # Check rule 33 with it: `"the above level hatching appears to be a`
-  # `background that moves around a lot as the squares/circles move, it`
-  # `should stay visually consistent during animation."`  Hatch is
-  # pattern anchored to user space, so mark that animates its own
-  # coordinates slides across hatch standing still.  Carried by
-  # transform instead, hatch travels with it -- which is measured here
-  # as mark animating nothing of its own: hatched element with no
-  # children has no coordinates to animate.
+  #     `that's the only valid one for the current scope."`.
+  #   Moving hand says its level as still one does.
+  #   Every held hand of every transition carries above hatch.
+  # Check rule 33 with it:
+  #   `"the above level hatching appears to be a background that moves around a lot as the`
+  #       `squares/circles move, it should stay visually consistent during animation."`.
+  #   Hatch is pattern anchored to user space.
+  #     So mark that animates its own coordinates slides across hatch standing still.
+  #   Carried by transform instead, hatch travels with it.
+  #     That is measured here as mark animating nothing of its own.
+  #     Hatched element with no children has no coordinates to animate.
   var
     moving_hatched = 0
     held_still = 0
@@ -864,11 +881,13 @@ proc checkSingleTurns*(built: Parts) =
       "animating their own place, so the hatch travels with the mark instead " &
       "of the mark sliding across it"
 
-  # Check rule 14.  Nothing wraps body: measured as how far reach bows off chord between its own
-  # two hands, on every frame of every moving figure, standing and turning alike -- and at
-  # every instant browser draws between two frames, where it blends each written number.
-  # Read off figures as drawn: line built here instead would be straight by construction,
-  # and could not fail.
+  # Check rule 14.  Nothing wraps body.
+  #   Measure: how far reach bows off chord between its own two hands.
+  #   It is measured on every frame of every moving figure, standing and turning alike.
+  #   It is measured too at every instant browser draws between two frames.
+  #     Browser blends each written number there.
+  #   Read off figures as drawn.
+  #     Line built here instead would be straight by construction, and could not fail.
   var
     bowed = 0.0
     bowed_on = ""
@@ -906,31 +925,34 @@ proc checkSingleTurns*(built: Parts) =
       &"drawn, and every instant drawn between two frames, is straight to within " &
       &"{decimal(bowed, 2)} of its own chord, as one decimal of markup leaves it"
 
-  # Check rule 22.  `"an arm shouldn't settle in a hand cell it's not connected to`
-  # `... it should bend around all hand cells and chevrons as to not imply`
-  # `connection and not obscure direction. it is however fine to animate`
-  # `smoothly past it."`  Both halves are measured on line as drawn: settled reach of every
-  # still keeps daylight from every mark it does not join, and first frame of move that
-  # sets off from same place still runs straight through.
+  # Check rule 22:
+  #   `"an arm shouldn't settle in a hand cell it's not connected to ... it should bend around`
+  #       `all hand cells and chevrons as to not imply connection and not obscure direction.`.
+  #   `it is however fine to animate smoothly past it."`.
+  #   Both halves are measured on line as drawn.
+  #     Settled reach of every still keeps daylight from every mark it does not join.
+  #     First frame of move that sets off from same place still runs straight through.
   # Check rule 23.  `"prefer paths that have fewers bends (ideally 1) as well as`
-  # `length."`  Counted on stored line: how many turns each settled reach
-  # asks reader to follow, and -- wherever one asks for more than
-  # single turn -- that no other way past same marks would have asked
-  # less, length and turns weighed together.
-  # Check rule 24.  `"prefer smooth long curves instead of sharp breaks."`  Curve
-  # drawn as straight bits turns some degrees at each of them; break
-  # turns many at one.  So sharpest single corner on page is what
-  # is measured, over every settled reach -- and, since corner alone
-  # missed it, where each drawn reach that leaves its chord crests off it.
-  #   Reach can turn gently at every corner and still read as kink, by
-  #     putting whole of its offset against one hand and running straight
-  #     to it.  Long curve is one that crests away from both.
-  #   Turning is read on stored line and not off markup, which writes each point to one
-  #     decimal.  That alone turns corner of shortest reach by up to 20 degrees, where routed
-  #     corners turn under 3, and makes straight reach count as bend.  So each settled place
-  #     is routed here once more, as figure routes it, and every still drawn there is held to
-  #     that route within `written`.  Daylight and crest are places, which one decimal moves
-  #     no further than that, so they are read off drawn line itself.
+  #     `length."`.
+  #   Counted on stored line: how many turns each settled reach asks reader to follow.
+  #   Where one asks for more than single turn, it holds no other way past same marks asks less.
+  #     Length and turns are weighed together.
+  # Check rule 24.  `"prefer smooth long curves instead of sharp breaks."`.
+  #   Curve drawn as straight bits turns some degrees at each of them; break turns many at one.
+  #   So sharpest single corner on page is what is measured, over every settled reach.
+  #   Corner alone missed it, so crest is measured too.
+  #     That is where each drawn reach that leaves its chord crests off it.
+  #   Reach can turn gently at every corner and still read as kink.
+  #     It does so by putting whole of its offset against one hand and running straight to it.
+  #     Long curve is one that crests away from both.
+  #   Turning is read on stored line and not off markup, which writes each point to one decimal.
+  #     That alone turns corner of shortest reach by up to 20 degrees.
+  #       Routed corners turn under 3.
+  #     It also makes straight reach count as bend.
+  #     So each settled place is routed here once more, as figure routes it.
+  #     Every still drawn there is held to that route within `written`.
+  #     Daylight and crest are places, which one decimal moves no further than that.
+  #       So they are read off drawn line itself.
   const
     crest_seen = 0.1  #  Set least offset counted as shape rather than as noise.
     crest_in_floor = 0.25  #  Set how far in from either hand crest has to stand.
@@ -946,8 +968,9 @@ proc checkSingleTurns*(built: Parts) =
     crest_in = Inf
     drift = 0.0
     stills_read = 0
-  # One loop for each axis of data: manner, hold, arm, quarter, still drawn there, then guards
-  # on which reach bends.  Split would hide its shape.
+  # One loop for each axis of data: manner, hold, arm, quarter, still drawn there.
+  #   Guards on which reach bends follow them.
+  # Split would hide its shape.
   for manner in Manner:
     let tag = MANNERS[manner].tag
     for single_index, single in SINGLES:
@@ -970,8 +993,8 @@ proc checkSingleTurns*(built: Parts) =
           turns[min(bendsIn(stored), turns.high)] += 1
           sharpest = max(sharpest, sharpestIn(stored))
           if bendsIn(stored) > 1:
-            # It kept second turn, so every plainer way past these marks
-            # must have cost more line than turn is worth.
+            # It kept second turn.
+            #   So every plainer way past these marks must have cost more line than turn is worth.
             for release in Release:
               let other = letGo(a, b, marks, release)
               doAssert costReading(stored) <= costReading(other) or
@@ -979,17 +1002,18 @@ proc checkSingleTurns*(built: Parts) =
                 &"A plainer reach went untaken; got `{manner}` on `{single.name}`."
               if bendsIn(other) < bendsIn(stored):
                 bought = max(bought, lengthPolyline(other) - lengthPolyline(stored))
-          # Every still that stands in this place, as drawn: position, edge's own still, and
-          # whole round's, which sets off from first quarter.
+          # Every still that stands in this place, as drawn.
+          #   They are position, edge's own still, and whole round's.
+          #   Whole round sets off from first quarter.
           var stills = @[&"st_{tag}_{single_index}_{quarter}", edge & "_still"]
           if quarter == 0:
             stills.add &"rd_{tag}_{single_index}_still"
           for key in stills:
             let drawn = reachesDrawn(built[key], single.holds, arm)[0]
             inc stills_read
-            # Measured as plain daylight: what is left between drawn
-            # stroke and drawn mark once both their widths are taken
-            # off, which is what reader actually sees.
+            # Measured as plain daylight, which is what reader actually sees.
+            #   Daylight is what is left between drawn stroke and drawn mark.
+            #   Both their widths are taken off first.
             var least = Inf
             for mark in marks:
               least = min(least, nearestOn(drawn, mark.centre) - mark.clear + GAP_SEEN)
@@ -1005,8 +1029,8 @@ proc checkSingleTurns*(built: Parts) =
                 &"got `{decimal(crest.get.at, 2)}` in `{key}`."
               inc curved
               crest_in = min(crest_in, stands)
-            # Stored line is what drawn still is, to precision markup carries, so turning
-            # counted on it is counted on drawing.
+            # Stored line is what drawn still is, to precision markup carries.
+            #   So turning counted on it is counted on drawing.
             doAssert drawn.len == stored.len,
               &"A drawn reach has lost its shape; got `{drawn.len}` points in `{key}`."
             for i, point in drawn:
@@ -1018,8 +1042,8 @@ proc checkSingleTurns*(built: Parts) =
           let moving = reachesDrawn(built[edge], single.holds, arm)[0]
           for mark in marks:
             fouled = max(fouled, mark.clear - GAP_SEEN - nearestOn(moving, mark.centre))
-  # And exemption is worth having: straight line these bends replace
-  # really does foul something, so this is not bend drawn for nothing.
+  # And exemption is worth having: straight line these bends replace really does foul something.
+  #   So this is not bend drawn for nothing.
   doAssert fouled > GAP_SEEN,
     &"Nothing was ever in a reach's way; got `{decimal(fouled, 2)}`."
   told.add &"a settled reach bends round every mark it does not join: " &
@@ -1050,9 +1074,9 @@ proc checkSingleTurns*(built: Parts) =
       &"{decimal(100 * crest_in, 0)} per cent of the way along it"
 
   # Check rule 25.  `"lead position should remain fixed as much as possible ...`
-  # `obviously this can't really be the case when the lead orbits."`
-  # Measured through every walk: how far lead's own place travels from
-  # first frame to last, and across four positions of every round.
+  #     `obviously this can't really be the case when the lead orbits."`.
+  #   Measured through every walk: how far lead's own place travels from first frame to last.
+  #     It is also measured across four positions of every round.
   var re_entered: seq[string]
   for manner in Manner:
     let description = MANNERS[manner]
@@ -1066,8 +1090,8 @@ proc checkSingleTurns*(built: Parts) =
       for put in turnWalk(start, description.who, description.about, QUARTER,
                           on = Anchor.Lead).poses:
         moved = max(moved, distance(put.place[Dancer.Lead], start.place[Dancer.Lead]))
-    # Only lead's own orbit may move them, and it must: walking round
-    # somebody and staying put are not same act.
+    # Only lead's own orbit may move them, and it must.
+    #   Walking round somebody and staying put are not same act.
     let is_walking_off = description.who == Dancer.Lead and description.about == About.Orbit
     doAssert (moved > 1) == is_walking_off,
       &"The lead moved where they should not, or held where they " &
@@ -1076,9 +1100,9 @@ proc checkSingleTurns*(built: Parts) =
       re_entered.add description.title.toLowerAscii
   # Check rule 26.  `"make the second animation stage quicker ... so it has less`
   # `emphasis."`  Measured on clock that markup actually carries:
-  # interval where pair's own configuration changes is turn, one
-  # where whole picture moves rigidly is re-framing, and one where
-  # nothing moves at all is held beat.
+  #   Interval where pair's own configuration changes is turn.
+  #   One where whole picture moves rigidly is re-framing.
+  #   One where nothing moves at all is held beat.
   var slowest = 0.0
   for manner in Manner:
     let
@@ -1112,15 +1136,16 @@ proc checkSingleTurns*(built: Parts) =
       "landing, so it reads as the frame catching up rather than as a second " &
       "move"
 
-  # Check rule 26 over whole move.  Going out is what figure is of and
-  # coming back only undoes it, so reset takes less clock than turn it
-  # undoes; at same pace two legs read as two moves and neither is
-  # subject.  Legs are built alike, so join sits at half of poses and
-  # that is asserted rather than assumed.
-  #   Margin, not bare `<`: two legs paced alike come out equal to within
-  #     rounding, and one float hair either way is not difference anybody
-  #     sees.  `reset_reads` is how much quicker return has to be before
-  #     eye takes it for reset rather than for repeat.
+  # Check rule 26 over whole move.
+  #   Going out is what figure is of, and coming back only undoes it.
+  #   So reset takes less clock than turn it undoes.
+  #     At same pace two legs read as two moves, and neither is subject.
+  #   Legs are built alike, so join sits at half of poses.
+  #     That is asserted rather than assumed.
+  #   Margin, not bare `<`: two legs paced alike come out equal to within rounding.
+  #     One float hair either way is not difference anybody sees.
+  #     `reset_reads` is how much quicker return has to be
+  #         before eye takes it for reset rather than for repeat.
   const reset_reads = 0.9
   var laziest = 0.0
   for manner in Manner:
@@ -1144,8 +1169,9 @@ proc checkSingleTurns*(built: Parts) =
       &"A move's reset does not read as quicker than its turn; got " &
       &"`{decimal(coming, 3)}` against `{decimal(going, 3)}` for `{manner}`."
     laziest = max(laziest, coming / going)
-  # Same law over other builder, which draws its own animations: without clock of its own,
-  # its move, its settle and its reset would run at one speed, however rule 26 is worded.
+  # Same law over other builder, which draws its own animations.
+  #   Without clock of its own, its move, its settle and its reset would run at one speed.
+  #   That holds however rule 26 is worded.
   for named_move in MOVES:
     let walk = cycle(named_move.apply)
     doAssert walk.poses.len == walk.times.len and walk.poses.len mod 2 == 0,
@@ -1176,15 +1202,15 @@ proc checkSingleTurns*(built: Parts) =
 
 func inkLength(figure, ink: string): float =
   ## Measure how much line of one shade figure actually draws.
-  ##   Counting pieces one reach is drawn in cannot see break that falls
-  ##     where two shades meet -- it makes one piece of each rather than
-  ##     two of one.  Length can see it wherever it falls: broken reach
-  ##     draws less than whole one by gap `hidesAt` sizes.
-  ##   Reach is drawn as quadratics through midpoints between its
-  ##     sampled points (rule 35), and every one of those points is
-  ##     control point of curve -- so reading `M`, each `Q`'s
-  ##     control and closing `L` gives back very polyline that
-  ##     routing produced, and measure is what it always was.
+  ##   Counting pieces one reach is drawn in cannot see break that falls where two shades meet.
+  ##     Such break makes one piece of each rather than two of one.
+  ##     Length can see it wherever it falls.
+  ##     Broken reach draws less than whole one by gap `hidesAt` sizes.
+  ##   Reach is drawn as quadratics through midpoints between its sampled points (rule 35).
+  ##     Every one of those points is control point of curve.
+  ##     So reading `M`, each `Q`'s control and closing `L` gives back very polyline
+  ##         that routing produced.
+  ##     Measure is what it always was.
   for part in figure.split("<path "):
     if &"stroke=\"{ink}\"" notin part:
       continue
@@ -1203,8 +1229,8 @@ func inkLength(figure, ink: string): float =
         let says: seq[string] = step.strip.split(' ')
         if says.len < 2:
           continue
-        # `Q` carries its control point first and place that curve
-        # passes through second; control is routed point.
+        # `Q` carries its control point first, and place that curve passes through second.
+        #   Control is routed point.
         anchors.add (parseFloat(says[0]), parseFloat(says[1]))
       for here in anchors:
         if last.isSome:
@@ -1226,28 +1252,29 @@ proc checkHandTurns*(built: Parts) =
     pairAt(HAND_TO_HAND, wind, PHASE_HAND)
 
   # Check rules 28 and 31.  `"add the half turns which should actually form an`
-  # `X overhead ... as states in-between the outside 2"`, and `"hand to hand`
-  # `actually has an extra half turn on both ends"`.  Seven positions, half
-  # turn apart, and wind is measured off drawing rather than taken
-  # on trust.
+  #     `X overhead ... as states in-between the outside 2"`.
+  #   And `"hand to hand actually has an extra half turn on both ends"`.
+  #   Seven positions, half turn apart.
+  #   Wind is measured off drawing rather than taken on trust.
   doAssert CHAIN.len == 7, &"Seven positions expected; got `{CHAIN.len}`."
   var drawn: seq[string]
   for i, position in CHAIN:
     doAssert built[&"hh_{i}"] notin drawn,
       &"Two positions draw alike; got `{position.name}`."
     drawn.add built[&"hh_{i}"]
-    # Pose each position stands in really is wound that far: measured as
-    # angle each held hand makes with pair's own axis.
+    # Pose each position stands in really is wound that far.
+    #   Measured as angle each held hand makes with pair's own axis.
     let put = settled(handPose(position.wind), HAND_TO_HAND, ABOVE_BOTH, default(Modifiers))
     for arm in Arm:
       let turned_by = turns(windMeasured(put, HAND_TO_HAND, arm).spread)
       doAssert wrap180(degrees(turned_by - position.wind)) =~ 0'deg,
         &"A position is not wound what it says; got " &
         &"`{decimal(float(turned_by), 2)}` for `{position.name}`."
-    # And facing alternates down chain: partners face one
-    # another where wind is whole number of turns and same way
-    # where it is half of one, which is what makes cross what it is and is
-    # half turn of offset at which other pattern is read (rule 31).
+    # And facing alternates down chain.
+    #   Partners face one another where wind is whole number of turns.
+    #   They face same way where it is half of one.
+    #   That is what makes cross what it is.
+    #   It is also half turn of offset at which other pattern is read (rule 31).
     let
       facing_apart = abs(wrap180(put.facing[Dancer.Follow] - put.facing[Dancer.Lead]))
       is_half = int(abs(position.wind) / 0.5'turns) mod 2 == 1
@@ -1257,9 +1284,9 @@ proc checkHandTurns*(built: Parts) =
       "what it claims -- measured as the angle each held hand makes with the " &
       "pair's own axis, not taken on trust"
 
-  # Check rules 27 and 28.  Crossings are what wind makes: none at
-  # frame, one at half turn -- cross -- and two at whole one, one
-  # by each dancer, with diamond between.
+  # Check rules 27 and 28.  Crossings are what wind makes.
+  #   None at frame, and one at half turn: cross.
+  #   Two at whole one, one by each dancer, with diamond between.
   var
     smallest = Inf
     apart = Inf
@@ -1298,33 +1325,36 @@ proc checkHandTurns*(built: Parts) =
     &"The diamond pinched shut; got `{decimal(smallest, 0)}` of room in it."
 
   # Check rule 31.  `"don't draw it as a double box, draw it as one connection`
-  # `being straight and the other snaking around it."`  At turn and half,
-  # pair stops sharing its swing: one reach is plain chord between
-  # its hands and other carries all of it, which is three crossings held
-  # round straight line rather than two diamonds stacked.
-  # And it gives that swing up **late**.  Chain is walked, not jumped, so
-  # what lies between diamond and swan is seen: connection that ends up
-  # straight must keep its bend most of way there, or diamond falls apart
-  # into short stub and swan is built again rather than one opening into
-  # other.  Architect danced it and called that out, 2026-09-08.
+  #     `being straight and the other snaking around it."`.
+  #   At turn and half, pair stops sharing its swing.
+  #     One reach is plain chord between its hands, and other carries all of it.
+  #     That is three crossings held round straight line rather than two diamonds stacked.
+  # And it gives that swing up **late**.
+  #   Chain is walked, not jumped, so what lies between diamond and swan is seen.
+  #   Connection that ends up straight must keep its bend most of way there.
+  #     Otherwise diamond falls apart into short stub.
+  #     Swan is then built again rather than one opening into other.
+  #   Architect danced it and called that out, 2026-09-08.
   const
     holds_its_bend = 1.2'turns  #  Set wind by which straight one must keep most of its swing.
     most_of_it = 0.5  #  Set what most of it is, as share.
-  # This chain's swans stand Face-to-back, where arm over at first crossing runs straight
-  # (Architect, 2026-10-06, issue #375).
+  # This chain's swans stand Face-to-back, where arm over at first crossing runs straight.
+  #   Architect ruled so on 2026-10-06, in issue #375.
   doAssert shareWind(holds_its_bend, armOver(holds_its_bend), true) > most_of_it,
     &"The straight connection gives up its bend too early; at " &
     &"{decimal(float(holds_its_bend), 2)} turns it carries only " &
     &"`{decimal(shareWind(holds_its_bend, armOver(holds_its_bend), true), 2)}`."
-  # And what that bend is for: diamond keeps its two crossings all way to
-  # swan, where third joins them.  Pair that crosses once is one arm laid
-  # over other rather than going round it, and no such state lies between
-  # two positions of chain -- Architect's ruling, 2026-09-08.
-  # And it gains that third crossing **once**: pair reads two crossings, then
-  # three, and never goes back.  Count that rises and falls again is picture
-  # of pair unwinding half way through winding, which no dancer does, and
-  # Architect stops animation on any frame it likes -- so every frame answers
-  # for itself, not merely seven positions.
+  # And what that bend is for: diamond keeps its two crossings all way to swan.
+  #   Third crossing joins them there.
+  #   Architect's ruling, 2026-09-08, gives two claims.
+  #     Pair that crosses once is one arm laid over other rather than going round it.
+  #     No such state lies between two positions of chain.
+  # And it gains that third crossing **once**.
+  #   Pair reads two crossings, then three, and never goes back.
+  #   Count that rises and falls again is picture of pair unwinding half way through winding.
+  #     No dancer does that.
+  #   Architect stops animation on any frame it likes.
+  #     So every frame answers for itself, not merely seven positions.
   var
     fewest = high(int)
     gained = 0
@@ -1357,13 +1387,13 @@ proc checkHandTurns*(built: Parts) =
       &"that stretch do the two cross fewer than {fewest} times, and the " &
       &"third crossing arrives once and stays -- at " &
       &"{decimal(float(abs(turned_at)), 2)} of a turn"
-  # And snake does two things in that order, which is what keeps third
-  # crossing clear: pulls in against its partner while pair tightens, then
-  # opens out into loops that go round it.  Order is load-bearing -- snake
-  # that opens early drives that crossing under hand mark, where no break
-  # can be drawn -- so it is asserted rather than left to comment.
-  #   Snake of this chain is arm under at first crossing, since its swans stand
-  #     Face-to-back (Architect, 2026-10-06, issue #375).
+  # And snake does two things in that order, which is what keeps third crossing clear.
+  #   It pulls in against its partner while pair tightens.
+  #   Then it opens out into loops that go round it.
+  #   Order is load-bearing, so it is asserted rather than left to comment.
+  #     Snake that opens early drives that crossing under hand mark, where no break can be drawn.
+  #   Snake of this chain is arm under at first crossing, since its swans stand Face-to-back.
+  #     Architect ruled so on 2026-10-06, in issue #375.
   var
     tightest_snake = (share: Inf, at: 0'turns)
   for step in countup(100, 150, 1):
@@ -1397,11 +1427,12 @@ proc checkHandTurns*(built: Parts) =
       doAssert isNought(bowed[Arm.Left] - bowed[Arm.Right], RADIUS_BODY),
         &"A pair short of a swan drew lopsided; got `{position.name}`."
       continue
-    # Which connection runs straight is set by loop, and loop by facing at swan
-    # (Architect, 2026-10-06, issue #375).  This chain's swans stand Face-to-back,
-    # where pair under at first crossing loops up round arm over: arm over runs straight.
-    # Named from `armOver` rather than from `straightArm`, so this states
-    # rule instead of echoing whichever answer drawing happens to hold.
+    # Which connection runs straight is set by loop, and loop by facing at swan.
+    #   Architect ruled so on 2026-10-06, in issue #375.
+    #   This chain's swans stand Face-to-back.
+    #     There pair under at first crossing loops up round arm over: arm over runs straight.
+    #   Named from `armOver` rather than from `straightArm`.
+    #     So this states rule instead of echoing whichever answer drawing happens to hold.
     let
       straight = armOver(position.wind)
       snake = other(straight)
@@ -1409,10 +1440,11 @@ proc checkHandTurns*(built: Parts) =
       &"A swan's straight connection is not straight; got " &
       &"`{decimal(bowed[straight], 1)}` of bow in `{position.name}`."
     # Wide enough to be going round straight one, and not so wide that
-    # it has left figure altogether.  How wide within that is matter
-    # of looks and was settled by looking (rules 33 to 35), so bounds
-    # are only backstops -- what was actually wrong with swan was that
-    # it was drawn with straight bits, which is checked below.
+    #     it has left figure altogether.
+    #   How wide within that is matter of looks, and was settled by looking (rules 33 to 35).
+    #   So bounds are only backstops.
+    #     What was actually wrong with swan was that it was drawn with straight bits.
+    #     That is checked below.
     let
       put = settled(
         posedAt(position.wind, PHASE_HAND),
@@ -1428,10 +1460,10 @@ proc checkHandTurns*(built: Parts) =
       &"A swan's snake bows clean out of the figure; got " &
       &"`{decimal(bowed[snake], 1)}` against `{decimal(apart, 1)}` in " &
       &"`{position.name}`."
-    # Snake is under where position names other arm over -- at lead's own
-    # crossover.  Alternation then leaves it under at both outer crossings and
-    # over at middle, which is its loop passing up over straight one: so it is
-    # drawn in three pieces, and straight one, diving at middle, in two.
+    # Snake is under where position names other arm over -- at lead's own crossover.
+    #   Alternation then leaves it under at both outer crossings and over at middle.
+    #     Over at middle is its loop passing up over straight one.
+    #   So it is drawn in three pieces, and straight one, diving at middle, in two.
     var pieces: array[Arm, int]
     let dives = divesPair(pair[Arm.Left], pair[Arm.Right], position.wind)
     for arm in Arm:
@@ -1447,9 +1479,10 @@ proc checkHandTurns*(built: Parts) =
     inc swans
   doAssert swans == 2, &"Two swans expected; got `{swans}`."
 
-  # Check same-name chain's swans stand Face-to-face, where pair over at first crossing loops
-  # down round arm under: arm under runs straight (Architect, 2026-10-05 and 2026-10-06,
-  # issue #375).  Stated here beside cross-name chain's, so one rule reads for both.
+  # Check same-name chain's swans stand Face-to-face.
+  #   There pair over at first crossing loops down round arm under: arm under runs straight.
+  #   Architect ruled so on 2026-10-05 and 2026-10-06, in issue #375.
+  #   Stated here beside cross-name chain's, so one rule reads for both.
   let phase_paired = phaseChain(PAIRED)
   for wind in [-1.5'turns, 1.5'turns]:
     let pair = pairAt(PAIRED, wind, phase_paired)
@@ -1466,10 +1499,10 @@ proc checkHandTurns*(built: Parts) =
       &"`{decimal(bowed[snake], 1)}` of bow at `{decimal(float(wind), 1)}` turns."
 
   # Check rule 35.  `"make it smoother (a simpler curved, right now it looks`
-  # `jagged/sharp)."`  Reach is held as points so it can morph, and drawn
-  # as curves through them so it does not read as polygon it is stored
-  # as -- everywhere, still and moving alike, since corner is corner
-  # wherever it falls.
+  #     `jagged/sharp)."`.
+  #   Reach is held as points so it can morph.
+  #   It is drawn as curves through them so it does not read as polygon it is stored as.
+  #     That holds everywhere, still and moving alike, since corner is corner wherever it falls.
   var curved = 0
   for key, figure in built:
     for part in figure.split("<path "):
@@ -1490,16 +1523,16 @@ proc checkHandTurns*(built: Parts) =
       "is stored as, so what turns hard reads as turning rather than as a " &
       "run of corners"
 
-  # Check crossing is drawn as crossing: reach that dives loses one gap
-  # of its own length, as `hidesAt` sizes it, and reach that dives twice
-  # loses two -- which is alternation, measured rather than assumed.
+  # Check crossing is drawn as crossing.
+  #   Reach that dives loses one gap of its own length, as `hidesAt` sizes it.
+  #   Reach that dives twice loses two: that is alternation, measured rather than assumed.
   for i, position in CHAIN:
     let
       figure = built[&"hh_{i}"]
       pair = pairHand(position.wind)
-      # Alternation drawing uses, asked of drawing rather than repeated
-      # here: with three crossings it is two dives on one arm, one on
-      # other, and which arm takes which is `divesPair`'s to say.
+      # Alternation drawing uses, asked of drawing rather than repeated here.
+      #   With three crossings it is two dives on one arm, and one on other.
+      #   Which arm takes which is `divesPair`'s to say.
       cuts = divesPair(pair[Arm.Left], pair[Arm.Right], position.wind)
     for arm in Arm:
       var ink = 0.0
@@ -1508,9 +1541,9 @@ proc checkHandTurns*(built: Parts) =
       let
         whole = lengthPolyline(pair[arm])
         lost = whole - ink
-        # What breaking this reach where it dives takes out of it: cut
-        # drops whole sampled points, and one against end of reach
-        # drops fewer, so length is worked out rather than counted.
+        # What breaking this reach where it dives takes out of it.
+        #   Cut drops whole sampled points, and one against end of reach drops fewer.
+        #   So length is worked out rather than counted.
         want_lost = whole - cutGapsAt(pair[arm], pair[other(arm)], cuts[arm])
           .mapIt(lengthPolyline(it)).foldl(a + b, 0.0)
       doAssert abs(lost - want_lost) < 0.5,
@@ -1523,9 +1556,9 @@ proc checkHandTurns*(built: Parts) =
       &"{decimal(smallest, 0)} square units with its points {decimal(apart, 0)} apart"
 
   # Check rule 28 again.  `"the animations are very jankey and tied to the final`
-  # `visual representations."`  Nothing is told how far it has wound now, so
-  # test is that drawing moves smoothly: no frame of any walk
-  # shifts reach further than one step of turn itself would.
+  #     `visual representations."`.
+  #   Nothing is told how far it has wound now, so test is that drawing moves smoothly.
+  #     No frame of any walk shifts reach further than one step of turn itself would.
   var jump = 0'deg
   for manner in Manner:
     let description = MANNERS[manner]
@@ -1574,16 +1607,16 @@ proc checkHandTurns*(built: Parts) =
       &"A manner of turn did not wind a half turn; got " &
       &"`{decimal(float(spun), 1)}` for `{manner}`."
     winders.add description.title.toLowerAscii
-  # No count assert: `winders` gains one entry per manner unconditionally, so
-  # counting it against `Manner` could never fail.  doAssert in
-  # loop is check -- manner that does not wind stops build there.
+  # No count assert: `winders` gains one entry per manner unconditionally.
+  #   So counting it against `Manner` could never fail.
+  #   `doAssert` in loop is check -- manner that does not wind stops build there.
   told.add &"all {winders.len} manners wind the pair a half turn and so walk " &
       "the chain, orbits as much as axis turns -- because an orbit that keeps " &
       "its side to the centre turns the walker relative to their partner, " &
       "which is what lets the manners be equated at all"
 
-  # Walk each edge of chain once for each manner, settled and measured, as rules 29 and 30
-  # both read it: wind each arm makes, continuous over whole move.
+  # Walk each edge of chain once for each manner, settled and measured.
+  #   Rules 29 and 30 both read it so: wind each arm makes, continuous over whole move.
   var edges: array[Manner, seq[tuple[walk: Walk, put: seq[Pose], seen: array[Arm, seq[Degrees]]]]]
   for manner in Manner:
     let
@@ -1605,16 +1638,16 @@ proc checkHandTurns*(built: Parts) =
       edges[manner].add (walk: walk, put: put, seen: seen)
 
   # Check rule 29.  `"the animations don't have the proper breaks that the static`
-  # `images do ... they end up on the wrong z order."`  Moving reach cannot
-  # be cut into runs, so it wears its break as dash -- and what is
-  # measured here is that dash is really there, on right arm, at
-  # right place, on every frame.
+  #     `images do ... they end up on the wrong z order."`.
+  #   Moving reach cannot be cut into runs, so it wears its break as dash.
+  #   What is measured here is that dash is really there.
+  #     It stands on right arm, at right place, on every frame.
   func gapsIn(figure, shade: string): seq[seq[tuple[opens, shuts: float]]] =
-    ## Find where breaks fall along one shade of one connection, frame by
-    ##   frame, read back off dash pattern that drawing wrote.
-    ##   Read as places rather than counted, because break that lands on
-    ##     join between two shades is drawn as piece of each and
-    ##     is one break, not two.
+    ## Find where breaks fall along one shade of one connection, frame by frame.
+    ##   Read back off dash pattern that drawing wrote.
+    ##   Read as places rather than counted.
+    ##     Break that lands on join between two shades is drawn as piece of each.
+    ##     It is one break, not two.
     for part in figure.split("<path "):
       if &"stroke=\"{shade}\"" notin part:
         continue
@@ -1626,9 +1659,9 @@ proc checkHandTurns*(built: Parts) =
         listed = part[at+opens.len..<part.find('"', at+opens.len)]
         frames: seq[string] = listed.split(';')
       for frame in frames:
-        # Run, gap, run, gap, rest -- with first run written one gap
-        # longer and whole pattern started one gap in, so first run
-        # is difference of those two.
+        # Run, gap, run, gap, rest.
+        #   First run is written one gap longer, and whole pattern started one gap in.
+        #   So first run is difference of those two.
         let says: seq[string] = frame.split(' ')
         var
           lengths = @[parseFloat(says[0]) - parseFloat(says[1])]
@@ -1663,9 +1696,9 @@ proc checkHandTurns*(built: Parts) =
           doAssert shades[arm][k].len == walk.poses.len,
             &"A break does not run the whole move; got " &
             &"`{shades[arm][k].len}` of `{walk.poses.len}` in `{manner}`."
-      # Every crossing broken exactly once, frame by frame, and broken on
-      # arm that alternation names: crossing with none or with two is
-      # picture that does not say which connection is on top.
+      # Every crossing broken exactly once, frame by frame.
+      #   Each is broken on arm that alternation names.
+      #   Crossing with none or with two is picture that does not say which connection is on top.
       var first_cuts: array[Arm, seq[Point]]
       for i in 0..<put.len:
         var
@@ -1682,17 +1715,16 @@ proc checkHandTurns*(built: Parts) =
             spun[arm],
             share = shareWind(turns(spun[arm]), arm, true),
           )
-        # Drawing reads wind off Left connection to say which arm is on
-        # top, so check reads it off same one and asks `divesPair` for
-        # answer rather than working it out again.
+        # Drawing reads wind off Left connection to say which arm is on top.
+        #   So check reads it off same one.
+        #   It asks `divesPair` for answer rather than working it out again.
         let meetings = crossings(routes[Arm.Left], routes[Arm.Right])
         for arm in Arm:
           let
             middle = routes[arm].len div 2
             deep = lengthPolyline(routes[arm][0..middle])
-          # Every break that drawing wrote, put into one measure along
-          # whole reach: light shade's own distances run on from where
-          # deep one leaves off.
+          # Every break that drawing wrote, put into one measure along whole reach.
+          #   Light shade's own distances run on from where deep one leaves off.
           var marks: seq[tuple[opens, shuts: float]]
           for k in 0..1:
             for mark in shades[arm][k][i]:
@@ -1703,17 +1735,16 @@ proc checkHandTurns*(built: Parts) =
           var dips: seq[float]
           for meeting in divesPair(routes[Arm.Left], routes[Arm.Right],
                                    turns(spun[Arm.Left]))[arm]:
-            # Where break for that crossing sits, asked of drawing rather
-            # than worked out again.  Crossing lying nearer to hand than
-            # half its own shadow carries none, since gap would hang off
-            # end (`gapFor`), and there is then nothing to look for.
+            # Where break for that crossing sits, asked of drawing rather than worked out again.
+            #   Crossing lying nearer to hand than half its own shadow carries none.
+            #     Gap would hang off end (`gapFor`).
+            #     There is then nothing to look for.
             let gap = gapDive(routes[arm], routes[other(arm)], meeting)
             if gap.shuts > gap.opens:
               dips.add (gap.opens + gap.shuts) / 2
-          # Each dive wears one break, and no break is worn anywhere else --
-          # which together are what crossing being drawn as crossing
-          # means, however break happened to fall across two
-          # shades (rules 29, 31).
+          # Each dive wears one break, and no break is worn anywhere else.
+          #   Together those are what crossing being drawn as crossing means (rules 29, 31).
+          #   That holds however break happened to fall across two shades.
           for at in dips:
             doAssert marks.anyIt(at >= it.opens - 1 and at <= it.shuts + 1),
               &"A crossing is drawn without a break; got a dive at " &
@@ -1724,11 +1755,11 @@ proc checkHandTurns*(built: Parts) =
               &"A break is drawn without a crossing; got one at " &
               &"`{decimal(mark.opens, 1)}` on `{arm}` in `{manner}` edge `{edge}` " &
               &"frame `{i}`."
-          # And every piece break leaves is long enough to read as
-          # line.  Round cap draws piece of no length as disc as wide as
-          # line, so sliver at either end of half -- at seam between two
-          # shades, or at hand -- comes out as dot, and dot inside break
-          # reads as connection coming through it.
+          # And every piece break leaves is long enough to read as line.
+          #   Round cap draws piece of no length as disc as wide as line.
+          #   So sliver at either end of half comes out as dot.
+          #     That end is at seam between two shades, or at hand.
+          #   Dot inside break reads as connection coming through it.
           for k in 0..1:
             let
               stretch = if k == 0: deep else: lengthPolyline(routes[arm]) - deep
@@ -1737,10 +1768,10 @@ proc checkHandTurns*(built: Parts) =
               let after = if m + 1 < here.len: here[m+1].opens - mark.shuts
                           else: stretch - mark.shuts
               for piece in [mark.opens, after]:
-                # Nothing at all is written as nothing to within precision
-                # markup carries, which is one decimal on each of several
-                # numbers.  Drawing emits no piece between that and
-                # `RUN_SEEN`, so gap between them is where fault shows.
+                # Nothing at all is written as nothing to within precision markup carries.
+                #   That precision is one decimal on each of several numbers.
+                #   Drawing emits no piece between that and `RUN_SEEN`.
+                #     So gap between them is where fault shows.
                 doAssert piece <= written or piece >= RUN_SEEN - written,
                   &"A break leaves a piece too short to read as line; got " &
                   &"`{decimal(piece, 2)}` on `{arm}` shade `{k}` in `{manner}` " &
@@ -1749,10 +1780,9 @@ proc checkHandTurns*(built: Parts) =
           if i == 0:
             first_cuts[arm] = divesPair(routes[Arm.Left], routes[Arm.Right],
                                         turns(spun[Arm.Left]))[arm]
-      # And arm it breaks is arm its still breaks, and as many
-      # times -- which is disagreement this rule was given for.
-      # Measured as length lost, so break that lands where two
-      # shades meet is still seen.
+      # And arm it breaks is arm its still breaks, and as many times.
+      #   That is disagreement this rule was given for.
+      #   Measured as length lost, so break that lands where two shades meet is still seen.
       let
         still = built[&"hw_{description.tag}_{edge}_still"]
         pair = pairHand(CHAIN[edge].wind)
@@ -1762,9 +1792,8 @@ proc checkHandTurns*(built: Parts) =
           ink += inkLength(still, shade)
         let
           whole = lengthPolyline(pair[arm])
-          # What its still would lose if it were cut where move's own
-          # first frame dives: same arm, same places, same
-          # length gone.
+          # What its still would lose if it were cut where move's own first frame dives.
+          #   Same arm, same places, same length gone.
           want_lost = whole - cutGapsAt(
             pair[arm],
             pair[other(arm)],
@@ -1782,13 +1811,13 @@ proc checkHandTurns*(built: Parts) =
       "into pieces could not be morphed at all"
 
   # Check rules 30 and 31.  `"the boxes/diamonds are the ends of the turn chain`
-  # `... that double box is not allowed"`, and then `"hand to hand actually has`
-  # `an extra half turn on both ends"`.  Rule was that chain has ends
-  # and they hold, never that ends sit at whole turn: they are
-  # swans now, so no frame of any animation may be found past turn and
-  # half -- and every edge has to walk chain rather than off side of
-  # it.  What rule 30 refused, double box, is refused by swan being
-  # drawn as swan, which is asserted above.
+  #     `... that double box is not allowed"`.
+  #   And then `"hand to hand actually has an extra half turn on both ends"`.
+  #   Rule was that chain has ends and they hold, never that ends sit at whole turn.
+  #     They are swans now, so no frame of any animation may be found past turn and half.
+  #     And every edge has to walk chain rather than off side of it.
+  #   What rule 30 refused, double box, is refused by swan being drawn as swan.
+  #     That is asserted above.
   var
     winding = 0
     reach = 0'deg
@@ -1809,8 +1838,8 @@ proc checkHandTurns*(built: Parts) =
             &"An animation winds past the end of the chain; got " &
             &"`{decimal(float(turns(turned_by)), 2)}` turns at frame `{i}` of " &
             &"`{manner}` edge `{edge}`."
-        # And it starts and turns where chain says, so edges are
-        # chain: out to next position along, and back as it came.
+        # And it starts and turns where chain says, so edges are chain.
+        #   Edge goes out to next position along, and back as it came.
         doAssert spun[0] =~ degrees(CHAIN[edge].wind) and
             spun[^1] =~ degrees(CHAIN[edge].wind),
           &"An edge does not start and end on its own position; got " &
@@ -1844,9 +1873,9 @@ proc checkHandTurns*(built: Parts) =
       &"each way, where one connection runs straight to within " &
       &"{decimal(flattest, 2)} and the other snakes {decimal(snakiest, 0)} round it"
 
-  # Check rules 17, 21 and 33.  Above on every hand, still and moving
-  # alike -- and moving hand's hatch stays where it is in mark, which
-  # it does by mark being carried rather than animating its own place.
+  # Check rules 17, 21 and 33.  Above on every hand, still and moving alike.
+  #   Moving hand's hatch stays where it is in mark.
+  #   It does so by mark being carried rather than animating its own place.
   var
     hatched = 0
     hatch_still = 0
@@ -1854,7 +1883,7 @@ proc checkHandTurns*(built: Parts) =
     if not (key.startsWith("hh_") or key.startsWith("hw_") or
             key.startsWith("hc_")):
       continue
-    doAssert "r=\"2.7\"" notin figure,
+    doAssert MARKUP_RADIUS_DOT notin figure,
       &"A high dot appears where above was asked for; got `{key}`."
     doAssert "url(#h" in figure,
       &"A hand lost its level; got no hatch in `{key}`."

@@ -1,29 +1,29 @@
 ## Record sweeps for rig viewer, as `design/rig.json`.
 ##
-##   Run at build time, natively: engine is C, page is script in browser, so every
+##   Run at build time, natively: engine is C, page is script in browser.  So every
 ##     figure page draws is found here and played there.
 ##   Written beside source rather than under `build/`, and recorded by verb of its own, as
-##     `design/modelled.json` is: recording costs eight sweeps and one stance search for each
-##     still card that mirrors no other, and every `pages` run would pay for it.  `rig_page`
+##     `design/modelled.json` is.  Recording costs eight sweeps and one stance search for each
+##     still card that mirrors no other.  Every `pages` run would pay for it.  `rig_page`
 ##     folds it into page, which is published as single document and so may leave nothing to
 ##     fetch.  Its jobs share one queue with modelled's (`design/record`).
 ##   Each sweep is planned way, at band of its hold, however far walk would carry it
-##     (`seen.shown`), and says so (`planned`): it keeps no moment that gave, and its last moment
+##     (`seen.shown`).  It says so (`planned`): it keeps no moment that gave, and its last moment
 ##     stands.
-##   What is constant through sweep is written once -- radius and owner of each
-##     capsule, and each joint's two ends -- and only what moves is written per
+##   What is constant through sweep is written once.  That is radius and owner of each
+##     capsule, and each joint's two ends.  Only what moves is written per
 ##     moment.  Straight transcription ran to four megabytes; this is fifth of
 ##     that and says exactly as much.
 ##
-##   Every still card of Reference is recorded beside sweeps, one moment each,
-##     wound to its facing as `walk.stood` winds it, so viewer can lay simulation's
+##   Every still card of Reference is recorded beside sweeps, one moment each.
+##     Each is wound to its facing as `walk.stood` winds it, so viewer can lay simulation's
 ##     answer beside each cell.
 ##   Each answered still is kept once.  Reflected twin card (`walk.twinAnswering`) keeps none of
-##     its own: it names card that keeps still it mirrors (`mirror`), and page mirrors that
+##     its own.  It names card that keeps still it mirrors (`mirror`), and page mirrors that
 ##     still (`design/twins`).  Twin whose answer no card asks keeps answer itself, under its
 ##     own name.
 ##
-##   Recording is kept with stamp of physics, jobs and this verb (`design/stamps`), and verb
+##   Recording is kept with stamp of physics, jobs and this verb (`design/stamps`).  Verb
 ##     whose stamp is unchanged records nothing again.  Page leaves stamp out, so page changes
 ##     only where recording does.
 
@@ -38,7 +38,7 @@ import ../simulation/[body, hold, rig, seen]
 from ../simulation/rigid import Mark
 from ../simulation/walk import mirrored, Swan, twinAnswering
 from ../simulation/words import LUT_WORD_BY_BAND
-from ../src/dance_ontology/measure import `'turns`, `<`, Turns
+from ../src/dance_ontology/measure import `'turnsSimulation`, `<`, TurnsSimulation
 import ./[asks, stamps]
 
 
@@ -67,22 +67,22 @@ const  #  List sweeps worth watching, and round figures of recording.
      false, Band.Torso),
     ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
      true, Band.Torso)]
-    ## List eight sweeps worth watching: four holds above, and two chains at each lower level,
-    ##   where floor and engine still argue.
+    ## List eight sweeps worth watching: four holds above, and two chains at each lower level.
+    ##   Lower levels are where floor and engine still argue.
     ##   Above is where sections `B` to `G` are drawn, and where section `A`, which draws no
     ##     level, is asked.
     ##   Reached by `design/floors`, which plans each at band of its hold, and by
     ##     `tests/suites/test_asks`, which counts them.
   PLACE = 4  ## Count decimal places kept.
-            ##   Tenth of millimetre on lengths, and finer than any reading on angles; more is noise
-            ##     from solver's own jitter.
+            ##   Tenth of millimetre on lengths, and finer than any reading on angles.  More is
+            ##     noise from solver's own jitter.
             ##   Reached by `tests/suites/test_asks` through `{.all.}`.
 
 
 func toFigure(value: float): string =
   ## Write shortest text that still says figure to `PLACE`, with no trailing nought.
-  ##   Nought is written `0` rather than `0.0000`: file holds tens of thousands
-  ##     of them and page reads both same way.
+  ##   Nought is written `0` rather than `0.0000`.  File holds tens of thousands
+  ##     of them, and page reads both same way.
   if abs(value) < 0.5 / (10.0^PLACE):
     return "0"
   result = formatFloat(value, ffDecimal, PLACE)
@@ -96,8 +96,8 @@ func toJsonArray(values: seq[float]): string =
   "[" & bits.join(",") & "]"
 
 func toJsonArray[E: enum](members: typedesc[E]): string =
-  ## Write name of each member of `members` as JSON array, lowercase, so viewer reads names enum
-  ##   gives and never copy of them.
+  ## Write name of each member of `members` as JSON array, lowercase.
+  ##   So viewer reads names enum gives, and never copy of them.
   var bits: seq[string]
   for member in members: bits.add "\"" & toLowerAscii($member) & "\""
   "[" & bits.join(",") & "]"
@@ -105,11 +105,11 @@ func toJsonArray[E: enum](members: typedesc[E]): string =
 func wrap(text: string, width = 96): string =
   ## Wrap whole field, name and all, breaking long run of figures across lines after commas.
   ##   Rejected: wrapping after its name, which runs first line past hundred columns.
-  ##   Charter holds every committed file to hundred columns, and one sweep's points on one line
+  ##   Charter holds every committed file to hundred columns.  One sweep's points on one line
   ##     runs to hundreds of thousands.
-  ##   Break is decided before piece is written, not after: deciding after lets
+  ##   Break is decided before piece is written, not after.  Deciding after lets
   ##     line run one whole figure past width.
-  ##   Only figures go through here, never text: hold's name carries comma of its
+  ##   Only figures go through here, never text.  Hold's name carries comma of its
   ##     own, and breaking inside it would be breaking inside string.
   var
     line = 0
@@ -228,13 +228,13 @@ func toLinks(cut: Cut): seq[Link] =
     result.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
 
 func sweptSwan(links: seq[Link]): Option[Swan] =
-  ## Name swan of hold on way rig sweeps it, which turns positive (`shown`): pair its card
-  ##   draws straight, and turns it stands at (`asks.StillAsk`), or none where no card draws
-  ##   swan.
+  ## Name swan of hold on way rig sweeps it, which turns positive (`shown`).
+  ##   Swan is pair its card draws straight, and turns it stands at (`asks.StillAsk`).
+  ##   None where no card draws swan.
   ##   Read off card, so sweep and still cannot wind two different swans.
   ##   Reached by `design/floors` through `{.all.}`.
   for ask in stillAsks():
-    if ask.straight.isSome and ask.turns > 0'turns and ask.links == links:
+    if ask.straight.isSome and ask.turns > 0'turnsSimulation and ask.links == links:
       return some((ask.straight.get, ask.turns))
 
 func nameJob*(job: Job): string =
@@ -242,9 +242,9 @@ func nameJob*(job: Job): string =
   if job.is_still: job.ask.key
   else: &"{SHOWN[job.cut].name}, {LUT_WORD_BY_BAND[SHOWN[job.cut].band]}"
 
-func keeperTwin(ask: StillAsk, links: seq[Link], turns: Turns): string =
-  ## Find card that keeps answer to reflected twin `ask`: first card that asks it unreflected,
-  ##   or `ask` itself where none does.
+func keeperTwin(ask: StillAsk, links: seq[Link], turns: TurnsSimulation): string =
+  ## Find card that keeps answer to reflected twin `ask`.
+  ##   It is first card that asks it unreflected, or `ask` itself where none does.
   for other in stillAsks():
     # Exact: one question, one count of turns, as key of its answer spells it to last bit.
     if not twinAnswering(other.links, other.turns, other.isRestAway).is_reflected and
@@ -257,8 +257,8 @@ func keeperTwin(ask: StillAsk, links: seq[Link], turns: Turns): string =
 
 proc recordJob*(job: Job): tuple[note, text: string] =
   ## Record one job: line saying what it found, and its text as page reads it.
-  ##   Still card is wound to its facing from distance that sits easiest, and kept as one moment;
-  ##     card no distance holds is kept with no moment.
+  ##   Still card is wound to its facing from distance that sits easiest, and kept as one moment.
+  ##     Card no distance holds is kept with no moment.
   ##   Reflected twin card names card that keeps its answer, and asks engine nothing.
   if job.is_still:
     let

@@ -1,40 +1,41 @@
 ## Map where human shoulder lets its upper arm point, as two studies measured it.
 ##
-##   Direction is read from moving shoulder joint to elbow, in body's mirrored terms: x out to
-##     arm's own side, y fore, z up.  Left arm is read in mirror (`limb.ownTerms`), so one edge
-##     serves both arms.
-##   Engin and Chen 1987 had ten men carry upper arm round furthest boundary each reached by
-##     his own effort, and fitted each boundary on mean joint axes (Table 3.3, Eq. 3.2.1).
+##   Direction is read from moving shoulder joint to elbow, in body's mirrored terms.
+##     Terms are x out to arm's own side, y fore, z up.  Left arm is read in mirror
+##     (`limb.ownTerms`), so one edge serves both arms.
+##   Engin and Chen 1987 had ten men carry upper arm round furthest boundary each reached.
+##     Each man moved by his own effort.  Study fitted each boundary on mean joint axes
+##     (Table 3.3, Eq. 3.2.1).
 ##     Direction is allowed where one of them reached it: θ under largest of ten edges on its
-##     meridian, which is their active union.
-##   On lower front quarter, φ from 180 to 270 degrees, their men met own trunk (p. 55), so
+##     meridian.  That is their active union.
+##   On lower front quarter, φ from 180 to 270 degrees, their men met own trunk (p. 55).  So
 ##     edge there is trunk's as much as shoulder's.  There direction is also allowed where one
-##     of Haering's sixteen adults reached it (union of sixteen hulls, Fig. 15a).  Nowhere else
-##     do adults decide (issue 611, variant V2).
+##     of Haering's sixteen adults reached it.  That is union of sixteen hulls (Fig. 15a).
+##     Nowhere else do adults decide (issue 611, variant V2).
 ##     Cost: edge steps where quarter starts and ends, by how far adults went past men there:
 ##       42.1 degrees at 180 and 8.6 at 270.  Accepted -- span is Architect's ruling.
 ##   Edge is hard.  Past it direction is refused, with no ease, and `Outside.angle` says how
-##     far: θ less edge on same meridian, positive outside, which is polar margin.
+##     far.  It is θ less edge on same meridian, positive outside, which is polar margin.
 ##     Cost: polar margin is not shortest arc to edge.  Within ten degrees of edge, arc is
-##       under 0.6 degrees shorter for 67 of 100 recorded arms, and up to 8.6 shorter beside
+##       under 0.6 degrees shorter for 67 of 100 recorded arms.  It is up to 8.6 shorter beside
 ##       seam at 270.  Accepted -- Architect ruled polar, measured 2026-10-11.
 ##   Arm, held or free, may still lie `GIVE_EDGE` past edge, as judge lets swing lie past its
-##     end: engine's wall holds arm there (`rigid.holdSwing`), and judge stops arm past it
+##     end.  Engine's wall holds arm there (`rigid.holdSwing`).  Judge stops arm past it
 ##     (`rigid.stoppedBy`, `rigid.stoppedFree`).
 ##     Architect keeps this give on hard edge (issue 611, 2026-10-11, D3).
 ##   Trap: arm hanging plumb lies on seam at 180, since `y_jt` is horizontal.  It is 31.6 degrees
-##     inside along its meridian, yet 0.007 from edge: hair behind plumb, men decide, and refuse
+##     inside along its meridian, yet 0.007 from edge.  Hair behind plumb, men decide, and refuse
 ##     it by about ten.  Suite trips on it.
-##   Adults' edge is derived at compile time from figure's outline (`OUTLINE_ADULTS`): traced
-##     out along each meridian from pole to where union's run ends, every break narrower than
-##     `BREAK_ADULTS` closed, and laid straight between knots.  Knots stand `STEP_ADULTS` apart,
-##     and more go between two wherever their chord misses trace by over `CHORD_ADULTS`, so
-##     edge keeps union's jumps too, 5.5 degrees near 186.  Suite reads it every hundredth of
-##     degree.
+##   Adults' edge is derived at compile time from figure's outline (`OUTLINE_ADULTS`).  It is
+##     traced out along each meridian from pole to where union's run ends.  Every break narrower
+##     than `BREAK_ADULTS` is closed, and edge is laid straight between knots.  Knots stand
+##     `STEP_ADULTS` apart.  More go between two wherever their chord misses trace by over
+##     `CHORD_ADULTS`.  So edge keeps union's jumps too, 5.5 degrees near 186.  Suite reads it
+##     every hundredth of degree.
 ##     Cost: about 0.7 s of compile time in each binary that imports module.  Small importer
-##       built in 2.46 s and 2.51 s, against 1.72 s and 1.87 s with edge tabled per half
-##       degree, measured 2026-10-11 on four cores.  Trace strides `STRIDE_ADULTS`, so run or
-##       break narrower than that may go unseen; figure itself is read to about 1.25 degrees.
+##       built in 2.46 s and 2.51 s.  With edge tabled per half degree, it built in 1.72 s and
+##       1.87 s.  Both measured 2026-10-11 on four cores.  Trace strides `STRIDE_ADULTS`, so run
+##       or break narrower than that may go unseen.  Figure itself is read to about 1.25 degrees.
 ##   Twist of upper arm is no part of this edge: engine keeps its own window (`rig`, issue 622).
 ##
 ##   |------------------|--------------------------------------------|----------------------------|
@@ -52,8 +53,8 @@
 ##   | `EDGES_ADULTS`   | outer end of Fig. 15a's union, by meridian | adults' edge, knot by knot |
 ##   |------------------|--------------------------------------------|----------------------------|
 ##
-##   Engin and Chen 1987: Human joint articulation and motion-resistive properties,
-##     AAMRL-TR-87-011, DTIC ADA182574, chapter 3.  Pages are report's own numbers.
+##   Engin and Chen 1987: Human joint articulation and motion-resistive properties.
+##     Report AAMRL-TR-87-011, DTIC ADA182574, chapter 3.  Pages are report's own numbers.
 ##   Haering 2015: PhD thesis, Université de Montréal, after Haering 2014 (J Biomech Eng 136).
 
 {.experimental: "strictFuncs".}
@@ -83,8 +84,8 @@ type  #  Define direction, edge and whose effort decides each, as Engin and Chen
   Outside* = object  ## Define how far one direction lies past edge, and whose effort decides.
     angle*: Radians  ## Hold θ less edge on same meridian: positive outside, negative inside.
     source*: Source
-      ## Name men where one of them reached direction; adults where only adults did; else whose
-      ##   edge refuses it.
+      ## Name men where one of them reached direction, and adults where only adults did.
+      ##   Else name whose edge refuses it.
 
   Knot* = tuple[φ, θ: Degrees]  ## Define point of adults' edge: meridian, and edge on it.
 
@@ -114,9 +115,9 @@ const  #  Transcribe pole and men's coefficients, and adults' span and outline.
     [1.43259, -0.00208, -0.31430, -0.00739, 0.31598,
      0.45068, 0.51082, -0.44820, -0.51794, -0.12297],
   ]
-    ## List each man's edge on mean joint axes, C1 to C10 of Eq. 3.2.1: space-based voluntary
-    ##   coefficients (Table 3.3, p. 38).
-    ##   Held in man's order.  Printed rows 1 and 2 belong to men 2 and 1: each fits his own
+    ## List each man's edge on mean joint axes, C1 to C10 of Eq. 3.2.1.
+    ##   They are space-based voluntary coefficients (Table 3.3, p. 38).
+    ##   Held in man's order.  Printed rows 1 and 2 belong to men 2 and 1.  Each fits his own
     ##     Table 3.2 edge, carried onto mean axes, and no other, which suite holds.
     ##   C10 of man 10 prints -0.11297; printed mean and variance need -0.12297, held here.
   SPAN_ADULTS* = (lower: 180'deg, upper: 270'deg)
@@ -162,11 +163,12 @@ const  #  Transcribe pole and men's coefficients, and adults' span and outline.
     28.9, 26.7, 26.6, 22.9, 20.8, 20.9, 17.9, 16.1, 15.3, 11.6,  # plane 170
     11.2,  # plane 180
   ]
-    ## List degrees: largest elevation from hanging of union of sixteen hulls, eight men and eight
-    ##   women, on each plane of elevation, one degree apart from -180 (Haering 2015, Fig. 15a,
-    ##   lower panel, p. 59), as step 1 of issue 611 read it off outline.
+    ## List degrees: largest elevation from hanging of union of sixteen hulls, on each plane.
+    ##   Step 1 of issue 611 read them off outline (Haering 2015, Fig. 15a, lower panel, p. 59).
+    ##   Hulls are of eight men and eight women there.
+    ##   Planes of elevation stand one degree apart from -180.
     ##   Plane is nought out to side, ninety forward, minus ninety back.  Where labels caught
-    ##     outline (planes -99 to -95, 170 to 177), step 1's pixel mask is read; where lobe near
+    ##     outline (planes -99 to -95, 170 to 177), step 1's pixel mask is read.  Where lobe near
     ##     vertical behind back joins main body (-66 to -44), main body is kept.  Over 100.9
     ##     degrees never binds on lower front quarter, so reading near vertical reaches no law.
   BREAK_ADULTS* = 3'deg
@@ -185,15 +187,16 @@ const  #  Transcribe pole and men's coefficients, and adults' span and outline.
   GIVE_EDGE* = toRadians(2'deg)
     ## Set how far arm, held or free, may lie past edge and still hold: two degrees.
     ##   As judge gives swing past either end: `rigid.GIVE` of its twenty degree ease.
-    ##   Same reason: arm leant on its wall sits that far past it, under three degrees that flesh
-    ##     gives, and slides along it.
+    ##   Same reason: arm leant on its wall sits that far past it, and slides along it.
+    ##     That is under three degrees that flesh gives.
 
 
 func axesJoint*(pole: tuple[φ, θ: Degrees]): array[3, Vector] =
-  ## Read joint axes `x_jt`, `y_jt`, `z_jt` of pole given in degrees, in body's mirrored
-  ##   terms, i.e. Eq. 3.5.1 (p. 34).
-  ##   Fixed body axes run fore, out to arm's side, and down: z about fixed body's down by
-  ##     φ_n, then about turned y by θ_n.  Body's mirrored terms take them as y, x and -z.
+  ## Read joint axes `x_jt`, `y_jt`, `z_jt` of pole given in degrees, i.e. Eq. 3.5.1 (p. 34).
+  ##   Axes are in body's mirrored terms.
+  ##   Fixed body axes run fore, out to arm's side, and down.  Joint axes turn from them about
+  ##     z, body's down, by φ_n, then about turned y by θ_n.  Body's mirrored terms take them as
+  ##     y, x and -z.
   let
     (φ, θ) = (toRadians(pole.φ), toRadians(pole.θ))
     x_fixed: Vector = (cos(θ) * cos(φ), cos(θ) * sin(φ), -sin(θ))
@@ -247,12 +250,13 @@ func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
   ##   Close every break narrower than `BREAK_ADULTS`: outer end of run that holds pole.
   ##   Each crossing is halved down, so break is measured end to end and not by stride.
   func isHeld(θ: Degrees, across: Vector): bool =
-    ## Decide whether union holds direction `θ` from pole toward `across`: elevation from
-    ##   hanging under outline at its plane, outline straight between whole degrees.
+    ## Decide whether union holds direction `θ` from pole toward `across`.
+    ##   It does where elevation from hanging is under outline at its plane.
+    ##   Outline runs straight between whole degrees.
     ##   Arithmetic written out, crossings of degrees and radians too, since compile time pays
     ##       for each call.
     ##     Through `toRadians` and `toDegrees`, `nim check` of module took longer in each pair,
-    ##         measured (`PROVENANCE.md`, Rules deferred, gives figures and machine).
+    ##         measured.  `PROVENANCE.md`, Rules deferred, gives figures and machine.
     let
       (c, s) = (cos(float(θ) * PI / 180.0), sin(float(θ) * PI / 180.0))
       (x, y, z) = (AXES_MEAN[2].x * c + across.x * s, AXES_MEAN[2].y * c + across.y * s,
@@ -287,11 +291,11 @@ func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
   stopped.get(180'deg)
 
 func knotsTraced(): seq[Knot] {.compileTime.} =
-  ## Trace adults' edge at knots `STEP_ADULTS` apart over `SPAN_ADULTS`, and between two knots
-  ##   wherever their chord misses trace at its middle by over `CHORD_ADULTS`, down to knots
-  ##   `NARROWEST_ADULTS` apart.
+  ## Trace adults' edge at knots `STEP_ADULTS` apart over `SPAN_ADULTS`.
+  ##   Add knot between two where their chord misses trace at its middle by over `CHORD_ADULTS`.
+  ##   Go down to knots `NARROWEST_ADULTS` apart.
   ##   In order of meridian.
-  ##   Middle alone is read, so feature that spares middle of its chord goes unseen; suite reads
+  ##   Middle alone is read, so feature that spares middle of its chord goes unseen.  Suite reads
   ##     edge every hundredth of degree.
   func split(a, z: Knot, knots: var seq[Knot]) =
     ## Put knots between `a` and `z`, in order, while chord misses trace.
@@ -317,9 +321,9 @@ const  #  Trace adults' edge at build time, knot by knot.
     ## List knots of adults' edge as trace finds them, at compile time alone, so `EDGES_ADULTS`
     ##   knows its length.
 
-  #  List adults' edge over `SPAN_ADULTS`, knot by knot in order of meridian, degrees: where
-  #      union of Haering's sixteen adults ends along each meridian of mean joint axes
-  #      (Fig. 15a, p. 59).
+  #  List adults' edge over `SPAN_ADULTS`, knot by knot in order of meridian, degrees.
+  #    Edge is where union of Haering's sixteen adults ends along each meridian (Fig. 15a, p. 59).
+  #    Meridians are those of mean joint axes.
   EDGES_ADULTS* = block:
     var edges: array[TRACED_ADULTS.len, Knot]
     for i, knot in TRACED_ADULTS: edges[i] = knot

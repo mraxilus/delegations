@@ -1,16 +1,17 @@
 ## Read what report says off simulation once, on every core, and keep it with stamp of physics.
 ##
 ##   Report (`verdicts`) is words over numbers.  Numbers take sweeps and stills that
-##     walk turn through engine from every distance couple may stand at: 33 minutes on one
-##     core, measured 2026-09-26, where words take none.  So numbers are read here into
-##     plain readings and kept in `simulation/verdicts.json`, and report renders words from
-##     them.  Change to words alone renders again in seconds.
-##   Readings are held to physics by stamp: digest of every `simulation/*.nim` but those that
-##     only say words or ask laws' questions (`LEAVING`), and engine's pinned commit.
+##     walk turn through engine from each distance couple may stand at.  They take 33
+##     minutes on one core, measured 2026-09-26, where words take none.  So numbers are
+##     read here into plain readings and kept in `simulation/verdicts.json`, and report
+##     renders words from them.  Change to words alone renders again in seconds.
+##   Readings are held to physics by stamp.  Stamp is digest of engine's pinned commit, and of
+##     each `simulation/*.nim` but those of `LEAVING`.  Those only say words or ask laws'
+##     questions.
 ##     Other stamp reads nothing kept, and everything is read again.
-##   Readings are plain values, with no string and no sequence in them, so each worker
+##   Readings are plain values, with no string and no sequence in them.  So each worker
 ##     writes its own into place allotted before any thread starts, as `answers` does.
-##   Report says which readings it wants by rendering: reading it lacks is asked for,
+##   Report says which readings it wants by rendering.  Reading it lacks is asked for,
 ##     and render that lacked any is thrown away.  List of what report asks is never
 ##     written twice.
 
@@ -20,7 +21,8 @@ import std/[algorithm, json, jsonutils, options, os, sequtils, tables]
 
 import ./[answers, body, hold, limb, read, rig, rigid, walk]
 from ./engine import HERE
-from ../src/dance_ontology/measure import `$`, `'turns`, `*`, `/`, `<`, Metres, Turns
+from ../src/dance_ontology/measure import `$`, `'turnsSimulation`, `*`, `/`, `<`, Metres,
+  TurnsSimulation
 
 
 const  #  Locate kept readings, and bound what stamp and report read.
@@ -38,14 +40,13 @@ type  #  Define what report reads of sweeps and rungs, and what it asks for.
     lies*: array[2, array[Body, Option[Lying]]]
       ## Locate where each connection's arm lies on its own body, by body.
     strain*: float  ## Hold strain of tightest joint (`tightest`).
-    hand_height*: Metres
-      ## Hold height first connection's hand is carried at (`pointCarried`).
+    hand_height*: Metres  ## Hold height first connection's hand is carried at (`pointCarried`).
     crossed*: int  ## Count how many times connections cross in plan.
     over*: array[CROSSED, int]  ## Name which connection is over, at each crossing.
 
   WayRead* = object  ## Define one way of sweep, as report reads it.
     is_stopped*: bool
-    at*: Turns
+    at*: TurnsSimulation
     apart*: Metres
     why*: Stop
     whose*: Option[Hand]  ## Name whose hand it gave at, or none where nothing gave.
@@ -71,7 +72,7 @@ type  #  Define what report reads of sweeps and rungs, and what it asks for.
 
   RungAsk* = object  ## Define rung of cross-name chain report asks for.
     band*: Band
-    turn*: Turns
+    turn*: TurnsSimulation
 
   Readings* = object  ## Define every reading kept, by what it is of, and stamp of physics.
     stamp*: string
@@ -108,12 +109,12 @@ func `==`*(a, b: RungAsk): bool = key(a) == key(b)
 
 #[ Single Reading ]#
 
-func momentAt*(sweep: Swept, at: Turns): Option[Moment] =
+func momentAt*(sweep: Swept, at: TurnsSimulation): Option[Moment] =
   ## Find moment nearest `at` turns, from whichever way reaches it; none where neither does.
-  ##   Way that passes `at` holds moment within half of walk's step of it, since walk steps
-  ##     and plan strides at most one step.
+  ##   Way that passes `at` holds moment within half of walk's step of it.
+  ##     That holds since walk steps, and plan strides at most one step.
   let
-    way = (if at < 0'turns: sweep.negative else: sweep.positive)
+    way = (if at < 0'turnsSimulation: sweep.negative else: sweep.positive)
     nearest = nearestWithin(way.moments, at, STEP / 2)
   if nearest.isSome: result = some(way.moments[nearest.get])
 
@@ -156,10 +157,10 @@ proc readSweep*(ask: SweepAsk): SweepRead =
   result.negative = sweep.negative.toWayRead
   result.positive = sweep.positive.toWayRead
   for i, half_turns in HALVES:
-    let moment = momentAt(sweep, float(half_turns) * 0.5'turns)
+    let moment = momentAt(sweep, float(half_turns) * 0.5'turnsSimulation)
     if moment.isSome: result.glances[i] = readGlance(ask.band, links, moment.get)
 
-type RungTry = tuple[band: Band, turn: Turns, apart: Metres]
+type RungTry = tuple[band: Band, turn: TurnsSimulation, apart: Metres]
   ## Define rung stood from one distance.
 
 proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =

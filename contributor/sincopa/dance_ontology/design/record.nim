@@ -1,29 +1,33 @@
-## Record every kept file of simulation in one pool: rig viewer's stills and sweeps, Reference's
-##   badges, rig suite's answers and report's readings.
-##   Every job of four recordings is in one queue, slowest first, and each result is kept as it
-##     comes, so restarted run asks only what has no result yet.
+## Record every kept file of simulation in one pool.
+##   Pool keeps rig viewer's stills and sweeps, and Reference's badges.
+##   It keeps rig suite's answers and report's readings too.
+##   Every job of four recordings is in one queue, slowest first.
+##     Each result is kept as it comes, so restarted run asks only what has no result yet.
 ##
-##   One queue: worker takes next job as it ends last one, so no worker waits while another
-##     still holds several.  Each verb split its own jobs by worker, `k`, `k + cores` onward,
-##     and one worker held rig 5.7 h where three ended at 3.1 to 3.8 h; modelled then took 3.0
-##     h after it.  Estimated 2026-10-03 from job times of one run.
-##   One run asks each question once (`walk.keepAnswers`): report walks every hold rig sweeps,
-##     so rig takes each walk report walked, and rig and modelled stand same stills, so each reads
-##     what first job answered.
-##   Slowest first (`SLOWEST`): last job to start is short, so every worker ends near same
-##     time.  Order is measured and goes stale as simulation changes; wrong order costs time
-##     and never changes answer.
-##   Idle workers lend their cores (`walk.SPARE`): as queue empties, search of its last jobs
-##     walks distances on cores others left.
+##   One queue: worker takes next job as it ends last one.
+##     So no worker waits while another still holds several.
+##     Each verb split its own jobs by worker, `k`, `k + cores` onward.
+##       One worker then held rig 5.7 h where three ended at 3.1 to 3.8 h.
+##       Modelled then took 3.0 h after it.
+##       Estimated 2026-10-03 from job times of one run.
+##   One run asks each question once (`walk.keepAnswers`).
+##     Report walks every hold rig sweeps, so rig takes each walk report walked.
+##     Rig and modelled stand same stills, so each reads what first job answered.
+##   Slowest first (`SLOWEST`): last job to start is short, so every worker ends near same time.
+##     Order is measured and goes stale as simulation changes.
+##     Wrong order costs time and never changes answer.
+##   Idle workers lend their cores (`walk.SPARE`).
+##     As queue empties, search of its last jobs walks distances on cores others left.
 ##   Resumable: each result is written under its recording's stamp as it comes (`build/record/`).
 ##     Restart asks only jobs with no result, and directory goes once its kept file is written.
-##     Artifact, never committed.  File is renamed into place, so worker stopped mid-write
-##     leaves no result: intended, since no law stops worker mid-write.
-##   Same bytes: kept file is assembled from results in recording's own order, so recording
-##     made in two parts is recording made in one (`suites/test_record.nim`).
-##   Workers share plain values alone (`Task`): each lists jobs for itself, since one list of
-##     strings read by four threads raced on its counts, and verb died inside engine every
-##     other run.
+##     Artifact, never committed.
+##     File is renamed into place, so worker stopped mid-write leaves no result.
+##     Intended, since no law stops worker mid-write.
+##   Same bytes: kept file is assembled from results in recording's own order.
+##     So recording made in two parts is recording made in one (`suites/test_record.nim`).
+##   Workers share plain values alone (`Task`): each lists jobs for itself.
+##     One list of strings read by four threads raced on its counts.
+##     Verb then died inside engine every other run.
 ##
 ##   Usage: record [rig] [modelled] [answers] [verdicts]   writes kept file of each
 ##                                    recording named, or of all four
@@ -53,13 +57,15 @@ type  #  Define recordings, jobs of one queue, and what answers one job.
 
 const SLOWEST = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled hw_la_0",
                   "modelled pc_la", "modelled pw_la_0"]
-  ## List jobs slowest first, by their times in full run of 2026-10-04 that set this order, four at
-  ##   once: rig D01 391 s, modelled hc_la 379 s, rig C01 365 s and C02 227 s, modelled hw_la_0
-  ##   152 s, modelled pc_la 88 s and pw_la_0 76 s.  Each still plans 32 paths on every core
-  ##   (`walk.planAhead`), which modelled's planned questions find kept.  C07 and C06 take C01
-  ##   and C02 reflected (`walk.twinAnswering`), and D07 takes D01's paths kept, so they follow
-  ##   in order of `wanted`, as every other job does: report first, whose sweeps walk every
-  ##   distance.
+  ## List jobs slowest first, by their times in full run of 2026-10-04 that set this order.
+  ##   Times, four at once: rig D01 391 s, modelled hc_la 379 s, rig C01 365 s and C02 227 s.
+  ##     Then modelled hw_la_0 152 s, modelled pc_la 88 s and pw_la_0 76 s.
+  ##   Each still plans 32 paths on every core (`walk.planAhead`).
+  ##     Modelled's planned questions find them kept.
+  ##   C07 and C06 take C01 and C02 reflected (`walk.twinAnswering`).
+  ##   D07 takes D01's paths kept.
+  ##   So those three follow in order of `wanted`, as every other job does.
+  ##     Report comes first, whose sweeps walk every distance.
 
 #  Keep mutable and global: thread takes no argument, so workers read queue and what answers it.
 var
@@ -110,8 +116,8 @@ proc work() {.thread.} =
 proc runQueue*(
   tasks: seq[Task], root: string, stamps: array[Recording, string], workers: int, ask: Ask
 ) =
-  ## Ask every job of `tasks` that has no result under `root`, in order given, on `workers`
-  ##   threads, and keep each result as it comes.
+  ## Ask every job of `tasks` that has no result under `root`, in order given.
+  ##   Ask on `workers` threads, and keep each result as it comes.
   for task in tasks: createDir(root / &"{task.recording}-{stamps[task.recording]}")
   (QUEUE, ROOT, STAMPS, ASKED) = (tasks, root, stamps, ask)
   NEXT.store(0)
@@ -164,8 +170,8 @@ proc isKept(path, stamp: string): bool =
 
 
 proc main() =
-  ## Record each recording named on command line, or all four, from one queue, and assemble
-  ##   each kept file.
+  ## Record each recording named on command line, or all four, from one queue.
+  ##   Assemble each kept file too.
   let asked = commandLineParams()
   var wanted: seq[Recording]
   for word in asked:
