@@ -1,18 +1,19 @@
 ## Read nimcache of one build and write counts of library, reference and dense functions as JSON.
-##   `inspect <cache> <output.json> <nim> <pga> <flags>`
-##   Compiled once per algebra, as `bench` is, since it carries catalogue: document names
-##   every measurand with key of library function its expression calls and key of reference's,
-##   so gap list joins measurands to counts without reading any Nim. Functions kept: library's
-##   own, whose module names its checkout, typed reference's, and dense forms. Library generic
-##   that timed calls instantiate first carries their module, and is kept by its measurand's head.
+##   `inspect <cache> <output.json> <nim> <pga> <flags>`.
+##   Compiled once per algebra, as `bench` is, since it carries catalogue. Document names
+##   every measurand with key of library function its expression calls. It names key of
+##   reference's too, so gap list joins measurands to counts without reading any Nim. Functions
+##   kept: library's own, whose module names its checkout, typed reference's, and dense forms.
+##   Library generic that timed calls instantiate first carries their module. It is kept by its
+##   measurand's head.
 ##
 ##   Cost: reads every C file of cache, megabytes at six dimensions; seconds.
-##   Cost: functions sharing stems share key; later ones are numbered by overload index,
-##     which compiler assigns in declaration order, so key holds whatever order C emits them
+##   Cost: functions sharing stems share key. Later ones are numbered by overload index,
+##     which compiler assigns in declaration order. So key holds whatever order C emits them
 ##     in. `{}` instantiates twice, grade then antigrade, as `selectGrade` and
-##     `selectGradeAnti` are declared; antigrade is `#u1`.
+##     `selectGradeAnti` are declared. Antigrade is `#u1`.
 ##   Cost: measurand whose expression composes several calls (motor sandwich) names no library
-##     function, so its counts are absent and its gap rests on timing alone.
+##     function. So its counts are absent and its gap rests on timing alone.
 
 {.experimental: "strictFuncs".}
 
@@ -38,8 +39,10 @@ const  # Name algebra this build inspects, its metric, and keys each pair of fun
 
 
 func stemLibrary(k: Kind, is_typed: bool): string =
-  ## Read C stem library takes for operand: `float` for scalar, motor's stem where typed, since
-  ##   catalogue types motor alone and stops build else, and dense multivector else.
+  ## Read C stem library takes for operand: `float`, motor's stem or dense multivector.
+  ##   Scalar takes `float`, and typed operand takes motor's stem.
+  ##     Catalogue types motor alone, and stops build else.
+  ##   Any other operand takes dense multivector.
   ##   Reached by `tests/suites.nim` through `{.all.}`.
   if k == Kind.Scalar: return "float"
   if is_typed:
@@ -68,8 +71,8 @@ func keyLibrary(p: Measurand): string =
 func keyReference(p: Measurand): string =
   ## Get key of reference function measurand names, operands read off argument names.
   ##   Reached by `tests/suites.nim` through `{.all.}`.
-  ##   Conversion of one call, as `Antiscalar(normWeightSquared(m))`, takes key of that call,
-  ##     since conversion to distinct type emits no C function of its own.
+  ##   Conversion of one call, as `Antiscalar(normWeightSquared(m))`, takes key of that call.
+  ##     Conversion to distinct type emits no C function of its own.
 
   # Read through each conversion of one call to call it converts.
   var call = p.reference

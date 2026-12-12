@@ -126,7 +126,7 @@ func constructSquare(
     (wedge_dot, unit, element) = case spatiality
       of Spatiality.Base: (wedge_dots.base, Basis.scalar, Basis.scalarAnti)
       of Spatiality.Anti: (wedge_dots.anti, Basis.scalarAnti, Basis.scalar)
-    element_signed = @[BasisSigned(basis: element)]
+    element_signed = BasisSigned(basis: element).toBasesSigned
     square = wedge_dot[element][element]
   doAssert wedge_dot[unit][element] == element_signed and
       wedge_dot[element][unit] == element_signed,
@@ -184,7 +184,7 @@ static:
     (Basis.scalar, Basis.scalarAnti), (Basis.scalarAnti, Basis.scalar)
   ]:
     let
-      b_signed = @[BasisSigned(basis: b_complement)]
+      b_signed = BasisSigned(basis: b_complement).toBasesSigned
       complements = [CAYLEYS_COMPLEMENT.right[b], CAYLEYS_COMPLEMENT.left[b]]
     doAssert complements == [b_signed, b_signed],
       &"Complements must swap `{b}` for `{b_complement}`, unsigned; got `{complements}`."
@@ -517,6 +517,22 @@ when IS_CONFORMAL:
 `pga/scalars.nim` imports `pga/operators.nim` for the products of pairs. So the radius norm moves
 from `pga/operators.nim` to `pga/scalars.nim`, in both its forms. `coefficientOr` stays private,
 and its doc names the sibling that reaches it.
+
+`pga/scalars.nim` builds two cells with `toBasesSigned` of P12, `cayley-cells`, to compare them
+with cells of tables. That builder stays private too, and its doc names this sibling as well.
+
+## Edit `pga/cayleys.nim`
+
+```nim
+func toBasesSigned(term: BasisSigned): BasesSigned {.compileTime.} =
+  ## Convert signed basis to singleton cayley product cell.
+```
+
+```nim
+func toBasesSigned(term: BasisSigned): BasesSigned {.compileTime.} =
+  ## Convert signed basis to singleton cayley product cell.
+  ##   `scalars.nim` reaches it through `{.all.}`, for cells of homogeneous scalar.
+```
 
 ## Edit `pga/operators.nim`
 

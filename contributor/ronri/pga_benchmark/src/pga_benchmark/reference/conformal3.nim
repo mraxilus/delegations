@@ -1,9 +1,9 @@
 ## Derive Lengyel's typed objects and hand-rolled operations of 3D conformal geometric algebra.
 ##   Reference every dense library operation is measured against under five dimensions:
-##   round points, dipoles, circles and spheres hold only components their grade carries,
-##   and each operation spells only surviving terms. Forms follow *Projective Geometric
-##   Algebra Illuminated* and conformalgeometricalgebra.org; Terathon Math Library (MIT,
-##   Eric Lengyel) was read to cross-check forms and counts, and no code is copied from
+##   round points, dipoles, circles and spheres hold only components their grade carries.
+##   Each operation spells only surviving terms. Forms follow *Projective Geometric
+##   Algebra Illuminated* and conformalgeometricalgebra.org. Terathon Math Library (MIT,
+##   Eric Lengyel) was read to cross-check forms and counts. No code is copied from
 ##   it. Scalar is `float`, as library's.
 ##
 ##   |------------|---------------------------------------------------|-------------------------|
@@ -19,30 +19,30 @@
 ##   |------------|---------------------------------------------------|-------------------------|
 ##
 ##   Unary maps (complements, duals, attitude, carrier, cocarrier) are signed coefficient
-##     permutations; signs are library's, read off its own tables on basis elements and
+##     permutations. Signs are library's, read off its own tables on basis elements and
 ##     held by suite `Chapter 2`. Where Terathon's `Cocarrier` of circle orders direction
 ##     and moment differently, library's table wins.
 ##   Each operation's doc states multiply and add counts of its form, i.e. what optimal
-##     code spends; suite `Internal: Inspector` reads them back from emitted C.
-##   No function calls another, and no form binds object: under `--panics:off` call of Nim
-##     function fills its result and checks error flag after it, and Nim 2.4 zero-fills object
-##     that `let` binds to result of template holding `let`; hand code spends neither.
+##     code spends. Suite `Internal: Inspector` reads them back from emitted C.
+##   No function calls another, and no form binds object. Under `--panics:off` call of Nim
+##     function fills its result and checks error flag after it. Nim 2.4 zero-fills object
+##     that `let` binds to result of template holding `let`. Hand code spends neither.
 ##   Each form building object reads its operands into scalars, named as table above names
-##     components, then writes its result from them alone. Result arrives by pointer, which gcc
-##     must take as possible alias of operand; each read before first write lets gcc vectorise,
-##     as hand code returning by value lets it. Suite `Internal: Inspector` holds every
+##     components. It then writes its result from them alone. Result arrives by pointer, which
+##     gcc must take as possible alias of operand. Each read before first write lets gcc
+##     vectorise, as hand code returning by value lets it. Suite `Internal: Inspector` holds every
 ##     reference function to no fill, no copy and no check.
-##   Norms of each part, center norm and radius norm follow Tables 4.12 and 4.13, in order
-##     of book's terms, squared and as root.
+##   Norms of each part, center norm and radius norm follow Tables 4.12 and 4.13. They keep
+##     order of book's terms, squared and as root.
 ##     Each square of round object equals Terathon's `Squared…Norm`, which spells no root.
 ##     Flat bulk and weight squares of flat object equal `SquaredBulkNorm` and
-##       `SquaredWeightNorm` of `TSRigid3D.h`; Terathon spells no zero round square of flat.
+##       `SquaredWeightNorm` of `TSRigid3D.h`. Terathon spells no zero round square of flat.
 ##     Center norm squared is ‖𝐮‖∙² + ‖𝐮‖□², i.e. (4.43). Library declares `|⊙` as error, so
-##       center norm pairs no library form, and stands in `MISSING` of catalogue as gap.
-##     Radius root is homogeneous scalar: real object holds root on 𝟙, imaginary one holds
+##       center norm pairs no library form. It stands in `MISSING` of catalogue as gap.
+##     Radius root is homogeneous scalar. Real object holds root on 𝟙, imaginary one holds
 ##       root of negated square on 𝟏. Library roots 𝟙 alone, so imaginary object reads NaN there.
 ##   Unitize carries no reference here, so its gap row shows dash where reference would stand.
-##   Cost: flat objects are operands of parts and norms alone; every other typed map takes
+##   Cost: flat objects are operands of parts and norms alone. Every other typed map takes
 ##     round objects, and gives flats only as results, as carrier does.
 
 {.experimental: "strictFuncs".}
@@ -1299,8 +1299,8 @@ func partner*(d: Dipole): Dipole {.inline.} =
 
 func partner*(c: Circle): Circle {.inline.} =
   ## Get partner of circle; 29 mul, 14 add.
-  ##   Symmetric with dipole's partner: f = gʷ² − 𝐯 ∙ 𝐯 − 𝐠 ∙ 𝐦; Terathon's header spells
-  ##   its v-term with mixed signs, and library's own form is what suite holds this to.
+  ##   Symmetric with dipole's partner: f = gʷ² − 𝐯 ∙ 𝐯 − 𝐠 ∙ 𝐦. Terathon's header spells
+  ##   its v-term with mixed signs. Suite holds this to library's own form.
   let
     (cᵍˣ, cᵍʸ, cᵍᶻ, cᵍʷ) = (c.g.x, c.g.y, c.g.z, c.g.w)
     (cᵛˣ, cᵛʸ, cᵛᶻ) = (c.v.x, c.v.y, c.v.z)

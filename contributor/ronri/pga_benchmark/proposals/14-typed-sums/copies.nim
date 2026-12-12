@@ -1,9 +1,9 @@
 ## Hold that sums, differences and negations copy no set of bases on JS backend (`typed-sums`).
-##   Evaluation builds this for Node against changed library at each algebra its claim names;
-##     exit code is verdict: no operation copies more than assignment of its result alone.
+##   Evaluation builds this for Node against changed library at each algebra its claim names.
+##   Exit code is verdict: no operation copies more than assignment of its result alone.
 ##   Counts each `nimCopy` call, nested ones too, so count is that of whole operation.
-##   At pin, `+` of whole multivectors copies its set of bases at each call there, which this
-##     program reads as one copy beyond assignment.
+##   At pin, `+` of whole multivectors copies its set of bases at each call there. This program
+##     reads that as one copy beyond assignment.
 
 {.experimental: "strictFuncs".}
 

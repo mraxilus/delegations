@@ -3,7 +3,7 @@
   "kind": "evaluation",
   "name": "typed-sums",
   "path": "proposals/14-typed-sums",
-  "edits_digest": "010263c1fa7e8d1f",
+  "edits_digest": "f192bc810eff82f1",
   "taken": {
     "date": "2026-12-06",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 173",
@@ -3432,7 +3432,7 @@
       "at_most": 1.1,
       "passed": true,
       "detail": [
-        "cga5d peak 210.7 → 210.7 MiB, 2.97 → 3.06 s, ×1.00"
+        "cga5d peak 210.3 → 210.3 MiB, 3.58 → 3.70 s, ×1.00, median of 5 rounds"
       ]
     },
     {
@@ -3442,7 +3442,7 @@
       "at_most": 1.2,
       "passed": true,
       "detail": [
-        "cga6d peak 615.5 → 616.1 MiB, 9.71 → 10.01 s, ×1.03"
+        "cga6d peak 615.2 → 615.4 MiB, 11.47 → 12.22 s, ×1.01, median of 5 rounds"
       ]
     }
   ]

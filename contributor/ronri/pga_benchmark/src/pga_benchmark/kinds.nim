@@ -1,7 +1,8 @@
 ## Name operand kinds every measurand speaks in, and sizes every measurement is scaled by.
-##   Kinds are typed objects Lengyel's reference carries for one algebra, plus `General`
-##   for library's full multivector and `Scalar` for plain float. Algebra decides which
-##   kinds exist, so each branch of `when` holds one complete enum: enum cannot hold `when`.
+##   Kinds are typed objects Lengyel's reference carries for one algebra, and two more.
+##   `General` is kind of library's full multivector, and `Scalar` is kind of plain float.
+##   Algebra decides which
+##   kinds exist, so each branch of `when` holds one complete enum. Enum cannot hold `when`.
 ##
 ##   |-------|-------------------------------------------------------------------|
 ##   | Name  | Typed kinds beside `General` and `Scalar`, by module of reference |
@@ -16,8 +17,8 @@
 ##
 ##   Each module's header table spells components of its kinds against library's basis.
 ##   `General` is any multivector, 2^n floats; `Scalar` is float.
-##   Cost: algebras of other dimension carry only `General` and `Scalar` measurands, since
-##     Lengyel's typed reference exists for 2D and 3D Euclidean space alone here; scaling
+##   Cost: Lengyel's typed reference exists for 2D and 3D Euclidean space alone here.
+##     So algebras of other dimension carry only `General` and `Scalar` measurands. Scaling
 ##     sweep measures those dense against dense.
 
 {.experimental: "strictFuncs".}
@@ -66,9 +67,9 @@ const  # Size pools and rounds, and name bases and stems of multivector and moto
     (card(BASES_MOTOR), STEM_MOTOR),
   ]
     ## Name type of each element count, since C names every `MultivectorOf` alike.
-    ##   Cost: count names first stem that holds it, so motor reads as scalars at rga2d, which
-    ##     hold same two bases. Elsewhere each type of half of bases reads as motor at same bytes,
-    ##     so stem does not tell motor from flector part, or from any other type of half of bases.
+    ##   Cost: count names first stem that holds it. So motor reads as scalars at rga2d, which
+    ##     hold same two bases. Elsewhere each type of half of bases reads as motor at same bytes.
+    ##     So stem does not tell motor from flector part, or from any other type of half of bases.
 
 static:
   doAssert OBJECTS >= 2, "Pool should hold at least two objects; got `" & $OBJECTS & "`."

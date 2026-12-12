@@ -1,6 +1,6 @@
 {
   "status": "proposed",
-  "builds_on": ["basis-set-forms"],
+  "builds_on": ["basis-set-forms", "cayley-cells"],
   "claims": [
     {
       "kind": "suites"

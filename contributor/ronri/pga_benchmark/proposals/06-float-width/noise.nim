@@ -1,17 +1,16 @@
 ## Measure noise each comparison sees among unitized rigid objects, at width of this build
 ##   (`float-width`).
-##   Evaluation compiles this against changed library at rga4d, at default width and at 32
-##     bits; exit code says it ran, and figures it prints are evidence that never gates.
+##   Evaluation compiles this against changed library at rga4d, at default width and at 32 bits.
+##   Exit code says it ran, and figures it prints are evidence that never gates.
 ##   Each law computes one object two ways that agree in exact arithmetic. Noise of sample is
-##     largest difference `=~` weighs, over every coefficient, as share of max(1, |a|, |b|), so
-##     comparison holds while noise stays at or under `TOLERANCE_ABS`.
-##   Scene sits at distance from origin: each coordinate and translation is Gaussian, with
+##     largest difference `=~` weighs, over every coefficient. Each difference is share of
+##     max(1, |a|, |b|). So comparison holds while noise stays at or under `TOLERANCE_ABS`.
+##   Scene sits at distance from origin. Each coordinate and translation is Gaussian, with
 ##     deviation distance / sqrt(3).
-##   Places is count of decimal places comparison tolerance may keep and still see no noise in
-##     any sample.
-##   Helpers `moved`, `sampleCoordinate`, `sampleDirection`, `samplePlane` and `sampleMotor`
-##     mirror those of P07's `laws.nim`, and `noise` mirrors `noisePin` there; fix to one reaches
-##     each. There `samplePoint` takes deviation of each coordinate in place of distance.
+##   Places is count of decimal places tolerance may keep and still see no noise in any sample.
+##   Helpers `moved`, `sampleCoordinate` and `sampleDirection` mirror those of P07's `laws.nim`.
+##     So do `samplePlane` and `sampleMotor`, and `noise` mirrors `noisePin` there. Fix to one
+##     reaches each. There `samplePoint` takes deviation of each coordinate in place of distance.
 
 {.experimental: "strictFuncs".}
 

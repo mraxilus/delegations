@@ -1,6 +1,6 @@
 ## Read proposed change to library from its Markdown file, and apply it to library's files at pin.
-##   Change is Markdown, so reader reads it and audit checks it: title, then why, then one
-##     section per edit. Edit is quote and replacement, whole file with digest of what it
+##   Change is Markdown, so reader reads it and audit checks it. It holds title, then why, then
+##     one section per edit. Edit is quote and replacement, whole file with digest of what it
 ##     replaces, or new file:
 ##
 ##     ```
@@ -9,17 +9,17 @@
 ##     ## Add `pga/scalars.nim`             file must be absent at pin; one fence holds it whole
 ##     ```
 ##
-##   Quote rather than line range: line numbers move with every library commit, quote moves
-##     only when its own lines do, so change that still applies at head is one that still says
-##     what it meant. Quote found nowhere, or twice, is finding, never guess.
-##   Digest guards whole-file replacement, which carries no quote: file that changed at head
-##     makes replacement stale, and staleness is finding rather than silent overwrite.
-##   New file guards itself by absence: file that head adds under same path makes addition
-##     stale, so it is finding rather than overwrite too.
-##   Application is pure over map of path to text, so tests feed synthetic library and evaluation
+##   Edit holds quote rather than line range. Line numbers move with every library commit, and
+##     quote moves only when its own lines do. So change that still applies at head is one that
+##     still says what it meant. Quote found nowhere, or twice, is finding, never guess.
+##   Digest guards whole-file replacement, which carries no quote. File that changed at head
+##     makes replacement stale. Staleness is finding rather than silent overwrite.
+##   New file guards itself by absence. File that head adds under same path makes addition
+##     stale. So it is finding rather than overwrite too.
+##   Application is pure over map of path to text. So tests feed synthetic library and evaluation
 ##     runner feeds checkout.
 ##
-##   Cost: digest is `std/hashes` of file text, not cryptographic; it detects change, which is
+##   Cost: digest is `std/hashes` of file text, not cryptographic. It detects change, which is
 ##     all it is asked, and needs no process or package.
 
 {.experimental: "strictFuncs".}

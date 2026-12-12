@@ -49,8 +49,10 @@ below:
   this file states the dot already.
 - `doc-comments-2` also edits the import line of `tests/suites.nim` that this proposal edits. If
   `doc-comments-2` lands second, it quotes that line again.
-- P12, `cayley-cells`, lands after this proposal (D33 b), and quotes `pga/cayleys.nim` as this
-  proposal leaves it. So P12 builds each cell of this derivation with `toBasesSigned` itself.
+- P12, `cayley-cells`, lands first (#1385D1 a). So the Replace below starts from the file as P12
+  leaves it, and builds each cell with `toBasesSigned`. Each table of a route in the suite holds
+  the cell of P12 too. The sum of orders holds pairs of terms that cancel beyond that cell, so it
+  keeps `seq` cells, in `Cayley2DSum`.
 
 ## Edit `tests/suites.nim`
 
@@ -60,6 +62,21 @@ import ../pga/[algebra {.all.}, multivectors {.all.}, operators]
 
 ```nim
 import ../pga/[algebra {.all.}, cayleys {.all.}, multivectors {.all.}, operators]
+```
+
+## Edit `tests/suites.nim`
+
+```nim
+randomize(0)
+```
+
+```nim
+randomize(0)
+
+
+type Cayley2DSum = array[Basis, array[Basis, seq[BasisSigned]]]
+  ## Define product table whose cells hold any count of terms, as reference sum of orders needs.
+  ##   Its pairs of terms cancel in net terms alone, so they outgrow cell of library.
 ```
 
 ## Edit `tests/suites.nim`
@@ -76,8 +93,9 @@ suite "Chapter 2":
     check c == "E412"
 
 
-func isEqualNet(a, b: seq[BasisSigned]): bool {.compileTime.} =
+func isEqualNet[C](a: C, b: BasesSigned): bool {.compileTime.} =
   ## Determine if two cells hold same net terms, i.e. same bases with signs summed.
+  ##   First cell is cell of library, or `seq` of reference sum.
   var counts: array[Basis, int]
   for term in a: counts[term.basis] += (if term.is_negated: -1 else: 1)
   for term in b: counts[term.basis] -= (if term.is_negated: -1 else: 1)
@@ -99,6 +117,13 @@ func countCellsDiffering(a, b: Cayley2D): int {.compileTime.} =
       if not isEqualNet(a[m][n], b[m][n]): inc result
 
 
+func countCellsDiffering(a: Cayley2DSum, b: Cayley2D): int {.compileTime.} =
+  ## Count cells of reference sum and product of library whose net terms differ.
+  for m in Basis:
+    for n in Basis:
+      if not isEqualNet(a[m][n], b[m][n]): inc result
+
+
 func countCellsDiffering[T](a, b: Chiral[T]): int {.compileTime.} =
   ## Count cells whose net terms differ, over left and right tables.
   countCellsDiffering(a.left, b.left) + countCellsDiffering(a.right, b.right)
@@ -115,7 +140,7 @@ func countCellsDiffering[T](a, b: Partial[T]): int {.compileTime.} =
   countCellsDiffering(a.bulk, b.bulk) + countCellsDiffering(a.weight, b.weight)
 
 
-func mapTerms(map: Cayley1D, terms: seq[BasisSigned]): seq[BasisSigned] {.compileTime.} =
+func mapTerms(map: Cayley1D, terms: BasesSigned): BasesSigned {.compileTime.} =
   ## Map sum of terms through 1D table, term by term.
   for term in terms:
     for term_map in map[term.basis]:
@@ -125,7 +150,7 @@ func mapTerms(map: Cayley1D, terms: seq[BasisSigned]): seq[BasisSigned] {.compil
       )
 
 
-func multiplyTerms(cayley: Cayley2D; a, b: seq[BasisSigned]): seq[BasisSigned] {.compileTime.} =
+func multiplyTerms(cayley: Cayley2D; a, b: BasesSigned): BasesSigned {.compileTime.} =
   ## Multiply two sums of terms through 2D table, pair of terms by pair.
   for term_a in a:
     for term_b in b:
@@ -153,7 +178,7 @@ func constructConjugate(cayley: Cayley2D): Cayley2D {.compileTime.} =
 func constructMapByConstant(cayley: Cayley2D, constant: BasisSigned): Cayley1D {.compileTime.} =
   ## Construct map that fixes right operand of product, e.g. 𝐮 ↦ 𝐮 ∨ 𝐞̄ᵒ for attitude.
   for b in Basis:
-    result[b] = cayley.multiplyTerms(@[b.toSigned], @[constant])
+    result[b] = cayley.multiplyTerms(b.toSigned.toBasesSigned, constant.toBasesSigned)
 
 
 func constructInner(cayley: Cayley2D): Cayley2D {.compileTime.} =
@@ -211,10 +236,10 @@ func constructDualDirect(
     let
       product_signed = product.toSigned
       product_complement = complement[product_signed.basis].toSigned
-    result[operand] = @[BasisSigned(
+    result[operand] = BasisSigned(
       basis: product_complement.basis,
       is_negated: product_signed.is_negated xor product_complement.is_negated,
-    )]
+    ).toBasesSigned
 
 
 func constructDualsDirect(spatiality: Spatiality): Chiral[Cayley1D] {.compileTime.} =
@@ -391,7 +416,7 @@ func constructReverseDirect(spatiality: Spatiality): Cayley1D {.compileTime.} =
         of Spatiality.Base: int(b.grade)
         of Spatiality.Anti: int(b.gradeAnti)
       is_negated = ((int(grade * (grade - 1)) div 2) and 1) == 1
-    result[b] = @[BasisSigned(basis: b, is_negated: is_negated)]
+    result[b] = BasisSigned(basis: b, is_negated: is_negated).toBasesSigned
 
 
 func constructProductExteriorByDigits(): Cayley2D {.compileTime.} =
@@ -414,7 +439,7 @@ func constructProductExteriorByDigits(): Cayley2D {.compileTime.} =
       for i in 0..<digits.len:
         for j in i + 1 ..< digits.len:
           if digits_product.find(digits[i]) > digits_product.find(digits[j]): inc swaps
-      result[m][n] = @[BasisSigned(basis: product, is_negated: (swaps and 1) == 1)]
+      result[m][n] = BasisSigned(basis: product, is_negated: (swaps and 1) == 1).toBasesSigned
 
 
 func constructComplementByWedge(chirality: Chirality): Cayley1D {.compileTime.} =
@@ -460,7 +485,7 @@ func constructPartsByFactors(): Partial[Formal[Cayley1D]] {.compileTime.} =
     let
       digits = $b.toDigits
       is_weight = digits.find(digit_origin) >= 0
-      cell = @[b.toSigned]
+      cell = b.toSigned.toBasesSigned
     when IS_RIGID:
       if is_weight: result.weight.round[b] = cell
       else: result.bulk.round[b] = cell
@@ -509,8 +534,8 @@ func constructProductInteriorByDual(
   ## Construct interior product as product with dual of left or right operand, e.g. 𝐚 ∨ 𝐛★.
   for m in Basis:
     for n in Basis:
-      result.left[m][n] = cayley.multiplyTerms(duals.left[m], @[n.toSigned])
-      result.right[m][n] = cayley.multiplyTerms(@[m.toSigned], duals.right[n])
+      result.left[m][n] = cayley.multiplyTerms(duals.left[m], n.toSigned.toBasesSigned)
+      result.right[m][n] = cayley.multiplyTerms(m.toSigned.toBasesSigned, duals.right[n])
 
 
 func constructDotByMetric(exomorphism: Cayley1D, unit: Basis): Cayley2D {.compileTime.} =
@@ -522,7 +547,7 @@ func constructDotByMetric(exomorphism: Cayley1D, unit: Basis): Cayley2D {.compil
 
 func constructProductGeometricBySum(
   spatiality: Spatiality, as_direct = false
-): Cayley2D {.compileTime.} =
+): Cayley2DSum {.compileTime.} =
   ## Construct (anti)product as signed sum of transwedge orders, i.e. Σ (−1)^(k(k−1)/2) 𝐚 ⩓ₖ 𝐛.
   ##   Reads orders of library, or direct sums where `as_direct`.
   let dual = case spatiality
@@ -599,9 +624,10 @@ func constructReverseByWedge(): Cayley1D {.compileTime.} =
   ## Construct reverse as wedge of vector factors in reverse order, i.e. 𝐞ₖ ∧ ⋯ ∧ 𝐞₁.
   for b in Basis:
     let digits = $b.toDigits
-    var terms = @[Basis.scalar.toSigned]
+    var terms = Basis.scalar.toSigned.toBasesSigned
     for i in countdown(digits.high, 0):
-      terms = CAYLEYS_WEDGE.base.multiplyTerms(terms, @[BasisDigits($digits[i]).toBasis.toSigned])
+      let factor = BasisDigits($digits[i]).toBasis.toSigned.toBasesSigned
+      terms = CAYLEYS_WEDGE.base.multiplyTerms(terms, factor)
     result[b] = terms
 
 
@@ -611,6 +637,8 @@ suite "Internal: Cayley routes":
   #    Direct constructor builds table by its own rule, as reference for library's route.
   #    Compare by net terms of each cell, i.e. same bases with signs summed, zero sums dropped.
   #      Two routes can hold terms in other order, or pairs of terms that cancel.
+  #      Reference cell holds `TERMS_CELL` terms, as library's does; more stops build at `add`.
+  #        Reference sum of orders holds pairs beyond it, so its cells are `seq`.
   #      Conjugate ⩔ₖ holds terms of direct sum in other order, in some cells of CGA.
   #    Compare in compile-time functions, as count of differing cells.
   #      Nim 2.4.0 at 6D stops on constant of one transwedge family alone.
@@ -986,7 +1014,7 @@ suite "Internal: Cayley routes":
 suite "Chapter 2":
 ```
 
-## Replace `pga/cayleys.nim` from `03a2b64417638c94`
+## Replace `pga/cayleys.nim` from `d700b37e2735cbfd`
 
 ```nim
 ## Define and construct Cayley tables for any PGA.
@@ -1021,7 +1049,7 @@ suite "Chapter 2":
 {.experimental: "codeReordering".}
 {.experimental: "strictFuncs".}
 
-import std/[bitops, sequtils, strformat]
+import std/[bitops, strformat]
 
 import ./algebra {.all.}
 
@@ -1029,16 +1057,29 @@ import ./algebra {.all.}
 
 #[ Type Definitions ]#
 
+const TERMS_CELL = when IS_CONFORMAL: 2 else: 1
+  ## Define most terms cell of Cayley table holds.
+  ##   Metric pairs no vectors but 𝐞ₙ₋₁ and 𝐞ₙ.
+  ##   Product of two bases thus has two terms at most under conformal metric, one under rigid.
+
 type  ## Define type definitions dependent on `Basis` needed for macros.
   BasisSigned* = object  ## Define signed representation of basis.
     basis*: Basis  ## TODO: Document.
     is_negated*: bool = false  ## TODO: Document.
+  BasesSigned* = object  ## Define cell of Cayley table, held in place with count of its terms.
+    ##   Slots past count hold default term, so equality of objects is equality of cells.
+    ##     `add` fills next slot, and `delete` resets slot it frees.
+    ##   Fields keep cell plain to read.
+    ##     Packed form is expected to build in less time and memory (unmeasured at pin).
+    ##       I.e. each term in 16 bits of one `uint64`, coded 2 × basis + sign + 1.
+    ##         Zero marks empty slot.
+    ##       Compile-time evaluator holds integer as one node and this form as several.
+    terms: array[TERMS_CELL, BasisSigned]
+    count: range[0..TERMS_CELL]
   Cayley1D* =  ## Define data structure for constructing unary algebra operations (map).
-    array[Basis, seq[BasisSigned]]
+    array[Basis, BasesSigned]
   Cayley2D* =  ## Define data structure for constructing binary algebra operations.
-    array[Basis, array[Basis, seq[BasisSigned]]]  # Support conformal operators with `seq`.
-    # TODO: Avoid `seq` as heap allocated, perhaps array with count custom type.
-    #         Applies especially for 1D which only uses singular slot.
+    array[Basis, array[Basis, BasesSigned]]
 
 type  ## Define type definitions for algebraic distinctions.
   Chirality {.pure.} = enum Left, Right  ## Define distinction between PGA operation orientations.
@@ -1069,6 +1110,68 @@ func `==`(a, b: Order): bool {.borrow, compileTime.}
 iterator items(t: typedesc[Order]): Order =
   ## TODO: Document.
   for i in 0..DIMENSIONS: yield Order(i)
+
+
+
+#[ Cell Operations ]#
+
+func len*(cell: BasesSigned): int = cell.count
+  ## Count terms of cell.
+
+
+func `[]`*(cell: BasesSigned, i: Natural): BasisSigned =
+  ## Get term of cell by position.
+  assert i < cell.count, &"Attempt to read term `{i}` of cell of length `{cell.count}`."
+  cell.terms[i]
+
+
+iterator items*(cell: BasesSigned): BasisSigned =
+  ## Yield each term of cell, in order.
+  for i in 0..<cell.count: yield cell.terms[i]
+
+
+func `$`*(cell: BasesSigned): string = $(@(cell.terms.toOpenArray(0, cell.count - 1)))
+  ## Convert cell to string of its terms, as `seq` of same terms reads.
+
+
+func `[]`(cell: var BasesSigned, i: Natural): var BasisSigned {.compileTime.} =
+  ## Get term of cell by position, to change in place.
+  doAssert i < cell.count, &"Attempt to change term `{i}` of cell of length `{cell.count}`."
+  cell.terms[i]
+
+
+func add(cell: var BasesSigned, term: BasisSigned) {.compileTime.} =
+  ## Add term to cell; cell already full stops build.
+  doAssert cell.count < TERMS_CELL,
+    &"Attempt to add `{term}` to full cell `{cell}`; cell holds at most `{TERMS_CELL}`."
+  cell.terms[cell.count] = term
+  inc cell.count
+
+
+func add(cell: var BasesSigned, terms: BasesSigned) {.compileTime.} =
+  ## Add each term of another cell to cell.
+  for term in terms: cell.add(term)
+
+
+func find(cell: BasesSigned, term: BasisSigned): int {.compileTime.} =
+  ## Find position of term in cell; -1 where absent.
+  for i in 0..<cell.count:
+    if cell.terms[i] == term: return i
+  -1
+
+
+func delete(cell: var BasesSigned, i: Natural) {.compileTime.} =
+  ## Delete term of cell by position, keeping order of rest.
+  ##   Slot freed takes default term, so equality of objects stays equality of cells.
+  doAssert i < cell.count, &"Attempt to delete term `{i}` of cell of length `{cell.count}`."
+  for j in i ..< cell.count - 1: cell.terms[j] = cell.terms[j + 1]
+  cell.terms[cell.count - 1] = default(BasisSigned)
+  dec cell.count
+
+
+func toBasesSigned(term: BasisSigned): BasesSigned {.compileTime.} =
+  ## Convert signed basis to singleton cayley product cell.
+  result.add(term)
 
 
 
@@ -1187,7 +1290,7 @@ when IS_CONFORMAL:
 func constructComplement(chirality: Chirality): Cayley1D {.compileTime.} =
   ## Construct Cayley table for left and right complements.
   for b in Basis:
-    result[b] = @[b.complement(chirality)]
+    result[b] = b.complement(chirality).toBasesSigned
 
 
 func constructProductExterior(): Cayley2D {.compileTime.} =
@@ -1235,12 +1338,12 @@ func constructMetric(): Cayley1D {.compileTime.} =
     𝐞ₙ₋₁ = 𝐞ₙ.pred
   for b in Basis:
     if b.grade <= Grade.vector and b != 𝐞ₙ:
-      result[b] = @[b.toSigned]
+      result[b] = b.toSigned.toBasesSigned
 
   # Adjust metric to conformal structure if necessary.
   when IS_CONFORMAL:
-    result[𝐞ₙ] = @[BasisSigned(basis: 𝐞ₙ₋₁, is_negated: true)]
-    result[𝐞ₙ₋₁] = @[BasisSigned(basis: 𝐞ₙ, is_negated: true)]
+    result[𝐞ₙ] = BasisSigned(basis: 𝐞ₙ₋₁, is_negated: true).toBasesSigned
+    result[𝐞ₙ₋₁] = BasisSigned(basis: 𝐞ₙ, is_negated: true).toBasesSigned
 
 
 func constructExomorphismMetric(metric: Cayley1D): Cayley1D {.compileTime.} =
@@ -1264,7 +1367,7 @@ func constructExomorphismMetric(metric: Cayley1D): Cayley1D {.compileTime.} =
       if result[basis].len == 0:
         is_degenerate = true
         break
-      bases.add(result[basis])
+      bases.add(result[basis].toSigned)
     if is_degenerate: continue
 
     # Reconstruct resulting signed basis from vector components.
@@ -1274,7 +1377,7 @@ func constructExomorphismMetric(metric: Cayley1D): Cayley1D {.compileTime.} =
       for i in 2..<bases.len:
         product = multiplyExterior(product.basis, bases[i])
 
-    result[operand] = @[product.basis]
+    result[operand] = product.basis.toBasesSigned
 
 
 func constructParts(partiality: Partiality): Formal[Cayley1D] {.compileTime.} =
@@ -1285,7 +1388,7 @@ func constructParts(partiality: Partiality): Formal[Cayley1D] {.compileTime.} =
   func constructPart(inclusions, exclusions: seq[Basis]): Cayley1D {.compileTime.} =
     ## Construct sub-slice of Cayley table respresenting identity map.
     for b in Basis:
-      result[b] = @[b.toSigned]
+      result[b] = b.toSigned.toBasesSigned
     result.filterFactors(inclusions)
     result.filterFactors(exclusions, as_exclusions = true)
 
@@ -1431,7 +1534,7 @@ func constructNormsSquared(
 func constructReverse(): Cayley1D {.compileTime.} =
   ## Construct Cayley table for reverse; antireverse conjugates it.
   for b in Basis:
-    result[b] = @[b.reverse]
+    result[b] = b.reverse.toBasesSigned
 
 
 
@@ -1489,7 +1592,7 @@ func toSigned(b: Basis): BasisSigned {.compileTime.} = BasisSigned(basis: b)
   ## Convert basis to signed basis assuming positive.
 
 
-func toSigned(product: seq[BasisSigned]): BasisSigned {.compileTime.} =
+func toSigned(product: BasesSigned): BasisSigned {.compileTime.} =
   ## Convert cayley product cell to signed basis where is singleton.
   assert product.len == 1, &"Attempt to extract singular product term from `{product}`."
   product[0]
@@ -1514,10 +1617,10 @@ func applyConstant(
   for operand in Basis:
     if result[operand].len == 0: continue
     let product_signed = result[operand].toSigned
-    result[operand] = @[BasisSigned(
+    result[operand] = BasisSigned(
       basis: product_signed.basis,
       is_negated: product_signed.is_negated xor basis.is_negated,
-    )]
+    ).toBasesSigned
 
 
 func applyMap(cayley, map: Cayley1D): Cayley1D {.compileTime.} =
@@ -1562,14 +1665,14 @@ func filterBases(
 
     # Filter by operand.
     if (operands.len != 0 and operand notin operands) or (as_exclusions and operand in operands):
-      cayley[operand] = @[]
+      cayley[operand] = default(BasesSigned)
       continue
 
     # Filter by product.
     let product_signed = cayley[operand].toSigned
     if (products.len != 0 and product_signed.basis notin products) or
         (as_exclusions and product_signed.basis in products):
-      cayley[operand] = @[]
+      cayley[operand] = default(BasesSigned)
 
 
 func filterBases(
@@ -1585,21 +1688,21 @@ func filterBases(
     # Filter by m operands.
     if (operands_m.len != 0 and m notin operands_m) or (as_exclusions and m in operands_m):
       for n in Basis:
-        cayley[m][n] = @[]
+        cayley[m][n] = default(BasesSigned)
 
     for n in Basis:
       if cayley[m][n].len == 0: continue
 
       # Filter by n operands.
       if (operands_n.len != 0 and n notin operands_n) or (as_exclusions and n in operands_n):
-        cayley[m][n] = @[]
+        cayley[m][n] = default(BasesSigned)
         continue
 
       # Filter by product.
       for b in cayley[m][n]:
         if (products.len != 0 and b.basis notin products) or
             (as_exclusions and b.basis in products):
-          cayley[m][n] = @[]  # TODO: Remove only matching elements.
+          cayley[m][n] = default(BasesSigned)  # TODO: Remove only matching elements.
           break
 
 
@@ -1616,14 +1719,14 @@ func filterGrades(
     # Filter by operand grade.
     if (operands.len != 0 and operand.grade notin operands) or
         (as_exclusions and operand.grade in operands):
-      cayley[operand] = @[]
+      cayley[operand] = default(BasesSigned)
       continue
 
     # Filter by product grade.
     let product_signed = cayley[operand].toSigned
     if (products.len != 0 and product_signed.basis.grade notin products) or
         (as_exclusions and product_signed.basis.grade in products):
-      cayley[operand] = @[]
+      cayley[operand] = default(BasesSigned)
 
 
 func filterGrades(
@@ -1640,7 +1743,7 @@ func filterGrades(
     if (operands_m.len != 0 and m.grade notin operands_m) or
         (as_exclusions and m.grade in operands_m):
       for n in Basis:
-        cayley[m][n] = @[]
+        cayley[m][n] = default(BasesSigned)
 
     for n in Basis:
       if cayley[m][n].len == 0: continue
@@ -1648,14 +1751,14 @@ func filterGrades(
       # Filter by n operands.
       if (operands_n.len != 0 and n.grade notin operands_n) or
           (as_exclusions and n.grade in operands_n):
-        cayley[m][n] = @[]
+        cayley[m][n] = default(BasesSigned)
         continue
 
       # Filter by product.
       for b in cayley[m][n]:
         if (products.len != 0 and b.basis.grade notin products) or
             (as_exclusions and b.basis.grade in products):
-          cayley[m][n] = @[]  # TODO: Remove only matching elements.
+          cayley[m][n] = default(BasesSigned)  # TODO: Remove only matching elements.
           break
 
 
@@ -1679,7 +1782,7 @@ func filterFactors(
         should_filter = true
         break
     if should_filter:
-      cayley[operand] = @[]
+      cayley[operand] = default(BasesSigned)
 
 
 func merge(destination: var Cayley2D, source: Cayley2D, as_negated = false) {.compileTime.} =
@@ -1693,7 +1796,7 @@ func merge(destination: var Cayley2D, source: Cayley2D, as_negated = false) {.co
         let
           is_negated = not term.is_negated xor as_negated
           term_cancel = BasisSigned(basis: term.basis, is_negated: is_negated)
-          position = destination[m][n].findIt(it == term_cancel)
+          position = destination[m][n].find(term_cancel)
         if position != -1:
           destination[m][n].delete(position)
           continue
@@ -1729,7 +1832,7 @@ func slice(cayley: Cayley2D, operand: Basis, chirality: Chirality): Cayley1D {.c
     assert terms.len <= 1,
       &"Attempt to convert 2D cayley to 1D with non-singleton product values;" &
       &" got `{terms}` for `{chirality}` `{operand}`."
-    result[b] = if terms.len == 1: @[terms.toSigned] else: @[]
+    result[b] = terms
 
 
 

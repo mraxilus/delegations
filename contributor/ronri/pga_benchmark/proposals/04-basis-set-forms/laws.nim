@@ -1,15 +1,15 @@
 ## Hold laws of basis-set types, as library carrying this change exports them (`basis-set-forms`).
 ##   Evaluation compiles this against library with change applied, at each algebra its claim
-##     names, and exit code is verdict: every law below holds, or program stops on assertion.
-##   Each form of basis-set types equals operator of library on whole multivectors, at each named
-##     type and at pairs of types that `DIMENSIONS_SWEPT` sets. Each form compiles: one that
-##     reaches no basis returns type of no bases, which widens to zero, as library gives there.
-##     Each map and product takes exactly bases that operator of library gives on single bases of
-##     its operands, and each named alias returns that type.
-##   Scaling, norms, unitizing and operators built from others hold alike, and each alias that
+##     names. Exit code is verdict: every law below holds, or program stops on assertion.
+##   Each form of basis-set types equals operator of library on whole multivectors. It does so at
+##     each named type and at pairs of types that `DIMENSIONS_SWEPT` sets. Each form compiles.
+##     One that reaches no basis returns type of no bases, which widens to zero, as library gives
+##     there. Each map and product takes exactly bases of library's operator on single bases of
+##     its operands. Each named alias returns that type.
+##   Scaling, norms, unitizing and operators built from others hold alike. Each alias that
 ##     takes any type forwards to its operator, in value and type.
 ##   Each named basis-set type holds its coefficients unpadded, aligned to `alignment` of its
-##     count, which stops at 16 bytes.
+##     count. That alignment stops at 16 bytes.
 ##   Samples narrow multivector of library to each type, so laws reach no private field.
 
 {.experimental: "strictFuncs".}
@@ -27,9 +27,10 @@ const  # Fix samples, sweep and alignments of laws, and operators and aliases th
   SAMPLES = 256  ## Count seeded samples each law is checked on.
   SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
   DIMENSIONS_SWEPT = 5
-    ## Bound highest dimension laws hold each product at every pair of types at; past it,
-    ##   vector pairs with each type, either side. Every pair at cga6d builds and runs in 7
-    ##   minutes, peaking at 4 831 MiB; vector pairs there take 2 minutes and 1 458 MiB.
+    ## Bound highest dimension laws hold each product at every pair of types at.
+    ##   Past it, laws hold vector pairs with each type, either side.
+    ##   Every pair at cga6d builds and runs in 7 minutes, peaking at 4 831 MiB.
+    ##   Vector pairs there take 2 minutes and 1 458 MiB.
   ALIGNMENTS_NAMED = [(3, 8), (4, 16), (5, 8), (6, 16), (8, 16), (10, 16), (16, 16)]
     ## Count coefficients of each named basis-set type, rga3d to cga5d, aligned at 64 bits.
   OPERATORS_MAPS = ["∙", "∘", "/", "\\", "~", "~∘", "★", "☆", "⊖", "|∙²", "|∘²"]
@@ -208,8 +209,9 @@ func emitHold(
 
 
 macro holdForms(held, empty: CountTable[string]): untyped =
-  ## Hold each form to operator of library, at each named type and at pairs of named types and
-  ##   whole multivector; count, by operator, instances held and ones that reach no basis.
+  ## Hold each form to operator of library, at each named type and at pairs of types.
+  ##   Pairs draw from named types and whole multivector.
+  ##   Count, by operator, instances held and ones that reach no basis.
   ##   Pairs are every pair up to `DIMENSIONS_SWEPT`, and vector with each type past it.
   ##   Two whole multivectors keep operator of library, so no pair holds them both.
   ##   Partner reads grade of its operand, so it holds at each grade alone.
@@ -238,8 +240,9 @@ macro holdForms(held, empty: CountTable[string]): untyped =
 
 
 macro holdAliases(): untyped =
-  ## Hold each alias that takes any type to its operator, in type and value, and to library on
-  ##   whole operands. Operand `m` takes each named type, `n` vector and `s` scalar.
+  ## Hold each alias that takes any type to its operator, in type and value.
+  ##   Hold it to library on whole operands too.
+  ##   Operand `m` takes each named type, `n` vector and `s` scalar.
   ##   Partner reads grade of its operand, so it holds at each grade alone.
   result = newStmtList()
   for (call, expression) in @ALIASES & ALIASES_METRIC:
@@ -271,8 +274,9 @@ macro holdAliases(): untyped =
 
 
 macro holdTypesGraded(): untyped =
-  ## Hold type of each map whose reach follows from grade: reverse and antireverse keep each
-  ##   named type, and each complement takes grade k to grade N - k.
+  ## Hold type of each map whose reach follows from grade.
+  ##   Reverse and antireverse keep each named type.
+  ##   Each complement takes grade k to grade N - k.
   result = newStmtList()
   for name in namesTyped():
     let kind = ident(name)
@@ -289,8 +293,9 @@ macro holdTypesGraded(): untyped =
 
 
 macro holdTypesKept(): untyped =
-  ## Hold type of each operation that keeps type of its operand: scaling, either side, and each
-  ##   unitizing. Hold each norm to scalar and antiscalar, as library gives it.
+  ## Hold type of each operation that keeps type of its operand.
+  ##   Such operations are scaling, either side, and each unitizing.
+  ##   Hold each norm to scalar and antiscalar, as library gives it.
   result = newStmtList()
   for name in namesTyped():
     let kind = ident(name)

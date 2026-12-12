@@ -1,8 +1,8 @@
 ## Write measurements as JSON, schema 1, and read them back; tool side only.
-##   One document per configuration and kind: `runtime` holds timing measurements of every
-##   measurand in each of `IMPLEMENTATIONS`, `static` holds counts read from emitted C. Both
-##   open with same `algebra` and `taken` objects, so any file says what it measured, on what,
-##   and when (Article VII.6). Keys are measurand ids, ASCII, stable across runs.
+##   One document stands per configuration and kind. `runtime` holds timing measurements of
+##   every measurand in each of `IMPLEMENTATIONS`. `static` holds counts read from emitted C.
+##   Both open with same `algebra` and `taken` objects. So any file says what it measured, on
+##   what, and when (Article VII.6). Keys are measurand ids, ASCII, stable across runs.
 ##
 ##   Cost: `std/json` allocates freely; runs once per file, never on timed path.
 
@@ -30,7 +30,7 @@ const  # Fix schema, name build and implementations, and name source of processo
 
 func processor*(cpuinfo: string): string =
   ## Name processor of first block of `/proc/cpuinfo` naming it: model name, family, model.
-  ##   Cloud host may give processors of several generations one model name, so family and
+  ##   Cloud host may give processors of several generations one model name. So family and
   ##     model tell them apart, as `family 6 model 173` does.
   ##   Text that names neither reads `PROCESSOR_UNRECORDED`, so stamp says what it lacks.
   var name, family, model: string
@@ -54,7 +54,7 @@ func processor*(cpuinfo: string): string =
 
 proc machineNow*(): string =
   ## Describe machine of this run: system, architecture, cores and processor.
-  ##   Hosts that share first three can time pin at half of each other's time, so processor
+  ##   Hosts that share first three can time pin at half of each other's time. So processor
   ##     names which one timed record.
   let cpuinfo =
     when defined(linux):
@@ -148,9 +148,9 @@ func isModuleLibrary*(module: string): bool =
 
 func nodeFunction*(function: FunctionC; own, total: Counts; size_multivector: int): JsonNode =
   ## Build object of one inspected function.
-  ##   Object holds key parts, module tail, inline flag, own and total counts, and movement
-  ##     modelled on total counts.
-  ##   Mangled name is left out: it spells checkout path and compiler hash, neither of which
+  ##   Object holds key parts, module tail, inline flag, and own and total counts. It holds
+  ##     movement modelled on total counts too.
+  ##   Mangled name is left out. It spells checkout path and compiler hash, neither of which
   ##     is measurement.
   %*{
     "symbol": function.symbol,
@@ -175,8 +175,8 @@ func median*(values: openArray[float]): float =
 
 func combineRuns*(runs: openArray[JsonNode]): JsonNode =
   ## Combine runtime documents of alternating runs of one binary into one.
-  ##   Per implementation, it keeps median of run medians, least minimum, and each run's
-  ##   median in run order as `ns_runs`.
+  ##   Per implementation, it keeps median of run medians and least minimum. It keeps each
+  ##   run's median in run order as `ns_runs` too.
   ##   Run medians pair by index across implementations, since one run times both.
   ##   Header, NaN share and allocations are first run's; every run computes same pools.
   if runs.len == 0: return newJNull()

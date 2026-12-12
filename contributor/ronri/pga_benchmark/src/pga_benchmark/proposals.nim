@@ -10,50 +10,54 @@
 ##     ```
 ##
 ##   Number is proposal's for good, as RFC's is: allotted in order, never reused, and cited as
-##     `P01`. Path and title both carry it, and `checkNumbers` holds them unique and gapless,
-##     so no number is freed for another proposal.
-##   Numbers run in two blocks, as Architect ruled on 2026-11-15: from P01 up, and from P99 down
-##     through `NUMBERS_TOP` for proposal that waits on release outside project when it opens.
-##     So such proposal takes no number of running block, whose next number another delegate
-##     may be about to take.
+##     `P01`. Path and title both carry it, and `checkNumbers` holds them unique and gapless.
+##     So no number is freed for another proposal.
+##   Numbers run in two blocks, as Architect ruled on 2026-11-15. Running block goes from P01 up.
+##     Other block goes from P99 down through `NUMBERS_TOP`. It serves proposal that waits on
+##     release outside project when it opens.
+##     So such proposal takes no number of running block.
+##     Another delegate may be about to take next number of running block.
 ##   Status is `proposed`, `implemented` (with library commit), `withdrawn` or `deferred`.
-##     Proposal that is not proposed is frozen: it stays, with its last evaluation, so its
-##     citation still leads to what was proposed and measured, and it is no longer applied at pin.
-##   Deferred proposal waits on release outside project, as Architect ruled on 2026-11-15: it is
-##     tested and reported when it opens, outside general evaluation, and updated only where
+##     Proposal that is not proposed is frozen. It stays, with its last evaluation, so its
+##     citation still leads to what was proposed and measured. It is no longer applied at pin.
+##   Deferred proposal waits on release outside project, as Architect ruled on 2026-11-15. It is
+##     tested and reported when it opens, outside general evaluation. It is updated only where
 ##     Architect asks, so no run of every proposal reaches it.
 ##
 ##   Change is optional: proposal that only adds programs above library carries none. Claims
 ##     are data rather than prose, so evaluation checks them and page shows verdicts beside them.
-##   Claim kinds: `suites` (library's suites pass), `tables` (pairs of expressions, pristine
-##     then changed, equal at named algebras), `program` (compiles and exits zero at named
-##     algebras), `count` (one measurand's function spends stated value of one metric),
-##     `build` (compiling library alone costs at most stated share of pristine build, in peak
-##     memory or seconds compiler reports).
-##   `suites` or `program` claim may name `defines`, each `name=value`, and its builds pass each
+##   Claim kinds:
+##     - `suites` (library's suites pass);
+##     - `tables` (pairs of expressions, pristine then changed, equal at named algebras);
+##     - `program` (compiles and exits zero at named algebras);
+##     - `count` (one measurand's function spends stated value of one metric);
+##     - `build` (compiling library alone costs at most stated share of pristine build).
+##       Share is of peak memory or of seconds compiler reports.
+##   `suites` or `program` claim may name `defines`, each `name=value`. Its builds pass each
 ##     as `-d:`, so claim holds at build option other than library's default.
-##   `program` claim may name `backend`, `c` or `js`; JS builds for Node, which `-r` runs, so
+##   `program` claim may name `backend`, `c` or `js`. JS builds for Node, which `-r` runs. So
 ##     program can count what JS backend does, such as its copies.
-##   `tables` claim may name `terms`, `order` or `sorted`; sorted compares terms of each cell in
-##     any order, so change that only reorders terms of table can still claim equal tables.
+##   `tables` claim may name `terms`, `order` or `sorted`. Sorted compares terms of each cell in
+##     any order. So change that only reorders terms of table can still claim equal tables.
 ##   `tables` or `build` claim may name `against`: `pin`, or `base` with proposal's bases applied.
 ##     Claim against base bounds own change alone, where claim against pin bounds whole stack.
 ##
-##   Argument has one shape, so every page reads in same order: summary of three labelled
-##     paragraphs, what it is, is for and costs; then sections Problem, Idea, Alternatives,
-##     Costs and Open decisions; then Landing and Evidence, which appendix shows beside code and
-##     measurements. Each fact stands once: page generates verdicts, measurements, dependencies
-##     and code, so argument restates none.
-##   Figure is paragraph of one image alone, as `![Derivation map](../../pages/map.svg)`: path
+##   Argument has one shape, so every page reads in same order:
+##     - summary of three labelled paragraphs, what it is, is for and costs;
+##     - sections Problem, Idea, Alternatives, Costs and Open decisions;
+##     - Landing and Evidence, which appendix shows beside code and measurements.
+##     Each fact stands once. Page generates verdicts, measurements, dependencies and code, so
+##     argument restates none.
+##   Figure is paragraph of one image alone, as `![Derivation map](../../pages/map.svg)`. Path
 ##     resolves against proposal's directory, and page embeds SVG it names. SVG lives under
 ##     `pages/`, since layout admits hand-written markup there alone.
 ##
-##   Proposals build on others as graph without cycles, as Architect ruled on 2026-10-04: each
+##   Proposals build on others as graph without cycles, as Architect ruled on 2026-10-04. Each
 ##     names those whose changes it needs, and is decided on its own. `dependencies` lists
 ##     what adopting proposal needs first; `dependents` lists what rejecting it blocks.
 ##
 ##   Cost: graph is walked once per proposal and again per dependent, so `n` proposals cost
-##     `n²` walks; five cost twenty-five.
+##     `n²` walks. Five cost twenty-five.
 
 {.experimental: "strictFuncs".}
 
@@ -367,8 +371,8 @@ func programs*(proposals: openArray[Proposal]): seq[string] =
 
 
 func checkNumbers*(proposals: openArray[Proposal]): seq[Finding] =
-  ## Hold numbers unique, and gapless in each block, so none is freed or taken twice: running
-  ##   block from one up, and `NUMBERS_TOP` from its top down.
+  ## Hold numbers unique, and gapless in each block, so none is freed or taken twice.
+  ##   Running block counts from one up, and `NUMBERS_TOP` from its top down.
   var seen: seq[int]
   for proposal in proposals:
     if proposal.number == 0: continue

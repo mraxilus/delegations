@@ -1,6 +1,6 @@
 {
   "status": "proposed",
-  "builds_on": ["basis-set-forms", "cayley-derivation", "compound-tables"],
+  "builds_on": ["basis-set-forms", "cayley-cells", "cayley-derivation", "compound-tables"],
   "claims": [
     {
       "kind": "suites"
@@ -8,6 +8,11 @@
     {
       "kind": "program",
       "path": "laws.nim",
+      "algebras": ["cga3d", "cga4d", "cga5d", "cga6d"]
+    },
+    {
+      "kind": "program",
+      "path": "../12-cayley-cells/laws.nim",
       "algebras": ["cga3d", "cga4d", "cga5d", "cga6d"]
     },
     {

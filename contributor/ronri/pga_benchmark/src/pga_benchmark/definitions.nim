@@ -1,15 +1,15 @@
 ## Split Nim source into definitions, so page shows change per definition, its body apart.
 ##   Definition is routine, member of type or constant section, import, test, or other
-##     statement, at top level or under `when` and `suite` alone. Head is its signature, read
-##     while its brackets stay open; doc is comment lines after head; body is rest, indented
-##     under head. Leading doc comment of file is one definition too.
-##   Comment, section marker, `when`, `suite` and blank line belong to no definition; page diffs
+##     statement. It stands at top level or under `when` and `suite` alone. Head is its
+##     signature, read while its brackets stay open. Doc is comment lines after head. Body is
+##     rest, indented under head. Leading doc comment of file is one definition too.
+##   Comment, section marker, `when`, `suite` and blank line belong to no definition. Page diffs
 ##     them as other lines, so every line of file reaches page.
 ##   Two versions of file pair definitions by context, kind and name: same head first, then in
 ##     order. So overloads pair, and renamed definition reads removed and added.
 ##
 ##   Cost: string or comment that spans lines, and bracket inside char literal, misread depth
-##     of head; library holds neither in any signature.
+##     of head. Library holds neither in any signature.
 
 {.experimental: "strictFuncs".}
 
@@ -199,8 +199,8 @@ func pairDefinitions*(before, after: openArray[Definition]): seq[Paired] =
           is_taken[other] = true
           break
 
-  # Walk `after` in order; first emit removed definitions that stood before next pair, so
-  #   removal stands before addition in same gap, as in diff of lines.
+  # Walk `after` in order; first emit removed definitions that stood before next pair.
+  #   So removal stands before addition in same gap, as in diff of lines.
   var next_before = 0
   for index in 0..<after.len:
     var bound = before.len

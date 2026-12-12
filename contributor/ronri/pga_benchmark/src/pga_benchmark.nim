@@ -1,7 +1,7 @@
 ## Measure pga against Lengyel's hand-rolled reference, and keep list of gaps between them.
-##   Library under measurement is pinned dependency restored into `dependencies/`; every module here
-##   that imports it takes its algebra from `-d:pga.dimensions` and `-d:pga.is_conformal`,
-##   so one source serves every configuration and stubs pick which.
+##   Library under measurement is pinned dependency restored into `dependencies/`. Every module here
+##   that imports it takes its algebra from `-d:pga.dimensions` and `-d:pga.is_conformal`.
+##   So one source serves every configuration and stubs pick which.
 ##
 ##   Bootstrap order, `[needs] -> targets`, one line for each set of needs:
 ##     [] -> [bound, inspector, markdown, surface, pages/search, reference/scalars]
@@ -33,13 +33,13 @@
 ##     [pga, catalogue, kinds, measurements, pools, report] -> bench
 ##
 ##   `pga_benchmark` is this umbrella. Program that `evaluations` generates needs `pga` and `cells`.
-##   `pages/find` is entry point compiled to JavaScript for docket; `inspect` and `bench` are
+##   `pages/find` is entry point compiled to JavaScript for docket. `inspect` and `bench` are
 ##     entry points of tool side.
-##   Umbrella exports what suites and instruments share; `measurements`, `report` and `bench`
-##     stay behind it, since they carry measurement arrays and JSON and belong to tool side.
-##   Cost: catalogue names every operation, suite holds it to library's exported surface
-##     and holds every typed measurand to its reference, so instruments walk list that cannot
-##     drift and measure against forms already proven equal.
+##   Umbrella exports what suites and instruments share. `measurements`, `report` and `bench`
+##     stay behind it, since they carry measurement arrays and JSON of tool side.
+##   Cost: catalogue names every operation, and suite holds it to library's exported surface.
+##     Suite holds every typed measurand to its reference too. So instruments walk list that
+##     cannot drift, and measure against forms already proven equal.
 
 {.experimental: "strictFuncs".}
 

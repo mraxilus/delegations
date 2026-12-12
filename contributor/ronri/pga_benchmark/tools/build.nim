@@ -1,12 +1,13 @@
 ## Drive measurement of this project: `nim r tools/build.nim <command>`.
-##   Koch runs suites and holds no verb for instruments, so project carries its own driver
-##   (CONTRIBUTOR.md, "Directories inside your project are yours"), one level down from koch.
-##   This file dispatches, and imports `std/` alone: `koch check-types` runs its `types` on
-##     koch's compiler, and type check compiles no project code (CONTRIBUTOR.md, TypeScript and
-##     Node). `types` and `system` run here. Every other verb runs in `tools/verbs.nim`,
-##     through `nim r` on compiler on PATH, which koch sets to pin, so project code compiles on
-##     pin alone.
-##     Rejected: one driver importing project modules, which `check-types` then compiled on
+##   Koch runs suites and holds no verb for instruments. So project carries its own driver
+##       (CONTRIBUTOR.md, "Directories inside your project are yours"). It runs one level
+##       down from koch.
+##   `koch check-types` runs `types` of this file on koch's compiler.
+##     So this file dispatches, and imports `std/` alone.
+##     Type check then compiles no project code (CONTRIBUTOR.md, TypeScript and Node).
+##     `types` and `system` run here. Every other verb runs in `tools/verbs.nim`, through
+##     `nim r` on compiler on PATH, which koch sets to pin. So project code compiles on pin alone.
+##     Rejected: one driver importing project modules. `check-types` then compiled them on
 ##     koch's compiler rather than pin.
 ##     Cost: second program, compiled again whenever its sources change.
 ##
@@ -57,7 +58,7 @@
 ##   |-----------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed or finding, 2 usage error.
 ##     `nim r` exits 1 for any program that fails, so this file checks usage before handing on.
-##   Cost: `types` and `drive` need node and npm, and `drive` needs Chromium, which `browser`
+##   Cost: `types` and `drive` need node and npm. `drive` needs Chromium, which `browser`
 ##     fetches unless `PGA_CHROMIUM` names one.
 
 {.experimental: "strictFuncs".}
@@ -88,7 +89,7 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
     ##   Library is Atlas checkout, pinned in lock.
     ##   Font faces come from repository's store.
     ##   Type-checker and Playwright are node packages, pinned by `package-lock.json`.
-    ##   `libbrotli1` serves `koch drive`, whose verdict reads each font face page ships; its job
+    ##   `libbrotli1` serves `koch drive`, whose verdict reads each font face page ships. Its job
     ##     installs only what project declares (CONTRIBUTOR.md, Pages and assets).
   USAGE = "Usage: nim r tools/build.nim " &
       "<inspect|bench|baseline|guard|evaluate|restamp|pages|types|published|drive|head|gaps|show|" &

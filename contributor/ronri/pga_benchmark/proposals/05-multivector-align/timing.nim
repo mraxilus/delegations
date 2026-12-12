@@ -1,12 +1,12 @@
 ## Measure time of library operations as caller holding them in `seq` would (`multivector-align`).
-##   Evaluation compiles this against changed library at each algebra its claim names; exit code
-##     says it ran, and figures it prints are evidence that never gates.
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##   Exit code says it ran, and figures it prints are evidence that never gates.
 ##   Built against pin and against changed library, one program gives each pair proposal reports.
 ##   Each timed loop sits in procedure of its own, so compiler estimates it hot, as caller's.
 ##   Mirrors `timing.nim` of P06 and `timeRounds` of P04 and P07; fix to one reaches each.
 ##
 ##   Cost: `seq` stands for caller's heap storage, since layout of that storage is what is
-##     measured; 1024 objects, 41 rounds, median nanoseconds per object.
+##     measured. Figures are median nanoseconds per object, over 1024 objects and 41 rounds.
 
 {.experimental: "strictFuncs".}
 

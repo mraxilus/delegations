@@ -1,12 +1,13 @@
 ## Generate dense form of every general measurand: straight-line code over dense multivector.
-##   Dense form is what careful hand writes over dense multivector: each result coefficient assigned
-##     once as sum of its terms, no zero fill, no intermediate multivector, no call. Its time
-##     is what general row of docket is measured against, as reference is for typed row.
+##   Dense form is what careful hand writes over dense multivector:
+##     - each result coefficient assigned once as sum of its terms;
+##     - no zero fill, no intermediate multivector, no call.
+##     Its time is what general row of docket is measured against, as reference is for typed row.
 ##   Generator evaluates each operation symbolically at compile time over library's own Cayley
-##     tables. Coefficient is polynomial over operand components: sign map composes for free,
+##     tables. Coefficient is polynomial over operand components. Sign map composes for free,
 ##     product multiplies polynomials, and like terms combine. Operand that is already product
-##     becomes scalar temporaries first, so chain spends sum of its steps, as its bound does;
-##     operand that is only map of another folds into product, as compound product's bound does.
+##     becomes scalar temporaries first. So chain spends sum of its steps, as its bound does.
+##     Operand that is only map of another folds into product, as compound product's bound does.
 ##
 ##   Cost: tables are library's, so dense form shares any sign library gets wrong. Chapter
 ##     and wiki suites hold library to reference, and suite `Internal: Dense forms` holds
@@ -344,9 +345,9 @@ func basesHeld[B: static Bases](
 macro defineFormsDense*(): untyped =
   ## Define one dense form per general measurand, named by `nameDense`.
   ##   Form returns type library expression returns, so norm returns `MultivectorScalars` as
-  ##     library's does; it writes each coefficient that type holds, and no other.
-  ##   Partner carries sign of its operand's grade, as library's does; grade is read as
-  ##   library reads it, from first component beyond tolerance, and sign flips, never scales.
+  ##     library's does. It writes each coefficient that type holds, and no other.
+  ##   Partner carries sign of its operand's grade, as library's does. Grade is read as
+  ##   library reads it, from first component beyond tolerance. Sign flips, never scales.
   result = newStmtList()
   for p in CATALOGUE:
     if p.reference.len > 0: continue
@@ -368,7 +369,7 @@ macro defineFormsDense*(): untyped =
     let is_negated = ident"is_negated"  # plain ident, since `quote` hides names it declares
     if is_partner:
       # Scan unrolled at build: loop over `Basis` guards its counter against overflow in
-      #   release build, and partner then checks error flag that dense form never raises.
+      #   release build. Partner then checks error flag that dense form never raises.
       var scan = nnkIfExpr.newTree()
       for b in Basis:
         let component = nnkBracketExpr.newTree(m, newCall(bindSym"Basis", newLit(ord(b))))

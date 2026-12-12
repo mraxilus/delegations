@@ -1,6 +1,7 @@
 ## Hold Cayley cell to its bound, order, equality and exports, as `cayley-cells` builds it.
 ##   Evaluation runs this at each algebra its claim names; exit code is verdict of every law.
-##     Library carries base of proposal, then its change.
+##     Library is pin with change of proposal, or stack of proposal that builds on it.
+##     P01, P08 and P03 run this on their own stacks, so walk reads each table they derive or add.
 ##   Size law: `add` stops build where cell overflows, so every table fits its cells.
 ##     Law holds size tight too: some cell of ⟑ and of ⟇ holds `TERMS_CELL` terms.
 ##       So smaller cell holds no table.
@@ -11,8 +12,9 @@
 ##   Equality laws: cells compare by equality of objects, which reads each slot, past count too.
 ##     Each writer leaves default term in each slot past count.
 ##       So same terms compare equal, and other terms, order or count do not.
-##     Every slot past count of every cell of each exported table holds default term.
+##     Every slot past count of every cell of each table that stack exports holds default term.
 ##       Walk runs at run time, so it also holds reads of cell callable there.
+##       Walk reads tables of pin by name, and tables P08 and P03 add where stack declares them.
 ##   Read law: `len`, `[]` and `items` of each cell read its terms.
 ##     `$` reads as `seq` of same terms reads, so caller of `$` sees no change.
 ##   Surface law: umbrella exports four reads of cell and no builder, as D34 b of #921 rules.
@@ -158,7 +160,7 @@ proc main(): int =
   for order in Order:
     hold CAYLEYS_WEDGES_TRANS.base[order]
     hold CAYLEYS_WEDGES_TRANS.anti[order]
-  when IS_RIGID:
+  when IS_RIGID and declared(CAYLEYS_SUPPORT):  # P08 adds it.
     hold CAYLEYS_SUPPORT.base
     hold CAYLEYS_SUPPORT.anti
   when IS_CONFORMAL:
@@ -168,11 +170,11 @@ proc main(): int =
     hold CAYLEYS_NORM_SQUARED.bulk.flat
     hold CAYLEYS_NORM_SQUARED.weight.flat
     hold CAYLEYS_NORM_SQUARED_RADIUS
-    hold CAYLEY_CARRIER_CO
-    hold CAYLEY_CENTER
-    hold CAYLEY_CONTAINER
-    hold CAYLEY_PARTNER_CONTAINER
-    hold CAYLEY_PARTNER_MEET
+    when declared(CAYLEY_CARRIER_CO): hold CAYLEY_CARRIER_CO  # P08 adds it.
+    when declared(CAYLEY_CENTER): hold CAYLEY_CENTER  # P08 adds it.
+    when declared(CAYLEY_CONTAINER): hold CAYLEY_CONTAINER  # P08 adds it.
+    when declared(CAYLEY_PARTNER_CONTAINER): hold CAYLEY_PARTNER_CONTAINER  # P03 adds it.
+    when declared(CAYLEY_PARTNER_MEET): hold CAYLEY_PARTNER_MEET  # P03 adds it.
   echo &"cayley-cells: laws hold at {cells} cells of {tables} tables, at {DIMENSIONS}D, " &
     &"conformal {IS_CONFORMAL}"
   0

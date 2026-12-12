@@ -2,7 +2,7 @@
 ##   Only DOM wiring lives here; rule is `search.isFound`, which suites run natively.
 ##   Runs once at load too, since browser may restore typed text.
 ##
-##   Cost: JavaScript backend brings its runtime into page, 27 KiB under `-d:release`; source
+##   Cost: JavaScript backend brings its runtime into page, 27 KiB under `-d:release`. Source
 ##     stays Nim, so compiler checks script as it checks rest (Article II.9).
 
 {.experimental: "strictFuncs".}
