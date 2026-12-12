@@ -175,9 +175,9 @@ The gap list reads the baseline of each algebra.
   REFUSAL_CAP = "block holds at most 5 judgements and 5 estimates, with tokens, cost and time " &
     "of its subagent among estimates (GUIDE.md, Prediction, critic and reflection); got `"
     ## Open finding of block over its cap of claims (`D1 b` of #1413).
-  REFUSAL_FLOOR = "block closes its estimates with tokens, cost and time of its subagent, in " &
-    "that order, and holds at least 2 claims beside them, each judgement or estimate (GUIDE.md, " &
-    "Prediction, critic and reflection); got `"
+  REFUSAL_FLOOR = "block closes its estimates by number with tokens, cost and time of its " &
+    "subagent, in that order, and holds at least 2 claims beside them, each judgement or " &
+    "estimate (GUIDE.md, Prediction, critic and reflection); got `"
     ## Open finding of block under its floor of claims (`D2 c`, `D6 a` of #1413).
   REFUSAL_SOLE = "block gives tokens and cost in one estimate each, those of its subagent, and " &
     "each other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
@@ -187,6 +187,9 @@ The gap list reads the baseline of each algebra.
     "| The builder costs $1.00 to $4.00. | $1.00 | $2.00 | $4.00 |",
     "| The builder takes 10 to 40 min. | 10 min | 20 min | 40 min |"]
     ## List row of each of three numbers of builder past its `#`: tokens, cost, then time.
+  HEADER_ESTIMATES = "| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
+    "| --- | --- | ---: | ---: | ---: |\n"
+    ## Open table of estimates with its header and rule, as `GUIDE.md` gives it.
   NUMBERS_BULLETS = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
     "- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, 50th " &
     "and 95th percentiles.\n- Cost: cost at list price: $0.40, $0.90 and $2.00, as the 5th, " &
@@ -379,44 +382,57 @@ func fixed(reflection: string): string =
   for (part, whole) in QUOTES_PART: result = result.replace(part, whole)
 
 
+func unitEstimate(text: string, cells: array[3, string]): UnitNumber =
+  ## Read unit of estimate of text with cells, as hook reads it; count where it reads none.
+  let read = (HEADER_ESTIMATES & "| 1 | " & text & " | " & cells.join(" | ") & " |\n").forecasts
+  if read.len > 0 and read[0].estimate.isSome: read[0].estimate.get.unit else: UnitNumber.Count
+
+
+func numberEstimate(text: string, cells: array[3, string]): int =
+  ## Give number of claim under test of block that `blockEstimate` writes for text with cells.
+  ##   Estimate of cost takes 2, after number of tokens, as numbers close estimates by number.
+  ##   Each other estimate takes 1.
+  if unitEstimate(text, cells) == UnitNumber.Cost: 2 else: 1
+
+
 func blockEstimate(text: string, cells: array[3, string], has_criterion = true): string =
-  ## Write block whose claim 1 is estimate of text with cells, with its criterion where asked.
-  ##   Numbers of builder close estimates, with claim 1 in place of one in its unit (`D6 a`).
+  ## Write block whose claim under test holds text with cells, with its criterion where asked.
+  ##   Numbers of builder close estimates by number, as tokens, cost and time (`D6 a` of #1413).
+  ##     Estimate of tokens or of cost takes place of number of its unit, as second is refused.
+  ##       So estimate of cost takes 2 (`numberEstimate`).
+  ##     Each other estimate stands first, as claim about performance may.
   ##   Judgements follow, to 5 claims.
-  ##     So block meets its floor of claims (`D2 c` of #1413), with one estimate of each number
-  ##         (`D4 a`).
-  ##     So it takes findings of claim 1 alone.
+  ##     So block meets its floor of claims (`D2 c`), and takes findings of claim under test alone.
   const units_rows = [UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time]  # Unit of each row.
 
-  # Read unit of claim 1, which takes place of number of its unit.
+  # Find place of claim under test: in place of number of its unit, else first.
   let
-    claim = "| 1 | " & text & " | " & cells.join(" | ") & " |\n"
-    header = "| # | Estimate @ 90% | 5th | 50th | 95th |\n| --- | --- | ---: | ---: | ---: |\n"
-    read = (header & claim).forecasts
-    unit = (if read.len > 0 and read[0].estimate.isSome: read[0].estimate.get.unit
-      else: UnitNumber.Count)
+    row_tested = " | " & text & " | " & cells.join(" | ") & " |\n"  # Row past its number.
+    unit = unitEstimate(text, cells)
+    is_replacing = unit in {UnitNumber.Tokens, UnitNumber.Cost}
 
-  # Write claim 1, then numbers in their order, claim 1 in place of one of its unit.
+  # Write estimates down rows, each under next number.
   result = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
-    "**Estimates.** Claim under test, then numbers.\n\n" & header
-  if unit notin units_rows: result.add claim
-  var number = 1
-  for k, row in ROWS_NUMBERS:
-    if units_rows[k] == unit:
-      result.add claim
-      continue
+    "**Estimates.** Claim under test, then numbers.\n\n" & HEADER_ESTIMATES
+  var number = 0
+  if not is_replacing:
     inc number
-    result.add "| " & $number & " " & row & "\n"
+    result.add "| " & $number & row_tested
+  for k, row in ROWS_NUMBERS:
+    inc number
+    if is_replacing and units_rows[k] == unit: result.add "| " & $number & row_tested
+    else: result.add "| " & $number & " " & row & "\n"
 
-  # Write judgements to 5 claims, then criterion of each.
+  # Write judgements to 5 claims, then criterion of each but claim under test where asked.
   result.add "\n**Judgements.** Claims beside numbers.\n\n| # | % | Judgement |\n" &
     "| --- | --- | --- |\n"
   while number < 5:
     inc number
     result.add "| " & $number & " | 70% | The fix holds part " & $number & ". |\n"
   result.add "\n| # | Resolution criterion |\n| --- | --- |\n"
-  let first = (if has_criterion: 1 else: 2)
-  for k in first..5: result.add "| " & $k & " | The line. |\n"
+  let tested = numberEstimate(text, cells)
+  for k in 1..5:
+    if has_criterion or k != tested: result.add "| " & $k & " | The line. |\n"
 
 
 func isNear(value, expected: float): bool =
@@ -4744,8 +4760,9 @@ suite "Hooks":
 
   test "estimate takes unit of its cells, in one unit, rising (7194411522 of #1028)":
     func estimate(text: string, cells: array[3, string]): Option[Estimate] =
-      ## Read estimate of claim 1 of block whose claim 1 is estimate of text with cells.
-      blockEstimate(text, cells).forecasts.filterIt(it.position == 1)[0].estimate
+      ## Read estimate of claim under test of block whose claim under test holds text with cells.
+      let tested = numberEstimate(text, cells)
+      blockEstimate(text, cells).forecasts.filterIt(it.position == tested)[0].estimate
     check estimate("~2 tokens.", ["1", "2", "3"]).get.unit == UnitNumber.Tokens
     check estimate("~2 TOKENS.", ["1", "2", "3"]).get.unit == UnitNumber.Tokens  # any case
     check estimate("Tokens: ~2.", ["1", "2", "3"]).get.unit == UnitNumber.Tokens
@@ -4820,7 +4837,8 @@ suite "Hooks":
         ("The reviewer takes 5 to 30 s.", times), ("The reviewer takes 5 to 30.", times),
         ("The reviewer takes 5 to 30 h.", times), ("It ranks 13 to 11 findings.", counts),
         ("It ranks 3 to 11.5 findings.", counts)]:
-      check heldBlock(blockEstimate(text, cells)) == @[REFUSAL_RANGE & text & "` for claim `1`"]
+      check heldBlock(blockEstimate(text, cells)) ==
+        @[REFUSAL_RANGE & text & "` for claim `" & $numberEstimate(text, cells) & "`"]
     let empty = heldBlock(blockEstimate("", tokens))  # empty text takes its own finding alone
     check empty.len == 1 and empty[0].startsWith("claim of table states its text under")
 
@@ -5062,21 +5080,27 @@ suite "Hooks":
     check held("| The page loads in 0.2 to 2 s. | 0.2 s | 0.5 s | 2 s |").len == 0
 
 
-  test "three numbers close estimates of block, as tokens, cost and time (`D6 a` of #1413)":
+  test "three numbers close estimates by number, as tokens, cost and time (`D6 a` of #1413)":
     # Domain: each order of three numbers after count, and count or time of performance after them.
     #   Only order tokens, cost and time closes estimates.
-    #   So claim about performance in time stands above numbers, and log tells times apart.
+    #   So claim about performance in time takes lower number, and log tells times apart.
+    # Case as found (finding 1 of review of #1419): time of performance numbered 6 passed.
+    #   It stood above numbers 3 to 5, and hook read rows in order they stand.
+    #   Log keeps number of each claim and not its row, so spread took that time as time of call.
     const
       count = "| It ranks 3 to 11 findings. | 3 | 6 | 11 |"
       performance = "| The suite runs in 30 to 90 s. | 30 s | 45 s | 90 s |"
       names = ["tokens", "cost", "time"]
-    proc held(estimates: seq[string]): seq[string] =
+    proc held(estimates: seq[string]; numbers: seq[int] = @[]): seq[string] =
       ## Read findings of block of two judgements, then estimates of rows past their `#`.
+      ##   Each estimate takes number given, else number after one above it.
       var prediction = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
         "| # | % | Judgement |\n| --- | --- | --- |\n| 1 | 70% | The fix holds part 1. |\n" &
         "| 2 | 60% | The fix holds part 2. |\n\n| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
         "| --- | --- | ---: | ---: | ---: |\n"
-      for k, row in estimates: prediction.add "| " & $(k + 3) & " " & row & "\n"
+      for k, row in estimates:
+        let number = (if numbers.len > 0: numbers[k] else: k + 3)
+        prediction.add "| " & $number & " " & row & "\n"
       prediction.add "\n| # | Resolution criterion |\n| --- | --- |\n" &
         toSeq(1 .. estimates.len + 2).mapIt("| " & $it & " | The line. |").join("\n") & "\n"
       heldBlock(prediction)
@@ -5092,6 +5116,9 @@ suite "Hooks":
     check held(@ROWS_NUMBERS & performance) ==
       @[REFUSAL_FLOOR & "cost, time, time` for last estimates, and `3` for claims beside numbers"]
     check held(@[performance] & @ROWS_NUMBERS).len == 0
+    check held(@[performance] & @ROWS_NUMBERS, @[6, 3, 4, 5]) ==
+      @[REFUSAL_FLOOR & "cost, time, time` for last estimates, and `3` for claims beside numbers"]
+    check held(@ROWS_NUMBERS & performance, @[4, 5, 6, 3]).len == 0
 
 
   test "number under `#` of each table of claims of block is digits alone, from 1 (#1028)":
