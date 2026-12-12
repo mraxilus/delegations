@@ -16,7 +16,8 @@
 ##     - round object moved far from origin keeps round weight;
 ##     - each unit motion operator form of Lengyel's wiki divides by 1, and dilation by √σ.
 ##   Laws of types:
-##     - unitize and weight norm of element narrowed to type keep type, and equal whole forms;
+##     - unitize of element narrowed to type keeps type;
+##     - unitize and weight norm of element narrowed to type equal whole forms;
 ##     - kinds and moved kinds narrow to type of their parity, and point to grade one;
 ##     - general values of each type narrow to that type;
 ##     - type of no bases unitizes to itself, at zero.
@@ -270,9 +271,10 @@ proc holdTyped(): float =
     result = max(result, sampleOver(MultivectorScalars).holdNarrowed(MultivectorScalars))
   var top: MultivectorOf[{Basis.scalarAnti}]
   top[Basis.scalarAnti] = 1
-  let none = top ∧ top
-  doAssert typeof(^∘none) is typeof(none) and toMultivector(^∘none) =~ Multivector(),
-    "Type of no bases must unitize to itself, at zero."
+  let empty = top ∧ top
+  for unit in [^∘empty, ^empty, normalizeWeight(empty), unitize(empty)]:
+    doAssert typeof(unit) is typeof(empty) and toMultivector(unit) =~ Multivector(),
+      "Type of no bases must unitize to itself, at zero."
 
 
 when IS_CONFORMAL:

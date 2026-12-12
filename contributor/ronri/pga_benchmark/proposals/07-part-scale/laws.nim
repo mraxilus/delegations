@@ -19,7 +19,8 @@
 ##   Laws of types, in each algebra:
 ##     - `grade` and scalar comparison of element narrowed to type read as on element;
 ##     - moved objects and motion operators narrow to type of their parity;
-##     - vectors narrow to type of their grade;
+##     - vectors and bivectors narrow to type of their grade;
+##     - scalar alone, narrowed, equals its scalar;
 ##     - type of no bases holds grade zero, and equals zero alone.
 ##   Mixed populations: motion operators, products of two of them, general multivectors. CGA adds
 ##     products of two spheres, and cga5d adds transversions and dilations. One-grade populations:
@@ -515,7 +516,9 @@ proc holdParity(element: Multivector) =
 
 proc holdTyped(): int =
   ## Hold `grade` and scalar comparison of each type as on element widened; count elements read.
-  ##   Moved objects and motion operators narrow to type of their parity, vectors to their grade.
+  ##   Moved objects and motion operators narrow to type of their parity.
+  ##   Vectors and bivectors narrow to type of their grade.
+  ##   Scalar alone, narrowed, equals its scalar.
   ##   Type of no bases holds grade zero, and equals zero alone.
   for _ in 1..ROUNDS_TYPED:
     for kind in kinds():
@@ -536,11 +539,15 @@ proc holdTyped(): int =
       scalars[Basis.scalar] = Coefficient(gauss() * scale)
       scalars[Basis.scalarAnti] = Coefficient(gauss() * scale)
       scalars.holdNarrowed(MultivectorScalars)
-      inc result, 3
+      var scalar: Multivector  # Scalar alone, so comparison with its scalar reads true.
+      scalar[Basis.scalar] = Coefficient(gauss() * scale)
+      doAssert scalar =~ scalar[Basis.scalar], "Scalar alone equals its scalar."
+      scalar.holdNarrowed(MultivectorScalars)
+      inc result, 4
   var top: MultivectorOf[{Basis.scalarAnti}]
   top[Basis.scalarAnti] = 1
-  let none = top ∧ top
-  doAssert none.grade == some(Grade.low) and none =~ 0 and not (none =~ 1) and 0 =~ none,
+  let empty = top ∧ top
+  doAssert empty.grade == some(Grade.low) and empty =~ 0 and not (empty =~ 1) and 0 =~ empty,
     "Type of no bases holds grade zero, and equals zero alone."
 
 
