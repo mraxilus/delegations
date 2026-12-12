@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 4c48bc5ac5a5183453ea559f19933cf6d206eab8 |
+| Pruned  | 73091241073bd2f0416cf9a6c2ac2ab1929007aa |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -2148,16 +2148,12 @@ ni'o **74 lo 86 ju'agri cu se tcidu
 ## ni'o ni'o ni'o lo xe fanva
 
 ni'o **lo cipra cu tcidu lo xe fanva be `Alice` .e `Oz` va'o lo nu lo stopapri pe le xe fanva cu
-    zvati**
-  .i `Architect` jdice `D3 a` bu'u `#819`
-  .i ro xe fanva cu ponse lo stosni gi'e na selra'e `delegations`
+    zvati to `D5 c` pe `#819` toi**
+  .i ro xe fanva cu ponse lo stosni gi'e na selra'e `delegations` to `D3 a` toi
   .i ki'u bo no fanva cu cusku lo nu curmi
-  .i ba bo `Architect` jdice lo du'u lo cipra cu tcidu `Alice` .e `Oz` va'o lo nu le stopapri cu
-      zvati kei to `D5 c` toi
 
 ni'o le cipskami cu vasru no papri
   .i se ki'u bo le cipskami cu na tcidu le re xe fanva Verified by `suites/test_translations.nim`.
-  .i no papri poi na zvati cu se tcidu le cipra
 
 ni'o **le minde po'u `nim r tools/build.nim translations` cpacu ro papri sepi'o `curl` gi'e punji le
     papri `build/translations/`**
@@ -2193,6 +2189,8 @@ ni'o **le genturfa'i cu tcidu 780 lo 856 ju'agri pe `Alice` ge'u .e 56 lo 173 ju
   .i se ki'u bo pa srera cu rinka lo nu le genturfa'i cu to'e curmi le mulno ju'agri
   .i le cipra cu cipra le re te kancu va'o lo nu le papri cu zvati
       Verified by `suites/test_translations.nim`.
+  .i ji'a le gerna na sisti bu'u 788 ju'agri pe `Alice` ca lo nu ro ju'agri cu se tcidu pa roi to
+      `#1382D6 b` toi Verified by `suites/test_samples.nim`.
 
 ni'o **ro nu to'e curmi pe le xe fanva cu na'e mapti su'o javni be fi `CLL`
   .i lo pamoi stuzi poi le genturfa'i cu sisti bu'u ke'a jarco le javni**
@@ -2306,10 +2304,6 @@ ni'o **jdima fa lo nu lo dilcu be lo temci pe lo nu le samtci cu tcidu kei bei l
   .i lo tcidu be lo mivyselci'a cu tcidu ne'i lo gunka va'o lo nu le papri cu dunda pa gunka to le
       ckupaupau po'u lu lo jmive se ciska ne'i lo samtci pe lo papri li'u toi
   .i lu lo namcu pe lo nu zbasu lo mulcmi .e lo tricu li'u jarco le temci
-
-ni'o bu'u `ff4fb895` le minde cu ciska `1,143,359 bytes` gi'e cusku lo ni le datnyvei cu barda
-  .i le samtci cu vasru ji'a lo tcidu be lo jmive se ciska to le ckupaupau po'u lu lo namcu pe lo
-      jmive se ciska ne'i lo samtci pe lo papri li'u toi
 
 ## ni'o ni'o ni'o lo se ciska be fi `NIF`
 
@@ -3948,6 +3942,20 @@ ni'o **pa batke cu jarco le lerfu be vo'a ca pa roi gi'e rinka lo nu le linji cu
   .i ku'i pa nu pixra ro da cu fasnu va'o lo nu le klani be lo valsi .a lo linji cu cenba
   .i le se jdima cu du lo nu le linji be le pagbu poi se ciska cu na drani ze'a `PAUSE_DRAW`
 
+ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu to `#1277D1` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i pa linji poi vasru lo kunti lerfu po'o cu fendi lo ju'agri to `#1277D4` toi
+      Verified by `suites/test_editor.nim`.
+  .i pa nu cenba be pa ju'agri cu tcidu pa ju'agri po'o Verified by `browser/suite_editor.nim`.
+  .i ro ju'agri cu ponse pa stuzi po'o .a no stuzi poi le gerna cu sisti bu'u ke'a
+  .i ro ju'agri cu krasi pa pagbu be le pixra Verified by `browser/suite_editor.nim`.
+  .i le se jdima cu du lo nu pa jufra poi pa kunti linji cu katna ke'a cu binxo re jufra
+
+ni'o **le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi**
+    Verified by `suites/test_samples.nim`.
+  .i le batke be le selfi'i cu jarco le selci'a ca le nu samcu'a gi'e na denpa lo nu tcidu
+      Verified by `browser/suite_editor.nim`.
+
 ni'o **no fancu cu fukpi le mulno tricu be le se viska to `STYLE.md §7` toi**
   .i lo klani be lo nu fukpi .e lo nu cipra lo stuna'u cu zenba 2.5 roi po'o ca lo nu le se ciska
       cu re roi clani Verified by `browser/suite_editor.nim`.
@@ -4462,13 +4470,9 @@ ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
   .i pa selci'a poi vasru 7760 genvla .e zo tu'e poi zo tu'u na fanmo ke'a se tcidu ze'a
       `24.9 s` .e `26.4 s` ca `9e5811c8` gi'e se tcidu ze'a `2.39 s` .e `2.38 s` ca `b5c522c7`
   .i ro namcu pe le selci'a cu selmre ne'i pa nu tcidu
-- ny.mai **ro cipra .e lo mrojimte**
-  .i de'i `2026-11-09` ca lo nu le re papri be lo xe fanva cu zvati kei le samtci poi pilno ro cipra
-      cu gunka ze'a `49.8 s` .e `51.4 s` ca `9e5811c8` gi'e gunka ze'a `34.8 s` .e `35.3 s` ca
-      `b5c522c7`
-  .i ca lo nu no papri cu zvati le vi skami .a le cipskami kei le samtci cu gunka ze'a `26.7 s` .e
-      `27.2 s` ca `9e5811c8` gi'e gunka ze'a `23.6 s` .e `23.6 s` ca `b5c522c7`
-  .i pa samtci cu vasru le cipra pe le se ciska girzu po'o gi'e selzba ta'i le mitytadji
+- ny.mai **lo cipra pe le se ciska girzu .e lo mrojimte**
+  .i de'i `2026-11-09` pa samtci cu vasru le cipra pe le se ciska girzu po'o gi'e selzba ta'i le
+      mitytadji
   .i le cipra cu gunka ze'a `5.1 s` .e `5.4 s` ca `9e5811c8` gi'e gunka ze'a `3.7 s` .e `3.7 s` ca
       `b5c522c7`
   .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
@@ -4625,13 +4629,6 @@ ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
   .i de'i `2026-11-10` ne'i pa nu gunka kei pa samtci poi selzba ta'i le mitytadji cu tcidu le
       selci'a pe le selci'agri ze'a `11.2 s` gi'e ciska lo selci'a be fi `NIF` ze'a `75 ms`
   .i le flalu pe le cipra noi vasru le nu rapyzba le tricu cu gunka ze'a `375 ms`
-- ny.mai **ro cipra .e lo selci'a be fi `NIF`**
-  .i de'i `2026-11-09` ca lo nu no papri cu zvati le vi skami .a le cipskami kei le samtci poi pilno
-      ro cipra cu gunka ze'a `35.0 s` .e `34.5 s` ca `9e5811c8` gi'e gunka ze'a `47.2 s` .e `46.6 s`
-      ca `a66e60f0`
-  .i ca lo nu le re papri cu zvati kei le samtci cu gunka ze'a `66.2 s` .e `65.6 s` ca `9e5811c8`
-      gi'e gunka ze'a `77.5 s` .e `77.6 s` ca `a66e60f0`
-  .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
 - ny.mai **le selzba pe `JavaScript` ge'u .e lo selci'a be fi `NIF`**
   .i de'i `2026-11-09` le cipra pe le selzba pe `JavaScript` gunka ze'a `13.5 s` .e `13.3 s` ca
       `9e5811c8` gi'e gunka ze'a `16.1 s` .e `15.6 s` ca `a66e60f0`
