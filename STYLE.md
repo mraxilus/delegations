@@ -62,10 +62,9 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   takes no blank line after the head or doc of the routine around it, or after another routine
   on one line. One blank line still stands between the last of them and a stage or a longer
   routine.
-- Hand a stored value out with no copy. Return `lent T` from an accessor into storage. Take
-  `var T` where the callee reads a large value in place and nothing writes it. Add a comment
-  that says `var` is for the copy and not for a write. A `lent` result saves the copy only
-  where the caller reads the call inline, and bound to a `let` it copies again.
+- Hand a stored value out with no copy. Return `lent T` from an accessor into storage. A `lent`
+  result saves the copy only where the caller reads the call inline, and bound to a `let` it
+  copies again.
 
 ## 2. Pragma discipline
 
@@ -505,6 +504,9 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
 - **C and C++ backends.** A `let` of an object copies the struct. `lent` and `var` are
   pointers. An `array[N, T]` of objects is contiguous. The emitted C sits in the nimcache
   directory, so grep there for the name of the proc.
+- **Parameters on C and C++ backends.** An object parameter over 24 bytes is a pointer, with or
+  without `var`, and a smaller one is a copy. That holds for `nim c -d:release` on Nim 2.4.2,
+  64-bit, by a probe. So take a `var` parameter only for a write.
 - **Fills on C and C++ backends (VII.8).** gcc turns a loop of constant stores into `memset`,
   and the default fill of `result` is a `memset` too. Above a size that depends on `-march`,
   gcc emits that `memset` as `rep stos`, which costs more than straight stores. Generate such a
