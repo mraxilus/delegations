@@ -50,7 +50,7 @@ func inksFixed(picture: string): seq[string] =
     at = (if shuts < 0: picture.len else: shuts + 1)
   var hash = outside.find('#')
   while hash >= 0:
-    result.add outside[hash..min(hash + 6, outside.high)]
+    result.add outside[hash..min(hash+6, outside.high)]
     hash = outside.find('#', hash + 1)
 
 
