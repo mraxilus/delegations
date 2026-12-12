@@ -274,17 +274,17 @@ suite "Internal: Angles of the simulation":
     check float(toRadians(6'deg)) != degToRad(6.0)  # Trap: one bit off.
     for whole in -720..720:
       let angle = Degrees(float(whole))
-      check float(toRadians(angle)) == float(whole) * PI / 180.0  # Exact: simulation's arithmetic.
-      check toDegrees(toRadians(angle)) =~ angle
-      check toRadians(TurnsSimulation(angle / 360'deg)) =~ toRadians(angle)
-      check float(toTurnsSimulation(toRadians(angle))) =~ angle / 360'deg
+      check float(angle.toRadians) == float(whole) * PI / 180.0  # Exact: simulation's arithmetic.
+      check angle.toRadians.toDegrees =~ angle
+      check TurnsSimulation(angle / 360'deg).toRadians =~ angle.toRadians
+      check float(angle.toRadians.toTurnsSimulation) =~ angle / 360'deg
     var random = initRand(29)
     for _ in 0..<SAMPLES_TURN_SIMULATION:
       let turn = TurnsSimulation(random.rand(-4.0..4.0))
-      check float(toRadians(turn)) == 2.0 * PI * float(turn)  # Exact: simulation's arithmetic.
-      check toTurnsSimulation(toRadians(turn)) =~ turn
-      check toRadians(float(turn) * 360'deg) =~ toRadians(turn)
-      check toDegrees(toRadians(turn)) =~ float(turn) * 360'deg
+      check float(turn.toRadians) == 2.0 * PI * float(turn)  # Exact: simulation's arithmetic.
+      check turn.toRadians.toTurnsSimulation =~ turn
+      check toRadians(float(turn) * 360'deg) =~ turn.toRadians
+      check turn.toRadians.toDegrees =~ float(turn) * 360'deg
 
 
   test "a turn of the simulation is refused where the page's turn, an angle or a number is meant":

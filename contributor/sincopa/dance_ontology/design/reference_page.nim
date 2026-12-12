@@ -705,7 +705,7 @@ func pageBody(parts: Parts): string =
 """ & switching & """  </style>"""
 
   let markup = head & """<div class="wrap">
-  <h1>""" & toTitle(TITLE) & """</h1>
+  <h1>""" & TITLE.toTitle & """</h1>
   <p class="lede">Every frame state this project draws, in one place, so that the Architect
   can keep or drop each one. Every card carries an identifier to quote back.</p>
   <p class="tally">{{tally}}</p>

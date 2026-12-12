@@ -95,7 +95,7 @@ func turned*(stances: array[Body, Stance], who: Body, turns: TurnsSimulation): a
   ## Give stances with one body turned on its spot by `turns` whole turns,
   ##     anticlockwise seen from above.
   result = stances
-  result[who].facing = result[who].facing + toRadians(turns)
+  result[who].facing = result[who].facing + turns.toRadians
 
 
 func quartersTo*(stances: array[Body, Stance], who: Body): Option[int] =

@@ -314,7 +314,7 @@ suite "Internal: Two hands":
       let
         arms: Arms = @[[
           placed(HUMAN, stance[Body.One], Arm.Left, upper_direction,
-                 toRadians(Degrees(float(degrees))), Radians(1.2), Radians(0.3), Radians(0.0)),
+                 Degrees(float(degrees)).toRadians, Radians(1.2), Radians(0.3), Radians(0.0)),
           placed(HUMAN, stance[Body.Two], Arm.Right, upper_direction, Radians(0.0), Radians(0.8),
                  Radians(0.2), Radians(0.0)),
         ]]

@@ -198,7 +198,7 @@ func axesJoint*(pole: tuple[φ, θ: Degrees]): array[3, Vector] =
   ##       z, body's down, by φ_n, then about turned y by θ_n.  Body's mirrored terms take them as
   ##       y, x and -z.
   let
-    (φ, θ) = (toRadians(pole.φ), toRadians(pole.θ))
+    (φ, θ) = (pole.φ.toRadians, pole.θ.toRadians)
     x_fixed: Vector = (cos(θ) * cos(φ), cos(θ) * sin(φ), -sin(θ))
     y_fixed: Vector = (-sin(φ), cos(φ), 0.0)
     z_fixed: Vector = (sin(θ) * cos(φ), sin(θ) * sin(φ), cos(θ))
@@ -246,7 +246,7 @@ func edgeMen*(φ: Radians): Radians =
 
 func isSpanAdults*(φ: Radians): bool =
   ## Decide whether adults also decide on meridian `φ`.
-  φ >= toRadians(SPAN_ADULTS.lower) and φ <= toRadians(SPAN_ADULTS.upper)
+  φ >= SPAN_ADULTS.lower.toRadians and φ <= SPAN_ADULTS.upper.toRadians
 
 
 func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
@@ -280,7 +280,7 @@ func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
     inner
 
   # Stride out from pole; close each break narrower than `BREAK_ADULTS`, end at first wider.
-  let across = AXES_MEAN[0] * cos(toRadians(φ)) + AXES_MEAN[1] * sin(toRadians(φ))
+  let across = AXES_MEAN[0] * cos(φ.toRadians) + AXES_MEAN[1] * sin(φ.toRadians)
   var
     θ = 0'deg
     stopped: Option[Degrees]
@@ -341,7 +341,7 @@ const  #  Trace adults' edge at build time, knot by knot.
 func edgeAdults*(φ: Radians): Radians =
   ## Read adults' edge on meridian `φ` of `SPAN_ADULTS`, straight between knots.
   ##   Knots are `EDGES_ADULTS`.
-  let meridian = clamp(toDegrees(φ), SPAN_ADULTS.lower, SPAN_ADULTS.upper)
+  let meridian = clamp(φ.toDegrees, SPAN_ADULTS.lower, SPAN_ADULTS.upper)
 
   # Halve knots down to two either side of meridian.
   var (low, high) = (EDGES_ADULTS.low, EDGES_ADULTS.high)
@@ -368,7 +368,7 @@ func edge*(φ: Radians): Edge = edgeFromMen(φ, edgeMen(φ))
 func outside*(direction: Vector): Outside =
   ## Read how far direction in body's mirrored terms lies past edge on its meridian.
   let
-    polar = toPolar(direction)
+    polar = direction.toPolar
     men = edgeMen(polar.φ)
     bound = edgeFromMen(polar.φ, men)
   result.angle = polar.θ - bound.θ

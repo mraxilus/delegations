@@ -47,7 +47,7 @@ func prose(text: string): string =
 func decimals(value: float): string = formatFloat(value, ffDecimal, 2)
   ## Render figure to two places: turns or metres.
 
-func toDegreesWhole(angle: Radians): int = int(round(float(toDegrees(angle))))
+func toDegreesWhole(angle: Radians): int = int(round(float(angle.toDegrees)))
   ## Round angle to whole degrees, as report gives each end of joint.
 
 
@@ -154,12 +154,12 @@ proc rigTable(): string =
       &"{formatFloat(float(gripAtPalm(HUMAN)), ffDecimal, 3)} to " &
       &"{formatFloat(float(gripAtTips(HUMAN)), ffDecimal, 3)} past wrist |\n"
   let
-    behind = toDegreesWhole(HUMAN.range[Dof.Extend].upper)
+    behind = HUMAN.range[Dof.Extend].upper.toDegreesWhole
     twist_in = toDegreesWhole(-HUMAN.range[Dof.Twist].lower)
-    twist_out = toDegreesWhole(HUMAN.range[Dof.Twist].upper)
-    bend = toDegreesWhole(HUMAN.range[Dof.Bend].upper)
-    wrist = toDegreesWhole(HUMAN.range[Dof.Wrist].upper)
-    waist = toDegreesWhole(HUMAN.waist.upper)
+    twist_out = HUMAN.range[Dof.Twist].upper.toDegreesWhole
+    bend = HUMAN.range[Dof.Bend].upper.toDegreesWhole
+    wrist = HUMAN.range[Dof.Wrist].upper.toDegreesWhole
+    waist = HUMAN.waist.upper.toDegreesWhole
   result.add &"| shoulder | {behind} degrees behind the frontal plane; across, trunk stops " &
       &"it; twist {twist_in} in to {twist_out} out |\n"
   result.add &"| elbow | 0 to {bend} degrees |\n"

@@ -183,7 +183,7 @@ func facingChest*(
   ##   Wind is added second, in one order for both.  Swan's planned still holds or not on
   ##       last bit of this sum.  Added last, D01 and D07 stood no pose.
   let
-    turned = (if who == turner: toRadians(wind) else: Radians(0.0))
+    turned = (if who == turner: wind.toRadians else: Radians(0.0))
     waist = Radians(plan[indexWaist(who)])
   if who == Body.One: Radians(PI / 2.0) + turned + waist
   else: Radians(-PI / 2.0) + turned + Radians(if is_away: PI else: 0.0) + waist

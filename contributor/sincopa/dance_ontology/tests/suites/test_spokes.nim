@@ -59,7 +59,7 @@ suite "Internal: The spokes":
     #     falls.  Screen's y grows downwards, so climbing is negative rise.
     for here in FRAMES:
       for spoke in spokesFrame(here):
-        let rise = -cos(toRadians(spoke.angle))
+        let rise = -cos(spoke.angle.toRadians)
         if spoke.is_compound:
           check abs(rise) < 0.5
         elif classify(here, spoke.to) == some(Helper.Collect):

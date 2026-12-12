@@ -157,7 +157,7 @@ func edgeCrept(φ: float): float =
 
   func isHeld(φ, θ: float): bool =
     ## Decide whether union holds direction `θ` from pole along meridian `φ`, both degrees.
-    isUnion(toDirection(Polar(φ: Radians(degToRad(φ)), θ: Radians(degToRad(θ)))))
+    isUnion(Polar(φ: Radians(degToRad(φ)), θ: Radians(degToRad(θ))).toDirection)
 
   func crossing(φ, held, left: float): float =
     ## Narrow crossing between `held`, which union holds, and `left`, which it does not.
@@ -305,7 +305,7 @@ suite "Engin and Chen 1987, chapter 3":
     for a in AXES_MEAN: check norm(a) =~ 1.0  # 3.5.1
     check dot(x, y) =~ 0.0 and dot(y, z) =~ 0.0 and dot(z, x) =~ 0.0  # 3.5.1
     check distance(cross(x, y), z) =~ 0.0  # 3.5.1
-    let pole = toPolar(z)
+    let pole = z.toPolar
     check float(pole.θ) =~ 0.0  # 3.5.1, p. 34
     var random = initRand(17)
     for _ in 0..<SAMPLES_ROUND:
@@ -314,7 +314,7 @@ suite "Engin and Chen 1987, chapter 3":
           φ: Radians(random.rand(0.0 .. 2.0 * PI)),
           θ: Radians(random.rand(1e-3 .. PI - 1e-3)),
         )
-        again = toPolar(toDirection(polar))
+        again = polar.toDirection.toPolar
       check float(again.θ) =~ float(polar.θ)  # 3.5.1, p. 34
       check sin(again.φ - polar.φ) =~ 0.0 and cos(again.φ - polar.φ) > 0.0  # 3.5.1
 
@@ -385,15 +385,15 @@ suite "Haering 2015, Fig. 15a":
       let
         (knot_φ, knot_θ) = (float(knot.φ), float(knot.θ))
         φ = Radians(degToRad(knot_φ))
-        at = toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ))))
+        at = Polar(φ: φ, θ: Radians(degToRad(knot_θ))).toDirection
         plane = radToDeg(arctan2(at.y, at.x)) + 180.0
         i = min(int(floor(plane)), OUTLINE_ADULTS.high - 1)
         outline = OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i+1] - OUTLINE_ADULTS[i]) *
             (plane - float(i))
         off = abs(radToDeg(arccos(-at.z)) - outline)
       checkpoint &"knot at meridian {knot_φ:.7f}, edge {knot_θ:.4f}"
-      check isUnion(toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ - SPLIT)))))  # Fig. 15a
-      check not isUnion(toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ + SPLIT)))))  # Fig. 15a
+      check isUnion(Polar(φ: φ, θ: Radians(degToRad(knot_θ - SPLIT))).toDirection)  # Fig. 15a
+      check not isUnion(Polar(φ: φ, θ: Radians(degToRad(knot_θ + SPLIT))).toDirection)  # Fig. 15a
       check off < OUTLINE  # Fig. 15a, p. 59
       largest_outline = max(largest_outline, off)
     var
@@ -458,8 +458,8 @@ suite "Internal: Shoulder's edge as law reads it":
       check edge(beyond).source == Source.Men
       for θ in [0.5, 1.2, 1.8, 2.4]:
         let
-          inner = outside(toDirection(Polar(φ: inside_span, θ: Radians(θ)))).angle
-          outer = outside(toDirection(Polar(φ: beyond, θ: Radians(θ)))).angle
+          inner = outside(Polar(φ: inside_span, θ: Radians(θ)).toDirection).angle
+          outer = outside(Polar(φ: beyond, θ: Radians(θ)).toDirection).angle
         check abs(float(outer - inner) - step) < CONTINUOUS
 
 
@@ -500,7 +500,7 @@ suite "Internal: Shoulder's edge as law reads it":
     for seam in [float(SPAN_ADULTS.lower), float(SPAN_ADULTS.upper)]:
       for θ in [0.3, 0.9, 1.5, 2.1, 2.7]:
         for offset in [-1e-3, 1e-3]:
-          corpus.add toDirection(Polar(φ: Radians(degToRad(seam) + offset), θ: Radians(θ)))
+          corpus.add Polar(φ: Radians(degToRad(seam) + offset), θ: Radians(θ)).toDirection
     let structured = corpus.len
     var random = initRand(23)
     while corpus.len < structured + SAMPLES_AGREE:

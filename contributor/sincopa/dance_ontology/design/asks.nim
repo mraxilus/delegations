@@ -109,7 +109,7 @@ func turner*(manner: Manner, amount: Turns): tuple[who: Body, turns: TurnsSimula
   ##     Card draws same: orbit lands on picture partner's axis turn reaches
   ##         (`parts.LUT_ROUND_BY_MANNER`).
   let walker = MANNERS[manner].who.toBodySimulation
-  if MANNERS[manner].about == About.Axis: (walker, toTurnsSimulation(amount))
+  if MANNERS[manner].about == About.Axis: (walker, amount.toTurnsSimulation)
   else: (otherThan(walker), toTurnsSimulation(-amount))
 
 
@@ -158,7 +158,7 @@ func stillAsks*(): seq[StillAsk] =
         key: &"A{i * 2 + twist + 1:02}",
         links: target.toHolds.toLinks,
         turns: toTurnsSimulation(sense(target) * amount),
-        rest: toRest(facingRest(target)),
+        rest: facingRest(target).toRest,
         who: Body.Two,
         head: Body.Two,
         is_either_way: not (amount =~ 0'turns) and target.over.isNone and isDrawnEitherWay(target),
@@ -170,7 +170,7 @@ func stillAsks*(): seq[StillAsk] =
       key: "A17",
       links: target.toHolds.toLinks,
       turns: toTurnsSimulation(-amountFor(target, 1)),
-      rest: toRest(facingRest(target)),
+      rest: facingRest(target).toRest,
       who: Body.Two,
       head: Body.Two,
       over: armOverFrame(target, -amountFor(target, 1)),
@@ -190,7 +190,7 @@ func stillAsks*(): seq[StillAsk] =
           key: &"st_{MANNERS[manner].tag}_{single_index}_{quarter}",
           links: single.holds.toLinks,
           turns: turns,
-          rest: toRest(facingRest(single.holds)),
+          rest: facingRest(single.holds).toRest,
           who: who,
           head: who,
           over: none(body.Arm),
@@ -203,8 +203,8 @@ func stillAsks*(): seq[StillAsk] =
       result.add StillAsk(
         key: &"{tag}{i + 1:02}",
         links: arms.toLinks,
-        turns: toTurnsSimulation(wind),
-        rest: toRest(facingRest(arms)),
+        turns: wind.toTurnsSimulation,
+        rest: facingRest(arms).toRest,
         who: Body.Two,
         head: Body.Two,
         over: (if wind =~ 0'turns: none(body.Arm) else: some(armOver(wind).toArm)),

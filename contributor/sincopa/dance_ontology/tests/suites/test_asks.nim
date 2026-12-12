@@ -32,7 +32,7 @@ const  #  Set face, rounding, bounds, floors and refusals laws of Reference read
   PLACE_RIG = 1.0 / 10.0^PLACE
     ## Hold place rig's recording rounds every figure to, metres and turns alike
     ##     (`design/rig.PLACE`).
-  LEAP_RIG = float(toRadians(STEP)) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
+  LEAP_RIG = float(STEP.toRadians) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound move of any joint of joined hand's arm, or any join, between two moments of rig sweep.
     ##   It is bound each walk is held to (`test_rigid.LEAP`), 195 mm on true-size hand.
   WORST_SHOWN* = 12
@@ -583,9 +583,9 @@ suite "Internal: Each hold rests at named facing":
     #    Card converts its rest once (`asks.toRest`), so every other facing is refused there.
     for rest in Facing:
       if rest in {Facing.FaceToFace, Facing.FaceToBack}:
-        check toFacing(toRest(rest)) == rest
+        check rest.toRest.toFacing == rest
       else:
-        expect Defect: discard toRest(rest)
+        expect Defect: discard rest.toRest
 
 
 

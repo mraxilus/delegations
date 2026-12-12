@@ -386,7 +386,7 @@ proc fixtures() =
   let page = BUILD / "design" / "reference.html"
   if not fileExists(page):
     quit("No Reference to read; run `pages` first.", 1)
-  writeFile("design/review-fixtures.json", toFixturesReview(readFile(page)))
+  writeFile("design/review-fixtures.json", readFile(page).toFixturesReview)
   echo "wrote design/review-fixtures.json"
 
 
@@ -398,7 +398,7 @@ proc confirmed() =
   let page = BUILD / "design" / "reference.html"
   if not fileExists(page):
     quit("No Reference to read; run `pages` first.", 1)
-  writeFile("design/confirmed-fixtures.json", toFixturesConfirmed(readFile(page)))
+  writeFile("design/confirmed-fixtures.json", readFile(page).toFixturesConfirmed)
   echo "wrote design/confirmed-fixtures.json"
 
 
@@ -412,7 +412,7 @@ proc watched() =
   let recording = PATH_RIG
   if not fileExists(recording):
     quit("No rig recording to read; run `rig` first: got `" & recording & "`.", 1)
-  writeFile(PATH_WATCHED, toFixturesWatched(parseFile(recording)))
+  writeFile(PATH_WATCHED, parseFile(recording).toFixturesWatched)
   echo "wrote design/watched-fixtures.json"
 
 

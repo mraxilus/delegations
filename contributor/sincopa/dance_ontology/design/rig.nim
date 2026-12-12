@@ -93,7 +93,7 @@ func toFigure(value: float): string =
 func toJsonArray(values: seq[float]): string =
   ## Write figures as JSON array, each to `PLACE` decimal places.
   var bits: seq[string]
-  for value in values: bits.add toFigure(value)
+  for value in values: bits.add value.toFigure
   "[" & bits.join(",") & "]"
 
 
@@ -185,33 +185,33 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   bits.add &"\"planned\":" & (if recording.is_planned: "true" else: "false")
   if key.len > 0:
     var tried: seq[string]
-    for strain in recording.tried: tried.add (if strain.isSome: toFigure(strain.get) else: "null")
+    for strain in recording.tried: tried.add (if strain.isSome: strain.get.toFigure else: "null")
     bits.add &"\"strain\":{toFigure(recording.strain)}"
     bits.add wrap("\"tried\":[" & tried.join(",") & "]")
   let first = recording.stills[0]
   var tag, radii: seq[string]
   for bar in first.bars:
     tag.add &"[{ord(bar.who)},{ord(bar.arm)},{ord(bar.mark)}]"
-    radii.add toFigure(float(bar.radius))
+    radii.add float(bar.radius).toFigure
   bits.add wrap("\"tag\":[" & tag.join(",") & "]")
   bits.add wrap("\"radii\":[" & radii.join(",") & "]")
   var owner, lower, upper: seq[string]
   for arm in first.arms:
     owner.add &"[{ord(arm.who)},{ord(arm.arm)}]"
     for dof in Dof:
-      lower.add toFigure(float(arm.lower[dof]))
-      upper.add toFigure(float(arm.upper[dof]))
+      lower.add float(arm.lower[dof]).toFigure
+      upper.add float(arm.upper[dof]).toFigure
   bits.add wrap("\"arm\":[" & owner.join(",") & "]")
   bits.add wrap("\"lower\":[" & lower.join(",") & "]")
   bits.add wrap("\"upper\":[" & upper.join(",") & "]")
   var at, points, angles, joins, apart, look: seq[string]
   for moment in recording.stills:
-    at.add toFigure(float(moment.at))
-    look.add toJsonArray(moment.looks)
-    points.add toJsonArray(moment.flat)
-    angles.add toJsonArray(moment.angles)
-    joins.add toJsonArray(moment.coordinates)
-    apart.add toJsonArray(moment.apart.mapIt(float(it)))
+    at.add float(moment.at).toFigure
+    look.add moment.looks.toJsonArray
+    points.add moment.flat.toJsonArray
+    angles.add moment.angles.toJsonArray
+    joins.add moment.coordinates.toJsonArray
+    apart.add moment.apart.mapIt(float(it)).toJsonArray
   bits.add wrap("\"at\":[" & at.join(",") & "]")
   bits.add wrap("\"points\":[" & points.join(",") & "]")
   bits.add wrap("\"angles\":[" & angles.join(",") & "]")
@@ -327,11 +327,11 @@ func assembleRig*(stamp: string, texts: seq[string]): string =
     stills = texts[SHOWN.len..^1]
   var head: seq[string]
   head.add "\"stamp\":\"" & stamp & "\""
-  head.add "\"upper\":" & toFigure(float(HUMAN.upper))
-  head.add "\"fore\":" & toFigure(float(HUMAN.fore))
-  head.add "\"hand\":" & toFigure(float(HUMAN.hand))
-  head.add "\"dofs\":" & toJsonArray(Dof)
-  head.add "\"marks\":" & toJsonArray(Mark)
+  head.add "\"upper\":" & float(HUMAN.upper).toFigure
+  head.add "\"fore\":" & float(HUMAN.fore).toFigure
+  head.add "\"hand\":" & float(HUMAN.hand).toFigure
+  head.add "\"dofs\":" & Dof.toJsonArray
+  head.add "\"marks\":" & Mark.toJsonArray
   head.add "\"sweeps\":[\n" & cuts.join(",\n") & "]"
   head.add "\"stills\":[\n" & stills.join(",\n") & "]"
   "{" & head.join(",\n") & "}\n"

@@ -519,7 +519,7 @@ suite "Internal: Two dancers in rigid body engine":
             (0.0, -0.5, -0.3), (-0.5, 0.5, 0.2), (0.1, -0.5, -0.2), (0.5, 0.5, 0.2),
             (1.5, 0.5, 0.1), (1.5, -0.5, -0.1), (x, y, 0.3)
           ]
-          arms: Arms = @[toArms(pole), toArms(hoop)]
+          arms: Arms = @[pole.toArms, hoop.toArms]
         checkpoint &"hoop's shoulders {offset} tolerance apart in plan, bearing {bearing}"
         check crossings(arms).len == CROSSINGS_SWAN
         check isSwanDrawn(arms, links, Arm.Left) == is_drawn
@@ -724,7 +724,7 @@ suite "Internal: Two dancers in rigid body engine":
     #    Compiler's `cos` and `sin` work out that constant.
     #    Wall's edge, and so every recording, holds bit for bit only where they agree.
     #    Bits, not tolerance, since tolerance would pass edge that moves recordings.
-    let seam = toRadians(SPAN_ADULTS.upper)
+    let seam = SPAN_ADULTS.upper.toRadians
     check cast[uint64](float(SEAM)) == cast[uint64](float(seam))
     check cast[uint64](float(EDGE_MEN_SEAM)) == cast[uint64](float(edgeMen(seam)))
 
@@ -1039,7 +1039,7 @@ suite "Internal: Couple stand for sweep":
 #[ Arm Motion ]#
 
 const  #  Bound how far any point of arm may move between two moments.
-  LEAP = float(toRadians(STEP)) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
+  LEAP = float(STEP.toRadians) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound furthest any point of arm may move between two moments.
     ##   Point carried at arm's span from turning axis goes 115 mm in one fiftieth of turn.
     ##   Arm moving on its own at one metre per second adds eight centimetres.

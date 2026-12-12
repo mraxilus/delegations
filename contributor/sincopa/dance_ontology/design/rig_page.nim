@@ -40,7 +40,7 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
 <main class="rigview">
   <header>
     <p class="kicker">Body simulation</p>
-    <h1>""" & toTitle(TITLE) & """</h1>
+    <h1>""" & TITLE.toTitle & """</h1>
     <p class="lede">The stage draws every capsule the engine tests for contact, and
       nothing more. Each capsule runs between the two points the engine reports, at
       the radius the engine gives it. A gap shows below the hips because the rig stops

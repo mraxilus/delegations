@@ -1126,7 +1126,7 @@ func awayFrom*(couple: Couple): TurnsSimulation =
   var angle = twist(couple.stance) mod Radians(2.0 * PI)
   if angle > Radians(PI): angle = angle - Radians(2.0 * PI)
   elif angle <= Radians(-PI): angle = angle + Radians(2.0 * PI)
-  toTurnsSimulation(abs(angle))
+  abs(angle).toTurnsSimulation
 
 func twistRest(couple: Couple): Radians = Radians(if couple.is_away: PI else: 0.0)
   ## Read twist of couple's rest, so how far they have wound is known.
@@ -1135,7 +1135,7 @@ func twistRest(couple: Couple): Radians = Radians(if couple.is_away: PI else: 0.
 func wound*(couple: Couple): TurnsSimulation =
   ## Measure how far couple have wound from their rest, in turns, whole turns and all.
   ##   Twist is angle, read as turns once here.
-  toTurnsSimulation(abs(twist(couple.stance) - couple.twistRest))
+  abs(twist(couple.stance) - couple.twistRest).toTurnsSimulation
 
 
 func risen*(couple: Couple): float =
@@ -1171,7 +1171,7 @@ func isLeavingCrown*(couple: Couple): bool =
   ##       was as follow came back to face to face.  Coming back, they first come forward
   ##       off follow's crown to between two bodies, at crown height.  Then they come down.
   let
-    fraction = floorMod(float(toTurnsSimulation(twist(couple.stance))), 1.0)
+    fraction = floorMod(float(twist(couple.stance).toTurnsSimulation), 1.0)
     direction = twist(couple.stance) - couple.twistRest
   if float(direction) == 0.0: return true  # Exact: tie of sign, and near nought either way holds.
   (fraction < 0.5) == (direction > Radians(0.0))
@@ -1349,7 +1349,7 @@ const  #  Place seam at 270, where shoulder's edge steps down, and slope wall's 
     ##   Arm carried across seam then meets wall's whole hold over `GIVE_EDGE` of its travel.  So
     ##       does arm meeting edge head on.  Step stands 104 to 113 degrees from pole.  There degree
     ##       of meridian is 0.92 to 0.97 of degree of arc.
-  SEAM = toRadians(SPAN_ADULTS.upper)  ## Place seam where adults' span ends.
+  SEAM = SPAN_ADULTS.upper.toRadians  ## Place seam where adults' span ends.
   EDGE_MEN_SEAM = edgeMen(SEAM)
     ## Read men's edge at seam once, at build time, not for each arm at each engine step.
     ##   Compiler's `cos` and `sin` give same bits as run time's here, and law holds it
@@ -1428,7 +1428,7 @@ proc holdSwing(couple: Couple) =
         lean_across = across - (across_range.upper - across_range.ease_upper)
         out_extend = extend - extend_range.upper
         out_across = across - across_range.upper
-        polar = toPolar(direction)
+        polar = direction.toPolar
         out_edge = polar.θ - edgeWall(polar.φ)
       # Lean through ease is comfort, which plan already holds when couple are steered.
       # Wall past end is range, and holds always.
@@ -1763,11 +1763,11 @@ proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
         transposed(MATRIX_REST),
         times(turnAbout(turnVector(plan, who, arm, FREEDOMS_SHOULDER)), MATRIX_REST),
       )
-      engine.aimBall(arm_rig.shoulder, toQuaternion(shoulder_turn))
+      engine.aimBall(arm_rig.shoulder, shoulder_turn.toQuaternion)
       engine.stiffenBall(arm_rig.shoulder, cfloat(hertz))
       engine.aimHinge(arm_rig.elbow, asEngine(Radians(plan[indexArm(who, arm, FreedomArm.Elbow)])))
       engine.stiffenHinge(arm_rig.elbow, cfloat(hertz))
-      let wrist_turn = toQuaternion(turnAbout(turnVector(plan, who, arm, FREEDOMS_WRIST)))
+      let wrist_turn = turnAbout(turnVector(plan, who, arm, FREEDOMS_WRIST)).toQuaternion
       engine.aimBall(arm_rig.wrist, wrist_turn)
       engine.stiffenBall(arm_rig.wrist, cfloat(hertz * WRIST_STEER))
   if plan.len >= SIZE:
@@ -1966,7 +1966,7 @@ proc turn*(couple: var Couple, who: Body, by: TurnsSimulation, steps: int) =
   ##   Stance is carried along step by step rather than set at end.  Swing is read
   ##       in dancer's own terms.  So leaving stance behind for whole move judges
   ##       every arm against frame dancer has already left.
-  let rate = float(toRadians(by)) * HERTZ / float(steps)  # Radians per second, as engine spins.
+  let rate = float(by.toRadians) * HERTZ / float(steps)  # Radians per second, as engine spins.
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, rate)))
   for _ in 1..steps:
     stepOnce(couple)

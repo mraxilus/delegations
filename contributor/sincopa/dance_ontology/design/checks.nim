@@ -369,7 +369,7 @@ proc checkRules*() =
       (none Level, some Modifier.Wrap, false),
       (some Level.Low, some Modifier.Lock, true)]:
     let
-      hands = pointsHand(settled(rest(), HOLD, toLevels(level), toModifiers(modifier)))
+      hands = pointsHand(settled(rest(), HOLD, level.toLevels, modifier.toModifiers))
       put = hands[Dancer.Lead][Arm.Left]
     doAssert (put != pointsHand(rest())[Dancer.Lead][Arm.Left]) == is_moving,
       &"A hand moved on half a say; got level `{level}`, modifier `{modifier}`."
@@ -673,7 +673,7 @@ proc checkSingleTurns*(built: Parts) =
   for laid in frame.FRAMES:
     if frame.countHolds(laid) != 1:
       continue
-    explorer_singles.add toHolds(laid)
+    explorer_singles.add laid.toHolds
   doAssert explorer_singles.len == SINGLES.len,
     &"The Explorer's single-hold frames moved; got `{explorer_singles.len}`."
   for single in SINGLES:
