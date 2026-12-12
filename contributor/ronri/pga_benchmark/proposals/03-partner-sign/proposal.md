@@ -127,13 +127,13 @@ step alone.
 
 ## Landing
 
-- **Order.** P14, `typed-sums`, P04, `basis-set-forms`, P01, `cayley-derivation`, and P08,
-  `compound-tables`, land first, in the order that P08 gives. This proposal reads `applyMap` of
-  P01. It quotes `CAYLEY_CONTAINER`, the call of `⊡`, the two typed templates and the typed
-  partner as P08 leaves them, and the test of the typed partner of P08's suite.
-- **P12, `cayley-cells`.** It holds each cell of a table in place, and lands after this proposal
-  (D33 b). This proposal builds the cells of `constructSignPartner` as `@[...]`. So P12 writes
-  `BasisSigned(...).toBasesSigned` there.
+- **Order.** P14, `typed-sums`, P04, `basis-set-forms`, P12, `cayley-cells`, P01,
+  `cayley-derivation`, and P08, `compound-tables`, land first, in the order that P08 gives. This
+  proposal reads `applyMap` of P01. It quotes `CAYLEY_CONTAINER`, the call of `⊡`, the two typed
+  templates and the typed partner as P08 leaves them, and the test of the typed partner of P08's
+  suite.
+- **P12, `cayley-cells`.** It holds each cell of a table in place, and lands first (#1385D1 a).
+  So `constructSignPartner` builds each cell of its map with `toBasesSigned` of P12.
 - **Change `partner-guard`.** It quotes the same two lines of `⊛`, for a message on mixed grade.
   It is void once this proposal lands. If it lands first, this proposal quotes its lines, and so
   puts its own check in place of that assert.
@@ -146,8 +146,8 @@ step alone.
   writes that clause as `` `⊛` calls it under assertions, at types of several grades``.
 - **Change `imports-narrow`.** It names each symbol that `pga/operators.nim` imports. Whichever
   of the two lands second writes the merged import of P08, and adds both new tables to its
-  conformal import of `cayleys`, as below. That import builds with P14, P04, P01, P08 and this
-  proposal at pin. The suites pass at rga4d, cga3d, cga4d and cga5d, and `laws.nim` passes at
+  conformal import of `cayleys`, as below. On 2026-12-12 that import builds with P14, P04, P12,
+  P01, P08 and this proposal at pin. The suites pass at rga4d and cga5d, and `laws.nim` passes at
   cga5d with and without assertions.
 
 ```nim
@@ -181,12 +181,14 @@ Xeon at 2.10GHz, with Nim 2.4.0, at commit `034a84a40`:
 The bench inlines the partner into the loop of its measurand. So a call that does not inline can
 pay another cost, and no figure here measures that call.
 
-With the check, the partner runs at ×0.47 of pin at cga5d and at ×0.39 at cga4d. Another
-evaluation of the same library, on the same machine, read ×0.465 and ×0.43. So one evaluation
-spreads by about a tenth at cga4d.
+With the check, the partner runs at ×0.45 of pin at cga5d and at ×0.42 at cga4d, in the evaluation
+of 2026-12-12. Two evaluations of this proposal on its stack without P12 read ×0.47 and ×0.39, and
+×0.465 and ×0.43, on a machine of the same processor. So one evaluation spreads by about a tenth at
+cga4d.
 
 Two calls at cga5d show the change before and after. Before is this proposal as `main` holds it,
-on the same stack of P14, P04, P01 and P08:
+on its stack there of P14, P04, P01 and P08. After is this proposal on its stack here, which adds
+P12:
 
 - `⊛point`, where `point: Multivector1` and the caller imports no `std/options`. Before, the build
   stops on `undeclared field: 'get'`. After, it builds, and its type is `Multivector1`.

@@ -1,6 +1,6 @@
 {
   "status": "proposed",
-  "builds_on": ["basis-set-forms", "cayley-derivation", "compound-tables"],
+  "builds_on": ["basis-set-forms", "cayley-cells", "cayley-derivation", "compound-tables"],
   "claims": [
     {
       "kind": "suites"

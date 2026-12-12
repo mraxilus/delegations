@@ -1,20 +1,20 @@
 ## Hold table of each chain to chain pin spells, and its typed form to whole (`compound-tables`).
-##   Evaluation compiles this against changed library at each algebra its claim names; exit code
-##     is verdict: every law below holds, or program stops on assertion.
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##   Exit code is verdict: every law below holds, or program stops on assertion.
 ##   Each chain is spelled through operators proposal leaves alone: ∧, ∨, ☆, ★, ⊟ and right
 ##     complement.
 ##   Rigid laws: 𝐦∩ = 𝐦 ∨ (𝐞ₙ ∧ 𝐦☆) and 𝐦∪ = 𝐦 ∧ (𝐞̄ₙ ∨ 𝐦★).
 ##   Conformal laws: 𝐦⊞ = 𝐦☆ ∧ 𝐞∞, 𝐦⊙ = (𝐦☆ ∧ 𝐞∞) ∨ 𝐦 and 𝐦⊡ = 𝐦 ∧ (𝐦⊟)☆. Center is spelled
 ##     through ☆ and ∧, not through ⊞, since proposal replaces ⊞ with table too.
 ##   Samples are dense, every coefficient drawn, so each law reads every cell of its table.
-##   Typed laws: each table operator takes each basis-set type library declares, as every other
-##     operator of one table does (`basis-set-forms`).
+##   Typed laws: each table operator takes each basis-set type library declares (`basis-set-forms`).
+##     Every other operator of one table takes them alike.
 ##     Its value equals whole form of library on widened copy of same sample.
-##     Its type holds exactly bases its table reaches from bases of operand: product table reads
+##     Its type holds exactly bases its table reaches from bases of operand. Product table reads
 ##       operand on both sides, so each pair of its bases counts.
 ##     Whole multivector keeps whole form of library, so no caller of pin sees change.
-##   Alias laws: each alias of table operator forwards operand of each type to its operator, in
-##     type and value.
+##   Alias laws: each alias of table operator forwards operand of each type to its operator.
+##     It forwards in type and value.
 
 {.experimental: "strictFuncs".}
 
@@ -119,8 +119,8 @@ macro holdForms(held: var int): untyped =
 
 
 macro holdAliases(held: var int): untyped =
-  ## Hold each alias of folded operator to its operator at whole multivector and each named type,
-  ##   in type and value; count each type held.
+  ## Hold each alias of folded operator to its operator at whole multivector and each named type.
+  ##   Hold it in type and value, and count each type held.
   result = newStmtList()
   for (alias, operator) in ALIASES:
     let (called, symbol) = (ident(alias), nnkAccQuoted.newTree(ident(operator)))
@@ -142,8 +142,9 @@ macro holdAliases(held: var int): untyped =
 #[ Program ]#
 
 proc main(): int =
-  ## Hold each table operator to pin's chain on seeded dense samples, then typed forms and aliases
-  ##   at each named type; exit zero.
+  ## Hold each table operator to pin's chain on seeded dense samples.
+  ##   Then hold typed forms and aliases at each named type.
+  ##   Exit zero.
   randomize(SEED)
   for _ in 1..SAMPLES:
     let m = sample()

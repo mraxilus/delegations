@@ -1,26 +1,26 @@
 ## Hold partner of folded tables to its definition on every grade, and typed form to whole
 ##   (`partner-sign`).
-##   Evaluation compiles this against changed library at each algebra its claim names, and exit code
-##     is verdict: every law below holds, or program stops on assertion.
-##   Definition is spelled through exported operators, i.e. (-1)^(gr 𝐦 + 1) (𝐦☆)⊡ ∨ 𝐦⊟, with
-##     sign read from grade sample was drawn at; partner reads no grade for its sign, so laws hold
-##     it to that.
-##   Here ⊡ is P08's table (`compound-tables`), not pin's chain; P08's `laws.nim` holds that
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##   Exit code is verdict: every law below holds, or program stops on assertion.
+##   Definition is spelled through exported operators, i.e. (-1)^(gr 𝐦 + 1) (𝐦☆)⊡ ∨ 𝐦⊟. Its
+##     sign is read from grade sample was drawn at. Partner reads no grade for its sign, so laws
+##     hold it to that.
+##   Here ⊡ is P08's table (`compound-tables`), not pin's chain. P08's `laws.nim` holds that
 ##     table to pin's chain 𝐦 ∧ (𝐦⊟)☆, so this law reaches pin's partner through it.
 ##   Typed laws: partner takes each basis-set type library declares (`basis-set-forms`).
 ##     Its value equals whole form of library on widened copy of same sample of one grade.
 ##     Its type holds exactly bases its two tables reach in turn from bases of operand.
 ##     Whole multivector keeps whole form of library, so no caller of pin sees change.
-##   Stop laws: under assertions, mixed-grade operand stops whole form, and typed form of each
-##     type of several grades; message echoes operand in backticks.
+##   Stop laws: under assertions, mixed-grade operand stops whole form. It also stops typed form
+##     of each type of several grades. Message echoes operand in backticks.
 ##     Types of several grades hold single-grade operand to whole form, so stop takes mixed grade
 ##       alone.
 ##     Each stop is caught as `AssertionDefect`, so laws hold where panics are off, as evaluation
-##       builds; with panics on, first stop ends program, and verdict fails.
-##   Run laws: without assertions, same mixed-grade operands run each form with no stop, so build
-##     without assertions does no scan, as ruling D4 asks; claim of `danger` builds them.
+##       builds. With panics on, first stop ends program, and verdict fails.
+##   Run laws: without assertions, same mixed-grade operands run each form with no stop. So build
+##     without assertions does no scan, as ruling D4 asks. Claim of `danger` builds them.
 ##     Value of mixed grade holds no meaning, so run laws read none.
-##   Each macro counts types it holds; program holds each count to number of types named, so macro
+##   Each macro counts types it holds. Program holds each count to number of types named, so macro
 ##     that emits nothing fails.
 ##   Program imports no `std/options`, so typed partner that reads `Option` fails its build here.
 
@@ -141,8 +141,9 @@ macro holdForms(held: var int): untyped =
 
 
 macro holdStops(held: var int): untyped =
-  ## Hold whole partner, and typed partner at each named type of several grades, to stop on
-  ##   mixed-grade operand with message that echoes it; count each type held.
+  ## Hold whole partner to stop on mixed-grade operand with message that echoes it.
+  ##   Hold typed partner likewise, at each named type of several grades.
+  ##   Count each type held.
   result = newStmtList()
   for name in @["Multivector"] & @NAMES_GRADES_SEVERAL:
     let
@@ -160,8 +161,9 @@ macro holdStops(held: var int): untyped =
 
 
 macro holdRuns(held: var int): untyped =
-  ## Hold whole partner, and typed partner at each named type of several grades, to run
-  ##   mixed-grade operand with no stop; count each type held.
+  ## Hold whole partner to run mixed-grade operand with no stop.
+  ##   Hold typed partner likewise, at each named type of several grades.
+  ##   Count each type held.
   result = newStmtList()
   for name in @["Multivector"] & @NAMES_GRADES_SEVERAL:
     let
@@ -180,8 +182,10 @@ macro holdRuns(held: var int): untyped =
 #[ Program ]#
 
 proc main(): int =
-  ## Hold partner to its definition on seeded samples of every grade, then typed forms at each
-  ##   named type, then stops on mixed grade under assertions, or runs of it without; exit zero.
+  ## Hold partner to its definition on seeded samples of every grade.
+  ##   Then hold typed forms at each named type.
+  ##   Then hold stops on mixed grade under assertions, or runs of it without.
+  ##   Exit zero.
   randomize(SEED)
   for grade in Grade.low..Grade.high:
     let sign = float(-1^(int(grade) + 1))

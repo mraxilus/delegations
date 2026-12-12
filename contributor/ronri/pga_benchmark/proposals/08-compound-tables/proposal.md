@@ -92,8 +92,9 @@ Each typed form then fills an intermediate between its steps too.
 
 ## Landing
 
-- **Order.** P14, `typed-sums`, P04, `basis-set-forms`, and P01, `cayley-derivation`, land first.
-  P14 lands before P04, which reads its `zeroNamed`. Every table reads `applyMap` of P01. This
+- **Order.** P14, `typed-sums`, P04, `basis-set-forms`, P12, `cayley-cells`, and P01,
+  `cayley-derivation`, land first. P14 lands before P04, which reads its `zeroNamed`. P12 lands
+  before P01, which builds each cell with its builder. Every table reads `applyMap` of P01. This
   proposal holds the tables apart from P01, so that P01 holds its derivation alone, as the
   Architect ruled on 2026-10-07.
 - **Quotes.** Of the two edits of `pga/cayleys.nim`, only the edit of the header line quotes text
@@ -113,8 +114,8 @@ Each typed form then fills an intermediate between its steps too.
     partner of P04, since P03 drops `options` from the imports of `pga/operators.nim`.
 
   So P03 is written again on this base before it lands.
-- **P12, `cayley-cells`.** It lands after P01 and this proposal (D33 b), and quotes the files as
-  they leave them. The edits of this proposal build no cell, so P12 changes none of them.
+- **P12, `cayley-cells`.** It lands first, and P01 builds on it (#1385D1 a). The edits of this
+  proposal build no cell, so they apply on P01 as written.
 - **Change `cayleys-hygiene`.** Its edits are void once P01 lands.
 - **Changes `doc-comments` and `doc-comments-2`.** They edit other lines of `pga/cayleys.nim`, and
   each is quoted again against P01 or carried in its text. `doc-comments` also writes in the
@@ -125,10 +126,11 @@ Each typed form then fills an intermediate between its steps too.
   applied, in either order, the build stops on `undeclared identifier: 'CAYLEYS_SUPPORT'` under the
   rigid metric. Under the conformal metric, it stops on
   `undeclared identifier: 'CAYLEY_CARRIER_CO'`. Whichever of the two lands second writes the
-  merged import below, with the new tables. It drops `origin`, `horizon` and `infinity`, which no
-  operator reads once this proposal lands. That import builds with P14, P04, P01 and this proposal
-  at pin. The suites pass at rga2d, rga3d, rga4d, rga5d, cga3d, cga4d and cga5d, and `laws.nim`
-  passes at rga4d and cga5d.
+  merged import below, with the new tables and `items`. The operators read each cell of P12
+  through `items`, and without it the build stops on `type mismatch`. The import drops `origin`,
+  `horizon` and `infinity`, which no operator reads once this proposal lands. On 2026-12-12 it
+  builds with P14, P04, P12, P01 and this proposal at pin, and the suites and `laws.nim` pass at
+  rga4d and cga5d.
 
 ```nim
 import ./[emitters, multivectors]
@@ -136,7 +138,7 @@ from ./algebra {.all.} import
   Basis, Coefficient, Grade, GradeAnti, DIMENSIONS, IS_CONFORMAL, IS_RIGID,
   grade, gradeAnti, scalar, scalarAnti, high, low, `==`
 from ./cayleys {.all.} import
-  Cayley1D, Cayley2D, BasisSigned, Chiral, Formal, Partial, Spatial, complement,
+  Cayley1D, Cayley2D, BasisSigned, Chiral, Formal, Partial, Spatial, complement, items,
   CAYLEYS_COMPLEMENT, CAYLEYS_DOT, CAYLEYS_DUAL, CAYLEYS_INTERIOR, CAYLEYS_PARTS,
   CAYLEYS_REVERSE, CAYLEYS_WEDGE, CAYLEYS_WEDGE_DOT, CAYLEYS_NORM_SQUARED, CAYLEY_ATTITUDE
 when IS_RIGID:
@@ -149,14 +151,14 @@ when IS_CONFORMAL:
 
 ## Evidence
 
-Each of the five operators takes ×0.17 to ×0.52 of its time at pin, for one operand of kind
-General. The two supports gain least at rga3d, at ×0.46 and ×0.52. The partner takes ×0.68 to
-×0.70 of pin at cga5d, for each kind of its operand. The evaluation of 2026-12-08 took these
-times on the stack of P14, P04, P01 and this proposal.
+Each of the five operators takes ×0.17 to ×0.48 of its time at pin, for one operand of kind
+General. The two supports gain least at rga3d, at ×0.46 and ×0.48. The partner takes ×0.68 to
+×0.70 of pin at cga5d, for each kind of its operand. The evaluation of 2026-12-12 took these
+times on the stack of P14, P04, P12, P01 and this proposal.
 
-The evaluations of P14, P04 and P01 alone, of 2026-12-06, time each of these operators for kind
-General at ×0.99 to ×1.01 of pin. So the gain belongs to this proposal. For other kinds, P04 alone
-reads up to ×1.08 of pin, for `partner_round_point` at cga4d.
+The evaluations of P14 and P04 alone, of 2026-12-06, and of P01 on P12, of 2026-12-12, time each of
+these operators for kind General at ×0.99 to ×1.01 of pin. So the gain belongs to this proposal.
+For other kinds, P04 alone reads up to ×1.08 of pin, for `partner_round_point` at cga4d.
 
 Five count claims hold the multiplies of each operator. `∩` and `∪` take 54 each at rga4d,
 against 162 at pin. At cga5d, `⊞` takes none against 243, and `⊙` and `⊡` take 162 each against

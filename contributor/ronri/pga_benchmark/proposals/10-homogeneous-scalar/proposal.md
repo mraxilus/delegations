@@ -210,11 +210,11 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **Callers of `|⊘`.** No function of the library calls it, except its alias `normRadius`. Two
   tests do: the test of (4.45), and P04's test of typed norms. The catalogue of this project
   measures `|⊘`, and the bench folds the value of an `Option` where it has one.
-- **Time of the radius norm.** In the evaluation, `|⊘` takes 15.02 ns at cga4d against 4.87 ns at
-  pin, and 20.97 ns at cga5d against 9.25 ns. The median of the paired ratios is ×3.1 at cga4d and
-  ×2.2 at cga5d. In the change, the root of the pair takes a `hypot`, a float root, a divide and 2
+- **Time of the radius norm.** In the evaluation, `|⊘` takes 13.11 ns at cga4d against 3.91 ns at
+  pin, and 19.51 ns at cga5d against 8.47 ns. The median of the paired ratios is ×3.4 at cga4d and
+  ×2.3 at cga5d. In the change, the root of the pair takes a `hypot`, a float root, a divide and 2
   tests on each path, where pin takes one float root. In return its share of NaN falls from 0.53
-  to 0 at cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-08, on a Xeon of family
+  to 0 at cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-12, on a Xeon of family
   6 model 207 at 2.10 GHz.
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
@@ -300,7 +300,8 @@ holds the bound.
 
 ## Landing
 
-- **Order.** After P04, since the module takes its basis-set forms `⟑` and `⟇`.
+- **Order.** After P04, since the module takes its basis-set forms `⟑` and `⟇`. After P12, since
+  the module builds two cells with its builder.
 - **Imports of `pga.nim`.** This proposal adds `scalars` to the import and export lines of
   `pga.nim`. P04 leaves these lines as at pin, and this edit quotes them so. The change
   `doc-comments` keeps these lines, so the quotes of this proposal fit after it. If this proposal
@@ -313,9 +314,9 @@ holds the bound.
   line too. If this proposal lands first, that edit of the change is void.
 - **Change `algebra-hygiene`.** It renames `TOLERANCE_ABS`, which `inverse` of `pga/scalars.nim`
   and `laws.nim` name. The second to land carries the new name into both.
-- **P12, `cayley-cells`.** `constructSquare` and the check of the swap each build one cell as
-  `@[BasisSigned(...)]`. P12 lands after this proposal (D33 b), so it writes
-  `BasisSigned(...).toBasesSigned` at both lines.
+- **P12, `cayley-cells`.** It lands first (#1385D1 a). `constructSquare` and the check of the swap
+  each build one cell as `BasisSigned(...).toBasesSigned`. The module reaches that builder through
+  `{.all.}`, so this proposal adds a line to its doc that names `scalars.nim`.
 - **Float width.** Each part of the pair is `Coefficient`, so the arithmetic builds at each width.
 - **P09 and P11.** Each edits other lines, so either order holds. P11 edits `normalizeWeight`
   and `unitize` of `pga.nim`, and `|∘`, `^∘` and `^` of `pga/operators.nim`. If P11 lands too, the

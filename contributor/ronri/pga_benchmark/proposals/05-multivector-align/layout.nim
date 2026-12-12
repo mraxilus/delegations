@@ -1,9 +1,9 @@
 ## Hold multivector to cache-line alignment at no cost in size (`multivector-align`).
-##   Evaluation compiles this against changed library at each algebra its claim names, and exit code
-##     is verdict: every law below holds, or program stops on assertion.
-##   Multivector holds 2^D coefficients, so it aligns to `min(64, size)` and starts on cache line
-##     in every storage caller holds under `--mm:orc` or `--mm:arc`, from three dimensions up at
-##     64 bits and from four at 32 bits.
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##   Exit code is verdict: every law below holds, or program stops on assertion.
+##   Multivector holds 2^D coefficients, so it aligns to `min(64, size)`. It starts on cache line
+##     in every storage caller holds under `--mm:orc` or `--mm:arc`. That holds from three
+##     dimensions up at 64 bits and from four at 32 bits.
 ##   Laws read width of coefficient from library, so they hold at each float width.
 ##   Law on `MultivectorScalars` goes when P04 (`basis-set-forms`) lands, since P04 aligns it by
 ##     count.

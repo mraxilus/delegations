@@ -1,10 +1,10 @@
 ## Hold each coefficient of multivector to width `FLOAT_WIDTH` names, at no padding (`float-width`).
-##   Evaluation compiles this against changed library at each algebra its claim names, at default
-##     width and at 32 bits, and exit code is verdict: every law below holds, or program stops on
-##     assertion.
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##     It compiles at default width and at 32 bits.
+##   Exit code is verdict: every law below holds, or program stops on assertion.
 ##   Comparison tolerance follows width by default, since 32-bit coefficient holds about seven
 ##     places.
-##   Literal constructor parses 64-bit float and narrows it to `Coefficient` implicitly, so it
+##   Literal constructor parses 64-bit float and narrows it to `Coefficient` implicitly. So it
 ##     needs no edit at 32 bits.
 
 {.experimental: "strictFuncs".}

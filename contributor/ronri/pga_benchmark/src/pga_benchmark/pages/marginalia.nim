@@ -1,11 +1,11 @@
 ## Render marginalia tab of Proposals page: changes tried on library at pin, and notes in margin.
-##   Changes are small edits, each tried at pin and shown with what its evaluation measured; notes
-##     are open questions and observations, each quoting lines of library it is about, located
-##     where those lines stand at pin.
-##   Larger explorations are proposals, in tab beside this one and on pages of their own;
-##     marginalia links them rather than restating them.
+##   Changes are small edits, each tried at pin and shown with what its evaluation measured. Notes
+##     are open questions and observations, each quoting lines of library it is about. Each note
+##     is located where those lines stand at pin.
+##   Larger explorations are proposals, in tab beside this one and on pages of their own.
+##     Marginalia links them rather than restating them.
 ##
-##   Cost: change without evaluation renders with chip saying so; `drive` refuses that state before
+##   Cost: change without evaluation renders with chip saying so. `drive` refuses that state before
 ##     page is published, so reader never meets it.
 
 {.experimental: "strictFuncs".}
