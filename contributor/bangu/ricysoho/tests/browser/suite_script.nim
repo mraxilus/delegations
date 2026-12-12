@@ -50,7 +50,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[jsffi, strutils, unittest]
+import std/[jsffi, options, strutils, unittest]
 
 import ../../src/javascript/bridge
 import ../../src/ricysoho/[nif, prose]
@@ -64,6 +64,9 @@ const  # lo stodi pe le cipra pe le samtci
   COUNT_TREES_LEAST = 40
     ## lo du'u xo kau lo 519 jufra poi le flalu cu cuxna ke'a se tcidu
     ##   .i le flalu cu tcidu le tricu pe ro le jufra
+  COUNT_PAIRS_WIDE = 2000
+    ## lo te kancu be lu mi klama li'u ne'i le selci'a pe le cipra pe lo barda pagbu
+    ##   .i le pagbu cu vasru 4002 genvla gi'e zmadu li 2542
 
 
 proc verdict(reading: JsObject): string =
@@ -158,6 +161,17 @@ suite "Internal: JavaScript build":
     let quoted = $parseLojbanToNif("la'o gy. Größe .gy.")  # `CLL 19.10`
     # lo stuzi poi na mleca li 128 cu pagre lo lerpoi pe `JavaScript`
     check "\"Größe\"" in quoted  # le stuzi pe `UTF-8` na selga'i
+
+
+  test "Part wider than 2,542 words that islands mark reads in JavaScript, as natively":
+    # le gerna cu sisti ba zo cu gi'e tcidu le drata ta'i `islands`
+    #   .i ne'i `Chart.open` pa namcu pe le pagbu cu pu zmadu li 2 te'a 31 gi'e dukse
+    #   .i le papri cu pu dukse ca lo nu tcidu le mulno cukta pe la .alis. to `#1382` toi
+    let reading = ("mi cu" & " mi klama".repeat(COUNT_PAIRS_WIDE)).readTextMarked
+    check reading.occurrences.len == 2 + 2 * COUNT_PAIRS_WIDE  # ro valsi cu se tcidu pa roi
+    check reading.tree.stop.isSome  # `CLL 21.1` to zo mi na ka'e selbri toi
+    if reading.tree.stop.isSome:
+      check reading.tree.stop.get.at == 2  # le jbezba cu sisti bu'u le valsi poi zo cu lidne ke'a
 
 
 # lo famna'u pe le nu cipra ba lo nu ro cipra cu selsku

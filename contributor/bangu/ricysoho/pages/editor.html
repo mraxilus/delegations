@@ -115,7 +115,13 @@ button.count:hover { text-decoration: underline; }
   padding: 48px max(16px, env(safe-area-inset-right, 0px)) 32px
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
-.text { flex: 999 1 560px; max-width: 700px; min-width: 0; }
+/* le se ciska cu ganra 100 lerfu po'u `0` va'o lo nu le korbi cu banzu to `#1395` toi
+   .i lo cmalu korbi cu katna le linji pu ri gi'e na muvdu fi le zunle .a le pritu
+   .i le ni barda be le lerfu cu zvati `.text` po'o
+   .i se ki'u bo `ch` cu klani lo lerfu be le se ciska
+   .i pa linji cu ka'e vasru za'u 100 lerfu ki'u lo nu so'i lerfu cu mleca `0` lo ka ganra
+   .i de'i `2026-12-12` pa linji pe la .kits. cu vasru 129 lerfu to `#1395D2` toi */
+.text { flex: 999 1 560px; max-width: 100ch; min-width: 0; font-size: 23px; }
 .side { flex: 1 1 320px; max-width: 390px; min-width: 0; }
 /* le tricu poi no karda cu kansa ke'a cu mipri le selci'a pe le ctuca to le remoi pixra toi
    .i le stuzi be le ctuca cu stali gi'e le se ciska cu na muvdu */
@@ -124,7 +130,7 @@ button.count:hover { text-decoration: underline; }
   overflow-x: auto; border-radius: 6px; }
 .editor:focus, .editor:focus-visible { outline: none; }
 .editor.empty::before { content: attr(aria-label); position: absolute; left: 0; top: 4px;
-  font: 23px/1.3 var(--sans); color: var(--muted); pointer-events: none; }
+  font: 1em/1.3 var(--sans); color: var(--muted); pointer-events: none; }
 .editor .w { cursor: text; }
 .editor .ann { user-select: none; -webkit-user-select: none; cursor: default; }
 
@@ -156,7 +162,7 @@ button.count:hover { text-decoration: underline; }
 
 /* ro valsi cu du pa tanxe be lo selci'a
    .i ro selma'o .e ro glico valsi .e ro linji cu zvati lo bartu be lo se ciska */
-.flow { font: 23px/1.3 var(--sans); --surface-flow: var(--bg); }
+.flow { font: 1em/1.3 var(--sans); --surface-flow: var(--bg); }
 .editor { --gl-c: 17px; --gl-g: 17px; --gl: calc(var(--gl-c) + var(--gl-g)); }
 .brk { display: block; height: 6px; }
 .unit.off { overflow: hidden; }
@@ -200,6 +206,14 @@ button.count:hover { text-decoration: underline; }
   background: repeating-linear-gradient(90deg, var(--k) 0 5px, transparent 5px 8px); }
 .cell i.dot::before, .cell i.dot .fill {
   background: repeating-linear-gradient(90deg, var(--k) 0 2px, transparent 2px 5px); }
+/* ro fanmo poi le linji be le se ciska cu katna ke'a cu ponse lo sferi to `#1395` toi
+   .i ro sferi cu mintu le linji lo ka clani .e lo ka skari
+   .i `built` cu ciska le ni ganra .e le ni jbini be le sferi */
+.cell i .more { position: absolute; top: 0; bottom: 0; left: 0; color: var(--k);
+  background: radial-gradient(circle closest-side, currentColor 90%, transparent) 0 0 repeat-x;
+  pointer-events: none; }
+.cell i .more.e { left: auto; }
+.cell i.half .more { color: color-mix(in oklab, var(--k) 55%, var(--bg)); }
 
 /* le ctuca */
 .lesson .start { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6; }

@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | fc13cf3384b6f937f9b49e885da95cd0dfac2e31 |
+| Pruned  | 78d7616ac6a8ab016d162e468e1c77c7cf878165 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -176,17 +176,16 @@ source takes the check of knoller whole, which reads its comments as the fixer o
 comments of every other kind go to that same check, so each kind reports in the same words and cites
 VI.5. The rule, its data and its fixer are in the record of knoller, under Articles.
 
-**In Nim, the check also reads the verb and the summary of each doc, and the form of each claim.**
-Rules `doc verb` and `doc summary` of knoller hold the doc (VI.1), and `comment form` holds the
-capital, period and backticks of a claim (VI.10). The last two skip fenced lines, as `koch fix`
-does. They stand in the static pass ahead of step 4 of #443 (`D1 a` there), and the outline of a
-doc (VI.2) waits with that step. A project that keeps its own prose takes backticks alone. A file
-whose fence fix cannot read reports that fence in their place, as `koch fix` does.
+**In Nim, the check also reads each doc, claim and sentence.** Rules `doc verb` and `doc summary`
+hold the doc (VI.1), `comment form` the claim (VI.10), and `sentence width` the sentence (VI.2). The
+last three skip fenced lines, as `koch fix` does, and run in the static pass before step 4 of #443.
+The outline of a doc (VI.2) waits for that step. A project of its own prose takes backticks alone.
+Where fix cannot read a fence, the check reports the fence instead.
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
   in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule. A
-  claim with no period and a summary that runs on are reported too, off fenced lines. So is a
-  fence that fix cannot read, in their place.
+  claim with no period, a summary that runs on and a sentence of 101 characters are reported too,
+  off fenced lines. So is a fence that fix cannot read, in their place.
 
 ## English
 
@@ -4726,8 +4725,9 @@ a new shape is taught to `daysCron` first.
   Dispatched at a red run of `main`, it opened one issue that named the run and each job that
   concluded failure. Dispatched at a second red run, it commented on that issue rather than
   opened another.
-- In the same check, runs on green `check` completions concluded `skipped`, which is the guard
-  working on green.
+- In the same check, the guard skipped each run that a green completion of `check` started.
+- Verified on the runner, 2026-09-26 to 2026-12-07: 15 firings from `workflow_run` reported 13
+  red runs of `main`. A GitHub error on 2026-11-25 lost one report, as no step retries.
 
 ## Continuous integration
 
@@ -4883,11 +4883,11 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 Warm means that koch and the test binaries were already compiled.
 
-**The static pass costs about 45 s, and rules `comment-form` and `doc-summary` add about 12 s.**
-Warm `nim r koch check-files` took 44.4 s and 45.8 s at `5e7f20684`, on `main`. It took 53.7 s and
-61.5 s at `78f64f91a`, which reads both rules (`## Prose`). The runs alternated on 2026-12-06, from
-separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container, timed with
-`date +%s.%N`. A second pair on that day gave 42.7 s and 44.9 s, against 55.1 s and 57.5 s.
+**The static pass costs about 70 s, and rule `sentence width` adds about 6 s of it.** Warm `nim r
+koch check-files` took 69.4 s and 66.6 s at `f49058faf` of `main`. It took 73.9 s and 74.2 s at
+`77d1bca07`, which reads the rule (`## Prose`). The runs alternated on 2026-12-12, from separate
+worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
+Rules `comment-form` and `doc-summary` added about 12 s at `78f64f91a`, in two pairs of 2026-12-06.
 
 - In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
@@ -4977,9 +4977,6 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
 - Whether a run that authenticates as `GITHUB_TOKEN` spends the allowance of the repository or
   the allowance of the account. The repository's would keep the ledger off the budget that
   every delegate shares. Nothing here has measured it.
-- Whether `watch.yml` fires from a `main` run that went red on its own. Each recorded firing
-  was dispatched at a run already known to be red. So the reading and the reporting are proven,
-  and the selection of the trigger is not. A red `main` is not worth causing to prove it.
 - Whether `koch fix` with no name reads the changed files rather than the changed projects. Each
   verb reads projects, so a run can rewrite a file that the branch did not touch (Precedence 2).
 - Whether a rename should read the uses of its declaration through `dus`, as a second answer for
@@ -4995,6 +4992,8 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
 - Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
-  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). Once
-  70 stand after the merge, a gap of +0.4 or more proves D1 d wrong, and option `c` comes back. A
-  gap of +0.33 or less closes half the gap. Else a check-in of the curator waits for 70 more.
+  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). The
+  check counts only delegates whose earliest row, on `main` or at `03285c331`, is dated 2026-12-08
+  or later (D2 b). An older one started before `GUIDE.md` named the column, so the verdict waits for
+  new ones. Once 70 stand, +0.4 or more proves D1 d wrong and brings back option `c`, and +0.33 or
+  less closes about half the gap. Else a check-in of the curator waits for 70 more.
