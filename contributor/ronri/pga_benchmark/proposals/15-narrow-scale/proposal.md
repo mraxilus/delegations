@@ -1,19 +1,20 @@
 # P15: Narrow each element at the scale of its part
 
 **What it is.** `toMultivectorOf` drops a coefficient only where `grade` counts it as zero. That
-bound is the tolerance times the largest absolute value of its part. In a conformal algebra it is
-at least 16 rounding units of the largest coefficient. At pin the narrowing drops a coefficient
-only within the tolerance of max(1, |x|), so only near zero. One private function now holds the
-bound, and both `grade` and the narrowing call it.
+bound is the tolerance times the largest absolute value of its part, and at least the tolerance. In
+a conformal algebra it is also at least 16 rounding units of the largest coefficient. At pin the
+narrowing drops a coefficient only within the tolerance of max(1, |x|), so only near zero. One
+private function now holds the bound, and both `grade` and the narrowing call it.
 
-**What it is for.** A finite element narrows to the type of a grade exactly where `grade` reads
-that grade. At pin a far object of one grade often cannot narrow to the type of its grade, since
-the noise of a product grows with the size of the object. At cga5d, pin narrows 24 of 56 objects
-moved once at deviation 1e4, and this proposal narrows all 56.
+**What it is for.** A finite element that `grade` reads as one grade narrows to the type of that
+grade, and to the type of no other grade. At pin a far object of one grade often cannot narrow to
+the type of its grade, since the noise of a product grows with the size of the object. At cga5d, pin
+narrows 24 of 56 objects moved once at deviation 1e4, and this proposal narrows all 56.
 
 **What it costs.** A narrowing that drops a basis first reads the scale of each part that holds a
 dropped basis. In a conformal algebra it also scans every coefficient. At cga5d a whole multivector
-narrows in ×1.94 to ×2.33 the time of pin. A widening drops nothing, so it reads no bound.
+narrows in ×1.31 the time of pin at 64 bits, and in ×1.65 to ×1.70 at 32 bits. A widening drops
+nothing, so it reads no bound.
 
 ## Problem
 
@@ -107,12 +108,15 @@ The evaluation of 2026-12-12 holds each of its 6 claims, on a Xeon of family 6 m
 pass at rga4d and cga5d, at 64 and at 32 bits. `laws.nim` passes at rga3d, rga4d, cga4d and cga5d,
 at both widths, and `timing.nim` runs at rga4d, cga4d and cga5d.
 
-- Each finite element of each population narrows to the type of a grade exactly where `grade` reads
-  that grade. Each one that narrows reads its grade after.
+- Each finite element of each population that `grade` reads as one grade narrows to the type of
+  that grade, and to the type of no other grade. Each one that narrows reads its grade after.
+- An element whose every coefficient counts as zero narrows to every type.
 - In RGA each finite narrowed element equals its source once widened. In CGA, runs by hand on
-  2026-12-12 count the narrowed elements that differ from their source under `=~`. They are 18 of
-  1 040 at cga4d and 30 of 1 424 at cga5d at 64 bits, and 116 of 1 040 and 84 of 1 066 at 32 bits.
+  2026-12-12 count the narrowed elements that differ from their source under `=~`. They are 27 of
+  1 569 at cga4d and 45 of 2 146 at cga5d at 64 bits, and 174 of 1 569 and 126 of 1 609 at 32 bits.
 - An element of one parity narrows from the type of its parity as from the whole element.
+- A coefficient on the bound of its part drops. A stray in the part of scale 1 beside a far point
+  stops the narrowing, though the bound of the whole element would drop it.
 - A dropped coefficient that is not finite stops the narrowing. So does an exact zero dropped from
   the part of an infinite coefficient, and in CGA from any part.
 
@@ -135,21 +139,33 @@ overflow at 32 bits, so no law reads them.
 
 ### Speed
 
-`timing.nim` narrows 1 024 points at deviation 1 000, and gives the median of 41 rounds. Two runs
-by hand on 2026-12-12, on a Xeon of family 6 model 173, give each time under P15 over that of pin:
+`timing.nim` narrows 1 024 points at deviation 1 000, and gives the median of 41 rounds. Each rule
+runs in a wrapper behind the gcc attributes `noinline` and `noipa`. So the optimiser sees neither
+the timed loop nor the memory that the wrapper writes. Two runs by hand on 2026-12-12 give each time
+under P15 over that of pin. They ran on a Xeon of family 6 model 173, with Nim 2.4.0, gcc 13.3.0 and
+`-d:release`:
 
 | Build          | Whole           | Odd             | Widen           |
 | -------------- | --------------- | --------------- | --------------- |
-| rga4d, 64 bits | ×0.83 to ×0.84  | ×1.57 to ×1.61  | ×0.97 to ×1.01  |
-| cga4d, 64 bits | ×1.19 to ×1.49  | ×0.88           | ×1.01 to ×1.05  |
-| cga5d, 64 bits | ×2.23 to ×2.33  | ×2.07 to ×2.21  | ×1.26 to ×1.30  |
-| rga4d, 32 bits | ×1.33 to ×1.38  | ×1.39 to ×2.35  | ×0.97 to ×0.99  |
-| cga4d, 32 bits | ×1.73 to ×1.76  | ×0.60 to ×0.65  | ×0.92           |
-| cga5d, 32 bits | ×1.94 to ×1.99  | ×1.29 to ×1.41  | ×1.24 to ×1.28  |
+| rga4d, 64 bits | ×0.73 to ×0.78  | ×1.78 to ×1.94  | ×1.01 to ×1.03  |
+| cga4d, 64 bits | ×0.92 to ×0.99  | ×1.09 to ×1.40  | ×1.00 to ×1.07  |
+| cga5d, 64 bits | ×1.31 to ×1.32  | ×2.09           | ×1.19 to ×1.20  |
+| rga4d, 32 bits | ×1.14 to ×1.35  | ×1.37 to ×2.03  | ×0.99 to ×1.03  |
+| cga4d, 32 bits | ×1.69           | ×1.02 to ×1.05  | ×1.21           |
+| cga5d, 32 bits | ×1.65 to ×1.70  | ×1.54 to ×1.57  | ×1.20 to ×1.21  |
 
-- **Band.** A widening runs the same code under both rules, so its column, ×0.92 to ×1.30, is the
-  spread of layout. Only a ratio outside it shows a cost of the rule.
-- **Whole at cga5d.** At 64 bits a whole multivector narrows to the type of grade 1 in 116 to 119
-  ns, against 50 to 53 ns under the rule of pin.
-- **Faster rows.** The odd type at cga4d and the whole one at rga4d, 64 bits, read below the band.
-  Why they run faster is unmeasured.
+- **Band.** A twin of the wrapper of P15 runs the same code, and reads ×0.97 to ×1.13 of P15. A
+  widening runs the same instructions under both rules, in another order of blocks, and reads up to
+  ×1.21. The order was read at cga5d, at 64 bits. So a ratio within ×0.97 to ×1.21 shows no cost of
+  the rule.
+- **Noise.** In one run the twin read ×0.77, where P15 read 28% slower than in the other run. That
+  is the widening at cga4d, at 64 bits. The second run at rga4d, 32 bits, read each time ×1.3 to
+  ×2.1 that of the first.
+- **Above the band.** In both runs, the odd type narrows slower at rga4d and cga5d, at each width. A
+  whole multivector narrows slower at cga5d at each width, and at cga4d at 32 bits.
+- **Calls.** gcc inlines the copy of pin into its wrapper. It calls `convertByBasis` of P15, which
+  calls `rounding` and `scale` for each part, also in RGA.
+- **Whole at rga4d.** At 64 bits a whole multivector narrows in ×0.73 to ×0.78 the time of pin,
+  below the band. Why it runs faster is unmeasured.
+- **Whole at cga5d.** At 64 bits a whole multivector narrows to the type of grade 1 in 58 to 59 ns,
+  against 44 to 45 ns under the rule of pin.

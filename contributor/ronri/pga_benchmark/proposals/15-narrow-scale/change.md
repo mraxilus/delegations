@@ -5,9 +5,10 @@ tolerance. So a far object of one grade cannot narrow to the type of its grade. 
 product leaves noise in its other grades, and that noise grows with the size of the object.
 
 This change drops a coefficient only where `grade` counts it as zero. That is the rule of P07: the
-tolerance times the largest absolute value of its part, and in a conformal algebra at least 16
-rounding units of the largest coefficient. So a finite element narrows to the type of a grade
-exactly where `grade` reads that grade.
+tolerance times the largest absolute value of its part, and at least the tolerance. In a conformal
+algebra the bound is also at least 16 rounding units of the largest coefficient. So a finite element
+that `grade` reads as one grade narrows to the type of that grade, and to the type of no other
+grade. An element whose every coefficient counts as zero narrows to every type.
 
 One private function, `boundZero`, now holds the bound, and both `grade` and the narrowing call it.
 A second private function, `rounding`, gives the 16 rounding units, and it reads zero in a rigid
@@ -89,7 +90,8 @@ func convertByBasis[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B] {
 func convertByBasis[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B] {.inline.} =
   ## Convert multivector of at least one basis between compatible forms, basis by basis.
   ##   Drop coefficient only where `grade` counts it as zero, at scale of its part in `A`.
-  ##     So finite element narrows to type of grade exactly where `grade` reads that grade.
+  ##     So finite element of one grade narrows to type of that grade, and of no other grade.
+  ##     Element whose every coefficient counts as zero narrows to every type.
   ##   Stop on each coefficient dropped from part with infinite coefficient, exact zero included.
   ##     In CGA, that part is each part, as `rounding` is infinite too.
   const bases_dropped = Bases(A) - Bases(B)
