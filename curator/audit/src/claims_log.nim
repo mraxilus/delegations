@@ -330,12 +330,12 @@ func claimsTurn*(
   ##     It keeps place of its first row, so claims come in order of first rows.
   let
     current = subagents.turns - 1
-    first = (if is_reply: current - 1 else: current)
+    turn_first = (if is_reply: current - 1 else: current)
     taken = subagents.blocksTaken(kinds)
     forecasts = taken.mapIt(if it >= 0: subagents.predictions[it].text.forecasts else: @[])
   var lut_index_by_identity: Table[string, int]  # Claim in `result` by key without state.
   for reflection in subagents.reflections:
-    if reflection.place.turn notin first..current: continue
+    if reflection.place.turn notin turn_first..current: continue
     let
       named = reflection.text.kindNamed(kinds)
       figures_subagent = reflection.text.figuresLine(LABELS_SUBAGENT)
