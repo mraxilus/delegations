@@ -40,7 +40,7 @@ type Shown {.pure.} = enum  ## Define each state frame picture draws follow in.
   ##     So half turn and one and one-half turns same way draw alike.
   Facing,  ## Draw follow facing lead.
   Clockwise,  ## Draw follow turned away, having turned clockwise.
-  Anticlockwise  ## Draw follow turned away, having turned anticlockwise.
+  ClockwiseAnti  ## Draw follow turned away, having turned anticlockwise.
 
 
 func toArm(side: Side): Arm {.compileTime.} =
@@ -48,6 +48,7 @@ func toArm(side: Side): Arm {.compileTime.} =
   case side
   of Side.Left: Arm.Left
   of Side.Right: Arm.Right
+
 
 func toArm(site: Site): Arm {.compileTime.} =
   ## Read hand of follow same way.
@@ -68,7 +69,7 @@ func toHolds(target: Frame): Holds {.compileTime.} =
 
 func poseFor(is_facing: bool): Pose {.compileTime.} =
   ## Stand couple up: lead facing up page, follow facing them
-  ##   or facing away.
+  ##     or facing away.
   ##   Canonicalised like every other pose, though at rest it changes nothing.
   ##     Canonical form is what makes two poses of same configuration same picture.
   ##     This should not be one place it is skipped.
@@ -83,8 +84,8 @@ func renderScene(target: Frame; is_facing, is_clockwise: bool): string {.compile
   ##     Free hand is same outline at half strength.
   ##     What is held is said by connection running out of it.
   ##   No captions: this picture is drawn as small as node on map, where
-  ##     word beside hand is smudge.  Shape says whose hand it is and
-  ##     colour says which side, and both survive any size.
+  ##       word beside hand is smudge.  Shape says whose hand it is and
+  ##       colour says which side, and both survive any size.
   ##   Where frame says which connection is over, that stands.
   ##   Where it says nothing and follow is turned, its two connections cross.
   ##     Which one is over follows which way follow turned.
@@ -111,9 +112,8 @@ func buildScenes(): array[FRAMES.len, array[Shown, string]] {.compileTime.} =
       result[i][shown] = renderScene(
         target,
         is_facing = shown == Shown.Facing,
-        is_clockwise = shown != Shown.Anticlockwise
+        is_clockwise = shown != Shown.ClockwiseAnti
       )
-
 
 const SCENES = buildScenes()  ## Hold every frame picture, drawn in compiler and shipped as text.
 
@@ -124,13 +124,13 @@ func sceneFor*(target: Frame; is_facing, is_clockwise: bool): string =
   ##     It is not state, so there is nothing to draw and nothing to make up.
   ##     That is empty value of Article IV.4.
   ##   `is_clockwise` is read only where follow is turned, and says which way
-  ##     follow turned to get there.  Caller does that arithmetic, since
-  ##     naming it here would need `rotation`'s words.
+  ##       follow turned to get there.  Caller does that arithmetic, since
+  ##       naming it here would need `rotation`'s words.
   let at = indexFrame(target)
   if at.isNone:
     return ""
   SCENES[at.get][
     if is_facing: Shown.Facing
     elif is_clockwise: Shown.Clockwise
-    else: Shown.Anticlockwise
+    else: Shown.ClockwiseAnti
   ]

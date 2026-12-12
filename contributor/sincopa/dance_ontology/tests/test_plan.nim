@@ -75,9 +75,11 @@ func randomPlan(rig: Rig, generator: var Rand): Plan =
     for arm in Arm:
       result[indexDepth(who, arm)] = generator.rand(float(gripAtPalm(rig))..float(gripAtTips(rig)))
 
+
 func points(placed: ArmPlaced): array[4, Vector] =
   ## Read four points of arm planner placed, shoulder to join.
   [placed.shoulder, placed.elbow, placed.wrist, placed.join]
+
 
 func points(pose: ArmPose): array[4, Vector] =
   ## Read four points of posed arm, shoulder to join.
@@ -86,14 +88,17 @@ func points(pose: ArmPose): array[4, Vector] =
 func reflected(point: Vector): Vector = (-point.x, point.y, point.z)
   ## Mirror point across couple's line.
 
+
 func isPast(stance: Stance, arm: Arm, pose: ArmPose): bool =
   ## Decide whether upper arm lies past shoulder's edge by more than judge's give.
   outside(stance.toAxes, arm, pose).angle > GIVE_EDGE
+
 
 func asVector(vector: engine.Vector): Vector =
   ## Convert engine's vector to this project's, in same body's own terms.
   ##   Copy of `test_rigid.asVector`, since each binary links engine alone and shares no module.
   (float(vector.x), float(vector.y), float(vector.z))
+
 
 proc plainCost(weighing: Weighing, plan: Plan): float =
   ## Compute cost of pose as planner weighed it before it kept any term.

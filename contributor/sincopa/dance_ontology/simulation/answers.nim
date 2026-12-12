@@ -1,26 +1,26 @@
 ## Answer once every search rig's laws ask, and keep answers with stamp of what gave them.
 ##
 ##   Laws of `tests/test_rigid.nim` ask where couple stand.  For sweep that is distance each way
-##     carries furthest.  For still it is distance nearest ease.  For `reaches` it is whether
-##     any distance carries at all.  Each is search over every distance couple may stand at.
+##       carries furthest.  For still it is distance nearest ease.  For `reaches` it is whether
+##       any distance carries at all.  Each is search over every distance couple may stand at.
 ##     Answer changes only when simulation does.  Suite took 545 s under testament, and its
-##     twenty laws that search for nothing took 22.8 s.  Each ran alone: measured
-##     2026-09-24 on four cores.
+##         twenty laws that search for nothing took 22.8 s.  Each ran alone: measured
+##         2026-09-24 on four cores.
 ##   So they are answered here, by `tools/build.nim answers`, into `simulation/answers.json`, and
-##     laws read answers.  Law still stands or walks couple live, at answered distance and
-##     with current code.  So every pose law holds is simulation's own on every run.  Only where
-##     to stand is kept.
+##       laws read answers.  Law still stands or walks couple live, at answered distance and
+##       with current code.  So every pose law holds is simulation's own on every run.  Only where
+##       to stand is kept.
 ##   Kept answers are held to tree two ways.  Stamp is digest of every `simulation/*.nim` and
-##     engine's pinned commit.  Law fails where answers carry any other, so simulation changed
-##     and not answered again cannot pass.  And law walks kept answers again, live, and asks
-##     same numbers of them.  That is what catches compiler that answers otherwise.
+##       engine's pinned commit.  Law fails where answers carry any other, so simulation changed
+##       and not answered again cannot pass.  And law walks kept answers again, live, and asks
+##       same numbers of them.  That is what catches compiler that answers otherwise.
 ##     Nim's version is not stamped.  Verbs of `tools/build.nim` run whichever `nim` is on
-##     path, and suite runs one koch pins.  So stamp carrying it would agree on no machine
-##     where they differ.  Answers from 2.2.4 walked same under 2.2.12, number for number,
-##     measured 2026-09-24.
+##         path, and suite runs one koch pins.  So stamp carrying it would agree on no machine
+##         where they differ.  Answers from 2.2.4 walked same under 2.2.12, number for number,
+##         measured 2026-09-24.
 ##   Cost: change to any `simulation/*.nim`, words included, asks for answering again, which takes
-##     minutes.  Accepted.  Digest of every file is one rule.  List of which files move
-##     answers would be second thing to keep true.
+##       minutes.  Accepted.  Digest of every file is one rule.  List of which files move
+##       answers would be second thing to keep true.
 ##   Questions live here, not in suite, so asked and answered are one list.
 
 {.experimental: "strictFuncs".}
@@ -48,10 +48,10 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
   CHAIN_SAME_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
                   Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name same-name chain, built Face-to-back: hold that stops from every distance at
-    ##   torso height.
+    ##     torso height.
     ##   Turn no distance carries has to be asked of hold that has one.
   BEYOND* = 1.2'turnsSimulation  ## Set turn no distance carries that chain, as its kept answer says
-                      ##   (`simulation/answers.json`).
+                      ##     (`simulation/answers.json`).
                       ##   How far best of them carries is unmeasured on current rig.
   CHAIN_CROSS_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
@@ -67,13 +67,12 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
   RIGHT_TO_RIGHT* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name single hold, right to right: left to left seen in mirror.
 
-
 type  #  Define each question laws ask, each answer kept, and each task that answers one.
   SweepAsked* =
     tuple[key: string, band: Band, links: seq[Link], most: TurnsSimulation, is_raw: bool]
     ## Define ask of hold swept both ways, each from distance that carries it furthest.
     ##   Raw sweep is engine's own, where simulation answers mirror twin as other twin reflected
-    ##     (`walk.swept`).
+    ##       (`walk.swept`).
   WalkAsked* = tuple[key: string, band: Band, links: seq[Link], most, step: TurnsSimulation]
     ## Define ask of hold walked one way from every distance, to hold search to argument maximum.
   ReachAsked* =
@@ -126,7 +125,7 @@ const  #  List every question laws ask, and stills every still law reads.
      false),
   ]  ## List every sweep laws stand couple for.
     ##   Right to right is raw, so law of mirror holds engine's own search to that of left
-    ##     to left.  Left to right as far as shake is shake's twin, which law of twins reads.
+    ##       to left.  Left to right as far as shake is shake's twin, which law of twins reads.
   WALKS*: array[3, WalkAsked] = [
     ("shake at torso, negative", Band.Torso, SHAKE, 1.6'turnsSimulation, -STEP),
     ("shake at torso, positive", Band.Torso, SHAKE, 1.6'turnsSimulation, STEP),
@@ -162,9 +161,10 @@ func feed(digest: var uint64, text: string) =
     digest = (digest xor uint64(ord(character))) * HASH_PRIME
   digest = digest * HASH_PRIME
 
+
 func engineCommit*(build: string): string =
   ## Get engine's pinned commit, read from `tools/build.nim` as text: first quoted forty
-  ##   hex digits after engine's name.
+  ##     hex digits after engine's name.
   ##   Empty where none is found, which stamp law refuses.
   const name = "\"box3d\""
   let at = build.find(name)
@@ -177,9 +177,10 @@ func engineCommit*(build: string): string =
     if quoted.len == 40 and quoted.allCharsInSet(HexDigits): return quoted
     opens = build.find('"', shut + 1)
 
+
 proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
   ## Digest what answers depend on: every `simulation/*.nim` by name, in name order, and
-  ##   engine's pinned commit.
+  ##     engine's pinned commit.
   ##   `leaving` names files it passes over.
   var files: seq[string]
   for path in walkFiles(directory / "simulation" / "*.nim"):
@@ -196,25 +197,28 @@ proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
 
 #[ Reading ]#
 
-proc sweepKept*(answers: Answers, key: string): Ways =
+func sweepKept*(answers: Answers, key: string): Ways =
   ## Get kept sweep, or failure naming verb that answers it.
   doAssert key in answers.sweeps, "No sweep answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.sweeps[key]
 
-proc walksKept*(answers: Answers, key: string): seq[Walked] =
+
+func walksKept*(answers: Answers, key: string): seq[Walked] =
   ## Get kept walks from every distance, nearest first.
   doAssert key in answers.walks, "No walks answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.walks[key]
 
-proc isReaching*(answers: Answers, key: string): bool =
+
+func isReaching*(answers: Answers, key: string): bool =
   ## Get kept answer of `reaches`.
   doAssert key in answers.reaches, "No reach answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.reaches[key]
 
-proc stillKept*(answers: Answers, key: string): Stand =
+
+func stillKept*(answers: Answers, key: string): Stand =
   ## Get kept distance couple stand at for still.
   doAssert key in answers.stills, "No still answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
@@ -230,6 +234,7 @@ func `%`(amount: TurnsSimulation): JsonNode = %float(amount)
 func `%`(length: Metres): JsonNode = %float(length)
   ## Write length as JSON number, as its float is written.
 
+
 func toWay(walk: Walk): Way =
   ## Strip walk to numbers laws read.
   Way(
@@ -241,9 +246,10 @@ func toWay(walk: Walk): Way =
   )
 
 
-proc fars(): seq[Metres] =
+func fars(): seq[Metres] =
   ## List every distance couple may stand at.
   for far in stands(HUMAN): result.add far
+
 
 proc tasks*(): seq[Task] =
   ## List every task, in order asked: searches first and single walks last.
@@ -255,6 +261,7 @@ proc tasks*(): seq[Task] =
   let count = fars().len
   for i in 0..<WALKS.len:
     for k in 0..<count: result.add (WalkFrom, i, k)
+
 
 proc taskText*(task: Task): string =
   ## Answer one task, as text its file keeps.
@@ -300,6 +307,7 @@ proc taskText*(task: Task): string =
         question.is_either_way,
       )
     $(%Stand(is_holding: got.is_holding, apart: got.apart, turns: got.turns))
+
 
 proc assembled*(texts: seq[string]): string =
   ## Assemble whole kept file from each task's text, in order of `tasks`.

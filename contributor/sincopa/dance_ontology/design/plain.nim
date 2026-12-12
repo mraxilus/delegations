@@ -19,7 +19,7 @@ import std/strutils
 const  #  Bound sentences and paragraphs, and name elements inside line of text.
   WORDS* = 25
     ## Bound words one sentence of description may hold (`GUIDE.md`, "one instruction in one
-    ##   sentence").  Instruction takes 20, which is not counted apart here: page describes.
+    ##     sentence").  Instruction takes 20, which is not counted apart here: page describes.
   SENTENCES* = 6  ## Bound sentences one paragraph may hold, opened by one that says topic.
   INLINE* = ["a", "abbr", "b", "cite", "code", "em", "i", "kbd", "mark", "q", "s", "small", "span",
             "strong", "sub", "sup", "u", "var"]
@@ -159,9 +159,10 @@ func markerLength(line: string): int =
   if i > 0 and i + 1 < line.len and line[i] in {'.', ')'} and line[i+1] == ' ': return i + 2
   0
 
+
 func gather(fragments: openArray[string]): string =
   ## Join lines of one block as one text, each backticked span one word, since reader takes
-  ##   `nim r koch check` as one name.
+  ##     `nim r koch check` as one name.
   var
     is_in_span = false
     text = ""
@@ -171,6 +172,7 @@ func gather(fragments: openArray[string]): string =
       is_in_span = not is_in_span
     elif not is_in_span: text.add character
   text.splitWhitespace.join(" ")
+
 
 func markdownProse*(document: string): seq[string] =
   ## Read every block of prose in Markdown document, as text.

@@ -34,7 +34,6 @@ type Inks = object  ## Define every colour stage paints with, read once for each
   arms: array[2, array[2, cstring]]  ## Hold arm's colour by side, then whose: lead, follow.
   body: array[0..LEVELS, cstring]  ## Hold body's colour at each step from shade to light.
 
-
 const VERDICTS* = [
   "Holds. The simulation wound the couple here from rest, lifted their joined hands, and let the " &
   "pose settle.",
@@ -45,7 +44,7 @@ const VERDICTS* = [
 ]
   ## List every whole sentence viewer shows as its verdict, in one table.
   ##   Still that holds says how simulation reached it, as recording marks it (`planned`):
-  ##     wound from rest by walk (`walk.stood`), or planned arm by arm (`walk.plannedStill`).
+  ##       wound from rest by walk (`walk.stood`), or planned arm by arm (`walk.plannedStill`).
   ##   Page is built in browser, so no page on disk carries these sentences.
   ##     So `test_marks` cannot read them.
   ##     Table is what `test_said` counts instead.
@@ -66,20 +65,23 @@ func text(item: JsObject): cstring {.importjs: "(#)".}
 func truth(item: JsObject): bool {.importjs: "(#)".}
 func has(record: JsObject, name: cstring): bool {.importjs: "((#)[#] !== undefined)".}
 func joined(a, b: JsObject): JsObject {.importjs: "(#).concat(#)".}
+
 func entriesOn(event: Event): cstring {.importjs:
   "(#).currentTarget.getAttribute('data-entries')".}
   ## Read off card clicked at time of click.
   ##   Rejected: closure made in loop over cards, which sees every card's number as last one's.
 
-
 func styleComputed(name: cstring): cstring {.importjs:
   "getComputedStyle(document.documentElement).getPropertyValue(#).trim()".}
   ## Read colour from page's own custom properties rather than writing it twice.
+
 func queryDark(): JsObject {.importjs: "window.matchMedia('(prefers-color-scheme: dark)')@".}
   ## Read media query that matches while viewer's system is dark.
+
 proc onThemeSet(handler: proc ()) {.importjs: "new MutationObserver(#).observe(" &
   "document.documentElement, {attributes: true, attributeFilter: ['data-theme']})".}
   ## Run `handler` when page's own `data-theme` is set, which picks scheme over system's.
+
 
 const  #  Set strain margin, names of arms, start of camera and pace of play.
   NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as strained.
@@ -125,6 +127,7 @@ proc readInks() =
   let shades = initShades($styleComputed("--body-shade"), $styleComputed("--body-lit"))
   for step in 0..LEVELS:
     INKS_SHOWN.body[step] = cstring(shades[step])
+
 
 proc inkArm(side, who: int): cstring =
   ## Colour arm with hue of side and shade of whose: plain for follow, deep for lead.
@@ -260,7 +263,7 @@ proc paintOn(
       ink = inkArm(int(tag[1].toFloat), int(tag[0].toFloat)).toJs
     case drawnAs(a, z)
     of Drawn.Stroke:
-      context.lineWidth = (2.0 * radius * scale).toJs
+      context.lineWidth = toJs(2.0 * radius * scale)
       context.strokeStyle = ink
       discard context.beginPath()
       discard context.moveTo(centre_x + seen_a.x * scale, centre_y + seen_a.y * scale)
@@ -349,6 +352,7 @@ proc apartAt(recording: JsObject, at: int): float =
   let look = recording.faces[at]
   hypot(look[4].toFloat - look[0].toFloat, look[5].toFloat - look[1].toFloat)
 
+
 proc where(recording: JsObject, at: int): cstring =
   ## Say where entry stands at moment `at`: its turns, and how far apart couple stand.
   ##   Markup returned and not written, so `test_said` reads it without document.
@@ -361,6 +365,7 @@ proc where(recording: JsObject, at: int): cstring =
   else:
     cstring"<b>" & toFixed(recording.at[at].toFloat, 2) & cstring"</b> turns · stood <b>" &
         toFixed(apartAt(recording, at), 2) & cstring"</b> m apart"
+
 
 proc showCaption() =
   ## Say what entry shows: its turns and distance, how still was reached, or what stopped sweep.
@@ -404,6 +409,7 @@ proc framingEntry(recording: JsObject): Framing =
   result.reach =
     max(max(upper[0] - lower[0], upper[1] - lower[1]), upper[2] - lower[2]) / 2.0 + 0.15
 
+
 proc fit() =
   ## Fit camera to entry chosen, where it has any moment.
   if moments() > 0:
@@ -427,6 +433,7 @@ proc showReference() =
   document.getElementById("ref").innerHTML =
     cstring"<div class='art'>" & art.innerHTML & cstring"</div>" & caption.outerHTML
 
+
 proc show() =
   ## Redraw stage, readout and caption, and move scrub bar to moment shown.
   paint()
@@ -439,8 +446,8 @@ proc show() =
 proc sizeCanvas() =
   ## Match canvas to its box at twice its pixels, then redraw.
   let canvas = canvasOf("view")
-  canvas.width = (canvas.clientWidth.toFloat * 2.0).toJs
-  canvas.height = (canvas.clientHeight.toFloat * 2.0).toJs
+  canvas.width = toJs(canvas.clientWidth.toFloat * 2.0)
+  canvas.height = toJs(canvas.clientHeight.toFloat * 2.0)
   show()
 
 
@@ -465,6 +472,7 @@ proc changeScheme() =
   show()
   drawThumbs()
 
+
 proc onSchemeChange(handler: proc ()) =
   ## Run `handler` when viewer's system turns dark or light, through whichever call query offers.
   ##   Safari before 14 offers `addListener` alone, and browser that offers neither is not heard.
@@ -481,6 +489,7 @@ proc tick() =
     MOMENT_SHOWN = (MOMENT_SHOWN + 1) mod moments()
     show()
 
+
 proc choose(i: int) =
   ## Choose entry `i`, wrapped round, from its first moment.
   PICK = ((i mod count(ENTRIES_ALL)) + count(ENTRIES_ALL)) mod count(ENTRIES_ALL)
@@ -488,7 +497,7 @@ proc choose(i: int) =
   fit()
   canvasOf("pick").value = toFixed(float(PICK), 0).toJs
   canvasOf("scrub").max = (max(0, moments() - 1)).toJs
-  document.getElementById("transport").toJs.hidden = (moments() <= 1).toJs
+  document.getElementById("transport").toJs.hidden = toJs(moments() <= 1)
   showReference()
   show()
 
@@ -524,6 +533,7 @@ proc start() =
         cstring"'>" & name & cstring"</option>"
   document.getElementById("pick").innerHTML = option_list
 
+  # Let picker and its two arrows choose recording shown.
   document.getElementById("pick").addEventListener("change", proc (event: Event) =
     choose(parseInt($text(canvasOf("pick").value))))
   document.getElementById("prev").addEventListener("click", proc (event: Event) =
@@ -546,6 +556,7 @@ proc start() =
     MOMENT_SHOWN = int(canvasOf("scrub").value.toFloat)
     show())
 
+  # Let pointer turn and zoom view.
   let canvas = canvasOf("view")
   canvas.addEventListener(cstring"pointerdown", proc (event: Event) =
     IS_DRAGGING = true
@@ -567,6 +578,7 @@ proc start() =
     ZOOM = max(0.35, min(4.0, ZOOM * (if event.toJs.deltaY.toFloat > 0.0: 0.92 else: 1.08)))
     paint())
 
+  # Fit view to window, and step animation each tick.
   window.addEventListener("resize", proc (event: Event) =
     sizeCanvas()
     drawThumbs())

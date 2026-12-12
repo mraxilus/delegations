@@ -10,7 +10,7 @@
 ##     Twin card shows still it names, mirrored.
 ##       So which still that is comes from recording, never from here.
 ##     Cost: still two watched cards show is written twice, as itself and mirrored.  Accepted
-##       -- card that comes to show other still then moves, and watch says so.
+##         -- card that comes to show other still then moves, and watch says so.
 ##   Card whose still holds no pose is written with no capsule, so verb records that too.
 ##   Fixture is written by `tools/build.nim watched`, by hand.
 ##     It is written in pull request that moves those stills.
@@ -36,7 +36,7 @@ const  #  List cards watched, where their fixture is kept, and how far each may 
     ## Bound metres capsule end of watched still may move and pass unreported (issue 611).
 
 
-func toFixturesWatched*(recording: JsonNode): string =
+proc toFixturesWatched*(recording: JsonNode): string =
   ## Write fixture of still each watched card shows, from rig recording, as page shows it.
   ##   Each card goes by name, one capsule to line,
   ##       as `[who, arm, mark, a x, a y, a z, z x, z y, z z]`.

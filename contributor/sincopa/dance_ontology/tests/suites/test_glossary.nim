@@ -126,7 +126,6 @@ proc saidIn(): seq[tuple[file, said: string, is_key: bool]] {.compileTime.} =
           result.add (path.extractFilename, said, is_key)
     doAssert read > 0, "Folder `" & directory & "` should hold Nim source that reaches reader."
 
-
 const SAID = saidIn()  ## Hold every string literal that reaches reader, by file it stands in.
 
 

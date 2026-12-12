@@ -43,6 +43,7 @@ proc world(): WorldId =
   definition.should_sleep = false
   createWorld(addr definition)
 
+
 proc capsule(world_id: WorldId, x: float): BodyId =
   ## Make upright limb-thick capsule, standing where told.
   var body_definition = defaultBody()

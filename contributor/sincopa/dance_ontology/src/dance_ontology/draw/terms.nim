@@ -8,8 +8,8 @@
 ##     Where hand lands is derived from it, never restated.
 ##     So is which way it winds there, and which way its line goes round.
 ##     Cost of one table: reader of `body` or `route` follows lookup here
-##       to see what dance says.  Accepted -- alternative is same
-##       fact written twice, where one copy can break rule other keeps.
+##         to see what dance says.  Accepted -- alternative is same
+##         fact written twice, where one copy can break rule other keeps.
 ##   `Dancer`, `Level` and `Modifier`, with their words, are model's (`../rotation`).
 ##     This re-exports them, so drawing and model hold one of each.
 ##     Cost: drawing, and so Explorer's script, compiles `rotation` to read three enums.
@@ -91,13 +91,12 @@ func isMadeRoundBody*(level: Option[Level], modifier: Option[Modifier]): bool =
   ##   High lock folds arm at elbow, elbow in front of shoulder and hand on top of same shoulder.
   ##     So no line round body makes it (Architect, 2026-10-22).
   settleHold(level, modifier).isSome and
-    not (level == some(Level.High) and modifier == some(Modifier.Lock))
-
+      not (level == some(Level.High) and modifier == some(Modifier.Lock))
 
 const WRAP_MIN* = 170'deg
   ## Set least angle line must hug body for lock or wrap to be one at all.
   ##   Rule 7 asks for `"no less than just under 1/2 of the circumference"`, of every lock
-  ##     and wrap but high lock (rule 41, `isMadeRoundBody`).
+  ##       and wrap but high lock (rule 41, `isMadeRoundBody`).
   ##   Larger arc of each single hold falls at one of seven angles, at each quarter turn of follow.
   ##     They are 0, 51, 90, 132, 135, 141 and 180 degrees.
   ##   So any threshold between 141 and 180 picks out same set.
@@ -120,5 +119,5 @@ func word*(slot: Slot): string =
 func nameHand*(arm: Arm): string =
   ## Write follow's hand as hold names it.
   ##   Lower case, because case carries meaning across whole project:
-  ##     lead's hands are `Left` and `Right`, follow's `left` and `right`.
+  ##       lead's hands are `Left` and `Right`, follow's `left` and `right`.
   if arm == Arm.Left: "left" else: "right"

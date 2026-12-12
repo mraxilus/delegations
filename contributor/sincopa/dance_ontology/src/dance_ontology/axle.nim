@@ -78,7 +78,7 @@ func standing*(stood: StateFrame): seq[HalfTurns] =
 
 func arc(stood: StateFrame, twist: HalfTurns, is_refused: bool): string =
   ## Draw one landing as arc from where couple are to where it puts
-  ##   them.
+  ##     them.
   ##   One arc per place turn lands, not one per turn.
   ##     Twelve turns land in six places, because turn is stored as one number for couple.
   ##       That number does not care which of them moved.
@@ -94,7 +94,7 @@ func arc(stood: StateFrame, twist: HalfTurns, is_refused: bool): string =
     (end_x, end_y) = centre(twist)
     reach = int(abs(twist - stood.twist))
     # Stacked by how far turn goes, so long arc clears short one rather
-    # than crossing it twice.
+    #     than crossing it twice.
     lift = RISE_ARC + reach * 30
     (control_x, control_y) = ((start_x + end_x) div 2, start_y - lift)
     told = stood.nameTurnKept(twist - stood.twist)

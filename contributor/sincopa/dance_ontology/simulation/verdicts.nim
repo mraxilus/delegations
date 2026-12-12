@@ -1,12 +1,12 @@
 ## Write what simulation says, as report, in words sheet uses.
 ##
 ##   Instrument run, not build step: `nim r tools/build.nim verdicts` writes
-##     `simulation/verdicts.md`.  Everything here is asked of `walk`.  It stands couple
-##     for turn they are about to take, and walks them until something gives.
+##       `simulation/verdicts.md`.  Everything here is asked of `walk`.  It stands couple
+##       for turn they are about to take, and walks them until something gives.
 ##     Report only translates, once, and shows its translation table first.
 ##   Report renders from readings (`readings`), kept with stamp of physics in
-##     `simulation/verdicts.json`.  So words alone render in seconds, and physics changed is
-##     read again on every core.
+##       `simulation/verdicts.json`.  So words alone render in seconds, and physics changed is
+##       read again on every core.
 ##   Figures in report are whatever simulation answers at stamp of its readings.
 
 {.experimental: "strictFuncs".}
@@ -32,9 +32,10 @@ func oneLink(lead_arm, follow_arm: Arm): seq[Link] =
   ## Build one connection, One's `lead_arm` to Two's `follow_arm`.
   @[Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])]
 
+
 func twoLinks(lead_first, follow_first, lead_second, follow_second: Arm): seq[Link] =
   ## Join both hands: One's `lead_first` to Two's `follow_first`, One's `lead_second`
-  ##   to Two's `follow_second`.
+  ##     to Two's `follow_second`.
   @[Link(ends: [(Body.One, lead_first), (Body.Two, follow_first)]),
     Link(ends: [(Body.One, lead_second), (Body.Two, follow_second)])]
 
@@ -46,8 +47,9 @@ func prose(text: string): string =
 func decimals(value: float): string = formatFloat(value, ffDecimal, 2)
   ## Render figure to two places: turns or metres.
 
-func toDegreesWhole(angle: Radians): int = int(round(float(toDegrees(angle))))
+func toDegreesWhole(angle: Radians): int = int(round(float(angle.toDegrees)))
   ## Round angle to whole degrees, as report gives each end of joint.
+
 
 func half(half_turns: int): string =
   ## Render count of half turns as signed turns, e.g. `+1 1/2`.
@@ -57,14 +59,17 @@ func half(half_turns: int): string =
   sign & (if magnitude mod 2 == 0: $(magnitude div 2)
           else: (if magnitude > 1: $(magnitude div 2) & " 1/2" else: "1/2"))
 
+
 func strainWord(strain: float): string =
   ## Render strain with its nearness to edge.
   let text = formatFloat(strain, ffDecimal, 2)
   if strain >= 1.0: text & " (at edge)" elif strain >= 0.7: text & " (near it)" else: text
 
+
 func whyText(way: WayRead): string =
   ## Say what refuses, as `words.why` says it of walk.
   why(Walk(is_stopped: way.is_stopped, at: way.at, why: way.why, whose: way.whose))
+
 
 func blockLine(way: WayRead, sign: string, should_say_apart = true): string =
   ## Say where sweep blocks one way and why, and how far apart couple stood for it.
@@ -75,9 +80,11 @@ func blockLine(way: WayRead, sign: string, should_say_apart = true): string =
     return &"{sign}: free to {decimals(float(MOST))} turns{stood}"
   &"{sign}{decimals(float(way.at))}{stood}: {whyText(way)}"
 
+
 func blocks(sweep: SweepRead): string =
   ## Say both blocks of sweep as one wrapped paragraph.
   prose(&"Blocks: {blockLine(sweep.negative, \"-\")}; {blockLine(sweep.positive, \"+\")}.")
+
 
 func restName(is_away: bool): string =
   ## Name facing couple rest at, read off stance simulation stands them in.
@@ -97,6 +104,7 @@ var
   RUNGS_WANTED: seq[RungAsk]
   KEYS_USED: HashSet[string]  ## Collect keys render read, so file keeps nothing no render reads.
 
+
 proc sweepReading(band: Band, links: seq[Link], is_away = false, apart = Metres(0.0)): SweepRead =
   ## Get kept reading of sweep, follow turning; lacking it, ask for it and render blank for now.
   let
@@ -105,6 +113,7 @@ proc sweepReading(band: Band, links: seq[Link], is_away = false, apart = Metres(
   KEYS_USED.incl key
   if key in READINGS_KEPT.sweeps: return READINGS_KEPT.sweeps[key]
   if ask notin SWEEPS_WANTED: SWEEPS_WANTED.add ask
+
 
 proc rungReading(band: Band, turn: TurnsSimulation): RungRead =
   ## Get kept reading of rung; lacking it, ask for it and render blank for now.
@@ -119,7 +128,7 @@ proc rungReading(band: Band, turn: TurnsSimulation): RungRead =
 
 #[ Sections ]#
 
-proc rigTable(): string =
+func rigTable(): string =
   ## Tabulate rig's measurements.
   result.add "## The rig\n\n"
   result.add prose(
@@ -145,12 +154,12 @@ proc rigTable(): string =
       &"{formatFloat(float(gripAtPalm(HUMAN)), ffDecimal, 3)} to " &
       &"{formatFloat(float(gripAtTips(HUMAN)), ffDecimal, 3)} past wrist |\n"
   let
-    behind = toDegreesWhole(HUMAN.range[Dof.Extend].upper)
+    behind = HUMAN.range[Dof.Extend].upper.toDegreesWhole
     twist_in = toDegreesWhole(-HUMAN.range[Dof.Twist].lower)
-    twist_out = toDegreesWhole(HUMAN.range[Dof.Twist].upper)
-    bend = toDegreesWhole(HUMAN.range[Dof.Bend].upper)
-    wrist = toDegreesWhole(HUMAN.range[Dof.Wrist].upper)
-    waist = toDegreesWhole(HUMAN.waist.upper)
+    twist_out = HUMAN.range[Dof.Twist].upper.toDegreesWhole
+    bend = HUMAN.range[Dof.Bend].upper.toDegreesWhole
+    wrist = HUMAN.range[Dof.Wrist].upper.toDegreesWhole
+    waist = HUMAN.waist.upper.toDegreesWhole
   result.add &"| shoulder | {behind} degrees behind the frontal plane; across, trunk stops " &
       &"it; twist {twist_in} in to {twist_out} out |\n"
   result.add &"| elbow | 0 to {bend} degrees |\n"
@@ -374,6 +383,7 @@ proc sweepText*(ask: SweepAsk): string = $readSweep(ask).toJson
 
 proc rungText*(ask: RungAsk): string = $readRung(ask).toJson
   ## Read one rung report lacks, as text its kept file holds.
+
 
 proc assembled*(
   sweeps: seq[SweepAsk], sweep_texts: seq[string], rungs: seq[RungAsk], rung_texts: seq[string]

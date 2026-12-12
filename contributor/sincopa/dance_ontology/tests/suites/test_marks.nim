@@ -41,6 +41,7 @@ const  #  Name where pages land, words title case keeps small, and each way coup
       each[named] = (float(lead) * QUARTER, float(follow) * QUARTER)
     each
 
+
 func isTitleCased(title: string): bool =
   ## Decide whether title reads in title case: every word capitalised but small ones inside it.
   ##   Read off words rather than off whole, so punctuation decides nothing.
@@ -53,6 +54,7 @@ func isTitleCased(title: string): bool =
     return false
   true
 
+
 func titlePage(page: string): string =
   ## Read page's own name, after work's name and space that follows it.
   let opens = page.find("<title>")
@@ -63,12 +65,12 @@ func titlePage(page: string): string =
   doAssert named.startsWith(WORK & " "), "Title opens with no name of work; got `" & named & "`."
   named[(WORK&" ").len .. ^1]
 
+
 func pageIndex(name: string): int =
   ## Find index of page `name` in `PAGES`, which builds it.
   for i in 0..<PAGES.len:
     if PAGES[i].name == name: return i
   raiseAssert "No page of workbench by that name; got `" & name & "`."
-
 
 var PAGES_WRITTEN: array[PAGES.len, string]
   ## Hold each page of `PAGES` as this run wrote it, empty until first law reads it.
@@ -117,12 +119,14 @@ template holdPage(name: string) =
     checkpoint "paragraph over " & $SENTENCES & " sentences, opening: " & said
     fail()
 
+
 func pointsDrawn(path_data: string): seq[Point] =
   ## Read back points one drawn run was smoothed from: `M`, each `Q`'s control, closing `L`.
   for step in path_data.split({'M', 'Q', 'L'}):
     let says = step.splitWhitespace
     if says.len >= 2:
       result.add (parseFloat(says[0]), parseFloat(says[1]))
+
 
 func bowedFrame(figure, shade: string; frame: int; swell: float): string =
   ## Bow one frame of moving figure's half reach in `shade` by `swell` off its own chord.
@@ -147,7 +151,8 @@ func bowedFrame(figure, shade: string; frame: int; swell: float): string =
     parts[i] = part[0..<at] & frames.join(";") & part[shuts .. ^1]
   parts.join("<path ")
 
-func drawnThrough(figure: string; shades: array[2, string]; point: Point): string =
+
+func drawnThrough(figure: string, shades: array[2, string], point: Point): string =
   ## Pull still figure's reach smoothly aside until its middle runs through `point`.
   const opens = "d=\""
   var
@@ -173,6 +178,7 @@ func drawnThrough(figure: string; shades: array[2, string]; point: Point): strin
       at = part.find(opens) + opens.len
     parts[found[k]] = part[0..<at] & smoothed(runs[k]) & part[part.find('"', at) .. ^1]
   parts.join("<path ")
+
 
 proc refusal(built: Parts): string =
   ## Say what check of single-hand turns refuses figures for; nothing where it passes them.

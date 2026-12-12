@@ -47,6 +47,7 @@ const  #  Set distance, holds, turns, samples and bounds laws of reader read.
     ## Bound turns polyline in one plane may read: arc-sine's noise near its ends.
     ##   It reads at most 2e-8 over 2000 arcs, measured 2026-11-03.
 
+
 func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
   ## Measure how far `point` lies off polyline in plan, and how high polyline is there.
   ##   Rebuilt here rather than borrowed from reader, which keeps its own copy private.
@@ -77,6 +78,7 @@ var  #  Hold mutable globals: thread takes one argument, so workers write into s
   SETTLE_NEXT: Atomic[int]  ## Mark next couple not yet taken.
   SETTLED_ARMS: seq[array[2, array[2, ArmPose]]]  ## Hold each couple's arms, at its own index.
 
+
 proc settling(id: int) {.thread.} =
   ## Take couples until none is left, and give back arm poses alone.
   ##   Holds are constants, so each worker reads its own copy, and each couple
@@ -100,6 +102,7 @@ proc settling(id: int) {.thread.} =
       couple.settle()
       for k in 0..<links.len: SETTLED_ARMS[i][k] = couple.poseLink(k).arms
       couple.free()
+
 
 proc settleAll() =
   ## Settle both holds at every band and turn, on every core at once, once for every law.
@@ -311,7 +314,7 @@ suite "Internal: Two hands":
       let
         arms: Arms = @[[
           placed(HUMAN, stance[Body.One], Arm.Left, upper_direction,
-                 toRadians(Degrees(float(degrees))), Radians(1.2), Radians(0.3), Radians(0.0)),
+                 Degrees(float(degrees)).toRadians, Radians(1.2), Radians(0.3), Radians(0.0)),
           placed(HUMAN, stance[Body.Two], Arm.Right, upper_direction, Radians(0.0), Radians(0.8),
                  Radians(0.2), Radians(0.0)),
         ]]

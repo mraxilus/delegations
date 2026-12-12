@@ -11,7 +11,7 @@
 ##     Republishing rebuilt file to that URL is whole release step.
 ##     Project stands behind it, so its title is name of work, then page's own name.
 ##   `tests/suites/test_marks.nim` drives `buildPage` for every page, so every gate runs under
-##     `nim r koch test` (Article IX.6).
+##       `nim r koch test` (Article IX.6).
 ##   Each chain's parts are built once in process and kept (`LUT_PARTS_BY_KIND`).
 ##     Reference places both chains, and their checks read them, so no figure is built twice.
 ##     Routing is most of what build costs.
@@ -33,10 +33,10 @@ import ./[checks, parts, reference_page]
 type PartsKind {.pure.} = enum  ## Define each set of parts built once in process.
   Single, Hand, Reference
 
-
 # Mutable: filled as parts build, one run long.
 var LUT_PARTS_BY_KIND: array[PartsKind, Option[Parts]]
   ## Hold parts built so far, by kind, so none is routed twice.
+
 
 proc once(kind: PartsKind, build: proc (): Parts {.nimcall.}): Parts =
   ## Build parts of `kind` on first asking, and keep them.
@@ -75,7 +75,7 @@ const PAGES* = [
   ##     Law of `tests/suites/test_marks` holds each page here to law of its own.
   ##     So page added here cannot go unbuilt there.
   ##   Rejected: `checkReference` and `render` called straight from `buildPage`, which leaves that
-  ##     law nothing to read.
+  ##       law nothing to read.
 
 
 proc buildPage*(page_index: int, directory_out: string) =

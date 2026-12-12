@@ -5,8 +5,8 @@
 ##     On its own, it still draws in ink somebody chose.
 ##     `tests/suites/test_diagram` holds every colour to naming property *and* fallback.
 ##     Cost of fallback: on its own picture is tuned to neither ground,
-##       only readable on either.  Accepted -- picture cannot know ground
-##       it will be shown on.
+##         only readable on either.  Accepted -- picture cannot know ground
+##         it will be shown on.
 ##   Values are ones workbench settled on.
 ##     They are repeated in two places that define properties.
 ##       Those are `design/page.nim` and `pages/app/index.html`.
@@ -48,6 +48,5 @@ const  #  Set width of connection's line, and least piece of it that reads as li
 func fontLabel*(size: int): string =
   ## Write font every word of drawing is set in, at this size in drawing's own units.
   "font: " & $size & "px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
-
 
 const FONT_LABEL* = fontLabel(11)  ## Set font names and labels of map and axle are set in.

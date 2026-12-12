@@ -1,8 +1,8 @@
 ## Say what couple is asked to do: which hands are joined, and what may stop turn.
 ##
 ##   Kept apart from anything that answers it, so question outlives whichever
-##     engine answers.  Its words are named for what dancer feels, not for how
-##     engine is built.
+##       engine answers.  Its words are named for what dancer feels, not for how
+##       engine is built.
 
 {.experimental: "strictFuncs".}
 

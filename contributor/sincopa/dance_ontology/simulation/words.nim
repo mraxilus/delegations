@@ -1,14 +1,14 @@
 ## Translate what simulation reads into words dance agreed.
 ##
 ##   Simulation names what it measures for body: torso band, fore aspect, elbow
-##     forward.  Dance names same readings low, wrap and elbow forward.  This
-##     module is only place where one becomes other.
+##       forward.  Dance names same readings low, wrap and elbow forward.  This
+##       module is only place where one becomes other.
 ##   Report (`verdicts`) and laws (`test_asks`, `test_words`) read this one table.
 ##     Rejected: copy in each, which can drift until one pose carries two answers.
 ##     Cost: module sits under `simulation`, which otherwise puts no word of dance on anything it
-##       measures.  Accepted: translation stays visible, in one file that names itself.
+##         measures.  Accepted: translation stays visible, in one file that names itself.
 ##   Words are `GLOSSARY.md`'s, and `tests/suites/test_glossary` holds every string here
-##     to it.
+##       to it.
 ##
 ##   |---------------------------|------------------|
 ##   | Simulation reads          | Dance says       |
@@ -96,7 +96,7 @@ func said*(lying: Option[Lying], band: Band): string =
 func why*(walk: Walk): string =
   ## Say what refuses, in few words that table cell or page can show.
   ##   Short register.  `hold.says` answers same question in whole sentence,
-  ##     for viewer that has room for one.
+  ##       for viewer that has room for one.
   if not walk.is_stopped: return "no block"
   case walk.why
   of Stop.None: "holds"

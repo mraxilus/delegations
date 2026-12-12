@@ -32,6 +32,7 @@ func number(element, name: string): Option[float] =
     doAssert shut >= 0, "Attribute should close its quote; got `" & element & "`."
     result = some(parseFloat(element[at+key.len..<shut]))
 
+
 func inksFixed(picture: string): seq[string] =
   ## List each ink picture fixes itself: custom property with no fallback, then colour outside one.
   var

@@ -81,7 +81,6 @@ type  #  Define what engine weighs, and what laws read of each walk and still st
                      apart, parted: Metres]
     ## Define one still of corpus stood live once, and every measure two laws read of it.
 
-
 const  #  Set where couple stand, floors, bounds and counts laws read.
   APART = Metres(1.10)
     ## Set one distance laws below that do not care where couple stand use.
@@ -154,14 +153,17 @@ proc massOf(
   ## Get engine's own weighing of body, over every shape on it.
   ##   Bound here and not in `simulation/engine`: only law below asks it, and model never does.
 
+
 proc rest(band = Band.Torso, apart = APART): Couple =
   ## Build couple at rest at `band`, `apart` metres apart, and settle it.
   result = build(HUMAN, standFaceToFace(apart), band, SHAKE)
   result.settle()
 
+
 var  #  Hold mutable state: answers are read on first law that wants them, then kept for rest.
   ANSWERS_GIVEN: Answers  ## Hold answers as kept, read on first law that wants them.
   IS_GIVEN_READ = false
+
 
 proc answered(): Answers =
   ## Give every search's answer as kept (`simulation/answers.json`), read once.
@@ -170,9 +172,9 @@ proc answered(): Answers =
     IS_GIVEN_READ = true
   ANSWERS_GIVEN
 
-
 proc live(key: string, is_positive: bool): Went
   ## Walk sweep of `SWEEPS` live one way, from distance its kept answer chose.
+
 
 proc standLive(question: StillAsked): tuple[is_holding: bool, couple: Couple, links: seq[Link]] =
   ## Stand couple live for still, at distance and way about kept answer gives, and hold stood.
@@ -189,11 +191,13 @@ proc standLive(question: StillAsked): tuple[is_holding: bool, couple: Couple, li
                                  Body.Two, where.apart)
   (is_holding, couple, twin.links)
 
+
 func asked(key: string): StillAsked =
   ## Find still of `STILLS` by its key.
   for question in STILLS:
     if question.key == key: return question
   raiseAssert "No still asked by that key; got `" & key & "`."
+
 
 func carried(walk: Walk): TurnsSimulation =
   ## Measure how far this walk went, ranking one that never stopped over any that did (`Inf`).
@@ -202,17 +206,20 @@ func carried(walk: Walk): TurnsSimulation =
   elif walk.is_stopped: walk.at
   else: TurnsSimulation(Inf)
 
+
 func carried(walk: Way | Walked | Went): TurnsSimulation =
   ## Measure how far kept walk went, counted as live one is.
   if not walk.is_holding: TurnsSimulation(-Inf)
   elif walk.is_stopped: walk.at
   else: TurnsSimulation(Inf)
 
+
 func askedSweep(key: string): SweepAsked =
   ## Find sweep of `SWEEPS` by its key.
   for question in SWEEPS:
     if question.key == key: return question
   raiseAssert "No sweep asked by that key; got `" & key & "`."
+
 
 proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
   ## Walk left to left above from `apart`, positive way, as `walk.walkedRaw` walks it.
@@ -512,7 +519,7 @@ suite "Internal: Two dancers in rigid body engine":
             (0.0, -0.5, -0.3), (-0.5, 0.5, 0.2), (0.1, -0.5, -0.2), (0.5, 0.5, 0.2),
             (1.5, 0.5, 0.1), (1.5, -0.5, -0.1), (x, y, 0.3)
           ]
-          arms: Arms = @[toArms(pole), toArms(hoop)]
+          arms: Arms = @[pole.toArms, hoop.toArms]
         checkpoint &"hoop's shoulders {offset} tolerance apart in plan, bearing {bearing}"
         check crossings(arms).len == CROSSINGS_SWAN
         check isSwanDrawn(arms, links, Arm.Left) == is_drawn
@@ -658,7 +665,8 @@ suite "Internal: Two dancers in rigid body engine":
       inc walks
       crossings += got.crossings
       past.add got.past
-    checkpoint &"`{crossings}` crossings in `{walks}` walks; past give: " & past.join("; ")
+    let past_all = past.join("; ")
+    checkpoint &"`{crossings}` crossings in `{walks}` walks; past give: {past_all}"
     check crossings >= FLOOR_CROSSINGS
     check past.len == 0
 
@@ -697,8 +705,9 @@ suite "Internal: Two dancers in rigid body engine":
     let
       wide = float(toDegrees(seam - first))
       astray = off & gaps
+      astray_first = astray[0..<min(astray.len, WORST_SHOWN)].join(" ")
     checkpoint &"Wedge `{wide:.2f}` degrees wide, off its climb at `{off.len}` meridians, and " &
-        &"broken at `{gaps.len}`: " & astray[0..<min(astray.len, WORST_SHOWN)].join(" ")
+        &"broken at `{gaps.len}`: {astray_first}"
     check off.len == 0
     check gaps.len == 0
     check abs(wide - WEDGE_SEAM) <= WEDGE_READ
@@ -717,7 +726,7 @@ suite "Internal: Two dancers in rigid body engine":
     #    Compiler's `cos` and `sin` work out that constant.
     #    Wall's edge, and so every recording, holds bit for bit only where they agree.
     #    Bits, not tolerance, since tolerance would pass edge that moves recordings.
-    let seam = toRadians(SPAN_ADULTS.upper)
+    let seam = SPAN_ADULTS.upper.toRadians
     check cast[uint64](float(SEAM)) == cast[uint64](float(seam))
     check cast[uint64](float(EDGE_MEN_SEAM)) == cast[uint64](float(edgeMen(seam)))
 
@@ -957,37 +966,51 @@ suite "Internal: Couple stand for sweep":
   #    L-l turning follow's positive way and R-r follow's negative are one hold seen in mirror.
   #    Nearer distances carry 0.46 at most, and 0.52 on carries 0.66.
   const
-    left_to_left_positive = toCarries([
-      (0.44, 0.72'turnsSimulation, false, 0.125), (0.46, 0.72'turnsSimulation, false, 0.171),
-      (0.48, 0.72'turnsSimulation, false, 0.126), (0.50, 0.68'turnsSimulation, false, 0.121)])
-    right_to_right_negative = toCarries([
-      (0.44, 0.72'turnsSimulation, false, 0.135), (0.46, 0.72'turnsSimulation, false, 0.174),
-      (0.48, 0.72'turnsSimulation, false, 0.106), (0.50, 0.72'turnsSimulation, false, 0.121)])
+    left_to_left_positive = toCarries(
+      [
+        (0.44, 0.72'turnsSimulation, false, 0.125), (0.46, 0.72'turnsSimulation, false, 0.171),
+        (0.48, 0.72'turnsSimulation, false, 0.126), (0.50, 0.68'turnsSimulation, false, 0.121)]
+    )
+    right_to_right_negative = toCarries(
+      [
+        (0.44, 0.72'turnsSimulation, false, 0.135), (0.46, 0.72'turnsSimulation, false, 0.174),
+        (0.48, 0.72'turnsSimulation, false, 0.106), (0.50, 0.72'turnsSimulation, false, 0.121)]
+    )
     #  Record same walks from same source, built into another binary.
     #    Leaps differ by up to thirty five per cent, and at 0.50 L-l carries 0.68 either way.
-    left_to_left_positive_else = toCarries([
-      (0.44, 0.72'turnsSimulation, false, 0.114), (0.46, 0.72'turnsSimulation, false, 0.169),
-      (0.48, 0.72'turnsSimulation, false, 0.133), (0.50, 0.68'turnsSimulation, false, 0.163)])
-    right_to_right_negative_else = toCarries([
-      (0.44, 0.72'turnsSimulation, false, 0.116), (0.46, 0.72'turnsSimulation, false, 0.155),
-      (0.48, 0.72'turnsSimulation, false, 0.124), (0.50, 0.68'turnsSimulation, false, 0.159)])
+    left_to_left_positive_else = toCarries(
+      [
+        (0.44, 0.72'turnsSimulation, false, 0.114), (0.46, 0.72'turnsSimulation, false, 0.169),
+        (0.48, 0.72'turnsSimulation, false, 0.133), (0.50, 0.68'turnsSimulation, false, 0.163)]
+    )
+    right_to_right_negative_else = toCarries(
+      [
+        (0.44, 0.72'turnsSimulation, false, 0.116), (0.46, 0.72'turnsSimulation, false, 0.155),
+        (0.48, 0.72'turnsSimulation, false, 0.124), (0.50, 0.68'turnsSimulation, false, 0.159)]
+    )
     #  Record same hold at neck, walked whole sweep.
     #    L-l carries 1.00 from 0.42 and 0.98 from 0.38, and R-r 0.98 from both.
     #    That is one step, which is how exactly stop is decided.
-    left_to_left_high = toCarries([
-      (0.36, 0.22'turnsSimulation, false, 0.045), (0.38, 0.98'turnsSimulation, false, 0.093),
-      (0.40, 0.96'turnsSimulation, false, 0.100), (0.42, 1.00'turnsSimulation, false, 0.099),
-      (0.44, 0.82'turnsSimulation, false, 0.114), (0.46, 0.96'turnsSimulation, false, 0.104)])
-    right_to_right_high = toCarries([
-      (0.36, 0.22'turnsSimulation, false, 0.046), (0.38, 0.98'turnsSimulation, false, 0.099),
-      (0.40, 0.96'turnsSimulation, false, 0.097), (0.42, 0.98'turnsSimulation, false, 0.100),
-      (0.44, 0.82'turnsSimulation, false, 0.109), (0.46, 0.98'turnsSimulation, false, 0.104)])
+    left_to_left_high = toCarries(
+      [
+        (0.36, 0.22'turnsSimulation, false, 0.045), (0.38, 0.98'turnsSimulation, false, 0.093),
+        (0.40, 0.96'turnsSimulation, false, 0.100), (0.42, 1.00'turnsSimulation, false, 0.099),
+        (0.44, 0.82'turnsSimulation, false, 0.114), (0.46, 0.96'turnsSimulation, false, 0.104)]
+    )
+    right_to_right_high = toCarries(
+      [
+        (0.36, 0.22'turnsSimulation, false, 0.046), (0.38, 0.98'turnsSimulation, false, 0.099),
+        (0.40, 0.96'turnsSimulation, false, 0.097), (0.42, 0.98'turnsSimulation, false, 0.100),
+        (0.44, 0.82'turnsSimulation, false, 0.109), (0.46, 0.98'turnsSimulation, false, 0.104)]
+    )
     #  Record same hold over crown, running free from first distance.
     #    Chest to chest, joined hands are pinned between torsos and pop up, 189 mm in one moment.
     #    From 0.42 on, arms move under 90 mm.
-    left_to_left_above = toCarries([
-      (0.36, MOST, true, 0.189), (0.38, MOST, true, 0.155), (0.40, MOST, true, 0.131),
-      (0.42, MOST, true, 0.086), (0.44, MOST, true, 0.077), (0.46, MOST, true, 0.084)])
+    left_to_left_above = toCarries(
+      [
+        (0.36, MOST, true, 0.189), (0.38, MOST, true, 0.155), (0.40, MOST, true, 0.131),
+        (0.42, MOST, true, 0.086), (0.44, MOST, true, 0.077), (0.46, MOST, true, 0.084)]
+    )
 
   func standAt(walks: openArray[Carry]): Metres = walks[chosen(walks).get].apart
     ## Read distance kept walks chose.
@@ -1013,9 +1036,11 @@ suite "Internal: Couple stand for sweep":
     #    That holds however little that one's arms move.
     #    Smoother of two free ones is taken (`walk.chosen`).
     #    Free carry is marked by its own flag, and not by turn it carried (Article IV.4).
-    const walks = toCarries([
-      (0.36, MOST, false, 0.010), (0.38, MOST, true, 0.200), (0.40, MOST, true, 0.050),
-      (0.42, MOST, false, 0.001)])
+    const walks = toCarries(
+      [
+        (0.36, MOST, false, 0.010), (0.38, MOST, true, 0.200), (0.40, MOST, true, 0.050),
+        (0.42, MOST, false, 0.001)]
+    )
     check chosen(walks) == some(2)
     check chosen([walks[0], walks[3]]) == some(1)
     check chosen(newSeq[Carry]()) == none(int)
@@ -1032,7 +1057,7 @@ suite "Internal: Couple stand for sweep":
 #[ Arm Motion ]#
 
 const  #  Bound how far any point of arm may move between two moments.
-  LEAP = float(toRadians(STEP)) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
+  LEAP = float(STEP.toRadians) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound furthest any point of arm may move between two moments.
     ##   Point carried at arm's span from turning axis goes 115 mm in one fiftieth of turn.
     ##   Arm moving on its own at one metre per second adds eight centimetres.
@@ -1042,6 +1067,7 @@ const  #  Bound how far any point of arm may move between two moments.
     ##     Hands pinned between torsos popped up between heads, and arms slid off head's dome.
     ##     Elbow of weightless arm wandered about line from shoulder to wrist.
     ##   After: 83 and 161 mm, second being wrist dragged in last moment before swing gives.
+
 
 func between(a, b, c, d: Vector): float =
   ## Measure least distance between two segments.
@@ -1074,6 +1100,7 @@ func between(a, b, c, d: Vector): float =
     s = clamp((first_dot_second - first_dot_offset) / max(first_squared, TOLERANCE_ABS^2), 0.0, 1.0)
   distance(a + first * s, c + second * t)
 
+
 func linkCapsules(
   rig: Rig, pose: ArmPose, hand: array[PartHand, tuple[a, z: Vector, radius: Metres]]
 ): seq[tuple[p, q: Vector, radius: Metres]] =
@@ -1084,6 +1111,7 @@ func linkCapsules(
     let direction = unit(joint_b - joint_a).get
     result.add (joint_a + direction * rig.limb, joint_b - direction * rig.limb, rig.limb)
   for capsule in hand: result.add (capsule.a, capsule.z, capsule.radius)
+
 
 func deepestHeld(walk: Walk, links: seq[Link]): Metres =
   ## Measure deepest any link of any held arm sits in any body, over every moment.
@@ -1113,6 +1141,7 @@ func deepestHeld(walk: Walk, links: seq[Link]): Metres =
                 Metres(between(link_a, link_b, girdle_a, girdle_b)) - link_radius - girdle_radius,
               )
 
+
 func leapIn(walk: Walk, links: seq[Link]): tuple[most: float, at: TurnsSimulation] =
   ## Measure furthest any joint or join of any held arm moves between two moments, and where.
   ##   Worked out here rather than borrowed from `walk.leap`.
@@ -1140,6 +1169,7 @@ func leapIn(walk: Walk, links: seq[Link]): tuple[most: float, at: TurnsSimulatio
 const SWING_END = HUMAN.range[Dof.Extend].upper - toRadians(5'deg)
   ## Mark extension within five degrees of swing's end.
 
+
 func extension(walk: Walk, links: seq[Link]): tuple[peak: Radians, at_end: int] =
   ## Measure furthest first connection's two arms extend, and arm-moments at swing's end.
   result.peak = Radians(-Inf)
@@ -1150,6 +1180,7 @@ func extension(walk: Walk, links: seq[Link]): tuple[peak: Radians, at_end: int] 
         joint_angles = joints(moment.stance[hand.body], hand.arm, moment.arms[0][k])
       result.peak = max(result.peak, joint_angles.extend)
       if joint_angles.extend > SWING_END: inc result.at_end
+
 
 func toWent(walk: Walk, links: seq[Link]): Went =
   ## Reduce walk to numbers laws read.
@@ -1178,6 +1209,7 @@ var  #  Hold mutable globals: thread takes one argument, so workers write into s
   GO_NEXT: Atomic[int]  ## Mark next walk not yet taken.
   WENTS: seq[Went]  ## Hold each walk's numbers, at its own index.
   WALKS_DRAWN: seq[tuple[index: int, kept: Walked]]  ## List walks drawn to walk again.
+
 
 proc going(id: int) {.thread.} =
   ## Take walks until none is left.
@@ -1217,6 +1249,7 @@ proc going(id: int) {.thread.} =
           )
         WENTS[i] = toWent(walk, question.links)
 
+
 proc walkEveryWay() =
   ## Walk, on every core at once, every way of every sweep from its kept distance.
   ##   Walk two walks of `WALKS` too, drawn by stamp, from their kept distances.
@@ -1244,6 +1277,7 @@ proc walkEveryWay() =
   for worker in 0..<cores: createThread(workers[worker], going, worker)
   joinThreads(workers)
 
+
 proc live(key: string, is_positive: bool): Went =
   ## Walk sweep of `SWEEPS` live one way, from distance its kept answer chose.
   ##   Walk is simulation's own, on this build: only where couple stand comes from
@@ -1259,6 +1293,7 @@ proc live(key: string, is_positive: bool): Went =
         if task.is_sweep and task.index == i and task.is_positive == is_positive: return WENTS[k]
       return Went(is_holding: false)
   raiseAssert "No sweep asked by that key; got `" & key & "`."
+
 
 proc replayed(): seq[tuple[question: WalkAsked, kept: Walked, went: Went]] =
   ## Replay two walks of `WALKS` drawn by stamp, as kept and as walked again live.
@@ -1402,6 +1437,7 @@ const  #  Bound overlap, strain, join and parting each still stands within.
   RELAXED_READ = Metres(0.002)
     ## Bound metres free hand's fingertip may read off `rig.relaxed` from wrist: margin, unmeasured.
 
+
 proc overlap(couple: Couple): tuple[depth: Metres, pair: string] =
   ## Measure deepest any two capsules engine collides sit in each other, and which two.
   ##   Measured by geometry worked out here, and not engine's manifolds.
@@ -1449,9 +1485,9 @@ proc overlap(couple: Couple): tuple[depth: Metres, pair: string] =
           &"{shape_b.who} {shape_b.arm} {shape_b.mark}",
         )
 
-
 # Mutable: corpus is stood on first law that wants it, then kept for rest.
 var STILLS_POSED: seq[Posed]  ## Hold corpus of stills, stood once.
+
 
 func named(strain: Strain): string =
   ## Name joint strain sits at, as echo writes it: which joint, whose, and on which arm.
@@ -1464,6 +1500,7 @@ func named(strain: Strain): string =
       of KindJoint.Girdle: ("collar " & $at.joint.girdle.collar, " " & $at.joint.girdle.arm)
       of KindJoint.Waist: ("waist", "")
   joint & " " & $at.who & arm
+
 
 proc partedAt(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
   ## Measure how far shoulder, elbow and wrist of one arm have each been pulled apart.
@@ -1478,6 +1515,7 @@ proc partedAt(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
     asWorldLength(engine.partedBy(arm_rig.elbow)),
     asWorldLength(engine.partedBy(arm_rig.wrist)),
   ]
+
 
 proc poses(): seq[Posed] =
   ## Stand every still of corpus live at its kept answer, once.
