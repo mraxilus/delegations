@@ -360,8 +360,9 @@ kind is in hand.
   close, as the Architect ruled on 2026-10-16. Random points can lie close, and at cga3d two
   points 0.0037 apart sent a plane through and back to a flat weight of 0.999924. A run by hand on
   2026-11-15 applied this change alone at `3d9696e`, and the suites passed at cga3d to cga6d.
-- **Runs by hand.** A run on 2026-11-15 applied P07 and this change to a copy of the library at
-  `3d9696e`. The suites passed at rga3d, rga4d, cga4d and cga5d, at 64 and at 32 bits.
+- **Runs by hand.** A run on 2026-12-12 applied P14, P04, P07 and this change to a copy of the
+  library at pin `7ef9f4d`. The suites passed at rga3d, rga4d, cga4d and cga5d, at 64 and at 32
+  bits.
 
 ## Evidence
 
