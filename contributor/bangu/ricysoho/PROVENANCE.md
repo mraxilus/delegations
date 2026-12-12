@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 73091241073bd2f0416cf9a6c2ac2ab1929007aa |
+| Pruned  | ff700b1dd97e163865f8fb56ccb92d44a6557306 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3529,6 +3529,8 @@ ni'o **va'o lo nu le gerna cu sisti bu'u lo stuzi poi zmadu le krasi be ro valsi
   .i ro tanxe cu ciska ro javni poi se denpa
   .i lo linji ne'a lo karda cu jarco le javni poi ca'o kalri Verified by `suites/test_draw.nim`
   .i `Architect` cuxna lu na mulno li'u bu'u `#1124`
+  .i le papri cu pixra ro ju'agri ta'i ro valsi pe ke'a po'o Verified by `browser/suite_editor.nim`.
+  .i le se jdima cu du lo nu pa ju'agri poi na mulno ne'i pa mulno selfi'i cu pelxu gi'e na xunre
 
 ni'o **ro pagbu poi no genvla cu vasru ke'a cu karda gi'e se jdice ja'i le velru'e .e le stuzi pe
     ke'a**
@@ -3759,6 +3761,7 @@ ni'o **lo srera .e lo jufra poi na mulno cu se sinxa ne'i le se ciska to le cimo
       Verified by `browser/suite_editor.nim`.
   .i pa jufra poi na mulno cu se jarco ba lo nu le prenu cu sisti ze'a `PAUSE_OPEN`
       Verified by `browser/suite_editor.nim`.
+  .i le sarji cu kancu ro ju'agri poi na mulno Verified by `browser/suite_editor.nim`.
 
 ni'o **le liste be lo se zukte cu se kalri sepi'o `/` to le vomoi pixra toi**
   .i le liste cu sisku lo valsi .e lo batke .e lo se zukte pe le se ciska
@@ -3939,7 +3942,7 @@ ni'o **pa batke cu jarco le lerfu be vo'a ca pa roi gi'e rinka lo nu le linji cu
   .i pa batke poi lidne cu basti le nu denpa Verified by `browser/suite_editor.nim`.
   .i le nu pixra cu pixra lo pagbu po'o poi le selci'a .a lo tricu be ke'a cu cenba
       Verified by `browser/suite_editor.nim`.
-  .i ku'i pa nu pixra ro da cu fasnu va'o lo nu le klani be lo valsi .a lo linji cu cenba
+  .i ku'i ro da cu se pixra va'o lo nu le klani be lo valsi .a lo linji .a lo stuzi cu cenba
   .i le se jdima cu du lo nu le linji be le pagbu poi se ciska cu na drani ze'a `PAUSE_DRAW`
 
 ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu to `#1277D1` toi**
@@ -3950,6 +3953,11 @@ ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu
   .i ro ju'agri cu ponse pa stuzi po'o .a no stuzi poi le gerna cu sisti bu'u ke'a
   .i ro ju'agri cu krasi pa pagbu be le pixra Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu pa jufra poi pa kunti linji cu katna ke'a cu binxo re jufra
+  .i le pamoi bivjetka pe ro lerfu cu jarco le klani be lo bivjetka ki'u lo nu `runeLenAt` cu fukpi
+      le selci'a ne'i `JavaScript` Verified by `suites/test_editor.nim`.
+  .i de'i `2026-12-12` ne'i `headless Chromium` le gunka cu tcidu ro ju'agri pe `Alice` ze'a
+      `101.9 s` ce `102.0 s` gi'e tcidu pa batke ze'a `343 ms` ce `431 ms` ca `0e87a814f`
+  .i le papri cu pilno le se spuda be le gunka ze'a `341 ms` ce `472 ms`
 
 ni'o **le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi**
     Verified by `suites/test_samples.nim`.
@@ -4539,13 +4547,8 @@ ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
   .i le selci'a poi vasru 7760 genvla .e zo tu'e poi zo tu'u na fanmo ke'a se tcidu ze'a
       `2.42 s` .e `2.61 s` ca `53e9ea12` gi'e se tcidu ze'a `0.52 s` .e `0.59 s` ca `c48b3704`
   .i ro namcu pe le selci'a cu selmre ne'i pa nu tcidu
-- ny.mai **ro cipra .e lo nu tcidu ro pagbu**
-  .i de'i `2026-11-09` ca lo nu le re papri be lo xe fanva cu zvati kei le samtci poi pilno ro cipra
-      cu gunka ze'a `36.7 s` .e `37.5 s` ca `53e9ea12` gi'e gunka ze'a `46.5 s` .e `48.4 s` ca
-      `c48b3704`
-  .i ca lo nu no papri cu zvati le vi skami .a le cipskami kei le samtci cu gunka ze'a `24.8 s` .e
-      `24.2 s` ca `53e9ea12` gi'e gunka ze'a `31.1 s` .e `31.5 s` ca `c48b3704`
-  .i pa samtci cu vasru le cipra pe le gerna po'o gi'e selzba ta'i le mitytadji
+- ny.mai **lo cipra pe le gerna .e lo nu tcidu ro pagbu**
+  .i de'i `2026-11-09` pa samtci cu vasru le cipra pe le gerna po'o gi'e selzba ta'i le mitytadji
   .i le cipra cu gunka ze'a `0.47 s` .e `0.48 s` ca `53e9ea12` gi'e gunka ze'a `7.48 s` .e `7.86 s`
       ca `c48b3704`
   .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
@@ -4630,10 +4633,8 @@ ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
       selci'a pe le selci'agri ze'a `11.2 s` gi'e ciska lo selci'a be fi `NIF` ze'a `75 ms`
   .i le flalu pe le cipra noi vasru le nu rapyzba le tricu cu gunka ze'a `375 ms`
 - ny.mai **le selzba pe `JavaScript` ge'u .e lo selci'a be fi `NIF`**
-  .i de'i `2026-11-09` le cipra pe le selzba pe `JavaScript` gunka ze'a `13.5 s` .e `13.3 s` ca
-      `9e5811c8` gi'e gunka ze'a `16.1 s` .e `15.6 s` ca `a66e60f0`
-  .i sepi'o `nim js -d:release` le samtci pe `JavaScript` selzba gi'e vasru `718,112 bytes` ca
-      `9e5811c8` gi'e vasru `734,572 bytes` ca `a66e60f0`
+  .i de'i `2026-11-09` sepi'o `nim js -d:release` le samtci pe `JavaScript` selzba gi'e vasru
+      `718,112 bytes` ca `9e5811c8` gi'e vasru `734,572 bytes` ca `a66e60f0`
 - ny.mai **le selzba pe `JavaScript` ge'u .e ro fancu poi le selzba cu dunda ke'a**
   .i de'i `2026-11-09` ca `a66e60f0` sepi'o `node 22.23.4` ro fancu poi le selzba cu dunda ke'a
       tcidu le mupli ze roi ne'i pa nu gunka
