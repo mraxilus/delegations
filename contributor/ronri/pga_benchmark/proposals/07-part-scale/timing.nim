@@ -16,7 +16,7 @@
 ##     call each equal to scalar zero and read every coefficient. They are drawn last, so other
 ##     cases read same objects as before.
 ##   Each timed loop sits in procedure of its own, so compiler estimates it hot, as caller's.
-##   Template `timeRounds` mirrors that of `timing.nim` in P05 and P06; fix to one reaches each.
+##   `timeRounds` mirrors that of `timing.nim` in P05, P06 and P15; fix to one reaches each.
 ##
 ##   Cost: `seq` stands for caller's heap storage; 1024 pairs, 41 rounds, median nanoseconds
 ##     per pair.
