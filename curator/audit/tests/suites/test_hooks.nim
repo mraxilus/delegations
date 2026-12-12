@@ -178,7 +178,7 @@ The gap list reads the baseline of each algebra.
     "`Result`, as its claim waits on later event, and miss takes 🚫 (GUIDE.md, Prediction, " &
     "critic and reflection); got `"
     ## Open finding of row marked ⬜ that holds cause or arrow, as claim with result does (#1425).
-  REFUSAL_CAP ="block holds at most 5 judgements and 5 estimates, with tokens, cost and time " &
+  REFUSAL_CAP = "block holds at most 5 judgements and 5 estimates, with tokens, cost and time " &
     "of its subagent among estimates (GUIDE.md, Prediction, critic and reflection); got `"
     ## Open finding of block over its cap of claims (`D1 b` of #1413).
   REFUSAL_FLOOR = "block closes its estimates by number with tokens, cost and time of its " &
@@ -388,12 +388,12 @@ func fixed(reflection: string): string =
   for (part, whole) in QUOTES_PART: result = result.replace(part, whole)
 
 
-func caused(state: string): string =
+func cause(state: string): string =
   ## Give cause of row marked `state`: none where its claim waits (`RULE_OPEN`), else one.
   if state.startsWith(MARKER_WAITING): "" else: "It ran long."
 
 
-func uncaused(line, state: string): string =
+func dropCause(line, state: string): string =
   ## Drop cause of row, its last cell, where `state` marks claim that waits (`RULE_OPEN`).
   if not state.startsWith(MARKER_WAITING): return line
   line[0 .. line[0 .. ^2].rfind('|')] & " |"
@@ -5561,13 +5561,13 @@ suite "Hooks":
       ##   Claim that waits takes neither (`RULE_OPEN`), so it passes too.
       let outcome = (if state.startsWith(MARKER_MISS): "46M ↑" else: "39.1M, inside")
       [
-        (whole.replace(three, three.replace("| ✅ |", "| " & state & " |") & " " & state.caused &
+        (whole.replace(three, three.replace("| ✅ |", "| " & state & " |") & " " & state.cause &
           " |"), "for claim `3`"),
-        (whole.replace(six, six.uncaused(state).replace("| ✅ |", "| " & state & " |")
+        (whole.replace(six, six.dropCause(state).replace("| ✅ |", "| " & state & " |")
           .replace("39.1M, inside", outcome)), "for claim `6`"),
         (whole.replace(five, five & "\n| – | " & state & " | – | No prediction | It ran. | " &
-          state.caused & " |"), "for `No prediction` in row `6`"),
-        (predicted.replace("| ✅ |", "| " & state & " |").replace("It ran long.", state.caused),
+          state.cause & " |"), "for `No prediction` in row `6`"),
+        (predicted.replace("| ✅ |", "| " & state & " |").replace("It ran long.", state.cause),
           "for claim `3`"),
       ]
     for state in ["✅", "🚫", "⬜", "⬜️", "➖"]:
@@ -5599,7 +5599,7 @@ suite "Hooks":
     for state in ["⬜", "⬜️"]:
       let
         judged = three.replace("| ✅ |", "| " & state & " |")
-        estimated = six.uncaused(state).replace("| ✅ |", "| " & state & " |")
+        estimated = six.dropCause(state).replace("| ✅ |", "| " & state & " |")
         missing = five & "\n| – | " & state & " | – | No prediction | It ran. | "
       check heldReflection(PREDICTION_TABLES, whole.replace(three, judged & "  |")).len == 0
       check heldReflection(PREDICTION_TABLES, whole.replace(three, judged & " It ran long. |")) ==
@@ -5777,7 +5777,7 @@ suite "Hooks":
         let line = whole.splitLines.filterIt(it.startsWith(row))[0]
         for cell in held & refused:
           let
-            changed = line.uncaused(state).replace("| ✅ |", "| " & state & " |")
+            changed = line.dropCause(state).replace("| ✅ |", "| " & state & " |")
               .replace(written, cell)
             found = heldReflection(PREDICTION_TABLES, whole.replace(line, changed))
           if cell in refused and state in ["✅", "🚫"]:
@@ -5808,7 +5808,7 @@ suite "Hooks":
           for mark in marks:
             let
               cell = value & mark
-              changed = line.uncaused(state).replace("| ✅ |", "| " & state & " |")
+              changed = line.dropCause(state).replace("| ✅ |", "| " & state & " |")
                 .replace(written, cell)
               found = heldReflection(PREDICTION_TABLES, whole.replace(line, changed))
               is_arrowed = "↑" in mark or "↓" in mark
@@ -5885,7 +5885,7 @@ suite "Hooks":
               "| # | State | Estimate @ 90% | Result | Cause |\n" &
               "| --- | --- | --- | --- | --- |\n| " & $(k + 1) & " | " & state & " | "]:
             let found = heldReflection(numbers, "## Reflection\n\n" & table & claim & " | " & cell &
-              " | " & state.caused & " |\n")
+              " | " & state.cause & " |\n")
             if cell in refused and state in ["✅", "🚫"]:
               check found == @[rule & cell & "` for claim `" & $(k + 1) & "`"]
               inc count
@@ -5917,7 +5917,7 @@ suite "Hooks":
       for state in ["✅", "🚫", "➖", "⬜"]:
         let held = heldReflection(NUMBERS_BULLETS, "## Reflection\n\n| State | Confidence | " &
           "Predicted | Result | Cause |\n| --- | --- | --- | --- | --- |\n| " & state &
-          " | 90% | " & CLAIMS_BULLETS[k] & " | " & cell & " | " & state.caused & " |\n")
+          " | 90% | " & CLAIMS_BULLETS[k] & " | " & cell & " | " & state.cause & " |\n")
         check held == (if state in ["✅", "🚫"]:
           @[REFUSAL_OUTCOME_BULLETS & cell & "` for claim `" & $(k + 1) & "`"] else: @[])
 
@@ -6005,7 +6005,7 @@ suite "Hooks":
       for state in ["✅", "🚫", "➖", "⬜"]:
         for cell in held & refused:
           let
-            changed = line.uncaused(state).replace("| ✅ |", "| " & state & " |")
+            changed = line.dropCause(state).replace("| ✅ |", "| " & state & " |")
               .replace(written, cell)
             found = heldReflection(PREDICTION_TABLES, whole.replace(line, changed))
           if cell in refused and state in ["✅", "🚫"]:
