@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | fc13cf3384b6f937f9b49e885da95cd0dfac2e31 |
+| Pruned  | 78d7616ac6a8ab016d162e468e1c77c7cf878165 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -4725,8 +4725,9 @@ a new shape is taught to `daysCron` first.
   Dispatched at a red run of `main`, it opened one issue that named the run and each job that
   concluded failure. Dispatched at a second red run, it commented on that issue rather than
   opened another.
-- In the same check, runs on green `check` completions concluded `skipped`, which is the guard
-  working on green.
+- In the same check, the guard skipped each run that a green completion of `check` started.
+- Verified on the runner, 2026-09-26 to 2026-12-07: 15 firings from `workflow_run` reported 13
+  red runs of `main`. A GitHub error on 2026-11-25 lost one report, as no step retries.
 
 ## Continuous integration
 
@@ -4976,9 +4977,6 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
 - Whether a run that authenticates as `GITHUB_TOKEN` spends the allowance of the repository or
   the allowance of the account. The repository's would keep the ledger off the budget that
   every delegate shares. Nothing here has measured it.
-- Whether `watch.yml` fires from a `main` run that went red on its own. Each recorded firing
-  was dispatched at a run already known to be red. So the reading and the reporting are proven,
-  and the selection of the trigger is not. A red `main` is not worth causing to prove it.
 - Whether `koch fix` with no name reads the changed files rather than the changed projects. Each
   verb reads projects, so a run can rewrite a file that the branch did not touch (Precedence 2).
 - Whether a rename should read the uses of its declaration through `dus`, as a second answer for
@@ -4994,6 +4992,8 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
 - Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
-  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). Once
-  70 stand after the merge, a gap of +0.4 or more proves D1 d wrong, and option `c` comes back. A
-  gap of +0.33 or less closes half the gap. Else a check-in of the curator waits for 70 more.
+  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). The
+  check counts only delegates whose earliest row, on `main` or at `03285c331`, is dated 2026-12-08
+  or later (D2 b). An older one started before `GUIDE.md` named the column, so the verdict waits for
+  new ones. Once 70 stand, +0.4 or more proves D1 d wrong and brings back option `c`, and +0.33 or
+  less closes about half the gap. Else a check-in of the curator waits for 70 more.
