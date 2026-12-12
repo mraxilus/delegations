@@ -20,7 +20,7 @@
 ##     - at end of literal before operand, and at start of literal after it.
 ##   Test asserting old text of message changes with it where it builds that text same way.
 ##   Operand ending concatenation has no literal after it, so fixer gives message fixed shape:
-##       backtick at end of literal before it, and `& "`."` after it, so message ends on its
+##       backtick at end of literal before it, and ``& "`."`` after it, so message ends on its
 ##       value.
 ##     Shape needs value whose every operator binds tighter than `&`.
 ##       One binding as loose or looser (`"got " & a == b`) would take appended literal into
