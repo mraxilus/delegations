@@ -244,8 +244,9 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
   ## Read byte span of each backtick span and double-quoted text of text, marks included.
   ##   Read backticks of span it leaves open at its end too.
   ##   Text opens inside span of `run` backticks where `run` exceeds `0`.
-  ##   Backtick spans read before quotes, as CommonMark ranks code span over other inline marks.
-  ##     Its section 6.1 excepts HTML tag and autolink alone.
+  ##   Backtick spans read before quotes, by analogy with CommonMark 0.31.2, section 6.1.
+  ##     It ranks code span over each of its inline marks but HTML tag and autolink.
+  ##     It has no mark of quote, so rank over quote is choice of knoller, not rule of it.
   var
     spans: seq[Slice[int]]
     run_open = 0
