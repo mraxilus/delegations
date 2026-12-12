@@ -1,61 +1,87 @@
-## Enforce STYLE.md §1 on pure routines: routine with no effect beyond its parameters is `func`,
-##     and `proc` stays for effect or randomness; compiler proves each, and fixer writes `func`.
-##   Syntax picks candidates (`candidatesPure`), since it cannot prove routine pure: `proc` with
-##       body, of no foreign pragma, taking no routine, outside code macro emits (`quote`,
-##       `genAst`), code template substitutes, and code `compiles` tests, whose verdict clean
-##       check of module never proves, whose body, with default of each parameter, which runs at
-##       each call leaving its argument out (ruling `D6 a` of #980),
-##   - names no effect of `EFFECTS`: output, input, files, clock, random numbers, environment,
-##       process, address, and lock, wait and signal, which another thread sees (STYLE.md §1), so
-##       answer of routine taking one depends on order of threads, and is no deterministic
-##       transformation of its arguments (ruling of rule 11, #443), though compiler checks routine
-##       taking lock in its `var` parameter as `func`;
+## Enforce STYLE.md §1 on pure routines.
+##   Routine with no effect beyond its parameters is `func`, and `proc` stays for effect or
+##       randomness.
+##   Compiler proves each, and fixer writes `func`.
+##   Syntax picks candidates (`candidatesPure`), since it cannot prove routine pure.
+##   Candidate is `proc` with body, of no foreign pragma, taking no routine, outside these:
+##     Code macro emits (`quote`, `genAst`).
+##     Code template substitutes.
+##     Code `compiles` tests, whose verdict clean check of module never proves.
+##   Default of each parameter runs at each call leaving its argument out (ruling `D6 a` of #980).
+##   Candidate is only such `proc` whose body, with default of each parameter:
+##   - names no effect of `EFFECTS` (STYLE.md §1):
+##     Output, input, files, clock, random numbers, environment, process and address.
+##     Lock, wait and signal, which another thread sees.
+##       So answer of routine taking one depends on order of threads (ruling of rule 11, #443).
+##       That answer is no deterministic transformation of its arguments (ruling of rule 11, #443).
+##       Compiler still checks routine taking lock in its `var` parameter as `func`;
 ##   - reads no global `var` of project;
-##   - calls no routine project declares nowhere and `TRANSFORMS` holds not, so call syntax cannot
-##       read never counts as pure; call is name glued before `(` or `[…](`, name glued after `.`,
-##       or name opening statement before operand (command form);
-##   - calls no `proc` or `method` of project that stays, read to fixed point, so two candidates
-##       calling each other both stay candidates.
-##   Compiler proves each candidate (`provenPure`): `nim check` reads source with candidate
-##       written `func`, under `strictFuncs` module carries, from stdin in directory of file, so
-##       imports and configuration resolve as for file itself, and nothing is written there.
-##     Candidate stays where any configuration caller names refuses it; configuration where
-##         source as given does not check clean proves nothing, and file no configuration proves
-##         keeps every `proc`, with reason. Source C does not check is asked on JavaScript backend,
-##         as semantic pass asks it (`symbols.nim`). All candidates are asked at once; error inside
-##         routine refuses it, and error outside every candidate asks each alone.
-##   Compiler also keeps `proc` of candidate taking parameter whose type points, `ref`, `ptr` or
-##       `pointer`, distinct one too, since other holder or thread can change it during call
-##       (ruling `D1 a` of #980); `var` alone keeps none, as §1 lets `func` write it. Check of each
-##       type stands after source, so no line moves, and its error refuses its routine (`probed`).
-##     Type naming generic parameter of its routine takes no check, since no scope at end of
-##         module names it, and `nim check` of 2.4.0 crashes with no line on some such checks.
-##   Check of source as given asks same of each `func` whose types name more than builtin types
-##       and containers of value (`isPointingAsked`).
+##   - calls no routine project declares nowhere and `TRANSFORMS` holds not.
+##     So call syntax cannot read never counts as pure.
+##     Call is one of these:
+##       Name glued before `(` or `[…](`.
+##       Name glued after `.`.
+##       Name opening statement before operand (command form);
+##   - calls no `proc` or `method` of project that stays, read to fixed point.
+##     So two candidates calling each other both stay candidates.
+##   Compiler proves each candidate (`provenPure`).
+##     `nim check` reads source with candidate written `func`, under `strictFuncs` module carries.
+##     `nim check` reads source from stdin in directory of file.
+##       So imports and configuration resolve as for file itself, and nothing is written there.
+##     Candidate stays where any configuration caller names refuses it.
+##     Configuration where source as given does not check clean proves nothing.
+##     File no configuration proves keeps every `proc`, with reason.
+##     Source C does not check is asked on JavaScript backend, as semantic pass asks it
+##         (`symbols.nim`).
+##     All candidates are asked at once.
+##       Error inside routine refuses it, and error outside every candidate asks each alone.
+##   Compiler also keeps `proc` of candidate taking parameter whose type points (ruling `D1 a` of
+##       #980).
+##     Such type is `ref`, `ptr` or `pointer`, distinct one too.
+##     `proc` stays since other holder or thread can change that parameter during call.
+##     `var` alone keeps none, as §1 lets `func` write it.
+##     Check of each type stands after source, so no line moves, and its error refuses its routine
+##         (`probed`).
+##     Type naming generic parameter of its routine takes no check.
+##       It takes none since no scope at end of module names it.
+##       It takes none too since `nim check` of 2.4.0 crashes with no line on some such checks.
+##   Check of source as given asks same of `func` too (`isPointingAsked`).
+##     It asks only `func` whose types name more than builtin types and containers of value.
 ##     Its error leaves that check clean.
-##     Check reports each `func` that points as `proc` (ruling `D5 a` of #980), and fixer writes
-##         `proc`, same width, unless forward declaration of routine stands, whose kind must match.
+##     Check reports each `func` that points as `proc` (ruling `D5 a` of #980).
+##     Fixer writes `proc`, same width, unless forward declaration of routine stands.
+##       Kind of that declaration must match.
 ##   Included file checks inside text of file including it, which caller passes around it
-##       (`prefix`, `suffix`), since included file compiles inside its includer alone.
-##   Fixer writes `func` for `proc`, same width, so no line moves or widens; site holding no
-##       `proc`, fenced line (X.1), and span edit of other fixer writes keep it for hand.
+##       (`prefix`, `suffix`).
+##     It does so since included file compiles inside its includer alone.
+##   Fixer writes `func` for `proc`, same width, so no line moves or widens.
+##     Site holding no `proc`, fenced line (X.1), and span edit of other fixer writes keep it for
+##         hand.
 ##
-##   Cost: effect is read from names, so name of `EFFECTS` used otherwise, as field `write`,
-##       keeps routine `proc`; fewer reports, never false one.
-##   Cost: compiler accepts write library routine makes through `ref` in field or container of
-##       parameter, as `[]=` of `std/json` makes, and adds false report.
-##   Cost: `ref` in field or container of parameter, type naming generic parameter, type no scope
-##       at end of module names, and `cstring`, which reads as string, keep no `proc`, though other
-##       holder can change what each reaches. Each can add false report.
-##   Cost: file holding `func` asked and no candidate takes one check of source as given, where
-##       none ran before; its time is unmeasured. Where that check is clean in no configuration, its
-##       `func` stays unread and warns nothing, since no `proc` stays there.
-##   Cost: generic body checks where module instantiates it alone, so instantiation in other
-##       module that compiler would refuse is unread, and can add false report.
+##   Cost: effect is read from names, so name of `EFFECTS` used otherwise keeps routine `proc`.
+##     E.g. field `write`.
+##     Result is fewer reports, never false one.
+##   Cost: false report where library routine writes through `ref` in field or container of
+##       parameter.
+##     It comes since compiler accepts such write.
+##     E.g. `[]=` of `std/json` makes such write.
+##   Cost: each keeps no `proc` though other holder can change what it reaches, so it can add
+##       false report:
+##     `ref` in field or container of parameter.
+##     Type naming generic parameter.
+##     Type no scope at end of module names.
+##     `cstring`, which reads as string.
+##   Cost: file holding `func` asked and no candidate takes one check of source as given.
+##     None ran there before, and its time is unmeasured.
+##     Where that check is clean in no configuration, its `func` stays unread and warns nothing.
+##       It is so since no `proc` stays there.
+##   Cost: generic body checks where module instantiates it alone.
+##     So instantiation in other module that compiler would refuse is unread.
+##     Such instantiation can add false report.
 ##   Cost: one `nim check` of file for each configuration and round.
-##     It takes 0.61 to 0.76 s for module of PGA library on 4 cores at 2.10 GHz, where none runs
-##         without rule (command of `checked`, with its flags, on stdin and fresh cache, six runs,
-##         2026-11-20, 2.4.0).
+##     It takes 0.61 to 0.76 s for module of PGA library on 4 cores at 2.10 GHz (2026-11-20, 2.4.0).
+##       None runs without rule.
+##       Method: command of `checked`, with its flags, on stdin and fresh cache, six runs.
 
 {.experimental: "strictFuncs".}
 
@@ -70,8 +96,8 @@ type  #  TODO: Document.
       ## List one-based line and zero-based byte column of `proc` of each routine compiler checks as
       ##     `func`.
     pointing*: seq[(int, int)]
-      ## List one-based line and zero-based byte column of `func` of each routine whose parameter
-      ##     type points, so it is `proc` (ruling `D5 a` of #980).
+      ## List one-based line and zero-based byte column of `func` of each routine.
+      ##   List only routine whose parameter type points, so it is `proc` (ruling `D5 a` of #980).
 
   Routine = object  ## Define `proc` declaration: site, name, and tokens of its body.
     site: (int, int)  ## Locate `proc` by one-based line and zero-based byte column.
@@ -107,8 +133,9 @@ const  #  TODO: Document.
     "atomicLoad", "atomicStore", "fetchAdd", "fetchSub", "compareExchange", "Channel", "send",
     "recv", "tryRecv", "trySend", "spawn", "createThread", "joinThread", "joinThreads",
   ]
-    ## List names of effect beyond parameters: output, input, files, clock, random numbers,
-    ##     environment, process, address, and lock, wait and signal (STYLE.md §1).
+    ## List names of effect beyond parameters (STYLE.md §1).
+    ##   Effects are output, input, files, clock, random numbers, environment, process and address.
+    ##   Lock, wait and signal are effects too.
   TRANSFORMS = [
     "abs", "add", "assert", "card", "chr", "clamp", "cmp", "compiles", "contains", "dec",
     "declared", "default", "defined", "del", "delete", "doAssert", "excl", "find", "high", "inc",
@@ -129,8 +156,8 @@ const  #  TODO: Document.
     "isNone", "isSome", "none", "some", "collect", "fmt", "hash", "countSetBits", "runeLen",
     "toRunes",
   ]
-    ## List routines of standard library that transform their arguments alone, which candidate may
-    ##     call though project declares none of them.
+    ## List routines of standard library that transform their arguments alone.
+    ##   Candidate may call them though project declares none of them.
   TYPES_BUILTIN = [
     "bool", "byte", "char", "cint", "cstring", "float", "float32", "float64", "int", "int16",
     "int32", "int64", "int8", "Natural", "Positive", "string", "uint", "uint16", "uint32",
@@ -154,8 +181,9 @@ const  #  TODO: Document.
     "OrderedTable", "range", "seq", "set", "sink", "Slice", "static", "Table", "tuple", "type",
     "typedesc", "typeof", "var", "varargs",
   ]
-    ## List words of type that point at nothing: container of value and modifier, whose argument
-    ##     decides alone; container of `ref` keeps no `proc` (ruling `D1 a` of #980).
+    ## List words of type that point at nothing.
+    ##   Words are container of value and modifier, whose argument decides alone.
+    ##   Container of `ref` keeps no `proc` (ruling `D1 a` of #980).
   SEPARATORS_TYPE = {' ', '[', ']', ',', '(', ')', ':', '.', '*', '{', '}', '=', '\n', '"', '\''}
     ## List characters between words of type as written.
 
@@ -166,8 +194,8 @@ func ids(names: openArray[string]): HashSet[string] =
 
 
 func lastBody(indents: openArray[int], line, indent: int): int =
-  ## Read last zero-based line of block whose head ends at line and stands at indent: each later
-  ##     line indented deeper.
+  ## Read last zero-based line of block whose head ends at line and stands at indent.
+  ##   Block holds each later line indented deeper.
   result = line
   for k in line + 1 ..< indents.len:
     if indents[k] < 0: continue
@@ -178,8 +206,8 @@ func lastBody(indents: openArray[int], line, indent: int): int =
 func parameterTypes(
   source: string; tokens: openArray[Token]; partners: openArray[int]; open: int
 ): seq[string] =
-  ## Read type of each parameter group of list opening at token `open`, as written; group its
-  ##     default alone types reads as `typeof` of default.
+  ## Read type of each parameter group of list opening at token `open`, as written.
+  ##   Group its default alone types reads as `typeof` of default.
   var
     first, last = -1  # Tokens of type or default read now; first is -1 while names read.
     is_default, is_done = false  # Default read; group read already, so rest of it skipped.
@@ -213,8 +241,8 @@ func parameterTypes(
 func genericNames(
   source: string; tokens: openArray[Token]; partners: openArray[int]; open: int
 ): seq[string] =
-  ## Read name of each generic parameter of list opening at token `open`: word opening list or
-  ##     following its separator, nested brackets skipped.
+  ## Read name of each generic parameter of list opening at token `open`.
+  ##   Name is word opening list or following its separator, nested brackets skipped.
   var
     k = open + 1
     is_name = true  # Next word names parameter, as after `[`, `,` or `;`.
@@ -232,8 +260,8 @@ func genericNames(
 func parameterDefaults(
   source: string; tokens: openArray[Token]; partners: openArray[int]; open: int
 ): seq[int] =
-  ## Read index of each token of default of each parameter of list opening at token `open`,
-  ##     comment left out; bracket of name or type is skipped whole.
+  ## Read index of each token of default of each parameter of list opening at token `open`.
+  ##   Comment is left out, and bracket of name or type is skipped whole.
   var
     k = open + 1
     is_default = false
@@ -270,8 +298,8 @@ func routines(source: string; keyword = KEYWORD_PROC): seq[Routine] =
       first: k,
     )
 
-    # Walk head on its line, each bracket whole: name, export mark, placeholders, parameters,
-    #     return type, pragmas, then `=`.
+    # Walk head on its line, each bracket whole.
+    #   Head is name, export mark, placeholders, parameters, return type, pragmas, then `=`.
     var
       j = k + 2
       bodied = -1
@@ -327,8 +355,9 @@ func routines(source: string; keyword = KEYWORD_PROC): seq[Routine] =
 
 
 func callees(source: string; tokens: openArray[Token]; body: openArray[int]): seq[string] =
-  ## Read name of each call of body: name glued before `(` or `[…](`, name glued after `.`, or
-  ##     name opening statement before operand, as command form calls it.
+  ## Read name of each call of body.
+  ##   Call is name glued before `(` or `[…](`, or name glued after `.`.
+  ##   Call is also name opening statement before operand, as command form calls it.
   let partners = tokens.partners
   for k in body:
     let t = tokens[k]
@@ -353,9 +382,11 @@ func callees(source: string; tokens: openArray[Token]; body: openArray[int]): se
 
 func candidatesPure*(files: openArray[(string, string)]): Table[string, seq[(int, int)]] =
   ## Read site of `proc` of each routine of files whose body shows no effect, by path.
-  ##   Shape admits it, its body names no effect, reads no global `var`, calls no routine project
-  ##       declares nowhere and `TRANSFORMS` holds not, and calls no `proc` or `method` of project
-  ##       that stays, read to fixed point.
+  ##   Routine's site is read where these hold:
+  ##     Shape admits it.
+  ##     Its body names no effect, and reads no global `var`.
+  ##     Body calls no routine project declares nowhere and `TRANSFORMS` holds not.
+  ##     Body calls no `proc` or `method` of project that stays, read to fixed point.
   ##   Files are path and text of every Nim file of project.
   let
     effects = EFFECTS.ids
@@ -411,9 +442,11 @@ func written(source: string; sites: openArray[(int, int)]): string =
 func pointed(
   text: string; found: openArray[Routine]; sites: openArray[(int, int)]
 ): (string, Table[int, (int, int)]) =
-  ## Write text, then check of each type of parameter of each routine at sites, whose error says
-  ##     type points; table maps zero-based line of each error to site. Type no scope at end of
-  ##     module names reads unread (`compiles`). Text with no type to check stays as it is.
+  ## Write text, then check of each type of parameter of each routine at sites.
+  ##   Error of check says type points.
+  ##   Table maps zero-based line of each error to site.
+  ##   Type no scope at end of module names reads unread (`compiles`).
+  ##   Text with no type to check stays as it is.
   result[0] = text
   if not found.anyIt(it.site in sites and it.types.len > 0): return
   if not result[0].endsWith('\n'): result[0].add '\n'
@@ -430,14 +463,17 @@ func pointed(
 func probed(
   source: string; found: openArray[Routine]; sites: openArray[(int, int)]; prefix, suffix: string
 ): (string, Table[int, (int, int)]) =
-  ## Write source with `func` at each site, inside prefix and suffix, then check of each type of
-  ##     parameter of each routine at sites, whose error refuses it (`pointed`).
+  ## Write source with `func` at each site, inside prefix and suffix.
+  ##   Then write check of each type of parameter of each routine at sites (`pointed`).
+  ##   Error of check refuses its routine.
   pointed(prefix & source.written(sites) & suffix, found, sites)
 
 
 func isAskedPointing(routine: Routine): bool =
-  ## Decide whether shape admits routine and one of its parameter types names more than builtin
-  ##     type, number and plain word, so compiler answers whether it points.
+  ## Decide whether compiler answers whether routine points.
+  ##   It answers only where both hold:
+  ##     Shape admits routine.
+  ##     One of its parameter types names more than builtin type, number and plain word.
   let builtins = TYPES_BUILTIN.ids
   routine.is_candidate and routine.types.anyIt(
     it.split(SEPARATORS_TYPE).anyIt(
@@ -460,9 +496,10 @@ proc provenPure*(
   prefix = "";
   suffix = "",
 ): Pures =
-  ## Ask compiler `nim` to check source in directory with each candidate at `sites` as `func`,
-  ##     under each configuration of defines: candidate stays where any configuration whose source
-  ##     checks clean refuses it, and source checking clean in none proves nothing, with reason.
+  ## Ask compiler `nim` to check source in directory with each candidate at `sites` as `func`.
+  ##   Check runs under each configuration of defines.
+  ##   Candidate stays where any configuration whose source checks clean refuses it.
+  ##   Source checking clean in none proves nothing, with reason.
   ##   Included file reads inside `prefix` and `suffix` of its includer.
   let
     offset = prefix.count('\n')
@@ -490,8 +527,8 @@ proc provenPure*(
       let site = asked.getOrDefault(line - 1, (0, 0))
       if site in asked.values.toSeq and site notin pointing: pointing.add site
 
-    # Ask open candidates at once; error inside routine, or of check of its parameter, refuses
-    #     it, else ask each alone.
+    # Ask open candidates at once.
+    #   Error inside routine, or of check of its parameter, refuses it, else ask each alone.
     var open = @sites.filterIt(it notin refused)
     while open.len > 0:
       let
@@ -534,8 +571,9 @@ func foundPointing(source: string; pures: Pures): seq[Routine] =
 
 
 func checkPure*(path, source: string; pures: Pures): seq[Report] =
-  ## Report each `proc` compiler checks as `func`, and each `func` whose parameter type points
-  ##     (STYLE.md §1), in order of lines, each at its keyword.
+  ## Report each `proc` compiler checks as `func` (STYLE.md §1).
+  ##   Report each `func` whose parameter type points too (STYLE.md §1).
+  ##   Report them in order of lines, each at its keyword.
   let lines = source.split('\n')
   for routine in source.found(pures):
     let (column, span) =
@@ -571,9 +609,12 @@ func checkPure*(path, source: string; pures: Pures): seq[Report] =
 func editsPure*(
   path, source: string; pures: Pures; fenced: openArray[int]; held: openArray[Edit] = []
 ): (seq[Edit], seq[Report]) =
-  ## Read edits writing `func` for each `proc` check reports, and `proc` for each `func`, and one
-  ##     report per routine. Fenced line (X.1) keeps its keyword for hand, and so does span edit of
-  ##     other fixer writes, and `func` whose forward declaration stands, as kinds must match.
+  ## Read edits writing `func` for each `proc` check reports, and `proc` for each `func`.
+  ##   Read one report per routine too.
+  ##   These keep their keyword for hand:
+  ##     Fenced line (X.1).
+  ##     Span edit of other fixer writes.
+  ##     `func` whose forward declaration stands, as kinds must match.
   let
     starts = source.lineStarts
     funcs = source.routines(KEYWORD_FUNC)

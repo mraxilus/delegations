@@ -77,7 +77,7 @@ var PAGES_WRITTEN: array[PAGES.len, string]
   ##     alone by name with no page of earlier run under it.
 
 
-proc pageWritten(name: string): string =
+proc writtenPage(name: string): string =
   ## Build page `name` once each run, write it, and read back what it wrote.
   let index = pageIndex(name)
   if PAGES_WRITTEN[index].len == 0:
@@ -90,7 +90,7 @@ proc pageWritten(name: string): string =
 template holdPage(name: string) =
   ## Build page `name` of `PAGES`, write it, and hold what it wrote to every gate.
   ##   Template, not routine, so each `check` fails law that holds it.
-  let written = pageWritten(name)
+  let written = writtenPage(name)
   check written.len > 0  # written and read back (IX.5)
   # Every page workbench writes is one project stands behind, so title is work's name, space,
   # then page's own name: no dash, and no mock-up form (Architect, 2026-10-21).
@@ -228,7 +228,7 @@ suite "Internal: The single-hand turns, checked as drawn":
     for (key, quarter) in [("st_fa_0_1", 1), ("tr_fa_0_1_2_still", 1), ("rd_fa_0_still", 0)]:
       let
         standing = quarterPose(Manner.FollowAxis, quarter)
-        apex = chevronPoints(standing.place[Dancer.Lead], standing.facing[Dancer.Lead])[1]
+        apex = pointsChevron(standing.place[Dancer.Lead], standing.facing[Dancer.Lead])[1]
       var built = singleParts()
       built[key] = drawnThrough(built[key], [DEEP[Arm.Left], INK[Arm.Left]], apex)
       checkpoint key
@@ -253,7 +253,7 @@ suite "Internal: Every page this project publishes":
     ##     third paragraph of viewer's header held seven sentences, one of them 26 words long,
     ##     and no law read viewer's prose.
     let written = HEAD_BODY &
-        cardsBody(pageWritten("reference.html"), foldRecording(parseFile(PATH_RIG)))
+        cardsBody(writtenPage("reference.html"), foldRecording(parseFile(PATH_RIG)))
     # Bounds below say nothing of markup that holds no paragraph.
     check written.prose.len > 0
     for said in written.longSentences:
@@ -327,7 +327,7 @@ suite "Internal: The rests and the chains, named by model":
     ##   Headings of C, D and G also name facing their chain rests at.
     ##   Red with G headed `Hand-to-hand chain`, name of cross-name hold, as audit of #698
     ##     found it.
-    let page = pageWritten("reference.html")
+    let page = writtenPage("reference.html")
     check page.contains(
       "<h2>C &middot; The cross-name chain, " & facingRest(HAND_TO_HAND).name & " at rest</h2>",
     )
@@ -343,7 +343,7 @@ suite "Internal: The rests and the chains, named by model":
   test "the Reference names every card by its section's letter and two digits":
     ## Name card A01 to G08, so no card reads as decision `D1` of sign-off (Architect,
     ##   2026-10-04).  Red with cards named A1 to G8, read 2026-10-04: 57 of 107 had one digit.
-    let page = pageWritten("reference.html")
+    let page = writtenPage("reference.html")
     var
       names: seq[string]
       at = page.find("<figcaption><code>")

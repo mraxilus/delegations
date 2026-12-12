@@ -8,7 +8,7 @@ import std/[algorithm, json, jsonutils, math, options, sequtils, sets, strformat
 
 import ../../design/[asks, modelled, parts, rig_page, twins, watch]
 from ../../design/rig as recording import stampRig
-from ../../design/rig {.all.} import LUT_WORD_BY_BAND, PLACE, SHOWN, toLinks
+from ../../design/rig {.all.} import PLACE, SHOWN, toLinks
 from ../../design/rig_recording import PATH_RIG
 import ../../simulation/[body, hold, limb, read, rig, vector, words]
 from ../../simulation/plan {.all.} import away, isMirrorSame, STRIDE
@@ -19,7 +19,7 @@ from ../../simulation/rigid {.all.} import RAISE
 from ../../simulation/walk import mirrored, MOST, stands, STEP, STYLES, twinAnswering
 import ../../src/dance_ontology/rotation
 from ../../src/dance_ontology/draw/pose import relative
-from ../../src/dance_ontology/draw/route import isSwanFaceToBack, overArm, straightArm
+from ../../src/dance_ontology/draw/route import isSwanFaceToBack, armOver, straightArm
 import ../../src/dance_ontology/frame
 import ../../src/dance_ontology/measure
 
@@ -455,7 +455,7 @@ suite "Internal: What each card asks of simulation":
           let
             ask = ask_by_key[&"st_{MANNERS[manner].tag}_{single_index}_{quarter}"]
             stood = arranged(
-              turned(restStance(HUMAN, Metres(1.0), ask.isRestAway), ask.who, ask.turns),
+              turned(restStance(Metres(1.0), ask.isRestAway), ask.who, ask.turns),
             )
             drawn = relative(quarterPose(manner, quarter))
           checkpoint ask.key & ": stood " & $stood & ", drawn " & $drawn
@@ -517,7 +517,7 @@ suite "Internal: What each card asks of simulation":
             if MANNERS[candidate].tag == parts[1]: found = candidate
           found
         stood = arranged(
-          turned(restStance(HUMAN, Metres(1.0), question.is_away), question.who, question.turns),
+          turned(restStance(Metres(1.0), question.is_away), question.who, question.turns),
         )
         drawn = relative(quarterPose(manner, parseInt(parts[4])))
       inc moves
@@ -548,8 +548,7 @@ suite "Internal: Each hold rests at named facing":
     ##   Distance puts no one at other side of other.
     for ask in stillAsks():
       checkpoint ask.key
-      check facingName(restStance(HUMAN, Metres(1.0), ask.isRestAway)) ==
-          some(ask.rest.toFacing.name)
+      check facingName(restStance(Metres(1.0), ask.isRestAway)) == some(ask.rest.toFacing.name)
 
 
   test "simulation is asked no rest it cannot stand":
@@ -575,7 +574,7 @@ suite "Internal: Simulation against Reference":
 
 
   test "every crossed still lays connection its card names over at lead's crossing":
-    ## Read card as named for lead's arm on top where lead's two arms cross (`route.overArm`):
+    ## Read card as named for lead's arm on top where lead's two arms cross (`route.armOver`):
     ##   crossing nearest lead along both connections.  Frame names its own (`Frame.over`).
     ##   Red with A11 asked A09's way about, measured 2026-10-02: left over right, where card
     ##     draws right over left.
@@ -589,7 +588,7 @@ suite "Internal: Simulation against Reference":
           named.add (key, (if target.over.get == Side.Left: Arm.Left else: Arm.Right))
     for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:
       for i, wind in STEPS:
-        if not (wind =~ 0'turns): named.add (&"{tag}{i + 1:02}", overArm(wind).toArm)
+        if not (wind =~ 0'turns): named.add (&"{tag}{i + 1:02}", armOver(wind).toArm)
     let chains = named
     for (frame, chain) in [("A16", "C05"), ("A17", "C03")]:
       for (key, arm) in chains:

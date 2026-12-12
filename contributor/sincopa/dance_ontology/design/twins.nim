@@ -9,7 +9,7 @@
 ##     in other arm's colour.  Torso's two capsules trade places, so left one stays first.
 ##     Each arm's readings move to other arm's place, so readout keeps its order, and twist
 ##     and its two ends turn other way, as rig states left arm's ends mirrored
-##     (`rigid.twistEnds`).
+##     (`rigid.twistRange`).
 ##   One place to say so, read by page (`design/rig_page`) and by laws that read stills
 ##     (`suites/test_asks.nim`), so what laws hold is what page shows.
 ##   Joined hands keep their order: page draws each as dot, and laws find each arm by name.

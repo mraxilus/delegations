@@ -23,30 +23,31 @@ import ../../src/rictadni/lists/[gismu, lujvo]
 
 
 const  #  Fix sample counts, floors and fixtures of laws of English.
-  SAMPLES = 500  ## Random meanings phrase law draws from, seeded.
+  SAMPLES = 500  ## Count random meanings phrase law draws from, seeded.
   FLOOR_PHRASE = 150
-    ## Least of those holding two distinct tokens or more, that phrase law reads: 230 read at
-    ## seed `0`; keyword and hint mostly hold one word, many glosses several.
+    ## Bound from below count of those holding two distinct tokens or more, that phrase law reads:
+    ##   230 read at seed `0`; keyword and hint mostly hold one word, many glosses several.
   FLOOR_FOUND = 4700
-    ## Least meanings whose English holds token, that completeness law reads: 4815 of 4838 read;
-    ## 23 keywords hold digits or function words alone.
+    ## Bound from below meanings whose English holds token, that completeness law reads: 4815 of
+    ##   4838 read; 23 keywords hold digits or function words alone.
   FLOOR_READ_LOJBAN = 2950
-    ## Least lines of lojban notation whose parts are listed words ending in gismu: 3038 of 3044
-    ## read; rest name compound cmavo or English, as `LUJVO_READ_ODD` pins.
-  FLOOR_READ_ENGLISH = 740  ## Least lines of English notation whose word reads: 755 of 758 read.
+    ## Bound from below lines of lojban notation whose parts are listed words ending in gismu: 3038
+    ##   of 3044 read; rest name compound cmavo or English, as `LUJVO_READ_ODD` pins.
+  FLOOR_READ_ENGLISH = 740
+    ## Bound from below lines of English notation whose word reads: 755 of 758 read.
   FLOOR_MEANINGS_CMAVO = 600
-    ## Least meanings whose tanru holds cmavo, which ruling admits: 653 of 5491 read.
+    ## Bound from below meanings whose tanru holds cmavo, which ruling admits: 653 of 5491 read.
   FLOOR_KEYWORD = 600
-    ## Least lines of English notation whose words carry keywords parts write, case and hyphens
-    ## aside: 631 of 755 that read. Rest write phrase for cmavo (`2nd-place-of` for `se`),
-    ## synonym (`old` for `slabu`), misspell, name gismu in lojban, name rafsi of other gismu
-    ## (`sakybasti` spells `sak` of `sakci`), or list other count of parts (`LUJVO_PARTS_ODD`).
+    ## Bound from below lines of English notation whose words carry keywords parts write, case and
+    ##   hyphens aside: 631 of 755 that read. Rest write phrase for cmavo (`2nd-place-of` for `se`),
+    ##   synonym (`old` for `slabu`), misspell, name gismu in lojban, name rafsi of other gismu
+    ##   (`sakybasti` spells `sak` of `sakci`), or list other count of parts (`LUJVO_PARTS_ODD`).
   LUJVO_PARTS_ODD = ["tolmipygau", "vikmau"]
-    ## Lines of English notation whose part count differs from word count; list data, not reader.
+    ## Hold lines of English notation whose parts and words differ in count; list data, not reader.
     ##   `tolmipygau` writes `secret` and `do` for `to'e`, `mipri` and `gasnu`.
     ##   `vikmau` writes `2nd-place-of`, `viscous` and `more` for `viknu` and `zmadu`.
   LUJVO_READ_ODD = ["dazmoipru", "mibma'o", "pavmoijbe", "zgijvexajmi"]
-    ## Lines of lojban notation whose parts and word disagree on reading at all; list data.
+    ## Hold lines of lojban notation whose parts and word disagree on reading at all; list data.
     ##   `dazmoipru` and `pavmoijbe` name compound cmavo `da'amoi`, `pamoi`, which list lacks.
     ##   `mibma'o` names `me`, whose list rafsi is no `mib`; `zgijvexajmi` names English `and`.
   LUJVO_RAFSI_OLD = [
@@ -54,19 +55,20 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     "narmitsi'u", "narselfendi", "nildicka'ukezyjdika", "xavdei", "xavdo'i", "xavycte",
     "xavyvanbi",
   ]
-    ## Lines of lojban notation whose word reads as other words than parts name; list data.
+    ## Hold lines of lojban notation whose word reads as other words than parts name; list data.
     ##   `mum`, `xav`, `nar` name `re`, `na'e` where list gives them to `mu`, `xa`, `na`.
     ##   `kamfe'idzeseltru` and `kamnakydzeseltru` list two parts in other order than spelled.
     ##   `nildicka'ukezyjdika` spells `kez`, rafsi of `kei`, which parts leave out.
   FLOOR_PARTS_KEYWORDS = 600
-    ## Least lines of English notation whose parts are all keywords, which exact law reads.
+    ## Bound from below lines of English notation whose parts are all keywords, which exact
+    ##   law reads.
   LUJVO_KEYWORDS_ODD = ["natmyrgu'e", "tolmipygau"]
-    ## Lines of English notation whose parts are all keywords, yet whose word reads as no tag of
-    ##   those keywords in order; list data, not reader.
+    ## Hold lines of English notation whose parts are all keywords, yet whose word reads as no tag
+    ##   of those keywords in order; list data, not reader.
     ##   `natmyrgu'e` holds `r` after `natmy`, which fits no rafsi; `natmygu'e` would read.
     ##   `tolmipygau` holds `tol` of cmavo `to'e`, which its parts leave out.
   DIGITS = ["bi", "ci", "mu", "no", "pa", "re", "so", "vo", "xa", "ze"]
-    ## Ten digits 4.6 counts, in order of list.
+    ## Hold ten digits 4.6 counts, in order of list.
 
 
 func tanru(text: string): seq[Word] =
@@ -97,8 +99,7 @@ func constructKeywords(): seq[string] {.compileTime.} =
     if entry.word.isGismu: result.add entry.keyword.toLowerAscii
   result.sort
 
-
-const KEYWORDS = constructKeywords()  ## Keyword of every gismu, lowercase, sorted.
+const KEYWORDS = constructKeywords()  ## Hold keyword of every gismu, lowercase, sorted.
 
 
 func isKeyword(part: string): bool =
@@ -109,19 +110,18 @@ func isKeyword(part: string): bool =
 proc drawMeanings(): seq[(Meaning, seq[string])] =
   ## Draw `SAMPLES` meanings, seeded, each with its distinct tokens shuffled.
   randomize(0)
-  for _ in 1 .. SAMPLES:
+  for _ in 1..SAMPLES:
     let meaning = MEANINGS[rand(MEANINGS.high)]
     var tokens = meaning.textEnglish.toTokens.deduplicate
     tokens.shuffle
     result.add (meaning, tokens)
 
-
-let MEANINGS_SAMPLED = drawMeanings()  ## Random meanings phrase law reads, drawn once.
+let MEANINGS_SAMPLED = drawMeanings()  ## Hold random meanings phrase law reads, drawn once.
 
 
 iterator meaningsRandom(): (lent Meaning, lent seq[string]) =
   ## Serve each random meaning of pool with its shuffled tokens, with no copy.
-  for i in 0 ..< MEANINGS_SAMPLED.len: yield (MEANINGS_SAMPLED[i][0], MEANINGS_SAMPLED[i][1])
+  for i in 0..<MEANINGS_SAMPLED.len: yield (MEANINGS_SAMPLED[i][0], MEANINGS_SAMPLED[i][1])
 
 
 
@@ -134,7 +134,7 @@ suite "Internal: English":
       let
         text = meaning.textEnglish
         tokens = text.toTokens
-      check tokens.allIt(it.len >= 2 and it.allIt(it in 'a' .. 'z'))  # letters, two or more
+      check tokens.allIt(it.len >= 2 and it.allIt(it in 'a'..'z'))  # letters, two or more
       check text.toUpperAscii.toTokens == tokens  # case never changes tokens
       check tokens.join(" ").toTokens == tokens  # idempotent
 
@@ -254,8 +254,8 @@ suite "Internal: English":
   test "Gloss meanings are lujvo lines whose tanru reads, each once":
     let glosses = MEANINGS.filterIt(it.origin == Origin.Gloss)
     check glosses.len == LIST_LUJVO.countIt(it.wordsLujvo.len > 0)  # one per line read, no more
-    for n in 1 ..< glosses.len:
-      check glosses[n - 1].entry < glosses[n].entry  # each line once, in list order
+    for n in 1..<glosses.len:
+      check glosses[n-1].entry < glosses[n].entry  # each line once, in list order
     for meaning in glosses:
       let entry = LIST_LUJVO[meaning.entry]
       check meaning.words == entry.wordsLujvo  # meaning is tanru line names

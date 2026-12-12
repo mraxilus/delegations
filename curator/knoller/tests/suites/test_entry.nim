@@ -1,5 +1,5 @@
-## Replicate entry block of `entry.nim` header: binding there reported, and body moved into
-##     `proc main`, or left with reason.
+## Replicate entry block of `entry.nim` header.
+##   Binding in entry block is reported, and body moved into `proc main`, or left with reason.
 
 {.experimental: "strictFuncs".}
 

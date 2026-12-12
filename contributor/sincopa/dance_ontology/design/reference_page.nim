@@ -114,7 +114,7 @@ const  #  Hold fixtures and rulings of each card, and words page says turns in.
   QUARTER_FROM = ["the start", "a quarter", "a half", "three quarters"]
     ## Say same, worded for move that sets off from it.
 
-  QUARTER_WAY = wayName(wayTurn(sgn(float(QUARTER)) * HALF_TURN))
+  QUARTER_WAY = nameWay(wayTurn(sgn(float(QUARTER)) * HALF_TURN))
     ## Name which way round every quarter on this page turns.
     ##   Read off turn itself rather than written down, so label cannot
     ##     outlive sign it describes.
@@ -394,7 +394,7 @@ func pageBody(parts: Parts): string =
     ##   `zero` replaces resting note for chain whose rest is not Explorer's frame,
     ##     which `chainFor` names for hand-to-hand chain it was written for.
     if wind =~ 0'turns: (if zero.len > 0: zero else: note)
-    else: note & " " & wayName(wayTurn(sgn(float(wind)) * HALF_TURN))
+    else: note & " " & nameWay(wayTurn(sgn(float(wind)) * HALF_TURN))
 
   # Lay out `C`: chain section `F` walks.
   let
@@ -520,7 +520,7 @@ func pageBody(parts: Parts): string =
     ##   Not same for all four: positive turn by lead unwinds what positive
     ##     turn by follow winds (rule 30), so each manner turns whichever way
     ##     carries pair inward along chain, and that sense is measured.
-    wayName(wayTurn(sgn(windSense(manner)) * HALF_TURN))
+    nameWay(wayTurn(sgn(windSense(manner)) * HALF_TURN))
 
   # Lay out `F`: every chain edge animated.
   body.add """<section id="chain-moving"><h2>F &middot; The cross-name chain, moving</h2>

@@ -1,20 +1,25 @@
-## Report each constructor package calls both by dot and by prefix call, since subject test of
-##     STYLE.md §5 gives one answer for one routine, so calls of one constructor take one form.
-##   Constructor is `init…` routine package declares (V.3). Call takes dot on plain receiver, or
-##       prefix call on plain first argument, plain as `targets.nim` reads it: name with calls,
-##       indexes and fields glued after it. Prefix call whose first argument is compound takes
-##       neither form, since dot cannot take it without parentheses, and so do generic call,
-##       command call and call of no argument.
-##   Text cannot tell whether first argument is subject, so check reports form fewer calls across
-##       package take, or both where they tie, and fix writes none (Architect's ruling, #443).
-##   Caller counts calls of each constructor across package (`callsConstructor`), and passes
-##       them in (`NamesPackage`), since rule reads one file.
+## Report each constructor package calls both by dot and by prefix call.
+##   It reports them since subject test of STYLE.md §5 gives one answer for one routine.
+##     So calls of one constructor take one form.
+##   Constructor is `init…` routine package declares (V.3).
+##   Call takes dot on plain receiver, or prefix call on plain first argument.
+##     Plain is as `targets.nim` reads it: name with calls, indexes and fields glued after it.
+##   Prefix call whose first argument is compound takes neither form.
+##     It takes neither since dot cannot take compound argument without parentheses.
+##   Generic call, command call and call of no argument take neither form either.
+##   Text cannot tell whether first argument is subject (Architect's ruling, #443).
+##     So check reports form fewer calls across package take, or both where they tie.
+##     Fix writes none.
+##   Caller counts calls of each constructor across package (`callsConstructor`).
+##     Caller passes them in (`NamesPackage`), since rule reads one file.
 ##
-##   Cost: text reads no symbol, so routine of other module spelled as constructor of package
-##       counts as it; field is `snake_case` (V.1), so none reads as routine.
-##   Cost: call forms of other routines stay unread (Architect's ruling, #443), so routine other
-##       than constructor may take both forms; page of #443 shows reading every routine reads
-##       `len`, `countSetBits` and `abs` library borrows or overloads.
+##   Cost: routine of other module spelled as constructor of package counts as it.
+##     It counts so since text reads no symbol.
+##     Field is `snake_case` (V.1), so none reads as routine.
+##   Cost: routine other than constructor may take both forms.
+##     It may since call forms of other routines stay unread (Architect's ruling, #443).
+##     Page of #443 shows reading every routine reads `len`, `countSetBits` and `abs` library
+##         borrows or overloads.
 
 {.experimental: "strictFuncs".}
 
@@ -52,8 +57,9 @@ func constructorsDeclared(source: string): seq[string] =
 
 
 func callsNamed(source: string; names: openArray[string]): seq[Call] =
-  ## Read each call of constructor `names` gives, by dot on plain receiver or by prefix call on
-  ##     plain first argument; declaration and call of neither form are left out.
+  ## Read each call of constructor `names` gives, in either form.
+  ##   Form is dot on plain receiver, or prefix call on plain first argument.
+  ##   Declaration and call of neither form are left out.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -113,8 +119,9 @@ func callsConstructor*(sources: openArray[string]): seq[Calls] =
 
 
 func checkConstructors*(path, source: string; calls: openArray[Calls]): seq[Report] =
-  ## Report each call of constructor in form fewer calls across package take, or in either form
-  ##     where they tie (STYLE.md §5); `calls` counts each across package.
+  ## Report each call of constructor in form fewer calls across package take (STYLE.md §5).
+  ##   Where they tie, report it in either form.
+  ##   `calls` counts each across package.
   let names = calls.mapIt(it.name)
   for call in source.callsNamed(names):
     let

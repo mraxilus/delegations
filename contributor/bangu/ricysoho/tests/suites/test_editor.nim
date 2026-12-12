@@ -6,9 +6,13 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, random, sequtils, strutils, unittest]
+from std/unicode import runeLen, runeSubStr
 
 import ../../src/browser/editor
 import ../../src/ricysoho/[grammar, layers, places, prose, selmaho]
+from ../../src/ricysoho/lists/cmavo import LIST_CMAVO
+from ../../src/ricysoho/lists/gismu import LIST_GISMU
+from ../../src/ricysoho/names import namePlace
 from ../../src/ricysoho/tanru import Reading, Refusal, readWord
 
 
@@ -33,6 +37,44 @@ const  # lo stodi pe le cipra pe le papri
   COUNT_SCROLL = 1000  ## lo klani be lo cunso stuzi poi le cipra cu cipra ke'a
   COUNT_SCROLLED_LEAST = 300
     ## lo traji cmalu klani be lo cunso stuzi poi le papri cu muvdu ke'a to `IX.3` toi
+  GLOSSES_SPLIT = ["we, not you", "beef, steak, beefsteak", "carrier; waiter; porter (etc.)",
+      "nursery; growth/colony of germs", "see", " big ", ""]
+    ## lo glico selci'a pe `lujvo.txt` .e `cmavo.txt` .e `gismu.txt` poi ka'e vasru su'o re smuni
+  DEFINITION_PU = "time tense relation/direction: did [selbri]; before/prior to [sumti]; " &
+      "default past tense"
+    ## le smuni be zo pu ne'i `cmavo.txt`
+  DEFINITION_CA = "time tense relation/direction: is [selbri]; during/simultaneous with [sumti]; " &
+      "present tense"
+    ## le smuni be zo ca ne'i `cmavo.txt`
+  DEFINITION_BA = "time tense relation/direction: will [selbri]; after [sumti]; " &
+      "default future tense"
+    ## le smuni be zo ba ne'i `cmavo.txt`
+  DEFINITION_ROI = "quantified tense; defaults to time tense"
+    ## le smuni be zo roi ne'i `cmavo.txt` poi cmene no temci
+    ##   .i le romoi pagbu be ri cu fanmo fi `tense` ji'a
+  DEFINITION_TIHU = "tcika modal, 1st place (for letters)              " &
+      "associated with time ... ; attach time stamp"
+    ## le smuni be zo ti'u ne'i `cmavo.txt`
+  DEFINITION_DOHE = "elliptical/unspecified modal"
+    ## le smuni be zo do'e ne'i `cmavo.txt` poi cmene no brivla
+  COUNT_ABSTRACTORS = 12
+    ## lo klani be lo cmavo be `NU` ne'i `cmavo.txt` .e lo cmene poi le jatna cu cuxna ke'a
+    ##     to `#1256` toi
+  HEADS_CLL_8_82 = ["prenu", "zvati", "kumfa", "zbasu", "masno"]
+    ## ro selbri pe lu le prenu poi zvati le kumfa poi ke'axire zbasu ke'a cu masno li'u
+    ##     to `CLL 8.82` toi
+  WORDS_SHORT = ["ba", "du", "ka", "me", "nu"]
+    ## lo cmavo poi ponse lo stuzi gi'e se cfari lo gismu mu'u zo nu .e zo nupre
+  SEED_LETTERS = 1303  ## lo tsiju be lo liste be lo selbri pe pa tricu
+  COUNT_LETTERS = 2000  ## lo klani be lo liste be lo selbri poi le cipra cu cipra ke'a
+  COUNT_CLASHES_LEAST = 500
+    ## jdice lo traji cmalu klani be lo liste poi vasru re selbri poi lo mintu lerfu cu cfari ke'a
+    ##   .i se ki'u bo le cipra cu cipra lo nu jmina lo lerfu to `IX.3` toi
+  COUNT_REPEATS_LEAST = 500
+    ## jdice lo traji cmalu klani be lo liste poi vasru re selbri poi pa valsi cu ralju ke'a
+  COUNT_PREFIXES_LEAST = 100
+    ## jdice lo traji cmalu klani be lo liste poi vasru pa selbri poi pa drata selbri cu cfari ke'a
+    ##   .i zo nu cu cfari zo nupre
 
 
 func readOrdinal(text: string): Option[int] =
@@ -49,6 +91,11 @@ func readOrdinal(text: string): Option[int] =
     number = number * 10 + digit
     words = words[2 .. ^1]
   if words.len == 0: some(number) else: none(int)
+
+
+func isDotted(token: string): bool =
+  ## jdice lo du'u `token` cu vasru lo sinxa be lo stuzi po'o mu'u `●○` to `#1256` toi
+  token.len > 0 and token.replace(DOT_FILLED, "").replace(DOT_UNSAID, "").len == 0
 
 
 suite "Chapter 9":
@@ -92,9 +139,9 @@ suite "Internal: Editor":
       "and each part stands alone":
     # le namcu cu namcu le stuzi be lu se klama li'u to `D3 b` toi
     #   .i le cmene cu cmene le stuzi be zo klama
-    check labeled(Language.English, 1, 2, "klama", some("destination")) ==
+    check labeled(Language.English, "x", 1, 2, "klama", some("destination")) ==
         "x1 destination"  # `CLL 9.18`
-    check labeled(Language.Lojban, 1, 2, "klama", some("destination")) ==
+    check labeled(Language.Lojban, "x", 1, 2, "klama", some("destination")) ==
         "x1 le se klama"  # `CLL 9.18`
     for language in Language:
       for position in 1 .. PLACE_MOST:
@@ -102,24 +149,24 @@ suite "Internal: Editor":
           for name in NAMES:
             let
               word = if language == Language.English: name else: described("klama", place)
-              label = labeled(language, position, place, "klama", name)
+              label = labeled(language, "x", position, place, "klama", name)
             checkpoint $language & " x" & $position & " of x" & $place & ": " & label
             check label == "x" & $position & (if word.isSome: " " & word.get else: "")
-            check numbered(position) == "x" & $position  # `#1186`
+            check numbered("x", position) == "x" & $position  # `#1186`
             check called(language, place, "klama", name) == word  # `#1186`
 
   test "Sumti names its place in converted selbri, then in brivla, in both languages":
-    check filled(Language.English, 1, 2, "se klama", "klama", some("destination")) ==
+    check filled(Language.English, "x", 1, 2, "se klama", "klama", some("destination")) ==
         FILLED_ENGLISH  # `CLL 9.18`
-    check filled(Language.Lojban, 1, 2, "se klama", "klama", some("destination")) ==
+    check filled(Language.Lojban, "x", 1, 2, "se klama", "klama", some("destination")) ==
         FILLED_LOJBAN  # `CLL 9.18`
     for position in 1 .. PLACE_MOST:
       for place in 1 .. PLACE_MOST:
         for unit in ["klama", "se klama"]:
           for name in NAMES:
             let
-              english = filled(Language.English, position, place, unit, "klama", name)
-              lojban = filled(Language.Lojban, position, place, unit, "klama", name)
+              english = filled(Language.English, "x", position, place, unit, "klama", name)
+              lojban = filled(Language.Lojban, "x", position, place, unit, "klama", name)
             checkpoint english & " / " & lojban
             check english.startsWith("fills x" & $position & " of " & unit)
             check (", x" & $place & " of klama") in english == (unit != "klama")
@@ -129,8 +176,8 @@ suite "Internal: Editor":
             check (" be lu " & unit & " li'u" in lojban) == (unit != "klama")
             check lojban.endsWith(" · " & described("klama", place).get("")) ==
                 described("klama", place).isSome
-    check filled(Language.English, 2, 2, "klama", "klama", none(string)) == "fills x2 of klama"
-    check filled(Language.Lojban, 12, 12, "zbasai", "zbasai", none(string)) ==
+    check filled(Language.English, "x", 2, 2, "klama", "klama", none(string)) == "fills x2 of klama"
+    check filled(Language.Lojban, "x", 12, 12, "zbasai", "zbasai", none(string)) ==
         "le paremoi stuzi be zo zbasai"
 
   test "Tag of place puts its sumti in the place it names, in both languages":
@@ -230,18 +277,18 @@ suite "Internal: Editor":
       check selbri("klama", [conversion]).endsWith(" klama")
 
   test "Place in box names its number in converted selbri, and that selbri, in both languages":
-    check ofSelbri(Language.English, 1, "barda") == "x1 of barda"
-    check ofSelbri(Language.Lojban, 1, "barda") == "le pamoi stuzi be zo barda"
-    check ofSelbri(Language.English, 1, "se klama") == "x1 of se klama"  # `#1186`
-    check ofSelbri(Language.Lojban, 1, "se klama") ==
+    check ofSelbri(Language.English, "x", 1, "barda") == "x1 of barda"
+    check ofSelbri(Language.Lojban, "x", 1, "barda") == "le pamoi stuzi be zo barda"
+    check ofSelbri(Language.English, "x", 1, "se klama") == "x1 of se klama"  # `#1186`
+    check ofSelbri(Language.Lojban, "x", 1, "se klama") ==
         "le pamoi stuzi be lu se klama li'u"  # `#1186`
     for position in 1 .. PLACE_MOST:
       for unit in ["klama", "se klama"]:
         checkpoint $position & " " & unit
-        check ofSelbri(Language.English, position, unit) ==
+        check ofSelbri(Language.English, "x", position, unit) ==
             "x" & $position & " of " & unit
-        check ofSelbri(Language.Lojban, position, unit).readOrdinal == some(position)
-        check ofSelbri(Language.Lojban, position, unit).endsWith(" be zo klama") ==
+        check ofSelbri(Language.Lojban, "x", position, unit).readOrdinal == some(position)
+        check ofSelbri(Language.Lojban, "x", position, unit).endsWith(" be zo klama") ==
             (unit == "klama")
 
   test "Summary counts sentences and problems, in both languages":
@@ -334,21 +381,21 @@ suite "Internal: Editor":
     check rawLine(some("cu"), [], "sentence") == "srera · cu · ne'i sentence"
 
   test "Row of word in text names its sentence, phrase and place, in both languages":
-    check asPlace(Language.English, 3, 3, "klama", "klama", some("origin")) ==
+    check asPlace(Language.English, "x", 3, 3, "klama", "klama", some("origin")) ==
         "as x3 of klama: the origin"
-    check asPlace(Language.English, 1, 1, "barda", "barda", none(string)) == "as x1 of barda"
-    check asPlace(Language.Lojban, 2, 2, "klama", "klama", some("destination")) ==
+    check asPlace(Language.English, "x", 1, 1, "barda", "barda", none(string)) == "as x1 of barda"
+    check asPlace(Language.Lojban, "x", 2, 2, "klama", "klama", some("destination")) ==
         "le remoi stuzi be zo klama · le se klama"
-    check asPlace(Language.English, 1, 2, "se klama", "klama", some("destination")) ==
+    check asPlace(Language.English, "x", 1, 2, "se klama", "klama", some("destination")) ==
         "as x1 of se klama: the destination"  # `#1186`
-    check asPlace(Language.Lojban, 1, 2, "se klama", "klama", some("destination")) ==
+    check asPlace(Language.Lojban, "x", 1, 2, "se klama", "klama", some("destination")) ==
         "le pamoi stuzi be lu se klama li'u · le se klama"  # `#1186`
     for position in 1 .. PLACE_MOST:
       for place in 1 .. PLACE_MOST:
         for unit in ["klama", "se klama"]:
           let
-            english = asPlace(Language.English, position, place, unit, "klama", none(string))
-            lojban = asPlace(Language.Lojban, position, place, unit, "klama", none(string))
+            english = asPlace(Language.English, "x", position, place, unit, "klama", none(string))
+            lojban = asPlace(Language.Lojban, "x", position, place, unit, "klama", none(string))
           checkpoint english & " / " & lojban
           check english == "as x" & $position & " of " & unit
           check lojban.readOrdinal == some(position)
@@ -380,3 +427,196 @@ suite "Internal: Editor":
     check ariaKeys(Action.Palette) == "/"
     check toLanguage("jbo") == Language.Lojban
     check toLanguage("en") == Language.English
+
+  test "First gloss stops at first comma or semicolon of gloss, and gloss with one meaning stays":
+    check glossFirst("tomorrow, the next day") == "tomorrow"
+    check glossFirst("nursery; growth/colony of germs") == "nursery"
+    check glossFirst("see") == "see"
+    check glossFirst("") == ""
+    for gloss in GLOSSES_SPLIT:
+      let first = glossFirst(gloss)
+      checkpoint gloss
+      check ',' notin first and ';' notin first and gloss.strip.startsWith(first)
+      check first == first.strip
+
+  test "Dots mark each place of selbri in order, and arity takes most of names, SE and sumti":
+    check arity("klama", [], [1]) == 5
+    check arity("viska", [], [1, 2]) == 3
+    check arity("prami", [5], []) == 5  # zo prami cu ponse re cmene po'o
+    check arity("bavlamdei", [], [2]) == 2  # pa lujvo poi ponse no cmene
+    check arity("bavlamdei", [], []) == 0
+    check dots(3, [1, 2]) == "●●○"
+    check dots(5, [3]) == "○○●○○"
+    check dots(0, []) == ""
+    for count in 0..PLACE_MOST:
+      for filled in [@[1], @[2, 3], @[1, 3, 5], @[count], @[]]:
+        let shown = dots(count, filled)
+        checkpoint $count & " " & $filled
+        check shown.runeLen == count
+        check shown.count(DOT_FILLED) == filled.countIt(it in 1..count)
+        check shown.count(DOT_UNSAID) == count - filled.countIt(it in 1..count)
+
+  test "Spelled place gives dot, number and name where kept and named, and else dot alone":
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [1, 2], "x") ==
+        "● x1 seer ● x2 seen thing ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [], "x") == "●● ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [2], "x") ==
+        "● ● x2 seen thing ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [1], "x") ==
+        "● x1 seer ● ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [3], "x") ==
+        placesSpelled(Language.English, "viska", @[], 3, [1, 2], [], "x")
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2, 3], [], "x") == dots(3, [1, 2, 3])
+    check placesSpelled(Language.English, "klama", @[2], 5, [1, 2], [1, 2], "x") ==
+        "● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"
+    check placesSpelled(Language.English, "klama", @[3], 5, [1, 2], [], "x") ==
+        "●● ○ x3 goer ○ x4 route ○ x5 means"
+    check placesSpelled(Language.Lojban, "klama", @[], 5, [1, 3], [], "x") ==
+        "● ○ x2 le se klama ● ○ x4 le ve klama ○ x5 le xe klama"
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], [2], "x") == "○●"  # `#1256D6 a`
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], [], "x") == "○●"
+    check placesSpelled(Language.English, "du", @[], 2, [1, 2], [1, 2], "x") == "●●"
+    check placesSpelled(Language.English, "viska", @[5], 5, [1, 2], [1, 2], "x") ==
+        "● ● x2 seen thing ○ x3 conditions ○ ○ x5 seer"
+    check placesSpelled(Language.Lojban, "viska", @[], 7, [1, 7], [1, 7], "x") ==
+        "● x1 le viska ○ x2 le se viska ○ x3 le te viska ○ x4 le ve viska ○ x5 le xe viska ○●"
+    check placesSpelled(Language.English, "viska", @[], 0, [], [], "x") == ""
+    for language in Language:
+      for count in 0..PLACE_MOST:
+        let evens = toSeq(1..count).filterIt(it mod 2 == 0)
+        for filled in [evens, toSeq(1..count), @[]]:
+          for kept in [filled, @[], filled.filterIt(it mod 4 == 0)]:
+            let
+              spelled = placesSpelled(language, "klama", @[], count, filled, kept, "x")
+              tokens = spelled.splitWhitespace
+            checkpoint $language & " " & $count & " " & $filled & " " & $kept
+            check spelled.count(DOT_FILLED) == filled.len
+            check spelled.count(DOT_UNSAID) == count - filled.len
+            check spelled.runeLen <= placesSpelled(language, "klama", @[], count, filled,
+                filled, "x").runeLen
+            for position in 1..count:
+              let is_named =
+                  called(language, position, "klama", namePlace("klama", position)).isSome
+              check numbered("x", position) in tokens ==
+                  (is_named and (position notin filled or position in kept))
+            for at in 0 ..< tokens.len - 1:
+              if tokens[at].isDotted and tokens[at + 1].isDotted:
+                check at + 2 < tokens.len and tokens[at + 2].startsWith("x")
+        check placesSpelled(language, "klama", @[], count, toSeq(1..count), [], "x") ==
+            dots(count, toSeq(1..count))
+
+
+  test "Tense names past, present or future from definition of pu, ca or ba, and no other":
+    check tense(DEFINITION_PU) == some("past")
+    check tense(DEFINITION_CA) == some("present")
+    check tense(DEFINITION_BA) == some("future")
+    check tense(DEFINITION_ROI).isNone
+    check tense(DEFINITION_TIHU).isNone
+    check tense("").isNone
+
+  test "BAI names its brivla and place from definition, and SE word names place it converts":
+    check placeModal(DEFINITION_TIHU) == some(("tcika", 1))
+    check placeModal(DEFINITION_DOHE).isNone
+    check placeModal(DEFINITION_PU).isNone
+    check placeModal("").isNone
+    check conversion("se") == some(2)
+    check conversion("te") == some(3)
+    check conversion("xe") == some(5)
+    check conversion("pi'o").isNone
+    check conversion("").isNone
+    check namePlace("pilno", 1.toPlace(@[conversion("se").get])) == some("tool")
+    check namePlace("tcika", 1.toPlace(@[])) == some("time of day")
+
+  test "Each abstractor of NU names its kind as Architect chose, and no other word does":
+    var nouns: seq[string]
+    for entry in LIST_CMAVO:
+      let noun = nounAbstraction(entry.word)
+      checkpoint entry.word
+      check noun.isSome == (entry.selmaho == Selmaho.Nu)
+      if noun.isSome: nouns.add noun.get
+    check nouns.len == COUNT_ABSTRACTORS
+    check nouns.deduplicate.len == nouns.len
+    check nounAbstraction("nu") == some("event")
+    check nounAbstraction("du'u") == some("fact")
+    check nounAbstraction("su'u") == some("abstraction")
+
+  test "Sentence is question where a gloss asks, else command where ko stands, else claim":
+    check mood(["true-false ?", "you", "come"]) == Mood.Question
+    check mood(["imperative", "come"]) == Mood.Command
+    check mood(["imperative", "come", "sumti ?"]) == Mood.Question
+    check mood(["I", "come"]) == Mood.Claim
+    check mood([]) == Mood.Claim
+    check [$Mood.Claim, $Mood.Question, $Mood.Command] == ["claim", "question", "command"]
+
+  test "Each frame of tree takes letters of its head word, more where frames share them, and " &
+      "prime where its word repeats":
+    check lettered(HEADS_CLL_8_82, []) == @["p", "zv", "k", "zb", "m"]  # `#1303D5 a`
+    check lettered(["klama", "klani", "kurji"], []) == @["klam", "klan", "ku"]  # `#1303D6 a`
+    check lettered(["nu", "nupre"], []) == @["nu", "nup"]  # `#1303D6 a`
+    check lettered(["cmaci", "prenu", "cmaci"], []) == @["c", "p", "c′"]  # `#1303D7 a`
+    check lettered(["cmaci", "cmaci", "cmaci"], []) == @["c", "c′", "c′′"]  # `#1303D7 a`
+    check lettered(["masno"], []) == @["m"]  # `#1303D8`
+    check lettered(["bloti"], ["barda"]) == @["b", "ba"]
+    check lettered(["cmaci", "cmaci"], ["cmaci"]) == @["c", "c′", "c′′"]
+    check lettered([], []).len == 0
+    # ro liste cu se cuxna fi lo gismu .e `WORDS_SHORT` ta'i lo cunso
+    #   .i so'a liste cu vasru re valsi poi ponse lo mintu pamoi lerfu ku'o .a pa valsi poi
+    #       lo drata cu cfari fi ke'a
+    var
+      gismu: seq[string]
+      rng = initRand(SEED_LETTERS)
+      (count_clashes, count_repeats, count_prefixes) = (0, 0, 0)
+    for entry in LIST_GISMU: gismu.add entry.word
+    for _ in 0 ..< COUNT_LETTERS:
+      let
+        word = gismu[rng.rand(gismu.high)]
+        start = word[0 ..< min(rng.rand(1..3), word.len)]
+      var frames, others: seq[string]
+      for count in [rng.rand(1..7), rng.rand(0..2)]:
+        var words: seq[string]
+        for _ in 0 ..< count:
+          let pick = rng.rand(9)
+          if pick < 4:
+            let shared = gismu.filterIt(it.startsWith(start))
+            words.add shared[rng.rand(shared.high)]
+          elif pick < 6 and frames.len + words.len > 0:
+            let earlier = frames & words
+            words.add earlier[rng.rand(earlier.high)]
+          elif pick == 6:
+            let short = WORDS_SHORT[rng.rand(WORDS_SHORT.high)]
+            words.add short
+            if rng.rand(1) == 0:
+              let longer = gismu.filterIt(it.startsWith(short))
+              words.add longer[rng.rand(longer.high)]
+          else: words.add gismu[rng.rand(gismu.high)]
+        if frames.len == 0: frames = words else: others = words
+      let
+        labels = lettered(frames, others)
+        bares = labels.mapIt(it.replace("′", ""))
+      checkpoint $frames & " " & $others & ": " & $labels
+      check labels.len == frames.len + others.len
+      check labels.deduplicate.len == labels.len
+      check labels[0 ..< frames.len] == lettered(frames, [])  # `#1303D8`
+      for k, frame in frames:
+        let bare = bares[k]
+        check bare.len > 0 and frame.startsWith(bare)  # `#1303D5 a`
+        check labels[k].count("′") == frames[0 ..< k].count(frame)  # `#1303D7 a`
+        if bare.runeLen > 1:
+          check frames.anyIt(it != frame and
+              it.startsWith(bare.runeSubStr(0, bare.runeLen - 1)))  # `#1303D6 a`
+        if frames.allIt(it == frame or it[0] != frame[0]):
+          check bare.runeLen == 1  # `#1303D8`
+      for k, other in others:
+        let bare = bares[frames.len + k]
+        check bare.len > 0 and other.startsWith(bare)
+        if bare.len < other.len:
+          check (frames & others).allIt(it == other or not it.startsWith(bare))
+      let heads = frames.deduplicate
+      if heads.mapIt(it[0]).deduplicate.len < heads.len: inc count_clashes
+      if heads.len < frames.len: inc count_repeats
+      if heads.anyIt((let short = it; heads.anyIt(it != short and it.startsWith(short)))):
+        inc count_prefixes
+    checkpoint $count_clashes & " " & $count_repeats & " " & $count_prefixes
+    check count_clashes >= COUNT_CLASHES_LEAST
+    check count_repeats >= COUNT_REPEATS_LEAST
+    check count_prefixes >= COUNT_PREFIXES_LEAST

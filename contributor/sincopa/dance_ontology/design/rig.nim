@@ -37,7 +37,7 @@ import std/[math, options, sequtils, strformat, strutils]
 import ../simulation/[body, hold, rig, seen]
 from ../simulation/rigid import Mark
 from ../simulation/walk import mirrored, Swan, twinAnswering
-from ../simulation/words import BANDS
+from ../simulation/words import LUT_WORD_BY_BAND
 from ../src/dance_ontology/measure import `'turns`, `<`, Turns
 import ./[asks, stamps]
 
@@ -51,7 +51,7 @@ type  #  Define sweep worth watching, and one recording.
     ask: StillAsk
     is_still: bool
 
-const  #  List sweeps worth watching, round figures of recording, and name level of each band.
+const  #  List sweeps worth watching, and round figures of recording.
   SHOWN: seq[Cut] = @[
     ("One hand, same name", @[(Arm.Left, Arm.Left)], false, Band.Crown),
     ("One hand, cross name", @[(Arm.Left, Arm.Right)], false, Band.Crown),
@@ -77,16 +77,6 @@ const  #  List sweeps worth watching, round figures of recording, and name level
             ##   Tenth of millimetre on lengths, and finer than any reading on angles; more is noise
             ##     from solver's own jitter.
             ##   Reached by `tests/suites/test_asks` through `{.all.}`.
-
-  #  Name level each band holds, as pages and record say it: viewer and its picker show these.
-  #    Read off `words.BANDS`, which pairs each word with its band, so no word is written twice.
-  #    Reached by `design/floors` and `tests/suites/test_asks` through `{.all.}`.
-  LUT_WORD_BY_BAND = block:
-    var lut: array[Band, string]
-    for (word, band) in BANDS: lut[band] = word
-    for band in Band:
-      doAssert lut[band].len > 0, &"Band takes no word in `words.BANDS`; got `{band}`."
-    lut
 
 
 func toFigure(value: float): string =

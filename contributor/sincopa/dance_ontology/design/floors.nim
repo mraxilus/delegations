@@ -19,8 +19,9 @@ import std/[options, strformat]
 
 import ../simulation/[body, rig, walk]
 from ../simulation/plan import Style
+from ../simulation/words import LUT_WORD_BY_BAND
 from ../src/dance_ontology/measure import Metres, Radians
-from ./rig {.all.} import LUT_WORD_BY_BAND, SHOWN, sweptSwan, toLinks
+from ./rig {.all.} import SHOWN, sweptSwan, toLinks
 
 
 func indexStyle(style: Style): Option[int] =

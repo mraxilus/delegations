@@ -22,7 +22,7 @@ func attribute(element, name: string): int =
   parseInt(element[at + key.len ..< element.find('"', at + key.len)])
 
 
-func heldAbove(target: Frame): FrameState =
+func heldAbove(target: Frame): StateFrame =
   ## Get frame at rest, each arm that holds carried above.
   result = target.rest
   for side in Side:
@@ -35,15 +35,15 @@ suite "Internal: The axle":
   test "the axle is one line: a twist's place is affine in the twist":
     # Placed by twist itself rather than by index, so distance between two frame states on
     #   drawing is size of turn between them, wherever it is taken.
-    #   Read over every frame state, since there are few of them (`frameStates`).
+    #   Read over every frame state, since there are few of them (`statesFrame`).
     var gap = 0
-    for stood in frameStates():
+    for stood in statesFrame():
       let places = standing(stood)
       check places.len > 1
       for i in 1..<places.len:
         let
-          (prev_x, prev_y) = centre(stood, places[i-1])
-          (curr_x, curr_y) = centre(stood, places[i])
+          (prev_x, prev_y) = centre(places[i-1])
+          (curr_x, curr_y) = centre(places[i])
         check curr_x > prev_x  # Laid out in order they are turned into.
         check prev_y == curr_y  # One line, one row.
         if gap == 0: gap = (curr_x - prev_x) div int(places[i] - places[i-1])
@@ -55,7 +55,7 @@ suite "Internal: The axle":
     #   every turn that lands at its place, so those turns agree, and arc says what they say.
     #   Read over every frame state; count of refused places keeps law from passing on none.
     var refused_seen = 0
-    for stood in frameStates():
+    for stood in statesFrame():
       var refused, open: seq[HalfTurns]
       for offer in turnsOffered(stood):
         let place = placed(stood, stood.stored(rotates(offer.who, offer.amount)))
@@ -75,27 +75,27 @@ suite "Internal: The axle":
   test "every frame state on the axle stands inside its width":
     # Read off drawing, its width and each plate, so axle that cuts off its end node fails.
     const plate = "<rect class=\"node-plate\""
-    for stood in frameStates():
+    for stood in statesFrame():
       let drawn = renderAxle(stood)
-      check ("viewBox=\"0 0 " & $axleWidth() & " ") in drawn
+      check ("viewBox=\"0 0 " & $widthAxle() & " ") in drawn
       var at = drawn.find(plate)
       check at >= 0
       while at >= 0:
         let element = drawn[at .. drawn.find('>', at)]
         check element.attribute("x") >= 0
-        check element.attribute("x") + element.attribute("width") <= axleWidth()
+        check element.attribute("x") + element.attribute("width") <= widthAxle()
         at = drawn.find(plate, at + 1)
 
 
   test "an arc names its turn clockwise or anticlockwise, and never right or left":
     # One arc stands for two landings, follow's turn one way and lead's turn other, so right
     # or left is wrong for half of what it names.  Frame states on axle are named from above
-    # too (`turnName`).  Red with arcs named right and left, measured 2026-10-22
+    # too (`nameTurn`).  Red with arcs named right and left, measured 2026-10-22
     # (issue #698): `Right to left` at rest drew `half a turn right`.
     #   Single hand above keeps orientation alone (rule 16): its one arc stands for half turn
     #     and turn and half, either way, so it names size alone.
     var told: seq[string] = @[]
-    for stood in frameStates():
+    for stood in statesFrame():
       for chunk in renderAxle(stood).split("class=\"turn-name\"")[1 .. ^1]:
         let
           said = chunk[0..<chunk.find("</text>")]
@@ -103,7 +103,7 @@ suite "Internal: The axle":
         if name notin told:
           told.add name
     let ways = told.filterIt(it.split(' ')[^1] in ["clockwise", "anticlockwise"])
-    check ways.len == 2 * int(MOST_TURN)  # Every size of turn, either way.
+    check ways.len == 2 * int(TURN_MOST)  # Every size of turn, either way.
     check told.filterIt(it notin ways) == @["half a turn"]
     for name in told:
       let words = name.split(' ')

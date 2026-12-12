@@ -72,9 +72,9 @@ func halfInk(picture: string, here, there: Frame): Option[string] =
 
 suite "Internal: The layout":
   test "the drawing order names every frame exactly once":
-    check NODE_ORDER.len == FRAMES.len
+    check ORDER_NODE.len == FRAMES.len
     var seen: seq[Frame] = @[]
-    for key in NODE_ORDER:
+    for key in ORDER_NODE:
       let target = fromKey(key)
       check target.isSome
       check target.get notin seen
@@ -88,8 +88,8 @@ suite "Internal: The layout":
     for target in FRAMES:
       let centre = centreFrame(target)
       check centre notin places
-      check centre[0] > 0 and centre[0] < MAP_WIDTH
-      check centre[1] > 0 and centre[1] < MAP_HEIGHT
+      check centre[0] > 0 and centre[0] < WIDTH_MAP
+      check centre[1] > 0 and centre[1] < HEIGHT_MAP
       places.add centre
 
 
@@ -119,7 +119,7 @@ suite "Internal: The layout":
     # Anything that puts frames in line -- matrix orders both its axes
     # this way -- takes order from here, so it cannot drift from drawing
     # and leave two saying opposite things about which way ladder runs.
-    let order = towerOrder()
+    let order = orderTower()
     check order.len == FRAMES.len
     for target in FRAMES:
       check target in order
@@ -199,7 +199,7 @@ suite "Internal: The map's drawing":
         markAt(
           centreFrame(here)[0],
           centreFrame(here)[1],
-          NODE_WIDTH,
+          WIDTH_NODE,
           " style=\"--mx: 0px; --my: 0px\"",
         ),
       )
@@ -265,7 +265,7 @@ suite "Internal: The map's drawing":
       for index, plate in plates:
         for other in plates[index+1 .. ^1]:
           check not isOverlapping(plate, other)
-        for frame in frameBounds():
+        for frame in boundsFrame():
           check not isOverlapping(plate, frame)
 
 
@@ -287,7 +287,7 @@ suite "Internal: The map's drawing":
         if move.helper != Helper.Drop:
           continue
         inc drops
-        check picture.spoken.contains(">drop " & followName(here.hold[move.side].get) & "<")
+        check picture.spoken.contains(">drop " & nameFollow(here.hold[move.side].get) & "<")
       check not picture.contains(">drop<")
       if here.countHolds > 0:
         check drops > 0
@@ -304,7 +304,7 @@ suite "Internal: The map's drawing":
         if compound(here, target).isNone:
           continue
         let picture = renderMap(some(here))
-        check picture.spoken.contains(">" & compoundName(here, target) & "<")
+        check picture.spoken.contains(">" & nameCompound(here, target) & "<")
 
 
   test "a compound move is inked in the arm that acts each way":
@@ -314,19 +314,19 @@ suite "Internal: The map's drawing":
     let picture = renderMap(none(Frame))
     for a in FRAMES:
       for b in FRAMES:
-        if compound(a, b).isNone or frameIndex(a).get > frameIndex(b).get:
+        if compound(a, b).isNone or indexFrame(a).get > indexFrame(b).get:
           continue
         let
-          near = compoundSide(b, a)
-          far = compoundSide(a, b)
+          near = sideCompound(b, a)
+          far = sideCompound(a, b)
         check near.isSome and far.isSome
         check near.get != far.get
         # Half that touches each end carries arm that acts travelling into that end, and
         #   neither is quiet ink that would say line belongs to no arm at all.
         #   Read from that half, since whole picture holds both inks wherever any line is drawn:
         #     law over whole picture held with two halves swapped, read 2026-12-07.
-        check picture.halfInk(a, b) == some(armColour(near.get))
-        check picture.halfInk(b, a) == some(armColour(far.get))
+        check picture.halfInk(a, b) == some(colourArm(near.get))
+        check picture.halfInk(b, a) == some(colourArm(far.get))
 
 
   test "every frame's name has a plate to keep the lines off it":
@@ -337,7 +337,7 @@ suite "Internal: The map's drawing":
     check renderSpokes(FRAMES[0]).count("class=\"name-plate\"") ==
         spokesFrame(FRAMES[0]).len + 1
     for here in FRAMES:
-      let (x, y, width, height) = nameBounds(here, centreFrame(here)[0], centreFrame(here)[1], 74)
+      let (x, y, width, height) = boundsName(here, centreFrame(here)[0], centreFrame(here)[1], 74)
       check picture.contains(
         "class=\"name-plate\" x=\"" & $x & "\" y=\"" & $y &
         "\" width=\"" & $width & "\" height=\"" & $height & "\"",
@@ -388,12 +388,12 @@ suite "Internal: The map's drawing":
         inc named_hands
         check picture.contains(
           "<tspan style=\"fill: " &
-          followColour(hand.get) & "\">" & followName(hand.get) & "</tspan>",
+          colourFollow(hand.get) & "\">" & nameFollow(hand.get) & "</tspan>",
         )
         # Follow's plain shade, never lead's deep one.
         check not picture.contains(
           "<tspan style=\"fill: " &
-          armColour(move.side) & "\">" & followName(hand.get) & "</tspan>",
+          colourArm(move.side) & "\">" & nameFollow(hand.get) & "</tspan>",
         )
     check named_hands > 0
 
@@ -416,11 +416,11 @@ suite "Internal: The map's drawing":
         if target.hold[side].isNone:
           continue
         check picture.contains(
-          "<tspan style=\"fill: " & armColour(side) & "\">" & leadName(side) & "</tspan>",
+          "<tspan style=\"fill: " & colourArm(side) & "\">" & nameLead(side) & "</tspan>",
         )
         check picture.contains(
           "<tspan style=\"fill: " &
-          followColour(target.hold[side].get) & "\">" &
-          followName(target.hold[side].get) & "</tspan>",
+          colourFollow(target.hold[side].get) & "\">" &
+          nameFollow(target.hold[side].get) & "</tspan>",
         )
     check named_frames == FRAMES.len - 1

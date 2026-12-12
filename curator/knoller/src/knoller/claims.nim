@@ -1,64 +1,88 @@
-## Enforce form of each comment of Nim source (Article VI.10): claim opens with capital and closes
-##     with period, and each path, literal and name stands in backticks; and fix both (`koch fix`).
-##   Comments are those `comments` of `outlines.nim` reads, so doc, run of `#` lines and trailing
-##       comment group as outline groups them.
-##   Commented code holds no prose: `#` comment whose first line stands at even step, or reads as
-##       code (`isCode` of `outlines.nim`), and `#` line that reads as code (`linesCode`). Hand
-##       comments code with no space after marker, and tool with one, so both read as code (#980,
-##       `D3 a` on commented code); article check reads same lines (`articles.nim`). Yet `#` line
-##       that reads as code below prose line that runs on, at its step or deeper, continues its
-##       claim, so it holds prose (#1213): wrap may open with issue number, or hold call or math.
+## Enforce form of each comment of Nim source (Article VI.10).
+##   Claim opens with capital and closes with period.
+##   Each path, literal and name stands in backticks.
+##   Fix both (`koch fix`).
+##   Comments are those `comments` of `outlines.nim` reads.
+##     So doc, run of `#` lines and trailing comment group as outline groups them.
+##   Commented code holds no prose:
+##     - `#` comment whose first line stands at even step, or reads as code (`isCode` of
+##         `outlines.nim`);
+##     - `#` line that reads as code (`linesCode`).
+##     Hand comments code with no space after marker, and tool with one (#980, `D3 a` on
+##         commented code).
+##       So both read as code.
+##     Article check reads same lines (`articles.nim`).
+##     Yet `#` line that reads as code below prose line that runs on continues its claim (#1213).
+##       It does so only where it stands at step of that prose line or deeper.
+##       So it holds prose: wrap may open with issue number, or hold call or math.
 ##     Doc Nim reads not, whose `#` and two spaces mark it (`KindComment.Unread`, D1 b of #1020),
-##         is doc: it holds prose, and no label, as `##` doc does.
+##         is doc.
+##       It holds prose, and no label, as `##` doc does.
 ##     Text after that mark that reads as code is commented code instead, so it keeps its form.
 ##     Nor does line without step (`isStepless`), aligned column or deeper line that continues it
 ##         hold prose.
 ##     Two spaces after closing mark, comma or semicolon space prose, and align no column.
 ##     Generated doc stands in string, so rule reads none, as Architect ruled on rule 2 of #443.
-##   Bare span takes backticks. Path is word with file extension (`EXTENSIONS_FILE`), as
-##       `cayleys.nim`, or folder that slash closes, as `draw/`; backticks replace its double
-##       quotes. Capitalised name with extension and no folder, as Node.js, names product. Literal
-##       is range, typed literal or hex literal, as `E1..E4`, `1'e1` or `0xFF`; literals operators
-##       part take one pair. Name is Nim type that is no English word, as `seq` (`TYPES_BARE`), or
-##       identifier file declares in shape no English word takes: `_`, digit after letter, or inner
-##       capital, so capitals alone take `_` or digit. Dotted name takes backticks where file
-##       declares one of its parts. Backtick span is as `quotes` of `outlines.nim` reads it, so
-##       span that line leaves open runs on to next line of its paragraph, where later line of it
-##       closes run (`linesRun`).
-##   Span stays bare where reader cannot tell it from word: lowercase word, as `sqrt`, capitalised
-##       word, as `Basis`, enum member alone, and word with letter outside ASCII, i.e. formal
-##       notation.
-##     Citation stays bare, i.e. Markdown file named in capitals alone, as STYLE.md §5, since
-##         Architect ruled that charter citation takes no backticks.
+##   Bare span takes backticks.
+##     Path is word with file extension (`EXTENSIONS_FILE`), as `cayleys.nim`, or folder that
+##         slash closes, as `draw/`.
+##       Backticks replace double quotes of path.
+##       Capitalised name with extension and no folder, as Node.js, names product.
+##     Literal is range, typed literal or hex literal, as `E1..E4`, `1'e1` or `0xFF`.
+##       Literals operators part take one pair.
+##     Name is Nim type that is no English word, as `seq` (`TYPES_BARE`).
+##     Name is also identifier file declares in shape no English word takes.
+##       That shape is `_`, digit after letter, or inner capital.
+##       So capitals alone take `_` or digit.
+##     Dotted name takes backticks where file declares one of its parts.
+##     Backtick span is as `quotes` of `outlines.nim` reads it.
+##       So span that line leaves open runs on to next line of its paragraph (`linesRun`).
+##         It runs on only where later line of that paragraph closes run.
+##   Span stays bare where reader cannot tell it from word:
+##     - lowercase word, as `sqrt`;
+##     - capitalised word, as `Basis`;
+##     - enum member alone;
+##     - word with letter outside ASCII, i.e. formal notation.
+##     Citation stays bare, i.e. Markdown file named in capitals alone, as STYLE.md §5.
+##       It stays bare since Architect ruled that charter citation takes no backticks.
 ##     Path with folder takes them.
-##   Claim ends at last line of comment, before shallower line, line without step, or bullet; there
-##       it closes with `.`, `?`, `!`, `:` or `…`, past closing bracket or quote. Before bullet, or
-##       before line at step of item it continues, i.e. its sibling, it closes with `,` or `;` too.
-##     Line running on to line of same depth or deeper is wrap, whose end rule reads not, so line
-##         with no closing mark before capitalised line takes no report, as Architect ruled.
-##   Claim starts at first line of paragraph and after claim end; there it opens with capital, and
-##       leading tag, as `TODO:`, opens it so (VI.2). Lowercase line deeper than line above
-##       continues its sentence, and is no claim (VI.2), as Architect ruled. Bullet opens as it
-##       will, since one that ends sentence of line above may open in lowercase.
-##   Label carries neither capital nor period (VI.10): trailing `#` comment, own-line `#` comment
-##       of one line that opens with no capital or hangs under code it labels, and comment of one
-##       line holding one word or opening with citation.
-##   Fixer writes each backtick, period and capital. Claim ending on function word (`WORDS_CUT`),
-##       on other mark or on `e.g.`, and lowercase line after sentence end, are cut: they stay for
-##       hand, since fix would hide cut. Backticks and period that would widen line past `LINE_MAX`
-##       stay for hand too; capital widens nothing, so it is written. Fix of `#` line that reads as
-##       code yet holds prose stays for hand, and so does fix of rest of its claim, since hand may
-##       have left code under unclosed line; article fixer reads same lines (`linesHeld`).
-##   Where comments keep their own language, names alone are read (`checkBackticks`), since VI.10
-##       lets that language set capitals and periods; caller decides (`chain.nim`).
+##   Claim ends at last line of comment, before shallower line, line without step, or bullet.
+##     There claim closes with `.`, `?`, `!`, `:` or `…`, past closing bracket or quote.
+##     Before bullet, claim closes with `,` or `;` too.
+##     Claim does so too before line at step of item it continues, i.e. its sibling.
+##     Line running on to line of same depth or deeper is wrap, as Architect ruled.
+##       Rule reads no end of wrap.
+##       So line with no closing mark before capitalised line takes no report.
+##   Claim starts at first line of paragraph and after claim end.
+##     There claim opens with capital, and leading tag, as `TODO:`, opens it so (VI.2).
+##     Lowercase line deeper than line above continues its sentence, and is no claim (VI.2).
+##       Architect ruled so.
+##     Bullet opens as it will, since one that ends sentence of line above may open in lowercase.
+##   Label carries neither capital nor period (VI.10):
+##     - trailing `#` comment;
+##     - own-line `#` comment of one line that opens with no capital or hangs under code it labels;
+##     - comment of one line holding one word or opening with citation.
+##   Fixer writes each backtick, period and capital.
+##     Claim ending on function word (`WORDS_CUT`), on other mark or on `e.g.`, is cut.
+##     Lowercase line after sentence end is cut too.
+##     Cuts stay for hand, since fix would hide cut.
+##     Backticks and period that would widen line past `LINE_MAX` stay for hand too.
+##     Capital widens nothing, so it is written.
+##     Fix of `#` line that reads as code yet holds prose stays for hand (`linesHeld`).
+##       So does fix of rest of its claim, since hand may have left code under unclosed line.
+##       Article fixer reads same lines (`linesHeld`).
+##   Where comments keep their own language, names alone are read (`checkBackticks`).
+##     Rule reads names alone there since VI.10 lets that language set capitals and periods.
+##     Caller decides (`chain.nim`).
 ##   Check and fixer share one reading (`prose`), so rule is written once (Article II.1).
 ##
 ##   Cost: name is read where file itself declares it, so name of other file stays bare.
-##   Cost: two spaces between words, outside backticks and quotes and after no closing mark,
-##       comma or semicolon, read as aligned column, so such sentence holds no prose.
-##   Cost: `#` comment of code at odd step that reads as no code, as `# echo x`, reads as
-##       prose, and so does such code after `#` and two spaces, as `#  echo x`; `#` line of prose
-##       that opens claim and reads as code, as one holding call glued to name, takes no report.
+##   Cost: two spaces between words read as aligned column, so such sentence holds no prose.
+##     That holds only outside backticks and quotes, and after no closing mark, comma or semicolon.
+##   Cost: `#` comment of code at odd step that reads as no code, as `# echo x`, reads as prose.
+##     So does such code after `#` and two spaces, as `#  echo x`.
+##   Cost: `#` line of prose that opens claim and reads as code takes no report.
+##     Line of prose holding call glued to name is one such line.
 
 {.experimental: "strictFuncs".}
 
@@ -180,9 +204,10 @@ func isCitation(word: string): bool =
 
 
 func isPath(word: string): bool =
-  ## Decide whether word is path: name and file extension, folders before it, and no scheme; or
-  ##     folder that slash closes, as `draw/`. Capitalised name with extension and no folder, as
-  ##     `Node.js`, names product, so it is none.
+  ## Decide whether word is path.
+  ##   Path is name and file extension, folders before it, and no scheme.
+  ##   Path is also folder that slash closes, as `draw/`.
+  ##   Capitalised name with extension and no folder, as `Node.js`, names product, so it is none.
   if word.len < 2 or "://" in word or word.isCitation or
       not word.allIt(it in IdentChars + {'-', '.', '/'}):
     return false
@@ -222,8 +247,9 @@ func isLiteral(word: string): bool =
 
 
 func isName(word: string, names: Names): bool =
-  ## Decide whether word is name: Nim type of `TYPES_BARE`, identifier file declares in its
-  ##     shape, or dotted name file declares part of, each part two letters or more.
+  ## Decide whether word is name.
+  ##   Name is Nim type of `TYPES_BARE`, or identifier file declares in its shape.
+  ##   Name is also dotted name file declares part of, each part two letters or more.
   if word in TYPES_BARE: return true
   if '.' in word:
     let parts = word.split('.')
@@ -251,9 +277,10 @@ func names(source: string): Names =
 
 
 func masks(text: string, run: int): (seq[bool], seq[Span]) =
-  ## Mark each byte of text that no span reads, i.e. backtick span and quoted text (`quotes` of
-  ##     `outlines.nim`), where text opens inside span of `run` backticks; and read each path in
-  ##     double quotes, as span its quotes hold.
+  ## Mark each byte of text that no span reads, and read each path in double quotes.
+  ##   Span is backtick span or quoted text (`quotes` of `outlines.nim`).
+  ##   Text opens inside span of `run` backticks.
+  ##   Path in double quotes reads as span its quotes hold.
   var
     masked = newSeq[bool](text.len)
     quoted: seq[Span]
@@ -286,8 +313,8 @@ func words(text: string, masked: seq[bool]): seq[Word] =
 
 
 func spans(text: string, names: Names, run: int): seq[Span] =
-  ## Read each bare span of text that takes backticks, in order, where text opens inside span of
-  ##     `run` backticks.
+  ## Read each bare span of text that takes backticks, in order.
+  ##   Text opens inside span of `run` backticks.
   let
     (masked, quoted) = text.masks(run)
     found = text.words(masked)
@@ -317,9 +344,10 @@ func spans(text: string, names: Names, run: int): seq[Span] =
 
 
 func isAligned(text: string, run: int): bool =
-  ## Decide whether text holds aligned column: two spaces or more between words, outside
-  ##     backticks and quotes, after no closing mark, comma or semicolon, which space prose; text
-  ##     opens inside span of `run` backticks.
+  ## Decide whether text holds aligned column: two spaces or more between words.
+  ##   They count only outside backticks and quotes, and after no closing mark, comma or semicolon.
+  ##     Two spaces after those marks space prose.
+  ##   Text opens inside span of `run` backticks.
   let (masked, _) = text.masks(run)
   var k = 0
   while k < text.len:
@@ -336,8 +364,9 @@ func isAligned(text: string, run: int): bool =
 
 
 func isClosed(text: string, is_listed: bool): bool =
-  ## Decide whether text closes claim: closing mark past brackets and quotes, or `,` or `;` before
-  ##     bullet; abbreviation closes none.
+  ## Decide whether text closes claim.
+  ##   Closing mark past brackets and quotes closes it, and so does `,` or `;` before bullet.
+  ##   Abbreviation closes none.
   let body = text.body
   if body.len == 0 or text.isAbbreviated: return false
   body.endsWith("…") or body[^1] in MARKS_CLOSING or (is_listed and body[^1] in MARKS_LISTED)
@@ -356,9 +385,11 @@ func wordLast(text: string): string =
 
 
 func linesRun(c: Comment): seq[int] =
-  ## Count backticks of span each line of comment opens inside, which line above leaves open
-  ##     (`runOpen` of `outlines.nim`) and line of its paragraph closes (`isClosingSpan`); else `0`,
-  ##     so run that no line closes masks rest of its own line alone, and span ends with paragraph.
+  ## Count backticks of span each line of comment opens inside, else `0`.
+  ##   Line opens inside span only where both hold:
+  ##     - line above leaves span open (`runOpen` of `outlines.nim`);
+  ##     - line of its paragraph closes span (`isClosingSpan`).
+  ##   So run that no line closes masks rest of its own line alone, and span ends with paragraph.
   result = newSeq[int](c.lines.len)
   let stepless = c.lines.isStepless
   for i in 1 ..< c.lines.len:
@@ -373,8 +404,8 @@ func linesRun(c: Comment): seq[int] =
 
 
 func linesAligned(c: Comment, runs: seq[int]): seq[bool] =
-  ## Decide of each line of comment whether it is aligned column, or deeper line that continues
-  ##     one, which holds no prose.
+  ## Decide of each line of comment whether it is aligned column, or deeper line that continues one.
+  ##   Such line holds no prose.
   result = newSeq[bool](c.lines.len)
   for i, l in c.lines:
     result[i] = l.text.isAligned(runs[i]) or
@@ -382,11 +413,17 @@ func linesAligned(c: Comment, runs: seq[int]): seq[bool] =
 
 
 func reading(c: Comment): Reading =
-  ## Read each line of comment once, as comment form reads it: span it opens inside, commented
-  ##     code, line holding no prose, and line whose fix stays for hand.
-  ##   `#` line that reads as code holds prose where it continues claim of prose line above it that
-  ##       runs on, at its step or deeper (#1213). Its fix stays for hand, and so does fix of each
-  ##       line after it in its claim, to sentence end, since hand may have left code there.
+  ## Read each line of comment once, as comment form reads it.
+  ##   Reading gives these:
+  ##     - span line opens inside;
+  ##     - commented code;
+  ##     - line holding no prose;
+  ##     - line whose fix stays for hand.
+  ##   `#` line that reads as code holds prose where it continues claim of prose line above it.
+  ##     It holds only where prose line runs on, and `#` line stands at its step or deeper (#1213).
+  ##   Fix of that `#` line stays for hand.
+  ##   So does fix of each line after it in its claim, to sentence end.
+  ##     Fix of those lines stays since hand may have left code there.
   let
     n = c.lines.len
     first = c.lines.mapIt(it.text.strip.len > 0).find(true)
@@ -423,9 +460,11 @@ func reading(c: Comment): Reading =
 
 
 func linesCode*(c: Comment): seq[bool] =
-  ## Decide of each line of comment whether it holds commented code, which holds no prose: every
-  ##     line of `#` comment whose first line stands at even step or reads as code (`isCode`), else
-  ##     each `#` line that reads as code and continues no claim (`reading`). Doc holds none.
+  ## Decide of each line of comment whether it holds commented code, which holds no prose.
+  ##   Every line of `#` comment whose first line stands at even step or reads as code (`isCode`)
+  ##       holds it.
+  ##   Else each `#` line that reads as code and continues no claim holds it (`reading`).
+  ##   Doc holds none.
   c.reading.code
 
 
@@ -437,25 +476,31 @@ func linesStepless*(c: Comment): seq[bool] =
 
 
 func linesHeld*(c: Comment): seq[bool] =
-  ## Decide of each line of comment whether its fix stays for hand: `#` line that reads as code
-  ##     yet holds prose, and each line after it in its claim (`reading`). Article fixer reads it
-  ##     too (`articles.nim`).
+  ## Decide of each line of comment whether its fix stays for hand.
+  ##   Fix stays for these lines (`reading`):
+  ##     - `#` line that reads as code yet holds prose;
+  ##     - each line after it in its claim.
+  ##   Article fixer reads that decision too (`articles.nim`).
   c.reading.held
 
 
 func isClosable(text: string): bool =
-  ## Decide whether period fixes claim end of text: last rune is letter, digit, closer or
-  ##     backtick, and last word is no function word.
+  ## Decide whether period fixes claim end of text.
+  ##   It does where last rune is letter, digit, closer or backtick, and last word is no function
+  ##       word.
   if text.isAbbreviated or text.wordLast.toLowerAscii in WORDS_CUT: return false
   let last = text.runeAt(text.runeOffset(text.runeLen - 1))
   last.isAlpha or (int32(last) < 128 and char(int32(last)) in Digits + CHARS_CLOSER + {'`'})
 
 
 func isLabel(c: Comment, lines: seq[string]): bool =
-  ## Decide whether comment is label, which carries neither capital nor period: trailing `#`
-  ##     comment, own-line `#` comment of one line that opens with no capital or stands deeper than
-  ##     code right above it, which it labels, or comment of one line holding one word or opening
-  ##     with citation.
+  ## Decide whether comment is label, which carries neither capital nor period.
+  ##   Label is one of these:
+  ##     - trailing `#` comment;
+  ##     - own-line `#` comment of one line that opens with no capital;
+  ##     - own-line `#` comment of one line that stands deeper than code right above it, which it
+  ##         labels;
+  ##     - comment of one line holding one word or opening with citation.
   if c.lines.len != 1: return false
   let
     l = c.lines[0]
@@ -469,8 +514,8 @@ func isLabel(c: Comment, lines: seq[string]): bool =
 
 
 func stepHead(c: Comment, stepless: seq[bool], i: int): int =
-  ## Read step of item that line `i` continues: nearest line above it in its paragraph at smaller
-  ##     step; `-1` where none stands.
+  ## Read step of item that line `i` continues.
+  ##   Item is nearest line above it in its paragraph at smaller step; `-1` where none stands.
   for j in countdown(i - 1, 0):
     if stepless[j]: return -1
     if c.lines[j].step < c.lines[i].step: return c.lines[j].step
@@ -478,8 +523,12 @@ func stepHead(c: Comment, stepless: seq[bool], i: int): int =
 
 
 func faults(c: Comment, stepless: seq[bool], spans: seq[seq[Span]]): seq[seq[Fault]] =
-  ## Read fault of each line of comment: capital where claim starts, closing mark where it ends,
-  ##     cut where it ends on function word or other mark, or where lowercase line follows sentence.
+  ## Read fault of each line of comment.
+  ##   Fault is one of these:
+  ##     - capital where claim starts;
+  ##     - closing mark where claim ends;
+  ##     - cut where claim ends on function word or other mark, or where lowercase line follows
+  ##         sentence.
   result = newSeq[seq[Fault]](c.lines.len)
   for i, l in c.lines:
     if stepless[i]: continue
@@ -578,8 +627,8 @@ func reports(path, line: string; p: Prose): seq[Report] =
 
 
 func shaped(p: Prose, is_held: bool): (string, int) =
-  ## Write text of line with each fix, and count them: capital, and backticks and period unless
-  ##     `is_held` holds them for hand.
+  ## Write text of line with each fix, and count them.
+  ##   Fixes are capital, and backticks and period unless `is_held` holds them for hand.
   var
     text = p.text
     count = 0
@@ -625,8 +674,8 @@ func checkClaims*(path, source: string): seq[Report] =
 
 
 func checkBackticks*(path, source: string): seq[Report] =
-  ## Report path, literal or name of comment out of backticks alone, where comments keep their
-  ##     own language.
+  ## Report path, literal or name of comment out of backticks alone.
+  ##   It runs only where comments keep their own language.
   let lines = source.split('\n')
   for p in source.prose(is_full = false): result.add reports(path, lines[p.line], p)
 

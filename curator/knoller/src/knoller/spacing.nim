@@ -1,18 +1,22 @@
 ## Enforce spaces inside Nim expressions (Article X.9), and fix them (`koch fix`).
 ##   Spaces are list X.9 gives; every gap list names takes its count:
 ##   - binary operator and `=` take one space on each side; one ending its line takes one before;
-##   - range operator (`..`, `..<`, `..^`) takes none, but one on each side where piece beside it
-##       holds binary operator binding tighter (`i + 1 ..< n`), or where glued tokens would merge
-##       (`1 .. ^1`, `0 .. -1`);
-##   - power operator `^` takes none, since spaced it reads as operator on bits, but one on each
-##       side where glued tokens would merge (`a ^ -b`); nothing but prefix operator binds tighter,
-##       so its pieces never keep it apart;
-##   - inside bracket `[…]` glued to operand before it (index, type or generic, which tokens
-##       cannot tell apart), symbol binary operator takes none, range and its math among them, at
-##       any depth: `prev[i-1]`, `digits[i+1..<n]`, `a[f(x, y+1)]`; word operator keeps one each
-##       side, which tokeniser demands, and glued tokens that would merge keep one; array literal
-##       standing alone is no such bracket, nor generic list routine or type declares after its
-##       name, export marker or not (`func pick[I: A | B]`, `isListDeclared`);
+##   - range operator (`..`, `..<`, `..^`) takes none.
+##     It takes one on each side where piece beside it holds binary operator binding tighter
+##         (`i + 1 ..< n`).
+##     It takes one on each side too where glued tokens would merge (`1 .. ^1`, `0 .. -1`);
+##   - power operator `^` takes none, since spaced it reads as operator on bits.
+##     Where glued tokens would merge, its exponent takes parentheses instead (`a^(-b)`).
+##     Nothing but prefix operator binds tighter, so its pieces never keep it apart;
+##   - inside bracket `[…]` glued to operand before it, symbol binary operator takes none.
+##     Such bracket is index, type or generic, which tokens cannot tell apart.
+##     Symbol operator there takes none at any depth, range and its math among them.
+##       E.g. `prev[i-1]`, `digits[i+1..<n]`, `a[f(x, y+1)]`.
+##     Word operator keeps one each side, which tokeniser demands.
+##     Glued tokens that would merge keep one.
+##     Array literal standing alone is no such bracket.
+##     Nor is generic list routine or type declares after its name, export marker or not.
+##       E.g. `func pick[I: A | B]` (`isListDeclared`);
 ##   - prefix operator is glued to its operand, unless tokeniser demands one space (X.9);
 ##   - comma and semicolon take none before them and one after; colon of type, field or branch
 ##       likewise;
@@ -20,52 +24,69 @@
 ##   - trailing comment takes two before its marker, which `form.nim` holds.
 ##   Reads tokens (`tokens.nim`), so string, character, comment and quoted name never trip it.
 ##     Gap between two tokens of one line is read; line break and indent are not.
-##   Binary place: operator after operand (`isOperandEnd`), never first token of its line, since
-##       compiler reads operator opening line as no binary one. Keyword operators (`and`, `div`,
-##       `in`, …) count; `not` and `as` never stand binary.
-##   Lexer reads whether space stands before operator and whether one stands after, never how
-##       many; space before and none after reads prefix (`isUnary`), so `a -b` is call `a(-b)`.
-##     Rule therefore rewrites only spacing whose reading cannot move: spaces on both sides or
-##         on neither (`a+b`, `a  + b`), and operator ending its line, which lexer marks end and
-##         never prefix. `a -b`, `a- b` and `a ⊖b` stay, and check reports none of them.
-##   Range glued, as Architect ruled for X.9: `2..6`, `0..<n`. Piece beside range runs, at its
-##       depth on its line, through operands, prefix operators and binary operators binding
-##       tighter than range (`precedence.nim`: `..` binds at 6, `+` at 8, glyph at 8 or 9); looser
-##       operator, delimiter, bracket around it or command head ends it (`isRangeApart`). Piece
-##       holding tighter operator keeps spaces, since `i + 1..<n` reads as if range starts at 1;
-##       bracket group is operand, so spaces inside it count not. Spacing moves no parse tree, as
-##       compiler confirms, so rewrite moves no reading.
-##   Merge guard (`isMerging`): range keeps one space each side where operator glued to both
-##       neighbours lexes as other tokens, so `1 .. ^1` and `0 .. -1` stay; compound `1 ..^ 1`
-##       glues to `1..^1`, one operator still. Range in prefix place (`a[.. 2]`) stays unread.
-##   Prefix place: operator after anything but operand, which is where parser reads prefix
-##       node; spaces after it go, unless operator and operand glued lex as other tokens
-##       (`isMerging`). There exactly one space stays, so fix never splits or merges token
-##       (Architect): operand opening with operator character, since `|∙ ⊖m` glued lexes one
-##       operator `|∙⊖`, and `- -x` lexes `--`; and `-` before number, since `- 1` glued is
-##       literal `-1`, which `-128'i8` shows differs.
-##   Gap is never closed where tokens would merge: `(` before `.` (`(.` opens pragma), `[`
-##       before `:` (`[:`), `.` before `)` (`.)`), and colon after operator (`*:`, `=:`).
-##   `=` of definition, default, assignment or named argument: lexer reads `=` as no operator,
-##       so any spacing of it moves nothing, and `=` glued to operator character lexes as other
-##       operator (`=-`), which rule never reads.
-##   Never read: `::`, `.` and dot-like operators (`.?`), glued as field access; operators of
-##       `import`, `include`, `from` and `export`, whose `/` and `..` spell paths; export marker,
-##       i.e. `*` glued after name that declaration places, before anything but operand. Name
-##       opening its line, following declaration keyword, or following comma on line whose first
-##       name is marked, is so placed; name inside expression is not, so `PI*(a + b)` multiplies.
-##     `*` before `:` or `,` marks wherever name stands, as `case is_read*: bool` and
-##         `of true: fixer*: Fixer`, since neither opens operand that binary `*` takes.
+##   Binary place: operator after operand (`isOperandEnd`), never first token of its line.
+##     It is never first token since compiler reads operator opening line as no binary one.
+##     Keyword operators (`and`, `div`, `in`, …) count; `not` and `as` never stand binary.
+##   Lexer reads whether space stands before operator and whether one stands after, never how many.
+##     Space before and none after reads prefix (`isUnary`), so `a -b` is call `a(-b)`.
+##     Rule therefore rewrites only spacing whose reading cannot move:
+##       Spaces on both sides or on neither (`a+b`, `a  + b`).
+##       Operator ending its line, which lexer marks end and never prefix.
+##     `a -b`, `a- b` and `a ⊖b` stay, and check reports none of them.
+##   Range glued, as Architect ruled for X.9: `2..6`, `0..<n`.
+##     Piece beside range runs, at its depth on its line, through these:
+##       Operands and prefix operators.
+##       Binary operators binding tighter than range (`precedence.nim`).
+##         `..` binds at 6, `+` at 8, glyph at 8 or 9.
+##     Looser operator, delimiter, bracket around it or command head ends piece (`isRangeApart`).
+##     Piece holding tighter operator keeps spaces, since `i + 1..<n` reads as if range starts at 1.
+##     Bracket group is operand, so spaces inside it count not.
+##     Spacing moves no parse tree, as compiler confirms, so rewrite moves no reading.
+##   Merge guard (`isMerging`):
+##     Range keeps one space each side where operator glued to both neighbours lexes as other
+##         tokens.
+##       So `1 .. ^1` and `0 .. -1` stay.
+##     Compound `1 ..^ 1` glues to `1..^1`, one operator still.
+##     Range in prefix place (`a[.. 2]`) stays unread.
+##   Prefix place: operator after anything but operand, which is where parser reads prefix node.
+##     Spaces after it go, unless operator and operand glued lex as other tokens (`isMerging`).
+##     There exactly one space stays, so fix never splits or merges token (Architect):
+##       Operand opening with operator character, since `|∙ ⊖m` glued lexes one operator `|∙⊖`.
+##         `- -x` glued lexes `--` too.
+##       `-` before number, since `- 1` glued is literal `-1`, which `-128'i8` shows differs.
+##   Gap is never closed where tokens would merge:
+##     `(` before `.` (`(.` opens pragma).
+##     `[` before `:` (`[:`).
+##     `.` before `)` (`.)`).
+##     Colon after operator (`*:`, `=:`).
+##   `=` of definition, default, assignment or named argument:
+##     Lexer reads `=` as no operator, so any spacing of it moves nothing.
+##     `=` glued to operator character lexes as other operator (`=-`), which rule never reads.
+##   Never read:
+##     `::`, `.` and dot-like operators (`.?`), glued as field access.
+##     Operators of `import`, `include`, `from` and `export`, whose `/` and `..` spell paths.
+##     Export marker, i.e. `*` glued after name that declaration places, before anything but
+##         operand.
+##       Name is so placed where it does one of these:
+##         Opens its line.
+##         Follows declaration keyword.
+##         Follows comma on line whose first name is marked.
+##       Name inside expression is not, so `PI*(a + b)` multiplies.
+##       `*` before `:` or `,` marks wherever name stands, since neither opens operand that
+##           binary `*` takes.
+##         E.g. `case is_read*: bool` and `of true: fixer*: Fixer`.
 ##
 ##   Cost: name opening continuation line reads as declared, so `a*(b)` opening line stays.
 ##   Cost: asymmetric spacing stays, and reading holds it; its fix is choice of meaning.
 ##   Cost: spaces aligning columns of hand-shaped table go; fence keeps them (`fixes.nim`, X.1).
-##   Cost: fix spaces token lexer read, never splits nor merges it, so `1 .. ^1` and `1..^1`
-##       both stay; which one is hand's choice.
+##   Cost: `1 .. ^1` and `1..^1` both stay; which one is hand's choice.
+##     It is so since fix spaces token lexer read, never splits nor merges it.
 ##   Cost: piece is read on range's line alone, so operator of piece on line before is unread.
-##   Fixer is widener (`reports.nim`): off held line it writes spacing that widens line past
-##       `LINE_MAX`, and chain wraps line after; on held line, as in its two-argument form,
-##       spacing that would widen narrow line stays, finding and all.
+##   Fixer is widener (`reports.nim`).
+##     Off held line, it writes spacing that widens line past `LINE_MAX`.
+##       Chain wraps line after.
+##     On held line, spacing that would widen narrow line stays, finding and all.
+##       Same holds in two-argument form of fixer.
 
 {.experimental: "strictFuncs".}
 
@@ -148,8 +169,8 @@ const  #  TODO: Document.
 
 
 func tokensPath*(tokens: openArray[Token], partners: openArray[int], source: string): HashSet[int] =
-  ## Collect tokens of `import`, `include`, `from` and `export` statements: brackets, and lines
-  ##     indented under statement's own, included.
+  ## Collect tokens of `import`, `include`, `from` and `export` statements.
+  ##   Brackets, and lines indented under statement's own, are included.
   var indents: seq[int]
   for line in source.split('\n'): indents.add line.indentWidth
   var k = 0
@@ -172,9 +193,13 @@ func tokensPath*(tokens: openArray[Token], partners: openArray[int], source: str
 
 
 func isMarkerExport(tokens: openArray[Token], k: int, lasts: openArray[int], source: string): bool =
-  ## Decide whether `*` at `k` stands where export marker may: glued after name that opens its
-  ##     line, follows declaration keyword, or follows comma after name so marked; or before `:`
-  ##     or `,`, which opens no operand, as on `case` field and field of branch.
+  ## Decide whether `*` at `k` stands where export marker may.
+  ##   Marker may stand glued after name that does one of these:
+  ##     Opens its line.
+  ##     Follows declaration keyword.
+  ##     Follows comma after name so marked.
+  ##   Marker may stand too before `:` or `,`, which opens no operand.
+  ##     E.g. on `case` field and field of branch.
   ##   Name inside expression declares nothing, so `*` after it multiplies.
   if tokens[k].spelling(source) != "*" or k == 0: return false
   let name = tokens[k - 1]
@@ -188,9 +213,9 @@ func isMarkerExport(tokens: openArray[Token], k: int, lasts: openArray[int], sou
 
 
 func isMerging*(source: string, run: openArray[Token]): bool =
-  ## Decide whether tokens of run glued lex as other tokens: one operator, as `|∙` and `⊖` lex
-  ##     `|∙⊖`, or one literal, as `-` and `1` lex `-1`. Binary operator is read with both its
-  ##     neighbours, so `i-1` stays three tokens.
+  ## Decide whether tokens of run glued lex as other tokens.
+  ##   Result is one operator, as `|∙` and `⊖` lex `|∙⊖`, or one literal, as `-` and `1` lex `-1`.
+  ##   Binary operator is read with both its neighbours, so `i-1` stays three tokens.
   var spellings: seq[string]
   for t in run: spellings.add t.spelling(source)
   let glued = spellings.join
@@ -216,8 +241,8 @@ func around(source: string, tokens: openArray[Token], k: int, spaces: int): seq[
 
 
 func respacingGap(tokens: openArray[Token], k: int, source: string): Respacing =
-  ## Read rule of list holding gap between tokens `k - 1` and `k`, where gap breaks it; edits
-  ##     empty where no rule reads gap or gap holds it.
+  ## Read rule of list holding gap between tokens `k - 1` and `k`, where gap breaks it.
+  ##   Edits are empty where no rule reads gap or gap holds it.
   let
     (a, b) = (tokens[k - 1], tokens[k])
     (left, right) = (a.spelling(source), b.spelling(source))
@@ -252,9 +277,11 @@ func column(source: string, at: int): int =
 
 
 func isListDeclared(tokens: openArray[Token], k: int, source: string): bool =
-  ## Decide whether `[` at `k` opens generic list that declaration names: after name, export
-  ##     marker optional, that routine keyword or `type` heads on its line, or that opens entry
-  ##     line of `type` section, i.e. nearest line above at smaller indent opens with `type`.
+  ## Decide whether `[` at `k` opens generic list that declaration names.
+  ##   List stands after name, export marker optional, where name is one of these:
+  ##     Name that routine keyword or `type` heads on its line.
+  ##     Name that opens entry line of `type` section.
+  ##       I.e. nearest line above at smaller indent opens with `type`.
   var j = k - 1
   if j > 0 and tokens[j].spelling(source) == "*" and tokens[j - 1].after == tokens[j].first:
     dec j
@@ -277,9 +304,10 @@ func isListDeclared(tokens: openArray[Token], k: int, source: string): bool =
 func elementsLine(
   tokens: openArray[Token]; partners: openArray[int]; k: int; source: string
 ): (seq[Element], int) =
-  ## Read elements around token `k` on its line, at its depth, with index of element opening at
-  ##     `k`, `-1` where none: bracket group of line is passed whole, and comment or bracket opening
-  ##     or closing elsewhere ends reading.
+  ## Read elements around token `k` on its line, at its depth, with index of element opening at `k`.
+  ##   Index is `-1` where none.
+  ##   Bracket group of line is passed whole.
+  ##   Comment or bracket opening or closing elsewhere ends reading.
   let line = tokens[k].line
   var first = k - 1
   while first >= 0 and tokens[first].line == line:
@@ -302,9 +330,10 @@ func elementsLine(
 func isRangeApart(
   tokens: openArray[Token]; partners: openArray[int]; k: int; source: string
 ): bool =
-  ## Decide whether piece on either side of range at `k` holds binary operator binding tighter
-  ##     than range. Piece is read on range's line, at its depth: bracket group is operand, and
-  ##     looser operator, delimiter, bracket around it or command head ends it.
+  ## Decide whether piece beside range at `k` holds binary operator binding tighter than range.
+  ##   Piece is read on range's line, at its depth.
+  ##   Bracket group is operand.
+  ##   Looser operator, delimiter, bracket around it or command head ends piece.
   let (elements, at) = tokens.elementsLine(partners, k, source)
   if at < 0 or elements[at].kind != KindElement.Binary: return false
 
@@ -329,9 +358,10 @@ func isRangeApart(
 func exponentLast(
   tokens: openArray[Token]; partners: openArray[int]; k: int; source: string
 ): int =
-  ## Read last token of exponent of power operator at `k`: prefix operators, then one operand
-  ##     with call, index or field glued after it, on line of `k`; `-1` where exponent reads
-  ##     otherwise, or runs past line.
+  ## Read last token of exponent of power operator at `k`.
+  ##   Exponent is prefix operators, then one operand with call, index or field glued after it.
+  ##   Exponent stands on line of `k`.
+  ##   Return `-1` where exponent reads otherwise, or runs past line.
   let (elements, at) = tokens.elementsLine(partners, k, source)
   if at < 0 or elements[at].kind != KindElement.Binary: return -1
   var m = at + 1
@@ -417,8 +447,9 @@ func respacings(source: string): seq[Respacing] =
                                KindToken.Character, KindToken.Quoted}
       if not is_operand_next: continue
 
-    # Space binary operator one each side, and glue range unless it stands apart, and power unless
-    #     glued tokens merge; one ending its line takes one before.
+    # Space binary operator one each side.
+    #   Glue range unless it stands apart, and power unless glued tokens merge.
+    #   Operator ending its line takes one before.
     let (is_range, is_power) = (text in OPERATORS_RANGE, text == OPERATOR_POWER)
     if is_line_end:
       if left == 1: continue

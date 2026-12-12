@@ -1,23 +1,26 @@
-## Hold fixed waits out of drive code (Article IX.12): `sleep` and `sleepAsync` of Nim, and
-##     `waitForTimeout` of Playwright, each with what replaces it.
+## Hold fixed waits out of drive code (Article IX.12).
+##   Fixed waits are `sleep` and `sleepAsync` of Nim, and `waitForTimeout` of Playwright.
+##   Report names each with what replaces it.
 ##   Fixed wait reads real clock in every context, so it is only real-clock read text can tell
 ##       apart.
-##     Timer such as `setTimeout`, `performance.now` or `getMonoTime` is unread: inside page under
-##         Playwright's clock same name is simulated read, so check over it would report every
-##         correctness drive.
+##     Timer such as `setTimeout`, `performance.now` or `getMonoTime` is unread.
+##       Inside page under Playwright's clock same name is simulated read.
+##       So check over it would report every correctness drive.
 ##   Caller decides which file is drive code, and passes it alone (`is_drive` of `chain.nim`):
-##     `curator/audit` reads `tests/` and `tools/` of each project, and command line reads none,
-##         since folders of drive code are habit of one repository.
-##   Nim names compare as Nim compares them (`identity`), so `sleep_async` is `sleepAsync`, and
-##       Playwright's name reads in Nim binding too. Nim source is read with comments and strings
-##       blanked, so suite holding its fixtures as strings reports nothing.
-##   Caller reading other syntax passes identifiers of each line, those its comments hold left
-##       out, and only Playwright's name reads there, exactly: `sleep` of TypeScript is drive's own
-##       helper, often on page's clock.
+##     `curator/audit` reads `tests/` and `tools/` of each project.
+##     Command line reads none, since folders of drive code are habit of one repository.
+##   Nim names compare as Nim compares them (`identity`), so `sleep_async` is `sleepAsync`.
+##     So Playwright's name reads in Nim binding too.
+##   Nim source is read with comments and strings blanked.
+##     So suite holding its fixtures as strings reports nothing.
+##   Caller reading other syntax passes identifiers of each line, those its comments hold left out.
+##     Only Playwright's name reads there, exactly:
+##       `sleep` of TypeScript is drive's own helper, often on page's clock.
 ##   No fixer: what replaces fixed wait is condition or clock drive moves, which text does not hold.
 ##
 ##   Cost: drive kept outside directories caller names is unseen, and so is window built from page
-##       timer; both hold by reading.
+##       timer.
+##     Both hold by reading.
 
 {.experimental: "strictFuncs".}
 
@@ -43,8 +46,8 @@ func replacement(identifier: string, is_nim: bool): string =
 
 
 func checkWaits*(path: string, lines: openArray[seq[string]], is_nim: bool): seq[Report] =
-  ## Report fixed wait named by identifiers of each line, with its replacement; Nim's names read
-  ##     where `is_nim`, as Nim compares them, else Playwright's alone, exactly.
+  ## Report fixed wait named by identifiers of each line, with its replacement.
+  ##   Nim's names read where `is_nim`, as Nim compares them, else Playwright's alone, exactly.
   for i, line in lines:
     for identifier in line:
       let replacement = identifier.replacement(is_nim)

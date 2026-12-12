@@ -34,6 +34,7 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
   PASTED = " cadzu"  ## le selci'a poi le cipra cu punji ke'a
+  TEXT_KEYED = "mi klama le zarci"  ## le selci'a poi le cipra cu ciska ne'i le pamoi valsi
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
   CLASS_GROUP = ["g-pred", "g-sumti", "g-num", "g-tag", "g-link", "g-free", "g-struct", "g-bad"]
     ## lo klesi pe `CSS` pe ro girzu be lo valsi to `text_layers.nim` toi
@@ -83,10 +84,12 @@ proc pressed(editor: JsObject, key: cstring) {.importjs:
   ## rinka pa nu danre pa batke
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
-proc hovered(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
-    "'pointerover', { pointerType: 'mouse', bubbles: true })); n.dispatchEvent(new MouseEvent(" &
-    "'mouseover', { bubbles: true })); })(#)".}
-  ## rinka pa nu le korbi cu pencu le dacti
+proc hovered(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingClientRect(), " &
+    "x = r.left + r.width / 2, y = r.top + r.height / 2; n.dispatchEvent(new PointerEvent(" &
+    "'pointerover', { pointerType: 'mouse', bubbles: true, clientX: x, clientY: y })); " &
+    "n.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: x, clientY: y })); " &
+    "})(#)".}
+  ## rinka pa nu le korbi cu pencu le midju be le dacti
 proc left(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
     "'pointerleave', { pointerType: 'mouse' })); n.dispatchEvent(new MouseEvent('mouseleave')); " &
     "})(#)".}
@@ -328,6 +331,39 @@ proc runSuite() {.async.} =
   expectThat editor.shownText == TYPED[0 ..< ^1] & PASTED, "redo puts paste back"
   await settled()
   ended "Typing, erasing, paste, undo and redo keep text and caret, and page reads what was typed"
+
+  # pa nu danre pa batke cu punji le lerfu ne'i le valsi ca le nu ri fasnu
+  #   .i ku'i le linji cu se pixra ba lo nu le nu ciska cu denpa
+  #   .i se ki'u bo pa nu danre pa batke cu denpa no nu pixra le linji
+  drawn(cstring(TEXT_KEYED).toModel, none((int, int, bool)))
+  await settled()
+  editor.focused
+  let
+    word_keyed = DOCUMENT.querySelector("#editor .w[data-w=\"0\"]")
+    unit_keyed = DOCUMENT.querySelector("#editor .unit")
+    spoken_keyed = $word_keyed.textContent.to(cstring)
+    at_keyed = spoken_keyed.len
+  selected(at_keyed, at_keyed)
+  editor.inputted("insertText", "x")
+  expectThat $word_keyed.textContent.to(cstring) == spoken_keyed & "x",
+      "key puts its letter in its word at once: " & $word_keyed.textContent.to(cstring)
+  expectThat DOCUMENT.querySelector("#editor .unit") == unit_keyed, "key draws no bar at once"
+  let caret_keyed = selectionOffsets()
+  expectThat caret_keyed.isSome and caret_keyed.get[0] == at_keyed + 1 and
+      caret_keyed.get[1] == at_keyed + 1, "caret stands after letter: " & $caret_keyed
+  editor.inputted("insertText", "y")
+  expectThat $word_keyed.textContent.to(cstring) == spoken_keyed & "xy" and
+      DOCUMENT.querySelector("#editor .unit") == unit_keyed, "next key puts its letter at once too"
+  expectThat $current().text == spoken_keyed & "xy" & TEXT_KEYED[at_keyed ..^ 1],
+      "page holds text typed at once: " & $current().text
+  await settled()
+  expectThat DOCUMENT.querySelector("#editor .unit") != unit_keyed, "bars draw once typing pauses"
+  expectThat editor.shownText == spoken_keyed & "xy" & TEXT_KEYED[at_keyed ..^ 1],
+      "draw of bars shows text typed: " & editor.shownText
+  let caret_drawn = selectionOffsets()
+  expectThat caret_drawn.isSome and caret_drawn.get[0] == at_keyed + 2,
+      "draw of bars keeps caret: " & $caret_drawn
+  ended "Key puts its letter in its word at once, and bars draw once typing pauses"
 
   # lo se tcidu pe lo pu selci'a poi klama ba lo mupli cu basti no da
   let

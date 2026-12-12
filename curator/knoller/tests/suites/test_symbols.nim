@@ -1,7 +1,9 @@
-## Hold semantic pass to its contract: answer lines read as symbols, one block per command;
-##     included file resolves through file including it; site resolves to symbol that
-##     `nimsuggest` of toolchain reads there, and file that compiles nowhere is answered
-##     unresolved. `nimsuggest` is real here: one beside compiler building this suite.
+## Hold semantic pass to its contract.
+##   Answer lines read as symbols, one block per command.
+##   Included file resolves through file including it.
+##   Site resolves to symbol that `nimsuggest` of toolchain reads there.
+##   File that compiles nowhere is answered unresolved.
+##   `nimsuggest` is real here: one beside compiler building this suite.
 
 {.experimental: "strictFuncs".}
 
@@ -146,9 +148,10 @@ suite "Internal: Symbols":
 
 
   test "compile of file takes each define its request names, and none of its own":
-    # Case held: pass compiled each file under directory `tests` with `-d:testing`, define stubs
-    #     of one repository pass (#886). Domain: name declared under define alone, under `tests`
-    #     and outside, with define named and without.
+    # Case held (#886): pass compiled each file under directory `tests` with `-d:testing`.
+    #   `-d:testing` is define stubs of one repository pass.
+    #   Domain: name declared under define alone, under `tests` and outside, with define named and
+    #       without.
     let
       root = createTempDir("knoller_", "_symbols")
       source = "when defined(testing):\n  let x = 3\nlet y = x.float\n"
@@ -176,8 +179,9 @@ suite "Internal: Symbols":
 
 
   test "requests of one includer share one run, with options of first of them":
-    # Includer compiles once for every file it includes, so options of one request stand for
-    #     all, those of first (`resolve`). Domain: first names define, and second, after it, none.
+    # Includer compiles once for every file it includes.
+    #   So options of one request stand for all, those of first (`resolve`).
+    #   Domain: first names define, and second, after it, none.
     let
       root = createTempDir("knoller_", "_symbols")
       files = @[
@@ -203,14 +207,19 @@ suite "Internal: Symbols":
 
 
   test "runs of one entry are alike in one folder, or where no configuration file stands":
-    # Case of critic of #1128: compiler reads configuration from folder of entry and each above
-    #     it (`nimconf.nim` of compiler), so rule on files between both folders guarded nothing;
-    #     script reads folder it runs in (`getCurrentDir`), and `config.nims` above both shared run
-    #     of two folders. Case of critic of its fixes: relative `--nimblePath` or `--lib` of
-    #     `nim.cfg` reads from folder run starts in (`commands.nim` of compiler). Domain: no file,
-    #     and each of `nim.cfg` and `config.nims` above both folders and in folder of entry, and
-    #     `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg` beside it; by runs in one folder
-    #     and in two, each way round.
+    # Case of critic of #1128:
+    #   Compiler reads configuration from folder of entry and each above it (`nimconf.nim` of
+    #       compiler).
+    #     So rule on files between both folders guarded nothing.
+    #   Script reads folder it runs in (`getCurrentDir`), and `config.nims` above both shared run
+    #       of two folders.
+    # Case of critic of its fixes:
+    #   Relative `--nimblePath` or `--lib` of `nim.cfg` reads from folder run starts in
+    #       (`commands.nim` of compiler).
+    # Domain, by runs in one folder and in two, each way round:
+    #   No file.
+    #   Each of `nim.cfg` and `config.nims` above both folders and in folder of entry.
+    #   `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg` beside entry.
     for (configuration, is_configured) in [
       ("", false), ("nim.cfg", true), ("config.nims", true), ("p/nim.cfg", true),
       ("p/config.nims", true), ("p/b.nims", true), ("p/b.nim.cfg", true), ("p/b.nimcfg", true),
@@ -231,9 +240,10 @@ suite "Internal: Symbols":
 
 
   test "toolchain with no nimsuggest leaves each file unresolved, and says so":
-    # Case as found: PATH held `nim` and no `nimsuggest`, and two conversions of
-    #     `pga/multivectors.nim:75` of PGA library (`749fecf`) stayed unfixed with no warning,
-    #     since empty output read as one clean answer.
+    # Case as found: PATH held `nim` and no `nimsuggest`.
+    #   Two conversions of `pga/multivectors.nim:75` of PGA library (`749fecf`) stayed unfixed with
+    #       no warning.
+    #     They did so since empty output read as one clean answer.
     let
       root = createTempDir("knoller_", "_symbols")
       bare = createTempDir("knoller_", "_bin")  # toolchain directory holding no `nimsuggest`
@@ -260,9 +270,10 @@ suite "Internal: Symbols":
 
 
   test "project path holding colon resolves, as Windows drive does":
-    # Case found by survey of suites for Windows: each command names file unquoted, and
-    #     `nimsuggest` reads file up to first `:`, so drive `C:` of every path there split each
-    #     command. Directory name holds colon here, where POSIX allows it.
+    # Case found by survey of suites for Windows: each command names file unquoted.
+    #   `nimsuggest` reads file up to first `:`.
+    #   So drive `C:` of every path there split each command.
+    #   Directory name holds colon here, where POSIX allows it.
     let
       root = createTempDir("knoller_", when defined(windows): "_symbols" else: "_drive:c")
       files = @[
@@ -306,9 +317,10 @@ suite "Internal: Symbols":
 
 
   test "checks on several threads at once each end, with answer check alone gives":
-    # Case held: `nim check` read its text through pipe, and child another thread started meanwhile
-    #     kept copy of its write end, so compiler waited on end of text for ever (#1001). Domain:
-    #     clean text and text holding error, on more jobs than threads.
+    # Case held (#1001): `nim check` read its text through pipe.
+    #   Child another thread started meanwhile kept copy of write end of pipe.
+    #   So compiler waited on end of text for ever.
+    #   Domain: clean text and text holding error, on more jobs than threads.
     let directory = createTempDir("knoller_", "_checks")
     defer: removeDir(directory)
     let jobs = toSeq(1 .. 8).mapIt(Checking(
@@ -344,8 +356,9 @@ suite "Internal: Symbols":
   test "compiler that does not start leaves check unclean, and says so":
     let directory = createTempDir("knoller_", "_checks")
     defer: removeDir(directory)
-    # Case held: through `cmd` of Windows, check of path naming no compiler said nothing of
-    #     compiler that did not run, as `sh` does (#1014). Domain: path naming no file.
+    # Case held (#1014), through `cmd` of Windows:
+    #   Check of path naming no compiler said nothing of compiler that did not run, as `sh` does.
+    # Domain: path naming no file.
     let answer = checked("let a = 1\n", directory, directory / "nim-absent", [])
     check not answer.is_clean and answer.reason.startsWith("compiler did not run: ")
     check answer.reason.contains("nim-absent")  # names compiler it looked for, on each platform

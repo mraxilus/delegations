@@ -28,16 +28,16 @@ import ../../tools/lists
 
 
 const  #  Fix seed, sample count, width and fixture lines of laws of lists.
-  SEED = 1997  ## Seed of every random draw, year of CLL first edition.
-  SAMPLES = 200  ## Random entries, and random orders of lines, each law is checked over.
-  WIDTH = 100  ## Column limit of Article X.1, which rendered lines keep.
-  COUNT_LINES_LUJVO = 3846  ## Lines of `lujvo.txt` that `DIGEST_LUJVO` pins, none blank.
-  CHARACTERS_TEXT = "abcdefxyz0123'/()[]$;\""  ## Characters random words are spelled from.
-  LETTERS_LOJBAN = {'a'..'z', '\''}  ## Characters word of either list holds.
+  SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
+  SAMPLES = 200  ## Count random entries, and random orders of lines, each law is checked over.
+  WIDTH = 100  ## Hold column limit of Article X.1, which rendered lines keep.
+  COUNT_LINES_LUJVO = 3846  ## Count lines of `lujvo.txt` that `DIGEST_LUJVO` pins, none blank.
+  CHARACTERS_TEXT = "abcdefxyz0123'/()[]$;\""  ## Hold characters random words are spelled from.
+  LETTERS_LOJBAN = {'a'..'z', '\''}  ## Hold characters word of either list holds.
   TEXT_MODULE_GISMU = staticRead("../../src/rictadni/lists/gismu.nim")
-    ## Committed module of gismu list, as text.
+    ## Hold committed module of gismu list, as text.
   TEXT_MODULE_LUJVO = staticRead("../../src/rictadni/lists/lujvo.nim")
-    ## Committed module of lujvo list, as text.
+    ## Hold committed module of lujvo list, as text.
 
   LINE_HEADER =
       " 01436 Lojban                  gismu list  9/26/94        01436 Draft dictionary " &
@@ -45,46 +45,46 @@ const  #  Fix seed, sample count, width and fixture lines of laws of lists.
       "cultural neutrality; physical attributes are safest. Use place structures.  rafsi " &
       "list baselined as of this date.  Note: a complete set can be partially specified " &
       "with etcetera (ce zo'e)"
-    ## Line 1 of `gismu.txt`: header, which converter skips.
+    ## Hold line 1 of `gismu.txt`: header, which converter skips.
   LINE_BACRU =
       " bacru         ba'u utter                                     x1 utters " &
       "verbally/says/phonates/speaks [vocally makes sound] x2                              " &
       "   1h 386    [also voices; does not necessarily imply communication or audience; " &
       "('says' is usually cusku)]; (cf. krixa, cusku, casnu, tavla, voksa, pinka)"
-    ## Line 2 of `gismu.txt`: `bacru`, one CV'V rafsi in third slot.
+    ## Hold line 2 of `gismu.txt`: `bacru`, one CV'V rafsi in third slot.
   LINE_BAKFU =
       " bakfu baf          bundle               'pack'               x1 is a " &
       "bundle/package/cluster/clump/pack [shape/form] containing x2, held together by x3   " &
       "     9b   3    (cf. daski, dakli, tanxe)"
-    ## Line 6 of `gismu.txt`: `bakfu`, hint in quotes.
+    ## Hold line 6 of `gismu.txt`: `bakfu`, hint in quotes.
   LINE_BI =
       " bi    biv          8                                         digit/number: 8 " &
       "(digit)                                                                          3a " &
       "  0"
-    ## Line 45 of `gismu.txt`: cmavo `bi`, carrying rafsi.
+    ## Hold line 45 of `gismu.txt`: cmavo `bi`, carrying rafsi.
   LINE_BLOTI =
       " bloti lot blo lo'i boat                                      x1 is a " &
       "boat/ship/vessel [vehicle] for carrying x2, propelled by x3                         " &
       "     7f  33    (cf. falnu, fulta, marce, jatna, sabnu)"
-    ## Line 65 of `gismu.txt`: `bloti`, every rafsi slot full.
+    ## Hold line 65 of `gismu.txt`: `bloti`, every rafsi slot full.
   LINE_CUKTA =
       " cukta     cku      book                                      x1 is a book " &
       "containing work x2 by author x3 for audience x4 preserved in medium x5              " &
       "1f 163    [x1 is a manifestation/container [a physical object or its analogue] of a " &
       "work/content, not necessarily using paper (= selpapri)]; (cf. cfika, prina, prosa, " &
       "tcidu, papri)"
-    ## Line 247 of `gismu.txt`: `cukta`, CCV rafsi alone.
+    ## Hold line 247 of `gismu.txt`: `cukta`, CCV rafsi alone.
   LINE_DATNI =
       " datni              data                                      x1 (du'u) " &
       "[fact/measurement] is data/information/statistic(s) about x2 gathered by method x3  " &
       "   8b  14    [evidence (= velji'i datni or just velji'i, sidydatni)] (cf. fatci, " &
       "saske, vreji)"
-    ## Line 290 of `gismu.txt`: `datni`, no rafsi.
+    ## Hold line 290 of `gismu.txt`: `datni`, no rafsi.
   LINE_VREJI =
       " vreji rej     vei  record                                    x1 is a record of x2 " &
       "(data/facts/du'u) about x3 (object/event) preserved in medium x4            8c   4  " &
       "  (cf. sorcu, datni, papri)"
-    ## Line 1333 of `gismu.txt`: `vreji`, CVC and CVV rafsi.
+    ## Hold line 1333 of `gismu.txt`: `vreji`, CVC and CVV rafsi.
   LINES_GISMU = [LINE_BACRU, LINE_BAKFU, LINE_BI, LINE_BLOTI, LINE_CUKTA, LINE_DATNI, LINE_VREJI]
     ## Sample lines of `gismu.txt` after header, in its order.
   TEXT_GISMU = LINE_HEADER & "\n" & LINES_GISMU.join("\n") & "\n"
@@ -93,22 +93,22 @@ const  #  Fix seed, sample count, width and fixture lines of laws of lists.
       " co'a          co'a initiative                                interval event con" &
       "tour: at the starting point of ...; initiative                   >|<    |      -" &
       "         [beginning (= co'a(r)-)]; (cf. cfari, krasi, clira)"
-    ## Line 219 of `gismu.txt`: `co'a`, definition holding run of spaces.
+    ## Hold line 219 of `gismu.txt`: `co'a`, definition holding run of spaces.
   LINE_COU =
       " co'u          co'u cessative                                 interval event con" &
       "tour: at the ending point of ... even if not done; cessative      |  >< |      -" &
       "         [ending (= co'u(r)-)]; (cf. sisti, fanmo)"
-    ## Line 221 of `gismu.txt`: `co'u`, definition holding run of spaces.
+    ## Hold line 221 of `gismu.txt`: `co'u`, definition holding run of spaces.
   LINE_SIRJI =
       " sirji sir          straight                                  x1 is straight/dir" &
       "ect/line segment/interval between x2 and x3; (adjective:)  x1 is linear        6" &
       "f  13    (cf. korcu, linji, kruvi, kuspe)"
-    ## Line 1083 of `gismu.txt`: `sirji`, definition holding run of spaces.
+    ## Hold line 1083 of `gismu.txt`: `sirji`, definition holding run of spaces.
   LINE_ZAO =
       " za'o          za'o superfective                              interval event con" &
       "tour: continuing too long after natural end of ...; superfective  |     ---->  a" &
       "t   0    (cf. dukse)"
-    ## Line 1397 of `gismu.txt`: `za'o`, definition holding run of spaces.
+    ## Hold line 1397 of `gismu.txt`: `za'o`, definition holding run of spaces.
   TEXT_SPACED = LINE_HEADER & "\n" & [LINE_COA, LINE_COU, LINE_SIRJI, LINE_ZAO].join("\n") & "\n"
     ## Sample of `gismu.txt` whose definitions hold runs of spaces, header first.
   EXPECTED_GISMU = [
@@ -159,44 +159,44 @@ const  #  Fix seed, sample count, width and fixture lines of laws of lists.
           "in medium x4",
     ),
   ]
-    ## Entry of each sample line, fields read off by hand from columns of `entries.nim`.
+    ## Hold entry of each sample line, fields read off by hand from columns of `entries.nim`.
 
   LINE_BAARMOA = "ba'armo'a:barna+morna:pattern of marks:$morna1 $morna2 $=barna1 $morna3 $barna2"
-    ## Line 1 of `lujvo.txt`: tanru in lojban.
+    ## Hold line 1 of `lujvo.txt`: tanru in lojban.
   LINE_BADGAI =
       "badgai#defend+cover: protective cover/ shield:$bandu1 $=gacri1 $bandu2 $=gacri1 " &
       "$bandu3"
-    ## Line 14 of `lujvo.txt`: tanru in English keywords, after `#`.
+    ## Hold line 14 of `lujvo.txt`: tanru in English keywords, after `#`.
   LINE_DATNYVEI =
       "datnyvei:datni+vreji:file (incl. computers):$vreji1 $vreji2 $=datni2 $vreji3 " &
       "$vreji4 [ = manner of encoding]"
-    ## Line 634 of `lujvo.txt`: `datnyvei`, tanru in lojban.
+    ## Hold line 634 of `lujvo.txt`: `datnyvei`, tanru in lojban.
   LINE_FEBJICLA = "febjicla#boil+stir:roil:roil:$jicla1 $jicla2 $=febvi1"
-    ## Line 841 of `lujvo.txt`: English, gloss given twice; first kept.
+    ## Hold line 841 of `lujvo.txt`: English, gloss given twice; first kept.
   LINE_CIMNALSRA = "cimnalsra:foldi::cilmo+na'e+srasu foldi marsh"
-    ## Line 360 of `lujvo.txt`: one part, gloss empty.
+    ## Hold line 360 of `lujvo.txt`: one part, gloss empty.
   LINE_SEZYPEVDUA =
       "sezypevdu'a:sevzi+[figurative::]+dunda to dedicate oneself to someone/something, to " &
       "give oneself away"
-    ## Line 2848 of `lujvo.txt`: colons inside bracket, gloss empty.
+    ## Hold line 2848 of `lujvo.txt`: colons inside bracket, gloss empty.
   LINE_JGETERJOE = "jgeterjo'e#knot+3rd-place-of+joined"
-    ## Line 1238 of `lujvo.txt`: `#` and no colon, so no gloss.
+    ## Hold line 1238 of `lujvo.txt`: `#` and no colon, so no gloss.
   LINE_CIERSMITAI =
       "ci'ersmitai#system+similar+shape:$tarmi1 $=simsa1 $tarmi2 $=simsa2 $ciste1 $=simsa3"
-    ## Line 322 of `lujvo.txt`: `#`, and place structure for gloss.
+    ## Hold line 322 of `lujvo.txt`: `#`, and place structure for gloss.
   LINE_PEVYSOASELTAI =
       "pevyso'aseltai#[figurative:]+egg+2nd-place-of+shape:egg-shaped:$tarmi2 $tarmi1"
-    ## Line 2261 of `lujvo.txt`: `#`, colon inside bracket.
+    ## Hold line 2261 of `lujvo.txt`: `#`, colon inside bracket.
   LINE_DATKYPIU = "datkypi'u gairki'e:datka+pimlu gacri+kicne:eiderdown [quilt]"
-    ## Line 630 of `lujvo.txt`: phrase for word, space inside.
+    ## Hold line 630 of `lujvo.txt`: phrase for word, space inside.
   LINE_JAIRTAI = "jairtai:denmi:xance jgari+tarmi denmi xance:fist:$tarmi1 (omit $tarmi2 $=jgari3)"
-    ## Line 1091 of `lujvo.txt`: five fields, one part.
+    ## Hold line 1091 of `lujvo.txt`: five fields, one part.
   LINE_BLOTI_ZERLEA = "bloti zerle'a:bloti zekri+lebna:pirate:"
-    ## Line 150 of `lujvo.txt`: phrase for word, gloss closed by colon.
+    ## Hold line 150 of `lujvo.txt`: phrase for word, gloss closed by colon.
   LINE_NALSUTYDZUKEPKLA =
       "nalsutydzukepkla:na'e+sutra+cadzu+,+klama:to go without walking fast:$klama1 " &
       "$klama2 $klama3 $klama4 $klama5"
-    ## Line 2008 of `lujvo.txt`: `,` among parts.
+    ## Hold line 2008 of `lujvo.txt`: `,` among parts.
   LINES_LUJVO_KEPT = [LINE_BAARMOA, LINE_BADGAI, LINE_DATNYVEI, LINE_FEBJICLA]
     ## Sample lines of `lujvo.txt` converter keeps.
   LINES_LUJVO_LEFT = [
@@ -237,7 +237,7 @@ const  #  Fix seed, sample count, width and fixture lines of laws of lists.
       gloss: "roil",
     ),
   ]
-    ## Entry of each line kept, fields read off by hand.
+    ## Hold entry of each line kept, fields read off by hand.
 
 
 func entryGismu(word: string): Option[EntryGismuEnglish] =
@@ -278,7 +278,7 @@ proc textRandom(count: int): string =
 
 proc textSpaced(count: int): string =
   ## Draw text of `count` words, one to five spaces apart, with spaces at either end sometimes.
-  for n in 0 ..< count:
+  for n in 0..<count:
     if n > 0 or rand(3) == 0: result.add repeat(' ', rand(1..5))
     for _ in 1..rand(1..20): result.add CHARACTERS_TEXT.sample
   if rand(3) == 0: result.add repeat(' ', rand(1..5))

@@ -1,7 +1,7 @@
 ## Plan couple's arms through turn: at each moment, comfiest pose near last one that keeps
 ##   hands joined, every capsule clear of every other, every joint inside its range, and
 ##   joined hands inside their band.
-##   Engine then springs every joint toward plan and judges.
+##   Engine then stands every moment of plan and judges it (`walk.replay`).
 ##
 ##   Why plan at all: engine carries arms where weak pulls on hands leave them, and arms
 ##     caught on head or on each other stay caught.  Dancer chooses whole arm, and so does
@@ -18,26 +18,26 @@
 import std/[bitops, math, options, typetraits]
 
 import ./[body, hold, rig, vector]
-from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`,
-  abs, cos, isAtLeast, max, Metres, min, Radians, sin, toRadians, TOLERANCE_ABS, Turns
+from ../src/dance_ontology/measure import `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`, `=~`, abs, cos,
+  isAtLeast, max, Metres, min, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 from ./shoulder import outside
-from ./rigid {.all.} import ARM_FIRST, ArmPlacing, DEPTH_FIRST, ELBOW_END, ELBOWS_APART,
-  faceCapsule, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules,
+from ./rigid {.all.} import ARM_FIRST, ArmPlacing, CLEAR, DEPTH_FIRST, ELBOW_END, ELBOWS_APART,
+  faceCapsule, FACING, FreedomArm, FREEDOMS_SHOULDER, FREEDOMS_WRIST, GIRDLE_RADIUS, handCapsules,
   INDEX_APART, indexArm, indexDepth, INDEX_SIDEWAYS, indexWaist, Matrix, MATRIX_REST, ON_UPPER,
-  order, PartArm, PartHand, relaxedCapsules, SIZE, times, transposed, trunkCapsules, turnAbout,
-  turnVector, twistEnds
+  order, OVER, PartArm, PartHand, RAISE, relaxedCapsules, SAG, SIZE, SPREAD_STANDING, times,
+  transposed, trunkCapsules, turnAbout, turnVector, twistRange
 
 
-const
+const  #  Count capsules and terms of cost of one arm, and capsules of all four.
   PER_ARM_CAPSULES = enumLen(PartArm)  ## Count capsules of one arm, shoulder outward.
   ARM_CAPSULES = enumLen(Body) * enumLen(Arm) * PER_ARM_CAPSULES
     ## Count capsules of four arms, after trunks.
+  PER_ARM_EASES = 6  ## Count eases of one arm: twist, bend, cone, extend, protract, elevate.
+  PER_ARM_MARGINS = 4  ## Count margins of one arm: twist, cone, extend, shoulder's edge.
 
-type
+type  #  Define plan, capsules it places, and what one moment asks of it.
   Plan* = array[SIZE, float]
     ## Define one pose of couple, as planner holds it: laid out as `rigid.indexArm` locates it.
-
-  Capsule* = tuple[a, z: Vector, radius: Metres]
 
   Owner = enum  ## Define what one capsule is part of.
     Trunk, Limb, Face
@@ -78,7 +78,7 @@ type
     pairs: seq[(int, int)]
     crossing: seq[int]  ## List pairs of one dancer's upper arm and their other arm, by place.
 
-const
+const  #  Set room plan keeps round arms, hoop that winds swan, window of facing, and bounds.
   LUT_LINK_BY_PART: array[PartArm, LinkArm] =
     [LinkArm.Girdle, LinkArm.Upper, LinkArm.Fore, LinkArm.Palm, LinkArm.Palm, LinkArm.Palm]
     ## Give link each capsule of arm hangs on.
@@ -101,9 +101,13 @@ const
     ##     unmeasured, to move which moment weighs hoop near whole turn, and every plan after it.
     ##   Rounding places wind of whole turn either side: 50 full strides sum to 1.0000000000000004,
     ##     past bound, so that moment weighs hoop.
-  FACE_WINDOW = 0.1
+  FACE_WINDOW = 2.0 * FACING
     ## Bound fraction of way up within which plan holds hands at torso band: twice judge's
-    ##   `rigid.FACING`, so engine following plan has hands down when judged.
+    ##   `rigid.FACING`, so engine standing plan has hands down when judged.
+  HEIGHTS_ANY = (lower: Metres(0.0), upper: Metres(3.0))
+    ## Hold band of problem before moment sets its own (`bandAt`): floor to over any reach.
+  TURN_BALL_MOST = 7.0
+    ## Bound each component of ball's turn vector, in radians: beyond whole turn, `2π`.
 
 func apply(a: Matrix, v: Vector): Vector =
   ## Turn vector by matrix, i.e. `a` `v`.
@@ -143,7 +147,7 @@ func twistBall(turn: Matrix): Radians =
   Radians(arctan2(turn[1][0] - turn[0][1], turn[0][0] + turn[1][1]))
 
 
-type
+type  #  Define arm and couple as plan places them.
   ArmPlaced* = object  ## Define one arm placed in world, and what its joints read.
     shoulder*, elbow*, wrist*, join*: Vector
     carried*: Vector  ## Locate where hand is carried, which band is asked of (`limb.pointCarried`).
@@ -174,26 +178,21 @@ func facingChest*(plan: Plan, who: Body, wind: Turns, is_away: bool, turner = Bo
   if who == Body.One: Radians(PI / 2.0) + turned + waist
   else: Radians(-PI / 2.0) + turned + Radians(if is_away: PI else: 0.0) + waist
 
-type Frame = tuple[origin, right, fore: Vector]
-  ## Define where one body stands, and its right and fore.
-
-func frameChest(plan: Plan, who: Body, wind: Turns, is_away: bool, turner: Body): Frame =
-  ## Find where body stands at this plan and wind, and which way its right and fore point.
+func axesChest(plan: Plan, who: Body, wind: Turns, is_away: bool, turner: Body): Axes =
+  ## Find where chest stands at this plan and wind, and which way its right and fore point.
   let
     facing = facingChest(plan, who, wind, is_away, turner)
     origin: Vector =
       if who == Body.One: (0.0, 0.0, 0.0) else: (plan[INDEX_SIDEWAYS], plan[INDEX_APART], 0.0)
-    right: Vector = (sin(facing), -cos(facing), 0.0)
-    fore: Vector = (cos(facing), sin(facing), 0.0)
-  (origin, right, fore)
+  Axes(
+    origin: origin,
+    right: (sin(facing), -cos(facing), 0.0),
+    fore: (cos(facing), sin(facing), 0.0),
+  )
 
-func world(frame: Frame, p: Vector): Vector =
-  ## Carry point from body's own frame into world.
-  frame.origin + frame.right * p.x + frame.fore * p.y + (0.0, 0.0, p.z)
-
-func toward(frame: Frame, v: Vector): Vector =
-  ## Carry direction from body's own frame into world.
-  frame.right * v.x + frame.fore * v.y + (0.0, 0.0, v.z)
+func turnCollar(plan: Plan, who: Body, arm: Arm): Matrix =
+  ## Get collarbone's turn about chest's up, in body's frame: its swing fore.
+  aboutUp(side(arm) * plan[indexArm(who, arm, FreedomArm.CollarFore)])
 
 func isReckoned(first: Option[LinkArm], link: LinkArm): bool {.inline.} =
   ## Decide whether placing from link `first` on reckons `link` again; none reckons no link.
@@ -204,11 +203,11 @@ func placeArm(
   plan: Plan,
   who: Body,
   arm: Arm,
-  frame: Frame,
+  axes: Axes,
   first: Option[LinkArm] = some(LinkArm.Girdle),
   held = default(ArmPlaced),
 ): ArmPlaced =
-  ## Give one arm placed in world, its body standing in `frame`, and what its joints read.
+  ## Give one arm placed in world, its chest standing on `axes`, and what its joints read.
   ##   Turns and joints of links before `first` are `held`'s.
   ##     So arm is placed from its girdle, upper arm, forearm or palm on.
   ##     Or from none, where body alone moved.
@@ -221,7 +220,7 @@ func placeArm(
   let
     neck = halfBreadth(rig, Part.Neck)
     handedness = side(arm)
-    root: Vector = (float(handedness * neck), 0.0, float(rig.top[Part.Torso]))
+    root = rootCollar(rig, arm)
   result = held
   if isReckoned(first, LinkArm.Girdle):
     let
@@ -233,7 +232,7 @@ func placeArm(
       protract = plan[indexArm(who, arm, FreedomArm.CollarFore)]
       elevate = plan[indexArm(who, arm, FreedomArm.CollarUp)]
     result.turns[LinkArm.Girdle] =
-      times(aboutUp(handedness * protract), aboutFore(-handedness * elevate))
+      times(turnCollar(plan, who, arm), aboutFore(-handedness * elevate))
     result.joints.shoulder = root + apply(result.turns[LinkArm.Girdle], reach)
     result.protract = Radians(protract)
     result.elevate = Radians(elevate)
@@ -268,24 +267,24 @@ func placeArm(
     depth = Metres(plan[indexDepth(who, arm)])
     join = wrist + column(hand, 2) * depth
     direction = column(upper, 2)
-  result.shoulder = frame.world(shoulder)
-  result.elbow = frame.world(elbow)
-  result.wrist = frame.world(wrist)
-  result.join = frame.world(join)
-  result.carried = frame.world(wrist + column(hand, 2) * rig.carry)
+  result.shoulder = axes.toWorld(shoulder)
+  result.elbow = axes.toWorld(elbow)
+  result.wrist = axes.toWorld(wrist)
+  result.join = axes.toWorld(join)
+  result.carried = axes.toWorld(wrist + column(hand, 2) * rig.carry)
   # Palm faces in toward body at rest: link's negative x for right arm (`rigid.tieFrame`).
-  result.palm = frame.toward(column(hand, 0) * -handedness)
-  result.fingers = frame.toward(column(hand, 2))
+  result.palm = axes.toWorldDirection(column(hand, 0) * -handedness)
+  result.fingers = axes.toWorldDirection(column(hand, 2))
   result.depth = depth
-  result.capsules[PartArm.Girdle] = (frame.world(root), frame.world(shoulder), GIRDLE_RADIUS)
+  result.capsules[PartArm.Girdle] = (axes.toWorld(root), axes.toWorld(shoulder), GIRDLE_RADIUS)
   result.capsules[PartArm.Upper] = (
-    frame.world(shoulder + direction * rig.limb),
-    frame.world(shoulder + direction * (rig.upper - rig.limb)),
+    axes.toWorld(shoulder + direction * rig.limb),
+    axes.toWorld(shoulder + direction * (rig.upper - rig.limb)),
     rig.limb,
   )
   result.capsules[PartArm.Fore] = (
-    frame.world(elbow + column(forearm, 2) * rig.limb),
-    frame.world(elbow + column(forearm, 2) * (rig.fore - rig.limb)),
+    axes.toWorld(elbow + column(forearm, 2) * rig.limb),
+    axes.toWorld(elbow + column(forearm, 2) * (rig.fore - rig.limb)),
     rig.limb,
   )
   # Free hand holds nothing, and its depth is whole hand (`initBounds`): it hangs relaxed.
@@ -293,18 +292,31 @@ func placeArm(
     if depth >= rig.hand: relaxedCapsules(rig, handedness)
     else: handCapsules(rig, handLong(rig, depth))
   for part, (a, z, radius) in hand_capsules:
-    result.capsules[part] = (frame.world(wrist + apply(hand, a)),
-                             frame.world(wrist + apply(hand, z)), radius)
+    result.capsules[part] = (axes.toWorld(wrist + apply(hand, a)),
+                             axes.toWorld(wrist + apply(hand, z)), radius)
+
+func place(
+  rig: Rig,
+  plan: Plan,
+  wind: Turns,
+  is_away: bool,
+  turner: Body,
+  trunk: openArray[Capsule],
+  face: Capsule,
+): Placed =
+  ## Get every capsule and joint reading of couple at this plan and wind, each trunk being `trunk`
+  ##   and each face `face`, in body's own terms (`rigid.trunkCapsules`, `rigid.faceCapsule`).
+  for who in Body:
+    let axes = axesChest(plan, who, wind, is_away, turner)
+    for (a, z, radius) in trunk: result.trunks[who].add (axes.toWorld(a), axes.toWorld(z), radius)
+    result.faces[who] = (axes.toWorld(face.a), axes.toWorld(face.z), face.radius)
+    for arm in Arm: result.arms[who][arm] = placeArm(rig, plan, who, arm, axes)
 
 func place*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.Two): Placed =
   ## Get every capsule and joint reading of couple at this plan and wind.
-  for who in Body:
-    let frame = frameChest(plan, who, wind, is_away, turner)
-    for (a, z, radius) in trunkCapsules(rig):
-      result.trunks[who].add (frame.world(a), frame.world(z), radius)
-    let face = faceCapsule(rig)
-    result.faces[who] = (frame.world(face.a), frame.world(face.z), face.radius)
-    for arm in Arm: result.arms[who][arm] = placeArm(rig, plan, who, arm, frame)
+  ##   Rig's trunk and face are built once here, for both bodies.
+  let trunk = trunkCapsules(rig)
+  place(rig, plan, wind, is_away, turner, trunk, faceCapsule(trunk))
 
 func pairsCollided*(problem: Problem): seq[(int, int)] = problem.pairs
   ## List every pair of capsules engine collides, by index into `toCapsules`.
@@ -330,7 +342,7 @@ func initProblem*(
 ): Problem =
   ## Build problem: hold at its band, and every pair of capsules engine collides, by its filters.
   result = Problem(links: links, is_away: is_away, turner: turner, band: band,
-                   lower: Metres(0.0), upper: Metres(3.0))
+                   lower: HEIGHTS_ANY.lower, upper: HEIGHTS_ANY.upper)
   for who in Body:
     for _ in trunkCapsules(rig):
       result.shapes.add Shape(who: who, owner: Owner.Trunk)
@@ -384,24 +396,24 @@ func ease(value, lower, upper, ease_lower, ease_upper: Radians): float =
     cost += max(Radians(0.0), (lower + ease_lower) - value) / ease_lower
   cost * cost
 
-func easesArm(rig: Rig, a: ArmPlaced, arm: Arm): array[6, float] =
+func easesArm(rig: Rig, a: ArmPlaced, arm: Arm): array[PER_ARM_EASES, float] =
   ## Measure one arm's squared way into each joint's ease, in order `comfort` sums them.
-  ##   Twist's ends are mirrored for left arm (`rigid.twistEnds`).
+  ##   Twist's range is mirrored for left arm (`rigid.twistRange`).
   let
-    twist_range = rig.range[Dof.Twist]
+    twist_range = twistRange(rig, arm)
     bend_range = rig.range[Dof.Bend]
     wrist_range = rig.range[Dof.Wrist]
     extend_range = rig.range[Dof.Extend]
     (fore, up) = (rig.collar[Collar.Fore], rig.collar[Collar.Up])
-    (lower, upper) = twistEnds(rig, arm)
-  [ease(a.twist, lower, upper, twist_range.ease_lower, twist_range.ease_upper),
+  [ease(a.twist, twist_range.lower, twist_range.upper, twist_range.ease_lower,
+        twist_range.ease_upper),
    ease(a.bend, bend_range.lower, bend_range.upper, Radians(0.0), bend_range.ease_upper),
    ease(a.cone, Radians(0.0), wrist_range.upper, Radians(0.0), wrist_range.ease_upper),
    ease(a.extend, Radians(-PI), extend_range.upper, Radians(0.0), extend_range.ease_upper),
    ease(a.protract, fore.lower, fore.upper, fore.ease_lower, fore.ease_upper),
    ease(a.elevate, up.lower, up.upper, up.ease_lower, up.ease_upper)]
 
-func eases(rig: Rig, placed: Placed): array[Body, array[Arm, array[6, float]]] =
+func eases(rig: Rig, placed: Placed): array[Body, array[Arm, array[PER_ARM_EASES, float]]] =
   ## Measure each arm's squared way into each joint's ease.
   for who in Body:
     for arm in Arm: result[who][arm] = easesArm(rig, placed.arms[who][arm], arm)
@@ -412,7 +424,9 @@ func waists(rig: Rig, plan: Plan): array[Body, float] =
     result[who] = ease(Radians(plan[indexWaist(who)]), rig.waist.lower, rig.waist.upper,
                        rig.waist.ease_lower, rig.waist.ease_upper)
 
-func comfort(eases: array[Body, array[Arm, array[6, float]]], waists: array[Body, float]): float =
+func comfort(
+  eases: array[Body, array[Arm, array[PER_ARM_EASES, float]]], waists: array[Body, float]
+): float =
   ## Add every joint's ease, arm by arm, then waists.
   for terms_arms in eases:
     for terms in terms_arms:
@@ -426,18 +440,20 @@ func comfort*(rig: Rig, placed: Placed, plan: Plan): float =
 func gap(p, q: Capsule): Metres = Metres(closest(p.a, p.z, q.a, q.z).gap) - p.radius - q.radius
   ## Measure how far apart two capsules' skins are: negative where they overlap.
 
-func marginsArm(rig: Rig, problem: Problem, a: ArmPlaced, arm: Arm): array[4, float] =
+func marginsArm(rig: Rig, problem: Problem, a: ArmPlaced, arm: Arm): array[PER_ARM_MARGINS, float] =
   ## Measure how far one arm's twist, cone, extend and upper arm's direction pass margin, squared.
   ##   Margin stands inside each end of each.
   ##   Direction's end is shoulder's edge, which engine's wall holds (`rigid.holdSwing`).
-  let (lower, upper) = twistEnds(rig, arm)
-  [max(0.0, float(lower + problem.style.margin - a.twist))^2 +
-     max(0.0, float(a.twist - upper + problem.style.margin))^2,
+  let twist_range = twistRange(rig, arm)
+  [max(0.0, float(twist_range.lower + problem.style.margin - a.twist))^2 +
+     max(0.0, float(a.twist - twist_range.upper + problem.style.margin))^2,
    max(0.0, float(a.cone - rig.range[Dof.Wrist].upper + problem.style.margin))^2,
    max(0.0, float(a.extend - rig.range[Dof.Extend].upper + problem.style.margin))^2,
    max(0.0, float(a.outside + problem.style.margin))^2]
 
-func margins(rig: Rig, problem: Problem, placed: Placed): array[Body, array[Arm, array[4, float]]] =
+func margins(
+  rig: Rig, problem: Problem, placed: Placed
+): array[Body, array[Arm, array[PER_ARM_MARGINS, float]]] =
   ## Measure each arm's twist, cone, extend and direction past margin inside their ends, squared.
   for who in Body:
     for arm in Arm: result[who][arm] = marginsArm(rig, problem, placed.arms[who][arm], arm)
@@ -509,7 +525,7 @@ func violation(
   problem: Problem,
   arms: array[Body, array[Arm, ArmPlaced]],
   gaps: Gaps,
-  margins: array[Body, array[Arm, array[4, float]]],
+  margins: array[Body, array[Arm, array[PER_ARM_MARGINS, float]]],
   leaps: openArray[array[2, float]],
 ): float =
   ## Add violation's terms: joined hands apart, out of band and turned past their grip,
@@ -580,8 +596,8 @@ func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   ## Set each freedom's ends: collarbones, waists and elbow at engine's own, sideways held nought.
   ##   Held hand holds anywhere from palm to fingertips.  Free hand holds nothing, its depth
   ##     whole hand, and hangs relaxed, as engine builds it (`rigid.build`).
-  let near = float(touching(rig) + Metres(0.10))
-  result[INDEX_APART] = (near, near + 1.0)
+  let near = float(touching(rig) + CLEAR)
+  result[INDEX_APART] = (near, near + float(SPREAD_STANDING))
   result[INDEX_SIDEWAYS] = (0.0, 0.0)
   for who in Body: result[indexWaist(who)] = (float(rig.waist.lower), float(rig.waist.upper))
   for who in Body:
@@ -590,7 +606,8 @@ func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
       result[indexArm(who, arm, FreedomArm.CollarFore)] = (float(fore.lower), float(fore.upper))
       result[indexArm(who, arm, FreedomArm.CollarUp)] = (float(up.lower), float(up.upper))
       for freedoms in [FREEDOMS_SHOULDER, FREEDOMS_WRIST]:
-        for freedom in freedoms: result[indexArm(who, arm, freedom)] = (-7.0, 7.0)
+        for freedom in freedoms:
+          result[indexArm(who, arm, freedom)] = (-TURN_BALL_MOST, TURN_BALL_MOST)
       result[indexArm(who, arm, FreedomArm.Elbow)] =
         (float(rig.range[Dof.Bend].lower), float(rig.range[Dof.Bend].upper - margin))
       result[indexDepth(who, arm)] = (float(rig.hand), float(rig.hand))
@@ -611,7 +628,7 @@ const FAR_SLOP = Metres(TOLERANCE_ABS * SCALE_BODY)
   ##   left unreckoned: tolerance at scale of body, while rounding of bound and of gap are some
   ##   1e-15 metre, so pair left out is one whose term no sum would add.
 
-type
+type  #  Define what weighing keeps between steps, so each step reckons only what moved.
   Ball = tuple[centre: Vector, reach: Metres]  ## Define ball holding one capsule whole.
 
   Reckoning = object
@@ -627,9 +644,9 @@ type
     first_face: int  ## Locate first face in `capsules`, after every arm's.
     trunk: seq[Capsule]  ## Hold one trunk's capsules in body's own frame (`rigid.trunkCapsules`).
     face: Capsule  ## Hold one face in body's own frame (`rigid.faceCapsule`).
-    eases: array[Body, array[Arm, array[6, float]]]
+    eases: array[Body, array[Arm, array[PER_ARM_EASES, float]]]
     waists: array[Body, float]
-    margins: array[Body, array[Arm, array[4, float]]]
+    margins: array[Body, array[Arm, array[PER_ARM_MARGINS, float]]]
     leaps: seq[array[2, float]]  ## Hold each arm capsule's, or none with no last moment.
 
 func ballBounding(capsule: Capsule): Ball =
@@ -656,14 +673,14 @@ proc reckon(
   r: var Reckoning, rig: Rig, problem: Problem, plan: Plan, wind: Turns, before: seq[Capsule]
 ) =
   ## Compute every term of pose at `plan`.
-  r.placed = place(rig, plan, wind, problem.is_away, problem.turner)
+  ##   Trunk and face are built at first reckoning, and placed from what `r` holds after it.
+  if r.trunk.len == 0:
+    r.trunk = trunkCapsules(rig)
+    r.face = faceCapsule(r.trunk)
+  r.placed = place(rig, plan, wind, problem.is_away, problem.turner, r.trunk, r.face)
   r.capsules = r.placed.toCapsules
   r.first_arm = 2 * r.placed.trunks[Body.One].len
   r.first_face = r.first_arm + ARM_CAPSULES
-  if r.trunk.len == 0:
-    for capsule in trunkCapsules(rig): r.trunk.add capsule
-    let face = faceCapsule(rig)
-    r.face = (face.a, face.z, face.radius)
   r.balls.setLen(r.capsules.len)
   for k, capsule in r.capsules: r.balls[k] = ballBounding(capsule)
   let threshold = thresholdNear(problem)
@@ -773,8 +790,8 @@ func indexCapsule(first_arm: int, who: Body, arm: Arm, part: PartArm): int =
 type Held = object  ## Define what one arm's step re-reckoned away from, to put back.
   arm: ArmPlaced
   balls: array[PartArm, Ball]
-  ease: array[6, float]
-  margin: array[4, float]
+  ease: array[PER_ARM_EASES, float]
+  margin: array[PER_ARM_MARGINS, float]
   leaps: array[PartArm, array[2, float]]
   gaps: seq[Metres]  ## Hold gap of each moved pair, in order moved.
   near: seq[uint64]
@@ -807,7 +824,7 @@ proc stepArm(
     plan,
     who,
     arm,
-    frameChest(plan, who, wind, problem.is_away, problem.turner),
+    axesChest(plan, who, wind, problem.is_away, problem.turner),
     some(firstMoved(freedom)),
     held.arm,
   )
@@ -881,7 +898,7 @@ proc stepBody(
   ##     in reckoned again.
   let
     who = bodyMoving(freedom)
-    frame = frameChest(plan, who, wind, problem.is_away, problem.turner)
+    axes = axesChest(plan, who, wind, problem.is_away, problem.turner)
     trunk = r.trunk.len
     threshold = thresholdNear(problem)
   held.trunk.setLen(trunk)
@@ -890,18 +907,18 @@ proc stepBody(
     let k = ord(who) * trunk + t
     held.trunk[t] = r.capsules[k]
     held.balls_trunk[t] = r.balls[k]
-    r.capsules[k] = (frame.world(r.trunk[t].a), frame.world(r.trunk[t].z), r.trunk[t].radius)
+    r.capsules[k] = (axes.toWorld(r.trunk[t].a), axes.toWorld(r.trunk[t].z), r.trunk[t].radius)
     r.placed.trunks[who][t] = r.capsules[k]
     r.balls[k] = ballBounding(r.capsules[k])
   let face = r.first_face + ord(who)
   held.face = r.capsules[face]
   held.ball_face = r.balls[face]
-  r.capsules[face] = (frame.world(r.face.a), frame.world(r.face.z), r.face.radius)
+  r.capsules[face] = (axes.toWorld(r.face.a), axes.toWorld(r.face.z), r.face.radius)
   r.placed.faces[who] = r.capsules[face]
   r.balls[face] = ballBounding(r.capsules[face])
   for arm in Arm:
     held.arms[arm] = r.placed.arms[who][arm]
-    r.placed.arms[who][arm] = placeArm(rig, plan, who, arm, frame, none(LinkArm), held.arms[arm])
+    r.placed.arms[who][arm] = placeArm(rig, plan, who, arm, axes, none(LinkArm), held.arms[arm])
     for part in PartArm:
       let k = indexCapsule(r.first_arm, who, arm, part)
       held.balls_arms[arm][part] = r.balls[k]
@@ -986,6 +1003,7 @@ proc stepped(
   ##   Each step re-reckons what it moves in `here`, and puts it back: arm freedom its arm from link
   ##     it moves, body's freedom every capsule of body.
   for k in 0..<SIZE:
+    # Exact: held freedom's two ends are one value (`initBounds`).
     if bounds[k][0] == bounds[k][1]: continue
     var z = plan
     z[k] += STEP_GRADIENT
@@ -1039,52 +1057,49 @@ proc solve*(
       ##   holds.
       let costs = stepped(here, held, held_body, rig, weighing, y, bounds, moving)
       for k in 0..<SIZE:
-        if bounds[k][0] == bounds[k][1]: continue
+        if bounds[k][0] == bounds[k][1]: continue  # Exact: held freedom, as `stepped` reads it.
         result[k] = (costs[k] - at) / STEP_GRADIENT
-    const memory = 8
+    const memory = 8  # Pairs kept: oldest is written over once ring is full.
     var
-      steps: seq[Plan]
-      changes: seq[Plan]
+      steps, changes: array[memory, Plan]  # Ring of pairs, `first` oldest, `count` kept.
+      curvatures: array[memory, float]  # Hold sᵀy of each pair, summed once as it is kept.
+      (first, count) = (0, 0)
       cost_x = cost(here, x)
       g = gradient(x, cost_x)
     for iteration in 0..<iterations:
-      # Two-loop recursion for search direction: `curvature_pair` is sᵀy of one stored pair,
-      # `projection_step` sᵀq, `projection_change` yᵀq and `square_change` yᵀy.
+      # Two-loop recursion for search direction, newest pair first: `projection_step` is sᵀq,
+      # `projection_change` yᵀq and `square_change` yᵀy.
       var
         q = g
-        alphas = newSeq[float](steps.len)
-      for m in countdown(steps.len - 1, 0):
-        var curvature_pair, projection_step = 0.0
-        for k in 0..<SIZE:
-          curvature_pair += steps[m][k] * changes[m][k]
-          projection_step += steps[m][k] * q[k]
-        alphas[m] = projection_step / curvature_pair
+        alphas: array[memory, float]
+      for i in countdown(count - 1, 0):
+        let m = (first + i) mod memory
+        var projection_step = 0.0
+        for k in 0..<SIZE: projection_step += steps[m][k] * q[k]
+        alphas[m] = projection_step / curvatures[m]
         for k in 0..<SIZE: q[k] -= alphas[m] * changes[m][k]
-      if steps.len > 0:
-        var curvature_pair, square_change = 0.0
-        for k in 0..<SIZE:
-          curvature_pair += steps[^1][k] * changes[^1][k]
-          square_change += changes[^1][k] * changes[^1][k]
-        for k in 0..<SIZE: q[k] *= curvature_pair / square_change
-      for m in 0..<steps.len:
-        var projection_change, curvature_pair = 0.0
-        for k in 0..<SIZE:
-          projection_change += changes[m][k] * q[k]
-          curvature_pair += steps[m][k] * changes[m][k]
-        let beta = projection_change / curvature_pair
+      if count > 0:
+        let newest = (first + count - 1) mod memory
+        var square_change = 0.0
+        for k in 0..<SIZE: square_change += changes[newest][k] * changes[newest][k]
+        for k in 0..<SIZE: q[k] *= curvatures[newest] / square_change
+      for i in 0..<count:
+        let m = (first + i) mod memory
+        var projection_change = 0.0
+        for k in 0..<SIZE: projection_change += changes[m][k] * q[k]
+        let beta = projection_change / curvatures[m]
         for k in 0..<SIZE: q[k] += steps[m][k] * (alphas[m] - beta)
       var slope = 0.0
       for k in 0..<SIZE: slope -= g[k] * q[k]
       if slope >= 0.0:
         # Not descent: forget history, fall back to steepest descent.
-        steps.setLen 0
-        changes.setLen 0
+        (first, count) = (0, 0)
         q = g
         slope = 0.0
         for k in 0..<SIZE: slope -= g[k] * g[k]
       # Backtracking line search.
       var
-        length = (if steps.len == 0: 0.1 / max(sqrt(-slope), 0.1) else: 1.0)
+        length = (if count == 0: 0.1 / max(sqrt(-slope), 0.1) else: 1.0)
         is_accepted = false
         y: Plan
         cost_y: float
@@ -1107,11 +1122,10 @@ proc solve*(
         change[k] = gradient_y[k] - g[k]
         curvature += step[k] * change[k]
       if curvature > CURVATURE_LEAST:
-        steps.add step
-        changes.add change
-        if steps.len > memory:
-          steps.delete 0
-          changes.delete 0
+        let slot = (first + count) mod memory
+        (steps[slot], changes[slot], curvatures[slot]) = (step, change, curvature)
+        if count < memory: inc count
+        else: first = (first + 1) mod memory
       let improvement = cost_x - cost_y
       x = y
       cost_x = cost_y
@@ -1126,7 +1140,7 @@ proc solve*(
 
 #[ Path ]#
 
-const
+const  #  Bound violation plan counts as kept, and turns between its moments.
   KEPT* = 1e-6
     ## Bound violation under which plan counts as keeping everything: millimetre squared.
   STRIDE* = 0.02'turns  ## Hold turns between two moments of plan, as walk's own step.
@@ -1135,7 +1149,7 @@ type Path* = object  ## Define planned turn: one pose per moment, and how far it
   winds*: seq[Turns]
   plans*: seq[Plan]
   is_reached*: bool
-  problem*: Problem  ## Hold what was planned, so moment can be planned again from engine's pose.
+  problem*: Problem  ## Hold what was planned: hold, band and turner each moment stands by.
   direction*: float
 
 func phase(wind: Turns, is_away: bool): Turns =
@@ -1159,15 +1173,15 @@ func bandAt*(
   ##     from quarter turn away: crown band less its sag.  Coming back, crown band to half way.
   if band != Band.Crown:
     let held = rig.band[band]
-    return (held.lower - Metres(0.03) + room, held.upper + Metres(0.05) - room)
+    return (held.lower - SAG + room, held.upper + OVER - room)
   let
     torso = rig.band[Band.Torso]
     crown = rig.band[Band.Crown]
-    low_torso = torso.lower - Metres(0.03) + room
-    high_torso = torso.upper + Metres(0.05) - room
-    low_crown = crown.lower - Metres(0.03) + room
+    low_torso = torso.lower - SAG + room
+    high_torso = torso.upper + OVER - room
+    low_crown = crown.lower - SAG + room
     high_crown = crown.upper - room
-    up = min(1.0, away(wind, is_away) / 0.25'turns)
+    up = min(1.0, away(wind, is_away) / RAISE)
     is_leaving = wind =~ 0'turns or ((phase(wind, is_away) < 0.5'turns) == (direction > 0.0))
   const window = FACE_WINDOW
   if up <= window: return (low_torso, high_torso)
@@ -1181,11 +1195,12 @@ func bandAt*(
 func spread(x: float): float = x - floor(x)
   ## Take fractional part: deterministic scatter for starts and nudges.
 
-func hanging*(apart: Metres): Plan =
-  ## Make plan that hangs every arm, elbow soft, couple `apart` axis to axis.
+func hanging*(rig: Rig, apart: Metres): Plan =
+  ## Make plan that hangs every arm, elbow soft at its neutral, couple `apart` axis to axis.
   result[INDEX_APART] = float(apart)
   for who in Body:
-    for arm in Arm: result[indexArm(who, arm, FreedomArm.Elbow)] = float(toRadians(30'deg))
+    for arm in Arm:
+      result[indexArm(who, arm, FreedomArm.Elbow)] = float(rig.range[Dof.Bend].neutral)
 
 proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, broken: float] =
   ## Find comfiest rest pose from several starts: couple stand where rest sits easiest.
@@ -1196,7 +1211,7 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
   result.broken = Inf
   var best = Inf
   for k in 0..<tries:
-    var start = hanging(Metres(0.45 + 0.06 * float((k + problem.style.seed) mod tries)))
+    var start = hanging(rig, Metres(0.45 + 0.06 * float((k + problem.style.seed) mod tries)))
     # Deterministic spread of starting arms, by golden ratio.
     for j in ARM_FIRST..<DEPTH_FIRST:
       start[j] += 0.4 *
@@ -1206,6 +1221,71 @@ proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, bro
     if solved.broken < KEPT and solved.cost < best:
       best = solved.cost
       result = (solved.plan, solved.broken)
+
+
+proc rearrangeAtFaceToFace(rig: Rig, problem: var Problem, path: var Path, failures: int): bool =
+  ## Return to last moment couple faced, and place arms afresh there at standing wind, many
+  ##   leaps: way down into facing decides way up.
+  ##   False where no moment past rest faced, path then as it was.
+  var facing_at = none(int)
+  for k in countdown(path.winds.len - 1, 0):
+    if min(1.0, away(path.winds[k], problem.is_away) / RAISE) <= FACE_WINDOW:
+      facing_at = some(k)
+      break
+  if facing_at.isNone or facing_at.get == 0: return false
+
+  # Cut path back to that moment, and hold hands to its band.
+  path.winds.setLen(facing_at.get + 1)
+  path.plans.setLen(facing_at.get + 1)
+  let
+    at = path.winds[^1]
+    (lower_at, upper_at) =
+      bandAt(rig, problem.band, at, path.direction, problem.is_away, problem.style.room)
+  problem.lower = lower_at
+  problem.upper = upper_at
+
+  # Walk arms off from there, keeping each walk that holds.
+  for walk in 0..<12:
+    var start = path.plans[^1]
+    for j in ARM_FIRST..<DEPTH_FIRST:
+      start[j] += 0.3 * (spread(float(j * (walk + 5) + 31 * failures +
+                                      17 * problem.style.seed) * 0.6180339887) - 0.5) * 2.0
+    let
+      here = place(rig, path.plans[^1], at, problem.is_away, problem.turner).toCapsules
+      moved = solve(rig, problem, start, path.plans[^1], at, here, stay = some(0.0))
+    if moved.broken < KEPT:
+      path.winds.add at
+      path.plans.add moved.plan
+  true
+
+
+proc nudgeBack(rig: Rig, problem: var Problem, path: var Path, failures: int) =
+  ## Nudge arms within one leap, at wind two moments back for each failure.
+
+  # Cut path back, and hold hands to band of moment it stops at.
+  let back = min(path.winds.len - 1, 2 * failures)
+  path.winds.setLen(path.winds.len - back)
+  path.plans.setLen(path.plans.len - back)
+  let
+    at = path.winds[^1]
+    (lower_at, upper_at) =
+      bandAt(rig, problem.band, at, path.direction, problem.is_away, problem.style.room)
+  problem.lower = lower_at
+  problem.upper = upper_at
+
+  # Nudge arms four ways, keeping each nudge that holds.
+  for nudge in 0..<4:
+    var start = path.plans[^1]
+    for j in ARM_FIRST..<DEPTH_FIRST:
+      start[j] += 0.1 * sqrt(float(failures)) *
+          (spread(float(j * (nudge + 7 * failures)) * 0.7548776662) - 0.5) * 2.0
+    let
+      here = place(rig, path.plans[^1], at, problem.is_away, problem.turner).toCapsules
+      nudged = solve(rig, problem, start, path.plans[^1], at, here, stay = some(0.02))
+    if nudged.broken < KEPT:
+      path.winds.add at
+      path.plans.add nudged.plan
+
 
 proc planPath*(
   rig: Rig,
@@ -1260,55 +1340,12 @@ proc planPath*(
       continue
     inc failures
     if failures > 24: return
-    # Every third time stuck, go back to last moment couple faced and rearrange arms there
-    # at standing wind, many leaps, before going on: way down into facing decides way up.
-    if failures mod 3 == 0:
-      var facing_at = none(int)
-      for k in countdown(result.winds.len - 1, 0):
-        if min(1.0, away(result.winds[k], is_away) / 0.25'turns) <= FACE_WINDOW:
-          facing_at = some(k)
-          break
-      if facing_at.isSome and facing_at.get > 0:
-        result.winds.setLen(facing_at.get + 1)
-        result.plans.setLen(facing_at.get + 1)
-        let
-          at = result.winds[^1]
-          (lower_at, upper_at) = bandAt(rig, band, at, direction, is_away, style.room)
-        problem.lower = lower_at
-        problem.upper = upper_at
-        for walk in 0..<12:
-          var start = result.plans[^1]
-          for j in ARM_FIRST..<DEPTH_FIRST:
-            start[j] += 0.3 * (spread(float(j * (walk + 5) + 31 * failures +
-                                            17 * problem.style.seed) * 0.6180339887) - 0.5) * 2.0
-          let
-            here = place(rig, result.plans[^1], at, is_away, turner).toCapsules
-            moved = solve(rig, problem, start, result.plans[^1], at, here, stay = some(0.0))
-          if moved.broken < KEPT:
-            result.winds.add at
-            result.plans.add moved.plan
-        stride = STRIDE
-        continue
-    # Back off, and nudge arms at that wind within one leap.
-    let back = min(result.winds.len - 1, 2 * failures)
-    result.winds.setLen(result.winds.len - back)
-    result.plans.setLen(result.plans.len - back)
-    let
-      at = result.winds[^1]
-      (lower_at, upper_at) = bandAt(rig, band, at, direction, is_away, style.room)
-    problem.lower = lower_at
-    problem.upper = upper_at
-    for nudge in 0..<4:
-      var start = result.plans[^1]
-      for j in ARM_FIRST..<DEPTH_FIRST:
-        start[j] += 0.1 * sqrt(float(failures)) *
-            (spread(float(j * (nudge + 7 * failures)) * 0.7548776662) - 0.5) * 2.0
-      let
-        here = place(rig, result.plans[^1], at, is_away, turner).toCapsules
-        nudged = solve(rig, problem, start, result.plans[^1], at, here, stay = some(0.02))
-      if nudged.broken < KEPT:
-        result.winds.add at
-        result.plans.add nudged.plan
+    # Every third time stuck, rearrange arms at last moment couple faced before going on.
+    if failures mod 3 == 0 and rearrangeAtFaceToFace(rig, problem, result, failures):
+      stride = STRIDE
+      continue
+    # Back off, nudge arms at that wind, and bias next moments off where they stuck.
+    nudgeBack(rig, problem, result, failures)
     for j in ARM_FIRST..<DEPTH_FIRST:
       bias[j] = 0.02 * float(failures) *
                 (spread(float(j * (3 + 11 * failures + 13 * problem.style.seed)) *
@@ -1316,26 +1353,6 @@ proc planPath*(
     biased = 15
     stride = STRIDE
   result.is_reached = true
-
-
-proc corrected*(rig: Rig, path: Path, i: int, now: Plan): Plan =
-  ## Plan moment `i` of path again from pose engine actually holds: nearest pose to
-  ##   plan's that keeps everything, one leap from where couple are, or plan's own where
-  ##   none is found.
-  ##   Planned again from engine's own pose, so engine's drift from plan is answered at
-  ##     each moment rather than carried to next.
-  var problem = path.problem
-  let
-    wind = path.winds[i]
-    (lower, upper) = bandAt(
-      rig, problem.band, wind, path.direction, problem.is_away, problem.style.room,
-    )
-  problem.lower = lower
-  problem.upper = upper
-  let
-    before = place(rig, now, path.winds[max(0, i-1)], problem.is_away, problem.turner).toCapsules
-    solved = solve(rig, problem, now, path.plans[i], wind, before)
-  if solved.broken < KEPT: solved.plan else: path.plans[i]
 
 
 
@@ -1389,50 +1406,36 @@ func placings*(rig: Rig, plan: Plan, wind: Turns, is_away: bool, turner = Body.T
     tuple[chests: array[Body, Stance], arms: array[Body, array[Arm, ArmPlacing]]] =
   ## Find where every body of couple stands at this plan, as engine places bodies: what
   ##   `rigid.placeBodies` is handed so couple start where plan starts.
-  let neck = halfBreadth(rig, Part.Neck)
+  ##   Each arm is placed as cost places it (`placeArm`), so engine stands what plan weighed.
   const trunk_axes: Matrix = [[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]
     ## Hold trunk's and girdle's own axes in body's terms: right, up, back (`rigid.standing`).
   for who in Body:
     let
-      facing = facingChest(plan, who, wind, is_away, turner)
-      origin: Vector =
-        (if who == Body.One: (0.0, 0.0, 0.0) else: (plan[INDEX_SIDEWAYS], plan[INDEX_APART], 0.0))
-      right: Vector = (sin(facing), -cos(facing), 0.0)
-      fore: Vector = (cos(facing), sin(facing), 0.0)
-      world: Matrix = [[right.x, fore.x, 0.0], [right.y, fore.y, 0.0], [0.0, 0.0, 1.0]]
-    result.chests[who] = Stance(centre: (origin.x, origin.y), facing: facing)
-    func toWorld(p: Vector): Vector = origin + right * p.x + fore * p.y + (0.0, 0.0, p.z)
-      ## Carry point from body's own frame into world.
+      axes = axesChest(plan, who, wind, is_away, turner)
+      world: Matrix =
+        [[axes.right.x, axes.fore.x, 0.0], [axes.right.y, axes.fore.y, 0.0], [0.0, 0.0, 1.0]]
+    result.chests[who] = Stance(
+      centre: (axes.origin.x, axes.origin.y),
+      facing: facingChest(plan, who, wind, is_away, turner),
+    )
+    # TODO: Reckon only turns and joints here: `placeArm` also reads edge, twist, cone and
+    #   capsules, which this never reads (VII.3).
+    #     Candidate: split part of `placeArm` that sets `turns` and `joints` into routine both
+    #       call.
+    #     Benefit: each moment of replay skips ten polynomials of edge and nine capsules per arm.
+    #     Cost: one more routine, which must keep `first` and `held` as `placeArm` reads them.
+    #     Evidence needed: time of one replay before and after (VII.5).
     for arm in Arm:
-      let
-        handedness = side(arm)
-        root: Vector = (float(handedness * neck), 0.0, float(rig.top[Part.Torso]))
-        reach: Vector = (
-          float(handedness * (rig.shoulder_out - neck)),
-          0.0,
-          float(rig.shoulder_up - rig.top[Part.Torso]),
-        )
-        collar = aboutUp(handedness * plan[indexArm(who, arm, FreedomArm.CollarFore)])
-        girdle =
-          times(collar, aboutFore(-handedness * plan[indexArm(who, arm, FreedomArm.CollarUp)]))
-        shoulder = root + apply(girdle, reach)
-        upper = times(
-          girdle,
-          times(turnAbout(turnVector(plan, who, arm, FREEDOMS_SHOULDER)), MATRIX_REST),
-        )
-        elbow = shoulder + column(upper, 2) * rig.upper
-        forearm = times(upper, aboutRight(plan[indexArm(who, arm, FreedomArm.Elbow)]))
-        wrist = elbow + column(forearm, 2) * rig.fore
-        hand = times(forearm, wristTurn(plan, who, arm))
+      let placed = placeArm(rig, plan, who, arm, axes)
       result.arms[who][arm] = ArmPlacing(
-        root: root.toWorld,
-        shoulder: shoulder.toWorld,
-        elbow: elbow.toWorld,
-        wrist: wrist.toWorld,
-        collar: times(world, times(collar, trunk_axes)),
-        girdle: times(world, times(girdle, trunk_axes)),
-        upper: times(world, upper),
-        fore: times(world, forearm),
-        palm: times(world, hand),
-        depth: Metres(plan[indexDepth(who, arm)]),
+        root: axes.toWorld(rootCollar(rig, arm)),
+        shoulder: placed.shoulder,
+        elbow: placed.elbow,
+        wrist: placed.wrist,
+        collar: times(world, times(turnCollar(plan, who, arm), trunk_axes)),
+        girdle: times(world, times(placed.turns[LinkArm.Girdle], trunk_axes)),
+        upper: times(world, placed.turns[LinkArm.Upper]),
+        fore: times(world, placed.turns[LinkArm.Fore]),
+        palm: times(world, placed.turns[LinkArm.Palm]),
+        depth: placed.depth,
       )

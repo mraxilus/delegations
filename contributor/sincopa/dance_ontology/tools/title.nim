@@ -12,5 +12,5 @@
 {.experimental: "strictFuncs".}
 
 
-const
+const  #  Name work every title of project derives from.
   WORK* = "Dance Ontology"  ## Name body of work, titling every page this project publishes.

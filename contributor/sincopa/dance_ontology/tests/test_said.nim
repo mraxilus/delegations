@@ -61,7 +61,7 @@ proc dropWindow() {.importjs: "delete globalThis.window@".}
 func pages(): seq[(string, string)] =
   ## List every markup Explorer builds, named, over states that carry its prose.
   let
-    start = startFrame()
+    start = frameStart()
     still = default(Motion)
   result.add ("key", renderKey())
   result.add ("arms", renderArms())
@@ -69,8 +69,8 @@ func pages(): seq[(string, string)] =
   result.add ("matrix", renderMatrix())
   result.add ("gallery", renderGallery(default(Filter)))
   result.add ("filters", renderFilters(default(Filter)))
-  result.add ("spokes", renderSpokesView(start, still, none(Frame)))
-  result.add ("map", renderMapView(start, still, none(Frame)))
+  result.add ("spokes", renderViewSpokes(start, still, none(Frame)))
+  result.add ("map", renderViewMap(start, still, none(Frame)))
   result.add ("moves", renderMoves(start))
   result.add ("elsewhere", renderElsewhere(start))
   for view in View:

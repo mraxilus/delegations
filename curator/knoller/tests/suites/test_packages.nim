@@ -1,7 +1,8 @@
-## Replicate names of package that rules of one file take from caller (`packages.nim`), as
-##     command line reads them: modules of run by nimble file of their package, library each
-##     package builds on by `--path` of its `nim.cfg`, and rename of name cut through semantic pass,
-##     joined with case rename of same declaration (rules 8, 9 and 15 of #443).
+## Replicate names of package that rules of one file take from caller (`packages.nim`).
+##   Names are read as command line reads them (rules 8, 9 and 15 of #443):
+##     Modules of run by nimble file of their package.
+##     Library each package builds on by `--path` of its `nim.cfg`.
+##     Rename of name cut through semantic pass, joined with case rename of same declaration.
 
 {.experimental: "strictFuncs".}
 
@@ -55,9 +56,11 @@ suite "Names of package":
 
 
   test "what fixers leave reports by check of chain, and fence names rule of package names":
-    # Domain: alias that would widen its line past `LINE_MAX`, generic `to<Target>` of compound
-    #     argument, and bare index inside fence; each stays as written, and reports as left or in
-    #     warning of its fence.
+    # Domain:
+    #   Alias that would widen its line past `LINE_MAX`.
+    #   Generic `to<Target>` of compound argument.
+    #   Bare index inside fence.
+    # Each stays as written, and reports as left or in warning of its fence.
     let
       kept =
         "{.experimental: \"strictFuncs\".}\n\n" &
@@ -105,11 +108,15 @@ suite "Names of package":
 
 
   test "cut rename goes through semantic pass, joins case rename, and refusal folds into finding":
-    # Case held: `𝐦_grade`, `left_name` and `antiscalar`, lines 392 of `tests/suites.nim`, 45 of
-    #     `pga/emitters.nim` and 173 of `tests/suites.nim` of PGA library at `3d9696e` (rule 8
-    #     of #443); `scalar_anti` reads as template `scalarAnti`, so its rename is refused.
-    #   Case of critic of #1127: help named `scalar_anti`, which file does not hold, and finding
-    #       expected it, so it asked for rename fix refused (`pga/algebra.nim:190` at `7ef9f4db`).
+    # Case held (rule 8 of #443): `𝐦_grade`, `left_name` and `antiscalar`.
+    #   Lines are of PGA library at `3d9696e`:
+    #     392 of `tests/suites.nim`.
+    #     45 of `pga/emitters.nim`.
+    #     173 of `tests/suites.nim`.
+    #   `scalar_anti` reads as template `scalarAnti`, so its rename is refused.
+    #   Case of critic of #1127 (`pga/algebra.nim:190` at `7ef9f4db`):
+    #     Help named `scalar_anti`, which file does not hold, and finding expected it.
+    #     So finding asked for rename fix refused.
     let root = createTempDir("knoller_", "_cuts")
     defer: removeDir(root)
     const source =
@@ -153,8 +160,9 @@ suite "Names of package":
 
 
   test "planner that refuses composed rename writes neither its case part nor its cut":
-    # Cost of record: `composed` joins case rename and cut of one declaration into one rename,
-    #     so one refusal leaves both; `name_right` reads as template `nameRight` here.
+    # Cost of record: one refusal leaves both case rename and cut of one declaration.
+    #   It does so since `composed` joins them into one rename.
+    #   `name_right` reads as template `nameRight` here.
     let root = createTempDir("knoller_", "_composed")
     defer: removeDir(root)
     const source =
@@ -191,9 +199,10 @@ suite "Names of package":
 
 
   test "case and cut renames refused for new name itself ask for another, and expect no name":
-    # Case of critic of fixes of #1137 (#1138): new name of each reading as acronym was refused,
-    #     yet each finding expected it. Domain: routine breaking case and cut, each refused before
-    #     semantic pass, so each folds into its finding.
+    # Case of critic of fixes of #1137 (#1138):
+    #   New name of each reading as acronym was refused, yet each finding expected it.
+    # Domain: routine breaking case and cut, each refused before semantic pass.
+    #   So each folds into its finding.
     let root = createTempDir("knoller_", "_acronym")
     defer: removeDir(root)
     const source =
@@ -223,9 +232,11 @@ suite "Names of package":
 
 
   test "case rename refused for new name itself, beside cut not refused, expects no refused name":
-    # Case of reviewer of fix of #1138: cut `xYLeft` joined case rename refused for `leftXY`, so
-    #     case finding still expected `leftXY`. Domain: routine breaking case and cut, where case
-    #     rename alone is refused, before semantic pass.
+    # Case of reviewer of fix of #1138:
+    #   Cut `xYLeft` joined case rename refused for `leftXY`, so case finding still expected
+    #       `leftXY`.
+    # Domain: routine breaking case and cut, where case rename alone is refused, before semantic
+    #     pass.
     let root = createTempDir("knoller_", "_joined")
     defer: removeDir(root)
     const source =
@@ -255,7 +266,8 @@ suite "Names of package":
 
   test "rename refused before semantic pass folds at path run names, from root or inside":
     # Case of wiring of audit: rename of `Anticlockwise` at `rotation.nim:70` of `dance_ontology`
-    #     printed `left` alone, since plan refused before pass kept path inside its project.
+    #     printed `left` alone.
+    #   It did so since plan refused before pass kept path inside its project.
     #   Domain: path run names, from root of repository and from inside project.
     let root = createTempDir("knoller_", "_early")
     defer: removeDir(root)

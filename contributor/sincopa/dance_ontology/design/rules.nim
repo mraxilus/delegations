@@ -157,17 +157,17 @@ const RULES* = [
   ##   Rule 20: replaced by rule 32.
   ##   Rule 22: moving reach may pass mark, since bend that came and went would be mark itself.
   ##     Cost: frame picture does not follow rule 22 yet.
-  ##   Rule 23: bend costs `route.BEND_COST` of length, weighed with length on every route.
+  ##   Rule 23: bend costs `route.COST_BEND` of length, weighed with length on every route.
   ##   Rule 24: one bend is one quadratic curve over apex of hull, with no corner in it.
   ##   Rule 25: turn figures frame on lead (`Anchor.Lead`), so only lead's orbit moves lead.
-  ##   Rule 26: turn back takes `RE_FRAME_PACE` of turn, after `ARRIVAL_HOLD` where turn lands.
+  ##   Rule 26: turn back takes `PACE_RE_FRAME` of turn, after `PAUSE_ARRIVAL` where turn lands.
   ##   Rule 27: crossings alternate, and step of two-hand chain is whole turn.
   ##   Rule 28: twist is measured off pose and never told: cross at half, diamond at whole.
   ##   Rule 29: moving reach keeps one path and carries its break as dash, so it can morph.
   ##   Rule 30: chain has ends, and each manner reads its sense over quarter turn.
   ##   Rule 31: both holds walk one chain of seven, swan at each end, from facing hold sets.
   ##   Rule 32: orbiter keeps side that faced centre facing it, so four manners walk two rounds.
-  ##   Rules 33 to 35: hatch is carried by transform, and eye sets swan's width (`SWAN_SWING`).
+  ##   Rules 33 to 35: hatch is carried by transform, and eye sets swan's width (`SWING_SWAN`).
   ##     Check of width is backstop alone, and holds no opinion of looks.
   ##   Rule 35: reach is drawn as quadratics through its sampled points (`route.smoothed`).
   ##   Rules 36 to 40 come from sheet, and nothing here checks them.

@@ -1,6 +1,6 @@
-## Hold that each value of message stands in backticks, before `got` and with none (Article
-##     IV.4), and that value opening its claim stays for hand, as Architect ruled on rule 6 of #443:
-##     message need not take form `; got`.
+## Hold that each value of message stands in backticks, before `got` and with none (Article IV.4).
+##   Hold too that value opening its claim stays for hand.
+##   Architect ruled both claims on rule 6 of #443: message need not take form `; got`.
 ##   Fix adds backticks, and nothing else, and nothing second time.
 
 {.experimental: "strictFuncs".}
@@ -28,8 +28,9 @@ const  #  TODO: Document.
   CLL =
     "      except XmlError as error:\n" &
     "        quit \"Page is no XML; got `\" & error.msg & \"` for `\" & name & \"`.\", 1\n"
-    ## Quote lines 336 and 337 of `tools/cll.nim` of `ricysoho` at `441fc785`: binding `error` of
-    ##     exception read as pragma of message, so fix doubled backticks message held.
+    ## Quote lines 336 and 337 of `tools/cll.nim` of `ricysoho` at `441fc785`.
+    ##   Binding `error` of exception read as pragma of message.
+    ##     So fix doubled backticks message held.
   KEPT =
     "  doAssert DIMENSIONS in 2..6,\n" &
     "    &\"Dimensionality should be in the range 2..6; got `{DIMENSIONS}`.\"\n" &
@@ -47,9 +48,11 @@ const  #  TODO: Document.
     "  \"Use approximate comparison, `=~`, or compare elements directly.\"\n" &
     ".}\n" &
     "  func normCenter*(m: Multivector): MultivectorScalars {.inline, error: \"TODO:  |⊙m\".}\n"
-    ## Quote lines 97 to 101 of `pga/algebra.nim`, 670, 813, 814, 877 and 878 of `pga/cayleys.nim`,
-    ##     184 to 186 of `pga/multivectors.nim` and 206 of `pga.nim`, at `3d9696e`: each value in
-    ##     backticks, split `; got` among them, and message of no value.
+    ## Quote lines at `3d9696e`, from files below.
+    ##   Lines are 97 to 101 of `pga/algebra.nim`, and 670, 813, 814, 877 and 878 of
+    ##       `pga/cayleys.nim`.
+    ##   Lines are 184 to 186 of `pga/multivectors.nim`, and 206 of `pga.nim`.
+    ##   Lines hold each value in backticks, split `; got` among them, and message of no value.
 
 
 func found(source: string): seq[(int, string)] =

@@ -1,16 +1,20 @@
 ## Hold every import of knoller to standard library, module inside `src/`, or umbrella of crier.
-##   Import leaving `src/` reaches sibling project, which install of package lacks; import of
-##       package needs requirement and lock, and `knoller.nimble` requires compiler alone.
-##   Crier is one sibling knoller reaches: koch compiles both as one program, and Atlas clones
-##       whole repository, so crier stands beside knoller here and in each such clone; copy of
-##       folder of knoller alone does not build (`PROVENANCE.md`, Package). Umbrella alone, so no
-##       module of crier is reached by wider path (Article I.6).
+##   Import leaving `src/` reaches sibling project, which install of package lacks.
+##   Import of package needs requirement and lock, and `knoller.nimble` requires compiler alone.
+##   Crier is one sibling knoller reaches (`PROVENANCE.md`, Package).
+##     Koch compiles both as one program, and Atlas clones whole repository.
+##     So crier stands beside knoller here and in each such clone.
+##     Copy of folder of knoller alone does not build.
+##     Umbrella alone, so no module of crier is reached by wider path (Article I.6).
 ##   Copied as `curator/assayer/tests/suites/test_imports.nim`, which adds packages its nimble
 ##       file requires and files under `tests/`.
 ##   Copied as `curator/crier/tests/suites/test_imports.nim` too, which reaches no sibling.
 ##   Fix to one is finished only when each other is checked (Article II.9).
-##   Cost: statement is read by line, not by token: import opening line at column zero, after
-##       `when …:` there, or two spaces deep in block of such `when`, outside triple-quoted string.
+##   Cost: statement is read by line, not by token.
+##     Import is read outside triple-quoted string, where it opens line:
+##       At column zero.
+##       After `when …:` at column zero.
+##       Two spaces deep in block of such `when`.
 ##     Import inside routine is unread.
 
 {.experimental: "strictFuncs".}
