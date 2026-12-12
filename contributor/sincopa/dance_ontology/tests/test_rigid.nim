@@ -1776,18 +1776,19 @@ suite "Internal: Every still stands at ease":
     free_at.free()
 
 
-  test "same still from same distance answers same twice":
+  test "same still from same distance answers same on each of four stands":
     #  Check gives same verdict on same code.
     #    Winding is chaotic enough that distances differing in their last bit answer differently.
     #      So what is held is exact repetition: same distance, same numbers.
-    var got: array[2, Option[float]]
-    for run in 0..1:
+    #    Four stands, and not two, so state that one stand leaves behind shows in later one.
+    var got: array[4, Option[float]]
+    for run in 0..got.high:
       let (is_holding, couple) =
         stood(HUMAN, Band.Crown, CHAIN_CROSS_NAME, 1'turnsSimulation, is_away = false,
               head = Body.Two, apart = Metres(0.44))
       got[run] = (if is_holding: some(couple.strainWorst.most) else: none(float))
       couple.free()
-    check got[0] == got[1]
+    for run in 1..got.high: check got[run] == got[0]
 
 
 
