@@ -167,14 +167,20 @@ suite "Internal: Two hands":
       ]
     let
       # Along x at y nought; vertex two at (0.4, 0).
-      base: array[7, Vector] = [(0.0, 0.0, 1.0), (0.2, 0.0, 1.1), (0.4, 0.0, 1.2), (0.6, 0.0, 1.3),
-                          (0.8, 0.0, 1.3), (1.0, 0.0, 1.2), (1.2, 0.0, 1.1)]
+      base: array[7, Vector] = [
+        (0.0, 0.0, 1.0), (0.2, 0.0, 1.1), (0.4, 0.0, 1.2), (0.6, 0.0, 1.3),
+        (0.8, 0.0, 1.3), (1.0, 0.0, 1.2), (1.2, 0.0, 1.1)
+      ]
       # Up y at x 0.4; vertex three at (0.4, 0): crossing at vertex of both.
-      at_vertex: array[7, Vector] = [(0.4, -0.6, 1.5), (0.4, -0.4, 1.5), (0.4, -0.2, 1.5),
-                          (0.4, 0.0, 1.5), (0.4, 0.2, 1.5), (0.4, 0.4, 1.5), (0.4, 0.6, 1.5)]
+      at_vertex: array[7, Vector] = [
+        (0.4, -0.6, 1.5), (0.4, -0.4, 1.5), (0.4, -0.2, 1.5),
+        (0.4, 0.0, 1.5), (0.4, 0.2, 1.5), (0.4, 0.4, 1.5), (0.4, 0.6, 1.5)
+      ]
       # In from below, along p for four vertices, out to above: one crossing.
-      along_base: array[7, Vector] = [(0.05, -0.05, 1.5), (0.3, 0.0, 1.5), (0.5, 0.0, 1.5),
-                          (0.7, 0.0, 1.5), (0.9, 0.0, 1.5), (1.1, 0.1, 1.5), (1.3, 0.2, 1.5)]
+      along_base: array[7, Vector] = [
+        (0.05, -0.05, 1.5), (0.3, 0.0, 1.5), (0.5, 0.0, 1.5),
+        (0.7, 0.0, 1.5), (0.9, 0.0, 1.5), (1.1, 0.1, 1.5), (1.3, 0.2, 1.5)
+      ]
     var random = initRand(7)
     for (name, other) in [("at vertex", at_vertex), ("along", along_base)]:
       let exact = crossings(toArms(base, other)).len
