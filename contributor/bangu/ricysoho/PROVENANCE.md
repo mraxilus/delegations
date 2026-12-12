@@ -3826,6 +3826,9 @@ ni'o **le papri cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe `#1172
   .i pa selbri poi le valsi be ke'a cu ralju pa pu selbri cu jmina `MARK_REPEAT` mu'u `k′1`
       Verified by `browser/suite_editor.nim`.
   .i pa seltau .a zo du'u cu na galfi le lerfu be lo selbri Verified by `browser/suite_editor.nim`.
+  .i pa valsi poi na selbri cu ponse no lerfu mu'u `1` pe le karda be zo nu to `#1303D12 b` toi
+      Verified by `browser/suite_editor.nim`.
+  .i le namcu be ri cu zvati le karda po'o gi'e na cusku le valsi poi ponse le stuzi
   .i ro valsi poi ponse lo stuzi na selbri ki'u lo nu zo barda ba galfi zo bloti fi `bl`
   .i ku'i le lerfu be pa selbri cu ka'e cenba ca lo nu pa drata selbri cu se jmina le tricu
   .i ro linji poi vasru le valsi poi se cuxna .e pa linji poi se cuxna cu jarco le mulno selci'a
