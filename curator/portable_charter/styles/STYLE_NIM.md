@@ -150,11 +150,12 @@ that it spells, as (VI.9).
   `Cents(x)` and never `x.Cents`. A dotted call that is a whole statement drops its outer
   brackets where its one argument is a call, as `result.add Step(n)`. So does one whose argument
   is an expression in brackets.
-- **Targets:** on the C backend, a `let` of an object copies it, and `lent` and `var` are
-  pointers. On the JavaScript backend, each copy is deep, and `index in a..<b` allocates. So
-  write `index >= 0 and index < n` in a hot path. Read the emitted code for each new shape of
-  binding. Each rule below holds for `nim js -d:release` on Nim 2.4.0 and 2.4.2, by a probe of
-  each shape.
+- **Targets:** on the C backend, a `let` of an object copies it, and `lent` and `var` are pointers.
+  An object parameter over 24 bytes is a pointer too under `nim c -d:release` on Nim 2.4.2, 64-bit,
+  so take `var` only for a write. On the JavaScript backend, each copy is deep, and `index in a..<b`
+  allocates. So write `index >= 0 and index < n` in a hot path. Read the emitted code for each new
+  shape of binding. Each rule below holds for `nim js -d:release` on Nim 2.4.0 and 2.4.2, by a probe
+  of each shape.
   - On the JavaScript backend, a local `let` or `var` can alias its source and copy nothing, and
     so can a `for` item. Each does so where the compiler proves the source unchanged until the
     last use of the binding. Where the source can change before that use, the binding copies. A
