@@ -2176,8 +2176,7 @@ then by a zero exit of `atlas changed`.
   and `atlas changed` each exited 0, also where `rep` moved the checkout from another commit to the
   commit of the lock. In three runs on that copy, from the tree at `eace8f13c`, `rep` took 0.12 s,
   0.10 s and 0.10 s. Each run was timed with `date +%s.%N`, on the four-core Intel Xeon 2.10 GHz
-  container of Figures. A run of 2026-11-15 with `dependencies/` removed exited 1, since it could
-  not clone.
+  container of Figures. A run of 2026-11-15 without `dependencies/` exited 1, as it could not clone.
 - Cost: a dependency used by two projects is cloned twice, since each project restores into its
   own folder. Verified on 2026-11-16 by `git grep deps` over each `atlas.config` at `78c3e19f6`:
   each names `dependencies`, which Atlas reads inside its own project.
@@ -3838,7 +3837,7 @@ has that form. So `(X.2, X.9)` after text passes whole, and a line or a bullet t
 **The sign-off follows the order that the Architect set, and `stop` holds that order.** The
 Architect reads the block first: who the delegate is and what it works on, then what happened.
 Where it stands and what waits on them come last (`GUIDE.md`, The sign-off). Each decision reads
-as a card that the coordinator, once trialed, lifts unchanged, and its class says what blocks.
+as a card whose class says what blocks. The coordinator lifts each card unchanged from its trial.
 
 The block carries seven parts in order: `Role`, `Context`, the work, `Summary`, `State`,
 `Decisions` and `Next step`. The Architect set the order of the parts on 2026-10-04, and the
@@ -3892,8 +3891,9 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
   carried tag. A ⚠️ row names a decision of the block by its whole name, and a ⏸️ row names none.
 - `GUIDE.md`, State markers, gives each marker its family, meaning and places, and a suite holds
   that table to the hook (#1425). Choice: what concluded sorts first, then what waits on time, an
-  event, a ruling, an act and a fix, then the next step. Cost: Noto Color Emoji draws ⏭️ and ⏸️
-  orange, outside their blue family.
+  event, a ruling, an act and a fix, then the next step. Cost: a delegate learns an order of 13
+  states, and a row out of it takes a finding. Cost of the families: Noto Color Emoji draws ⏭️
+  and ⏸️ orange, outside their blue family, as measured on 2026-12-12 (7657197720 of #1425).
 - The tag of a carried rule stands in the second cell, as `carried 5` or `carried 3 and 4`.
   Each of the six rules stands beside an item or in the one ➖ row, and never in both. A rule
   may stand beside two items, since one rule can concern two pull requests.
@@ -3937,7 +3937,8 @@ of a background call of the turn gives the median and range of the last time est
   `12 m` read as no time, and a table out of shape is found.
 - Cost: the hook cannot count waits, so it asks for one time in the line, and never a table.
 - Rejected by `D3 a` of #1214: a scored claim for the time of each command.
-- Cost: a call of an earlier turn, in the foreground, or handed back takes no demand, since it ran.
+- Cost: a call of an earlier turn, in the foreground, or handed back takes no demand, since it
+  ran part of its time or ended.
 - Cost: the hook reads the last line alone, so a working line that wraps ends no turn.
 
 **Each message that holds a sign-off takes the shape check, whatever its turn did.** The
@@ -4868,9 +4869,8 @@ the runner rather than by a curator who reads.
   hides it. That is paid to keep the rule free of false findings. An exported operator is
   skipped, because it is spelled at call sites rather than named. The other columns of the
   table stay prose that no check reads.
-- Verified by `suites/test_checker.nim`, and driven. A routine added and never called is one finding
-  that names it, and so is one that only its own module calls. One that a suite alone names is not a
-  finding.
+- Verified by `suites/test_checker.nim`, and driven. A routine that nothing calls, or that its own
+  module alone calls, is one finding that names it. One that a suite alone names takes none.
 - Verified by `suites/test_checker.nim` for the three statements of the verb set. A row deleted
   from the checks table is one finding that names the missing verb. A verb dropped from the
   usage list is one finding that names what usage lists. An option parsed and not printed, or
