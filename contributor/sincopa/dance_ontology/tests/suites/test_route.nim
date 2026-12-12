@@ -18,27 +18,17 @@ import ../../src/dance_ontology/draw/[body, geometry, route, terms]
 from ../../design/checks import BREAK
 
 
-const
+const  #  Count samples, and lay line, reaches across it and waves that laws below read.
   SAMPLES_WIND = 1000  ## Count winds round trip law of radians draws, seeded.
   SAMPLES_LENGTH = 1000  ## Count pairs of lengths law of metres reckons with, seeded.
   SAMPLES_TURNING = 200  ## Count turnings law of `continuous` draws, seeded.
   STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
   POINT_COUNT = 33  ## Count points in it, which is `COUNT_ROUTE`.
-
-let
   LINE_SAMPLED = (0..<POINT_COUNT).mapIt((x: float(it) * STEP, y: 0.0))
     ## Stand in for reach with straight sampled line: laws below are about
     ##   where gap falls along line, and shape of line does not enter them.
   REACH_SQUARE = @[(x: 0.0, y: -20.0), (x: 0.0, y: 20.0)]
     ## Reach crossing it square on, so gap it asks for is plain shadow.
-
-proc crossingAt(where: float): seq[Point] =
-  ## Get reach crossing line square on, this far along it.
-  ##   `proc` rather than `func` only because it reads module's own `REACH_SQUARE`.
-  REACH_SQUARE.mapIt (x: where, y: it.y)
-
-
-const
   WAVE_HEIGHT = 8.0  ## Set how far waved reach swings either side of `LINE_SAMPLED`.
   SPAN = float(POINT_COUNT - 1) * STEP  ## Measure length `LINE_SAMPLED` runs over.
   ON_ZEROS = 4 * STEP  ## Set wavelength whose zeros land on sampled points.
@@ -50,11 +40,14 @@ const
     ##   twice, rest meet each once, and spacing runs from under stroke's
     ##   width to well over `BREAK`.
 
+func crossingAt(where: float): seq[Point] =
+  ## Get reach crossing line square on, this far along it.
+  REACH_SQUARE.mapIt (x: where, y: it.y)
+
 func crossedBy(wavelength: float): seq[Point] =
   ## Get reach waving across `LINE_SAMPLED`, crossing at every zero of its cosine.
   (0..<POINT_COUNT).mapIt(
-    (x: float(it) * STEP,
-                     y: WAVE_HEIGHT * cos(float(it) * STEP * 2 * PI / wavelength)),
+    (x: float(it) * STEP, y: WAVE_HEIGHT * cos(float(it) * STEP * 2 * PI / wavelength))
   )
 
 func countZeros(wavelength: float): int =
@@ -80,20 +73,19 @@ suite "Internal: Reach breaks":
   test "a break falls where the lines cross":
     # Crossing within `RUN_SEEN + WIDTH_LINK / 2` (5.1) of either hand gets no
     # break (`gapFor`); every other one is covered.  `BREAK / 2` skips that and more.
-    let span = float(POINT_COUNT - 1) * STEP
     for i in 0..<POINT_COUNT:
       let at = float(i) * STEP
-      if at < BREAK / 2 or at > span - BREAK / 2:
+      if at < BREAK / 2 or at > SPAN - BREAK / 2:
         continue
       let
         runs = cutGapsAt(LINE_SAMPLED, crossingAt(float(i) * STEP), @[LINE_SAMPLED[i]])
-        gap = gapFor(at, span, hidesAt(LINE_SAMPLED, crossingAt(at), LINE_SAMPLED[i]))
+        gap = gapFor(at, SPAN, hidesAt(LINE_SAMPLED, crossingAt(at), LINE_SAMPLED[i]))
         drawn = runs.mapIt(lengthPolyline(it)).foldl(a + b, 0.0)
       check runs.len == 2
       # Reach loses exactly its gap, no more and no less.  Bare test that
       # crossing sits in no run passed while gap was cut to whole samples
       # and so took more than it meant to.
-      check drawn =~ span - (gap.shuts - gap.opens)
+      check drawn =~ SPAN - (gap.shuts - gap.opens)
 
 
   test "a reach that crosses nothing is not broken":
@@ -119,11 +111,10 @@ suite "Internal: Reach breaks":
     # Break says this line passes under that one, and it says it where
     # they cross.  Gap pushed off to one side leaves crossing drawn whole
     # and puts hole in line where nothing happens.
-    let span = float(POINT_COUNT - 1) * STEP
     for i in 0..<POINT_COUNT:
       let
         at = float(i) * STEP
-        gap = gapFor(at, span, hidesAt(LINE_SAMPLED, crossingAt(at), LINE_SAMPLED[i]))
+        gap = gapFor(at, SPAN, hidesAt(LINE_SAMPLED, crossingAt(at), LINE_SAMPLED[i]))
       if gap.shuts <= gap.opens:
         continue
       check (gap.opens + gap.shuts) / 2 =~ at
@@ -170,7 +161,7 @@ suite "Internal: Crossings found":
 
 #[ Drawn Length ]#
 
-const
+const  #  Lay run whose length compiler's virtual machine takes.
   SQUARE: seq[Point] = @[(0.0, 0.0), (3.0, 0.0), (3.0, 4.0)]
     ## Hold three corners: three-four-five triangle's two short sides.
   WALKED = lengthPolyline(SQUARE)
