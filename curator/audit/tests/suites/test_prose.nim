@@ -1,9 +1,10 @@
-## Replicate Article VI.5, VI.1, VI.10 and X.1.
+## Replicate Article VI.5, VI.1, VI.2, VI.10 and X.1.
 ##   VI.5: comments are telegraphic, i.e. hold no articles.
 ##   VI.1: doc of Nim opens with verb, and its summary line ends in period.
+##   VI.2: sentence of Nim comment fits within 100 characters.
 ##   VI.10: claim of Nim comment opens with capital and closes with period, and names stand in
 ##       backticks.
-##   X.1: fence fix cannot read is reported in place of both.
+##   X.1: fence fix cannot read is reported in place of each.
 
 {.experimental: "strictFuncs".}
 
@@ -125,6 +126,25 @@ suite "Article VI":
     ) == @[(3, backticks)]  # own language
     check checkProse(DIRECTORY_TAGGER & "/src/a.nim", source, Syntax.Nim).mapIt(it.line) ==
       @[1, 1, 3, 1]  # left out: verb, capital, backticks, summary
+
+
+  test "VI.2 sentence of Nim comment fits in 100 characters, outside project keeping its own prose":
+    # Case of #1272: comment held sentence past 100 characters, which static pass read not.
+    #   Domain:
+    #     Sentence of 101 and of 100 characters in project of English.
+    #     Same sentence on fenced lines, and in project keeping its own prose.
+    #     Kind other than Nim.
+    const
+      fits = "# Read" & " rows".repeat(19) & ".\n"
+      long = "# Reads" & " rows".repeat(19) & ".\n"
+    check checkProse("x.nim", long, Syntax.Nim).mapIt((it.line, it.brief)) == @[
+      (1, "sentence of comment exceeds 100 characters (VI.2); got `101`; expect `at most 100`; " &
+        "help: split the sentence, so that each part fits in 100 characters"),
+    ]  # IV.4 echo value
+    check checkProse("x.nim", fits, Syntax.Nim).len == 0  # 100 fits
+    check checkProse("x.nim", "#!fix off\n" & long & "#!fix on\n", Syntax.Nim).len == 0  # fenced
+    check checkProse(DIRECTORY_PARSER & "/src/a.nim", long, Syntax.Nim).len == 0  # own language
+    check checkProse("nim.cfg", long, Syntax.Hash).len == 0  # Nim alone
 
 
 

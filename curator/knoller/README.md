@@ -20,8 +20,9 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
   alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each can ask the
   compiler for seconds. On the PGA library the first two do. There text refuses each cut rename
   before any call, since its new name stands in its file.
-- The rule `sentence-width` is experimental. It has no fix, and it gates no push while the curator
-  projects and `koch.nim` still hold long sentences.
+- No rule is experimental. A rule of that class gates no push, so a new rule can wait there while
+  the curator projects still break it.
+- The rule `sentence-width` has no fix, so the hand splits each sentence that it reports.
 - `--full` takes every rule but an experimental one. `--rules:name-case,tab` takes those rules
   alone, or adds them to `--full`. `--skip:missing-doc` takes every rule of the run but that one.
   An experimental rule runs only where `--rules` names it. Each option takes the ids of the table

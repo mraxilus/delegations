@@ -584,13 +584,10 @@ together.
   2026-11-30, and its load is not recorded.
 - The library holds no conversion candidate and no needless group, so neither pass asks a
   compiler there.
-- So the fast class is every other rule but `sentence-width`. Its run takes about 0.6 s without
-  the pass of `sentence-width`, and no expensive pass fits in what is left of 1 s.
-- `sentence-width` is experimental, so it gates no push. The curator projects and `koch.nim` hold
-  3,731 sentences that it reports (`## Sentences`). It moves to the fast class once they are split
-  (#1272).
-- Each run of the chain takes the pass of `sentence-width`, and each caller of the library drops
-  its findings (`RULES_LIBRARY`). The time of that pass in each run is unmeasured.
+- So the fast class is every other rule. Its standard run takes about 0.4 s with the pass of
+  `sentence-width` (below), and no expensive pass fits in what is left of 1 s.
+- No rule is experimental. A new rule waits in that class while the curator projects break it.
+  Each of their findings blocks each branch of the root curator (`CURATOR.md`, duty 3).
 
 **Verified by run at `40b017fe`, built by `nim c -d:release`, 2026-11-29.** Each figure is the
 median of 5 runs after one run to warm up, with the input and the machine above. It is real time,
@@ -602,6 +599,36 @@ load of one minute after each run is 1.39 to 2.21.
 - The debug build that `nim c` makes takes 3.20 s for the standard run, in runs of 3.44, 3.20,
   3.05, 3.33 and 3.10 s. The method is the same, and the load was 1.58 to 1.89. So the limit of 1 s
   holds for the release build alone, and the README builds it so.
+
+**`sentence-width` is fast, since the standard run takes its pass within the spread of runs.** Three
+release builds of knoller take the standard run on the PGA library, as above. One is `main` at
+`f49058faf`, where the rule is experimental, and one is `a7f4a4dd4`, where it is fast. The third is
+a probe outside the tree, built from `f49058faf`. In it, the call of `checkSentences` in
+`checkFormattingUnfenced` takes a guard that is always false. The machine is a cloud container with
+4 cores of an Intel Xeon at 2.30 GHz.
+
+Each figure is the median of 5 runs, in real time from `time.monotonic`, 2026-12-12. One run of
+each build warms up, then the runs alternate between the builds. The second set runs the builds in
+the reverse order. The load of one minute after each run is 0.88 to 1.34.
+
+| Build | First set | Second set |
+|-------|-----------|------------|
+| rule experimental, `f49058faf` | 0.398 s | 0.397 s |
+| rule fast, `a7f4a4dd4` | 0.396 s | 0.409 s |
+| no pass of sentences | 0.398 s | 0.394 s |
+
+- The runs of the first set are 0.397, 0.435, 0.398, 0.397 and 0.411 s with the rule experimental.
+  They are 0.399, 0.398, 0.396, 0.389 and 0.396 s with the rule fast. With no pass, they are 0.398,
+  0.397, 0.406, 0.397 and 0.402 s.
+- The runs of the second set are 0.399, 0.397, 0.396, 0.395 and 0.400 s with the rule experimental.
+  They are 0.424, 0.409, 0.439, 0.399 and 0.388 s with the rule fast. With no pass, they are 0.402,
+  0.395, 0.394, 0.383 and 0.390 s.
+- The medians differ by at most 15 ms, and the runs of one build spread over up to 51 ms. So the
+  pass and its findings take less than that spread, and no run measures a finer figure.
+- The build with the rule fast prints 66 findings, and each other build prints 62. Each of the 4
+  more is a finding of `sentence-width`.
+- The standard run takes about 0.4 s here, and 0.685 s at `40b017fe` above. The machine, the load
+  and the code differ, so the two figures form no pair.
 
 **`--full` meets the aim of 10 s on the PGA library.** It takes 7.63 s at `b43f85e9`, in runs of
 7.52, 7.36, 8.11, 7.63 and 7.91 s. At `f269aca1` it takes 16.31 s, in runs of 15.69, 16.31, 15.95,
@@ -2977,8 +3004,8 @@ two spaces past where `TODO:` starts, and a continuation four.
 - The `-` of a bullet is text of its line too. So a continuation of a bullet stands four spaces past
   the `-`, and two past the text after it.
 - By the same ruling, a sentence fits within 100 characters, so that a continuation stays rare.
-  That is a rule of the charter, and no check reads it yet (#1272). Where a move would widen a line
-  past `LINE_MAX`, the fixer leaves the comment for the hand, and the hand splits the sentence.
+  The rule `sentence-width` reads it (`## Sentences`). Where a move would widen a line past
+  `LINE_MAX`, the fixer leaves the comment for the hand, and the hand splits the sentence.
 - Rejected: a nuance past each leading tag, as the ruling on tags of rule 3 of #443 read it. A
   nuance then hung off the width of its tag, and the Architect wants one step under any line.
 
@@ -3369,8 +3396,8 @@ ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a lin
 - Where the comments of a file keep their own language, the rule reads no sentence, as the
   Architect ruled on #1235 (D3 a). The chain runs the check only where its caller says that it
   reads sentences (`should_read_sentences`).
-- The rule is experimental (`## Classes of rules`), so each caller of the library drops its
-  findings.
+- The rule is fast (`## Classes of rules`), so each caller of the library takes its findings. The
+  static pass of `curator/audit` reads it beside the form of a claim (`## Prose` there).
 - Verified by `suites/test_sentences.nim`. Each of 16 breaks of the rule fails a test there, by
   hand on the code of `1843671c1`, 2026-12-11.
 - The breaks drop the exemption and the mask of backticks. They drop each end of a sentence:
@@ -3378,22 +3405,25 @@ ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a lin
   abbreviation, the reference, the guard of a range, the openers and the space after a mark. They
   drop the count of runes in a width and in a column, and the skip of a bullet marker. They also
   drop the skip of lines with no prose and the guard of the chain.
-- Verified by hand with knoller at `1843671c1` over each Nim file of the tree there but
-  `ricysoho`, 2026-12-11. A run of `--check --rules:sentence-width` gives 9,496 findings. The
-  curator projects and `koch.nim` hold 3,731 of them. The table gives each project from that run.
+- Verified by `nim r koch check` with the static pass of `6bf2ab2b2`, 2026-12-12. It holds 5,747
+  findings of the rule, each in a contributor project, until that project next moves (`CURATOR.md`,
+  duty 3). The table gives each project and `koch.nim` from that run.
+- The pass reads each file in Nim syntax, nimble files included. It reads no sentence of `ricysoho`,
+  which keeps its own language (`isProseOwn` of `curator/audit`).
 
 | Project | Findings | Files |
 | --- | ---: | ---: |
-| `contributor/bangu/rictadni` | 779 | 41 |
-| `contributor/ronri/pga_benchmark` | 560 | 63 |
-| `contributor/ronri/pga_visualiser` | 2,316 | 68 |
-| `contributor/sincopa/dance_ontology` | 2,110 | 91 |
-| `curator/assayer` | 87 | 12 |
-| `curator/audit` | 1,948 | 107 |
-| `curator/crier` | 73 | 5 |
-| `curator/knoller` | 1,563 | 99 |
-| `curator/probe` | 3 | 2 |
-| `koch.nim` | 57 | 1 |
+| `contributor/bangu/rictadni` | 790 | 42 |
+| `contributor/ronri/pga_benchmark` | 564 | 64 |
+| `contributor/ronri/pga_visualiser` | 2,319 | 69 |
+| `contributor/sincopa/dance_ontology` | 2,074 | 91 |
+| `curator/assayer` | 0 | 0 |
+| `curator/audit` | 0 | 0 |
+| `curator/crier` | 0 | 0 |
+| `curator/knoller` | 0 | 0 |
+| `curator/portable_charter` | 0 | 0 |
+| `curator/probe` | 0 | 0 |
+| `koch.nim` | 0 | 0 |
 
 - Verified by hand on 12 findings of a run at `b944ce4d3`, drawn at random. Each is one sentence
   past 100 characters. Two of them open inside a line, and the report gives the column where each

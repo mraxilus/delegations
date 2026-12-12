@@ -153,13 +153,22 @@ that it spells, as (VI.9).
 - **Targets:** on the C backend, a `let` of an object copies it, and `lent` and `var` are
   pointers. On the JavaScript backend, each copy is deep, and `index in a..<b` allocates. So
   write `index >= 0 and index < n` in a hot path. Read the emitted code for each new shape of
-  binding.
-  - On the JavaScript backend, a local `let` copies at the binding only where its source can
-    change before its last use. A write, or a call that takes the source as a `ref` or a `var`,
-    is such a change. A closure copies each object, `seq` or string that it captures.
-  - The compiler reads names, and not the data that they point to. Where a global or a second
-    `ref` can reach the source, bind the value through a routine that returns it. That return
-    copies.
+  binding. Each rule below holds for `nim js -d:release` on Nim 2.4.0 and 2.4.2, by a probe of
+  each shape.
+  - On the JavaScript backend, a local `let` or `var` can alias its source and copy nothing, and
+    so can a `for` item. Each does so where the compiler proves the source unchanged until the
+    last use of the binding. Where the source can change before that use, the binding copies. A
+    write through the variable that the source reads from is such a change. So is a call that
+    takes that variable as a `ref` or a `var`.
+  - On the JavaScript backend, a `let` or a `for` item from a global always copies. A `let` from a
+    `lent` or `var` result copies too, so read such a result inline. A `template` alias and an
+    index never copy.
+  - On the JavaScript backend, a closure copies each object, `seq`, string, array or tuple that it
+    captures, each time it is made. So capture the scalar fields that it reads, or an index.
+  - The compiler reads names, and not the data that they point to. So a change through another
+    name for the same data reaches a binding that copied nothing. That name can be a global, a
+    second `ref` or a call that takes nothing. Where another name can reach the source, bind the
+    value through a routine that returns it. That return copies.
 - **Data:** no `JsonNode` leaves the module that speaks to the service that forces JSON.
 
 ## Tests

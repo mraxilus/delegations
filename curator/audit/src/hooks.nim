@@ -3130,8 +3130,7 @@ func valueAt*(text: string, at = 0, groups = MARKS_GROUP): Option[Value] =
   ##     So `39.1M` reads 39,100,000 exactly, as `39,100,000`, `39.1 M` and `39 100 000` do.
   ##   Time reads in minutes, since range of time is in minutes.
   ##   Space before scale and between groups reads (choice).
-  ##     Result that hook refuses keeps row of its first write with no outcome.
-  ##     Result written again never replaces that row.
+  ##     Refusal of such result would cost reply that writes reflection again.
   var
     i = at
     unit = UnitNumber.Unspecified

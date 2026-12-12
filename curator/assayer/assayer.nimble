@@ -1,7 +1,8 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
-#   Knoller serves compiler of each pin (`compilers.nim`, `pins.nim`), so it is package here, at
-#     commit of `main` that `atlas.lock` holds; `atlas.config` names repository and folder it
-#     lives in, since requirement reads no folder (`PROVENANCE.md`, Package).
+#   Knoller serves compiler of each pin (`compilers.nim`, `pins.nim`).
+#     So it is package here, at commit of `main` that `atlas.lock` holds.
+#     Requirement reads no folder, so `atlas.config` names repository and folder it lives in
+#         (`PROVENANCE.md`, Package).
 
 version = "0.1.0"
 author = "Emmanuel M. Smith"
