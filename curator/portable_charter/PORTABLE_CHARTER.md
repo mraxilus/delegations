@@ -712,6 +712,8 @@ code keeps the telegraphic register instead (VI.5).
   and stop. The change that the answer implies waits for the words that ask for it.
 - Where the Architect asks you to read the charter again, read this file and `STYLE.md` whole,
   from the first line to the last. A diff, a search, a summary or an earlier read is no such read.
+  Nor is text that a harness imports at the start, since it stands far back in your context. So
+  read each file again, even where it already stands there.
 - Paraphrase a ruling, and keep each condition, limit and exception of it.
 
 Choose alone where one option is clearly better: you would recommend it, and its choice binds no
