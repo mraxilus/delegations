@@ -3774,9 +3774,11 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 **The source follows the charter of #257, rule by rule, except at the sites below.** Every global
 is in SCREAMING_SNAKE_CASE, and each mutable one says why it is global. Every type conversion is a
 prefix call, as `float(x)` is. A `to<Target>` conversion takes its subject first, and a prefix call
-where its argument is compound (STYLE.md §5). A routine has a doc, or stands in a stack under one
-group comment (VI.1). A one-line template that aliases storage says so in a comment instead. A
-module declares its types in one section, before its routines.
+where its argument is compound (STYLE.md §5).
+
+A routine has a doc, or stands in a stack under one group comment (VI.1). A one-line template that
+aliases storage says so in a comment instead. A module declares its types in one section, before its
+routines.
 
 These modules declare a type after a routine: `simulation/plan.nim`, `simulation/walk.nim`,
 `simulation/rigid.nim` and `simulation/readings.nim`. Each declares types in several sections.
@@ -3797,11 +3799,13 @@ The glossary of this project lists `Dof` as a term, and `svg`, `html`, `css` and
 **Knoller passes the project except at one line.** Its full run (`knoller --check --full .`)
 reports two manual findings of `message-echo`, both at the message of `run` in `tools/build.nim`.
 That holds for knoller built by Nim 2.4.2 from `curator/knoller` at `11fdbf1cf`, on 2026-12-12.
+
 Where its caller gives a finding, the message of `run` opens with it, as `path:0: claim`. So an
 editor goes to that place. Knoller reads that opening as a value, so it asks for backticks and for a
 claim before it. The opening is a claim, and it is never empty, so the message keeps it. Cost: each
-run of knoller reports those two findings. Knoller reads no TypeScript, so the form of
-`tools/drive/*.ts` holds by reading alone.
+run of knoller reports those two findings.
+
+Knoller reads no TypeScript, so the form of `tools/drive/*.ts` holds by reading alone.
 
 **A path is a name too.** The simulation is in `simulation/`, and the build folders are
 `dependencies/` and `binaries/`. The root ignore file ignores both, so this project has no ignore
