@@ -22,8 +22,7 @@ from ../../src/dance_ontology/rotation import nil
 const
   ROOT = currentSourcePath().parentDir.parentDir.parentDir
     ## Locate project, whose sources and documents these laws read.
-  GLOSSARY = ROOT / "GLOSSARY.md"
-    ## Locate vocabulary this project agreed, beside its code.
+  GLOSSARY = ROOT / "GLOSSARY.md"  ## Locate vocabulary this project agreed, beside its code.
   REPORT = ROOT / "simulation" / "verdicts.md"
     ## Locate report simulation writes, which is what reader of simulation reads.
   RUNG_AT = {50: "cross", 100: "diamond", 150: "swan"}.toTable
@@ -127,8 +126,7 @@ proc saidIn(): seq[tuple[file, said: string, is_key: bool]] {.compileTime.} =
     doAssert read > 0, "Folder `" & directory & "` should hold Nim source that reaches reader."
 
 
-const SAID = saidIn()
-  ## Hold every string literal that reaches reader, by file it stands in.
+const SAID = saidIn()  ## Hold every string literal that reaches reader, by file it stands in.
 
 
 func readRungs(report: string): seq[tuple[turns: int, said, facing: string]] =
@@ -210,9 +208,9 @@ suite "Internal: Chain speaks glossary":
 
 
 suite "Internal: Pages speak of the lead and the follow":
-  ## Hold pages to glossary: it rejects every gendered word for dancer, and page is where reader
-  ##   meets it.  Readout of whole-cloth panel said `her arm`, and reason turn
-  ##   blocked said `his reach`, while every other law passed.
+  #  Hold pages to glossary: it rejects every gendered word for dancer, and page is where reader
+  #    meets it.  Readout of whole-cloth panel said `her arm`, and reason turn
+  #    blocked said `his reach`, while every other law passed.
   let
     source = readFile(GLOSSARY)
     rejected = source.avoided(DANCER_TERMS)
@@ -247,9 +245,9 @@ suite "Internal: Pages speak of the lead and the follow":
 
 
   test "no string a page shows names a facing by name glossary replaced":
-    ## Keep out old names: glossary replaced Pillion and Sidecar (issue #289), and they stood on
-    ##   six pages.  `simulation/rigid.nim` quotes Architect's own word in comment,
-    ##     which no page shows.
+    #  Keep out old names: glossary replaced Pillion and Sidecar (issue #289), and they stood on
+    #    six pages.  `simulation/rigid.nim` quotes Architect's own word in comment,
+    #      which no page shows.
     let names = source.replaced(FACING_TERM)
     check names.len > 0
     for (file, said, _) in SAID:
@@ -275,8 +273,8 @@ suite "Internal: Pages speak of the lead and the follow":
 
 
 suite "Internal: Pages name each page by glossary's own word":
-  ## Find what rename of pages left: `the app's frame` on card of Reference and rig viewer, and
-  ##   `the viewer` in prose of Reference, while every other law passed.
+  #  Find what rename of pages left: `the app's frame` on card of Reference and rig viewer, and
+  #    `the viewer` in prose of Reference, while every other law passed.
   let
     source = readFile(GLOSSARY)
     rejected = source.avoided(PAGE_TERMS)
@@ -289,10 +287,10 @@ suite "Internal: Pages name each page by glossary's own word":
 
 
   test "no string a page shows calls a page by word glossary rejects for it":
-    ## Skip string of one word: it is name of element or key, as `app` that Explorer is drawn into,
-    ##   and no reader reads it.
-    ##   Cost: shell of Explorer is not read; its markup names element `app` and script
-    ##     `app.js`, and its one line of text is its title.
+    #  Skip string of one word: it is name of element or key, as `app` that Explorer is drawn into,
+    #    and no reader reads it.
+    #    Cost: shell of Explorer is not read; its markup names element `app` and script
+    #      `app.js`, and its one line of text is its title.
     for (file, said, is_key) in SAID:
       if is_key or ' ' notin said: continue  # key, or name of element
       let words = said.toLowerAscii.replace(RIG_VIEWER, "")
@@ -305,11 +303,11 @@ suite "Internal: Pages name each page by glossary's own word":
 
 
 suite "Internal: The report speaks glossary":
-  ## Chain table of `simulation/verdicts.md` names every rung.  It said `X`, which
-  ##   entry **Cross** rejects, while `design/parts` named same rung right: one
-  ##   chain, two namings, one of them wrong.
-  ##   Report is what reader of simulation reads, so law reads written bytes back
-  ##     rather than function that wrote them (Article IX.5).
+  #  Chain table of `simulation/verdicts.md` names every rung.  It said `X`, which
+  #    entry **Cross** rejects, while `design/parts` named same rung right: one
+  #    chain, two namings, one of them wrong.
+  #    Report is what reader of simulation reads, so law reads written bytes back
+  #      rather than function that wrote them (Article IX.5).
   let
     source = readFile(GLOSSARY)
     rejected = source.avoided(CHAIN_TERMS)
@@ -340,10 +338,10 @@ suite "Internal: The report speaks glossary":
 
 
   test "every rung of report stands at facing model gives its turn":
-    ## Report reads facing off stance simulation winds couple to (`words.facingName`),
-    ##   and model reads it off turn each dancer takes on spot (`rotation.facing`).
-    ##   Chain rests Face-to-face and simulation turns follow, anticlockwise positive,
-    ##     where model counts quarters to dancer's right.
+    #  Report reads facing off stance simulation winds couple to (`words.facingName`),
+    #    and model reads it off turn each dancer takes on spot (`rotation.facing`).
+    #    Chain rests Face-to-face and simulation turns follow, anticlockwise positive,
+    #      where model counts quarters to dancer's right.
     for (wound, _, said) in rungs:
       let
         turned = [rotation.Dancer.Lead: rotation.QuarterTurns(0),
@@ -353,8 +351,8 @@ suite "Internal: The report speaks glossary":
 
 
   test "no facing of report is named by name glossary replaced":
-    ## Report named rest of same-name pair `pillion lead`, while every page
-    ##   named it otherwise.  Entry **Facing** rejects each name it replaced.
+    #  Report named rest of same-name pair `pillion lead`, while every page
+    #    named it otherwise.  Entry **Facing** rejects each name it replaced.
     let names = source.replaced(FACING_TERM)
     check names.len > 0
     for word in names:

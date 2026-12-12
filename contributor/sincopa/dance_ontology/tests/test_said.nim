@@ -123,15 +123,15 @@ suite "Internal: The rig viewer says its prose in few words":
 
 suite "Internal: The rig viewer says where couple stand":
   test "every moment of every entry says how far apart couple stand at that moment":
-    ## Check that viewer's line of where couple stand (`rig_view.where`) names metres between two
-    ##   dancers' axes at moment shown, to two places, as recording has each stand there (`faces`).
-    ##   Walk keeps one distance through sweep, and planned sweep moves couple as plan has them.
-    ##   Domain: every moment of every entry of rig's recording, stills and sweeps; still that
-    ##     holds no pose keeps no moment, and says so instead.
-    ##   Regression of pull request 629, as found on 2026-10-12 in review of `cd9ec9a8`: viewer
-    ##     said 0.96 m at every moment of `Chain, cross name · above`, where couple stand 0.37 to
-    ##     1.18 m apart, and 0.42 m for `Chain, same name · above`, where they stand 0.36 to
-    ##     1.00 m apart.
+    #  Check that viewer's line of where couple stand (`rig_view.where`) names metres between two
+    #    dancers' axes at moment shown, to two places, as recording has each stand there (`faces`).
+    #    Walk keeps one distance through sweep, and planned sweep moves couple as plan has them.
+    #    Domain: every moment of every entry of rig's recording, stills and sweeps; still that
+    #      holds no pose keeps no moment, and says so instead.
+    #    Regression of pull request 629, as found on 2026-10-12 in review of `cd9ec9a8`: viewer
+    #      said 0.96 m at every moment of `Chain, cross name · above`, where couple stand 0.37 to
+    #      1.18 m apart, and 0.42 m for `Chain, same name · above`, where they stand 0.36 to
+    #      1.00 m apart.
     let kept = parsed(readText(cstring(PATH_RIG)))
     var
       wrong: seq[string]
@@ -161,18 +161,18 @@ suite "Internal: The rig viewer says where couple stand":
 
 suite "Internal: The rig viewer says how the simulation reached each still":
   test "every still that holds is said to be planned or wound, as the recording marks it":
-    ## Check that viewer's verdict on still that holds (`rig_view.showCaption`) says how simulation
-    ##   reached it: wound from rest and let settle (`walk.stood`), or planned arm by arm, engine
-    ##   standing each moment of plan (`walk.plannedStill`), as recording marks it (`planned`).
-    ##   Domain: every still page shows (`twins.stillsShown`), twin card as still it names,
-    ##     mirrored, so C06 and C07 keep mark of C02 and C01.  Still that holds no pose keeps no
-    ##     moment and is passed over; recording keeps none now.
-    ##   Caption writes into element rather than returning markup, so law gives it two elements
-    ##     it writes into, and reads verdict back (Article IX.5).
-    ##   Regression of finding B-15 of issue 698, as found on 2026-10-22 in audit of project:
-    ##     viewer said every still that holds was wound from rest and let settle, where seven
-    ##     kept stills come from plan, A11, C01, C02, D01, D03, D06 and D07, and C06 and C07
-    ##     mirror two of them.
+    #  Check that viewer's verdict on still that holds (`rig_view.showCaption`) says how simulation
+    #    reached it: wound from rest and let settle (`walk.stood`), or planned arm by arm, engine
+    #    standing each moment of plan (`walk.plannedStill`), as recording marks it (`planned`).
+    #    Domain: every still page shows (`twins.stillsShown`), twin card as still it names,
+    #      mirrored, so C06 and C07 keep mark of C02 and C01.  Still that holds no pose keeps no
+    #      moment and is passed over; recording keeps none now.
+    #    Caption writes into element rather than returning markup, so law gives it two elements
+    #      it writes into, and reads verdict back (Article IX.5).
+    #    Regression of finding B-15 of issue 698, as found on 2026-10-22 in audit of project:
+    #      viewer said every still that holds was wound from rest and let settle, where seven
+    #      kept stills come from plan, A11, C01, C02, D01, D03, D06 and D07, and C06 and C07
+    #      mirror two of them.
     document.body = document.createElement("body")
     for name in [cstring"where", cstring"verdict"]:
       let element = document.createElement("p")
@@ -207,12 +207,12 @@ suite "Internal: The rig viewer says how the simulation reached each still":
 
 suite "Internal: The rig viewer listens for each change of scheme":
   test "viewer listens through whichever call browser's query offers, and its handler runs":
-    ## Check that viewer asks to hear each change of scheme (`rig_view.onSchemeChange`) through
-    ##   `addEventListener` where query offers it, else through `addListener`, else not at all.
-    ##   Domain: every shape query can take of those two calls: both, either alone, or neither.
-    ##   Query of Safari before 14 offers `addListener` alone, so viewer falls back to it.
-    ##   Stand-in query runs each handler it hears, so law holds handler that viewer gives.
-    ##   Law holds call viewer makes on query, and not page it draws: no suite drives browser.
+    #  Check that viewer asks to hear each change of scheme (`rig_view.onSchemeChange`) through
+    #    `addEventListener` where query offers it, else through `addListener`, else not at all.
+    #    Domain: every shape query can take of those two calls: both, either alone, or neither.
+    #    Query of Safari before 14 offers `addListener` alone, so viewer falls back to it.
+    #    Stand-in query runs each handler it hears, so law holds handler that viewer gives.
+    #    Law holds call viewer makes on query, and not page it draws: no suite drives browser.
     for (has_event, has_listener) in [(true, true), (true, false), (false, true), (false, false)]:
       var
         heard: seq[string]
@@ -249,12 +249,12 @@ suite "Internal: The rig viewer listens for each change of scheme":
 
 
   test "change of scheme draws stage, readout and every thumb again in new colours":
-    ## Mark gap: no suite drives viewer in browser, so no law reads canvas after change of scheme.
-    ##   Driven by hand instead (`PROVENANCE.md`, Rig viewer).
+    #  Mark gap: no suite drives viewer in browser, so no law reads canvas after change of scheme.
+    #    Driven by hand instead (`PROVENANCE.md`, Rig viewer).
     skip()
 
 
   test "failure to listen for scheme never stops first draw":
-    ## Mark gap: no suite drives viewer in browser, so no law reads stage once `start` has run.
-    ##   Driven by hand instead (`PROVENANCE.md`, Rig viewer).
+    #  Mark gap: no suite drives viewer in browser, so no law reads stage once `start` has run.
+    #    Driven by hand instead (`PROVENANCE.md`, Rig viewer).
     skip()

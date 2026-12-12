@@ -70,8 +70,7 @@ func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
 
 #[ Parallel Settling ]#
 
-# Hold mutable globals: thread takes one argument, so workers write into slots allotted here.
-var
+var  #  Hold mutable globals: thread takes one argument, so workers write into slots allotted here.
   SETTLES: seq[tuple[pair: int, band: Band, turn: Turns]]
     ## List every couple to settle, set before any thread starts.
   SETTLE_NEXT: Atomic[int]  ## Mark next couple not yet taken.
@@ -140,14 +139,14 @@ suite "Internal: Two hands":
 
 
   test "crossing reader gives one answer at knife edge":
-    ## Settle count: where crossing sits at vertex of both polylines, reader counted it on
-    ##   every adjacent segment pair, four for one; where one arm lies along
-    ##   other in plan and leaves to far side, sign noise inside overlap read
-    ##   nought, one or two.
-    ##   Two poses differing by less than float carries read as four crossings and as one
-    ##     (repository issue 88).
-    ##   Same count for exact figures and for thousand poses jittered by `JITTER`, which is below
-    ##     tolerance, and count in exact terms is one in both.
+    #  Settle count: where crossing sits at vertex of both polylines, reader counted it on
+    #    every adjacent segment pair, four for one; where one arm lies along
+    #    other in plan and leaves to far side, sign noise inside overlap read
+    #    nought, one or two.
+    #    Two poses differing by less than float carries read as four crossings and as one
+    #      (repository issue 88).
+    #    Same count for exact figures and for thousand poses jittered by `JITTER`, which is below
+    #      tolerance, and count in exact terms is one in both.
     func toArms(first, second: array[7, Vector]): Arms =
       ## Build two connections from their seven points each, join in middle.
 
@@ -202,13 +201,13 @@ suite "Internal: Two hands":
 
 
   test "tightest joint is one nearest its edge, and strain is one there":
-    ## Read off same poses: whichever joint `tightest` names, no other joint of
-    ##   any held arm has less margin, and joint at its edge reads strain of one.
-    ##   Poses are couples crossing law settles, and one single hold settled at rest.
-    ##   Every joint's margin is worked out here against rig's own range, as `joints`
-    ##     gives it: left arm is read in mirror there, so one range serves both arms.
-    ##   Law is argument minimum itself, so reader that leaves out one end of each
-    ##     connection fails here.  Law below holds reader fair to both arms.
+    #  Read off same poses: whichever joint `tightest` names, no other joint of
+    #    any held arm has less margin, and joint at its edge reads strain of one.
+    #    Poses are couples crossing law settles, and one single hold settled at rest.
+    #    Every joint's margin is worked out here against rig's own range, as `joints`
+    #      gives it: left arm is read in mirror there, so one range serves both arms.
+    #    Law is argument minimum itself, so reader that leaves out one end of each
+    #      connection fails here.  Law below holds reader fair to both arms.
 
     func marginsHeld(
       stance: array[Body, Stance], links: seq[Link], arms: Arms, tight: Tight
@@ -253,8 +252,8 @@ suite "Internal: Two hands":
 
 
   test "couple holding nothing reads no tightest joint, and room without bound":
-    ## Hold that no held arm has joint, so reading names none, and its room is bound of empty set
-    ##   (`read.Tight`): strain there is nought.
+    #  Hold that no held arm has joint, so reading names none, and its room is bound of empty set
+    #    (`read.Tight`): strain there is nought.
     let tight = tightest(HUMAN, restStance(APART), @[], @[])
     check tight.at.isNone
     check tight.room == Inf
@@ -262,14 +261,14 @@ suite "Internal: Two hands":
 
 
   test "pose and its mirror read same tightest joint, on mirrored arm":
-    ## Read off pose and its reflection across couple's line: `tightest` gives
-    ##   same room and same freedom, of same body's other arm.
-    ##   Reflection turns plan's `x` over: centre `(x, y)` goes to `(-x, y)`, facing
-    ##     `f` to `PI - f`, each point of each arm likewise, and each hand is other
-    ##     arm of its body.  Read in body's own terms, both read same joints.
-    ##   One held arm's twist is swept past both ends of its range, where rig's ends
-    ##     are not symmetric: reader that judges one arm's twist against other's
-    ##     ends fails here, as reader that swapped left arm's ends did.
+    #  Read off pose and its reflection across couple's line: `tightest` gives
+    #    same room and same freedom, of same body's other arm.
+    #    Reflection turns plan's `x` over: centre `(x, y)` goes to `(-x, y)`, facing
+    #      `f` to `PI - f`, each point of each arm likewise, and each hand is other
+    #      arm of its body.  Read in body's own terms, both read same joints.
+    #    One held arm's twist is swept past both ends of its range, where rig's ends
+    #      are not symmetric: reader that judges one arm's twist against other's
+    #      ends fails here, as reader that swapped left arm's ends did.
 
     func inMirror(stance: array[Body, Stance]): array[Body, Stance] =
       ## Mirror couple's stance across their line.
@@ -323,13 +322,13 @@ suite "Internal: Two hands":
 
 
 suite "Internal: How far one connection winds and runs":
-  ## Hold each measure to what it claims, over seeded polylines of seven points, as connection is.
-  ##   Swan is one connection making hoop and other passing straight through it (issue 375).
-  ##   Reader tells which is which by how far each winds on itself (`vector.writhe`) and runs
-  ##     in plan (`vector.runInPlan`).
+  #  Hold each measure to what it claims, over seeded polylines of seven points, as connection is.
+  #    Swan is one connection making hoop and other passing straight through it (issue 375).
+  #    Reader tells which is which by how far each winds on itself (`vector.writhe`) and runs
+  #      in plan (`vector.runInPlan`).
 
   test "polyline in one plane that crosses itself nowhere winds nowhere":
-    ## Take arc of circle short of whole turn, in plane tilted at random: it crosses itself nowhere.
+    #  Take arc of circle short of whole turn, in plane tilted at random: it crosses itself nowhere.
     var seeded = initRand(SEED_MEASURES)
     for _ in 0..<SAMPLES_MEASURES:
       let
@@ -358,8 +357,8 @@ suite "Internal: How far one connection winds and runs":
       check writhe(seen) =~ -writhe(points)
 
   test "polyline runs one length in plan along straight line, and more off it":
-    ## Hold that points in order along line between its ends, at any height, run it once; points
-    ##   anywhere else run further, and never less.
+    #  Hold that points in order along line between its ends, at any height, run it once; points
+    #    anywhere else run further, and never less.
     var seeded = initRand(SEED_MEASURES)
     for _ in 0..<SAMPLES_MEASURES:
       let
@@ -381,17 +380,17 @@ suite "Internal: How far one connection winds and runs":
 
 
   test "polyline whose ends stand one above other in plan runs no length there":
-    ## Hold zero policy of run in plan (`vector.runInPlan`).
-    ##   Straight line in plan between ends is its unit, so ends within tolerance of one point in
-    ##       plan give none, and ends further apart give finite run.
-    ##   Mistake as found: `vector.runInPlan` (`simulation/vector.nim:254` of `802988393`) divided
-    ##       by that line with no policy for nought.
-    ##     So ends one above other gave `inf` where polyline ran in plan, and `nan` where it stood
-    ##         still there.
-    ##     Either flowed into `walk.isSwanDrawn`, which read `inf` as hoop running further, and
-    ##         `nan` as never.
-    ##   Domain: seeded polylines of seven points, last over first, offset in plan by nought, half
-    ##       or twice tolerance at scale of body, any way round; and same polylines still in plan.
+    #  Hold zero policy of run in plan (`vector.runInPlan`).
+    #    Straight line in plan between ends is its unit, so ends within tolerance of one point in
+    #        plan give none, and ends further apart give finite run.
+    #    Mistake as found: `vector.runInPlan` (`simulation/vector.nim:254` of `802988393`) divided
+    #        by that line with no policy for nought.
+    #      So ends one above other gave `inf` where polyline ran in plan, and `nan` where it stood
+    #          still there.
+    #      Either flowed into `walk.isSwanDrawn`, which read `inf` as hoop running further, and
+    #          `nan` as never.
+    #    Domain: seeded polylines of seven points, last over first, offset in plan by nought, half
+    #        or twice tolerance at scale of body, any way round; and same polylines still in plan.
     let edge = TOLERANCE_ABS * SCALE_BODY
     var seeded = initRand(SEED_MEASURES)
     for _ in 0..<SAMPLES_MEASURES:

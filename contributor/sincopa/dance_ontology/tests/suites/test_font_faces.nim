@@ -117,12 +117,12 @@ suite "Internal: Font faces":
 
 
   test "every font face named here is one repository's store declares":
-    ## Store holds digest and address, this project holds choice (repository issue 116),
-    ##   and pair has to meet somewhere.
-    ##   It is checked here rather than left to build: suite reads no network, so font face named
-    ##     that store lacks fails on checkout, before `drive` asks store.
-    ##   Read as text rather than imported, so this test depends on declaration and not on curator's
-    ##     module staying shaped as it is.
+    #  Store holds digest and address, this project holds choice (repository issue 116),
+    #    and pair has to meet somewhere.
+    #    It is checked here rather than left to build: suite reads no network, so font face named
+    #      that store lacks fails on checkout, before `drive` asks store.
+    #    Read as text rather than imported, so this test depends on declaration and not on curator's
+    #      module staying shaped as it is.
     check fileExists(STORE)
     let declared = readFile(STORE)
     for (file, _, _, _) in font_faces.FONT_FACES:
@@ -138,7 +138,7 @@ suite "Internal: Font faces":
 
 
   test "each font face declares media type and format of its own file":
-    ## Hold that each rule says which of TrueType and woff2 its bytes are: both travel side by side.
+    #  Hold that each rule says which of TrueType and woff2 its bytes are: both travel side by side.
     check formatDeclared("NotoSans-Regular.ttf") == (media: "font/ttf", format: "truetype")
     check formatDeclared("commit-mono-latin-400-normal.woff2") ==
         (media: "font/woff2", format: "woff2")
@@ -150,9 +150,9 @@ suite "Internal: Font faces":
 
 
   test "every Noto font face ships whole, as TrueType of its own release":
-    ## Enforce Article X.8, which ships Noto whole and never as subset: Noto was chosen so no
-    ##   character of page falls outside its font faces, and subset undoes that.
-    ##   Commit Mono is no Noto, and keeps its subset.
+    #  Enforce Article X.8, which ships Noto whole and never as subset: Noto was chosen so no
+    #    character of page falls outside its font faces, and subset undoes that.
+    #    Commit Mono is no Noto, and keeps its subset.
     for (file, family, _, _) in font_faces.FONT_FACES:
       if family.startsWith("Noto"):
         checkpoint(file)
@@ -192,11 +192,11 @@ suite "Internal: Font faces":
 
 
   test "dressing is not doubled where it runs twice":
-    ## Build dresses every page under `build/`, and not only pages this run wrote,
-    ##   so page left there by earlier run is dressed again.
-    ##   Law is that second dressing gives same page, and it was claimed here without ever dressing
-    ##     twice: `build/simulation/artifact.html` grew 223 kB on every `pages` run, from 10.9 MB
-    ##     toward limit published page has to stay under.
+    #  Build dresses every page under `build/`, and not only pages this run wrote,
+    #    so page left there by earlier run is dressed again.
+    #    Law is that second dressing gives same page, and it was claimed here without ever dressing
+    #      twice: `build/simulation/artifact.html` grew 223 kB on every `pages` run, from 10.9 MB
+    #      toward limit published page has to stay under.
     for page in [DOCUMENT, FRAGMENT]:
       let
         once = dressPage(page, fontFaceStyle(directory))
@@ -207,9 +207,9 @@ suite "Internal: Font faces":
 
 
   test "every heading takes serif font family":
-    ## Enforce X.8: headings and titles take Noto Serif, and record says pages follow it.
-    ##   Heading rules of Explorer and of shared style sheet of workbench named no font family, so
-    ##     every heading took body's Noto Sans (repository issue 391).
+    #  Enforce X.8: headings and titles take Noto Serif, and record says pages follow it.
+    #    Heading rules of Explorer and of shared style sheet of workbench named no font family, so
+    #      every heading took body's Noto Sans (repository issue 391).
     for (style_sheet, selectors) in [
       (page.STYLE.styles, @["h1", "h2", "h3"]),
       (readFile(PATH_APP).styles, @["h1", "h2", "h3", "h4"]),
@@ -221,10 +221,10 @@ suite "Internal: Font faces":
 
 
   test "every stack falls back to font families that draw what its own font family lacks":
-    ## Check fallbacks: Noto Sans and Noto Serif draw no arrow, and Commit Mono draws no `⇄`, read
-    ##   with fontconfig 2.15.0 on 2026-10-02 from files of store's digests.  So pages drew
-    ##   five arrows from whatever font face their reader's machine had (repository issue 391).
-    ##   Noto Sans Math draws all five, and Commit Mono draws `✓`, which other three lack.
+    #  Check fallbacks: Noto Sans and Noto Serif draw no arrow, and Commit Mono draws no `⇄`, read
+    #    with fontconfig 2.15.0 on 2026-10-02 from files of store's digests.  So pages drew
+    #    five arrows from whatever font face their reader's machine had (repository issue 391).
+    #    Noto Sans Math draws all five, and Commit Mono draws `✓`, which other three lack.
     for (style_sheet, selectors) in [
       (page.STYLE.styles, @["body", "h1", "code"]),
       (readFile(PATH_APP).styles, @["body", "h1"]),
@@ -238,8 +238,8 @@ suite "Internal: Font faces":
 
 
   test "every stack of workbench names font families it ships, then generic family alone":
-    ## Enforce X.8: page never names font face viewer may lack.
-    ##   Fault it pins: stack naming face of system, as `Georgia` or `Menlo`, before generic family.
+    #  Enforce X.8: page never names font face viewer may lack.
+    #    Fault it pins: stack naming face of system, as `Georgia` or `Menlo`, before generic family.
     var shipped: seq[string]
     for (_, family, _, _) in font_faces.FONT_FACES: shipped.add family
     for selector in ["body", "h1", "code"]:
@@ -253,10 +253,10 @@ suite "Internal: Font faces":
 
 
   test "dressed page declares utf-8 ahead of its font face block":
-    ## Guard charset: font face block is half megabyte of ASCII, and browser that opens page from
-    ##   file guesses its charset from bytes ahead of first that is not ASCII.  Reference and
-    ##   whole-cloth page declared none, and Chromium 141 read both as windows-1250 on 2026-10-02
-    ##   once block grew (repository issue 391).
+    #  Guard charset: font face block is half megabyte of ASCII, and browser that opens page from
+    #    file guesses its charset from bytes ahead of first that is not ASCII.  Reference and
+    #    whole-cloth page declared none, and Chromium 141 read both as windows-1250 on 2026-10-02
+    #    once block grew (repository issue 391).
     for page in [DOCUMENT, FRAGMENT]:
       checkpoint(page)
       let

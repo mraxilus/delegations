@@ -270,8 +270,8 @@ func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: 
 
 suite "Engin and Chen 1987, chapter 3":
   test "Table 3.1":
-    ## Hold that pole is sample mean of ten subjects' joint axes, subject 3's θ_n read from mean and
-    ##   deviation printed.
+    #  Hold that pole is sample mean of ten subjects' joint axes, subject 3's θ_n read from mean and
+    #    deviation printed.
     var (sum_φ, sum_θ) = (0.0, 0.0)
     for man in Man.low..Man.high:
       sum_φ += SUBJECTS[man].φ
@@ -285,8 +285,8 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Equation 3.5.1":
-    ## Hold that joint axes are right-handed and orthonormal, z is pole, and polar reading
-    ##   round trips.
+    #  Hold that joint axes are right-handed and orthonormal, z is pole, and polar reading
+    #    round trips.
     let (x, y, z) = (AXES_MEAN[0], AXES_MEAN[1], AXES_MEAN[2])
     for a in AXES_MEAN: check norm(a) =~ 1.0  # 3.5.1
     check dot(x, y) =~ 0.0 and dot(y, z) =~ 0.0 and dot(z, x) =~ 0.0  # 3.5.1
@@ -306,8 +306,8 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Table 3.3":
-    ## Hold that ten rows reproduce printed sample mean and variance of each coefficient, so C10 of
-    ##   man 10 is -0.12297 and not -0.11297 printed.
+    #  Hold that ten rows reproduce printed sample mean and variance of each coefficient, so C10 of
+    #    man 10 is -0.12297 and not -0.11297 printed.
     for c in 1..10:
       var mean = 0.0
       for man in Man.low..Man.high: mean += COEFFICIENTS[man][c] / 10.0
@@ -318,9 +318,9 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Tables 3.1 to 3.3, each man his own row":
-    ## Hold that each man's subject-based edge (Table 3.2) laid on his own axes (Table 3.1) and read
-    ##   on mean axes is fitted by his own space-based row (Table 3.3) and by no other, so printed
-    ##   rows 1 and 2 are men 2 and 1.
+    #  Hold that each man's subject-based edge (Table 3.2) laid on his own axes (Table 3.1) and read
+    #    on mean axes is fitted by his own space-based row (Table 3.3) and by no other, so printed
+    #    rows 1 and 2 are men 2 and 1.
     for man in Man.low..Man.high:
       let axes = axesJoint((φ: Degrees(SUBJECTS[man].φ), θ: Degrees(SUBJECTS[man].θ)))
       var squared: array[Man, float]
@@ -339,7 +339,7 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Equation 3.2.1":
-    ## Hold that men's edge on every meridian is largest of ten rows, each read nested apart.
+    #  Hold that men's edge on every meridian is largest of ten rows, each read nested apart.
     for k in 0..<MERIDIANS:
       let φ = 2.0 * PI * float(k) / float(MERIDIANS)
       var most = -Inf
@@ -350,7 +350,7 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Lower front quarter":
-    ## Hold that adults decide on lower front quarter alone, π to 3π/2, where arm met trunk.
+    #  Hold that adults decide on lower front quarter alone, π to 3π/2, where arm met trunk.
     for k in 0..<MERIDIANS:
       let φ = 2.0 * PI * float(k) / float(MERIDIANS)
       check isSpanAdults(Radians(φ)) == (φ >= PI and φ <= 1.5 * PI)  # p. 55
@@ -360,11 +360,11 @@ suite "Engin and Chen 1987, chapter 3":
 
 suite "Haering 2015, Fig. 15a":
   test "Fig. 15a, lower panel":
-    ## Hold that adults' edge on each meridian is outer end of union's run from pole, every break
-    ##   narrower than `BREAK_ADULTS` closed.  Law creeps out along every hundredth of degree of
-    ##   lower front quarter on its own, and edge lies within `TRACE_MISS` of what it finds,
-    ##   jumps of union's run included.  Each knot lies on outline at its own plane, and union
-    ##   holds just short of it and not just past it.
+    #  Hold that adults' edge on each meridian is outer end of union's run from pole, every break
+    #    narrower than `BREAK_ADULTS` closed.  Law creeps out along every hundredth of degree of
+    #    lower front quarter on its own, and edge lies within `TRACE_MISS` of what it finds,
+    #    jumps of union's run included.  Each knot lies on outline at its own plane, and union
+    #    holds just short of it and not just past it.
     var largest_outline = 0.0
     for knot in EDGES_ADULTS:
       let
@@ -402,8 +402,8 @@ suite "Haering 2015, Fig. 15a":
 
 suite "Internal: Shoulder's edge as law reads it":
   test "a direction and its mirror read the same, left arm in mirror":
-    ## Hold that left arm is right arm in mirror (`limb.ownTerms`), so one edge serves both: arm
-    ##   laid out on either side along same direction in own terms reads same, from any stance.
+    #  Hold that left arm is right arm in mirror (`limb.ownTerms`), so one edge serves both: arm
+    #    laid out on either side along same direction in own terms reads same, from any stance.
     var random = initRand(19)
     for _ in 0..<SAMPLES_MIRROR:
       let
@@ -423,9 +423,9 @@ suite "Internal: Shoulder's edge as law reads it":
 
 
   test "the edge steps only where adults start and stop deciding, by how far past men":
-    ## Hold that men's edge is largest of smooth curves and adults' is laid straight between knots,
-    ##   so each is continuous.  At each seam of `SPAN_ADULTS` edge steps by adults' edge less men's
-    ##   where adults went further, and by nothing where they did not.
+    #  Hold that men's edge is largest of smooth curves and adults' is laid straight between knots,
+    #    so each is continuous.  At each seam of `SPAN_ADULTS` edge steps by adults' edge less men's
+    #    where adults went further, and by nothing where they did not.
     for k in 0..<MERIDIANS:
       let φ = 2.0 * PI * (float(k) + 0.5) / float(MERIDIANS)
       check abs(float(edge(Radians(φ + STEP_CONTINUOUS)).θ - edge(Radians(φ)).θ)) < CONTINUOUS
@@ -447,8 +447,8 @@ suite "Internal: Shoulder's edge as law reads it":
 
 
   test "the arm straight up lies 5.2 degrees outside, by the men's edge":
-    ## Check figure known before law: straight up is 5.2 degrees past edge
-    ##   (D3 of step 2's cost report).
+    #  Check figure known before law: straight up is 5.2 degrees past edge
+    #    (D3 of step 2's cost report).
     let up = outside((0.0, 0.0, 1.0))
     check abs(radToDeg(float(up.angle)) - UP_OUTSIDE) < UP_PLACE
     check up.source == Source.Men
@@ -456,9 +456,9 @@ suite "Internal: Shoulder's edge as law reads it":
 
 
   test "the arm hanging plumb lies inside by what the adults reached alone, on the seam at 180":
-    ## Hold that ten men's union leaves hanging arm out by 10.5 degrees (step 1 of issue 611);
-    ##   adults decide there, on lower front quarter, and hold it.
-    ##   Trap: `y_jt` is horizontal, so plumb lies on seam, and degree behind it men decide alone.
+    #  Hold that ten men's union leaves hanging arm out by 10.5 degrees (step 1 of issue 611);
+    #    adults decide there, on lower front quarter, and hold it.
+    #    Trap: `y_jt` is horizontal, so plumb lies on seam, and degree behind it men decide alone.
     let
       plumb = toPolar((0.0, 0.0, -1.0))
       down = outside((0.0, 0.0, -1.0))
@@ -472,9 +472,9 @@ suite "Internal: Shoulder's edge as law reads it":
 
 
   test "seeded directions agree with a second reading written apart":
-    ## Read structured directions first: six axes, pole and its far end, and directions on both
-    ##   seams; then random directions over whole sphere.  Sample within `NEAR` of edge or seam is
-    ##   skipped, and count that passed is held to `FLOOR_AGREE`.
+    #  Read structured directions first: six axes, pole and its far end, and directions on both
+    #    seams; then random directions over whole sphere.  Sample within `NEAR` of edge or seam is
+    #    skipped, and count that passed is held to `FLOOR_AGREE`.
     var corpus: seq[Vector] = @[
       (1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0),
       (0.0, 0.0, 1.0), (0.0, 0.0, -1.0), AXES_MEAN[2], -AXES_MEAN[2],
@@ -503,25 +503,25 @@ suite "Internal: Shoulder's edge as law reads it":
 
 suite "Internal: Every upper arm the simulation recorded, against shoulder's edge":
   test "every arm-moment the rig recorded points inside the edge, within the judge's give":
-    ## Guard against regression of issue 611, each mistake as it found it:
-    ##   D01 and D07: follow's upper arm runs behind own neck, at 1.50 and -1.50 turns.
-    ##   `One hand, same name · above`: follow's right arm, which holds nothing, lies behind own
-    ##     neck from 0.58 turns to 2.50.
-    ##   C01: follow's right upper arm is raised past vertical, 29 degrees back, at 1.50 turns.
-    ##   Domain: every arm-moment of `design/rig.json`, all four arms of every sweep and still.
-    ##     Sweeps and stills each yield at least their floor; still that holds no pose yields
-    ##     none, and is named.
-    ##     Cost: rig sweeps each hold way that turns positive alone, so arm of way that turns
-    ##       negative is read only where still stands it.
-    ##   Arm may lie past edge by `GIVE_EDGE` and still hold, as judge lets swing do.
-    ##   Quoted moment no longer recorded, since no pose holds there or sweep stops short of it,
-    ##     is answered: domain holds whatever card records.  Card itself must stay kept, and
-    ##     where card records any arm in range, quoted arm must be among them.
-    ##   Red before its fix, read 2026-10-20 on `design/rig.json` of `a98d9938`: 678 of 2720
-    ##     arm-moments past edge by more than give, 781 past it at all, every quoted moment
-    ##     among them.
-    ##   Rig's sweeps are planned, and keep no moment that gave (`seen.shownAsked`), so none
-    ##     records arm judge stopped at edge.
+    #  Guard against regression of issue 611, each mistake as it found it:
+    #    D01 and D07: follow's upper arm runs behind own neck, at 1.50 and -1.50 turns.
+    #    `One hand, same name · above`: follow's right arm, which holds nothing, lies behind own
+    #      neck from 0.58 turns to 2.50.
+    #    C01: follow's right upper arm is raised past vertical, 29 degrees back, at 1.50 turns.
+    #    Domain: every arm-moment of `design/rig.json`, all four arms of every sweep and still.
+    #      Sweeps and stills each yield at least their floor; still that holds no pose yields
+    #      none, and is named.
+    #      Cost: rig sweeps each hold way that turns positive alone, so arm of way that turns
+    #        negative is read only where still stands it.
+    #    Arm may lie past edge by `GIVE_EDGE` and still hold, as judge lets swing do.
+    #    Quoted moment no longer recorded, since no pose holds there or sweep stops short of it,
+    #      is answered: domain holds whatever card records.  Card itself must stay kept, and
+    #      where card records any arm in range, quoted arm must be among them.
+    #    Red before its fix, read 2026-10-20 on `design/rig.json` of `a98d9938`: 678 of 2720
+    #      arm-moments past edge by more than give, 781 past it at all, every quoted moment
+    #      among them.
+    #    Rig's sweeps are planned, and keep no moment that gave (`seen.shownAsked`), so none
+    #      records arm judge stopped at edge.
     let
       rig = parseFile(PATH_RIG)
       moments = armMomentsRig(rig)

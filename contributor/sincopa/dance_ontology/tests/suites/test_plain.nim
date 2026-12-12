@@ -73,10 +73,10 @@ suite "Internal: Prose off markup":
 
 
 suite "Internal: Prose off Markdown":
-  ## Hold reader to repository's `english` check, copied rather than imported (`markdownProse`), so
-  ##   each way it could part from that check is pinned here.
-  ##   Checked against that check on nine documents of repository, 1158 blocks and 2746 sentences,
-  ##     every one same.
+  #  Hold reader to repository's `english` check, copied rather than imported (`markdownProse`), so
+  #    each way it could part from that check is pinned here.
+  #    Checked against that check on nine documents of repository, 1158 blocks and 2746 sentences,
+  #      every one same.
   test "fenced code is not read, however long its lines":
     let document = "Before.\n\n```\n" & "word ".repeat(WORDS + 10) & "\n```\n\nAfter."
     check document.markdownProse == @["Before.", "After."]
@@ -103,9 +103,9 @@ suite "Internal: Prose off Markdown":
 
 
   test "sentence ends inside closing quote and emphasis, on page as in Markdown":
-    ## Read `**"Stop here."** Next.` as two sentences, and quoted rule on page likewise.
-    ##   Red with page reader that closed at bare stop alone, read 2026-12-07: it read page's
-    ##     quoted rule and sentence after it as one, so seven sentences would pass as six.
+    #  Read `**"Stop here."** Next.` as two sentences, and quoted rule on page likewise.
+    #    Red with page reader that closed at bare stop alone, read 2026-12-07: it read page's
+    #      quoted rule and sentence after it as one, so seven sentences would pass as six.
     check "**\"Stop here.\"** Next one.".sentences.len == 2
     check "<p>Sign reads \"Stop here.\" Couple stops.</p>".prose[0].sentences.len == 2
 

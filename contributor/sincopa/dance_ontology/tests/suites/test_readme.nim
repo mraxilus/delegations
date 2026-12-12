@@ -46,7 +46,7 @@ func quoted(document: string): seq[tuple[rule: int, words: string]] =
 
 suite "Internal: This project's own Markdown":
   test "every README held keeps each sentence and each paragraph to its bound":
-    ## Report file and sentence on failure, so it says what to split.
+    #  Report file and sentence on failure, so it says what to split.
     for document in WRITTEN:
       for said in readFile(currentSourcePath.parentDir / ".." / ".." / document).markdownProse:
         let found = said.sentences
@@ -61,7 +61,7 @@ suite "Internal: This project's own Markdown":
 
 
   test "design README quotes every rule of ledger once, in order, word for word":
-    ## Report rule and both wordings on failure, so it says which copy moved.
+    #  Report rule and both wordings on failure, so it says which copy moved.
     var numbers: seq[int]
     for (rule, words) in readFile(currentSourcePath.parentDir / ".." / ".." / RULED).quoted:
       numbers.add rule

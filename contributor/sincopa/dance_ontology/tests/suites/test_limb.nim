@@ -83,8 +83,8 @@ suite "Internal: The rig":
 
 
   test "the span is the three links to hooked fingertips, and the bands are ordered":
-    ## Pin span to tape, 0.31 and 0.25 and fingertips hooked 0.175 past wrist: law that read
-    ##   span's own sum back could not fail.
+    #  Pin span to tape, 0.31 and 0.25 and fingertips hooked 0.175 past wrist: law that read
+    #    span's own sum back could not fail.
     check abs(span(HUMAN) - Metres(0.735)) < Metres(5e-4)
     check gripAtPalm(HUMAN) < gripAtTips(HUMAN)
     check gripAtTips(HUMAN) < HUMAN.hand
@@ -96,15 +96,15 @@ suite "Internal: The rig":
 
 
   test "a hand's section is a stadium of the tape's round and breadth":
-    ## Check flat palm and back with round edges: two flats and one circle of hand's thickness.
+    #  Check flat palm and back with round edges: two flats and one circle of hand's thickness.
     let thick = handThick(HUMAN)
     check 2.0 * (HUMAN.hand_broad - thick) + PI * thick =~ HUMAN.hand_round
     check thick > Metres(0.025) and thick < Metres(0.035)  # about three centimetres, as hand is
 
 
   test "a grip locks palm to palm, frees at the fingertips, and frees more as it holds less deep":
-    ## Hold that palm to palm, hands turn against each other only within cone and twist of
-    ##   handshake; by fingertips, freely.  Between, both grow with depth past palm.
+    #  Hold that palm to palm, hands turn against each other only within cone and twist of
+    #    handshake; by fingertips, freely.  Between, both grow with depth past palm.
     let
       (palm_cone, palm_twist) = gripFreedom(HUMAN, gripAtPalm(HUMAN))
       (tips_cone, tips_twist) = gripFreedom(HUMAN, gripAtTips(HUMAN))
@@ -221,13 +221,13 @@ suite "Internal: One arm, forward and back":
 
 
   test "an arm folded back on its upper arm has no elbow's plane, so reads no twist":
-    ## Hold twist nought where upper arm and forearm lie on one line (`limb.twistShoulder`).
-    ##   Folded back, as too straight, two links give no plane to read twist off.
-    ##   Mistake as found: `twistShoulder` unwrapped elbow's plane behind `bend > STRAIGHT` alone
-    ##       (`simulation/limb.nim:215` of `ca32be0eb`), which bounds bend from below only.
-    ##     Folded arm's cross product fell under `LENGTH_LEAST`, so reading joints failed.
-    ##   Domain: wrist nearer shoulder than `upper - fore`, where `posed` folds arm back, nought
-    ##       included, any way round from shoulder, hand any way, on both arms; seeded.
+    #  Hold twist nought where upper arm and forearm lie on one line (`limb.twistShoulder`).
+    #    Folded back, as too straight, two links give no plane to read twist off.
+    #    Mistake as found: `twistShoulder` unwrapped elbow's plane behind `bend > STRAIGHT` alone
+    #        (`simulation/limb.nim:215` of `ca32be0eb`), which bounds bend from below only.
+    #      Folded arm's cross product fell under `LENGTH_LEAST`, so reading joints failed.
+    #    Domain: wrist nearer shoulder than `upper - fore`, where `posed` folds arm back, nought
+    #        included, any way round from shoulder, hand any way, on both arms; seeded.
     var seeded = initRand(17)
     for arm in [LEFT, RIGHT]:
       let shoulder_point = shoulder(HUMAN, stance, arm)
@@ -337,9 +337,9 @@ suite "Internal: One arm, forward and back":
 #[ Contacts ]#
 
 suite "Internal: Nothing passes through anybody":
-  ## Keep two laws from `tlaws.nim` that asked solver nothing: they hold
-  ##   `contact` and `vector` alone, which engine's own contact does not replace,
-  ##   since reader still asks them whether arm presses body.
+  #  Keep two laws from `tlaws.nim` that asked solver nothing: they hold
+  #    `contact` and `vector` alone, which engine's own contact does not replace,
+  #    since reader still asks them whether arm presses body.
   test "the clipped test agrees with a sampled truth, and errs only wide":
     var
       random = initRand(11)

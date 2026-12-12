@@ -109,9 +109,9 @@ suite "Internal: The report shows every word it says":
 
 
 suite "Internal: The simulation names each facing as the model does":
-  ## Compare `words.LUT_FACING_BY_QUARTERS`, naming state two stand in from where each body
-  ##   sees other, and `rotation.facing`, naming it from each dancer's turn on spot.
-  ##   Neither reads other, so agreement here is evidence and not echo.
+  #  Compare `words.LUT_FACING_BY_QUARTERS`, naming state two stand in from where each body
+  #    sees other, and `rotation.facing`, naming it from each dancer's turn on spot.
+  #    Neither reads other, so agreement here is evidence and not echo.
   test "each of sixteen states on quarter carries model's name":
     for by_lead in 0..3:
       for by_follow in 0..3:
@@ -129,10 +129,10 @@ suite "Internal: The simulation names each facing as the model does":
 
 
 suite "Internal: The report renders from its kept readings":
-  ## Report is words over readings kept in `simulation/verdicts.json` (`simulation/readings`).
-  ##   Law renders report from those readings and demands written one, byte for
-  ##   byte, so words changed and not rendered again cannot pass.  Stamp is not
-  ##   read here: readings of older physics still render report they gave.
+  #  Report is words over readings kept in `simulation/verdicts.json` (`simulation/readings`).
+  #    Law renders report from those readings and demands written one, byte for
+  #    byte, so words changed and not rendered again cannot pass.  Stamp is not
+  #    read here: readings of older physics still render report they gave.
   test "the report is what its kept readings render":
     READINGS_KEPT = parseFile(KEPT_READINGS).jsonTo(Readings)
     let text = render()
@@ -141,11 +141,11 @@ suite "Internal: The report renders from its kept readings":
 
 
   test "every line of the report fits in the audit's hundred columns":
-    ## Report is committed, so audit holds each of its lines to hundred columns, and every
-    ##   reading report may render must fit them.
-    ##   Red first, read 2026-10-11: drawn state `Left to left-lock-high @ -1` came to hold
-    ##     once shoulder's edge held every arm, and its row ran to 102 columns.
-    ##   Domain: every line rendered from readings kept, tables and prose alike.
+    #  Report is committed, so audit holds each of its lines to hundred columns, and every
+    #    reading report may render must fit them.
+    #    Red first, read 2026-10-11: drawn state `Left to left-lock-high @ -1` came to hold
+    #      once shoulder's edge held every arm, and its row ran to 102 columns.
+    #    Domain: every line rendered from readings kept, tables and prose alike.
     let lines = readFile(REPORT).splitLines
     var wide: seq[string]
     for k, line in lines:
@@ -156,11 +156,11 @@ suite "Internal: The report renders from its kept readings":
 
 
 suite "Internal: Kept readings of other physics are read again":
-  ## Check that `keptReadings` gives readings only where their stamp is tree's (`physics`), and none
-  ##   otherwise, so verb reads them again.
-  ##   Stamp is read before shape.  Rename in `simulation/` renames readings' fields and
-  ##     changes stamp, so file of other stamp may be of other shape.  Read by shape
-  ##     first, such file stops verb, and nothing reads again.
+  #  Check that `keptReadings` gives readings only where their stamp is tree's (`physics`), and none
+  #    otherwise, so verb reads them again.
+  #    Stamp is read before shape.  Rename in `simulation/` renames readings' fields and
+  #      changes stamp, so file of other stamp may be of other shape.  Read by shape
+  #      first, such file stops verb, and nothing reads again.
   let directory = getTempDir() / "dance_readings_test"
   removeDir(directory)
   createDir(directory)

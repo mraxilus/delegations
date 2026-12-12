@@ -51,8 +51,8 @@ proc capsule(world_id: WorldId, x: float): BodyId =
 
 suite "Internal: The engine this project turns couples with":
   test "engine runs, and a body falls as far as gravity says":
-    ## Give cheapest proof binding is right: struct laid out wrong gives wrong figure here
-    ##   rather than failing to link.
+    #  Give cheapest proof binding is right: struct laid out wrong gives wrong figure here
+    #    rather than failing to link.
     var definition = defaultWorld()
     definition.should_sleep = false
     let
@@ -79,9 +79,9 @@ suite "Internal: The engine this project turns couples with":
 
 
   test "two arms cannot stand inside one another":
-    ## Test reason engine is here at all.  Two capsules are started deep inside each other
-    ##   and must part: arms of this project are capsules of this thickness, and pose
-    ##   search that came before let them lie through one another unremarked.
+    #  Test reason engine is here at all.  Two capsules are started deep inside each other
+    #    and must part: arms of this project are capsules of this thickness, and pose
+    #    search that came before let them lie through one another unremarked.
     let
       world_id = world()
       body_a = capsule(world_id, -0.01)
@@ -96,10 +96,10 @@ suite "Internal: The engine this project turns couples with":
 
 
   test "body given angular velocity reads it back, and keeps it with nothing on it":
-    ## Guard wall of shoulder's edge, which damps upper arm by its angular velocity
-    ##   (`rigid.holdSwing`): read wrong, it damps arm toward nothing, or throws it.  About
-    ##   capsule's own length, axis it keeps steadily, capsule keeps angular velocity through step
-    ##   with no damping set.
+    #  Guard wall of shoulder's edge, which damps upper arm by its angular velocity
+    #    (`rigid.holdSwing`): read wrong, it damps arm toward nothing, or throws it.  About
+    #    capsule's own length, axis it keeps steadily, capsule keeps angular velocity through step
+    #    with no damping set.
     let
       world_id = world()
       body = capsule(world_id, 0.0)
@@ -117,11 +117,11 @@ suite "Internal: The engine this project turns couples with":
 
 
   test "body touched by more things than eight reports every one":
-    ## Guard against loss: contacts are read into room caller gives, and rest are dropped unsaid.
-    ##   Forearm wound into chain touches nine things at once, and asked with room
-    ##   for eight it lost its deepest: two forearms stood 22 mm through each other
-    ##   with nothing said.  Engine says how much room body needs, and that is what
-    ##   is asked for.
+    #  Guard against loss: contacts are read into room caller gives, and rest are dropped unsaid.
+    #    Forearm wound into chain touches nine things at once, and asked with room
+    #    for eight it lost its deepest: two forearms stood 22 mm through each other
+    #    with nothing said.  Engine says how much room body needs, and that is what
+    #    is asked for.
     let world_id = world()
     var body_definition = defaultBody()
     body_definition.kind = KindBody.Dynamic
