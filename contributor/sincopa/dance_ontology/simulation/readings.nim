@@ -1,16 +1,17 @@
 ## Read what report says off simulation once, on every core, and keep it with stamp of physics.
 ##
 ##   Report (`verdicts`) is words over numbers.  Numbers take sweeps and stills that
-##     walk turn through engine from every distance couple may stand at: 33 minutes on one
-##     core, measured 2026-09-26, where words take none.  So numbers are read here into
-##     plain readings and kept in `simulation/verdicts.json`, and report renders words from
-##     them.  Change to words alone renders again in seconds.
-##   Readings are held to physics by stamp: digest of every `simulation/*.nim` but those that
-##     only say words or ask laws' questions (`LEAVING`), and engine's pinned commit.
+##     walk turn through engine from each distance couple may stand at.  They take 33
+##     minutes on one core, measured 2026-09-26, where words take none.  So numbers are
+##     read here into plain readings and kept in `simulation/verdicts.json`, and report
+##     renders words from them.  Change to words alone renders again in seconds.
+##   Readings are held to physics by stamp.  Stamp is digest of every `simulation/*.nim`,
+##     and of engine's pinned commit.  It leaves out files that only say words or ask
+##     laws' questions (`LEAVING`).
 ##     Other stamp reads nothing kept, and everything is read again.
-##   Readings are plain values, with no string and no sequence in them, so each worker
+##   Readings are plain values, with no string and no sequence in them.  So each worker
 ##     writes its own into place allotted before any thread starts, as `answers` does.
-##   Report says which readings it wants by rendering: reading it lacks is asked for,
+##   Report says which readings it wants by rendering.  Reading it lacks is asked for,
 ##     and render that lacked any is thrown away.  List of what report asks is never
 ##     written twice.
 
@@ -110,8 +111,8 @@ func `==`*(a, b: RungAsk): bool = key(a) == key(b)
 
 func momentAt*(sweep: Swept, at: Turns): Option[Moment] =
   ## Find moment nearest `at` turns, from whichever way reaches it; none where neither does.
-  ##   Way that passes `at` holds moment within half of walk's step of it, since walk steps
-  ##     and plan strides at most one step.
+  ##   Way that passes `at` holds moment within half of walk's step of it.
+  ##     That holds since walk steps, and plan strides at most one step.
   let
     way = (if at < 0'turns: sweep.negative else: sweep.positive)
     nearest = nearestWithin(way.moments, at, STEP / 2)

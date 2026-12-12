@@ -1,11 +1,11 @@
 ## Write what simulation says, as report, in words sheet uses.
 ##
 ##   Instrument run, not build step: `nim r tools/build.nim verdicts` writes
-##     `simulation/verdicts.md`.  Everything here is asked of `walk`, which stands couple
-##     for turn they are about to take and walks them until something gives;
-##     report only translates, once, and shows its translation table first.
+##     `simulation/verdicts.md`.  Everything here is asked of `walk`.  It stands couple
+##     for turn they are about to take, and walks them until something gives.
+##     Report only translates, once, and shows its translation table first.
 ##   Report renders from readings (`readings`), kept with stamp of physics in
-##     `simulation/verdicts.json`: words alone render in seconds, and physics changed is
+##     `simulation/verdicts.json`.  So words alone render in seconds, and physics changed is
 ##     read again on every core.
 ##   Figures in report are whatever simulation answers at stamp of its readings.
 
@@ -87,8 +87,8 @@ func restName(is_away: bool): string =
 #[ Rendered Readings ]#
 
 #  Hold what render reads and lacks.
-#    Mutable and global: render reads kept readings and gathers asks it lacks, and report
-#        renders through many routines, so each would carry them otherwise.
+#    Mutable and global: render reads kept readings and gathers asks it lacks.
+#      Report renders through many routines, so each would carry them otherwise.
 var
   READINGS_KEPT*: Readings  ## Hold readings report renders from.
   SWEEPS_WANTED: seq[SweepAsk]  ## List sweeps render asked for and `READINGS_KEPT` lacks, in order.
@@ -376,10 +376,11 @@ proc rungText*(ask: RungAsk): string = $readRung(ask).toJson
 proc assembled*(
   sweeps: seq[SweepAsk], sweep_texts: seq[string], rungs: seq[RungAsk], rung_texts: seq[string]
 ): string =
-  ## Assemble report from kept readings and those just read (`wanted`), as text; readings file is
-  ##   written keeping only what report reads.
-  ##   Text is read back to reading it was written from: numbers are written shortest that
-  ##     reads back same, so report is one readings themselves would render.
+  ## Assemble report from kept readings and those just read (`wanted`), as text.
+  ##   Readings file is written keeping only what report reads.
+  ##   Text is read back to reading it was written from.
+  ##     Numbers are written shortest that reads back same.
+  ##     So report is one readings themselves would render.
   READINGS_KEPT = keptReadings()
   if sweeps.len + rungs.len > 0:
     READINGS_KEPT.stamp = physics()

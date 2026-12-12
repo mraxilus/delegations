@@ -45,12 +45,12 @@ const  #  Name each reading as dance names it, and each side one dancer turns to
   WORD_LED* = "led"  ## Name arm carried to its face but not pressing body.
   WORD_ELBOW_FORE* = "elbow forward"  ## Name elbow in front of body, on arm behind back.
   SIDES = ["Face", "Starboard", "Back", "Port"]
-    ## Name side each dancer turns to other, by quarters clockwise from own front
-    ##   at which they see other (`body.quartersTo`).
+    ## Name side each dancer turns to other, by quarters at which they see other.
+    ##   Quarters count clockwise from own front (`body.quartersTo`).
     ##   Port and starboard name sides of body, so facing never reads as hold.
 
-  #  Name each state two stand in to one another: where lead sees follow, then
-  #    where follow sees lead, in quarters clockwise (`body.quartersTo`).
+  #  Name each state two stand in to one another, by quarters clockwise (`body.quartersTo`).
+  #    Keys are where lead sees follow, then where follow sees lead.
   #    Name gives lead's side, then follow's, as glossary does, such as `Face-to-port`.
   LUT_FACING_BY_QUARTERS* = block:
     var lut: array[0..3, array[0..3, string]]
@@ -75,10 +75,10 @@ func whose(hand: Hand): string =
 
 func said*(lying: Option[Lying], band: Band): string =
   ## Write where held arm lies, in words dance uses.
-  ##   Arm over head is on axis couple turn about, so it winds round nothing
-  ##     and carries no modifier: band alone answers.
-  ##   Elbow forward is named only behind back, where it is what lets arm
-  ##     reach at all, and where drawing cannot show it.
+  ##   Arm over head is on axis couple turn about, so it winds round nothing.
+  ##     So it carries no modifier, and band alone answers.
+  ##   Elbow forward is named only behind back.
+  ##     There it is what lets arm reach at all, and drawing cannot show it.
   if band == Band.Crown:
     return LUT_WORD_BY_BAND[band]
   if lying.isNone:
