@@ -1662,13 +1662,18 @@ proc toMeaning(text: cstring): Option[Found] =
       is_english: is_lujvo and entry[3].to(bool)))
 
 
-func glossed(word: Word, found: Option[Found]): cstring =
+proc glossed(word: Word, found: Option[Found]): cstring =
   ## le glico valsi be pa valsi poi le ctuca cu jarco ke'a ne'i le liste be ro pagbu
   ##   .i pa valsi poi pa lerfu .a pa sinxa cu sinxa ke'a cu jarco le valsi poi le genturfa'i cu
   ##       tcidu ke'a ta'i ke'a
-  let gloss =
-    if found.isSome and found.get.gloss.lengthUnits > 0: found.get.gloss
-    else: cstring(LESSON_NONE)
+  ##   .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi poi le cnita cu jarco ke'a
+  ##       to `#1415D1 b` toi
+  let
+    parts = if found.isNone: word.glossParts else: ""
+    gloss =
+      if found.isSome and found.get.gloss.lengthUnits > 0: found.get.gloss
+      elif parts.len > 0: cstring(parts)
+      else: cstring(LESSON_NONE)
   if word.sign_s >= 0: word.spoken & cstring(" · ") & gloss else: gloss
 
 
