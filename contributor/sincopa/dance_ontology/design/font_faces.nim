@@ -20,13 +20,14 @@
 ##     until some rule sets `font-variant-ligatures` otherwise.  Setting it here
 ##     costs nothing on Noto, whose `liga` is unaffected, and makes ligature
 ##     survive any later reset.
+##     `page.STYLE` copies rule, since audit holds each source naming Commit Mono to enable it.
 
 {.experimental: "strictFuncs".}
 
 import std/[base64, os, strutils]
 
 
-const
+const  #  Locate font faces, list each, and mark block they are inlined in.
   DIRECTORY_FONTS* = "build" / "fonts"
     ## Name directory `assets` writes font faces into, read from project directory.
   FONT_FACES* = [
@@ -48,23 +49,13 @@ const
     ##       five arrows.
     ##     Rejected: Commit Mono alone, which draws no `⇄`; another mark for `place`, which
     ##       would change design.
-  LUT_FORMAT_BY_EXTENSION* = [(".ttf", "font/ttf", "truetype"), (".woff2", "font/woff2", "woff2")]
+  LUT_FORMAT_BY_EXTENSION = [(".ttf", "font/ttf", "truetype"), (".woff2", "font/woff2", "woff2")]
     ## List media type and CSS format that each kind of font face file declares, by its extension.
-  FONT_FACES_MARK* = "<style data-font-faces>"
+  FONT_FACES_MARK = "<style data-font-faces>"
     ## Spell opening tag of font face block, which names block so later run can find it.
     ##   Build dresses every page under `build/`, and not only pages it wrote, so
     ##     page earlier run left there arrives already dressed.  Marked block is
     ##     what lets dressing take old one out before it puts new one in.
-  SERIF* = "\"Noto Serif\", \"Noto Sans Math\", \"Commit Mono\", Georgia, " &
-      "\"Times New Roman\", serif"
-    ## Set titles.  Fallback is only for font face that failed to load, never for one absent.
-    ##   Noto Sans Math draws arrows, and Commit Mono marks such as `✓` that both lack.
-  SANS_SERIF* = "\"Noto Sans\", \"Noto Sans Math\", \"Commit Mono\", ui-sans-serif, " &
-      "system-ui, sans-serif"
-    ## Set body text, with same two font families after it as titles.
-  MONOSPACE* = "\"Commit Mono\", \"Noto Sans Math\", ui-monospace, SFMono-Regular, " &
-      "Menlo, monospace"
-    ## Set code, data and figures, with Noto Sans Math for `⇄`, which Commit Mono lacks.
 
 
 func formatDeclared*(file: string): tuple[media, format: string] =
@@ -106,7 +97,7 @@ proc fontFaceStyle*(directory = DIRECTORY_FONTS): string =
   FONT_FACES_MARK & rules.join("\n") & "\n:root{font-variant-ligatures:contextual}</style>"
 
 
-func withoutFontFaces*(html: string): string =
+func undressPage(html: string): string =
   ## Take every font face block earlier dressing put in back out again.
   ##   Replaces rather than skips, so page dressed before font face changed takes new
   ##     bytes rather than keeping old ones.
@@ -125,8 +116,10 @@ func withoutFontFaces*(html: string): string =
     result = result[0..<opens] & result[cut_to .. ^1]
 
 
-proc withFontFaces*(raw: string, directory = DIRECTORY_FONTS): string =
-  ## Put font face style sheet last in page's head, so page ships what it draws with.
+func dressPage*(raw, style: string): string =
+  ## Put font face style sheet `style` last in page's head, so page ships what it draws with.
+  ##   `style` is block `fontFaceStyle` builds, once for every page (`tools/build.nim`, `dress`).
+  ##     Block is same for each page, and dressing reads no font face: `func` holds that.
   ##   Last rather than first for two reasons: root rule keeping ligatures on then
   ##     wins over any page rule that would turn them off, and `bundle` folds head
   ##     from title to final style block, so font faces put before title would be
@@ -147,7 +140,7 @@ proc withFontFaces*(raw: string, directory = DIRECTORY_FONTS): string =
     charset = "<meta charset=\"utf-8\">"
     head = "<head>"
   let
-    bare = withoutFontFaces(raw)
+    bare = undressPage(raw)
     opens = bare.find(head)
     html =
       if "<meta charset" in bare: bare
@@ -155,7 +148,7 @@ proc withFontFaces*(raw: string, directory = DIRECTORY_FONTS): string =
       else: bare[0..<opens+head.len] & "\n" & charset & bare[opens+head.len .. ^1]
     shuts = html.find(shut)
   if shuts >= 0:
-    return html[0..<shuts] & fontFaceStyle(directory) & "\n" & html[shuts .. ^1]
+    return html[0..<shuts] & style & "\n" & html[shuts .. ^1]
   let titled = html.find(title)
   if titled < 0:
     raise newException(
@@ -163,4 +156,4 @@ proc withFontFaces*(raw: string, directory = DIRECTORY_FONTS): string =
       "Page carries neither head nor title to put font faces by; got first 40 " &
       "characters `" & html[0..<min(40, html.len)] & "`.",
     )
-  html[0..<titled+title.len] & "\n" & fontFaceStyle(directory) & html[titled+title.len .. ^1]
+  html[0..<titled+title.len] & "\n" & style & html[titled+title.len .. ^1]

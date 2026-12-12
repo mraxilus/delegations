@@ -175,20 +175,20 @@ suite "Internal: Font faces":
 
 
   test "whole page takes font faces inside its head":
-    let dressed = withFontFaces(DOCUMENT, directory)
+    let dressed = dressPage(DOCUMENT, fontFaceStyle(directory))
     check dressed.find("@font-face") < dressed.find("</head>")
     check dressed.count("<title>") == 1
 
 
   test "headless page takes font faces after its title":
-    let dressed = withFontFaces(FRAGMENT, directory)
+    let dressed = dressPage(FRAGMENT, fontFaceStyle(directory))
     check dressed.find("</title>") < dressed.find("@font-face")
     check dressed.count("<main>") == 1
 
 
   test "page with neither head nor title is refused":
     expect ValueError:
-      discard withFontFaces("<p>no head here</p>", directory)
+      discard dressPage("<p>no head here</p>", fontFaceStyle(directory))
 
 
   test "dressing is not doubled where it runs twice":
@@ -199,8 +199,8 @@ suite "Internal: Font faces":
     ##     toward limit published page has to stay under.
     for page in [DOCUMENT, FRAGMENT]:
       let
-        once = withFontFaces(page, directory)
-        twice = withFontFaces(once, directory)
+        once = dressPage(page, fontFaceStyle(directory))
+        twice = dressPage(once, fontFaceStyle(directory))
       check once.count(";base64,") == font_faces.FONT_FACES.len
       check twice.count(";base64,") == font_faces.FONT_FACES.len
       check twice == once
@@ -235,10 +235,21 @@ suite "Internal: Font faces":
         check families.len >= 3 and families[1] == "Noto Sans Math"
         if families.len >= 3 and families[0] != "Commit Mono":
           check families[2] == "Commit Mono"
-    for stack in [font_faces.SERIF, font_faces.SANS_SERIF, font_faces.MONOSPACE]:
-      checkpoint(stack)
-      let families = stack.toFamilies
-      check families.len >= 3 and families[1] == "Noto Sans Math"
+
+
+  test "every stack of workbench names font families it ships, then generic family alone":
+    ## Enforce X.8: page never names font face viewer may lack.
+    ##   Fault it pins: stack naming face of system, as `Georgia` or `Menlo`, before generic family.
+    var shipped: seq[string]
+    for (_, family, _, _) in font_faces.FONT_FACES: shipped.add family
+    for selector in ["body", "h1", "code"]:
+      let families = stackDeclared(page.STYLE.styles, selector)
+      checkpoint(families.join(", "))
+      check families.len >= 2
+      if families.len < 2: continue
+      check families[^1] in ["serif", "sans-serif", "monospace"]
+      for family in families[0..^2]:
+        check family in shipped
 
 
   test "dressed page declares utf-8 ahead of its font face block":
@@ -249,6 +260,6 @@ suite "Internal: Font faces":
     for page in [DOCUMENT, FRAGMENT]:
       checkpoint(page)
       let
-        dressed = withFontFaces(page, directory)
+        dressed = dressPage(page, fontFaceStyle(directory))
         declared = dressed.find("<meta charset=\"utf-8\">")
       check declared >= 0 and declared < dressed.find("@font-face") and declared < 1024

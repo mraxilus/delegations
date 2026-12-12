@@ -386,15 +386,6 @@ proc runHook(root, event, input: string): int =
       }}
       0
     else:
-      # Each row of reflection of turn reaches log of claims at every stop, reply to refusal too
-      #     (`logStop`).
-      #   Key keeps row from second write, and failed write blocks no turn.
-      let
-        turn = readFile(data{"transcript_path"}.getStr).parseTurn
-        kinds = readKinds(root)
-      discard logStop(root, branch_root, pathWaiting(), turn.subagents)
-      # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
-      discard commitClaims(root, branch_root)
       # Prose may write each term of glossary of project of branch (#1149).
       # Merge commit names its pull request, so group of earlier sign-off may drop once main
       #     holds it.
@@ -405,6 +396,8 @@ proc runHook(root, event, input: string): int =
       #   Turn of skill `refresh` reads each file whole (`findingsRefresh`).
       #   Blocks of subagents hold at end of every model turn, for kinds root names now.
       let
+        turn = readFile(data{"transcript_path"}.getStr).parseTurn
+        kinds = readKinds(root)
         terms = termsBranch(root, branch_root)
         is_reply = data{"stop_hook_active"}.getBool
         subjects =
@@ -423,6 +416,12 @@ proc runHook(root, event, input: string): int =
           is_reply,
           if is_reply: @[] else: findingsRefresh(root, branch_root, turn),
         )
+      # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
+      #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
+      #   Key skips row whose key log holds, and failed write blocks no turn.
+      discard logStop(root, branch_root, pathWaiting(), turn.subagents, reason, is_reply = is_reply)
+      # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
+      discard commitClaims(root, branch_root)
       if reason.len == 0: return 0
       echo %*{"decision": "block", "reason": reason}
       0

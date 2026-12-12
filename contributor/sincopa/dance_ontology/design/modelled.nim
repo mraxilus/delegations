@@ -27,7 +27,8 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[json, options, os, sequtils, strformat, tables]
 
@@ -38,15 +39,14 @@ from ../src/dance_ontology/measure import `'turns`, `*`, `<`, `=~`, abs, Turns
 import ./[asks, parts, stamps]
 
 
-const KEPT_MODELLED* = currentSourcePath().parentDir / "modelled.json"
-  ## Name file where answers are kept, with their stamp.
-
-
-const CROWN = Band.Crown
-  ## Ask every card over crown band.
-  ##   Sections `B` to `G` are drawn over crown: `design/parts` picks `ABOVE_BOTH` for
-  ##     chains and `ABOVE_ONE`/`ABOVE_OTHER` for singles.  Section `A` draws no level, and
-  ##     is asked over crown too, so no card asks about any other band.
+const  #  Name file of answers, and band every card is asked over.
+  PATH_MODELLED* = currentSourcePath().parentDir / "modelled.json"
+    ## Name file where answers are kept, with their stamp.
+  CROWN = Band.Crown
+    ## Ask every card over crown band.
+    ##   Sections `B` to `G` are drawn over crown: `design/parts` picks `ABOVE_BOTH` for
+    ##     chains and `ABOVE_ONE`/`ABOVE_OTHER` for singles.  Section `A` draws no level, and
+    ##     is asked over crown too, so no card asks about any other band.
 
 
 type Question* = object  ## Define one card's question, as data, so threads may share it.
@@ -61,7 +61,7 @@ type Question* = object  ## Define one card's question, as data, so threads may 
   straight*: Option[Arm]  ## Name lead's arm swan's card draws straight, or none.
 
 
-func moving(
+func askMoving(
   key: string, links: seq[Link], is_away: bool, manner: Manner, amount: Turns, straight = none(Arm)
 ): Question =
   ## Ask whether this hold carries this far under this manner, page turning manner's own
@@ -72,7 +72,7 @@ func moving(
   ##     answers off it would be cheaper, but it would pin whole manner to one
   ##     distance again, which is what Architect ruled against.
   ##   Card that ends at swan names pair its card draws straight (`straightAtSwan`), and asks
-  ##     for that swan where turn ends (`answered`).
+  ##     for that swan where turn ends (`isAnswered`).
   let (who, turns) = turner(manner, amount)
   Question(
     key: key,
@@ -97,7 +97,7 @@ func straightAtSwan(holds: Holds, wind: Turns): Option[Arm] =
 func questions*(): seq[Question] =
   ## List every card simulation can be asked about, keyed as page keys its own pictures, in
   ##   page's own order.
-  # Every still, as `asks` lists them: wound to its facing and asked whether
+  # Ask every still, as `asks` lists them: wound to its facing and asked whether
   # pose holds there.
   for ask in stillAsks():
     result.add Question(
@@ -113,60 +113,56 @@ func questions*(): seq[Question] =
       straight: ask.straight,
     )
 
-  # `B` and `E`: four single-hand holds, four manners, four quarters, moving.  Page walks
+  # Ask `B` and `E`: four single-hand holds, four manners, four quarters, moving.  Page walks
   # every manner's own dancer clockwise, one quarter per card (`parts.singleTurnParts`).
-  #   Turned by chain's sense instead, lead's own turn and lead's orbit went anticlockwise
-  #     where caption says clockwise.
+  #   Rejected: turning by chain's sense, which walks lead's own turn and lead's orbit
+  #     anticlockwise where caption says clockwise.
   for connection, single in SINGLES:
     let links = single.holds.toLinks
     for manner in Manner:
       let tag = MANNERS[manner].tag
       for quarter in 0..<QUARTERS_ROUND:
-        result.add moving(
+        result.add askMoving(
           &"tr_{tag}_{connection}_{quarter}_{(quarter + 1) mod QUARTERS_ROUND}",
           links,
-          isRestAway(facingRest(single.holds)),
+          isRestAway(toRest(facingRest(single.holds))),
           manner,
           float(quarter + 1) / float(QUARTERS_ROUND) * 1'turns,
         )
-      result.add moving(
+      result.add askMoving(
         &"rd_{tag}_{connection}",
         links,
-        isRestAway(facingRest(single.holds)),
+        isRestAway(toRest(facingRest(single.holds))),
         manner,
         1'turns,
       )
 
-  # `F` and `G`: each chain under each manner, whole chain and each half of it.
+  # Ask `F` and `G`: each chain under each manner, whole chain and each half of it.
   #   These are moving cards, so they are asked whether couple carry along them
   #   rather than whether pose stands there.
   for (key, arms) in [("h", HAND_TO_HAND), ("p", PAIRED)]:
     let
       links = arms.toLinks
-      is_away = isRestAway(facingRest(arms))
+      is_away = isRestAway(toRest(facingRest(arms)))
     for manner in Manner:
       let
         tag = MANNERS[manner].tag
         sense = windSense(manner)
       # Page walks chain by manner's own dancer, `windSense` half turns per step
       # (`parts.chainTurnParts`).
-      result.add moving(&"{key}c_{tag}", links, is_away, manner, sense * STEPS[^1],
+      result.add askMoving(&"{key}c_{tag}", links, is_away, manner, sense * STEPS[^1],
                         straightAtSwan(arms, STEPS[^1]))
       for i in 0 ..< STEPS.len - 1:
-        # Edge is walked entire, so what it asks of couple is its *furthest*
-        # wound end, kept with its own sign, and not where it happens to
-        # finish.  Chain runs from swan in to frame and out to other swan, so
-        # magnitude falls then rises: asking destination alone made first edge,
-        # which leaves far swan, read as easy as its near end, while last edge,
-        # which arrives at other swan, read as hard as its far one.  Architect
-        # saw it at once -- they are same edge mirrored.
+        # Ask each edge at its *furthest* wound end, with its own sign, since edge is walked entire.
+        #   Rejected: asking where edge finishes, which reads edge leaving far swan as easy as its
+        #     near end, and its mirror, arriving at other swan, as hard as its far one.
         let far = (if abs(STEPS[i]) > abs(STEPS[i+1]): STEPS[i]
                    else: STEPS[i+1])
-        result.add moving(&"{key}w_{tag}_{i}", links, is_away, manner, sense * far,
+        result.add askMoving(&"{key}w_{tag}_{i}", links, is_away, manner, sense * far,
                           straightAtSwan(arms, far))
 
-# Mutable and global: thread takes one argument, so workers write into slots allotted here.
-proc answered*(question: Question): bool =
+
+proc isAnswered*(question: Question): bool =
   ## Tell whether simulation models one card: carried walk first, since it answers most cards in
   ##   seconds, and planned way only where it stops, since that pays minutes per card.
   if question.is_still:
@@ -219,11 +215,11 @@ proc answered*(question: Question): bool =
     )
 
 
-proc modelledStamp*(): string = stampRecording(currentSourcePath(), questions().mapIt($it))
+proc stampModelled*(): string = stampRecording(currentSourcePath(), questions().mapIt($it))
   ## Stamp answers carry: physics, this verb, and every question.
 
 
-func kept*(stamp: string, told: OrderedTable[string, bool]): string =
+func assembleModelled*(stamp: string, told: OrderedTable[string, bool]): string =
   ## Format recording as file keeps it: stamp, then each card's answer in page's order.
   var said = newJObject()
   for id, is_modelled in told:

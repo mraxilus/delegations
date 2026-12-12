@@ -12,14 +12,16 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[options, strformat]
 
-import ../simulation/[body, hold, rig, walk]
+import ../simulation/[body, rig, walk]
 from ../simulation/plan import Style
+from ../simulation/words import LUT_WORD_BY_BAND
 from ../src/dance_ontology/measure import Metres, Radians
-from ./rig {.all.} import BANDS, SHOWN, sweptSwan
+from ./rig {.all.} import SHOWN, sweptSwan, toLinks
 
 
 func indexStyle(style: Style): Option[int] =
@@ -39,17 +41,15 @@ proc main() =
   ##   row.
   keepAnswers()
   for cut in SHOWN:
-    var links: seq[Link]
-    for (lead_arm, follow_arm) in cut.arms:
-      links.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
     let
+      links = cut.toLinks
       way = plannedWay(HUMAN, cut.band, links, Body.Two, MOST, STEP, cut.is_away, Body.Two,
                        sweptSwan(links))
       style = indexStyle(way.path.problem.style)
       style_shown = (if style.isSome: $style.get else: "none")
       floor =
         if way.found_rest and not way.is_stopped: "MOST" else: &"{float(turnsHeld(way)):.4f}'turns"
-    echo &"(card: \"{cut.name} · {BANDS[ord(cut.band)]}\", positive: {floor}),  # style " &
+    echo &"(card: \"{cut.name} · {LUT_WORD_BY_BAND[cut.band]}\", positive: {floor}),  # style " &
         &"{style_shown} from {float(way.apart):.3f} m, {way.moments.len} moments"
 
 

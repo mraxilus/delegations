@@ -30,16 +30,17 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[algorithm, atomics, cpuinfo, json, os, strformat, strutils, tables, times,
             typedthreads]
 
 import ../simulation/[answers, readings, verdicts, walk]
-import ./[modelled, rig]
+import ./[modelled, rig, rig_recording]
 
 
-type
+type  #  Define recordings, jobs of one queue, and what answers one job.
   Recording* {.pure.} = enum  ## Define kept file one job belongs to.
     Rig, Modelled, Answers, Verdicts
 
@@ -50,7 +51,7 @@ type
     ## Define how one job is answered as text: what its result file keeps.
 
 
-const SLOWEST* = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled hw_la_0",
+const SLOWEST = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled hw_la_0",
                   "modelled pc_la", "modelled pw_la_0"]
   ## List jobs slowest first, by their times in full run of 2026-10-04 that set this order, four at
   ##   once: rig D01 391 s, modelled hc_la 379 s, rig C01 365 s and C02 227 s, modelled hw_la_0
@@ -60,7 +61,7 @@ const SLOWEST* = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled h
   ##   in order of `wanted`, as every other job does: report first, whose sweeps walk every
   ##   distance.
 
-# Keep mutable and global: thread takes one argument, so workers read queue and what answers it.
+#  Keep mutable and global: thread takes no argument, so workers read queue and what answers it.
 var
   QUEUE: seq[Task]  ## List every job to ask, in order asked.
   NEXT: Atomic[int]  ## Hold place in `QUEUE` of next job to take.
@@ -77,7 +78,9 @@ func pathResult*(root: string, stamps: array[Recording, string], task: Task): st
   ## Name where one job's result is kept: under its recording and that recording's stamp.
   root / &"{task.recording}-{stamps[task.recording]}" / &"{task.index}.txt"
 
-func ordered*(tasks: seq[Task], names: seq[string], slowest: openArray[string]): seq[Task] =
+func orderSlowestFirst*(
+  tasks: seq[Task], names: seq[string], slowest: openArray[string]
+): seq[Task] =
   ## Sort jobs, those named in `slowest` first in its order, then every other in order given.
   ##   `names[i]` names `tasks[i]`.
   var first: seq[(int, Task)]
@@ -90,7 +93,7 @@ func ordered*(tasks: seq[Task], names: seq[string], slowest: openArray[string]):
   for (_, task) in first: lead.add task
   lead & result
 
-proc work(worker: int) {.thread.} =
+proc work() {.thread.} =
   ## Take next job from queue until none is left; keep each result as it comes.
   {.cast(gcsafe).}:
     while true:
@@ -113,18 +116,17 @@ proc runQueue*(
   (QUEUE, ROOT, STAMPS, ASKED) = (tasks, root, stamps, ask)
   NEXT.store(0)
   SPARE.store(0)
-  var threads = newSeq[Thread[int]](workers)
-  for worker in 0..<workers: createThread(threads[worker], work, worker)
+  var threads = newSeq[Thread[void]](workers)
+  for worker in 0..<workers: createThread(threads[worker], work)
   joinThreads(threads)
 
 
 
 #[ Every Recording ]#
 
-# Keep mutable and global: report's readings are listed once, by render, before any thread starts.
-var
-  READ_SWEEPS: seq[SweepAsk]  ## List sweeps report lacks, plain values each worker copies.
-  READ_RUNGS: seq[RungAsk]  ## List rungs report lacks; their jobs come first.
+var  #  Keep mutable and global: render lists report's readings once, before threads start.
+  SWEEPS_READ: seq[SweepAsk]  ## List sweeps report lacks, plain values each worker copies.
+  RUNGS_READ: seq[RungAsk]  ## List rungs report lacks; their jobs come first.
 
 proc nameTask(task: Task): string =
   ## Name of one job, as `SLOWEST` names it.
@@ -133,8 +135,8 @@ proc nameTask(task: Task): string =
   of Recording.Modelled: "modelled " & questions()[task.index].key
   of Recording.Answers: &"answers {tasks()[task.index]}"
   of Recording.Verdicts:
-    if task.index < READ_RUNGS.len: &"verdicts rung {key(READ_RUNGS[task.index])}"
-    else: &"verdicts sweep {key(READ_SWEEPS[task.index - READ_RUNGS.len])}"
+    if task.index < RUNGS_READ.len: &"verdicts rung {key(RUNGS_READ[task.index])}"
+    else: &"verdicts sweep {key(SWEEPS_READ[task.index - RUNGS_READ.len])}"
 
 proc answerTask(task: Task): string =
   ## Answer one job as its result file keeps it, and say so with its time.
@@ -144,15 +146,15 @@ proc answerTask(task: Task): string =
     let start = epochTime()
     case task.recording
     of Recording.Rig:
-      let (note, text) = recorded(jobs()[task.index])
+      let (note, text) = recordJob(jobs()[task.index])
       result = note & "\n" & text
       echo &"{nameTask(task)}: {note} ({epochTime() - start:.0f} s)"
       return
-    of Recording.Modelled: result = $answered(questions()[task.index])
+    of Recording.Modelled: result = $isAnswered(questions()[task.index])
     of Recording.Answers: result = taskText(tasks()[task.index])
     of Recording.Verdicts:
-      result = (if task.index < READ_RUNGS.len: rungText(READ_RUNGS[task.index])
-                else: sweepText(READ_SWEEPS[task.index-READ_RUNGS.len]))
+      result = (if task.index < RUNGS_READ.len: rungText(RUNGS_READ[task.index])
+                else: sweepText(SWEEPS_READ[task.index-RUNGS_READ.len]))
     echo &"{nameTask(task)}: {result.len} bytes ({epochTime() - start:.0f} s)"
 
 proc isKept(path, stamp: string): bool =
@@ -179,16 +181,16 @@ proc main() =
     # Report first: it walks every hold rig sweeps, so rig takes those walks kept.  Rig's
     # stills before modelled's, which ask same stills again.
     wanted = @[Recording.Verdicts, Recording.Rig, Recording.Answers, Recording.Modelled]
-  (READ_SWEEPS, READ_RUNGS) = verdicts.wanted()
+  (SWEEPS_READ, RUNGS_READ) = verdicts.wanted()
   let
-    stamps: array[Recording, string] = [rigStamp(), modelledStamp(), answers.stamp(), physics()]
+    stamps: array[Recording, string] = [stampRig(), stampModelled(), answers.stamp(), physics()]
     counts: array[Recording, int] = [jobs().len, questions().len, tasks().len,
-                                     READ_RUNGS.len + READ_SWEEPS.len]
+                                     RUNGS_READ.len + SWEEPS_READ.len]
     root = "build" / "record"
   # Report renders every time, and reads only readings it lacks.
   var is_due: array[Recording, bool]
-  is_due[Recording.Rig] = not isKept(KEPT_RIG, stamps[Recording.Rig])
-  is_due[Recording.Modelled] = not isKept(KEPT_MODELLED, stamps[Recording.Modelled])
+  is_due[Recording.Rig] = not isKept(PATH_RIG, stamps[Recording.Rig])
+  is_due[Recording.Modelled] = not isKept(PATH_MODELLED, stamps[Recording.Modelled])
   is_due[Recording.Answers] = not isKept(answers.KEPT, stamps[Recording.Answers])
   is_due[Recording.Verdicts] = true
   var
@@ -203,7 +205,8 @@ proc main() =
       names.add nameTask((recording, i))
   echo &"{tasks_all.len} jobs to ask"
   keepAnswers()
-  runQueue(ordered(tasks_all, names, SLOWEST), root, stamps, max(1, countProcessors()), answerTask)
+  let queue = orderSlowestFirst(tasks_all, names, SLOWEST)
+  runQueue(queue, root, stamps, max(1, countProcessors()), answerTask)
 
   # Assemble each kept file in its recording's own order, then drop its results.
   for recording in wanted:
@@ -214,17 +217,17 @@ proc main() =
     of Recording.Rig:
       var bodies: seq[string]
       for text in texts: bodies.add text[text.find('\n')+1..^1]
-      writeFile(KEPT_RIG, assembled(stamps[recording], bodies))
+      writeFile(PATH_RIG, assembleRig(stamps[recording], bodies))
     of Recording.Modelled:
       var told = initOrderedTable[string, bool]()
       for i, question in questions(): told[question.key] = texts[i] == "true"
-      writeFile(KEPT_MODELLED, kept(stamps[recording], told))
+      writeFile(PATH_MODELLED, assembleModelled(stamps[recording], told))
     of Recording.Answers: writeFile(answers.KEPT, answers.assembled(texts))
     of Recording.Verdicts:
       writeFile(
         "simulation/verdicts.md",
         verdicts.assembled(
-          READ_SWEEPS, texts[READ_RUNGS.len..^1], READ_RUNGS, texts[0..<READ_RUNGS.len]),
+          SWEEPS_READ, texts[RUNGS_READ.len..^1], RUNGS_READ, texts[0..<RUNGS_READ.len]),
       )
     removeDir(root / &"{recording}-{stamps[recording]}")
     echo &"wrote {recording}"

@@ -13,12 +13,14 @@ import std/[math, options, sequtils, strformat, strutils, tables]
 
 import ./rules
 import ../src/dance_ontology/draw/[body, figure, geometry, pose, route, style]
+from ../src/dance_ontology/diagram import renderFrame
+from ../src/dance_ontology/frame import Frame, Side, Site
 from ../src/dance_ontology/rotation import Facing, facing, name, Seen
   # Rotation's `Dancer` would meet drawing's, so only facing's words come in.
 export Facing, name
 
 
-type
+type  #  Define figures, manners and rounds of turn, and places on chain and picture.
   Parts* = OrderedTable[string, string]  ## Define every placed figure, in order it was built.
 
   Round* {.pure.} = enum  ## Define which round of positions one manner of turn walks.
@@ -30,23 +32,51 @@ type
   Position* = tuple[wind: Turns, name, note: string]
     ## Define one place on chain: how far it is wound, and how page says so.
 
+  Place* = tuple[axis, facing: int]
+    ## Define place of picture as key: bearing of follow from lead, and follow's facing against
+    ##   lead's, each in units of `SCALE_KEY` to degree, so two places compare exactly.
 
-func onQuarter(degrees: float): Option[int] =
-  ## Get bearing as whole quarters clockwise, none where it falls between.
-  let quarters = floorMod(degrees, 360.0) / 90.0
-  if abs(quarters - round(quarters)) < 1e-6: some(int(round(quarters)) mod 4)
+
+const SCALE_KEY = 10^TOLERANCE_PLACES
+  ## Count units of place key in one degree: last decimal place tolerance keeps (Article IV.5).
+  ##   Key of place is coarser of this and six places `pose.relative` rounds to.
+
+# Validate that key of place holds whole round in `int`.
+#   360 units of 10^16 is 3.6e18, under 2^63; 17 places overflow.
+static:
+  doAssert TOLERANCE_PLACES <= 16,
+    &"Key of place holds whole round up to 16 places; got `{TOLERANCE_PLACES}`."
+
+
+func toDegrees*(units: int): Degrees = Degrees(float(units) / float(SCALE_KEY))
+  ## Read units of place key as degrees.
+
+
+func placeComparable*(pose: Pose): Place =
+  ## Get place of picture as key, at tolerance, so two places compare exactly.
+  ##   `relative` can hand back 360 where another hands back 0, so each is brought into round.
+  let relation = relative(pose)
+  (floorMod(int(round(relation.axis * float(SCALE_KEY))), 360 * SCALE_KEY),
+   floorMod(int(round(relation.facing * float(SCALE_KEY))), 360 * SCALE_KEY))
+
+
+func onQuarter(units: int): Option[int] =
+  ## Get bearing of place key as whole quarters clockwise, none where it falls between.
+  ##   Exact, since key is rounded to tolerance (`placeComparable`).
+  let quarter = 90 * SCALE_KEY
+  if floorMod(units, quarter) == 0: some(floorMod(units, 4 * quarter) div quarter)
   else: none(int)
 
 
-func facingDrawn*(pose: Pose): Option[Facing] =
+func facingDrawn(pose: Pose): Option[Facing] =
   ## Name facing drawn pose stands in, read off where each dancer sees other.
-  ##   `relative` holds follow's place and facing against lead.  Follow sees
-  ##     lead back across that axis: half turn round, less follow's own facing.
+  ##   Place holds follow's bearing and facing against lead.  Follow sees lead back across that
+  ##     axis: half turn round, less follow's own facing.
   ##   None between quarters, where dancer sees other at no one side.
   let
-    relation = relative(pose)
-    lead = onQuarter(relation.axis)
-    follow = onQuarter(relation.axis + 180.0 - relation.facing)
+    place = placeComparable(pose)
+    lead = onQuarter(place.axis)
+    follow = onQuarter(place.axis + 180 * SCALE_KEY - place.facing)
   if lead.isNone or follow.isNone: none(Facing)
   else: some(facing([Seen(lead.get), Seen(follow.get)]))
 
@@ -62,11 +92,11 @@ const HOLD*: Holds = [some Arm.Left, none Arm]
   ## Name workhorse hold: lead's Left to follow's left.
 
 
-func said*(level: Option[Level], arm = Arm.Left): Levels =
+func toLevels*(level: Option[Level], arm = Arm.Left): Levels =
   ## Say one arm's level, or nothing at all where nothing was said.
   result[arm] = level
 
-func said*(modifier: Option[Modifier], arm = Arm.Left): Modifiers =
+func toModifiers*(modifier: Option[Modifier], arm = Arm.Left): Modifiers =
   ## Say one arm's modifier, or nothing at all where nothing was said.
   result[arm] = modifier
 
@@ -81,16 +111,16 @@ func replaceFirst(text, pattern, by: string): string =
 
 #[ Single-Hand Turns ]#
 
-const
+const  #  Set scale of turn's cells, and clock of one edge.
   PIXELS = 1.0  ## Set pixels one unit takes in turn's moving cell.
-  STILL_PIXELS = 0.72  ## Set pixels one unit takes in still cell, where figures are smaller.
+  PIXELS_STILL = 0.72  ## Set pixels one unit takes in still cell, where figures are smaller.
   WALK_SECONDS = 5.4  ## Set clock one edge of state graph takes, out and back.
     ##   Walk of several edges takes multiple of it, so every animation
     ##     runs at one pace and length of loop says how far it goes rather
     ##     than how fast.
 
 
-func sized(svg, classes: string; half, pixels: float): string =
+func sizeCell(svg, classes: string; half, pixels: float): string =
   ## Give cell room its row's bounds need at its row's own scale.
   ##   Shared by both chains' builders, so one cell is sized one way.
   svg.replaceFirst(&"class=\"{classes}\"",
@@ -98,14 +128,13 @@ func sized(svg, classes: string; half, pixels: float): string =
     &""" height: {numeral(2 * half * pixels)}px"""")
 
 
-const SINGLES*: array[4, tuple[holds: Holds, name: string]] = [
-  ([some Arm.Left, none Arm], "Left to left"),
-  ([some Arm.Right, none Arm], "Left to right"),
-  ([none Arm, some Arm.Left], "Right to left"),
-  ([none Arm, some Arm.Right], "Right to right"),
-]  ## List Explorer's four single-hand frames, named as workbook names them.
-
-const
+const  #  Name single holds and their level, quarter turns, and each manner of turn and its round.
+  SINGLES*: array[4, tuple[holds: Holds, name: string]] = [
+    ([some Arm.Left, none Arm], "Left to left"),
+    ([some Arm.Right, none Arm], "Left to right"),
+    ([none Arm, some Arm.Left], "Right to left"),
+    ([none Arm, some Arm.Right], "Right to right"),
+  ]  ## List Explorer's four single-hand frames, named as workbook names them.
   ABOVE_ONE*: Levels = [some Level.Above, none Level]
     ## Make rule 17's assumption visible on left arm: held arm is
     ##   carried over head, sole level with no lock and no wrap in it
@@ -113,35 +142,35 @@ const
     ##   everything.
   ABOVE_OTHER*: Levels = [none Level, some Level.Above]
     ## Make rule 17's assumption visible on right arm, as `ABOVE_ONE` does on left.
-
-const
   QUARTERS_ROUND* = 4  ## Count quarter turns in round, and so positions.
   QUARTER* = 90'deg  ## Set angle of one of them.
+  MANNERS*: array[Manner, tuple[tag, title: string, who: Dancer, about: About]] = [
+    (tag: "fa", title: "The follow turns on the spot", who: Dancer.Follow, about: About.Axis),
+    (tag: "la", title: "The lead turns on the spot", who: Dancer.Lead, about: About.Axis),
+    (tag: "fo", title: "The follow orbits the lead", who: Dancer.Follow, about: About.Orbit),
+    (tag: "lo", title: "The lead orbits the follow", who: Dancer.Lead, about: About.Orbit),
+  ]  ## List what each manner of turn is called, who dances it, and about what.
+    ##   Which round it walks is not restated here: `LUT_ROUND_BY_MANNER` carries it, measured.
+  LUT_ROUND_BY_MANNER*: array[Manner, Round] = [
+    Round.FollowFacing, Round.PairSwung, Round.PairSwung,
+    Round.FollowFacing,
+  ]  ## List which round each manner walks, measured and asserted below.
+    ##   Orbit that faces centre turns walker as far as it carries
+    ##     them (rule 32), so it comes to same thing as their partner's
+    ##     axis turn other way: two rounds between four manners, each
+    ##     reached by one axis turn and one orbit.
+    ##   Which is point of correction.  Half turn is then half
+    ##     turn however it is danced, and manners can be equated.
 
 
-const MANNERS*: array[Manner, tuple[tag, title: string, who: Dancer, about: About]] = [
-  (tag: "fa", title: "The follow turns on the spot", who: Dancer.Follow, about: About.Axis),
-  (tag: "la", title: "The lead turns on the spot", who: Dancer.Lead, about: About.Axis),
-  (tag: "fo", title: "The follow orbits the lead", who: Dancer.Follow, about: About.Orbit),
-  (tag: "lo", title: "The lead orbits the follow", who: Dancer.Lead, about: About.Orbit),
-]  ## List what each manner of turn is called, who dances it, and about what.
-  ##   Which round it walks is not restated here: `LUT_ROUND_BY_MANNER` carries that, measured.
-
-const LUT_ROUND_BY_MANNER*: array[Manner, Round] = [
-  Round.FollowFacing, Round.PairSwung, Round.PairSwung,
-  Round.FollowFacing,
-]  ## List which round each manner walks, measured and asserted below.
-  ##   Orbit that faces centre turns walker as far as it carries
-  ##     them (rule 32), so it comes to same thing as their partner's
-  ##     axis turn other way: two rounds between four manners, each
-  ##     reached by one axis turn and one orbit.
-  ##   Which is point of correction.  Half turn is then half
-  ##     turn however it is danced, and manners can be equated.
+func armHeld*(holds: Holds): Arm =
+  ## Name arm of lead single hold joins: left where left holds, right otherwise.
+  if holds[Arm.Left].isSome: Arm.Left else: Arm.Right
 
 
 func levelsFor*(holds: Holds): Levels =
   ## Say above on whichever single arm is holding.
-  if holds[Arm.Left].isSome: ABOVE_ONE else: ABOVE_OTHER
+  if holds.armHeld == Arm.Left: ABOVE_ONE else: ABOVE_OTHER
 
 
 func quarterPose*(manner: Manner, quarter: int): Pose =
@@ -159,15 +188,6 @@ func quarterPose*(manner: Manner, quarter: int): Pose =
     on = Anchor.Lead,
   )
   result.ring = none(Ring)
-
-
-func placeComparable*(pose: Pose): tuple[axis, facing: float] =
-  ## Get position as pair of numbers that compare cleanly.
-  ##   `relative` can hand back 360 where another hands back 0, and
-  ##     negative zero where another hands back positive one, so both are
-  ##     brought into round before anything is compared.
-  let relation = relative(pose)
-  (floorMod(relation.axis, 360.0), floorMod(relation.facing, 360.0))
 
 
 func singleTurnParts*(): Parts =
@@ -207,7 +227,7 @@ func singleTurnParts*(): Parts =
       for put in walks[manner][quarter].poses:
         walk_half[manner] = max(walk_half[manner], extent(put, has_captions = false))
 
-  # Whole round, walked in one figure.  Four quarters close it (rule 16), so
+  # Walk whole round in one figure.  Four quarters close it (rule 16), so
   # it needs no return leg: it ends where it set off.
   #   Its poses are ones four edges already pass through, so it asks bounds for
   #     nothing new -- which is measured here rather than assumed.
@@ -231,9 +251,9 @@ func singleTurnParts*(): Parts =
     for single_index, single in SINGLES:
       let levels = levelsFor(single.holds)
 
-      # Every derived position of this manner.
+      # Draw every derived position of this manner.
       for quarter in 0..<QUARTERS_ROUND:
-        result[&"st_{description.tag}_{single_index}_{quarter}"] = sized(
+        result[&"st_{description.tag}_{single_index}_{quarter}"] = sizeCell(
           renderFigure(
             "tiny",
             single.holds,
@@ -245,13 +265,13 @@ func singleTurnParts*(): Parts =
           ),
           "tiny",
           still_half,
-          STILL_PIXELS,
+          PIXELS_STILL,
         )
 
-      # And every edge, walked in stages rule 18 asks for.
+      # Walk every edge, in stages rule 18 asks for.
       for quarter in 0..<QUARTERS_ROUND:
         let to = (quarter + 1) mod QUARTERS_ROUND
-        result[&"tr_{description.tag}_{single_index}_{quarter}_{to}"] = sized(
+        result[&"tr_{description.tag}_{single_index}_{quarter}_{to}"] = sizeCell(
           posesAnimated(
             "mv",
             single.holds,
@@ -268,7 +288,7 @@ func singleTurnParts*(): Parts =
         # Still stands in where motion is turned off, so it is settled
         # picture and bends by rule 22; moving figure it replaces is
         # rule's own exemption and stays straight.
-        result[&"tr_{description.tag}_{single_index}_{quarter}_{to}_still"] = sized(
+        result[&"tr_{description.tag}_{single_index}_{quarter}_{to}_still"] = sizeCell(
           renderFigure(
             "mv still",
             single.holds,
@@ -283,9 +303,9 @@ func singleTurnParts*(): Parts =
           PIXELS,
         )
 
-      # And whole round in one figure, at pace its own quarters run at:
+      # Walk whole round in one figure, at pace its own quarters run at:
       # four legs where edge has two, so twice their clock.
-      result[&"rd_{description.tag}_{single_index}"] = sized(
+      result[&"rd_{description.tag}_{single_index}"] = sizeCell(
         posesAnimated(
           "mv",
           single.holds,
@@ -299,7 +319,7 @@ func singleTurnParts*(): Parts =
         walk_half[manner],
         PIXELS,
       )
-      result[&"rd_{description.tag}_{single_index}_still"] = sized(
+      result[&"rd_{description.tag}_{single_index}_still"] = sizeCell(
         renderFigure(
           "mv still",
           single.holds,
@@ -314,7 +334,7 @@ func singleTurnParts*(): Parts =
         PIXELS,
       )
 
-  # Every position of round draws differently, or position it is not.
+  # Assert every position of round draws differently, or position it is not.
   for manner in Manner:
     for single_index in 0..<SINGLES.len:
       var seen: seq[string]
@@ -324,8 +344,9 @@ func singleTurnParts*(): Parts =
           &"Two quarters draw alike; got `{quarter}` of `{manner}` on `{single_index}`."
         seen.add figure
 
-  # Manners of one round walk it together, and manners of different rounds never
+  # Assert manners of one round walk it together, and manners of different rounds never
   # meet except where every round meets, at rest.
+  # One loop for each axis of data: manner, mate, quarter, quarter of mate.
   for manner in Manner:
     for mate in Manner:
       var shared = 0
@@ -338,7 +359,7 @@ func singleTurnParts*(): Parts =
       doAssert shared == (if is_same_round: QUARTERS_ROUND else: 1),
         &"A manner left its round; got `{shared}` shared of `{manner}` and `{mate}`."
 
-  # And no single-hand figure wraps body: reach is connection's own
+  # Assert no single-hand figure wraps body: reach is connection's own
   # stroke width, and one drawn with arc has walked round body.
   for key, figure in result:
     if not (key.startsWith("st_") or key.startsWith("tr_")):
@@ -352,23 +373,22 @@ func singleTurnParts*(): Parts =
 
 #[ Hand-to-Hand Turns ]#
 
-const
+const  #  Name two-hand frame and its level, step between positions, and steps of one chain.
   HAND_TO_HAND*: Holds = [some Arm.Right, some Arm.Left]
     ## Name Explorer's own two-hand frame: lead's Left in follow's right
     ##   and lead's Right in follow's left, uncrossed.
   ABOVE_BOTH*: Levels = [some Level.Above, some Level.Above]
     ## Carry both arms over head, this scope's one level (rules 17, 21).
   HALF* = 180'deg  ## Set turn between one position and next (rule 28).
-
-const STEPS* = [-1.5'turns, -1'turns, -0.5'turns, 0'turns, 0.5'turns, 1'turns, 1.5'turns]
-  ## List one chain, in turns of wind from hold's own parallel state (rule 31).
-  ##   Seven positions half turn apart: hold's own frame in middle,
-  ##     rule 28's cross either side of it, rule 27's diamond beyond each
-  ##     of those, and rule 13's extra arm twist -- **swan** -- at each end.
-  ##   Steps are whole of chain; what differs between one hold
-  ##     and another is only which facing sits at nothing wound, which is
-  ##     half turn of offset rule 31 names, and that is measured rather
-  ##     than written down here.
+  STEPS* = [-1.5'turns, -1'turns, -0.5'turns, 0'turns, 0.5'turns, 1'turns, 1.5'turns]
+    ## List one chain, in turns of wind from hold's own parallel state (rule 31).
+    ##   Seven positions half turn apart: hold's own frame in middle,
+    ##     rule 28's cross either side of it, rule 27's diamond beyond each
+    ##     of those, and rule 13's extra arm twist -- **swan** -- at each end.
+    ##   Steps are whole of chain; what differs between one hold
+    ##     and another is only which facing sits at nothing wound, which is
+    ##     half turn of offset rule 31 names, and that is measured rather
+    ##     than written down here.
 
 
 func windTwist*(wind: Turns): Twists =
@@ -423,14 +443,36 @@ func facingRest*(holds: Holds): Facing =
   else: facingAt(holds, 0'turns).get
 
 
+func toHolds*(target: Frame): Holds =
+  ## Read which hands frame of model joins, as drawing holds them: index is lead's arm, value is
+  ##   follow's arm it joins.
+  for side in Side:
+    if target.hold[side].isSome:
+      result[if side == Side.Left: Arm.Left else: Arm.Right] =
+        some(if target.hold[side].get == Site.LeftHand: Arm.Left else: Arm.Right)
+
+
+func facingRest*(target: Frame): Facing = facingRest(target.toHolds)
+  ## Name facing frame of model rests at, read through its hold.
+
+
+func facingTwist*(twist: int): Option[Facing] = turnedFacing(0'deg, float(twist) * HALF)
+  ## Name facing standard diagram draws at `twist`, follow alone turned that many half turns.
+
+
+func isDrawnEitherWay*(target: Frame): bool =
+  ## Decide whether frame draws same picture wound either way about.
+  renderFrame(target, HALF_TURN) == renderFrame(target, -HALF_TURN)
+
+
 func chainFor*(holds: Holds): seq[Position] =
   ## Lay out chain one hold walks: every step of it, named and noted.
   ##   Shape is glossary's word for that step of chain -- **neutral**,
   ##     **cross**, **diamond**, **swan** -- which is why neither `x` nor
   ##     `box` appears here: glossary names both as words to avoid.
-  ##   Middle said `open` until Architect ruled otherwise: `open` is what one
-  ##     arm is, on neither face of its own body, and sweeps show arm open at
-  ##     many twists while pair carrying no twist may hold two wrapped arms.
+  ##   Middle is **neutral**, not `open` (Architect): `open` is what one arm is, on neither face
+  ##     of its own body, and sweeps show arm open at many twists while pair carrying no twist may
+  ##     hold two wrapped arms.
   ##   Which arm is over is preliminary and user's: position is called
   ##     for whichever of lead's arms passes over other at lead's
   ##     own crossover, and for shape pair makes there.
@@ -464,8 +506,8 @@ func chainFor*(holds: Holds): seq[Position] =
       far)
 
 
-const
-  HAND_PHASE* = phaseChain(HAND_TO_HAND)
+const  #  Measure phase of hand-to-hand chain, and lay out its seven positions.
+  PHASE_HAND* = phaseChain(HAND_TO_HAND)
     ## Measure phase: hand to hand runs parallel with partners facing one another, so
     ##   its chain sits at nothing -- measured on every build, not assumed.
   CHAIN* = chainFor(HAND_TO_HAND)  ## List seven positions of hand-to-hand chain, in chain order.
@@ -473,7 +515,7 @@ const
 
 func handPose*(wind = 0'turns): Pose =
   ## Get pose one position of `CHAIN` stands in.
-  posedAt(wind, HAND_PHASE)
+  posedAt(wind, PHASE_HAND)
 
 
 func pairAt*(holds: Holds; wind, phase: Turns): array[Arm, seq[Point]] =
@@ -541,21 +583,20 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
   ##     of turn.
   ##   Rule 32: all four of them walk chain, since orbit that keeps
   ##     its side to centre winds pair as far as it carries
-  ##     walker.  Which is measured rather than claimed, as it was when
-  ##     answer was other one.
+  ##     walker, which is measured rather than claimed.
   let
     chain = chainFor(holds)
     phase = phaseChain(holds)
   var
     walks: array[Manner, seq[Walk]]
+    senses: array[Manner, float]
     still_half = 0.0
     walk_half: array[Manner, float]
   for position in chain:
     still_half = max(still_half, extent(posedAt(position.wind, phase), has_captions = false))
   for manner in Manner:
-    let
-      description = MANNERS[manner]
-      sense = windSense(manner)
+    let description = MANNERS[manner]
+    senses[manner] = windSense(manner)
     walks[manner] = newSeq[Walk](chain.len - 1)
     for i in 0 ..< chain.len - 1:
       # Each edge starts where it starts and turns half, so manner that
@@ -564,19 +605,19 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       #   Which way it turns is manner that walks chain *inward*,
       #     because ends of chain are ends (rule 30): positive
       #     turn by lead unwinds what positive turn by follow
-      #     winds, so turning both same way sent lead's edges off
+      #     winds, so turning both same way sends lead's edges off
       #     end into second diamond.
       walks[manner][i] = turnWalk(
         posedAt(chain[i].wind, phase),
         description.who,
         description.about,
-        sense * HALF,
+        senses[manner] * HALF,
         on = Anchor.Lead,
       )
       for put in walks[manner][i].poses:
         walk_half[manner] = max(walk_half[manner], extent(put, has_captions = false))
 
-  # Whole chain, walked in one figure: six halves out from one swan to
+  # Walk whole chain in one figure: six halves out from one swan to
   # other, and back.  Chain has ends (rule 30), so unlike round it cannot
   # close and takes return leg.
   var chains: array[Manner, Walk]
@@ -586,17 +627,17 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       posedAt(chain[0].wind, phase),
       description.who,
       description.about,
-      windSense(manner) * HALF,
+      senses[manner] * HALF,
       on = Anchor.Lead,
       steps = chain.len - 1,
     )
     for put in chains[manner].poses:
       walk_half[manner] = max(walk_half[manner], extent(put, has_captions = false))
 
-  # Chain, drawn once: all four manners reach these same seven (rule 32), so
+  # Draw chain once: all four manners reach these same seven (rule 32), so
   # drawing them per manner would be same picture over again.
   for i, position in chain:
-    result[&"{key}h_{i}"] = sized(
+    result[&"{key}h_{i}"] = sizeCell(
       renderFigure(
         "tiny",
         holds,
@@ -609,14 +650,14 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       ),
       "tiny",
       still_half,
-      STILL_PIXELS,
+      PIXELS_STILL,
     )
 
-  # And every edge of it, walked by every manner of turn.
+  # Walk every edge of it, by every manner of turn.
   for manner in Manner:
     let description = MANNERS[manner]
     for i in 0 ..< chain.len - 1:
-      result[&"{key}w_{description.tag}_{i}"] = sized(
+      result[&"{key}w_{description.tag}_{i}"] = sizeCell(
         posesAnimated(
           "mv",
           holds,
@@ -633,7 +674,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       )
       # Still stands in where motion is turned off, so it is
       # picture move sets off from (rule 22's exemption again).
-      result[&"{key}w_{description.tag}_{i}_still"] = sized(
+      result[&"{key}w_{description.tag}_{i}_still"] = sizeCell(
         renderFigure(
           "mv still",
           holds,
@@ -649,9 +690,9 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
         PIXELS,
       )
 
-    # And whole chain in one figure, at pace its own edges run at: six legs
+    # Walk whole chain in one figure, at pace its own edges run at: six legs
     # out and six back where edge has one of each.
-    result[&"{key}c_{description.tag}"] = sized(
+    result[&"{key}c_{description.tag}"] = sizeCell(
       posesAnimated(
         "mv",
         holds,
@@ -666,7 +707,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       walk_half[manner],
       PIXELS,
     )
-    result[&"{key}c_{description.tag}_still"] = sized(
+    result[&"{key}c_{description.tag}_still"] = sizeCell(
       renderFigure(
         "mv still",
         holds,
@@ -682,7 +723,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       PIXELS,
     )
 
-  # Every position draws differently, or they are not seven positions.
+  # Assert every position draws differently, or they are not seven positions.
   for i in 0..<chain.len:
     for j in 0..<i:
       doAssert result[&"{key}h_{i}"] != result[&"{key}h_{j}"],

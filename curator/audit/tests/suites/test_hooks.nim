@@ -5503,7 +5503,7 @@ suite "Hooks":
     # Case as found: `39.1 M, inside`, `39.1 million, inside` and `39 100 000, inside` took 39.1 or
     #     39, since space ended value.
     #   Choice: each reads whole.
-    #     It does so since result that hook refuses keeps row of its first write with no outcome.
+    #     It does so since refusal of such result costs reply that writes reflection again.
     #   Domain:
     #     Each form of digits, and each scale after one space in each case.
     #     Groups after spaces.

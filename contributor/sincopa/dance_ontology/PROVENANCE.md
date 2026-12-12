@@ -210,8 +210,7 @@ the turns on the spot that reach each facing from Face-to-face.
 and cross nothing (rule 31). `parts.facingRest` names that facing, read off the pose through the
 model: Face-to-face for hand to hand, and Face-to-back for the crossed pair. `parts.facingAt` names
 the facing of each step of the chain in the same way. The Reference takes each name from there,
-and the rig viewer reads its headings from the Reference. Each card of the Reference carries its
-rest as a `Facing`.
+and the rig viewer reads its headings from the Reference.
 
 **The simulation reads its own facing, and `simulation/words.nim` names it.** The simulation imports
 nothing from the model, so it cannot be told a facing. `body.quartersTo` reads where each body sees
@@ -224,8 +223,10 @@ of `words`. The report reads each word of its table from there.
 
 **The simulation rests a couple at two of the sixteen.** It stands them Face-to-face, or with the
 follow turned half, which is Face-to-back. Where the hands rest is keyed to twist alone (`up`), and
-twist does not tell Back-to-back from Face-to-face. So `asks.isRestAway` refuses every other rest,
-and no card asks one. Where the hands rest when a dancer turns a side to the other is not ruled.
+twist does not tell Back-to-back from Face-to-face. So each card that the simulation is asked
+carries its rest as an `asks.Rest`, which holds those two alone. `asks.toRest` refuses every other
+facing, and no card asks one. Where the hands rest when a dancer turns a side to the other is not
+ruled.
 
 Verified by `suites/test_words.nim`. In each of the sixteen states on a quarter, the name the
 simulation gives is the name the model gives. Verified by `suites/test_asks.nim`: each chain rests
@@ -555,13 +556,24 @@ figures while it measured lines of its own.
 **To dress a page twice gives the same bytes as to dress it once.** `dress()` walks every page under
 `build/app` and `build/design`, and not only the pages of the run. So a page that the run did not
 write is dressed again. `fontFaceStyle` marks its block `<style data-font-faces>`, and
-`withFontFaces` removes an earlier block before it adds the new one. Rejected: to skip a dressed
+`dressPage` removes an earlier block before it adds the new one. Rejected: to skip a dressed
 page, which keeps old font faces after a font face changes.
 
 Verified by `suites/test_font_faces.nim`, test "dressing is not doubled where it runs twice", which
 dresses both shapes of page twice and demands the same bytes. Verified by hand on 2026-10-02: two
 `pages` runs over one tree gave pages that compare equal by `cmp`, byte for byte. No verb writes a
 page under `build/simulation/`.
+
+**The build makes the font face block once, and puts it in each page.** `dress()` calls
+`fontFaceStyle` once, and `dressPage` takes that block for each page. `dressPage` is a `func`, so
+the compiler holds that it reads no font face. Rejected: a read and an encode of every font face
+for each page, since the block is the same for every page.
+
+On the pages that `pages` writes, `dress()` took a median of 325 ms and 328 ms before, and 214 ms
+and 225 ms after. Each median is of five runs of a probe that dresses each page as `dress()` does.
+The whole `pages` run took 18.4 s to 19.5 s before and 17.8 s to 18.7 s after, with each compile
+warm. So the gain is inside the spread of the whole run. Measured on 2026-12-11, on 4 cores of a
+2.1 GHz Xeon at a load of about 1.9.
 
 **The four are a manner of turn, and not a way of turning.** `Manner` and `MANNERS` name the four
 through the workbench. The pages, the checks and the ledger say "manner". "Way" names clockwise
@@ -758,7 +770,7 @@ Reference that is kept, modelled and confirmed, and `CONFIRMED` in `design/refer
 names each one.
 
 **A rule that is implemented and not checked stops being true, so each rule drawn has a check.** A
-check names its rules in a comment in `checks.nim` that opens `RULE`. Nothing in the workbench
+check names its rules in a comment in `checks.nim` that opens `Check rule`. Nothing in the workbench
 checks rules 36 to 40, and the simulation reports in their words. `tests/suites/test_readme.nim`
 holds every quotation in the README to `RULES` word for word, so the two copies cannot drift. The
 checks do not quote `RULES`, because their printed lines say what was measured.
@@ -816,8 +828,8 @@ for a high lock, against the back way of rule 6, which the Architect retired.
 
 **Above takes no lock and no wrap, and its line passes over the body (rule 8).** Above is over the
 head, so from overhead nothing is under it, and `reachStraight` draws its line straight. Verified by
-`checkRules` for that half. `FROM_ABOVE` in `rules.nim` holds where above may go next, and nothing
-checks it. Assumed: the "upper wrap" of rule 8 is the high wrap. That is a reading, and not the
+`checkRules` for that half. No figure moves out of above, so nothing holds where above may go
+next. Assumed: the "upper wrap" of rule 8 is the high wrap. That is a reading, and not the
 words of the rule.
 
 **A connection is drawn in the colours of its two hands, which meet at its middle (rule 9).** So the
@@ -895,8 +907,9 @@ picture brings them back. Verified by `checkSingleTurns`.
 **The turn back to the lead is quicker and quieter than the turn itself (rule 26).** A `Walk`
 carries the time each frame is due, and the markup says so in `keyTimes`. So how long a stage lasts
 is a choice of the drawing. The turn back is paced at `PACE_RE_FRAME` of the turn, and
-`PAUSE_ARRIVAL` waits a beat where the turn lands. Verified by `checkSingleTurns`, which reads the
-clock in the markup and checks that the turn back takes less than half the turn.
+`PAUSE_ARRIVAL` waits a beat where the turn lands. It starts and ends softly, because an abrupt
+start would pull the eye to it. Verified by `checkSingleTurns`, which reads the clock in the markup
+and checks that the turn back takes less than half the turn.
 
 **A hatched mark moves with its hand (rule 33).** An above fill is a pattern fixed to the drawing,
 and not to the shape. So a moving hand is drawn once and carried by a transform, as a body is, and
@@ -935,18 +948,21 @@ That is what being wound together means. Rule 28 measures the diamond that rule 
 `checkHandTurns`.
 
 **A moving reach shows its breaks as the still does (rule 29).** A still reach is cut where it dives
-under its partner. A moving reach keeps one path, and shows the break as a dash that travels with
-its crossing. The crossings are found segment against segment, as the stills find them. Verified by
-`checkHandTurns`, which checks that a moving figure and the still it lands on break the same arm.
+under its partner. A moving reach keeps one path, because a path whose count of pieces changes
+cannot morph from frame to frame. It shows the break as a dash that travels with its crossing. The
+crossings are found segment against segment, as the stills find them. Verified by `checkHandTurns`,
+which checks that a moving figure and the still it lands on break the same arm.
 
 **Each manner of turn finds its own sense, so no move walks off the end of the chain (rule 30).**
 `parts.windSense` turns each manner a quarter from the frame, and reads the twist at the furthest
-pose the walk reaches. Verified by `checkHandTurns`, which reads the twist on every frame of every
-move.
+pose the walk reaches. A quarter, and not a half, because the twist of a half turn lies at the
+wrap point of `wrap180` and has no sign. Verified by `checkHandTurns`, which reads the twist on
+every frame of every move.
 
 **Past a whole turn, one connection runs straight and the other goes round it (rule 31).** That is
-the swan. `route.shareWind` gives the swing of the straight one to the snake. So at a turn and a
-half, one reach is the plain chord between its hands.
+the swan. `route.shareWind` gives the swing of the straight one to the snake. It hands the swing
+over, and does not only drop it, or the loops would be too shallow to read as going round. So at a
+turn and a half, one reach is the plain chord between its hands.
 
 **The facing at a swan sets its loop, and the loop sets which connection runs straight (Architect,
 2026-10-06, #375).** Face-to-face, the snake is on top at the first crossing, so it dives once and
@@ -1952,10 +1968,10 @@ crossing. Verified by `suites/test_asks.nim`: the law of the crossed still above
 C05 where the search keeps any pose. It fails on A16 and A17 where they name no arm, and so does
 the law that one picture is one question.
 
-The page counts turns clockwise seen from above, and the simulation anticlockwise. `asked` flips
-every twist in one place, before the simulation answers, for every card and not for the chains
-alone. Verified by `suites/test_asks.nim`: one picture is one question whichever section
-draws it, A16 being C05 and A17 C03, red first.
+The page counts turns clockwise seen from above, and the simulation anticlockwise.
+`toTurnsSimulation` flips every twist in one place, before the simulation answers, for every card
+and not for the chains alone. Verified by `suites/test_asks.nim`: one picture is one question
+whichever section draws it, A16 being C05 and A17 C03, red first.
 
 The questions are answered on every core at once. Each worker lists the questions for itself and
 builds its own worlds. The engine keeps its worlds in one table that it neither locks nor guards, so
@@ -2028,6 +2044,17 @@ simulation for it. That card is the drawing, the badges and the caption, cut fro
 so what is compared is what was ruled on. It is one list of entries, walked by two buttons or the
 arrow keys. The drawing of the Reference sits next to the joint readouts on the stage.
 
+**One module names the file of the recording (`design/rig_recording`).** `design/record` writes
+the recording to that path, and every reader reads it from there. Neither `rig_page` nor
+`tests/test_said` imports `design/rig`, since in `rig_page` that import compiles the engine, and
+`test_said` runs on JS. Rejected: a copy of the path in each reader, which can drift from the file
+that the verb writes. Cost: one module for one constant.
+
+A cold compile of `rig_page` took 1.57 s twice with a copy of the path, and 1.62 s and 1.57 s with
+the module. Neither compiled a C file of `simulation/`. A probe that imports `design/rig` beside
+the page took 9.17 s and 3.61 s, and compiled the C of `simulation/`. Measured on 2026-12-11 with
+Nim 2.4.0 and gcc 13.3.0, on 4 cores of a 2.1 GHz Xeon at a load of 0.5 to 0.7.
+
 A reflected twin card is the still that its mirror twin keeps, mirrored, as `design/rig_page`
 folds it in (Mirror twins).
 
@@ -2044,14 +2071,48 @@ The gradient runs square to each piece (`lightAcross`). Rejected: a gradient alo
 shows stripes on a torso where pieces meet. Rejected: a floor chevron or a shoulder line for facing,
 which the Architect rules noise. So facing is read from the body itself.
 
+**The viewer reads its colours once for each scheme.** It reads them from the custom properties of
+the page at start, and again at each change of scheme (`readInks`). Then it draws the stage, the
+readout and each thumb again. Rejected: a read of the style at each piece, at each tick and at each
+drag. Each such read asks the browser for the style of the page again.
+
+**The viewer draws first, and listens for a change of scheme after.** So no failure to listen stops
+the first draw. It listens for the `data-theme` of the page first, then for the scheme of the
+system (`onSchemeChange`). That query offers `addEventListener` in a current browser, and
+`addListener` alone in Safari before 14. So the viewer calls the one that the query offers, and
+calls neither where it offers none.
+
+Verified by `test_said.nim` for the call and the handler that it runs, over each shape of the query.
+No suite drives the viewer in a browser, so two placeholders there skip. Verified by hand in
+headless Google Chrome for Testing 158.0.8127.36, through Playwright, on 2026-12-11. One run took
+`addEventListener` off each query, one took `addListener` too, and one made `matchMedia` throw. In
+each run the stage and each thumb drew at start, and a change of `data-theme` drew them again. A
+change of the scheme of the system drew them again where the query offers either call.
+
+The body takes each stop of its gradient from a table of 256 steps, from shade to light
+(`initShades`). A light between two steps takes the nearer step (`level`). So each channel is within
+one unit of the exact mix. Verified by `suites/test_drawn.nim`: each step is the exact mix, and each
+light between two steps is within one unit of it. A floor in place of the nearer step fails that
+law.
+
+Verified by hand in headless Google Chrome for Testing 158.0.8127.36, through Playwright, on
+2026-12-11. The probe read the stage and the first five thumbs at the first moment, in each scheme.
+It compared them with a page that mixes each stop exactly. The stage moved by one unit at most where
+opaque, in both schemes, and so did the thumbs in the light scheme. The dark thumbs have no
+reference, since that page never drew its thumbs again on a change of scheme.
+
 A capsule of no length, such as the face, which is a sphere, is filled as a disc. It is not stroked
 as a line of no length (`drawn`), because browsers disagree on what that is. Chromium draws the
 round caps as a disc, and WebKit draws nothing. Seen in WebKit on A07, on the phone of the
-Architect, 2026-09-18.
+Architect, 2026-09-18. Its length is read at the tolerance, at the scale of one metre, so two ends
+that part by rounding alone make a disc.
 
 Verified by `suites/test_drawn.nim`. A capsule of no length is a disc. An arm hanging beside a torso
 is painted behind it where it is behind. The front of each body is lighter than its back. Light runs
 across each piece and never along it. The first two and the last were red first.
+
+Verified by `suites/test_drawn.nim` too: a capsule whose ends stand half the tolerance apart is a
+disc, and twice the tolerance apart is a stroke. Red first on 2026-12-11.
 
 **The caption says how far apart the couple stand at the moment shown.** It reads the distance
 between the axes of the two dancers off where the recording has each stand then (`apartAt`). A walk
@@ -2754,12 +2815,12 @@ simulation.
 The name of the work is spelt once, as `WORK` in `tools/title.nim` (Article II.1).
 `design/page.nim` and `tools/bundle.nim` put it in front of the name of each page, with a space
 and no dash.
-The heading of each page shows the same title. The workbench takes it from `page.titled`, and the
+The heading of each page shows the same title. The workbench takes it from `page.toTitle`, and the
 Explorer takes it from `WORK` in `app/app.nim`.
 
 `tests/suites/test_marks.nim` asserts that each page it builds carries the name of the work, then
 its own name. It asserts it against the constant, rather than against a repeated literal.
-**Verified** on 2026-10-21: a dash put back into `page.titled` reddens that suite.
+**Verified** on 2026-10-21: a dash put back into `page.toTitle` reddens that suite.
 
 Every title reads in title case. `tests/suites/test_marks.nim` holds each page of the workbench to
 it. It reads the title that the page was written with, rather than a list. It reads the title of
@@ -2872,6 +2933,13 @@ That page loads `app.js` from beside it, and its hosted copy finds none there. T
 Rejected: Commit Mono alone, which draws no `⇄`. Rejected: another mark for `place`, which would
 change the design.
 
+**Each stack of the workbench ends at its generic family, after the faces that it ships (X.8).** So
+no stack names a face that a viewer may lack. The shared sheet of `design/page.nim` holds the one
+copy of the three stacks. It also copies the ligature rule of the font faces, since the audit holds
+each source that names Commit Mono to it. Verified by
+`suites/test_font_faces.nim`, test "every stack of workbench names font families it ships, then
+generic family alone". Red first on 2026-12-11.
+
 **Suites write pages apart from the directories that `pages` writes.** A page that a suite writes
 carries no font faces. So `test_marks` writes under `build/suites/`, and `pages` dresses only
 `build/app` and `build/design`. A suite page that stands where a published page stands could be
@@ -2884,7 +2952,7 @@ a fragment declares no charset, so the browser guesses one from the bytes before
 non-ASCII byte. The font face block is 5,655,720 bytes of ASCII. Behind it, Chromium 141 reads an
 undeclared page as windows-1250.
 
-So `withFontFaces` puts `<meta charset="utf-8">` first in a page that declares none. Verified by
+So `dressPage` puts `<meta charset="utf-8">` first in a page that declares none. Verified by
 `suites/test_font_faces.nim`, and by hand in Chromium 141 on 2026-10-02: every page read as UTF-8.
 
 **Each Noto font face ships whole, as the TrueType of its own release.** Noto was chosen so that no
@@ -3541,9 +3609,8 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - IV.5: `==` is poisoned on four types alone: `Degrees`, `Radians`, `Turns` and `Metres`. These
   are the angles of the drawing and of the simulation, the winds of both, and the lengths of the
   simulation. The lengths of the drawing and each coordinate of a `Vector` are plain `float`. So is
-  the phase that `rigid.isLeavingCrown` reads, which never leaves its function.
-  So is the degree key of `relative` that `onQuarter` reads, to 1e-6 of a quarter, a bound of its
-  own. Cost: a routine can compare two such computed floats exactly, and no check stops it.
+  the phase that `rigid.isLeavingCrown` reads, which never leaves its function. Cost: a routine can
+  compare two such computed floats exactly, and no check stops it.
 - IV.2: some angles of the simulation stay plain `float` (Radians of the simulation):
   - The coordinates of a plan (`plan.Plan`) hold metres and radians in one vector, since the solver
     steps them alike. So do the bounds of `plan.initBounds`, and the angles that `plan.aboutUp`,
@@ -3624,6 +3691,12 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   (`walk.isHoldingAt`, `walk.swept`, `verdicts.sweepReading`), where IV.4 asks for an `Option`. Two
   bodies stand no closer than chest to chest, so no caller asks for a walk at nought. Cost: a
   computed distance of nought reads as that ask, and no check stops it.
+- IV.6: each paint of the rig viewer allocates on the heap, at each tick of play and at each drag.
+  `rig_view.paintOn` builds a `seq` of capsules, and `drawn.drawOrder` builds and sorts a `seq` of
+  pieces. On JS each tuple is an object, so fixed arrays of tuples stop only the growth of a `seq`.
+  Flat arrays of floats, sized once from the recording, would allocate nothing. But the API of
+  `drawn` and its laws would change, since each takes and gives tuples. Cost: each paint leaves
+  memory for the collector to free, and its share of the paint is unmeasured.
 
 ## Form of the source
 
@@ -3763,8 +3836,7 @@ drawing at the radius of one body, and a run on the map at its own length. `isNo
 square as `isNought` tests its root, so `nearestOn` and `crossings` take no root. A square tested at
 the tolerance times its scale would pass a root about 31,600 times longer, at 9 places. The floor
 that `axisPair` divides by is that tolerance at the scale of one body. Each zero test and compare
-of `draw/`, the map and the checks of the Reference takes the tolerance, but for `onQuarter` (Rules
-deferred).
+of `draw/`, the map and the checks of the Reference takes the tolerance.
 
 Verified by `suites/test_route.nim`. Its law stands each length half the tolerance inside its bound
 and twice outside, so it passes at 2, 3, 7 and 9 places. It fails where `isNought` drops its scale,
@@ -3782,8 +3854,8 @@ figure of the Reference holds one.
 planner's path stays the same. A length takes one metre (`vector.SCALE_BODY`), the order of one
 body: an arm reaches 0.75 m, and the crown stands at 1.69 m. A square takes the square of its
 scale, a sine of unit directions takes one, and an angle in radians takes one turn. The quarters of
-a facing compare through `=~`. The two rig bounds of `design/drawn.nim` and `design/rig_view.nim`
-take the tolerance too.
+a facing compare through `=~`. The rig bounds of `design/drawn.nim` and `design/rig_view.nim` take
+the tolerance too, and so does the test of a capsule of no length (`drawn.drawnAs`).
 
 A count of turns reaches its bound through `isAtLeast`, which is one-sided and takes the scale of
 the bound alone. `=~` holds infinity near every finite value, and a walk holds negative infinity
@@ -3924,6 +3996,22 @@ same pixel both ways. No coordinate stands nearer than 0.15 px to a half.
 runs give the same SHA-256 for the Reference, the rig viewer and the index of the Explorer. The
 artifact page differs only in its compiled script.
 
+**A place of a picture is a key of two integers (Article IV.5).** `parts.placeComparable` reads the
+bearing of the follow from the lead, and the facing of the follow against the lead. It counts each
+in whole units of the last decimal place that the tolerance keeps. So two places compare exactly,
+and a bearing of 360 degrees is the bearing of nought. `onQuarter` reads a quarter only where the
+key falls on one. Each check that compares two pictures reads the key.
+
+The stage of each frame of a move reads the key too (`checks.stage`). It compares places and
+facings at the tolerance.
+
+Verified by `suites/test_marks.nim`. A facing turned off a quarter by two places of its key names
+no facing. A frame whose picture holds its place is never spent on turning, though `pose.relative`
+can give one picture as 0 or as 360 degrees. Each law was red first.
+
+Cost: the key is the coarser of the tolerance and the six places that `pose.relative` keeps. A
+static check holds the count of places to 16, so that 360 degrees of the key fits in `int`.
+
 ## Turns of the simulation
 
 **A count of turns of the simulation is a wind (Articles IV.2 and IV.5).** `Turns` holds each count
@@ -3934,9 +4022,9 @@ count of turns in a slot of metres or radians fails at build time, and so does e
 them.
 
 `rigid.wound` and `rigid.awayFrom` each read the twist as turns once, in their own bodies, through
-`toTurns`. `asks.asked` makes a wind of the page into the turn that the simulation is asked, and
-changes its sign alone. The engine takes a spin in radians, so `rigid.turn` reads the wind there,
-through `toRadians` (Radians of the simulation).
+`toTurns`. `asks.toTurnsSimulation` makes a wind of the page into the turn that the simulation is
+asked, and changes its sign alone. The engine takes a spin in radians, so `rigid.turn` reads the
+wind there, through `toRadians` (Radians of the simulation).
 
 Each operation that the simulation uses is granted, with its reason in its doc. `+=` steps a walk
 on, and division by a number halves a stride. `min` and `max` bound a stride and a carry. `min`

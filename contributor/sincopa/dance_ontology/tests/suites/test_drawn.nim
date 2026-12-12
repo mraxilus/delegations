@@ -2,10 +2,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/unittest
+import std/[strformat, strutils, unittest]
 
 import ../../design/drawn
-from ../../src/dance_ontology/measure import `=~`
+from ../../simulation/vector import SCALE_BODY
+from ../../src/dance_ontology/measure import `=~`, TOLERANCE_ABS
+
+
+const SAMPLES_LIGHT = 10 * LEVELS  ## Set lights sampled from nought to one: ten for each step.
 
 
 
@@ -19,6 +23,21 @@ suite "Internal: Capsule on canvas":
     let sphere: Spot = (0.039, 0.211, 0.995)
     check drawnAs(sphere, sphere) == Drawn.Disc
     check drawnAs(sphere, (0.108, 0.244, 1.020)) == Drawn.Stroke
+
+
+  test "capsule whose ends part by rounding alone is put down as disc":
+    ## Read length of capsule at tolerance, at scale of body (Article IV.5).
+    ##   `drawnAs` compared two computed ends exactly, so sphere whose ends parted by last bit
+    ##     was put down as stroke of no length, which one browser draws as nothing.
+    ##   Each end stands half tolerance off, and twice tolerance off, of sphere's centre, at each
+    ##     axis: half is disc, twice is stroke.
+    let sphere: Spot = (0.039, 0.211, 0.995)
+    for axis in 0..2:
+      for (scale, drawn) in [(0.5, Drawn.Disc), (2.0, Drawn.Stroke)]:
+        var off = [sphere.x, sphere.y, sphere.z]
+        off[axis] += scale * TOLERANCE_ABS * SCALE_BODY
+        checkpoint(&"axis `{axis}`, scale `{scale}`")
+        check drawnAs(sphere, (off[0], off[1], off[2])) == drawn
 
 
   test "capsule hanging beside another is painted behind it where it is behind":
@@ -61,6 +80,34 @@ suite "Internal: Capsule on canvas":
     check mixColours("#000000", "#ffffff", 0.0) == "rgb(0, 0, 0)"
     check mixColours("#000000", "#ffffff", 1.0) == "rgb(255, 255, 255)"
     check mixColours("#102030", "#ffffff", 0.5) == "rgb(136, 144, 152)"
+
+
+  test "each step of shades is colour mixed there, and each light between is within one unit":
+    ## Hold table viewer paints body from, mixed once for each scheme, to mix it stands for.
+    ##   Light between two steps takes nearer one, so channel can round one unit other way.
+    ##   Pairs are shade and light of both schemes, as `design/page` sets them, then black to
+    ##     white, whose channels part most.
+    proc channels(colour: string): array[3, int] =
+      ## Read each channel of `rgb(r, g, b)`.
+      let parts = colour[4..^2].split(", ")
+      for k in 0..2: result[k] = parseInt(parts[k])
+    for (dark, light) in [("#9d968b", "#e2ddd5"), ("#33313a", "#7d7889"), ("#000000", "#ffffff")]:
+      let shades = initShades(dark, light)
+      for step in 0..LEVELS:
+        check shades[step] == mixColours(dark, light, step / LEVELS)
+      for sample in 0..SAMPLES_LIGHT:
+        let
+          lit = sample / SAMPLES_LIGHT
+          picked = channels(shades[level(lit)])
+          exact = channels(mixColours(dark, light, lit))
+        for k in 0..2:
+          check abs(picked[k] - exact[k]) <= 1
+
+    # Land on exact mix where steps are one unit each, black to white, so nearer step is taken.
+    let greys = initShades("#000000", "#ffffff")
+    for sample in 0..SAMPLES_LIGHT:
+      let lit = sample / SAMPLES_LIGHT
+      check greys[level(lit)] == mixColours("#000000", "#ffffff", lit)
 
 
   test "light runs across each piece, never along it":

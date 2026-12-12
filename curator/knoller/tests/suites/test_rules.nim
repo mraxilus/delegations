@@ -97,20 +97,19 @@ suite "Rules":
 
 
 suite "Classes of rules":
-  test "rule whose pass costs seconds on PGA library is expensive, sentence width waits, and " &
-      "each other rule is fast":
+  test "rule whose pass costs seconds on PGA library is expensive, and each other rule is fast":
     # Classes read times of each pass on PGA library at `7ef9f4db` (`PROVENANCE.md`, Classes of
     #     rules).
     #   Markers, pure routines and cut renames each take seconds on PGA library at `7ef9f4db`.
     #     So each takes more than 1 s, which bounds run.
-    #   Sentence width gates no push while curator projects and `koch.nim` hold long sentences.
+    #   Sentence width takes no time there beyond spread of run, so it is fast.
     #   Case over every rule builds table, so compiler holds one class for each rule; test pins
     #       which class.
     var classed: array[Class, seq[Rule]]
     for rule in Rule: classed[LUT_CLASS_BY_RULE[rule]].add rule
     check classed[Class.Expensive] == @[Rule.UsedMarker, Rule.PureFunc, Rule.CutName]
-    check classed[Class.Experimental] == @[Rule.WidthSentence]  # runs where run names it
-    check classed[Class.Fast].len + 4 == Rule.high.ord + 1  # each other rule is fast
+    check classed[Class.Experimental].len == 0  # no rule waits for its projects
+    check classed[Class.Fast].len + 3 == Rule.high.ord + 1  # each other rule is fast
 
 
   test "run takes fast rules alone, every rule but experimental under full, and named rule":

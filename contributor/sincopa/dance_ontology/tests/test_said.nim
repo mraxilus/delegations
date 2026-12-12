@@ -19,24 +19,27 @@ cmd: "nim $target --hints:off -d:testing -d:nodejs -d:nimUnittestAbortOnError:on
 ##   Also holds what viewer says of where couple stand to recording it plays: its line is
 ##     built from recording (`rig_view.where`), so law reads recording itself, through node.
 ##   Also holds verdict viewer gives each still to how simulation reached it, as recording
-##     marks it: caption writes verdict into element, so law runs caption and reads element.
+##     marks it: `showCaption` writes verdict into element, so law runs it and reads element.
+##   Also holds viewer to listening for each change of scheme, through whichever call
+##     browser's query offers.  Node has no window, so law stands one in for browser's own.
+##     No suite drives viewer in browser, so two laws of scheme are placeholders that skip
+##       (Article IX.9), and record holds what was driven by hand (`PROVENANCE.md`, Rig viewer).
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[jsffi, json, math, options, os, strutils, unittest]
+import std/[jsffi, json, math, options, strutils, unittest]
 from std/dom import `id=`, appendChild, createElement, document, getElementById
 
-import ../design/[plain, rig_view, twins]
-from ../design/rig_view {.all.} import caption, ENTRIES_ALL, PICK, toFixed, where
+import ../design/[plain, rig_recording, rig_view, twins]
+from ../design/rig_view {.all.} import ENTRIES_ALL, onSchemeChange, PICK, showCaption, toFixed,
+    where
 import ../app/app {.all.}
 import ../src/dance_ontology
 
 
 const
-  KEPT_RIG = currentSourcePath().parentDir.parentDir / "design" / "rig.json"
-    ## Locate recording viewer plays (`design/rig.KEPT_RIG`), read where this file was compiled.
   FLOOR_MOMENTS = 394
     ## Set floor of moments read: half of 788, every still's and sweep's, read 2026-10-12.  Reader
     ##   that loses its way, by wrong file or wrong keys, reads nearly none.
@@ -49,6 +52,10 @@ proc readText(path: cstring): cstring {.importjs: "require('fs').readFileSync(#,
   ## Read whole file as text, through node.
 func parsed(text: cstring): JsObject {.importjs: "JSON.parse(#)".}
   ## Read JSON text as object, read in place as viewer reads it.
+proc holdWindow(window: JsObject) {.importjs: "globalThis.window = #".}
+  ## Stand `window` in for browser's own, which node lacks.
+proc dropWindow() {.importjs: "delete globalThis.window@".}
+  ## Take stand-in window away again, so no later law reads it.
 
 
 func pages(): seq[(string, string)] =
@@ -125,7 +132,7 @@ suite "Internal: The rig viewer says where couple stand":
     ##     said 0.96 m at every moment of `Chain, cross name · above`, where couple stand 0.37 to
     ##     1.18 m apart, and 0.42 m for `Chain, same name · above`, where they stand 0.36 to
     ##     1.00 m apart.
-    let kept = parsed(readText(cstring(KEPT_RIG)))
+    let kept = parsed(readText(cstring(PATH_RIG)))
     var
       wrong: seq[string]
       read = 0
@@ -154,7 +161,7 @@ suite "Internal: The rig viewer says where couple stand":
 
 suite "Internal: The rig viewer says how the simulation reached each still":
   test "every still that holds is said to be planned or wound, as the recording marks it":
-    ## Check that viewer's verdict on still that holds (`rig_view.caption`) says how simulation
+    ## Check that viewer's verdict on still that holds (`rig_view.showCaption`) says how simulation
     ##   reached it: wound from rest and let settle (`walk.stood`), or planned arm by arm, engine
     ##   standing each moment of plan (`walk.plannedStill`), as recording marks it (`planned`).
     ##   Domain: every still page shows (`twins.stillsShown`), twin card as still it names,
@@ -171,7 +178,7 @@ suite "Internal: The rig viewer says how the simulation reached each still":
       let element = document.createElement("p")
       element.id = name
       document.body.appendChild(element)
-    let shown = stillsShown(parseJson($readText(cstring(KEPT_RIG))))
+    let shown = stillsShown(parseJson($readText(cstring(PATH_RIG))))
     ENTRIES_ALL = parsed(cstring($ %shown))
     var
       wrong: seq[string]
@@ -179,7 +186,7 @@ suite "Internal: The rig viewer says how the simulation reached each still":
     for i, still in shown:
       if not still.hasKey("at") or still["at"].len == 0: continue
       PICK = i
-      caption()
+      showCaption()
       let said = $document.getElementById("verdict").innerHTML
       if still{"planned"}.getBool:
         inc planned
@@ -195,3 +202,59 @@ suite "Internal: The rig viewer says how the simulation reached each still":
     check planned >= FLOOR_STILLS_PLANNED
     check wound >= FLOOR_STILLS_WOUND
     check wrong.len == 0
+
+
+
+suite "Internal: The rig viewer listens for each change of scheme":
+  test "viewer listens through whichever call browser's query offers, and its handler runs":
+    ## Check that viewer asks to hear each change of scheme (`rig_view.onSchemeChange`) through
+    ##   `addEventListener` where query offers it, else through `addListener`, else not at all.
+    ##   Domain: every shape query can take of those two calls: both, either alone, or neither.
+    ##   Query of Safari before 14 offers `addListener` alone, so viewer falls back to it.
+    ##   Stand-in query runs each handler it hears, so law holds handler that viewer gives.
+    ##   Law holds call viewer makes on query, and not page it draws: no suite drives browser.
+    for (has_event, has_listener) in [(true, true), (true, false), (false, true), (false, false)]:
+      var
+        heard: seq[string]
+        asked: seq[string]
+        fired = 0
+      let
+        query = newJsObject()
+        window = newJsObject()
+        meant =
+          if has_event: @["event change"]
+          elif has_listener: @["listener"]
+          else: @[]
+      if has_event:
+        query.addEventListener = proc (kind: cstring, handler: proc ()) =
+          heard.add "event " & $kind
+          handler()
+      if has_listener:
+        query.addListener = proc (handler: proc ()) =
+          heard.add "listener"
+          handler()
+      window.matchMedia = proc (text: cstring): JsObject =
+        asked.add $text
+        query
+      holdWindow(window)
+      try:
+        onSchemeChange(proc () = inc fired)
+      finally:
+        dropWindow()
+      checkpoint "Query offers `addEventListener`: `" & $has_event & "`, `addListener`: `" &
+          $has_listener & "`.  Heard: `" & heard.join(", ") & "`."
+      check heard == meant
+      check fired == meant.len  # Run handler viewer gave once for each call heard.
+      check asked == @["(prefers-color-scheme: dark)"]
+
+
+  test "change of scheme draws stage, readout and every thumb again in new colours":
+    ## Mark gap: no suite drives viewer in browser, so no law reads canvas after change of scheme.
+    ##   Driven by hand instead (`PROVENANCE.md`, Rig viewer).
+    skip()
+
+
+  test "failure to listen for scheme never stops first draw":
+    ## Mark gap: no suite drives viewer in browser, so no law reads stage once `start` has run.
+    ##   Driven by hand instead (`PROVENANCE.md`, Rig viewer).
+    skip()

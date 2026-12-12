@@ -16,7 +16,7 @@
 import std/strutils
 
 
-const
+const  #  Bound sentences and paragraphs, and name elements inside line of text.
   WORDS* = 25
     ## Bound words one sentence of description may hold (`GUIDE.md`, "one instruction in one
     ##   sentence").  Instruction takes 20, which is not counted apart here: page describes.
@@ -113,8 +113,8 @@ func prose*(markup: string): seq[string] =
 func isClosing(word: string): bool =
   ## Tell whether word closes sentence: stop after letter, digit, bracket or mark, with closing
   ##   quote and emphasis stepped over first.
-  ##   Test repository's `english` check makes (`isSentenceEnd`), so `**"Stop."**` closes
-  ##     sentence here as there, on page and in Markdown alike.  Ellipsis closes none.
+  ##   Make same test as repository's `english` check (`isSentenceEnd`), so `**"Stop."**`
+  ##     closes sentence here as there, on page and in Markdown alike.  Ellipsis closes none.
   var i = word.high
   while i >= 0 and word[i] in {'"', '*', '_', '\''}: dec i
   if i < 1 or word[i] notin {'.', '!', '?'}: return false
@@ -157,7 +157,7 @@ func markerLength(line: string): int =
   if i > 0 and i + 1 < line.len and line[i] in {'.', ')'} and line[i+1] == ' ': return i + 2
   0
 
-func gathered(fragments: openArray[string]): string =
+func gather(fragments: openArray[string]): string =
   ## Join lines of one block as one text, each backticked span one word, since reader takes
   ##   `nim r koch check` as one name.
   var
@@ -194,7 +194,7 @@ func markdownProse*(document: string): seq[string] =
           not line.startsWith("---") and not line.startsWith(">")
       marker = (if is_prose: line.markerLength else: 0)
     if carried.len > 0 and (not is_prose or marker > 0):
-      result.add carried.gathered
+      result.add carried.gather
       carried = @[]
     if is_prose: carried.add line[marker .. ^1]
-  if carried.len > 0: result.add carried.gathered
+  if carried.len > 0: result.add carried.gather

@@ -56,6 +56,10 @@ const  #  TODO: Document.
 """
     ## Hold reflection whose rows are claim of reviewer, number, and missed prediction.
     ##   Its other rows are cell quoting no claim, and claim of critic.
+  ROW_RACE = "| ✅ | 70% | the race leads the findings | it leads, as \"high\" \\| first |"
+    ## Hold row of `REFLECTION` that marks claim of race as hit.
+  ROW_RACE_MISSED = "| ⬜ | 70% | the race leads the findings | it leads second |"
+    ## Hold that row written again in reply to refusal, as miss.
   REFLECTION_RACE = """## Reflection
 
 **Subagent:** reviewer of the diff, 90,000 tokens and $0.60 at list price, 30 calls, 8 min.
@@ -158,6 +162,12 @@ func lineSaid(text: string, uuid = ""): string =
   }}) & "\n"
 
 
+func lineFeedback(text: string): string =
+  ## Write transcript line of entry harness writes where `stop` refuses turn, with its reason.
+  $(%*{"type": "user", "isMeta": true, "message": {"content": "Stop hook feedback:\n" & text}}) &
+    "\n"
+
+
 func inputAgent(kind, effort, model: string): JsonNode =
   ## Write input of `Agent` call of kind, with effort and model where each is given.
   result = %*{"subagent_type": kind, "description": "Do the work", "prompt": "Do it."}
@@ -225,9 +235,10 @@ func transcript(reflection = REFLECTION): string =
     linesPredicted(PREDICTION_CRITIC, "critic") & lineSaid(reflection, UUID)
 
 
-proc claimsRead(text: string): seq[Claim] =
+proc claimsRead(text: string; is_reply = false): seq[Claim] =
   ## Read claims of last turn of transcript, with effort `xhigh` for template of critic.
-  text.parseTurn.subagents.claimsTurn(KINDS, {"critic": "xhigh"}.toTable, PROJECT)
+  ##   Reply to refusal reads turn before it too.
+  text.parseTurn.subagents.claimsTurn(KINDS, {"critic": "xhigh"}.toTable, PROJECT, is_reply)
 
 
 proc rowKind(kind: string, n: int): string =
@@ -962,6 +973,67 @@ suite "Log of claims":
     check DELEGATE & "/toolu_critic/1/STATE_WAITING" in keys
     check DELEGATE & "/toolu_critic/1/STATE_HIT" in keys
     check keys.len == 4
+    removeDir(root)
+
+
+  test "reply to refusal reads refused turn, and latest row of each claim stands (#1380)":
+    # Case as found: `stop` logged rows of reflection it refused, as hit at 58% with no cause.
+    #   Reflection written again in reply then logged row beside it, of each state it changed.
+    #   Domain: reply that writes reflection again with one state changed, and reply that writes
+    #       none.
+    let
+      refused = transcript()
+      again = refused & lineFeedback("Write the cause.") &
+        lineSaid(REFLECTION.replace(ROW_RACE, ROW_RACE_MISSED), "u10")
+      bare = refused & lineFeedback("Write the cause.") & lineSaid("Done.", "u10")
+      claims = again.claimsRead(is_reply = true)
+    check REFLECTION.count(ROW_RACE) == 1  # row written again replaces race alone
+    check claims.mapIt(it.text) == refused.claimsRead.mapIt(it.text)  # one claim of each row
+    check claims[0].state == State.Miss
+    check claims[0].result == "it leads second"
+    check claims[0].address == DELEGATE & "/u10/1"
+    check bare.claimsRead(is_reply = true).mapIt(it.key) == refused.claimsRead.mapIt(it.key)
+    check bare.claimsRead.len == 0  # stop that passes with no reply reads own turn alone
+
+
+  test "stop that refuses logs no row, and its reply logs latest row of each claim (#1380)":
+    let
+      root = rootTemplates()
+      waiting = root / "outside" / FILE_WAITING
+      refused = transcript()
+      again = refused & lineFeedback("Write the cause.") &
+        lineSaid(REFLECTION.replace(ROW_RACE, ROW_RACE_MISSED), "u10")
+    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
+    check not fileExists(root / pathLog(BRANCH))
+    check not fileExists(waiting)
+    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
+    let keys = readFile(root / pathLog(BRANCH)).keysIn
+    check DELEGATE & "/toolu_reviewer/1/STATE_MISS" in keys
+    check DELEGATE & "/toolu_reviewer/1/STATE_HIT" notin keys
+    check keys.len == 3
+    removeDir(root)
+
+
+  test "reply that gives refused hit its cause, in same state, logs that cause (#1380)":
+    # Case as found: `stop` refused hit at 58% with no cause, and logged its row.
+    #   Reply wrote same hit with cause, so key matched, and log kept row with no cause.
+    let
+      root = rootTemplates()
+      waiting = root / "outside" / FILE_WAITING
+      refused = transcript()
+      caused = "## Reflection\n\n**Subagent:** reviewer of the diff, 170,000 tokens and $1.10 " &
+        "at list price, 57 calls, 15 min.\n\n" &
+        "| State | Confidence | Predicted | Result | Cause |\n| --- | --- | --- | --- | --- |\n" &
+        ROW_RACE & " the lock raced |\n"
+      again = refused & lineFeedback("Write the cause.") & lineSaid(caused, "u10")
+    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
+    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
+    let race = readFile(root / pathLog(BRANCH)).splitLines.filterIt(
+      it.startsWith("claims") and "/toolu_reviewer/1/" in it
+    )
+    check race.len == 1
+    check race[0].claimLine.cause == "the lock raced"
+    check race[0].claimLine.address == DELEGATE & "/u10/1"
     removeDir(root)
 
 
