@@ -22,8 +22,15 @@ import std/[fenv, math, unittest]
 import ../simulation/engine
 
 
-const SINGLE = float(epsilon(float32))
-  ## Set relative rounding of one value engine computes, since it reads and writes single floats.
+const  #  Set rounding of engine, size of limb, and bounds of fall and start laws read.
+  SINGLE = float(epsilon(float32))
+    ## Set relative rounding of one value engine computes, since it reads and writes single floats.
+  RADIUS_LIMB = 0.045  ## Set radius of limb-thick capsule, metres.
+  FALL_STEPPED = 0.05
+    ## Bound metres one second's fall may part from half g t squared.
+    ##   240 steps add g t² / 480 by expectation, 0.02 m; unmeasured.
+  START_INSIDE = 0.03
+    ## Bound metres two capsules start apart: deep inside each other, far under two radii.
 
 
 proc world(): WorldId =
@@ -44,7 +51,7 @@ proc capsule(world_id: WorldId, x: float): BodyId =
     capsule = Capsule(
       center1: initVector(0, -0.15, 0),
       center2: initVector(0, 0.15, 0),
-      radius: 0.045,
+      radius: RADIUS_LIMB,
     )
   discard createCapsule(result, addr shape_definition, addr capsule)
 
@@ -76,7 +83,7 @@ suite "Internal: The engine this project turns couples with":
       step(world_id, cfloat(1.0 / 240.0), 8)
     let fell = 10.0 - positionOf(body).at.y
     # Half g t squared, with one second walked.
-    check abs(fell - 0.5 * gravity) < 0.05
+    check abs(fell - 0.5 * gravity) < FALL_STEPPED
 
 
   test "two arms cannot stand inside one another":
@@ -87,13 +94,13 @@ suite "Internal: The engine this project turns couples with":
       world_id = world()
       body_a = capsule(world_id, -0.01)
       body_b = capsule(world_id, 0.01)
-    check abs(positionOf(body_b).at.x - positionOf(body_a).at.x) < 0.03
+    check abs(positionOf(body_b).at.x - positionOf(body_a).at.x) < START_INSIDE
     for i in 1..240:
       step(world_id, cfloat(1.0 / 240.0), 8)
     let apart = abs(positionOf(body_b).at.x - positionOf(body_a).at.x)
     checkpoint("centres ended " & $apart & " m apart")
     # Two radii is where they touch; anything less is one standing inside other.
-    check apart >= 2.0 * 0.045
+    check apart >= 2.0 * RADIUS_LIMB
 
 
   test "body given angular velocity reads it back, and keeps it with nothing on it":

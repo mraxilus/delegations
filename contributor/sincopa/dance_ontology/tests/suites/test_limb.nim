@@ -32,6 +32,15 @@ const  #  Set distance, arms, samples, floors and noise of reader that laws of l
   FLOOR_CLIPPED = 200
     ## Set floor of those that meet torso band, so its wide error is read: 226 at seed 11,
     ##   2026-10-02.
+  GIRTH_READ = Metres(1e-3)
+    ## Bound metres round worked from radii may part from tape's: millimetre tape reads girth to.
+  TRUTH_SAMPLED = 0.003
+    ## Allow metres sampled truth may sit above nearest point: half of widest of 400 steps.
+    ##   Segment law draws runs at most 1.92 m, so step is 4.8 mm and half 2.4 mm.
+  TWIST_ACROSS = Radians(0.05)
+    ## Bound radians twist may change across arm pointing forward.
+    ##   Two directions read lie 0.04 apart, and reading that flips there moves half turn.
+    ##   Margin over 0.04, unmeasured.
   READ_AT_NOUGHT = sqrt(8.0 / 2.0^52)
     ## Bound radians each read of joints law may miss what it set: arccos of 8 units below one.
     ##   Worst read is joint set to nought, where reader takes arccos of cosine just below one.
@@ -78,7 +87,7 @@ suite "Internal: The rig":
         b = halfDepth(HUMAN, part)
         h = ((a - b) / (a + b))^2
         round = PI * (1.0 + 3.0 * h / (10.0 + sqrt(4.0 - 3.0 * h))) * (a + b)
-      check abs(round - HUMAN.round[part]) < Metres(1e-3)
+      check abs(round - HUMAN.round[part]) < GIRTH_READ
     check halfBreadth(HUMAN, Part.Neck) =~ HUMAN.round[Part.Neck] / (2.0 * PI)
     check halfDepth(HUMAN, Part.Torso) < halfBreadth(HUMAN, Part.Torso)
 
@@ -290,7 +299,7 @@ suite "Internal: One arm, forward and back":
         below = placed(HUMAN, stance, arm, unit((0.0, 1.0, -0.02)).get, twist, bend, wrist, roll)
         above_angles = joints(stance, arm, above)
         below_angles = joints(stance, arm, below)
-      check abs(above_angles.twist - below_angles.twist) < Radians(0.05)
+      check abs(above_angles.twist - below_angles.twist) < TWIST_ACROSS
 
 
   test "the left arm is the right arm in a mirror":
@@ -362,7 +371,7 @@ suite "Internal: Nothing passes through anybody":
       else:
         inc finite
         check isAtLeast(truth, got)
-        check got >= truth - 0.003
+        check got >= truth - TRUTH_SAMPLED
     check finite >= FLOOR_CLIPPED
 
 

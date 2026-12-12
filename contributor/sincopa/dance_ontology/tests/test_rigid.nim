@@ -93,6 +93,9 @@ const  #  Set where couple stand, floors, bounds and counts laws read.
     ## Bound metres shoulder may sit off tape at rest, girdle being on spring: measured 6.3 mm,
     ##   pushed by its own arm resting against torso.
   HUNDREDTH = toRadians(0.01'deg)  ## Set step wall's edge is read at: hundredth of degree.
+  GAP_LINKS = Metres(0.01)
+    ## Allow metres two links of one arm may part past their radii.
+    ##   Joint may part `PART`, and hand laid 30 mm off its wrist must fail.
   INERTIA_READ = 1e-4  ## Bound share engine's weighing of link may differ from damper's: engine
                       ##   weighs in single precision, and differed by under 1e-7, measured
                       ##   2026-10-11.
@@ -109,6 +112,9 @@ const  #  Set where couple stand, floors, bounds and counts laws read.
     ##   each is asked as, 2026-12-08.
   STRIDES_WINDOW = int(round(MOST / STRIDE))
     ## Count strides swan's window law winds to, each count in turn: `MOST`.
+  TURN_MOVED = 0.05
+    ## Set metres some end of turned dancer's arms must move in quarter turn: frozen drawing moves
+    ##   none.
   TWINS_SWEPT = 1  ## Count pairs of `SWEEPS` that are each other's mirror twin: shake, and left
                    ##   to right as far.
   WEDGE_READ = 0.05
@@ -116,9 +122,12 @@ const  #  Set where couple stand, floors, bounds and counts laws read.
   WEDGE_SEAM = 9.5
     ## Hold degrees of meridian wedge before seam at 270 spans, where wall leans on arm inside
     ##   shoulder's edge: cost `rigid.holdSwing` states, to tenth.
-  WORST_SHOWN = 12  ## Count meridians off wall's climb that failure lists.
   WINDS_REST = [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]
     ## List winds rest flag is read at: rest, quarter and inside it, whole turns, back past rest.
+  WORST_SHOWN = 12  ## Count meridians off wall's climb that failure lists.
+  WRIST_READ = Radians(0.01)
+    ## Bound radians engine's reading of wrist may part from angle its three points make.
+    ##   Margin, unmeasured: engine reads in single floats, far finer than this.
   YAW_SETTLED = Radians(1e-3)
     ## Bound radians chest settled with nothing pulling may yaw off hips: milliradian.
     ##   `rigid.settle` runs fixed count of steps, so chest nears square and stops short of it.
@@ -307,7 +316,7 @@ suite "Internal: Two dancers in rigid body engine":
         let
           arm = pose.arms[k]
           drawn = angleBetween(unit(arm.wrist - arm.elbow).get, unit(arm.join - arm.wrist).get)
-        check abs(pose.wrist[k] - drawn) < Radians(0.01)
+        check abs(pose.wrist[k] - drawn) < WRIST_READ
       couple.free()
 
 
@@ -715,7 +724,7 @@ suite "Internal: Two dancers in rigid body engine":
         check run.len == 3
         for i in 0 ..< run.len - 1:
           check Metres(distance(run[i].z, run[i+1].a)) <
-              run[i].radius + run[i+1].radius + Metres(0.01)
+              run[i].radius + run[i+1].radius + GAP_LINKS
     couple.free()
 
 
@@ -734,7 +743,7 @@ suite "Internal: Two dancers in rigid body engine":
     var moved = 0.0
     for i in 0..<arms_before.len:
       moved = max(moved, distance(arms_before[i].a, arms_after[i].a))
-    check moved > 0.05
+    check moved > TURN_MOVED
     #  Let other dancer's trunk yaw on hips as hold pulls, and nothing else:
     #    each capsule end keeps its distance from hip axis and its height.
     #    That still catches drawing frozen, and catches trunk carried off or tilted, which
