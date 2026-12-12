@@ -75,8 +75,8 @@ suite "Internal: Capsule on canvas":
     check litAt(across, 1.0) > litAt(across, -1.0)
     check litAt(across, 1.0) > litAt(across, 0.0)
     check litAt((x: 0.0, y: 0.0, depth: 1.0), 0.0) > litAt((x: 0.0, y: 0.0, depth: -1.0), 0.0)
-    check litAt((x: 0.0, y: 0.0, depth: 1.0), 0.0) == 1.0
-    check litAt((x: 0.0, y: 0.0, depth: -1.0), 0.0) == 0.0
+    check litAt((x: 0.0, y: 0.0, depth: 1.0), 0.0) =~ 1.0  # Computed, so through tolerance (IV.5).
+    check litAt((x: 0.0, y: 0.0, depth: -1.0), 0.0) =~ 0.0  # At scale of light, which is one.
     check mixColours("#000000", "#ffffff", 0.0) == "rgb(0, 0, 0)"
     check mixColours("#000000", "#ffffff", 1.0) == "rgb(255, 255, 255)"
     check mixColours("#102030", "#ffffff", 0.5) == "rgb(136, 144, 152)"
