@@ -181,7 +181,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       ("lo to'e melbi zdani cu xunre", "zdani", "opposite beautiful nest"),
       ("lo na'e melbi zdani cu xunre", "zdani", "contrary beautiful nest"),
       ("lo je'a melbi zdani cu xunre", "zdani", "beautiful nest"),
-      ("lo melbi barzda cu xunre", "barzda", "beautiful barzda"),
+      ("lo melbi barzda cu xunre", "barzda", "beautiful out + nest"),
+      ("lo melbi spageti cu xunre", "spageti", "beautiful spageti"),
       ("lo barda berpau cu xunre", "berpau", "big northern part of something"),
       ("lo barda banlanzu cu xunre", "barda", "big language + family")]
     ## pa selci'a .e pa valsi .e le cmene be le traji cmalu tanru poi vasru le valsi to `#1186` toi
