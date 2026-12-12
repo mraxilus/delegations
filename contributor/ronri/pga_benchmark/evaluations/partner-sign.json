@@ -4010,6 +4010,18 @@
     },
     {
       "kind": "program",
+      "path": "../12-cayley-cells/laws.nim",
+      "algebras": [
+        "cga3d",
+        "cga4d",
+        "cga5d",
+        "cga6d"
+      ],
+      "passed": true,
+      "detail": []
+    },
+    {
+      "kind": "program",
       "path": "laws.nim",
       "algebras": [
         "cga5d"

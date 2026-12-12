@@ -128,9 +128,9 @@ Each typed form then fills an intermediate between its steps too.
   `undeclared identifier: 'CAYLEY_CARRIER_CO'`. Whichever of the two lands second writes the
   merged import below, with the new tables and `items`. The operators read each cell of P12
   through `items`, and without it the build stops on `type mismatch`. The import drops `origin`,
-  `horizon` and `infinity`, which no operator reads once this proposal lands. On 2026-12-12 it
-  builds with P14, P04, P12, P01 and this proposal at pin, and the suites and `laws.nim` pass at
-  rga4d and cga5d.
+  `horizon` and `infinity`, which no operator reads once this proposal lands. On 2026-12-12, under
+  Nim 2.4.0, it builds with P14, P04, P12, P01 and this proposal at pin. The suites and `laws.nim`
+  pass at rga4d and cga5d, and no run checks it at the other algebras.
 
 ```nim
 import ./[emitters, multivectors]
@@ -156,9 +156,10 @@ General. The two supports gain least at rga3d, at ×0.46 and ×0.48. The partner
 ×0.70 of pin at cga5d, for each kind of its operand. The evaluation of 2026-12-12 took these
 times on the stack of P14, P04, P12, P01 and this proposal.
 
-The evaluations of P14 and P04 alone, of 2026-12-06, and of P01 on P12, of 2026-12-12, time each of
-these operators for kind General at ×0.99 to ×1.01 of pin. So the gain belongs to this proposal.
-For other kinds, P04 alone reads up to ×1.08 of pin, for `partner_round_point` at cga4d.
+The evaluations of P14 and P04 alone, of 2026-12-06, time each of these operators for kind General
+at ×0.99 to ×1.01 of pin. So does the evaluation of P01 on P12, of 2026-12-12. So the gain belongs
+to this proposal. For other kinds, P04 alone reads up to ×1.08 of pin, for `partner_round_point`
+at cga4d.
 
 Five count claims hold the multiplies of each operator. `∩` and `∪` take 54 each at rga4d,
 against 162 at pin. At cga5d, `⊞` takes none against 243, and `⊙` and `⊡` take 162 each against
@@ -186,4 +187,6 @@ gain less than these counts show. No evaluation times a typed operand.
 spells each chain through operators that this proposal leaves alone. So it spells the center through
 `☆` and `∧`, and not through `⊞`, which this proposal replaces too. It also holds each typed form
 equal to the whole form, and its type to the bases that its table reaches. It checks each named
-type, and its claim names each of the nine algebras.
+type, and its claim names each of the nine algebras. A second claim runs the walk of P12 at the
+nine algebras on the stack of this proposal. So each slot past the count of each table that it
+adds holds the default term.

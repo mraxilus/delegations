@@ -1110,8 +1110,8 @@ the whole stack. Against base, its pristine side is the library at pin with the 
 candidate applied. The base is every change of the candidate but the last, which is its own. So
 the claim bounds its own change alone, and a tables claim can compare a table that a base adds.
 
-No claim names base. P12, P13 and P14 make the build claims. P12 and P14 build on no other
-proposal (#1385D1 a), so pin is the library that each change starts from. P13 builds on P04 and
+No claim names base. P12, P13 and P14 make the build claims. P12 (#1385D1 a) and P14 build on no
+other proposal, so pin is the library that each change starts from. P13 builds on P04 and
 P14, so its claims bound that stack.
 
 The evaluation copies the base once for each candidate, beside the changed copy. It copies nothing
@@ -1145,8 +1145,9 @@ over long chains and frames, at rga3d, rga4d, cga4d and cga5d.
 
 `proposals/12-cayley-cells/laws.nim` holds the size, equality, `$` and exports of the cell of P12
 at the nine algebras. It holds the order of the rest after a `delete` at the conformal algebras
-alone, since a rigid cell holds one term. Its walk reads each table of pin. The program claim of
-P12 runs it at the nine algebras, and the evaluation of 2026-12-12 holds it.
+alone, since a rigid cell holds one term. Its walk reads each table of pin, and each table that
+P08 and P03 add where the stack declares it. Program claims of P12, P01 and P08 run it at the nine
+algebras, and one of P03 at cga3d to cga6d.
 
 A cell of three terms under the conformal metric fails the laws at cga3d. A cell of one term there
 stops the build at cga3d. A `delete` that keeps the term of a freed slot fails them at rga2d
@@ -1223,7 +1224,7 @@ best run of each binary, and not the usual run.
 Each round compiles the pristine side and the changed side once, and divides the changed figure
 by the pristine figure. One round gives no band.
 
-Five rounds read P12 at cga5d on a stack of P14, P04, P01, P08, P03 and P10, as main held them.
+Five rounds read P12 at cga5d on its earlier stack of P14, P04, P01, P08, P03 and P10.
 They read ×1.93 to ×2.73 of that stack, median ×2.17. With the stable `tanh` of P10, they read
 ×2.14 to ×2.82, median ×2.26. Measured under Nim 2.4.0 on 2026-12-10, on a Xeon of family 6 model
 173.
@@ -1234,7 +1235,7 @@ changed side, so no side always leads. No measurement shows a cost of position, 
 costs nothing. The page shows the median of each side beside the ratio, and those two medians
 need not divide to the ratio.
 
-The cost is time. The four build claims of P12 at pin take about 6.5 min, on a Xeon of family 6
+The cost is time. The four build claims of P12 at pin take about 8.4 min, on a Xeon of family 6
 model 207. That is expected, and not measured. It sums two sides of five rounds of each claim, at
 the median seconds that the evaluation of P12 records. `BUILDS_EVALUATION`
 holds the count, odd so that each median is one round, and the suite runs three rounds. The

@@ -146,9 +146,10 @@ step alone.
   writes that clause as `` `⊛` calls it under assertions, at types of several grades``.
 - **Change `imports-narrow`.** It names each symbol that `pga/operators.nim` imports. Whichever
   of the two lands second writes the merged import of P08, and adds both new tables to its
-  conformal import of `cayleys`, as below. On 2026-12-12 that import builds with P14, P04, P12,
-  P01, P08 and this proposal at pin. The suites pass at rga4d and cga5d, and `laws.nim` passes at
-  cga5d with and without assertions.
+  conformal import of `cayleys`, as below. On 2026-12-12, under Nim 2.4.0, that import builds with
+  P14, P04, P12, P01, P08 and this proposal at pin. The suites pass at rga4d and cga5d, and
+  `laws.nim` passes at cga5d with and without assertions. No run checks that import at the other
+  algebras.
 
 ```nim
 when IS_CONFORMAL:
@@ -158,6 +159,9 @@ when IS_CONFORMAL:
 ```
 
 ## Evidence
+
+A claim runs the walk of P12 at cga3d to cga6d on the stack of this proposal. So each slot past the
+count of `CAYLEY_PARTNER_CONTAINER` and `CAYLEY_PARTNER_MEET` holds the default term.
 
 At cga5d the 324 multiplies of the partner are the bound of its chain: 162 for each folded table.
 At pin the partner takes 518.
@@ -182,13 +186,13 @@ The bench inlines the partner into the loop of its measurand. So a call that doe
 pay another cost, and no figure here measures that call.
 
 With the check, the partner runs at ×0.45 of pin at cga5d and at ×0.42 at cga4d, in the evaluation
-of 2026-12-12. Two evaluations of this proposal on its stack without P12 read ×0.47 and ×0.39, and
-×0.465 and ×0.43, on a machine of the same processor. So one evaluation spreads by about a tenth at
-cga4d.
+of 2026-12-12. Two evaluations of 2026-12-08, at commits `55c1056a6` and `e469ec1f3`, ran this
+proposal on its stack without P12. They read ×0.47 and ×0.39, and ×0.465 and ×0.43, on the same
+Xeon of family 6 model 207. So one evaluation spreads by about a tenth at cga4d.
 
-Two calls at cga5d show the change before and after. Before is this proposal as `main` holds it,
-on its stack there of P14, P04, P01 and P08. After is this proposal on its stack here, which adds
-P12:
+Two calls at cga5d show the change before and after. Before is this proposal at commit
+`8cadea0eb` of `main`, on its stack there of P14, P04, P01 and P08. After is this proposal on its
+stack here, which adds P12:
 
 - `⊛point`, where `point: Multivector1` and the caller imports no `std/options`. Before, the build
   stops on `undeclared field: 'get'`. After, it builds, and its type is `Multivector1`.

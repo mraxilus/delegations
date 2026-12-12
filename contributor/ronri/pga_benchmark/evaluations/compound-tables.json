@@ -3798,6 +3798,23 @@
       "detail": []
     },
     {
+      "kind": "program",
+      "path": "../12-cayley-cells/laws.nim",
+      "algebras": [
+        "rga2d",
+        "rga3d",
+        "rga4d",
+        "rga5d",
+        "rga6d",
+        "cga3d",
+        "cga4d",
+        "cga5d",
+        "cga6d"
+      ],
+      "passed": true,
+      "detail": []
+    },
+    {
       "kind": "count",
       "algebra": "rga4d",
       "measurand": "support",
