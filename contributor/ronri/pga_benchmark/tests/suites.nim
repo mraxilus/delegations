@@ -1,6 +1,6 @@
 ## Replicate laws of `pga_benchmark` under one algebra; stubs beside this file pick which.
 ##   Every stub names its algebra on its `matrix:` line, so `nim.cfg`'s default never
-##   decides what ran. Library sources are read at compile time from Atlas checkout, so
+##   decides what ran. Library sources are read at compile time from Atlas checkout. So
 ##   catalogue is held to what library exports rather than to what this project remembers.
 
 {.experimental: "strictFuncs".}
@@ -34,8 +34,8 @@ from ../src/pga_benchmark/unitized import nil
 
 template suiteInProc(name: static string, body: untyped) =
   ## Run suite in proc of its own, so C of each suite is function of its own.
-  ##   `suite` writes each test into function that runs module; that one function of every test
-  ##     took gcc 31 s and count of its multiplies 51 s at rga4d, measured 2026-10-19.
+  ##   `suite` writes each test into function that runs module. That one function of every test
+  ##     took gcc 31 s and count of its multiplies 51 s at rga4d. Measured on 2026-10-19.
   proc run() {.gensym.} =
     ## Run body as suite inside function of its own.
     suite name:
@@ -63,15 +63,15 @@ const  # Name library checkout and sources suites read, and floors that laws hol
     elif DIMENSIONS == 3 and IS_RIGID: 39
     elif DIMENSIONS == 4 and IS_CONFORMAL: 46
     else: 1
-    ## Bound count of measurands with derived bound and emitted function at pin, which soundness
-    ##   law must read.
+    ## Bound count of measurands with derived bound and emitted function at pin.
+    ##   Soundness law must read that many.
   FLOOR_OBJECTS_REAL = 4
-    ## Bound count of objects of each radius row whose square is not negative, so root on 𝟙
-    ##   equals library's.
+    ## Bound count of objects of each radius row whose square is not negative.
+    ##   Root on 𝟙 of such object equals library's.
     ##   Fewest at pin is round point at cga5d, 10 of 64.
   FLOOR_OBJECTS_IMAGINARY = 4
-    ## Bound count of objects of each radius row whose square is negative, so reference roots its
-    ##   negation on 𝟏.
+    ## Bound count of objects of each radius row whose square is negative.
+    ##   Reference roots negation of such square on 𝟏.
     ##   Fewest at pin is sphere at cga5d, 5 of 64.
   SOURCE_OPERATORS = staticRead(LIBRARY & "/pga/operators.nim")
     ## Read library operators, generated and hand-written.
@@ -134,7 +134,7 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
       n_reference = parseExpr(namePoolReference(p.operands[1]))
       name = newLit(p.id & "  # " & p.cite)
       #  Hold library to reference on images; radius row holds each sign of square on its own.
-      #    Library roots 𝟙 alone, so its root of negative square reads NaN; reference roots
+      #    Library roots 𝟙 alone, so its root of negative square reads NaN. Reference roots
       #    negation on 𝟏, which squares back under ⟇ as 𝟏 ⟇ 𝟏 = -𝟙.
       square = newCall(ident"|⊘²", newTree(nnkBracketExpr, m_library, index))
       check_pair =
@@ -275,7 +275,7 @@ func isNear[T: object](got, expected: T): bool =
 
 macro checkFormsDense(measurands: static seq[Measurand]): untyped =
   ## Emit one test per general measurand holding its dense form to library expression.
-  ##   Operands pair pool element i with element j = (7i + 3) mod OBJECTS, as chapters do; NaN
+  ##   Operands pair pool element i with element j = (7i + 3) mod OBJECTS, as chapters do. NaN
   ##   where library returns NaN is equality too, since conformal norms return it.
   result = newStmtList()
   let (m, n) = (ident"m", ident"n")  # plain idents, so expression and dense form bind them
@@ -483,8 +483,8 @@ suiteInProc "Internal: Dense forms":
 
 suiteInProc "Internal: Measurements":
   test "typed pool holds part of even antigrade of each widened motor, which holds nothing else":
-    # Law: library reads motor of transform at its own type where it can, so typed image must
-    #   lose no coefficient of widened one; motor is motion operator, of even antigrade alone.
+    # Law: library reads motor of transform at its own type where it can. So typed image must
+    #   lose no coefficient of widened one. Motor is motion operator, of even antigrade alone.
     when declared(POOL_MOTOR_TYPED):
       for i in 0..<OBJECTS:
         for b in Basis:
@@ -507,8 +507,8 @@ suiteInProc "Internal: Measurements":
         check p.typed.card == 0
 
   test "every pool starts on cache line":
-    # Pool off line puts 128-byte multivector across three lines, not two, and typed object
-    #   across lines in other patterns, so library and reference read different layouts.
+    # Pool off line puts 128-byte multivector across three lines, not two. It puts typed object
+    #   across lines in other patterns. So library and reference read different layouts.
     template heldToLine(pool: untyped) =
       ## Hold pool to start on cache line.
       checkpoint astToStr(pool) & " starts at " & $(cast[uint](addr pool[0]) mod 64)
@@ -729,8 +729,8 @@ let INSPECTED = inspectCache(CACHE, STEMS_MULTIVECTOR)
 
 suiteInProc "Internal: Inspector":
   test "function that runs this module holds no suite, so gcc compiles each suite apart":
-    # Case: each `suite` at module level wrote its tests into one C function, 8.1 MB at rga4d;
-    #   gcc took 31 s on it, measured 2026-10-19. With each suite in its own proc it holds 0.4 MB.
+    # Case: each `suite` at module level wrote its tests into one C function, 8.1 MB at rga4d.
+    #   It took gcc 31 s, measured 2026-10-19. With each suite in its own proc it holds 0.4 MB.
     var is_found = false
     for f in INSPECTED:
       if f.name == "NimMainModule":
@@ -757,8 +757,8 @@ suiteInProc "Internal: Inspector":
 
 
   test "set of enum reads as its stem with no hash, so key holds on every machine":
-    # Case: at 3d9696e, `index` formats `set[Basis]`, and key held mangled hash of set type,
-    #   which differs between this machine and CI runner, so guard found 24 functions moved.
+    # Case: at 3d9696e, `index` formats `set[Basis]`, and key held mangled hash of set type.
+    #   That hash differs between this machine and CI runner, so guard found 24 functions moved.
     const fixture = [
       "N_LIB_PRIVATE N_NIMCALL(NimStringV2, dollar___u0__OOZpgaZmultivectors)(" &
         "tySet_tyEnum_Basis__GwNZjTO9bxGEIf59by1p9aEeA x_p0) {",
@@ -770,12 +770,12 @@ suiteInProc "Internal: Inspector":
       check found[0].parameters == @["set[Basis]"]
 
   test "library generic that timed calls instantiate is kept by its head, and helper there is not":
-    # Case: under P04, sum, difference, negation and four projections are generic, and timed
-    #   calls instantiate them first, so C names them after module `measurements`; evaluations
+    # Case: under P04, sum, difference, negation and four projections are generic. Timed
+    #   calls instantiate them first, so C names them after module `measurements`. Evaluations
     #   of P04, P09 and P10 at rga4d and cga5d read none of those seven.
     # Domain: each kind of module as `bench` builds it, and dense forms and timed calls as built
-    #   from elsewhere, against head of catalogue and helper of bench, through `keyedCatalogue`,
-    #   which `inspect` writes its document by.
+    #   from elsewhere. Each stands against head of catalogue and helper of bench. It goes
+    #   through `keyedCatalogue`, which `inspect` writes its document by.
     const
       parameters = "(tyObject_Multivector__h* m_p0, tyObject_Multivector__h* n_p1, " &
         "tyObject_Multivector__h* Result) {"
@@ -806,8 +806,9 @@ suiteInProc "Internal: Inspector":
     check kept.sorted == expected.sorted
 
   test "no helper of timed calls takes symbol of head, save generic at typed motor":
-    # Law: each function of `measurements` here is helper of bench, save instance of library's
-    #   generic that timed transform makes first at typed motor; helper sharing head would join it.
+    # Law: each function of `measurements` here is helper of bench, save one instance. That is
+    #   instance of library's generic that timed transform makes first at typed motor. Helper
+    #   sharing head would join it.
     const count_timed_least = 1  # functions of timed calls law must read, so it is not vacuous
     let heads = CATALOGUE.heads
     var count_timed = 0
@@ -840,10 +841,10 @@ suiteInProc "Internal: Inspector":
 
 
   test "key of each typed reference names reference function baseline counts":
-    # Found in `gaps.md` at `bd77447e`: `Antiscalar(normWeightSquared(m))` keyed as `Antiscalar()`,
-    #   so row of each squared weight norm showed no count of its reference.
+    # Found in `gaps.md` at `bd77447e`: `Antiscalar(normWeightSquared(m))` keyed as `Antiscalar()`.
+    #   So row of each squared weight norm showed no count of its reference.
     # Test build names reference module apart from `bench`'s, so inspector keeps none of it from
-    #   this cache; law reads functions `baseline` counted instead, which gap list joins.
+    #   this cache. Law reads functions `baseline` counted instead, which gap list joins.
     const counted = staticRead("../baseline/static_" & NAME_ALGEBRA & ".json")
     if not CATALOGUE.anyIt(it.reference.len > 0):
       echo "    typed reference exists at rga3d, rga4d, cga4d and cga5d alone, so law skips (IX.9)"
@@ -936,7 +937,7 @@ suiteInProc "Internal: Inspector":
 
   test "instance of `MultivectorOf` reads as first type of its count, aligned or not":
     # Case: at 3d9696e, field of P05 and of P04 opens with `NIM_ALIGN(64)`, and instance kept
-    #   its C name, so evaluation of P05 listed each of 38 functions at rga4d as gone and new.
+    #   its C name. So evaluation of P05 listed each of 38 functions at rga4d as gone and new.
     for field in ["tyArray__a elements;", "NIM_ALIGN(64) tyArray__a elements;"]:
       let functions = functionsIn(
         [
@@ -1107,8 +1108,8 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
 
   test "movement knows size of each stem typed reference reads or returns":
-    # Unknown stem moves no byte, so reference returning new type reads lighter than it is;
-    #   radius root returning `ScalarHomogeneous` wrote 0 bytes in place of 16 (#1140).
+    # Unknown stem moves no byte, so reference returning new type reads lighter than it is.
+    #   Radius root returning `ScalarHomogeneous` wrote 0 bytes in place of 16 (#1140).
     var compared = 0
     for f in INSPECTED:
       if not f.module.tailModule.startsWith("reference/"): continue
@@ -1121,7 +1122,7 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
   test "no lower bound outruns what library spends on same operation":
     let metric = Metric(dimensions: DIMENSIONS, is_conformal: IS_CONFORMAL)
-    # Fold only functions law reads: folding whole cache walks every call graph of
+    # Fold only functions law reads. Folding whole cache walks every call graph of
     #   unittest itself, which costs minutes (Article IX.8).
     var roots: seq[string]
     for f in INSPECTED:
@@ -1138,7 +1139,7 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
       if not b.is_derived: continue
       inc rows_derived
       var is_compared = false
-      # Operator carrying scalar overload spells same symbol at same arity, so stems of
+      # Operator carrying scalar overload spells same symbol at same arity. So stems of
       #   parameters are what tells two apart.
       var operands_dense, operands_scalar = 0
       for i in 0..<int(p.arity):
@@ -1173,8 +1174,8 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
         let counts = total[f.name]
         checkpoint p.id & " spends " & $counts.multiplies & " against " & $b.multiplies
         if b.is_derived and b.is_chain:
-          # Chain bound sums steps over dense operands; step reading zeros of one before it
-          #   spends less, so dense form may stand below estimate and never above it.
+          # Chain bound sums steps over dense operands. Step reading zeros of one before it
+          #   spends less. So dense form may stand below estimate and never above it.
           check counts.multiplies <= b.multiplies  # chain at or below its estimate
         elif b.is_derived:
           check counts.multiplies == b.multiplies  # one rule, met exactly
@@ -1196,8 +1197,8 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
         let counts = count(f.body)
         checkpoint f.key & " fills " & $counts.fills_zero & ", copies " & $counts.copies &
             ", checks " & $counts.checks
-        # Call to Nim function costs fill of its result and check of error flag after it,
-        #   so form shared with another function is spelled in place. Result built in
+        # Call to Nim function costs fill of its result and check of error flag after it.
+        #   So form shared with another function is spelled in place. Result built in
         #   temporary and copied whole is written twice, so form writes it once from scalars.
         check counts.fills_zero == 0 and counts.copies == 0 and counts.checks == 0  # as hand code
         inc compared
@@ -1205,8 +1206,8 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
   test "doc of each typed reference form states multiplies, adds and divides its C spends":
     func countsStated(source: string): Table[string, array[3, int]] =
-      ## Read multiplies, adds with subtractions, and divides each form's doc states, keyed as
-      ##   inspector keys its C, e.g. `wedge(Point,Point)`.
+      ## Read multiplies, adds with subtractions, and divides each form's doc states.
+      ##   Key them as inspector keys its C, e.g. `wedge(Point,Point)`.
       var key = ""
       for line in source.splitLines:
         if line.startsWith("func ") and "*(" in line:
@@ -1255,8 +1256,8 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
 
   test "each timed loop sits in C function of its own":
-    # One function holding every loop puts error check after each call; compiler's estimate
-    #   of reaching code below drains to zero, so it optimises rest for size, and library's
+    # One function holding every loop puts error check after each call. Compiler's estimate
+    #   of reaching code below drains to zero, so it optimises rest for size. So library's
     #   loops stay scalar while straight-line forms vectorise.
     var functions_timing = 0
     for path in walkFiles(CACHE / "*measurements.nim.c"):
@@ -1273,10 +1274,10 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
 
   test "timed loop binds result returned by value, so no temporary is zero-filled":
-    # Result of three floats or fewer returns by value; assigned straight into its element, it
-    #   passed under Nim 2.3.1 through temporary that call site zero-filled, out of line where
-    #   function is large, about 11 ns; Nim 2.4.0 assigns it in place. Reference returns so, and
-    #   library's norms return two scalars so.
+    # Result of three floats or fewer returns by value. Assigned straight into its element under
+    #   Nim 2.3.1, it passed through temporary. Call site zero-filled that temporary out of line
+    #   where function is large, about 11 ns. Nim 2.4.0 assigns it in place. Reference returns
+    #   so, and library's norms return two scalars so.
     let returning_scalars = INSPECTED.filterIt(it.stem_result == "MultivectorScalars")
         .mapIt(it.name)
     var calls, filled, calls_library, filled_library = 0
@@ -1336,7 +1337,7 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
 suiteInProc "Internal: Unitized":
   # Program `unitized` times Lengyel's code in homogeneous form against form whose point has
-  #   unit weight; suite holds each form to its pair, and each row of its record to C of its forms.
+  #   unit weight. Suite holds each form to its pair, and each row of its record to C of its forms.
 
   test "unitized form agrees with homogeneous form where weight is one":
     when IS_RIGID and DIMENSIONS == 4:
@@ -1402,7 +1403,7 @@ suiteInProc "Internal: Unitized":
 
   test "each row of unitized record saves multiplies that C of its two forms differs by":
     # Case: record held `"saved": -1` on row `unitize, book against code`, from literal that
-    #   `pass` of `unitized.nim` passed; code's unitize spares one multiply, so row saves 1.
+    #   `pass` of `unitized.nim` passed. Code's unitize spares one multiply, so row saves 1.
     when IS_RIGID and DIMENSIONS == 4:
       const
         record = staticRead("../baseline/unitized.json")  ## Read takes of `unitized`, as committed.
@@ -1455,7 +1456,7 @@ suiteInProc "Internal: Unitized":
   test "each timed call of unitized reads its operands in place, so no copy stalls a load":
     # Case: `pass` copied each operand into temporary, as `T48_ = (*pools_p0).unitized.items[i_8]`,
     #   since result shared root `pools`. Vectorised join read 16 bytes across two stores of that
-    #   copy, so no store forwarded, and record held unitized join at ×2.2 of homogeneous one.
+    #   copy, so no store forwarded. Record held unitized join at ×2.2 of homogeneous one.
     when IS_RIGID and DIMENSIONS == 4:
       const
         forms = ["join", "meet", "antisupport", "transform", "unitizeBook", "unitizeCode"]
@@ -1628,8 +1629,9 @@ I  0010b004,1
 I  00109020,4
 ==1== Exit
 """
-      ## Hold trace of driver calling two wrappers: first stores, fills two words by `rep`, and
-      ##   calls function of binary that modifies; second runs one instruction in shared object.
+      ## Hold trace of driver calling two wrappers.
+      ##   First stores, fills two words by `rep`, and calls function of binary that modifies.
+      ##   Second runs one instruction in shared object.
 
   func tallied(text: string): Tally =
     ## Read trace text into tally over fixture entries and symbols.
@@ -3548,7 +3550,7 @@ suiteInProc "Internal: Pages":
   test "rule through class and bare tag never outranks one-class rule of element it reaches":
     # Case: Performance summary drew its bars over each other at 1100 px, as Architect found.
     #   Shell's `.summary div`, written for proposal page's summary card, reached docket's
-    #   `div.summary` too, and outranked `.aggregate`, `.bars` and `.bar` on their columns.
+    #   `div.summary` too. It outranked `.aggregate`, `.bars` and `.bar` on their columns.
     # Domain: every element docket and proposal page draw, under every rule they ship.
     const
       shell_html = staticRead("../pages/shell.html")
@@ -3579,8 +3581,9 @@ suiteInProc "Internal: Pages":
           elif words[1].allCharsInSet(characters_tag): result[1].add (name, words[1], properties)
 
     func outranked(body, css: string): seq[string] =
-      ## Name each property rule through ancestor's class and bare tag takes from element's own
-      ##   one-class rule, as `.summary div` over `.bar` on `display`.
+      ## Name each property that rule through ancestor's class and bare tag takes.
+      ##   It takes it from element's own one-class rule.
+      ##     E.g. `.summary div` takes `display` from `.bar`.
       ##   Class and tag outrank one class, so own rule loses wherever both set property.
       let (rules_class, rules_tag) = rules(css)
       var
@@ -4123,8 +4126,8 @@ suiteInProc "Internal: Library map":
       "  test \"Equation 4.46\":\n    when IS_CONFORMAL: skip()\n    check true\n" &
       "  test \"Equation 4.47\":\n    skip()  # algebra holds no motor\n" &
       "  when IS_RIGID:\n    test \"Equation 4.48\":\n      skip()\n"
-      ## Stand in for library suite that skips one test after blank line and one with its reason,
-      ##   skips other under one metric alone, and holds test under `when` that skips it.
+      ## Stand in for library suite that skips one test after blank line and one with its reason.
+      ##   It skips other under one metric alone, and holds test under `when` that skips it.
     marked = svg_fixture & "<g class=\"route\" data-wrong=\"Equation 4.45\"><path " &
       "class=\"edge\" d=\"M5 0L5 60\"/></g>\n"
       ## Mark route library takes into composite box wrong at pin, by test that library skips.
@@ -4335,8 +4338,8 @@ suiteInProc "Internal: Library map":
         "<path class=\"edge\" d=\"M120 0L120 100\"/></g>\n" &
         "<g class=\"route faded\"><path class=\"edge\" d=\"M130 0L130 100\"/></g>\n" &
         "<g class=\"route intended\"><path class=\"edge\" d=\"M225 0L225 100\"/></g>\n"
-        ## Hold legend, two cells, two boxes and one box library lacks; route of three kinds into
-        ##   dot, and route library intends into box it lacks.
+        ## Hold legend, two cells, two boxes and one box library lacks.
+        ##   Hold route of three kinds into dot, and route library intends into box it lacks.
       suite = "suite \"Internal: Routes\":\n  test \"dot by metric\":\n    check true\n"
         ## Hold suite with test of tested route.
     let
@@ -4464,9 +4467,11 @@ suiteInProc "Internal: Library map":
       "<path class=\"edge\" d=\"M500 600L600 700\"/>\n" &
       "<path class=\"hop\" d=\"M700 700\"/>\n"
       ## Hold line under four lines over: one near its end, one whose hop follows it, two close
-      ##   together; then hop on no crossing, and two lines along one another. Second line under
-      ##   two lines over: one whose hop runs along line under, one whose hop comes before line
-      ##   under. Then two horizontal lines along one another, line off axis, and hop of one point.
+      ##   together.
+      ##   Then hold hop on no crossing, and two lines along one another.
+      ##   Hold second line under two lines over.
+      ##     Hop of one runs along line under, and hop of other comes before line under.
+      ##   Then hold two horizontal lines along one another, line off axis, and hop of one point.
     let findings = checkCrossings(map, "m.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 11
@@ -4498,8 +4503,8 @@ suiteInProc "Internal: Library map":
       "<text class=\"lab\">𝐞ᵒ = 𝐞ₙ</text>\n" &
       "<g class=\"route\"><path class=\"edge\" d=\"M40 0L40 100\"/>\n" &
       "<text class=\"code edgecode lab\">x = y</text></g>\n"
-      ## Hold legend sample, route with equation, route with phrase, route with no text, formula
-      ##   outside every route, and route whose `=` stands in its builder alone.
+      ## Hold legend sample, route with equation, route with phrase, and route with no text.
+      ##   Hold formula outside every route, and route whose `=` stands in its builder alone.
     let
       routes = routes(map)
       findings = checkEquations(map, "m.svg")
@@ -4543,10 +4548,11 @@ suiteInProc "Internal: Library map":
       "<text class=\"title\">sinh⟑𝐮, cosh⟇𝐮</text></g>\n" &
       "<g data-ids=\"norm_bulk\"><rect class=\"fixed\" y=\"280\"/>\n" &
       "<text class=\"title\">norm 𝐮</text></g>\n"
-      ## Hold box of Lengyel's notation, as `cos φ(𝐚, 𝐛)`, with letters beside symbols, box that
-      ##   holds name alone, box that holds symbols of its formula in order, name with hyphen and
-      ##   digit, name of accented letters beside symbols, symbols out of order, functions of
-      ##   four letters in notation of book, and name of four letters outside book.
+      ## Hold box of Lengyel's notation, as `cos φ(𝐚, 𝐛)`, with letters beside symbols.
+      ##   Hold box that holds name alone, and box that holds symbols of its formula in order.
+      ##   Hold name with hyphen and digit, and name of accented letters beside symbols.
+      ##   Hold symbols out of order, and functions of four letters in notation of book.
+      ##   Hold name of four letters outside book.
     let findings = checkNotation(map, "m.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 4  # order of symbols is reading's, so `★∧∨` passes
@@ -4560,7 +4566,8 @@ suiteInProc "Internal: Library map":
     skip()
     # TODO: Derive symbol of composite box from operators of formula on its line.
     #   Approach: strip operands from right side of formula, then spell each operator as library
-    #     does, as `˜` under bold letter to `~∘` and `−` to `-`, and compare with title of box.
+    #     does. E.g. `˜` under bold letter goes to `~∘`, and `−` to `-`. Compare result with
+    #     title of box.
     #   Benefit: check holds whole ruling, where `checkNotation` holds names alone.
     #   Cost: map draws tilde and bar as decoration of letter, so reading needs their position.
     #   Evidence needed: six boxes of map, and box of each symbol out of order in fixture.
