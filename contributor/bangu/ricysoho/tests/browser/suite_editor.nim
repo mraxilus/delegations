@@ -929,14 +929,14 @@ proc barsWrapped(selector: cstring): cstring {.importjs:
     ".join(' '); })(#)".}
   ## dunda le namcu be ro linji poi pagbu su'o re linji be le se ciska
 proc labelsAmiss(selector: cstring): cstring {.importjs:
-    "(function(sel) { var out = [], shown = {}, more = {}; " &
+    "(function(sel) { var out = [], shown = {}; " &
     "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
     "var spans = Array.from(b.querySelectorAll('span[data-c]')); " &
     "if (!spans.some(function(s) { return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
     "return; var k = b.parentNode.getAttribute('data-b'), " &
     "t = Math.round(b.parentNode.getBoundingClientRect().top); " &
     "if (spans.map(function(s) { return s.getAttribute('data-c'); }).join('') === '\\u2026') " &
-    "(more[k] = more[k] || {})[t] = true; else (shown[k] = shown[k] || []).push(t); }); " &
+    "out.push(k + ': \\u2026 at ' + t); else (shown[k] = shown[k] || []).push(t); }); " &
     "for (var k in shown) { var spans = {}; " &
     "document.querySelectorAll(sel + ' .cell i[data-b=\"' + k + '\"]').forEach(function(i) { " &
     "var r = i.getBoundingClientRect(), t = Math.round(r.top); " &
@@ -945,13 +945,46 @@ proc labelsAmiss(selector: cstring): cstring {.importjs:
     "var most = Math.max.apply(null, Object.keys(spans).map(function(t) { " &
     "return spans[t][1] - spans[t][0]; })), at = spans[shown[k][0]]; " &
     "if (shown[k].length > 1) out.push(k + ': ' + shown[k].length + ' labels'); " &
-    "else if (at[1] - at[0] < most - 0.5) out.push(k + ': narrower line'); " &
-    "Object.keys(spans).forEach(function(t) { if (+t !== shown[k][0] && !(more[k] || {})[t]) " &
-    "out.push(k + ': no mark at ' + t); }); } " &
-    "for (var k in more) if (!shown[k]) out.push(k + ': mark with no label'); " &
+    "else if (at[1] - at[0] < most - 0.5) out.push(k + ': narrower line'); } " &
     "return out.join(', '); })(#)".}
   ## facki ro linji poi ponse su'o re cmene .a pa cmene poi zvati pa linji poi na traji lo ka clani
-  ##   .i ji'a facki ro pagbu be pa linji poi na ponse `MARK_MORE` gi'e na ponse le cmene
+  ##   .i ji'a facki ro cmene poi du `MARK_MORE` po'o
+proc dotsAmiss(selector: cstring): cstring {.importjs:
+    "(function(sel) { var out = [], lines = {}; " &
+    "document.querySelectorAll(sel + ' .cell i[data-b]').forEach(function(i) { " &
+    "var k = i.getAttribute('data-b'), r = i.getBoundingClientRect(), t = Math.round(r.top), " &
+    "by = (lines[k] = lines[k] || {}), " &
+    "w = by[t] || (by[t] = { left: r.left, right: r.right, s: false, e: false, h: r.height }); " &
+    "w.left = Math.min(w.left, r.left); w.right = Math.max(w.right, r.right); " &
+    "if (i.classList.contains('s')) w.s = true; if (i.classList.contains('e')) w.e = true; }); " &
+    "var dots = Array.from(document.querySelectorAll(sel + ' .cell i[data-b] > .more')); " &
+    "for (var k in lines) for (var t in lines[k]) { var w = lines[k][t]; " &
+    "['s', 'e'].forEach(function(end) { " &
+    "var found = dots.filter(function(d) { return d.parentNode.getAttribute('data-b') === k && " &
+    "d.classList.contains(end) && Math.round(d.getBoundingClientRect().top) === +t; }); " &
+    "if (w[end]) { if (found.length) out.push(k + ': dots at uncut ' + end + ' of ' + t); " &
+    "return; } " &
+    "if (found.length !== 1) { " &
+    "out.push(k + ': ' + found.length + ' dots at ' + end + ' of ' + t); return; } " &
+    "var r = found[0].getBoundingClientRect(), " &
+    "at = end === 's' ? r.left - w.left : w.right - r.right; " &
+    "if (Math.abs(at) > 1) " &
+    "out.push(k + ': dots ' + at.toFixed(1) + ' from ' + end + ' of ' + t); " &
+    "if (Math.abs(r.height - w.h) > 0.5) " &
+    "out.push(k + ': dots ' + r.height + ' high on bar ' + w.h + ' high'); " &
+    "var fill = Array.from(document.querySelectorAll(sel + ' .cell i[data-b=\"' + k + " &
+    "'\"] > .fill')).filter(function(f) { " &
+    "return Math.round(f.getBoundingClientRect().top) === +t; })[0]; " &
+    "if (!fill) return; var f = fill.getBoundingClientRect(); " &
+    "if (end === 's' ? f.left < r.right - 0.5 : f.right > r.left + 0.5) " &
+    "out.push(k + ': bar over dots at ' + end + ' of ' + t); " &
+    "var c = getComputedStyle(fill).backgroundColor; " &
+    "if (c !== 'rgba(0, 0, 0, 0)' && getComputedStyle(found[0]).color !== c) " &
+    "out.push(k + ': dots ' + getComputedStyle(found[0]).color + ' on bar ' + c); }); } " &
+    "return out.join(', '); })(#)".}
+  ## facki ro fanmo be pa pagbu be pa linji poi le linji be le se ciska cu katna ke'a gi'e na ponse
+  ##     lo dasri be lo cmalu sferi poi mintu le linji lo ka clani .e lo ka skari
+  ##   .i ji'a facki ro dasri poi zvati pa fanmo poi na se katna
 proc labelsCrowded(selector: cstring, least: float): cstring {.importjs:
     "(function(sel, least) { var boxes = [], out = []; " &
     "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
@@ -1471,6 +1504,8 @@ proc runSuite() {.async.} =
 
   # pa linji poi pagbu re linji be le se ciska cu ponse pa cmene po'o to `#1186` toi
   #   .i le cmene cu zvati le linji poi le pagbu be le linji cu traji lo ka clani bu'u ke'a
+  #   .i ro fanmo poi le linji be le se ciska cu katna ke'a cu ponse lo dasri be lo cmalu sferi
+  #       to `#1395` toi
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   text_column.style.maxWidth = cstring(WIDTH_WRAPPED)
   await settled()
@@ -1479,8 +1514,11 @@ proc runSuite() {.async.} =
   expectThat wrapped.len >= WRAPPED_LEAST,
       "bars of sample that wrap at " & WIDTH_WRAPPED & " meet floor: " & $wrapped.len
   expectThat $labelsAmiss("#editor") == "",
-      "with no choice, each bar shows one label, on line of its widest piece, and … on each " &
-      "other piece: " & $labelsAmiss("#editor")
+      "with no choice, each bar shows one label, on line of its widest piece, and no … as label: " &
+      $labelsAmiss("#editor")
+  expectThat $dotsAmiss("#editor") == "",
+      "with no choice, each end that a line cuts shows dots of its bar, and no other end does: " &
+      $dotsAmiss("#editor")
   expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
       "with no choice and lines that wrap, labels of one row stand apart: " &
       $labelsCrowded("#editor", LABELS_APART_LEAST)
@@ -1490,12 +1528,15 @@ proc runSuite() {.async.} =
     await rowsStilled()
     expectThat $labelsAmiss("#editor") == "",
         "with last word of wrapped bar chosen, each bar shows one label, on line of its widest " &
-        "piece, and … on each other piece: " & bar & ", " & $labelsAmiss("#editor")
+        "piece, and no … as label: " & bar & ", " & $labelsAmiss("#editor")
+    expectThat $dotsAmiss("#editor") == "",
+        "with last word of wrapped bar chosen, each end that a line cuts shows dots of its bar: " &
+        bar & ", " & $dotsAmiss("#editor")
     editor.keyed("Escape", "Escape", false, false)
   text_column.style.maxWidth = cstring("")
   for k in 0 ..< 3: await nextFrame()
   ended "Bar that wraps onto two lines shows its label once, on line of its widest piece, and " &
-      "… on each other piece"
+      "dots of its size at each end that line cuts"
 
   # pa cmene poi le fanmo be le se ciska cu fendi ke'a cu se katna to `#1186` toi
   #   .i le se katna cmene cu fanmo fi `MARK_MORE`
