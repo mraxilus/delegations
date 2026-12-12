@@ -467,7 +467,7 @@ suite "Internal: Planner and engine are one rig":
 
 
 suite "Internal: Planned turn":
-  let path = planPath(HUMAN, Band.Crown, HAND_TO_HAND, false, CROSS, STYLES[0])
+  let path = planPath(HUMAN, Band.Crown, HAND_TO_HAND, false, CROSS, Style.first)
 
 
   test "plan winds hand-to-hand from rest to its cross":
@@ -578,7 +578,7 @@ suite "Internal: Planner's cost":
                         Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     for links in [HAND_TO_HAND, same_name, @[HAND_TO_HAND[0]]]:
       for is_away in [false, true]:
-        for style in [STYLES[0], STYLES[13]]:
+        for style in [Style.first, Style.firmSoft]:
           var problem = initProblem(HUMAN, Band.Crown, links, is_away)
           problem.style = style
           if links.len == 2: problem.straight = some(Arm.Left)

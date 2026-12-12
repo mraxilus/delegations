@@ -1056,6 +1056,13 @@ const  #  Set how engine stands planned moments, and styles planner tries.
 type Replayed* = tuple[is_holding: bool, at: Turns, why: Stop]
   ## Define how far engine stands plan replayed moment by moment, and what gave if anything did.
 
+template first*(t: typedesc[Style]): Style = STYLES[0]
+  ## Name style planner tries first: each moment held loosely, pairs drawn hard, first start.
+
+template firmSoft*(t: typedesc[Style]): Style = STYLES[13]
+  ## Name style that holds each moment firmly and draws pairs softly, from second start.
+
+
 proc builtFor*(rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path):
     Couple =
   ## Build couple where plan starts, for its moments to be stood in turn (`standMoment`).
