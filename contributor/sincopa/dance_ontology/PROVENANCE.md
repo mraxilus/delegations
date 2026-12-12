@@ -3142,10 +3142,11 @@ pins `@playwright/test`, and that version pins the revision of the browser. `dri
 `npx playwright install chromium`. Playwright publishes no checksum, so the bytes arrive on TLS
 alone. The run above used revision 1243, which Playwright 1.63.0 pins, with no `DANCE_CHROMIUM` set.
 
-**Three files read `DANCE_CHROMIUM`, each under its own copy of the name (Article II.9).**
-`tools/build.nim` fetches no browser where it is set, `tools/drive/main.ts` launches the browser
-that it names, and `design/shot.nim` takes it first. Each copy names the other two. Cost: a rename
-of the variable changes three files, and no check holds the three names alike.
+**`tools/build.nim`, `tools/drive/main.ts` and `design/shot.nim` each read `DANCE_CHROMIUM`, under
+a copy of the name of their own (Article II.9).** `tools/build.nim` fetches no browser where it is
+set, `tools/drive/main.ts` launches the browser that it names, and `design/shot.nim` takes it first.
+Each copy names the copies of the other files. Cost: a rename of the variable changes each of these
+files, and no check holds their names alike.
 
 No copy can import another. `shot` needs `asyncjs`, which the C backend refuses, and `build` needs
 `osproc`, which the JavaScript backend refuses. The harness is TypeScript. Verified by `nim check`
@@ -4098,16 +4099,16 @@ the turn of each moment. It is also the turn that a card asks (`asks.StillAsk`,
 `Turns` holds the turns of the page alone (Types and tolerance).
 
 So a turn of one sense in a slot of the other fails at build time. So does a count of turns in a
-slot of metres or radians, and exact `==` on two of them. Verified by `suites/test_route.nim` and
-`suites/test_asks.nim`. Each refuses a turn of each sense in the slot of the other, beside a call
-that compiles.
+slot of metres or radians, and exact `==` on two of them. Verified by `suites/test_route.nim`, which
+refuses a turn of each sense in the slot of the other, beside a call that compiles.
+`suites/test_asks.nim` refuses a turn of the page in the slot of the simulation.
 
 `asks.toTurnsSimulation` is the one routine that takes a turn of the page to a turn of the
 simulation, and it changes its sign alone. Verified by `suites/test_asks.nim`, which holds each
 position of the chain to its negation, to the last bit. No routine takes a turn of the simulation to
-the page. The page reads the answers of the simulation as figures of its recordings. Verified by a
-search of the tree on 2026-12-12. It finds no conversion to `Turns` outside `measure.nim`, and
-`turns` reads angles of the drawing alone.
+the page. The page reads the answers of the simulation as figures of its recordings. Verified by
+`grep` over the project on 2026-12-12. It finds no conversion to `Turns` outside `measure.nim` and
+the laws, and `turns` reads angles of the drawing alone.
 
 `rigid.wound` and `rigid.awayFrom` each read the twist as turns once, in their own bodies, through
 `toTurnsSimulation`. The engine takes a spin in radians, so `rigid.turn` reads the turn there,
@@ -4122,7 +4123,7 @@ and `max` borrow the forms of `float`, since the generic forms of `system` read 
 operation that either type keeps has a caller outside the laws of that operation.
 
 Rejected: one suffix, `'turns`, for both types, each module importing the one that it reads. A
-reader could not tell the sense of a literal. Cost: a literal of the simulation takes the suffix
+reader could not tell the sense of a literal. Cost: a literal of the simulation is written with
 `'turnsSimulation`, as `0.5'turnsSimulation`, since Nim picks no literal by the type of its slot.
 Cost: an explicit conversion, as `TurnsSimulation(float(wind))`, still crosses with no flip. So
 does a chain through degrees and radians, since Nim lets a distinct type refuse no conversion.
@@ -4361,11 +4362,12 @@ wrong value does not compile (Article IV.2), and no landmark is a bare number (A
   moved to 1, 2 and 3. The C compile, by gcc 13.3.0, stopped with "expected `b3_staticBody` to be
   `0`". No test holds that case.
 - **Other arm.** `body.armOther` gives the arm that a mirror makes of another, in one place.
-- **Styles that laws read.** `Style.first` and `Style.firmSoft` name `STYLES[0]` and `STYLES[13]`,
-  the two styles that the laws of the planner read (`test_plan.nim`). Each alias stands beside
-  `STYLES` in `walk`, since `plan` defines `Style` and cannot import `walk`, which imports `plan`.
-  Cost: an alias names a place in `STYLES`. So a new order of that table moves what it names, and
-  the settings that its doc gives then read wrong.
+- **Styles that laws read.** `Style.first` and `Style.firmSoftSecond` name `STYLES[0]` and
+  `STYLES[13]`, the two styles that the laws of the planner read (`test_plan.nim`). Four styles
+  hold each moment firmly and draw pairs softly, one from each start, so the second alias names its
+  start. Each alias stands beside `STYLES` in `walk`, since `plan` defines `Style` and cannot import
+  `walk`, which imports `plan`. Cost: an alias names a place in `STYLES`. So a new order of that
+  table moves what it names, and the settings that its doc gives then read wrong.
 - **What stays a number.** The plan finds the trunk and the face of a body by arithmetic over its
   capsules (`plan.nim`, `ord(who) * trunk + t`). The two ends of a connection, the two bounds of a
   pair in `Bounds`, and the two trunk capsules of a recording keep an index. They are not arms.
