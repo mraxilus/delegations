@@ -1110,8 +1110,9 @@ the whole stack. Against base, its pristine side is the library at pin with the 
 candidate applied. The base is every change of the candidate but the last, which is its own. So
 the claim bounds its own change alone, and a tables claim can compare a table that a base adds.
 
-No claim names base now. P12 makes the build claims, and it builds on no other proposal
-(#1385D1 a), so pin is the library that its own change starts from.
+No claim names base. P12, P13 and P14 make the build claims. P12 and P14 build on no other
+proposal (#1385D1 a), so pin is the library that each change starts from. P13 builds on P04 and
+P14, so its claims bound that stack.
 
 The evaluation copies the base once for each candidate, beside the changed copy. It copies nothing
 where no claim names base. It copies nothing where the base is empty either, as for a change of
@@ -1233,10 +1234,11 @@ changed side, so no side always leads. No measurement shows a cost of position, 
 costs nothing. The page shows the median of each side beside the ratio, and those two medians
 need not divide to the ratio.
 
-The cost is time. The four build claims of P12 took about 10 min on 2026-12-11, on a Xeon of
-family 6 model 207. That sums five rounds at the median seconds that the compiler reports, and
-one round of each takes about 2. `BUILDS_EVALUATION` holds the count, odd so that each median is
-one round, and the suite runs three rounds. The evaluation records the count under `taken`.
+The cost is time. The four build claims of P12 at pin take about 7.5 min, on a Xeon of family 6
+model 207. That is expected, and not measured: two sides of five rounds at the median seconds
+that the evaluation of 2026-12-12 reports, 3.54, 6.58, 11.63 and 23.56 s. `BUILDS_EVALUATION`
+holds the count, odd so that each median is one round, and the suite runs three rounds. The
+evaluation records the count under `taken`.
 
 Rejected: the ratio of the median of each side. It loses the pairing, so a slow period on one side
 moves it. On the rounds with the stable `tanh`, it reads ×2.67. Rejected as well: a wider bound,
