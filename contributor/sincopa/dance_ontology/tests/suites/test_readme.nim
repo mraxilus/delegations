@@ -1,14 +1,14 @@
 ## Hold READMEs this project writes to two countable rules its pages are held to.
-##   Article VI.8 binds every Markdown file (`CONTRIBUTOR.md`, Boundaries).  Repository's
-##     `english` check reads three records at project's root and nothing nested below it, so
-##     READMEs under `simulation/` and `design/` were read by nothing: 192 findings stood in them,
-##     issue #239.
+##   Article VI.8 binds every Markdown file (`CONTRIBUTOR.md`, Boundaries).
+##     Repository's `english` check reads three records at project's root, and nothing nested below.
+##     So no check read READMEs under `simulation/` and `design/`: 192 findings stood in them
+##         (#239).
 ##   Held file by file as each is written again, so `WRITTEN` grows and never shrinks.
-##   Words outside approved dictionary are not counted here, as they are not on pages: they
-##     are read (`plain.nim`).
+##   Words outside approved dictionary are not counted here, as they are not on pages.
+##     They are read (`plain.nim`).
 ##   Rules design README quotes are words of Architect, so they are quoted and not rewritten.
-##     `>` quotation carries no prose, so bounds skip it; its fidelity is held instead, to
-##     ledger in `rules.nim`, which holds each rule as it arrived.
+##     `>` quotation carries no prose, so bounds skip it.
+##     Its fidelity is held instead, to ledger in `rules.nim`, which holds each rule as it arrived.
 
 {.experimental: "strictFuncs".}
 
@@ -25,8 +25,8 @@ const  #  Name READMEs held, and where ledger of rules is quoted.
 
 func quoted(document: string): seq[tuple[rule: int, words: string]] =
   ## Read each rule heading with quotation under it, its lines joined by one space.
-  ##   Quotation is first run of `>` lines below heading; heading with none gives empty
-  ##     words, so missing quotation fails as wrong one does.
+  ##   Quotation is first run of `>` lines below heading.
+  ##   Heading with none gives empty words, so missing quotation fails as wrong one does.
   var is_quoting, is_closed = false
   for raw in document.splitLines:
     let line = raw.strip

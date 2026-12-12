@@ -1,8 +1,7 @@
 ## Test part of rotation axis that does not need measurement.
 ##
-## Calibrated numbers are hypotheses and are checked only against two
-## sentences they came from; geometry and bookkeeping are checked as
-## laws, because they follow from bodies being rigid.
+## Calibrated numbers are hypotheses, checked only against two sentences they came from.
+##   Geometry and bookkeeping are checked as laws, because they follow from bodies being rigid.
 
 {.experimental: "strictFuncs".}
 
@@ -11,15 +10,15 @@ import std/[options, os, sequtils, strutils, unittest]
 import ../../src/dance_ontology/[frame, rotation]
 
 const HALVES_NAMED = 4 * TURN_MOST
-  ## Bound sizes of turn naming law reads: twice widest landing, which is turn of `TURN_MOST` from
-  ##   stored twist of `TURN_MOST`.
+  ## Bound sizes of turn naming law reads: twice widest landing.
+  ##   That is turn of `TURN_MOST` from stored twist of `TURN_MOST`.
 
 
 
 suite "Internal: Twist":
   test "a rotation of the whole couple stores nothing":
-    # Couple travels round floor without unwinding, so shared rotation
-    # cannot be counted as turn of each dancer in turn.
+    # Couple travels round floor without unwinding.
+    #   So shared rotation cannot be counted as turn of each dancer in turn.
     let pair = fromKey("rl.").get.rest
     check pair.turn(together(2'ht)) == some(pair)
     check pair.turn(together(-3'ht)) == some(pair)
@@ -93,8 +92,8 @@ suite "Internal: Capacity":
 
 
   test "a hand resting on the body gives no turn away":
-    # This is what closed position is, and why turn out of it needs lead's
-    # right hand to leave follow's back first.
+    # This is what closed position is.
+    #   So turn out of it needs lead's right hand to leave follow's back first.
     let closed = fromKey("r-.").get.rest.rests(Side.Right, SiteBody.Torso)
     check closed.capacity == 0'ht
     check closed.turn(rotates(Dancer.Follow, 1'ht)).isNone
@@ -137,8 +136,8 @@ suite "the rotations sheet":
 
 suite "Internal: What the arm can carry":
   test "a low wrap is the one thing that binds tighter than its hold":
-    # Which is whole finding: limit is not property of what joins
-    # couple, it is property of what arm is doing.
+    # Which is whole finding: limit is no property of what joins couple.
+    #   It is property of what arm is doing.
     let low = fromKey("l-.").get.rest
     for twist in -2'ht..2'ht:
       let arm = capacityArm(modifier(twist), low.level[Side.Left])
@@ -149,8 +148,8 @@ suite "Internal: What the arm can carry":
 
 
   test "held low, half a turn wraps and a full turn locks, either way":
-    # And not because rule says so: low wrap cannot hold full turn, so
-    # arm carried low that has turned that far has gone behind back.
+    # And not because rule says so: low wrap cannot hold full turn.
+    #   So arm carried low that has turned that far has gone behind back.
     let low = fromKey("l-.").get.rest
     for way in [HALF_TURN, -HALF_TURN]:
       let half = low.turn(rotates(Dancer.Follow, way))
@@ -172,10 +171,11 @@ suite "Internal: What the arm can carry":
 
 
   test "a frame state stands only where both blocks allow it":
-    # Hold low and high alone to literal bounds, and not to blocks `isHolding` reads: above, hold
-    #   alone binds, and suite `Above` holds where.
+    # Hold low and high alone to literal bounds, and not to blocks `isHolding` reads.
+    #   Above, hold alone binds, and suite `Above` holds where.
     #   Low wrap binds at its half turn, which one hand reaches and holds there, so it moves no
-    #     bound.  So arm block never binds alone here, and law catches it tightened, never loosened.
+    #       bound.
+    #   So arm block never binds alone here, and law catches it tightened, never loosened.
     for target in FRAMES:
       for level in [Level.Low, Level.High]:
         var state = target.rest
@@ -265,10 +265,9 @@ suite "Internal: Modifiers":
 
 
   test "an arm over the head is around nothing, and blocks on nothing":
-    # It is on axis couple turns about, so there is nothing for it to be
-    # across front of or behind line of.  That is why it does not run
-    # out.  Pair held above stops at swan all same, and that is block of
-    # its hold, not of its arm (suite `Above`).
+    # It lies on axis couple turns about, so it is across front of nothing and behind no line.
+    #   That is why it does not run out.
+    #   Pair held above stops at swan all same: block of its hold, not of its arm (suite `Above`).
     for what in Modifier:
       check around(what, Level.Above).isNone
     for twist in -6'ht..6'ht:
@@ -278,10 +277,10 @@ suite "Internal: Modifiers":
 
 
   test "only an arm that holds below the head names a modifier":
-    # Glossary's `Above` carries no modifier, and arm that holds nothing is wound round
-    # nothing.  Red with modifier read off left arm, held or not, measured 2026-10-22
-    # (issue #698): `Right to left` held above at one turn anticlockwise named `above lock`,
-    # and `free` at one-and-a-half turns named `lock`.
+    # Glossary's `Above` carries no modifier, and arm that holds nothing is wound round nothing.
+    #   Red with modifier read off left arm, held or not, measured 2026-10-22 (issue #698).
+    #     `Right to left` held above at one turn anticlockwise named `above lock`.
+    #     And `free` at one-and-a-half turns named `lock`.
     var checked = 0
     for stood in statesFrame():
       var is_held_below = false
@@ -297,9 +296,10 @@ suite "Internal: Modifiers":
 
 
   test "a frame state and its mirror twin name one modifier":
-    # Reflection is symmetry of physics (`frame.reflect`), so it cannot change what arm
-    # winds into.  Red with modifier read off left arm (issue #698): `Right to left` held
-    # above at one turn anticlockwise named `above lock`, where its twin named none.
+    # Reflection is symmetry of physics (`frame.reflect`), so it cannot change what arm winds into.
+    #   Red with modifier read off left arm (issue #698).
+    #     `Right to left` held above at one turn anticlockwise named `above lock`.
+    #     Its twin named none.
     let states = statesFrame()
     for stood in states:
       let twin = stood.reflect.written
@@ -326,9 +326,9 @@ suite "Internal: Above":
 
 
   test "a single hand held above keeps its orientation alone, so a whole turn lands where it began":
-    # Hand turns in grip and stores nothing, so how far it has turned is not part of its
-    # state (rule 16; `design/rules.nim`, rule 27).  Two frame states: rest, and half turn
-    # from it, either way.
+    # Hand turns in grip and stores nothing (rule 16; `design/rules.nim`, rule 27).
+    #   So how far it has turned is no part of its state.
+    #   Two frame states: rest, and half turn from it, either way.
     for target in FRAMES:
       if target.countHolds != 1:
         continue
@@ -343,10 +343,10 @@ suite "Internal: Above":
 
 
   test "a pair held above stands on its chain: seven frame states, swan to swan":
-    # Rules 28, 30 and 31, and glossary's `Chain`: swan, diamond, cross, neutral, cross,
-    #   diamond, swan, half turn apart, with ends.
-    #   Red with half turn on two connections, measured 2026-11-03 (issue #698, D-5): three
-    #     frame states for hand to hand, and three for each frame of same-name pair.
+    # Rules 28, 30 and 31, and glossary's `Chain`: places half turn apart, with ends.
+    #   Swan, diamond, cross, neutral, cross, diamond, swan.
+    #   Red with half turn on two connections, measured 2026-11-03 (issue #698, D-5).
+    #     Three frame states for hand to hand, and three for each frame of same-name pair.
     for keys in [@["rl."], @["lrL", "lrR"]]:
       checkpoint $keys
       check statesFrame().countIt(it.frame.key in keys and
@@ -359,10 +359,10 @@ suite "Internal: Above":
 
 
   test "the same-name pair rests at neutral Face-to-back, so each of its frames stands at a cross":
-    # Rule 31: both patterns are one chain, half turn apart, and glossary's `Rest` is
-    #   where hold stands at neutral.  Face-to-face, same-name pair crosses once, one arm
-    #   over other: cross either side of neutral.  Whole turn passes it from one cross to
-    #   other, through neutral, with no cut.
+    # Rule 31: both patterns are one chain, half turn apart.
+    #   Glossary's `Rest` is where hold stands at neutral.
+    #   Face-to-face, same-name pair crosses once, one arm over other: cross either side of neutral.
+    #   Whole turn passes it from one cross to other, through neutral, with no cut.
     #   Left over right on clockwise side, as Reference names chain (`design/parts.chainFor`).
     let
       left_over = fromKey("lrL").get.heldAbove
@@ -372,8 +372,8 @@ suite "Internal: Above":
     check neutral == right_over.turn(rotates(Dancer.Follow, 1'ht))
     check left_over.turn(rotates(Dancer.Follow, -2'ht)) == some(right_over)
     check right_over.turn(rotates(Dancer.Follow, 2'ht)) == some(left_over)
-    # Wound on past each cross to its diamond and its swan, and no further; back past
-    # neutral to other diamond.
+    # Wound on past each cross to its diamond and its swan, and no further.
+    #   Back past neutral to other diamond.
     for (stood, way) in [(left_over, HALF_TURN), (right_over, -HALF_TURN)]:
       checkpoint stood.key
       check stood.turn(rotates(Dancer.Follow, way)).isSome
@@ -394,8 +394,8 @@ suite "Internal: What there is":
 
 
   test "a free hand's height is not a frame state of its own":
-    # Two frame states differing only in where hand that is holding nothing is
-    # carried are one frame state, because that height cannot stop turn.
+    # Two frame states differing only in height of hand holding nothing are one frame state.
+    #   That height cannot stop turn.
     for stood in statesFrame():
       check stood == normalised(stood)
 
@@ -406,9 +406,9 @@ suite "Internal: What there is":
 
 
   test "a frame state survives a round trip through its key":
-    # Red with every level but high spelled `L`, measured 2026-10-22 (issue #698): 148 frame
-    # states had 83 keys, and `Right to left` held above at one turn anticlockwise read back
-    # as held low, `-l.:LL:-2`.
+    # Red with every level but high spelled `L`, measured 2026-10-22 (issue #698).
+    #   It gave 148 frame states 83 keys.
+    #   `Right to left` held above at one turn anticlockwise read back as held low, `-l.:LL:-2`.
     var keys: seq[string] = @[]
     for stood in statesFrame():
       check fromKeyStateFrame(stood.key) == some(stood)
@@ -449,12 +449,11 @@ suite "Internal: What there is":
 
 
   test "the twelve turn sheets are six":
-    # Turn is stored as one number for couple, and that number does not
-    # care which of them moved: lead turning one way and follow turning
-    # other leave couple in same frame state.  So half of workbook's
-    # twelve sheets are other half read backwards.
-    #   Single hand above keeps orientation alone (rule 16), so its six land in two
-    #     places: half turn away, and back where it began.
+    # Turn is stored as one number for couple, and that number does not care which of them moved.
+    #   Lead turning one way and follow turning other leave couple in same frame state.
+    #   So half of workbook's twelve sheets are other half read backwards.
+    #   Single hand above keeps orientation alone (rule 16).
+    #     So its six land in two places: half turn away, and back where it began.
     for stood in statesFrame():
       let offers = turnsOffered(stood)
       check offers.len == 12
@@ -503,8 +502,9 @@ suite "Internal: What there is":
 
 
   test "held low on one hand, the hold refuses and the arm never does":
-    # Finding, read back out of offers from `Left to left` held low: arm's block makes full turn
-    #   into lock, not refusal, so arm refuses nothing.  What refuses is hold, at three halves.
+    # Finding, read back out of offers from `Left to left` held low.
+    #   Arm's block makes full turn into lock, not refusal, so arm refuses nothing.
+    #   What refuses is hold, at three halves.
     let offers = turnsOffered(fromKey("l-.").get.rest)
     check offers.allIt(it.refused != some(Refusal.Arm))
     let widest = offers.filterIt(abs(it.to.twist) == 3'ht)
@@ -516,8 +516,8 @@ const RULED: array[Seen, array[Seen, string]] = [
   ["Starboard-to-face", "Starboard-to-starboard", "Starboard-to-back", "Starboard-to-port"],
   ["Back-to-face", "Back-to-starboard", "Back-to-back", "Back-to-port"],
   ["Port-to-face", "Port-to-starboard", "Port-to-back", "Port-to-port"]]
-  ## Hold Architect's table of sixteen names (issue #289): row is where Lead sees Follow,
-  ##   column where Follow sees Lead.
+  ## Hold Architect's table of sixteen names (issue #289).
+  ##   Row is where Lead sees Follow, column where Follow sees Lead.
   ##   Written out, not built, so law holds model to ruling rather than to itself.
 
 

@@ -16,15 +16,15 @@ from ../../src/dance_ontology/rotation import facing, QuarterTurns, seenAfter
 const  #  Name where pages land, words title case keeps small, and each way couple face.
   OUT = "build/suites/design"
     ## Name directory where pages land; ignored by git, created here.
-    ##   Apart from `build/design`, where `pages` writes each page dressed in its font faces: page
-    ##     written here carries none, and publishing reads that directory.
+    ##   Apart from `build/design`, where `pages` writes each page dressed in its font faces.
+    ##     Page written here carries none, and publishing reads that directory.
   SMALL = ["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into",
            "nor", "of", "on", "or", "over", "so", "the", "to", "up", "with", "yet"]
     ## List words title case leaves lowercase where they fall inside title.
 
   #  Hold sixteen ways couple can face, each reached by fewest dancers turning on spot.
-  #    Derived from model's facings (`rotation.Facing`), not listed: quarter
-  #      turn is 90 degrees, clockwise, as drawing counts its bearings.
+  #    Derived from model's facings (`rotation.Facing`), not listed.
+  #      Quarter turn is 90 degrees, clockwise, as drawing counts its bearings.
   #    Domain of law that holds `parts.turnedFacing`, which Reference names facings by.
   ORIENTATIONS: array[Facing, tuple[lead_turn, follow_turn: Degrees]] = block:
     var found: array[Facing, Option[tuple[lead, follow: int]]]
@@ -43,8 +43,8 @@ const  #  Name where pages land, words title case keeps small, and each way coup
 
 func isTitleCased(title: string): bool =
   ## Decide whether title reads in title case: every word capitalised but small ones inside it.
-  ##   Read off words rather than off whole, so hyphenated word passes on its first letter
-  ##     as `Hand-to-Hand` does, and punctuation decides nothing.
+  ##   Read off words rather than off whole, so punctuation decides nothing.
+  ##     Hyphenated word passes on its first letter, as `Hand-to-Hand` does.
   let words = title.split(' ')
   for i, word in words:
     let bare = word.strip(chars = {',', '.', ':', ';', '!', '?'})
@@ -72,8 +72,8 @@ func pageIndex(name: string): int =
 
 var PAGES_WRITTEN: array[PAGES.len, string]
   ## Hold each page of `PAGES` as this run wrote it, empty until first law reads it.
-  ##   Mutable global, so law that reads page builds it where no law of this run has, and runs
-  ##     alone by name with no page of earlier run under it.
+  ##   Mutable global, so law that reads page builds it where no law of this run has.
+  ##     So law runs alone by name, with no page of earlier run under it.
 
 
 proc writtenPage(name: string): string =
@@ -91,25 +91,25 @@ template holdPage(name: string) =
   ##   Template, not routine, so each `check` fails law that holds it.
   let written = writtenPage(name)
   check written.len > 0  # written and read back (IX.5)
-  # Every page workbench writes is one project stands behind, so title is work's name, space,
-  # then page's own name: no dash, and no mock-up form (Architect, 2026-10-21).
-  # Asserted against constant, so title cannot drift while test still passes.
+  # Every page workbench writes is one project stands behind.
+  #   So title is work's name, space, then page's own name (Architect, 2026-10-21).
+  #     No dash, and no mock-up form.
+  #   Asserted against constant, so title cannot drift while test still passes.
   check "<title>" & WORK & " " in written
   check "<title>" & WORK & " — " notin written
   check "<title>" & WORK & " Mockup" notin written
-  # Every published title reads in title case, so published set is one consistent
-  # form.  Nothing checked it until rig viewer shipped with sentence for title
-  # while every page beside it was cased.
+  # Every published title reads in title case, so published set is one consistent form.
+  #   Rig viewer shipped with sentence for title while every page beside it was cased.
   check isTitleCased(titlePage(written))
-  # Rule 26 ranks move's stages, and markup can only rank them through
-  # `keyTimes`: without it browser spreads frames evenly, so turn, settle and
-  # reset all read at one speed.  Every animated element carries its own
-  # clock, on every page, or none of that ranking survives being written out.
+  # Rule 26 ranks move's stages, and markup can only rank them through `keyTimes`.
+  #   Without it, browser spreads frames evenly, so turn, settle and reset all read at one speed.
+  #   Every animated element carries its own clock, on every page.
+  #     Otherwise none of that ranking survives being written out.
   check written.count("<animate") == written.count("keyTimes=")
-  # Prose on every page follows Simplified Technical English (Article VI.8), and two of
-  # its rules can be counted: sentence's words and paragraph's sentences.  Read here
-  # because page's prose is written by hand, so nothing else can hold it.  Failure names
-  # sentence to split, since rule is about that sentence and not about page.
+  # Prose on every page follows Simplified Technical English (Article VI.8).
+  #   Two of its rules can be counted: sentence's words and paragraph's sentences.
+  #   Read here because page's prose is written by hand, so nothing else can hold it.
+  #   Failure names sentence to split, since rule is about that sentence and not about page.
   for said in written.longSentences:
     checkpoint "sentence over " & $WORDS & " words: " & said
     fail()
@@ -189,8 +189,8 @@ suite "Internal: Mark workbench":
 
 
   test "every page the workbench writes has a law of its own":
-    #  Check laws above: they name their page by literal; they are read off this file and held to
-    #    `PAGES`, so page added there cannot go unbuilt here.
+    #  Check laws above, which name their page by literal.
+    #    They are read off this file and held to `PAGES`, so page added there is built here too.
     var held: seq[string]
     for line in readFile(currentSourcePath()).splitLines:
       let opening = line.strip
@@ -203,16 +203,17 @@ suite "Internal: Mark workbench":
 
 
 suite "Internal: The single-hand turns, checked as drawn":
-  #  Check of single-hand turns reads each reach off figures Reference places, so each law
-  #    draws one figure of them wrong and asks `checks.checkSingleTurns` to refuse it.
-  #    Found by audit of project (issue 698): check of rule 14 measured straight lines it built
-  #      itself, so no drawing could fail it, and check of rule 22 measured reaches it routed
-  #      itself.  Each law covers every kind of figure its rule holds: transition and whole
-  #      round, which move, or position, edge's still and round's still.
+  #  Check of single-hand turns reads each reach off figures Reference places.
+  #    So each law draws one figure of them wrong and asks `checks.checkSingleTurns` to refuse it.
+  #    Found by audit of project (issue 698).
+  #      Check of rule 14 measured straight lines it built itself, so no drawing could fail it.
+  #      Check of rule 22 measured reaches it routed itself.
+  #    Each law covers every kind of figure its rule holds.
+  #      Transition and whole round, which move, or position, edge's still and round's still.
   test "a moving reach drawn bowed is refused as a wrap (rule 14)":
     #  Fail against check that built its own lines, as on 2026-10-23: it passed both figures.
-    #    Transition and whole round of follow turning on spot, Left to left, at frame six,
-    #      halfway through first turn.
+    #    Transition and whole round of follow turning on spot, Left to left, at frame six.
+    #      Frame six is halfway through first turn.
     for key in ["tr_fa_0_0_1", "rd_fa_0"]:
       var built = singleParts()
       built[key] = bowedFrame(built[key], DEEP[Arm.Left], frame = 6, swell = 4.0)
@@ -222,8 +223,9 @@ suite "Internal: The single-hand turns, checked as drawn":
 
   test "a settled reach drawn through the lead's chevron is refused (rule 22)":
     #  Fail against check that routed its own reaches, as on 2026-10-23: it passed all three.
-    #    Left to left as follow turns on spot: position, edge's own still, and whole round's
-    #      still, each at quarter it stands.  Chevron is mark of every settled reach.
+    #    Left to left as follow turns on spot: position, edge's own still, and whole round's still.
+    #      Each is read at quarter it stands.
+    #    Chevron is mark of every settled reach.
     for (key, quarter) in [("st_fa_0_1", 1), ("tr_fa_0_1_2_still", 1), ("rd_fa_0_still", 0)]:
       let
         standing = quarterPose(Manner.FollowAxis, quarter)
@@ -237,20 +239,22 @@ suite "Internal: The single-hand turns, checked as drawn":
 
 suite "Internal: Every page this project publishes":
   test "viewer's title reads in title case, as every other does":
-    #  Check viewer, written by its own module rather than by workbench above, so its title is
-    #    held here against same reading rather than left as only one nothing checks.
+    #  Check viewer, written by its own module rather than by workbench above.
+    #    So its title is held here to same reading, and is not only one nothing checks.
     check isTitleCased(TITLE)
 
 
   test "viewer's prose keeps each sentence and each paragraph inside its bound":
-    #  Check viewer, written by its own module rather than by workbench above, so its prose is held
-    #    here to same two bounds as each page of `PAGES` (`plain.WORDS`, `plain.SENTENCES`).
-    #    Read off markup page carries: header and panel (`rig_page.HEAD_BODY`), then cards
-    #      (`rig_page.cardsBody`), cut from Reference this run writes and laid beside stills
-    #      recording keeps.  Wrapper, style sheets and scripts hold no prose.
-    #    Regression of finding E-15 of issue 698, as found on 2026-10-22 in audit of project:
-    #      third paragraph of viewer's header held seven sentences, one of them 26 words long,
-    #      and no law read viewer's prose.
+    #  Check viewer, written by its own module rather than by workbench above.
+    #    So its prose is held here to same two bounds as each page of `PAGES`.
+    #      Those are `plain.WORDS` and `plain.SENTENCES`.
+    #    Read off markup page carries: header and panel (`rig_page.HEAD_BODY`), then cards.
+    #      Cards (`rig_page.cardsBody`) are cut from Reference this run writes.
+    #      They are laid beside stills recording keeps.
+    #      Wrapper, style sheets and scripts hold no prose.
+    #    Regression of finding E-15 of issue 698, as found on 2026-10-22 in audit of project.
+    #      Third paragraph of viewer's header held seven sentences, one of them 26 words long.
+    #      No law read viewer's prose.
     let written = HEAD_BODY &
         cardsBody(writtenPage("reference.html"), foldRecording(parseFile(PATH_RIG)))
     # Bounds below say nothing of markup that holds no paragraph.
@@ -267,9 +271,9 @@ suite "Internal: Every page this project publishes":
 suite "Internal: The clock of each move (rule 26)":
   test "frame whose picture holds its place is never spent on turning":
     #  Read stage of each frame off place of picture, as key compares it, never off raw bearing.
-    #    `pose.relative` reads one picture as 0 and as 360 degrees, either side of seam, so
-    #      `checks.stage` spent six frames of lead's moves on turning, and rule 26 printed
-    #      re-framing at 36 per cent of turn where it is 40.
+    #    `pose.relative` reads one picture as 0 and as 360 degrees, either side of seam.
+    #      So `checks.stage` spent six frames of lead's moves on turning.
+    #      And rule 26 printed re-framing at 36 per cent of turn where it is 40.
     #    Law walks each quarter of each manner, as Reference draws it.
     var frames = 0
     for manner in Manner:

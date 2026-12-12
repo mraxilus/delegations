@@ -1,11 +1,11 @@
 ## Hold rig's tape and one arm's geometry to what they claim.
 ##
-##   Two suites kept from `tlaws.nim` when solver it tested was retired: neither
-##     ever asked solver anything.  Rig's suite holds tape's numbers to their
-##     own arithmetic; arm's holds `placed` and `joints` to each other, forward
-##     kinematics against reading, so what one sets other reads back.
-##   Tolerance's suite holds zero test of length, and reach of count of turns, to their bounds
-##     (Article IV.5).
+##   Two suites hold rig and arm with no solver, which neither asks.
+##     Rig's suite holds tape's numbers to their own arithmetic.
+##     Arm's suite holds `placed` and `joints` to each other, forward kinematics against reading.
+##       So what one sets other reads back.
+##   Tolerance's suite holds zero test of length, and reach of count of turns, to their bounds.
+##     Article IV.5 asks that.
 
 {.experimental: "strictFuncs".}
 
@@ -60,12 +60,12 @@ func lifted(point: Vector, delta_z: Metres): Vector = (point.x, point.y, point.z
 
 func bodyGap(rig: Rig; stance: Stance; a, b: Vector; is_own: bool): Touch =
   ## Find least clearance of link `a`-`b` from one body's three parts.
-  ##   Against its own body arm is allowed to press: clearance asked is part's radius alone, so
-  ##       link's axis may touch skin.
-  ##     Shoulder joint itself sits only 8 mm outside torso, which is less than limb's radius, so
-  ##         nothing else lets arm hang.
-  ##     Cost: arm can sink half its thickness into its own chest.  Accepted: flesh gives about
-  ##         that much, and alternative refuses standing.
+  ##   Against its own body, arm is allowed to press.
+  ##     Clearance asked is part's radius alone, so link's axis may touch skin.
+  ##     Shoulder joint itself sits only 8 mm outside torso, less than limb's radius.
+  ##       So nothing else lets arm hang.
+  ##     Cost: arm can sink half its thickness into its own chest.
+  ##       Accepted: flesh gives about that much, and alternative refuses standing.
   let
     shape = toBodyShape(rig, stance)
     pad = if is_own: Metres(0.0) else: rig.limb
@@ -93,8 +93,8 @@ suite "Internal: The rig":
 
 
   test "the span is the three links to hooked fingertips, and the bands are ordered":
-    #  Pin span to tape, 0.31 and 0.25 and fingertips hooked 0.175 past wrist: law that read
-    #    span's own sum back could not fail.
+    #  Pin span to tape: 0.31 and 0.25, and fingertips hooked 0.175 past wrist.
+    #    Law that read span's own sum back could not fail.
     check abs(span(HUMAN) - Metres(0.735)) < Metres(5e-4)
     check gripAtPalm(HUMAN) < gripAtTips(HUMAN)
     check gripAtTips(HUMAN) < HUMAN.hand
@@ -113,8 +113,9 @@ suite "Internal: The rig":
 
 
   test "a grip locks palm to palm, frees at the fingertips, and frees more as it holds less deep":
-    #  Hold that palm to palm, hands turn against each other only within cone and twist of
-    #    handshake; by fingertips, freely.  Between, both grow with depth past palm.
+    #  Hold that palm to palm, hands turn against each other only within handshake's cone and twist.
+    #    By fingertips, they turn freely.
+    #    Between, both grow with depth past palm.
     let
       (palm_cone, palm_twist) = gripFreedom(HUMAN, gripAtPalm(HUMAN))
       (tips_cone, tips_twist) = gripFreedom(HUMAN, gripAtTips(HUMAN))
@@ -148,8 +149,8 @@ suite "Internal: The rig":
 
 
   test "two bodies stand no closer than chest to chest":
-    # At `touching` apart, front of second chest, at middle height of torso, lies on first chest;
-    #   nearer, it would lie inside it.
+    # At `touching` apart, front of second chest lies on first chest, at middle height of torso.
+    #   Nearer, it would lie inside it.
     let
       apart = touching(HUMAN)
       height = (rig.bottom(HUMAN, Part.Torso) + HUMAN.top[Part.Torso]) / 2.0
@@ -159,8 +160,8 @@ suite "Internal: The rig":
 
 
   test "each shoulder stands a quarter turn off the way its body faces, at shoulder height":
-    # Body one stands at origin and faces body two along y, so its left lies toward -x; body two
-    #   faces back, so its left lies toward +x.
+    # Body one stands at origin and faces body two along y, so its left lies toward -x.
+    #   Body two faces back, so its left lies toward +x.
     let stance = standFaceToFace(APART)
     for (body, ahead, along) in [(Body.One, 1.0, Metres(0.0)), (Body.Two, -1.0, APART)]:
       for (arm, side) in [(LEFT, -1.0), (RIGHT, 1.0)]:
@@ -215,8 +216,8 @@ suite "Internal: One arm, forward and back":
 
 
   test "where wrist meets shoulder, elbow's circle has no axis, and elbow hangs straight down":
-    # Shoulder to wrist has no direction there, so circle names none (`limb.Circle.axis`), and arm
-    #   is laid straight down from shoulder, its upper arm whole.
+    # Shoulder to wrist has no direction there, so circle names none (`limb.Circle.axis`).
+    #   Arm is laid straight down from shoulder, its upper arm whole.
     let
       shoulder_point = shoulder(HUMAN, stance, LEFT)
       (hand_direction, depth) = ((0.0, 1.0, 0.0), gripAtPalm(HUMAN))
@@ -233,11 +234,11 @@ suite "Internal: One arm, forward and back":
   test "an arm folded back on its upper arm has no elbow's plane, so reads no twist":
     #  Hold twist nought where upper arm and forearm lie on one line (`limb.twistShoulder`).
     #    Folded back, as too straight, two links give no plane to read twist off.
-    #    Mistake as found: `twistShoulder` unwrapped elbow's plane behind `bend > STRAIGHT` alone
-    #        (`simulation/limb.nim:215` of `ca32be0eb`), which bounds bend from below only.
+    #    Mistake as found: `twistShoulder` unwrapped elbow's plane behind `bend > STRAIGHT` alone.
+    #      That was `simulation/limb.nim:215` of `ca32be0eb`, which bounds bend from below only.
     #      Folded arm's cross product fell under `LENGTH_LEAST`, so reading joints failed.
-    #    Domain: wrist nearer shoulder than `upper - fore`, where `posed` folds arm back, nought
-    #        included, any way round from shoulder, hand any way, on both arms; seeded.
+    #    Domain: wrist nearer shoulder than `upper - fore`, where `posed` folds arm, nought too.
+    #      Any way round from shoulder, hand any way, on both arms; seeded.
     var seeded = initRand(17)
     for arm in [LEFT, RIGHT]:
       let shoulder_point = shoulder(HUMAN, stance, arm)
@@ -347,9 +348,8 @@ suite "Internal: One arm, forward and back":
 #[ Contacts ]#
 
 suite "Internal: Nothing passes through anybody":
-  #  Keep two laws from `tlaws.nim` that asked solver nothing: they hold
-  #    `contact` and `vector` alone, which engine's own contact does not replace,
-  #    since reader still asks them whether arm presses body.
+  #  Hold `contact` and `vector` alone, which engine's own contact does not replace.
+  #    Reader still asks them whether arm presses body.
   test "the clipped test agrees with a sampled truth, and errs only wide":
     var
       random = initRand(11)
@@ -398,9 +398,9 @@ suite "Internal: Tolerance of the simulation":
 
 
   test "a vector under its least length has no direction, and one over it has unit direction":
-    # Policy of zero length is in return type (Article IV.4): `unit` gives none under
-    #   `vector.LENGTH_LEAST`, so no caller reads nought vector as direction.  Each length stands
-    #   half or twice bound off it, since bound decides there.
+    # Policy of zero length is in return type (Article IV.4).
+    #   `unit` gives none under `vector.LENGTH_LEAST`, so no caller reads nought vector as way.
+    #   Each length stands half or twice bound off it, since bound decides there.
     check unit((0.0, 0.0, 0.0)).isNone
     for direction in [(1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (1.0 / 3.0, 2.0 / 3.0, -2.0 / 3.0)]:
       check unit(direction * (0.5 * LENGTH_LEAST)).isNone
@@ -411,8 +411,10 @@ suite "Internal: Tolerance of the simulation":
 
   test "a value reaches its bound within tolerance at scale of bound, and infinity only upward":
     # Law of `isAtLeast`, through which walk and plan read turns held; kept answers hold their
-    #   calls.  Scale is bound's alone, floor one turn.  Walk reads negative infinity where no turn
-    #   is held, and `=~` holds it near every bound, so count of turns never reaches bound by `=~`.
+    #     calls.
+    #   Scale is bound's alone, floor one turn.
+    #   Walk reads negative infinity where no turn is held, and `=~` holds it near every bound.
+    #     So count of turns never reaches bound by `=~`.
     for bound in [0.5, 2.0]:
       let edge = TOLERANCE_ABS * max(1.0, bound)
       check isAtLeast(bound - 0.5 * edge, bound) and isAtLeast(bound + 1.0, bound)

@@ -1,11 +1,11 @@
 ## Lay arm for laws: from shoulder, join and three numbers, or forward from its joints.
 ##
-##   Given shoulder and join, pose has three freedoms: which way hand points off wrist (two),
-##       and where elbow sits on circle its two-link chain leaves it (one).
+##   Given shoulder and join, pose has three freedoms.
+##     Hand points off wrist along two of them, and elbow sits on circle chain leaves it by third.
 ##     So `posed` lays arm from three numbers, and every pose it lays has its lengths right.
 ##   Forward kinematics (`placed`): what `limb.joints` reads must be what was set here.
-##   Laws of reader (`test_read`), of arm (`suites/test_limb`) and of shoulder's edge
-##       (`suites/test_shoulder`) lay arms through it, and library lays none.
+##   Laws of reader (`test_read`), arm (`suites/test_limb`) and shoulder's edge lay arms through it.
+##     Edge's laws are `suites/test_shoulder`, and library lays none.
 ##     So it sits beside those laws (Article IX.11), in module that neither runs suite nor is one.
 ##   Rest of arm is reader's own (`limb.REST_DOWN`, `limb.REST_PLANE`), reached through `{.all.}`.
 ##     Twist set here is twist read there only on one convention, so convention is written once.
@@ -25,8 +25,8 @@ type  #  Define what laying arm out to join finds.
     stretch*: Metres  ## Measure shoulder to wrist: over `upper + fore` is out of reach.
 
   Circle* = object  ## Define circle elbow can sit on for one join and hand.
-    ##   Everything `posed` works out that does not depend on swivel; `posed`
-    ##     alone builds it, once for each arm it lays.
+    ##   Everything `posed` works out that does not depend on swivel.
+    ##     `posed` alone builds it, once for each arm it lays.
     shoulder*, wrist*: Vector  ## Locate shoulder and wrist.
     stretch*: Metres  ## Measure shoulder to wrist.
     axis*: Option[Vector]  ## Hold unit direction, shoulder towards wrist; none where two meet.
@@ -41,8 +41,8 @@ func shoulderLocal(rig: Rig): Vector = (float(rig.shoulder_out), 0.0, float(rig.
 func initCircle*(
   rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth: Metres
 ): Circle =
-  ## Find elbow's circle for arm from shoulder `shoulder_point` to join `join_point` with
-  ##   hand pointing along unit `hand_direction`, holding `depth` past wrist.
+  ## Find elbow's circle for arm from shoulder `shoulder_point` to join `join_point`.
+  ##   Hand points along unit `hand_direction`, holding `depth` past wrist.
   result.shoulder = shoulder_point
   result.wrist = join_point - hand_direction * depth
   let d = distance(result.wrist, shoulder_point)
@@ -88,11 +88,11 @@ func posedOn(
 func posed*(
   rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth: Metres; swivel: Radians
 ): Chain =
-  ## Lay arm from shoulder `shoulder_point` to join `join_point` with hand pointing along
-  ##   unit `hand_direction`, holding `depth` past wrist, and elbow at `swivel` round its
-  ##   circle, nought being lowest elbow can hang.
-  ##   Out of reach is not refused here: elbow goes as far as it can and
-  ##     forearm is left too long, which `stretch` shows.  Laws hold lengths only within reach.
+  ## Lay arm from `shoulder_point` to join `join_point`, elbow at `swivel` round its circle.
+  ##   Hand points along unit `hand_direction`, holding `depth` past wrist.
+  ##   Swivel nought is lowest elbow can hang.
+  ##   Out of reach is not refused here: elbow goes as far as it can, and forearm is left too long.
+  ##     `stretch` shows that, and laws hold lengths only within reach.
   posedOn(
     rig,
     initCircle(rig, shoulder_point, join_point, hand_direction, depth),
@@ -105,9 +105,9 @@ func posed*(
 func placed*(
   rig: Rig; stance: Stance; arm: Arm; upper_direction: Vector; twist, bend, wrist, roll: Radians
 ): ArmPose =
-  ## Build arm from its joints: upper arm along unit `upper_direction` in
-  ##   body's mirrored terms, twisted, bent at elbow, hand off
-  ##   forearm by `wrist` in direction `roll` turns it to.
+  ## Build arm from its joints, upper arm along unit `upper_direction` in body's mirrored terms.
+  ##   Upper arm is twisted, and bent at elbow.
+  ##   Hand stands off forearm by `wrist`, in direction `roll` turns it to.
   ##   Hand holds palm to palm (`gripAtPalm`).
   let
     plane = spun(carried(REST_PLANE, REST_DOWN, upper_direction), upper_direction, twist)

@@ -4,21 +4,25 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 """
 ## Hold rig built on engine to what tape and clinical tables say, and to geometry.
 ##
-##   Every law here failed on tree before it passed on this one.  First caught rig laid
-##     flat on floor: trunk's turn was built from project's three axes in project's
-##     order, where engine's basis puts body's forward on its negative z, and both
-##     dancers lay down with shoulders at ankle height.
-##   Second law is why engine's readings may be trusted at all: engine reports wrist's
-##     cone, and same angle is worked out from three drawn points.  They agree, so
-##     every other law may ask engine rather than measure pose again.
-##     Law itself was wrong first time it ran, and rig was right: `angleBetween` takes
-##     units, and raw vectors gave it constant eighty-nine degrees whatever pose was.
-##   Where couple stand is read from `simulation/answers.json` (`simulation/answers.nim`), not
-##     searched for here.  Suite took 545 s under testament, and its twenty laws that search for
-##     nothing took 22.8 s, each run alone, measured 2026-09-24 on four cores; answers
-##     change only when simulation does.  Every pose and walk law holds is still stood or walked
-##     live, at answered distance and with current code.  Answers are held to tree by their
-##     stamp, and by walking them again (suite "Internal: Answers").
+##   Every law here failed on tree before it passed on this one.
+##     First caught rig laid flat on floor.
+##       Trunk's turn was built from project's three axes in project's order.
+##       Engine's basis puts body's forward on its negative z.
+##       So both dancers lay down with shoulders at ankle height.
+##   Second law is why engine's readings may be trusted at all.
+##     Engine reports wrist's cone, and same angle is worked out from three drawn points.
+##     They agree, so every other law may ask engine rather than measure pose again.
+##     Law itself was wrong first time it ran, and rig was right.
+##       `angleBetween` takes units, and raw vectors gave it constant eighty-nine degrees.
+##   Where couple stand is read from `simulation/answers.json` (`simulation/answers.nim`).
+##     It is not searched for here.
+##     Suite took 545 s under testament; its twenty laws that search for nothing took 22.8 s.
+##       Each was run alone, measured 2026-09-24 on four cores.
+##     Answers change only when simulation does.
+##     Every pose and walk law holds is still stood or walked live, at answered distance.
+##       It is stood or walked with current code.
+##     Answers are held to tree by their stamp.
+##     They are held by walking them again too (suite "Internal: Answers").
 
 {.experimental: "strictFuncs".}
 
@@ -70,8 +74,8 @@ type  #  Define what engine weighs, and what laws read of each walk and still st
   Seen = tuple[name: string, band: Band, links: seq[Link], went: Went]
 
   Crossed = tuple[is_holding: bool, crossings: int, past: seq[string]]
-    ## Define one walk's crossings of seam at 270 by any arm between two moments, and each that
-    ##   landed past edge by more than its give, named.
+    ## Define one walk's crossings of seam at 270 by any arm between two moments.
+    ##   Each that landed past edge by more than its give is named.
 
   Posed = tuple[key: string, is_holding: bool, strain: Strain, depth: Metres, pair: string,
                      apart, parted: Metres]
@@ -83,22 +87,23 @@ const  #  Set where couple stand, floors, bounds and counts laws read.
     ## Set one distance laws below that do not care where couple stand use.
     ##   It is only place to build couple at.
   FLOOR_CROSSINGS = 48
-    ## Set floor of crossings of seam at 270 law at seam reads, so it reads some: in 50 walks of
-    ##   left to left above, 96 with wall on step and 109 with its slope, 2026-10-12.  Floor is half
-    ##   of fewer.
+    ## Set floor of crossings of seam at 270 law at seam reads, so it reads some.
+    ##   In 50 walks of left to left above, 96 with wall on step and 109 with its slope, 2026-10-12.
+    ##   Floor is half of fewer.
   FLOOR_STOPS = 4
-    ## Set floor of stopped walks law on stops reads, so it reads some: 10 on 2026-10-04, five
-    ##   ways each kept and walked live.  Margin, not 10: recording moves which ways stop.
+    ## Set floor of stopped walks law on stops reads, so it reads some.
+    ##   It read 10 on 2026-10-04, five ways each kept and walked live.
+    ##   Margin, not 10: recording moves which ways stop.
   GIVE_REST = Metres(0.01)
-    ## Bound metres shoulder may sit off tape at rest, girdle being on spring: measured 6.3 mm,
-    ##   pushed by its own arm resting against torso.
+    ## Bound metres shoulder may sit off tape at rest, girdle being on spring.
+    ##   Measured 6.3 mm, pushed by its own arm resting against torso.
   HUNDREDTH = toRadians(0.01'deg)  ## Set step wall's edge is read at: hundredth of degree.
   GAP_LINKS = Metres(0.01)
     ## Allow metres two links of one arm may part past their radii.
     ##   Joint may part `PART`, and hand laid 30 mm off its wrist must fail.
-  INERTIA_READ = 1e-4  ## Bound share engine's weighing of link may differ from damper's: engine
-                      ##   weighs in single precision, and differed by under 1e-7, measured
-                      ##   2026-10-11.
+  INERTIA_READ = 1e-4
+    ## Bound share engine's weighing of link may differ from damper's.
+    ##   Engine weighs in single precision, and differed by under 1e-7, measured 2026-10-11.
   SAME_SIDE = cos(toRadians(30'deg))
     ## Bound cosine between two lines that lie on one side of hand: within thirty degrees.
     ##   Other side is near half turn away.
@@ -108,8 +113,8 @@ const  #  Set where couple stand, floors, bounds and counts laws read.
     ## Allow slack: engine's limits are solved, not clamped.
     ##   So joint may stand this far past its end for one step and come back.
   STEPS_WALKED = 15
-    ## Count steps walk law walks to, each count in turn: ten to fourteen steps sum under bound
-    ##   each is asked as, 2026-12-08.
+    ## Count steps walk law walks to, each count in turn.
+    ##   Ten to fourteen steps sum under bound each is asked as, 2026-12-08.
   STRIDES_WINDOW = int(round(MOST / STRIDE))
     ## Count strides swan's window law winds to, each count in turn: `MOST`.
   TURN_MOVED = 0.05
@@ -120,8 +125,8 @@ const  #  Set where couple stand, floors, bounds and counts laws read.
   WEDGE_READ = 0.05
     ## Bound degrees wedge's width may read off `WEDGE_SEAM`: half of tenth that figure is given to.
   WEDGE_SEAM = 9.5
-    ## Hold degrees of meridian wedge before seam at 270 spans, where wall leans on arm inside
-    ##   shoulder's edge: cost `rigid.holdSwing` states, to tenth.
+    ## Hold degrees of meridian wedge before seam at 270 spans.
+    ##   There wall leans on arm inside shoulder's edge: cost `rigid.holdSwing` states, to tenth.
   WINDS_REST = [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]
     ## List winds rest flag is read at: rest, quarter and inside it, whole turns, back past rest.
   WORST_SHOWN = 12  ## Count meridians off wall's climb that failure lists.
@@ -166,13 +171,12 @@ proc live(key: string, is_positive: bool): Went
   ## Walk sweep of `SWEEPS` live one way, from distance its kept answer chose.
 
 proc standLive(question: StillAsked): tuple[is_holding: bool, couple: Couple, links: seq[Link]] =
-  ## Stand couple live for still, at distance and way about kept answer gives, and hold
-  ##   stood.
-  ##   Simulation answers mirror twin as other twin reflected (`walk.twinAnswering`), so twin's
-  ##     answer is stood as other twin, which shows same holds, strain and heights.  Twin
-  ##     stood raw there may not hold: right to left at half, either way, stood 0.36 apart
-  ##     wound minus half, does not hold and strains 1.01, where left to right wound plus
-  ##     half is at ease, measured 2026-10-04.
+  ## Stand couple live for still, at distance and way about kept answer gives, and hold stood.
+  ##   Simulation answers mirror twin as other twin reflected (`walk.twinAnswering`).
+  ##     So twin's answer is stood as other twin, which shows same holds, strain and heights.
+  ##   Twin stood raw there may not hold, measured 2026-10-04.
+  ##     Right to left at half, either way, stood 0.36 apart wound minus half, does not hold.
+  ##     It strains 1.01, where left to right wound plus half is at ease.
   let
     where = answered().stillKept(question.key)
     twin = twinAnswering(question.links, question.turns, question.is_away)
@@ -188,8 +192,8 @@ func asked(key: string): StillAsked =
   raiseAssert "No still asked by that key; got `" & key & "`."
 
 func carried(walk: Walk): Turns =
-  ## Measure how far this walk went, ranking one that never stopped over any that did (`Inf`),
-  ##   and one with no rest under all, as bound of empty set (`-Inf`).
+  ## Measure how far this walk went, ranking one that never stopped over any that did (`Inf`).
+  ##   Rank one with no rest under all, as bound of empty set (`-Inf`).
   if not walk.found_rest: Turns(-Inf) elif walk.is_stopped: walk.at else: Turns(Inf)
 
 func carried(walk: Way | Walked | Went): Turns =
@@ -203,9 +207,10 @@ func askedSweep(key: string): SweepAsked =
   raiseAssert "No sweep asked by that key; got `" & key & "`."
 
 proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
-  ## Walk left to left above from `apart`, positive way, as `walk.walkedRaw` walks it, and read
-  ##   every arm, held or free, at each moment: each crossing of seam at 270 from adults' side to
-  ##   men's since moment before, and each that came from within edge's give and lands past it.
+  ## Walk left to left above from `apart`, positive way, as `walk.walkedRaw` walks it.
+  ##   Read every arm, held or free, at each moment.
+  ##     Read each crossing of seam at 270 from adults' side to men's since moment before.
+  ##     Read each that came from within edge's give and lands past it.
   ##   Read here, not in walk: walk keeps no moment it stops at.
   {.cast(gcsafe).}:
     let
@@ -255,9 +260,10 @@ proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
 
 suite "Internal: Two dancers in rigid body engine":
   test "a length crosses to engine and back in single precision, and plain number crosses no door":
-    #  Hold engine's two doors for length (`rigid.asEngine`, `rigid.asWorldLength`): engine holds
-    #      metres in single precision, so length written and read back is nearest single to it, and
-    #      single read and written back is itself.
+    #  Hold engine's two doors for length (`rigid.asEngine`, `rigid.asWorldLength`).
+    #    Engine holds metres in single precision.
+    #      So length written and read back is nearest single to it.
+    #      Single read and written back is itself.
     #    Plain number names no unit, so door to engine refuses it at build time.
     check not compiles(asEngine(0.5)) and compiles(asEngine(Metres(0.5)))
     var random = initRand(43)
@@ -272,8 +278,8 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "each dancer stands where tape puts them":
-    #  Hold dancer within `GIVE_REST`: shoulder girdle is on spring, and at rest it sits 6.3 mm
-    #    off tape, pushed by its own arm resting against torso.
+    #  Hold dancer within `GIVE_REST`: shoulder girdle is on spring.
+    #    At rest it sits 6.3 mm off tape, pushed by its own arm resting against torso.
     #    Tape is where shoulder hangs unloaded; centimetres would be shoulder placed wrong.
     let
       couple = rest()
@@ -289,8 +295,8 @@ suite "Internal: Two dancers in rigid body engine":
 
   test "shoulders yaw on hips no further than thorax turns, and rest square":
     #  Check chest, which shoulders hang from.
-    #    With hold pulling it yields, sprung, and never past clinical thoracic rotation; with
-    #      nothing pulling it sits square on hips.
+    #    With hold pulling it yields, sprung, and never past clinical thoracic rotation.
+    #    With nothing pulling it sits square on hips.
     var couple = rest()
     for who in Body:
       let yaw = couple.chestStance(who).facing - couple.stance[who].facing
@@ -332,9 +338,10 @@ suite "Internal: Two dancers in rigid body engine":
 
   test "no joint goes past what rig allows it, at rest or through quarter":
     #  Check while hold stands.
-    #    Turn is forced on by quarters at 1.10 m, and by half turn hands have parted by twenty
-    #      centimetres: what wrist does then is no pose model reports, and it was carried nine
-    #      degrees past its cone there once shoulder girdle could give.
+    #    Turn is forced on by quarters at 1.10 m.
+    #    By half turn hands have parted by twenty centimetres.
+    #      What wrist does then is no pose model reports.
+    #      It was carried nine degrees past its cone there once shoulder girdle could give.
     #    Rest and first quarter, with wrists at twenty and twist at fifty, are what this holds.
     var checked = 0
     for band in Band:
@@ -357,8 +364,8 @@ suite "Internal: Two dancers in rigid body engine":
 
   test "couple are never offered place inside each other":
     #  Hold only thing fixed about where couple stand.
-    #    Architect: stand for turn, hand height for turn, everything for turn, nothing fixed but
-    #      preventing collisions.
+    #    Architect: stand for turn, hand height for turn, everything for turn.
+    #      Nothing fixed but preventing collisions.
     #    So this is whole of what constrains standing, and if it does not hold nothing does.
     var count = 0
     for apart in stands(HUMAN):
@@ -368,22 +375,23 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "no distance couple could stand at carries turn further than one they chose":
-    #  Test standing, which was chosen at rest before this: wherever joints were freest standing
-    #    still.
-    #    Couple walked straight out of it -- measured, chain over crown stood at 0.96 and turned
-    #      0.22 where standing at 0.36 turns 1.12 -- because room to move standing still is not what
-    #      turning spends.
-    #    Law is argument maximum itself, so search broken any way at all fails here:
-    #    best started at infinity, sign of step dropped, range stopping short, rest
-    #    that never held counted as carrying.
-    #    To one step since 2026-09-18: stop is decided at moment something gives,
-    #    and search counts distances carrying within one step as carrying as far,
-    #    nearest of them kept (`chosen`).  Exact, this law would fail from noise
-    #    fix was for: one build carries one step more from one distance than
-    #    another build does, and neither is wrong.
-    #    Both sides are kept answers: search's choice, and walk from every distance
-    #      (`simulation/answers.nim`), each answered by simulation at stamp suite
-    #      "Internal: Answers" holds.
+    #  Test standing, once chosen at rest: wherever joints were freest standing still.
+    #    Couple walked straight out of it.
+    #      Measured, chain over crown stood at 0.96 and turned 0.22.
+    #      Standing at 0.36 turns 1.12.
+    #      Room to move standing still is not what turning spends.
+    #    Law is argument maximum itself, so search broken any way at all fails here.
+    #      Best started at infinity, sign of step dropped, range stopping short.
+    #      Rest that never held counted as carrying.
+    #    Held to one step: stop is decided at moment something gives.
+    #      Search counts distances carrying within one step as carrying as far.
+    #      Nearest of them is kept (`chosen`).
+    #      Exact, this law would fail from noise fix was for.
+    #        One build carries one step more from one distance than another build does.
+    #        Neither is wrong.
+    #    Both sides are kept answers: search's choice, and walk from every distance.
+    #      Each is answered by simulation at stamp suite "Internal: Answers" holds.
+    #      Walk from every distance is in `simulation/answers.nim`.
     let sweep = answered().sweepKept("shake at torso")
     for (chose, every) in [(sweep.negative, "shake at torso, negative"),
                            (sweep.positive, "shake at torso, positive")]:
@@ -395,9 +403,8 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "turn couple are said to reach is turn some distance carries":
-    #  Check `reaches`, which answers at first distance that carries turn rather than at best of
-    #    them, which is same answer for less work only so long as it looks at every
-    #    distance before saying no.
+    #  Check `reaches`, which answers at first distance that carries turn, not at best of them.
+    #    That is same answer for less work only while it looks at every distance before saying no.
     #    Walk that holds rest and never stops is turn running whole way.
     var found_any = false
     for walk in answered().walksKept("shake at torso, asked"):
@@ -408,14 +415,14 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "every walk that stops names what stopped it":
-    #  Walk is marked stopped only where `stoppedBy` names stop (`walk.walked`), so page
-    #    and report can say what ends each turn they show.
-    #    Every way of every sweep is read as kept and as walked again live, which laws
-    #      below walk anyway, so this walks nothing of its own.
-    #    Still that holds at no distance and in no plan is marked stopped and names no stop
-    #      (`seen.still`), and rig viewer says no pose holds there (`design/rig.nim`).  No
-    #      law stands such still: every still card Reference draws is modelled
-    #      (`suites/test_asks.nim`).
+    #  Walk is marked stopped only where `stoppedBy` names stop (`walk.walked`).
+    #    So page and report can say what ends each turn they show.
+    #    Every way of every sweep is read as kept and as walked again live.
+    #      Laws below walk those anyway, so this walks nothing of its own.
+    #    Still that holds at no distance and in no plan is marked stopped (`seen.still`).
+    #      It names no stop, and rig viewer says no pose holds there (`design/rig.nim`).
+    #    No law stands such still: every still card Reference draws is modelled.
+    #      See `suites/test_asks.nim`.
     var stops = 0
     let given = answered()
     for question in SWEEPS:
@@ -431,11 +438,13 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "walk asked whole count of steps stops at last of them, cut there too":
-    #  Check walk to `k` steps of turn, either way, holds rest and `k` moments past it, as walk
-    #    cut to `k` steps from longer one does (`walk.cut`): bound is reached within tolerance.
+    #  Check walk to `k` steps of turn, either way, holds rest and `k` moments past it.
+    #    So does walk cut to `k` steps from longer one (`walk.cut`).
+    #    Bound is reached within tolerance.
     #    Free couple, so nothing stops walk short of its bound.
-    #    Red with bound read exactly: ten steps of 0.02 sum to 0.19999999999999998, under 0.2,
-    #      so walk asked 0.2 took eleventh step to 0.22, and so did its cut, 2026-12-08.
+    #    Red with bound read exactly, 2026-12-08.
+    #      Ten steps of 0.02 sum to 0.19999999999999998, under 0.2.
+    #      So walk asked 0.2 took eleventh step to 0.22, and so did its cut.
     for step in [STEP, -STEP]:
       let long = walkedRaw(HUMAN, Band.Torso, FREE, Body.Two, APART, float(STEPS_WALKED) * STEP,
                            step, false, Body.Two)
@@ -453,10 +462,10 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "wind one stride short of swan is within stride of it":
-    #  Check swan's window holds wind one stride off swan (`walk.atSwan`), since plan strides at
-    #    most one stride: path wound `n` strides, swan at `n + 1`.
-    #    Red with window read exactly: wind of ten strides of 0.02 sums under 0.2, so swan at
-    #      0.22 had no wind within stride, 2026-12-08.
+    #  Check swan's window holds wind one stride off swan (`walk.atSwan`).
+    #    Plan strides at most one stride: path wound `n` strides, swan at `n + 1`.
+    #    Red with window read exactly, 2026-12-08.
+    #      Wind of ten strides of 0.02 sums under 0.2, so swan at 0.22 had no wind within stride.
     var path = Path(winds: @[0'turns])
     for n in 1..STRIDES_WINDOW:
       path.winds.add path.winds[^1] + STRIDE
@@ -471,8 +480,8 @@ suite "Internal: Two dancers in rigid body engine":
     #    Straight pole is crossed three times by hoop that winds more, so hoop's run alone decides.
     #    Hoop's shoulders within tolerance of one point in plan give no run, so no swan is drawn.
     #    Twice tolerance apart give run past pole's, so swan is drawn.
-    #    Domain: hoop's last shoulder off its first in plan by nought, half and twice tolerance at
-    #        scale of body, any way round; seeded.
+    #    Domain: hoop's last shoulder off its first in plan by nought, half and twice tolerance.
+    #      Tolerance is at scale of body, any way round; seeded.
     func toArms(points: array[7, Vector]): array[2, ArmPose] =
       ## Split polyline of one connection into its two arms, joined at its middle point.
       [ArmPose(shoulder: points[0], elbow: points[1], wrist: points[2], join: points[3]),
@@ -503,9 +512,9 @@ suite "Internal: Two dancers in rigid body engine":
 
   test "at rest every joint is free to move either way":
     #  Check `freedom`, which `roomAt` reads with: it counts both ends of range.
-    #    On `margin`, which counts stop with no ease as costing nothing to lean on,
-    #      straight elbow reads perfectly comfortable and every moment page draws
-    #      reports room it does not have.
+    #    `margin` counts stop with no ease as costing nothing to lean on.
+    #      On it, straight elbow reads perfectly comfortable.
+    #      Every moment page draws then reports room it does not have.
     let sweep = answered().sweepKept("shake at torso")
     for way in [sweep.negative, sweep.positive]:
       let couple = rest(Band.Torso, way.apart)
@@ -514,13 +523,12 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "left arm's room is right arm's mirrored, eases carried with their ends":
-    #  Check judge's room on rig whose two twist eases differ: left arm mirrors right arm's
-    #      joint.
+    #  Check judge's room on rig whose two twist eases differ: left arm mirrors right arm's joint.
     #    Its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
     #    Human's twist eases are equal, so only rig that parts them reads ease left behind.
     #    Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
-    #    Red with `roomAt`'s own copy of swap, which swapped left arm's ends and left each ease
-    #        where rig names it, found 2026-12-11.
+    #    Red with `roomAt`'s own copy of swap, found 2026-12-11.
+    #      That copy swapped left arm's ends, and left each ease where rig names it.
     const floor_eased = 8  # Count samples of 41 whose twist sits in ease: 10, computed 2026-12-11.
     var rig = HUMAN
     rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
@@ -549,15 +557,17 @@ suite "Internal: Two dancers in rigid body engine":
 
   test "no arm swings past what rig allows while hold still stands":
     #  Read what engine lacks: it holds elbow, wrist and twist.
-    #    Extension and adduction across body it was never given -- rig states them as two ranges of
-    #      their own and engine offers one cone -- so nothing holds them but this reading.
-    #    Asking only once hands had parted meant nothing held them at all: follow could turn two
-    #      whole turns and more with their arm wrapped away behind them, and sweep called it free.
-    #    `GIVE` is what arm resting against its end may sink by, and is claim in its
-    #    own right: torque holding arm back has to be stiff enough that pressed arm
-    #    stays within it.  Slackening this figure to make suite pass would be
-    #    weakening test; it is here because model now says arm may lean on its end,
-    #    and it still fails outright if that lean is not held.
+    #    Extension and adduction across body it was never given.
+    #      Rig states them as two ranges of their own, and engine offers one cone.
+    #      So nothing holds them but this reading.
+    #    Asking only once hands had parted meant nothing held them at all.
+    #      Follow could turn two whole turns and more with their arm wrapped away behind them.
+    #      Sweep called it free.
+    #    `GIVE` is what arm resting against its end may sink by, and is claim in its own right.
+    #      Torque holding arm back has to be stiff enough that pressed arm stays within it.
+    #      Slackening this figure to make suite pass would be weakening test.
+    #      It is here because model now says arm may lean on its end.
+    #      It still fails outright if that lean is not held.
     let sweep = swept(HUMAN, Band.Torso, SHAKE, most = 1.5'turns, apart = APART)
     check sweep.found_rest
     for walk in [sweep.positive, sweep.negative]:
@@ -571,11 +581,11 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "every capsule page draws is one engine was given":
-    #  Hold page to engine: page is debug view, so its honesty rests on this: list it draws from is
-    #    list handed to engine, recorded as it was handed over rather than worked
-    #    out again afterwards.
-    #    Two trunks of four capsules and one face, four shoulders of one, and four arms of upper
-    #      arm, forearm and hand of three, is what `build` makes.
+    #  Hold page to engine: page is debug view, so its honesty rests on this.
+    #    List it draws from is list handed to engine.
+    #      It is recorded as it was handed over, rather than worked out again afterwards.
+    #    `build` makes two trunks of four capsules and one face, and four shoulders of one.
+    #    It makes four arms too, each of upper arm, forearm and hand of three.
     let couple = rest()
     check couple.shapes.len == 2 * (4 + 1) + 4 + 4 * (2 + 3)
     var trunks, faces, girdles, limbs = 0
@@ -594,11 +604,12 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "wall of shoulder's edge weighs upper arm as engine does":
-    #  Check wall's damper, critical on upper arm's inertia about shoulder (`rigid.holdSwing`),
-    #    reckoned from capsule `buildLimb` builds (`inertiaUpper`) and never asked of engine.
-    #    Link built otherwise leaves damper reckoned on arm engine does not have, and arm
-    #      crossing seam at 270 under-damped.  Engine weighs each link about its own centre;
-    #      carried to shoulder, across link's length, it is damper's figure.
+    #  Check wall's damper, critical on upper arm's inertia about shoulder (`rigid.holdSwing`).
+    #    It is reckoned from capsule `buildLimb` builds (`inertiaUpper`), and never asked of engine.
+    #    Link built otherwise leaves damper reckoned on arm engine does not have.
+    #      Then arm crossing seam at 270 is under-damped.
+    #    Engine weighs each link about its own centre.
+    #      Carried to shoulder, across link's length, it is damper's figure.
     #    Red with damper's figure taken about link's centre, not carried to shoulder.
     let couple = rest()
     var uppers = 0
@@ -617,17 +628,18 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "no arm carried across seam at 270 lands past edge's give":
-    #  Check crossings of seam: shoulder's edge steps down 8.6 degrees at 270 of meridian, from
-    #    adults' to men's, where adults stop deciding (`shoulder.SPAN_ADULTS`).  Arm under adults'
-    #    edge that crosses there lies past men's: wall holds it to men's edge before it crosses, so
-    #    crossing lands within give and stops no walk.
-    #    Found 2026-10-11: left to left above from 0.46 m stopped at 0.38 of turn, follow's left
-    #      arm carried from 269.1 to 270.0 degrees of meridian between two moments, 6.9 degrees
-    #      past men's edge (`rigid.holdSwing`, its cost).
-    #    Domain: every arm, held or free, of that way of that hold from every distance couple
-    #      may stand at, each moment to next: 109 crossings in 50 walks, 2026-10-12.
-    #    Red with wall on shoulder's edge as it steps: 4 crossings landed 2.7 to 7.9 degrees past
-    #      men's edge, each stopping its walk.
+    #  Check crossings of seam: shoulder's edge steps down 8.6 degrees at 270 of meridian.
+    #    It steps from adults' to men's, where adults stop deciding (`shoulder.SPAN_ADULTS`).
+    #    Arm under adults' edge that crosses there lies past men's.
+    #      Wall holds it to men's edge before it crosses.
+    #      So crossing lands within give and stops no walk.
+    #    Found 2026-10-11: left to left above from 0.46 m stopped at 0.38 of turn.
+    #      Follow's left arm went from 269.1 to 270.0 degrees of meridian between two moments.
+    #      It lay 6.9 degrees past men's edge (`rigid.holdSwing`, its cost).
+    #    Domain: each arm, held or free, of that way and hold, from each distance couple stand at.
+    #      Read each moment to next: 109 crossings in 50 walks, 2026-10-12.
+    #    Red with wall on shoulder's edge as it steps.
+    #      Then 4 crossings landed 2.7 to 7.9 degrees past men's edge, each stopping its walk.
     var aparts: seq[Metres]
     for apart in stands(HUMAN): aparts.add apart
     var
@@ -644,17 +656,19 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "wall's edge is shoulder's but on wedge before seam at 270, climbing from men's at slope":
-    #  Keep wall's edge within shoulder's: wall holds arm to its own edge (`rigid.edgeWall`), and
-    #    judge to shoulder's, so arm wall holds within give of its edge lies within give of
-    #    shoulder's.  At 270 shoulder's edge
-    #    steps 8.6 degrees, adults' to men's, and wall's edge climbs back from men's there at
-    #    `SLOPE_SEAM`, so arm carried across seam meets no step.
-    #    Cost wall states is held too (`rigid.holdSwing`): wall's edge lies inside shoulder's on
-    #      one wedge before seam alone, `WEDGE_SEAM` wide, and climbs at its slope all across it.
-    #      Wall flat from men's edge at seam, or climbing at 0.8 or 1.9, fails here, measured
-    #      2026-10-12.
-    #    Read every hundredth of degree of meridian, and either side of seam from `HUNDREDTH`
-    #      down to millionth of it, where shoulder's own edge steps.
+    #  Keep wall's edge within shoulder's: wall holds arm to its own edge (`rigid.edgeWall`).
+    #    Judge holds arm to shoulder's edge.
+    #    So arm wall holds within give of its edge lies within give of shoulder's.
+    #    At 270 shoulder's edge steps 8.6 degrees, adults' to men's.
+    #      Wall's edge climbs back from men's there at `SLOPE_SEAM`.
+    #      So arm carried across seam meets no step.
+    #    Cost wall states is held too (`rigid.holdSwing`).
+    #      Wall's edge lies inside shoulder's on one wedge before seam alone, `WEDGE_SEAM` wide.
+    #      It climbs at its slope all across it.
+    #      Wall flat from men's edge at seam fails here, measured 2026-10-12.
+    #      So does wall climbing at 0.8 or 1.9.
+    #    Read every hundredth of degree of meridian, and either side of seam.
+    #      Seam is read from `HUNDREDTH` down to millionth of it, where shoulder's edge steps.
     let seam = SEAM
     var
       meridian = Radians(0.0)
@@ -691,8 +705,9 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "men's edge at seam read at build time is one run time reads":
-    #  Hold bits of `rigid.EDGE_MEN_SEAM`, which compiler's `cos` and `sin` read, to those run
-    #    time's read: wall's edge, and so every recording, holds bit for bit only where they agree.
+    #  Hold bits of `rigid.EDGE_MEN_SEAM` to bits run time's `cos` and `sin` read.
+    #    Compiler's `cos` and `sin` work out that constant.
+    #    Wall's edge, and so every recording, holds bit for bit only where they agree.
     #    Bits, not tolerance, since tolerance would pass edge that moves recordings.
     let seam = toRadians(SPAN_ADULTS.upper)
     check cast[uint64](float(SEAM)) == cast[uint64](float(seam))
@@ -701,13 +716,13 @@ suite "Internal: Two dancers in rigid body engine":
 
   test "arm's three links run end to end":
     #  Hold links joined: drawing that lets links drift apart draws arm nobody has.
-    #    Far end of one link and near end of next are same joint, so they meet within what solver
-    #      lets joint separate.
+    #    Far end of one link and near end of next are same joint.
+    #      So they meet within what solver lets joint separate.
     #    Hand is read along its middle capsule (`rigid.handCapsules`).
-    #    Each capsule is set in from its joints by its own radius, so two that meet at one
-    #      joint end their two radii apart: forearm and hand, 60 mm, where elbow's two ends
-    #      are 90.  Read against one bound of 100 mm for both, hand laid 30 mm off its
-    #      wrist passed, measured 2026-10-09.
+    #    Each capsule is set in from its joints by its own radius.
+    #      So two that meet at one joint end their two radii apart.
+    #      Forearm and hand end 60 mm apart, where elbow's two ends are 90.
+    #      One bound of 100 mm for both passed hand laid 30 mm off its wrist, measured 2026-10-09.
     let couple = rest()
     for who in Body:
       for arm in Arm:
@@ -729,8 +744,8 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "capsules move where couple move":
-    #  Guard against drawing frozen at rest: ends are asked of engine each moment, so
-    #    turning one dancer has to move their arms and leave other's trunk alone.
+    #  Guard against drawing frozen at rest: ends are asked of engine each moment.
+    #    So turning one dancer has to move their arms and leave other's trunk alone.
     var couple = rest()
     let before = couple.ends(couple.shapes[0])
     var arms_before: seq[tuple[a, z: Vector]]
@@ -744,12 +759,12 @@ suite "Internal: Two dancers in rigid body engine":
     for i in 0..<arms_before.len:
       moved = max(moved, distance(arms_before[i].a, arms_after[i].a))
     check moved > TURN_MOVED
-    #  Let other dancer's trunk yaw on hips as hold pulls, and nothing else:
-    #    each capsule end keeps its distance from hip axis and its height.
-    #    That still catches drawing frozen, and catches trunk carried off or tilted, which
-    #      "stays put" also caught and yaw does not break.
-    #    To tenth of millimetre, not micron: waist is soft constraint, and chest under hold measured
-    #      ten microns off hip axis (9.7e-6 m, 2026-09-12).
+    #  Let other dancer's trunk yaw on hips as hold pulls, and nothing else.
+    #    Each capsule end keeps its distance from hip axis and its height.
+    #    That still catches drawing frozen, and catches trunk carried off or tilted.
+    #      Law "stays put" caught those too, and yaw does not break them.
+    #    To tenth of millimetre, not micron: waist is soft constraint.
+    #      Chest under hold measured ten microns off hip axis (9.7e-6 m, 2026-09-12).
     let
       hip = couple.stance[Body.One].toAxes.origin
       after = couple.ends(couple.shapes[0]).a
@@ -761,15 +776,15 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "rig is same seen in mirror":
-    #  Hold that lead's left to follow's left, reflected, is lead's right to follow's right,
-    #    and turning one way reflects to turning other.
-    #    Anything applied per arm in body's mirrored terms has to say whether it is vector or
-    #      pseudovector: torque is pseudovector, and mirroring it as vector turned left arm's own
-    #      correction into shove further out.
-    #    Where couple stand each way is search's answer, kept; how far each walk
-    #      goes from there, and what stops it, is walked live (`live`).
-    #    Simulation answers R-r as L-l reflected (`walk.twinAnswering`), so R-r is asked raw:
-    #      its search and its walks are engine's own, as they were before twins.
+    #  Hold that lead's left to follow's left, reflected, is lead's right to follow's right.
+    #    Turning one way reflects to turning other.
+    #    Anything applied per arm in body's mirrored terms says if it is vector or pseudovector.
+    #      Torque is pseudovector.
+    #      Mirroring it as vector turned left arm's own correction into shove further out.
+    #    Where couple stand each way is search's answer, kept.
+    #      How far each walk goes from there, and what stops it, is walked live (`live`).
+    #    Simulation answers R-r as L-l reflected (`walk.twinAnswering`), so R-r is asked raw.
+    #      Its search and its walks are engine's own, as they were before twins.
     let
       left_to_left = answered().sweepKept("left to left at torso")
       right_to_right = answered().sweepKept("right to right at torso")
@@ -777,23 +792,23 @@ suite "Internal: Two dancers in rigid body engine":
       left_to_left_negative = live("left to left at torso", false)
       right_to_right_positive = live("right to right at torso", true)
       right_to_right_negative = live("right to right at torso", false)
-    # Compare per way: standing distance is chosen per way, so it is compared per way, as every
-    #   other figure here is.
-    #   `Swept.apart` is whichever way went furthest, and when both run free they are equal and it
-    #     takes positive way for both -- which mirror does not equate, since positive way of one is
-    #     negative way of other.
+    # Compare per way: standing distance is chosen per way, so it is compared per way.
+    #   Every other figure here is compared so too.
+    #   `Swept.apart` is whichever way went furthest.
+    #     When both run free they are equal, and it takes positive way for both.
+    #     Mirror does not equate those, since positive way of one is negative way of other.
     #   Comparing it passed only while ways were not equal.
     #   Within one step of search grid, not exact.
-    #   Chest is dynamic and its yaw mirrors to two ten-thousandths of degree at rest and six
-    #     thousandths at 0.60 metres, but at 0.40 it sits four centimetres from contact and
-    #     engine's iteration order, which differs between mirror-image holds, is amplified there to
-    #     six tenths of degree.
-    #   Of two distances that carry equally far, one is then taken for one hold and other for its
-    #     mirror.
-    #   Turn reached and what stopped it are still held exact below, which is
-    #     what caught torque mirrored as vector.
-    #   Way that stood nowhere reads as not stopped at no turn, which matches its mirror
-    #     by nothing, so every way must stand.
+    #   Chest is dynamic, and its yaw mirrors to two ten-thousandths of degree at rest.
+    #     It mirrors to six thousandths at 0.60 metres.
+    #     At 0.40 it sits four centimetres from contact.
+    #     There engine's iteration order, which differs between mirror-image holds, is amplified.
+    #       It reaches six tenths of degree.
+    #   Of two distances carrying equally far, one is taken for one hold and other for its mirror.
+    #   Turn reached and what stopped it are still held exact below.
+    #     That is what caught torque mirrored as vector.
+    #   Way that stood nowhere reads as not stopped at no turn, which matches its mirror by nothing.
+    #     So every way must stand.
     for went in [left_to_left_positive, left_to_left_negative, right_to_right_positive,
                  right_to_right_negative]:
       check went.is_holding
@@ -804,10 +819,9 @@ suite "Internal: Two dancers in rigid body engine":
     check isAtLeast(float(SEEK), float(negative_apart))
     check left_to_left_positive.is_stopped == right_to_right_negative.is_stopped
     check left_to_left_negative.is_stopped == right_to_right_positive.is_stopped
-    # Turn reached within one step, not exact, since bodies became solid:
-    #   contact is where stop is decided now, and engine's contact is not mirror
-    #   symmetric to step -- mirror-image holds stop one step apart from same
-    #   distance, 0.02, measured 2026-09-13.
+    # Turn reached within one step, not exact, since bodies became solid.
+    #   Contact is where stop is decided now, and engine's contact is not mirror symmetric to step.
+    #   Mirror-image holds stop one step apart from same distance, 0.02, measured 2026-09-13.
     #   What stopped them is still exact.
     check isAtLeast(STEP, abs(left_to_left_positive.at - right_to_right_negative.at))
     check isAtLeast(STEP, abs(left_to_left_negative.at - right_to_right_positive.at))
@@ -816,12 +830,12 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "mirror twin's hands are question's, capsule by capsule":
-    #  Hold that twin answered in mirror (`walk.walked`) lays each side capsule of each hand on side
-    #    of hand where question walked raw lays it (`walk.walkedRaw`).  Mirror keeps order of
-    #    capsules across hand, since hand's own terms are mirrored with it.
-    #    Read as side of middle capsule, since engine is not exact in mirror: at rest,
-    #      twin's wrist stands 34 mm from question's.  Red with order turned about: each side
-    #      capsule on other side, measured 2026-10-09.
+    #  Hold where twin answered in mirror (`walk.walked`) lays each side capsule of each hand.
+    #    It lays each on side of hand where question walked raw lays it (`walk.walkedRaw`).
+    #    Mirror keeps order of capsules across hand, since hand's own terms are mirrored with it.
+    #    Read as side of middle capsule, since engine is not exact in mirror.
+    #      At rest, twin's wrist stands 34 mm from question's.
+    #    Red with order turned about: each side capsule on other side, measured 2026-10-09.
     let
       twin = walked(HUMAN, Band.Torso, RIGHT_TO_RIGHT, Body.Two, APART, STEP, STEP, false, Body.Two)
       raw = walkedRaw(HUMAN, Band.Torso, RIGHT_TO_RIGHT, Body.Two, APART, STEP, STEP, false,
@@ -852,12 +866,13 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "kept sweep of mirror twin is its other twin's, ways swapped":
-    #  Hold that simulation answers hold whose lead's right comes first as its mirror twin reflected
-    #    (`walk.twinAnswering`): way that turns positive is twin's that turns negative, and
-    #    distance, turn reached and what stopped it are twin's own, to last bit.
-    #    Pair is one engine does not mirror exactly: in `9bbf656:design/turns.json`, shake walked
-    #      raw reaches 1.36 turns one way, where left to right reaches 1.34 other way.  So law
-    #      fails where twin is answered raw, as it was before twins.
+    #  Hold that simulation answers hold with lead's right first as its mirror twin reflected.
+    #    Way that turns positive is twin's that turns negative (`walk.twinAnswering`).
+    #    Distance, turn reached and what stopped it are twin's own, to last bit.
+    #    Pair is one engine does not mirror exactly.
+    #      In `9bbf656:design/turns.json`, shake walked raw reaches 1.36 turns one way.
+    #      Left to right reaches 1.34 other way.
+    #      So law fails where twin is answered raw, as it was before twins.
     var pairs = 0
     let given = answered()
     for question in SWEEPS:
@@ -883,25 +898,25 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "held above, nothing stops single hold turning":
-    #  Answer Architect, who dances it: above is level that blocks by twist alone, and
-    #    floor's own table says no block either way for either single hold there.
-    #    Arms are clear of both bodies and swing is nowhere near its ends, so this
-    #      is what rig should say without being told.
-    #    Red before crown's own rule was put back: joined hands over crown go over
-    #    turning dancer's head, not between two bodies.  Pulled to midpoint, both
-    #    dancers reach across themselves, spend their adduction, and hold blocks at
-    #    0.28 of turn.
-    #    Whole turn, not turn and half: with bodies solid, cross-name hold winds
-    #    follow's shoulder to its end at 1.20 to 1.30 turning one way from every
-    #    distance, which is twist alone and past every card.  Turn and half was
-    #    free only with arm through head.  Architect's to say whether that wind
-    #    is real.
-    #    And no held arm is carried to its swing's end on way there.  Architect,
-    #    watching viewer at 0.68 of cross-name turn: "no-one would let their arm
-    #    wrap behind their head like this".  Held arm sat at forty five degrees
-    #    behind frontal plane, swing's end, for six arm-moments of that sweep and
-    #    in its ease for fifty five, where going over top costs nothing: engine's
-    #    limits are walls and nothing preferred middle of range.
+    #  Answer Architect, who dances it: above is level that blocks by twist alone.
+    #    Floor's own table says no block either way for either single hold there.
+    #    Arms are clear of both bodies and swing is nowhere near its ends.
+    #      So this is what rig should say without being told.
+    #    Red before crown's own rule was put back.
+    #      Joined hands over crown go over turning dancer's head, not between two bodies.
+    #      Pulled to midpoint, both dancers reach across themselves and spend their adduction.
+    #      Hold then blocks at 0.28 of turn.
+    #    Whole turn, not turn and half.
+    #      Cross-name hold, bodies solid, winds follow's shoulder to its end at 1.20 to 1.30 turns.
+    #      That holds turning one way from every distance, which is twist alone and past every card.
+    #      Turn and half was free only with arm through head.
+    #      Architect's to say whether that wind is real.
+    #    And no held arm is carried to its swing's end on way there.
+    #      Architect watched viewer at 0.68 of cross-name turn.
+    #        Their words: "no-one would let their arm wrap behind their head like this".
+    #      Held arm sat forty five degrees behind frontal plane, swing's end, for six arm-moments.
+    #        It sat in its ease for fifty five, where going over top costs nothing.
+    #      Engine's limits are walls, and nothing preferred middle of range.
     for key in ["left to left over crown", "left to right over crown"]:
       let (positive, negative) = (live(key, true), live(key, false))
       check positive.is_holding or negative.is_holding
@@ -919,18 +934,18 @@ suite "Internal: Two dancers in rigid body engine":
 #[ Sweep Stances ]#
 
 suite "Internal: Couple stand for sweep":
-  #  Check where couple stand for sweep, chosen from every distance walked, by what
-  #    each carried and how its arms moved.
-  #    Both are chaotic: two walks differing in last bit answer differently, and same source built
-  #      by another compiler differs in last bits.
+  #  Check where couple stand for sweep, chosen from every distance walked.
+  #    Choice reads what each carried and how its arms moved.
+  #    Both are chaotic: two walks differing in last bit answer differently.
+  #      Same source built by another compiler differs in last bits.
   #    Choice has to stand still under that.
   func toCarries(rows: openArray[(float, Turns, bool, float)]): seq[Carry] =
     ## Read walked distances as recorded below, each length as figure in metres.
     for (apart, got, is_free, leap) in rows: result.add (Metres(apart), got, is_free, Metres(leap))
 
 
-  #  Record same-name single hold at torso, walked 0.8 of turn: distances carrying
-  #    most and their largest leaps, measured 2026-09-18.
+  #  Record same-name single hold at torso, walked 0.8 of turn, measured 2026-09-18.
+  #    It records distances carrying most and their largest leaps.
   #    L-l turning follow's positive way and R-r follow's negative are one hold seen in mirror.
   #    Nearer distances carry 0.46 at most, and 0.52 on carries 0.66.
   const
@@ -940,17 +955,17 @@ suite "Internal: Couple stand for sweep":
     right_to_right_negative = toCarries([
       (0.44, 0.72'turns, false, 0.135), (0.46, 0.72'turns, false, 0.174),
       (0.48, 0.72'turns, false, 0.106), (0.50, 0.72'turns, false, 0.121)])
-    #  Record same walks from same source, built into another binary: leaps differ by
-    #    up to thirty five per cent, and at 0.50 L-l carries 0.68 either way.
+    #  Record same walks from same source, built into another binary.
+    #    Leaps differ by up to thirty five per cent, and at 0.50 L-l carries 0.68 either way.
     left_to_left_positive_else = toCarries([
       (0.44, 0.72'turns, false, 0.114), (0.46, 0.72'turns, false, 0.169),
       (0.48, 0.72'turns, false, 0.133), (0.50, 0.68'turns, false, 0.163)])
     right_to_right_negative_else = toCarries([
       (0.44, 0.72'turns, false, 0.116), (0.46, 0.72'turns, false, 0.155),
       (0.48, 0.72'turns, false, 0.124), (0.50, 0.68'turns, false, 0.159)])
-    #  Record same hold at neck, walked whole sweep: L-l carries 1.00 from 0.42 and
-    #    0.98 from 0.38, and R-r 0.98 from both -- one step, which is how exactly
-    #    stop is decided.
+    #  Record same hold at neck, walked whole sweep.
+    #    L-l carries 1.00 from 0.42 and 0.98 from 0.38, and R-r 0.98 from both.
+    #    That is one step, which is how exactly stop is decided.
     left_to_left_high = toCarries([
       (0.36, 0.22'turns, false, 0.045), (0.38, 0.98'turns, false, 0.093),
       (0.40, 0.96'turns, false, 0.100), (0.42, 1.00'turns, false, 0.099),
@@ -959,9 +974,9 @@ suite "Internal: Couple stand for sweep":
       (0.36, 0.22'turns, false, 0.046), (0.38, 0.98'turns, false, 0.099),
       (0.40, 0.96'turns, false, 0.097), (0.42, 0.98'turns, false, 0.100),
       (0.44, 0.82'turns, false, 0.109), (0.46, 0.98'turns, false, 0.104)])
-    #  Record same hold over crown, running free from first distance: chest to chest
-    #    joined hands are pinned between torsos and pop up, 189 mm in one moment,
-    #    and from 0.42 on arms move under 90 mm.
+    #  Record same hold over crown, running free from first distance.
+    #    Chest to chest, joined hands are pinned between torsos and pop up, 189 mm in one moment.
+    #    From 0.42 on, arms move under 90 mm.
     left_to_left_above = toCarries([
       (0.36, MOST, true, 0.189), (0.38, MOST, true, 0.155), (0.40, MOST, true, 0.131),
       (0.42, MOST, true, 0.086), (0.44, MOST, true, 0.077), (0.46, MOST, true, 0.084)])
@@ -971,10 +986,10 @@ suite "Internal: Couple stand for sweep":
 
 
   test "stance chosen is same seen in mirror and built by another compiler":
-    #  Fail where five millimetres chose between equal 0.44 and 0.48 for R-r, leaps 135
-    #    and 106, and held it for L-l, 125 and 126: stances two steps apart for
-    #    one hold in mirror, and `rig is same seen in mirror` failed on this tree
-    #    and not on last, nothing about rig having changed.
+    #  Fail where five millimetres chose between equal 0.44 and 0.48 for R-r, leaps 135 and 106.
+    #    It held that choice for L-l, leaps 125 and 126.
+    #    So stances stood two steps apart for one hold in mirror.
+    #    So `rig is same seen in mirror` failed on this tree and not on last, rig unchanged.
     for (walks_a, walks_b) in [
       (left_to_left_positive, right_to_right_negative),
       (left_to_left_positive, left_to_left_positive_else),
@@ -986,9 +1001,9 @@ suite "Internal: Couple stand for sweep":
 
 
   test "turn that runs free is taken over any that stops, however far that one gave":
-    #  Check stance that carries turn free as far as asked outranks stance that gave at last
-    #    step, however little that one's arms move, and smoother of two free ones is taken
-    #    (`walk.chosen`).
+    #  Check stance that carries turn free as far as asked outranks stance that gave at last step.
+    #    That holds however little that one's arms move.
+    #    Smoother of two free ones is taken (`walk.chosen`).
     #    Free carry is marked by its own flag, and not by turn it carried (Article IV.4).
     const walks = toCarries([
       (0.36, MOST, false, 0.010), (0.38, MOST, true, 0.200), (0.40, MOST, true, 0.050),
@@ -1010,19 +1025,19 @@ suite "Internal: Couple stand for sweep":
 
 const  #  Bound how far any point of arm may move between two moments.
   LEAP = float(toRadians(STEP)) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
-    ## Bound furthest any point of arm may move between two moments: point carried at
-    ##   arm's span from turning axis goes 115 mm in one fiftieth of turn, and
-    ##   arm moving on its own at one metre per second while couple turn at
-    ##   quarter turn per second adds eight centimetres, both at once and along
-    ##   one line.
-    ##   Measured before: 245 to 891 mm, hands pinned between torsos popping up between heads, arms
-    ##     sliding off head's dome, and elbow of weightless arm wandering about line from shoulder
-    ##     to wrist.
+    ## Bound furthest any point of arm may move between two moments.
+    ##   Point carried at arm's span from turning axis goes 115 mm in one fiftieth of turn.
+    ##   Arm moving on its own at one metre per second adds eight centimetres.
+    ##     That is while couple turn at quarter turn per second.
+    ##   Both act at once and along one line.
+    ##   Measured before: 245 to 891 mm.
+    ##     Hands pinned between torsos popped up between heads, and arms slid off head's dome.
+    ##     Elbow of weightless arm wandered about line from shoulder to wrist.
     ##   After: 83 and 161 mm, second being wrist dragged in last moment before swing gives.
 
 func between(a, b, c, d: Vector): float =
-  ## Measure least distance between two segments, worked out here so law borrows
-  ##   nothing from what it checks.
+  ## Measure least distance between two segments.
+  ##   Worked out here, so law borrows nothing from what it checks.
   let
     first = b - a
     second = d - c
@@ -1054,8 +1069,9 @@ func between(a, b, c, d: Vector): float =
 func linkCapsules(
   rig: Rig, pose: ArmPose, hand: array[PartHand, tuple[a, z: Vector, radius: Metres]]
 ): seq[tuple[p, q: Vector, radius: Metres]] =
-  ## Build arm's links as engine holds them: upper arm and forearm set in from each joint by
-  ##   their radius, and hand's three capsules where engine has them (`walk.Moment.hands`).
+  ## Build arm's links as engine holds them.
+  ##   Upper arm and forearm are set in from each joint by their radius.
+  ##   Hand's three capsules are where engine has them (`walk.Moment.hands`).
   for (joint_a, joint_b) in [(pose.shoulder, pose.elbow), (pose.elbow, pose.wrist)]:
     let direction = unit(joint_b - joint_a).get
     result.add (joint_a + direction * rig.limb, joint_b - direction * rig.limb, rig.limb)
@@ -1063,9 +1079,9 @@ func linkCapsules(
 
 func deepestHeld(walk: Walk, links: seq[Link]): Metres =
   ## Measure deepest any link of any held arm sits in any body, over every moment.
-  ##   Read against trunk capsules where engine has them, with distance worked
-  ##     out here and not engine's manifolds.  Arm hangs from its own girdle and
-  ##     overlaps it by construction, so that one pair is left out.
+  ##   Read against trunk capsules where engine has them, with distance worked out here.
+  ##     Engine's manifolds are not read.
+  ##   Arm hangs from its own girdle and overlaps it by construction, so that one pair is left out.
   # One loop for each axis of data: moment, link, end, capsule, dancer, trunk capsule.
   # Split would hide its shape.
   for moment in walk.moments:
@@ -1091,10 +1107,11 @@ func deepestHeld(walk: Walk, links: seq[Link]): Metres =
 
 func leapIn(walk: Walk, links: seq[Link]): tuple[most: float, at: Turns] =
   ## Measure furthest any joint or join of any held arm moves between two moments, and where.
-  ##   Worked out here rather than borrowed from `walk.leap`, so law does not
-  ##     check simulation against itself.  `leap` reads breadth of hand too, and this
-  ##     does not (issue 605): in L-r low, edge of held hand moves 150 mm at 0.38 of
-  ##     turn, where join moves 137, measured 2026-10-11.
+  ##   Worked out here rather than borrowed from `walk.leap`.
+  ##     So law does not check simulation against itself.
+  ##   `leap` reads breadth of hand too, and this does not (issue 605).
+  ##     In L-r low, edge of held hand moves 150 mm at 0.38 of turn, where join moves 137.
+  ##     Measured 2026-10-11.
   # One loop for each axis of data: moment, link, end, joint.
   # Split would hide its shape.
   for j in 1..<walk.moments.len:
@@ -1156,9 +1173,9 @@ var  #  Hold mutable globals: thread takes one argument, so workers write into s
 
 proc going(id: int) {.thread.} =
   ## Take walks until none is left.
-  ##   Holds are constants, so each worker reads its own copy; each walk builds
-  ##     its own world; only numbers come back.  List of strings and sequences
-  ##     read by four threads is what `design/record.nim` records dying of.
+  ##   Holds are constants, so each worker reads its own copy.
+  ##   Each walk builds its own world; only numbers come back.
+  ##   `design/record.nim` records dying of list of strings and sequences read by four threads.
   {.cast(gcsafe).}:
     while true:
       let i = GO_NEXT.fetchAdd(1)
@@ -1193,11 +1210,11 @@ proc going(id: int) {.thread.} =
         WENTS[i] = toWent(walk, question.links)
 
 proc walkEveryWay() =
-  ## Walk, on every core at once, every way of every sweep from its kept distance,
-  ##   and two walks of `WALKS` drawn by stamp from their kept distances.
-  ##   Laws read nine of those fourteen ways between them, and law of answers reads
-  ##     all fourteen; twelve walked one after another cost 14.5 s of one law's time,
-  ##     measured 2026-09-24.  Way whose search found no distance is not walked.
+  ## Walk, on every core at once, every way of every sweep from its kept distance.
+  ##   Walk two walks of `WALKS` too, drawn by stamp, from their kept distances.
+  ##   Laws read nine of those fourteen ways between them, and law of answers reads all fourteen.
+  ##   Twelve walked one after another cost 14.5 s of one law's time, measured 2026-09-24.
+  ##   Way whose search found no distance is not walked.
   if GOES.len > 0: return
   let given = answered()
   for i, question in SWEEPS:
@@ -1244,9 +1261,8 @@ proc replayed(): seq[tuple[question: WalkAsked, kept: Walked, went: Went]] =
 
 
 proc corpus(): seq[Seen] =
-  ## Walk two single holds one way from where couple choose to stand, which
-  ##   is what pages draw: crown is where arm goes over head, torso is where arms
-  ##   lie against bodies.
+  ## Walk two single holds one way from where couple choose to stand, which is what pages draw.
+  ##   Crown is where arm goes over head, torso is where arms lie against bodies.
   ##   Walked live from kept answer (`live`), once, and read by two laws.
   @[("L-l above", Band.Crown, LEFT_TO_LEFT, live("left to left over crown", true)),
     ("L-r low", Band.Torso, LEFT_TO_RIGHT, live("left to right at torso", true))]
@@ -1254,20 +1270,19 @@ proc corpus(): seq[Seen] =
 
 
 suite "Internal: Arms move as arms do":
-  #  Answer Architect, watching viewer: bodies too rigid, arms crushed and passing
-  #    through them, sharp moves between frames.
-  #    Measured before these laws: forearm 45 mm inside its own trunk with nothing said, and hand
-  #      crossing 359 mm between first two moments.
+  #  Answer Architect, watching viewer: bodies too rigid, arms crushed and passing through them.
+  #    And sharp moves between frames.
+  #    Measured before these laws: forearm 45 mm inside its own trunk with nothing said.
+  #      Hand crossed 359 mm between first two moments.
   test "no arm sits inside any body in any moment":
-    #  Read against trunk capsules where engine has them, with distance worked
-    #    out here and not engine's manifolds, so engine is not asked to mark its
-    #    own work (Article II.9).
-    #    Not reader's `bodyGap` either: it draws parts as cylinders with flat ends, and over torso's
-    #      dome reads arm 37 mm inside body at rest where engine has it clear.
+    #  Read against trunk capsules where engine has them, with distance worked out here.
+    #    Engine's manifolds are not read, so engine never marks its own work (Article II.9).
+    #    Not reader's `bodyGap` either: it draws parts as cylinders with flat ends.
+    #      Over torso's dome it reads arm 37 mm inside body at rest, where engine has it clear.
     #    Own body counts as other does: engine collides own arm with own trunk.
-    #    Deeper than `THROUGH` is what model itself calls arm through body and stops at, so no
-    #      recorded moment may be deeper; engine once reported no touch with upper arm 67 mm inside
-    #      own head, which is what this is for.
+    #    Deeper than `THROUGH` is what model itself calls arm through body and stops at.
+    #      So no recorded moment may be deeper.
+    #      Engine once reported no touch with upper arm 67 mm inside own head; this is for that.
     for (name, band, links, went) in corpus():
       check went.is_holding
       check went.moments > 5
@@ -1276,12 +1291,12 @@ suite "Internal: Arms move as arms do":
 
 
   test "every shoulder hangs from its own body":
-    #  Answer Architect, on viewer at 1.68 of same-name crown turn: bodies "too rigid",
-    #    arms "get dislocated because of it".
-    #    Measured, no joint parts by more than four millimetres; what reads as dislocation is that
-    #      shoulder joint sits at 0.18 out and 1.40 up, where torso's stadium is 0.166 wide and its
-    #      dome has dropped below 1.24, so arm hangs from point nine centimetres outside body with
-    #      nothing between.
+    #  Answer Architect, on viewer at 1.68 of same-name crown turn.
+    #    Their words: bodies "too rigid", arms "get dislocated because of it".
+    #    Measured, no joint parts by more than four millimetres.
+    #      What reads as dislocation is that shoulder joint sits at 0.18 out and 1.40 up.
+    #      Torso's stadium is 0.166 wide, and its dome has dropped below 1.24.
+    #      So arm hangs from point nine centimetres outside body with nothing between.
     #    Rig had no shoulder girdle, in mass or in motion.
     #    Shoulder joint must lie inside some capsule of its own body that is not arm.
     var couple = build(HUMAN, standFaceToFace(APART), Band.Torso, @[])
@@ -1303,11 +1318,11 @@ suite "Internal: Arms move as arms do":
 
 
   test "still asked past face to face has its joined hands in their band":
-    #  Answer Architect: face to face arms may be at any height, and once couple are no
-    #    longer face to face hands must actually be above.
-    #    Still card was built at its facing and settled, and lift starts only after settling: over
-    #      crown at half turn every joined hand hung at hip height, 0.87 m, so every still past face
-    #      to face on Reference was answered with hands nowhere near its band.
+    #  Answer Architect: face to face, arms may be at any height.
+    #    Once couple are no longer face to face, hands must actually be above.
+    #    Still card was built at its facing and settled, and lift starts only after settling.
+    #      Over crown at half turn every joined hand hung at hip height, 0.87 m.
+    #      So each still past face to face on Reference had hands nowhere near its band.
     var found_pose = false
     for apart in stands(HUMAN):
       let (is_holding, couple) =
@@ -1326,13 +1341,15 @@ suite "Internal: Arms move as arms do":
 
   test "still at diamond is wound where open is not":
     #  Hold that winding is path, not facing.
-    #    Couple built at whole turn stand as they do at none: diamond read as open and swan as
-    #      cross, and every wound still on Reference was answered by unwound pose.
+    #    Couple built at whole turn stand as they do at none.
+    #      Diamond read as open and swan as cross.
+    #      Every wound still on Reference was answered by unwound pose.
     #    Turned there, diamond's two connections cross twice in plan where open's run clear.
-    #    Wound there whether or not pose holds, and from `diamond`: what is
-    #    claimed here is path, not hold.  From `APART` whole turn ends with arm
-    #    through body and one crossing, measured 2026-09-18 with hands asked
-    #    down to mid torso facing; from 0.70 it comes round with nothing given.
+    #    Wound there whether or not pose holds, and from `diamond`.
+    #      What is claimed here is path, not hold.
+    #    From `APART`, whole turn ends with arm through body and one crossing.
+    #      Measured 2026-09-18 with hands asked down to mid torso facing.
+    #    From 0.70 it comes round with nothing given.
     const diamond = Metres(0.70)
     proc crossed(turns: Turns): int =
       ## Count how many times two connections cross, wound there from `diamond`.
@@ -1365,23 +1382,26 @@ suite "Internal: Arms move as arms do":
 
 const  #  Bound overlap, strain, join and parting each still stands within.
   SLOP = Metres(0.005)  ## Allow engine's own linear slop, metres: overlap it never resolves.
-  AT_EASE = 0.1  ## Bound strain no dancer feels: two degrees of twenty into ease that is
-                ##   assumed to begin there, under what its own start is known to.
+  AT_EASE = 0.1
+    ## Bound strain no dancer feels: two degrees of twenty into ease.
+    ##   Ease is assumed to begin there, under what its own start is known to.
   DEGREE = toRadians(1'deg)  ## Hold one degree.
   JOINED = Metres(0.005)  ## Bound metres joined hands may sit apart and still be joined: slop.
   PART = Metres(0.002)
     ## Bound metres any joint of any arm may be pulled apart: dislocation past this.
 
 proc overlap(couple: Couple): tuple[depth: Metres, pair: string] =
-  ## Measure deepest any two capsules engine collides sit in each other, by geometry
-  ##   worked out here and not engine's manifolds, and which two.
-  ##   Pairs engine never collides are left out: capsules of one body, one arm's
-  ##     own links, girdle and upper arm it hangs from, trunk and girdles of one
-  ##     dancer, face and anything but arm's link or partner's girdle, and two joined palms.
+  ## Measure deepest any two capsules engine collides sit in each other, and which two.
+  ##   Measured by geometry worked out here, and not engine's manifolds.
+  ##   Pairs engine never collides are left out.
+  ##     They are capsules of one body, one arm's own links, and girdle and upper arm it hangs from.
+  ##     So are trunk and girdles of one dancer, and two joined palms.
+  ##     So is face against anything but arm's link or partner's girdle.
 
   proc isSkipped(shape_a, shape_b: Shape): bool =
-    ## Decide whether pair of shapes may overlap: one body, one arm's own links, or face and
-    ##   anything but arm's link or girdle.
+    ## Decide whether pair of shapes may overlap.
+    ##   Pair may overlap where of one body, or of one arm's own links.
+    ##   Face may overlap anything but arm's link or girdle.
     let limbs = {Mark.Upper, Mark.Fore, Mark.Palm}
     if shape_a.body == shape_b.body: return true
     let marks = {shape_a.mark, shape_b.mark}
@@ -1434,8 +1454,8 @@ func named(strain: Strain): string =
   joint & " " & $at.who & arm
 
 proc partedAt(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
-  ## Measure how far shoulder, elbow and wrist of one arm have each been pulled apart: engine's
-  ##     joints are soft, and what they give is dislocation.
+  ## Measure how far shoulder, elbow and wrist of one arm have each been pulled apart.
+  ##   Engine's joints are soft, and what they give is dislocation.
   ##   Joints are private to `rigid`, since only `build` makes them, so law reaches them here.
   privateAccess(Couple)
   privateAccess(Figure)
@@ -1448,8 +1468,8 @@ proc partedAt(couple: Couple, who: Body, arm: Arm): array[3, Metres] =
   ]
 
 proc poses(): seq[Posed] =
-  ## Stand every still of corpus live at its kept answer, once: strain for one
-  ##   law; overlap, joined hands and parted joints for other.
+  ## Stand every still of corpus live at its kept answer, once.
+  ##   Strain is for one law; overlap, joined hands and parted joints for other.
   ##   Two laws stood same eight poses each, 6.2 s apiece, measured 2026-09-24.
   if STILLS_POSED.len == 0:
     for question in STILLS[0..<CORPUS]:
@@ -1469,14 +1489,15 @@ proc poses(): seq[Posed] =
 
 
 suite "Internal: Every still stands at ease":
-  #  Answer Architect: every state is easily doable in reality without any strain,
-  #    effort or forcing; no clipping, no dislocations, no cheating.
-  #    Read where couple stand for each still: nothing at any end past `AT_EASE`, nothing through
-  #      anything, nothing pulled apart, hands joined.
+  #  Answer Architect: every state is easily doable in reality, without strain, effort or forcing.
+  #    No clipping, no dislocations, no cheating.
+  #    Read where couple stand for each still.
+  #      Nothing at any end past `AT_EASE`, nothing through anything, nothing pulled apart.
+  #      Hands joined.
   test "still couple stand for has nothing at its end":
     #  Read strain as nought outside every ease band, one at some end.
-    #    Every arm, held or free, both waists, every collarbone: free arm shoved to its end by
-    #      partner's trunk is strain couple feel, as much as held one's.
+    #    Every arm, held or free, both waists, every collarbone.
+    #      Free arm shoved to its end by partner's trunk is strain couple feel, as held one's is.
     #    Where to stand is kept answer; pose there is stood live (`poses`).
     for still in poses():
       let where = answered().stillKept(still.key)
@@ -1489,12 +1510,12 @@ suite "Internal: Every still stands at ease":
 
   test "free hand hangs relaxed, its fingers curled toward its palm":
     #  Answer Architect, 2026-10-04: free hand hangs relaxed, half curled, as hand at rest does.
-    #    Fingertip lies `rig.relaxed` from wrist and `rig.curled` off hand's own line, toward
-    #      palm.  Read off engine's own capsules: middle one of three runs from wrist to
-    #      fingertip, and side ones lie across knuckles (`rigid.relaxedCapsules`).  Palm
-    #      faces link's negative x for right arm and its x for left (`rigid.tieFrame`).
-    #    Red with curl turned across knuckles, 30 degrees off line still, and red with
-    #      engine never told of curl, measured 2026-10-09.
+    #    Fingertip lies `rig.relaxed` from wrist, and `rig.curled` off hand's line toward palm.
+    #    Read off engine's own capsules (`rigid.relaxedCapsules`).
+    #      Middle one of three runs from wrist to fingertip, and side ones lie across knuckles.
+    #    Palm faces link's negative x for right arm and its x for left (`rigid.tieFrame`).
+    #    Red with curl turned across knuckles, 30 degrees off line still, measured 2026-10-09.
+    #    Red too with engine never told of curl.
     let (is_holding, couple) =
       stood(HUMAN, Band.Crown, FREE, 0'turns, false, Body.Two, Metres(0.36))
     check is_holding
@@ -1531,15 +1552,14 @@ suite "Internal: Every still stands at ease":
 
 
   test "free couple at rest hang their arms by their sides":
-    #  Answer Architect: with nothing held, arms are down by sides and look joined to
-    #    nothing.
-    #    Every arm hangs near plumb, out by what its own flank pushes it, elbow near straight,
-    #      untwisted, and no arm comes within its own thickness of other dancer's arms.
-    #    Before this, hanging arms were twisted forty degrees and swung forward twenty by fixed
-    #      elbow moment, forearms pointing at partner, and free couple at rest stood with arms
-    #      crossed between them.
-    #    Hand is read where it is carried (`pointCarried`), on hand's own line: free hand
-    #      hangs relaxed, its fingers curled off that line.
+    #  Answer Architect: with nothing held, arms are down by sides and look joined to nothing.
+    #    Every arm hangs near plumb, out by what its own flank pushes it.
+    #      Elbow is near straight, and arm untwisted.
+    #    No arm comes within its own thickness of other dancer's arms.
+    #    Red with fixed elbow moment: hanging arms twisted forty degrees and swung forward twenty.
+    #      Forearms pointed at partner; free couple at rest stood with arms crossed between them.
+    #    Hand is read where it is carried (`pointCarried`), on hand's own line.
+    #      Free hand hangs relaxed, its fingers curled off that line.
     let (is_holding, couple) =
       stood(HUMAN, Band.Crown, FREE, 0'turns, false, Body.Two, Metres(0.36))
     check is_holding
@@ -1576,12 +1596,11 @@ suite "Internal: Every still stands at ease":
 
 
   test "free couple wound half a turn hang their arms by their sides":
-    #  Check same, wound to A02: follow's arms come along with turn and hang again once
-    #    it stops.
-    #    Before this, shoulder's spring at one hertz held hanging arm with two newton metres per
-    #      radian, and follow's arms lagged slow half turn by twenty five and forty nine degrees,
-    #      then crept back through settle to eighteen and thirty three, hand 413 mm off plumb --
-    #      flank's friction against spring nothing like weight of arm.
+    #  Check same, wound to A02: follow's arms come along with turn and hang again once it stops.
+    #    Red with shoulder's spring at one hertz: two newton metres per radian held hanging arm.
+    #      Follow's arms lagged slow half turn by twenty five and forty nine degrees.
+    #      Then they crept back through settle to eighteen and thirty three, hand 413 mm off plumb.
+    #      Flank's friction against spring was nothing like weight of arm.
     for turns in [-0.5'turns, 0.5'turns]:
       let (is_holding, couple) =
         stood(HUMAN, Band.Crown, FREE, turns, false, Body.Two, Metres(0.48))
@@ -1601,10 +1620,11 @@ suite "Internal: Every still stands at ease":
 
 
   test "no capsule of any arm sits in any other, hands joined, no joint parted":
-    #  Read against every capsule engine collides, with distance worked out here
-    #    and not engine's manifolds, so engine is not asked to mark its own work.
-    #    Deeper than slop is one thing in another; hands further apart than slop
-    #      are not joined; joint pulled further than `PART` is dislocation.
+    #  Read against every capsule engine collides, with distance worked out here.
+    #    Engine's manifolds are not read, so engine is not asked to mark its own work.
+    #    Deeper than slop is one thing in another.
+    #    Hands further apart than slop are not joined.
+    #    Joint pulled further than `PART` is dislocation.
     for still in poses():
       check answered().stillKept(still.key).is_holding
       check still.is_holding
@@ -1618,10 +1638,10 @@ suite "Internal: Every still stands at ease":
 
 
   test "hands are above whenever couple are not face to face, from rest on":
-    #  Answer Architect: face to face arms may be at any height; once couple are no
-    #    longer face to face hands must actually be above.
-    #    Hold that rests pillion is not face to face, so its hands are above at its rest, as its
-    #      card draws them.
+    #  Answer Architect: face to face, arms may be at any height.
+    #    Once couple are no longer face to face, hands must actually be above.
+    #    Hold that rests pillion is not face to face, so its hands are above at its rest.
+    #      That is as its card draws them.
     #    Keyed to hold's own rest instead, every same-name still was wound from hold at hip.
     let question = asked("same-name at rest")
     check answered().stillKept(question.key).is_holding
@@ -1635,17 +1655,17 @@ suite "Internal: Every still stands at ease":
 
 
   test "hands are up only while couple are not face to face, whole turns and all":
-    #  Answer Architect, on A09, wound half turn from pillion rest to face to face with
-    #    hands still over heads: modelled but unnatural.
-    #    Relaxed position facing is hands at mid torso; pillion or back to back they have to be
-    #      above; facing, arms naturally come down.
-    #    Whole turns fold away: couple wound whole turn face each other again and their hands are
-    #      down again, which `risen` keyed to wind from rest never let them be -- and swan may be
-    #      reached only so, one connection straightening out as arms come down.
-    #    Nought face to face, one from `RAISE` of turn away, whole turns and
-    #    all.  Going up hands rise over follow's head as they always did; coming
-    #    back they come forward off that crown first and then down: let down
-    #    straight from over crown to mid torso, they passed through head.
+    #  Answer Architect, on A09, wound half turn from pillion rest to face to face.
+    #    Hands still stood over heads: modelled but unnatural.
+    #    Relaxed position facing is hands at mid torso.
+    #      Pillion or back to back they have to be above; facing, arms naturally come down.
+    #    Whole turns fold away: couple wound whole turn face each other again, hands down again.
+    #      `risen` keyed to wind from rest never let them be so.
+    #      Swan may be reached only so, one connection straightening out as arms come down.
+    #    Nought face to face, one from `RAISE` of turn away, whole turns and all.
+    #    Going up, hands rise over follow's head as they always did.
+    #    Coming back, they come forward off that crown first and then down.
+    #      Let down straight from over crown to mid torso, they passed through head.
     var couple = build(HUMAN, restStance(Metres(0.44)), Band.Crown, CHAIN_CROSS_NAME, Body.Two)
     for wind in [0'turns, 0.1'turns, 0.2'turns, 0.3'turns, 0.5'turns, 0.7'turns, 0.9'turns,
                  1'turns, 1.5'turns]:
@@ -1675,10 +1695,10 @@ suite "Internal: Every still stands at ease":
 
 
   test "couple rest away as built at every wind, and hands of rest away are risen whole":
-    #  Hold whether couple rest Face-to-back to what `build` was asked (`Couple.is_away`), and
-    #      `risen` to it.
-    #    `risen` read that rest as `rest_twist != 0.0` at `rigid.nim:1032` of `935d227cb`: exact
-    #        compare of float standing for state (issue 1068, simulation row 31).
+    #  Hold whether couple rest Face-to-back to what `build` was asked (`Couple.is_away`).
+    #    Hold `risen` to it too.
+    #    `risen` read that rest as `rest_twist != 0.0` at `rigid.nim:1032` of `935d227cb`.
+    #      That is exact compare of float standing for state (issue 1068, simulation row 31).
     #    Stance is turned after build, so rest stays where wind is read from, either way round.
     privateAccess(Couple)  # Flag is private to `rigid`, since only `build` sets it.
     for is_away in [false, true]:
@@ -1700,9 +1720,9 @@ suite "Internal: Every still stands at ease":
 
 
   test "facing couple rest their joined hands at mid torso":
-    #  Apply same ruling, on couple as they stand: cross-name chain at its face to
-    #    face rest, and same-name chain wound half turn from pillion rest to face
-    #    to face (A09), hold with every joined hand in torso band.
+    #  Apply same ruling, on couple as they stand.
+    #    Cross-name chain at its face to face rest holds with every joined hand in torso band.
+    #    So does same-name chain wound half turn from pillion rest to face to face (A09).
     #    Before, A09 stood at 0.60 m with every hand over crown.
     for name in ["cross-name at +0.0", "same-name at half"]:
       let
@@ -1745,8 +1765,8 @@ suite "Internal: Every still stands at ease":
 
   test "same still from same distance answers same twice":
     #  Check gives same verdict on same code.
-    #    Winding is chaotic enough that distances differing in their last bit answer differently, so
-    #      what is held is exact repetition: same distance, same numbers.
+    #    Winding is chaotic enough that distances differing in their last bit answer differently.
+    #      So what is held is exact repetition: same distance, same numbers.
     var got: array[2, Option[float]]
     for run in 0..1:
       let (is_holding, couple) =
@@ -1775,8 +1795,9 @@ suite "Internal: Answers":
 
 
   test "every question is answered, at distance couple may stand at":
-    #  Guard against kept distance off grid of `stands`: it would stand couple where search never
-    #    looked, and walk from there would be no walk search made.
+    #  Guard against kept distance off grid of `stands`.
+    #    It would stand couple where search never looked.
+    #    Walk from there would be no walk search made.
     var fars: seq[float]  # Plain: kept distance is one of grid's to last bit, so compared exactly.
     for far in stands(HUMAN): fars.add float(far)
     let given = answered()
@@ -1799,8 +1820,8 @@ suite "Internal: Answers":
 
 
   test "kept answers are what simulation answers now":
-    #  Walk from kept distance is search's own walk from there (`live`), so it
-    #    has to hold, carry and stop as kept one did, number for number.
+    #  Walk from kept distance is search's own walk from there (`live`).
+    #    So it has to hold, carry and stop as kept one did, number for number.
     #    And two walks from single distances, drawn by stamp, are walked again.
     #    Stamp says simulation has not changed; this says answers came from it.
     let given = answered()

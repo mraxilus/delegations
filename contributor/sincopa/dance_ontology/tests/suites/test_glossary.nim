@@ -1,15 +1,13 @@
 ## Hold chain's names to glossary they are meant to speak.
-##   `GLOSSARY.md` is agreed vocabulary, and every entry carries `_Avoid_` line
-##     naming words that entry replaced.  Nothing in project read that line, so
-##     build could print word glossary rejects and stay green -- which is what
-##     happened: chain's two middle shapes were written `X` and `box`, both
-##     listed under `_Avoid_`, while glossary called them `Cross` and
-##     `Diamond`.
-##   Law is glossary's, not this file's: document is parsed rather than
-##     restated, so ruling made there reaches build without second edit here
-##     (Article II.1).
-##   Every hold walks same chain (rule 31), so claim is made over both holds
-##     workbench draws, never over one example (Article IX.2).
+##   `GLOSSARY.md` is agreed vocabulary.
+##     Every entry carries `_Avoid_` line naming words that entry replaced.
+##   Nothing in project read that line, so build could print word glossary rejects and stay green.
+##     That happened: chain's two middle shapes were written `X` and `box`, both under `_Avoid_`.
+##     Glossary called them `Cross` and `Diamond`.
+##   Law is glossary's, not this file's: document is parsed rather than restated (Article II.1).
+##     So ruling made there reaches build without second edit here.
+##   Every hold walks same chain (rule 31).
+##     So claim is made over both holds workbench draws, never over one example (Article IX.2).
 
 {.experimental: "strictFuncs".}
 
@@ -37,15 +35,17 @@ const  #  Locate documents, and name terms, places and samples glossary laws rea
     ##   Rest of glossary is held to elsewhere; word another entry rejects is
     ##     no business of position's name.
   FACING_TERM = "Facing"
-    ## Hold entry naming facing.  Its capitalised rejected words are names facing
-    ##   once carried, which no reader may meet; lower-case ones, such as
-    ##   `front`, are common words page and report say in own sense.
+    ## Hold entry naming facing.
+    ##   Its capitalised rejected words are names facing once carried, which no reader may meet.
+    ##   Lower-case ones, such as `front`, are common words page and report say in own sense.
   DANCER_TERMS = ["Lead", "Follow"]
     ## List entries naming dancer, whose rejected words no page may say at all.
   SAID_IN = ["design", "app", "simulation", "src"]
-    ## List directories whose string literals reach reader: page written into markup,
-    ##   element set by browser, or row of `simulation/verdicts.md`.  Literals of `src/` reach
-    ##   reader through Explorer and Reference, which draw and name what model derives.
+    ## List directories whose string literals reach reader.
+    ##   Literal reaches page written into markup, element set by browser, or row of report.
+    ##     That report is `simulation/verdicts.md`.
+    ##   Literals of `src/` reach reader through Explorer and Reference.
+    ##     They draw and name what model derives.
   DOCUMENTS = ["pages" / "app" / "index.html"]
     ## List pages this project writes by hand rather than from Nim: Explorer's shell.
   HOLDS = [HAND_TO_HAND, [some Arm.Left, some Arm.Right]]
@@ -54,7 +54,8 @@ const  #  Locate documents, and name terms, places and samples glossary laws rea
     ## List entries naming page, whose rejected words no page may call it by.
   RIG_VIEWER = "rig viewer"
     ## Hold project's own name for third page, which keeps `viewer` that glossary rejects for
-    ##   Explorer (Architect, 2026-10-21); taken out of string before its words are read.
+    ##     Explorer.
+    ##   Architect ruled so on 2026-10-21; it is taken out of string before its words are read.
   SAMPLE = """
 let quote = '"'
 let hash = '#'
@@ -67,8 +68,9 @@ case shape
 of "Cross": discard
 let pair = {"lead": "Swan"}
 """
-    ## Hold each form of Nim source that reader must take as Nim takes it: quote and hash as
-    ##   characters, suffix of number, raw strings, block comment, label of case branch, key.
+    ## Hold each form of Nim source that reader must take as Nim takes it.
+    ##   They are quote and hash as characters, suffix of number, raw strings and block comment.
+    ##   So are label of case branch and key.
 
 
 func rejections(source: string): Table[string, seq[string]] =
@@ -86,8 +88,8 @@ func rejections(source: string): Table[string, seq[string]] =
 
 
 func replaced(source, term: string): seq[string] =
-  ## Collect capitalised words entry `term` rejects, in lower case: names that
-  ##   thing once carried, and not common words it also rejects.
+  ## Collect capitalised words entry `term` rejects, in lower case.
+  ##   They are names that thing once carried, and not common words it also rejects.
   for word in source.rejections.getOrDefault(term):
     if word.len > 0 and word[0].isUpperAscii: result.add word.toLowerAscii
 
@@ -129,10 +131,10 @@ const SAID = saidIn()  ## Hold every string literal that reaches reader, by file
 
 
 func readRungs(report: string): seq[tuple[turns: int, said, facing: string]] =
-  ## Read chain table of report: how far each rung is wound, word report gave
-  ##   that rung, and facing it stands at.
-  ##   Rung cell reads `<word> (<turns>)`, under header that names its columns,
-  ##     and facing cell follows it.
+  ## Read chain table of report.
+  ##   Read how far each rung is wound, word report gave that rung, and facing it stands at.
+  ##   Rung cell reads `<word> (<turns>)`, under header that names its columns.
+  ##     Facing cell follows it.
   var is_inside = false
   for line in report.splitLines:
     let bare = line.strip
@@ -207,9 +209,10 @@ suite "Internal: Chain speaks glossary":
 
 
 suite "Internal: Pages speak of the lead and the follow":
-  #  Hold pages to glossary: it rejects every gendered word for dancer, and page is where reader
-  #    meets it.  Readout of whole-cloth panel said `her arm`, and reason turn
-  #    blocked said `his reach`, while every other law passed.
+  #  Hold pages to glossary, which rejects every gendered word for dancer.
+  #    Page is where reader meets word.
+  #    Readout of whole-cloth panel said `her arm`, and reason turn blocked said `his reach`.
+  #    Every other law passed meanwhile.
   let
     source = readFile(GLOSSARY)
     rejected = source.avoided(DANCER_TERMS)
@@ -272,8 +275,9 @@ suite "Internal: Pages speak of the lead and the follow":
 
 
 suite "Internal: Pages name each page by glossary's own word":
-  #  Find what rename of pages left: `the app's frame` on card of Reference and rig viewer, and
-  #    `the viewer` in prose of Reference, while every other law passed.
+  #  Find what rename of pages left, while every other law passed.
+  #    It left `the app's frame` on card of Reference and rig viewer.
+  #    It left `the viewer` in prose of Reference.
   let
     source = readFile(GLOSSARY)
     rejected = source.avoided(PAGE_TERMS)
@@ -286,10 +290,10 @@ suite "Internal: Pages name each page by glossary's own word":
 
 
   test "no string a page shows calls a page by word glossary rejects for it":
-    #  Skip string of one word: it is name of element or key, as `app` that Explorer is drawn into,
-    #    and no reader reads it.
-    #    Cost: shell of Explorer is not read; its markup names element `app` and script
-    #      `app.js`, and its one line of text is its title.
+    #  Skip string of one word: it is name of element or key, and no reader reads it.
+    #    Such is `app` that Explorer is drawn into.
+    #    Cost: shell of Explorer is not read.
+    #      Its markup names element `app` and script `app.js`, and its one line of text is title.
     for (file, said, is_key) in SAID:
       if is_key or ' ' notin said: continue  # key, or name of element
       let words = said.toLowerAscii.replace(RIG_VIEWER, "")
@@ -302,11 +306,11 @@ suite "Internal: Pages name each page by glossary's own word":
 
 
 suite "Internal: The report speaks glossary":
-  #  Chain table of `simulation/verdicts.md` names every rung.  It said `X`, which
-  #    entry **Cross** rejects, while `design/parts` named same rung right: one
-  #    chain, two namings, one of them wrong.
-  #    Report is what reader of simulation reads, so law reads written bytes back
-  #      rather than function that wrote them (Article IX.5).
+  #  Chain table of `simulation/verdicts.md` names every rung.
+  #    It said `X`, which entry **Cross** rejects, while `design/parts` named same rung right.
+  #    So one chain had two namings, one of them wrong.
+  #    Report is what reader of simulation reads.
+  #      So law reads written bytes back rather than function that wrote them (Article IX.5).
   let
     source = readFile(GLOSSARY)
     rejected = source.avoided(CHAIN_TERMS)
@@ -337,10 +341,10 @@ suite "Internal: The report speaks glossary":
 
 
   test "every rung of report stands at facing model gives its turn":
-    #  Report reads facing off stance simulation winds couple to (`words.facingName`),
-    #    and model reads it off turn each dancer takes on spot (`rotation.facing`).
-    #    Chain rests Face-to-face and simulation turns follow, anticlockwise positive,
-    #      where model counts quarters to dancer's right.
+    #  Report reads facing off stance simulation winds couple to (`words.facingName`).
+    #    Model reads it off turn each dancer takes on spot (`rotation.facing`).
+    #    Chain rests Face-to-face and simulation turns follow, anticlockwise positive.
+    #      Model counts quarters to dancer's right.
     for (wound, _, said) in rungs:
       let
         turned = [rotation.Dancer.Lead: rotation.QuarterTurns(0),

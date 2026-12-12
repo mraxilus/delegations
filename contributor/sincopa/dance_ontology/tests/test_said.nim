@@ -4,26 +4,26 @@ targets: "js"
 cmd: "nim $target --hints:off -d:testing -d:nodejs -d:nimUnittestAbortOnError:on $options $file"
 """
 ## Hold prose browser writes to same two rules as prose written into markup.
-##   Explorer and rig viewer build their pages in browser, so no page on disk
-##     carries their sentences and `test_marks` cannot read them.  Gap was recorded
-##     rather than closed, and Explorer held nine sentences and two paragraphs
-##     past bounds when this first ran.
-##   Two shapes, because two pages are built two ways.  Explorer builds markup
-##     in pure functions that return it, so law calls them and reads what they
-##     return: law runs where mechanism runs (Article IX.5).  Viewer writes its
-##     sentences straight into elements, so they are held in one table
-##     (`rig_view.VERDICTS`) that law reads instead.
-##   No law needs browser.  Laws that count touch no document, and law of verdict writes only
-##     into one `std/dom` keeps in node for tests (`-d:nodejs`).
+##   Explorer and rig viewer build their pages in browser.
+##     So no page on disk carries their sentences, and `test_marks` cannot read them.
+##     Explorer held nine sentences and two paragraphs past bounds on first run of this law.
+##   Two shapes, because two pages are built two ways.
+##     Explorer builds markup in pure functions that return it.
+##       So law calls them and reads what they return: law runs where mechanism runs (Article IX.5).
+##     Viewer writes its sentences straight into elements.
+##       So they are held in one table (`rig_view.VERDICTS`) that law reads instead.
+##   No law needs browser.
+##     Laws that count touch no document.
+##     Law of verdict writes only into one `std/dom` keeps in node for tests (`-d:nodejs`).
 ##   Runs on JS target alone, because both pages import `std/dom`.
-##   Also holds what viewer says of where couple stand to recording it plays: its line is
-##     built from recording (`rig_view.where`), so law reads recording itself, through node.
-##   Also holds verdict viewer gives each still to how simulation reached it, as recording
-##     marks it: `showCaption` writes verdict into element, so law runs it and reads element.
-##   Also holds viewer to listening for each change of scheme, through whichever call
-##     browser's query offers.  Node has no window, so law stands one in for browser's own.
-##     No suite drives viewer in browser, so two laws of scheme are placeholders that skip
-##       (Article IX.9), and record holds what was driven by hand (`PROVENANCE.md`, Rig viewer).
+##   Also holds what viewer says of where couple stand to recording it plays.
+##     Its line is built from recording (`rig_view.where`), so law reads recording, through node.
+##   Also holds verdict viewer gives each still to how simulation reached it, as recording marks it.
+##     `showCaption` writes verdict into element, so law runs it and reads element.
+##   Also holds viewer to listening for each change of scheme, through whichever call query offers.
+##     Node has no window, so law stands one in for browser's own.
+##     No suite drives viewer in browser, so two laws of scheme skip as placeholders (Article IX.9).
+##       Record holds what was driven by hand (`PROVENANCE.md`, Rig viewer).
 
 {.experimental: "strictFuncs".}
 
@@ -110,8 +110,8 @@ suite "Internal: The Explorer says its prose in few words":
 
 suite "Internal: The rig viewer says its prose in few words":
   test "every verdict is one paragraph inside both bounds":
-    # Viewer writes each verdict into element rather than into markup, so each
-    # one stands as its own paragraph.
+    # Viewer writes each verdict into element rather than into markup.
+    #   So each one stands as its own paragraph.
     for said in VERDICTS:
       let markup = "<p>" & said & "</p>"
       for long in markup.longSentences:
@@ -125,15 +125,16 @@ suite "Internal: The rig viewer says its prose in few words":
 
 suite "Internal: The rig viewer says where couple stand":
   test "every moment of every entry says how far apart couple stand at that moment":
-    #  Check that viewer's line of where couple stand (`rig_view.where`) names metres between two
-    #    dancers' axes at moment shown, to two places, as recording has each stand there (`faces`).
+    #  Check that viewer's line of where couple stand (`rig_view.where`) names metres between them.
+    #    Metres run between two dancers' axes at moment shown, to two places.
+    #    Each stands where recording has them (`faces`).
     #    Walk keeps one distance through sweep, and planned sweep moves couple as plan has them.
-    #    Domain: every moment of every entry of rig's recording, stills and sweeps; still that
-    #      holds no pose keeps no moment, and says so instead.
-    #    Regression of pull request 629, as found on 2026-10-12 in review of `cd9ec9a8`: viewer
-    #      said 0.96 m at every moment of `Chain, cross name · above`, where couple stand 0.37 to
-    #      1.18 m apart, and 0.42 m for `Chain, same name · above`, where they stand 0.36 to
-    #      1.00 m apart.
+    #    Domain: every moment of every entry of rig's recording, stills and sweeps.
+    #      Still that holds no pose keeps no moment, and says so instead.
+    #    Regression of pull request 629, as found on 2026-10-12 in review of `cd9ec9a8`.
+    #      Viewer said 0.96 m at every moment of `Chain, cross name · above`.
+    #        There couple stand 0.37 to 1.18 m apart.
+    #      It said 0.42 m for `Chain, same name · above`, where they stand 0.36 to 1.00 m apart.
     let kept = parsed(readText(cstring(PATH_RIG)))
     var
       wrong: seq[string]
@@ -164,18 +165,19 @@ suite "Internal: The rig viewer says where couple stand":
 
 suite "Internal: The rig viewer says how the simulation reached each still":
   test "every still that holds is said to be planned or wound, as the recording marks it":
-    #  Check that viewer's verdict on still that holds (`rig_view.showCaption`) says how simulation
-    #    reached it: wound from rest and let settle (`walk.stood`), or planned arm by arm, engine
-    #    standing each moment of plan (`walk.plannedStill`), as recording marks it (`planned`).
-    #    Domain: every still page shows (`twins.stillsShown`), twin card as still it names,
-    #      mirrored, so C06 and C07 keep mark of C02 and C01.  Still that holds no pose keeps no
-    #      moment and is passed over; recording keeps none now.
-    #    Caption writes into element rather than returning markup, so law gives it two elements
-    #      it writes into, and reads verdict back (Article IX.5).
-    #    Regression of finding B-15 of issue 698, as found on 2026-10-22 in audit of project:
-    #      viewer said every still that holds was wound from rest and let settle, where seven
-    #      kept stills come from plan, A11, C01, C02, D01, D03, D06 and D07, and C06 and C07
-    #      mirror two of them.
+    #  Check that verdict on holding still (`rig_view.showCaption`) says how it was reached.
+    #    It was wound from rest and let settle (`walk.stood`), or planned arm by arm.
+    #      Planned still has engine stand each moment of plan (`walk.plannedStill`).
+    #    Recording marks which (`planned`).
+    #    Domain: each still page shows (`twins.stillsShown`), twin card as still it names, mirrored.
+    #      So C06 and C07 keep mark of C02 and C01.
+    #      Still that holds no pose keeps no moment and is passed over; recording keeps none now.
+    #    Caption writes into element rather than returning markup.
+    #      So law gives it two elements it writes into, and reads verdict back (Article IX.5).
+    #    Regression of finding B-15 of issue 698, as found on 2026-10-22 in audit of project.
+    #      Viewer said every still that holds was wound from rest and let settle.
+    #      Seven kept stills come from plan: A11, C01, C02, D01, D03, D06 and D07.
+    #      C06 and C07 mirror two of them.
     document.body = document.createElement("body")
     for name in [cstring"where", cstring"verdict"]:
       let element = document.createElement("p")
@@ -210,8 +212,8 @@ suite "Internal: The rig viewer says how the simulation reached each still":
 
 suite "Internal: The rig viewer listens for each change of scheme":
   test "viewer listens through whichever call browser's query offers, and its handler runs":
-    #  Check that viewer asks to hear each change of scheme (`rig_view.onSchemeChange`) through
-    #    `addEventListener` where query offers it, else through `addListener`, else not at all.
+    #  Check that viewer asks to hear each change of scheme (`rig_view.onSchemeChange`).
+    #    It asks by `addEventListener` where query offers it, else `addListener`, else not at all.
     #    Domain: every shape query can take of those two calls: both, either alone, or neither.
     #    Query of Safari before 14 offers `addListener` alone, so viewer falls back to it.
     #    Stand-in query runs each handler it hears, so law holds handler that viewer gives.

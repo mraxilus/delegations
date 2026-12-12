@@ -4,22 +4,21 @@ cmd: "nim c --hints:off -d:testing $options $file"
 """
 ## Run every suite that drives neither engine nor browser, as one binary (STYLE.md §6).
 ##
-##   Each suite under `suites/` was its own binary, and each paid its own compile of
-##     standard library and of whatever it imports.  Nineteen binaries took 62.4 s under
-##     testament, measured on this container; this one took 18.5 s, 11.1 s of it compile.
-##     Each suite still runs as it did, at import, under its own `suite` name.
-##   No `-d:nimUnittestAbortOnError:on`: failing check does not stop run, so every failure
-##     of every suite shows in one run.
-##   Debug build, since compile is most of cold run and runner keeps no cache.  Cold, on
-##     four cores on 2026-09-24, debug took 14.1 s to 16.4 s and `-d:release` 20.8 s.
-##     Release keeps `doAssert`, `assert`, bounds and overflow checks too, so this choice
-##     is about time alone.  `test_asks` and `test_limb` were `-d:danger`, which drops bounds,
-##     overflow and `assert`; built here they keep all three.
-##   Suites that drive engine (`test_engine`, `test_plan`, `test_read`, `test_rigid`) stay
-##     binaries of their own, three of them with `-d:danger`, because sweeps are slow.
+##   Compiler reads standard library, and each suite's imports, once for all suites.
+##     Figures of that saving: `PROVENANCE.md`, Tests, measured 2026-09-24 and unmeasured since.
+##     Each suite runs at import, under its own `suite` name.
+##   No `-d:nimUnittestAbortOnError:on`: failing check does not stop run.
+##     So every failure of every suite shows in one run.
+##   Debug build, since compile is most of cold run and runner keeps no cache.
+##     Cold, on four cores on 2026-09-24, debug took 14.1 s to 16.4 s and `-d:release` 20.8 s.
+##       Binary joined fewer suites then, so both are unmeasured since.
+##     Release keeps `doAssert`, `assert`, bounds and overflow checks too.
+##       So this choice is about time alone.
+##     `test_asks` and `test_limb` keep bounds, overflow and `assert`, which `-d:danger` drops.
+##   Suites that drive engine stay binaries of their own, since sweeps are slow.
+##     They are `test_engine`, `test_plan`, `test_read` and `test_rigid`, three with `-d:danger`.
 ##     `test_said` is compiled to JavaScript, so it stays one too.
-##   This binary links engine's C archive too, through `simulation/rigid.nim`, and calls
-##     nothing in it.
+##   Binary links engine's C archive too, through `simulation/rigid.nim`, and calls nothing in it.
 
 {.experimental: "strictFuncs".}
 
