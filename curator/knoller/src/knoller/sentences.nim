@@ -16,8 +16,7 @@
 ##     So one code string may make sentence long, as one token may make line wide (`form.nim`).
 ##   Where comments keep their own language, rule reads no sentence (`D3 a` of #1235).
 ##     Caller decides (`chain.nim`).
-##   Rule is experimental (`rules.nim`), so it gates no push.
-##     Curator projects and `koch.nim` still hold long sentences, which hand splits first.
+##   Rule is fast (`rules.nim`), so static pass of `curator/audit` reads it (`prose.nim` there).
 ##
 ##   Cost: claim that runs on to capitalised line of its step joins it, as comment form reads wrap.
 ##     So two claims read as one sentence where hand closed first with no mark.
