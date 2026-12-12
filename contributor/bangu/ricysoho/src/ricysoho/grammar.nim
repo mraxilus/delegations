@@ -1210,6 +1210,10 @@ func choose(chart: var Chart, head, start, finish: int): bool =
   ##       toi
   let key = keyCompleted(head, start)
   if key in chart.choices[finish]: return chart.choices[finish][key].isSome
+  # `JavaScript` cu zbasu pa dacti be re namcu ca ro nu pilno `choose` gi'e ralte ri ne'i
+  #     `Chart.open`
+  #   .i lo na'e zmiku cipra cu tcidu le samtci pe `JavaScript`
+  #   .i le temci be lo nu tcidu le cukta pe la .alis. cu na zmadu le ni frica be re nu merli
   let opened = (key, finish)
   if chart.open.containsOrIncl(opened): return false
   defer: chart.open.excl(opened)
