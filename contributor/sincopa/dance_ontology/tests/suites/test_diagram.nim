@@ -7,7 +7,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils, unittest]
+import std/[options, sequtils, strformat, strutils, unittest]
 
 import ../../src/dance_ontology
 
@@ -31,6 +31,27 @@ func number(element, name: string): Option[float] =
     let shut = element.find('"', at + key.len)
     doAssert shut >= 0, "Attribute should close its quote; got `" & element & "`."
     result = some(parseFloat(element[at+key.len..<shut]))
+
+func inksFixed(picture: string): seq[string] =
+  ## List each ink picture fixes itself: custom property with no fallback, then colour outside one.
+  var
+    at = 0
+    outside = ""
+  while at < picture.len:
+    let opens = picture.find("var(--", at)
+    if opens < 0:
+      outside.add picture[at..^1]
+      break
+    outside.add picture[at..<opens]
+    let
+      shuts = picture.find(')', opens)
+      property = (if shuts < 0: picture[opens..^1] else: picture[opens..shuts])
+    if ",#" notin property.replace(" ", ""): result.add property
+    at = (if shuts < 0: picture.len else: shuts + 1)
+  var hash = outside.find('#')
+  while hash >= 0:
+    result.add outside[hash..min(hash + 6, outside.high)]
+    hash = outside.find('#', hash + 1)
 
 
 
@@ -164,5 +185,13 @@ suite "Internal: The picture":
     # custom property with fallback and no ink is written down on its own.
     for target in FRAMES:
       let picture = renderFrame(target)
+      checkpoint &"Inks fixed in `{target.key}`: `{picture.inksFixed}`."
+      check picture.inksFixed.len == 0
       check picture.count('#') == picture.count("var(--")
       check picture.count('#') > 0
+
+
+  test "a colour written bare, or a property with no fallback, is an ink fixed":
+    # Count of `#` against count of `var(--` passes one of each side by side, which this reads.
+    check "fill=\"#123456\" stroke=\"var(--x)\"".inksFixed == @["var(--x)", "#123456"]
+    check "fill=\"var(--x, #123456)\" stroke=\"var(--y,#abcdef)\"".inksFixed.len == 0
