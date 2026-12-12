@@ -45,6 +45,7 @@
 ##   | `conversion`      | le stuzi poi pa cmavo be `SE` cu galfi ke'a                            |
 ##   | `nounAbstraction` | le glico cmene be le klesi be pa se tadji mu'u `event`                 |
 ##   | `mood`            | le klesi be pa jufra ja'i le glico selci'a be ro valsi be ri           |
+##   | `partsLujvo`      | ro valsi poi ro rafsi be pa lujvo cu sinxa ke'a                        |
 ##   |-------------------|------------------------------------------------------------------------|
 ##
 ## ni'o lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a
@@ -58,6 +59,8 @@ import std/[algorithm, options, sequtils, strutils]
 from std/unicode import Rune, runeLen, toRunes, `$`, `==`
 
 import ../ricysoho/[layers, places, selmaho, tanru]
+from ../ricysoho/dictionary import `$`, wordRafsi, wordsStem
+from ../ricysoho/lujvo import splitLujvo
 from ../ricysoho/names import namePlace, namesPlaces
 
 
@@ -452,6 +455,27 @@ func wordClass*(selmaho: string): string =
   of "BRIVLA": "brivla"
   of "CMENE": "cmene"
   else: selmaho
+
+
+func partsLujvo*(word: string): seq[string] =
+  ## dunda lo valsi poi ro rafsi be le lujvo po'u `word` cu sinxa ke'a ta'i le porsi to `#1415` toi
+  ##   .i lo kunti liste va'o lo nu le valsi cu se fendi no porsi be lo rafsi .a su'o re porsi
+  ##   .i pa rafsi poi sinxa no valsi .a su'o re valsi cu sinxa vo'a mu'u `brod`
+  ##   .i le pagbu cu se fendi ta'i le tarmi be lo rafsi to `CLL 4.5` .e `CLL 4.6` toi
+  ##   .i le jvoste na krasi le pagbu
+  ##   .i 26 lo 3049 lujvo pe le jvoste cu ponse lo pagbu poi le jvoste na ciska ke'a
+  ##       to `COUNT_PARTS_SAME` pe `test_meanings.nim` toi
+  let splits = splitLujvo(word)
+  if splits.len != 1: return
+  for piece in splits[0]:
+    let
+      short = wordRafsi(piece.rafsi)
+      stems = wordsStem(piece.rafsi)
+      whole = dictionary.word(piece.rafsi)
+    result.add(if short.isSome: $short.get
+        elif stems.len == 1: $stems[0]
+        elif whole.isSome: $whole.get
+        else: piece.rafsi)
 
 
 func called*(
