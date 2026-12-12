@@ -35,7 +35,7 @@ static:
   if not fileExists(LIBRARY):
     raise newException(
       IOError,
-      "Engine's library did not build, so nothing here can link; got:\n" & made,
+      "Engine's library did not build, so nothing here can link; got:\n`" & made & "`",
     )
 
 {.passC: "-I" & INCLUDE.}

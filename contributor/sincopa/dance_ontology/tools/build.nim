@@ -205,7 +205,7 @@ proc run(program: string, arguments: openArray[string], failure = "") =
     code = process.waitForExit
   process.close
   if code != 0:
-    let opening = if failure.len > 0: failure else: program & " failed"
+    let opening = if failure.len > 0: failure else: "Program `" & program & "` failed"
     raise newException(OSError, opening & "; got exit `" & $code & "`.")
 
 
@@ -262,7 +262,7 @@ proc assets() =
   if code != 0:
     raise newException(
       OSError,
-      "Shared store did not serve every font face asked for; got:\n" & written,
+      "Shared store did not serve every font face asked for; got:\n`" & written & "`",
     )
   var paths: seq[string]
   for line in written.splitLines:
@@ -272,7 +272,7 @@ proc assets() =
     raise newException(
       OSError,
       "Store answered with `" & $paths.len & "` paths for `" & $wanted.len &
-      "` font faces asked for, so which is which cannot be told; got:\n" & written,
+      "` font faces asked for, so which is which cannot be told; got:\n`" & written & "`",
     )
   for i, file in wanted:
     copyFile(paths[i], DIRECTORY_FONTS / file)
