@@ -220,6 +220,7 @@ Architect. The ledger reports each closed issue or pull request that still carri
 An item enters the queue from any of these:
 
 - a ⚠️ row in the sign-off of a delegate;
+- a ⛔ row whose second cell opens with `Architect`;
 - a request that its role answered, which now waits on the Architect to rule;
 - a pull request that is green and ready;
 - an issue that the ledger, the watch or the head workflow opened;
@@ -273,10 +274,10 @@ Its parts come in one order, and a part with nothing in it says `None.`:
 ## Combine without hiding
 
 Every row of every sign-off lands in exactly one part of the digest, or in Folded with where it
-went. A decision goes to Decisions or Facts, and so does an ℹ️ row that names its decision. A
-row that concluded goes to Done, since the latest digest is enough on its own. So does a ➖ row,
-with each carried rule that it names. A row marked ⏳, ⏸️, ⛔, ❌ or ⬜ goes to the `Waits on`
-cell of Delegates. A ⚠️ row goes with the card of the decision that it names.
+went. A decision goes to Decisions or Facts, and each ℹ️ row goes to Facts. A row that
+concluded goes to Done, since the latest digest is enough on its own. So does a ➖ row, with each
+carried rule that it names. A row marked ⏳, ⏸️, ⛔, ❌ or ⬜ goes to the `Waits on` cell of
+Delegates. A ⚠️ row goes with the card of the decision that it names.
 
 - **Keep the words of the delegate.** Never reword a question, an option or a consequence.
   Where one does not fit a card, shorten it, say in the card that you shortened it, and link
