@@ -1,28 +1,36 @@
-## Plan each run of test file: one compile for each backend under each configuration, each into
-##   cache of its own, with command built as testament builds it (`prepareTestCmd` of
-##   `testament/testament.nim`, same in Nim 2.4.0 and 2.4.2).
-##   Command is template of header with `$target`, `$options`, `$file`, `$filedir` and `$nim`
-##     replaced, and leading `nim ` replaced by compiler, as testament replaces each. Compiler is
-##     quoted for shell, where testament writes it bare.
-##   Options are default of backend (`-d:nodejs` for JavaScript), then `--nimCache` and `--out` of
-##     run, then configuration, so configuration speaks last. `--backend` or `-b` inside
-##     configuration moves run to that backend, as testament moves it (`changeTarget`).
-##   Rerun is same command without `--nimCache` and `--out` of run, spaces joined (`Run.rerun`): it
-##     reproduces compile by hand, and log keeps command as run.
+## Plan each run of test file: one compile for each backend under each configuration.
+##   Each compile goes into cache of its own.
+##   Command is built as testament builds it (`prepareTestCmd` of `testament/testament.nim`, same
+##       in Nim 2.4.0 and 2.4.2).
+##   Command is template of header with these replaced, as testament replaces each:
+##     `$target`, `$options`, `$file`, `$filedir` and `$nim`.
+##     Leading `nim `, replaced by compiler.
+##   Compiler is quoted for shell, where testament writes it bare.
+##   Options are these, in order, so configuration speaks last:
+##     Default of backend (`-d:nodejs` for JavaScript).
+##     `--nimCache` and `--out` of run.
+##     Configuration.
+##   `--backend` or `-b` inside configuration moves run to that backend, as testament moves it
+##       (`changeTarget`).
+##   Rerun is same command without `--nimCache` and `--out` of run, spaces joined (`Run.rerun`).
+##     It reproduces compile by hand, and log keeps command as run.
 ##   Runs go configuration by configuration, each under every backend, in order testament takes.
-##   Each run compiles into directory of its own under `DIRECTORY_RUNS`, below working directory,
-##     named for path of file, backend and place of configuration (`directoryRun`), as
-##     `tests/test_k/c_2`: two runs share no cache, so none races another, and run of same file and
-##     configuration finds its cache again. Report prints that path, so it reads as what it holds.
-##     Testament keys its cache on configuration too, but writes program beside file, which
-##     holds only while configurations run one after another.
+##   Each run compiles into directory of its own under `DIRECTORY_RUNS`, below working directory.
+##     Directory is named for path of file, backend and place of configuration (`directoryRun`),
+##         as `tests/test_k/c_2`.
+##     Two runs share no cache, so none races another.
+##     Run of same file and configuration finds its cache again.
+##     Report prints path of directory, so it reads as what it holds.
+##     Testament keys its cache on configuration too, but writes program beside file.
+##       Writing program beside file holds only while configurations run one after another.
 ##   Program lands inside that directory, and runs from working directory, as testament runs it.
 ##     Log of failed run lands beside it (`pathLog`).
-##   Template naming what testament fills nothing for refuses file before any run (`nameUnfilled`),
-##     since every run of file would fail alike.
+##   Template naming what testament fills nothing for refuses file before any run (`nameUnfilled`).
+##     It does so since every run of file would fail alike.
 ##
 ##   Cost: configuration naming its own `--out` or `--nimCache` moves program or cache where run
-##     never looks; program it cannot find fails run, by name.
+##       never looks.
+##     Program run cannot find fails run, by name.
 ##   Cost: test reading files beside its own program (`getAppDir`) reads cache instead; no test
 ##     here does.
 
@@ -44,8 +52,8 @@ const  #  TODO: Document.
   PREFIXES_BACKEND = ["-b:", "-b=", "--backend:", "--backend="]
     ## List openings of word of configuration naming backend, as `nim` and testament read it.
   REJECTIONS_STRICT = "--unhandled-rejections=strict"
-    ## Spell option Node.js takes before program, so promise rejected unhandled fails it, as under
-    ##   testament.
+    ## Spell option Node.js takes before program.
+    ##   So promise rejected unhandled fails program, as under testament.
 
 
 type Run* = object  ## Define one compile of test file, for one backend under one configuration.
@@ -62,8 +70,8 @@ type Run* = object  ## Define one compile of test file, for one backend under on
 
 
 func targetIn*(configuration: string, target: Target): Target =
-  ## Read backend run compiles for: one last `--backend` or `-b` of configuration names, else
-  ##   `target`, as testament reads it.
+  ## Read backend run compiles for, as testament reads it.
+  ##   Backend is one last `--backend` or `-b` of configuration names, else `target`.
   ##   Words split as `std/parseopt` splits them (`parseCmdLine`), and value follows `:` or `=`.
   result = target
   for word in configuration.parseCmdLine:
@@ -72,18 +80,19 @@ func targetIn*(configuration: string, target: Target): Target =
 
 
 func toAbsolute*(path, root: string): string =
-  ## Read path absolute and normalized, relative one resolved against working directory `root`, so
-  ##   two paths naming one file read alike.
+  ## Read path absolute and normalized, relative one resolved against working directory `root`.
+  ##   So two paths naming one file read alike.
   normalizedPath(if path.isAbsolute: path else: root / path)
 
 
 func directoryRun*(path, root: string; target: Target; place: int): string =
-  ## Read directory run of test file compiles into: path of file below `root`, extension dropped,
-  ##   then backend and place of configuration counted from one, as `tests/test_k/c_2`.
-  ##   File outside `root` takes its name and hash of its absolute path instead, so no directory
-  ##     climbs out of `DIRECTORY_RUNS`.
-  ##   `root` is absolute already, so prefix decides what lies below it; `relativePath` would read
-  ##     working directory, which no function here reads.
+  ## Read directory run of test file compiles into, as `tests/test_k/c_2`.
+  ##   Path of file below `root` comes first, extension dropped.
+  ##   Backend and place of configuration counted from one follow.
+  ##   File outside `root` takes its name and hash of its absolute path instead.
+  ##     So no directory climbs out of `DIRECTORY_RUNS`.
+  ##   `root` is absolute already, so prefix decides what lies below it.
+  ##     `relativePath` would read working directory, which no function here reads.
   let
     absolute = path.toAbsolute(root)
     prefix = if root.endsWith(DirSep): root else: root & DirSep
@@ -126,15 +135,15 @@ func nameUnfilled*(command: string): string =
 
 
 func refusalTemplate*(command: string): string =
-  ## Read why template of command refuses file: `$` name testament fills nothing for; empty where
-  ##   template names none.
+  ## Read why template of command refuses file: `$` name testament fills nothing for.
+  ##   Empty where template names none.
   let name = command.nameUnfilled
   if name.len == 0: "" else: "header command names `" & name & "`, which testament does not fill"
 
 
 func spacesJoined*(command: string): string =
-  ## Write command with each run of spaces outside quotes as one space, and none at either end;
-  ##   empty `$options` of template otherwise leaves two.
+  ## Write command with each run of spaces outside quotes as one space, and none at either end.
+  ##   Empty `$options` of template otherwise leaves two.
   var quote = '\0'
   for c in command:
     if quote != '\0':
@@ -146,8 +155,9 @@ func spacesJoined*(command: string): string =
 
 
 func fillCommand(head: string; target: Target; options, path, directory, compiler: string): string =
-  ## Fill template of command, leading `nim` replaced already, as testament fills it
-  ##   (`prepareTestCmd`); `ValueError` where template names what testament fills nothing for.
+  ## Fill template of command, as testament fills it (`prepareTestCmd`).
+  ##   Leading `nim` is replaced already.
+  ##   `ValueError` where template names what testament fills nothing for.
   head % [
     "target", $target,
     "options", options,
@@ -160,7 +170,8 @@ func fillCommand(head: string; target: Target; options, path, directory, compile
 func planRuns*(path: string; header: Header; compiler, node, root: string): seq[Run] =
   ## Plan each run header asks of test file at path: one for each backend under each
   ##   configuration.
-  ##   `compiler` is absolute path of compiler; `node` that of Node.js, empty where PATH holds none;
+  ##   `compiler` is absolute path of compiler.
+  ##   `node` is absolute path of Node.js, empty where PATH holds none.
   ##   `root` is absolute working directory, which cache and `$filedir` resolve against.
   let
     absolute = path.toAbsolute(root)

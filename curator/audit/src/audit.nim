@@ -85,14 +85,14 @@ proc findingsPruned*(
   ##   Lives beside static pass rather than in it.
   ##     It lives there since form of row is pure check's, and existence of commit is git's.
   ##     Koch runs both under `check-files` and `check`.
-  ##   Shallow clone lacks old commits, so its log cannot tell commit git lacks from commit
-  ##       that never touched record (#1273).
+  ##   Shallow clone lacks old commits (#1273).
+  ##     So its log cannot tell commit git lacks from commit that never touched record.
   ##     Row whose commit log lacks and HEAD does not reach is unread there, and never finding.
   ##     So is row whose row of base HEAD does not reach, since commit fetched past cut reads
   ##         as no ancestor.
   ##     Koch names each (`reportUnread`), as read by hand in clone of depth 10, 2026-12-10.
-  ##     Cost: wrong row passes in shallow clone, and so does row naming cut, which log shows
-  ##         as adding each file.
+  ##     Cost: wrong row passes in shallow clone, and so does row naming cut.
+  ##       Log shows cut as adding each file.
   ##       `check-files` job fetches depth 0, so CI reads each row.
   ##     Cost: one `rev-parse` for each run, and in shallow clone one `merge-base` for each row
   ##         log or chain misses.

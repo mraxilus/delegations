@@ -1,26 +1,37 @@
-## Write each line assayer prints, as test runners that read well write theirs (nextest, pytest,
-##   testament).
-##   Report opens with line naming what starts (`lineStart`), as nextest opens: something prints at
-##     once, and it says how many runs go, of how many files, how many at once.
-##   Refused file prints as `error: <path>: <reason>` (`lineRefusal`), as compiler prints error;
-##     reason is lowercase with no period, after rustc.
-##   Run line opens with status word, `PASS` or `FAIL`, then duration, file, backend and
-##     configuration, each in column of its own (`lineRun`): eye scans first column, and `FAIL`
-##     greps, as testament means its `FAIL:`. Widths come from plan (`widths`), so columns align
-##     from first line however lines arrive. Word, not symbol, so text reads same without color.
-##   Failure prints after every run line, as pytest prints it, so list stays one line for each run
-##     (`linesFailure`): header naming run and reason, excerpt of output of step that failed,
-##     command that reproduces it, and log holding whole output (`textLog`).
-##   Excerpt drops what explains nothing (`excerpt`): hints and progress dots of compiler, frames
-##     of traceback outside working directory, tests `std/unittest` passed or skipped, and suite
-##     left empty. Then it keeps last
-##     `LINES_EXCERPT_MAX` lines, since compiler and program both end on their error, and says how
-##     many it cut. Common indent goes, so excerpt keeps its shape under one indent.
+## Write each line assayer prints, as test runners that read well write theirs.
+##   Such runners include nextest, pytest and testament.
+##   Report opens with line naming what starts (`lineStart`), as nextest opens.
+##     Something prints at once.
+##     Line says how many runs go, of how many files, how many at once.
+##   Refused file prints as `error: <path>: <reason>` (`lineRefusal`), as compiler prints error.
+##     Reason is lowercase with no period, after rustc.
+##   Run line opens with status word, `PASS` or `FAIL` (`lineRun`).
+##     Duration, file, backend and configuration follow.
+##     Each part stands in column of its own.
+##     Eye scans first column, and `FAIL` greps, as testament means its `FAIL:`.
+##     Widths come from plan (`widths`), so columns align from first line however lines arrive.
+##     Word, not symbol, so text reads same without color.
+##   Failure prints after every run line, as pytest prints it (`linesFailure`).
+##     So list stays one line for each run.
+##     Failure prints these:
+##       Header naming run and reason.
+##       Excerpt of output of step that failed.
+##       Command that reproduces it.
+##       Log holding whole output (`textLog`).
+##   Excerpt drops what explains nothing (`excerpt`):
+##     Hints and progress dots of compiler.
+##     Frames of traceback outside working directory.
+##     Tests `std/unittest` passed or skipped.
+##     Suite left empty.
+##   Then excerpt keeps last `LINES_EXCERPT_MAX` lines, and says how many it cut.
+##     It keeps last lines since compiler and program both end on their error.
+##   Common indent goes, so excerpt keeps its shape under one indent.
 ##   Count closes report (`lineSummary`): runs, time, passed, then failed and refused files where
-##     any, since clig.dev puts what matters most at end.
+##       any.
+##     Failed and refused files stand last, since clig.dev puts what matters most at end.
 ##   Path below working directory prints relative to it (`relative`), in every line.
-##   Color marks status, reason and count, and only where `as_color` asks (`painted`); caller
-##     decides it from terminal and environment (`command.nim`).
+##   Color marks status, reason and count, and only where `as_color` asks (`painted`).
+##     Caller decides `as_color` from terminal and environment (`command.nim`).
 ##
 ##   Cost: line wider than terminal wraps; no line is cut, so text stays whole for search.
 ##   Cost: duration over `99.9s` widens its column, and shifts columns after it on that line.
@@ -68,8 +79,8 @@ func padded(text: string, width: int): string =
 
 
 func relative*(text, root: string): string =
-  ## Write text with each path below `root` relative to it, as reader at `root` names it; root of
-  ##   file system leaves text as written, since its prefix is every separator.
+  ## Write text with each path below `root` relative to it, as reader at `root` names it.
+  ##   Root of file system leaves text as written, since its prefix is every separator.
   let prefix = if root.endsWith(DirSep): root else: root & DirSep
   if prefix.len <= 1: text else: text.replace(prefix, "")
 
@@ -118,10 +129,11 @@ func lineRun*(run: Run, outcome: Outcome, widths: Widths, root: string, as_color
 
 
 func isFrameOutside(line: string): bool =
-  ## Decide whether line is frame of traceback outside working directory, i.e. absolute path,
-  ##   position in brackets, then routine alone, as `/nim/lib/system/fatal.nim(62) sysFatal`.
-  ##   Position is line, or line and column as frame of compile time prints it; error line names
-  ##     more than routine after its position, so it stays.
+  ## Decide whether line is frame of traceback outside working directory.
+  ##   I.e. absolute path, position in brackets, then routine alone, as
+  ##       `/nim/lib/system/fatal.nim(62) sysFatal`.
+  ##   Position is line, or line and column as frame of compile time prints it.
+  ##   Error line names more than routine after its position, so it stays.
   ##   Line is read relative already (`relative`), so frame below working directory stays.
   let s = line.strip
   if not s.isAbsolute: return false
@@ -134,8 +146,11 @@ func isFrameOutside(line: string): bool =
 
 
 func isNoise(line: string): bool =
-  ## Decide whether line of output explains nothing of failure: hint or progress of compiler, frame
-  ##   of traceback outside working directory, or test `std/unittest` passed or skipped.
+  ## Decide whether line of output explains nothing of failure.
+  ##   Line explains nothing where it is one of these:
+  ##     Hint or progress of compiler.
+  ##     Frame of traceback outside working directory.
+  ##     Test `std/unittest` passed or skipped.
   let s = line.strip
   (s.len > 0 and s.allCharsInSet({'.'})) or s.startsWith("CC: ") or
       (s.endsWith("]") and (s.startsWith("Hint: ") or " Hint: " in s)) or line.isFrameOutside or
@@ -143,10 +158,12 @@ func isNoise(line: string): bool =
 
 
 func excerpt*(output, root: string): tuple[lines: seq[string], cut: int] =
-  ## Read lines of output that explain failure, at most `LINES_EXCERPT_MAX` from its end, common
-  ##   indent taken off; `cut` counts lines left above.
-  ##   Noise goes (`isNoise`), then each suite left empty, i.e. next line with text opens suite
-  ##     too, or none follows; blank lines join into one, and none stands at either end.
+  ## Read lines of output that explain failure, at most `LINES_EXCERPT_MAX` from its end.
+  ##   Common indent is taken off.
+  ##   `cut` counts lines left above.
+  ##   Noise goes (`isNoise`), then each suite left empty.
+  ##     I.e. next line with text opens suite too, or none follows.
+  ##   Blank lines join into one, and none stands at either end.
   var lines: seq[string]
   for line in output.relative(root).splitLines:
     if not line.isNoise: lines.add line.strip(leading = false)
@@ -172,8 +189,12 @@ func excerpt*(output, root: string): tuple[lines: seq[string], cut: int] =
 
 
 func linesFailure*(run: Run, outcome: Outcome, root: string, as_color = false): seq[string] =
-  ## Write block of failed run: header naming run and reason, excerpt of output of step that
-  ##   failed, then command reproducing that step, and log holding whole output.
+  ## Write block of failed run.
+  ##   Block holds these, in order:
+  ##     Header naming run and reason.
+  ##     Excerpt of output of step that failed.
+  ##     Command reproducing that step.
+  ##     Log holding whole output.
   ##   Step that failed is program where it ran, since program runs only after clean compile.
   ##     Program reruns as it ran; compile reruns without cache or program of run (`Run.rerun`).
   ##   Refused run ran nothing, so its block is header alone.

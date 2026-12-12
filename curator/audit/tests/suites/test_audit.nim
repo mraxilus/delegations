@@ -398,9 +398,13 @@ suite "Audit":
 
 
   test "Pruned row naming commit shallow clone cannot reach is unread, and never finding":
-    # Case held: clone of 858 commits lacked `4bcc5eecf`, which `Pruned` row of `pga_visualiser`
-    #   names, so true row was finding (#1273). Domain: true and wrong row beyond depth, true and
-    #   wrong row within it, and same rows in whole history.
+    # Case held (#1273): clone of 858 commits lacked `4bcc5eecf`, which `Pruned` row of
+    #     `pga_visualiser` names.
+    #   So true row was finding.
+    #   Domain:
+    #     True and wrong row beyond depth.
+    #     True and wrong row within it.
+    #     Same rows in whole history.
     let
       root = repoTemp()
       shallow = createTempDir("delegations_", "_shallow")
@@ -437,9 +441,9 @@ suite "Audit":
 
 
   test "Pruned row whose bound of base shallow clone cannot reach is unread, and never finding":
-    # Case held: commit of row of base, fetched alone, stood past cut of clone, so walk of chain
-    #   read it as no ancestor, and true row was finding (#1273). Domain: base row git lacks, and
-    #   same row fetched past cut.
+    # Case held (#1273): commit of row of base, fetched alone, stood past cut of clone.
+    #   So walk of chain read that commit as no ancestor, and true row was finding.
+    #   Domain: base row git lacks, and same row fetched past cut.
     let
       root = repoTemp()
       shallow = createTempDir("delegations_", "_shallow")
