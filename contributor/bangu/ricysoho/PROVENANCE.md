@@ -3707,7 +3707,7 @@ ni'o **ro lujvo cu jarco le glico valsi .e lo pagbu to `D3 a` pe `#1101` .e `#14
   .i le jvoste cu ciska le pagbu be 3023 lo 3049 lujvo Verified by `suites/test_meanings.nim`.
   .i re lujvo poi se fendi no rafsi po'o cu jarco le pagbu pe le jvoste
   .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu ne'i le cnita
-      to `#1415D1 b` toi Verified by `browser/suite_layers.nim`.
+      .e le cmene be le linji to `#1415D1 b` toi Verified by `browser/suite_editor.nim`.
   .i le smuni pe le ma'oste .a le gimste cu basti le smuni pe le jvoste
       Verified by `suites/test_meanings.nim`.
 
