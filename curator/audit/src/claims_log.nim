@@ -40,12 +40,13 @@
 ##   So one claim in either form gives same row but its text.
 ##   Cause is cell under `Cause` of row, which hook asks of miss and of hit at 60% or less (#1216).
 ##     Placeholder (`isPlaceholderCause`) and table with no such column give none.
-##     Refused row keeps its first write, as its key holds no cause.
-##       So cause that reply alone adds reaches no log.
+##     Stop that refuses writes no row, and its reply reads refused turn too (`logStop`, #1380).
+##       So cause that reply adds reaches log, where reply writes its row again.
 ##   Date, delegate and address come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
-##   Key is delegate, id of call, number or position of claim in its block, and state:
-##     reflection written again adds no row, and later mark of claim that waits adds one
-##     (`keysIn`).
+##   Key is delegate, id of call, number or position of claim in its block, and state (`keysIn`).
+##     So reflection written again in later turn adds no row.
+##     Later mark of claim that waits adds one.
+##     Turns that one stop reads keep latest row of each claim alone (`claimsTurn`).
 ##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names.
 ##   Other checkout writes file outside tree, with project `curator`.
 ##     Root curator alone keeps checkout outside grammar.
@@ -314,18 +315,27 @@ func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
 
 
 func claimsTurn*(
-  subagents: Subagents; kinds: openArray[string]; efforts: Table[string, string]; project: string
+  subagents: Subagents;
+  kinds: openArray[string];
+  efforts: Table[string, string];
+  project: string;
+  is_reply = false
 ): seq[Claim] =
   ## Read claim of each row of each reflection of current model turn, each of project.
+  ##   Reply to refusal reads turn that `stop` refused too, since that stop wrote none (#1380).
+  ##     Refused turn ends where model stops, so reply is model turn of its own (`turnsModel`).
   ##   Row is read only where it quotes claim of block call took, and its cell under `State`
   ##       opens with marker.
-  ##   Claims come in order of reflections and rows.
+  ##   Claim takes latest row of its call and position, so reflection written again stands.
+  ##     It keeps place of its first row, so claims come in order of first rows.
   let
     current = subagents.turns - 1
+    turn_first = (if is_reply: current - 1 else: current)
     taken = subagents.blocksTaken(kinds)
     forecasts = taken.mapIt(if it >= 0: subagents.predictions[it].text.forecasts else: @[])
+  var lut_index_by_identity: Table[string, int]  # Claim in `result` by key without state.
   for reflection in subagents.reflections:
-    if reflection.place.turn != current: continue
+    if reflection.place.turn notin turn_first..current: continue
     let
       named = reflection.text.kindNamed(kinds)
       figures_subagent = reflection.text.figuresLine(LABELS_SUBAGENT)
@@ -340,25 +350,32 @@ func claimsTurn*(
         forecast = forecasts[k.get].filterIt(row.isQuoting(it))[0]
         figures = (if call.kind == KIND_CRITIC and call.kind != named: figures_critic
           else: figures_subagent)
-      result.add Claim(
-        date: reflection.timestamp[0 ..< min(LENGTH_DATE, reflection.timestamp.len)],
-        delegate: reflection.delegate,
-        project: project,
-        kind: call.kind,
-        call: call.id,
-        effort: (if call.effort.len > 0: call.effort else: efforts.getOrDefault(call.kind)),
-        text: row.quoted,
-        confidence: forecast.confidence.get(row.confidence.confidenceCell),
-        state: state,
-        marker: Marker.Delegate,
-        tokens: figures.tokens.get(0),
-        cost: figures.cost.get(0),
-        address: reflection.delegate & "/" & reflection.uuid & "/" & $(n + 1),
-        key: [reflection.delegate, call.id, $forecast.position, NAMES_STATE[state]].join("/"),
-        number: forecast.numberForecast(row),
-        result: row.result,
-        cause: (if row.cause.isPlaceholderCause: "" else: row.cause),
-      )
+        identity = [reflection.delegate, call.id, $forecast.position].join("/")
+        claim = Claim(
+          date: reflection.timestamp[0 ..< min(LENGTH_DATE, reflection.timestamp.len)],
+          delegate: reflection.delegate,
+          project: project,
+          kind: call.kind,
+          call: call.id,
+          effort: (if call.effort.len > 0: call.effort else: efforts.getOrDefault(call.kind)),
+          text: row.quoted,
+          confidence: forecast.confidence.get(row.confidence.confidenceCell),
+          state: state,
+          marker: Marker.Delegate,
+          tokens: figures.tokens.get(0),
+          cost: figures.cost.get(0),
+          address: reflection.delegate & "/" & reflection.uuid & "/" & $(n + 1),
+          key: identity & "/" & NAMES_STATE[state],
+          number: forecast.numberForecast(row),
+          result: row.result,
+          cause: (if row.cause.isPlaceholderCause: "" else: row.cause),
+        )
+      # Keep latest row of each claim at place of its first row.
+      if identity in lut_index_by_identity:
+        result[lut_index_by_identity[identity]] = claim
+        continue
+      lut_index_by_identity[identity] = result.len
+      result.add claim
 
 
 func quotedText(s: string): string =
@@ -798,16 +815,21 @@ proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string]
     "claims` on root branch of curator to move them; got `" & branch & "`.")
 
 
-proc logStop*(root, branch, waiting: string; subagents: Subagents): int =
-  ## Add claims of current model turn to log of branch, as `stop` does at each stop.
+proc logStop*(
+  root, branch, waiting: string; subagents: Subagents; refusal = ""; is_reply = false
+): int =
+  ## Add claims of current model turn to log of branch, as `stop` does at each stop that passes.
   ##   Else add them to `waiting`.
+  ##   Stop that refuses, by `refusal`, writes none, so reflection written again stands (#1380).
+  ##     Reply to refusal always passes (`verdictStop`), and reads refused turn too (`claimsTurn`).
   ##   Count claims written, or -1 where read or write fails.
   ##   Error goes to stderr, so log that cannot be written refuses no turn.
+  if refusal.len > 0: return 0
   try:
-    appendClaims(
-      root, branch, waiting,
-      subagents.claimsTurn(readKinds(root), readEfforts(root), branch.projectBranch),
+    let claims = subagents.claimsTurn(
+      readKinds(root), readEfforts(root), branch.projectBranch, is_reply = is_reply
     )
+    appendClaims(root, branch, waiting, claims)
   except IOError, OSError:
     stderr.writeLine "Log of claims is not written; got `" & getCurrentExceptionMsg() & "`."
     -1

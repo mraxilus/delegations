@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | bb4ece11d3d480896aeecd72d67f640327ab92cd |
+| Pruned  | fc13cf3384b6f937f9b49e885da95cd0dfac2e31 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -2218,11 +2218,8 @@ before koch reads the exit of `atlas changed`.
   `atlas changed` exited 0, and warned `repo missing!`.
 - Cost: koch parses the lock at each restore, beside `rep` and `changed`, which each parse it too.
   One parse of koch serves both demands.
-- Cost: one run of git for each item of each lock, at each restore. Over the eight warm checkouts of
-  `contributor/bangu/rictadni` in the clone at `3dad30abe`, `checkCheckouts` took 14.86 ms to 18.65
-  ms for each call. At `f846d7b76`, which reads no commit, it took 0.19 ms to 0.37 ms. Each side ran
-  fifteen rounds of ten calls, alternated, and `std/monotimes` timed them. The machine was the
-  four-core Intel Xeon 2.10 GHz container of Figures, with Nim 2.4.0 and git 2.43.0, on 2026-11-16.
+- Cost: one run of git for each item of each lock, at each restore. Its time is unmeasured on Nim
+  2.4.2, the pin of the audit (VII.6).
 - Verified by `suites/test_dependencies.nim` over a project with and without the directory, and
   over a lock that is not JSON. It also holds a checkout at the commit of its lock, at another
   commit and at none, through real git.
@@ -2308,11 +2305,8 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
 - Rejected: a count for an address with no folder, which names the whole repository. Atlas finds no
   one package there (`curator/assayer/PROVENANCE.md`, Package).
 - Cost: git lists the tree once and reads the base once. It then runs two times for each item of
-  this repository, and once more for each item whose folder the base no longer holds. Inside one
-  process at `eace8f13c`, the read took 27 ms to 37 ms in six rounds. The plain count of
-  `68c04dcd8` took 32 ms to 54 ms in six rounds. The rounds of the two alternated over one tree,
-  against `origin/main` at `81dcf9a33`. They were timed with `std/monotimes` on the four-core
-  Intel Xeon 2.10 GHz container of Figures, with Nim 2.4.0, on 2026-11-16.
+  this repository, and once more for each item whose folder the base no longer holds. Its time is
+  unmeasured on Nim 2.4.2, the pin of the audit (VII.6).
 - Verified by `suites/test_lags.nim`, for each form of address and each line, and by real git on a
   throwaway repository. There it holds a move of the folder, a branch past the base, and each record
   that changes alone. Verified by `suites/test_hooks.nim`: the start hook prints the lines after the
@@ -2605,9 +2599,8 @@ compiler reads the standard library and `std/unittest` once, and not once for ea
 import list is read from the directory at compile time, so a suite that is added also runs.
 The stub leaves out `-d:nimUnittestAbortOnError:on`, so every failure shows in one run.
 
-- Rejected: one stub for each suite. Almost all of their time was compile time, because each
-  suite compiled the same standard library again. On 2026-09-24 with Nim 2.2.12, the joined
-  program took 3.8 s to 4.2 s warm, against 31.9 s. The run of all binaries took 2.1 s.
+- Rejected: one stub for each suite, as each suite compiles the same standard library again. On
+  2026-09-24 with Nim 2.2.12, the joined program took 3.8 s to 4.2 s warm, against 31.9 s.
 - Rejected: one testament for each suite, four at a time. It took twice as long as the joined
   program on four cores, and its output interleaves.
 - Rejected: the `joinable` megatest of testament. `pattern` never reads that key, and
@@ -4249,9 +4242,9 @@ before the digits parse, so `39.1M` reads 39,100,000 exactly. Time reads in minu
 tokens where the text holds `tokens`, else a count.
 
 - A group of three digits follows a comma or one space, and a scale may follow one space, as `M` or
-  `million`. Choice: `39.1 M` and `39 100 000` read whole, as a refused result keeps its first row
-  with no outcome. Rejected: a refusal of each. `isRunOn` refuses a result whose value a space and a
-  digit, or a word of one letter, of time or scale, follow. A rune of no width reads as a space.
+  `million`. Choice: `39.1 M` and `39 100 000` read whole, as a refusal costs a reply. Rejected: a
+  refusal of each. `isRunOn` refuses a result whose value a space and a digit, or a word of one
+  letter, of time or scale, follow. A rune of no width reads as a space.
 - Choice: a mark and a digit after a value make none, as `39 100,000` or `1.234.567`, and a space of
   Unicode opens no group or scale. Tokens and counts take a point only where a scale moves it, so
   `170.000` gives none. A glued mark of time, as `12m`, gives none (SI Brochure, 5.4.3). So does `m`
@@ -4412,8 +4405,17 @@ root of the project. A root branch `curator/<name>` writes `curator/audit/claims
 `~/.cache/koch/claims/waiting.txtpb`, which `nim r koch claims` on a root branch moves into its log.
 On another branch, `koch claims` counts the rows that wait, and refuses only where some do.
 
-- A new log opens with a comment that names its schema. At each stop, `stop` reads the current turn,
-  and writes no row whose key the log or the waiting file holds. A failed write refuses no turn.
+- A new log opens with a comment that names its schema. `stop` writes no row whose key the log or
+  the waiting file holds, and a failed write refuses no turn.
+- A stop that refuses writes no row (#1380). Its reply always passes (`verdictStop`), and reads the
+  refused turn too, since a refused turn ends where the model stops (`turnsModel`). The latest row
+  of each claim of those turns stands, with its result and cause. Verified by
+  `suites/test_claims_log.nim`. No suite drives `koch hook stop`, which ran by hand on a refusal and
+  its reply in a transcript of Claude Code 2.1.346, 2026-12-12.
+- Rejected: rows at each stop, which kept a refused state and lost a cause that the reply added.
+  Rejected: a row that replaces a row of its key, which writes each row again and cannot change a
+  committed one. Cost: a refusal with no reply logs no row. A reply that drops a row, or writes no
+  reflection, logs its refused state and cause. A stop that another hook refuses keeps its rows.
 - Each row is one line, so `.gitattributes` gives each log the merge driver `union`. Two branches
   that add rows to one log then merge clean, by `git merge-tree` too. Git reads the attribute
   from the working tree, or from `HEAD` in a bare repository, and never from the merged commits.
@@ -4459,12 +4461,10 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
 - Rejected: bytes, then `protoc --decode`, as Data asks. By hand on 2026-11-21, `protoc` 3.21.12
   prints a row over 14 lines, and `union` joins two such rows into one block that it refuses.
   Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
-- Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A refused
-  result keeps its row with no outcome, as the result written again has the same key (by hand,
-  `appendClaims`, 2026-11-27). So does a refused cause. A claim in blocks of calls of one kind
-  takes the latest, so a replay at another level needs its own reflection. Rows outside the tree are
-  lost if the machine ends before `koch claims`. Whether GitHub merges by `union` is unmeasured, so
-  a branch it refuses merges `main` itself.
+- Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A claim
+  in blocks of calls of one kind takes the latest, so a replay at another level needs its own
+  reflection. Rows outside the tree are lost if the machine ends before `koch claims`. Whether
+  GitHub merges by `union` is unmeasured, so a branch it refuses merges `main` itself.
 
 **`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
 names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
