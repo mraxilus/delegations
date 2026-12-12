@@ -775,6 +775,13 @@ proc partsShown(word: Word): seq[(cstring, cstring)] =
         else: (cstring(part), cstring("")))
 
 
+proc glossParts(word: Word): string =
+  ## le glico valsi be ro pagbu be pa lujvo mu'u `language + family` to `#1415D1 b` toi
+  ##   .i pa pagbu poi ponse no glico valsi cu jmina vo'a
+  ##   .i lo kunti selci'a va'o lo nu le valsi cu ponse no pagbu
+  word.partsShown.mapIt(if it[1].lengthUnits > 0: $it[1] else: $it[0]).join(" + ")
+
+
 func cleaned(gloss: string): string =
   ## vimcu ro se vasru be lo kurfa be'o pe pa selci'a to `[` .e `]` .e `(` .e `)` toi
   var (text, depth) = ("", 0)
@@ -809,7 +816,8 @@ proc glossTanru(model: Model, bar: int, skipped: HashSet[int] = initHashSet[int]
   ## jorne le glico selci'a be ro pagbu be le tanru `bar` ta'i le porsi be ri to `#1186` toi
   ##   .i ro valsi pe `skipped` cu jmina no selci'a
   ##   .i ro valsi cu jmina le pamoi smuni po'o to `glossFirst` .e `#1256` toi
-  ##   .i pa brivla poi ponse no selci'a cu jmina vo'a
+  ##   .i pa lujvo poi ponse no selci'a cu jmina le selci'a be ro pagbu be vo'a to `#1415D1 b` toi
+  ##   .i pa drata brivla poi ponse no selci'a cu jmina vo'a
   ##   .i pa cmavo be `GOhA` cu jmina le selci'a be vo'a mu'u `last bridi` pe zo go'i to `D1 b` toi
   ##   .i lo gerna valsi mu'u zo ke .e zo se cu jmina no selci'a
   ##   .i ki'u bo zo se cu galfi le stuzi gi'e na galfi le smuni
@@ -837,7 +845,7 @@ proc glossTanru(model: Model, bar: int, skipped: HashSet[int] = initHashSet[int]
       word = model.words[i]
       selmaho = $word.gloss
       meaning = toMeaning(word.spoken)
-      gloss = if meaning.isSome: glossFirst(cleaned($meaning.get.gloss)) else: ""
+      gloss = glossFirst(cleaned(if meaning.isSome: $meaning.get.gloss else: word.glossParts))
     var part = ""
     case Group(word.group)
     of Group.Predicate:
@@ -1450,9 +1458,7 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
     #   .i le temci be le nu fendi cu na se merli to `VII.5` toi
     let
       found = word.spoken.toMeaning
-      english = if found.isSome: found.get.gloss
-          else: cstring(word.partsShown.mapIt(
-              if it[1].lengthUnits > 0: $it[1] else: $it[0]).join(" + "))
+      english = if found.isSome: found.get.gloss else: cstring(word.glossParts)
       english_word = spanned("span", "gl g")
       english_gap = spanned("span", "gl g")
       editor = byId("editor")
