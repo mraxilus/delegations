@@ -6,8 +6,7 @@
 ##     Page is published as single file, so nothing may be left to fetch.
 ##   Page is laid out as Reference is, section by section and card by card.
 ##     Simulation's own still of each card is drawn beside Reference's drawing of it.
-##     Architect: lay Reference and simulation side by side.
-##       So each card can be compared with what it looks like in model.
+##     Architect: lay Reference and simulation side by side, to compare each card with model.
 ##     Cards are cut from built Reference itself rather than drawn again.
 ##       So what is compared is what was ruled on, badge for badge.
 ##   Font faces are put in by verb `pages`.

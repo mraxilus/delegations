@@ -64,7 +64,7 @@ const SLOWEST = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled hw
   ##     Modelled's planned questions find them kept.
   ##   C07 and C06 take C01 and C02 reflected (`walk.twinAnswering`).
   ##   D07 takes D01's paths kept.
-  ##     So those three follow in order of `wanted`, as every other job does.
+  ##   So those three follow in order of `wanted`, as every other job does.
   ##     Report comes first, whose sweeps walk every distance.
 
 #  Keep mutable and global: thread takes no argument, so workers read queue and what answers it.

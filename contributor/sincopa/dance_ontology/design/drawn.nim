@@ -1,7 +1,7 @@
 ## Describe how what engine holds is put on canvas.
 ##   It says where each world point lands on screen, and in what order capsules are painted.
 ##   It says what each capsule is put down as.
-##     Capsule is stroke between its ends with round caps, so its outline is stadium.
+##     Capsule with length is stroke between its ends with round caps, so its outline is stadium.
 ##     Capsule is disc where it has no length.
 ##
 ##   One place to say so, compiled for browser by `rig_view` and natively by its law.

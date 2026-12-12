@@ -309,7 +309,7 @@ proc checkRules*() =
   #     `positions are above"`.
   #   Moving picture is not frames it is sampled at.
   #   It is blend between them, point by point.
-  #   Take two neighbouring frames that disagree about which side of body line goes round.
+  #   Two neighbouring frames can disagree about which side of body line goes round.
   #     They are drawn, in between, as line sweeping straight through that body.
   #   So this checks what is *drawn*: every consecutive pair, part way between.
   #     Bodies are interpolated too, because they move as well.
@@ -461,7 +461,7 @@ proc checkRules*() =
       "the short way"
 
   # Check rule 7.  `"lock/wrap positions can only be used when the connecting line`
-  #     `goes around no less than just under 1/2 of the circumference`.
+  #     `goes around no less than just under 1/2 of the circumference.`.
   #   `it doesn't make sense to have a wrap or a lock without the line actually`
   #       `going around the body."`.
   #     Rule 41 frees high lock from this sentence, and block for rule 41 holds it.
@@ -521,7 +521,7 @@ proc checkRules*() =
   # Check rule 41.  `"that applies to everything but high lock"` -- answer to second sentence
   #     of rule 7.
   #   High lock folds arm at elbow (Architect, 2026-10-22).
-  #     Elbow stands in front of shoulder, and hand on top of same shoulder.
+  #     Same ruling puts elbow in front of shoulder, and hand on top of same shoulder.
   #     So no line round body makes it.
   #   Every single hold is drawn high locked at every quarter turn of follow.
   #     Some must hug less than rule 7 asks, or this would hold nothing rule 7 does not.
@@ -923,7 +923,7 @@ proc checkSingleTurns*(built: Parts) =
 
   # Check rule 22:
   #   `"an arm shouldn't settle in a hand cell it's not connected to ... it should bend around`
-  #       `all hand cells and chevrons as to not imply connection and not obscure direction`.
+  #       `all hand cells and chevrons as to not imply connection and not obscure direction.`.
   #   `it is however fine to animate smoothly past it."`.
   #   Both halves are measured on line as drawn.
   #     Settled reach of every still keeps daylight from every mark it does not join.
@@ -931,7 +931,7 @@ proc checkSingleTurns*(built: Parts) =
   # Check rule 23.  `"prefer paths that have fewers bends (ideally 1) as well as`
   #     `length."`.
   #   Counted on stored line: how many turns each settled reach asks reader to follow.
-  #   Where one asks for more than single turn: no other way past same marks would ask less.
+  #   Where one asks for more than single turn, it holds no other way past same marks asks less.
   #     Length and turns are weighed together.
   # Check rule 24.  `"prefer smooth long curves instead of sharp breaks."`.
   #   Curve drawn as straight bits turns some degrees at each of them; break turns many at one.
@@ -1342,8 +1342,9 @@ proc checkHandTurns*(built: Parts) =
     &"`{decimal(shareWind(holds_its_bend, armOver(holds_its_bend), true), 2)}`."
   # And what that bend is for: diamond keeps its two crossings all way to swan.
   #   Third crossing joins them there.
-  #   Pair that crosses once is one arm laid over other rather than going round it.
-  #   No such state lies between two positions of chain: Architect's ruling, 2026-09-08.
+  #   Architect's ruling, 2026-09-08, gives two claims.
+  #     Pair that crosses once is one arm laid over other rather than going round it.
+  #     No such state lies between two positions of chain.
   # And it gains that third crossing **once**.
   #   Pair reads two crossings, then three, and never goes back.
   #   Count that rises and falls again is picture of pair unwinding half way through winding.

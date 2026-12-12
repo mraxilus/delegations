@@ -7,7 +7,7 @@
 ##     Checks' printed lines are not: they are worded for what was measured.
 ##       They are not worded for rule's own phrasing.
 ##       Rewording them to quote this ledger would change what every build prints.
-##   Vocabulary rules speak in lives in `dance_ontology/draw/terms`.
+##   Rules speak in vocabulary that lives in `dance_ontology/draw/terms`.
 ##     It covers sides, levels, holds and settle table.
 ##     This module re-exports it, so reader of ledger has words in scope.
 ##     Words stand beside drawing, which Explorer makes too; argument for them stands here.

@@ -34,8 +34,8 @@ const  #  Hold fixtures and rulings of each card, and words page says turns in.
     ##     `modelled` is simulation's answer confirmed by Architect against their own body.
     ##     Goal is both at hundred per cent.
     ##     Simulation reaching card is not enough.
-    ##       Architect said so on seeing simulation's stills laid beside Reference.
-    ##       Architect: many static states are wrong; mark everything unmodelled until confirmed.
+    ##       Architect saw simulation's stills beside Reference, and found many static states wrong.
+    ##       Architect: mark everything unmodelled until confirmed.
     ##     So card simulation reaches reads *unconfirmed* until its name is in `CONFIRMED`.
     ##       Only then it reads *modelled*.
     ##   Card simulation has not been asked about is absent, and gets no badge.
@@ -196,9 +196,9 @@ func pageBody(parts: Parts): string =
     ## Stack several drawings in one cell, one shown at time, with button
     ##   apiece.
     ##   Each step carries simulation's own badge, not cell.
-    ##     Take cell that folds six edges together and is marked by worst of them.
-    ##       It paints five reachable edges red for sake of sixth.
-    ##       Reader asking why easy one is refused is reading badge that was never about it.
+    ##     Cell badge would mark six folded edges by worst of them.
+    ##       It would paint five reachable edges red for sake of sixth.
+    ##       Reader asking why easy one is refused would read badge that was never about it.
     ##   Radio button and sibling rule do switching, so cell needs no script:
     ##     page stays markup browser can draw with nothing running.
     ##   Every step keeps its own note under its own picture, since note is

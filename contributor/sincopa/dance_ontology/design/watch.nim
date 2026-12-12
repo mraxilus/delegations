@@ -4,8 +4,9 @@
 ##     Architect asked that they stay as they stand (issue 611).
 ##     Every law of simulation holds their moments as it holds every other, with no exception.
 ##     Watch says only where one has moved.
-##   Fixture is every capsule end of still each watched card shows, as page shows it.
-##     Each end is written to tenth of millimetre (`design/twins.stillsShown`).
+##   Fixture is every capsule end of still each watched card shows, as page shows it
+##       (`design/twins.stillsShown`).
+##     Each end is written to tenth of millimetre.
 ##     Twin card shows still it names, mirrored.
 ##       So which still that is comes from recording, never from here.
 ##     Cost: still two watched cards show is written twice, as itself and mirrored.  Accepted
