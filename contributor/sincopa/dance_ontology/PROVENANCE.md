@@ -2787,9 +2787,9 @@ path. Its rows come in the order of `design/rig.SHOWN`.
 
 The table holds the values that `floors` printed on 2026-11-19, on the physics of `032503f2`. For
 the six sweeps other than the chains held above, these are the rows, styles and starts that it
-printed on 2026-10-29. Their styles are 0 and 2 for the single hands, and 1 and 14 for the chains
-held high. The chains held low take 11 and 3. Cross name comes first in each pair. Its time on an
-idle machine is unmeasured, since the run of 2026-11-19 shared four cores with one probe.
+printed on 2026-10-29. Their styles are 0 and 2 for the single hands, same name first. They are 1
+and 14 for the chains held high, and 11 and 3 for the chains held low, cross name first. Its time
+on an idle machine is unmeasured, since the run of 2026-11-19 shared four cores with one probe.
 
 Cost: the law reads each floor as a figure, and does not plan again. A change that carries a chain
 less far fails the law. A change that carries it further passes, and its floor stays short until
@@ -3548,9 +3548,9 @@ The climb of the wall in `test_rigid.nim` took 1e-12, and `=~` is about 6,000 ti
 
 A bound of tolerance that remains a literal is a constant, and names its cause where it is defined.
 The engine computes in single floats, so `test_engine.nim` allows one rounding of a single for each
-substep (`SINGLE`). A bound that states a ruling stays in its law, under the doc that quotes the
-ruling. The Architect asked that arms hang down by the sides. So a hanging arm of `test_rigid.nim`
-swings at most 10 degrees, and its hand hangs at most 0.2 m off the plumb of its shoulder.
+substep (`SINGLE`). A bound that carries out a ruling stays in its law, under the doc that quotes
+the ruling. The Architect asked that arms hang down by the sides, and gave no figure. So the bounds
+of the hanging arms in `test_rigid.nim` are figures of this project, and not of the ruling.
 
 The reader of the joints takes `arccos` of a cosine that rounding leaves a few units of the last
 place below one. So it misses a joint set to nought by the root of those units. `READ_AT_NOUGHT` of
@@ -3590,13 +3590,14 @@ there, and to run it from the repository root breaks it.
 Cost: a model change that leaves a sweep with no moments crashes a danger build, rather than
 reddens a law.
 
-**Suites of one binary share a helper, and two binaries each keep a copy.** `suites/test_asks.nim`
-exports `capsuleAt`, `cardSweep` and `WORST_SHOWN`, and `suites/test_rotation.nim` exports
-`heldAbove`, since `test_suites.nim` builds them with the suites that reach them (Article II.9).
-`test_rigid.nim` and `test_plan.nim` each keep `asVector`, and each doc names the other. Each binary
-links the engine alone, and a module for one line of conversion costs more than the copy. Cost: a
-suite that reaches another runs the suites of that one first. `test_said.nim` names a sweep as the
-viewer does in its own copy, since it reads JavaScript objects and not `JsonNode`.
+**Suites of one binary share a helper, and binaries that cannot share one each keep a copy.**
+`suites/test_asks.nim` exports `capsuleAt`, `cardSweep` and `WORST_SHOWN`, and
+`suites/test_rotation.nim` exports `heldAbove`, since `test_suites.nim` builds them with the suites
+that reach them (Article II.9). `test_rigid.nim` and `test_plan.nim` each keep `asVector`, and each
+doc names the other. Each binary links the engine alone, and a module for one line of conversion
+costs more than the copy. Cost: a suite that reaches another runs the suites of that one first.
+`test_said.nim` names a sweep as the viewer does in its own copy, since it reads JavaScript objects
+and not `JsonNode`.
 
 **A law stated beside a pinned figure stays.** `suites/test_transition.nim` holds the relation to
 20 edges, and to fewer than every pair. `suites/test_workbook.nim` counts the findings of the
@@ -3619,7 +3620,7 @@ record cites.
 `suites/test_font_faces.nim` name the folder by the process id, as `suites/test_record.nim` does,
 and clear it at the end. So two runs at once read none of each other's files.
 
-**Two slow laws stay, each measured.** "Fig. 15a, lower panel" of `suites/test_shoulder.nim` traces
+**Each slow law stays, measured.** "Fig. 15a, lower panel" of `suites/test_shoulder.nim` traces
 the adults' union along 9001 meridians. Its run took 3.7 s of a whole run of 16.2 s, in the debug
 build of `test_suites.nim`.
 
