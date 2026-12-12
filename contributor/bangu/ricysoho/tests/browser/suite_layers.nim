@@ -49,6 +49,12 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i le papri cu cusku le cmene .e le judri be le girzu
     ##   .i le papri cu cusku ji'a lo du'u le liste cu na mulno kei .e lo du'u le girzu cu krasi
     ##       lo zmadu datni
+  CREDIT_ARTICLE = ["citri lo glibau", "Lojban Wikipedia", "CC BY-SA 4.0"]
+    ## lo pagbu be le selci'a pe le prosa pe `Wikipedia` poi mupli to `#1382D5 b` toi
+  LINKS_ARTICLE = ["https://jbo.wikipedia.org/w/index.php?oldid=113344",
+      "https://jbo.wikipedia.org/w/index.php?curid=1697&action=history",
+      "https://creativecommons.org/licenses/by-sa/4.0/"]
+    ## le judri be le terga'i .e le citri be le prosa .e le crujva to `CC BY-SA 4.0` toi
   LETTERS = ["a", " ", "'", ".", "\n", "mi", "😀"]
     ## lo pagbu be lo selci'a poi lo nu cenba cu punji ke'a
     ##   .i pa pagbu cu vasru pa lerfu poi zmadu `U+FFFF`
@@ -695,6 +701,22 @@ proc runSuite() {.async.} =
   for part in CREDIT:
     expectThat part in credit.splitWhitespace.join(" "), "credit holds: " & part
   ended "Credit names group and its address, says lists are preliminary, and names group as source"
+
+  # le prosa pe `Wikipedia` poi mupli cu se cmene gi'e se judri gi'e se crujva to `#1382D5 b` toi
+  let credit_article = DOCUMENT.getElementById("credit-article")
+  expectThat not credit_article.isNull, "footer credits article sample"
+  if not credit_article.isNull:
+    let
+      text_article = ($credit_article.textContent.to(cstring)).splitWhitespace.join(" ")
+      links = toSeq(0 ..< credit_article.querySelectorAll("a").length.to(int)).mapIt(
+          $credit_article.querySelectorAll("a")[it].getAttribute("href").to(cstring))
+    for part in CREDIT_ARTICLE:
+      expectThat part in text_article, "credit of article holds: " & part
+    for link in LINKS_ARTICLE:
+      expectThat link in links, "credit of article links: " & link & " in " & $links
+  expectThat queryAll("[data-sample]").anyIt($it.textContent.to(cstring) == CREDIT_ARTICLE[0]),
+      "samples offer article"
+  ended "Credit of article sample names article, links its revision, history and licence"
 
   for (id, class_name) in [("show-gloss", "no-gloss"), ("show-bars", "no-bars")]:
     let toggle = DOCUMENT.getElementById(cstring(id))

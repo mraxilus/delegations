@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/prose
 
@@ -14,6 +14,12 @@ import ../../src/browser/samples_layers
 const  # lo stodi pe le cipra pe lo mupli
   COUNTS_SHORT = [("la .gendlin.", 90), ("la .kits.", 219)]
     ## lo cmene be ro cmalu mupli be'o jo'u lo te kancu be lo valsi to `D2 a` pe `#1382` toi
+  ARTICLE = (title: "citri lo glibau", revision: 113344, page: 1697, count: 1797)
+    ## le cmene .e le terga'i .e le papri .e le te kancu be lo valsi pe le prosa poi mupli
+    ##     to `#1382D5 b` toi
+  PATH_NOTICE = currentSourcePath.parentDir / ".." / ".." / "src" / "browser" / "wikipedia" /
+      "NOTICE.md"
+    ## le judri be le notci be le prosa poi mupli
 
 
 
@@ -32,3 +38,15 @@ suite "Internal: Samples":
       checkpoint name
       check found.len == 1  # `#1382D2 a`
       if found.len == 1: check found[0][1].readTextMarked.occurrences.len == count  # `#1382D2 a`
+
+
+  test "Long sample holds article citri lo glibau by count of words, and its notice names its " &
+      "revision, history and licence":
+    let found = SAMPLES.filterIt(it[0] == ARTICLE.title)
+    check found.len == 1  # `#1382D5 b`
+    if found.len == 1:
+      check found[0][1].readTextMarked.occurrences.len == ARTICLE.count  # `#1382D5 b`
+    let notice = if fileExists(PATH_NOTICE): readFile(PATH_NOTICE) else: ""
+    check ("oldid=" & $ARTICLE.revision) in notice  # `CC BY-SA 4.0`
+    check ("curid=" & $ARTICLE.page & "&action=history") in notice  # `CC BY-SA 4.0`
+    check "CC BY-SA 4.0" in notice  # `CC BY-SA 4.0`
