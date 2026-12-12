@@ -2839,8 +2839,9 @@ proc runSuite() {.async.} =
   let
     text_sliced = "mi klama le zarci\n\n".repeat(COUNT_PARAGRAPHS_SLICED)
     middle = text_sliced.len div 2
+    text_edited = cstring(text_sliced[0..<middle] & "a" & text_sliced[middle..^1])
   slicesWatched(middle)
-  discard cstring(text_sliced[0..<middle] & "a" & text_sliced[middle..^1]).toModel(true)
+  discard text_edited.toModel(true)
   let slices = slicesCounted()
   expectThat slices <= SLICES_WHOLE_MOST, "read of text copies half of text or more at most " &
       $SLICES_WHOLE_MOST & " times; got `" & $slices & "`"
