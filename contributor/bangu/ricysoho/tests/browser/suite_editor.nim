@@ -73,6 +73,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i le gerna cu sisti bu'u le pamoi ju'agri .e le romoi ju'agri
     ##   .i ku'i le remoi ju'agri cu mulno
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+  WAIT_BOOK = 12000
+    ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
+    ##   .i le gunka cu tcidu le selfi'i ze'a ji'i 35 snidu to `#1382` toi
+  COUNT_STOPS_ALICE = 68
+    ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
@@ -428,6 +433,9 @@ let
 proc queryAll(selector: cstring): seq[JsObject]
     {.importjs: "Array.from(document.querySelectorAll(#))".}
   ## dunda ro dacti poi mapti `selector`
+proc worksBuilt(): seq[JsObject]
+    {.importjs: "JSON.parse(document.getElementById('works').textContent)".}
+  ## dunda ro selfi'i poi le zbasu cu punji ke'a le papri to `#1382D7` toi
 proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
   "window.copiesOuter = 0; window.copiesDepth = 0; nimCopy = function(d, s, t) { " &
   "if (window.copiesDepth === 0) window.copiesOuter += 1; window.copiesDepth += 1; " &
@@ -3086,6 +3094,41 @@ proc runSuite() {.async.} =
   expectThat frame.isAboveFramed("plise"), "turn of phone back to narrow scrolls word above sheet"
   frame.remove()
   ended "On phone, tap and turn of phone each bring chosen word above sheet"
+
+  # ro selfi'i poi le zbasu cu punji ke'a le papri cu ponse pa batke to `#1382D7` toi
+  #   .i le batke cu basti le selci'a le selfi'i gi'e cusku le krasi be le selfi'i
+  #   .i le gunka cu tcidu le selfi'i
+  #   .i le papri na denpa le nu tcidu
+  let
+    works = worksBuilt()
+    name_works = "Chip of book loads its text at once, names its source, and worker reads " &
+        "each paragraph alone"
+  if works.len == 0:
+    # le zbasu cu punji no selfi'i ki'u lo nu le stopapri cu na zvati to `#819D3 a` toi
+    report "  [SKIPPED] " & name_works & ": page holds no work, since no translation is fetched"
+  elif is_refused:
+    report "  [SKIPPED] " & name_works & ": page without worker reads book on its own thread, " &
+        "and mode with worker holds the read"
+  else:
+    let chips = queryAll("[data-work]")
+    expectThat chips.len == 1 and works.len == 1, "page shows one chip for its one work; got `" &
+        $chips.len & "` chips"
+    if chips.len == 1 and works.len == 1:
+      let (chip, work) = (chips[0], works[0])
+      expectThat $chip.textContent.to(cstring) == "la .alis." and
+          chip.getAttribute("title").to(cstring) == work.source.to(cstring),
+          "chip names its work and source of its work; got `" & $chip.textContent.to(cstring) &
+          "`"
+      discard chip.click()
+      expectThat current().text == work.text.to(cstring) and current().is_moved and isAsking(),
+          "chip replaces text with whole work at once, and leaves its read to worker"
+      for k in 0 ..< WAIT_BOOK:
+        if not isAsking() and not current().is_moved: break
+        await nextFrame()
+      expectThat not current().is_moved and current().stops.len == COUNT_STOPS_ALICE,
+          "worker reads each paragraph of book alone, so 788 of its 856 paragraphs read with " &
+          "no stop; got `" & $current().stops.len & "` stops"
+    ended name_works
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

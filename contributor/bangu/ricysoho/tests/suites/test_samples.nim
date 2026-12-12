@@ -3,6 +3,12 @@
 ##   .i le re cmalu mupli cu du le re xe fanva poi `D2 a` cuxna ke'a
 ##   .i le romoi mupli cu du `citri lo glibau` to `#1382D5 b` toi
 ##   .i le notci pe ri cu cusku le terga'i .e le citri .e le crujva be ri
+##   .i le selfi'i pe `Alice` cu se tcidu va'o lo nu le stopapri cu zvati to `#1382D7` toi
+##
+## ni'o le papri na selra'e `delegations` to `D3 a` pe `#819` toi
+##   .i lo minde po'u `nim r tools/build.nim translations` cpacu le papri gi'e punji le papri fi
+##       `build/translations/`
+##   .i le cipskami noi cpacu no papri cu zukte ta'i le mintu to `Article IX.9` toi
 
 {.experimental: "strictFuncs".}
 
@@ -10,11 +16,18 @@ import std/[options, os, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/prose
 
-import ../../src/browser/samples_layers
+import ../../src/browser/[editor, samples_layers]
 import ../../src/browser/wikipedia/citri_lo_glibau
+import ../../tools/[page, translations]
 
 
 const  # lo stodi pe le cipra pe lo mupli
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir
+    ## le vi selgu'a noi le papri cu cnita ke'a
+  NAME_ALICE = "la .alis."  ## le cmene be le batke pe `Alice`
+  COUNTS_ALICE = (paragraphs: 856, stopped: 68)
+    ## lo klani be lo ju'agri pe `Alice` .e lo ju'agri poi le gerna cu sisti bu'u ke'a
+    ##   .i le gerna na sisti bu'u 788 ju'agri to `#1382D6 b` toi
   COUNTS_SHORT = [("la .gendlin.", 90), ("la .kits.", 219)]
     ## lo cmene be ro cmalu mupli be'o jo'u lo te kancu be lo valsi to `D2 a` pe `#1382` toi
   ARTICLE = (title: "citri lo glibau", count: 1797)
@@ -53,3 +66,36 @@ suite "Internal: Samples":
     check ("oldid=" & $REVISION_ARTICLE) in notice  # `CC BY-SA 4.0 3(a)(1)(A)(v)`
     check ("curid=" & $PAGE_ARTICLE & "&action=history") in notice  # `CC BY-SA 4.0 3(a)(1)(A)(i)`
     check "CC BY-SA 4.0" in notice  # `CC BY-SA 4.0 3(a)(1)(C)`
+
+
+  test "Works hold the Alice book whole, where its page is present":
+    var paragraphs = none(seq[string])
+    for translation in TRANSLATIONS:
+      if translation.name == "alis": paragraphs = translation.readTranslation(ROOT)
+    # le papri cu na zvati gi'a na mapti le stosni
+    #   .i lo minde po'u `translations` cpacu le papri
+    if paragraphs.isNone: skip()
+    else:
+      let found = works(ROOT)
+      check found.len == 1  # `#1382D7`
+      if found.len == 1:
+        check found[0].name == NAME_ALICE  # `#1382D7`
+        check found[0].text.split("\n\n") == paragraphs.get  # `#1382D6 b`
+        check found[0].source.len > 0  # `#1382D7`
+
+
+  test "Each paragraph of the Alice book reads alone, and 788 of its 856 paragraphs read with " &
+      "no stop":
+    let found = works(ROOT)
+    if found.len == 0: skip()
+    else:
+      let paragraphs = found[0].text.toParagraphs
+      var stopped = 0
+      for range in paragraphs:
+        if found[0].text[range].readTextMarked.tree.stop.isSome: inc stopped
+      check paragraphs.len == COUNTS_ALICE.paragraphs  # `#1382D6 b`
+      check stopped == COUNTS_ALICE.stopped  # `#1382D6 b`
+
+
+  test "Works are empty, where no page is present":
+    check works(ROOT / "build" / "absent").len == 0  # `#819D3 a`
