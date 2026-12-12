@@ -21,7 +21,8 @@
 ##       That is odd one, which development builds carry.
 ##     Newer series: `X.(Y + 1).0`, `X.(Y + 2).0` and `(X + 1).0.0`, since odd minor number is
 ##         development series too.
-##       Each is note that waits on Architect, and never moves exit.
+##       Each served walks its patches as series of pin does, so each later patch changes verdict.
+##       Move to it waits on Architect, and never moves exit of series of pin.
 ##     Pin itself is asked first.
 ##       Host that holds no tarball of it reads each later one as missing too.
 ##       So search would close issue for work it never did.
@@ -29,6 +30,10 @@
 ##       So answer never varies with machine.
 ##   Exit 1 where pin of `curator/audit` lags latest release of its series, else 0.
 ##     `nim.yml` reads it weekly, and keeps one issue open while it is 1.
+##   `--newer` reads newer series instead: one finding for latest release of each, else exit 0.
+##     `nim.yml` keeps second issue open while it exits 1, so each release of newer series
+##         reaches curators, who run test of each open fault of Nim again (CURATOR.md, duty 8).
+##     Default run prints no line of newer series, so release of one never moves issue of other.
 ##   Search that cannot stand exits 2, as usage error does.
 ##     Job goes red and `watch.yml` reports it.
 ##     So issue of `nim.yml` names lag alone, and failure of one week never overwrites it.
@@ -42,6 +47,9 @@
 ##     It names release by its tag rather than by tarball koch fetches, and reads second host.
 ##   Rejected: `cmp` of version text, which reads `2.4.10` below `2.4.2`.
 ##   Cost: run where nothing is newer asks six times: pin, two patches, three series.
+##     Each newer series served adds two asks at least, its walk to two missing patches.
+##   Cost: series past `X.(Y + 2)` reads nothing until pin moves.
+##     Its first release comes after `X.(Y + 2).0`, so second issue stands open already.
 ##   Cost: release published at other address, or for other platform alone, reads as missing.
 ##   Cost: start hook reads checkout as it stands.
 ##     So branch forked before curators moved pin learns of lag at `koch check`.
@@ -72,8 +80,8 @@ const  #  TODO: Document.
   WHY_UNSERVED = "nim-lang.org holds no tarball of pin itself, so it would read each later " &
     "release as missing"
     ## Explain failure of host that moved its tarballs, or never held pin.
-  WHY_UNBOUNDED = "nim-lang.org reads each of " & $ASKS_SERIES_MAX & " patches after pin as " &
-    "published, which no series holds, so it answers for what it lacks"
+  WHY_UNBOUNDED = "nim-lang.org reads each of " & $ASKS_SERIES_MAX & " patches after release " &
+    "it serves as published, which no series holds, so it answers for what it lacks"
     ## Explain failure of host answering published for each address, as captive page does.
 
 
@@ -91,7 +99,7 @@ type  #  TODO: Document.
 
   Search* = object  ## Define what asks read of releases after pin.
     latest*: string  ## Name latest release of series of pin; pin itself where none is later.
-    newer*: seq[string]  ## List first release of each newer series host serves, oldest first.
+    newer*: seq[string]  ## List latest release of each newer series host serves, oldest first.
     failure*: string
       ## Say why search cannot stand, naming version asked, and answer where ask read neither way.
       ##   Empty where it stands.
@@ -184,6 +192,11 @@ func whyUnread(asked: string): string =
     "`, so search stops"
 
 
+func failure(why, got: string): string =
+  ## Render failure of search, echoing value it got.
+  why & "; got `" & got & "`."
+
+
 proc askRelease*(version: string): Answer =
   ## Ask nim-lang.org by HEAD request whether it serves tarball of release koch would fetch.
   let command = "curl -sS -I -o /dev/null --max-time " & $SECONDS_ASK & " -w " &
@@ -194,30 +207,14 @@ proc askRelease*(version: string): Answer =
   answer(code, output)
 
 
-func searchReleases*(
-  pin: string, ask: proc(version: string): Answer
-): Search {.effectsOf: ask.} =
-  ## Read latest release of series of pin `X.Y.Z`, and first release of each newer series.
-  ##   Read them from what `ask` says of each version.
-  ##   Failure names version whose answer leaves search unsound.
-  ##     Search then holds pin alone, so no reading of half search stands.
-  func fail(why, got: string): Search =
-    ## Construct search holding pin alone, and failure naming value it got.
-    Search(latest: pin, failure: why & "; got `" & got & "`.")
-
-  if not pin.isVersion or pin.partsVersion.len != 3:
-    return fail("Search reads pin as `X.Y.Z` alone", pin)
-  let parts = pin.partsVersion
-  result.latest = pin
-
-  # Hold search to host that serves pin itself, since one that does not reads each as missing.
-  let answered = ask(pin)
-  case answered.presence
-  of Presence.Published: discard
-  of Presence.Missing: return fail(WHY_UNSERVED, pin)
-  of Presence.Unread: return fail(whyUnread(pin), answered.reply)
-
-  # Walk patches of series until two in row read missing.
+func latestSeries(
+  first: string, ask: proc(version: string): Answer
+): tuple[latest, failure: string] {.effectsOf: ask.} =
+  ## Read latest release of series of release `first` host serves, from each later patch.
+  ##   Walk ends where two patches in row read missing.
+  ##   Failure names version whose answer leaves walk unsound; latest is then `first`.
+  let parts = first.partsVersion
+  result.latest = first
   var misses = 0
   for patch in parts[2] + 1 .. parts[2] + ASKS_SERIES_MAX:
     let
@@ -229,11 +226,39 @@ func searchReleases*(
       misses = 0
     of Presence.Missing:
       inc misses
-      if misses == MISSES_SERIES: break
-    of Presence.Unread: return fail(whyUnread(asked), answered.reply)
-  if misses < MISSES_SERIES: return fail(WHY_UNBOUNDED, pin)
+      if misses == MISSES_SERIES: return
+    of Presence.Unread: return (first, failure(whyUnread(asked), answered.reply))
+  (first, failure(WHY_UNBOUNDED, first))
 
-  # Ask first release of each newer series.
+
+func searchReleases*(
+  pin: string, ask: proc(version: string): Answer
+): Search {.effectsOf: ask.} =
+  ## Read latest release of series of pin `X.Y.Z`, and latest release of each newer series.
+  ##   Read them from what `ask` says of each version.
+  ##   Failure names version whose answer leaves search unsound.
+  ##     Search then holds pin alone, so no reading of half search stands.
+  func fail(text: string): Search =
+    ## Construct search holding pin alone, and failure text.
+    Search(latest: pin, failure: text)
+
+  if not pin.isVersion or pin.partsVersion.len != 3:
+    return fail(failure("Search reads pin as `X.Y.Z` alone", pin))
+  let parts = pin.partsVersion
+
+  # Hold search to host that serves pin itself, since one that does not reads each as missing.
+  let answered = ask(pin)
+  case answered.presence
+  of Presence.Published: discard
+  of Presence.Missing: return fail(failure(WHY_UNSERVED, pin))
+  of Presence.Unread: return fail(failure(whyUnread(pin), answered.reply))
+
+  # Walk patches of series of pin until two in row read missing.
+  let own = latestSeries(pin, ask)
+  if own.failure.len > 0: return fail(own.failure)
+  result.latest = own.latest
+
+  # Ask first release of each newer series, and walk patches of each that host serves.
   for asked in [
     version([parts[0], parts[1] + 1, 0]),
     version([parts[0], parts[1] + 2, 0]),
@@ -241,16 +266,20 @@ func searchReleases*(
   ]:
     let answered = ask(asked)
     case answered.presence
-    of Presence.Published: result.newer.add asked
+    of Presence.Published:
+      let newer = latestSeries(asked, ask)
+      if newer.failure.len > 0: return fail(newer.failure)
+      result.newer.add newer.latest
     of Presence.Missing: discard
-    of Presence.Unread: return fail(whyUnread(asked), answered.reply)
+    of Presence.Unread: return fail(failure(whyUnread(asked), answered.reply))
 
 
 func checkReleases*(
-  pins: openArray[Pinned], ask: proc(version: string): Answer
+  pins: openArray[Pinned], ask: proc(version: string): Answer, as_newer = false
 ): tuple[lines: seq[string], found: seq[Finding], failure: string] {.effectsOf: ask.} =
-  ## Read latest release of series of pin of `curator/audit`, and each newer series, through `ask`.
+  ## Read latest release of series of pin of `curator/audit`, and of each newer one, via `ask`.
   ##   Return lines verb prints, and finding where that pin lags its series.
+  ##   `as_newer` returns finding for latest release of each newer series instead, and no line.
   ##   Return too failure of search that cannot stand, which prints no line and finds nothing.
   let
     path_driver = DIRECTORY_DRIVER.pathNimble
@@ -265,7 +294,19 @@ func checkReleases*(
     result.failure = search.failure
     return
 
-  # Name latest release of series, each pin below it, then each newer series.
+  # Name latest release of each newer series, whose move waits on Architect.
+  if as_newer:
+    for latest in search.newer:
+      result.found.add finding(
+        path_driver,
+        0,
+        "Nim serves newer series; run test of each open fault of Nim again on its latest " &
+          "release (CURATOR.md, duty 8), and move to it waits on Architect (GUIDE.md, " &
+          "Toolchain); got `" & driver.get & "` against `" & latest & "`.",
+      )
+    return
+
+  # Name latest release of series, then each pin below it.
   let series = driver.get.partsVersion[0 .. 1].version
   result.lines.add "Latest release of Nim " & series & " that nim-lang.org serves: `" &
     search.latest & "`."
@@ -274,9 +315,6 @@ func checkReleases*(
     result.lines.add "Pins that lag it; each moves with its project, and fails nothing " &
       "(GUIDE.md, Toolchain):"
     for pinned in lagging: result.lines.add "  " & pinned.path & ": pins `" & pinned.pin & "`."
-  for asked in search.newer:
-    result.lines.add "Nim `" & asked & "` opens newer series; move to it waits on Architect " &
-      "(GUIDE.md, Toolchain)."
   if driver.get.isBelow(search.latest):
     result.found.add finding(
       path_driver,

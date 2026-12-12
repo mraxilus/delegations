@@ -34,6 +34,12 @@ func versionsServed(): seq[string] =
     for patch in patches: result.add series & "." & $patch
 
 
+func latestServed(first: string): string =
+  ## Read latest release `SERIES_SERVED` holds in series of release `first`.
+  for (series, patches) in SERIES_SERVED:
+    if first.startsWith(series & "."): return series & "." & $patches[^1]
+
+
 proc hostServing(served: openArray[string]): proc(version: string): Answer =
   ## Construct ask of host serving each version of `served`, and holding none of any other.
   let held = served.toHashSet
@@ -131,7 +137,7 @@ suite "Notice":
 suite "Search":
   test "search reads latest patch of each series nim-lang.org served, from each pin of it":
     # Domain: each release of each series read 2026-11-26, as pin.
-    #   Newer series is next one served, and none after `2.4`.
+    #   Newer series is next one served, named by its latest patch, and none after `2.4`.
     let served = versionsServed()
     var count = 0
     for (series, patches) in SERIES_SERVED:
@@ -144,7 +150,7 @@ suite "Search":
             $parts[0] & "." & $(parts[1] + 1) & ".0",
             $parts[0] & "." & $(parts[1] + 2) & ".0",
             $(parts[0] + 1) & ".0.0",
-          ].filterIt(it in served)
+          ].filterIt(it in served).mapIt(it.latestServed)
         check search.failure == ""
         check search.latest == series & "." & $patches[^1]
         check search.newer == newer
@@ -169,7 +175,7 @@ suite "Search":
     check "2.4.3" notin asked
 
 
-  test "each newer series host serves is note, oldest first, and moves latest of none":
+  test "each newer series host serves is named, oldest first, and moves latest of none":
     # Domain: each subset of `2.5.0`, `2.6.0` and `3.0.0`, exhaustive.
     let newer = ["2.5.0", "2.6.0", "3.0.0"]
     var count = 0
@@ -182,6 +188,22 @@ suite "Search":
     check count == COUNT_SUBSETS
 
 
+  test "patches of newer series walk as series of pin does, so each later patch is named":
+    # Case: Architect ruled `#1311D5 a`, so each release of newer series reaches curators.
+    # Domain: gaps of one in two newer series, and gap of two ending one.
+    let (search, asked) = searchLogged(
+      "2.4.2", ["2.4.2", "2.6.0", "2.6.2", "2.6.4", "3.0.0", "3.0.1"], []
+    )
+    check search == Search(latest: "2.4.2", newer: @["2.6.4", "3.0.1"])
+    check asked == @[
+      "2.4.2", "2.4.3", "2.4.4", "2.5.0", "2.6.0", "2.6.1", "2.6.2", "2.6.3", "2.6.4", "2.6.5",
+      "2.6.6", "3.0.0", "3.0.1", "3.0.2", "3.0.3",
+    ]
+    let (gapped, asked_gapped) = searchLogged("2.4.2", ["2.4.2", "2.6.0", "2.6.3"], [])
+    check gapped.newer == @["2.6.0"]  # gap of two ends newer series too
+    check "2.6.3" notin asked_gapped
+
+
   test "host holding no tarball of pin itself leaves search unsound, and is asked nothing more":
     # Domain: host that moved its tarballs, which would read each later release as missing.
     let (search, asked) = searchLogged("2.4.2", ["2.4.4"], [])
@@ -191,9 +213,10 @@ suite "Search":
 
 
   test "ask answering neither way stops search at that version, and names version and answer":
-    # Domain: pin, each patch, and each newer series.
+    # Domain: pin, each patch, each newer series, and each patch of newer series served.
     for (unread, asks) in [
-      ("2.4.2", 1), ("2.4.3", 2), ("2.4.4", 3), ("2.5.0", 4), ("2.6.0", 5), ("3.0.0", 6)
+      ("2.4.2", 1), ("2.4.3", 2), ("2.4.4", 3), ("2.5.0", 4), ("2.6.0", 5), ("2.6.1", 6),
+      ("2.6.2", 7), ("3.0.0", 8),
     ]:
       let (search, asked) = searchLogged("2.4.2", ["2.4.2", "2.6.0"], [unread])
       check asked.len == asks and asked[^1] == unread  # nothing asked after it
@@ -214,6 +237,16 @@ suite "Search":
     let search = searchReleases("2.4.2", ask)
     check count == 1 + ASKS_SERIES_MAX  # pin, then each patch up to bound
     check "answers for what it lacks" in search.failure
+
+
+  test "newer series host never ends is caught at bound, naming its first release":
+    # Domain: host answering published for each patch of `2.6`, past bound.
+    var served = @["2.4.2"]
+    for patch in 0 .. ASKS_SERIES_MAX + 1: served.add "2.6." & $patch
+    let search = searchReleases("2.4.2", hostServing(served))
+    check "answers for what it lacks" in search.failure
+    check search.failure.endsWith("got `2.6.0`.")
+    check search == Search(latest: "2.4.2", failure: search.failure)  # no half search stands
 
 
   test "host that never leaves out two patches in row is caught at bound too":
@@ -291,27 +324,45 @@ suite "Verb":
     ]
 
 
-  test "driver that lags its series beside newer series is still one finding":
+  test "driver that lags its series beside newer series is one finding in each run, its own":
     # Case: review of #1050; code that read lag only where no newer series opens passed suite.
-    let (lines, found, failure) = checkReleases(
-      [Pinned(path: PATH_DRIVER, pin: "2.4.2")],
-      hostServing(versionsServed() & @["2.4.4", "2.6.0"]),
-    )
+    let
+      pins = [Pinned(path: PATH_DRIVER, pin: "2.4.2")]
+      host = hostServing(versionsServed() & @["2.4.4", "2.6.0"])
+      (lines, found, failure) = checkReleases(pins, host)
     check found.len == 1 and failure == ""  # exit stays 1, so issue stays open
     check found[0].message.endsWith("got `2.4.2` against `2.4.4`.")
-    check lines[^1].startsWith("Nim `2.6.0` opens newer series;")
+    check lines.allIt("2.6.0" notin it)  # newer series moves no issue of lag
+    let newer = checkReleases(pins, host, as_newer = true)
+    check newer.found.len == 1 and newer.failure == "" and newer.lines.len == 0
+    check newer.found[0].message.endsWith("got `2.4.2` against `2.6.0`.")
 
 
-  test "newer series alone is note, and finding of none":
+  test "newer series alone finds nothing by default, and one finding for each as newer":
+    # Case: Architect ruled `#1311D5 a`, so newer series opens second issue of `nim.yml`.
+    let
+      pins = [Pinned(path: PATH_DRIVER, pin: "2.4.2")]
+      host = hostServing(versionsServed() & @["2.6.0", "2.6.2", "3.0.0"])
+      (lines, found, failure) = checkReleases(pins, host)
+    check found.len == 0 and failure == ""  # exit stays 0
+    check lines == @["Latest release of Nim 2.4 that nim-lang.org serves: `2.4.2`."]
+    let newer = checkReleases(pins, host, as_newer = true)
+    check newer.lines.len == 0 and newer.failure == ""
+    check newer.found.len == 2  # one for each series, named by latest release
+    check newer.found[0].message.endsWith("got `2.4.2` against `2.6.2`.")
+    check newer.found[1].message.endsWith("got `2.4.2` against `3.0.0`.")
+    check newer.found.allIt(it.path == PATH_DRIVER)
+    check newer.found.allIt("CURATOR.md, duty 8" in it.message)
+    check newer.found.allIt("waits on Architect" in it.message)
+
+
+  test "no newer series finds nothing as newer, though driver lags":
     let (lines, found, failure) = checkReleases(
       [Pinned(path: PATH_DRIVER, pin: "2.4.2")],
-      hostServing(versionsServed() & @["2.6.0", "3.0.0"]),
+      hostServing(versionsServed() & "2.4.4"),
+      as_newer = true,
     )
-    check found.len == 0 and failure == ""  # exit stays 0
-    check lines.len == 3  # latest, then one note for each series; no pin lags
-    check lines[1].startsWith("Nim `2.6.0` opens newer series;")
-    check lines[2].startsWith("Nim `3.0.0` opens newer series;")
-    check lines[1 .. ^1].allIt("waits on Architect" in it)
+    check lines.len == 0 and found.len == 0 and failure == ""  # exit 0 closes second issue
 
 
   test "search that cannot stand is failure rather than finding, so issue names lag alone":
@@ -324,9 +375,10 @@ suite "Verb":
         "for `2.4.2`, so search stops; got `exit 28 of curl`.",
       ),
     ]:
-      let (lines, found, failure) = checkReleases(driver, ask)
-      check lines.len == 0 and found.len == 0
-      check failure.endsWith(tail)
+      for as_newer in [false, true]:
+        let (lines, found, failure) = checkReleases(driver, ask, as_newer = as_newer)
+        check lines.len == 0 and found.len == 0
+        check failure.endsWith(tail)
 
 
   test "driver of no release pin is finding, and asks nothing":
@@ -337,6 +389,8 @@ suite "Verb":
       inc count
       answer(0, "200")
 
-    let (lines, found, failure) = checkReleases([Pinned(path: PATH_RICTADNI, pin: "2.4.0")], ask)
-    check lines.len == 0 and count == 0 and failure == ""
-    check found.len == 1 and found[0].message.startsWith("Driver pins no release")
+    for as_newer in [false, true]:
+      let (lines, found, failure) =
+        checkReleases([Pinned(path: PATH_RICTADNI, pin: "2.4.0")], ask, as_newer = as_newer)
+      check lines.len == 0 and count == 0 and failure == ""
+      check found.len == 1 and found[0].message.startsWith("Driver pins no release")
