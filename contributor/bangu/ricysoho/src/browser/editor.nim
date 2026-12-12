@@ -24,6 +24,7 @@
 ##   | `summaryLine`     | le linji poi cusku le klani be lo jufra .e lo srera ne'i le sarji      |
 ##   | `REFUSALS`        | le sampu velski be ro krinu be lo nu to'e curmi pa valsi ta'i re bangu |
 ##   | `problemsLine`    | le klani be lo srera ne'i le sarji                                     |
+##   | `openLine`        | le klani be lo jufra poi na mulno ne'i le sarji                        |
 ##   | `problemTitle`    | le cmene be le karda be pa srera                                       |
 ##   | `removeLabel`     | le cmene be le batke poi vimcu le valsi poi srera                      |
 ##   | `plain`           | le sampu cmene be pa javni pe `CLL 21.1`                               |
@@ -111,7 +112,6 @@ type  # lo klesi pe lo cmene .e lo batke
     Nif  ## le cmene be le selci'a be fi `NIF`
     StructureHint  ## le selci'a poi skicu le tricu
     Sentence  ## le cmene be pa jufra ne'i le pluta be le tricu
-    Unfinished  ## le klani be lo jufra poi na mulno ne'i le sarji
     NextProblem  ## le batke poi cuxna le bavla'i srera
     Waited  ## le cmene be le se denpa be le gerna ne'i le karda be pa srera
     ShowStructure  ## le batke poi jarco le srera ne'i le tricu
@@ -217,7 +217,6 @@ const  # ro cmene .e ro batke
       "ko pencu pa tanxe .i ro valsi pe ke'a cu carmi .i ko muvdu le korbi .i le tanxe pe ke'a " &
       "cu carmi"],
     ["sentence", "jufra"],
-    ["1 unfinished", "1 na mulno"],
     ["Next problem", "le bavla'i srera"],
     ["The parser waited for", "le gerna cu denpa"],
     ["Show in structure", "jarco fi le tricu"],
@@ -748,6 +747,12 @@ func problemsLine*(language: Language, problems: int): string =
   if language == Language.Lojban: $problems & " srera"
   elif problems == 1: "1 problem"
   else: $problems & " problems"
+
+
+func openLine*(language: Language, count: int): string =
+  ## le klani be lo jufra poi na mulno ne'i le sarji mu'u `2 unfinished`
+  ##   .i ro ju'agri cu vasru pa jufra poi na mulno .a no da to `#1277D4` toi
+  if language == Language.Lojban: $count & " na mulno" else: $count & " unfinished"
 
 
 func problemTitle*(language: Language, word: string, is_refused: bool): string =

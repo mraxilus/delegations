@@ -616,6 +616,7 @@ proc toModelHeld(text: cstring, is_placed, is_structured: bool,
     let moved = range.a - part.shift
     for occurrence in part.reading.occurrences.mitems:
       (occurrence.start, occurrence.finish) = (occurrence.start + moved, occurrence.finish + moved)
+    part.reading.size += moved
     part.shift = range.a
     nif.add toNif(part.reading.tree, part.reading)
     nif.add '\n'
@@ -3584,19 +3585,21 @@ proc tallied(model: Model) =
   if group.isNull: return
   let
     count = model.problems.len
-    is_open = model.stops.anyIt(it.is_open) and IS_PAUSED
+    count_open = if IS_PAUSED: model.stops.countIt(it.is_open) else: 0
+    is_open = count_open > 0
   group.hidden = count == 0 and not is_open
   # le linji pe le klani be lo jufra cu zvati le liste pe le samtci poi tcidu le papri
   for node in DOCUMENT_PAGE.queryAll(".state"): node.toggled("hidden-text", count > 0 or is_open)
   byId("count-problems").hidden = count == 0
   byId("count-problems-text").textContent = cstring(problemsLine(LANGUAGE_SHOWN, count))
   byId("count-open").hidden = not is_open
+  byId("count-open-text").textContent = cstring(openLine(LANGUAGE_SHOWN, count_open))
   byId("next-problem").hidden = count == 0
   for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("unfinished", is_open)
   let note = byId("unfinished-text")
   note.textContent = ""
   if not is_open: return
-  # le notci cu cusku le pamoi jufra poi na mulno
+  # le notci cu cusku le pamoi jufra poi na mulno po'o
   let stop = model.stops[model.stops.findIt(it.is_open)]
   for word in model.words:
     if word.s != stop.opened: continue
@@ -4298,7 +4301,8 @@ proc structured() =
     button.attribute("type", "button")
     button.attribute("data-b", cstring($bar))
     trail.append button.voiced
-  if TAB_SHOWN == "tree": byId("view-tree").innerHTML = cstring(draw.drawn($model.nif, "").html)
+  if TAB_SHOWN == "tree":
+    byId("view-tree").innerHTML = cstring(draw.drawn($model.nif, "", as_alone = true).html)
   if TAB_SHOWN == "nif": byId("view-nif").textContent = model.nif
 
 

@@ -618,8 +618,11 @@ func readParts(module: string): seq[NodeNif] =
     if node.isCompound: result.add node
 
 
-func drawn*(nif, tail: string): DrawingLive =
+func drawn*(nif, tail: string, as_alone = false): DrawingLive =
   ## ciska lo pixra be ro pagbu be le ca selci'a be fi `NIF`
+  ##   .i va'o lo nu `as_alone` jetnu kei ro pagbu cu se pixra ta'i ro valsi pe ke'a po'o
+  ##   .i le papri cu tcidu ro ju'agri po'o to `#1277D4` toi
+  ##   .i se ki'u bo pa srejge poi fanmo pa ju'agri cu na mulno
   ##   .i ba bo ciska lo pixra be ro pagbu be le rebla noi ca'o kalri
   ##   .i ro pagbu cu selxra pa `figure`
   ##   .i le linji cu cusku lo selvau be le pagbu
@@ -630,12 +633,12 @@ func drawn*(nif, tail: string): DrawingLive =
   except ValueError as error:
     result.status = "NIF na se tcidu · " & error.msg
     return
-  let whole = (parts & opened).whole
+  let whole = if as_alone: Whole() else: (parts & opened).whole
   for k in 0 ..< parts.len + opened.len:
     let
       is_open = k >= parts.len
       node = (if is_open: opened[k - parts.len] else: parts[k])
-      part = node.laidOut(whole)
+      part = node.laidOut(if as_alone: [node].whole else: whole)
     for place in part.places:
       case place.kind
       of KindPlace.Word: result.count_words += place.words
