@@ -176,17 +176,17 @@ source takes the check of knoller whole, which reads its comments as the fixer o
 comments of every other kind go to that same check, so each kind reports in the same words and cites
 VI.5. The rule, its data and its fixer are in the record of knoller, under Articles.
 
-**In Nim, the check also reads the verb and the summary of each doc, and the form of each claim.**
-Rules `doc verb` and `doc summary` of knoller hold the doc (VI.1), and `comment form` holds the
-capital, period and backticks of a claim (VI.10). The last two skip fenced lines, as `koch fix`
-does. They stand in the static pass ahead of step 4 of #443 (`D1 a` there), and the outline of a
-doc (VI.2) waits with that step. A project that keeps its own prose takes backticks alone. A file
-whose fence fix cannot read reports that fence in their place, as `koch fix` does.
+**In Nim, the check also reads the verb and summary of each doc, and each claim and sentence.**
+Rules `doc verb` and `doc summary` of knoller hold the doc (VI.1). `comment form` holds the capital,
+period and backticks of a claim (VI.10), and `sentence width` holds the width of a sentence (VI.2).
+The last three skip fenced lines, as `koch fix` does, and run in the static pass before step 4 of
+#443 (`D1 a` there). The outline of a doc (VI.2) waits with that step. A project that keeps its own
+prose takes backticks alone. Where fix cannot read a fence, the check reports the fence instead.
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
   in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule. A
-  claim with no period and a summary that runs on are reported too, off fenced lines. So is a
-  fence that fix cannot read, in their place.
+  claim with no period, a summary that runs on and a sentence of 101 characters are reported too,
+  off fenced lines. So is a fence that fix cannot read, in their place.
 
 ## English
 
