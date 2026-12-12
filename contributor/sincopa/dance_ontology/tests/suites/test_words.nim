@@ -161,7 +161,7 @@ suite "Internal: Kept readings of other physics are read again":
   #    Stamp is read before shape.  Rename in `simulation/` renames readings' fields and
   #      changes stamp, so file of other stamp may be of other shape.  Read by shape
   #      first, such file stops verb, and nothing reads again.
-  let directory = getTempDir() / "dance_readings_test"
+  let directory = getTempDir() / &"dance_readings_test_{getCurrentProcessId()}"
   removeDir(directory)
   createDir(directory)
 
@@ -205,3 +205,6 @@ suite "Internal: Kept readings of other physics are read again":
 
   test "missing readings are none":
     check keptReadings(directory / "missing.json").isEmpty
+
+  # Clear folder of this run, which no later run reads, since its name holds process id.
+  removeDir(directory)

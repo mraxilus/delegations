@@ -111,7 +111,7 @@ func stackDeclared(style_sheet, selector: string): seq[string] =
 
 
 suite "Internal: Font faces":
-  let directory = getTempDir() / "dance_font_faces_test"
+  let directory = getTempDir() / ("dance_font_faces_test_" & $getCurrentProcessId())
   removeDir(directory)
   stub(directory)
 
@@ -263,3 +263,6 @@ suite "Internal: Font faces":
         dressed = dressPage(page, fontFaceStyle(directory))
         declared = dressed.find("<meta charset=\"utf-8\">")
       check declared >= 0 and declared < dressed.find("@font-face") and declared < 1024
+
+  # Clear folder of this run, which no later run reads, since its name holds process id.
+  removeDir(directory)
