@@ -99,6 +99,14 @@ suite "Internal: Hands":
 
 
   test "a hand of the follow is held by at most one hand of the lead":
+    #  Hold law over every frame: `holder` gives one side, so its type alone cannot show second.
+    for target in FRAMES:
+      for site in Site:
+        var holders = 0
+        for side in Side:
+          if target.hold[side] == some(site): inc holders
+        check holders <= 1
+        check target.isHeld(site) == (holders == 1)
     let both = fromKey("lrL").get
     check both.holder(Site.LeftHand) == some(Side.Left)
     check both.holder(Site.RightHand) == some(Side.Right)
