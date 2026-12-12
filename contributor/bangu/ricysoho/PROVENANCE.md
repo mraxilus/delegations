@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | bc61dbaeeb1b5350e8da171546b6acaa553976d1 |
+| Pruned  | 4c48bc5ac5a5183453ea559f19933cf6d206eab8 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -2032,8 +2032,6 @@ ni'o pa klesi cu du lo nu to'e curmi kei jo'u lo javni poi le genturfa'i cu sist
 
 ni'o de'i `2026-11-06` lo nu lanli poi na'e zmiku cu tcidu ro klesi ja'i `CLL` sepi'o le jufra pe le
     klesi zi'e pe le mupli ge'u .e lo datyju'a pe le klesi
-  .i de'i `2026-11-20` lo nu lanli poi na'e zmiku cu tcidu le klesi po'u `Grammar number 812`
-  .i de'i `2026-11-21` lo nu lanli poi na'e zmiku cu tcidu le klesi po'u `Stream Sign`
   .i de'i `2026-11-21` le minde cu cusku ro te kancu pe le lijgri liste
 
 | Refusal | Count | Sentence | Rule broken |
@@ -3729,6 +3727,8 @@ ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
     Verified by `suites/test_samples.nim`.
   .i le re cmalu mupli cu xe fanva lo se cusku to `#1382D2 a` toi
   .i no da cipra le crujva pe le re se cusku to `#1382D4 b` toi
+  .i le romoi mupli cu se cpacu fi `citri lo glibau` pe `Wikipedia` to `#1382D5 b` toi
+  .i le papri cu cusku le terga'i .e le crujva be ri Verified by `browser/suite_layers.nim`.
 
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
   .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be lo jufra .a lo sumti .e
