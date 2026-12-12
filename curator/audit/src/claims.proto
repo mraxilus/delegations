@@ -94,9 +94,9 @@ enum Unit {
 enum State {
   STATE_UNSPECIFIED = 0;
   STATE_HIT = 1;  // ✅: claim holds.
-  STATE_MISS = 2;  // ⬜: claim fails, or holds only in part.
+  STATE_MISS = 2;  // 🚫: claim fails, or holds only in part.
   STATE_ANNULLED = 3;  // ➖: claim is ambiguous or annulled, so it takes no score.
-  STATE_WAITING = 4;  // ⏸️: claim waits on later event.
+  STATE_WAITING = 4;  // ⬜: claim not yet resolved, as it waits on later event.
 }
 
 // Define who marked state of claim.

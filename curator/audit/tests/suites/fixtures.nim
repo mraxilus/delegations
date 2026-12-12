@@ -205,7 +205,7 @@ its 90% range.
     ##   rows 2, 4 and 5 quote part of their claim.
     ##   Row 5, hit at 55%, gives its cause under `Cause`, which #1216 adds to that post.
     ##     Rows of no cause end before that cell, which reads as empty.
-    ##     Rows 6 to 8 give one too, as hit may, so test that marks one of them ⬜ needs no cause
+    ##     Rows 6 to 8 give one too, as hit may, so test that marks one of them 🚫 needs no cause
     ##         of its own.
   QUOTES_PART* = [
     ("Its notice names each of the five contributor projects.",

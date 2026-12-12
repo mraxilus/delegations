@@ -49,16 +49,16 @@ const  #  TODO: Document.
 | State | Confidence | Predicted | Result |
 | --- | --- | --- | --- |
 | ✅ | 70% | the race leads the findings | it leads, as "high" \| first |
-| ⬜ | 80% | tokens summed over its requests: 100,000, 160,000 and 300,000 | 320,000, above |
-| ⬜ | 60% | No prediction | the resolver took none |
-| ⬜ | 60% | a claim of no block | none |
-| ⏸️ | 65% | it fails one claim of the report | waits on the resolver |
+| 🚫 | 80% | tokens summed over its requests: 100,000, 160,000 and 300,000 | 320,000, above |
+| 🚫 | 60% | No prediction | the resolver took none |
+| 🚫 | 60% | a claim of no block | none |
+| ⬜ | 65% | it fails one claim of the report | waits on the resolver |
 """
     ## Hold reflection whose rows are claim of reviewer, number, and missed prediction.
     ##   Its other rows are cell quoting no claim, and claim of critic.
   ROW_RACE = "| ✅ | 70% | the race leads the findings | it leads, as \"high\" \\| first |"
     ## Hold row of `REFLECTION` that marks claim of race as hit.
-  ROW_RACE_MISSED = "| ⬜ | 70% | the race leads the findings | it leads second |"
+  ROW_RACE_MISSED = "| 🚫 | 70% | the race leads the findings | it leads second |"
     ## Hold that row written again in reply to refusal, as miss.
   REFLECTION_RACE = """## Reflection
 
@@ -94,7 +94,7 @@ const  #  TODO: Document.
 | ✅ | 90% | tokens summed over its requests: 100,000, 160,000 and 300,000 | 170,000, inside |
 | ✅ | 90% | cost at list price: $0.40, $0.90 and $2.00 | $1.10, inside |
 | ✅ | 90% | time to its report, in minutes: 5, 12 and 30 | 15 min, inside |
-| ⬜ | 90% | Count: findings that the report ranks: 3, 6 and 11 | 12, above the 95th |
+| 🚫 | 90% | Count: findings that the report ranks: 3, 6 and 11 | 12, above the 95th |
 """
     ## Hold reflection on `PREDICTION_BULLETS`.
   PREDICTION_TABLE = """## Prediction
@@ -144,7 +144,7 @@ const  #  TODO: Document.
 | 2 | ✅ | The reviewer uses ~160k tokens. | 170,000, inside |
 | 3 | ✅ | The reviewer costs ~$0.90. | $1.10, inside |
 | 4 | ✅ | The reviewer takes ~12 min. | 15 min, inside |
-| 5 | ⬜ | The report ranks ~6 findings. | 12, above the 95th |
+| 5 | 🚫 | The report ranks ~6 findings. | 12, above the 95th |
 """
     ## Hold reflection on `PREDICTION_TABLE`, each result as `REFLECTION_BULLETS` gives it.
 
@@ -654,8 +654,8 @@ suite "Log of claims":
     var whole = REFLECTION_TABLES_POSTED
     for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
     const row = "| 8 | ✅ | The builder takes 20 to 120 min. | 47 min, inside |"
-    for (marker, state) in [("✅", State.Hit), ("⬜", State.Miss), ("➖", State.Annulled),
-        ("⏸️", State.Waiting)]:
+    for (marker, state) in [("✅", State.Hit), ("🚫", State.Miss), ("➖", State.Annulled),
+        ("⬜", State.Waiting)]:
       for (cell, outcome) in [("47 min, inside", some(47.0)), ("waits on the merge", none(float))]:
         let
           changed = whole.replace(row, row.replace("✅", marker).replace("47 min, inside", cell))
@@ -960,7 +960,7 @@ suite "Log of claims":
       root = rootTemplates()
       waiting = root / "outside" / FILE_WAITING
       first = transcript()
-      again = first & lineSaid(REFLECTION.replace("| ⬜ | 60% | a claim of no block | none |\n",
+      again = first & lineSaid(REFLECTION.replace("| 🚫 | 60% | a claim of no block | none |\n",
         ""), "u10")
       later = again & lineSaid("## Reflection\n\n**Subagent:** critic of the report.\n\n" &
         "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n" &
