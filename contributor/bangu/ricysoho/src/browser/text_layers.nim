@@ -22,8 +22,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, jsffi, options, sequtils, sets, sugar, tables, unicode]
-from std/strutils import find, join, parseEnum, parseFloat, replace, splitWhitespace, strip,
-  toLowerAscii
+from std/strutils import find, join, parseEnum, parseFloat, replace, split, splitWhitespace,
+  strip, toLowerAscii
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
 from ../ricysoho/nif import spelling, toNif
@@ -756,6 +756,25 @@ proc drawn(): JsObject =
 proc toMeaning(text: cstring): Option[Found]
 
 
+proc partsShown(word: Word): seq[(cstring, cstring)] =
+  ## le valsi .e le glico valsi be ro pagbu be pa lujvo to `#1415` toi
+  ##   .i ro rafsi cu sinxa pa pagbu to `partsLujvo` toi
+  ##   .i va'o lo nu le valsi cu se fendi no rafsi kei le pagbu cu krasi le jvoste
+  ##   .i le jvoste cu dunda lo glikikyvla po'o be re lujvo poi se fendi no rafsi mu'u zo maicpukai
+  ##   .i se ki'u bo pa glikikyvla cu glico valsi gi'e ponse no lojbo valsi
+  ##   .i pa valsi poi na brivla cu ponse no pagbu
+  if $word.gloss != "BRIVLA": return
+  for part in partsLujvo($word.spoken):
+    let found = cstring(part).toMeaning
+    result.add (cstring(part), if found.isSome: found.get.gloss else: cstring(""))
+  if result.len > 0: return
+  let found = word.spoken.toMeaning
+  if found.isNone or found.get.parts.lengthUnits == 0: return
+  for part in ($found.get.parts).split('+'):
+    result.add(if found.get.is_english: (cstring(""), cstring(part))
+        else: (cstring(part), cstring("")))
+
+
 func cleaned(gloss: string): string =
   ## vimcu ro se vasru be lo kurfa be'o pe pa selci'a to `[` .e `]` .e `(` .e `)` toi
   var (text, depth) = ("", 0)
@@ -1425,9 +1444,15 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
     gloss_gap.attribute("data-gl", " ")
     ann_gap.append gloss_gap
     # le papri cu jarco ji'a le glico valsi be ro valsi ne'i pa drata linji
+    #   .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu
+    #       to `#1415D1 b` toi
+    #   .i ro brivla poi le liste na vasru ke'a cu se fendi pa roi ro nu pixra le pagbu
+    #   .i le temci be le nu fendi cu na se merli to `VII.5` toi
     let
       found = word.spoken.toMeaning
-      english = if found.isSome: found.get.gloss else: cstring("")
+      english = if found.isSome: found.get.gloss
+          else: cstring(word.partsShown.mapIt(
+              if it[1].lengthUnits > 0: $it[1] else: $it[0]).join(" + "))
       english_word = spanned("span", "gl g")
       english_gap = spanned("span", "gl g")
       editor = byId("editor")
@@ -2089,13 +2114,22 @@ proc carded(view: View, key: Option[Key]) =
     elif found.isSome and found.get.gloss.lengthUnits > 0:
       card.append spanned("p", "key meaning", found.get.gloss)
     else: card.append spanned("p", "key meaning none", said(Caption.None)).voiced
-    if found.isSome and found.get.parts.lengthUnits > 0:
-      # pa lujvo cu jarco ro pagbu pe vo'a ta'i le selci'a pe `lujvo.txt`
-      let
-        parts = spanned("p", "parts", said(Caption.Parts).join(" ")).voiced
-        written = spanned("span", "", cstring(($found.get.parts).replace("+", " + ")))
-      if found.get.is_english: written.attribute("lang", "en")
-      parts.append(if found.get.is_english: written else: written.lojbanic)
+    let shown_parts = word.partsShown
+    if shown_parts.len > 0:
+      # ro lujvo cu jarco pa linji ro pagbu .e le glico valsi be ri to `#1415D2 b` toi
+      let parts = spanned("div", "parts")
+      parts.append spanned("span", "heading", said(Caption.Parts)).voiced
+      for (part, gloss) in shown_parts:
+        let row = spanned("p", "part")
+        if part.lengthUnits > 0:
+          let group = ($part).readWord.toGroup
+          row.append spanned("b", cstring("w ") & CLASS_GROUP[group], part).lojbanic
+        if part.lengthUnits > 0 and gloss.lengthUnits > 0: row.append texted(" · ")
+        if gloss.lengthUnits > 0:
+          let english = spanned("span", "en", gloss)
+          english.attribute("lang", "en")
+          row.append english
+        parts.append row
       card.append parts
     view.tabled(card, chosen.index)
     view.noted(card, chosen.index)
