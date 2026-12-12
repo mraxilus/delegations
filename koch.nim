@@ -137,7 +137,7 @@ Verbs:
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
   drive          fetch deps, project's own `drive` verb on its own pin, then judge its font faces
   head           fetch deps, then project's own `head` verb, on project's own pin
-  releases       ask nim-lang.org for later Nim releases; exit 1 where driver lags, 2 on failure
+  releases       ask nim-lang.org for later Nim releases; exit 1 on finding, 2 on failure
   advisories     ask npm for advisories of each node lock; exit 1 on one, 2 on failure
   fix            apply in place each fix checks name, refusing all where path is out of scope
   fetch-deps     check out what each atlas.lock pins, and confirm checkouts match
@@ -155,6 +155,7 @@ Options:
   --drive          list-projects keeps projects carrying `drive` verb
   --head           list-projects keeps projects carrying `head` verb
   --node           list-projects keeps projects carrying node manifest beside its lock
+  --newer          releases finds each newer series Nim serves, rather than lag of driver
   --write          stamp writes every Rules row rather than printing
   --dry-run        fix prints each change it would make, writes none, exits 1 where any
   --form:<form>    finding form, `terminal` or `line` (default terminal at terminal, else line)
@@ -169,7 +170,7 @@ const  #  TODO: Document.
 
 type  #  TODO: Document.
   Flag = enum  ## Define option verb may read.
-    Root, Branch, Base, All, Recent, Drive, Head, Node, Write, DryRun, FormFinding
+    Root, Branch, Base, All, Recent, Drive, Head, Node, Newer, Write, DryRun, FormFinding
 
   Options = object  ## Define parsed command line.
     command: string
@@ -183,6 +184,7 @@ type  #  TODO: Document.
     is_drive: bool
     is_head: bool
     is_node: bool
+    is_newer: bool
     is_write: bool
     is_dry_run: bool
     form: string  ## Hold form `--form` names, as given; empty where none.
@@ -213,6 +215,7 @@ proc parseOptions(): Option[Options] =
       of "drive": options.is_drive = true
       of "head": options.is_head = true
       of "node": options.is_node = true
+      of "newer": options.is_newer = true
       of "write": options.is_write = true
       of "dry-run": options.is_dry_run = true
       of "form": options.form = value
@@ -233,6 +236,7 @@ func given(options: Options): set[Flag] =
   if options.is_drive: result.incl Drive
   if options.is_head: result.incl Head
   if options.is_node: result.incl Node
+  if options.is_newer: result.incl Newer
   if options.is_write: result.incl Write
   if options.is_dry_run: result.incl DryRun
   if options.form.len > 0: result.incl FormFinding
@@ -759,9 +763,11 @@ proc run(options: Options): int =
     # Asks reach nim-lang.org, whose answer moves with no commit here.
     #   So `nim.yml` runs verb weekly and `check` never does.
     #   Search and lines are `releases.nim`'s, offline in suite.
-    #   Failure of search exits 2, as usage error does, so `nim.yml` reads exit 1 as lag alone.
-    if not options.isReadAll({Root}): return options.refused
-    let (lines, named, failure) = checkReleases(readPins(options.root), askRelease)
+    #   Failure of search exits 2, as usage error does, so `nim.yml` reads exit 1 as finding alone.
+    #   `--newer` finds each newer series rather than lag, for second issue of `nim.yml`.
+    if not options.isReadAll({Root, Newer}): return options.refused
+    let (lines, named, failure) =
+      checkReleases(readPins(options.root), askRelease, as_newer = options.is_newer)
     for line in lines: echo line
     if failure.len > 0:
       stderr.write "koch releases: " & failure & "\n"

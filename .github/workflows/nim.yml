@@ -1,20 +1,27 @@
 # Ask nim-lang.org weekly for each later release of Nim, and keep one issue open while pin of
-#   `curator/audit` lags latest release of its series.
+#   `curator/audit` lags latest release of its series, and second while Nim serves newer series.
 #   Each project keeps up with patch releases of its series, and newer series waits on Architect
 #   (GUIDE.md, Toolchain). `koch releases` asks by HEAD request for tarball koch fetches, and
 #   exits 1 where pin of `curator/audit` lags, and 2 where nim-lang.org answers so that search
 #   cannot stand (`releases.nim`). Curators then move their pins and `NIM_VERSION` of each
-#   workflow together (CURATOR.md, duty 8), and `koch check` names each contributor pin that lags.
+#   workflow together, and run test of each open fault of Nim again (CURATOR.md, duty 8).
+#   `koch check` names each contributor pin that lags.
+#   `koch releases --newer` exits 1 while Nim serves newer series, naming latest release of each.
+#     Curators then run test of each open fault of Nim on it, and move waits on Architect, who
+#     ruled second issue (`#1311D5 a`). Each later patch of that series changes its finding.
+#   Matrix runs each verdict as job of its own, with marker, title and text of its issue.
+#     So one step serves both issues, and failure of one never edits issue of other.
+#     Cost: koch builds twice each week.
 #   Verdict varies with nim-lang.org rather than with code, so it never runs where merge waits,
 #   as `head.yml` holds for `head`.
 #
-#   One issue, never one per run. Open issue carrying marker is edited to latest run, so it always
-#   says what is, and gains comment only where finding changed: subscriber hears of new release
-#   once. Run where verb exits 0 closes open issue, so next lag opens fresh one.
+#   One issue for each verdict, never one per run. Open issue carrying marker is edited to latest
+#   run, so it always says what is, and gains comment only where finding changed: subscriber hears
+#   of new release once. Run where verb exits 0 closes open issue, so next finding opens fresh one.
 #   Finding is not red run: exit 1 is what issue is for, and job stays green. Any other exit,
 #   such as failure of search or usage error, turns job red, as failure to set up or post does,
 #   and `watch.yml` reads that. So does exit 1 with no count of findings, which crash of koch
-#   gives. So issue names lag alone, and failure of one week never edits it.
+#   gives. So issue names finding alone, and failure of one week never edits it.
 #   Koch builds in step of its own, so compile failure turns job red rather than opening issue,
 #   and finding holds output of verb alone.
 #   Issue opens with role line after marker, as `watch.yml` writes it, and says workflow wrote
@@ -52,8 +59,29 @@ env:
 
 jobs:
   releases:
+    name: releases (${{ matrix.verdict }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - verdict: lag
+            flag: ''
+            marker: '<!-- nim:releases -->'
+            title: '`curator/audit` fails its check of Nim releases'
+            said: >-
+              The pin of `curator/audit` lags the latest release of its series, or names no
+              release. Move the curator pins and `NIM_VERSION` of each workflow together, and run
+              the test of each open fault of Nim again (CURATOR.md, duty 8).
+          - verdict: newer
+            flag: '--newer'
+            marker: '<!-- nim:series -->'
+            title: 'Nim serves a newer series than the pin of `curator/audit`'
+            said: >-
+              Nim serves a newer series than the pin of `curator/audit`. Run the test of each open
+              fault of Nim again on its latest release (CURATOR.md, duty 8). The move of the pins
+              to that series waits on the Architect (GUIDE.md, Toolchain).
     steps:
       - uses: actions/checkout@v7
       - uses: jiro4989/setup-nim-action@v2
@@ -64,15 +92,20 @@ jobs:
 
       # Exit is read rather than obeyed: exit 1 is finding for issue, never red job.
       - id: run
+        env:
+          FLAG: ${{ matrix.flag }}
         run: |
           code=0
-          ./koch releases > "$RUNNER_TEMP/releases.txt" 2>&1 || code=$?
+          ./koch releases ${FLAG:+"$FLAG"} > "$RUNNER_TEMP/releases.txt" 2>&1 || code=$?
           cat "$RUNNER_TEMP/releases.txt"
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
       - name: Edit, open or close issue standing for Nim releases
         env:
           GH_TOKEN: ${{ github.token }}
+          MARKER: ${{ matrix.marker }}
+          TITLE: ${{ matrix.title }}
+          SAID: ${{ matrix.said }}
           REPO: ${{ github.repository }}
           CODE: ${{ steps.run.outputs.code }}
           NUMBER: ${{ github.run_number }}
@@ -80,7 +113,7 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          marker="<!-- nim:releases -->"
+          marker="$MARKER"
           today="$(date -u +%F)"
           at="**Run [$NUMBER]($URL)** on $today, at \`${SHA:0:7}\`."
 
@@ -90,8 +123,8 @@ jobs:
             exit 1
           fi
 
-          # Exit 1 is lag only beside count of findings that koch prints last. Crash of koch exits
-          #   1 too, with trace and no count, so it turns job red rather than opening issue.
+          # Exit 1 is finding only beside count of findings that koch prints last. Crash of koch
+          #   exits 1 too, with trace and no count, so it turns job red rather than opening issue.
           counted='^[1-9][0-9]* finding\(s\)\.$'
           if [ "$CODE" = 1 ] && ! grep -Eq "$counted" "$RUNNER_TEMP/releases.txt"; then
             echo "Verb exited 1 with no count of findings, so koch failed rather than found."
@@ -114,7 +147,7 @@ jobs:
           if [ "$CODE" = 0 ]; then
             if [ -n "$existing" ]; then
               passed="The \`releases\` verb exited 0, so this workflow closes the issue. A later"
-              passed="$passed lag opens a new one."
+              passed="$passed finding opens a new one."
               closing="$(printf '**Role:** curator\n\n%s %s\n' "$at" "$passed")"
               gh issue close "$existing" --repo "$REPO" --reason completed --comment "$closing"
               echo "Closed issue #$existing."
@@ -127,9 +160,7 @@ jobs:
           # Paragraphs appended rather than written as heredoc: issue body renders each newline
           #   as line break, so paragraph wrapped to width here would break mid-sentence there.
           said="Opened by the \`nim\` workflow rather than by a delegate, so nothing here has"
-          said="$said been read or judged yet. The pin of \`curator/audit\` lags the latest"
-          said="$said release of its series, or names no release. Move the curator pins and"
-          said="$said \`NIM_VERSION\` of each workflow together (CURATOR.md, duty 8)."
+          said="$said been read or judged yet. $SAID"
           next="Each week that the verb still exits 1, this issue is edited to the latest run. It"
           next="$next gains a comment only where the finding changed. A run where the verb"
           next="$next exits 0 closes this issue."
@@ -139,7 +170,7 @@ jobs:
 
           if [ -z "$existing" ]; then
             opened="$(gh issue create --repo "$REPO" --label curator \
-              --title "\`curator/audit\` fails its check of Nim releases" --body "$body")"
+              --title "$TITLE" --body "$body")"
             echo "Opened $opened."
             exit 0
           fi

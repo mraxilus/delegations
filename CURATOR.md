@@ -79,7 +79,7 @@ Every rule below serves it:
 | `.github/workflows/draft.yml` | Ready pull request goes back to draft on a push | curator |
 | `.github/workflows/posts.yml` | One comment on a post that lands with no role line | curator |
 | `.github/workflows/head.yml` | Daily `head` of each project, into one issue for each | curator |
-| `.github/workflows/nim.yml` | Weekly `releases`, into one issue while the driver lags | curator |
+| `.github/workflows/nim.yml` | Weekly `releases` and `releases --newer`, one issue each | curator |
 | `.github/workflows/npm.yml` | Weekly `advisories`, into one issue for each lock | curator |
 | `.github/workflows/architect.yml` | Label `architect` off an item that closes | curator |
 | `.claude/settings.json`, `.claude/hooks.sh` | Hooks and permission rules | curator |
@@ -266,14 +266,22 @@ and the shared allowance. This section adds only what differs for a curator.
    version.
 
    The `nim` workflow keeps an issue open while the pin of `curator/audit` lags a release of its
-   series. While it is open, move the curator pins and `NIM_VERSION` of each workflow together,
-   to the release that it names. The next run after the merge closes the issue. Each contributor
-   project then reads its lag in `koch check`, and moves its own pin as `GUIDE.md`, Toolchain,
-   asks.
+   series. While it is open, bump the pins and workflows to the release that it names. The next run
+   after the merge closes the issue. Each contributor project then reads its lag in `koch check`,
+   and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open while Nim serves
+   a newer series.
 
    `curator/knoller` and `curator/crier` pin the same version, because the checker imports each
    by path, and `toolchain.nim` fails the audit where one disagrees. A sibling imported by path is
    not a package, so it needs no lock. Each pin moves with the pin of `curator/audit`.
+
+   At each release of Nim, run the test of each open Nim fault again. Each fault is a sub-issue of
+   "Faults of Nim and Nimony that this repository found", with its test and an id that opens with
+   `N`. Run it on the release and the head of `devel`, and on Atlas `master` for Atlas.
+
+   Close each sub-issue whose test passes, name that version, and remove it from the parent. Record
+   each result in its sub-issue and the parent. Cost: a build of `devel`, its nimsuggest and Atlas
+   `master`.
 
    Knoller, crier and assayer serve other repositories too. So no rule of any of them reads a
    detail of this repository. Koch passes in what a rule needs, as it passes the words of the
@@ -503,7 +511,7 @@ every record (duty 1).
 | `test` | changed projects, or one | fetch dependencies, then testament, on that project's pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
 | `head` | projects with a `head` verb, or one | fetch dependencies, then the verb, on its pin |
-| `releases` | Nim pins, and nim-lang.org | later releases; exit 1 where driver lags, 2 on failure |
+| `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
 | `advisories` | node locks, and npm | advisories, packages behind; exit 1 on one, 2 on failure |
 | `fix` | Nim files named, or projects | each fix a check names, in place; nothing outside scope |
 | `fetch-deps` | changed projects' `atlas.lock` | checkouts made and matching the lock |
