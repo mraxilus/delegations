@@ -3,9 +3,12 @@
 ##     It compiles at default width and at 32 bits.
 ##   Exit code is verdict: every law below holds, or program stops on assertion.
 ##   Laws, in each algebra:
-##     - finite element narrows to type of grade exactly where `grade` reads that grade;
+##     - finite element of one grade narrows to type of that grade, and of no other grade;
+##     - element whose every coefficient counts as zero narrows to every type;
 ##     - narrowed element reads grade of element, and in RGA finite one equals it once widened;
 ##     - element of one parity narrows from type of its parity as from whole element;
+##     - coefficient that sits on bound of its part drops;
+##     - stray in part of scale one beside far point stops, though bound of whole would drop it;
 ##     - narrowing stops on dropped coefficient not finite;
 ##     - it stops on coefficient dropped from part with infinite coefficient, exact zero included;
 ##     - in CGA it stops on each dropped coefficient beside infinite one, as rounding is infinite;
@@ -14,11 +17,13 @@
 ##   Populations: objects of every kind moved once at each deviation, and objects moved 30 times.
 ##     K-vectors and general multivectors at each scale join them.
 ##     Objects are round and flat in CGA.
-##   Figure it prints is evidence that never gates.
-##     It counts objects moved once that narrow to type of grade of their kind, at each deviation.
-##     It counts them under rule of pin and under P15.
-##     Rule of pin counts dropped coefficient as zero within tolerance of max(1, |x|).
-##   Helpers mirror those of P07's `laws.nim`, and fix to one reaches each.
+##   Figures it prints are evidence that never gate.
+##     First counts objects moved once that narrow to type of grade of their kind.
+##       It counts them at each deviation.
+##       It counts them under rule of pin and under P15.
+##       Rule of pin counts dropped coefficient as zero within tolerance of max(1, |x|).
+##     Second counts narrowings whose result, once widened, equals source under `=~`, or differs.
+##   Helpers mirror those of P07's `laws.nim`, which names this copy, and fix to one reaches each.
 ##     They are `moved`, `largest`, `isReadable`, `unitizeAntidot` and `unitized`.
 ##     Samplers are `pointAt`, `samplePoint`, `sampleObject`, `sampleMotion` and `sampleMovedKept`.
 ##     Last are `sampleGeneral` and `kinds`.
@@ -50,6 +55,7 @@ const  # Fix seed, deviations, scales and rounds of laws, and floor of elements 
     ## Bound count of elements read from below, so guard over corpus cannot skip nearly all.
     ##   Smallest corpus, rga3d, reads 256 at each width.
   BASES_WHOLE = {Basis.scalar..Basis.scalarAnti}  ## Name bases of whole multivector.
+  BASES_NONE: Bases = {}  ## Name bases of type of no bases, to which only zero narrows.
 
 
 func `$`(g: Grade): string {.borrow.}
@@ -67,11 +73,11 @@ func constructBasesParity(as_odd: bool): Bases {.compileTime.} =
     if (int(b.grade) mod 2 == 1) == as_odd: result.incl b
 
 
-func constructBasesPartOrigin(): Bases {.compileTime.} =
-  ## Construct bases of part that holds origin, as `CAYLEYS_PARTS` splits it.
+func constructBasesPart(basis: Basis): Bases {.compileTime.} =
+  ## Construct bases of part that holds basis, as `CAYLEYS_PARTS` splits it.
   for forms in CAYLEYS_PARTS.fields:
     for part in forms.fields:
-      if part[Basis.origin].len != 0:  # Guard by `if`: `fields` loop refuses `continue`.
+      if part[basis].len != 0:  # Guard by `if`: `fields` loop refuses `continue`.
         for b in Basis:
           if part[b].len != 0: result.incl b
 
@@ -87,16 +93,27 @@ const  # Derive bases of each grade, parity and part, so each type of narrowing 
   BASES_EVEN = constructBasesParity(as_odd = false)
   BASES_ODD = constructBasesParity(as_odd = true)
   BASES_POINT = LUT_BASES_BY_GRADE[Grade(1)]
-  BASES_PART_ORIGIN = constructBasesPartOrigin()
+  BASES_PART_ORIGIN = constructBasesPart(Basis.origin)
   BASIS_BESIDE_ORIGIN = constructBasisOutside(BASES_PART_ORIGIN, BASES_POINT)
     ## Pick basis outside type of point that shares part of origin.
   BASIS_APART_ORIGIN = constructBasisOutside(BASES_WHOLE - BASES_PART_ORIGIN, BASES_POINT)
     ## Pick basis outside type of point and outside part of origin.
+  BASIS_STRAY = constructBasisOutside(constructBasesPart(Basis.scalarAnti), BASES_POINT)
+    ## Pick basis outside type of point, in part of antiscalar, whose scale point keeps at one.
+    ##   In RGA that part holds origin of unit point, and in CGA no coefficient of point.
+  DISTANCE_FAR = (when IS_CONFORMAL: 100.0 else: 1e6)
+    ## Place far point, so tolerance of its largest coefficient passes stray of `STRAY_FAR`.
+    ##   In CGA, 16 rounding units of largest coefficient stay under that stray, at each width.
+  STRAY_FAR = TOLERANCE_ABS * 1e3  ## Set stray above bound of its part, under that of largest.
+
+
+var COUNTS_ROUND_TRIP: array[bool, int]
+  ## Count narrowings whose result, once widened, equals source under `=~`, by that verdict.
+  ##   Mutable, since each narrowing adds to it, and `main` prints it once laws end.
 
 
 
-# Samplers
-
+#[ Samplers ]#
 
 func moved(x, product: Multivector): Multivector =
   ## Move object by unit motion or reflection operator through antisandwich, i.e. 𝐐 ⟇ 𝐱 ⟇ ~∘𝐐.
@@ -183,8 +200,7 @@ func kinds(): seq[KindObject] =
 
 
 
-# Narrowing
-
+#[ Narrowing ]#
 
 proc isNarrowable[A, B: static Bases](element: MultivectorOf[A]): bool =
   ## Tell whether element narrows to type of bases `B`; where it does, hold its grade.
@@ -197,11 +213,11 @@ proc isNarrowable[A, B: static Bases](element: MultivectorOf[A]): bool =
   # Hold that narrowed element reads grade of element, and in RGA equals it once widened.
   doAssert narrowed.grade == element.grade,
     &"Narrowed element reads grade of element; got `{narrowed.grade}` for `{element.grade}`."
-  when IS_RIGID:
-    let element_whole = toMultivectorOf[A, BASES_WHOLE](element)
-    if element_whole.isReadable:  # Element not finite equals nothing under `=~` of P07.
-      doAssert toMultivectorOf[B, BASES_WHOLE](narrowed) =~ element_whole,
-        "Finite narrowed element widened equals element, in RGA."
+  let element_whole = toMultivectorOf[A, BASES_WHOLE](element)
+  if element_whole.isReadable:  # Element not finite equals nothing under `=~` of P07.
+    let is_equal = toMultivectorOf[B, BASES_WHOLE](narrowed) =~ element_whole
+    inc COUNTS_ROUND_TRIP[is_equal]
+    when IS_RIGID: doAssert is_equal, "Finite narrowed element widened equals element, in RGA."
   true
 
 
@@ -231,25 +247,28 @@ func grade(kind: KindObject): Grade =
 
 
 
-# Laws
-
+#[ Laws ]#
 
 proc holdParity[B: static Bases](element: Multivector) =
   ## Hold that element narrows from type of parity `B` as from whole element.
   let element_parity = toMultivectorOf[BASES_WHOLE, B](element)
   for grade in Grade.low..Grade.high:
-    let is_narrowed = isNarrowableGrade[B, int(Grade.low)](element_parity, grade)
-    doAssert is_narrowed == (element.grade == some(grade)),
+    let
+      is_narrowed = isNarrowableGrade[B, int(Grade.low)](element_parity, grade)
+      is_narrowed_whole = isNarrowableGrade[BASES_WHOLE, int(Grade.low)](element, grade)
+    doAssert is_narrowed == is_narrowed_whole,
       &"Parity type narrows to grade `{grade}` as whole element; got `{is_narrowed}`."
 
 
 proc holdAgreement(element: Multivector) =
-  ## Hold that finite element narrows to type of grade exactly where `grade` reads that grade.
+  ## Hold that finite element of one grade narrows to type of that grade, and of no other grade.
+  ##   Hold too that element whose every coefficient counts as zero narrows to every type.
   ##   Hold too that element of one parity narrows from type of its parity as from whole element.
+  let is_zero = isNarrowable[BASES_WHOLE, BASES_NONE](element)
   for grade in Grade.low..Grade.high:
     let is_narrowed = isNarrowableGrade[BASES_WHOLE, int(Grade.low)](element, grade)
-    doAssert is_narrowed == (element.grade == some(grade)),
-      &"Element narrows to type of grade `{grade}` exactly where `grade` reads it; " &
+    doAssert is_narrowed == (is_zero or element.grade == some(grade)),
+      &"Element narrows to type of grade `{grade}` where `grade` reads it, or where it is zero; " &
         &"got `{is_narrowed}` for grade `{element.grade}`."
 
   # Find parity whose other parity holds exact zeros alone, so its type narrows with no loss.
@@ -287,6 +306,31 @@ proc holdPopulations(): int =
     echo &"deviation {deviation:g} narrows pin {counts_pin[i]} P15 {counts_p15[i]} " &
       &"of {counts_read[i]}"
     result += counts_read[i]
+
+
+proc holdBounds() =
+  ## Hold narrowing at edges of bound: under every bound, on bound, and over bound of part alone.
+  # Narrow zero element and element under every bound to every type.
+  var element_small: Multivector
+  for b in Basis: element_small[b] = TOLERANCE_ABS / 2
+  for element in [default(Multivector), element_small]:
+    doAssert isNarrowable[BASES_WHOLE, BASES_NONE](element),
+      "Element under every bound narrows to type of no bases."
+    element.holdAgreement
+
+  # Drop coefficient that sits on bound of its part, as `grade` counts it zero there.
+  var element_edge = pointAt([1.0, 0, 0])
+  element_edge[BASIS_STRAY] = TOLERANCE_ABS
+  doAssert isNarrowable[BASES_WHOLE, BASES_POINT](element_edge),
+    &"Coefficient on bound of its part drops; got stop at `{BASIS_STRAY}`."
+  element_edge.holdAgreement
+
+  # Stop on stray in part of scale one, which tolerance of largest coefficient would drop.
+  var element_far = pointAt([DISTANCE_FAR, 0, 0])
+  element_far[BASIS_STRAY] = STRAY_FAR
+  doAssert not isNarrowable[BASES_WHOLE, BASES_POINT](element_far) and element_far.grade.isNone,
+    &"Stray `{STRAY_FAR}` at `{BASIS_STRAY}` beside far point stops narrowing, at scale of part."
+  element_far.holdAgreement
 
 
 proc holdNonFinite() =
@@ -328,6 +372,9 @@ proc main() =
   doAssert count_read >= ELEMENTS_FLOOR,
     &"Laws read enough elements; got `{count_read}` of floor `{ELEMENTS_FLOOR}`."
   echo "elements read: ", count_read
+  holdBounds()
+  echo &"narrowings equal once widened {COUNTS_ROUND_TRIP[true]}, " &
+    &"unequal {COUNTS_ROUND_TRIP[false]}"
   holdNonFinite()  # Last, so populations draw from seed alone.
 
 
