@@ -4204,9 +4204,8 @@ missing reflection now, and each part refused again. Verified by `suites/test_ho
 
 **A block of tables gives each claim a row of its own, as D1 a of #1028 rules (comment
 7218520265).** The design is that of comment 7200557915, on comments 7194411522 and 7196051993.
-A table of judgements takes `#`, `%` and `Judgement`, and one of estimates takes `#`,
-`Estimate @ 90%`, `5th`, `50th` and `95th`. One of criteria takes `#` and `Resolution criterion`.
-`forecasts` reads each claim from its row, and its criterion from the row of the same number.
+Each table takes the columns of its form, as `GUIDE.md` names them. `forecasts` reads each claim
+from its row, and its criterion from the row of the same number.
 
 - A table is a run of lines that open with `|`, and the hook reads columns by name, in any order. So
   the bold label and sentence above a table read as no row. The claim is the whole cell of its text,
@@ -4218,9 +4217,10 @@ A table of judgements takes `#`, `%` and `Judgement`, and one of estimates takes
   one named before. It then refuses a count of claims past its cap or floor (`findingsCount`). A
   block written again in the reply serves the call (comment 7027197745).
 - A block holds at most 5 judgements and 5 estimates (`D1 b` of #1413). It holds at least the three
-  numbers and 2 claims beside them (`D2 c`). A number is an estimate in tokens, cost or time, so a
-  second one counts beside the three. Choice: the floor waits on each estimate to read, as its unit
-  names its number. A block with no claim takes the floor, and one of bullets takes neither.
+  numbers and 2 claims beside them (`D2 c`). Only the numbers take tokens and cost (`D4 a`), and a
+  claim of performance may take time, which reading alone tells apart. A count whose 5th and 50th
+  stand at 0 does not rise, so a claim of none stays a judgement (`D3 a`). Choice: the floor waits
+  on each estimate to read, as its unit names its number. A block with no claim takes the floor.
 - Choice: a block after its call is no evidence, so the stop of the call is too late. The cells rise
   strictly, as a number that does not rise takes no score. A bullet and a row share keys of the log.
   Each bullet with no indent reads as a claim, one with no mark too (comment 7017902016), so one of
@@ -4229,7 +4229,7 @@ A table of judgements takes `#`, `%` and `Judgement`, and one of estimates takes
 - Cost: an unmended block serves its call, and the log keeps one of a bullet and a row of one
   number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table. The
   sample then reads 3 claims of 8, and takes 5 findings of its criteria and 1 of its floor. A table
-  of other content takes none. A delegate on a charter older than the tables escapes the count.
+  of other content takes none. A block of bullets takes no count, so an older charter escapes it.
 - Verified by `suites/test_hooks.nim`: the case found, with no sentence, each refusal and each block
   written again, samples of `GUIDE.md`, and each order. It holds each column of a form dropped or a
   character off, and each that makes a table of claims or none. It holds each cell under `#` and
