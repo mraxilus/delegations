@@ -199,7 +199,7 @@ each order of family 5 equals its direct sum.
 - **Test code.** The suite `Internal: Cayley routes` holds 49 tests. The constructors that this
   change replaces stay in it as direct references, so a reader compares each route with its
   direct rule.
-- **One route in `seq`.** The suite builds the table of each route in the cell of P12, so a route
+- **One route in `seq`.** The suite builds the table of each route in the cell of P12. So a route
   that holds more terms than the cell stops the build at `add`. The sum of orders holds pairs of
   terms that cancel. It holds three terms in 4 cells at cga3d, 16 at cga4d and 64 at cga5d. So that
   route alone keeps `seq` cells, in a type of the suite, `Cayley2DSum`. The suite compares it by
@@ -221,8 +221,8 @@ library adopts this derivation now, and P08 and then P03 land on it. By D2 a, �
 of ⩔ₖ as the conjugate of that order of ⩓ₖ. D2 a also asks for a suite that builds each table by
 every route of the library map, with the direct constructors at pin as references. On
 [the order of proposals (#1385)](https://github.com/mraxilus/delegations/issues/1385), the
-Architect ruled that this proposal builds each cell with `toBasesSigned` of P12, and so builds on
-P12 (#1385D1 a).
+Architect ruled that this proposal builds each cell with `toBasesSigned` of P12 (#1385D1 a). So it
+builds on P12.
 
 ## Landing
 

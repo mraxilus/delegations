@@ -65,7 +65,7 @@ through an internal of the compiler.
 |--------|-------------|
 | `seq`, as at pin | No bound; a plugin of the port reads it through a compiler internal |
 | Packed cell in one `uint64` | Harder to read, as the Architect ruled on 2026-11-08 |
-| `len` and `[]` as templates | Built; same peak memory at cga6d, and no faster |
+| `len` and `[]` as templates | On an earlier stack: same peak at cga6d, no faster; pin unmeasured |
 | `Option[BasisSigned]` in each 1D table | Two cell types, as the library held before `3121342` |
 | The four builders exported too | Only the library builds a cell, in the build; ruled D34 b |
 | An `==` of the cell that reads the count alone | A fifth export; plain equality holds already |
@@ -102,10 +102,10 @@ through an internal of the compiler.
   earlier base of this proposal plus about 5%. That base held P14, P04, P01, P08, P03 and P10.
   Against pin, the evaluation reads ×1.49 and ×1.48, so both claims fail. Over that base the cell
   added about 50 and 196 MiB, and over pin it adds 102 and 297 MiB.
-  - A build peaks at its largest use, and not at a sum of uses. On 2026-12-11 the old stack with
-    this proposal peaked at 312.1 and 937.7 MiB. Alone at pin, this proposal peaks at 312.3 and
-    912.4 MiB. So the bases hid about half of the cost of the cell at cga5d. This is expected
-    from the two evaluations, and no run isolates it.
+  - A build peaks at its largest use, and not at a sum of uses. In the evaluation of 2026-12-11, at
+    commit `4cd79dfa4`, the old stack with this proposal peaked at 312.1 and 937.7 MiB. Alone at
+    pin, this proposal peaks at 312.3 and 912.4 MiB. So the bases hid about half of the cost of the
+    cell at cga5d. This is expected from the two evaluations, and no run isolates it.
   - The same rule against pin gives ×1.6 at both algebras.
 
 The Architect ruled on
@@ -168,12 +168,14 @@ count hides that term.
 | 𝐞₁ ∧ 𝐞₁ at rga4d | `@[]` | 0 |
 
 A builder of this delegate took the figures below on 2026-12-12, under Nim 2.4.0, on
-`linux amd64, 4 cores`, with the evaluation of this proposal running beside them. Each library is
-pin with the edits of this proposal.
+`linux amd64, 4 cores`. The evaluation of this proposal ran beside them. Each library is pin with
+the edits of this proposal.
 
 - **Laws.** `laws.nim` holds at rga2d and cga6d. Its walk reads 408 cells of 36 tables at rga2d,
-  and 136,256 cells of 50 tables at cga6d. A claim of P01 runs it on the stack of P01 too, where
-  P01 derives each table that the walk reads.
+  and 136,256 cells of 50 tables at cga6d. Claims of P01, P08 and P03 run it on their stacks
+  too. There P01 derives each table, and P08 and P03 add seven tables that the walk reads. By hand
+  on 2026-12-12, it read 440 cells of 38 tables at rga2d on the stack of P08. It read 36,416 cells
+  of 53 tables at cga5d on the stack of P03.
 - **Faults.** Each copy of this proposal with one fault below fails `laws.nim`, or stops its build:
   - a cell of three terms under the conformal metric fails the law of size at cga3d;
   - a cell of one term there stops the build at cga3d, where `add` names the full cell;
@@ -189,9 +191,10 @@ pin with the edits of this proposal.
 
 **Evaluation.** The evaluation of 2026-12-12 holds 10 of its 12 claims, on the machine that it
 names. The tables claims read every table of pin at each of the nine algebras, through
-`cells.nim`, and each of the 388 tables equals pin in order. `laws.nim` holds at the nine
-algebras, and the suites of the library pass at rga4d and cga5d. No function moves its counts
-there, and each time reads ×0.98 to ×1.01 of pin.
+`cells.nim`. Each of the 388 tables equals pin in order. `laws.nim` holds at the nine algebras,
+and the suites of the library pass at rga4d and cga5d. No run holds the suites at pin at the other
+seven algebras. No function moves its counts at rga4d and cga5d, and each time reads ×0.98 to
+×1.01 of pin.
 
 **Build.** Each build claim compiles `import pga` alone, with `--compileOnly`, `-d:release`, the
 defines of the algebra and `-d:pga_benchmark.has_forms_dense=false`. It runs five rounds of both
