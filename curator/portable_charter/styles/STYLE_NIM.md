@@ -169,6 +169,11 @@ that it spells, as (VI.9).
     name for the same data reaches a binding that copied nothing. That name can be a global, a
     second `ref` or a call that takes nothing. Where another name can reach the source, bind the
     value through a routine that returns it. That return copies.
+- **Parameters:** on the C backend, an object or tuple parameter over 24 bytes is a pointer, with or
+  without `var`, unless `{.bycopy.}` marks it. A final object of 24 bytes or less is a copy, and an
+  inheritable object is always a pointer. That holds by `ccgIntroducedPtr` of Nim 2.4.2, and probes
+  of 2026-12-12 confirm it. So take `var` only for a write, or to pass a large `{.bycopy.}` type by
+  pointer.
 - **Data:** no `JsonNode` leaves the module that speaks to the service that forces JSON.
 
 ## Tests
