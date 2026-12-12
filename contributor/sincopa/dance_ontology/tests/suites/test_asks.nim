@@ -54,33 +54,23 @@ const  #  Set face, rounding, bounds, floors and refusals laws of Reference read
     (card: "Chain, cross name · low", positive: 0.8650'turns),
     (card: "Chain, same name · low", positive: 0.7400'turns),
   ]
-    ## List floor turns plan carries each rig sweep from rest, at band of its hold, way that turns
-    ##   positive, follow turning: furthest of every style toward all sweep asks (`walk.MOST`), own
-    ##   path and its mirror's (`walk.pathsFor`), engine standing each moment (`walk.replayedWay`,
-    ##   `rigid.gives`), each chain through swan its card draws (`rig.sweptSwan`).  Rig keeps that
-    ##   way alone (`seen.shown`), so table floors no other.
-    ##   Keyed by card and level as rig names its sweep, in order of `design/rig.SHOWN`, so
-    ##     `floors` prints table row for row.
-    ##   Measured by `nim r tools/build.nim floors`, which prints each row with style and start
-    ##     of its path: every row 2026-11-19, on physics of `032503f2`, each to where no plan
-    ##     carries turn further.  Rows other than chains above read as on 2026-10-29, on physics
-    ##     of `fd756cfb`:
-    ##     One hand, same name: style 0 to +2.5, from 1.169 m.
-    ##     One hand, cross name: style 2 to +2.5, from 0.966 m.
-    ##     Chain, cross name: style 4, from 1.123 m, to 1.71.
-    ##     Chain, same name: style 1, from 0.509 m, to 1.6625.
-    ##     Chain, cross name, high: style 1, from 1.115 m.
-    ##     Chain, same name, high: style 14, from 0.670 m.
-    ##     Chain, cross name, low: style 11, from 1.105 m.
-    ##     Chain, same name, low: style 3, from 0.389 m.
-    ##   Each chain above stops soon past swan, since no plan that winds swan as card draws it
-    ##     carries chain further.  Plan that draws hoop only up to swan carries same-name chain
-    ##     to 1.6675 and cross-name chain to 1.6988, measured 2026-11-19 by probe outside tree.
-    ##     Cost: same-name chain's floor is 1.6625, as Architect ruled on pull request 976,
-    ##       2026-12-06, D1.  Plan that names no swan carries that chain on to 2.5, winding swan
-    ##       otherwise than drawn.  Issue 1207 seeks plan past 2 turns.
-    ##     Rejected: plan that names no swan, which edge stops near 1.53 of turn on cross-name
-    ##       chain, and which crosses twice at its swan.
+    ## List floor turns plan carries each rig sweep from rest, at band of its hold.
+    ##   Way that turns positive, follow turning: rig keeps that way alone (`seen.shown`).
+    ##     So table floors no other.
+    ##   Floor is furthest of every style toward all sweep asks (`walk.MOST`).
+    ##     Plan reads own path and its mirror's (`walk.pathsFor`).
+    ##     Engine stands each moment (`walk.replayedWay`, `rigid.gives`).
+    ##     Each chain runs through swan its card draws (`rig.sweptSwan`).
+    ##   Keyed by card and level as rig names its sweep, in order of `design/rig.SHOWN`.
+    ##     So `floors` prints table row for row.
+    ##   Measured by `nim r tools/build.nim floors`, each to where no plan carries turn further.
+    ##     It prints each row with style and start of its path.
+    ##     Every row 2026-11-19, on physics of `032503f2`.
+    ##     Rows other than chains above read as on 2026-10-29, on physics of `fd756cfb`.
+    ##     Style and start of each row: `PROVENANCE.md`, Planned sweep.
+    ##   Each chain above stops soon past swan (`PROVENANCE.md`, Planned swan).
+    ##     No plan that winds swan as card draws it carries chain further.
+    ##     Cost: same-name chain's floor is 1.6625, as Architect ruled on pull request 976, D1.
   REASON_WHOLE = "lead's turn of same-name chain held above, from Face-to-back, to whole " &
       "turn: no plan inside shoulder's edge passes 0.71 of turn, and no wall tried carries walk " &
       "there but by chance"
