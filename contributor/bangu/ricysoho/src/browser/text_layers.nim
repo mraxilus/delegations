@@ -2,8 +2,13 @@
 ##   .i le stuzi be lo nu ciska cu du le se ciska poi skari to `D2` pe `#1055` toi
 ##   .i ro nu cenba cu cenba le selci'a gi'e rinka lo nu le papri cu pixra le selci'a ba lo nu
 ##       denpa ze'a `PAUSE_DRAW`
-##   .i pa gunka cu tcidu le selci'a ta'i `readTextMarked` gi'e gunma le tricu ta'i lo linji to
-##       `layers.nim` toi
+##   .i pa gunka cu tcidu ro ju'agri be le selci'a ta'i `readTextMarked` gi'e gunma le tricu ta'i lo
+##       linji to `layers.nim` toi
+##   .i le gunka cu ralte ro ju'agri poi pu se tcidu gi'e tcidu ro ju'agri poi cenba po'o to
+##       `#1277D1` toi
+##   .i se ki'u bo pa nu cenba be pa ju'agri cu tcidu pa ju'agri po'o
+##   .i ku'i pa jufra poi pa kunti linji cu katna ke'a cu binxo re jufra to `#1277D4` toi
+##   .i ji'a le gunka cu ralte le se tcidu be ro ju'agri gi'e se ki'u bo pilno lo datni
 ##   .i va'o lo nu le papri cu to'e curmi le gunka kei le papri cu tcidu ba lo nu le nu ciska cu
 ##       denpa
 ##
@@ -21,12 +26,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, jsffi, options, sequtils, sets, sugar, tables, unicode]
+import std/[algorithm, jsffi, options, sequtils, sets, sugar, tables]
 from std/strutils import find, join, parseEnum, parseFloat, replace, split, splitWhitespace,
   strip, toLowerAscii
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
-from ../ricysoho/nif import spelling, toNif
+from ../ricysoho/nif import HEADER, spelling, toNif
 from ../ricysoho/places import toConverted, toPlace, toPlaces
 from ../ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, lessons, samples_layers]
@@ -143,6 +148,20 @@ type  # lo klesi pe le se tcidu pe le papri
     head*: int  ## le stuna'u pe le brivla
     conversions*: seq[int]  ## lo stuzi poi lo cmavo be `SE` cu galfi ke'a ta'i le porsi
 
+  StopView* = object  ## pa stuzi poi le gerna cu sisti bu'u ke'a ne'i pa ju'agri to `#1277D4` toi
+    at*: int
+      ## le stuzi pe le valsi poi le gerna cu sisti bu'u ke'a
+      ##   .i le fanmo be le ju'agri va'o lo nu `is_open` jetnu
+    ending*: int  ## le stuzi poi lidne le romoi lerfu pe le ju'agri
+    is_open*: bool
+      ## le gerna cu sisti bu'u le fanmo be le ju'agri
+      ##   .i se ki'u bo le jufra na mulno gi'e na srera
+    opened*: int
+      ## le stuzi pe le valsi poi le javni poi ca'o kalri cu krasi bu'u ke'a to `Stop.opened` toi
+    rule*: cstring  ## le javni poi le gerna cu sisti bu'u ke'a
+    wanted*: seq[cstring]  ## ro javni poi le gerna cu denpa ke'a to `Stop.wanted` toi
+    expected*: seq[cstring]  ## ro genvla poi le gerna cu ka'e tcidu ke'a bu'u le stuzi
+
   Model* = object  ## lo se tcidu pe pa selci'a
     text*: cstring
     words*: seq[Word]
@@ -155,22 +174,25 @@ type  # lo klesi pe le se tcidu pe le papri
     rows*: int
     nodes*: int  ## lo klani be lo jgena pe le tricu poi na genvla
     sentences*: int  ## lo klani be lo bridi poi no linji cu vasru ke'a
-    stop*: int
-      ## lo stuzi poi le gerna cu sisti bu'u ke'a
-      ##   .i li -1 va'o lo nu le gerna na sisti
-    is_open*: bool
-      ## le gerna cu sisti bu'u le fanmo be le selci'a
-      ##   .i se ki'u bo le jufra na mulno gi'e na srera
-    opened*: int
-      ## le stuzi pe le valsi poi le javni poi ca'o kalri cu krasi bu'u ke'a to `Stop.opened` toi
-      ##   .i li -1 va'o lo nu le gerna na sisti
-    rule*: cstring  ## le javni poi le gerna cu sisti bu'u ke'a
-    wanted*: seq[cstring]  ## ro javni poi le gerna cu denpa ke'a to `Stop.wanted` toi
-    expected*: seq[cstring]  ## ro genvla poi le gerna cu ka'e tcidu ke'a bu'u le stuzi
+    stops*: seq[StopView]
+      ## ro stuzi poi le gerna cu sisti bu'u ke'a ta'i le porsi pe le selci'a
+      ##   .i ro ju'agri cu ponse pa stuzi po'o .a no stuzi to `toModel` toi
     is_moved*: bool  ## le se tcidu cu muvdu ja'i pa cenba gi'e na se tcidu
     nif*: cstring
       ## le selci'a be fi `NIF` be'o poi le tricu cu jarco ke'a
       ##   .i lo kunti selci'a va'o lo nu le tricu na se jarco
+
+  Paragraph = object  ## pa ju'agri poi le gunka pu tcidu ke'a to `#1277D3` toi
+    model: Model
+      ## le se tcidu pe le ju'agri
+      ##   .i ro stuzi cu cfari bu'u le krasi be le ju'agri
+      ##   .i `text` cu kunti
+    reading: ReadingMarked  ## le se tcidu poi le papri cu ciska ke'a fi `NIF`
+    shift: int  ## le stuzi pe `UTF-8` poi ro valsi pe `reading` cu cfari bu'u ke'a
+    nif: string
+      ## le linji pe le ju'agri ne'i le selci'a be fi `NIF` ta'i le stuzi `shift`
+      ##   .i va'o lo nu ke'a kunti kei le papri na pu ciska ke'a
+    is_present: bool  ## le ju'agri cu zvati le selci'a poi le papri ca'o tcidu ke'a
 
   Fill = ref object  ## pa pagbu be pa linji poi zvati pa linji be lo selci'a
     el: JsObject
@@ -460,20 +482,6 @@ var  # lo selra'e pe le papri pe lo nu ciska
 
 #[ ni'o ni'o ni'o lo nu tcidu ]#
 
-func unitsByByte(text: string): seq[int] =
-  ## le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ne'i le selci'a
-  result = newSeq[int](text.len + 1)
-  var (at, units) = (0, 0)
-  while at < text.len:
-    let
-      size = text.runeLenAt(at)
-      rune = text.runeAt(at)
-    for k in 0 ..< size: result[at + k] = units
-    units += (if int32(rune) > 0xFFFF: 2 else: 1)
-    at += size
-  result[text.len] = units
-
-
 func counted(node: Node): int =
   ## lo klani be lo jgena poi na genvla gi'e zvati `node`
   if node.is_terminal: return 0
@@ -481,56 +489,190 @@ func counted(node: Node): int =
   for child in node.children: result += child.counted
 
 
-proc toModel*(text: cstring, is_placed = false, is_structured = false): Model =
-  ## tcidu le selci'a ta'i `readTextMarked` gi'e gunma le tricu ta'i lo linji
+proc toParagraph(text: string, is_placed: bool): Paragraph =
+  ## tcidu pa ju'agri ta'i `readTextMarked` gi'e gunma le tricu ta'i lo linji
+  ##   .i ro stuzi cu cfari bu'u le krasi be le ju'agri
   ##   .i va'o lo nu `is_placed` jetnu kei tcidu ji'a le stuzi poi ro sumti cu zvati ke'a
-  ##   .i va'o lo nu `is_structured` jetnu kei ciska ji'a le selci'a be fi `NIF` mu'i le tricu
+  template model: untyped = result.model
+    ## datcme le se tcidu pe le ju'agri
   template start(at: int): int =
-    ## le stuzi pe le pamoi valsi pe le pagbu `at` .a le fanmo be le selci'a
+    ## le stuzi pe le pamoi valsi pe le pagbu `at` .a le fanmo be le ju'agri
     if at < reading.units.len and reading.units[at].words.len > 0:
-      result.words[reading.units[at].words[0]].s
-    else: text.lengthUnits
+      model.words[reading.units[at].words[0]].s
+    else: units[text.len]
   let
-    source = $text
-    reading = source.readTextMarked
+    reading = text.readTextMarked
     layers = reading.toLayers
-    units = source.unitsByByte
-  result = Model(text: text, rows: layers.rows, nodes: reading.tree.counted, stop: -1,
-      opened: -1, nif: if is_structured: cstring(reading.toNif) else: cstring(""))
+    units = text.unitsByByte
+  model = Model(rows: layers.rows, nodes: reading.tree.counted, is_placed: is_placed)
   for occurrence in reading.occurrences:
     let
       sign = occurrence.sign
       word = occurrence.reading
-    result.words.add Word(s: units[min(occurrence.start, source.len)],
-        e: units[min(occurrence.finish, source.len)], group: ord(word.toGroup),
+    model.words.add Word(s: units[min(occurrence.start, text.len)],
+        e: units[min(occurrence.finish, text.len)], group: ord(word.toGroup),
         gloss: cstring(word.toGloss), text: cstring(occurrence.text),
         spoken: cstring(occurrence.toSpoken),
-        sign_s: if sign.isSome: units[min(sign.get.a, source.len)] else: -1,
-        sign_e: if sign.isSome: units[min(sign.get.b + 1, source.len)] else: -1,
+        sign_s: if sign.isSome: units[min(sign.get.a, text.len)] else: -1,
+        sign_e: if sign.isSome: units[min(sign.get.b + 1, text.len)] else: -1,
         refusal: if word.is_word: -1 else: ord(word.refusal),
         detail: if word.is_word: cstring("") else: cstring(word.detail))
   for bar in layers.bars:
-    result.bars.add BarView(category: ord(bar.category), first: bar.first, last: bar.last,
+    model.bars.add BarView(category: ord(bar.category), first: bar.first, last: bar.last,
         parent: bar.parent, height: bar.height, depth: bar.depth, rule: cstring(bar.rule))
-    if bar.category == Category.Bridi and bar.parent < 0: inc result.sentences
-  result.is_placed = is_placed
+    if bar.category == Category.Bridi and bar.parent < 0: inc model.sentences
   for found in (if is_placed: reading.toPlaces else: @[]):
-    result.places.add PlaceView(first: found.first, last: found.last, head: found.head,
+    model.places.add PlaceView(first: found.first, last: found.last, head: found.head,
         place: found.place, position: found.position, unit_first: found.unit.first,
         unit_last: found.unit.last, basis: ord(found.basis), name: cstring(
           namePlace(reading.occurrences[found.head].toSpoken, found.place).get(NAME_NONE)))
   for found in (if is_placed: reading.toConverted else: @[]):
-    result.converted.add ConvertedView(first: found.first, head: found.head,
+    model.converted.add ConvertedView(first: found.first, head: found.head,
         conversions: found.conversions)
   if reading.tree.stop.isSome:
-    # le gerna cu sisti bu'u le pamoi valsi pe pa pagbu .a le fanmo be le selci'a
+    # le gerna cu sisti bu'u le pamoi valsi pe pa pagbu .a le fanmo be le ju'agri
     let stop = reading.tree.stop.get
-    result.stop = start(stop.at)
-    result.is_open = stop.at >= reading.units.len
-    result.opened = start(stop.opened)
-    result.rule = cstring(reading.tree.rule)
-    for rule in stop.wanted: result.wanted.add cstring(rule)
-    for terminal in stop.expected: result.expected.add cstring($terminal)
+    var found = StopView(at: start(stop.at), ending: units[text.len],
+        is_open: stop.at >= reading.units.len, opened: start(stop.opened),
+        rule: cstring(reading.tree.rule))
+    for rule in stop.wanted: found.wanted.add cstring(rule)
+    for terminal in stop.expected: found.expected.add cstring($terminal)
+    model.stops.add found
+  result.reading = reading
+
+
+proc merged(model: var Model, part: var Paragraph, range: Slice[int], shift: int,
+    nif: var string, is_structured: bool) =
+  ## jmina le se tcidu be pa ju'agri `part` le se tcidu be le selci'a ta'i le stuzi be le ju'agri
+  ##   .i `range` cu stuzi ta'i `UTF-8`
+  ##   .i `shift` cu stuzi ta'i `UTF-16`
+  ##   .i va'o lo nu `is_structured` jetnu kei jmina ji'a le linji pe le ju'agri `nif`
+
+  # muvdu ro valsi .e ro linji .e ro stuzi pe le ju'agri fi le stuzi be le ju'agri
+  assert part.model.is_placed == model.is_placed
+  let (words, bars) = (model.words.len, model.bars.len)
+  for word in part.model.words:
+    var moved = word
+    (moved.s, moved.e) = (word.s + shift, word.e + shift)
+    if word.sign_s >= 0: (moved.sign_s, moved.sign_e) = (word.sign_s + shift, word.sign_e + shift)
+    model.words.add moved
+  for bar in part.model.bars:
+    var moved = bar
+    (moved.first, moved.last) = (bar.first + words, bar.last + words)
+    if bar.parent >= 0: moved.parent = bar.parent + bars
+    model.bars.add moved
+  for found in part.model.places:
+    var moved = found
+    (moved.first, moved.last, moved.head) = (found.first + words, found.last + words,
+        found.head + words)
+    (moved.unit_first, moved.unit_last) = (found.unit_first + words, found.unit_last + words)
+    model.places.add moved
+  for found in part.model.converted:
+    var moved = found
+    (moved.first, moved.head) = (found.first + words, found.head + words)
+    model.converted.add moved
+  for stop in part.model.stops:
+    var moved = stop
+    (moved.at, moved.ending, moved.opened) = (stop.at + shift, stop.ending + shift,
+        stop.opened + shift)
+    model.stops.add moved
+  model.rows = max(model.rows, part.model.rows)
+  model.nodes += part.model.nodes
+  model.sentences += part.model.sentences
+  part.is_present = true
+
+  # ciska le tricu pe le ju'agri fi `NIF` va'o lo nu le ju'agri cu muvdu po'o
+  if not is_structured: return
+  if part.nif.len == 0 or part.shift != range.a:
+    let moved = range.a - part.shift
+    for occurrence in part.reading.occurrences.mitems:
+      (occurrence.start, occurrence.finish) = (occurrence.start + moved, occurrence.finish + moved)
+    part.reading.size += moved
+    part.shift = range.a
+    part.nif = toNif(part.reading.tree, part.reading)
+  nif.add part.nif
+  nif.add '\n'
+
+
+proc toModelHeld(text: cstring, is_placed, is_structured: bool,
+    held: var Table[string, Paragraph], count_read: var int): Model =
+  ## tcidu ro ju'agri be le selci'a ta'i `toParagraph` gi'e gunma ro se tcidu ta'i `merged`
+  ##   .i pa ju'agri pe `held` cu se tcidu no roi gi'e muvdu fi le stuzi be ke'a po'o
+  ##   .i ba le nu tcidu kei `held` cu ralte ro ju'agri pe le selci'a po'o
+  ##   .i `count_read` cu kancu ro ju'agri poi cnino se tcidu
+  ##   .i va'o lo nu `is_structured` jetnu kei ciska ji'a le selci'a be fi `NIF`
+  ##   .i ro ju'agri cu zvati pa linji pe le selci'a be fi `NIF`
+  ##   .i pa selci'a poi vasru no ju'agri cu se tcidu ta'i pa ju'agri
+  ##   .i se ki'u bo le selci'a be fi `NIF` cu vasru le kunti tricu ta'i le mintu be le se zbasu
+  ##   .i ro ju'agri pe `held` cu se tcidu ta'i pa `is_placed`
+  let
+    source = $text
+    units = source.unitsByByte
+    found = source.toParagraphs
+    paragraphs = if found.len > 0: found else: @[0..source.high]
+  var nif = if is_structured: HEADER else: ""
+  result = Model(text: text, is_placed: is_placed)
+  count_read = 0
+  # ti sutra pluta ca ro nu le se ciska cu cenba
+  #   .i ro ju'agri cu se sisku re roi ne'i `held`
+  #   .i lo cnino ju'agri po'o cu se tcidu
+  #   .i ro lerfu be le selci'a cu se fukpi pa roi fi `key`
+  #   .i `units` cu vasru pa namcu ro lerfu
+  #   .i lo ju'agri pe `held` cu se benji fi `merged` gi'e na se fukpi
+  #   .i le se zbasu be fi `JavaScript` cu jarco lo du'u no da se fukpi
+  for range in paragraphs:
+    let key = source[range]
+    if key notin held:
+      held[key] = toParagraph(key, is_placed)
+      inc count_read
+    result.merged(held[key], range, units[range.a], nif, is_structured)
+
+  # vimcu ro ju'agri poi na zvati le selci'a
+  var gone: seq[string]
+  for key, part in held.mpairs:
+    if part.is_present: part.is_present = false
+    else: gone.add key
+  for key in gone: held.del key
+  result.nif = cstring(nif)
+
+
+proc toModel*(text: cstring, is_placed = false, is_structured = false): Model =
+  ## tcidu ro ju'agri be le selci'a ta'i pa nu cnino tcidu gi'e gunma le tricu ta'i lo linji
+  ##   .i va'o lo nu `is_placed` jetnu kei tcidu ji'a le stuzi poi ro sumti cu zvati ke'a
+  ##   .i va'o lo nu `is_structured` jetnu kei ciska ji'a le selci'a be fi `NIF` mu'i le tricu
+  var
+    held: Table[string, Paragraph]
+    count_read = 0
+  toModelHeld(text, is_placed, is_structured, held, count_read)
+
+
+var  # le ju'agri poi le gunka .a le papri pu tcidu ke'a
+  PARAGRAPHS_HELD: Table[string, Paragraph]
+    ## ro ju'agri pe le romoi selci'a poi se tcidu
+    ##   .i pa nu tcidu poi cnino cu tcidu ro ju'agri poi na zvati po'o
+  PARAGRAPHS_READ = 0  ## lo klani be lo ju'agri poi le romoi nu tcidu cu cnino tcidu ke'a
+
+
+proc toModelCached*(text: cstring, is_structured: bool): Model =
+  ## tcidu ro ju'agri be le selci'a poi na zvati `PARAGRAPHS_HELD` po'o to `#1277D1` toi
+  ##   .i le se tcidu cu mintu le se dunda be `toModel` poi tcidu le stuzi to
+  ##       `browser/suite_editor.nim` toi
+  toModelHeld(text, true, is_structured, PARAGRAPHS_HELD, PARAGRAPHS_READ)
+
+
+func stopNear(model: Model, s: int): int =
+  ## le stuna'u pe le pamoi stuzi poi le ju'agri be ke'a cu fanmo ba `s` .a li -1
+  ##   .i ro ju'agri cu ponse pa stuzi po'o .a no stuzi gi'e se porsi
+  ##   .i se ki'u bo pa valsi pe `s` cu zvati le ju'agri be le stuzi va'o lo nu ri zvati pa ju'agri
+  ##       poi ponse pa stuzi
+  let k = model.stops.lowerBound(s + 1, (stop, at) => cmp(stop.ending, at))
+  if k < model.stops.len: k else: -1
+
+
+func isStop(model: Model, near, s: int): bool =
+  ## jdice lo du'u le gerna cu sisti bu'u le valsi pe `s` gi'e na sisti bu'u le fanmo be le ju'agri
+  ##   .i `stopNear` cu dunda `near` ca lo nu tcidu `s`
+  near >= 0 and not model.stops[near].is_open and model.stops[near].at == s
 
 
 
@@ -538,12 +680,13 @@ proc toModel*(text: cstring, is_placed = false, is_structured = false): Model =
 
 proc answered(event: JsObject) =
   ## spuda pa nu cpedu poi vasru `id` .e `text`
+  ##   .i le se spuda cu vasru ji'a le klani be lo ju'agri poi cnino se tcidu
   let
-    model = toModel(event.data.text.to(cstring), event.data.is_placed.to(bool),
-        event.data.is_structured.to(bool))
+    model = toModelCached(event.data.text.to(cstring), event.data.is_structured.to(bool))
     answer = emptyObject()
   answer.id = event.data.id
   answer.model = model.toJs
+  answer.reads = PARAGRAPHS_READ
   SELF.postMessage(answer)
 
 
@@ -1333,7 +1476,12 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
   let
     box = spanned("div", "unit")
     text = model.text
-    cut = if model.stop >= 0: model.stop else: text.lengthUnits + 1
+    near = model.stopNear(unit.s)
+    cut = if near >= 0: model.stops[near].at else: text.lengthUnits + 1
+  # le pagbu cu zvati pa ju'agri po'o to `units` toi
+  #   .i se ki'u bo le pamoi stuzi poi le ju'agri be ke'a cu fanmo ba le krasi be le pagbu cu stuzi
+  #       ro valsi pe le pagbu
+  #   .i va'o lo nu le ju'agri be le pagbu cu ponse no stuzi kei `cut` cu lidne le pagbu
   box.attribute("data-u", cstring($u))
   # ro sinxa poi zvati no valsi .e le pamoi valsi poi le sinxa cu sinxa ke'a
   #   .i le sinxa cu cuxna le valsi to `D3 a` pe `#1101` toi
@@ -1419,13 +1567,14 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
     #       valsi poi lo jufra poi na mulno cu krasi bu'u ke'a to le cimoi pixra toi
     let
       after =
-        if not model.is_open and word.s == model.stop: cstring(" stop")
+        if model.isStop(near, word.s): cstring(" stop")
         elif word.s >= cut and chains[i].len == 0: cstring(" tail")
         else: cstring("")
       host = spanned("span", cstring("w ") & CLASS_GROUP[Group(word.group)] & after,
           text.slice(word.s, word.e))
     host.toggled("seen", $word.spoken in OPENED)
-    host.toggled("opened", model.is_open and word.s == model.opened)
+    host.toggled("opened", near >= 0 and model.stops[near].is_open and
+        word.s == model.stops[near].opened)
     host.toggled("bad", word.refusal >= 0 and Refusal(word.refusal).isProblem)
     host.attribute("data-w", cstring($i))
     host.attribute("data-s", cstring($word.s))
@@ -1519,15 +1668,21 @@ func units(model: Model): seq[Unit] =
   ##   .i pa pagbu cu cfari ca pa valsi pe `I` .a `NIhO` poi no linji be le selci'a cu sepli ke'a
   ##       le valsi poi lidne ke'a
   ##   .i ri cfari bu'u le pamoi lerfu poi na kunti gi'e lidne le valsi
+  ##   .i ji'a pa pagbu cu cfari ca le pamoi valsi pe pa ju'agri to `#1277D4` toi
   ##   .i se ki'u bo le pagbu cu mapti le linji poi `columns` cu cfari ke'a
+  ##   .i ji'a no pagbu cu zvati re ju'agri
   let text = model.text
   var unit = Unit(first: 0, last: -1, s: 0, e: text.lengthUnits)
   for i in 0..<model.words.len:
     unit.last = i
     if i + 1 >= model.words.len: break
-    let next_s = model.words[i + 1].s
-    if $model.words[i + 1].gloss notin ["I", "NIhO"] or
-        text.slice(model.words[i].e, next_s).lines.len != 1: continue
+    let
+      next_s = model.words[i + 1].s
+      lines = text.slice(model.words[i].e, next_s).lines
+      is_paragraph = lines.len > 2 and
+          lines[1..^2].anyIt(($it).strip(chars = {' ', '\t', '\r'}).len == 0)
+    if not is_paragraph and ($model.words[i + 1].gloss notin ["I", "NIhO"] or lines.len != 1):
+      continue
     var cut = next_s
     while cut > model.words[i].e and not text.isSpace(cut - 1): dec cut
     unit.e = cut
@@ -1997,7 +2152,7 @@ func problems*(model: Model): seq[int] =
   ##   .i le valsi poi le gerna cu sisti bu'u ke'a cu srera va'o lo nu le jufra cu mulno
   ##   .i pa valsi poi to'e curmi cu srera va'o lo nu `isProblem` jetnu
   for i, word in model.words:
-    if (word.s == model.stop and not model.is_open) or
+    if model.isStop(model.stopNear(word.s), word.s) or
         (word.refusal >= 0 and Refusal(word.refusal).isProblem): result.add i
 
 
@@ -2010,6 +2165,8 @@ proc faulted(view: View, index: int): JsObject =
   ##   .i le karda cu cusku le srera ta'i lo sampu valsi .e le se denpa be le gerna
   ##   .i ji'a le karda cu ponse le batke poi vimcu le valsi ku'o .e le batke poi jarco le tricu
   template model: untyped = view.model
+  template stop: untyped = model.stops[model.stopNear(word.s)]
+    ## le stuzi poi le gerna cu sisti bu'u le valsi va'o lo nu le valsi na to'e curmi
   let
     word = model.words[index]
     is_refused = word.refusal >= 0
@@ -2044,8 +2201,8 @@ proc faulted(view: View, index: int): JsObject =
       else: spanned("span", "", said(Caption.None)).voiced)
     result.append meaning
     waited.append spanned("span", "heading", said(Caption.Waited)).voiced
-    waited.append spanned("p", "", cstring(waitedLine(LANGUAGE_SHOWN, model.wanted.mapIt($it),
-        model.expected.mapIt($it)))).voiced
+    waited.append spanned("p", "", cstring(waitedLine(LANGUAGE_SHOWN, stop.wanted.mapIt($it),
+        stop.expected.mapIt($it)))).voiced
     result.append waited
   for button in [remove, structure]:
     button.attribute("type", "button")
@@ -2061,7 +2218,7 @@ proc faulted(view: View, index: int): JsObject =
     if is_refused:
       "srera · " & spoken & " · " & Refusal(word.refusal).spelling &
           (if word.detail.lengthUnits > 0: " · " & $word.detail else: "")
-    else: rawLine(some(spoken), model.wanted.mapIt($it), $model.rule)))
+    else: rawLine(some(spoken), stop.wanted.mapIt($it), $stop.rule)))
   raw.attribute("lang", "jbo")
   result.append raw
 
@@ -3340,13 +3497,16 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
   var is_solid = inserted.lengthUnits > 0
   for k in 0 ..< inserted.lengthUnits:
     if inserted.isSpace(k): is_solid = false
+  template moved(at: int): int =
+    ## le stuzi poi `at` cu muvdu fi ke'a
+    if at >= high: at + d else: min(at, low)
   result = Model(text: text, rows: model.rows, nodes: model.nodes, sentences: model.sentences,
-      stop: (if model.stop < 0: -1 elif model.stop >= high: model.stop + d
-        else: min(model.stop, low)),
-      is_open: model.is_open, opened: (if model.opened < 0: -1
-        elif model.opened >= high: model.opened + d else: min(model.opened, low)),
-      rule: model.rule, wanted: model.wanted, expected: model.expected, is_moved: true,
-      nif: model.nif, is_placed: model.is_placed)
+      is_moved: true, nif: model.nif, is_placed: model.is_placed)
+  for stop in model.stops:
+    var found = stop
+    (found.at, found.ending, found.opened) = (moved(stop.at), moved(stop.ending),
+        moved(stop.opened))
+    result.stops.add found
   var
     index = newSeq[int](model.words.len)
     after = 0
@@ -3434,22 +3594,26 @@ proc tallied(model: Model) =
   if group.isNull: return
   let
     count = model.problems.len
-    is_open = model.is_open and IS_PAUSED
+    count_open = if IS_PAUSED: model.stops.countIt(it.is_open) else: 0
+    is_open = count_open > 0
   group.hidden = count == 0 and not is_open
   # le linji pe le klani be lo jufra cu zvati le liste pe le samtci poi tcidu le papri
   for node in DOCUMENT_PAGE.queryAll(".state"): node.toggled("hidden-text", count > 0 or is_open)
   byId("count-problems").hidden = count == 0
   byId("count-problems-text").textContent = cstring(problemsLine(LANGUAGE_SHOWN, count))
   byId("count-open").hidden = not is_open
+  byId("count-open-text").textContent = cstring(openLine(LANGUAGE_SHOWN, count_open))
   byId("next-problem").hidden = count == 0
   for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("unfinished", is_open)
   let note = byId("unfinished-text")
   note.textContent = ""
   if not is_open: return
+  # le notci cu cusku le pamoi jufra poi na mulno po'o
+  let stop = model.stops[model.stops.findIt(it.is_open)]
   for word in model.words:
-    if word.s != model.opened: continue
-    note.textContent = cstring(unfinishedLine(LANGUAGE_SHOWN, $word.text, $model.rule,
-        model.wanted.mapIt($it), model.expected.mapIt($it)))
+    if word.s != stop.opened: continue
+    note.textContent = cstring(unfinishedLine(LANGUAGE_SHOWN, $word.text, $stop.rule,
+        stop.wanted.mapIt($it), stop.expected.mapIt($it)))
 
 
 proc status(model: Model) =
@@ -3460,7 +3624,7 @@ proc status(model: Model) =
     if Group(word.group) == Group.Refused: inc refused
   let counts = cstring(statusLine(LANGUAGE_SHOWN, model.words.len, model.sentences,
       model.nodes, model.bars.len, refused,
-      if model.stop >= 0: some(model.stop) else: none(int)))
+      if model.stops.len > 0: some(model.stops[0].at) else: none(int)))
   # le papri cu cusku lo klani be lo jufra .e lo srera po'o ne'i le sarji
   #   .i le linji poi kancu ro valsi .e ro linji cu se jarco ca lo nu le pevycpu cu zvati le linji
   #   .i pa jufra poi na mulno cu na srera to le cimoi pixra toi
@@ -3530,9 +3694,17 @@ func isSameWord(a: Word, base_a: int, b: Word, base_b: int): bool =
 func wordFrom(model: Model, at: int): int =
   ## le stuna'u be le pamoi valsi poi le stuzi be ke'a cu na mleca `at`
   ##   .i le klani be ro valsi va'o lo nu no valsi cu go'i
-  result = model.words.len
-  for i in 0..<model.words.len:
-    if model.words[i].s >= at: return i
+  ##   .i le fancu cu sisku ta'i le nu katna re pagbu ki'u lo nu ro valsi cu se porsi le stuzi
+  model.words.lowerBound(at, (word, at) => cmp(word.s, at))
+
+
+func wordsStop(model: Model, k: int): array[2, (int, bool)] =
+  ## le valsi poi `at` .e `opened` pe le stuzi `k` cu cfari bu'u ke'a
+  ##   .i ji'a lo du'u le valsi cu cfari bu'u le stuzi
+  ##   .i ro valsi cu ponse le mintu klesi va'o lo nu re se tcidu cu dunda le mintu
+  for n, at in [model.stops[k].at, model.stops[k].opened]:
+    let found = model.wordFrom(at)
+    result[n] = (found, found < model.words.len and model.words[found].s == at)
 
 
 proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
@@ -3550,8 +3722,9 @@ proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
   if model.words.len != old.words.len or model.bars.len != old.bars.len or
       model.places.len != old.places.len or model.converted.len != old.converted.len or
       model.rows != old.rows or model.is_placed != old.is_placed or
-      model.is_open != old.is_open or (model.stop < 0) != (old.stop < 0) or
-      (model.opened < 0) != (old.opened < 0): return false
+      model.stops.len != old.stops.len: return false
+  for k in 0..<model.stops.len:
+    if model.stops[k].is_open != old.stops[k].is_open: return false
   for k in 0..<model.bars.len:
     if model.bars[k] != old.bars[k]: return false
   for k in 0..<model.places.len:
@@ -3565,7 +3738,7 @@ proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
 
   # pa pagbu cu cenba va'o lo nu le selci'a .a pa valsi pe ke'a cu cenba
   #   .i ji'a va'o lo nu ri vasru pa valsi poi le gerna cu sisti ja kalri bu'u ke'a
-  #   .i ro pagbu poi zvati lo valsi poi le gerna cu sisti bu'u ke'a cu cenba ji'a
+  #   .i ku'i pa stuzi poi le valsi be ke'a na cenba cu cenba no pagbu
   var is_dirty = newSeq[bool](units.len)
   let (low, high, _) = diff(old.text, model.text)
   for u in 0..<units.len:
@@ -3575,14 +3748,12 @@ proc redrawnUnits(model: Model, keep: Option[(int, int, bool)]): bool =
       if not isSameWord(old.words[i], view.units[u].s, model.words[i], units[u].s):
         is_dirty[u] = true
         break
-  var (stop_low, stop_high) = (model.words.len, -1)
-  for (found, at) in [(old.wordFrom(old.stop), old.stop), (model.wordFrom(model.stop), model.stop),
-      (old.wordFrom(old.opened), old.opened), (model.wordFrom(model.opened), model.opened)]:
-    if at < 0: continue
-    (stop_low, stop_high) = (min(stop_low, found), max(stop_high, found))
-  if stop_high >= 0:
-    for u in view.unitAt(min(stop_low, model.words.high)) ..
-        view.unitAt(min(stop_high, model.words.high)): is_dirty[u] = true
+  for k in 0..<model.stops.len:
+    let (before, after) = (old.wordsStop(k), model.wordsStop(k))
+    if before == after: continue
+    let found = [before[0][0], before[1][0], after[0][0], after[1][0]]
+    for u in view.unitAt(min(min(found), model.words.high)) ..
+        view.unitAt(min(max(found), model.words.high)): is_dirty[u] = true
 
   # ro tricu pe pa pagbu poi cenba cu se ciska gi'e cenba ro pagbu be vo'a
   var is_unrooted = newSeq[bool](model.bars.len)
@@ -3878,7 +4049,6 @@ proc sent() =
   let ask = emptyObject()
   ask.id = ASKED
   ask.text = WANTED
-  ask.is_placed = true
   ask.is_structured = IS_STRUCTURE or IS_NIF_WANTED
   WORKER.postMessage(ask)
 
@@ -3895,7 +4065,7 @@ proc asked(text: cstring) =
   TIMER = later(proc() =
     if not IS_WANTED: return
     IS_WANTED = false
-    took(WANTED.toModel(true, IS_STRUCTURE or IS_NIF_WANTED)), PAUSE)
+    took(WANTED.toModelCached(IS_STRUCTURE or IS_NIF_WANTED)), PAUSE)
 
 
 proc spawnedWorker(script: cstring, name: cstring): JsObject {.importjs:
@@ -3912,6 +4082,7 @@ proc started*(script: cstring) =
   worker.onmessage = proc(event: JsObject) =
     if event.data.isNull or event.data.id.isUndefined: return
     inc ANSWERS
+    PARAGRAPHS_READ = event.data.reads.to(int)
     IS_BUSY = false
     if IS_WANTED: sent()
     took(event.data.model.to(Model))
@@ -4139,7 +4310,8 @@ proc structured() =
     button.attribute("type", "button")
     button.attribute("data-b", cstring($bar))
     trail.append button.voiced
-  if TAB_SHOWN == "tree": byId("view-tree").innerHTML = cstring(draw.drawn($model.nif, "").html)
+  if TAB_SHOWN == "tree":
+    byId("view-tree").innerHTML = cstring(draw.drawn($model.nif, "", as_alone = true).html)
   if TAB_SHOWN == "nif": byId("view-nif").textContent = model.nif
 
 
@@ -4873,6 +5045,32 @@ proc wiredControls() =
         CARET_KEPT = 0
         drawn(sample.toModel(true, IS_STRUCTURE), none((int, int, bool)))
         structured())
+
+  # ro selfi'i poi le zbasu cu punji ke'a le papri cu ponse pa batke to `#1382D7` toi
+  #   .i le batke cu ralte le namcu be le selfi'i po'o
+  #   .i ki'u bo le selfi'i pe `Alice` cu vasru ji'i 150 ki'o lerfu
+  #   .i le gunka cu tcidu le selfi'i ta'i lo nu cenba to `changed` toi
+  #   .i se ki'u bo le papri na denpa le nu tcidu ro ju'agri
+  let
+    node_works = byId("works")
+    found = if node_works.isNull: parsed("[]") else: parsed(node_works.textContent.to(cstring))
+  for k in 0..<found.length.to(int):
+    let
+      work = found[k]
+      button = spanned("button", "chip", work.name.to(cstring))
+      text = work.text.to(cstring)
+    button.attribute("type", "button")
+    button.attribute("data-work", cstring($k))
+    button.attribute("title", work.source.to(cstring))
+    chips.append button
+    capture text:
+      button.listened("click", proc(event: JsObject) =
+        if text == CURRENT.text: return
+        UNDO.add Edit(text: CURRENT.text, a: 0, f: 0)
+        REDO.setLen 0
+        CARET_KEPT = 0
+        changed(text, 0, is_shown = true)
+        structured())
   for (id, class_name) in [(cstring("show-gloss"), cstring("no-gloss")),
       (cstring("show-bars"), cstring("no-bars")), (cstring("show-english"), cstring("no-english"))]:
     let toggle = byId(id)
@@ -4917,6 +5115,11 @@ proc loadedAll*() =
 
 proc answersTaken*(): int = ANSWERS
   ## lo klani be lo se tcidu poi le gunka cu dunda ke'a
+
+
+proc paragraphsRead*(): int = PARAGRAPHS_READ
+  ## lo klani be lo ju'agri poi le romoi nu tcidu cu cnino tcidu ke'a
+  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
 
 
 proc rootsLabeled*(): (int, int) =

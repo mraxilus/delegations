@@ -11,6 +11,7 @@
 import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils]
 
 import ../../src/browser/[editor, text_layers]
+from ../../src/browser/draw import nil
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/ricysoho/layers import Category, Group
 from ../../src/ricysoho/names import namePlace
@@ -68,7 +69,29 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_OPEN = "mi klama le"
     ## pa jufra poi na mulno to le cimoi pixra toi
     ##   .i zo le cu krasi pa sumti poi na mulno
+  TEXT_PARAGRAPHS = TEXT_PROBLEM & "\n\nmi klama le zarci\n \n" & TEXT_OPEN
+    ## ci ju'agri poi pa linji be lo kunti lerfu po'o cu fendi to `#1277D4` toi
+    ##   .i le gerna cu sisti bu'u le pamoi ju'agri .e le romoi ju'agri
+    ##   .i ku'i le remoi ju'agri cu mulno
+  TEXTS_ALONE = [
+    TEXT_PARAGRAPHS, TEXT_OPEN & "\n\ncoi", "coi\n\n" & TEXT_OPEN,
+    TEXT_OPEN & "\n\ndo se klama li 3\n\n" & TEXT_OPEN, "mi cusku zo\n\ncoi",
+  ]
+    ## lo selci'a poi vasru lo ju'agri poi na mulno ku'o ne'i lo stuzi poi drata
+    ##   .i re ju'agri pe pa selci'a cu mintu
+    ##   .i pa ju'agri cu vasru zo se .e pa namcu
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+  WAIT_BOOK = 12000
+    ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
+    ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ne'i le papri pe `651009652`
+    ##   .i di'u se merli ca `2026-12-12` ne'i la .kromium. poi na jarco
+  COUNT_STOPS_ALICE = 68
+    ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
+  COUNT_PARAGRAPHS_SLICED = 40
+    ## lo klani be lo ju'agri pe le selci'a poi le cipra cu kancu lo nu fukpi be ke'a
+  SLICES_WHOLE_MOST = 0
+    ## lo traji klani be lo nu pa nu tcidu cu fukpi le selci'a
+    ##   .i ro nu fukpi cu se kancu va'o lo nu ke'a klani su'o lo mijyfi'u be le selci'a
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
@@ -424,6 +447,9 @@ let
 proc queryAll(selector: cstring): seq[JsObject]
     {.importjs: "Array.from(document.querySelectorAll(#))".}
   ## dunda ro dacti poi mapti `selector`
+proc worksBuilt(): seq[JsObject]
+    {.importjs: "JSON.parse(document.getElementById('works').textContent)".}
+  ## dunda ro selfi'i poi le zbasu cu punji ke'a le papri to `#1382D7` toi
 proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
   "window.copiesOuter = 0; window.copiesDepth = 0; nimCopy = function(d, s, t) { " &
   "if (window.copiesDepth === 0) window.copiesOuter += 1; window.copiesDepth += 1; " &
@@ -431,6 +457,14 @@ proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
   ## cfari lo nu kancu ro nu fukpi pe `nimCopy` poi no drata nu fukpi cu vasru ke'a
 proc copiesCounted(): int {.importjs:
   "(function() { nimCopy = window.copiesHeld; return window.copiesOuter; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
+proc slicesWatched(least: int) {.importjs: "(function(n) { var f = Array.prototype.slice; " &
+  "window.slicesHeld = [f, 0]; Array.prototype.slice = function() { " &
+  "var r = f.apply(this, arguments); if (r.length >= n) window.slicesHeld[1] += 1; " &
+  "return r; }; })(#)".}
+  ## cfari lo nu kancu ro nu `slice` cu fukpi lo liste poi klani su'o `least`
+proc slicesCounted(): int {.importjs:
+  "(function() { Array.prototype.slice = window.slicesHeld[0]; return window.slicesHeld[1]; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
 proc indexesWatched() {.importjs: "(function() { window.indexesHeld = chckIndx; " &
   "window.indexesCount = 0; chckIndx = function(i, a, b) { window.indexesCount += 1; " &
@@ -559,6 +593,8 @@ proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
   "#.dispatchEvent(new InputEvent('beforeinput', " &
   "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
   ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
+proc unitsCounted(text: cstring): int {.importjs: "#.length".}
+  ## kancu lo pagbu pe `UTF-16` ne'i le selci'a
 proc crossed(node: JsObject, pointer: cstring) {.importjs: "(function(n, p) { " &
     "var r = n.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; " &
     "['pointerover', 'pointermove'].forEach(function(t) { n.dispatchEvent(new PointerEvent(t, " &
@@ -844,6 +880,65 @@ proc barsHolding(word: int): string =
   result = " "
   for k, bar in current().bars:
     if bar.first <= word and word <= bar.last: result.add $k & " "
+
+
+proc paragraphsAmiss(model: Model): string =
+  ## liste ro ju'agri be `model` poi na mintu le se tcidu be ke'a ku'o poi se tcidu po'o
+  ##   .i ro valsi .e ro sinxa .e ro linji .e ro sumti .e ro brivla poi se galfi .e ro stuzi poi
+  ##       le gerna cu sisti bu'u ke'a cu muvdu ja'i le ju'agri
+  let text = $model.text
+  var (words, bars, places, converted, stops) = (0, 0, 0, 0, 0)
+  for p, range in text.toParagraphs:
+    let
+      alone = cstring(text[range]).toModel(model.is_placed)
+      shift = cstring(text[0..<range.a]).unitsCounted
+    for k, word in alone.words:
+      let found = if words + k < model.words.len: model.words[words + k] else: Word()
+      if found.text != word.text or found.s != word.s + shift or found.e != word.e + shift or
+          found.sign_s != (if word.sign_s < 0: word.sign_s else: word.sign_s + shift) or
+          found.sign_e != (if word.sign_s < 0: word.sign_e else: word.sign_e + shift):
+        result.add "paragraph " & $p & " word " & $k & " `" & $word.text & "`; "
+    for k, bar in alone.bars:
+      let found = if bars + k < model.bars.len: model.bars[bars + k] else: BarView()
+      if found.first != bar.first + words or found.last != bar.last + words or
+          found.parent != (if bar.parent < 0: -1 else: bar.parent + bars) or
+          found.category != bar.category:
+        result.add "paragraph " & $p & " bar " & $k & "; "
+    for k, place in alone.places:
+      let found = if places + k < model.places.len: model.places[places + k] else: PlaceView()
+      if found.first != place.first + words or found.last != place.last + words or
+          found.head != place.head + words or found.unit_first != place.unit_first + words or
+          found.unit_last != place.unit_last + words or found.place != place.place or
+          found.position != place.position or found.basis != place.basis or
+          found.name != place.name:
+        result.add "paragraph " & $p & " place " & $k & "; "
+    for k, conversion in alone.converted:
+      let found =
+        if converted + k < model.converted.len: model.converted[converted + k]
+        else: ConvertedView()
+      if found.first != conversion.first + words or found.head != conversion.head + words or
+          found.conversions != conversion.conversions:
+        result.add "paragraph " & $p & " converted " & $k & "; "
+    for k, stop in alone.stops:
+      let found = if stops + k < model.stops.len: model.stops[stops + k] else: StopView()
+      if found.at != stop.at + shift or found.is_open != stop.is_open or
+          found.opened != stop.opened + shift or found.ending != stop.ending + shift:
+        result.add "paragraph " & $p & " stop " & $k & "; "
+    (words, bars, places) = (words + alone.words.len, bars + alone.bars.len,
+        places + alone.places.len)
+    (converted, stops) = (converted + alone.converted.len, stops + alone.stops.len)
+  if words != model.words.len or bars != model.bars.len or places != model.places.len or
+      converted != model.converted.len or stops != model.stops.len:
+    result.add "counts " & $model.words.len & " words, " & $model.bars.len & " bars, " &
+        $model.places.len & " places, " & $model.converted.len & " converted, " &
+        $model.stops.len & " stops, and paragraphs hold " & $words & ", " & $bars & ", " &
+        $places & ", " & $converted & ", " & $stops & "; "
+
+
+func levelsCounted(html: string): array[2, int] =
+  ## kancu ro tanxe poi srera ku'o .e ro tanxe poi na mulno ne'i le pixra be le tricu
+  ##   .i lo karda .e lo linji cu se kancu ji'a
+  [html.count(" err\""), html.count(" inc\"")]
 
 
 proc barInnermost(category: Category, word: int): int =
@@ -2376,8 +2471,8 @@ proc runSuite() {.async.} =
   let
     refused = wordAt("xyzzq")
     stopped = current().words.len - 2
-  expectThat current().words[stopped].s == current().stop and $current().words[stopped].text ==
-      "cu", "parser stops at second cu"
+  expectThat current().stops.len == 1 and current().words[stopped].s == current().stops[0].at and
+      $current().words[stopped].text == "cu", "parser stops at second cu, and nowhere else"
   expectThat attributed(cstring("#editor [data-w=\"" & $stopped & "\"]"), "class").contains(
       "stop") and not attributed(cstring("#editor [data-w=\"" & $(stopped - 1) & "\"]"),
       "class").contains("stop"), "word where parser stops takes red mark, and no other word"
@@ -2399,7 +2494,7 @@ proc runSuite() {.async.} =
   expectThat shown("#lesson .card.problem .title") == problemTitle(Language.English, "cu", false),
       "card names word that has no place"
   expectThat shown("#lesson .waited p") == waitedLine(Language.English,
-      current().wanted.mapIt($it), current().expected.mapIt($it)) and
+      current().stops[0].wanted.mapIt($it), current().stops[0].expected.mapIt($it)) and
       shown("#lesson .waited p").startsWith("a predicate: a brivla"),
       "card says in plain words what parser waited for"
   expectThat shown("#lesson .raw") == "srera · cu · nitcu bridi-tail · ne'i sentence",
@@ -2439,8 +2534,8 @@ proc runSuite() {.async.} =
   drawn(cstring(TEXT_OPEN).toModel(true), none((int, int, bool)))
   await settled()
   let opened = wordAt("le")
-  expectThat current().is_open and current().opened == current().words[opened].s,
-      "unfinished sentence opens at le"
+  expectThat current().stops.len == 1 and current().stops[0].is_open and
+      current().stops[0].opened == current().words[opened].s, "unfinished sentence opens at le"
   expectThat DOCUMENT.getElementById("problems").hidden.to(bool) and
       not attributed(".page", "class").contains("unfinished"),
       "unfinished sentence shows nothing before pause"
@@ -2450,8 +2545,9 @@ proc runSuite() {.async.} =
       attributed(".page", "class").contains("unfinished") and attributed(cstring(
       "#editor [data-w=\"" & $opened & "\"]"), "class").contains("opened"),
       "pause shows unfinished sentence in amber, and counts no problem"
-  expectThat shown("#unfinished-text") == unfinishedLine(Language.English, "le", $current().rule,
-      current().wanted.mapIt($it), current().expected.mapIt($it)),
+  expectThat shown("#unfinished-text") == unfinishedLine(Language.English, "le",
+      $current().stops[0].rule, current().stops[0].wanted.mapIt($it),
+      current().stops[0].expected.mapIt($it)),
       "note says which word starts what, and what parser waits for"
   editor.focused
   let ending = current().text.len
@@ -2463,6 +2559,86 @@ proc runSuite() {.async.} =
   expectThat fired() == 1, "edit waits for a new pause"
   expectThat attributed(".page", "class").contains("unfinished"), "new pause shows it again"
   ended "Unfinished sentence shows in amber only after pause, and not as problem"
+
+  drawn(cstring(TEXT_PARAGRAPHS).toModel(true), none((int, int, bool)))
+  await settled()
+  let
+    word_stop = wordAt("klama") - 1
+    word_open = current().words.high
+  expectThat current().stops.len == 2 and
+      current().stops[0].at == current().words[word_stop].s and not current().stops[0].is_open and
+      current().stops[1].is_open and current().stops[1].opened == current().words[word_open].s,
+      "parser stops at second cu of first paragraph, and last paragraph stays open at its le; " &
+      "got `" & $current().stops.len & "` stops"
+  expectThat queryAll("#editor .unit").len == 3, "each paragraph opens its own unit; got `" &
+      $queryAll("#editor .unit").len & "` units"
+  expectThat attributed(cstring("#editor [data-w=\"" & $word_open & "\"]"), "class").contains(
+      "opened") and not attributed(cstring("#editor [data-w=\"" & $word_open & "\"]"),
+      "class").contains("tail"),
+      "stop of first paragraph marks no word of later paragraph as tail, and last le opens"
+  expectThat shown("#count-problems-text") == problemsLine(Language.English, 2),
+      "refused word and stop count as problems, and open paragraph does not"
+  expectThat fired() == 1 and attributed(".page", "class").contains("unfinished") and
+      attributed(cstring("#editor [data-w=\"" & $word_open & "\"]"), "class").contains("opened"),
+      "pause shows last paragraph unfinished at its le"
+  let merged = paragraphsAmiss(current())
+  expectThat merged.len == 0, "each paragraph of text holds what it holds when read alone; got `" &
+      merged & "`"
+  ended "Each paragraph reads alone, and stop of one paragraph marks no word of next"
+
+  drawn(cstring(TEXT_PARAGRAPHS).toModel(true), none((int, int, bool)))
+  await settled()
+  let within = TEXT_PROBLEM.len + "\n\nmi klama".len
+  editor.focused
+  for k in 0..<2:
+    selected(within, within)
+    editor.inputted("insertText", " ")
+    await settled()
+  let
+    fresh = current().text.toModel(true)
+    edited = paragraphsAmiss(current())
+  expectThat paragraphsRead() == 1, "second edit of second paragraph reads that paragraph " &
+      "alone; got `" & $paragraphsRead() & "`"
+  expectThat current().words == fresh.words and current().bars == fresh.bars and
+      current().places == fresh.places and current().converted == fresh.converted and
+      current().stops == fresh.stops and current().rows == fresh.rows and
+      current().nodes == fresh.nodes and current().sentences == fresh.sentences,
+      "text read from paragraphs held equals text read fresh"
+  expectThat edited.len == 0, "each paragraph of edited text holds what it holds when read " &
+      "alone; got `" & edited & "`"
+  ended "Edit reads again only paragraph that it changes, and holds what fresh read holds"
+
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  for text in TEXTS_ALONE:
+    drawn(cstring(text).toModel(true, is_structured = true), none((int, int, bool)))
+    await settled()
+    discard DOCUMENT.getElementById("tab-tree").click()
+    var alone: array[2, int]
+    for range in text.toParagraphs:
+      let found = levelsCounted(draw.drawn($cstring(text[range]).toModel(true,
+          is_structured = true).nif, "").html)
+      alone = [alone[0] + found[0], alone[1] + found[1]]
+    let
+      tree = levelsCounted($DOCUMENT.getElementById("view-tree").innerHTML.to(cstring))
+      merged = paragraphsAmiss(current())
+    expectThat alone[1] > 0, "some paragraph stays open: `" & text.escape & "`"
+    expectThat tree == alone, "tree marks each paragraph as tree of paragraph alone marks it, " &
+        "as error or unfinished: `" & text.escape & "`; got `" & $tree & "` for `" & $alone & "`"
+    expectThat merged.len == 0, "each paragraph holds what it holds when read alone: `" &
+        text.escape & "`; got `" & merged & "`"
+  discard DOCUMENT.getElementById("tab-boxes").click()
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  ended "Tree draws each paragraph as parser reads it alone, and merge keeps each place and sign"
+
+  drawn(cstring(TEXT_OPEN & "\n\n" & TEXT_OPEN).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat fired() == 1 and not DOCUMENT.getElementById("count-open").hidden.to(bool),
+      "pause shows unfinished sentences"
+  expectThat shown("#count-open-text") == "2 unfinished",
+      "count of unfinished sentences counts each open paragraph; got `" &
+      shown("#count-open-text") & "`"
+  ended "Count of unfinished sentences counts each open paragraph"
 
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()
@@ -2657,6 +2833,19 @@ proc runSuite() {.async.} =
       " times as many indexes: " & $indexes_half & " and " & $indexes_whole
   await settled()
   ended "Draw of twice the text checks at most 2.5 times the indexes, so no label scan is square"
+
+  # pa nu tcidu cu fukpi le selci'a no roi ro lerfu to `VII.3` toi
+  #   .i se ki'u bo le temci be pa nu tcidu cu zenba ta'i le ni clani be le selci'a po'o
+  let
+    text_sliced = "mi klama le zarci\n\n".repeat(COUNT_PARAGRAPHS_SLICED)
+    middle = text_sliced.len div 2
+    text_edited = cstring(text_sliced[0..<middle] & "a" & text_sliced[middle..^1])
+  slicesWatched(middle)
+  discard text_edited.toModel(true)
+  let slices = slicesCounted()
+  expectThat slices <= SLICES_WHOLE_MOST, "read of text copies half of text or more at most " &
+      $SLICES_WHOLE_MOST & " times; got `" & $slices & "`"
+  ended "Read of text copies whole text a fixed count of times, and never once for each letter"
 
   # no fancu cu fukpi le se tcidu pe pa pixra gi'a punji pa fukpi be ri pa fancu
   #   .i ji'a no fancu cu fukpi le se tcidu poi denpa lo nu se pixra
@@ -2999,6 +3188,41 @@ proc runSuite() {.async.} =
   expectThat frame.isAboveFramed("plise"), "turn of phone back to narrow scrolls word above sheet"
   frame.remove()
   ended "On phone, tap and turn of phone each bring chosen word above sheet"
+
+  # ro selfi'i poi le zbasu cu punji ke'a le papri cu ponse pa batke to `#1382D7` toi
+  #   .i le batke cu basti le selci'a le selfi'i gi'e cusku le krasi be le selfi'i
+  #   .i le gunka cu tcidu le selfi'i
+  #   .i le papri na denpa le nu tcidu
+  let
+    works = worksBuilt()
+    name_works = "Chip of book loads its text at once, names its source, and worker reads " &
+        "each paragraph alone"
+  if works.len == 0:
+    # le zbasu cu punji no selfi'i ki'u lo nu le stopapri cu na zvati to `#819D3 a` toi
+    report "  [SKIPPED] " & name_works & ": page holds no work, since no translation is fetched"
+  elif is_refused:
+    report "  [SKIPPED] " & name_works & ": page without worker reads book on its own thread, " &
+        "and mode with worker holds the read"
+  else:
+    let chips = queryAll("[data-work]")
+    expectThat chips.len == 1 and works.len == 1, "page shows one chip for its one work; got `" &
+        $chips.len & "` chips"
+    if chips.len == 1 and works.len == 1:
+      let (chip, work) = (chips[0], works[0])
+      expectThat $chip.textContent.to(cstring) == "la .alis." and
+          chip.getAttribute("title").to(cstring) == work.source.to(cstring),
+          "chip names its work and source of its work; got `" & $chip.textContent.to(cstring) &
+          "`"
+      discard chip.click()
+      expectThat current().text == work.text.to(cstring) and current().is_moved and isAsking(),
+          "chip replaces text with whole work at once, and leaves its read to worker"
+      for k in 0..<WAIT_BOOK:
+        if not isAsking() and not current().is_moved: break
+        await nextFrame()
+      expectThat not current().is_moved and current().stops.len == COUNT_STOPS_ALICE,
+          "worker reads each paragraph of book alone, so 788 of its 856 paragraphs read with " &
+          "no stop; got `" & $current().stops.len & "` stops"
+    ended name_works
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

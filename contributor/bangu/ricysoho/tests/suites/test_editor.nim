@@ -6,9 +6,10 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, random, sequtils, strutils, unittest]
-from std/unicode import runeLen, runeSubStr
+from std/unicode import `$`, Rune, runeAt, runeLen, runeLenAt, runeSubStr
 
 import ../../src/browser/editor
+from ../../src/browser/samples_layers import SAMPLES
 import ../../src/ricysoho/[grammar, layers, places, prose, selmaho]
 from ../../src/ricysoho/lists/cmavo import LIST_CMAVO
 from ../../src/ricysoho/lists/gismu import LIST_GISMU
@@ -66,6 +67,11 @@ const  # lo stodi pe le cipra pe le papri
   WORDS_SHORT = ["ba", "du", "ka", "me", "nu"]
     ## lo cmavo poi ponse lo stuzi gi'e se cfari lo gismu mu'u zo nu .e zo nupre
   SEED_LETTERS = 1303  ## lo tsiju be lo liste be lo selbri pe pa tricu
+  SEED_UNITS = 1277  ## lo tsiju be lo selci'a poi le cipra cu kancu lo pagbu be ke'a pe `UTF-16`
+  COUNT_UNITS = 500  ## lo klani be lo selci'a poi le cipra cu kancu lo pagbu be ke'a
+  TEXTS_UNITS = ["", "mi", "ĉu", "a😀b", "\x80abc", "a\xF8\x88\x80\x80\x80b"]
+    ## lo selci'a poi vasru lo lerfu be pa bivjetka .e lo lerfu be vo bivjetka
+    ##   .i pa selci'a cu vasru pa bivjetka poi na cfari pa lerfu
   COUNT_LETTERS = 2000  ## lo klani be lo liste be lo selbri poi le cipra cu cipra ke'a
   COUNT_CLASHES_LEAST = 500
     ## jdice lo traji cmalu klani be lo liste poi vasru re selbri poi lo mintu lerfu cu cfari ke'a
@@ -82,6 +88,13 @@ const  # lo stodi pe le cipra pe le papri
     ##   .i ro tarmi be lo rafsi .e ro lerjo'e cu zvati pa lujvo to `CLL 4.5` .e `CLL 4.6` toi
   WORDS_UNSPLIT = ["bangu", "lo", "coi", "spageti", "djan", ""]
     ## lo valsi poi na lujvo gi'e se fendi no rafsi
+  PARAGRAPHS_TEXT = [("", newSeq[Slice[int]]()), ("mi klama", @[0..7]), ("a\nb", @[0..2]),
+      ("a\n\nb", @[0..0, 3..3]), ("a\n \t\nb", @[0..0, 5..5]),
+      ("\n\na\n\n\n\nb\n\n", @[2..2, 7..7]), (" a\r\n\r\nb ", @[0..2, 6..7]),
+      ("\n \n", newSeq[Slice[int]]())]
+    ## lo selci'a .e lo stuzi be ro ju'agri be ke'a to `#1277D4` toi
+    ##   .i pa linji poi vasru lo kunti lerfu po'o cu fendi lo ju'agri
+    ##   .i pa linji poi kunti ja vasru lo kunti lerfu po'o cu cmima no ju'agri
 
 
 func readOrdinal(text: string): Option[int] =
@@ -319,6 +332,13 @@ suite "Internal: Editor":
     check problemsLine(Language.Lojban, 1) == "1 srera"
     check problemsLine(Language.Lojban, 2) == "2 srera"
 
+
+  test "Count of unfinished sentences names its number, and Lojban counts bare":
+    check openLine(Language.English, 1) == "1 unfinished"
+    check openLine(Language.English, 2) == "2 unfinished"
+    check openLine(Language.Lojban, 1) == "1 na mulno"
+    check openLine(Language.Lojban, 2) == "2 na mulno"
+
   test "Title and button of problem name its word, and Lojban quotes no refused text":
     check problemTitle(Language.English, "cu", false) == "This cu has no place here"
     check problemTitle(Language.Lojban, "cu", false) == "zo cu na mapti le stuzi"
@@ -413,6 +433,37 @@ suite "Internal: Editor":
     check foundLine(Language.English, 2, "", "") == "In this text: sentence 2"
     check foundLine(Language.Lojban, 1, "lo zarci", "") ==
         "ne'i le se ciska: le pamoi jufra · lu lo zarci li'u"
+
+  test "UTF-16 count of each byte equals count that decodes each rune, over seeded texts":
+    func unitsDecoded(text: string): seq[int] =
+      ## le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ta'i lo nu tcidu ro lerfu
+      result = newSeq[int](text.len + 1)
+      var (at, units) = (0, 0)
+      while at < text.len:
+        let size = text.runeLenAt(at)
+        for k in 0..<size: result[at + k] = units
+        units += (if int32(text.runeAt(at)) > 0xFFFF: 2 else: 1)
+        at += size
+      result[text.len] = units
+    var rng = initRand(SEED_UNITS)
+    for text in TEXTS_UNITS:
+      checkpoint text.escape
+      check text.unitsByByte == text.unitsDecoded
+    for sample in 0..<COUNT_UNITS:
+      var text = ""
+      for k in 0..<rng.rand(40):
+        text.add(
+          case rng.rand(5)
+          of 0, 1: $chr(rng.rand(0x20..0x7E))
+          of 2: $Rune(rng.rand(0x80..0x7FF))
+          of 3: $Rune(rng.rand(0x800..0xD7FF))
+          of 4: $Rune(rng.rand(0x10000..0x10FFFF))
+          else: $chr(rng.rand(0x80..0xFF)))
+      text.add "aaaaaa"  # lo romoi lerfu cu mulno
+      checkpoint text.escape
+      check text.unitsByByte == text.unitsDecoded
+    check "a\xF0\x9F".unitsByByte == @[0, 1, 1, 2]  # lo romoi lerfu na mulno
+
 
   test "Interlinear gloss sets each word over its gloss, and a blank line between sentences":
     check interlinear([@[("mi", "I"), ("klama", "come")], @[("coi", "hello")]]) ==
@@ -636,3 +687,22 @@ suite "Internal: Editor":
   test "Lujvo that splits two ways gives no parts":
     # no valsi poi se djuno cu se fendi re porsi to `ambiguous` pe `test_meanings.nim` toi
     skip()
+
+
+  test "Paragraph ends at line of blanks alone, and holds no line of blanks":
+    for (text, paragraphs) in PARAGRAPHS_TEXT:
+      checkpoint text.escape
+      check text.toParagraphs == paragraphs  # `#1277D4`
+
+
+  test "Text outside paragraphs holds blanks alone, and each sample of page is one paragraph":
+    for (_, text) in SAMPLES:
+      let paragraphs = text.toParagraphs
+      checkpoint text[0..<min(text.len, 40)]
+      check paragraphs == @[0..text.high]  # `#1277D4`
+    for (text, _) in PARAGRAPHS_TEXT:
+      var is_inside = newSeq[bool](text.len)
+      for paragraph in text.toParagraphs:
+        for at in paragraph: is_inside[at] = true
+      for at in 0..<text.len:
+        if not is_inside[at]: check text[at] in {' ', '\t', '\r', '\n'}  # `#1277D4`

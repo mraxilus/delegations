@@ -24,6 +24,7 @@
 ##   | `summaryLine`     | le linji poi cusku le klani be lo jufra .e lo srera ne'i le sarji      |
 ##   | `REFUSALS`        | le sampu velski be ro krinu be lo nu to'e curmi pa valsi ta'i re bangu |
 ##   | `problemsLine`    | le klani be lo srera ne'i le sarji                                     |
+##   | `openLine`        | le klani be lo jufra poi na mulno ne'i le sarji                        |
 ##   | `problemTitle`    | le cmene be le karda be pa srera                                       |
 ##   | `removeLabel`     | le cmene be le batke poi vimcu le valsi poi srera                      |
 ##   | `plain`           | le sampu cmene be pa javni pe `CLL 21.1`                               |
@@ -46,6 +47,8 @@
 ##   | `nounAbstraction` | le glico cmene be le klesi be pa se tadji mu'u `event`                 |
 ##   | `mood`            | le klesi be pa jufra ja'i le glico selci'a be ro valsi be ri           |
 ##   | `partsLujvo`      | ro valsi poi ro rafsi be pa lujvo cu sinxa ke'a                        |
+##   | `unitsByByte`     | le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ne'i pa selci'a            |
+##   | `toParagraphs`    | le stuzi be ro ju'agri be pa selci'a                                   |
 ##   |-------------------|------------------------------------------------------------------------|
 ##
 ## ni'o lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a
@@ -56,7 +59,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils]
-from std/unicode import Rune, runeLen, toRunes, `$`, `==`
+from std/unicode import `$`, `==`, Rune, runeAt, runeLen, toRunes
 
 import ../ricysoho/[layers, places, selmaho, tanru]
 from ../ricysoho/dictionary import `$`, wordRafsi, wordsStem
@@ -110,7 +113,6 @@ type  # lo klesi pe lo cmene .e lo batke
     Nif  ## le cmene be le selci'a be fi `NIF`
     StructureHint  ## le selci'a poi skicu le tricu
     Sentence  ## le cmene be pa jufra ne'i le pluta be le tricu
-    Unfinished  ## le klani be lo jufra poi na mulno ne'i le sarji
     NextProblem  ## le batke poi cuxna le bavla'i srera
     Waited  ## le cmene be le se denpa be le gerna ne'i le karda be pa srera
     ShowStructure  ## le batke poi jarco le srera ne'i le tricu
@@ -216,7 +218,6 @@ const  # ro cmene .e ro batke
       "ko pencu pa tanxe .i ro valsi pe ke'a cu carmi .i ko muvdu le korbi .i le tanxe pe ke'a " &
       "cu carmi"],
     ["sentence", "jufra"],
-    ["1 unfinished", "1 na mulno"],
     ["Next problem", "le bavla'i srera"],
     ["The parser waited for", "le gerna cu denpa"],
     ["Show in structure", "jarco fi le tricu"],
@@ -479,6 +480,63 @@ func partsLujvo*(word: string): seq[string] =
         else: piece.rafsi)
 
 
+func unitsByByte*(text: string): seq[int] =
+  ## le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ne'i le selci'a
+  ##   .i le pamoi bivjetka pe pa lerfu cu jarco le klani be lo bivjetka pe le lerfu
+  ##   .i pa lerfu be su'o vo bivjetka cu se tcidu ta'i `runeAt` po'o
+  ##   .i `runeLenAt` na se pilno ki'u lo nu ke'a fukpi le selci'a ro roi ne'i `JavaScript`
+  ##   .i pa lerfu poi le selci'a cu katna ke'a cu klani pa pagbu
+  result = newSeq[int](text.len + 1)
+  var (at, units) = (0, 0)
+  while at < text.len:
+    let
+      lead = ord(text[at])
+      size =
+        if lead < 0x80: 1
+        elif lead shr 5 == 0b110: 2
+        elif lead shr 4 == 0b1110: 3
+        elif lead shr 3 == 0b11110: 4
+        elif lead shr 2 == 0b111110: 5
+        elif lead shr 1 == 0b1111110: 6
+        else: 1
+      ending = min(at + size, text.len)
+    for k in at..<ending: result[k] = units
+    units += (if size < 4 or ending - at < size or int32(text.runeAt(at)) <= 0xFFFF: 1 else: 2)
+    at = ending
+  result[text.len] = units
+
+
+func toParagraphs*(text: string): seq[Slice[int]] =
+  ## dunda le stuzi be ro ju'agri be `text` ta'i le porsi to `#1277D4` toi
+  ##   .i pa linji poi vasru lo kunti lerfu po'o cu fendi lo ju'agri
+  ##   .i lo kunti lerfu cu du `' '` .a `'\t'` .a `'\r'`
+  ##   .i pa linji poi kunti ja vasru lo kunti lerfu po'o cu cmima no ju'agri
+  ##   .i ro ju'agri cu cfari bu'u le cfari be pa linji gi'e fanmo bu'u le fanmo be pa linji
+  var
+    first = -1  # le cfari be le ca ju'agri
+    last = -1  # le fanmo be le romoi linji poi na kunti
+    line = 0  # le cfari be le ca linji
+  for at in 0..text.len:
+    if at < text.len and text[at] != '\n': continue
+
+    # facki lo du'u le linji cu vasru lo kunti lerfu po'o
+    var is_blank = true
+    for k in line..<at:
+      if text[k] notin {' ', '\t', '\r'}:
+        is_blank = false
+        break
+
+    # fanmo le ju'agri bu'u pa kunti linji gi'a jmina le linji le ju'agri
+    if is_blank:
+      if first >= 0: result.add first..last
+      first = -1
+    else:
+      if first < 0: first = line
+      last = at - 1
+    line = at + 1
+  if first >= 0: result.add first..last
+
+
 func called*(
   language: Language, place: int, spoken: string, name: Option[string]
 ): Option[string] =
@@ -716,6 +774,12 @@ func problemsLine*(language: Language, problems: int): string =
   if language == Language.Lojban: $problems & " srera"
   elif problems == 1: "1 problem"
   else: $problems & " problems"
+
+
+func openLine*(language: Language, count: int): string =
+  ## le klani be lo jufra poi na mulno ne'i le sarji mu'u `2 unfinished`
+  ##   .i ro ju'agri cu vasru pa jufra poi na mulno .a no da to `#1277D4` toi
+  if language == Language.Lojban: $count & " na mulno" else: $count & " unfinished"
 
 
 func problemTitle*(language: Language, word: string, is_refused: bool): string =
