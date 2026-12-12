@@ -26,8 +26,9 @@ suite "Head":
 
 
   test "the pin is the commit the lock names, and the nimble file requires it":
-    # Atlas writes lock, and its commit is patched in by hand (PROVENANCE.md, Dependencies
-    #   and vendoring), so hand that moves pin is held here to nimble file's requirement.
+    # Hand moves pin in nimble requirement.
+    #   `atlas pin` writes lock from it (PROVENANCE.md, Dependencies and vendoring).
+    #   So lock's commit is held here to nimble file's requirement.
     let pin = commitPinned(LOCK)
     check pin.len == 40
     check ("replications#" & pin[0..<7] & "\"") in NIMBLE

@@ -2,8 +2,8 @@
 ##
 ## Data only, written once by tool that stays in tree this project was ported from.
 ##   Kept here as written; fence keeps `koch fix` out of data (X.1).
-##   Nothing here is chosen; it is snapshot of NASA Exoplanet Archive, taken once and
-##   shipped, as `ramp.nim` ships snapshot of published colour map.
+##   Nothing here is chosen; it is snapshot of NASA Exoplanet Archive, taken once and shipped.
+##     `ramp.nim` ships snapshot of published colour map in same way.
 ##   `PROVENANCE.md` carries source, date and acknowledgement archive asks for.
 ##   Suite's "Orrery" cases check what can be checked without network.
 ## `331` systems and `544` planets, ordered outward from Sol.

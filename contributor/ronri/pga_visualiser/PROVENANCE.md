@@ -1936,11 +1936,12 @@ The axis of each turn is the camera's own, so the orbit of a mouse reads as a tr
 turntable. The azimuth is not linear in a horizontal drag off level. Two thousand steps of one angle
 still compose to one turn of their sum, because a turn leaves its own axis standing.
 
-**The motor is eight named floats, and not a `Multivector` field.** `Camera` crosses 55 by-value
-parameters, and the JavaScript backend deep-copies every one through `nimCopy`. Eight floats in one
-object cost what the three of a `Position` cost. `boundary.nim` lifts them where the algebra runs,
-once for each frame, not for each object. `picking.pickWalk` derives the eye and frame before its
-walk, and `drawExtentFor` hands every reader one extent, as `mesh.directionAcross` does.
+**The motor is eight named floats, and not a `Multivector` field.** Eight floats in one object cost
+what the three of a `Position` cost. The JavaScript backend copies a `Camera`, motor included, where
+a routine returns it, stores it or binds it to a `var`. It copies none at a call (`STYLE.md` §7), as
+`nim js -d:release` of `bridge.nim` shows on 2026-12-12. `boundary.nim` lifts the floats where the
+algebra runs, once for each frame, not for each object. `picking.pickWalk` derives the eye and frame
+before its walk, and `drawExtentFor` hands every reader one extent, as `mesh.directionAcross` does.
 
 **Each frame reads the eye and frame once, and again only where the hold moves the camera.** Each
 front-end calls `moveOriginView` after the ease moves the camera. It moves the view origin to the
@@ -4867,28 +4868,27 @@ the library and the exported one of the suite are an ambiguous call. A generic o
 ranks below the exact match of the library, which then wins inside its own `=~`. Everywhere else the
 suite reads its own. Rejected: a rename of the scalar `=~` of the suite, which changes each call.
 
-**One Atlas defect stands, and the workaround is by hand.** `atlas pin` writes `"items": {}` for a
-repository that carries no nimble file, so the resolved commit is patched into `atlas.lock` by hand.
-The stored nimble of the lock must equal the committed one exactly, or `rep` reverts the pin
-silently (repository issue 25). The static pass refuses the difference, and the suite holds the
-commit of the lock to the requirement of the nimble file.
+**`atlas pin` writes the lock, in the folder `replications` that Atlas 0.16.3 derives.** A pin moves
+the checkout there and leaves `nim.cfg` behind, so `nim.cfg` and `DIRECTORY_REPLICATIONS` of the
+driver name that folder. Atlas leaves out the final newline that the audit asks for, so one follows
+each pin by hand. The stored nimble of the lock must equal the committed one exactly, or `rep`
+reverts the pin silently (repository issue 25). The static pass refuses the difference, and the
+suite holds the commit of the lock to the requirement of the nimble file.
 
-*Checked.* Verified by `koch test` at the pin, 2026-12-03: every suite passes on C, on JS and at
-reduced capacities. Verified the same day, in a worktree with no `dependencies/`: `koch fetch-deps`
-checks out `4e2765c`, and the nimble file and the lock stay byte-identical.
+*Checked.* Verified by `koch test` at the pin, 2026-12-12: every suite passes on C, on JS and at
+reduced capacities. Verified the same day with Atlas 0.16.3, on a copy: `atlas pin` keeps the entry
+at `4e2765c`. It moves a checkout in another folder to `replications`, and leaves `nim.cfg`. In a
+worktree with no `dependencies/`, `koch fetch-deps` restores `4e2765c` and leaves the tree clean.
 
 Verified by `suites.nim`: the comparison, and the commit of the lock against the nimble file.
-Verified by runs of the verb on 2026-10-22, 2026-11-15, 2026-11-26 and 2026-12-03: it exits 0 at the
-pin. With the lock set to `295bafc`, it exits 1 and names both commits. With a commit that the
-checkout lacks, it exits 1 and names the pin.
+Verified by runs of the verb on 2026-10-22, 2026-11-15, 2026-11-26, 2026-12-03 and 2026-12-12: it
+exits 0 at the pin. With the lock set to `295bafc`, it exits 1 and names both commits. With a commit
+that the checkout lacks, it exits 1 and names the pin.
 
 Verified: the pinned compiler reports `Nim Compiler Version 2.4.2`, which `compilers.isServedBy` of
-knoller compares with the pin. Its `git hash:` is `b27dcb4f70883978e984e427cc24b64eeb7c875f`. Tag
-`v2.4.0` holds commit `27763495b` of pull request 26074, and tag `v2.2.14`, the latest of 2.2, does
-not. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and 2.2.14 refuses `☆m`.
-
-Verified on a project copy: `atlas pin` writes `"items": {}`, and changes nothing else in the lock,
-`nimVersion` included.
+knoller compares with the pin, and `atlas.lock` records its hash. Tag `v2.4.0` holds commit
+`27763495b` of pull request 26074, and tag `v2.2.14`, the latest of 2.2, does not. Verified by a
+run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and 2.2.14 refuses `☆m`.
 
 ## Comparison mockups
 

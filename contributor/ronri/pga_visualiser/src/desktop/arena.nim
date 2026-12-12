@@ -1,7 +1,7 @@
 ## Allocate scratch memory from fixed block by bumping offset.
 ##
-## Short-lived buffer costs offset bump instead of allocator call, and whole block is
-## reclaimed at once by resetting offset.
+## Short-lived buffer costs offset bump instead of allocator call.
+##   Whole block is reclaimed at once by resetting offset.
 ##   Style Casey Muratori and Ryan Fleury both write about.
 ## Three regions hold everything this project would otherwise allocate dynamically:
 ##
@@ -26,11 +26,12 @@
 ##   `Meshes` is fixed arrays too, cleared in place; loop's text formatting writes into stack
 ##   buffers (`format.nim`).
 ## Export's scratch is stretch of program arena, not of frame arenas.
-##   Tens of megabytes at most once per keypress, where frame's work is tens of kilobytes
-##   every frame: in frame arenas it would reserve its capacity twice for turn it never uses.
+##   Tens of megabytes at most once per keypress.
+##   Frame's work is tens of kilobytes every frame.
+##   In frame arenas it would reserve its capacity twice for turn it never uses.
 ## Backing storage is plain global array, not runtime allocation.
-##   Reserving block costs one line in binary's data segment, and every arena is exhausted
-##   by `doAssert` rather than by growing.
+##   Reserving block costs one line in binary's data segment.
+##   Every arena is exhausted by `doAssert` rather than by growing.
 ##
 ## Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render paths".
 
@@ -54,8 +55,8 @@ type  #  Define arena, and two frame arenas that turn over each frame.
 
   ArenasFrame* = object  ## Define two frame arenas and which of them this frame is writing.
     ##   Two-frame lifetime.
-    ##     What frame carves stays readable through next frame as `previous`, reclaimed only
-    ##       when its block comes round again.
+    ##     What frame carves stays readable through next frame as `previous`.
+    ##       It is reclaimed only when its block comes round again.
     ##     Frame can read what one before it worked out without copying or keeping it alive
     ##       forever.
     ##   `swap` moves write cursor to other block and resets it, so frame always begins with
@@ -106,8 +107,9 @@ func push*[T](arena: var Arena, count: int): ptr UncheckedArray[T] =
 
 func initArenasFrame*(backing_first, backing_second: var openArray[byte]): ArenasFrame =
   ## Wrap two caller-owned blocks as frame arenas, first of them current.
-  ##   Two blocks rather than one twice size: point is that last frame's bytes are still
-  ##   there, which single arena reset in place cannot promise.
+  ##   Two blocks rather than one twice size.
+  ##     Point is that last frame's bytes are still there.
+  ##     Single arena reset in place cannot promise that.
   ArenasFrame(
     blocks: [initArena(backing_first), initArena(backing_second)],
     index_current: 0,
@@ -127,8 +129,9 @@ func current*(arenas: var ArenasFrame): var Arena = arenas.blocks[arenas.index_c
 
 func previous*(arenas: var ArenasFrame): var Arena = arenas.blocks[1-arenas.index_current]
   ## Reach arena previous frame carved from, still holding what it wrote.
-  ##   Read-only in spirit: carving from it takes memory this frame's `swap` is about to
-  ##   reclaim, and nothing stops that; discipline is caller's.
+  ##   Read-only in spirit.
+  ##     Carving from it takes memory this frame's `swap` is about to reclaim.
+  ##     Nothing stops that; discipline is caller's.
 
 func used*(arenas: ArenasFrame): int = arenas.blocks[arenas.index_current].used
   ## Report bytes carved this frame.

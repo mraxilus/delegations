@@ -9,12 +9,16 @@ import ../../src/pga_visualiser/timings
 
 suite "Timings":
   test "placing an object charges its time to the placing side, whichever way it leaves":
-    # As found by library-share study (repository issue 553): with every object of demo
-    #   placed, placing side read 0.000 ms of 5.0 ms, as each answer returned inside `timed`.
-    #   Domain is every exit of placing: point at place and on horizon, line through place
-    #   and across sky, plane on place and everywhere, and no geometry at all.
-    #   Each from clear totals, so exit never charged reads exactly zero; each placed
-    #   `SAMPLES` times, so clock of either backend ticks within it.
+    # As found by library-share study (repository issue 553):
+    #   With every object of demo placed, placing side read 0.000 ms of 5.0 ms.
+    #     It read so as each answer returned inside `timed`.
+    #   Domain is every exit of placing:
+    #     Point at place and on horizon.
+    #     Line through place and across sky.
+    #     Plane on place and everywhere.
+    #     No geometry at all.
+    #   Each from clear totals, so exit never charged reads exactly zero.
+    #   Each placed `SAMPLES` times, so clock of either backend ticks within it.
     let exits = [
       ("point at a place", POINTS[0], Case.PointAt),
       ("point on the horizon", ⊖LINES[0], Case.PointToward),

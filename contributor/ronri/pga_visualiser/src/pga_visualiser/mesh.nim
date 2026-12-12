@@ -1,33 +1,35 @@
 ## Turn RGA objects into records and vertices renderer can draw, natively or in browser.
 ##
 ## Finite objects are tessellated about support point, i.e. point nearest origin.
-##   Line becomes segment along its attitude: `DrawExtent.radiusHorizon` backward from
-##   support, same radius forward from eye, so forward end lands exactly on
-##   `eye + radius_horizon*axis`, where horizon marker for its attitude would be drawn.
-##   Plane becomes flat translucent disc at fixed radius (`EXTENT_PLANE`) plus rim marking
-##   its edge, spanned by own frame.
-##     Fixed rather than camera-relative, so plane holds one size in world units as
-##     camera dollies or orbits.
-## Object in horizon (infinitely far, no support point) is drawn fixed to `DrawExtent.eye`
-## at `DrawExtent.radiusHorizon`, near far clip plane.
-##   Point becomes marker standing in fixed direction; line becomes great circle of
-##   directions its pencil spans; plane, unique universal whole-sky object every plane at
-##   horizon is, becomes dome over entire sky.
-##   Fixed to eye rather than origin, so orbiting or dollying leaves each in same apparent
-##   direction, as real stars would.
+##   Line becomes segment along its attitude.
+##     It runs `DrawExtent.radiusHorizon` backward from support, same radius forward from eye.
+##     So forward end lands exactly on `eye + radius_horizon*axis`.
+##     Horizon marker for its attitude would be drawn there.
+##   Plane becomes flat translucent disc at fixed radius (`EXTENT_PLANE`), spanned by own frame.
+##     Rim marks its edge.
+##     Fixed rather than camera-relative.
+##       So plane holds one size in world units as camera dollies or orbits.
+## Object in horizon (infinitely far, no support point) is drawn fixed to `DrawExtent.eye`.
+##   It stands at `DrawExtent.radiusHorizon`, near far clip plane.
+##   Point becomes marker standing in fixed direction.
+##   Line becomes great circle of directions its pencil spans.
+##   Plane becomes dome over entire sky.
+##     It is unique universal whole-sky object every plane at horizon is.
+##   Fixed to eye rather than origin.
+##     So orbiting or dollying leaves each in same apparent direction, as real stars would.
 ## World furniture (picked planes' lattices, world axes) reaches `DrawExtent.extentFurniture`.
 ##   Tied to far clip distance rather than orbit distance (`extentFurnitureFor`), so it
 ##   reads as extending indefinitely.
-##   Drawn as fog about eye (`fogFurnitureFor`): solid nearby, faded to nothing at that
-##   reach, laid wherever camera has flown.
+##   Drawn as fog about eye (`fogFurnitureFor`): solid nearby, faded to nothing at that reach.
+##     Laid wherever camera has flown.
 ##   Finite *line object* reaches same extent from own support, since it is content and
 ##   not reference.
 ## Storage is fixed and owned by caller: meshes are cleared and refilled every frame.
 ## Every place handed in is about frame's view origin (`DrawScale.origin`), and records store
 ## it as handed, in `float32`.
-##   Near eye `float32` then holds what eye looks at, wherever eye stands: about world
-##   origin, it carried tenth of unit million units out. Callers read each world place
-##   about that origin once; see `tessellate`.
+##   Near eye `float32` then holds what eye looks at, wherever eye stands.
+##     About world origin, it carried tenth of unit million units out.
+##   Callers read each world place about that origin once; see `tessellate`.
 ##
 ##   |--------|-----------------------|----------------------------------------------|
 ##   | Kind   | Crosses wire as       | Carries                                      |
@@ -41,8 +43,8 @@
 ##
 ## Every kind but point is one compact record per shape, widened into triangles by own
 ## vertex shader.
-##   Each record type's doc states expansion, and `expand*` reference proc beside it is
-##   what suite pins and shaders are checked against.
+##   Each record type's doc states expansion.
+##   `expand*` reference proc beside it is what suite pins and shaders are checked against.
 ## Line is drawn as ribbon, quad sized to width in screen pixels, never `GL_LINES`.
 ##   Line width is hint pivot may ignore: most WebGL implementations clamp it to one
 ##   pixel. See `addSegment`.
@@ -79,10 +81,10 @@ const
     ##   indefinitely.
   FRACTION_GRID_FADE_START* = 0.06
     ## Hold lattice lines at full alpha out to this fraction of reach.
-    ##   Rest fades toward `FRACTION_GRID_FADE_END`: past that, cells crowd into few
-    ##   pixels under perspective and read as aliasing noise.
-    ##   Measured by rendering: fog is about eye, which stands whole orbit distance from
-    ##   content, and smaller fraction left lattice under pivot already fading.
+    ##   Rest fades toward `FRACTION_GRID_FADE_END`.
+    ##     Past that, cells crowd into few pixels under perspective and read as aliasing noise.
+    ##   Measured by rendering: fog is about eye, which stands whole orbit distance from content.
+    ##     Smaller fraction left lattice under pivot already fading.
     ##     0.06 of reach is 1.14 orbit distances, pivot inside solid core.
   FRACTION_GRID_FADE_END* = 0.20
     ## Cut lattice lines off entirely at this fraction of reach.
@@ -91,9 +93,9 @@ const
     ##   pivot.
   RIBBONS_MAX* {.define: "visualiser.ribbons_max".} = 20161
     ## Bound how many ribbon segments one frame holds.
-    ##   Binding case is scene filled to `scene.OBJECTS_MAX` with *lines*, each two
-    ##   segments `tessellate.addLine` steps out, every one selected and drawn twice,
-    ##   plus preview.
+    ##   Binding case is scene filled to `scene.OBJECTS_MAX` with *lines*.
+    ##     Each takes two segments `tessellate.addLine` steps out.
+    ##     Every one is selected and drawn twice, plus preview.
     ##   Furniture set, sharing this cap, wants `2*LINES_GRID_MAX` lattice lines and axes.
     ##   `scene.nim` carries `static` check tying this to `OBJECTS_MAX`, which this module
     ##   cannot see. Overflow is `doAssert`, dead page rather than dropped triangle.
@@ -117,35 +119,37 @@ const
     ##   Milliseconds rather than seconds, as `.define` takes integer.
   DIAMETER_POINT_LEAST* = 6.0'f32
     ## Bound smallest diameter point is drawn at, in pixels.
-    ##   Point carries world radius and shrinks with distance (see `radiusDrawnAt`); this
-    ##   floor keeps distant one readable dot rather than sub-pixel flicker.
+    ##   Point carries world radius and shrinks with distance (see `radiusDrawnAt`).
+    ##     This floor keeps distant one readable dot rather than sub-pixel flicker.
     ##   Both front-ends read it: desktop as uniform, browser through
     ##   `nimRenderLineWidths`.
   RADIUS_OBJECT_DEFAULT* = 0.08
     ## Set drawn radius, in world units, object takes when nothing chose one.
-    ##   What nine-pixel dot every point once wore spans at opening camera: 19 units of
-    ##   orbit over 900 pixels of height, so old scenes and fresh constructions look as
-    ##   they did from there and only gain perspective.
+    ##   What nine-pixel dot every point once wore spans at opening camera.
+    ##     Opening camera has 19 units of orbit over 900 pixels of height.
+    ##     So old scenes and fresh constructions look as they did from there and only gain
+    ##         perspective.
   RADIUS_OBJECT_LEAST* = 1.0e-9
     ## Bound smallest radius either editor lets reader type, in world units.
     ##   Model refuses only zero and below; this is floor editor states.
-    ##   Also size body with no radius on record is drawn at: demo's neighbour stars and
-    ##   planets, whose catalogues carry none. Under least on-screen dot from camera further
-    ##   off than about 360 times it, so what is shown there is dot claiming no size.
-    ##     Nearer, which `camera.DISTANCE_LIMIT_NEAR` allows, it is drawn at this
-    ##     stand-in, and frame rule holds point picked alone where it fills frame.
+    ##   Also size body with no radius on record is drawn at.
+    ##     Demo's neighbour stars and planets are such bodies, whose catalogues carry none.
+    ##   Under least on-screen dot from camera further off than about 360 times it.
+    ##     So what is shown there is dot claiming no size.
+    ##     Nearer, which `camera.DISTANCE_LIMIT_NEAR` allows, it is drawn at this stand-in.
+    ##     Frame rule holds point picked alone where it fills frame.
   FRACTION_AMBIENT_SHADE* = 0.25'f32
     ## Set how bright point's underside is drawn, as fraction of its colour.
-    ##   Rest is Lambert's cosine toward world's up, `camera.UP_WORLD`, which both vertex
-    ##   shaders turn into camera's basis and every point is shaded from.
-    ##     One direction for every point rather than one carried per point: light is
-    ##     presentation that gives disc its sphere, not property of anything in scene.
+    ##   Rest is Lambert's cosine toward world's up, `camera.UP_WORLD`.
+    ##     Both vertex shaders turn it into camera's basis, and every point is shaded from it.
+    ##     One direction for every point rather than one carried per point.
+    ##       Light is presentation that gives disc its sphere, not property of anything in scene.
     ##   Quarter: underside still reads as body in its own hue, not hole in field.
     ##   Both front-ends read it as uniform, browser through `nimShadeAmbient`.
   RADIUS_OBJECT_MOST* = 1.0e6
     ## Bound largest radius either editor lets reader type.
-    ##   Desktop's drag widget takes no upper bound as no bounds at all, so one is named;
-    ##   far past any scene here, which spans about 3,000 units.
+    ##   Desktop's drag widget takes no upper bound as no bounds at all, so one is named.
+    ##     It is far past any scene here, which spans about 3,000 units.
   WIDTH_LINE_FURNITURE* = 1.5'f32
     ## Set width of lattices and world axes, in pixels.
     ##   Thinner than scene line object (`WIDTH_LINE_OBJECT`), so reference recedes
@@ -185,20 +189,20 @@ const  #  Convert configured extent of plane and length of animation to floats.
 const  #  Set size of lattice and horizon, cut ribbons at guard, and fix opacity and mute of colour.
   SIZE_CELL_GRID* = 10.0
     ## Set lattice's cell size, in world units, at every reach.
-    ##   One size: grid stepping its cell with reach re-scaled plane silently under
-    ##   reader, so no distance read off it was comparable with last.
+    ##   One size: grid stepping its cell with reach re-scaled plane silently under reader.
+    ##     So no distance read off it was comparable with last.
     ##     Fixed cell is ruler; stepping one is not.
     ##   `sizeCellGridFor` steps it by decades past 1,200 units of lattice reach, where
     ##   alternative is no lattice at all.
-    ##   Ten rather than hundred, measured by rendering both: at opening placement
-    ##   hundred-unit cell put at most one line in view.
+    ##   Ten rather than hundred, measured by rendering both.
+    ##     At opening placement hundred-unit cell put at most one line in view.
   CELLS_GRID_HALF_MAX* = 120
     ## Bound how many cells lattice lays between camera and edge of reach, each way.
-    ##   Reach follows far clip plane, which follows orbit distance, so unbounded reach
-    ##   multiplies lines without limit as camera pulls back.
+    ##   Reach follows far clip plane, which follows orbit distance.
+    ##     So unbounded reach multiplies lines without limit as camera pulls back.
     ##   `sizeCellGridFor` spends this on cell, not reach.
-    ##     Cutting *reach* against it left camera past 1,200 units with lattice stopping
-    ##     short, and past twice that with black void.
+    ##     Cutting *reach* against it left camera past 1,200 units with lattice stopping short.
+    ##     Past twice that it left black void.
     ##     Stepping cell keeps same line count across reach camera has.
     ##   Sized by rendering: fewer cells left grid patch floating in near field at orbit
     ##   distance 300.
@@ -206,41 +210,43 @@ const  #  Set size of lattice and horizon, cut ribbons at guard, and fix opacity
     ## Scale lattice's opacity by this, on top of `alphaGridFade`.
     ##   Width alone was not carrying difference from drawn line; readers read ruled
     ##   plane as content.
-    ##   Quarter off rather than half: grid colour already sits close to backdrop, and
-    ##   half off rendered lattice that read as absent.
-    ##   Applied where grid is built rather than to `Ink.Grid`, which is also
-    ##   `INK_POOL_FREE`; dimming entry would make that object translucent.
+    ##   Quarter off rather than half: grid colour already sits close to backdrop.
+    ##     Half off rendered lattice that read as absent.
+    ##   Applied where grid is built rather than to `Ink.Grid`, which is also `INK_POOL_FREE`.
+    ##     Dimming entry would make that object translucent.
   LINES_GRID_MAX* = 2 * CELLS_GRID_HALF_MAX + 1
     ## Bound how many lattice lines one grid family lays, also how many ribbon records.
     ##   Line is one record spanning whole chord of fog disc, faded per fragment.
-    ##   Per-fragment fade needs no piece boundaries and is exact, where cutting each
-    ##   line into pieces to sample fade cost boundary sums per moving frame.
+    ##   Per-fragment fade needs no piece boundaries and is exact.
+    ##     Cutting each line into pieces to sample fade cost boundary sums per moving frame.
   FACTOR_GUARD* = 8.0
     ## Cut every ribbon to pyramid through eye this many half-views wide, across and up alike.
-    ##   Ribbon crossing near plane close by eye projects its cut end million pixels off
-    ##   screen. Uncut, GPU's interpolation over so stretched quad runs colour off ink and puts
-    ##   depth 55% too near; end cut here stands few thousand pixels out, where both are exact.
-    ##   Across reads vertical half-view too, so frame up to eight times wider than tall lies
-    ##   inside, and nothing inside frame moves.
+    ##   Ribbon crossing near plane close by eye projects its cut end million pixels off screen.
+    ##   Uncut, GPU's interpolation over so stretched quad runs colour off ink.
+    ##     It also puts depth 55% too near.
+    ##   End cut here stands few thousand pixels out, where both are exact.
+    ##   Across reads vertical half-view too.
+    ##     So frame up to eight times wider than tall lies inside, and nothing inside frame moves.
   SEGMENTS_CIRCLE_HORIZON* = 96
     ## Set segment count in horizon line's great circle, or finite plane's rim.
     ##   Dense enough to read as circular.
   POINTS_SCRATCH_MAX* = SEGMENTS_CIRCLE_HORIZON + 1
     ## Bound places tessellation step may assemble before emitting them.
-    ##   Horizon line's great circle is largest, one extra boundary so closing segment ends
-    ##   on place stepped at angle loop would have used.
+    ##   Horizon line's great circle is largest.
+    ##     Plus one extra boundary.
+    ##       So closing segment ends on place stepped at angle loop would have used.
   LATITUDES_HORIZON* = 12
   LONGITUDES_HORIZON* = 24  ## Set band counts in horizon plane's whole-sky dome.
   ORIGIN_WORLD* = Position(x: 0, y: 0, z: 0)
     ## Set world origin, which objects through it are drawn about.
   ALPHA_VEIL* = 0.16'f32
     ## Set opacity of finite plane's fill.
-    ##   Flat across disc, since rim marks edge; low enough that whatever sits behind,
-    ##   including crossing plane, stays legible.
+    ##   Flat across disc, since rim marks edge.
+    ##   Low enough that whatever sits behind, including crossing plane, stays legible.
   ALPHA_VEIL_SKY* = 0.22'f32
     ## Set opacity of horizon plane's sky dome.
-    ##   No edge to fade toward, covering whole sphere, so it must read as coloured sky
-    ##   without overwhelming what depth test lets show through.
+    ##   No edge to fade toward, covering whole sphere.
+    ##     So it must read as coloured sky without overwhelming what depth test lets show through.
   FRACTION_DIMMED_ALPHA* = 0.55'f32
     ## Scale non-focal constructed object's alpha by this.
     ##   Stays legible as context while receding behind what step showcases.
@@ -250,14 +256,14 @@ const  #  Set size of lattice and horizon, cut ribbons at guard, and fix opacity
   MUTE_AXIS_TOWARD_GREY* = 0.45'f32
     ## Blend world axis's colour this far toward own grayscale, no alpha change.
     ##   Permanent palette entry, unlike `muted()`.
-    ##   Enough that red/green/blue trio stops competing with categorical colours, not so
-    ##   much axes stop reading as axes; readers once took axes for drawn lines.
+    ##   Enough that red/green/blue trio stops competing with categorical colours.
+    ##   Not so much that axes stop reading as axes; readers once took axes for drawn lines.
     ##   Read by `axisTinted`, which builds three palette entries from it.
     ##     Hand-applied blend in literals drifted from number describing it.
   SCALE_AXIS_LUMINANCE* = 0.50'f32
     ## Scale world axis's blended colour down by this, after grey blend.
-    ##   Desaturating alone leaves three mid-grey lines as conspicuous as objects;
-    ##   together these put axes between lattice and drawn object in weight.
+    ##   Desaturating alone leaves three mid-grey lines as conspicuous as objects.
+    ##   Together these put axes between lattice and drawn object in weight.
 
 static:
   doAssert SIZE_CELL_GRID > 0, &"Grid cell size must be positive; got `{SIZE_CELL_GRID}`."
@@ -299,12 +305,12 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     # Categorical inks, spent by caller on telling one object from another.
     #   Named by hue rather than role, as caller alone knows what objects mean.
     #     Grade is legible from shape, so colour carries identity.
-    #   Declared in this order for cycling: consecutive names sit far apart on wheel, so two
-    #     objects added one after another read as different even under colour-vision
-    #     deficiency.
+    #   Declared in this order for cycling: consecutive names sit far apart on wheel.
+    #     So two objects added one after another read as different even under colour-vision
+    #         deficiency.
     #   Five inks, not sixteen and not eight.
-    #     Sixteen packed into band clear of three axis colours left every ink reading as
-    #       shade of teal, blue, violet or magenta.
+    #     Sixteen were packed into band clear of three axis colours.
+    #       That left every ink reading as shade of teal, blue, violet or magenta.
     #     Reserving magenta for `Invalid` cost three more.
     #     Adding hues back was measured and reproduced sixteen-ink failure.
     #       See `LUT_RGBA_BY_INK`.
@@ -319,8 +325,8 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     red*, green*, blue*, alpha*: float32
 
   Vertex* = object  ## Define one point record exactly as it is uploaded.
-    ##   One instance per point: vertex shader fans it into camera-facing quad of
-    ##     `pointCorners`, and fragment stage rounds quad into disc; see `radiusDrawnAt`.
+    ##   One instance per point: vertex shader fans it into camera-facing quad of `pointCorners`.
+    ##     Fragment stage rounds quad into disc; see `radiusDrawnAt`.
     x*, y*, z*: float32
     radius*: float32  ## Carry drawn radius, in world units.
     red*, green*, blue*, alpha*: float32
@@ -330,8 +336,9 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     vertices*: array[VERTICES_MAX, Vertex]
     count_vertices*: int
     index_overlay*: Option[int]  ## Mark where overlay run begins, if this mesh has one.
-      ##   Vertices below it are drawn against depth buffer; rest are drawn after against depth
-      ##     cleared first, landing over whatever is there and in depth order among themselves.
+      ##   Vertices below it are drawn against depth buffer.
+      ##   Rest are drawn after against depth cleared first.
+      ##     They land over whatever is there, and in depth order among themselves.
       ##     `markOverlay` sets it, and each render path draws two runs as two calls.
       ##       See `renderer.drawRun`.
       ##   None where nothing asked to be drawn over; zero means whole mesh is overlay.
@@ -343,8 +350,8 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   RibbonRecord* = object  ## Define one line segment exactly as it is uploaded.
     ##   Vertex shader's input, not vertex.
     ##     Each record is drawn as one instance of six corners.
-    ##     Shader clips to near plane, derives across as `cross(head - tail, eye - tail)`, and
-    ##       steps each corner off by half width of own end's world-per-pixel.
+    ##     Shader clips to near plane, and derives across as `cross(head - tail, eye - tail)`.
+    ##     It steps each corner off by half width of own end's world-per-pixel.
     ##       `expandRibbon` states that work in Nim, and reference shaders are held to it.
     ##     Sixteen floats against forty-two for six expanded vertices, and no arithmetic on CPU.
     tail_x*, tail_y*, tail_z*: float32
@@ -365,8 +372,9 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   DiscRecord* = object  ## Define one filled disc exactly as it is uploaded.
     ##   Disc-fill vertex shader's input, not vertex.
     ##     Each record is drawn as one instance of static quad, `discCorners`.
-    ##     Shader places quad's corners on box of disc's sphere, tightened to rim's own picture
-    ##       where whole rim stands ahead, turned to plane and stopped at its vanishing line.
+    ##     Shader places quad's corners on box of disc's sphere.
+    ##       Box is tightened to rim's own picture where whole rim stands ahead.
+    ##       It is turned to plane and stopped at its vanishing line.
     ##     Fragment stage casts its own ray at plane.
     ##     `viewBoxOfDisc` and `hitDiscAlong` state both in Nim.
     ##     Thirteen floats against fanned vertices, and no per-frame trigonometry on CPU.
@@ -397,11 +405,11 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
 
   RingRecord* = object  ## Define one plane's rim exactly as it is uploaded.
     ##   Ring vertex shader's input, not vertex.
-    ##     `DiscRecord` with width: same centre and same two radius-scaled arms, drawn as one
-    ##       instance of `SEGMENTS_CIRCLE_HORIZON` quads rather than fan of triangles.
+    ##     `DiscRecord` with width: same centre and same two radius-scaled arms.
+    ##       Drawn as one instance of `SEGMENTS_CIRCLE_HORIZON` quads rather than fan of triangles.
     ##   Record that took rim off CPU.
-    ##     Rim stepped and emitted as ninety-six separate ribbons per plane was nearly all
-    ##       ribbon traffic on scene of planes.
+    ##     Rim stepped and emitted as ninety-six separate ribbons per plane.
+    ##       That was nearly all ribbon traffic on scene of planes.
     ##     One record now, and rim costs what fill costs.
     ##   Width is *pixel* width, so shader widens each segment in screen space exactly as ribbon.
     ##     `ribbonOfRing` derives very `RibbonRecord` segment would have been.
@@ -457,14 +465,15 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
 
   DrawScale* = object  ## Define how far this frame's geometry reaches, and from where.
     ##   Euclidean half of frame's camera.
-    ##     Everything ribbon needs to hold constant width on screen, and everything picture is
-    ##       measured against.
-    ##     Algebra's reading of same camera lives beside it in `tessellate.DrawExtent`, which
-    ##       carries this whole record and adds multivector twins.
+    ##     Everything ribbon needs to hold constant width on screen.
+    ##     Everything picture is measured against.
+    ##     Algebra's reading of same camera lives beside it in `tessellate.DrawExtent`.
+    ##       `DrawExtent` carries this whole record and adds multivector twins.
     ##     This module cannot name those, point of split.
     extent_furniture*: float  ## Measure how far lattices and world axes extend.
-      ##   Tied to orbit distance via `extentFurnitureFor`, twenty of them, so furniture reads
-      ##     as reaching indefinitely at any zoom and its cell follows reader, not scene.
+      ##   Tied to orbit distance via `extentFurnitureFor`, twenty of them.
+      ##     So furniture reads as reaching indefinitely at any zoom.
+      ##     Its cell follows reader, not scene.
     origin*: Position  ## Give view origin, as world position: point every place of frame is about.
       ##   Camera's own, which follows eye every frame; see `camera.moveOriginView`.
       ##   Reader of world place reads it about this, once (`euclid.toView`).
@@ -478,15 +487,15 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     tangent_half_view*: float  ## Give tangent of half vertical field of view.
     height_pixels*: int  ## Measure framebuffer height, which vertical field of view spans.
     depth_near*: float  ## Give camera's near clip distance, depth is clamped at.
-      ##   Nothing nearer is drawn, and without clamp segment past eye reads negative depth and
-      ##     turns ribbon inside out.
+      ##   Nothing nearer is drawn.
+      ##   Without clamp segment past eye reads negative depth and turns ribbon inside out.
     depth_log*: float  ## Give scale depth's logarithm maps by; see `camera.depthClip`.
 
   RibbonPiece* = object
     ## Define one ribbon segment, fully resolved: where it runs, and colour of each end.
     ##   Record algebra hands picture.
-    ##     Assembling whole family into these first and emitting after makes seam line in
-    ##     code rather than claim in comment, which lets panel say what each side cost.
+    ##     Assembling whole family into these first and emitting after makes seam line in code.
+    ##       Seam line in code rather than claim in comment lets panel say what each side cost.
     ##   Everything here is Euclidean.
     tail*, head*: Position
     tint_tail*, tint_head*: Rgba
@@ -494,10 +503,10 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   DrawScratch* = object
     ## Define working space tessellation step assembles into before it emits anything.
     ##   One object rather than buffer per shape, so caller supplies scratch once.
-    ##     Desktop carves this from frame arena and browser holds one; neither allocates
-    ##     per frame, and suite's copy is same shape.
-    ##   Both members are written and read within single step, so they carry nothing
-    ##   between callers and need no clearing.
+    ##     Desktop carves this from frame arena and browser holds one.
+    ##     Neither allocates per frame, and suite's copy is same shape.
+    ##   Both members are written and read within single step.
+    ##     So they carry nothing between callers and need no clearing.
     ribbons*: array[LINES_GRID_MAX, RibbonPiece]  ## Hold one piece per lattice line or axis chord.
       ##   Sized for larger grid family.
     places*: array[POINTS_SCRATCH_MAX, Position]
@@ -508,17 +517,17 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
 
 func radiansPerPixel*(scale: DrawScale): float =
   ## Measure how much of camera's angular field one pixel of height spans.
-  ##   Small-angle reading of `worldPerPixelAt` at unit depth, right unit for anything
-  ##   placed by *direction*: horizon geometry sits on sphere about eye, where pixel is
-  ##   angle and not distance.
+  ##   Small-angle reading of `worldPerPixelAt` at unit depth.
+  ##     Right unit for anything placed by *direction*.
+  ##       Horizon geometry sits on sphere about eye, where pixel is angle and not distance.
   2.0 * scale.tangentHalfView / float(max(scale.heightPixels, 1))
 
 
 func worldPerPixelAtDepth*(depth: float, scale: DrawScale): float =
   ## Measure how much world distance one screen pixel spans at `depth` along sight axis.
   ##   For caller already holding depth: marker states rails' gap where line enters view.
-  ##   Clamped at near plane: depth goes negative behind eye, and negative half-width
-  ##   folds ribbon over on itself.
+  ##   Clamped at near plane: depth goes negative behind eye.
+  ##     Negative half-width folds ribbon over on itself.
   2.0 * max(depth, scale.depthNear) * scale.tangentHalfView / float(max(scale.heightPixels, 1))
 
 
@@ -526,8 +535,8 @@ func worldPerPixelAt*(place: Position, scale: DrawScale): float =
   ## Measure how much world distance one screen pixel spans at `place`'s depth.
   ##   Turns width or clearance stated in pixels into world offset, wherever anchored.
   ##     Every ribbon's half-width and every marker's clearance come through here.
-  ##   Depth along sight axis, not distance from eye: perspective divides by former, and
-  ##   two differ by cosine of off-axis angle, over percent even near middle of frame.
+  ##   Depth along sight axis, not distance from eye: perspective divides by former.
+  ##     Two differ by cosine of off-axis angle, over percent even near middle of frame.
   ##   Clamped at near plane, as `worldPerPixelAtDepth` is.
   worldPerPixelAtDepth(dot(place - scale.eye, scale.forward), scale)
 
@@ -535,16 +544,17 @@ func worldPerPixelAt*(place: Position, scale: DrawScale): float =
 const  #  Fix length and steps of scale bar.
   PIXELS_RULER_WANTED* = 130.0
     ## Aim scale bar at about this length on screen, in pixels.
-    ##   Span is stepped 1-2-5 by decade to land near it, way every map scale is stepped:
-    ##   bar tied to one length runs off screen close in and shrinks to nothing far out,
-    ##   since length steps by decades while projection does not.
+    ##   Span is stepped 1-2-5 by decade to land near it, way every map scale is stepped.
+    ##     Bar tied to one length runs off screen close in and shrinks to nothing far out.
+    ##       Length steps by decades while projection does not.
   STEPS_RULER = [1.0, 2.0, 5.0]  ## Name steps within each decade scale bar may claim.
 
 
 func spanRulerFor*(world_per_pixel: float): float =
   ## Choose length scale bar claims, in world units, for pixel spanning `world_per_pixel`.
-  ##   Largest 1-2-5 step at or under what `PIXELS_RULER_WANTED` spans: bar that overshoots
-  ##   crowds corner it sits in, and one that undershoots is only harder to read against.
+  ##   Largest 1-2-5 step at or under what `PIXELS_RULER_WANTED` spans.
+  ##     Bar that overshoots crowds corner it sits in.
+  ##     One that undershoots is only harder to read against.
   ##   One rule both front-ends draw by. Zero where pixel spans nothing to measure.
   if not (world_per_pixel > 0.0) or world_per_pixel == Inf: return 0.0
   let
@@ -559,17 +569,17 @@ func radiusDrawnAt*(radius: float, place: Position, scale: DrawScale): float =
   ## Measure radius point is drawn at, in world units.
   ##   Its own, or least on-screen size where that is larger.
   ##   Rule both vertex shaders apply, stated once here for marker and pick to follow.
-  ##   Perspective alone: radius stays fixed and disc shrinks as depth grows, until floor
-  ##   `DIAMETER_POINT_LEAST` holds it at readable dot.
+  ##   Perspective alone: radius stays fixed and disc shrinks as depth grows.
+  ##     Floor `DIAMETER_POINT_LEAST` then holds it at readable dot.
   max(radius, 0.5 * float(DIAMETER_POINT_LEAST) * worldPerPixelAt(place, scale))
 
 
 func radiusPixelsAtDepth*(radius: float, depth: float, scale: DrawScale): float =
   ## Measure radius point at `depth` along sight axis is drawn at, in pixels.
-  ##   `radiusDrawnAt` divided back out, for caller already holding depth: pick reads it
-  ##   off projection for every point, and building position's offset from eye per
-  ##   point per walk allocated on JS backend. Same clamp at near plane as
-  ##   `worldPerPixelAt`.
+  ##   `radiusDrawnAt` divided back out, for caller already holding depth.
+  ##     Pick reads it off projection for every point.
+  ##     Building position's offset from eye per point per walk allocated on JS backend.
+  ##   Same clamp at near plane as `worldPerPixelAt`.
   let per_pixel =
     2.0 * max(depth, scale.depthNear) * scale.tangentHalfView / float(max(scale.heightPixels, 1))
   max(radius / per_pixel, 0.5 * float(DIAMETER_POINT_LEAST))
@@ -589,23 +599,23 @@ func radiusHorizonFor*(distance_far: float): float =
 
 func alphaGridFade*(radius, radius_fade_start, radius_end: float): float =
   ## Give grid's alpha, fading from full at `radius_fade_start` to none at `radius_end`.
-  ##   Past fade start grid cells crowd into few pixels under perspective, and fading
-  ##   them trades aliasing noise for clean horizon.
+  ##   Past fade start grid cells crowd into few pixels under perspective.
+  ##     Fading them trades aliasing noise for clean horizon.
   ##   `radius` is distance from eye, bounds from `fogFurnitureFor`.
   ##     One schedule for all furniture (grid, axes), so reference ends
   ##     at one horizon.
   ##   Reference fog half of both ribbon fragment shaders is held to.
-  ##     Change to this, GLSL 3.30 in `renderer.nim` or WebGL source in `gl.ts` is not
-  ##     finished until other two are checked.
-  ##     Runs per fragment there against interpolated world position, exact where
-  ##     per-piece sampling was piecewise-linear.
+  ##     Same fog runs in GLSL 3.30 in `renderer.nim` and in WebGL source in `gl.ts`.
+  ##       Change to any of three is not finished until other two are checked.
+  ##     Runs per fragment there against interpolated world position.
+  ##       It is exact where per-piece sampling was piecewise-linear.
   1.0 - clamp((radius - radius_fade_start) / (radius_end - radius_fade_start), 0.0, 1.0)
 
 
 func fogFurnitureFor*(extent: float): tuple[radius_full, radius_gone: float] =
   ## Solve where world furniture's fog begins and ends, as distances from eye.
-  ##   Grid line or axis holds full strength within `radius_full` and has faded by
-  ##   `radius_gone`, where `addGrid` and `addAxes` cut geometry off.
+  ##   Grid line or axis holds full strength within `radius_full` and has faded by `radius_gone`.
+  ##     There `addGrid` and `addAxes` cut geometry off.
   ##   Fog rather than halo about world origin.
   ##     Halo made origin place reader may not leave: pan hundred units away and ground
   ##     was gone. Measured from eye so what is near reader is solid whichever way they
@@ -621,16 +631,17 @@ func fogFurnitureFor*(extent: float): tuple[radius_full, radius_gone: float] =
 
 func sizeCellGridFor*(radius_ground: float): float =
   ## Choose lattice's cell size for disc fog leaves on its plane, of `radius_ground`.
-  ##   `SIZE_CELL_GRID` wherever that lays no more than `CELLS_GRID_HALF_MAX` cells
-  ##   across radius, ten times it for every further factor of ten needed.
+  ##   `SIZE_CELL_GRID` wherever that lays no more than `CELLS_GRID_HALF_MAX` cells across radius.
+  ##   Ten times it for every further factor of ten needed.
   ##   Stepping cell, which `SIZE_CELL_GRID` argues against, and argument holds where
   ##   made.
-  ##     Answered here is case that rule left with nothing: reach past which fixed cell
-  ##     lays tens of thousands of lines, choice being stepped cell or no lattice.
+  ##     Answered here is case that rule left with nothing.
+  ##       That is reach past which fixed cell lays tens of thousands of lines.
+  ##       Choice there is stepped cell or no lattice.
   ##   Decades, so coarser grid's lines are finer grid's lines: step coarsens without
   ##   moving anything. 1-2-5 sequence does not nest.
-  ##   First step at 1,200 units of lattice reach, about orbit distance 316, far past
-  ##   anything reader reads distances off.
+  ##   First step at 1,200 units of lattice reach, about orbit distance 316.
+  ##     That is far past anything reader reads distances off.
   ##   `SIZE_CELL_GRID` itself for disc of no radius.
   let radius_cells = float(CELLS_GRID_HALF_MAX) * SIZE_CELL_GRID
   if radius_ground <= radius_cells: return SIZE_CELL_GRID
@@ -639,12 +650,13 @@ func sizeCellGridFor*(radius_ground: float): float =
 
 func extentFurnitureFor*(distance_scaled: float): float =
   ## Compute how far lattices and world axes reach this frame.
-  ##   Given far clip's scaled half, `FACTOR_CLIP_FAR` orbit distances, not far clip
-  ##   itself: far clip also reaches scene's farthest object, and scene reaching millions
-  ##   of units pushed grid's cell to hundred thousand and left no line under any camera
-  ##   inside it. Twenty orbit distances reads as extending indefinitely at every zoom,
-  ##   and cell follows reader. Lines and horizon still reach far clip; see
-  ##   `radiusHorizonFor`.
+  ##   Given far clip's scaled half, `FACTOR_CLIP_FAR` orbit distances, not far clip itself.
+  ##     Far clip also reaches scene's farthest object.
+  ##     Scene reaching millions of units pushed grid's cell to hundred thousand.
+  ##       That left no line under any camera inside it.
+  ##   Twenty orbit distances reads as extending indefinitely at every zoom.
+  ##     Cell follows reader.
+  ##   Lines and horizon still reach far clip; see `radiusHorizonFor`.
   distance_scaled * FRACTION_FURNITURE
 
 
@@ -653,8 +665,9 @@ func extentFurnitureFor*(distance_scaled: float): float =
 
 func axisTinted(base: Rgba): Rgba =
   ## Tint one full-strength axis hue down into reference mark it should read as.
-  ##   Blends toward luminance-grey by `MUTE_AXIS_TOWARD_GREY`, using `muted()`'s
-  ##   0.299/0.587/0.114 weights, then scales by `SCALE_AXIS_LUMINANCE`.
+  ##   Blends toward luminance-grey by `MUTE_AXIS_TOWARD_GREY`.
+  ##     Blend uses `muted()`'s 0.299/0.587/0.114 weights.
+  ##   Then scales by `SCALE_AXIS_LUMINANCE`.
   ##   Alpha untouched: permanent palette entry, not per-frame dim.
   ##   Evaluated at compile time into table below, so axes *are* what constants say.
   let grey = 0.299 * base.red + 0.587 * base.green + 0.114 * base.blue
@@ -697,10 +710,12 @@ const LUT_RGBA_BY_INK: array[Ink, Rgba] = [
   ##   typical vision, red-green deficiency, tritanopia, and every hue against `Invalid`
   ##   and each axis.
   ##     One declared exception, `Jade`/`Cobalt` under tritanopia, argued in record.
-  ##   Every assignable hue is held clear of `Invalid`: fine as categorical peer is not
-  ##   fine once magenta means wrong, and blue and magenta converge under deuteranopia.
-  ##   Do not fill remaining arc back to eight: seven-hue set measured two greens
-  ##   indistinguishable under deficiency. Five is what fits honestly.
+  ##   Every assignable hue is held clear of `Invalid`.
+  ##     Fine as categorical peer is not fine once magenta means wrong.
+  ##     Blue and magenta converge under deuteranopia.
+  ##   Do not fill remaining arc back to eight.
+  ##     Seven-hue set measured two greens indistinguishable under deficiency.
+  ##   Five is what fits honestly.
 
 
 const  #  Count inks, and name where categorical run begins.
@@ -708,13 +723,13 @@ const  #  Count inks, and name where categorical run begins.
 
   INK_CATEGORICAL_FIRST* = Ink.Rose
     ## Name where categorical run begins.
-    ##   Everything before it is structural, and offering one as object's colour would let
-    ##   object wear backdrop, world axis or outline.
+    ##   Everything before it is structural.
+    ##     Offering one as object's colour would let object wear backdrop, world axis or outline.
 
   COUNT_INK_CATEGORICAL* = ord(Ink.high) - ord(INK_CATEGORICAL_FIRST) + 1
     ## Count inks colour picker may offer.
-    ##   Callers walk run as one contiguous block, so `Ink`'s declaration order is
-    ##   load-bearing: every categorical ink follows every structural one.
+    ##   Callers walk run as one contiguous block, so `Ink`'s declaration order is load-bearing.
+    ##     Every categorical ink follows every structural one.
     ##     `static` assertion below enforces it.
 
 static:
@@ -741,8 +756,8 @@ let LUT_NAME_BY_INK* = block:
 
 func colour*(ink: Ink): lent Rgba = LUT_RGBA_BY_INK[ink]
   ## Read colour of ink.
-  ##   Borrowed, not returned by value: JS backend deep-copied entry per call, once per
-  ##   object per frame (Art. VII.1).
+  ##   Borrowed, not returned by value.
+  ##     JS backend deep-copied entry per call, once per object per frame (Art. VII.1).
 
 
 func fade*(base: Rgba, alpha: float32): Rgba =
@@ -753,8 +768,8 @@ func fade*(base: Rgba, alpha: float32): Rgba =
 func muted*(base: Rgba): Rgba =
   ## Blend colour partway toward own grayscale, cutting opacity to `FRACTION_DIMMED_ALPHA`.
   ##   For constructed object not in focus: shown as context rather than hidden.
-  ##   Blended toward own luminance, not replaced by `Ink.Grid.colour`: fading every hue
-  ##   to one grey made muted line indistinguishable from grid and lost identity.
+  ##   Blended toward own luminance, not replaced by `Ink.Grid.colour`.
+  ##     Fading every hue to one grey made muted line indistinguishable from grid and lost identity.
   let luminance = 0.299'f32 * base.red + 0.587'f32 * base.green + 0.114'f32 * base.blue
   Rgba(
     red: base.red + (luminance - base.red) * MUTE_DESATURATION,
@@ -800,8 +815,8 @@ func clearMeshes*(meshes: var Meshes) =
 func markOverlay*(meshes: var Meshes) =
   ## Say that everything appended from here on is drawn over what came before.
   ##   Called once, between ordinary objects and selected ones.
-  ##   Calling twice moves boundary rather than adding second one: assembly order
-  ##   decides what is over what.
+  ##   Calling twice moves boundary rather than adding second one.
+  ##     Assembly order decides what is over what.
   meshes.points.index_overlay = some(meshes.points.count_vertices)
   meshes.ribbons.index_overlay = some(meshes.ribbons.count)
   meshes.rings.index_overlay = some(meshes.rings.count)
@@ -834,15 +849,16 @@ func addMarker*(meshes: var Meshes, at: Position, radius: float, tint: Rgba, alp
 
 func steppedFrom(near, far: Position; fraction: float): Position =
   ## Place point `fraction` of way from `near` to `far`, stepping from end it stands nearer.
-  ##   Step from far end is difference of two places decades apart where end is horizon's,
-  ##   which `float32` cancels; see `expandRibbon`.
+  ##   Step from far end is difference of two places decades apart where end is horizon's.
+  ##     `float32` cancels that difference; see `expandRibbon`.
   if fraction < 0.5: near + fraction * (far - near) else: far + (fraction - 1.0) * (far - near)
 
 
 func blend(first, second: Rgba; fraction: float): Rgba =
   ## Read colour fraction of way between two tints, for ribbon end near clip has moved.
-  ##   At module scope rather than nested in `addSegment`: JS backend materialises nested
-  ##   routine on every call of its parent, thousands of times per frame.
+  ##   At module scope rather than nested in `addSegment`.
+  ##     JS backend materialises nested routine on every call of its parent.
+  ##       That is thousands of times per frame.
   let (a, b) = (1.0 - fraction, fraction)
   Rgba(
     red: float32(a * float(first.red) + b * float(second.red)),
@@ -857,39 +873,42 @@ func directionAcross*(tail, head, eye: Position): Option[Direction] =
   ##   Perpendicular to segment and to sight ray reaching it: cross product of two edges
   ##   leaving `tail`.
   ##   Picture's quantity, not geometry's.
-  ##     Join `directionNormal(tail ∧ head ∧ eye)` ran per segment per moving frame,
-  ##     walking 16x16 coefficient pairs through `nimCopy` on JS backend.
+  ##     Join `directionNormal(tail ∧ head ∧ eye)` ran per segment per moving frame.
+  ##       It walked 16x16 coefficient pairs through `nimCopy` on JS backend.
   ##     Suite holds this cross equal to that join, sign included.
   ##   None where eye lies on segment's line, or segment has no length.
-  ##     Judged in world units, scale one, as ribbon shaders' sibling tests are: segment's
-  ##     size is picture's, records about view origin, never geometry's own.
+  ##     Judged in world units, scale one, as ribbon shaders' sibling tests are.
+  ##       Segment's size is picture's, records about view origin, never geometry's own.
   normalize(cross(head - tail, eye - tail), scale = 1.0)
 
 
 func expandRibbon*(record: RibbonRecord, scale: DrawScale): array[6, Vertex] =
   ## Expand one ribbon record into six vertices shader will make of it.
   ##   Reference implementation of ribbon vertex shader; nothing else runs it.
-  ##     Both front-ends carry same arithmetic in GLSL (`renderer.nim` and browser's own `gl.ts`,
-  ##     sibling copies); change to any of three is not finished until other two are
-  ##     checked.
-  ##     Suite holds this against algebra (near clip equal to `clipToEyeSide`, across
-  ##     equal to join through `directionAcross`), so chain runs shader ≡ this ≡ algebra.
+  ##     Both front-ends carry same arithmetic in GLSL, in sibling copies.
+  ##       Copies are `renderer.nim` and browser's own `gl.ts`.
+  ##       Change to any of three is not finished until other two are checked.
+  ##     Suite holds this against algebra, so chain runs shader ≡ this ≡ algebra.
+  ##       Near clip is held equal to `clipToEyeSide`.
+  ##       Across is held equal to join through `directionAcross`.
   ##   Quad rather than `GL_LINES` because line width is *hint* both pivots may ignore.
-  ##   Each end is offset by half width of *its own* world-per-pixel, so ribbon narrows
-  ##   with distance as line does, and two parallel lines keep shared vanishing point.
+  ##   Each end is offset by half width of *its own* world-per-pixel.
+  ##     So ribbon narrows with distance as line does.
+  ##     Two parallel lines keep shared vanishing point.
   ##   Clipped to near plane first.
-  ##     World offset proportional to depth gives constant screen width only while quad's
-  ##     edges interpolate depth linear along segment, false once one end stands behind
-  ##     eye; unclipped world axis drew twenty pixels wide near origin.
-  ##     Crossing is stepped from end it stands nearer, never from end cut away: line
-  ##     reaches its vanishing point half million units out, so step from far end is
-  ##     difference of two places decades apart, which `float32` cancels to whole units at
-  ##     plane whose own pixel spans billionths.
+  ##     World offset proportional to depth gives constant screen width only on one condition.
+  ##       Quad's edges must interpolate depth linear along segment.
+  ##       That is false once one end stands behind eye.
+  ##       Unclipped world axis drew twenty pixels wide near origin.
+  ##     Crossing is stepped from end it stands nearer, never from end cut away.
+  ##       Line reaches its vanishing point half million units out.
+  ##       So step from far end is difference of two places decades apart.
+  ##         `float32` cancels it to whole units at plane whose own pixel spans billionths.
   ##   Then cut to guard pyramid, `FACTOR_GUARD` half-views wide, for reason that constant
   ##   gives.
-  ##   Segment entirely behind eye, one eye stands on, or one wholly outside guard pyramid,
-  ##   comes back as six coincident zero-alpha vertices: quad rasterising nothing, as shader
-  ##   leaves it.
+  ##   Three kinds of segment come back as six coincident zero-alpha vertices.
+  ##     Segment entirely behind eye, one eye stands on, and one wholly outside guard pyramid.
+  ##     Those six vertices are quad rasterising nothing, as shader leaves it.
   let
     tail = Position(x: record.tail_x, y: record.tail_y, z: record.tail_z)
     head = Position(x: record.head_x, y: record.head_y, z: record.head_z)
@@ -1010,19 +1029,21 @@ func addSegment*(meshes: var Meshes; tail, head: Position; tint: Rgba; width: fl
 
 let UNIT_CIRCLE_RIM* = unitRing[SEGMENTS_CIRCLE_HORIZON+1](SEGMENTS_CIRCLE_HORIZON)
   ## Hold rim's fixed ring of angles, resolved once at start-up by `euclid.unitRing`.
-  ##   One boundary past wrap rather than reuse of first entry, so closing segment ends
-  ##   on value `cos(2*PI)` takes, hair off `cos(0)`'s.
-  ##   Exported for other walkers of same ring: horizon line's great circle (through
-  ##   `addRing`) and `picking`'s sampling of it, which must step very angles drawn one
-  ##   does.
+  ##   One boundary past wrap rather than reuse of first entry.
+  ##     So closing segment ends on value `cos(2*PI)` takes, hair off `cos(0)`'s.
+  ##   Exported for other walkers of same ring.
+  ##     They are horizon line's great circle (through `addRing`) and `picking`'s sampling of it.
+  ##     Sampling must step very angles drawn one does.
 
 
 proc ribbonOfRing*(record: RingRecord, segment: int): RibbonRecord =
   ## Report ribbon one segment of ring *is*: one place ring becomes line.
-  ##   Ring is closed walk of `SEGMENTS_CIRCLE_HORIZON` segments around circle its centre
-  ##   and arms describe, each ordinary ribbon of ring's tint and width.
-  ##   Stating it as derivation keeps ring shader honest: `expandRingVertex` is
-  ##   `expandRibbon` of this, so build has exactly one screen-space widening.
+  ##   Ring is closed walk of `SEGMENTS_CIRCLE_HORIZON` segments.
+  ##     They go around circle its centre and arms describe.
+  ##     Each is ordinary ribbon of ring's tint and width.
+  ##   Stating it as derivation keeps ring shader honest.
+  ##     `expandRingVertex` is `expandRibbon` of this.
+  ##       So build has exactly one screen-space widening.
   ##   `proc` rather than `func` only because it reads `UNIT_CIRCLE_RIM`, which
   ##   `strictFuncs` counts as effect.
   let
@@ -1105,8 +1126,8 @@ func addRing*(
 
 const TANGENT_BOUND = 1.0e6
   ## Stand in for tangent past quarter turn in `viewBoxOfDisc`.
-  ##   Limb past quarter turn closes that whole side of view; any bound beyond view's edge
-  ##   is clamped to it, so magnitude only has to exceed one.
+  ##   Limb past quarter turn closes that whole side of view.
+  ##   Any bound beyond view's edge is clamped to it, so magnitude only has to exceed one.
 
 
 func tanBounded(angle: float): float =
@@ -1119,11 +1140,12 @@ func tanBounded(angle: float): float =
 const  #  Bound lead and margin of disc's box about its rim.
   FACTOR_RIM_AHEAD = 1.001
     ## Lead centre's depth needs over rim's depth swing for `viewBoxOfDisc` to bound rim.
-    ##   Swing is how far rim's depth runs either side of centre's, so rim's nearest point
-    ##   then leads eye by thousandth of swing.
-    ##   Nearer, rim's picture runs toward infinity, and closed form's `float32` rounding
-    ##   grows as lead shrinks. Measured by `float32` emulation over 1.5 million views: under
-    ##   1e-4 of half extent at thousandth, 2.3e-3 at hundred-thousandth.
+    ##   Swing is how far rim's depth runs either side of centre's.
+    ##     So rim's nearest point then leads eye by thousandth of swing.
+    ##   Nearer, rim's picture runs toward infinity.
+    ##     Closed form's `float32` rounding grows as lead shrinks.
+    ##   Measured by `float32` emulation over 1.5 million views.
+    ##     Under 1e-4 of half extent at thousandth, 2.3e-3 at hundred-thousandth.
   MARGIN_BOX_RIM = 2.0e-3
     ## Pad rim's bound keeps past its picture each way, in turned view's half extents.
     ##   Twenty times worst `float32` rounding measured at `FACTOR_RIM_AHEAD`, and 0.9 px of
@@ -1141,24 +1163,29 @@ func viewBoxOfDisc*(
   ##     Change to it, GLSL in `renderer.nim` or WebGL source in `gl.ts` is not
   ##     finished until other two are checked.
   ##   View is turned about sight axis until plane's normal, as view sees it, points up.
-  ##     Vanishing line, where sight ray runs along plane, then runs across turned view, and
-  ##     every ray meeting plane in front of eye stands above it. Unturned where normal lies
-  ##     along sight, since line then stands nowhere on view.
+  ##     Vanishing line, where sight ray runs along plane, then runs across turned view.
+  ##       Every ray meeting plane in front of eye stands above it.
+  ##     Unturned where normal lies along sight, since line then stands nowhere on view.
   ##     Turned view's half extents bound view's own, so `-1 .. 1` each way holds whole view.
-  ##   Box of disc's bounding sphere, radius being arm's length. Each turned axis is bounded
-  ##   by sphere's limb in that axis's plane with sight axis: centre's bearing plus and minus
-  ##   half-angle sphere subtends, tangent bounded past quarter turn, over turned view's half
-  ##   extent, clamped to it. Whole turned view where eye stands within radius of centre in
-  ##   either plane, sphere then holding eye. Empty box where sphere stands behind eye.
-  ##   Box then tightens to rim's own picture where whole rim stands in front of eye, i.e.
-  ##   where centre's depth passes `FACTOR_RIM_AHEAD` times rim's depth swing. Disc then
-  ##   stands ahead too, and its picture is convex hull of rim's, so rim's extremes along
-  ##   each turned axis bound disc: roots of one quadratic, padded by `MARGIN_BOX_RIM`.
+  ##   Box of disc's bounding sphere, radius being arm's length.
+  ##   Each turned axis is bounded by sphere's limb in that axis's plane with sight axis.
+  ##     Bound is centre's bearing plus and minus half-angle sphere subtends.
+  ##       Its tangent is bounded past quarter turn.
+  ##       It is taken over turned view's half extent, clamped to it.
+  ##   Whole turned view where eye stands within radius of centre in either plane.
+  ##     Sphere then holds eye.
+  ##   Empty box where sphere stands behind eye.
+  ##   Box then tightens to rim's own picture where whole rim stands in front of eye.
+  ##     That holds where centre's depth passes `FACTOR_RIM_AHEAD` times rim's depth swing.
+  ##     Disc then stands ahead too, and its picture is convex hull of rim's.
+  ##       So rim's extremes along each turned axis bound disc.
+  ##       They are roots of one quadratic, padded by `MARGIN_BOX_RIM`.
   ##     Sphere's box at opening stance spans 50 degrees of view's height, ground's disc 21.
   ##     Elsewhere sphere's box stands, since rim reaching behind eye has picture without
   ##     bound.
-  ##   Box's floor then rises to vanishing line. No ray below it meets plane in front of eye,
-  ##   so clip is exact; every fragment it removes was cast and discarded.
+  ##   Box's floor then rises to vanishing line.
+  ##     No ray below it meets plane in front of eye, so clip is exact.
+  ##     Every fragment it removes was cast and discarded.
   ##     Empty box where eye stands in plane, or where whole view looks past line.
   ##   Not fan of corners on plane itself: clipper's sliver of corner behind eye grazes to nothing.
   ##   Box is filled by fragment stage casting its own ray, `hitDiscAlong`, exact at any grazing
@@ -1169,8 +1196,9 @@ func viewBoxOfDisc*(
     ##   Rim stands `offset + arms·(cos, sin)` along axis, and `depth + swings·(cos, sin)` deep.
     ##   Slope `t` is extreme where its line touches rim, `(offset - t*depth)²` being
     ##   `|arms - t*swings|²`: `a*t² - 2*b*t + c = 0`.
-    ##   `a` is nearest rim depth times farthest, positive while whole rim stands ahead, so
-    ##   least root takes minus. Discriminant is floored at zero against rounding alone.
+    ##   `a` is nearest rim depth times farthest, positive while whole rim stands ahead.
+    ##     So least root takes minus.
+    ##   Discriminant is floored at zero against rounding alone.
     let
       a = depth * depth - swings[0] * swings[0] - swings[1] * swings[1]
       b = offset * depth - arms[0] * swings[0] - arms[1] * swings[1]
@@ -1279,8 +1307,9 @@ func viewBoxOfDisc*(
 
 func expandDiscCorner*(box: DiscBox; corner_across, corner_up: float): (float, float) =
   ## Place one static corner on box `viewBoxOfDisc` gave, in view fractions.
-  ##   Box's middle plus corner, -1 or 1 each way, scaled by box's half extents, then turned
-  ##   back by box's steps: quad of `discCorners` covers box exactly, and nothing past it.
+  ##   Box's middle plus corner, -1 or 1 each way, scaled by box's half extents.
+  ##     Then turned back by box's steps.
+  ##     So quad of `discCorners` covers box exactly, and nothing past it.
   let turned = (
     0.5 * (box.corner_min[0] + box.corner_max[0]) +
     0.5 * corner_across * (box.corner_max[0] - box.corner_min[0]),
@@ -1313,10 +1342,10 @@ func hitDiscAlong*(record: DiscRecord, eye: Position, ray: Direction): Option[fl
   ## Cast `ray` from `eye` at disc; report view depth where it lands inside disc.
   ##   Reference disc fragment shaders are held to, same three-way rule as
   ##   `viewBoxOfDisc`. `ray` is `rayThroughView`'s, so depth along it is view depth.
-  ##   None where ray runs along plane, meets it behind eye, or lands past rim: inside is
-  ##   where hit's coordinate on each arm, over arm's own square, sums under one.
-  ##   Nearer than near plane is still hit: that band is what clipper cut, and depth
-  ##   written for it rests on buffer's floor.
+  ##   None where ray runs along plane, meets it behind eye, or lands past rim.
+  ##     Inside is where hit's coordinate on each arm, over arm's own square, sums under one.
+  ##   Nearer than near plane is still hit: that band is what clipper cut.
+  ##     Depth written for it rests on buffer's floor.
   ##   Same meet `picking.rayPlaneHit` reads through algebra, so pixel and pick agree.
   let
     arm_first = Direction(
@@ -1356,8 +1385,8 @@ func expandDomeVertex*(record: DomeRecord, unit: Direction): Vertex =
   ##   Reference dome vertex shaders are held to; same three-way rule as
   ##   `viewBoxOfDisc`.
   ##   One statement: centre plus unit direction scaled by radius.
-  ##     Sum `spherePoint` walked through algebra before sphere became static geometry,
-  ##     which suite still holds it equal to.
+  ##     Sum `spherePoint` walked through algebra before sphere became static geometry.
+  ##       Suite still holds this equal to that sum.
   Vertex(
     x: float32(float(record.centre_x) + float(record.radius) * unit.x),
     y: float32(float(record.centre_y) + float(record.radius) * unit.y),
@@ -1378,8 +1407,8 @@ const COUNT_CORNERS_DISC* = 6
 func discCorners*(): seq[float32] =
   ## Emit disc quad's static corner buffer: `(across, up)` in -1 .. 1, two triangles.
   ##   `expandDiscCorner` lands each on corner of box `viewBoxOfDisc` gave, so quad is box.
-  ##   One source for both front-ends: desktop uploads from Nim and browser through
-  ##   `nimDiscCorners`, so neither carries hand-copied table.
+  ##   One source for both front-ends, so neither carries hand-copied table.
+  ##     Desktop uploads from Nim and browser through `nimDiscCorners`.
   @[
     -1.0'f32, -1.0'f32, 1.0'f32, -1.0'f32, 1.0'f32, 1.0'f32,
     -1.0'f32, -1.0'f32, 1.0'f32, 1.0'f32, -1.0'f32, 1.0'f32,
@@ -1388,23 +1417,24 @@ func discCorners*(): seq[float32] =
 
 const COUNT_CORNERS_POINT* = 4
   ## Count corners point quad is drawn from: one triangle strip.
-  ##   Strip rather than two triangles: third less vertex work per point, and instanced
-  ##   strips restart per instance, so quads never join.
+  ##   Strip rather than two triangles: third less vertex work per point.
+  ##     Instanced strips restart per instance, so quads never join.
 
 
 proc pointCorners*(): seq[float32] =
   ## Emit point's static corner buffer: `(across, up)` in -1 .. 1, strip order.
-  ##   Vertex shader steps `across*radius` along `DrawScale.axis_right` and `up*radius`
-  ##   along `axis_up` from record's centre, and fragment stage discards outside unit
-  ##   circle of same pair; see `radiusDrawnAt`.
+  ##   Vertex shader steps `across*radius` along `DrawScale.axis_right` from record's centre.
+  ##     It steps `up*radius` along `axis_up` from same centre.
+  ##   Fragment stage discards outside unit circle of same pair; see `radiusDrawnAt`.
   ##   One source for both front-ends, as `discCorners` is.
   @[-1.0'f32, -1.0'f32, 1.0'f32, -1.0'f32, -1.0'f32, 1.0'f32, 1.0'f32, 1.0'f32]
 
 
 proc ringCorners*(): seq[float32] =
   ## Emit ring's static corner buffer.
-  ##   Six floats per corner: tail angle's `(cos, sin)`, head angle's `(cos, sin)`, then
-  ##   `(end, side)` pair `expandRibbon`'s six corners are wound in.
+  ##   Six floats per corner.
+  ##     They are tail angle's `(cos, sin)`, head angle's `(cos, sin)`, then `(end, side)`.
+  ##     `(end, side)` is pair `expandRibbon`'s six corners are wound in.
   ##   Six corners per rim segment, all segments laid end to end.
   ##   Every ring instance draws whole buffer, so one `RingRecord` becomes entire rim in
   ##   one draw.
@@ -1486,8 +1516,8 @@ func addDisc*(
   ## Append flat, uniformly translucent disc record filling circle `addRing` outlines.
   ##   For disc-fill vertex shader to span over its box.
   ##   Flat rather than faded toward rim, since rim marks boundary.
-  ##     Tilt still reads through foreshortened ellipse, and low constant alpha keeps
-  ##     whatever sits behind legible.
+  ##     Tilt still reads through foreshortened ellipse.
+  ##     Low constant alpha keeps whatever sits behind legible.
   let count = meshes.discs.count
   doAssert count < DISCS_MAX,
     &"Frame holds at most {DISCS_MAX} discs, raise `--define:visualiser.discs_max`; got " &
@@ -1518,9 +1548,9 @@ func addDisc*(
 
 func addDome*(meshes: var Meshes, center: Position, radius: float, tint: Rgba) =
   ## Append whole-sky sphere record around `center`, for dome vertex shader to widen.
-  ##   Horizon plane is unique universal whole-sky object, same regardless of which
-  ##   points produced it (see `directionNormalHorizon`), so only `radius` and `tint`
-  ##   decide its shape.
+  ##   Horizon plane is unique universal whole-sky object.
+  ##     It is same regardless of which points produced it (see `directionNormalHorizon`).
+  ##     So only `radius` and `tint` decide its shape.
   ##   Every direction camera can see sky in shows it, looking down across ground
   ##   included.
   ##     Dome stopped at eye's horizontal cut off sky camera genuinely sees.

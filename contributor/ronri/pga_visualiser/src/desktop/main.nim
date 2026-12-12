@@ -44,12 +44,13 @@
 ##
 ## Render paths: this file is native desktop entry point; `src/browser/bridge.nim` is
 ## browser's.
-##   Desktop is SDL3/OpenGL/Dear ImGui, built by `tools/build.nim`'s `desktop` verb, which
-##   is where `cpp` backend Dear ImGui needs is asked for. Project carries no `.nim.cfg`
-##   beside any entry point: driver owns every compiler invocation, so flags are read where
-##   builds are run rather than found later beside file.
-##   Browser is built by that same driver's `web` verb, through JS backend, presentation by
-##   hand-written TypeScript under `src/browser/`.
+##   Desktop is SDL3/OpenGL/Dear ImGui, built by `tools/build.nim`'s `desktop` verb.
+##     That verb is where `cpp` backend Dear ImGui needs is asked for.
+##   Project carries no `.nim.cfg` beside any entry point.
+##     Driver owns every compiler invocation.
+##     So flags are read where builds are run rather than found later beside file.
+##   Browser is built by that same driver's `web` verb, through JS backend.
+##     Presentation is by hand-written TypeScript under `src/browser/`.
 ##   Neither imports other, and nothing shared imports either front-end's presentation layer.
 ## Directory module sits in is which front-end may reach it.
 ##   Boundary is read off layout rather than off table kept in step with it:
@@ -63,10 +64,10 @@
 ##   |----------------------|--------------------------------------------------------|
 ##
 ##   `pga` is Atlas dependency of whole project, pinned by `atlas.lock` and shared by both.
-##   Shared core imports nothing outside itself and `pga`; `desktop` and `browser` each
-##   import that core and never each other.
-##   Core module needing something only one path has states that as `when not defined(js)`
-##   and is exercised on both backends by suite.
+##   Shared core imports nothing outside itself and `pga`.
+##     `desktop` and `browser` each import that core and never each other.
+##   Core module needing something only one path has states that as `when not defined(js)`.
+##     Suite exercises it on both backends.
 ## Controls:
 ##   Drag from one object to another to derive third.
 ##     What it derives is read off two grades, not off button, and previewed while dragging.
@@ -75,33 +76,33 @@
 ##     Left takes that answer; right opens four-way choice menu, as does holding still
 ##     over target.
 ##     `more…` hands both operands to apply section, for other twenty-four.
-##   Drag from empty space to move camera: left orbits, right pans, wheel zooms toward
-##   whatever pointer is over.
+##   Drag from empty space to move camera.
+##     Left orbits, right pans, wheel zooms toward whatever pointer is over.
 ##   `ctrl+S` writes current frame to export path.
-##   `Escape` sheds one thing for each press, in `interaction.BackOut`'s order: help, top
-##   menu, drag, edit, selection menu, selection.
+##   `Escape` sheds one thing for each press, in `interaction.BackOut`'s order.
+##     Order is help, top menu, drag, edit, selection menu, selection.
 ##   `ctrl+Z` and `ctrl+shift+Z` step same timeline panel's undo and redo buttons do.
-##   `ctrl+Q` quits; `Escape` does not, since pressing it twice to be sure of cancel would
-##   throw away unsaved scene.
+##   `ctrl+Q` quits; `Escape` does not.
+##     Pressing it twice to be sure of cancel would throw away unsaved scene.
 ##   `?` in bottom-right corner says all of this, from `help.nim`, which browser's help
 ##   panel reads too.
-##   Every panel is collapsing header; `diagnostics` starts closed and holds live frame
-##   time, memory use of program arena, frame arenas and object pool.
+##   Every panel is collapsing header; `diagnostics` starts closed.
+##     It holds live frame time, memory use of program arena, frame arenas and object pool.
 ## Command line, for validating build without sitting in front of it:
-##   `--screenshot:PATH` writes one PNG, `--frames:N` exits after N frames, `--hidden`
-##   never maps window, `--storyboard:DIR` writes one frame per scripted construction step
-##   and quits.
-##   `--timings` reports frame-time statistics (mean, percentiles, tessellation cost) and
-##   PGA share over `--frames:N` run; `--novsync` disables vsync from startup, `--fill`
-##   tops scene up to capacity first.
-##   `--drive-drag` scripts construction drag through SDL's event queue, so headless run
-##   can be caught mid-gesture with choice menu open.
+##   `--screenshot:PATH` writes one PNG, `--frames:N` exits after N frames.
+##   `--hidden` never maps window.
+##   `--storyboard:DIR` writes one frame per scripted construction step and quits.
+##   `--timings` reports frame-time statistics and PGA share over `--frames:N` run.
+##     Statistics are mean, percentiles and tessellation cost.
+##   `--novsync` disables vsync from startup, `--fill` tops scene up to capacity first.
+##   `--drive-drag` scripts construction drag through SDL's event queue.
+##     So headless run can be caught mid-gesture with choice menu open.
 ##   `--drive-keys` scripts run of view keys and reports what camera and focus did.
 ##   `--drive-undo` builds something, orbits away and undoes it, so where undo leaves view
 ##   can be looked at.
-##   `--drive-edit` opens edit on object far out and saves it unchanged, so what staging
-##   keeps of its coefficients can be read.
-##   `--drive-escape` stands up everything Escape sheds and presses it until nothing stands;
+##   `--drive-edit` opens edit on object far out and saves it unchanged.
+##     So what staging keeps of its coefficients can be read.
+##   `--drive-escape` stands up everything Escape sheds and presses it until nothing stands.
 ##   `--drive-chords` holds keys under control and alt, and undoes by key printed.
 
 {.experimental: "strictFuncs".}
@@ -125,11 +126,11 @@ import ./[arena, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3]
 const  #  Fix window's title, samples and size, font faces and their variables, and export path.
   TITLE* = captionWindow()
     ## Name window wears in whatever bar host draws for it.
-    ##   Read from `wording.captionWindow` rather than typed again: product naming itself
-    ##   two ways is exactly drift catalogue exists to stop, and it did -- window spelled
-    ##   its own name one way where page spelled it another. Composition lives there rather
-    ##   than here so suite can hold it, since nothing importing this file links without
-    ##   SDL and GL.
+    ##   Read from `wording.captionWindow` rather than typed again.
+    ##     Product naming itself two ways is exactly drift catalogue exists to stop.
+    ##     That drift happened: window spelled its own name one way where page spelled it another.
+    ##   Composition lives there rather than here so suite can hold it.
+    ##     Nothing importing this file links without SDL and GL.
   SAMPLES_MULTISAMPLE* {.define: "visualiser.samples_multisample".} = 4
     ## Ask framebuffer for this many samples per pixel.
     ##   Four is where thin ribbon stops reading as dotted; more buys little on geometry
@@ -138,9 +139,10 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
   PIXELS_HEIGHT* {.define: "visualiser.pixels_height".} = 900
   DIRECTORY_FONT_FACES* {.define: "visualiser.directory_font_faces".} = "../build/fonts"
     ## Name directory shipped font faces sit in, relative to binary rather than to any machine.
-    ##   `tools/build.nim assets` fetches them there, each pinned by tag and digest, and
-    ##   `binaries/` sits beside `build/` -- so binary and font faces move together and neither is
-    ##   found by absolute path (Article X.8; CONTRIBUTOR.md, "System dependencies").
+    ##   `tools/build.nim assets` fetches them there, each pinned by tag and digest.
+    ##   `binaries/` sits beside `build/`.
+    ##     So binary and font faces move together and neither is found by absolute path.
+    ##     See Article X.8 and CONTRIBUTOR.md, "System dependencies".
   FONT_FACE* {.define: "visualiser.font_face".} = "NotoSans-Regular.ttf"
     ## Carry UI's text: Latin, punctuation, subscripts and combining marks.
     ##   `PGA_FONT` names another outright, for reason `fontFaceAt` gives. Three below follow
@@ -156,16 +158,17 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
     ##   Own font face rather than merged: label alone is set in it, at `HEIGHT_MARKER_LABEL`.
   FONT_FACE_TITLE* {.define: "visualiser.font_face_title".} = "NotoSerif-SemiBold.ttf"
     ## Set every heading, which is title role page's stylesheet names as well.
-    ##   Serif against interface's sans, so heading is told from row beneath it by shape
-    ##   rather than by weight alone.
-    ##   Semibold rather than regular, matching 600 page sets its own titles at: same role
-    ##   drawn at same weight through both mechanisms.
+    ##   Serif against interface's sans.
+    ##     So heading is told from row beneath it by shape rather than by weight alone.
+    ##   Semibold rather than regular, matching 600 page sets its own titles at.
+    ##     Same role is drawn at same weight through both mechanisms.
   FONT_FACE_MONO* {.define: "visualiser.font_face_mono".} = "CommitMonoV142-400Regular.otf"
     ## Set notation, figures and message line: text whose columns carry meaning.
-    ##   `otf` rather than `ttf` because that is what its author publishes; `stb_truetype`
-    ##   reads its CFF outlines, driven rather than assumed.
-    ##   Ligatures it carries are drawn by page and not here: Dear ImGui shapes no text, so
-    ##   `liga` and `calt` never fire. Letterforms are shared, ligatures are not.
+    ##   `otf` rather than `ttf` because that is what its author publishes.
+    ##     `stb_truetype` reads its CFF outlines, driven rather than assumed.
+    ##   Ligatures it carries are drawn by page and not here.
+    ##     Dear ImGui shapes no text, so `liga` and `calt` never fire.
+    ##   Letterforms are shared, ligatures are not.
   ENV_FONT* = "PGA_FONT"
     ## Name environment variable locating interface font face, where machine keeps its own.
   ENV_FONT_MATH* = "PGA_FONT_MATH"  ## Name environment variable locating operator font face.
@@ -199,30 +202,32 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
       160 * 1024 * 1024 + CAPACITY_SCRATCH_EXPORT
     ## Set program arena's size, one arena for program's whole life.
     ##   Pixel readback buffer, every storyboard GIF frame and export's scratch live here.
-    ##   Sized for `STRIDE_GIF`'s downsample plus `WIDTH_EXPORT_MAX`x`HEIGHT_EXPORT_MAX`
-    ##   readback, with headroom, and for `CAPACITY_SCRATCH_EXPORT`; GIF storage scales with
-    ##   `STEPS`.
+    ##   Sized for `STRIDE_GIF`'s downsample plus `WIDTH_EXPORT_MAX`x`HEIGHT_EXPORT_MAX` readback.
+    ##     Size adds headroom, and room for `CAPACITY_SCRATCH_EXPORT`.
+    ##   GIF storage scales with `STEPS`.
   CAPACITY_ARENA_FRAME* {.define: "visualiser.capacity_arena_frame".} =
       OBJECTS_MAX * sizeof(Placement) + 256 * 1024
     ## Set each frame arena's size.
     ##   Two of them: last frame's bytes are still there to read; see `arena.ArenasFrame`.
-    ##   Frame's placements carve first, one for each handle: 645,120 bytes at shipped
-    ##   5040 handles, `sizeof(Placement)` reading 128.
-    ##   Draw scratch carves after them, in 256 KiB of its own: largest is lattice's, bounded by
-    ##   `mesh.LINES_GRID_MAX` chords, well under that; figures in `PROVENANCE.md`.
+    ##   Frame's placements carve first, one for each handle.
+    ##     That is 645,120 bytes at shipped 5040 handles, `sizeof(Placement)` reading 128.
+    ##   Draw scratch carves after them, in 256 KiB of its own.
+    ##     Largest is lattice's, bounded by `mesh.LINES_GRID_MAX` chords, well under that.
+    ##     Figures are in `PROVENANCE.md`.
   FRAMES_DRIVEN* {.define: "visualiser.frames_driven".} = 400
     ## Draw this many frames for scripted run given no `--frames` of its own.
-    ##   Bound for every drive rather than for longest: keys is longest script, and each drive
-    ##   returns on step it does not recognise, so surplus frames cost nothing but let tween
-    ##   and ease settle before verdict reads camera.
+    ##   Bound for every drive rather than for longest: keys is longest script.
+    ##     Each drive returns on step it does not recognise.
+    ##     So surplus frames cost nothing but let tween and ease settle before verdict reads camera.
     ##   Measured rather than guessed: every drive `driven` runs reaches its verdict inside this.
   SECONDS_FRAME_DRIVEN* = 1.0 / RATE_FRAME_LEAST
     ## Advance scripted run's clock by this much for each frame drawn, whatever machine takes.
     ##   One frame at `timings.RATE_FRAME_LEAST`, so scripted run shows what reader at that
     ##   floor sees.
-    ##   Animations, held keys and camera ease all read that clock, so what scripted frame shows
-    ##   is same on every machine, and verdict with it: slow machine takes longer to draw same
-    ##   frames. Speed is measured by `--timings`, which keeps real clock.
+    ##   Animations, held keys and camera ease all read that clock.
+    ##     So what scripted frame shows is same on every machine, and verdict with it.
+    ##     Slow machine takes longer to draw same frames.
+    ##   Speed is measured by `--timings`, which keeps real clock.
   FRAMES_TIMING_MAX* {.define: "visualiser.frames_timing_max".} = 20_000
     ## Bound how many per-frame timings `--timings` can record.
     ##   Independent of arenas, since benchmark run is not interactive draw loop.
@@ -231,9 +236,10 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
       2 * sizeof(Meshes) + sizeof(Scene) + sizeof(History) + sizeof(Panel) +
       FRAMES_TIMING_MAX * sizeof(float32)
     ## Tally every fixed-size reservation this binary makes.
-    ##   Program arena and both frame arenas at full capacity, in data segment regardless of
-    ##   use; both mesh sets; object pool; undo timeline, `history.CAPACITY_HISTORY` whole
-    ##   copies of that pool; panel's state; `--timings` buffer.
+    ##   Program arena and both frame arenas at full capacity, in data segment regardless of use.
+    ##   Both mesh sets and object pool.
+    ##   Undo timeline, `history.CAPACITY_HISTORY` whole copies of that pool.
+    ##   Panel's state and `--timings` buffer.
     ##   Placing side of every handle sits inside frame arenas, so their term counts it.
     ##   Excludes anything Dear ImGui, SDL or driver allocate.
     ##   Timeline is largest term at capacity; figure omitting its biggest entry is worse
@@ -245,8 +251,8 @@ static:
   doAssert PIXELS_WIDTH <= WIDTH_EXPORT_MAX and PIXELS_HEIGHT <= HEIGHT_EXPORT_MAX,
     &"Window must fit within the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound; " &
     &"raise `--define:visualiser.width_export_max` or `...height_export_max`."
-  # Carved memory is uninitialised bytes, and never traced: placement holding GC'd field
-  #   would then hold garbage reference.
+  # Carved memory is uninitialised bytes, and never traced.
+  #   Placement holding GC'd field would then hold garbage reference.
   doAssert supportsCopyMem(Placement),
     &"Placements carve from frame arenas, so they must hold plain values; got `{$Placement}`."
   doAssert CAPACITY_ARENA_FRAME >= OBJECTS_MAX * sizeof(Placement) + sizeof(DrawScratch),
@@ -325,8 +331,8 @@ var
     ## Hold this frame's placements, by handle, in frame arena this frame carves.
     ##   One block, whole by its type; read through `placements`.
     ##   Between two frames still last frame's, which is what event handler reads.
-    ##   Carved here once before first frame, so handler before it reads zeroed block: kind
-    ##   `Nothing` for every handle.
+    ##   Carved here once before first frame, so handler before it reads zeroed block.
+    ##     Block holds kind `Nothing` for every handle.
   PLACEMENTS_PREVIOUS = PLACEMENTS
     ## Hold frame before's placements, by handle, in frame arena that frame carved.
     ##   Readable until next turn reclaims it; read through `placementsPrevious`.
@@ -350,8 +356,8 @@ template placementsPrevious: untyped = PLACEMENTS_PREVIOUS[0]
 proc turnFrame() =
   ## Turn frame arenas over, and carve this frame's placements first from one it reclaims.
   ##   What last frame placed stays readable as `placementsPrevious` until next turn.
-  ##   Every path that turns them places straight after, through `renderFrame`: interactive
-  ##   loop and storyboard's capture alike.
+  ##   Every path that turns them places straight after, through `renderFrame`.
+  ##     Interactive loop and storyboard's capture alike.
   PLACEMENTS_PREVIOUS = PLACEMENTS
   ARENAS_FRAME.swap()
   PLACEMENTS = ARENAS_FRAME.current.push[:PlacementsWhole](1)
@@ -391,8 +397,8 @@ type  #  Define options of command line, and state of each scripted drive.
     scale_demo: Option[ScaleOrrery]  ## Tell which size of orrery preset to open on, if any.
       ##   Instead of storyboard's seeds, through same `orrery.showOrrery` browser's demo buttons
       ##     load.
-      ##   `Option`, not `bool` and size: "no demo" and "demo at default size" differ, and
-      ##     sentinel size would put absence inside value's range.
+      ##   `Option`, not `bool` and size: "no demo" and "demo at default size" differ.
+      ##     Sentinel size would put absence inside value's range.
     is_tabs_listed: bool  ## Tell whether to print help's tab names and quit, drawing nothing.
       ##   Build driver reads them, so list of tabs has one home; see `help.HelpPath`.
     is_drag_driven: bool  ## Tell whether to script construction drag through event queue.
@@ -431,8 +437,8 @@ type  #  Define options of command line, and state of each scripted drive.
 
   KeyStep = object  ## Define one frame of scripted keyboard run; see `KEYS_DRIVEN`.
     ##   Frame carrying no key is point of `Option`.
-    ##     Held key moves camera on frames between press and release, and script sending
-    ##       event every frame could never leave it held.
+    ##     Held key moves camera on frames between press and release.
+    ##     Script sending event every frame could never leave it held.
     pressed: Option[tuple[scancode: Scancode, keycode: uint32]]
     is_down: bool  ## Tell whether this step presses key or lets go of it.
 
@@ -552,16 +558,18 @@ func isDriven(options: Options): bool =
 
 proc parseOptions(): Options =
   ## Read command line into options, rejecting anything unrecognised.
-  ##   Scripted run gets frame bound whether or not caller gave one: run ends only on that
-  ##   bound, so driven run without it drives its events and then sits in loop for ever.
-  ##   Reader asking for scripted run is asking for answer, not for window, so verb supplies
-  ##   what run needs to reach one.
-  ##   `FRAMES_DRIVEN` is bound for every script, not for longest: one number is what makes
-  ##   this defaulting readable, and drives cost nothing once past their last step, since each
-  ##   returns on step it does not recognise.
-  ##   Rejected: deriving bound per drive from its own step count. It is better number, and
-  ##   it wants every drive's steps lifted out of proc it is local to -- five refactors for
-  ##   run that already ends in under three seconds.
+  ##   Scripted run gets frame bound whether or not caller gave one.
+  ##     Run ends only on that bound.
+  ##     So driven run without it drives its events and then sits in loop for ever.
+  ##   Reader asking for scripted run is asking for answer, not for window.
+  ##     So verb supplies what run needs to reach one.
+  ##   `FRAMES_DRIVEN` is bound for every script, not for longest.
+  ##     One number is what makes this defaulting readable.
+  ##     Drives cost nothing once past their last step.
+  ##     Each returns on step it does not recognise.
+  ##   Rejected: deriving bound per drive from its own step count.
+  ##     It is better number, and it wants every drive's steps lifted out of proc it is local to.
+  ##     That is five refactors for run that already ends in under three seconds.
   for kind, key, value in getopt():
     case kind
     of cmdLongOption, cmdShortOption: result.applyOption(key, value)
@@ -576,14 +584,14 @@ proc parseOptions(): Options =
 proc fontFaceAt(name_environment, font_face: string): string =
   ## Read font face's location from environment, else from font faces this build ships.
   ##   Empty where neither holds it.
-  ##   Shipped font face is found beside binary rather than at absolute path: no machine's layout is
-  ##   named in source, and checkout moves without editing anything.
+  ##   Shipped font face is found beside binary rather than at absolute path.
+  ##     No machine's layout is named in source, and checkout moves without editing anything.
   ##   Environment first because machine keeping its own font faces says so rather than rebuilding.
   ##   Empty variable counts as unset, since exporting nothing is how shell clears one.
-  ##   Empty result rather than raising: `gui.init` skips font face whose path is empty, so
-  ##   interface draws in what is left and run reaches its verdict. Dear ImGui asserts on
-  ##   path it cannot open, and assertion is abort rather than finding, so path it cannot
-  ##   open must not reach it (repository issue 93).
+  ##   Empty result rather than raising: `gui.init` skips font face whose path is empty.
+  ##     So interface draws in what is left and run reaches its verdict.
+  ##   Dear ImGui asserts on path it cannot open, and assertion is abort rather than finding.
+  ##     So path it cannot open must not reach it (repository issue 93).
   ##   Says which font face and what to install, since finding naming neither is one nobody acts
   ##   on.
   let
@@ -612,10 +620,10 @@ func offerCameraAim(
 ) =
   ## Offer camera whatever is being worked on to frame, from one rule.
   ##   Rule is `framing.offerAim`, shared with browser.
-  ##     This hands it panel's staged session and selection, frame's pixel dimensions, and
-  ##     frame's placements, which it reads each object watched from.
-  ##   Every construction path leaves new object selected, so all frame result without
-  ##   knowing about camera.
+  ##     This hands it panel's staged session and selection, and frame's pixel dimensions.
+  ##     It hands it frame's placements too, which it reads each object watched from.
+  ##   Every construction path leaves new object selected.
+  ##     So all frame result without knowing about camera.
   ##   Pointer pick recorded since last frame goes with it, and is spent here.
   panel.tween_camera.offerAim(
     camera,
@@ -671,8 +679,9 @@ proc assembleMeshes(
   panel.selection.markOnto(MARKS_PICKED)
   defer: panel.selection.markOnto(MARKS_PICKED, is_marked = false)
   # Emit horizon plane's dome first, before anything sharing translucent veil pass.
-  #   Veil runs draw in append order, unsorted by depth, so dome first guarantees every
-  #   ordinary plane's fill blends over it whatever handle either occupies.
+  #   Veil runs draw in append order, unsorted by depth.
+  #     So dome first guarantees every ordinary plane's fill blends over it.
+  #     That holds whatever handle either occupies.
   #   Placement already answered sky or not, as browser's walk reads it.
   for handle, one in scene.pairs:
     if not one.isVisible or placements[handle].kind != Case.PlaneEverywhere or
@@ -726,8 +735,8 @@ proc assembleMeshes(
   # Emit everything selected last, drawn over cleared depth.
   #   Picked object is then never buried by whatever stands between it and camera.
   #   Lasts as long as selection does.
-  #   Horizon plane selected comes through here too, costing its dome first-in-bucket
-  #   place above; sky drawn over one plane while selected is point of this pass.
+  #   Horizon plane selected comes through here too, costing its dome first-in-bucket place above.
+  #   Sky drawn over one plane while selected is point of this pass.
   MESHES_SCENE.markOverlay
   for position in 0..<panel.selection.len:
     let handle = panel.selection.at(position)
@@ -752,8 +761,9 @@ proc assembleMeshes(
 
 proc drawMarkerPulse(marker: Marker, tint: Rgba, alpha: float32) =
   ## Fill orientation pulse travelling along marker's outline, if it has one.
-  ##   Over outline rather than instead of it: pulse is outline swelling along stretch of
-  ##   itself, tapering back to outline's width so only its head is edge.
+  ##   Over outline rather than instead of it.
+  ##     Pulse is outline swelling along stretch of itself.
+  ##     It tapers back to outline's width so only its head is edge.
   ##   Kind of what pulses is `marker.nim`'s business; every run arrives closed and in
   ##   screen space.
   for run in 0..<marker.count_run_pulse:
@@ -773,8 +783,8 @@ proc drawMarkerPulse(marker: Marker, tint: Rgba, alpha: float32) =
 
 proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
   ## Stroke one marker onto foreground layer, in whichever outline its kind asked for.
-  ##   Alpha separate from `tint`, so selection and hover reach this through identical
-  ##   call and differ only in weight.
+  ##   Alpha separate from `tint`.
+  ##     So selection and hover reach this through identical call and differ only in weight.
   drawMarkerPulse(marker, tint, alpha)
   case marker.kind
   of MarkerKind.Ring:
@@ -870,11 +880,11 @@ proc drawSelectionMarker(
   ## Draw one marker per selected object onto foreground layer; report how many were drawn.
   ##   Shaped by `marker.markerFor` from frame's placement, and tinted `Ink.Outline`.
   ##     Placement holds kind and anchor, so marker classifies nothing again.
-  ##   One per selected handle: operation reads two operands, and selection that cannot be
-  ##   seen is not worth much.
+  ##   One per selected handle: operation reads two operands.
+  ##     Selection that cannot be seen is not worth much.
   ##     Count lets test assert what was drawn without reading pixels.
-  ##   Unconditional, unlike hover/drag: storyboard step uses this marker to show what it
-  ##   built, with interaction disabled.
+  ##   Unconditional, unlike hover/drag.
+  ##     Storyboard step uses this marker to show what it built, with interaction disabled.
   let tint = Ink.Outline.colour
   for position in 0..<selection.len:
     let handle = selection.at(position)
@@ -929,9 +939,9 @@ proc drawSelectionMarker(
 
 const  #  Fix tones of choice menu's wedges.
   # Take floating selection menu's tones, so wheel and that menu read as one control.
-  #   From browser's `--surface-raised`, `--border`, `--accent` and `--accent-ink`, same
-  #   copy `gui_shim.guiButtonToggle` makes: chrome palette is stylesheet on one front-end
-  #   and ImGui theme on other.
+  #   From browser's `--surface-raised`, `--border`, `--accent` and `--accent-ink`.
+  #     Same copy `gui_shim.guiButtonToggle` makes.
+  #     Chrome palette is stylesheet on one front-end and ImGui theme on other.
   #   Check siblings when changing one: `shell.html`'s `:root` block and `gui_shim.cpp`.
   TONE_WEDGE_SURFACE = (red: 0.106'f32, green: 0.129'f32, blue: 0.169'f32)
   TONE_WEDGE_BORDER = (red: 0.165'f32, green: 0.196'f32, blue: 0.239'f32)
@@ -942,14 +952,14 @@ const  #  Fix tones of choice menu's wedges.
 
 proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
   ## Draw four wedges of open choice menu onto foreground layer.
-  ##   Every wedge at every opening, at fixed compass point, offered or not, so position
-  ##   of `meet` is learned once.
+  ##   Every wedge at every opening, at fixed compass point, offered or not.
+  ##     So position of `meet` is learned once.
   ##   Which one cursor stands in is `interaction.choosing`'s answer, same one release
   ##   acts on and preview is shaped from.
   ##   Wedge is selection menu's button, moved.
-  ##     Surface fill, hairline border, `--ink` label, `--accent` border and
-  ##     `--accent-ink` label on one in force, rather than solid slab of choice's hue,
-  ##     which made two menus look like two things.
+  ##     Surface fill, hairline border, `--ink` label.
+  ##     `--accent` border and `--accent-ink` label on one in force.
+  ##     Rather than solid slab of choice's hue, which made two menus look like two things.
   ##     Label is catalogue notation `label` reads from `scene.notationSymbolic`.
   ##     Hues are taught in drawer's legend and still tint rubber-band.
   let
@@ -985,8 +995,9 @@ proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
       alpha = cfloat(if is_offered: ALPHA_MENU_WEDGE else: ALPHA_MENU_UNOFFERED)
       width = gui.textWidth(cstring(label)) + PADDING_MENU_WEDGE
     # Draw border first and surface inside it.
-    #   How hairline outline is drawn with widget that only fills; chosen wedge swaps
-    #   border for accent, so highlight survives reader who cannot tell hues apart.
+    #   How hairline outline is drawn with widget that only fills.
+    #   Chosen wedge swaps border for accent.
+    #     So highlight survives reader who cannot tell hues apart.
     let edge = if is_chosen: TONE_WEDGE_CHOSEN else: TONE_WEDGE_BORDER
     gui.overlayChip(
       cfloat(at.x),
@@ -1082,8 +1093,8 @@ proc drawInteractionOverlay(
 
   # Draw hover in selection's marker at lower opacity.
   #   Hovering line then previews rails selecting it draws.
-  #   Keyboard focus wears same marker: focus indicator WCAG 2.4.7 asks for is machinery
-  #   already built and tested.
+  #   Keyboard focus wears same marker.
+  #     Focus indicator WCAG 2.4.7 asks for is machinery already built and tested.
   for index in [interaction.index_hover, interaction.index_focus]:
     if index.isNone or not scene.isAlive(index.get): continue
     var marker: Marker
@@ -1101,8 +1112,8 @@ proc drawInteractionOverlay(
 
   if interaction.is_dragging:
     # Start band from where source is drawn, as frame placed it.
-    #   Plane's disc is centred on creation anchor, and band leaving support leaves from
-    #   point nowhere on circle.
+    #   Plane's disc is centred on creation anchor.
+    #   Band leaving support leaves from point nowhere on circle.
     let anchor = anchorFor(placements[interaction.index_source], scale)
     if anchor.isSome:
       let screen = projectToScreen(view_projection, width, height, anchor.get)
@@ -1150,12 +1161,12 @@ func anchorOfSelection(
 ): Option[tuple[x, y: cfloat]] =
   ## Say where most recently picked object sits on screen, for selection menu to follow.
   ##   Most recent rather than middle of them all, which would jump as membership changes.
-  ##   Through same anchor-aware `mesh.anchorFor` rubber-band and browser's
-  ##   `nimAnchorScreen` use, so menu, marker and drag line agree on where object is.
+  ##   Through same anchor-aware `mesh.anchorFor` rubber-band and browser's `nimAnchorScreen` use.
+  ##     So menu, marker and drag line agree on where object is.
   ##   None where nothing is picked, object has no representative point, or stands behind
   ##   camera; see `layoutSelectionMenu`.
-  ##   Plane at horizon goes to middle of view: it has no place in scene, so its menu goes
-  ##   to centre of frame `marker.markerFrame` draws around it.
+  ##   Plane at horizon goes to middle of view: it has no place in scene.
+  ##     So its menu goes to centre of frame `marker.markerFrame` draws around it.
   ##   Duplicated by constraint in `browser_bridge.nimAnchorScreen`; fix both or neither.
   ##   `placed` is frame's placements, which hold kind and anchor: nothing is classified again.
   if panel.selection.len == 0: return none(tuple[x, y: cfloat])
@@ -1183,16 +1194,17 @@ proc renderFrame(
 ): (int, int) =
   ## Lay panels out, draw scene and interaction overlay, and report framebuffer size.
   ##   Panels run first, so edit made this frame reaches meshes assembled below.
-  ##   Hover is recomputed here from same frame's transform, so drag started next frame
-  ##   reads pick matching what was drawn.
+  ##   Hover is recomputed here from same frame's transform.
+  ##     So drag started next frame reads pick matching what was drawn.
   ##   `now` is this frame's clock; caller decides which clock, real or scripted.
   ##   `are_dimmed` and `path_help` are forwarded untouched to `assembleMeshes` and
   ##   `layoutHelp`.
   var (width, height) = (cint(PIXELS_WIDTH), cint(PIXELS_HEIGHT))
   sdl3.getWindowSizeInPixels(window, addr width, addr height)
 
-  # Snapshot program arena and frame arenas before panel reading them draws, so it shows
-  #   this frame's state. Shared by both run modes.
+  # Snapshot program arena and frame arenas before panel reading them draws.
+  #   So it shows this frame's state.
+  #   Shared by both run modes.
   panel.bytes_arena_program_used = ARENA_PROGRAM.used
   panel.bytes_arena_program_capacity = ARENA_PROGRAM.capacity
   panel.bytes_arena_frame_peak = ARENAS_FRAME.peakUsed
@@ -1214,14 +1226,15 @@ proc renderFrame(
 
   gui.frameBegin()
   # Consume step requests before layout.
-  #   Key pressed this frame and button beside it then reach timeline through identical
-  #   call on same frame.
+  #   Key pressed this frame and button beside it then reach timeline on same frame.
+  #     Both go through identical call.
   if panel.is_undo_requested or panel.is_redo_requested:
     let is_undo = panel.is_undo_requested
     (panel.is_undo_requested, panel.is_redo_requested) = (false, false)
-    # Step that lands says nothing, as page's own does: scene and view both move, and
-    #   that is answer. Only refusal earns sentence, and only key can reach one --
-    #   either button greys out where its side of timeline is empty.
+    # Step that lands says nothing, as page's own does.
+    #   Scene and view both move, and that is answer.
+    #   Only refusal earns sentence, and only key can reach one.
+    #     Either button greys out where its side of timeline is empty.
     if not stepHistory(panel, scene, camera, HISTORY_DESKTOP, is_undo):
       panel.say(stepMessage(is_undo), now)
   layoutPanel(panel, scene, camera, HISTORY_DESKTOP, interaction.speedFlying, now)
@@ -1333,8 +1346,8 @@ proc renderFrame(
 proc exportFrame(path: string; width, height: int): string =
   ## Read framebuffer back and write it out as PNG, reporting what happened.
   ##   Must run before buffers are swapped, as back buffer is what was drawn into.
-  ##   Reads into program arena's pixel buffer, and writes through export's scratch, which
-  ##   it overwrites from start.
+  ##   Reads into program arena's pixel buffer, and writes through export's scratch.
+  ##     It overwrites that scratch from start.
   if len(path) == 0: return "Export path is empty; nothing written."
   doAssert width <= WIDTH_EXPORT_MAX and height <= HEIGHT_EXPORT_MAX,
     &"Window must fit the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound, raise " &
@@ -1367,8 +1380,8 @@ func downsampleInto(
 
 proc isPanelKeyed(panel: Panel): bool =
   ## Tell whether panel holds keys: widget that takes them, or list pointer opened.
-  ##   Open list holds them though no widget is focused, so Escape closes list alone, as
-  ##     Dear ImGui closes top popup on Escape.
+  ##   Open list holds them though no widget is focused.
+  ##     So Escape closes list alone, as Dear ImGui closes top popup on Escape.
   ##   Top menu is popup too, but `BackOut` sheds it in its order, so it holds none.
   gui.wantsKeys() or (gui.isPopupOpen() and not panel.is_menu_top_open)
 
@@ -1378,8 +1391,9 @@ func isKeyOfView(event: Event, is_panel_keyed: bool): bool =
   ##   Every press but Tab and modifier, until panel holds keys (`isPanelKeyed`).
   ##     Tab is how keys reach widget.
   ##     Modifier reaches it, so control-click types into field and shift drags faster.
-  ##   Navigation otherwise takes arrow that orbits and lands on widget, and view then drops
-  ##     every key; Escape would shed two things at once, since Dear ImGui closes menu too.
+  ##   Navigation otherwise takes arrow that orbits and lands on widget.
+  ##     View then drops every key.
+  ##     Escape would shed two things at once, since Dear ImGui closes menu too.
   ##   Every release passes, so Dear ImGui never holds key reader let go of.
   ##     Dear ImGui drops release of key it reads as up (`AddKeyAnalogEvent`), so it costs nothing.
   event.kind == uint32(EventKind.KeyDown) and not is_panel_keyed and
@@ -1388,8 +1402,8 @@ func isKeyOfView(event: Event, is_panel_keyed: bool): bool =
 
 func keyFor(scancode: uint32): Option[Key] =
   ## Translate one SDL scancode into key view knows it by, if it is one.
-  ##   Only numbering is this build's own; what each key does is
-  ##   `interaction.actionFor`'s, so both render paths and help answer from one table.
+  ##   Only numbering is this build's own; what each key does is `interaction.actionFor`'s.
+  ##     So both render paths and help answer from one table.
   if scancode == uint32(Scancode.W): some(Key.W)
   elif scancode == uint32(Scancode.A): some(Key.A)
   elif scancode == uint32(Scancode.S): some(Key.S)
@@ -1459,16 +1473,17 @@ proc handleEvent(
 ) =
   ## Fold one SDL3 event into camera placement, drag state, panel state or run state.
   ##   Mouse is ignored while GUI wants it, so dragging widget never turns view.
-  ##   Case runs on raw kind rather than `EventKind`: SDL3 sends kinds this binding never
-  ##   mirrored, and converting those to sparse enum is undefined.
+  ##   Case runs on raw kind rather than `EventKind`.
+  ##     SDL3 sends kinds this binding never mirrored.
+  ##     Converting those to sparse enum is undefined.
   ##   `now` is forwarded to drag's derived object, so it animates in.
   case event.kind
   of uint32(EventKind.Quit):
     is_running = false
   of uint32(EventKind.KeyDown):
     # Ask `isPanelKeyed`, which reads `wantsKeys`, not `wantsKeyboard`.
-    #   With navigation enabled latter is true from first frame and would swallow every
-    #   key view answers; see `gui_shim.cpp`.
+    #   With navigation enabled latter is true from first frame.
+    #     It would swallow every key view answers; see `gui_shim.cpp`.
     if panel.isPanelKeyed: return
     # Accept control on every platform, and command as well, for macOS.
     #   Control's own press carries modifier it is, and alone it descends, as page's does;
@@ -1483,8 +1498,9 @@ proc handleEvent(
       # Refuse view keys under alt, as page does: alt belongs to system.
       is_alted = (event.key.modifiers and MODIFIER_ALT) != 0
     if event.key.scancode == uint32(Scancode.Escape):
-      # Cancel what is in progress rather than quitting: one thing for each press, first of
-      #   what stands in `interaction.BackOut`'s order, which page's `keyboard.ts` asks too.
+      # Cancel what is in progress rather than quitting: one thing for each press.
+      #   It is first of what stands in `interaction.BackOut`'s order.
+      #   Page's `keyboard.ts` asks it too.
       #   Pressing twice to be sure would throw away unsaved scene; quitting is ctrl+Q.
       var standing: set[BackOut]
       if panel.is_help_open: standing.incl BackOut.Help
@@ -1513,16 +1529,16 @@ proc handleEvent(
     elif is_accelerator and event.key.scancode == uint32(Scancode.Q):
       is_running = false
     elif is_accelerator and event.key.keycode.isPrinted('z') and not is_shifted:
-      # Read undo and redo by key printed, as page's `e.key` does: control with Z is undo on
-      #   every layout, and QWERTZ prints Z where QWERTY prints Y.
+      # Read undo and redo by key printed, as page's `e.key` does.
+      #   Control with Z is undo on every layout, and QWERTZ prints Z where QWERTY prints Y.
       panel.is_undo_requested = true
     elif is_accelerator and
         (event.key.keycode.isPrinted('y') or (event.key.keycode.isPrinted('z') and is_shifted)):
       panel.is_redo_requested = true
     elif not is_accelerator and not is_alted and event.key.keycode == uint32(ord('/')):
       # Search objects list from anywhere, as page's `/` does (`keyboard.ts`).
-      #   Keycode rather than scancode: it names character printed, which is what reader
-      #   looks for, as page reads `e.key` for it.
+      #   Keycode rather than scancode: it names character printed.
+      #     That is what reader looks for, as page reads `e.key` for it.
       panel.is_search_focus_wanted = true
     elif not is_accelerator and not is_alted:
       # Answer keys 3D view binds, what makes canvas reachable without pointer.
@@ -1610,8 +1626,9 @@ proc handleEvent(
         HISTORY_DESKTOP.record(scene, camera)
       elif outcome.choice == some(DragChoice.More) and outcome.operands.isSome:
         # Hand pair to apply picker, way out of three operations into other twenty-four.
-        #   Both operands selected in drag order (m then n), picker opened beside pointer
-        #   that chose `more…`, as page's `openApplyPickerOnOperands` opens it.
+        #   Both operands selected in drag order (m then n).
+        #   Picker opened beside pointer that chose `more…`.
+        #     Page's `openApplyPickerOnOperands` opens it same way.
         panel.selection.selectOnly(outcome.operands.get.source)
         panel.selection.toggle(outcome.operands.get.destination)
         panel.showSelectionMenuAt(interaction.cursor)
@@ -1619,8 +1636,8 @@ proc handleEvent(
       button_dragging = none(uint8)
     elif event.button.button.toPointerButton.isSome and interaction.isClick(now):
       # Resolve plain click that began no drag.
-      #   Landed on empty space, or on one thing that is empty space, plane at horizon,
-      #   which `beginDrag` refuses so press could still become orbit.
+      #   Landed on empty space, or on one thing that is empty space, plane at horizon.
+      #     `beginDrag` refuses that plane so press could still become orbit.
       #   Clicking selects it, only way pointer can; both buttons, on same rule as branch
       #   above.
       if interaction.is_hover_backdrop and interaction.index_hover.isSome:
@@ -1670,8 +1687,9 @@ proc handleEvent(
       interaction.is_dragging_camera = true
     if is_dragging_orbit:
       panel.tween_camera.abandon()
-      # Hold what is under pointer, as page does: free flight holds sky, and selection
-      #   point on sphere about pivot. See `interaction.turnFollowing`.
+      # Hold what is under pointer, as page does.
+      #   Free flight holds sky, and selection point on sphere about pivot.
+      #   See `interaction.turnFollowing`.
       camera.turnFollowing(
         ScreenPosition(
           x: float(event.motion.x - event.motion.xrel),
@@ -1757,10 +1775,10 @@ proc driveDrag(
   ##   Every step is posted to SDL's queue rather than handed to `handleEvent`.
   ##     Point is exercising wiring between two, and one bug survived test calling
   ##     handler straight.
-  ##   Positions come from same `anchorFor`/`projectToScreen` pair overlay draws through,
-  ##   so cursor lands where object was drawn.
-  ##   Not reproducible frame for frame: real loop on real clock, so every seed's birth
-  ##   animation stands wherever wall time put it.
+  ##   Positions come from same `anchorFor`/`projectToScreen` pair overlay draws through.
+  ##     So cursor lands where object was drawn.
+  ##   Not reproducible frame for frame: real loop on real clock.
+  ##     So every seed's birth animation stands wherever wall time put it.
   ##     Look at capture; do not byte-compare.
   const
     (frame_reach_source, frame_press, frame_reach_target) = (2, 3, 4)
@@ -1825,8 +1843,8 @@ const KEYS_DRIVEN = [
   stepKey(Scancode.Return, 13'u32),  # Return is ASCII carriage return.
   stepKey(Scancode.Return, 13'u32, is_down = false),
   # Hold W four frames and let go.
-  #   Middle frames prove movement runs while key is down, release proves key-up wiring
-  #   exists; handler called directly would prove neither.
+  #   Middle frames prove movement runs while key is down, release proves key-up wiring exists.
+  #   Handler called directly would prove neither.
   stepKey(Scancode.W, uint32(ord('w'))),
   stepHold(), stepHold(), stepHold(),
   stepKey(Scancode.W, uint32(ord('w')), is_down = false),
@@ -1847,17 +1865,18 @@ const KEYS_DRIVEN = [
   ##   Walk focus, select, hold movement key, hold it hastened, orbit and dolly.
   ##   Touches every kind of binding, so one run says whether Dear ImGui's navigation has
   ##   swallowed lot.
-  ##   Trailing Tab is opposite check: application binds it to nothing, so
-  ##   `gui.wantsKeys` false before it and true afterwards is nav having taken it, which makes
-  ##   panels reachable.
+  ##   Trailing Tab is opposite check: application binds it to nothing.
+  ##     So `gui.wantsKeys` false before it and true afterwards is nav having taken it.
+  ##     That makes panels reachable.
 
 
 proc pushKey(
   window: Window; scancode: Scancode; keycode: uint32; modifiers: uint16; is_down: bool
 ) =
   ## Post one key event onto SDL's queue, as reader's keyboard sends it to window.
-  ##   Names window, as real key does: Dear ImGui's SDL3 backend drops key naming none, so
-  ##     scripted key would reach view and never panel.
+  ##   Names window, as real key does.
+  ##     Dear ImGui's SDL3 backend drops key naming none.
+  ##     So scripted key would reach view and never panel.
   var event = Event(kind: uint32(if is_down: EventKind.KeyDown else: EventKind.KeyUp))
   event.key.window_id = sdl3.windowId(window)
   event.key.scancode = uint32(scancode)
@@ -1890,11 +1909,11 @@ const TEXT_SEARCH_DRIVEN = "ground"
 proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: int) =
   ## Pick object search will not match, press `/`, then type label, one step per frame,
   ##   for `--drive-search`.
-  ##   Pick is made through panel rather than by click: claim is that search keeps it listed,
-  ##     and `--drive-select` holds clicks.
+  ##   Pick is made through panel rather than by click: claim is that search keeps it listed.
+  ##     `--drive-select` holds clicks.
   ##   Keys posted to queue rather than handed to `handleEvent`, for reason `driveDrag` gives.
-  ##   Typed as text event, which is what Dear ImGui reads into focused field, stamped with
-  ##     this window, since its backend drops event naming none of its own.
+  ##   Typed as text event, which is what Dear ImGui reads into focused field.
+  ##     Stamped with this window, since its backend drops event naming none of its own.
   ##   Frame between `/` and text lets field take keyboard `/` handed it.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   if count_drawn == frame_first - 1:
@@ -1926,9 +1945,9 @@ const  #  Fix place, radius and label of object `--drive-edit` edits.
 
 proc driveEdit(panel: var Panel, scene: var Scene, camera: Camera, count_drawn: int, now: float) =
   ## Add object far out, open edit on it, and save it unchanged frames later, for `--drive-edit`.
-  ##   Opened and saved through panel's own `beginSession` and `saveSession`, as row's
-  ##   buttons do: headless run has no pointer to press them with, as `--drive-search` has
-  ##   none for its pick.
+  ##   Opened and saved through panel's own `beginSession` and `saveSession`, as row's buttons do.
+  ##     Headless run has no pointer to press them with.
+  ##     `--drive-search` likewise has none for its pick.
   ##   Frames between lay session's coefficient grid out, every widget bound to staged value.
   const (frame_open, frame_save) = (3, 8)  # Past startup, so first frame's layout has settled.
   if count_drawn == frame_open:
@@ -1948,16 +1967,16 @@ proc driveSelect(
   window: Window; scene: Scene; camera: Camera; width, height, count_drawn: int; scale: DrawExtent
 ) =
   ## Drive click, then two shift-clicks, on first three objects, then drag off menu's object.
-  ##   Headless run then shows floating selection menu at each size and proves it does not
-  ##   swallow next drag; for `--drive-select`.
+  ##   Headless run then shows floating selection menu at each size; for `--drive-select`.
+  ##     Run proves menu does not swallow next drag.
   ##   Clicks with button that reveals menu, read from `isMenuRevealedOn`.
   ##     Script clicking other button would screenshot empty screen.
   ##   Which state is captured is `--frames`' to choose.
   ##     Menu over one object by frame 5, two by 7, three by 9, drag resolved by 13.
-  ##     One frame later than each step, because Dear ImGui hides auto-sized window for
-  ##     frame it measures it in.
-  ##   Split across two frames per gesture: hover is recomputed inside `renderFrame`, so
-  ##   press in same drain as its motion reads previous frame's pick.
+  ##     One frame later than each step.
+  ##       Dear ImGui hides auto-sized window for frame it measures it in.
+  ##   Split across two frames per gesture: hover is recomputed inside `renderFrame`.
+  ##     So press in same drain as its motion reads previous frame's pick.
   ##   Shift is set through `sdl3.setModState`: pushed event never reaches state
   ##   `getModState` reads.
   ##   Motion names this window, so Dear ImGui reads pointer over menu, and menu can swallow;
@@ -2028,10 +2047,11 @@ proc driveWheel(
   ## Pick object `b` with button that reveals menu, then turn wheel over menu,
   ##   for `--drive-wheel`.
   ##   Menu scrolls nothing, so wheel there should zoom view about pick, as on page.
-  ##   Waits on pick's ease itself rather than frame count: menu rides object while ease
-  ##     carries it, so pointer sent early could land beside menu.
-  ##   Posted to SDL's queue, split across frames, for reasons `driveDrag` and `driveSelect`
-  ##     give; same warning about byte-comparing.
+  ##   Waits on pick's ease itself rather than frame count.
+  ##     Menu rides object while ease carries it.
+  ##     So pointer sent early could land beside menu.
+  ##   Posted to SDL's queue, split across frames, for reasons `driveDrag` and `driveSelect` give.
+  ##     Same warning about byte-comparing holds.
   ##   Pointer events name this window, since Dear ImGui must read pointer over menu as it
   ##     would; see `MouseMotionEvent`.
   const frame_first = 2  # Past startup, so first frame's layout has settled.
@@ -2098,8 +2118,8 @@ proc driveBulk(
 ) =
   ## Pick first two objects, hide both from menu and undo once, then delete both and undo
   ##   once, for `--drive-bulk`.
-  ##   Through panel's own `hideSelected` and `deleteSelected`, as menu's buttons call them:
-  ##     headless run has no pointer to press them with, as `--drive-edit` has none.
+  ##   Through panel's own `hideSelected` and `deleteSelected`, as menu's buttons call them.
+  ##     Headless run has no pointer to press them with, as `--drive-edit` has none.
   ##   One act for each frame, read next frame, once its layout has run.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   let step = count_drawn - frame_first
@@ -2132,8 +2152,8 @@ proc driveBulk(
 proc driveFields(drive: var FieldsDrive; panel: var Panel; camera: var Camera; count_drawn: int) =
   ## Feed view section's field of view and distance values past their bounds,
   ##   for `--drive-fields`.
-  ##   Through panel's own `commitFieldOfView` and `commitDistance`, as fields call them:
-  ##     headless run types into no Dear ImGui field, as `--drive-edit` presses no button.
+  ##   Through panel's own `commitFieldOfView` and `commitDistance`, as fields call them.
+  ##     Headless run types into no Dear ImGui field, as `--drive-edit` presses no button.
   ##   Entry left empty never reaches either, since Dear ImGui keeps value field held.
   ##   Puts camera back, for what run draws after.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
@@ -2162,10 +2182,10 @@ proc driveHover(
 ) =
   ## Place pointer at middle of view, pick by keyboard, hold right arrow, then let go,
   ##   for `--drive-hover`.
-  ##   Keyboard pick carries its object to middle, under pointer that never moves, so hover
-  ##     must follow ease there.
-  ##   Held arrow then orbits about pick, which stays under pointer, so hover must drop for
-  ##     whole move and come back once it ends, as page's does.
+  ##   Keyboard pick carries its object to middle, under pointer that never moves.
+  ##     So hover must follow ease there.
+  ##   Held arrow then orbits about pick, which stays under pointer.
+  ##     So hover must drop for whole move and come back once it ends, as page's does.
   ##   Reads in each frame what frame before it picked, once its layout has run.
   ##   Pointer event names this window, so Dear ImGui reads pointer where view does.
   const frame_first = 2  # Past startup, so first frame's layout has settled.
@@ -2208,23 +2228,23 @@ const KEYS_UNDO_DRIVEN = [
   (Scancode.Z, uint32(ord('z')), MODIFIER_CONTROL, true),  # Undo under test.
   (Scancode.Z, uint32(ord('z')), MODIFIER_CONTROL, false),
 ]  ## List keys `--drive-undo` sends after construction lands.
-  ##   Orbit and rise, held frame each, far enough that view left there cannot be mistaken
-  ##   for one construction was made from, then undo.
+  ##   Orbit and rise, held frame each, then undo.
+  ##     Far enough that view left there cannot be mistaken for one construction was made from.
   ##   Scancode, keycode, modifiers, down or up.
-  ##   Every press is paired with release: arrow left down orbits every frame, so undo
-  ##   restores view and still-held key takes it away again.
+  ##   Every press is paired with release: arrow left down orbits every frame.
+  ##     So undo restores view and still-held key takes it away again.
 
 proc driveUndo(
   window: Window; scene: Scene; camera: Camera; width, height, count_drawn: int; scale: DrawExtent
 ) =
   ## Drive construction drag onto second object, orbit well away, then undo, one step per frame.
   ##   For `--drive-undo`.
-  ##   Point is view: undo puts camera back where construction was made from, and only way
-  ##   to see that through key wiring, panel and tween is to look at frames.
-  ##     Frame 6 shows view built from, 10 how far orbit went, 12 or later where undo left
-  ##     it: 6 and 12 should match.
-  ##   Posted to SDL's queue, split across frames, for reasons `driveDrag` and
-  ##   `driveSelect` give; same warning about byte-comparing.
+  ##   Point is view: undo puts camera back where construction was made from.
+  ##     Only way to see that through key wiring, panel and tween is to look at frames.
+  ##     Frame 6 shows view built from, 10 how far orbit went, 12 or later where undo left it.
+  ##       Frames 6 and 12 should match.
+  ##   Posted to SDL's queue, split across frames, for reasons `driveDrag` and `driveSelect` give.
+  ##     Same warning about byte-comparing holds.
   const
     frame_first = 2  # Past startup, so first frame's layout has settled.
     steps_drag = 4  # Reach source, press, reach target, release.
@@ -2253,8 +2273,8 @@ proc driveUndo(
         else: uint32(EventKind.MouseButtonUp)
     )
     # Press left button, not right.
-    #   Right release commits wedge cursor stands in, and scripted cursor on its target
-    #   stands in none; left takes proposal.
+    #   Right release commits wedge cursor stands in.
+    #     Scripted cursor on its target stands in none; left takes proposal.
     event.button.button = uint8(MouseButton.Left)
     sdl3.pushEvent(addr event)
     return
@@ -2272,8 +2292,8 @@ proc positionOverSky(
   scene: Scene; camera: Camera; view_projection: Matrix4; width, height: int
 ): Option[ScreenPosition] =
   ## Find point on screen where topmost thing under cursor is plane at horizon.
-  ##   Scanned rather than hard-coded: which patch is bare sky depends on scene and camera,
-  ##   and fixed pixel would quietly start testing something else.
+  ##   Scanned rather than hard-coded: which patch is bare sky depends on scene and camera.
+  ##     Fixed pixel would quietly start testing something else.
   const step_scan = 40
   let scale = camera.drawExtentFor(height, REACH_SCENE)
   for y in countup(step_scan, height - step_scan, step_scan):
@@ -2288,9 +2308,8 @@ proc driveSky(scene: var Scene; camera: Camera; width, height, count_drawn: int;
   ## Drive left drag across bare sky, then plain click on it, one step per frame.
   ##   For `--drive-sky`.
   ##   Guards one regression pickable horizon plane could cause.
-  ##     Drawn as dome over every direction, it is hovered wherever nothing else is, and
-  ##     press on it starting drag would stop press on empty space falling through to
-  ##     camera.
+  ##     Drawn as dome over every direction, it is hovered wherever nothing else is.
+  ##     Press on it starting drag would stop press on empty space falling through to camera.
   ##     Drag below must turn view and build nothing; click must select sky.
   ##   Posted to SDL's queue, for reason `driveDrag` gives.
   const
@@ -2343,8 +2362,8 @@ proc driveSky(scene: var Scene; camera: Camera; width, height, count_drawn: int;
 const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send.
   LETTERS_STANDING = "HMGEPS"
     ## Spell what stands for Escape to shed, one letter each, in `interaction.BackOut`'s order.
-    ##   Help, top menu, gesture, edit, selection menu (P for its pop-up), selection: as page's
-    ##   `escape.ts` spells it, so both runs report one sequence.
+    ##   Help, top menu, gesture, edit, selection menu (P for its pop-up), selection.
+    ##     Order is as page's `escape.ts` spells it, so both runs report one sequence.
   LABEL_ESCAPE_DRAGGED = "o"
     ## Spell label of object `--drive-escape` drags from: origin, which opening view centres.
   FRAMES_HELD_CHORDS = 60
@@ -2382,8 +2401,9 @@ proc driveEscape(
   ##       of its own.
   ##   One press for each frame, read next frame, once its layout has run.
   ##   One press more than things standing, which must shed nothing.
-  ##   Then edit stands again with its colour list open and no navigation cursor, as pointer
-  ##     leaves it, and one press must close list alone.
+  ##   Then edit stands again with its colour list open and no navigation cursor.
+  ##     That is state pointer leaves it in.
+  ##     One press must close list alone.
   const frame_first = 2  # Past startup, so first frame's layout has settled.
   let step = count_drawn - frame_first
   if step < 0: return
@@ -2458,8 +2478,8 @@ proc driveChords(
   ##   Each hold from rest for `FRAMES_HELD_CHORDS` frames, read frame after its release.
   ##   Last frame of control's hold also reads whether Dear ImGui holds it.
   ##   QWERTZ prints Z where QWERTY prints Y.
-  ##     Undo goes at Y's place with Z's print, and redo at Z's place with Y's print, as
-  ##       page's `keys.ts` dispatches them.
+  ##     Undo goes at Y's place with Z's print, and redo at Z's place with Y's print.
+  ##       Page's `keys.ts` dispatches them same way.
   const
     frame_first = 3  # Past startup, so first frame's layout has settled.
     held = FRAMES_HELD_CHORDS
@@ -2532,8 +2552,9 @@ proc verdictDriven(
     echo (if is_passing: "  ok   " else: " FAIL  ") & name & " -- " & detail
 
   # Font face nobody installed is its own verdict, and fires only in run driven without one.
-  #   Claim is that run did its scripted work anyway: focus moved, which is what
-  #   `--drive-keys` is for, while Dear ImGui had no font face to set interface in.
+  #   Claim is that run did its scripted work anyway: focus moved.
+  #     Focus moving is what `--drive-keys` is for.
+  #     Dear ImGui meanwhile had no font face to set interface in.
   if not gui.isFontLoaded():
     report(
       "a font face nobody installed leaves the run standing, and names itself",
@@ -2542,9 +2563,10 @@ proc verdictDriven(
     )
 
   if options.is_search_driven:
-    # Count objects labelled with what was typed, apart from `scene.handlesMatching`, so list
-    #   is held to something other than rule it runs. Label typed is in no kind word, so
-    #   labels alone are whole count; pick made first is labelled otherwise, so it adds one.
+    # Count objects labelled with what was typed, apart from `scene.handlesMatching`.
+    #   So list is held to something other than rule it runs.
+    #   Label typed is in no kind word, so labels alone are whole count.
+    #   Pick made first is labelled otherwise, so it adds one.
     var
       handles: array[OBJECTS_MAX, int]
       labelled = 0
@@ -2567,11 +2589,12 @@ proc verdictDriven(
     )
 
   # Scene filled to capacity is its own verdict, and fires only in run driven with one.
-  #   Claim is that longest list this build can hold leaves what sits under it on window:
-  #   list used to run window's whole length, so `view` and message line were reached by
-  #   scrolling, and heading that collapses list was reached by scrolling back up.
-  #   Read as room left rather than as pixels of list: what matters is that something was
-  #   left, whatever window height this machine gave.
+  #   Claim is that longest list this build can hold leaves what sits under it on window.
+  #     List used to run window's whole length.
+  #     So `view` and message line were reached by scrolling.
+  #     Heading that collapses list was reached by scrolling back up.
+  #   Read as room left rather than as pixels of list.
+  #     What matters is that something was left, whatever window height this machine gave.
   if scene.isFull:
     report(
       "a full object list leaves what follows it on the window",
@@ -2580,9 +2603,10 @@ proc verdictDriven(
     )
 
   # Menu is its own verdict, and fires only in run that opened it.
-  #   Claim is that `☰` opens menu with its groups in it, and that demo group offers every
-  #   size `orrery` has rather than sizes written out here -- which is what keeps it level
-  #   with browser's, built from `nimDemoScales`.
+  #   Claim is that `☰` opens menu with its groups in it.
+  #   Claim is also that demo group offers every size `orrery` has.
+  #     It offers no sizes written out here.
+  #     That keeps it level with browser's, built from `nimDemoScales`.
   if options.is_menu_driven:
     report(
       "the menu opens, and offers the demo at every size the orrery has",
@@ -2591,8 +2615,9 @@ proc verdictDriven(
     )
 
   # Edit is its own verdict, and fires only in run that asked for it.
-  #   Claim is that edit opened on object far out and saved unchanged writes back every
-  #   coefficient and its radius to bit. Exact, not approximate: nothing rounding is claim.
+  #   Claim is that edit opened on object far out and saved unchanged writes back to bit.
+  #     It writes back every coefficient and its radius.
+  #   Exact, not approximate: nothing rounding is claim.
   if options.is_edit_driven:
     let expected = PLACE_EDIT_DRIVEN.toMultivector
     var
@@ -2616,9 +2641,10 @@ proc verdictDriven(
     )
 
   # Font faces are their own verdict, and fire only in run that asked for them.
-  #   Claim is that every codepoint each role sets draws from glyph of some font face merged into
-  #   that role's, never from `.notdef` (Article X.8). Title role sets panel headings alone,
-  #   and is asked for those; other three are asked for every text build writes.
+  #   Claim is that every codepoint each role sets draws from glyph, never from `.notdef`.
+  #     Glyph comes from some font face merged into that role's (Article X.8).
+  #   Title role sets panel headings alone, and is asked for those.
+  #   Other three are asked for every text build writes.
   if options.is_font_faces_driven:
     let codepoints_shown = codepointsShown()
     for role in RoleFontFace:
@@ -2640,11 +2666,13 @@ proc verdictDriven(
       )
 
   # Three roles, three font faces, and every run says so.
-  #   Claim is that each role got font face of its own rather than falling back to interface
-  #   font face: fallback draws readable panel and silently loses distinction between heading,
-  #   body and notation, which is exactly failure nobody would see in headless run.
-  #   Skipped where interface font face itself is absent, since that run is already reported
-  #   above and asking two questions about one missing directory says nothing new.
+  #   Claim is that each role got font face of its own.
+  #     It did not fall back to interface font face.
+  #   Fallback draws readable panel.
+  #     It silently loses distinction between heading, body and notation.
+  #     That is exactly failure nobody would see in headless run.
+  #   Skipped where interface font face itself is absent, since that run is already reported above.
+  #     Asking two questions about one missing directory says nothing new.
   if gui.isFontLoaded():
     report(
       "each type role is drawn in a font face of its own",
@@ -2653,8 +2681,8 @@ proc verdictDriven(
     )
 
   if options.is_key_driven:
-    # Check menu Enter opened, with no pointer, hangs centred above its object, as page's
-    #   `menus.ts` holds: bottom middle of box laid out on point core names.
+    # Check menu Enter opened, with no pointer, hangs centred above its object.
+    #   Page's `menus.ts` holds same: bottom middle of box laid out on point core names.
     let
       box = panel.box_menu_selection
       hung = pointMenuHung(
@@ -2690,8 +2718,9 @@ proc verdictDriven(
         &"nav enabled {gui.isNavEnabled()}",
     )
     # Where pick put pivot is read off ease's own destination, not where slide started.
-    #   First held key can land while ease still carries, and ease then finishes carrying
-    #   pivot onto what was picked underneath orbit; see `camera.abandon`.
+    #   First held key can land while ease still carries.
+    #     Ease then finishes carrying pivot onto what was picked underneath orbit.
+    #     See `camera.abandon`.
     #   Read about camera's own view origin, since destination is held about its own.
     let
       destination = panel.tween_camera.destination
@@ -2700,8 +2729,8 @@ proc verdictDriven(
     report(
       "a held key orbited the view, and left the pivot where the pick put it",
       # Script selects before it holds anything, so every held key here orbits.
-      #   Both axes are asked for: `w` raises and sideways key turns, and one alone would
-      #   pass on camera that had lost other.
+      #   Both axes are asked for: `w` raises and sideways key turns.
+      #     One alone would pass on camera that had lost other.
       #   Orbit after pick must not move pivot off what was picked at all.
       abs(camera.azimuth - camera_before_slide.azimuth) > 1.0e-6 and
       abs(camera.elevation - camera_before_slide.elevation) > 1.0e-6 and
@@ -2779,8 +2808,8 @@ proc verdictDriven(
         &"{more_seen.corner[1]:.1f}), pointer and inset at ({wanted[0]:.1f}, {wanted[1]:.1f})",
     )
   if options.is_escape_driven:
-    # Check one thing shed for each press, in order page's `escape.ts` holds too: after
-    #   press k stands what stood before, less first k.
+    # Check one thing shed for each press, in order page's `escape.ts` holds too.
+    #   After press k stands what stood before, less first k.
     var (is_ordered, readings) = (len(escape_drive.seen) == len(LETTERS_STANDING) + 2, "")
     for k, letters in escape_drive.seen:
       if letters != LETTERS_STANDING.substr(k): is_ordered = false
@@ -2934,8 +2963,8 @@ proc runInteractive(
   camera: var Camera,
 ) =
   ## Draw frames, folding input in, until user or command line asks to stop.
-  ##   Exceeds sixty-line default: sequential per-frame state machine threading dozen
-  ##   mutable locals through one loop body.
+  ##   Exceeds sixty-line default.
+  ##     Sequential per-frame state machine threading dozen mutable locals through one loop body.
   ##     Splitting would pass most by `var` across new boundary, trading readable loop for
   ##     indirection.
   var
@@ -2972,14 +3001,15 @@ proc runInteractive(
     # Record what `more…` opened, frame after `--drive-drag` lets go on it.
     more_seen = MoreSeen()
     # Record camera as first held motion key found it.
-    #   Picking turns orbit about what was picked, and script selects before it slides, so
-    #   opening placement is not what slide starts from.
+    #   Picking turns orbit about what was picked, and script selects before it slides.
+    #     So opening placement is not what slide starts from.
     #   Ease gives way round up by first held frame, so from there height is slide's own.
     camera_before_slide = camera_opened
     is_slide_started = false
     # Record scene as gestures found it, after drives' setup frame.
-    #   `--drive-sky` builds horizon plane it needs, and counting before that would make
-    #   precondition look like something drag built; no gesture commits this early.
+    #   `--drive-sky` builds horizon plane it needs.
+    #     Counting before that would make precondition look like something drag built.
+    #   No gesture commits this early.
     count_settled = count_opened
     # Record what `--drive-wheel` learns between its frames; see `driveWheel`.
     wheel_drive = WheelDrive()
@@ -2995,8 +3025,8 @@ proc runInteractive(
 
   while is_running:
     # Turn frame's measurements over, on two-frame lifetime frame arenas keep; see `timings`.
-    #   Frame arenas themselves turn just before frame draws, so events below read last
-    #   frame's placements; see `turnFrame`.
+    #   Frame arenas themselves turn just before frame draws.
+    #     So events below read last frame's placements; see `turnFrame`.
     openFrameTimings()
 
     # Take one reading per frame, shared by every drag completing this frame and by render.
@@ -3097,24 +3127,24 @@ proc runInteractive(
       )
 
     # Clear camera-drag flag here only, so release taking early return cannot leave it set.
-    #   Raised by motion that turns or slides camera, never by press: press that never
-    #   moves is click, and click has to know what it came down on.
+    #   Raised by motion that turns or slides camera, never by press.
+    #     Press that never moves is click, and click has to know what it came down on.
     if not (is_dragging_orbit or is_dragging_pan): interaction.is_dragging_camera = false
 
     # Move camera by one frame's worth of whatever is held, after events and before drawing.
     #   Elapsed time is frame time measured above, so hold travels same distance however
     #   fast machine draws.
-    #   Panel holding keys takes them back: Dear ImGui swallows releases, so anything held
-    #   has to be let go of here.
+    #   Panel holding keys takes them back.
+    #     Dear ImGui swallows releases, so anything held has to be let go of here.
     if panel.isPanelKeyed: interaction.releaseKeysAll()
     elif interaction.keys_held.len > 0:
       interaction.driveHeld(camera, seconds_frame, panel.selection.len > 0)
       panel.tween_camera.abandon()
 
     # Turn frame arenas over, after every event and before frame places scene.
-    #   This frame carves into block reclaimed here, while previous frame's block stays
-    #   readable until next turn. Events above read last frame's placements, which they
-    #   picked against.
+    #   This frame carves into block reclaimed here.
+    #   Previous frame's block stays readable until next turn.
+    #   Events above read last frame's placements, which they picked against.
     turnFrame()
     let (width, height) =
       renderFrame(
@@ -3315,8 +3345,9 @@ proc runStoryboard(
   captureStep("00_seeds")
 
   # Keep every object visible once added, dimming by recency.
-  #   Seeds are pinned at full colour throughout; derived object reads at full colour for
-  #   step creating it and one after, and grays out once two steps have passed.
+  #   Seeds are pinned at full colour throughout.
+  #   Derived object reads at full colour for step creating it and one after.
+  #     It grays out once two steps have passed.
   #   Only step's real operands count: unary operation's second index is placeholder (see
   #   `Step.index_second`).
   let heading_default = camera.frame.forward
@@ -3338,10 +3369,11 @@ proc runStoryboard(
     are_operative_previous = are_operative
 
     # Aim capture at horizon object, then restore default after.
-    #   Finite object is anchored where default heading frames it; horizon object stands
-    #   wherever construction landed it.
-    #   Representative point for line's great circle, since aiming along normal puts ring
-    #   at frame's edge; plane at horizon needs no aiming; lens stays default.
+    #   Finite object is anchored where default heading frames it.
+    #   Horizon object stands wherever construction landed it.
+    #   Representative point for line's great circle.
+    #     Aiming along normal puts ring at frame's edge.
+    #   Plane at horizon needs no aiming; lens stays default.
     camera = camera.placed(stanceFacing(
       camera.pivot + -camera.distance * heading_default, camera.pivot, camera.originView
     ))
@@ -3421,8 +3453,9 @@ proc main() =
   # Ask for multisampled framebuffer, and open without one where no visual offers it.
   #   Every line is thin quad; at four samples thin grid ribbon reads as line, with none
   #   as dotted.
-  #   Asked for rather than required: `llvmpipe` under `xvfb`, which every headless
-  #   capture runs on, refuses window outright rather than downgrading.
+  #   Asked for rather than required.
+  #     `llvmpipe` under `xvfb` refuses window outright rather than downgrading.
+  #     Every headless capture runs on it.
   sdl3.glSetAttribute(GL_MULTISAMPLEBUFFERS, 1)
   sdl3.glSetAttribute(GL_MULTISAMPLESAMPLES, SAMPLES_MULTISAMPLE)
   var window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
@@ -3448,8 +3481,8 @@ proc main() =
     path_font_title = fontFaceAt(ENV_FONT_TITLE, FONT_FACE_TITLE)
     path_font_mono = fontFaceAt(ENV_FONT_MONO, FONT_FACE_MONO)
   # Conversion is explicit, since implicit one from `let` is warned on and will be error.
-  #   Four bindings outlive call, and Dear ImGui copies each path before returning, so no
-  #   pointer here outlives string behind it.
+  #   Four bindings outlive call, and Dear ImGui copies each path before returning.
+  #     So no pointer here outlives string behind it.
   doAssert gui.init(
     window,
     context,
@@ -3463,8 +3496,9 @@ proc main() =
     cstring(path_font_mono),
   ), "Dear ImGui must start; got `false` from `gui.init`."
   defer: gui.shutdown()
-  # Second line only where there was file to load: absent one is already reported by
-  #   `fontFaceAt`, with what to do about it, and repeating it with empty path says less.
+  # Second line only where there was file to load.
+  #   Absent one is already reported by `fontFaceAt`, with what to do about it.
+  #   Repeating it with empty path says less.
   if not gui.isFontLoaded() and path_font.len > 0:
     echo &"Font face `{path_font}` would not load; operator notation will draw as boxes."
 

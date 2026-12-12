@@ -1,10 +1,11 @@
 ## Gather every text this build writes itself, and every codepoint those texts hold.
 ##
 ## One gathering for both front-ends, so font face that covers one covers other.
-##   Desktop's `--drive-font-faces` asks atlas of each role for these codepoints, and page's drive
-##   asks `cmap` of each font face it embeds for same ones (Article X.8).
-##   Read from where each text is composed -- catalogue, help, notation, basis names, wheel
-##   and units -- rather than listed here, so row added there is asked about untouched.
+##   Desktop's `--drive-font-faces` asks atlas of each role for these codepoints.
+##   Page's drive asks `cmap` of each font face it embeds for same ones (Article X.8).
+##   Read from where each text is composed, rather than listed here.
+##     Those places are catalogue, help, notation, basis names, wheel and units.
+##     So row added there is asked about untouched.
 ##   Names reader types are reader's own, and only printable ASCII among them is promised.
 ##
 ## Shared between desktop (`main.nim`) and browser (`bridge.nim`) render paths;

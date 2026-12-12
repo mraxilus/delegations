@@ -13,12 +13,13 @@
 ##   `mesh` holds tessellation, `scene` operations and formatting, `camera` transforms.
 ##
 ## Each suite is module of its own under `suites/`, sharing `suites/fixtures.nim`.
-##   Top-level tests compile into their module's init function, so one module made one C
-##   function of whole suite, which one `gcc` compiled alone; one module each gives compiler
-##   one C file each, compiled in parallel (PROVENANCE.md, Testing).
-##   Imported in alphabetised order (X.5), never read from directory. `test_camera` alone draws
-##   from seeded generator as it runs, and no suite before it draws, so each of its tests meets
-##   same draws here as alone. Suite drawing as it runs, sorted ahead of it, shifts its draws.
+##   Top-level tests compile into their module's init function.
+##     So one module made one C function of whole suite, which one `gcc` compiled alone.
+##   One module each gives compiler one C file each, compiled in parallel (PROVENANCE.md, Testing).
+##   Imported in alphabetised order (X.5), never read from directory.
+##   `test_camera` alone draws from seeded generator as it runs, and no suite before it draws.
+##     So each of its tests meets same draws here as alone.
+##     Suite drawing as it runs, sorted ahead of it, shifts its draws.
 ##   Each module also runs alone, e.g. `nim r -d:testing tests/suites/test_motors.nim`.
 
 {.experimental: "strictFuncs".}

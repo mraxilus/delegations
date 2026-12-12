@@ -45,8 +45,8 @@ type  #  Define mirrors of integer types of zlib.
 
 # Import zlib entry points one to one; see zlib manual for each.
 # Mark every binding `sideEffect`.
-#   Compiler assumes imported body is pure, so `func` calling one would compile; marked,
-#   only `proc` may reach effects, which is what makes `func` mean anything here.
+#   Compiler assumes imported body is pure, so `func` calling one would compile.
+#   Marked, only `proc` may reach effects, which is what makes `func` mean anything here.
 proc compressBound(source_length: Ulong): Ulong
   {.importc: "compressBound", header: HEADER_ZLIB, sideEffect.}
   ## Report largest size `compress2` can produce for `source_length` bytes.

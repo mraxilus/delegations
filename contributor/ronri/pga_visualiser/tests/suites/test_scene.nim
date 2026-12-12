@@ -3,17 +3,18 @@
 {.experimental: "strictFuncs".}
 
 import ./fixtures
-# Opened with `{.all.}`, so suite holds `applyOperation` to library's own `operated`, and
-#   `OPERATIONS_SLIDING` to operations that commute with slide.
+# Opened with `{.all.}`, so suite holds `applyOperation` to library's own `operated`.
+#   It also holds `OPERATIONS_SLIDING` to operations that commute with slide.
 import ../../src/pga_visualiser/scene {.all.}
 
 
 
 suite "Scene":
   test "the startup scene gives every seed point a colour of its own":
-    # Four points wearing one hue say they are one kind of thing, which is opposite of
-    #   what categorical palette is for; hand-added object takes next hue, so these
-    #   should too. `ground` and `o` keep hues reader learns to find them by.
+    # Four points wearing one hue say they are one kind of thing.
+    #   That is opposite of what categorical palette is for.
+    #   Hand-added object takes next hue, so these should too.
+    #   `ground` and `o` keep hues reader learns to find them by.
     var scene = initScene()
     addSeeds(scene)
     var inks: seq[Ink]
@@ -141,14 +142,17 @@ suite "Scene":
 
 
   test "points that coincide, and a point lying on its line, join to nothing, near and far":
-    # Coincident pair joins to exact zero. Point met on line joins with it to rounding of
-    #   zero, never exact zero: classification reads object at its own scale, so rounding
-    #   standing alone would read as plane. Operation answers zero for it instead.
-    #   Far out is two million units from world origin, as demo's HD 222237 b stands. Point
-    #   met there stands up to 2e-8 off line it was met on: rounding of where it stood,
-    #   which judgement about that point scales by. Line, plane and meet are catalogue's
-    #   own there, as reader builds them: library's join about world origin cancels line's
-    #   moment, and point met stands up to 7e-4 off it.
+    # Coincident pair joins to exact zero.
+    #   Point met on line joins with it to rounding of zero, never exact zero.
+    #     Classification reads object at its own scale.
+    #     So rounding standing alone would read as plane.
+    #   Operation answers zero for it instead.
+    #   Far out is two million units from world origin, as demo's HD 222237 b stands.
+    #     Point met there stands up to 2e-8 off line it was met on.
+    #     That is rounding of where it stood, which judgement about that point scales by.
+    #   Line, plane and meet are catalogue's own there, as reader builds them.
+    #     Library's join about world origin cancels line's moment.
+    #     Point met then stands up to 7e-4 off it.
     const rounded_floor = SAMPLES div 2
       #  Bound below how many joins carry rounding rather than exact zero.
       #    Law is about rounding; exact zeros alone would hold it vacuously.
@@ -180,8 +184,9 @@ suite "Scene":
 
 
   test "the catalogue's joins, meets and projections give what the library gives, near and far":
-    # Read at scale of result, i.e. scale-free copies compared: rounding of product stands
-    #   against its operands' scales, never against its smallest coefficient.
+    # Read at scale of result, i.e. scale-free copies compared.
+    #   Rounding of product stands against its operands' scales.
+    #     It never stands against its smallest coefficient.
     #   Far out is two million units from world origin, as demo's HD 222237 b stands.
     for offset in [
       Direction(x: 0.0, y: 0.0, z: 0.0),
@@ -211,10 +216,12 @@ suite "Scene":
 
 
   test "the catalogue runs about a local origin exactly the operations that commute with a slide":
-    # Run about world origin, and about origin slid away then slid back: commuting operation gives
-    #   same result either way, to billionth of operands' and result's scale. Every operation
-    #   outside set differs for some pair, so set is no wider and no narrower than library
-    #   allows. Never scale-free: scalar's copy is its sign, which slide keeps.
+    # Run about world origin, and about origin slid away then slid back.
+    #   Commuting operation gives same result either way.
+    #     Results agree to billionth of operands' and result's scale.
+    #   Every operation outside set differs for some pair.
+    #     So set is no wider and no narrower than library allows.
+    #   Never scale-free: scalar's copy is its sign, which slide keeps.
     #   Rounding of zero is passed over, as noise either way.
     let
       shift = Direction(x: 0.7, y: -1.3, z: 2.1).toMultivector
@@ -243,8 +250,9 @@ suite "Scene":
 
 
   test "a sum or a difference of two scales of one object is zero only where it cancels":
-    # Guards against break on purpose that no case caught (repository issue 970): difference
-    #   read off scale-free copies, as product is, takes point less twice itself for zero.
+    # Guards against break on purpose that no case caught (repository issue 970):
+    #   Difference read off scale-free copies, as product is.
+    #     That reading takes point less twice itself for zero.
     for i in 0..<SAMPLES:
       for m in [POINTS[i], LINES[i], PLANES[i]]:
         for ratio in [2.0, 0.5, 1.0e3, -4.0]:
@@ -255,11 +263,12 @@ suite "Scene":
 
 
   test "meet finds where a line crosses a plane even far outside its own drawn disc":
-    # `mesh.addPlane`'s disc is only rendering choice -- plane it represents is
-    #   same infinite object algebraically either way, and `WedgeAnti` (meet) reads
-    #   straight off that Multivector, never consulting `EXTENT_PLANE_F` or anything
-    #   drawn. Crossing plane three disc-radii out from its own drawn centre, well
-    #   outside circle `mesh.addPlane` actually fills, exercises that directly.
+    # `mesh.addPlane`'s disc is only rendering choice.
+    #   Plane it represents is same infinite object algebraically either way.
+    #   `WedgeAnti` (meet) reads straight off that Multivector.
+    #     It never consults `EXTENT_PLANE_F` or anything drawn.
+    #   Crossing plane three disc-radii out from its own drawn centre exercises that directly.
+    #     That crossing stands well outside circle `mesh.addPlane` actually fills.
     for i in 0..<SAMPLES:
       let
         plane = PLANES[i]
@@ -335,8 +344,8 @@ suite "Scene":
     #   `nimOperationNotation` hands out -- there is no second table to keep in step.
     check notationSubstituted(Operation.Wedge, "a", "b") == "a ∧ b"
     check notationSubstituted(Operation.Attitude, "L", "unused") == "L⊖"
-    # English name after symbols is full of ordinary m's and n's and must never
-    #   reach label; only symbolic prefix is substituted.
+    # English name after symbols is full of ordinary m's and n's and must never reach label.
+    #   Only symbolic prefix is substituted.
     check notationSubstituted(Operation.DualWeight, "g", "unused") == "g☆"
     check "weight dual" notin notationSubstituted(Operation.DualWeight, "g", "unused")
     # `𝐧` appears twice in projections, and both occurrences take operand name.
@@ -346,8 +355,9 @@ suite "Scene":
 
 
   test "a composite operand is parenthesised where the formula needs it, flat where not":
-    # Bug this guards: derived name was substituted bare, so meet of `a ∧ b` with `c` read
-    #   `a ∧ b ∨ c`, and expansion of `p` by `L ∨ G` read `p ∧ L ∨ G★`, naming other objects.
+    # Bug this guards: derived name was substituted bare, naming other objects.
+    #   Meet of `a ∧ b` with `c` read `a ∧ b ∨ c`.
+    #   Expansion of `p` by `L ∨ G` read `p ∧ L ∨ G★`.
     # Chain of one associative operator stays flat; any other binding wraps.
     check notationSubstituted(Operation.Wedge, "a ∧ b", "c") == "a ∧ b ∧ c"
     check notationSubstituted(Operation.Wedge, "a", "b ∧ c") == "a ∧ b ∧ c"
@@ -391,11 +401,12 @@ suite "Scene":
 
   test "a truncated label never splits a character, whatever the buffer lands on":
     # Bug this pins: bytes were copied until buffer filled, so three-byte
-    #   operator could be cut in half. Invalid tail reached browser as literal
-    #   `%e2%8a` where glyph belonged -- Nim's JS backend percent-escapes what it cannot
-    #   decode -- which is how it was found, in screenshot of objects list.
-    #   Every offset is walked, so whichever byte of operator cut lands on is
-    #   covered rather than whichever one this test's own text happens to produce.
+    #     operator could be cut in half.
+    #   Invalid tail reached browser as literal `%e2%8a` where glyph belonged.
+    #     Nim's JS backend percent-escapes what it cannot decode.
+    #     That is how it was found, in screenshot of objects list.
+    #   Every offset is walked, so whichever byte of operator cut lands on is covered.
+    #     Not just whichever one this test's own text happens to produce.
     for pad in 0..6:
       var storage: Label
       let text = 'x'.repeat(pad) & "∧∨⊖".repeat(LABEL_MAX)
@@ -412,11 +423,12 @@ suite "Scene":
     check storage.toText == exact
 
 
-  # Every magnitude two front-ends show has to read same in both, and values
-  #   most likely to break that are exact binary ties -- coefficient of 10.125 or 12345,
-  #   which user can simply type. C rounds tie to even and JavaScript rounds it away
-  #   from zero, so formatter that delegates to runtime disagrees with itself across
-  #   backends. Measured before rule was stated here: 330 of 7000 values differed.
+  # Every magnitude two front-ends show has to read same in both.
+  #   Values most likely to break that are exact binary ties.
+  #     Such is coefficient of 10.125 or 12345, which user can simply type.
+  #   C rounds tie to even and JavaScript rounds it away from zero.
+  #     So formatter that delegates to runtime disagrees with itself across backends.
+  #   Measured before rule was stated here: 330 of 7000 values differed.
   const magnitudes = [
     0.0, 1.0, -1.0, 3.5, -2.0, 0.25, 1664.0, 1234567.0, 0.00012345, 1e-7, 1e7,
     99999.0, 0.099999, 123.456, -0.0001, 1e-5, 9.9999e-5, 1000.0, 999.95, 6.02e23,
@@ -439,11 +451,11 @@ suite "Scene":
 
 
   test "magnitudesAgree: the browser's own formatter answers what C's does":
-    # One rule, two mechanisms: desktop reaches C's `%.4g` through `snprintf`, which
-    #   browser build has no runtime for, so `formatMagnitude` states same rule in
-    #   plain Nim. Only this test holds two together -- run it before changing either.
-    #   Skipped on JS backend, which has no `snprintf` to compare against; test
-    #   above is what runs there, and it pins text rather than second mechanism.
+    # One rule, two mechanisms: desktop reaches C's `%.4g` through `snprintf`.
+    #   Browser build has no runtime for it, so `formatMagnitude` states same rule in plain Nim.
+    #   Only this test holds two together -- run it before changing either.
+    #   Skipped on JS backend, which has no `snprintf` to compare against.
+    #     Test above is what runs there, and it pins text rather than second mechanism.
     when not defined(js):
       for value in magnitudes:
         if value == 0.0: continue  # C signs zero, this does not; pinned above.
@@ -455,11 +467,12 @@ suite "Scene":
 
 
   test "each power of two and of ten under 1e-300 reads as C writes it, down to least subnormal":
-    # Fault: scale to four digits took power of ten past 1e308, which is infinite, so
-    #   `5e-324` wrote `-.9223372036854775808e-323` under C and threw `RangeError` on page
-    #   (repository issue 970).
-    # Domain: each power of two from 2^-1074 to 2^-1000, and of ten from 1e-323 to 1e-300,
-    #   of each sign, against C's `%.4g`; text pinned for four, which page runs too.
+    # Fault: scale to four digits took power of ten past 1e308, which is infinite.
+    #   So `5e-324` wrote `-.9223372036854775808e-323` under C.
+    #   It threw `RangeError` on page (repository issue 970).
+    # Domain: each power of two from 2^-1074 to 2^-1000, and of ten from 1e-323 to 1e-300.
+    #   Of each sign, against C's `%.4g`.
+    #   Text pinned for four, which page runs too.
     check formatMagnitude(5.0e-324) == "4.941e-324"
     check formatMagnitude(-5.0e-324) == "-4.941e-324"
     check formatMagnitude(2.2250738585072014e-308) == "2.225e-308"
@@ -479,14 +492,18 @@ suite "Scene":
 
 
   test "a magnitude within an ulp of a tie of four digits rounds as C rounds it":
-    # Fault: product of value and power of ten rounded to exactly .5, so side of tie that
-    #   value stood on was lost: `2.3335` read `2.334`, where C reads `2.333` (repository
-    #   issue 1053).
-    # Domain: tie `d.ddd5` of each 101st mantissa from 9999 down to 1000, at each seventh
-    #   decade from 1e-323 to 1e300, of each sign, against C's `%.4g`. Beside each tie: double
-    #   on each side, and value 2^-41 and 2^-39 of it on each side, inside margin and out.
-    #   Text pinned for eight, which page runs too: two stand nearest any tie, within 1.1e-22
-    #   of it, one is exact tie, and one stands under tie that carry to 1e-10 hides.
+    # Fault: product of value and power of ten rounded to exactly .5.
+    #   So side of tie that value stood on was lost.
+    #   `2.3335` read `2.334`, where C reads `2.333` (repository issue 1053).
+    # Domain: tie `d.ddd5` of each 101st mantissa from 9999 down to 1000.
+    #   Each at each seventh decade from 1e-323 to 1e300, of each sign, against C's `%.4g`.
+    #   Beside each tie:
+    #     Double on each side.
+    #     Value 2^-41 and 2^-39 of it on each side, inside margin and out.
+    #   Text pinned for eight, which page runs too:
+    #     Two stand nearest any tie, within 1.1e-22 of it.
+    #     One is exact tie.
+    #     One stands under tie that carry to 1e-10 hides.
     const
       step_mantissa = 101
       step_decade = 7
@@ -524,9 +541,9 @@ suite "Scene":
 
 
   test "multivectors print every term they carry, and nothing else":
-    # Significant digits, not fixed decimal places: whole number reads as one, and
-    #   coefficient keeps only digits it actually carries. Basis elements are named
-    #   as library's own `$` names them, which is what keeps two GUIs 1-1.
+    # Significant digits, not fixed decimal places.
+    #   Whole number reads as one, and coefficient keeps only digits it actually carries.
+    #   Basis elements are named as library's own `$` names them, which is what keeps two GUIs 1-1.
     check formatMultivectorString(initElement(Basis.scalar, 0.0)) == "0 𝟏"
     check formatMultivectorString(Position(x: 2, y: 0, z: -3).toMultivector) ==
         "2 𝐞₁ - 3 𝐞₃ + 1 𝐞₄"
@@ -548,10 +565,12 @@ suite "Scene":
 
 
   test "a multivector prints each coefficient that is not finite, and each term beside it":
-    # Fault: infinite coefficient set floor of what prints at infinity, so `-inf 𝐞₁ + 1 𝐞₄`
-    #   printed `0 𝟏` (repository issue 970). NaN never set floor, and printed.
-    # Domain: each value that is not finite, at each basis element, beside 2 on another and
-    #   rounding of 1e-12 on third, which stands under billionth of finite largest.
+    # Fault: infinite coefficient set floor of what prints at infinity.
+    #   So `-inf 𝐞₁ + 1 𝐞₄` printed `0 𝟏` (repository issue 970).
+    #   NaN never set floor, and printed.
+    # Domain: each value that is not finite, at each basis element.
+    #   Each stands beside 2 on another and rounding of 1e-12 on third.
+    #     That rounding stands under billionth of finite largest.
     for b in Basis:
       let
         other = if b == Basis.E4: Basis.E1 else: Basis.E4
@@ -570,8 +589,8 @@ suite "Scene":
 
 
   test "a value of no kind is named for what it is, and mixed grade only where it is mixed":
-    # Fault: zero, scalar and antiscalar each read "mixed grade, nothing to draw", so dot of
-    #   two points said it gave mixed grade (repository issue 970).
+    # Fault: zero, scalar and antiscalar each read "mixed grade, nothing to draw".
+    #   So dot of two points said it gave mixed grade (repository issue 970).
     for scale in [1.0e-6, 1.0, -3.0, 1.0e6]:
       check kindText(initElement(Basis.scalar, scale)) == "scalar, nothing to draw"
       check kindText(initElement(Basis.E1234, scale)) == "antiscalar, nothing to draw"
@@ -594,8 +613,8 @@ suite "Scene":
 
 
   test "a value that is not finite says so, and a subnormal one reads its grade and draws nothing":
-    # Fault: value with NaN, infinite or subnormal coefficient read "zero, nothing to draw", so
-    #   subnormal antiscalar said it was zero (repository issue 970, D5).
+    # Fault: value with NaN, infinite or subnormal coefficient read "zero, nothing to draw".
+    #   So subnormal antiscalar said it was zero (repository issue 970, D5).
     for m in [initElement(Basis.scalar, NaN), initElement(Basis.E1234, NaN),
         initElement(Basis.scalar, Inf), initElement(Basis.E1234, -Inf),
         initElement(Basis.scalar, Inf) + POINTS[0], POINTS[0] + initElement(Basis.E1, NaN),
@@ -616,8 +635,8 @@ suite "Scene":
 
   test "a line a metre long prints the terms it carries, and no rounding beside them":
     # Its coefficients stand near 1e-12 one unit out, under library's absolute tolerance.
-    #   Term prints against largest coefficient instead, as `classify` reads it, so line
-    #   reads as line in panel rather than as zero.
+    #   Term prints against largest coefficient instead, as `classify` reads it.
+    #     So line reads as line in panel rather than as zero.
     let
       metre = 1.0 / (1000.0 * KILOMETRES_PER_ASTRONOMICAL_UNIT)
       base = Position(x: 0.2512598425822558, y: 0.9679196720314863, z: 0.0)
@@ -633,10 +652,11 @@ suite "Scene":
 
 
   test "handlesCreated walks creation order, whatever order the handles fell in":
-    # Arena reuses most recently freed handle, so handle order stops being creation
-    #   order moment anything is removed. This is what save path walks, and what
-    #   `born`-sorted list could not answer: two objects added in one frame share reading,
-    #   and replayed object's own born is stamped into future.
+    # Arena reuses most recently freed handle.
+    #   So handle order stops being creation order moment anything is removed.
+    #   This is what save path walks, and what `born`-sorted list could not answer:
+    #     Two objects added in one frame share reading.
+    #     Replayed object's own born is stamped into future.
     var scene = initScene()
     for i in 0..<6:
       discard scene.addObject(POINTS[i], "p" & $i, inkCycled(i))
@@ -665,8 +685,9 @@ suite "Scene":
 
 
   test "handlesCreated orders a scrambled arena of hundreds, not just a handful":
-    # Heapsort has cases insertion sort never exercised: many objects, handles freed and
-    #   refilled throughout, so ordinals sit nowhere near their handles.
+    # Heapsort has cases insertion sort never exercised:
+    #   Many objects, handles freed and refilled throughout.
+    #   So ordinals sit nowhere near their handles.
     var scene = initScene()
     let count_wanted = min(OBJECTS_MAX, 300)
     for i in 0..<count_wanted:
@@ -685,8 +706,9 @@ suite "Scene":
 
 
   test "a search finds each word in label or kind word, whatever its case":
-    # List of five thousand is searched for one body by part of its name, and for one
-    #   kind by kind word; every word of search has to stand, each in either place.
+    # List of five thousand is searched for one body by part of its name.
+    #   It is searched for one kind by kind word too.
+    #   Every word of search has to stand, each in either place.
     var scene = initScene()
     let
       jupiter = scene.addObject(POINTS[0], "Jupiter", Ink.Rose)
@@ -723,8 +745,9 @@ suite "Scene":
 
 
   test "handlesMatching keeps creation order, and keeps the selection and edit row listed":
-    # Handle order parts from creation order once anything is removed, and list reads in
-    #   creation order; selection and row being edited stay under reader searching past them.
+    # Handle order parts from creation order once anything is removed.
+    #   List reads in creation order.
+    #   Selection and row being edited stay under reader searching past them.
     var scene = initScene()
     for i in 0..<6:
       let parity = if i mod 2 == 0: "even" else: "odd"
@@ -738,8 +761,8 @@ suite "Scene":
     var counts = scene.handlesMatching("EVEN", handles, [])
     check scene.labelled(handles, counts.count_shown) == @["even0", "even4", "even6"]
     check counts.count_matched == 3
-    # Kept rows sit where they sit without search, whatever order they were picked in; kept
-    #   row that matches anyway is counted once, as match.
+    # Kept rows sit where they sit without search, whatever order they were picked in.
+    #   Kept row that matches anyway is counted once, as match.
     counts = scene.handlesMatching("even", handles, [5, 1, 4, 1])
     check scene.labelled(handles, counts.count_shown) ==
         @["even0", "odd1", "even4", "odd5", "even6"]
@@ -755,8 +778,8 @@ suite "Scene":
 
 
   test "revisionPlacingAt stamps the handle an edit touched, and every handle after a restore":
-    # Front-end re-places only handles stamped past what it holds, so stamp must move for
-    #   exactly handles whose placing inputs did.
+    # Front-end re-places only handles stamped past what it holds.
+    #   So stamp must move for exactly handles whose placing inputs did.
     var scene = initScene()
     for i in 0..<4: discard scene.addObject(POINTS[i], "p" & $i, inkCycled(i))
     let revision_built = scene.revision
@@ -777,9 +800,10 @@ suite "Scene":
 
 
   test "restoreFrom lands on a revision no earlier state carried":
-    # Assignment restored snapshot's own revision, and bump after it landed on very
-    #   number of edit being undone -- so front-end holding meshes on it drew
-    #   undone object until camera moved. Measured on built page.
+    # Assignment restored snapshot's own revision.
+    #   Bump after it landed on very number of edit being undone.
+    #   So front-end holding meshes on it drew undone object until camera moved.
+    #   Measured on built page.
     var scene = initScene()
     discard scene.addObject(POINTS[0], "a", Ink.Rose)
     let snapshot = scene
@@ -797,16 +821,17 @@ suite "Scene":
     check scene.revision > revision_edit
 
 
-  # Where versions 2 to 5 wrote `Rose`: one past today's, palette then holding retired
-  #   structural ink `Algebra` at ordinal 7 before every hue; see `scene.upgradedFrom5`.
+  # Where versions 2 to 5 wrote `Rose`: one past today's.
+  #   Palette then held retired structural ink `Algebra` at ordinal 7 before every hue.
+  #   See `scene.upgradedFrom5`.
   const
     ordinal_ink_rose_v5 = ord(Ink.Rose) + 1
     ordinal_ink_algebra_v5 = 7
 
   proc savedWith(ordinal: int, radius = RADIUS_OBJECT_DEFAULT): ObjectSaved =
     ## Build object differing from its neighbours only in palette index and radius.
-    ##   Two fields version boundaries have ever changed and kept; radius defaults, since
-    ##   most cases care about palette alone.
+    ##   Two fields version boundaries have ever changed and kept.
+    ##   Radius defaults, since most cases care about palette alone.
     ObjectSaved(
       ink_ordinal: ordinal,
       is_visible: true,
@@ -817,8 +842,8 @@ suite "Scene":
 
 
   test "an object already at this version is carried up unchanged":
-    # Chain has to be no-op on file this build wrote, or every save/load round
-    #   trip quietly rewrites something.
+    # Chain has to be no-op on file this build wrote.
+    #   Else every save/load round trip quietly rewrites something.
     for ordinal in ord(Ink.low)..ord(Ink.high):
       let carried = objectUpgraded(savedWith(ordinal), VERSION_SCENE)
       check carried.isSome
@@ -838,8 +863,8 @@ suite "Scene":
 
 
   test "a version-3 object is given the radius version 3 drew everything at":
-    # Version 3 wrote no radius, so whatever reader had in field is overwritten, not
-    #   trusted: parser passing garbage or zero there must still land on default.
+    # Version 3 wrote no radius, so whatever reader had in field is overwritten, not trusted.
+    #   Parser passing garbage or zero there must still land on default.
     for stale in [0.0, -1.0, 7.0, NaN]:
       let carried = objectUpgraded(savedWith(ordinal_ink_rose_v5, stale), 3'u8)
       check carried.isSome
@@ -855,8 +880,9 @@ suite "Scene":
 
 
   test "only versions 5 and 6 carry a shines byte, and this build writes none":
-    # Byte is skipped on reading and nothing is carried from it, so whole of what
-    #   version pair means is which offsets bytes after it parse from; see `encodeSceneFile`.
+    # Byte is skipped on reading and nothing is carried from it.
+    #   So whole of what version pair means is which offsets bytes after it parse from.
+    #   See `encodeSceneFile`.
     for version in VERSION_SCENE_LEAST..<VERSION_SCENE_SHINE:
       check not isCarryingShine(version)
     for version in VERSION_SCENE_SHINE..VERSION_SCENE_SHINE_LAST:
@@ -867,8 +893,9 @@ suite "Scene":
 
 
   test "a version-5 hue past the retired debug ink moves one down, and that ink is refused":
-    # Version 6 dropped structural `Algebra` from palette; ordinals past it shift, ones
-    #   before it stand, and byte naming ink no build ever assigned is corrupt.
+    # Version 6 dropped structural `Algebra` from palette.
+    #   Ordinals past it shift, and ones before it stand.
+    #   Byte naming ink no build ever assigned is corrupt.
     for ordinal in 0..<ordinal_ink_algebra_v5:
       check objectUpgraded(savedWith(ordinal), 5'u8).get.ink_ordinal == ordinal
     check objectUpgraded(savedWith(ordinal_ink_algebra_v5), 5'u8).isNone
@@ -880,12 +907,13 @@ suite "Scene":
 
 
   test "a version-2 object needs nothing doing to it but is walked all the same":
-    # Version 2 and 3 differ only in what object *sequence* promises, so object's own
-    #   fields come through untouched -- and must not be folded by version-1 step.
-    #   Compared field by field rather than through `==`, which `Multivector` makes
-    #   compile error on purpose; geometry is checked with approximate operator.
-    # Palette ordinals are version 5's, one past today's beyond retired ink, so
-    #   both walks land on same hue only where they start from what each wrote.
+    # Version 2 and 3 differ only in what object *sequence* promises.
+    #   So object's own fields come through untouched -- and must not be folded by version-1 step.
+    #   Compared field by field rather than through `==`.
+    #     `Multivector` makes it compile error on purpose.
+    #   Geometry is checked with approximate operator.
+    # Palette ordinals are version 5's, one past today's beyond retired ink.
+    #   So both walks land on same hue only where they start from what each wrote.
     for ordinal in ord(Ink.low) .. ord(Ink.high) + 1:
       if ordinal == ordinal_ink_algebra_v5: continue
       let
@@ -902,8 +930,8 @@ suite "Scene":
 
 
   test "a version-1 object is carried onto today's palette, hue by hue":
-    # Version 1 had no `Invalid` and three more hues, so every ordinal it could hold is
-    #   walked here rather than only two ends.
+    # Version 1 had no `Invalid` and three more hues.
+    #   So every ordinal it could hold is walked here rather than only two ends.
     for ordinal in 0..<ORDINAL_INK_CATEGORICAL_V1:
       # Structural inks are unmoved to this day.
       let carried = objectUpgraded(savedWith(ordinal), 1'u8)
@@ -917,11 +945,12 @@ suite "Scene":
       check ink == inkCycled(step)
       check ink != Ink.Invalid
       check ink in inkCategorical(0)..inkCategorical(COUNT_INK_CATEGORICAL - 1)
-    # Deliberately *not* pinned to fixed shift from version 1's own start. Structural
-    #   ink reserved since -- `Invalid`, then `Algebra` -- moves every hue along by one
-    #   more while leaving fold correct, so such assertion fails on legitimate
-    #   palette change and catches no real fault. Where each hue lands is stated above,
-    #   through `inkCycled`, which is what fold actually promises.
+    # Deliberately *not* pinned to fixed shift from version 1's own start.
+    #   Structural ink reserved since moves every hue along by one more while leaving fold correct.
+    #     That ink is `Invalid`, then `Algebra`.
+    #   So such assertion fails on legitimate palette change and catches no real fault.
+    #   Where each hue lands is stated above, through `inkCycled`.
+    #     That is what fold actually promises.
     # Ordinals version 1 could never have written are corrupt file, not another hue.
     check objectUpgraded(savedWith(ORDINAL_INK_HIGH_V1 + 1), 1'u8).isNone
     check objectUpgraded(savedWith(-1), 1'u8).isNone
@@ -932,8 +961,9 @@ suite "Scene":
 
 
   test "a version outside what this build reads is refused by the chain itself":
-    # Guard lives with walk rather than only at each call site, so caller that
-    #   forgets to check `isSceneVersionReadable` still cannot get half-upgraded object.
+    # Guard lives with walk rather than only at each call site.
+    #   Caller may forget to check `isSceneVersionReadable`.
+    #     It still cannot get half-upgraded object.
     check objectUpgraded(savedWith(ord(Ink.Rose)), 0'u8).isNone
     check objectUpgraded(savedWith(ord(Ink.Rose)), VERSION_SCENE + 1'u8).isNone
     for version in VERSION_SCENE_LEAST..VERSION_SCENE:
@@ -968,9 +998,10 @@ suite "Scene":
 
 
   test "replayFrom restamps a whole scene into an arrival, in creation order":
-    # What opening scene and demo preset both go through: built all at once, then
-    #   handed to reader as construction it is. Handle order is scrambled first, so
-    #   this pins that restamp follows creation order rather than arena's layout.
+    # What opening scene and demo preset both go through:
+    #   Built all at once, then handed to reader as construction it is.
+    #   Handle order is scrambled first.
+    #     So this pins that restamp follows creation order rather than arena's layout.
     var scene = initScene()
     for i in 0..<5:
       discard scene.addObject(POINTS[i], "p" & $i, inkCycled(i), 99.0)
@@ -999,9 +1030,10 @@ suite "Scene":
 
 
   test "the opening scene arrives as a replay rather than all at once":
-    # Startup seeds are construction somebody else made, exactly as loaded file
-    #   is, so both front-ends stagger them. `addSeeds` itself deliberately does
-    #   not: `runStoryboard` calls it too and sweeps each step on clock of its own.
+    # Startup seeds are construction somebody else made, exactly as loaded file is.
+    #   So both front-ends stagger them.
+    #   `addSeeds` itself deliberately does not.
+    #     `runStoryboard` calls it too and sweeps each step on clock of its own.
     const clock = 4.0
     var placed = initScene()
     addSeeds(placed, clock)
@@ -1014,15 +1046,15 @@ suite "Scene":
     check opened.len >= 2
     for handle in 1..<opened.len:
       check opened.bornAt(handle) > opened.bornAt(handle - 1)
-    # Still on screen quickly: opening scene reader waits through is worse opening
-    #   scene than one that simply appeared.
+    # Still on screen quickly.
+    #   Opening scene reader waits through is worse opening scene than one that simply appeared.
     check opened.bornAt(opened.len - 1) - clock <= SECONDS_REPLAY_WHOLE + TOLERANCE_TEST
 
 
   test "a replay stamp in the future draws its object at no size yet":
-    # What makes stagger visible rather than merely recorded: `mesh.animationProgress`
-    #   reads born clock has not reached as zero progress, so object waiting its
-    #   turn is drawn at nothing and grows in when its beat arrives.
+    # What makes stagger visible rather than merely recorded:
+    #   `mesh.animationProgress` reads born clock has not reached as zero progress.
+    #   So object waiting its turn is drawn at nothing and grows in when its beat arrives.
     const clock = 3.0
     let born_second = bornReplaying(1, 4, clock)
     check animationProgress(clock, born_second) == 0.0
@@ -1039,10 +1071,9 @@ suite "Scene":
       check extension in $wordingText(TipMenuLoadScene)
 
 
-  # Saving and loading name filesystem, which browser has none of: `scene.nim`
-  #   declares that pair for desktop backend alone, so their tests are guarded to
-  #   match. Every other invariant in this suite holds on both backends and is checked
-  #   on both.
+  # Saving and loading name filesystem, which browser has none of.
+  #   `scene.nim` declares that pair for desktop backend alone, so their tests are guarded to match.
+  #   Every other invariant in this suite holds on both backends and is checked on both.
   when not defined(js):
     test "save then load reproduces every live object, compacting freed handles":
       var original = initScene()
@@ -1083,8 +1114,8 @@ suite "Scene":
 
 
     test "a scene saved as .pgascene loads again as .rgascene, as older builds named it":
-      # Desktop reads by path, and extension decides nothing: file older build saved,
-      #   under its old extension, opens as one this build saves.
+      # Desktop reads by path, and extension decides nothing.
+      #   File older build saved, under its old extension, opens as one this build saves.
       var original = initScene()
       discard original.addObject(POINTS[0], "a", Ink.Rose)
       discard original.addObject(POINTS[1], "b", Ink.Jade)
@@ -1129,8 +1160,9 @@ suite "Scene":
 
 
     test "a scene loads under each magic read, and is refused under each change of one byte":
-      # Domain of magic, whole: each magic read loads, and each change of one byte of one that
-      #   is no magic read is refused. Stated here, not read off `scene`, so list there is held.
+      # Domain of magic, whole: each magic read loads.
+      #   Each change of one byte of one that is no magic read is refused.
+      #   Stated here, not read off `scene`, so list there is held.
       const
         magics_read = ["PGAS", "RGAS"]  #  List magics reader takes: name PGA, and name before it.
         changes_refused = 2 * 4 * 255 - 2
@@ -1163,11 +1195,13 @@ suite "Scene":
 
 
     test "every multi-byte field is written little-endian, whatever the host":
-      # Bytes themselves, not round trip: round trip passes on any byte order as
-      #   long as one build writes and reads it, and second implementation of this
-      #   format is browser scripts, which hands `DataView` explicit `true` at every call and
-      #   cannot be asked what desktop felt like doing. Pinning layout here is what
-      #   keeps two from drifting apart on host that is not little-endian.
+      # Bytes themselves, not round trip.
+      #   Round trip passes on any byte order as long as one build writes and reads it.
+      #   Second implementation of this format is browser scripts.
+      #     It hands `DataView` explicit `true` at every call.
+      #     It cannot be asked what desktop felt like doing.
+      #   Pinning layout here is what keeps two from drifting apart on host that is not
+      #       little-endian.
       var
         scene = initScene()
         geometry: Multivector
@@ -1186,8 +1220,8 @@ suite "Scene":
       check uint8(bytes[start_count]) == 1'u8
       for offset in 1..3: check uint8(bytes[start_count+offset]) == 0'u8
 
-      # First coefficient, past count and this object's ink, visibility, label length and
-      #   one byte of label itself.
+      # First coefficient, past these:
+      #   Count, and this object's ink, visibility, label length and one byte of label itself.
       let start_first = start_count + 4 + 3 + 1
       check uint8(bytes[start_first+6]) == 0x00'u8
       check uint8(bytes[start_first+7]) == 0x40'u8  # High byte last: little-endian.
@@ -1231,11 +1265,12 @@ suite "Scene":
 
     proc encodeSceneFile(version: uint8, saved: seq[(int, bool, string, Multivector)]): string =
       ## Build bytes of scene file by hand, at whatever version is asked for.
-      ##   Hand-built rather than saved by this build, because point of cases
-      ##   below is to read version this build can no longer *write*: asking `saveScene`
-      ##   for one would only ever produce today's, and reading it exercised would be
-      ##   its own writing spelled backwards. Ink is taken as raw ordinal for same
-      ##   reason -- old file's ordinals name enum that is gone.
+      ##   Hand-built rather than saved by this build.
+      ##     Point of cases below is to read version this build can no longer *write*.
+      ##     Asking `saveScene` for one would only ever produce today's.
+      ##     Reading it exercised would be its own writing spelled backwards.
+      ##   Ink is taken as raw ordinal for same reason.
+      ##     Old file's ordinals name enum that is gone.
       # Magic as such file holds: builds before name PGA wrote `RGAS` at each older version.
       result = (if version < VERSION_SCENE: "RGAS" else: MAGIC_SCENE) & char(version) &
           char(ord(Basis.high) + 1)
@@ -1264,11 +1299,11 @@ suite "Scene":
 
 
     test "a scene file from before the palette changed is read, not refused":
-      # Object's ink is stored as `Ink`'s own ordinal, and reserving `Invalid` renumbered
-      #   that enum -- version-1 file's bytes name different colours now. Reading it
-      #   through palette it was written under is what keeps somebody's scene;
-      #   three hues that no longer exist fold onto ones that do, which is recoverable
-      #   wrong colour rather than unrecoverable refusal.
+      # Object's ink is stored as `Ink`'s own ordinal, and reserving `Invalid` renumbered that enum.
+      #   Version-1 file's bytes name different colours now.
+      #   Reading it through palette it was written under is what keeps somebody's scene.
+      #   Three hues that no longer exist fold onto ones that do.
+      #     That is recoverable wrong colour rather than unrecoverable refusal.
       var scene = initScene()
       discard scene.addObject(POINTS[9], "replaced", Ink.Rose)
       let path = getTempDir() / "visualiser_suite_scene_v1.rgascene"
@@ -1295,10 +1330,10 @@ suite "Scene":
 
 
     test "a version-2 file's hues come down past the retired debug ink, nothing folded":
-      # Version 2 and 3 differ only in what object *sequence* promises, so version-2
-      #   file's ordinals must not be folded through version-1 rule; they are version
-      #   5's, one past today's beyond retired `Algebra` ink, and `upgradedFrom5` alone
-      #   takes them down.
+      # Version 2 and 3 differ only in what object *sequence* promises.
+      #   So version-2 file's ordinals must not be folded through version-1 rule.
+      #   They are version 5's, one past today's beyond retired `Algebra` ink.
+      #   `upgradedFrom5` alone takes them down.
       var scene = initScene()
       let path = getTempDir() / "visualiser_suite_scene_v2.rgascene"
       writeFile(
@@ -1322,9 +1357,9 @@ suite "Scene":
 
 
     test "a version-3 file is read with every object at the default radius":
-      # Version 3 stopped at geometry, so bytes run straight from one object's last
-      #   coefficient into next object's ink: reading radius there would parse whole
-      #   rest of file from wrong offset.
+      # Version 3 stopped at geometry.
+      #   So bytes run straight from one object's last coefficient into next object's ink.
+      #   Reading radius there would parse whole rest of file from wrong offset.
       var scene = initScene()
       let path = getTempDir() / "visualiser_suite_scene_v3.rgascene"
       writeFile(
@@ -1375,8 +1410,9 @@ suite "Scene":
       check loadScene(scene, path_four).contains("Loaded 2")
       check scene[0].radius == 2.0 * RADIUS_OBJECT_DEFAULT
       check not scene[1].isVisible
-      # Version-6 file carries shines byte after radius: skipped, and every object after it
-      #   still parses from right offset, which is whole of what reading it costs.
+      # Version-6 file carries shines byte after radius: skipped.
+      #   Every object after it still parses from right offset.
+      #   That is whole of what reading it costs.
       let path_six = getTempDir() / "visualiser_suite_scene_v6_shine.rgascene"
       writeFile(
         path_six,
@@ -1397,8 +1433,9 @@ suite "Scene":
 
 
     test "a file from a version this build predates is refused rather than guessed at":
-      # Floor never rises, so only ceiling can refuse: later format may mean
-      #   anything at all by these bytes, and there is nothing honest to do but say so.
+      # Floor never rises, so only ceiling can refuse.
+      #   Later format may mean anything at all by these bytes.
+      #   There is nothing honest to do but say so.
       var scene = initScene()
       discard scene.addObject(POINTS[0], "keep", Ink.Rose)
       let path = getTempDir() / "visualiser_suite_scene_ahead.pgascene"
@@ -1420,9 +1457,11 @@ suite "Scene":
 
 
     test "a saved scene keeps creation order however its handles were reused":
-      # What version 3 is for. Removing and re-adding drops new object into freed
-      #   handle, so handle order and creation order disagree -- and it is creation order
-      #   replay has to walk, or file plays back construction that never happened.
+      # What version 3 is for.
+      #   Removing and re-adding drops new object into freed handle.
+      #   So handle order and creation order disagree.
+      #   It is creation order replay has to walk.
+      #     Else file plays back construction that never happened.
       var original = initScene()
       for i in 0..<4:
         discard original.addObject(POINTS[i], "p" & $i, inkCycled(i))
@@ -1440,8 +1479,8 @@ suite "Scene":
       check loaded[1].label.toText == "p2"
       check loaded[2].label.toText == "p3"
       check loaded[3].label.toText == "late"
-      # And order survives second trip, since loading rebuilds ordinals from
-      #   file's own sequence rather than from wherever handles landed.
+      # And order survives second trip, since loading rebuilds ordinals from file's own sequence.
+      #   It does not rebuild them from wherever handles landed.
       check saveScene(loaded, path).contains("Saved 4")
       var again = initScene()
       check loadScene(again, path).contains("Loaded 4")
@@ -1450,11 +1489,12 @@ suite "Scene":
 
 
     test "a loaded scene arrives one object at a time, replaying its construction":
-      # Load stamps borns from caller's clock forward, which is what makes each
-      #   object still be growing in when next arrives (`mesh.animationProgress` reads
-      #   born in future as zero size). Checked against file, not against
-      #   scene it came from: whole point is that replay is reconstructed from
-      #   sequence rather than from clock reading nobody saved.
+      # Load stamps borns from caller's clock forward.
+      #   That makes each object still be growing in when next arrives.
+      #     `mesh.animationProgress` reads born in future as zero size.
+      #   Checked against file, not against scene it came from.
+      #     Whole point is that replay is reconstructed from sequence.
+      #     It is not reconstructed from clock reading nobody saved.
       var original = initScene()
       for i in 0..<5:
         discard original.addObject(POINTS[i], "p" & $i, inkCycled(i))

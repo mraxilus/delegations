@@ -1,15 +1,19 @@
 ## Carry motors `pga` has not written yet, spelled as library's own operators define them.
 ##
-## Motor is rigid motion of space held as one value: turn about line, and slide along that
-## same line, together. Camera's stance is one.
+## Motor is rigid motion of space held as one value.
+## That motion is turn about line, and slide along that same line, together.
+## Camera's stance is one.
 ##
-## Transitional, and states its own end. At pinned pga head library declares no motor, no
-## `exp` and no sandwich, and names motor among compact types it has yet to write
-## (`multivectors.nim`). Project needs them now, so bodies stand here until library's return.
-##   Library already carries every part these are built from: geometric antiproduct (`⟇`),
-##   antireverse (`~∘`), weight and bulk split, and `unitize`. Nothing here reimplements one.
-##   Guard below refuses to compile once pinned pga carries own `exp`, so stand-in can never
-##   quietly shadow real thing, and moving pin is what removes this module.
+## Transitional, and states its own end.
+## At pinned pga head library declares no motor, no `exp` and no sandwich.
+## Library names motor among compact types it has yet to write (`multivectors.nim`).
+## Project needs them now, so bodies stand here until library's return.
+##   Library already carries every part these are built from.
+##     Parts: geometric antiproduct (`⟇`), antireverse (`~∘`), weight and bulk split, and `unitize`.
+##   Nothing here reimplements one.
+##   Guard below refuses to compile once pinned pga carries own `exp`.
+##     So stand-in can never quietly shadow real thing.
+##     Moving pin is what removes this module.
 ##
 ## Motor lives in antiproduct's algebra rather than base product's. Table below was read off
 ## pinned tree by probe, never assumed, and suite pins every row:
@@ -23,20 +27,22 @@
 ##   | Slide by 𝐭      | `𝟙 + ½𝐭` with 𝐭 as moment, which `motorSliding` writes.       |
 ##   |-----------------|---------------------------------------------------------------|
 ##
-##   Base product is not this algebra. Under `⟑` it is line *moment* that squares to -1, so
-##   sandwich built there turns about line at infinity rather than about line meant. Trap
-##   worth one line, since both products compile.
+##   Base product is not this algebra.
+##     Under `⟑` it is line *moment* that squares to -1.
+##     So sandwich built there turns about line at infinity rather than about line meant.
+##   Trap worth one line, since both products compile.
 ##
 ## Normalisation is library's `unitize`: weight norm of unit motor reads 1, for turn, slide
 ## and screw alike. Nothing here normalises, and finding against `unitize` belongs to library.
 ##
-## Cost: every operation is dense 16-coefficient multivector, about 1 to 2 µs on JS backend
-##   (`PROVENANCE.md`, Algebra boundary). Sandwich is two antiproducts, so about twice that.
-##   Library names this as where geometric algebra falls behind linear algebra, and names
-##   compact even-grade storage as its own remedy.
-## Cost: `exp` and `log` split bivector through coefficient reads rather than through
-##   `weight` and `bulk`, because both halves are wanted as three numbers, and named split
-##   would cost two more dense multivectors for each call.
+## Cost: every operation is dense 16-coefficient multivector, about 1 to 2 µs on JS backend.
+##   See `PROVENANCE.md`, Algebra boundary.
+##   Sandwich is two antiproducts, so about twice that.
+##   Library names this as where geometric algebra falls behind linear algebra.
+##     It names compact even-grade storage as its own remedy.
+## Cost: `exp` and `log` split bivector through coefficient reads, not `weight` and `bulk`.
+##   Both halves are wanted as three numbers.
+##   Named split would cost two more dense multivectors for each call.
 
 {.experimental: "strictFuncs".}
 
@@ -70,8 +76,8 @@ const  #  Name bases of turn and slide, and bound half-angle that series takes.
     ## Name bases carrying line's moment, which is half of bivector that slides.
   ANGLE_SERIES = 0.1
     ## Take series below this half-angle, in radians, rather than closed form.
-    ##   `a*cos(a) - sin(a)` subtracts two values near `a` to reach one near `a³/3`, so it
-    ##   loses about `3ε/a²` of its digits: 7e-14 here, and 7e-8 at 1e-4.
+    ##   `a*cos(a) - sin(a)` subtracts two values near `a` to reach one near `a³/3`.
+    ##     So it loses about `3ε/a²` of its digits: 7e-14 here, and 7e-8 at 1e-4.
     ##   Series runs through `a⁶`, so its next term, `a⁸/1330560` of second, is under 1e-14 here.
     ##   Crossing stands near where two errors meet, 0.12, so each arm holds 1e-13 of truth.
 
@@ -134,10 +140,11 @@ func exp*(b_line: Multivector): Multivector =
   ##   Bivector's direction is half-angle turned, and its moment is half-distance slid.
   ##   `𝟙 cos(a) + sin(a)/a * 𝐁`, with dual angle `a + εb` carrying pitch; scalar term is
   ##   that dual part, which `log` reads back.
-  ##   Total: pure slide falls out of same expression, since its direction is zero and both
-  ##   series stay finite there. No branch, so no branch to get wrong.
-  ##   Fails where `b_line` holds part outside bivector: such value names no line, so no
-  ##     motor, and reading six coefficients alone would drop that part in silence.
+  ##   Total: pure slide falls out of same expression.
+  ##     Its direction is zero, and both series stay finite there.
+  ##   No branch, so no branch to get wrong.
+  ##   Fails where `b_line` holds part outside bivector: such value names no line, so no motor.
+  ##     Reading six coefficients alone would drop that part in silence.
   doAssert b_line.isWithin(Multivector2.bases),
     "Exponential must take bivector alone; got `" & $b_line & "`."
   let
@@ -156,19 +163,21 @@ func exp*(b_line: Multivector): Multivector =
 
 func log*(motor: Multivector): Multivector =
   ## Read bivector whose exponential is motion `motor` names.
-  ##   Reads motor at any weight through its unit form, library's `unitize`: multiple of
-  ##     motor other than zero names same motion, so its logarithm is same bivector.
-  ##   Takes short way round: motor and its negation carry every point alike, so one with
-  ##   negative antiscalar is read through its negation. `exp(log(q))` is then same *motion*
-  ##   as `q`, and same coefficients only where `q` is unit and turns by less than half turn.
-  ##     Without it `log` of motor near full turn divides by `sin(a)/a` at `a` of π, which
-  ##     is zero, and full turn names no axis to return.
-  ##   Unit form's antiscalar and direction square to one together, so `cos(a)` and `sin(a)`
-  ##   are read straight off rather than solved.
-  ##   Fails where `motor` holds odd-grade part, which names no motion, or where `unitize`
-  ##     leaves its weight off one. Weight zero names no motion, and `unitize` leaves it as it
-  ##     stands rather than refuse. Weight whose square leaves range of doubles fails too, as
-  ##     `unitize` squares it; no caller's motor nears that.
+  ##   Reads motor at any weight through its unit form, library's `unitize`.
+  ##     Multiple of motor other than zero names same motion, so its logarithm is same bivector.
+  ##   Takes short way round: motor and its negation carry every point alike.
+  ##     So one with negative antiscalar is read through its negation.
+  ##     `exp(log(q))` is then same *motion* as `q`.
+  ##       It has same coefficients only where `q` is unit and turns by less than half turn.
+  ##     Without it `log` of motor near full turn divides by `sin(a)/a` at `a` of π, which is zero.
+  ##       Full turn names no axis to return.
+  ##   Unit form's antiscalar and direction square to one together.
+  ##     So `cos(a)` and `sin(a)` are read straight off rather than solved.
+  ##   Fails where `motor` holds odd-grade part, which names no motion.
+  ##   Fails too where `unitize` leaves its weight off one.
+  ##     Weight zero names no motion, and `unitize` leaves it as it stands rather than refuse.
+  ##     Weight whose square leaves range of doubles fails too, as `unitize` squares it.
+  ##       No caller's motor nears that.
   doAssert motor.isWithin(MultivectorEven.bases),
     "Logarithm must take motor of even grade alone; got `" & $motor & "`."
   let
@@ -213,9 +222,10 @@ func carried*(m, motor: Multivector): Multivector =
   ##   Expects unit motor: antireverse is inverse only there.
   ##   Takes antireverse itself, so no caller hands in one that disagrees with `motor`.
   ##     Caller carrying several operands through one motor pays one antireverse each.
-  ##     Rejected: pair holding motor beside its antireverse, built once. On JS backend
-  ##     each build copies motor into pair, and still frame copied 30 to 79 times more,
-  ##     over counted bounds (`PROVENANCE.md`, Motors). Operator antireverse copies nothing.
-  ##   Spelled with operators: JS backend inlines neither `wedgeDotAnti` nor `reverseAnti`,
-  ##   so each named call allocates and copies one more result (read in emitted JS).
+  ##     Rejected: pair holding motor beside its antireverse, built once.
+  ##       On JS backend each build copies motor into pair.
+  ##       Frame still copied 30 to 79 times more, over counted bounds (`PROVENANCE.md`, Motors).
+  ##     Operator antireverse copies nothing.
+  ##   Spelled with operators: JS backend inlines neither `wedgeDotAnti` nor `reverseAnti`.
+  ##     So each named call allocates and copies one more result (read in emitted JS).
   (motor ⟇ m) ⟇ ~∘motor

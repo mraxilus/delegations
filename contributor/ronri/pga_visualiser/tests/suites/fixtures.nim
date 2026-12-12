@@ -1,6 +1,7 @@
 ## Draw shared pool and helpers every suite module checks against.
-##   Drawn once from seeded generator, before any suite runs, so failure reproduces from
-##   test name alone; see `../suites.nim` for why suites are modules of their own.
+##   Drawn once from seeded generator, before any suite runs.
+##     So failure reproduces from test name alone.
+##   See `../suites.nim` for why suites are modules of their own.
 
 {.experimental: "strictFuncs".}
 
@@ -14,10 +15,11 @@ import ../../src/pga_visualiser/[
   neighbourhood, objects, orrery, picking, scene, selection, shown, starfield, storyboard,
   tessellate, wording,
 ]
-# Arena, PNG encoder and GIF encoder are desktop-only: each binds C entry
-#   point JS backend has none of. Their own suites are guarded to match, below.
-#   `std/endians` joins them because only desktop cases build scene-file bytes by
-#   hand, and they write format's own byte order rather than host's.
+# Arena, PNG encoder and GIF encoder are desktop-only.
+#   Each binds C entry point JS backend has none of.
+#   Their own suites are guarded to match, below.
+#   `std/endians` joins them because only desktop cases build scene-file bytes by hand.
+#     They write format's own byte order rather than host's.
 when not defined(js):
   import std/endians
   import ../../src/desktop/[arena, gif, image]
@@ -40,8 +42,8 @@ const  #  Fix sample count and extent, tolerance of comparison, and frame suites
   TOLERANCE_TEST* = 10.0.pow(-float(TOLERANCE_PLACES_TEST))
   TOLERANCE_SINGLE* = 1.0e-5
     ## Widen tolerance for values that passed through 32-bit storage.
-    ##   Matrices and vertices are single precision, as that is what GPU consumes,
-    ##   so comparing them against double-precision geometry at full tolerance is wrong.
+    ##   Matrices and vertices are single precision, as that is what GPU consumes.
+    ##   So comparing them against double-precision geometry at full tolerance is wrong.
   WIDTH_OPENED* = 1200
   HEIGHT_OPENED* = 800
     ## Set frame most suites open camera on: wide enough that opening stands its least, 19 units.
@@ -94,8 +96,8 @@ const COUNT_GENERAL* = 12
 
 func generalPlace*(index: int): Position =
   ## Place one of family of points in **general position**:
-  ##   no three collinear and no four coplanar, so shape built from any of them is incident with
-  ##   none of rest.
+  ##   No three collinear and no four coplanar.
+  ##     So shape built from any of them is incident with none of rest.
   ##   Read off moment curve (t, t², t³), where that is theorem rather than hope:
   ##   4x4 matrix of (1, t, t², t³) over four distinct parameters is Vandermonde and
   ##   so never singular. Scaled to extent rest of suite works at.
@@ -109,10 +111,11 @@ var  #  Hold points in general position, and two disjoint triples of shapes buil
     ##   Test walking every ordered pair of shapes thus crosses two *different* objects
     ##     even on diagonal.
     ##   Kept separate from random `POINTS`, `LINES` and `PLANES` above.
-    ##     Each of `LINES` is built out of neighbouring `POINTS`, so every one lies on points suite
-    ##       would otherwise pair it against.
-    ##     First measurement of drag proposal table did exactly that: it crossed point with line
-    ##       running through it, and read zeros that came from fixture rather than from algebra.
+    ##     Each of `LINES` is built out of neighbouring `POINTS`.
+    ##       So every one lies on points suite would otherwise pair it against.
+    ##     First measurement of drag proposal table did exactly that.
+    ##       It crossed point with line running through it.
+    ##       It read zeros that came from fixture rather than from algebra.
     ##     Two families in general position are what make zero here mean something.
 for i in 0..<COUNT_GENERAL:
   GENERAL_POINTS[i] = generalPlace(i).toMultivector
@@ -131,8 +134,8 @@ GENERAL_SECOND = [
 var MESHES_SCENE*: Meshes  ## Hold every mesh suite assembles into.
 
 # Where tessellation step assembles its ribbon pieces before emitting them.
-#   Application carves this from frame arena on desktop and holds fixed buffer on
-#   browser; suite has neither, and one shared array is same shape as both.
+#   Application carves this from frame arena on desktop and holds fixed buffer on browser.
+#   Suite has neither, and one shared array is same shape as both.
 var SCRATCH*: DrawScratch  ## Hold ribbon pieces tessellation step assembles before emitting.
 
 # Frame's placements, whole by handle, as each front-end holds its block of them.
@@ -143,8 +146,9 @@ var PLACEMENTS*: PlacementsWhole  ## Hold frame's placements, by handle.
 
 func `=~`*[F: SomeFloat](a, b: F): bool =
   ## Compare approximate equality between scalars.
-  ##   Generic, so pga's own scalar `=~` outranks it inside pga's generic multivector `=~`,
-  ##   which compiles where caller instantiates it; plain `float` overload tied with it there.
+  ##   Generic, so pga's own scalar `=~` outranks it inside pga's generic multivector `=~`.
+  ##     Multivector `=~` compiles where caller instantiates it.
+  ##     Plain `float` overload tied with pga's scalar `=~` there.
   abs(a - b) <= TOLERANCE_TEST * max(1.0, max(abs(a), abs(b)))
 
 

@@ -1,35 +1,39 @@
 ## Build real solar neighbourhood, at one of three sizes, for stress testing.
 ##
 ## Orrery exists so build can be looked at under load.
-##   Every drawable kind present, and objects scattered through volume so large that one
-##   camera move swings tessellation load by order of magnitude, which flat helix
-##   `main.fillSceneForBenchmark` builds for `--timings` deliberately does not.
+##   Every drawable kind present.
+##   Objects scattered through volume so large that one camera move swings tessellation load.
+##     Load swings by order of magnitude.
+##     Flat helix `main.fillSceneForBenchmark` builds for `--timings` deliberately does not.
 ## Three sizes of one arrangement, so cost reads as slope rather than single number.
 ##   `ScaleOrrery.Nearest` (60), `Neighbourhood` (360, default) and `Catalogue` (5038,
 ##   two handles short of pool). Every one is same construction truncated at different depth.
 ## Also claim about world, made to scale.
-##   One world unit is one astronomical unit (`KILOMETRES_PER_ASTRONOMICAL_UNIT`). Every distance
-##   is real distance and every drawn radius real radius: Sol 0.00465 units wide, Earth one unit
-##   out, Proxima 268,000 units out. Nothing is compressed to preference.
-##   Every system but ours is real star known to carry planets, at real distance in real
-##   direction, carrying planets it really has at real semi-major axes.
-##     From `neighbourhood.nim`, shipped snapshot of NASA Exoplanet Archive;
+##   One world unit is one astronomical unit (`KILOMETRES_PER_ASTRONOMICAL_UNIT`).
+##   Every distance is real distance and every drawn radius real radius.
+##     Sol is 0.00465 units wide, Earth one unit out, Proxima 268,000 units out.
+##   Nothing is compressed to preference.
+##   Every system but ours is real star known to carry planets, at real distance in real direction.
+##     It carries planets it really has at real semi-major axes.
+##     From `neighbourhood.nim`, shipped snapshot of NASA Exoplanet Archive.
 ##     `PROVENANCE.md` records query, date and acknowledgement, and what is checked.
 ##     Planet archive records no semi-major axis for is left out, not placed by guess.
 ##   `SOL` is our own, hand-written and modelled same way, at origin rest are measured
 ##   from. Nothing stands at `POSITION_ORRERY`'s coordinate but Sol itself.
 ##   Every moon rings its planet in its real orbit plane; see `normalOfMoon`.
 ## Every place and every frame is algebra's construction, since where thing stands is its.
-##   Node is meet of two planes, bearing is meet of ground with vertical plane, each lean
-##   and each phase is motor's turn, and each body is point plus weightless direction.
+##   Node is meet of two planes, and bearing is meet of ground with vertical plane.
+##   Each lean and each phase is motor's turn.
+##   Each body is point plus weightless direction.
 ##   Only reading of catalogue's angles into direction stays closed form.
 ##   Turns every star shares are built once, at compile time (`TURN_ECLIPTIC`).
-##   Cost: on JS backend largest size builds in about 150 ms against 21 ms in closed form,
-##     since each star pays one sandwich and one point of dense multivectors. Once at
-##     build, never per frame; measured pairs in `PROVENANCE.md`, Demo.
-##   Stated simplifications, each one claim short of ephemeris: planets ring Sol in
-##   ecliptic itself, inclinations dropped (Mercury's 7 degrees largest); where on its
-##   ring any body stands is spread by rule, not read off date; neighbour systems lie flat.
+##   Cost: on JS backend largest size builds in about 150 ms against 21 ms in closed form.
+##     Each star pays one sandwich and one point of dense multivectors.
+##     Once at build, never per frame; measured pairs in `PROVENANCE.md`, Demo.
+##   Stated simplifications, each one claim short of ephemeris.
+##     Planets ring Sol in ecliptic itself, inclinations dropped (Mercury's 7 degrees largest).
+##     Where on its ring any body stands is spread by rule, not read off date.
+##     Neighbour systems lie flat.
 ##
 ##   |------------------|-------------------------------------|--------------------------|
 ##   | Object             | Built from                          | Present when             |
@@ -45,9 +49,9 @@
 ## Four objects in horizon, two of them points because only one can make plane.
 ##   Earth lies in Sol's ecliptic, so `att(sol ∧ earth)` sits *on* horizon line
 ##   ecliptic gives.
-##   Luna's ring is tipped out of it by its real 5.16 degrees, so `att(earth ∧ luna)`
-##   sits off that line and spans horizon plane with it. See horizon block in
-##   `addOrrery`.
+##   Luna's ring is tipped out of it by its real 5.16 degrees.
+##     So `att(earth ∧ luna)` sits off that line and spans horizon plane with it.
+##     See horizon block in `addOrrery`.
 ## `countObjects(scale)` objects on nose at every size, asserted.
 ##   Walk passes over system too large for room left rather than stopping on it.
 ##   Only Sol's block and four in horizon are fixed; everything between is however many
@@ -98,8 +102,8 @@ type  #  Define role, body, moon and system of arrangement, and its scale.
 
   ScaleOrrery* {.pure.} = enum
     ## Define how deep into catalogue one build of arrangement reaches.
-    ##   Three sizes of same scene, not three scenes: Sol entire, then real stars outward,
-    ##   then four objects in horizon, truncated at different depth.
+    ##   Three sizes of same scene, not three scenes, truncated at different depth.
+    ##     Sol entire, then real stars outward, then four objects in horizon.
     ##   They exist to be *benchmarked against each other*, so cost of change reads as
     ##   slope.
     Nearest  ## Mark Sol entire, and about dozen of its nearest real neighbours.
@@ -120,8 +124,8 @@ const  #  Fix origin, units and ecliptic of arrangement, and Sol's bodies and mo
 
   KILOMETRES_PER_ASTRONOMICAL_UNIT* = 149_597_870.7
     ## Fix how many kilometres one astronomical unit is, IAU 2012 definition.
-    ##   One world unit is one astronomical unit: every radius in kilometres and every
-    ##   orbit in kilometres is divided by this and nothing else.
+    ##   One world unit is one astronomical unit.
+    ##     Every radius and every orbit in kilometres is divided by this and nothing else.
 
   ASTRONOMICAL_UNITS_PER_PARSEC* = 206_264.806
     ## Fix how many astronomical units one parsec is, 648,000 over pi.
@@ -129,10 +133,11 @@ const  #  Fix origin, units and ecliptic of arrangement, and Sol's bodies and mo
 
   OBLIQUITY_ECLIPTIC = degToRad(23.4392911)
     ## Fix angle Earth's equator leans from ecliptic, J2000, in radians.
-    ##   Both catalogues and every moon's reference pole are equatorial, right ascension and
-    ##   declination; scene's ground is ecliptic, plane Sol's planets ring in. Turning
-    ##   equatorial direction about x axis by this puts it in ecliptic frame; see
-    ##   `toEcliptic`.
+    ##   Both catalogues and every moon's reference pole are equatorial.
+    ##     They give right ascension and declination.
+    ##   Scene's ground is ecliptic, plane Sol's planets ring in.
+    ##   Turning equatorial direction about x axis by this puts it in ecliptic frame.
+    ##     See `toEcliptic`.
 
   ASCENSION_POLE_ECLIPTIC = 270.0
   DECLINATION_POLE_ECLIPTIC = 90.0 - 23.4392911
@@ -150,12 +155,12 @@ const  #  Fix origin, units and ecliptic of arrangement, and Sol's bodies and mo
     SolBody(name: "uranus", role: Role.Planet, distance: 19.20, kilometres_radius: 25_362.0),
     SolBody(name: "neptune", role: Role.Planet, distance: 30.05, kilometres_radius: 24_622.0),
   ]  ## Describe one system modelling real one: ours, to scale.
-    ##   Distances are real semi-major axes in astronomical units, and are radii planets
-    ##   ring Sol at: one unit is one astronomical unit.
-    ##   Sol and eight planets, nothing else: moons are table of own, since moon's
-    ##   distance is measured from parent and one field holding two units is wrong.
-    ##   Only system whose bodies are named and whose planets stand at different radii,
-    ##   so it gets own constructor.
+    ##   Distances are real semi-major axes in astronomical units.
+    ##     They are radii planets ring Sol at: one unit is one astronomical unit.
+    ##   Sol and eight planets, nothing else: moons are table of own.
+    ##     Moon's distance is measured from parent, and one field holding two units is wrong.
+    ##   Only system whose bodies are named and whose planets stand at different radii.
+    ##     So it gets own constructor.
 
   MOONS*: array[21, SolMoon] = [
     SolMoon(name: "luna", parent: 3, kilometres_orbit: 384_400.0,
@@ -221,13 +226,13 @@ const  #  Fix origin, units and ecliptic of arrangement, and Sol's bodies and mo
     SolMoon(name: "nereid", parent: 8, kilometres_orbit: 5_513_800.0,
       kilometres_radius: 170.0, inclination: 5.1, node: 319.5,
       pole_ascension: ASCENSION_POLE_ECLIPTIC, pole_declination: DECLINATION_POLE_ECLIPTIC),
-  ]  ## List major named satellites of modelled system, real semi-major axes and radii in km,
-    ##   real orbit orientation.
+  ]  ## List major named satellites of modelled system, real semi-major axes and radii in km.
+    ##   Orbit orientation is real too.
     ##   Major ones, not all: some three hundred are known, most unnamed rocks.
     ##     These are ones reader recognises, stated here so what is drawn is what is written
     ##       down.
-    ##   Orientation is JPL's mean elements: inclination and node against each moon's own
-    ##     reference plane, that plane named by its pole.
+    ##   Orientation is JPL's mean elements.
+    ##     Inclination and node stand against each moon's own reference plane, named by its pole.
     ##     Luna and Nereid against ecliptic.
     ##     Uranus's five against Uranus's equator, pole being spin's own (RA 77.311, Dec 15.175).
     ##       Pole is antipode of IAU's north, so their orbits read prograde about it as elements
@@ -251,21 +256,23 @@ const  #  Fix origin, units and ecliptic of arrangement, and Sol's bodies and mo
 
   INDEX_MOON_LUNA = 0
     ## Name which entry of `MOONS` is Luna.
-    ##   Second finite line joins it to Earth, and horizon plane exists only because
-    ##   Luna's ring is tipped out of ecliptic; load-bearing as `INDEX_SOL_EARTH` is.
+    ##   Second finite line joins it to Earth.
+    ##   Horizon plane exists only because Luna's ring is tipped out of ecliptic.
+    ##   Load-bearing as `INDEX_SOL_EARTH` is.
 
   SYSTEM_SOL = System(reach: 0.0, toward: Direction(x: 1.0, y: 0.0, z: 0.0), spin: 0.4)
     ## Place Sol.
-    ##   At `POSITION_ORRERY` itself, reach zero: Sol is origin every other system is
-    ##   measured from, so it is one system not placed at all.
+    ##   At `POSITION_ORRERY` itself, reach zero.
+    ##     Sol is origin every other system is measured from, so it is one system not placed at all.
     ##   `toward` is then any direction; x axis, so its ring counts from x.
-    ##   Its ecliptic lies flat on plane z = 0, which world axes x and y span; every other
-    ##   direction in scene is measured against it.
+    ##   Its ecliptic lies flat on plane z = 0, which world axes x and y span.
+    ##     Every other direction in scene is measured against it.
 
   RADIUS_ORRERY* = SOL[INDEX_SOL_NEPTUNE].distance
     ## Fix how far out demo's camera stands back to hold Sol's system to Neptune.
-    ##   Opening frame holds our own system whole and nothing beyond it: nearest star
-    ##   stands nine thousand Neptune orbits out, and frame holding it would show one dot.
+    ##   Opening frame holds our own system whole and nothing beyond it.
+    ##     Nearest star stands nine thousand Neptune orbits out.
+    ##     Frame holding it would show one dot.
     ##   Every body is under least dot from here; reader dollies in to any of them.
     ##   Folded from table, so it moves when `SOL` does.
 
@@ -282,17 +289,17 @@ const LUT_INK_BY_ROLE*: array[Role, Ink] = [
   Role.Derived: Ink.Olive,
 ]  ## Colour every object by what it is, not by which system it belongs to.
   ##   Hue per cluster meant sun, planets, moons and comets all one colour.
-  ##     Reader could see which system dot belonged to, which position already said, and
-  ##     not moon from comet, which nothing else says.
+  ##     Reader could see which system dot belonged to, which position already said.
+  ##     Reader could not tell moon from comet, which nothing else says.
   ##   `mesh.Ink` offers five assignable inks.
-  ##     Four go to kinds of *body* and fifth to everything derived: line and disc are
-  ##     told apart by shape, while two dots need hue.
+  ##     Four go to kinds of *body* and fifth to everything derived.
+  ##       Line and disc are told apart by shape, while two dots need hue.
   ##   Which body gets which follows lightness and declared exception; `test_mesh.nim` holds floors.
-  ##     `Olive` is darkest ink and on *body* disappears, so it goes on derived side,
-  ##     forcing bodies onto `Rose`, `Copper`, `Jade`, `Cobalt`.
-  ##     `Jade`/`Cobalt` is palette's one declared exception (3.7 under tritanopia), so it
-  ##     goes on planet and comet, which stand apart on screen, not planet and moon,
-  ##     which sit beside each other.
+  ##     `Olive` is darkest ink and on *body* disappears, so it goes on derived side.
+  ##       That forces bodies onto `Rose`, `Copper`, `Jade`, `Cobalt`.
+  ##     `Jade`/`Cobalt` is palette's one declared exception (3.7 under tritanopia).
+  ##       So it goes on planet and comet, which stand apart on screen.
+  ##       It does not go on planet and moon, which sit beside each other.
 
 
 
@@ -310,27 +317,30 @@ func directionEquatorial(ascension, declination: float): Direction =
 func planeAbout(normal: Direction): Multivector =
   ## Build plane through origin at right angles to `normal`, i.e. 𝐨 ∧ (𝐨 ∧ 𝐧)☆.
   ##   Weight expansion of origin by line along `normal`: plane holding point, square to line.
-  ##   Faces against line (read by probe), so only meet of two such planes is read, never
-  ##     normal of one; flip shared by both operands cancels in meet.
+  ##   Faces against line (read by probe), so only meet of two such planes is read.
+  ##     Normal of one is never read; flip shared by both operands cancels in meet.
   1.0.e4 ∧☆ (1.0.e4 ∧ normal.toMultivector)
 
 
 func nodeAscending(normal, pole: Direction): Option[Direction] =
   ## Report where plane of unit `normal` climbs through plane of unit `pole`, as unit direction.
   ##   Meet of two planes through origin, i.e. line both hold, read by its attitude.
-  ##   Sense is ascending: going round `normal` as right hand turns, plane crosses other
-  ##     there toward side `pole` points to. Suite pins sense for every moon.
-  ##   None where two planes are one, as they then meet in no line: judged against scale
-  ##   one, as both normals are unit.
+  ##   Sense is ascending.
+  ##     Plane crosses other there toward side `pole` points to.
+  ##       It does so going round `normal` as right hand turns.
+  ##     Suite pins sense for every moon.
+  ##   None where two planes are one, as they then meet in no line.
+  ##     Judged against scale one, as both normals are unit.
   direction(planeAbout(normal) ∨ planeAbout(pole), scale = 1.0)
 
 
 func turnedAbout(d, axis: Direction; radians: float): Direction =
   ## Turn direction `d` about unit `axis` by `radians`, as right hand turns, through motor.
-  ##   Direction lifts to horizon point, which has no place, so line through origin carries
-  ##     it as line through any point along `axis` would.
-  ##   Fails where turn or read refuses, which neither can for unit `axis`: `turnAbout`
-  ##     refuses only line with no direction, and rigid motion keeps horizon in horizon.
+  ##   Direction lifts to horizon point, which has no place.
+  ##     So line through origin carries it as line through any point along `axis` would.
+  ##   Fails where turn or read refuses, which neither can for unit `axis`.
+  ##     `turnAbout` refuses only line with no direction.
+  ##     Rigid motion keeps horizon in horizon.
   let turn = turnAbout(1.0.e4 ∧ axis.toMultivector, radians)
   doAssert turn.isSome, &"Turn must take axis with direction; got `{axis}`."
   let turned = directionHorizon(d.toMultivector.carried(turn.get))
@@ -341,15 +351,15 @@ func turnedAbout(d, axis: Direction; radians: float): Direction =
 const  #  Hold turns into ecliptic and about up, and world's up axis and ground plane.
   TURN_ECLIPTIC = turnAbout(1.0.e4 ∧ 1.0.e1, -OBLIQUITY_ECLIPTIC).get
     ## Hold motor turning equatorial frame into ecliptic, about equinox, which is x axis.
-    ##   Built at compile time: every star and every moon turns by this one motor, and
-    ##     building it is most of what turn costs on JS backend (`PROVENANCE.md`, Demo).
+    ##   Built at compile time: every star and every moon turns by this one motor.
+    ##     Building it is most of what turn costs on JS backend (`PROVENANCE.md`, Demo).
     ##   So each turn pays sandwich and its antireverse alone.
   TURN_QUARTER_UP = turnAbout(1.0.e4 ∧ 1.0.e3, 0.5 * PI).get
     ## Hold motor turning quarter turn about world up.
     ##   Carries flat ring's bearing to its second direction.
   AXIS_UP = 1.0.e4 ∧ 1.0.e3
-    ## Hold world's vertical axis through origin; joined with direction, it spans that
-    ##   direction's vertical plane.
+    ## Hold world's vertical axis through origin.
+    ##   Joined with direction, it spans that direction's vertical plane.
   PLANE_GROUND = groundPlane()  ## Hold plane `z = 0`, which every bearing lies in.
 
 
@@ -372,8 +382,8 @@ func toEcliptic(d: Direction): Direction =
 
 func bearing*(toward: Direction): Option[Direction] =
   ## Report level direction `toward` leans along, unit and outward: its bearing on ground.
-  ##   Meet of ground with plane joining origin, world up and `toward`; sense taken from
-  ##     `toward` by inner product, since meet's own runs with order of operands.
+  ##   Meet of ground with plane joining origin, world up and `toward`.
+  ##   Sense taken from `toward` by inner product, since meet's own runs with order of operands.
   ##   None where `toward` stands straight up or down, or is no direction: it leans nowhere.
   ##   Exported for `showOrrery`'s camera, and for suite.
   let level = direction((AXIS_UP ∧ toward.toMultivector) ∨ PLANE_GROUND, scale = norm(toward))
@@ -384,13 +394,14 @@ func bearing*(toward: Direction): Option[Direction] =
 
 func normalOfMoon*(moon: SolMoon): Direction =
   ## Report unit normal of moon's real orbit plane, in scene's ecliptic frame.
-  ##   Elements name plane against reference plane whose pole is given: node is where
-  ##   orbit climbs through reference plane, measured from where reference plane climbs
-  ##   through equator; inclination is how far orbit leans from reference plane about that
-  ##   node. One meet and two turns, both right-handed about their axes, then whole thing
-  ##   turned into ecliptic frame.
-  ##   Reference pole along equator's own z, ecliptic's never, leaves node's origin
-  ##   undefined; no moon's is, and guard takes equinox for it.
+  ##   Elements name plane against reference plane whose pole is given.
+  ##     Node is where orbit climbs through reference plane.
+  ##       It is measured from where reference plane climbs through equator.
+  ##     Inclination is how far orbit leans from reference plane about that node.
+  ##   One meet and two turns, both right-handed about their axes.
+  ##     Whole thing is then turned into ecliptic frame.
+  ##   Reference pole along equator's own z, ecliptic's never, leaves node's origin undefined.
+  ##     No moon's is, and guard takes equinox for it.
   ##   Exported so suite pins Luna's lean, Triton's retrograde ring and Uranus's tipped
   ##   family against it.
   let
@@ -419,12 +430,12 @@ func sun(system: System): Position =
 
 func span(system: System): (Direction, Direction) =
   ## Report two directions system's own plane is spanned by, its bearing first.
-  ##   One place orientation is written down, so planet placed on its ecliptic is on very
-  ##   plane scene holds.
-  ##   Flat: every system's plane is level with Sol's ecliptic. First direction is bearing of
-  ##   its sun, so first planet's phase reads outward; second is first turned quarter turn
-  ##   about world up. Real orientation of any neighbour's plane is not on record, and none
-  ##   is claimed.
+  ##   One place orientation is written down.
+  ##     So planet placed on its ecliptic is on very plane scene holds.
+  ##   Flat: every system's plane is level with Sol's ecliptic.
+  ##     First direction is bearing of its sun, so first planet's phase reads outward.
+  ##     Second is first turned quarter turn about world up.
+  ##     Real orientation of any neighbour's plane is not on record, and none is claimed.
   ##   Sol leans nowhere, standing at origin, and takes x axis.
   let along = bearing(system.toward).get(Direction(x: 1, y: 0, z: 0))
   (along, turnedBy(along, TURN_QUARTER_UP))
@@ -433,25 +444,27 @@ func span(system: System): (Direction, Direction) =
 func ringed(centre: Position; node, normal: Direction; radius, angle: float): Position =
   ## Report point on ring of `radius` about `centre`, `angle` on from `node` about `normal`.
   ##   Node turned by phase through motor, then point that far along it from `centre`.
-  ##   Turned direction rather than point carried about ring's own axis: that axis stands
-  ##     up to 1e9 units out, and motor about it rounds point at that scale.
+  ##   Turned direction rather than point carried about ring's own axis.
+  ##     That axis stands up to 1e9 units out, and motor about it rounds point at that scale.
   pointAlong(centre, turnedAbout(node, normal, angle), radius)
 
 
 func angleRing(spin: float; index, count: int): float =
   ## Report where one body of ring of `count` stands, in radians.
   ##   Ring of `count` is spread over `count + 1` steps.
-  ##     Even spacing puts pair of two diametrically opposite, collinear with parent, and
-  ##     plane wedged from three collinear points has no clean grade and draws nothing
-  ##     while holding handle. `addPlane` exists because of it.
+  ##     Even spacing puts pair of two diametrically opposite, collinear with parent.
+  ##     Plane wedged from three collinear points has no clean grade.
+  ##       It draws nothing while holding handle.
+  ##     `addPlane` exists because of it.
   spin + TAU * float(index) / float(count + 1)
 
 
 func radiusDrawn*(kilometres: float): float =
   ## Report how large body of real radius `kilometres` is drawn, in world units.
-  ##   Real radius in astronomical units, since one world unit is one: Sol 0.00465,
-  ##   Earth 0.0000426, Phobos 0.000000074. Every body is under least dot until reader
-  ##   dollies close enough to resolve it, and then it is its real size.
+  ##   Real radius in astronomical units, since one world unit is one.
+  ##     Sol 0.00465, Earth 0.0000426, Phobos 0.000000074.
+  ##   Every body is under least dot until reader dollies close enough to resolve it.
+  ##     Then it is its real size.
   ##   Exported so suite pins bodies against it.
   kilometres / KILOMETRES_PER_ASTRONOMICAL_UNIT
 
@@ -464,8 +477,9 @@ func radiusOfMoon(moon: SolMoon): float =
 
 func countPlanetsPlaced*(star: Star): int =
   ## Report how many of real star's planets are placed: those with semi-major axis on record.
-  ##   Archive stores missing axis as `0.0` (`neighbourhood.nim`); planet with none is left
-  ##   out rather than placed by guess, since distance is whole of what this scene claims.
+  ##   Archive stores missing axis as `0.0` (`neighbourhood.nim`).
+  ##   Planet with none is left out rather than placed by guess.
+  ##     Distance is whole of what this scene claims.
   ##   Exported so suite can count what is left out.
   result = 0
   for which in star.first ..< star.first + star.planets:
@@ -498,9 +512,9 @@ func addHorizon(
 ) =
   ## Add one of closing objects in horizon, refusing anything that is not one.
   ##   Same guard `addPlane` is, against second way of getting it wrong.
-  ##     Attitude of grade-4 volume is horizon plane only if point and plane wedged to
-  ##     make it are genuinely apart: `planet[0] ∧ ecliptic` gave zero, `ecliptic` being
-  ##     plane `planet[0]` built.
+  ##     Point and plane wedged into grade-4 volume must be genuinely apart.
+  ##       Only then is its attitude horizon plane.
+  ##       `planet[0] ∧ ecliptic` gave zero, `ecliptic` being plane `planet[0]` built.
   ##     `storyboard`'s seeds carry same warning about `o` and `ground`.
   doAssert classify(geometry) == some(expected) and isHorizon(geometry),
     &"Orrery's `{label}` must be {expected} in horizon, its operands genuinely apart; got " &
@@ -512,12 +526,13 @@ func addPlane(
   scene: var Scene, geometry: Multivector, label: string, now: float, anchor: Position
 ) =
   ## Add derived plane, refusing anything that is not one.
-  ##   Plane is joined from sun and two directions its planets ring along, never from
-  ##   three of its points: join of three points millions of units out sums products of
-  ##   their coordinates and cancels to noise, one part in ten of plane's own normal,
-  ##   where point and two directions is same plane with nothing to cancel.
-  ##   Guard stays: directions that fail to span leave multivector of no clean grade,
-  ##   which `objects.classify` reports as nothing to draw.
+  ##   Plane is joined from sun and two directions its planets ring along.
+  ##     It is never joined from three of its points.
+  ##     Join of three points millions of units out sums products of their coordinates.
+  ##       It cancels to noise, one part in ten of plane's own normal.
+  ##     Point and two directions is same plane with nothing to cancel.
+  ##   Guard stays: directions that fail to span leave multivector of no clean grade.
+  ##     `objects.classify` reports it as nothing to draw.
   doAssert classify(geometry) == some(Kind.Plane),
     &"Orrery must derive `{label}` from a point and two directions spanning a plane; got " &
     &"`{classify(geometry)}`."
@@ -527,8 +542,8 @@ func addPlane(
 func countObjects*(star: Star): int =
   ## Report how many scene objects one real star comes to.
   ##   Exported because suite bounds how far fill may depart from nearest-first with it.
-  ##   Itself, planets with axis on record, and ecliptic plane it earns with two placed
-  ##   planets to span one.
+  ##   Itself, planets with axis on record, and ecliptic plane.
+  ##     It earns that plane with two placed planets to span one.
   ##     Every further object would be invention; great majority come to one object.
   let placed = countPlanetsPlaced(star)
   1 + placed + (if placed >= 2: 1 else: 0)
@@ -538,12 +553,13 @@ func systemAt(star: Star): System =
   ## Report where real star stands.
   ##   Right ascension and declination are real direction, distance real length:
   ##   placement is coordinate conversion, not layout.
-  ##     Catalogue frame is equatorial and scene's is ecliptic, so direction is turned
-  ##     by `toEcliptic` first; declination read straight as height stood every star
-  ##     23 degrees off where it is against Sol's planets.
+  ##     Catalogue frame is equatorial and scene's is ecliptic.
+  ##       So direction is turned by `toEcliptic` first.
+  ##       Declination read straight as height stood every star off where it is.
+  ##         Each stood 23 degrees off against Sol's planets.
   ##   `spin` is one thing here *not* real: where on its ring each planet stands.
-  ##     Spread by star's own coordinates so no two systems' phases agree; deterministic,
-  ##     stated as arbitrary.
+  ##     Spread by star's own coordinates so no two systems' phases agree.
+  ##     Deterministic, stated as arbitrary.
   System(
     reach: star.parsecs * ASTRONOMICAL_UNITS_PER_PARSEC,
     toward: directionEquatorial(star.ascension, star.declination).toEcliptic,
@@ -563,8 +579,9 @@ func countObjects*(scale: ScaleOrrery): int =
   ##     `Nearest` for quick check, `Neighbourhood` for final one, `Catalogue` when
   ##     change could cost performance.
   ##     Everything not saying otherwise takes `SCALE_ORRERY_DEFAULT`.
-  ##   `Catalogue` stops two short of `scene.OBJECTS_MAX`: smallest margin still proving
-  ##   point of leaving one, so reader can add point and join it to something.
+  ##   `Catalogue` stops two short of `scene.OBJECTS_MAX`.
+  ##     That is smallest margin still proving point of leaving one.
+  ##     So reader can add point and join it to something.
   case scale
   of ScaleOrrery.Nearest: 60
   of ScaleOrrery.Neighbourhood: 360
@@ -584,8 +601,9 @@ const  #  Count objects arrangement comes to before neighbour, and at least.
 
   OBJECTS_ORRERY_MIN* = OBJECTS_FIXED_ORRERY + countObjects(STARS[0])
     ## Count smallest arrangement there is.
-    ##   Sol entire, block in horizon, and one neighbour: neighbourhood of one system is
-    ##   no neighbourhood, so no size may stop short of nearest star.
+    ##   Sol entire, block in horizon, and one neighbour.
+    ##     Neighbourhood of one system is no neighbourhood.
+    ##     So no size may stop short of nearest star.
     ##   Floor rather than preference.
     ##     Below `OBJECTS_FIXED_ORRERY` scene cannot hold Sol, and block in horizon takes
     ##     attitudes of Sol's objects.
@@ -600,8 +618,9 @@ static:
 const  #  Fix how steeply demo's eye stands over Sol, and margin it frames with.
   RISE_ORRERY_SHOWN* = 1.4
     ## Fix how steeply demo's eye stands over Sol: its height over its run across.
-    ##   About 54 degrees up. Opening camera, at third of that, is nearly edge-on to
-    ##   systems on planes: every ring collapses to line and arrangement reads as starburst.
+    ##   About 54 degrees up.
+    ##   Opening camera, at third of that, is nearly edge-on to systems on planes.
+    ##     Every ring collapses to line, and arrangement reads as starburst.
     ##   Steeper also makes sphere fit honest.
     ##   Not overhead: straight down, plane of ecliptic disappears into own horizon.
     ##   Bearing is left where reader had it.
@@ -609,14 +628,14 @@ const  #  Fix how steeply demo's eye stands over Sol, and margin it frames with.
   INSET_ORRERY_SHOWN* = 24.0
     ## Fix how many pixels of margin arrangement is framed with, per side.
     ##   Wider than framed selection takes (`framing.INSET_POINT_SHOWN`).
-    ##     Fitted tightly, Neptune's marker ring touches frame edge, and marker is drawn
-    ##     in pixels about dot solve knows nothing about.
+    ##     Fitted tightly, Neptune's marker ring touches frame edge.
+    ##       Marker is drawn in pixels about dot solve knows nothing about.
 
 
 func addSol(scene: var Scene; now: float; ecliptic, orbit, tether: var Multivector) =
   ## Build modelled solar system, handing back three objects horizon block takes attitudes of.
-  ##   Planets ring Sol at their own real semi-major axes rather than one shared radius,
-  ##   whole reason this is not generic template.
+  ##   Planets ring Sol at their own real semi-major axes rather than one shared radius.
+  ##     That is whole reason this is not generic template.
   let
     place_sol = sun(SYSTEM_SOL)
     (along, across) = span(SYSTEM_SOL)
@@ -644,9 +663,9 @@ func addSol(scene: var Scene; now: float; ecliptic, orbit, tether: var Multivect
       radius = radiusDrawn(body.kilometres_radius),
     )
   # Ring every moon about planet it really rings, in plane it really rings in.
-  #   Phase is measured from ring's ascending node on ecliptic and stepped by golden angle
-  #   per moon, so two moons of one planet never stand together and none stands on its
-  #   node, where its direction from its planet would lie in ecliptic.
+  #   Phase is measured from ring's ascending node on ecliptic and stepped by golden angle per moon.
+  #     So two moons of one planet never stand together.
+  #     None stands on its node, where its direction from its planet would lie in ecliptic.
   var placement_moons: array[len(MOONS), Multivector]
   for index, moon in MOONS:
     let
@@ -665,8 +684,8 @@ func addSol(scene: var Scene; now: float; ecliptic, orbit, tether: var Multivect
   ecliptic = sol ∧ along.toMultivector ∧ across.toMultivector
   orbit = sol ∧ placed[INDEX_SOL_EARTH]
   # Join two lines in whole arrangement, which horizon block is built from.
-  #   Earth lies *in* ecliptic, Luna's ring is tipped out of it, and that difference
-  #   makes horizon plane constructible.
+  #   Earth lies *in* ecliptic, and Luna's ring is tipped out of it.
+  #     That difference makes horizon plane constructible.
   tether = placed[INDEX_SOL_EARTH] ∧ placement_moons[INDEX_MOON_LUNA]
   scene.addObject(orbit, "sol ∧ earth", LUT_INK_BY_ROLE[Role.Derived], now)
   scene.addObject(tether, "earth ∧ luna", LUT_INK_BY_ROLE[Role.Derived], now)
@@ -694,8 +713,8 @@ func addOrrery*(scene: var Scene, scale: ScaleOrrery = SCALE_ORRERY_DEFAULT, now
   #   Nothing invented: star earns ecliptic with two placed planets, and great majority
   #   are single point.
   #   Walk outward until scene holds what size asks for, less horizon block added after.
-  #   System too large for room left is passed over, not stopped on: `break` reached
-  #   pivot only where counts summed exactly.
+  #   System too large for room left is passed over, not stopped on.
+  #     `break` reached pivot only where counts summed exactly.
   #     Cost is that last few systems in are not strictly nearest left, invisible in
   #     field of thousands.
   for star in STARS:
@@ -714,13 +733,14 @@ func addOrrery*(scene: var Scene, scale: ScaleOrrery = SCALE_ORRERY_DEFAULT, now
       radius = RADIUS_OBJECT_LEAST,
     )
     if count_placed == 0: continue
-    # Spanned only for star with planet to ring: most stars have none, and each span is
-    #   meet and sandwich of dense multivectors.
+    # Spanned only for star with planet to ring: most stars have none.
+    #   Each span is meet and sandwich of dense multivectors.
     let (along, across) = span(system)
 
     # Planet with no axis on record is left out; see `countPlanetsPlaced`.
-    #   Guarded by block rather than `continue`: compiled to JS, `continue` here placed
-    #   every axis-less planet regardless, where C skipped them; block reads same on both.
+    #   Guarded by block rather than `continue`.
+    #     Compiled to JS, `continue` here placed every axis-less planet regardless.
+    #     C skipped them; block reads same on both.
     var which_placed = 0
     for which in 0..<star.planets:
       let planet = PLANETS[star.first+which]
@@ -745,9 +765,9 @@ func addOrrery*(scene: var Scene, scale: ScaleOrrery = SCALE_ORRERY_DEFAULT, now
   #   Attitude drops one grade and lands in horizon: line gives point there, plane gives
   #   line.
   #   Two points, and only second can make plane.
-  #     `att(sol ∧ earth)` lies along ecliptic, so sits *on* horizon line it gives;
-  #     `att(earth ∧ luna)` points off it, and wedged with that line spans plane at
-  #     horizon. `addHorizon` refuses pair spanning nothing.
+  #     `att(sol ∧ earth)` lies along ecliptic, so sits *on* horizon line it gives.
+  #     `att(earth ∧ luna)` points off it, and wedged with that line spans plane at horizon.
+  #     `addHorizon` refuses pair spanning nothing.
   let
     at_horizon_earth = attitude(orbit_sol)
     at_horizon_luna = attitude(tether_sol)
@@ -773,30 +793,31 @@ func showOrrery*(
 ) =
   ## Replace scene with arrangement and stand camera back to hold Sol's system.
   ##   Whole preset in one place, because both front-ends open on it.
-  ##   Arrives as replay: `scene.replayFrom` restamps whole construction, so nearest
-  ##   system appears first, as loaded scene file does.
+  ##   Arrives as replay: `scene.replayFrom` restamps whole construction.
+  ##     So nearest system appears first, as loaded scene file does.
   ##     Restamped after fact so beat is fitted to whole arrival.
   ##   Camera stands back far enough to hold Neptune's ring, aims at Sol, pitches up over
   ##   it.
   ##     Solved: `distanceFitting` is same sphere-tangent solve framed selection uses.
   ##     Pitched first, since solve reads camera handed; bearing is left where reader had
   ##     it.
-  ##   Not here: anything either front-end keeps of own (born stamps, selection, undo
-  ##   timeline), bookkeeping about scene rather than part of it.
+  ##   Not here: anything either front-end keeps of own (born stamps, selection, undo timeline).
+  ##     That is bookkeeping about scene rather than part of it.
   scene.restoreFrom initScene()
   addOrrery(scene, scale, now)
   scene.replayFrom(now)
   # Stand eye on reader's own bearing: eye goes back along it, and up by `RISE_ORRERY_SHOWN`
-  #   of each unit back. Bearing is meet of ground with plane holding sight and world up;
-  #   away is sum of two weightless points, read back unit.
+  #     of each unit back.
+  #   Bearing is meet of ground with plane holding sight and world up.
+  #   Away is sum of two weightless points, read back unit.
   #   Sight straight up or down has no bearing, and reference sight stands in for it.
   let
     bearing = bearing(camera.frame.forward).get(FORWARD_REFERENCE)
     away = directionHorizon(
       add(wedge(-1.0, bearing.toMultivector), wedge(RISE_ORRERY_SHOWN, UP_WORLD.toMultivector)),
     ).get(UP_WORLD)
-  # Pitched camera is what solve reads: it carries new pivot and sight, and distance it
-  #   carries does not reach solve.
+  # Pitched camera is what solve reads: it carries new pivot and sight.
+  #   Distance it carries does not reach solve.
   let pitched = camera.placed(
     stanceFacing(pointAlong(POSITION_ORRERY, away, camera.distance), POSITION_ORRERY),
   )

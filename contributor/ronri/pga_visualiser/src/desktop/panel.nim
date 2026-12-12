@@ -2,8 +2,8 @@
 ##
 ## Panel holds what GUI needs between frames and scene does not own.
 ##   Which operands are picked, what open edit is staging, where to export.
-##   Everything else is read straight off scene and camera, so there is one source of
-##   truth and no synchronisation step.
+##   Everything else is read straight off scene and camera.
+##     So there is one source of truth and no synchronisation step.
 ##
 ##   |-------------|-------------------------------------------------------------------------|
 ##   | Panel       | Offers                                                                  |
@@ -22,12 +22,13 @@
 ## Every panel except top bar is collapsing header.
 ##   Ordered alphabetically and matching browser drawer section for section.
 ##   Top bar sits outside them all, because its `add` button has to open Objects.
-##   Only Objects opens by default: what returning session looks at first, and opening
-##   all four buries 3D view.
+##   Only Objects opens by default: what returning session looks at first.
+##     Opening all four buries 3D view.
 ## Coefficients and radius are staged as doubles, through Dear ImGui's double widget.
 ##   Edit opened and saved unchanged writes back every bit (`--drive-edit`).
-##     Never through 32-bit floats: two million units out, as demo's HD 222237 b stands,
-##     `float32` steps eighth of unit, so unchanged save through them would move object.
+##     Never through 32-bit floats.
+##       Two million units out, as demo's HD 222237 b stands, `float32` steps eighth of unit.
+##       So unchanged save through them would move object.
 ##   Drag never rounds to four digits shown, which would move it hundreds of units.
 ## Multivectors are printed by `scene.formatMultivector` rather than library's `$`.
 ##   `$` returns fresh heap `string` once per visible item per frame.
@@ -60,15 +61,15 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   SPEED_DRAG* = 0.01'f32  ## Set how fast coefficient moves per pixel dragged.
   WIDTH_OBJECT_LINE = WIDTH_KIND_WORD + WIDTH_MULTIVECTOR
     ## Bound one item's shape-and-coefficient line in bytes, redrawn every frame.
-    ##   Sized from what two printers filling it declare: shape word then whole
-    ##   multivector, and mixed-grade object prints every basis term.
+    ##   Sized from what two printers filling it declare: shape word then whole multivector.
+    ##     Mixed-grade object prints every basis term.
   WIDTH_READING = 32
     ## Bound one reading view section writes, in bytes: magnitude, space and unit.
     ##   `%.4g` writes at most ten bytes, `-1.235e+100`, and unit is one word.
   COEFFICIENTS_PER_ROW = 6
     ## Wrap grade's elements after this many.
-    ##   In 4D metric largest grade holds exactly six, so every grade fits one line and
-    ##   grid matches browser's grade row.
+    ##   In 4D metric largest grade holds exactly six.
+    ##     So every grade fits one line and grid matches browser's grade row.
     ##   Wrap point, not divisor: line's cells share line between however many are on it.
   INK_LABEL = Rgba(red: 0.357, green: 0.400, blue: 0.451, alpha: 1.0)
     ## Draw control's name in this, browser's `--ink-faint`.
@@ -81,16 +82,17 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   ROWS_OBJECTS_BELOW = 2
     ## Count rows bounded list leaves below itself, for what has to stay reachable.
     ##   `view` header, plus one so list's own edge is not flush against it.
-    ##   Was four while separator and pinned message line stood under `view`; both left
-    ##   when outcome became toast over scene, and list takes room they held.
+    ##   Was four while separator and pinned message line stood under `view`.
+    ##     Both left when outcome became toast over scene, and list takes room they held.
   ROWS_OBJECTS_LEAST = 6
     ## Set floor on bounded list's height, for window too short to give it more.
     ##   Region smaller than this shows less than one object and scrolls by fractions.
   TEXT_SCENE_EMPTY: cstring = static(emptyMessage())
     ## Refuse apply for want of operand, in words page refuses it in.
     ##   Folded at compile time: section redraws this every frame scene is empty.
-    ##   `static` folds call to literal before conversion: Nim 2.4.0 and 2.4.2 refuse
-    ##     `cstring` into string their compile-time evaluator built ("refers to invalid memory").
+    ##   `static` folds call to literal before conversion.
+    ##     Nim 2.4.0 and 2.4.2 refuse `cstring` into string their compile-time evaluator built.
+    ##     Their error reads "refers to invalid memory".
   MARGIN_MESSAGE = 60.0'f32
     ## Drop outcome this far below window's top, centred across it.
     ##   Same `max(60px, safe-area-inset-top)` page pins its own toast at, and far enough
@@ -100,21 +102,23 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
     ##   Same inset `?` takes from bottom and right, so two overlays sit on one margin.
   WIDTH_CHIP_MENU = 34.0'f32
     ## Set width of menu's own chip, wider than its one glyph asks for.
-    ##   `☰` set at interface size in button sized to it reads as mark rather than as
-    ##   control; browser draws same character on round chip far wider than glyph.
+    ##   `☰` set at interface size in button sized to it reads as mark rather than as control.
+    ##   Browser draws same character on round chip far wider than glyph.
   GAP_CHIP_GROUP = 12.0'f32
     ## Set space between chip row's groups, wider than space inside one.
-    ##   Gap is what says which controls belong together, since no box is drawn around
-    ##   them; browser draws its `.toggles` on pill and leans on same gap either side.
+    ##   Gap is what says which controls belong together, since no box is drawn around them.
+    ##   Browser draws its `.toggles` on pill and leans on same gap either side.
   WIDTH_MENU_FIELD = 210.0'f32
     ## Set width of path field inside menu.
-    ##   Fixed rather than read from content region: popup sizes itself to what is in it,
-    ##   so field asking for what is left would ask before anything had set it.
+    ##   Fixed rather than read from content region.
+    ##     Popup sizes itself to what is in it.
+    ##     So field asking for what is left would ask before anything had set it.
   WIDTH_TOGGLE_CHIP = 72.0'f32
-    ## Set width of one top-bar chip, so `axes` and `grid` read as pair rather than as two
-    ##   buttons that happen to sit together.
-    ##   Fixed rather than measured: browser's own chips are padding around label and come
-    ##     out near this, and pair of equal chips is what makes row read as group.
+    ## Set width of one top-bar chip, so `axes` and `grid` read as pair.
+    ##   They would otherwise read as two buttons that happen to sit together.
+    ##   Fixed rather than measured.
+    ##     Browser's own chips are padding around label and come out near this.
+    ##     Pair of equal chips is what makes row read as group.
   SPACING_SEGMENT = 8.0'f32
     ## Separate segments of segmented control, matching gap `sameLine` leaves.
   WIDTH_OVERLAY_TEXT = 48  ## Bound length of bar or graph's overlay text, redrawn every frame.
@@ -197,11 +201,11 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       revision: int, search: array[LABEL_MAX, char], kept: Option[int],
       revision_selection: Option[int]
     ]]
-      ## Record what list was last filtered against: scene's revision, search, row kept open and,
-      ##   while searching, selection's revision.
+      ## Record what list was last filtered against.
+      ##   Scene's revision, search, row kept open and, while searching, selection's revision.
       ##   None before first layout.
-      ##   Filtered again only when one of four moves, never per frame: sorting and matching
-      ##     per frame is most of desktop's frame at capacity.
+      ##   Filtered again only when one of four moves, never per frame.
+      ##     Sorting and matching per frame is most of desktop's frame at capacity.
     index_operand_first*: cint  ## Name object picked as left operand.
     index_operand_second*: cint  ## Name object picked as right operand.
     revision_selection_synced*: int  ## Record `selection.revision` apply controls were defaulted
@@ -221,8 +225,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     is_menu_selection_shown*: bool  ## Tell whether floating selection menu is on screen.
       ##   See `layoutSelectionMenu`.
       ##   Not derived from selection being non-empty.
-      ##     Every construction leaves result selected, and menu over each new object would
-      ##       sit in way of next drag.
+      ##     Every construction leaves result selected.
+      ##     Menu over each new object would sit in way of next drag.
       ##   Raised by gestures that pick, and lowered by ones that build.
       ##     Browser's `refreshSelectionMenu` and `adoptConstructionSelection` pair does so.
     is_menu_selection_picking*: bool  ## Tell whether that menu's operation picker is revealed.
@@ -236,16 +240,18 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Read by scripted run's verdict, which asks where menu hangs, not where it was asked to.
     anchor_menu_selection*: array[2, cfloat]  ## Place of object menu last followed, likewise.
       ##   Kept between frames.
-      ##     Object it follows can pass behind camera, and menu that vanished for those
-      ##       frames would be worse than one staying put.
+      ##     Object it follows can pass behind camera.
+      ##     Menu that vanished for those frames would be worse than one staying put.
     corner_menu_pointer*: Option[array[2, cfloat]]  ## Locate where pointer that opened menu asked
-      ##   its top-left corner to stand, until first layout turns it into offset below.
+      ##   its top-left corner to stand.
+      ##   Field holds it until first layout turns it into offset below.
     offset_menu_selection*: Option[array[2, cfloat]]  ## Locate where menu's corner stands from
-      ##   object's anchor while pointer placed it; none where it sits above object.
+      ##   object's anchor while pointer placed it.
+      ##   None where it sits above object.
       ##   Offset rather than fixed spot, so orbiting carries menu with object.
     index_operation_menu*: cint  ## Name operation picked in that menu.
-      ##   Own reading: section's list is indexed per arity reader chose there, menu's is always
-      ##     arity selection implies.
+      ##   Own reading: section's list is indexed per arity reader chose there.
+      ##     Menu's is always arity selection implies.
     is_grid_shown*: bool  ## Tell whether each picked plane is ruled with lattice.
     is_axes_shown*: bool  ## Tell whether world axes are drawn.
     is_export_requested*: bool  ## Tell whether frame should be written out after drawing.
@@ -263,8 +269,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Empty where action had nothing to report, which is said by saying nothing.
     said_message*: float  ## Record clock reading `message` was set at.
       ##   Outcome stands `SECONDS_MESSAGE`, fades over `SECONDS_MESSAGE_FADE`, and is gone.
-      ##     Sentence is about action reader just took, and line pinned to panel's foot outlived
-      ##       its own occasion by whole session.
+      ##     Sentence is about action reader just took.
+      ##     Line pinned to panel's foot outlived its own occasion by whole session.
       ##     Page has always shown its own as toast; this is that, in window.
     is_menu_top_forced*: bool  ## Tell whether to open top menu with no click, for scripted run.
       ##   Headless run has no pointer to press `☰` with, exactly as it has none for help's tabs.
@@ -275,13 +281,13 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     is_menu_top_shut*: bool  ## Tell whether to close top menu at its next draw, as Escape asks.
     count_demo_offered*: int  ## Count sizes menu's demo group offered, last time it was drawn.
       ##   Zero until menu has been opened once.
-      ##   Read by scripted run's verdict, which is only way headless run can say menu came up
-      ##     with its groups in it.
+      ##   Read by scripted run's verdict.
+      ##     That is only way headless run can say menu came up with its groups in it.
     room_under_sections*: cfloat  ## Measure height window had left once every section had drawn.
-      ##   Negative means what follows sections is off window's bottom and reader has to scroll
-      ##     window to reach it.
-      ##     Written each frame by `layoutPanel`, read by scripted run's verdict: only way
-      ##       headless run can say list long enough to bury rest of panel did not.
+      ##   Negative means what follows sections is off window's bottom.
+      ##     Reader then has to scroll window to reach it.
+      ##     Written each frame by `layoutPanel`, read by scripted run's verdict.
+      ##       Only way headless run can say list long enough to bury rest of panel did not.
     milliseconds_history*: array[FRAMES_HISTORY, cfloat]  ## Keep ring buffer of recent frame
       ##   times.
       ##   Oldest to newest by `index_history`; nothing outside panel reads it.
@@ -311,8 +317,9 @@ func initPanel*(path_export: string): Panel =
 
 proc say*(panel: var Panel, text: string, now: float) =
   ## Report outcome of action reader just took, timed from `now`.
-  ##   One door for every outcome: sentence that arrived by any other route would have no
-  ##   reading to fade from and would stand for rest of session.
+  ##   One door for every outcome.
+  ##     Sentence that arrived by any other route would have no reading to fade from.
+  ##     It would stand for rest of session.
   ##   Empty text says nothing rather than raising empty toast -- drag released over empty
   ##   space, say. Page guards its own toast this way (`state.toast`); this is that guard,
   ##   on this side.
@@ -389,16 +396,17 @@ proc widthPushField() =
 
 func visibilityLabel(is_visible: bool; hide, show: Wording): cstring =
   ## Report word button flipping visibility wears, from pair of keys caller names.
-  ##   Takes its pair rather than fixing one: object row and menu over selection each name
-  ##   their own button, and both flip same way. Conditional itself is written once.
+  ##   Takes its pair rather than fixing one.
+  ##     Object row and menu over selection each name their own button, and both flip same way.
+  ##     Conditional itself is written once.
   if is_visible: wordingText(hide) else: wordingText(show)
 
 
 proc fieldLabel(name: cstring) =
   ## Name control, to its left, and leave line open for control itself.
   ##   Dear ImGui draws widget's label to its right, which reads backwards.
-  ##   Every control below gets hidden ImGui label (`##name`) and its name is written
-  ##   here first; `sameLineAt` puts every control in one column.
+  ##   Every control below gets hidden ImGui label (`##name`) and its name is written here first.
+  ##   `sameLineAt` puts every control in one column.
   gui.textTinted(name, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
   gui.sameLineAt(WIDTH_LABEL_FIELD)
 
@@ -413,8 +421,8 @@ proc layoutCoefficientGrid(staged: var array[Basis, float]): Option[Basis] =
   ##     In 4D grades hold 1, 4, 6, 4 and 1 elements, each fitting one line.
   ##   Name above cell, matching browser's `.coeff-grid`.
   ##     Beside costs every cell width of longest name, which forces panel far wider.
-  ##   Cells divide line they are on rather than fixed sixth, so grade fills its row;
-  ##   browser's `flex: 1 1 56px` written out.
+  ##   Cells divide line they are on rather than fixed sixth, so grade fills its row.
+  ##     Browser's `flex: 1 1 56px` written out.
   ##   `groupBegin`/`groupEnd` makes name and widget advance `sameLine` as one item.
   ##   Only one change is reported per frame, which is all pointer can make.
   # Read width once, before anything is placed.
@@ -446,8 +454,9 @@ proc layoutCoefficientGrid(staged: var array[Basis, float]): Option[Basis] =
 
 func beginSession*(panel: var Panel, scene: var Scene, handle: Option[int]) =
   ## Open edit session against `handle`, or composing one where handle is none.
-  ##   Composing session starts on same auto-label and cycled ink every other construction
-  ##   path assigns, both editable before object exists.
+  ##   Composing session starts on same auto-label and cycled ink.
+  ##     Every other construction path assigns those same two.
+  ##     Both are editable before object exists.
   ##   Does not aim camera: session's staged geometry is offered to tween every frame by
   ##   `layoutObjects`.
   ##   Row's edit button opens session through here, and so does `main.driveEdit`.
@@ -539,8 +548,8 @@ proc layoutObjectName(panel: var Panel, scene: var Scene, row: ObjectRow) =
   ## Lay out row's leading checkbox and its name.
   ##   Checkbox toggles membership, as browser's row checkbox does.
   ##     Second and third object join in pick order, which names operands m and n.
-  ##   Name picks that one alone: browser gets single-select from canvas click, which
-  ##   this build has no equivalent of.
+  ##   Name picks that one alone.
+  ##     Browser gets single-select from canvas click, which this build has no equivalent of.
   var is_selected = (not row.isPending) and row.handle.get in panel.selection
   gui.disabledPush(row.isPending)  # Nothing to select until it exists.
   if gui.checkbox("", addr is_selected):
@@ -570,10 +579,11 @@ proc layoutObjectButtons(
   now: float,
 ): bool =
   ## Lay out row's actions; report whether user asked for object to go.
-  ##   Longer than sixty-line default: run's whole width has to be measured before any of
-  ##   it is placed, so buttons cannot move out without measuring twice.
-  ##   Buttons end flush against panel's right edge, as browser's row does, forming one
-  ##   column down list; `buttonSmallWidth` measures run first.
+  ##   Longer than sixty-line default.
+  ##     Run's whole width has to be measured before any of it is placed.
+  ##     So buttons cannot move out without measuring twice.
+  ##   Buttons end flush against panel's right edge, as browser's row does.
+  ##     They form one column down list; `buttonSmallWidth` measures run first.
   let
     label_commit =
       if row.is_open: wordingText(NameRowCommit) else: wordingText(NameRowEdit)
@@ -605,8 +615,8 @@ proc layoutObjectButtons(
     )
 
   # Offer hide and remove only where no session is open.
-  #   They act on object as scene holds it, which open session is staging replacement
-  #   for; offering them mid-edit invites acting on one version while looking at another.
+  #   They act on object as scene holds it, which open session is staging replacement for.
+  #   Offering them mid-edit invites acting on one version while looking at another.
   #   Absent for composing row, whose object does not exist yet.
   if not (row.isPending or row.is_open):
     gui.sameLine()
@@ -649,10 +659,10 @@ proc layoutObject(
   now: float,
 ): bool =
   ## Lay out one item's controls; report whether user asked for it to be removed.
-  ##   None `handle` lays out composing row: same shape, values from session, no buttons
-  ##   acting on object that exists (hide, remove).
-  ##   Hidden item's row dims rather than disappearing, so it stays readable and its show
-  ##   button clickable: `alphaPush`, not `disabledPush`.
+  ##   None `handle` lays out composing row: same shape, values from session.
+  ##     It has no buttons acting on object that exists (hide, remove).
+  ##   Hidden item's row dims rather than disappearing: `alphaPush`, not `disabledPush`.
+  ##     So it stays readable and its show button clickable.
   ##   Orchestrator over row's three parts: name, actions on it, what it says.
   let is_pending = handle.isNone
   gui.idPush(if is_pending: cint(OBJECTS_MAX) else: cint(handle.get))
@@ -683,8 +693,8 @@ proc layoutObject(
 proc refreshShown(panel: var Panel, scene: Scene) =
   ## Filter list against search again, where scene, search, selection or row kept open has
   ##   moved.
-  ##   Selection and row open for edit stay whatever search says, as on page, and count only
-  ##     while something is typed, since blank search lists everything anyway.
+  ##   Selection and row open for edit stay whatever search says, as on page.
+  ##     They count only while something is typed, since blank search lists everything anyway.
   let
     is_searching = isSearching(panel.search)
     kept =
@@ -716,8 +726,8 @@ proc refreshShown(panel: var Panel, scene: Scene) =
 
 proc layoutSearch(panel: var Panel, scene: var Scene) =
   ## Lay out search over objects list, then what it leaves: count, and `select all`.
-  ##   Above list's scrolling region, so it stays put however far list runs, as page pins its
-  ##   own under heading: two mechanisms, one rule, as heading itself has.
+  ##   Above list's scrolling region, so it stays put however far list runs.
+  ##     Page pins its own under heading: two mechanisms, one rule, as heading itself has.
   ##   Count and `select all` show only while search narrows, as on page.
   ##   List is filtered between field and count, so both read what was typed this frame.
   ##   Field leaves room for widest count there can be, so it never jumps as count changes.
@@ -788,8 +798,8 @@ proc layoutObjects*(
   layoutSearch(panel, scene)
 
   # Scroll list inside its own region rather than scrolling whole window.
-  #   Reader scrolling long list had to scroll all way back up to reach this header and
-  #   collapse it; header sits outside region below, so it stays put however far list runs.
+  #   Reader scrolling long list had to scroll all way back up to reach and collapse this header.
+  #   Header sits outside region below, so it stays put however far list runs.
   #   Region is as tall as list until window runs out, then scrolls.
   #   Rejected: fixed height, which leaves five-object scene sitting in blank.
   #   Browser answers same rule with `position: sticky` on its own header. Two mechanisms,
@@ -810,8 +820,8 @@ proc layoutObjects*(
     gui.textWrapped wordingText(NoteListUnmatched)
 
   # Order newest first, as browser lists them.
-  #   Filtered once per edit or keystroke, never per frame: sorting per frame is most of
-  #   desktop's CPU frame at capacity; figures in `PROVENANCE.md`.
+  #   Filtered once per edit or keystroke, never per frame.
+  #     Sorting per frame is most of desktop's CPU frame at capacity; figures in `PROVENANCE.md`.
   var handle_removed = none(int)
   for position in countdown(panel.count_shown - 1, 0):
     let handle = panel.handles_shown[position]
@@ -838,12 +848,12 @@ func offerOperationsOfArity*(
 ): (array[COUNT_OPERATION, cstring], array[COUNT_OPERATION, Operation], int) =
   ## List catalogue's operations of one arity.
   ##   With notation each is offered under and operation each offered position names.
-  ##   Only chosen arity rather than all with second operand greyed: halving catalogue is
-  ##   difference between scanning and hunting.
-  ##   Operations beside notations because combo hands back dense position, which names
-  ##   nothing once list is filtered.
-  ##   `cstring`s point into this build's storage rather than `const` table: combo keeps
-  ##   address of first entry while list is open.
+  ##   Only chosen arity rather than all with second operand greyed.
+  ##     Halving catalogue is difference between scanning and hunting.
+  ##   Operations beside notations because combo hands back dense position.
+  ##     Dense position names nothing once list is filtered.
+  ##   `cstring`s point into this build's storage rather than `const` table.
+  ##     Combo keeps address of first entry while list is open.
   for operation in Operation:
     if LUT_ARITY_BY_OPERATION[operation] != arity: continue
     result[0][result[2]] = cstring(notationSymbolic(operation))
@@ -881,8 +891,8 @@ func adoptSelectionAsOperands(panel: var Panel, handles: openArray[int], count: 
 
 func openSelectionMenuPicker*(panel: var Panel) =
   ## Reveal selection menu's operation picker, on operation last applied at implied arity.
-  ##   Shared by that menu's `apply` and by drag wheel's `more…`, which lands here rather
-  ##   than in drawer's apply section.
+  ##   Shared by that menu's `apply` and by drag wheel's `more…`.
+  ##     `more…` lands here rather than in drawer's apply section.
   ##     Sending it to panel buries two objects it just named under every other control;
   ##     see `main.handleEvent`.
   let
@@ -911,8 +921,9 @@ func applyPickedOperation(
   ## Derive fresh object from picked operation and operands, and say what it gave.
   ##   Leaves result solely selected, which carries camera to it through
   ##   `main.offerCameraAim`.
-  ##   Operands as handles, not picker positions: apply section reads combos, selection
-  ##   menu reads selection, and neither learns other's indexing.
+  ##   Operands as handles, not picker positions.
+  ##     Apply section reads combos, selection menu reads selection.
+  ##     Neither learns other's indexing.
   ##   Unary operation names same handle twice.
   let
     operand_first = scene[first].geometry
@@ -933,8 +944,9 @@ proc layoutApply*(
   panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
 ) =
   ## Lay out controls that derive fresh object by applying library operation to operands.
-  ##   Longer than sixty-line default: one run of controls over one set of offer lists
-  ##   living exactly as long as controls indexing them.
+  ##   Longer than sixty-line default.
+  ##     One run of controls over one set of offer lists.
+  ##     Lists live exactly as long as controls indexing them.
   ##   Object names are `cstring`s borrowed from scene's label storage.
   if not gui.header(wordingText(NameHeadApply), is_open_first = false): return
   if scene.len == 0:
@@ -1049,8 +1061,9 @@ proc layoutView*(panel: var Panel, camera: var Camera, speed: float) =
   ##   Motor is value, in grid object's own coefficients stand in. `motorRigid` settles
   ##   typed one on motion it names, so no field can carry camera off rigid.
   ##   Angles are read off motor, and never typed: two numbers name no roll.
-  ##   Distance shows only with selection, which frame rule measures it from; speed only
-  ##   without, which is when camera flies. `speed` is in units per second.
+  ##   Distance shows only with selection, which frame rule measures it from.
+  ##   Speed shows only without, which is when camera flies.
+  ##     `speed` is in units per second.
   ##   Typed placement halts standing tween, as page's own fields do; see `halt`.
   ##   World furniture toggles live in `layoutTopBar`, flipped constantly while orbiting.
   if not gui.header(wordingText(NameHeadView), is_open_first = false): return
@@ -1277,8 +1290,9 @@ proc layoutDiagnosticsMemory(panel: Panel) =
 
 func sizePoolCell(width: cfloat): cfloat =
   ## Report side to draw one object-pool cell at, for panel this wide.
-  ##   Largest offered whose wrapped grid fits `HEIGHT_POOL_MAX`, or smallest offered
-  ##   where none does; every handle keeps cell either way.
+  ##   Largest offered whose wrapped grid fits `HEIGHT_POOL_MAX`.
+  ##     Smallest offered where none does.
+  ##   Every handle keeps cell either way.
   for side in SIZES_POOL_CELL:
     let
       columns = max(1, int(width / (side + SPACING_POOL_CELL)))
@@ -1313,8 +1327,8 @@ proc layoutDiagnosticsObjectPool(scene: Scene) =
   const
     bytes_scene = sizeof(Scene)
     bytes_per_handle = bytes_scene div OBJECTS_MAX
-  # Per-handle figure on line of its own: with `KiB` one line overran panel's width, and
-  #   full pool adds four digits to used figure.
+  # Per-handle figure on line of its own.
+  #   With `KiB` one line overran panel's width, and full pool adds four digits to used figure.
   var pool_memory: array[WIDTH_OBJECT_LINE, char]
   let text_pool = buildChars(pool_memory):
     appendFixed(pool_memory, cursor, float(bytes_scene) / 1024.0, 1)
@@ -1360,8 +1374,8 @@ proc layoutDiagnosticsTotal(panel: Panel) =
 
 proc layoutDiagnostics*(panel: var Panel, scene: Scene) =
   ## Lay out live performance and memory readouts.
-  ##   Closed by default, since nothing here is needed to use visualiser, only to
-  ##   understand what using it costs.
+  ##   Closed by default, since nothing here is needed to use visualiser.
+  ##     Needed only to understand what using it costs.
   panel.is_diagnostics_open = gui.header(wordingText(NameHeadDiagnostics), is_open_first = false)
   if not panel.is_diagnostics_open: return
   gui.text wordingText(NoteDiagnostics)
@@ -1387,8 +1401,9 @@ func stepHistory*(
   ## Step timeline one way, putting view back where restored edit was made.
   ##   Drops whatever open edit was staged against.
   ##   Reports whether anything moved.
-  ##   One proc for buttons and keys: restored snapshot's handle numbers need not match ones
-  ##   session held, easy to forget in second place.
+  ##   One proc for buttons and keys.
+  ##     Restored snapshot's handle numbers need not match ones session held.
+  ##     That is easy to forget in second place.
   ##   Keeps every pick that still names its object, so frame rule still binds.
   ##   Tween adopts next aim as delivered: left running it drags view off placement just
   ##   restored; see `CameraTween.adoptNext`.
@@ -1414,8 +1429,8 @@ proc layoutSelectionMenuApply(
   ## Lay out menu's `apply` button and operation picker it reveals beside it.
   ##   One button in both roles: first press opens picker, second commits what it shows.
   ##     `apply` never moves or relabels, so picker reads as opening out of it.
-  ##   Only for one or two picked objects; three or more have no operand pickers here, so
-  ##   menu offers nothing rather than guessing.
+  ##   Only for one or two picked objects.
+  ##     Three or more have no operand pickers here, so menu offers nothing rather than guessing.
   ##   Matches browser's `refreshSelectionMenu`.
   let
     count = panel.selection.len
@@ -1504,12 +1519,12 @@ proc layoutSelectionMenu*(
   now: float,
 ) =
   ## Lay out floating menu over whatever is picked: apply, edit, hide, delete, close.
-  ##   Follows most recently picked object rather than middle of them all, which would
-  ##   jump as membership changes.
+  ##   Follows most recently picked object rather than middle of them all.
+  ##     Middle would jump as membership changes.
   ##   `anchor` is where that object is on screen; none where behind camera, which leaves
   ##   menu where it last was.
-  ##   Longer than sixty-line default: past `apply`, one run of buttons whose only shared
-  ##   state is which is on line so far.
+  ##   Longer than sixty-line default.
+  ##     Past `apply`, one run of buttons whose only shared state is which is on line so far.
   panel.is_menu_selection_hovered = false
   if not panel.is_menu_selection_shown or panel.selection.len == 0: return
   if anchor.isSome: panel.anchor_menu_selection = [anchor.get.x, anchor.get.y]
@@ -1616,8 +1631,9 @@ func actionDrawn(entry: HelpEntry): string =
 
 proc layoutHelpTab(path: HelpPath; offset_outcome, width_rows, height_available: cfloat) =
   ## Lay out one help tab: its description, then its rows in region sized to them.
-  ##   `offset_outcome` is where outcome column starts, measured by `layoutHelp` from
-  ##   widest action over whole table, so every tab's column stands at one place.
+  ##   `offset_outcome` is where outcome column starts.
+  ##     `layoutHelp` measures it from widest action over whole table.
+  ##     So every tab's column stands at one place.
   # Say what tab is about, before rows that assume it.
   #   Wrapped, and outside rows child so it stays put while they scroll.
   gui.textWrappedAt(cstring(description(path)), width_rows)
@@ -1639,8 +1655,9 @@ proc layoutHelpTab(path: HelpPath; offset_outcome, width_rows, height_available:
 
 proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
   ## Lay out help affordance: `?` pinned to bottom-right corner, and panel it opens.
-  ##   In corner rather than inside panel window: reachable when panel is thing reader
-  ##   does not understand, and browser puts it in same corner; both read `help.nim`.
+  ##   In corner rather than inside panel window.
+  ##     Reachable when panel is thing reader does not understand.
+  ##     Browser puts it in same corner; both read `help.nim`.
   ##   `path_forced` opens one tab whatever reader last chose.
   ##     Only `--drive-help` passes it: headless run cannot click tab strip.
   let (width, height) = (gui.viewportWidth(), gui.viewportHeight())
@@ -1661,13 +1678,14 @@ proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
     "##help_panel", width - MARGIN_HELP, height - MARGIN_HELP - 44.0, 1.0, 1.0
   ):
     # Lay out one tab per path.
-    #   Window auto-sizes and grows upward from corner with no scrollbar, so tall panel
-    #   silently loses top rows; region below is bounded to what window has and scrolls.
+    #   Window auto-sizes and grows upward from corner with no scrollbar.
+    #     So tall panel silently loses top rows.
+    #   Region below is bounded to what window has and scrolls.
     #   `ENTRIES_MAX_PATH` keeps scrollbar from being way this is read.
     let
       # Size from both columns.
-      #   Bounded region asked to fill nothing in auto-sizing window collapses to widest
-      #   item, and every outcome past that is clipped.
+      #   Bounded region asked to fill nothing in auto-sizing window collapses to widest item.
+      #     Every outcome past that is clipped.
       width_rows = offset_outcome + width_outcome + GAP_HELP_COLUMN
       height_available = height - MARGIN_HELP_PANEL
     if gui.tabBarBegin("##help_tabs"):
@@ -1681,16 +1699,18 @@ proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
 
 proc layoutMessage*(panel: Panel, now: float) =
   ## Float outcome of last action over scene, and take it away again by itself.
-  ##   Overlay by same door `?` and chip row use: `windowBeginPinned` sizes itself to its
-  ##   one line and takes no title bar, so toast is sentence and border around it.
-  ##   Top centre, which is where page puts its own: clear of panel on left, chip row on
-  ##   right and `?` in far corner, so nothing it covers while it stands is control.
+  ##   Overlay by same door `?` and chip row use.
+  ##     `windowBeginPinned` sizes itself to its one line and takes no title bar.
+  ##     So toast is sentence and border around it.
+  ##   Top centre, which is where page puts its own.
+  ##     Clear of panel on left, chip row on right and `?` in far corner.
+  ##     So nothing it covers while it stands is control.
   ##   Fades rather than blinking out, over same 350 ms every transition on page takes.
   if panel.message[0] == '\0': return
   let faded = messageFade(now - panel.said_message)
   if faded <= 0.0: return
-  # Alpha pushed before window opens, so ground and border fade with letters standing on
-  #   them; pushed after, it would leave box behind once sentence had gone.
+  # Alpha pushed before window opens, so ground and border fade with letters standing on them.
+  #   Pushed after, it would leave box behind once sentence had gone.
   gui.alphaPush cfloat(faded)
   if gui.windowBeginPinned("##message", 0.5 * gui.viewportWidth(), MARGIN_MESSAGE, 0.5, 0.0):
     # Mono role: outcome carries notation and object names, as page's own toast does.
@@ -1709,15 +1729,18 @@ proc layoutMenu(
 ) =
   ## Lay out menu holding what is reached for rarely: where scene is written, and preset.
   ##   Same `☰`, same three groups, same order as browser's `.top-menu`: save, load, demo.
-  ##   Browser hides these because its chip row is one line on phone; desktop follows it so
-  ##   reader meeting both meets one arrangement rather than two (repository issue 136).
-  ##   `☰` is U+2630, same character browser's button carries. Interface font face merges symbol
-  ##   range it is in, so it draws here without any font face being pushed.
-  ##   Paths sit above groups rather than beside their buttons: both groups read them, and
-  ##   browser has no such field only because its own save and load go through download and
-  ##   file picker rather than through file system.
-  ##   Demo group is built from `orrery.ScaleOrrery` rather than written out, as browser's
-  ##   is built from `nimDemoScales`: size added there arrives in both menus untouched.
+  ##   Browser hides these because its chip row is one line on phone.
+  ##   Desktop follows it so reader meeting both meets one arrangement rather than two.
+  ##     See repository issue 136.
+  ##   `☰` is U+2630, same character browser's button carries.
+  ##   Interface font face merges symbol range it is in.
+  ##     So it draws here without any font face being pushed.
+  ##   Paths sit above groups rather than beside their buttons: both groups read them.
+  ##   Browser has no such field only because of how its own save and load go.
+  ##     They go through download and file picker rather than through file system.
+  ##   Demo group is built from `orrery.ScaleOrrery` rather than written out.
+  ##     Browser's is built from `nimDemoScales` in same way.
+  ##     Size added there arrives in both menus untouched.
   panel.is_menu_top_open = gui.menuBegin(
     wordingText(NameChipMenu), "##menu_top", WIDTH_CHIP_MENU, panel.is_menu_top_forced
   )
@@ -1776,8 +1799,8 @@ proc layoutMenu(
       panel.session = none(EditSession)
       panel.say(orreryMessage(scene.len, OBJECTS_MAX), now)
     # Bound before it is passed, so string outlives call rather than being temporary.
-    #   Sentence carries size only this loop knows, so `wording` composes it from parts it
-    #   holds rather than storing one row per size.
+    #   Sentence carries size only this loop knows.
+    #     So `wording` composes it from parts it holds rather than storing one row per size.
     let told = demoWording(countObjects(scale), scale == SCALE_ORRERY_DEFAULT)
     gui.tooltip cstring(told)
 
@@ -1788,16 +1811,18 @@ proc layoutChipRow*(
   panel: var Panel, scene: var Scene, camera: var Camera, history: var History, now: float
 ) =
   ## Lay out controls reached for constantly, in overlay of their own over scene.
-  ##   Browser floats these over its canvas in `.chip-row` rather than putting them in
-  ##   drawer, and reaches them whether drawer is open or shut. This is that row: same three
-  ##   groups in same order, on one line, pinned to same corner.
-  ##     Inside panel window they moved with it and went with it when it collapsed, which is
-  ##     two arrangements for one set of controls (repository issue 137).
-  ##   Overlay rather than section, by same door `?` uses: `windowBeginPinned` auto-sizes to
-  ##   what is in it and takes no title bar, so row is its own controls and nothing else.
-  ##   Top right rather than top left: panel window opens top left, and two overlays sharing
-  ##   corner would sit on each other at any window width. Browser has room for brand chip
-  ##   on its left because its drawer slides out from under it; this window does not.
+  ##   Browser floats these over its canvas in `.chip-row` rather than putting them in drawer.
+  ##     It reaches them whether drawer is open or shut.
+  ##   This is that row: same three groups in same order, on one line, pinned to same corner.
+  ##     Inside panel window they moved with it and went with it when it collapsed.
+  ##       That is two arrangements for one set of controls (repository issue 137).
+  ##   Overlay rather than section, by same door `?` uses.
+  ##     `windowBeginPinned` auto-sizes to what is in it and takes no title bar.
+  ##     So row is its own controls and nothing else.
+  ##   Top right rather than top left: panel window opens top left.
+  ##     Two overlays sharing corner would sit on each other at any window width.
+  ##   Browser has room for brand chip on its left because its drawer slides out from under it.
+  ##     This window does not.
   ##   `add` has to live outside `objects`, since pressing it opens that section.
   if not gui.windowBeginPinned(
     "##chip_row", gui.viewportWidth() - MARGIN_CHIP, MARGIN_CHIP, 1.0, 0.0
@@ -1832,8 +1857,8 @@ proc layoutChipRow*(
   gui.sameLineGap(GAP_CHIP_GROUP)
 
   # Flip furniture: axes, grid -- browser's `.toggles`, in pill its own segment wears.
-  #   Checkbox said same thing in another shape, and two front-ends drew one control two
-  #   ways; `buttonToggle` is already this project's answer for `arity` (see `layoutApply`).
+  #   Checkbox said same thing in another shape, and two front-ends drew one control two ways.
+  #   `buttonToggle` is already this project's answer for `arity` (see `layoutApply`).
   if gui.buttonToggle(wordingText(NameChipAxes), panel.is_axes_shown, WIDTH_TOGGLE_CHIP):
     panel.is_axes_shown = not panel.is_axes_shown
   gui.tooltip wordingText(TipChipAxes)
@@ -1864,12 +1889,12 @@ proc layoutPanel*(
   gui.windowPlace(16.0, 16.0, WIDTH_PANEL, 720.0)
   if gui.windowBegin(wordingText(NameTitle)):
     # Straight to sections, as browser's drawer is.
-    #   Four lines of prose stood here teaching drag, its three wedges and right-drag,
-    #   and every one of them is in help's drag tab, which `?` opens in corner of both
-    #   UIs. Browser dropped its own copy of that line; this was last one, which is
-    #   drift `help.nim`'s own header is about.
-    #   Wedge words were taught here alone, so they moved rather than went: they are
-    #   read from `interaction.word` in `help.description`, which both render.
+    #   Four lines of prose stood here teaching drag, its three wedges and right-drag.
+    #     Every one of them is in help's drag tab, which `?` opens in corner of both UIs.
+    #   Browser dropped its own copy of that line.
+    #     This was last one, which is drift `help.nim`'s own header is about.
+    #   Wedge words were taught here alone, so they moved rather than went.
+    #     They are read from `interaction.word` in `help.description`, which both render.
     #   Row of constant controls left too, for overlay of its own; see `layoutChipRow`.
     # Lay sections out in alphabetical order, matching browser's drawer.
     #   `objects` open by default.
