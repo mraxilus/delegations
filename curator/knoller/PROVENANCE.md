@@ -600,12 +600,12 @@ load of one minute after each run is 1.39 to 2.21.
   3.05, 3.33 and 3.10 s. The method is the same, and the load was 1.58 to 1.89. So the limit of 1 s
   holds for the release build alone, and the README builds it so.
 
-**`sentence-width` is fast, since the standard run takes its pass within the spread of runs.**
-Three release builds of knoller take the standard run on the PGA library, as above. One is `main`
-at `f49058faf`, where the rule is experimental, and one is `a7f4a4dd4`, where it is fast. The third
-is `f49058faf` whose call of `checkSentences` in `checkFormattingUnfenced` takes a guard that is
-always false, a probe outside the tree. The machine is a cloud container with 4 cores of an Intel
-Xeon at 2.30 GHz.
+**`sentence-width` is fast, since the standard run takes its pass within the spread of runs.** Three
+release builds of knoller take the standard run on the PGA library, as above. One is `main` at
+`f49058faf`, where the rule is experimental, and one is `a7f4a4dd4`, where it is fast. The third is
+a probe outside the tree, built from `f49058faf`. In it, the call of `checkSentences` in
+`checkFormattingUnfenced` takes a guard that is always false. The machine is a cloud container with
+4 cores of an Intel Xeon at 2.30 GHz.
 
 Each figure is the median of 5 runs, in real time from `time.monotonic`, 2026-12-12. One run of
 each build warms up, then the runs alternate between the builds. The second set runs the builds in
@@ -624,7 +624,7 @@ the reverse order. The load of one minute after each run is 0.88 to 1.34.
   They are 0.424, 0.409, 0.439, 0.399 and 0.388 s with the rule fast. With no pass, they are 0.402,
   0.395, 0.394, 0.383 and 0.390 s.
 - The medians differ by at most 15 ms, and the runs of one build spread over up to 51 ms. So the
-  pass and its findings take less than that spread, and no finer figure is measured.
+  pass and its findings take less than that spread, and no run measures a finer figure.
 - The build with the rule fast prints 66 findings, and each other build prints 62. Each of the 4
   more is a finding of `sentence-width`.
 - The standard run takes about 0.4 s here, and 0.685 s at `40b017fe` above. The machine, the load
