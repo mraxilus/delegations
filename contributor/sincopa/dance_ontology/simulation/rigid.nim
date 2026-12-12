@@ -145,7 +145,7 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     ##   Reached by `test_rigid.partedAt` through `privateAccess`, to read how far joints part.
     collar: engine.BodyId  ## Hold collarbone: hinged to chest at breastbone about trunk's up.
     girdle: engine.BodyId  ## Hold shoulder girdle: hinged to collarbone about trunk's fore.
-                       ##   so shoulder joint rolls fore and aft and shrugs up, as
+                       ##   So shoulder joint rolls fore and aft and shrugs up, as
                        ##   scapula on its collarbone does.
     link: array[Limb, engine.BodyId]
     swing: array[Collar, engine.JointId]  ## Hold collarbone's two hinges, `Collar`'s order.
@@ -1339,8 +1339,8 @@ proc holdSwing(couple: Couple) =
   ##       engine's weighing of each link, 2026-10-11.  How arm rings so is unmeasured.  Ratio of
   ##       two, as engine damps its own limits, is unstable on upper arm alone, computed.  Torque
   ##       put on once each step needs `(w h)^2 + 2 z w h` under four, and two gives 4.2.
-  ##   Shoulder's edge steps at seams of `shoulder.SPAN_ADULTS`, 42.1 degrees at 180 and 8.6 at
-  ##     270.  Meridian runs along seam, so wall pushes along seam and never across it.
+  ##   Shoulder's edge steps at seams of `shoulder.SPAN_ADULTS`, 42.1 degrees at 180
+  ##     and 8.6 at 270.  Meridian runs along seam, so wall pushes along seam and never across it.
   ##     Step at 270 is arm across chest at shoulder's height.  Wall's edge climbs back from it
   ##       (`edgeWall`).  So arm carried across seam is held to men's edge before it crosses.  In
   ##       50 walks of left to left above, 4 of 96 crossings landed past give with step.  None
