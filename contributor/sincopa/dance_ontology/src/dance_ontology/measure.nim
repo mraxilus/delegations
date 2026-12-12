@@ -1,13 +1,14 @@
-## Name each measure of rotation and length this project keeps, so value of one unit cannot reach
-##     slot of another (Article IV.2), and compare computed angles and lengths through one tolerance
-##     (Article IV.5).
+## Name each measure of rotation and length project keeps, and compare them through one tolerance.
+##   So value of one unit cannot reach slot of another (Article IV.2).
+##   Computed angles and lengths compare through one tolerance (Article IV.5).
 ##
-##   Half turn is grain of workbook, and quarter turn is grain facing needs.  Both were plain
-##     `int`, so count of quarters passed where count of halves was meant reads twice as far, and
-##     nothing refused it.  Each is now `distinct`, and no operation crosses between them.
+##   Half turn is grain of workbook, and quarter turn is grain facing needs.
+##     Both were plain `int`, and nothing refused one passed for other.
+##       So count of quarters passed where count of halves was meant reads twice as far.
+##     Each is now `distinct`, and no operation crosses between them.
 ##   Each operation granted is one some routine uses, with its reason beside it.  Quarter turns
 ##     are only read, so they are granted their literal alone.
-##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
+##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters.
 ##     Nim lets distinct type refuse no conversion.
 ##   Drawing bears in degrees, and simulation turns joints and bodies in radians.
 ##   Drawing, workbench and simulation wind in whole turns.
@@ -22,28 +23,34 @@
 ##       Planner is chaotic, so that bit is expected to move its path, unmeasured.
 ##     Cost: `radians` and `fromRadians` of drawing round through `degToRad` and `radToDeg`.
 ##       So one angle in degrees may cross to two radians one bit apart, one for each side.
-##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
+##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off.
 ##     Nim lets distinct type refuse no conversion.
-##   Simulation measures each length in metres (`Metres`), so length in slot of angle or wind is
-##       refused, and exact `==` on two lengths fails at build time.
+##   Simulation measures each length in metres (`Metres`).
+##     So length in slot of angle or wind is refused.
+##     Exact `==` on two lengths fails at build time.
 ##     Its `=~` takes floor of one metre, as `=~` of plain floats does (STYLE.md §4).
 ##     Each operation keeps arithmetic simulation had as float, so no length moves by one bit.
 ##       Held by `suites/test_route.nim` at `SAMPLES_LENGTH` seeded pairs, and by record's paths.
 ##     Drawing keeps its own lengths as plain floats.
-##   Tolerance is library's, since checks of pages compare computed angles through it, and
-##     simulation and its rig viewer test their lengths, angles and turns through it.  Count of
-##     decimal places comes from build, so one figure sets checks, simulation and tests alike.
-##   `=~` on plain floats is library's too, since drawing and checks compare lengths and
-##     fractions through it.
-##   Zero test takes scale of what it tests (`isNought`), as radius of one body for length of
-##     drawing, since floor of one unit is no scale there.  Square tests as its root does
-##     (`isNoughtSquare`), since tolerance times square passes root about 31,600 times longer, at
-##     9 places.
-##   Count of turns reaches its bound through `isAtLeast`, one-sided, at scale of bound alone: `=~`
-##     holds infinity near every finite value, and walk holds infinity as turns of no rest.
-##   Each test is inline, since planner tests every near pair of capsules through them each time it
-##     weighs pose, and build joins no two modules.  Object code of `closest` read, 2026-12-08, at
-##     `-d:danger` with Nim 2.4.0 and 2.4.2 and gcc 13.3: it calls `clamp` alone.
+##   Tolerance is library's, since checks of pages compare computed angles through it.
+##     Simulation and its rig viewer test their lengths, angles and turns through it too.
+##     Count of decimal places comes from build.
+##       So one figure sets checks, simulation and tests alike.
+##   `=~` on plain floats is library's too.
+##     Drawing and checks compare lengths and fractions through it.
+##   Zero test takes scale of what it tests (`isNought`).
+##     For length of drawing, that scale is radius of one body.
+##       Floor of one unit is no scale there.
+##   Square tests as its root does (`isNoughtSquare`).
+##     Tolerance times square passes root about 31,600 times longer, at 9 places.
+##   Count of turns reaches its bound through `isAtLeast`, one-sided, at scale of bound alone.
+##     Operator `=~` holds infinity near every finite value.
+##     Walk holds infinity as turns of no rest.
+##   Each test is inline.
+##     Planner tests every near pair of capsules through them each time it weighs pose.
+##     Build joins no two modules.
+##     Object code of `closest` calls `clamp` alone.
+##       Read 2026-12-08 at `-d:danger`, with Nim 2.4.0 and 2.4.2 and gcc 13.3.
 ##     Square of tolerance is product, which compiler folds, and not `^`, which C calls in
 ##       `std/math` each time.
 ##     Cost: each module that calls one compiles its own copy.
@@ -162,8 +169,8 @@ func `$`*(angle: Degrees): string {.borrow.}
   ## Write angle, since message of check names what it measured.
 func `=~`*(a, b: Degrees): bool =
   ## Compare angles through tolerance at scale of whole round, since bearing is taken modulo it.
-  ##   Near nought, angle computed from two bearings carries their rounding, so floor of
-  ##     tolerance scales with round, and not with unit.
+  ##   Near nought, angle computed from two bearings carries their rounding.
+  ##     So floor of tolerance scales with round, and not with unit.
   abs(float(a) - float(b)) <= TOLERANCE_ABS * max(360.0, max(abs(float(a)), abs(float(b))))
 func `==`*(a, b: Degrees): bool {.error: "compare computed angles through `=~` (Article IV.5)".}
   ## Refuse exact equality, since computed angle carries rounding.

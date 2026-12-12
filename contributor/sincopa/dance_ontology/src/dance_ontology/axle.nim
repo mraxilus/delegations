@@ -1,21 +1,20 @@
 ## Draw rotation axis as what it is: one line, with couple on it.
 ##
-##   Hand-to-hand half is graph, so it is drawn as graph.  Rotation
-##     is not -- it is single quantity, twist, and every frame state of one
-##     frame held at one height is somewhere along it.  So it is drawn as
-##     axle: frame states laid out in order they are turned into,
-##     couple standing on one, and every turn out of it as arc from where
-##     they are to where it would put them.
-##   Turns that cannot be taken are drawn too, dashed and dimmed, for
-##     same reason map draws frames you cannot reach.
-##     Cost of drawing refused: ink and room spent on turns couple
-##       cannot take.  Accepted -- drawing that showed only what is
-##       allowed would be menu, and what makes this more than menu is that
-##       it can show turn and refuse it in same breath.
-##   Nothing places this drawing yet.  Explorer's Dance view is graph-first
-##     and rotation exploration moved to design workbench, so
-##     axle waits for page that stands frame states in links.  `test_axle`
-##     holds its laws green in meantime, so wait cannot rot.
+##   Hand-to-hand half is graph, so it is drawn as graph.
+##   Rotation is not: it is single quantity, twist.
+##     Every frame state of one frame held at one height is somewhere along it.
+##     So it is drawn as axle: frame states laid out in order they are turned into.
+##       Couple stand on one of them.
+##       Every turn out of it is arc from where they are to where it would put them.
+##   Turns that cannot be taken are drawn too, dashed and dimmed.
+##     Map draws frames you cannot reach for same reason.
+##     Cost of drawing refused: ink and room spent on turns couple cannot take.
+##       Accepted: drawing that showed only what is allowed would be menu.
+##       What makes this more than menu is that it can show turn and refuse it in same breath.
+##   Nothing places this drawing yet.
+##     Explorer's Dance view is graph-first, and rotation exploration moved to design workbench.
+##     So axle waits for page that stands frame states in links.
+##     Suite `test_axle` holds its laws green in meantime, so wait cannot rot.
 
 {.experimental: "strictFuncs".}
 
@@ -39,24 +38,25 @@ const  #  Lay out axle: its height, frame states along it, and rise of names and
 
 func widthAxle*: int =
   ## Get how wide axle has to be for frame states that stand on it.
-  ##   Constant expression today -- every frame state stands on same axle
-  ##     -- and callable so width can start depending on frame state
-  ##     without callers changing.  It takes no frame state while it reads none.
+  ##   Constant expression today, since every frame state stands on same axle.
+  ##     It is callable so width can start depending on frame state without callers changing.
+  ##     It takes no frame state while it reads none.
   2 * int(TURN_MOST) * STEP + WIDTH_NODE + 60
 
 
 func centre*(twist: HalfTurns): (int, int) =
   ## Get where twist sits along axle.
-  ##   Placed by twist itself rather than by index, so distance
-  ##     between two frame states on drawing is size of turn between
-  ##     them.  Half turn is one step wherever it is taken.
+  ##   Placed by twist itself rather than by index.
+  ##     So distance between two frame states on drawing is size of turn between them.
+  ##     Half turn is one step wherever it is taken.
   (widthAxle() div 2 + int(twist) * STEP, Y_AXLE)
 
 
 func placed*(stood: StateFrame, twist: HalfTurns): HalfTurns =
   ## Get where twist from this frame stands along axle.
-  ##   Twist itself, but for hold that keeps orientation alone (`isKeepingTwist`), which
-  ##     stands at orientation it keeps: couple who turn for ever stand at two places.
+  ##   Twist itself, but for hold that keeps orientation alone (`isKeepingTwist`).
+  ##     That hold stands at orientation it keeps.
+  ##     So couple who turn for ever stand at two places.
   if stood.isKeepingTwist:
     return twist
   var at = stood
@@ -66,8 +66,8 @@ func placed*(stood: StateFrame, twist: HalfTurns): HalfTurns =
 
 func standing*(stood: StateFrame): seq[HalfTurns] =
   ## Get every twist this frame, held at these heights, can stand at, once each.
-  ##   Same-name pair above stands six: its far swan is two turns from its cross, past every
-  ##     turn workbook offers.
+  ##   Same-name pair above stands six.
+  ##     Its far swan is two turns from its cross, past every turn workbook offers.
   for twist in -TURN_MOST..TURN_MOST:
     if stood.isHolding(twist) and placed(stood, twist) == twist:
       result.add twist
@@ -79,17 +79,16 @@ func standing*(stood: StateFrame): seq[HalfTurns] =
 func arc(stood: StateFrame, twist: HalfTurns, is_refused: bool): string =
   ## Draw one landing as arc from where couple are to where it puts
   ##   them.
-  ##   One arc per place turn lands, not one per turn.  Twelve turns land
-  ##     in six places, because turn is stored as one number for
-  ##     couple and that number does not care which of them moved -- so
-  ##     twelve arcs would be six drawn twice, on top of each other, saying
-  ##     same thing.  Which dancer takes it is in list beside
-  ##     drawing, where there is room to say it.
+  ##   One arc per place turn lands, not one per turn.
+  ##     Twelve turns land in six places, because turn is stored as one number for couple.
+  ##       That number does not care which of them moved.
+  ##     So twelve arcs would be six drawn twice, on top of each other, saying same thing.
+  ##     Which dancer takes it is in list beside drawing, where there is room to say it.
   ##   Named by way twist turns, seen from above (`nameTurn`), as frame states on axle are.
-  ##     Arc stands for follow's turn one way and lead's turn other, so dancer's right or
-  ##     left would be wrong for one of them.
-  ##     Hold that keeps orientation alone names size alone (`nameTurnKept`): its arc stands
-  ##       for half turn and turn and half, either way.
+  ##     Arc stands for follow's turn one way and lead's turn other.
+  ##       So dancer's right or left would be wrong for one of them.
+  ##     Hold that keeps orientation alone names size alone (`nameTurnKept`).
+  ##       Its arc stands for half turn and turn and half, either way.
   let
     (start_x, start_y) = centre(stood.twist)
     (end_x, end_y) = centre(twist)
@@ -102,8 +101,9 @@ func arc(stood: StateFrame, twist: HalfTurns, is_refused: bool): string =
   result = "<g class=\"turn" & (if is_refused: " refused" else: "") & "\">" &
       "<path class=\"turn-line\" d=\"M" & $start_x & " " & $(start_y - 58) & "Q" & $control_x &
       " " & $control_y & " " & $end_x & " " & $(end_y - 58) & "\"/>"
-  # TODO: Half-turn plates either side of couple overlap by 16 px, measured 2026-10-22 over
-  #   every frame state's axle: way named from above is longer than `STEP` leaves room for.
+  # TODO: Half-turn plates either side of couple overlap by 16 px.
+  #   Measured 2026-10-22 over every frame state's axle.
+  #   Way named from above is longer than `STEP` leaves room for.
   #   Candidates: stagger plates of one reach by way, or widen `STEP`, which widens axle.
   #   Evidence needed: page that places axle, and style it gives plate.
   let
@@ -179,8 +179,8 @@ func renderAxle*(stood: StateFrame, motion = Motion.Still, taken = none(HalfTurn
           "</text>"
     result.add "</g>"
 
-  # Mark carries distance to where it is going, so taking turn is
-  # mark travelling along axle, which is what move is.
+  # Mark carries distance to where it is going.
+  #   So taking turn is mark travelling along axle, which is what move is.
   let
     (stood_x, stood_y) = centre(stood.twist)
     (here_x, _) = centre(here)

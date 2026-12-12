@@ -6,23 +6,23 @@
 ##     Cost of drawing nothing else: whole ontology is not visible here
 ##       -- map keeps that job.  Accepted -- everything else is
 ##       distraction from one decision being made.
-##   Spokes keep map's sense of direction.  `collect` takes
-##     hand, so it points up; `drop` releases one, so it points down;
-##     compound move is two moves and goes out to side.  Dancer who has
-##     read one drawing can read other.
-##   Frame couple came from is remembered so that drawing can
-##     start it where it was and let it arrive: spoke that was taken
-##     becomes middle, which is what taking it means.
-##   Every frame is drawn in one fixed space, so coordinate means same
-##     place whichever frame is held, and node can travel from where it
-##     was to where it is.  What changes between frames is *window* on
-##     that space, cut to what that frame needs: frame whose ways out all
-##     point up has nothing below it and is seen through shorter window
-##     than one with ways out both ways.
-##     Cost of one space for every frame: any one frame fills corner of
-##       it, so each must be seen through its own window, and window and
-##       drawing have to move together -- which is what makes change of
-##       frame one movement rather than cut.
+##   Spokes keep map's sense of direction.
+##     Move `collect` takes hand, so it points up; `drop` releases one, so it points down.
+##     Compound move is two moves and goes out to side.
+##     Dancer who has read one drawing can read other.
+##   Frame couple came from is remembered so that drawing can start it where it was.
+##     Drawing then lets it arrive: spoke that was taken becomes middle.
+##       That is what taking it means.
+##   Every frame is drawn in one fixed space.
+##     So coordinate means same place whichever frame is held.
+##     Node can travel from where it was to where it is.
+##   What changes between frames is *window* on that space, cut to what that frame needs.
+##     Frame whose ways out all point up has nothing below it.
+##       It is seen through shorter window than one with ways out both ways.
+##     Cost of one space for every frame: any one frame fills corner of it.
+##       So each must be seen through its own window.
+##       Window and drawing have to move together.
+##         That is what makes change of frame one movement rather than cut.
 
 {.experimental: "strictFuncs".}
 
@@ -40,12 +40,12 @@ const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
   CENTRE_Y = 268
   WIDTH_NODE = 112
     ## Set width every frame in drawing is drawn at, one held included.
-    ##   One size for all of them, because frame chosen stays on
-    ##     screen across moment drawing is replaced: drawn at two
-    ##     sizes it would have to be scaled from one to other, and
-    ##     node's plate and its name do not scale with its width, so two
-    ##     would never quite line up.  Which frame is held is said by
-    ##     mark around it instead of by its size.
+    ##   One size for all of them.
+    ##     Frame chosen stays on screen across moment drawing is replaced.
+    ##     Drawn at two sizes, it would have to be scaled from one to other.
+    ##       Node's plate and its name do not scale with its width.
+    ##       So two would never quite line up.
+    ##     Which frame is held is said by mark around it instead of by its size.
   RADIUS_SPOKE = 240  ## Set length of lone spoke; crowded one reaches further.
   STEP_SPOKE = 40'deg  ## Set angle between two spokes of same kind.
   EXTENT_CROWDED = 30  ## Set how much further fan reaches for each spoke it holds past first.
@@ -54,17 +54,16 @@ const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
     ## Set smallest name may end up on screen, once drawing has been
     ##   shrunk.
   PLACES_UNIT* = 3  ## Count decimal places style sheet writes least unit to.
-    ##   Drawing shrinks to whatever room there is, and whole of it
-    ##     shrinks together, names included.  Past this names are shapes
-    ##     rather than words, and drawing of your options whose options
-    ##     cannot be read is not worth fitting: below it drawing keeps
-    ##     its size and scrolls instead.
+    ##   Drawing shrinks to whatever room there is.
+    ##     Whole of it shrinks together, names included.
+    ##   Past this, names are shapes rather than words.
+    ##     Drawing of your options whose options cannot be read is not worth fitting.
+    ##     Below it, drawing keeps its size and scrolls instead.
   ROOM_NAME = 24  ## Set room frame's own name takes above it.
   OFFSET_LABEL = 6  ## Leave gap between frame and name of move that reaches it.
-    ##   Move is named under frame it arrives in rather than along
-    ##     line that leads there.  Along line, four names leaving one
-    ##     middle crowd each other however far out they are put; under
-    ##     frames, they are as far apart as frames are.
+    ##   Move is named under frame it arrives in rather than along line that leads there.
+    ##     Along line, four names leaving one middle crowd each other however far out they are put.
+    ##     Under frames, they are as far apart as frames are.
   UP = 0'deg  ## Set bearing collect points along, clockwise from up as `bearing` of drawing reads.
   DOWN = 180'deg  ## Set bearing drop points along.
   ASIDE = 90'deg  ## Set bearing compound move points along.
@@ -85,17 +84,17 @@ const  #  Set time of folding and growing of ways, in milliseconds.
   DELAY_GROW* = 50'ms  ## Wait after drawing is replaced before first new way grows.
   SPREAD_GROW* = 90'ms  ## Set budget for starting one way growing after another.
   DELAY_LEAF* = 100'ms
-    ## Wait between branch growing and its own leaf, which is what makes
-    ##   drawing read as branches first and leaves after rather than as one bloom.
+    ## Wait between branch growing and its own leaf.
+    ##   That makes drawing read as branches first and leaves after, rather than as one bloom.
   TIME_GROW* = 170'ms  ## Set time of growing one branch, or one leaf once its branch has arrived.
 
 
 const TEMPO_CLOSE* = Tempo(
   ## Hold how long this drawing takes to say move.
-  ##   It has most to do of any of them: ways not taken have to be
-  ##     out of way before mark can move, and ways out of
-  ##     frame reached have to be built afterwards, so mark sets off
-  ##     late and drawing is still working long after it has arrived.
+  ##   It has most to do of any of them.
+  ##     Ways not taken have to be out of way before mark can move.
+  ##     Ways out of frame reached have to be built afterwards.
+  ##     So mark sets off late, and drawing is still working long after it has arrived.
   pass_at: SPREAD_FOLD + LAG_FOLD + TIME_FOLD_BRANCH,
   pass: 200'ms,
   settle: TIME_SHRINK + TIME_CENTRE + MARGIN_SEAM,
@@ -131,9 +130,9 @@ func styleClose*(): string =
       "ms; --centre: " & $TIME_CENTRE & "ms; --grow-delay: " & $DELAY_GROW &
       "ms; --grow-spread: " & $SPREAD_GROW & "ms; --leaf-delay: " & $DELAY_LEAF &
       "ms; --grow: " & $TIME_GROW & "ms" &
-    # Drawing is laid out in numbers rather than lengths so that
-    # style sheet can divide room it has by them; these are what it
-    # multiplies them back up by, and how far down it may go.
+    # Drawing is laid out in numbers rather than lengths.
+    #   So style sheet can divide room it has by them.
+    # These are what it multiplies them back up by, and how far down it may go.
     "; --least-unit: " & formatFloat(SIZE_LABEL_LEAST / SIZE_LABEL, ffDecimal, PLACES_UNIT) &
     "px"
 
@@ -154,8 +153,8 @@ func fanned(spokes: seq[Spoke], base: Degrees): seq[Spoke] =
 
 func spokesFrame*(here: Frame): seq[Spoke] =
   ## Get every way out of frame, in order they are drawn.
-  ##   Collects, then drops, then compound moves: order eye reads them
-  ##     in, up page and then down it and then out to side.
+  ##   Collects, then drops, then compound moves: order eye reads them in.
+  ##     That is up page, then down it, then out to side.
   for helper in [Helper.Collect, Helper.Drop]:
     var same_kind: seq[Spoke] = @[]
     for move in moves(here):
@@ -174,8 +173,8 @@ func spokesFrame*(here: Frame): seq[Spoke] =
     let compounded = compound(here, target)
     if compounded.isNone:
       continue
-    # Compound move has arm going out and different one coming back: arm
-    # that ends up holding, for `place`, or on top, for `cut` (`sideCompound`).
+    # Compound move has arm going out and different one coming back.
+    #   That is arm that ends up holding, for `place`, or on top, for `cut` (`sideCompound`).
     # Drawing is inked in both: one arm for line that only ever means one.
     named.add Spoke(
       to: target,
@@ -206,11 +205,11 @@ func labelAt*(spoke: Spoke): (int, int) =
 
 #[ Ink ]#
 
-# Arm inks come from `map.colourArm`, quiet ink from `draw/style`, and label plates from
-# `map.stack`, which this drawing shares rather than repeats: two views
-# draw one ontology and reader moves between them, so line that changed
-# hue on way, or name that changed its plate, would be saying
-# something.
+# Arm inks come from `map.colourArm`, and quiet ink from `draw/style`.
+#   Label plates come from `map.stack`.
+#   This drawing shares them rather than repeats them.
+#   Two views draw one ontology, and reader moves between them.
+#     So line that changed hue on way, or name that changed its plate, would be saying something.
 
 
 func textHalf(lines: seq[string]): int = spanPlate(lines)[0] div 2
@@ -229,16 +228,15 @@ func naming(x, y: int; lines: seq[string]; colour: string): string =
 
 func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
   ## Get window one frame is seen through: bounds it and its ways out need, and no more.
-  ##   Frame with only collects has nothing below it and frame with only
-  ##     drops has nothing above, so bounds that hold one frame are not
-  ##     bounds that hold another.  This is what window is cut to; it is
-  ##     not what frame is drawn in.
+  ##   Frame with only collects has nothing below it, and frame with only drops has nothing above.
+  ##     So bounds that hold one frame are not bounds that hold another.
+  ##     This is what window is cut to; it is not what frame is drawn in.
   ##   Window is cut to drawing and drawing slides under it, which is why
   ##     both have to move together.
   ##   `ways` are `spokesFrame(here)`, which caller that has them hands in.
   const pad = 14
-  # Frame's name is often wider than frame it names, and name is part of
-  # drawing: bounds measured to pictures alone would cut words off.
+  # Frame's name is often wider than frame it names, and name is part of drawing.
+  #   Bounds measured to pictures alone would cut words off.
   let plate = reachPlate(WIDTH_NODE)
   var
     left = CENTRE_X - max(plate.across, textHalf(@[here.describe]))
@@ -249,8 +247,8 @@ func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
     let
       (x, y) = endSpoke(spoke)
       (_, label_y) = labelAt(spoke)
-      # Measured at size way out grows to when it is one taken, since
-      # it grows where it stands and window cut any tighter would clip it.
+      # Measured at size way out grows to when it is one taken.
+      #   It grows where it stands, and window cut any tighter would clip it.
       half = max(textHalf(spoke.lines & spoke.to.describe), plate.across)
     left = min(left, x - half)
     right = max(right, x + half)
@@ -268,11 +266,10 @@ func windowFrame*(here: Frame): (int, int, int, int) = windowFrame(here, spokesF
 
 func boundsSpokes(): (int, int, int, int) {.compileTime.} =
   ## Get one space every frame is drawn in: bounds that hold them all.
-  ##   Fitting space to each frame would move middle from frame to
-  ##     frame, and node travelling in from where it was would be
-  ##     travelling in coordinate system that had changed under it.  One
-  ##     space for all of them means place is place, and window does
-  ##     fitting instead.
+  ##   Fitting space to each frame would move middle from frame to frame.
+  ##     Node would then travel in from where it was.
+  ##       It would be travelling in coordinate system that had changed under it.
+  ##   One space for all of them means place is place, and window does fitting instead.
   var (left, top, right, bottom) = (CENTRE_X, CENTRE_Y, CENTRE_X, CENTRE_Y)
   for here in FRAMES:
     let (x, y, width, height) = windowFrame(here)
@@ -306,25 +303,23 @@ func classSpoke(spoke: Spoke, motion: Motion, taken: Option[Frame]): string =
 func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): string =
   ## Draw frame couple hold, every way out of it, and move being
   ##   made.
-  ##   While move is being told, this draws frame it is being made
-  ##     *from*: whole sentence -- ways not taken folding, mark
-  ##     passing along way taken, frame left behind going,
-  ##     drawing recentring on frame reached -- happens in this one
-  ##     drawing, without page touching it again.
-  ##   What that leaves at end is one frame, marked, in middle of
-  ##     window cut for it, with nothing around it.  That is exactly
-  ##     drawing this function returns for that frame standing still, which
-  ##     is why page can replace one with other there and no
-  ##     reader can tell.
+  ##   While move is being told, this draws frame it is being made *from*.
+  ##     Whole sentence happens in this one drawing, without page touching it again.
+  ##     Ways not taken fold, and mark passes along way taken.
+  ##     Frame left behind goes, and drawing recentres on frame reached.
+  ##   What that leaves at end is one frame, marked, in middle of window cut for it.
+  ##     Nothing is around it.
+  ##     That is exactly drawing this function returns for that frame standing still.
+  ##     So page can replace one with other there, and no reader can tell.
   let
     (bounds_x, bounds_y, bounds_width, bounds_height) = BOUNDS_SPOKES
     is_leaving = motion == Motion.Leaving and taken.isSome
     ways = spokesFrame(here)
     window = windowFrame(here, ways)
     (pan_x, pan_y) = pan(window)
-  # Where drawing has to end up for frame reached to be sitting where
-  # frame it is holding sits: its own window, shifted by distance from
-  # middle out to wherever along drawing that frame is standing now.
+  # Where drawing has to end up for frame reached to be sitting where frame it is holding sits.
+  #   That is its own window, shifted by distance from middle.
+  #     Distance runs out to wherever along drawing that frame is standing now.
   var
     reached = window
     (landing_pan_x, landing_pan_y) = (pan_x, pan_y)
@@ -342,16 +337,17 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
       )
       (shift_x, shift_y) = (end_x - CENTRE_X, end_y - CENTRE_Y)
 
-  # Every number animation spends is written here, so that style sheet
-  # holds shape of movement and this holds its size.
-  # Window and pan are bare numbers, not lengths.  Style sheet has to
-  # divide room it has by width drawing wants, and length cannot
-  # be divided by length -- so drawing hands over numbers and takes
-  # back one unit to multiply them by.  Everything drawing is made of is
-  # multiple of that one unit, so scaling it is one value changing.
+  # Every number animation spends is written here.
+  #   So style sheet holds shape of movement, and this holds its size.
+  # Window and pan are bare numbers, not lengths.
+  #   Style sheet has to divide room it has by width drawing wants.
+  #   Length cannot be divided by length.
+  #   So drawing hands over numbers, and takes back one unit to multiply them by.
+  #   Everything drawing is made of is multiple of that one unit.
+  #     So scaling it is one value changing.
   #
-  # `--mx`, `--my`, `--ox` and `--oy` stay lengths: they are read inside
-  # picture, in its own units, and scale with it already.
+  # `--mx`, `--my`, `--ox` and `--oy` stay lengths.
+  #   They are read inside picture, in its own units, and scale with it already.
   result = "<div class=\"viewport " & phase(motion) & "\" style=\"" &
       styleClose() & "; --bw: " & $bounds_width & "; --bh: " & $bounds_height &
       "; --w: " & $window[2] & "; --h: " & $window[3] &
@@ -373,20 +369,21 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
       (x, y) = endSpoke(spoke)
       (label_x, label_y) = labelAt(spoke)
       colour = colourArm(spoke.side)
-      # Stagger is share of one budget rather than step of its own, so
-      # last way out finishes when phase does however many there are.
+      # Stagger is share of one budget rather than step of its own.
+      #   So last way out finishes when phase does, however many there are.
       share =
         if ways.len < 2: "0"
         else: formatFloat(spoke.turn / (ways.len - 1), ffDecimal, 3)
     result.add "<g class=\"" & classSpoke(spoke, motion, taken) &
         "\" style=\"--turn: " & share & "; --lx: " & $x & "px; --ly: " & $y &
         "px\">"
-    # Branch grows out of middle and leaf out of its own place, so each
-    # carries point it moves about rather than borrowing drawing's.
+    # Branch grows out of middle and leaf out of its own place.
+    #   So each carries point it moves about, rather than borrowing drawing's.
     result.add "<g class=\"branch\">"
     if spoke.back.isSome and spoke.back.get != spoke.side:
-      # Two moves, two arms: inked from middle out in arm that acts
-      # coming back, and from halfway out in arm that acts going.
+      # Two moves, two arms.
+      #   Inked from middle out in arm that acts coming back.
+      #   Inked from halfway out in arm that acts going.
       let (halfway_x, halfway_y) = ((CENTRE_X + x) div 2, (CENTRE_Y + y) div 2)
       result.add "<line class=\"spoke-line\" x1=\"" & $CENTRE_X & "\" y1=\"" &
           $CENTRE_Y & "\" x2=\"" & $halfway_x & "\" y2=\"" & $halfway_y & "\" style=\"stroke: " &
@@ -406,8 +403,9 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
       (if spoke.is_compound: DIM else: colour)) & "</g>"
     result.add "</g></g>"
 
-  # Frame held, and then mark on it: mark is drawn last so that it
-  # reads over whatever it is marking, and can leave without taking it along.
+  # Frame held, and then mark on it.
+  #   Mark is drawn last so that it reads over whatever it is marking.
+  #   It can then leave without taking it along.
   result.add "<g class=\"core\">" &
       nodeAt(here, CENTRE_X, CENTRE_Y, WIDTH_NODE, "held") & "</g>"
   result.add markAt(CENTRE_X, CENTRE_Y, WIDTH_NODE)

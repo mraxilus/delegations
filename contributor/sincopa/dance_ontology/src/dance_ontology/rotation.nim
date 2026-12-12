@@ -1,43 +1,45 @@
 ## Describe rotation axis of ontology, which is not finished.
 ##
-## Workbook has twelve turn sheets, one for each combination of who turns
-## (lead or follow), which way (left or right) and how far (half, one, or
-## one-and-a-half turns), and all twelve are empty.
+## Workbook has twelve turn sheets, and all twelve are empty.
+##   Each is one combination of who turns, which way, and how far.
+##     Who turns is lead or follow, and way is left or right.
+##     How far is half, one, or one-and-a-half turns.
 ##   This module is what hand-to-hand model says about them before any of
 ##     them is filled in.
 ##   Kept separate so that nothing uncertain leaks into `frame.nim` or
 ##     `transition.nim`.
-##     Cost of separation: turned couple is `StateFrame`, not `Frame`, so every
-##       consumer of turning joins two models at seam `rest` marks.
+##     Cost of separation: turned couple is `StateFrame`, not `Frame`.
+##       So every consumer of turning joins two models at seam `rest` marks.
 ##       Accepted -- certain half stays checkable against workbook while
 ##       this half is still being measured.
 ##
 ## Quantity rotation adds is *twist*: how far follow's body has turned
 ## relative to lead's.
-##   It is one number for couple rather than one per arm, because both
-##     bodies are rigid, so both arms see same relative rotation.
-##     Cost of one number for couple: model cannot say which dancer's motion
-##       stored twist, only how much is stored.  Accepted -- half of
-##       workbook's twelve sheets land where other half do, so sheets do not
-##       say either.
+##   It is one number for couple rather than one per arm.
+##     Both bodies are rigid, so both arms see same relative rotation.
+##     Cost of one number for couple: model cannot say which dancer's motion stored twist.
+##       It can say only how much is stored.
+##       Accepted -- half of workbook's twelve sheets land where other half do.
+##         So sheets do not say either.
 ##   Two consequences follow without any measurement:
-##     Rotation of whole couple stores no twist, which is why couple can
-##       travel round floor all night without unwinding.
-##     Parity of twist decides geometry hand-to-hand model rests on.  At
-##       half turn follow's back is to lead, their left hand is now on
-##       lead's left, and every connection that was crossed is parallel.
+##     Rotation of whole couple stores no twist.
+##       So couple can travel round floor all night without unwinding.
+##     Parity of twist decides geometry hand-to-hand model rests on.
+##       At half turn follow's back is to lead, and their left hand is now on lead's left.
+##       Every connection that was crossed is then parallel.
 ##
 ## This is also where hand on partner's body belongs.
-##   It does not add frame: it takes turn away, because arm already around
-##     partner has no twist left to give.
+##   It does not add frame: it takes turn away.
+##     Arm already around partner has no twist left to give.
 ##   And it is what wound arm ends up on, which is what vocabulary's `wrap`
 ##     and `lock` name.
 ##
 ## Above, rules say how far couple turn, so nothing there is measured.
-##   Single hand held above turns for ever (rule 16, read through rule 17): hand
-##     turns in grip and stores nothing, so it keeps its orientation alone.
-##   Pair held above stands on its chain (rules 28, 30 and 31): seven frame states
-##     half turn apart, from swan to swan, counted from neutral of its hold.
+##   Single hand held above turns for ever (rule 16, read through rule 17).
+##     Hand turns in grip and stores nothing, so it keeps its orientation alone.
+##   Pair held above stands on its chain (rules 28, 30 and 31).
+##     Chain is seven frame states half turn apart, from swan to swan.
+##     They are counted from neutral of its hold.
 ##   Low and high keep counts of their blocks: measured low, assumed high (`CAPACITY_ARM`).
 ##     How far they turn waits on Architect (issue #796, D3).
 
@@ -58,8 +60,8 @@ type  #  Define turning: who turns, what holds it, where couple land, and why no
     Lead, Follow
 
   Level* {.pure.} = enum  ## Define height connection is held at, and so arm is carried at.
-    ##   Every level is height (rule 36 in `design/rules`); which arm passes over which is
-    ##     wrap's business, not level's (rule 38).
+    ##   Every level is height (rule 36 in `design/rules`).
+    ##   Which arm passes over which is wrap's business, not level's (rule 38).
     Low,  ## Hold connection below shoulder, about torso.
     High,  ## Hold connection above shoulder, about neck.
     Above  ## Hold connection above head, on axis couple turns about.
@@ -96,9 +98,9 @@ type  #  Define turning: who turns, what holds it, where couple land, and why no
     Ahead, Right, Behind, Left
 
   Facing* {.pure.} = enum  ## Define sixteen states two dancers stand in to one another.
-    ##   One is read off where each sees other (`facing`), which is side each turns
-    ##     to other: face, starboard, back or port.  Name gives Lead's side, then
-    ##     Follow's (`name`), as `GLOSSARY.md` does.
+    ##   One is read off where each sees other (`facing`), which is side each turns to other.
+    ##     That side is face, starboard, back or port.
+    ##     Name gives Lead's side, then Follow's (`name`), as `GLOSSARY.md` does.
     ##   Lead's side runs slowest, each in order `Seen` runs, so state is its index.
     FaceToFace, FaceToStarboard, FaceToBack, FaceToPort,
     StarboardToFace, StarboardToStarboard, StarboardToBack, StarboardToPort,
@@ -119,9 +121,8 @@ type  #  Define turning: who turns, what holds it, where couple land, and why no
 const  #  Set how far each hold, and each arm, lets couple turn before it binds.
   TURNS_UNBOUNDED* = high(HalfTurns)
     ## Say capacity that limits nothing, as value on capacity axis.
-    ##   Named saturation rather than `Option`: capacity is compared with
-    ##     `<=` everywhere, and plus infinity is honest answer for "nothing
-    ##     joins bodies", not absence.
+    ##   Named saturation rather than `Option`: capacity is compared with `<=` everywhere.
+    ##     Plus infinity is honest answer for "nothing joins bodies", not absence.
     ##     Cost of saturation constant: reader must learn that one value of
     ##       axis means never.  Accepted -- alternative wraps every
     ##       comparison in unwrap for no prevented mistake.
@@ -135,16 +136,16 @@ const  #  Set how far each hold, and each arm, lets couple turn before it binds.
   CAPACITY_CONTACT* = NO_TURN  ## Hold nothing while hand rests on partner's body.
   CAPACITY_WRAP_LOW* = HALF_TURN
     ## Hold half turn while arm is wrapped low.  Measured, not derived.
-    ##   Jointed-arm simulation, which turns body and lets arms take most comfortable pose
-    ##     that holds, is independent witness, not derivation: `simulation/verdicts.md`
-    ##     prints its answers in `The floor's claim` and `Both hands held`.
+    ##   Jointed-arm simulation is independent witness, not derivation.
+    ##     It turns body, and lets arms take most comfortable pose that holds.
+    ##     Answers print in `simulation/verdicts.md`, in `The floor's claim` and `Both hands held`.
     ##     Where row disagrees with floor, ruling is Architect's.
   CAPACITY_ARM* = WHOLE_TURN
     ## Hold full turn while arm is anywhere else.
     ##   Measured for low lock; assumed for two high ones, which is next thing to dance.
-    ##   Jointed-arm simulation is witness, not derivation: `simulation/verdicts.md` prints
-    ##     its answers in `The floor's claim` and `Both hands held`.  Where row disagrees
-    ##     with floor, ruling is Architect's.
+    ##   Jointed-arm simulation is witness, not derivation.
+    ##     Answers print in `simulation/verdicts.md`, in `The floor's claim` and `Both hands held`.
+    ##     Where row disagrees with floor, ruling is Architect's.
 
 
 
@@ -158,8 +159,8 @@ func siteCrossed*(side: Side, twist: HalfTurns): Site =
   ## Get follow hand this lead hand reaches only across midline, after
   ##   rotation.
   ##   This is whole of hand-to-hand model's dependence on rotation.
-  ##   At half turn follow has turned their back, so hand that was across midline is now near
-  ##     one and every reading of frame flips with it.
+  ##   At half turn follow has turned their back.
+  ##     So hand that was across midline is now near one, and every reading of frame flips with it.
   ##     Frames do not change; way they are read does.
   if isFacing(twist): siteCrossed(side) else: siteParallel(side)
 
@@ -212,14 +213,13 @@ func capacityArm*(modifier: Option[Modifier], level: Level): HalfTurns =
   ## Get how much twist arm itself can carry, wherever it has ended up.
   ##   Measured on `Left to left`, one hand: low wrap holds half turn and
   ##     everything else holds full one.
-  ##     Arm has to cross torso to wrap low, and it runs out of length before
-  ##       hold does; carried behind back, or up at shoulder or neck, it has
-  ##       further to go.
-  ##   This is second of two blocks, and reason there are two: first is
-  ##     property of what joins couple, this one of what arm is doing.
+  ##     Arm has to cross torso to wrap low, and it runs out of length before hold does.
+  ##     Carried behind back, or up at shoulder or neck, it has further to go.
+  ##   This is second of two blocks, and reason there are two.
+  ##     First is property of what joins couple, and this one of what arm is doing.
   ##     Which of them binds is what tells wrap from lock -- see `modifier`.
-  ##   Arm above head is on axis couple turns about, so it has nothing to
-  ##     wind round and nothing to run out of.
+  ##   Arm above head is on axis couple turns about.
+  ##     So it has nothing to wind round and nothing to run out of.
   ##     Pair held above stops all same, at swan: that is block of its hold
   ##       (`capacity`), and not of arm.
   if level == Level.Above:
@@ -231,8 +231,8 @@ func capacityArm*(modifier: Option[Modifier], level: Level): HalfTurns =
 
 
 func isHeldAbove*(state: StateFrame): bool =
-  ## Tell whether some arm holds, and every arm that holds is carried above: where rules,
-  ##   and not measurement, say how far couple turn.
+  ## Tell whether some arm holds, and every arm that holds is carried above.
+  ##   There rules, and not measurement, say how far couple turn.
   if state.frame.countHolds == 0:
     return false
   for side in Side:
@@ -243,18 +243,18 @@ func isHeldAbove*(state: StateFrame): bool =
 
 func isKeepingTwist*(state: StateFrame): bool =
   ## Tell whether frame state keeps how far couple have turned.
-  ##   Single hand held above does not: it turns in grip and stores nothing, so its
-  ##     orientation is all of its state (rule 16; `design/rules.nim`, rule 27).
+  ##   Single hand held above does not: it turns in grip and stores nothing.
+  ##     So its orientation is all of its state (rule 16; `design/rules.nim`, rule 27).
   not (state.frame.countHolds == 1 and state.isHeldAbove)
 
 
 func offsetNeutral*(target: Frame): HalfTurns =
   ## Get half turns frame stands from neutral of its hold, partners Face-to-face.
-  ##   Hand to hand runs parallel Face-to-face, so it rests there: nought.  Same-name pair
-  ##     crosses once Face-to-face, one arm over other, so frame stands at cross and its
-  ##     rest is Face-to-back (rule 31; glossary's `Rest`).
-  ##   Left over right on clockwise side of neutral, as Reference names chain
-  ##     (`design/parts.chainFor`), and its mirror twin on other side.
+  ##   Hand to hand runs parallel Face-to-face, so it rests there: nought.
+  ##   Same-name pair crosses once Face-to-face, one arm over other.
+  ##     So frame stands at cross, and its rest is Face-to-back (rule 31; glossary's `Rest`).
+  ##   Left over right stands on clockwise side of neutral, and its mirror twin on other side.
+  ##     That is as Reference names chain (`design/parts.chainFor`).
   if not target.isOverlapping: NO_TURN
   elif target.over == some(Side.Left): HALF_TURN
   else: -HALF_TURN
@@ -272,10 +272,10 @@ func capacity*(state: StateFrame): HalfTurns =
   ## Get how far from neutral frame state can stand before couple must change it
   ##   (`fromNeutral`).
   ##   Hand on follow's body gives no turn away: it is already around them.
-  ##     This is what closed position is, and it is why follow's turn out of it needs lead's
-  ##       right hand to leave back first.
-  ##   Single hand-to-hand connection is roomiest, because both dancers can share turn between
-  ##     their two arms.
+  ##     This is what closed position is.
+  ##       So follow's turn out of it needs lead's right hand to leave back first.
+  ##   Single hand-to-hand connection is roomiest.
+  ##     Both dancers can share turn between their two arms.
   ##   Pair binds at half that, which is why wrap is led from two hands and lock from one.
   ##   Above, rules say it: single hand turns for ever, and pair stops at swan.
   if state.contact.isSome:
@@ -291,13 +291,13 @@ func modifier*(twist: HalfTurns): Option[Modifier] =
   ##   Size decides, not direction: half turn wraps and full turn locks,
   ##     whichever way it is danced.
   ##   Two cells of `rotations` sheet fit it, and it follows from measured one.
-  ##     Low wrap holds half turn and no more (`capacityArm`), so arm carried
-  ##       low that is asked for full turn cannot still be wrapped -- it has
-  ##       to have gone behind back, which is lock.
+  ##     Low wrap holds half turn and no more (`capacityArm`).
+  ##       So arm carried low that is asked for full turn cannot still be wrapped.
+  ##       It has to have gone behind back, which is lock.
   ##     Size of turn decides because arm runs out at some size.
-  ##   Rejected: rule where direction decides -- one way carrying arm across
-  ##     front and so wrapping, other way behind back and so locking, at
-  ##     either size.
+  ##   Rejected: rule where direction decides, at either size.
+  ##     One way carries arm across front and so wraps.
+  ##     Other way carries it behind back and so locks.
   ##     It fits two cells as well, but says nothing of why low wrap binds tighter than low lock.
   ##     It makes wrap and lock two different motions rather than two depths of one.
   ##     Measured `CAPACITY_WRAP_LOW` is what tells two rules apart.
@@ -309,21 +309,22 @@ func modifier*(twist: HalfTurns): Option[Modifier] =
 
 func modifierArm*(twist: HalfTurns, level: Level): Option[Modifier] =
   ## Get what blocks arm at given twist, at height it is carried.
-  ##   Only low or high arm is wound round anything: arm over head is on axis, so there is
-  ##     nothing for it to be across front of or behind line of, and it carries no modifier
-  ##     however far couple turns.
+  ##   Only low or high arm is wound round anything.
+  ##     Arm over head is on axis.
+  ##       So there is nothing for it to be across front of or behind line of.
+  ##       It carries no modifier however far couple turns.
   if level == Level.Above: none(Modifier) else: modifier(twist)
 
 
 func capacityArms*(state: StateFrame, twist: HalfTurns): HalfTurns =
   ## Get how much twist arms of frame state carry between them.
   ##   Tightest arm binds.
-  ##     Couple is held together by all of its connections at once, so first
-  ##       arm to run out is one that stops turn -- and only arms that are
-  ##       holding count, because free arm is carrying nothing and has
-  ##       nothing to run out of.
-  ##   With no arm holding at all there is nothing to run out: two people who
-  ##     are not touching can each face wherever they like.
+  ##     Couple is held together by all of its connections at once.
+  ##       So first arm to run out is one that stops turn.
+  ##     Only arms that are holding count.
+  ##       Free arm is carrying nothing and has nothing to run out of.
+  ##   With no arm holding at all, there is nothing to run out.
+  ##     Two people who are not touching can each face wherever they like.
   result = TURNS_UNBOUNDED
   for side in Side:
     if state.frame.hold[side].isSome:
@@ -333,13 +334,13 @@ func capacityArms*(state: StateFrame, twist: HalfTurns): HalfTurns =
 func around*(modifier: Modifier, level: Level): Option[SiteBody] =
   ## Get place on body wound arm is carried around.
   ##   Workbook asks whether upper and lower wrap are separate modifiers.
-  ##     They are not: level at which arm is already carried decides where
-  ##     it lands, so body site is derived rather than named.
-  ##     Reading vocabulary's own definitions, low lock is behind back and
-  ##       high lock is at shoulder of same arm; low wrap crosses torso and
-  ##       high wrap goes round neck.
-  ##   Nothing, for arm over head: it is on axis rather than around anything,
-  ##     which is why it carries no modifier to begin with.
+  ##     They are not: level at which arm is already carried decides where it lands.
+  ##       So body site is derived rather than named.
+  ##     Vocabulary's own definitions read so:
+  ##       Low lock is behind back, and high lock is at shoulder of same arm.
+  ##       Low wrap crosses torso, and high wrap goes round neck.
+  ##   Nothing, for arm over head: it is on axis rather than around anything.
+  ##     So it carries no modifier to begin with.
   if level == Level.Above:
     return none(SiteBody)
   case modifier
@@ -382,30 +383,31 @@ func together*(amount: HalfTurns): Turn =
 
 func stored*(state: StateFrame, motion: Turn): HalfTurns =
   ## Get twist that turn would leave stored, whether or not it can be.
-  ##   Turn is taken as one motion rather than as one dancer after other, because couple does
-  ##     not pass through state where only one of them has moved.
+  ##   Turn is taken as one motion rather than as one dancer after other.
+  ##     Couple does not pass through state where only one of them has moved.
   state.twist + motion.turns[Dancer.Follow] - motion.turns[Dancer.Lead]
 
 
 func isHolding*(state: StateFrame, twist: HalfTurns): bool =
   ## Test whether frame state can stand at given twist.
-  ##   Two blocks, and frame state has to be under both: what joins couple can
-  ##     only give away so much turn, and arm can only carry so much wherever
-  ##     it has wound up.
+  ##   Two blocks, and frame state has to be under both.
+  ##     What joins couple can only give away so much turn.
+  ##     Arm can only carry so much wherever it has wound up.
   ##     One definition, so that everything that refuses turn refuses it for
   ##       same reason.
-  ##   On hold that has been measured neither block is slack: arm's is what
-  ##     makes full turn into lock rather than wrap, and hold's is what
-  ##     refuses one-and-a-half.
+  ##   On hold that has been measured, neither block is slack.
+  ##     Arm's is what makes full turn into lock rather than wrap.
+  ##     Hold's is what refuses one-and-a-half.
   abs(state.fromNeutral(twist)) <= state.capacity and abs(twist) <= state.capacityArms(twist)
 
 
 func canonical*(state: StateFrame): StateFrame =
   ## Write frame state as model writes its arrangement, so no arrangement has two.
   ##   Single hand held above keeps orientation alone: half turn or none (`isKeepingTwist`).
-  ##   Same-name pair held above stands on one chain from either of its frames.  Each
-  ##     frame state is written from frame on its own side of neutral, and neutral from
-  ##     left over right (`offsetNeutral`).  So whole turn from one cross lands on other.
+  ##   Same-name pair held above stands on one chain from either of its frames.
+  ##     Each frame state is written from frame on its own side of neutral.
+  ##     Neutral is written from left over right (`offsetNeutral`).
+  ##     So whole turn from one cross lands on other.
   ##   Every other frame state is written as it stands.
   result = state
   if not state.isKeepingTwist:
@@ -435,15 +437,15 @@ const  #  Bound turns offered from frame state, and list ways each can go.
   TURN_MOST* = 3'ht
     ## Set largest turn workbook's sheets record, in half turns.
     ##   One-and-a-half turns.
-    ##   Not claim that nothing larger is dancable, only that nothing larger is written down,
-    ##     so it is where enumerating stops.
+    ##   Not claim that nothing larger is dancable, only that nothing larger is written down.
+    ##     So it is where enumerating stops.
   WAYS_TURN* = [1, -1]  ## List ways to turn: to turning dancer's right, then to their left.
 
 
 func normalised*(state: StateFrame): StateFrame =
   ## Put arms that are not holding back down.
-  ##   Height of free arm cannot stop turn, so two frame states differing only in where free
-  ##     hand is carried are one frame state.
+  ##   Height of free arm cannot stop turn.
+  ##     So two frame states differing only in where free hand is carried are one frame state.
   ##     Enumerating without this would count each of them twice and claim more states than
   ##       there are.
   result = state
@@ -453,14 +455,14 @@ func normalised*(state: StateFrame): StateFrame =
 
 
 func statesFrame*(): seq[StateFrame] =
-  ## Get every frame state that model derives: frame, heights it is held at, and
-  ##   every twist those two can stand at.
-  ##   Hand-to-hand half has `FRAMES`; this is its opposite number, and rotation views are
-  ##     built on it as frame views are built on that.
-  ##   Hand resting on body is left out: it gives whole turn away, so it adds no frame state
-  ##     that turning can reach.
-  ##   Each arrangement once, as model writes it (`canonical`): frame states of
-  ##     same-name pair above come from both its frames.
+  ## Get every frame state that model derives.
+  ##   That is frame, heights it is held at, and every twist those two can stand at.
+  ##   Hand-to-hand half has `FRAMES`, and this is its opposite number.
+  ##     Rotation views are built on it as frame views are built on that.
+  ##   Hand resting on body is left out: it gives whole turn away.
+  ##     So it adds no frame state that turning can reach.
+  ##   Each arrangement once, as model writes it (`canonical`).
+  ##     Frame states of same-name pair above come from both its frames.
   # One loop for each axis of data: frame, left level, right level, twist.
   # Split would hide its shape.
   for target in FRAMES:
@@ -483,8 +485,9 @@ func statesFrame*(): seq[StateFrame] =
 
 func refusal*(state: StateFrame, twist: HalfTurns): Option[Refusal] =
   ## Say which block refuses twist, if either does.
-  ##   Hold is named first where both would refuse, because it is one that dancer can do
-  ##     something about: letting hand go changes hold, and nothing changes how far arm reaches.
+  ##   Hold is named first where both would refuse.
+  ##     It is one that dancer can do something about.
+  ##     Letting hand go changes hold, and nothing changes how far arm reaches.
   if abs(state.fromNeutral(twist)) > state.capacity:
     some(Refusal.Hold)
   elif abs(twist) > state.capacityArms(twist):
@@ -497,18 +500,17 @@ func turnsOffered*(state: StateFrame): seq[Offer] =
   ## Get every turn out of frame state, refused ones included.
   ##   Every turn workbook has sheet for: either dancer, either way, by half,
   ##     whole or one-and-a-half.
-  ##     Twelve of them, which is twelve sheets -- and half of them land where
-  ##       other half do, because turn is stored as one number for couple
-  ##       and it does not care which of them moved.
+  ##     Twelve of them, which is twelve sheets.
+  ##     Half of them land where other half do.
+  ##       Turn is stored as one number for couple, and it does not care which of them moved.
   ##   Refused ones are carried rather than dropped.
-  ##     Page that listed only what can be danced would be menu; what makes
-  ##       it more than menu is that it can say what cannot be danced, and why.
+  ##     Page that listed only what can be danced would be menu.
+  ##       What makes it more than menu is that it can say what cannot be danced, and why.
   ##   On axis only.
-  ##     Dancer can also turn about couple's centre of mass rather than their
-  ##       own -- orbit -- and how much twist that stores is not
-  ##       something this model has been told.
-  ##     Offering orbit before knowing that would be page inventing move,
-  ##       which is one thing it is for not doing.
+  ##     Dancer can also turn about couple's centre of mass rather than their own: orbit.
+  ##       How much twist that stores is not something this model has been told.
+  ##     Offering orbit before knowing that would be page inventing move.
+  ##       That is one thing it is for not doing.
   for who in Dancer:
     for way in WAYS_TURN:
       for size in HALF_TURN..TURN_MOST:
@@ -532,9 +534,9 @@ const LUT_WORD_BY_COUNT: array[1..9, string] =
 
 
 func nameSize*(amount: HalfTurns): string =
-  ## Name size of turn alone: `half a turn`, `one turn` and `one and a half turns` to `TURN_MOST`,
-  ##   as workbook's sheets name them.  Past it, same form by halves, with digits past nine whole
-  ##   turns, which is project's own form.
+  ## Name size of turn alone, as workbook's sheets name it up to `TURN_MOST`.
+  ##   Those names are `half a turn`, `one turn` and `one and a half turns`.
+  ##   Past it, same form by halves, with digits past nine whole turns, which is project's own form.
   ##   Size reads in unsigned, so lowest `int` keeps its size.
   let
     size = if amount < NO_TURN: 0'u - cast[uint](amount) else: cast[uint](amount)
@@ -571,8 +573,9 @@ func nameTurn*(amount: HalfTurns): string =
 
 
 func nameTurnKept*(state: StateFrame, amount: HalfTurns): string =
-  ## Name turn as frame state keeps it: by size and way, or for hold that keeps orientation
-  ##   alone, by size alone, since either way reaches it (`isKeepingTwist`).
+  ## Name turn as frame state keeps it: by size and way.
+  ##   Hold that keeps orientation alone is named by size alone (`isKeepingTwist`).
+  ##     Either way reaches it.
   if state.isKeepingTwist: nameTurn(amount) else: nameSize(amount)
 
 
@@ -593,10 +596,11 @@ func word*(modifier: Modifier): string =
 func nameArm*(state: StateFrame): string =
   ## Name what arms are doing, where they are doing anything.
   ##   Height comes first because it is what decides how far arm can go.
-  ##     Low wrap and high wrap are one modifier at two heights, and it is height that says
-  ##       which of them runs out first.
-  ##   Read off each held arm at its own height (`modifierArm`), so arm above names none
-  ##     and lends no height, and mirror twins name one modifier.
+  ##     Low wrap and high wrap are one modifier at two heights.
+  ##       It is height that says which of them runs out first.
+  ##   Read off each held arm at its own height (`modifierArm`).
+  ##     So arm above names none and lends no height.
+  ##     Mirror twins name one modifier.
   ##   Every arm that carries modifier carries same one, since size of twist decides it
   ##     (`modifier`).
   var
@@ -632,8 +636,8 @@ const LUT_LETTER_BY_LEVEL: array[Level, char] = ['L', 'H', 'A']
 
 func key*(state: StateFrame): string =
   ## Form identifier for frame state, for page to name one by.
-  ##   Each level takes letter of its own (`LUT_LETTER_BY_LEVEL`), so no two frame states
-  ##     share key: round trip in `test_rotation` holds it.
+  ##   Each level takes letter of its own (`LUT_LETTER_BY_LEVEL`).
+  ##     So no two frame states share key: round trip in `test_rotation` holds it.
   result = state.frame.key & ":"
   for side in Side:
     result.add LUT_LETTER_BY_LEVEL[state.level[side]]
@@ -642,10 +646,10 @@ func key*(state: StateFrame): string =
 
 func fromKeyStateFrame*(key: string): Option[StateFrame] =
   ## Decode frame state identifier, rejecting anything model does not derive.
-  ##   Rejecting will be what matters, as it is for frame: frame state that model does not
-  ##     stand at could not then be arrived at by asking for it in link.
-  ##   No page decodes frame state key yet: this is `key`'s inverse, written with it so two
-  ##     cannot drift before they are needed.
+  ##   Rejecting will be what matters, as it is for frame.
+  ##     Frame state model does not stand at could not then be reached by asking for it in link.
+  ##   No page decodes frame state key yet: this is `key`'s inverse.
+  ##     It is written with it so two cannot drift before they are needed.
   ##   Letter that `LUT_LETTER_BY_LEVEL` holds for no level is refused, not read as
   ##     some level.
   ##   Key of arrangement model writes under other key is refused too (`canonical`).
