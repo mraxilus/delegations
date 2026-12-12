@@ -406,7 +406,7 @@ func lettered*(frames: openArray[string]): seq[string] =
   ##   .i ku'i re selbri poi ponse pa lerfu cu jmina lo lerfu pa roi gi'e frica to `#1303D6 a` toi
   ##   .i pa selbri poi le valsi be ke'a cu ralju pa pu selbri cu jmina `MARK_REPEAT`
   ##       to `#1303D7 a` toi
-  ##   .i pa valsi poi na selbri cu ponse no lerfu gi'e na galfi le lerfu to `#1303D12 b` toi
+  ##   .i pa valsi poi na selbri cu ponse no lerfu to `text_layers.lettersHead` .e `#1303D12 b` toi
   ##   .i lo kunti valsi cu ponse lo kunti lerfu
   func letters(word: seq[Rune], words: openArray[seq[Rune]]): string =
     ## le traji cmalu pamoi pagbu be `word` poi no drata valsi pe `words` cu cfari fi ke'a
