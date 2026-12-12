@@ -3,7 +3,7 @@
   "kind": "evaluation",
   "name": "unitize-general",
   "path": "proposals/11-unitize-general",
-  "edits_digest": "9abdacd2d643e675",
+  "edits_digest": "a9f4feed8c79e712",
   "taken": {
     "date": "2026-12-06",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 173",
