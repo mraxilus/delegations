@@ -830,10 +830,13 @@ func calls(claims: openArray[Claim]): seq[Call] =
   ## List each call that rows of claims give, once, in order of its first row.
   ##   Key is delegate and id of call, so rows of delegate and of resolver give one call.
   ##   Row of last position that gives figure gives it to call (`D6 a` of #1413).
-  ##     Three numbers close estimates, so claim about performance in time stands above them.
+  ##     Three numbers close estimates, so claim about performance in time takes lower number.
+  ##     Time of last position stands with no result too, so annulled time leaves call untimed.
+  ##       Else time of claim about performance would stand in its place.
   ##     Later block that numbers its claims after earlier one gives all three figures.
-  ##       Each of its rows gives tokens and cost of its turn, which cover more of call.
-  ##     Tie keeps first row, so call of rows of no position keeps its first.
+  ##       Each of its rows gives tokens and cost of its turn, which likely cover more of call.
+  ##     Tie keeps first row, and of time first with result.
+  ##       So call of rows of no position keeps its first, and row of resolver gives its result.
   var
     at: Table[string, int]
     positions: seq[tuple[tokens, cost, time: int]]  # Position of row that gave each; 0 where none.
@@ -850,9 +853,9 @@ func calls(claims: openArray[Claim]): seq[Call] =
       (result[i].tokens, positions[i].tokens) = (float(claim.tokens), position)
     if claim.cost > 0 and (result[i].cost == 0 or position > positions[i].cost):
       (result[i].cost, positions[i].cost) = (claim.cost, position)
-    if claim.number.isNone or claim.unitNumber != UnitNumber.Time or
-        claim.number.get.outcome.isNone: continue
-    if result[i].time.isNone or position > positions[i].time:
+    if claim.number.isNone or claim.unitNumber != UnitNumber.Time: continue
+    let is_tie = position == positions[i].time and result[i].time.isNone
+    if position > positions[i].time or is_tie:
       (result[i].time, positions[i].time) = (claim.number.get.outcome, position)
 
 

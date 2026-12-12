@@ -445,7 +445,8 @@ func claimMarked*(key: string): string =
 func position*(claim: Claim): Option[int] =
   ## Read position of claim in its block from its key: its number in tables, else its place.
   ##   None where key holds no digits there, as row of no key does.
-  ##   `claims_scores.nim` reaches it, as spread takes time of last position (`D6 a` of #1413).
+  ##   `claims_scores.nim` reaches it, as spread takes each figure from row of last position.
+  ##     I.e. `D6 a` of #1413.
   let parts = claim.key.split(MARK_KEY)
   if parts.len > PART_POSITION and parts[PART_POSITION].len > 0 and
       parts[PART_POSITION].allCharsInSet(Digits):
