@@ -60,6 +60,7 @@ func seen*(point: Spot; azimuth, elevation: float; framing: Framing): Seen =
    depth: cosine_azimuth * cosine_elevation * x + sine_azimuth * cosine_elevation * y +
        sine_elevation * z)
 
+
 func drawnAs*(a, z: Spot): Drawn =
   ## Choose stroke between its two ends, and disc where they are one point.
   ##   One point at tolerance, at scale of body (`isNoughtSquare`).
@@ -68,9 +69,11 @@ func drawnAs*(a, z: Spot): Drawn =
   let long = (z.x - a.x) * (z.x - a.x) + (z.y - a.y) * (z.y - a.y) + (z.z - a.z) * (z.z - a.z)
   if isNoughtSquare(long, SCALE_BODY * SCALE_BODY): Drawn.Disc else: Drawn.Stroke
 
+
 func along(a, z: Spot; t: float): Spot =
   ## Find point fraction `t` of way from `a` to `z`.
   (a.x + (z.x - a.x) * t, a.y + (z.y - a.y) * t, a.z + (z.z - a.z) * t)
+
 
 func drawOrder*(
   capsules: openArray[tuple[a, z: Spot]]; azimuth, elevation: float; framing: Framing
@@ -100,6 +103,7 @@ func drawOrder*(
   keyed.sort(proc (p, q: (float, Piece)): int = cmp(p[0], q[0]))
   for entry in keyed: result.add entry[1]
 
+
 func litAt*(fore: Seen, s: float): float =
   ## Measure how lit one body's side is at offset `s` across it, given where it faces on screen.
   ##   Offset runs from -1 at its back edge to 1 at its front edge.
@@ -113,6 +117,7 @@ func litAt*(fore: Seen, s: float): float =
   let across = sqrt(fore.x * fore.x + fore.y * fore.y)
   clamp(0.5 + 0.5 * (s * across + sqrt(max(0.0, 1.0 - s * s)) * fore.depth), 0.0, 1.0)
 
+
 func lightAcross*(fore, axis: Seen): Seen =
   ## Find facing's image on screen as light runs across one piece whose screen axis is `axis`.
   ##   Its part along piece is dropped, so gradient runs square to piece.
@@ -125,6 +130,7 @@ func lightAcross*(fore, axis: Seen): Seen =
   let t = (fore.x * axis.x + fore.y * axis.y) / long
   (x: fore.x - axis.x * t, y: fore.y - axis.y * t, depth: fore.depth)
 
+
 func mixColours*(dark, light: string; t: float): string =
   ## Colour `t` of way from `dark` to `light`, each `#rrggbb`, as `rgb(r, g, b)`.
   var parts: seq[string]
@@ -135,10 +141,12 @@ func mixColours*(dark, light: string; t: float): string =
     parts.add $int(round(a + (b - a) * t))
   "rgb(" & parts.join(", ") & ")"
 
+
 func initShades*(dark, light: string): Shades =
   ## Build colour at each step from `dark` to `light`, so painting picks each stop and mixes none.
   for step in 0..LEVELS:
     result[step] = mixColours(dark, light, step / LEVELS)
+
 
 func level*(lit: float): int =
   ## Find step of `Shades` nearest light `lit`, nought dark to one light.

@@ -111,6 +111,7 @@ const  #  Set room plan keeps round arms, hoop that winds swan, window of facing
   TURN_BALL_MOST = 7.0
     ## Bound each component of ball's turn vector, in radians: beyond whole turn, `2π`.
 
+
 func apply(a: Matrix, v: Vector): Vector =
   ## Turn vector by matrix, i.e. `a` `v`.
   (a[0][0] * v.x + a[0][1] * v.y + a[0][2] * v.z,
@@ -120,13 +121,16 @@ func apply(a: Matrix, v: Vector): Vector =
 func column(a: Matrix, j: int): Vector = (a[0][j], a[1][j], a[2][j])
   ## Read column `j` of matrix: where turn carries axis `j`.
 
+
 func aboutUp(angle: float): Matrix =
   ## Turn by `angle` about vertical axis, anticlockwise seen from above.
   [[cos(angle), -sin(angle), 0.0], [sin(angle), cos(angle), 0.0], [0.0, 0.0, 1.0]]
 
+
 func aboutFore(angle: float): Matrix =
   ## Turn by `angle` about forward axis.
   [[cos(angle), 0.0, sin(angle)], [0.0, 1.0, 0.0], [-sin(angle), 0.0, cos(angle)]]
+
 
 func aboutRight(angle: float): Matrix =
   ## Turn by `angle` about rightward axis.
@@ -140,9 +144,11 @@ func shoulderTurn*(plan: Plan, who: Body, arm: Arm): Matrix =
     times(turnAbout(turnVector(plan, who, arm, FREEDOMS_SHOULDER)), MATRIX_REST),
   )
 
+
 func wristTurn*(plan: Plan, who: Body, arm: Arm): Matrix =
   ## Get hand's turn in frame of its forearm: what engine's wrist reads.
   turnAbout(turnVector(plan, who, arm, FREEDOMS_WRIST))
+
 
 func twistBall(turn: Matrix): Radians =
   ## Read engine's twist of ball's turn about its own z (`b3GetTwistAngle`).
@@ -182,6 +188,7 @@ func facingChest*(
   if who == Body.One: Radians(PI / 2.0) + turned + waist
   else: Radians(-PI / 2.0) + turned + Radians(if is_away: PI else: 0.0) + waist
 
+
 func axesChest(plan: Plan, who: Body, wind: TurnsSimulation, is_away: bool, turner: Body): Axes =
   ## Find where chest stands at this plan and wind, and which way its right and fore point.
   let
@@ -194,13 +201,16 @@ func axesChest(plan: Plan, who: Body, wind: TurnsSimulation, is_away: bool, turn
     fore: (cos(facing), sin(facing), 0.0),
   )
 
+
 func turnCollar(plan: Plan, who: Body, arm: Arm): Matrix =
   ## Get collarbone's turn about chest's up, in body's frame: its swing fore.
   aboutUp(side(arm) * plan[indexArm(who, arm, FreedomArm.CollarFore)])
 
+
 func isReckoned(first: Option[LinkArm], link: LinkArm): bool {.inline.} =
   ## Decide whether placing from link `first` on reckons `link` again; none reckons no link.
   first.isSome and first.get <= link
+
 
 func placeArm(
   rig: Rig,
@@ -299,6 +309,7 @@ func placeArm(
     result.capsules[part] = (axes.toWorld(wrist + apply(hand, a)),
                              axes.toWorld(wrist + apply(hand, z)), radius)
 
+
 func place(
   rig: Rig,
   plan: Plan,
@@ -317,6 +328,7 @@ func place(
     result.faces[who] = (axes.toWorld(face.a), axes.toWorld(face.z), face.radius)
     for arm in Arm: result.arms[who][arm] = placeArm(rig, plan, who, arm, axes)
 
+
 func place*(rig: Rig, plan: Plan, wind: TurnsSimulation, is_away: bool, turner = Body.Two): Placed =
   ## Get every capsule and joint reading of couple at this plan and wind.
   ##   Rig's trunk and face are built once here, for both bodies.
@@ -325,6 +337,7 @@ func place*(rig: Rig, plan: Plan, wind: TurnsSimulation, is_away: bool, turner =
 
 func pairsCollided*(problem: Problem): seq[(int, int)] = problem.pairs
   ## List every pair of capsules engine collides, by index into `toCapsules`.
+
 
 func toCapsules*(placed: Placed): seq[Capsule] =
   ## List every capsule: trunks first, then each arm's girdle, upper, fore and three of hand.
@@ -401,6 +414,7 @@ func ease(value, lower, upper, ease_lower, ease_upper: Radians): float =
     cost += max(Radians(0.0), (lower + ease_lower) - value) / ease_lower
   cost * cost
 
+
 func easesArm(rig: Rig, a: ArmPlaced, arm: Arm): array[PER_ARM_EASES, float] =
   ## Measure one arm's squared way into each joint's ease, in order `comfort` sums them.
   ##   Twist's range is mirrored for left arm (`rigid.twistRange`).
@@ -418,16 +432,19 @@ func easesArm(rig: Rig, a: ArmPlaced, arm: Arm): array[PER_ARM_EASES, float] =
    ease(a.protract, fore.lower, fore.upper, fore.ease_lower, fore.ease_upper),
    ease(a.elevate, up.lower, up.upper, up.ease_lower, up.ease_upper)]
 
+
 func eases(rig: Rig, placed: Placed): array[Body, array[Arm, array[PER_ARM_EASES, float]]] =
   ## Measure each arm's squared way into each joint's ease.
   for who in Body:
     for arm in Arm: result[who][arm] = easesArm(rig, placed.arms[who][arm], arm)
+
 
 func waists(rig: Rig, plan: Plan): array[Body, float] =
   ## Measure each waist's squared way into its ease.
   for who in Body:
     result[who] = ease(Radians(plan[indexWaist(who)]), rig.waist.lower, rig.waist.upper,
                        rig.waist.ease_lower, rig.waist.ease_upper)
+
 
 func comfort(
   eases: array[Body, array[Arm, array[PER_ARM_EASES, float]]], waists: array[Body, float]
@@ -438,12 +455,14 @@ func comfort(
       for term in terms: result += term
   for term in waists: result += term
 
+
 func comfort*(rig: Rig, placed: Placed, plan: Plan): float =
   ## Add every joint's squared way into its ease, as `rigid.strainWorst` reads them.
   comfort(eases(rig, placed), waists(rig, plan))
 
 func gap(p, q: Capsule): Metres = Metres(closest(p.a, p.z, q.a, q.z).gap) - p.radius - q.radius
   ## Measure how far apart two capsules' skins are: negative where they overlap.
+
 
 func marginsArm(rig: Rig, problem: Problem, a: ArmPlaced, arm: Arm): array[PER_ARM_MARGINS, float] =
   ## Measure how far one arm's twist, cone, extend and upper arm's direction pass margin, squared.
@@ -456,6 +475,7 @@ func marginsArm(rig: Rig, problem: Problem, a: ArmPlaced, arm: Arm): array[PER_A
    max(0.0, float(a.extend - rig.range[Dof.Extend].upper + problem.style.margin))^2,
    max(0.0, float(a.outside + problem.style.margin))^2]
 
+
 func margins(
   rig: Rig, problem: Problem, placed: Placed
 ): array[Body, array[Arm, array[PER_ARM_MARGINS, float]]] =
@@ -463,10 +483,12 @@ func margins(
   for who in Body:
     for arm in Arm: result[who][arm] = marginsArm(rig, problem, placed.arms[who][arm], arm)
 
+
 func leaps(problem: Problem; now, then: Capsule): array[2, float] =
   ## Measure how far each end of one capsule moved past leap since last moment, squared.
   [max(0.0, distance(now.a, then.a) - float(problem.style.leap))^2,
    max(0.0, distance(now.z, then.z) - float(problem.style.leap))^2]
+
 
 type Gaps = object
   ## Define each pair's gap, as `problem.pairs` lists them, and which of them may add to any sum.
@@ -475,11 +497,13 @@ type Gaps = object
   values: seq[Metres]
   near: seq[uint64]  ## Hold bit `k` of word `k div 64` set where pair `k` may add.
 
+
 func mark(gaps: var Gaps, k: int, threshold: Metres) =
   ## Set or clear pair `k`'s bit by its gap.
   let bit = 1'u64 shl (k mod 64)
   if gaps.values[k] < threshold: gaps.near[k div 64] = gaps.near[k div 64] or bit
   else: gaps.near[k div 64] = gaps.near[k div 64] and not bit
+
 
 iterator nearOnes(gaps: Gaps): Metres =
   ## Yield gap of every pair that may add to any sum, in pairs' order.
@@ -488,6 +512,7 @@ iterator nearOnes(gaps: Gaps): Metres =
     while bits != 0:
       yield gaps.values[64*word_index+countTrailingZeroBits(bits)]
       bits = bits and (bits - 1)
+
 
 func cramped(problem: Problem, arms: array[Body, array[Arm, ArmPlaced]], gaps: Gaps): float =
   ## Add cramped's terms: pairs nearer than `ROOMY`, then joined hands near band's edge.
@@ -498,6 +523,7 @@ func cramped(problem: Problem, arms: array[Body, array[Arm, ArmPlaced]], gaps: G
       let z = Metres(arms[hand.body][hand.arm].carried.z)
       result += max(0.0, float(problem.lower + ROOMY - z))^2 +
           max(0.0, float(z - problem.upper + ROOMY))^2
+
 
 func onUpper(problem: Problem, arms: array[Body, array[Arm, ArmPlaced]], k: int): float =
   ## Weigh pair `k` meeting upper arm: nought within `ELBOW_END` of its elbow.
@@ -515,6 +541,7 @@ func onUpper(problem: Problem, arms: array[Body, array[Arm, ArmPlaced]], k: int)
       let before = Metres((1.0 - along) * distance(capsule.a, capsule.z)) + capsule.radius
       result = max(result, clamp((before - ELBOW_END) / capsule.radius, 0.0, 1.0))
 
+
 func gripBroken*(rig: Rig; a, b: ArmPlaced; margin: Radians): float =
   ## Measure square by which two joined hands turn against each other past what their grip lets.
   ##   Grip lets palms tilt off facing within its cone, and fingers turn off opposed within
@@ -525,6 +552,7 @@ func gripBroken*(rig: Rig; a, b: ArmPlaced; margin: Radians): float =
     result += max(0.0, cos(max(Radians(0.0), cone - margin)) + dot(a.palm, b.palm))^2
   if twist < Radians(PI):
     result += max(0.0, cos(max(Radians(0.0), twist - margin)) + dot(a.fingers, b.fingers))^2
+
 
 func violation(
   rig: Rig,
@@ -568,12 +596,14 @@ func violation(
   for ends in leaps:
     for term in ends: result += term
 
+
 func initGaps(problem: Problem, capsules: seq[Capsule]): Gaps =
   ## Build every pair's gap, each one free to add.
   result.near = newSeq[uint64]((problem.pairs.len + 63) div 64)
   for k, (i, j) in problem.pairs:
     result.values.add gap(capsules[i], capsules[j])
     result.mark(k, Metres(Inf))
+
 
 func leaps(problem: Problem; capsules, before: seq[Capsule]; first_arm: int):
     seq[array[2, float]] =
@@ -583,10 +613,12 @@ func leaps(problem: Problem; capsules, before: seq[Capsule]; first_arm: int):
     for k in first_arm ..< first_arm + ARM_CAPSULES:
       result.add leaps(problem, capsules[k], before[k])
 
+
 func cramped*(rig: Rig, problem: Problem, placed: Placed): float =
   ## Measure how near this pose sits to what it must keep, inside its margins.
   ##   Capsules nearer than `ROOMY` and joined hands nearer band's edge than `ROOMY` cost by square.
   cramped(problem, placed.arms, initGaps(problem, placed.toCapsules))
+
 
 func violation*(rig: Rig, problem: Problem, placed: Placed, before: seq[Capsule]): float =
   ## Add squares by which this pose breaks what plan must keep.
@@ -595,8 +627,8 @@ func violation*(rig: Rig, problem: Problem, placed: Placed, before: seq[Capsule]
             margins(rig, problem, placed),
             leaps(problem, capsules, before, 2 * trunkCapsules(rig).len))
 
-
 type Bounds = array[SIZE, (float, float)]  ## Define lower and upper end of each freedom of plan.
+
 
 func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   ## Set each freedom's ends: collarbones, waists and elbow at engine's own, sideways held nought.
@@ -620,6 +652,7 @@ func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   for link in links:
     for hand in link.ends:
       result[indexDepth(hand.body, hand.arm)] = (float(gripAtPalm(rig)), float(gripAtTips(rig)))
+
 
 func clamped(plan: Plan, bounds: Bounds): Plan =
   ## Hold every freedom of plan inside its bounds.
@@ -655,9 +688,11 @@ type  #  Define what weighing keeps between steps, so each step reckons only wha
     margins: array[Body, array[Arm, array[PER_ARM_MARGINS, float]]]
     leaps: seq[array[2, float]]  ## Hold each arm capsule's, or none with no last moment.
 
+
 func ballBounding(capsule: Capsule): Ball =
   ## Build ball holding capsule whole: its middle, and half its length and its radius.
   ((capsule.a + capsule.z) * 0.5, Metres(distance(capsule.a, capsule.z) * 0.5) + capsule.radius)
+
 
 func gap(r: Reckoning; i, j: int; threshold: Metres): Metres =
   ## Measure gap between capsules `i` and `j`, or `Inf` where their balls alone keep them
@@ -671,10 +706,12 @@ func gap(r: Reckoning; i, j: int; threshold: Metres): Metres =
   if x * x + y * y + z * z >= float(reach) * float(reach): return Metres(Inf)
   gap(r.capsules[i], r.capsules[j])
 
+
 func thresholdNear(problem: Problem): Metres =
   ## Get gap beyond which pair adds to no sum: clearance, and `ROOMY` where cramped is weighed.
   if problem.style.slack > 0.0: max(max(problem.style.clearance, ROOMY), CROSS_ROOM)
   else: max(problem.style.clearance, CROSS_ROOM)
+
 
 proc reckon(
   r: var Reckoning,
@@ -706,6 +743,7 @@ proc reckon(
   r.margins = margins(rig, problem, r.placed)
   r.leaps = leaps(problem, r.capsules, before, r.first_arm)
 
+
 type Weighing = object
   ## Define what one stage of `solve` weighs every pose by, beyond pose itself.
   ##   Fields are open to `tests/test_plan.nim`, which weighs plain cost by them.
@@ -714,6 +752,7 @@ type Weighing = object
   before*: seq[Capsule]  ## Hold last moment's capsules, or none.
   last*, bias*: Plan
   weight*, holding*: float  ## Set weight on violation, and on staying near `last`.
+
 
 func straightOver(problem: Problem, placed: Placed): float =
   ## Measure turns connection that runs straight winds on itself past hoop's own, either way.
@@ -725,6 +764,7 @@ func straightOver(problem: Problem, placed: Placed): float =
       b = placed.arms[link.ends[1].body][link.ends[1].arm]
       coil = abs(writhe([a.shoulder, a.elbow, a.wrist, a.join, b.wrist, b.elbow, b.shoulder]))
     result += (if link.ends[0].arm == problem.straight.get: coil else: -coil)
+
 
 func total(r: Reckoning, rig: Rig, weighing: Weighing, plan: Plan): float =
   ## Weigh pose: comfort, weighted violation, stay near last, bias, slack, gather and hoop.
@@ -743,6 +783,7 @@ func total(r: Reckoning, rig: Rig, weighing: Weighing, plan: Plan): float =
     result += problem.style.gather * distance(first, second)^2
   if problem.straight.isSome and abs(weighing.wind) > HOOP_FROM:
     result += HOOP * max(0.0, problem.straightOver(r.placed) + HOOP_ROOM)^2
+
 
 #  Construct LUT of what each arm freedom moves: its arm, and first link of that arm it moves.
 #    Collarbone moves girdle on, shoulder upper arm on, elbow forearm on.
@@ -768,12 +809,14 @@ func armMoved(freedom: int): Hand = LUT_MOVED_BY_FREEDOM[freedom].hand
 func firstMoved(freedom: int): LinkArm = LUT_MOVED_BY_FREEDOM[freedom].first
   ## Find first link of its arm that arm freedom moves.
 
+
 type Moving = object
   ## Define pairs each step moves, listed once for every step of one solve.
   ##   Fields are open to `tests/test_plan.nim`, which steps each freedom by them.
   arms*: array[Body, array[Arm, array[LinkArm, seq[int]]]]
     ## List pairs by arm, and first link its step moves.
   bodies*: array[Body, seq[int]]  ## List pairs by body whose frame moves.
+
 
 func movedPairs(problem: Problem): Moving =
   ## List pairs that each step moves: one arm's from link `first` on, and each of body's capsules.
@@ -794,10 +837,12 @@ func movedPairs(problem: Problem): Moving =
     for who in Body:
       if p.who == who or q.who == who: result.bodies[who].add k
 
+
 func indexCapsule(first_arm: int, who: Body, arm: Arm, part: PartArm): int =
   ## Locate capsule of arm among those `toCapsules` lists, from `first_arm` on.
   ##   Arms run in plan's order (`rigid.order`), and parts of each arm in `PartArm`'s order.
   first_arm + PER_ARM_CAPSULES * order(who, arm) + ord(part)
+
 
 type Held = object  ## Define what one arm's step re-reckoned away from, to put back.
   arm: ArmPlaced
@@ -807,6 +852,7 @@ type Held = object  ## Define what one arm's step re-reckoned away from, to put 
   leaps: array[PartArm, array[2, float]]
   gaps: seq[Metres]  ## Hold gap of each moved pair, in order moved.
   near: seq[uint64]
+
 
 proc stepArm(
   r: var Reckoning,
@@ -859,6 +905,7 @@ proc stepArm(
   r.eases[who][arm] = easesArm(rig, r.placed.arms[who][arm], arm)
   r.margins[who][arm] = marginsArm(rig, problem, r.placed.arms[who][arm], arm)
 
+
 proc restore(r: var Reckoning, held: Held, freedom: int, moved: seq[int]) =
   ## Put back pose `stepArm` re-reckoned away from.
   let
@@ -888,9 +935,11 @@ type HeldBody = object  ## Define what one body's step re-reckoned away from, to
   gaps: seq[Metres]  ## Hold gap of each moved pair, in order moved.
   near: seq[uint64]
 
+
 func bodyMoving(freedom: int): Body =
   ## Find body whose frame freedom moves: one's waist turns lead, apart and other waist follow.
   if freedom == indexWaist(Body.One): Body.One else: Body.Two
+
 
 proc stepBody(
   r: var Reckoning,
@@ -950,6 +999,7 @@ proc stepBody(
     let (a, b) = problem.pairs[k]
     r.gaps.values[k] = r.gap(a, b, threshold)
     r.gaps.mark(k, threshold)
+
 
 proc restoreBody(r: var Reckoning, held: HeldBody, freedom: int, moved: seq[int]) =
   ## Put back pose `stepBody` re-reckoned away from.
@@ -1038,6 +1088,7 @@ type Solved* = object  ## Define one moment planned.
   plan*: Plan
   broken*: float  ## Hold violation left: nought kept everything.
   cost*: float  ## Hold comfort there.
+
 
 proc solve*(
   rig: Rig;
@@ -1165,15 +1216,18 @@ type Path* = object  ## Define planned turn: one pose per moment, and how far it
   problem*: Problem  ## Hold what was planned: hold, band and turner each moment stands by.
   direction*: float
 
+
 func phase(wind: TurnsSimulation, is_away: bool): TurnsSimulation =
   ## Measure how far round from face to face couple are wound, turns, nought to whole.
   ##   Whole turns fold away.
   TurnsSimulation(floorMod(float(wind) + (if is_away: 0.5 else: 0.0), 1.0))
 
+
 func away(wind: TurnsSimulation, is_away: bool): TurnsSimulation =
   ## Measure how far couple are from face to face, turns, nought to half.
   let turned = phase(wind, is_away)
   min(turned, 1'turnsSimulation - turned)
+
 
 func bandAt*(
   rig: Rig, band: Band, wind: TurnsSimulation, direction: float, is_away: bool, room: Metres
@@ -1209,12 +1263,14 @@ func bandAt*(
 func spread(x: float): float = x - floor(x)
   ## Take fractional part: deterministic scatter for starts and nudges.
 
+
 func hanging*(rig: Rig, apart: Metres): Plan =
   ## Make plan that hangs every arm, elbow soft at its neutral, couple `apart` axis to axis.
   result[INDEX_APART] = float(apart)
   for who in Body:
     for arm in Arm:
       result[indexArm(who, arm, FreedomArm.Elbow)] = float(rig.range[Dof.Bend].neutral)
+
 
 proc planRest*(rig: Rig, problem: var Problem, tries = 8): tuple[plan: Plan, broken: float] =
   ## Find comfiest rest pose from several starts: couple stand where rest sits easiest.
@@ -1392,10 +1448,12 @@ func mirrored*(plan: Plan): Plan =
         result[indexArm(who, other, freedom)] = (if freedom in flipped: -value else: value)
       result[indexDepth(who, other)] = plan[indexDepth(who, arm)]
 
+
 func mirrored*(link: Link): Link =
   ## Mirror one connection: each hand on other arm.
   for k in 0..1:
     result.ends[k] = (link.ends[k].body, armOther(link.ends[k].arm))
+
 
 func isMirrorSame*(links: seq[Link]): bool =
   ## Decide whether hold seen in mirror is same hold: true of both two-hand holds, not single ones.
@@ -1408,6 +1466,7 @@ func isMirrorSame*(links: seq[Link]): bool =
         is_found = true
     if not is_found: return false
   true
+
 
 func mirrored*(path: Path): Path =
   ## Mirror planned turn: same couple winding other way.

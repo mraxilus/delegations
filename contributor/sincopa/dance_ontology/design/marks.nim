@@ -33,10 +33,10 @@ import ./[checks, parts, reference_page]
 type PartsKind {.pure.} = enum  ## Define each set of parts built once in process.
   Single, Hand, Reference
 
-
 # Mutable: filled as parts build, one run long.
 var LUT_PARTS_BY_KIND: array[PartsKind, Option[Parts]]
   ## Hold parts built so far, by kind, so none is routed twice.
+
 
 proc once(kind: PartsKind, build: proc (): Parts {.nimcall.}): Parts =
   ## Build parts of `kind` on first asking, and keep them.

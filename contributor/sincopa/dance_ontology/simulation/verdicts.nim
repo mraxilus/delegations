@@ -32,6 +32,7 @@ func oneLink(lead_arm, follow_arm: Arm): seq[Link] =
   ## Build one connection, One's `lead_arm` to Two's `follow_arm`.
   @[Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])]
 
+
 func twoLinks(lead_first, follow_first, lead_second, follow_second: Arm): seq[Link] =
   ## Join both hands: One's `lead_first` to Two's `follow_first`, One's `lead_second`
   ##     to Two's `follow_second`.
@@ -49,6 +50,7 @@ func decimals(value: float): string = formatFloat(value, ffDecimal, 2)
 func toDegreesWhole(angle: Radians): int = int(round(float(toDegrees(angle))))
   ## Round angle to whole degrees, as report gives each end of joint.
 
+
 func half(half_turns: int): string =
   ## Render count of half turns as signed turns, e.g. `+1 1/2`.
   let
@@ -57,14 +59,17 @@ func half(half_turns: int): string =
   sign & (if magnitude mod 2 == 0: $(magnitude div 2)
           else: (if magnitude > 1: $(magnitude div 2) & " 1/2" else: "1/2"))
 
+
 func strainWord(strain: float): string =
   ## Render strain with its nearness to edge.
   let text = formatFloat(strain, ffDecimal, 2)
   if strain >= 1.0: text & " (at edge)" elif strain >= 0.7: text & " (near it)" else: text
 
+
 func whyText(way: WayRead): string =
   ## Say what refuses, as `words.why` says it of walk.
   why(Walk(is_stopped: way.is_stopped, at: way.at, why: way.why, whose: way.whose))
+
 
 func blockLine(way: WayRead, sign: string, should_say_apart = true): string =
   ## Say where sweep blocks one way and why, and how far apart couple stood for it.
@@ -75,9 +80,11 @@ func blockLine(way: WayRead, sign: string, should_say_apart = true): string =
     return &"{sign}: free to {decimals(float(MOST))} turns{stood}"
   &"{sign}{decimals(float(way.at))}{stood}: {whyText(way)}"
 
+
 func blocks(sweep: SweepRead): string =
   ## Say both blocks of sweep as one wrapped paragraph.
   prose(&"Blocks: {blockLine(sweep.negative, \"-\")}; {blockLine(sweep.positive, \"+\")}.")
+
 
 func restName(is_away: bool): string =
   ## Name facing couple rest at, read off stance simulation stands them in.
@@ -97,6 +104,7 @@ var
   RUNGS_WANTED: seq[RungAsk]
   KEYS_USED: HashSet[string]  ## Collect keys render read, so file keeps nothing no render reads.
 
+
 proc sweepReading(band: Band, links: seq[Link], is_away = false, apart = Metres(0.0)): SweepRead =
   ## Get kept reading of sweep, follow turning; lacking it, ask for it and render blank for now.
   let
@@ -105,6 +113,7 @@ proc sweepReading(band: Band, links: seq[Link], is_away = false, apart = Metres(
   KEYS_USED.incl key
   if key in READINGS_KEPT.sweeps: return READINGS_KEPT.sweeps[key]
   if ask notin SWEEPS_WANTED: SWEEPS_WANTED.add ask
+
 
 proc rungReading(band: Band, turn: TurnsSimulation): RungRead =
   ## Get kept reading of rung; lacking it, ask for it and render blank for now.
@@ -374,6 +383,7 @@ proc sweepText*(ask: SweepAsk): string = $readSweep(ask).toJson
 
 proc rungText*(ask: RungAsk): string = $readRung(ask).toJson
   ## Read one rung report lacks, as text its kept file holds.
+
 
 proc assembled*(
   sweeps: seq[SweepAsk], sweep_texts: seq[string], rungs: seq[RungAsk], rung_texts: seq[string]

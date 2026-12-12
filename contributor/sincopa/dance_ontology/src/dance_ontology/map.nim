@@ -60,14 +60,12 @@ const  #  Lay out map: its size, rows, nodes, and plates that names sit on.
   RADIUS_PLATE = 8  ## Round corners of node's plate, and of ring that marks frame held.
   DIP_ARC = 100  ## Set how far curve of compound move hangs below row it joins.
 
-
 const ORDER_NODE* = ["--.", "-r.", "l-.", "-l.", "r-.", "lrL", "lrR", "rl."]
   ## Order frames along their rows, left to right.
   ##   Drawing decision rather than fact about dancing: order is
   ##       one that leaves fewest lines crossing.
   ##   `tests/suites/test_map.nim` holds it to naming every frame exactly once.
   ##     So frame cannot be added to ontology and quietly left out of picture.
-
 
 type  #  Define room one drawn thing takes, for names to keep clear of.
   Bounds* = tuple[x, y, width, height: int]  ## Define room something takes up in drawing.
@@ -83,7 +81,6 @@ func plateNode*(centre_x, centre_y, width: int): Bounds =
   let reach = reachPlate(width)
   (centre_x - reach.across, centre_y - reach.down, width + 2 * MARGIN_PLATE.across,
    heightFrame(width) + 2 * MARGIN_PLATE.down)
-
 
 func rowFrame(target: Frame): int = target.countHolds
   ## Get row that frame is drawn in.
@@ -129,7 +126,6 @@ func constructCentres(): array[FRAMES.len, (int, int)] {.compileTime.} =
 const  #  Lay map out once, at compile time, since `ORDER_NODE` is known there.
   ORDER_TOWER = constructOrderTower()
   LUT_CENTRE_BY_FRAME = constructCentres()
-
 
 func orderTower*(): seq[Frame] = ORDER_TOWER
   ## Get every frame in order tower stacks them, top row first.
@@ -205,7 +201,6 @@ func text(x, y: int; body, style: string; classes = "map-label"): string =
   "<text class=\"" & classes & "\" x=\"" & $x & "\" y=\"" & $y &
       "\" text-anchor=\"middle\" style=\"" & style & "\">" & labelled(body) &
       "</text>"
-
 
 func spanText*(text: string): int = text.len * WIDTH_CHARACTER
   ## Measure how wide line of text is set, at size names are set in.

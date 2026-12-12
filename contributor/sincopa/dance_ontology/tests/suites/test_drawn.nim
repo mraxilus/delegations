@@ -8,7 +8,6 @@ import ../../design/drawn
 from ../../simulation/vector import SCALE_BODY
 from ../../src/dance_ontology/measure import `=~`, TOLERANCE_ABS
 
-
 const SAMPLES_LIGHT = 10 * LEVELS  ## Set lights sampled from nought to one: ten for each step.
 
 

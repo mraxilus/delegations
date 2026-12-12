@@ -114,7 +114,6 @@ const  #  Set printed places, bounds, samples, floors and tables of two studies 
                           0.04255, 0.01727, 0.08065, 0.04394, 0.09848]
     ## List unbiased sample variance of each coefficient, as printed (Table 3.3, p. 38).
 
-
 type ArmMoment = object  ## Define one arm at one moment of recording, as law reads it.
   recording: string  ## Name recording: `rig sweep` or `rig still`.
   card: string  ## Name sweep or still it belongs to.
@@ -131,10 +130,12 @@ func edgeNested(coefficients: array[1..10, float], φ: float): float =
       coefficients[5] + coefficients[6] * s) * c + coefficients[3] + coefficients[4] * s) * c +
       coefficients[1] + coefficients[2] * s
 
+
 func onAxes(axes: array[3, Vector], polar: Polar): Vector =
   ## Lay `(φ, θ)` out on given joint axes, in body's mirrored terms.
   axes[0] * (sin(polar.θ) * cos(polar.φ)) + axes[1] * (sin(polar.θ) * sin(polar.φ)) +
       axes[2] * cos(polar.θ)
+
 
 func isUnion(direction: Vector): bool =
   ## Decide whether adults' union holds direction.
@@ -147,6 +148,7 @@ func isUnion(direction: Vector): bool =
     i = min(int(floor(plane)), OUTLINE_ADULTS.high - 1)
     along = plane - float(i)
   elevation <= OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i+1] - OUTLINE_ADULTS[i]) * along
+
 
 func edgeCrept(φ: float): float =
   ## Step out along meridian `φ`, degrees, from pole by `CREEP`, halving each crossing.
@@ -179,6 +181,7 @@ func edgeCrept(φ: float): float =
       stopped = none(float)
     elif θ - stopped.get >= float(BREAK_ADULTS): return stopped.get
   stopped.get(180.0)
+
 
 func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
   ## Read every arm of every moment of rig recording, sweeps and stills, all four arms.
@@ -221,6 +224,7 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
           result.add ArmMoment(recording: kind, card: card, who: who, arm: arm, at: at.getFloat,
                                reading: outside(stance.toAxes, arm, pose))
 
+
 func cardsKept(rig: JsonNode): tuple[cards, unheld: seq[string]] =
   ## Name every sweep and still rig keeps, as `ArmMoment.card` names it.
   ##   Name also each still that holds no pose: one that keeps no moment and mirrors no other still.
@@ -230,6 +234,7 @@ func cardsKept(rig: JsonNode): tuple[cards, unheld: seq[string]] =
     result.cards.add key
     if not still.hasKey("at") and still{"mirror"}.getStr in ["", key]: result.unheld.add key
 
+
 func named(moment: ArmMoment): string =
   ## Name arm-moment as pages name it: card, whose arm, turns, and how far past edge.
   let
@@ -237,6 +242,7 @@ func named(moment: ArmMoment): string =
     arm = (if moment.arm == Arm.Left: "left" else: "right")
     angle = radToDeg(float(moment.reading.angle))
   &"{moment.card} {who} {arm} {moment.at:+.2f}: {angle:.1f} degrees, {moment.reading.source}"
+
 
 func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: float] =
   ## Read direction against edge by second path.

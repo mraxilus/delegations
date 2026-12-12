@@ -11,7 +11,6 @@ import std/[math, options, strutils, unittest]
 import ../../src/dance_ontology
 from ../../src/dance_ontology/spokes {.all.} import CENTRE_X, CENTRE_Y
 
-
 const MIDDLE = (CENTRE_X, CENTRE_Y)  ## Hold one place frame being held is drawn, in every frame.
 
 

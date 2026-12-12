@@ -22,14 +22,15 @@
 
 import std/json
 
-
 const ARM_MARKS = ["upper", "fore", "palm", "girdle"]
   ## List marks of capsule that belongs to one arm, so mirror names it as other arm's.
   ##   Copy of names of `rigid.Mark`, since importing `rigid` compiles engine into page's verb.
 
+
 func negate(figure: JsonNode): JsonNode =
   ## Turn figure other sign, written as recording writes it: whole number stays whole.
   if figure.kind == JInt: %(-figure.getInt) else: %(-figure.getFloat)
+
 
 func flip(rows: JsonNode, every: int, places: openArray[int]): JsonNode =
   ## Copy each row with figures at `places` of each group of `every` turned other sign.
@@ -39,6 +40,7 @@ func flip(rows: JsonNode, every: int, places: openArray[int]): JsonNode =
     for k, figure in row.getElems:
       moment.add (if k mod every in places: negate(figure) else: figure)
     result.add moment
+
 
 func trade(rows: JsonNode, pairs: openArray[(int, int)]): JsonNode =
   ## Copy each row with capsules of each pair in each other's place, six figures each.
@@ -52,6 +54,7 @@ func trade(rows: JsonNode, pairs: openArray[(int, int)]): JsonNode =
         elif source == b: source = a
       moment.add row[6*source+k mod 6]
     result.add moment
+
 
 func mirrorStill*(kept: JsonNode; key: string; marks, dofs: seq[string]): JsonNode =
   ## Mirror still `kept` across couple's line, under card `key`, each arm recoloured.
@@ -116,6 +119,7 @@ func mirrorStill*(kept: JsonNode; key: string; marks, dofs: seq[string]): JsonNo
         moment.add (if dof == twist: negate(figure) else: figure)
     angles.add moment
   result["angles"] = angles
+
 
 func stillsShown*(recording: JsonNode): seq[JsonNode] =
   ## List every still of recording as page shows it, twin card as still it names, mirrored.

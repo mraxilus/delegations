@@ -534,7 +534,6 @@ proc glossarySides(): seq[string] =
     result.add word.strip
 
 
-
 func inHalves(quarters: array[Dancer, QuarterTurns]): Turn =
   ## Get turn of each dancer in half turns, from its count in quarter turns.
   for who in Dancer:

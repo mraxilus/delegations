@@ -34,7 +34,6 @@ type Inks = object  ## Define every colour stage paints with, read once for each
   arms: array[2, array[2, cstring]]  ## Hold arm's colour by side, then whose: lead, follow.
   body: array[0..LEVELS, cstring]  ## Hold body's colour at each step from shade to light.
 
-
 const VERDICTS* = [
   "Holds. The simulation wound the couple here from rest, lifted their joined hands, and let the " &
   "pose settle.",
@@ -66,20 +65,23 @@ func text(item: JsObject): cstring {.importjs: "(#)".}
 func truth(item: JsObject): bool {.importjs: "(#)".}
 func has(record: JsObject, name: cstring): bool {.importjs: "((#)[#] !== undefined)".}
 func joined(a, b: JsObject): JsObject {.importjs: "(#).concat(#)".}
+
 func entriesOn(event: Event): cstring {.importjs:
   "(#).currentTarget.getAttribute('data-entries')".}
   ## Read off card clicked at time of click.
   ##   Rejected: closure made in loop over cards, which sees every card's number as last one's.
 
-
 func styleComputed(name: cstring): cstring {.importjs:
   "getComputedStyle(document.documentElement).getPropertyValue(#).trim()".}
   ## Read colour from page's own custom properties rather than writing it twice.
+
 func queryDark(): JsObject {.importjs: "window.matchMedia('(prefers-color-scheme: dark)')@".}
   ## Read media query that matches while viewer's system is dark.
+
 proc onThemeSet(handler: proc ()) {.importjs: "new MutationObserver(#).observe(" &
   "document.documentElement, {attributes: true, attributeFilter: ['data-theme']})".}
   ## Run `handler` when page's own `data-theme` is set, which picks scheme over system's.
+
 
 const  #  Set strain margin, names of arms, start of camera and pace of play.
   NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as strained.
@@ -125,6 +127,7 @@ proc readInks() =
   let shades = initShades($styleComputed("--body-shade"), $styleComputed("--body-lit"))
   for step in 0..LEVELS:
     INKS_SHOWN.body[step] = cstring(shades[step])
+
 
 proc inkArm(side, who: int): cstring =
   ## Colour arm with hue of side and shade of whose: plain for follow, deep for lead.
@@ -349,6 +352,7 @@ proc apartAt(recording: JsObject, at: int): float =
   let look = recording.faces[at]
   hypot(look[4].toFloat - look[0].toFloat, look[5].toFloat - look[1].toFloat)
 
+
 proc where(recording: JsObject, at: int): cstring =
   ## Say where entry stands at moment `at`: its turns, and how far apart couple stand.
   ##   Markup returned and not written, so `test_said` reads it without document.
@@ -361,6 +365,7 @@ proc where(recording: JsObject, at: int): cstring =
   else:
     cstring"<b>" & toFixed(recording.at[at].toFloat, 2) & cstring"</b> turns · stood <b>" &
         toFixed(apartAt(recording, at), 2) & cstring"</b> m apart"
+
 
 proc showCaption() =
   ## Say what entry shows: its turns and distance, how still was reached, or what stopped sweep.
@@ -404,6 +409,7 @@ proc framingEntry(recording: JsObject): Framing =
   result.reach =
     max(max(upper[0] - lower[0], upper[1] - lower[1]), upper[2] - lower[2]) / 2.0 + 0.15
 
+
 proc fit() =
   ## Fit camera to entry chosen, where it has any moment.
   if moments() > 0:
@@ -426,6 +432,7 @@ proc showReference() =
     caption = card.querySelector("figcaption")
   document.getElementById("ref").innerHTML =
     cstring"<div class='art'>" & art.innerHTML & cstring"</div>" & caption.outerHTML
+
 
 proc show() =
   ## Redraw stage, readout and caption, and move scrub bar to moment shown.
@@ -465,6 +472,7 @@ proc changeScheme() =
   show()
   drawThumbs()
 
+
 proc onSchemeChange(handler: proc ()) =
   ## Run `handler` when viewer's system turns dark or light, through whichever call query offers.
   ##   Safari before 14 offers `addListener` alone, and browser that offers neither is not heard.
@@ -480,6 +488,7 @@ proc tick() =
   if IS_PLAYING and moments() > 1:
     MOMENT_SHOWN = (MOMENT_SHOWN + 1) mod moments()
     show()
+
 
 proc choose(i: int) =
   ## Choose entry `i`, wrapped round, from its first moment.

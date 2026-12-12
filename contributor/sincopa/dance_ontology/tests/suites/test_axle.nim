@@ -12,7 +12,6 @@ import ../../src/dance_ontology
 from ./test_rotation import heldAbove
 
 
-
 func attribute(element, name: string): int =
   ## Read one whole-number attribute of drawn element, which law cannot read without.
   let

@@ -49,6 +49,7 @@ func toArm(side: Side): Arm {.compileTime.} =
   of Side.Left: Arm.Left
   of Side.Right: Arm.Right
 
+
 func toArm(site: Site): Arm {.compileTime.} =
   ## Read hand of follow same way.
   ##   Two are separate types in model so that nothing can hold one where it means other.
@@ -113,7 +114,6 @@ func buildScenes(): array[FRAMES.len, array[Shown, string]] {.compileTime.} =
         is_facing = shown == Shown.Facing,
         is_clockwise = shown != Shown.Anticlockwise
       )
-
 
 const SCENES = buildScenes()  ## Hold every frame picture, drawn in compiler and shipped as text.
 

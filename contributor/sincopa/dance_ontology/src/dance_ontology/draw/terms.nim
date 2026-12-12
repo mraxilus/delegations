@@ -93,7 +93,6 @@ func isMadeRoundBody*(level: Option[Level], modifier: Option[Modifier]): bool =
   settleHold(level, modifier).isSome and
     not (level == some(Level.High) and modifier == some(Modifier.Lock))
 
-
 const WRAP_MIN* = 170'deg
   ## Set least angle line must hug body for lock or wrap to be one at all.
   ##   Rule 7 asks for `"no less than just under 1/2 of the circumference"`, of every lock

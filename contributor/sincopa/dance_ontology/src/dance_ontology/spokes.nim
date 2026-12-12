@@ -88,7 +88,6 @@ const  #  Set time of folding and growing of ways, in milliseconds.
     ##   That makes drawing read as branches first and leaves after, rather than as one bloom.
   TIME_GROW* = 170'ms  ## Set time of growing one branch, or one leaf once its branch has arrived.
 
-
 const TEMPO_CLOSE* = Tempo(
   ## Hold how long this drawing takes to say move.
   ##   It has most to do of any of them.
@@ -101,13 +100,11 @@ const TEMPO_CLOSE* = Tempo(
   grown: DELAY_GROW + SPREAD_GROW + DELAY_LEAF + TIME_GROW,
 )
 
-
 const  #  Set when frame left behind goes, and when drawing recentres.
   START_SHRINK* = TEMPO_CLOSE.pass_at + TEMPO_CLOSE.pass
     ## Compute when frame left behind starts to go, which is once mark has left.
   START_CENTRE* = START_SHRINK + TIME_SHRINK
     ## Compute when drawing starts recentring on one frame left in it.
-
 
 type  #  Define one way out of frame, as spoke draws it.
   Spoke* = object  ## Define one way out of frame couple are holding.
@@ -259,7 +256,6 @@ func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
     )
   (left - pad, top - pad, right - left + 2 * pad, bottom - top + 2 * pad)
 
-
 func windowFrame*(here: Frame): (int, int, int, int) = windowFrame(here, spokesFrame(here))
   ## Get window one frame is seen through, for its own ways out.
 
@@ -278,7 +274,6 @@ func boundsSpokes(): (int, int, int, int) {.compileTime.} =
     right = max(right, x + width)
     bottom = max(bottom, y + height)
   (left, top, right - left, bottom - top)
-
 
 const BOUNDS_SPOKES* = boundsSpokes()
   ## Hold space every frame is drawn in, as `x`, `y`, `width`, `height`.

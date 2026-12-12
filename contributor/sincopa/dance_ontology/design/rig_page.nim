@@ -160,7 +160,6 @@ figure.pic.picked { outline: 2px solid var(--ink); outline-offset: 2px; }
 }
 </style>""" ## Hold style rules viewer adds to shared sheet.
 
-
 type  #  Define still card of Reference.
   Card = object  ## Define one still card of Reference, as built page holds it.
     id: string
@@ -177,6 +176,7 @@ func between(text, opener, closer: string; start: int): Option[tuple[at, stop: i
   let closer_at = text.find(closer, opener_at + opener.len)
   if closer_at < 0: return
   some((at: opener_at + opener.len, stop: closer_at))
+
 
 func attribute(tag, name: string): string =
   ## Read one attribute's value off one opening tag.
@@ -223,6 +223,7 @@ func toCards(html: string): Table[string, seq[Card]] =
     doAssert caption.isSome, &"A card on Reference carries no caption; got `{card.id}`."
     card.caption = "<figcaption>" & whole[caption.get.at..<caption.get.stop] & "</figcaption>"
     result.mgetOrPut(section, @[]).add card
+
 
 func styleSheetReference(html: string): string =
   ## Extract Reference's own style, so its cards look here as they do there.

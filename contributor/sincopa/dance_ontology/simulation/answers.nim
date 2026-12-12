@@ -67,7 +67,6 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
   RIGHT_TO_RIGHT* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name single hold, right to right: left to left seen in mirror.
 
-
 type  #  Define each question laws ask, each answer kept, and each task that answers one.
   SweepAsked* =
     tuple[key: string, band: Band, links: seq[Link], most: TurnsSimulation, is_raw: bool]
@@ -162,6 +161,7 @@ func feed(digest: var uint64, text: string) =
     digest = (digest xor uint64(ord(character))) * HASH_PRIME
   digest = digest * HASH_PRIME
 
+
 func engineCommit*(build: string): string =
   ## Get engine's pinned commit, read from `tools/build.nim` as text: first quoted forty
   ##     hex digits after engine's name.
@@ -176,6 +176,7 @@ func engineCommit*(build: string): string =
     let quoted = build[opens+1..<shut]
     if quoted.len == 40 and quoted.allCharsInSet(HexDigits): return quoted
     opens = build.find('"', shut + 1)
+
 
 proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
   ## Digest what answers depend on: every `simulation/*.nim` by name, in name order, and
@@ -202,17 +203,20 @@ proc sweepKept*(answers: Answers, key: string): Ways =
       key & "`."
   answers.sweeps[key]
 
+
 proc walksKept*(answers: Answers, key: string): seq[Walked] =
   ## Get kept walks from every distance, nearest first.
   doAssert key in answers.walks, "No walks answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.walks[key]
 
+
 proc isReaching*(answers: Answers, key: string): bool =
   ## Get kept answer of `reaches`.
   doAssert key in answers.reaches, "No reach answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.reaches[key]
+
 
 proc stillKept*(answers: Answers, key: string): Stand =
   ## Get kept distance couple stand at for still.
@@ -230,6 +234,7 @@ func `%`(amount: TurnsSimulation): JsonNode = %float(amount)
 func `%`(length: Metres): JsonNode = %float(length)
   ## Write length as JSON number, as its float is written.
 
+
 func toWay(walk: Walk): Way =
   ## Strip walk to numbers laws read.
   Way(
@@ -245,6 +250,7 @@ proc fars(): seq[Metres] =
   ## List every distance couple may stand at.
   for far in stands(HUMAN): result.add far
 
+
 proc tasks*(): seq[Task] =
   ## List every task, in order asked: searches first and single walks last.
   ##   So walks fill cores that searches leave idle at end.
@@ -255,6 +261,7 @@ proc tasks*(): seq[Task] =
   let count = fars().len
   for i in 0..<WALKS.len:
     for k in 0..<count: result.add (WalkFrom, i, k)
+
 
 proc taskText*(task: Task): string =
   ## Answer one task, as text its file keeps.
@@ -300,6 +307,7 @@ proc taskText*(task: Task): string =
         question.is_either_way,
       )
     $(%Stand(is_holding: got.is_holding, apart: got.apart, turns: got.turns))
+
 
 proc assembled*(texts: seq[string]): string =
   ## Assemble whole kept file from each task's text, in order of `tasks`.

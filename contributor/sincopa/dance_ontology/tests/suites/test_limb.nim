@@ -51,12 +51,9 @@ const  #  Set distance, arms, samples, floors and noise of reader that laws of l
     ##   Arccos of 1 less k units (2^-53 each) is sqrt(k * 2^-52), so rounding, not places, sets it.
     ##   Worst read was 2 units, 2.1073424255447017e-8, measured 2026-12-11.
 
-
-
 type Touch = object  ## Define nearest link comes to body, and to which part.
   part: Part
   gap: Metres  ## Hold clearance; negative is through skin.
-
 
 func lifted(point: Vector, delta_z: Metres): Vector = (point.x, point.y, point.z + float(delta_z))
   ## Raise point by `delta_z`.

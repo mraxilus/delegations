@@ -55,12 +55,10 @@ type  #  Define relation: moves, compound moves, and one move as taken.
     side*: Side  ## Name lead hand that acts: receiver for place, arm that ends on top for cut.
     to*: Frame  ## Hold frame couple arrives in.
 
-
 const LUT_SYNONYM_BY_HELPER*: array[Helper, string] = [
   Helper.Collect: "",
   Helper.Drop: "flick when led with momentum",
 ]  ## Give workbook's other word for move, where it has one.
-
 
 func name*(helper: Helper): string = ($helper).toLowerAscii
   ## Name move as ontology writes it.

@@ -37,7 +37,6 @@ type  #  Define figures, manners and rounds of turn, and places on chain and pic
     ##   Key holds bearing of follow from lead, and follow's facing against lead's.
     ##   Each is in units of `SCALE_KEY` to degree, so two places compare exactly.
 
-
 const SCALE_KEY = 10^TOLERANCE_PLACES
   ## Count units of place key in one degree: last decimal place tolerance keeps (Article IV.5).
   ##   Key of place is coarser of this and six places `pose.relative` rounds to.
@@ -88,7 +87,6 @@ func turnedFacing*(lead_turn, follow_turn: Degrees): Option[Facing] =
     canonicalise(spinAbout(spinAbout(rest(), Dancer.Lead, lead_turn), Dancer.Follow, follow_turn)),
   )
 
-
 const HOLD*: Holds = [some Arm.Left, none Arm]
   ## Name workhorse hold: lead's Left to follow's left.
 
@@ -96,6 +94,7 @@ const HOLD*: Holds = [some Arm.Left, none Arm]
 func toLevels*(level: Option[Level], arm = Arm.Left): Levels =
   ## Say one arm's level, or nothing at all where nothing was said.
   result[arm] = level
+
 
 func toModifiers*(modifier: Option[Modifier], arm = Arm.Left): Modifiers =
   ## Say one arm's modifier, or nothing at all where nothing was said.

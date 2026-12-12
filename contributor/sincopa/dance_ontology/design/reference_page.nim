@@ -130,10 +130,12 @@ func stillsFixture(asks: seq[string]): string =
   ## Read fixture of stills card stands for, one per question, in card's order.
   asks.mapIt(LUT_STILL_BY_ASK.getOrDefault(it, "none")).join(" ")
 
+
 func nameTurn(manner: Manner, quarter: int): string =
   ## Name one manner of turn, how far it has gone, and which way round.
   if quarter == 0: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]}"
   else: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]} {QUARTER_WAY}"
+
 
 func unpin(svg: string): string =
   ## Take off pixel size workbench pins each figure to for its own rows.
@@ -148,12 +150,14 @@ func unpin(svg: string): string =
     return
   result = result[0..<at] & result[shut+1 .. ^1]
 
+
 func badgeModelled(is_reached: bool, id: string): string =
   ## Set simulation's badge on cell `id`.
   ##   Badge reads not modelled, modelled where Architect confirmed it, or unconfirmed otherwise.
   if not is_reached: """<em class="badge nomodel">not modelled</em>"""
   elif id in CONFIRMED: """<em class="badge model">modelled</em>"""
   else: """<em class="badge unsure">unconfirmed</em>"""
+
 
 proc checkRulings*() =
   ## Check every card ruled on has fixture holding it to what it was drawn as.
@@ -180,7 +184,6 @@ func referenceParts*(single, hand: Parts): Parts =
     result[key] = svg
   for key, svg in pairTurnParts():
     result[key] = svg
-
 
 const TITLE = "Reference"
   ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
@@ -772,6 +775,7 @@ func asksCard(html, id: string): seq[string] =
   let stops = html.find('"', starts + opening.len)
   html[starts+opening.len..<stops].split(' ')
 
+
 func toFixturesConfirmed*(html: string): string =
   ## Read back which still every confirmed card stands for, as `confirmed-fixtures.json`
   ##     holds it.
@@ -779,6 +783,7 @@ func toFixturesConfirmed*(html: string): string =
   for id in CONFIRMED:
     held[id] = %stillsFixture(asksCard(html, id))
   held.pretty & "\n"
+
 
 func toFixturesReview*(html: string): string =
   ## Read back what every card on this page is drawn as, as `review-fixtures.json`

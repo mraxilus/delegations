@@ -158,7 +158,6 @@ proc hasRoomForMap(): bool =
   ($window.getComputedStyle(document.documentElement)
     .getPropertyValue("--wide")).strip() == "1"
 
-
 proc setScrollLeft(box: Node, value: int) {.nodecl, importcpp: "#.scrollLeft = #".}
   ## Set how far scrolling box is scrolled; `std/dom` only reads it.
 
@@ -399,7 +398,6 @@ func renderArms(): string {.compileTime.} =
   )
   tag("div", "class=\"legend\"", swatches)
 
-
 const MARKUP_ARMS = renderArms()  ## Hold legend of arms, which depends on no state of session.
 
 
@@ -420,7 +418,6 @@ func renderKey(): string {.compileTime.} =
     "through one, so a crossed hold is drawn crossing. A hand that nobody " &
     "holds is faded. A line with a gap in it passes under the other.",
   )
-
 
 const MARKUP_KEY = renderKey()  ## Hold key to frame picture, which depends on no state of session.
 
@@ -772,7 +769,6 @@ func renderMatrix(): string {.compileTime.} =
         "joins, and it says how far apart they are.",
       )))
 
-
 const MARKUP_MATRIX = renderMatrix()
   ## Hold whole matrix view, built once at compile time, since it depends on no state of session.
 
@@ -827,7 +823,6 @@ proc arrive(target: Frame) =
     say(HISTORY[^1].phrase & ". Now " & CURRENT.describe & ", with " &
       $moves(CURRENT).len & " moves out of it.")
     return
-
 
 # Forward: `dance` and `leadOn` call each other.
 proc dance(key: string)

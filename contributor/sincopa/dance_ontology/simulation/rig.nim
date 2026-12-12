@@ -113,7 +113,6 @@ type  #  Define body's parts and bands, arm's freedoms and their ranges, and rig
                                ##     meets breastbone, each with its ease.
     band*: array[Band, tuple[lower, upper: Metres]]  ## Bound hand heights offered per band.
 
-
 const  #  Bound adduction and wrist's cone, where clinical figure and tape differ.
   ACROSS_UPPER = toRadians(130'deg)
     ## Bound adduction at clinical *horizontal* adduction, not hanging arm's.
@@ -127,7 +126,6 @@ const  #  Bound adduction and wrist's cone, where clinical figure and tape diffe
     ## Bound cone under clinical flexion and extension, which are seventy to eighty.
     ##   Left where tape has it until something shows it binds.
     ##     Chain questions carried at seventy five are unmeasured on current rig.
-
 
 const HUMAN* = Rig(
   round: [Metres(0.95), Metres(0.37), Metres(0.56)],
@@ -233,12 +231,14 @@ func halfBreadth*(rig: Rig, part: Part): Metres =
   rig.round[part] / (PI * (3.0 * (1.0 + flatness) -
                            sqrt((3.0 + flatness) * (1.0 + 3.0 * flatness))))
 
+
 func halfDepth*(rig: Rig, part: Part): Metres =
   ## Measure front to back, from axis.
   rig.flat[part] * halfBreadth(rig, part)
 
 func radius*(rig: Rig, part: Part): Metres = rig.round[part] / (2.0 * PI)
   ## Give round as one number: radius of circle of that round.
+
 
 func bottom*(rig: Rig, part: Part): Metres =
   ## Find height part starts at: hip, or top of part below.
@@ -269,6 +269,7 @@ func span*(rig: Rig): Metres = rig.upper + rig.fore + gripAtTips(rig)
   ## Measure shoulder to join with everything straight and hands held by fingertips: as far as
   ##     hand goes.
 
+
 const  #  Bound grip's cone and twist, two hands held palm to palm.
   GRIP_CONE_PALM* = toRadians(30'deg)
     ## Set how far two palms held palm to palm tilt off facing each other.  Derived, since no
@@ -284,6 +285,7 @@ const  #  Bound grip's cone and twist, two hands held palm to palm.
     ##     degrees, mean of each person.  Source: du Bois de Dunilac et al. 2023.  Comfort of
     ##     forearm and wrist ends near 30 degrees (Kee and Karwowski 2001; Khan et al. 2009).
 
+
 func gripFreedom*(rig: Rig, depth: Metres): tuple[cone, twist: Radians] =
   ## Measure how far two joined hands turn against each other, when they meet this far past wrist.
   ##   Palm to palm, hands lock; by fingertips, hooked fingers turn freely.  So straight
@@ -294,7 +296,6 @@ func gripFreedom*(rig: Rig, depth: Metres): tuple[cone, twist: Radians] =
   (GRIP_CONE_PALM + toward * (Radians(PI) - GRIP_CONE_PALM),
    GRIP_TWIST_PALM + toward * (Radians(PI) - GRIP_TWIST_PALM))
 
-
 func touching*(rig: Rig): Metres = 2.0 * halfDepth(rig, Part.Torso)
   ## Give closest two bodies stand: chest to chest.
 
@@ -302,6 +303,7 @@ const SLACK* = toRadians(0.5'deg)
   ## Set slack: past stop that has no ease by less than this is at that stop.
   ##   Engine solves its limits rather than clamping them.
   ##   So joint leant on its stop reads hair past it.
+
 
 func mirrored*(range: Range): Range =
   ## Mirror range of joint for arm on other side.
@@ -313,6 +315,7 @@ func mirrored*(range: Range): Range =
     ease_upper: range.ease_lower,
     neutral: -range.neutral,
   )
+
 
 func strainRange*(range: Range, value: Radians): float =
   ## Measure how far into ease before either end `value` sits.
@@ -330,6 +333,7 @@ func strainRange*(range: Range, value: Radians): float =
   elif value < range.lower - SLACK:
     worst = max(worst, 1.0 + (range.lower - value) / width)
   max(0.0, worst)
+
 
 func margin*(range: Range, value: Radians): float =
   ## Measure how far `value` is inside range, in units of ease at nearer end.

@@ -55,7 +55,6 @@ type  #  Define hands of each dancer, frame they hold, and stretches of its name
     lead: Option[Side]  ## Name lead's hand, where this stretch names one.
     follow: Option[Site]  ## Name follow's hand, where this stretch names one.
 
-
 const  #  List what each lead hand can hold, and which arm can lie over, for enumeration to walk.
   OPTIONS_SITE = [
     none(Site),
@@ -85,7 +84,6 @@ func siteCrossed*(side: Side): Site =
   of Side.Left: Site.LeftHand
   of Side.Right: Site.RightHand
 
-
 func isCrossed*(side: Side, site: Site): bool = site == siteCrossed(side)
   ## Test whether connection crosses midline between bodies.
 
@@ -112,7 +110,6 @@ func countHolds*(frame: Frame): int =
     if frame.hold[side].isSome:
       inc result
 
-
 func isUsingHand*(frame: Frame, side: Side): bool = frame.hold[side].isSome
   ## Test whether one hand of lead is holding anything.
 
@@ -123,7 +120,6 @@ func holder*(frame: Frame, site: Site): Option[Side] =
     if frame.hold[side] == some(site):
       return some(side)
   none(Side)
-
 
 func isHeld*(frame: Frame, site: Site): bool = frame.holder(site).isSome
   ## Test whether one hand of follow is held.
@@ -176,7 +172,6 @@ func constructFrames(): seq[Frame] {.compileTime.} =
         if frame.isValid:
           result.add frame
 
-
 const FRAMES* = constructFrames()
   ## Hold every frame two facing humanoid bodies can take hand to hand.
 
@@ -217,10 +212,8 @@ func describeConnection*(side: Side, site: Site, joiner = "-to-"): string =
   ## Name one connection, as `Left-to-left` or `Left to left`.
   nameLead(side) & joiner & nameFollow(site)
 
-
 func nameBrief*(side: Side): string = nameLead(side)[0..0]
   ## Abbreviate hand of lead to one letter that says which.
-
 
 func nameBrief*(site: Site): string = nameFollow(site)[0..0]
   ## Abbreviate hand of follow to one letter that says which.

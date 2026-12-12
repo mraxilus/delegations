@@ -49,5 +49,4 @@ func fontLabel*(size: int): string =
   ## Write font every word of drawing is set in, at this size in drawing's own units.
   "font: " & $size & "px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
 
-
 const FONT_LABEL* = fontLabel(11)  ## Set font names and labels of map and axle are set in.

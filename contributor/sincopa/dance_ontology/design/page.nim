@@ -150,7 +150,6 @@ func escapeMarkup*(text: string): string =
   ## Escape text for markup: ampersand and angle brackets.
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
 
-
 func toTitle*(name: string): string = WORK & " " & name
   ## Name of work, space, then page's own name: what tab, gallery and page's heading show.
 

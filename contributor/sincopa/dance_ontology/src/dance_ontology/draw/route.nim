@@ -195,6 +195,7 @@ func shareWind*(turns: Turns, arm: Arm, is_face_to_back: bool): float =
   else: 1 + (PULL_SWAN - 1) * pow(u, EASE_SWAN_PULL) +
       (SWING_SWAN - PULL_SWAN) * pow(u, EASE_SWAN_OPEN)
 
+
 const  #  Bound settling of band past marks.
   PASSES_BAND = 240  ## Count turns of pulling tight and pushing clear.
     ##   Enough for band round marks that figure holds to stop moving:
@@ -865,6 +866,7 @@ const  #  Set size of each break: daylight round cut ends, and least angle it is
     ##   Two reaches meeting almost head on hide unbounded length of one another.
     ##     Gap that long is hole in picture.
     ##     So angle is floored, and grazing pair takes widest break drawing will draw.
+
 
 func headingAt(points: seq[Point], at: Point): Radians =
   ## Say which way reach is going where it passes nearest this point.

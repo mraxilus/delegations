@@ -22,6 +22,7 @@
 
 import std/[os, strformat, typetraits]
 
+
 const  #  Locate project, engine's library and engine's headers.
   HERE* = currentSourcePath().parentDir.parentDir
     ## Name project directory, which every path of simulation is relative to.
@@ -150,10 +151,13 @@ proc defaultShape*(): ShapeDefinition {.importc: "b3DefaultShapeDef".}
 proc defaultBall*(): BallDefinition {.importc: "b3DefaultSphericalJointDef".}
 proc createWorld*(definition: ptr WorldDefinition): WorldId {.importc: "b3CreateWorld".}
 proc createBody*(world: WorldId, definition: ptr BodyDefinition): BodyId {.importc: "b3CreateBody".}
+
 proc createCapsule*(
   body: BodyId, definition: ptr ShapeDefinition, capsule: ptr Capsule
 ): ShapeId {.importc: "b3CreateCapsuleShape".}
   ## Hang capsule on body; engine copies both definitions.
+
+
 proc createBall*(
   world: WorldId, definition: ptr BallDefinition
 ): JointId {.importc: "b3CreateSphericalJoint".}
@@ -172,10 +176,14 @@ proc place*(body: BodyId, at: Position, turn: Quaternion) {.importc: "b3Body_Set
 proc setDrift*(body: BodyId, drift: Vector) {.importc: "b3Body_SetLinearVelocity".}
 proc driftOf*(body: BodyId): Vector {.importc: "b3Body_GetLinearVelocity".}
 proc bodyOf*(shape: ShapeId): BodyId {.importc: "b3Shape_GetBody".}
+
 proc touchRoom*(body: BodyId): cint {.importc: "b3Body_GetContactCapacity".}
   ## Count how many contacts body may have now: room `touches` needs to report all.
+
 proc touches*(body: BodyId, into: ptr Touch, room: cint): cint {.importc: "b3Body_GetContactData".}
   ## Copy up to `room` of body's contacts into `into`, and count them.
+
+
 proc partedBy*(joint: JointId): cfloat {.importc: "b3Joint_GetLinearSeparation".}
 proc coneAngleOf*(joint: JointId): cfloat {.importc: "b3SphericalJoint_GetConeAngle".}
 proc twistAngleOf*(joint: JointId): cfloat {.importc: "b3SphericalJoint_GetTwistAngle".}
@@ -216,6 +224,7 @@ const CHECKS_KIND_BODY = block:
 func initVector*(x, y, z: float): Vector =
   ## Build engine's vector from plain numbers.
   Vector(x: cfloat(x), y: cfloat(y), z: cfloat(z))
+
 
 func at*(position: Position): tuple[x, y, z: float] =
   ## Read place as plain numbers, which is what everything above this works in.

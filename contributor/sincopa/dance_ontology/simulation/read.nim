@@ -107,11 +107,11 @@ func runInPlan*(arms: Arms, i: int): Option[float] = runInPlan(polyline(arms, i)
   ##   Unit is length of straight line between its shoulders there.
   ##   None where shoulders stand one above other in plan.
 
-
 const ON_LINE = TOLERANCE_ABS * SCALE_BODY
   ## Hold metres within which point counts as lying on segment's line in plan.
   ##   Tolerance is at scale of body, below anything pose carries and above float noise.
   ##   So answer is same for two poses that differ by less than float carries.
+
 
 func sideLine(a, b, p: Vector): int =
   ## Tell which side of line through `a` and `b` point `p` lies on in plan.
@@ -125,6 +125,7 @@ func sideLine(a, b, p: Vector): int =
   let offset = (delta_x * (p.y - a.y) - delta_y * (p.x - a.x)) / run
   if offset > ON_LINE: 1 elif offset < -ON_LINE: -1 else: 0
 
+
 func lifted(side: int): int =
   ## Count point on line as on its positive side.
   ##   One rule for every point on line, so vertex two segments share is counted for exactly one of
@@ -133,6 +134,7 @@ func lifted(side: int): int =
   ##   Simulation of simplicity, with point on line set by `ON_LINE` rather than by whichever way
   ##       last bit fell.
   if side == 0: 1 else: side
+
 
 func crossings*(arms: Arms): seq[Crossing] =
   ## Find where two connections cross in plan, and which is over at each.
@@ -215,6 +217,7 @@ func tightest*(rig: Rig, stances: array[Body, Stance], links: seq[Link], arms: A
       for dof in Dof:
         if room[dof] < result.room:
           result = Tight(room: room[dof], at: some((dof: dof, whose: hand)))
+
 
 func strain*(tight: Tight): float =
   ## Measure how far into last stretch before edge tightest joint is: one is edge.

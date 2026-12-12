@@ -407,6 +407,7 @@ func series*(steps: seq[float]): string =
   ## Say one animated value's frames on one clock.
   steps.mapIt(numeral(it)).join(";")
 
+
 func series*(steps: seq[string]): string =
   ## Say one animated pair's frames on one clock, already written out.
   steps.join(";")
@@ -451,7 +452,6 @@ func paired*(markup, inner: string): string =
   ## Reopen self-closing element so it can carry its own animations.
   let tag = markup[1..<markup.find(' ')]
   markup[0 .. ^3] & ">" & inner & "</" & tag & ">"
-
 
 const GAPS_DRAWN = 2
   ## Count breaks moving reach has room for, whether it uses them or not.

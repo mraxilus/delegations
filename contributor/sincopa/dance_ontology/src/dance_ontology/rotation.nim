@@ -117,7 +117,6 @@ type  #  Define turning: who turns, what holds it, where couple land, and why no
     to*: StateFrame  ## Hold where it lands, or would land if it could.
     refused*: Option[Refusal]  ## Say why it cannot be taken, where it cannot.
 
-
 const  #  Set how far each hold, and each arm, lets couple turn before it binds.
   TURNS_UNBOUNDED* = high(HalfTurns)
     ## Say capacity that limits nothing, as value on capacity axis.
@@ -591,6 +590,7 @@ func word*(level: Level): string =
   of Level.High: "high"
   of Level.Above: "above"
 
+
 func word*(modifier: Modifier): string =
   ## Write modifier as rules and pages say it.
   case modifier
@@ -632,7 +632,6 @@ func describe*(state: StateFrame): string =
   if arms.len > 0:
     result.add ", " & arms
 
-
 const LUT_LETTER_BY_LEVEL: array[Level, char] = ['L', 'H', 'A']
   ## Spell each level as letter of its own in frame state key.
   ##   One table that `key` writes and `fromKeyStateFrame` reads, so two cannot spell level
@@ -658,6 +657,7 @@ func fromKeyStateFrame*(key: string): Option[StateFrame] =
   ##   Letter that `LUT_LETTER_BY_LEVEL` holds for no level is refused, not read as
   ##       some level.
   ##   Key of arrangement model writes under other key is refused too (`canonical`).
+
   func level(letter: char): Option[Level] =
     ## Read one letter of key as level, where it spells one.
     for candidate in Level:

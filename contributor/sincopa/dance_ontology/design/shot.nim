@@ -41,7 +41,6 @@ const  #  Name playwright, and variables of environment that locate it and its b
     ##   Where it does not, playwright resolves its own from that same variable.
     ##   So nothing here knows its layout.
 
-
 proc require(module: cstring): JsObject {.importjs: "require(#)".}
   ## Load node module; compiler has no reason to know what is inside.
 

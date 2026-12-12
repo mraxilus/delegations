@@ -89,11 +89,13 @@ func toFigure(value: float): string =
   result = result.strip(leading = false, chars = {'0'})
   if result.endsWith('.'): result.setLen(result.len - 1)
 
+
 func toJsonArray(values: seq[float]): string =
   ## Write figures as JSON array, each to `PLACE` decimal places.
   var bits: seq[string]
   for value in values: bits.add toFigure(value)
   "[" & bits.join(",") & "]"
+
 
 func toJsonArray[E: enum](members: typedesc[E]): string =
   ## Write name of each member of `members` as JSON array, lowercase.
@@ -101,6 +103,7 @@ func toJsonArray[E: enum](members: typedesc[E]): string =
   var bits: seq[string]
   for member in members: bits.add "\"" & toLowerAscii($member) & "\""
   "[" & bits.join(",") & "]"
+
 
 func wrap(text: string, width = 96): string =
   ## Wrap whole field, name and all, breaking long run of figures across lines after commas.
@@ -132,16 +135,19 @@ func flat(moment: Still): seq[float] =
   for bar in moment.bars:
     result.add [bar.a.x, bar.a.y, bar.a.z, bar.z.x, bar.z.y, bar.z.z]
 
+
 func angles(moment: Still): seq[float] =
   ## List every arm's five joints, one arm after another.
   for arm in moment.arms:
     for dof in Dof: result.add float(arm.read[dof])
+
 
 func looks(moment: Still): seq[float] =
   ## List each dancer's axis and which way they look, one after other.
   for who in Body:
     result.add [moment.faces[who].at.x, moment.faces[who].at.y,
                 moment.faces[who].fore.x, moment.faces[who].fore.y]
+
 
 func coordinates(moment: Still): seq[float] =
   ## List every join's three coordinates, one join after another.
@@ -220,12 +226,14 @@ func jobs*(): seq[Job] =
   for i in 0..<SHOWN.len: result.add Job(cut: i, is_still: false)
   for ask in stillAsks(): result.add Job(ask: ask, is_still: true)
 
+
 func toLinks(cut: Cut): seq[Link] =
   ## Join hands sweep `cut` holds: lead's arm to follow's, one link for each pair it names.
   ##   Reached by `design/floors`, which plans same sweeps, and `tests/suites/test_asks` through
   ##       `{.all.}`.
   for (lead_arm, follow_arm) in cut.arms:
     result.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
+
 
 func sweptSwan(links: seq[Link]): Option[Swan] =
   ## Name swan of hold on way rig sweeps it, which turns positive (`shown`).
@@ -237,10 +245,12 @@ func sweptSwan(links: seq[Link]): Option[Swan] =
     if ask.straight.isSome and ask.turns > 0'turnsSimulation and ask.links == links:
       return some((ask.straight.get, ask.turns))
 
+
 func nameJob*(job: Job): string =
   ## Name of one job: still by its card's key, sweep by its hold and band.
   if job.is_still: job.ask.key
   else: &"{SHOWN[job.cut].name}, {LUT_WORD_BY_BAND[SHOWN[job.cut].band]}"
+
 
 func keeperTwin(ask: StillAsk, links: seq[Link], turns: TurnsSimulation): string =
   ## Find card that keeps answer to reflected twin `ask`.
@@ -254,6 +264,7 @@ func keeperTwin(ask: StillAsk, links: seq[Link], turns: TurnsSimulation): string
         other.over == mirrored(ask.over) and other.straight == mirrored(ask.straight):
       return other.key
   ask.key
+
 
 proc recordJob*(job: Job): tuple[note, text: string] =
   ## Record one job: line saying what it found, and its text as page reads it.

@@ -42,6 +42,7 @@ func standFaceToFace*(apart: Metres): array[Body, Stance] =
   [Stance(centre: (0.0, 0.0), facing: Radians(PI / 2.0)),
    Stance(centre: (0.0, float(apart)), facing: Radians(-PI / 2.0))]
 
+
 func toAxes*(stance: Stance): Axes =
   ## Get body's own right and forward, in world.
   let
@@ -49,14 +50,17 @@ func toAxes*(stance: Stance): Axes =
     s = sin(stance.facing)
   Axes(origin: (stance.centre.x, stance.centre.y, 0.0), right: (s, -c, 0.0), fore: (c, s, 0.0))
 
+
 func toBody*(axes: Axes, point: Vector): Vector =
   ## Put world point in body's own terms: x to its right, y forward, z up.
   let d = point - axes.origin
   (dot(d, axes.right), dot(d, axes.fore), d.z)
 
+
 func toWorld*(axes: Axes, point: Vector): Vector =
   ## Put body's own terms back in world.
   axes.origin + axes.right * point.x + axes.fore * point.y + (0.0, 0.0, point.z)
+
 
 func toWorldDirection*(axes: Axes, direction: Vector): Vector =
   ## Put direction in body's own terms back in world: `toWorld` without body's place.
@@ -71,23 +75,28 @@ func side*(arm: Arm): float = (if arm == Arm.Right: 1.0 else: -1.0)
 func armOther*(arm: Arm): Arm = (if arm == Arm.Left: Arm.Right else: Arm.Left)
   ## Get arm on other side of same body: one that mirror makes of this one.
 
+
 func rootCollar*(rig: Rig, arm: Arm): Vector =
   ## Locate collarbone's inner end in body's own terms: at neck's side, on torso's top.
   (float(side(arm) * halfBreadth(rig, Part.Neck)), 0.0, float(rig.top[Part.Torso]))
+
 
 func shoulder*(rig: Rig, stance: Stance, arm: Arm): Vector =
   ## Locate joint's centre in world.
   toWorld(stance.toAxes, (float(side(arm) * rig.shoulder_out), 0.0, float(rig.shoulder_up)))
 
+
 func twist*(stances: array[Body, Stance]): Radians =
   ## Measure how far Two has turned relative to One, from face-to-face.
   stances[Body.Two].facing - stances[Body.One].facing + Radians(PI)
+
 
 func turned*(stances: array[Body, Stance], who: Body, turns: TurnsSimulation): array[Body, Stance] =
   ## Give stances with one body turned on its spot by `turns` whole turns,
   ##     anticlockwise seen from above.
   result = stances
   result[who].facing = result[who].facing + toRadians(turns)
+
 
 func quartersTo*(stances: array[Body, Stance], who: Body): Option[int] =
   ## Tell where this body sees other, in whole quarter turns clockwise from its own front.

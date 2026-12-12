@@ -22,7 +22,6 @@ import std/[math, options]
 
 import ./[geometry, terms]
 
-
 const SEPARATION* = 56.0  ## Set distance between two dancers' centres.
 
 type  #  Define couple as drawn: windings, ring, pose, and what moves it.
@@ -334,17 +333,21 @@ func moveLeadAxis(pose: Pose, scalar: float): Pose =
   ## Turn lead on own axis by `scalar` quarter turns.
   spinAbout(pose, Dancer.Lead, scalar * 90'deg)
 
+
 func moveFollowOrbits(pose: Pose, scalar: float): Pose =
   ## Orbit follow round lead by `scalar` quarter turns.
   orbit(pose, Dancer.Follow, scalar * 90'deg, is_locked = true)
+
 
 func moveLeadOrbits(pose: Pose, scalar: float): Pose =
   ## Orbit lead round follow by `scalar` quarter turns.
   orbit(pose, Dancer.Lead, scalar * 90'deg, is_locked = true)
 
+
 func moveCouple(pose: Pose, scalar: float): Pose =
   ## Turn couple together by `scalar` quarter turns.
   couple(pose, scalar * 90'deg)
+
 
 const MOVES*: array[4, tuple[name: string, apply: MoveApply]] = [
   ("lead axis", MoveApply(moveLeadAxis)),

@@ -69,6 +69,7 @@ func ownTerms*(axes: Axes, arm: Arm, point: Vector): Vector =
   let body_point = toBody(axes, point)
   if arm == Arm.Left: mirrored(body_point) else: body_point
 
+
 func swing*(axes: Axes, arm: Arm, pose: ArmPose): Swing =
   ## Read every joint but twist off pose, in body's own terms.
   ##   Twist is read apart, off elbow's plane that upper arm and forearm here give
@@ -90,6 +91,7 @@ func swing*(axes: Axes, arm: Arm, pose: ArmPose): Swing =
   result.joints.bend = angleBetween(upper_direction, fore_direction)
   result.joints.wrist = angleBetween(fore_direction, hand_direction)
 
+
 func twistShoulder*(arm_swing: Swing): Radians =
   ## Get shoulder's twist, read off elbow's plane.
   ##   Nought where elbow gives no plane: bent less than `STRAIGHT`, or folded back to one line.
@@ -101,12 +103,14 @@ func twistShoulder*(arm_swing: Swing): Radians =
     if plane.isSome: return signedAngle(rest, plane.get, arm_swing.upper)
   Radians(0.0)
 
+
 func joints*(axes: Axes, arm: Arm, pose: ArmPose): Joints =
   ## Read every joint off pose, in body's own terms, body's
   ##     axes already worked out.
   let arm_swing = swing(axes, arm, pose)
   result = arm_swing.joints
   result.twist = twistShoulder(arm_swing)
+
 
 func joints*(stance: Stance, arm: Arm, pose: ArmPose): Joints =
   ## Read every joint off pose, in body's own terms.
@@ -121,6 +125,7 @@ func reading*(arm_joints: Joints, dof: Dof): Radians =
   of Dof.Twist: arm_joints.twist
   of Dof.Bend: arm_joints.bend
   of Dof.Wrist: arm_joints.wrist
+
 
 func margins*(rig: Rig, arm_joints: Joints): array[Dof, float] =
   ## Measure each freedom's distance inside its range, in its ease.

@@ -31,6 +31,7 @@ func digest(parts: openArray[string]): string =
     hash = hash * HASH_PRIME
   hash.toHex(16).toLowerAscii
 
+
 proc stampRecording*(verb: string, questions: openArray[string]): string =
   ## Stamp of recording `verb` makes of `questions`: physics, verb's source, then each
   ##     question.

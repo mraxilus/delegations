@@ -33,7 +33,6 @@ func numeral*(value: float): string =
 func numeral*(value: int): string = $value
   ## Write whole number as itself; only floats carry decimal machinery.
 
-
 func coordinates*(point: Point): string = numeral(point.x) & " " & numeral(point.y)
   ## Write point as SVG path data expects it.
 

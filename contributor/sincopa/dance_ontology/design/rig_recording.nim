@@ -13,6 +13,5 @@
 
 import std/os
 
-
 const PATH_RIG* = currentSourcePath().parentDir / "rig.json"
   ## Name file where recording is kept, with its stamp.

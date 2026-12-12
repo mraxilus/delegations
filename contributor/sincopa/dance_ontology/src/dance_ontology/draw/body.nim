@@ -81,7 +81,6 @@ const  #  Set how far settled reach stays off each mark.
     ##       It would send every reach right round outside, which is wrap rule 14 forbids.
     ##     So shape is cleared as it is drawn.
 
-
 type Free* {.pure.} = enum  ## Define way hand nobody holds is drawn.
   Fade,  ## Draw at half strength, keeping its hue: free hand.
   Grey  ## Draw quiet outline: ghost of place hand left.

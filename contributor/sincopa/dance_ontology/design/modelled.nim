@@ -48,7 +48,6 @@ const  #  Name file of answers, and band every card is asked over.
     ##       chains and `ABOVE_ONE`/`ABOVE_OTHER` for singles.  Section `A` draws no level, and
     ##       is asked over crown too, so no card asks about any other band.
 
-
 type Question* = object  ## Define one card's question, as data, so threads may share it.
   key*: string
   links*: seq[Link]
@@ -86,6 +85,7 @@ func askMoving(
     straight: straight,
   )
 
+
 func straightAtSwan(holds: Holds, wind: Turns): Option[Arm] =
   ## Name lead's arm that card of swan draws straight, or none (`route.straightArm`).
   ##   Arm is named where chain wound to page's `wind` ends at swan, its end (rule 31).
@@ -94,6 +94,7 @@ func straightAtSwan(holds: Holds, wind: Turns): Option[Arm] =
   ##     So swan at end is still of that wind (`asks.stillAsks`).
   if abs(wind) =~ abs(STEPS[^1]): some(straightArm(wind, isSwanFaceToBack(holds)).toArm)
   else: none(Arm)
+
 
 func questions*(): seq[Question] =
   ## List every card simulation can be asked about, in page's own order.
@@ -215,7 +216,6 @@ proc isAnswered*(question: Question): bool =
       head = question.head,
       swan = swan,
     )
-
 
 proc stampModelled*(): string = stampRecording(currentSourcePath(), questions().mapIt($it))
   ## Stamp answers carry: physics, this verb, and every question.

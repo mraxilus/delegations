@@ -66,7 +66,6 @@ type  #  Define cells of sheet, and what audit finds in them.
     subject*: string  ## Name frame, state or pair of states finding concerns.
     detail*: string  ## Hold what model says, in ontology's vocabulary.
 
-
 const  #  Hold `base` sheet as data: its states, and every filled cell.
   STATES_WORKBOOK*: array[9, string] = [
     "closed",
@@ -222,7 +221,6 @@ func textCell*(source, destination: string): Option[string] =
     if cell.source == source and cell.destination == destination:
       return some(cell.text)
   none(string)
-
 
 func isDeferred*(name: string): bool = name in STATES_DEFERRED
   ## Test whether workbook state waits for place on body.

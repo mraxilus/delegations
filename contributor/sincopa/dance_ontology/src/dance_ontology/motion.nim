@@ -73,20 +73,17 @@ func `'ms`*(digits: string): Milliseconds {.compileTime.} =
   ## Read literal span, as `60'ms`.
   Milliseconds(parseInt(digits))
 
-
 func `+`*(a, b: Milliseconds): Milliseconds {.borrow.}
   ## Add two spans, since clause starts once clauses before it have run.
+
 func `$`*(span: Milliseconds): string {.borrow.}
   ## Write span as count, since style sheet takes it with its unit.
-
 
 func timeLeave*(tempo: Tempo): Milliseconds = tempo.pass_at + tempo.pass + tempo.settle
   ## Get when page may replace drawing and let state move with it.
 
-
 func timeMove*(tempo: Tempo): Milliseconds = tempo.timeLeave + tempo.grown
   ## Get when everything one move set going has finished.
-
 
 func timeLeadOn*(tempo: Tempo): Milliseconds = tempo.timeMove
   ## Get when second move of compound move may start.
@@ -99,7 +96,6 @@ func timeLeadOn*(tempo: Tempo): Milliseconds = tempo.timeMove
 func stylePass*(tempo: Tempo): string =
   ## Write shared times onto drawing, for style sheet to spend.
   "--pass-at: " & $tempo.pass_at & "ms; --pass: " & $tempo.pass & "ms"
-
 
 const MARGIN_SEAM* = 60'ms
   ## Set room every drawing leaves between its last movement ending and page

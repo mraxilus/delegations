@@ -17,7 +17,6 @@ import std/[os, strutils]
 
 import ./title
 
-
 const PREFIX_TITLE = WORK & " "
   ## Hold prefix published page's title carries, so gallery sorts body of work together.
   ##   Same form `page.document` gives: name of work, space, then page's own name.

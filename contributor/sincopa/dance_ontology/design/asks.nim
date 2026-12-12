@@ -49,13 +49,16 @@ func toBodySimulation(who: terms.Dancer): Body =
   ##   `parts.MANNERS` carries `terms`' one, beside `rotation`'s `About`.
   if ord(who) == ord(terms.Dancer.Lead): Body.One else: Body.Two
 
+
 func otherThan(who: Body): Body =
   ## Name other dancer of two.
   if ord(who) == ord(Body.One): Body.Two else: Body.One
 
+
 func toArm*(arm: terms.Arm): body.Arm =
   ## Translate drawing's arm into simulation's.
   if ord(arm) == ord(terms.Arm.Left): body.Arm.Left else: body.Arm.Right
+
 
 func toLinks*(holds: Holds): seq[Link] =
   ## Read `parts`'s hold table: index is lead's arm, value is follow's it joins.
@@ -71,6 +74,7 @@ func toTurnsSimulation*(wind: Turns): TurnsSimulation = TurnsSimulation(-float(w
   ##     Held at build time: no slot of `TurnsSimulation` takes `Turns` (Article IV.2).
   ##     Rejected: flipping for chains alone, which stands every other card as its picture's mirror.
 
+
 func toRest*(facing: Facing): Rest =
   ## Convert facing hold rests at to rest simulation is told: Face-to-face, or Face-to-back.
   ##   Simulation stands couple at no other rest, and no card asks one: any other is defect.
@@ -78,6 +82,7 @@ func toRest*(facing: Facing): Rest =
   of Facing.FaceToFace: Rest.FaceToFace
   of Facing.FaceToBack: Rest.FaceToBack
   else: raise newException(Defect, &"Simulation rests couple at no `{facing.name}`.")
+
 
 func toFacing*(rest: Rest): Facing =
   ## Convert rest simulation is told back to facing page names.

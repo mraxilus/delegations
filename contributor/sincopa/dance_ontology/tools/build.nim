@@ -80,7 +80,6 @@ type  #  Define packages and clones build needs present.
     reason {.requiresInit.}: string  ## Say why project depends on it.
     licence {.requiresInit.}: string
 
-
 const  #  Locate and set up build: directories, options, usage, packages, clones, paths.
   BUILD = "build"  ## Name directory every page and script lands in.
   BINARIES = "binaries"  ## Name directory tool binaries land in.
@@ -209,13 +208,16 @@ proc run(program: string, arguments: openArray[string], failure = "") =
     let opening = if failure.len > 0: failure else: program & " failed"
     raise newException(OSError, opening & "; got exit `" & $code & "`.")
 
+
 proc nim(arguments: openArray[string]) =
   ## Run compiler with args from project directory; raise on non-zero exit.
   run("nim", arguments)
 
+
 proc compileRun(arguments: openArray[string]) =
   ## Compile and run program with args, quietly, binary into `binaries/`.
   nim(@["c", "-r"] & QUIET & @["--outdir:" & BINARIES] & @arguments)
+
 
 proc compileRunDanger(arguments: openArray[string]) =
   ## Compile and run program with args, at full speed, binary into `binaries/`.

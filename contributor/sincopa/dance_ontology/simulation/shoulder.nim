@@ -220,6 +220,7 @@ func toPolar*(direction: Vector): Polar =
     θ: Radians(arccos(clamp(dot(AXES_MEAN[2], d), -1.0, 1.0))),
   )
 
+
 func toDirection*(polar: Polar): Vector =
   ## Read unit direction in body's mirrored terms back off mean joint axes.
   AXES_MEAN[0] * (sin(polar.θ) * cos(polar.φ)) + AXES_MEAN[1] * (sin(polar.θ) * sin(polar.φ)) +
@@ -236,19 +237,23 @@ func edgeMan*(man: Man, φ: Radians): Radians =
     power *= c
   Radians(θ)
 
+
 func edgeMen*(φ: Radians): Radians =
   ## Read edge of men's active union on meridian `φ`: largest of ten.
   result = Radians(-Inf)
   for man in Man.low..Man.high: result = max(result, edgeMan(man, φ))
 
+
 func isSpanAdults*(φ: Radians): bool =
   ## Decide whether adults also decide on meridian `φ`.
   φ >= toRadians(SPAN_ADULTS.lower) and φ <= toRadians(SPAN_ADULTS.upper)
+
 
 func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
   ## Trace meridian `φ` out from pole to where union of sixteen adults stops holding it.
   ##   Close every break narrower than `BREAK_ADULTS`: outer end of run that holds pole.
   ##   Each crossing is halved down, so break is measured end to end and not by stride.
+
   func isHeld(θ: Degrees, across: Vector): bool =
     ## Decide whether union holds direction `θ` from pole toward `across`.
     ##   It does where elevation from hanging is under outline at its plane.
@@ -290,6 +295,7 @@ func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
     elif θ - stopped.get >= BREAK_ADULTS: return stopped.get
   stopped.get(180'deg)
 
+
 func knotsTraced(): seq[Knot] {.compileTime.} =
   ## Trace adults' edge at knots `STEP_ADULTS` apart over `SPAN_ADULTS`.
   ##   Add knot between two where their chord misses trace at its middle by over `CHORD_ADULTS`.
@@ -297,6 +303,7 @@ func knotsTraced(): seq[Knot] {.compileTime.} =
   ##   In order of meridian.
   ##   Middle alone is read, so feature that spares middle of its chord goes unseen.  Suite reads
   ##       edge every hundredth of degree.
+
   func split(a, z: Knot, knots: var seq[Knot]) =
     ## Put knots between `a` and `z`, in order, while chord misses trace.
     if z.φ - a.φ <= NARROWEST_ADULTS: return
@@ -315,6 +322,7 @@ func knotsTraced(): seq[Knot] {.compileTime.} =
       (a, z) = (result[^1], (φ: φ, θ: edgeTraced(φ)))
     split(a, z, result)
     result.add z
+
 
 const  #  Trace adults' edge at build time, knot by knot.
   TRACED_ADULTS = knotsTraced()
@@ -345,6 +353,7 @@ func edgeAdults*(φ: Radians): Radians =
   let (a, z) = (EDGES_ADULTS[low], EDGES_ADULTS[high])
   toRadians(a.θ + Degrees(float(z.θ - a.θ) * float(meridian - a.φ) / float(z.φ - a.φ)))
 
+
 func edgeFromMen(φ, men: Radians): Edge =
   ## Read edge on meridian `φ` from men's edge `men` there, so caller reading both reads men's once.
   if isSpanAdults(φ):
@@ -367,6 +376,7 @@ func outside*(direction: Vector): Outside =
     if polar.θ <= men: Source.Men
     elif result.angle <= Radians(0.0): Source.Adults
     else: bound.source
+
 
 func outside*(axes: Axes, arm: Arm, pose: ArmPose): Outside =
   ## Read how far upper arm of `pose` lies past edge, left arm in mirror.

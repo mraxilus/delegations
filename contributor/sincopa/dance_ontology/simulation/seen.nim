@@ -80,6 +80,7 @@ proc toAche(couple: Couple, who: Body, arm: Arm): Ache =
   result.lower[Dof.Twist] = twist_range.lower
   result.upper[Dof.Twist] = twist_range.upper
 
+
 proc toStill(couple: Couple, at: TurnsSimulation): Still =
   ## Read everything page draws of couple as they stand this moment.
   result.at = at
@@ -103,6 +104,7 @@ proc toStill(couple: Couple, at: TurnsSimulation): Still =
     let pose = couple.poseLink(i)
     result.joins.add (pose.arms[0].join + pose.arms[1].join) * 0.5
     result.apart.add pose.apart
+
 
 proc stillAsked(
   rig: Rig,
@@ -161,6 +163,7 @@ proc stillAsked(
     result.is_stopped = false
     result.stills.add toStill(couple, where.turns)
   couple.free()
+
 
 proc shownAsked(
   rig: Rig,
@@ -232,6 +235,7 @@ proc still*(
     stillAsked(rig, band, links, name, turns, is_away, head, is_either_way, who, over, straight),
   )
   result.hold = name
+
 
 proc shown*(
   rig: Rig,

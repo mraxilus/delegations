@@ -33,7 +33,6 @@ type  #  Define what laying arm out to join finds.
     along*, radius*: Metres  ## Hold circle's centre along `axis`, and its radius.
     down*, side*: Vector  ## Hold its basis: lowest point's direction, and across.
 
-
 func shoulderLocal(rig: Rig): Vector = (float(rig.shoulder_out), 0.0, float(rig.shoulder_up))
   ## Locate shoulder in body's mirrored terms: always right arm here.
 
@@ -62,6 +61,7 @@ func initCircle*(
   result.down = down
   result.side = cross(axis, down)
 
+
 func posedOn(
   rig: Rig; circle: Circle; join_point: Vector; cosine_swivel, sine_swivel: float
 ): Chain =
@@ -84,6 +84,7 @@ func posedOn(
     wrist: circle.wrist,
     join: join_point,
   )
+
 
 func posed*(
   rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth: Metres; swivel: Radians

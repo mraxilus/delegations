@@ -39,15 +39,18 @@ const  #  Count samples, lay line, reaches across it and waves, and bound gain t
     ##   Spacing runs from under stroke's width to well over `BREAK`.
   GAIN_PRINTED = 0.0005  ## Allow half of third place doc of `EASE_SWAN_OPEN` prints gain to.
 
+
 func crossingAt(where: float): seq[Point] =
   ## Get reach crossing line square on, this far along it.
   REACH_SQUARE.mapIt (x: where, y: it.y)
+
 
 func crossedBy(wavelength: float): seq[Point] =
   ## Get reach waving across `LINE_SAMPLED`, crossing at every zero of its cosine.
   (0..<POINT_COUNT).mapIt(
     (x: float(it) * STEP, y: WAVE_HEIGHT * cos(float(it) * STEP * 2 * PI / wavelength))
   )
+
 
 func countZeros(wavelength: float): int =
   ## Count places cosine of this wavelength crosses nought over sampled span.
