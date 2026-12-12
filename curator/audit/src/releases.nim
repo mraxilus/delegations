@@ -24,7 +24,7 @@
 ##       Each served walks its patches as series of pin does, so each later patch changes verdict.
 ##       Move to it waits on Architect, and never moves exit of series of pin.
 ##     Each run asks only what its verdict reads: series of pin, or newer series alone.
-##       So unread answer for newer series never fails verdict of lag, nor the reverse.
+##       So unread answer for one never fails verdict of other.
 ##     Pin itself is asked first.
 ##       Host that holds no tarball of it reads each later one as missing too.
 ##       So search would close issue for work it never did.

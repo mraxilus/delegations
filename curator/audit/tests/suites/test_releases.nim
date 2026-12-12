@@ -408,8 +408,9 @@ suite "Verb":
       inc count
       answer(0, "200")
 
-    let pins = [Pinned(path: PATH_RICTADNI, pin: "2.4.0")]
-    let (lines, found, failure) = checkReleases(pins, ask)
+    let
+      pins = [Pinned(path: PATH_RICTADNI, pin: "2.4.0")]
+      (lines, found, failure) = checkReleases(pins, ask)
     check lines.len == 0 and count == 0 and failure == ""
     check found.len == 1 and found[0].message.startsWith("Driver pins no release")
     let newer = checkReleases(pins, ask, as_newer = true)
