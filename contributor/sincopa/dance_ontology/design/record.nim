@@ -30,7 +30,7 @@
 ##     Verb then died inside engine every other run.
 ##
 ##   Usage: record [rig] [modelled] [answers] [verdicts]   writes kept file of each
-##                                    recording named, or of all four
+##       recording named, or of all four
 
 {.experimental: "strictFuncs".}
 
@@ -53,7 +53,6 @@ type  #  Define recordings, jobs of one queue, and what answers one job.
 
   Ask* = proc(task: Task): string {.gcsafe, nimcall.}
     ## Define how one job is answered as text: what its result file keeps.
-
 
 const SLOWEST = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled hw_la_0",
                   "modelled pc_la", "modelled pw_la_0"]
@@ -84,6 +83,7 @@ func pathResult*(root: string, stamps: array[Recording, string], task: Task): st
   ## Name where one job's result is kept: under its recording and that recording's stamp.
   root / &"{task.recording}-{stamps[task.recording]}" / &"{task.index}.txt"
 
+
 func orderSlowestFirst*(
   tasks: seq[Task], names: seq[string], slowest: openArray[string]
 ): seq[Task] =
@@ -99,6 +99,7 @@ func orderSlowestFirst*(
   for (_, task) in first: lead.add task
   lead & result
 
+
 proc work() {.thread.} =
   ## Take next job from queue until none is left; keep each result as it comes.
   {.cast(gcsafe).}:
@@ -112,6 +113,7 @@ proc work() {.thread.} =
       let text = ASKED(QUEUE[k])
       writeFile(path & ".part", text)
       moveFile(path & ".part", path)
+
 
 proc runQueue*(
   tasks: seq[Task], root: string, stamps: array[Recording, string], workers: int, ask: Ask
@@ -134,6 +136,7 @@ var  #  Keep mutable and global: render lists report's readings once, before thr
   SWEEPS_READ: seq[SweepAsk]  ## List sweeps report lacks, plain values each worker copies.
   RUNGS_READ: seq[RungAsk]  ## List rungs report lacks; their jobs come first.
 
+
 proc nameTask(task: Task): string =
   ## Name of one job, as `SLOWEST` names it.
   case task.recording
@@ -143,6 +146,7 @@ proc nameTask(task: Task): string =
   of Recording.Verdicts:
     if task.index < RUNGS_READ.len: &"verdicts rung {key(RUNGS_READ[task.index])}"
     else: &"verdicts sweep {key(SWEEPS_READ[task.index - RUNGS_READ.len])}"
+
 
 proc answerTask(task: Task): string =
   ## Answer one job as its result file keeps it, and say so with its time.
@@ -163,10 +167,10 @@ proc answerTask(task: Task): string =
                 else: sweepText(SWEEPS_READ[task.index-RUNGS_READ.len]))
     echo &"{nameTask(task)}: {result.len} bytes ({epochTime() - start:.0f} s)"
 
+
 proc isKept(path, stamp: string): bool =
   ## Tell whether kept file already carries this stamp, so nothing need be asked again.
   fileExists(path) and parseFile(path){"stamp"}.getStr == stamp
-
 
 
 proc main() =
@@ -181,11 +185,10 @@ proc main() =
         wanted.add recording
         is_known = true
     if not is_known:
-      quit("Usage: record [rig] [modelled] [answers] [verdicts]; got `" &
-           asked.join(" ") & "`.", 2)
+      quit("Usage: record [rig] [modelled] [answers] [verdicts]; got `" & asked.join(" ") & "`.", 2)
   if wanted.len == 0:
     # Report first: it walks every hold rig sweeps, so rig takes those walks kept.  Rig's
-    # stills before modelled's, which ask same stills again.
+    #     stills before modelled's, which ask same stills again.
     wanted = @[Recording.Verdicts, Recording.Rig, Recording.Answers, Recording.Modelled]
   (SWEEPS_READ, RUNGS_READ) = verdicts.wanted()
   let

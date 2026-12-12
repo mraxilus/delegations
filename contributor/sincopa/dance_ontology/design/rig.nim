@@ -1,31 +1,31 @@
 ## Record sweeps for rig viewer, as `design/rig.json`.
 ##
 ##   Run at build time, natively: engine is C, page is script in browser.  So every
-##     figure page draws is found here and played there.
+##       figure page draws is found here and played there.
 ##   Written beside source rather than under `build/`, and recorded by verb of its own, as
-##     `design/modelled.json` is.  Recording costs eight sweeps and one stance search for each
-##     still card that mirrors no other.  Every `pages` run would pay for it.  `rig_page`
-##     folds it into page, which is published as single document and so may leave nothing to
-##     fetch.  Its jobs share one queue with modelled's (`design/record`).
+##       `design/modelled.json` is.  Recording costs eight sweeps and one stance search for each
+##       still card that mirrors no other.  Every `pages` run would pay for it.  `rig_page`
+##       folds it into page, which is published as single document and so may leave nothing to
+##       fetch.  Its jobs share one queue with modelled's (`design/record`).
 ##   Each sweep is planned way, at band of its hold, however far walk would carry it
-##     (`seen.shown`).  It says so (`planned`): it keeps no moment that gave, and its last moment
-##     stands.
+##       (`seen.shown`).  It says so (`planned`): it keeps no moment that gave, and its last moment
+##       stands.
 ##   What is constant through sweep is written once.  That is radius and owner of each
-##     capsule, and each joint's two ends.  Only what moves is written per
-##     moment.  Straight transcription ran to four megabytes; this is fifth of
-##     that and says exactly as much.
+##       capsule, and each joint's two ends.  Only what moves is written per
+##       moment.  Straight transcription ran to four megabytes; this is fifth of
+##       that and says exactly as much.
 ##
 ##   Every still card of Reference is recorded beside sweeps, one moment each.
 ##     Each is wound to its facing as `walk.stood` winds it, so viewer can lay simulation's
-##     answer beside each cell.
+##         answer beside each cell.
 ##   Each answered still is kept once.  Reflected twin card (`walk.twinAnswering`) keeps none of
-##     its own.  It names card that keeps still it mirrors (`mirror`), and page mirrors that
-##     still (`design/twins`).  Twin whose answer no card asks keeps answer itself, under its
-##     own name.
+##       its own.  It names card that keeps still it mirrors (`mirror`), and page mirrors that
+##       still (`design/twins`).  Twin whose answer no card asks keeps answer itself, under its
+##       own name.
 ##
 ##   Recording is kept with stamp of physics, jobs and this verb (`design/stamps`).  Verb
-##     whose stamp is unchanged records nothing again.  Page leaves stamp out, so page changes
-##     only where recording does.
+##       whose stamp is unchanged records nothing again.  Page leaves stamp out, so page changes
+##       only where recording does.
 
 {.experimental: "strictFuncs".}
 
@@ -70,30 +70,32 @@ const  #  List sweeps worth watching, and round figures of recording.
     ## List eight sweeps worth watching: four holds above, and two chains at each lower level.
     ##   Lower levels are where floor and engine still argue.
     ##   Above is where sections `B` to `G` are drawn, and where section `A`, which draws no
-    ##     level, is asked.
+    ##       level, is asked.
     ##   Reached by `design/floors`, which plans each at band of its hold, and by
-    ##     `tests/suites/test_asks`, which counts them.
+    ##       `tests/suites/test_asks`, which counts them.
   PLACE = 4  ## Count decimal places kept.
             ##   Tenth of millimetre on lengths, and finer than any reading on angles.  More is
-            ##     noise from solver's own jitter.
+            ##       noise from solver's own jitter.
             ##   Reached by `tests/suites/test_asks` through `{.all.}`.
 
 
 func toFigure(value: float): string =
   ## Write shortest text that still says figure to `PLACE`, with no trailing nought.
   ##   Nought is written `0` rather than `0.0000`.  File holds tens of thousands
-  ##     of them, and page reads both same way.
+  ##       of them, and page reads both same way.
   if abs(value) < 0.5 / (10.0^PLACE):
     return "0"
   result = formatFloat(value, ffDecimal, PLACE)
   result = result.strip(leading = false, chars = {'0'})
   if result.endsWith('.'): result.setLen(result.len - 1)
 
+
 func toJsonArray(values: seq[float]): string =
   ## Write figures as JSON array, each to `PLACE` decimal places.
   var bits: seq[string]
-  for value in values: bits.add toFigure(value)
+  for value in values: bits.add value.toFigure
   "[" & bits.join(",") & "]"
+
 
 func toJsonArray[E: enum](members: typedesc[E]): string =
   ## Write name of each member of `members` as JSON array, lowercase.
@@ -102,15 +104,16 @@ func toJsonArray[E: enum](members: typedesc[E]): string =
   for member in members: bits.add "\"" & toLowerAscii($member) & "\""
   "[" & bits.join(",") & "]"
 
+
 func wrap(text: string, width = 96): string =
   ## Wrap whole field, name and all, breaking long run of figures across lines after commas.
   ##   Rejected: wrapping after its name, which runs first line past hundred columns.
   ##   Charter holds every committed file to hundred columns.  One sweep's points on one line
-  ##     runs to hundreds of thousands.
+  ##       runs to hundreds of thousands.
   ##   Break is decided before piece is written, not after.  Deciding after lets
-  ##     line run one whole figure past width.
+  ##       line run one whole figure past width.
   ##   Only figures go through here, never text.  Hold's name carries comma of its
-  ##     own, and breaking inside it would be breaking inside string.
+  ##       own, and breaking inside it would be breaking inside string.
   var
     line = 0
     i = 0
@@ -132,10 +135,12 @@ func flat(moment: Still): seq[float] =
   for bar in moment.bars:
     result.add [bar.a.x, bar.a.y, bar.a.z, bar.z.x, bar.z.y, bar.z.z]
 
+
 func angles(moment: Still): seq[float] =
   ## List every arm's five joints, one arm after another.
   for arm in moment.arms:
     for dof in Dof: result.add float(arm.read[dof])
+
 
 func looks(moment: Still): seq[float] =
   ## List each dancer's axis and which way they look, one after other.
@@ -143,12 +148,13 @@ func looks(moment: Still): seq[float] =
     result.add [moment.faces[who].at.x, moment.faces[who].at.y,
                 moment.faces[who].fore.x, moment.faces[who].fore.y]
 
+
 func coordinates(moment: Still): seq[float] =
   ## List every join's three coordinates, one join after another.
   for join in moment.joins: result.add [join.x, join.y, join.z]
 
 
-proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
+func bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   ## Write one sweep as page reads it, or one still, keyed by question it answers.
   ##   Twin card that keeps its own answer names itself as `mirror`.
   var bits: seq[string]
@@ -160,7 +166,7 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   bits.add &"\"band\":\"{LUT_WORD_BY_BAND[recording.band]}\""
   bits.add &"\"apart\":{toFigure(float(recording.apart))}"
   bits.add &"\"turns\":{toFigure(float(recording.turns))}"
-  bits.add &"\"stopped\":" & (if recording.is_stopped: "true" else: "false")
+  bits.add &"\"stopped\":{recording.is_stopped}"
   bits.add &"\"why\":\"{recording.why}\""
   bits.add "\"says\":\"" & (if key.len > 0 and recording.stills.len == 0:
                              "no pose holds at any distance"
@@ -176,36 +182,36 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   if recording.stills.len == 0:
     bits.add "\"stills\":[]"
     return "{" & bits.join(",\n") & "}"
-  bits.add &"\"planned\":" & (if recording.is_planned: "true" else: "false")
+  bits.add &"\"planned\":{recording.is_planned}"
   if key.len > 0:
     var tried: seq[string]
-    for strain in recording.tried: tried.add (if strain.isSome: toFigure(strain.get) else: "null")
+    for strain in recording.tried: tried.add (if strain.isSome: strain.get.toFigure else: "null")
     bits.add &"\"strain\":{toFigure(recording.strain)}"
     bits.add wrap("\"tried\":[" & tried.join(",") & "]")
   let first = recording.stills[0]
   var tag, radii: seq[string]
   for bar in first.bars:
     tag.add &"[{ord(bar.who)},{ord(bar.arm)},{ord(bar.mark)}]"
-    radii.add toFigure(float(bar.radius))
+    radii.add float(bar.radius).toFigure
   bits.add wrap("\"tag\":[" & tag.join(",") & "]")
   bits.add wrap("\"radii\":[" & radii.join(",") & "]")
   var owner, lower, upper: seq[string]
   for arm in first.arms:
     owner.add &"[{ord(arm.who)},{ord(arm.arm)}]"
     for dof in Dof:
-      lower.add toFigure(float(arm.lower[dof]))
-      upper.add toFigure(float(arm.upper[dof]))
+      lower.add float(arm.lower[dof]).toFigure
+      upper.add float(arm.upper[dof]).toFigure
   bits.add wrap("\"arm\":[" & owner.join(",") & "]")
   bits.add wrap("\"lower\":[" & lower.join(",") & "]")
   bits.add wrap("\"upper\":[" & upper.join(",") & "]")
   var at, points, angles, joins, apart, look: seq[string]
   for moment in recording.stills:
-    at.add toFigure(float(moment.at))
-    look.add toJsonArray(moment.looks)
-    points.add toJsonArray(moment.flat)
-    angles.add toJsonArray(moment.angles)
-    joins.add toJsonArray(moment.coordinates)
-    apart.add toJsonArray(moment.apart.mapIt(float(it)))
+    at.add float(moment.at).toFigure
+    look.add moment.looks.toJsonArray
+    points.add moment.flat.toJsonArray
+    angles.add moment.angles.toJsonArray
+    joins.add moment.coordinates.toJsonArray
+    apart.add moment.apart.mapIt(float(it)).toJsonArray
   bits.add wrap("\"at\":[" & at.join(",") & "]")
   bits.add wrap("\"points\":[" & points.join(",") & "]")
   bits.add wrap("\"angles\":[" & angles.join(",") & "]")
@@ -220,12 +226,14 @@ func jobs*(): seq[Job] =
   for i in 0..<SHOWN.len: result.add Job(cut: i, is_still: false)
   for ask in stillAsks(): result.add Job(ask: ask, is_still: true)
 
+
 func toLinks(cut: Cut): seq[Link] =
   ## Join hands sweep `cut` holds: lead's arm to follow's, one link for each pair it names.
   ##   Reached by `design/floors`, which plans same sweeps, and `tests/suites/test_asks` through
-  ##     `{.all.}`.
+  ##       `{.all.}`.
   for (lead_arm, follow_arm) in cut.arms:
     result.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
+
 
 func sweptSwan(links: seq[Link]): Option[Swan] =
   ## Name swan of hold on way rig sweeps it, which turns positive (`shown`).
@@ -237,10 +245,12 @@ func sweptSwan(links: seq[Link]): Option[Swan] =
     if ask.straight.isSome and ask.turns > 0'turnsSimulation and ask.links == links:
       return some((ask.straight.get, ask.turns))
 
+
 func nameJob*(job: Job): string =
   ## Name of one job: still by its card's key, sweep by its hold and band.
   if job.is_still: job.ask.key
   else: &"{SHOWN[job.cut].name}, {LUT_WORD_BY_BAND[SHOWN[job.cut].band]}"
+
 
 func keeperTwin(ask: StillAsk, links: seq[Link], turns: TurnsSimulation): string =
   ## Find card that keeps answer to reflected twin `ask`.
@@ -254,6 +264,7 @@ func keeperTwin(ask: StillAsk, links: seq[Link], turns: TurnsSimulation): string
         other.over == mirrored(ask.over) and other.straight == mirrored(ask.straight):
       return other.key
   ask.key
+
 
 proc recordJob*(job: Job): tuple[note, text: string] =
   ## Record one job: line saying what it found, and its text as page reads it.
@@ -297,8 +308,8 @@ proc recordJob*(job: Job): tuple[note, text: string] =
       recording =
         shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away, swan = sweptSwan(links))
     result.note =
-      &"{cut.name}, {LUT_WORD_BY_BAND[cut.band]}: stood {float(recording.apart):.2f}, " &
-          &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
+        &"{cut.name}, {LUT_WORD_BY_BAND[cut.band]}: stood {float(recording.apart):.2f}, " &
+        &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
     result.text = bodyOfSweep(recording)
 
 
@@ -316,11 +327,11 @@ func assembleRig*(stamp: string, texts: seq[string]): string =
     stills = texts[SHOWN.len..^1]
   var head: seq[string]
   head.add "\"stamp\":\"" & stamp & "\""
-  head.add "\"upper\":" & toFigure(float(HUMAN.upper))
-  head.add "\"fore\":" & toFigure(float(HUMAN.fore))
-  head.add "\"hand\":" & toFigure(float(HUMAN.hand))
-  head.add "\"dofs\":" & toJsonArray(Dof)
-  head.add "\"marks\":" & toJsonArray(Mark)
+  head.add "\"upper\":" & float(HUMAN.upper).toFigure
+  head.add "\"fore\":" & float(HUMAN.fore).toFigure
+  head.add "\"hand\":" & float(HUMAN.hand).toFigure
+  head.add "\"dofs\":" & Dof.toJsonArray
+  head.add "\"marks\":" & Mark.toJsonArray
   head.add "\"sweeps\":[\n" & cuts.join(",\n") & "]"
   head.add "\"stills\":[\n" & stills.join(",\n") & "]"
   "{" & head.join(",\n") & "}\n"

@@ -19,7 +19,7 @@
 ##     `design/twins` does that, so viewer draws every card from same fields.
 ##
 ##   Usage: rig_page <dir>   reads design/rig.json, <dir>/rig_view.js and
-##                           <dir>/reference.html, writes <dir>/rig.html
+##       <dir>/reference.html, writes <dir>/rig.html
 
 {.experimental: "strictFuncs".}
 
@@ -40,7 +40,7 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
 <main class="rigview">
   <header>
     <p class="kicker">Body simulation</p>
-    <h1>""" & toTitle(TITLE) & """</h1>
+    <h1>""" & TITLE.toTitle & """</h1>
     <p class="lede">The stage draws every capsule the engine tests for contact, and
       nothing more. Each capsule runs between the two points the engine reports, at
       the radius the engine gives it. A gap shows below the hips because the rig stops
@@ -160,7 +160,6 @@ figure.pic.picked { outline: 2px solid var(--ink); outline-offset: 2px; }
 }
 </style>""" ## Hold style rules viewer adds to shared sheet.
 
-
 type  #  Define still card of Reference.
   Card = object  ## Define one still card of Reference, as built page holds it.
     id: string
@@ -177,6 +176,7 @@ func between(text, opener, closer: string; start: int): Option[tuple[at, stop: i
   let closer_at = text.find(closer, opener_at + opener.len)
   if closer_at < 0: return
   some((at: opener_at + opener.len, stop: closer_at))
+
 
 func attribute(tag, name: string): string =
   ## Read one attribute's value off one opening tag.
@@ -223,6 +223,7 @@ func toCards(html: string): Table[string, seq[Card]] =
     doAssert caption.isSome, &"A card on Reference carries no caption; got `{card.id}`."
     card.caption = "<figcaption>" & whole[caption.get.at..<caption.get.stop] & "</figcaption>"
     result.mgetOrPut(section, @[]).add card
+
 
 func styleSheetReference(html: string): string =
   ## Extract Reference's own style, so its cards look here as they do there.
@@ -283,9 +284,9 @@ proc cardsBody(reference: string, data: JsonNode): string =
   result.add "</section></main>"
 
 
-func foldRecording*(recording: JsonNode): JsonNode =
+proc foldRecording*(recording: JsonNode): JsonNode =
   ## Read recording as page folds it in: stamp left out, and each twin card as still it names,
-  ##   mirrored.
+  ##     mirrored.
   result = recording.copy
   if result.hasKey("stamp"): result.delete("stamp")
   result["stills"] = %stillsShown(recording)

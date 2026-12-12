@@ -1,19 +1,19 @@
 ## Read what report says off simulation once, on every core, and keep it with stamp of physics.
 ##
 ##   Report (`verdicts`) is words over numbers.  Numbers take sweeps and stills that
-##     walk turn through engine from each distance couple may stand at.  They take 33
-##     minutes on one core, measured 2026-09-26, where words take none.  So numbers are
-##     read here into plain readings and kept in `simulation/verdicts.json`, and report
-##     renders words from them.  Change to words alone renders again in seconds.
+##       walk turn through engine from each distance couple may stand at.  They take 33
+##       minutes on one core, measured 2026-09-26, where words take none.  So numbers are
+##       read here into plain readings and kept in `simulation/verdicts.json`, and report
+##       renders words from them.  Change to words alone renders again in seconds.
 ##   Readings are held to physics by stamp.  Stamp is digest of engine's pinned commit, and of
-##     each `simulation/*.nim` but those of `LEAVING`.  Those only say words or ask laws'
-##     questions.
+##       each `simulation/*.nim` but those of `LEAVING`.  Those only say words or ask laws'
+##       questions.
 ##     Other stamp reads nothing kept, and everything is read again.
 ##   Readings are plain values, with no string and no sequence in them.  So each worker
-##     writes its own into place allotted before any thread starts, as `answers` does.
+##       writes its own into place allotted before any thread starts, as `answers` does.
 ##   Report says which readings it wants by rendering.  Reading it lacks is asked for,
-##     and render that lacked any is thrown away.  List of what report asks is never
-##     written twice.
+##       and render that lacked any is thrown away.  List of what report asks is never
+##       written twice.
 
 {.experimental: "strictFuncs".}
 
@@ -32,7 +32,6 @@ const  #  Locate kept readings, and bound what stamp and report read.
     ## List files stamp leaves out: report's words, words themselves, and laws' questions.
   HALVES* = [-4, -3, -2, -1, 0, 1, 2, 3, 4]  ## List turns report reads each sweep at, in halves.
   CROSSED = 8  ## Bound crossings one moment keeps, at most: two turns wound make four.
-
 
 type  #  Define what report reads of sweeps and rungs, and what it asks for.
   Glance* = object  ## Define one moment of sweep, as report reads it.
@@ -84,11 +83,13 @@ func linksAsked*(ask: SweepAsk): seq[Link] =
   ## List connections sweep asks for.
   for i in 0..<ask.count: result.add ask.links[i]
 
+
 func initSweepAsk*(band: Band, links: seq[Link], who: Body, is_away: bool, apart: Metres):
     SweepAsk =
   ## Build sweep ask as plain values.
   result = SweepAsk(band: band, count: links.len, who: who, is_away: is_away, apart: apart)
   for i, link in links: result.links[i] = link
+
 
 func key*(ask: SweepAsk): string =
   ## Name sweep by all it is of.
@@ -118,6 +119,7 @@ func momentAt*(sweep: Swept, at: TurnsSimulation): Option[Moment] =
     nearest = nearestWithin(way.moments, at, STEP / 2)
   if nearest.isSome: result = some(way.moments[nearest.get])
 
+
 func readGlance(band: Band, links: seq[Link], moment: Moment): Glance =
   ## Read one moment as report reads it.
   result.is_reached = true
@@ -130,6 +132,7 @@ func readGlance(band: Band, links: seq[Link], moment: Moment): Glance =
     if result.crossed < CROSSED: result.over[result.crossed] = crossing.over
     inc result.crossed
 
+
 func toWayRead(walk: Walk): WayRead =
   ## Read one way of sweep as report reads it.
   WayRead(
@@ -139,6 +142,7 @@ func toWayRead(walk: Walk): WayRead =
     why: walk.why,
     whose: walk.whose,
   )
+
 
 proc readSweep*(ask: SweepAsk): SweepRead =
   ## Sweep hold, and read it as report reads it.
@@ -163,6 +167,7 @@ proc readSweep*(ask: SweepAsk): SweepRead =
 type RungTry = tuple[band: Band, turn: TurnsSimulation, apart: Metres]
   ## Define rung stood from one distance.
 
+
 proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
   ## Read rung as stood from one distance: what report reads of it, where pose holds there.
   {.cast(gcsafe).}:
@@ -180,6 +185,7 @@ proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
         crossed: crossings(arms).len,
       )
     couple.free()
+
 
 proc readRung*(ask: RungAsk): RungRead =
   ## Read rung from first distance pose holds at, of every distance couple may stand at.
@@ -200,12 +206,14 @@ proc readRung*(ask: RungAsk): RungRead =
 proc physics*(directory = HERE): string = stamp(directory, LEAVING)
   ## Stamp what readings depend on.
 
+
 proc keptReadings*(path = KEPT_READINGS): Readings =
   ## Load readings as kept, or none where file is missing or stamp is other.
   ##   Stamp is read before shape: readings of other physics may be of other shape.
   if not fileExists(path): return
   let node = parseFile(path)
   if node{"stamp"}.getStr == physics(): node.jsonTo(Readings) else: Readings()
+
 
 proc keep*(readings: Readings, path = KEPT_READINGS) =
   ## Write readings, sorted by key so file changes only where readings do.

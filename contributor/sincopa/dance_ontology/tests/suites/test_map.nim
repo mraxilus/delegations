@@ -65,7 +65,7 @@ func halves(picture: string): seq[tuple[start, finish: (int, int), ink: string]]
     at = picture.find(opens, ends)
 
 
-func halfInk(picture: string, here, there: Frame): Option[string] =
+func halfInk(picture: string; here, there: Frame): Option[string] =
   ## Get ink of half that touches `here`, of curve that joins it to `there`.
   ##   Curve is drawn as two halves in turn, from one end to other.
   let found = picture.halves

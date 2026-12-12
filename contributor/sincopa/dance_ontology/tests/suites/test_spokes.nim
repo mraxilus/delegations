@@ -11,7 +11,6 @@ import std/[math, options, strutils, unittest]
 import ../../src/dance_ontology
 from ../../src/dance_ontology/spokes {.all.} import CENTRE_X, CENTRE_Y
 
-
 const MIDDLE = (CENTRE_X, CENTRE_Y)  ## Hold one place frame being held is drawn, in every frame.
 
 
@@ -60,7 +59,7 @@ suite "Internal: The spokes":
     #     falls.  Screen's y grows downwards, so climbing is negative rise.
     for here in FRAMES:
       for spoke in spokesFrame(here):
-        let rise = -cos(toRadians(spoke.angle))
+        let rise = -cos(spoke.angle.toRadians)
         if spoke.is_compound:
           check abs(rise) < 0.5
         elif classify(here, spoke.to) == some(Helper.Collect):

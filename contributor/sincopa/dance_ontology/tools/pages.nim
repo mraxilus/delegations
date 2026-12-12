@@ -16,7 +16,6 @@ when compileOption("profiler"):
 
 import std/os
 
-
 const PAGES = "pages"  ## Name directory committed pages live in.
 
 

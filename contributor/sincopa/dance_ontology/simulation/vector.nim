@@ -1,29 +1,29 @@
 ## Define points and directions in space, and few things done with them.
 ##
 ##   Three numbers and no more.  Simulation's whole geometry is capsules against
-##     cylinders and against each other.  That needs distances, projections
-##     and one rotation.  Nothing here knows what body is.
+##       cylinders and against each other.  That needs distances, projections
+##       and one rotation.  Nothing here knows what body is.
 ##   Three helpers are spelt out in scalars: `distance`, `closest` and
-##     `axisNear`.  Operators serve every other path.  Planner measures each
-##     near pair of capsules by `closest` each time it weighs pose (`plan`).
+##       `axisNear`.  Operators serve every other path.  Planner measures each
+##       near pair of capsules by `closest` each time it weighs pose (`plan`).
 ##     Reader's contact test runs `axisNear` (`contact`).  What scalars
-##     save there over operators is unmeasured.
+##         save there over operators is unmeasured.
 ##     Cost: two spellings of same arithmetic.  Accepted -- scalar ones
-##       are three, and each is few lines.
+##         are three, and each is few lines.
 ##   Zero test of length takes one metre as its scale, and of square its square.
 ##     Both pass through tolerance of `measure.nim` (Article IV.5).
 ##     One metre is order of one body, and floor of tolerance.
 ##     Cost: hand is tested at scale some five times its length.  Half thickness of arm is
-##       tested at 22 times its own.
+##         tested at 22 times its own.
 ##   Two directions whose sine falls under `SINE_PARALLEL` count as one line, so axis across them
-##     is taken another way.  Bound is chosen, and not tolerance: it keeps axis to ten digits.
+##       is taken another way.  Bound is chosen, and not tolerance: it keeps axis to ten digits.
 ##   Three guards keep their first bounds, under tolerance (`LENGTH_LEAST`, `DENOMINATOR_PARALLEL`,
-##     `FACE_LEAST`).  Planner meets values between bound and tolerance thousands of times each
-##     record.  Its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
+##       `FACE_LEAST`).  Planner meets values between bound and tolerance thousands of times each
+##       record.  Its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
 ##   Vector under `LENGTH_LEAST` has no direction, so `unit` gives none.  It never gives nought
 ##       vector as direction (Article IV.4).
 ##     Cost: each caller unwraps it.  Caller that guards length first unwraps behind its guard.
-##         Link of arm unwraps on length rig gives it, so link of no length fails at once.
+##       Link of arm unwraps on length rig gives it, so link of no length fails at once.
 
 {.experimental: "strictFuncs".}
 
@@ -63,11 +63,16 @@ func `-`*(a: Vector): Vector = (-a.x, -a.y, -a.z)
 func `*`*(a: Vector, k: float): Vector = (a.x * k, a.y * k, a.z * k)
 func `*`*(a: Vector, length: Metres): Vector = a * float(length)
 func dot*(a, b: Vector): float = a.x * b.x + a.y * b.y + a.z * b.z
+
+
 func cross*(a, b: Vector): Vector =
   ## Multiply vectors across, i.e. `a × b`.
   (a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+
 func norm*(a: Vector): float = sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
   ## Measure length of vector, i.e. `‖a‖`.
+
+
 func distance*(a, b: Vector): float =
   ## Measure straight distance between two points.
   let
@@ -76,18 +81,20 @@ func distance*(a, b: Vector): float =
     delta_z = a.z - b.z
   sqrt(delta_x * delta_x + delta_y * delta_y + delta_z * delta_z)
 
+
 func unit*(a: Vector): Option[Vector] =
   ## Scale to length one, or give none under `LENGTH_LEAST`, where vector has no direction.
   let n = norm(a)
   if n < LENGTH_LEAST: none(Vector) else: some((a.x / n, a.y / n, a.z / n))
 
+
 func spunBy*(v, axis: Vector; c, s: float): Vector =
   ## Turn `v` about unit `axis` by angle whose cosine and sine are `c` and `s` (Rodrigues).
   ##   Turn is anticlockwise looking down axis.
   ##   Form `carried` wants, for arm's forward kinematics and joint readings
-  ##     that reader and laws take (`limb`).  Swing is known by dot and
-  ##     cross of two directions, which are that cosine and sine already.  So
-  ##     no angle need be taken and its cosine and sine found again.
+  ##       that reader and laws take (`limb`).  Swing is known by dot and
+  ##       cross of two directions, which are that cosine and sine already.  So
+  ##       no angle need be taken and its cosine and sine found again.
   let
     k = cross(axis, v)
     d = dot(axis, v)
@@ -95,16 +102,18 @@ func spunBy*(v, axis: Vector; c, s: float): Vector =
    v.y * c + k.y * s + axis.y * d * (1.0 - c),
    v.z * c + k.z * s + axis.z * d * (1.0 - c))
 
+
 func spun*(v, axis: Vector; by: Radians): Vector =
   ## Turn `v` about unit `axis` by `by`.
   spunBy(v, axis, cos(by), sin(by))
+
 
 func carried*(v, from_direction, to_direction: Vector): Vector =
   ## Move `v` by least rotation that takes unit `from_direction` to unit `to_direction`.
   ##   It is swing of joint, with no twist in it.
   ##   Singular only where two are opposite, where "least" is not one
-  ##     rotation.  Any axis across them is taken, and law keeps model
-  ##     off that line.
+  ##       rotation.  Any axis across them is taken, and law keeps model
+  ##       off that line.
   let
     axis = cross(from_direction, to_direction)
     s = norm(axis)
@@ -117,9 +126,10 @@ func carried*(v, from_direction, to_direction: Vector): Vector =
       across = cross(from_direction, (0.0, 1.0, 0.0))
     return spun(v, unit(across).get, Radians(PI))  # Guarded: one of two crosses is long.
   # Angle is atan2(s, c); its cosine and sine are c and s over their
-  # hypotenuse, which is one for unit directions and is divided out anyway.
+  #     hypotenuse, which is one for unit directions and is divided out anyway.
   let hypotenuse = sqrt(s * s + c * c)
   spunBy(v, (axis.x / s, axis.y / s, axis.z / s), c / hypotenuse, s / hypotenuse)
+
 
 func perpendicular*(a: Vector): Vector =
   ## Pick some unit direction at right angles to unit `a`, chosen same way each time.
@@ -129,19 +139,21 @@ func perpendicular*(a: Vector): Vector =
     b = cross(a, (1.0, 0.0, 0.0))
   unit(b).get
 
+
 func angleBetween*(a, b: Vector): Radians =
   ## Measure unsigned angle between two unit vectors, safe at ends.
   Radians(arccos(clamp(dot(a, b), -1.0, 1.0)))
 
+
 func signedAngle*(a, b, about: Vector): Radians =
   ## Measure angle from `a` to `b` turning anticlockwise about unit `about`,
-  ##   both at right angles to it.
+  ##     both at right angles to it.
   Radians(arctan2(dot(cross(a, b), about), dot(a, b)))
 
 
 func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =
   ## Find where two segments come nearest: fraction along each, and how far
-  ##   apart they are there.
+  ##     apart they are there.
   ##   Written out in scalars: this is arm-against-arm test.
   let
     first_x = b.x - a.x
@@ -195,7 +207,7 @@ func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y
   ##   Give plan offset of nearest point too.
   ##   Infinite if none of segment is between them.
   ##   This is whole of cylinder test.  Caller has already widened
-  ##     height band by limb's radius, so caps are covered too.
+  ##       height band by limb's radius, so caps are covered too.
   let delta_z = b.z - a.z
   var lower, upper: float
   if isNought(delta_z, SCALE_BODY):
@@ -247,28 +259,30 @@ func linkedBy(a, b, c, d: Vector): float =
   # Guarded: each face reaches `FACE_LEAST`, which reaches `LENGTH_LEAST` (static check above).
   for face in faces.mitems: face = unit(face).get
   var solid = 0.0
-  for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k + 1) mod 4]), -1.0, 1.0))
+  for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k+1) mod 4]), -1.0, 1.0))
   let way = dot(cross(d - c, b - a), from_a)
   # Exact: tie of sign alone; near it four ends near one plane, and solid near nought either way.
   if way == 0.0: 0.0 else: copySign(solid, way) / (4.0 * PI)
 
+
 func writhe*(points: openArray[Vector]): float =
   ## Measure turns polyline winds on itself: twice `linkedBy` of every two of its segments that
-  ##   share no end.
+  ##     share no end.
   ##   Nought where it lies in one plane, and other way round in mirror.
   ##   Coil that hoop makes round straight line, as swan's (`read.writhe`, `plan`).
-  for i in 0 ..< points.high:
+  for i in 0..<points.high:
     for j in i + 2 ..< points.high:
-      result += 2.0 * linkedBy(points[i], points[i + 1], points[j], points[j + 1])
+      result += 2.0 * linkedBy(points[i], points[i+1], points[j], points[j+1])
+
 
 func runInPlan*(points: openArray[Vector]): Option[float] =
   ## Measure how far polyline runs in plan, in lengths of straight line in plan between its ends:
-  ##   one where it runs straight there, and more as it bends.
+  ##     one where it runs straight there, and more as it bends.
   ##   None where ends stand within tolerance of one point in plan, since that line is its unit.
   let straight = hypot(points[^1].x - points[0].x, points[^1].y - points[0].y)
   if isNought(straight, SCALE_BODY):
     return none(float)
   var run = 0.0
-  for i in 0 ..< points.high:
-    run += hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y)
+  for i in 0..<points.high:
+    run += hypot(points[i+1].x - points[i].x, points[i+1].y - points[i].y)
   some(run / straight)

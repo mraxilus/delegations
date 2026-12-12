@@ -2,8 +2,8 @@
 ##
 ## Ontology names six helpers, and marks two of them with asterisk.
 ##   `place*` is "collect then drop" and `cut*` is "drop then collect", each
-##     keeping contact through trace.  Asterisks are right, so neither is
-##     move here.
+##       keeping contact through trace.  Asterisks are right, so neither is
+##       move here.
 ##   Of remaining four, `flick` is `drop` led with momentum, and changes no frame.
 ##   Helper `trace` slides hand along partner's body, which needs place on body to slide to.
 ##     So it waits for rotation axis.
@@ -27,9 +27,9 @@
 ##     Accepted -- written table could silently disagree with physics it claims to record.
 ##
 ## Every move and compound move is reversible: `collect` undoes `drop`, and `place`
-## and `cut` undo themselves.
+##     and `cut` undo themselves.
 ##   Relation is therefore symmetric, which is strongest law module offers
-##     for testing.
+##       for testing.
 
 {.experimental: "strictFuncs".}
 
@@ -55,17 +55,15 @@ type  #  Define relation: moves, compound moves, and one move as taken.
     side*: Side  ## Name lead hand that acts: receiver for place, arm that ends on top for cut.
     to*: Frame  ## Hold frame couple arrives in.
 
-
 const LUT_SYNONYM_BY_HELPER*: array[Helper, string] = [
   Helper.Collect: "",
   Helper.Drop: "flick when led with momentum",
 ]  ## Give workbook's other word for move, where it has one.
 
-
-func name*(helper: Helper): string = ($helper).toLowerAscii
+func name*(helper: Helper): string = toLowerAscii($helper)
   ## Name move as ontology writes it.
 
-func name*(compound: Compound): string = ($compound).toLowerAscii
+func name*(compound: Compound): string = toLowerAscii($compound)
   ## Name compound move as ontology writes it.
 
 
@@ -115,7 +113,7 @@ func compound*(a, b: Frame): Option[Compound] =
   ## Get compound move joining two frames, where ontology names one.
   ##   Both are two moves with name.
   ##     `place` hands one connection to lead's other hand; `cut` hands one
-  ##       arm over other.
+  ##         arm over other.
   ##   `place` is routed through free frame, letting go and taking again.
   ##     It is not routed through moment where both hands of lead hold one hand of follow.
   ##     That moment is same ambiguity ontology already refuses in `Left-to-all`.
@@ -186,9 +184,9 @@ func phrase*(source: Frame, move: Move): string =
 func sideCompound*(source, destination: Frame): Option[Side] =
   ## Get hand of lead that moves when compound move is led.
   ##   For `cut` it is arm that ends up on top, because that is one that let go and came back
-  ##     over other.
+  ##       over other.
   ##   For `place` it is hand that ends up holding, because that is one that took what other
-  ##     let go of.
+  ##       let go of.
   let named = compound(source, destination)
   if named.isNone:
     return none(Side)
@@ -223,8 +221,8 @@ func wayCompound*(source, destination: Frame): seq[Move] =
   if named.isNone or taking.isNone:
     return @[]
   # Cut is one arm letting go and coming back on other side of other arm, so
-  # same arm does both.  Place is hand passed between two arms, so one that
-  # is holding lets go and one that is not takes.
+  #     same arm does both.  Place is hand passed between two arms, so one that
+  #     is holding lets go and one that is not takes.
   let leaving =
     case named.get
     of Compound.Cut: taking.get
@@ -262,12 +260,12 @@ func label*(source: Frame, move: Move): seq[string] =
   ##   It has to say over or under where both arms cross.
   ##     That is whole difference between two frames it could arrive in.
   ##   `drop` says which hand it lets go of, for same reason read other way
-  ##     round.
+  ##       round.
   ##     Not bare `drop`, though lead's acting hand holds one thing only.
   ##       Reader of drawing sees which of lead's hands acts only by reading ink.
   ##       So bare `drop` would leave them to work out what is released.
   ##     So every label names hand, and `collect left` and `drop left` are two directions of
-  ##       one line.
+  ##         one line.
   ##   Hand named is follow's, and is said to be by its case alone.
   ##     Hand `left` is follow's where `Left` would be lead's, throughout ontology.
   ##     Which hand of *lead* acts is left to ink words are written in.
@@ -281,7 +279,7 @@ func label*(source: Frame, move: Move): seq[string] =
       result.add(if move.to.over.get == move.side: "over" else: "under")
   of Helper.Drop:
     # Frame being left is where hold still exists, which is why this reads
-    # `source` where collect reads `to`.
+    #     `source` where collect reads `to`.
     result = @["drop " & nameFollow(source.hold[move.side].get)]
 
 

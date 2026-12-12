@@ -3,8 +3,8 @@
 ##   Each arm is recoloured as arm of other side.
 ##
 ##   Recording keeps each answered still once (`design/rig`).  Twin card keeps none of its
-##     own: it names card whose still it mirrors (`mirror`).  Where no card asks that answer,
-##     twin card keeps answered still itself, and names itself.
+##       own: it names card whose still it mirrors (`mirror`).  Where no card asks that answer,
+##       twin card keeps answered still itself, and names itself.
 ##   Mirror flips every point's x, which is across couple's line, and every turn's sign.
 ##     Each arm's capsules keep their place and take other arm's name.
 ##       So page paints them in other arm's colour.
@@ -22,16 +22,17 @@
 
 import std/json
 
-
 const ARM_MARKS = ["upper", "fore", "palm", "girdle"]
   ## List marks of capsule that belongs to one arm, so mirror names it as other arm's.
   ##   Copy of names of `rigid.Mark`, since importing `rigid` compiles engine into page's verb.
 
-func negate(figure: JsonNode): JsonNode =
+
+proc negate(figure: JsonNode): JsonNode =
   ## Turn figure other sign, written as recording writes it: whole number stays whole.
   if figure.kind == JInt: %(-figure.getInt) else: %(-figure.getFloat)
 
-func flip(rows: JsonNode, every: int, places: openArray[int]): JsonNode =
+
+proc flip(rows: JsonNode, every: int, places: openArray[int]): JsonNode =
   ## Copy each row with figures at `places` of each group of `every` turned other sign.
   result = newJArray()
   for row in rows:
@@ -40,7 +41,8 @@ func flip(rows: JsonNode, every: int, places: openArray[int]): JsonNode =
       moment.add (if k mod every in places: negate(figure) else: figure)
     result.add moment
 
-func trade(rows: JsonNode, pairs: openArray[(int, int)]): JsonNode =
+
+proc trade(rows: JsonNode, pairs: openArray[(int, int)]): JsonNode =
   ## Copy each row with capsules of each pair in each other's place, six figures each.
   result = newJArray()
   for row in rows:
@@ -53,7 +55,8 @@ func trade(rows: JsonNode, pairs: openArray[(int, int)]): JsonNode =
       moment.add row[6*source+k mod 6]
     result.add moment
 
-func mirrorStill*(kept: JsonNode; key: string; marks, dofs: seq[string]): JsonNode =
+
+proc mirrorStill*(kept: JsonNode; key: string; marks, dofs: seq[string]): JsonNode =
   ## Mirror still `kept` across couple's line, under card `key`, each arm recoloured.
   ##   `marks` and `dofs` are recording's own names.
   ##     So mirror reads from recording itself which capsule is arm's and which reading is twist.
@@ -117,7 +120,8 @@ func mirrorStill*(kept: JsonNode; key: string; marks, dofs: seq[string]): JsonNo
     angles.add moment
   result["angles"] = angles
 
-func stillsShown*(recording: JsonNode): seq[JsonNode] =
+
+proc stillsShown*(recording: JsonNode): seq[JsonNode] =
   ## List every still of recording as page shows it, twin card as still it names, mirrored.
   var marks, dofs: seq[string]
   for name in recording["marks"]: marks.add name.getStr

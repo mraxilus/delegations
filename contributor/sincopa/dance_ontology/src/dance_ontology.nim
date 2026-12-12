@@ -1,7 +1,7 @@
 ## Describe frames couple can hold in partner dance and moves between them.
 ##
 ## Ontology has one state, `Frame`, and one relation, move between two
-## frames.
+##     frames.
 ##   Everything else is derived from those: names, transitions and unfinished rotation axis.
 ##     So is audit of workbook from which model came.
 ##
@@ -11,8 +11,8 @@
 ## Umbrella indexes and re-exports model's modules.
 ##   It forwards no symbol through documented one-liner.
 ##   Cost of re-exporting instead of forwarding: per-symbol docs live at
-##     definitions, one hop away.  Accepted -- index below names that hop,
-##     and forwarder layer would restate every signature to say it.
+##       definitions, one hop away.  Accepted -- index below names that hop,
+##       and forwarder layer would restate every signature to say it.
 ##
 ##   |--------------|----------------------------------------------------------------------|
 ##   | Module       | What It Holds                                                        |

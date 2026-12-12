@@ -29,14 +29,17 @@ proc stub(task: Task): string {.gcsafe, nimcall.} =
   discard CALLS.fetchAdd(1)
   &"{task.recording} {task.index}\n"
 
+
 proc stubOrdered(task: Task): string {.gcsafe, nimcall.} =
   ## Answer job with how many jobs were asked before it.
   &"{CALLS.fetchAdd(1)}"
+
 
 func tasksAll(): seq[Task] =
   ## List every job of stub recording: rig's first, then modelled's.
   for i in 0..<JOBS_RIG: result.add (Recording.Rig, i)
   for i in 0..<JOBS_MODELLED: result.add (Recording.Modelled, i)
+
 
 proc rootFresh(name: string): string =
   ## Clear directory for one law's results.
