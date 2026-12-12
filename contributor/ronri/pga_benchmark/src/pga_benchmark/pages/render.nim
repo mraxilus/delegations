@@ -1,27 +1,27 @@
-## Judge where blocks of card touch when harness rendered pages, and hold it to control that proves
-##   layout read sees.
-##   Harness (`tools/drive/`) renders each page and writes, as data, every pair of blocks of card
+## Judge where blocks of card touch when harness rendered pages.
+##   Hold that judgement to control that proves layout read sees.
+##   Harness (`tools/drive/`) renders each page. It writes, as data, every pair of blocks of card
 ##     that stand closer than 4 px. It judges nothing: wording and verdict are here, where suites
 ##     reach them (Article II.9).
 ##   Verdict on font faces is not here. Harness writes what each page draws, and font faces it
-##     ships, into `build/font-faces/written.json`, and `koch drive` judges that file
+##     ships, into `build/font-faces/written.json`. `koch drive` judges that file
 ##     (`font_stacks.nim` of curator; CONTRIBUTOR.md, Pages and assets). Harness reads control
 ##     page `koch drive` writes there as page `control`, which proves collector sees.
 ##   Control page here is positive control of layout read. Its cards come from fixture
 ##     `tests/fixtures/control_render.json`, built into page through shell, so it ships styles
-##     every page ships. Card marked crowded sets inline margin of zero on its second block, which
-##     no style of shell outranks; other card keeps margins shell gives, so it holds shell to
-##     spacing each block.
+##     every page ships. Card marked crowded sets inline margin of zero on its second block. No
+##     style of shell outranks that margin. Other card keeps margins shell gives, so it holds
+##     shell to spacing each block.
 ##     Control's expected findings are never page's failure. Expected finding absent is finding
-##     instead, since read that misses it is blind; finding control does not expect is one too.
-##     Harness reads it for layout alone, so it stays out of `written.json`: it is no page project
+##     instead, since read that misses it is blind. Finding control does not expect is one too.
+##     Harness reads it for layout alone, so it stays out of `written.json`. It is no page project
 ##     ships, and `koch drive` would judge it as one.
 ##   Fixture lives under `tests/`, since suites read it as `drive` does.
-##   Written file is held here too: each page must write every character of bar it draws, and
-##     some string must mix ASCII with characters past it. Collector keeping characters past ASCII
-##     alone fails both, and `koch drive` judges runs collector writes alone (D1 b of #751).
-##   Harness names element with id as `<tag>#<id>`, then its classes (`tools/drive/layout.ts`), so
-##     control's card `crowded` is `details#crowded.card`; misnamed one reads as blind, so drive
+##   Written file is held here too. Each page must write every character of bar it draws. Some
+##     string must mix ASCII with characters past it. Collector keeping characters past ASCII
+##     alone fails both. `koch drive` judges runs collector writes alone (D1 b of #751).
+##   Harness names element with id as `<tag>#<id>`, then its classes (`tools/drive/layout.ts`). So
+##     control's card `crowded` is `details#crowded.card`. Misnamed one reads as blind, so drive
 ##     holds naming too.
 
 {.experimental: "strictFuncs".}
@@ -76,9 +76,10 @@ func crowdedExpected*(cards: openArray[CardControl]): seq[string] =
 func argumentsHarness*(
   written, crowded, control: string; pages: openArray[string]; control_font_faces: Option[string]
 ): seq[string] =
-  ## List command line of harness: files it writes, `written` and `crowded`, then each page for
-  ##   both reads, `control` for layout alone, and control page of font faces for text alone.
-  ##   Control page of font faces is one `koch drive` writes and leaves in place; where none
+  ## List command line of harness: files it writes, `written` and `crowded`, then each page.
+  ##   Each page is for both reads; `control` follows, for layout alone.
+  ##   Control page of font faces comes last, for text alone.
+  ##   Control page of font faces is one `koch drive` writes and leaves in place. Where none
   ##     exists, `written` holds pages alone, and nothing judges it.
   result = @[written, crowded]
   result.add pages
@@ -92,9 +93,9 @@ func argumentsHarness*(
 func checkCrowded*(
   crowded: JsonNode; expected: openArray[string]; control, directory: string
 ): seq[Finding] =
-  ## Turn each pair of blocks of card that harness found too close into finding at its page;
-  ##   hold control to exactly cards it expects crowded.
-  ##   Document maps page name to its pairs (element, between, gap); control absent from it
+  ## Turn each pair of blocks of card that harness found too close into finding at its page.
+  ##   Hold control to exactly cards it expects crowded.
+  ##   Document maps page name to its pairs (element, between, gap). Control absent from it
   ##     raised nothing, so each expected is blind.
   var seen: seq[string]
   for page, pairs in crowded.pairs:
@@ -127,8 +128,8 @@ func checkCrowded*(
 func checkWritten*(
   written: JsonNode; pages: openArray[string]; directory, path_written: string
 ): seq[Finding] =
-  ## Turn each page whose strings lack character of bar into finding at its page, and file where
-  ##   no string mixes ASCII with characters past it into finding at file.
+  ## Turn each page whose strings lack character of bar into finding at its page.
+  ##   Turn file where no string mixes ASCII with characters past it into finding at file.
   ##   Bar of every page draws title of home and of each view (`VIEWS`), all ASCII.
   ##   Document maps page name to its `runs`, each with `codepoints`; page absent wrote nothing.
   var bar: seq[int]

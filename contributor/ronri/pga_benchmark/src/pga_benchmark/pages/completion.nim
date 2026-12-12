@@ -1,64 +1,68 @@
 ## Render Progress page: library map of every table, each box in state library holds at pin.
 ##   Map is committed SVG, `pages/derivation-map.svg`, laid out by hand after P01, which lays out
-##     every table of library. Box of operation names catalogue ids it stands for in `data-ids`,
-##     and box of table alone names its constant in `data-table`, as `CAYLEYS_WEDGES_TRANS.base`.
+##     every table of library. Box of operation names catalogue ids it stands for in `data-ids`.
+##     Box of table alone names its constant in `data-table`, as `CAYLEYS_WEDGES_TRANS.base`.
 ##   State of box is read, never drawn. Table: library builds box from table of its own.
 ##     Composite: library builds it from other operators. Missing: library lacks it.
-##   Route library takes is wrong at pin where its suite skips test of authority that route
-##     names in `data-wrong`, as `Equation 4.45`; map draws it red, and its box keeps state.
-##   Cost: map marks route wrong by hand, so wrong route left unmarked passes; mark that
+##   Route library takes is wrong at pin where its suite skips test of authority. Route names
+##     that test in `data-wrong`, as `Equation 4.45`. Map draws it red, and its box keeps state.
+##   Cost: map marks route wrong by hand, so wrong route left unmarked passes. Mark that
 ##     outlives skip of library is finding until hand takes mark out, and red stays until then.
 ##     Mark that stands on no route draws nothing, so it is finding too.
-##   Operation has table where `defineOperator` call in `pga/operators.nim` names its symbol;
-##     table alone has one where `pga/cayleys.nim` declares its constant; library offers
+##   Operation has table where `defineOperator` call in `pga/operators.nim` names its symbol.
+##     Table alone has one where `pga/cayleys.nim` declares its constant. Library offers
 ##     operation that catalogue holds at any algebra, as `baseline/static_*.json` records it.
 ##   SVG fades each box library lacks, so file reads alone on any page. `checkMap` holds fade to
-##     state read, and holds each table library builds to some box, so map that lags library is
+##     state read, and holds each table library builds to some box. So map that lags library is
 ##     finding. Page writes state on each box, and missing box takes dashed edge.
 ##   Lines, formulas and builders under them follow P01; states follow pin.
-##   Each route groups its lines in `<g class="route">`, with its kind as second class: none
-##     where library takes route (solid), `tested` where suite of P01 alone builds it and checks
-##     it against route library takes (dashed), `intended` where library intends route into box
-##     it lacks (solid, faded), `faded` where nothing builds it (dashed, faded). Tested route
-##     names its test in `data-test`. Page counts routes of each kind.
+##   Each route groups its lines in `<g class="route">`, with its kind as second class:
+##     - none where library takes route (solid);
+##     - `tested` where suite of P01 alone builds it and checks it against route library takes
+##         (dashed);
+##     - `intended` where library intends route into box it lacks (solid, faded);
+##     - `faded` where nothing builds it (dashed, faded).
+##     Tested route names its test in `data-test`. Page counts routes of each kind.
 ##   `checkRoutes` holds goal Architect set: every route and box opaque in end, and one solid
-##     route into each box. Each line stands in one route, each route ends on one box, each box
-##     that route reaches takes one solid route, taken where library holds box and intended
-##     where it lacks it, no test reaches box library lacks, and change of P01 holds each test
-##     named. Box library lacks takes one intended route where no line reaches it too, with
-##     formula of book where library gives none. Cost: operator with no known formula cannot
-##     stand on map. Box whose route library takes is wrong at pin also takes one intended
-##     route. Cell of dashed box is faded where every route leaving it is faded or intended, and
-##     feeds some line.
+##     route into each box. Each line stands in one route, and each route ends on one box. Each
+##     box that route reaches takes one solid route. That route is taken where library holds box,
+##     and intended where it lacks it. No test reaches box library lacks, and change of P01 holds
+##     each test named. Box library lacks takes one intended route where no line reaches it too.
+##     That route carries formula of book where library gives none. Cost: operator with no known
+##     formula cannot stand on map. Box whose route library takes is wrong at pin also takes one
+##     intended route. Cell of dashed box is faded where every route leaving it is faded or
+##     intended, and feeds some line.
 ##   Cost: route is read by geometry, as first and last point of each line on rectangle of cell
 ##     or box. So line drawn short of its box is finding, and so is box moved without its lines.
 ##   Cost: suite is read from change of P01 while P01 is proposal. Once library adopts P01, its
 ##     own suite holds routes, and check reads that suite instead.
-##   `checkCrossings` holds lines legible where they cross: each crossing takes hop along line over,
-##     and keeps room from each elbow and end, and from each other crossing. Each line runs along
-##     axes, and no two lines run along one another on one axis line. Page counts crossings.
+##   `checkCrossings` holds lines legible where they cross. Each crossing takes hop along line
+##     over. It keeps room from each elbow and end, and from each other crossing. Each line runs
+##     along axes, and no two lines run along one another on one axis line. Page counts crossings.
 ##   Cost: room is fixed by eye, in units of map, so map drawn at other scale needs other room.
-##   `checkEquations` holds each route to its equation: some formula in its group holds `=`, and
+##   `checkEquations` holds each route to its equation. Some formula in its group holds `=`, and
 ##     each label stands in some route. Cost: check reads `=` alone, so reading holds that formula
 ##     names each operator route takes line from.
-##   `checkHeads` holds head of each line to routes that take it, as Architect ruled: filled where
-##     main path holds line alone, as route library takes or intends, hollow where route of test
-##     or route nothing builds holds it alone, half where two routes share it, and red where route
-##     library takes is wrong at pin. Route shares line of other route into its box by id in
-##     `data-shares`, so two routes never draw one line twice. Share of route's own line, of line
-##     into other box, or of one line twice is finding.
-##   Cost: line is one route's alone unless some route shares it, so two routes drawing line from
-##     one cell into one box is finding, and reading holds that line ends on same point.
-##   `checkNotation` holds each box to notation: box that holds name is finding, alone or beside
+##   `checkHeads` holds head of each line to routes that take it, as Architect ruled:
+##     - filled where main path holds line alone, as route library takes or intends;
+##     - hollow where route of test or route nothing builds holds it alone;
+##     - half where two routes share it;
+##     - red where route library takes is wrong at pin.
+##     Route shares line of other route into its box by id in `data-shares`, so two routes never
+##     draw one line twice. Share of route's own line, of line into other box, or of one line
+##     twice is finding.
+##   Cost: line is one route's alone unless some route shares it. So two routes drawing line from
+##     one cell into one box is finding. Reading holds that line ends on same point.
+##   `checkNotation` holds each box to notation. Box with name is finding, alone or beside
 ##     symbols, since library joins symbols of formula in order. Name is run of four or more Latin
-##     letters, one above Lengyel's abbreviations, as `att` and `cos`, and outside closed list of
-##     functions of book, as `sinh`.
-##   Cost: name of three letters or fewer passes, and so do symbols out of order of formula;
-##     reading holds both, and placeholder test reports order as unheld. Function of book of four
+##     letters, one above Lengyel's abbreviations, as `att` and `cos`. Name also stands outside
+##     closed list of functions of book, as `sinh`.
+##   Cost: name of three letters or fewer passes, and so do symbols out of order of formula.
+##     Reading holds both, and placeholder test reports order as unheld. Function of book of four
 ##     letters or more passes only once list holds it.
 ##
-##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer;
-##     library builds both from tables.
+##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer.
+##     Library builds both from tables.
 ##   Cost: missing operation names id catalogue does not hold, as `distance`. Library that adds
 ##     it under other id leaves box missing until box names that id.
 
@@ -108,8 +112,8 @@ type  # Define boxes of map, and operations and library state they stand for.
       ## Name test of authority route library takes fails at pin, as `Equation 4.45`; empty
       ##   where none.
     starts*: seq[(float, float)]
-      ## Locate first point of each line, where it leaves box or cell; own lines first, then
-      ##   each line route shares.
+      ## Locate first point of each line, where it leaves box or cell.
+      ##   Own lines stand first, then each line route shares.
     ends*: seq[(float, float)]  ## Locate last point of each line, where its arrow meets box.
     shares*: seq[string]  ## Name id of each line route shares from other route, as map holds it.
     formulas*: seq[string]  ## Hold text of each formula on line, tags dropped; builder is none.
@@ -151,25 +155,25 @@ const  # Name library files map reads, and marks of box in map.
     ## Name first class of rectangle of each kind of box.
   CLASS_CELL = "cell"  ## Name first class of rectangle of cell of dashed box.
   TOLERANCE_POINT = 3.0
-    ## Bound distance, in units of map, within which point of line meets rectangle; cell sits
-    ##   2.5 inside edge of its dashed box, where its lines leave.
-    ##   Also bound distance within which hop stands on crossing, and length past which two lines
-    ##     on one axis line run along one another.
+    ## Bound distance, in units of map, within which point of line meets rectangle.
+    ##   Cell sits 2.5 inside edge of its dashed box, where its lines leave.
+    ##   Also bound distance within which hop stands on crossing.
+    ##   Also bound length past which two lines on one axis line run along one another.
   ATTRIBUTES = ["data-ids", "data-table"]  ## List attributes naming what box stands for.
   ATTRIBUTE_WRONG = "data-wrong"  ## Name attribute naming test route library takes fails at pin.
   ATTRIBUTE_SHARES = "data-shares"  ## Name attribute listing ids of lines route shares.
   ATTRIBUTE_HEAD = "marker-end"  ## Name attribute of line naming its head.
   SUFFIX_FAIL = "-fail"  ## Mark head of line of route wrong at pin, drawn red.
   DISTANCE_ELBOW_MIN = 40.0
-    ## Keep crossing this far, in units of map, from each elbow and end of both its lines, so hop
-    ##   never reads as part of turn or arrow; above height of most boxes, 34. Set by eye
-    ##   (intended).
+    ## Keep crossing this far, in units of map, from each elbow and end of both its lines.
+    ##   So hop never reads as part of turn or arrow.
+    ##   Distance stands above height of most boxes, 34. Set by eye (intended).
   DISTANCE_CROSSING_MIN = 60.0
     ## Keep crossing this far, in units of map, from each other crossing, so hops stand apart.
     ##   Set by eye (intended).
   LETTERS_NAME_MIN = 4
-    ## Count Latin letters in row that make name in box, one above Lengyel's abbreviations, as
-    ##   `att(𝐦)` and `cos φ`.
+    ## Count Latin letters in row that make name in box.
+    ##   Count stands one above Lengyel's abbreviations, as `att(𝐦)` and `cos φ`.
   NAMES_BOOK = ["cosh", "sinh", "tanh"]
     ## List functions of book that check passes, though name reaches `LETTERS_NAME_MIN`.
 
@@ -441,10 +445,10 @@ func overlap(s, t: Segment): Option[(float, float)] =
 
 func crossings*(svg: string): seq[Crossing] =
   ## Read every point where two lines of map cross outside its legend, with its hop and room.
-  ##   Line runs along axes, so lines cross where vertical segment of one meets horizontal
+  ##   Line runs along axes. So lines cross where vertical segment of one meets horizontal
   ##     segment of other inside both. Line later in file passes over.
   ##   Hop counts where it runs along segment over, centred on point, between both lines in
-  ##     file: there it masks line under, and line over draws whole on it.
+  ##     file. There it masks line under, and line over draws whole on it.
 
   # Find each point where segment of later line crosses segment of earlier one.
   let
@@ -480,7 +484,7 @@ func crossings*(svg: string): seq[Crossing] =
 
 func toLibrary*(files: Table[string, string], catalogues: openArray[JsonNode]): Library =
   ## Read what library at pin builds, from its source, its suite and catalogue of each algebra.
-  ##   Test skips whole where `skip()` opens its body and suite holds test itself; skip under one
+  ##   Test skips whole where `skip()` opens its body and suite holds test itself. Skip under one
   ##     metric alone is no skip, and nor is test under `when`.
 
   func literalAt(text: string, at: int): string =
@@ -570,7 +574,7 @@ func state*(box: Box, library: Library): StateBox =
 func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Finding] =
   ## Hold map to library at pin: fade of each box to whether library lacks it, each table to box.
   ##   Table is on map where box names its constant, or where box stands for operation built
-  ##     from it; operation built from table is on map where box stands for its symbol.
+  ##     from it. Operation built from table is on map where box stands for its symbol.
   var
     symbols: seq[string]
     tables: seq[string]
@@ -637,11 +641,13 @@ func isOn(point: (float, float), frame: Frame): bool =
 
 
 func checkRoutes*(svg, suite, path: string): seq[Finding] =
-  ## Hold routes of map to goal: each line in route, each route into one box, one solid route
-  ##   into each box that route reaches, taken or intended as library holds box, each test in
-  ##   suite, and no test into box library lacks; box library lacks takes one intended route
-  ##   where no line reaches it, box whose route is wrong at pin also takes one intended route,
-  ##   and only route library takes carries mark.
+  ## Hold routes of map to goal.
+  ##   Each line stands in route, and each route runs into one box.
+  ##   Each box that route reaches takes one solid route, taken or intended as library holds box.
+  ##   Each test stands in suite, and no test runs into box library lacks.
+  ##   Box library lacks takes one intended route where no line reaches it.
+  ##   Box whose route is wrong at pin also takes one intended route.
+  ##   Only route library takes carries mark.
 
   # Read boxes and routes once, and hold each line to route.
   let
@@ -707,8 +713,8 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
             "draw route faded; got `" & route.test & "`.",
       )
 
-  # Hold each box to one solid route: taken where library holds box, intended where it lacks it;
-  #   box whose route is wrong at pin also takes route it should take, as intended.
+  # Hold each box to one solid route: taken where library holds box, intended where it lacks it.
+  #   Box whose route is wrong at pin also takes route it should take, as intended.
   for index, frame in frames:
     let is_wrong = wrong[index] > 0
     if frame.is_faded and taken[index] > 0:
@@ -768,8 +774,8 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
 
 
 func checkHeads*(svg, path: string): seq[Finding] =
-  ## Hold head of each line to routes that take it, and line two routes take from one cell into
-  ##   one box to one drawing that both share.
+  ## Hold head of each line to routes that take it.
+  ##   Hold line two routes take from one cell into one box to one drawing that both share.
   ##   Route shares line of other route into its own box, once.
   let spans = spans(svg)
 
@@ -842,8 +848,8 @@ func checkHeads*(svg, path: string): seq[Finding] =
         )
       at = svg.find(MARK_LINE, at + 1)
 
-  # Hold each line route shares to its own box, and each line two routes draw from one cell into
-  #   one box to one drawing that both share.
+  # Hold each line route shares to its own box.
+  #   Hold each line two routes draw from one cell into one box to one drawing that both share.
   let
     boxes = frames(svg)
     sources = boxes & frames(svg, kind = KindFrame.Cell)
@@ -875,9 +881,11 @@ func checkHeads*(svg, path: string): seq[Finding] =
 
 
 func checkCrossings*(svg, path: string): seq[Finding] =
-  ## Hold lines of map legible where they cross: each crossing on its hop, with room from each
-  ##   elbow and end and from each other crossing; each hop of two points on crossing, no two
-  ##   lines along one another on one axis line, and each line along axes.
+  ## Hold lines of map legible where they cross.
+  ##   Each crossing stands on its hop, with room from each elbow and end.
+  ##   Each crossing keeps room from each other crossing too.
+  ##   Each hop has two points on crossing.
+  ##   No two lines run along one another on one axis line, and each line runs along axes.
 
   func spell(point: (float, float)): string =
     ## Spell point as finding quotes it.
@@ -954,8 +962,8 @@ func checkCrossings*(svg, path: string): seq[Finding] =
 
 
 func checkEquations*(svg, path: string): seq[Finding] =
-  ## Hold each route of map to its equation: some formula in its group holds `=`, and no label
-  ##   stands outside every route.
+  ## Hold each route of map to its equation.
+  ##   Some formula in its group holds `=`, and no label stands outside every route.
 
   # Hold each route to formula with `=`; builder under line counts for none.
   for route in routes(svg):
@@ -1005,8 +1013,9 @@ func isName(word: string): bool =
 
 
 func checkNotation*(svg, path: string): seq[Finding] =
-  ## Name box of map that holds name, i.e. run of `LETTERS_NAME_MIN` Latin letters outside
-  ##   `NAMES_BOOK`, alone or beside symbols; order of symbols is held by reading.
+  ## Name box of map that holds name, alone or beside symbols.
+  ##   Name is run of `LETTERS_NAME_MIN` Latin letters outside `NAMES_BOOK`.
+  ##   Order of symbols is held by reading.
 
   # Name box whose title holds name, in step with reading of boxes.
   var at = svg.find("<g data-")

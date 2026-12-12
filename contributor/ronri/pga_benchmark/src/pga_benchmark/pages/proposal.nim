@@ -1,7 +1,7 @@
 ## Render one proposal: summary card, five numbered sections, then code and evidence apart.
 ##   Proposal page is future state of library, argued in `proposal.md` and checked by its
 ##     evaluation. Every proposal renders through one shape, so next exploration reads as last
-##     one did, and each fact stands in one place:
+##     one did. Each fact stands in one place:
 ##
 ##     ```
 ##     header      title, status, pin and run; contents
@@ -21,13 +21,13 @@
 ##   Header cites number and status. Frozen proposal shows pin its last evaluation was taken at,
 ##     since library has moved past it.
 ##   Deferred proposal is tested apart from evaluation, so it shows no verdict and no claim at
-##     pin: its chip says so, in place of failing `no evaluation`, and its evidence is its notes.
+##     pin. Its chip says so, in place of failing `no evaluation`, and its evidence is its notes.
 ##   Ids carry proposal's name, so list page holds every proposal and contents still lead home.
 ##
 ##   Figure paragraph embeds SVG it names, whole, so figure takes page's colours and font
-##     faces; one whose file is absent renders as its text, and `drive` names it.
+##     faces. One whose file is absent renders as its text, and `drive` names it.
 ##
-##   Argument comes first, as Architect ordered on 2026-10-16: reader meets idea and its cost,
+##   Argument comes first, as Architect ordered on 2026-10-16. Reader meets idea and its cost,
 ##     and appendix holds what checks it.
 
 {.experimental: "strictFuncs".}
@@ -39,8 +39,8 @@ import ./[evaluation, shell]
 
 
 const TEXT_DEFERRED* = "deferred, tested apart"
-  ## Fill chip of deferred proposal where evaluation would stand: it waits on release outside
-  ##   project, so general evaluation leaves it out.
+  ## Fill chip of deferred proposal where evaluation would stand.
+  ##   It waits on release outside project, so general evaluation leaves it out.
 
 
 func citeLinked*(proposal: Proposal, urls: Table[string, string]): string =
