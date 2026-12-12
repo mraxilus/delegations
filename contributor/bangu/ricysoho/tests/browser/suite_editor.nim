@@ -122,8 +122,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_SE_SELTAU = "lo se klama zdani cu barda"
     ## pa tanru poi zo se cu galfi le seltau be ke'a to `D3 b` pe `#1186` toi
     ##   .i no sumti cu zvati pa stuzi be zo klama
-  ROWS_SE_KLAMA = ["k1 destination", "k2 goer", "k3 origin", "k4 route", "k5 means"]
+  ROWS_SE_KLAMA = ["1 destination", "2 goer", "3 origin", "4 route", "5 means"]
     ## le namcu .e le glico cmene be ro stuzi be lu se klama li'u ta'i le porsi be ri
+    ##   .i ro namcu cu ponse no lerfu ki'u lo nu le seltau na selbri to `#1303D12 b` toi
   TEXT_XE = "mi xe prami do"
     ## pa cmavo be `SE` cu galfi pa stuzi poi le liste be lo cmene cu na vasru ke'a
     ##   .i zo prami cu ponse re cmene po'o to `names.nim` toi
@@ -139,10 +140,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa valsi cu ralju re selbri pe pa tricu to `#1303D7 a` toi
   NUMBERS_REPEAT = ["k2", "k′1", "k′2"]  ## le namcu be ro sumti pe `TEXT_REPEAT`
   TEXT_SELTAU_LETTERS = "lo barda bloti cu klama"
-    ## pa seltau poi ralju no selbri cu frica ro selbri ne'i le karda be vo'a to `#1303D8` toi
+    ## pa seltau poi ralju no selbri cu ponse no lerfu ne'i le karda be vo'a to `#1303D12 b` toi
   TEXT_ABSTRACTION_LETTERS = "mi djuno lo du'u do klama"
     ## pa jufra poi zo du'u cu ponse lo stuzi gi'e na selbri ne'i ke'a to `#1303D9` toi
   NUMBERS_ABSTRACTION = ["d1", "d2", "k1"]  ## le namcu be ro sumti pe `TEXT_ABSTRACTION_LETTERS`
+  TEXT_NU = "lo nu do nupre cu nandu"
+    ## le valsi be pa selbri cu cfari fi zo nu poi ponse pa stuzi gi'e na selbri to `#1303D12 b` toi
+  NUMBERS_NU = ["na1", "nu1"]  ## le namcu be ro sumti pe `TEXT_NU`
   TEXT_NESTED = "mi djica fe lo nu do klama fi lo zarci"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati pa drata sumti poi pa tcita cu lidne
     ##     ke'a to `#1186` toi
@@ -2224,17 +2228,17 @@ proc runSuite() {.async.} =
   expectThat labelChosen(barInnermost(Category.Bridi, klamas[1])).contains("k′3 origin"),
       "chosen bridi spells each place by letters of its frame: " &
       labelChosen(barInnermost(Category.Bridi, klamas[1]))
-  # pa seltau cu ponse lo lerfu poi frica ro selbri gi'e na galfi ri to `#1303D8` toi
+  # pa seltau cu ponse no lerfu gi'e na galfi le lerfu be lo selbri to `#1303D12 b` toi
   drawn(cstring(TEXT_SELTAU_LETTERS).toModel(true), none((int, int, bool)))
   await settled()
-  for (word, letters) in [("barda", "ba"), ("bloti", "b")]:
+  for (word, letters) in [("barda", ""), ("bloti", "b")]:
     discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt(word) & "\"]")).click()
     let numbers = shownAll("#lesson table.places th")
     expectThat numbers.len > 0 and toSeq(0 ..< numbers.len).allIt(
         numbers[it] == letters & $(it + 1)),
-        "card of seltau parts it from each frame, and frame keeps one letter: " & $numbers
+        "card of seltau shows its numbers alone, and frame keeps one letter: " & $numbers
     editor.keyed("Escape", "Escape", false, false)
-  # zo du'u cu ponse lo lerfu poi frica ro selbri gi'e na galfi ri to `#1303D9` toi
+  # zo du'u cu ponse no lerfu gi'e na galfi le lerfu be lo selbri to `#1303D9` .e `#1303D12 b` toi
   drawn(cstring(TEXT_ABSTRACTION_LETTERS).toModel(true), none((int, int, bool)))
   await settled()
   expectThat numbersDrawn() == @NUMBERS_ABSTRACTION,
@@ -2242,8 +2246,17 @@ proc runSuite() {.async.} =
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("du'u") & "\"]")).click()
   let numbers_abstraction = shownAll("#lesson table.places th")
   expectThat numbers_abstraction.len > 0 and numbers_abstraction.allIt(
-      it.startsWith("du") and it.number.len > 0),
-      "card of abstraction parts it from each frame: " & $numbers_abstraction
+      it.len > 0 and it.allCharsInSet(Digits)),
+      "card of abstraction shows its numbers alone: " & $numbers_abstraction
+  editor.keyed("Escape", "Escape", false, false)
+  # zo nu cu ponse no lerfu gi'e na galfi le lerfu be zo nupre to `#1303D12 b` toi
+  drawn(cstring(TEXT_NU).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat numbersDrawn() == @NUMBERS_NU,
+      "abstraction takes no letters, so frame of nupre keeps its two: " & $numbersDrawn()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("nu") & "\"]")).click()
+  let numbers_nu = shownAll("#lesson table.places th")
+  expectThat numbers_nu == @["1"], "card of nu shows its one number alone: " & $numbers_nu
   editor.keyed("Escape", "Escape", false, false)
   ended "Places of each frame take letters of its head word on bars, tags, card, structure " &
       "and palette, as Architect ruled in #1303"
