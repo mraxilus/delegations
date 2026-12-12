@@ -3303,8 +3303,26 @@ backticks may wrap. A line without a step ends the span, so a span ends with its
   there.
 - `reading` reads the lines of one comment in order, once. `linesRun` gives each line the run
   that it opens inside, and the check of commented code and the aligned column read it too.
-- Cost: double-quoted text that wraps opens outside its quotes on the next line. A quote left open
-  runs to the end of its own line alone.
+- A span in backticks reads before any double quote (#1310). CommonMark 0.31.2, section 6.1, ranks
+  a code span over each of its inline marks but an HTML tag and an autolink. It has no mark of a
+  quote, so the rank over a quote is a choice of knoller by analogy, and no rule of CommonMark.
+- Double quotes pair in order outside each span. So quoted text may hold a span, and a quote
+  inside a span pairs with none.
+- The last quote with no pair, as the mark of an inch in `5"`, is plain text. So each reader reads
+  the text after it.
+- Cost: double-quoted text that wraps reads as prose on each of its lines. So a path or a name in
+  it takes backticks there.
+- Cost: two marks of an inch on one line pair as a quote, so the text between them reads as a
+  quote. A span in backticks between them stays a code string.
+- Cost: a quote shields no backtick. So a lone backtick in quotes opens a run, as a lone one
+  outside quotes does. Write such a backtick in a span of two, as `messages.nim` does.
+- Verified by the default run of knoller over each project of the tree, 2026-12-12. This reading
+  and the reading that opens a span to the end of the text give the same findings.
+- Verified by `suites/test_outlines.nim` and `suites/test_claims.nim`. They read the text after a
+  lone quote, a span that holds a quote or stands between two, and a pair that holds a span.
+- Verified by a law in `suites/test_outlines.nim`, over each text of up to 6 bytes of a letter, a
+  space, a quote and a backtick. A quote moves no backtick span, and each pair holds a span whole
+  or stands apart from it. Each quote outside the spans pairs, but the last of an odd count.
 - Cost: a run that no line of its paragraph closes masks the rest of its own line. CommonMark
   reads such a run as literal backticks.
 - Verified by `suites/test_claims.nim`, with a path that wraps, a span that a blank line ends, and
@@ -3393,6 +3411,10 @@ ruled on #1235 (D5 b). The width is `LINE_MAX` of `form.nim`, the bound of a lin
 - A sentence passes where it fits once its longest code string is removed, as the Architect ruled
   on #1272 (D1 b). A code string is a span in backticks or a URL. So one code string may make a
   sentence long, as one token may make a line wide (`isUnbreakable`).
+- A span in backticks is a code string wherever double quotes stand, since it reads before them
+  (`## Claims`). So a period inside it ends no sentence. A `#` line whose quotes hold a call and a
+  span reads as prose, since the quotes hide the call. Verified by `suites/test_sentences.nim`,
+  with the line that #1310 found.
 - Where the comments of a file keep their own language, the rule reads no sentence, as the
   Architect ruled on #1235 (D3 a). The chain runs the check only where its caller says that it
   reads sentences (`should_read_sentences`).

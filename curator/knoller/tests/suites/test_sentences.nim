@@ -93,3 +93,32 @@ suite "Article VI":
       check Rule.WidthSentence notin
           checkSource(path, source, dialect, should_read_sentences = false).mapIt(it.rule)
       check Rule.WidthSentence in checkSource(path, source, dialect).mapIt(it.rule)
+
+
+  test "VI.2 lone double quote opens no span, so span in backticks after it is code":
+    # Case of #1310, on line of `curator/audit` that critic of group c of #1309 found.
+    #   Lone `"` of `5"` read rest of sentence as quote, so its span in backticks counted.
+    #   Domain: lone quote before span, and lone quote in sentence long without span.
+    let span = "`tokens of each call of kind`"  # 30 runes
+    check found("  # Cell of 5\" width reads value of each claim, and counts each figure it " &
+        "finds before\n  #     " & span & " here.\n").len == 0  # 88 without span
+    check found("## 5\" " & span & " " & sentence(89) & "\n").len == 0  # 93 without span
+    check found("## 5\" " & sentence(101) & "\n") == @[(1, 4, "104")]  # no span to remove
+    # Case of reviewer of #1402: period in span after lone quote ended sentence.
+    check found("  # Cell of 5\" reads `a. Bx` and value of each claim, and counts each figure " &
+        "it finds before it\n  #     reads more of it here.\n") ==
+        @[(1, 5, "114")]  # 106 without span
+
+
+  test "VI.2 backtick span reads before double quotes, so span between or inside them is code":
+    # Case of reviewers of #1402: quote paired past span in backticks, so span counted.
+    #   Second review: `#` line whose quotes held call and span read as code, so no sentence.
+    #   Domain: span between marks, quote inside span, quote on next line, and call in quotes.
+    check found("  # Cell of 5\" width reads `tokens of each call of kind` and value of each " &
+        "claim, and 6\" cell\n  #     counts each figure here.\n").len == 0  # 85 without span
+    check found("  # Cell of 5\" width reads value of each claim, and counts each figure it " &
+        "finds before here\n  #     `tokens of \"each call\" of kind` here.\n").len == 0  # 94
+    check found("  # Cell of 5\" width reads `tokens of each call of kind` and value of each " &
+        "claim it finds\n  #     before \"x\" here.\n").len == 0  # 72 without span
+    check found("  # message reads \"call f(x) at `y`\" and each word of each claim, and counts " &
+        "each figure it finds\n  #     before it reads x.nim here.\n") == @[(1, 5, "121")]
