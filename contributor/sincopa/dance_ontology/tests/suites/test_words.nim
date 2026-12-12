@@ -18,7 +18,7 @@ from ../../src/dance_ontology/measure import `$`, `'turns`, `+`, Metres, Turns
 from ../../src/dance_ontology/rotation import Dancer, facing, name, QuarterTurns, seenAfter
 
 
-const
+const  #  Locate report, and count columns audit holds each line to.
   REPORT = currentSourcePath().parentDir.parentDir.parentDir / "simulation" / "verdicts.md"
     ## Locate report simulation writes, which opens by printing its translation table.
   COLUMNS_AUDIT = 100

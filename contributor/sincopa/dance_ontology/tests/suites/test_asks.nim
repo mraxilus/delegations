@@ -23,7 +23,7 @@ from ../../src/dance_ontology/draw/route import armOver, isSwanFaceToBack, strai
 import ../../src/dance_ontology/[frame, measure]
 
 
-const
+const  #  Set face, rounding, bounds, floors and refusals laws of Reference read.
   NOSE = 0.12  ## Set metres nose sits ahead of head's axis, by ANSUR II head length 0.20 / 0.19 m.
   FACE_HALF = 0.07  ## Set metres from middle of face to cheek: half breadth across cheekbones,
                     ##   about 0.14 m by ANSUR II.
@@ -124,6 +124,7 @@ func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
   ##     is simulation's y.
 
   func page(radians: float): float = 90.0 - radToDeg(radians)
+    ## Turn simulation's bearing into page's: degrees clockwise from up page.
 
   let
     (one, two) = (stance[Body.One], stance[Body.Two])

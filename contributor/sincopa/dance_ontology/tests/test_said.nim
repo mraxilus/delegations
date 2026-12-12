@@ -40,7 +40,7 @@ import ../app/app {.all.}
 import ../src/dance_ontology
 
 
-const
+const  #  Set floors of what laws read, and count failures listed.
   FLOOR_MOMENTS = 394
     ## Set floor of moments read: half of 788, every still's and sweep's, read 2026-10-12.  Reader
     ##   that loses its way, by wrong file or wrong keys, reads nearly none.

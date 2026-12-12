@@ -19,7 +19,7 @@ import ../../design/[parts, rules]
 from ../../src/dance_ontology/rotation import nil
 
 
-const
+const  #  Locate documents, and name terms, places and samples glossary laws read.
   ROOT = currentSourcePath().parentDir.parentDir.parentDir
     ## Locate project, whose sources and documents these laws read.
   GLOSSARY = ROOT / "GLOSSARY.md"  ## Locate vocabulary this project agreed, beside its code.

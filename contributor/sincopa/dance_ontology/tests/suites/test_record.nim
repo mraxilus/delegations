@@ -10,7 +10,7 @@ import std/[atomics, os, strformat, unittest]
 import ../../design/record
 
 
-const
+const  #  Name stamps, and count jobs and threads of stub recording.
   STAMPS: array[Recording, string] = ["stamp-of-rig", "stamp-of-modelled", "stamp-of-answers",
                                       "stamp-of-verdicts"]
     ## Name stamp of each recording, as recorder keys its results.

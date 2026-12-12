@@ -24,7 +24,7 @@ from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, isAtLeas
   isNoughtSquare, Metres, Radians, toRadians, TOLERANCE_ABS, Turns
 
 
-const
+const  #  Set distance, holds, turns, samples and bounds laws of reader read.
   APART = Metres(0.40)
   PAIRS = [(@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
               Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])], false),

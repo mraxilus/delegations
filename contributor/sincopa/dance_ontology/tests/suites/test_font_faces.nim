@@ -17,7 +17,7 @@ import std/[os, sequtils, strutils, unittest]
 import ../../design/[font_faces, page]
 
 
-const
+const  #  Hold pages font faces are joined to, and paths of store and Explorer.
   DOCUMENT = "<!doctype html>\n<html>\n<head>\n<title>T</title>\n" &
       "<style>p{}</style>\n</head>\n<body>x</body>\n</html>"
     ## Hold whole page, of shape `pages/app/index.html` carries.

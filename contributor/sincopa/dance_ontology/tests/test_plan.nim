@@ -27,7 +27,7 @@ from ../simulation/shoulder import GIVE_EDGE, outside
 import ../src/dance_ontology/measure
 
 
-const
+const  #  Count samples, and set floors, bounds, winds and holds laws of planner read.
   SAMPLES = 64  ## Count seeded random poses each kinematic law is asked of.
   FLOOR_EDGE = 7
     ## Set floor of each case judge's law at shoulder's edge reads, so it reads all four: held arm

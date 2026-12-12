@@ -24,7 +24,7 @@ from ../../src/dance_ontology/measure import `+`, `-`, `<`, `<=`, `=~`, abs, cos
   isAtLeast, Radians, sin, toDegrees, toRadians, TOLERANCE_ABS
 
 
-const
+const  #  Set printed places, bounds, samples, floors and tables of two studies laws read.
   PRINTED = 0.5e-5
     ## Allow half of printed fifth place, Table 3.3: figure worked from rows rounds to one printed,
     ##   half way included.

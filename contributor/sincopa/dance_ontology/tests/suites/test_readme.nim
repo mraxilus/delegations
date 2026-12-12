@@ -17,7 +17,7 @@ import std/[os, sequtils, strutils, unittest]
 import ../../design/[plain, rules]
 
 
-const
+const  #  Name READMEs held, and where ledger of rules is quoted.
   WRITTEN = ["simulation/README.md", "design/README.md"]  ## List READMEs held so far.
   RULED = "design/README.md"  ## Name README quoting ledger, one `### Rule N` heading per rule.
   HEADING = "### Rule "  ## Open heading rule's quotation sits under.

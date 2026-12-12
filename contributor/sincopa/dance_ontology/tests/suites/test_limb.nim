@@ -18,7 +18,7 @@ from ../../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/
   `=~`, abs, cos, Degrees, isAtLeast, Metres, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 
 
-const
+const  #  Set distance, arms, samples, floors and noise of reader that laws of limb read.
   APART = Metres(0.40)
   LEFT = Arm.Left
   RIGHT = Arm.Right
