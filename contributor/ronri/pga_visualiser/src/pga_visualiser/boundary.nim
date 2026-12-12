@@ -48,8 +48,10 @@ type  #  Define rigid motion, and what crossing tally counts.
     ##   Turn about line and slide along that same line, held as one value.
     ##     See `motors.nim` for algebra that builds and composes one.
     ##   Eight named floats rather than `Multivector` field.
-    ##     `Camera` holds one and crosses 55 by-value parameters.
-    ##       JS backend deep-copies every one of them through `nimCopy` (Article VII.1).
+    ##     `Camera` holds one, and JS backend deep-copies camera through `nimCopy` (Article VII.1).
+    ##       Where routine returns or stores camera, as `camera.placed` and its callers do.
+    ##       Where callee binds parameter to `var` it changes, as `interaction.gapDollied` does.
+    ##       Never at call itself (STYLE.md §7; read in emitted JS).
     ##     Eight floats in one object cost what `Position`'s three cost.
     ##       Nested `Multivector` costs sixteen more and one object deeper.
     ##     Lifted through `toMultivector` where algebra is applied, which is once for each frame

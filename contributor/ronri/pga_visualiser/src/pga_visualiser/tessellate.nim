@@ -675,10 +675,9 @@ proc tessellateObject*(
   ##   `radius` is how large point is drawn, in world units; every other kind ignores it.
   ##     Horizon point stands at `radius_horizon`, where any radius falls to least
   ##     on-screen size, so star reads as dot whatever its object says.
-  ##   `placed` is `var` because nothing here writes it (Art. VII.1).
-  ##     Under JS backend value parameter is deep-copied at every call, and caller
-  ##     emitting thousand placements per frame would copy thousand nested objects.
-  ##     Invisible to allocation grep because parameter looks like read.
+  ##   `placed` is `var` though nothing here writes it, as STYLE.md §1 asks of large value read.
+  ##     On JS backend, 2.4.2 copies no by-value parameter at call either (STYLE.md §7).
+  ##       So `var` saves no copy there, and costs each caller mutable placement.
   ##     Nothing here assigns to it, and nothing may.
   ##   Two steps are still charged to placing side, deliberately.
   ##     Horizon marker's stand-off and line's two vanishing points are multivector
