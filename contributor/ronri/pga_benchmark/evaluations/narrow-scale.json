@@ -3,7 +3,7 @@
   "kind": "evaluation",
   "name": "narrow-scale",
   "path": "proposals/15-narrow-scale",
-  "edits_digest": "e7a534e102ee83c5",
+  "edits_digest": "1b06d87b6a614135",
   "taken": {
     "date": "2026-12-12",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 173",
@@ -132,559 +132,559 @@
       },
       "times": {
         "wedge": [
-          19.62,
-          14.75,
-          0.9991
+          14.74,
+          14.74,
+          0.9997
         ],
         "wedge_anti": [
-          18.58,
+          13.57,
           13.59,
-          0.9929
+          1.0007
         ],
         "wedge_dot": [
-          46.36,
-          35.61,
-          0.9142
+          35.53,
+          35.59,
+          0.9998
         ],
         "wedge_dot_anti": [
-          44.49,
+          35.65,
           35.67,
-          0.9931
+          1.0002
         ],
         "dot": [
-          4.96,
-          4.95,
+          4.65,
+          4.65,
           1.0006
         ],
         "dot_anti": [
-          4.86,
-          4.51,
-          1.0007
+          4.38,
+          4.47,
+          1.0002
         ],
         "contract_bulk": [
-          12.46,
-          9.71,
-          1.0011
+          9.67,
+          9.68,
+          0.9996
         ],
         "contract_weight": [
-          5.94,
-          4.67,
-          0.9949
+          4.65,
+          4.51,
+          0.9968
         ],
         "expand_bulk": [
-          6.62,
-          5.48,
-          0.9928
+          5.16,
+          5.14,
+          0.9943
         ],
         "expand_weight": [
-          12.08,
-          10.93,
-          0.9409
+          10.92,
+          10.92,
+          0.998
         ],
         "add": [
-          3.72,
-          3.35,
-          0.9936
+          3.26,
+          3.33,
+          1.0149
         ],
         "subtract": [
-          3.53,
-          3.25,
-          0.9839
+          3.23,
+          3.24,
+          0.9904
         ],
         "project_central": [
-          21.59,
           18.44,
-          0.9918
+          18.42,
+          0.9771
         ],
         "project_central_anti": [
-          28.91,
-          24.57,
-          0.9243
+          24.53,
+          22.88,
+          0.9991
         ],
         "project_orthogonal": [
-          30.25,
-          24.82,
-          0.9481
+          24.68,
+          22.96,
+          0.9993
         ],
         "project_orthogonal_anti": [
-          21.28,
-          19.63,
-          0.9899
+          16.22,
+          16.18,
+          0.9971
         ],
         "scale": [
+          3.82,
           3.83,
-          3.85,
-          1.0018
+          0.9996
         ],
         "bulk": [
-          3.18,
-          3.09,
-          1.0018
+          2.85,
+          2.8,
+          0.9972
         ],
         "weight": [
-          3.51,
-          3.38,
-          1.0173
+          3.02,
+          2.95,
+          0.996
         ],
         "complement_right": [
-          3.17,
-          3.21,
-          1.0027
+          2.75,
+          2.73,
+          0.9957
         ],
         "complement_left": [
-          4.38,
-          4.45,
-          1.0189
+          4.27,
+          4.34,
+          1.0059
         ],
         "reverse": [
-          4.01,
-          3.83,
-          1.0065
+          3.63,
+          3.6,
+          0.9888
         ],
         "reverse_anti": [
-          3.1,
-          2.93,
-          0.9981
+          2.61,
+          2.58,
+          0.9977
         ],
         "dual_bulk": [
-          3.63,
-          3.45,
-          1.0024
+          3.35,
+          3.36,
+          1.0038
         ],
         "dual_weight": [
-          3.23,
-          3.18,
-          1.0101
+          2.87,
+          2.85,
+          1.0002
         ],
         "negate": [
-          2.84,
-          2.88,
-          1.0
+          2.67,
+          2.77,
+          0.9989
         ],
         "norm_bulk": [
-          2.47,
-          2.42,
-          1.0013
+          1.89,
+          1.89,
+          1.0005
         ],
         "norm_weight": [
-          2.5,
-          2.41,
-          1.0081
+          1.89,
+          1.91,
+          1.003
         ],
         "norm_bulk_squared": [
-          4.4,
-          4.3,
-          1.0017
+          3.39,
+          3.4,
+          0.9997
         ],
         "norm_weight_squared": [
-          3.93,
-          3.85,
-          0.9992
+          3.78,
+          3.84,
+          1.001
         ],
         "norm": [
-          3.16,
-          2.65,
-          0.9996
+          2.62,
+          2.62,
+          0.9991
         ],
         "normalize_bulk": [
-          5.2,
-          3.91,
-          1.0
+          3.86,
+          3.87,
+          0.9999
         ],
         "normalize_weight": [
-          5.14,
-          3.94,
-          0.9987
+          3.87,
+          3.87,
+          1.0001
         ],
         "unitize": [
-          5.15,
-          4.96,
-          1.0138
+          3.87,
+          3.87,
+          1.0004
         ],
         "attitude": [
-          3.19,
-          3.11,
-          1.0061
+          2.85,
+          2.87,
+          1.0014
         ],
         "select_grade": [
-          12.31,
-          11.41,
-          1.0
+          10.55,
+          10.54,
+          0.9908
         ],
         "select_grade_anti": [
-          12.7,
-          12.29,
-          0.9896
+          11.47,
+          11.41,
+          0.994
         ],
         "select_part": [
-          0.71,
-          0.68,
-          1.0029
+          0.67,
+          0.67,
+          0.9985
         ],
         "support": [
-          47.15,
-          42.62,
-          1.0004
-        ],
-        "support_anti": [
-          45.89,
-          42.05,
-          0.9966
-        ],
-        "wedge_point_point": [
-          19.95,
-          14.8,
-          0.9996
-        ],
-        "wedge_line_point": [
-          19.55,
-          18.98,
+          36.6,
+          36.63,
           0.9992
         ],
-        "wedge_point_line": [
-          19.65,
-          19.73,
+        "support_anti": [
+          37.11,
+          37.04,
+          0.9999
+        ],
+        "wedge_point_point": [
+          14.77,
+          14.78,
           1.0003
+        ],
+        "wedge_line_point": [
+          14.8,
+          14.84,
+          1.0006
+        ],
+        "wedge_point_line": [
+          16.01,
+          18.02,
+          1.0008
         ],
         "wedge_anti_plane_plane": [
-          17.99,
-          18.1,
-          1.0004
+          14.7,
+          14.71,
+          1.001
         ],
         "wedge_anti_plane_line": [
-          18.07,
-          14.71,
-          1.0003
-        ],
-        "wedge_anti_line_plane": [
-          17.9,
-          14.94,
-          1.0004
-        ],
-        "wedge_anti_line_line": [
-          17.43,
-          16.83,
+          14.67,
+          14.69,
           1.0016
         ],
+        "wedge_anti_line_plane": [
+          14.67,
+          14.68,
+          1.0011
+        ],
+        "wedge_anti_line_line": [
+          14.71,
+          14.73,
+          1.0002
+        ],
         "wedge_anti_point_plane": [
-          17.91,
-          15.15,
-          0.9875
+          14.67,
+          14.67,
+          0.9997
         ],
         "dot_point_point": [
-          5.1,
           5.03,
+          5.0,
           1.0008
         ],
         "dot_line_line": [
-          5.07,
-          4.99,
-          1.0022
+          4.82,
+          4.98,
+          0.9995
         ],
         "dot_plane_plane": [
-          5.04,
-          5.05,
-          0.9996
+          4.65,
+          4.62,
+          0.9987
         ],
         "dot_anti_point_point": [
-          4.78,
-          4.68,
-          1.0001
+          4.39,
+          4.46,
+          0.9994
         ],
         "dot_anti_line_line": [
-          4.77,
-          4.71,
-          1.001
+          4.39,
+          4.46,
+          1.0001
         ],
         "dot_anti_plane_plane": [
-          4.78,
-          4.7,
-          1.0025
+          4.4,
+          4.46,
+          0.998
         ],
         "wedge_dot_anti_motor_motor": [
-          44.08,
-          36.52,
-          0.9993
+          35.68,
+          35.67,
+          1.0
         ],
         "transform_point_motor": [
-          89.93,
-          73.11,
-          0.9996
-        ],
-        "transform_line_motor": [
-          94.91,
-          72.18,
-          0.9993
-        ],
-        "transform_plane_motor": [
-          85.08,
-          72.19,
-          0.9998
-        ],
-        "project_orthogonal_point_plane": [
-          29.6,
-          23.09,
+          71.67,
+          71.77,
           1.0002
         ],
+        "transform_line_motor": [
+          72.16,
+          72.17,
+          1.0004
+        ],
+        "transform_plane_motor": [
+          71.7,
+          72.17,
+          1.0005
+        ],
+        "project_orthogonal_point_plane": [
+          22.92,
+          22.91,
+          0.9996
+        ],
         "project_orthogonal_point_line": [
-          29.18,
-          28.4,
-          0.9997
+          22.85,
+          22.85,
+          0.9996
         ],
         "project_orthogonal_line_plane": [
-          22.92,
-          27.85,
-          0.9997
-        ],
-        "support_line": [
-          43.91,
-          36.71,
+          22.85,
+          22.85,
           0.9999
         ],
-        "support_plane": [
-          45.75,
-          43.71,
-          0.9997
-        ],
-        "support_anti_point": [
-          47.48,
-          41.01,
-          0.9819
-        ],
-        "support_anti_line": [
-          40.6,
-          39.38,
-          1.0025
-        ],
-        "reverse_anti_motor": [
-          3.17,
-          2.81,
+        "support_line": [
+          36.62,
+          36.62,
           1.0007
         ],
+        "support_plane": [
+          38.9,
+          38.9,
+          1.0
+        ],
+        "support_anti_point": [
+          40.14,
+          40.13,
+          0.9992
+        ],
+        "support_anti_line": [
+          37.18,
+          37.17,
+          0.9989
+        ],
+        "reverse_anti_motor": [
+          2.79,
+          2.78,
+          0.9979
+        ],
         "unitize_motor": [
-          5.14,
-          4.2,
-          0.9807
+          4.12,
+          4.12,
+          1.0015
         ],
         "norm_weight_motor": [
-          2.53,
-          2.02,
-          0.9884
+          1.99,
+          1.99,
+          1.0002
         ],
         "norm_bulk_motor": [
-          2.13,
-          2.08,
-          0.9952
+          2.04,
+          2.05,
+          1.0116
         ],
         "complement_right_point": [
           2.96,
-          2.97,
-          0.9995
+          2.96,
+          0.9988
         ],
         "complement_left_point": [
-          4.62,
-          4.63,
-          0.9987
+          4.59,
+          4.61,
+          1.0065
         ],
         "reverse_point": [
-          4.16,
-          4.1,
-          1.0153
+          3.84,
+          3.87,
+          0.9953
         ],
         "reverse_anti_point": [
-          3.22,
-          2.79,
-          0.9979
+          2.78,
+          2.78,
+          1.0016
         ],
         "dual_bulk_point": [
-          3.82,
-          3.71,
-          1.0043
+          3.57,
+          3.56,
+          1.0006
         ],
         "dual_weight_point": [
-          3.44,
-          3.2,
-          0.9977
+          3.05,
+          3.07,
+          1.0032
         ],
         "bulk_point": [
-          3.34,
-          3.15,
-          0.9811
+          3.04,
+          3.03,
+          0.9981
         ],
         "weight_point": [
-          3.71,
-          3.28,
-          0.993
+          3.18,
+          3.18,
+          1.0005
         ],
         "norm_bulk_point": [
-          2.58,
           2.04,
-          0.994
+          2.05,
+          1.0043
         ],
         "norm_weight_point": [
-          2.57,
-          2.06,
-          0.9959
+          2.04,
+          2.04,
+          1.0102
         ],
         "norm_bulk_squared_point": [
-          4.65,
-          3.74,
-          0.9996
-        ],
-        "norm_weight_squared_point": [
-          4.1,
-          4.09,
-          0.9913
-        ],
-        "unitize_point": [
-          5.27,
-          4.2,
-          0.9842
-        ],
-        "attitude_point": [
-          3.26,
-          3.2,
-          1.0023
-        ],
-        "complement_right_line": [
-          3.25,
-          2.98,
-          0.9965
-        ],
-        "complement_left_line": [
-          4.62,
-          4.59,
-          0.993
-        ],
-        "reverse_line": [
-          3.88,
-          3.86,
-          1.0162
-        ],
-        "reverse_anti_line": [
-          3.05,
-          2.61,
-          0.9992
-        ],
-        "dual_bulk_line": [
-          3.59,
-          3.44,
-          1.0084
-        ],
-        "dual_weight_line": [
-          3.23,
-          2.98,
+          3.67,
+          3.67,
           1.0013
         ],
+        "norm_weight_squared_point": [
+          4.09,
+          4.09,
+          0.999
+        ],
+        "unitize_point": [
+          4.13,
+          4.17,
+          1.0037
+        ],
+        "attitude_point": [
+          3.03,
+          3.03,
+          0.9984
+        ],
+        "complement_right_line": [
+          2.96,
+          2.95,
+          0.9998
+        ],
+        "complement_left_line": [
+          4.59,
+          4.6,
+          1.0045
+        ],
+        "reverse_line": [
+          3.82,
+          3.78,
+          0.9972
+        ],
+        "reverse_anti_line": [
+          2.58,
+          2.57,
+          0.9991
+        ],
+        "dual_bulk_line": [
+          3.31,
+          3.27,
+          0.997
+        ],
+        "dual_weight_line": [
+          2.84,
+          2.83,
+          0.9998
+        ],
         "bulk_line": [
-          3.24,
-          3.0,
-          1.0091
+          2.82,
+          2.8,
+          0.9967
         ],
         "weight_line": [
-          3.6,
-          3.14,
-          0.9993
+          2.98,
+          2.94,
+          1.0018
         ],
         "norm_bulk_line": [
-          2.43,
-          2.37,
-          0.9957
+          1.93,
+          1.93,
+          0.9955
         ],
         "norm_weight_line": [
-          2.53,
-          1.94,
-          0.993
+          1.93,
+          1.93,
+          0.9977
         ],
         "norm_bulk_squared_line": [
-          4.63,
-          3.66,
-          1.0012
+          3.39,
+          3.39,
+          1.0003
         ],
         "norm_weight_squared_line": [
-          4.12,
           4.08,
-          0.9968
+          4.09,
+          1.0068
         ],
         "unitize_line": [
-          5.7,
-          4.23,
-          0.994
+          4.17,
+          4.18,
+          1.0084
         ],
         "attitude_line": [
-          3.49,
-          3.21,
-          0.9962
+          3.08,
+          3.05,
+          0.9958
         ],
         "complement_right_plane": [
-          3.42,
-          2.98,
-          0.9997
+          2.96,
+          2.96,
+          1.0003
         ],
         "complement_left_plane": [
-          4.83,
-          4.68,
-          0.9983
+          4.61,
+          4.61,
+          0.9969
         ],
         "reverse_plane": [
-          4.56,
-          4.12,
-          0.9862
+          3.84,
+          3.84,
+          0.9889
         ],
         "reverse_anti_plane": [
-          3.37,
-          2.81,
-          0.9979
+          2.79,
+          2.78,
+          0.9984
         ],
         "dual_bulk_plane": [
-          3.98,
-          3.75,
-          0.9938
+          3.59,
+          3.54,
+          0.9961
         ],
         "dual_weight_plane": [
-          3.46,
-          3.25,
+          3.13,
+          3.06,
           0.9981
         ],
         "bulk_plane": [
-          3.42,
-          3.24,
-          1.001
+          3.13,
+          3.03,
+          0.9944
         ],
         "weight_plane": [
-          3.92,
-          3.4,
-          0.9382
+          3.24,
+          3.19,
+          0.9992
         ],
         "norm_bulk_plane": [
-          2.66,
-          2.1,
-          0.9891
+          2.05,
+          2.05,
+          1.0002
         ],
         "norm_weight_plane": [
-          2.8,
-          2.1,
-          0.9744
+          2.05,
+          2.05,
+          0.9987
         ],
         "norm_bulk_squared_plane": [
-          4.95,
-          3.8,
-          0.9878
+          3.67,
+          3.67,
+          0.9991
         ],
         "norm_weight_squared_plane": [
-          4.13,
-          4.1,
-          0.9945
+          4.08,
+          4.09,
+          1.0052
         ],
         "unitize_plane": [
-          5.64,
-          4.22,
-          0.9947
+          4.14,
+          4.12,
+          1.0003
         ],
         "attitude_plane": [
-          3.38,
-          3.17,
-          0.9981
+          3.06,
+          3.03,
+          0.9949
         ]
       },
       "nan": {},
@@ -1026,523 +1026,523 @@
       "times": {
         "wedge": [
           48.64,
-          48.58,
-          0.9981
+          48.59,
+          1.0011
         ],
         "wedge_anti": [
-          46.36,
-          46.19,
-          0.9964
-        ],
-        "wedge_dot": [
-          223.42,
-          223.12,
-          0.9906
-        ],
-        "wedge_dot_anti": [
-          224.49,
-          224.07,
-          0.9983
-        ],
-        "dot": [
-          9.28,
-          9.29,
-          0.9959
-        ],
-        "dot_anti": [
-          9.1,
-          9.32,
-          1.0029
-        ],
-        "contract_bulk": [
-          46.38,
-          46.39,
-          1.0108
-        ],
-        "contract_weight": [
-          48.21,
-          47.99,
-          1.019
-        ],
-        "expand_bulk": [
-          50.42,
-          50.44,
-          1.0002
-        ],
-        "expand_weight": [
-          56.18,
-          56.1,
-          0.9986
-        ],
-        "add": [
-          6.17,
-          6.17,
-          0.9992
-        ],
-        "subtract": [
-          6.17,
-          6.18,
-          0.9996
-        ],
-        "project_central": [
-          100.57,
-          100.49,
-          0.9981
-        ],
-        "project_central_anti": [
-          89.79,
-          89.85,
+          46.37,
+          46.28,
           0.9982
         ],
-        "project_orthogonal": [
-          100.94,
-          100.78,
-          0.9995
+        "wedge_dot": [
+          223.54,
+          224.68,
+          0.9999
         ],
-        "project_orthogonal_anti": [
-          90.83,
-          90.72,
-          0.998
+        "wedge_dot_anti": [
+          224.7,
+          224.65,
+          1.0011
         ],
-        "scale": [
-          5.4,
-          5.41,
-          0.9994
+        "dot": [
+          9.35,
+          9.33,
+          1.0026
         ],
-        "bulk": [
-          5.94,
-          5.94,
-          0.9993
+        "dot_anti": [
+          9.11,
+          9.68,
+          1.0158
         ],
-        "weight": [
+        "contract_bulk": [
+          46.35,
+          48.99,
+          0.9999
+        ],
+        "contract_weight": [
+          48.2,
+          48.6,
+          0.9971
+        ],
+        "expand_bulk": [
+          50.44,
+          50.46,
+          1.0004
+        ],
+        "expand_weight": [
+          56.23,
+          56.15,
+          1.0001
+        ],
+        "add": [
           6.19,
+          6.18,
+          0.9998
+        ],
+        "subtract": [
+          6.2,
           6.19,
+          0.9976
+        ],
+        "project_central": [
+          100.7,
+          100.65,
+          1.0008
+        ],
+        "project_central_anti": [
+          89.96,
+          89.94,
           0.9997
         ],
+        "project_orthogonal": [
+          101.1,
+          100.96,
+          0.9987
+        ],
+        "project_orthogonal_anti": [
+          90.96,
+          90.9,
+          0.9989
+        ],
+        "scale": [
+          5.41,
+          5.41,
+          1.0007
+        ],
+        "bulk": [
+          5.95,
+          5.95,
+          0.9992
+        ],
+        "weight": [
+          6.2,
+          6.19,
+          0.9999
+        ],
         "complement_right": [
-          4.86,
-          4.87,
-          0.9986
+          4.9,
+          4.88,
+          0.9998
         ],
         "complement_left": [
-          4.87,
-          4.86,
-          0.9981
+          4.93,
+          4.88,
+          0.9985
         ],
         "reverse": [
-          6.21,
-          6.19,
-          0.9931
+          6.22,
+          6.22,
+          1.0002
         ],
         "reverse_anti": [
           6.22,
-          6.19,
-          0.9942
+          6.21,
+          0.9991
         ],
         "dual_bulk": [
-          8.09,
-          8.16,
-          0.9893
+          8.07,
+          8.19,
+          1.0057
         ],
         "dual_weight": [
-          8.17,
-          8.12,
-          0.994
+          8.14,
+          8.19,
+          1.0007
         ],
         "negate": [
-          5.28,
-          5.21,
-          0.9883
+          5.3,
+          5.22,
+          0.9972
         ],
         "norm_bulk": [
-          1.92,
-          1.92,
-          0.997
+          1.93,
+          1.93,
+          0.9982
         ],
         "norm_weight": [
-          1.96,
-          1.96,
-          0.9935
+          1.97,
+          1.97,
+          0.998
         ],
         "norm_bulk_squared": [
+          6.2,
           6.19,
-          6.19,
-          0.9997
+          1.0001
         ],
         "norm_weight_squared": [
-          5.92,
-          5.79,
-          0.9925
+          5.9,
+          5.86,
+          0.9999
         ],
         "norm": [
-          2.8,
-          2.79,
-          1.0021
+          2.96,
+          2.97,
+          1.0095
         ],
         "normalize_bulk": [
-          6.28,
-          6.28,
-          1.0002
+          6.3,
+          6.3,
+          0.9989
         ],
         "normalize_weight": [
-          6.3,
-          6.3,
-          0.9996
+          6.31,
+          6.31,
+          1.0003
         ],
         "unitize": [
           6.29,
           6.29,
-          0.9994
+          1.0004
         ],
         "attitude": [
-          6.71,
-          6.71,
-          0.9995
+          6.72,
+          6.72,
+          0.9999
         ],
         "select_grade": [
-          10.42,
-          10.42,
-          0.9945
+          10.64,
+          10.63,
+          1.0033
         ],
         "select_grade_anti": [
-          11.03,
-          11.02,
-          0.9986
+          11.05,
+          11.07,
+          1.0019
         ],
         "select_part": [
           0.91,
           0.91,
-          0.9984
+          0.9989
         ],
         "bulk_flat": [
+          6.71,
           6.7,
-          6.7,
-          0.9997
+          1.0001
         ],
         "weight_flat": [
-          5.94,
-          5.94,
-          1.0
+          5.95,
+          5.95,
+          1.0002
         ],
         "norm_bulk_flat": [
-          1.97,
-          1.97,
-          0.9988
+          1.98,
+          1.98,
+          0.9962
         ],
         "norm_weight_flat": [
-          1.93,
-          1.93,
-          0.999
+          1.95,
+          1.94,
+          0.9972
         ],
         "norm_bulk_flat_squared": [
-          6.45,
-          6.45,
-          0.9997
-        ],
-        "norm_weight_flat_squared": [
-          5.56,
-          5.49,
-          0.9967
-        ],
-        "norm_radius": [
-          7.06,
-          7.06,
-          1.0008
-        ],
-        "norm_radius_squared": [
-          6.67,
-          6.68,
-          1.0015
-        ],
-        "carrier": [
           6.46,
           6.45,
           0.9998
         ],
-        "carrier_co": [
-          38.79,
-          39.13,
-          1.0083
-        ],
-        "center": [
-          89.03,
-          88.34,
-          0.9919
-        ],
-        "container": [
-          69.32,
-          69.33,
-          0.9995
-        ],
-        "partner": [
-          157.29,
-          176.9,
-          1.1229
-        ],
-        "wedge_round_point_round_point": [
-          48.86,
-          48.83,
-          0.9998
-        ],
-        "wedge_dipole_round_point": [
-          48.85,
-          48.89,
-          1.0001
-        ],
-        "wedge_round_point_dipole": [
-          48.88,
-          48.89,
-          1.0006
-        ],
-        "wedge_circle_round_point": [
-          48.86,
-          48.89,
-          1.0004
-        ],
-        "wedge_round_point_circle": [
-          48.87,
-          48.87,
-          1.0006
-        ],
-        "wedge_dipole_dipole": [
-          48.88,
-          48.86,
-          1.0005
-        ],
-        "wedge_anti_sphere_sphere": [
-          46.31,
-          46.31,
-          1.0019
-        ],
-        "wedge_anti_sphere_circle": [
-          46.32,
-          46.35,
-          1.0008
-        ],
-        "wedge_anti_circle_sphere": [
-          46.34,
-          46.35,
-          0.9998
-        ],
-        "wedge_anti_circle_circle": [
-          46.31,
-          46.33,
-          0.9998
-        ],
-        "wedge_anti_sphere_dipole": [
-          50.21,
-          50.19,
-          1.0014
-        ],
-        "wedge_anti_dipole_sphere": [
-          50.18,
-          50.23,
-          1.0017
-        ],
-        "dot_round_point_round_point": [
-          9.75,
-          9.77,
-          1.002
-        ],
-        "dot_dipole_dipole": [
-          9.76,
-          9.77,
-          1.0017
-        ],
-        "dot_circle_circle": [
-          9.77,
-          9.78,
-          1.0035
-        ],
-        "dot_sphere_sphere": [
-          9.76,
-          9.78,
-          1.0027
-        ],
-        "dot_anti_round_point_round_point": [
-          9.74,
-          9.76,
-          1.0001
-        ],
-        "dot_anti_dipole_dipole": [
-          9.75,
-          9.76,
-          1.0001
-        ],
-        "dot_anti_circle_circle": [
-          9.73,
-          9.74,
-          1.0006
-        ],
-        "dot_anti_sphere_sphere": [
-          9.05,
-          9.04,
-          0.9971
-        ],
-        "complement_right_round_point": [
-          4.87,
-          4.87,
-          1.0012
-        ],
-        "complement_left_round_point": [
-          4.87,
-          4.87,
-          1.0005
-        ],
-        "reverse_round_point": [
-          6.21,
-          6.19,
-          0.9968
-        ],
-        "reverse_anti_round_point": [
-          6.2,
-          6.19,
+        "norm_weight_flat_squared": [
+          5.63,
+          5.6,
           0.998
         ],
+        "norm_radius": [
+          7.17,
+          7.08,
+          0.9975
+        ],
+        "norm_radius_squared": [
+          6.71,
+          6.69,
+          1.0008
+        ],
+        "carrier": [
+          6.5,
+          6.46,
+          0.9997
+        ],
+        "carrier_co": [
+          38.9,
+          39.23,
+          1.0061
+        ],
+        "center": [
+          89.2,
+          88.42,
+          0.9931
+        ],
+        "container": [
+          69.81,
+          69.51,
+          0.996
+        ],
+        "partner": [
+          158.58,
+          177.27,
+          1.1236
+        ],
+        "wedge_round_point_round_point": [
+          48.97,
+          48.9,
+          0.9999
+        ],
+        "wedge_dipole_round_point": [
+          49.0,
+          48.99,
+          0.9995
+        ],
+        "wedge_round_point_dipole": [
+          49.25,
+          49.02,
+          1.0012
+        ],
+        "wedge_circle_round_point": [
+          48.97,
+          48.9,
+          0.999
+        ],
+        "wedge_round_point_circle": [
+          48.95,
+          48.88,
+          0.9981
+        ],
+        "wedge_dipole_dipole": [
+          48.96,
+          48.9,
+          0.9983
+        ],
+        "wedge_anti_sphere_sphere": [
+          46.39,
+          46.37,
+          0.9992
+        ],
+        "wedge_anti_sphere_circle": [
+          46.4,
+          46.41,
+          1.0
+        ],
+        "wedge_anti_circle_sphere": [
+          46.59,
+          46.39,
+          0.9985
+        ],
+        "wedge_anti_circle_circle": [
+          46.54,
+          46.34,
+          0.9959
+        ],
+        "wedge_anti_sphere_dipole": [
+          50.9,
+          50.24,
+          0.9977
+        ],
+        "wedge_anti_dipole_sphere": [
+          50.26,
+          50.25,
+          1.0002
+        ],
+        "dot_round_point_round_point": [
+          9.78,
+          9.77,
+          1.0025
+        ],
+        "dot_dipole_dipole": [
+          9.79,
+          9.76,
+          0.9987
+        ],
+        "dot_circle_circle": [
+          9.79,
+          9.77,
+          0.999
+        ],
+        "dot_sphere_sphere": [
+          9.81,
+          9.79,
+          1.0001
+        ],
+        "dot_anti_round_point_round_point": [
+          9.82,
+          9.88,
+          1.0036
+        ],
+        "dot_anti_dipole_dipole": [
+          9.84,
+          9.85,
+          1.0024
+        ],
+        "dot_anti_circle_circle": [
+          9.81,
+          9.82,
+          1.0017
+        ],
+        "dot_anti_sphere_sphere": [
+          9.19,
+          9.17,
+          1.0015
+        ],
+        "complement_right_round_point": [
+          5.08,
+          4.95,
+          0.9942
+        ],
+        "complement_left_round_point": [
+          4.99,
+          4.94,
+          0.9973
+        ],
+        "reverse_round_point": [
+          6.24,
+          6.22,
+          0.9991
+        ],
+        "reverse_anti_round_point": [
+          6.25,
+          6.21,
+          0.9986
+        ],
         "dual_bulk_round_point": [
-          8.15,
-          8.16,
-          0.9878
+          8.09,
+          8.1,
+          0.9977
         ],
         "dual_weight_round_point": [
           8.15,
-          8.14,
-          0.9977
+          8.17,
+          1.0001
         ],
         "bulk_round_point": [
-          5.94,
-          5.94,
-          0.9996
+          5.95,
+          5.99,
+          1.0008
         ],
         "weight_round_point": [
+          6.2,
           6.19,
-          6.19,
-          1.0
+          0.9999
         ],
         "bulk_flat_round_point": [
+          6.71,
           6.7,
-          6.7,
-          1.0
+          0.9999
         ],
         "weight_flat_round_point": [
+          5.95,
           5.94,
-          5.94,
-          1.0
+          0.9999
         ],
         "norm_bulk_round_point": [
-          1.93,
-          1.95,
-          1.0096
+          1.96,
+          1.96,
+          0.9975
         ],
         "norm_weight_round_point": [
-          1.94,
-          1.95,
-          1.0018
+          1.97,
+          1.96,
+          0.9958
         ],
         "norm_bulk_flat_round_point": [
-          1.96,
-          1.96,
-          1.0022
+          1.97,
+          1.97,
+          0.9968
         ],
         "norm_weight_flat_round_point": [
-          1.84,
-          1.85,
-          1.0021
+          1.86,
+          1.86,
+          0.9968
         ],
         "norm_radius_round_point": [
-          6.95,
-          6.95,
-          0.9996
+          6.97,
+          6.97,
+          0.9975
         ],
         "norm_bulk_squared_round_point": [
           6.19,
           6.19,
-          0.9998
+          1.0
         ],
         "norm_weight_squared_round_point": [
-          5.81,
-          5.78,
-          0.9951
+          5.9,
+          5.87,
+          0.9984
         ],
         "norm_bulk_flat_squared_round_point": [
+          6.46,
           6.45,
-          6.45,
-          0.9998
-        ],
-        "norm_weight_flat_squared_round_point": [
-          5.52,
-          5.5,
-          0.9974
-        ],
-        "norm_radius_squared_round_point": [
-          6.67,
-          6.67,
-          1.0016
-        ],
-        "attitude_round_point": [
-          7.26,
-          7.26,
-          0.9997
-        ],
-        "carrier_round_point": [
-          6.99,
-          6.99,
-          0.9997
-        ],
-        "carrier_co_round_point": [
-          41.98,
-          42.28,
-          1.0093
-        ],
-        "center_round_point": [
-          90.97,
-          89.35,
-          1.0009
-        ],
-        "container_round_point": [
-          69.81,
-          69.3,
-          0.9949
-        ],
-        "partner_round_point": [
-          158.01,
-          177.43,
-          1.1257
-        ],
-        "complement_right_dipole": [
-          5.27,
-          5.27,
-          0.9994
-        ],
-        "complement_left_dipole": [
-          5.27,
-          5.27,
           0.9995
         ],
-        "reverse_dipole": [
-          6.71,
-          6.71,
+        "norm_weight_flat_squared_round_point": [
+          5.6,
+          5.6,
+          1.0001
+        ],
+        "norm_radius_squared_round_point": [
+          6.7,
+          6.69,
+          1.0003
+        ],
+        "attitude_round_point": [
+          7.27,
+          7.27,
+          0.9996
+        ],
+        "carrier_round_point": [
+          7.0,
+          6.99,
           0.9998
+        ],
+        "carrier_co_round_point": [
+          42.06,
+          42.37,
+          1.0061
+        ],
+        "center_round_point": [
+          91.64,
+          90.2,
+          0.9856
+        ],
+        "container_round_point": [
+          70.02,
+          69.56,
+          0.9937
+        ],
+        "partner_round_point": [
+          159.36,
+          177.57,
+          1.1207
+        ],
+        "complement_right_dipole": [
+          5.28,
+          5.28,
+          1.0001
+        ],
+        "complement_left_dipole": [
+          5.29,
+          5.28,
+          0.9981
+        ],
+        "reverse_dipole": [
+          6.72,
+          6.72,
+          1.0016
         ],
         "reverse_anti_dipole": [
           6.72,
-          6.71,
-          0.9985
+          6.72,
+          1.0006
         ],
         "dual_bulk_dipole": [
           8.72,
           8.8,
-          0.9934
+          1.0023
         ],
         "dual_weight_dipole": [
-          8.82,
-          8.82,
-          0.9955
+          8.83,
+          8.83,
+          0.9986
         ],
         "bulk_dipole": [
-          6.43,
-          6.43,
-          1.0001
+          6.44,
+          6.44,
+          1.0
         ],
         "weight_dipole": [
           6.71,
@@ -1555,294 +1555,294 @@
           0.9999
         ],
         "weight_flat_dipole": [
-          6.43,
-          6.43,
-          1.0004
+          6.44,
+          6.44,
+          0.9998
         ],
         "norm_bulk_dipole": [
-          1.96,
-          1.93,
-          0.9873
-        ],
-        "norm_weight_dipole": [
-          1.96,
-          1.96,
-          1.0021
-        ],
-        "norm_bulk_flat_dipole": [
           1.97,
           1.96,
-          0.9977
+          0.9952
+        ],
+        "norm_weight_dipole": [
+          1.98,
+          1.97,
+          0.9963
+        ],
+        "norm_bulk_flat_dipole": [
+          1.99,
+          1.98,
+          0.997
         ],
         "norm_weight_flat_dipole": [
-          1.93,
+          1.96,
           1.94,
-          1.0028
+          0.998
         ],
         "norm_radius_dipole": [
+          7.11,
           7.04,
-          7.03,
-          1.0002
+          0.9999
         ],
         "norm_bulk_squared_dipole": [
-          6.52,
-          6.7,
-          1.0
+          6.29,
+          6.19,
+          0.9994
         ],
         "norm_weight_squared_dipole": [
-          6.3,
+          6.4,
           6.26,
-          0.9966
+          0.9959
         ],
         "norm_bulk_flat_squared_dipole": [
-          6.98,
-          6.98,
-          0.9997
+          6.99,
+          6.99,
+          0.9996
         ],
         "norm_weight_flat_squared_dipole": [
-          5.99,
+          6.06,
           5.96,
-          0.9975
+          0.9978
         ],
         "norm_radius_squared_dipole": [
-          7.23,
-          7.22,
-          1.0007
+          7.26,
+          7.25,
+          0.9974
         ],
         "attitude_dipole": [
-          7.26,
-          7.26,
-          0.9997
+          7.27,
+          7.27,
+          0.9996
         ],
         "carrier_dipole": [
+          7.0,
           6.99,
-          6.99,
-          0.9997
+          0.9999
         ],
         "carrier_co_dipole": [
-          41.97,
-          42.37,
-          1.0115
+          42.23,
+          42.38,
+          1.0063
         ],
         "center_dipole": [
-          88.99,
-          88.32,
-          0.9935
+          89.52,
+          88.28,
+          0.9894
         ],
         "container_dipole": [
-          69.52,
-          69.3,
-          1.0002
+          69.73,
+          69.39,
+          0.9983
         ],
         "partner_dipole": [
-          157.46,
-          183.49,
-          1.1636
+          158.22,
+          185.32,
+          1.1685
         ],
         "complement_right_circle": [
-          4.87,
-          4.87,
-          1.0003
+          4.91,
+          4.88,
+          0.9996
         ],
         "complement_left_circle": [
-          4.87,
-          4.87,
-          1.0
+          4.95,
+          4.89,
+          0.9984
         ],
         "reverse_circle": [
-          6.21,
-          6.21,
+          6.23,
+          6.23,
           0.9988
         ],
         "reverse_anti_circle": [
-          6.19,
-          6.18,
-          0.9983
+          6.21,
+          6.2,
+          0.9969
         ],
         "dual_bulk_circle": [
-          8.14,
-          8.2,
-          1.0028
+          8.13,
+          8.11,
+          1.0016
         ],
         "dual_weight_circle": [
-          8.14,
+          8.19,
           8.15,
-          1.0042
+          0.9951
         ],
         "bulk_circle": [
-          5.94,
-          5.94,
-          1.0003
-        ],
-        "weight_circle": [
-          6.19,
-          6.19,
-          1.0
-        ],
-        "bulk_flat_circle": [
-          6.7,
-          6.7,
+          5.95,
+          5.95,
           0.9999
         ],
-        "weight_flat_circle": [
-          5.94,
-          5.94,
-          1.0002
-        ],
-        "norm_bulk_circle": [
-          1.91,
-          1.91,
-          1.0033
-        ],
-        "norm_weight_circle": [
-          1.95,
-          1.96,
-          1.0057
-        ],
-        "norm_bulk_flat_circle": [
-          1.97,
-          1.97,
+        "weight_circle": [
+          6.2,
+          6.19,
           0.9998
         ],
-        "norm_weight_flat_circle": [
-          1.94,
-          1.93,
-          0.9987
-        ],
-        "norm_radius_circle": [
-          7.1,
-          7.09,
-          1.0015
-        ],
-        "norm_bulk_squared_circle": [
-          6.7,
+        "bulk_flat_circle": [
+          6.71,
           6.7,
           0.9997
         ],
+        "weight_flat_circle": [
+          5.95,
+          5.94,
+          0.9996
+        ],
+        "norm_bulk_circle": [
+          1.95,
+          1.93,
+          0.9925
+        ],
+        "norm_weight_circle": [
+          1.99,
+          1.97,
+          0.9995
+        ],
+        "norm_bulk_flat_circle": [
+          2.01,
+          1.97,
+          0.996
+        ],
+        "norm_weight_flat_circle": [
+          1.96,
+          1.94,
+          0.996
+        ],
+        "norm_radius_circle": [
+          7.22,
+          7.12,
+          0.9993
+        ],
+        "norm_bulk_squared_circle": [
+          6.71,
+          6.7,
+          0.9999
+        ],
         "norm_weight_squared_circle": [
           6.28,
-          6.25,
-          0.9943
+          6.27,
+          1.0016
         ],
         "norm_bulk_flat_squared_circle": [
-          6.98,
-          6.98,
-          0.9998
+          6.99,
+          6.99,
+          0.9995
         ],
         "norm_weight_flat_squared_circle": [
-          5.96,
-          5.95,
-          0.998
+          6.09,
+          5.99,
+          0.9896
         ],
         "norm_radius_squared_circle": [
-          7.23,
+          7.41,
           7.24,
-          1.0046
+          0.9964
         ],
         "attitude_circle": [
-          7.26,
-          7.26,
+          7.28,
+          7.27,
           0.9999
         ],
         "carrier_circle": [
+          7.0,
           6.99,
-          6.99,
-          1.0001
+          0.9997
         ],
         "carrier_co_circle": [
-          41.98,
-          42.37,
-          1.0124
+          42.29,
+          42.47,
+          1.0052
         ],
         "center_circle": [
-          88.96,
-          88.33,
-          0.9956
+          89.62,
+          88.39,
+          0.9899
         ],
         "container_circle": [
-          69.27,
-          69.36,
-          1.0037
+          69.62,
+          69.45,
+          0.9997
         ],
         "partner_circle": [
-          157.96,
-          183.98,
-          1.1696
+          166.5,
+          184.98,
+          1.1554
         ],
         "complement_right_sphere": [
-          4.86,
-          4.86,
-          0.9983
+          4.96,
+          4.87,
+          0.9964
         ],
         "complement_left_sphere": [
-          4.87,
-          4.86,
-          0.9982
+          4.94,
+          4.88,
+          0.9992
         ],
         "reverse_sphere": [
-          6.2,
-          6.19,
-          1.0008
+          6.22,
+          6.22,
+          1.0015
         ],
         "reverse_anti_sphere": [
-          6.2,
-          6.19,
+          6.23,
+          6.23,
           0.9984
         ],
         "dual_bulk_sphere": [
-          8.15,
-          8.07,
-          0.9892
+          8.14,
+          8.1,
+          0.9976
         ],
         "dual_weight_sphere": [
-          8.14,
-          8.14,
-          0.9971
+          8.18,
+          8.17,
+          0.9942
         ],
         "bulk_sphere": [
-          5.94,
-          5.94,
+          5.96,
+          5.96,
           0.9993
         ],
         "weight_sphere": [
+          6.2,
           6.19,
-          6.19,
-          0.9996
+          0.9998
         ],
         "bulk_flat_sphere": [
-          6.7,
+          6.71,
           6.7,
           0.9998
         ],
         "weight_flat_sphere": [
-          5.94,
+          5.95,
           5.94,
           0.9997
         ],
         "norm_bulk_sphere": [
-          1.89,
-          1.88,
-          0.9984
+          1.94,
+          1.92,
+          0.989
         ],
         "norm_weight_sphere": [
-          1.96,
-          1.96,
-          0.9998
+          2.01,
+          1.97,
+          0.9899
         ],
         "norm_bulk_flat_sphere": [
-          1.96,
-          1.96,
-          0.997
+          2.01,
+          1.98,
+          0.9968
         ],
         "norm_weight_flat_sphere": [
-          1.93,
-          1.93,
-          0.9935
+          1.97,
+          1.94,
+          0.997
         ],
         "norm_radius_sphere": [
+          7.28,
           7.14,
-          7.13,
-          0.998
+          0.9985
         ],
         "norm_bulk_squared_sphere": [
           6.19,
@@ -1850,234 +1850,234 @@
           0.9998
         ],
         "norm_weight_squared_sphere": [
-          5.81,
-          5.8,
-          0.9983
+          5.93,
+          5.84,
+          0.9988
         ],
         "norm_bulk_flat_squared_sphere": [
+          6.46,
           6.45,
-          6.45,
-          0.9997
+          0.9998
         ],
         "norm_weight_flat_squared_sphere": [
-          5.48,
-          5.49,
-          0.9969
+          5.62,
+          5.61,
+          0.9989
         ],
         "norm_radius_squared_sphere": [
-          6.69,
-          6.68,
-          0.9919
+          6.83,
+          6.71,
+          0.9988
         ],
         "attitude_sphere": [
-          7.26,
-          7.26,
-          1.0001
-        ],
-        "carrier_sphere": [
-          6.99,
-          6.99,
+          7.29,
+          7.27,
           0.9999
         ],
+        "carrier_sphere": [
+          7.01,
+          7.0,
+          0.9998
+        ],
         "carrier_co_sphere": [
-          42.07,
-          42.34,
-          1.0082
+          42.28,
+          42.55,
+          1.008
         ],
         "center_sphere": [
-          89.37,
-          88.43,
-          0.9912
+          91.68,
+          89.52,
+          0.9856
         ],
         "container_sphere": [
-          75.7,
-          75.18,
-          0.9918
+          76.05,
+          75.2,
+          0.9919
         ],
         "partner_sphere": [
-          153.22,
-          179.45,
-          1.1733
+          154.58,
+          180.15,
+          1.1687
         ],
         "bulk_point_flat": [
-          6.43,
-          6.43,
-          0.9998
+          6.44,
+          6.45,
+          1.0004
         ],
         "weight_point_flat": [
           6.71,
           6.71,
-          0.9999
+          1.0001
         ],
         "bulk_flat_point_flat": [
           7.26,
           7.26,
-          1.0
+          0.9999
         ],
         "weight_flat_point_flat": [
-          6.43,
-          6.43,
-          0.9998
+          6.44,
+          6.44,
+          0.9999
         ],
         "norm_bulk_point_flat": [
-          1.99,
-          1.99,
-          1.0005
-        ],
-        "norm_weight_point_flat": [
-          2.04,
-          2.05,
-          1.0024
-        ],
-        "norm_bulk_flat_point_flat": [
-          2.13,
-          2.13,
-          1.0051
-        ],
-        "norm_weight_flat_point_flat": [
-          2.08,
-          2.09,
-          1.0068
-        ],
-        "norm_bulk_squared_point_flat": [
-          6.7,
-          6.7,
-          0.9999
-        ],
-        "norm_weight_squared_point_flat": [
-          6.29,
-          6.27,
-          0.9992
-        ],
-        "norm_bulk_flat_squared_point_flat": [
-          6.98,
-          6.98,
-          0.9999
-        ],
-        "norm_weight_flat_squared_point_flat": [
-          5.94,
-          5.94,
-          1.0001
-        ],
-        "bulk_line_flat": [
-          6.43,
-          6.43,
-          0.9997
-        ],
-        "weight_line_flat": [
-          6.7,
-          6.7,
-          0.9999
-        ],
-        "bulk_flat_line_flat": [
-          6.7,
-          6.7,
-          0.9997
-        ],
-        "weight_flat_line_flat": [
-          5.94,
-          5.94,
-          1.0002
-        ],
-        "norm_bulk_line_flat": [
-          1.89,
-          1.92,
-          0.9995
-        ],
-        "norm_weight_line_flat": [
-          1.9,
-          1.9,
-          1.0008
-        ],
-        "norm_bulk_flat_line_flat": [
-          1.98,
-          1.97,
-          1.0005
-        ],
-        "norm_weight_flat_line_flat": [
-          1.94,
-          1.94,
-          1.0035
-        ],
-        "norm_bulk_squared_line_flat": [
-          6.19,
-          6.19,
-          1.0
-        ],
-        "norm_weight_squared_line_flat": [
-          5.82,
-          5.79,
-          0.9965
-        ],
-        "norm_bulk_flat_squared_line_flat": [
-          6.45,
-          6.45,
-          0.9998
-        ],
-        "norm_weight_flat_squared_line_flat": [
-          5.95,
-          5.95,
+          2.03,
+          2.0,
           0.9993
         ],
-        "bulk_plane_flat": [
-          6.43,
-          6.43,
+        "norm_weight_point_flat": [
+          2.09,
+          2.06,
+          0.9979
+        ],
+        "norm_bulk_flat_point_flat": [
+          2.18,
+          2.15,
+          0.9995
+        ],
+        "norm_weight_flat_point_flat": [
+          2.13,
+          2.11,
+          1.0009
+        ],
+        "norm_bulk_squared_point_flat": [
+          6.71,
+          6.71,
           0.9996
+        ],
+        "norm_weight_squared_point_flat": [
+          6.44,
+          6.28,
+          0.9978
+        ],
+        "norm_bulk_flat_squared_point_flat": [
+          7.0,
+          6.99,
+          0.9994
+        ],
+        "norm_weight_flat_squared_point_flat": [
+          6.07,
+          5.95,
+          0.9992
+        ],
+        "bulk_line_flat": [
+          6.44,
+          6.44,
+          0.9998
+        ],
+        "weight_line_flat": [
+          6.71,
+          6.71,
+          1.0
+        ],
+        "bulk_flat_line_flat": [
+          6.71,
+          6.7,
+          0.9996
+        ],
+        "weight_flat_line_flat": [
+          5.95,
+          5.94,
+          0.9998
+        ],
+        "norm_bulk_line_flat": [
+          1.94,
+          1.93,
+          1.0043
+        ],
+        "norm_weight_line_flat": [
+          1.92,
+          1.9,
+          0.9987
+        ],
+        "norm_bulk_flat_line_flat": [
+          2.0,
+          1.98,
+          1.005
+        ],
+        "norm_weight_flat_line_flat": [
+          1.96,
+          1.95,
+          1.0014
+        ],
+        "norm_bulk_squared_line_flat": [
+          6.2,
+          6.19,
+          0.9998
+        ],
+        "norm_weight_squared_line_flat": [
+          5.96,
+          5.85,
+          0.9974
+        ],
+        "norm_bulk_flat_squared_line_flat": [
+          6.46,
+          6.45,
+          0.9995
+        ],
+        "norm_weight_flat_squared_line_flat": [
+          6.09,
+          6.04,
+          0.9963
+        ],
+        "bulk_plane_flat": [
+          6.44,
+          6.44,
+          0.9995
         ],
         "weight_plane_flat": [
           6.71,
           6.71,
-          1.0
+          0.9999
         ],
         "bulk_flat_plane_flat": [
-          7.26,
+          7.27,
           7.26,
           0.9999
         ],
         "weight_flat_plane_flat": [
-          6.43,
-          6.43,
+          6.44,
+          6.44,
           0.9998
         ],
         "norm_bulk_plane_flat": [
+          2.01,
           2.0,
-          1.99,
-          0.9992
+          0.9995
         ],
         "norm_weight_plane_flat": [
+          2.07,
           2.05,
-          2.04,
-          0.9991
+          0.9988
         ],
         "norm_bulk_flat_plane_flat": [
+          2.16,
           2.14,
-          2.14,
-          0.9972
+          0.9989
         ],
         "norm_weight_flat_plane_flat": [
+          2.12,
           2.1,
-          2.09,
-          0.9981
+          0.9928
         ],
         "norm_bulk_squared_plane_flat": [
-          6.7,
-          6.7,
-          0.9999
+          6.71,
+          6.71,
+          1.0
         ],
         "norm_weight_squared_plane_flat": [
-          6.3,
-          6.27,
-          0.9935
+          6.44,
+          6.33,
+          0.9995
         ],
         "norm_bulk_flat_squared_plane_flat": [
+          7.0,
           6.99,
-          6.98,
-          0.9998
+          0.9999
         ],
         "norm_weight_flat_squared_plane_flat": [
-          5.95,
-          5.94,
-          0.9956
+          6.1,
+          6.08,
+          1.0006
         ]
       },
       "nan": {},
