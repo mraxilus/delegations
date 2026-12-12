@@ -11,7 +11,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[strutils, unittest]
+import std/[sequtils, strutils, unittest]
 
 import ../../design/plain
 
@@ -69,6 +69,7 @@ suite "Internal: Prose off markup":
   test "sentence ends at stop, and its words are counted whole":
     let markup = "<p>One sentence here. Two sentences now!  Three?</p>"
     check markup.prose[0].sentences == @["One sentence here.", "Two sentences now!", "Three?"]
+    check markup.prose[0].sentences.mapIt(it.splitWhitespace.len) == @[3, 3, 1]
 
 
 
