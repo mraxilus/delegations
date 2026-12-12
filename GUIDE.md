@@ -199,12 +199,21 @@ return it confirmed.
   never give a subagent the path of a live transcript. A subagent can read both.
 - **Write from what you know, and read nothing new for the prediction.** Predict each judgement
   that the subagent will make, and the work that it will do, with its form.
-- **Make at most five judgements, the ones that matter most to the outcome.** A judgement is a
-  claim of yes or no. Make more only where the outcome needs them, since each one takes a row to
-  read and to resolve.
-- **Each prediction also gives three numbers: the tokens, the cost and the time of the
-  subagent.** They stand beside the judgements, and never count against the five, so that each
-  delegate learns to estimate them.
+- **A judgement is a claim that can only be true or false.** A claim of a quantity that falls
+  within a range is an estimate, as `The report ranks 2 to 8 findings`. A judgement on a
+  threshold, as `The report ranks 2 findings or more`, keeps only the side where the result fell.
+  An estimate also keeps how far from its range the result fell. A claim that a count is most
+  likely 0 stays a judgement, as `The report finds no line over 100 characters`.
+- **Make at most five judgements and five estimates, the claims that matter most to the
+  outcome.** Each claim takes a row to read and to resolve.
+- **Three of the estimates give the tokens, the cost and the time of the subagent.** They count
+  among the five, so that each delegate learns to estimate them. No other estimate takes tokens or
+  cost, so give each other quantity as a count, as findings or lines. A claim about performance
+  may still take time, as `The suite runs in 30 to 90 s`. The three numbers close the table of
+  estimates, in the order tokens, cost and time. The hook and the log read that order by claim
+  number, so the log takes the last time as that of the subagent.
+- **Make at least two claims about the outcome beside the three numbers.** Each one is a judgement
+  or an estimate. So a block holds from five to ten claims.
 - **The block holds the line `**Subagent:**`, the line `**Basis:**`, then three tables.** Each
   table opens with its bold label and one sentence that says what the table holds and sums it
   up. The hook skips that sentence.
@@ -239,10 +248,10 @@ Each claim follows these rules for forecasting:
 - **Start each confidence from the rate at which claims like it held, then adjust it for this
   case.** The start hook gives that rate in a row for your kind, at each level stated (#1119).
   `↑` marks a level whose claims held more often than stated, so state higher, and `↓` the reverse.
-- **Make claims across your doubt.** State a claim that you are almost sure of at its rate, up
-  to 98%, and add one that you doubt. A claim that always holds shows little of what you know.
-  Start the claim that you doubt from the cell `doubted` of your row, and not from its level
-  stated (#1191).
+- **Make judgements across your doubt, where a block holds two or more.** State a judgement that
+  you are almost sure of at its rate, up to 98%, and add one that you doubt. A claim that always
+  holds shows little of what you know. Start the judgement that you doubt from the cell `doubted`
+  of your row, and not from its level stated (#1191).
 - **Each claim has a resolution criterion.** A reader can resolve it from the report, the critic
   and the tree alone.
 - **A number is three percentiles: the 5th, the 50th and the 95th.** Its confidence is 90%, the
@@ -327,6 +336,10 @@ Then the subagent runs, and these steps follow:
   item, holds no claim, so the hook passes it, as under `**Basis:**`. It refuses a criterion whose
   `#` holds no number, or names no claim or a claim of an earlier criterion. Write the block again,
   whole and fixed, in your reply, a later turn whose block serves the call.
+- **The hook refuses a block of tables that holds more than five judgements or five estimates.**
+  It also refuses a block whose estimates, read by number, do not close with the three numbers in
+  their order. A block with fewer than two claims beside the numbers takes that refusal too, and so
+  does a block with no claim. It refuses a second estimate of tokens or of cost as well.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
   lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result` opens
@@ -373,13 +386,15 @@ diff, with no new read.
 | 2 | 93% | The report finds that each failed fetch names its cause. |
 | 3 | 58% | The report names a lock as a risk. |
 
-**Estimates.** The size of the review, 100k to 300k tokens, $0.40 to $2.00 and 5 to 30 min.
+**Estimates.** The count of findings, 2 to 8, then the size of the review, 100k to 300k tokens,
+$0.40 to $2.00 and 5 to 30 min.
 
 | # | Estimate @ 90% | 5th | 50th | 95th |
 | --- | --- | ---: | ---: | ---: |
-| 4 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k |
-| 5 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 |
-| 6 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min |
+| 4 | The report ranks 2 to 8 findings. | 2 | 4 | 8 |
+| 5 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k |
+| 6 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 |
+| 7 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min |
 
 **Criteria.** How a reader decides each claim above, by its number.
 
@@ -388,9 +403,10 @@ diff, with no new read.
 | 1 | The race is the first finding of the report. |
 | 2 | No finding of the report says that a failed fetch hides its cause. |
 | 3 | A finding of the report names a lock. |
-| 4 | The tokens on the line `**Subagent:**` of the reflection. |
-| 5 | The cost on the line `**Subagent:**` of the reflection. |
-| 6 | The minutes on the line `**Subagent:**` of the reflection. |
+| 4 | The number of findings that the report ranks, each counted once. |
+| 5 | The tokens on the line `**Subagent:**` of the reflection. |
+| 6 | The cost on the line `**Subagent:**` of the reflection. |
+| 7 | The minutes on the line `**Subagent:**` of the reflection. |
 
 **Working:** a timer of 5 s wakes this delegate, and the next turn starts the reviewer.
 ```
@@ -409,14 +425,15 @@ price, 57 calls, 35 min.
 | 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | No fetch hides it. | |
 | 3 | ⬜ | 58% | The report names a lock as a risk. | It names none. | I read `main`, not the diff. |
 
-**Estimates.** Two results fell inside their 90% range, and the time fell above it: 170k tokens,
-$1.10 and 35 min.
+**Estimates.** Three results fell inside their 90% range, and the time fell above it: 5
+findings, 170k tokens, $1.10 and 35 min.
 
 | # | State | Estimate @ 90% | Result | Cause |
 | --- | :---: | --- | --- | --- |
-| 4 | ✅ | The reviewer uses 100k to 300k tokens. | 170k | |
-| 5 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 | |
-| 6 | ⬜ | The reviewer takes 5 to 30 min. | 35 min ↑ | I counted one run of the suites, not two. |
+| 4 | ✅ | The report ranks 2 to 8 findings. | 5 | |
+| 5 | ✅ | The reviewer uses 100k to 300k tokens. | 170k | |
+| 6 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 | |
+| 7 | ⬜ | The reviewer takes 5 to 30 min. | 35 min ↑ | I counted one run of the suites, not two. |
 
 - **Not predicted:** the line of the log that no test reads.
 - **Disagreement:** none.
