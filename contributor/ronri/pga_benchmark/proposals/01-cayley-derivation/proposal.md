@@ -188,7 +188,8 @@ each order of family 5 equals its direct sum.
 - **One transwedge family.** The library sums one family, N³ at compile time, and takes each order
   of ⩔ₖ as a conjugate, N² for each order. A second family would add about 0.06 s to a build of
   9.3 s at cga6d, by two of three estimates, and 1.2 MiB to its peak of 595.3 MiB. Evidence gives
-  that measurement at three algebras, and three estimates at cga6d from 0.06 s to 0.15 s.
+  that measurement at three algebras, and three estimates at cga6d from 0.06 s to 0.15 s. It holds
+  the `seq` cells of pin, and with the cells of P12 that cost is unmeasured.
 - **Terms in another order.** The conjugate of each base order holds the terms of the direct sum
   of that anti order in every cell, with the same signs. Only the order of two terms that cancel
   differs, in 6 cells at cga4d and 64 at cga5d. No cell differs at cga3d or rga6d. So the claim
