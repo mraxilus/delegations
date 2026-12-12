@@ -3,7 +3,7 @@
   "kind": "evaluation",
   "name": "homogeneous-scalar",
   "path": "proposals/10-homogeneous-scalar",
-  "edits_digest": "6a81aeb479441e1a",
+  "edits_digest": "3bb3e2e6aa51f3cb",
   "taken": {
     "date": "2026-12-12",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model 207",
