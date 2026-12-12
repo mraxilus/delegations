@@ -40,7 +40,7 @@ type Shown {.pure.} = enum  ## Define each state frame picture draws follow in.
   ##     So half turn and one and one-half turns same way draw alike.
   Facing,  ## Draw follow facing lead.
   Clockwise,  ## Draw follow turned away, having turned clockwise.
-  Anticlockwise  ## Draw follow turned away, having turned anticlockwise.
+  ClockwiseAnti  ## Draw follow turned away, having turned anticlockwise.
 
 
 func toArm(side: Side): Arm {.compileTime.} =
@@ -112,7 +112,7 @@ func buildScenes(): array[FRAMES.len, array[Shown, string]] {.compileTime.} =
       result[i][shown] = renderScene(
         target,
         is_facing = shown == Shown.Facing,
-        is_clockwise = shown != Shown.Anticlockwise
+        is_clockwise = shown != Shown.ClockwiseAnti
       )
 
 const SCENES = buildScenes()  ## Hold every frame picture, drawn in compiler and shipped as text.
@@ -132,5 +132,5 @@ func sceneFor*(target: Frame; is_facing, is_clockwise: bool): string =
   SCENES[at.get][
     if is_facing: Shown.Facing
     elif is_clockwise: Shown.Clockwise
-    else: Shown.Anticlockwise
+    else: Shown.ClockwiseAnti
   ]

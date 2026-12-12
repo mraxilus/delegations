@@ -68,7 +68,7 @@ type  #  Define turning: who turns, what holds it, where couple land, and why no
 
   Way* {.pure.} = enum  ## Define which way dancer turns, seen from above.
     Clockwise,
-    Anticlockwise
+    ClockwiseAnti
 
   SiteBody* {.pure.} = enum  ## Define place on body arm rests on or wraps around.
     Waist, Torso, Shoulder, Neck
@@ -562,14 +562,14 @@ func wayTurn*(amount: HalfTurns): Way =
   ## Get which way turn of this sign goes.
   ##   Clockwise seen from above, which is how drawings see couple.
   ##     Unlike dancer's own right and left, it means same thing whichever of them is turning.
-  if amount >= HalfTurns.nought: Way.Clockwise else: Way.Anticlockwise
+  if amount >= HalfTurns.nought: Way.Clockwise else: Way.ClockwiseAnti
 
 
 func nameWay*(way: Way): string =
   ## Name way round as vocabulary names it.
   case way
   of Way.Clockwise: "clockwise"
-  of Way.Anticlockwise: "anticlockwise"
+  of Way.ClockwiseAnti: "anticlockwise"
 
 
 func nameTurn*(amount: HalfTurns): string =
