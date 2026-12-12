@@ -89,6 +89,7 @@
 ##   Cost: double-quoted text that wraps reads as prose on each of its lines (#1310).
 ##     So path or name in it takes backticks there.
 ##   Cost: two marks of inch on one line pair as quote, so text between them reads as quote.
+##   Cost: quote shields no backtick, so lone backtick in quotes opens run, as one outside does.
 ##   Cost: run of backticks that no line of its paragraph closes masks rest of its own line.
 ##     CommonMark reads such run as literal backticks.
 
@@ -243,7 +244,8 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
   ## Read byte span of each backtick span and double-quoted text of text, marks included.
   ##   Read backticks of span it leaves open at its end too.
   ##   Text opens inside span of `run` backticks where `run` exceeds `0`.
-  ##   Backtick spans read before quotes, as CommonMark reads code spans before any other mark.
+  ##   Backtick spans read before quotes, as CommonMark ranks code span over other inline marks.
+  ##     Its section 6.1 excepts HTML tag and autolink alone.
   var
     spans: seq[Slice[int]]
     run_open = 0
@@ -286,6 +288,7 @@ func quotes*(text: string, run = 0): seq[Slice[int]] =
   ##   Double quotes pair in order outside each backtick span (#1310).
   ##     Last with no pair, as mark of inch, opens no span.
   ##     Quoted text may hold backtick span, and list holds both, so spans may overlap.
+  ##   List runs by start, so span carried from line above stands first.
   ##   Text opens inside span of `run` backticks, which line above leaves open (`runOpen`).
   text.scanQuotes(run)[0]
 
