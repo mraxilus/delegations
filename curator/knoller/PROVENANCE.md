@@ -3303,9 +3303,11 @@ backticks may wrap. A line without a step ends the span, so a span ends with its
   there.
 - `reading` reads the lines of one comment in order, once. `linesRun` gives each line the run
   that it opens inside, and the check of commented code and the aligned column read it too.
-- A span in backticks reads before any double quote (#1310). CommonMark, section 6.1, ranks a code
-  span over each other inline mark but an HTML tag and an autolink. Double quotes pair in order
-  outside each span. So quoted text may hold a span, and a quote inside a span pairs with none.
+- A span in backticks reads before any double quote (#1310). CommonMark 0.31.2, section 6.1, ranks
+  a code span over each of its inline marks but an HTML tag and an autolink. It has no mark of a
+  quote, so the rank over a quote is a choice of knoller by analogy, and no rule of CommonMark.
+- Double quotes pair in order outside each span. So quoted text may hold a span, and a quote
+  inside a span pairs with none.
 - The last quote with no pair, as the mark of an inch in `5"`, is plain text. So each reader reads
   the text after it.
 - Cost: double-quoted text that wraps reads as prose on each of its lines. So a path or a name in
@@ -3320,7 +3322,7 @@ backticks may wrap. A line without a step ends the span, so a span ends with its
   lone quote, a span that holds a quote or stands between two, and a pair that holds a span.
 - Verified by a law in `suites/test_outlines.nim`, over each text of up to 6 bytes of a letter, a
   space, a quote and a backtick. A quote moves no backtick span, and each pair holds a span whole
-  or stands apart from it.
+  or stands apart from it. Each quote outside the spans pairs, but the last of an odd count.
 - Cost: a run that no line of its paragraph closes masks the rest of its own line. CommonMark
   reads such a run as literal backticks.
 - Verified by `suites/test_claims.nim`, with a path that wraps, a span that a blank line ends, and
