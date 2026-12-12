@@ -695,6 +695,8 @@ const  #  TODO: Document.
   MARKER_MISS* = "⬜"  ## Mark state of claim that missed.
   MARKER_WAITING* = "⏸"  ## Mark state of claim that waits on later event; `⏸️` opens with it.
   MARKER_ANNULLED* = "➖"  ## Mark state of claim that is ambiguous or annulled.
+  MARKERS_CLAIM = [MARKER_HIT, MARKER_MISS, MARKER_WAITING, MARKER_ANNULLED]
+    ## List marker of each state of claim, in order GUIDE.md gives them.
   MARKERS_SCORED = [MARKER_HIT, MARKER_MISS]
     ## List markers under `State` of claim that takes score, hit and miss, so estimate takes
     ##   outcome.
@@ -767,6 +769,10 @@ const  #  TODO: Document.
     "says under `" & COLUMN_CAUSE & "` why claim missed, or why delegate doubted it, so log " &
     "keeps cause (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of row that needs cause, whose cell gives none (`isPlaceholderCause`).
+  RULE_STATE = "Cell under `" & COLUMN_STATE & "` of row of reflection opens with ✅, ⬜, ⏸️ or ➖, " &
+    "one state of claim, so log keeps its row (GUIDE.md, Prediction, critic and reflection)"
+    ## State rule of finding of row whose state opens with no marker of `MARKERS_CLAIM`.
+    ##   Log keeps no row of other state, so its claim leaves figures in silence (#1420).
   RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
     "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
     "its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection)"
@@ -3845,6 +3851,9 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##     Row of `No prediction` marked miss is finding alike, as its cause stands under `Cause` too.
   ##       Comment 7466945693 of #1216 says so.
   ##       Yet log keeps no row of it.
+  ##   Cell under `State` that opens with no marker of `MARKERS_CLAIM` is finding too (#1420).
+  ##     Log keeps no row of such state, so its claim would leave figures in silence.
+  ##     Row that quotes no claim takes finding of its quote alone, as with cause.
   let
     tables = text.tablesReflection
     misnamed = text.tablesMarkdown.filterIt(COLUMN_PREDICTED notin it.header and
@@ -3872,7 +3881,9 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
         "Table of reflection holds row under its header; got none under `" & table.line & "`."
       )
     for n, row in rows:
-      let rule = (if row.is_numbered: RULE_ROW else: RULE_CELL)
+      let
+        rule = (if row.is_numbered: RULE_ROW else: RULE_CELL)
+        is_stated = MARKERS_CLAIM.anyIt(row.state.startsWith(it))
       if row.quoted.len == 0:
         result.add finding(
           "",
@@ -3882,7 +3893,11 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
         )
         continue
       if row.quoted == NO_PREDICTION:
-        if row.state.startsWith(MARKER_MISS) and row.cause.isPlaceholderCause:
+        if not is_stated:
+          result.add finding("", 0, Check.TableReflection, RULE_STATE & "; got `" & row.state &
+            "` under `" & COLUMN_STATE & "` for `" & NO_PREDICTION & "` in row `" & $(n + 1) &
+            "`.")
+        elif row.state.startsWith(MARKER_MISS) and row.cause.isPlaceholderCause:
           result.add finding("", 0, Check.TableReflection, RULE_CAUSE & "; got `" & row.cause &
             "` under `" & COLUMN_CAUSE & "` for `" & NO_PREDICTION & "` in row `" & $(n + 1) &
             "`.")
@@ -3896,6 +3911,10 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
       let
         forecast = quoting[0]
         got = "; got `" & row.result & "` for claim `" & $forecast.position & "`."
+      if not is_stated:
+        result.add finding("", 0, Check.TableReflection, RULE_STATE & "; got `" & row.state &
+          "` under `" & COLUMN_STATE & "` for claim `" & $forecast.position & "`.")
+        continue
       if not MARKERS_SCORED.anyIt(row.state.startsWith(it)): continue
       let should_cause = row.state.startsWith(MARKER_MISS) or
         forecast.confidence.get(1.0) <= CONFIDENCE_CAUSE
