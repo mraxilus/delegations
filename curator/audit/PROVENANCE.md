@@ -4214,13 +4214,12 @@ from its row, and its criterion from the row of the same number.
   refusals of one name them. Choice: `#` makes one, so a header one character off is refused.
 - At the stop of its turn, `findingsPrediction` refuses each part of a block that `GUIDE.md` lists.
   Once each table holds its form and each row its number, it refuses a criterion of no claim or of
-  one named before. It then refuses a count of claims past its cap or floor (`findingsCount`). A
-  block written again in the reply serves the call (comment 7027197745).
+  one named before. A block written again in the reply serves the call (comment 7027197745).
 - A block holds at most 5 judgements and 5 estimates (`D1 b` of #1413). It holds at least the three
   numbers and 2 claims beside them (`D2 c`). A count whose 5th and 50th stand at 0 does not rise, so
   a claim of none stays a judgement (`D3 a`). Only the numbers take tokens and cost (`D4 a`). They
-  close the estimates as tokens, cost and time, so a claim of performance in time stands above them
-  (`D6 a`). Choice: the floor waits on each estimate to read, as its unit names its number.
+  close the estimates by number, as the log reads them (`D6 a`). Choice: `findingsCount` runs once
+  the tables read whole, as the unit of each estimate names its number.
 - Choice: a block after its call is no evidence, so the stop of the call is too late. The cells rise
   strictly, as a number that does not rise takes no score. A bullet and a row share keys of the log.
   Each bullet with no indent reads as a claim, one with no mark too (comment 7017902016), so one of
@@ -4233,7 +4232,7 @@ from its row, and its criterion from the row of the same number.
   written again, samples of `GUIDE.md`, and each order. It holds each column of a form dropped or a
   character off, and each that makes a table of claims or none. It holds each cell under `#` and
   each cost above. It holds the count of each set of numbers beside up to 6 judgements and 3 counts.
-  It holds each order of the numbers, and a count or a claim of time on each side of them.
+  It holds each order of the numbers by row and by number, and a count or time on each side.
 
 **A value is `$` of cost, digits, `k` or `M` of scale, then `s`, `min` or `h` of time** (comment
 7194411522). A space stands before that symbol, as SI writes it (#1090). `valueAt` reads it, and
@@ -4565,18 +4564,19 @@ its row, which only the baseline score charges. Verified by `suites/test_claims_
   its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
-the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. A
-delegate starts each range from it, then adjusts it for its case. Each call counts once, and its
-row of last position gives each figure (`D6 a` of #1413). A cell under 3 calls takes `-`.
+the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. Each call
+counts once, and its row of last position gives each figure (`D6 a` of #1413). A last time with no
+result gives none. A cell under 3 calls takes `-`.
 
-- Choice: a later block of a call gives each figure, as it covers more of the call. On `6c97f2e80`,
-  one call of 403 gives two blocks, and no block gives two estimates of one unit.
+- Choice: a later block of a call gives each figure, as it likely covers more (expected, from one
+  call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
 - Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
-  94 ms, and 105 ms with `doubted`. Over those of `8ed9b01b4`, the spread took 117 to 132 ms with or
-  without `D6 a`. Each is the median of nine alternated runs of nine reads in a debug build of Nim
-  2.4.2. A four-core Xeon ran them at 2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
+  94 ms, and 105 ms with `doubted`. Over those of `8ed9b01b4`, six alternated pairs put the spread
+  at 102 to 113 ms. Reading the last position moved it 1.9 ms on average, and the unchanged rates
+  1.8 ms. Each figure is the median of nine runs of nine reads in a debug build of Nim 2.4.2. A
+  four-core Xeon ran them at 2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
