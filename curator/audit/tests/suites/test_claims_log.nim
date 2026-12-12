@@ -1014,6 +1014,29 @@ suite "Log of claims":
     removeDir(root)
 
 
+  test "reply that gives refused hit its cause, in same state, logs that cause (#1380)":
+    # Case as found: `stop` refused hit at 58% with no cause, and logged its row.
+    #   Reply wrote same hit with cause, so key matched, and log kept row with no cause.
+    let
+      root = rootTemplates()
+      waiting = root / "outside" / FILE_WAITING
+      refused = transcript()
+      caused = "## Reflection\n\n**Subagent:** reviewer of the diff, 170,000 tokens and $1.10 " &
+        "at list price, 57 calls, 15 min.\n\n" &
+        "| State | Confidence | Predicted | Result | Cause |\n| --- | --- | --- | --- | --- |\n" &
+        ROW_RACE & " the lock raced |\n"
+      again = refused & lineFeedback("Write the cause.") & lineSaid(caused, "u10")
+    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
+    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
+    let race = readFile(root / pathLog(BRANCH)).splitLines.filterIt(
+      it.startsWith("claims") and "/toolu_reviewer/1/" in it
+    )
+    check race.len == 1
+    check race[0].claimLine.cause == "the lock raced"
+    check race[0].claimLine.address == DELEGATE & "/u10/1"
+    removeDir(root)
+
+
   test "stop whose log cannot be written counts none and raises nothing":
     let root = rootTemplates()
     createDir(root / "contributor/bangu")
