@@ -253,8 +253,10 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
   while k < text.len:
     case text[k]
     of '"':
-      var close = text.find('"', k + 1)
-      if close < 0: close = text.high
+      let close = text.find('"', k + 1)
+      if close < 0:  # Lone mark, as of inch, opens no span.
+        inc k
+        continue
       spans.add k .. close
       k = close + 1
     of '`':
@@ -271,6 +273,7 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
 func quotes*(text: string, run = 0): seq[Slice[int]] =
   ## Read byte span of each backtick span and double-quoted text of text, marks included.
   ##   Run of backticks closes at next run of its length, and one left open runs to end of text.
+  ##   Double quote opens span only where second one closes it (#1310).
   ##   Text opens inside span of `run` backticks, which line above leaves open (`runOpen`).
   text.scanQuotes(run)[0]
 
