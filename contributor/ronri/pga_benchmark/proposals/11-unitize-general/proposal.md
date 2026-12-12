@@ -8,7 +8,7 @@ multivector of any basis-set type, and one function holds it for every type.
 with no sign of it. Here every element whose divisor is not 0 comes back with unit weight.
 
 **What it costs.** Conformal unitize is much slower than at pin. A rigid unitize costs one call
-more, ×1.06 to ×1.09 at rga4d. The test of a round object has edges at a huge sphere, a small
+more, ×1.04 to ×1.05 at rga4d. The test of a round object has edges at a huge sphere, a small
 sphere, a far plane, a far transversion and 32 bits.
 
 ## Problem
@@ -218,7 +218,7 @@ reading holds at a probability of about 0.8.
   only where the round weight passes, and stops at a second grade. Most of the rest is calls and
   error checks, which the library's operators carry everywhere, and which the gap list holds as
   causes D02 and D05. The rigid branch is the rule at pin, and costs one call more, as the next
-  item gives: ×1.06 to ×1.09 at rga4d.
+  item gives: ×1.04 to ×1.05 at rga4d.
 - **One call.** Since `divisorWeight` is not inline, each call to `unitize` or `normalizeWeight`
   calls it, in the rigid algebras too.
 - **Callers.** No caller changes its text, and in the library `^` and `^∘` reach callers through
@@ -490,21 +490,27 @@ between moved points in RGA, and the drift of a moved round point from radius 0 
 
 ### Speed
 
-At cga5d the adds of `^∘` rise from 7 to 38, its calls from 1 to 163, and its error checks from 1
-to 66. Its C grows from 86 to 1 411 lines. Six earlier evaluations of the inline form, on
-2026-10-11 and 2026-10-12, gave 66.59 to 91.17 ns at cga5d, at ×6.98 to ×8.78 of pin. They ran from
-commit a712559b to commit 09e9579a. So the time of the change varies by up to about 40% between
-evaluations.
+In the form where `^∘` held the rule itself, its adds at cga5d rose from 7 to 38, its calls from 1
+to 163, and its error checks from 1 to 66. Its C grew from 86 to 1 411 lines. Here `divisorWeight`
+holds that body, and these counts are not taken again. Six evaluations of that form with `inline`,
+on 2026-10-11 and 2026-10-12, gave 66.59 to 91.17 ns at cga5d, at ×6.98 to ×8.78 of pin. They ran
+from commit a712559b to commit 09e9579a. So the time of the change varies by up to about 40%
+between evaluations.
 
-The form here, without `inline`, ran under Nim 2.4.0 on 2026-11-05 in 86.05 ns, against 10.35 ns of
-pin `3d9696e`, so at ×8.15. That ratio lies inside their range, so no pair of runs at cga5d
-separates a gain of `inline` from noise.
+That form without `inline` ran under Nim 2.4.0 on 2026-11-05 in 86.05 ns, against 10.35 ns of pin
+`3d9696e`, so at ×8.15. That ratio lies inside their range, so no pair of runs at cga5d separates a
+gain of `inline` from noise.
 
-The evaluation of 2026-12-06 names its processor, a Xeon of family 6 model 173. There the median
-of the paired ratios is ×11.10, and the median times are 6.29 ns of pin `7ef9f4d` and 69.43 ns of
-the form. The two runs differ in their pin, and no stamp of 2026-11-05 names a processor. So the
-two ratios do not compare. At rga4d each unitize measurand reads ×1.06 to ×1.09 there, without
-`inline`, and no function there changes.
+The evaluation of 2026-12-12 takes the form here, on P04 and P14, at pin `7ef9f4d`. It names its
+processor, a Xeon of family 6 model 173. At cga5d the median of the paired ratios of `unitize` is
+×11.18, and the median times are 6.26 ns of pin and 69.93 ns of the form. At cga4d it is ×10.36.
+The two runs of the earlier form differ in their pin, and no stamp of 2026-11-05 names a processor.
+So their ratios do not compare with these.
+
+At rga4d each unitize measurand reads ×1.04 to ×1.05, and P04 alone reads ×1.00 to ×1.01 there.
+On 2026-12-06, on the same processor and pin, the form where `^∘` took no `inline` read ×1.06 to
+×1.09. So an inline `^∘` likely saves a part of the cost of the call, at about 70%. One evaluation
+of each form gives this, and no figure gives the noise between evaluations at rga4d.
 
 ### Lengyel's sources
 
