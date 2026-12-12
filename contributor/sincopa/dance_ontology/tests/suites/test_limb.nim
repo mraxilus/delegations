@@ -34,6 +34,8 @@ const  #  Set distance, arms, samples, floors and noise of reader that laws of l
     ##     2026-10-02.
   GIRTH_READ = Metres(1e-3)
     ## Bound metres round worked from radii may part from tape's: millimetre tape reads girth to.
+  SPAN_READ = Metres(5e-4)
+    ## Bound metres span may part from sum of tape's three links: half of millimetre they read to.
   TRUTH_SAMPLED = 0.003
     ## Allow metres sampled truth may sit above nearest point: half of widest of 400 steps.
     ##   Segment law draws runs at most 1.92 m, so step is 4.8 mm and half 2.4 mm.
@@ -95,7 +97,7 @@ suite "Internal: The rig":
   test "the span is the three links to hooked fingertips, and the bands are ordered":
     #  Pin span to tape: 0.31 and 0.25, and fingertips hooked 0.175 past wrist.
     #    Law that read span's own sum back could not fail.
-    check abs(span(HUMAN) - Metres(0.735)) < Metres(5e-4)
+    check abs(span(HUMAN) - Metres(0.735)) < SPAN_READ
     check gripAtPalm(HUMAN) < gripAtTips(HUMAN)
     check gripAtTips(HUMAN) < HUMAN.hand
     check HUMAN.band[Band.Torso].upper < HUMAN.band[Band.Neck].lower

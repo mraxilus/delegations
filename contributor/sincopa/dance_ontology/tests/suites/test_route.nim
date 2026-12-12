@@ -15,7 +15,7 @@ import ../../src/dance_ontology/draw/[body, geometry, route, terms]
 from ../../design/checks import BREAK
 
 
-const  #  Count samples, and lay line, reaches across it and waves that laws below read.
+const  #  Count samples, lay line, reaches across it and waves, and bound gain that laws below read.
   SAMPLES_WIND = 1000  ## Count winds round trip law of radians draws, seeded.
   SAMPLES_LENGTH = 1000  ## Count pairs of lengths law of metres reckons with, seeded.
   SAMPLES_TURNING = 200  ## Count turnings law of `continuous` draws, seeded.
@@ -36,6 +36,7 @@ const  #  Count samples, and lay line, reaches across it and waves that laws bel
     ## List wavelengths laws below are stated over.
     ##   First meets every crossing twice, and rest meet each once.
     ##   Spacing runs from under stroke's width to well over `BREAK`.
+  GAIN_PRINTED = 0.0005  ## Allow half of third place doc of `EASE_SWAN_OPEN` prints gain to.
 
 func crossingAt(where: float): seq[Point] =
   ## Get reach crossing line square on, this far along it.
@@ -351,4 +352,4 @@ suite "Internal: Hand-over to swan":
         snake = other(straightArm(1.5'turns, is_face_to_back))
         gain = shareWind(1.5'turns, snake, is_face_to_back) -
             shareWind(1.49'turns, snake, is_face_to_back)
-      check abs(gain - 0.262) < 0.0005  # `draw/route.nim`, `EASE_SWAN_OPEN`
+      check abs(gain - 0.262) < GAIN_PRINTED  # `draw/route.nim`, `EASE_SWAN_OPEN`

@@ -117,6 +117,9 @@ const  #  Set where couple stand, floors, bounds and counts laws read.
     ##   Ten to fourteen steps sum under bound each is asked as, 2026-12-08.
   STRIDES_WINDOW = int(round(MOST / STRIDE))
     ## Count strides swan's window law winds to, each count in turn: `MOST`.
+  TRUNK_KEPT = 1e-4
+    ## Bound metres trunk's capsule end may move off hip axis, or in height, as other dancer turns.
+    ##   Waist is soft constraint: chest under hold read 9.7e-6 m off hip axis, 2026-09-12.
   TURN_MOVED = 0.05
     ## Set metres some end of turned dancer's arms must move in quarter turn: frozen drawing moves
     ##     none.
@@ -770,8 +773,8 @@ suite "Internal: Two dancers in rigid body engine":
       after = couple.ends(couple.shapes[0]).a
       radius_was = sqrt((before.a.x - hip.x)^2 + (before.a.y - hip.y)^2)
       radius_now = sqrt((after.x - hip.x)^2 + (after.y - hip.y)^2)
-    check abs(radius_was - radius_now) < 1e-4
-    check abs(before.a.z - after.z) < 1e-4
+    check abs(radius_was - radius_now) < TRUNK_KEPT
+    check abs(before.a.z - after.z) < TRUNK_KEPT
     couple.free()
 
 
@@ -1389,6 +1392,10 @@ const  #  Bound overlap, strain, join and parting each still stands within.
   JOINED = Metres(0.005)  ## Bound metres joined hands may sit apart and still be joined: slop.
   PART = Metres(0.002)
     ## Bound metres any joint of any arm may be pulled apart: dislocation past this.
+  CURL_READ = DEGREE
+    ## Bound radians free hand's curl may read off `rig.curled`: margin, unmeasured.
+  RELAXED_READ = Metres(0.002)
+    ## Bound metres free hand's fingertip may read off `rig.relaxed` from wrist: margin, unmeasured.
 
 proc overlap(couple: Couple): tuple[depth: Metres, pair: string] =
   ## Measure deepest any two capsules engine collides sit in each other, and which two.
@@ -1544,10 +1551,10 @@ suite "Internal: Every still stands at ease":
           curl = Radians(arccos(clamp(dot(finger, along), -1.0, 1.0)))
         echo &"    {who} {arm}: fingertip {distance(pose.wrist, tip) * 1000:.0f} mm from wrist, " &
             &"{float(toDegrees(curl)):.1f} degrees off hand's line"
-        check abs(Metres(distance(pose.wrist, tip)) - HUMAN.relaxed) < Metres(0.002)
-        check abs(curl - HUMAN.curled) < 1.0 * DEGREE
+        check abs(Metres(distance(pose.wrist, tip)) - HUMAN.relaxed) < RELAXED_READ
+        check abs(curl - HUMAN.curled) < CURL_READ
         check distance(finger, along * cos(HUMAN.curled) + palm * sin(HUMAN.curled)) <
-            float(DEGREE)
+            float(CURL_READ)
     couple.free()
 
 
