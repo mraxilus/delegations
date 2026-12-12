@@ -7,7 +7,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/strformat
+import std/[strformat, strutils]
 
 import ../tools/title
 
@@ -20,9 +20,9 @@ const STYLE* = """<style>
   --left: #3d7fd0; --right: #d0763d;
   --left-deep: #133a72; --right-deep: #723a13;
   --body-lit: #e2ddd5; --body-shade: #9d968b;
-  --serif: "Noto Serif", "Noto Sans Math", "Commit Mono", Georgia, "Times New Roman", serif;
-  --sans: "Noto Sans", "Noto Sans Math", "Commit Mono", ui-sans-serif, system-ui, sans-serif;
-  --mono: "Commit Mono", "Noto Sans Math", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --serif: "Noto Serif", "Noto Sans Math", "Commit Mono", serif;
+  --sans: "Noto Sans", "Noto Sans Math", "Commit Mono", sans-serif;
+  --mono: "Commit Mono", "Noto Sans Math", monospace;
   font-variant-ligatures: contextual;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -136,10 +136,21 @@ code { font: 0.88em var(--mono); background: var(--wash); padding: 0.1em 0.35em;
 </defs></svg>
 """ ## Hold whole shared style sheet, plus hatch patterns `above`
     ##   fill points at.
-    ##   Colour values live only here -- `style.nim` names custom properties, this defines them.
+    ##   Colour values of shared palette live here, and `style.nim` names custom properties.
+    ##     Reference adds colours of its rulings (`--keep`, `--drop`, `--mend`).
+    ##   Each stack: own font family, Noto Sans Math, Commit Mono, then generic family (X.8).
+    ##     Noto Sans Math draws arrows text font families lack, Commit Mono marks such as `✓`.
+    ##     Generic family serves only font face that failed to load, never one viewer lacks.
+    ##   Ligature rule copies root rule of `font_faces.fontFaceStyle`, and that names this copy.
+    ##     Copy, since audit holds each source naming Commit Mono to enable its ligatures (X.8).
 
 
-func titled*(name: string): string = WORK & " " & name
+func escapeMarkup*(text: string): string =
+  ## Escape text for markup: ampersand and angle brackets.
+  text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
+
+
+func toTitle*(name: string): string = WORK & " " & name
   ## Name of work, space, then page's own name: what tab, gallery and page's heading show.
 
 
@@ -148,5 +159,5 @@ func document*(title, page_body: string): string =
   ##   Title is what browser tab and published gallery both show, so
   ##     it carries name of work as well as name of page.
   ##   Project stands behind every page this wraps: name of work, space, then page's own name.
-  &"<meta charset=\"utf-8\">\n<title>{titled(title)}</title>\n" &
+  &"<meta charset=\"utf-8\">\n<title>{toTitle(title)}</title>\n" &
       &"{STYLE}{page_body}"

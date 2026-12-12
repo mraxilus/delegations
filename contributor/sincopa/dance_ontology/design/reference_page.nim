@@ -18,71 +18,66 @@
 
 import std/[hashes, json, math, options, sequtils, strformat, strutils, tables]
 
-import ./[page, parts]
+import ./[page, parts, rig_recording]
 import ../src/dance_ontology
-import ../src/dance_ontology/draw/[figure, terms]
+import ../src/dance_ontology/draw/figure
 
 
-const FIXTURES = staticRead("review-fixtures.json")
-  ## Hold what every ruled card's drawing was when it was ruled on.
+const  #  Hold fixtures and rulings of each card, and words page says turns in.
+  FIXTURES = staticRead("review-fixtures.json")
+    ## Hold what every ruled card's drawing was when it was ruled on.
+  MODELLED = staticRead("modelled.json")
+    ## Hold which cards body simulation reaches, written by `design/modelled`.
+    ##   Second badge each cell carries.  `kept` is Architect's, by eye on floor;
+    ##     `modelled` is simulation's answer confirmed by Architect against their own body,
+    ##     and goal is both at hundred per cent.  Simulation reaching card is not enough:
+    ##     Architect, on seeing simulation's stills laid beside Reference: many static
+    ##     states are wrong; mark everything unmodelled until confirmed.  So card
+    ##     simulation reaches reads *unconfirmed* until its name is in `CONFIRMED`, and
+    ##     only then *modelled*.
+    ##   Card simulation has not been asked about is absent, and gets no badge: unasked
+    ##     reads as unasked rather than as disagreement.
+  CONFIRMED_FIXTURES = staticRead("confirmed-fixtures.json")
+    ## Hold what every confirmed card's still was when Architect confirmed it.
+  RIG_RECORDING = staticRead(PATH_RIG)
+    ## Hold stills of rig viewer, which Architect confirms against their own body.
 
-const MODELLED = staticRead("modelled.json")
-  ## Hold which cards body simulation reaches, written by `design/modelled`.
-  ##   Second badge each cell carries.  `kept` is Architect's, by eye on floor;
-  ##     `modelled` is simulation's answer confirmed by Architect against their own body,
-  ##     and goal is both at hundred per cent.  Simulation reaching card is not enough:
-  ##     Architect, on seeing simulation's stills laid beside Reference: many static
-  ##     states are wrong; mark everything unmodelled until confirmed.  So card
-  ##     simulation reaches reads *unconfirmed* until its name is in `CONFIRMED`, and
-  ##     only then *modelled*.
-  ##   Card simulation has not been asked about is absent, and gets no badge: unasked
-  ##     reads as unasked rather than as disagreement.
+  #  Hold fixture of each still rig recording keeps, by question; reflected twin by still it
+  #    mirrors, since viewer shows that one.
+  LUT_STILL_BY_ASK = block:
+    var
+      held: Table[string, string]
+      mirrors: seq[(string, string)]
+    for still in RIG_RECORDING.parseJson["stills"]:
+      let key = still["key"].getStr
+      # Twin card that no other card answers keeps its own still, and names itself.
+      if still.hasKey("mirror") and still["mirror"].getStr != key:
+        mirrors.add (key, still["mirror"].getStr)
+      else: held[key] = $hash($still["points"])
+    for (key, kept) in mirrors: held[key] = held.getOrDefault(kept, "none")
+    held
 
-const CONFIRMED_FIXTURES = staticRead("confirmed-fixtures.json")
-  ## Hold what every confirmed card's still was when Architect confirmed it.
+  #  Hold fixture of every confirmed card, as `confirmed-fixtures.json` holds it.
+  LUT_STILLS_BY_CARD = block:
+    var held: Table[string, string]
+    for pair in CONFIRMED_FIXTURES.parseJson.pairs:
+      held[pair.key] = pair.val.getStr
+    held
 
-const RIG_RECORDING = staticRead("rig.json")
-  ## Hold stills of rig viewer, which Architect confirms against their own body.
+  #  Hold fixture of every ruled card, as `review-fixtures.json` holds it.
+  LUT_FIXTURE_BY_CARD = block:
+    var held: Table[string, string]
+    for pair in FIXTURES.parseJson.pairs:
+      held[pair.key] = pair.val.getStr
+    held
 
-const LUT_STILL_BY_ASK = block:
-  ## Hold fixture of each still rig recording keeps, by question; reflected twin by still it
-  ##   mirrors, since viewer shows that one.
-  var
-    held: Table[string, string]
-    mirrors: seq[(string, string)]
-  for still in RIG_RECORDING.parseJson["stills"]:
-    let key = still["key"].getStr
-    # Twin card that no other card answers keeps its own still, and names itself.
-    if still.hasKey("mirror") and still["mirror"].getStr != key:
-      mirrors.add (key, still["mirror"].getStr)
-    else: held[key] = $hash($still["points"])
-  for (key, kept) in mirrors: held[key] = held.getOrDefault(kept, "none")
-  held
+  #  Hold whether simulation reaches each card it was asked about, as `modelled.json` says.
+  LUT_MODELLED_BY_CARD = block:
+    var said: Table[string, bool]
+    for pair in MODELLED.parseJson["answers"].pairs:
+      said[pair.key] = pair.val.getBool
+    said
 
-const LUT_STILLS_BY_CARD = block:
-  ## Hold fixture of every confirmed card, as `confirmed-fixtures.json` holds it.
-  var held: Table[string, string]
-  for pair in CONFIRMED_FIXTURES.parseJson.pairs:
-    held[pair.key] = pair.val.getStr
-  held
-
-func stillsFixture(asks: seq[string]): string =
-  ## Read fixture of stills card stands for, one per question, in card's order.
-  asks.mapIt(LUT_STILL_BY_ASK.getOrDefault(it, "none")).join(" ")
-
-const LUT_FIXTURE_BY_CARD = block:
-  var held: Table[string, string]
-  for pair in FIXTURES.parseJson.pairs:
-    held[pair.key] = pair.val.getStr
-  held
-
-const LUT_MODELLED_BY_CARD = block:
-  var said: Table[string, bool]
-  for pair in MODELLED.parseJson["answers"].pairs:
-    said[pair.key] = pair.val.getBool
-  said
-
-const
   KEPT = ["A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10",
           "A11", "A12", "A13", "A14", "A15", "A16", "A17",
           "B01", "B02", "B03", "B04", "B05", "B06", "B07",
@@ -111,30 +106,30 @@ const
   FLAWED = initTable[string, string]()
     ## List cards whose frame state is right and drawing is not: kept, with what to mend.
 
-func escaped(text: string): string =
-  ## Escape text for markup: ampersand and angle brackets.
-  text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
-
-const
-  MANNER_SAID = {"fa": "follow turns", "la": "lead turns",
-              "fo": "follow orbits", "lo": "lead orbits"}.toTable
-    ## Say workbench's tags in words, since page is read by eye.
+  LUT_SAID_BY_MANNER: array[Manner, string] =
+    ["follow turns", "lead turns", "follow orbits", "lead orbits"]
+    ## Say each manner in words, since page is read by eye.
   QUARTER_SAID = ["none", "a quarter", "a half", "three quarters"]
     ## Say how far round that manner has gone, counted in quarter turns.
   QUARTER_FROM = ["the start", "a quarter", "a half", "three quarters"]
     ## Say same, worded for move that sets off from it.
 
-const QUARTER_WAY = nameWay(wayTurn(sgn(float(QUARTER)) * HALF_TURN))
-  ## Name which way round every quarter on this page turns.
-  ##   Read off turn itself rather than written down, so label cannot
-  ##     outlive sign it describes.
+  QUARTER_WAY = nameWay(wayTurn(sgn(float(QUARTER)) * HALF_TURN))
+    ## Name which way round every quarter on this page turns.
+    ##   Read off turn itself rather than written down, so label cannot
+    ##     outlive sign it describes.
 
-func said(tag: string, quarter: int): string =
+
+func stillsFixture(asks: seq[string]): string =
+  ## Read fixture of stills card stands for, one per question, in card's order.
+  asks.mapIt(LUT_STILL_BY_ASK.getOrDefault(it, "none")).join(" ")
+
+func nameTurn(manner: Manner, quarter: int): string =
   ## Name one manner of turn, how far it has gone, and which way round.
-  if quarter == 0: &"{MANNER_SAID[tag]} {QUARTER_SAID[quarter]}"
-  else: &"{MANNER_SAID[tag]} {QUARTER_SAID[quarter]} {QUARTER_WAY}"
+  if quarter == 0: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]}"
+  else: &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_SAID[quarter]} {QUARTER_WAY}"
 
-func unpinned(svg: string): string =
+func unpin(svg: string): string =
   ## Take off pixel size workbench pins each figure to for its own rows, so
   ##   card decides how big picture is drawn: inline style would beat style sheet.
   result = svg
@@ -147,10 +142,16 @@ func unpinned(svg: string): string =
     return
   result = result[0..<at] & result[shut+1 .. ^1]
 
+func badgeModelled(is_reached: bool, id: string): string =
+  ## Set simulation's badge on cell `id`: not modelled, modelled where Architect confirmed it,
+  ##   unconfirmed otherwise.
+  if not is_reached: """<em class="badge nomodel">not modelled</em>"""
+  elif id in CONFIRMED: """<em class="badge model">modelled</em>"""
+  else: """<em class="badge unsure">unconfirmed</em>"""
+
 proc checkRulings*() =
   ## Check every card ruled on has fixture holding it to what it was drawn as.
-  ##   Ruling without fixture is ruling nothing guards, which is how ruled
-  ##     card came to move under one in first place.
+  ##   Ruling without fixture is ruling nothing guards: ruled card could move under it.
   for id in KEPT:
     doAssert id in LUT_FIXTURE_BY_CARD,
       &"A kept card carries no fixture; run `tools/build.nim fixtures`: got `{id}`."
@@ -180,8 +181,9 @@ const TITLE = "Reference"
 
 func pageBody(parts: Parts): string =
   ## Build page, holding every card already ruled on to its own fixture.
+  ##   Stays whole, one block per section in page order: sections share card builders and counts.
 
-  func stepped(
+  func stackDrawings(
     id: string, steps: seq[tuple[pick, note, svg: string]], asks: seq[string] = @[]
   ): string =
     ## Stack several drawings in one cell, one shown at time, with button
@@ -203,13 +205,10 @@ func pageBody(parts: Parts): string =
       picks.add &"""<input type="radio" name="{id}" id="{at}""" &
           (if i == 0: "\" checked>" else: "\">")
       let says = if i >= asks.len or asks[i] notin LUT_MODELLED_BY_CARD: ""
-                 elif not LUT_MODELLED_BY_CARD[asks[i]]:
-                   """<em class="badge nomodel">not modelled</em>"""
-                 elif id in CONFIRMED: """<em class="badge model">modelled</em>"""
-                 else: """<em class="badge unsure">unconfirmed</em>"""
-      frames.add &"""<div>{unpinned(step.svg)}{says}""" &
-          &"""<span class="step">{escaped(step.note)}</span></div>"""
-      buttons.add &"""<label for="{at}">{escaped(step.pick)}</label>"""
+                 else: badgeModelled(LUT_MODELLED_BY_CARD[asks[i]], id)
+      frames.add &"""<div>{unpin(step.svg)}{says}""" &
+          &"""<span class="step">{escapeMarkup(step.note)}</span></div>"""
+      buttons.add &"""<label for="{at}">{escapeMarkup(step.pick)}</label>"""
     &"""{picks}<div class="frames">{frames}</div>""" &
         &"""<div class="picks">{buttons}</div>"""
 
@@ -249,10 +248,7 @@ func pageBody(parts: Parts): string =
               elif is_reached and id in CONFIRMED: " met"
               elif is_reached or known.anyIt(LUT_MODELLED_BY_CARD[it]): " part"
               else: " unmet"
-      says = if is_switching or known.len == 0: ""
-             elif not is_reached: """<em class="badge nomodel">not modelled</em>"""
-             elif id in CONFIRMED: """<em class="badge model">modelled</em>"""
-             else: """<em class="badge unsure">unconfirmed</em>"""
+      says = if is_switching or known.len == 0: "" else: badgeModelled(is_reached, id)
     # Questions cell stands for are written on it, so rig viewer, laying simulation
     # beside each cell can find its still by question and not by cell's name.
     # Ruling was given on pictures, so picture that moved under one carries
@@ -272,14 +268,14 @@ func pageBody(parts: Parts): string =
         "back until the Architect confirms it again."
     &"""<figure class="pic{mark}{stand}" data-asks="{put.join(" ")}"><div class="art""" &
         (if is_switching: " steps" else: "") & &"""">{art}{badge}{says}</div>""" &
-        &"""<figcaption><code>{escaped(id)}</code><b>{escaped(label)}</b>""" &
-        (if note.len > 0: &"""<span>{escaped(note)}</span>""" else: "") &
-        (if is_flawed: &"""<span class="fix">{escaped(FLAWED[id])}</span>""" else: "") &
+        &"""<figcaption><code>{escapeMarkup(id)}</code><b>{escapeMarkup(label)}</b>""" &
+        (if note.len > 0: &"""<span>{escapeMarkup(note)}</span>""" else: "") &
+        (if is_flawed: &"""<span class="fix">{escapeMarkup(FLAWED[id])}</span>""" else: "") &
         "</figcaption></figure>"
 
   func card(id, label, note, svg: string; asks: seq[string] = @[]): string =
     ## Set one drawing in cell of its own.
-    card(id, label, note, unpinned(svg), @[unpinned(svg)], asks = asks)
+    card(id, label, note, unpin(svg), @[unpin(svg)], asks = asks)
 
   func card(
     id, label, note: string; steps: seq[tuple[pick, note, svg: string]]; asks: seq[string] = @[]
@@ -289,15 +285,15 @@ func pageBody(parts: Parts): string =
       id,
       label,
       note,
-      stepped(id, steps, asks),
-      steps.mapIt(unpinned(it.svg)),
+      stackDrawings(id, steps, asks),
+      steps.mapIt(unpin(it.svg)),
       is_switching = true,
       asks = asks,
     )
 
   var body = ""
 
-  # `A`. Standard diagram: eight frames, two twist parities, and that is all of it.
+  # Lay out `A`, standard diagram: eight frames, two twist parities, and that is all of it.
   let same_name_rest = facingRest(PAIRED).name  # Same-name pair's rest, read through model.
   body.add &"""<section id="standard"><h2>A &middot; The standard diagram</h2>
   <p class="lede">Every drawing in this project is one of these, and a table built at compile
@@ -321,39 +317,19 @@ func pageBody(parts: Parts): string =
   the two ways. They are the one frame of the eight where the way round changes the
   picture.</p><div class="grid">"""
 
-  func armFor(side: Side): Arm =
-    ## Say which drawn arm this side of lead is.
-    if side == Side.Left: Arm.Left else: Arm.Right
-
-  func armFor(site: Site): Arm =
-    ## Say which drawn arm this hand of follow is.
-    if site == Site.LeftHand: Arm.Left else: Arm.Right
-
-  func facingRest(target: Frame): Facing =
-    ## Name facing this frame rests at, by `parts.facingRest`, never written down.
-    var holds: Holds
-    for side in Side:
-      if target.hold[side].isSome:
-        holds[armFor(side)] = some armFor(target.hold[side].get)
-    facingRest(holds)
-
   proc facingNote(target: Frame, twist: int, way: string): string =
     ## Say which facing this picture draws, and what it is turned from.
     ##   Standard diagram turns follow alone, by half turns (`twist`).
     let
-      drawn = turnedFacing(0'deg, float(twist) * HALF).get.name
+      drawn = facingTwist(twist).get.name
       rest = facingRest(target).name
     if drawn == rest: &"{drawn}, at rest"
     elif way.len > 0: &"{drawn}, half a turn {way} from {rest}"
     else: &"{drawn}, half a turn from {rest}"
 
-  func isTurnShown(target: Frame): bool =
-    ## Say whether turning one way draws anything other way does not.
-    renderFrame(target, HALF_TURN) != renderFrame(target, -HALF_TURN)
-
   for i, target in FRAMES:
     for twist in [0, 1]:
-      let way = if twist == 1 and isTurnShown(target): "clockwise" else: ""
+      let way = if twist == 1 and not isDrawnEitherWay(target): "clockwise" else: ""
       body.add card(
         &"A{i * 2 + twist + 1:02}",
         describe(target),
@@ -374,8 +350,7 @@ func pageBody(parts: Parts): string =
     )
   body.add "</div></section>"
 
-  # `B`. Single-hand turns: frame states single-hand turn walks through.
-  let stills = parts
+  # Lay out `B`, single-hand turns: frame states single-hand turn walks through.
   body.add """<section id="single"><h2>B &middot; Single-hand turn frame states</h2>
   <p class="lede">These are the frame states that a single-hand turn walks between.
   Two manners of one round stand at the same four frame states, and manners of two rounds meet
@@ -385,7 +360,7 @@ func pageBody(parts: Parts): string =
   says how far round that manner has gone.</p>"""
   var b_count = 0
   for connection in 0..<SINGLES.len:
-    body.add &"""<h3>{escaped(SINGLES[connection].name)}</h3><div class="grid wide">"""
+    body.add &"""<h3>{escapeMarkup(SINGLES[connection].name)}</h3><div class="grid wide">"""
     var
       seen = initTable[string, string]()  # svg -> id already given it
       order: seq[string]
@@ -394,13 +369,13 @@ func pageBody(parts: Parts): string =
     for manner in Manner:
       for quarter in 0..<QUARTERS_ROUND:
         let key = &"st_{MANNERS[manner].tag}_{connection}_{quarter}"
-        if key notin stills: continue
-        let svg = stills[key]
+        if key notin parts: continue
+        let svg = parts[key]
         if svg notin seen:
           inc b_count
           seen[svg] = &"B{b_count:02}"
           order.add svg
-        whose.mgetOrPut(svg, @[]).add said(MANNERS[manner].tag, quarter)
+        whose.mgetOrPut(svg, @[]).add nameTurn(manner, quarter)
         asked.mgetOrPut(svg, @[]).add &"st_{MANNERS[manner].tag}_{connection}_{quarter}"
     for svg in order:
       # Where every manner lands on one picture, say so once rather than four times.
@@ -421,8 +396,7 @@ func pageBody(parts: Parts): string =
     if wind =~ 0'turns: (if zero.len > 0: zero else: note)
     else: note & " " & nameWay(wayTurn(sgn(float(wind)) * HALF_TURN))
 
-  # `C`. Chain section `F` walks.
-  let chains = parts
+  # Lay out `C`: chain section `F` walks.
   let
     dual_phase = phaseChain(PAIRED)
     dual_chain = chainFor(PAIRED)
@@ -433,7 +407,7 @@ func pageBody(parts: Parts): string =
   for position in dual_chain:
     half = max(half, extent(posedAt(position.wind, dual_phase), has_captions = false))
 
-  # Each facing named here is read off pose through model, never written down.
+  # Read each facing named here off pose through model, never written down.
   let
     hand_rest = facingRest(HAND_TO_HAND).name
     whole = facingAt(HAND_TO_HAND, 1'turns).get.name
@@ -465,8 +439,8 @@ func pageBody(parts: Parts): string =
   body.add "</div></section>"
 
 
-  # `D`. Dual chain: same hold, follow starting away.
-  let  # Name facings of paired hold, this section's hold.
+  # Lay out `D`, dual chain: same hold, follow starting away.
+  let  #  Name facings of paired hold, this section's hold.
     paired_rest = facingRest(PAIRED).name
     paired_whole = facingAt(PAIRED, 1'turns).get.name
     paired_half = facingAt(PAIRED, 0.5'turns).get.name
@@ -474,7 +448,7 @@ func pageBody(parts: Parts): string =
   <p class="lede">This hold joins the left of the lead to the left of the follow, and right to
   right. It walks the chain of section C, read half a turn along. So it runs parallel
   <b>{paired_rest}</b> rather than {hand_rest}, and its phase measures {dual_phase} where the phase
-  of the other chain measures {HAND_PHASE}. """ &
+  of the other chain measures {PHASE_HAND}. """ &
     &"""Its facing alternates the other way about: {paired_whole} at the
   whole turns, and {paired_half} at the halves.</p><div class="grid wide">"""
   for i, position in dual_chain:
@@ -495,7 +469,7 @@ func pageBody(parts: Parts): string =
     )
   body.add "</div></section>"
 
-  # `E`. Every single-hand turn animated, edge by edge.
+  # Lay out `E`: every single-hand turn animated, edge by edge.
   body.add """<section id="single-moving"><h2>E &middot; Single-hand turns, moving</h2>
   <p class="lede">Every edge of section B, walked by every manner of turn. Each manner of each hold
   takes <b>two cells</b>. One is the whole round in one figure. The other is the same round a
@@ -510,18 +484,18 @@ func pageBody(parts: Parts): string =
   is any edge run backwards. That is a gap in the Reference, and not in the model.</p>"""
   var e_count = 0
   for connection in 0..<SINGLES.len:
-    body.add &"""<h3>{escaped(SINGLES[connection].name)}</h3><div class="grid wide">"""
+    body.add &"""<h3>{escapeMarkup(SINGLES[connection].name)}</h3><div class="grid wide">"""
     for manner in Manner:
       let
         tag = MANNERS[manner].tag
-        said = &"{MANNER_SAID[tag]} {QUARTER_WAY}"
-      if &"rd_{tag}_{connection}" in stills:
+        said = &"{LUT_SAID_BY_MANNER[manner]} {QUARTER_WAY}"
+      if &"rd_{tag}_{connection}" in parts:
         inc e_count
         body.add card(
           &"E{e_count:02}",
           said,
           "the whole round, four quarters in one",
-          stills[&"rd_{tag}_{connection}"],
+          parts[&"rd_{tag}_{connection}"],
           asks = @[&"rd_{tag}_{connection}"],
         )
       var
@@ -529,12 +503,12 @@ func pageBody(parts: Parts): string =
         asks_e: seq[string]
       for quarter in 0..<QUARTERS_ROUND:
         let key = &"tr_{tag}_{connection}_{quarter}_{(quarter + 1) mod QUARTERS_ROUND}"
-        if key notin stills: continue
+        if key notin parts: continue
         asks_e.add key
         steps.add ($(quarter + 1),
           &"quarter {quarter + 1} of 4: from {QUARTER_FROM[quarter]} to " &
           &"{QUARTER_FROM[(quarter + 1) mod QUARTERS_ROUND]}",
-          stills[key])
+          parts[key])
       if steps.len > 0:
         inc e_count
         body.add card(&"E{e_count:02}", said, "one quarter at a time", steps, asks = asks_e)
@@ -548,7 +522,7 @@ func pageBody(parts: Parts): string =
     ##     carries pair inward along chain, and that sense is measured.
     nameWay(wayTurn(sgn(windSense(manner)) * HALF_TURN))
 
-  # `F`. Every chain edge animated.
+  # Lay out `F`: every chain edge animated.
   body.add """<section id="chain-moving"><h2>F &middot; The cross-name chain, moving</h2>
   <p class="lede">Every edge of section C, walked by every manner of turn. Each manner takes <b>two
   cells</b>. One is the whole chain in one figure. The other is the same chain an edge at a time,
@@ -564,14 +538,14 @@ func pageBody(parts: Parts): string =
   for manner in Manner:
     let
       tag = MANNERS[manner].tag
-      said = &"{MANNER_SAID[tag]} {chainWay(manner)}"
-    if &"hc_{tag}" in chains:
+      said = &"{LUT_SAID_BY_MANNER[manner]} {chainWay(manner)}"
+    if &"hc_{tag}" in parts:
       inc f_count
       body.add card(
         &"F{f_count:02}",
         said,
         &"the whole chain, {CHAIN.len - 1} halves out and back",
-        chains[&"hc_{tag}"],
+        parts[&"hc_{tag}"],
         asks = @[&"hc_{tag}"],
       )
     var
@@ -579,15 +553,15 @@ func pageBody(parts: Parts): string =
       asks_f: seq[string]
     for i in 0 ..< CHAIN.len - 1:
       let key = &"hw_{tag}_{i}"
-      if key notin chains: continue
+      if key notin parts: continue
       asks_f.add key
-      steps.add ($(i + 1), CHAIN[i].name & " to " & CHAIN[i+1].name, chains[key])
+      steps.add ($(i + 1), CHAIN[i].name & " to " & CHAIN[i+1].name, parts[key])
     if steps.len > 0:
       inc f_count
       body.add card(&"F{f_count:02}", said, "one edge at a time", steps, asks = asks_f)
   body.add "</div></section>"
 
-  # `G`. Every edge of paired chain animated, as `F` does for section C.
+  # Lay out `G`: every edge of paired chain animated, as `F` does for section C.
   body.add &"""<section id="paired-moving">
   <h2>G &middot; The same-name chain, {paired_rest}, moving</h2>
   <p class="lede">Every edge of the same-name chain of section D, walked by every manner of
@@ -595,20 +569,20 @@ func pageBody(parts: Parts): string =
   is read the same. This chain rests <b>{paired_rest}</b> rather than {hand_rest}, because
   there its two connections run parallel and cross nothing. {hand_rest}, the two connections
   cross, one over the other (rule 31). Its phase measures {dual_phase}, where the phase of the
-  cross-name chain measures {HAND_PHASE}.</p>
+  cross-name chain measures {PHASE_HAND}.</p>
   <div class="grid wide">"""
   var g_count = 0
   for manner in Manner:
     let
       tag = MANNERS[manner].tag
-      said = &"{MANNER_SAID[tag]} {chainWay(manner)}"
-    if &"pc_{tag}" in chains:
+      said = &"{LUT_SAID_BY_MANNER[manner]} {chainWay(manner)}"
+    if &"pc_{tag}" in parts:
       inc g_count
       body.add card(
         &"G{g_count:02}",
         said,
         &"the whole chain, {dual_chain.len - 1} halves out and back",
-        chains[&"pc_{tag}"],
+        parts[&"pc_{tag}"],
         asks = @[&"pc_{tag}"],
       )
     var
@@ -616,21 +590,22 @@ func pageBody(parts: Parts): string =
       asks_g: seq[string]
     for i in 0 ..< dual_chain.len - 1:
       let key = &"pw_{tag}_{i}"
-      if key notin chains: continue
+      if key notin parts: continue
       asks_g.add key
       steps.add ($(i + 1),
-                 dual_chain[i].name & " to " & dual_chain[i+1].name, chains[key])
+                 dual_chain[i].name & " to " & dual_chain[i+1].name, parts[key])
     if steps.len > 0:
       inc g_count
       body.add card(&"G{g_count:02}", said, "one edge at a time", steps, asks = asks_g)
   body.add "</div></section>"
 
+  # Style page: light step each switching cell shows, and colour each ruling.
+  #  Hold rules that show one step of switching cell and light its button.
+  #    Written out per step rather than by script: page is markup browser
+  #      draws with nothing running, and it stays that way.
+  #    Count follows longest walk on page, so cell of six steps cannot
+  #      quietly lose its last one.
   const switching = block:
-    ## Hold rules that show one step of switching cell and light its button.
-    ##   Written out per step rather than by script: page is markup browser
-    ##     draws with nothing running, and it stays that way.
-    ##   Count follows longest walk on page, so cell of six steps cannot
-    ##     quietly lose its last one.
     var css = ""
     for i in 1..max(QUARTERS_ROUND, CHAIN.len - 1):
       css.add &"  .steps input:nth-of-type({i}):checked ~ .frames > " &
@@ -687,8 +662,8 @@ func pageBody(parts: Parts): string =
   .badge.keep { background: var(--keep); color: var(--card); }
   .badge.dropped { background: var(--drop); color: var(--card); }
   /* Cell is green only where Architect kept it *and* simulation reaches all of it.
-     Kept alone coloured nothing: it was page's one colour and said nothing of
-     second badge, so page read finished wherever ruling was given. */
+     Rejected: green where kept alone, which says nothing of second badge, so page
+     reads finished wherever ruling is given. */
   .pic.part { border-color: var(--mend); background: var(--mend-wash); }
   .pic.unmet { border-color: var(--drop); background: var(--drop-wash); }
   .pic.kept.met { border-color: var(--keep); background: var(--keep-wash); }
@@ -717,7 +692,7 @@ func pageBody(parts: Parts): string =
 """ & switching & """  </style>"""
 
   let markup = head & """<div class="wrap">
-  <h1>""" & titled(TITLE) & """</h1>
+  <h1>""" & toTitle(TITLE) & """</h1>
   <p class="lede">Every frame state this project draws, in one place, so that the Architect
   can keep or drop each one. Every card carries an identifier to quote back.</p>
   <p class="tally">{{tally}}</p>
@@ -733,7 +708,7 @@ func pageBody(parts: Parts): string =
   ruling.</p>
   """ & body & "</div>"
 
-  # Counted off page itself rather than tallied while building it, so
+  # Count cards off page itself rather than tally them while building it, so
   # count cannot drift from what is drawn.
   let
     seen = markup.count("""<figure class="pic""")
@@ -787,7 +762,7 @@ func asksCard(html, id: string): seq[string] =
   let stops = html.find('"', starts + opening.len)
   html[starts+opening.len..<stops].split(' ')
 
-func confirmedIn*(html: string): string =
+func toFixturesConfirmed*(html: string): string =
   ## Read back which still every confirmed card stands for, as `confirmed-fixtures.json`
   ##   holds it.
   var held = newJObject()
@@ -795,7 +770,7 @@ func confirmedIn*(html: string): string =
     held[id] = %stillsFixture(asksCard(html, id))
   held.pretty & "\n"
 
-func fixturesIn*(html: string): string =
+func toFixturesReview*(html: string): string =
   ## Read back what every card on this page is drawn as, as `review-fixtures.json`
   ##   holds it.
   ##   Read off page rather than kept while building it, so what is held

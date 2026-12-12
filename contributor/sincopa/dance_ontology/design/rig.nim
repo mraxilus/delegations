@@ -3,10 +3,10 @@
 ##   Run at build time, natively: engine is C, page is script in browser, so every
 ##     figure page draws is found here and played there.
 ##   Written beside source rather than under `build/`, and recorded by verb of its own, as
-##     `design/modelled.json` is: recording costs eight stance searches, and every
-##     `pages` run would pay for it.  `rig_page` folds it into page, which is
-##     published as single document and so may leave nothing to fetch.  Its jobs share one
-##     queue with modelled's (`design/record`).
+##     `design/modelled.json` is: recording costs eight sweeps and one stance search for each
+##     still card that mirrors no other, and every `pages` run would pay for it.  `rig_page`
+##     folds it into page, which is published as single document and so may leave nothing to
+##     fetch.  Its jobs share one queue with modelled's (`design/record`).
 ##   Each sweep is planned way, at band of its hold, however far walk would carry it
 ##     (`seen.shown`), and says so (`planned`): it keeps no moment that gave, and its last moment
 ##     stands.
@@ -29,83 +29,86 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
-import std/[math, options, os, sequtils, strformat, strutils]
+import std/[math, options, sequtils, strformat, strutils]
 
 import ../simulation/[body, hold, rig, seen]
+from ../simulation/rigid import Mark
 from ../simulation/walk import mirrored, Swan, twinAnswering
+from ../simulation/words import LUT_WORD_BY_BAND
 from ../src/dance_ontology/measure import `'turns`, `<`, Turns
 import ./[asks, stamps]
 
 
-const KEPT_RIG* = currentSourcePath().parentDir / "rig.json"
-  ## Name file where recording is kept, with its stamp.
-
-
-type
+type  #  Define sweep worth watching, and one recording.
   Cut = tuple[name: string, arms: seq[(Arm, Arm)], is_away: bool, band: Band]
+    ## Define one sweep worth watching: its name, hands joined, rest and band.
 
   Job* = object  ## Define one recording: sweep by its place in `SHOWN`, or still by its ask.
     cut: int
     ask: StillAsk
     is_still: bool
 
-const SHOWN: seq[Cut] = @[
-  ("One hand, same name", @[(Arm.Left, Arm.Left)], false, Band.Crown),
-  ("One hand, cross name", @[(Arm.Left, Arm.Right)], false, Band.Crown),
-  ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
-   false, Band.Crown),
-  ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
-   true, Band.Crown),
-  ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
-   false, Band.Neck),
-  ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
-   true, Band.Neck),
-  ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
-   false, Band.Torso),
-  ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
-   true, Band.Torso)]
-  ## List eight sweeps worth watching: four holds above, and two chains at each lower level,
-  ##   where floor and engine still argue.
-  ##   Above is where sections `B` to `G` are drawn, and where section `A`, which draws no level, is
-  ##     asked.
-  ##   Reached by `design/floors`, which plans each at band of its hold, and by
-  ##     `tests/suites/test_asks`, which counts them.
-
-const
+const  #  List sweeps worth watching, and round figures of recording.
+  SHOWN: seq[Cut] = @[
+    ("One hand, same name", @[(Arm.Left, Arm.Left)], false, Band.Crown),
+    ("One hand, cross name", @[(Arm.Left, Arm.Right)], false, Band.Crown),
+    ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
+     false, Band.Crown),
+    ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
+     true, Band.Crown),
+    ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
+     false, Band.Neck),
+    ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
+     true, Band.Neck),
+    ("Chain, cross name", @[(Arm.Left, Arm.Right), (Arm.Right, Arm.Left)],
+     false, Band.Torso),
+    ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
+     true, Band.Torso)]
+    ## List eight sweeps worth watching: four holds above, and two chains at each lower level,
+    ##   where floor and engine still argue.
+    ##   Above is where sections `B` to `G` are drawn, and where section `A`, which draws no
+    ##     level, is asked.
+    ##   Reached by `design/floors`, which plans each at band of its hold, and by
+    ##     `tests/suites/test_asks`, which counts them.
   PLACE = 4  ## Count decimal places kept.
             ##   Tenth of millimetre on lengths, and finer than any reading on angles; more is noise
             ##     from solver's own jitter.
-  BANDS = ["low", "high", "above"]
-    ## Name level each band holds, as pages and record say it: viewer and its picker show these.
+            ##   Reached by `tests/suites/test_asks` through `{.all.}`.
 
 
-func figure(value: float): string =
+func toFigure(value: float): string =
   ## Write shortest text that still says figure to `PLACE`, with no trailing nought.
   ##   Nought is written `0` rather than `0.0000`: file holds tens of thousands
   ##     of them and page reads both same way.
-  if value == 0.0 or abs(value) < 0.5 / (10.0^PLACE):
+  if abs(value) < 0.5 / (10.0^PLACE):
     return "0"
   result = formatFloat(value, ffDecimal, PLACE)
   result = result.strip(leading = false, chars = {'0'})
   if result.endsWith('.'): result.setLen(result.len - 1)
 
-func jsonArray(values: seq[float]): string =
+func toJsonArray(values: seq[float]): string =
   ## Write figures as JSON array, each to `PLACE` decimal places.
   var bits: seq[string]
-  for value in values: bits.add figure(value)
+  for value in values: bits.add toFigure(value)
   "[" & bits.join(",") & "]"
 
-func wrapped(text: string, width = 96): string =
-  ## Wrap whole field, name and all: wrapped after its name, first line
-  ##   ran to 102 once shoulders were capsules too.
-  ##   Break long run of figures across lines after commas.
+func toJsonArray[E: enum](members: typedesc[E]): string =
+  ## Write name of each member of `members` as JSON array, lowercase, so viewer reads names enum
+  ##   gives and never copy of them.
+  var bits: seq[string]
+  for member in members: bits.add "\"" & toLowerAscii($member) & "\""
+  "[" & bits.join(",") & "]"
+
+func wrap(text: string, width = 96): string =
+  ## Wrap whole field, name and all, breaking long run of figures across lines after commas.
+  ##   Rejected: wrapping after its name, which runs first line past hundred columns.
   ##   Charter holds every committed file to hundred columns, and one sweep's points on one line
   ##     runs to hundreds of thousands.
   ##   Break is decided before piece is written, not after: deciding after lets
-  ##     line run one whole figure past width, which is how first try still left
-  ##     twenty one lines over hundred.
+  ##     line run one whole figure past width.
   ##   Only figures go through here, never text: hold's name carries comma of its
   ##     own, and breaking inside it would be breaking inside string.
   var
@@ -134,13 +137,13 @@ func angles(moment: Still): seq[float] =
   for arm in moment.arms:
     for dof in Dof: result.add float(arm.read[dof])
 
-func looking(moment: Still): seq[float] =
+func looks(moment: Still): seq[float] =
   ## List each dancer's axis and which way they look, one after other.
   for who in Body:
     result.add [moment.faces[who].at.x, moment.faces[who].at.y,
                 moment.faces[who].fore.x, moment.faces[who].fore.y]
 
-func joined(moment: Still): seq[float] =
+func coordinates(moment: Still): seq[float] =
   ## List every join's three coordinates, one join after another.
   for join in moment.joins: result.add [join.x, join.y, join.z]
 
@@ -154,9 +157,9 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   if mirror.len > 0:
     bits.add &"\"mirror\":\"{mirror}\""
   bits.add &"\"hold\":\"{recording.hold}\""
-  bits.add &"\"band\":\"{BANDS[ord(recording.band)]}\""
-  bits.add &"\"apart\":{figure(float(recording.apart))}"
-  bits.add &"\"turns\":{figure(float(recording.turns))}"
+  bits.add &"\"band\":\"{LUT_WORD_BY_BAND[recording.band]}\""
+  bits.add &"\"apart\":{toFigure(float(recording.apart))}"
+  bits.add &"\"turns\":{toFigure(float(recording.turns))}"
   bits.add &"\"stopped\":" & (if recording.is_stopped: "true" else: "false")
   bits.add &"\"why\":\"{recording.why}\""
   bits.add "\"says\":\"" & (if key.len > 0 and recording.stills.len == 0:
@@ -176,39 +179,39 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   bits.add &"\"planned\":" & (if recording.is_planned: "true" else: "false")
   if key.len > 0:
     var tried: seq[string]
-    for strain in recording.tried: tried.add (if strain.isSome: figure(strain.get) else: "null")
-    bits.add &"\"strain\":{figure(recording.strain)}"
-    bits.add wrapped("\"tried\":[" & tried.join(",") & "]")
+    for strain in recording.tried: tried.add (if strain.isSome: toFigure(strain.get) else: "null")
+    bits.add &"\"strain\":{toFigure(recording.strain)}"
+    bits.add wrap("\"tried\":[" & tried.join(",") & "]")
   let first = recording.stills[0]
   var tag, radii: seq[string]
   for bar in first.bars:
     tag.add &"[{ord(bar.who)},{ord(bar.arm)},{ord(bar.mark)}]"
-    radii.add figure(float(bar.radius))
-  bits.add wrapped("\"tag\":[" & tag.join(",") & "]")
-  bits.add wrapped("\"radii\":[" & radii.join(",") & "]")
+    radii.add toFigure(float(bar.radius))
+  bits.add wrap("\"tag\":[" & tag.join(",") & "]")
+  bits.add wrap("\"radii\":[" & radii.join(",") & "]")
   var owner, lower, upper: seq[string]
   for arm in first.arms:
     owner.add &"[{ord(arm.who)},{ord(arm.arm)}]"
     for dof in Dof:
-      lower.add figure(float(arm.lower[dof]))
-      upper.add figure(float(arm.upper[dof]))
-  bits.add wrapped("\"arm\":[" & owner.join(",") & "]")
-  bits.add wrapped("\"lower\":[" & lower.join(",") & "]")
-  bits.add wrapped("\"upper\":[" & upper.join(",") & "]")
+      lower.add toFigure(float(arm.lower[dof]))
+      upper.add toFigure(float(arm.upper[dof]))
+  bits.add wrap("\"arm\":[" & owner.join(",") & "]")
+  bits.add wrap("\"lower\":[" & lower.join(",") & "]")
+  bits.add wrap("\"upper\":[" & upper.join(",") & "]")
   var at, points, angles, joins, apart, look: seq[string]
   for moment in recording.stills:
-    at.add figure(float(moment.at))
-    look.add jsonArray(moment.looking)
-    points.add jsonArray(moment.flat)
-    angles.add jsonArray(moment.angles)
-    joins.add jsonArray(moment.joined)
-    apart.add jsonArray(moment.apart.mapIt(float(it)))
-  bits.add wrapped("\"at\":[" & at.join(",") & "]")
-  bits.add wrapped("\"points\":[" & points.join(",") & "]")
-  bits.add wrapped("\"angles\":[" & angles.join(",") & "]")
-  bits.add wrapped("\"joins\":[" & joins.join(",") & "]")
-  bits.add wrapped("\"gaps\":[" & apart.join(",") & "]")
-  bits.add wrapped("\"faces\":[" & look.join(",") & "]")
+    at.add toFigure(float(moment.at))
+    look.add toJsonArray(moment.looks)
+    points.add toJsonArray(moment.flat)
+    angles.add toJsonArray(moment.angles)
+    joins.add toJsonArray(moment.coordinates)
+    apart.add toJsonArray(moment.apart.mapIt(float(it)))
+  bits.add wrap("\"at\":[" & at.join(",") & "]")
+  bits.add wrap("\"points\":[" & points.join(",") & "]")
+  bits.add wrap("\"angles\":[" & angles.join(",") & "]")
+  bits.add wrap("\"joins\":[" & joins.join(",") & "]")
+  bits.add wrap("\"gaps\":[" & apart.join(",") & "]")
+  bits.add wrap("\"faces\":[" & look.join(",") & "]")
   "{" & bits.join(",\n") & "}"
 
 
@@ -217,11 +220,19 @@ func jobs*(): seq[Job] =
   for i in 0..<SHOWN.len: result.add Job(cut: i, is_still: false)
   for ask in stillAsks(): result.add Job(ask: ask, is_still: true)
 
+func toLinks(cut: Cut): seq[Link] =
+  ## Join hands sweep `cut` holds: lead's arm to follow's, one link for each pair it names.
+  ##   Reached by `design/floors`, which plans same sweeps, and `tests/suites/test_asks` through
+  ##     `{.all.}`.
+  for (lead_arm, follow_arm) in cut.arms:
+    result.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
+
 func sweptSwan(links: seq[Link]): Option[Swan] =
   ## Name swan of hold on way rig sweeps it, which turns positive (`shown`): pair its card
   ##   draws straight, and turns it stands at (`asks.StillAsk`), or none where no card draws
   ##   swan.
   ##   Read off card, so sweep and still cannot wind two different swans.
+  ##   Reached by `design/floors` through `{.all.}`.
   for ask in stillAsks():
     if ask.straight.isSome and ask.turns > 0'turns and ask.links == links:
       return some((ask.straight.get, ask.turns))
@@ -229,7 +240,7 @@ func sweptSwan(links: seq[Link]): Option[Swan] =
 func nameJob*(job: Job): string =
   ## Name of one job: still by its card's key, sweep by its hold and band.
   if job.is_still: job.ask.key
-  else: &"{SHOWN[job.cut].name}, {BANDS[ord(SHOWN[job.cut].band)]}"
+  else: &"{SHOWN[job.cut].name}, {LUT_WORD_BY_BAND[SHOWN[job.cut].band]}"
 
 func keeperTwin(ask: StillAsk, links: seq[Link], turns: Turns): string =
   ## Find card that keeps answer to reflected twin `ask`: first card that asks it unreflected,
@@ -244,8 +255,10 @@ func keeperTwin(ask: StillAsk, links: seq[Link], turns: Turns): string =
       return other.key
   ask.key
 
-proc recorded*(job: Job): tuple[note, text: string] =
+proc recordJob*(job: Job): tuple[note, text: string] =
   ## Record one job: line saying what it found, and its text as page reads it.
+  ##   Still card is wound to its facing from distance that sits easiest, and kept as one moment;
+  ##     card no distance holds is kept with no moment.
   ##   Reflected twin card names card that keeps its answer, and asks engine nothing.
   if job.is_still:
     let
@@ -255,7 +268,7 @@ proc recorded*(job: Job): tuple[note, text: string] =
     if keeper != ask.key:
       result.note = &"{ask.key}: mirror of {keeper}"
       result.text = &"{{\"key\":\"{ask.key}\",\n\"hold\":\"{ask.key}\",\n" &
-          &"\"band\":\"{BANDS[ord(Band.Crown)]}\",\n\"mirror\":\"{keeper}\"}}"
+          &"\"band\":\"{LUT_WORD_BY_BAND[Band.Crown]}\",\n\"mirror\":\"{keeper}\"}}"
       return
     let recording = still(
       HUMAN,
@@ -278,38 +291,36 @@ proc recorded*(job: Job): tuple[note, text: string] =
     if twin.is_reflected: result.note &= ", kept to mirror"
     result.text = bodyOfSweep(recording, ask.key, (if twin.is_reflected: ask.key else: ""))
   else:
-    let cut = SHOWN[job.cut]
-    var links: seq[Link] = @[]
-    for (lead_arm, follow_arm) in cut.arms:
-      links.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
-    let recording = shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away,
-                          swan = sweptSwan(links))
-    result.note = &"{cut.name}, {BANDS[ord(cut.band)]}: stood {float(recording.apart):.2f}, " &
-        &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
+    let
+      cut = SHOWN[job.cut]
+      links = cut.toLinks
+      recording =
+        shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away, swan = sweptSwan(links))
+    result.note =
+      &"{cut.name}, {LUT_WORD_BY_BAND[cut.band]}: stood {float(recording.apart):.2f}, " &
+          &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
     result.text = bodyOfSweep(recording)
 
 
-proc rigStamp*(): string =
+proc stampRig*(): string =
   ## Stamp recording carries: physics, this verb, and every job.
   ##   Sweep job names only its place in `SHOWN`, and `SHOWN` is in this verb's source.
   stampRecording(currentSourcePath(), jobs().mapIt($it))
 
 
-func assembled*(stamp: string, texts: seq[string]): string =
+func assembleRig*(stamp: string, texts: seq[string]): string =
   ## Assemble whole recording as file keeps it: stamp, rig's measures, then each job's text.
-  # Every still card, wound to its facing from distance that sits easiest.
-  #   Recorded whole, one moment each, so viewer can lay simulation's answer beside
-  #   each cell of Reference; card no distance holds is recorded with no moment.
+  # Join head, sweeps, then stills, in order of jobs.
   let
     cuts = texts[0..<SHOWN.len]
     stills = texts[SHOWN.len..^1]
   var head: seq[string]
   head.add "\"stamp\":\"" & stamp & "\""
-  head.add "\"upper\":" & figure(float(HUMAN.upper))
-  head.add "\"fore\":" & figure(float(HUMAN.fore))
-  head.add "\"hand\":" & figure(float(HUMAN.hand))
-  head.add "\"dofs\":[\"extend\",\"across\",\"twist\",\"bend\",\"wrist\"]"
-  head.add "\"marks\":[\"trunk\",\"upper\",\"fore\",\"palm\",\"girdle\",\"face\"]"
+  head.add "\"upper\":" & toFigure(float(HUMAN.upper))
+  head.add "\"fore\":" & toFigure(float(HUMAN.fore))
+  head.add "\"hand\":" & toFigure(float(HUMAN.hand))
+  head.add "\"dofs\":" & toJsonArray(Dof)
+  head.add "\"marks\":" & toJsonArray(Mark)
   head.add "\"sweeps\":[\n" & cuts.join(",\n") & "]"
   head.add "\"stills\":[\n" & stills.join(",\n") & "]"
   "{" & head.join(",\n") & "}\n"

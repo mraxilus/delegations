@@ -19,6 +19,6 @@ const SKELETON_HOST* = (
   ##     sheet left out, as module's head says why. Host's own, so it can change under us.
 
 
-func hosted*(page: string): string =
+func wrapHost*(page: string): string =
   ## Wrap built page in skeleton publish host serves it in, as `drive` renders it.
   SKELETON_HOST[0] & page & SKELETON_HOST[1]
