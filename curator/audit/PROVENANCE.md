@@ -4660,8 +4660,8 @@ one with no limit reads 2,000 lines, as the description of Read says (assumed).
 ## Watching main
 
 **A red `main` opens its own issue, because a duty to remember to look fails in silence.**
-`watch.yml` reads each finished run of `check`, `ledger`, `head` and `nim` on `main`. It opens an
-issue labelled `curator` when the run concludes failure. That issue lands in the queue that
+`watch.yml` reads each finished run of `check`, `head`, `ledger`, `nim` and `npm` on `main`. It
+opens an issue labelled `curator` when the run concludes failure. That issue lands in the queue that
 CURATOR.md asks every delegate to read first, so no new rule exists. An existing rule produces an
 issue that the rule already asks the next delegate to read.
 
