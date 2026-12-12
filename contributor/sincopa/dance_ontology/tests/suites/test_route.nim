@@ -271,6 +271,20 @@ suite "Internal: Angles of the simulation":
       check toDegrees(toRadians(turn)) =~ float(turn) * 360'deg
 
 
+  test "a turn of the simulation is refused where the page's turn, an angle or a number is meant":
+    # Article IV.2: page counts turns clockwise seen from above, and simulation anticlockwise.
+    #   So turn of one read as other turns couple other way about.
+    #   `asks.toTurnsSimulation` alone crosses, and flips sign (`suites/test_asks.nim`).
+    #   Calls that compile stand beside each refusal, so refusal is of type, and not of call.
+    let (page, simulation) = (0.5'turns, 0.5'turnsSimulation)
+    check not compiles(armOver(simulation)) and compiles(armOver(page))
+    check not compiles(page + simulation) and not compiles(page =~ simulation)
+    check not compiles(page < simulation) and compiles(simulation < simulation)
+    check not compiles(polar(0.0, 0.0, 1.0, simulation)) and not compiles(Metres(1.0) =~ simulation)
+    check not compiles(simulation == simulation) and not compiles(simulation + 1.0)
+    check compiles(simulation =~ simulation) and compiles(simulation + simulation)
+
+
 
 suite "Internal: Lengths of the simulation":
   test "a length in metres compares only through tolerance, with floor of one metre":

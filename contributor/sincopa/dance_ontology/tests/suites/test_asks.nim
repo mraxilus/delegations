@@ -441,6 +441,16 @@ suite "Internal: What each card asks of simulation":
     check float(ask_by_key["C03"].turns) == 0.5  # Exact: half turn, whole in binary.
     check wayTurn(HalfTurns.half) == Way.Clockwise
 
+    # Hold each sense to its own type, so page's turn reaches simulation through one routine.
+    let
+      stances = standFaceToFace(Metres(1.0))
+      (page, simulation) = (0.5'turns, 0.5'turnsSimulation)
+    check not compiles(StillAsk(turns: page)) and compiles(StillAsk(turns: simulation))
+    check not compiles(turned(stances, Body.Two, page))
+    check compiles(turned(stances, Body.Two, page.toTurnsSimulation))
+    for wind in STEPS:
+      check float(wind.toTurnsSimulation) == -float(wind)  # Exact: negation rounds nothing.
+
 
   test "every single-hand card stands where its cell draws follow, facing as drawn":
     #  Hold that simulation turns one dancer on their own spot, and partner stays where they stand:
