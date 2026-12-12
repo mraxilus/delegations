@@ -54,7 +54,7 @@
 ##     Verb `drive` needs Chromium too, which it fetches through Playwright.
 ##       It fetches none where `DANCE_CHROMIUM` names one.
 ##   Cost: `types` compiles this driver, and so project code it imports, on koch's compiler.
-##     That is `runJobsType` of `curator/audit/src/plan.nim`.
+##     Routine `runJobsType` of `curator/audit/src/plan.nim` does that compile.
 ##     So both pins must build them; both are 2.4.0.
 
 {.experimental: "strictFuncs".}
@@ -515,8 +515,8 @@ proc drive() =
   ##   Control page is read as `koch drive` wrote it, outside skeleton.
   ##     It declares its own charset, and skeleton adds no place text stands in.
   ##   `koch drive` resolves file once this passes, and reports each finding; this judges nothing.
-  ##     Verb may run alone on fresh build, where no control page stands.
-  ##       File then holds pages alone, and verb says so.
+  ##     Where no control page stands, file holds pages alone, and verb says so.
+  ##       Verb running alone on fresh build is one such case.
   types()
   browser()
   pages()

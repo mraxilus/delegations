@@ -16,9 +16,9 @@
 ##   Every frame is drawn in one fixed space.
 ##     So coordinate means same place whichever frame is held.
 ##     Node can travel from where it was to where it is.
-##   What changes between frames is *window* on that space, cut to what that frame needs.
-##     Frame whose ways out all point up has nothing below it.
-##       It is seen through shorter window than one with ways out both ways.
+##     What changes between frames is *window* on that space, cut to what that frame needs.
+##       Frame whose ways out all point up has nothing below it.
+##         It is seen through shorter window than one with ways out both ways.
 ##     Cost of one space for every frame: any one frame fills corner of it.
 ##       So each must be seen through its own window.
 ##       Window and drawing have to move together.

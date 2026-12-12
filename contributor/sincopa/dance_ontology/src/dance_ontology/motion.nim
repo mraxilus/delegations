@@ -28,8 +28,7 @@
 ##       At that instant, what is on screen and what would replace it are same picture.
 ##     Cost of swapping only at seam: page holds old drawing through whole telling.
 ##       It holds it however long that takes.
-##       Accepted -- swap made there cannot be seen, which is why it is made there and nowhere
-##           else.
+##       Accepted -- swap made there cannot be seen, which is why it is made there and nowhere else.
 ##   Every time is span in milliseconds, of its own type (Article IV.2).
 ##     It counts from move being asked for, or from clause before it.
 ##     No time here is reading of clock.

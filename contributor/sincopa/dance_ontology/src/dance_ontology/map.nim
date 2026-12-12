@@ -462,9 +462,10 @@ func nameArc(a, b: Frame; standing: Option[Frame]): string =
   ##   Stood on one end, curve has direction like any other line.
   ##     So it can be named for move away from reader, hand and all.
   ##   Stood on neither, it is one drawing of move that can be led either way.
-  ##     Move `place` carries same hand of follow whichever way it is led.
+  ##     Compound move `place` carries same hand of follow whichever way it is led.
   ##       So it can still be named for that hand.
-  ##     Move `cut` carries whichever hand ends up on top, which is other one going other way.
+  ##     Compound move `cut` carries whichever hand ends up on top.
+  ##       That is other one going other way.
   ##       So curve that named one of them would be wrong on half of times it was read.
   ##       There it says only what it is.
   let helper = compound(a, b)

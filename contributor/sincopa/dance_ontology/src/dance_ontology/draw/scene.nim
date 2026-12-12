@@ -19,9 +19,9 @@
 ##       Explorer regenerates its whole page on every interaction.
 ##       Router that ran per draw would run thousands of times per second.
 ##         Its answer never changes.
-##       It also keeps routing out of browser bundle entirely.
-##       It formats every coordinate once, in one backend.
-##         So JS build cannot round last digit differently from C one.
+##     Build at compile time also keeps routing out of browser bundle entirely.
+##     Build at compile time also formats every coordinate once, in one backend.
+##       So JS build cannot round last digit differently from C one.
 ##     Cost of building them all: every frame is drawn whether session ever shows it or not.
 ##       Accepted -- there are twenty-four, seventeen of them distinct.
 ##       Whole table is expected to be smaller than code that would make one, unmeasured.

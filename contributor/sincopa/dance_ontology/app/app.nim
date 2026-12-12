@@ -14,7 +14,8 @@
 ##       Browser then drops focus to document.
 ##       So keyboard standing has to be saved and restored by hand.
 ##       Routines `holding` and `standAgain` pay it.
-##       Routine `paintStage` narrows move's redraw, so animation is not rebuilt out from under it.
+##       Routine `paintStage` narrows move's redraw.
+##         So animation is not rebuilt out from under itself.
 ##   What model has to say about spreadsheet it was read from is not here, and should not be.
 ##     It is finding about document rather than fact about two bodies.
 ##     It is true whether or not anyone is dancing.

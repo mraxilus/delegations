@@ -1,5 +1,5 @@
-## Name each measure of rotation and length project keeps, and compare them through one tolerance.
-##   So value of one unit cannot reach slot of another (Article IV.2).
+## Name each kept measure of rotation and length, and compare computed ones through one tolerance.
+##   Each name keeps value of one unit out of slot of another (Article IV.2).
 ##   Computed angles and lengths compare through one tolerance (Article IV.5).
 ##
 ##   Half turn is grain of workbook, and quarter turn is grain facing needs.
