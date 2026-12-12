@@ -1,30 +1,30 @@
 ## Bridge interactive RGA panel to WebGL front end, compiled through Nim's JS backend.
 ##
-## Every join, meet, attitude, support, expansion, projection, pick and drag browser
-## offers is computed by same modules desktop draws through.
-##   `pga`, `objects`, `mesh`, `camera`, `scene`, `picking`, `interaction` and
-##   `storyboard`.
-##   Only presentation (WebGL calls, DOM, pointer input) is JS's own, as OpenGL/SDL/Dear
-##   ImGui are desktop's presentation over same CPU-side geometry.
+## Browser offers join, meet, attitude, support, expansion, projection, pick and drag.
+##   Same modules desktop draws through compute each of them.
+##     `pga`, `objects`, `mesh`, `camera`, `scene`, `picking`, `interaction` and `storyboard`.
+##   Only presentation (WebGL calls, DOM, pointer input) is JS's own.
+##     OpenGL/SDL/Dear ImGui are likewise desktop's presentation over same CPU-side geometry.
 ## Full parity with desktop.
-##   Add point, apply any catalogue operation to two picked operands, drag from one object
-##   onto another to derive third, edit any object's label, palette index, visibility or
-##   raw coefficients, remove object, save or load scene, and orbit/pan/dolly camera by
-##   drag or typed numbers.
-##   Entire surface `panel.nim` lays out for Dear ImGui, offered as exported procs
-##   hand-written presentation layer drives.
+##   Add point; apply any catalogue operation to two picked operands.
+##   Drag from one object onto another to derive third.
+##   Edit any object's label, palette index, visibility or raw coefficients.
+##   Remove object, save or load scene.
+##   Orbit/pan/dolly camera by drag or typed numbers.
+##   Entire surface `panel.nim` lays out for Dear ImGui.
+##     It is offered as exported procs hand-written presentation layer drives.
 ## Not carried over: `scene.toCstring`, `format.appendMagnitude` and every desktop-only
 ## diagnostic.
 ##   Arena accounting and SDL/OpenGL loop timing depend on C FFI or on addresses JS has
 ##   no notion of.
-##   What coefficient should read as is this project's rule, so `nimFormatNumber` answers
-##   from `format.formatMagnitude` rather than JS `toFixed`.
-##   Browser diagnostics substitute (frame time via `requestAnimationFrame`, JS heap where
-##   available) covers same purpose without pretending to same numbers.
+##   What coefficient should read as is this project's rule.
+##     So `nimFormatNumber` answers from `format.formatMagnitude` rather than JS `toFixed`.
+##   Browser diagnostics substitute covers same purpose without pretending to same numbers.
+##     It reads frame time via `requestAnimationFrame`, and JS heap where available.
 ## Desktop's file-path save/load becomes browser download/upload of identical scene file
 ## binary; see `scene.nim`.
-##   This module exposes raw per-object fields rather than bytes, since packing IEEE-754
-##   doubles by hand in Nim/JS would reinvent browser's `DataView`.
+##   This module exposes raw per-object fields rather than bytes.
+##     Packing IEEE-754 doubles by hand in Nim/JS would reinvent browser's `DataView`.
 ##
 ## Browser entry point; see PROVENANCE.md's "Render paths" for module split.
 
@@ -42,8 +42,9 @@ import ../pga_visualiser/[
 
 var SCRATCH: DrawScratch
   ## Hold where tessellation step assembles ribbon pieces before emitting them.
-  ##   Fixed buffer rather than desktop's frame arena, which casts pointer over global and
-  ##   carves typed slices, neither possible on JS backend.
+  ##   Fixed buffer rather than desktop's frame arena.
+  ##     Frame arena casts pointer over global and carves typed slices.
+  ##     Neither is possible on JS backend.
   ##   Sized by `LINES_GRID_MAX`, most one-piece chords grid family can lay.
 
 
@@ -51,9 +52,9 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
   FlatBuffer = ref object of RootObj
     ## Define opaque handle on JS `Float32Array`, never constructed in Nim.
     ##   Page's own memory, filled from here.
-    ##     `seq[float32]` on this backend is JS `Array` of boxed doubles, converted element
-    ##     by element into staging `Float32Array` `gl.bufferData` wants, paid per frame
-    ##     purely as representation.
+    ##     `seq[float32]` on this backend is JS `Array` of boxed doubles.
+    ##     It is converted element by element into staging `Float32Array` `gl.bufferData` wants.
+    ##     That is paid per frame purely as representation.
     ##     Written straight into typed array, `uploadBuffer` hands it to driver untouched.
     ##   Narrowing to `float32` moves from upload to fill; uploaded bytes are identical.
 
@@ -68,14 +69,16 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
     ## Define everything overlay's shared draw extent and view-projection depend on.
     ##   Camera's whole placement, and viewport asked about.
     ##   Keyed on what camera holds, and never on read-outs.
-    ##     Motor and depth are stance itself, so two readings agreeing on them agree on eye,
-    ##     every axis, pivot and both angles.
-    ##     `nimAnchorScreen` builds this for every overlay call, so key built from pivot and
-    ##     both angles cost more than derivation it skips: 488 us against 8 us repaired.
-    ##     View origin beside motor, since motor is held about it: three coordinates, since
-    ##     `Position` refuses exact comparison and this one must be exact.
-    ##   Flat, as one constructor: tuple nested or built by call is copied again on JS
-    ##   backend, at every overlay call.
+    ##     Motor and depth are stance itself.
+    ##     So two readings agreeing on them agree on eye, every axis, pivot and both angles.
+    ##     `nimAnchorScreen` builds this for every overlay call.
+    ##     So key built from pivot and both angles cost more than derivation it skips.
+    ##       Measured: 488 us against 8 us repaired.
+    ##     View origin beside motor, since motor is held about it.
+    ##       Three coordinates, since `Position` refuses exact comparison.
+    ##       This one must be exact.
+    ##   Flat, as one constructor.
+    ##     Tuple nested or built by call is copied again on JS backend, at every overlay call.
     origin_x, origin_y, origin_z: float
     motor: Motor
     distance, degrees_field_of_view, reach_near, reach_scene: float
@@ -91,10 +94,11 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
     travel: float
     settings: SettingsOverlay
     marker: ref Marker  ## Box marker, and box is point.
-      ##   `Marker` is wide variant object (two pulse runs, loop, both bands), and JS backend
-      ##   deep-copies every value assignment through `nimCopy`.
-      ##   Stored by value, memo's store-and-read copies marker twice and costs as much as
-      ##   shaping it replaces; behind ref, one copy at store, none at read.
+      ##   `Marker` is wide variant object (two pulse runs, loop, both bands).
+      ##   JS backend deep-copies every value assignment through `nimCopy`.
+      ##   Stored by value, memo's store-and-read copies marker twice.
+      ##     It costs as much as shaping it replaces.
+      ##   Behind ref, one copy at store, none at read.
 
   OperationResult = object  ## Define what applying catalogue operation produced.
     created_handle: cint  ## Name handle derived object was added at.
@@ -135,9 +139,11 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
       ##     See `BORN_LAST`.
     ms_build, ms_place, ms_furniture, ms_scene, ms_flatten: float32
       ## Record what this frame's assembly cost, in milliseconds.
-      ##   Whole of `nimBuildFrame`, and its four phases: placing every object through
-      ##   algebra, furniture, scene's objects (preview and preview included), and flatten
-      ##   of every mesh into arrays above.
+      ##   Whole of `nimBuildFrame`, and its four phases:
+      ##     Placing every object through algebra.
+      ##     Furniture.
+      ##     Scene's objects (preview and preview included).
+      ##     Flatten of every mesh into arrays above.
       ##   Phases bridge cannot see (GL upload, SVG overlay) are timed by browser scripts.
     camera_eye_x, camera_eye_y, camera_eye_z: float32
     camera_forward_x, camera_forward_y, camera_forward_z: float32
@@ -159,12 +165,13 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
       ##   `ms_camera` is prologue, placing aside: focus pruning, tween, `DrawExtent`,
       ##   `framing.offerAim`.
       ##   `ms_matrix` is view-projection build.
-      ##   `ms_unaccounted` is whatever phases fail to cover, shown rather than inferred:
-      ##   breakdown whose parts do not sum is worse than coarse one.
+      ##   `ms_unaccounted` is whatever phases fail to cover, shown rather than inferred.
+      ##     Breakdown whose parts do not sum is worse than coarse one.
     ms_placing, ms_emitting: float32
       ## Cut same milliseconds second way, not stage of its own.
       ##   How frame divided between working out where geometry goes and turning places into
-      ##   vertices, which is question this project exists to ask.
+      ##       vertices.
+      ##     That is question this project exists to ask.
       ##   `ms_emitting` is pure by construction: reached through `mesh`, which imports
       ##   `euclid` alone.
       ##   `ms_placing` carries little Euclidean arithmetic inside its loops; see `timings`.
@@ -174,8 +181,8 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
       ##   Carried on `timings.FrameRecord`.
     ms_grid, ms_axes: float32
       ## Record what two halves of scenery cost, inside `ms_furniture`.
-      ##   Axes are three lines however far camera stands; lattices are however many lines
-      ##   selected planes ask for.
+      ##   Axes are three lines however far camera stands.
+      ##   Lattices are however many lines selected planes ask for.
     count_grid_segments: int
       ## Count ribbon records lattices are drawn from, one per lattice line.
       ##   Bounded per family by `mesh.LINES_GRID_MAX`.
@@ -184,8 +191,9 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
       ## Record what each kind of scene object cost inside `ms_scene`, with counts below.
       ##   Kinds differ by order of magnitude: point is single vertex, plane places rim of
       ##   `mesh.SEGMENTS_CIRCLE_HORIZON` segments.
-      ##   `sky` is horizon planes drawn first; `preview` is staged edit and drag preview
-      ##   together; `selected` is overlay tail, drawn again over cleared depth.
+      ##   `sky` is horizon planes drawn first.
+      ##   `preview` is staged edit and drag preview together.
+      ##   `selected` is overlay tail, drawn again over cleared depth.
       ##   Timed by clock read once per object: mark from end of one is start of next.
       ##     Clock's own overhead lands inside `ms_scene`; figures in `PROVENANCE.md`.
     count_points, count_lines, count_planes, count_sky, count_preview, count_selected: int
@@ -210,8 +218,8 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
     mark: float  ## Mark when object now being drawn started, on `performanceNow`'s clock.
 
 # Mark every binding `sideEffect`.
-#   Compiler assumes imported body is pure, so `func` calling one would compile; marked,
-#   only `proc` may reach effects, which is what makes `func` mean anything here.
+#   Compiler assumes imported body is pure, so `func` calling one would compile.
+#   Marked, only `proc` may reach effects, which is what makes `func` mean anything here.
 proc newFlatBuffer(count: int): FlatBuffer {.sideEffect, importjs: "new Float32Array(#)".}
   ## Allocate typed array of `count` floats, once.
 
@@ -225,8 +233,9 @@ proc prefix(buffer: FlatBuffer, count: int): FlatBuffer {.sideEffect, importjs: 
 
 proc performanceNow(): float {.sideEffect, importjs: "performance.now()".}
   ## Read page's monotonic clock, in milliseconds.
-  ##   Bridge's one piece of interop beyond exports: per-phase draw timings bracket work
-  ##   inside one call, which single caller-supplied reading cannot.
+  ##   Bridge's one piece of interop beyond exports.
+  ##     Per-phase draw timings bracket work inside one call.
+  ##     Single caller-supplied reading cannot.
   ##   Confined to timing; no rule may read it.
 
 proc initFlatFloats(capacity: int): FlatFloats =
@@ -235,15 +244,15 @@ proc initFlatFloats(capacity: int): FlatFloats =
 
 proc view(flat: FlatFloats): FlatBuffer = flat.values.prefix(flat.used)
   ## Report just part this frame filled, for upload.
-  ##   One small view object per buffer per frame, seven in all, against whole buffer of
-  ##   element-by-element conversion it replaces.
+  ##   One small view object per buffer per frame, seven in all.
+  ##     It replaces whole buffer of element-by-element conversion.
 
 proc `[]=`(flat: var FlatFloats, index: int, value: float32) = flat.values[index] = value
   ## Write one float into flat buffer.
 
 # Fill fixed-size answers by template, not `openArray`.
-#   Array literal passed to proc is `new Float32Array` per call on this backend; template
-#   expands to plain stores (read in emitted JS).
+#   Array literal passed to proc is `new Float32Array` per call on this backend.
+#   Template expands to plain stores (read in emitted JS).
 template emptied(flat: var FlatFloats): FlatBuffer =
   ## Report flat buffer as empty view.
   flat.used = 0
@@ -286,11 +295,11 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##   Set and cleared around frame's loops; see `selection.markOnto`.
   MESHES_FURNITURE, MESHES_SCENE: Meshes  ## Hold meshes at module scope, reused every frame.
     ##   Cleared through `clearMeshes` rather than declared per frame.
-    ##   `clearMeshes` resets each mesh's `count_vertices`, not storage, mirroring
-    ##     what `main.nim`'s `MESHES_SCENE` and `MESHES_FURNITURE` do.
-    ##   As `nimBuildFrame` locals, each call reallocates and zero-fills whole fixed storage
-    ##     regardless of object count: `Meshes` reserves it up front, and JS backend has no
-    ##     stack allocation.
+    ##   `clearMeshes` resets each mesh's `count_vertices`, not storage.
+    ##     This mirrors what `main.nim`'s `MESHES_SCENE` and `MESHES_FURNITURE` do.
+    ##   As `nimBuildFrame` locals, each call reallocates and zero-fills whole fixed storage.
+    ##     That holds regardless of object count.
+    ##     `Meshes` reserves it up front, and JS backend has no stack allocation.
   SETTINGS_OVERLAY_FRAME = none(SettingsOverlay)  ## Hold what overlay's view was derived from in
     ##   this frame, or none before first reader of frame.
     ##   That view is `SCALE_OVERLAY` and `VIEW_PROJECTION_OVERLAY`.
@@ -299,13 +308,13 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
   VIEW_PROJECTION_OVERLAY: Matrix4  ## Hold view-projection those same calls share.
   EXTENT_FRAME: DrawExtent  ## Draw extent frame build derived, at framebuffer height.
   SIGHT_FRAME = none(SettingsOverlay)  ## Remember camera `EXTENT_FRAME` was derived from.
-    ##   Overlay reading same camera in same frame takes that extent at its own height, rather
-    ##     than reading stance and deriving algebra twins again; see `ensureViewOverlay`.
+    ##   Overlay reading same camera in same frame takes that extent at its own height.
+    ##     It does not read stance and derive algebra twins again; see `ensureViewOverlay`.
     ##   Viewport fields name framebuffer and are never compared; see `isSameSight`.
   BOX_MARKER: ref Marker = new(Marker)  ## Hold one box every shaping fills.
     ##   Allocated once.
-    ##     `Marker` reserves every marker kind's fixed arrays, so `new` per shaping is
-    ##       kilobytes allocated and zeroed per selected object per frame.
+    ##     `Marker` reserves every marker kind's fixed arrays.
+    ##       So `new` per shaping is kilobytes allocated and zeroed per selected object per frame.
     ##   `markerFor` fills caller storage, so one box serves every call.
     ##     `nimSelectionPulse` reads back what `nimSelectionMarker` filled.
   MARKER_SHAPED = none(ShapedMarker)  ## Remember marker `nimSelectionMarker` last shaped in this
@@ -313,8 +322,9 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##   Dropped by each frame build, as `SETTINGS_OVERLAY_FRAME` is.
     ##   `nimSelectionPulse` asked same question in same frame reads answer instead of shaping
     ##     again.
-    ##   Sound because overlay draws each handle marker-then-pulse back to back in one
-    ##     synchronous pass, and marker call always shapes fresh and overwrites this.
+    ##   Sound because overlay draws each handle marker-then-pulse back to back.
+    ##     It does so in one synchronous pass.
+    ##     Marker call always shapes fresh and overwrites this.
     ##     Key carries every non-scene input, so pulse asked at other settings shapes for
     ##       itself.
     ##     Page passes every input: Nim default never reaches JS call, and `undefined` matches
@@ -327,10 +337,10 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##   Consumed by `framing.offerAim` in `nimBuildFrame`; see `nimPickByPointer`.
   PLACEMENTS_FRAME: array[2, PlacementsWhole]
     ## Hold what algebra says about each live handle, for this frame and frame before.
-    ##   Page's frame arenas: two-frame lifetime desktop's frame arenas give, in two typed
-    ##     blocks, since JS backend cannot carve typed slices from bytes.
-    ##     `turnFrame` flips which block is current as each frame build opens, and allocates
-    ##       nothing; read through `placements` and `placementsPrevious`.
+    ##   Page's frame arenas: two-frame lifetime desktop's frame arenas give, in two typed blocks.
+    ##     JS backend cannot carve typed slices from bytes.
+    ##     `turnFrame` flips which block is current as each frame build opens.
+    ##       It allocates nothing; read through `placements` and `placementsPrevious`.
     ##   Every handle placed by every frame build; see `placeScene`.
     ##   Scene's handles only: preview and drag preview are placed where drawn.
     ##   Dead handles hold whatever last occupant left; every walk skips them.
@@ -340,15 +350,15 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##   Edit between two frames moves past it, and `placeEdited` brings reader there.
   BORN_LAST = 0.0  ## Track latest birth stamp `stampBorn` has written.
     ##   What says scene has stopped animating; see `FrameData.is_grown`.
-    ##     Every object fades in over `mesh.ANIMATION_SECONDS` from its stamp, so frame past
-    ##       this plus window draws every object at full progress.
+    ##     Every object fades in over `mesh.ANIMATION_SECONDS` from its stamp.
+    ##       So frame past this plus window draws every object at full progress.
     ##   Watermark rather than scan of all `OBJECTS_MAX` stamps per frame; only rises.
   BORNS: array[OBJECTS_MAX, float]  ## Record birth stamps, one per handle, moment object is added.
     ##   Read by `nimBuildFrame` so it animates in as desktop's newly-added object does.
   SELECTION_PAGE: Selection  ## List objects picked right now, in pick order.
     ##   Each ringed by presentation layer's `refreshOverlay`.
-    ##   Replaced by every construction path, driven by touch/click gestures through
-    ##     calls of `nimSelectOnly`, `nimSelectToggle` and `nimSelectClear`.
+    ##   Replaced by every construction path, driven by touch/click gestures.
+    ##     They call `nimSelectOnly`, `nimSelectToggle` and `nimSelectClear`.
     ##   Presentation layer keeps no list: pick order names operands.
     ##     List lives in `selection.nim` for that reason.
   OPERATIONS: OperationMemory  ## Remember which operation each arity's picker opens on.
@@ -357,8 +367,8 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##   between frames.
     ##   See `selection.PulseClock` for why phase off clock teleports.
   SECONDS_STEP_PULSE: float  ## Measure how long frame being drawn is, for that clock.
-    ##   Held because `nimTickPulse` takes one reading and every `nimSelectionPulse` after it in
-    ##     same frame must advance by same step.
+    ##   Held because `nimTickPulse` takes one reading.
+    ##     Every `nimSelectionPulse` after it in same frame must advance by same step.
   TWEEN_CAMERA: CameraTween  ## Carry camera toward whatever is being built or edited.
     ##   See `camera.CameraTween`; aimed and advanced inside `nimBuildFrame`, from same rule
     ##     desktop uses.
@@ -436,8 +446,8 @@ when defined(mockup): include exports_mockup
 
 proc flattenRibbonsInto(ribbons: RibbonMesh, destination: var FlatFloats) =
   ## Interleave one frame's ribbon records for instanced upload, sixteen floats each.
-  ##   Tail xyz, head xyz, width, fog, tail rgba, head rgba: `RibbonRecord`'s field order,
-  ##   which attribute setup in browser scripts reads back apart.
+  ##   Tail xyz, head xyz, width, fog, tail rgba, head rgba: `RibbonRecord`'s field order.
+  ##     Attribute setup in browser scripts reads it back apart.
   destination.used = ribbons.count * 16
   for i in 0..<ribbons.count:
     template r: untyped = ribbons.records[i]
@@ -484,8 +494,8 @@ proc flattenDiscsInto(discs: DiscMesh, destination: var FlatFloats) =
 
 proc flattenRingsInto(rings: RingMesh, destination: var FlatFloats) =
   ## Interleave one frame's ring records for instanced upload, fourteen floats each.
-  ##   `DiscRecord`'s thirteen in same order, then width, so ring and disc attribute
-  ##   setups in browser scripts differ by one trailing attribute.
+  ##   `DiscRecord`'s thirteen in same order, then width.
+  ##     So ring and disc attribute setups in browser scripts differ by one trailing attribute.
   destination.used = rings.count * 14
   for i in 0..<rings.count:
     template r: untyped = rings.records[i]
@@ -534,8 +544,8 @@ proc flattenVeilRunsInto(veils: VeilRuns, destination: var FlatFloats) =
 
 proc stampBorn(handle: int, born: float) =
   ## Record when object in `handle` arrived, and carry watermark with it.
-  ##   One door birth stamps go through, so `BORN_LAST` cannot fall behind stamp written
-  ##   directly, which would report scene grown while object still fades in.
+  ##   One door birth stamps go through, so `BORN_LAST` cannot fall behind stamp written directly.
+  ##     Stamp written directly would report scene grown while object still fades in.
   BORNS[handle] = born
   BORN_LAST = max(BORN_LAST, born)
 
@@ -563,8 +573,9 @@ proc flattenInto(mesh: Mesh, destination: var FlatFloats) =
 proc placeSeeds(now: float) =
   ## Build same default scene desktop opens on with no saved scene.
   ##   Five seeds, nothing derived; mirrors `main.main`'s startup.
-  ##   Arrives as replay, like demo and loaded file: watching it build states that these
-  ##   were placed one at time and everything else is derived from them.
+  ##   Arrives as replay, like demo and loaded file.
+  ##     Watching it build states that these were placed one at time.
+  ##     It states too that everything else is derived from them.
   SCENE_PAGE.restoreFrom initScene()
   addSeeds(SCENE_PAGE, now)
   SCENE_PAGE.replayFrom(now)
@@ -589,14 +600,14 @@ proc nimSetCulling(is_on: bool) {.exportc.} =
 
 proc nimLoadDemo(scale_ordinal: cint; now: cfloat; width, height: cint) {.exportc.} =
   ## Replace current scene with orrery, as ordinary live objects.
-  ##   One-click preset, every object as editable, removable and pickable as anything
-  ##   built by hand, free handles there to build in.
+  ##   One-click preset, free handles there to build in.
+  ##     Every object is as editable, removable and pickable as anything built by hand.
   ##   Heaviest scene this build draws, at largest size, which is what demo is for.
   ##     Storyboard is unchanged and still what `visualiser --storyboard` captures; see
   ##     `orrery` and `storyboard.STEPS`.
   ##   Scene and camera come from `orrery.showOrrery`, which desktop's `--demo` calls too.
-  ##     Preset is one copy shared by both front-ends; left here is only what this side
-  ##     keeps of its own about scene.
+  ##     Preset is one copy shared by both front-ends.
+  ##     Left here is only what this side keeps of its own about scene.
   ##   `scale_ordinal` names one of `orrery.ScaleOrrery`'s three sizes; see `nimDemoObjects`.
   let clock = float(now)
   showOrrery(SCENE_PAGE, CAMERA_PAGE, int(width), int(height), ScaleOrrery(scale_ordinal), clock)
@@ -631,24 +642,25 @@ proc nimSceneCapacity(): cint {.exportc.} = cint(OBJECTS_MAX)
 
 proc nimSceneRevision(): cint {.exportc.} =
   ## Report how many times scene's drawn content has changed; see `scene.revision`.
-  ##   For presentation layer holding something derived from scene: object-pool strip
-  ##   redraws its cells when this moves and at no other time.
+  ##   For presentation layer holding something derived from scene.
+  ##     Object-pool strip redraws its cells when this moves and at no other time.
   cint(SCENE_PAGE.revision)
 
 
 proc nimSceneHandles(): seq[cint] {.exportc.} =
   ## Report every live handle, in handle order.
   ##   Same dense-position-to-handle mapping `panel.layoutOperation`'s combo boxes rely on.
-  ##   Walks handles directly rather than through `pairs`: that iterator yields `Object` per
-  ##   live handle, and under JS backend constructing `Object` copies whole `Scene` by value.
+  ##   Walks handles directly rather than through `pairs`.
+  ##     That iterator yields `Object` per live handle.
+  ##     Under JS backend constructing `Object` copies whole `Scene` by value.
   for handle in 0..<SCENE_PAGE.bound:
     if SCENE_PAGE.isAlive(handle): result.add(cint(handle))
 
 
 proc nimSceneHandlesCreated(): seq[cint] {.exportc.} =
   ## Report every live handle, oldest creation first, for browser scripts's scene writer.
-  ##   Handle order and creation order part company once anything is removed; version-3
-  ##   file promises latter.
+  ##   Handle order and creation order part company once anything is removed.
+  ##     Version-3 file promises latter.
   ##   Own export rather than reordering `nimSceneHandles`, whose callers want dense
   ##   positions their combo boxes index.
   var handles: array[OBJECTS_MAX, int]
@@ -701,17 +713,17 @@ proc nimFormatNumber(value: float): cstring {.exportc.} =
   ## Format one number for field, to same four significant digits desktop's drag widget shows.
   ##   3.5 reads `3.5`, not `3.5000`.
   ##   Every editable number goes through here.
-  ##     Exported rather than left to JS `toFixed`: how many digits number is worth is
-  ##     decision about this project's numbers.
-  ##   `format.formatMagnitude` rather than `format.appendMagnitude`, whose `snprintf`
-  ##   needs C runtime; suite holds two to same answer.
+  ##     Exported rather than left to JS `toFixed`.
+  ##       How many digits number is worth is decision about this project's numbers.
+  ##   `format.formatMagnitude` rather than `format.appendMagnitude`.
+  ##     `snprintf` of latter needs C runtime; suite holds two to same answer.
   cstring(formatMagnitude(value))
 
 
 proc nimFormatMultivector(handle: cint): cstring {.exportc.} =
   ## Format object's multivector for display, by handle, through `scene.multivectorText`.
-  ##   Same writer desktop panel's object line uses; library's `$` writes at library's `%G`,
-  ##   not this project's four significant digits.
+  ##   Same writer desktop panel's object line uses.
+  ##   Library's `$` writes at library's `%G`, not this project's four significant digits.
   cstring(multivectorText(SCENE_PAGE.geometryAt(int(handle))))
 
 
@@ -730,11 +742,12 @@ proc nimAddObject(
   coefficients: seq[float], label: cstring, ink_ordinal: cint, radius: cfloat, now: cfloat
 ): cint {.exportc.} =
   ## Commit composing edit session as fresh scene object.
-  ##   Takes label, palette index and radius session staged; all are editable before
-  ##   commit, unlike every other construction path.
+  ##   Takes label, palette index and radius session staged.
+  ##     All are editable before commit, unlike every other construction path.
   ##   Builds `geometry` coefficient by coefficient rather than reusing `nimSceneAddRaw`.
-  ##     That one skips `HISTORY_PAGE.record`, stamps `BORNS` to 0.0 and never touches
-  ##     `SELECTION_PAGE`, all three of which user-driven add must do.
+  ##     That one skips `HISTORY_PAGE.record` and stamps `BORNS` to 0.0.
+  ##     It never touches `SELECTION_PAGE` either.
+  ##     User-driven add must do all three.
   var geometry: Multivector
   for b in Basis: geometry[b] = coefficients[ord(b)]
   result = cint(SCENE_PAGE.addObject(
@@ -750,8 +763,8 @@ proc nimCommitObject(
 ) {.exportc.} =
   ## Commit editing session onto object it was opened against.
   ##   Writes every staged field at once and records history exactly once.
-  ##   "Edit committed" boundary `history.nim` asks of continuous widgets: timeline gains
-  ##   one entry per save rather than one per frame of input.
+  ##   "Edit committed" boundary `history.nim` asks of continuous widgets.
+  ##     Timeline gains one entry per save rather than one per frame of input.
   let index = int(handle)
   var geometry = SCENE_PAGE.geometryAt(index)
   for b in Basis: geometry[b] = coefficients[ord(b)]
@@ -802,8 +815,8 @@ proc nimPreviewOperation(operation_ordinal, handle_first, handle_second: cint): 
   ## Stage what applying operation to these operands would build, as preview.
   ##   Preview appearance open edit session wears, without touching scene or undo timeline.
   ##   Picker previews its answer moment one is chosen rather than once apply is pressed.
-  ##   Through `scene.previewApplying`, so preview carries anchor and operands camera keeps
-  ##   in view, same construction drag offers.
+  ##   Through `scene.previewApplying`, so preview carries anchor and operands camera keeps in view.
+  ##     Same construction drag offers.
   ##   False, and no preview, where either operand is gone or pair makes nothing drawable.
   PREVIEW_APPLY = SCENE_PAGE.previewApplying(
     Operation(operation_ordinal), int(handle_first), int(handle_second)
@@ -860,8 +873,8 @@ proc nimSetCoefficient(handle, basis_index: cint; value: cfloat) {.exportc.} =
 
 proc nimRemoveObject(handle: cint) {.exportc.} =
   ## Drop object from scene, freeing its handle for reuse.
-  ##   Drops handle from selection too: freed handle goes straight to next add, so pick left
-  ##   behind would reattach to unrelated new object.
+  ##   Drops handle from selection too: freed handle goes straight to next add.
+  ##     So pick left behind would reattach to unrelated new object.
   SCENE_PAGE.removeObject int(handle)
   SELECTION_PAGE.pruneDead(SCENE_PAGE)
   HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
@@ -903,8 +916,8 @@ proc nimOperationCount(): cint {.exportc.} = cint(COUNT_OPERATION)
 
 proc nimOperationNotation(index: cint): cstring {.exportc.} =
   ## Report Nth catalogue operation's notation, symbols alone.
-  ##   English name after them is several times wider and pushes picker's popover past
-  ##   hand's reach on phone.
+  ##   English name after them is several times wider.
+  ##     It pushes picker's popover past hand's reach on phone.
   ##   From one table both render paths read.
   cstring(notationSymbolic(Operation(index)))
 
@@ -927,8 +940,8 @@ proc nimBasisGrade(index: cint): cint {.exportc.} = cint(ord(Basis(index).grade)
 proc nimInkIndicesChoosable(): seq[int] {.exportc.} =
   ## List palette indices colour picker may offer, as whole-palette ordinals.
   ##   For `nimInkName` and `nimInkColor`.
-  ##   Structural inks left out: object wearing backdrop, world axis or selection outline
-  ##   is invisible or reads as something it is not.
+  ##   Structural inks left out, as object wearing one is invisible or reads as what it is not.
+  ##     They are backdrop, world axis and selection outline.
   for index in 0..<COUNT_INK_CATEGORICAL: result.add(ord(inkCategorical(index)))
 
 
@@ -981,10 +994,12 @@ proc nimPoolCellColors(): seq[float32] {.exportc.} =
 
 proc nimWording(key: cint): cstring {.exportc.} =
   ## Report text reader sees for one catalogue key.
-  ##   Page names key through `Wording`, which `tools/build.nim`'s `declare` writes out from
-  ##   catalogue's own enum, so ordinal is never hand-copied and renamed key fails type check.
-  ##   Out-of-range key cannot arrive from type-checked page; it is refused rather than
-  ##   silently read past table's end, since only untyped caller could produce one.
+  ##   Page names key through `Wording`.
+  ##     `tools/build.nim`'s `declare` writes it out from catalogue's own enum.
+  ##     So ordinal is never hand-copied and renamed key fails type check.
+  ##   Out-of-range key cannot arrive from type-checked page.
+  ##     It is refused rather than silently read past table's end.
+  ##     Only untyped caller could produce one.
   doAssert key >= 0 and key <= cint(ord(Wording.high)),
     "Wording key must name an entry; got `" & $key & "`."
   wordingText(Wording(key))
@@ -999,15 +1014,16 @@ proc nimDemoWording(objects: cint, is_default: bool): cstring {.exportc.} =
 #[ Outcome Messages ]#
 
 # Every sentence page says about outcome window also reports, and how long either holds it.
-#   Page wrote its own copies and two drifted: one press of `delete` counted what it removed
-#   here and named whole selection instead there, for same removal.
+#   Page wrote its own copies and two drifted.
+#     One press of `delete` counted what it removed here.
+#     Same removal named whole selection instead there.
 #   Sentence page alone can reach -- its download routes, its read errors -- stays in
 #   `state.ts` and is not here.
 
 proc nimMessageSeconds(): seq[float32] {.exportc.} =
   ## Report `[seconds_standing, seconds_fading]` outcome is shown for.
-  ##   Toast then goes at same moment window's does, from one constant rather than from
-  ##   `3200` written here against nothing at all written there.
+  ##   Toast then goes at same moment window's does, from one constant.
+  ##     It does not come from `3200` written here against nothing at all written there.
   @[float32(SECONDS_MESSAGE), float32(SECONDS_MESSAGE_FADE)]
 
 
@@ -1117,8 +1133,9 @@ proc nimSharePooled(): seq[cint] {.exportc.} =
 
 
 var RING_CROSSING_PAGE = initRingShare[CountsCrossing]()
-  ## Accumulate values crossing boundary over `share.SECONDS_SHARE`, as desktop's
-  ##   `main.RING_CROSSING` does; `nimBuildFrame` drains `boundary`'s tally into it.
+  ## Accumulate values crossing boundary over `share.SECONDS_SHARE`.
+  ##   Desktop's `main.RING_CROSSING` does same.
+  ##   `nimBuildFrame` drains `boundary`'s tally into it.
 
 proc nimSetCountingCrossings(is_counting: bool) {.exportc.} = setCountingCrossings(is_counting)
   ## Open or close tally of values crossing boundary; page opens it while diagnostics show.
@@ -1143,8 +1160,9 @@ proc nimRampTree(): seq[float32] {.exportc.} =
   ## Report diagnostics tree's colour ramp, six floats per step.
   ##   Row's label rgb then value rgb, `STEPS_RAMP_TREE` steps from sliver of frame to
   ##   half of it.
-  ##   Exported as every derived value is: `ramp.nim` is table `tools/check_ramp`
-  ##   regenerates from CET-I1, and second copy in presentation layer would drift.
+  ##   Exported as every derived value is.
+  ##     `ramp.nim` is table `tools/check_ramp` regenerates from CET-I1.
+  ##     Second copy in presentation layer would drift.
   for i in 0..<STEPS_RAMP_TREE:
     let (label, value) = (RAMP_TREE_LABEL[i], RAMP_TREE_VALUE[i])
     result.add(
@@ -1178,10 +1196,10 @@ proc nimOverlayMetrics(): seq[float32] {.exportc.} =
   ## Report overlay's weights: line width, two alphas, label height, halo width and alpha.
   ##   In that order, as `[overlay_line_width, selected_alpha, hover_alpha, label_height,
   ##   halo_width, halo_alpha]`.
-  ##   Browser's SVG overlay then strokes markers and drag rubber-band at weights
-  ##   desktop's `main.drawMarker` does, sizes name label's font face to
-  ##   `marker.HEIGHT_MARKER_LABEL` and its halo to `WIDTH_MARKER_LABEL_HALO` at
-  ##   `ALPHA_MARKER_LABEL_HALO`.
+  ##   Browser's SVG overlay then strokes markers and drag rubber-band at desktop's weights.
+  ##     Desktop strokes at them in `main.drawMarker`.
+  ##   It sizes name label's font face to `marker.HEIGHT_MARKER_LABEL`.
+  ##   It sizes label's halo to `WIDTH_MARKER_LABEL_HALO` at `ALPHA_MARKER_LABEL_HALO`.
   ##   Marker's size is not here: depends on shape marked, and comes back from
   ##   `nimSelectionMarker`.
   ##   Neither is orientation pulse's, shaped into outline `nimSelectionPulse` reports and
@@ -1239,16 +1257,19 @@ func isSameSight(a, b: SettingsOverlay): bool =
 
 proc ensureViewOverlay(width, height: int) =
   ## Derive draw extent and view-projection overlay calls share, once in frame.
-  ##   `SCALE_OVERLAY` and `VIEW_PROJECTION_OVERLAY`, derived anew where camera or viewport
-  ##   moved within frame, and by first reader of each frame.
-  ##   Every overlay call (anchor, each marker, each pulse, hover ring) would otherwise
-  ##   derive both for itself, each derivation running `camera.frame`'s joins twice.
-  ##     Within one frame all are same answer: functions of placement and viewport alone,
-  ##     which is what key holds. `nimAnchorScreen` runs this for every overlay call.
-  ##   Camera frame build drew is taken at overlay's height: stance is read and algebra
-  ##   twins are derived once in frame; see `SIGHT_FRAME`.
-  ##   Callers read globals rather than copies: returning pair deep-copies `DrawExtent`
-  ##   full of multivectors per call on JS backend.
+  ##   `SCALE_OVERLAY` and `VIEW_PROJECTION_OVERLAY`.
+  ##     Derived anew where camera or viewport moved within frame.
+  ##     Derived too by first reader of each frame.
+  ##   Every overlay call would otherwise derive both for itself.
+  ##     Such calls are anchor, each marker, each pulse and hover ring.
+  ##     Each derivation runs `camera.frame`'s joins twice.
+  ##     Within one frame all are same answer: functions of placement and viewport alone.
+  ##       That is what key holds.
+  ##     `nimAnchorScreen` runs this for every overlay call.
+  ##   Camera frame build drew is taken at overlay's height.
+  ##     Stance is read and algebra twins are derived once in frame; see `SIGHT_FRAME`.
+  ##   Callers read globals rather than copies.
+  ##     Returning pair deep-copies `DrawExtent` full of multivectors per call on JS backend.
   CAMERA_PAGE.reach_near = REACH_NEAR
   let
     origin = CAMERA_PAGE.originView
@@ -1284,8 +1305,8 @@ proc nimCameraTurnAt(
   ## Turn view by drag of finger or left mouse button, in whichever way its state reads.
   ##   See `interaction.turnFollowing`. Both ends of step, since what drag holds under one
   ##   end is carried to other.
-  ##   Selection's reach from pivot is read off aim standing offer framed it with, so sphere
-  ##   orbit holds spans what is picked.
+  ##   Selection's reach from pivot is read off aim standing offer framed it with.
+  ##     So sphere orbit holds spans what is picked.
   TWEEN_CAMERA.abandon()
   turnFollowing(
     CAMERA_PAGE,
@@ -1374,8 +1395,8 @@ proc nimNotchesWheel(travel: cfloat, mode: cint): cfloat {.exportc.} =
   ## Count one wheel event's travel as notches turned away from reader, by core's notch.
   ##   `mode` is event's `deltaMode`; page counts one page as one notch.
   ##   Page counts travel toward reader, so sign turns.
-  ##   Sibling of desktop's wheel in `main.handleEvent`, which reads SDL's notches as they are;
-  ##   change both together, and see `interaction.factorWheel`.
+  ##   Sibling of desktop's wheel in `main.handleEvent`, which reads SDL's notches as they are.
+  ##     Change both together, and see `interaction.factorWheel`.
   let per_notch =
     if int(mode) == MODE_WHEEL_LINE: LINES_NOTCH
     elif int(mode) == MODE_WHEEL_PAGE: 1.0
@@ -1478,16 +1499,17 @@ proc nimCameraCarrying(): bool {.exportc.} =
   ## Report whether ease is still carrying camera toward what it was aimed at.
   ##   True from frame `offerAim` arms ease until frame `advance` runs it out; see
   ##   `camera.CameraTween`.
-  ##   Exists for driven checks: harness cannot tell camera at rest from camera not started
-  ##   yet by watching stance alone, and reading stance before ease begins reads camera that
-  ##   never moved (repository issue 73). Tween's own state answers that; stance cannot.
+  ##   Exists for driven checks.
+  ##     Harness cannot tell camera at rest from camera not started yet by watching stance alone.
+  ##     Reading stance before ease begins reads camera that never moved (repository issue 73).
+  ##     Tween's own state answers that; stance cannot.
   ##   Derived rather than tracked beside tween, so no second copy can drift from it.
   TWEEN_CAMERA.goal.isSome and not TWEEN_CAMERA.is_arrived
 
 proc nimCameraPivot(): FlatBuffer {.exportc.} =
   ## Report point camera orbits around, in world, as `[x, y, z]` view over `FLAT_PIVOT`.
-  ##   Refilled per call; camera fields' tick asks five times second and compares before
-  ##   writing, so fresh sequence here was allocation per tick.
+  ##   Refilled per call; camera fields' tick asks five times second and compares before writing.
+  ##     So fresh sequence here was allocation per tick.
   ##   World's, as every reading is; see `camera.stanceWorld`.
   let pivot = CAMERA_PAGE.pivotWorld
   FLAT_PIVOT.fill3(cfloat(pivot.x), cfloat(pivot.y), cfloat(pivot.z))
@@ -1495,8 +1517,8 @@ proc nimCameraPivot(): FlatBuffer {.exportc.} =
 
 proc nimCameraEye(): FlatBuffer {.exportc.} =
   ## Report where eye stands, in world, as `[x, y, z]` view over `FLAT_EYE`.
-  ##   Driven checks read sight line off eye and pivot, to tell zoom along it from
-  ##   slide across it; nothing on page asks.
+  ##   Driven checks read sight line off eye and pivot, to tell zoom along it from slide across it.
+  ##   Nothing on page asks.
   let eye = CAMERA_PAGE.eyeWorld
   FLAT_EYE.fill3(cfloat(eye.x), cfloat(eye.y), cfloat(eye.z))
 
@@ -1513,8 +1535,8 @@ proc nimCameraMotor(): FlatBuffer {.exportc.} =
 
 proc nimSetCameraMotorAt(basis: cint, value: cfloat): bool {.exportc.} =
   ## Rewrite one coefficient of camera's motor, settling it on motion it then names.
-  ##   One coefficient into live motor, not all sixteen from fields: field shows four
-  ##   digits, and writing all back would round fifteen nobody touched.
+  ##   One coefficient into live motor, not all sixteen from fields.
+  ##     Field shows four digits, and writing all back would round fifteen nobody touched.
   ##   Reports whether coefficients name motion; where not, camera stands.
   ##   Motor is world's, as `nimCameraMotor` reports it.
   var typed = CAMERA_PAGE.stanceWorld.motor.toMultivector
@@ -1597,8 +1619,9 @@ proc nimCountLifts(): cint {.exportc.} = cint(countLifts())
 
 const SLOT_NONE = -1'i32
   ## Cross `{.exportc.}` boundary as "no handle".
-  ##   `cint` cannot carry `Option[int]` into JS, so every exported proc reporting optional
-  ##   handle translates through this one constant at its return.
+  ##   `cint` cannot carry `Option[int]` into JS.
+  ##     So every exported proc reporting optional handle translates through this one constant.
+  ##     It does so at its return.
   ##   Everything on this side of that translation stays `Option[int]`.
 
 proc nimUpdateCursor(x, y: cfloat) {.exportc.} =
@@ -1627,8 +1650,8 @@ proc nimUpdateHover(width, height: cint) {.exportc.} =
   #   `placeEdited` first, since pick can land between edit and frame that places it.
   placeEdited()
   # Read through frame's overlay extent.
-  #   Each move would rebuild view matrix for camera that cannot have changed, since
-  #   hover skips while camera moves.
+  #   Each move would rebuild view matrix for camera that cannot have changed.
+  #     Hover skips while camera moves.
   ensureViewOverlay(int(width), int(height))
   interaction.updateHover(
     INTERACTION_PAGE,
@@ -1661,9 +1684,9 @@ proc nimHoverRivals(): cint {.exportc.} = cint(INTERACTION_PAGE.count_hover_riva
 
 proc nimClearHover() {.exportc.} =
   ## Discard whatever is hovered.
-  ##   Touch has no continuous pointer position: `nimUpdateHover` runs only at touch-down
-  ##   point, so once finger lifts last reading would sit stale and hover ring would keep
-  ##   drawing, reading as second selected object.
+  ##   Touch has no continuous pointer position: `nimUpdateHover` runs only at touch-down point.
+  ##     So once finger lifts last reading would sit stale and hover ring would keep drawing.
+  ##     Ring would read as second selected object.
   INTERACTION_PAGE.index_hover = none(int)
 
 
@@ -1702,8 +1725,8 @@ proc nimSelectAddAll(handles: seq[cint]) {.exportc.} =
 proc nimPickByPointer(handle: cint) {.exportc.} =
   ## Note that `handle` was just picked by pointer standing at `INTERACTION_PAGE.cursor`.
   ##   Camera then centres it as it comes in; see `framing.PointerPick`.
-  ##   Beside `nimSelectOnly`/`nimSelectToggle` rather than folded into them: list and
-  ##   keyboard pick through those too, with no pointer to hold.
+  ##   Beside `nimSelectOnly`/`nimSelectToggle` rather than folded into them.
+  ##     List and keyboard pick through those too, with no pointer to hold.
   POINTER_PICK = some(PointerPick(handle: int(handle)))
 
 
@@ -1737,9 +1760,9 @@ proc nimAnimationMilliseconds(): cint {.exportc.} = cint(ANIMATION_MILLISECONDS)
 proc nimUndo(): bool {.exportc.} =
   ## Move scene back one step on its edit timeline; report whether there was earlier step.
   ##   Puts view back where that step was made from.
-  ##   Keeps every pick that still names its object, and tween adopts next aim as
-  ##   delivered, or aim it carried drags view off placement just restored; same pairing
-  ##   `panel.stepHistory` makes.
+  ##   Keeps every pick that still names its object.
+  ##   Tween adopts next aim as delivered, or aim it carried drags view off placement just restored.
+  ##   Same pairing `panel.stepHistory` makes.
   result = HISTORY_PAGE.undo(SCENE_PAGE, CAMERA_PAGE, SELECTION_PAGE)
   if result: TWEEN_CAMERA.adoptNext()
 
@@ -1765,9 +1788,8 @@ proc nimDragKindForButton(dom_button: cint): cint {.exportc.} =
   ## Say what pointer button starts.
   ##   `SLOT_NONE` for no drag, otherwise ordinal of `interaction.MenuArming` drag from
   ##   that button carries.
-  ##   Only numbering is this build's own: `PointerEvent.button` counts 0 left, 1 middle,
-  ##   2 right; each render path translates into `interaction.PointerButton` and asks one
-  ##   shared rule.
+  ##   Only numbering is this build's own: `PointerEvent.button` counts 0 left, 1 middle, 2 right.
+  ##   Each render path translates into `interaction.PointerButton` and asks one shared rule.
   let button = case dom_button
     of 0: some(PointerButton.Left)
     of 1: some(PointerButton.Middle)
@@ -1796,8 +1818,9 @@ proc nimRevealsWithoutPicking(has_selection, is_menu_shown: bool): bool {.export
 
 proc nimMenuHung(x, y, width, height, width_menu, height_menu: cfloat): FlatBuffer {.exportc.} =
   ## Report point selection menu hangs from by its bottom middle, where no pointer opened it.
-  ##   Forwards to `interaction.pointMenuHung` for anchor at `x`, `y` in canvas pixels, and
-  ##   menu of that size; desktop's `layoutSelectionMenu` asks same rule.
+  ##   Forwards to `interaction.pointMenuHung` for anchor at `x`, `y` in canvas pixels.
+  ##     It forwards menu of that size too.
+  ##   Desktop's `layoutSelectionMenu` asks same rule.
   ##   View over `FLAT_MENU_HUNG`.
   let hung = pointMenuHung(
     ScreenPosition(x: float(x), y: float(y)),
@@ -1816,8 +1839,8 @@ proc nimInsetMenuPointer(): cfloat {.exportc.} = cfloat(PIXELS_INSET_MENU_POINTE
 proc nimHelpEntries(): seq[cstring] {.exportc.} =
   ## Report every help entry flat, four strings each.
   ##   Tab, action, outcome, and `"touch"` or `""`.
-  ##   Flat rather than array of records, as `nimSelectionMarker` is: object crossing this
-  ##   boundary is second shape to keep in step.
+  ##   Flat rather than array of records, as `nimSelectionMarker` is.
+  ##     Object crossing this boundary is second shape to keep in step.
   ##   Entries are `help.HELP_ENTRIES`, which desktop panel renders too.
   for entry in HELP_ENTRIES:
     result.add([
@@ -1877,8 +1900,8 @@ proc nimIsHoldSpent(now: cfloat): bool {.exportc.} =
 
 proc nimHoldProgress(now: cfloat): cfloat {.exportc.} =
   ## Forward to `interaction.progressHold`.
-  ##   Exported rather than left to subtraction in presentation layer: how long hold takes
-  ##   is rule about gesture.
+  ##   Exported rather than left to subtraction in presentation layer.
+  ##     How long hold takes is rule about gesture.
   cfloat(progressHold(INTERACTION_PAGE, float(now)))
 
 
@@ -1889,10 +1912,10 @@ proc nimHoldMature(now: cfloat): bool {.exportc.} =
 
 func keyFor(code: string): Option[Key] =
   ## Translate one DOM `KeyboardEvent.code` into key view knows it by, if it is one.
-  ##   `code`, not `key`: names physical key, as desktop's scancodes do, so W is same key
-  ##   under hand on every layout.
-  ##     `key` binds browser to whatever layout prints (AZERTY names desktop's Z) and
-  ##     changes under shift, which means "faster".
+  ##   `code`, not `key`: names physical key, as desktop's scancodes do.
+  ##     So W is same key under hand on every layout.
+  ##     `key` binds browser to whatever layout prints (AZERTY names desktop's Z).
+  ##     It also changes under shift, which means "faster".
   ##   What each key does is `interaction.motionFor` and `interaction.actionFor`'s.
   case code
   of "KeyW": some(Key.W)
@@ -1922,8 +1945,8 @@ func keyFor(code: string): Option[Key] =
 
 proc nimKeyBound(code: cstring): bool {.exportc.} =
   ## Report whether view answers this key at all.
-  ##   Caller then knows whether to keep browser's default for it: arrow scrolling page
-  ##   under canvas is case that matters.
+  ##   Caller then knows whether to keep browser's default for it.
+  ##     Arrow scrolling page under canvas is case that matters.
   keyFor($code).isSome
 
 
@@ -1931,10 +1954,10 @@ proc nimKeyDown(code: cstring; width, height: cint): cint {.exportc.} =
   ## Take one key press; report handle caller should select, or `SLOT_NONE`.
   ##   `width` x `height` is canvas's frame, which `home` fits opening to.
   ##   Holds it for `nimDriveHeld`, and carries out whatever it does at press.
-  ##   One entry point for both kinds of binding, so browser scripts carries no opinion about
-  ##   which keys move view.
-  ##   Idempotent on key already down, which is what auto-repeat sends; re-run action is
-  ##   harmless for all four.
+  ##   One entry point for both kinds of binding.
+  ##     So browser scripts carries no opinion about which keys move view.
+  ##   Idempotent on key already down, which is what auto-repeat sends.
+  ##     Re-run action is harmless for all four.
   let key = keyFor($code)
   if key.isNone: return SLOT_NONE
   INTERACTION_PAGE.holdKey(key.get)
@@ -2005,8 +2028,8 @@ proc nimBeginPress(now: cfloat) {.exportc.} =
 
 proc nimIsClick(now: cfloat): bool {.exportc.} =
   ## Forward to `interaction.isClick`.
-  ##   Reached directly only for press over empty space, which begins no drag and has no
-  ##   `nimEndDrag` to report through.
+  ##   Reached directly only for press over empty space.
+  ##     That press begins no drag and has no `nimEndDrag` to report through.
   isClick(INTERACTION_PAGE, float(now))
 
 
@@ -2020,8 +2043,8 @@ proc nimBeginDrag(arming_ordinal: cint, now: cfloat): bool {.exportc.} =
 
 proc nimDragArmingOnDwell(): cint {.exportc.} =
   ## Report arming pointer with no second button starts drag with: touch alone.
-  ##   Exported rather than literal in glue: enum reordered in `interaction.nim` must not
-  ##   leave number here meaning something else.
+  ##   Exported rather than literal in glue.
+  ##     Enum reordered in `interaction.nim` must not leave number here meaning something else.
   cint(ord(MenuArming.OnDwell))
 
 
@@ -2064,8 +2087,8 @@ proc nimDragTint(): FlatBuffer {.exportc.} =
   ## Report colour rubber-band wears right now, as `[r, g, b]` triple.
   ##   From `interaction.inkOfDrag`, so this file keeps no copy of operation-to-ink table.
   ##   View over `FLAT_TINT`, refilled per frame of drag.
-  # Bind ink, not colour: `colour` is `lent`, and bound to `let` it copies (read in emitted
-  #   JS); read inline three times instead.
+  # Bind ink, not colour: `colour` is `lent`, and bound to `let` it copies (read in emitted JS).
+  #   Read inline three times instead.
   let ink = inkOfDrag(INTERACTION_PAGE, SCENE_PAGE.inkNext)
   FLAT_TINT.fill3(ink.colour.red, ink.colour.green, ink.colour.blue)
 
@@ -2074,8 +2097,9 @@ proc nimDragComet(width, height: cint): FlatBuffer {.exportc.} =
   ## Report drag band's head flat, `[x0, y0, x1, y1, ...]`, as one closed outline.
   ##   For overlay to fill over band.
   ##   View over `FLAT_COMET`, refilled per frame of drag.
-  ##   Shaped by `marker.cometFor`, aimed from where drag source is drawn (plane's creation
-  ##   anchor included) at this module's cursor rather than presentation layer's.
+  ##   Shaped by `marker.cometFor`, aimed from where drag source is drawn.
+  ##     Source drawn includes plane's creation anchor.
+  ##     It aims at this module's cursor rather than presentation layer's.
   ##     Geometry belongs on side owning gesture.
   ##   Empty where no drag is in flight, source's anchor is behind eye, or cursor rests on
   ##   anchor.
@@ -2100,8 +2124,8 @@ proc nimDragComet(width, height: cint): FlatBuffer {.exportc.} =
 
 proc nimMenuMetrics(): seq[float32] {.exportc.} =
   ## Report sizes choice menu is drawn at.
-  ##   Wedge height, label padding, corner rounding, border thickness, centre-dot radius,
-  ##   opacity of offered wedge then unoffered one.
+  ##   Wedge height, label padding, corner rounding, border thickness, centre-dot radius.
+  ##   Opacity of offered wedge then unoffered one follows.
   ##   Same arrangement `nimOverlayMetrics` uses for marker's sizes.
   @[
     float32(HEIGHT_MENU_WEDGE), float32(PADDING_MENU_WEDGE),
@@ -2168,8 +2192,8 @@ proc nimDragMenuHighlighted(): cint {.exportc.} =
 
 proc nimEndDrag(now: cfloat): DragResult {.exportc.} =
   ## End drag in progress, applying whatever release resolved to.
-  ##   Straight into `interaction.endDrag` for everything it reports, adding only this
-  ##   build's business: birth clock, selection, history entry.
+  ##   Straight into `interaction.endDrag` for everything it reports.
+  ##     It adds only this build's business: birth clock, selection, history entry.
   ##   `scene.toText` reads labels same on both backends; `$toCstring` is empty under JS.
   let outcome = interaction.endDrag(INTERACTION_PAGE, SCENE_PAGE, float(now))
   if outcome.index_clicked.isSome:
@@ -2210,8 +2234,8 @@ proc nimEndDrag(now: cfloat): DragResult {.exportc.} =
 proc nimRuler(width, height: cint): FlatBuffer {.exportc.} =
   ## Report `[span, pixels]` of scale bar right now; see `camera.rulerFor`.
   ##   View over `FLAT_RULER`, refilled per call. `[0, 0]` where nothing is measured.
-  ##   Through `ensureViewOverlay`, so extent is overlay's own, built at CSS height:
-  ##   bar is drawn in pixels pointer works in; see browser scripts.
+  ##   Through `ensureViewOverlay`, so extent is overlay's own, built at CSS height.
+  ##     Bar is drawn in pixels pointer works in; see browser scripts.
   ensureViewOverlay(int(width), int(height))
   let (span, pixels) = CAMERA_PAGE.rulerFor(SCALE_OVERLAY)
   FLAT_RULER.fill2(float32(span), float32(pixels))
@@ -2227,17 +2251,18 @@ proc nimAnchorScreen(handle, width, height: cint): FlatBuffer {.exportc.} =
   ## Project object's representative point onto screen pixels, as `[x, y, is_in_front]`.
   ##   View over `FLAT_ANCHOR`, refilled per call: asked per frame for band's source and
   ##   for menu's anchor.
-  ##   Point `mesh.anchorFor` and `main.drawInteractionOverlay` use, so browser's
-  ##   hover ring and drag rubber-band draw as 2D overlay where desktop draws them.
+  ##   Point `mesh.anchorFor` and `main.drawInteractionOverlay` use.
+  ##     So browser's hover ring and drag rubber-band draw as 2D overlay where desktop draws them.
   ##   Object's drawn centre, through anchor-aware `anchorFor`.
-  ##     Plane's disc is centred on stored creation anchor, so band answering from support
-  ##     would meet plane nowhere on circle.
+  ##     Plane's disc is centred on stored creation anchor.
+  ##       So band answering from support would meet plane nowhere on circle.
   ##   `is_in_front` is 0 or 1: caller draws nothing where 0, matching
   ##   `picking.isInFront`.
-  ##     Also 0 where handle no longer holds live object, since every caller reads handle
-  ##     carried across frames that can go stale when object is removed.
-  ##   Horizon plane reports middle of view: it has no place in scene, so menu goes to
-  ##   centre of frame `marker.markerFrame` draws around it.
+  ##     Also 0 where handle no longer holds live object.
+  ##       Every caller reads handle carried across frames.
+  ##       That handle can go stale when object is removed.
+  ##   Horizon plane reports middle of view: it has no place in scene.
+  ##     So menu goes to centre of frame `marker.markerFrame` draws around it.
   ##   Duplicated by constraint in `main.anchorOfSelection`; fix both or neither.
   ##   Reads frame's placement, classified and anchored once in frame; see `placements`.
   if not SCENE_PAGE.isAlive(int(handle)): return FLAT_ANCHOR.fill3(0.0'f32, 0.0'f32, 0.0'f32)
@@ -2275,8 +2300,9 @@ proc nimSelectionMarker(
 ): seq[float32] {.exportc.} =
   ## Form this object's selection/hover marker and report it flat, for SVG overlay to stroke.
   ##   `[kind, first, second, third, x0, y0, x1, y1, ...]`.
-  ##   `kind` is `marker.MarkerKind`'s ordinal; three header handles after it mean whatever
-  ##   that kind needs, so overlay reads fixed prefix then points:
+  ##   `kind` is `marker.MarkerKind`'s ordinal.
+  ##   Three header handles after it mean whatever that kind needs.
+  ##   So overlay reads fixed prefix then points:
   ##
   ##   | Kind      | first        | second        | third         | Points               |
   ##   |-----------|--------------|---------------|---------------|----------------------|
@@ -2367,8 +2393,9 @@ proc nimSelectionMarker(
 
 proc nimTickPulse(now: cfloat) {.exportc.} =
   ## Take frame's clock reading for every orientation pulse on screen.
-  ##   Once per frame, before any `nimSelectionPulse`, so each selected object advances by
-  ##   same step; clock ticked per call would hand whole step to first handle asked.
+  ##   Once per frame, before any `nimSelectionPulse`.
+  ##     So each selected object advances by same step.
+  ##     Clock ticked per call would hand whole step to first handle asked.
   SECONDS_STEP_PULSE = CLOCK_PULSE.secondsStep(float(now))
   CLOCK_PULSE.tick float(now)
 
@@ -2377,12 +2404,13 @@ proc nimSelectionLabelAt(handle, width, height: cint): FlatBuffer {.exportc.} =
   ## Report where this object's name label goes, over `FLAT_LABEL`.
   ##   Six floats: `[x, y, is_shown, is_beside, away_x, away_y]`.
   ##   Place is marker's own (`marker.Marker.label_at`), so label sits above outline
-  ##   actually drawn, swollen or not. Reads marker `nimSelectionMarker` just shaped for
-  ##   this handle wherever it stands in `MARKER_SHAPED`, and shapes plain one otherwise.
+  ##       actually drawn, swollen or not.
+  ##   Reads marker `nimSelectionMarker` just shaped for this handle.
+  ##     It reads it wherever it stands in `MARKER_SHAPED`, and shapes plain one otherwise.
   ##   `is_shown` 0 for dead handle, no marker, or outline with no top to sit above.
-  ##   `is_beside` 1 where `x, y` is anchor on line and glue pushes label off it along
-  ##   `away` by `nimLabelClearance`, measured with its own text; see
-  ##   `marker.Marker.is_label_beside`.
+  ##   `is_beside` 1 where `x, y` is anchor on line and glue pushes label off it.
+  ##     Glue pushes it along `away` by `nimLabelClearance`, measured with its own text.
+  ##     See `marker.Marker.is_label_beside`.
   if not SCENE_PAGE.isAlive(int(handle)):
     return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   placeEdited()
@@ -2431,8 +2459,8 @@ proc nimLabelClearance(away_x, away_y, half_width: cfloat): cfloat {.exportc.} =
 
 
 proc nimLabelInView(x, y, half_width, width, height: cfloat): FlatBuffer {.exportc.} =
-  ## Report where label centred at `x, y` stands with its box wholly inside `width` x
-  ##   `height` view, over `FLAT_LABEL_HELD`; see `marker.labelInView`.
+  ## Report where label centred at `x, y` stands with its box wholly inside `width` x `height` view.
+  ##   Reports it over `FLAT_LABEL_HELD`; see `marker.labelInView`.
   ##   Two floats, `[x, y]`. `half_width` is glue's measured text, half.
   let held = labelInView(float(x), float(y), float(half_width), float(width), float(height))
   FLAT_LABEL_HELD.fill2(float32(held[0]), float32(held[1]))
@@ -2447,16 +2475,16 @@ proc nimSelectionPulse(
   ##   Each run is closed outline to fill: run tapers, stroke has one width.
   ##   Own call rather than tail on `nimSelectionMarker`, whose format promises points are
   ##   "whatever is left".
-  ##     Marker is still shaped once: that call leaves result in `MARKER_SHAPED`, and
-  ##     this reuses it wherever every input matches.
-  ##   Takes same `progress`, `is_touch` and `swell` marker was asked for, so pulse lies on
-  ##   outline actually drawn; swollen marker's pulse swells with it.
+  ##     Marker is still shaped once: that call leaves result in `MARKER_SHAPED`.
+  ##       This reuses it wherever every input matches.
+  ##   Takes same `progress`, `is_touch` and `swell` marker was asked for.
+  ##     So pulse lies on outline actually drawn; swollen marker's pulse swells with it.
   ##   Empty for anything with no orientation: point, horizon plane, dead handle, no
   ##   shape; see `marker.markerFor`.
   ##   Clock is advanced whether or not run came out.
-  ##     Returning early on empty run deadlocks line: every phase starts at 0,
-  ##     `samplePulse` clamps on open outline, so rail at phase 0 yields nothing, which
-  ##     would skip advance, for ever.
+  ##     Returning early on empty run deadlocks line.
+  ##       Every phase starts at 0; `samplePulse` clamps on open outline.
+  ##       So rail at phase 0 yields nothing, which would skip advance, for ever.
   ##     Plane's loop is closed and wraps, so only lines would stall.
   ##   Mirrors `main.drawSelectionMarker`.
   if not SCENE_PAGE.isAlive(int(handle)): return
@@ -2523,8 +2551,8 @@ proc nimCountKinds(): cint {.exportc.} = cint(countKinds())
 #[ Objects Search ]#
 
 proc nimSceneHandlesMatching(query: cstring, kept: seq[cint]): seq[cint] {.exportc.} =
-  ## Report how many objects `query` matches, then every handle objects list shows for it,
-  ##   oldest creation first.
+  ## Report how many objects `query` matches, then every handle objects list shows for it.
+  ##   Handles come oldest creation first.
   ##   Flat, as `nimSelectionMarker` is: first entry counts matches, and handles follow it.
   ##   List shows what `query` matches, every pick, and `kept`, whatever query says.
   ##     `kept` holds handle of row open for edit, where one is open.
@@ -2574,8 +2602,8 @@ proc nimSceneExtensionsRead(): cstring {.exportc.} =
 
 proc nimSceneVersion(): cint {.exportc.} = cint(VERSION_SCENE)
   ## Report format version this build writes, for that packer.
-  ##   Exported rather than written again in JavaScript, where literal survives bump and
-  ##   browser stamps old version onto new content; see `scene.MAGIC_SCENE`.
+  ##   Exported rather than written again in JavaScript; see `scene.MAGIC_SCENE`.
+  ##     There literal survives bump, and browser stamps old version onto new content.
 
 proc nimSceneReadsVersion(version: cint): bool {.exportc.} =
   ## Report whether this build can read scene file stamped with this version.
@@ -2616,10 +2644,10 @@ proc nimSceneAddRaw(
   ##   `version` is file's own; object is carried up by `scene.objectUpgraded`, same chain
   ##   desktop's `loadScene` walks.
   ##     `SLOT_NONE` where no version could have written object: corrupt or foreign file.
-  ##   `radius` is whatever parser read, or anything at all where version wrote none:
-  ##   upgrade chain fills it there.
-  ##   `count_total` is file's whole object count and `now` this frame's clock, so arrival
-  ##   is staggered by `scene.bornReplaying`, same rule desktop stamps with.
+  ##   `radius` is whatever parser read, or anything at all where version wrote none.
+  ##     Upgrade chain fills it there.
+  ##   `count_total` is file's whole object count and `now` this frame's clock.
+  ##     So arrival is staggered by `scene.bornReplaying`, same rule desktop stamps with.
   var geometry: Multivector
   for b in Basis: geometry[b] = coefficients[ord(b)]
   let carried = objectUpgraded(
@@ -2661,11 +2689,11 @@ proc openTally(cost: var SceneCost) =
 
 proc chargeTally(cost: var SceneCost; kind: Case; is_sky, is_preview, is_selected: bool) =
   ## Charge whatever has been drawn since last mark to kind it belongs to.
-  ##   Takes kind placement settled on rather than reading shape again: reading twice is
-  ##   second multivector walk per object per frame, on path this tally measures.
+  ##   Takes kind placement settled on rather than reading shape again.
+  ##     Reading twice is second multivector walk per object per frame, on path this tally measures.
   ##   Counts are gathered either way; only times are gated; see `timings.IS_TALLYING`.
-  ##     Count is one increment; time is clock read per object, which at capacity is
-  ##     sizeable share of frame; figures in `PROVENANCE.md`.
+  ##     Count is one increment; time is clock read per object.
+  ##       At capacity that read is sizeable share of frame; figures in `PROVENANCE.md`.
   var spent = 0.0
   if isTallying():
     let now_mark = performanceNow()
@@ -2712,24 +2740,25 @@ proc nimBuildFrame(
   is_tally_skipped = false;
 ): FrameData {.exportc.} =
   ## Tessellate every visible object in live scene, at camera's current placement.
-  ##   Through same `mesh.addObject` dispatch and `camera` transforms desktop draws
-  ##   through, every object at full colour as desktop's interactive `assembleMeshes` draws.
+  ##   Through same `mesh.addObject` dispatch and `camera` transforms desktop draws through.
+  ##     Every object at full colour, as desktop's interactive `assembleMeshes` draws.
   ##   Exceeds sixty-line default.
-  ##     Mirrors `main.assembleMeshes`'s two-pass draw-order invariant and packs
-  ##     view-projection plus whole `FrameData`, packaging desktop never needs.
+  ##     Mirrors `main.assembleMeshes`'s two-pass draw-order invariant.
+  ##     Packs view-projection plus whole `FrameData`, packaging desktop never needs.
   ##     Splitting packaging out would return partial results across extra boundary for no
   ##     reader benefit.
   ##   Draws `PREVIEW_EDIT` too, tinted `INK_PREVIEW` and muted; see that var.
-  ##   Every frame does same work, still or moving: places every object, builds furniture
-  ##   and scene records, and flattens all of them for upload.
+  ##   Every frame does same work, still or moving.
+  ##     It places every object and builds furniture and scene records.
+  ##     It flattens all of them for upload.
   # Read one clock per phase boundary, so diagnostics tab shows each step.
   #   `performanceNow` is timing-only.
   let ms_entered = performanceNow()
   # Say once, at top, whether this frame tallies, so whole frame agrees.
   #   Flag read part-way through would mix two frames' worth of instrumentation.
-  #   Stated as "skipped" on purpose: Nim default does not survive into JS signature, and
-  #   caller omitting it passes `undefined`, falsy, so natural way round would silently
-  #   turn measurement off.
+  #   Stated as "skipped" on purpose: Nim default does not survive into JS signature.
+  #     Caller omitting it passes `undefined`, falsy.
+  #     So natural way round would silently turn measurement off.
   setTallying(not is_tally_skipped)
   # Take values that crossed boundary since last frame began, as that frame's.
   RING_CROSSING_PAGE.add(int(nowMilliseconds() / 1000.0), drainCrossings())
@@ -2758,8 +2787,9 @@ proc nimBuildFrame(
   # Move view origin to eye, after ease moved camera, and read eye and frame about it once.
   #   Hand both to every reader: each `eye` or `frame` read lifts motor again; see
   #   `camera.drawExtentFor`.
-  #   Unpacked and handed on with no copy, and motor kept below is one copy of eight floats
-  #   (read in emitted JS).
+  #   Unpacked and handed on with no copy.
+  #   Motor kept below is one copy of eight floats.
+  #     Both were read in emitted JS.
   var (eye, frame) = CAMERA_PAGE.moveOriginView
   # Read local scale once for this frame, before extent reads clip planes off it.
   #   Walks every placement, so here rather than in `ensureViewOverlay`; see `REACH_NEAR`.
@@ -2811,8 +2841,8 @@ proc nimBuildFrame(
     ms_after_camera = performanceNow()
     ms_before_furniture = ms_after_camera
   clearMeshes(MESHES_FURNITURE)
-  # Clock lattice and axes apart: axes are three lines, lattice is however many fog
-  #   reaches on each plane picked.
+  # Clock lattice and axes apart.
+  #   Axes are three lines, lattice is however many fog reaches on each plane picked.
   let ms_before_grid = performanceNow()
   if is_grid_shown:
     addLatticesPicked(MESHES_FURNITURE, SCRATCH, scale, SCENE_PAGE, SELECTION_PAGE, placements)
@@ -2834,14 +2864,16 @@ proc nimBuildFrame(
   SELECTION_PAGE.markOnto(MARKS_PICKED)
   defer: SELECTION_PAGE.markOnto(MARKS_PICKED, is_marked = false)
   # Emit horizon plane's dome first, before anything sharing translucent veil pass.
-  #   Veil runs draw in append order, unsorted by depth, so dome first guarantees every
-  #   ordinary plane's fill blends over it; see `main.assembleMeshes`.
-  #   By-handle "At" accessors rather than `pairs`: under JS backend `Object` holds `Scene`
-  #   by value, so constructing one per live handle copies entire scene.
-  #   To watermark, not capacity: `scene.bound` is high-water mark, which only rises;
-  #   sibling walk below takes same bound.
-  #   Placement already answered sky or not, so walks sort on `placements[handle].kind`
-  #   rather than reading multivector per handle per walk.
+  #   Veil runs draw in append order, unsorted by depth.
+  #     So dome first guarantees every ordinary plane's fill blends over it.
+  #     See `main.assembleMeshes`.
+  #   By-handle "At" accessors rather than `pairs`.
+  #     Under JS backend `Object` holds `Scene` by value.
+  #     So constructing one per live handle copies entire scene.
+  #   To watermark, not capacity: `scene.bound` is high-water mark, which only rises.
+  #   Sibling walk below takes same bound.
+  #   Placement already answered sky or not, so walks sort on `placements[handle].kind`.
+  #     They do not read multivector per handle per walk.
   for handle in 0..<SCENE_PAGE.bound:
     if not SCENE_PAGE.isAlive(handle) or MARKS_PICKED[handle]: continue
     if SCENE_PAGE.isVisible(handle):
@@ -3038,8 +3070,9 @@ proc nimBuildFrame(
       max(0, MESHES_SCENE.veils.count - MESHES_SCENE.veils.index_overlay.get) else: 0),
   )
   # Stamp whole of proc after record is built.
-  #   Overlay scans and record's construction fall past `ms_done`, so tail would belong to
-  #   no row; residue widens by same span, so rows still sum.
+  #   Overlay scans and record's construction fall past `ms_done`.
+  #     So tail would belong to no row.
+  #   Residue widens by same span, so rows still sum.
   let ms_returned = performanceNow()
   data.ms_build = float32(ms_returned - ms_entered)
   data.ms_unaccounted += float32(ms_returned - ms_done)

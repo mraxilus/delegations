@@ -1,10 +1,12 @@
 ## Build browser page of this project: `nim r tools/build.nim <command>`.
-##   Repository drives tests through koch, which holds no verb for assembling page, so
-##   project carries its own compiled driver (CONTRIBUTOR.md, "Directories inside your
-##   project are yours"). Translation of retired `build_browser.sh`, step for step.
-##   Rejected: shell script, which no checker reads; nimble task, which puts logic in
-##   compiler's virtual machine; extending koch, since verbs of one project belong to that
-##   project.
+##   Repository drives tests through koch, which holds no verb for assembling page.
+##     So project carries its own compiled driver.
+##     See CONTRIBUTOR.md, "Directories inside your project are yours".
+##   Translation of retired `build_browser.sh`, step for step.
+##   Rejected:
+##     Shell script, which no checker reads.
+##     Nimble task, which puts logic in compiler's virtual machine.
+##     Extending koch, since verbs of one project belong to that project.
 ##
 ##   |----------|------------------------------------------------------------------------|
 ##   | Command  | Effect                                                                 |
@@ -31,19 +33,21 @@
 ##
 ##   Page is one file, so it opens from `file://` or artefact host reaching no font host
 ##     and no script host. That is why font faces are inlined and why scripts concatenate.
-##   Scripts share one global scope rather than importing each other: TypeScript 7 removed
-##     `outFile`, so compiler no longer bundles, and page cannot resolve ES imports without
-##     server. Files therefore carry no top-level `import` or `export`, compiler checks them
-##     as one program, and `SCRIPTS` below is order they concatenate in. `const` is not
-##     hoisted, so that order is load-bearing.
+##   Scripts share one global scope rather than importing each other.
+##     TypeScript 7 removed `outFile`, so compiler no longer bundles.
+##     Page cannot resolve ES imports without server.
+##     Files therefore carry no top-level `import` or `export`.
+##     Compiler checks them as one program, and `SCRIPTS` below is order they concatenate in.
+##     `const` is not hoisted, so that order is load-bearing.
 ##
 ##   Cost: driver runs from project directory, since every path here is relative to it.
-##   Cost: `web` needs node and npm alongside Nim; `assets` and `browser`, and `drive`
-##     through both, need network on cold tree and none on warm one.
+##   Cost: `web` needs node and npm alongside Nim.
+##   Cost: `assets` and `browser`, and `drive` through both, need network on cold tree.
+##     Warm tree needs none.
 ##   Cost: `assets` and `web` need `sha256sum`, for reason `digestOf` gives.
 ##   Cost: `endian` needs network on cold tree, and cross compiler and QEMU that `system` names.
-##   Cost: `desktop` needs system libraries `PACKAGES_SYSTEM` names, and network on cold tree: it
-##     fetches SDL3 and Dear ImGui itself, and refuses to build against wrong version of either.
+##   Cost: `desktop` needs system libraries `PACKAGES_SYSTEM` names, and network on cold tree.
+##     It fetches SDL3 and Dear ImGui itself, and refuses to build against wrong version of either.
 ##   Cost: `driven` needs display; it borrows Xvfb where environment names none.
 
 {.experimental: "strictFuncs".}
@@ -53,8 +57,9 @@ when compileOption("profiler"):
 
 import std/[os, osproc, sequtils, strutils, tables]
 
-# Catalogue and bridge read as text, never imported: type check runs this driver on koch's
-#   compiler, which must compile no project code (#385). Suite holds both readings.
+# Catalogue and bridge read as text, never imported.
+#   Type check runs this driver on koch's compiler, which must compile no project code (#385).
+#   Suite holds both readings.
 import ./[catalogue, declarations, head]
 
 
@@ -71,13 +76,13 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name directory vendored font faces land in; never committed (Article XI.3).
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"
     ## Name repository's own driver, which `assets` asks for font faces through.
-    ##   Relative to this project rather than absolute: derived from where project sits in
-    ##   repository, which is what CONTRIBUTOR.md allows and what naming one machine's layout
-    ##   is not.
+    ##   Relative to this project rather than absolute.
+    ##     Derived from where project sits in repository, which is what CONTRIBUTOR.md allows.
+    ##     CONTRIBUTOR.md does not allow naming one machine's layout.
   PATH_FONT_FACES_FROM = DIRECTORY_FONTS / "store.list"
     ## Tell which store entry each font face was copied from, written by `assets` and read by `web`.
-    ##   Under `build/` because it is derived rather than declared, and because it holds paths
-    ##   into one machine's own store.
+    ##   Under `build/` because it is derived rather than declared.
+    ##   Under `build/` also because it holds paths into one machine's own store.
   PATH_BRIDGE_NIM = "src" / "browser" / "bridge.nim"
     ## Bridge whose own `exportc` signatures `declare` reads.
   PATH_PANEL_NIM = "src" / "desktop" / "panel.nim"
@@ -100,8 +105,9 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Outside `outDir`, which TypeScript excludes from its own inputs by default.
   PATH_DECLARATIONS_MOCKUP = BUILD / "bridge_mockup.d.ts"
     ## Name derived declarations of exports only page built with `-d:mockup` carries.
-    ##   Apart from `PATH_DECLARATIONS`, so page's own scripts cannot call export reader's page
-    ##   lacks: only `PATH_TSCONFIG_MOCKUP` reads it.
+    ##   Apart from `PATH_DECLARATIONS`.
+    ##     So page's own scripts cannot call export reader's page lacks.
+    ##     Only `PATH_TSCONFIG_MOCKUP` reads it.
   PATH_TSCONFIG = "tsconfig.json"  ## Name page's own type-checker configuration, targeting browser.
   PATH_TSCONFIG_DRIVE = "tsconfig.drive.json"
     ## Name harness's own type-checker configuration, targeting node not browser.
@@ -115,16 +121,16 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     "escape", "chords", "bulk", "fields", "hover",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
-    ##   Help's runs are not here: one per tab, and tabs are read from binary rather than
-    ##   listed again, so `help.HelpPath` stays their one home (Article I.4).
+    ##   Help's runs are not here: one per tab, and tabs are read from binary.
+    ##     Tabs are not listed again, so `help.HelpPath` stays their one home (Article I.4).
   PATH_DESKTOP_NIM = "src" / "desktop" / "main.nim"
     ## Name desktop entry point `desktop` compiles, which shows one piece of text: window's caption.
   PATH_DESKTOP_BINARY = BINARIES / "pga_visualiser"
     ## Name desktop binary that verb writes; never committed, since `.gitignore` covers `binaries/`.
   ENV_FONT = "PGA_FONT"
     ## Name environment variable overriding font face front-end sets its interface in.
-    ##   Declared by `src/desktop/main.nim`, which says what all four are for; named again
-    ##   here rather than imported, since driver compiles no project code.
+    ##   Declared by `src/desktop/main.nim`, which says what all four are for.
+    ##   Named again here rather than imported, since driver compiles no project code.
   PATH_FONT_ABSENT = "/nonexistent/no-such-font-face.ttf"
     ## Name path no machine carries, so run with no font face asks same question everywhere.
   DIRECTORY_IMGUI = "dependencies" / "imgui"
@@ -142,27 +148,31 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   VERSION_SDL3 = "3.2.30"
     ## Release SDL3 must report through `pkg-config`, zlib licence.
     ##   Names tag rather than version alone: `release-` & this is `release-3.2.30`, which
-    ##   `git clone --branch` resolves. That series releases on even patch numbers alone, so
-    ##   odd one names no tag and no bytes -- which is what 3.2.31 did, and what repository
-    ##   issue 90 was.
-    ##   Built from source rather than installed: Ubuntu 24.04 packages SDL2 alone, and
-    ##   `apt-get install libsdl3-dev` fails on it outright. Distributions carrying package
-    ##   exist, but build cannot depend on which one runs it.
-    ##   Pinned exactly rather than as floor: this is what desktop front-end was compiled and
-    ##   drawn against, and floor would claim reach across releases nothing here has tried.
+    ##       `git clone --branch` resolves.
+    ##   That series releases on even patch numbers alone, so odd one names no tag and no bytes.
+    ##     Version 3.2.31 did that, which was repository issue 90.
+    ##   Built from source rather than installed: Ubuntu 24.04 packages SDL2 alone.
+    ##     `apt-get install libsdl3-dev` fails on it outright.
+    ##     Distributions carrying package exist, but build cannot depend on which one runs it.
+    ##   Pinned exactly rather than as floor.
+    ##     This is what desktop front-end was compiled and drawn against.
+    ##     Floor would claim reach across releases nothing here has tried.
   COMMIT_SDL3 = "f5e5f6588921eed3d7d048ce43d9eb1ff0da0ffc"
     ## Commit `release-3.2.30` resolved to when it was read, and what checkout must stand at.
-    ##   Neither of two things beside it binds bytes: tag is mutable, and version is what SDL
-    ##   says of itself, so tag moved upstream would fetch other sources and `pkg-config` would
-    ##   answer `3.2.30` still. Commit cannot move, for reason `COMMIT_IMGUI` gives, and this
-    ##   is what `checkSdl3` holds clone against (repository issue 126).
-    ##   Tag stays beside it rather than giving way to it: `--depth 1 --branch` needs ref to
-    ##   fetch, and one it fetches is this commit. Tag says where to look, commit says what
-    ##   must arrive.
+    ##   Neither of two things beside it binds bytes.
+    ##     Tag is mutable, and version is what SDL says of itself.
+    ##     So tag moved upstream would fetch other sources.
+    ##     `pkg-config` would then answer `3.2.30` still.
+    ##   Commit cannot move, for reason `COMMIT_IMGUI` gives.
+    ##     This is what `checkSdl3` holds clone against (repository issue 126).
+    ##   Tag stays beside it rather than giving way to it.
+    ##     `--depth 1 --branch` needs ref to fetch, and one it fetches is this commit.
+    ##     Tag says where to look, commit says what must arrive.
   COMMIT_IMGUI = "fd13a1e8923a0a7077b404fc36fd063b25a0c0b5"
     ## Commit that checkout must stand at, i.e. `v1.92.9b-docking-35-gfd13a1e`, MIT licence.
-    ##   Pinned for reason `FONT_FACES` are: this is fetched at build time and compiled into
-    ##   binary reader runs, so which commit it is has to be stated rather than taken.
+    ##   Pinned for reason `FONT_FACES` are.
+    ##     This is fetched at build time and compiled into binary reader runs.
+    ##     So which commit it is has to be stated rather than taken.
     ##   Docking branch rather than master: `gui` asks for docking, which master lacks.
   PATH_SHELL = "pages" / "shell.html"
     ## Name committed markup, carrying `@EMBED:<font face>@` and `@SCRIPT@` tokens.
@@ -179,10 +189,10 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   TOKEN_EMBED = "@EMBED:"  ## Spell opening of token one font face replaces.
   TOKEN_WORD = "@WORD:"
     ## Spell opening of token one catalogue entry replaces, closed by `@`.
-    ##   Page's own labels sit in markup rather than in script, so they cannot be assigned at
-    ##   load without emptying every element and inventing id for it. Filled here instead:
-    ##   reader meets real words with first paint, catalogue stays their only home, and page
-    ##   with scripts refused still reads.
+    ##   Page's own labels sit in markup rather than in script.
+    ##   So they cannot be assigned at load without emptying every element and inventing id for it.
+    ##   Filled here instead: reader meets real words with first paint.
+    ##     Catalogue stays their only home, and page with scripts refused still reads.
   MARKER_GATE = "// Not Nim because generated from Nim: declarations of bridge's exports,\n" &
       "//   derived so no second copy of signature can drift from it (Article II.9).\n"
     ## Spell header derived declarations carry, since `.ts` is gated kind.
@@ -194,9 +204,10 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     "pointer", "resize", "frame",
   ]
     ## Order scripts concatenate in, i.e. order they must run in.
-    ##   Each names what it holds; `dom` first because every later script looks elements
-    ##   up through it, `gl` next because every later script draws through it, and `frame`
-    ##   last because it starts loop everything else has to be ready for.
+    ##   Each names what it holds.
+    ##   `dom` first because every later script looks elements up through it.
+    ##   `gl` next because every later script draws through it.
+    ##   `frame` last because it starts loop everything else has to be ready for.
   FONT_FACES = [
     "commit-mono-latin-400-normal.woff2",
     "NotoSans-Regular.ttf",
@@ -207,15 +218,19 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   ]
     ## List font faces page embeds.
     ##   Names alone: what bytes each name is, and where they come from, is
-    ##   `curator/audit/src/assets.nim`, and `koch fetch-assets` fetches and checks them.
-    ##   **Choice is this project's; digest is repository's.** These six are what this page
-    ##   draws -- three of Article X.8's families, plus maths and symbols no other target
-    ##   asks for -- and that stays here because it differs per target. What left is version
-    ##   and SHA-256, which two projects had written identically (repository issue 116).
-    ##   Store keeps entries by digest, so font face this project shares with another is one file
-    ##   on disk rather than two, and pin that moves is different entry rather than stale one.
-    ##   Each Noto font face ships whole, as TrueType of its own release (Article X.8): subset
-    ##   drew any character past its range from viewer's system (repository issue 411).
+    ##       `curator/audit/src/assets.nim`.
+    ##   `koch fetch-assets` fetches and checks them.
+    ##   **Choice is this project's; digest is repository's**.
+    ##     These six are what this page draws.
+    ##       Three of Article X.8's families, plus maths and symbols no other target asks for.
+    ##     That stays here because it differs per target.
+    ##     What left is version and SHA-256.
+    ##       Two projects had written them identically (repository issue 116).
+    ##   Store keeps entries by digest.
+    ##     So font face this project shares with another is one file on disk rather than two.
+    ##     So pin that moves is different entry rather than stale one.
+    ##   Each Noto font face ships whole, as TrueType of its own release (Article X.8).
+    ##     Subset drew any character past its range from viewer's system (repository issue 411).
     ##   Commit Mono is no Noto, and stays Latin `woff2`.
   FONT_FACES_DESKTOP = [
     "NotoSans-Regular.ttf",
@@ -226,12 +241,16 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     "CommitMonoV142-400Regular.otf",
   ]
     ## List font faces desktop front-end loads, named same way and from same store.
-    ##   Six for three roles page draws too: `NotoSans` regular and bold for interface and for
-    ##   name labels, `NotoSerif` semibold for headings, `CommitMono` for notation and
-    ##   figures, and two supplementary Noto font faces merged into whichever carries notation.
-    ##   Separate list rather than one: binary reads outlines and cannot read `woff2`, and
-    ##   two front-ends set labels at different weights, so what each wants differs even where
-    ##   family is same. Lists overlap where both draw one file, and `assets` asks once.
+    ##   Six for three roles page draws too.
+    ##     `NotoSans` regular and bold for interface and for name labels.
+    ##     `NotoSerif` semibold for headings.
+    ##     `CommitMono` for notation and figures.
+    ##     Two supplementary Noto font faces merged into whichever carries notation.
+    ##   Separate list rather than one.
+    ##     Binary reads outlines and cannot read `woff2`.
+    ##     Two front-ends set labels at different weights.
+    ##     So what each wants differs even where family is same.
+    ##   Lists overlap where both draw one file, and `assets` asks once.
   PACKAGES_SYSTEM = [
     ("curl", "fetch font faces asked of shared store, one level down through `koch fetch-assets`"),
     ("coreutils", "`base64` inlining those font faces, and `sha256sum` store checks them with"),
@@ -247,18 +266,22 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
     ("libgl1-mesa-dri", "software GL those headless runs render through"),
   ]
-    ## List system packages build needs present before it runs, with what each is for
-    ##   (CONTRIBUTOR.md, "System dependencies"). Nim packages are in nimble file and pinned
-    ##   by `atlas.lock`; node packages in `package.json`, pinned by its lock. These have
-    ##   neither.
-    ##   No version is pinned and none is invented: package's version is whatever machine
-    ##   carries, which is honest limit rather than omission. What *is* pinned is every byte
-    ##   fetched at build time -- see `FONT_FACES`, `COMMIT_IMGUI` and `COMMIT_SDL3` -- which is
-    ##   what keeps unpinned download out of merge process.
-    ##   Dear ImGui and SDL3 are absent deliberately: neither arrives as package. Dear ImGui
-    ##   is compiled from source into binary, and Ubuntu 24.04 carries no `libsdl3-dev` at all
-    ##   -- only SDL2 -- so SDL3 is built and installed from source too. Both are pinned to
-    ##   commit rather than to package manager; see `COMMIT_IMGUI` and `COMMIT_SDL3`.
+    ## List system packages build needs present before it runs, with what each is for.
+    ##   See CONTRIBUTOR.md, "System dependencies".
+    ##   Nim packages are in nimble file and pinned by `atlas.lock`.
+    ##   Node packages are in `package.json`, pinned by its lock.
+    ##   These have neither.
+    ##   No version is pinned and none is invented: package's version is whatever machine carries.
+    ##     That is honest limit rather than omission.
+    ##   What *is* pinned is every byte fetched at build time.
+    ##     See `FONT_FACES`, `COMMIT_IMGUI` and `COMMIT_SDL3`.
+    ##     That is what keeps unpinned download out of merge process.
+    ##   Dear ImGui and SDL3 are absent deliberately: neither arrives as package.
+    ##     Dear ImGui is compiled from source into binary.
+    ##     Ubuntu 24.04 carries no `libsdl3-dev` at all -- only SDL2.
+    ##     So SDL3 is built and installed from source too.
+    ##   Both are pinned to commit rather than to package manager.
+    ##     See `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
       "<declare|types|web|mockup|drive|desktop|driven|assets|head|system|endian|clean>\n"
     ## Hold text printed on usage error.
@@ -279,20 +302,21 @@ proc run(command: string, arguments: openArray[string]) =
 
 proc declare() =
   ## Write derived declarations of every bridge export type-checker needs.
-  ##   Read from bridge itself rather than kept beside it, so signature has one home and
-  ##   stale copy cannot pass check (Article I.4).
+  ##   Read from bridge itself rather than kept beside it.
+  ##     So signature has one home and stale copy cannot pass check (Article I.4).
   ##   Exports of comparison panel land in file of their own, which page's scripts never read.
   let
     lines = readFile(PATH_BRIDGE_NIM).splitLines
     declarations = lines.renderDeclarations
     declarations_mockup = readFile(PATH_EXPORTS_MOCKUP).splitLines.renderDeclarations
 
-  # Page names shown text by key, and key is Nim enum, as is what Escape sheds. Emitted
-  #   here rather than written twice: renaming member and not re-deriving then fails type
-  #   check, exactly as renamed export does (repository issue 47).
-  #   `declare const enum` and not plain enum: ambient const enum is inlined at every use
-  #   site, so page carries numbers rather than lookup object, and nothing new joins
-  #   `SCRIPTS`. Both configurations already read this file.
+  # Page names shown text by key, and key is Nim enum, as is what Escape sheds.
+  #   Emitted here rather than written twice.
+  #     Renaming member and not re-deriving then fails type check.
+  #     Renamed export fails exactly so (repository issue 47).
+  #   `declare const enum` and not plain enum: ambient const enum is inlined at every use site.
+  #     So page carries numbers rather than lookup object, and nothing new joins `SCRIPTS`.
+  #   Both configurations already read this file.
   let keys = keysWording(readFile(PATH_WORDING_NIM))
   var enums = ""
   for (name, members) in [
@@ -337,8 +361,8 @@ const SHOWING_CALLS = [
   "gui.header(", "gui.separatorText(", "gui.menuBegin(", "gui.windowBegin(", "fieldLabel(",
 ]
   ## List panel calls that put text in front of reader, and so may not be handed literal.
-  ##   Every other `gui` call takes hidden id (`##name`) rather than words; those are not
-  ##   swept, since id is not shown and has nothing to drift from.
+  ##   Every other `gui` call takes hidden id (`##name`) rather than words.
+  ##     Those are not swept, since id is not shown and has nothing to drift from.
 
 const DECLARATION_CAPTION = "TITLE* ="
   ## Name declaration desktop's window caption is read from, and only shown text entry point holds.
@@ -349,8 +373,9 @@ const SHOWING_WRITES = [".title = ", ".textContent = ", ".innerHTML = "]
 
 proc isLiteralShown(line, call: string): bool =
   ## Report whether call on this line hands literal text rather than named key.
-  ##   Empty label and hidden ImGui id (`##name`) are not shown text: one draws nothing,
-  ##   other is identity ImGui keys widget by. Everything else quoted here is words.
+  ##   Empty label and hidden ImGui id (`##name`) are not shown text.
+  ##     One draws nothing, other is identity ImGui keys widget by.
+  ##   Everything else quoted here is words.
   let opened = line.find(call)
   if opened < 0: return false
   var rest = line[opened+call.len .. ^1].strip
@@ -365,9 +390,9 @@ proc isLiteralShown(line, call: string): bool =
 
 proc isWordsLiteral(line: string): bool =
   ## Report whether line of help table quotes words rather than naming key.
-  ##   Table's cells are catalogue keys, and what it composes them with is punctuation:
-  ##   quoted letter is word written where no reader of catalogue can see it. Assertion
-  ##   messages, pragmas and comments are not shown and are passed over.
+  ##   Table's cells are catalogue keys, and what it composes them with is punctuation.
+  ##     Quoted letter is word written where no reader of catalogue can see it.
+  ##   Assertion messages, pragmas and comments are not shown and are passed over.
   let s = line.strip
   if s.startsWith("#") or s.startsWith("{.") or s.startsWith("&\"") or "doAssert" in s:
     return false
@@ -380,8 +405,8 @@ proc isWordsLiteral(line: string): bool =
 
 proc namesKey(text, key: string): bool =
   ## Report whether text names this key rather than one key's name merely starting another's.
-  ##   `NameMenuSave` reads inside `NameMenuSaveScene`, so plain substring would count one
-  ##   key as use of other and let unused row through.
+  ##   `NameMenuSave` reads inside `NameMenuSaveScene`.
+  ##     So plain substring would count one key as use of other and let unused row through.
   var at = text.find(key)
   while at >= 0:
     let after = at + key.len
@@ -392,10 +417,12 @@ proc namesKey(text, key: string): bool =
 
 proc checkWording() =
   ## Refuse shown text written anywhere but `wording.nim`.
-  ##   Catalogue is only useful while it is whole: one label left as literal beside it is
-  ##   exactly copy that drifted before (repository issue 145), and nothing else can see it.
-  ##   Named key is allowed and quoted text is not: key stands for one entry, literal is
-  ##   its own home and answers to nothing.
+  ##   Catalogue is only useful while it is whole.
+  ##     One label left as literal beside it is exactly copy that drifted before.
+  ##       See repository issue 145.
+  ##     Nothing else can see it.
+  ##   Named key is allowed and quoted text is not.
+  ##     Key stands for one entry, literal is its own home and answers to nothing.
   var found: seq[string]
   block:
     # Bound first: bare `splitLines` in `for` resolves to iterator, which yields no index.
@@ -422,11 +449,11 @@ proc checkWording() =
     for i, line in lines:
       if isWordsLiteral(line): found.add PATH_HELP_NIM & ":" & $(i + 1) & ": " & line.strip
   # Window caption is one piece of shown text living outside three files swept above.
-  #   Entry point is not swept whole: it is full of option names, paths and error text that
-  #   no reader of window ever sees, and check that flags those is check nobody reads.
-  #   Its one showing declaration is read instead, and held to *naming* where caption comes
-  #   from. Positive rather than prohibiting: rule forbidding one spelling reads whole file,
-  #   so comment naming product fails build, and split literal walks straight past it.
+  #   Entry point is not swept whole: it is full of option names, paths and error text.
+  #     No reader of window ever sees those, and check that flags those is check nobody reads.
+  #   Its one showing declaration is read instead, and held to *naming* where caption comes from.
+  #   Positive rather than prohibiting: rule forbidding one spelling reads whole file.
+  #     So comment naming product fails build, and split literal walks straight past it.
   #   Declaration absent at all is itself finding -- caption cannot go unnamed.
   let caption = readFile(PATH_DESKTOP_NIM)
   block:
@@ -441,8 +468,9 @@ proc checkWording() =
     if not is_declared:
       found.add PATH_DESKTOP_NIM & ": no `" & DECLARATION_CAPTION & "` for caption to read from"
 
-  # Catalogue may not grow rows nothing shows either. Entry no front-end names is words
-  #   written for nobody, and next reader cannot tell it from one still in use.
+  # Catalogue may not grow rows nothing shows either.
+  #   Entry no front-end names is words written for nobody.
+  #   Next reader cannot tell it from one still in use.
   var shown = readFile(PATH_PANEL_NIM) & readFile(PATH_SHELL) & caption & readFile(PATH_HELP_NIM)
   for path in walkFiles("src" / "browser" / "*.ts"): shown.add readFile(path)
   for key in keysWording(readFile(PATH_WORDING_NIM)):
@@ -458,19 +486,21 @@ proc checkWording() =
 
 proc types() =
   ## Derive bridge's declarations, then type-check every script against them.
-  ##   Whole of what checker reaches without browser: `declare` is Nim alone, and both
-  ##   configurations check against derived `build/bridge.d.ts`, so export renamed without
-  ##   re-deriving fails here rather than at run time (repository issue 47).
-  ##   Three configurations rather than one: page's scripts target browser and harness targets
-  ##   node, and neither's lib set admits other's. Comparison panel calls exports reader's page
-  ##   lacks, so it checks with page's scripts in program of its own.
+  ##   Whole of what checker reaches without browser.
+  ##     `declare` is Nim alone, and both configurations check against derived `build/bridge.d.ts`.
+  ##     So export renamed without re-deriving fails here, not at run time (repository issue 47).
+  ##   Three configurations rather than one.
+  ##   Page's scripts target browser and harness targets node, and neither's lib set admits other's.
+  ##   Comparison panel calls exports reader's page lacks.
+  ##   So it checks with page's scripts in program of its own.
   ##     Panel checks whether comparison is open or not, since its exports' signatures have
   ##     one home; see `exports_mockup.nim`.
   ##     Cost: third run of `tsc`, which checks page's scripts again and emits declarations.
-  ##       Measured 0.57 to 0.61 s in 3 runs, against 0.59 to 0.67 s for page's own run between
-  ##       them, on 4 cores of Xeon at 2.30 GHz, 2026-11-29.
-  ##   Panel's program runs before harness's, since harness reads declarations of panel's
-  ##     measure that it emits; see `tools/drive/measure.ts`.
+  ##       Measured 0.57 to 0.61 s in 3 runs, on 4 cores of Xeon at 2.30 GHz, 2026-11-29.
+  ##         Against 0.59 to 0.67 s for page's own run between them.
+  ##   Panel's program runs before harness's.
+  ##     Harness reads declarations of panel's measure, which panel's program emits.
+  ##     See `tools/drive/measure.ts`.
   ##   `web` and `drive` both call this, so no step is written twice.
   declare()
   checkWording()
@@ -481,26 +511,27 @@ proc types() =
 
 proc system() =
   ## Print every system package this build needs, one per line and nothing else.
-  ##   Prints rather than installs: which package manager serves them is machine's business
-  ##   and varies by distribution, while list is this project's. Caller pipes it --
-  ##   `nim r tools/build.nim system | xargs sudo apt-get install -y` -- so CI installs from
-  ##   this declaration rather than from names written into workflow.
-  ##   Reason each carries stays in `PACKAGES_SYSTEM` above, where reader looks; keeping it out
-  ##   of this output is what makes output machine-readable.
+  ##   Prints rather than installs.
+  ##     Which package manager serves them is machine's business and varies by distribution.
+  ##     List is this project's.
+  ##   Caller pipes it: `nim r tools/build.nim system | xargs sudo apt-get install -y`.
+  ##     So CI installs from this declaration rather than from names written into workflow.
+  ##   Reason each carries stays in `PACKAGES_SYSTEM` above, where reader looks.
+  ##     Keeping it out of this output is what makes output machine-readable.
   for (package, _) in PACKAGES_SYSTEM: echo package
 
 
 proc fontFacesFromStore(names: openArray[string]): seq[string] =
   ## Ask `koch fetch-assets` for each font face named, and read back path it holds in shared store.
-  ##   Repository's verb is `fetch-assets` and this project's own verb below is `assets`; they
-  ##   are different drivers, and one asks other. Store serves any file fetched at build time,
-  ##   of which font faces are only instances today.
-  ##   Store is repository's (`curator/audit/src/assets.nim`), keyed by digest, and verb
-  ##   fetches what is missing and refuses bytes no row declares -- so verifying here as well
-  ##   would be checking answer against question it was derived from.
-  ##   Paths come back one per line in order asked, and count is asserted rather than trusted:
-  ##   verb prints nothing for font face it could not serve, and silently short list would leave
-  ##   copy below pairing wrong bytes with right name.
+  ##   Repository's verb is `fetch-assets` and this project's own verb below is `assets`.
+  ##     They are different drivers, and one asks other.
+  ##   Store serves any file fetched at build time, of which font faces are only instances today.
+  ##   Store is repository's (`curator/audit/src/assets.nim`), keyed by digest.
+  ##     Verb fetches what is missing and refuses bytes no row declares.
+  ##     So verifying here as well would be checking answer against question it was derived from.
+  ##   Paths come back one per line in order asked, and count is asserted rather than trusted.
+  ##     Verb prints nothing for font face it could not serve.
+  ##     Silently short list would leave copy below pairing wrong bytes with right name.
   ##   Compiler chatter is turned off rather than filtered, since paths are what is parsed.
   let (written, code) = execCmdEx(
     "nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) & " fetch-assets " &
@@ -525,15 +556,16 @@ proc fontFacesFromStore(names: openArray[string]): seq[string] =
 
 proc assets() =
   ## Copy every font face both front-ends draw with out of shared store into `build/fonts`.
-  ##   Font faces are binary, which audit cannot read, so they are never committed and this verb
-  ##   is how contributor gets them (CONTRIBUTOR.md, "Pages and assets").
-  ##   Fetching and checking is `koch fetch-assets`, not this: digest belongs to repository,
-  ##   since two projects draw same files, and this verb names which font faces rather than what
-  ##   bytes they are (repository issues 116 and 124).
-  ##   Copied rather than read from store where they sit: desktop binary finds its font faces beside
-  ##   itself, and page's build reads them from one directory whether store is warm or cold.
-  ##   Font face already identical to its store entry is left alone, so verb stays idempotent and
-  ##   second run copies nothing.
+  ##   Font faces are binary, which audit cannot read, so they are never committed.
+  ##     This verb is how contributor gets them (CONTRIBUTOR.md, "Pages and assets").
+  ##   Fetching and checking is `koch fetch-assets`, not this.
+  ##     Digest belongs to repository, since two projects draw same files.
+  ##     This verb names which font faces, not what bytes they are (repository issues 116 and 124).
+  ##   Copied rather than read from store where they sit.
+  ##     Desktop binary finds its font faces beside itself.
+  ##     Page's build reads them from one directory whether store is warm or cold.
+  ##   Font face already identical to its store entry is left alone.
+  ##     So verb stays idempotent and second run copies nothing.
   createDir DIRECTORY_FONTS
   let
     names = deduplicate(@FONT_FACES & @FONT_FACES_DESKTOP)
@@ -556,8 +588,9 @@ proc assets() =
 
 proc storePathsCopied(): Table[string, string] =
   ## Read which store entry each font face in `build/fonts` was copied from.
-  ##   Written by `assets` rather than derived here, so nothing in this project has to know
-  ##   where store lives or what digest names its entries -- both are `assets.nim`'s.
+  ##   Written by `assets` rather than derived here.
+  ##     So nothing in this project has to know where store lives or what digest names its entries.
+  ##     Both are `assets.nim`'s.
   if not fileExists(PATH_FONT_FACES_FROM): return
   for line in readFile(PATH_FONT_FACES_FROM).strip.splitLines:
     let parts = line.strip.split(' ', 1)
@@ -566,8 +599,8 @@ proc storePathsCopied(): Table[string, string] =
 
 func mediaType(font_face: string): string =
   ## Name media type data URL of `font_face` declares, read off its extension.
-  ##   Browser reads TrueType, OpenType and WOFF2 alike; type stated is what `format()` beside
-  ##   it in shell says, so two never disagree about one file.
+  ##   Browser reads TrueType, OpenType and WOFF2 alike.
+  ##   Type stated is what `format()` beside it in shell says, so two never disagree about one file.
   case font_face.splitFile.ext
   of ".ttf": "font/ttf"
   of ".otf": "font/otf"
@@ -580,11 +613,11 @@ func mediaType(font_face: string): string =
 
 proc checkFontFace(font_face: string, copied: Table[string, string]) =
   ## Raise unless font face on disk is still byte for byte what store served for it.
-  ##   Second reading, at moment bytes are embedded rather than only when they were copied:
-  ##   `assets` may have run long ago, and what this embeds is what every reader downloads.
-  ##   Compared against store's own file rather than against digest written down here, which
-  ##   is what adopting store means -- there is one declaration of these bytes and it is not
-  ##   this file.
+  ##   Second reading, at moment bytes are embedded rather than only when they were copied.
+  ##     `assets` may have run long ago, and what this embeds is what every reader downloads.
+  ##   Compared against store's own file rather than against digest written down here.
+  ##     That is what adopting store means.
+  ##     There is one declaration of these bytes and it is not this file.
   let path = DIRECTORY_FONTS / font_face
   if font_face notin copied:
     raise newException(
@@ -607,16 +640,19 @@ proc checkFontFace(font_face: string, copied: Table[string, string]) =
 
 proc browser() =
   ## Fetch Chromium Playwright pins, unless environment names browser outright.
-  ##   Harness drives Playwright's own build by default, and `tools/drive/main.ts` says in
-  ##   what order; nothing else on machine installs it, so this satisfies its own
-  ##   precondition exactly as `assets` does for font faces.
-  ##   Pin is version rather than digest: `package-lock.json` fixes `@playwright/test` and
-  ##   version fixes browser revision, but Playwright publishes no checksum for archive it
-  ##   serves. So bytes arrive on TLS alone, as compiler tarballs do, and PROVENANCE.md
-  ##   records that rather than implying pin stronger than one there is.
-  ##   Skipped where `PGA_CHROMIUM` names one: harness reads that first, so second browser
-  ##   would be fetched for nobody (Article VII.3). Wrong guess here costs fetch, never wrong
-  ##   browser -- harness resolves, and this only provides.
+  ##   Harness drives Playwright's own build by default.
+  ##     `tools/drive/main.ts` says in what order.
+  ##   Nothing else on machine installs it.
+  ##     So this satisfies its own precondition exactly as `assets` does for font faces.
+  ##   Pin is version rather than digest.
+  ##     `package-lock.json` fixes `@playwright/test`, and version fixes browser revision.
+  ##     But Playwright publishes no checksum for archive it serves.
+  ##   So bytes arrive on TLS alone, as compiler tarballs do.
+  ##     PROVENANCE.md records that rather than implying pin stronger than one there is.
+  ##   Skipped where `PGA_CHROMIUM` names one.
+  ##     Harness reads that first, so second browser would be fetched for nobody (Article VII.3).
+  ##   Wrong guess here costs fetch, never wrong browser.
+  ##     Harness resolves, and this only provides.
   ##   Costs nothing warm: `playwright install` keeps build already at pinned revision.
   let named = getEnv("PGA_CHROMIUM")
   if named.len > 0:
@@ -627,10 +663,10 @@ proc browser() =
 
 proc worded(page: string): string =
   ## Report page with every `@WORD:<Key>@` replaced by what catalogue holds for that key.
-  ##   Raises on key catalogue does not carry, as missing `@SCRIPT@` raises: token naming
-  ##   nothing would otherwise ship to reader as its own text.
-  ##   Whole document is swept rather than attribute or element kind, since token is written
-  ##   wherever page shows words.
+  ##   Raises on key catalogue does not carry, as missing `@SCRIPT@` raises.
+  ##     Token naming nothing would otherwise ship to reader as its own text.
+  ##   Whole document is swept rather than attribute or element kind.
+  ##     Token is written wherever page shows words.
   result = page
   for key, words in wordsByKey(readFile(PATH_WORDING_NIM)):
     result = result.replace(TOKEN_WORD & key & "@", words)
@@ -649,8 +685,9 @@ proc worded(page: string): string =
 
 proc assemble(defines: openArray[string]; path_bridge: string): string =
   ## Assemble whole page: declarations, type-check, bridge, scripts, font faces, markup.
-  ##   Fails with reason rather than emitting broken page: absent font face renders as box and
-  ##   absent script as blank canvas, neither reporting itself.
+  ##   Fails with reason rather than emitting broken page.
+  ##     Absent font face renders as box, and absent script as blank canvas.
+  ##     Neither reports itself.
   ##   `types` runs first, and emits every script this reads, under flags curator ratified
   ##   (repository issue 27).
   ##   `defines` reach bridge alone, compiled to `path_bridge`; `mockup` passes `-d:mockup`.
@@ -658,10 +695,10 @@ proc assemble(defines: openArray[string]; path_bridge: string): string =
   createDir BUILD_BROWSER
 
   # Compile every shared module desktop runs, through JS backend.
-  #   `-d:release` belongs to this artefact rather than to `nim.cfg`: suite's JS build keeps
-  #   its checks and stack traces, page must not carry them.
-  #   `-d:danger` rejected: buys tenth of frame by removing every bounds, range and field
-  #   check from one build reader runs.
+  #   `-d:release` belongs to this artefact rather than to `nim.cfg`.
+  #     Suite's JS build keeps its checks and stack traces, page must not carry them.
+  #   `-d:danger` rejected: buys tenth of frame by removing every bounds, range and field check.
+  #     It removes them from one build reader runs.
   run("nim", @["js", "--hints:off", "-d:release"] & @defines &
     @["-o:" & path_bridge, PATH_BRIDGE_NIM])
 
@@ -680,8 +717,9 @@ proc assemble(defines: openArray[string]; path_bridge: string): string =
     let path = DIRECTORY_FONTS / font_face
     if not fileExists(path):
       raise newException(OSError, "Missing font face `" & path & "`; run `assets` first.")
-    # Read again here, not only where copied: `assets` may have run long ago, and what this
-    #   embeds is what every reader downloads. Wrong byte stops build rather than ships.
+    # Read again here, not only where copied.
+    #   `assets` may have run long ago, and what this embeds is what every reader downloads.
+    #   Wrong byte stops build rather than ships.
     checkFontFace(font_face, copied)
     run("bash", ["-c", "base64 -w0 " & quoteShell(path) & " > " & quoteShell(path & ".b64")])
     page = page.replace(
@@ -722,8 +760,9 @@ proc mockup() =
   ## Assemble comparison mockup: page, bridge under `-d:mockup`, and comparison panel.
   ##   Its own file, so page reader runs is never built with comparison in it.
   ##   Title names comparison, so each mockup published stands apart from page.
-  ##   Panel's scripts are TypeScript, which `types` checks and emits, filled at panel's own
-  ##   `@SCRIPT@` as shell's scripts are at shell's: measure first, since panel calls it.
+  ##   Panel's scripts are TypeScript, which `types` checks and emits.
+  ##     Filled at panel's own `@SCRIPT@` as shell's scripts are at shell's.
+  ##     Measure first, since panel calls it.
   let title = titleMockup()
   var page = assemble(["-d:mockup"], PATH_BRIDGE_JS_MOCKUP)
   let (opening, closing) = (page.find("<title>"), page.find("</title>"))
@@ -748,9 +787,9 @@ proc mockup() =
 
 proc checkCommit(directory, commit, what: string) =
   ## Raise unless checkout in directory stands at commit pinned for it.
-  ##   Shared by both sources build fetches: each is compiled into binary reader runs, so
-  ##   wrong commit is wrong binary, and one reading holds both rather than two that could
-  ##   part (Article II.9).
+  ##   Shared by both sources build fetches.
+  ##     Each is compiled into binary reader runs, so wrong commit is wrong binary.
+  ##     One reading holds both rather than two that could part (Article II.9).
   let (written, code) = execCmdEx("git -C " & quoteShell(directory) & " rev-parse HEAD")
   if code != 0:
     raise newException(OSError,
@@ -763,12 +802,13 @@ proc checkCommit(directory, commit, what: string) =
 
 proc imgui() =
   ## Clone Dear ImGui at pinned commit, unless checkout already stands somewhere.
-  ##   Verb fetches what it compiles rather than asking caller to, for reason `drive` fetches
-  ##   font faces: check that first wants command run by hand is check runner will not run
-  ##   (CONTRIBUTOR.md, TypeScript and Node).
-  ##   Leaves existing checkout alone rather than resetting it: `checkImgui` reads what is
-  ##   there next and refuses wrong commit by name, so contributor pointing this at their own
-  ##   clone is told rather than overwritten.
+  ##   Verb fetches what it compiles rather than asking caller to.
+  ##     `drive` fetches font faces for same reason.
+  ##     Check that first wants command run by hand is check runner will not run.
+  ##       See CONTRIBUTOR.md, TypeScript and Node.
+  ##   Leaves existing checkout alone rather than resetting it.
+  ##     `checkImgui` reads what is there next and refuses wrong commit by name.
+  ##     So contributor pointing this at their own clone is told rather than overwritten.
   ##   `--filter=blob:none` rather than `--depth`: pinned commit is not branch head, and
   ##   shallow clone cannot reach it. Partial clone fetches blobs that checkout needs alone.
   if dirExists(DIRECTORY_IMGUI): return
@@ -778,9 +818,9 @@ proc imgui() =
 
 proc checkImgui() =
   ## Raise unless Dear ImGui checkout stands at commit pinned for it.
-  ##   Refuses by name rather than compiling whatever is there, for reason `checkFontFace` gives:
-  ##   these sources are compiled into binary reader runs, so wrong commit is wrong binary,
-  ##   and C++ differing by one release fails far from here with no word of why.
+  ##   Refuses by name rather than compiling whatever is there, for reason `checkFontFace` gives.
+  ##     These sources are compiled into binary reader runs, so wrong commit is wrong binary.
+  ##     C++ differing by one release fails far from here with no word of why.
   if not dirExists(DIRECTORY_IMGUI):
     raise newException(OSError,
       "Missing Dear ImGui at `" & DIRECTORY_IMGUI & "`; clone it with `git clone --branch docking" &
@@ -791,11 +831,11 @@ proc checkImgui() =
 
 proc versionSdl3(): string =
   ## Read version `pkg-config` reports for SDL3, workspace prefix first; empty where none.
-  ##   `pkg-config` rather than header read: SDL3 installs its own `.pc`, and that is where
-  ##   version it was built as is stated rather than inferred.
+  ##   `pkg-config` rather than header read: SDL3 installs its own `.pc`.
+  ##     That is where version it was built as is stated rather than inferred.
   ##   Prefix leads search path so build this drove wins over one machine happens to carry.
-  ##   Machine already carrying pinned version is served by it, which is what keeps `sdl3`
-  ##   from rebuilding what contributor installed.
+  ##   Machine already carrying pinned version is served by it.
+  ##     That is what keeps `sdl3` from rebuilding what contributor installed.
   let
     path_config = getCurrentDir() / DIRECTORY_SDL3_PREFIX / "lib" / "pkgconfig"
     (written, code) = execCmdEx(
@@ -807,15 +847,15 @@ proc versionSdl3(): string =
 
 proc sdl3() =
   ## Build SDL3 at pinned tag into `build/`, unless machine already reports that version.
-  ##   No package carries it (see `VERSION_SDL3`), so this is how machine gets one, and verb
-  ##   fetching what it compiles is same rule `assets` follows for font faces.
-  ##   Installs into tree rather than over `/usr/local`: build needing root is build CI cannot
-  ##   run unattended without granting it, and prefix under `build/` is removed by `clean`
-  ##   like any other product. Cost is `-rpath` below, since loader would not find library
-  ##   there otherwise.
-  ##   `--depth 1` is safe here where it is not for Dear ImGui: commit pinned is one tag
-  ##   names, which is exactly what shallow clone fetches, while Dear ImGui's sits behind
-  ##   branch head where no shallow clone reaches it.
+  ##   No package carries it (see `VERSION_SDL3`), so this is how machine gets one.
+  ##     Verb fetching what it compiles is same rule `assets` follows for font faces.
+  ##   Installs into tree rather than over `/usr/local`.
+  ##     Build needing root is build CI cannot run unattended without granting it.
+  ##     Prefix under `build/` is removed by `clean` like any other product.
+  ##     Cost is `-rpath` below, since loader would not find library there otherwise.
+  ##   `--depth 1` is safe here where it is not for Dear ImGui.
+  ##     Commit pinned is one tag names, which is exactly what shallow clone fetches.
+  ##     Dear ImGui's sits behind branch head, where no shallow clone reaches it.
   ##   Costs nothing warm: already-built prefix reports pinned version and is left alone.
   let got = versionSdl3()
   if got == VERSION_SDL3:
@@ -828,8 +868,8 @@ proc sdl3() =
         "clone", "--depth", "1", "--branch", "release-" & VERSION_SDL3, URL_SDL3, DIRECTORY_SDL3,
       ],
     )
-  # Held before cmake rather than after: build is minutes, and sources this refuses are
-  #   sources none of those minutes should be spent on.
+  # Held before cmake rather than after: build is minutes.
+  #   Sources this refuses are sources none of those minutes should be spent on.
   checkCommit(DIRECTORY_SDL3, COMMIT_SDL3, "SDL3")
   run("cmake", ["-S", DIRECTORY_SDL3, "-B", DIRECTORY_SDL3_BUILD, "-DCMAKE_BUILD_TYPE=Release"])
   run("cmake", ["--build", DIRECTORY_SDL3_BUILD, "-j", $countProcessors()])
@@ -843,17 +883,17 @@ proc sdl3() =
 
 
 proc checkSdl3() =
-  ## Raise unless SDL3 this build reaches reports version pinned for it, and unless clone it
-  ##   was built from stands at commit pinned for it.
-  ##   Runs after `sdl3`, so it reads what that built or what machine already carried, and
-  ##     refuses either where version misses.
+  ## Raise unless SDL3 this build reaches reports version pinned for it.
+  ##   Raise also unless clone it was built from stands at commit pinned for it.
+  ##   Runs after `sdl3`, so it reads what that built or what machine already carried.
+  ##     It refuses either where version misses.
   ##     Wrong SDL3 is wrong binary, for reason `checkImgui` gives about wrong commit.
   ##   Commit is read here as well as in `sdl3`, so warm tree is held too.
-  ##     `sdl3` returns on version alone where prefix already reports it, and clone it once
-  ##       built from is then never looked at again.
+  ##     `sdl3` returns on version alone where prefix already reports it.
+  ##     Clone it once built from is then never looked at again.
   ##   Machine carrying its own SDL3 has no clone to read, and version is all there is of it.
-  ##   That is limit of this check rather than case it waves through, and it says aloud which
-  ##   of two it held.
+  ##   That is limit of this check rather than case it waves through.
+  ##     It says aloud which of two it held.
   let got = versionSdl3()
   if got.len == 0:
     raise newException(OSError,
@@ -871,20 +911,22 @@ proc checkSdl3() =
 proc desktop() =
   ## Compile desktop front-end into `binaries/`, through backend Dear ImGui needs.
   ##   `cpp` rather than `c`: shim over Dear ImGui is C++, for reason its own header gives.
-  ##   Flags live here rather than in `.nim.cfg` beside entry point: this driver owns every
-  ##   compiler invocation, so reader finds them where builds are run rather than in file
-  ##   they must know to look for. Algebra and library path stay in `nim.cfg`, since every
-  ##   target, test and front-end wants same two.
-  ##   Library flags (`-lSDL3`, `-lGL`, `-lz`) stay in modules needing them, so test binary
-  ##   importing one links without repeating anything here.
-  ##   Where `sdl3` built into tree, header, library and run-time paths are added here rather
-  ##   than in those modules: which prefix holds SDL3 is this build's answer and changes with
-  ##   checkout, while `-lSDL3` is module's and does not.
-  ##   `-rpath` is absolute and derived, never written down: loader takes no relative path it
-  ##   can trust, and committing one machine's layout is what CONTRIBUTOR.md forbids. Binary is
-  ##   build product beside prefix it names, so pair moves or is rebuilt together.
-  ##   No `-d:release`, unlike `web`: this binary is driven and read rather than shipped, and
-  ##   every check it carries is `--drive-*` run reporting through assertions release removes.
+  ##   Flags live here rather than in `.nim.cfg` beside entry point.
+  ##     This driver owns every compiler invocation.
+  ##     So reader finds them where builds are run rather than in file they must know to look for.
+  ##   Algebra and library path stay in `nim.cfg`.
+  ##     Every target, test and front-end wants same two.
+  ##   Library flags (`-lSDL3`, `-lGL`, `-lz`) stay in modules needing them.
+  ##     So test binary importing one links without repeating anything here.
+  ##   Where `sdl3` built into tree, header, library and run-time paths are added here.
+  ##     They are not added in those modules, since which prefix holds SDL3 is this build's answer.
+  ##     That answer changes with checkout, while `-lSDL3` is module's and does not.
+  ##   `-rpath` is absolute and derived, never written down.
+  ##     Loader takes no relative path it can trust.
+  ##     Committing one machine's layout is what CONTRIBUTOR.md forbids.
+  ##   Binary is build product beside prefix it names, so pair moves or is rebuilt together.
+  ##   No `-d:release`, unlike `web`: this binary is driven and read rather than shipped.
+  ##     Every check it carries is `--drive-*` run reporting through assertions release removes.
   sdl3()
   checkSdl3()
   imgui()
@@ -911,8 +953,9 @@ proc under(flags: openArray[string]): (string, seq[string]) =
 
 proc reported(flags: openArray[string]): bool =
   ## Run desktop binary with flags, streaming what it says; report whether it passed.
-  ##   Does not raise on failure, unlike `run`: caller drives every scripted run and reports
-  ##   all of them, and first failure must not hide rest.
+  ##   Does not raise on failure, unlike `run`.
+  ##     Caller drives every scripted run and reports all of them.
+  ##     First failure must not hide rest.
   let
     (command, arguments) = under(flags)
     process = startProcess(command, args = arguments, options = {poUsePath, poParentStreams})
@@ -936,13 +979,15 @@ proc driven() =
   ## Drive desktop front-end through every scripted run, and report every check each runs.
   ##   Builds first, for reason `drive` does: checks against stale binary check build nobody
   ##   has.
-  ##   Runs every scripted mode rather than one, since each drives different wiring and no
-  ##   caller should have to know list. Help is driven once per tab binary reports.
+  ##   Runs every scripted mode rather than one, since each drives different wiring.
+  ##     No caller should have to know list.
+  ##   Help is driven once per tab binary reports.
   ##   Exit follows checks: non-zero where any failed, so one command is whole answer.
-  ##   Every failure is reported before exit rather than first one raising: run takes seconds,
-  ##   and knowing which three broke beats knowing that one did.
-  ##   Fetches font faces first, for reason `drive` does: front-end draws in font faces this project
-  ##   ships, and run against absent one checks nothing anybody would ship.
+  ##   Every failure is reported before exit rather than first one raising.
+  ##     Run takes seconds, and knowing which three broke beats knowing that one did.
+  ##   Fetches font faces first, for reason `drive` does.
+  ##     Front-end draws in font faces this project ships.
+  ##     Run against absent one checks nothing anybody would ship.
   assets()
   desktop()
   var failed: seq[string]
@@ -953,16 +998,18 @@ proc driven() =
     echo "== --drive-help:", tab
     if not reported(["--hidden", "--drive-help:" & tab]): failed.add "drive-help:" & tab
   # Scene at capacity, driven once, since panel's own layout is what fills first.
-  #   `--fill` tops scene up before first frame, so list is longest this build can hold and
-  #   verdict about what fits under it has run to fire in. Keys drive is carrier: it asks
-  #   nothing of list, so anything it reports about one is layout's doing rather than its.
+  #   `--fill` tops scene up before first frame, so list is longest this build can hold.
+  #     So verdict about what fits under it has run to fire in.
+  #   Keys drive is carrier: it asks nothing of list.
+  #     So anything it reports about one is layout's doing rather than its.
   echo "== --drive-keys, with the scene filled to capacity"
   if not reported(["--hidden", "--fill", "--drive-keys"]): failed.add "drive-keys filled"
 
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
-  #   `PGA_FONT` names path no machine has rather than one this machine happens to lack, so
-  #   run asks same question everywhere. Interface font face alone is hidden: it is one Dear ImGui
-  #   asserted on, and other three are reached through same code.
+  #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.
+  #     So run asks same question everywhere.
+  #   Interface font face alone is hidden: it is one Dear ImGui asserted on.
+  #     Other three are reached through same code.
   echo "== --drive-keys, with no font face to load"
   putEnv(ENV_FONT, PATH_FONT_ABSENT)
   if not reported(["--hidden", "--drive-keys"]): failed.add "drive-keys without font face"
@@ -975,28 +1022,35 @@ proc driven() =
 
 proc drive() =
   ## Drive assembled page through real events, and report every check it runs.
-  ##   Builds page first: harness against stale page checks build nobody has, and `web`
-  ##   runs `types`, which type-checks this harness too.
+  ##   Builds page first: harness against stale page checks build nobody has.
+  ##     `web` runs `types`, which type-checks this harness too.
   ##   Exit follows harness: non-zero where any check failed, so one command is whole answer.
-  ##   Fetches font faces first, so verb satisfies its own precondition rather than assuming someone
-  ##   ran `assets` by hand. Cold checkout is where that assumption showed: runner builds every
-  ##   step and stops at embedding, which is one line to prevent (repository issue 47).
-  ##   `web` keeps refusing absent font face by name instead, since caller reaching for it directly
-  ##   is asking to build page rather than to be given one.
-  ##   Fetches browser for same reason it fetches font faces: harness drives Playwright's own
-  ##   pinned build by default, and nothing else on machine installs it.
-  ##   Costs nothing warm: `assets` skips every font face already carrying its pinned digest, and
-  ##   `browser` skips build already at pinned revision.
-  ##   Drives desktop front-end too, and no longer conditionally: both front-ends draw same
-  ##   scene from same core, and check that runs on one machine alone is check nobody runs.
+  ##   Fetches font faces first, so verb satisfies its own precondition.
+  ##     It does not assume someone ran `assets` by hand.
+  ##   Cold checkout is where that assumption showed.
+  ##     Runner builds every step and stops at embedding (repository issue 47).
+  ##     That stop is one line to prevent.
+  ##   `web` keeps refusing absent font face by name instead.
+  ##     Caller reaching for it directly is asking to build page rather than to be given one.
+  ##   Fetches browser for same reason it fetches font faces.
+  ##     Harness drives Playwright's own pinned build by default.
+  ##     Nothing else on machine installs it.
+  ##   Costs nothing warm: `assets` skips every font face already carrying its pinned digest.
+  ##     `browser` skips build already at pinned revision.
+  ##   Drives desktop front-end too, and no longer conditionally.
+  ##     Both front-ends draw same scene from same core.
+  ##     Check that runs on one machine alone is check nobody runs.
   ##   `driven` alone drives desktop by itself.
-  ##   Harness also reads what page draws and declares, and control page `koch drive` writes,
-  ##     into `build/font-faces/written.json`; `koch drive` judges that file once this passes,
-  ##     and this judges no font face (`tools/drive/font_faces.ts`).
-  ##   Skip is gone, and that is repository issue 91 ruled: `0 finding(s)` over 156 checks and
-  ##   over 138 were two claims wearing one sentence, which rule that check gives same verdict
-  ##   on same code forbids. Absent dependency now fails by name instead, and `desktop` fetches
-  ##   every one this project can fetch, so failing means machine lacks what `system` declares.
+  ##   Harness also reads what page draws and declares, and control page `koch drive` writes.
+  ##     It reads them into `build/font-faces/written.json`.
+  ##     `koch drive` judges that file once this passes.
+  ##     This judges no font face (`tools/drive/font_faces.ts`).
+  ##   Skip is gone, and that is repository issue 91 ruled.
+  ##     `0 finding(s)` over 156 checks and over 138 were two claims wearing one sentence.
+  ##     Rule that check gives same verdict on same code forbids that.
+  ##   Absent dependency now fails by name instead.
+  ##     `desktop` fetches every one this project can fetch.
+  ##     So failing means machine lacks what `system` declares.
   assets()
   web()
   browser()
@@ -1047,11 +1101,11 @@ proc endian() =
   ##     PNG and GIF encoders write fixed byte orders too, and whole suite holds them alike.
   ##   Target is `s390x`: Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
   ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
-  ##   Fetches zlib itself, not through shared store: store serves rows of
-  ##     `curator/audit/src/assets.nim` alone, which no contributor writes.
+  ##   Fetches zlib itself, not through shared store.
+  ##     Store serves rows of `curator/audit/src/assets.nim` alone, which no contributor writes.
   ##     Cost: second fetch path, which checks its own pins.
-  ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz: compile 36 s, then
-  ##     2 min 45 s under QEMU 8.2.2.
+  ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz.
+  ##     Compile 36 s, then 2 min 45 s under QEMU 8.2.2.
   ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
   let root = BUILD_BIG_ENDIAN / "root"
   createDir root
@@ -1103,8 +1157,8 @@ proc git(arguments: openArray[string]): (string, int) =
 
 
 proc lineGit(arguments: openArray[string], ending = ""): string =
-  ## Read last line git prints in library checkout that ends with `ending`; empty where none
-  ##   does, or where git fails.
+  ## Read last line git prints in library checkout that ends with `ending`.
+  ##   Empty where none does, or where git fails.
   ##   Last rather than first: git prints notices, as of redirect, ahead of what it read.
   let (output, code) = git(arguments)
   if code != 0: return ""
