@@ -602,6 +602,15 @@ suite "Outlines":
     check "b`` c".isClosingSpan(2) and not "b` c".isClosingSpan(2)
 
 
+  test "lone double quote opens no span, so each reader reads text after it":
+    # Case of #1310: lone `"` of `5"` hid rest of its text from each reader of `quotes`.
+    #   Domain: span, run left open and code after lone quote, and pair of quotes.
+    check "5\" `y` z".quotes == @[3 .. 5]
+    check "x\"q\" `y".quotes == @[1 .. 3, 5 .. 6]  # pair of quotes still holds its text
+    check "5\" `y".runOpen == 1
+    check "Width 5\" calls f(x)".isCode  # call glued to name
+
+
   test "comment whose first line stands at even step is commented code, so no outline":
     # Ruling D1 b of #1020 gives step two to doc Nim reads not (below).
     #   So step two is code where its text reads as code (`isCode`).

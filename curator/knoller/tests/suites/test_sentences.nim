@@ -93,3 +93,14 @@ suite "Article VI":
       check Rule.WidthSentence notin
           checkSource(path, source, dialect, should_read_sentences = false).mapIt(it.rule)
       check Rule.WidthSentence in checkSource(path, source, dialect).mapIt(it.rule)
+
+
+  test "VI.2 lone double quote opens no span, so span in backticks after it is code":
+    # Case of #1310, on line of `curator/audit` that critic of group c of #1309 found.
+    #   Lone `"` of `5"` read rest of sentence as quote, so its span in backticks counted.
+    #   Domain: lone quote before span, and lone quote in sentence long without span.
+    let span = "`tokens of each call of kind`"  # 30 runes
+    check found("  # Cell of 5\" width reads value of each claim, and counts each figure it " &
+        "finds before\n  #     " & span & " here.\n").len == 0  # 88 without span
+    check found("## 5\" " & span & " " & sentence(89) & "\n").len == 0  # 93 without span
+    check found("## 5\" " & sentence(101) & "\n") == @[(1, 4, "104")]  # no span to remove

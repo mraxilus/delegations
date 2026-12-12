@@ -527,6 +527,12 @@ suite "Claims":
     ]
 
 
+  test "lone double quote opens no span, so path after it takes backticks":
+    # Case of #1310: lone `"` of `5"` hid rest of its line from comment form.
+    check "## Cell of 5\" width reads b.nim.\n".found == @[(1, bare("path", "b.nim"))]
+    check "## Cell of 5\" width reads b.nim.\n".fixed == "## Cell of 5\" width reads `b.nim`.\n"
+
+
   test "comment in its own language reads names alone":
     let own = "## convert seq once\n"
     check checkBackticks("a.nim", own).mapIt((it.line, it.brief)) == @[
