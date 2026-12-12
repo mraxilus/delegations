@@ -4,8 +4,8 @@
 ##   Each form of basis-set types equals operator of library on whole multivectors. It does so at
 ##     each named type and at pairs of types that `DIMENSIONS_SWEPT` sets. Each form compiles.
 ##     One that reaches no basis returns type of no bases, which widens to zero, as library gives
-##     there. Each map and product takes exactly bases of library's operator on single bases of
-##     its operands. Each named alias returns that type.
+##     there. Each map and product takes exactly bases that operator of library gives on single
+##     bases of operands. Each named alias returns that type.
 ##   Scaling, norms, unitizing and operators built from others hold alike. Each alias that
 ##     takes any type forwards to its operator, in value and type.
 ##   Each named basis-set type holds its coefficients unpadded, aligned to `alignment` of its

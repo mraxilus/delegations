@@ -3,6 +3,7 @@
 **What it is.** `=~` and `grade` weigh each coefficient against the largest absolute value of its
 own part, bulk or weight, and at least 1, where pin weighs it against 1 alone. In a conformal
 algebra, `grade` also counts a coefficient as zero within rounding of the largest coefficient.
+`grade` and `m =~ s` take a multivector of any basis-set type, and read the bases of its type.
 
 **What it is for.** At pin the places of precision fall with the distance from the origin. Here
 they stay level at every distance measured, and `grade` misreads far fewer elements.
@@ -32,11 +33,17 @@ coefficient passes the comparison tolerance.
   as in the scan of `grade`, finds the largest value.
 - **Comparison.** `=~` takes each part in turn. It fails when a difference in that part is past
   the comparison tolerance times the larger scale of that part in the two objects. `m =~ s`
-  compares m with `initElement(Basis.scalar, s)`, so one rule holds. The private `=~` of two
-  scalars stays, since the narrowing check of `toMultivectorOf` reads it.
+  compares m with the scalar s, in the type that holds the bases of m and the scalar, so one rule
+  holds. The private `=~` of two scalars stays, since the narrowing check of `toMultivectorOf`
+  reads it.
 - **Sets of bases.** `=~` stays generic over the set of bases of its multivectors, as at pin. The
   macro spells the bases of a part that the set holds, so `MultivectorScalars` compares its two
-  coefficients alone.
+  coefficients alone. `grade` and `m =~ s` take any basis-set type too, as the Architect ruled
+  (#959D3 a). So a narrowed element reads as it does widened. Where the type lacks the scalar,
+  `m =~ s` copies m into a type of one basis more, and compares there.
+- **Type of no bases.** P04 adds a type that holds no basis. Nim refuses its index, so each routine
+  here skips its loops on that type, behind the guard that P04 writes. That type has grade 0, and
+  equals the scalar 0 alone.
 - **Grade.** `grade` counts a coefficient as zero at or under the comparison tolerance times the
   scale of its part. `isMixed`, `gradeAnti` and the partner `⊛` read `grade`, so they follow.
 - **Grade in a conformal algebra.** `grade` takes the larger of that bound and 16 rounding units of
@@ -113,10 +120,11 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
   compares it part by part. At pin it compares each coefficient with s or with zero, with no scale
   of a part. At rga4d at 64 bits `m =~ 0` takes 1.7 times as long, and in each other build it takes
   ×0.88 to ×1.05 of the time of pin. An equal pair takes about a quarter of the time of pin.
-- **Typed objects.** These costs fall on the types of the library at pin. A typed object knows its
-  grade from its type when it compiles, so `grade` would cost nothing there under either rule. It
-  knows its parts too. So the scale of a part is the largest of its own few coefficients, as three
-  for the bulk of a point.
+- **Typed objects.** The times under Evidence measure the whole multivector alone. On a typed
+  object, `grade` and `=~` read the bases of its type alone. So the scale of a part is the largest
+  of its own few coefficients, as three for the bulk of a point. A type of one grade knows its
+  grade when it compiles, so a later form could return that grade with no scan. This change keeps
+  the scan, and no run times a typed form.
 - **Partner.** `⊛` calls `grade` for its sign, so it slows at cga4d and cga5d too. P03 folds
   that sign into the first table of the partner, so with P03 the partner calls no `grade`.
 - **Not finite.** A multivector with a coefficient that is not finite equals nothing, itself
@@ -124,8 +132,8 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
   coefficient makes the bound of its part infinite, so `grade` returns none, and `isMixed` reads
   the multivector as mixed. So `⊛` stops on such an operand, since it reads `m.grade.get`. At pin
   such an operand can still hold one grade, and `⊛` goes on.
-- **Callers.** No exported signature changes, so no caller changes its text. Each test that reads
-  `=~` takes the new rule.
+- **Callers.** `grade` and `m =~ s` take a type parameter, and a whole multivector still matches
+  it. So no caller changes its text. Each test that reads `=~` takes the new rule.
 - **Narrowing.** `toMultivectorOf` still asserts each coefficient that it drops at the comparison
   tolerance, absolute. So a far object that `grade` reads as one grade does not narrow to the type
   of that grade.
@@ -144,9 +152,14 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
   incidence by a distance in the units of the scene is outside this proposal.
 - **Comparison far out.** Noise of `=~` at a distance is measured at rga4d alone. In the
   conformal algebras it is unmeasured, and only `grade` is measured.
-- **Basis-set types.** `=~` takes each `MultivectorOf[B]`, as at pin, and reads only the parts of
-  B. `grade` takes the dense `Multivector` alone, as at pin. Evidence measures the dense type, and
-  the typed reference there is no basis-set type.
+- **Basis-set types.** `=~`, `grade` and `m =~ s` take each `MultivectorOf[B]`, and read only the
+  parts of B. `gradeAnti` and `isMixed` still take the whole multivector, as at pin. Step 6 of
+  [the order of work on basis sets](https://github.com/mraxilus/delegations/issues/959) holds
+  them. Where m lacks the scalar, `m =~ s` copies m into a type of one basis more.
+- **Copy by hand.** `toMultivectorOf` called inside `pga/multivectors.nim` stops the build under
+  Nim 2.4.0, since it finds `convertByBasis` of P04 undeclared there. So `m =~ s` widens m by a
+  loop of its own. A build of 2026-12-12 at rga4d and cga5d shows that stop, and a call from
+  outside the module builds.
 
 ## Open decisions
 
@@ -156,8 +169,11 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
 
 ## Landing
 
+- **P04, `basis-set-forms`.** This proposal builds on P04, and so on P14 below it. P04 guards `=~`
+  of two multivectors against the type of no bases, and this proposal replaces that `=~`. So its
+  second edit quotes `=~` as P04 leaves it, and each typed form here takes that type.
 - **P06, `float-width`.** It is implemented at pin `3d9696e`. The 32-bit claims build at the width
-  that it makes configurable.
+  that it makes configurable, and no `builds_on` names it.
 - **Imports.** The new import of `./cayleys` forms no cycle, since `pga/cayleys.nim` imports
   `./algebra` alone, at pin and under P01. At pin `pga/multivectors.nim` names no table. Here it
   imports `pga/cayleys.nim`, its macro `bases` indexes a table, and `scale` takes a table as a
@@ -174,8 +190,8 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
 - **P03, `partner-sign`, and P11, `unitize-general`.** Neither edits a line here. A test that P11
   adds to suite Internal compares two multivectors through the public `=~`, as
   `abs((𝐯 ∘ 𝐯)[Basis.scalarAnti]) ∧ 𝟙 =~ 𝟙`. So that test reads this rule once both land. A run
-  by hand on 2026-11-15 applied this proposal and P11 to a copy of the library at `3d9696e`. The
-  suites passed at rga3d, rga4d, cga4d and cga5d, at 64 and at 32 bits.
+  by hand on 2026-12-12 applied P14, P04, this proposal and P11 to a copy of the library at pin
+  `7ef9f4d`. The suites passed at rga3d, rga4d, cga4d and cga5d, at 64 and at 32 bits.
 - **Two zero tests.** P11 keeps its own grade scan in `^∘`, at the comparison tolerance times the
   largest coefficient. So once both land, `grade` and `^∘` can read one element differently. That
   scan is the test of the largest coefficient alone, under Evidence.
@@ -275,6 +291,27 @@ and 71 at cga4d, at 64 bits.
 finite equals neither itself nor the finite multivector that it came from. Also, `m =~ s` weighs
 a stray beside the scalar against the scale of the part of the scalar. A stray of 500 comparison
 tolerances beside a scalar of 1 000 compares equal, and one of 2 000 does not.
+
+### Typed forms
+
+`laws.nim` holds `grade` and `m =~ s` of each type to their whole forms, on one element narrowed
+to the type. Objects moved once and motion operators narrow to the type of their parity, at each
+deviation of the populations. Vectors and bivectors narrow to the types of their grade. A scalar
+with an antiscalar, and a scalar alone, narrow to `MultivectorScalars`. Each `grade` of a type, and
+each comparison with 0, 1 and the scalar of the element, gives the verdict of the whole form. The
+scalar alone equals its scalar, so a true verdict is read too. The type of no bases has grade 0,
+and equals the scalar 0 alone.
+
+| Bits | rga3d | rga4d | cga4d | cga5d |
+|------|-------|-------|-------|-------|
+| 64 | 256 | 320 | 448 | 576 |
+| 32 | 256 | 220 | 448 | 374 |
+
+Each cell counts the typed elements that the laws read, on 2026-12-12. At 32 bits the laws skip
+each element that overflows, and `SAMPLES_TYPED_FLOOR` holds the count at 100 or more. Two faulty
+copies of the change failed these laws, by hand on 2026-12-12. A `m =~ s` that copied no
+coefficient into the wider type failed at rga4d. A typed `grade` with no rounding units failed at
+cga5d on a moved round point.
 
 ### Time
 
