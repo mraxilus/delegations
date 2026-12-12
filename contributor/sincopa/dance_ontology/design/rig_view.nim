@@ -134,9 +134,15 @@ proc inkArm(side, who: int): cstring =
 # Entries of recording, read as viewer reads them.
 proc entry(i: int): JsObject = ENTRIES_ALL[i]
 proc sweep(): JsObject = entry(PICK)
+
 proc moments(recording: JsObject): int = (if has(recording, "at"): count(recording.at) else: 0)
+  ## Count moments of recording, none for still.
+
 proc moments(): int = moments(sweep())
+  ## Count moments of sweep picked.
+
 proc isStill(recording: JsObject): bool = has(recording, "key")
+  ## Tell whether recording is still, since still alone carries key of its ask.
 
 
 proc ends(recording: JsObject; i, at: int): tuple[a, z: Spot] =

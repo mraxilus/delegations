@@ -831,6 +831,17 @@ proc arrive(target: Frame) =
 
 # Forward: `dance` and `leadOn` call each other.
 proc dance(key: string)
+  ## Take one offered move, refusing anything that is not offered.
+  ##   Guard is point of page: frame reached any other way would
+  ##     be claim ontology does not make.
+  ##   What follows guard is only telling of it.
+  ##     Ways not taken fold away, frame taken travels into middle, and ways out of *it* grow.
+  ##     Each phase is scheduled against times drawing itself declares.
+  ##       So page never advances state out from under animation that is still running.
+  ##   Dancer who changes their mind while ways not taken are still folding is taken at their word.
+  ##     State has not moved yet, so fold begins again aimed at new frame.
+  ##     Bumping generation is what drops first move's remaining phases.
+  ##       Same guard stops compound move finishing itself after something else has been asked for.
 
 
 proc leadOn() =
@@ -843,16 +854,6 @@ proc leadOn() =
 
 proc dance(key: string) =
   ## Take one offered move, refusing anything that is not offered.
-  ##   Guard is point of page: frame reached any other way would
-  ##     be claim ontology does not make.
-  ##   What follows guard is only telling of it.
-  ##     Ways not taken fold away, frame taken travels into middle, and ways out of *it* grow.
-  ##     Each phase is scheduled against times drawing itself declares.
-  ##       So page never advances state out from under animation that is still running.
-  ##   Dancer who changes their mind while ways not taken are still folding is taken at their word.
-  ##     State has not moved yet, so fold begins again aimed at new frame.
-  ##     Bumping generation is what drops first move's remaining phases.
-  ##       Same guard stops compound move finishing itself after something else has been asked for.
   let target = fromKey(key)
   if target.isNone or classify(CURRENT, target.get).isNone:
     return

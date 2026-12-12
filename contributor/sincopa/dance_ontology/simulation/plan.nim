@@ -596,7 +596,7 @@ func violation*(rig: Rig, problem: Problem, placed: Placed, before: seq[Capsule]
             leaps(problem, capsules, before, 2 * trunkCapsules(rig).len))
 
 
-type Bounds = array[SIZE, (float, float)]
+type Bounds = array[SIZE, (float, float)]  ## Define lower and upper end of each freedom of plan.
 
 func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   ## Set each freedom's ends: collarbones, waists and elbow at engine's own, sideways held nought.
@@ -1057,7 +1057,7 @@ proc solve*(
   var x = clamped(start, bounds)
   let moving = movedPairs(problem)
   var
-    here, there: Reckoning  ## Hold pose at `x`, and pose last weighed.
+    here, there: Reckoning  #  Hold pose at `x`, and pose last weighed.
     held: Held
     held_body: HeldBody
   for stage in 0..2:
@@ -1380,7 +1380,7 @@ func mirrored*(plan: Plan): Plan =
   ##     elbow too.  Turn `R(v)` becomes `M R M = R(-M v)`, so shoulder's and wrist's
   ##     vectors keep x and change sign in y and z.  Waists turn other way.
   const flipped = {FreedomArm.ShoulderY, FreedomArm.ShoulderZ, FreedomArm.WristY, FreedomArm.WristZ}
-    ## Name freedoms of arm that mirror changes sign of: y and z of each ball's vector.
+    #  Name freedoms of arm that mirror changes sign of: y and z of each ball's vector.
   result[INDEX_APART] = plan[INDEX_APART]
   result[INDEX_SIDEWAYS] = -plan[INDEX_SIDEWAYS]
   for who in Body: result[indexWaist(who)] = -plan[indexWaist(who)]
@@ -1424,7 +1424,7 @@ func placings*(rig: Rig, plan: Plan, wind: TurnsSimulation, is_away: bool, turne
   ##   It is what `rigid.placeBodies` is handed, so couple start where plan starts.
   ##   Each arm is placed as cost places it (`placeArm`), so engine stands what plan weighed.
   const trunk_axes: Matrix = [[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]
-    ## Hold trunk's and girdle's own axes in body's terms: right, up, back (`rigid.standing`).
+    #  Hold trunk's and girdle's own axes in body's terms: right, up, back (`rigid.standing`).
   for who in Body:
     let
       axes = axesChest(plan, who, wind, is_away, turner)

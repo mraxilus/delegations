@@ -1285,6 +1285,13 @@ proc replayedWay(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path,
   swan: Option[Swan],
 ): Walk
+  ## Read way of planned path as engine stands it, moment by moment (`replay`).
+  ##   Keep each moment it holds, to first that gives, which is left out, and cut path there.
+  ##   Judge is still's (`rigid.gives`), so every moment kept holds as still would.  Joined
+  ##     hands stay over crown from quarter turn away, and from eighth coming back.
+  ##   Way through swan is cut likewise where moment of wind nearest it (`atSwan`) is wrong.
+  ##     Wrong is standing swan otherwise than its card draws it (`isSwanDrawn`).
+  ##     Still of that card holds no such pose (`plannedStill`).
 
 proc isPlannedReaching*(
   rig: Rig; band: Band; links: seq[Link]; turns: TurnsSimulation; is_away: bool; who, head: Body;
@@ -1329,12 +1336,6 @@ proc replayedWay(
   swan: Option[Swan],
 ): Walk =
   ## Read way of planned path as engine stands it, moment by moment (`replay`).
-  ##   Keep each moment it holds, to first that gives, which is left out, and cut path there.
-  ##   Judge is still's (`rigid.gives`), so every moment kept holds as still would.  Joined
-  ##     hands stay over crown from quarter turn away, and from eighth coming back.
-  ##   Way through swan is cut likewise where moment of wind nearest it (`atSwan`) is wrong.
-  ##     Wrong is standing swan otherwise than its card draws it (`isSwanDrawn`).
-  ##     Still of that card holds no such pose (`plannedStill`).
   if path.plans.len == 0: return
   let at_swan = path.atSwan(swan)
   var couple = builtFor(rig, band, links, is_away, head, path)

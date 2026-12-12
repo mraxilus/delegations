@@ -40,8 +40,7 @@ type  #  Define what report reads of sweeps and rungs, and what it asks for.
     lies*: array[2, array[Body, Option[Lying]]]
       ## Locate where each connection's arm lies on its own body, by body.
     strain*: float  ## Hold strain of tightest joint (`tightest`).
-    hand_height*: Metres
-      ## Hold height first connection's hand is carried at (`pointCarried`).
+    hand_height*: Metres  ## Hold height first connection's hand is carried at (`pointCarried`).
     crossed*: int  ## Count how many times connections cross in plan.
     over*: array[CROSSED, int]  ## Name which connection is over, at each crossing.
 

@@ -68,14 +68,14 @@
 import std/[math, strutils]
 
 
-const
+const  #  Set tolerance of each compare of computed floats, from count of places build sets.
   TOLERANCE_PLACES* {.intdefine: "dance_ontology.tolerance_places".} = 9
     ## Count decimal places two computed floats agree to; build sets it.
   TOLERANCE_ABS* = 10.0.pow(-float(TOLERANCE_PLACES))
     ## Set absolute floor of tolerance, and its scale per unit of size.
 
 
-type
+type  #  Define units of rotation and length, so value of one is refused in slot of another.
   Degrees* = distinct float  ## Define angle in degrees, as drawing measures bearing and wind.
   Radians* = distinct float  ## Define angle in radians, as simulation turns joints and bodies.
   Turns* = distinct float

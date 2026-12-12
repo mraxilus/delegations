@@ -1636,8 +1636,7 @@ const MATRIX_REST: Matrix = [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]
   ##   Reached by `plan.nim`, through `{.all.}`.
 
 const  #  Lay out plan's numbers: where each freedom sits, and how hard wrist is steered.
-  INDEX_APART* = 0
-    ## Locate where plan holds how far apart dancers' axes stand, along lead's fore.
+  INDEX_APART* = 0  ## Locate where plan holds how far apart dancers' axes stand, along lead's fore.
   INDEX_SIDEWAYS* = INDEX_APART + 1
     ## Locate where plan holds follow's place across lead's fore: held nought.
   WAIST_FIRST = INDEX_SIDEWAYS + 1

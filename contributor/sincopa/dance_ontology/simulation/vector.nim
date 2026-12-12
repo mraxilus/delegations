@@ -67,6 +67,7 @@ func cross*(a, b: Vector): Vector =
   ## Multiply vectors across, i.e. `a × b`.
   (a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
 func norm*(a: Vector): float = sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
+  ## Measure length of vector, i.e. `‖a‖`.
 func distance*(a, b: Vector): float =
   ## Measure straight distance between two points.
   let
