@@ -8,8 +8,8 @@
 ##     Body, any Markdown.                   what note says
 ##     ```
 ##
-##   Anchor is quote, never line number: quote that still occurs once at pin is note still
-##     about same lines, wherever they moved, and quote that does not is note gone stale.
+##   Anchor is quote, never line number. Quote that still occurs once at pin is note still
+##     about same lines, wherever they moved. Quote that does not is note gone stale.
 ##     Stale note is finding, so page never points at lines that say something else.
 ##   Line shown on page is computed at build from where quote stands, never written by hand.
 ##

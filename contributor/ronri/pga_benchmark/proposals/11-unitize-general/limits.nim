@@ -1,19 +1,24 @@
 ## Measure limits of one unitize rule over long chains of moves and over frames
 ##   (`unitize-general`).
-##   Evaluation compiles this against changed library at each algebra its claim names; exit code
-##     is verdict: chain of million moves never passes tolerance of grade test, in CGA unitize
-##     leaves each moved round object at round weight one, and pattern of one frame holds within
-##     its bound. Library at pin passes same gates; figures measure limits of rule.
-##   Each move is product of two nearby reflections, as animation steps: planes for rigid moves,
-##     spheres or planes for conformal moves. Residue is largest coefficient outside grade of
-##     object, over largest coefficient: rounding leaves it, and grade test must ignore it.
-##   Figures it prints beyond those two gates are evidence: first move past each tolerance,
-##     residue with and without grade selection, composed motion operator against step by step,
-##     kept motion operator with its antidot square before each unitize, kept motion operator
-##     unitized each frame against same motion operator never unitized, and pose drift of motor
-##     stored at 32 bits.
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##   Exit code is verdict:
+##     - chain of million moves never passes tolerance of grade test;
+##     - in CGA unitize leaves each moved round object at round weight one;
+##     - pattern of one frame holds within its bound.
+##   Library at pin passes same gates; figures measure limits of rule.
+##   Each move is product of two nearby reflections, as animation steps.
+##     Reflections are planes for rigid moves, spheres or planes for conformal moves.
+##   Residue is largest coefficient outside grade of object, over largest coefficient.
+##     Rounding leaves it, and grade test must ignore it.
+##   Figures it prints beyond those two gates are evidence:
+##     - first move past each tolerance;
+##     - residue with and without grade selection;
+##     - composed motion operator against step by step;
+##     - kept motion operator with its antidot square before each unitize;
+##     - kept motion operator unitized each frame against same motion operator never unitized;
+##     - pose drift of motor stored at 32 bits.
 ##   Helpers `dotAntiSelf`, `moved`, `samplePoint` and `unitizeAntidot` mirror those of
-##     `laws.nim`; `largest` here also reads NaN as infinity. Fix to one reaches each.
+##     `laws.nim`. Helper `largest` here also reads NaN as infinity. Fix to one reaches each.
 
 {.experimental: "strictFuncs".}
 

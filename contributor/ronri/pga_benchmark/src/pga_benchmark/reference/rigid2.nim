@@ -1,6 +1,6 @@
 ## Derive Lengyel's typed objects and hand-rolled operations of 2D rigid geometric algebra.
-##   Reference every dense library operation is measured against at rga3d: each object holds
-##   only components its grade can carry, and each operation spells only terms that survive,
+##   Reference every dense library operation is measured against at rga3d. Each object holds
+##   only components its grade can carry. Each operation spells only terms that survive,
 ##   as optimal hand-written linear algebra does. Scalar is `float`, as library's.
 ##
 ##   |---------|-----------------------------------|------------------|
@@ -13,26 +13,27 @@
 ##   | Antisc. | t𝟙                                | E321             |
 ##   |---------|-----------------------------------|------------------|
 ##
-##   Forms are derived, not transcribed: each one expands its definition in Lengyel's
-##     exterior algebra, with metric e₁² = e₂² = 1 and e₃² = 0, on objects' components alone.
-##     Expansion that derived them reproduced every product, complement, dual, part and
-##     attitude of library on each pair of basis elements before any form was read off.
-##     Terathon Math Library (MIT, Eric Lengyel) was read to cross-check transforms; nothing
-##     is copied from it.
+##   Forms are derived, not transcribed. Each one expands its definition in Lengyel's
+##     exterior algebra, on objects' components alone. Metric is e₁² = e₂² = 1 and e₃² = 0.
+##     Expansion that derived them reproduced each product, complement, dual, part and
+##     attitude of library. It did so on each pair of basis elements, before any form was read
+##     off. Terathon Math Library (MIT, Eric Lengyel) was read to cross-check transforms.
+##     Nothing is copied from it.
 ##   Each operation's doc states multiply and add counts of its form, i.e. what optimal
-##     code spends; suite `Internal: Inspector` reads them back from emitted C.
-##   No function calls another, and no form binds object: under `--panics:off` call of Nim
-##     function fills its result and checks error flag after it, and Nim 2.4 zero-fills object
-##     that `let` binds to result of template holding `let`; hand code spends neither.
+##     code spends. Suite `Internal: Inspector` reads them back from emitted C.
+##   No function calls another, and no form binds object. Under `--panics:off` call of Nim
+##     function fills its result and checks error flag after it. Nim 2.4 zero-fills object
+##     that `let` binds to result of template holding `let`. Hand code spends neither.
 ##   Each form building object reads its operands into scalars, named as table above names
-##     components, then writes its result from them alone. Result arrives by pointer, which gcc
-##     must take as possible alias of operand; each read before first write lets gcc vectorise,
-##     as hand code returning by value lets it. Suite `Internal: Inspector` holds every
+##     components. It then writes its result from them alone. Result arrives by pointer, which
+##     gcc must take as possible alias of operand. Each read before first write lets gcc
+##     vectorise, as hand code returning by value lets it. Suite `Internal: Inspector` holds every
 ##     reference function to no fill, no copy and no check.
-##   Transforms spell antisandwich 𝐐 ⟇ 𝐱 ⟇ 𝐐̰ exactly for every motor, as its expansion in exact
-##     arithmetic reads: rotation by cosine (Qʷ)² − (Qᶻ)² and sine 2QᶻQʷ, weight scaled by
-##     s = (Qᶻ)² + (Qʷ)². Motor is taken as it is, never as unit: on unitized motors, form taking
-##     s as 1 erred more, and Architect chose form most accurate to operation on 2026-10-28.
+##   Transforms spell antisandwich 𝐐 ⟇ 𝐱 ⟇ 𝐐̰ exactly for every motor. Each follows its expansion
+##     in exact arithmetic. Rotation is by cosine (Qʷ)² − (Qᶻ)² and sine 2QᶻQʷ, and weight is
+##     scaled by s = (Qᶻ)² + (Qʷ)². Motor is taken as it is, never as unit. On unitized motors,
+##     form taking s as 1 erred more. Architect chose form most accurate to operation on
+##     2026-10-28.
 
 {.experimental: "strictFuncs".}
 
@@ -256,7 +257,7 @@ func normWeight*(g: Line): Antiscalar {.inline.} =
 
 func unitize*(p: Point): Point {.inline.} =
   ## Unitize point so |w| = 1, i.e. 𝐩 / ‖𝐩‖∘; 1 abs, 1 div, 3 mul.
-  ##   Weight norm is size of w, so sign of w stays, as book's rule keeps it; Lengyel's code
+  ##   Weight norm is size of w, so sign of w stays, as book's rule keeps it. Lengyel's code
   ##     divides by signed w instead, and Architect chose book's rule on 2026-10-10.
   ##   No-op where weight is zero, as library's unitize is: factor is then 1.
   let
@@ -349,8 +350,9 @@ func unitize*(q: Motor): Motor {.inline.} =
 
 func transform*(p: Point, q: Motor): Point {.inline.} =
   ## Move point by motor, i.e. 𝐐 ⟇ 𝐩 ⟇ 𝐐̰; 14 mul, 10 add.
-  ##   Rotation by cosine (Qʷ)² − (Qᶻ)² and sine 2QᶻQʷ, then translation by
-  ##   2(QˣQᶻ + QʸQʷ, QʸQᶻ − QˣQʷ) scaled by weight; weight scaled by (Qᶻ)² + (Qʷ)².
+  ##   Rotation is by cosine (Qʷ)² − (Qᶻ)² and sine 2QᶻQʷ.
+  ##   Translation by 2(QˣQᶻ + QʸQʷ, QʸQᶻ − QˣQʷ), scaled by weight, follows.
+  ##   Weight is scaled by (Qᶻ)² + (Qʷ)².
   let
     (pˣ, pʸ, pʷ) = (p.x, p.y, p.w)
     (qˣ, qʸ, qᶻ, qʷ) = (q.x, q.y, q.z, q.w)
@@ -366,8 +368,8 @@ func transform*(p: Point, q: Motor): Point {.inline.} =
 
 func transform*(g: Line, q: Motor): Line {.inline.} =
   ## Move line by motor, i.e. 𝐐 ⟇ 𝐠 ⟇ 𝐐̰; 14 mul, 10 add.
-  ##   Normal rotates as point's position does; position, scaled by (Qᶻ)² + (Qʷ)², gains normal
-  ##   ∙ translation.
+  ##   Normal rotates as point's position does.
+  ##   Position, scaled by (Qᶻ)² + (Qʷ)², gains normal ∙ translation.
   let
     (gˣ, gʸ, gʷ) = (g.x, g.y, g.w)
     (qˣ, qʸ, qᶻ, qʷ) = (q.x, q.y, q.z, q.w)

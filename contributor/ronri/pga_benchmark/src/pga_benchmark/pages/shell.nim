@@ -1,24 +1,24 @@
 ## Assemble page from committed shell: title, body and font faces filled in, nothing else.
 ##   Every page this project publishes is one shell and one body. Shell is hand-written HTML in
-##     `pages/shell.html`, committed and checked as any file is; body is rendered here from
-##     committed files, so page says only what they say, and built page is one long line
+##     `pages/shell.html`, committed and checked as any file is. Body is rendered here from
+##     committed files, so page says only what they say. Built page is one long line
 ##     under ignored `build/` (CONTRIBUTOR.md, "Pages and assets").
 ##   Shell carries tokens: `@TITLE@`, `@BODY@`, and one `@EMBED:<file>@` per font face it
-##     draws with. Font faces are named here and fetched by `koch fetch-assets`, which checks
-##     each digest against repository's store (`curator/audit/src/assets.nim`); bytes are
+##     draws with. Font faces are named here and fetched by `koch fetch-assets`. Fetch checks
+##     each digest against repository's store (`curator/audit/src/assets.nim`). Bytes are
 ##     inlined, so page names no font face viewer may lack (Article X.8).
-##   Page holds no document skeleton, since publish host wraps it in its own; `hosted` spells
+##   Page holds no document skeleton, since publish host wraps it in its own. `hosted` spells
 ##     that skeleton, so `drive` renders page as viewer receives it.
 ##   Interaction is CSS: tabs, filters and toggles are inputs read by `:has()` rules, rows open
-##     as `details`. Docket's search box alone runs script, constant text in `docket.nim`, so
+##     as `details`. Docket's search box alone runs script, constant text in `docket.nim`. So
 ##     build stays deterministic and digest of page is digest of what those files say.
-##   Bar marks on bold maths letters, as `𝐜̱` and `𝐞̄`, are drawn by markup, as Architect ruled
-##     on 2026-10-04: Noto Sans Math gives those letters no anchor for mark above or below, so
+##   Bar marks on bold maths letters, as `𝐜̱` and `𝐞̄`, are drawn by markup. Architect ruled so
+##     on 2026-10-04. Noto Sans Math gives those letters no anchor for mark above or below. So
 ##     font leaves mark beside letter (`PROVENANCE.md`, Pages). `htmlMarked` boxes each such letter
-##     with its marks; shell draws bar where font draws its own, and clips mark font left beside.
+##     with its marks. Shell draws bar where font draws its own, and clips mark font left beside.
 ##
-##   Cost: whole Noto font faces inlined as base64 weigh about 4.4 MB in each page; published
-##     page may hold sixteen megabytes.
+##   Cost: whole Noto font faces inlined as base64 weigh about 4.4 MB in each page.
+##     Published page may hold sixteen megabytes.
 
 {.experimental: "strictFuncs".}
 
@@ -62,7 +62,7 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
     "</body></html>",
   )
     ## Document skeleton publish host wraps page in: opening, then closing.
-    ##   Page carries none of its own (`pages/shell.html`), so render of page alone would read
+    ##   Page carries none of its own (`pages/shell.html`). So render of page alone would read
     ##     document viewer never gets: no charset, no viewport.
 
 
@@ -91,7 +91,7 @@ func mediaType(font_face: string): string =
 
 func htmlMarked*(html: string): string =
   ## Box each bold maths letter that carries bar marks, so shell draws bars where font cannot.
-  ##   Letter and its marks go in one `mark` box, classed `under`, `over` and `tall`; mark stays
+  ##   Letter and its marks go in one `mark` box, classed `under`, `over` and `tall`. Mark stays
   ##     in text, so copy and search read what source says.
   ##   Word holding such letter goes in one `word` box, so no line breaks inside it.
   ##   Tags, attributes, and content of `svg`, `script` and `style` pass as they are.
@@ -191,7 +191,7 @@ func hosted*(page: string): string =
 
 func htmlViews*(urls: Table[string, string], current: string, is_view = true): string =
   ## Render bar every page opens with: home and each view, linked where published.
-  ##   `current` names view page belongs to; page that is view itself marks it as current page,
+  ##   `current` names view page belongs to. Page that is view itself marks it as current page,
   ##     and proposal page marks its view alone.
   result = "<nav class=\"views\" aria-label=\"Views\">"
   for (name, title) in VIEWS:
@@ -236,8 +236,8 @@ func code*(text: string): string =
 
 
 func measuredAt*(taken: JsonNode): string =
-  ## Render commit figures were measured at, where their stamp moved since (`head.nim`); empty
-  ##   where they were measured at commit stamp names.
+  ## Render commit figures were measured at, where their stamp moved since (`head.nim`).
+  ##   Render empty string where figures were measured at commit stamp names.
   let commit = if taken.isNil: "" else: taken{"measured_at"}.getStr
   if commit.len == 0: "" else: " at pga " & code(commit[0..<min(7, commit.len)])
 

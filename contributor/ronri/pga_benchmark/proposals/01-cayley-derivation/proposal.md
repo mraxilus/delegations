@@ -110,11 +110,12 @@ The table below gives the new rule of each derived table that changes. In it, `s
 
 ### Cells of one term
 
-A cell of `Cayley1D` is `seq[BasisSigned]` at pin, and the emitter sums the terms of a cell. Each
-map that these rules build holds at most one term in a cell, so the emitter stays as at pin.
-`applyMap` adds each term that it builds and cancels none. `toSigned` in
-`constructProductTransitional` asserts one term in each right dual. No check holds one term in the
-left duals or the interior products. `merge` stays as at pin.
+A cell is `BasesSigned` of P12, `cayley-cells`, which holds two terms under the conformal metric
+and one under the rigid metric. Each constructor builds its cells with `toBasesSigned` of P12, and
+the emitter sums the terms of a cell. Each map that these rules build holds at most one term in a
+cell, so the emitter stays as at pin. `applyMap` adds each term that it builds and cancels none.
+`toSigned` in `constructProductTransitional` asserts one term in each right dual. No check holds
+one term in the left duals or the interior products. `merge` stays as P12 leaves it.
 
 ### Transwedge
 
@@ -176,15 +177,19 @@ each order of family 5 equals its direct sum.
 | `Option` cells in `Cayley1D` | Library before `3121342`; two cell shapes, and no sum of terms |
 | ⩔ₖ as a family of its own | Built, same terms; ruled D2 a, measured in Costs |
 | Drop `CAYLEYS_NORM_SQUARED` | Built from parts at pin; outside this idea, so it stays |
+| Sum of orders in the cell of P12 | Overflows the cell at cga3d, so the build stops |
+| Each table of a route in `seq` cells | About 30 signatures of the suite change, for one route |
 
 ## Costs
 
-- **Whole file.** The change replaces `pga/cayleys.nim` whole, from the digest `03a2b64417638c94`
-  of the file at pin. So each change of that file at head needs the replacement written again.
+- **Whole file.** The change replaces `pga/cayleys.nim` whole, from the digest `d700b37e2735cbfd`
+  of the file as P12 leaves it at pin. So each change of that file at head or in P12 needs the
+  replacement written again.
 - **One transwedge family.** The library sums one family, N³ at compile time, and takes each order
   of ⩔ₖ as a conjugate, N² for each order. A second family would add about 0.06 s to a build of
   9.3 s at cga6d, by two of three estimates, and 1.2 MiB to its peak of 595.3 MiB. Evidence gives
-  that measurement at three algebras, and three estimates at cga6d from 0.06 s to 0.15 s.
+  that measurement at three algebras, and three estimates at cga6d from 0.06 s to 0.15 s. It holds
+  the `seq` cells of pin, and with the cells of P12 that cost is unmeasured.
 - **Terms in another order.** The conjugate of each base order holds the terms of the direct sum
   of that anti order in every cell, with the same signs. Only the order of two terms that cancel
   differs, in 6 cells at cga4d and 64 at cga5d. No cell differs at cga3d or rga6d. So the claim
@@ -194,11 +199,16 @@ each order of family 5 equals its direct sum.
 - **Test code.** The suite `Internal: Cayley routes` holds 49 tests. The constructors that this
   change replaces stay in it as direct references, so a reader compares each route with its
   direct rule.
+- **One route in `seq`.** The suite builds the table of each route in the cell of P12, so a route
+  that holds more terms than the cell stops the build at `add`. The sum of orders holds pairs of
+  terms that cancel. It holds three terms in 4 cells at cga3d, 16 at cga4d and 64 at cga5d. So that
+  route alone keeps `seq` cells, in a type of the suite, `Cayley2DSum`. The suite compares it by
+  net terms.
 - **One family needs one function.** Under Nim 2.4.0 at 6D, the compiler stops with "VM problem:
   stack frame too large" where a constant holds one family alone. The form that builds at 6D
   writes the base family and the conjugate of each base order into the result of one function.
-- **No gain at run time.** Every exported name, type and table stays as at pin, and each cell
-  keeps its terms. So no operator changes its terms, none runs faster, and no caller must
+- **No gain at run time.** Every exported name, type and table stays as P12 leaves it at pin, and
+  each cell keeps its terms. So no operator changes its terms, none runs faster, and no caller must
   migrate.
 - **Private functions.** The removed and changed functions are private. `pga/operators.nim` and
   the modules of this project that import `cayleys {.all.}` call none of them.
@@ -209,7 +219,10 @@ None. The Architect ruled D1 a and D2 a on
 [the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). By D1 a, the
 library adopts this derivation now, and P08 and then P03 land on it. By D2 a, ⟇ takes each order
 of ⩔ₖ as the conjugate of that order of ⩓ₖ. D2 a also asks for a suite that builds each table by
-every route of the library map, with the direct constructors at pin as references.
+every route of the library map, with the direct constructors at pin as references. On
+[the order of proposals (#1385)](https://github.com/mraxilus/delegations/issues/1385), the
+Architect ruled that this proposal builds each cell with `toBasesSigned` of P12, and so builds on
+P12 (#1385D1 a).
 
 ## Landing
 
@@ -231,8 +244,8 @@ every route of the library map, with the direct constructors at pin as reference
 - **Dot doc of `doc-comments`.** Its edit that quotes `  CAYLEYS_DOT* = block:` applies after
   this proposal too. It then gives a doc to one table constant, and this proposal gives none. The
   header of `pga/cayleys.nim` states the dot already.
-- **P12, `cayley-cells`.** It lands after this proposal (D33 b), and quotes `pga/cayleys.nim` as
-  this proposal leaves it. So P12 builds each cell of this derivation with `toBasesSigned` itself.
+- **P12, `cayley-cells`.** It lands first (#1385D1 a). The Replace of this proposal starts from
+  `pga/cayleys.nim` as P12 leaves it, and builds each cell with `toBasesSigned` of P12.
 
 ## Evidence
 
@@ -240,6 +253,12 @@ The suite `Internal: Cayley routes` builds each solid and dashed route of the ma
 direct constructor. It holds each equal to the table of the library in the net terms of each
 cell. The claim of kind `suites` runs it at rga3d, rga4d, cga4d and cga5d. A route that holds in
 one algebra alone skips in the other.
+
+A claim of kind `program` runs `laws.nim` of P12 on this stack, at the nine algebras of P12. Its
+walk reads each slot of each cell of each table that pin exports, which this change derives here.
+So each slot past the count holds the default term. The plain `==` of cells, which P10 uses, then
+reads the terms alone once both land. A run by hand on 2026-12-12 held it at rga2d, cga3d, rga4d,
+cga5d and cga6d, at 408 to 136,256 cells.
 
 A dump on 2026-12-06 prints each table that the claims name, at pin and with this change, at
 rga4d, cga4d and cga5d. Each cell holds the same terms with the same signs on both sides. Only the

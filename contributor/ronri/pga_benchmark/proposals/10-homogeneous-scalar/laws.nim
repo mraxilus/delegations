@@ -1,12 +1,14 @@
 ## Hold laws of homogeneous scalar s𝟏 + t𝟙, as library carrying this change exports it
 ##   (`homogeneous-scalar`).
 ##   Evaluation compiles this against library with change applied, at each algebra its claim
-##     names, and exit code is verdict: every law below holds, or program stops on assertion.
+##     names. Exit code is verdict: every law below holds, or program stops on assertion.
 ##   Each law compares against product, complement or norm of library, or against authority:
-##     Lengyel's `DualNum` and book's Table 3.4 under rigid metric, `std/complex` where ε² = -1,
-##     and idempotents where ε² = +1, for 𝟙 ⟑ 𝟙 = ε²𝟏.
-##   Samples cover zero, basis elements and edges of each domain, then seeded pairs and
-##     multivectors with each coefficient in [-1, 1].
+##     - Lengyel's `DualNum` and book's Table 3.4 under rigid metric;
+##     - `std/complex` where ε² = -1;
+##     - idempotents where ε² = +1.
+##     Here ε² is that of 𝟙 ⟑ 𝟙 = ε²𝟏.
+##   Samples cover zero, basis elements and edges of each domain. Then they cover seeded pairs
+##     and multivectors with each coefficient in [-1, 1].
 ##   Hyperbolic tangent equals ratio of Equation 3.34, sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, where ratio has value.
 ##     Ratio has value near complex poles too, and law there holds tanh to it.
 ##     Each part holds own relative tolerance against reference in log domain, on every sample.

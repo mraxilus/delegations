@@ -1,13 +1,13 @@
 ## Carry typed reference objects into library's dense multivector and back.
-##   Suites compare both implementations through these images: reference result embedded must equal
+##   Suites compare both implementations through these images. Reference result embedded must equal
 ##   library result on embedded operands. Extraction under `-d:testing` asserts every
-##   component outside object's bases is zero, so library result of wrong grade fails
+##   component outside object's bases is zero. So library result of wrong grade fails
 ##   loudly rather than silently losing components.
 ##   Indexes follow library's `Basis` enum for this algebra, listed in header table of its
-##   reference module; algebra without typed reference exports scalar images alone.
+##   reference module. Algebra without typed reference exports scalar images alone.
 ##
-##   Cost: images are built component by component through library's accessor, i.e. one
-##     store per coefficient plus zero fill of rest; suites only, never on timed path.
+##   Cost: images are built component by component through library's accessor. That is one
+##     store per coefficient plus zero fill of rest. They run in suites only, never on timed path.
 
 {.experimental: "strictFuncs".}
 

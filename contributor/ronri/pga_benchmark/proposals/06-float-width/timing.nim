@@ -1,8 +1,8 @@
 ## Measure time of library operations at width of this build, as caller holding them in `seq` would
 ##   (`float-width`).
-##   Evaluation compiles this against changed library at each algebra its claim names, at default
-##     width and at 32 bits; exit code says it ran, and figures it prints are evidence that never
-##     gates.
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##     It compiles at default width and at 32 bits.
+##   Exit code says it ran, and figures it prints are evidence that never gates.
 ##   Built at both widths, one program gives each pair proposal reports.
 ##   Each timed loop sits in procedure of its own, so compiler estimates it hot, as caller's.
 ##   Mirrors `timing.nim` of P05 and `timeRounds` of P07; fix to one reaches each.

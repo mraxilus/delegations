@@ -1,6 +1,6 @@
 ## Name scalar values typed references return, so scalar and antiscalar results never mix.
-##   Shared by every algebra's reference; one definition rather than one per module
-##   (Article II.9), since bridge embeds each into its own coefficient of library's multivector.
+##   Shared by every algebra's reference. Bridge embeds each into its own coefficient of
+##   library's multivector. So one definition serves, rather than one per module (Article II.9).
 
 {.experimental: "strictFuncs".}
 

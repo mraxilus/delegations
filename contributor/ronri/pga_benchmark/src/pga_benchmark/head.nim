@@ -1,29 +1,29 @@
 ## Hold pin to library head, and measurements, evaluations and pages to pin.
-##   Pages show library at pin, and pin follows library head, so what reader sees is library
+##   Pages show library at pin, and pin follows library head. So what reader sees is library
 ##     as it stands. Four checks, each finding when it fails, none of them warnings:
-##     - pin is head: library's directory at pin is same tree as at head of its repository;
-##       verb `head` alone runs it, since its verdict moves with library;
+##     - pin is head: library's directory at pin is same tree as at head of its repository.
+##       Verb `head` alone runs it, since its verdict moves with library;
 ##     - every measurement names pin: static and runtime baselines, every evaluation;
 ##     - every evaluation names digest of its edits, so edited change or proposal needs new
 ##       evaluation;
 ##     - every built page matches digest recorded when it was published.
-##   Head is compared by tree of library's directory, never by commit: library lives in
-##     directory of larger repository, and commit elsewhere in it changes nothing measured.
-##   Checks are pure over values tool side reads (commits, trees, documents, digests), so
-##     tests feed them; reading repository and network stays in driver.
+##   Head is compared by tree of library's directory, never by commit. Library lives in
+##     directory of larger repository. Commit elsewhere in it changes nothing measured.
+##   Checks are pure over values tool side reads (commits, trees, documents, digests). So
+##     tests feed them. Reading repository and network stays in driver.
 ##   Restamp: timed record names digest of C its timed builds emitted (`digest_c`). Where pin
-##     moves and same builds emit same C at new pin, record moves its stamp to pin and keeps its
-##     times, since same C makes same machine code on same compiler and flags; it names commit
+##     moves and same builds emit same C at new pin, record moves its stamp to pin. It keeps its
+##     times, since same C makes same machine code on same compiler and flags. It names commit
 ##     it was timed at (`measured_at`). Record taken at pin before digests existed takes digest of
 ##     its builds there (Architect, 2026-10-05).
 ##     Rejected: timing again at each cosmetic head, which records drift of host alone.
-##     Digest names each type hash, and any run of its shape, by order of first appearance,
-##       since hash folds path of module into name of type; so any checkout takes same digest.
-##     Cost: digest taken at record's own pin after its timing names C of that later build;
-##       project code changed between them would go unseen, as stamp alone never saw it.
+##     Digest names each type hash, and any run of its shape, by order of first appearance.
+##       Hash folds path of module into name of type. So any checkout takes same digest.
+##     Cost: digest taken at record's own pin after its timing names C of that later build.
+##       Project code changed between them would go unseen, as stamp alone never saw it.
 ##
-##   Cost: pin that lags head fails `head`, which `head.yml` runs daily and which keeps one
-##     issue open until pin follows; no merge waits on it, so library moving is never red here.
+##   Cost: pin that lags head fails `head`, which `head.yml` runs daily. That run keeps one
+##     issue open until pin follows. No merge waits on it, so library moving is never red here.
 
 {.experimental: "strictFuncs".}
 
@@ -92,17 +92,17 @@ func checkEvaluation*(evaluation: JsonNode; pin, digest, path: string): seq[Find
 #[ Restamp ]#
 
 func digestSources*(sources: openArray[(string, string)], pin: string): string =
-  ## Digest C of one build: every file by name, in name order, with pin's commit left out, and
-  ##   each run of 20 to 32 letters and digits after `__`, as Nim spells type hashes, named by
-  ##   order of first appearance.
+  ## Digest C of one build: every file by name, in name order, with pin's commit left out.
+  ##   Nim spells type hashes as runs of 20 to 32 letters and digits after `__`.
+  ##   Each such run is named by order of first appearance.
   ##   Few such runs are module names, as `pureZcollectionsZtables`; they read alike at any path.
-  ##   Build names commit in documents it writes, so commit is text two pins' C differ by
+  ##   Build names commit in documents it writes. So commit is text two pins' C differ by
   ##     even where library compiles alike.
-  ##   Type hash folds path of module into name of type, so same tree at two checkout paths
-  ##     emits C that differs in hashes alone; body of each type stays, so type that changes
+  ##   Type hash folds path of module into name of type. So same tree at two checkout paths
+  ##     emits C that differs in hashes alone. Body of each type stays, so type that changes
   ##     shape still moves digest.
   ##   Header full build writes, target and command of C compiler with absolute paths, is left
-  ##     out; build that stops at C writes none, so both read as same C at any path.
+  ##     out. Build that stops at C writes none, so both read as same C at any path.
 
   func headless(text: string): string =
     ## Drop each comment full build writes at head of file.
@@ -168,8 +168,8 @@ func checkRestamp*(recorded, digests: JsonNode; taken, pin, path, again: string)
 
 
 func isRestamped*(evaluation: JsonNode; pin, digest: string): bool =
-  ## Tell whether evaluation stands at pin on its edits, with digest of C at every algebra, so
-  ##   restamp has nothing to move; restamp cut short then resumes where it stopped.
+  ## Tell whether evaluation stands at pin on its edits, with digest of C at every algebra.
+  ##   Restamp then has nothing to move. So restamp cut short resumes where it stopped.
   if checkEvaluation(evaluation, pin, digest, "").len > 0: return false
   let algebras = evaluation{"algebras"}
   if algebras.isNil or algebras.len == 0: return false
@@ -202,7 +202,7 @@ func checkPublished*(
   built: Table[string, string]; publications: JsonNode; readme, path: string
 ): seq[Finding] =
   ## Hold every built page to digest of its publication, and README to every URL.
-  ##   Publications map page name to `url` and `digest`; README must name every URL, so reader
+  ##   Publications map page name to `url` and `digest`. README must name every URL. So reader
   ##   of repository finds each page and two copies of one URL cannot drift apart.
   for name, digest in built.pairs:
     let recorded = publications{name, "digest"}

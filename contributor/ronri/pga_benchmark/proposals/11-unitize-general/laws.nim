@@ -1,20 +1,33 @@
 ## Hold laws of one unitize rule for any element (`unitize-general`).
-##   Evaluation compiles this against changed library at each algebra its claim names; exit code
-##     is verdict: every law below holds, or program stops on assertion.
-##   Rule: element divides by √|𝐮∘𝐮|, as rigid unitization does; in CGA, round object divides by
-##     its round weight norm instead, which is weight of its carrier 𝐮 ∧ 𝐞ₙ.
-##   Laws: each kind Lengyel unitizes ends at unit weight; product of reflections ends at unit
-##     motion operator; rule is homogeneous of degree one; rule commutes with rigid motion; flat
-##     has 𝐮∘𝐮 = ‖𝐮‖□²; unit motion operator keeps 𝐮∘𝐮; in CGA, element and each of its duals
-##     share divisor; sphere tends to plane through jump no rule escapes; plane sent through
-##     sphere and back keeps flat weight; round object moved far from origin keeps round weight;
-##     each unit motion operator form of Lengyel's wiki divides by 1, and dilation by √σ.
-##   Figures it prints are evidence that never gates: worst error of each law, how each other
-##     test of round object fares on same moved objects, how motion moves element whose residue
-##     lies near tolerance of grade test across it, and how rule reads far planes sent through
-##     sphere and back.
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##   Exit code is verdict: every law below holds, or program stops on assertion.
+##   Rule: element divides by √|𝐮∘𝐮|, as rigid unitization does. In CGA, round object divides by
+##     its round weight norm instead: weight of its carrier 𝐮 ∧ 𝐞ₙ.
+##   Laws:
+##     - each kind Lengyel unitizes ends at unit weight;
+##     - product of reflections ends at unit motion operator;
+##     - rule is homogeneous of degree one;
+##     - rule commutes with rigid motion;
+##     - flat has 𝐮∘𝐮 = ‖𝐮‖□²;
+##     - unit motion operator keeps 𝐮∘𝐮;
+##     - in CGA, element and each of its duals share divisor;
+##     - sphere tends to plane through jump no rule escapes;
+##     - plane sent through sphere and back keeps flat weight;
+##     - round object moved far from origin keeps round weight;
+##     - each unit motion operator form of Lengyel's wiki divides by 1, and dilation by √σ.
+##   Laws of types:
+##     - unitize of element narrowed to type keeps type;
+##     - unitize and weight norm of element narrowed to type equal whole forms;
+##     - kinds and moved kinds narrow to type of their parity, and point to grade one;
+##     - general values of each type narrow to that type;
+##     - type of no bases unitizes to itself, at zero.
+##   Figures it prints are evidence that never gates:
+##     - worst error of each law;
+##     - how each other test of round object fares on same moved objects;
+##     - how motion moves element whose residue lies near tolerance of grade test across it;
+##     - how rule reads far planes sent through sphere and back.
 ##   Helpers `dotAntiSelf`, `moved`, `samplePoint` and `unitizeAntidot` mirror those of
-##     `limits.nim`, whose `largest` also reads NaN as infinity; fix to one reaches each.
+##     `limits.nim`. Helper `largest` there also reads NaN as infinity. Fix to one reaches each.
 ##     P07's `laws.nim` holds twins of `largest`, `part` and `unitizeAntidot`.
 
 {.experimental: "strictFuncs".}
@@ -205,6 +218,65 @@ proc holdCovariance(): float =
       doAssert error < TOLERANCE_LAW, &"unitize commutes with rigid motion; got `{error}`."
 
 
+proc holdNarrowed[B: static Bases](element: Multivector, t: typedesc[MultivectorOf[B]]): float =
+  ## Hold forms of type on element narrowed to it: each keeps type, and equals its whole form.
+  let narrowed = toMultivectorOf[{Basis.scalar..Basis.scalarAnti}, B](element)
+  doAssert typeof(^∘narrowed) is t and typeof(^narrowed) is t and
+      typeof(normalizeWeight(narrowed)) is t and typeof(unitize(narrowed)) is t,
+    "Unitizing must keep type of narrowed element."
+  let unit = ^element
+  for typed in [
+    toMultivector(^∘narrowed),
+    toMultivector(^narrowed),
+    toMultivector(normalizeWeight(narrowed)),
+    toMultivector(unitize(narrowed)),
+  ]:
+    let error = difference(unit, typed)
+    result = max(result, error)
+    doAssert error < TOLERANCE_LAW, &"typed unitize equals its whole form; got `{error}`."
+  let
+    norm = (|∘element)[Basis.scalarAnti]
+    error_norm = abs((|∘narrowed)[Basis.scalarAnti] - norm) / max(1.0, norm)
+  result = max(result, error_norm)
+  doAssert error_norm < TOLERANCE_LAW,
+    &"typed weight norm equals its whole form; got `{error_norm}`."
+
+
+proc holdParity(element: Multivector): float =
+  ## Hold forms of type on element of one parity, narrowed to type of that parity.
+  var is_even = true
+  for b in Basis:
+    if element[b] != 0 and int(b.grade) mod 2 == 1: is_even = false
+  if is_even: element.holdNarrowed(MultivectorEven) else: element.holdNarrowed(MultivectorOdd)
+
+
+proc sampleOver[B: static Bases](t: typedesc[MultivectorOf[B]]): Multivector =
+  ## Sample Gaussian coefficient on each basis that type holds, zero elsewhere.
+  for b in B: result[b] = gauss()
+
+
+proc holdTyped(): float =
+  ## Hold forms of type equal to whole forms, on each kind and on general values of each type.
+  ##   Kinds and moved kinds narrow to type of their parity, and point also to type of grade one.
+  ##   Type of no bases holds no weight, so its unitize stays zero.
+  for _ in 1..SAMPLES div 8:
+    let motor = sampleMotor()
+    for (_, element, _) in sampleObjects():
+      result = max(result, element.holdParity)
+      result = max(result, element.moved(motor).holdParity)
+    result = max(result, samplePoint().holdNarrowed(Multivector1))
+    result = max(result, sampleOver(Multivector1).holdNarrowed(Multivector1))
+    result = max(result, sampleOver(MultivectorEven).holdNarrowed(MultivectorEven))
+    result = max(result, sampleOver(MultivectorOdd).holdNarrowed(MultivectorOdd))
+    result = max(result, sampleOver(MultivectorScalars).holdNarrowed(MultivectorScalars))
+  var top: MultivectorOf[{Basis.scalarAnti}]
+  top[Basis.scalarAnti] = 1
+  let empty = top ∧ top
+  for unit in [^∘empty, ^empty, normalizeWeight(empty), unitize(empty)]:
+    doAssert typeof(unit) is typeof(empty) and toMultivector(unit) =~ Multivector(),
+      "Type of no bases must unitize to itself, at zero."
+
+
 when IS_CONFORMAL:
   func isHoldingInfinity(b: Basis): bool =
     ## Tell whether basis holds infinity, as its wedge with infinity vanishes.
@@ -359,8 +431,9 @@ when IS_CONFORMAL:
 
 
   proc countReflectionsFar(): seq[tuple[size: float, misread, as_round: int]] =
-    ## Count far planes sent through sphere and back whose divisor leaves flat weight, and those
-    ##   rule takes for round; evidence alone, as rounding of far flat bulk leaves round weight.
+    ## Count far planes sent through sphere and back whose divisor leaves flat weight.
+    ##   Count too those rule takes for round.
+    ##   Count is evidence alone, as rounding of far flat bulk leaves round weight.
     for size in SIZES_FAR:
       var misread, as_round = 0
       for _ in 1..REFLECTIONS_BACK:
@@ -417,9 +490,10 @@ when IS_CONFORMAL:
 
 
     proc readBand(): tuple[at_origin, translated: float, flips: int] =
-      ## Read divisor of round point at origin with residue 2e-9 on 𝟙, before and after
-      ##   translation by 10; count rotations about origin that move residue just past
-      ##   tolerance across it, as largest coefficient grows.
+      ## Read divisor of round point at origin with residue 2e-9 on 𝟙.
+      ##   Read it before and after translation by 10.
+      ##   Count rotations about origin that move residue just past tolerance across it.
+      ##     Residue crosses tolerance as largest coefficient grows.
       var point, translation, origin: Multivector
       point[Basis.origin] = 1
       point[Basis.scalarAnti] = 2e-9
@@ -446,6 +520,7 @@ proc main() =
       &"{holdOperatorsMotion():.1e}"
   echo &"{NAME_ALGEBRA}: homogeneity, worst error: {holdHomogeneity():.1e}"
   echo &"{NAME_ALGEBRA}: covariance under rigid motion, worst error: {holdCovariance():.1e}"
+  echo &"{NAME_ALGEBRA}: forms of type against whole forms, worst error: {holdTyped():.1e}"
   when IS_CONFORMAL:
     let (error_flat, error_motion) = holdIdentities()
     echo &"{NAME_ALGEBRA}: flat antidot against flat weight squared, worst error: " &

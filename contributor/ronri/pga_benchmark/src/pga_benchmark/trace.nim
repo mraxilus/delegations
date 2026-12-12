@@ -1,18 +1,19 @@
 ## Read machine's work per measurand from trace valgrind's `lackey` writes over `machine`.
-##   Trace lists every instruction executed, `I  <address>,<length>`, and after it every access
-##     it made, each `<address>,<bytes>`: load ` L`, store ` S`, and modify ` M`, which loads
-##     and stores same bytes. Valgrind's own lines open `==`, and reader skips them.
+##   Trace lists every instruction executed, `I  <address>,<length>`. Every access it made
+##     follows it, each `<address>,<bytes>`: load ` L`, store ` S`, and modify ` M`. Modify
+##     loads and stores same bytes. Valgrind's own lines open `==`, and reader skips them.
 ##   Trace names no function, so `machine` writes runtime entry of every wrapper and of driver
-##     calling them, and symbol table (`nm -S`) gives driver's extent and binary's text.
+##     calling them. Symbol table (`nm -S`) gives driver's extent and binary's text.
 ##   Wrapper's work opens at instruction at its entry and closes at first instruction back in
-##     driver: its own instructions, its return, and every function it calls; never call
-##     instruction, nor what driver does with result. So count is callgrind's inclusive cost.
-##   Instruction outside binary's text runs in shared object, such as C library, whose code
-##     processor may select at load; wrapper reaching one says so, and band of its counts is
+##     driver. It holds its own instructions, its return, and every function it calls. It never
+##     holds call instruction, nor what driver does with result. So count is callgrind's
+##     inclusive cost.
+##   Instruction outside binary's text runs in shared object, such as C library. Processor may
+##     select its code at load. Wrapper reaching one says so, and band of its counts is
 ##     zero no longer (VII.12).
 ##   Copy of wrapper is read as wrapper is, apart, and its original says whether they agree.
 ##
-##   Cost: instruction with `rep` lists once per trip, as callgrind counts it, so fill of
+##   Cost: instruction with `rep` lists once per trip, as callgrind counts it. So fill of
 ##     `rep stos` counts one instruction and 8 bytes per word it writes.
 ##   Cost: trace runs to million lines per algebra; read line by line, never held whole.
 
@@ -53,8 +54,8 @@ type  # Define functions listed and traced, work of each, and state of reader of
 
 
 func parseEntries*(text: string): seq[Entry] =
-  ## Read entries `machine` writes: one `<name>\t<hex address>\t<mark>` per line, driver first;
-  ##   mark is `copy` for copy, and empty or absent with its tab for any other.
+  ## Read entries `machine` writes: one `<name>\t<hex address>\t<mark>` per line, driver first.
+  ##   Mark is `copy` for copy, and empty or absent with its tab for any other.
   for line in text.splitLines:
     if line.len == 0: continue
     let fields = line.split('\t')
@@ -160,8 +161,8 @@ func read*(tally: var Tally, line: string) =
 
 
 func works*(tally: Tally): seq[(string, Work)] =
-  ## Read work of every wrapper, in order `machine` listed them, each beside its copy where it
-  ##   has one; trace must hold each, closed.
+  ## Read work of every wrapper, in order `machine` listed them.
+  ##   Each stands beside its copy where it has one. Trace must hold each, closed.
   if tally.opened.len > 0:
     raise newException(ValueError, "Trace ends inside wrapper; got `" & tally.opened & "`.")
   for id in tally.works_copy.keys:

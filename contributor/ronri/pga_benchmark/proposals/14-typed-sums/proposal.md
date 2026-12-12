@@ -108,6 +108,10 @@ each coefficient against the coefficients of the operands, and each type against
 a named type has exactly the bases of a result, the result must take that type. A copy whose sum
 takes the named type with the fewest bases that holds both fails it at rga4d.
 
+The suites of the change run at 64 and at 32 bits. The reference of a scalar sum rounds the scalar
+to `Coefficient`, as the library does, so each comparison stays exact at both widths. A reference
+in float64 fails at 32 bits, at each algebra.
+
 `copies.nim` counts each `nimCopy` call that an operation adds to the assignment of its result,
 on Node. With the change, no operation adds one at rga3d, rga4d, cga4d and cga5d. There it holds
 136, 171, 171 and 210 operations. At pin it fails at each of those algebras on `Multivector +`,

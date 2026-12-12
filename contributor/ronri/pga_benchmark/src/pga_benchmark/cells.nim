@@ -1,10 +1,10 @@
 ## Read Cayley table as JSON, cell by cell, so evaluation compares tables across library versions.
 ##   Evaluation's `tables` claim compiles one program against library at pin and one against changed
-##     copy; each prints tables through this module, and equal JSON is equal table, signs
+##     copy. Each prints tables through this module, and equal JSON is equal table, signs
 ##     included. Suites run same module against pin, so serialiser evaluation relies on is tested.
-##   Cell is `seq` in every table at pin; library before `3121342` held `Option[BasisSigned]` in
+##   Cell is `seq` in every table at pin. Library before `3121342` held `Option[BasisSigned]` in
 ##     1D ones, and P12 holds terms in place beside their count. `toTerms` reads `Option`, and any
-##     other cell it can iterate, so one module serves change that brings any of these shapes.
+##     other cell it can iterate. So one module serves change that brings any of these shapes.
 ##
 ##   Cost: serialiser walks every cell, N² for 2D table; 6D is 4 096 cells, milliseconds.
 

@@ -1,6 +1,6 @@
 ## Derive Lengyel's typed objects and hand-rolled operations of 2D conformal geometric algebra.
-##   Reference every dense library operation is measured against at cga4d: each object holds
-##   only components its grade can carry, and each operation spells only terms that survive.
+##   Reference every dense library operation is measured against at cga4d. Each object holds
+##   only components its grade can carry. Each operation spells only terms that survive.
 ##   Origin is e₃ and infinity e₄, as library's `Basis.origin` and `Basis.infinity` name them.
 ##   Scalar is `float`, as library's.
 ##
@@ -16,32 +16,32 @@
 ##   | Antisc.    | t𝟙                                        | E1234                   |
 ##   |------------|-------------------------------------------|-------------------------|
 ##
-##   Forms are derived, not transcribed: each one expands its definition in Lengyel's
-##     exterior algebra, with metric e₁² = e₂² = 1 and e₃ ∙ e₄ = −1, on objects' components
-##     alone. Expansion that derived them reproduced every product, complement, dual, part,
-##     attitude, carrier, center, container and partner of library before any form was
-##     read off. Terathon Math Library (MIT, Eric Lengyel) was read to cross-check layout;
+##   Forms are derived, not transcribed. Each one expands its definition in Lengyel's
+##     exterior algebra, on objects' components alone. Metric is e₁² = e₂² = 1 and e₃ ∙ e₄ = −1.
+##     Expansion that derived them reproduced these maps of library before any form was read
+##     off. They are every product, complement, dual, part, attitude, carrier, center, container
+##     and partner. Terathon Math Library (MIT, Eric Lengyel) was read to cross-check layout;
 ##     nothing is copied from it.
 ##   Each operation's doc states multiply and add counts of its form, i.e. what optimal
-##     code spends; suite `Internal: Inspector` reads them back from emitted C.
-##   No function calls another, and no form binds object: under `--panics:off` call of Nim
-##     function fills its result and checks error flag after it, and Nim 2.4 zero-fills object
-##     that `let` binds to result of template holding `let`; hand code spends neither.
+##     code spends. Suite `Internal: Inspector` reads them back from emitted C.
+##   No function calls another, and no form binds object. Under `--panics:off` call of Nim
+##     function fills its result and checks error flag after it. Nim 2.4 zero-fills object
+##     that `let` binds to result of template holding `let`. Hand code spends neither.
 ##   Each form building object reads its operands into scalars, named as table above names
-##     components, then writes its result from them alone. Result arrives by pointer, which gcc
-##     must take as possible alias of operand; each read before first write lets gcc vectorise,
-##     as hand code returning by value lets it. Suite `Internal: Inspector` holds every
+##     components. It then writes its result from them alone. Result arrives by pointer, which
+##     gcc must take as possible alias of operand. Each read before first write lets gcc
+##     vectorise, as hand code returning by value lets it. Suite `Internal: Inspector` holds every
 ##     reference function to no fill, no copy and no check.
-##   Norms of each part, center norm and radius norm follow Tables 4.28 and 4.29, in order
-##     of book's terms, squared and as root.
+##   Norms of each part, center norm and radius norm follow Tables 4.28 and 4.29. They keep
+##     order of book's terms, squared and as root.
 ##     Each square of round object equals Terathon's `Squared…Norm`, which spells no root.
 ##     Flat bulk and weight squares of flat object equal `SquaredBulkNorm` and
-##       `SquaredWeightNorm` of `TSRigid2D.h`; Terathon spells no zero round square of flat.
+##       `SquaredWeightNorm` of `TSRigid2D.h`. Terathon spells no zero round square of flat.
 ##     Center norm squared is ‖𝐮‖∙² + ‖𝐮‖□², i.e. (4.43). Library declares `|⊙` as error, so
-##       center norm pairs no library form, and stands in `MISSING` of catalogue as gap.
-##     Radius root is homogeneous scalar: real object holds root on 𝟙, imaginary one holds
+##       center norm pairs no library form. It stands in `MISSING` of catalogue as gap.
+##     Radius root is homogeneous scalar. Real object holds root on 𝟙, imaginary one holds
 ##       root of negated square on 𝟏. Library roots 𝟙 alone, so imaginary object reads NaN there.
-##   Cost: flat objects are operands of parts and norms alone; every other typed map takes
+##   Cost: flat objects are operands of parts and norms alone. Every other typed map takes
 ##     round objects, and gives flats only as results, as carrier does.
 
 {.experimental: "strictFuncs".}
@@ -782,7 +782,7 @@ func partner*(a: PointRound): PointRound {.inline.} =
 
 func partner*(d: Dipole): Dipole {.inline.} =
   ## Get partner of dipole; 15 mul, 6 add.
-  ##   Carrier and flat weight scale by ‖carrier normal‖²; flat position takes
+  ##   Carrier and flat weight scale by ‖carrier normal‖². Flat position takes
   ##   f = gʷ² − pʷ² + gˣpʸ − gʸpˣ along normal and gʷpʷ across it.
   let
     (dᵍˣ, dᵍʸ, dᵍʷ) = (d.g.x, d.g.y, d.g.w)

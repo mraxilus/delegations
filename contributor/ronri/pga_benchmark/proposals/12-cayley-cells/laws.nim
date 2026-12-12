@@ -1,6 +1,7 @@
 ## Hold Cayley cell to its bound, order, equality and exports, as `cayley-cells` builds it.
 ##   Evaluation runs this at each algebra its claim names; exit code is verdict of every law.
-##     Library carries base of proposal, then its change.
+##     Library is pin with change of proposal, or stack of proposal that builds on it.
+##     P01 runs this on its own stack, so walk reads each table P01 derives there.
 ##   Size law: `add` stops build where cell overflows, so every table fits its cells.
 ##     Law holds size tight too: some cell of ⟑ and of ⟇ holds `TERMS_CELL` terms.
 ##       So smaller cell holds no table.
@@ -13,6 +14,7 @@
 ##       So same terms compare equal, and other terms, order or count do not.
 ##     Every slot past count of every cell of each exported table holds default term.
 ##       Walk runs at run time, so it also holds reads of cell callable there.
+##       Walk reads tables of pin by name; tables P08 and P03 add come from P01's builders.
 ##   Read law: `len`, `[]` and `items` of each cell read its terms.
 ##     `$` reads as `seq` of same terms reads, so caller of `$` sees no change.
 ##   Surface law: umbrella exports four reads of cell and no builder, as D34 b of #921 rules.
@@ -158,9 +160,6 @@ proc main(): int =
   for order in Order:
     hold CAYLEYS_WEDGES_TRANS.base[order]
     hold CAYLEYS_WEDGES_TRANS.anti[order]
-  when IS_RIGID:
-    hold CAYLEYS_SUPPORT.base
-    hold CAYLEYS_SUPPORT.anti
   when IS_CONFORMAL:
     hold CAYLEY_CARRIER
     hold CAYLEYS_PARTS.bulk.flat
@@ -168,11 +167,6 @@ proc main(): int =
     hold CAYLEYS_NORM_SQUARED.bulk.flat
     hold CAYLEYS_NORM_SQUARED.weight.flat
     hold CAYLEYS_NORM_SQUARED_RADIUS
-    hold CAYLEY_CARRIER_CO
-    hold CAYLEY_CENTER
-    hold CAYLEY_CONTAINER
-    hold CAYLEY_PARTNER_CONTAINER
-    hold CAYLEY_PARTNER_MEET
   echo &"cayley-cells: laws hold at {cells} cells of {tables} tables, at {DIMENSIONS}D, " &
     &"conformal {IS_CONFORMAL}"
   0

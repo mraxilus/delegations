@@ -1,32 +1,34 @@
 ## Hold names of geometric objects as aliases of basis-set types (`object-names`).
 ##   Evaluation compiles this against library with change applied, at each algebra its claim
-##     names; exit code is verdict: every law below holds, or program stops on assertion.
+##     names. Exit code is verdict: every law below holds, or program stops on assertion.
 ##   Object names stand at rga3d, rga4d, cga4d and cga5d, algebras of 2D and 3D space book uses.
-##     Each name is alias of named basis-set type of library, so it adds no type: product of P04
+##     Each name is alias of named basis-set type of library, so it adds no type. Product of P04
 ##     that reaches its bases is that object, and value is library's.
-##   Laws: wedge of two points is line, and of three plane at rga4d; wedge of two round points is
+##   Laws: wedge of two points is line, and of three plane at rga4d. Wedge of two round points is
 ##     dipole, of three circle, and of four sphere at cga5d. Each wedge equals library's on whole
 ##     multivectors.
 ##   Parity laws, at all nine: `MultivectorEvenAnti` holds bases of even antigrade, n less
-##     grade, and `MultivectorOddAnti` those of odd. Each is alias of grade type of same bases,
-##     and product of two of odd antigrade is of even antigrade, as type and as value.
+##     grade. `MultivectorOddAnti` holds those of odd. Each is alias of grade type of same bases.
+##     Product of two of odd antigrade is of even antigrade, as type and as value.
 ##   Motion laws, at all four: `Motor` is `MultivectorEvenAnti` and `Flector` is
-##     `MultivectorOddAnti`, so each names one parity at every dimension. Product of two
+##     `MultivectorOddAnti`. So each names one parity at every dimension. Product of two
 ##     reflections lies in motor, and of one or three in flector. Reflection is in line at rga3d,
-##     plane at rga4d, circle at cga4d and sphere at cga5d; each type holds 2ⁿ⁻¹ coefficients.
-##   At cga5d, bases of each operator of chapter 5 of book lie in type its text names: rigid
-##     motor, translation, circle rotation and dilation in motor; rigid flector and sphere in
-##     flector.
-##   Flat laws, at cga4d and cga5d: round point wedge e₅ is flat point (e₄ at cga4d), round
-##     point wedge flat point is flat line, and at cga5d round point wedge flat line is flat
-##     plane; flat line meets flat plane at flat point, or two flat lines meet at it at cga4d.
-##     Each flat name holds bases of its object, spelled in runs as P04 spells its sets, since
-##     Nim matches static set by form its literal folds to: literal list keeps its form, so
-##     `{E41, E42, E43}` is no type product returns.
+##     plane at rga4d, circle at cga4d and sphere at cga5d. Each type holds 2ⁿ⁻¹ coefficients.
+##   At cga5d, bases of each operator of chapter 5 of book lie in type its text names:
+##     - rigid motor, translation, circle rotation and dilation in motor;
+##     - rigid flector and sphere in flector.
+##   Flat laws, at cga4d and cga5d:
+##     - round point wedge e₅ is flat point (e₄ at cga4d);
+##     - round point wedge flat point is flat line;
+##     - at cga5d round point wedge flat line is flat plane;
+##     - flat line meets flat plane at flat point, or two flat lines meet at it at cga4d.
+##     Each flat name holds bases of its object, spelled in runs as P04 spells its sets.
+##       Nim matches static set by form its literal folds to, and literal list keeps its form.
+##       So `{E41, E42, E43}` is no type product returns.
 ##   Prints name compiler gives type of wedge of two points, and of binding declared with object
-##     name, since alias adds no type to print.
+##     name. It prints that name, since alias adds no type to print.
 ##   At compile time, holds that each name stands where guards of change declare it alone.
-##     Claim runs it at all nine algebras, five where no object name stands, so each guard is
+##     Claim runs it at all nine algebras, five where no object name stands. So each guard is
 ##     held both ways.
 
 {.experimental: "strictFuncs".}
@@ -105,8 +107,8 @@ func holdParityAnti(m: Multivector, is_even: bool) =
 
 
 proc holdParityNames() =
-  ## Hold that each parity named by antigrade holds its bases, as alias of grade type, and that
-  ##   product of two of odd antigrade is of even antigrade, and of three of odd.
+  ## Hold that each parity named by antigrade holds its bases, as alias of grade type.
+  ##   Hold too that product of two of odd antigrade is of even antigrade, and of three of odd.
   doAssert bases(MultivectorEvenAnti) == basesParityAnti(is_even = true),
     &"`MultivectorEvenAnti` must hold bases of even antigrade; got `{bases(MultivectorEvenAnti)}`."
   doAssert bases(MultivectorOddAnti) == basesParityAnti(is_even = false),
@@ -137,8 +139,8 @@ func holdWithin(m: Multivector, b: Bases, what: string) =
 
 when HAS_MOTORS:
   proc holdMotors(T: typedesc) =
-    ## Hold size and parity of motor and flector, and that product of two reflections lies in
-    ##   motor, and of one or three in flector.
+    ## Hold size and parity of motor and flector.
+    ##   Hold too that product of two reflections lies in motor, and of one or three in flector.
     ##   `T` is object each reflection is in: line at rga3d, plane at rga4d, circle at cga4d,
     ##     sphere at cga5d. Motor holds even antigrades at each, as book gives it.
     doAssert Motor is MultivectorEvenAnti and Flector is MultivectorOddAnti,
@@ -160,8 +162,8 @@ when HAS_MOTORS:
 when HAS_NAMES_CONFORMAL and DIMENSIONS == 5:
   func holdOperatorsOfBook() =
     ## Hold that bases of each operator of chapter 5 of book lie in type its text names.
-    ##   Text calls general motor 16 components of even antigrade, dilation operator motor, and
-    ##     sphere flector; rigid motor and flector are rigid ones times e₅.
+    ##   Text calls general motor 16 components of even antigrade. It calls dilation operator
+    ##     motor, and sphere flector. Rigid motor and flector are rigid ones times e₅.
     const
       rigid_motor = {Basis.E415, Basis.E425, Basis.E435, Basis.E12345, Basis.E235, Basis.E315,
         Basis.E125, Basis.E5}  #  Quote Equation 5.1.

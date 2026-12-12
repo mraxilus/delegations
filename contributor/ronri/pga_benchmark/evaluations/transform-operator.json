@@ -3,7 +3,7 @@
   "kind": "evaluation",
   "name": "transform-operator",
   "path": "proposals/13-transform-operator",
-  "edits_digest": "8564dc63e1fe37be",
+  "edits_digest": "eae1577479dae5d7",
   "taken": {
     "date": "2026-12-06",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 173",
@@ -3545,7 +3545,7 @@
       "at_most": 1.1,
       "passed": true,
       "detail": [
-        "cga5d peak 210.5 → 210.7 MiB, 2.97 → 3.06 s, ×1.00"
+        "cga5d peak 210.2 → 210.3 MiB, 3.10 → 3.44 s, ×1.00, median of 5 rounds"
       ]
     },
     {
@@ -3555,7 +3555,7 @@
       "at_most": 1.2,
       "passed": true,
       "detail": [
-        "cga6d peak 615.5 → 616.6 MiB, 9.51 → 10.32 s, ×1.09"
+        "cga6d peak 615.0 → 615.4 MiB, 10.16 → 10.22 s, ×1.03, median of 5 rounds"
       ]
     }
   ]

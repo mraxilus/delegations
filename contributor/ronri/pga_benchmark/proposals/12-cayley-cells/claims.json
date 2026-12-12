@@ -1,6 +1,6 @@
 {
   "status": "proposed",
-  "builds_on": ["partner-sign", "homogeneous-scalar"],
+  "builds_on": [],
   "claims": [
     {
       "kind": "suites"
@@ -40,77 +40,42 @@
         ["CAYLEYS_NORM_SQUARED.weight.round", "CAYLEYS_NORM_SQUARED.weight.round"],
         ["CAYLEY_ATTITUDE", "CAYLEY_ATTITUDE"],
         ["CAYLEYS_WEDGES_TRANS.base[Order(0)]", "CAYLEYS_WEDGES_TRANS.base[Order(0)]"],
-        ["CAYLEYS_WEDGES_TRANS.base[Order(1)]", "CAYLEYS_WEDGES_TRANS.base[Order(1)]"],
-        ["CAYLEYS_WEDGES_TRANS.base[Order(2)]", "CAYLEYS_WEDGES_TRANS.base[Order(2)]"]
-      ]
-    },
-    {
-      "kind": "tables",
-      "algebras": ["rga3d", "rga4d", "rga5d", "rga6d", "cga3d", "cga4d", "cga5d", "cga6d"],
-      "pairs": [
-        ["CAYLEYS_WEDGES_TRANS.base[Order(3)]", "CAYLEYS_WEDGES_TRANS.base[Order(3)]"]
-      ]
-    },
-    {
-      "kind": "tables",
-      "algebras": ["rga4d", "rga5d", "rga6d", "cga4d", "cga5d", "cga6d"],
-      "pairs": [
-        ["CAYLEYS_WEDGES_TRANS.base[Order(4)]", "CAYLEYS_WEDGES_TRANS.base[Order(4)]"]
-      ]
-    },
-    {
-      "kind": "tables",
-      "algebras": ["rga5d", "rga6d", "cga5d", "cga6d"],
-      "pairs": [
-        ["CAYLEYS_WEDGES_TRANS.base[Order(5)]", "CAYLEYS_WEDGES_TRANS.base[Order(5)]"]
-      ]
-    },
-    {
-      "kind": "tables",
-      "algebras": ["rga6d", "cga6d"],
-      "pairs": [
-        ["CAYLEYS_WEDGES_TRANS.base[Order(6)]", "CAYLEYS_WEDGES_TRANS.base[Order(6)]"]
-      ]
-    },
-    {
-      "kind": "tables",
-      "terms": "sorted",
-      "algebras": ["rga2d", "rga3d", "rga4d", "rga5d", "rga6d", "cga3d", "cga4d", "cga5d", "cga6d"],
-      "pairs": [
         ["CAYLEYS_WEDGES_TRANS.anti[Order(0)]", "CAYLEYS_WEDGES_TRANS.anti[Order(0)]"],
+        ["CAYLEYS_WEDGES_TRANS.base[Order(1)]", "CAYLEYS_WEDGES_TRANS.base[Order(1)]"],
         ["CAYLEYS_WEDGES_TRANS.anti[Order(1)]", "CAYLEYS_WEDGES_TRANS.anti[Order(1)]"],
+        ["CAYLEYS_WEDGES_TRANS.base[Order(2)]", "CAYLEYS_WEDGES_TRANS.base[Order(2)]"],
         ["CAYLEYS_WEDGES_TRANS.anti[Order(2)]", "CAYLEYS_WEDGES_TRANS.anti[Order(2)]"]
       ]
     },
     {
       "kind": "tables",
-      "terms": "sorted",
       "algebras": ["rga3d", "rga4d", "rga5d", "rga6d", "cga3d", "cga4d", "cga5d", "cga6d"],
       "pairs": [
+        ["CAYLEYS_WEDGES_TRANS.base[Order(3)]", "CAYLEYS_WEDGES_TRANS.base[Order(3)]"],
         ["CAYLEYS_WEDGES_TRANS.anti[Order(3)]", "CAYLEYS_WEDGES_TRANS.anti[Order(3)]"]
       ]
     },
     {
       "kind": "tables",
-      "terms": "sorted",
       "algebras": ["rga4d", "rga5d", "rga6d", "cga4d", "cga5d", "cga6d"],
       "pairs": [
+        ["CAYLEYS_WEDGES_TRANS.base[Order(4)]", "CAYLEYS_WEDGES_TRANS.base[Order(4)]"],
         ["CAYLEYS_WEDGES_TRANS.anti[Order(4)]", "CAYLEYS_WEDGES_TRANS.anti[Order(4)]"]
       ]
     },
     {
       "kind": "tables",
-      "terms": "sorted",
       "algebras": ["rga5d", "rga6d", "cga5d", "cga6d"],
       "pairs": [
+        ["CAYLEYS_WEDGES_TRANS.base[Order(5)]", "CAYLEYS_WEDGES_TRANS.base[Order(5)]"],
         ["CAYLEYS_WEDGES_TRANS.anti[Order(5)]", "CAYLEYS_WEDGES_TRANS.anti[Order(5)]"]
       ]
     },
     {
       "kind": "tables",
-      "terms": "sorted",
       "algebras": ["rga6d", "cga6d"],
       "pairs": [
+        ["CAYLEYS_WEDGES_TRANS.base[Order(6)]", "CAYLEYS_WEDGES_TRANS.base[Order(6)]"],
         ["CAYLEYS_WEDGES_TRANS.anti[Order(6)]", "CAYLEYS_WEDGES_TRANS.anti[Order(6)]"]
       ]
     },
@@ -127,94 +92,30 @@
       ]
     },
     {
-      "kind": "tables",
-      "against": "base",
-      "algebras": ["rga2d", "rga3d", "rga4d", "rga5d", "rga6d"],
-      "pairs": [
-        ["CAYLEYS_SUPPORT.base", "CAYLEYS_SUPPORT.base"],
-        ["CAYLEYS_SUPPORT.anti", "CAYLEYS_SUPPORT.anti"]
-      ]
-    },
-    {
-      "kind": "tables",
-      "against": "base",
-      "algebras": ["cga3d", "cga4d", "cga5d", "cga6d"],
-      "pairs": [
-        ["CAYLEY_CARRIER_CO", "CAYLEY_CARRIER_CO"],
-        ["CAYLEY_CENTER", "CAYLEY_CENTER"],
-        ["CAYLEY_CONTAINER", "CAYLEY_CONTAINER"],
-        ["CAYLEY_PARTNER_CONTAINER", "CAYLEY_PARTNER_CONTAINER"],
-        ["CAYLEY_PARTNER_MEET", "CAYLEY_PARTNER_MEET"]
-      ]
-    },
-    {
-      "kind": "tables",
-      "against": "base",
-      "algebras": ["cga4d"],
-      "pairs": [
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(0)]", "CAYLEYS_WEDGES_TRANS.anti[Order(0)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(1)]", "CAYLEYS_WEDGES_TRANS.anti[Order(1)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(2)]", "CAYLEYS_WEDGES_TRANS.anti[Order(2)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(3)]", "CAYLEYS_WEDGES_TRANS.anti[Order(3)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(4)]", "CAYLEYS_WEDGES_TRANS.anti[Order(4)]"]
-      ]
-    },
-    {
-      "kind": "tables",
-      "against": "base",
-      "algebras": ["cga5d"],
-      "pairs": [
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(0)]", "CAYLEYS_WEDGES_TRANS.anti[Order(0)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(1)]", "CAYLEYS_WEDGES_TRANS.anti[Order(1)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(2)]", "CAYLEYS_WEDGES_TRANS.anti[Order(2)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(3)]", "CAYLEYS_WEDGES_TRANS.anti[Order(3)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(4)]", "CAYLEYS_WEDGES_TRANS.anti[Order(4)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(5)]", "CAYLEYS_WEDGES_TRANS.anti[Order(5)]"]
-      ]
-    },
-    {
-      "kind": "tables",
-      "against": "base",
-      "algebras": ["cga6d"],
-      "pairs": [
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(0)]", "CAYLEYS_WEDGES_TRANS.anti[Order(0)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(1)]", "CAYLEYS_WEDGES_TRANS.anti[Order(1)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(2)]", "CAYLEYS_WEDGES_TRANS.anti[Order(2)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(3)]", "CAYLEYS_WEDGES_TRANS.anti[Order(3)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(4)]", "CAYLEYS_WEDGES_TRANS.anti[Order(4)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(5)]", "CAYLEYS_WEDGES_TRANS.anti[Order(5)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(6)]", "CAYLEYS_WEDGES_TRANS.anti[Order(6)]"]
-      ]
-    },
-    {
       "kind": "program",
       "path": "laws.nim",
       "algebras": ["rga2d", "rga3d", "rga4d", "rga5d", "rga6d", "cga3d", "cga4d", "cga5d", "cga6d"]
     },
     {
       "kind": "build",
-      "against": "base",
       "algebra": "cga5d",
       "metric": "peak",
       "at_most": 1.25
     },
     {
       "kind": "build",
-      "against": "base",
       "algebra": "cga5d",
       "metric": "seconds",
       "at_most": 2.25
     },
     {
       "kind": "build",
-      "against": "base",
       "algebra": "cga6d",
       "metric": "peak",
       "at_most": 1.3
     },
     {
       "kind": "build",
-      "against": "base",
       "algebra": "cga6d",
       "metric": "seconds",
       "at_most": 2.6
