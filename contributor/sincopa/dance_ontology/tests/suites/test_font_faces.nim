@@ -1,14 +1,15 @@
-## Hold font faces every page ships to what they claim, and every style sheet to font families
-##   it names.
+## Hold font faces every page ships to what they claim.
+##   Hold every style sheet to font families it names.
 ##
-##   Font faces themselves are fetched, so nothing here reaches network or reads one:
-##     laws are about which font faces are named, and about where they land in page.
-##   Two tables name same font faces from opposite ends -- one pins bytes, other names
-##     family each answers to -- and pair that drifts is fault neither file shows
-##     on its own, so it is checked here.
-##   Style sheets are read as text, rule by rule, and never rendered.  Which font face draws each
-##     codepoint is beyond them, so `koch drive` holds coverage, as it resolves what `drive`
-##     reads on every page (CONTRIBUTOR.md, Pages and assets).
+##   Font faces themselves are fetched, so nothing here reaches network or reads one.
+##     Laws are about which font faces are named, and about where they land in page.
+##   Two tables name same font faces from opposite ends.
+##     One pins bytes, other names family each answers to.
+##     Pair that drifts is fault neither file shows on its own, so it is checked here.
+##   Style sheets are read as text, rule by rule, and never rendered.
+##     Which font face draws each codepoint is beyond them.
+##     So `koch drive` holds coverage, as it resolves what `drive` reads on every page.
+##     `CONTRIBUTOR.md`, Pages and assets, asks that.
 
 {.experimental: "strictFuncs".}
 
@@ -17,7 +18,7 @@ import std/[os, sequtils, strutils, unittest]
 import ../../design/[font_faces, page]
 
 
-const
+const  #  Hold pages font faces are joined to, and paths of store and Explorer.
   DOCUMENT = "<!doctype html>\n<html>\n<head>\n<title>T</title>\n" &
       "<style>p{}</style>\n</head>\n<body>x</body>\n</html>"
     ## Hold whole page, of shape `pages/app/index.html` carries.
@@ -38,7 +39,7 @@ proc stub(directory: string) =
 
 func styles(markup: string): string =
   ## Join every `<style>` block of markup, comments cut, so no brace of script or comment
-  ##   reads as rule.
+  ##     reads as rule.
   var at = 0
   while true:
     let opens = markup.find("<style", at)
@@ -89,8 +90,8 @@ func toFamilies(stack: string): seq[string] =
 
 func stackDeclared(style_sheet, selector: string): seq[string] =
   ## Read families, in order, that last font family declaration of `selector` names.
-  ##   One custom property is resolved, as audit's `checkFontFamilies` resolves one; shorthand
-  ##     `font` gives its families after size, so stack starts at its first family.
+  ##   One custom property is resolved, as audit's `checkFontFamilies` resolves one.
+  ##   Shorthand `font` gives its families after size, so stack starts at its first family.
   var value = ""
   for declaration in declarations(style_sheet, selector):
     let parts = declaration.split(':', maxsplit = 1)
@@ -111,18 +112,18 @@ func stackDeclared(style_sheet, selector: string): seq[string] =
 
 
 suite "Internal: Font faces":
-  let directory = getTempDir() / "dance_font_faces_test"
+  let directory = getTempDir() / ("dance_font_faces_test_" & $getCurrentProcessId())
   removeDir(directory)
   stub(directory)
 
 
   test "every font face named here is one repository's store declares":
-    ## Store holds digest and address, this project holds choice (repository issue 116),
-    ##   and pair has to meet somewhere.
-    ##   It is checked here rather than left to build: suite reads no network, so font face named
-    ##     that store lacks fails on checkout, before `drive` asks store.
-    ##   Read as text rather than imported, so this test depends on declaration and not on curator's
-    ##     module staying shaped as it is.
+    #  Store holds digest and address, this project holds choice (repository issue 116).
+    #    Pair has to meet somewhere.
+    #    It is checked here rather than left to build: suite reads no network.
+    #      So font face named that store lacks fails on checkout, before `drive` asks store.
+    #    Read as text rather than imported.
+    #      So this test depends on declaration, and not on curator's module staying shaped as it is.
     check fileExists(STORE)
     let declared = readFile(STORE)
     for (file, _, _, _) in font_faces.FONT_FACES:
@@ -138,7 +139,7 @@ suite "Internal: Font faces":
 
 
   test "each font face declares media type and format of its own file":
-    ## Hold that each rule says which of TrueType and woff2 its bytes are: both travel side by side.
+    #  Hold that each rule says which of TrueType and woff2 its bytes are: both travel side by side.
     check formatDeclared("NotoSans-Regular.ttf") == (media: "font/ttf", format: "truetype")
     check formatDeclared("commit-mono-latin-400-normal.woff2") ==
         (media: "font/woff2", format: "woff2")
@@ -150,9 +151,9 @@ suite "Internal: Font faces":
 
 
   test "every Noto font face ships whole, as TrueType of its own release":
-    ## Enforce Article X.8, which ships Noto whole and never as subset: Noto was chosen so no
-    ##   character of page falls outside its font faces, and subset undoes that.
-    ##   Commit Mono is no Noto, and keeps its subset.
+    #  Enforce Article X.8, which ships Noto whole and never as subset.
+    #    Noto was chosen so no character of page falls outside its font faces; subset undoes that.
+    #    Commit Mono is no Noto, and keeps its subset.
     for (file, family, _, _) in font_faces.FONT_FACES:
       if family.startsWith("Noto"):
         checkpoint(file)
@@ -164,8 +165,8 @@ suite "Internal: Font faces":
     let style = fontFaceStyle(directory)
     for family in ["Noto Serif", "Noto Sans", "Commit Mono", "Noto Sans Math"]:
       check ("font-family:\"" & family & "\"") in style
-    # Commit Mono carries its ligatures in `calt`, on by default until something
-    # sets this property; setting it at root means no later reset can lose them.
+    # Commit Mono carries its ligatures in `calt`, on by default until something sets this property.
+    #   Setting it at root means no later reset can lose them.
     check "font-variant-ligatures:contextual" in style
 
 
@@ -192,11 +193,12 @@ suite "Internal: Font faces":
 
 
   test "dressing is not doubled where it runs twice":
-    ## Build dresses every page under `build/`, and not only pages this run wrote,
-    ##   so page left there by earlier run is dressed again.
-    ##   Law is that second dressing gives same page, and it was claimed here without ever dressing
-    ##     twice: `build/simulation/artifact.html` grew 223 kB on every `pages` run, from 10.9 MB
-    ##     toward limit published page has to stay under.
+    #  Build dresses every page under `build/`, and not only pages this run wrote.
+    #    So page left there by earlier run is dressed again.
+    #    Law is that second dressing gives same page.
+    #      It was claimed here without ever dressing twice.
+    #      `build/simulation/artifact.html` grew 223 kB on every `pages` run, from 10.9 MB.
+    #      It grew toward limit published page has to stay under.
     for page in [DOCUMENT, FRAGMENT]:
       let
         once = dressPage(page, fontFaceStyle(directory))
@@ -207,9 +209,9 @@ suite "Internal: Font faces":
 
 
   test "every heading takes serif font family":
-    ## Enforce X.8: headings and titles take Noto Serif, and record says pages follow it.
-    ##   Heading rules of Explorer and of shared style sheet of workbench named no font family, so
-    ##     every heading took body's Noto Sans (repository issue 391).
+    #  Enforce X.8: headings and titles take Noto Serif, and record says pages follow it.
+    #    Heading rules of Explorer and of shared style sheet of workbench named no font family.
+    #      So every heading took body's Noto Sans (repository issue 391).
     for (style_sheet, selectors) in [
       (page.STYLE.styles, @["h1", "h2", "h3"]),
       (readFile(PATH_APP).styles, @["h1", "h2", "h3", "h4"]),
@@ -221,10 +223,10 @@ suite "Internal: Font faces":
 
 
   test "every stack falls back to font families that draw what its own font family lacks":
-    ## Check fallbacks: Noto Sans and Noto Serif draw no arrow, and Commit Mono draws no `⇄`, read
-    ##   with fontconfig 2.15.0 on 2026-10-02 from files of store's digests.  So pages drew
-    ##   five arrows from whatever font face their reader's machine had (repository issue 391).
-    ##   Noto Sans Math draws all five, and Commit Mono draws `✓`, which other three lack.
+    #  Check fallbacks: Noto Sans and Noto Serif draw no arrow, and Commit Mono draws no `⇄`.
+    #    Read with fontconfig 2.15.0 on 2026-10-02, from files of store's digests.
+    #    So pages drew five arrows from whatever font face their reader's machine had (issue 391).
+    #    Noto Sans Math draws all five, and Commit Mono draws `✓`, which other three lack.
     for (style_sheet, selectors) in [
       (page.STYLE.styles, @["body", "h1", "code"]),
       (readFile(PATH_APP).styles, @["body", "h1"]),
@@ -238,8 +240,8 @@ suite "Internal: Font faces":
 
 
   test "every stack of workbench names font families it ships, then generic family alone":
-    ## Enforce X.8: page never names font face viewer may lack.
-    ##   Fault it pins: stack naming face of system, as `Georgia` or `Menlo`, before generic family.
+    #  Enforce X.8: page never names font face viewer may lack.
+    #    Fault it pins: stack naming face of system, as `Georgia` or `Menlo`, before generic family.
     var shipped: seq[string]
     for (_, family, _, _) in font_faces.FONT_FACES: shipped.add family
     for selector in ["body", "h1", "code"]:
@@ -253,13 +255,16 @@ suite "Internal: Font faces":
 
 
   test "dressed page declares utf-8 ahead of its font face block":
-    ## Guard charset: font face block is half megabyte of ASCII, and browser that opens page from
-    ##   file guesses its charset from bytes ahead of first that is not ASCII.  Reference and
-    ##   whole-cloth page declared none, and Chromium 141 read both as windows-1250 on 2026-10-02
-    ##   once block grew (repository issue 391).
+    #  Guard charset: font face block is half megabyte of ASCII.
+    #    Browser opening page from file guesses charset from bytes ahead of first non-ASCII byte.
+    #    Reference and whole-cloth page declared none (repository issue 391).
+    #      Once block grew, Chromium 141 read both as windows-1250 on 2026-10-02.
     for page in [DOCUMENT, FRAGMENT]:
       checkpoint(page)
       let
         dressed = dressPage(page, fontFaceStyle(directory))
         declared = dressed.find("<meta charset=\"utf-8\">")
       check declared >= 0 and declared < dressed.find("@font-face") and declared < 1024
+
+  # Clear folder of this run, which no later run reads, since its name holds process id.
+  removeDir(directory)

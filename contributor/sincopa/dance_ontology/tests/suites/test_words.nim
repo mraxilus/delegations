@@ -1,25 +1,24 @@
 ## Hold table report shows to words report can say.
-##   `simulation/words` is one translation table, and `simulation/verdicts.md` opens by
-##     printing it, so reader knows what each phrase means.  Printed table is
-##     written out by hand, and it is derived view of `said` (Article I.4).
-##   Nothing read it back, so it went stale: `said` grew `elbow forward` and
-##     table never named it, while every other law passed.
-##   Law walks every phrase `said` can return, strikes out each term table
-##     names, and demands nothing is left over.  Residue is word reader meets
-##     with no entry to read it by.
+##   `simulation/words` is one translation table, and `simulation/verdicts.md` opens by printing it.
+##     So reader knows what each phrase means.
+##     Printed table is written out by hand, and it is derived view of `said` (Article I.4).
+##   Nothing read it back, so it went stale: `said` grew `elbow forward` and table never named it.
+##     Every other law passed meanwhile.
+##   Law walks every phrase `said` can return, and strikes out each term table names.
+##     It demands nothing is left over.
+##     Residue is word reader meets with no entry to read it by.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, os, strformat, strutils, tables, unittest]
-
-import std/[json, jsonutils]
+import std/[algorithm, json, jsonutils, options, os, strformat, strutils, tables, unittest]
 from std/unicode import runeLen
+
 import ../../simulation/[body, read, readings, rig, verdicts, words]
 from ../../src/dance_ontology/measure import `$`, `'turns`, `+`, Metres, Turns
-from ../../src/dance_ontology/rotation import Dancer, QuarterTurns, facing, name, seenAfter
+from ../../src/dance_ontology/rotation import Dancer, facing, name, QuarterTurns, seenAfter
 
 
-const
+const  #  Locate report, and count columns audit holds each line to.
   REPORT = currentSourcePath().parentDir.parentDir.parentDir / "simulation" / "verdicts.md"
     ## Locate report simulation writes, which opens by printing its translation table.
   COLUMNS_AUDIT = 100
@@ -27,8 +26,8 @@ const
 
 
 func turnedOn(by_lead, by_follow: int; lap = 0'turns): array[Body, Stance] =
-  ## Stand two face to face, then turn each on spot this many quarters to own
-  ##   right, as model counts, and follow `lap` whole turns more.
+  ## Stand two face to face, then turn each on spot this many quarters to own right.
+  ##   Quarters count as model counts, and follow turns `lap` whole turns more.
   ##   Simulation turns anticlockwise seen from above, so turn to right is negative.
   turned(
     turned(standFaceToFace(Metres(1.0)), Body.One, Turns(-float(by_lead) / 4.0)),
@@ -38,8 +37,8 @@ func turnedOn(by_lead, by_follow: int; lap = 0'turns): array[Body, Stance] =
 
 
 iterator phrases(): string =
-  ## Yield every phrase `said` and `facingName` can return, over every reading pose
-  ##   can carry and every state on quarter.
+  ## Yield every phrase `said` and `facingName` can return.
+  ##   Over every reading pose can carry, and every state on quarter.
   for by_lead in 0..3:
     for by_follow in 0..3:
       let named = facingName(turnedOn(by_lead, by_follow))
@@ -93,7 +92,7 @@ suite "Internal: The report shows every word it says":
 
   test "report still prints its translation table":
     # Law below says nothing where table is missing, so terms are demanded
-    # first.
+    #     first.
     check terms.len > 0
     check "wrap" in terms
     check "lock" in terms
@@ -109,14 +108,16 @@ suite "Internal: The report shows every word it says":
 
 
 suite "Internal: The simulation names each facing as the model does":
-  ## Compare `words.LUT_FACING_BY_QUARTERS`, naming state two stand in from where each body
-  ##   sees other, and `rotation.facing`, naming it from each dancer's turn on spot.
-  ##   Neither reads other, so agreement here is evidence and not echo.
+  #  Compare `words.LUT_FACING_BY_QUARTERS` and `rotation.facing`.
+  #    First names state two stand in from where each body sees other.
+  #    Second names it from each dancer's turn on spot.
+  #    Neither reads other, so agreement here is evidence and not echo.
   test "each of sixteen states on quarter carries model's name":
     for by_lead in 0..3:
       for by_follow in 0..3:
-        let want = facing(seenAfter([Dancer.Lead: QuarterTurns(by_lead),
-            Dancer.Follow: QuarterTurns(by_follow)]))
+        let want = facing(seenAfter(
+          [Dancer.Lead: QuarterTurns(by_lead), Dancer.Follow: QuarterTurns(by_follow)]
+        ))
         for lap in [-1'turns, 0'turns, 2'turns]:
           checkpoint &"lead {by_lead}, follow {by_follow}, lap {lap}"
           check facingName(turnedOn(by_lead, by_follow, lap)) == some(want.name)
@@ -129,10 +130,10 @@ suite "Internal: The simulation names each facing as the model does":
 
 
 suite "Internal: The report renders from its kept readings":
-  ## Report is words over readings kept in `simulation/verdicts.json` (`simulation/readings`).
-  ##   Law renders report from those readings and demands written one, byte for
-  ##   byte, so words changed and not rendered again cannot pass.  Stamp is not
-  ##   read here: readings of older physics still render report they gave.
+  #  Report is words over readings kept in `simulation/verdicts.json` (`simulation/readings`).
+  #    Law renders report from those readings and demands written one, byte for byte.
+  #      So words changed and not rendered again cannot pass.
+  #    Stamp is not read here: readings of older physics still render report they gave.
   test "the report is what its kept readings render":
     READINGS_KEPT = parseFile(KEPT_READINGS).jsonTo(Readings)
     let text = render()
@@ -141,11 +142,12 @@ suite "Internal: The report renders from its kept readings":
 
 
   test "every line of the report fits in the audit's hundred columns":
-    ## Report is committed, so audit holds each of its lines to hundred columns, and every
-    ##   reading report may render must fit them.
-    ##   Red first, read 2026-10-11: drawn state `Left to left-lock-high @ -1` came to hold
-    ##     once shoulder's edge held every arm, and its row ran to 102 columns.
-    ##   Domain: every line rendered from readings kept, tables and prose alike.
+    #  Report is committed, so audit holds each of its lines to hundred columns.
+    #    So every reading report may render must fit them.
+    #    Audit passes line that one long token makes wide, and this law does not.
+    #    Red first, read 2026-10-11: drawn state `Left to left-lock-high @ -1` came to hold.
+    #      It held once shoulder's edge held every arm, and its row ran to 102 columns.
+    #    Domain: every line rendered from readings kept, tables and prose alike.
     let lines = readFile(REPORT).splitLines
     var wide: seq[string]
     for k, line in lines:
@@ -156,12 +158,13 @@ suite "Internal: The report renders from its kept readings":
 
 
 suite "Internal: Kept readings of other physics are read again":
-  ## Check that `keptReadings` gives readings only where their stamp is tree's (`physics`), and none
-  ##   otherwise, so verb reads them again.
-  ##   Stamp is read before shape.  Rename in `simulation/` renames readings' fields and
-  ##     changes stamp, so file of other stamp may be of other shape.  Read by shape
-  ##     first, such file stops verb, and nothing reads again.
-  let directory = getTempDir() / "dance_readings_test"
+  #  Check that `keptReadings` gives readings only where their stamp is tree's (`physics`).
+  #    It gives none otherwise, so verb reads them again.
+  #    Stamp is read before shape.
+  #      Rename in `simulation/` renames readings' fields and changes stamp.
+  #      So file of other stamp may be of other shape.
+  #      Read by shape first, such file stops verb, and nothing reads again.
+  let directory = getTempDir() / &"dance_readings_test_{getCurrentProcessId()}"
   removeDir(directory)
   createDir(directory)
 
@@ -205,3 +208,6 @@ suite "Internal: Kept readings of other physics are read again":
 
   test "missing readings are none":
     check keptReadings(directory / "missing.json").isEmpty
+
+  # Clear folder of this run, which no later run reads, since its name holds process id.
+  removeDir(directory)

@@ -2,20 +2,22 @@ discard """
 action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $options $file"
 """
-## Hold planner to engine it plans for: one body in one place, mirror exact, turn keeping
-##   what it claims, and engine standing that turn.
+## Hold planner to engine it plans for.
+##   One body in one place, mirror exact, turn keeping what it claims, and engine standing turn.
 ##
-##   Planner is geometry alone (`simulation/plan`), and engine judges.  Plan placing any
-##     body other than where engine stands it is plan of some other rig, so first law stands
-##     couple from plan and reads every point back.
-##   Mirror is how planner answers wind one way from plan of other way, so it is held to
-##     reflection of every point, not to its own formulas.
-##   Turn is held to what planner claims of every moment, measured here again from points:
-##     hands together, capsules apart, no point leaping.  Then engine stands each moment of it.
+##   Planner is geometry alone (`simulation/plan`), and engine judges.
+##     Plan placing any body other than where engine stands it is plan of some other rig.
+##     So first law stands couple from plan and reads every point back.
+##   Mirror is how planner answers wind one way from plan of other way.
+##     So it is held to reflection of every point, not to its own formulas.
+##   Turn is held to what planner claims of every moment, measured here again from points.
+##     Hands together, capsules apart, no point leaping.
+##     Then engine stands each moment of it.
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"): import std/nimprof
+when compileOption("profiler"):
+  import std/nimprof
 
 import std/[algorithm, math, options, random, sequtils, strformat, unittest]
 
@@ -26,27 +28,29 @@ from ../simulation/shoulder import GIVE_EDGE, outside
 import ../src/dance_ontology/measure
 
 
-const
+const  #  Count samples, and set floors, bounds, winds and holds laws of planner read.
   SAMPLES = 64  ## Count seeded random poses each kinematic law is asked of.
   FLOOR_EDGE = 7
-    ## Set floor of each case judge's law at shoulder's edge reads, so it reads all four: held arm
-    ##   stopped by edge alone, connection inside, free couple past and inside.  39, 57, 49 and 15
-    ##   on 2026-10-11, of 64 poses; floor is half of fewest.
-  PLACED = 1e-4  ## Bound metres engine may stand point from plan's: engine holds single
-                ##   precision, and float's own error over one metre is under this.
+    ## Set floor of each case judge's law at shoulder's edge reads, so it reads all four.
+    ##   Held arm stopped by edge alone, connection inside, free couple past and inside.
+    ##   Counts read 39, 57, 49 and 15 on 2026-10-11, of 64 poses; floor is half of fewest.
+  PLACED = 1e-4
+    ## Bound metres engine may stand point from plan's.
+    ##   Engine holds single precision, and float's own error over one metre is under this.
   WINDS = [0'turns, 0.3'turns, -0.7'turns, 1.25'turns]
     ## List winds mirror law asks: facing, away, and past whole turn.
   HAND_TO_HAND = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Join hands in cross-name two-hand hold, uncrossed Face-to-face: chain this suite turns.
   CROSS = 0.5'turns
-    ## Count turns from rest to its cross, Face-to-back: shortest wind of chain that lifts hands
-    ##   over crown, where they stay.
-  JOINED = 1e-3  ## Bound metres planned joined hands may sit apart: `plan.KEPT` is millimetre
-                ##   squared over whole violation, so one pair is never further.
+    ## Count turns from rest to its cross, Face-to-back.
+    ##   It is shortest wind of chain that lifts hands over crown, where they stay.
+  JOINED = 1e-3
+    ## Bound metres planned joined hands may sit apart.
+    ##   `plan.KEPT` is millimetre squared over whole violation, so one pair is never further.
   TIED = Metres(1e-4)
-    ## Bound metres engine may part tie of hands stood where plan joins them: tenth of millimetre,
-    ##   which single precision holds over one metre.
+    ## Bound metres engine may part tie of hands stood where plan joins them: tenth of millimetre.
+    ##   Single precision holds that over one metre.
 
 
 func randomPlan(rig: Rig, generator: var Rand): Plan =
@@ -88,11 +92,12 @@ func isPast(stance: Stance, arm: Arm, pose: ArmPose): bool =
 
 func asVector(vector: engine.Vector): Vector =
   ## Convert engine's vector to this project's, in same body's own terms.
+  ##   Copy of `test_rigid.asVector`, since each binary links engine alone and shares no module.
   (float(vector.x), float(vector.y), float(vector.z))
 
 proc plainCost(weighing: Weighing, plan: Plan): float =
-  ## Compute cost of pose as planner weighed it before it kept any term: every term reckoned whole
-  ##   from points, every pair's gap measured.
+  ## Compute cost of pose as planner weighed it before it kept any term.
+  ##   Every term is reckoned whole from points, and every pair's gap measured.
   let
     problem = weighing.problem
     placed = place(HUMAN, plan, weighing.wind, problem.is_away, problem.turner)
@@ -112,11 +117,11 @@ proc plainCost(weighing: Weighing, plan: Plan): float =
 
 suite "Internal: Planner and engine are one rig":
   test "gap to point is read from nearest point of segment, wherever point lies along it":
-    ## Read gap from nearest point: planner holds each face as point with radius (`plan.place`), so
-    ##   every gap it keeps to face asks `vector.closest` of segment and point.  Read from segment's
-    ##   start, plan of drawn D01 kept 5.8 cm between palm and forearm where palm sat 5.4 cm inside
-    ##   it, and engine stood that palm 4.3 cm inside forearm, measured 2026-10-02, when palm was
-    ##   point too.
+    #  Read gap from nearest point: planner holds each face as point with radius (`plan.place`).
+    #    So every gap it keeps to face asks `vector.closest` of segment and point.
+    #    Gap read from segment's start failed, measured 2026-10-02, when palm was point too.
+    #      Plan of drawn D01 kept 5.8 cm between palm and forearm where palm sat 5.4 cm inside it.
+    #      Engine stood that palm 4.3 cm inside forearm.
     let point: Vector = (0.5, 0.2, 0.0)
     for (a, b) in [((0.0, 0.0, 0.0), (1.0, 0.0, 0.0)), ((1.0, 0.0, 0.0), (0.0, 0.0, 0.0))]:
       let
@@ -128,12 +133,13 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "joined hands turn against each other only as far as their grip lets":
-    ## Hold that palm to palm, grip locks; by fingertips, it turns freely (`rig.gripFreedom`).  So
-    ##   palms turned off facing break plan held at handshake past its cone, and never held by
-    ##   fingertips.  Fingers turned off opposed, likewise past its twist.
-    ##   Two hands that hold at two depths turn as far as one held nearer fingertips lets,
-    ##     and plan keeps its margin inside cone and twist alike.  Red with freedom set by
-    ##     hand held nearer palm, measured 2026-10-09.
+    #  Hold that palm to palm, grip locks; by fingertips, it turns freely (`rig.gripFreedom`).
+    #    So palms turned off facing past its cone break plan held at handshake.
+    #      They never break plan held by fingertips.
+    #    Fingers turned off opposed, likewise past its twist.
+    #    Two hands that hold at two depths turn as far as one held nearer fingertips lets.
+    #      Plan keeps its margin inside cone and twist alike.
+    #      Red with freedom set by hand held nearer palm, measured 2026-10-09.
     const margin = toRadians(6'deg)
     let (cone, twist) = gripFreedom(HUMAN, gripAtPalm(HUMAN))
     for k in 0..SAMPLES:
@@ -162,12 +168,13 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "engine stands every joint where plan places it, and reads plan back":
-    ## Fail with collarbone's lift read back with lead's sign on both sides: furthest point
-    ##   164 mm off plan, measured 2026-10-02.
-    ##   Stood past rest too, turned by either dancer: plan that turns lead stands follow
-    ##     where lead's turn leaves them, and engine must stand it there.  Red with engine's
-    ##     bodies placed turning follow whatever plan turns: furthest point 1.25 m off plan,
-    ##     measured 2026-10-02.
+    #  Fail with collarbone's lift read back with lead's sign on both sides.
+    #    Furthest point stood 164 mm off plan, measured 2026-10-02.
+    #    Stood past rest too, turned by either dancer.
+    #      Plan that turns lead stands follow where lead's turn leaves them.
+    #      Engine must stand follow there.
+    #    Red with engine's bodies placed turning follow whatever plan turns.
+    #      Furthest point stood 1.25 m off plan, measured 2026-10-02.
     var
       generator = initRand(31)
       worst = 0.0
@@ -207,13 +214,14 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "judge stops at every arm stood past shoulder's edge, held or free, and names it":
-    ## Hold that upper arm past edge by more than `GIVE_EDGE` stops connection holding it, named by
-    ##   its hand, as swing past its range does (`stoppedBy`, `Stop.Swing`).  Free arm past it stops
-    ##   couple, named by its hand (`stoppedFree`, `gives`).  Arm inside stops nothing by swing.
-    ##   Engine's wall keeps every recorded arm inside give, so no recording reaches judge:
-    ##     poses here are seeded, and stood where plan places them, nothing stepped.
-    ##   Red with no reading of edge in judge: arm past edge and inside both swing ranges
-    ##     stopped nothing, held or free.
+    #  Hold that upper arm past edge by more than `GIVE_EDGE` stops connection holding it.
+    #    Stop is named by its hand, as swing past its range does (`stoppedBy`, `Stop.Swing`).
+    #    Free arm past it stops couple, named by its hand (`stoppedFree`, `gives`).
+    #    Arm inside stops nothing by swing.
+    #    Engine's wall keeps every recorded arm inside give, so no recording reaches judge.
+    #      Poses here are seeded, and stood where plan places them, nothing stepped.
+    #    Red with no reading of edge in judge.
+    #      Arm past edge and inside both swing ranges stopped nothing, held or free.
     var
       generator = initRand(43)
       (held_past, held_inside, free_past, free_inside) = (0, 0, 0, 0)
@@ -271,11 +279,11 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "plan curls each free hand toward its palm, where engine holds it":
-    ## Answer Architect, 2026-10-04: free hand hangs relaxed, half curled, as hand at rest does.
-    ##   Its fingertip lies `rig.relaxed` from wrist and `rig.curled` off hand's own line,
-    ##     toward palm; plan places each of its three capsules where engine holds them.
-    ##   Free hand holds nothing, so its depth is whole hand, as `initBounds` keeps it.
-    ##   Red with curl turned across knuckles, 30 degrees off line still, measured 2026-10-09.
+    #  Answer Architect, 2026-10-04: free hand hangs relaxed, half curled, as hand at rest does.
+    #    Its fingertip lies `rig.relaxed` from wrist, and `rig.curled` off hand's line toward palm.
+    #    Plan places each of its three capsules where engine holds them.
+    #    Free hand holds nothing, so its depth is whole hand, as `initBounds` keeps it.
+    #    Red with curl turned across knuckles, 30 degrees off line still, measured 2026-10-09.
     let
       single = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
       free_hands = [(Body.One, Arm.Right), (Body.Two, Arm.Left)]
@@ -299,8 +307,8 @@ suite "Internal: Planner and engine are one rig":
           tip = middle.z + finger * middle.radius
         check Metres(distance(hand.wrist, tip)) =~ HUMAN.relaxed
         check Radians(arccos(clamp(dot(finger, hand.fingers), -1.0, 1.0))) =~ HUMAN.curled
-        # Palm worked out here, from capsules across knuckles and hand's own line, and not
-        # read off plan: palm faces link's negative x for right arm (`rigid.tieFrame`).
+        # Palm worked out here from capsules across knuckles and hand's line, not read off plan.
+        #   Palm faces link's negative x for right arm (`rigid.tieFrame`).
         let
           (thumb, little) = (hand.capsules[PartArm.HandThumb], hand.capsules[PartArm.HandLittle])
           across = unit(little.a - thumb.a).get
@@ -322,11 +330,11 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "engine shortens each held hand to its grip, as plan does":
-    ## Check that hand holding `depth` deep reaches `rig.handLong` past wrist: fingers past join
-    ##   curl round partner's hand.  Engine reshapes each held hand so (`rigid.curl`), and holds
-    ##   capsule that couple records of it.
-    ##   Within two millimetres of plan, since engine leaves hand that close alone.  Red with
-    ##     no hand reshaped: every hand stood whole hand long, measured 2026-10-09.
+    #  Check that hand holding `depth` deep reaches `rig.handLong` past wrist.
+    #    Fingers past join curl round partner's hand.
+    #    Engine reshapes each held hand so (`rigid.curl`), and holds capsule couple records of it.
+    #    Within two millimetres of plan, since engine leaves hand that close alone.
+    #    Red with no hand reshaped: every hand stood whole hand long, measured 2026-10-09.
     const reshaped = 0.002
     let single = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
     var
@@ -362,11 +370,11 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "mirror image of plan stands every point at its reflection":
-    ## Check reflection: planner answers wind one way from plan of other way seen in mirror
-    ##   (`walk.pathsFor`), so every point of mirrored plan wound other way is reflection of one
-    ##   point of plan, on other arm.
-    ##   Red with sign of shoulder's second component kept in mirror: furthest point 1.21 m
-    ##     off its reflection, measured 2026-10-02.
+    #  Check reflection, by which planner answers wind one way (`walk.pathsFor`).
+    #    It mirrors plan of other way.
+    #    So each point of mirrored plan wound other way reflects one point of plan, on other arm.
+    #    Red with sign of shoulder's second component kept in mirror, measured 2026-10-02.
+    #      Furthest point stood 1.21 m off its reflection.
     var
       generator = initRand(37)
       worst = 0.0
@@ -394,13 +402,12 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "worst strain of plan's mirror image is plan's, eases carried with their ends":
-    ## Check worst strain on rig whose two twist eases differ: left arm mirrors right arm's
-    ##     joint.
-    ##   Its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
-    ##   Plan and its mirror image stand one pose on other arms, so worst of each is same.
-    ##   Human's twist eases are equal, so only rig that parts them reads ease left behind.
-    ##   Red with `strainWorst`'s own copy of swap, which swapped left arm's ends and left each
-    ##       ease where rig names it, found 2026-12-11.
+    #  Check worst strain on rig whose two twist eases differ: left arm mirrors right arm's joint.
+    #    Its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
+    #    Plan and its mirror image stand one pose on other arms, so worst of each is same.
+    #    Human's twist eases are equal, so only rig that parts them reads ease left behind.
+    #    Red with `strainWorst`'s own copy of swap, found 2026-12-11.
+    #      That copy swapped left arm's ends, and left each ease where rig names it.
     const floor_twisted = 3  # Count poses of 64 whose worst is twist: 7, measured 2026-12-11.
     var rig = HUMAN
     rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
@@ -429,10 +436,11 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "plan keeps each face from every capsule engine's face meets":
-    ## Hold plan to what engine's face meets: every link of every arm and partner's girdles, and
-    ##   nothing of its own trunk and girdles, which share its group (`rigid.FACE_BIT`,
-    ##   `rigid.ownGroup`).  Plan keeping less stands engine against what plan never kept clear.
-    ##   Red with partner's girdles left out of plan, found 2026-10-04 by reading both filters.
+    #  Hold plan to what engine's face meets: every link of every arm and partner's girdles.
+    #    It meets nothing of its own trunk and girdles, which share its group.
+    #      See `rigid.FACE_BIT` and `rigid.ownGroup`.
+    #    Plan keeping less stands engine against what plan never kept clear.
+    #    Red with partner's girdles left out of plan, found 2026-10-04 by reading both filters.
     let
       placed = place(HUMAN, default(Plan), 0'turns, false)
       capsules = placed.toCapsules
@@ -468,10 +476,10 @@ suite "Internal: Planned turn":
 
 
   test "every moment keeps hands joined, capsules apart and no point leaping":
-    ## Measure again from points rather than read off planner's own sum: planner that
-    ##   miscounted its violation would agree with itself.
-    ##   Red with joined hands' distance left out of planner's violation, measured
-    ##     2026-10-02: every moment past rest parted hands.
+    #  Measure again from points rather than read off planner's own sum.
+    #    Planner that miscounted its violation would agree with itself.
+    #    Red with joined hands' distance left out of planner's violation, measured 2026-10-02.
+    #      Every moment past rest parted hands.
     var before: seq[Capsule]
     for moment in 0..<path.plans.len:
       let
@@ -498,12 +506,13 @@ suite "Internal: Planned turn":
 
 
   test "engine stood at each moment of plan holds it to cross, and stands there":
-    ## Judge as engine judges every still (`rigid.gives`): nothing through anything, no joint
-    ##     past its end, hands not parted.
-    ##   Each moment is stood afresh and every joint aimed at plan (`rigid.steer`), as rig's
-    ##       recording stands it (`walk.replay`), then left to stand at cross.
-    ##   Red with shoulder aimed at plan's turn outside its rest frame: every moment holds, and
-    ##       swing gives once couple stand at cross, measured 2026-12-11.
+    #  Judge as engine judges every still (`rigid.gives`).
+    #    Nothing through anything, no joint past its end, hands not parted.
+    #    Each moment is stood afresh and every joint aimed at plan (`rigid.steer`).
+    #      That is how rig's recording stands it (`walk.replay`).
+    #      Then it is left to stand at cross.
+    #    Red with shoulder aimed at plan's turn outside its rest frame, measured 2026-12-11.
+    #      Every moment holds, and swing gives once couple stand at cross.
     let replayed = replayed(
       HUMAN,
       Band.Crown,
@@ -519,12 +528,14 @@ suite "Internal: Planned turn":
 
 
   test "engine holds each planned moment with every tie whole":
-    ## Check that, stood at each moment and sprung toward it for one moment of walk (`walk.BEATS`),
-    ##   engine parts no tie: what engine holds of grip, it measures as plan does.
-    ##   Red with tie's twist limited by engine's own measure, twist about second palm after
-    ##     swing, where plan reads angle between finger lines: with palms tilted far apart
-    ##     those part, and engine dragged joined hands up to 0.8 mm apart, at winds 0.12 to
-    ##     0.26, measured 2026-10-09.
+    #  Check that engine parts no tie, stood at each moment and sprung toward it (`walk.BEATS`).
+    #    Spring lasts one moment of walk.
+    #    What engine holds of grip, it measures as plan does.
+    #    Red with tie's twist limited by engine's own measure, measured 2026-10-09.
+    #      That measure is twist about second palm after swing.
+    #      Plan reads angle between finger lines instead.
+    #      With palms tilted far apart those part.
+    #      Engine dragged joined hands up to 0.8 mm apart, at winds 0.12 to 0.26.
     var stance = restStance(Metres(path.plans[0][INDEX_APART]), is_away = false)
     stance[Body.Two].centre.x = path.plans[0][INDEX_SIDEWAYS]
     var
@@ -548,16 +559,20 @@ suite "Internal: Planned turn":
 
 suite "Internal: Planner's cost":
   test "cost of each freedom's step, from terms planner keeps, is plain cost to last bit":
-    ## Check planner, which weighs step of arm freedom from terms it keeps, re-reckoning only what
-    ##   arm moves, and leaves unreckoned pair whose balls keep it past every threshold
-    ##   (`plan.Reckoning`).  Held here to plain cost of each stepped pose, every term reckoned
-    ##   whole: equal to last bit, since recording made either way must be same.
-    ##   Red with collarbone's step moving palm alone, with near pairs marked at half their
-    ##     threshold, with mask or leaps not put back after step, with arm placed one link
-    ##     too late, with waist's ease not reckoned in body's step, and with trunk's pairs
-    ##     left out of body's step, measured 2026-10-04.
-    ##   Two-hand holds name swan's straight pair, and wind runs to swan's turn and half, so
-    ##     hoop is weighed past whole turn too (`plan.Problem.straight`).
+    #  Check planner, which weighs step of arm freedom from terms it keeps.
+    #    It re-reckons only what arm moves.
+    #    It leaves unreckoned pair whose balls keep it past every threshold (`plan.Reckoning`).
+    #    Held here to plain cost of each stepped pose, every term reckoned whole.
+    #      Equal to last bit, since recording made either way must be same.
+    #    Red with each of six faults, measured 2026-10-04.
+    #      Collarbone's step moving palm alone.
+    #      Near pairs marked at half their threshold.
+    #      Mask or leaps not put back after step.
+    #      Arm placed one link too late.
+    #      Waist's ease not reckoned in body's step.
+    #      Trunk's pairs left out of body's step.
+    #    Two-hand holds name swan's straight pair, and wind runs to swan's turn and half.
+    #      So hoop is weighed past whole turn too (`plan.Problem.straight`).
     var generator = initRand(20261004)
     const same_name = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
                         Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
@@ -616,10 +631,10 @@ suite "Internal: Planner's cost":
 
 
   test "left arm's ease is right arm's mirrored, eases carried with their ends":
-    ## Check twist's cost on rig whose two eases differ: left arm is right arm's joint mirrored,
-    ##     so its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
-    ##   Human's twist eases are equal, so only rig that parts them can read ease left behind.
-    ##   Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
+    #  Check twist's cost on rig whose two eases differ: left arm is right arm's joint mirrored.
+    #    So its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
+    #    Human's twist eases are equal, so only rig that parts them can read ease left behind.
+    #    Equal to last bit: mirrored ends and eases run same operations on same magnitudes.
     const floor_eased = 8  #  Count samples of 41 that sit in ease: 10, computed 2026-12-11.
     var rig = HUMAN
     rig.range[Dof.Twist].ease_lower = toRadians(10'deg)
