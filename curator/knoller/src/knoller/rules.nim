@@ -165,23 +165,21 @@ const  #  Classify each rule, and hold set of every rule.
   #  Classify each rule.
   #    Markers, pure routines and cut renames each ask compiler for seconds on PGA library.
   #    Whole run of every other rule takes under 1 s there.
-  #    Sentence width gates no push while curator projects and `koch.nim` hold long sentences.
   LUT_CLASS_BY_RULE* = block:
     var lut: array[Rule, Class]
     for rule in Rule:
       lut[rule] =
         case rule
         of Rule.UsedMarker, Rule.PureFunc, Rule.CutName: Class.Expensive
-        of Rule.WidthSentence: Class.Experimental
         of Rule.Conversion, Rule.WhitespaceTrailing, Rule.FileEnding, Rule.LineEnding,
             Rule.TabInString, Rule.Tab, Rule.LineWidth, Rule.CommentTrailing, Rule.SpacingBanner,
             Rule.BlockEntry, Rule.Abbreviation, Rule.VerbAction, Rule.NameBoolean,
             Rule.TableLookup, Rule.CaseName, Rule.CaseMember, Rule.LetterPlaceholder,
             Rule.Notation, Rule.WordGlobal, Rule.HeadRepresentation, Rule.SuffixRoutine,
             Rule.SuffixGeneric, Rule.NameCollection, Rule.AliasLandmark, Rule.ArticleInComment,
-            Rule.FormComment, Rule.OutlineDoc, Rule.SummaryDoc, Rule.VerbDoc, Rule.ValueMessage,
-            Rule.BracesInterpolation, Rule.EchoMessage, Rule.AndWithOr, Rule.NotOverBinary,
-            Rule.ParenthesesNeedless, Rule.SubjectTarget, Rule.PrefixConversion,
+            Rule.FormComment, Rule.OutlineDoc, Rule.SummaryDoc, Rule.VerbDoc, Rule.WidthSentence,
+            Rule.ValueMessage, Rule.BracesInterpolation, Rule.EchoMessage, Rule.AndWithOr,
+            Rule.NotOverBinary, Rule.ParenthesesNeedless, Rule.SubjectTarget, Rule.PrefixConversion,
             Rule.CallGeneration, Rule.CommandDotted, Rule.ReturnResult, Rule.ImportBracket,
             Rule.RankImport, Rule.BracketsImport, Rule.BracketModule, Rule.BindingsSingle,
             Rule.StrictFuncs, Rule.ImportProfiler, Rule.KeysStub, Rule.ConsumerUsed,
