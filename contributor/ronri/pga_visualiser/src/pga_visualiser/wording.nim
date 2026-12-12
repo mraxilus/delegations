@@ -1,44 +1,52 @@
 ## Hold every word either front-end shows reader, once.
 ##
-## Shown text was written where it is drawn, which put one sentence in two languages and let
-## copies drift apart unseen: two front-ends worded point's radius differently, and window
-## explained forty-one controls against page's eleven. No check could see any of it, because
-## sentence in `panel.nim` and sentence in `objects_section.ts` are two literals that never
-## meet (repository issue 145).
+## Shown text was written where it is drawn.
+##   That put one sentence in two languages and let copies drift apart unseen.
+##   Two front-ends worded point's radius differently.
+##   Window explained forty-one controls against page's eleven.
+## No check could see any of it (repository issue 145).
+##   Sentence in `panel.nim` and sentence in `objects_section.ts` are two literals that never meet.
 ##
-## **This is games' own answer to that problem, with one deliberate change.** String catalogue
-## keyed by stable identifier, code naming key rather than words, one file translator edits and
-## nobody else does -- that much is standard. Standard part also accepts *runtime* miss, because
-## catalogue is data loaded after build and compiler cannot see it, so every such toolchain
-## ships fallback for key with no text.
-##   Here catalogue compiles in, so key is **enum** rather than string and table is
-##   `array[Wording, string]` written with its keys. Missing entry is compile error; misspelt key
-##   is compile error; row out of order cannot happen. There is no miss to fall back from, so
-##   there is no fallback -- which is stronger than practice it adapts, and is
-##   `CONSTITUTION.md`'s own "check gives same verdict on same code" moved to compile time.
+## **This is games' own answer to that problem, with one deliberate change**.
+##   String catalogue keyed by stable identifier is standard.
+##   So is code naming key rather than words.
+##   So is one file translator edits and nobody else does.
+##   Standard part also accepts *runtime* miss.
+##     Catalogue is data loaded after build, and compiler cannot see it.
+##     So every such toolchain ships fallback for key with no text.
+##   Here catalogue compiles in, so key is **enum** rather than string.
+##     Table is `array[Wording, string]` written with its keys.
+##     Missing entry is compile error; misspelt key is compile error.
+##     Row out of order cannot happen.
+##   There is no miss to fall back from, so there is no fallback.
+##     That is stronger than practice it adapts.
+##     It is `CONSTITUTION.md`'s own "check gives same verdict on same code" moved to compile time.
 ##
-## Page reaches this through `bridge.nimWording`, over generated TypeScript rather than by
-## hand-copied ordinal: see `tools/build.nim`'s `declare`, which writes `Wording` out for page
-## from this very enum, so key renamed here and not re-derived fails type check rather than at
-## run time (repository issue 47's lesson, applied again).
+## Page reaches this through `bridge.nimWording`, over generated TypeScript.
+##   Not by hand-copied ordinal.
+##   See `tools/build.nim`'s `declare`, which writes `Wording` out for page from this very enum.
+##   So key renamed here and not re-derived fails type check rather than at run time.
+##     That is repository issue 47's lesson, applied again.
 ##
 ## Page's own labels sit in markup rather than in script, so they are not assigned at load:
 ## `pages/shell.html` writes `@WORD:<Key>@` and `tools/build.nim` fills it from this table while
 ## assembling page. Reader therefore meets real words with first paint, and there is still only
 ## one copy of them.
 ##
-## Outcome sentences and help rows are here too: row's cells are `Help` keys, tab's title is
-## `NameTab` key and its line `NoteTab` key, and whatever is composed at run time -- count,
-## label, button's name -- is composed by func below, so glue between parts is this file's
-## as much as parts are. `help` keeps table's shape and `message` how long outcome stands;
-## neither holds word reader sees.
+## Outcome sentences and help rows are here too.
+##   Row's cells are `Help` keys, tab's title is `NameTab` key and its line `NoteTab` key.
+##   Whatever is composed at run time is composed by func below: count, label, button's name.
+##     So glue between parts is this file's as much as parts are.
+## `help` keeps table's shape and `message` how long outcome stands; neither holds word reader sees.
 ##
 ## What is *not* here: text one front-end alone can reach, which has no copy to drift from.
-## Window's `memory` and `total` headings, page's own diagnostic rows, and page's `dismiss` are
-## each shown by one front-end and stay where they are. Nor is algebra's own vocabulary:
-## operation names and notation come from `pga`'s declarations through `scene`, kind words
-## from `objects`, key and button names from `interaction`, and help composes them through
-## funcs here rather than carrying copy.
+##   Window's `memory` and `total` headings are such text.
+##   So are page's own diagnostic rows and page's `dismiss`.
+##   Each is shown by one front-end and stays where it is.
+## Nor is algebra's own vocabulary.
+##   Operation names and notation come from `pga`'s declarations through `scene`.
+##   Kind words come from `objects`, and key and button names from `interaction`.
+##   Help composes them through funcs here rather than carrying copy.
 ##
 ## Shared by desktop (`panel.nim`) and browser (`bridge.nim`, then its scripts).
 
@@ -59,15 +67,16 @@ const RUNES_LABEL_MOST* = 24
 
 type Wording* = enum
   ## Define name of one piece of shown text, by what it is and where reader meets it.
-  ##   First word is kind: `Tip` for tooltip, `Name` for words control itself wears, `Note`
-  ##   for sentence shown in place, `Help` for cell of help table, which is fragment reader
-  ##   reads across row rather than sentence or label.
-  ##   Second is panel area: `Head` for section heading, `Row` for object row, `List` for
-  ##   objects list around its rows, `Apply`, `View`, `Diag` for diagnostics, `Pick` for menu
-  ##   over selection, `Menu` for top menu, `Chip` for row of constant controls.
-  ##   One key per control, not per word: two controls may honestly wear same word, and
-  ##   translator may still need them apart. `NameRowHide` and `NamePickHide` both read "hide"
-  ##   today and are not one key.
+  ##   First word is kind: `Tip` for tooltip, `Name` for words control itself wears.
+  ##     `Note` is for sentence shown in place.
+  ##     `Help` is for cell of help table.
+  ##       Such cell is fragment reader reads across row rather than sentence or label.
+  ##   Second is panel area: `Head` for section heading, `Row` for object row.
+  ##     `List` for objects list around its rows, `Apply`, `View`, `Diag` for diagnostics.
+  ##     `Pick` for menu over selection, `Menu` for top menu, `Chip` for row of constant controls.
+  ##   One key per control, not per word: two controls may honestly wear same word.
+  ##     Translator may still need them apart.
+  ##     `NameRowHide` and `NamePickHide` both read "hide" today and are not one key.
   ##   Adding value here without row below does not compile, which is whole point of enum key.
   TipRowSelect, TipRowCommit, TipRowEdit, TipRowDiscardNew, TipRowDiscardEdit,
   TipRowVisible, TipRowRemove, TipRowRadius,
@@ -322,8 +331,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, cstring] = [
   NameChipRedo: "redo",
   NameChipAxes: "axes",
   NameChipGrid: "grid",
-  # Window padded this word to size its button; button is sized as button now, and word is
-  #   word both front-ends show.
+  # Window padded this word to size its button.
+  #   Button is sized as button now, and word is word both front-ends show.
   NameChipHelp: "?",
   NameChipMenu: "☰",
   # Page alone: window has no drawer to open, since its panel never leaves. Shown only
@@ -385,8 +394,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, cstring] = [
         "called.",
 
   # Help rows: what reader does, and what happens. Cells, not sentences: read across row.
-  #   Row naming button or key composes it through `withButton` and `keysNamed`, so cell
-  #   holds words alone and button's own name comes from `interaction`.
+  #   Row naming button or key composes it through `withButton` and `keysNamed`.
+  #     So cell holds words alone, and button's own name comes from `interaction`.
   HelpDragOnto: "drag one object onto another",
   HelpBuildUnasked: "build the one object those two define, without ever asking",
   HelpBuildOrPause: "build that object, or pause on the pivot to be asked",
@@ -448,8 +457,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, cstring] = [
   HelpSearchObjects: "search the objects list, opening it where shut",
 ]
   ## Hold text for every key, written with its key rather than by position.
-  ##   Named form is deliberate: `[TipRowSelect: "...", ...]` cannot be knocked out of step by
-  ##   inserted row, and leaves compiler to refuse key with no text.
+  ##   Named form is deliberate: inserted row cannot knock `[TipRowSelect: "...", ...]` out of step.
+  ##     It also leaves compiler to refuse key with no text.
 
 
 
@@ -459,11 +468,11 @@ func wordingText*(key: Wording): cstring =
   ## Report words `key` stands for.
   ##   Named for what it returns, as `LUT_NAME_BY_INK` and `nimBasisName` are. `wordingOf`
   ##   named key twice over, since key *is* wording.
-  ##   Total by construction: table is indexed by enum and compiler refuses gap, so there is
-  ##   no miss and no fallback for one.
-  ##   `cstring` rather than `string`: tooltip is asked for once per control per frame, and
-  ##   returning `string` would copy static text on every one of them. Const `cstring` points
-  ##   at bytes already in binary and costs nothing to hand over.
+  ##   Total by construction: table is indexed by enum and compiler refuses gap.
+  ##     So there is no miss and no fallback for one.
+  ##   `cstring` rather than `string`: tooltip is asked for once per control per frame.
+  ##     Returning `string` would copy static text on every one of them.
+  ##     Const `cstring` points at bytes already in binary and costs nothing to hand over.
   LUT_TEXT_BY_WORDING[key]
 
 
@@ -486,34 +495,37 @@ const NAME_AUTHORITY* = "Projective Geometric Algebra Illuminated"
 func captionWindow*(): string =
   ## Report caption desktop window wears: authority it replicates, then application's name.
   ##   Composed rather than stored, as `demoWording` is: half is catalogue's and half is
-  ##   this project's subject. Second copy of name is exactly what drifted -- window and page
-  ##   once cased it two ways, and no sweep reached entry point holding it.
-  ##   Lives here rather than beside window so suite can hold it: `main` links SDL and GL,
-  ##   which no test binary carries.
+  ##       this project's subject.
+  ##   Second copy of name is exactly what drifted.
+  ##     Window and page once cased it two ways, and no sweep reached entry point holding it.
+  ##   Lives here rather than beside window so suite can hold it.
+  ##     `main` links SDL and GL, which no test binary carries.
   NAME_AUTHORITY & " — " & $wordingText(NameTitle)
 
 
 func isNamingControl*(key: Wording): bool =
   ## Report whether `key` names control rather than carrying prose.
-  ##   Read from key's own first word, which enum's doc above fixes: key added without kind
-  ##   in its name is caught by suite rather than classified wrongly in silence.
-  ##   For suite, which holds prose to sentence's shape and label to label's: "add" is not
-  ##   sentence and must not be asked to end like one.
+  ##   Read from key's own first word, which enum's doc above fixes.
+  ##     Suite catches key added without kind in its name.
+  ##     Such key is not classified wrongly in silence.
+  ##   For suite, which holds prose to sentence's shape and label to label's.
+  ##     Label "add" is not sentence and must not be asked to end like one.
   ($key).startsWith("Name")
 
 
 func isHelpCell*(key: Wording): bool =
   ## Report whether `key` is cell of help table rather than sentence or label.
-  ##   Read from key's first word, as `isNamingControl` is. Cell is fragment reader reads across
-  ##   its row -- no capital opens it and no full stop closes it -- so suite holds it to
-  ##   neither shape, and to its own.
+  ##   Read from key's first word, as `isNamingControl` is.
+  ##   Cell is fragment reader reads across its row.
+  ##     No capital opens it and no full stop closes it.
+  ##     So suite holds it to neither shape, and to its own.
   ($key).startsWith("Help")
 
 
 func isCarryingWords*(key: Wording): bool =
   ## Report whether `key` carries words worth showing.
-  ##   For suite, which holds every key to it: empty entry would draw empty tooltip, which is
-  ##   worse than none at all.
+  ##   For suite, which holds every key to it.
+  ##     Empty entry would draw empty tooltip, which is worse than none at all.
   len(strip($LUT_TEXT_BY_WORDING[key])) > 0
 
 
@@ -562,15 +574,15 @@ func wheelWordsTaught*(taught: openArray[tuple[notation, word: string]]): string
 
 func objectsCounted*(count: int): string =
   ## Name `count` objects, singular where there is one.
-  ##   "1 object", never "1 object(s)": parenthesis is what writing says when it holds
-  ##   count and will not spend word on it.
+  ##   "1 object", never "1 object(s)".
+  ##     Parenthesis is what writing says when it holds count and will not spend word on it.
   if count == 1: "1 object" else: $count & " objects"
 
 
 func appendShownCounted*(storage: var openArray[char]; cursor: var int; shown, total: int) =
   ## Write how many objects search leaves listed, of how many scene holds: `12 of 5038 shown`.
-  ##   Straight into `storage`, since window redraws it every frame; page reads same through
-  ##   bridge, so glue between two counts is written once.
+  ##   Straight into `storage`, since window redraws it every frame.
+  ##   Page reads same through bridge, so glue between two counts is written once.
   appendInt(storage, cursor, shown)
   appendChars(storage, cursor, " of ")
   appendInt(storage, cursor, total)
@@ -605,8 +617,8 @@ func removedMessage*(label: string): string =
 
 func derivedMessage*(label, kind: string): string =
   ## Report operation deriving object `label` of `kind`.
-  ##   Was written at four sites, one per front-end and two in shared code, and one edit
-  ##   would have moved one of them.
+  ##   Was written at four sites, one per front-end and two in shared code.
+  ##     One edit would have moved one of them.
   label & " gave " & kind & "."
 
 
@@ -617,8 +629,8 @@ func fullMessage*(): string =
 
 func emptyMessage*(): string =
   ## Refuse apply for want of operand.
-  ##   "object" is glossary's word for what scene holds; front-ends said "point" and
-  ##   "multivector", and neither is it.
+  ##   "object" is glossary's word for what scene holds.
+  ##     Front-ends said "point" and "multivector", and neither is it.
   "Scene is empty; add an object first."
 
 

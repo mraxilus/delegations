@@ -1,17 +1,18 @@
 ## Convert between algebra and picture, in one place where both languages are spoken.
 ##
-## Everything lifting Euclidean quantity into multivector, or reading one back out, is here
-## and nowhere else.
+## Everything lifting Euclidean quantity into multivector is here and nowhere else.
+## So is everything reading one back out.
 ##   Reader asking where project leaves algebra opens one file.
 ##   Reader adding conversion has one place to put it.
-## Geometry goes through library's own operators, so renderer exercises algebra it exists to
-## show: support, attitude, normal, every join and meet. Crossing itself goes through
-## coefficient table, which is what crossing is: lift writes coefficients, and read-out
-## reads them.
-##   Lift writes into one result, not sum of one blade for each term. On JS each blade and
-##   each sum allocates 16-float array outside V8's own heap, about 1 µs apiece, so motor's
-##   lift made 23 where it now makes one (read in emitted JS). Suite holds each lift equal
-##   to its sum.
+## Geometry goes through library's own operators: support, attitude, normal, every join and meet.
+##   So renderer exercises algebra it exists to show.
+## Crossing itself goes through coefficient table, which is what crossing is.
+##   Lift writes coefficients, and read-out reads them.
+##   Lift writes into one result, not sum of one blade for each term.
+##     On JS each blade and each sum allocates 16-float array outside V8's own heap.
+##     Each allocation costs about 1 µs.
+##     So motor's lift made 23 where it now makes one (read in emitted JS).
+##   Suite holds each lift equal to its sum.
 ##
 ##   |-----------------|--------------|----------------------------------------------|
 ##   | Identifier      | Lengyel      | Meaning                                      |
@@ -54,8 +55,8 @@ type  #  Define rigid motion, and what crossing tally counts.
     ##       Never at call itself (STYLE.md §7; read in emitted JS).
     ##     Eight floats in one object cost what `Position`'s three cost.
     ##       Nested `Multivector` costs sixteen more and one object deeper.
-    ##     Lifted through `toMultivector` where algebra is applied, which is once for each frame
-    ##       rather than once for each object.
+    ##     Lifted through `toMultivector` where algebra is applied.
+    ##       Algebra runs once for each frame, not once for each object.
     ##       `picking.pickWalk` derives eye and frame before its walk.
     ##       `camera.drawExtentFor` hands every reader one extent.
     ##     Same trade `mesh.directionAcross` makes, where join per segment became cross product.
@@ -198,16 +199,17 @@ func toMultivector*(motor: Motor): Multivector =
 
 func motorSliding*(offset: Multivector): Multivector =
   ## Build rigid motion that slides by weightless `offset` point, and turns nothing.
-  ##   Takes multivector rather than `Direction`, so caller assembling offset as sum of
-  ##   points hands that sum straight over, at whatever length it has. Unit direction would
-  ##   throw length away.
-  ##   Moment alone, at half offset, beside unit weight. Such bivector antisquares
-  ##   to zero, so its exponential stops at two terms, and this *is* that motor rather than
-  ##   bivector to raise: see `motors.exp`.
-  ##   Fails where `offset` holds weight or another grade: such value names no offset, and
-  ##     reading three coefficients alone would drop that part in silence.
-  ##     Every caller's offset is difference of two unit-weight points, or sum of multiples
-  ##     of horizon points, so its weight is zero exactly.
+  ##   Takes multivector rather than `Direction`.
+  ##     So caller assembling offset as sum of points hands that sum straight over.
+  ##     Sum goes over at whatever length it has.
+  ##     Unit direction would throw length away.
+  ##   Moment alone, at half offset, beside unit weight.
+  ##     Such bivector antisquares to zero, so its exponential stops at two terms.
+  ##     This *is* that motor rather than bivector to raise: see `motors.exp`.
+  ##   Fails where `offset` holds weight or another grade: such value names no offset.
+  ##     Reading three coefficients alone would drop that part in silence.
+  ##     Every caller's offset has weight zero exactly.
+  ##       It is difference of two unit-weight points, or sum of multiples of horizon points.
   doAssert offset.isWithin(Multivector1.bases - {Basis.origin}),
     "Slide must take weightless offset point alone; got `" & $offset & "`."
   result[Basis.E23] = 0.5 * offset[Basis.E1]
@@ -218,8 +220,9 @@ func motorSliding*(offset: Multivector): Multivector =
 
 func toMotor*(m: Multivector): Motor =
   ## Read rigid motion back out of motor.
-  ##   Fails where `m` holds odd-grade part: such value names no rigid motion, and reading
-  ##     even grades alone would drop that part in silence. Product of motors holds none.
+  ##   Fails where `m` holds odd-grade part: such value names no rigid motion.
+  ##     Reading even grades alone would drop that part in silence.
+  ##     Product of motors holds none.
   ##     Fails before its tally, as read handing no value out counts no crossing.
   doAssert m.isWithin(MultivectorEven.bases),
     "Rigid motion must read motor of even grade alone; got `" & $m & "`."
@@ -241,16 +244,19 @@ func toMotor*(m: Multivector): Motor =
 
 func positionInto*(m: Multivector, place: var Position, scale = 0.0): bool =
   ## Write Euclidean position of point into `place`, and report whether it has one.
-  ##   False where point lies in horizon, as direction has no place: weight no more than
-  ##   `TOLERANCE_ABS` of bulk, as `isHorizon` judges it, whatever point's own scale.
+  ##   False where point lies in horizon, as direction has no place.
+  ##     There weight is no more than `TOLERANCE_ABS` of bulk, as `isHorizon` judges it.
+  ##     That holds whatever point's own scale.
   ##   `scale` is for caller that built `m` on spot: its factors' scales multiplied.
-  ##     Weight no more than `TOLERANCE_ABS` of it reads none too, so meet whose operands
-  ##     run parallel, or lie in each other, reads none rather than rounding's place.
+  ##     Weight no more than `TOLERANCE_ABS` of it reads none too.
+  ##       So meet whose operands run parallel, or lie in each other, reads none.
+  ##       It does not read rounding's place.
   ##   Divides by signed weight rather than weight norm, so antipodal points stay distinct.
-  ##   Bulk is read off coefficients, not library's norm: `placeObject` reads every point,
-  ##   and `pointFrom` every marker point of every frame.
-  ##   Writes `place` field by field rather than building `Option`: every frame places every
-  ##   point, and each `Option` built is copy on JS backend (read in emitted JS).
+  ##   Bulk is read off coefficients, not library's norm.
+  ##     `placeObject` reads every point, and `pointFrom` every marker point of every frame.
+  ##   Writes `place` field by field rather than building `Option`.
+  ##     Every frame places every point.
+  ##     Each `Option` built is copy on JS backend (read in emitted JS).
   let
     weight = m[Basis.E4]
     bulk = sqrt(m[Basis.E1] * m[Basis.E1] + m[Basis.E2] * m[Basis.E2] + m[Basis.E3] * m[Basis.E3])
@@ -297,11 +303,13 @@ func positionAnchor(m: Multivector, is_horizon: bool): Option[Position] =
 
 # Four readers of direction share one `scale`, as `position` takes it.
 #   Default zero refuses only no direction at all: object read as it stands, at own scale.
-#   Caller that built `m` on spot passes its factors' scales multiplied, and direction no
-#   more than `TOLERANCE_ABS` of that reads none: pair that runs parallel names none.
+#   Caller that built `m` on spot passes its factors' scales multiplied.
+#     Direction no more than `TOLERANCE_ABS` of that reads none.
+#     Pair that runs parallel names none.
 # Each has twin taking `is_horizon`, `isHorizon(m)` read here holds already; plain reader tests
-#   it and forwards. Twins are private: `readLineInto` and `readPlaneInto` test once and hand
-#   answer to each read, so no caller hands in answer that disagrees with its value.
+#     it and forwards.
+#   Twins are private: `readLineInto` and `readPlaneInto` test once and hand answer to each read.
+#     So no caller hands in answer that disagrees with its value.
 func direction(m: Multivector, is_horizon: bool, scale = 0.0): Option[Direction] =
   ## Read unit direction line extends along.
   ##   None where line lies in horizon (`isHorizon`), as its attitude then vanishes.
@@ -332,8 +340,9 @@ func directionHorizon*(m: Multivector, scale = 0.0): Option[Direction] =
 
 func directionNormalHorizon(m: Multivector, is_horizon: bool, scale = 0.0): Option[Direction] =
   ## Read unit direction normal to pencil of directions horizon line stands for.
-  ##   Line's weight lives in `E41`/`E42`/`E43`; `E23`/`E31`/`E12` survive in horizon and
-  ##   carry same normal finite plane's attitude would leave there, unnormalized.
+  ##   Line's weight lives in `E41`/`E42`/`E43`.
+  ##   `E23`/`E31`/`E12` survive in horizon.
+  ##     They carry same normal finite plane's attitude would leave there, unnormalized.
   ##     Confirmed component for component against `(⊖ plane)[E23], [E31], [E12]`.
   ##   None where line has weight, as it then runs along direction, not perpendicular to
   ##   pencil of them.
@@ -372,8 +381,9 @@ type ReadingLine* {.pure.} = enum  ## Define which reads of line hold, after one
 
 func readLineInto*(m: Multivector; at: var Position; toward, normal: var Direction): ReadingLine =
   ## Read line `m` as placing needs it, testing horizon once, into `at`, `toward` and `normal`.
-  ##   Line with weight writes its anchor and unit direction, and horizon line writes unit
-  ##     normal of its pencil. Fields of read that does not hold keep what they held.
+  ##   Line with weight writes its anchor and unit direction.
+  ##   Horizon line writes unit normal of its pencil.
+  ##   Fields of read that does not hold keep what they held.
   ##   Takes value alone, so no caller hands in horizon answer that disagrees with it.
   ##   Writes field by field, as `positionInto` does: placing reads every line of frame.
   let
@@ -410,8 +420,9 @@ func readPlaneInto*(m: Multivector; support: var Position; normal: var Direction
 
 func spanPerpendicular*(anchor: Position, normal: Direction): Option[(Direction, Direction)] =
   ## Derive orthonormal pair of directions perpendicular to `normal`, through `anchor`.
-  ##   Built as `frame` spans plane's own axes, so caller holding normal read some other
-  ##   way still spans it algebraically, through joins and antiduals, not raw cross product.
+  ##   Built as `frame` spans plane's own axes.
+  ##     So caller holding normal read some other way still spans it algebraically.
+  ##     It spans through joins and antiduals, not raw cross product.
   ##   Pair is arbitrary up to rotation about `normal`; only plane it spans is meaningful.
   ##     `anchor` only fixes where spanning joins are built through.
   ##   None only where library's antiduals fail to resolve, which no unit `normal` causes.
@@ -469,19 +480,20 @@ func frame*(m: Multivector): Option[FramePlane] =
 
 func directionFrom*(m: Multivector): Direction =
   ## Read weightless point back out as direction, at its own length.
-  ##   For caller that carried direction through algebra and wants it whole, as camera's
-  ##   frame does: length is part of answer, so nothing normalizes and nothing refuses.
+  ##   For caller that carried direction through algebra and wants it whole, as camera's frame does.
+  ##     Length is part of answer, so nothing normalizes and nothing refuses.
   tallyCrossing(Crossing.ToEuclidean)
   Direction(x: m[Basis.E1], y: m[Basis.E2], z: m[Basis.E3])
 
 
 func pointFrom*(m: Multivector): Position =
   ## Read point assembled through algebra back out as place.
-  ##   Every caller builds `m` as unit-weight point plus weightless directions, so weight
-  ##   is exactly one and read cannot refuse.
+  ##   Every caller builds `m` as unit-weight point plus weightless directions.
+  ##     So weight is exactly one and read cannot refuse.
   ##   Weight is tested against zero alone, not against bulk as `position` tests it.
-  ##     Assembled weight is exact, and bulk only says how far out point stands: horizon
-  ##     drawn past `1 / TOLERANCE_ABS` read as direction there, and assert stopped frame.
+  ##     Assembled weight is exact, and bulk only says how far out point stands.
+  ##       Horizon drawn past `1 / TOLERANCE_ABS` read as direction there.
+  ##       Assert then stopped frame.
   ##   Asserted rather than defaulted: zero weight here means assembly upstream is wrong.
   ##   Tallied while suite counts; see `countPointsRead`.
   let weight = m[Basis.E4]

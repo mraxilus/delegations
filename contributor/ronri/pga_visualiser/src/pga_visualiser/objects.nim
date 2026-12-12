@@ -9,11 +9,11 @@
 ## Every sign and argument order is pinned by suite case against classical closed form.
 ##   Classical form lives in test, algebra lives here.
 ## Size is judged against object's own scale, never against absolute tolerance.
-##   Library's `TOLERANCE_ABS` (1e-9) is absolute, and join of points metre apart one unit
-##   out carries coefficients near 1e-12, under it.
+##   Library's `TOLERANCE_ABS` (1e-9) is absolute.
+##     Join of points metre apart one unit out carries coefficients near 1e-12, under it.
 ##   Kind reads scale-free copy, and horizon weighs weight against bulk.
-##   Cost: rounding of zero standing alone reads as object too; `isRounding` judges it
-##   against factors that made it, where caller holds them.
+##   Cost: rounding of zero standing alone reads as object too.
+##     `isRounding` judges it against factors that made it, where caller holds them.
 ##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths.
 
@@ -46,16 +46,18 @@ type  #  Define kind of geometry k-vector stands for.
 
 template bases*[B: static Bases](t: typedesc[MultivectorOf[B]]): Bases =
   ## Read bases library's form `t` holds, as `Multivector2` holds six of bivector.
-  ##   Read off form rather than listed, so routine reading part of multivector names
-  ##     bases library itself names for that part.
+  ##   Read off form rather than listed.
+  ##     So routine reading part of multivector names bases library itself names for that part.
   B
 
 
 func isWithin*(m: Multivector, bases: Bases): bool =
   ## Report whether every coefficient of `m` outside `bases` is zero.
   ##   For routine that reads part `bases` names alone: what it would drop must be nothing.
-  ##   Exact rather than to tolerance: product of values holding no such part writes zero
-  ##     there exactly, since each of its terms multiplies by zero. NaN there is part.
+  ##   Exact rather than to tolerance.
+  ##     Product of values holding no such part writes zero there exactly.
+  ##     Each of its terms multiplies by zero.
+  ##     NaN there is part.
   for b in Basis:
     if b notin bases and m[b] != 0.0: return false
   true
@@ -66,11 +68,13 @@ func isWithin*(m: Multivector, bases: Bases): bool =
 
 const TOLERANCE_ROUNDING* = 2.0.pow(float(2 * DIMENSIONS - 52))
   ## Bound rounding one product of two multivectors leaves, against its factors' scales.
-  ##   Each coefficient sums `2^DIMENSIONS` terms, each at most factors' largest
-  ##   coefficients multiplied, and each step of sum loses `ε` of it: `2^(2·DIMENSIONS)·ε`,
-  ##   `ε` being `2^-52`, spacing of doubles at one.
-  ##   Sits between rounding and metre: point met on line joins with it to 2e-16 of
-  ##   factors, and points metre apart join, about either one, to 6.7e-12 of theirs.
+  ##   Each coefficient sums `2^DIMENSIONS` terms.
+  ##     Each term is at most factors' largest coefficients multiplied.
+  ##     Each step of sum loses `ε` of it: `2^(2·DIMENSIONS)·ε`.
+  ##     `ε` is `2^-52`, spacing of doubles at one.
+  ##   Sits between rounding and metre.
+  ##     Point met on line joins with it to 2e-16 of factors.
+  ##     Points metre apart join, about either one, to 6.7e-12 of theirs.
   ##     Measured; see `PROVENANCE.md`, Classification at any scale.
 
 
@@ -131,8 +135,8 @@ proc countKinds*(): int = COUNT_KINDS
 
 template countHorizonTests*(m: Multivector, body: untyped): int =
   ## Run `body`, and report how many times `isHorizon` tested `m` in it.
-  ##   Tests of `m` alone, matched coefficient for coefficient: read that builds multivector
-  ##   of its own tests that one's horizon, which is not `m`'s.
+  ##   Tests of `m` alone, matched coefficient for coefficient.
+  ##     Read that builds multivector of its own tests that one's horizon, which is not `m`'s.
   ##   Never nest two: inner would zero outer's count.
   MULTIVECTOR_WATCHED = m
   COUNT_HORIZONS = 0
@@ -162,18 +166,19 @@ func toLevel(read: Option[Grade]): int =
 func kindInto*(m: Multivector, kind: var Kind): bool =
   ## Name geometry multivector stands for into `kind`, and report whether it stands for any.
   ##   False for mixed grade, and for zero, scalar and antiscalar, which draw nothing.
-  ##   Grade is read off `scaleFree` copy, so library's tolerance stands relative to
-  ##   largest coefficient: coefficient under billionth of it reads as zero, at any scale.
+  ##   Grade is read off `scaleFree` copy.
+  ##     So library's tolerance stands relative to largest coefficient.
+  ##     Coefficient under billionth of it reads as zero, at any scale.
   ##     Never off `m` alone, whose coefficients library judges against absolute 1e-9.
-  ##   Copy is skipped where weight `E4` stands at one or more, as every unit-weight
-  ##   point's does, and library reads one grade off `m`.
-  ##     Largest coefficient is then at least one, so copy's threshold stands at or above
-  ##     library's: it keeps subset of what library keeps, largest among them, and reads
-  ##     same grade.
+  ##   Copy is skipped where weight `E4` stands at one or more, as every unit-weight point's does.
+  ##     Library then reads one grade off `m`.
+  ##     Largest coefficient is then at least one, so copy's threshold stands at or above library's.
+  ##       It keeps subset of what library keeps, largest among them, and reads same grade.
   ##     Weight alone is read, not largest: search for largest cost as much as `grade` on
   ##     desktop's debug build.
-  ##   Writes `kind` rather than building `Option`: every frame classifies every object, and
-  ##   each `Option` built or bound is copy on JS backend (read in emitted JS).
+  ##   Writes `kind` rather than building `Option`.
+  ##     Every frame classifies every object.
+  ##     Each `Option` built or bound is copy on JS backend (read in emitted JS).
   ##   Tallied while reader counts; see `setCountingKinds`.
   # Cast covers tally alone: instrument's own state, which no caller reads as result.
   {.cast(noSideEffect).}:
@@ -205,12 +210,12 @@ func powerOfTwo*(exponent: int): float =
 const  #  Bound norm read exactly, and scale object up or down into normal range.
   NORM_LEAST_EXACT = powerOfTwo(-450)
     ## Bound norm under which `isHorizon` reads object again at `SCALE_HORIZON_UP`.
-    ##   Norm at or above it is exact, and so is any other at least `2^-30` of it: each
-    ##     square stands at or above `2^-960`, which is normal.
+    ##   Norm at or above it is exact, and so is any other at least `2^-30` of it.
+    ##     Each square stands at or above `2^-960`, which is normal.
   SCALE_HORIZON_UP = powerOfTwo(600)
     ## Lift object whose norms both stand under `NORM_LEAST_EXACT` into normal range.
-    ##   Least coefficient `2^-1074` goes to `2^-474`, whose square stays normal, and norm
-    ##     under `2^-450` goes under `2^150`, whose square does not overflow.
+    ##   Least coefficient `2^-1074` goes to `2^-474`, whose square stays normal.
+    ##   Norm under `2^-450` goes under `2^150`, whose square does not overflow.
   SCALE_HORIZON_DOWN = powerOfTwo(-600)
     ## Drop object whose norm squared overflows into normal range.
     ##   Largest coefficient under `2^1024` goes under `2^424`, whose square stays finite.
@@ -218,19 +223,20 @@ const  #  Bound norm read exactly, and scale object up or down into normal range
 
 func isWeightNegligible(m: Multivector): bool =
   ## Report whether weight norm of `m` stands at or under `TOLERANCE_ABS` of its bulk norm.
-  ##   For copy that `isHorizon` scales alone: page never reaches it, so its call costs page
-  ##     nothing, where object in normal range reads both norms inline.
+  ##   For copy that `isHorizon` scales alone: page never reaches it.
+  ##     So its call costs page nothing, where object in normal range reads both norms inline.
   abs((|∘m)[Basis.scalarAnti]) <= TOLERANCE_ABS * abs((|∙m)[Basis.scalar])
 
 
 func isHorizon*(m: Multivector): bool =
   ## Report whether object lies wholly in horizon, i.e. whether its weight vanishes.
-  ##   Weight is judged against bulk, so object reads as horizon where it stands more
-  ##   than billion units out, i.e. `‖𝐦‖∘ ≤ 1e-9 ‖𝐦‖∙`, whatever its own scale.
+  ##   Weight is judged against bulk, i.e. `‖𝐦‖∘ ≤ 1e-9 ‖𝐦‖∙`, whatever its own scale.
+  ##     So object reads as horizon where it stands more than billion units out.
   ##     Zero reads as horizon: it has no weight.
-  ##   Norms are read again off copy scaled by power of two where both stand under
-  ##     `NORM_LEAST_EXACT`, or either is infinite: each square underflows or overflows
-  ##     there, and same object would read otherwise at another scale.
+  ##   Norms are read again off copy scaled by power of two.
+  ##     That holds where both stand under `NORM_LEAST_EXACT`, or either is infinite.
+  ##     Each square underflows or overflows there.
+  ##     Same object would read otherwise at another scale.
   ##     Power of two keeps every bit, and object in normal range pays two tests alone.
   ##   Tallied while suite counts tests of `m`; see `countHorizonTests`.
   # Cast covers tally alone: instrument's own state, which no caller reads as result.
@@ -247,8 +253,9 @@ func isHorizon*(m: Multivector): bool =
 
 func isHorizonPlane*(m: Multivector): bool = classify(m) == some(Kind.Plane) and isHorizon(m)
   ## Report whether object is horizon plane.
-  ##   One shape drawn as sky dome (`mesh.addDome`), which frame assembly inserts before
-  ##   anything else sharing translucent veil pass. See `main.assembleMeshes`.
+  ##   One shape drawn as sky dome (`mesh.addDome`).
+  ##     Frame assembly inserts it before anything else sharing translucent veil pass.
+  ##     See `main.assembleMeshes`.
 
 
 
@@ -257,16 +264,18 @@ func isHorizonPlane*(m: Multivector): bool = classify(m) == some(Kind.Plane) and
 func planeThrough*(point, direction: Multivector): Multivector =
   ## Build plane through `point` perpendicular to line along `direction`.
   ##   Unitized, so `depthAgainst` reads metric distance off it.
-  ##   Weight expansion of point onto own line, i.e. `p ∧ (p ∧ d)☆`: plane containing `p`
-  ##   whose normal is line's direction. Library's `expandWeight`, `𝐦 ∧ 𝐧☆` in catalogue.
+  ##   Weight expansion of point onto own line, i.e. `p ∧ (p ∧ d)☆`.
+  ##     It is plane containing `p` whose normal is line's direction.
+  ##     Library's `expandWeight`, `𝐦 ∧ 𝐧☆` in catalogue.
   unitize(expandWeight(point, wedge(point, direction)))
 
 
 func depthAgainst*(plane, point: Multivector): float =
   ## Measure signed distance of unit-weight point from unitized plane.
   ##   Positive on side plane's construction direction points toward, zero on it.
-  ##   Meet of plane and point is volume they span, whose one coefficient is point's height
-  ##   over plane: antigrades 1 and 3 close to 4, *scalar* handle, not `scalarAnti`.
+  ##   Meet of plane and point is volume they span.
+  ##     Its one coefficient is point's height over plane.
+  ##     Antigrades 1 and 3 close to 4, *scalar* handle, not `scalarAnti`.
   ##   Argument order is `plane ∨ point`; other order negates.
   ##     Suite pins point one unit along plane's direction at exactly +1.
   wedgeAnti(plane, point)[Basis.scalar]
@@ -274,10 +283,11 @@ func depthAgainst*(plane, point: Multivector): float =
 
 func centroidFolded*(centroid: Multivector, place: Multivector): Multivector =
   ## Fold one more unit-weight point into running centroid.
-  ##   Sum of unit-weight points is their centroid: sum of `n` unit points carries weight
-  ##   `n` and total of coordinates; `boundary.position` divides by signed weight.
-  ##   Running sum stays multivector rather than being read to place and lifted per fold,
-  ##   so accumulated weight *is* count.
+  ##   Sum of unit-weight points is their centroid.
+  ##     Sum of `n` unit points carries weight `n` and total of coordinates.
+  ##     `boundary.position` divides by signed weight.
+  ##   Running sum stays multivector rather than being read to place and lifted per fold.
+  ##     So accumulated weight *is* count.
   ##     Caller starts from first point and folds rest in, allocating nothing, as
   ##     `camera.widened` does.
   add(centroid, place)
@@ -285,8 +295,8 @@ func centroidFolded*(centroid: Multivector, place: Multivector): Multivector =
 
 func inner*(m, n: Multivector): float =
   ## Read scalar of inner product between bulks, `𝐦 ∙ 𝐧`.
-  ##   For two weightless points, i.e. directions, their lengths times cosine of angle between
-  ##   them: sign says which side of each other they stand, and unit pair reads cosine alone.
+  ##   For two weightless points, i.e. directions, their lengths times cosine of angle between them.
+  ##     Sign says which side of each other they stand, and unit pair reads cosine alone.
   (m ∙ n)[Basis.scalar]
 
 
@@ -299,10 +309,11 @@ func distanceBetween*(p, q: Multivector): float =
 
 func levelPlaneThrough*(point: Multivector): Multivector =
   ## Build horizontal plane through `point`, oriented so `depthAgainst` reads up as positive.
-  ##   Joined y-then-x: x∧y join reads point one unit above at -1, y∧x at +1, and height
-  ##   is what every caller means. Unitized for `depthAgainst`'s contract.
-  ##   Axes written as algebra's own weightless points, `e2` then `e1`, not lifted from
-  ##   Euclidean directions: basis element is what world axis *is* here.
+  ##   Joined y-then-x: x∧y join reads point one unit above at -1, y∧x at +1.
+  ##     Height is what every caller means.
+  ##   Unitized for `depthAgainst`'s contract.
+  ##   Axes written as algebra's own weightless points, `e2` then `e1`.
+  ##     They are not lifted from Euclidean directions: basis element is what world axis *is* here.
   unitize(point ∧ 1.0.e2 ∧ 1.0.e1)
 
 

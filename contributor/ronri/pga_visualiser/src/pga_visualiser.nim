@@ -1,15 +1,15 @@
 ## Visualise rigid geometric algebra objects and operations, for either front-end.
 ##
-## Umbrella of shared core: everything here is reachable from browser and desktop alike,
-## and nothing here knows which one is drawing (Article II.9).
-##   Front-end owns window, input device and graphics API; core owns geometry, scene and
-##   every decision about where mark goes.
-##   Facade re-exports coherent surface, so caller writes `import pga_visualiser` rather
-##   than naming modules it happens to need today (Article I.6).
+## Umbrella of shared core: everything here is reachable from browser and desktop alike.
+## Nothing here knows which one is drawing (Article II.9).
+##   Front-end owns window, input device and graphics API.
+##   Core owns geometry, scene and every decision about where mark goes.
+##   Facade re-exports coherent surface, so caller writes `import pga_visualiser` (Article I.6).
+##     Caller then names no module that it happens to need today.
 ##
 ## Order of bootstrapping, by what each module needs before it, one line for each module:
-##   Need nothing here: euclid, format, message, motors, neighbourhood, objects, ramp,
-##   starfield, timings, wording.
+##   Need nothing here:
+##     euclid, format, message, motors, neighbourhood, objects, ramp, starfield, timings, wording.
 ##   [euclid, objects] -> boundary
 ##   euclid -> mesh
 ##   [boundary, mesh, timings] -> tessellate

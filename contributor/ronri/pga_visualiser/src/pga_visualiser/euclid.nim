@@ -4,17 +4,18 @@
 ##   Nothing here knows what multivector is, and nothing above may teach it.
 ##   `mesh`, which turns geometry into GPU primitives, imports this alone, so
 ##   `Multivector` is not type it can name.
-##   Crossing happens in one place, `boundary.nim`; geometry that crosses is placed in
-##   `objects.nim` and `tessellate.nim`.
+##   Crossing happens in one place, `boundary.nim`.
+##   Geometry that crosses is placed in `objects.nim` and `tessellate.nim`.
 ## Two sides answer different questions.
-##   *Where object stands* is algebra's: scene object, world-space camera, ray cast from
-##   screen, lattice line, axis, anything in horizon.
-##   *How geometry becomes triangles* is not: plane's disc and line's ribbon are stand-ins
-##   drawn for eye, carrying no geometric meaning, built with quickest arithmetic.
+##   *Where object stands* is algebra's: scene object, world-space camera, ray cast from screen.
+##     Lattice line, axis and anything in horizon are algebra's too.
+##   *How geometry becomes triangles* is not.
+##     Plane's disc and line's ribbon are stand-ins drawn for eye, carrying no geometric meaning.
+##     They are built with quickest arithmetic.
 ## `Position` and `Direction` stay separate types because they do not mix.
 ##   Difference of two positions is direction; position offset by direction is position.
-##   Grade-1 multivector's weight coefficient decides which it holds, so confusing them
-##   silently drops perspective divide; type makes that uncompilable.
+##   Grade-1 multivector's weight coefficient decides which it holds.
+##     So confusing them silently drops perspective divide; type makes that uncompilable.
 ##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths.
 
@@ -64,8 +65,8 @@ func `==`*(d, e: Direction): bool {.error:
 # Operators write `result` field by field, never as constructor.
 #   JS backend `nimCopy`s constructor assigned to `result`; field writes are plain stores
 #   (read in emitted JS). `framing.reachNear` subtracts once per object per frame.
-#   `noinit`, as every path writes every field: C then skips zero fill, and emits stores
-#   constructor did (read in emitted C).
+#   `noinit`, as every path writes every field.
+#     C then skips zero fill, and emits stores constructor did (read in emitted C).
 #   Same float operations in same order, so results stay bit-identical.
 #   Cost: three statements where one constructor named each field.
 func `+`*(p: Position, d: Direction): Position {.noinit.} =
@@ -128,8 +129,8 @@ func toWorld*(place, origin: Position): Position {.noinit.} =
 
 func rebased*(place: Position; origin_from, origin_to: Position): Position {.noinit.} =
   ## Read `place`, held about `origin_from`, about `origin_to` instead.
-  ##   Origins' difference first: two near each other cancel exactly, so place keeps every
-  ##   bit it had where both origins stand near it.
+  ##   Origins' difference first: two near each other cancel exactly.
+  ##     So place keeps every bit it had where both origins stand near it.
   result.x = (origin_from.x - origin_to.x) + place.x
   result.y = (origin_from.y - origin_to.y) + place.y
   result.z = (origin_from.z - origin_to.z) + place.z
@@ -137,8 +138,9 @@ func rebased*(place: Position; origin_from, origin_to: Position): Position {.noi
 
 func setTo*(place: var Position, source: Position) =
   ## Write `source`'s coordinates into `place`, one by one.
-  ##   Never assigned whole: on JS backend that is copy, or share of storage where source is
-  ##   call's answer, and `place` is written again in later frames.
+  ##   Never assigned whole.
+  ##     On JS backend that is copy, or share of storage where source is call's answer.
+  ##     `place` is written again in later frames.
   place.x = source.x
   place.y = source.y
   place.z = source.z
@@ -176,8 +178,8 @@ func norm*(d: Direction): float = sqrt(dot(d, d))
 func normalize*(d: Direction, scale = 0.0): Option[Direction] =
   ## Scale direction to unit magnitude.
   ##   None where direction has no magnitude, as it names no direction at all.
-  ##   Magnitude is judged against `scale`, size of what direction was read from: none
-  ##   where it is no more than `TOLERANCE_ABS` of that.
+  ##   Magnitude is judged against `scale`, size of what direction was read from.
+  ##     None where it is no more than `TOLERANCE_ABS` of that.
   ##     Default zero refuses zero alone, as direction of any length names one.
   ##     Never against absolute tolerance: line metre long one unit out runs along
   ##     direction of length 7e-12.
@@ -188,8 +190,9 @@ func normalize*(d: Direction, scale = 0.0): Option[Direction] =
 
 func positionOnLineNearest*(support: Position; toward: Direction; place: Position): Position =
   ## Find point of line through `support` along `toward` that stands nearest `place`.
-  ##   Orthogonal projection, by components: frame reads it for every line it draws and
-  ##   picks, and builds no multivector for it (Art. VII.1).
+  ##   Orthogonal projection, by components.
+  ##     Frame reads it for every line it draws and picks.
+  ##     Frame builds no multivector for it (Art. VII.1).
   ##   `toward` of any length. `support` itself where it has none.
   let length_squared = dot(toward, toward)
   if length_squared == 0.0: return support
@@ -201,13 +204,13 @@ func unitRing*[N: static int](segments: Positive): array[N, RingAngle] =
   ##   Entry `i` sits at angle `2*PI*i/segments`.
   ##   `Positive`, since ring of no segments has no step: its angles would divide by zero.
   ##   One generator for every fixed ring project walks.
-  ##     Plane rim and horizon line's great circle (`mesh.UNIT_CIRCLE_RIM`, one entry past
-  ##     wrap so closing segment lands on value `cos(2*PI)` takes), plane's marker loop,
-  ##     horizon line's marker bands.
+  ##     It serves plane rim and horizon line's great circle (`mesh.UNIT_CIRCLE_RIM`).
+  ##       Table holds one entry past wrap, so closing segment lands on value `cos(2*PI)` takes.
+  ##     It serves plane's marker loop and horizon line's marker bands too.
   ##     Third hand-rolled table would be third chance to disagree about what ring means.
   ##   Called at start-up rather than at compile time.
-  ##     Compile-time `cos` need not agree with each backend's own in last bit, and suites
-  ##     hold these points equal to multivector sums they replaced.
+  ##     Compile-time `cos` need not agree with each backend's own in last bit.
+  ##     Suites hold these points equal to multivector sums they replaced.
   for i in 0..<N:
     let angle = (2.0 * PI * float(i)) / float(segments)
     result[i] = (cos_angle: cos(angle), sin_angle: sin(angle))
@@ -218,8 +221,9 @@ func onCircleAt*(
 ): Position =
   ## Step round circle whose trigonometry caller already holds.
   ##   Centre, plus two radius-long arms weighted by given cosine and sine.
-  ##   Trig-free core of `onCircle`, for callers walking fixed ring of angles (rim table,
-  ##   shader's static corner buffer), paying each angle's trigonometry once.
+  ##   Trig-free core of `onCircle`, for callers walking fixed ring of angles.
+  ##     Rim table and shader's static corner buffer are such callers.
+  ##     Each caller pays each angle's trigonometry once.
   Position(
     x: centre.x + cos_angle * arm_first.x + sin_angle * arm_second.x,
     y: centre.y + cos_angle * arm_first.y + sin_angle * arm_second.y,
@@ -230,8 +234,8 @@ func onCircleAt*(
 func onCircle*(centre: Position; arm_first, arm_second: Direction; angle: float): Position =
   ## Step round circle: centre, plus two radius-long arms weighted by angle.
   ##   Picture's own circle.
-  ##     Disc is not geometric object; it is stand-in for plane, which is infinite, so its
-  ##     rim and fan are stepped here rather than assembled as multivector sums.
+  ##     Disc is not geometric object; it is stand-in for plane, which is infinite.
+  ##       So its rim and fan are stepped here rather than assembled as multivector sums.
   ##   Arms arrive already scaled; which plane they span is `boundary.frame`'s answer.
   ##   Held equal to multivector sum, point for point, by suite.
   onCircleAt(centre, arm_first, arm_second, cos(angle), sin(angle))
