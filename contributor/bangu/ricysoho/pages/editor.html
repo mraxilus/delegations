@@ -233,8 +233,9 @@ button.count:hover { text-decoration: underline; }
 .side .card .close:hover { background: var(--wash); }
 .side .card .key { margin: 0; font: 19px/1.4 var(--serif); }
 .side .card .key.none { color: var(--muted); font-size: 16px; }
-.side .card .parts { margin: 0; font-size: 14px; color: var(--muted); }
-.side .card .parts span { color: var(--ink); }
+.side .card .parts { display: flex; flex-direction: column; gap: 2px; }
+.side .card .part { margin: 0; font-size: 14px; color: var(--muted); }
+.side .card .part b { font-weight: 600; }
 .side .card .heading { font-size: 12px; font-weight: 600; letter-spacing: .06em;
   text-transform: uppercase; color: var(--muted); }
 .side .card table.places { width: 100%; border-collapse: collapse; font-size: 14px; }

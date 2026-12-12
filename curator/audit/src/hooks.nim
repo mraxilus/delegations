@@ -797,6 +797,16 @@ const  #  TODO: Document.
     ## State rule of finding of judgement whose confidence stands outside `CONFIDENCE_SIDE`.
   CONFIDENCE_SIDE = 0.51 .. 0.98
     ## Bound confidences of judgement that rules of forecasting allow, bounds included (#1117).
+  JUDGEMENTS_MAX = 5  ## Count most judgements of block (`D1 b` of #1413).
+  ESTIMATES_MAX = 5  ## Count most estimates of block, three numbers of subagent among them.
+  CLAIMS_BESIDE_MIN = 2
+    ## Count fewest claims of block beside three numbers of subagent, each judgement or estimate.
+    ##   `D2 c` of #1413 rules it, so block holds 5 claims at least and 10 at most.
+  UNITS_SUBAGENT = [UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time]
+    ## Name unit of each of three numbers of subagent, in order that closes estimates (`D6 a`).
+  UNITS_SOLE = {UnitNumber.Tokens, UnitNumber.Cost}
+    ## Name unit that one estimate of block alone takes, number of subagent (`D4 a` of #1413).
+    ##   Time stays out, as claim about performance may take it too.
   RULE_ESTIMATE = "Estimate states its 5th, 50th and 95th percentiles under their columns, each " &
     "cell one value, of one unit, each above one before: `$` for cost, `s`, `min` or `h` after " &
     "space for time, bare number for tokens or count, each scaled by `k` or `M` where it needs " &
@@ -824,6 +834,18 @@ const  #  TODO: Document.
     "`Resolution criterion` holds no bullet beside it (GUIDE.md, Prediction, critic and " &
     "reflection)"
     ## State rule of finding of bullet of block that holds table of claims.
+  RULE_CAP = "Block holds at most " & $JUDGEMENTS_MAX & " judgements and " & $ESTIMATES_MAX &
+    " estimates, with tokens, cost and time of its subagent among estimates (GUIDE.md, " &
+    "Prediction, critic and reflection)"
+    ## State rule of finding of block over its cap of claims (`D1 b` of #1413).
+  RULE_FLOOR = "Block closes its estimates by number with tokens, cost and time of its subagent, " &
+    "in that order, and holds at least " & $CLAIMS_BESIDE_MIN & " claims beside them, each " &
+    "judgement or estimate (GUIDE.md, Prediction, critic and reflection)"
+    ## State rule of finding of block under its floor of claims (`D2 c`, `D6 a` of #1413).
+  RULE_SOLE = "Block gives tokens and cost in one estimate each, those of its subagent, and each " &
+    "other quantity as count, or as time where it is claim about performance (GUIDE.md, " &
+    "Prediction, critic and reflection)"
+    ## State rule of finding of block with second estimate of tokens or of cost (`D4 a` of #1413).
   RULE_FORM_REFLECTION = "Table of reflection whose header holds `#`, `Judgement` or " &
     "`Estimate @ 90%` holds each column of one form: `#`, `State`, `%`, `Judgement` and " &
     "`Result`, or `#`, `State`, `Estimate @ 90%` and `Result` (GUIDE.md, Prediction, critic and " &
@@ -3550,6 +3572,62 @@ func forecasts*(text: string): seq[Forecast] =
   text.forecastsBullets & text.forecastsTable
 
 
+func findingsCount(text: string): seq[Finding] =
+  ## Report block past its cap or floor, or with second number (`D1 b`, `D2 c`, `D4 a` of #1413).
+  ##   Cap is `JUDGEMENTS_MAX` judgements and `ESTIMATES_MAX` estimates.
+  ##     Three numbers of subagent count among estimates.
+  ##   Floor is three numbers of subagent, and `CLAIMS_BESIDE_MIN` claims beside them.
+  ##     Each claim beside them is judgement or estimate, so block holds 5 to 10 claims.
+  ##     Block of no table and no bullet holds no claim, so it takes floor.
+  ##     Numbers close estimates by number, as tokens, cost and time (`D6 a`).
+  ##       Log keeps number of each claim and not its row, so order of rows counts for nothing.
+  ##       So claim about performance in time takes lower number, and log tells times apart.
+  ##   Tokens and cost take one estimate each, number of subagent (`D4 a`).
+  ##     Time may take more, as claim about performance may give it.
+  ##   Floor holds only where each estimate reads whole, since unit of each names its number.
+  ##     Estimate whose cells read as none takes finding of its own, so floor waits on it (choice).
+  ##   Block of bullets, form that tables replaced, takes neither (cost).
+  ##     Delegate whose charter predates tables may still write it, and escapes count.
+  let is_tables = text.tablesMarkdown.anyIt(it.header.isClaims(COLUMNS_NAMING_BLOCK))
+  if not is_tables and text.forecastsBullets.len > 0: return
+  let rows = text.rowsClaim
+
+  # Refuse block over its cap of judgements or of estimates.
+  let
+    judgements = rows.countIt(not it.is_estimate)
+    estimates = rows.len - judgements
+  if judgements > JUDGEMENTS_MAX or estimates > ESTIMATES_MAX:
+    result.add finding("", 0, Check.TablesPrediction, RULE_CAP & "; got `" & $judgements &
+      "` judgements and `" & $estimates & "` estimates.")
+
+  # Read unit of each estimate by its number, as log reads it, and stop where one reads as none.
+  var
+    units: seq[UnitNumber]  # Unit of each estimate, in order of its number.
+    present: set[UnitNumber]  # Each unit that one estimate takes at least.
+  for row in rows.filterIt(it.is_estimate).sortedByIt(it.cell_number.numberCell.get):
+    let estimate = row.text.estimateCells(row.percentiles)
+    if estimate.isNone: return
+    units.add estimate.get.unit
+    present.incl estimate.get.unit
+
+  # Refuse second estimate of tokens or of cost, which number of subagent alone takes.
+  for unit in UNITS_SOLE:
+    let count = units.count(unit)
+    if count > 1:
+      result.add finding("", 0, Check.TablesPrediction, RULE_SOLE & "; got `" & $count &
+        "` for `" & ($unit).toLowerAscii & "`.")
+
+  # Refuse block whose estimates close with no numbers of subagent, or with too few claims beside.
+  let
+    start = max(0, units.len - UNITS_SUBAGENT.len)  # Place of first of last three estimates.
+    closing = units[start .. ^1]
+    beside = rows.len - UNITS_SUBAGENT.countIt(it in present)
+  if closing != @UNITS_SUBAGENT or beside < CLAIMS_BESIDE_MIN:
+    result.add finding("", 0, Check.TablesPrediction, RULE_FLOOR & "; got `" &
+      closing.mapIt(($it).toLowerAscii).join(", ") & "` for last estimates, and `" & $beside &
+      "` for claims beside numbers.")
+
+
 func findingsPrediction*(text: string): seq[Finding] =
   ## Report each table, row, claim and bullet of block text out of form.
   ##   Out of form are:
@@ -3563,6 +3641,7 @@ func findingsPrediction*(text: string): seq[Finding] =
   ##     Row of criteria whose `#` holds no number, or names no claim or claim that other row names.
   ##     Bullet beside tables (7200557915).
   ##     Bullet of block of bullets whose confidence in brackets stands outside 51% to 98% (#1117).
+  ##     Block over its cap or under its floor of claims (`findingsCount`).
   ##   Bullet beside tables is refused (choice).
   ##     GUIDE.md writes tables alone.
   ##     Position of bullet and number of row take one key of log, so log keeps one of two such
@@ -3637,6 +3716,9 @@ func findingsPrediction*(text: string): seq[Finding] =
         "`" & named)
     if is_formed and not criteria.anyIt(it.number == number and it.criterion.len > 0):
       result.add finding("", 0, Check.TablesPrediction, RULE_CRITERION & "; got none" & named)
+
+  # Refuse block over its cap or under its floor of claims, where each row reads by number.
+  if is_formed and is_numbered: result.add text.findingsCount
 
   # Refuse each row of criteria whose `#` holds no number, so no row names claim by `6.` or none.
   for (cell, number, _) in criteria:
