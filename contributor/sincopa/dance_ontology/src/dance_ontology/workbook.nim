@@ -3,12 +3,12 @@
 ##
 ## Workbook is source from which ontology grew, so it is treated as evidence
 ## rather than as truth.
-##   Every cell is checked against move that physics gives for same pair
-##     of frames, and every disagreement is reported with its kind.
-##   Cost of transcribing sheet here as data: twenty-seven cells copied and
-##     kept by hand, to re-copy if workbook is ever re-read.  Accepted --
-##     keeping sheet here as data means audit is test, not memory of one
-##     afternoon's reading.
+##   Every cell is checked against move that physics gives for same pair of frames.
+##     Every disagreement is reported with its kind.
+##   Cost of transcribing sheet here as data: twenty-seven cells copied and kept by hand.
+##     Each must be copied again if workbook is ever re-read.
+##     Accepted -- keeping sheet here as data means audit is test, not memory of one afternoon's
+##         reading.
 ##
 ##   |-------------------|-------------------------------------------------|
 ##   | Code              | Workbook's Own Words                            |
@@ -23,19 +23,18 @@
 ##   |-------------------|-------------------------------------------------|
 ##
 ## Transcription is of `base` sheet only.
-##   `rotations` sheet and twelve turn sheets carry headers and no cells,
-##     apart from three entries in `rotations`, which `rotation.nim` records
-##     instead.
+##   Sheet `rotations` and twelve turn sheets carry headers and no cells.
+##     Only exceptions are three entries in `rotations`, which `rotation.nim` records instead.
 ##
 ## Two of sheet's nine states, `closed` and `half-closed`, rest lead hand on
 ## follow's body rather than on hand.
 ##   So they are outside hand-to-hand model and are reported as deferred
 ##     rather than checked.
-##   Cost of deferring rather than forcing them into frames: every cell that
-##     touches them goes unaudited until rotation axis arrives -- see
-##     `countCellsDeferred`.  Accepted -- reading them as hand-to-hand
-##     duplicates rows sheet already has and contradicts six of its cells;
-##     see `STATES_DEFERRED`.
+##   Cost of deferring rather than forcing them into frames:
+##     Every cell that touches them goes unaudited until rotation axis arrives.
+##       Routine `countCellsDeferred` counts them.
+##     Accepted -- reading them as hand-to-hand duplicates rows sheet already has.
+##       It also contradicts six of its cells (`STATES_DEFERRED`).
 
 {.experimental: "strictFuncs".}
 
@@ -137,13 +136,13 @@ const  #  Hold `base` sheet as data: its states, and every filled cell.
 const STATES_DEFERRED* = ["closed", "half-closed"]
   ## Name states that rest lead hand on follow's body.
   ##   Both are forced to be body-contact frames by cells that reach them.
-  ##     `slide` keeps contact, and contact can only travel along body: there is no path
-  ##       between follow's two hands, because space between them is empty air.
-  ##     So in `half-closed --slide--> Right to left` and in
-  ##       `closed --slide--> Left-to-right and Right-to-left` lead's right hand must start on
-  ##       follow, not in their hand.
-  ##   Reading them instead as vocabulary sheet does makes them duplicates of rows sheet
-  ##     already has, and contradicts six of its cells.
+  ##     `slide` keeps contact, and contact can only travel along body.
+  ##       No path runs between follow's two hands, because space between them is empty air.
+  ##     So lead's right hand must start on follow, not in their hand, in two cells.
+  ##       One is `half-closed --slide--> Right to left`.
+  ##       Other is `closed --slide--> Left-to-right and Right-to-left`.
+  ##   Read instead as vocabulary sheet does, they duplicate rows sheet already has.
+  ##     That reading also contradicts six of its cells.
   ##     There `half-closed` is `Left to right`, and `closed` is
   ##       `Left-to-left and Right-to-right`.
   ##   Either way they need place on body, so they wait for rotation axis.
@@ -152,8 +151,8 @@ const STATES_DEFERRED* = ["closed", "half-closed"]
 func frameWorkbook*(name: string): Option[Frame] =
   ## Read workbook state name as hand-to-hand frame, where it is one.
   ##   Reading is by hand, and not through `describe`, so audit compares workbook with model.
-  ##     Reading through model's own names would let one fault in `describe` move row and
-  ##       audit alike, and audit would then agree with itself.
+  ##     Through model's own names, one fault in `describe` would move row and audit alike.
+  ##       Audit would then agree with itself.
   ##     Cost: seven frames kept by hand, as twenty-seven cells are.
   var built = Frame()
   case name
@@ -191,8 +190,8 @@ func nameWorkbook*(target: Frame): Option[string] =
 
 func readHelper*(word: string): Option[Helper] =
   ## Read one move from cell, including workbook's synonyms.
-  ##   `slide` and `trace` are absent because they slide hand along partner, and every cell
-  ##     that names one reaches deferred state.
+  ##   `slide` and `trace` are absent because they slide hand along partner.
+  ##     Every cell that names one reaches deferred state.
   ##   `pass`, `place` and `cut` are absent because they are compound moves; `readCompound`
   ##     reads those.
   case word.strip()
@@ -292,8 +291,9 @@ func auditCells(): seq[Finding] =
       named_compound = readCompound(words[0])
       derived_compound = compound(source, destination)
     if named_compound.isSome:
-      # Cell naming compound move is right when model derives that compound move
-      # for pair, and compound move is two moves long.
+      # Cell naming compound move is right where both hold:
+      #   Model derives that compound move for pair.
+      #   Compound move is two moves long.
       if derived_compound == named_compound and
           route(source, destination).len == 2:
         continue

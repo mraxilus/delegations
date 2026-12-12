@@ -1,24 +1,24 @@
 ## Drive partner-work ontology from browser, as check on model.
 ##
-##   Page is check before it is toy: it shows frame couple
-##     is in, every frame one move away, and every frame that is *not*,
-##     with number of moves it would take to get there.  Nothing
-##     outside offered list can be clicked, so move ontology does not
-##     derive cannot be danced.
+##   Page is check before it is toy.
+##     It shows frame couple is in, every frame one move away, and every frame that is *not*.
+##     For each frame that is not, it shows number of moves it would take to get there.
+##     Nothing outside offered list can be clicked.
+##       So move ontology does not derive cannot be danced.
 ##   Only rendering lives here.  Frames and moves come from
 ##     `dance_ontology`, unchanged, so page cannot quietly disagree with
 ##     tests.
-##   Every change of state regenerates markup from session state,
-##     rather than patching pieces that changed.
-##     Cost of regenerating per interaction: element under reader's
-##       finger is destroyed with rest and browser drops focus to
-##       document, so keyboard standing has to be saved and restored by hand --
-##       `holding` and `standAgain` pay it, and `paintStage` narrows move's
-##       redraw so animation is not rebuilt out from under itself.
-##   What model has to say about spreadsheet it was read from is not
-##     here and should not be: it is finding about document rather than
-##     fact about two bodies, it is true whether or not anyone is dancing, and
-##     reader who wants it wants to read it rather than click through it.
+##   Every change of state regenerates markup from session state.
+##     It does not patch pieces that changed.
+##     Cost of regenerating per interaction: element under reader's finger is destroyed with rest.
+##       Browser then drops focus to document.
+##       So keyboard standing has to be saved and restored by hand.
+##       Routines `holding` and `standAgain` pay it.
+##       Routine `paintStage` narrows move's redraw, so animation is not rebuilt out from under it.
+##   What model has to say about spreadsheet it was read from is not here, and should not be.
+##     It is finding about document rather than fact about two bodies.
+##     It is true whether or not anyone is dancing.
+##     Reader who wants it wants to read it rather than click through it.
 ##     `tools/audit.nim` prints it, from same model.
 
 {.experimental: "strictFuncs".}
@@ -60,8 +60,8 @@ type  #  Define session: view shown, drawing, filter, and one step of history.
 func frameStart(): Frame =
   ## Get frame dance begins in: `free`, nothing held.
   ##   Where couple starts, and one frame nothing has to lead up to.
-  ##   Reader who opens Dance view without first picking frame in atlas starts there, and
-  ##     not in one-hand hold in middle of ontology, with no account of how they got there.
+  ##   Reader who opens Dance view without first picking frame in atlas starts there.
+  ##     Not in one-hand hold in middle of ontology, with no account of how they got there.
   ##   From here every way out is collect, which is ladder seen from
   ##     bottom of it.
   fromKey("--.").get
@@ -86,11 +86,10 @@ var
 func tempoDrawing(drawing: Drawing): Tempo =
   ## Get how long drawing on show takes to say move.
   ##   Page waits on whichever drawing dancer is actually watching.
-  ##   Close drawing has to clear its ways out and build next lot;
-  ##     map has every frame in place already and only has to move mark.
-  ##   Making map keep close drawing's time would leave it finished and
-  ##     waiting, which reads as page having stopped rather than as move
-  ##     being made.
+  ##   Close drawing has to clear its ways out and build next lot.
+  ##   Map has every frame in place already, and only has to move mark.
+  ##   Making map keep close drawing's time would leave it finished and waiting.
+  ##     That reads as page having stopped rather than as move being made.
   case drawing
   of Drawing.Dynamic: TEMPO_CLOSE
   of Drawing.Overview: TEMPO_WIDE
@@ -98,11 +97,11 @@ func tempoDrawing(drawing: Drawing): Tempo =
 
 proc holding(): string =
   ## Remember which control reader is standing on, before it is replaced.
-  ##   Every change of state rewrites page, so element under
-  ##     reader's finger is deleted and browser drops focus to document.
-  ##   For pointer that costs nothing; for keyboard it means next key
-  ##     does nothing at all, which on page whose whole claim is that what it
-  ##     refuses is meaningful is refusal that means nothing.
+  ##   Every change of state rewrites page, so element under reader's finger is deleted.
+  ##     Browser then drops focus to document.
+  ##   For pointer that costs nothing; for keyboard it means next key does nothing at all.
+  ##     Whole claim of this page is that what it refuses is meaningful.
+  ##     There, key that does nothing is refusal that means nothing.
   let on = document.activeElement
   if on == nil or on.getAttribute("data-action") == nil:
     return ""
@@ -121,9 +120,9 @@ proc standAgain(held: string) =
   if sought != nil:
     sought.focus()
     return
-  # Control is gone because taking it changed frame.  Land on frame
-  # itself rather than on whatever move now sits where that button was: key
-  # pressed again should not dance move nobody chose.
+  # Control is gone because taking it changed frame.
+  # Land on frame itself rather than on whatever move now sits where that button was.
+  #   Key pressed again should not dance move nobody chose.
   let stage = document.getElementById("stage")
   if stage != nil:
     stage.focus()
@@ -131,9 +130,9 @@ proc standAgain(held: string) =
 
 proc say(sentence: string) =
   ## Tell reader who cannot see drawing what drawing now shows.
-  ##   Live region lives outside part of page that is rewritten,
-  ##     because live region that is itself replaced announces nothing:
-  ##     browser has no old text to compare new text against.
+  ##   Live region lives outside part of page that is rewritten.
+  ##     Live region that is itself replaced announces nothing.
+  ##       Browser has no old text to compare new text against.
   let voice = document.getElementById("said")
   if voice != nil:
     voice.textContent = cstring(sentence)
@@ -141,20 +140,18 @@ proc say(sentence: string) =
 
 proc isMotionReduced(): bool =
   ## Test whether reader has asked for no movement.
-  ##   Reader who has turned animation off should not be made to wait out
-  ##     animation that is not running: every phase collapses into one
-  ##     change of state that phases were spelling out.
+  ##   Page should not make reader who turned animation off wait out animation that is not running.
+  ##     Every phase collapses into one change of state that phases were spelling out.
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 
 proc hasRoomForMap(): bool =
   ## Test whether screen has room to draw map at legible size.
   ##   Asked of style sheet rather than answered here.
-  ##     Which widths are wide is question about layout, and layout
-  ##       is written there: answer is map's own least width plus
-  ##       margins page is laid out with, and copy of that sum kept in
-  ##       script would be second thing to change and second thing to
-  ##       get wrong.
+  ##     Which widths are wide is question about layout, and layout is written there.
+  ##       Answer is map's own least width plus margins page is laid out with.
+  ##       Copy of that sum kept in script would be second thing to change.
+  ##         It would be second thing to get wrong too.
   ##   This is mirror of `motion.nim`, which owns times and writes them
   ##     out for style sheet to spend.
   ($window.getComputedStyle(document.documentElement)
@@ -167,13 +164,13 @@ proc setScrollLeft(box: Node, value: int) {.nodecl, importcpp: "#.scrollLeft = #
 
 proc centreOnHeld() =
   ## Slide close drawing so frame being held is part you can see.
-  ##   Drawing is cut to frame, and widest frame is wider than phone: `free` fans four ways out
-  ##     and wants 728 of drawing's units (`windowFrame`; `tests/suites/test_spokes.nim` holds it).
-  ##   Left where browser puts scrolling box, narrow screen shows
-  ##     left edge of that fan and not frame whole view is about.
-  ##   Nothing is unreachable either way -- every way out is button in
-  ##     list beside drawing -- so this is only about what you are looking
-  ##     at when you arrive.
+  ##   Drawing is cut to frame, and widest frame is wider than phone.
+  ##     Frame `free` fans four ways out, and wants 728 of drawing's units (`windowFrame`).
+  ##     Suite `tests/suites/test_spokes.nim` holds that width.
+  ##   Left where browser puts scrolling box, narrow screen shows left edge of that fan.
+  ##     It does not show frame whole view is about.
+  ##   Nothing is unreachable either way: every way out is button in list beside drawing.
+  ##     So this is only about what you are looking at when you arrive.
   let
     scroller = document.querySelector(".view-spokes .scroll")
     held = document.querySelector(".view-spokes .core")
@@ -190,9 +187,9 @@ proc suitDrawing() =
   ## Open in whichever drawing screen has room for.
   ##   Map says more and only wants width; close drawing is one
   ##     that survives phone.
-  ##   So page follows screen -- and stops once reader picks
-  ##     drawing, because choice made is worth more than default, and
-  ##     window dragged narrower should not take it back.
+  ##   So page follows screen, and stops once reader picks drawing.
+  ##     Choice made is worth more than default.
+  ##     Window dragged narrower should not take it back.
   if not IS_DRAWING_CHOSEN:
     DRAWING_SHOWN = if hasRoomForMap(): Drawing.Overview else: Drawing.Dynamic
 
@@ -215,18 +212,18 @@ func tag(name, attributes, body: string): string =
 
 func inked(said: string): string =
   ## Say phrase with each hand it names drawn in that dancer's own ink.
-  ##   `collect Left to left` joins two hands, and sentence already says
-  ##     which two -- `Left` is lead's and `left` follow's, by case
-  ##     alone.  Inking them apart draws connection words describe,
-  ##     deep running into plain, same way picture beside them does.
-  ##   Same reading graph's labels get, so move called one thing in
-  ##     drawing is called it in same colours in list.
-  ##   Escaped stretch by stretch: markup goes *between* stretches,
-  ##     so escaping whole afterwards would escape markup too.
-  ##   Only where markup can go.  Matrix cell says its phrase in `title`
-  ##     attribute and `say` speaks it aloud, and neither can carry colour --
-  ##     which is why `phrase` still hands back plain words and this is
-  ##     second reading of them rather than change to what they are.
+  ##   `collect Left to left` joins two hands, and sentence already says which two.
+  ##     Case alone says it: `Left` is lead's and `left` follow's.
+  ##     Inking them apart draws connection words describe, deep running into plain.
+  ##       Picture beside them draws it same way.
+  ##   Same reading graph's labels get.
+  ##     So move called one thing in drawing is called it in same colours in list.
+  ##   Escaped stretch by stretch: markup goes *between* stretches.
+  ##     So escaping whole afterwards would escape markup too.
+  ##   Only where markup can go.
+  ##     Matrix cell says its phrase in `title` attribute, and `say` speaks it aloud.
+  ##     Neither can carry colour, so `phrase` still hands back plain words.
+  ##       This is second reading of those words, rather than change to what they are.
   for run in named(said):
     if run.lead.isNone and run.follow.isNone:
       result.add escaped(run.text)
@@ -251,9 +248,8 @@ func button(action, value, classes, body: string): string =
 
 func renderMoves(source: Frame): string =
   ## List what can be danced from here: every move, then every named compound move.
-  ##   Compound move is offered as one button because lead leads it as one
-  ##     thing, and taking it dances both of its moves in turn rather than
-  ##     jumping frame in between.
+  ##   Compound move is offered as one button because lead leads it as one thing.
+  ##     Taking it dances both of its moves in turn, rather than jumping frame in between.
   ##   It is grouped and counted apart from moves so that page never
   ##     says two things are one.
   let available = moves(source)
@@ -305,12 +301,13 @@ func renderMoves(source: Frame): string =
 
 func renderElsewhere(source: Frame): string =
   ## List every frame that is not one move away, and way to it.
-  ##   This half of panel is what lets page refuse: frame here
-  ##     can be seen but not danced, and route says exactly what is missing.
+  ##   This half of panel is what lets page refuse.
+  ##     Frame here can be seen but not danced, and route says exactly what is missing.
   ##   Named step by step, in words moves panel uses for same
   ##     move.
-  ##     `collect, then collect` is shape of answer rather than answer: from `free` all three
-  ##       frames two moves away would say it, same seven words for three different places.
+  ##     `collect, then collect` is shape of answer rather than answer.
+  ##       From `free`, all three frames two moves away would say it.
+  ##       Same seven words would stand for three different places.
   ##     Route knows which two moves, so panel prints them, and not only their shape.
   var
     rows = ""
@@ -321,12 +318,13 @@ func renderElsewhere(source: Frame): string =
       continue
     inc count
     var detail = ""
-    # Each step is named against frame it departs from, because that is
-    # frame it is move out of.  It happens to read same named from here --
-    # drop is only phrase that looks at frame it leaves, and no
-    # shortest route drops hand it collected, so hand route drops was held
-    # before route began.  `tests/suites/test_transition.nim` holds both of those, so
-    # this is written way it is true rather than way it is convenient.
+    # Each step is named against frame it departs from, because that is frame it is move out of.
+    # It happens to read same named from here.
+    #   Drop is only phrase that looks at frame it leaves.
+    #   No shortest route drops hand it collected.
+    #   So hand route drops was held before route began.
+    # Suite `tests/suites/test_transition.nim` holds both of those.
+    #   So this is written way it is true rather than way it is convenient.
     let way = route(source, target)
     var standing = source
     for step in way:
@@ -358,8 +356,8 @@ func renderHistory(danced: seq[Step]): string =
   tag("section", "class=\"panel\"",
     tag("h3", "", "danced &middot; " & $danced.len) &
     button("undo", "", "flat", "undo") & button("reset", "", "flat", "reset") &
-    # Newest first, because that is end you are dancing from -- and numbered
-    # from far end, so "1." is first move danced rather than last.
+    # Newest first, because that is end you are dancing from.
+    # Numbered from far end, so "1." is first move danced rather than last.
     tag("ol", "class=\"history\" reversed", rows))
 
 
@@ -374,22 +372,20 @@ func renderSwitchDrawing(drawing: Drawing): string =
 
 func renderArms(): string {.compileTime.} =
   ## Say which ink is which arm, and how hand says whose it is.
-  ##   Nothing in ontology says *whose* hand it means, because case
-  ##     says it: `Left` is lead's and `left` is follow's, in frame's
-  ##     name and in move's alike.
-  ##   Reader who has not been told that once cannot read anything else on
-  ##     page, so drawing tells them here.
+  ##   Nothing in ontology says *whose* hand it means, because case says it.
+  ##     Hand `Left` is lead's and `left` is follow's, in frame's name and in move's alike.
+  ##   Reader who has not been told that once cannot read anything else on page.
+  ##     So drawing tells them here.
   var swatches = ""
   for side in Side:
-    # Words go inside one element of their own: swatch is flex row and
-    # sets gap between its children, so inking word into span of its own
-    # would otherwise push sentence apart at exactly word being read.
+    # Words go inside one element of their own.
+    #   Swatch is flex row, and sets gap between its children.
+    #   Otherwise inking word into own span would push sentence apart at exactly word being read.
     swatches.add tag("span", "class=\"swatch\"",
       "<i class=\"arm-" & (if side == Side.Left: "left" else: "right") & "\"></i>" &
       tag("span", "", "the lead's " & inked(nameLead(side)) & " arm"))
-  # Said in two inks it is about, so sentence that explains
-  # convention is itself instance of it, and taken from model rather
-  # than spelled again here.
+  # Said in two inks it is about, so sentence that explains convention is itself instance of it.
+  # Taken from model rather than spelled again here.
   swatches.add tag(
     "span",
     "class=\"swatch aside\"",
@@ -408,12 +404,11 @@ const MARKUP_ARMS = renderArms()  ## Hold legend of arms, which depends on no st
 
 func renderKey(): string {.compileTime.} =
   ## Say what picture of frame is picture of.
-  ##   Every view is built on it, and nothing else anywhere says that it is
-  ##     couple seen from above, which body is whose, or how to read
-  ##     hand.
-  ##   Reader who has not been told cannot read frames, names,
-  ##     matrix or map -- so it is said once, next to first drawing
-  ##     they meet, in fewest words that will do it.
+  ##   Every view is built on it.
+  ##     Nothing else anywhere says that it is couple seen from above.
+  ##     Nor does anything else say which body is whose, or how to read hand.
+  ##   Reader who has not been told cannot read frames, names, matrix or map.
+  ##     So it is said once, next to first drawing they meet, in fewest words that will do it.
   tag(
     "p",
     "class=\"key\"",
@@ -495,9 +490,8 @@ func renderBodyStage(
   current: Frame, drawing: Drawing, motion: Motion, taken: Option[Frame]
 ): string =
   ## Show frame couple hold, drawn way dancer has asked for.
-  ##   Name shown is frame being *left* until move lands, because
-  ##     drawing is still showing that frame: heading that changed before
-  ##     picture did would name something nobody can see.
+  ##   Name shown is frame being *left* until move lands, because drawing still shows that frame.
+  ##     Heading that changed before picture did would name something nobody can see.
   let shown =
     case drawing
     of Drawing.Dynamic: renderViewSpokes(current, motion, taken)
@@ -530,8 +524,8 @@ func renderDance(
 func isAdmitting(narrowing: Filter, target: Frame): bool =
   ## Test whether frame answers everything dancer has asked to see.
   ##   Every question left unasked admits everything.
-  ##   Asked ones are read together: dancer looking for two-handed frame that uses lead's left
-  ##     wants both to be true of same frame.
+  ##   Asked ones are read together.
+  ##     Dancer looking for two-handed frame that uses lead's left wants both true of same frame.
   if narrowing.holds.isSome and target.countHolds != narrowing.holds.get:
     return false
   if narrowing.lead.isSome and not target.isUsingHand(narrowing.lead.get):
@@ -570,9 +564,8 @@ func renderFilters(narrowing: Filter): string =
 func renderGallery(narrowing: Filter): string =
   ## Show every frame as its own picture, and let one of them be started from.
   ##   Name is claim about frame; picture is frame.
-  ##   Showing both means vocabulary can be read off drawing rather
-  ##     than trusted, which is same reason Reference carries
-  ##     pictures too.
+  ##   Showing both means vocabulary can be read off drawing rather than trusted.
+  ##     Reference carries pictures too, for same reason.
   var
     cards = ""
     shown = 0
@@ -605,9 +598,9 @@ const  #  Draw each move and compound move as glyph of matrix.
     Helper.Collect: "&uarr;",
     Helper.Drop: "&darr;",
   ]  ## Draw move pointing way every other drawing points it.
-    ##   Collect adds connection and drop takes one away, and both
-    ##     map and close drawing say that by direction: up page for
-    ##     collect, since collect builds frame up, and down for drop.
+    ##   Collect adds connection and drop takes one away.
+    ##     Both map and close drawing say that by direction.
+    ##       Up page for collect, since collect builds frame up, and down for drop.
     ##   Letters `c` and `d` in matrix cell would make reader learn same fact second way.
   LUT_GLYPH_BY_COMPOUND: array[Compound, string] = [
     Compound.Place: "&#8644;",
@@ -618,9 +611,9 @@ const  #  Draw each move and compound move as glyph of matrix.
 
 func cellMatrix(classes, tone, told, body: string): string {.compileTime.} =
   ## Form one matrix cell, inked and named for what it says.
-  ##   Ink is carried as property rather than class because thing
-  ##     matrix cell varies by is which arm dances it, and that is one value, not
-  ##     set of states style sheet has to enumerate.
+  ##   Ink is carried as property rather than class.
+  ##     What matrix cell varies by is which arm dances it, and that is one value.
+  ##     It is not set of states style sheet has to enumerate.
   tag("td", "class=\"" & classes & "\" style=\"--tone: " & tone & "\"" &
     (if told.len > 0: " title=\"" & escaped(told) & "\"" else: ""), body)
 
@@ -654,12 +647,12 @@ func renderMarks(): string {.compileTime.} =
 
 func renderCrosshair(across: int): string {.compileTime.} =
   ## Write rules that light column under pointer.
-  ##   Row lights itself, because row is one element; column is not, so
-  ##     it takes one rule per column and count of them is fact about
-  ##     model.
-  ##   Written here it cannot fall out of step with how many frames there are,
-  ##     and gridless table needs it: without lines to follow, whole
-  ##     difficulty of eight-by-eight is knowing which column you are in.
+  ##   Row lights itself, because row is one element.
+  ##   Column is not, so it takes one rule per column, and count of them is fact about model.
+  ##   Written here it cannot fall out of step with how many frames there are.
+  ##   Gridless table needs it.
+  ##     Without lines to follow, whole difficulty of eight-by-eight is knowing which column
+  ##         you are in.
   result = "<style>"
   for column in 2 .. across + 1:
     result.add ".matrix:has(td:nth-child(" & $column & "):hover) " &
@@ -670,37 +663,35 @@ func renderCrosshair(across: int): string {.compileTime.} =
 func renderMatrix(): string {.compileTime.} =
   ## Show every move there is, as one chart.
   ##   Its own view, because it answers different question from gallery.
-  ##     Gallery is what frames *are*, one picture each, and is where
-  ##       reader starts; matrix is what joins them, all sixty-four pairs
-  ##       at once, and is what you consult once you know what frame is.
+  ##     Gallery is what frames *are*, one picture each, and is where reader starts.
+  ##     Matrix is what joins them, all sixty-four pairs at once.
+  ##       It is what you consult once you know what frame is.
   ##     Under gallery's heading, table would be wall below pictures that few scroll to.
-  ##   Drawn rather than tabulated, for reason gallery is: frame's
-  ##     name is claim about it and its picture is frame, so axes
-  ##     carry pictures and reader can check vocabulary instead of
-  ##     trusting it.
-  ##     Matrix cell carries move's direction as mark and lead's arm as
-  ##       its ink, which is vocabulary map already uses, so same
-  ##       three facts are said same way wherever page says them.
+  ##   Drawn rather than tabulated, for reason gallery is.
+  ##     Frame's name is claim about it, and its picture is frame.
+  ##     So axes carry pictures, and reader can check vocabulary instead of trusting it.
+  ##     Matrix cell carries move's direction as mark and lead's arm as its ink.
+  ##       That is vocabulary map already uses.
+  ##       So same three facts are said same way wherever page says them.
   ##   Every pair is answered.
-  ##     Pair no move joins carries how many moves apart two frames are, which is question
-  ##       blank matrix cell would provoke; blank, half of chart would say nothing.
-  ##   Both axes run down tower, taking their order from drawing that
-  ##     owns it, so that reading matrix top to bottom and reading map
-  ##     top to bottom are same reading.
-  ##     Down tower every collect runs from row to column *earlier*
-  ##       than it and every drop other way, so two moves fall
-  ##       either side of diagonal and compound moves -- which change what
-  ##       is held without changing how much -- fall in blocks on it.
+  ##     Pair no move joins carries how many moves apart two frames are.
+  ##       That is question blank matrix cell would provoke.
+  ##       Blank, half of chart would say nothing.
+  ##   Both axes run down tower, taking their order from drawing that owns it.
+  ##     So reading matrix top to bottom and reading map top to bottom are same reading.
+  ##     Down tower every collect runs from row to column *earlier* than it.
+  ##       Every drop runs other way, so two moves fall either side of diagonal.
+  ##       Compound moves change what is held without changing how much.
+  ##         So they fall in blocks on diagonal.
   ##     Structure is then in picture rather than in paragraph
   ##       under it.
   ##   What source spreadsheet has and has not got is not marked here.
-  ##     Which cells its author has filled in is fact about document being
-  ##       written, not about two bodies, and Explorer is ontology:
-  ##       `tools/audit.nim` prints it, in order, which is how it wants to be
-  ##       read.
+  ##     Which cells its author has filled in is fact about document being written.
+  ##       It is no fact about two bodies, and Explorer is ontology.
+  ##       So `tools/audit.nim` prints it, in order, which is how it wants to be read.
   let order = orderTower()
-  # Band opens wherever tower steps down row, and gap that marks it
-  # has to fall in same place down rows as it does across columns.
+  # Band opens wherever tower steps down row.
+  #   Gap that marks it has to fall in same place down rows as it does across columns.
   var opens: seq[bool] = @[]
   for index, target in order:
     opens.add index > 0 and order[index-1].countHolds != target.countHolds
@@ -716,10 +707,10 @@ func renderMatrix(): string {.compileTime.} =
   var body = ""
   for down, source in order:
     let step = if opens[down]: " top" else: ""
-    # Same picture down side as across top, so reader following
-    # row never has to count columns back to find out what they are reading.
-    # It fits beside short name, and it is legible at that size since lead's hands are
-    # squares: whose row is whose is in marks, and not only in captions too small to read.
+    # Same picture down side as across top.
+    #   So reader following row never has to count columns back to find out what they are reading.
+    # It fits beside short name, and it is legible at that size since lead's hands are squares.
+    #   Whose row is whose is in marks, and not only in captions too small to read.
     var row = tag(
       "th",
       "class=\"row" & step & "\" title=\"" & escaped(source.describe) & "\"",
@@ -800,9 +791,8 @@ func renderControls(view: View): string =
 proc paintStage() =
   ## Draw frame and its ways out again, and nothing else on page.
   ##   Move changes only drawing.
-  ##   Leaving lists alone keeps button under pointer from being
-  ##     rebuilt out from under it, and keeps page from being laid out
-  ##     again in middle of animation.
+  ##   Leaving lists alone keeps button under pointer from being rebuilt out from under it.
+  ##     It also keeps page from being laid out again in middle of animation.
   let stage = document.getElementById("stage")
   if stage == nil:
     return
@@ -854,29 +844,25 @@ proc dance(key: string) =
   ## Take one offered move, refusing anything that is not offered.
   ##   Guard is point of page: frame reached any other way would
   ##     be claim ontology does not make.
-  ##   What follows guard is only telling of it: ways not taken
-  ##     fold away, frame taken travels into middle, and ways out
-  ##     of *it* grow.
-  ##     Each phase is scheduled against times drawing itself declares,
-  ##       so page never advances state out from under animation
-  ##       that is still running.
-  ##   Dancer who changes their mind while ways not taken are still
-  ##     folding is taken at their word: state has not moved yet, so
-  ##     fold begins again aimed at new frame.
-  ##     Bumping generation is what drops first move's remaining
-  ##       phases, and is same guard that stops compound move finishing itself
-  ##       after something else has been asked for.
+  ##   What follows guard is only telling of it.
+  ##     Ways not taken fold away, frame taken travels into middle, and ways out of *it* grow.
+  ##     Each phase is scheduled against times drawing itself declares.
+  ##       So page never advances state out from under animation that is still running.
+  ##   Dancer who changes their mind while ways not taken are still folding is taken at their word.
+  ##     State has not moved yet, so fold begins again aimed at new frame.
+  ##     Bumping generation is what drops first move's remaining phases.
+  ##       Same guard stops compound move finishing itself after something else has been asked for.
   let target = fromKey(key)
   if target.isNone or classify(CURRENT, target.get).isNone:
     return
   if MOTION_NOW == Motion.Leaving and FRAME_TAKEN == target:
     return  # Asked twice for same move, which is once.
   if isMotionReduced():
-    # Every phase collapses into change of state it was spelling out.  But
-    # compound move is two changes of state, and phase that would have taken its
-    # second half has collapsed along with rest, so it is taken here instead
-    # -- or page offers move and then does not make it, which is one
-    # thing Explorer must never do.
+    # Every phase collapses into change of state it was spelling out.
+    # But compound move is two changes of state.
+    #   Phase that would have taken its second half has collapsed along with rest.
+    #   So second half is taken here instead.
+    #   Else page offers move and then does not make it, which is one thing Explorer must never do.
     arrive(target.get)
     leadOn()
     render()
@@ -911,17 +897,18 @@ proc dance(key: string) =
 
 proc danceCompound(key: string) =
   ## Take named compound move, move by move, so way through is danced.
-  ##   Lead thinks of it as one thing and ontology knows it is two, so
-  ##     page dances both: second is queued behind first rather
-  ##     than timed against it, and it starts as frame between them lands.
+  ##   Lead thinks of it as one thing and ontology knows it is two, so page dances both.
+  ##     Second is queued behind first rather than timed against it.
+  ##     It starts as frame between them lands.
   ##   Anything else dancer does in meantime is newer move, and drops
   ##     queue.
   let target = fromKey(key)
   if target.isNone or compound(CURRENT, target.get).isNone:
     return
-  # Way vocabulary means, not any shortest way: cut can be led with
-  # either arm and only one of those is one phrase on this very button
-  # describes.  Dancing other would be doing one thing while saying another.
+  # Way vocabulary means, not any shortest way.
+  #   Cut can be led with either arm.
+  #   Only one of those is one phrase on this very button describes.
+  #   Dancing other would be doing one thing while saying another.
   let steps = wayCompound(CURRENT, target.get)
   if steps.len != 2:
     return
@@ -1013,9 +1000,9 @@ proc handle(event: Event) =
 proc reflow(event: Event) =
   ## Follow screen when it changes size, while reader has not chosen.
   ##   Only when drawing would actually change.
-  ##     Event arrives on every pixel of drag, and rebuilding page on
-  ##       each one would take focus ring off whatever reader was
-  ##       standing on and tear any move that was halfway through being told.
+  ##     Event arrives on every pixel of drag.
+  ##       Rebuilding page on each one would take focus ring off whatever reader was standing on.
+  ##       It would also tear any move that was halfway through being told.
   let showing = DRAWING_SHOWN
   suitDrawing()
   if DRAWING_SHOWN != showing:

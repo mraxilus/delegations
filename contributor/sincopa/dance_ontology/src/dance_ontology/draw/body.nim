@@ -1,25 +1,24 @@
 ## Draw one dancer: circle, with small chevron at its centre for
 ##   facing.
 ##
-##   Boundary is circle of `RADIUS_BODY`, one constant read by drawing,
-##     hands and routing -- so "on border" is true by
-##     construction rather than by two pieces of code agreeing.
+##   Boundary is circle of `RADIUS_BODY`, one constant read by drawing, hands and routing.
+##     So "on border" is true by construction rather than by two pieces of code agreeing.
 ##     Cost of circle: dancer of any other shape changes every reader of
 ##       that constant.  Accepted -- dancer seen from above is round, and
 ##       nothing on bench has wanted otherwise.
-##   Rim is drawn quiet and whole, broken only where hand mark sits on
-##     it: how far arm has been carried round is said by connection
-##     wrapping body, not by second arc filling up around it.
+##   Rim is drawn quiet and whole, broken only where hand mark sits on it.
+##     How far arm has been carried round is said by connection wrapping body.
+##     It is not said by second arc filling up around it.
 ##     Cost of quiet rim: arm carried past full turn looks like one
 ##       carried less.  Accepted while nothing on bench stores more than
 ##       one turn; `PROVENANCE.md` keeps question open.
 ##   Hands sit on rim, each in its own side's colour, lead's one shade
 ##     deeper than follow's.
-##     Cost of hands on rim: hand cannot be drawn reaching across
-##       body, so what arm does is said entirely by its connection.
+##     Cost of hands on rim: hand cannot be drawn reaching across body.
+##       So what arm does is said entirely by its connection.
 ##       Accepted -- rule 3 places hands at rim's slots and nowhere else.
-##   Six spots of rule 3 are bearings off dancer's own facing, never
-##     off page: turn dancer and their spots turn too.
+##   Six spots of rule 3 are bearings off dancer's own facing, never off page.
+##     Turn dancer and their spots turn too.
 ##     Cost of dancer-relative bearings: reader comparing two dancers'
 ##       spots must turn one in their head.  Accepted -- rule is worded
 ##       from dancer's own front, and drawing follows rule.
@@ -53,13 +52,12 @@ const  #  Place hands on rim, and measure how far their marks and captions reach
 const  #  Set room between marks on rim: slots off side, and rim's gap round hand.
   OFFSET_SLOT = 44'deg
     ## Set how far round rim `front` and `back` sit from side.
-    ##   Wide enough that no two marks ever touch -- two need 34.9 degrees on
-    ##     this rim -- and narrow enough that spot still belongs to its own
-    ##     side.  Drawn convention, not something dance says;
-    ##     `PROVENANCE.md` keeps it on open list.
+    ##   Wide enough that no two marks ever touch: two need 34.9 degrees on this rim.
+    ##   Narrow enough that spot still belongs to its own side.
+    ##   Drawn convention, not something dance says; `PROVENANCE.md` keeps it on open list.
   GAP_HAND* = fromRadians(arcsin((RADIUS_HAND + CAP) / RADIUS_BODY))
-    ## Set rim's clearance around hand mark: same reach connection
-    ##   keeps, turned into arc, so boundary and reach stop at one border.
+    ## Set rim's clearance around hand mark: same reach connection keeps, turned into arc.
+    ##   So boundary and reach stop at one border.
 
 const  #  Set size of hand marks, and daylight reach leaves past what it clears.
   WIDTH_MARK* = 1.5  ## Set width hand mark is outlined at.
@@ -70,17 +68,17 @@ const  #  Set size of hand marks, and daylight reach leaves past what it clears.
 
 const  #  Set how far settled reach stays off each mark.
   CLEAR_LEAD* = RADIUS_HAND * sqrt(2.0) + WIDTH_MARK / 2 + CAP + GAP_SEEN
-    ## Set how far settled reach stays off lead's hand: their mark is
-    ##   square, so its corner is far part of it (rule 22).
+    ## Set how far settled reach stays off lead's hand.
+    ##   Their mark is square, so its corner is far part of it (rule 22).
   CLEAR_FOLLOW* = RADIUS_HAND + WIDTH_MARK / 2 + CAP + GAP_SEEN
     ## Set how far settled reach stays off follow's hand, whose mark is circle.
   CLEAR_CHEVRON* = WIDTH_CHEVRON / 2 + CAP + GAP_SEEN
     ## Set how far settled reach stays off chevron's stroke.
-    ##   Chevron is kept clear along its own two legs rather than as one
-    ##     disc over whole of it: it is thin V pointing forward, and
-    ##     disc that covered its apex would swallow middle of body and
-    ##     send every reach right round outside -- which is wrap
-    ##     rule 14 forbids.  So shape is cleared as it is drawn.
+    ##   Chevron is kept clear along its own two legs rather than as one disc over whole of it.
+    ##     It is thin V pointing forward.
+    ##     Disc that covered its apex would swallow middle of body.
+    ##       It would send every reach right round outside, which is wrap rule 14 forbids.
+    ##     So shape is cleared as it is drawn.
 
 
 type Free* {.pure.} = enum  ## Define way hand nobody holds is drawn.
@@ -93,9 +91,9 @@ type Free* {.pure.} = enum  ## Define way hand nobody holds is drawn.
 
 func bearingSlot*(arm: Arm, slot: Slot): Degrees =
   ## Get where one of six spots sits, as bearing off body's facing.
-  ##   Two sides, and on each place where arm hangs, one spot
-  ##     slightly towards dancer's front and one slightly towards their
-  ##     back -- rule 3's six, named for what they are.
+  ##   Two sides, and on each, place where arm hangs.
+  ##     There one spot sits slightly towards dancer's front, and one slightly towards their back.
+  ##     These are rule 3's six, named for what they are.
   let
     base = if arm == Arm.Left: -BEARING_HOME else: BEARING_HOME
     forward = if arm == Arm.Left: OFFSET_SLOT else: -OFFSET_SLOT
@@ -117,8 +115,8 @@ func slotHand*(arm: Arm, level: Option[Level], modifier: Option[Modifier]):
 
 
 func sendsHold*(level: Option[Level], modifier: Option[Modifier]): Option[Sends] =
-  ## Get which way round body this hold sends its line, where rules 4 and
-  ##   5 say anything; none where no rule sends it, and short way is taken.
+  ## Get which way round body this hold sends its line, where rules 4 and 5 say anything.
+  ##   None where no rule sends it, and short way is taken.
   let settled = settleHold(level, modifier)
   if settled.isSome: settled.get.sends else: none(Sends)
 
@@ -131,13 +129,13 @@ func bearingHand*(facing: Degrees, arm: Arm, wind = 0'deg): Degrees =
 
 func windSettled*(arm: Arm, level: Option[Level], modifier: Option[Modifier]): Degrees =
   ## Get winding that puts this hand in its slot.
-  ##   Winding is measured off hand's own side and runs towards back
-  ##     for either hand, so this is only place two conventions are
-  ##     reconciled.
-  ##   Hold that sends its line back way winds its hand back way too (rule 5): positive, and
-  ##     under one turn.  Same spot either way round, but `border` breaks rim where winding
-  ##     says hand went, so low lock wound round front would draw one stretch through both
-  ##     hands (`checks.checkFrame` refuses that).
+  ##   Winding is measured off hand's own side, and runs towards back for either hand.
+  ##     So this is only place two conventions are reconciled.
+  ##   Hold that sends its line back way winds its hand back way too (rule 5).
+  ##     That winding is positive, and under one turn.
+  ##     Same spot either way round, but `border` breaks rim where winding says hand went.
+  ##       So low lock wound round front would draw one stretch through both hands.
+  ##       Check `checks.checkFrame` refuses that.
   let
     landed = slotHand(arm, level, modifier)
     aim = bearingSlot(landed.arm, landed.slot)
@@ -214,17 +212,17 @@ func chevron*(centre: Point, facing: Degrees): string =
 func border*(pose: Pose, who: Dancer): string =
   ## Draw dancer's whole boundary: one quiet outline, broken at hands.
   ##   It says nothing but *here is body*.
-  ##   Rim takes no arm's colour as that arm winds round: ring would be second progress ring,
-  ##     saying what connection already says by wrapping, so line keeps that job.
+  ##   Rim takes no arm's colour as that arm winds round.
+  ##     Ring would be second progress ring, saying what connection already says by wrapping.
+  ##     So line keeps that job.
   let
     centre = pose.place[who]
     facing = pose.facing[who]
     wind = pose.wind[who]
     right = BEARING_HOME + wind[Arm.Right]
     left = BEARING_HOME + wind[Arm.Left]
-    # Every stretch stops one hand-gap short of hand, so boundary never
-    # runs through mark -- and stretch that extreme winding has squeezed
-    # away is simply not drawn.
+    # Every stretch stops one hand-gap short of hand, so boundary never runs through mark.
+    # Stretch that extreme winding has squeezed away is simply not drawn.
     stretches = [
       (right + GAP_HAND, 360'deg - left - GAP_HAND),  # behind
       (360'deg - left + GAP_HAND, 360'deg + right - GAP_HAND),  # across front
@@ -282,9 +280,9 @@ func hand*(
 
 func renderRing*(pose: Pose): string =
   ## Draw orbit, only while one is happening.
-  ##   Nothing else in picture is dashed, so dashed circle says one
-  ##     thing: somebody is going round somebody.  It is centred on whoever
-  ##     is standing still -- partner, or midpoint when both travel.
+  ##   Nothing else in picture is dashed.
+  ##     So dashed circle says one thing: somebody is going round somebody.
+  ##   It is centred on whoever is standing still -- partner, or midpoint when both travel.
   if pose.ring.isNone:
     return ""
   let (centre, radius) = pose.ring.get
@@ -297,10 +295,9 @@ func caption*(
   centre: Point, facing: Degrees, arm: Arm, text: string, wind = 0'deg, ink = FAINT
 ): string =
   ## Set hand's name just past it, growing outwards, in that hand's own ink.
-  ##   Caption names one hand, and hand is drawn in colour that says
-  ##     whose it is, so word that names it is written in same one --
-  ##     mark and its name are then one thing said twice rather than
-  ##     two things reader has to pair up.
+  ##   Caption names one hand, and hand is drawn in colour that says whose it is.
+  ##     So word that names it is written in same one.
+  ##     Mark and its name are then one thing said twice, not two things reader has to pair up.
   ##   Lead's captions take deep shade and follow's plain,
   ##     as marks below them do.
   let

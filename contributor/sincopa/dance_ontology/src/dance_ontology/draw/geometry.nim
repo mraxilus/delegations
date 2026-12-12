@@ -1,9 +1,9 @@
 ## Measure scalars and vectors in drawing's own conventions.
 ##
-##   Bearings run clockwise from straight up page, because that is how
-##     pictures are read; y grows downward, as SVG's does.
-##   Number is written with one decimal and no negative zero, so two poses
-##     that are same pose emit same markup.
+##   Bearings run clockwise from straight up page, because that is how pictures are read.
+##   Coordinate y grows downward, as SVG's does.
+##   Number is written with one decimal and no negative zero.
+##     So two poses that are same pose emit same markup.
 ##     Cost of one decimal: two points less than one twentieth apart write as
 ##       one point.  Accepted -- at drawing scale that distance says nothing.
 
@@ -66,11 +66,11 @@ func wrap360*(angle: Degrees): Degrees =
 
 func continuous*(angles: seq[Degrees]): seq[Degrees] =
   ## Say same turning without jump in it.
-  ##   Each angle is taken short way from one before, so sequence
-  ##     handed to animation is monotonic through half turn instead of
-  ##     stepping from 179 to -179.
-  ##     Anything interpolating between two frames reads that step as most of
-  ##       one turn backwards, and draws body spinning wrong way.
+  ##   Each angle is taken short way from one before.
+  ##     So sequence handed to animation is monotonic through half turn.
+  ##     It does not step from 179 to -179.
+  ##       Anything interpolating between two frames reads that step as most of one turn backwards.
+  ##       It then draws body spinning wrong way.
   ##   Turning of no angle is no angle, i.e. empty in gives empty out.
   ##   First angle is taken from nought, which adds and subtracts exactly.
   for angle in angles:

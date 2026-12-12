@@ -1,15 +1,13 @@
 ## Print derived ontology and everything it has to say about workbook.
 ##
-##   Reading tool for model: frame list, transition matrix and audit, printed for
-##     person rather than asserted for machine.
-##   Everything is said in terms workbook uses, so sheet and model can be compared by
-##     eye as well as by test.
-##     Cost of speaking workbook's language: workbook cannot name everything model
-##       derives, so frame it has no row for and move it has no cell for are carried
-##       under `*` mark instead of name.
-##     Cost of comparing by eye: nothing here fails when two drift;
-##       agreement is enforced by `tests/suites/test_workbook.nim`, and this only makes it
-##       readable.
+##   Reading tool for model: frame list, transition matrix and audit.
+##     Each is printed for person rather than asserted for machine.
+##   Everything is said in terms workbook uses.
+##     So sheet and model can be compared by eye as well as by test.
+##     Cost of speaking workbook's language: workbook cannot name everything model derives.
+##       So frame it has no row for and move it has no cell for carry `*` mark instead of name.
+##     Cost of comparing by eye: nothing here fails when two drift.
+##       Agreement is enforced by `tests/suites/test_workbook.nim`, and this only makes it readable.
 
 {.experimental: "strictFuncs".}
 
