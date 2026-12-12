@@ -73,8 +73,8 @@ through an internal of the compiler.
 
 ## Costs
 
-- **Build.** Against pin, `import pga` peaks at ×1.50 of the memory at cga5d and ×1.48 at cga6d.
-  It takes ×1.85 of the time at cga5d and ×2.02 at cga6d. Each figure is the median of the ratios
+- **Build.** Against pin, `import pga` peaks at ×1.49 of the memory at cga5d and ×1.48 at cga6d.
+  It takes ×2.03 of the time at cga5d and ×2.04 at cga6d. Each figure is the median of the ratios
   of five rounds, in the evaluation (Evidence). Four build claims bound it: the peak at most ×1.25
   and ×1.3, and the time at most ×2.25 and ×2.6. So both claims of the peak fail at pin (Open
   decisions). The expected cause is unmeasured.
@@ -100,11 +100,11 @@ through an internal of the compiler.
 
 - **Bounds of the peak.** The bounds, ×1.25 at cga5d and ×1.3 at cga6d, hold the ratio over the
   earlier base of this proposal plus about 5%. That base held P14, P04, P01, P08, P03 and P10.
-  Against pin, the evaluation reads ×1.50 and ×1.48, so both claims fail. Over that base the cell
-  added about 50 and 196 MiB, and over pin it adds 104 and 297 MiB.
+  Against pin, the evaluation reads ×1.49 and ×1.48, so both claims fail. Over that base the cell
+  added about 50 and 196 MiB, and over pin it adds 102 and 297 MiB.
   - A build peaks at its largest use, and not at a sum of uses. On 2026-12-11 the old stack with
-    this proposal peaked at 312.1 and 937.7 MiB. Alone at pin, this proposal peaks at 314.5 and
-    912.5 MiB. So the bases hid about half of the cost of the cell at cga5d. This is expected
+    this proposal peaked at 312.1 and 937.7 MiB. Alone at pin, this proposal peaks at 312.3 and
+    912.4 MiB. So the bases hid about half of the cost of the cell at cga5d. This is expected
     from the two evaluations, and no run isolates it.
   - The same rule against pin gives ×1.6 at both algebras.
 
@@ -200,5 +200,5 @@ comes from the claims of the peak, and the seconds from the claims of the time.
 
 | Algebra | Peak, pin → here | Seconds, median of pin → here | Median ratio, peak and seconds |
 |---------|------------------|-------------------------------|--------------------------------|
-| cga5d | 210.3 → 314.5 MiB | 3.54 → 6.58 s | ×1.50 and ×1.85 |
-| cga6d | 615.2 → 912.5 MiB | 11.63 → 23.56 s | ×1.48 and ×2.02 |
+| cga5d | 210.2 → 312.3 MiB | 3.05 → 6.23 s | ×1.49 and ×2.03 |
+| cga6d | 615.0 → 912.4 MiB | 9.94 → 20.08 s | ×1.48 and ×2.04 |
