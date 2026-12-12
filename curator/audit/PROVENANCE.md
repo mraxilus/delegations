@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c0d7193d3001678e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 78d7616ac6a8ab016d162e468e1c77c7cf878165 |
+| Pruned  | 00d535e86b31d7800f9c436a3433e4641c282d14 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -4665,9 +4665,8 @@ issue labelled `curator` when the run concludes failure. That issue lands in the
 CURATOR.md asks every delegate to read first, so no new rule exists. An existing rule produces an
 issue that the rule already asks the next delegate to read.
 
-It is a separate workflow, because a run cannot watch its own outcome. `workflow_run` fires
-only from the copy on the default branch, so it cannot be driven from a branch at all. That is
-why it also takes `workflow_dispatch`, which names the run to read.
+It is a separate workflow, because a run cannot watch its own outcome. `workflow_run` fires only
+from the copy on the default branch, so `workflow_dispatch` drives it from a branch, at a named run.
 
 There is one issue for each workflow rather than one for each red run. A watcher that opened an
 issue for each run trains its reader to skim, which is the failure it exists to prevent. The marker
@@ -4687,8 +4686,13 @@ than searched, because a cold search index would produce exactly the duplicate b
   replace a red one that still waits.
 - Cost: a third red run that arrives while a second waits replaces it. The issue then gains
   comments for the first and the third, and none for the second.
-- Unverified on the runner: the guard and the group take effect only from the default branch,
-  so they are read, and not yet driven.
+- Unverified on the runner: the guard on `pull_request` and the group, which act from `main` alone.
+
+**The step tries its whole report up to three times, 30 s and then 60 s apart (#1401).** A GitHub
+error on 2026-11-25 lost the report of a red run. A retry reads the open issues again, so an issue
+that a failed try opened takes a comment. Rejected: a retry of each call, which opens a second issue
+where a create lands and still fails. Cost: that call repeats, so a comment can land twice. Verified
+by `suites/test_workflows.nim`, with a fake `gh` that fails once at each call.
 
 **A rule leaves the list of what no check can reach when it turns on a fact that something
 already writes down.** The conclusion of a run is such a fact, so `watch.yml` holds it. The
@@ -4721,13 +4725,10 @@ a new shape is taught to `daysCron` first.
 - Verified by `suites/test_workflows.nim`. Verified by breaking it on purpose: delete
   `actions: read` from `watch.yml`, and `koch check-files` reports it by name and by what was
   granted. Restore it, and 0 findings return.
-- Verified on the runner, 2026-09-09, against real red runs rather than a manufactured one.
-  Dispatched at a red run of `main`, it opened one issue that named the run and each job that
-  concluded failure. Dispatched at a second red run, it commented on that issue rather than
-  opened another.
+- Verified on the runner, 2026-09-09: dispatched at a red run of `main`, it opened one issue that
+  named the run and each failed job. At a second, it commented on that issue instead.
 - In the same check, the guard skipped each run that a green completion of `check` started.
-- Verified on the runner, 2026-09-26 to 2026-12-07: 15 firings from `workflow_run` reported 13
-  red runs of `main`. A GitHub error on 2026-11-25 lost one report, as no step retries.
+- Verified on the runner, 2026-09-26 to 2026-12-07: 15 firings reported 13 red runs of `main`.
 
 ## Continuous integration
 
