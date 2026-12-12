@@ -1,16 +1,16 @@
 ## Fill sample pools once, seeded, so every suite and measurand reads same objects.
-##   Dense pool holds Gaussian components on every basis; graded pools hold one grade
-##   each, for operations that read grade; typed pools hold objects built as geometry
-##   builds them (lines as joins of points, planes as joins of line and point, motors as
-##   translation composed with rotation), beside their dense images.
-##   Conformal flats are carriers of round objects, drawn after every round one, so that
+##   Dense pool holds Gaussian components on every basis. Graded pools hold one grade
+##   each, for operations that read grade. Typed pools hold objects built as geometry
+##   builds them, beside their dense images. Lines are built as joins of points, and planes as
+##   joins of line and point. Motors are built as translation composed with rotation.
+##   Conformal flats are carriers of round objects, drawn after every round one. So
 ##     round pools hold same objects with flats as without.
-##     Order of draws in `fillPools` holds it, and no test; measured by share of NaN of
+##     Order of draws in `fillPools` holds it, and no test. It is measured by share of NaN of
 ##     each round radius row, same before and after flats.
-##   Pools are module globals sized by `OBJECTS`, filled by one proc, walked by `lent`;
-##   nothing on timed path allocates or reseeds.
+##   Pools are module globals sized by `OBJECTS`, filled by one proc, walked by `lent`.
+##   Nothing on timed path allocates or reseeds.
 ##   Each pool starts on cache line, so dense and typed objects read same layout in every
-##   build; linker alone puts pool anywhere 8 bytes apart.
+##   build. Linker alone puts pool anywhere 8 bytes apart.
 ##
 ##   Cost: memory is `OBJECTS` × every pool, i.e. few megabytes at 6D; taken once.
 
@@ -125,11 +125,11 @@ func toUpperAscii(s: string): string {.compileTime.} =
 
 
 func namePoolLibrary*(kind: Kind, grade: Option[int], is_typed = false): string {.compileTime.} =
-  ## Name pool feeding library implementation of measurand: dense image, graded dense, scalar,
-  ##   or typed image where measurand reads operand at its own type.
-  ##   Branches as `if` rather than `case`, since algebras without typed kinds leave
-  ##   typed branch unreachable and compiler would say so.
-  ##   Motor alone has typed pool, so typed name of any other kind stops build; `$kind` is
+  ## Name pool feeding library implementation of measurand: dense image, graded dense or scalar.
+  ##   Pool is typed image where measurand reads operand at its own type.
+  ##   Algebras without typed kinds leave typed branch unreachable, and compiler would say so.
+  ##   So it branches as `if` rather than `case`.
+  ##   Motor alone has typed pool, so typed name of any other kind stops build. `$kind` is
   ##     compared since conformal kinds hold no motor.
   if kind == Kind.General:
     if grade.isSome: "POOL_GRADED[" & $grade.get & "]" else: "POOL_GENERAL"

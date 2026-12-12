@@ -3,7 +3,7 @@
   "kind": "evaluation",
   "name": "typed-sums",
   "path": "proposals/14-typed-sums",
-  "edits_digest": "010263c1fa7e8d1f",
+  "edits_digest": "cfa1394fccad57ed",
   "taken": {
     "date": "2026-12-06",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 173",
@@ -3396,6 +3396,14 @@
       "detail": []
     },
     {
+      "kind": "suites",
+      "defines": [
+        "pga.float_width=32"
+      ],
+      "passed": true,
+      "detail": []
+    },
+    {
       "kind": "program",
       "path": "laws.nim",
       "algebras": [
@@ -3432,7 +3440,7 @@
       "at_most": 1.1,
       "passed": true,
       "detail": [
-        "cga5d peak 210.7 → 210.7 MiB, 2.97 → 3.06 s, ×1.00"
+        "cga5d peak 210.2 → 210.5 MiB, 3.14 → 3.13 s, ×1.00, median of 5 rounds"
       ]
     },
     {
@@ -3442,7 +3450,7 @@
       "at_most": 1.2,
       "passed": true,
       "detail": [
-        "cga6d peak 615.5 → 616.1 MiB, 9.71 → 10.01 s, ×1.03"
+        "cga6d peak 615.0 → 615.8 MiB, 10.36 → 9.40 s, ×0.96, median of 5 rounds"
       ]
     }
   ]

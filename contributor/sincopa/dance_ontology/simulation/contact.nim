@@ -1,15 +1,15 @@
 ## Test arms against bodies.
 ##
 ##   Every link of arm is capsule: segment with limb's radius round
-##     it.  Body is its rig's cylinders.  Test between them is exact on
-##     cylinder's side and on its caps.  It is over-cautious by at most one
-##     centimetre right at cap's rim.  Segment is clipped to part's height
-##     band widened by limb's radius.  Nearest clipped piece comes to axis
-##     is compared with part's radius.
+##       it.  Body is its rig's cylinders.  Test between them is exact on
+##       cylinder's side and on its caps.  It is over-cautious by at most one
+##       centimetre right at cap's rim.  Segment is clipped to part's height
+##       band widened by limb's radius.  Nearest clipped piece comes to axis
+##       is compared with part's radius.
 ##   Body's shape is worked out once and handed in.  Shape is its axes, and each
-##     part's section and height band.  Reader works it out once for each arm that
-##     lies on its body.  It tests that arm's forearm and hand against torso and neck
-##     (`isPressingBody`).
+##       part's section and height band.  Reader works it out once for each arm that
+##       lies on its body.  It tests that arm's forearm and hand against torso and neck
+##       (`isPressingBody`).
 
 {.experimental: "strictFuncs".}
 
@@ -46,13 +46,13 @@ func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): Metres =
   ## Measure clearance of link `a`-`b` from one part of body whose axes these are, before any pad.
   ##   Clearance is infinite where link is not at its height.
   ##   Section is ellipse, so link is taken into body's own
-  ##     terms.  Its depth is scaled up there until section is circle.
+  ##       terms.  Its depth is scaled up there until section is circle.
   ##     Nearest approach is found there, and clearance read back along
-  ##     radial line.  Clearance is exact at front and at flank, and shade
-  ##     approximate between.
+  ##         radial line.  Clearance is exact at front and at flank, and shade
+  ##         approximate between.
   ##   Spelt out in scalars.  Link wholly above or below band is answered
-  ##     before it is taken into body's terms at all.  Reader runs it at most
-  ##     four times for each arm that lies on its body (`isPressingBody`).
+  ##       before it is taken into body's terms at all.  Reader runs it at most
+  ##       four times for each arm that lies on its body (`isPressingBody`).
   if Metres(max(a.z, b.z)) < part_shape.bottom or Metres(min(a.z, b.z)) > part_shape.top:
     return Metres(Inf)
   let

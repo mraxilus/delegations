@@ -32,6 +32,7 @@ const EXIT_FAILED = 1;
 /** Exit code where command line names no output or no page, as driver's usage error. */
 const EXIT_USAGE = 2;
 
+
 /** Render one page, and read what it writes and declares. */
 async function writtenPage(browser: Browser, path: string): Promise<Written> {
   const page = await browser.newPage();
@@ -48,6 +49,7 @@ async function writtenPage(browser: Browser, path: string): Promise<Written> {
   );
   return written;
 }
+
 
 /** Render every page command line names, write what each held, and say exit code. */
 async function main(): Promise<number> {

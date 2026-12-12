@@ -1,27 +1,27 @@
 ## List every measurement simulation is built from, each with where it came from.
 ##
 ##   Rig is tape's numbers: rounds of torso, neck and head, and
-##     lengths of arm's three links.  It is also how far each joint will go before
-##     it hurts.  Radii and reaches are derived from them, never entered.
+##       lengths of arm's three links.  It is also how far each joint will go before
+##       it hurts.  Radii and reaches are derived from them, never entered.
 ##   Figures are mixed-sex midpoints of ANSUR II (2012) medians.  Joints take
-##     NASA-STD-3000 and AAOS tables.  Male / female:
+##       NASA-STD-3000 and AAOS tables.  Male / female:
 ##       chest round 1.00 / 0.92 and waist 0.94 / 0.86, so one-cylinder
-##         torso takes 0.95.  Neck round 0.39 / 0.34 -> 0.37.  Head 0.57 / 0.55
-##         -> 0.56.  Stature 1.76 / 1.62 -> crown at 1.69.  Acromion height
-##         1.44 / 1.33 -> shoulders at 1.40.  Joint's centre lies two centimetres
-##         or so inside bone.  So biacromial breadth 0.40 / 0.36 -> shoulders 0.18
-##         out from axis.  Acromion to radiale 0.34 / 0.31 less that offset -> upper
-##         arm of 0.31.  Radiale to stylion 0.27 / 0.24 -> forearm of 0.25.  Grip's
-##         centre about 0.08 past wrist crease.  Hand length 0.193 / 0.180 -> hand of
-##         0.19.  Palm length 0.116 / 0.108 -> 0.11.  Hand breadth 0.088 / 0.078 ->
-##         0.083.  Hand round 0.212 / 0.187 -> 0.20.  Forearm round 0.27 -> limb
-##         radius 0.045.
-##       Relaxed hand: middle finger at rest with arm hanging, 32, 27 and 10 degrees at
+##       torso takes 0.95.  Neck round 0.39 / 0.34 -> 0.37.  Head 0.57 / 0.55
+##       -> 0.56.  Stature 1.76 / 1.62 -> crown at 1.69.  Acromion height
+##       1.44 / 1.33 -> shoulders at 1.40.  Joint's centre lies two centimetres
+##       or so inside bone.  So biacromial breadth 0.40 / 0.36 -> shoulders 0.18
+##       out from axis.  Acromion to radiale 0.34 / 0.31 less that offset -> upper
+##       arm of 0.31.  Radiale to stylion 0.27 / 0.24 -> forearm of 0.25.  Grip's
+##       centre about 0.08 past wrist crease.  Hand length 0.193 / 0.180 -> hand of
+##       0.19.  Palm length 0.116 / 0.108 -> 0.11.  Hand breadth 0.088 / 0.078 ->
+##       0.083.  Hand round 0.212 / 0.187 -> 0.20.  Forearm round 0.27 -> limb
+##       radius 0.045.
+##     Relaxed hand: middle finger at rest with arm hanging, 32, 27 and 10 degrees at
 ##         its three joints.  Lee and Jung 2010 measured these on forty adults.  Rig curls
 ##         it further, so hanging hand shortens to 0.77 of straight, as measured (Garrett
 ##         1971).  So fingertip sits 0.15 from wrist crease, about 30 degrees toward palm.
-##         Derived: no study measures that distance.
-##       Shoulder extension 50-60 degrees and horizontal abduction 40-45 are
+##       Derived: no study measures that distance.
+##     Shoulder extension 50-60 degrees and horizontal abduction 40-45 are
 ##         held to 45 behind frontal plane.  Adduction across body to 130
 ##         past sagittal plane.  That cap never binds, since trunk stops arm
 ##         first (`ACROSS_UPPER`).  Humeral rotation 90 in and 105 out, with
@@ -32,23 +32,23 @@
 ##         140-150 held to 140.  Wrist flexion 75 and extension 70 taken as one
 ##         60 degree cone.  Cone serves, since forearm's own rotation can turn
 ##         plane it bends in.
-##       Upper arm's direction is held to shoulder's edge as well, which two studies
+##     Upper arm's direction is held to shoulder's edge as well, which two studies
 ##         measured (`shoulder`).  Extension and adduction above stand beside it, and
 ##         whichever binds first holds.  Edge has no ease; these ranges keep theirs.
 ##   Ranges are what dancer will do without pain, not what joint can
-##     be forced to.  Past range is refused, and joint is named.
+##       be forced to.  Past range is refused, and joint is named.
 ##     Last stretch before it is reported as strain, so pose near its edge
-##     is seen coming.
+##         is seen coming.
 ##   Torso's section is ellipse of tape's round.  Chest and waist
-##     are about three quarters as deep as they are broad.  ANSUR gives chest depth
-##     0.25 to breadth 0.31, and waist 0.22 to 0.30.  Round section of
-##     same girth stands 3 cm too far out at front and 3 cm too far in at
-##     flank.  Error is enough to refuse forearm laid across one's own belly.
+##       are about three quarters as deep as they are broad.  ANSUR gives chest depth
+##       0.25 to breadth 0.31, and waist 0.22 to 0.30.  Round section of
+##       same girth stands 3 cm too far out at front and 3 cm too far in at
+##       flank.  Error is enough to refuse forearm laid across one's own belly.
 ##     That is first thing crossed hold does.  Neck and head stay
-##     round.
+##         round.
 ##     Cost: one more number in rig, and contact test that scales
-##       section to circle first.  Accepted -- alternative is model
-##       that reports handshake as strain.
+##         section to circle first.  Accepted -- alternative is model
+##         that reports handshake as strain.
 
 {.experimental: "strictFuncs".}
 
@@ -64,7 +64,7 @@ type  #  Define body's parts and bands, arm's freedoms and their ranges, and rig
 
   Band* {.pure.} = enum  ## Define where pair of joined hands is carried.
     ##   Named for body part, not for word of dance: which of
-    ##     these is "low" is put on outside simulation.
+    ##       these is "low" is put on outside simulation.
     Torso,  ## Mark band about chest, below shoulder line.
     Neck,  ## Mark band about neck, between shoulders and chin.
     Crown  ## Mark band over head, clear of it.
@@ -91,10 +91,10 @@ type  #  Define body's parts and bands, arm's freedoms and their ranges, and rig
   Rig* = object  ## Define tape's numbers, and joints' ranges.
     round*: array[Part, Metres]  ## Hold circumferences.
     flat*: array[Part, float]  ## Hold depth over breadth of section: one is
-                               ##   round; chest is about three quarters.
+                               ##     round; chest is about three quarters.
     top*: array[Part, Metres]  ## Hold height each part stops at.
                                ##   Torso stops under shoulder joints by slope of shoulders, so
-                               ##     raised arm clears it.
+                               ##       raised arm clears it.
     hip*: Metres  ## Locate where torso starts.
     shoulder_out*: Metres  ## Measure each shoulder joint from axis, sideways.
     shoulder_up*: Metres  ## Measure its height.
@@ -110,24 +110,22 @@ type  #  Define body's parts and bands, arm's freedoms and their ranges, and rig
     range*: array[Dof, Range]
     waist*: Range  ## Bound thoracic rotation: shoulders yawing on hips.
     collar*: array[Collar, Range]  ## Bound girdle's two swings about where collarbone
-                               ##   meets breastbone, each with its ease.
+                               ##     meets breastbone, each with its ease.
     band*: array[Band, tuple[lower, upper: Metres]]  ## Bound hand heights offered per band.
-
 
 const  #  Bound adduction and wrist's cone, where clinical figure and tape differ.
   ACROSS_UPPER = toRadians(130'deg)
     ## Bound adduction at clinical *horizontal* adduction, not hanging arm's.
     ##   Forty five is how far arm goes across with arm hanging, and what stops it there is belly.
     ##     Raised, arm passes in front of chest to about hundred and thirty, and what stops it then
-    ##     is chest.
+    ##         is chest.
     ##   Either way limit is trunk, which simulation collides already.
     ##   Reading is arcsin and cannot pass ninety.  So at this figure cap never binds, and body
-    ##     does stopping, as in life (`PROVENANCE.md`, Body rig).
+    ##       does stopping, as in life (`PROVENANCE.md`, Body rig).
   WRIST_UPPER = toRadians(60'deg)
     ## Bound cone under clinical flexion and extension, which are seventy to eighty.
     ##   Left where tape has it until something shows it binds.
     ##     Chain questions carried at seventy five are unmeasured on current rig.
-
 
 const HUMAN* = Rig(
   round: [Metres(0.95), Metres(0.37), Metres(0.56)],
@@ -215,15 +213,15 @@ const HUMAN* = Rig(
   ## Describe average adult.
   ##   Crown band starts limb's radius over head so hand carried there clears it by construction.
   ##   Waist is thoracic rotation, forty degrees each way, clinical.  Its ease is
-  ##     assumed at fifteen, since tables give end and not where end starts to
-  ##     cost.
+  ##       assumed at fifteen, since tables give end and not where end starts to
+  ##       cost.
   ##   Collar is shoulder girdle swinging on collarbone about its joint at
-  ##     breastbone (Kapandji).  Protraction and retraction are about twenty five
-  ##     degrees each way (Kapandji).  Elevation is forty and depression ten, by same source.
+  ##       breastbone (Kapandji).  Protraction and retraction are about twenty five
+  ##       degrees each way (Kapandji).  Elevation is forty and depression ten, by same source.
   ##     Shoulder sits twelve centimetres out from that joint.  There twenty five degrees
-  ##     carries it five centimetres fore or aft, and forty carries it eight up.  That is shrug
-  ##     and roll of shoulder that tape does not have and dancer does.  Eases
-  ##     assumed, as waist's is.
+  ##         carries it five centimetres fore or aft, and forty carries it eight up.  That is shrug
+  ##         and roll of shoulder that tape does not have and dancer does.  Eases
+  ##         assumed, as waist's is.
 
 
 func halfBreadth*(rig: Rig, part: Part): Metres =
@@ -233,12 +231,14 @@ func halfBreadth*(rig: Rig, part: Part): Metres =
   rig.round[part] / (PI * (3.0 * (1.0 + flatness) -
                            sqrt((3.0 + flatness) * (1.0 + 3.0 * flatness))))
 
+
 func halfDepth*(rig: Rig, part: Part): Metres =
   ## Measure front to back, from axis.
   rig.flat[part] * halfBreadth(rig, part)
 
 func radius*(rig: Rig, part: Part): Metres = rig.round[part] / (2.0 * PI)
   ## Give round as one number: radius of circle of that round.
+
 
 func bottom*(rig: Rig, part: Part): Metres =
   ## Find height part starts at: hip, or top of part below.
@@ -250,7 +250,7 @@ func bottom*(rig: Rig, part: Part): Metres =
 func handThick*(rig: Rig): Metres = (rig.hand_round - 2.0 * rig.hand_broad) / (PI - 2.0)
   ## Derive hand's thickness, from its round and breadth.
   ##   Hand's section is stadium: flat palm and back, round edges.  Its round is two flats
-  ##     and one circle of thickness, so tape's 0.20 and 0.083 give 0.030.
+  ##       and one circle of thickness, so tape's 0.20 and 0.083 give 0.030.
 
 func gripAtPalm*(rig: Rig): Metres = rig.palm / 2.0
   ## Measure how far past wrist hands meet held palm to palm.
@@ -267,33 +267,34 @@ func handLong*(rig: Rig, depth: Metres): Metres = min(rig.hand, depth + handThic
 
 func span*(rig: Rig): Metres = rig.upper + rig.fore + gripAtTips(rig)
   ## Measure shoulder to join with everything straight and hands held by fingertips: as far as
-  ##   hand goes.
+  ##     hand goes.
+
 
 const  #  Bound grip's cone and twist, two hands held palm to palm.
   GRIP_CONE_PALM* = toRadians(30'deg)
     ## Set how far two palms held palm to palm tilt off facing each other.  Derived, since no
-    ##   study measures it.  It is slip limit of dry palm skin pressed flat: arctan of its
-    ##   friction, 27 to 32 degrees.  Friction is 0.5 to 0.62 (Derler and Gerhardt 2012; Zhang
-    ##   and Mak 1999).
+    ##     study measures it.  It is slip limit of dry palm skin pressed flat: arctan of its
+    ##     friction, 27 to 32 degrees.  Friction is 0.5 to 0.62 (Derler and Gerhardt 2012; Zhang
+    ##     and Mak 1999).
     ##   Each hand presses along its own palm's normal onto partner's palm.  So angle between
-    ##   palms is angle of that press.
+    ##       palms is angle of that press.
   GRIP_TWIST_PALM* = toRadians(60'deg)
     ## Set how far two hands held palm to palm turn off fingers opposed, where they meet.  It is
-    ##   stop, and not comfort.  Derived, since no study measures it.  Arms turn hands by their
-    ##   own joints, so this is skin alone.  Finger pad twisted on glass slips whole at 16 to 59
-    ##   degrees, mean of each person.  Source: du Bois de Dunilac et al. 2023.  Comfort of
-    ##   forearm and wrist ends near 30 degrees (Kee and Karwowski 2001; Khan et al. 2009).
+    ##     stop, and not comfort.  Derived, since no study measures it.  Arms turn hands by their
+    ##     own joints, so this is skin alone.  Finger pad twisted on glass slips whole at 16 to 59
+    ##     degrees, mean of each person.  Source: du Bois de Dunilac et al. 2023.  Comfort of
+    ##     forearm and wrist ends near 30 degrees (Kee and Karwowski 2001; Khan et al. 2009).
+
 
 func gripFreedom*(rig: Rig, depth: Metres): tuple[cone, twist: Radians] =
   ## Measure how far two joined hands turn against each other, when they meet this far past wrist.
   ##   Palm to palm, hands lock; by fingertips, hooked fingers turn freely.  So straight
-  ##     connection holds anywhere from fingertips to full handshake (Architect, issue 375).
+  ##       connection holds anywhere from fingertips to full handshake (Architect, issue 375).
   ##     Connection that curls holds at fingertips alone, by same ruling.  Between, freedom grows in
-  ##     step with depth.  Assumed: that step.
+  ##         step with depth.  Assumed: that step.
   let toward = clamp((depth - gripAtPalm(rig)) / (gripAtTips(rig) - gripAtPalm(rig)), 0.0, 1.0)
   (GRIP_CONE_PALM + toward * (Radians(PI) - GRIP_CONE_PALM),
    GRIP_TWIST_PALM + toward * (Radians(PI) - GRIP_TWIST_PALM))
-
 
 func touching*(rig: Rig): Metres = 2.0 * halfDepth(rig, Part.Torso)
   ## Give closest two bodies stand: chest to chest.
@@ -302,6 +303,7 @@ const SLACK* = toRadians(0.5'deg)
   ## Set slack: past stop that has no ease by less than this is at that stop.
   ##   Engine solves its limits rather than clamping them.
   ##   So joint leant on its stop reads hair past it.
+
 
 func mirrored*(range: Range): Range =
   ## Mirror range of joint for arm on other side.
@@ -314,11 +316,12 @@ func mirrored*(range: Range): Range =
     neutral: -range.neutral,
   )
 
+
 func strainRange*(range: Range, value: Radians): float =
   ## Measure how far into ease before either end `value` sits.
   ##   Nought outside every ease, one at end, more past it.
   ##   Stop with no ease costs nothing to lean on.  It counts only once value is past it by more
-  ##     than `SLACK`, in units of whole range.
+  ##       than `SLACK`, in units of whole range.
   let width = range.upper - range.lower
   var worst = 0.0
   if range.ease_upper > Radians(0.0):
@@ -331,12 +334,13 @@ func strainRange*(range: Range, value: Radians): float =
     worst = max(worst, 1.0 + (range.lower - value) / width)
   max(0.0, worst)
 
+
 func margin*(range: Range, value: Radians): float =
   ## Measure how far `value` is inside range, in units of ease at nearer end.
   ##   One and more is comfortable, nought is edge, negative is past it.
   ##   End with no ease is stop that costs nothing to lean on.  So
-  ##     margin there is counted in other end's ease, and is only ever
-  ##     negative when value is past stop.
+  ##       margin there is counted in other end's ease, and is only ever
+  ##       negative when value is past stop.
   let
     from_lower = value - range.lower
     from_upper = range.upper - value

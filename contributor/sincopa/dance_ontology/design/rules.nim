@@ -1,7 +1,7 @@
 ## Hold every rule drawing was given, in words it arrived in.
 ##
 ##   This module is authority workbench replicates: README quotes each
-##     entry, and checks cite by number.
+##       entry, and checks cite by number.
 ##     README's quotations are held to this word for word by `tests/suites/test_readme.nim`.
 ##       So README's copy cannot drift.
 ##     Checks' printed lines are not: they are worded for what was measured.
@@ -16,8 +16,8 @@
 ##     Superseded rule names rule that replaces it (`design/README.md`).
 ##     Sheet's five (36 to 40) are checked by nothing here; simulation reports in their words.
 ##   What these checks verify is that drawing follows rule as written,
-##     never that couple can dance it.  Only cell of Reference kept, modelled and
-##     confirmed is trusted.
+##       never that couple can dance it.  Only cell of Reference kept, modelled and
+##       confirmed is trusted.
 
 # TODO: Make ledger load-bearing for checks.
 #   README half is done: its quotations are held to `RULES`.

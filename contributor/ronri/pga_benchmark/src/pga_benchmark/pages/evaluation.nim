@@ -1,31 +1,35 @@
 ## Render what evaluation measured, and edits it tried, for marginalia and proposal pages alike.
-##   Both pages show proposed change against pin, so both render it one way: suites beside
-##     pin's own, functions whose counts moved, times of measurands those functions serve, and
-##     edits as diff of lines against file each edit finds.
+##   Both pages show proposed change against pin, so both render it one way:
+##     - suites beside pin's own;
+##     - functions whose counts moved;
+##     - times of measurands those functions serve;
+##     - edits as diff of lines against file each edit finds.
 ##   Proposal page shows code one block per file, closed, under its status and counts. Inside,
-##     each definition change adds, removes or changes shows its signature and doc, and folds
-##     its body (`definitions.nim`). So reader sees what each definition is before how it works.
+##     each definition change adds, removes or changes shows its signature and doc. Its body
+##     folds (`definitions.nim`). So reader sees what each definition is before how it works.
 ##     Lines in no definition follow, diffed, as other lines.
 ##   Marginalia shows edits under list of files they touch, each with lines removed and added.
 ##     Each edit's summary names file and line, then signatures of routines, tests and suites
-##     edit defines, else of one it sits in. Body, pragmas and comments leave signature.
+##     edit defines. Else it names signature of one it sits in. Body, pragmas and comments
+##     leave signature.
 ##   Diff numbers each line on side it stands on: before edit and after it, in file as edit finds
-##     it. Bases of proposal and earlier edits apply first, so number is one reader finds in
+##     it. Bases of proposal and earlier edits apply first. So number is one reader finds in
 ##     library carrying them. Unchanged run longer than twice context folds to count of lines.
-##   Proposal page condenses what evaluation measured, as docket draws it but static: per
-##     algebra, one row per function that moved, each count and its time as bar of proposal
-##     over pin on one log axis; operations within spread and helpers moved are counted.
-##   Spread is read from evaluations themselves: evaluation that changes no library function
-##     moves no count, so range of its time ratios is range of machine, and page states it
+##   Proposal page condenses what evaluation measured, as docket draws it but static. Per
+##     algebra, it holds one row per function that moved. Each count and its time stand as bar
+##     of proposal over pin on one log axis. Operations within spread and helpers moved are
+##     counted.
+##   Spread is read from evaluations themselves. Evaluation that changes no library function
+##     moves no count. So range of its time ratios is range of machine, and page states it
 ##     beside figures it qualifies. Only evaluations over runs in use count, since fewer runs
-##     read wider range; spread holds 99% of their ratios, so noise marks about one time in
+##     read wider range. Spread holds 99% of their ratios, so noise marks about one time in
 ##     hundred as moved.
 ##
-##   Cost: measurand counts as touched where its library function moved; measurand served by
+##   Cost: measurand counts as touched where its library function moved. Measurand served by
 ##     composition of several functions is left out, as `pairTimes` leaves it out of median.
-##   Cost: diff takes table of common lengths over lines between shared head and tail, so whole-
-##     file replacement of about thousand changed lines holds about million counts while page
-##     builds.
+##   Cost: diff takes table of common lengths over lines between shared head and tail.
+##     So build of page holds about million counts where whole file of about thousand lines
+##         changes.
 
 {.experimental: "strictFuncs".}
 
@@ -38,8 +42,8 @@ from ../evaluations import RUNS_EVALUATION
 
 type  # Define spread of time ratios, and lines of diff page shows.
   Spread* = object
-    ## Define range that holds 99% of time ratios in evaluations over runs in use that change no
-    ##   library function.
+    ## Define range that holds 99% of time ratios in evaluations that change no library function.
+    ##   Only evaluations over runs in use count.
     low*, high*: float  ## Bound ratio at 0.5th and 99.5th percentile, each measurand alone.
     count*: int  ## Count ratios spread is read from; zero where spread is assumed.
   KindLine {.pure.} = enum  ## Define what edit does to one line of diff.
@@ -218,8 +222,9 @@ func tableNan*(evaluation: JsonNode): string =
 func htmlEvidence*(
   evaluation: JsonNode, baselines: Table[string, JsonNode], spread: Spread
 ): string =
-  ## Render what evaluation moved, condensed: per algebra, suites and functions moved, then each
-  ##   operation that gains or loses, as bars of proposal over pin on one log axis; rest counted.
+  ## Render what evaluation moved, condensed, per algebra.
+  ##   Suites and functions moved come first, then each operation that gains or loses.
+  ##   Operation shows as bars of proposal over pin on one log axis; rest is counted.
   ##   Axis spans ×1/16 to ×16 around pin, so bar left of line is gain and right is loss.
   const (exponent_low, exponent_high) = (-4, 4)
 
@@ -622,7 +627,7 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
   ##   definition change adds, removes or changes shows signature and doc, and folds body.
   ##   Lines in no definition follow, diffed, as other lines.
   ##   `files` is library as change finds it: pin, with bases of proposal applied.
-  ##   Edit that misfits still shows, under note; `drive` names misfit of active proposal, never
+  ##   Edit that misfits still shows, under note. `drive` names misfit of active proposal, never
   ##     of frozen one, which applies at no pin.
   var
     after = files

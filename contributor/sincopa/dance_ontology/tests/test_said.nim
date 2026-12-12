@@ -49,13 +49,15 @@ const  #  Set floors of what laws read, and count failures listed.
   FLOOR_STILLS_WOUND = 43  ## Set floor of wound stills read that hold: half of 86, read 2026-10-23.
   WORST_SHOWN = 6  ## Count moments of wrong distance that failure lists.
 
-
 proc readText(path: cstring): cstring {.importjs: "require('fs').readFileSync(#, 'utf8')".}
   ## Read whole file as text, through node.
+
 func parsed(text: cstring): JsObject {.importjs: "JSON.parse(#)".}
   ## Read JSON text as object, read in place as viewer reads it.
+
 proc holdWindow(window: JsObject) {.importjs: "globalThis.window = #".}
   ## Stand `window` in for browser's own, which node lacks.
+
 proc dropWindow() {.importjs: "delete globalThis.window@".}
   ## Take stand-in window away again, so no later law reads it.
 

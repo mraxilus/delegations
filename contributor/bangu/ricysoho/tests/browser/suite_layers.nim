@@ -31,6 +31,11 @@ const  # lo stodi pe le cipra pe lo linji
   COUNT_CASES_LEAST = 8  ## lo du'u le sabji samtci cu sabji su'o xo kau se cipra
   COUNT_SIGNS_LEAST = 3
     ## lo du'u le se cipra cu vasru su'o xo kau sinxa poi zvati no valsi to `D3 a` pe `#1101` toi
+  COUNT_GLOSSES_LEAST = 400
+    ## lo du'u le cipra cu tcidu le glico valsi be su'o xo kau valsi poi pa sinxa na sinxa ke'a
+    ##   .i le se cipra cu vasru 490 valsi .e 31 valsi poi pa sinxa cu sinxa ke'a
+  COUNT_GLOSSES_PARTS_LEAST = 3
+    ## lo du'u le cipra cu tcidu su'o xo kau lujvo poi le liste na vasru ke'a to `#1415D1 b` toi
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
@@ -470,6 +475,7 @@ proc runSuite() {.async.} =
   drawn(cstring(texts[0]).toModel, none((int, int, bool)))
   await nextFrame()
   expectThat $lesson.textContent.to(cstring) == TEXT_START, "lesson opens with its call to point"
+  var (glosses_read, glosses_parts) = (0, 0)
   for k, text in texts:
     let
       model = cstring(text).toModel
@@ -493,14 +499,27 @@ proc runSuite() {.async.} =
           KINDS[Group(word.group)][Language.English] & " · " & wordClass($word.gloss),
           "card names word, or digit or sign that stands for it, its group and class: " &
           $word.text
-      expectThat shownLessons(".meaning") == expected[4 .. ^1],
+      expectThat shownLessons(".meaning") == expected[5 .. ^1],
           "word takes meaning native build gives it, for each word of its sign: " & $word.text
       expectThat shownLesson(".entry p:not(.credit)") == expected[3],
           "entry of word holds definition native build gives it: " & $word.text
-      expectThat shownLesson(".parts") ==
-          (if expected[2].len > 0: CAPTIONS[Caption.Parts][Language.English] & " " & expected[2]
-          else: ""),
-          "lujvo takes parts that list gives it, and other word none: " & $word.text
+      # pa lujvo cu jarco pa linji ro pagbu .e le glico valsi be ri to `#1415D2 b` toi
+      expectThat shownLesson(".parts .heading") ==
+          (if expected[2].len > 0: CAPTIONS[Caption.Parts][Language.English] else: "") and
+          shownLessons(".parts .part") == (if expected[2].len > 0: expected[2].split(" | ")
+          else: @[]),
+          "lujvo takes row of word and gloss for each of its rafsi, and other word none: " &
+          $word.text
+      # pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu to `#1415D1 b` toi
+      #   .i pa valsi poi pa sinxa cu sinxa ke'a cu zvati le korbi be pa drata valsi
+      if word.sign_s < 0:
+        let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]")).closest(
+            cstring(".col"))
+        expectThat $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) ==
+            expected[4], "word takes gloss under it that native build gives, and unlisted lujvo " &
+            "glosses of its parts: " & $word.text
+        inc glosses_read
+        if " + " in expected[4]: inc glosses_parts
       var holding: seq[int]
       for b, bar in model.bars:
         if bar.first <= i and i <= bar.last: holding.add b
@@ -512,6 +531,10 @@ proc runSuite() {.async.} =
         expectThat $button.textContent.to(cstring) == bar.nameDrawn,
             "bar of path takes name it takes under text: " & $word.text
       expectThat partKeys().len == 0, "word lists no parts: " & $word.text
+  expectThat glosses_read >= COUNT_GLOSSES_LEAST and glosses_parts >= COUNT_GLOSSES_PARTS_LEAST,
+      "cases hold " & $COUNT_GLOSSES_LEAST & " glosses under words and " &
+      $COUNT_GLOSSES_PARTS_LEAST & " of parts; got `" & $glosses_read & "` and `" &
+      $glosses_parts & "`"
   scrolledTop()
   ended "Lesson teaches word under pointer, its meaning and each bar that holds it as path"
 
@@ -543,6 +566,7 @@ proc runSuite() {.async.} =
   scrolledTop()
   ended "Sign that lies in no word takes pointer, and teaches each word it stands for"
 
+  var parts_glossed = 0
   for k, text in texts:
     let
       model = cstring(text).toModel
@@ -587,9 +611,17 @@ proc runSuite() {.async.} =
         if part.isNull:
           let
             w = parseInt($item.getAttribute("data-p").to(cstring))
-            meaning = meanings[k].split('\n')[w]
-          expectThat $item.querySelector(".en").textContent.to(cstring) == meaning.split('\t')[1],
-              "word part takes gloss native build gives it: " & text
+            fields = meanings[k].split('\n')[w].split('\t')
+            # pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu
+            #   .i se ki'u bo pa linji pe le karda be pa linji cu jarco le glico valsi poi le cnita
+            #       cu jarco ke'a
+            shown = if fields[1].endsWith(LESSON_NONE) and fields[4].len > 0:
+                fields[1].replace(LESSON_NONE, fields[4])
+              else: fields[1]
+          expectThat $item.querySelector(".en").textContent.to(cstring) == shown,
+              "word part takes gloss native build gives it, and unlisted lujvo glosses of its " &
+              "parts: " & text
+          if shown != fields[1]: inc parts_glossed
           expectThat $item.querySelector("b").textContent.to(cstring) == $model.words[w].text and
               $item.querySelector(".sel").textContent.to(cstring) == $model.words[w].gloss,
               "word part names word and its selma'o: " & text
@@ -604,6 +636,9 @@ proc runSuite() {.async.} =
           expectThat $item.querySelector("q").textContent.to(cstring) ==
               $model.text.slice(model.words[model.bars[p].first].s,
               model.words[model.bars[p].last].e), "bar part quotes its words: " & text
+  expectThat parts_glossed >= COUNT_GLOSSES_PARTS_LEAST,
+      "cases hold " & $COUNT_GLOSSES_PARTS_LEAST & " word parts glossed by their parts; got `" &
+      $parts_glossed & "`"
   scrolledTop()
   ended "Lesson teaches bar under pointer, its text, each bar that holds it, and each part of it"
 

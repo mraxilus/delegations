@@ -7,8 +7,8 @@
 ##     Law refuses recording whose stamp is not what tree would give
 ##         (`tests/suites/test_asks.nim`).
 ##   Stamp is digest of three things.  Physics is `readings.physics`, which leaves out files
-##     that only say words.  Questions are each question as text, in order asked, so card added
-##     or moved is question changed.  Verb is its own source, so way it records is in stamp too.
+##       that only say words.  Questions are each question as text, in order asked, so card added
+##       or moved is question changed.  Verb is its own source, so way it records is in stamp too.
 
 {.experimental: "strictFuncs".}
 
@@ -31,9 +31,10 @@ func digest(parts: openArray[string]): string =
     hash = hash * HASH_PRIME
   hash.toHex(16).toLowerAscii
 
+
 proc stampRecording*(verb: string, questions: openArray[string]): string =
   ## Stamp of recording `verb` makes of `questions`: physics, verb's source, then each
-  ##   question.
+  ##     question.
   var parts = @[physics(), readFile(verb)]
   for question in questions: parts.add question
   digest(parts)

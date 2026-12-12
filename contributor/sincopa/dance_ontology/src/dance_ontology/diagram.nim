@@ -15,11 +15,11 @@
 ##     Connection carries both, meeting at its middle.
 ##       So line itself draws which named hands are joined.
 ##   Held hand is hollow outline, because hollow is what unsaid level
-##     looks like and `Frame` says no level.  Free one is same outline
-##     at half strength.  What is held is said by connection running out
-##     of it, which is mark that survives being shrunk.
+##       looks like and `Frame` says no level.  Free one is same outline
+##       at half strength.  What is held is said by connection running out
+##       of it, which is mark that survives being shrunk.
 ##   Where both connections cross they overlap, and one underneath is
-##     drawn with break in it.
+##       drawn with break in it.
 ##     Cost of break: under connection really is cut -- stretch of its ink is missing.
 ##       Accepted: masking stroke has to know colour of ground it sits on.
 ##       These pictures are also written out as standalone files.
@@ -28,8 +28,8 @@
 ##     Inside page that defines `--left` and `--right`, picture follows page.
 ##       That includes its light and dark themes.
 ##     Cost of fallback ink: on its own picture is tuned to neither
-##       ground, only readable on either.  Accepted -- standalone file
-##       cannot know ground it will be shown on.
+##         ground, only readable on either.  Accepted -- standalone file
+##         cannot know ground it will be shown on.
 ##   None of drawing is here.
 ##     Marks are design workbench's, and live in `draw/`, which workbench and Explorer both read.
 ##       So two cannot drift.
@@ -52,7 +52,7 @@ const  #  Set size of frame picture, and bounds it is drawn in.
     ##   It is twenty-five wide to twenty-nine tall.
   WIDTH_VIEW = 90.0
     ## Set width of bounds themselves, in drawing's own units, which are centred on
-    ##   couple's own middle.
+    ##     couple's own middle.
     ##   Height follows from same twenty-five to twenty-nine.
     ##     So nothing that places picture has to move.
     ##   Sized to what drawing actually reaches, which is 53.5 across by 98.4 down.
@@ -80,7 +80,7 @@ func bodyFrame(target: Frame, twist: HalfTurns): string =
   ##       But its *sign* does, wherever turning makes two connections cross.
   ##         There something has to say which of them is over (rule 14).
   ##   Arithmetic is done here because `scene` may not have `rotation`'s
-  ##     words; it takes two plain flags.
+  ##       words; it takes two plain flags.
   "<title>" & target.describe & "</title>" &
       sceneFor(target, isFacing(twist), is_clockwise = twist > HalfTurns.nought)
 

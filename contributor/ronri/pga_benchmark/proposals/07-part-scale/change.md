@@ -14,8 +14,17 @@ keeps the bases of that set.
 `grade` counts a coefficient as zero under the same bound. In a conformal algebra it also counts
 a coefficient as zero within 16 rounding units of the largest coefficient. A multivector with an
 infinite coefficient has no grade, and one with a coefficient that is not finite equals nothing.
-`m =~ s` compares m with the scalar multivector of s, so one rule holds, and its TODO goes. The
-private `=~` of two scalars stays, since the narrowing check of `toMultivectorOf` reads it.
+The private `=~` of two scalars stays, since the narrowing check of `toMultivectorOf` reads it.
+
+`grade` and `m =~ s` take a multivector of any basis-set type, as `=~` of two multivectors does.
+`grade` reads the bases of the type alone. `m =~ s` compares m with the scalar s, in the type that
+holds the bases of m and the scalar. So one rule holds for every type, and the TODO of pin goes.
+Where the type holds no scalar, the comparison widens m by hand, since `toMultivectorOf` called
+inside `pga/multivectors.nim` finds its private helper of P04 undeclared.
+
+This change builds on P04, `basis-set-forms`. P04 adds the type of no bases, and guards `=~` of
+two multivectors against it. Each routine here takes that type too, behind the same guard. So the
+second edit quotes `=~` as P04 leaves it.
 
 The generic `=~` comes before `m =~ s`, which calls it, so the second edit replaces the whole
 comparison. It also drops the commented copy of the `=~` of two dense multivectors.
@@ -76,9 +85,10 @@ template `=~`*(s: Coefficient, m: Multivector): bool =
 
 func `=~`*[B: static Bases](m, n: MultivectorOf[B]): bool =
   ## Compare approximate equality between multivectors, i.e. 𝐦 ≈ 𝐧.
-  for b in B:
-    if not (m[b] =~ n[b]):
-      return false
+  when Bases(B).card > 0:  # Skip empty set: its `index` returns empty range, which Nim refuses.
+    for b in B:
+      if not (m[b] =~ n[b]):
+        return false
   true
 ```
 
@@ -98,8 +108,9 @@ macro bases(part: static Cayley1D, within: static Bases): untyped =
 func scale[B: static Bases](m: MultivectorOf[B], part: static Cayley1D): Coefficient =
   ## Get largest absolute value in part of multivector, and at least one.
   result = 1
-  for b in part.bases(B):
-    if abs(m[b]) > result: result = abs(m[b])
+  when Bases(B).card > 0:  # Skip empty set: its `index` returns empty range, which Nim refuses.
+    for b in part.bases(B):
+      if abs(m[b]) > result: result = abs(m[b])
 
 
 func `=~`*[B: static Bases](m, n: MultivectorOf[B]): bool =
@@ -107,28 +118,42 @@ func `=~`*[B: static Bases](m, n: MultivectorOf[B]): bool =
   ##   Weigh each difference against largest absolute value of its part in either.
   ##   Take parts as `CAYLEYS_PARTS` splits them, each within bases that `B` holds.
   ##   Coefficient not finite fails comparison, so such multivector equals nothing.
-  for forms in CAYLEYS_PARTS.fields:
-    for part in forms.fields:
-      let bound = TOLERANCE_ABS * max(m.scale(part), n.scale(part))
-      if bound == Inf: return false
-      for b in part.bases(B):
-        if not (abs(m[b] - n[b]) <= bound): return false
+  when Bases(B).card > 0:  # Skip empty set: its `index` returns empty range, which Nim refuses.
+    for forms in CAYLEYS_PARTS.fields:
+      for part in forms.fields:
+        let bound = TOLERANCE_ABS * max(m.scale(part), n.scale(part))
+        if bound == Inf: return false
+        for b in part.bases(B):
+          if not (abs(m[b] - n[b]) <= bound): return false
   true
 
 
-func `=~`*(m: Multivector, s: Coefficient): bool =
-  ## Compare approximate equality between multivector and scalar, i.e. 𝐦 ≈ 𝐬.
-  m =~ initElement(Basis.scalar, s)
+func `=~`*[B: static Bases](m: MultivectorOf[B], s: Coefficient): bool =
+  ## Compare approximate equality between multivector of any type and scalar, i.e. 𝐦 ≈ 𝐬.
+  ##   Compare in type that holds bases of `B` and scalar, so one rule holds for every type.
+  when Basis.scalar in Bases(B):  # Keep `B` as written: same set spelled otherwise is other type.
+    var element: MultivectorOf[B]
+    element[Basis.scalar] = s
+    m =~ element
+  else:
+    # Widen by hand: `toMultivectorOf` here finds its private helper undeclared, in Nim 2.4.0.
+    const bases_compared = Bases(B) + {Basis.scalar}
+    var widened, element: MultivectorOf[bases_compared]
+    when Bases(B).card > 0:  # Skip empty set: its `index` returns empty range, which Nim refuses.
+      for b in B: widened[b] = m[b]
+    element[Basis.scalar] = s
+    widened =~ element
 
 
-template `=~`*(s: Coefficient, m: Multivector): bool =
-  ## Compare approximate equality between scalar and multivector, i.e. 𝐬 ≈ 𝐦.
+template `=~`*[B: static Bases](s: Coefficient, m: MultivectorOf[B]): bool =
+  ## Compare approximate equality between scalar and multivector of any type, i.e. 𝐬 ≈ 𝐦.
   m =~ s
 ```
 
 ## Edit `pga/multivectors.nim`
 
 ```nim
+func grade*(m: Multivector): Option[Grade] =
   ## Get grade of multivector, if k-vector.
   var found_grade = false
   for b in Basis:
@@ -142,29 +167,34 @@ template `=~`*(s: Coefficient, m: Multivector): bool =
 ```
 
 ```nim
-  ## Get grade of multivector, if k-vector.
+func grade*[B: static Bases](m: MultivectorOf[B]): Option[Grade] =
+  ## Get grade of multivector of any type, if k-vector.
   ##   Count coefficient as zero within tolerance of largest absolute value of its part.
   ##   In CGA, also count it as zero within 16 rounding units of largest coefficient.
   ##     Conformal product leaves rounding of its largest terms in parts far smaller than they are.
   ##   Infinite coefficient makes bound infinite, so overflowed multivector holds no grade.
+  ##   Read bases of `B` alone, so narrowed multivector reads as it does widened.
   var found_grade = false
-  when IS_CONFORMAL:
-    # Determine largest coefficient by branch, as `max` is slower here.
-    var largest: Coefficient = 0
-    for b in Basis:
-      if abs(m[b]) > largest: largest = abs(m[b])
-    let rounding = 16 * epsilon(Coefficient) * largest
-  for forms in CAYLEYS_PARTS.fields:
-    for part in forms.fields:
-      let bound =
-        when IS_CONFORMAL: max(TOLERANCE_ABS * m.scale(part), rounding)
-        else: TOLERANCE_ABS * m.scale(part)
-      if bound == Inf: return none[Grade]()
-      for b in part.bases({Basis.scalar..Basis.scalarAnti}):
-        if abs(m[b]) <= bound: discard  # Count as zero; `fields` loop refuses `continue`.
-        elif result.isNone:
-          found_grade = true
-          result = some(b.grade)
-        elif result.get != b.grade:  # Detect mixed grade.
-          return none[Grade]()
+  # Skip empty set: its `index` returns empty range, which Nim refuses.
+  #   Guard wraps one walk of parts, which split would hide, so fifth level stays.
+  when Bases(B).card > 0:
+    when IS_CONFORMAL:
+      # Determine largest coefficient by branch, as `max` is slower here.
+      var largest: Coefficient = 0
+      for coefficient in m.elements:
+        if abs(coefficient) > largest: largest = abs(coefficient)
+      let rounding = 16 * epsilon(Coefficient) * largest
+    for forms in CAYLEYS_PARTS.fields:
+      for part in forms.fields:
+        let bound =
+          when IS_CONFORMAL: max(TOLERANCE_ABS * m.scale(part), rounding)
+          else: TOLERANCE_ABS * m.scale(part)
+        if bound == Inf: return none[Grade]()
+        for b in part.bases(B):
+          if abs(m[b]) <= bound: discard  # Count as zero; `fields` loop refuses `continue`.
+          elif result.isNone:
+            found_grade = true
+            result = some(b.grade)
+          elif result.get != b.grade:  # Detect mixed grade.
+            return none[Grade]()
 ```

@@ -1,6 +1,6 @@
 ## Fold page's script into its markup, as one file that carries whole page.
 ##   Usage: `bundle <dir> <name>` reads `<dir>/index.html` and `<dir>/<name>.js`, writes
-##     `<dir>/artifact.html`.
+##       `<dir>/artifact.html`.
 ##   Bundle drops document wrapper too: it is written for embedding in page that supplies its own.
 ##     That is what publishing it expects.
 ##   Published page is titled for body of work as well as for itself.
@@ -16,7 +16,6 @@ when compileOption("profiler"):
 import std/[os, strutils]
 
 import ./title
-
 
 const PREFIX_TITLE = WORK & " "
   ## Hold prefix published page's title carries, so gallery sorts body of work together.

@@ -59,11 +59,12 @@ the catalogue. A box has a table of its own, or the library builds it from other
 library lacks it. `drive` fails where the map draws a box in another state, or where the library
 builds a table that no box stands for.
 
-P01 lays out every Cayley table of the library. P08 builds on it and on P04, and P03 builds on P01,
-P04 and P08. P12 builds on P03 and P10, so its base is P14, P04, P01, P08, P03 and P10, in that
-order. A proposal counts only the tables that the library builds at pin, as the library map shows
-them. When the library adds a table, each proposal that the table concerns takes it into
-account.
+P12 holds each cell of a table in place, and builds on no other proposal. P01 lays out every Cayley
+table of the library, and builds on P12. P08 builds on P01 and P04. P03 builds on P01, P04, P08 and
+P12, and P10 on P04 and P12. P01, P03 and P10 each build cells, so each one builds on P12.
+
+A proposal counts only the tables that the library builds at pin, as the library map shows them.
+When the library adds a table, each proposal that the table concerns takes it into account.
 
 ## What pages are built from
 

@@ -1,20 +1,22 @@
 ## Measure time of point operations of Lengyel's code in homogeneous form against unitized form:
 ##   `unitized <output.json>`, run by driver's `unitized` verb.
 ##   Lengyel's `Unitize` divides point by signed weight and returns `Point3D`, three floats with
-##     implicit w = 1, and his operations on that type skip each product with w. Library keeps
-##     book's rule, which keeps sign of weight, so this program measures what that rule forgoes.
+##     implicit w = 1. His operations on that type skip each product with w. Library keeps
+##     book's rule, which keeps sign of weight. So this program measures what that rule forgoes.
 ##   Each pair transcribes scalar path of `TSRigid3D.h` and `TSMotor3D.cpp` into 64-bit floats,
-##     as references here are; it copies no code, and counts in each doc are those of that path.
+##     as references here are. It copies no code, and counts in each doc are those of that path.
 ##   Forms and their types are exported, so suites hold each form to its pair and read its C.
-##   Three layouts: homogeneous point of four floats, his unitized point of three, and unitized
-##     point padded to four, so saved arithmetic shows apart from smaller layout.
+##   Three layouts stand, so saved arithmetic shows apart from smaller layout:
+##     - homogeneous point of four floats;
+##     - his unitized point of three;
+##     - unitized point padded to four.
 ##   Two pool sizes: one that cache holds, and one that streams from memory.
-##   Each operation runs behind call that optimiser does not inline, and writes its result in
-##     place, as return value optimisation of C++ does; returned by value, result passes through
-##     temporary whose copy reloads stores callee just made, and that stall swamps arithmetic.
-##   Layouts alternate within each pass, rotated pass by pass, `PASSES` times; median of rounds
+##   Each operation runs behind call that optimiser does not inline. It writes its result in
+##     place, as return value optimisation of C++ does. Returned by value, result passes through
+##     temporary whose copy reloads stores callee just made. That stall swamps arithmetic.
+##   Layouts alternate within each pass, rotated pass by pass, `PASSES` times. Median of rounds
 ##     is one pass, and median of passes is figure. Null pair times homogeneous form against
-##     itself, so spread of unchanged code stands beside each ratio (Article VII.9).
+##     itself. So spread of unchanged code stands beside each ratio (Article VII.9).
 ##
 ##   Cost: pools of largest size hold about 400 MB; seeded once, never on timed path.
 
@@ -186,7 +188,7 @@ type  # Define operands and results of timed calls, apart so Nim sees no alias.
   Results = object
     ## Define results of every operation at one size, which timed calls write.
     ##   Apart from operands, so Nim sees no alias and passes each operand in place. In one
-    ##     object, it copied each operand to temporary, and vectorised form read across two
+    ##     object, it copied each operand to temporary. Vectorised form then read across two
     ##     stores of that copy, which no store forwards.
     homogeneous: Pool[PointHomogeneous]
     unitized: Pool[PointUnitized]

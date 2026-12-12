@@ -32,7 +32,7 @@ const  #  Set face, rounding, bounds, floors and refusals laws of Reference read
   PLACE_RIG = 1.0 / 10.0^PLACE
     ## Hold place rig's recording rounds every figure to, metres and turns alike
     ##     (`design/rig.PLACE`).
-  LEAP_RIG = float(toRadians(STEP)) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
+  LEAP_RIG = float(STEP.toRadians) * float(HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound move of any joint of joined hand's arm, or any join, between two moments of rig sweep.
     ##   It is bound each walk is held to (`test_rigid.LEAP`), 195 mm on true-size hand.
   WORST_SHOWN* = 12
@@ -102,7 +102,6 @@ const  #  Set face, rounding, bounds, floors and refusals laws of Reference read
     ##     Neither reaches D01 as card draws it, read 2026-12-03 (`PROVENANCE.md`, Planned swan).
     ##   `la` is lead's turn and `fo` follow's orbit, which asks same (`asks.turner`).
 
-
 type Lifted = tuple[card: string, at: float, who: Body, arm: Arm, z: float]
   ## Define one joined hand at one recorded moment past face to face.
   ##   It holds card, turns from rest, whose hand, and height carried at (`limb.pointCarried`).
@@ -123,18 +122,21 @@ func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
   (floorMod(bearing - page(float(one.facing)), 360.0),
    floorMod(page(float(two.facing)) - page(float(one.facing)), 360.0))
 
+
 func apart(a, b: float): float =
   ## Measure how far two bearings in degrees are apart, round either way.
   let d = floorMod(a - b, 360.0)
   min(d, 360.0 - d)
 
-func capsuleAt*(frame: JsonNode, i: int): tuple[a, z: Vector] =
+
+proc capsuleAt*(frame: JsonNode, i: int): tuple[a, z: Vector] =
   ## Read two ends of `i`th capsule of one recorded moment.
   ##   Exported for `test_shoulder.nim`, which reads links of rig's recording by it.
   ((frame[6*i].getFloat, frame[6*i+1].getFloat, frame[6*i+2].getFloat),
    (frame[6*i+3].getFloat, frame[6*i+4].getFloat, frame[6*i+5].getFloat))
 
-func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
+
+proc palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
   ## Find capsule of each hand that `rig.carry` is read along: middle of its three
   ##     (`rigid.handCapsules`).
   ##   Hand recorded with fewer than two capsules fails, so no hand reads capsule nought.
@@ -148,13 +150,15 @@ func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
         inc seen
       doAssert seen > 1, &"No hand of three capsules recorded for `{who}` `{arm}`; got `{seen}`."
 
-func cardSweep*(sweep: JsonNode): string =
+
+proc cardSweep*(sweep: JsonNode): string =
   ## Name sweep of rig's recording as viewer names it: hold, then band (`rig_view.start`).
   ##   Exported for `test_shoulder.nim`, which names its arm-moments by it.
   ##   Copy in `test_said.nim` reads same name in node, so fix to one is checked in other.
   sweep["hold"].getStr & " · " & sweep["band"].getStr
 
-func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
+
+proc toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
   ## Build one arm as recording keeps it, from engine's own capsules, holding at `join`.
   ##   Each limb's capsule runs its radius in from both joints.
   ##   Sibling: `test_shoulder.armMomentsRig` reads elbow at forearm link's origin instead.
@@ -180,11 +184,13 @@ func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
   result.wrist = fore.z + forward * fore.radius
   result.join = join
 
-func lineHand(still: JsonNode, who: Body, arm: Arm): tuple[a, z: Vector] =
+
+proc lineHand(still: JsonNode, who: Body, arm: Arm): tuple[a, z: Vector] =
   ## Read hand's own line as recording keeps it: middle of its three capsules (`palmMiddles`).
   capsuleAt(still["points"][^1], palmMiddles(still)[who][arm])
 
-func toArms(still: JsonNode, links: seq[Link]): Arms =
+
+proc toArms(still: JsonNode, links: seq[Link]): Arms =
   ## Build every connection's two arms, lead's first, as recording keeps them.
   ##   Join of each connection is found where it lies, on both its hands' lines.
   ##     Mirror twin keeps its twin's joins in its twin's order (`twins.mirrorStill`).
@@ -208,13 +214,15 @@ func toArms(still: JsonNode, links: seq[Link]): Arms =
     result.add [toArmPose(still, link.ends[0].body, link.ends[0].arm, join),
                 toArmPose(still, link.ends[1].body, link.ends[1].arm, join)]
 
+
 proc momentRig(recording: JsonNode, m: int): JsonNode =
   ## Keep moment `m` of rig sweep as still keeps its one moment, so still's readers read it
   ##     (`toArms`).
   %*{"tag": recording["tag"], "radii": recording["radii"], "points": [recording["points"][m]],
      "joins": [recording["joins"][m]]}
 
-func gapFace(recording, frame: JsonNode): float =
+
+proc gapFace(recording, frame: JsonNode): float =
   ## Measure nearest any arm of either dancer comes to either face at one recorded moment.
   ##   Distance is past both radii.
   ##   Face is placed off recording's own head and torso, as `rigid.faceCapsule` sets it.
@@ -248,7 +256,7 @@ func gapFace(recording, frame: JsonNode): float =
       )
 
 
-func isCrossed(recording, frame: JsonNode): bool =
+proc isCrossed(recording, frame: JsonNode): bool =
   ## Decide whether one dancer's own arms cross above elbow at one recorded moment.
   ##   Judged as `rigid.crossed` judges it.
   ##     Elbows out of order, or other arm on upper arm short of its elbow's end.
@@ -294,13 +302,15 @@ func roundedUnder(place, line, along: float): float =
   ##   First point's own rounding, and turn of line by both points' rounding across it.
   place / 2.0 + along * sqrt(3.0) * place / line
 
-func heldMoments(recording: JsonNode): int =
+
+proc heldMoments(recording: JsonNode): int =
   ## Count moments one rig sweep holds: every moment it keeps but one it stops at, where walk gave
   ##     (`seen.shownAsked`).  Planned sweep keeps no such moment: its last stands.
   recording["at"].len -
       (if recording["stopped"].getBool and not recording{"planned"}.getBool: 1 else: 0)
 
-func heldRig(recording: JsonNode): seq[Hand] =
+
+proc heldRig(recording: JsonNode): seq[Hand] =
   ## Find joined hands of one rig sweep, two to each join.
   ##   Of each dancer, it is one whose hand's line passes nearest each join at rest.
   let
@@ -317,7 +327,8 @@ func heldRig(recording: JsonNode): seq[Hand] =
         if off < gap: (nearest, gap) = (arm, off)
       result.add (who, nearest)
 
-func carriedRig(recording: JsonNode, m: int, hand: Hand): Vector =
+
+proc carriedRig(recording: JsonNode, m: int, hand: Hand): Vector =
   ## Find where `hand` is carried at moment `m`, as `limb.pointCarried` reads it.
   ##   Middle of its hand's capsules, run back its radius to wrist, then `rig.carry` along it.
   let
@@ -325,7 +336,8 @@ func carriedRig(recording: JsonNode, m: int, hand: Hand): Vector =
     (a, z) = capsuleAt(recording["points"][m], i)
   a + unit(z - a).get * (HUMAN.carry - Metres(recording["radii"][i].getFloat))
 
-func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
+
+proc liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
   ## List each joined hand of rig sweep at each moment couple are `RAISE` or more from face to face.
   ##   Give where it is carried (`carriedRig`).
   ##   Joined hand is one of each dancer whose line passes nearest each join at rest (`heldRig`).
@@ -344,7 +356,8 @@ func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
     for hand in held:
       result.hands.add (card, at, hand.body, hand.arm, carriedRig(recording, m, hand).z)
 
-func jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
+
+proc jointsHeld(recording, frame: JsonNode; held: seq[Hand]): seq[Vector] =
   ## Find shoulder, elbow and wrist of each joined hand's arm at one recorded moment.
   ##   Each arm capsule stops its radius short of both joints (`plan.placeArm`).
   ##   `isCrossed` reads it so too.
@@ -360,7 +373,8 @@ func jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
       if mark == ord(Mark.Upper): result.add [a - along, z + along]
       else: result.add z + along
 
-func leapsRig(recording: JsonNode): seq[tuple[at, leap: float]] =
+
+proc leapsRig(recording: JsonNode): seq[tuple[at, leap: float]] =
   ## Measure furthest any joint of joined hand's arm, or any join, moves into each moment of sweep.
   ##   Move is from moment before, over moments one rig sweep holds (`jointsHeld`, `heldMoments`).
   let
@@ -382,6 +396,7 @@ func leapsRig(recording: JsonNode): seq[tuple[at, leap: float]] =
       leap = max(leap, distance(join_before, join_now))
     result.add (recording["at"][m].getFloat, leap)
 
+
 func named(hand: Lifted): string =
   ## Name joined hand at one moment as pages name it: card, whose hand, turns, and height.
   let
@@ -390,7 +405,7 @@ func named(hand: Lifted): string =
   &"{hand.card} {who} {arm} {hand.at:+.2f}: {hand.z:.3f} m"
 
 
-func turnsHeldRig(kept: JsonNode): seq[tuple[card: string, held: float]] =
+proc turnsHeldRig(kept: JsonNode): seq[tuple[card: string, held: float]] =
   ## Read turns from rest of furthest moment each rig sweep holds, by its card and level.
   ##   Each sweep is its way that turns positive (`seen.shown`).
   for sweep in kept["sweeps"]:
@@ -398,6 +413,7 @@ func turnsHeldRig(kept: JsonNode): seq[tuple[card: string, held: float]] =
     if sweep.hasKey("at"):
       for m in 0..<heldMoments(sweep): held = max(held, abs(sweep["at"][m].getFloat))
     result.add (cardSweep(sweep), held)
+
 
 func floorPlanned(card: string): Option[float] =
   ## Read turns plan carries rig's sweep `card`, at band of its hold, way that turns positive.
@@ -567,9 +583,9 @@ suite "Internal: Each hold rests at named facing":
     #    Card converts its rest once (`asks.toRest`), so every other facing is refused there.
     for rest in Facing:
       if rest in {Facing.FaceToFace, Facing.FaceToBack}:
-        check toFacing(toRest(rest)) == rest
+        check rest.toRest.toFacing == rest
       else:
-        expect Defect: discard toRest(rest)
+        expect Defect: discard rest.toRest
 
 
 
@@ -955,8 +971,9 @@ suite "Internal: Simulation against Reference":
         inc moments
         deepest = min(deepest, gap)
         if gap < -FACE_SLOP: inside.add &"{name}@{moment}"
+    let inside_first = inside[0..<min(inside.len, WORST_SHOWN)].join(" ")
     checkpoint &"`{inside.len}` of `{moments}` moments hold arm inside face, deepest at " &
-        &"`{deepest}` m: " & inside[0..<min(inside.len, WORST_SHOWN)].join(" ")
+        &"`{deepest}` m: {inside_first}"
     check moments >= stillAsks().len
     check inside.len == 0
 
@@ -1036,9 +1053,9 @@ suite "Internal: Simulation against Reference":
     checkpoint &"Moments past face to face read: `{got_rig.moments}` of rig's sweeps over crown; " &
         &"hands read under `{floor_crown:.3f}` m less `{under_rig * 1000.0:.2f}` mm of rounding."
     check got_rig.moments >= FLOOR_AWAY_RIG
+    let (shown_all, worst_all) = (shown.join(", "), worst.join("\n      "))
     checkpoint &"`{moments_under.len}` of `{got_rig.moments}` moments hold joined hand under " &
-        "crown band.\n    By card: " & shown.join(", ") & ".\n" &
-        "    Lowest:\n      " & worst.join("\n      ")
+        &"crown band.\n    By card: {shown_all}.\n    Lowest:\n      {worst_all}"
     for (card, at, who, arm) in quoted:
       var (in_range, found) = (0, 0)
       for hand in got_rig.hands:
@@ -1158,9 +1175,10 @@ suite "Internal: Simulation against Reference":
         worst = max(worst, leap)
         if leap > LEAP_RIG + 2.0 * PLACE_RIG:
           over.add &"{card} {at:+.2f}: {int(round(leap * 1000.0))} mm"
+    let over_first = over[0..<min(over.len, WORST_SHOWN)].join(", ")
     checkpoint &"`{over.len}` of `{moments}` moments leap past " &
         &"`{int(round(LEAP_RIG * 1000.0))}` mm, worst `{int(round(worst * 1000.0))}` mm: " &
-        over[0..<min(over.len, WORST_SHOWN)].join(", ")
+        &"{over_first}"
     check moments > 0
     check over.len == 0
 
@@ -1182,8 +1200,8 @@ suite "Internal: Simulation against Reference":
         inc moments
         if isCrossed(sweep, sweep["points"][m]):
           crossed.add &"{card} {sweep[\"at\"][m].getFloat:+.2f}"
-    checkpoint &"`{crossed.len}` of `{moments}` moments cross above elbow: " &
-        crossed[0..<min(crossed.len, WORST_SHOWN)].join(", ")
+    let crossed_first = crossed[0..<min(crossed.len, WORST_SHOWN)].join(", ")
+    checkpoint &"`{crossed.len}` of `{moments}` moments cross above elbow: {crossed_first}"
     check moments > 0
     check crossed.len == 0
 
@@ -1220,8 +1238,9 @@ suite "Internal: Simulation against Reference":
           let z = carriedRig(sweep, m, hand).z
           if z < float(band.lower - SAG) - rounding or z > float(band.upper + OVER) + rounding:
             off.add &"{card} {hand.body} {hand.arm} {sweep[\"at\"][m].getFloat:+.2f}: {z:.3f} m"
+    let off_first = off[0..<min(off.len, WORST_SHOWN)].join(", ")
     checkpoint &"`{off.len}` joined hands off band in `{moments}` moments of `{sweeps}` sweeps: " &
-        off[0..<min(off.len, WORST_SHOWN)].join(", ")
+        &"{off_first}"
     check sweeps == SHOWN.countIt(it.band != Band.Crown)
     check moments > 0
     check off.len == 0
@@ -1241,7 +1260,8 @@ suite "Internal: Simulation against Reference":
       for frame in still["points"].getElems:
         inc moments
         if isCrossed(still, frame): crossed.add key
-    checkpoint &"`{crossed.len}` of `{moments}` moments cross above elbow: " & crossed.join(" ")
+    let crossed_all = crossed.join(" ")
+    checkpoint &"`{crossed.len}` of `{moments}` moments cross above elbow: {crossed_all}"
     check moments > 0
     check crossed.len == 0
 
@@ -1358,9 +1378,9 @@ suite "Internal: Stills C cards show, as they stand":
               arm = (if tag[1] == ord(Arm.Left): "left" else: "right")
             moved.add &"{card} capsule {i}, {who} {arm} {marks[tag[2]].getStr}, end {side} " &
                 &"moved {move * 1000.0:.1f} mm"
+    let moved_all = moved.join("\n    ")
     checkpoint &"`{moved.len}` changes, `{ends}` of `{2 * capsules_held}` ends compared, past " &
         &"`{MOVE_WATCHED * 1000.0}` mm; where change is meant, write fixture again with " &
-        "`nim r tools/build.nim watched` in pull request that makes it:\n    " &
-        moved.join("\n    ")
+        &"`nim r tools/build.nim watched` in pull request that makes it:\n    {moved_all}"
     check moved.len == 0
     check ends == 2 * capsules_held

@@ -1,11 +1,11 @@
 ## Run every measurand of this algebra and write measurements as JSON: `bench <output.json>`.
-##   Entry point driver compiles once per configuration, with `-d:release` for timings and
-##   again with `-d:nimAllocStats` for allocation counts. Same build's nimcache is what
-##   inspector reads, since every library operation is reached from here and Nim emits
-##   only reached procedures.
+##   Entry point driver compiles once per configuration, with `-d:release` for timings. It
+##   compiles again with `-d:nimAllocStats` for allocation counts. Every library operation is
+##   reached from here, and Nim emits only reached procedures. So same build's nimcache is
+##   what inspector reads.
 ##   Prints one line per measurand and sink's checksum, so run is legible without JSON.
 ##
-##   Cost: pools fill once (seeded), then `measureCatalogue` walks catalogue; JSON writing is
+##   Cost: pools fill once (seeded), then `measureCatalogue` walks catalogue. JSON writing is
 ##     tool side and allocates after every measurement is taken.
 
 {.experimental: "strictFuncs".}

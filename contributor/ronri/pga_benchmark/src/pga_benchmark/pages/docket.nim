@@ -1,25 +1,25 @@
 ## Render gap docket: every measurand at pin against both lower bounds, one tab per algebra.
-##   Docket is monitoring page: what library spends now, read from committed baselines, and how
-##     far each measurand sits from multivector lower bound and type optimised lower bound. It
-##     shows nothing baselines do not hold, so it is current exactly when they are.
-##   Each measure of row is one deviation bar: library over what it is measured against, on one
-##     log axis whole page shares, so ×1 is at that and length reads as factor. Typed row is
+##   Docket is monitoring page. It shows what library spends now, read from committed baselines.
+##     It shows also how far each measurand sits from multivector and type optimised lower
+##     bounds. It shows nothing baselines do not hold, so it is current exactly when they are.
+##   Each measure of row is one deviation bar on one log axis whole page shares. Bar is library
+##     over what it is measured against, so ×1 is at that and length reads as factor. Typed row is
 ##     measured against reference, and its count bars tick multivector lower bound. General row
 ##     counts against multivector lower bound, and times against dense form (`dense.nim`).
 ##     Time bar ends at median of run ratios, and each run is one tick on it.
-##   Proposals close on it: each proposal's evaluation overlays its changed functions, and docket
+##   Proposals close on it. Each proposal's evaluation overlays its changed functions. Docket
 ##     counts which operations would then stand at bound, one bar per count.
 ##   Rows carry CSS hooks rather than script: class per filter, custom property per sort key.
-##     Dropdowns name them, and `:has()` rules body generates read chosen option, so one list
-##     here spells option and rule alike. Search box is only script: row hides while its words
+##     Dropdowns name them, and `:has()` rules body generates read chosen option. So one list
+##     here spells option and rule alike. Search box is only script. Row hides while its words
 ##     lack any word typed, as Architect chose at cost of script. Script is Nim, `find.nim`,
 ##     which driver compiles to JavaScript and passes in; rule it applies is `search.isFound`.
 ##   Rules docket alone draws with ride in its body, `STYLE`; shell keeps rules pages share.
 ##     So change to docket's look moves docket's digest alone, and no other page needs publishing.
 ##     Cost: docket's look reads from two files.
 ##
-##   Cost: every row renders once per page whatever filter reader picks; 150 rows of four
-##     algebras stay under one megabyte.
+##   Cost: every row renders once per page whatever filter reader picks.
+##     Page of 150 rows of four algebras stays under one megabyte.
 
 {.experimental: "strictFuncs".}
 
@@ -313,8 +313,8 @@ func tally(rows: openArray[Row], is_typed: bool): Tally =
 
 
 func countAtBound*(sheet: Sheet, ids: JsonNode): tuple[at_multiplies, bounded: int] =
-  ## Count operations of algebra at multivector lower bound on multiplies, over those bounded;
-  ##   home quotes it for docket. `ids` is docket file whole.
+  ## Count operations of algebra at multivector lower bound on multiplies, over those bounded.
+  ##   Home quotes it for docket. `ids` is docket file whole.
   let tally = tally(rowsDocket(sheet, ids), false)
   (tally.at_multiplies, tally.bounded)
 
@@ -549,11 +549,11 @@ func htmlProposals(sheets: openArray[Sheet], overlays: openArray[Overlay]): stri
   ## Render how far each proposal moves operations to multivector bound, one bar per count.
   ##   One block per proposal, its link once, then one line per algebra it was evaluated on.
   ##   Bar spans operations bounded now: at bound both ways, then brought to it, then taken off
-  ##     it, so change stands out of grey; exact counts beside, as `37 → 39 of 39`.
+  ##     it. So change stands out of grey. Exact counts stand beside, as `37 → 39 of 39`.
 
   func parities(sheet: Sheet, overlay: JsonNode): array[2, Parity] =
-    ## Count general operations at bound on multiplies, then on bytes, now and with overlay's
-    ##   functions in place.
+    ## Count general operations at bound on multiplies, then on bytes.
+    ##   Count each now, and with overlay's functions in place.
     let functions = sheet.measurements_static{"functions"}
     for _, measurand in sheet.measurements_static{"measurands"}.pairs:
       let
@@ -704,10 +704,10 @@ operation, and do not predict time across different operations. Inspect one your
 """
     ## Hold rules docket alone draws with, carried in its body.
     ##   Parity bars grey what proposal leaves, so blue gain and orange loss stand out.
-    ##     Blue and orange measured 24.7 apart to colour-blind eye, green and red 3.8 (ΔE in
-    ##     OKLab ×100, palette validator of `dataviz` skill, light theme, 2026-10-19).
+    ##     Blue and orange measured 24.7 apart to colour-blind eye, green and red 3.8. Unit is ΔE
+    ##     in OKLab ×100, from palette validator of `dataviz` skill, light theme, 2026-10-19.
     ##   Trap: class shell styles for other page reshapes docket, as `.summary div` for proposal
-    ##     card outranks `.bar`; `Internal: Pages` trips on it.
+    ##     card outranks `.bar`. `Internal: Pages` trips on it.
 
 
 func bodyDocket*(

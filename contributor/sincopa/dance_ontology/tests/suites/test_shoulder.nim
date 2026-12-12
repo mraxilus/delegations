@@ -114,7 +114,6 @@ const  #  Set printed places, bounds, samples, floors and tables of two studies 
                           0.04255, 0.01727, 0.08065, 0.04394, 0.09848]
     ## List unbiased sample variance of each coefficient, as printed (Table 3.3, p. 38).
 
-
 type ArmMoment = object  ## Define one arm at one moment of recording, as law reads it.
   recording: string  ## Name recording: `rig sweep` or `rig still`.
   card: string  ## Name sweep or still it belongs to.
@@ -131,10 +130,12 @@ func edgeNested(coefficients: array[1..10, float], φ: float): float =
       coefficients[5] + coefficients[6] * s) * c + coefficients[3] + coefficients[4] * s) * c +
       coefficients[1] + coefficients[2] * s
 
+
 func onAxes(axes: array[3, Vector], polar: Polar): Vector =
   ## Lay `(φ, θ)` out on given joint axes, in body's mirrored terms.
   axes[0] * (sin(polar.θ) * cos(polar.φ)) + axes[1] * (sin(polar.θ) * sin(polar.φ)) +
       axes[2] * cos(polar.θ)
+
 
 func isUnion(direction: Vector): bool =
   ## Decide whether adults' union holds direction.
@@ -148,6 +149,7 @@ func isUnion(direction: Vector): bool =
     along = plane - float(i)
   elevation <= OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i+1] - OUTLINE_ADULTS[i]) * along
 
+
 func edgeCrept(φ: float): float =
   ## Step out along meridian `φ`, degrees, from pole by `CREEP`, halving each crossing.
   ##   Stop where adults' union stops holding it with break of `BREAK_ADULTS` or wider.
@@ -155,7 +157,7 @@ func edgeCrept(φ: float): float =
 
   func isHeld(φ, θ: float): bool =
     ## Decide whether union holds direction `θ` from pole along meridian `φ`, both degrees.
-    isUnion(toDirection(Polar(φ: Radians(degToRad(φ)), θ: Radians(degToRad(θ)))))
+    isUnion(Polar(φ: Radians(degToRad(φ)), θ: Radians(degToRad(θ))).toDirection)
 
   func crossing(φ, held, left: float): float =
     ## Narrow crossing between `held`, which union holds, and `left`, which it does not.
@@ -180,7 +182,8 @@ func edgeCrept(φ: float): float =
     elif θ - stopped.get >= float(BREAK_ADULTS): return stopped.get
   stopped.get(180.0)
 
-func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
+
+proc armMomentsRig(kept: JsonNode): seq[ArmMoment] =
   ## Read every arm of every moment of rig recording, sweeps and stills, all four arms.
   ##   Shoulder and elbow are origins of upper arm's and forearm's links, as judge reads them.
   ##     Each origin is link's capsule run back its radius from its first end (`rigid.armPoseNow`).
@@ -188,7 +191,7 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
   ##     Two differ by elbow's parting, up to 7.8 mm in `One hand, same name · above`.
   ##   Chest's stance is read off where each dancer faces, as recording keeps it.
 
-  func linkOrigin(points: JsonNode, i: int, radius: float): Vector =
+  proc linkOrigin(points: JsonNode, i: int, radius: float): Vector =
     ## Run link's capsule back its radius from its first end.
     let (a, z) = capsuleAt(points, i)
     a - unit(z - a).get * radius
@@ -221,7 +224,8 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
           result.add ArmMoment(recording: kind, card: card, who: who, arm: arm, at: at.getFloat,
                                reading: outside(stance.toAxes, arm, pose))
 
-func cardsKept(rig: JsonNode): tuple[cards, unheld: seq[string]] =
+
+proc cardsKept(rig: JsonNode): tuple[cards, unheld: seq[string]] =
   ## Name every sweep and still rig keeps, as `ArmMoment.card` names it.
   ##   Name also each still that holds no pose: one that keeps no moment and mirrors no other still.
   for sweep in rig["sweeps"]: result.cards.add cardSweep(sweep)
@@ -230,6 +234,7 @@ func cardsKept(rig: JsonNode): tuple[cards, unheld: seq[string]] =
     result.cards.add key
     if not still.hasKey("at") and still{"mirror"}.getStr in ["", key]: result.unheld.add key
 
+
 func named(moment: ArmMoment): string =
   ## Name arm-moment as pages name it: card, whose arm, turns, and how far past edge.
   let
@@ -237,6 +242,7 @@ func named(moment: ArmMoment): string =
     arm = (if moment.arm == Arm.Left: "left" else: "right")
     angle = radToDeg(float(moment.reading.angle))
   &"{moment.card} {who} {arm} {moment.at:+.2f}: {angle:.1f} degrees, {moment.reading.source}"
+
 
 func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: float] =
   ## Read direction against edge by second path.
@@ -299,7 +305,7 @@ suite "Engin and Chen 1987, chapter 3":
     for a in AXES_MEAN: check norm(a) =~ 1.0  # 3.5.1
     check dot(x, y) =~ 0.0 and dot(y, z) =~ 0.0 and dot(z, x) =~ 0.0  # 3.5.1
     check distance(cross(x, y), z) =~ 0.0  # 3.5.1
-    let pole = toPolar(z)
+    let pole = z.toPolar
     check float(pole.θ) =~ 0.0  # 3.5.1, p. 34
     var random = initRand(17)
     for _ in 0..<SAMPLES_ROUND:
@@ -308,7 +314,7 @@ suite "Engin and Chen 1987, chapter 3":
           φ: Radians(random.rand(0.0 .. 2.0 * PI)),
           θ: Radians(random.rand(1e-3 .. PI - 1e-3)),
         )
-        again = toPolar(toDirection(polar))
+        again = polar.toDirection.toPolar
       check float(again.θ) =~ float(polar.θ)  # 3.5.1, p. 34
       check sin(again.φ - polar.φ) =~ 0.0 and cos(again.φ - polar.φ) > 0.0  # 3.5.1
 
@@ -379,15 +385,15 @@ suite "Haering 2015, Fig. 15a":
       let
         (knot_φ, knot_θ) = (float(knot.φ), float(knot.θ))
         φ = Radians(degToRad(knot_φ))
-        at = toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ))))
+        at = Polar(φ: φ, θ: Radians(degToRad(knot_θ))).toDirection
         plane = radToDeg(arctan2(at.y, at.x)) + 180.0
         i = min(int(floor(plane)), OUTLINE_ADULTS.high - 1)
         outline = OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i+1] - OUTLINE_ADULTS[i]) *
             (plane - float(i))
         off = abs(radToDeg(arccos(-at.z)) - outline)
       checkpoint &"knot at meridian {knot_φ:.7f}, edge {knot_θ:.4f}"
-      check isUnion(toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ - SPLIT)))))  # Fig. 15a
-      check not isUnion(toDirection(Polar(φ: φ, θ: Radians(degToRad(knot_θ + SPLIT)))))  # Fig. 15a
+      check isUnion(Polar(φ: φ, θ: Radians(degToRad(knot_θ - SPLIT))).toDirection)  # Fig. 15a
+      check not isUnion(Polar(φ: φ, θ: Radians(degToRad(knot_θ + SPLIT))).toDirection)  # Fig. 15a
       check off < OUTLINE  # Fig. 15a, p. 59
       largest_outline = max(largest_outline, off)
     var
@@ -402,9 +408,10 @@ suite "Haering 2015, Fig. 15a":
       if miss > largest_miss.miss: largest_miss = (miss, φ)
       if miss >= TRACE_MISS:
         missed.add &"meridian {φ:.2f}: edge {edge_θ:.3f}, union ends {crept:.3f}"
+    let missed_all = missed.join("\n      ")
     checkpoint &"`{missed.len}` of `{MERIDIANS_ADULTS}` meridians off trace by `{TRACE_MISS}` " &
         &"degrees or more; largest `{largest_miss.miss:.4f}` at `{largest_miss.φ:.2f}`, " &
-        &"largest off outline `{largest_outline:.2e}`:\n      " & missed.join("\n      ")
+        &"largest off outline `{largest_outline:.2e}`:\n      {missed_all}"
     check missed.len == 0  # Fig. 15a, p. 59
 
 
@@ -452,8 +459,8 @@ suite "Internal: Shoulder's edge as law reads it":
       check edge(beyond).source == Source.Men
       for θ in [0.5, 1.2, 1.8, 2.4]:
         let
-          inner = outside(toDirection(Polar(φ: inside_span, θ: Radians(θ)))).angle
-          outer = outside(toDirection(Polar(φ: beyond, θ: Radians(θ)))).angle
+          inner = outside(Polar(φ: inside_span, θ: Radians(θ)).toDirection).angle
+          outer = outside(Polar(φ: beyond, θ: Radians(θ)).toDirection).angle
         check abs(float(outer - inner) - step) < CONTINUOUS
 
 
@@ -494,7 +501,7 @@ suite "Internal: Shoulder's edge as law reads it":
     for seam in [float(SPAN_ADULTS.lower), float(SPAN_ADULTS.upper)]:
       for θ in [0.3, 0.9, 1.5, 2.1, 2.7]:
         for offset in [-1e-3, 1e-3]:
-          corpus.add toDirection(Polar(φ: Radians(degToRad(seam) + offset), θ: Radians(θ)))
+          corpus.add Polar(φ: Radians(degToRad(seam) + offset), θ: Radians(θ)).toDirection
     let structured = corpus.len
     var random = initRand(23)
     while corpus.len < structured + SAMPLES_AGREE:
@@ -571,11 +578,14 @@ suite "Internal: Every upper arm the simulation recorded, against shoulder's edg
         &"`{kept.unheld.join(\", \")}`."
     check read["rig sweep"] >= FLOOR_SWEEPS
     check read["rig still"] >= FLOOR_STILLS
+    let
+      recordings_all = recordings.join(", ")
+      cards_all = cards.join(", ")
+      worst_all = worst.join("\n      ")
     checkpoint &"`{past.len}` of `{moments.len}` arm-moments lie past edge by more than " &
         &"`{radToDeg(float(GIVE_EDGE)):.1f}` degrees, and `{past_any}` past it at all.\n" &
-        "    By recording: " & recordings.join(", ") & ".\n" &
-        "    By card: " & cards.join(", ") & ".\n" &
-        "    Worst:\n      " & worst.join("\n      ")
+        &"    By recording: {recordings_all}.\n    By card: {cards_all}.\n" &
+        &"    Worst:\n      {worst_all}"
     var cases: seq[string]
     for (card, who, arm, lower, upper) in quoted:
       var

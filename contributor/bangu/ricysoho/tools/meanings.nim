@@ -75,6 +75,7 @@ func toMeaningLujvo*(line: string): Option[(string, Meaning)] =
   ## le valsi .e le smuni be pa linji pe `lujvo.txt`
   ##   .i le pagbu cu du le pamoi datnypau poi vasru `+` .a le glikikyvla pe le stedu
   ##   .i le glico valsi cu du le datnypau poi lidne le pagbu
+  ##   .i lo datnypau poi kunti gi'a cfari fi `$` cu na glico valsi
   ##   .i no da va'o lo nu le valsi na se gunma lo lojbo lerfu po'o
   let
     fields = line.fieldsLujvo
@@ -99,6 +100,7 @@ func toMeanings*(gismu, cmavo, lujvo: string): OrderedTable[string, Meaning] =
   ##   .i le valsi cu vasru no lerfu po'u denpa bu
   ##   .i pa linji pe `cmavo.txt` poi skicu pa ma'orgunma .a pa jufpau cu na se tcidu
   ##   .i ki'u bo le genturfa'i cu tcidu ro cmavo pe le gunma to `toEntriesCmavo` toi
+  ##   .i va'o lo nu re linji pe `lujvo.txt` cu vasru pa valsi kei le pamoi linji cu se tcidu
   for (text, columns) in [(gismu, COLUMNS_GISMU), (cmavo, COLUMNS_CMAVO)]:
     for line in text.splitLines[1 .. ^1]:
       let word = line.field(columns[0][0], columns[0][1]).replace(".", "")

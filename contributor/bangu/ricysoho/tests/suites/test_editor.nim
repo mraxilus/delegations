@@ -75,6 +75,13 @@ const  # lo stodi pe le cipra pe le papri
   COUNT_PREFIXES_LEAST = 100
     ## jdice lo traji cmalu klani be lo liste poi vasru pa selbri poi pa drata selbri cu cfari ke'a
     ##   .i zo nu cu cfari zo nupre
+  PARTS_LUJVO = [("banlanzu", @["bangu", "lanzu"]), ("selbangu", @["se", "bangu"]),
+      ("xinjoiro'o", @["xindo", "joi", "ropno"]), ("ba'orzu'e", @["banro", "zukte"]),
+      ("batkyci'a", @["batke", "ciska"])]
+    ## lo lujvo .e lo valsi poi ro rafsi be ke'a cu sinxa ke'a to `#1415` toi
+    ##   .i ro tarmi be lo rafsi .e ro lerjo'e cu zvati pa lujvo to `CLL 4.5` .e `CLL 4.6` toi
+  WORDS_UNSPLIT = ["bangu", "lo", "coi", "spageti", "djan", ""]
+    ## lo valsi poi na lujvo gi'e se fendi no rafsi
 
 
 func readOrdinal(text: string): Option[int] =
@@ -610,3 +617,22 @@ suite "Internal: Editor":
     check count_clashes >= COUNT_CLASHES_LEAST
     check count_repeats >= COUNT_REPEATS_LEAST
     check count_prefixes >= COUNT_PREFIXES_LEAST
+
+
+  test "Lujvo gives word that each of its rafsi stands for, in order, whatever hyphen joins them":
+    for (word, parts) in PARTS_LUJVO:
+      checkpoint word
+      check partsLujvo(word) == parts  # `CLL 4.5` `CLL 4.6`
+
+
+  test "Word that is no lujvo gives no parts, and rafsi of no word or of many words stands alone":
+    for word in WORDS_UNSPLIT:
+      checkpoint word
+      check partsLujvo(word).len == 0  # `CLL 4.5`
+    check partsLujvo("brodymre") == @["brod", "merli"]  # `#1415`
+    check partsLujvo("becrai") == @["bec", "traji"]  # `#1415`
+
+
+  test "Lujvo that splits two ways gives no parts":
+    # no valsi poi se djuno cu se fendi re porsi to `ambiguous` pe `test_meanings.nim` toi
+    skip()

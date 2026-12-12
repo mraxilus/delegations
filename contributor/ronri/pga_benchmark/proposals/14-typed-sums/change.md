@@ -271,7 +271,7 @@ template checkScaled(B: static Bases) =
   for _ in 0 ..< SAMPLES:
     let
       m = sampleOf[B]()
-      s = gauss(0.0, 1.0)
+      s = Coefficient(gauss(0.0, 1.0))  # Round as library does, so 32-bit reference stays exact.
     for r in [s + m, m + s, s - m, m - s]:
       check r is typeof(zeroNamed[B + {Basis.scalar}]())
       check basesType(r) == B + {Basis.scalar}

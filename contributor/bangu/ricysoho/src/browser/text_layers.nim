@@ -22,8 +22,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, jsffi, options, sequtils, sets, sugar, tables, unicode]
-from std/strutils import find, join, parseEnum, parseFloat, replace, splitWhitespace, strip,
-  toLowerAscii
+from std/strutils import find, join, parseEnum, parseFloat, replace, split, splitWhitespace,
+  strip, toLowerAscii
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
 from ../ricysoho/nif import spelling, toNif
@@ -756,6 +756,35 @@ proc drawn(): JsObject =
 proc toMeaning(text: cstring): Option[Found]
 
 
+proc partsShown(word: Word): seq[(cstring, cstring)] =
+  ## le valsi .e le glico valsi be ro pagbu be pa lujvo to `#1415` toi
+  ##   .i ro rafsi cu sinxa pa pagbu to `partsLujvo` toi
+  ##   .i va'o lo nu le valsi cu se fendi no rafsi kei le pagbu cu krasi le jvoste
+  ##   .i le jvoste cu dunda lo glikikyvla po'o be re lujvo poi se fendi no rafsi mu'u `maicpukai`
+  ##       to `COUNT_PARTS_ENGLISH_SPLIT` pe `test_meanings.nim` toi
+  ##   .i se ki'u bo pa glikikyvla cu glico valsi gi'e ponse no lojbo valsi
+  ##   .i pa valsi poi na brivla cu ponse no pagbu
+  if $word.gloss != "BRIVLA": return
+  for part in partsLujvo($word.spoken):
+    let found = cstring(part).toMeaning
+    result.add((cstring(part), if found.isSome: found.get.gloss else: cstring("")))
+  if result.len > 0: return
+  let found = word.spoken.toMeaning
+  if found.isNone or found.get.parts.lengthUnits == 0: return
+  for part in ($found.get.parts).split('+'):
+    result.add(if found.get.is_english: (cstring(""), cstring(part))
+        else: (cstring(part), cstring("")))
+
+
+proc glossParts(word: Word): string =
+  ## le glico valsi be ro pagbu be pa lujvo mu'u `language + family` to `#1415D1 b` toi
+  ##   .i pa pagbu poi ponse no glico valsi cu jmina vo'a
+  ##   .i lo kunti selci'a va'o lo nu le valsi cu ponse no pagbu
+  ##   .i no glico valsi be lo pagbu cu vasru `,` .a `;` .a lo kurfa to `test_meanings.nim` toi
+  ##   .i se ki'u bo `glossFirst` .e `cleaned` cu katna no pagbu pe le jorne
+  word.partsShown.mapIt(if it[1].lengthUnits > 0: $it[1] else: $it[0]).join(" + ")
+
+
 func cleaned(gloss: string): string =
   ## vimcu ro se vasru be lo kurfa be'o pe pa selci'a to `[` .e `]` .e `(` .e `)` toi
   var (text, depth) = ("", 0)
@@ -790,7 +819,9 @@ proc glossTanru(model: Model, bar: int, skipped: HashSet[int] = initHashSet[int]
   ## jorne le glico selci'a be ro pagbu be le tanru `bar` ta'i le porsi be ri to `#1186` toi
   ##   .i ro valsi pe `skipped` cu jmina no selci'a
   ##   .i ro valsi cu jmina le pamoi smuni po'o to `glossFirst` .e `#1256` toi
-  ##   .i pa brivla poi ponse no selci'a cu jmina vo'a
+  ##   .i pa lujvo poi le liste na vasru ke'a cu jmina le selci'a be ro pagbu be vo'a
+  ##       to `#1415D1 b` toi
+  ##   .i pa drata brivla poi ponse no selci'a cu jmina vo'a
   ##   .i pa cmavo be `GOhA` cu jmina le selci'a be vo'a mu'u `last bridi` pe zo go'i to `D1 b` toi
   ##   .i lo gerna valsi mu'u zo ke .e zo se cu jmina no selci'a
   ##   .i ki'u bo zo se cu galfi le stuzi gi'e na galfi le smuni
@@ -818,7 +849,7 @@ proc glossTanru(model: Model, bar: int, skipped: HashSet[int] = initHashSet[int]
       word = model.words[i]
       selmaho = $word.gloss
       meaning = toMeaning(word.spoken)
-      gloss = if meaning.isSome: glossFirst(cleaned($meaning.get.gloss)) else: ""
+      gloss = glossFirst(cleaned(if meaning.isSome: $meaning.get.gloss else: word.glossParts))
     var part = ""
     case Group(word.group)
     of Group.Predicate:
@@ -1425,9 +1456,15 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
     gloss_gap.attribute("data-gl", " ")
     ann_gap.append gloss_gap
     # le papri cu jarco ji'a le glico valsi be ro valsi ne'i pa drata linji
+    #   .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu
+    #       to `#1415D1 b` toi
+    #   .i le korbi cu fendi ro lujvo poi le liste na vasru ke'a pa roi ca ro nu pixra
+    #   .i ro linji poi vasru le lujvo cu fendi ji'a le lujvo pa roi ca ro nu pixra
+    #   .i ro nu fendi cu zbasu lo cnino liste
+    #   .i le temci be le nu fendi cu na se merli to `VII.5` toi
     let
       found = word.spoken.toMeaning
-      english = if found.isSome: found.get.gloss else: cstring("")
+      english = if found.isSome: found.get.gloss else: cstring(word.glossParts)
       english_word = spanned("span", "gl g")
       english_gap = spanned("span", "gl g")
       editor = byId("editor")
@@ -1625,13 +1662,18 @@ proc toMeaning(text: cstring): Option[Found] =
       is_english: is_lujvo and entry[3].to(bool)))
 
 
-func glossed(word: Word, found: Option[Found]): cstring =
+proc glossed(word: Word, found: Option[Found]): cstring =
   ## le glico valsi be pa valsi poi le ctuca cu jarco ke'a ne'i le liste be ro pagbu
   ##   .i pa valsi poi pa lerfu .a pa sinxa cu sinxa ke'a cu jarco le valsi poi le genturfa'i cu
   ##       tcidu ke'a ta'i ke'a
-  let gloss =
-    if found.isSome and found.get.gloss.lengthUnits > 0: found.get.gloss
-    else: cstring(LESSON_NONE)
+  ##   .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi poi le cnita cu jarco ke'a
+  ##       to `#1415D1 b` toi
+  let
+    parts = if found.isNone: word.glossParts else: ""
+    gloss =
+      if found.isSome and found.get.gloss.lengthUnits > 0: found.get.gloss
+      elif parts.len > 0: cstring(parts)
+      else: cstring(LESSON_NONE)
   if word.sign_s >= 0: word.spoken & cstring(" · ") & gloss else: gloss
 
 
@@ -2089,13 +2131,22 @@ proc carded(view: View, key: Option[Key]) =
     elif found.isSome and found.get.gloss.lengthUnits > 0:
       card.append spanned("p", "key meaning", found.get.gloss)
     else: card.append spanned("p", "key meaning none", said(Caption.None)).voiced
-    if found.isSome and found.get.parts.lengthUnits > 0:
-      # pa lujvo cu jarco ro pagbu pe vo'a ta'i le selci'a pe `lujvo.txt`
-      let
-        parts = spanned("p", "parts", said(Caption.Parts).join(" ")).voiced
-        written = spanned("span", "", cstring(($found.get.parts).replace("+", " + ")))
-      if found.get.is_english: written.attribute("lang", "en")
-      parts.append(if found.get.is_english: written else: written.lojbanic)
+    let shown_parts = word.partsShown
+    if shown_parts.len > 0:
+      # ro lujvo cu jarco pa linji ro pagbu .e le glico valsi be ri to `#1415D2 b` toi
+      let parts = spanned("div", "parts")
+      parts.append spanned("span", "heading", said(Caption.Parts)).voiced
+      for (part, gloss) in shown_parts:
+        let row = spanned("p", "part")
+        if part.lengthUnits > 0:
+          let group = ($part).readWord.toGroup
+          row.append spanned("b", cstring("w ") & CLASS_GROUP[group], part).lojbanic
+        if part.lengthUnits > 0 and gloss.lengthUnits > 0: row.append texted(" · ")
+        if gloss.lengthUnits > 0:
+          let english = spanned("span", "en", gloss)
+          english.attribute("lang", "en")
+          row.append english
+        parts.append row
       card.append parts
     view.tabled(card, chosen.index)
     view.noted(card, chosen.index)

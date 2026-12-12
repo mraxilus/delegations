@@ -1,9 +1,9 @@
 ## Build prototype of generated k-vector types over library's derived tables (`typed-multivectors`).
-##   Evaluation compiles this against changed library at each algebra its claim names, and exit code
-##     is verdict: every law below holds, or program stops on assertion.
+##   Evaluation compiles this against changed library at each algebra its claim names.
+##   Exit code is verdict: every law below holds, or program stops on assertion.
 ##   One macro call generates one concrete object per grade and per parity from `DIMENSIONS`
-##     alone. Each stores only its own bases, densely; index of basis is count of kind's bases
-##     below it, folded at compile time. Products are generic over closed typeclass and return
+##     alone. Each stores only its own bases, densely. Index of basis is count of kind's bases
+##     below it, folded at compile time. Products are generic over closed typeclass. They return
 ##     smallest kind that holds what table can reach, or library's `Multivector` where none does.
 ##
 ##   Cost: prototype generates `∧` and `⟇` alone, and no conformal flat kinds; record says so.

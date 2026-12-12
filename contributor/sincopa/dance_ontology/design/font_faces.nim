@@ -48,9 +48,9 @@ const  #  Locate font faces, list each, and mark block they are inlined in.
     ##   Noto Sans Math draws arrows, which neither text font family holds.
     ##     Every stack names it after its own font family: merge by codepoint range (X.8).
     ##     Cost: its 862 kB as base64 is about 15 percent of font face block on every page, for
-    ##       five arrows.
+    ##         five arrows.
     ##     Rejected: Commit Mono alone, which draws no `⇄`; another mark for `place`, which
-    ##       would change design.
+    ##         would change design.
   LUT_FORMAT_BY_EXTENSION = [(".ttf", "font/ttf", "truetype"), (".woff2", "font/woff2", "woff2")]
     ## List media type and CSS format that each kind of font face file declares, by its extension.
   FONT_FACES_MARK = "<style data-font-faces>"

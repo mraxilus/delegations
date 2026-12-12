@@ -24,16 +24,15 @@ the scan under assertions, as the whole form does.
 
 Other edits land in this order against the edits below:
 
-- P14, `typed-sums`, P04, `basis-set-forms`, P01, `cayley-derivation`, and P08,
-  `compound-tables`, land first, in the order that P08 gives. The tables below read `applyMap`
-  of P01. The first edit quotes `CAYLEY_CONTAINER` of P08, and the edit of the conformal calls
-  quotes the call of `⊡` of P08.
+- P14, `typed-sums`, P04, `basis-set-forms`, P12, `cayley-cells`, P01, `cayley-derivation`, and
+  P08, `compound-tables`, land first, in the order that P08 gives. The tables below read
+  `applyMap` of P01. The first edit quotes `CAYLEY_CONTAINER` of P08, and the edit of the
+  conformal calls quotes the call of `⊡` of P08.
 - The edit of the two typed templates quotes them as P08 leaves them. The edit of the typed
   partner quotes its comment of P08 and its body of P04. The two edits of `tests/suites.nim`
   quote the check and the test of the typed partner, as P08 leaves them.
-- P12, `cayley-cells`, holds each cell of a table in place, and lands after this change (D33 b).
-  This change builds the cells of `constructSignPartner` as `@[...]`. So P12 writes
-  `BasisSigned(...).toBasesSigned` there.
+- P12, `cayley-cells`, holds each cell of a table in place (#1385D1 a). So `constructSignPartner`
+  builds each cell of its map with `toBasesSigned` of P12.
 - The change `partner-guard` quotes the same two lines of `⊛`, so it is void once this change
   lands. If it lands first, this change quotes its lines, and so puts its own check in place of
   that assert.
@@ -92,7 +91,7 @@ when IS_CONFORMAL:
   func constructSignPartner(): Cayley1D {.compileTime, noinit.} =
     ## Construct Cayley table for sign of partner, i.e. (-1)^(grade(𝐦)+1) 𝐦.
     for b in Basis:
-      result[b] = @[BasisSigned(basis: b, is_negated: int(b.grade) mod 2 == 0)]
+      result[b] = BasisSigned(basis: b, is_negated: int(b.grade) mod 2 == 0).toBasesSigned
 
 
 

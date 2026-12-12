@@ -1,24 +1,24 @@
 ## Render Proposals page: proposals tab with graph, table and readings, beside marginalia tab.
 ##   Proposals page is one of three views of library, beside Progress and Performance (`home.nim`).
-##     Proposals argue future states of library, each on page of its own; marginalia hold smaller
+##     Proposals argue future states of library, each on page of its own. Marginalia hold smaller
 ##     changes tried at pin, and notes on library source. Both answer what to change next, so
 ##     they share one page, as Architect ruled on 2026-10-17.
-##   Tabs are radio inputs that `:has()` rules read, as docket's algebra tabs are; proposals tab
+##   Tabs are radio inputs that `:has()` rules read, as docket's algebra tabs are. Proposals tab
 ##     is checked at rest.
-##   Architect decides each proposal on its own, and proposals build on others as graph without
-##     cycles (`proposals.nim`). Proposals tab shows that graph for those still proposed, so reader
-##     sees what one decision blocks before opening any page; frozen ones are decided, so graph
+##   Architect decides each proposal on its own. Proposals build on others as graph without
+##     cycles (`proposals.nim`). Proposals tab shows that graph for those still proposed. So reader
+##     sees what one decision blocks before opening any page. Frozen ones are decided, so graph
 ##     leaves them out and table alone keeps them.
 ##   Graph lays proposals in columns by depth, as longest path to one that builds on no proposed
-##     one, and in rows by number within column. Arrow points from proposal to one it builds on,
-##     as `builds_on` reads.
-##   Each proposal is read in place: graph box and table row are labels of one checkbox per
-##     proposal, and checked one shows whole proposal under table, as its own page renders it.
-##     Interaction is CSS, as shell's is: one rule per proposal ties its labels to its checkbox,
+##     one. It lays them in rows by number within column. Arrow points from proposal to one it
+##     builds on, as `builds_on` reads.
+##   Each proposal is read in place. Graph box and table row are labels of one checkbox per
+##     proposal. Checked one shows whole proposal under table, as its own page renders it.
+##     Interaction is CSS, as shell's is. One rule per proposal ties its labels to its checkbox,
 ##     and form's reset clears every one.
 ##
 ##   Cost: edge spanning more than one column passes through column between, and may cross node
-##     there; five proposals hold none such.
+##     there. Five proposals hold none such.
 ##   Cost: page carries every proposal whole, so it weighs their bodies on top of its font faces.
 
 {.experimental: "strictFuncs".}

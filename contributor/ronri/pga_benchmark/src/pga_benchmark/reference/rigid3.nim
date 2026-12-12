@@ -1,9 +1,9 @@
 ## Derive Lengyel's typed objects and hand-rolled operations of 3D rigid geometric algebra.
-##   Reference every dense library operation is measured against: each object holds only
-##   components its grade can carry, and each operation spells only terms that survive,
+##   Reference every dense library operation is measured against. Each object holds only
+##   components its grade can carry. Each operation spells only terms that survive,
 ##   as optimal hand-written linear algebra does. Forms follow *Projective Geometric
-##   Algebra Illuminated* and rigidgeometricalgebra.org; Terathon Math Library (MIT,
-##   Eric Lengyel) was read to cross-check forms and counts, and nothing is copied from
+##   Algebra Illuminated* and rigidgeometricalgebra.org. Terathon Math Library (MIT,
+##   Eric Lengyel) was read to cross-check forms and counts. Nothing is copied from
 ##   it. Scalar is `float`, as library's, so both sides compute in same precision.
 ##
 ##   |---------|-------------------------------------------------|-------------------------|
@@ -18,23 +18,23 @@
 ##   |---------|-------------------------------------------------|-------------------------|
 ##
 ##   Each operation's doc states multiply and add counts of its form, i.e. what optimal
-##     code spends; suite `Internal: Inspector` reads them back from emitted C.
-##   No function calls another, and no form binds object: under `--panics:off` call of Nim
-##     function fills its result and checks error flag after it, and Nim 2.4 zero-fills object
-##     that `let` binds to result of template holding `let`; hand code spends neither.
+##     code spends. Suite `Internal: Inspector` reads them back from emitted C.
+##   No function calls another, and no form binds object. Under `--panics:off` call of Nim
+##     function fills its result and checks error flag after it. Nim 2.4 zero-fills object
+##     that `let` binds to result of template holding `let`. Hand code spends neither.
 ##   Each form building object reads its operands into scalars, named as table above names
-##     components, then writes its result from them alone. Result arrives by pointer, which gcc
-##     must take as possible alias of operand; each read before first write lets gcc vectorise,
-##     as hand code returning by value lets it. Suite `Internal: Inspector` holds every
+##     components. It then writes its result from them alone. Result arrives by pointer, which
+##     gcc must take as possible alias of operand. Each read before first write lets gcc
+##     vectorise, as hand code returning by value lets it. Suite `Internal: Inspector` holds every
 ##     reference function to no fill, no copy and no check.
-##   Motor transforms are derived, not transcribed: each spells antisandwich 𝐐 ⟇ 𝐱 ⟇ 𝐐̰
-##     exactly for every even element, as its expansion in exact arithmetic reads; rotation is
-##     matrix R of quaternion (Qᵛ, Qᵛʷ), scaled by its squared norm s, and translation is
+##   Motor transforms are derived, not transcribed. Each spells antisandwich 𝐐 ⟇ 𝐱 ⟇ 𝐐̰
+##     exactly for every even element. Each follows its expansion in exact arithmetic. Rotation
+##     is matrix R of quaternion (Qᵛ, Qᵛʷ), scaled by its squared norm s. Translation is
 ##     𝐭 = 2(Qᵛʷ Qᵐ − Qᵐʷ Qᵛ + Qᵛ × Qᵐ). Suite `Wiki: Motor` holds them to library.
-##   Transforms take motor as it is, never as unit: on unitized motors, form taking s as 1 erred
-##     by as much as rounding, and Architect chose form most accurate to operation on 2026-10-28.
+##   Transforms take motor as it is, never as unit. On unitized motors, form taking s as 1 erred
+##     by as much as rounding. Architect chose form most accurate to operation on 2026-10-28.
 ##   Cost: duals of points and planes carry library's sign, i.e. right complement of
-##     metric image, which is opposite of Terathon's `BulkDual`; suite `Chapter 2` is
+##     metric image. That sign is opposite of Terathon's `BulkDual`. Suite `Chapter 2` is
 ##     what settled it, on library's own equation 2.103.
 
 {.experimental: "strictFuncs".}
@@ -391,7 +391,7 @@ func normWeight*(g: Plane): Antiscalar {.inline.} =
 
 func unitize*(p: Point): Point {.inline.} =
   ## Unitize point so |w| = 1, i.e. 𝐩 / ‖𝐩‖∘; 1 abs, 1 div, 4 mul.
-  ##   Weight norm is size of w, so sign of w stays, as book's rule keeps it; Lengyel's code
+  ##   Weight norm is size of w, so sign of w stays, as book's rule keeps it. Lengyel's code
   ##     divides by signed w instead, and Architect chose book's rule on 2026-10-10.
   ##   No-op where weight is zero, as library's unitize is.
   let
@@ -493,7 +493,7 @@ func projectOrthogonal*(p: Point, l: Line): Point {.inline.} =
 
 func projectOrthogonal*(l: Line, g: Plane): Line {.inline.} =
   ## Project line orthogonally onto plane, homogeneous, i.e. 𝐠 ∨ (𝐥 ∧ 𝐠☆); 27 mul, 15 add.
-  ##   Direction is (𝐠∘ ∙ 𝐠∘) 𝐥ᵛ − 𝐠∘ (𝐠∘ ∙ 𝐥ᵛ); moment is
+  ##   Direction is (𝐠∘ ∙ 𝐠∘) 𝐥ᵛ − 𝐠∘ (𝐠∘ ∙ 𝐥ᵛ). Moment is
   ##   𝐠∘ (𝐠∘ ∙ 𝐥ᵐ) − (𝐠∘ × 𝐥ᵛ) gʷ... derived, held to library by suite.
   let
     (lᵛˣ, lᵛʸ, lᵛᶻ) = (l.v.x, l.v.y, l.v.z)
@@ -624,8 +624,8 @@ func translation*(q: Motor): Vector3 {.inline.} =
 
 func transform*(p: Point, q: Motor): Point {.inline.} =
   ## Move point by motor, i.e. 𝐐 ⟇ 𝐩 ⟇ 𝐐̰; 35 mul, 40 add.
-  ##   Exact for every motor: position R 𝐩 + pʷ 𝐭, weight s pʷ, with s = ‖Qᵛ‖² + (Qᵛʷ)² and
-  ##     R = ((Qᵛʷ)² − ‖Qᵛ‖²) 𝐈 + 2 Qᵛ Qᵛᵀ + 2 Qᵛʷ [Qᵛ]×.
+  ##   Exact for every motor: position R 𝐩 + pʷ 𝐭, weight s pʷ.
+  ##   Here s = ‖Qᵛ‖² + (Qᵛʷ)² and R = ((Qᵛʷ)² − ‖Qᵛ‖²) 𝐈 + 2 Qᵛ Qᵛᵀ + 2 Qᵛʷ [Qᵛ]×.
   ##   R is read off products sⁱʲ of (Qᵛ, Qᵛʷ), and those off diagonal through d = 2(Qᵛ, Qᵛʷ).
   let
     (pˣ, pʸ, pᶻ, pʷ) = (p.x, p.y, p.z, p.w)
@@ -652,8 +652,8 @@ func transform*(p: Point, q: Motor): Point {.inline.} =
 
 func transform*(l: Line, q: Motor): Line {.inline.} =
   ## Move line by motor, i.e. 𝐐 ⟇ 𝐥 ⟇ 𝐐̰; 52 mul, 54 add.
-  ##   Exact for every motor: direction R lᵛ, moment R lᵐ + 2(Qᵐʷ 𝐤 + kʷ Qᵐ + Qᵐ × 𝐤), with R as
-  ##     point's and quaternion k = lᵛ (Qᵛʷ, −Qᵛ), i.e. kʷ = lᵛ ∙ Qᵛ and 𝐤 = Qᵛʷ lᵛ + Qᵛ × lᵛ.
+  ##   Exact for every motor: direction R lᵛ, moment R lᵐ + 2(Qᵐʷ 𝐤 + kʷ Qᵐ + Qᵐ × 𝐤).
+  ##   R is point's, and quaternion k = lᵛ (Qᵛʷ, −Qᵛ), i.e. kʷ = lᵛ ∙ Qᵛ and 𝐤 = Qᵛʷ lᵛ + Qᵛ × lᵛ.
   let
     (lᵛˣ, lᵛʸ, lᵛᶻ) = (l.v.x, l.v.y, l.v.z)
     (lᵐˣ, lᵐʸ, lᵐᶻ) = (l.m.x, l.m.y, l.m.z)
@@ -690,7 +690,8 @@ func transform*(l: Line, q: Motor): Line {.inline.} =
 func transform*(g: Plane, q: Motor): Plane {.inline.} =
   ## Move plane by motor, i.e. 𝐐 ⟇ 𝐠 ⟇ 𝐐̰; 35 mul, 40 add.
   ##   Exact for every motor: normal R 𝐠ˣʸᶻ, position s gʷ − 𝐠ˣʸᶻ ∙ 𝐭̃ against normal before
-  ##     rotation, with R and s as point's and 𝐭̃ = 2(Qᵛʷ Qᵐ − Qᵐʷ Qᵛ − Qᵛ × Qᵐ).
+  ##     rotation.
+  ##   R and s are point's, and 𝐭̃ = 2(Qᵛʷ Qᵐ − Qᵐʷ Qᵛ − Qᵛ × Qᵐ).
   let
     (gˣ, gʸ, gᶻ, gʷ) = (g.x, g.y, g.z, g.w)
     (qᵛˣ, qᵛʸ, qᵛᶻ) = (q.v.x, q.v.y, q.v.z)

@@ -51,12 +51,9 @@ const  #  Set distance, arms, samples, floors and noise of reader that laws of l
     ##   Arccos of 1 less k units (2^-53 each) is sqrt(k * 2^-52), so rounding, not places, sets it.
     ##   Worst read was 2 units, 2.1073424255447017e-8, measured 2026-12-11.
 
-
-
 type Touch = object  ## Define nearest link comes to body, and to which part.
   part: Part
   gap: Metres  ## Hold clearance; negative is through skin.
-
 
 func lifted(point: Vector, delta_z: Metres): Vector = (point.x, point.y, point.z + float(delta_z))
   ## Raise point by `delta_z`.
@@ -271,24 +268,24 @@ suite "Internal: One arm, forward and back":
               for wrist in [0'deg, 30'deg]:
                 let
                   upper_direction = unit(
-                    (cos(toRadians(elevation)) * sin(toRadians(azimuth)),
-                              cos(toRadians(elevation)) * cos(toRadians(azimuth)),
-                              sin(toRadians(elevation))),
+                    (cos(elevation.toRadians) * sin(azimuth.toRadians),
+                              cos(elevation.toRadians) * cos(azimuth.toRadians),
+                              sin(elevation.toRadians)),
                   ).get
                   pose = placed(
                     HUMAN,
                     stance,
                     arm,
                     upper_direction,
-                    toRadians(twist),
-                    toRadians(bend),
-                    toRadians(wrist),
+                    twist.toRadians,
+                    bend.toRadians,
+                    wrist.toRadians,
                     Radians(0.7),
                   )
                   joint_angles = joints(stance, arm, pose)
-                worst = max(worst, float(abs(joint_angles.twist - toRadians(twist))))
-                worst = max(worst, float(abs(joint_angles.bend - toRadians(bend))))
-                worst = max(worst, float(abs(joint_angles.wrist - toRadians(wrist))))
+                worst = max(worst, float(abs(joint_angles.twist - twist.toRadians)))
+                worst = max(worst, float(abs(joint_angles.bend - bend.toRadians)))
+                worst = max(worst, float(abs(joint_angles.wrist - wrist.toRadians)))
                 worst = max(worst, abs(sin(joint_angles.elevation) - upper_direction.z))
                 worst = max(worst, abs(-sin(joint_angles.extend) - upper_direction.y))
                 worst = max(worst, abs(-sin(joint_angles.across) - upper_direction.x))

@@ -1,22 +1,22 @@
 ## Derive multivector lower bound: arithmetic dense operation must spend, from axioms alone.
 ##   Each operation carries two lower bounds, and library stands above both. Multivector
-##   lower bound is this one: what algebra demands of any implementation over dense
-##   multivector, derived here and never measured. Type optimised lower bound is Lengyel's
-##   typed reference, which is measured rather than derived, and which needs representation
+##   lower bound is this one. It is what algebra demands of any implementation over dense
+##   multivector. It is derived here and never measured. Type optimised lower bound is Lengyel's
+##   typed reference, which is measured rather than derived. It needs representation
 ##   this one cannot reach.
 ##
-##   Distance between them says how much of gap is representation, and how much is quality
+##   Distance between them says how much of gap is representation. Rest is quality
 ##   of what generator emits. Work reaching first bound changes no type; work reaching
 ##   second changes every one.
 ##
-##   Blades are bitmasks over dimensions, and metric is derived here rather than read from
-##   library (Article II.8): rigid algebra's last vector squares to zero, so its metric is
-##   singular and blade carrying that vector has no image; conformal algebra pairs its last
-##   two vectors off diagonal, so its metric is non-singular and every blade has image.
+##   Blades are bitmasks over dimensions. Metric is derived here rather than read from
+##   library (Article II.8). Rigid algebra's last vector squares to zero, so its metric is
+##   singular. Blade carrying that vector has no image. Conformal algebra pairs its last two
+##   vectors off diagonal, so its metric is non-singular. Every blade there has image.
 ##
-##   Cost: bound counts arithmetic that survives, and assumes no common subexpression is
+##   Cost: bound counts arithmetic that survives. It assumes no common subexpression is
 ##     shared between result coefficients. Geometric-algebra products share almost none, so bound
-##     is tight for products; where factoring would help, true minimum sits below it.
+##     is tight for products. Where factoring would help, true minimum sits below it.
 ##   Cost: bound is derived, never measured, and record says so (Article VIII.1). What it
 ##     bounds is arithmetic and movement, never time.
 
@@ -55,10 +55,12 @@ type  # Define blade, algebra and shape of operation, and lower bound derived fr
     ExpandWeight  ## Name wedge against weight dual of second operand.
     Support
       ## Name antiwedge of operand with wedge of origin against its weight dual, i.e.
-      ##   `m ∨ (𝐞ₙ ∧ m☆)`, counted from one folded table rather than as sum of steps.
+      ##   `m ∨ (𝐞ₙ ∧ m☆)`.
+      ##   Its count comes from one folded table rather than from sum of steps.
     SupportAnti
       ## Name wedge of operand with antiwedge of horizon against its bulk dual, i.e.
-      ##   `m ∧ (𝐞̄ₙ ∨ m★)`, counted from one folded table.
+      ##   `m ∧ (𝐞̄ₙ ∨ m★)`.
+      ##   Its count comes from one folded table.
     Center
       ## Name antiwedge of cocarrier with operand, i.e. `(m☆ ∧ 𝐞∞) ∨ m`, counted from one table.
     Container
@@ -91,7 +93,7 @@ func sizeOfMultivector*(m: Metric): int =
 func isNull*(m: Metric, index: int): bool =
   ## Read whether basis vector squares to zero and carries no metric image.
   ##   Rigid algebra degenerates its last vector. Conformal algebra pairs its last two off
-  ##   diagonal, so neither is singular and metric stays invertible.
+  ##   diagonal. So neither is singular and metric stays invertible.
   not m.is_conformal and index == m.dimensions - 1
 
 
@@ -112,7 +114,7 @@ func termsWedge*(m: Metric): int =
 
 func termsGeometric*(m: Metric): int =
   ## Count terms geometric product spends, i.e. pairs whose shared factors carry image.
-  ##   Dimension carrying image stands in four states for pair; null dimension loses state
+  ##   Dimension carrying image stands in four states for pair. Null dimension loses state
   ##   where both operands carry it, leaving three.
   result = 1
   for i in 0..<m.dimensions:
@@ -210,9 +212,9 @@ func image(m: Metric, shape: Shape, s: Blade): Option[Blade] =
 
 func termsCompound*(m: Metric, shape: Shape): int =
   ## Count terms compound product spends once its maps fold into one table.
-  ##   Map step (dual, constant product) is signed read, so table of product against mapped
-  ##   operand holds one term for each pair of blades whose product survives, and no more.
-  ##   Pairs give distinct products of two components, so count holds under same assumption
+  ##   Map step (dual, constant product) is signed read. So table of product against mapped
+  ##   operand holds one term per pair of blades whose product survives. It holds no other term.
+  ##   Pairs give distinct products of two components. So count holds under same assumption
   ##   as primitives: no subexpression shared between coefficients.
   for raw in 0..<m.countCoefficients:
     let image = m.image(shape, Blade(raw))
@@ -230,8 +232,8 @@ func termsCompound*(m: Metric, shape: Shape): int =
 func termsProductDual*(m: Metric; as_weight, as_expand: bool): int =
   ## Count terms product against dual of second operand spends, in rigid algebra only.
   ##   Bulk dual drops blade carrying null vector, and weight dual keeps only that blade.
-  ##   Antiwedge with dual of `n` needs first operand to contain `n`, which two raised to
-  ##   dimensions less grade of `n` counts; wedge needs it contained in `n` instead, which
+  ##   Antiwedge with dual of `n` needs first operand to contain `n`. Two raised to dimensions
+  ##   less grade of `n` counts such blades. Wedge needs it contained in `n` instead, which
   ##   two raised to grade of `n` counts.
   for raw in 0..<m.countCoefficients:
     let
@@ -244,8 +246,8 @@ func termsProductDual*(m: Metric; as_weight, as_expand: bool): int =
 
 func boundLower*(shape: Shape, m: Metric, arity: range[1..2]): BoundLower =
   ## Derive multivector lower bound of one operation from its shape and algebra.
-  ##   Movement is operands read once and result written once, since dense operation needs
-  ##   no fill, no copy and no intermediate to be correct.
+  ##   Dense operation needs no fill, no copy and no intermediate to be correct. So movement
+  ##   is operands read once and result written once.
   let size = m.sizeOfMultivector
   result.bytes_read = size * arity
   result.bytes_written = size
@@ -298,7 +300,7 @@ func boundLower*(shape: Shape, m: Metric, arity: range[1..2]): BoundLower =
     discard
   of Shape.ContractBulk, Shape.ContractWeight, Shape.ExpandBulk, Shape.ExpandWeight:
     # Rigid metric drops blade carrying null vector under one dual and keeps only it under
-    #   other, so pairs thin out by grade. Conformal metric is non-singular, so each dual is
+    #   other. So pairs thin out by grade. Conformal metric is non-singular. So each dual is
     #   signed permutation of every blade and product keeps every cell of wedge.
     if m.is_conformal:
       result.multiplies = m.termsWedge
@@ -317,12 +319,12 @@ func boundLower*(shape: Shape, m: Metric, arity: range[1..2]): BoundLower =
 
 func boundLowerOfChain*(parts: openArray[Shape], m: Metric, arity: range[1..2]): BoundLower =
   ## Add what each step of operation's own definition demands, where library composes it.
-  ##   Arithmetic is sum over steps, and step carrying no rule adds nothing. Movement stays
-  ##   operands read once and final result written once, since chain needs no intermediate
-  ##   in memory to be correct.
+  ##   Arithmetic is sum over steps, and step carrying no rule adds nothing. Chain needs no
+  ##   intermediate in memory to be correct. So movement stays operands read once and final
+  ##   result written once.
   ##
   ##   Cost: sum is estimate of chain, and never proved minimum. Specialised routine may
-  ##     share subexpression between steps, or reach same answer by shorter route, so true
+  ##     share subexpression between steps, or reach same answer by shorter route. So true
   ##     minimum sits below this. Record marks every such bound (Article VIII.1).
   var is_any_derived = false
   for part in parts:

@@ -1,15 +1,15 @@
 ## Generate gap list from committed baselines: one gap per measurand per algebra, causes first.
-##   Gap is decided against reference where one exists and against zero where target is
-##   absolute (zero fills, intermediates, checks, allocations, NaN share); time opens beyond
-##   `TOLERANCE`, since medians on shared machine wander. Identifiers come from docket,
-##   which allots next number to any new key and reuses none, so `G017` names same gap in
-##   every regeneration and every conversation about it.
-##   Cause gaps are data: each carries rule deciding it from documents and sentence saying
-##   what closes it, so list closes by measurement and never by edit.
+##   Gap is decided against reference where one exists, and against zero where target is
+##   absolute. Absolute targets are zero fills, intermediates, checks, allocations and NaN share.
+##   Time opens beyond `TOLERANCE`, since medians on shared machine wander. Identifiers come
+##   from docket, which allots next number to any new key and reuses none. So `G017` names same
+##   gap in every regeneration and every conversation about it.
+##   Cause gaps are data. Each carries rule deciding it from documents and sentence saying
+##   what closes it. So list closes by measurement and never by edit.
 ##
-##   Cost: renders markdown with every line under `WIDTH` runes, wrapping prose and refusing
+##   Cost: renders markdown with every line under `WIDTH` runes. It wraps prose and refuses
 ##     table gap that does not fit, since product is committed and form-checked.
-##   Cost: measurand naming no library function (composed sandwich) has no counts; its gap rests
+##   Cost: measurand naming no library function (composed sandwich) has no counts. Its gap rests
 ##     on timing and reads `unmeasured` until bench is recorded.
 
 {.experimental: "strictFuncs".}
@@ -195,7 +195,7 @@ func decide*(gap: var Gap) =
 func valuesBound(node: JsonNode): Values =
   ## Read multivector lower bound of one measurand; fields absent where document has none.
   ##   Bound spends no fill, no intermediate, no error check and no allocation by
-  ##   construction, so those stand at zero rather than absent.
+  ##   construction. So those stand at zero rather than absent.
   if node.isNil or node.kind != JObject: return
   result.multiplies = some(node{"multiplies"}.getInt)
   result.divides = some(node{"divides"}.getInt)
@@ -302,10 +302,11 @@ func countFunctions(
 ): (int, int, string, int) =
   ## Count library functions exceeding zero on metric, or timed light operators not inline.
   ##   Return count, total, worst key and its value.
-  ##   Inline rule weighs operators that measurand times alone, since printer such as
-  ##     `$(Basis)` spends no arithmetic yet costs no timed loop call.
-  ##   Cost: light operator that timed function reaches only through its own call goes uncounted;
-  ##     static document names top function of each measurand, and no callee.
+  ##   Inline rule weighs operators that measurand times alone.
+  ##     It does so since printer such as `$(Basis)` spends no arithmetic yet costs no timed
+  ##         loop call.
+  ##   Cost: light operator that timed function reaches only through its own call goes uncounted.
+  ##     Static document names top function of each measurand, and no callee.
   var value_worst = -1
   for algebra in algebras:
     let functions = algebra.measurements_static.at("functions")
@@ -464,9 +465,9 @@ func cell(l, r: Option[int]): string =
 
 func rowsBoundLower*(algebra: Algebra, gaps: openArray[Gap]): seq[string] =
   ## Render multivector lower bound of each operation once, keyed by spelling and shape.
-  ##   Bound rests on operation and arity, and never on operand kinds, so one row serves
+  ##   Bound rests on operation and arity, and never on operand kinds. So one row serves
   ##   every measurand that spells same operation. Row also carries what library spends on
-  ##   that operation's general measurand, so distance reads across. Shape of several steps
+  ##   that operation's general measurand. So distance reads across. Shape of several steps
   ##   names chain, whose bound sums those steps.
   let
     measurands = algebra.measurements_static.at("measurands")

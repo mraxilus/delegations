@@ -2,10 +2,10 @@
 ##
 ##   Map of everything answers "what is there"; this answers "what now".
 ##     Frame couple hold sits in middle, and every move away
-##     from it is spoke: nothing else is drawn.
+##         from it is spoke: nothing else is drawn.
 ##     Cost of drawing nothing else: whole ontology is not visible here
-##       -- map keeps that job.  Accepted -- everything else is
-##       distraction from one decision being made.
+##         -- map keeps that job.  Accepted -- everything else is
+##         distraction from one decision being made.
 ##   Spokes keep map's sense of direction.
 ##     Move `collect` takes hand, so it points up; `drop` releases one, so it points down.
 ##     Compound move is two moves and goes out to side.
@@ -52,7 +52,7 @@ const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
   SIZE_LABEL* = 11  ## Set size name is drawn at, in drawing's own units.
   SIZE_LABEL_LEAST* = 8
     ## Set smallest name may end up on screen, once drawing has been
-    ##   shrunk.
+    ##     shrunk.
   PLACES_UNIT* = 3  ## Count decimal places style sheet writes least unit to.
     ##   Drawing shrinks to whatever room there is.
     ##     Whole of it shrinks together, names included.
@@ -88,7 +88,6 @@ const  #  Set time of folding and growing of ways, in milliseconds.
     ##   That makes drawing read as branches first and leaves after, rather than as one bloom.
   TIME_GROW* = 170'ms  ## Set time of growing one branch, or one leaf once its branch has arrived.
 
-
 const TEMPO_CLOSE* = Tempo(
   ## Hold how long this drawing takes to say move.
   ##   It has most to do of any of them.
@@ -101,13 +100,11 @@ const TEMPO_CLOSE* = Tempo(
   grown: DELAY_GROW + SPREAD_GROW + DELAY_LEAF + TIME_GROW,
 )
 
-
 const  #  Set when frame left behind goes, and when drawing recentres.
   START_SHRINK* = TEMPO_CLOSE.pass_at + TEMPO_CLOSE.pass
     ## Compute when frame left behind starts to go, which is once mark has left.
   START_CENTRE* = START_SHRINK + TIME_SHRINK
     ## Compute when drawing starts recentring on one frame left in it.
-
 
 type  #  Define one way out of frame, as spoke draws it.
   Spoke* = object  ## Define one way out of frame couple are holding.
@@ -143,7 +140,7 @@ func styleClose*(): string =
 func fanned(spokes: seq[Spoke], base: Degrees): seq[Spoke] =
   ## Place spokes of one kind about `base`, `STEP_SPOKE` apart.
   ##   Crowded fan reaches further out, so that its spokes end up as far apart
-  ##     as pair of them would be.
+  ##       as pair of them would be.
   for index, spoke in spokes:
     var placed = spoke
     placed.angle = base + (float(index) - float(spokes.len - 1) / 2) * STEP_SPOKE
@@ -219,7 +216,7 @@ func textHalf(lines: seq[string]): int = spanPlate(lines)[0] div 2
 func naming(x, y: int; lines: seq[string]; colour: string): string =
   ## Draw name of spoke, over plate so that it reads across its line.
   ##   `map.stack`, in this drawing's own font and ink: one plate rule, worn
-  ##     by both views.
+  ##       by both views.
   stack(x, y, lines, fontLabel(SIZE_LABEL) & "; fill: " & colour, "spoke-plate")
 
 
@@ -232,7 +229,7 @@ func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
   ##     So bounds that hold one frame are not bounds that hold another.
   ##     This is what window is cut to; it is not what frame is drawn in.
   ##   Window is cut to drawing and drawing slides under it, which is why
-  ##     both have to move together.
+  ##       both have to move together.
   ##   `ways` are `spokesFrame(here)`, which caller that has them hands in.
   const pad = 14
   # Frame's name is often wider than frame it names, and name is part of drawing.
@@ -259,7 +256,6 @@ func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
     )
   (left - pad, top - pad, right - left + 2 * pad, bottom - top + 2 * pad)
 
-
 func windowFrame*(here: Frame): (int, int, int, int) = windowFrame(here, spokesFrame(here))
   ## Get window one frame is seen through, for its own ways out.
 
@@ -278,7 +274,6 @@ func boundsSpokes(): (int, int, int, int) {.compileTime.} =
     right = max(right, x + width)
     bottom = max(bottom, y + height)
   (left, top, right - left, bottom - top)
-
 
 const BOUNDS_SPOKES* = boundsSpokes()
   ## Hold space every frame is drawn in, as `x`, `y`, `width`, `height`.
@@ -302,7 +297,7 @@ func classSpoke(spoke: Spoke, motion: Motion, taken: Option[Frame]): string =
 
 func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): string =
   ## Draw frame couple hold, every way out of it, and move being
-  ##   made.
+  ##     made.
   ##   While move is being told, this draws frame it is being made *from*.
   ##     Whole sentence happens in this one drawing, without page touching it again.
   ##     Ways not taken fold, and mark passes along way taken.
@@ -363,7 +358,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
       "<title>" & here.describe & ", and every move away from it</title>"
 
   # Each way out in turn: its branch from middle, then frame and
-  # name it carries.
+  #     name it carries.
   for spoke in ways:
     let
       (x, y) = endSpoke(spoke)

@@ -1,21 +1,22 @@
 ## Run every verb of this project that compiles project code, as `tools/build.nim` hands it on.
-##   Dispatcher `tools/build.nim` imports `std/` alone, so `koch check-types`, which runs its
-##     `types` on koch's compiler, compiles none of this (CONTRIBUTOR.md, TypeScript and Node).
+##   Dispatcher `tools/build.nim` imports `std/` alone. So `koch check-types` compiles none of
+##     this (CONTRIBUTOR.md, TypeScript and Node). It runs its `types` on koch's compiler.
 ##     Dispatcher runs this file through `nim r` on compiler on PATH, which koch sets to pin.
-##   Run through dispatcher alone. Its header table names every verb, its arguments and effect;
-##     it checks arguments before any verb reaches here, and before `drive` it type-checks and
+##   Run through dispatcher alone. Its header table names every verb, its arguments and effect.
+##     It checks arguments before any verb reaches here. Before `drive`, it type-checks and
 ##     emits harness and fetches browser, which `drive` here then runs.
 ##   Exit: 0 done, 1 command failed or finding, 2 verb unknown here.
-##   Runs from project directory, on compiler nimble file pins, since every path is
-##     relative and every build compiles library. `drive` compares static counts only, no
-##     timing, so runner's verdict on measurements is same as local one.
-##   `head` alone reads library head over network, so its verdict moves with library and not
-##     with this project; `head.yml` runs it daily, and no merge waits on it (CONTRIBUTOR.md).
-##   Cost: `drive` compiles bench, inspect and machine entries once per algebra, seconds each,
-##     and runs machine entry under valgrind, about one second each.
-##   Cost: `drive` renders through node and Chromium, which dispatcher readies; render reads
+##   Runs from project directory, since every path is relative.
+##     Runs on compiler nimble file pins, since every build compiles library.
+##     `drive` compares static counts only, no timing, so runner's verdict on measurements is
+##         same as local one.
+##   `head` alone reads library head over network. So its verdict moves with library and not
+##     with this project. `head.yml` runs it daily, and no merge waits on it (CONTRIBUTOR.md).
+##   Cost: `drive` compiles bench, inspect and machine entries once per algebra, seconds each.
+##     It runs machine entry under valgrind, about one second each.
+##   Cost: `drive` renders through node and Chromium, which dispatcher readies. Render reads
 ##     computed style, not clock.
-##   Cost: `bench` and `evaluate` measurements name machine they were taken on; committing them
+##   Cost: `bench` and `evaluate` measurements name machine they were taken on. Committing them
 ##     records that run and nothing more, as `PROVENANCE.md` says of every pair.
 
 {.experimental: "strictFuncs".}
@@ -63,11 +64,12 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     "--passC:--param=large-unit-insns=1000000000",
     "--passC:--param=ipa-cp-unit-growth=1000000",
   ]
-    ## List flags machine build adds, which its documents name (VII.11): pools of `m` and `n`
-    ##   alone, C compiler `noipa` needs, and no limit gcc sets over whole C file.
-    ##   Every wrapper shares one C file. gcc inlines callee called once, and stops inlining and
-    ##     cloning where file has grown by its limit; either makes count of one wrapper move with
-    ##     others. Without these flags, wrappers of identical C read other counts, and dropping
+    ## List flags machine build adds, which its documents name (VII.11).
+    ##   Flags give pools of `m` and `n` alone, and C compiler `noipa` needs.
+    ##   They lift each limit gcc sets over whole C file.
+    ##   Every wrapper shares one C file, where gcc inlines callee called once. It stops inlining
+    ##     and cloning where file has grown by its limit. Either makes count of one wrapper move
+    ##     with others. Without these flags, wrappers of identical C read other counts. Dropping
     ##     half of wrappers moved 5 counts at rga4d and 10 at cga5d.
   TRACER = ["--tool=lackey", "--trace-mem=yes"]
     ## List arguments of valgrind tracing every instruction and access of machine build.
@@ -111,9 +113,10 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_CROWDED = BUILD / "crowded.json"
     ## Locate pairs of blocks of card harness found too close, page by page, as data (`render.nim`).
   BUILD_FONT_FACES = BUILD / "font-faces"
-    ## Name directory `koch drive` writes its control page into, and resolves what harness writes
-    ##   there; twin of `DIRECTORY_FONT_FACES` in `curator/audit/src/font_stacks.nim`, as are
-    ##   names of both files below.
+    ## Name directory `koch drive` writes its control page into.
+    ##   `koch drive` resolves what harness writes there too.
+    ##   Twin of `DIRECTORY_FONT_FACES` in `curator/audit/src/font_stacks.nim`, as are names of
+    ##     both files below.
   PATH_CONTROL_FONT_FACES = BUILD_FONT_FACES / "control.html"
     ## Locate control page of font faces `koch drive` writes before `drive`; absent outside it.
   PATH_WRITTEN = BUILD_FONT_FACES / "written.json"
@@ -122,8 +125,8 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Locate fixture control page of layout is built from; under `tests/`, as `render.nim`
     ##   says why.
   RUNS_BENCH = 5
-    ## Count timed runs of each algebra's bench, and of each swept dimension, alternating
-    ##   algebras, so drift lands on all alike.
+    ## Count timed runs of each algebra's bench, and of each swept dimension.
+    ##   Runs alternate algebras, so drift lands on all alike.
   TITLES = {"rga4d": "Rigid 4D", "cga5d": "Conformal 5D", "rga3d": "Rigid 3D",
     "cga4d": "Conformal 4D"}.toTable
     ## Name tab of each algebra on docket.
@@ -208,8 +211,8 @@ proc firstLine(command: string): string =
 #[ Commands ]#
 
 proc countMachine(name: string; dimensions: int; is_conformal: bool; nim, pga: string) =
-  ## Compile machine entry for algebra, trace it under valgrind, and count each wrapper's work
-  ##   into `build/machine_<algebra>.json` (`trace.nim`).
+  ## Compile machine entry for algebra, and trace it under valgrind.
+  ##   Count each wrapper's work into `build/machine_<algebra>.json` (`trace.nim`).
   let
     binary = BUILD / "machine_" & name
     entries = binary & ".tsv"
@@ -251,8 +254,8 @@ proc countMachine(name: string; dimensions: int; is_conformal: bool; nim, pga: s
 
 
 proc inspect() =
-  ## Compile bench entry per algebra to C only, then read its cache into document; count
-  ##   machine's work of every measurand beside it.
+  ## Compile bench entry per algebra to C only, then read its cache into document.
+  ##   Count machine's work of every measurand beside it.
   let
     nim = commitNim()
     pga = commitPga()
@@ -478,8 +481,8 @@ proc candidates(
 ): seq[Candidate] =
   ## Build one evaluation candidate per change and per proposed proposal.
   ##   Proposal carries changes of what it builds on first, less any library already implements.
-  ##   Candidate's programs are program texts, its bases' first, so digest moves when one does;
-  ##     program may import program of base.
+  ##   Candidate's programs are program texts, its bases' first, so digest moves when one does.
+  ##     Program may import program of base.
   ##   Frozen proposal shapes none: library holds or dropped its edits, so they no longer apply.
   for (name, change) in changes:
     result.add Candidate(
@@ -572,8 +575,8 @@ proc checkoutChecked(): seq[Finding] =
 
 proc fontFacesFromStore(): Table[string, string] =
   ## Ask `koch fetch-assets` for each font face shell draws with, and read bytes of each.
-  ##   Store checks digest; count of paths is asserted, since verb prints nothing for font face
-  ##   it could not serve, and short list would pair wrong bytes with right name.
+  ##   Store checks digest. Count of paths is asserted, since verb prints nothing for font face
+  ##   it could not serve. Short list would pair wrong bytes with right name.
   let (written, code) = execCmdEx(
     "nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) & " fetch-assets " &
     FONT_FACES.quoteShellCommand,
@@ -611,8 +614,9 @@ proc compileScript(entry: string): string =
 
 
 proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string] =
-  ## Build every page from committed files: home, Progress, Performance, Proposals, then one
-  ##   per proposal. Each page opens with bar linking home and every view (`htmlViews`).
+  ## Build every page from committed files.
+  ##   Pages are home, Progress, Performance, Proposals, then one per proposal.
+  ##   Each page opens with bar linking home and every view (`htmlViews`).
 
   func titled(name: string): string =
     ## Give title of proposal page from its name, as `Cayley Derivation`.
@@ -775,9 +779,9 @@ proc pages() =
 proc renderedChecked(
   built: OrderedTable[string, string], font_faces: Table[string, string]
 ): seq[Finding] =
-  ## Render every built page and control pages as publish host serves them; write what each page
-  ##   draws for `koch drive` to judge, and judge where blocks of card touch, control to cards it
-  ##   expects (`render.nim`).
+  ## Render every built page and control pages as publish host serves them.
+  ##   Write what each page draws for `koch drive` to judge.
+  ##   Judge where blocks of card touch, and hold control to cards it expects (`render.nim`).
   ##   Harness and browser are dispatcher's to ready, before `drive` reaches here.
 
   # Write each page, and control page of layout, as publish host serves it.
@@ -843,7 +847,7 @@ proc tried(
 ) =
   ## Try each candidate at pin on algebras named, and write each evaluation document.
   ##   Candidate `before` names keeps times of that evaluation, on its own algebras, with its
-  ##     stamp moved to pin; every other candidate is timed, stamped `taken`.
+  ##     stamp moved to pin. Every other candidate is timed, stamped `taken`.
   let chain = Toolchain(
     library: LIBRARY,
     work: BUILD / "evaluations",
@@ -925,7 +929,7 @@ proc restamp() =
   ## Restamp every timed record to pin where its builds emit C it was timed on (`head.nim`).
   ##   Runtime baselines and sweep compile to C alone. Evaluations are tried again with times
   ##     kept, so every other figure of theirs is taken at pin. Record whose C differs, or
-  ##     that names no digest away from pin, is finding, and its verb takes it again.
+  ##     that names no digest away from pin, is finding. Its verb takes it again.
   ##   Record at pin without digest takes digest of its builds, and keeps every figure.
   ##   Evaluation already at pin with its digests is left alone, so run cut short resumes.
   let
@@ -1012,8 +1016,8 @@ proc restamp() =
 
 
 proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Finding] =
-  ## Hold everything to pin: stamps, evaluations, changes, proposals, notes, library map, pages
-  ##   and publications.
+  ## Hold everything to pin.
+  ##   It holds stamps, evaluations, changes, proposals, notes, library map, pages and publications.
   ##   Pages come built, so `drive` builds them once for digests and render alike.
   for (name, _, _) in CONFIGS:
     for kind in ["static", "machine", "runtime"]:
@@ -1069,8 +1073,8 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
 proc drive() =
   ## Inspect, check against baselines, and hold committed list and docket to regeneration.
   ##   Hold every measurement, evaluation, file, page and checkout to pin; read no head.
-  ##   Render every page, and write what each draws and font faces it ships for `koch drive` to
-  ##     judge, with control page it writes; hold each card to its spacing, and control of
+  ##   Render every page, and write what each draws and font faces it ships. `koch drive` judges
+  ##     that, with control page it writes. Hold each card to its spacing. Hold control of
   ##     layout to cards it expects crowded, so blind read is finding.
   let pin = commitPga()
   var findings = checkoutChecked()
@@ -1093,10 +1097,10 @@ proc drive() =
 
 
 proc sweep() =
-  ## Measure time of general measurands at every swept dimension, rigid metric, print medians,
-  ##   and record them in `PATH_SWEEP`, stamped as bench stamps its own.
+  ## Measure time of general measurands at every swept dimension, rigid metric.
+  ##   Print medians, and record them in `PATH_SWEEP`, stamped as bench stamps its own.
   ##   Run binaries in turn, dimension after dimension, `RUNS_BENCH` times, as bench runs
-  ##     algebras, and keep median of run medians.
+  ##     algebras. Keep median of run medians.
   let
     nim = commitNim()
     pga = commitPga()
@@ -1203,9 +1207,9 @@ proc disassembled(cache, name: string): seq[string] =
 
 proc showFunction(symbol, algebra: string) =
   ## Print one emitted function: what it is, what it spends, what it moves, what it becomes.
-  ##   Compiles bench entry whole rather than to C alone, so cache holds object file and
+  ##   Compiles bench entry whole rather than to C alone. So cache holds object file and
   ##   machine code can be read beside C. Reads that cache with same inspector every
-  ##   measurement uses, so figures here and figures in `gaps.md` come from one reading.
+  ##   measurement uses. So figures here and figures in `gaps.md` come from one reading.
   var found_algebra = false
   for (name, dimensions, is_conformal) in CONFIGS:
     if name != algebra: continue
@@ -1276,10 +1280,10 @@ proc showFunction(symbol, algebra: string) =
 
 
 proc unitized() =
-  ## Measure time of point operations of Lengyel's code, homogeneous against unitized, in two
-  ##   takes, and record both in `PATH_UNITIZED`; Article VII.9 takes each pair twice.
+  ## Measure time of point operations of Lengyel's code, homogeneous against unitized.
+  ##   Record two takes in `PATH_UNITIZED`, since Article VII.9 takes each pair twice.
   ##   Program imports no library code, so record carries no library commit, and pin never
-  ##     moves it; it never runs in CI.
+  ##     moves it. It never runs in CI.
   let
     nim = commitNim()
     pga = commitPga()
