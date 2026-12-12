@@ -1,19 +1,27 @@
 ## cipra le mupli pe le papri pe lo nu ciska to `#1382` toi
 ##   .i le genturfa'i cu tcidu ro valsi pe ro mupli
 ##   .i le re cmalu mupli cu du le re xe fanva poi `D2 a` cuxna ke'a
+##   .i le romoi mupli cu du `citri lo glibau` to `#1382D5 b` toi
+##   .i le notci pe ri cu cusku le terga'i .e le citri .e le crujva be ri
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/prose
 
 import ../../src/browser/samples_layers
+import ../../src/browser/wikipedia/citri_lo_glibau
 
 
 const  # lo stodi pe le cipra pe lo mupli
   COUNTS_SHORT = [("la .gendlin.", 90), ("la .kits.", 219)]
     ## lo cmene be ro cmalu mupli be'o jo'u lo te kancu be lo valsi to `D2 a` pe `#1382` toi
+  ARTICLE = (title: "citri lo glibau", count: 1797)
+    ## le cmene .e le te kancu be lo valsi pe le prosa poi mupli to `#1382D5 b` toi
+  PATH_NOTICE = currentSourcePath.parentDir / ".." / ".." / "src" / "browser" / "wikipedia" /
+      "NOTICE.md"
+    ## le judri be le notci be le prosa poi mupli
 
 
 
@@ -32,3 +40,16 @@ suite "Internal: Samples":
       checkpoint name
       check found.len == 1  # `#1382D2 a`
       if found.len == 1: check found[0][1].readTextMarked.occurrences.len == count  # `#1382D2 a`
+
+
+  test "Long sample holds article citri lo glibau by count of words, and its notice names its " &
+      "revision, history and licence":
+    let found = SAMPLES.filterIt(it[0] == ARTICLE.title)
+    check TITLE_ARTICLE == ARTICLE.title  # `#1382D5 b`
+    check found.len == 1  # `#1382D5 b`
+    if found.len == 1:
+      check found[0][1].readTextMarked.occurrences.len == ARTICLE.count  # `#1382D5 b`
+    let notice = if fileExists(PATH_NOTICE): readFile(PATH_NOTICE) else: ""
+    check ("oldid=" & $REVISION_ARTICLE) in notice  # `CC BY-SA 4.0 3(a)(1)(A)(v)`
+    check ("curid=" & $PAGE_ARTICLE & "&action=history") in notice  # `CC BY-SA 4.0 3(a)(1)(A)(i)`
+    check "CC BY-SA 4.0" in notice  # `CC BY-SA 4.0 3(a)(1)(C)`

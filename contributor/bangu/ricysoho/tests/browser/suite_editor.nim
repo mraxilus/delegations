@@ -1658,7 +1658,7 @@ proc runSuite() {.async.} =
           "with last word of wrapped bar chosen, each bar shows one label, on line of its " &
           "widest piece, and no … as label: " & bar & ", " & $labelsAmiss("#editor")
       # le cmene be lo linji poi vasru le se cuxna valsi cu mulno gi'e gapru le dasri
-      #   .i le cmene ji le dasri cu stali to `#1395D1` toi
+      #   .i le cmene cu ka'e gapru le dasri to `#1395D1 a` toi
       expectThat $dotsAmiss("#editor", PITCH_DOTS, DOTS_CUT, cstring(barsHolding(chosen))) == "",
           "with last word of wrapped bar chosen, each end that a line cuts shows dots of its " &
           "bar: " & bar & ", " &

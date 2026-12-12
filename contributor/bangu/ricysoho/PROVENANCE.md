@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | bc61dbaeeb1b5350e8da171546b6acaa553976d1 |
+| Pruned  | 4c48bc5ac5a5183453ea559f19933cf6d206eab8 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -2002,8 +2002,7 @@ ni'o jdima fa lo nu lo gacri poi ro roi cuxna lo traji cu na du lo gacri poi tra
   .i se to'e cuxna fa lo nu le cipra cu tcidu le mulvei ca ro nu benji lo cenba
   .i le nu tcidu cu seldi'a lo temci poi jibni `38 s` ne'i lo selzba pe `debug`
 
-ni'o le mupli cu vasru 237 jufra noi jarco 601 tcila .e 86 lo 88 javni poi selcme ne'i
-    `CLL 21.1`
+ni'o le mupli cu vasru 237 jufra noi jarco 601 tcila .e 86 lo 88 javni poi selcme ne'i `CLL 21.1`
   .i no jufra pe le vreji cu jarco `rp-expression` .a `rp-operand`
   .i `suites/test_grammar.nim` cipra le re javni sepi'o `CLL 18.16`
   .i de'i `2026-11-20` lo nu lanli poi na'e zmiku gi'e pilno le minde cu jarco di'u
@@ -2032,8 +2031,7 @@ ni'o pa klesi cu du lo nu to'e curmi kei jo'u lo javni poi le genturfa'i cu sist
 
 ni'o de'i `2026-11-06` lo nu lanli poi na'e zmiku cu tcidu ro klesi ja'i `CLL` sepi'o le jufra pe le
     klesi zi'e pe le mupli ge'u .e lo datyju'a pe le klesi
-  .i de'i `2026-11-20` lo nu lanli poi na'e zmiku cu tcidu le klesi po'u `Grammar number 812`
-  .i de'i `2026-11-21` lo nu lanli poi na'e zmiku cu tcidu le klesi po'u `Stream Sign`
+  .i de'i `2026-11-20` fa'u `2026-11-21` xance lanli `Grammar number 812` fa'u `Stream Sign`
   .i de'i `2026-11-21` le minde cu cusku ro te kancu pe le lijgri liste
 
 | Refusal | Count | Sentence | Rule broken |
@@ -2096,7 +2094,7 @@ ni'o de'i `2026-11-06` lo nu lanli poi na'e zmiku cu tcidu ro klesi ja'i `CLL` s
 ni'o **`tests/articles_wikipedia/` vasru ci claro'a pe `Wikipedia` pe la lojban. gi'e vasru lo
     seljdi be le genturfa'i bei ro ju'agri**
   .i `Architect` jdice `D5 c` bu'u `#819`
-  .i pa datnyveiste cu vasru lo claro'a poi seljva `CC BY-SA` gi'e se tcidu ro nu cipra
+  .i le datnyveiste cu vasru lo claro'a poi seljva `CC BY-SA` gi'e se tcidu ro nu cipra
   .i le datnyveiste cu seljva `CC BY-SA 4.0` gi'e na seljva le crujva pe `delegations`
   .i `tests/articles_wikipedia/NOTICE.md` skicu ro nu galfi ku gi'e sitna ro prosa sepi'o lo terga'i
       be le prosa be'o .e lo citri be le prosa
@@ -2189,8 +2187,7 @@ ni'o jdima fa lo nu `accent` pe `Oz` sinxa lo nu basna
   .i `Oz` sinxa ji'a lo nu basna kei poi na ralju mu'u zoi gy. jbìbì'o .gy.
   .i `CLL 3.9` to'e curmi lo nu lo nu basna kei poi ralju gi'e na drani cu zvati pa brivla
 
-ni'o **le genturfa'i cu tcidu 780 lo 856 ju'agri pe `Alice` ge'u .e 56 lo 173 ju'agri pe
-    `Oz`**
+ni'o **le genturfa'i cu tcidu 780 lo 856 ju'agri pe `Alice` ge'u .e 56 lo 173 ju'agri pe `Oz`**
   .i lo ju'agri pe `Oz` vasru ji'i 300 valsi
   .i lo ju'agri pe `Oz` zi'e poi traji lo ka ce'u clani cu vasru 2233 valsi
   .i se ki'u bo pa srera cu rinka lo nu le genturfa'i cu to'e curmi le mulno ju'agri
@@ -3729,6 +3726,9 @@ ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
     Verified by `suites/test_samples.nim`.
   .i le re cmalu mupli cu xe fanva lo se cusku to `#1382D2 a` toi
   .i no da cipra le crujva pe le re se cusku to `#1382D4 b` toi
+  .i le romoi mupli cu se cpacu fi `citri lo glibau` pe `Wikipedia` to `#1382D5 b` toi
+  .i le prosa cu seljva `CC BY-SA 4.0` gi'e se cpacu fi lo vreji ki'u lo nu `API` cu spuda `429`
+  .i le papri cu cusku le terga'i .e le crujva be ri Verified by `browser/suite_layers.nim`.
 
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
   .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be lo jufra .a lo sumti .e
@@ -3795,7 +3795,7 @@ ni'o **le se ciska cu ganra 100 lerfu po'u `0` va'o lo nu le skami cu ganra banz
   .i ro cmalu skami cu katna lo linji pu ri Verified by `browser/suite_editor.nim`.
   .i no da cu muvdu fi lo zunle .a lo pritu Verified by `browser/suite_editor.nim`.
   .i `ch` cu merli le lerfu po'u `0` ki'u lo nu `.text` cu ponse le ni barda be le lerfu
-  .i se ki'u bo pa linji cu ka'e vasru za'u 100 lerfu to `#1395D2` toi
+  .i se ki'u bo pa linji cu ka'e vasru za'u 100 lerfu to `#1395D2 a` toi
   .i de'i `2026-12-12` pa linji pe la .kits. cu vasru 129 lerfu bu'u pa skami poi ganra li 2400
 
 ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
@@ -3855,7 +3855,7 @@ ni'o **le papri cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe `#1172
   .i pa cmene poi jarco `MARK_MORE` po'o cu ka'e gapru le cukla pe pa cmalu pagbu
   .i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
       Verified by `browser/suite_editor.nim`.
-  .i se ki'u bo ri ka'e gapru le cukla to `#1395D1` toi
+  .i se ki'u bo ri ka'e gapru le cukla to `#1395D1 a` toi
   .i re cmene poi zvati pa pagbu be lo ni gapru cu jbini su'o li 8 `px` gi'e se fendi `LABELS_APART`
       Verified by `browser/suite_editor.nim`.
   .i pa pagbu be lo ni gapru cu kalri va'o lo nu pa cmene cu zvati ke'a gi'e ganlo va'o lo drata
