@@ -767,7 +767,7 @@ proc partsShown(word: Word): seq[(cstring, cstring)] =
   if $word.gloss != "BRIVLA": return
   for part in partsLujvo($word.spoken):
     let found = cstring(part).toMeaning
-    result.add (cstring(part), if found.isSome: found.get.gloss else: cstring(""))
+    result.add((cstring(part), if found.isSome: found.get.gloss else: cstring("")))
   if result.len > 0: return
   let found = word.spoken.toMeaning
   if found.isNone or found.get.parts.lengthUnits == 0: return
