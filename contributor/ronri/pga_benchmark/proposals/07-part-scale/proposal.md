@@ -171,8 +171,7 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
 
 - **P04, `basis-set-forms`.** This proposal builds on P04, and so on P14 below it. P04 guards `=~`
   of two multivectors against the type of no bases, and this proposal replaces that `=~`. So its
-  second edit quotes `=~` as P04 leaves it, and each typed form here takes that type. A run on
-  2026-12-12 applied the change of 2026-12-11 on P04, and its second edit found its quote 0 times.
+  second edit quotes `=~` as P04 leaves it, and each typed form here takes that type.
 - **P06, `float-width`.** It is implemented at pin `3d9696e`. The 32-bit claims build at the width
   that it makes configurable, and no `builds_on` names it.
 - **Imports.** The new import of `./cayleys` forms no cycle, since `pga/cayleys.nim` imports
@@ -297,15 +296,16 @@ tolerances beside a scalar of 1 000 compares equal, and one of 2 000 does not.
 
 `laws.nim` holds `grade` and `m =~ s` of each type to their whole forms, on one element narrowed
 to the type. Objects moved once and motion operators narrow to the type of their parity, at each
-deviation of the populations. Vectors narrow to the types of grade one and two, and a scalar with
-an antiscalar to `MultivectorScalars`. Each `grade` of a type, and each comparison with 0, 1 and
-the scalar of the element, gives the verdict of the whole form. The type of no bases has grade 0,
+deviation of the populations. Vectors and bivectors narrow to the types of their grade. A scalar
+with an antiscalar, and a scalar alone, narrow to `MultivectorScalars`. Each `grade` of a type, and
+each comparison with 0, 1 and the scalar of the element, gives the verdict of the whole form. The
+scalar alone equals its scalar, so a true verdict is read too. The type of no bases has grade 0,
 and equals the scalar 0 alone.
 
 | Bits | rga3d | rga4d | cga4d | cga5d |
 |------|-------|-------|-------|-------|
-| 64 | 240 | 304 | 432 | 560 |
-| 32 | 240 | 203 | 432 | 359 |
+| 64 | 256 | 320 | 448 | 576 |
+| 32 | 256 | 220 | 448 | 374 |
 
 Each cell counts the typed elements that the laws read, on 2026-12-12. At 32 bits the laws skip
 each element that overflows, and `SAMPLES_TYPED_FLOOR` holds the count at 100 or more. Two faulty

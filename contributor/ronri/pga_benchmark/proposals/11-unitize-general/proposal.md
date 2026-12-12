@@ -246,13 +246,13 @@ reading holds at a probability of about 0.8.
   and a plane differ only by that size, so every scale has such a radius.
 - **Small sphere.** A plane sent through a sphere of radius under about 0.04 and back holds round
   weight past the comparison tolerance. At cga3d, where two random points make the sphere,
-  `laws.nim` stops: the rule misreads 178 of 10 000 planes sent through a sphere and back. It
-  takes 64 of them for round, and those leave unitize with a flat weight of 1e7 to 1e9.
+  `laws.nim` stops: the rule misreads 156 of 10 000 planes sent through a sphere and back. It
+  takes 59 of them for round, and those leave unitize with a flat weight of 1e7 to 1e9.
 - **Far plane.** A flat at distance d holds flat bulk near d times its flat weight, and rounding
   leaves round weight in proportion to it. So some planes sent through a sphere and back take a
   divisor off their flat weight by more than 1e-9. This starts at about 1e2 units at cga4d and 1e3
-  at cga5d. From about 1e3 units at cga4d and 1e6 at cga5d, the rule takes some of them for
-  spheres. At 1e8 it takes 6 784 of 10 000 at cga4d, and 4 842 at cga5d.
+  at cga5d. From about 1e4 units at cga4d and 1e6 at cga5d, the rule takes some of them for
+  spheres. At 1e8 it takes 6 738 of 10 000 at cga4d, and 4 920 at cga5d.
 - **Transversion.** At cga5d, a transversion with ½τ of 1e-9 or 1e-13 keeps divisor 1, and its
   round weight is then negligible too. One with τ = (2.1e9, −1.05e9, 0), so that |τ| = 2.35e9,
   has its 𝟙 term under the comparison tolerance of the grade test. It divides by |τ| ÷ 2 = 1.17e9
@@ -316,8 +316,8 @@ kind is in hand.
 - Whether a grade test exists that no motor changes, and that keeps the results of this rule. The
   probability is about 0.6. That figure is an estimate, and nothing here measures it.
 - `divisorWeight` without `inline`, as here, or with it. Without it, each rigid unitize calls it.
-  With it, each caller at cga5d can take in its conformal body, 1 411 lines of C in the form where
-  `^∘` held the rule itself.
+  With it, each caller at cga5d takes in its conformal body, 160 lines of C before its callees,
+  as Speed gives.
 - The table of norm operators gives 𝐦 ÷ W(𝐦) for `^∘` in its column Lengyel, as here, or
   𝐦 ÷ ‖𝐦‖∘, as at pin. Lengyel gives no W(𝐦).
 
@@ -329,8 +329,7 @@ kind is in hand.
 - **P04, `basis-set-forms`.** This proposal builds on P04, and so on P14 below it. P04 gives
   `|∘`, `^∘`, `^`, `normalizeWeight` and `unitize` a form for any type, and its aliases of
   `pga.nim` take any type. So the edits of `pga.nim` and of the typed forms quote them as P04
-  leaves them. A run on 2026-12-12 applied the change of 2026-12-11 on P04, and the edit of the
-  aliases found its quote 0 times.
+  leaves them.
 - **Declared ahead.** `^∘` of the whole multivector stands above `coefficientOr` and the typed
   squared norms of P04, and `pga/operators.nim` reads in order. So `divisorWeight` is declared
   above that `^∘`, and its body stands beside the typed `^∘`. With `codeReordering` in that module,
@@ -368,7 +367,7 @@ kind is in hand.
 
 The Architect ruled for this rule on 2026-10-11, on the reanalysis against Lengyel that this page
 holds. Unless a note names another run, its figures come from `laws.nim` and `limits.nim`. These
-ran on `linux amd64, 4 cores` on 2026-10-11, at 64 bits, against the changed library.
+ran on 2026-12-12 on a Xeon of family 6 model 173, at 64 bits, against this change on P04 and P14.
 
 ### Laws
 
@@ -382,8 +381,8 @@ algebras of its claims. At cga3d it stops on a small sphere, as Costs gives.
 | unitize(λ𝐮) = sign(λ) unitize(𝐮), for λ from 1e-100 to 1e100 | 7.7e-12 | 5.5e-16 |
 | unitize(𝐌 ⟇ 𝐮 ⟇ ~∘𝐌) = 𝐌 ⟇ unitize(𝐮) ⟇ ~∘𝐌, for unit rigid motor 𝐌 | 3.6e-12 | 1.3e-15 |
 | Flat has 𝐮 ∘ 𝐮 = ‖𝐮‖□² | 0 | not applicable |
-| Unit motion operator keeps 𝐮 ∘ 𝐮 | 3.0e-15 | not applicable |
-| unitize(★𝐮) and unitize(☆𝐮) divide by W(𝐮) | 1.8e-13 | does not hold |
+| Unit motion operator keeps 𝐮 ∘ 𝐮 | 3.8e-15 | not applicable |
+| unitize(★𝐮) and unitize(☆𝐮) divide by W(𝐮) | 3.4e-12 | does not hold |
 
 - **Unit weight.** The rule divides by that weight, and 𝐯 ∘ 𝐯 is the 𝟙 part of 𝐯 ⟇ ~∘𝐯 for a
   product. The kinds are each object kind, the motor and the flector, in the four algebras, and
@@ -420,18 +419,18 @@ row reads a copy of its test in `laws.nim`.
 
 | Test | cga5d at 1 | cga5d at 1e8 | cga4d at 1 | cga4d at 1e8 |
 | --- | --- | --- | --- | --- |
-| Exact grade scan | 0 | 0 | 2 | 2 |
-| Grade at pin, 1e-9 absolute | 256 | 0 | 256 | 2 |
-| Antiscalar part is zero | 131 | 141 | 172 | 181 |
-| Each part at its own scale alone | 256 | 122 | 256 | 86 |
+| Exact grade scan | 0 | 0 | 4 | 1 |
+| Grade at pin, 1e-9 absolute | 256 | 0 | 256 | 1 |
+| Antiscalar part is zero | 128 | 129 | 178 | 179 |
+| Each part at its own scale alone | 256 | 118 | 256 | 89 |
 | P11, 1e-9 of largest coefficient | 256 | 256 | 256 | 256 |
 
 - **Round weight.** Each plane here passes through points at deviation 1. Of 10 000 sent through a
-  sphere and back, an exact test takes 9 933 for a huge sphere at cga5d, and 9 557 at cga4d. This
-  rule misreads none of them. Far planes and small spheres are edges, as Costs gives. Their counts
-  come from a run of `laws.nim` on `linux amd64, 4 cores` on 2026-11-14. The 64 planes that take the
-  round branch at cga3d come from a copy of `laws.nim` that counts in place of the assertion.
-- **Motion.** Rotations about the origin alone moved the branch of 15 198 of 20 000 round points
+  sphere and back, an exact test takes 9 943 for a huge sphere at cga5d, and 9 589 at cga4d. This
+  rule misreads none of them. Far planes and small spheres are edges, as Costs gives. The 59 planes
+  that take the round branch at cga3d come from a copy of `laws.nim` that counts in place of the
+  assertion, on the same day.
+- **Motion.** Rotations about the origin alone moved the branch of 15 393 of 20 000 round points
   with residue just past the comparison tolerance.
 - **Against P07.** On the populations of P07 at 64 bits, the scan of `^∘` misread 157 elements at
   cga4d and 132 at cga5d, read alone. The `grade` of P07 misread none there. A test split by
@@ -490,16 +489,16 @@ between moved points in RGA, and the drift of a moved round point from radius 0 
 
 ### Speed
 
-In the form where `^∘` held the rule itself, its adds at cga5d rose from 7 to 38, its calls from 1
-to 163, and its error checks from 1 to 66. Its C grew from 86 to 1 411 lines. Here `divisorWeight`
-holds that body, and these counts are not taken again. Six evaluations of that form with `inline`,
-on 2026-10-11 and 2026-10-12, gave 66.59 to 91.17 ns at cga5d, at ×6.98 to ×8.78 of pin. They ran
-from commit a712559b to commit 09e9579a. So the time of the change varies by up to about 40%
-between evaluations.
+At cga5d the C body of `divisorWeight` is 160 lines, without the bodies of the functions that it
+calls. A build at `-d:release` on 2026-12-12 of a program that calls both forms gave that count.
+Six evaluations of an earlier form, where an inline `^∘` held the rule itself, gave 66.59 to 91.17
+ns at cga5d. That is ×6.98 to ×8.78 of pin, on 2026-10-11 and 2026-10-12. They ran from commit
+a712559b to commit 09e9579a. So the time of the change varies by up to about 40% between
+evaluations.
 
 That form without `inline` ran under Nim 2.4.0 on 2026-11-05 in 86.05 ns, against 10.35 ns of pin
 `3d9696e`, so at ×8.15. That ratio lies inside their range, so no pair of runs at cga5d separates a
-gain of `inline` from noise.
+gain of `inline` on the conformal body from noise.
 
 The evaluation of 2026-12-12 takes the form here, on P04 and P14, at pin `7ef9f4d`. It names its
 processor, a Xeon of family 6 model 173. At cga5d the median of the paired ratios of `unitize` is
@@ -508,9 +507,10 @@ The two runs of the earlier form differ in their pin, and no stamp of 2026-11-05
 So their ratios do not compare with these.
 
 At rga4d each unitize measurand reads ×1.04 to ×1.05, and P04 alone reads ×1.00 to ×1.01 there.
-On 2026-12-06, on the same processor and pin, the form where `^∘` took no `inline` read ×1.06 to
-×1.09. So an inline `^∘` likely saves a part of the cost of the call, at about 70%. One evaluation
-of each form gives this, and no figure gives the noise between evaluations at rga4d.
+On 2026-12-06, on the same processor and pin, the form where `^∘` itself took no `inline` read
+×1.06 to ×1.09. Both forms make one call. Here the caller holds the scaling loop, and calls
+`divisorWeight` alone. One evaluation of each form gives these figures, and no figure gives the
+noise between evaluations at rga4d. So the cause of the difference is unmeasured.
 
 ### Lengyel's sources
 
