@@ -189,6 +189,10 @@ type  # lo klesi pe le se tcidu pe le papri
       ##   .i `text` cu kunti
     reading: ReadingMarked  ## le se tcidu poi le papri cu ciska ke'a fi `NIF`
     shift: int  ## le stuzi pe `UTF-8` poi ro valsi pe `reading` cu cfari bu'u ke'a
+    nif: string
+      ## le linji pe le ju'agri ne'i le selci'a be fi `NIF` ta'i le stuzi `shift`
+      ##   .i va'o lo nu ke'a kunti kei le papri na pu ciska ke'a
+    is_present: bool  ## le ju'agri cu zvati le selci'a poi le papri ca'o tcidu ke'a
 
   Fill = ref object  ## pa pagbu be pa linji poi zvati pa linji be lo selci'a
     el: JsObject
@@ -551,9 +555,62 @@ proc toParagraph(text: string, is_placed: bool): Paragraph =
   result.reading = reading
 
 
+proc merged(model: var Model, part: var Paragraph, range: Slice[int], shift: int,
+    nif: var string, is_structured: bool) =
+  ## jmina le se tcidu be pa ju'agri `part` le se tcidu be le selci'a ta'i le stuzi be le ju'agri
+  ##   .i `range` cu stuzi ta'i `UTF-8`
+  ##   .i `shift` cu stuzi ta'i `UTF-16`
+  ##   .i va'o lo nu `is_structured` jetnu kei jmina ji'a le linji pe le ju'agri `nif`
+
+  # muvdu ro valsi .e ro linji .e ro stuzi pe le ju'agri fi le stuzi be le ju'agri
+  assert part.model.is_placed == model.is_placed
+  let (words, bars) = (model.words.len, model.bars.len)
+  for word in part.model.words:
+    var moved = word
+    (moved.s, moved.e) = (word.s + shift, word.e + shift)
+    if word.sign_s >= 0: (moved.sign_s, moved.sign_e) = (word.sign_s + shift, word.sign_e + shift)
+    model.words.add moved
+  for bar in part.model.bars:
+    var moved = bar
+    (moved.first, moved.last) = (bar.first + words, bar.last + words)
+    if bar.parent >= 0: moved.parent = bar.parent + bars
+    model.bars.add moved
+  for found in part.model.places:
+    var moved = found
+    (moved.first, moved.last, moved.head) = (found.first + words, found.last + words,
+        found.head + words)
+    (moved.unit_first, moved.unit_last) = (found.unit_first + words, found.unit_last + words)
+    model.places.add moved
+  for found in part.model.converted:
+    var moved = found
+    (moved.first, moved.head) = (found.first + words, found.head + words)
+    model.converted.add moved
+  for stop in part.model.stops:
+    var moved = stop
+    (moved.at, moved.ending, moved.opened) = (stop.at + shift, stop.ending + shift,
+        stop.opened + shift)
+    model.stops.add moved
+  model.rows = max(model.rows, part.model.rows)
+  model.nodes += part.model.nodes
+  model.sentences += part.model.sentences
+  part.is_present = true
+
+  # ciska le tricu pe le ju'agri fi `NIF` va'o lo nu le ju'agri cu muvdu po'o
+  if not is_structured: return
+  if part.nif.len == 0 or part.shift != range.a:
+    let moved = range.a - part.shift
+    for occurrence in part.reading.occurrences.mitems:
+      (occurrence.start, occurrence.finish) = (occurrence.start + moved, occurrence.finish + moved)
+    part.reading.size += moved
+    part.shift = range.a
+    part.nif = toNif(part.reading.tree, part.reading)
+  nif.add part.nif
+  nif.add '\n'
+
+
 proc toModelHeld(text: cstring, is_placed, is_structured: bool,
     held: var Table[string, Paragraph], count_read: var int): Model =
-  ## tcidu ro ju'agri be le selci'a ta'i `toParagraph` gi'e gunma ro se tcidu ta'i pa se tcidu
+  ## tcidu ro ju'agri be le selci'a ta'i `toParagraph` gi'e gunma ro se tcidu ta'i `merged`
   ##   .i pa ju'agri pe `held` cu se tcidu no roi gi'e muvdu fi le stuzi be ke'a po'o
   ##   .i ba le nu tcidu kei `held` cu ralte ro ju'agri pe le selci'a po'o
   ##   .i `count_read` cu kancu ro ju'agri poi cnino se tcidu
@@ -561,69 +618,35 @@ proc toModelHeld(text: cstring, is_placed, is_structured: bool,
   ##   .i ro ju'agri cu zvati pa linji pe le selci'a be fi `NIF`
   ##   .i pa selci'a poi vasru no ju'agri cu se tcidu ta'i pa ju'agri
   ##   .i se ki'u bo le selci'a be fi `NIF` cu vasru le kunti tricu ta'i le mintu be le se zbasu
+  ##   .i ro ju'agri pe `held` cu se tcidu ta'i pa `is_placed`
   let
     source = $text
     units = source.unitsByByte
     found = source.toParagraphs
-    paragraphs = if found.len > 0: found else: @[0 .. source.high]
-  var
-    present = initHashSet[string]()
-    nif = if is_structured: HEADER else: ""
+    paragraphs = if found.len > 0: found else: @[0..source.high]
+  var nif = if is_structured: HEADER else: ""
   result = Model(text: text, is_placed: is_placed)
   count_read = 0
+  # ti sutra pluta ca ro nu le se ciska cu cenba
+  #   .i ro ju'agri cu se sisku re roi ne'i `held`
+  #   .i lo cnino ju'agri po'o cu se tcidu
+  #   .i ro lerfu be le selci'a cu se fukpi pa roi fi `key`
+  #   .i `units` cu vasru pa namcu ro lerfu
+  #   .i lo ju'agri pe `held` cu se benji fi `merged` gi'e na se fukpi
+  #   .i le se zbasu be fi `JavaScript` cu jarco lo du'u no da se fukpi
   for range in paragraphs:
-    template part: untyped = held[key]
-      ## datcme le ju'agri pe `held`
     let key = source[range]
-    present.incl key
-    if key notin held or part.model.is_placed != is_placed:
+    if key notin held:
       held[key] = toParagraph(key, is_placed)
       inc count_read
-
-    # muvdu ro valsi .e ro linji .e ro stuzi pe le ju'agri fi le stuzi be le ju'agri
-    let (shift, words, bars) = (units[range.a], result.words.len, result.bars.len)
-    for word in part.model.words:
-      var moved = word
-      (moved.s, moved.e) = (word.s + shift, word.e + shift)
-      if word.sign_s >= 0: (moved.sign_s, moved.sign_e) = (word.sign_s + shift, word.sign_e + shift)
-      result.words.add moved
-    for bar in part.model.bars:
-      var moved = bar
-      (moved.first, moved.last) = (bar.first + words, bar.last + words)
-      if bar.parent >= 0: moved.parent = bar.parent + bars
-      result.bars.add moved
-    for found in part.model.places:
-      var moved = found
-      (moved.first, moved.last, moved.head) = (found.first + words, found.last + words,
-          found.head + words)
-      (moved.unit_first, moved.unit_last) = (found.unit_first + words, found.unit_last + words)
-      result.places.add moved
-    for found in part.model.converted:
-      var moved = found
-      (moved.first, moved.head) = (found.first + words, found.head + words)
-      result.converted.add moved
-    for stop in part.model.stops:
-      var moved = stop
-      (moved.at, moved.ending, moved.opened) = (stop.at + shift, stop.ending + shift,
-          stop.opened + shift)
-      result.stops.add moved
-    result.rows = max(result.rows, part.model.rows)
-    result.nodes += part.model.nodes
-    result.sentences += part.model.sentences
-
-    # ciska le tricu pe le ju'agri fi `NIF` ta'i le stuzi pe `UTF-8` pe le selci'a
-    if not is_structured: continue
-    let moved = range.a - part.shift
-    for occurrence in part.reading.occurrences.mitems:
-      (occurrence.start, occurrence.finish) = (occurrence.start + moved, occurrence.finish + moved)
-    part.reading.size += moved
-    part.shift = range.a
-    nif.add toNif(part.reading.tree, part.reading)
-    nif.add '\n'
+    result.merged(held[key], range, units[range.a], nif, is_structured)
 
   # vimcu ro ju'agri poi na zvati le selci'a
-  for key in toSeq(held.keys):
-    if key notin present: held.del key
+  var gone: seq[string]
+  for key, part in held.mpairs:
+    if part.is_present: part.is_present = false
+    else: gone.add key
+  for key in gone: held.del key
   result.nif = cstring(nif)
 
 
