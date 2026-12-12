@@ -760,7 +760,8 @@ proc partsShown(word: Word): seq[(cstring, cstring)] =
   ## le valsi .e le glico valsi be ro pagbu be pa lujvo to `#1415` toi
   ##   .i ro rafsi cu sinxa pa pagbu to `partsLujvo` toi
   ##   .i va'o lo nu le valsi cu se fendi no rafsi kei le pagbu cu krasi le jvoste
-  ##   .i le jvoste cu dunda lo glikikyvla po'o be re lujvo poi se fendi no rafsi mu'u zo maicpukai
+  ##   .i le jvoste cu dunda lo glikikyvla po'o be re lujvo poi se fendi no rafsi mu'u `maicpukai`
+  ##       to `COUNT_PARTS_ENGLISH_SPLIT` pe `test_meanings.nim` toi
   ##   .i se ki'u bo pa glikikyvla cu glico valsi gi'e ponse no lojbo valsi
   ##   .i pa valsi poi na brivla cu ponse no pagbu
   if $word.gloss != "BRIVLA": return
@@ -779,6 +780,8 @@ proc glossParts(word: Word): string =
   ## le glico valsi be ro pagbu be pa lujvo mu'u `language + family` to `#1415D1 b` toi
   ##   .i pa pagbu poi ponse no glico valsi cu jmina vo'a
   ##   .i lo kunti selci'a va'o lo nu le valsi cu ponse no pagbu
+  ##   .i no glico valsi be lo pagbu cu vasru `,` .a `;` .a lo kurfa to `test_meanings.nim` toi
+  ##   .i se ki'u bo `glossFirst` .e `cleaned` cu katna no pagbu pe le jorne
   word.partsShown.mapIt(if it[1].lengthUnits > 0: $it[1] else: $it[0]).join(" + ")
 
 
@@ -816,7 +819,8 @@ proc glossTanru(model: Model, bar: int, skipped: HashSet[int] = initHashSet[int]
   ## jorne le glico selci'a be ro pagbu be le tanru `bar` ta'i le porsi be ri to `#1186` toi
   ##   .i ro valsi pe `skipped` cu jmina no selci'a
   ##   .i ro valsi cu jmina le pamoi smuni po'o to `glossFirst` .e `#1256` toi
-  ##   .i pa lujvo poi ponse no selci'a cu jmina le selci'a be ro pagbu be vo'a to `#1415D1 b` toi
+  ##   .i pa lujvo poi le liste na vasru ke'a cu jmina le selci'a be ro pagbu be vo'a
+  ##       to `#1415D1 b` toi
   ##   .i pa drata brivla poi ponse no selci'a cu jmina vo'a
   ##   .i pa cmavo be `GOhA` cu jmina le selci'a be vo'a mu'u `last bridi` pe zo go'i to `D1 b` toi
   ##   .i lo gerna valsi mu'u zo ke .e zo se cu jmina no selci'a
@@ -1454,7 +1458,9 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts, unit: Unit, u: i
     # le papri cu jarco ji'a le glico valsi be ro valsi ne'i pa drata linji
     #   .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu
     #       to `#1415D1 b` toi
-    #   .i ro brivla poi le liste na vasru ke'a cu se fendi pa roi ro nu pixra le pagbu
+    #   .i le korbi cu fendi ro lujvo poi le liste na vasru ke'a pa roi ca ro nu pixra
+    #   .i ro linji poi vasru le lujvo cu fendi ji'a le lujvo pa roi ca ro nu pixra
+    #   .i ro nu fendi cu zbasu lo cnino liste
     #   .i le temci be le nu fendi cu na se merli to `VII.5` toi
     let
       found = word.spoken.toMeaning

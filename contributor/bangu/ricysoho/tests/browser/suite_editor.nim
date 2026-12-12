@@ -195,7 +195,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i zo nai cu jmina `not`
     ##   .i zo na poi lidne pa jorne valsi cu jmina `not` pu le pagbu poi lidne zo na
     ##   .i le pagbu cu du le traji clani linji poi fanmo pu zo na mu'u lu ke barda melbi ke'e li'u
-    ##   .i pa lujvo poi ponse no selci'a cu jmina le selci'a be ro pagbu be vo'a to `#1415D1 b` toi
+    ##   .i pa lujvo poi le liste na vasru ke'a cu jmina le selci'a be ro pagbu be vo'a
+    ##       to `#1415D1 b` toi
     ##   .i pa drata brivla poi ponse no selci'a cu jmina vo'a
     ##   .i ro se vasru be lo kurfa pe pa selci'a cu se vimcu mu'u `(e.g. territory)`
   COPIES_GROWTH_MOST = 2.5

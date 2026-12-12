@@ -460,11 +460,12 @@ func wordClass*(selmaho: string): string =
 func partsLujvo*(word: string): seq[string] =
   ## dunda lo valsi poi ro rafsi be le lujvo po'u `word` cu sinxa ke'a ta'i le porsi to `#1415` toi
   ##   .i lo kunti liste va'o lo nu le valsi cu se fendi no porsi be lo rafsi .a su'o re porsi
+  ##   .i no lujvo pe le jvoste cu se fendi su'o re porsi to `test_meanings.nim` toi
   ##   .i pa rafsi poi sinxa no valsi .a su'o re valsi cu sinxa vo'a mu'u `brod`
   ##   .i le pagbu cu se fendi ta'i le tarmi be lo rafsi to `CLL 4.5` .e `CLL 4.6` toi
   ##   .i le jvoste na krasi le pagbu
   ##   .i 26 lo 3049 lujvo pe le jvoste cu ponse lo pagbu poi le jvoste na ciska ke'a
-  ##       to `COUNT_PARTS_SAME` pe `test_meanings.nim` toi
+  ##       to `COUNT_PARTS_LOJBAN` .e `COUNT_PARTS_SAME` pe `test_meanings.nim` toi
   let splits = splitLujvo(word)
   if splits.len != 1: return
   for piece in splits[0]:
