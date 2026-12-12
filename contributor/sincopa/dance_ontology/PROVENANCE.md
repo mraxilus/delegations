@@ -855,7 +855,8 @@ has turned is not part of its state, and only its orientation is. Verified by `c
 **Every turn is drawn above (rules 17 and 21).** Above is the one level rule 8 gives no lock and no
 wrap, and the one whose line runs straight over everything. A moving hand carries the above hatch,
 as a still one does. Verified by `checkSingleTurns` and `checkHandTurns`, which count the hatch on
-every move.
+every move. Each of them refuses a high dot by the radius that `body` draws it at (`RADIUS_DOT`),
+which it reaches through `{.all.}` (Article I.6). So a change of that radius moves both checks.
 
 **A turn by the lead is drawn in two stages (rule 18).** The room holds still while the lead turns.
 Then the picture turns back so that the lead faces up. A turn by the follow leaves the lead facing
@@ -1970,8 +1971,9 @@ the law that one picture is one question.
 
 The page counts turns clockwise seen from above, and the simulation anticlockwise.
 `toTurnsSimulation` flips every twist in one place, before the simulation answers, for every card
-and not for the chains alone. Verified by `suites/test_asks.nim`: one picture is one question
-whichever section draws it, A16 being C05 and A17 C03, red first.
+and not for the chains alone. Each sense is a type of its own (Turns of the simulation). So a turn
+of the page in a slot of the simulation fails at build time. Verified by `suites/test_asks.nim`:
+one picture is one question whichever section draws it, A16 being C05 and A17 C03, red first.
 
 The questions are answered on every core at once. Each worker lists the questions for itself and
 builds its own worlds. The engine keeps its worlds in one table that it neither locks nor guards, so
@@ -3140,6 +3142,15 @@ pins `@playwright/test`, and that version pins the revision of the browser. `dri
 `npx playwright install chromium`. Playwright publishes no checksum, so the bytes arrive on TLS
 alone. The run above used revision 1243, which Playwright 1.63.0 pins, with no `DANCE_CHROMIUM` set.
 
+**Three files read `DANCE_CHROMIUM`, each under its own copy of the name (Article II.9).**
+`tools/build.nim` fetches no browser where it is set, `tools/drive/main.ts` launches the browser
+that it names, and `design/shot.nim` takes it first. Each copy names the other two. Cost: a rename
+of the variable changes three files, and no check holds the three names alike.
+
+No copy can import another. `shot` needs `asyncjs`, which the C backend refuses, and `build` needs
+`osproc`, which the JavaScript backend refuses. The harness is TypeScript. Verified by `nim check`
+of a probe that imports each Nim copy on the other backend, with Nim 2.4.0, on 2026-12-12.
+
 **`types` compiles this driver, and the project code that it imports, on the compiler of koch.**
 The pin of koch is 2.2.12, and the pin of this project is 2.4.0. So the driver, and the code that it
 imports, compile on both compilers until the pin of koch moves. Verified 2026-10-29 by `koch check`,
@@ -3505,9 +3516,9 @@ held to nought takes `isNought` at the scale of what it measures. Where that sca
 sine, a strain or a dot of unit directions, `=~ 0.0` holds nought. The `=~` of an angle holds it
 at the scale of the round.
 
-`isAtLeast` takes `float` and `Turns`, the types whose bounds the library reads. A test holds a
-length or an angle to its bound through `float`. A helper that the library does not need stays out
-of it (Article IX.11).
+`isAtLeast` takes `float` and `TurnsSimulation`, the types whose bounds the library reads. A test
+holds a length or an angle to its bound through `float`. A helper that the library does not need
+stays out of it (Article IX.11).
 
 **A law that reads a private part of the engine reaches it from the suite (Article I.6).**
 `partedAt` of `test_rigid.nim` reads how far each joint of an arm has parted. The joints are private
@@ -3670,11 +3681,11 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - VI.1: some declarations in `simulation/verdicts.nim` carry no doc. Cost: a reader opens the body.
 - X.2: many routines of several lines stand one blank line apart, where X.2 asks two. No check
   counts those blank lines.
-- IV.5: `==` is poisoned on four types alone: `Degrees`, `Radians`, `Turns` and `Metres`. These
-  are the angles of the drawing and of the simulation, the winds of both, and the lengths of the
-  simulation. The lengths of the drawing and each coordinate of a `Vector` are plain `float`. So is
-  the phase that `rigid.isLeavingCrown` reads, which never leaves its function. Cost: a routine can
-  compare two such computed floats exactly, and no check stops it.
+- IV.5: `==` is poisoned on five types alone: `Degrees`, `Radians`, `Turns`, `TurnsSimulation` and
+  `Metres`. These are the angles of the drawing and of the simulation, the turns of each, and the
+  lengths of the simulation. The lengths of the drawing and each coordinate of a `Vector` are plain
+  `float`. So is the phase that `rigid.isLeavingCrown` reads, which never leaves its function. Cost:
+  a routine can compare two such computed floats exactly, and no check stops it.
 - IV.2: some angles of the simulation stay plain `float` (Radians of the simulation):
   - The coordinates of a plan (`plan.Plan`) hold metres and radians in one vector, since the solver
     steps them alike. So do the bounds of `plan.initBounds`, and the angles that `plan.aboutUp`,
@@ -3770,10 +3781,10 @@ call. A routine has a doc, or stands in a stack under one group comment (VI.1). 
 that aliases storage says so in a comment instead. A module declares its types in one section,
 before its routines.
 
-Two nested routines have no doc: `asked` twice in `simulation/walk.nim`. These modules declare a
-type after a routine: `simulation/plan.nim`, `simulation/walk.nim`, `simulation/rigid.nim` and
-`simulation/readings.nim`. Each declares types in several sections. Verified by the audit of #302,
-and by a scan of every global, conversion, routine and type section on 2026-10-09.
+These modules declare a type after a routine: `simulation/plan.nim`, `simulation/walk.nim`,
+`simulation/rigid.nim` and `simulation/readings.nim`. Each declares types in several sections.
+Verified by the audit of #302, and by a scan of every global, conversion, routine and type section
+on 2026-10-09.
 
 **A name spells its words out, but for a few that wait.** The Architect ruled so on #305, past the
 closed list of V.6. `Vector`, `Position` and `Quaternion` are in full, and so is each name of the
@@ -3845,11 +3856,12 @@ diff on 2026-10-11.
 
 ## Types and tolerance
 
-**A count of turns is a type of its own (Article IV.2).** `measure.nim` defines two counts.
+**A count of turns is a type of its own (Article IV.2).** `measure.nim` defines two counts:
 `HalfTurns` is the grain of the workbook and of twist, and `QuarterTurns` is the grain that a facing
 needs. A count of quarters in the slot of halves reads twice as far, so no operation crosses between
 them. Each operation that `HalfTurns` is granted is one that a routine uses, and its doc gives its
-reason. Quarter turns are only read, so they are granted their literal alone.
+reason. Quarter turns are only read, so they are granted their literal alone. Each landmark of
+halves is an alias on the type, as `HalfTurns.half` is (Articles V.2 and V.8).
 
 Verified by `suites/test_rotation.nim`, which holds that a count of quarters and a plain integer are
 each refused where halves are meant. Cost: an explicit conversion, as `HalfTurns(x)`, still takes a
@@ -4077,24 +4089,46 @@ static check holds the count of places to 16, so that 360 degrees of the key fit
 
 ## Turns of the simulation
 
-**A count of turns of the simulation is a wind (Articles IV.2 and IV.5).** `Turns` holds each count
-of turns that `simulation/` keeps. That is the step of a walk and of a plan (`walk.STEP`,
-`plan.STRIDE`), the bound of a sweep (`walk.MOST`), and the turn of each moment. It is also the
-turn that a card asks, and the twist that the engine winds (`rigid.wound`, `rigid.awayFrom`). So a
-count of turns in a slot of metres or radians fails at build time, and so does exact `==` on two of
-them.
+**A count of turns of the simulation is a type of its own, apart from the turns of the page
+(Articles IV.2 and IV.5).** The page counts turns clockwise seen from above, and the simulation
+anticlockwise. `TurnsSimulation` holds each count of turns that `simulation/` keeps. That is the
+step of a walk and of a plan (`walk.STEP`, `plan.STRIDE`), the bound of a sweep (`walk.MOST`), and
+the turn of each moment. It is also the turn that a card asks (`asks.StillAsk`,
+`modelled.Question`), and the twist that the engine winds (`rigid.wound`, `rigid.awayFrom`).
+`Turns` holds the turns of the page alone (Types and tolerance).
+
+So a turn of one sense in a slot of the other fails at build time. So does a count of turns in a
+slot of metres or radians, and exact `==` on two of them. Verified by `suites/test_route.nim` and
+`suites/test_asks.nim`. Each refuses a turn of each sense in the slot of the other, beside a call
+that compiles.
+
+`asks.toTurnsSimulation` is the one routine that takes a turn of the page to a turn of the
+simulation, and it changes its sign alone. Verified by `suites/test_asks.nim`, which holds each
+position of the chain to its negation, to the last bit. No routine takes a turn of the simulation to
+the page. The page reads the answers of the simulation as figures of its recordings. Verified by a
+search of the tree on 2026-12-12. It finds no conversion to `Turns` outside `measure.nim`, and
+`turns` reads angles of the drawing alone.
 
 `rigid.wound` and `rigid.awayFrom` each read the twist as turns once, in their own bodies, through
-`toTurns`. `asks.toTurnsSimulation` makes a wind of the page into the turn that the simulation is
-asked, and changes its sign alone. The engine takes a spin in radians, so `rigid.turn` reads the
-wind there, through `toRadians` (Radians of the simulation).
+`toTurnsSimulation`. The engine takes a spin in radians, so `rigid.turn` reads the turn there,
+through `toRadians` (Radians of the simulation).
 
 Each operation that the simulation uses is granted, with its reason in its doc. `+=` steps a walk
 on, and division by a number halves a stride. `min` and `max` bound a stride and a carry. `min`
 and `max` borrow the forms of `float`, since the generic forms of `system` read a NaN otherwise.
 
-Each sum keeps the value that it had as a float, to the last bit. `toRadians` reads a wind as
-`2.0 * PI * wind`, and `body.turned` and `rigid.turn` read a wind through it.
+`Turns` keeps the operations that the page reads, and no other. Verified on 2026-12-12 by
+`nim check` of each module that runs, with each operation of both types marked deprecated. Each
+operation that either type keeps has a caller outside the laws of that operation.
+
+Rejected: one suffix, `'turns`, for both types, each module importing the one that it reads. A
+reader could not tell the sense of a literal. Cost: a literal of the simulation takes the suffix
+`'turnsSimulation`, as `0.5'turnsSimulation`, since Nim picks no literal by the type of its slot.
+Cost: an explicit conversion, as `TurnsSimulation(float(wind))`, still crosses with no flip. So
+does a chain through degrees and radians, since Nim lets a distinct type refuse no conversion.
+
+Each sum keeps the value that it had as a float, to the last bit. `toRadians` reads a turn as
+`2.0 * PI * turn`, and `body.turned` and `rigid.turn` read a turn through it.
 A product with 2.0 is exact. So each order of the three factors rounds their product once, and gives
 the same bits.
 
@@ -4117,11 +4151,12 @@ beside them:
 - `rig.keeperTwin` matches one question, as the key of its answer spells it, to the last bit.
 - `readings.RungAsk` compares by its key, which spells the turn to the last bit.
 
-A sign picks a way, as `turns >= 0'turns` does in `walk`, `plan`, `seen` and `readings`. A turn
-near nought walks either way, so no rounding makes a sign wrong. Two choices split a turn: the half
-of a phase in `plan.bandAt` and `rigid.isLeavingCrown`, and the shortest stride of `plan.planPath`
-(`STRIDE / 16.0`). An order picks the larger or the nearer of two, and a tie keeps the first. That
-is the apart of `walk.initSwept`, the way of `walk.plannedWay`, and `walk.nearestWithin`.
+A sign picks a way, as `turns >= 0'turnsSimulation` does in `walk`, `plan`, `seen` and `readings`. A
+turn near nought walks either way, so no rounding makes a sign wrong. Two choices split a turn: the
+half of a phase in `plan.bandAt` and `rigid.isLeavingCrown`, and the shortest stride of
+`plan.planPath` (`STRIDE / 16.0`). An order picks the larger or the nearer of two, and a tie keeps
+the first. That is the apart of `walk.initSwept`, the way of `walk.plannedWay`, and
+`walk.nearestWithin`.
 
 A walk that runs free holds no infinite turn. Its carry holds the turn that it held beside a flag
 (`walk.Carry.is_free`). The stance search ranks each free carry above each carry that stopped, by
@@ -4130,13 +4165,13 @@ rank. The record of this tree is the evidence that each distance chosen is the o
 chose.
 
 The writhe of a pair (`vector.writhe`, `plan.HOOP_ROOM`) is counted in turns, but it measures how a
-pair coils, and not how far a couple wind. So it stays `float`, and a writhe in a slot of a wind
+pair coils, and not how far a couple wind. So it stays `float`, and a writhe in a slot of a turn
 fails at build time. So do the fractions by which hands rise (`rigid.risen`, `rigid.up`,
 `rigid.over`), and the sign of a path (`plan.Path.direction`).
 
-Cost: a wind written in a message or a recording takes a conversion, as `float(way.at)` does.
+Cost: a turn written in a message or a recording takes a conversion, as `float(way.at)` does.
 `answers.nim` writes a count of turns to JSON through a `%` of its own. Cost: a law that compared
-two whole readings compares their parts, since `==` on a wind is refused (`suites/test_words.nim`).
+two whole readings compares their parts, since `==` on a turn is refused (`suites/test_words.nim`).
 
 ## Radians of the simulation
 
@@ -4165,7 +4200,8 @@ loosen those laws.
 
 **The tables give degrees, and each crossing has a name.** The ranges of the rig and the figures of
 the shoulder are `Degrees` (`rig.HUMAN`, `shoulder.POLE`, `shoulder.SPAN_ADULTS`). `toRadians` reads
-degrees or a wind as an angle, and `toDegrees` and `toTurns` read an angle out.
+degrees or a turn of the simulation as an angle, and `toDegrees` and `toTurnsSimulation` read an
+angle out. A turn of the page reaches no radians, since the page counts the other way about.
 `verdicts.toDegreesWhole` writes each end of a joint for the report.
 
 The engine takes radians of single precision through `rigid.asEngine`, and gives them through
@@ -4175,9 +4211,9 @@ reaches a slot of an angle. A torque reads its angle as `float(angle)`, since a 
 metres and not an angle.
 
 **Each crossing keeps the arithmetic that the simulation had as plain float, to the last bit.**
-`toRadians` reads degrees as `x * PI / 180.0`, and a wind as `2.0 * PI * wind`. Verified by
+`toRadians` reads degrees as `x * PI / 180.0`, and a turn as `2.0 * PI * turn`. Verified by
 `suites/test_route.nim`, which holds each crossing to its arithmetic at each whole degree from -720
-to 720, and at `SAMPLES_WIND` seeded winds.
+to 720, and at `SAMPLES_TURN` seeded turns.
 
 Rejected: `degToRad`, which rounds `x * (PI / 180.0)`. At 6 degrees the two differ in the last bit,
 and each style of the planner keeps a margin of 6 degrees (`walk.STYLES`). The planner is chaotic,
@@ -4325,6 +4361,11 @@ wrong value does not compile (Article IV.2), and no landmark is a bare number (A
   moved to 1, 2 and 3. The C compile, by gcc 13.3.0, stopped with "expected `b3_staticBody` to be
   `0`". No test holds that case.
 - **Other arm.** `body.armOther` gives the arm that a mirror makes of another, in one place.
+- **Styles that laws read.** `Style.first` and `Style.firmSoft` name `STYLES[0]` and `STYLES[13]`,
+  the two styles that the laws of the planner read (`test_plan.nim`). Each alias stands beside
+  `STYLES` in `walk`, since `plan` defines `Style` and cannot import `walk`, which imports `plan`.
+  Cost: an alias names a place in `STYLES`. So a new order of that table moves what it names, and
+  the settings that its doc gives then read wrong.
 - **What stays a number.** The plan finds the trunk and the face of a body by arithmetic over its
   capsules (`plan.nim`, `ord(who) * trunk + t`). The two ends of a connection, the two bounds of a
   pair in `Bounds`, and the two trunk capsules of a recording keep an index. They are not arms.
