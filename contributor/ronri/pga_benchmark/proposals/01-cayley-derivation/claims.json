@@ -6,6 +6,11 @@
       "kind": "suites"
     },
     {
+      "kind": "program",
+      "path": "../12-cayley-cells/laws.nim",
+      "algebras": ["rga2d", "rga3d", "rga4d", "rga5d", "rga6d", "cga3d", "cga4d", "cga5d", "cga6d"]
+    },
+    {
       "kind": "tables",
       "algebras": ["rga3d", "rga4d", "cga4d", "cga5d"],
       "pairs": [

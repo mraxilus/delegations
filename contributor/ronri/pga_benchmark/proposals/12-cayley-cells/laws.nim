@@ -1,6 +1,7 @@
 ## Hold Cayley cell to its bound, order, equality and exports, as `cayley-cells` builds it.
 ##   Evaluation runs this at each algebra its claim names; exit code is verdict of every law.
-##     Library is pin with change of proposal, which builds on no other proposal.
+##     Library is pin with change of proposal, or stack of proposal that builds on it.
+##     P01 runs this on its own stack, so walk reads each table P01 derives there.
 ##   Size law: `add` stops build where cell overflows, so every table fits its cells.
 ##     Law holds size tight too: some cell of ⟑ and of ⟇ holds `TERMS_CELL` terms.
 ##       So smaller cell holds no table.
@@ -13,7 +14,7 @@
 ##       So same terms compare equal, and other terms, order or count do not.
 ##     Every slot past count of every cell of each exported table holds default term.
 ##       Walk runs at run time, so it also holds reads of cell callable there.
-##       Walk reads tables of pin; tables P01, P08 and P03 add are built by same builders.
+##       Walk reads tables of pin by name; tables P08 and P03 add come from P01's builders.
 ##   Read law: `len`, `[]` and `items` of each cell read its terms.
 ##     `$` reads as `seq` of same terms reads, so caller of `$` sees no change.
 ##   Surface law: umbrella exports four reads of cell and no builder, as D34 b of #921 rules.

@@ -254,6 +254,12 @@ direct constructor. It holds each equal to the table of the library in the net t
 cell. The claim of kind `suites` runs it at rga3d, rga4d, cga4d and cga5d. A route that holds in
 one algebra alone skips in the other.
 
+A claim of kind `program` runs `laws.nim` of P12 on this stack, at the nine algebras of P12. Its
+walk reads each slot of each cell of each table that pin exports, which this change derives here.
+So each slot past the count holds the default term. The plain `==` of cells, which P10 uses, then
+reads the terms alone once both land. A run by hand on 2026-12-12 held it at rga2d, cga3d, rga4d,
+cga5d and cga6d, at 408 to 136,256 cells.
+
 A dump on 2026-12-06 prints each table that the claims name, at pin and with this change, at
 rga4d, cga4d and cga5d. Each cell holds the same terms with the same signs on both sides. Only the
 cells that Costs names hold them in another order, and each of those cells holds two terms that
