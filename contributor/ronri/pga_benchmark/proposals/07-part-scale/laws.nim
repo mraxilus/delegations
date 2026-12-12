@@ -40,6 +40,8 @@
 ##     `noise.nim`. So do `samplePlane` and `sampleMotor`, and `noisePin` mirrors `noise` there.
 ##     Fix to one reaches each. Here `samplePoint` takes deviation of each coordinate. So rigid
 ##     laws pass distance / sqrt(3) and draw what `samplePoint` of P06 draws.
+##   P15's `laws.nim` copies `moved`, `largest`, `isReadable`, `unitizeAntidot` and `unitized`.
+##     It copies samplers from `pointAt` to `kinds` too, and fix to one reaches each.
 
 {.experimental: "strictFuncs".}
 

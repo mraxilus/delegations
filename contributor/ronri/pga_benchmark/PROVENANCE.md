@@ -2113,9 +2113,10 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   ran `wedge` at cga5d in 48.49 ns on a Xeon of family 6 model 173, as the stamps at `08a1c416`
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
-- Each evaluation but those of P02, P06, P09, P10 and P13 ran on a Xeon of family 6 model 207, on
-  2026-11-26. Those of P09 and P13 ran on the same model, on 2026-12-05, and the baselines on
-  2026-11-30. The evaluation of P10 ran on model 173, on 2026-11-29, and the sweep on 2026-12-06.
+- The evaluations of the 13 changes ran on a Xeon of family 6 model 207 on 2026-11-26, and the
+  baselines on 2026-11-30. Those of P04, P05, P09, P13 and P14 ran on model 173 on 2026-12-06, as
+  the sweep did. On 2026-12-12, those of P01, P03, P08, P10 and P12 ran on model 207, and those of
+  P07, P11 and P15 on model 173.
   Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
