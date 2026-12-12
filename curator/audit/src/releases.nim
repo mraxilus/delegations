@@ -31,8 +31,9 @@
 ##   Exit 1 where pin of `curator/audit` lags latest release of its series, else 0.
 ##     `nim.yml` reads it weekly, and keeps one issue open while it is 1.
 ##   `--newer` reads newer series instead: one finding for latest release of each, else exit 0.
-##     `nim.yml` keeps second issue open while it exits 1, so each release of newer series
-##         reaches curators, who run test of each open fault of Nim again (CURATOR.md, duty 8).
+##     `nim.yml` keeps second issue open while it exits 1.
+##       So each release of newer series reaches curators.
+##       They run test of each open fault of Nim again (CURATOR.md, duty 8).
 ##     Default run prints no line of newer series, so release of one never moves issue of other.
 ##   Search that cannot stand exits 2, as usage error does.
 ##     Job goes red and `watch.yml` reports it.
