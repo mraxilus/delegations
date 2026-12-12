@@ -2576,7 +2576,7 @@ proc runSuite() {.async.} =
   await settled()
   let within = TEXT_PROBLEM.len + "\n\nmi klama".len
   editor.focused
-  for k in 0 ..< 2:
+  for k in 0..<2:
     selected(within, within)
     editor.inputted("insertText", " ")
     await settled()
@@ -3189,7 +3189,7 @@ proc runSuite() {.async.} =
       discard chip.click()
       expectThat current().text == work.text.to(cstring) and current().is_moved and isAsking(),
           "chip replaces text with whole work at once, and leaves its read to worker"
-      for k in 0 ..< WAIT_BOOK:
+      for k in 0..<WAIT_BOOK:
         if not isAsking() and not current().is_moved: break
         await nextFrame()
       expectThat not current().is_moved and current().stops.len == COUNT_STOPS_ALICE,

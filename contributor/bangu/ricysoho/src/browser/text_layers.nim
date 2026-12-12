@@ -1694,7 +1694,7 @@ func units(model: Model): seq[Unit] =
       next_s = model.words[i + 1].s
       lines = text.slice(model.words[i].e, next_s).lines
       is_paragraph = lines.len > 2 and
-          lines[1 ..^ 2].anyIt(($it).strip(chars = {' ', '\t', '\r'}).len == 0)
+          lines[1..^2].anyIt(($it).strip(chars = {' ', '\t', '\r'}).len == 0)
     if not is_paragraph and ($model.words[i + 1].gloss notin ["I", "NIhO"] or lines.len != 1):
       continue
     var cut = next_s
@@ -5068,7 +5068,7 @@ proc wiredControls() =
   let
     node_works = byId("works")
     found = if node_works.isNull: parsed("[]") else: parsed(node_works.textContent.to(cstring))
-  for k in 0 ..< found.length.to(int):
+  for k in 0..<found.length.to(int):
     let
       work = found[k]
       button = spanned("button", "chip", work.name.to(cstring))

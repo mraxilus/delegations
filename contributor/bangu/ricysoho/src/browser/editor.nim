@@ -489,25 +489,25 @@ func toParagraphs*(text: string): seq[Slice[int]] =
     first = -1  # le cfari be le ca ju'agri
     last = -1  # le fanmo be le romoi linji poi na kunti
     line = 0  # le cfari be le ca linji
-  for at in 0 .. text.len:
+  for at in 0..text.len:
     if at < text.len and text[at] != '\n': continue
 
     # facki lo du'u le linji cu vasru lo kunti lerfu po'o
     var is_blank = true
-    for k in line ..< at:
+    for k in line..<at:
       if text[k] notin {' ', '\t', '\r'}:
         is_blank = false
         break
 
     # fanmo le ju'agri bu'u pa kunti linji gi'a jmina le linji le ju'agri
     if is_blank:
-      if first >= 0: result.add first .. last
+      if first >= 0: result.add first..last
       first = -1
     else:
       if first < 0: first = line
       last = at - 1
     line = at + 1
-  if first >= 0: result.add first .. last
+  if first >= 0: result.add first..last
 
 
 func called*(

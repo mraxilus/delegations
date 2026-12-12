@@ -83,9 +83,9 @@ const  # lo stodi pe le cipra pe le papri
     ##   .i ro tarmi be lo rafsi .e ro lerjo'e cu zvati pa lujvo to `CLL 4.5` .e `CLL 4.6` toi
   WORDS_UNSPLIT = ["bangu", "lo", "coi", "spageti", "djan", ""]
     ## lo valsi poi na lujvo gi'e se fendi no rafsi
-  PARAGRAPHS_TEXT = [("", newSeq[Slice[int]]()), ("mi klama", @[0 .. 7]), ("a\nb", @[0 .. 2]),
-      ("a\n\nb", @[0 .. 0, 3 .. 3]), ("a\n \t\nb", @[0 .. 0, 5 .. 5]),
-      ("\n\na\n\n\n\nb\n\n", @[2 .. 2, 7 .. 7]), (" a\r\n\r\nb ", @[0 .. 2, 6 .. 7]),
+  PARAGRAPHS_TEXT = [("", newSeq[Slice[int]]()), ("mi klama", @[0..7]), ("a\nb", @[0..2]),
+      ("a\n\nb", @[0..0, 3..3]), ("a\n \t\nb", @[0..0, 5..5]),
+      ("\n\na\n\n\n\nb\n\n", @[2..2, 7..7]), (" a\r\n\r\nb ", @[0..2, 6..7]),
       ("\n \n", newSeq[Slice[int]]())]
     ## lo selci'a .e lo stuzi be ro ju'agri be ke'a to `#1277D4` toi
     ##   .i pa linji poi vasru lo kunti lerfu po'o cu fendi lo ju'agri
@@ -662,11 +662,11 @@ suite "Internal: Editor":
   test "Text outside paragraphs holds blanks alone, and each sample of page is one paragraph":
     for (_, text) in SAMPLES:
       let paragraphs = text.toParagraphs
-      checkpoint text[0 ..< min(text.len, 40)]
-      check paragraphs == @[0 .. text.high]  # `#1277D4`
+      checkpoint text[0..<min(text.len, 40)]
+      check paragraphs == @[0..text.high]  # `#1277D4`
     for (text, _) in PARAGRAPHS_TEXT:
       var is_inside = newSeq[bool](text.len)
       for paragraph in text.toParagraphs:
         for at in paragraph: is_inside[at] = true
-      for at in 0 ..< text.len:
+      for at in 0..<text.len:
         if not is_inside[at]: check text[at] in {' ', '\t', '\r', '\n'}  # `#1277D4`
