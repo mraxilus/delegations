@@ -625,8 +625,14 @@ suite "Internal: Editor":
       check partsLujvo(word) == parts  # `CLL 4.5` `CLL 4.6`
 
 
-  test "Word that is no lujvo gives no parts, and rafsi that several words share stands alone":
+  test "Word that is no lujvo gives no parts, and rafsi of no word or of many words stands alone":
     for word in WORDS_UNSPLIT:
       checkpoint word
       check partsLujvo(word).len == 0  # `CLL 4.5`
     check partsLujvo("brodymre") == @["brod", "merli"]  # `#1415`
+    check partsLujvo("becrai") == @["bec", "traji"]  # `#1415`
+
+
+  test "Lujvo that splits two ways gives no parts":
+    # no valsi poi se djuno cu se fendi re porsi to `ambiguous` pe `test_meanings.nim` toi
+    skip()

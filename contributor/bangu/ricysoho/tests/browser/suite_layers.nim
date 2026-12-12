@@ -30,6 +30,11 @@ const  # lo stodi pe le cipra pe lo linji
   COUNT_CASES_LEAST = 8  ## lo du'u le sabji samtci cu sabji su'o xo kau se cipra
   COUNT_SIGNS_LEAST = 3
     ## lo du'u le se cipra cu vasru su'o xo kau sinxa poi zvati no valsi to `D3 a` pe `#1101` toi
+  COUNT_GLOSSES_LEAST = 400
+    ## lo du'u le cipra cu tcidu le glico valsi be su'o xo kau valsi poi pa sinxa na sinxa ke'a
+    ##   .i le se cipra cu vasru 490 valsi .e 31 valsi poi pa sinxa cu sinxa ke'a
+  COUNT_GLOSSES_PARTS_LEAST = 3
+    ## lo du'u le cipra cu tcidu su'o xo kau lujvo poi le liste na vasru ke'a to `#1415D1 b` toi
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
@@ -463,6 +468,7 @@ proc runSuite() {.async.} =
   drawn(cstring(texts[0]).toModel, none((int, int, bool)))
   await nextFrame()
   expectThat $lesson.textContent.to(cstring) == TEXT_START, "lesson opens with its call to point"
+  var (glosses_read, glosses_parts) = (0, 0)
   for k, text in texts:
     let
       model = cstring(text).toModel
@@ -505,6 +511,8 @@ proc runSuite() {.async.} =
         expectThat $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) ==
             expected[4], "word takes gloss under it that native build gives, and unlisted lujvo " &
             "glosses of its parts: " & $word.text
+        inc glosses_read
+        if " + " in expected[4]: inc glosses_parts
       var holding: seq[int]
       for b, bar in model.bars:
         if bar.first <= i and i <= bar.last: holding.add b
@@ -516,6 +524,10 @@ proc runSuite() {.async.} =
         expectThat $button.textContent.to(cstring) == bar.nameDrawn,
             "bar of path takes name it takes under text: " & $word.text
       expectThat partKeys().len == 0, "word lists no parts: " & $word.text
+  expectThat glosses_read >= COUNT_GLOSSES_LEAST and glosses_parts >= COUNT_GLOSSES_PARTS_LEAST,
+      "cases hold " & $COUNT_GLOSSES_LEAST & " glosses under words and " &
+      $COUNT_GLOSSES_PARTS_LEAST & " of parts; got `" & $glosses_read & "` and `" &
+      $glosses_parts & "`"
   scrolledTop()
   ended "Lesson teaches word under pointer, its meaning and each bar that holds it as path"
 
