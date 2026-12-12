@@ -4,7 +4,7 @@
 ##   VI.2: sentence of Nim comment fits within 100 characters.
 ##   VI.10: claim of Nim comment opens with capital and closes with period, and names stand in
 ##       backticks.
-##   X.1: fence fix cannot read is reported in place of both.
+##   X.1: fence fix cannot read is reported in place of each.
 
 {.experimental: "strictFuncs".}
 

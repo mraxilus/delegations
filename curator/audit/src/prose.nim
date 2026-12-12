@@ -13,7 +13,9 @@
 ##   Form of comment, summary of doc and width of sentence are read by knoller.
 ##     Its modules are `claims.nim`, `outlines.nim` and `sentences.nim`.
 ##     They are read in Nim alone, off fenced lines, as `koch fix` reads them.
-##     They join ahead of rest of step 4 of issue #443, as Architect ruled (`D1 a` there).
+##     They join ahead of rest of step 4 of issue #443.
+##       Form and summary join as Architect ruled (`D1 a` there).
+##       Width of sentence joins as #1272 asks.
 ##     Outline of doc (VI.2), which `checkOutlines` reports beside summary, waits with that step.
 ##     Step 4 runs `checkFormatting` of tree, which reads these rules and fence.
 ##       It drops `checkSentencesUnfenced` then, or each finding of these reports twice.
@@ -31,7 +33,7 @@
 ##   Cost: label `A` (as in "Appendix `A`") is flagged unless written in backticks.
 ##   Cost: only English articles; other languages' articles pass.
 ##   Cost: doc of other kind, as `/** */` of TypeScript, is read by none; reading holds VI.1 there.
-##   File whose fence fix cannot read takes neither check of form.
+##   File whose fence fix cannot read takes no check of form.
 ##     It reports fence alone, as `koch fix` and knoller do (`checkFence`).
 ##     So broken fence hides no comment from check.
 
