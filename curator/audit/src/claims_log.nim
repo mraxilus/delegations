@@ -821,7 +821,7 @@ proc logStop*(
   ## Add claims of current model turn to log of branch, as `stop` does at each stop that passes.
   ##   Else add them to `waiting`.
   ##   Stop that refuses, by `refusal`, writes none, so reflection written again stands (#1380).
-  ##     Reply to refusal always passes, and reads refused turn too (`claimsTurn`).
+  ##     Reply to refusal always passes (`verdictStop`), and reads refused turn too (`claimsTurn`).
   ##   Count claims written, or -1 where read or write fails.
   ##   Error goes to stderr, so log that cannot be written refuses no turn.
   if refusal.len > 0: return 0

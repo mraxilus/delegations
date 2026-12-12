@@ -418,7 +418,7 @@ proc runHook(root, event, input: string): int =
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
-      #   Key keeps row from second write, and failed write blocks no turn.
+      #   Key skips row whose key log holds, and failed write blocks no turn.
       discard logStop(root, branch_root, pathWaiting(), turn.subagents, reason, is_reply = is_reply)
       # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
       discard commitClaims(root, branch_root)
