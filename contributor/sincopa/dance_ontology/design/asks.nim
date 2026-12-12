@@ -34,7 +34,7 @@ type  #  Define rest simulation is told, and one still card it is asked.
     head*: Body  ## Name whose crown joined hands go over: one who turns.
                     ##   Connection goes round dancer whose facing turns against it.
     is_either_way*: bool  ## Tell whether couple may be wound to this facing either way about:
-                    ##   card that draws same picture turned either way fixes neither.
+                    ##     card that draws same picture turned either way fixes neither.
     over*: Option[body.Arm]  ## Name lead's arm card lays over at lead's crossing, or none.
                              ##   Still holds only where pose lays it so (`walk.standsAt`).
     straight*: Option[body.Arm]
@@ -191,8 +191,8 @@ func stillAsks*(): seq[StillAsk] =
           over: none(body.Arm),
         )
   # Ask `C` and `D`: two chains, seven positions each, half turn apart.  Each wound position names
-  # lead's arm on top at first crossing by its wind (`route.armOver`).  Swan, each end of
-  # chain, names arm it draws straight too, as its facing sets it (`route.straightArm`).
+  #     lead's arm on top at first crossing by its wind (`route.armOver`).  Swan, each end of
+  #     chain, names arm it draws straight too, as its facing sets it (`route.straightArm`).
   for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:
     for i, wind in STEPS:
       result.add StillAsk(

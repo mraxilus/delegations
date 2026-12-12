@@ -1,31 +1,31 @@
 ## Record sweeps for rig viewer, as `design/rig.json`.
 ##
 ##   Run at build time, natively: engine is C, page is script in browser.  So every
-##     figure page draws is found here and played there.
+##       figure page draws is found here and played there.
 ##   Written beside source rather than under `build/`, and recorded by verb of its own, as
-##     `design/modelled.json` is.  Recording costs eight sweeps and one stance search for each
-##     still card that mirrors no other.  Every `pages` run would pay for it.  `rig_page`
-##     folds it into page, which is published as single document and so may leave nothing to
-##     fetch.  Its jobs share one queue with modelled's (`design/record`).
+##       `design/modelled.json` is.  Recording costs eight sweeps and one stance search for each
+##       still card that mirrors no other.  Every `pages` run would pay for it.  `rig_page`
+##       folds it into page, which is published as single document and so may leave nothing to
+##       fetch.  Its jobs share one queue with modelled's (`design/record`).
 ##   Each sweep is planned way, at band of its hold, however far walk would carry it
-##     (`seen.shown`).  It says so (`planned`): it keeps no moment that gave, and its last moment
-##     stands.
+##       (`seen.shown`).  It says so (`planned`): it keeps no moment that gave, and its last moment
+##       stands.
 ##   What is constant through sweep is written once.  That is radius and owner of each
-##     capsule, and each joint's two ends.  Only what moves is written per
-##     moment.  Straight transcription ran to four megabytes; this is fifth of
-##     that and says exactly as much.
+##       capsule, and each joint's two ends.  Only what moves is written per
+##       moment.  Straight transcription ran to four megabytes; this is fifth of
+##       that and says exactly as much.
 ##
 ##   Every still card of Reference is recorded beside sweeps, one moment each.
 ##     Each is wound to its facing as `walk.stood` winds it, so viewer can lay simulation's
-##     answer beside each cell.
+##         answer beside each cell.
 ##   Each answered still is kept once.  Reflected twin card (`walk.twinAnswering`) keeps none of
-##     its own.  It names card that keeps still it mirrors (`mirror`), and page mirrors that
-##     still (`design/twins`).  Twin whose answer no card asks keeps answer itself, under its
-##     own name.
+##       its own.  It names card that keeps still it mirrors (`mirror`), and page mirrors that
+##       still (`design/twins`).  Twin whose answer no card asks keeps answer itself, under its
+##       own name.
 ##
 ##   Recording is kept with stamp of physics, jobs and this verb (`design/stamps`).  Verb
-##     whose stamp is unchanged records nothing again.  Page leaves stamp out, so page changes
-##     only where recording does.
+##       whose stamp is unchanged records nothing again.  Page leaves stamp out, so page changes
+##       only where recording does.
 
 {.experimental: "strictFuncs".}
 
@@ -70,19 +70,19 @@ const  #  List sweeps worth watching, and round figures of recording.
     ## List eight sweeps worth watching: four holds above, and two chains at each lower level.
     ##   Lower levels are where floor and engine still argue.
     ##   Above is where sections `B` to `G` are drawn, and where section `A`, which draws no
-    ##     level, is asked.
+    ##       level, is asked.
     ##   Reached by `design/floors`, which plans each at band of its hold, and by
-    ##     `tests/suites/test_asks`, which counts them.
+    ##       `tests/suites/test_asks`, which counts them.
   PLACE = 4  ## Count decimal places kept.
             ##   Tenth of millimetre on lengths, and finer than any reading on angles.  More is
-            ##     noise from solver's own jitter.
+            ##       noise from solver's own jitter.
             ##   Reached by `tests/suites/test_asks` through `{.all.}`.
 
 
 func toFigure(value: float): string =
   ## Write shortest text that still says figure to `PLACE`, with no trailing nought.
   ##   Nought is written `0` rather than `0.0000`.  File holds tens of thousands
-  ##     of them, and page reads both same way.
+  ##       of them, and page reads both same way.
   if abs(value) < 0.5 / (10.0^PLACE):
     return "0"
   result = formatFloat(value, ffDecimal, PLACE)
@@ -106,11 +106,11 @@ func wrap(text: string, width = 96): string =
   ## Wrap whole field, name and all, breaking long run of figures across lines after commas.
   ##   Rejected: wrapping after its name, which runs first line past hundred columns.
   ##   Charter holds every committed file to hundred columns.  One sweep's points on one line
-  ##     runs to hundreds of thousands.
+  ##       runs to hundreds of thousands.
   ##   Break is decided before piece is written, not after.  Deciding after lets
-  ##     line run one whole figure past width.
+  ##       line run one whole figure past width.
   ##   Only figures go through here, never text.  Hold's name carries comma of its
-  ##     own, and breaking inside it would be breaking inside string.
+  ##       own, and breaking inside it would be breaking inside string.
   var
     line = 0
     i = 0
@@ -223,7 +223,7 @@ func jobs*(): seq[Job] =
 func toLinks(cut: Cut): seq[Link] =
   ## Join hands sweep `cut` holds: lead's arm to follow's, one link for each pair it names.
   ##   Reached by `design/floors`, which plans same sweeps, and `tests/suites/test_asks` through
-  ##     `{.all.}`.
+  ##       `{.all.}`.
   for (lead_arm, follow_arm) in cut.arms:
     result.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
 

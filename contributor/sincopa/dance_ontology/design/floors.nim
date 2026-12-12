@@ -40,7 +40,7 @@ func indexStyle(style: Style): Option[int] =
 
 proc main() =
   ## Plan each rig sweep toward `walk.MOST` at band of its hold, follow turning, and print its
-  ##   row.
+  ##     row.
   keepAnswers()
   for cut in SHOWN:
     let

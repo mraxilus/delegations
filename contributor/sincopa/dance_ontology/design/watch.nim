@@ -10,7 +10,7 @@
 ##     Twin card shows still it names, mirrored.
 ##       So which still that is comes from recording, never from here.
 ##     Cost: still two watched cards show is written twice, as itself and mirrored.  Accepted
-##       -- card that comes to show other still then moves, and watch says so.
+##         -- card that comes to show other still then moves, and watch says so.
 ##   Card whose still holds no pose is written with no capsule, so verb records that too.
 ##   Fixture is written by `tools/build.nim watched`, by hand.
 ##     It is written in pull request that moves those stills.

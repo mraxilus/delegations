@@ -24,7 +24,7 @@ from ../src/dance_ontology/measure import isNoughtSquare
 
 const  #  Set longest dab, and steps from shade to light.
   DAB = 0.04  ## Set longest dab one capsule is painted in, metres: torso in eight, upper arm in
-              ##   six, sphere in one.
+              ##     six, sphere in one.
   LEVELS* = 255  ## Set steps `Shades` mixes from shade to light.
     ##   Light between two steps takes nearer.
     ##     That moves each channel at most `0.5 * 255 / LEVELS` before rounding.
@@ -108,8 +108,8 @@ func litAt*(fore: Seen, s: float): float =
   ##     Side of body toward where they face is light, and other side dark.
   ##     Body facing eye is light all over, and one facing away dark all over.
   ##     Rounded body's normal at that offset has that much of facing across
-  ##     screen and rest toward eye.  Architect: see facing without chevrons on
-  ##     floor and lines at shoulder height, which were noise.
+  ##         screen and rest toward eye.  Architect: see facing without chevrons on
+  ##         floor and lines at shoulder height, which were noise.
   let across = sqrt(fore.x * fore.x + fore.y * fore.y)
   clamp(0.5 + 0.5 * (s * across + sqrt(max(0.0, 1.0 - s * s)) * fore.depth), 0.0, 1.0)
 

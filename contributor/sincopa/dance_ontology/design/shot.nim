@@ -4,13 +4,13 @@
 ##     This is cheap half of checking they run.
 ##     For expensive half, take two shots one moment apart and diff them.
 ##   Compiled to javascript and run under node, so workbench stays one
-##     language:
+##       language:
 ##       ```
 ##       nim js --hints:off -d:nodejs -o:build/design/shot.js design/shot.nim
 ##       node build/design/shot.js build/design/reference.html /tmp/reference
 ##       ```
 ##     Cost of port: one page of foreign-function glue for thirty lines of
-##       work.  Accepted -- one language in repo is worth one page.
+##         work.  Accepted -- one language in repo is worth one page.
 ##   Neither playwright nor chromium is named by path here.
 ##     Path names one machine's layout.
 ##     Browser version inside one pins in least durable place there is (repository issue 62).

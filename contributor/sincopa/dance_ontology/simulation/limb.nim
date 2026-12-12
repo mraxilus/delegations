@@ -1,21 +1,21 @@
 ## Read one arm: four points it lies at, and what each joint reads off them.
 ##
 ##   Arm is three rigid links: upper arm, forearm and hand.  Its joints are
-##     shoulder that swings and twists, elbow that bends, and wrist that bends any
-##     way.  Forearm's own rotation is left free: it turns palm.  And
-##     join, where hand meets partner's, is one point.
+##       shoulder that swings and twists, elbow that bends, and wrist that bends any
+##       way.  Forearm's own rotation is left free: it turns palm.  And
+##       join, where hand meets partner's, is one point.
 ##   Given shoulder and join, pose has three freedoms.  Two are which way
-##     hand points off wrist.  One is where elbow sits on
-##     circle its two-link chain leaves it.  Everything else follows.
+##       hand points off wrist.  One is where elbow sits on
+##       circle its two-link chain leaves it.  Everything else follows.
 ##   Arm is laid only for laws, so laying lives beside them (`tests/kinematics.nim`, Article IX.11).
 ##     Laying works from those three numbers and from its joints.
 ##   Joints are read back off pose, in body's own terms.  Left arm
-##     is read in mirror, so that one set of ranges serves both.
+##       is read in mirror, so that one set of ranges serves both.
 ##     Shoulder's twist is read swing-and-twist.  Arm at rest hangs
-##     down with elbow bending forward.  At any other direction,
-##     resting plane is carried there by least rotation.  Twist is
-##     how far actual elbow plane is turned from it.  That reading is
-##     continuous everywhere but vertical arm, which no hold reaches.
+##         down with elbow bending forward.  At any other direction,
+##         resting plane is carried there by least rotation.  Twist is
+##         how far actual elbow plane is turned from it.  That reading is
+##         continuous everywhere but vertical arm, which no hold reaches.
 ##     Cost: reading is convention, and anatomists have three.  Accepted.
 ##       This one has its one singularity where no dancer's arm goes.
 ##       Ranges cited for it are ordinary clinical ones.
@@ -46,7 +46,7 @@ const  #  Hold arm's rest, and bend under which elbow reads straight.
                                ##   Reached by `tests/kinematics.nim`, through `{.all.}`, so arm
                                ##       laid from its joints rests as read here.
   REST_PLANE = (1.0, 0.0, 0.0)  ## Hold its elbow plane's normal at rest: bending
-                               ##   forward, with arm read as right arm.
+                               ##     forward, with arm read as right arm.
                                ##   Reached by `tests/kinematics.nim`, as `REST_DOWN` is.
   STRAIGHT = toRadians(5'deg)
     ## Bound bend below which elbow has no plane, so no twist is read off it.
@@ -56,11 +56,11 @@ func pointCarried*(rig: Rig, pose: ArmPose): Vector =
   ## Locate where hand is carried, which band is asked of.
   ##   It is `rig.carry` past wrist, on hand's own line from wrist through join.
   ##   Between join of palm grip and that of finger grip, since neither serves.  Asked of
-  ##     fingertips, wrist and elbow passed under crown band at head's height.  Left to right
-  ##     over crown stopped by swing at 0.40 to 0.42 of turn from 0.36 to 0.46 m.  From
-  ##     0.48 m it turned free with follow's arm behind head, at end of its swing.  Left to
-  ##     right at torso leapt 244 mm in one moment.  Asked at middle of palm, same-name
-  ##     chain wound half turn held from no distance.  Measured 2026-10-08.
+  ##       fingertips, wrist and elbow passed under crown band at head's height.  Left to right
+  ##       over crown stopped by swing at 0.40 to 0.42 of turn from 0.36 to 0.46 m.  From
+  ##       0.48 m it turned free with follow's arm behind head, at end of its swing.  Left to
+  ##       right at torso leapt 244 mm in one moment.  Asked at middle of palm, same-name
+  ##       chain wound half turn held from no distance.  Measured 2026-10-08.
   pose.wrist + unit(pose.join - pose.wrist).get * rig.carry  # Link: hand holds past wrist.
 
 
@@ -72,7 +72,7 @@ func ownTerms*(axes: Axes, arm: Arm, point: Vector): Vector =
 func swing*(axes: Axes, arm: Arm, pose: ArmPose): Swing =
   ## Read every joint but twist off pose, in body's own terms.
   ##   Twist is read apart, off elbow's plane that upper arm and forearm here give
-  ##     (`twistShoulder`).
+  ##       (`twistShoulder`).
   let
     shoulder_point = ownTerms(axes, arm, pose.shoulder)
     elbow_point = ownTerms(axes, arm, pose.elbow)
@@ -103,7 +103,7 @@ func twistShoulder*(arm_swing: Swing): Radians =
 
 func joints*(axes: Axes, arm: Arm, pose: ArmPose): Joints =
   ## Read every joint off pose, in body's own terms, body's
-  ##   axes already worked out.
+  ##     axes already worked out.
   let arm_swing = swing(axes, arm, pose)
   result = arm_swing.joints
   result.twist = twistShoulder(arm_swing)

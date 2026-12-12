@@ -68,7 +68,7 @@ func toHolds(target: Frame): Holds {.compileTime.} =
 
 func poseFor(is_facing: bool): Pose {.compileTime.} =
   ## Stand couple up: lead facing up page, follow facing them
-  ##   or facing away.
+  ##     or facing away.
   ##   Canonicalised like every other pose, though at rest it changes nothing.
   ##     Canonical form is what makes two poses of same configuration same picture.
   ##     This should not be one place it is skipped.
@@ -83,8 +83,8 @@ func renderScene(target: Frame; is_facing, is_clockwise: bool): string {.compile
   ##     Free hand is same outline at half strength.
   ##     What is held is said by connection running out of it.
   ##   No captions: this picture is drawn as small as node on map, where
-  ##     word beside hand is smudge.  Shape says whose hand it is and
-  ##     colour says which side, and both survive any size.
+  ##       word beside hand is smudge.  Shape says whose hand it is and
+  ##       colour says which side, and both survive any size.
   ##   Where frame says which connection is over, that stands.
   ##   Where it says nothing and follow is turned, its two connections cross.
   ##     Which one is over follows which way follow turned.
@@ -124,8 +124,8 @@ func sceneFor*(target: Frame; is_facing, is_clockwise: bool): string =
   ##     It is not state, so there is nothing to draw and nothing to make up.
   ##     That is empty value of Article IV.4.
   ##   `is_clockwise` is read only where follow is turned, and says which way
-  ##     follow turned to get there.  Caller does that arithmetic, since
-  ##     naming it here would need `rotation`'s words.
+  ##       follow turned to get there.  Caller does that arithmetic, since
+  ##       naming it here would need `rotation`'s words.
   let at = indexFrame(target)
   if at.isNone:
     return ""

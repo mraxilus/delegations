@@ -4,9 +4,9 @@
 ##   That is which hand of lead holds which hand of follow, and how arms lie where they overlap.
 ##   It is state of ontology.
 ##   Every non-rotating move is change of frame, and every change is derived
-##     from three physical facts:
+##       from three physical facts:
 ##     Hand holds at most one hand, and hand of follow is held by at most one
-##       hand of lead.
+##         hand of lead.
 ##     Partners face each other.
 ##       So lead hand reaches *opposite* hand of follow without crossing midline between bodies.
 ##       It reaches *same-named* hand only by crossing it.
@@ -137,10 +137,10 @@ func isValid*(frame: Frame): bool =
   ##       Hand joined to two things is ambiguous lead.
   ##     It is what makes state space finite.
   ##     Law is what sends hand-off through free frame rather than through
-  ##       moment where two hands hold one.
+  ##         moment where two hands hold one.
   ##   Arm order is recorded exactly where forearms overlap.
   ##     So two frames that dancer cannot tell apart cannot be different
-  ##       values.
+  ##         values.
   if frame.hold[Side.Left].isSome and frame.hold[Side.Left] == frame.hold[Side.Right]:
     return false
   frame.over.isSome == frame.isOverlapping
@@ -312,7 +312,7 @@ func describe*(frame: Frame): string =
   ## Name frame in vocabulary of ontology.
   ##   Frame that holds nothing is `free`, and not `open`, which is taken.
   ##     Dancers call hand-to-hand frame named here `Left-to-right and Right-to-left` open
-  ##       position.
+  ##         position.
   ##     Reader who knows dance would meet `open` on picture with no connection in it at all.
   ##       They would read it as one with two.
   ##   `free` is what frame already is.
@@ -327,7 +327,7 @@ func brief*(frame: Frame): string =
   ##     It will not fit down side of matrix, or across top of it.
   ##     There choice is between abbreviating it and wrapping it over three lines.
   ##     Wrapped, reader has to parse paragraph per axis; abbreviated,
-  ##       `L-to-l over R-to-r` is read in one glance.
+  ##         `L-to-l over R-to-r` is read in one glance.
   ##   Nothing is lost, because hand's case is whole of what says whose it is.
   ##     Letter has case: `L` is lead's where `l` is follow's, exactly as words are.
   ##     See `nameLead`.
@@ -342,10 +342,10 @@ func position*(frame: Frame): string =
   ##   Workbook asks whether two crossing orders are one position or two.
   ##     They are one position and two states.
   ##   No couple can pass between them without `cut`, but by whole turn held above, through
-  ##     neutral (`rotation.canonical`).
+  ##       neutral (`rotation.canonical`).
   ##     So machine that merged them would offer move arms forbid.
   ##     Naming scheme that separated them would report new position every time arm changed
-  ##       height.
+  ##         height.
   ##   Keeping both readings costs one function.
   var plain = frame
   plain.over = none(Side)

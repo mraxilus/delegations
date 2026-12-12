@@ -1,13 +1,13 @@
 ## Describe two bodies standing somewhere and facing some way, and where their
-##   shoulders are.
+##     shoulders are.
 ##
 ##   Body is rig's stack of cylinders on vertical axis.  So all it has of
-##     its own is plan position and facing.  Facing accumulates: two
-##     whole turns are not no turns to anyone counting them.  Couple's
-##     twist is read off difference.
+##       its own is plan position and facing.  Facing accumulates: two
+##       whole turns are not no turns to anyone counting them.  Couple's
+##       twist is read off difference.
 ##   Simulation has its own `Arm` and `Body` on purpose.  Ontology next door
-##     has enums near these in meaning, and this directory shares nothing with
-##     it.  Thus what simulation says is evidence rather than echo.
+##       has enums near these in meaning, and this directory shares nothing with
+##       it.  Thus what simulation says is evidence rather than echo.
 
 {.experimental: "strictFuncs".}
 
@@ -85,7 +85,7 @@ func twist*(stances: array[Body, Stance]): Radians =
 
 func turned*(stances: array[Body, Stance], who: Body, turns: TurnsSimulation): array[Body, Stance] =
   ## Give stances with one body turned on its spot by `turns` whole turns,
-  ##   anticlockwise seen from above.
+  ##     anticlockwise seen from above.
   result = stances
   result[who].facing = result[who].facing + toRadians(turns)
 

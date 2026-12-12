@@ -1,7 +1,7 @@
 ## Hold chrome Reference and rig viewer both use: style sheet and wrapper.
 ##
 ##   What they share is palette and furniture, which is here so it
-##     cannot drift between them.
+##       cannot drift between them.
 ##   Rig viewer is wrapped here too.
 ##     It also takes Reference's own sheet back from built page (`rig_page.styleSheetReference`).
 ##     So its cards dress as Reference's do.
@@ -136,7 +136,7 @@ code { font: 0.88em var(--mono); background: var(--wash); padding: 0.1em 0.35em;
   </pattern>
 </defs></svg>
 """ ## Hold whole shared style sheet, plus hatch patterns `above`
-    ##   fill points at.
+    ##     fill points at.
     ##   Colour values of shared palette live here, and `style.nim` names custom properties.
     ##     Reference adds colours of its rulings (`--keep`, `--drop`, `--mend`).
     ##   Each stack: own font family, Noto Sans Math, Commit Mono, then generic family (X.8).

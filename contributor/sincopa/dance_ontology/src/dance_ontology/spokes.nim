@@ -2,10 +2,10 @@
 ##
 ##   Map of everything answers "what is there"; this answers "what now".
 ##     Frame couple hold sits in middle, and every move away
-##     from it is spoke: nothing else is drawn.
+##         from it is spoke: nothing else is drawn.
 ##     Cost of drawing nothing else: whole ontology is not visible here
-##       -- map keeps that job.  Accepted -- everything else is
-##       distraction from one decision being made.
+##         -- map keeps that job.  Accepted -- everything else is
+##         distraction from one decision being made.
 ##   Spokes keep map's sense of direction.
 ##     Move `collect` takes hand, so it points up; `drop` releases one, so it points down.
 ##     Compound move is two moves and goes out to side.
@@ -52,7 +52,7 @@ const  #  Lay out spokes: middle, nodes, length and spread of spokes, and names.
   SIZE_LABEL* = 11  ## Set size name is drawn at, in drawing's own units.
   SIZE_LABEL_LEAST* = 8
     ## Set smallest name may end up on screen, once drawing has been
-    ##   shrunk.
+    ##     shrunk.
   PLACES_UNIT* = 3  ## Count decimal places style sheet writes least unit to.
     ##   Drawing shrinks to whatever room there is.
     ##     Whole of it shrinks together, names included.
@@ -143,7 +143,7 @@ func styleClose*(): string =
 func fanned(spokes: seq[Spoke], base: Degrees): seq[Spoke] =
   ## Place spokes of one kind about `base`, `STEP_SPOKE` apart.
   ##   Crowded fan reaches further out, so that its spokes end up as far apart
-  ##     as pair of them would be.
+  ##       as pair of them would be.
   for index, spoke in spokes:
     var placed = spoke
     placed.angle = base + (float(index) - float(spokes.len - 1) / 2) * STEP_SPOKE
@@ -219,7 +219,7 @@ func textHalf(lines: seq[string]): int = spanPlate(lines)[0] div 2
 func naming(x, y: int; lines: seq[string]; colour: string): string =
   ## Draw name of spoke, over plate so that it reads across its line.
   ##   `map.stack`, in this drawing's own font and ink: one plate rule, worn
-  ##     by both views.
+  ##       by both views.
   stack(x, y, lines, fontLabel(SIZE_LABEL) & "; fill: " & colour, "spoke-plate")
 
 
@@ -232,7 +232,7 @@ func windowFrame*(here: Frame, ways: seq[Spoke]): (int, int, int, int) =
   ##     So bounds that hold one frame are not bounds that hold another.
   ##     This is what window is cut to; it is not what frame is drawn in.
   ##   Window is cut to drawing and drawing slides under it, which is why
-  ##     both have to move together.
+  ##       both have to move together.
   ##   `ways` are `spokesFrame(here)`, which caller that has them hands in.
   const pad = 14
   # Frame's name is often wider than frame it names, and name is part of drawing.
@@ -302,7 +302,7 @@ func classSpoke(spoke: Spoke, motion: Motion, taken: Option[Frame]): string =
 
 func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): string =
   ## Draw frame couple hold, every way out of it, and move being
-  ##   made.
+  ##     made.
   ##   While move is being told, this draws frame it is being made *from*.
   ##     Whole sentence happens in this one drawing, without page touching it again.
   ##     Ways not taken fold, and mark passes along way taken.
@@ -363,7 +363,7 @@ func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): str
       "<title>" & here.describe & ", and every move away from it</title>"
 
   # Each way out in turn: its branch from middle, then frame and
-  # name it carries.
+  #     name it carries.
   for spoke in ways:
     let
       (x, y) = endSpoke(spoke)

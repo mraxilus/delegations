@@ -5,7 +5,7 @@
 ##   Number is written with one decimal and no negative zero.
 ##     So two poses that are same pose emit same markup.
 ##     Cost of one decimal: two points less than one twentieth apart write as
-##       one point.  Accepted -- at drawing scale that distance says nothing.
+##         one point.  Accepted -- at drawing scale that distance says nothing.
 
 {.experimental: "strictFuncs".}
 
@@ -23,7 +23,7 @@ type Point* = tuple  ## Define position on page, in SVG's own axes.
 func numeral*(value: float): string =
   ## Write one decimal and no negative zero, i.e. `-0.04` comes out as `0`.
   ##   Two poses that are same pose must emit same markup, not `0`
-  ##     against `-0`.
+  ##       against `-0`.
   let written = formatFloat(value, ffDecimal, 1)
   if written in ["0.0", "-0.0"]:
     return "0"

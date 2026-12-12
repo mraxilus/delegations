@@ -3,8 +3,8 @@
 ##   Each arm is recoloured as arm of other side.
 ##
 ##   Recording keeps each answered still once (`design/rig`).  Twin card keeps none of its
-##     own: it names card whose still it mirrors (`mirror`).  Where no card asks that answer,
-##     twin card keeps answered still itself, and names itself.
+##       own: it names card whose still it mirrors (`mirror`).  Where no card asks that answer,
+##       twin card keeps answered still itself, and names itself.
 ##   Mirror flips every point's x, which is across couple's line, and every turn's sign.
 ##     Each arm's capsules keep their place and take other arm's name.
 ##       So page paints them in other arm's colour.

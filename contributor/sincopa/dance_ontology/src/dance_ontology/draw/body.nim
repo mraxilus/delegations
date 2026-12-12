@@ -1,27 +1,27 @@
 ## Draw one dancer: circle, with small chevron at its centre for
-##   facing.
+##     facing.
 ##
 ##   Boundary is circle of `RADIUS_BODY`, one constant read by drawing, hands and routing.
 ##     So "on border" is true by construction rather than by two pieces of code agreeing.
 ##     Cost of circle: dancer of any other shape changes every reader of
-##       that constant.  Accepted -- dancer seen from above is round, and
-##       nothing on bench has wanted otherwise.
+##         that constant.  Accepted -- dancer seen from above is round, and
+##         nothing on bench has wanted otherwise.
 ##   Rim is drawn quiet and whole, broken only where hand mark sits on it.
 ##     How far arm has been carried round is said by connection wrapping body.
 ##     It is not said by second arc filling up around it.
 ##     Cost of quiet rim: arm carried past full turn looks like one
-##       carried less.  Accepted while nothing on bench stores more than
-##       one turn; `PROVENANCE.md` keeps question open.
+##         carried less.  Accepted while nothing on bench stores more than
+##         one turn; `PROVENANCE.md` keeps question open.
 ##   Hands sit on rim, each in its own side's colour, lead's one shade
-##     deeper than follow's.
+##       deeper than follow's.
 ##     Cost of hands on rim: hand cannot be drawn reaching across body.
 ##       So what arm does is said entirely by its connection.
 ##       Accepted -- rule 3 places hands at rim's slots and nowhere else.
 ##   Six spots of rule 3 are bearings off dancer's own facing, never off page.
 ##     Turn dancer and their spots turn too.
 ##     Cost of dancer-relative bearings: reader comparing two dancers'
-##       spots must turn one in their head.  Accepted -- rule is worded
-##       from dancer's own front, and drawing follows rule.
+##         spots must turn one in their head.  Accepted -- rule is worded
+##         from dancer's own front, and drawing follows rule.
 
 {.experimental: "strictFuncs".}
 
@@ -124,7 +124,7 @@ func sendsHold*(level: Option[Level], modifier: Option[Modifier]): Option[Sends]
 
 func bearingHand*(facing: Degrees, arm: Arm, wind = 0'deg): Degrees =
   ## Get bearing hand sits at: round from front, past rest spot
-  ##   by however far arm has been carried.
+  ##     by however far arm has been carried.
   facing + (if arm == Arm.Left: -1.0 else: 1.0) * (BEARING_HOME + wind)
 
 
@@ -181,9 +181,9 @@ func rim*(centre: Point; bearing_start, bearing_stop: Degrees; width = WIDTH_RIM
 
 func pointsChevron*(centre: Point, facing: Degrees): array[3, Point] =
   ## Get three points chevron is drawn through: wing, apex,
-  ##   other wing.
+  ##     other wing.
   ##   One source for shape, so drawing and anything that has to
-  ##     keep off it read same V (rule 22).
+  ##       keep off it read same V (rule 22).
   let
     angle = radians(facing)
     forward = (x: sin(angle), y: -cos(angle))
@@ -198,8 +198,8 @@ func pointsChevron*(centre: Point, facing: Degrees): array[3, Point] =
 func chevron*(centre: Point, facing: Degrees): string =
   ## Say facing, small and at centre of body.
   ##   In middle rather than on rim, because rim breaks for
-  ##     hands and carries nothing else.  Centre is only part of
-  ##     dancer nothing else uses.
+  ##       hands and carries nothing else.  Centre is only part of
+  ##       dancer nothing else uses.
   let
     drawn = pointsChevron(centre, facing)
     (wing_a, apex, wing_b) = (drawn[0], drawn[1], drawn[2])
@@ -254,7 +254,7 @@ func hand*(
   free = Free.Fade;
 ): string =
   ## Draw one hand, in its own side's ink: lead's deep, follow's
-  ##   plain.
+  ##     plain.
   let
     ink = if is_leading: DEEP[arm] else: INK[arm]
     stroke = if is_held or free == Free.Fade: ink else: QUIET
@@ -300,7 +300,7 @@ func caption*(
   ##     So word that names it is written in same one.
   ##     Mark and its name are then one thing said twice, not two things reader has to pair up.
   ##   Lead's captions take deep shade and follow's plain,
-  ##     as marks below them do.
+  ##       as marks below them do.
   let
     point = polar(centre.x, centre.y, RADIUS_CAPTION, bearingHand(facing, arm, wind))
     delta_x = point.x - centre.x

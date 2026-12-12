@@ -4,15 +4,15 @@
 ##   Engine then stands every moment of plan and judges it (`walk.replay`).
 ##
 ##   Why plan at all: engine carries arms where weak pulls on hands leave them.  Arms
-##     caught on head or on each other stay caught.  Dancer chooses whole arm, and so does
-##     plan.  It chooses elbow, shoulder's roll, collarbone, waist and where to stand, each
-##     moment.
+##       caught on head or on each other stay caught.  Dancer chooses whole arm, and so does
+##       plan.  It chooses elbow, shoulder's roll, collarbone, waist and where to stand, each
+##       moment.
 ##   Plan is geometry alone, same capsules and ranges engine has (`rigid`).  So engine
-##     springing toward plan meets nothing plan did not already keep clear.
+##       springing toward plan meets nothing plan did not already keep clear.
 ##   Continuity: each moment starts from last.  It may move no point of any arm further
-##     than its style's leap, under arm's own thickness.  Engine, following, carries arms
-##     between moments as solid capsules.  So arm that would pass through arm is stopped
-##     and judged there.
+##       than its style's leap, under arm's own thickness.  Engine, following, carries arms
+##       between moments as solid capsules.  So arm that would pass through arm is stopped
+##       and judged there.
 
 {.experimental: "strictFuncs".}
 
@@ -93,16 +93,16 @@ const  #  Set room plan keeps round arms, hoop that winds swan, window of facing
   HOOP = 100.0
     ## Hold weight drawing swan's hoop round connection that runs straight, past whole turn.
     ##   Left to itself, planner hands hoop to other pair each half turn.  Its last half turn
-    ##     gives it to same pair in both chains.  That is right for Face-to-back C01, and wrong
-    ##     for Face-to-face D01 (`PROVENANCE.md`, Rules of chain).
+    ##       gives it to same pair in both chains.  That is right for Face-to-back C01, and wrong
+    ##       for Face-to-face D01 (`PROVENANCE.md`, Rules of chain).
   HOOP_ROOM = 0.3  ## Hold turns of writhe hoop is drawn to keep over straight pair.
   HOOP_FROM = 1'turnsSimulation
     ## Hold turns of wind past which plan draws hoop: swan is wound beyond whole turn.
     ##   Compared exactly: bound is choice, and planner is chaotic.  So tolerance there is expected,
-    ##     unmeasured, to move which moment weighs hoop near whole turn.  That would move every
-    ##     plan after it too.
+    ##       unmeasured, to move which moment weighs hoop near whole turn.  That would move every
+    ##       plan after it too.
     ##   Rounding places wind of whole turn either side.  50 full strides sum to 1.0000000000000004,
-    ##     past bound, so that moment weighs hoop.
+    ##       past bound, so that moment weighs hoop.
   FACE_WINDOW = 2.0 * FACING
     ## Bound fraction of way up within which plan holds hands at torso band.
     ##   It is twice judge's `rigid.FACING`, so engine standing plan has hands down when judged.
@@ -173,9 +173,9 @@ func facingChest*(
 ): Radians =
   ## Give way chest faces: lead along y, follow back along it, turner turned by wind.
   ##   Turner turns on own spot and partner stays where they stand, as card draws it.  Lead
-  ##     who turns quarter has follow at side, and follow who turns quarter is still ahead.
+  ##       who turns quarter has follow at side, and follow who turns quarter is still ahead.
   ##   Wind is added second, in one order for both.  Swan's planned still holds or not on
-  ##     last bit of this sum.  Added last, D01 and D07 stood no pose.
+  ##       last bit of this sum.  Added last, D01 and D07 stood no pose.
   let
     turned = (if who == turner: toRadians(wind) else: Radians(0.0))
     waist = Radians(plan[indexWaist(who)])
@@ -310,7 +310,7 @@ func place(
 ): Placed =
   ## Get every capsule and joint reading of couple at this plan and wind.
   ##   Each trunk is `trunk` and each face `face`, in body's own terms (`rigid.trunkCapsules`,
-  ##     `rigid.faceCapsule`).
+  ##       `rigid.faceCapsule`).
   for who in Body:
     let axes = axesChest(plan, who, wind, is_away, turner)
     for (a, z, radius) in trunk: result.trunks[who].add (axes.toWorld(a), axes.toWorld(z), radius)
@@ -365,7 +365,7 @@ func initProblem*(
     for j in i + 1 ..< result.shapes.len:
       let (p, q) = (result.shapes[i], result.shapes[j])
       # Face meets every link of every arm, and partner's girdles.  Own girdles run from neck,
-      # and share its group.
+      #     and share its group.
       if p.owner == Owner.Face or q.owner == Owner.Face:
         let (face, other) = (if p.owner == Owner.Face: (p, q) else: (q, p))
         if other.owner == Owner.Limb and (other.part != PartArm.Girdle or other.who != face.who):
@@ -471,7 +471,7 @@ func leaps(problem: Problem; now, then: Capsule): array[2, float] =
 type Gaps = object
   ## Define each pair's gap, as `problem.pairs` lists them, and which of them may add to any sum.
   ##   Pair whose bit is clear is past every threshold, so no sum adds it.  Sums run over
-  ##     set bits alone, in pairs' own order, and come out same to last bit.
+  ##       set bits alone, in pairs' own order, and come out same to last bit.
   values: seq[Metres]
   near: seq[uint64]  ## Hold bit `k` of word `k div 64` set where pair `k` may add.
 
@@ -518,8 +518,8 @@ func onUpper(problem: Problem, arms: array[Body, array[Arm, ArmPlaced]], k: int)
 func gripBroken*(rig: Rig; a, b: ArmPlaced; margin: Radians): float =
   ## Measure square by which two joined hands turn against each other past what their grip lets.
   ##   Grip lets palms tilt off facing within its cone, and fingers turn off opposed within
-  ##     its twist.  Both are by how deep it holds (`rig.gripFreedom`), and `margin` is kept
-  ##     inside each.  Measured as cosines, so cost is smooth where hands are square.
+  ##       its twist.  Both are by how deep it holds (`rig.gripFreedom`), and `margin` is kept
+  ##       inside each.  Measured as cosines, so cost is smooth where hands are square.
   let (cone, twist) = gripFreedom(rig, max(a.depth, b.depth))
   if cone < Radians(PI):
     result += max(0.0, cos(max(Radians(0.0), cone - margin)) + dot(a.palm, b.palm))^2
@@ -601,7 +601,7 @@ type Bounds = array[SIZE, (float, float)]  ## Define lower and upper end of each
 func initBounds(rig: Rig, margin: Radians, links: seq[Link]): Bounds =
   ## Set each freedom's ends: collarbones, waists and elbow at engine's own, sideways held nought.
   ##   Held hand holds anywhere from palm to fingertips.  Free hand holds nothing, its depth
-  ##     whole hand, and hangs relaxed, as engine builds it (`rigid.build`).
+  ##       whole hand, and hangs relaxed, as engine builds it (`rigid.build`).
   let near = float(touching(rig) + CLEAR)
   result[INDEX_APART] = (near, near + float(SPREAD_STANDING))
   result[INDEX_SIDEWAYS] = (0.0, 0.0)
@@ -640,7 +640,7 @@ type  #  Define what weighing keeps between steps, so each step reckons only wha
   Reckoning = object
     ## Define one pose's cost term by term, so step of one freedom re-reckons only what it moves.
     ##   Each term is reckoned by what plain cost reckons it with, and every sum runs in
-    ##     plain cost's order.  So cost is same to last bit (`tests/test_plan.nim`).
+    ##       plain cost's order.  So cost is same to last bit (`tests/test_plan.nim`).
     ##   Gap whose balls keep it past every threshold reads `Inf`: no sum adds it.
     placed: Placed
     capsules: seq[Capsule]  ## List capsules as `toCapsules` lists them.
@@ -661,7 +661,7 @@ func ballBounding(capsule: Capsule): Ball =
 
 func gap(r: Reckoning; i, j: int; threshold: Metres): Metres =
   ## Measure gap between capsules `i` and `j`, or `Inf` where their balls alone keep them
-  ##   `threshold` apart.
+  ##     `threshold` apart.
   ##   Segment lies inside its ball, so gap is never less than balls'.
   ##   Balls are compared squared, both sides positive, and slop covers rounding.
   let
@@ -822,8 +822,8 @@ proc stepArm(
   ## Re-reckon `r` for `plan`, which differs from pose it holds in one arm freedom alone.
   ##   Keep in `held` what it held.
   ##   Every other arm, every trunk and each body's frame are untouched by arm freedom.  So
-  ##     each term reckoned again is reckoned from what plain cost reckons it from.  And
-  ##     every other term is as plain cost has it.
+  ##       each term reckoned again is reckoned from what plain cost reckons it from.  And
+  ##       every other term is as plain cost has it.
   let
     (who, arm) = armMoved(freedom)
     first_arm = r.first_arm
@@ -907,8 +907,8 @@ proc stepBody(
   ##   That freedom is where body stands or which way it faces.
   ##   Keep in `held` what it held.
   ##   Body's capsules move together, its arms' joints read same, and other body stands
-  ##     where it stood.  So every capsule of body is carried into world again, and pairs it is
-  ##     in reckoned again.
+  ##       where it stood.  So every capsule of body is carried into world again, and pairs it is
+  ##       in reckoned again.
   let
     who = bodyMoving(freedom)
     axes = axesChest(plan, who, wind, problem.is_away, problem.turner)
@@ -987,7 +987,7 @@ const  #  Set numerics of `solve`: step of gradient, line search, kept pairs and
   STEP_GRADIENT = 1e-7
     ## Set step of forward difference that reads gradient, in each freedom's own unit.
     ##   Near square root of float's precision, 1.5e-8, where error of truncation and of rounding
-    ##     balance.
+    ##       balance.
   DECREASE_SUFFICIENT = 1e-4
     ## Set share of decrease that slope promises and step must give, for line search to take it.
     ##   Armijo's condition, small, so step that lowers cost at all is mostly taken.
@@ -1014,7 +1014,7 @@ proc stepped(
   ## Weigh pose one forward step along each free freedom from `plan`, which `here` holds.
   ##   Nought for freedom held.
   ##   Each step re-reckons what it moves in `here`, and puts it back.  Arm freedom re-reckons
-  ##     its arm from link it moves, and body's freedom every capsule of body.
+  ##       its arm from link it moves, and body's freedom every capsule of body.
   for k in 0..<SIZE:
     # Exact: held freedom's two ends are one value (`initBounds`).
     if bounds[k][0] == bounds[k][1]: continue
@@ -1067,7 +1067,7 @@ proc solve*(
       ## Weigh pose `y`, every term reckoned afresh into `r`.
     proc gradient(y: Plan, at: float): Plan =
       ## Read gradient of cost by forward difference, `at` being cost at `y`, which `here`
-      ##   holds.
+      ##     holds.
       let costs = stepped(here, held, held_body, rig, weighing, y, bounds, moving)
       for k in 0..<SIZE:
         if bounds[k][0] == bounds[k][1]: continue  # Exact: held freedom, as `stepped` reads it.
@@ -1081,7 +1081,7 @@ proc solve*(
       g = gradient(x, cost_x)
     for iteration in 0..<iterations:
       # Two-loop recursion for search direction, newest pair first.  `projection_step` is sᵀq,
-      # `projection_change` yᵀq and `square_change` yᵀy.
+      #     `projection_change` yᵀq and `square_change` yᵀy.
       var
         q = g
         alphas: array[memory, float]
@@ -1181,9 +1181,9 @@ func bandAt*(
   ## Get band plan holds joined hands to: judge's own where judge reads it, with margin.
   ##   Band is continuous between, as carry lets hands down and lifts them.
   ##   Held at torso or neck: that band at every wind, with torso band's slack facing.  Judge
-  ##     holds it so there (`rigid.bandNow`).
+  ##       holds it so there (`rigid.bandNow`).
   ##   Over crown, facing (`rigid.FACING` of way up): torso band and its slack.  Risen going up,
-  ##     from quarter turn away: crown band less its sag.  Coming back, crown band to half way.
+  ##       from quarter turn away: crown band less its sag.  Coming back, crown band to half way.
   if band != Band.Crown:
     let held = rig.band[band]
     return (held.lower - SAG + room, held.upper + OVER - room)
@@ -1377,8 +1377,8 @@ proc planPath*(
 func mirrored*(plan: Plan): Plan =
   ## Mirror pose across couple's line: each dancer's left arm is their right.
   ##   Reflection `M` flips body's right.  Collarbone's two angles are unchanged by it,
-  ##     elbow too.  Turn `R(v)` becomes `M R M = R(-M v)`, so shoulder's and wrist's
-  ##     vectors keep x and change sign in y and z.  Waists turn other way.
+  ##       elbow too.  Turn `R(v)` becomes `M R M = R(-M v)`, so shoulder's and wrist's
+  ##       vectors keep x and change sign in y and z.  Waists turn other way.
   const flipped = {FreedomArm.ShoulderY, FreedomArm.ShoulderZ, FreedomArm.WristY, FreedomArm.WristZ}
     #  Name freedoms of arm that mirror changes sign of: y and z of each ball's vector.
   result[INDEX_APART] = plan[INDEX_APART]
@@ -1435,12 +1435,12 @@ func placings*(rig: Rig, plan: Plan, wind: TurnsSimulation, is_away: bool, turne
       facing: facingChest(plan, who, wind, is_away, turner),
     )
     # TODO: Reckon only turns and joints here.  `placeArm` also reads edge, twist, cone and
-    #   capsules, which this never reads (VII.3).
-    #     Candidate: split part of `placeArm` that sets `turns` and `joints` into routine both
+    #     capsules, which this never reads (VII.3).
+    #   Candidate: split part of `placeArm` that sets `turns` and `joints` into routine both
     #       call.
-    #     Benefit: each moment of replay skips ten polynomials of edge and nine capsules per arm.
-    #     Cost: one more routine, which must keep `first` and `held` as `placeArm` reads them.
-    #     Evidence needed: time of one replay before and after (VII.5).
+    #   Benefit: each moment of replay skips ten polynomials of edge and nine capsules per arm.
+    #   Cost: one more routine, which must keep `first` and `held` as `placeArm` reads them.
+    #   Evidence needed: time of one replay before and after (VII.5).
     for arm in Arm:
       let placed = placeArm(rig, plan, who, arm, axes)
       result.arms[who][arm] = ArmPlacing(

@@ -48,7 +48,7 @@ type  #  Define couple as drawn: windings, ring, pose, and what moves it.
     poses: seq[Pose]
     times: seq[float]  ## Hold how far through move each pose is due, 0 to 1.
       ##   Frames are not evenly spread: what move spends its time on is part
-      ##     of what it says (rule 26).
+      ##       of what it says (rule 26).
 
   About* {.pure.} = enum  ## Define what dancer's turn goes round.
     Axis,  ## Turn round their own centre: they turn on spot.
@@ -145,9 +145,9 @@ func couple*(pose: Pose, by: Degrees): Pose =
 
 func relative*(pose: Pose): tuple[axis, facing: float] =
   ## Get what canonical picture holds: where follow is, and how they
-  ##   face.
+  ##     face.
   ##   Both measured against lead, because lead is what picture
-  ##     holds still.  Two poses with same pair are same picture.
+  ##       holds still.  Two poses with same pair are same picture.
   let axis = bearing(
     pose.place[Dancer.Follow].x - pose.place[Dancer.Lead].x,
     pose.place[Dancer.Follow].y - pose.place[Dancer.Lead].y,
@@ -255,7 +255,7 @@ func turnWalk*(
 ): Walk =
   ## Sample turn and its return, in stages dance has.
   ##   Stage one is turn itself, **with world held still**:
-  ##     dancer turns where they are and picture does not follow them.
+  ##       dancer turns where they are and picture does not follow them.
   ##   Stage two reorients picture, turning it until lead faces up again (rule 18).
   ##     It is only there when there is something to bring back.
   ##     Turn that leaves framing as it found it is drawn in one stage.

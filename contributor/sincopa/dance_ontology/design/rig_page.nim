@@ -19,7 +19,7 @@
 ##     `design/twins` does that, so viewer draws every card from same fields.
 ##
 ##   Usage: rig_page <dir>   reads design/rig.json, <dir>/rig_view.js and
-##                           <dir>/reference.html, writes <dir>/rig.html
+##       <dir>/reference.html, writes <dir>/rig.html
 
 {.experimental: "strictFuncs".}
 
@@ -285,7 +285,7 @@ proc cardsBody(reference: string, data: JsonNode): string =
 
 func foldRecording*(recording: JsonNode): JsonNode =
   ## Read recording as page folds it in: stamp left out, and each twin card as still it names,
-  ##   mirrored.
+  ##     mirrored.
   result = recording.copy
   if result.hasKey("stamp"): result.delete("stamp")
   result["stills"] = %stillsShown(recording)

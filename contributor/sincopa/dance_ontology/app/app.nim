@@ -6,8 +6,8 @@
 ##     Nothing outside offered list can be clicked.
 ##       So move ontology does not derive cannot be danced.
 ##   Only rendering lives here.  Frames and moves come from
-##     `dance_ontology`, unchanged, so page cannot quietly disagree with
-##     tests.
+##       `dance_ontology`, unchanged, so page cannot quietly disagree with
+##       tests.
 ##   Every change of state regenerates markup from session state.
 ##     It does not patch pieces that changed.
 ##     Cost of regenerating per interaction: element under reader's finger is destroyed with rest.
@@ -64,7 +64,7 @@ func frameStart(): Frame =
   ##   Reader who opens Dance view without first picking frame in atlas starts there.
   ##     Not in one-hand hold in middle of ontology, with no account of how they got there.
   ##   From here every way out is collect, which is ladder seen from
-  ##     bottom of it.
+  ##       bottom of it.
   fromKey("--.").get
 
 
@@ -154,7 +154,7 @@ proc hasRoomForMap(): bool =
   ##       Copy of that sum kept in script would be second thing to change.
   ##         It would be second thing to get wrong too.
   ##   This is mirror of `motion.nim`, which owns times and writes them
-  ##     out for style sheet to spend.
+  ##       out for style sheet to spend.
   ($window.getComputedStyle(document.documentElement)
     .getPropertyValue("--wide")).strip() == "1"
 
@@ -187,7 +187,7 @@ proc centreOnHeld() =
 proc suitDrawing() =
   ## Open in whichever drawing screen has room for.
   ##   Map says more and only wants width; close drawing is one
-  ##     that survives phone.
+  ##       that survives phone.
   ##   So page follows screen, and stops once reader picks drawing.
   ##     Choice made is worth more than default.
   ##     Window dragged narrower should not take it back.
@@ -201,7 +201,7 @@ proc suitDrawing() =
 func escaped(text: string): string =
   ## Escape text for placement in markup, quotes included.
   ##   Quotes too, since it also feeds attribute values, where bare quote
-  ##     ends attribute.
+  ##       ends attribute.
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"))
 
 
@@ -252,7 +252,7 @@ func renderMoves(source: Frame): string =
   ##   Compound move is offered as one button because lead leads it as one thing.
   ##     Taking it dances both of its moves in turn, rather than jumping frame in between.
   ##   It is grouped and counted apart from moves so that page never
-  ##     says two things are one.
+  ##       says two things are one.
   let available = moves(source)
   var
     rows = ""
@@ -305,7 +305,7 @@ func renderElsewhere(source: Frame): string =
   ##   This half of panel is what lets page refuse.
   ##     Frame here can be seen but not danced, and route says exactly what is missing.
   ##   Named step by step, in words moves panel uses for same
-  ##     move.
+  ##       move.
   ##     `collect, then collect` is shape of answer rather than answer.
   ##       From `free`, all three frames two moves away would say it.
   ##       Same seven words would stand for three different places.
@@ -607,7 +607,7 @@ const  #  Draw each move and compound move as glyph of matrix.
     Compound.Place: "&#8644;",
     Compound.Cut: "&times;",
   ]  ## Draw compound move as what it does: place hands hand across, cut
-    ##   crosses one arm over other.
+    ##     crosses one arm over other.
 
 
 func cellMatrix(classes, tone, told, body: string): string {.compileTime.} =
@@ -685,7 +685,7 @@ func renderMatrix(): string {.compileTime.} =
   ##       Compound moves change what is held without changing how much.
   ##         So they fall in blocks on diagonal.
   ##     Structure is then in picture rather than in paragraph
-  ##       under it.
+  ##         under it.
   ##   What source spreadsheet has and has not got is not marked here.
   ##     Which cells its author has filled in is fact about document being written.
   ##       It is no fact about two bodies, and Explorer is ontology.
@@ -833,7 +833,7 @@ proc arrive(target: Frame) =
 proc dance(key: string)
   ## Take one offered move, refusing anything that is not offered.
   ##   Guard is point of page: frame reached any other way would
-  ##     be claim ontology does not make.
+  ##       be claim ontology does not make.
   ##   What follows guard is only telling of it.
   ##     Ways not taken fold away, frame taken travels into middle, and ways out of *it* grow.
   ##     Each phase is scheduled against times drawing itself declares.
@@ -903,7 +903,7 @@ proc danceCompound(key: string) =
   ##     Second is queued behind first rather than timed against it.
   ##     It starts as frame between them lands.
   ##   Anything else dancer does in meantime is newer move, and drops
-  ##     queue.
+  ##       queue.
   let target = fromKey(key)
   if target.isNone or compound(CURRENT, target.get).isNone:
     return

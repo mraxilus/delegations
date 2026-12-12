@@ -1,19 +1,19 @@
 ## Read what report says off simulation once, on every core, and keep it with stamp of physics.
 ##
 ##   Report (`verdicts`) is words over numbers.  Numbers take sweeps and stills that
-##     walk turn through engine from each distance couple may stand at.  They take 33
-##     minutes on one core, measured 2026-09-26, where words take none.  So numbers are
-##     read here into plain readings and kept in `simulation/verdicts.json`, and report
-##     renders words from them.  Change to words alone renders again in seconds.
+##       walk turn through engine from each distance couple may stand at.  They take 33
+##       minutes on one core, measured 2026-09-26, where words take none.  So numbers are
+##       read here into plain readings and kept in `simulation/verdicts.json`, and report
+##       renders words from them.  Change to words alone renders again in seconds.
 ##   Readings are held to physics by stamp.  Stamp is digest of engine's pinned commit, and of
-##     each `simulation/*.nim` but those of `LEAVING`.  Those only say words or ask laws'
-##     questions.
+##       each `simulation/*.nim` but those of `LEAVING`.  Those only say words or ask laws'
+##       questions.
 ##     Other stamp reads nothing kept, and everything is read again.
 ##   Readings are plain values, with no string and no sequence in them.  So each worker
-##     writes its own into place allotted before any thread starts, as `answers` does.
+##       writes its own into place allotted before any thread starts, as `answers` does.
 ##   Report says which readings it wants by rendering.  Reading it lacks is asked for,
-##     and render that lacked any is thrown away.  List of what report asks is never
-##     written twice.
+##       and render that lacked any is thrown away.  List of what report asks is never
+##       written twice.
 
 {.experimental: "strictFuncs".}
 

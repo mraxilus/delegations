@@ -1,26 +1,26 @@
 ## Answer once every search rig's laws ask, and keep answers with stamp of what gave them.
 ##
 ##   Laws of `tests/test_rigid.nim` ask where couple stand.  For sweep that is distance each way
-##     carries furthest.  For still it is distance nearest ease.  For `reaches` it is whether
-##     any distance carries at all.  Each is search over every distance couple may stand at.
+##       carries furthest.  For still it is distance nearest ease.  For `reaches` it is whether
+##       any distance carries at all.  Each is search over every distance couple may stand at.
 ##     Answer changes only when simulation does.  Suite took 545 s under testament, and its
-##     twenty laws that search for nothing took 22.8 s.  Each ran alone: measured
-##     2026-09-24 on four cores.
+##         twenty laws that search for nothing took 22.8 s.  Each ran alone: measured
+##         2026-09-24 on four cores.
 ##   So they are answered here, by `tools/build.nim answers`, into `simulation/answers.json`, and
-##     laws read answers.  Law still stands or walks couple live, at answered distance and
-##     with current code.  So every pose law holds is simulation's own on every run.  Only where
-##     to stand is kept.
+##       laws read answers.  Law still stands or walks couple live, at answered distance and
+##       with current code.  So every pose law holds is simulation's own on every run.  Only where
+##       to stand is kept.
 ##   Kept answers are held to tree two ways.  Stamp is digest of every `simulation/*.nim` and
-##     engine's pinned commit.  Law fails where answers carry any other, so simulation changed
-##     and not answered again cannot pass.  And law walks kept answers again, live, and asks
-##     same numbers of them.  That is what catches compiler that answers otherwise.
+##       engine's pinned commit.  Law fails where answers carry any other, so simulation changed
+##       and not answered again cannot pass.  And law walks kept answers again, live, and asks
+##       same numbers of them.  That is what catches compiler that answers otherwise.
 ##     Nim's version is not stamped.  Verbs of `tools/build.nim` run whichever `nim` is on
-##     path, and suite runs one koch pins.  So stamp carrying it would agree on no machine
-##     where they differ.  Answers from 2.2.4 walked same under 2.2.12, number for number,
-##     measured 2026-09-24.
+##         path, and suite runs one koch pins.  So stamp carrying it would agree on no machine
+##         where they differ.  Answers from 2.2.4 walked same under 2.2.12, number for number,
+##         measured 2026-09-24.
 ##   Cost: change to any `simulation/*.nim`, words included, asks for answering again, which takes
-##     minutes.  Accepted.  Digest of every file is one rule.  List of which files move
-##     answers would be second thing to keep true.
+##       minutes.  Accepted.  Digest of every file is one rule.  List of which files move
+##       answers would be second thing to keep true.
 ##   Questions live here, not in suite, so asked and answered are one list.
 
 {.experimental: "strictFuncs".}
@@ -48,10 +48,10 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
   CHAIN_SAME_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
                   Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name same-name chain, built Face-to-back: hold that stops from every distance at
-    ##   torso height.
+    ##     torso height.
     ##   Turn no distance carries has to be asked of hold that has one.
   BEYOND* = 1.2'turnsSimulation  ## Set turn no distance carries that chain, as its kept answer says
-                      ##   (`simulation/answers.json`).
+                      ##     (`simulation/answers.json`).
                       ##   How far best of them carries is unmeasured on current rig.
   CHAIN_CROSS_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
@@ -73,7 +73,7 @@ type  #  Define each question laws ask, each answer kept, and each task that ans
     tuple[key: string, band: Band, links: seq[Link], most: TurnsSimulation, is_raw: bool]
     ## Define ask of hold swept both ways, each from distance that carries it furthest.
     ##   Raw sweep is engine's own, where simulation answers mirror twin as other twin reflected
-    ##     (`walk.swept`).
+    ##       (`walk.swept`).
   WalkAsked* = tuple[key: string, band: Band, links: seq[Link], most, step: TurnsSimulation]
     ## Define ask of hold walked one way from every distance, to hold search to argument maximum.
   ReachAsked* =
@@ -126,7 +126,7 @@ const  #  List every question laws ask, and stills every still law reads.
      false),
   ]  ## List every sweep laws stand couple for.
     ##   Right to right is raw, so law of mirror holds engine's own search to that of left
-    ##     to left.  Left to right as far as shake is shake's twin, which law of twins reads.
+    ##       to left.  Left to right as far as shake is shake's twin, which law of twins reads.
   WALKS*: array[3, WalkAsked] = [
     ("shake at torso, negative", Band.Torso, SHAKE, 1.6'turnsSimulation, -STEP),
     ("shake at torso, positive", Band.Torso, SHAKE, 1.6'turnsSimulation, STEP),
@@ -164,7 +164,7 @@ func feed(digest: var uint64, text: string) =
 
 func engineCommit*(build: string): string =
   ## Get engine's pinned commit, read from `tools/build.nim` as text: first quoted forty
-  ##   hex digits after engine's name.
+  ##     hex digits after engine's name.
   ##   Empty where none is found, which stamp law refuses.
   const name = "\"box3d\""
   let at = build.find(name)
@@ -179,7 +179,7 @@ func engineCommit*(build: string): string =
 
 proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
   ## Digest what answers depend on: every `simulation/*.nim` by name, in name order, and
-  ##   engine's pinned commit.
+  ##     engine's pinned commit.
   ##   `leaving` names files it passes over.
   var files: seq[string]
   for path in walkFiles(directory / "simulation" / "*.nim"):

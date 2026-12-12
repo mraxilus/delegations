@@ -305,7 +305,7 @@ proc checkFrame*() =
 proc checkRules*() =
   ## Verify every rule as it was given, and say so, one line per rule.
   ##   Numbering matches ledger in README and `rules.RULES`;
-  ##     wording of each heading is wording rule arrived in.
+  ##       wording of each heading is wording rule arrived in.
   ##   Stays whole, one block per rule: split would pass `told` to each, and hide order printed.
   var told: seq[string]
 
@@ -362,8 +362,8 @@ proc checkRules*() =
       &"(worst {decimal(swept, 2)})"
 
   # Check rule 2.  `"the hands can only move from their positions at the side of`
-  # `the body only if a level is specified"`, and level alone is not enough:
-  # modifier has to be said too, or there is no knowing which side it went to.
+  #     `the body only if a level is specified"`, and level alone is not enough:
+  #     modifier has to be said too, or there is no knowing which side it went to.
   for (level, modifier, is_moving) in [
       (none Level, none Modifier, false), (some Level.Low, none Modifier, false),
       (none Level, some Modifier.Wrap, false),
@@ -409,7 +409,7 @@ proc checkRules*() =
       "off each dancer's own facing"
 
   # Check rules 4 and 5.  `"high and low wraps go around to the front of the`
-  # `other hand, low lock goes around the back to the back of the other hand"`.
+  #     `other hand, low lock goes around the back to the back of the other hand"`.
   # Rule 6 sent high lock round back, and Architect retired it on 2026-10-22.
   #   High-locked hand settles in front slot of its own side.
   #   No rule sends its line, so it takes short way.
@@ -435,7 +435,7 @@ proc checkRules*() =
       &"`{sendsHold(some landing.level, some landing.modifier)}` for " &
       &"`{landing.level}` `{landing.modifier}`."
     # And drawn route really does set off that way, at both ends.  Where no rule
-    # sends line, no way is asked, and route takes short way.
+    #     sends line, no way is asked, and route takes short way.
     let
       turn = if landing.modifier == Modifier.Wrap: 180'deg else: 0'deg
       pose = settled(
@@ -814,7 +814,7 @@ proc checkSingleTurns*(built: Parts) =
       )
     if description.about == About.Orbit:
       # Side of them that faces centre: angle between way
-      # they face and way their partner lies from them.
+      #     they face and way their partner lies from them.
       var facing_in = 0'deg
       for put in walk.poses:
         let toward = bearing(
@@ -1099,7 +1099,7 @@ proc checkSingleTurns*(built: Parts) =
     if is_walking_off:
       re_entered.add description.title.toLowerAscii
   # Check rule 26.  `"make the second animation stage quicker ... so it has less`
-  # `emphasis."`  Measured on clock that markup actually carries:
+  #     `emphasis."`  Measured on clock that markup actually carries:
   #   Interval where pair's own configuration changes is turn.
   #   One where whole picture moves rigidly is re-framing.
   #   One where nothing moves at all is held beat.
@@ -1423,7 +1423,7 @@ proc checkHandTurns*(built: Parts) =
     for arm in Arm: bowed[arm] = bow(pair[arm])
     if int(abs(position.wind) / 0.5'turns) != 3:
       # Everything short of swan shares evenly, so neither reach is
-      # straight one and pair stays symmetric.
+      #     straight one and pair stays symmetric.
       doAssert isNought(bowed[Arm.Left] - bowed[Arm.Right], RADIUS_BODY),
         &"A pair short of a swan drew lopsided; got `{position.name}`."
       continue
@@ -1589,9 +1589,9 @@ proc checkHandTurns*(built: Parts) =
       &"{decimal(float(jump), 0)} degrees at a step, so nothing snaps"
 
   # Check rules 19, 28 and 32.  Which manners of turn walk chain:
-  # all of them, now that orbit faces centre and so turns walker
-  # relative to their partner.  Half turn is half turn however danced,
-  # which is whole of rule 32's reason.
+  #     all of them, now that orbit faces centre and so turns walker
+  #     relative to their partner.  Half turn is half turn however danced,
+  #     which is whole of rule 32's reason.
   var winders: seq[string]
   for manner in Manner:
     let
@@ -1731,7 +1731,7 @@ proc checkHandTurns*(built: Parts) =
               let along = if k == 1: deep else: 0.0
               marks.add (mark.opens + along, mark.shuts + along)
           # And where this reach dives, in same measure: crossings
-          # in order, diving arm alternating from first.
+          #     in order, diving arm alternating from first.
           var dips: seq[float]
           for meeting in divesPair(routes[Arm.Left], routes[Arm.Right],
                                    turns(spun[Arm.Left]))[arm]:
@@ -1854,7 +1854,7 @@ proc checkHandTurns*(built: Parts) =
             &"`{CHAIN[edge + 1].name}` in `{manner}` edge `{edge}`."
         reach = max(reach, abs(far))
       # And it really travels, or sense that was measured for it has
-      # quietly frozen it in place.
+      #     quietly frozen it in place.
       doAssert walk.poses.anyIt(
         it.place[Dancer.Follow] != walk.poses[0].place[Dancer.Follow] or
         not (it.facing[Dancer.Follow] =~ walk.poses[0].facing[Dancer.Follow]),

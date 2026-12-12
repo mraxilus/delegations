@@ -45,7 +45,7 @@ const VERDICTS* = [
 ]
   ## List every whole sentence viewer shows as its verdict, in one table.
   ##   Still that holds says how simulation reached it, as recording marks it (`planned`):
-  ##     wound from rest by walk (`walk.stood`), or planned arm by arm (`walk.plannedStill`).
+  ##       wound from rest by walk (`walk.stood`), or planned arm by arm (`walk.plannedStill`).
   ##   Page is built in browser, so no page on disk carries these sentences.
   ##     So `test_marks` cannot read them.
   ##     Table is what `test_said` counts instead.

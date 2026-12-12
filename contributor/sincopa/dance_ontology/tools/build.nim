@@ -37,7 +37,7 @@
 ##   | clean    | remove binaries, build, nimcache, testresults and testament binaries  |
 ##   |----------|-----------------------------------------------------------------------|
 ##   Tool binaries land in `binaries/`, and pages under `build/`; root `.gitignore` covers both
-##     at any depth.
+##       at any depth.
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
 ##   Font faces are fetched by repository's shared store rather than by this driver.
@@ -139,9 +139,9 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     Nim brings C compiler already, so it is not named twice.
     ##     Each suite compiled to C builds engine.
     ##   `types` and `drive` need node.
-    ##   `libbrotli1` serves `koch drive`, which reads `cmap` of each font face pages ship:
-    ##   Commit Mono ships as `woff2`, whose tables are one Brotli stream (CONTRIBUTOR.md,
-    ##   Pages and assets).
+    ##   `libbrotli1` serves `koch drive`, which reads `cmap` of each font face pages ship.
+    ##     Commit Mono ships as `woff2`, whose tables are one Brotli stream.
+    ##       CONTRIBUTOR.md, Pages and assets, gives this.
     ##   Chromium that `drive` renders with is Playwright's own.
     ##     Verb `drive` fetches it at revision lock pins, so runner installs no browser.
     ##   `chromium` here is `shot`'s, which person runs by hand.
@@ -172,7 +172,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
   ENTRY_HARNESS = BUILD / "drive" / "main.js"  ## Name harness as `types` emits it, which node runs.
   DIRECTORIES_PAGES = ["app", "design"]
     ## List directories under `build/` that `pages` writes pages into, and dresses
-    ##   and `drive` reads.
+    ##     and `drive` reads.
     ##   Named rather than walked from `build/`.
     ##     Suites write undressed pages under `build/suites/`.
     ##     Verb `drive` writes hosted copies under `build/hosted/`.
@@ -183,12 +183,12 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##   Command `koch drive` writes `found.json` beside it (`curator/audit/src/font_stacks.nim`).
   PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"
     ## Locate control page `koch drive` writes before this verb; absent where verb runs alone on
-    ##   fresh build.
+    ##     fresh build.
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
     ## Locate what collector read on each page and on control page, for `koch drive` to resolve.
   PAGE_UNBUNDLED = BUILD / "app" / "index.html"
     ## Locate Explorer before `bundle` folds its script in. Not driven: it loads `app.js` beside it,
-    ##   which hosted copy has not, and `app/artifact.html` is same page as published.
+    ##     which hosted copy has not, and `app/artifact.html` is same page as published.
   VARIABLE_CHROMIUM = "DANCE_CHROMIUM"
     ## Name environment variable naming Chromium to drive; empty fetches Playwright's own.
     ##   Copied in `design/shot.nim` and `tools/drive/main.ts`, which read same variable.
@@ -425,7 +425,7 @@ proc modelled() =
 
 proc rig() =
   ## Rewrite `design/rig.json`: sweeps rig viewer plays, and every still it lays
-  ##   beside Reference.
+  ##     beside Reference.
   ##   Own verb, as `modelled` is, and for like reason.
   ##     Recording costs eight stance searches over every distance couple may stand at.
   ##     Every `pages` run would pay for it otherwise.
@@ -436,7 +436,7 @@ proc rig() =
 
 proc record() =
   ## Rewrite every recording from one queue (`design/record`): answers, report, rig and
-  ##   modelled.
+  ##     modelled.
   ##   One pool for all, slowest job first: four workers end near same time.
   ##     Verbs run one after other leave cores idle.
   ##   One run asks each question once.
@@ -452,7 +452,7 @@ proc verdicts() =
 
 proc answers() =
   ## Rewrite `simulation/answers.json`: every search rig's laws read, and stamp of simulation that
-  ##   answered them.
+  ##     answered them.
   ##   Own verb, as `rig` is, and for like reason: searches cost minutes.
   ##     Suite that read them from here would otherwise pay for them on every run.
   ##   Run whenever any `simulation/*.nim` changes, since law refuses answers whose stamp is
@@ -498,7 +498,7 @@ proc types() =
 proc browser() =
   ## Fetch Chromium Playwright pins, unless `DANCE_CHROMIUM` names browser outright.
   ##   Pin is version: `package-lock.json` fixes `@playwright/test`, and version fixes browser
-  ##   revision. Playwright publishes no checksum, so bytes arrive on TLS alone.
+  ##       revision. Playwright publishes no checksum, so bytes arrive on TLS alone.
   ##   Costs nothing warm: `playwright install` keeps build already at pinned revision.
   let named = getEnv(VARIABLE_CHROMIUM)
   if named.len > 0:
@@ -511,7 +511,7 @@ proc drive() =
   ## Build every page, then read each one and control page `koch drive` writes with one collector.
   ##   Result lands in `build/font-faces/written.json` (CONTRIBUTOR.md, Pages and assets).
   ##   Every page `pages` writes is read, but `PAGE_UNBUNDLED`, so page added later is read
-  ##     without being named here. Name is its path under `build/`, `/` read as `-`.
+  ##       without being named here. Name is its path under `build/`, `/` read as `-`.
   ##   Page is read as publish host serves it (`render.wrapHost`).
   ##   Control page is read as `koch drive` wrote it, outside skeleton.
   ##     It declares its own charset, and skeleton adds no place text stands in.

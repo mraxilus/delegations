@@ -7,7 +7,7 @@
 ##       So count of quarters passed where count of halves was meant reads twice as far.
 ##     Each is now `distinct`, and no operation crosses between them.
 ##   Each operation granted is one some routine uses, with its reason beside it.  Quarter turns
-##     are only read, so they are granted their literal alone.
+##       are only read, so they are granted their literal alone.
 ##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters.
 ##     Nim lets distinct type refuse no conversion.
 ##   Drawing bears in degrees, and simulation turns joints and bodies in radians.
@@ -60,7 +60,7 @@
 ##     Object code of `closest` calls `clamp` alone.
 ##       Read 2026-12-08 at `-d:danger`, with Nim 2.4.0 and 2.4.2 and gcc 13.3.
 ##     Square of tolerance is product, which compiler folds, and not `^`, which C calls in
-##       `std/math` each time.
+##         `std/math` each time.
 ##     Cost: each module that calls one compiles its own copy.
 
 {.experimental: "strictFuncs".}

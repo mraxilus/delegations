@@ -30,7 +30,7 @@
 ##     Verb then died inside engine every other run.
 ##
 ##   Usage: record [rig] [modelled] [answers] [verdicts]   writes kept file of each
-##                                    recording named, or of all four
+##       recording named, or of all four
 
 {.experimental: "strictFuncs".}
 
@@ -185,7 +185,7 @@ proc main() =
            asked.join(" ") & "`.", 2)
   if wanted.len == 0:
     # Report first: it walks every hold rig sweeps, so rig takes those walks kept.  Rig's
-    # stills before modelled's, which ask same stills again.
+    #     stills before modelled's, which ask same stills again.
     wanted = @[Recording.Verdicts, Recording.Rig, Recording.Answers, Recording.Modelled]
   (SWEEPS_READ, RUNGS_READ) = verdicts.wanted()
   let

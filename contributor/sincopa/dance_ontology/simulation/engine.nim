@@ -13,8 +13,8 @@
 ##     Search of poses with no motion between them winds chain to one crossing.
 ##       Reference draws two crossings at whole turn and three at turn and half (`PROVENANCE.md`).
 ##   Engine stands Y up and this project stands Z up. Translation is deliberately not
-##     made here.  This module is binding and nothing more.  So what calls it says which
-##     way is up, and one place holds that decision.
+##       made here.  This module is binding and nothing more.  So what calls it says which
+##       way is up, and one place holds that decision.
 ##   Library is built before anything links it, by same verb reader would run by hand.
 ##     So suite that drives engine drives its build too (Article IX.6).
 

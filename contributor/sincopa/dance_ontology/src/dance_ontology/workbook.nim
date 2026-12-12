@@ -1,8 +1,8 @@
 ## Hold `base` sheet of partner-work workbook and audit it against derived
-##   model.
+##     model.
 ##
 ## Workbook is source from which ontology grew, so it is treated as evidence
-## rather than as truth.
+##     rather than as truth.
 ##   Every cell is checked against move that physics gives for same pair of frames.
 ##     Every disagreement is reported with its kind.
 ##   Cost of transcribing sheet here as data: twenty-seven cells copied and kept by hand.
@@ -27,9 +27,9 @@
 ##     Only exceptions are three entries in `rotations`, which `rotation.nim` records instead.
 ##
 ## Two of sheet's nine states, `closed` and `half-closed`, rest lead hand on
-## follow's body rather than on hand.
+##     follow's body rather than on hand.
 ##   So they are outside hand-to-hand model and are reported as deferred
-##     rather than checked.
+##       rather than checked.
 ##   Cost of deferring rather than forcing them into frames:
 ##     Every cell that touches them goes unaudited until rotation axis arrives.
 ##       Routine `countCellsDeferred` counts them.
@@ -144,7 +144,7 @@ const STATES_DEFERRED* = ["closed", "half-closed"]
   ##   Read instead as vocabulary sheet does, they duplicate rows sheet already has.
   ##     That reading also contradicts six of its cells.
   ##     There `half-closed` is `Left to right`, and `closed` is
-  ##       `Left-to-left and Right-to-right`.
+  ##         `Left-to-left and Right-to-right`.
   ##   Either way they need place on body, so they wait for rotation axis.
 
 
@@ -193,7 +193,7 @@ func readHelper*(word: string): Option[Helper] =
   ##   `slide` and `trace` are absent because they slide hand along partner.
   ##     Every cell that names one reaches deferred state.
   ##   `pass`, `place` and `cut` are absent because they are compound moves; `readCompound`
-  ##     reads those.
+  ##       reads those.
   case word.strip()
   of "collect": some(Helper.Collect)
   of "drop", "flick": some(Helper.Drop)

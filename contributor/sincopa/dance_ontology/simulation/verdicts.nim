@@ -1,12 +1,12 @@
 ## Write what simulation says, as report, in words sheet uses.
 ##
 ##   Instrument run, not build step: `nim r tools/build.nim verdicts` writes
-##     `simulation/verdicts.md`.  Everything here is asked of `walk`.  It stands couple
-##     for turn they are about to take, and walks them until something gives.
+##       `simulation/verdicts.md`.  Everything here is asked of `walk`.  It stands couple
+##       for turn they are about to take, and walks them until something gives.
 ##     Report only translates, once, and shows its translation table first.
 ##   Report renders from readings (`readings`), kept with stamp of physics in
-##     `simulation/verdicts.json`.  So words alone render in seconds, and physics changed is
-##     read again on every core.
+##       `simulation/verdicts.json`.  So words alone render in seconds, and physics changed is
+##       read again on every core.
 ##   Figures in report are whatever simulation answers at stamp of its readings.
 
 {.experimental: "strictFuncs".}
@@ -34,7 +34,7 @@ func oneLink(lead_arm, follow_arm: Arm): seq[Link] =
 
 func twoLinks(lead_first, follow_first, lead_second, follow_second: Arm): seq[Link] =
   ## Join both hands: One's `lead_first` to Two's `follow_first`, One's `lead_second`
-  ##   to Two's `follow_second`.
+  ##     to Two's `follow_second`.
   @[Link(ends: [(Body.One, lead_first), (Body.Two, follow_first)]),
     Link(ends: [(Body.One, lead_second), (Body.Two, follow_second)])]
 

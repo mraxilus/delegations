@@ -5,8 +5,8 @@
 ##     On its own, it still draws in ink somebody chose.
 ##     `tests/suites/test_diagram` holds every colour to naming property *and* fallback.
 ##     Cost of fallback: on its own picture is tuned to neither ground,
-##       only readable on either.  Accepted -- picture cannot know ground
-##       it will be shown on.
+##         only readable on either.  Accepted -- picture cannot know ground
+##         it will be shown on.
 ##   Values are ones workbench settled on.
 ##     They are repeated in two places that define properties.
 ##       Those are `design/page.nim` and `pages/app/index.html`.

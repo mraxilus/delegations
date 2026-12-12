@@ -1,5 +1,5 @@
 ## Draw whole ontology as one picture: frames as places, moves as
-##   ways between them.
+##     ways between them.
 ##
 ##   Graph is laid out in rows by how many connections frame carries.
 ##     That makes direction of move readable from drawing alone:
@@ -41,7 +41,7 @@ const  #  Lay out map: its size, rows, nodes, and plates that names sit on.
   WIDTH_MAP* = 780
     ## Set width map's `viewBox` asks for.
     ##   `--wide` in Explorer's style sheet (`pages/app/index.html`) is not derived from it:
-    ##     it is least width style sheet keeps for `.map`, 620px, plus page's margins.
+    ##       it is least width style sheet keeps for `.map`, 620px, plus page's margins.
   HEIGHT_MAP* = 570
     ## Set height to hold tallest drawing map makes in any state it can be read in.
     ##   Unmeasured: no run, method or date is recorded for it.
@@ -64,7 +64,7 @@ const  #  Lay out map: its size, rows, nodes, and plates that names sit on.
 const ORDER_NODE* = ["--.", "-r.", "l-.", "-l.", "r-.", "lrL", "lrR", "rl."]
   ## Order frames along their rows, left to right.
   ##   Drawing decision rather than fact about dancing: order is
-  ##     one that leaves fewest lines crossing.
+  ##       one that leaves fewest lines crossing.
   ##   `tests/suites/test_map.nim` holds it to naming every frame exactly once.
   ##     So frame cannot be added to ontology and quietly left out of picture.
 
@@ -298,7 +298,7 @@ const  #  List places name may try along and beside its line, and air it keeps.
 
 func gapAt(start_x, start_y, end_x, end_y: int; bounds: Bounds): Option[(int, int)] =
   ## Get where name's bounds cross its own line: how far line runs before
-  ##   break, and how long break is.
+  ##     break, and how long break is.
   ##   Nothing, where name sits clear of line.
   ##     Routine `placeLabel` arranges that whenever it can find room.
   ##     Absence is typed, rather than zero reader must know to test for.
@@ -375,7 +375,7 @@ func placeLabel(
         used.add bounds
         return (x, y)
   # Nowhere is clear, so take place it would have had and let it crowd:
-  # name in wrong place still says more than no name at all.
+  #     name in wrong place still says more than no name at all.
   let
     x = start_x + run * ALONGS_LABEL[0] div 100
     y = start_y + rise * ALONGS_LABEL[0] div 100
@@ -458,7 +458,7 @@ func edge(
 
 func nameArc(a, b: Frame; standing: Option[Frame]): string =
   ## Name compound move that curve stands for, and hand it moves where it
-  ##   can.
+  ##     can.
   ##   Stood on one end, curve has direction like any other line.
   ##     So it can be named for move away from reader, hand and all.
   ##   Stood on neither, it is one drawing of move that can be led either way.
@@ -575,7 +575,7 @@ func markAt*(centre_x, centre_y, width: int; extra = ""): string =
   ##   Drawn to shape of frame's plate, from one plate (`plateNode`).
   ##     So both drawings say *here* with same ring in same place.
   ##     Drawing that also thickened plate underneath would be saying it
-  ##     twice.
+  ##         twice.
   let plate = plateNode(centre_x, centre_y, width)
   "<rect class=\"mark\" x=\"" & $plate.x & "\" y=\"" & $plate.y & "\" width=\"" &
       $plate.width & "\" height=\"" & $plate.height & "\" rx=\"" & $RADIUS_PLATE & "\"" &
@@ -613,7 +613,7 @@ const TEMPO_WIDE* = Tempo(
 
 func renderMap*(here: Option[Frame], motion = Motion.Still, taken = none(Frame)): string =
   ## Draw graph, with couple standing on one frame if they are
-  ##   dancing.
+  ##     dancing.
   ##   While move is being made, this is drawn as frame being *reached* will have it.
   ##     Whatever that changes fades from how frame being left had it.
   ##     Mark is exception: it starts where couple are.
