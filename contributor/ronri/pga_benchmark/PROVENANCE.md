@@ -2115,8 +2115,8 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
 - Each evaluation but those of P02, P06, P09, P10, P13 and P15 ran on a Xeon of family 6 model 207,
   on 2026-11-26. Those of P09 and P13 ran on the same model, on 2026-12-05, and the baselines on
-  2026-11-30. The evaluation of P10 ran on model 173, on 2026-11-29, and the sweep on 2026-12-06.
-  That of P15 ran on model 173, on 2026-12-12.
+  2026-11-30. The evaluations of P10 and P15 ran on model 173, on 2026-11-29 and 2026-12-12, and
+  the sweep on 2026-12-06.
   Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
