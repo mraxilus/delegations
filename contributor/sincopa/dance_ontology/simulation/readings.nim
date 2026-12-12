@@ -5,9 +5,9 @@
 ##     minutes on one core, measured 2026-09-26, where words take none.  So numbers are
 ##     read here into plain readings and kept in `simulation/verdicts.json`, and report
 ##     renders words from them.  Change to words alone renders again in seconds.
-##   Readings are held to physics by stamp.  Stamp is digest of every `simulation/*.nim`,
-##     and of engine's pinned commit.  It leaves out files that only say words or ask
-##     laws' questions (`LEAVING`).
+##   Readings are held to physics by stamp.  Stamp is digest of engine's pinned commit, and of
+##     each `simulation/*.nim` but those of `LEAVING`.  Those only say words or ask laws'
+##     questions.
 ##     Other stamp reads nothing kept, and everything is read again.
 ##   Readings are plain values, with no string and no sequence in them.  So each worker
 ##     writes its own into place allotted before any thread starts, as `answers` does.

@@ -1,6 +1,6 @@
-## Plan couple's arms through turn: at each moment, comfiest pose near last one.
-##   Pose keeps hands joined, and every capsule clear of every other.
-##   Pose keeps every joint inside its range, and joined hands inside their band.
+## Plan couple's arms through turn: at each moment, comfiest allowed pose near last one.
+##   Allowed pose keeps hands joined, and every capsule clear of every other.
+##   Allowed pose keeps every joint inside its range, and joined hands inside their band.
 ##   Engine then stands every moment of plan and judges it (`walk.replay`).
 ##
 ##   Why plan at all: engine carries arms where weak pulls on hands leave them.  Arms

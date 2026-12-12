@@ -232,7 +232,7 @@ func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y
 func linkedBy(a, b, c, d: Vector): float =
   ## Measure turns segment `a` to `b` and segment `c` to `d` wind round each other.
   ##   Turns are solid angle each sees other through, over four pi (Klenin and Langowski 2000).
-  ##   Sign tells which way round.
+  ##   Sign tells which way round, as same source signs it.
   ##   Nought where four ends lie in one plane, or two of them meet.
   let
     from_a = c - a

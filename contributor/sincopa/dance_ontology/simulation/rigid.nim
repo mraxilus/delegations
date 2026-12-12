@@ -105,8 +105,9 @@ const  #  Set engine's step, mass and contact, and bounds judge reads ends and b
                       ##   own cap, quarter of its substep rate.  It is above contact's,
                       ##   so what gives first is contact and not joint.
                       ##   Softer, arm pressing own chest is expected to carry chest off hips'
-                      ##       axis.  Under stiff contact, joints are expected to tear instead.
-                      ##       Elbow goes past straight, wrist past its cone, twist past its end.
+                      ##       axis.  Softer, joints are expected to tear instead under stiff
+                      ##       contact.  They would carry elbow past straight, wrist past its
+                      ##       cone, twist past its end.
                       ##     How far, at its default of sixty and at this, is unmeasured on
                       ##         current rig.
   SETTLE* = 3000  ## Count steps given to first pose before anything is read off it.
@@ -1117,9 +1118,9 @@ func up*(couple: Couple): float =
   ## Measure how far joined hands are from resting at mid torso toward being over crown.
   ##   Nought to one, by how far couple are from face to face.
   ##   Whole by `RAISE` of turn away, whole turns folding away.
-  ##   Architect: relaxed position facing is hands at mid torso.  Pillion or back
-  ##     to back they have to be above; facing, arms come down.  Couple wound
-  ##     whole turn face each other again, and their hands are down again.
+  ##   Architect: relaxed position facing is hands at mid torso.
+  ##   Architect: pillion or back to back they have to be above; facing, arms come down.
+  ##   Couple wound whole turn face each other again, and their hands are down again.
   ##     `risen` keyed to wind from rest never let them be so: A09 stood
   ##     facing with hands over heads.
   if couple.band != Band.Crown: return couple.risen
@@ -1307,7 +1308,7 @@ const  #  Place seam at 270, where shoulder's edge steps down, and slope wall's 
 
 func edgeWall(φ: Radians): Radians =
   ## Read edge wall holds arm to on meridian `φ`: shoulder's (`shoulder.edge`).
-  ##   It is no further from pole than men's edge at seam at 270.
+  ##   But it is no further from pole than men's edge at seam at 270.
   ##   It climbs `SLOPE_SEAM` back from that seam.
   ##   Shoulder's edge steps down there, 8.6 degrees, from adults' to men's.  Wall held to step
   ##     meets arm carried across it only once it has crossed, past give at once.  Judge then
@@ -1330,10 +1331,11 @@ proc holdSwing(couple: Couple) =
   ##     Cost: 2400 newton metres per radian, twelve times `SHOULDER_BACK`, since edge has no
   ##       ease to lean through first.  At `SHOULDER_BACK` alone, carry and tie pushed arm past
   ##       give.  Follow's arm, left to right above from 0.36 m, lay 6.3 degrees past at 0.42 of
-  ##       turn.  At this it lies 1.5 past there, inside give, measured 2026-10-11.
+  ##       turn.  At this it lies 1.5 past there, inside give.  Both measured 2026-10-11.
   ##     Cost: wall holds no more than that, so carry and tie can still press arm past give.
   ##       Judge then stops walk there.  Left to left low from 0.36 m, follow's held arm lay 4.8
-  ##       degrees past at -0.46 of turn.  Free one lay 5.1 past at +0.40, measured 2026-10-11.
+  ##       degrees past at -0.46 of turn.  Free one lay 5.1 past at +0.40.  Both measured
+  ##       2026-10-11.
   ##     Cost: forearm and hand hang on upper arm, so whole arm is damped under critical.  It is
   ##       0.34 of critical held straight, and 0.43 with elbow at right angle.  That is from
   ##       engine's weighing of each link, 2026-10-11.  How arm rings so is unmeasured.  Ratio of
@@ -1351,8 +1353,8 @@ proc holdSwing(couple: Couple) =
   ##     Step at 180 is left as shoulder's edge has it.  It runs from plumb into trunk.  Free arm
   ##       hangs about thirteen degrees out of plumb, against flank.  It hangs five inside men's
   ##       edge, where wall never acts.  Of 300 walks of three holds at torso and 200 of two
-  ##       above, none stops at arm just past seam at 180.  Walks ran from every distance,
-  ##       measured 2026-10-12.
+  ##       above, none stops at arm just past seam at 180.  Walks ran from every distance, and
+  ##       all were measured 2026-10-12.
   ##       Wall's edge climbing back from it at `SLOPE_SEAM` would lean on arms in front of plumb.
   ##       It would do so over up to 42 degrees of meridian, and would move holds at torso.  So
   ##       laid, left to right low leapt 180 mm where it leaps 137, measured 2026-10-11.
@@ -1430,8 +1432,8 @@ proc holdSwing(couple: Couple) =
 const  #  Set torque that turns elbow down, and bounds under which arm gives it no turn.
   ELBOW_DOWN = 1.0  ## Set newton metres elbow is turned down by: upper arm's
     ##   weight about that line.  It acts at half its lever, two kilograms at five centimetres.
-    ##   At nought, elbow is expected to wander between moments.  Arms are expected to rest twisted
-    ##       to keep wrists straight.
+    ##   At nought, elbow is expected to wander between moments.  At nought, arms are also
+    ##       expected to rest twisted to keep wrists straight.
     ##     Elbow's leap and arms' twist at nought, two and this are unmeasured on current rig.
   LINE_SHORTEST = Metres(0.01)
     ## Bound distance of wrist from shoulder under which arm gives elbow no line to turn about.
@@ -2119,14 +2121,15 @@ const  #  Bound where arms cross: elbows apart, and arm on upper arm short of el
   ELBOW_END* = Metres(0.045)
     ## Hold distance before elbow within which other arm may lie on upper arm: one arm's radius.
     ##   There arms cross just before elbow.
-    ##   Each dancer's own two arms cross at hands or forearms, up to just before elbow.  Their
-    ##       elbows rarely if ever cross over (Architect, 2026-10-04).
+    ##   Each dancer's own two arms cross at hands or forearms (Architect, 2026-10-04).  They
+    ##       cross up to just before elbow, and their elbows rarely if ever cross over, by same
+    ##       ruling.
     ##   Partners' arms are free of rule: crossed half turn lays lead's forearm on follow's upper
     ##       arm.
     ##   Measured 2026-10-04: D02 without rule passes follow's elbows 37 mm.  It lays follow's upper
     ##       arms on each other 9 cm before elbow.
     ##     Crossed half turn stands follow's elbows side by side, 9 to 17 mm past.  It stands
-    ##         other forearm 2 to 3 cm before elbow, and A17 and C03 1 cm before it.
+    ##         other forearm 2 to 3 cm before elbow.  A17 and C03 stand it 1 cm before elbow.
 
 proc elbow(couple: Couple, who: Body, arm: Arm): Vector =
   ## Locate elbow in world: where forearm hangs from.
@@ -2179,8 +2182,8 @@ proc gives*(couple: Couple): Stop =
   ##   It is any arm through body or arm.
   ##   It is joined hands that never reached their band once couple are no longer face to face.
   ##   Couple with nothing held is judged by contact too.  Else two free frames stood Face-to-back
-  ##       chest to back would read as holding.  Follow's arm would be crushed between torsos
-  ##       there, and no connection could give.
+  ##       chest to back would read as holding.  They would read so with follow's arm crushed
+  ##       between torsos, since no connection could give.
   ##   Hands under their band are hold at some other height, not this one.  Else still whose
   ##       hands never rose would read as holding.  Card asked over crown would then be
   ##       answered by hold at hip.

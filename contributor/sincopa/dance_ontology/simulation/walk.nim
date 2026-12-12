@@ -7,15 +7,16 @@
 ##     is that arms slide.  Pose at each moment is pose before it carried on, so arm
 ##     that has gone round body stays round it.
 ##   Couple stand for turn they are about to take.  Architect: stand for turn, hand
-##       height for turn, everything for turn.  Nothing fixed but preventing
+##       height for turn, everything for turn.  Architect: nothing fixed but preventing
 ##       collisions.
 ##     Rejected: stance chosen at rest, wherever joints sit freest standing still.  Couple
 ##         walk straight out of it.  How far it turns chain over crown is unmeasured on current rig.
-##   Over crown, joined hand under crown band stops walk once couple are not face to face.  It
-##     stops still as well (`toMoment`), so couple stand where carry keeps hands up.
+##   Over crown, joined hand under crown band stops walk once couple are not face to face
+##     (`toMoment`).  It stops still too (`rigid.gives`), so couple stand where carry keeps
+##     hands up.
 ##     Cost: cross-name chain held above is carried 1.26 of turn, from 0.54 m.  Without this,
 ##       wall with its slope at 270 carries it 1.60, from 0.86 m.  Hands are then down to 1.594 m
-##       at 26 moments of rig's sweep, measured 2026-10-12.
+##       at 26 moments of rig's sweep.  Both measured 2026-10-12.
 ##   Rig's recording keeps planned way of each of its sweeps, at band of its hold.  It keeps
 ##     that way however far walk would carry it.  Each moment is planned as still is
 ##     (Architect, issue 375, 2026-10-04, D5).  Plan answers every stop, not only hand walk
@@ -46,8 +47,8 @@ const  #  Set step, pace and reach of each walk, and how distance search looks.
     ##   Expected landscape is plateaus four centimetres wide, so grid half of one cannot step over
     ##       one.  Finer buys under twentieth of turn, below anything any card asks.
     ##     Width of plateaus is unmeasured on current rig.
-  SMOOTHER* = 2.0  ## Set ratio: stance further out is taken over nearer one that carries turn as
-                  ##   far.  It is taken only for arms moving this many times less between moments.
+  SMOOTHER* = 2.0  ## Set ratio by which stance further out must move arms less to be taken.
+                  ##   It is taken over nearer one that carries turn as far.
                   ##   Largest leap of walk is chaotic.  Seen in mirror it differs by up
                   ##     to fifth.  Built by another compiler from same source, it differs by up
                   ##     to thirty five per cent.  Last bits are amplified.
@@ -232,7 +233,7 @@ initStore(PLANNED_REACHES)
 proc keepAnswers*() =
   ## Keep every answer of this run, for every thread: call before any thread starts.
   ##   Recording asks one question in many jobs: 384 planned paths, of which 132 differ.  And
-  ##     95 stills are asked by rig and modelled both, field for field (2026-10-04).
+  ##     95 stills are asked by rig and modelled both, field for field.  Both counted 2026-10-04.
   IS_KEEPING = true
 
 
@@ -407,8 +408,9 @@ proc toMoment(couple: Couple, at: Turns, should_keep_capsules = false): tuple[
   ##   It is connection, or free arm, which names no connection (`rigid.stoppedFree`).
   ##   Or it is joined hand under crown.
   ##   Over crown, once couple are not face to face, joined hands stay above heads all through
-  ##     sweep.  They do so in every still too (Architect, issue 611, 2026-10-11).  Hand under
-  ##     crown band less its sag gives (`rigid.handUnder`), as still's does (`rigid.gives`).
+  ##     sweep.  They do so in every still too.  Architect ruled both, in issue 611, 2026-10-11.
+  ##     Hand under crown band less its sag gives (`rigid.handUnder`), as still's does
+  ##     (`rigid.gives`).
   ##     Not face to face is `rigid.up` whole, quarter turn away either side.  Architect ruled so
   ##     (pull request 629, 2026-10-12, D2).  Still holds band coming back from eighth turn too
   ##     (`rigid.height`), and walk does not.
@@ -868,8 +870,8 @@ func turnsHeld*(walk: Walk): Turns =
 
 func chosen*(walks: openArray[Carry]): Option[int] =
   ## Pick which of walked distances couple stand at, or none where none was walked.
-  ##   Nearest carrying turn as far as any to one step is picked.
-  ##   One further out is picked instead where it moves arms less than `SMOOTHER` times as far
+  ##   Nearest carrying turn as far as any to one step is picked, unless one further out wins.
+  ##   One further out wins where it moves arms less than `SMOOTHER` times as far
   ##     between moments.
   ##   Turn that runs free carries further than any that stops, however far that one gave.
   ##   To one step: stop is decided at moment something gives.  Mirror-image
@@ -1206,7 +1208,7 @@ proc plannedStill*(
   ##   First that holds answers whether any does (`isPlannedHolding`).  Where
   ##     `should_seek_ease`, every plan is tried, and one nearest to ease is kept, as
   ##     `standing` keeps distance.  First that held stood C06 with follow's waist at its
-  ##     end, strain 1.00.  Other path of same style held at 0.19, 2026-10-03.
+  ##     end, strain 1.00.  Other path of same style held at 0.19.  Both measured 2026-10-03.
   ##   Plan at ease ends search, since nothing betters it; earlier of two equal plans is
   ##     kept.
   let ways = (if is_either_way: @[turns, -turns] else: @[turns])
@@ -1317,8 +1319,8 @@ proc replayedWay(
   ##   Keep each moment it holds, to first that gives, which is left out, and cut path there.
   ##   Judge is still's (`rigid.gives`), so every moment kept holds as still would.  Joined
   ##     hands stay over crown from quarter turn away, and from eighth coming back.
-  ##   Way through swan is cut likewise, at any moment of wind nearest it (`atSwan`).  Cut
-  ##     comes where such moment stands swan otherwise than its card draws it (`isSwanDrawn`).
+  ##   Way through swan is cut likewise where moment of wind nearest it (`atSwan`) is wrong.
+  ##     Wrong is standing swan otherwise than its card draws it (`isSwanDrawn`).
   ##     Still of that card holds no such pose (`plannedStill`).
   if path.plans.len == 0: return
   let at_swan = path.atSwan(swan)
@@ -1384,7 +1386,7 @@ proc wayPlanned*(
   ##   Step that turns no way fails at once: nought, negative nought, or float that is no number.
   ##   Infinite step plans as any step of its sign: plan reads only sign of step.
   ##   Each moment is planned as still is (Architect, issue 375, 2026-10-04, D5).  Every stop
-  ##     is answered (pull request 629, 2026-10-12, D1 of its notes).
+  ##     is answered (Architect, pull request 629, 2026-10-12, D1 of its notes).
   ##   Other way is not planned, since nothing reads it.
   ##   Mirror twin answers as `swept` reads it (`twinAnswering`).  Hold that is its own mirror
   ##     plans way that turns positive.  Way that turns negative is it reflected, unless it

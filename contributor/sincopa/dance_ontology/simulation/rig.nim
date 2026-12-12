@@ -218,10 +218,10 @@ const HUMAN* = Rig(
   ##     assumed at fifteen, since tables give end and not where end starts to
   ##     cost.
   ##   Collar is shoulder girdle swinging on collarbone about its joint at
-  ##     breastbone (Kapandji).  Protraction and retraction about twenty five
-  ##     degrees each way, elevation forty and depression ten.  Shoulder sits twelve
-  ##     centimetres out from that joint.  There twenty five degrees carries it
-  ##     five centimetres fore or aft, and forty carries it eight up.  That is shrug
+  ##     breastbone (Kapandji).  Protraction and retraction are about twenty five
+  ##     degrees each way (Kapandji).  Elevation is forty and depression ten, by same source.
+  ##     Shoulder sits twelve centimetres out from that joint.  There twenty five degrees
+  ##     carries it five centimetres fore or aft, and forty carries it eight up.  That is shrug
   ##     and roll of shoulder that tape does not have and dancer does.  Eases
   ##     assumed, as waist's is.
 
@@ -287,8 +287,8 @@ const  #  Bound grip's cone and twist, two hands held palm to palm.
 func gripFreedom*(rig: Rig, depth: Metres): tuple[cone, twist: Radians] =
   ## Measure how far two joined hands turn against each other, when they meet this far past wrist.
   ##   Palm to palm, hands lock; by fingertips, hooked fingers turn freely.  So straight
-  ##     connection holds anywhere from fingertips to full handshake.  Connection that
-  ##     curls holds at fingertips alone (Architect, issue 375).  Between, freedom grows in
+  ##     connection holds anywhere from fingertips to full handshake (Architect, issue 375).
+  ##     Connection that curls holds at fingertips alone, by same ruling.  Between, freedom grows in
   ##     step with depth.  Assumed: that step.
   let toward = clamp((depth - gripAtPalm(rig)) / (gripAtTips(rig) - gripAtPalm(rig)), 0.0, 1.0)
   (GRIP_CONE_PALM + toward * (Radians(PI) - GRIP_CONE_PALM),

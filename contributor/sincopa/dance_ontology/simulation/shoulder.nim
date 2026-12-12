@@ -164,9 +164,9 @@ const  #  Transcribe pole and men's coefficients, and adults' span and outline.
     11.2,  # plane 180
   ]
     ## List degrees: largest elevation from hanging of union of sixteen hulls, on each plane.
-    ##   Hulls are of eight men and eight women (Haering 2015, Fig. 15a, lower panel, p. 59).
+    ##   Step 1 of issue 611 read them off outline (Haering 2015, Fig. 15a, lower panel, p. 59).
+    ##   Hulls are of eight men and eight women there.
     ##   Planes of elevation stand one degree apart from -180.
-    ##   Step 1 of issue 611 read them off outline.
     ##   Plane is nought out to side, ninety forward, minus ninety back.  Where labels caught
     ##     outline (planes -99 to -95, 170 to 177), step 1's pixel mask is read.  Where lobe near
     ##     vertical behind back joins main body (-66 to -44), main body is kept.  Over 100.9
