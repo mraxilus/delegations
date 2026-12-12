@@ -4,29 +4,27 @@
 ##   `place*` is "collect then drop" and `cut*` is "drop then collect", each
 ##     keeping contact through trace.  Asterisks are right, so neither is
 ##     move here.
-##   Of remaining four, `flick` is `drop` led with momentum and changes no
-##     frame, and `trace` slides hand along partner's body, which needs place
-##     on body to slide to and so waits for rotation axis.
-##   That leaves two moves, `collect` and `drop`, and one relation: two
-##     frames are one move apart exactly when one connection separates them.
+##   Of remaining four, `flick` is `drop` led with momentum, and changes no frame.
+##   Helper `trace` slides hand along partner's body, which needs place on body to slide to.
+##     So it waits for rotation axis.
+##   That leaves two moves, `collect` and `drop`, and one relation.
+##     Two frames are one move apart exactly when one connection separates them.
 ##
 ## `place` and `cut` are kept as *compound moves*.
-##   Because lead thinks of each as one move even though arms do two, and
-##     because workbook writes them in single cells.
-##   Cost of keeping compound moves beside moves: compound move is not `Move`, so
-##     consumers carry second reading -- `wayCompound`, `nameCompound`,
-##     `phraseCompound` beside `moves`, `label`, `phrase`.  Accepted --
-##     dropping either register would misname something vocabulary or arms
-##     insist on.
+##   Because lead thinks of each as one move, even though arms do two.
+##   Because workbook writes them in single cells.
+##   Cost of keeping compound moves beside moves: compound move is not `Move`.
+##     So consumers carry second reading.
+##       That is `wayCompound`, `nameCompound`, `phraseCompound` beside `moves`, `label`, `phrase`.
+##     Accepted -- dropping either register would misname something vocabulary or arms insist on.
 ##
 ## Nothing here is table of moves.
-##   Move exists between two frames exactly when difference between them is
-##     one connection, so transition relation is *classified* rather than
-##     listed, and matrix in workbook becomes something to check against
-##     rather than source of truth.
-##   Cost of classifying instead of listing: every "what moves exist" question
-##     is scan over `FRAMES` rather than lookup.  Accepted -- written table
-##     could silently disagree with physics it claims to record.
+##   Move exists between two frames exactly when difference between them is one connection.
+##     So transition relation is *classified* rather than listed.
+##     Matrix in workbook becomes something to check against rather than source of truth.
+##   Cost of classifying instead of listing: each question of what moves exist scans `FRAMES`.
+##     No such question is lookup.
+##     Accepted -- written table could silently disagree with physics it claims to record.
 ##
 ## Every move and compound move is reversible: `collect` undoes `drop`, and `place`
 ## and `cut` undo themselves.
@@ -97,8 +95,8 @@ func classify*(a, b: Frame): Option[Helper] =
     is_moved_left = a.hold[Side.Left] != b.hold[Side.Left]
     is_moved_right = a.hold[Side.Right] != b.hold[Side.Right]
   if not is_moved_left and not is_moved_right:
-    # Same connections: same frame, or only arm order differs, which is `cut`: arm
-    # underneath has to be released and re-taken over other one.
+    # Same connections: same frame, or only arm order differs, which is `cut`.
+    #   Arm underneath has to be released and re-taken over other one.
     return none(Helper)
   if is_moved_left != is_moved_right:
     let side = if is_moved_left: Side.Left else: Side.Right
@@ -106,9 +104,9 @@ func classify*(a, b: Frame): Option[Helper] =
       return some(Helper.Collect)
     if b.hold[side].isNone:
       return some(Helper.Drop)
-    # One hand has moved from one hand of follow to other, which is trace
-    # with nothing to trace along: space between follow's hands is empty
-    # air.  It becomes move once arms and body are places to hold.
+    # One hand has moved from one hand of follow to other.
+    #   That is trace with nothing to trace along: space between follow's hands is empty air.
+    #   It becomes move once arms and body are places to hold.
     return none(Helper)
   none(Helper)
 
@@ -118,15 +116,14 @@ func compound*(a, b: Frame): Option[Compound] =
   ##   Both are two moves with name.
   ##     `place` hands one connection to lead's other hand; `cut` hands one
   ##       arm over other.
-  ##   `place` is routed through free frame, letting go and taking again,
-  ##     rather than through moment where both hands of lead hold one hand
-  ##     of follow.
-  ##     That moment is same ambiguity ontology already refuses in
-  ##       `Left-to-all`, one hand joined to two things, so it is refused in
-  ##       this direction too.
-  ##     Lead who keeps contact through hand-off is dancing quality workbook
-  ##       means by `"maintaining a connection via a trace"`; frames either
-  ##       side of it are same either way.
+  ##   `place` is routed through free frame, letting go and taking again.
+  ##     It is not routed through moment where both hands of lead hold one hand of follow.
+  ##     That moment is same ambiguity ontology already refuses in `Left-to-all`.
+  ##       There one hand is joined to two things.
+  ##       So it is refused in this direction too.
+  ##     Lead who keeps contact through hand-off is dancing quality workbook means by
+  ##         `"maintaining a connection via a trace"`.
+  ##     Frames either side of it are same either way.
   if a == b or not a.isValid or not b.isValid:
     return none(Compound)
   if a.hold == b.hold:
@@ -161,8 +158,8 @@ func compare(a, b: Move): int =
 
 func moves*(source: Frame): seq[Move] =
   ## Get every frame one move away, with move that reaches it.
-  ##   This is whole answer to "what can we do from here": frame absent from result is not
-  ##     reachable without intermediate frame.
+  ##   This is whole answer to "what can we do from here".
+  ##     Frame absent from result is not reachable without intermediate frame.
   for destination in FRAMES:
     let helper = classify(source, destination)
     if helper.isNone:
@@ -214,10 +211,12 @@ func nameCompound*(source, destination: Frame): string =
 func wayCompound*(source, destination: Frame): seq[Move] =
   ## Get two moves compound move is led as, in order lead leads them.
   ##   Not `route`, which takes any shortest path and takes first one it finds.
-  ##     `cut` has two of those -- either arm can let go and come back over other -- and only
-  ##       one of them is one vocabulary means: arm that ends up on top lets go and comes back.
-  ##     Page that danced `route`'s answer while printing this one's would be doing one thing
-  ##       and saying another, which for Explorer is whole of what it must not do.
+  ##     `cut` has two of those: either arm can let go and come back over other.
+  ##     Only one of them is one vocabulary means.
+  ##       Arm that ends up on top lets go and comes back.
+  ##     Page might dance `route`'s answer while printing this one's.
+  ##       It would then be doing one thing and saying another.
+  ##       For Explorer, that is whole of what it must not do.
   let
     named = compound(source, destination)
     taking = sideCompound(source, destination)
@@ -258,23 +257,23 @@ func phraseCompound*(source, destination: Frame): string =
 
 func label*(source: Frame, move: Move): seq[string] =
   ## Name move in fewest words that still say what to do, line by line.
-  ##   `collect` has to say which hand of follow it takes, because same hand
-  ##     of lead can reach either, and it has to say over or under where both
-  ##     arms cross, because that is whole difference between two frames it
-  ##     could arrive in.
+  ##   `collect` has to say which hand of follow it takes.
+  ##     Same hand of lead can reach either.
+  ##   It has to say over or under where both arms cross.
+  ##     That is whole difference between two frames it could arrive in.
   ##   `drop` says which hand it lets go of, for same reason read other way
   ##     round.
-  ##     Not bare `drop`, though lead's acting hand holds one thing only: reader of drawing
-  ##       sees which of lead's hands acts only by reading ink, so bare `drop` would leave
-  ##       them to work out what is released.
+  ##     Not bare `drop`, though lead's acting hand holds one thing only.
+  ##       Reader of drawing sees which of lead's hands acts only by reading ink.
+  ##       So bare `drop` would leave them to work out what is released.
   ##     So every label names hand, and `collect left` and `drop left` are two directions of
   ##       one line.
-  ##   Hand named is follow's, and is said to be by its case alone: `left` is
-  ##     follow's where `Left` would be lead's, throughout ontology.
-  ##     Which hand of *lead* acts is left to ink words are written in, which
-  ##       is what drawing has that sentence does not.
-  ##   Lines are short so that words fit where drawing has room for them,
-  ##     which is usually beside line rather than along it.
+  ##   Hand named is follow's, and is said to be by its case alone.
+  ##     Hand `left` is follow's where `Left` would be lead's, throughout ontology.
+  ##     Which hand of *lead* acts is left to ink words are written in.
+  ##       Drawing has that ink, and sentence does not.
+  ##   Lines are short so that words fit where drawing has room for them.
+  ##     That room is usually beside line rather than along it.
   case move.helper
   of Helper.Collect:
     result = @["collect " & nameFollow(move.to.hold[move.side].get)]
@@ -291,8 +290,8 @@ func label*(source: Frame, move: Move): seq[string] =
 
 func route*(source, destination: Frame): seq[Move] =
   ## Get shortest sequence of moves joining two frames, if one exists.
-  ##   Workbook records cells of two helpers, such as `place, collect`; transition of length
-  ##     greater than one is same thing, derived instead of written down.
+  ##   Workbook records cells of two helpers, such as `place, collect`.
+  ##     Transition of length greater than one is same thing, derived instead of written down.
   if source == destination or source.indexFrame.isNone or
       destination.indexFrame.isNone:
     return @[]
@@ -312,8 +311,8 @@ func route*(source, destination: Frame): seq[Move] =
     let current = queue[head]
     inc head
     for move in moves(FRAMES[current]):
-      # Move's destination is always valid frame, so absence here is internal
-      # impossibility and unwrap is assertion.
+      # Move's destination is always valid frame.
+      #   So absence here is internal impossibility, and unwrap is assertion.
       let next = move.to.indexFrame.get
       if reached[next]:
         continue

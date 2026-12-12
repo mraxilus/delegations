@@ -1,20 +1,18 @@
 ## Place couple in world coordinates, and give them every way to rotate.
 ##
-##   Pose is where two dancers actually are; `canonicalise` turns
-##     world until lead faces up page, which is what makes two poses
-##     that are same configuration seen from different angles same
-##     picture.
-##     Cost of canonicalising: pose's world coordinates are never shown, so
-##       reader cannot tell from one picture which way room was.
+##   Pose is where two dancers actually are.
+##     Routine `canonicalise` turns world until lead faces up page.
+##     That makes two poses of same configuration, seen from different angles, same picture.
+##     Cost of canonicalising: pose's world coordinates are never shown.
+##       So reader cannot tell from one picture which way room was.
 ##       Accepted -- room was never subject.
-##   Cycle is move, come home, move back, come home, so animation
-##     returns exactly to its start and loops without snap.
-##     Cost of palindrome: half of every cycle is other half played
-##       backwards, so move is only ever seen at pace it can be
-##       unseen at.  Accepted -- loop that snapped would say move has
-##       end, and no frame's hold does.
-##   Dancers and arms index fixed arrays: domain is closed and two wide,
-##     so storage is enum-indexed rather than keyed by name.
+##   Cycle is move, come home, move back, come home.
+##     So animation returns exactly to its start, and loops without snap.
+##     Cost of palindrome: half of every cycle is other half played backwards.
+##       So move is only ever seen at pace it can be unseen at.
+##       Accepted -- loop that snapped would say move has end, and no frame's hold does.
+##   Dancers and arms index fixed arrays: domain is closed and two wide.
+##     So storage is enum-indexed rather than keyed by name.
 ##     Cost of fixed storage: third dancer is type change, not datum.
 ##       Accepted -- partner dance is couple by definition.
 
@@ -95,17 +93,17 @@ func poseMoved*(pose: Pose; middle: Point; spin: Degrees; amount: float): Pose =
 func canonicalise*(pose: Pose, amount = 1.0, on = Anchor.Pair): Pose =
   ## Turn world until lead faces up page.
   ##   Not until pair stands upright -- until *lead* does.
-  ##     Everything is read from them, so they are thing that holds
-  ##     still, and where follow has got to is then part of what
-  ##     picture says rather than something framing has thrown away.
-  ##   `on` says what turning goes round and what is brought to
-  ##     middle afterwards.  On pair, couple is centred and any move
-  ##     that shifts their midpoint carries lead across picture's bounds with it.
-  ##     On lead, lead never moves at all: follow's orbit leaves
-  ##     framing exactly as it found it and needs no second stage, and
-  ##     lead's axis turn swings only follow (rule 25).
-  ##   At `amount` 0 it leaves pose alone and at 1 it finishes job,
-  ##     so second stage of move is animated rather than snapped.
+  ##     Everything is read from them, so they are thing that holds still.
+  ##     Where follow has got to is then part of what picture says.
+  ##       It is not something framing has thrown away.
+  ##   `on` says what turning goes round and what is brought to middle afterwards.
+  ##     On pair, couple is centred.
+  ##       Any move that shifts their midpoint carries lead across picture's bounds with it.
+  ##     On lead, lead never moves at all.
+  ##       Follow's orbit leaves framing exactly as it found it, and needs no second stage.
+  ##       Lead's axis turn swings only follow (rule 25).
+  ##   At `amount` 0 it leaves pose alone, and at 1 it finishes job.
+  ##     So second stage of move is animated rather than snapped.
   let hub =
     case on
     of Anchor.Pair: pose.midpoint
@@ -123,14 +121,14 @@ func spinAbout*(pose: Pose, who: Dancer, by: Degrees): Pose =
 
 func orbit*(pose: Pose, who: Dancer, by: Degrees, is_locked = true): Pose =
   ## Walk one dancer round other, who stands still.
-  ##   `is_locked` is what orbit is (rule 32): **whatever side of walker
-  ##     faced centre goes on facing it**, so their facing swings with
-  ##     radius and they turn as far as they travel.  Where they set off
-  ##     facing their partner they keep facing them; where they set off
-  ##     facing away they stay facing away.
-  ##   Without it they keep their own bearing and arrive facing way they
-  ##     set off, which is orbit and counter-turn danced together --
-  ##     compound turn, and different move landing in different place.
+  ##   `is_locked` is what orbit is (rule 32).
+  ##     Orbit holds this: **whatever side of walker faced centre goes on facing it**.
+  ##     So their facing swings with radius, and they turn as far as they travel.
+  ##     Where they set off facing their partner, they keep facing them.
+  ##     Where they set off facing away, they stay facing away.
+  ##   Without it they keep their own bearing, and arrive facing way they set off.
+  ##     That is orbit and counter-turn danced together: compound turn.
+  ##     It is different move, landing in different place.
   let pivot = pose.place[if who==Dancer.Lead: Dancer.Follow else: Dancer.Lead]
   result = pose
   result.place[who] = turn(pose.place[who], pivot, by)
@@ -168,19 +166,18 @@ func ease*(t: float): float =
 
 const  #  Set pace of stages of move: re-framing, return, and beat on landing.
   PACE_RE_FRAME* = 0.4  ## Set clock second stage gets beside first.
-    ##   Turn is subject and re-framing is picture catching
-    ##     up with it, so re-framing runs at well under half pace --
-    ##     quick enough to read as settle rather than as second move.
+    ##   Turn is subject, and re-framing is picture catching up with it.
+    ##     So re-framing runs at well under half pace.
+    ##     That is quick enough to read as settle rather than as second move.
   PACE_RESET* = 0.7  ## Set clock coming back gets beside going out.
-    ##   Going out is what figure is of and coming back only undoes it, so
-    ##     return runs quicker -- enough to read as reset rather than as
-    ##     second turn, and not so quick that eye cannot follow it.
-    ##   Judged by eye, not measured: it is smallest step that reads at
-    ##     glance, and is meant to be tuned that way.
+    ##   Going out is what figure is of, and coming back only undoes it.
+    ##     So return runs quicker, enough to read as reset rather than as second turn.
+    ##     It is not so quick that eye cannot follow it.
+    ##   Judged by eye, not measured: it is smallest step that reads at glance.
+    ##     It is meant to be tuned that way.
   PAUSE_ARRIVAL* = 0.25  ## Wait one beat on turn's landing before it follows.
-    ##   Without it two stages run together as one long motion; with it
-    ##     turn is seen to finish, and what happens next is plainly
-    ##     frame and not dance.
+    ##   Without it, two stages run together as one long motion.
+    ##   With it, turn is seen to finish, and what happens next is plainly frame and not dance.
 
 
 func timed(paces: seq[float]): seq[float] =
@@ -196,10 +193,9 @@ func timed(paces: seq[float]): seq[float] =
 
 func cycle*(move: MoveApply, samples = 14): Walk =
   ## Sample move, come home, move back, come home -- returning to start.
-  ##   Stages are ranked exactly as `turnWalk` ranks them, and for same
-  ##     reasons (rule 26): move is what figure is of, coming home is
-  ##     picture catching up with it, and second leg only undoes first,
-  ##     so whole of it runs at `PACE_RESET`.
+  ##   Stages are ranked exactly as `turnWalk` ranks them, and for same reasons (rule 26).
+  ##     Move is what figure is of, and coming home is picture catching up with it.
+  ##     Second leg only undoes first, so whole of it runs at `PACE_RESET`.
   ##   Cycle drawn on one flat clock would read as four moves of equal weight.
   for sign in [1.0, -1.0]:
     let
@@ -208,9 +204,9 @@ func cycle*(move: MoveApply, samples = 14): Walk =
       pace = if is_first: 1.0 else: PACE_RESET
     for i in 0..samples:
       result.poses.add move(base, sign * ease(i / samples))
-      # Clock starts at first pose of all; first pose of second leg stands
-      # on first leg's landing, so beat is held there as it is at every
-      # other landing.
+      # Clock starts at first pose of all.
+      # First pose of second leg stands on first leg's landing.
+      #   So beat is held there, as it is at every other landing.
       result.times.add (
         if i > 0: pace / float(samples)
         elif is_first: 0.0
@@ -232,17 +228,16 @@ func cycle*(move: MoveApply, samples = 14): Walk =
 
 func turned*(base: Pose, who: Dancer, about: About, by: Degrees): Pose =
   ## Turn one dancer, on their own axis or round their partner.
-  ##   Orbit **faces centre** (rule 32): whatever side of walker
-  ##     faced their partner goes on facing them, so walker turns as far
-  ##     as they travel.
+  ##   Orbit **faces centre** (rule 32).
+  ##     Whatever side of walker faced their partner goes on facing them.
+  ##     So walker turns as far as they travel.
   ##     Which is what lets half turn mean one thing however it is danced.
-  ##       Walker who kept their own bearing would never turn relative to
-  ##         their partner and so would wind pair not at all, and half
-  ##         turn of orbit would not be half turn of anything -- which is
-  ##         correction rule 32 makes to rule 20.
-  ##     Keeping bearing is still move; it is orbit and
-  ##       counter-turn danced together, and is named as compound turn it is
-  ##       wherever it is still wanted.
+  ##       Walker who kept their own bearing would never turn relative to their partner.
+  ##         So they would wind pair not at all.
+  ##       Half turn of orbit would then not be half turn of anything.
+  ##       That is correction rule 32 makes to rule 20.
+  ##     Keeping bearing is still move: it is orbit and counter-turn danced together.
+  ##       It is named as compound turn it is, wherever it is still wanted.
   case about
   of About.Axis: spinAbout(base, who, by)
   of About.Orbit: orbit(base, who, by, is_locked = true)
@@ -261,26 +256,25 @@ func turnWalk*(
   ## Sample turn and its return, in stages dance has.
   ##   Stage one is turn itself, **with world held still**:
   ##     dancer turns where they are and picture does not follow them.
-  ##   Stage two reorients picture, turning it until lead faces up
-  ##     again (rule 18).  It is only there when there is something to
-  ##     bring back -- turn that leaves framing as it found it is
-  ##     drawn in one stage, and what counts as framing is `on`.
-  ##   `steps` says how many such turns run one after another, each
-  ##     setting off from where last landed.  One is single turn; four
-  ##     quarters walk whole round, and six halves walk whole chain.
-  ##     Landing between two of them is held for beat, as landing
-  ##       between stages is: without it walk reads as one long slide
-  ##       and its steps cannot be counted by eye.
-  ##   `has_return` says whether same again in reverse follows, so going and
-  ##     coming read from one figure.  Walk that closes on itself needs
-  ##     no return and takes none: round of four quarters ends where it
-  ##     began.
-  ##   Stages do not share clock evenly.  Turn is what
-  ##     figure is of; re-framing is picture catching up with it,
-  ##     and is paced to read that way (rule 26).
-  ##   Turn that leaves picture as it found it is still drawn: pair
-  ##     can come back to same places and facings with its arms wound,
-  ##     and wind is what drawing measures for itself (rule 28).
+  ##   Stage two reorients picture, turning it until lead faces up again (rule 18).
+  ##     It is only there when there is something to bring back.
+  ##     Turn that leaves framing as it found it is drawn in one stage.
+  ##     What counts as framing is `on`.
+  ##   `steps` says how many such turns run one after another.
+  ##     Each sets off from where last landed.
+  ##     One is single turn; four quarters walk whole round, and six halves walk whole chain.
+  ##     Landing between two of them is held for beat, as landing between stages is.
+  ##       Without it, walk reads as one long slide, and its steps cannot be counted by eye.
+  ##   `has_return` says whether same again in reverse follows.
+  ##     So going and coming read from one figure.
+  ##     Walk that closes on itself needs no return and takes none.
+  ##       Round of four quarters ends where it began.
+  ##   Stages do not share clock evenly.
+  ##     Turn is what figure is of.
+  ##     Re-framing is picture catching up with it, and is paced to read that way (rule 26).
+  ##   Turn that leaves picture as it found it is still drawn.
+  ##     Pair can come back to same places and facings with its arms wound.
+  ##     Wind is what drawing measures for itself (rule 28).
   ##     Only turn of nothing at all is skipped.
 
   func legs(from_pose: Pose, by: Degrees): Walk =
@@ -292,10 +286,10 @@ func turnWalk*(
     for i in 0..samples:
       result.poses.add turned(from_pose, who, about, ease(i / samples) * by)
       result.times.add (if i == 0: 0.0 else: 1.0 / float(samples))
-    # Stage two: picture is re-framed until lead faces up and
-    # anchor is back in middle.  Nothing travels in it, so orbit's
-    # ring goes out with it.  It is skipped where it would draw nothing --
-    # framed on lead, that is every turn but lead's own (rule 25).
+    # Stage two: picture is re-framed until lead faces up and anchor is back in middle.
+    # Nothing travels in it, so orbit's ring goes out with it.
+    # It is skipped where it would draw nothing.
+    #   Framed on lead, that is every turn but lead's own (rule 25).
     # Place compares at scale of pose, i.e. distance between dancers (Article IV.5).
     var settled_home = canonicalise(landed, on = on)
     settled_home.ring = none(Ring)
@@ -316,10 +310,10 @@ func turnWalk*(
       result.poses.add home
       result.times.add PACE_RE_FRAME / float(samples)
 
-  # Two legs meet on one pose, so every join is beat like landing between
-  # stages.  Coming back runs at `PACE_RESET` throughout: emphasis rule 26
-  # takes off re-framing comes off whole return for same reason, since
-  # return is not what figure is of either.
+  # Two legs meet on one pose, so every join is beat like landing between stages.
+  # Coming back runs at `PACE_RESET` throughout.
+  #   Emphasis rule 26 takes off re-framing comes off whole return, for same reason.
+  #   Return is not what figure is of either.
   var standing = base
   for (by, pace, is_return) in [(angle, 1.0, false), (-angle, PACE_RESET, true)]:
     if is_return and not has_return:

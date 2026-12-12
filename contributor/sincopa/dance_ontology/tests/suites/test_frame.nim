@@ -99,6 +99,14 @@ suite "Internal: Hands":
 
 
   test "a hand of the follow is held by at most one hand of the lead":
+    #  Hold law over every frame: `holder` gives one side, so its type alone cannot show second.
+    for target in FRAMES:
+      for site in Site:
+        var holders = 0
+        for side in Side:
+          if target.hold[side] == some(site): inc holders
+        check holders <= 1
+        check target.isHeld(site) == (holders == 1)
     let both = fromKey("lrL").get
     check both.holder(Site.LeftHand) == some(Side.Left)
     check both.holder(Site.RightHand) == some(Side.Right)
@@ -139,9 +147,8 @@ suite "Internal: Naming":
 
 
   test "the short name says everything the long one does, in fewer letters":
-    # It is used where long name will not fit, so it has to name frame
-    # on its own: two frames sharing short name would be two rows of
-    # matrix reader could not tell apart.
+    # It is used where long name will not fit, so it has to name frame on its own.
+    #   Two frames sharing short name would be two rows of matrix reader could not tell apart.
     var briefly_named: seq[string] = @[]
     for target in FRAMES:
       check target.brief.len > 0
@@ -151,9 +158,8 @@ suite "Internal: Naming":
 
 
   test "a short name keeps the case that says whose hand it is":
-    # Case is whole of how two dancers are told apart, and letter
-    # has case: abbreviation that lost it would lose one thing
-    # vocabulary cannot say any other way.
+    # Case is whole of how two dancers are told apart, and letter has case.
+    #   Abbreviation that lost it would lose one thing vocabulary cannot say any other way.
     for side in Side:
       check nameBrief(side) == nameLead(side)[0..0]
       check isUpperAscii(nameBrief(side)[0])

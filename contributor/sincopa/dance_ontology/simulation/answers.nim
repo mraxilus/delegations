@@ -1,25 +1,25 @@
 ## Answer once every search rig's laws ask, and keep answers with stamp of what gave them.
 ##
 ##   Laws of `tests/test_rigid.nim` ask where couple stand.  For sweep that is distance each way
-##     carries furthest, for still distance nearest ease, and for `reaches` whether any
-##     distance carries at all.  Each is search over every distance couple may stand at,
-##     and answer changes only when simulation does.  Suite took 545 s under testament, and its
-##     twenty laws that search for nothing took 22.8 s, each run alone: measured
+##     carries furthest.  For still it is distance nearest ease.  For `reaches` it is whether
+##     any distance carries at all.  Each is search over every distance couple may stand at.
+##     Answer changes only when simulation does.  Suite took 545 s under testament, and its
+##     twenty laws that search for nothing took 22.8 s.  Each ran alone: measured
 ##     2026-09-24 on four cores.
 ##   So they are answered here, by `tools/build.nim answers`, into `simulation/answers.json`, and
 ##     laws read answers.  Law still stands or walks couple live, at answered distance and
-##     with current code, so every pose law holds is simulation's own on every run.  Only where to
-##     stand is kept.
+##     with current code.  So every pose law holds is simulation's own on every run.  Only where
+##     to stand is kept.
 ##   Kept answers are held to tree two ways.  Stamp is digest of every `simulation/*.nim` and
-##     engine's pinned commit, and law fails where answers carry any other: simulation changed and
-##     not answered again cannot pass.  And law walks kept answers again, live, and asks
-##     same numbers of them: that is what catches compiler that answers otherwise.
+##     engine's pinned commit.  Law fails where answers carry any other, so simulation changed
+##     and not answered again cannot pass.  And law walks kept answers again, live, and asks
+##     same numbers of them.  That is what catches compiler that answers otherwise.
 ##     Nim's version is not stamped.  Verbs of `tools/build.nim` run whichever `nim` is on
-##     path and suite runs one koch pins, so stamp carrying it would agree on no machine
+##     path, and suite runs one koch pins.  So stamp carrying it would agree on no machine
 ##     where they differ.  Answers from 2.2.4 walked same under 2.2.12, number for number,
 ##     measured 2026-09-24.
 ##   Cost: change to any `simulation/*.nim`, words included, asks for answering again, which takes
-##     minutes.  Accepted -- digest of every file is one rule, where list of which files move
+##     minutes.  Accepted.  Digest of every file is one rule.  List of which files move
 ##     answers would be second thing to keep true.
 ##   Questions live here, not in suite, so asked and answered are one list.
 
@@ -29,7 +29,7 @@ import std/[algorithm, json, os, strutils, tables]
 
 import ./[body, hold, rig, walk]
 from ./engine import HERE
-from ../src/dance_ontology/measure import `'turns`, `-`, Metres, Turns
+from ../src/dance_ontology/measure import `'turnsSimulation`, `-`, Metres, TurnsSimulation
 
 
 const  #  Locate kept answers, hash their keys, and name each hold and turn laws ask.
@@ -39,24 +39,24 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
 
   SHAKE* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name plainest hold there is: one hand each, face to face.
-  ASK* = 0.6'turns  ## Set turn laws put to that hold, in turns, turning her negative way.
-    ##   Chosen to make search work for its answer: intended to be reached only past first
+  ASK* = 0.6'turnsSimulation  ## Set turn laws put to that hold, in turns, turning her negative way.
+    ##   Chosen to make search work for its answer.  Intended to be reached only past first
     ##       distance couple may stand at.  Kept answer reaches it (`simulation/answers.json`).
     ##     How far first distance carries that way is unmeasured on current rig.
-    ##   Turning her other way, first distance is meant to carry most, so search that gives up
-    ##       after one distance would answer correctly; unmeasured on current rig.
+    ##   Turning her other way, first distance is meant to carry most.  So search that gives up
+    ##       after one distance would answer correctly.  Unmeasured on current rig.
   CHAIN_SAME_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
                   Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name same-name chain, built Face-to-back: hold that stops from every distance at
     ##   torso height.
     ##   Turn no distance carries has to be asked of hold that has one.
-  BEYOND* = 1.2'turns  ## Set turn no distance carries that chain, as its kept answer says
+  BEYOND* = 1.2'turnsSimulation  ## Set turn no distance carries that chain, as its kept answer says
                       ##   (`simulation/answers.json`).
                       ##   How far best of them carries is unmeasured on current rig.
   CHAIN_CROSS_NAME* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
-    ## Name cross-name chain, L-r.R-l, whose stills Reference draws wound to turn and half, and
-    ##   whose rungs report asks still (`readings`).
+    ## Name cross-name chain, L-r.R-l, whose stills Reference draws wound to turn and half.
+    ##   Report asks its rungs still (`readings`).
   FREE*: seq[Link] = @[]  ## Name hold with no hands joined.
   LEFT_TO_LEFT* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)])]
     ## Name single hold, left to left.
@@ -69,22 +69,25 @@ const  #  Locate kept answers, hash their keys, and name each hold and turn laws
 
 
 type  #  Define each question laws ask, each answer kept, and each task that answers one.
-  SweepAsked* = tuple[key: string, band: Band, links: seq[Link], most: Turns, is_raw: bool]
+  SweepAsked* =
+    tuple[key: string, band: Band, links: seq[Link], most: TurnsSimulation, is_raw: bool]
     ## Define ask of hold swept both ways, each from distance that carries it furthest.
     ##   Raw sweep is engine's own, where simulation answers mirror twin as other twin reflected
     ##     (`walk.swept`).
-  WalkAsked* = tuple[key: string, band: Band, links: seq[Link], most, step: Turns]
+  WalkAsked* = tuple[key: string, band: Band, links: seq[Link], most, step: TurnsSimulation]
     ## Define ask of hold walked one way from every distance, to hold search to argument maximum.
-  ReachAsked* = tuple[key: string, band: Band, links: seq[Link], turns: Turns, is_away: bool]
+  ReachAsked* =
+    tuple[key: string, band: Band, links: seq[Link], turns: TurnsSimulation, is_away: bool]
     ## Define ask whether any distance carries hold that far.
-  StillAsked* = tuple[key: string, links: seq[Link], turns: Turns, is_away, is_either_way: bool]
+  StillAsked* =
+    tuple[key: string, links: seq[Link], turns: TurnsSimulation, is_away, is_either_way: bool]
     ## Define ask of still over crown, and distance couple stand at for it.
 
   Way* = object  ## Define one way of sweep, from distance search chose.
     is_holding*: bool  ## Tell whether hold stood at rest from any distance.
     apart*: Metres  ## Hold distance chosen, axis to axis.
     is_stopped*: bool
-    at*: Turns  ## Hold turns reached when something gave.
+    at*: TurnsSimulation  ## Hold turns reached when something gave.
     why*: Stop
 
   Ways* = object  ## Define both ways of one sweep.
@@ -94,12 +97,12 @@ type  #  Define each question laws ask, each answer kept, and each task that ans
     apart*: Metres
     is_holding*: bool  ## Tell whether hold stood at rest there.
     is_stopped*: bool
-    at*: Turns
+    at*: TurnsSimulation
 
   Stand* = object  ## Define where couple stand for one still.
     is_holding*: bool
     apart*: Metres
-    turns*: Turns  ## Hold way couple were wound there, signed.
+    turns*: TurnsSimulation  ## Hold way couple were wound there, signed.
 
   Answers* = object  ## Define every search answered, and stamp of what answered it.
     stamp*: string
@@ -113,19 +116,20 @@ type  #  Define each question laws ask, each answer kept, and each task that ans
 
 const  #  List every question laws ask, and stills every still law reads.
   SWEEPS*: array[7, SweepAsked] = [
-    ("shake at torso", Band.Torso, SHAKE, 1.6'turns, false),
-    ("left to left at torso", Band.Torso, LEFT_TO_LEFT, 0.8'turns, false),
-    ("right to right at torso", Band.Torso, RIGHT_TO_RIGHT, 0.8'turns, true),
-    ("left to left over crown", Band.Crown, LEFT_TO_LEFT, 1'turns, false),
-    ("left to right over crown", Band.Crown, LEFT_TO_RIGHT, 1'turns, false),
-    ("left to right at torso", Band.Torso, LEFT_TO_RIGHT, 1'turns, false),
-    ("left to right at torso, as far as shake", Band.Torso, LEFT_TO_RIGHT, 1.6'turns, false),
+    ("shake at torso", Band.Torso, SHAKE, 1.6'turnsSimulation, false),
+    ("left to left at torso", Band.Torso, LEFT_TO_LEFT, 0.8'turnsSimulation, false),
+    ("right to right at torso", Band.Torso, RIGHT_TO_RIGHT, 0.8'turnsSimulation, true),
+    ("left to left over crown", Band.Crown, LEFT_TO_LEFT, 1'turnsSimulation, false),
+    ("left to right over crown", Band.Crown, LEFT_TO_RIGHT, 1'turnsSimulation, false),
+    ("left to right at torso", Band.Torso, LEFT_TO_RIGHT, 1'turnsSimulation, false),
+    ("left to right at torso, as far as shake", Band.Torso, LEFT_TO_RIGHT, 1.6'turnsSimulation,
+     false),
   ]  ## List every sweep laws stand couple for.
     ##   Right to right is raw, so law of mirror holds engine's own search to that of left
     ##     to left.  Left to right as far as shake is shake's twin, which law of twins reads.
   WALKS*: array[3, WalkAsked] = [
-    ("shake at torso, negative", Band.Torso, SHAKE, 1.6'turns, -STEP),
-    ("shake at torso, positive", Band.Torso, SHAKE, 1.6'turns, STEP),
+    ("shake at torso, negative", Band.Torso, SHAKE, 1.6'turnsSimulation, -STEP),
+    ("shake at torso, positive", Band.Torso, SHAKE, 1.6'turnsSimulation, STEP),
     ("shake at torso, asked", Band.Torso, SHAKE, ASK, -STEP),
   ]  ## List every walk laws read from every distance.
   REACHES*: array[2, ReachAsked] = [
@@ -133,17 +137,17 @@ const  #  List every question laws ask, and stills every still law reads.
     ("chain beyond", Band.Torso, CHAIN_SAME_NAME, BEYOND, true),
   ]  ## List every `reaches` laws ask.
   STILLS*: array[11, StillAsked] = [
-    ("cross-name at -0.5", CHAIN_CROSS_NAME, -0.5'turns, false, false),
-    ("cross-name at +0.0", CHAIN_CROSS_NAME, 0'turns, false, false),
-    ("cross-name at +0.5", CHAIN_CROSS_NAME, 0.5'turns, false, false),
-    ("same-name at rest", CHAIN_SAME_NAME, 0'turns, true, false),
-    ("same-name at half, either way", CHAIN_SAME_NAME, -0.5'turns, true, true),
-    ("free, Face-to-back", FREE, 0.5'turns, false, false),
-    ("left to left at quarter", LEFT_TO_LEFT, 0.25'turns, false, false),
-    ("left to left at half", LEFT_TO_LEFT, 0.5'turns, false, false),
-    ("same-name at half", CHAIN_SAME_NAME, -0.5'turns, true, false),
-    ("right to left at half", RIGHT_TO_LEFT, 0.5'turns, false, false),
-    ("right to left at half, either way", RIGHT_TO_LEFT, 0.5'turns, false, true),
+    ("cross-name at -0.5", CHAIN_CROSS_NAME, -0.5'turnsSimulation, false, false),
+    ("cross-name at +0.0", CHAIN_CROSS_NAME, 0'turnsSimulation, false, false),
+    ("cross-name at +0.5", CHAIN_CROSS_NAME, 0.5'turnsSimulation, false, false),
+    ("same-name at rest", CHAIN_SAME_NAME, 0'turnsSimulation, true, false),
+    ("same-name at half, either way", CHAIN_SAME_NAME, -0.5'turnsSimulation, true, true),
+    ("free, Face-to-back", FREE, 0.5'turnsSimulation, false, false),
+    ("left to left at quarter", LEFT_TO_LEFT, 0.25'turnsSimulation, false, false),
+    ("left to left at half", LEFT_TO_LEFT, 0.5'turnsSimulation, false, false),
+    ("same-name at half", CHAIN_SAME_NAME, -0.5'turnsSimulation, true, false),
+    ("right to left at half", RIGHT_TO_LEFT, 0.5'turnsSimulation, false, false),
+    ("right to left at half, either way", RIGHT_TO_LEFT, 0.5'turnsSimulation, false, true),
   ]  ## List every still laws stand couple for.
   CORPUS* = 8
     ## Count first stills of `STILLS`, which every still law reads; rest answer one law each.
@@ -220,7 +224,7 @@ proc stillKept*(answers: Answers, key: string): Stand =
 
 #[ Parallel Answers ]#
 
-func `%`(amount: Turns): JsonNode = %float(amount)
+func `%`(amount: TurnsSimulation): JsonNode = %float(amount)
   ## Write count of turns as JSON number, as its float is written.
 
 func `%`(length: Metres): JsonNode = %float(length)
@@ -242,8 +246,8 @@ proc fars(): seq[Metres] =
   for far in stands(HUMAN): result.add far
 
 proc tasks*(): seq[Task] =
-  ## List every task, in order asked: searches first and single walks last, so walks fill cores
-  ##   that searches leave idle at end.
+  ## List every task, in order asked: searches first and single walks last.
+  ##   So walks fill cores that searches leave idle at end.
   ##   `reaches` of hold no distance carries walks every distance, so it is taken first of all.
   for i in 0..<REACHES.len: result.add (Reach, i, 0)
   for i in 0..<SWEEPS.len: result.add (Sweep, i, 0)
@@ -254,8 +258,8 @@ proc tasks*(): seq[Task] =
 
 proc taskText*(task: Task): string =
   ## Answer one task, as text its file keeps.
-  ##   Questions are constants, so each worker reads its own copy of every hold, and each
-  ##     walk and search builds its own world and frees it.
+  ##   Questions are constants, so each worker reads its own copy of every hold.
+  ##   Each walk and search builds its own world and frees it.
   case task.job
   of Sweep:
     let
@@ -299,8 +303,9 @@ proc taskText*(task: Task): string =
 
 proc assembled*(texts: seq[string]): string =
   ## Assemble whole kept file from each task's text, in order of `tasks`.
-  ##   Text is read back to answer it was written from: numbers are written shortest that
-  ##     reads back same, so file is one that answers themselves would make.
+  ##   Text is read back to answer it was written from.
+  ##     Numbers are written shortest that reads back same.
+  ##     So file is one that answers themselves would make.
   var
     swepts: array[SWEEPS.len, Ways]
     walkeds: array[WALKS.len, seq[Walked]]

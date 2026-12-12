@@ -1,7 +1,7 @@
 ## Test laws of transition relation over every pair of frames.
 ##
-## State space is small enough to check exhaustively, so nothing here is
-## sample: each law is asserted for all 64 ordered pairs.
+## State space is small enough to check exhaustively, so nothing here is sample.
+##   Each law is asserted for all 64 ordered pairs.
 
 {.experimental: "strictFuncs".}
 
@@ -61,7 +61,7 @@ suite "Internal: Collect and drop":
 
   test "one hand cannot travel from one hand of the follow to the other":
     # That move is trace, and there is nothing between follow's hands to
-    # trace along. It becomes move when arms and body are places to hold.
+    #     trace along. It becomes move when arms and body are places to hold.
     for side in Side:
       var
         source = Frame()
@@ -73,9 +73,9 @@ suite "Internal: Collect and drop":
 
 
   test "one hand cannot take what the other already holds":
-    # Only remaining way for both hands to change at once is hand-off, and
-    # hand-off is two moves: `place` keeps contact by overlapping on way
-    # past, which needs frame this model does not carry, and `cut` lets go.
+    # Only remaining way for both hands to change at once is hand-off, and hand-off is two moves.
+    #   `place` keeps contact by overlapping on way past, which needs frame this model lacks.
+    #   `cut` lets go.
     for source in FRAMES:
       for destination in FRAMES:
         if source.countHolds != 1 or destination.countHolds != 1:
@@ -185,9 +185,9 @@ suite "Internal: The way a compound move is led":
 
 
   test "the arm it is danced with is the arm the phrase names":
-    # Cut can be led with either arm and graph offers both, so page that
-    # danced whichever search happened to find first would be doing one
-    # thing while its own words said another.  This is what stops that.
+    # Cut can be led with either arm, and graph offers both.
+    #   So page dancing whatever search found first would do one thing, its words another.
+    #   This is what stops that.
     for source in FRAMES:
       for destination in FRAMES:
         let way = wayCompound(source, destination)
@@ -238,11 +238,10 @@ suite "Internal: Routes":
 
 
   test "every step of a route is a move the frame it leaves is offering":
-    # Stronger than chain above, which only checks helper.  Step
-    # also names hand of lead that acts, and anything reading route
-    # back to dancer -- as page does, step by step -- is naming that
-    # hand.  Step whose side disagreed with offered move would be
-    # sentence telling them to use wrong arm.
+    # Stronger than chain above, which only checks helper.
+    #   Step also names hand of lead that acts.
+    #   Anything reading route back to dancer, as page does step by step, is naming that hand.
+    #   Step whose side disagreed with offered move would be sentence telling them to use wrong arm.
     for source in FRAMES:
       for destination in FRAMES:
         var current = source
@@ -252,10 +251,10 @@ suite "Internal: Routes":
 
 
   test "a shortest route never drops a hand it has just collected":
-    # Taking hand and then letting it go is wasted work, and wasted work is
-    # what makes route longer than it has to be.  Other order is ordinary
-    # -- letting hand go and taking it somewhere else is how hand moves --
-    # so this is not symmetric.
+    # Taking hand and then letting it go is wasted work.
+    #   Wasted work is what makes route longer than it has to be.
+    #   Other order is ordinary, so this is not symmetric.
+    #     Letting hand go and taking it somewhere else is how hand moves.
     for source in FRAMES:
       for destination in FRAMES:
         var collected: seq[Side] = @[]
@@ -266,12 +265,11 @@ suite "Internal: Routes":
 
 
   test "a step of a route reads the same from anywhere along it":
-    # Which is what lets page name every step of route in same words
-    # move panel names that move in.  It follows from law above rather
-    # than from anything about phrasing: drop is only phrase that reads
-    # frame it leaves, and by that law hand that route drops is one that was
-    # held before route began, at site it was held.  Checked because
-    # page leans on it, and it would be odd thing to have to rediscover.
+    # Which is what lets page name every step of route in same words move panel names that move in.
+    #   It follows from law above rather than from anything about phrasing.
+    #   Drop is only phrase that reads frame it leaves.
+    #     By that law, hand that route drops is one held before route began, at site it was held.
+    #   Checked because page leans on it, and it would be odd thing to have to rediscover.
     for source in FRAMES:
       for destination in FRAMES:
         var current = source
