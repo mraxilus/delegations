@@ -917,8 +917,8 @@ const CHAINS* = [
   ("((n ⟇ m) ⟇ (~∘ n))", @[Shape.Permutation, Shape.Geometric, Shape.Geometric]),
 ]
   ## List steps of each measurand library composes from several operators, keyed by expression.
-  ##   Expression is what distinguishes compound measurand. Such measurand spells no
-  ##   symbol of its own, and typed rows repeat general row's expression. Bound of chain is
+  ##   Compound measurand spells no symbol of its own, and typed rows repeat general row's
+  ##   expression. So expression is what distinguishes compound measurand. Bound of chain is
   ##   sum over steps, and record marks it as estimate rather than proved minimum.
 
 

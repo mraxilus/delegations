@@ -2,8 +2,8 @@
 ##   Each measurand becomes one timed loop over its pool, `ROUNDS` times. Median and minimum
 ##   nanoseconds per object are reported. Around every timed run, allocation counters are read
 ##   so any heap use shows as count. Every result is folded into one sink after timing
-##   so nothing is optimised away. Share of results carrying NaN is counted alongside. Pin's
-##   radius norm returns NaN where 𝐦 ∘ 𝐦 is negative, and that is measured, not stated.
+##   so nothing is optimised away. Pin's radius norm returns NaN where 𝐦 ∘ 𝐦 is negative, and
+##   that is measured, not stated. So share of results carrying NaN is counted alongside.
 ##   Optional result folds its value, and none folds nothing and counts as no NaN.
 ##     So change whose operation returns `Option` builds and times in bench, as pin's operations do.
 ##   Operands are aliases into pools (template, never `let`). So loop reads pool element and
@@ -28,9 +28,10 @@
 ##     `isAllocationMeasured` says so, since counter reading zero means nothing otherwise
 ##     (Article VII.4). Driver runs plain build for timings and instrumented one for counts.
 ##   Dense form runs beside library on general measurand, from same pools, and never on typed
-##     one. Reference runs on typed measurand alone. Build under
-##     `-d:pga_benchmark.has_forms_dense=false` neither imports nor times dense forms. They
-##     read tables by name at pin, and change may rename them. Evaluation builds so.
+##     one. Reference runs on typed measurand alone.
+##     Dense forms read tables by name at pin, and change may rename them.
+##     So build under `-d:pga_benchmark.has_forms_dense=false` neither imports nor times them.
+##     Evaluation builds so.
 ##
 ##   Cost: measurements arrays hold one entry per measurand per implementation; sink is float.
 ##   Cost: pairing element i with element (7i + 3) mod OBJECTS costs integer ops in both.

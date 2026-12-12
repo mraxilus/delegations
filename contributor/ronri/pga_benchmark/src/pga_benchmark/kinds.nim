@@ -1,6 +1,7 @@
 ## Name operand kinds every measurand speaks in, and sizes every measurement is scaled by.
-##   Kinds are typed objects Lengyel's reference carries for one algebra. `General` adds
-##   library's full multivector, and `Scalar` adds plain float. Algebra decides which
+##   Kinds are typed objects Lengyel's reference carries for one algebra, and two more.
+##   `General` is kind of library's full multivector, and `Scalar` is kind of plain float.
+##   Algebra decides which
 ##   kinds exist, so each branch of `when` holds one complete enum. Enum cannot hold `when`.
 ##
 ##   |-------|-------------------------------------------------------------------|
@@ -16,8 +17,8 @@
 ##
 ##   Each module's header table spells components of its kinds against library's basis.
 ##   `General` is any multivector, 2^n floats; `Scalar` is float.
-##   Cost: algebras of other dimension carry only `General` and `Scalar` measurands.
-##     Lengyel's typed reference exists for 2D and 3D Euclidean space alone here. Scaling
+##   Cost: Lengyel's typed reference exists for 2D and 3D Euclidean space alone here.
+##     So algebras of other dimension carry only `General` and `Scalar` measurands. Scaling
 ##     sweep measures those dense against dense.
 
 {.experimental: "strictFuncs".}

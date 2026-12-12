@@ -15,8 +15,8 @@
 ##   Numbers run in two blocks, as Architect ruled on 2026-11-15. Running block goes from P01 up.
 ##     Other block goes from P99 down through `NUMBERS_TOP`. It serves proposal that waits on
 ##     release outside project when it opens.
-##     So such proposal takes no number of running block. Another delegate may be about to take
-##     its next number.
+##     So such proposal takes no number of running block.
+##     Another delegate may be about to take next number of running block.
 ##   Status is `proposed`, `implemented` (with library commit), `withdrawn` or `deferred`.
 ##     Proposal that is not proposed is frozen. It stays, with its last evaluation, so its
 ##     citation still leads to what was proposed and measured. It is no longer applied at pin.

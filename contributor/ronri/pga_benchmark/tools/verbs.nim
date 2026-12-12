@@ -6,9 +6,10 @@
 ##     It checks arguments before any verb reaches here. Before `drive`, it type-checks and
 ##     emits harness and fetches browser, which `drive` here then runs.
 ##   Exit: 0 done, 1 command failed or finding, 2 verb unknown here.
-##   Runs from project directory, on compiler nimble file pins. Every path there is
-##     relative, and every build compiles library. `drive` compares static counts only, no
-##     timing, so runner's verdict on measurements is same as local one.
+##   Runs from project directory, since every path is relative.
+##     Runs on compiler nimble file pins, since every build compiles library.
+##     `drive` compares static counts only, no timing, so runner's verdict on measurements is
+##         same as local one.
 ##   `head` alone reads library head over network. So its verdict moves with library and not
 ##     with this project. `head.yml` runs it daily, and no merge waits on it (CONTRIBUTOR.md).
 ##   Cost: `drive` compiles bench, inspect and machine entries once per algebra, seconds each.

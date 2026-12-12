@@ -36,7 +36,7 @@
 ##   `pages/find` is entry point compiled to JavaScript for docket. `inspect` and `bench` are
 ##     entry points of tool side.
 ##   Umbrella exports what suites and instruments share. `measurements`, `report` and `bench`
-##     stay behind it, since they carry measurement arrays and JSON. They belong to tool side.
+##     stay behind it, since they carry measurement arrays and JSON of tool side.
 ##   Cost: catalogue names every operation, and suite holds it to library's exported surface.
 ##     Suite holds every typed measurand to its reference too. So instruments walk list that
 ##     cannot drift, and measure against forms already proven equal.

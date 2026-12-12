@@ -2,11 +2,11 @@
 ##   Koch runs suites and holds no verb for instruments. So project carries its own driver
 ##       (CONTRIBUTOR.md, "Directories inside your project are yours"). It runs one level
 ##       down from koch.
-##   This file dispatches, and imports `std/` alone. `koch check-types` runs its `types` on
-##     koch's compiler. Type check compiles no project code (CONTRIBUTOR.md, TypeScript and
-##     Node). `types` and `system` run here. Every other verb runs in `tools/verbs.nim`,
-##     through `nim r` on compiler on PATH, which koch sets to pin. So project code compiles on
-##     pin alone.
+##   `koch check-types` runs `types` of this file on koch's compiler.
+##     So this file dispatches, and imports `std/` alone.
+##     Type check then compiles no project code (CONTRIBUTOR.md, TypeScript and Node).
+##     `types` and `system` run here. Every other verb runs in `tools/verbs.nim`, through
+##     `nim r` on compiler on PATH, which koch sets to pin. So project code compiles on pin alone.
 ##     Rejected: one driver importing project modules. `check-types` then compiled them on
 ##     koch's compiler rather than pin.
 ##     Cost: second program, compiled again whenever its sources change.

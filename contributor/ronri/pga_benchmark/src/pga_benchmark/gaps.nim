@@ -302,8 +302,9 @@ func countFunctions(
 ): (int, int, string, int) =
   ## Count library functions exceeding zero on metric, or timed light operators not inline.
   ##   Return count, total, worst key and its value.
-  ##   Inline rule weighs operators that measurand times alone. Printer such as
-  ##     `$(Basis)` spends no arithmetic, yet costs no timed loop call.
+  ##   Inline rule weighs operators that measurand times alone.
+  ##     It does so since printer such as `$(Basis)` spends no arithmetic yet costs no timed
+  ##         loop call.
   ##   Cost: light operator that timed function reaches only through its own call goes uncounted.
   ##     Static document names top function of each measurand, and no callee.
   var value_worst = -1

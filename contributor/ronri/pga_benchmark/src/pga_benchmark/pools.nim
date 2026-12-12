@@ -1,8 +1,8 @@
 ## Fill sample pools once, seeded, so every suite and measurand reads same objects.
 ##   Dense pool holds Gaussian components on every basis. Graded pools hold one grade
 ##   each, for operations that read grade. Typed pools hold objects built as geometry
-##   builds them, beside their dense images. Lines are joins of points, and planes are joins
-##   of line and point. Motors are translation composed with rotation.
+##   builds them, beside their dense images. Lines are built as joins of points, and planes as
+##   joins of line and point. Motors are built as translation composed with rotation.
 ##   Conformal flats are carriers of round objects, drawn after every round one. So
 ##     round pools hold same objects with flats as without.
 ##     Order of draws in `fillPools` holds it, and no test. It is measured by share of NaN of

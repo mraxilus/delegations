@@ -1,6 +1,7 @@
 ## Read Markdown files into blocks, and render blocks as HTML for pages.
-##   Files this project keeps for pages (changes, notes, proposals) are Markdown. Audit reads
-##   it and reader edits it. Pages render them rather than restate them, so file stays only home.
+##   Audit reads Markdown and reader edits it.
+##   So files this project keeps for pages (changes, notes, proposals) are Markdown.
+##   Pages render them rather than restate them, so file stays only home.
 ##   Subset is what those files use: headings, paragraphs, and bullet, numbered and task lists.
 ##     It holds pipe tables and fenced code too, and inline code, bold, italic and links.
 ##     Anything else renders as paragraph text, escaped. So unknown syntax degrades to words

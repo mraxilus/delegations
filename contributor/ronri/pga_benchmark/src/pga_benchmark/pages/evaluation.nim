@@ -29,7 +29,7 @@
 ##     composition of several functions is left out, as `pairTimes` leaves it out of median.
 ##   Cost: diff takes table of common lengths over lines between shared head and tail.
 ##     So build of page holds about million counts where whole file of about thousand lines
-##     changes.
+##         changes.
 
 {.experimental: "strictFuncs".}
 

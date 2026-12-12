@@ -1,5 +1,5 @@
 ## Derive bytes one call moves, from counts read out of C and sizes of what it reads and writes.
-##   Movement is what memory sees: operands read and result written. It also sees
+##   Movement is what memory sees: operands read and result written. Memory also sees
 ##   whole-object zero fills, whole-object copies and intermediates materialised.
 ##   Sizes come from type stems C names:
 ##     - library's dense multivector is 8 × 2^dimensions, and its typed motor half that;

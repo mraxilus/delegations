@@ -5,8 +5,8 @@
 ##     wrapper's work starts and ends. Trace alone names no function.
 ##   Each wrapper has copy, later in same C file, on same operands. Copy must read counts of its
 ##     original. So `guard` finds wrapper whose count moves with code around it (`guard.nim`).
-##     Rejected: twin of same C over other operands. Operator such as `⊛` branches on
-##     kind of its operand, so twins then read apart with no coupling.
+##     Rejected: twin of same C over other operands, since twins then read apart.
+##       Operator such as `⊛` branches on kind of its operand, so twins have no coupling.
 ##   Each wrapper holds one expression. It is called across boundary optimiser cannot see
 ##     through (VII.9). Attribute `noipa` of gcc keeps caller from inlining, cloning or dropping
 ##     call. It keeps wrapper from knowing its operands too. Library inlines each operator into

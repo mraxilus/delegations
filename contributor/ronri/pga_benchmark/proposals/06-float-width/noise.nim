@@ -7,8 +7,7 @@
 ##     max(1, |a|, |b|). So comparison holds while noise stays at or under `TOLERANCE_ABS`.
 ##   Scene sits at distance from origin. Each coordinate and translation is Gaussian, with
 ##     deviation distance / sqrt(3).
-##   Places is count of decimal places comparison tolerance may keep, with no noise in any
-##     sample.
+##   Places is count of decimal places tolerance may keep and still see no noise in any sample.
 ##   Helpers `moved`, `sampleCoordinate` and `sampleDirection` mirror those of P07's `laws.nim`.
 ##     So do `samplePlane` and `sampleMotor`, and `noise` mirrors `noisePin` there. Fix to one
 ##     reaches each. There `samplePoint` takes deviation of each coordinate in place of distance.

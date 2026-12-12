@@ -4,8 +4,9 @@
 ##     Box of table alone names its constant in `data-table`, as `CAYLEYS_WEDGES_TRANS.base`.
 ##   State of box is read, never drawn. Table: library builds box from table of its own.
 ##     Composite: library builds it from other operators. Missing: library lacks it.
-##   Route library takes is wrong at pin where its suite skips test of authority. Route names
-##     that test in `data-wrong`, as `Equation 4.45`. Map draws it red, and its box keeps state.
+##   Route library takes is wrong at pin where its suite skips test of authority route names.
+##     Route names that test in `data-wrong`, as `Equation 4.45`.
+##     Map draws wrong route red, and its box keeps state.
 ##   Cost: map marks route wrong by hand, so wrong route left unmarked passes. Mark that
 ##     outlives skip of library is finding until hand takes mark out, and red stays until then.
 ##     Mark that stands on no route draws nothing, so it is finding too.
