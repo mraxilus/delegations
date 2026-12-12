@@ -42,6 +42,7 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P12 Cayley cells][cayley-cells] | proposal | each cell of a table an array with its count |
 | [P13 Transform operator][transform-operator] | proposal | transform by the types of its operands |
 | [P14 Typed sums][typed-sums] | proposal | sum and difference of any basis-set types and scalars |
+| [P15 Narrow scale][narrow-scale] | proposal | narrowing that drops only what `grade` counts as zero |
 | [P99 Nimony port][nimony-port] | deferred | the library ported to Nimony, until its release |
 
 Progress and Performance show the library as it is. A **proposal** page shows a future state of the
@@ -195,4 +196,5 @@ checked against.
 [transform-operator]: https://claude.ai/artifact/G5en4TE1nRNxAuoCHHAhsw
 
 [typed-sums]: https://claude.ai/artifact/NdUQo9YpLqCbYi5SBpUKDB
+[narrow-scale]: https://claude.ai/artifact/5RmFAuUabz3DjYGcZiaeGz
 [nimony-port]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
