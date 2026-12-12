@@ -1727,8 +1727,10 @@ func findingsDecision(d: Decision): seq[Finding] =
       "",
       0,
       Check.Decision,
-      "Class is `" & CLASS_BLOCKS & "`, `" & CLASS_BLOCKS_OTHERS & "<role>`, `" &
-        CLASS_WORKAROUND & " <workaround>` or `" & CLASS_FACT & "`; got `" & d.class & "`.",
+      "Class is `" & MARKER_INPUT & SELECTOR & " " & CLASS_BLOCKS & "`, `" & MARKER_INPUT &
+        SELECTOR & " " & CLASS_BLOCKS_OTHERS & "<role>`, `" & MARKER_INPUT & SELECTOR & " " &
+        CLASS_WORKAROUND & " <workaround>` or `" & MARKER_FACT & SELECTOR & " " & CLASS_FACT &
+        "`; got `" & d.class & "`.",
     )
   if d.class.len > 0 and d.marker != (if d.class == CLASS_FACT: MARKER_FACT else: MARKER_INPUT):
     result.add finding(
