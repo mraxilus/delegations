@@ -6148,14 +6148,15 @@ suite "Hooks":
     # Samples take tables of claims of `D1 a` of #1028 (comment 7218520265):
     #   Each claim stands in row of its number, with its criterion.
     #   Each row of reflection names claim by number.
+    #   Count of findings stands as estimate, in place of judgement on threshold (#1413).
     let read = sample(HEADING_PREDICTION).forecasts
-    check read.len == 6 and read.allIt(it.is_row)
-    check read.mapIt(it.position) == toSeq(1..6)
+    check read.len == 7 and read.allIt(it.is_row)
+    check read.mapIt(it.position) == toSeq(1..7)
     check sample(HEADING_PREDICTION).findingsPrediction.len == 0
     check blocksHeld(lineUser("Review the diff.", "human") &
       lineSaid(sample(HEADING_PREDICTION))).len == 0  # stop of turn of block
     check read.filterIt(it.estimate.isSome).mapIt(it.estimate.get.unit) ==
-      @[UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time]
+      @[UnitNumber.Count, UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time]
     let rows = sample(HEADING_REFLECTION).rowsReflection
-    check rows.len == 6 and rows.allIt(it.is_numbered)
-    check rows.mapIt(it.number.get) == toSeq(1..6)
+    check rows.len == 7 and rows.allIt(it.is_numbered)
+    check rows.mapIt(it.number.get) == toSeq(1..7)
