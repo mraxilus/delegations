@@ -135,18 +135,11 @@ suite "Internal: Crossings found":
     # points doubles back inside handful of them, which puts two crossings
     # within stroke of each other; picture merging them states one
     # over-under where there are two, which is opposite of what rule 14 asks.
+    # First wavelength, `ON_ZEROS`, meets each crossing twice at one vertex, so it holds that
+    #   duplicate fold drops second meeting and no more.
     for wavelength in WAVELENGTHS:
       let met = crossings(LINE_SAMPLED, crossedBy(wavelength))
       check met.len == countZeros(wavelength)  # rule 14
-
-
-  test "one crossing met twice at one spot is reported once":
-    # Vertex of one reach sitting exactly on other is met by both segments
-    # that share it, at same point twice.  That, and only that, is duplicate
-    # fold exists to drop, so wave sampled on its own zeros must still count
-    # its crossings and no more.
-    let met = crossings(LINE_SAMPLED, crossedBy(ON_ZEROS))
-    check met.len == countZeros(ON_ZEROS)  # rule 14
 
 
   test "crossings come out in order along first reach":
