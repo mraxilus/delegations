@@ -981,6 +981,19 @@ suite "Hooks":
         .messages.allIt("nothing follows sign-off" notin it)
 
 
+  test "sign-off reads no heading in fence after its heading (#1439)":
+    # Fence may quote command, and its `#` comment opens no heading (`fencedOut`).
+    const fence = "\n\n```bash\n# run the baseline\nnim r koch check\n```\n"
+    let
+      work = SIGNOFF.replace("baseline of each algebra.\n", "baseline of each algebra." & fence)
+      decision = SIGNOFF.replace("algebras so.\n", "algebras so." & fence)
+    for fenced in [work, decision]:
+      check fenced.count("\n# run the baseline\n") == 1  # comment of fence at column one
+      check checkSignoff(fenced, BRANCH).messages == newSeq[string]()
+      check checkSignoff(fenced & "\n# After\n", BRANCH)
+        .messages.anyIt("nothing follows sign-off" in it)
+
+
   test "sign-off parts come in order Architect set":
     # Order is role, context, rule line, work, summary, state, decisions, next step (GUIDE.md).
     const context = "**Context:** This branch adds the gap list. The Architect asked for " &
