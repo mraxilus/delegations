@@ -253,11 +253,12 @@ Its parts come in one order, and a part with nothing in it says `None.`:
 1. **Head.** One line: how many decisions wait, how many delegates are blocked, and whether
    `main` is green.
 2. **Decisions.** One decision card for each decision, in the queue order.
-   - The card is the `#<home>D<n>` block of the sign-off, unchanged. It holds the question, and each
-     option with what it causes.
-   - The recommended option is the one that the delegate recommends.
-   - The context of the card holds the role string, the class, the `Where` link and the delay
-     cost. Where your view differs, the context gives it too, under your name.
+   - The card is the `#<home>D<n>` paragraph of the sign-off, unchanged. It holds the question,
+     and each option with its chance and its explanation, in the order that the delegate gave.
+   - The recommended option is the one that the delegate recommends, with its chance.
+   - The context of the card holds the role string, the first sentence with its class and home,
+     the prediction and the delay cost. Where your view differs, the context gives it too, under
+     your name.
    - Only where the conversation offers no card, write the same as a numbered list.
 3. **Delegates.** A table, one row for each delegate that is not done: `Delegate`, `State`,
    `Pull request and run`, `Waits on`, `Report`. Sort it `blocked`, `waiting`, then
@@ -266,7 +267,7 @@ Its parts come in one order, and a part with nothing in it says `None.`:
 4. **Done.** Each row of those sign-offs marked ☑️, ✅, ❎, ⏭️ or ↩️, since it concluded. It
    stands under its role string and its pull request, with its evidence as the delegate wrote
    it. A delegate that is now `done` is one line here, with its report link.
-5. **Facts.** Each decision of class `fact` and each ℹ️ row, word for word, with its role string.
+5. **Facts.** Each fact and each ℹ️ row, word for word, with its role string.
 6. **Folded.** Each row that you merged into another, or left out, and where it went.
 7. **Not read.** Each source that was out of reach, and why.
 8. **Written on GitHub.** One line for each post you made: what it was, and its link.
