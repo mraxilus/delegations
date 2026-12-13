@@ -1643,8 +1643,8 @@ suite "Hooks":
 
 
   test "sign-off decision names its class and its home in sentence after its question (#1433)":
-    # Ruling on #1433: paragraph replaces block of each decision.
-    #   So sentence after question carries class and home that `Class:` and `Where:` carried.
+    # Ruling on #1433: decision is short paragraph.
+    #   So sentence after question carries class and home.
     #   Coordinator lifts that sentence into context of card unchanged.
     check checkSignoff(SIGNOFF, BRANCH).messages == newSeq[string]()
     check checkSignoff(SIGNOFF.replace("It blocks this delegate, and\n", ""), BRANCH)
@@ -1715,6 +1715,9 @@ suite "Hooks":
       .messages.anyIt("at most 3 words" in it)
     check checkSignoff(SIGNOFF.replace("**a. Keep** (75%):", "**a. Keep**:"), BRANCH)
       .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)  # no chance
+    const explanation = " the tests stay as they are. Each suite reads as the book does."
+    check checkSignoff(SIGNOFF.replace(explanation, ""), BRANCH)
+      .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)  # no explanation
     check checkSignoff(SIGNOFF.replace("**b. Rename**", "**c. Rename**"), BRANCH)
       .messages.anyIt("letters in order from `a`; got `c`" in it)
     let rising = SIGNOFF
@@ -1746,6 +1749,8 @@ suite "Hooks":
       .messages.anyIt("chance that it is right" in it)
     check checkSignoff(SIGNOFF.replace("I recommend a (85%)", "I recommend a (185%)"), BRANCH)
       .messages.anyIt("chance that it is right" in it)  # above all chances
+    check checkSignoff(SIGNOFF.replace("I recommend a (85%)", "I recommend a (0%)"), BRANCH)
+      .messages.anyIt("chance that it is right" in it)  # below all chances
     let period = SIGNOFF.replace("(85%)**, because", "(85%)**. Keep, because")
     check checkSignoff(period, BRANCH).len == 0  # chance closed by period
     check checkSignoff(SIGNOFF.replace(recommends, ""), BRANCH)
@@ -1770,6 +1775,9 @@ suite "Hooks":
     check checkSignoff(asks, BRANCH).anyIt(it.rule == "koch.decision")
     let picks = SIGNOFF.replace("drops cga5d.\n", "drops cga5d.\n\n**I recommend a (90%)**, x.\n")
     check checkSignoff(picks, BRANCH).messages.anyIt("picks no option" in it)
+    let predicts =
+      SIGNOFF.replace("drops cga5d.\n", "drops cga5d.\n\n**I predict you choose a**, x.\n")
+    check checkSignoff(predicts, BRANCH).messages.anyIt("picks no option" in it)
 
 
   test "sign-off decision reads label of each option and its pick through bold (#844)":
@@ -1801,6 +1809,7 @@ suite "Hooks":
       .replace("in the tests?** It blocks", "in\nthe tests?** It blocks")
       .replace("as they are. Each suite", "as they are.\n  Each suite")
       .replace("**I recommend a (85%)**", "**I recommend a\n(85%)**")
+      .replace("**b. Rename** (25%)", "**b. Rename**\n  (25%)")
     check checkSignoff(wrapped, BRANCH).messages == newSeq[string]()
     check checkSignoff(SIGNOFF.replace("delegate, and\nits ruling", "delegate, and\n\nits ruling"),
       BRANCH).messages.anyIt("names its home" in it)
