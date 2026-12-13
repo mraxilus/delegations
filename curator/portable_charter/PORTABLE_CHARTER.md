@@ -731,8 +731,10 @@ in chat alone is lost. Write each decision as a short paragraph, in this shape:
 **⚠️ #140D1. Keep the names `accrual` and `prepayment` in the tests?** It blocks this delegate,
 and its ruling goes on #140.
 
-- **a. Keep** (70%): the tests stay as they are, and the glossary gains two names.
-- **b. Rename** (30%): twelve suites change, and the next suite waits one turn.
+- **a. Keep** (70%): the tests stay as they are. The glossary gains two names, and each suite
+  reads as the authority does.
+- **b. Rename** (30%): twelve suites change, and the next suite waits one turn. A reader new to
+  the authority needs no glossary.
 
 **I predict you choose a**, because you kept the names of the authority before.
 
