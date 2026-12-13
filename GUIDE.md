@@ -915,7 +915,8 @@ The authority names its algebras so, and the root glossary lacks both names.
   - A label is at most three words.
   - The explanation is two or three sentences: what happens, what follows from it, and what it
     costs.
-  - Where no option fits, the last one is `Other: say which`.
+  - Where no option fits, the last one takes the label `Other`, and its explanation asks the
+    Architect to say which.
 - **The prediction** reads `**I predict you choose a**, because`, then why you expect that pick.
   It names the top option.
 - **The recommendation** reads `**I recommend <letter> (<chance>%)**, because`, then why. The
