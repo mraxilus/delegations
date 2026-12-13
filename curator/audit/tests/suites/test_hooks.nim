@@ -966,14 +966,14 @@ suite "Hooks":
       .messages.anyIt("nothing follows Next step" in it)
 
 
-  test "sign-off reads line as heading only where space or line end follows its `#` run (#1436)":
+  test "sign-off reads line as heading only where space, tab or line end follows `#` run (#1436)":
     # Home of decision may wrap to open line, and `#310.` or `#331,` opens no heading (`markdown`).
     let wrapped = SIGNOFF
       .replace("and\nits ruling goes on #310.", "and its ruling goes on\n#310.")
       .replace("A fact on #331, which\nyou", "A fact on\n#331, which you")
     check wrapped.count("\n#3") == 2  # both homes open line
     check checkSignoff(wrapped, BRANCH).messages == newSeq[string]()
-    for heading in ["#", "# After", "### After", "###### After"]:
+    for heading in ["#", "# After", "#\tAfter", "### After", "###### After"]:
       check checkSignoff(SIGNOFF & "\n" & heading & "\n", BRANCH)
         .messages.anyIt("nothing follows sign-off" in it)
     for line in ["#After", "####### After"]:
