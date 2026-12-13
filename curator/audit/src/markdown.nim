@@ -8,8 +8,9 @@
 ##   Heading of section is two to six `#` then space (`headings`), each with its level and line.
 ##     Citation names subsection at any depth.
 ##     `#` alone titles document, and `#823` opens no heading.
-##   Heading of any level is one to six `#`, then space, tab or line end (`isLineHeading`).
-##     So home of decision wrapped to open line, as `#310.`, opens none (#1436).
+##   Heading of any level is one to six `#` at column one, then space, tab or line end.
+##     `isLineHeading` reads it, so home of decision wrapped to open line, as `#310.`, opens none.
+##     Cost: heading indented one to three spaces reads none, though CommonMark reads one.
 ##   `linesHeading` takes every `#` line, as record shape reads it.
 ##
 ##   Cost: table cell holding `|` splits wrongly; no governed table carries one.
