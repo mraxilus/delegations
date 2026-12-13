@@ -1681,6 +1681,10 @@ suite "Hooks":
       .messages.anyIt("numbers its decisions from 1; got `#310D0`" in it)  # below first
     check checkSignoff(SIGNOFF.replace("**ℹ️ #331D1.", "**ℹ️ D2."), BRANCH)
       .messages.anyIt("names its home first" in it and "got `D2`" in it)  # fact takes home too
+    for heading in ["**⚠️ #310D1: Keep", "**⚠️ #310D1 Keep"]:
+      checkpoint heading
+      check checkSignoff(SIGNOFF.replace("**⚠️ #310D1. Keep", heading), BRANCH)
+        .messages.anyIt("closes its name with period" in it)  # name ends where period stands
     check checkSignoff(SIGNOFF.replace("goes on #310.", "goes on #311."), BRANCH)
       .messages.anyIt("names its home `#310`; got `#311`" in it)
     for longer in ["#3100", "#1310", "310"]:
@@ -1813,6 +1817,19 @@ suite "Hooks":
     check checkSignoff(wrapped, BRANCH).messages == newSeq[string]()
     check checkSignoff(SIGNOFF.replace("delegate, and\nits ruling", "delegate, and\n\nits ruling"),
       BRANCH).messages.anyIt("names its home" in it)
+
+    # Domain: heading opens decision of its own with no blank line before it.
+    #   Old parser read line by line, so it read such heading too.
+    const chose = "- **Chose:** a machine of 16 GB runs the baseline, since the runner has 7 GB.\n"
+    let glued = SIGNOFF.replace("draft.\n\n**ℹ️ #331D1.", "draft.\n**ℹ️ #331D1.")
+    check checkSignoff(glued, BRANCH).messages == newSeq[string]()
+    check checkSignoff(glued.replace(chose, ""), BRANCH).messages.anyIt("lacks `Chose:`" in it)
+
+    # Domain: item that opens with `e.g.` is no option, since letter and period part from words.
+    #   English check reads `e.g` apart, as word outside its dictionary.
+    let example =
+      SIGNOFF.replace("algebras so.\n", "algebras so.\n\n- e.g. a fork of the runner.\n")
+    check checkSignoff(example, BRANCH).allIt(it.rule != "koch.decision")
 
 
   test "sign-off rows name who acts":
