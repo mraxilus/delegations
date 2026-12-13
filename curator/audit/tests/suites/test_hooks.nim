@@ -1782,6 +1782,8 @@ suite "Hooks":
     let predicts =
       SIGNOFF.replace("drops cga5d.\n", "drops cga5d.\n\n**I predict you choose a**, x.\n")
     check checkSignoff(predicts, BRANCH).messages.anyIt("picks no option" in it)
+    let delays = SIGNOFF.replace("drops cga5d.\n", "drops cga5d.\n\n**Delay costs:** x.\n")
+    check checkSignoff(delays, BRANCH).messages.anyIt("gives no `Delay costs:`" in it)
 
 
   test "sign-off decision reads label of each option and its pick through bold (#844)":
