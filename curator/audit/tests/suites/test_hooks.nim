@@ -1921,7 +1921,7 @@ suite "Hooks":
   test "table of state markers of GUIDE.md places each marker where hook reads it (#1425)":
     # Domain: each row of table under `### State markers`, its marker with selector stripped.
     #   Markers in row keep order of `MARKERS`, and markers in claim that of `MARKERS_CLAIM`.
-    #   Class passes marker only where table places it in class, for each marker and class.
+    #   Decision passes marker only where table places it in decision, for each marker and kind.
     func isKind(text: string): bool =
       ## Decide whether each decision of `text` opens with marker of its kind.
       checkSignoff(text, BRANCH).messages.allIt("opens with marker of its kind" notin it)
@@ -1948,7 +1948,7 @@ suite "Hooks":
         let is_passed =
           SIGNOFF.replace(written, "**" & marker & " #310D1.").isKind or
           SIGNOFF.replace(fact, "**" & marker & " #331D1.").isKind
-        check is_passed == ("class" in places)
+        check is_passed == ("decision" in places)
 
 
   test "decision opens with ⚠️ where it asks for ruling, and ℹ️ for fact (#1425)":
