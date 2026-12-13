@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | ea6ba36da81619b679ad9ed967cf2ad2675ff705 |
+| Pruned  | f60891c5126c78a067050af8de2d556403eaf71c |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -3852,9 +3852,10 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
 - The block holds no brief line, by the choice of the Architect, until the Architect trials the
   coordinator. No check reports a line above the rule line, so reading holds this rule. Verified
   by hand through the built hook, 2026-11-14: a brief line under the role line passes.
-- A decision is a short paragraph (#1433). Its bold heading holds the marker, the name and the
-  question, and its first sentence gives the class and the home. Options, a prediction, a
-  recommendation and the cost of delay follow. The hook joins each wrapped paragraph and item.
+- A decision is a short paragraph (#1433). Its bold heading holds the marker, the name, a period and
+  the question, and a first sentence of class and home follows. Options follow it, then a
+  prediction, a recommendation and the cost of delay. A heading opens a paragraph, and any other
+  passes unread.
 - A decision takes a name that holds its home, as `#1138D2`, so an answer fits one decision. A fact
   takes a home too (`#1255D3 a`, `#1255D4 c`, `#1255D5 a`). The hook reports a bare `D2`, a name
   that two decisions share, and a first sentence that names no `#<home>` or `/<home>`. Reading
@@ -3864,7 +3865,7 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   the Architect: a hyphen, as `#1138-D2`. Cost: a name carries the digits of its home.
 - A class is `It blocks this delegate`, that class with `and` and the role strings that wait too,
   or `It has a workaround:` with the workaround. A fact opens `A fact on`, and gives `Chose:` and
-  `Alternatives:`. The marker opens the heading: ⚠️ asks for a ruling, and ℹ️ marks a fact (#1425).
+  `Alternatives:` alone. The marker opens the heading: ⚠️ asks for a ruling, and ℹ️ a fact (#1425).
 - Every other decision asks a question that ends with `?`. It offers two to four options, since
   four is what a card holds, each with a label of at most three words. Their chances of a pick
   descend and sum to 100%, so the prediction names `a`. The recommendation gives its own chance,
@@ -3895,9 +3896,9 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
   event, a ruling, an act and a fix, then the next step. Cost: a delegate learns an order of 13
   states, and a row out of it takes a finding. Cost of the families: Noto Color Emoji draws ⏭️
   and ⏸️ orange, outside their blue family, as measured on 2026-12-12 (7657197720 of #1425).
-- The tag of a carried rule stands in the second cell, as `carried 5` or `carried 3 and 4`. Each
-  rule stands beside an item or in the ➖ row of the table outside a pull request, never in both.
-  A rule may stand beside two items, since one rule can concern two pull requests.
+- The tag of a carried rule stands in the second cell, as `carried 5` or `carried 3 and 4`. Each of
+  the six rules stands beside an item, or by its tag in the ➖ row outside a pull request, never in
+  both. A rule may stand beside two items, since one rule can concern two pull requests.
 - Past twelve rows, the done rows of one pull request fold into one row that names its first and
   last item, as `☑️ 1–5.`. A fold holds done rows alone. No check holds the ceiling, since rows
   that wait cannot fold, and a cap would report a sign-off that no fold can bring under it.
@@ -4011,9 +4012,8 @@ group comes back inside that span alone.
   `human`, the span holds the whole transcript, so each sign-off grows. Where it writes `human` on a
   wake, the span opens at each wake, so a row outside a pull request can drop with no finding.
 - Read with `jq` over the transcript of one curator, 2026-11-14. Of 480 entries of type `user` that
-  hold text and no tool result, 95 carry `human`, over 12 versions of the harness. The others carry
-  another kind or none. They are wakes, reports of subagents, refusals of hooks, summaries of
-  compactions, texts of skills, restarts, reminders, interrupts, an image and a command.
+  hold text and no tool result, 95 carry `human`, over 12 versions of the harness. The others are
+  the kinds above, texts of skills, restarts, reminders, interrupts, an image and a command.
 - The group of a pull request comes back, with as many items, until a first-parent subject of
   `origin/main` names its merge. The subject ends with `(#N)` or opens with `Merge pull request #N`.
   Each merge here is a merge commit, so git answers at no cost to the shared allowance. Read with
