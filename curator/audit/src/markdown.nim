@@ -8,7 +8,7 @@
 ##   Heading of section is two to six `#` then space (`headings`), each with its level and line.
 ##     Citation names subsection at any depth.
 ##     `#` alone titles document, and `#823` opens no heading.
-##   Heading of any level is one to six `#`, then space, tab or line end (`isHeadingLine`).
+##   Heading of any level is one to six `#`, then space, tab or line end (`isLineHeading`).
 ##     So home of decision wrapped to open line, as `#310.`, opens none (#1436).
 ##   `linesHeading` takes every `#` line, as record shape reads it.
 ##
@@ -56,7 +56,7 @@ func linesHeading*(markdown: string): seq[string] =
     if line.startsWith("#"): result.add line
 
 
-func isHeadingLine*(line: string): bool =
+func isLineHeading*(line: string): bool =
   ## Decide whether line opens heading of any level: one to six `#`, then space, tab or line end.
   var level = 0
   while level < line.len and line[level] == '#': inc level
