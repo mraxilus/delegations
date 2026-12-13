@@ -2377,7 +2377,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
   let
     after = lines[at + 1 .. ^1]
     starts = after.partsAt
-  for line in after:
+  for line in message.fencedOut.splitLines[at + 1 .. ^1]:  # Fence quotes example, so no heading.
     if line.isLineHeading:
       result.add finding(
         "",
