@@ -217,6 +217,7 @@ type  #  TODO: Document.
     number: int  ## Hold `n` of `#<home>D<n>`.
     marker: string
       ## Hold word that opens bold heading before name, selector stripped; empty where none does.
+    has_period: bool  ## Tell whether period closes name in heading, as in `#310D1.`.
     question: string  ## Hold text of bold heading after name: question, or what fact states.
     sentence: string  ## Hold first sentence after heading, which gives class and home.
     class: string
@@ -1652,19 +1653,6 @@ func isNamingItem(text: string, number: int): bool =
     at = text.find(digits, stop)
 
 
-func unitsIn(lines: openArray[string]): seq[string] =
-  ## Join lines into units of Markdown, each paragraph and each item of list on one line.
-  ##   Blank line closes unit, and line opening `- ` opens one, so wrapped line joins its unit.
-  var is_open = false
-  for line in lines:
-    let text = line.strip
-    if text.len == 0: is_open = false
-    elif is_open and not text.startsWith("- "): result[^1].add " " & text
-    else:
-      result.add text
-      is_open = true
-
-
 func headingIn(unit: string): tuple[marker: string, home, number, stop: int] =
   ## Read marker and name of decision whose bold heading opens unit, as `**⚠️ #310D1. …?**`.
   ##   `stop` is 0 where unit opens no heading of decision, and index past name elsewhere.
@@ -1678,6 +1666,22 @@ func headingIn(unit: string): tuple[marker: string, home, number, stop: int] =
     if opening.stop == space + 1: return
     result.marker = unit[BOLD.len ..< space].replace(SELECTOR, "")
   (result.home, result.number, result.stop) = opening
+
+
+func unitsIn(lines: openArray[string]): seq[string] =
+  ## Join lines into units of Markdown, each paragraph and each item of list on one line.
+  ##   Blank line closes unit, and line opening `- ` opens one, so wrapped line joins its unit.
+  ##   Line opening heading of decision opens one too, as line by line read did.
+  ##     Markdown joins such line to paragraph above it, yet its decision still takes check.
+  var is_open = false
+  for line in lines:
+    let text = line.strip
+    if text.len == 0: is_open = false
+    elif is_open and not text.startsWith("- ") and text.headingIn.stop == 0:
+      result[^1].add " " & text
+    else:
+      result.add text
+      is_open = true
 
 
 func optionIn(item: string): tuple[letter: char, label: string, chance: int] =
@@ -1699,7 +1703,8 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
   ##     `It <class>, and its ruling goes on <home>.` asks for ruling.
   ##     `A fact on <home>, which you can still overturn.` asks for none.
   ##   Line wraps, as GUIDE.md wraps at 100, so each check reads unit of Markdown (`unitsIn`).
-  ##   Option is item opening `- <letter>.`, at any indent, so flat list reads as nested one does.
+  ##   Option is item opening `- <letter>. `, at any indent, so flat list reads as nested one does.
+  ##     Space after period parts option from item opening `e.g.`, which reads as none.
   ##   Item and paragraph read with bold taken out.
   ##     Card sets label of each option and pick in bold (#844).
   ##     Bold changes no word that shape check reads.
@@ -1720,6 +1725,7 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
         home: heading.home,
         number: heading.number,
         marker: heading.marker,
+        has_period: unit.continuesWith(".", heading.stop),
         question: unit[heading.stop ..< (if closing < 0: unit.len else: closing)]
           .strip(trailing = false, chars = {'.', ' '}),
         sentence: if stop_sentence < 0: after else: after[0 .. stop_sentence],
@@ -1747,8 +1753,8 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
     elif text.startsWith(PARAGRAPH_RECOMMENDATION):
       result[^1].recommendation = text.rest(PARAGRAPH_RECOMMENDATION)
     elif text.startsWith(PARAGRAPH_DELAY): result[^1].delay = text.rest(PARAGRAPH_DELAY)
-    elif text.len > 3 and text.startsWith("- ") and text[2] in LowercaseLetters and
-        text[3] == '.':
+    elif text.len > 4 and text.startsWith("- ") and text[2] in LowercaseLetters and
+        text[3] == '.' and text[4] == ' ':
       result[^1].options.add text.optionIn
 
 
@@ -1780,6 +1786,14 @@ func findingsDecision(d: Decision): seq[Finding] =
       0,
       Check.Decision,
       "Each home numbers its decisions from 1; got " & quoted & ".",
+    )
+  if not d.has_period:
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "Heading of " & quoted & " closes its name with period, as `**⚠️ #310D1. Question?**`; " &
+        "got `" & d.question.shortened & "`.",
     )
   if d.class.len == 0:
     result.add finding(
