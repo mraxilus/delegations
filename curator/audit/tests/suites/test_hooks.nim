@@ -1649,8 +1649,10 @@ suite "Hooks":
     check checkSignoff(SIGNOFF, BRANCH).messages == newSeq[string]()
     check checkSignoff(SIGNOFF.replace("It blocks this delegate, and\n", ""), BRANCH)
       .messages.anyIt("gives class and home" in it and "got `its ruling goes on" in it)
-    check checkSignoff(SIGNOFF.replace("A fact on #331, which\n", "Known,\n"), BRANCH)
-      .messages.anyIt("gives class and home" in it)  # fact names its home after `A fact on`
+    let known =
+      checkSignoff(SIGNOFF.replace("A fact on #331, which\n", "Known,\n"), BRANCH).messages
+    check known.len == 1  # ℹ️ reads as fact, so missing sentence asks for no option
+    check known.anyIt("gives class and home" in it)  # fact names its home after `A fact on`
     const others = "It blocks this delegate and "
     check checkSignoff(
       SIGNOFF.replace("It blocks this delegate,", others & "the visualiser,"),
