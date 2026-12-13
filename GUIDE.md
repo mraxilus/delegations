@@ -723,10 +723,11 @@ context. So read each file again even where it already stands there.
 ### State markers
 
 A marker means one state wherever it stands: a row of a sign-off, a claim of a reflection or the
-class of a decision. The Architect gave four families of colour (#1425). Green marks what concluded
-since the last report. Blue marks what concluded before, what is set aside until an event, and
-what only informs. Yellow marks what needs input or still runs, and red marks an error, a miss or a
-halt. Outside them, white marks what is not yet resolved, and grey marks what concerns nothing.
+heading of a decision. The Architect gave four families of colour (#1425). Green marks what
+concluded since the last report. Blue marks what concluded before, what is set aside until an
+event, and what only informs. Yellow marks what needs input or still runs, and red marks an error,
+a miss or a halt. Outside them, white marks what is not yet resolved, and grey marks what concerns
+nothing.
 
 | Marker | Family | Meaning | Stands in |
 | --- | --- | --- | --- |
@@ -735,10 +736,10 @@ halt. Outside them, white marks what is not yet resolved, and grey marks what co
 | ❎ | green | decided against since the last report, as a plan or an option | a row |
 | ⏭️ | blue | skipped, so the work ends without being done | a row |
 | ↩️ | blue | undone after it concluded, as a reverted change or ruling | a row |
-| ℹ️ | blue | a fact, which asks nobody to act | a row, a class |
+| ℹ️ | blue | a fact, which asks nobody to act | a row, a decision |
 | ⏳ | yellow | still runs, and reports on its own, as a run or a subagent | a row |
 | ⏸️ | blue | set aside until an event | a row |
-| ⚠️ | yellow | waits on a ruling of the Architect | a row, a class |
+| ⚠️ | yellow | waits on a ruling of the Architect | a row, a decision |
 | ⛔ | red | halted until another acts, as with a merge or a fix | a row |
 | ❌ | red | an error that this delegate fixes, as a red run | a row |
 | 🚫 | red | a claim that missed, in whole or in part | a claim |
@@ -746,7 +747,7 @@ halt. Outside them, white marks what is not yet resolved, and grey marks what co
 | ➖ | grey | concerns nothing: a carried rule of no item, or an annulled claim | a row, a claim |
 
 Rows of a sign-off sort in the order of this table. The `stop` hook refuses a marker in a row, a
-claim or a class where this table does not place it.
+claim or a decision where this table does not place it.
 
 ### The sign-off
 
@@ -846,15 +847,16 @@ turn did. Its parts come in this order:
 
    Each word is a stop, or a pull request gone ready. Other work that goes on takes the
    working line, and no sign-off.
-6. **Decisions.** Each question for the Architect, as a block. Write `**Decisions:** None.`
-   where there is none. Each block opens with the name of its decision, which holds its home,
-   the item where its ruling goes. So `#913D1` is decision 1 of #913 (#1255).
+6. **Decisions.** Each question for the Architect, as a short paragraph. Write
+   `**Decisions:** None.` where there is none. The heading of each decision holds its name, which
+   holds its home, the item where its ruling goes. So `#913D1` is decision 1 of #913 (#1255).
    - Each home numbers its own decisions from 1. A new decision takes the number after the
      highest decision that its home ever held, so no name ever names two decisions.
-   - No decision stands outside a home, so a `fact` takes the home that it concerns.
+   - No decision stands outside a home, so a fact takes the home that it concerns.
 
-   The `stop` hook reports a name without its home, a name that two blocks share, and a `Where:`
-   that does not name its home. Reading alone holds the number, since the hook reads no issue.
+   The `stop` hook reports a name without its home, a name that two decisions share, and a first
+   sentence that does not name its home. Reading alone holds the number, since the hook reads no
+   issue.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
    string. No forecast.
 
@@ -868,40 +870,79 @@ Architect asked for this (#1291), since a question costs a ruling even where its
   the decision would have gone.
 - Put a decision to the Architect where you cannot say which option you would recommend, or where
   the choice binds another role or the charter.
-- Name each choice that you made alone in the sign-off, as a decision of class `fact`. The
-  Architect can then still overturn it.
+- Name each choice that you made alone in the sign-off, as a fact. The Architect can then still
+  overturn it.
 
-Write each decision so that the Architect can decide it from the block alone.
+Write each decision as a short paragraph, so that the Architect can decide it from the paragraph
+alone (#1433). Its options stand in the order of the chance that the Architect picks each.
 
 ```md
-**#310D1.** Keep the names `rga4d` and `cga5d` in the tests?
-- Class: ⚠️ blocks this delegate
-- Where: [names in the tests (#310)](https://github.com/mraxilus/delegations/issues/310)
-- Options:
-  - **a. Keep:** the tests stay as they are, and the root glossary gains two names.
-  - **b. Rename:** twelve suites change, and the gap list waits one turn.
-- Recommends: **a**, because both names are the names of the authority.
-- Delay costs: [the gap list (#331)](https://github.com/mraxilus/delegations/pull/331) waits.
+**⚠️ #310D1. Keep the names `rga4d` and `cga5d` in the tests?** It blocks this delegate, and
+its ruling goes on [names in the tests (#310)](https://github.com/mraxilus/delegations/issues/310).
+The authority names its algebras so, and the root glossary lacks both names.
+
+- **a. Keep** (75%): the tests stay as they are, and each suite reads as the book does. The
+  root glossary gains two names.
+- **b. Rename** (25%): twelve suites change, and a reader new to the book needs no glossary.
+  The gap list waits one turn.
+
+**I predict you choose a**, because you kept the names of the authority before.
+
+**I recommend a (85%)**, because both names are the names of the authority.
+
+**Delay costs:** [the gap list (#331)](https://github.com/mraxilus/delegations/pull/331) waits.
 ```
 
-- **The question** is one sentence that ends with `?`, verb first where it can be.
-- **Class** is one of these, so that the Architect sees first what blocks. Its marker shows
-  whether it asks for a ruling: ⚠️ where it does, and ℹ️ for a `fact`.
-  - `⚠️ blocks this delegate`
-  - `⚠️ blocks this delegate and <role>`, with each role string that waits too
-  - `⚠️ has a workaround: <the workaround>`
-  - `ℹ️ fact`, for something the Architect must know and need not decide
-- **Where** is the home of the decision, the issue or pull request where the ruling goes. Its number
-  opens the name of the decision. Open one first where none exists, because a ruling in chat alone
-  is lost. Label it `architect` the moment a decision waits there (`CONTRIBUTOR.md`, Boundaries).
-  Post the ruling there, and take `architect` off in the same step, unless another decision still
-  waits there.
-- **Options** are two to four. A label is at most three words, and it stands in bold with its
-  letter, as `**a. Keep:**`. Each consequence is one sentence that says what happens. Where no
-  option fits, the last one is `Other: say which`. A `fact` has no options, no recommendation
-  and no delay cost.
-- **Recommends** names one option by its letter in bold, and why, in one sentence.
+- **The heading** is bold. It holds the marker ⚠️, then the name with a period, then the
+  question. The question is one sentence that ends with `?`, verb first where it can be.
+- **The first sentence** after the heading gives the class, then the home, as
+  `It blocks this delegate, and its ruling goes on #310`. The class says first what blocks, in
+  one of three forms:
+  - `It blocks this delegate`
+  - `It blocks this delegate and <role>`, with each role string that waits too
+  - `It has a workaround: <the workaround>`
+
+  One or two more sentences can say why the question arises.
+- **The home** is the issue or pull request where the ruling goes. Its number opens the name of
+  the decision. Open one first where none exists, because a ruling in chat alone is lost. Label
+  it `architect` the moment a decision waits there (`CONTRIBUTOR.md`, Boundaries). Post the
+  ruling there, and take `architect` off in the same step, unless another decision still waits
+  there.
+- **The options** are two to four, with letters in order from `a`. Each one reads
+  `**<letter>. <label>** (<chance>%): <explanation>`.
+  - The chance is how likely you think it is that the Architect picks the option. The most
+    likely option comes first, and the chances sum to 100%.
+  - A label is at most three words.
+  - The explanation is two or three sentences: what happens, what follows from it, and what it
+    costs.
+  - Where no option fits, the last one takes the label `Other`, and its explanation asks the
+    Architect to say which.
+- **The prediction** reads `**I predict you choose a**, because`, then why you expect that pick.
+  It names the top option.
+- **The recommendation** reads `**I recommend <letter> (<chance>%)**, because`, then why. The
+  chance is how likely you think it is that the option is right. It can name another option than
+  the prediction does.
 - **Delay costs** says what waits while nobody decides.
+
+**A fact records a choice that you made alone.** Its marker is ℹ️, and its heading states the
+choice. Its first sentence names its home, as `A fact on #331, which you can still overturn`. Two
+items follow it, and nothing else:
+
+```md
+**ℹ️ #331D1. The cga5d baseline runs on the machine of this delegate.** A fact on #331, which
+you can still overturn.
+
+- **Chose:** a machine of 16 GB runs the baseline, since the runner has 7 GB.
+- **Alternatives:** a larger runner costs money, and a smaller baseline drops cga5d.
+```
+
+- **Chose** says what you chose, and why.
+- **Alternatives** says what else you could do, and why you did not.
+
+Information that records no choice is no fact. It stands in an ℹ️ row of a table, with its
+evidence. The `stop` hook reports each part of a decision or a fact that is missing. It also
+reports each label over three words, and each set of chances that does not descend or sum to
+100%.
 
 **A ruling is recorded before it is acted on.** The Architect may name a decision in three forms,
 and a delegate writes each name whole:
@@ -924,7 +965,11 @@ and give each decision a message of its own. Wait for its ruling before you expl
 
 `/explain all` asks for every decision in one message instead, each in the five parts below.
 Where the Architect asks about one decision in other words, explain it in the same shape. The
-block stays short for its three readers, and the explanation serves the Architect alone.
+paragraph stays short for its three readers, and the explanation serves the Architect alone.
+
+A decision has three levels, and each level explains more than the one before it (#1433). The
+paragraph of the sign-off is level 1. The five parts below are level 2. An explanation asked
+again gives level 3, as the next section says.
 
 Each explanation has five parts, in this order:
 
@@ -937,9 +982,17 @@ Each explanation has five parts, in this order:
 
 Say what a thing does before you give the name of its function or file. Add an aid where it
 helps: a diagram in a code block, a small table, a worked example or a picture. Where nothing
-helps, add none. The ruling goes where the decision says, as for any decision. A message that
-explains a decision pushes and posts nothing, so it takes no sign-off. After the last ruling,
-close each turn as The sign-off says.
+helps, add none.
+
+**Where an option changes what a person sees, show it in pictures of before and after.**
+`CONTRIBUTOR.md`, Before you open a pull request, gives that style, with a box on each difference.
+Give one half for today, and one half for each option. Label a half that no commit holds yet as a
+sketch, as `After a, sketch`. Where no option changes a view, give a worked example of each half
+instead. Levels 2 and 3 both follow this rule.
+
+The ruling goes where the decision says, as for any decision. A message that explains a decision
+pushes and posts nothing, so it takes no sign-off. After the last ruling, close each turn as The
+sign-off says.
 
 #### An explanation asked again
 
@@ -965,7 +1018,7 @@ points here too. Such an explanation is long, because the Architect asked for it
 8. **Say what the explanation takes as given**, as the entries of a table, and offer to show
    where it comes from.
 9. **Where the question compares two ways, carry the same example through both**, with the cost
-   of each.
+   of each. Where a picture fits, show both as A decision explained shows each option.
 
 #### The table
 
@@ -991,10 +1044,10 @@ each state holds:
 - ❎ the ruling or the reason.
 - ⏭️ the reason, or a link to what replaced the work.
 - ↩️ what undid it, as a commit or a ruling.
-- ℹ️ the evidence, or the name of its decision of class `fact`.
+- ℹ️ the evidence, or the name of its fact.
 - ⏳ the run or the subagent, and when it reports.
 - ⏸️ the event or its date, and no decision.
-- ⚠️ the whole name of its decision, as `#913D1`, whose block the sign-off holds.
+- ⚠️ the whole name of its decision, as `#913D1`, whose paragraph the sign-off holds.
 - ⛔ `Architect`, the role string of a delegate, or `outside`, then what it waits on.
 - ❌ the failure.
 - ⬜ `this delegate`.
@@ -1064,14 +1117,20 @@ The pull request waits only on #913D1. Row 9 belongs to ricyso'o and blocks noth
 
 **Decisions:**
 
-**#913D1.** Take `unlisted lujvo` as the term for a lujvo that the lujvo list lacks?
-- Class: ⚠️ blocks this delegate
-- Where: [glossary term (#913)](https://github.com/mraxilus/delegations/issues/913)
-- Options:
-  - **a. Unlisted lujvo:** the glossary gains one term, and the names in the code read `unlisted`.
-  - **b. Lujvo alone:** the term `lujvo` covers both kinds, and the output marks no difference.
-- Recommends: **a**, because the README already names the lujvo list, so the word reads at once.
-- Delay costs: #912 stays a draft.
+**⚠️ #913D1. Take `unlisted lujvo` as the term for a lujvo that the lujvo list lacks?** It
+blocks this delegate, and its ruling goes on
+[glossary term (#913)](https://github.com/mraxilus/delegations/issues/913).
+
+- **a. Unlisted lujvo** (70%): the glossary gains one term, and the names in the code read
+  `unlisted`. A reader tells the two kinds apart in the output.
+- **b. Lujvo alone** (30%): the term `lujvo` covers both kinds. The output marks no difference,
+  and the glossary stays as it is.
+
+**I predict you choose a**, because the README already names the lujvo list.
+
+**I recommend a (80%)**, because the word then reads at once beside the name of the list.
+
+**Delay costs:** #912 stays a draft.
 
 **Next step:** Architect: rule on #913D1.
 ```

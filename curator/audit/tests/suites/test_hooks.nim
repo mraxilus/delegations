@@ -47,18 +47,23 @@ The gap list reads the baseline of each algebra.
 
 **Decisions:**
 
-**#310D1.** Keep the names `rga4d` and `cga5d` in the tests?
-- Class: ⚠️ blocks this delegate
-- Where: #310
-- Options:
-  - **a. Keep:** the tests stay as they are.
-  - **b. Rename:** twelve suites change.
-- Recommends: **a**, because both names are the names of the authority.
-- Delay costs: #331 stays a draft.
+**⚠️ #310D1. Keep the names `rga4d` and `cga5d` in the tests?** It blocks this delegate, and
+its ruling goes on #310. The authority names its algebras so.
 
-**#331D1.** The cga5d baseline needs 16 GB, and the runner has 7 GB.
-- Class: ℹ️ fact
-- Where: #331
+- **a. Keep** (75%): the tests stay as they are. Each suite reads as the book does.
+- **b. Rename** (25%): twelve suites change. A reader new to the book needs no glossary.
+
+**I predict you choose a**, because you kept the names of the authority before.
+
+**I recommend a (85%)**, because both names are the names of the authority.
+
+**Delay costs:** #331 stays a draft.
+
+**ℹ️ #331D1. The cga5d baseline runs on the machine of this delegate.** A fact on #331, which
+you can still overturn.
+
+- **Chose:** a machine of 16 GB runs the baseline, since the runner has 7 GB.
+- **Alternatives:** a larger runner costs money, and a smaller baseline drops cga5d.
 
 **Next step:** Architect: rule on #310D1.
 """
@@ -989,8 +994,7 @@ suite "Hooks":
     let spaced = checkSignoff(SIGNOFF.replace("**State:** blocked,", "**State:** blocked"), BRANCH)
       .messages
     check spaced.len == 1 and "state line gives state word" in spaced[0]  # word ends at space too
-    let unblocked = SIGNOFF.replace("- Class: ⚠️ blocks this delegate",
-      "- Class: ⚠️ has a workaround: x")
+    let unblocked = SIGNOFF.replace("It blocks this delegate,", "It has a workaround: x,")
     check checkSignoff(unblocked, BRANCH).messages.anyIt("exactly when" in it)  # blocked, no block
     check checkSignoff(unblocked.replace("**State:** blocked", "**State:** waiting"), BRANCH)
       .len == 0
@@ -1638,25 +1642,35 @@ suite "Hooks":
     check citedBare("X.9 first, then expression spacing (X.9).\n") == @["X.9"]  # bare before
 
 
-  test "sign-off decision is card coordinator lifts unchanged":
-    check checkSignoff(SIGNOFF.replace("- Class: ℹ️ fact\n", ""), BRANCH)
-      .messages.anyIt("lacks `Class:`" in it)
-    check checkSignoff(SIGNOFF.replace("- Where: #310\n", ""), BRANCH)
-      .messages.anyIt("lacks `Where:`" in it)
-    check checkSignoff(SIGNOFF.replace("- Class: ℹ️ fact", "- Class: ⚠️ urgent"), BRANCH)
-      .messages.anyIt("class is" in it)
-    const others = "- Class: ⚠️ blocks this delegate and "
+  test "sign-off decision names its class and its home in sentence after its question (#1433)":
+    # Ruling on #1433: decision is short paragraph.
+    #   So sentence after question carries class and home.
+    #   Coordinator lifts that sentence into context of card unchanged.
+    check checkSignoff(SIGNOFF, BRANCH).messages == newSeq[string]()
+    check checkSignoff(SIGNOFF.replace("It blocks this delegate, and\n", ""), BRANCH)
+      .messages.anyIt("gives class and home" in it and "got `its ruling goes on" in it)
+    let known =
+      checkSignoff(SIGNOFF.replace("A fact on #331, which\n", "Known,\n"), BRANCH).messages
+    check known.len == 1  # ℹ️ reads as fact, so missing sentence asks for no option
+    check known.anyIt("gives class and home" in it)  # fact names its home after `A fact on`
+    const others = "It blocks this delegate and "
     check checkSignoff(
-      SIGNOFF.replace("- Class: ⚠️ blocks this delegate", others & "the visualiser"),
+      SIGNOFF.replace("It blocks this delegate,", others & "the visualiser,"),
       BRANCH,
     ).messages.anyIt("role string; got `the visualiser`" in it)
     check checkSignoff(
-      SIGNOFF.replace("- Class: ⚠️ blocks this delegate", others & "curator, curator/audit"),
+      SIGNOFF.replace("It blocks this delegate,", others & "curator, curator/audit,"),
       BRANCH,
     ).len == 0
+    let workaround = SIGNOFF
+      .replace("It blocks this delegate,", "It has a workaround: a fork,")
+      .replace("**State:** blocked", "**State:** waiting")
+    check checkSignoff(workaround, BRANCH).len == 0
+    check checkSignoff(SIGNOFF.replace("delegate, and\nits ruling", "delegate. Its ruling"), BRANCH)
+      .messages.anyIt("names its home after `, and its ruling goes on`" in it)
 
 
-  test "sign-off decision takes name that holds its home, which its `Where:` names (#1255)":
+  test "sign-off decision takes name that holds its home, which its first sentence names (#1255)":
     # Rulings `#1255D3 a`, `#1255D4 c` and `#1255D5 a`: name holds home, as `#1138D2`.
     #   Each home numbers its own decisions.
     #   No decision stands outside home, fact among them.
@@ -1665,48 +1679,111 @@ suite "Hooks":
     check checkSignoff(late, BRANCH).messages == newSeq[string]()  # home past six rulings
     check checkSignoff(SIGNOFF.replace("#310D1", "#310D0"), BRANCH)
       .messages.anyIt("numbers its decisions from 1; got `#310D0`" in it)  # below first
-    check checkSignoff(SIGNOFF.replace("**#331D1.**", "**D2.**"), BRANCH)
+    check checkSignoff(SIGNOFF.replace("**ℹ️ #331D1.", "**ℹ️ D2."), BRANCH)
       .messages.anyIt("names its home first" in it and "got `D2`" in it)  # fact takes home too
-    check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: #311\n"), BRANCH)
+    for heading in ["**⚠️ #310D1: Keep", "**⚠️ #310D1 Keep"]:
+      checkpoint heading
+      check checkSignoff(SIGNOFF.replace("**⚠️ #310D1. Keep", heading), BRANCH)
+        .messages.anyIt("closes its name with period" in it)  # name ends where period stands
+    check checkSignoff(SIGNOFF.replace("goes on #310.", "goes on #311."), BRANCH)
       .messages.anyIt("names its home `#310`; got `#311`" in it)
     for longer in ["#3100", "#1310", "310"]:
       checkpoint longer
-      check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: " & longer & "\n"), BRANCH)
+      check checkSignoff(SIGNOFF.replace("goes on #310.", "goes on " & longer & "."), BRANCH)
         .messages.anyIt("names its home `#310`" in it)  # digits of other item, or no mark
+    check checkSignoff(SIGNOFF.replace("A fact on #331,", "A fact on #332,"), BRANCH)
+      .messages.anyIt("names its home `#331`; got `#332`" in it)  # fact names its home too
     for link in ["[names in the tests (#310)](https://github.com/mraxilus/delegations/issues/310)",
         "[ruling](https://github.com/mraxilus/delegations/pull/310#issuecomment-7)"]:
       checkpoint link
-      check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: " & link & "\n"), BRANCH)
+      check checkSignoff(SIGNOFF.replace("goes on #310.", "goes on " & link & "."), BRANCH)
         .messages == newSeq[string]()
     let twice = SIGNOFF
-      .replace("**#331D1.**", "**#310D1.**")
-      .replace("- Where: #331", "- Where: #310")
+      .replace("**ℹ️ #331D1.", "**ℹ️ #310D1.")
+      .replace("A fact on #331,", "A fact on #310,")
     check checkSignoff(twice, BRANCH).messages.anyIt("got `#310D1` twice" in it)
 
 
-  test "sign-off decision offers two to four short options and picks one":
-    check checkSignoff(SIGNOFF.replace("  - **b. Rename:** twelve suites change.\n", ""), BRANCH)
+  test "sign-off decision offers two to four short options, in order of chance of each (#1433)":
+    # Ruling on #1433: options take order of chance that Architect picks each one.
+    #   Chances sum to 100%, so they read as one forecast of one ruling.
+    const
+      rename = "- **b. Rename** (25%): twelve suites change. A reader new to the book needs " &
+        "no glossary.\n"
+      more = "glossary.\n- c. Drop (0%): x.\n- d. Wait (0%): x.\n- e. Ask (0%): x.\n"
+    check checkSignoff(SIGNOFF.replace(rename, ""), BRANCH)
       .messages.anyIt("offers 2 to 4 options; got `1`" in it)
-    const more = "  - c. Drop: x.\n  - d. Wait: x.\n  - e. Ask: x.\n- Recommends:"
-    check checkSignoff(SIGNOFF.replace("- Recommends:", more), BRANCH)
+    check checkSignoff(SIGNOFF.replace("glossary.\n", more), BRANCH)
       .messages.anyIt("offers 2 to 4 options; got `5`" in it)
-    check checkSignoff(SIGNOFF.replace("a. Keep:", "a. Keep both names here:"), BRANCH)
+    check checkSignoff(SIGNOFF.replace("**a. Keep**", "**a. Keep both names here**"), BRANCH)
       .messages.anyIt("at most 3 words" in it)
-    check checkSignoff(SIGNOFF.replace("a. Keep:", "a. Keep the tests."), BRANCH)
-      .messages.anyIt("`<letter>. <label>: <consequence>`" in it)  # no colon closes label
-    check checkSignoff(SIGNOFF.replace("- Recommends: **a**,", "- Recommends: **c**,"), BRANCH)
-      .messages.anyIt("recommends names letter" in it)
-    let period = SIGNOFF.replace("- Recommends: **a**,", "- Recommends: **a**. Keep,")
-    check checkSignoff(period, BRANCH).len == 0  # letter closed by period
-    check checkSignoff(SIGNOFF.replace("- Recommends: **a**, because", "- Because"), BRANCH)
-      .messages.anyIt("lacks `Recommends:`" in it)
-    check checkSignoff(SIGNOFF.replace("in the tests?", "in the tests."), BRANCH)
+    check checkSignoff(SIGNOFF.replace("**a. Keep** (75%):", "**a. Keep**:"), BRANCH)
+      .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)  # no chance
+    const explanation = " the tests stay as they are. Each suite reads as the book does."
+    check checkSignoff(SIGNOFF.replace(explanation, ""), BRANCH)
+      .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)  # no explanation
+    check checkSignoff(SIGNOFF.replace("**b. Rename**", "**c. Rename**"), BRANCH)
+      .messages.anyIt("letters in order from `a`; got `c`" in it)
+    let rising = SIGNOFF
+      .replace("(75%)", "(25%x)")
+      .replace("(25%)", "(75%)")
+      .replace("(25%x)", "(25%)")
+    check checkSignoff(rising, BRANCH)
+      .messages.anyIt("order of chance" in it and "got `75%` after `25%`" in it)
+    check checkSignoff(SIGNOFF.replace("(75%)", "(70%)"), BRANCH)
+      .messages.anyIt("sum to 100%; got `95%`" in it)
+    check checkSignoff(SIGNOFF.replace("in the tests?**", "in the tests.**"), BRANCH)
       .messages.anyIt("ends with `?`" in it)
-    let asks = SIGNOFF.replace("- Where: #331\n", "- Where: #331\n- Options:\n  - a. Buy: x.\n")
-    check checkSignoff(asks, BRANCH).messages.anyIt("offers no option" in it)  # fact asks nothing
+
+
+  test "sign-off decision predicts its top option, and recommends one with its chance (#1433)":
+    # Ruling on #1433: prediction names top option, and recommendation gives chance it is right.
+    const
+      predicts = "**I predict you choose a**, because you kept the names of the authority " &
+        "before.\n\n"
+      recommends = "**I recommend a (85%)**, because both names are the names of the authority." &
+        "\n\n"
+    check checkSignoff(SIGNOFF.replace("you choose a**", "you choose b**"), BRANCH)
+      .messages.anyIt("names its top option `a`; got `b`" in it)
+    check checkSignoff(SIGNOFF.replace(predicts, ""), BRANCH)
+      .messages.anyIt("lacks `I predict you choose`" in it)
+    check checkSignoff(SIGNOFF.replace("I recommend a (85%)", "I recommend c (85%)"), BRANCH)
+      .messages.anyIt("names letter of one option" in it and "got `c`" in it)
+    check checkSignoff(SIGNOFF.replace("I recommend a (85%)", "I recommend a"), BRANCH)
+      .messages.anyIt("chance that it is right" in it)
+    check checkSignoff(SIGNOFF.replace("I recommend a (85%)", "I recommend a (185%)"), BRANCH)
+      .messages.anyIt("chance that it is right" in it)  # above all chances
+    check checkSignoff(SIGNOFF.replace("I recommend a (85%)", "I recommend a (0%)"), BRANCH)
+      .messages.anyIt("chance that it is right" in it)  # below all chances
+    let period = SIGNOFF.replace("(85%)**, because", "(85%)**. Keep, because")
+    check checkSignoff(period, BRANCH).len == 0  # chance closed by period
+    check checkSignoff(SIGNOFF.replace(recommends, ""), BRANCH)
+      .messages.anyIt("lacks `I recommend`" in it)
+    check checkSignoff(SIGNOFF.replace("**Delay costs:** #331 stays a draft.\n\n", ""), BRANCH)
+      .messages.anyIt("lacks `Delay costs:`" in it)
+
+
+  test "sign-off fact gives what it chose and its alternatives, and asks nothing (#1433)":
+    # Ruling on #1433: fact records choice made alone, as `Chose:` and `Alternatives:`.
+    #   So it offers no option, predicts no pick and recommends none.
+    const
+      chose = "- **Chose:** a machine of 16 GB runs the baseline, since the runner has 7 GB.\n"
+      alternatives = "- **Alternatives:** a larger runner costs money, and a smaller baseline " &
+        "drops cga5d.\n"
+      overturn = "you can still overturn.\n\n"
+    check checkSignoff(SIGNOFF.replace(alternatives, ""), BRANCH)
+      .messages.anyIt("lacks `Alternatives:`" in it)
+    check checkSignoff(SIGNOFF.replace(chose, ""), BRANCH).messages.anyIt("lacks `Chose:`" in it)
+    let asks = SIGNOFF.replace(overturn, overturn & "- **a. Buy** (100%): x.\n")
+    check checkSignoff(asks, BRANCH).messages.anyIt("offers no option" in it)
     check checkSignoff(asks, BRANCH).anyIt(it.rule == "koch.decision")
-    let picks = SIGNOFF.replace("- Where: #331\n", "- Where: #331\n- Recommends: a\n")
+    let picks = SIGNOFF.replace("drops cga5d.\n", "drops cga5d.\n\n**I recommend a (90%)**, x.\n")
     check checkSignoff(picks, BRANCH).messages.anyIt("picks no option" in it)
+    let predicts =
+      SIGNOFF.replace("drops cga5d.\n", "drops cga5d.\n\n**I predict you choose a**, x.\n")
+    check checkSignoff(predicts, BRANCH).messages.anyIt("picks no option" in it)
+    let delays = SIGNOFF.replace("drops cga5d.\n", "drops cga5d.\n\n**Delay costs:** x.\n")
+    check checkSignoff(delays, BRANCH).messages.anyIt("gives no `Delay costs:`" in it)
 
 
   test "sign-off decision reads label of each option and its pick through bold (#844)":
@@ -1714,19 +1791,47 @@ suite "Hooks":
     #   Hook read `D1` as offering no option, and its pick as `**a**`.
     check checkSignoff(SIGNOFF, BRANCH).messages == newSeq[string]()
     let plain = SIGNOFF
-      .replace("  - **a. Keep:**", "  - a. Keep:")
-      .replace("  - **b. Rename:**", "  - b. Rename:")
-      .replace("- Recommends: **a**,", "- Recommends: a,")
+      .replace("- **a. Keep** (75%)", "- a. Keep (75%)")
+      .replace("- **b. Rename** (25%)", "- b. Rename (25%)")
+      .replace("**I predict you choose a**", "I predict you choose a")
+      .replace("**I recommend a (85%)**", "I recommend a (85%)")
+      .replace("**Delay costs:**", "Delay costs:")
+      .replace("- **Chose:**", "- Chose:")
+      .replace("- **Alternatives:**", "- Alternatives:")
     check checkSignoff(plain, BRANCH).messages == newSeq[string]()  # bold is no rule
-    check checkSignoff(SIGNOFF.replace("**a. Keep:**", "**a. Keep**:"), BRANCH)
-      .messages == newSeq[string]()  # colon after bold
+    check checkSignoff(SIGNOFF.replace("**a. Keep** (75%):", "**a. Keep (75%):**"), BRANCH)
+      .messages == newSeq[string]()  # chance and colon inside bold
     # Domain: bold hides no rule of option or pick.
-    check checkSignoff(SIGNOFF.replace("**a. Keep:**", "**a. Keep both names here:**"), BRANCH)
+    check checkSignoff(SIGNOFF.replace("**a. Keep**", "**a. Keep both names here**"), BRANCH)
       .messages.anyIt("at most 3 words" in it)
-    check checkSignoff(SIGNOFF.replace("**a. Keep:**", "**a. Keep the tests.**"), BRANCH)
-      .messages.anyIt("`<letter>. <label>: <consequence>`" in it)
-    check checkSignoff(SIGNOFF.replace("- Recommends: **a**,", "- Recommends: **c**,"), BRANCH)
-      .messages.anyIt("recommends names letter" in it and "got `c`" in it)
+    check checkSignoff(SIGNOFF.replace("**I recommend a", "**I recommend c"), BRANCH)
+      .messages.anyIt("names letter of one option" in it and "got `c`" in it)
+
+
+  test "sign-off decision reads its paragraph and each option across wrapped lines (#1433)":
+    # Domain: heading, first sentence, option and pick each wrap, as GUIDE.md wraps at 100.
+    #   Blank line ends paragraph, so sentence past it reads as none.
+    let wrapped = SIGNOFF
+      .replace("in the tests?** It blocks", "in\nthe tests?** It blocks")
+      .replace("as they are. Each suite", "as they are.\n  Each suite")
+      .replace("**I recommend a (85%)**", "**I recommend a\n(85%)**")
+      .replace("**b. Rename** (25%)", "**b. Rename**\n  (25%)")
+    check checkSignoff(wrapped, BRANCH).messages == newSeq[string]()
+    check checkSignoff(SIGNOFF.replace("delegate, and\nits ruling", "delegate, and\n\nits ruling"),
+      BRANCH).messages.anyIt("names its home" in it)
+
+    # Domain: heading opens decision of its own with no blank line before it.
+    #   Old parser read line by line, so it read such heading too.
+    const chose = "- **Chose:** a machine of 16 GB runs the baseline, since the runner has 7 GB.\n"
+    let glued = SIGNOFF.replace("draft.\n\n**ℹ️ #331D1.", "draft.\n**ℹ️ #331D1.")
+    check checkSignoff(glued, BRANCH).messages == newSeq[string]()
+    check checkSignoff(glued.replace(chose, ""), BRANCH).messages.anyIt("lacks `Chose:`" in it)
+
+    # Domain: item that opens with `e.g.` is no option, since letter and period part from words.
+    #   English check reads `e.g` apart, as word outside its dictionary.
+    let example =
+      SIGNOFF.replace("algebras so.\n", "algebras so.\n\n- e.g. a fork of the runner.\n")
+    check checkSignoff(example, BRANCH).allIt(it.rule != "koch.decision")
 
 
   test "sign-off rows name who acts":
@@ -1846,16 +1951,16 @@ suite "Hooks":
   test "table of state markers of GUIDE.md places each marker where hook reads it (#1425)":
     # Domain: each row of table under `### State markers`, its marker with selector stripped.
     #   Markers in row keep order of `MARKERS`, and markers in claim that of `MARKERS_CLAIM`.
-    #   Class passes marker only where table places it in class, for each marker and class.
+    #   Decision passes marker only where table places it in decision, for each marker and kind.
     func isKind(text: string): bool =
-      ## Decide whether class of each decision of `text` opens with marker of its kind.
-      checkSignoff(text, BRANCH).messages.allIt("class opens with marker of its kind" notin it)
+      ## Decide whether each decision of `text` opens with marker of its kind.
+      checkSignoff(text, BRANCH).messages.allIt("opens with marker of its kind" notin it)
 
     const
       guide = staticRead("../../../../GUIDE.md")
       opening = "### State markers\n"
-      written = "- Class: ⚠️ blocks this delegate"
-      fact = "- Class: ℹ️ fact"
+      written = "**⚠️ #310D1."
+      fact = "**ℹ️ #331D1."
     let at = guide.find(opening)
     check at >= 0
     if at >= 0:
@@ -1871,43 +1976,41 @@ suite "Hooks":
       for (marker, places) in placed:
         checkpoint marker
         let is_passed =
-          SIGNOFF.replace(written, "- Class: " & marker & " blocks this delegate").isKind or
-          SIGNOFF.replace(fact, "- Class: " & marker & " fact").isKind
-        check is_passed == ("class" in places)
+          SIGNOFF.replace(written, "**" & marker & " #310D1.").isKind or
+          SIGNOFF.replace(fact, "**" & marker & " #331D1.").isKind
+        check is_passed == ("decision" in places)
 
 
-  test "class of decision opens with ⚠️ where it asks for ruling, and ℹ️ for fact (#1425)":
-    # Domain: each class with its marker, with selector and without, and with other marker.
-    #   Class with no marker takes finding too, as card then shows no kind.
-    #   Bold class reads as plain one, as card sets it bold (#844).
-    const kind = "class opens with marker of its kind"
+  test "decision opens with ⚠️ where it asks for ruling, and ℹ️ for fact (#1425)":
+    # Domain: each kind with its marker, with selector and without, and with other marker.
+    #   Decision with no marker takes finding too, as card then shows no kind.
+    const kind = "opens with marker of its kind"
     check checkSignoff(SIGNOFF, BRANCH).messages == newSeq[string]()
     for (written, found) in [
-        ("- Class: ⚠ blocks this delegate", ""),
-        ("- **Class:** ⚠️ blocks this delegate", ""),
-        ("- Class: blocks this delegate", "got `none` in `#310D1`"),
-        ("- Class: ℹ️ blocks this delegate", "got `ℹ` in `#310D1`")]:
+        ("**⚠ #310D1.", ""),
+        ("**#310D1.", "got `none` in `#310D1`"),
+        ("**ℹ️ #310D1.", "got `ℹ` in `#310D1`")]:
       checkpoint written
-      let messages = checkSignoff(SIGNOFF.replace("- Class: ⚠️ blocks this delegate", written),
-        BRANCH).messages
+      let messages = checkSignoff(SIGNOFF.replace("**⚠️ #310D1.", written), BRANCH).messages
       if found.len == 0: check messages == newSeq[string]()
       else: check messages.anyIt(kind in it and found in it)
     for (written, found) in [
-        ("- Class: ℹ fact", ""),
-        ("- Class: fact", "got `none` in `#331D1`"),
-        ("- Class: ⚠️ fact", "got `⚠` in `#331D1`")]:
+        ("**ℹ #331D1.", ""),
+        ("**#331D1.", "got `none` in `#331D1`"),
+        ("**⚠️ #331D1.", "got `⚠` in `#331D1`")]:
       checkpoint written
-      let messages = checkSignoff(SIGNOFF.replace("- Class: ℹ️ fact", written), BRANCH).messages
+      let messages = checkSignoff(SIGNOFF.replace("**ℹ️ #331D1.", written), BRANCH).messages
       if found.len == 0: check messages == newSeq[string]()
       else: check messages.anyIt(kind in it and found in it)
-    check checkSignoff(SIGNOFF.replace("- Class: ⚠️ blocks this delegate",
-      "- Class: ⚠️ has a workaround: x"), BRANCH).messages.allIt(kind notin it)
+    let workaround = SIGNOFF.replace("It blocks this delegate,", "It has a workaround: x,")
+    check checkSignoff(workaround, BRANCH).messages.allIt(kind notin it)
 
-    # Class outside four classes takes finding that lists each, with its marker.
-    const listed = "class is `⚠️ blocks this delegate`, `⚠️ blocks this delegate and <role>`, " &
-      "`⚠️ has a workaround: <workaround>` or `ℹ️ fact`; got `urgent`"
-    check checkSignoff(SIGNOFF.replace("- Class: ⚠️ blocks this delegate", "- Class: ⚠️ urgent"),
-      BRANCH).messages.anyIt(listed in it)
+    # Class outside four classes takes finding that lists each, in its sentence.
+    const listed = "opens with its class: `It blocks this delegate`, `It blocks this delegate " &
+      "and <role>` or `It has a workaround: <workaround>` after ⚠️, and `A fact on <home>` after " &
+      "ℹ️; got `It is urgent`"
+    check checkSignoff(SIGNOFF.replace("It blocks this delegate,", "It is urgent,"), BRANCH)
+      .messages.anyIt(listed in it)
 
 
   test "sign-off holds group for each pull request, each with table of two columns (#844)":

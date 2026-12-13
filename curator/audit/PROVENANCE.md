@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 58dfd86d33e5c490ef8561fef03ae0cb388891d7 |
+| Pruned  | f60891c5126c78a067050af8de2d556403eaf71c |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -3841,41 +3841,43 @@ as a card whose class says what blocks. The coordinator lifts each card unchange
 
 The block carries seven parts in order: `Role`, `Context`, the work, `Summary`, `State`,
 `Decisions` and `Next step`. The Architect set the order of the parts on 2026-10-04, and the
-rule line that opens the work on #844. The work opens with that line, `---`, and ends where
-`Summary` starts. Verified by `suites/test_hooks.nim`, which
-finds work before the context, a state before the summary, and a block with no rule line.
+rule line `---` that opens the work on #844. The work ends where `Summary` starts. Verified by
+`suites/test_hooks.nim`: work before the context, a state before the summary, and no rule line.
 
 - The role line gives the role string, then the word `branch` and the last part of the branch. A
   rest branch gives the last part of its role. No other branch outside the grammar fixes a role.
 - The state opens with `done`, `waiting` or `blocked`, and it is `blocked` exactly when a
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
-- The block holds no brief line, by the choice of the Architect: no delegate starts from a
-  brief until the Architect trials the coordinator. No check reports an extra line above the
-  rule line, so reading holds this rule. Verified by hand through the built hook, 2026-11-14: a
-  sign-off with a brief line under its role line passes.
+- The block holds no brief line, by the choice of the Architect, until the Architect trials the
+  coordinator. No check reports a line above the rule line, so reading holds this rule. Verified
+  by hand through the built hook, 2026-11-14: a brief line under the role line passes.
+- A decision is a short paragraph (#1433). Its bold heading holds the marker, the name, a period and
+  the question, and a first sentence of class and home follows. Options follow it, then a
+  prediction, a recommendation and the cost of delay. A heading opens a paragraph, and any other
+  passes unread.
 - A decision takes a name that holds its home, as `#1138D2`, so an answer fits one decision. A fact
   takes a home too (`#1255D3 a`, `#1255D4 c`, `#1255D5 a`). The hook reports a bare `D2`, a name
-  that two blocks share, and a `Where:` that names no `#<home>` or `/<home>`. Reading holds the
-  number, one past the highest of its home. The label reads `**Decisions:** None.` with no
-  decision, and stands alone over its blocks.
+  that two decisions share, and a first sentence that names no `#<home>` or `/<home>`. Reading
+  holds the number, one past the highest of its home. The label reads `**Decisions:** None.` with
+  no decision, and stands alone over its decisions.
 - Rejected: numbers across open items (#1240), as a delegate read each to number one. Rejected by
   the Architect: a hyphen, as `#1138-D2`. Cost: a name carries the digits of its home.
-- A class is `blocks this delegate`, that class with `and` and the role strings that wait too,
-  `has a workaround:` with the workaround, or `fact`. Its marker opens it, so a card shows whether
-  it asks for a ruling: ⚠️ where it does, and ℹ️ for a `fact` (#1425).
-- A `fact` offers no option and picks none. Every other decision asks a question that ends with
-  `?`. It offers two to four options, each with a label of at most three words, and recommends
-  one by its letter. Four is what a decision card holds.
+- A class is `It blocks this delegate`, that class with `and` and the role strings that wait too,
+  or `It has a workaround:` with the workaround. A fact opens `A fact on`, and gives `Chose:` and
+  `Alternatives:` alone. The marker opens the heading: ⚠️ asks for a ruling, and ℹ️ a fact (#1425).
+- Every other decision asks a question that ends with `?`. It offers two to four options, since
+  four is what a card holds, each with a label of at most three words. Their chances of a pick
+  descend and sum to 100%, so the prediction names `a`. The recommendation gives its own chance,
+  since it can name another option. Cost: no log scores these chances yet.
 - The label of an option and the letter of the pick may stand in bold, as the card of #844 sets
   them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
 - Cost: the check reads shape, and never whether a decision says anything or an option is honest.
 - Cost: `stop` cannot tell the coordinator, with no branch, from a delegate. A turn of the
   coordinator that posted, whose message is the digest, is asked once for a sign-off, then passes.
-- Verified by `suites/test_hooks.nim`: one assertion for each rule above that a check holds,
-  and the order as the paragraph above names it. The fixtures take the form of #844. The suite
-  also holds the example of `GUIDE.md` to the hook, read as committed.
+- Verified by `suites/test_hooks.nim`: each rule above that a check holds, the order of the
+  parts, and the example sign-off of `GUIDE.md`, read as committed.
 
 **Each pull request takes a group, and the work outside one takes the last table, because the
 Architect reads on a phone.** Assumed from the report of the Architect on #844: a phone shows
@@ -3894,10 +3896,9 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
   event, a ruling, an act and a fix, then the next step. Cost: a delegate learns an order of 13
   states, and a row out of it takes a finding. Cost of the families: Noto Color Emoji draws ⏭️
   and ⏸️ orange, outside their blue family, as measured on 2026-12-12 (7657197720 of #1425).
-- The tag of a carried rule stands in the second cell, as `carried 5` or `carried 3 and 4`.
-  Each of the six rules stands beside an item or in the one ➖ row, and never in both. A rule
-  may stand beside two items, since one rule can concern two pull requests.
-- The ➖ row stands in the table of work outside a pull request, and names its rules by tag.
+- The tag of a carried rule stands in the second cell, as `carried 5` or `carried 3 and 4`. Each of
+  the six rules stands beside an item, or by its tag in the ➖ row outside a pull request, never in
+  both. A rule may stand beside two items, since one rule can concern two pull requests.
 - Past twelve rows, the done rows of one pull request fold into one row that names its first and
   last item, as `☑️ 1–5.`. A fold holds done rows alone. No check holds the ceiling, since rows
   that wait cannot fold, and a cap would report a sign-off that no fold can bring under it.
@@ -4011,9 +4012,8 @@ group comes back inside that span alone.
   `human`, the span holds the whole transcript, so each sign-off grows. Where it writes `human` on a
   wake, the span opens at each wake, so a row outside a pull request can drop with no finding.
 - Read with `jq` over the transcript of one curator, 2026-11-14. Of 480 entries of type `user` that
-  hold text and no tool result, 95 carry `human`, over 12 versions of the harness. The others carry
-  another kind or none. They are wakes, reports of subagents, refusals of hooks, summaries of
-  compactions, texts of skills, restarts, reminders, interrupts, an image and a command.
+  hold text and no tool result, 95 carry `human`, over 12 versions of the harness. The others are
+  the kinds above, texts of skills, restarts, reminders, interrupts, an image and a command.
 - The group of a pull request comes back, with as many items, until a first-parent subject of
   `origin/main` names its merge. The subject ends with `(#N)` or opens with `Merge pull request #N`.
   Each merge here is a merge commit, so git answers at no cost to the shared allowance. Read with

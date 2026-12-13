@@ -7,12 +7,16 @@ argument-hint: "[#1138D2, 38D2, D2, ... or all]"
 
 # Explain
 
-The Architect asks you to explain decisions, not to decide them.
+The Architect asks you to explain decisions, not to decide them. A decision has three levels.
+The paragraph of the sign-off is level 1, and this skill gives level 2 and level 3.
 
-1. Follow `GUIDE.md`, section "A decision explained". It covers `/explain`, `/explain D2` and
-   `/explain all`.
+1. Follow `GUIDE.md`, section "A decision explained", for level 2. It covers `/explain`,
+   `/explain D2` and `/explain all`.
 2. Where the Architect asks again about an explanation, follow section "An explanation asked
-   again" as well.
-3. Record each ruling with `/rule`.
+   again" as well. That is level 3.
+3. At both levels, where an option changes what a person sees, show pictures of before and
+   after. Section "A decision explained" gives the style, and a worked example where no picture
+   fits.
+4. Record each ruling with `/rule`.
 
 If this file and the charter disagree, the charter wins.

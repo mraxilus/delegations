@@ -86,12 +86,18 @@
 ##   Phone shows first column alone.
 ##     So first cell opens with state, number and claim.
 ##     Second holds evidence or who acts, with tag of each carried rule.
-##   Each decision block reads as card, class says what blocks, and each ⛔ row names who acts.
-##     Coordinator lifts each block onto card unchanged, once Architect trials it.
+##   Each decision reads as card, class says what blocks, and each ⛔ row names who acts.
+##     Decision is short paragraph: bold question, then sentence of class and home (#1433).
+##       Options follow in order of chance that Architect picks each.
+##       Prediction, recommendation with its chance, and cost of delay close it.
+##     Coordinator lifts each decision onto card unchanged, once Architect trials it.
 ##   So shape check holds what Architect decides on:
 ##     State word, class and place of each decision.
-##     Two to four short options, and recommendation naming one.
-##   Each decision takes name that holds its home, as `#1138D2`, and `Where:` names that home.
+##     Two to four short options whose chances descend and sum to 100%.
+##     Recommendation naming one, with chance that it is right.
+##     Fact gives what delegate chose and its alternatives, and asks nothing.
+##   Each decision takes name that holds its home, as `#1138D2`, and its first sentence names
+##       that home.
 ##     So answer fits one decision (`#1255D3 a` and `#1255D5 a`).
 ##   Home numbers its own decisions, one past highest it ever held.
 ##     Reading holds that, since hook reads no issue.
@@ -206,18 +212,25 @@ type  #  TODO: Document.
     header: string  ## Hold first line of table under bold line; empty where none.
     rows: seq[Row]  ## List rows under header, separator dropped.
 
-  Decision = object  ## Define one decision block of sign-off, as its shape check reads it.
+  Decision = object  ## Define one decision of sign-off, as its shape check reads its paragraph.
     home: int  ## Hold number of issue or pull request `#<home>D<n>` names; 0 for bare `D<n>`.
-    number: int  ## Hold `n` of `**#<home>D<n>.**`.
-    question: string  ## Hold text after number, on its first line.
+    number: int  ## Hold `n` of `#<home>D<n>`.
     marker: string
-      ## Hold marker that opens text after `Class:`, selector stripped; empty where none does.
-    class: string  ## Hold text after `Class:` and its marker; empty where block lacks item.
-    where: string  ## Hold text after `Where:`; empty where block lacks item.
-    has_options: bool  ## Tell whether block holds `Options:` item.
-    options: seq[tuple[letter: char, label: string]]
-      ## List lettered items under `Options:`; label empty where no colon closes it.
-    recommends: string  ## Hold text after `Recommends:`; empty where block lacks item.
+      ## Hold word that opens bold heading before name, selector stripped; empty where none does.
+    has_period: bool  ## Tell whether period closes name in heading, as in `#310D1.`.
+    question: string  ## Hold text of bold heading after name: question, or what fact states.
+    sentence: string  ## Hold first sentence after heading, which gives class and home.
+    class: string
+      ## Hold words after `It` before home, or `fact` after `A fact on`; empty where first
+      ##     sentence takes neither form.
+    place: string  ## Hold home that first sentence names; empty where it names none.
+    options: seq[tuple[letter: char, label: string, chance: int]]
+      ## List lettered items; label empty and chance -1 where item lacks form of option.
+    chose: string  ## Hold text after `Chose:`; empty where decision lacks item.
+    alternatives: string  ## Hold text after `Alternatives:`; empty where decision lacks item.
+    prediction: string  ## Hold text after `I predict you choose`; empty where none.
+    recommendation: string  ## Hold text after `I recommend`; empty where none.
+    delay: string  ## Hold text after `Delay costs:`; empty where none.
 
   Call* = object  ## Define one tool call of turn, as transcript records it.
     name*: string  ## Name tool, such as `Bash` or `mcp__github__issue_write`.
@@ -470,21 +483,29 @@ const  #  TODO: Document.
   LABEL_WORKING* = "**Working:**"  ## Open line closing turn that ends while work runs.
   HEADER_WAITS = ["Wait", "Expected", "90% range", "Basis"]
     ## Name columns of table of waits right above working line, in order (`D4 a` of #1214).
-  DECISION_NONE = "None."  ## Spell text after `**Decisions:**` where block holds no decision.
+  DECISION_NONE = "None."  ## Spell text after `**Decisions:**` where sign-off holds no decision.
   CLASS_BLOCKS = "blocks this delegate"  ## Name class of decision delegate cannot work around.
   CLASS_BLOCKS_OTHERS = CLASS_BLOCKS & " and "
     ## Open class naming role strings that wait too, after `and`, split on comma.
   CLASS_WORKAROUND = "has a workaround:"  ## Open class naming workaround after colon.
   CLASS_FACT = "fact"  ## Name class of decision Architect must know and need not decide.
-  OPTIONS_MIN = 2  ## Bound options decision offers from below, unless its class is `fact`.
+  OPTIONS_MIN = 2  ## Bound options decision offers from below, unless it is fact.
   OPTIONS_MAX = 4  ## Bound options decision offers from above, which is what decision card holds.
   WORDS_OPTION = 3  ## Bound words label of option holds.
+  CHANCES_SUM = 100
+    ## Hold sum of chances of options of decision, in percent, as one forecast of ruling (#1433).
   BOLD = "**"  ## Open and close bold text.
-  DECISION_CLOSING = ".**"  ## Close decision number, before question.
-  ITEM_CLASS = "- Class:"  ## Open item naming class of decision.
-  ITEM_WHERE = "- Where:"  ## Open item naming issue or pull request where ruling goes.
-  ITEM_OPTIONS = "- Options:"  ## Open item over lettered options.
-  ITEM_RECOMMENDS = "- Recommends:"  ## Open item naming letter of option delegate picks, then why.
+  SENTENCE_CLASS = "It "  ## Open first sentence of decision that asks for ruling, before class.
+  SENTENCE_HOME = ", and its ruling goes on "  ## Join class to home in that sentence.
+  SENTENCE_FACT = "A fact on "  ## Open first sentence of fact, before home.
+  SENTENCE_FACT_CLOSING = ", which"  ## Close home of fact, where clause on overturn follows.
+  ITEM_CHOSE = "- Chose:"  ## Open item of fact naming what delegate chose, and why.
+  ITEM_ALTERNATIVES = "- Alternatives:"  ## Open item of fact naming each alternative, and why not.
+  PARAGRAPH_PREDICTION = "I predict you choose "
+    ## Open paragraph naming top option, then why Architect picks it.
+  PARAGRAPH_RECOMMENDATION = "I recommend "
+    ## Open paragraph naming option delegate picks with chance that it is right, then why.
+  PARAGRAPH_DELAY = "Delay costs:"  ## Open paragraph naming what late ruling costs.
   OUTSIDE = "outside"  ## Spell word ⛔ row opens last cell with where no role acts.
   ACTOR_ARCHITECT = "Architect"  ## Spell word ⛔ row opens last cell with where Architect acts.
   SELECTOR = "️"  ## Spell variation selector some markers carry; stripped before match.
@@ -497,9 +518,9 @@ const  #  TODO: Document.
     ## List state markers in sort order, variation selector stripped; first two mark row done.
   MARKER_HOLD = "⏸"  ## Mark state of row set aside until event it names.
   MARKER_INPUT = "⚠"
-    ## Mark state of row that waits on ruling, and class of decision that asks for one.
+    ## Mark state of row that waits on ruling, and heading of decision that asks for one.
   MARKER_HALT = "⛔"  ## Mark state of row that waits on act of Architect, delegate or outside party.
-  MARKER_FACT = "ℹ"  ## Mark class `fact` of decision, which asks for no ruling.
+  MARKER_FACT = "ℹ"  ## Mark heading of fact, which asks for no ruling.
   MARKER_UNNEEDED = "➖"  ## Mark state of row naming each carried rule that concerns no item.
   STATES_DONE = 0 .. 1  ## Locate states in `MARKERS` that mark row done, which fold holds.
   STATE_DONE_NOW = MARKERS.find("✅")
@@ -1632,57 +1653,126 @@ func isNamingItem(text: string, number: int): bool =
     at = text.find(digits, stop)
 
 
-func decisionsIn(lines: openArray[string]): seq[Decision] =
-  ## Read each `**#<home>D<n>.**` block of lines, and bare `**D<n>.**`, with items under it.
-  ##   Option is item opening `- <letter>.` below `Options:`, at any indent, so flat list
-  ##     reads as nested one does.
-  ##   Item is read with bold taken out.
-  ##     Card sets label of each option and letter of pick in bold (#844).
-  ##     Bold changes no word that shape check reads.
-  ##   Marker that opens class reads apart from its words, so each check of class reads words.
+func headingIn(unit: string): tuple[marker: string, home, number, stop: int] =
+  ## Read marker and name of decision whose bold heading opens unit, as `**⚠️ #310D1. …?**`.
+  ##   `stop` is 0 where unit opens no heading of decision, and index past name elsewhere.
+  ##   Any word before name reads as marker, so heading with wrong marker still reads.
+  if not unit.startsWith(BOLD): return
+  var opening = unit.nameAt(BOLD.len)
+  if opening.stop == BOLD.len:
+    let space = unit.find(' ', BOLD.len)
+    if space < 0: return
+    opening = unit.nameAt(space + 1)
+    if opening.stop == space + 1: return
+    result.marker = unit[BOLD.len ..< space].replace(SELECTOR, "")
+  (result.home, result.number, result.stop) = opening
+
+
+func unitsIn(lines: openArray[string]): seq[string] =
+  ## Join lines into units of Markdown, each paragraph and each item of list on one line.
+  ##   Blank line closes unit, and line opening `- ` opens one, so wrapped line joins its unit.
+  ##   Line opening heading of decision opens one too, as line by line read did.
+  ##     Markdown joins such line to paragraph above it, yet its decision still takes check.
+  var is_open = false
   for line in lines:
-    let
-      raw = line.strip
-      opening = if raw.startsWith(BOLD): raw.nameAt(BOLD.len) else: (0, 0, 0)
-    if opening.stop > BOLD.len:
-      result.add Decision(
-        home: opening.home,
-        number: opening.number,
-        question:
-          if raw.continuesWith(DECISION_CLOSING, opening.stop):
-            raw[opening.stop + DECISION_CLOSING.len .. ^1].strip
-          else: "",
+    let text = line.strip
+    if text.len == 0: is_open = false
+    elif is_open and not text.startsWith("- ") and text.headingIn.stop == 0:
+      result[^1].add " " & text
+    else:
+      result.add text
+      is_open = true
+
+
+func optionIn(item: string): tuple[letter: char, label: string, chance: int] =
+  ## Read option of item `- <letter>. <label> (<chance>%): <explanation>`, bold taken out.
+  ##   Label is empty and chance -1 where item lacks that form, so check names it.
+  result = (letter: item[2], label: "", chance: -1)
+  let
+    closing = item.find("%):")
+    opening = if closing < 0: -1 else: item.rfind('(', last = closing)
+  if opening < 0 or item[closing + 3 .. ^1].strip.len == 0: return
+  let (chance, stop) = item.numberAt(opening + 1)
+  if stop == closing: (result.label, result.chance) = (item[4 ..< opening].strip, chance)
+
+
+func decisionsIn(lines: openArray[string]): seq[Decision] =
+  ## Read each decision of lines: its bold heading, first sentence, options and paragraphs.
+  ##   Heading opens with marker and name, as `**⚠️ #310D1. Question?**`; bare `D<n>` reads too.
+  ##   First sentence after heading gives class and home (#1433).
+  ##     `It <class>, and its ruling goes on <home>.` asks for ruling.
+  ##     `A fact on <home>, which you can still overturn.` asks for none.
+  ##   Line wraps, as GUIDE.md wraps at 100, so each check reads unit of Markdown (`unitsIn`).
+  ##   Option is item opening `- <letter>. `, at any indent, so flat list reads as nested one does.
+  ##     Space after period parts option from item opening `e.g.`, which reads as none.
+  ##   Item and paragraph read with bold taken out.
+  ##     Card sets label of each option and pick in bold (#844).
+  ##     Bold changes no word that shape check reads.
+
+  func rest(text, opening: string): string =
+    ## Read text of unit past its opening.
+    text[opening.len .. ^1].strip
+
+  # Read heading and first sentence of each decision, then each unit under it.
+  for unit in lines.unitsIn:
+    let heading = unit.headingIn
+    if heading.stop > 0:
+      let
+        closing = unit.find(BOLD, heading.stop)
+        after = if closing < 0: "" else: unit[closing + BOLD.len .. ^1].strip
+        stop_sentence = after.find(". ")
+      var d = Decision(
+        home: heading.home,
+        number: heading.number,
+        marker: heading.marker,
+        has_period: unit.continuesWith(".", heading.stop),
+        question: unit[heading.stop ..< (if closing < 0: unit.len else: closing)]
+          .strip(trailing = false, chars = {'.', ' '}),
+        sentence: if stop_sentence < 0: after else: after[0 .. stop_sentence],
       )
+      if after.startsWith(SENTENCE_FACT):
+        let place = after.rest(SENTENCE_FACT)
+        (d.class, d.place) = (CLASS_FACT, place.split(SENTENCE_FACT_CLOSING)[0].split(". ")[0])
+      elif after.startsWith(SENTENCE_CLASS):
+        let at = after.find(SENTENCE_HOME)
+        if at < 0: d.class = d.sentence.rest(SENTENCE_CLASS)
+        else:
+          d.class = after[SENTENCE_CLASS.len ..< at]
+          d.place = after[at + SENTENCE_HOME.len .. ^1].split(". ")[0]
+      d.class = d.class.strip(leading = false, chars = {'.'})
+      d.place = d.place.strip(leading = false, chars = {'.'})
+      result.add d
       continue
     if result.len == 0: continue
-    let s = raw.replace(BOLD, "")
-    if s.startsWith(ITEM_CLASS):
-      let text = s[ITEM_CLASS.len .. ^1].strip.replace(SELECTOR, "")
-      result[^1].class = text
-      for marker in [MARKER_INPUT, MARKER_FACT]:
-        if text.startsWith(marker):
-          (result[^1].marker, result[^1].class) = (marker, text[marker.len .. ^1].strip)
-    elif s.startsWith(ITEM_WHERE): result[^1].where = s[ITEM_WHERE.len .. ^1].strip
-    elif s.startsWith(ITEM_OPTIONS): result[^1].has_options = true
-    elif s.startsWith(ITEM_RECOMMENDS):
-      result[^1].recommends = s[ITEM_RECOMMENDS.len .. ^1].strip
-    elif result[^1].has_options and s.len > 3 and s.startsWith("- ") and
-        s[2] in LowercaseLetters and s[3] == '.':
-      let
-        item = s[4 .. ^1]
-        colon = item.find(':')
-      result[^1].options.add (letter: s[2], label: if colon < 0: "" else: item[0 ..< colon].strip)
+    let text = unit.replace(BOLD, "")
+    if text.startsWith(ITEM_CHOSE): result[^1].chose = text.rest(ITEM_CHOSE)
+    elif text.startsWith(ITEM_ALTERNATIVES):
+      result[^1].alternatives = text.rest(ITEM_ALTERNATIVES)
+    elif text.startsWith(PARAGRAPH_PREDICTION):
+      result[^1].prediction = text.rest(PARAGRAPH_PREDICTION)
+    elif text.startsWith(PARAGRAPH_RECOMMENDATION):
+      result[^1].recommendation = text.rest(PARAGRAPH_RECOMMENDATION)
+    elif text.startsWith(PARAGRAPH_DELAY): result[^1].delay = text.rest(PARAGRAPH_DELAY)
+    elif text.len > 4 and text.startsWith("- ") and text[2] in LowercaseLetters and
+        text[3] == '.' and text[4] == ' ':
+      result[^1].options.add text.optionIn
 
 
 func findingsDecision(d: Decision): seq[Finding] =
-  ## Report decision block out of shape: name, class, place, options, pick and question.
-  ##   Name holds home, and `Where:` names that home, so answer fits one decision; fact takes
-  ##     home it concerns too.
-  ##   Class `fact` asks nothing, so it offers no option and picks none.
-  ##   Every other class asks question with two to four options, and names pick among them.
-  ##   Class opens with marker of its kind: ⚠️ asks for ruling, and ℹ️ marks `fact` (#1425).
+  ## Report decision out of shape: name, class, place, options, chances, picks and question.
+  ##   Name holds home, and first sentence names that home, so answer fits one decision.
+  ##     Fact takes home it concerns too.
+  ##   Fact asks nothing, so it gives what delegate chose and its alternatives alone.
+  ##     It offers no option, picks none and gives no cost of delay.
+  ##   Every other decision asks question, then offers two to four options (#1433).
+  ##     Options stand in order of chance that Architect picks each, and chances sum to 100%.
+  ##     Prediction names top option, and recommendation names one with chance it is right.
+  ##   Heading opens with marker of its kind: ⚠️ asks for ruling, and ℹ️ marks fact (#1425).
   ##     So card shows at once whether it asks Architect for anything.
-  let quoted = "`" & d.name & "`"
+  ##     ℹ️ over sentence of neither form reads as fact, so missing sentence takes one finding.
+  let
+    quoted = "`" & d.name & "`"
+    is_fact = d.class == CLASS_FACT or (d.class.len == 0 and d.marker == MARKER_FACT)
   if d.home == 0:
     result.add finding(
       "",
@@ -1698,17 +1788,38 @@ func findingsDecision(d: Decision): seq[Finding] =
       Check.Decision,
       "Each home numbers its decisions from 1; got " & quoted & ".",
     )
-  if d.class.len == 0:
-    result.add finding("", 0, Check.Decision, "Decision " & quoted & " lacks `Class:`.")
-  if d.where.len == 0:
-    result.add finding("", 0, Check.Decision, "Decision " & quoted & " lacks `Where:`.")
-  elif d.home > 0 and not d.where.isNamingItem(d.home):
+  if not d.has_period:
     result.add finding(
       "",
       0,
       Check.Decision,
-      "`Where:` of " & quoted & " names its home `#" & $d.home & "`; got `" &
-        d.where.shortened & "`.",
+      "Heading of " & quoted & " closes its name with period, as `**⚠️ #310D1. Question?**`; " &
+        "got `" & d.question.shortened & "`.",
+    )
+  if d.class.len == 0:
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "First sentence after question of " & quoted & " gives class and home, as `" &
+        SENTENCE_CLASS & "<class>" & SENTENCE_HOME & "<home>.` or `" & SENTENCE_FACT & "<home>" &
+        SENTENCE_FACT_CLOSING & " you can still overturn.`; got `" & d.sentence.shortened & "`.",
+    )
+  elif d.place.len == 0 and d.class != CLASS_FACT:
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "First sentence of " & quoted & " names its home after `" &
+        SENTENCE_HOME.strip(leading = false) & "`; got `" & d.sentence.shortened & "`.",
+    )
+  elif d.home > 0 and not d.place.isNamingItem(d.home):
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "First sentence of " & quoted & " names its home `#" & $d.home & "`; got `" &
+        d.place.shortened & "`.",
     )
   if d.class.startsWith(CLASS_BLOCKS_OTHERS):
     let roles = d.class[CLASS_BLOCKS_OTHERS.len .. ^1].replace(" and ", ",").split(',')
@@ -1726,38 +1837,54 @@ func findingsDecision(d: Decision): seq[Finding] =
       "",
       0,
       Check.Decision,
-      "Class is `" & MARKER_INPUT & SELECTOR & " " & CLASS_BLOCKS & "`, `" & MARKER_INPUT &
-        SELECTOR & " " & CLASS_BLOCKS_OTHERS & "<role>`, `" & MARKER_INPUT & SELECTOR & " " &
-        CLASS_WORKAROUND & " <workaround>` or `" & MARKER_FACT & SELECTOR & " " & CLASS_FACT &
-        "`; got `" & d.class & "`.",
+      "First sentence of " & quoted & " opens with its class: `" & SENTENCE_CLASS & CLASS_BLOCKS &
+        "`, `" & SENTENCE_CLASS & CLASS_BLOCKS_OTHERS & "<role>` or `" & SENTENCE_CLASS &
+        CLASS_WORKAROUND & " <workaround>` after " & MARKER_INPUT & SELECTOR & ", and `" &
+        SENTENCE_FACT & "<home>` after " & MARKER_FACT & SELECTOR & "; got `" & SENTENCE_CLASS &
+        d.class.shortened & "`.",
     )
   if d.class.len > 0 and d.marker != (if d.class == CLASS_FACT: MARKER_FACT else: MARKER_INPUT):
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Class opens with marker of its kind: ⚠️ where decision asks for ruling, and ℹ️ for `" &
-        CLASS_FACT & "` (#1425); got `" & (if d.marker.len == 0: "none" else: d.marker) &
-        "` in " & quoted & ".",
+      "Decision opens with marker of its kind: ⚠️ where it asks for ruling, and ℹ️ for fact " &
+        "(#1425); got `" & (if d.marker.len == 0: "none" else: d.marker) & "` in " & quoted & ".",
     )
-  if d.class == CLASS_FACT:
-    if d.has_options or d.options.len > 0:
+  if is_fact:
+    if d.options.len > 0:
       result.add finding(
         "",
         0,
         Check.Decision,
-        "Decision of class `fact` offers no option; got `" & $d.options.len & "` in " & quoted &
-          ".",
+        "Fact " & quoted & " offers no option; got `" & $d.options.len & "`.",
       )
-    if d.recommends.len > 0:
+    if d.prediction.len > 0 or d.recommendation.len > 0:
       result.add finding(
         "",
         0,
         Check.Decision,
-        "Decision of class `fact` picks no option; got `" & d.recommends.shortened & "`.",
+        "Fact " & quoted & " picks no option; got `" &
+          (if d.recommendation.len > 0: d.recommendation else: d.prediction).shortened & "`.",
       )
+    if d.delay.len > 0:
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Fact " & quoted & " asks nothing, so it gives no `" & PARAGRAPH_DELAY & "`; got `" &
+          d.delay.shortened & "`.",
+      )
+    for (item, text) in [(ITEM_CHOSE, d.chose), (ITEM_ALTERNATIVES, d.alternatives)]:
+      if text.len == 0:
+        result.add finding(
+          "",
+          0,
+          Check.Decision,
+          "Fact " & quoted & " lacks `" & item[2 .. ^1] & "`.",
+        )
     return
-  if d.options.len < OPTIONS_MIN or d.options.len > OPTIONS_MAX:
+  if d.options.len notin OPTIONS_MIN .. OPTIONS_MAX:
     result.add finding(
       "",
       0,
@@ -1765,14 +1892,23 @@ func findingsDecision(d: Decision): seq[Finding] =
       "Decision " & quoted & " offers " & $OPTIONS_MIN & " to " & $OPTIONS_MAX & " options; got `" &
         $d.options.len & "`.",
     )
-  for o in d.options:
-    if o.label.len == 0:
+  for k, o in d.options:
+    let letter = char('a'.ord + k)
+    if o.letter != letter:
       result.add finding(
         "",
         0,
         Check.Decision,
-        "Option reads `<letter>. <label>: <consequence>`; got `" & o.letter & "` in " & quoted &
-          ".",
+        "Options of " & quoted & " take letters in order from `a`; got `" & o.letter &
+          "` where `" & letter & "` stands.",
+      )
+    if o.label.len == 0 or o.chance < 0:
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Option reads `<letter>. <label> (<chance>%): <explanation>`; got `" & o.letter & "` in " &
+          quoted & ".",
       )
     elif o.label.splitWhitespace.len > WORDS_OPTION:
       result.add finding(
@@ -1781,20 +1917,75 @@ func findingsDecision(d: Decision): seq[Finding] =
         Check.Decision,
         "Option label holds at most " & $WORDS_OPTION & " words; got `" & o.label & "`.",
       )
-  let pick = d.recommends.split({',', ' ', '.', ':'})[0]
-  if d.recommends.len == 0:
+  let chances = d.options.mapIt(it.chance)
+  if chances.len > 0 and chances.allIt(it >= 0):
+    for k in 1 ..< chances.len:
+      if chances[k] > chances[k-1]:
+        result.add finding(
+          "",
+          0,
+          Check.Decision,
+          "Options of " & quoted & " stand in order of chance that Architect picks each, " &
+            "highest first; got `" & $chances[k] & "%` after `" & $chances[k-1] & "%`.",
+        )
+    if chances.sum != CHANCES_SUM:
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Chances of options of " & quoted & " sum to " & $CHANCES_SUM & "%; got `" &
+          $chances.sum & "%`.",
+      )
+  let top = if d.options.len > 0: d.options[0].letter else: 'a'
+  if d.prediction.len == 0:
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Decision " & quoted & " lacks `Recommends:`.",
+      "Decision " & quoted & " lacks `" & PARAGRAPH_PREDICTION.strip & "`.",
     )
-  elif pick.len != 1 or pick[0] notin d.options.mapIt(it.letter):
+  elif d.prediction.split({',', ' ', '.', ':'})[0] != $top:
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Recommends names letter of one option of " & quoted & "; got `" & pick & "`.",
+      "Prediction of " & quoted & " names its top option `" & top & "`; got `" &
+        d.prediction.split({',', ' ', '.', ':'})[0] & "`.",
+    )
+  if d.recommendation.len == 0:
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "Decision " & quoted & " lacks `" & PARAGRAPH_RECOMMENDATION.strip & "`.",
+    )
+  else:
+    let
+      pick = d.recommendation.split({',', ' ', '.', ':'})[0]
+      (chance, stop) = d.recommendation.numberAt(pick.len + 2)
+    if pick.len != 1 or pick[0] notin d.options.mapIt(it.letter):
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Recommendation of " & quoted & " names letter of one option; got `" & pick & "`.",
+      )
+    if not d.recommendation.continuesWith(" (", pick.len) or chance notin 1 .. CHANCES_SUM or
+        not d.recommendation.continuesWith("%)", stop):
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Recommendation of " & quoted & " gives chance that it is right, from 1% to " &
+          $CHANCES_SUM & "%, as `" & PARAGRAPH_RECOMMENDATION & "a (80%)`; got `" &
+          d.recommendation.shortened & "`.",
+      )
+  if d.delay.len == 0:
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "Decision " & quoted & " lacks `" & PARAGRAPH_DELAY & "`.",
     )
   if not d.question.endsWith("?"):
     result.add finding(
@@ -2274,17 +2465,18 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       "",
       0,
       Check.Signoff,
-      "Decisions label stands alone over its blocks; got `" & Part.Decisions.rest.shortened & "`.",
+      "Decisions label stands alone over its decisions; got `" & Part.Decisions.rest.shortened &
+        "`.",
     )
   for i, d in decisions:
     result.add findingsDecision(d)
-    # Name stays one decision across sign-offs, so second block under it is error, not ask.
+    # Name stays one decision across sign-offs, so second decision under it is error, not ask.
     if decisions[0 ..< i].anyIt(it.name == d.name):
       result.add finding(
         "",
         0,
         Check.Decision,
-        "Each decision block takes name of its own; got `" & d.name & "` twice.",
+        "Each decision takes name of its own; got `" & d.name & "` twice.",
       )
   result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.name))
   var k = starts[Part.Next] + 1
