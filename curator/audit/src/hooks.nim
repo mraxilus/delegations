@@ -1762,7 +1762,8 @@ func findingsDecision(d: Decision): seq[Finding] =
   ## Report decision out of shape: name, class, place, options, chances, picks and question.
   ##   Name holds home, and first sentence names that home, so answer fits one decision.
   ##     Fact takes home it concerns too.
-  ##   Fact asks nothing, so it gives what delegate chose and its alternatives, and no option.
+  ##   Fact asks nothing, so it gives what delegate chose and its alternatives alone.
+  ##     It offers no option, picks none and gives no cost of delay.
   ##   Every other decision asks question, then offers two to four options (#1433).
   ##     Options stand in order of chance that Architect picks each, and chances sum to 100%.
   ##     Prediction names top option, and recommendation names one with chance it is right.
@@ -1865,6 +1866,14 @@ func findingsDecision(d: Decision): seq[Finding] =
         Check.Decision,
         "Fact " & quoted & " picks no option; got `" &
           (if d.recommendation.len > 0: d.recommendation else: d.prediction).shortened & "`.",
+      )
+    if d.delay.len > 0:
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Fact " & quoted & " asks nothing, so it gives no `" & PARAGRAPH_DELAY & "`; got `" &
+          d.delay.shortened & "`.",
       )
     for (item, text) in [(ITEM_CHOSE, d.chose), (ITEM_ALTERNATIVES, d.alternatives)]:
       if text.len == 0:
