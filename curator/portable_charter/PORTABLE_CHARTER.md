@@ -718,30 +718,40 @@ code keeps the telegraphic register instead (VI.5).
 
 Choose alone where one option is clearly better. It is clearly better where you would recommend
 it, and its choice binds no other role and no rule of the charter. Record the choice and its
-reason where the decision would have gone. Name it in the sign-off as a `fact`. Ask the Architect
+reason where the decision would have gone. Name it in the sign-off as a fact. Ask the Architect
 only where the options are close, or where the choice binds another role or the charter.
 
 Ask each question for the Architect as a decision. Each decision has a home, the issue or pull
 request where its ruling goes, and its name holds that home, as `#140D2`. Each home numbers its own
 decisions from 1, and a new one takes the number after the highest that its home ever held. Ask no
 decision outside a home, a fact among them. Open an issue first where none exists, because a ruling
-in chat alone is lost. Write each decision in this shape:
+in chat alone is lost. Write each decision as a short paragraph, in this shape:
 
 ```md
-**#140D1.** Keep the names `accrual` and `prepayment` in the tests?
-- Class: ⚠️ blocks this delegate
-- Where: #140
-- Options:
-  - **a. Keep:** the tests stay as they are, and the glossary gains two names.
-  - **b. Rename:** twelve suites change.
-- Recommends: **a**, because both names are the names of the authority.
-- Delay costs: the next suite waits.
+**⚠️ #140D1. Keep the names `accrual` and `prepayment` in the tests?** It blocks this delegate,
+and its ruling goes on #140.
+
+- **a. Keep** (70%): the tests stay as they are, and the glossary gains two names.
+- **b. Rename** (30%): twelve suites change, and the next suite waits one turn.
+
+**I predict you choose a**, because you kept the names of the authority before.
+
+**I recommend a (80%)**, because both names are the names of the authority.
+
+**Delay costs:** the next suite waits.
 ```
 
-- The class is `⚠️ blocks this delegate`, `⚠️ has a workaround: <the workaround>`, or `ℹ️ fact`.
-  Its marker shows whether it asks for a ruling. A `fact` has no options and no recommendation.
-- Give two to four options. Each has a label of at most three words, and one sentence that says
-  what happens.
+- The first sentence gives the class, then the home. The class is `It blocks this delegate` or
+  `It has a workaround: <the workaround>`. The marker ⚠️ shows that it asks for a ruling.
+- Give two to four options, in the order of the chance that the Architect picks each, and the
+  chances sum to 100%. Each has a label of at most three words, and two or three sentences that
+  say what happens and what it costs.
+- The prediction names the top option and why. The recommendation names one option, the chance
+  that it is right, and why.
+- A fact records a choice that you made alone. Its heading opens with ℹ️ and states the choice,
+  and its first sentence is `A fact on <home>, which you can still overturn`. Two items follow:
+  `Chose:` says what you chose and why, and `Alternatives:` says what else you could do and why
+  not.
 - The Architect may answer with the whole name, as `#140D2 a`, or with the last two digits of
   its home, as `40D2 a`. A bare `D2 a` answers where no other decision that waits has that
   number, and a bare letter answers the only decision that waits. Write each name whole
@@ -760,7 +770,7 @@ End the message with this block when you stop:
 **Work:**
 - each item since the last message of the Architect, with its evidence, as a commit and a run
 **Summary:** at most three sentences: what happened, and what is needed.
-**Decisions:** each decision block, or None.
+**Decisions:** each decision paragraph, or None.
 **Next step:** one sentence, actor first: Architect, or this delegate.
 ```
 
