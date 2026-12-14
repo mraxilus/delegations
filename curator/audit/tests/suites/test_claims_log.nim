@@ -1033,6 +1033,8 @@ suite "Log of claims":
       "claims { choice { chosen: b } }",
       "claims { confidence: \"0.5\" }",
       "claims { state: \"STATE_HIT\" }",
+      "claims { choice { chances: [0.5, 0.5] chosen: \"b\" : \"c\" } }",  # field of no name
+      "claims { number { low: 1 : 2 } }",
     ]:
       expect ValueError: discard row.claimLine
     expect ValueError: discard priorLine("prior { date_first: 2026-11-20 }")
