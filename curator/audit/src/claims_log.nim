@@ -123,7 +123,9 @@ type  #  TODO: Document.
     ##     ruled.
     chances*: seq[float]  ## List chance of pick of each option, in order of letters, as fraction.
     labels*: seq[string]  ## List label of each option, in order of letters.
-    chosen*: int  ## Locate option that ruling of Architect names, from 0; row writes its letter.
+    chosen*: range[0 .. ord('z') - ord('a')]
+      ## Locate option that ruling of Architect names, from 0; row writes its letter.
+      ##   Type holds only option of letter, so writer writes letter of each (IV.8).
 
   Claim* = object  ## Define one row of log: message `Claim` of `claims.proto`.
     date*: string  ## Name day of reflection, as `2026-11-20`.
@@ -472,7 +474,6 @@ func lineClaim*(claim: Claim): string =
   ##     defaults.
   ##   Repeated field of `choice` takes list form, and option ruled takes its letter (#1441).
   ##     Empty list stays out.
-  ##     Option past `z` takes no letter, so row writes none; `claimsPicks` builds none such.
   var fields: seq[string]
   template put(name, value: string) =
     ## Add field of name and its value, as text format writes it.
@@ -508,8 +509,7 @@ func lineClaim*(claim: Claim): string =
       inside.add "chances: [" & choice.chances.mapIt($it).join(", ") & "]"
     if choice.labels.len > 0:
       inside.add "labels: [" & choice.labels.mapIt(it.quotedText).join(", ") & "]"
-    if choice.chosen in 0 .. ord('z') - ord('a'):
-      inside.add "chosen: " & quotedText($char(ord('a') + choice.chosen))
+    inside.add "chosen: " & quotedText($char(ord('a') + choice.chosen))
     fields.add FIELD_CHOICE & " { " & inside.join(" ") & " }"
   FIELD_LOG & " { " & fields.join(" ") & " }"
 
