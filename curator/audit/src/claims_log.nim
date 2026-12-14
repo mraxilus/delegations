@@ -122,7 +122,7 @@ type  #  TODO: Document.
   Choice* = object
     ## Define decision as question of several outcomes: each option, and option ruled.
     options*: seq[OptionChoice]  ## List each option, in order of letters.
-    chosen*: range[0 .. ord('z') - ord('a')]
+    chosen*: range[0..ord('z')-ord('a')]
       ## Locate option that ruling of Architect names, from 0; row writes its letter.
       ##   Type holds only option of letter, so writer writes letter of each (IV.8).
 
