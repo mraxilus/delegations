@@ -825,11 +825,10 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
   500, it looks upward to 500, then downward, then upward past 500. Below 400 it looks downward
   first, and above 500 upward first.
 - **Text that asks for 600 or more, from a family with lighter font faces alone, draws in a bold
-  that the browser synthesises.** The Architect ruled this finding on 2026-10-24 (D1 a of #730).
-  Each engine thickens the glyphs of the lighter font face its own way, so no file of the page
-  holds what it draws. CSS Fonts 4 names no bound (2.2.2), and Chromium (`kBoldThreshold`) and
-  Firefox (`SupportsBold`) both set 600. The family that draws the character is judged, once for
-  each element.
+  that the browser synthesises.** The Architect ruled it on 2026-10-24 (D1 a of #730). Each engine
+  thickens the glyphs of the lighter font face its own way, so no file of the page holds what it
+  draws. CSS Fonts 4 names no bound (2.2.2), and Chromium (`kBoldThreshold`) and Firefox
+  (`SupportsBold`) set 600. The family that draws the character is judged once for each element.
 - **Each collector writes every run, ASCII included, so that a bold over ASCII is seen.** The
   Architect ruled this on 2026-11-03 (D1 b of #751). The pages of pga_benchmark held 267 runs of
   ASCII that asked a font face of 400 for 600 or 700. The verdict saw none of them. The check of
@@ -941,10 +940,9 @@ and the move is visible in review, so the cost is disorder rather than damage.
 - Rejected: a move that leaves the lock line stale. The next pull request of the project would
   then clear a finding that the move made.
 - Rejected: an ignore line for the stray nimble copy, which hides a file from the audit.
-- The `path` hook passes the same line before the write, so the Edit tool writes it (section Hooks
-  on tool calls). It reads the rename from git, staged or committed, and judges the text that the
-  write leaves. Verified by `suites/test_hooks.nim`, for the move of `lojban_tagger` to `rictadni`
-  as found.
+- The `path` hook passes the same line before the write, so the Edit tool writes it (Hooks on tool
+  calls). It reads the rename from git, staged or committed, and judges the text after the write.
+  Verified by `suites/test_hooks.nim`, for the move of `lojban_tagger` to `rictadni` as found.
 - Verified by `suites/test_scope.nim`: a moved path is exempt on the curator root alone, and a move
   never widens a project branch. The name line of a lock passes. Another name, a second edit, an
   edit in place and a file other than a lock each fail.
@@ -1063,11 +1061,10 @@ to the file beside it, so a rename of that module fails the build.
 - Assumed: a merge that changes no `Rules` row moves no stamp. Duty 1 writes each row in the pull
   request that moves the stamp.
 - Cost: code outside `provenance.nim` feeds the stamp too, and drift names no change of it.
-  `sections` of `markdown.nim` cuts each document for the stamp (`textStamped`).
-  `documentsRules` and `stampRules` of `audit.nim` read each document from the tree and digest
-  them. Where such a change moves the stamp, the check of the merge reports a stale stamp in
-  each record that the branch wrote. `koch stamp` of the branch then writes the old stamp, until
-  the branch merges `main`.
+  `sections` of `markdown.nim` cuts each document for the stamp (`textStamped`). `documentsRules`
+  and `stampRules` of `audit.nim` read and digest each document from the tree. Where such a change
+  moves the stamp, the check of the merge reports a stale stamp in each record that the branch
+  wrote. `koch stamp` of the branch then writes the old stamp, until the branch merges `main`.
 - Over the same merges, 6 changed `markdown.nim`. 1 of those left the charter alone, and changed
   no `Rules` row. 2 changed the body of `documentsRules` or `stampRules`, read with `git show` at
   each end, and each of those changed the charter too.
@@ -1485,8 +1482,7 @@ nothing, since a body edited on GitHub ends each line with `\r\n`.
 
 - Each mark is read outside code. So a tag of a fold, a comment or a link inside a code span or
   a fence shows whole.
-- A closing tag of a fold with no fold open closes nothing, so the fold after it shows its
-  summary alone.
+- A closing tag of a fold with no fold open does nothing, so the next fold shows its summary alone.
 - Blank lines may stand between the `---` rule and the footer.
 - The credit of the harness at the end of a body counts, at 85 characters by its link text, as
   the Architect ruled on #845. So `role.nim` holds no words of a harness.
@@ -1734,8 +1730,7 @@ committed. A page reads the same schema through `protobufjs` 8.8.1. Its `dist/pr
 is one script of 104,182 B, so a page needs no bundler. Measured 2026-10-25 on the scene file of
 pga_visualiser, written as a schema at its versions 3, 7 and 8.
 
-- Nested and repeated messages read back whole. Nim and JavaScript each read the bytes that the
-  other wrote.
+- Nested and repeated messages read back whole. Nim and JavaScript each read the bytes of the other.
 - A reader of version 7 reads a file of version 3, with the new field absent. A reader of
   version 3 reads a file of version 7, and skips the field that it lacks.
 - A cut file is refused, in Nim with `SerializationError`, and in JavaScript with an error.
@@ -2105,11 +2100,10 @@ lags, and a project leaves the series only when the Architect asks.
 
 **The `nim` workflow runs both verdicts each Monday, as the Architect asked, and keeps an issue open
 for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone hides a
-newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict as a job
-of its own, so a failure of one never edits the issue of the other. Each issue is labelled
-`curator`, edited to the latest run, commented where the output changed, and closed by exit 0. Each
-other exit turns the job red, and so does exit 1 with no count of findings, which a crash of koch
-gives.
+newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict as its
+own job, so a failure of one never edits the issue of the other. Each issue is labelled `curator`,
+edited to the latest run, commented where the output changed, and closed by exit 0. Each other exit
+turns the job red, as does exit 1 with no count of findings, which a crash of koch gives.
 
 - Rejected: one issue for both, which a newer series would edit, and a moved pin would close.
 - Cost: a pin may lag a release for a week, and a moved pin adds a comment while its issue is open.
@@ -2251,10 +2245,9 @@ at the line that names the copy.
   name, and a lock that will not parse.
 
 **A package in a folder of its repository restores as any other package.** `curator/assayer`
-requires knoller so, through a name override in its `atlas.config`. Atlas clones the whole
-repository, and `checkCheckouts` finds the directory that the lock names. `atlas changed` then warns
-that the remote of the clone lacks the query of the address in the lock. It exits 0, so the verdict
-stands.
+requires knoller so, by a name override in its `atlas.config`. Atlas clones the whole repository,
+and `checkCheckouts` finds the folder that the lock names. `atlas changed` then warns that the
+remote of the clone lacks the query of the address in the lock. It exits 0, so the verdict stands.
 
 - Verified by `nim r koch test curator/assayer` with Atlas 0.14.7, 2026-11-15, after a delete of
   `dependencies/`.
@@ -2392,8 +2385,7 @@ So rules propagation compiles no project but a listed one, while every stamp is 
   seconds to minutes for the suites of one project (Figures). A scope saves a part of that, and
   costs a second code path and the whole-tree layout and stamp guarantees.
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
-  nothing compiles it sooner. To run that suite is the work of that project, which is the
-  point of the rule.
+  nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
   compiles `curator/audit`: one project, seconds. `comments.nim` already extracts comments for
   each kind, so `list-projects` could ask whether anything but comments changed.
@@ -2479,8 +2471,7 @@ pin. Tools come from that `bin` rather than from `PATH`, because two projects on
 would otherwise share one compiler in silence. Verified by `suites/test_projects.nim` with a
 passing and a failing fixture, driven through real testament.
 
-- Cost: projects and their stubs run one at a time. A project in another language needs its
-  own runner arm.
+- Cost: projects and stubs run one by one. A project in another language needs its own runner arm.
 - Rejected: one testament for each stub, four at a time. It took `dance_ontology` without
   `trigid` from 52 s to 17 s, measured 2026-09-24 on the Figures machine. But concurrent runs
   share `testresults/` and interleave their output, and the slowest stub bounds each project.
@@ -2507,12 +2498,11 @@ driver, where the compiler says why. It goes to stderr, since the runner pipes s
 
 - Rejected: a failed driver that gives no finding. The verb then prints nothing and exits 0, so the
   runner installs nothing, and a suite stops at the tool it lacks (`protoc: not found`, #934).
-- The exit is 1, so the step of the runner that installs goes red. The step names no `shell`, so
-  GitHub Actions runs it as `bash -e {0}`. Under `-e`, the assignment of the packages fails the step
-  where koch exits 1. Verified by hand, 2026-11-16, under `bash -e`, with the lines of that step and
-  `echo` in place of `apt-get`. The clone was at `eace8f13c`, with `tools/build.nim` and
-  `tools/lists.nim` of lojban_tagger at `c83a6a204`. The step stopped at the assignment, before any
-  install.
+- The exit is 1, so the install step of the runner goes red. The step names no `shell`, so GitHub
+  Actions runs it as `bash -e {0}`. Under `-e`, the assignment of the packages fails the step where
+  koch exits 1. Verified by hand, 2026-11-16, under `bash -e`, with the lines of that step, `echo`
+  in place of `apt-get`. The clone was at `eace8f13c`, with `tools/build.nim` and `tools/lists.nim`
+  of lojban_tagger at `c83a6a204`. The step stopped at the assignment, before any install.
 - Cost: no suite runs `main` of koch, so its print of the finding and its exit hold by hand.
   Verified by hand in the same clone: koch named the driver on stderr and exited 1, with
   lojban_tagger named and with no project named. With the driver as committed, it printed the
@@ -2575,8 +2565,7 @@ declaration is the only statement and nothing can drift from it.
 
 - Rejected: an exemption stated in `CONTRIBUTOR.md`, which leaves the rule true and the
   repository still answering its own question in prose.
-- Cost: the packages of koch itself are unconditional, so a machine that needs none of them
-  still installs them.
+- Cost: the packages of koch are unconditional, so a machine that needs none still installs them.
 - Verified by `suites/test_plan.nim`: koch declares what it needs, as the rule asks of each project.
 
 ## Tests
@@ -2737,10 +2726,9 @@ fetch is 6.6 s cold, and the copy into `build/fonts` is milliseconds, recorded 2
 a plain binary, and Playwright launches it. Where a package does not serve the runner, the
 declaration of the project changes. A name is never substituted here in silence.
 
-Verified on the runner, 2026-09-07, which is the only place the claim means anything. Every driven
-check passed with 0 findings, in a real Chromium over real gestures, with the gate reading its
-verdict. Verified by breaking it on purpose: on the compiler of koch the same command fails inside
-`pga`.
+Verified on the runner, 2026-09-07, the only place where the claim means anything. Each driven check
+passed with 0 findings, in a real Chromium over real gestures, with the gate reading its verdict.
+Verified by a break on purpose: on the compiler of koch the same command fails in `pga`.
 
 ## Head checks
 
@@ -3443,10 +3431,9 @@ that holds it. The events, each one a verb argument:
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
-  refuses an issue titled as a commit, or one with no role label or with the label
-  `coordinator`. It refuses a pull request body out of the form of the template, on each create
-  and each update (section Body of a pull request). It refuses a closing keyword before an issue
-  outside a line of its own.
+  refuses an issue titled as a commit, or one with no role label or with the label `coordinator`. It
+  refuses a pull request body out of the form of the template, on each create and each update (Body
+  of a pull request). It refuses a closing keyword before an issue outside a line of its own.
 - `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
   the working line. It logs a sign-off out of shape in any turn, or one whose group holds fewer
   items than the last that passed. It logs `#N` outside a link, and an article or a duty cited with
@@ -3849,11 +3836,12 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
 - The state opens with `done`, `waiting` or `blocked`, and it is `blocked` exactly when a
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
-- The block holds no brief line until the Architect trials the coordinator, by the choice of the
-  Architect. No check reports a line above the rule line, so reading holds this rule.
-- A decision is a short paragraph (#1433). It holds a bold heading of marker, name, period and
-  question, then a sentence of class and home. Options, a prediction, a recommendation and the cost
-  of delay follow. A heading opens a paragraph, and any other passes unread.
+- The block holds no brief line, by the choice of the Architect, until the Architect trials the
+  coordinator. No check reports a line above the rule line, so reading holds this rule. Verified
+  by hand through the built hook, 2026-11-14: a brief line under the role line passes.
+- A decision is a short paragraph (#1433). Its bold heading holds the marker, the name, a period and
+  the question, then a first sentence of class and home. Options, a prediction, a recommendation and
+  the cost of delay follow. A heading opens a paragraph, and any other passes unread.
 - A decision takes a name that holds its home, as `#1138D2`, so an answer fits one decision. A fact
   takes a home too (`#1255D3 a`, `#1255D4 c`, `#1255D5 a`). The hook reports a bare `D2`, a name
   that two decisions share, and a first sentence that names no `#<home>` or `/<home>`. Reading
@@ -3868,7 +3856,8 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   four is what a card holds, each with a label of at most three words. Their chances of a pick
   descend and sum to 100%, so the prediction names `a`. The recommendation gives its own chance,
   since it can name another option. The log of claims scores each chance of a pick (#1435).
-- Bold may set the label and letter of an option, as the card of #844 does, and the check drops it.
+- The label of an option and the letter of the pick may stand in bold, as the card of #844 sets
+  them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
 - Cost: the check reads shape, and never whether a decision says anything or an option is honest.
 - Cost: `stop` cannot tell the coordinator, with no branch, from a delegate. A turn of the
@@ -4015,9 +4004,8 @@ group comes back inside that span alone.
   `origin/main` names its merge. The subject ends with `(#N)` or opens with `Merge pull request #N`.
   Each merge here is a merge commit, so git answers at no cost to the shared allowance. Read with
   git, 2026-11-14: each first-parent commit of `main` after 2026-09-05 has two parents.
-- A close shows on GitHub alone. So the group of a closed pull request shows `closed` on its bold
-  line once, and may drop after it. The word `merged` alone lets no group drop, as `main` holds
-  that fact.
+- A close shows on GitHub alone. So the group of a closed pull request shows `closed` once on its
+  bold line, then may drop. The word `merged` alone lets no group drop, as `main` holds that fact.
 - The hook matches a group by the number of its pull request, and counts its items. An item
   keeps its place when its words change, as the Architect ruled (#844, question 2). So a row
   that moves to another group leaves the group that it left one item short. The work outside a
@@ -4224,9 +4212,11 @@ from its row, and its criterion from the row of the same number.
 - Cost: an unmended block serves its call, and the log keeps one of a bullet and a row of one
   number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table, so
   its block takes findings. A block of bullets takes no count, so an older charter escapes it.
-- Verified by `suites/test_hooks.nim`: the case found, each refusal, form, order and cost above,
-  each block written again, and the samples of `GUIDE.md`. It holds each column of a form dropped or
-  a character off, and the count of numbers beside up to 6 judgements and 3 counts.
+- Verified by `suites/test_hooks.nim`: the case found, with no sentence, each refusal and each block
+  written again, samples of `GUIDE.md`, and each order. It holds each column of a form dropped or a
+  character off, and each that makes a table of claims or none. It holds each cell under `#` and
+  each cost above. It holds the count of each set of numbers beside up to 6 judgements and 3 counts.
+  It holds each order of the numbers by row and by number, and a count or time on each side.
 
 **A value is `$` of cost, digits, `k` or `M` of scale, then `s`, `min` or `h` of time** (comment
 7194411522). A space stands before that symbol, as SI writes it (#1090). `valueAt` reads it, and
@@ -4243,8 +4233,9 @@ tokens where the text holds `tokens`, else a count.
   `170.000` gives none. A glued mark of time, as `12m`, gives none (SI Brochure, 5.4.3). So does `m`
   after a space, the metre of SI. Cost: a scale it lacks, as `bn`, is text, and a space joins three
   digits of another figure as a group, as `5 100-line files`.
-- Verified by `suites/test_hooks.nim`: each mark, form of digits, scale, unit, mix and order of
-  cells. It holds each cost above, four spaces of Unicode and six runes of no width.
+- Verified by `suites/test_hooks.nim`: each mark, form of digits and scale, glued or after a space,
+  and a letter, digit or mark after it. It holds each unit, mix and order of the cells of an
+  estimate, and each cost above. It holds four spaces of Unicode and six runes of no width.
 
 **A row of a table with column `#` names its claim by number, and quotes its text whole.**
 `isQuoting` holds both, as D5 b of #969 holds a cell to a whole claim. A row of `No prediction`
@@ -4386,20 +4377,23 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   (XII.14, #1216). The hook refuses an empty cell or a placeholder, as `-` (IV.4), also in a row of
   `No prediction` (comment 7466945693). `Cause` stays out of each form, as a table with no such row
   needs none. Rejected: a table `| # | Cause |`, read as claims. Cost: older rows hold no cause.
-- Verified by `suites/test_claims_log.nim` over three calls of one claim, the case as found, both
-  forms and the cause, and by `suites/test_hooks.nim` for each refusal. By hand on 2026-11-20, a
-  background call gave its `effort`, and a foreground one is assumed to.
+- Verified by `suites/test_claims_log.nim`, over a `reviewer` and `critic`, a `critic`, three calls
+  of one claim, the case as found, and one claim in both forms. By hand on 2026-11-20,
+  `koch hook stop` at `176d9e7a` read the input `effort` of a background call on #963. Assumed: so
+  does a foreground call. Both suites hold the cause, and `suites/test_hooks.nim` each refusal.
 
-**`stop` adds a row of kind `pick` for each ruling of the Architect on a decision, as D2 b of #1435
-rules (comment 7685360788).** It reads each ruling in the forms of `GUIDE.md`, A decision, against
-the ⚠️ decisions of the last sign-off before it. A ruling ends the wait of its decision.
+**`stop` adds a row of kind `pick` for each ruling on a ⚠️ decision of the last sign-off before
+it.** D2 b of #1435 rules it (comment 7685360788). `choice` holds each chance and the option ruled,
+and the confidence is the chance of the top option. It reads a ruling where `GUIDE.md` says, and
+`rulingsIn` holds each case. Rejected: a claim of the recommendation.
 
-- A letter ends at a line end, a mark or a name, so `D2 a bit more` and `D2 a?` give none. A
-  decision whose chances do not descend and sum to 100% gives no row, yet waits.
-- The confidence is the chance of the top option, and `choice` holds each chance and the option
-  ruled. Rejected: a claim of the recommendation. Cost: a ruling in other words gives none. A row
-  takes each chance from the sign-off, and none from an explanation.
-- Verified by `suites/test_hooks.nim` and `suites/test_claims_log.nim`.
+- Cost: a ruling in other words, as `Go with D1 b`, gives no row, nor does one on a decision whose
+  chances fail the sign-off check. A later `a` reads as an article, so `D1 b, unless a is cheaper`
+  rules `b`. Assumed: a harness may write a typed `/rule` in tags, as `suites/test_hooks.nim`
+  models, though each transcript read on 2026-12-14 holds plain text.
+- Verified by `suites/test_hooks.nim` and `suites/test_claims_log.nim`. By hand on 2026-12-14,
+  `koch hook stop` at `dbdd9a8f6` wrote one row for `/rule 35D1 b` and committed the log alone. A
+  second stop and a reply wrote none.
 
 **The branch of the checkout names the log, in the scope that its role may write.**
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
@@ -4437,14 +4431,18 @@ names each new kind where it fits `SUBJECT_MAX`, and else the subagents.
 - The commit takes the path alone (`--only`), so a change staged for another path stays staged. A
   commit that git refuses prints its error, refuses no turn, and unstages the log that it staged.
 - During a merge, git refuses the partial commit too, so no test tells that guard from git.
-- Verified by `suites/test_claims_log.nim` in scratch repositories, with the checks of the commit
-  hook. By hand on 2026-11-27, the log alone took the commit on a branch of `rictadni`.
+- Verified by `suites/test_claims_log.nim`, in scratch repositories, with the checks that the commit
+  hook runs on the message. Verified by hand on 2026-11-27 with `koch hook stop` in a scratch
+  worktree on a branch of `rictadni`. It wrote 8 rows of a `reviewer`, and committed the log alone.
 - Cost: a commit appears that the delegate did not type, and its subject names it. It moves the
   tree, so a push after it needs `koch check` again, as each commit does.
 - Rejected: a tree hash that skips the log (proposal 2 of #1059), so no check judges pushed rows.
 
-**The log of the root curator holds the 372 claims of the effort study of #963.** A script wrote
-them by `lineClaim`, as D3 a of #964 rules (comment 7065645801), and no row names a model (#1025).
+**The log of the root curator holds the 372 claims of the effort study of #963.** D3 a of #964
+(comment 7065645801) filled them by a script, which read each reflection and report of a resolver.
+It wrote a row by `lineClaim` for each marker. No row names a model (#1025), and each run used one.
+By hand on 2026-11-26, `protoc` and `koch figures` read each of the 767 rows, and no key repeats. On
+2026-11-21, each count of a batch agrees with #963, and each of 150 outcomes with its usage.
 
 **`lineClaim` writes the text format, and `protoc` reads it back in the suite.** This is an
 exception to `CONTRIBUTOR.md`, Data, which the Architect ruled on #989 (comment 7053329096). The
@@ -4456,8 +4454,9 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
   by hand on 2026-11-20: a field name misspelt in `lineClaim` fails that test.
 - `tools/build.nim` declares `protobuf-compiler` through its verb `system`, so the runner installs
   `protoc` for the suite. Cost: each other machine that runs the suite needs it too.
-- Rejected: bytes, as Data asks, which `protoc` 3.21.12 decodes over 14 lines that `union` cannot
-  join. Rejected: tokens of a transcript, whose cost needs a price in code.
+- Rejected: bytes, then `protoc --decode`, as Data asks. By hand on 2026-11-21, `protoc` 3.21.12
+  prints a row over 14 lines, and `union` joins two such rows into one block that it refuses.
+  Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
 - Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A claim
   in blocks of calls of one kind takes the latest, so a replay at another level needs its own
   reflection. Rows outside the tree are lost if the machine ends before `koch claims`. Whether
@@ -4517,10 +4516,10 @@ the confidence for a hit, else one minus it. A claim annulled, waiting or unmark
   on 2026-11-21, it fails on each of four faults put into the module on purpose.
 - Rejected: the bins and the band of a perfect forecaster of Metaculus. Its bins of 0.05 hold 2 to
   6 claims of a kind, where that band runs from 0 to 1.
-
-**A pick scores `100 × ln(N p) / ln N`, for `N` options and the chance `p` of the option ruled
-(#1435).** So `score_math.py` of Metaculus scores a question of several outcomes. A chance under 1%
-scores as 1%, since the source sets no floor (choice). Verified by `suites/test_claims_scores.nim`.
+- A pick scores `100 × ln(N p) / ln N` for `N` options and the chance `p` of the option ruled
+  (#1435). `score_math.py` of Metaculus at `a88d843` scores several outcomes so. A chance under 1%
+  scores as 1%, with no floor in the source (choice), and one outside 0 to 1 takes none. Verified by
+  `suites/test_claims_scores.nim`.
 
 **A number scores as Metaculus scores a continuous question, as D2 a of #964 rules (comment
 7189788889).** Each step copies a step of the source of Metaculus at `8e413fb`, which was read
@@ -4541,8 +4540,10 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
   It runs from a closed bound at 0 to an open bound at 100,000. D1 a names 0 alone as closed, so
   100,000 stays open, as each other bound is. An outcome beyond a closed bound takes no score.
 - Verified by `suites/test_claims_scores.nim`, against two copies by hand in Python, made and run
-  apart, for each unit at 80% and 90%. By hand on 2026-11-26, a suite failed on 32 of 35 faults put
-  in on purpose. No case reaches the other three: the ends of `hydrateQuantiles`, and a value of 1.
+  apart, for each unit at 80% and 90%. By hand on 2026-11-26, a suite fails on 32 of 35 faults put
+  on purpose into the steps, the reader and the verb. The other three pass. The first and last
+  points of `hydrateQuantiles` lie on places, so its branch for them never runs. No case gives a sum
+  of exactly 1 in the search, or a place of exactly 1.
 - Rejected: the log score on the logarithm with no range, whose level no other site shares.
 - Cost: a number of another unit takes no score until code fixes its range.
 
@@ -4575,9 +4576,10 @@ result gives none. A cell under 3 calls takes `-`.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
 - Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
-  105 ms with `doubted`, and over those of `8ed9b01b4` the spread took 102 to 113 ms. Each is a
-  median of nine runs of nine reads, in a debug build of Nim 2.4.2 on a four-core Xeon, on
-  2026-12-08 and 2026-12-12.
+  94 ms, and 105 ms with `doubted`. Over those of `8ed9b01b4`, six alternated pairs put the spread
+  at 102 to 113 ms. Reading the last position moved it 1.9 ms on average, and the unchanged rates
+  1.8 ms. Each figure is the median of nine runs of nine reads in a debug build of Nim 2.4.2. A
+  four-core Xeon ran them at 2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
@@ -4633,8 +4635,7 @@ is a hint, and it refuses nothing.
 - Cost: Claude Code ignores a key of the front matter that its documentation does not list, as
   it ignores `invokeAs` of `steward`.
 - Cost: `prompt` runs before each message of the Architect, so each costs one run of the hook.
-- The keys of the front matter are those that the Skills page of Claude Code lists, read on
-  2026-11-11.
+- The keys of the front matter are those that the Skills page of Claude Code listed on 2026-11-11.
 - Verified by hand in Claude Code at `main`, 2026-11-11: it listed `explain` among its skills,
   with its description and its moment.
 
@@ -4918,9 +4919,8 @@ runner, recorded 2026-09-07.
 SDL3, so `sdl3` clones, configures and builds it from source. That is 55.8 s of a 357 s
 `drive` job, the largest step that nothing else caches (runner, recorded 2026-09-10).
 
-- The install directory is what makes the verb return early, because `versionSdl3` reads
-  `build/sdl3/lib/pkgconfig`. So a cache of the product is enough, and a cache of the cmake
-  tree is unnecessary.
+- The install directory makes the verb return early, because `versionSdl3` reads
+  `build/sdl3/lib/pkgconfig`. So a cache of the product is enough, with no cache of the cmake tree.
 - The product is also what makes it safe. A cmake build tree carried over from a configure
   that found no X11 goes on reporting `SDL not configured with OpenGL/GLX support` after the
   headers arrive. Verified by hand on a container, recorded 2026-09-10.
