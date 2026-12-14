@@ -4383,9 +4383,9 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   does a foreground call. Both suites hold the cause, and `suites/test_hooks.nim` each refusal.
 
 **`stop` adds a row of kind `pick` for each ruling on a ⚠️ decision of the last sign-off before
-it.** D2 b of #1435 rules it (comment 7685360788). `choice` holds each chance and the option ruled,
-and the confidence is the chance of the top option. It reads a ruling where `GUIDE.md` says, and
-`rulingsIn` holds each case. Rejected: a claim of the recommendation.
+it.** D2 b of #1435 rules it (comment 7685360788). `choice` lists the chance and label of each
+option, and the letter of the option ruled (#1441D2 b). The confidence is the chance of option a.
+`rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of the recommendation.
 
 - Cost: a ruling in other words, as `Go with D1 b`, gives no row, nor does one on a decision whose
   chances fail the sign-off check. A later `a` reads as an article, so `D1 b, unless a is cheaper`
