@@ -490,6 +490,11 @@ func quotedText(s: string): string =
   result.add "\""
 
 
+func lineList[T](items: openArray[T]): string =
+  ## Write items as one list of text format, each by `$`, as `[0.55, 0.45]` (#1441).
+  "[" & items.mapIt($it).join(", ") & "]"
+
+
 func lineOption(option: OptionChoice): string =
   ## Write option of choice as block of its list: `{chance: 0.55 label: "Score both"}`.
   ##   Zero chance and empty label stay out, as text format leaves defaults.
@@ -538,7 +543,7 @@ func lineClaim*(claim: Claim): string =
     let choice = claim.choice.get
     var inside: seq[string]
     if choice.options.len > 0:
-      inside.add FIELD_OPTIONS & ": [" & choice.options.mapIt(it.lineOption).join(", ") & "]"
+      inside.add FIELD_OPTIONS & ": " & choice.options.mapIt(it.lineOption).lineList
     inside.add "chosen: " & quotedText($char(ord('a') + choice.chosen))
     fields.add FIELD_CHOICE & " { " & inside.join(" ") & " }"
   FIELD_LOG & " { " & fields.join(" ") & " }"
@@ -576,12 +581,16 @@ func hashKey*(key: string): uint64 =
 
 func lineTally(tally: Tally): string =
   ## Write tally as block `tallies` of line of prior, fields in order of their numbers.
-  ##   Each partial of sum is one value.
-  ##   Empty string and zero stay out, as `lineClaim` leaves them.
+  ##   Partials of each sum take one list, as `D6` of #1441 records.
+  ##   Empty string, zero and empty list stay out, as `lineClaim` leaves them.
   var fields: seq[string]
   template put(name, value: string) =
     ## Add field of name and its value, as text format writes it.
     fields.add name & ": " & value
+  template putPartials(name: string; sum: SumExact) =
+    ## Add field of name as one list of partials of sum, where sum holds any.
+    let partials = sum.partials  # Bound once; each call splits sum again.
+    if partials.len > 0: put name, partials.lineList
   if tally.model.len > 0: put "model", tally.model.quotedText
   if tally.effort.len > 0: put "effort", tally.effort.quotedText
   if tally.project.len > 0: put "project", tally.project.quotedText
@@ -593,20 +602,21 @@ func lineTally(tally: Tally): string =
   if tally.count != 0: put "count", $tally.count
   if tally.hits != 0: put "hits", $tally.hits
   if tally.hits_band != 0: put "hits_band", $tally.hits_band
-  for partial in tally.confidence.partials: put "confidence", $partial
-  for partial in tally.score.partials: put "score", $partial
+  putPartials "confidence", tally.confidence
+  putPartials "score", tally.score
   if tally.count_number != 0: put "count_number", $tally.count_number
-  for partial in tally.score_number.partials: put "score_number", $partial
+  putPartials "score_number", tally.score_number
   if tally.is_doubted: put "is_doubted", "true"
   FIELD_TALLIES & " { " & fields.join(" ") & " }"
 
 
 func linePrior*(prior: Prior): string =
   ## Write prior as one line for head of log: field `prior` of `Log`, each tally block of its own.
+  ##   Keys take one list, as `D6` of #1441 records; empty list stays out.
   var fields: seq[string]
   if prior.date_first.len > 0: fields.add "date_first: " & prior.date_first.quotedText
   if prior.date_last.len > 0: fields.add "date_last: " & prior.date_last.quotedText
-  for key in prior.keys: fields.add "keys: " & $key
+  if prior.keys.len > 0: fields.add "keys: " & prior.keys.lineList
   for tally in prior.tallies: fields.add tally.lineTally
   OPENING_PRIOR & fields.join(" ") & CLOSING_ROW
 
