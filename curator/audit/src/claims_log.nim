@@ -217,13 +217,24 @@ const  #  TODO: Document.
     ## List fields of message `Number` of `claims.proto` that reader of row knows.
   FIELDS_CHOICE* = ["chances", "labels", "chosen"]
     ## List fields of message `Choice` of `claims.proto` that reader of row knows.
+  FIELDS_REPEATED_CHOICE* = ["chances", "labels"]
+    ## List repeated fields of message `Choice`, each of which takes list or second value.
   FIELD_PRIOR = "prior"  ## Name field of `Log` that holds message `Prior`.
   FIELD_TALLIES = "tallies"  ## Name field of `Prior` that holds each message `Tally`.
   FIELDS_PRIOR* = ["date_first", "date_last", "keys", FIELD_TALLIES]
     ## List fields of message `Prior` of `claims.proto` that reader of prior knows.
+  FIELDS_REPEATED_PRIOR* = ["keys", FIELD_TALLIES]  ## List repeated fields of message `Prior`.
   FIELDS_TALLY* = ["model", "effort", "project", "kind", "marker", "band", "rows", "count", "hits",
     "hits_band", "confidence", "score", "count_number", "score_number", "is_doubted"]
     ## List fields of message `Tally` of `claims.proto` that reader of prior knows.
+  FIELDS_REPEATED_TALLY* = ["confidence", "score", "score_number"]
+    ## List repeated fields of message `Tally`.
+  MARK_NEST = "."  ## Join field of block to field that holds block, as in `choice.chances`.
+  PATHS_REPEATED_ROW = FIELDS_REPEATED_CHOICE.mapIt(FIELD_CHOICE & MARK_NEST & it)
+    ## List path of each repeated field of row, by block that holds it.
+  PATHS_REPEATED_PRIOR = @FIELDS_REPEATED_PRIOR &
+    FIELDS_REPEATED_TALLY.mapIt(FIELD_TALLIES & MARK_NEST & it)
+    ## List path of each repeated field of prior, by block that holds it.
   OPENING_PRIOR* = FIELD_PRIOR & " { "  ## Open line of prior, as `linePrior` writes it.
   OPENING_ROW* = FIELD_LOG & " { "  ## Open each row, as `lineClaim` writes it.
   CLOSING_ROW = " }"  ## Close each row, as `lineClaim` writes it.
@@ -616,15 +627,36 @@ func quoted(cursor: var Cursor): string =
 
 
 func value(cursor: var Cursor): string =
-  ## Read value of field: quoted text, else run of characters (`word`).
-  if cursor.at < cursor.line.len and cursor.line[cursor.at] == '"': cursor.quoted
-  else: cursor.word
+  ## Read value of field as it stands: quoted text with its quotes and escapes, else `word`.
+  ##   So reader of each field reads text only where it is quoted, as `protoc` does (`toText`).
+  if cursor.at >= cursor.line.len or cursor.line[cursor.at] != '"': return cursor.word
+  let start = cursor.at
+  inc cursor.at
+  while cursor.at < cursor.line.len and cursor.line[cursor.at] != '"':
+    if cursor.line[cursor.at] == '\\': inc cursor.at
+    inc cursor.at
+  if cursor.at >= cursor.line.len:
+    raise newException(ValueError, &"Quoted text of row has no closing quote; got `{cursor.line}`.")
+  inc cursor.at
+  cursor.line[start..<cursor.at]
+
+
+func toText(value: string): string =
+  ## Read text of quoted value, undoing each escape that `quotedText` writes.
+  ##   `ValueError` for value with no quotes, as `protoc` refuses it (#1441).
+  if value.len < 2 or value[0] != '"' or value[^1] != '"':
+    raise newException(ValueError, &"Field of text holds no quoted text; got `{value}`.")
+  var cursor = Cursor(line: value)
+  cursor.quoted
 
 
 func values(cursor: var Cursor): seq[string] =
   ## Read value of field, or each value of its list, as text format reads `[0.55, 0.45]` (#1441).
   ##   Empty list gives none.
-  ##   Raise `ValueError` for list with no comma between two values, or that line ends inside.
+  ##   Raise `ValueError` for list that does one of these, as `protoc` refuses each:
+  ##     Holds empty value, as `[, 0.5]` or `[0.5, ]`.
+  ##     Holds no comma between two values.
+  ##     Ends where line does.
   if cursor.at >= cursor.line.len or cursor.line[cursor.at] != '[': return @[cursor.value]
   inc cursor.at
   cursor.skipSpaces
@@ -633,6 +665,8 @@ func values(cursor: var Cursor): seq[string] =
     return
   while true:
     cursor.skipSpaces
+    if cursor.at < cursor.line.len and cursor.line[cursor.at] in {',', ']'}:
+      raise newException(ValueError, &"List of log holds empty value; got `{cursor.line}`.")
     result.add cursor.value
     cursor.skipSpaces
     if cursor.at >= cursor.line.len:
@@ -660,20 +694,29 @@ func indexLetter(value: string): int =
   ord(value[0]) - ord('a')
 
 
+func markField(names: var HashSet[string]; path: string; repeated: openArray[string]) =
+  ## Mark field of path as read in its block; `ValueError` where field of one value comes twice.
+  if path notin repeated and names.containsOrIncl(path):
+    raise newException(ValueError, &"Field of log holds one value but comes twice; got `{path}`.")
+
+
 func fieldsLine(
-  line, opening: string; nested: openArray[string]
+  line, opening: string; nested, repeated: openArray[string]
 ): seq[tuple[block_at: int, nest, name, value: string]] =
   ## Read each field of one line of text format that opens with opening, in order.
   ##   Each comes with index from 0 of block that holds it, or -1 outside each.
   ##     It comes with field of `nested` that block fills too; empty outside each.
   ##   Each block opens with field of empty name.
   ##   Field whose value is list comes once for each value, in order (`values`).
-  ##   Raise `ValueError` for line that does one of these:
+  ##   Each value comes as it stands, with quotes and escapes of text (`value`).
+  ##   Field of `repeated` takes list or second value, by path as `choice.chances` (#1441).
+  ##   Raise `ValueError` for line that does one of these, as `protoc` refuses each:
   ##     Opens or closes otherwise.
   ##     Ends inside field.
   ##     Opens block of other field, or block in block.
   ##     Names field with no colon.
-  ##     Holds list with no comma between values (`values`).
+  ##     Gives list, or second value, to field outside `repeated` (`markField`).
+  ##     Holds list that `values` refuses.
   ##     Holds text after its closing brace.
   if not (line.startsWith(opening) and line.endsWith(CLOSING_ROW)):
     raise newException(ValueError, &"Line of log opens or closes in no known way; got `{line}`.")
@@ -682,6 +725,7 @@ func fieldsLine(
     block_at = -1
     nest = ""
     blocks = 0
+    names_line, names_block: HashSet[string]
   while true:
     cursor.skipSpaces
     if cursor.at >= line.len:
@@ -696,6 +740,8 @@ func fieldsLine(
     if cursor.at < line.len and line[cursor.at] == '{':
       if name notin nested or block_at >= 0:
         raise newException(ValueError, &"Line of log opens block of no known field; got `{name}`.")
+      names_line.markField(name, repeated)
+      names_block.clear
       (block_at, nest) = (blocks, name)
       inc blocks
       inc cursor.at
@@ -705,6 +751,11 @@ func fieldsLine(
       raise newException(ValueError, &"Field of log has no colon after its name; got `{name}`.")
     inc cursor.at
     cursor.skipSpaces
+    let path = (if block_at < 0: name else: nest & MARK_NEST & name)
+    if block_at < 0: names_line.markField(path, repeated)
+    else: names_block.markField(path, repeated)
+    if cursor.at < line.len and line[cursor.at] == '[' and path notin repeated:
+      raise newException(ValueError, &"Field of log holds one value but gives list; got `{path}`.")
     for value in cursor.values: result.add (block_at, nest, name, value)
   if cursor.at != line.len:
     raise newException(ValueError, &"Line of log holds text after its closing brace; got `{line}`.")
@@ -714,8 +765,10 @@ func claimLine*(line: string): Claim =
   ## Read claim of one row that `lineClaim` writes, each field by its name.
   ##   `ValueError` for row that `fieldsLine` refuses, or that holds unknown field or value.
   ##   `ValueError` too for choice that names no option chosen, which default reads as `a` (#1441).
+  ##   Field of text takes quoted value alone, as `protoc` reads it (`toText`).
   var has_chosen = false
-  for (_, nest, name, value) in line.fieldsLine(OPENING_ROW, [FIELD_NUMBER, FIELD_CHOICE]):
+  let blocks = [FIELD_NUMBER, FIELD_CHOICE]
+  for (_, nest, name, value) in line.fieldsLine(OPENING_ROW, blocks, PATHS_REPEATED_ROW):
     if nest == FIELD_NUMBER:
       case name
       of "": result.number = some(Number())
@@ -730,30 +783,30 @@ func claimLine*(line: string): Claim =
       case name
       of "": result.choice = some(Choice())
       of "chances": result.choice.get.chances.add value.parseFloat
-      of "labels": result.choice.get.labels.add value
+      of "labels": result.choice.get.labels.add value.toText
       of "chosen":
-        result.choice.get.chosen = value.indexLetter
+        result.choice.get.chosen = value.toText.indexLetter
         has_chosen = true
       else: raise newException(ValueError, &"Choice of row holds unknown field; got `{name}`.")
       continue
     case name
-    of "date": result.date = value
-    of "delegate": result.delegate = value
-    of "project": result.project = value
-    of "kind": result.kind = value
-    of "call": result.call = value
-    of "model": result.model = value
-    of "effort": result.effort = value
-    of "text": result.text = value
+    of "date": result.date = value.toText
+    of "delegate": result.delegate = value.toText
+    of "project": result.project = value.toText
+    of "kind": result.kind = value.toText
+    of "call": result.call = value.toText
+    of "model": result.model = value.toText
+    of "effort": result.effort = value.toText
+    of "text": result.text = value.toText
     of "confidence": result.confidence = value.parseFloat
     of "state": result.state = NAMES_STATE.valueName(value)
     of "marker": result.marker = NAMES_MARKER.valueName(value)
     of "tokens": result.tokens = value.parseInt
     of "cost": result.cost = value.parseFloat
-    of "address": result.address = value
-    of "key": result.key = value
-    of "result": result.result = value
-    of "cause": result.cause = value
+    of "address": result.address = value.toText
+    of "key": result.key = value.toText
+    of "result": result.result = value.toText
+    of "cause": result.cause = value.toText
     else: raise newException(ValueError, &"Row of log holds unknown field; got `{name}`.")
 
   # Refuse choice whose option ruled would read as `a`, its default.
@@ -764,18 +817,20 @@ func claimLine*(line: string): Claim =
 func priorLine*(line: string): Prior =
   ## Read prior of line that `linePrior` writes, each field by its name.
   ##   `ValueError` for line that `fieldsLine` refuses, or that holds unknown field or value.
+  ##   Field of text takes quoted value alone, as `protoc` reads it (`toText`).
   var tallies: seq[Tally]
-  for (block_at, _, name, value) in line.fieldsLine(OPENING_PRIOR, [FIELD_TALLIES]):
+  let fields = line.fieldsLine(OPENING_PRIOR, [FIELD_TALLIES], PATHS_REPEATED_PRIOR)
+  for (block_at, _, name, value) in fields:
     if block_at >= 0:
       if name.len == 0:
         tallies.add Tally()
         continue
       template tally: untyped = tallies[block_at]  # Alias; `let` would copy tally written.
       case name
-      of "model": tally.model = value
-      of "effort": tally.effort = value
-      of "project": tally.project = value
-      of "kind": tally.kind = value
+      of "model": tally.model = value.toText
+      of "effort": tally.effort = value.toText
+      of "project": tally.project = value.toText
+      of "kind": tally.kind = value.toText
       of "marker": tally.marker = NAMES_MARKER.valueName(value)
       of "band": tally.band = value.parseInt
       of "rows": tally.rows = value.parseInt
@@ -790,8 +845,8 @@ func priorLine*(line: string): Prior =
       else: raise newException(ValueError, &"Tally of prior holds unknown field; got `{name}`.")
       continue
     case name
-    of "date_first": result.date_first = value
-    of "date_last": result.date_last = value
+    of "date_first": result.date_first = value.toText
+    of "date_last": result.date_last = value.toText
     of "keys": result.keys.add value.parseBiggestUInt
     else: raise newException(ValueError, &"Prior of log holds unknown field; got `{name}`.")
   result.tallies = tallies

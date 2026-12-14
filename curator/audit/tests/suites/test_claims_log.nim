@@ -321,8 +321,9 @@ proc protoc(verb, input: string): tuple[output: string, code: int] =
   process.close
 
 
-func fieldsMessage(schema, message: string): seq[string] =
+func fieldsMessage(schema, message: string; label = ""): seq[string] =
   ## Read name of each field of message of schema text, in order of lines.
+  ##   Label, as `repeated`, keeps each field that it opens alone; empty label keeps each.
   var is_inside = false
   for line in schema.splitLines:
     let row = line.strip
@@ -334,6 +335,7 @@ func fieldsMessage(schema, message: string): seq[string] =
       let
         words = row.split({' ', '='}).filterIt(it.len > 0)
         at = (if words[0] in ["optional", "repeated"]: 2 else: 1)
+      if label.len > 0 and words[0] != label: continue
       if words.len > at: result.add words[at]
 
 
@@ -985,6 +987,11 @@ suite "Log of claims":
     check schema.fieldsMessage("Log") == @["claims", "prior"]
     check schema.fieldsMessage("Prior") == @FIELDS_PRIOR
     check schema.fieldsMessage("Tally") == @FIELDS_TALLY
+    check schema.fieldsMessage("Choice", label = "repeated") == @FIELDS_REPEATED_CHOICE
+    check schema.fieldsMessage("Prior", label = "repeated") == @FIELDS_REPEATED_PRIOR
+    check schema.fieldsMessage("Tally", label = "repeated") == @FIELDS_REPEATED_TALLY
+    for message in ["Claim", "Number"]:
+      check schema.fieldsMessage(message, label = "repeated").len == 0
 
 
   test "reader refuses row that writer writes no way, and unknown field, value or block":
