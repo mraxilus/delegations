@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | f60891c5126c78a067050af8de2d556403eaf71c |
+| Pruned  | 04e30481a57789dc5b087701a5ab1988d60c42a8 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -3849,13 +3849,11 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
 - The state opens with `done`, `waiting` or `blocked`, and it is `blocked` exactly when a
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
-- The block holds no brief line, by the choice of the Architect, until the Architect trials the
-  coordinator. No check reports a line above the rule line, so reading holds this rule. Verified
-  by hand through the built hook, 2026-11-14: a brief line under the role line passes.
-- A decision is a short paragraph (#1433). Its bold heading holds the marker, the name, a period and
-  the question, and a first sentence of class and home follows. Options follow it, then a
-  prediction, a recommendation and the cost of delay. A heading opens a paragraph, and any other
-  passes unread.
+- The block holds no brief line until the Architect trials the coordinator, by the choice of the
+  Architect. No check reports a line above the rule line, so reading holds this rule.
+- A decision is a short paragraph (#1433). It holds a bold heading of marker, name, period and
+  question, then a sentence of class and home. Options, a prediction, a recommendation and the cost
+  of delay follow. A heading opens a paragraph, and any other passes unread.
 - A decision takes a name that holds its home, as `#1138D2`, so an answer fits one decision. A fact
   takes a home too (`#1255D3 a`, `#1255D4 c`, `#1255D5 a`). The hook reports a bare `D2`, a name
   that two decisions share, and a first sentence that names no `#<home>` or `/<home>`. Reading
@@ -3869,9 +3867,8 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
 - Every other decision asks a question that ends with `?`. It offers two to four options, since
   four is what a card holds, each with a label of at most three words. Their chances of a pick
   descend and sum to 100%, so the prediction names `a`. The recommendation gives its own chance,
-  since it can name another option. Cost: no log scores these chances yet.
-- The label of an option and the letter of the pick may stand in bold, as the card of #844 sets
-  them. The check reads each item with bold taken out, since bold changes no word that it reads.
+  since it can name another option. The log of claims scores each chance of a pick (#1435).
+- Bold may set the label and letter of an option, as the card of #844 does, and the check drops it.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
 - Cost: the check reads shape, and never whether a decision says anything or an option is honest.
 - Cost: `stop` cannot tell the coordinator, with no branch, from a delegate. A turn of the
@@ -4227,11 +4224,9 @@ from its row, and its criterion from the row of the same number.
 - Cost: an unmended block serves its call, and the log keeps one of a bullet and a row of one
   number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table, so
   its block takes findings. A block of bullets takes no count, so an older charter escapes it.
-- Verified by `suites/test_hooks.nim`: the case found, with no sentence, each refusal and each block
-  written again, samples of `GUIDE.md`, and each order. It holds each column of a form dropped or a
-  character off, and each that makes a table of claims or none. It holds each cell under `#` and
-  each cost above. It holds the count of each set of numbers beside up to 6 judgements and 3 counts.
-  It holds each order of the numbers by row and by number, and a count or time on each side.
+- Verified by `suites/test_hooks.nim`: the case found, each refusal, form, order and cost above,
+  each block written again, and the samples of `GUIDE.md`. It holds each column of a form dropped or
+  a character off, and the count of numbers beside up to 6 judgements and 3 counts.
 
 **A value is `$` of cost, digits, `k` or `M` of scale, then `s`, `min` or `h` of time** (comment
 7194411522). A space stands before that symbol, as SI writes it (#1090). `valueAt` reads it, and
@@ -4392,10 +4387,18 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   (XII.14, #1216). The hook refuses an empty cell or a placeholder, as `-` (IV.4), also in a row of
   `No prediction` (comment 7466945693). `Cause` stays out of each form, as a table with no such row
   needs none. Rejected: a table `| # | Cause |`, read as claims. Cost: older rows hold no cause.
-- Verified by `suites/test_claims_log.nim`, over a `reviewer` and `critic`, a `critic`, three calls
-  of one claim, the case as found, and one claim in both forms. By hand on 2026-11-20,
-  `koch hook stop` at `176d9e7a` read the input `effort` of a background call on #963. Assumed: so
-  does a foreground call. Both suites hold the cause, and `suites/test_hooks.nim` each refusal.
+- Verified by `suites/test_claims_log.nim` over three calls of one claim, the case as found, both
+  forms and the cause, and by `suites/test_hooks.nim` for each refusal. By hand on 2026-11-20, a
+  background call gave its `effort`, and a foreground one is assumed to.
+
+**`stop` adds a row of kind `pick` for each ruling of the Architect on a decision, as D2 b of #1435
+rules (comment 7685360788).** It reads each ruling in the forms of `GUIDE.md`, A decision, against
+the ⚠️ decisions of the last sign-off before it. A ruling ends the wait of its decision. A letter
+ends at a line end, a mark or a name, so `D2 a bit more` and `D2 a?` give none. A decision whose
+chances do not descend and sum to 100% gives no row, yet waits. The confidence is the chance of the
+top option, and `choice` holds each chance and the option ruled. Rejected: a claim of the
+recommendation. Cost: a ruling in other words gives none. A row takes each chance from the sign-off,
+and none from an explanation. Verified by `suites/test_hooks.nim` and `suites/test_claims_log.nim`.
 
 **The branch of the checkout names the log, in the scope that its role may write.**
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
@@ -4433,18 +4436,15 @@ names each new kind where it fits `SUBJECT_MAX`, and else the subagents.
 - The commit takes the path alone (`--only`), so a change staged for another path stays staged. A
   commit that git refuses prints its error, refuses no turn, and unstages the log that it staged.
 - During a merge, git refuses the partial commit too, so no test tells that guard from git.
-- Verified by `suites/test_claims_log.nim`, in scratch repositories, with the checks that the commit
-  hook runs on the message. Verified by hand on 2026-11-27 with `koch hook stop` in a scratch
-  worktree on a branch of `rictadni`. It wrote 8 rows of a `reviewer`, and committed the log alone.
+- Verified by `suites/test_claims_log.nim` in scratch repositories, with the checks of the commit
+  hook. By hand on 2026-11-27, the log alone took the commit on a branch of `rictadni`.
 - Cost: a commit appears that the delegate did not type, and its subject names it. It moves the
   tree, so a push after it needs `koch check` again, as each commit does.
 - Rejected: a tree hash that skips the log (proposal 2 of #1059), so no check judges pushed rows.
 
-**The log of the root curator holds the 372 claims of the effort study of #963.** D3 a of #964
-(comment 7065645801) filled them by a script, which read each reflection and report of a resolver.
-It wrote a row by `lineClaim` for each marker. No row names a model (#1025), and each run used one.
-By hand on 2026-11-26, `protoc` and `koch figures` read each of the 767 rows, and no key repeats. On
-2026-11-21, each count of a batch agrees with #963, and each of 150 outcomes with its usage.
+**The log of the root curator holds the 372 claims of the effort study of #963.** A script wrote
+them by `lineClaim`, as D3 a of #964 rules (comment 7065645801). No row names a model (#1025). By
+hand on 2026-11-26, `protoc` and `koch figures` read each of the 767 rows, and no key repeats.
 
 **`lineClaim` writes the text format, and `protoc` reads it back in the suite.** This is an
 exception to `CONTRIBUTOR.md`, Data, which the Architect ruled on #989 (comment 7053329096). The
@@ -4456,9 +4456,8 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
   by hand on 2026-11-20: a field name misspelt in `lineClaim` fails that test.
 - `tools/build.nim` declares `protobuf-compiler` through its verb `system`, so the runner installs
   `protoc` for the suite. Cost: each other machine that runs the suite needs it too.
-- Rejected: bytes, then `protoc --decode`, as Data asks. By hand on 2026-11-21, `protoc` 3.21.12
-  prints a row over 14 lines, and `union` joins two such rows into one block that it refuses.
-  Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
+- Rejected: bytes, as Data asks, which `protoc` 3.21.12 decodes over 14 lines that `union` cannot
+  join. Rejected: tokens of a transcript, whose cost needs a price in code.
 - Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A claim
   in blocks of calls of one kind takes the latest, so a replay at another level needs its own
   reflection. Rows outside the tree are lost if the machine ends before `koch claims`. Whether
@@ -4519,6 +4518,10 @@ the confidence for a hit, else one minus it. A claim annulled, waiting or unmark
 - Rejected: the bins and the band of a perfect forecaster of Metaculus. Its bins of 0.05 hold 2 to
   6 claims of a kind, where that band runs from 0 to 1.
 
+**A pick scores `100 × ln(N p) / ln N`, for `N` options and the chance `p` of the option ruled
+(#1435).** So `score_math.py` of Metaculus scores a question of several outcomes. A chance under 1%
+scores as 1%, since the source sets no floor (choice). Verified by `suites/test_claims_scores.nim`.
+
 **A number scores as Metaculus scores a continuous question, as D2 a of #964 rules (comment
 7189788889).** Each step copies a step of the source of Metaculus at `8e413fb`, which was read
 and never run. The unit of a number fixes its range, as `GUIDE.md` gives it. Its confidence is
@@ -4538,10 +4541,8 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
   It runs from a closed bound at 0 to an open bound at 100,000. D1 a names 0 alone as closed, so
   100,000 stays open, as each other bound is. An outcome beyond a closed bound takes no score.
 - Verified by `suites/test_claims_scores.nim`, against two copies by hand in Python, made and run
-  apart, for each unit at 80% and 90%. By hand on 2026-11-26, a suite fails on 32 of 35 faults put
-  on purpose into the steps, the reader and the verb. The other three pass. The first and last
-  points of `hydrateQuantiles` lie on places, so its branch for them never runs. No case gives a sum
-  of exactly 1 in the search, or a place of exactly 1.
+  apart, for each unit at 80% and 90%. By hand on 2026-11-26, a suite failed on 32 of 35 faults put
+  in on purpose. No case reaches the other three: the ends of `hydrateQuantiles`, and a value of 1.
 - Rejected: the log score on the logarithm with no range, whose level no other site shares.
 - Cost: a number of another unit takes no score until code fixes its range.
 
@@ -4574,10 +4575,9 @@ result gives none. A cell under 3 calls takes `-`.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
 - Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
-  94 ms, and 105 ms with `doubted`. Over those of `8ed9b01b4`, six alternated pairs put the spread
-  at 102 to 113 ms. Reading the last position moved it 1.9 ms on average, and the unchanged rates
-  1.8 ms. Each figure is the median of nine runs of nine reads in a debug build of Nim 2.4.2. A
-  four-core Xeon ran them at 2.30 GHz on 2026-12-08 and 2.10 GHz on 2026-12-12.
+  105 ms with `doubted`, and over those of `8ed9b01b4` the spread took 102 to 113 ms. Each is a
+  median of nine runs of nine reads, in a debug build of Nim 2.4.2 on a four-core Xeon, on
+  2026-12-08 and 2026-12-12.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
