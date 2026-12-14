@@ -706,13 +706,14 @@ func fieldsLine(
   ## Read each field of one line of text format that opens with opening, in order.
   ##   Each comes with index from 0 of block that holds it, or -1 outside each.
   ##     It comes with field of `nested` that block fills too; empty outside each.
-  ##   Each block opens with field of empty name.
+  ##   Each block opens with field of empty name, which no other field takes.
   ##   Field whose value is list comes once for each value, in order (`values`).
   ##   Each value comes as it stands, with quotes and escapes of text (`value`).
   ##   Field of `repeated` takes list or second value, by path as `choice.chances` (#1441).
   ##   Raise `ValueError` for line that does one of these, as `protoc` refuses each:
   ##     Opens or closes otherwise.
   ##     Ends inside field.
+  ##     Holds field of no name, as `: 1`.
   ##     Opens block of other field, or block in block.
   ##     Names field with no colon.
   ##     Gives list, or second value, to field outside `repeated` (`markField`).
@@ -736,6 +737,8 @@ func fieldsLine(
       (block_at, nest) = (-1, "")
       continue
     let name = cursor.word
+    if name.len == 0:
+      raise newException(ValueError, &"Field of log has no name; got `{line}`.")
     cursor.skipSpaces
     if cursor.at < line.len and line[cursor.at] == '{':
       if name notin nested or block_at >= 0:
