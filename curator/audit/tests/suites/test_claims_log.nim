@@ -839,42 +839,51 @@ suite "Log of claims":
     check protoc("--encode", "prior { tallies { hit: 1 } }\n").code != 0  # misspelt field
 
 
-  test "row of pick writes its choice, and protoc and reader read it back (#1435)":
+  test "row of pick writes chances and labels as lists and option chosen as letter (#1441)":
     let
       pick = Claim(date: "2026-12-14", delegate: DELEGATE, project: "curator", kind: KIND_PICK,
         call: "#1435D2", text: "Log the count of matches too?", confidence: 0.55,
         state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u1/1",
         key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
-        choice: some(Choice(chances: @[0.55, 0.45], chosen: 1)))
+        choice: some(Choice(chances: @[0.55, 0.45], labels: @["Score both", "Count \"all\""],
+          chosen: 1)))
       first = Claim(text: "a", state: State.Hit, marker: Marker.Delegate,
         choice: some(Choice(chances: @[0.7, 0.2, 0.1])))
       lines = [pick.lineClaim, first.lineClaim]
-    check lines[0].endsWith(" choice { chances: 0.55 chances: 0.45 chosen: 1 } }")
-    check lines[1].endsWith(" choice { chances: 0.7 chances: 0.2 chances: 0.1 } }")  # chosen 0
+    check lines[0].endsWith(" choice { chances: [0.55, 0.45] labels: [\"Score both\", " &
+      "\"Count \\\"all\\\"\"] chosen: \"b\" } }")
+    check lines[1].endsWith(" choice { chances: [0.7, 0.2, 0.1] chosen: \"a\" } }")  # `a` stands
     check lines.mapIt(it.claimLine) == @[pick, first]
     let (encoded, code) = protoc("--encode", HEADER_LOG & lines.mapIt(it & "\n").join)
     check code == 0
     let (decoded, back) = protoc("--decode", encoded)
     check back == 0
-    for field in ["chances: 0.55", "chances: 0.45", "chosen: 1", "chances: 0.1",
+    for field in ["chances: 0.55", "chances: 0.45", "labels: \"Score both\"",
+        "labels: \"Count \\\"all\\\"\"", "chosen: \"b\"", "chances: 0.1", "chosen: \"a\"",
         "key: \"s1/#1435D2/1/STATE_MISS\"", "kind: \"pick\""]:
       check decoded.splitLines.anyIt(it.strip == field)
+
+    # Read list and entry for each value alike, as text format does, and empty list as none.
+    let listed = "claims { choice { chances: [ 0.55 , 0.45 ] labels: [] chosen: \"b\" } }"
+    check listed.claimLine.choice == some(Choice(chances: @[0.55, 0.45], chosen: 1))
+    check "claims { choice { chances: 0.55 chances: 0.45 } }".claimLine.choice ==
+      some(Choice(chances: @[0.55, 0.45]))
 
 
   test "ruling of current model turn is row of pick with its choice, and earlier turn none":
     let picks = [
       Pick(name: "#1435D1", question: "Order the decisions by home?", chances: @[0.7, 0.2, 0.1],
-        chosen: 0, label: "Keep", turn: 1, position: 1, uuid: "u1", timestamp: STAMP,
-        delegate: DELEGATE),
+        chosen: 0, labels: @["Keep", "Home", "Chance"], turn: 1, position: 1, uuid: "u1",
+        timestamp: STAMP, delegate: DELEGATE),
       Pick(name: "#1435D2", question: "Log the count of matches too?", chances: @[0.55, 0.45],
-        chosen: 1, label: "Count", turn: 2, position: 2, uuid: "u2",
+        chosen: 1, labels: @["Score", "Count"], turn: 2, position: 2, uuid: "u2",
         timestamp: "2026-12-14T02:11:48.752Z", delegate: DELEGATE),
     ]
     check claimsPicks(picks, 3, "curator") == @[Claim(date: "2026-12-14", delegate: DELEGATE,
       project: "curator", kind: KIND_PICK, call: "#1435D2", text: "Log the count of matches too?",
       confidence: 0.55, state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u2/2",
       key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
-      choice: some(Choice(chances: @[0.55, 0.45], chosen: 1)))]
+      choice: some(Choice(chances: @[0.55, 0.45], labels: @["Score", "Count"], chosen: 1)))]
     check claimsPicks(picks, 2, "curator").mapIt((it.call, it.state, it.result)) ==
       @[("#1435D1", State.Hit, "a. Keep")]
     check claimsPicks(picks, 3, "curator", is_reply = true).mapIt(it.call) ==
@@ -886,7 +895,14 @@ suite "Log of claims":
         (newSeqWith(30, 1 / 30), 27)]:  # option past `z` takes no letter
       var faulty = picks[1]
       (faulty.chances, faulty.chosen) = (chances, chosen)
+      faulty.labels = newSeq[string](chances.len)
       check claimsPicks([faulty], 3, "curator").len == 0
+
+    # Write no row for pick whose labels and chances differ in count, as row would hold both.
+    for labels in [newSeq[string](), @["Score"], @["Score", "Count", "Other"]]:
+      var unlabelled = picks[1]
+      unlabelled.labels = labels
+      check claimsPicks([unlabelled], 3, "curator").len == 0
 
 
   test "stop logs ruling of Architect on decision of sign-off once, as row of pick (#1435)":
@@ -904,7 +920,8 @@ suite "Log of claims":
     let row = readFile(root / pathLog(BRANCH)).claimsLog[0]
     check (row.kind, row.call, row.state, row.result) ==
       (KIND_PICK, "#1435D1", State.Miss, "b. Home")
-    check row.choice == some(Choice(chances: @[0.7, 0.2, 0.1], chosen: 1))
+    check row.choice ==
+      some(Choice(chances: @[0.7, 0.2, 0.1], labels: @["Keep", "Home", "Chance"], chosen: 1))
     check (row.project, row.address) == (PROJECT, DELEGATE & "/u2/1")
     removeDir(root)
 
@@ -972,7 +989,11 @@ suite "Log of claims":
     expect ValueError: discard claimLine("claims { number { mean: 1 } }")
     expect ValueError: discard claimLine("claims { number { unit: UNIT_GOOD } }")
     expect ValueError: discard claimLine("claims { choice { mean: 1 } }")
-    expect ValueError: discard claimLine("claims { choice { chosen: b } }")
+    for chosen in ["1", "\"B\"", "\"ab\"", "\"\""]:  # index, or no lowercase letter alone
+      expect ValueError: discard claimLine("claims { choice { chosen: " & chosen & " } }")
+    expect ValueError: discard claimLine("claims { choice { chances: [0.5 0.5] } }")  # no comma
+    expect ValueError: discard claimLine("claims { choice { chances: [0.5, } }")  # no value
+    expect ValueError: discard claimLine("claims { choice { chances: [0.5, 0.4 } }")  # unclosed
     expect ValueError: discard claimLine("claims { } text: \"a\" }")  # text after closing brace
     expect ValueError: discard claimLine("claims { number { number { low: 1 } } }")  # in block
     expect ValueError: discard claimLine("claims { text \"a\" }")  # no colon after name

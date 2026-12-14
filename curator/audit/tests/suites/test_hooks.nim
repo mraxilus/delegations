@@ -3025,7 +3025,7 @@ suite "Hooks":
           question: "Keep the names `rga4d` and `cga5d` in the tests?",
           chances: @[0.75, 0.25],
           chosen: 1,
-          label: "Rename",
+          labels: @["Keep", "Rename"],
           turn: 1,
           position: 1,
           uuid: "u1",

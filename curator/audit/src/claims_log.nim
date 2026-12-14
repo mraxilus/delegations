@@ -48,7 +48,9 @@
 ##     Stop reads ruling in each form GUIDE.md gives, and no other (`rulingsIn`).
 ##     Text is question, call is name of decision, and confidence is chance of top option.
 ##       So band reads claim of yes or no on top option.
-##     `choice` holds chance of each option and option ruled, which score reads whole.
+##     `choice` holds chance and label of each option, as lists, and letter of option ruled.
+##       `D2 b` of #1441 rules so, so row shows what each option was.
+##       Score reads chances whole.
 ##     Row takes no tokens, cost, effort or cause, since no subagent ran.
 ##     Rejected: claim of recommendation, which `D2 b` of #1435 leaves out.
 ##   Date, delegate and address come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
@@ -117,9 +119,11 @@ type  #  TODO: Document.
       ## Name unit cells of estimate or text of bullet name; unspecified where none.
 
   Choice* = object
-    ## Define decision as question of several outcomes: chance of each option, and option ruled.
+    ## Define decision as question of several outcomes: chance and label of each option, and option
+    ##     ruled.
     chances*: seq[float]  ## List chance of pick of each option, in order of letters, as fraction.
-    chosen*: int  ## Locate option that ruling of Architect names, from 0.
+    labels*: seq[string]  ## List label of each option, in order of letters.
+    chosen*: int  ## Locate option that ruling of Architect names, from 0; row writes its letter.
 
   Claim* = object  ## Define one row of log: message `Claim` of `claims.proto`.
     date*: string  ## Name day of reflection, as `2026-11-20`.
@@ -209,7 +213,7 @@ const  #  TODO: Document.
     ## List fields of message `Claim` of `claims.proto` that reader of row knows.
   FIELDS_NUMBER* = ["low", "median", "high", "outcome", "unit"]
     ## List fields of message `Number` of `claims.proto` that reader of row knows.
-  FIELDS_CHOICE* = ["chances", "chosen"]
+  FIELDS_CHOICE* = ["chances", "labels", "chosen"]
     ## List fields of message `Choice` of `claims.proto` that reader of row knows.
   FIELD_PRIOR = "prior"  ## Name field of `Log` that holds message `Prior`.
   FIELD_TALLIES = "tallies"  ## Name field of `Prior` that holds each message `Tally`.
@@ -412,18 +416,20 @@ func claimsPicks*(
   ##   Reply to refusal reads turn that `stop` refused too, as `claimsTurn` does.
   ##   Confidence is chance of top option, so band of claim of yes or no holds it.
   ##     State is hit where ruling names top option, and miss elsewhere.
-  ##   `choice` holds chance of each option, which baseline score reads (`claims_scores.nim`).
+  ##   `choice` holds chance and label of each option, and baseline score reads chances
+  ##       (`claims_scores.nim`).
   ##   Key is delegate, name of decision, 1 and state, so later stop adds no row.
   ##     Name holds home, so no name names two decisions (GUIDE.md).
   ##   Pick that holds no chance of option it names gives no row, since none scores it.
   ##     So does pick whose option lies past `z`, which takes no letter.
+  ##     So does pick whose labels and chances differ in count, as row holds both lists.
   ##     `parseTurn` builds none such, yet `Pick` is public (#1441).
   let
     current = turns - 1
     turn_first = (if is_reply: current - 1 else: current)
   for pick in picks:
     if pick.turn notin turn_first..current or pick.chosen notin 0..<pick.chances.len or
-        pick.chosen > ord('z') - ord('a'):
+        pick.chosen > ord('z') - ord('a') or pick.labels.len != pick.chances.len:
       continue
     let state = (if pick.chosen == 0: State.Hit else: State.Miss)
     result.add Claim(
@@ -438,8 +444,8 @@ func claimsPicks*(
       marker: Marker.Delegate,
       address: [pick.delegate, pick.uuid, $pick.position].join($MARK_KEY),
       key: [pick.delegate, pick.name, "1", NAMES_STATE[state]].join($MARK_KEY),
-      result: char(ord('a') + pick.chosen) & ". " & pick.label,
-      choice: some(Choice(chances: pick.chances, chosen: pick.chosen)),
+      result: char(ord('a') + pick.chosen) & ". " & pick.labels[pick.chosen],
+      choice: some(Choice(chances: pick.chances, labels: pick.labels, chosen: pick.chosen)),
     )
 
 
@@ -464,6 +470,9 @@ func lineClaim*(claim: Claim): string =
   ## Write claim as one line of log: field `claims` of `Log`, fields in order of their numbers.
   ##   Empty string, zero number, and unspecified state and unit stay out, as text format leaves
   ##     defaults.
+  ##   Repeated field of `choice` takes list form, and option ruled takes its letter (#1441).
+  ##     Empty list stays out.
+  ##     Option past `z` takes no letter, so row writes none; `claimsPicks` builds none such.
   var fields: seq[string]
   template put(name, value: string) =
     ## Add field of name and its value, as text format writes it.
@@ -494,8 +503,13 @@ func lineClaim*(claim: Claim): string =
   if claim.cause.len > 0: put "cause", claim.cause.quotedText
   if claim.choice.isSome:
     let choice = claim.choice.get
-    var inside = choice.chances.mapIt("chances: " & $it)
-    if choice.chosen != 0: inside.add "chosen: " & $choice.chosen
+    var inside: seq[string]
+    if choice.chances.len > 0:
+      inside.add "chances: [" & choice.chances.mapIt($it).join(", ") & "]"
+    if choice.labels.len > 0:
+      inside.add "labels: [" & choice.labels.mapIt(it.quotedText).join(", ") & "]"
+    if choice.chosen in 0 .. ord('z') - ord('a'):
+      inside.add "chosen: " & quotedText($char(ord('a') + choice.chosen))
     fields.add FIELD_CHOICE & " { " & inside.join(" ") & " }"
   FIELD_LOG & " { " & fields.join(" ") & " }"
 
@@ -573,8 +587,9 @@ func skipSpaces(cursor: var Cursor) =
 
 
 func word(cursor: var Cursor): string =
-  ## Read run of characters up to space, colon, brace or quote.
-  while cursor.at < cursor.line.len and cursor.line[cursor.at] notin {' ', ':', '{', '}', '"'}:
+  ## Read run of characters up to space, colon, brace, quote, comma or bracket.
+  while cursor.at < cursor.line.len and
+      cursor.line[cursor.at] notin {' ', '"', ',', ':', '[', ']', '{', '}'}:
     result.add cursor.line[cursor.at]
     inc cursor.at
 
@@ -600,11 +615,49 @@ func quoted(cursor: var Cursor): string =
   inc cursor.at
 
 
+func value(cursor: var Cursor): string =
+  ## Read value of field: quoted text, else run of characters (`word`).
+  if cursor.at < cursor.line.len and cursor.line[cursor.at] == '"': cursor.quoted
+  else: cursor.word
+
+
+func values(cursor: var Cursor): seq[string] =
+  ## Read value of field, or each value of its list, as text format reads `[0.55, 0.45]` (#1441).
+  ##   Empty list gives none.
+  ##   Raise `ValueError` for list with no comma between two values, or that line ends inside.
+  if cursor.at >= cursor.line.len or cursor.line[cursor.at] != '[': return @[cursor.value]
+  inc cursor.at
+  cursor.skipSpaces
+  if cursor.at < cursor.line.len and cursor.line[cursor.at] == ']':
+    inc cursor.at
+    return
+  while true:
+    cursor.skipSpaces
+    result.add cursor.value
+    cursor.skipSpaces
+    if cursor.at >= cursor.line.len:
+      raise newException(ValueError, &"Line of log ends inside list; got `{cursor.line}`.")
+    if cursor.line[cursor.at] == ']':
+      inc cursor.at
+      return
+    if cursor.line[cursor.at] != ',':
+      raise newException(ValueError,
+        &"List of log has no comma between values; got `{cursor.line}`.")
+    inc cursor.at
+
+
 func valueName[E: enum](names: array[E, string], value: string): E =
   ## Find value of enum whose name of `claims.proto` is value; `ValueError` where none is.
   for member, name in names:
     if name == value: return member
   raise newException(ValueError, &"Row of log holds no known value of enum; got `{value}`.")
+
+
+func indexLetter(value: string): int =
+  ## Locate option that letter names, from 0, as `b` gives 1; `ValueError` for other value.
+  if value.len != 1 or value[0] notin 'a'..'z':
+    raise newException(ValueError, &"Choice of row names no option by letter; got `{value}`.")
+  ord(value[0]) - ord('a')
 
 
 func fieldsLine(
@@ -614,11 +667,13 @@ func fieldsLine(
   ##   Each comes with index from 0 of block that holds it, or -1 outside each.
   ##     It comes with field of `nested` that block fills too; empty outside each.
   ##   Each block opens with field of empty name.
+  ##   Field whose value is list comes once for each value, in order (`values`).
   ##   Raise `ValueError` for line that does one of these:
   ##     Opens or closes otherwise.
   ##     Ends inside field.
   ##     Opens block of other field, or block in block.
   ##     Names field with no colon.
+  ##     Holds list with no comma between values (`values`).
   ##     Holds text after its closing brace.
   if not (line.startsWith(opening) and line.endsWith(CLOSING_ROW)):
     raise newException(ValueError, &"Line of log opens or closes in no known way; got `{line}`.")
@@ -650,9 +705,7 @@ func fieldsLine(
       raise newException(ValueError, &"Field of log has no colon after its name; got `{name}`.")
     inc cursor.at
     cursor.skipSpaces
-    let value = (if cursor.at < line.len and line[cursor.at] == '"': cursor.quoted
-      else: cursor.word)
-    result.add (block_at, nest, name, value)
+    for value in cursor.values: result.add (block_at, nest, name, value)
   if cursor.at != line.len:
     raise newException(ValueError, &"Line of log holds text after its closing brace; got `{line}`.")
 
@@ -675,7 +728,8 @@ func claimLine*(line: string): Claim =
       case name
       of "": result.choice = some(Choice())
       of "chances": result.choice.get.chances.add value.parseFloat
-      of "chosen": result.choice.get.chosen = value.parseInt
+      of "labels": result.choice.get.labels.add value
+      of "chosen": result.choice.get.chosen = value.indexLetter
       else: raise newException(ValueError, &"Choice of row holds unknown field; got `{name}`.")
       continue
     case name

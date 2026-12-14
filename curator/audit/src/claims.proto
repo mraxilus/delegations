@@ -73,11 +73,14 @@ message Claim {
   Choice choice = 19;  // Chances of options of decision that ruling resolves; absent otherwise.
 }
 
-// Define decision as question of several outcomes: chance of pick of each option, and option ruled
-//   (#1435).
+// Define decision as question of several outcomes: chance of pick and label of each option, and
+//   option ruled (#1435).
+//   Row writes each repeated field as list, as `chances: [0.55, 0.45]`, as `D2 b` of #1441 rules.
+//   Letter names option ruled, so row shows it for `a` too.
 message Choice {
   repeated double chances = 1;  // Chance of pick of each option, in order of letters, as fraction.
-  int32 chosen = 2;  // Index from 0 of option that ruling of Architect names.
+  repeated string labels = 2;  // Label of each option, in order of letters.
+  string chosen = 3;  // Letter of option that ruling of Architect names, as `b`.
 }
 
 // Define number claim: its three percentiles, value its result gives, and unit that fixes range.

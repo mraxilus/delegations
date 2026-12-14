@@ -363,7 +363,7 @@ type  #  TODO: Document.
     question*: string  ## Hold question of its heading.
     chances*: seq[float]  ## List chance of pick of each option, in order of letters, as fraction.
     chosen*: int  ## Locate option that ruling names, from 0, so `0` is `a`.
-    label*: string  ## Hold label of that option.
+    labels*: seq[string]  ## List label of each option, in order of letters (#1441).
     turn*: int  ## Locate model turn holding message of ruling, by index from 0.
     position*: int  ## Count rulings of that message up to this one, from 1.
     uuid*: string  ## Hold `uuid` of entry of message; empty where entry gives none.
@@ -5435,7 +5435,7 @@ proc parseTurn*(transcript: string): Turn =
         question: d.question,
         chances: d.options.mapIt(it.chance / CHANCES_SUM),
         chosen: option,
-        label: d.options[option].label,
+        labels: d.options.mapIt(it.label),
         turn: turns[i],
         position: n + 1,
         uuid: e{"uuid"}.getStr,
