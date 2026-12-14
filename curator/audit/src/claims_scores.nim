@@ -6,7 +6,8 @@
 ##   Decision that ruling resolves scores as Metaculus scores question of several outcomes
 ##       (#1435).
 ##     Score is `100 × ln(N p) / ln N`, for `N` options and chance `p` of option ruled.
-##       Source is `score_math.py` of Metaculus, as its function of baseline score gives it.
+##       Source is `score_math.py` of Metaculus at `a88d843`, as its function of baseline score
+##           gives it.
 ##     So two options score as claim of yes or no, and even chances score 0.
 ##     Chance under 1% scores as 1%, least whole percent above 0 (`FLOOR_CHANCE`, choice).
 ##       Source sets no floor, and chance of 0% would score minus infinity.
@@ -224,7 +225,7 @@ func scoreBaseline*(claim: Claim): Option[float] =
   ##   `p` is its confidence for hit, and one minus it for miss.
   ##   Decision of `N` options scores `100 × ln(N p) / ln N` instead (#1435).
   ##     `p` is its chance of option ruled.
-  ##     `score_math.py` of Metaculus scores question of several outcomes so.
+  ##     `score_math.py` of Metaculus at `a88d843` scores question of several outcomes so.
   ##     So two options score as claim of yes or no, and even chances score 0.
   ##     `p` takes floor `FLOOR_CHANCE`, so option at 0% scores no infinity.
   ##     So decision whose top option holds 100% scores too, as reader of picks takes it (#1441).
