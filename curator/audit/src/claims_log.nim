@@ -415,14 +415,19 @@ func claimsPicks*(
   ##   `choice` holds chance of each option, which baseline score reads (`claims_scores.nim`).
   ##   Key is delegate, name of decision, 1 and state, so later stop adds no row.
   ##     Name holds home, so no name names two decisions (GUIDE.md).
+  ##   Pick that holds no chance of option it names gives no row, since none scores it.
+  ##     So does pick whose option lies past `z`, which takes no letter.
+  ##     `parseTurn` builds none such, yet `Pick` is public (#1441).
   let
     current = turns - 1
     turn_first = (if is_reply: current - 1 else: current)
   for pick in picks:
-    if pick.turn notin turn_first..current: continue
+    if pick.turn notin turn_first..current or pick.chosen notin 0..<pick.chances.len or
+        pick.chosen > ord('z') - ord('a'):
+      continue
     let state = (if pick.chosen == 0: State.Hit else: State.Miss)
     result.add Claim(
-      date: pick.timestamp[0 ..< min(LENGTH_DATE, pick.timestamp.len)],
+      date: pick.timestamp[0..<min(LENGTH_DATE, pick.timestamp.len)],
       delegate: pick.delegate,
       project: project,
       kind: KIND_PICK,
