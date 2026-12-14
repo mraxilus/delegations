@@ -10,6 +10,7 @@
 ##     So two options score as claim of yes or no, and even chances score 0.
 ##     Chance under 1% scores as 1%, least whole percent above 0 (`FLOOR_CHANCE`, choice).
 ##       Source sets no floor, and chance of 0% would score minus infinity.
+##     Chance of option ruled outside 0 to 1 takes none.
 ##     Band reads its top option as claim of yes or no, at its chance.
 ##   Number scores as Metaculus scores continuous question, from its source at `8e413fb`.
 ##     `D2 a` of #964 rules so (comment 7189788889).
@@ -226,17 +227,20 @@ func scoreBaseline*(claim: Claim): Option[float] =
   ##     `score_math.py` of Metaculus scores question of several outcomes so.
   ##     So two options score as claim of yes or no, and even chances score 0.
   ##     `p` takes floor `FLOOR_CHANCE`, so option at 0% scores no infinity.
-  ##   Score is none for number, for claim annulled, waiting or unmarked,
-  ##       or at confidence outside 0 to 1.
+  ##     So decision whose top option holds 100% scores too, as reader of picks takes it (#1441).
+  ##   Score is none for number, and for claim annulled, waiting or unmarked.
+  ##     So is score of claim of yes or no at confidence outside 0 to 1.
   ##     So is score of choice of fewer than two options, or whose option ruled it lacks.
-  let confidence = claim.confidence
-  if claim.number.isSome or confidence <= 0 or confidence >= 1: return none(float)
+  ##     So is score of choice whose chance of option ruled lies outside 0 to 1.
+  if claim.number.isSome: return none(float)
   if claim.choice.isSome and claim.state in {State.Hit, State.Miss}:
     let choice = claim.choice.get
-    if choice.chances.len < 2 or choice.chosen notin 0 ..< choice.chances.len: return none(float)
-    let options = float(choice.chances.len)
-    return some(SCALE_SCORE * ln(options * max(choice.chances[choice.chosen], FLOOR_CHANCE)) /
-      ln(options))
+    if choice.chances.len < 2 or choice.chosen notin 0..<choice.chances.len: return none(float)
+    let (n, p) = (float(choice.chances.len), choice.chances[choice.chosen])
+    if p notin 0.0..1.0: return none(float)  # NaN too
+    return some(SCALE_SCORE * ln(n * max(p, FLOOR_CHANCE)) / ln(n))
+  let confidence = claim.confidence
+  if confidence <= 0 or confidence >= 1: return none(float)
   case claim.state
   of State.Hit: some(SCALE_SCORE * (ln(confidence) - ln(CONFIDENCE_EVEN)) / ln(2.0))
   of State.Miss: some(SCALE_SCORE * (ln(1 - confidence) - ln(CONFIDENCE_EVEN)) / ln(2.0))
