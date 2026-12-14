@@ -881,6 +881,13 @@ suite "Log of claims":
       @["#1435D1", "#1435D2"]  # reply reads refused turn too
     check claimsPicks(picks, 4, "curator").len == 0
 
+    # Write no row for pick that holds no chance of option it names, since none scores it (#1441).
+    for (chances, chosen) in [(newSeq[float](), 0), (@[0.55, 0.45], 2), (@[0.55, 0.45], -1),
+        (newSeqWith(30, 1 / 30), 27)]:  # option past `z` takes no letter
+      var faulty = picks[1]
+      (faulty.chances, faulty.chosen) = (chances, chosen)
+      check claimsPicks([faulty], 3, "curator").len == 0
+
 
   test "stop logs ruling of Architect on decision of sign-off once, as row of pick (#1435)":
     let
