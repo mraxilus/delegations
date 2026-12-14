@@ -367,9 +367,12 @@ Then the subagent runs, and these steps follow:
   `curator/audit/src/claims.proto` (#964). A row takes the call whose block holds its claim.
 - **The `stop` hook also adds a row for each ruling of the Architect on a decision.** The row
   has the kind `pick`. It holds the chance of each option, and the option that the ruling names
-  (#1435). The hook reads a ruling only in the forms that A decision gives. The log scores the row
-  as Metaculus scores a question of several outcomes, `100 × ln(N p) / ln N`. Here, `N` is the
-  count of options, and `p` is the chance of the option that the ruling names.
+  (#1435). The log scores the row as Metaculus scores a question of several outcomes,
+  `100 × ln(N p) / ln N`. Here, `N` is the count of options, and `p` is the chance of the option
+  that the ruling names.
+- **The hook reads a ruling where the name of a decision opens the message, a line or a clause,
+  and one letter closes it.** It also reads one letter that is the whole message. A ruling in other
+  words, as `Go with D1 b`, gives no row.
 - **The hook then commits the log in a commit of its own, and the next push carries it.** Its
   subject reads as `chore(<project>): log the claims of the reviewer`. It commits nothing during a
   merge, a rebase, a cherry-pick or a revert, or right after a `test` commit. The rows then wait
