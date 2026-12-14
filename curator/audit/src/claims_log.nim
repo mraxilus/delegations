@@ -450,7 +450,7 @@ func claimsPicks*(
     turn_first = (if is_reply: current - 1 else: current)
   for pick in picks:
     if pick.turn notin turn_first..current or pick.chosen notin 0..<pick.options.len or
-        pick.chosen > ord('z') - ord('a'):
+        pick.chosen > high(Choice.chosen):
       continue
     let state = (if pick.chosen == 0: State.Hit else: State.Miss)
     result.add Claim(
