@@ -599,7 +599,7 @@ const  #  TODO: Document.
   MARK_SKILL = "Base directory for this skill: "
     ## Open text harness writes in user entry as it loads skill, before path of its folder.
   LETTERS_OPTION = {'a' .. 'd'}  ## List letters that name option of decision.
-  LETTERS_WORD = {'a' .. 'z', '0' .. '9'}
+  LETTERS_WORD = {'a'..'z', '0'..'9'}
     ## List characters of lowercase word of message, as `wordsPrompt` reads it.
   SEPARATORS_RULING = Whitespace + {':', '=', ','}
     ## List characters that may stand between name of decision and letter of its ruling.
@@ -4832,7 +4832,7 @@ func nameRuling(word: string): tuple[home: string, number, stop: int] =
   while at < word.len and word[at] in Digits: inc at
   if at >= word.len or word[at] != 'd': return
   let (number, stop) = word.numberAt(at + 1)
-  if stop > at + 1: result = (home: word[0 ..< at], number: number, stop: stop)
+  if stop > at + 1: result = (home: word[0..<at], number: number, stop: stop)
 
 
 func isNamingDecision(word: string): bool =
@@ -4959,7 +4959,7 @@ func rulingsIn(
   for k, w in words:
     let name = w.text.nameRuling
     if name.stop == 0: continue
-    var (letters, at) = (w.text[name.stop .. ^1], k)
+    var (letters, at) = (w.text[name.stop..^1], k)
     if letters.len == 0 and k < words.high and words[k+1].before.allCharsInSet(SEPARATORS_RULING):
       (letters, at) = (words[k+1].text, k + 1)
     if letters.len != 1 or letters[0] notin LETTERS_OPTION: continue
@@ -4984,10 +4984,10 @@ func decisionsSignoff(message: string): seq[Decision] =
   let at = message.atSignoff
   if at < 0: return
   let
-    after = message.splitLines[at + 1 .. ^1]
+    after = message.splitLines[at+1..^1]
     starts = after.partsAt
   if starts[Part.Decisions] < 0 or starts[Part.Next] < 0: return
-  decisionsIn(after[starts[Part.Decisions] + 1 ..< starts[Part.Next]])
+  decisionsIn(after[starts[Part.Decisions]+1..<starts[Part.Next]])
 
 
 func isForecast(d: Decision): bool =
@@ -4997,7 +4997,7 @@ func isForecast(d: Decision): bool =
   let chances = d.options.mapIt(it.chance)
   d.options.len in OPTIONS_MIN..OPTIONS_MAX and chances.allIt(it >= 0) and
     chances.sum == CHANCES_SUM and chances.isSorted(SortOrder.Descending) and
-    (0 ..< d.options.len).toSeq.allIt(d.options[it].letter == char(ord('a') + it))
+    (0..<d.options.len).toSeq.allIt(d.options[it].letter == char(ord('a') + it))
 
 
 func textArchitect(e: JsonNode): string =
@@ -5443,7 +5443,7 @@ proc parseTurn*(transcript: string): Turn =
         delegate: e{"sessionId"}.getStr,
       )
     let ruled = rulings.mapIt(it.decision)
-    waiting = (0 ..< waiting.len).toSeq.filterIt(it notin ruled).mapIt(waiting[it])
+    waiting = (0..<waiting.len).toSeq.filterIt(it notin ruled).mapIt(waiting[it])
 
 
 func isSignoffEarlier*(turn: Turn): bool =
