@@ -605,8 +605,20 @@ const  #  TODO: Document.
     ## List characters that may stand between name of decision and letter of its ruling.
   CLOSINGS_RULING = {'\n', '!', '(', ')', ',', '.', ';'}
     ## List characters after letter of ruling that end it, before any word that follows.
+  OPENINGS_RULING = {'\n', '!', '&', ',', '.', ':', ';', '?'}
+    ## List characters before name of decision that open its ruling, as line or clause opens.
+  ENDINGS_SENTENCE = {'\n', '!', '.', ';', '?'}
+    ## List characters that end sentence of ruling, past which no letter leaves it open.
+  LETTERS_ALTERNATIVE = LETTERS_OPTION - {'a'}
+    ## List letters alone later in sentence of ruling that name other option, so leave it open.
+    ##   `a` reads as article there, as in `D4 a, but a performance claim can be a time`.
   WORD_AND = "and"  ## Spell word that joins two rulings, as `D1 a and D2 b`.
   WORD_OR = "or"  ## Spell word after letter that leaves choice open, as `D2 a or b`.
+  COMMAND_RULE = "/rule"  ## Spell command of skill whose words Architect may type as ruling.
+  TAG_COMMAND = "<command-"  ## Open tag harness may write around command typed.
+  TAG_NAME_RULE = "<command-name>/rule</command-name>"  ## Spell tag of name of `/rule`.
+  TAG_ARGUMENTS_OPEN = "<command-args>"  ## Open words typed after command, in tags.
+  TAG_ARGUMENTS_CLOSE = "</command-args>"  ## Close words typed after command, in tags.
   DIRECTORY_AGENTS* = ".claude/agents"
     ## Name folder whose `*.md` templates name each kind of subagent by `name:` of front matter.
   TOOL_AGENT = "Agent"  ## Name tool that starts subagent.
@@ -4838,6 +4850,19 @@ func isRuling(words: openArray[string]): bool =
   words.anyIt(it.isNamingDecision)
 
 
+func isOpeningRuling(words: openArray[tuple[text, before: string]]; k: int): bool =
+  ## Decide whether name of decision at word `k` of message opens ruling, as `rulingsIn` reads it.
+  ##   It opens message, or line or clause after one of `OPENINGS_RULING`.
+  ##   It follows `and`, or ruling before it, as `D2` of `D1 a D2 b` or of `d1a d2b`.
+  ##   Any other word before it binds it, as `Not D1 a`, `Explain D1 a` and `Go with D1 b` do.
+  if k == 0 or words[k].before.anyIt(it in OPENINGS_RULING): return true
+  let (prev, name) = (words[k-1].text, words[k-1].text.nameRuling)
+  if prev == WORD_AND: return true
+  if name.stop > 0: return prev.len == name.stop + 1 and prev[^1] in LETTERS_OPTION
+  k >= 2 and prev.len == 1 and prev[0] in LETTERS_OPTION and words[k-2].text.isNamingDecision and
+    words[k-1].before.allCharsInSet(SEPARATORS_RULING)
+
+
 func isClosingRuling(
   words: openArray[tuple[text, before: string]]; afters: openArray[string]; k: int
 ): bool =
@@ -4845,13 +4870,41 @@ func isClosingRuling(
   ##   Line end or one of `CLOSINGS_RULING` follows it, or name of next decision, alone or after
   ##       `and`.
   ##   `?`, `/` and `or` after it leave choice open, so none ends there.
+  ##   Other letter alone later in its sentence leaves it open too, as `b` of `D1 a, then b`.
+  ##     Letter after name is that name's, as `b` of `D1 a, D2 b` (`rulingsIn`).
   let after = afters[k]
   if '?' in after or '/' in after: return false
-  if k == words.high: return true
-  let next = words[k + 1].text
-  if next == WORD_OR: return false
-  if after.anyIt(it in CLOSINGS_RULING) or next.isNamingDecision: return true
-  next == WORD_AND and k + 2 < words.len and words[k + 2].text.isNamingDecision
+  if k < words.high:
+    let next = words[k+1].text
+    if next == WORD_OR: return false
+    if not (after.anyIt(it in CLOSINGS_RULING) or next.isNamingDecision or
+        (next == WORD_AND and k + 2 < words.len and words[k+2].text.isNamingDecision)):
+      return false
+
+  # Find other option named later in sentence of ruling.
+  let letter = words[k].text[^1]
+  for j in k + 1 .. words.high:
+    if words[j].before.anyIt(it in ENDINGS_SENTENCE): break
+    let w = words[j].text
+    if w.len == 1 and w[0] in LETTERS_ALTERNATIVE - {letter} and
+        not words[j-1].text.isNamingDecision:
+      return false
+  true
+
+
+func textRuling(message: string): string =
+  ## Read words of message that may rule: words typed after `/rule`, else whole message.
+  ##   Harness writes command typed as plain text, as `/refresh` of delegate `c2bb26f2`.
+  ##     `test_hooks.nim` models form in tags too, whose words stand in `<command-args>`.
+  ##   Command in tags other than `/rule` rules nothing.
+  let text = message.strip
+  if text.startsWith(TAG_COMMAND):
+    let (at, stop) = (text.find(TAG_ARGUMENTS_OPEN), text.find(TAG_ARGUMENTS_CLOSE))
+    if TAG_NAME_RULE notin text or at < 0 or stop < at: return ""
+    return text[at+TAG_ARGUMENTS_OPEN.len..<stop]
+  let is_rule = text.startsWith(COMMAND_RULE) and
+    (text.len == COMMAND_RULE.len or text[COMMAND_RULE.len] in Whitespace)
+  if is_rule: text[COMMAND_RULE.len..^1] else: message
 
 
 func rulingsIn(
@@ -4861,31 +4914,33 @@ func rulingsIn(
   ##   Ruling is index of decision in `waiting`, and of option that it names (#1435).
   ##   Name is whole, as `#1435D2`, or last digits of its home, as `35D2` or `5D2`, or bare `D2`.
   ##     Letter follows it after spaces, `:`, `=` or `,`, or glued, as `d2a`; case reads alike.
-  ##   Letter alone answers only decision that waits, where it opens message.
-  ##   Letter ends ruling only where `isClosingRuling` holds.
-  ##     So `D2 a bit more` gives none, and so do `?`, `/` and `or` after letter (GUIDE.md).
+  ##   Name rules only where it opens ruling (`isOpeningRuling`), as `Not D1 a` does not.
+  ##     Letter ends ruling only where `isClosingRuling` holds.
+  ##       So `D2 a bit more` gives none, and so do `?`, `/` and `or` after letter (GUIDE.md).
+  ##   Letter alone answers only decision that waits, where it is whole message.
+  ##   `/rule` that opens message rules by words typed after it (`textRuling`).
   ##   Name that fits two decisions or none gives none, as does letter that names no option.
-  ##     Decision that message names with two letters gives none.
-  ##   Rulings come in order of first name.
-  ##   Cost: ruling in other words gives none, as `So just log what I chose` of #1435D2.
+  ##     Decision whose names take two letters gives none, wherever they stand.
+  ##       So `D1 a, then D1 b` gives none, though second name opens no ruling.
+  ##   Rulings come in order of first name that opens one.
+  ##   Cost: ruling in other words gives none, as `Go with D1 b` or `b, thanks`.
+  ##     So delegate logs it by hand, as #1435D2 of `So just log what I chose`.
+  ##   Cost: `a` later in sentence reads as article, so `D1 b, unless a is cheaper` rules `b`.
   ##   Cost: hash of commit shaped as name and letter, as `52d3a`, reads as ruling where it fits.
   var
     words: seq[tuple[text, before: string]]
     word, gap: string
-    options: Table[int, int]  # Option of each decision named; -1 where two letters differ.
-    order: seq[int]  # Decisions in order of first name.
+    lut_letters_by_decision: Table[int, set[char]]  # Letters that name each decision anywhere.
+    ruled: seq[int]  # Decisions whose ruling opens, in order of first.
 
-  template take(decision: int, letter: char) =
-    ## Record option of letter for decision, where decision holds that option.
-    let option = ord(letter) - ord('a')
-    if option < waiting[decision].options.len:
-      if decision notin options:
-        options[decision] = option
-        order.add decision
-      elif options[decision] != option: options[decision] = -1
+  template take(decision: int; letter: char; is_ruling: bool) =
+    ## Record letter that names decision, and ruling of decision, where decision holds option.
+    if ord(letter) - ord('a') < waiting[decision].options.len:
+      lut_letters_by_decision.mgetOrPut(decision, {}).incl letter
+      if is_ruling and decision notin ruled: ruled.add decision
 
   # Split message into lowercase words, each with text before it.
-  for c in message.toLowerAscii & "\n":
+  for c in message.textRuling.toLowerAscii & "\n":
     if c in LETTERS_WORD:
       word.add c
       continue
@@ -4896,29 +4951,32 @@ func rulingsIn(
   if words.len == 0: return
   let afters = words.toOpenArray(1, words.high).mapIt(it.before) & gap  # Text after each word.
 
-  # Read letter that opens message, then each name with its letter.
+  # Read letter that is whole message, then each name with its letter.
   let first = words[0].text
-  if first.len == 1 and first[0] in LETTERS_OPTION and waiting.len == 1 and
+  if words.len == 1 and first.len == 1 and first[0] in LETTERS_OPTION and waiting.len == 1 and
       isClosingRuling(words, afters, 0):
-    take(0, first[0])
+    take(0, first[0], is_ruling = true)
   for k, w in words:
     let name = w.text.nameRuling
     if name.stop == 0: continue
     var (letters, at) = (w.text[name.stop .. ^1], k)
-    if letters.len == 0 and k < words.high and
-        words[k + 1].before.allCharsInSet(SEPARATORS_RULING):
-      (letters, at) = (words[k + 1].text, k + 1)
-    if letters.len != 1 or letters[0] notin LETTERS_OPTION or
-        not isClosingRuling(words, afters, at):
-      continue
+    if letters.len == 0 and k < words.high and words[k+1].before.allCharsInSet(SEPARATORS_RULING):
+      (letters, at) = (words[k+1].text, k + 1)
+    if letters.len != 1 or letters[0] notin LETTERS_OPTION: continue
     var fits: seq[int]
     for i, d in waiting:
       if d.number == name.number and
           (name.home.len == 0 or (d.home > 0 and ($d.home).endsWith(name.home))):
         fits.add i
-    if fits.len == 1: take(fits[0], letters[0])
-  for decision in order:
-    if options[decision] >= 0: result.add (decision: decision, option: options[decision])
+    if fits.len != 1: continue
+    let is_ruling = isOpeningRuling(words, k) and isClosingRuling(words, afters, at)
+    take(fits[0], letters[0], is_ruling = is_ruling)
+
+  # Keep each ruling whose decision takes one letter alone.
+  for decision in ruled:
+    let letters = lut_letters_by_decision[decision]
+    if letters.card != 1: continue
+    for letter in letters: result.add (decision: decision, option: ord(letter) - ord('a'))
 
 
 func decisionsSignoff(message: string): seq[Decision] =
