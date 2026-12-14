@@ -156,8 +156,7 @@ suite "baseline score":
     for state in [State.Annulled, State.Waiting]:
       check initChoice(@[0.7, 0.3], 0, state).scoreBaseline.isNone
     check initChoice(@[0.7], 0).scoreBaseline.isNone
-    check initChoice(@[0.7, 0.3], 2).scoreBaseline.isNone
-    check initChoice(@[0.7, 0.3], -1).scoreBaseline.isNone
+    check initChoice(@[0.7, 0.3], 2).scoreBaseline.isNone  # option -1 builds no choice
     for chance in [1.3, -0.3, NaN]:  # chance of option ruled outside 0 to 1
       check initChoice(@[0.7, chance], 1).scoreBaseline.isNone
 

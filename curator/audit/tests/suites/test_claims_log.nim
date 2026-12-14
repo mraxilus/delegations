@@ -869,6 +869,13 @@ suite "Log of claims":
     check "claims { choice { chances: 0.55 chances: 0.45 } }".claimLine.choice ==
       some(Choice(chances: @[0.55, 0.45]))
 
+    # Read back option of each letter as written, and hold no option without letter.
+    for chosen in 0 .. ord('z') - ord('a'):
+      let row = Claim(choice: some(Choice(chances: @[0.5, 0.5], chosen: chosen))).lineClaim
+      check row.claimLine.choice.get.chosen == chosen
+    check low(Choice.chosen) == 0
+    check high(Choice.chosen) == ord('z') - ord('a')
+
 
   test "ruling of current model turn is row of pick with its choice, and earlier turn none":
     let picks = [
