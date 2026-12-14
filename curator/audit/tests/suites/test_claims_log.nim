@@ -1013,6 +1013,23 @@ suite "Log of claims":
     expect ValueError: discard claimLine("claims { text: \"\\x\" }")  # escape cut short
     expect ValueError: discard claimLine("claims { text: \"\\x0\" }")
 
+    # Refuse each row of one fault that `protoc` refuses too (#1441).
+    for row in [
+      "claims { text: [\"a\", \"b\"] }",  # list for field of one value
+      "claims { choice { chosen: [\"a\"] } }",
+      "claims { choice { chosen: \"a\" labels: [\"x\", ] } }",  # empty value of list
+      "claims { choice { chosen: \"a\" labels: [, \"x\"] } }",
+      "claims { text: \"a\" text: \"b\" }",  # field of one value twice
+      "claims { choice { chosen: \"a\" chosen: \"b\" } }",
+      "claims { number { low: 1 } number { low: 2 } }",
+      "claims { text: a }",  # text with no quotes, and number or enum in quotes
+      "claims { choice { chosen: b } }",
+      "claims { confidence: \"0.5\" }",
+      "claims { state: \"STATE_HIT\" }",
+    ]:
+      expect ValueError: discard row.claimLine
+    expect ValueError: discard priorLine("prior { date_first: 2026-11-20 }")
+
 
   test "tree joins rows of each log it holds, by order of path, and reads no other file":
     let
