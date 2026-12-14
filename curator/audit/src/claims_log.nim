@@ -713,6 +713,8 @@ func fieldsLine(
 func claimLine*(line: string): Claim =
   ## Read claim of one row that `lineClaim` writes, each field by its name.
   ##   `ValueError` for row that `fieldsLine` refuses, or that holds unknown field or value.
+  ##   `ValueError` too for choice that names no option chosen, which default reads as `a` (#1441).
+  var has_chosen = false
   for (_, nest, name, value) in line.fieldsLine(OPENING_ROW, [FIELD_NUMBER, FIELD_CHOICE]):
     if nest == FIELD_NUMBER:
       case name
@@ -729,7 +731,9 @@ func claimLine*(line: string): Claim =
       of "": result.choice = some(Choice())
       of "chances": result.choice.get.chances.add value.parseFloat
       of "labels": result.choice.get.labels.add value
-      of "chosen": result.choice.get.chosen = value.indexLetter
+      of "chosen":
+        result.choice.get.chosen = value.indexLetter
+        has_chosen = true
       else: raise newException(ValueError, &"Choice of row holds unknown field; got `{name}`.")
       continue
     case name
@@ -751,6 +755,10 @@ func claimLine*(line: string): Claim =
     of "result": result.result = value
     of "cause": result.cause = value
     else: raise newException(ValueError, &"Row of log holds unknown field; got `{name}`.")
+
+  # Refuse choice whose option ruled would read as `a`, its default.
+  if result.choice.isSome and not has_chosen:
+    raise newException(ValueError, &"Choice of row names no option chosen; got `{line}`.")
 
 
 func priorLine*(line: string): Prior =
