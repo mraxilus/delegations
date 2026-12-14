@@ -841,39 +841,50 @@ suite "Log of claims":
     check protoc("--encode", "prior { tallies { hit: 1 } }\n").code != 0  # misspelt field
 
 
-  test "row of pick writes chances and labels as lists and option chosen as letter (#1441)":
+  test "row of pick writes each option as block of chance and label, and option chosen as letter":
     let
       pick = Claim(date: "2026-12-14", delegate: DELEGATE, project: "curator", kind: KIND_PICK,
         call: "#1435D2", text: "Log the count of matches too?", confidence: 0.55,
         state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u1/1",
         key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
-        choice: some(Choice(chances: @[0.55, 0.45], labels: @["Score both", "Count \"all\""],
-          chosen: 1)))
-      first = Claim(text: "a", state: State.Hit, marker: Marker.Delegate,
-        choice: some(Choice(chances: @[0.7, 0.2, 0.1])))
+        choice: some(Choice(options: @[OptionChoice(chance: 0.55, label: "Score both"),
+          OptionChoice(chance: 0.45, label: "Count \"all\"")], chosen: 1)))
+      first = Claim(text: "a", state: State.Hit, marker: Marker.Delegate, choice: some(Choice(
+        options: @[OptionChoice(chance: 0.7), OptionChoice(label: "Home"), OptionChoice()])))
       lines = [pick.lineClaim, first.lineClaim]
-    check lines[0].endsWith(" choice { chances: [0.55, 0.45] labels: [\"Score both\", " &
-      "\"Count \\\"all\\\"\"] chosen: \"b\" } }")
-    check lines[1].endsWith(" choice { chances: [0.7, 0.2, 0.1] chosen: \"a\" } }")  # `a` stands
+    check lines[0].endsWith(" choice { options: [{chance: 0.55 label: \"Score both\"}, " &
+      "{chance: 0.45 label: \"Count \\\"all\\\"\"}] chosen: \"b\" } }")  # 7700438449
+    check lines[1].endsWith(" choice { options: [{chance: 0.7}, {label: \"Home\"}, {}] " &
+      "chosen: \"a\" } }")  # defaults stay out, and `a` stands
     check lines.mapIt(it.claimLine) == @[pick, first]
     let (encoded, code) = protoc("--encode", HEADER_LOG & lines.mapIt(it & "\n").join)
     check code == 0
     let (decoded, back) = protoc("--decode", encoded)
     check back == 0
-    for field in ["chances: 0.55", "chances: 0.45", "labels: \"Score both\"",
-        "labels: \"Count \\\"all\\\"\"", "chosen: \"b\"", "chances: 0.1", "chosen: \"a\"",
-        "key: \"s1/#1435D2/1/STATE_MISS\"", "kind: \"pick\""]:
+    let blocks = decoded.splitLines.mapIt(it.strip).join("\n")  # Each line of `protoc` bare.
+    for option in ["chance: 0.55\nlabel: \"Score both\"",
+        "chance: 0.45\nlabel: \"Count \\\"all\\\"\"", "chance: 0.7", "label: \"Home\""]:
+      check "options {\n" & option & "\n}" in blocks  # `protoc` reads chance and label as pair
+    check "options {\n}" in blocks
+    for field in ["chosen: \"b\"", "chosen: \"a\"", "key: \"s1/#1435D2/1/STATE_MISS\"",
+        "kind: \"pick\""]:
       check decoded.splitLines.anyIt(it.strip == field)
 
-    # Read list and entry for each value alike, as text format does, and empty list as none.
-    let listed = "claims { choice { chances: [ 0.55 , 0.45 ] labels: [] chosen: \"b\" } }"
-    check listed.claimLine.choice == some(Choice(chances: @[0.55, 0.45], chosen: 1))
-    check "claims { choice { chances: 0.55 chances: 0.45 chosen: \"a\" } }".claimLine.choice ==
-      some(Choice(chances: @[0.55, 0.45]))
+    # Read each form of list of blocks that `protoc` reads, and empty list as none.
+    let split = some(Choice(options: @[OptionChoice(chance: 0.55), OptionChoice(chance: 0.45)],
+      chosen: 1))
+    for options in ["options: [ {chance: 0.55} , {chance: 0.45} ]",
+        "options [{chance: 0.55}, {chance: 0.45}]",
+        "options { chance: 0.55 } options { chance: 0.45 }",
+        "options: {chance: 0.55} options: [{chance: 0.45}]",
+        "options: [{chance: 0.55}] options: [] options {chance: 0.45}"]:
+      let row = "claims { choice: { " & options & " chosen: \"b\" } }"
+      check row.claimLine.choice == split
+      check protoc("--encode", row & "\n").code == 0
 
     # Read back option of each letter as written, and hold no option without letter.
     for chosen in 0 .. ord('z') - ord('a'):
-      let row = Claim(choice: some(Choice(chances: @[0.5, 0.5], chosen: chosen))).lineClaim
+      let row = Claim(choice: some(Choice(chosen: chosen))).lineClaim
       check row.claimLine.choice.get.chosen == chosen
     check low(Choice.chosen) == 0
     check high(Choice.chosen) == ord('z') - ord('a')
@@ -881,18 +892,19 @@ suite "Log of claims":
 
   test "ruling of current model turn is row of pick with its choice, and earlier turn none":
     let picks = [
-      Pick(name: "#1435D1", question: "Order the decisions by home?", chances: @[0.7, 0.2, 0.1],
-        chosen: 0, labels: @["Keep", "Home", "Chance"], turn: 1, position: 1, uuid: "u1",
-        timestamp: STAMP, delegate: DELEGATE),
-      Pick(name: "#1435D2", question: "Log the count of matches too?", chances: @[0.55, 0.45],
-        chosen: 1, labels: @["Score", "Count"], turn: 2, position: 2, uuid: "u2",
-        timestamp: "2026-12-14T02:11:48.752Z", delegate: DELEGATE),
+      Pick(name: "#1435D1", question: "Order the decisions by home?",
+        options: @[(0.7, "Keep"), (0.2, "Home"), (0.1, "Chance")], chosen: 0, turn: 1,
+        position: 1, uuid: "u1", timestamp: STAMP, delegate: DELEGATE),
+      Pick(name: "#1435D2", question: "Log the count of matches too?",
+        options: @[(0.55, "Score"), (0.45, "Count")], chosen: 1, turn: 2, position: 2,
+        uuid: "u2", timestamp: "2026-12-14T02:11:48.752Z", delegate: DELEGATE),
     ]
     check claimsPicks(picks, 3, "curator") == @[Claim(date: "2026-12-14", delegate: DELEGATE,
       project: "curator", kind: KIND_PICK, call: "#1435D2", text: "Log the count of matches too?",
       confidence: 0.55, state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u2/2",
       key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
-      choice: some(Choice(chances: @[0.55, 0.45], labels: @["Score", "Count"], chosen: 1)))]
+      choice: some(Choice(options: @[OptionChoice(chance: 0.55, label: "Score"),
+        OptionChoice(chance: 0.45, label: "Count")], chosen: 1)))]
     check claimsPicks(picks, 2, "curator").mapIt((it.call, it.state, it.result)) ==
       @[("#1435D1", State.Hit, "a. Keep")]
     check claimsPicks(picks, 3, "curator", is_reply = true).mapIt(it.call) ==
@@ -900,18 +912,10 @@ suite "Log of claims":
     check claimsPicks(picks, 4, "curator").len == 0
 
     # Write no row for pick that holds no chance of option it names, since none scores it (#1441).
-    for (chances, chosen) in [(newSeq[float](), 0), (@[0.55, 0.45], 2), (@[0.55, 0.45], -1),
-        (newSeqWith(30, 1 / 30), 27)]:  # option past `z` takes no letter
+    for (count, chosen) in [(0, 0), (2, 2), (2, -1), (30, 27)]:  # option past `z` takes no letter
       var faulty = picks[1]
-      (faulty.chances, faulty.chosen) = (chances, chosen)
-      faulty.labels = newSeq[string](chances.len)
+      (faulty.options, faulty.chosen) = (newSeqWith(count, (1 / count, "Score")), chosen)
       check claimsPicks([faulty], 3, "curator").len == 0
-
-    # Write no row for pick whose labels and chances differ in count, as row would hold both.
-    for labels in [newSeq[string](), @["Score"], @["Score", "Count", "Other"]]:
-      var unlabelled = picks[1]
-      unlabelled.labels = labels
-      check claimsPicks([unlabelled], 3, "curator").len == 0
 
 
   test "stop logs ruling of Architect on decision of sign-off once, as row of pick (#1435)":
@@ -929,8 +933,9 @@ suite "Log of claims":
     let row = readFile(root / pathLog(BRANCH)).claimsLog[0]
     check (row.kind, row.call, row.state, row.result) ==
       (KIND_PICK, "#1435D1", State.Miss, "b. Home")
-    check row.choice ==
-      some(Choice(chances: @[0.7, 0.2, 0.1], labels: @["Keep", "Home", "Chance"], chosen: 1))
+    check row.choice == some(Choice(options: @[OptionChoice(chance: 0.7, label: "Keep"),
+      OptionChoice(chance: 0.2, label: "Home"), OptionChoice(chance: 0.1, label: "Chance")],
+      chosen: 1))
     check (row.project, row.address) == (PROJECT, DELEGATE & "/u2/1")
     removeDir(root)
 
@@ -984,13 +989,14 @@ suite "Log of claims":
     check schema.fieldsMessage("Claim") == @FIELDS_CLAIM
     check schema.fieldsMessage("Number") == @FIELDS_NUMBER
     check schema.fieldsMessage("Choice") == @FIELDS_CHOICE
+    check schema.fieldsMessage("OptionChoice") == @FIELDS_OPTION_CHOICE
     check schema.fieldsMessage("Log") == @["claims", "prior"]
     check schema.fieldsMessage("Prior") == @FIELDS_PRIOR
     check schema.fieldsMessage("Tally") == @FIELDS_TALLY
     check schema.fieldsMessage("Choice", label = "repeated") == @FIELDS_REPEATED_CHOICE
     check schema.fieldsMessage("Prior", label = "repeated") == @FIELDS_REPEATED_PRIOR
     check schema.fieldsMessage("Tally", label = "repeated") == @FIELDS_REPEATED_TALLY
-    for message in ["Claim", "Number"]:
+    for message in ["Claim", "Number", "OptionChoice"]:
       check schema.fieldsMessage(message, label = "repeated").len == 0
 
 
@@ -1005,10 +1011,12 @@ suite "Log of claims":
     expect ValueError: discard claimLine("claims { choice { chosen: \"a\" mean: 1 } }")
     for chosen in ["1", "\"B\"", "\"ab\"", "\"\""]:  # index, or no lowercase letter alone
       expect ValueError: discard claimLine("claims { choice { chosen: " & chosen & " } }")
-    expect ValueError: discard claimLine("claims { choice { chances: [0.5, 0.5] } }")  # none chosen
-    for list in ["[0.5 0.5]", "[0.5,", "[0.5, 0.4"]:  # no comma, no value, unclosed
-      let row = "claims { choice { chosen: \"a\" chances: " & list & " } }"
+    expect ValueError: discard claimLine("claims { choice { options: [{chance: 0.5}] } }")  # none
+    for list in ["[{chance: 0.5} {}]", "[{chance: 0.5},", "[{chance: 0.5}"]:  # no comma, item, end
+      let row = "claims { choice { chosen: \"a\" options: " & list & " } }"
       expect ValueError: discard row.claimLine
+    for list in ["[1 2]", "[1,", "[1, 2"]:
+      expect ValueError: discard priorLine("prior { keys: " & list & " }")
     expect ValueError: discard claimLine("claims { } text: \"a\" }")  # text after closing brace
     expect ValueError: discard claimLine("claims { number { number { low: 1 } } }")  # in block
     expect ValueError: discard claimLine("claims { text \"a\" }")  # no colon after name
@@ -1024,8 +1032,8 @@ suite "Log of claims":
     for row in [
       "claims { text: [\"a\", \"b\"] }",  # list for field of one value
       "claims { choice { chosen: [\"a\"] } }",
-      "claims { choice { chosen: \"a\" labels: [\"x\", ] } }",  # empty value of list
-      "claims { choice { chosen: \"a\" labels: [, \"x\"] } }",
+      "claims { choice { chosen: \"a\" options: [{chance: 0.5}, ] } }",  # empty item of list
+      "claims { choice { chosen: \"a\" options: [, {chance: 0.5}] } }",
       "claims { text: \"a\" text: \"b\" }",  # field of one value twice
       "claims { choice { chosen: \"a\" chosen: \"b\" } }",
       "claims { number { low: 1 } number { low: 2 } }",
@@ -1033,8 +1041,16 @@ suite "Log of claims":
       "claims { choice { chosen: b } }",
       "claims { confidence: \"0.5\" }",
       "claims { state: \"STATE_HIT\" }",
-      "claims { choice { chances: [0.5, 0.5] chosen: \"b\" : \"c\" } }",  # field of no name
+      "claims { choice { options: [{chance: 0.5}] chosen: \"b\" : \"c\" } }",  # field of no name
       "claims { number { low: 1 : 2 } }",
+      "claims { choice { options: [{chance: 0.5}, 0.4] chosen: \"a\" } }",  # value for block
+      "claims { choice { options: 0.4 chosen: \"a\" } }",
+      "claims { choice: [{chosen: \"a\"}] }",  # list of blocks for block of one value
+      "claims { choice { options: [{chance: 0.5 chance: 0.4}] chosen: \"a\" } }",  # in option
+      "claims { choice { options: [{chance: [0.5]}] chosen: \"a\" } }",
+      "claims { choice { options: [{label: x}] chosen: \"a\" } }",
+      "claims { choice { options: [{chance: 0.5 {}}] chosen: \"a\" } }",
+      "claims { options: [{chance: 0.5}] }",  # option outside choice
     ]:
       expect ValueError: discard row.claimLine
     expect ValueError: discard priorLine("prior { date_first: 2026-11-20 }")

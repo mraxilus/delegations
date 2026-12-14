@@ -59,7 +59,7 @@ func initChoice(chances: seq[float]; chosen: int; state = State.Unspecified): Cl
   ##     Other state stands where one is given.
   let marked = (if state != State.Unspecified: state elif chosen == 0: State.Hit else: State.Miss)
   Claim(kind: KIND_PICK, confidence: chances[0], state: marked,
-    choice: some(Choice(chances: chances, chosen: chosen)))
+    choice: some(Choice(options: chances.mapIt(OptionChoice(chance: it)), chosen: chosen)))
 
 
 func initClaimCall(call: string; confidence: float; state: State; delegate = "d"): Claim =

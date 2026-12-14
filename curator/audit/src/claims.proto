@@ -70,17 +70,22 @@ message Claim {
   Number number = 16;  // Percentiles and outcome of claim that is number; absent otherwise.
   string result = 17;  // Cell under `Result`.
   string cause = 18;  // Cell under `Cause`: why claim missed, or why delegate doubted it.
-  Choice choice = 19;  // Chances of options of decision that ruling resolves; absent otherwise.
+  Choice choice = 19;  // Options of decision that ruling resolves, and option ruled; else absent.
 }
 
-// Define decision as question of several outcomes: chance of pick and label of each option, and
-//   option ruled (#1435).
-//   Row writes each repeated field as list, as `chances: [0.55, 0.45]`, as `D2 b` of #1441 rules.
-//   Letter names option ruled, so row shows it for `a` too.
+// Define decision as question of several outcomes: each option, and option ruled (#1435).
+//   Row writes options as list of blocks, as `options: [{chance: 0.55 label: "Score both"}]`.
+//     So no chance stands without its label, as `D3 a` of #1441 rules.
+//   Letter names option ruled, so row shows it for `a` too, as `D2 b` of #1441 rules.
 message Choice {
-  repeated double chances = 1;  // Chance of pick of each option, in order of letters, as fraction.
-  repeated string labels = 2;  // Label of each option, in order of letters.
-  string chosen = 3;  // Letter of option that ruling of Architect names, as `b`.
+  repeated OptionChoice options = 1;  // Each option, in order of letters.
+  string chosen = 2;  // Letter of option that ruling of Architect names, as `b`.
+}
+
+// Define one option of decision: chance of its pick, and its label (#1441).
+message OptionChoice {
+  double chance = 1;  // Chance of pick of option, as fraction.
+  string label = 2;  // Label of option, as decision of sign-off gives it.
 }
 
 // Define number claim: its three percentiles, value its result gives, and unit that fixes range.

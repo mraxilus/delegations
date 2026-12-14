@@ -236,8 +236,8 @@ func scoreBaseline*(claim: Claim): Option[float] =
   if claim.number.isSome: return none(float)
   if claim.choice.isSome and claim.state in {State.Hit, State.Miss}:
     let choice = claim.choice.get
-    if choice.chances.len < 2 or choice.chosen notin 0..<choice.chances.len: return none(float)
-    let (n, p) = (float(choice.chances.len), choice.chances[choice.chosen])
+    if choice.options.len < 2 or choice.chosen notin 0..<choice.options.len: return none(float)
+    let (n, p) = (float(choice.options.len), choice.options[choice.chosen].chance)
     if p notin 0.0..1.0: return none(float)  # NaN too
     return some(SCALE_SCORE * ln(n * max(p, FLOOR_CHANCE)) / ln(n))
   let confidence = claim.confidence

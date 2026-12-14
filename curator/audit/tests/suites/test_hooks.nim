@@ -3023,9 +3023,8 @@ suite "Hooks":
         check picks[0] == Pick(
           name: "#310D1",
           question: "Keep the names `rga4d` and `cga5d` in the tests?",
-          chances: @[0.75, 0.25],
+          options: @[(0.75, "Keep"), (0.25, "Rename")],
           chosen: 1,
-          labels: @["Keep", "Rename"],
           turn: 1,
           position: 1,
           uuid: "u1",
@@ -3059,7 +3058,7 @@ suite "Hooks":
       two = SIGNOFF.replace("\n**ℹ️ #331D1.", DECISION_SECOND & "\n**ℹ️ #331D1.")
       named = (lineSaid(two) & lineArchitect("D1 a and D2 b") & lineSaid("Done.")).parseTurn.picks
     check named.mapIt((it.name, it.chosen, it.position)) == @[("#310D1", 0, 1), ("#310D2", 1, 2)]
-    check named[1].chances == @[0.6, 0.4]
+    check named[1].options.mapIt(it.chance) == @[0.6, 0.4]
     check (lineSaid(two) & lineArchitect("a")).parseTurn.picks.len == 0  # two decisions wait
     let later = (lineSaid(two) & lineArchitect("D2 b") & lineSaid("Done.") &
       lineArchitect("a", uuid = "u2") & lineSaid("Done.")).parseTurn.picks

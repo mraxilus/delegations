@@ -361,9 +361,9 @@ type  #  TODO: Document.
     ##   Log of claims scores it as question of several outcomes (#1435).
     name*: string  ## Name decision whole, as `#1435D2`.
     question*: string  ## Hold question of its heading.
-    chances*: seq[float]  ## List chance of pick of each option, in order of letters, as fraction.
+    options*: seq[tuple[chance: float, label: string]]
+      ## List chance of pick, as fraction, and label of each option, in order of letters (#1441).
     chosen*: int  ## Locate option that ruling names, from 0, so `0` is `a`.
-    labels*: seq[string]  ## List label of each option, in order of letters (#1441).
     turn*: int  ## Locate model turn holding message of ruling, by index from 0.
     position*: int  ## Count rulings of that message up to this one, from 1.
     uuid*: string  ## Hold `uuid` of entry of message; empty where entry gives none.
@@ -5433,9 +5433,8 @@ proc parseTurn*(transcript: string): Turn =
       result.picks.add Pick(
         name: d.name,
         question: d.question,
-        chances: d.options.mapIt(it.chance / CHANCES_SUM),
+        options: d.options.mapIt((chance: it.chance / CHANCES_SUM, label: it.label)),
         chosen: option,
-        labels: d.options.mapIt(it.label),
         turn: turns[i],
         position: n + 1,
         uuid: e{"uuid"}.getStr,
