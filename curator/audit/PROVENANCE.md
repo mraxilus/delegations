@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 04e30481a57789dc5b087701a5ab1988d60c42a8 |
+| Pruned  | 160b2915a661497063ae3f725dcda955ce3a4ca7 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -4243,9 +4243,8 @@ tokens where the text holds `tokens`, else a count.
   `170.000` gives none. A glued mark of time, as `12m`, gives none (SI Brochure, 5.4.3). So does `m`
   after a space, the metre of SI. Cost: a scale it lacks, as `bn`, is text, and a space joins three
   digits of another figure as a group, as `5 100-line files`.
-- Verified by `suites/test_hooks.nim`: each mark, form of digits and scale, glued or after a space,
-  and a letter, digit or mark after it. It holds each unit, mix and order of the cells of an
-  estimate, and each cost above. It holds four spaces of Unicode and six runes of no width.
+- Verified by `suites/test_hooks.nim`: each mark, form of digits, scale, unit, mix and order of
+  cells. It holds each cost above, four spaces of Unicode and six runes of no width.
 
 **A row of a table with column `#` names its claim by number, and quotes its text whole.**
 `isQuoting` holds both, as D5 b of #969 holds a cell to a whole claim. A row of `No prediction`
@@ -4393,12 +4392,14 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 
 **`stop` adds a row of kind `pick` for each ruling of the Architect on a decision, as D2 b of #1435
 rules (comment 7685360788).** It reads each ruling in the forms of `GUIDE.md`, A decision, against
-the ⚠️ decisions of the last sign-off before it. A ruling ends the wait of its decision. A letter
-ends at a line end, a mark or a name, so `D2 a bit more` and `D2 a?` give none. A decision whose
-chances do not descend and sum to 100% gives no row, yet waits. The confidence is the chance of the
-top option, and `choice` holds each chance and the option ruled. Rejected: a claim of the
-recommendation. Cost: a ruling in other words gives none. A row takes each chance from the sign-off,
-and none from an explanation. Verified by `suites/test_hooks.nim` and `suites/test_claims_log.nim`.
+the ⚠️ decisions of the last sign-off before it. A ruling ends the wait of its decision.
+
+- A letter ends at a line end, a mark or a name, so `D2 a bit more` and `D2 a?` give none. A
+  decision whose chances do not descend and sum to 100% gives no row, yet waits.
+- The confidence is the chance of the top option, and `choice` holds each chance and the option
+  ruled. Rejected: a claim of the recommendation. Cost: a ruling in other words gives none. A row
+  takes each chance from the sign-off, and none from an explanation.
+- Verified by `suites/test_hooks.nim` and `suites/test_claims_log.nim`.
 
 **The branch of the checkout names the log, in the scope that its role may write.**
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
@@ -4443,8 +4444,7 @@ names each new kind where it fits `SUBJECT_MAX`, and else the subagents.
 - Rejected: a tree hash that skips the log (proposal 2 of #1059), so no check judges pushed rows.
 
 **The log of the root curator holds the 372 claims of the effort study of #963.** A script wrote
-them by `lineClaim`, as D3 a of #964 rules (comment 7065645801). No row names a model (#1025). By
-hand on 2026-11-26, `protoc` and `koch figures` read each of the 767 rows, and no key repeats.
+them by `lineClaim`, as D3 a of #964 rules (comment 7065645801), and no row names a model (#1025).
 
 **`lineClaim` writes the text format, and `protoc` reads it back in the suite.** This is an
 exception to `CONTRIBUTOR.md`, Data, which the Architect ruled on #989 (comment 7053329096). The
