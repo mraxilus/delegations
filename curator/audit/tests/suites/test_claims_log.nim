@@ -866,7 +866,7 @@ suite "Log of claims":
     # Read list and entry for each value alike, as text format does, and empty list as none.
     let listed = "claims { choice { chances: [ 0.55 , 0.45 ] labels: [] chosen: \"b\" } }"
     check listed.claimLine.choice == some(Choice(chances: @[0.55, 0.45], chosen: 1))
-    check "claims { choice { chances: 0.55 chances: 0.45 } }".claimLine.choice ==
+    check "claims { choice { chances: 0.55 chances: 0.45 chosen: \"a\" } }".claimLine.choice ==
       some(Choice(chances: @[0.55, 0.45]))
 
     # Read back option of each letter as written, and hold no option without letter.
@@ -995,12 +995,13 @@ suite "Log of claims":
     expect ValueError: discard claimLine("claims { result { low: 1 } }")
     expect ValueError: discard claimLine("claims { number { mean: 1 } }")
     expect ValueError: discard claimLine("claims { number { unit: UNIT_GOOD } }")
-    expect ValueError: discard claimLine("claims { choice { mean: 1 } }")
+    expect ValueError: discard claimLine("claims { choice { chosen: \"a\" mean: 1 } }")
     for chosen in ["1", "\"B\"", "\"ab\"", "\"\""]:  # index, or no lowercase letter alone
       expect ValueError: discard claimLine("claims { choice { chosen: " & chosen & " } }")
-    expect ValueError: discard claimLine("claims { choice { chances: [0.5 0.5] } }")  # no comma
-    expect ValueError: discard claimLine("claims { choice { chances: [0.5, } }")  # no value
-    expect ValueError: discard claimLine("claims { choice { chances: [0.5, 0.4 } }")  # unclosed
+    expect ValueError: discard claimLine("claims { choice { chances: [0.5, 0.5] } }")  # none chosen
+    for list in ["[0.5 0.5]", "[0.5,", "[0.5, 0.4"]:  # no comma, no value, unclosed
+      let row = "claims { choice { chosen: \"a\" chances: " & list & " } }"
+      expect ValueError: discard row.claimLine
     expect ValueError: discard claimLine("claims { } text: \"a\" }")  # text after closing brace
     expect ValueError: discard claimLine("claims { number { number { low: 1 } } }")  # in block
     expect ValueError: discard claimLine("claims { text \"a\" }")  # no colon after name
