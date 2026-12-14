@@ -42,6 +42,15 @@
 ##     Placeholder (`isPlaceholderCause`) and table with no such column give none.
 ##     Stop that refuses writes no row, and its reply reads refused turn too (`logStop`, #1380).
 ##       So cause that reply adds reaches log, where reply writes its row again.
+##   Ruling of Architect on decision of sign-off is claim too, of kind `pick` (`claimsPicks`).
+##     Architect asked for it on #1435, as `D2 b` there rules.
+##       Row logs what ruling chose, against chance of each option.
+##     Stop reads ruling in each form GUIDE.md gives, and no other (`rulingsIn`).
+##     Text is question, call is name of decision, and confidence is chance of top option.
+##       So band reads claim of yes or no on top option.
+##     `choice` holds chance of each option and option ruled, which score reads whole.
+##     Row takes no tokens, cost, effort or cause, since no subagent ran.
+##     Rejected: claim of recommendation, which `D2 b` of #1435 leaves out.
 ##   Date, delegate and address come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
 ##   Key is delegate, id of call, number or position of claim in its block, and state (`keysIn`).
 ##     So reflection written again in later turn adds no row.
@@ -107,6 +116,11 @@ type  #  TODO: Document.
     unit*: UnitNumber
       ## Name unit cells of estimate or text of bullet name; unspecified where none.
 
+  Choice* = object
+    ## Define decision as question of several outcomes: chance of each option, and option ruled.
+    chances*: seq[float]  ## List chance of pick of each option, in order of letters, as fraction.
+    chosen*: int  ## Locate option that ruling of Architect names, from 0.
+
   Claim* = object  ## Define one row of log: message `Claim` of `claims.proto`.
     date*: string  ## Name day of reflection, as `2026-11-20`.
     delegate*: string  ## Name delegate by `sessionId` of entry of reflection.
@@ -128,6 +142,7 @@ type  #  TODO: Document.
     number*: Option[Number]  ## Hold percentiles and outcome; none where claim is no number.
     result*: string  ## Quote cell under `Result`.
     cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
+    choice*: Option[Choice]  ## Hold chances of decision that ruling resolves; none otherwise.
 
   Tally* = object
     ## Define tally of prior, as message `Tally` of `claims.proto`.
@@ -176,6 +191,8 @@ const  #  TODO: Document.
   DIRECTORY_CLAIMS* = ".cache/koch/claims"
     ## Name default folder of rows outside tree, under home, in koch's own directory.
   FILE_WAITING* = "waiting.txtpb"  ## Name file of rows that wait outside tree for branch.
+  KIND_PICK* = "pick"
+    ## Name kind of row that ruling of Architect resolves, where no call stands (#1435).
   HEADER_LOG* = "# Log of claims of this project: one row of reflection to line, as `stop` " &
     "writes it (#964).\n#   Text format of message `Log` of `curator/audit/src/claims.proto`.\n"
     ## Open new log with comment naming its schema.
@@ -185,12 +202,15 @@ const  #  TODO: Document.
   PART_POSITION = 2  ## Locate position of claim among parts of key: delegate, call, then position.
   PART_STATE = 3  ## Locate state among parts of key: delegate, call, position, then state.
   FIELD_NUMBER = "number"  ## Name field of `Claim` that holds message `Number`.
+  FIELD_CHOICE = "choice"  ## Name field of `Claim` that holds message `Choice`.
   FIELDS_CLAIM* = ["date", "delegate", "project", "kind", "call", "model", "effort", "text",
     "confidence", "state", "marker", "tokens", "cost", "address", "key", FIELD_NUMBER, "result",
-    "cause"]
+    "cause", FIELD_CHOICE]
     ## List fields of message `Claim` of `claims.proto` that reader of row knows.
   FIELDS_NUMBER* = ["low", "median", "high", "outcome", "unit"]
     ## List fields of message `Number` of `claims.proto` that reader of row knows.
+  FIELDS_CHOICE* = ["chances", "chosen"]
+    ## List fields of message `Choice` of `claims.proto` that reader of row knows.
   FIELD_PRIOR = "prior"  ## Name field of `Log` that holds message `Prior`.
   FIELD_TALLIES = "tallies"  ## Name field of `Prior` that holds each message `Tally`.
   FIELDS_PRIOR* = ["date_first", "date_last", "keys", FIELD_TALLIES]
@@ -385,6 +405,39 @@ func claimsTurn*(
       result.add claim
 
 
+func claimsPicks*(
+  picks: openArray[Pick]; turns: int; project: string; is_reply = false
+): seq[Claim] =
+  ## Read claim of each ruling of Architect in current model turn, each of project (#1435).
+  ##   Reply to refusal reads turn that `stop` refused too, as `claimsTurn` does.
+  ##   Confidence is chance of top option, so band of claim of yes or no holds it.
+  ##     State is hit where ruling names top option, and miss elsewhere.
+  ##   `choice` holds chance of each option, which baseline score reads (`claims_scores.nim`).
+  ##   Key is delegate, name of decision, 1 and state, so later stop adds no row.
+  ##     Name holds home, so no name names two decisions (GUIDE.md).
+  let
+    current = turns - 1
+    turn_first = (if is_reply: current - 1 else: current)
+  for pick in picks:
+    if pick.turn notin turn_first..current: continue
+    let state = (if pick.chosen == 0: State.Hit else: State.Miss)
+    result.add Claim(
+      date: pick.timestamp[0 ..< min(LENGTH_DATE, pick.timestamp.len)],
+      delegate: pick.delegate,
+      project: project,
+      kind: KIND_PICK,
+      call: pick.name,
+      text: pick.question,
+      confidence: pick.chances[0],
+      state: state,
+      marker: Marker.Delegate,
+      address: [pick.delegate, pick.uuid, $pick.position].join($MARK_KEY),
+      key: [pick.delegate, pick.name, "1", NAMES_STATE[state]].join($MARK_KEY),
+      result: char(ord('a') + pick.chosen) & ". " & pick.label,
+      choice: some(Choice(chances: pick.chances, chosen: pick.chosen)),
+    )
+
+
 func quotedText(s: string): string =
   ## Write string as text format quotes it: `\`, `"` and each control character escaped.
   ##   UTF-8 stays as it is, which text format reads.
@@ -434,6 +487,11 @@ func lineClaim*(claim: Claim): string =
     fields.add FIELD_NUMBER & " { " & inside.join(" ") & " }"
   if claim.result.len > 0: put "result", claim.result.quotedText
   if claim.cause.len > 0: put "cause", claim.cause.quotedText
+  if claim.choice.isSome:
+    let choice = claim.choice.get
+    var inside = choice.chances.mapIt("chances: " & $it)
+    if choice.chosen != 0: inside.add "chosen: " & $choice.chosen
+    fields.add FIELD_CHOICE & " { " & inside.join(" ") & " }"
   FIELD_LOG & " { " & fields.join(" ") & " }"
 
 
@@ -544,9 +602,12 @@ func valueName[E: enum](names: array[E, string], value: string): E =
   raise newException(ValueError, &"Row of log holds no known value of enum; got `{value}`.")
 
 
-func fieldsLine(line, opening, nested: string): seq[tuple[block_at: int, name, value: string]] =
+func fieldsLine(
+  line, opening: string; nested: openArray[string]
+): seq[tuple[block_at: int, nest, name, value: string]] =
   ## Read each field of one line of text format that opens with opening, in order.
-  ##   Each comes with index from 0 of block `nested` that holds it, or -1 outside each.
+  ##   Each comes with index from 0 of block that holds it, or -1 outside each.
+  ##     It comes with field of `nested` that block fills too; empty outside each.
   ##   Each block opens with field of empty name.
   ##   Raise `ValueError` for line that does one of these:
   ##     Opens or closes otherwise.
@@ -559,6 +620,7 @@ func fieldsLine(line, opening, nested: string): seq[tuple[block_at: int, name, v
   var
     cursor = Cursor(line: line, at: opening.len)
     block_at = -1
+    nest = ""
     blocks = 0
   while true:
     cursor.skipSpaces
@@ -567,17 +629,17 @@ func fieldsLine(line, opening, nested: string): seq[tuple[block_at: int, name, v
     if line[cursor.at] == '}':
       inc cursor.at
       if block_at < 0: break
-      block_at = -1
+      (block_at, nest) = (-1, "")
       continue
     let name = cursor.word
     cursor.skipSpaces
     if cursor.at < line.len and line[cursor.at] == '{':
-      if name != nested or block_at >= 0:
+      if name notin nested or block_at >= 0:
         raise newException(ValueError, &"Line of log opens block of no known field; got `{name}`.")
-      block_at = blocks
+      (block_at, nest) = (blocks, name)
       inc blocks
       inc cursor.at
-      result.add (block_at, "", "")
+      result.add (block_at, nest, "", "")
       continue
     if cursor.at >= line.len or line[cursor.at] != ':':
       raise newException(ValueError, &"Field of log has no colon after its name; got `{name}`.")
@@ -585,7 +647,7 @@ func fieldsLine(line, opening, nested: string): seq[tuple[block_at: int, name, v
     cursor.skipSpaces
     let value = (if cursor.at < line.len and line[cursor.at] == '"': cursor.quoted
       else: cursor.word)
-    result.add (block_at, name, value)
+    result.add (block_at, nest, name, value)
   if cursor.at != line.len:
     raise newException(ValueError, &"Line of log holds text after its closing brace; got `{line}`.")
 
@@ -593,8 +655,8 @@ func fieldsLine(line, opening, nested: string): seq[tuple[block_at: int, name, v
 func claimLine*(line: string): Claim =
   ## Read claim of one row that `lineClaim` writes, each field by its name.
   ##   `ValueError` for row that `fieldsLine` refuses, or that holds unknown field or value.
-  for (block_at, name, value) in line.fieldsLine(OPENING_ROW, FIELD_NUMBER):
-    if block_at >= 0:
+  for (_, nest, name, value) in line.fieldsLine(OPENING_ROW, [FIELD_NUMBER, FIELD_CHOICE]):
+    if nest == FIELD_NUMBER:
       case name
       of "": result.number = some(Number())
       of "low": result.number.get.low = value.parseFloat
@@ -603,6 +665,13 @@ func claimLine*(line: string): Claim =
       of "outcome": result.number.get.outcome = some(value.parseFloat)
       of "unit": result.number.get.unit = NAMES_UNIT.valueName(value)
       else: raise newException(ValueError, &"Number of row holds unknown field; got `{name}`.")
+      continue
+    if nest == FIELD_CHOICE:
+      case name
+      of "": result.choice = some(Choice())
+      of "chances": result.choice.get.chances.add value.parseFloat
+      of "chosen": result.choice.get.chosen = value.parseInt
+      else: raise newException(ValueError, &"Choice of row holds unknown field; got `{name}`.")
       continue
     case name
     of "date": result.date = value
@@ -629,7 +698,7 @@ func priorLine*(line: string): Prior =
   ## Read prior of line that `linePrior` writes, each field by its name.
   ##   `ValueError` for line that `fieldsLine` refuses, or that holds unknown field or value.
   var tallies: seq[Tally]
-  for (block_at, name, value) in line.fieldsLine(OPENING_PRIOR, FIELD_TALLIES):
+  for (block_at, _, name, value) in line.fieldsLine(OPENING_PRIOR, [FIELD_TALLIES]):
     if block_at >= 0:
       if name.len == 0:
         tallies.add Tally()
@@ -834,19 +903,26 @@ proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string]
 
 
 proc logStop*(
-  root, branch, waiting: string; subagents: Subagents; refusal = ""; is_reply = false
+  root, branch, waiting: string;
+  subagents: Subagents;
+  refusal = "";
+  is_reply = false;
+  picks: openArray[Pick] = []
 ): int =
   ## Add claims of current model turn to log of branch, as `stop` does at each stop that passes.
   ##   Else add them to `waiting`.
+  ##   Claims of reflections come first, then claim of each ruling of Architect (`claimsPicks`).
   ##   Stop that refuses, by `refusal`, writes none, so reflection written again stands (#1380).
   ##     Reply to refusal always passes (`verdictStop`), and reads refused turn too (`claimsTurn`).
   ##   Count claims written, or -1 where read or write fails.
   ##   Error goes to stderr, so log that cannot be written refuses no turn.
   if refusal.len > 0: return 0
   try:
-    let claims = subagents.claimsTurn(
-      readKinds(root), readEfforts(root), branch.projectBranch, is_reply = is_reply
-    )
+    let
+      project = branch.projectBranch
+      claims = subagents.claimsTurn(
+        readKinds(root), readEfforts(root), project, is_reply = is_reply
+      ) & claimsPicks(picks, subagents.turns, project, is_reply = is_reply)
     appendClaims(root, branch, waiting, claims)
   except IOError, OSError:
     stderr.writeLine "Log of claims is not written; got `" & getCurrentExceptionMsg() & "`."

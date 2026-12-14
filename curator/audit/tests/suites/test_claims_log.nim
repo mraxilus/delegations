@@ -25,6 +25,36 @@ const  #  TODO: Document.
   MODEL = "model-a"  ## Name model result of each call names, unless test names other.
   PROJECT = "contributor/bangu/rictadni"  ## Name project rows of `BRANCH` belong to.
   BRANCH = "contributor/bangu/rictadni/outside-names"  ## Name branch whose log suite writes.
+  SIGNOFF_DECISION = """## Sign-off
+
+**Role:** contributor/bangu/rictadni, branch `outside-names`
+
+**Context:** The log of picks waits on one decision.
+
+---
+
+**Summary:** One decision waits.
+
+**State:** blocked, at `3f2a9c1`, pushed
+
+**Decisions:**
+
+**⚠️ #1435D1. Order the decisions by home?** It blocks this delegate, and its ruling goes on
+#1435.
+
+- **a. Keep** (70%): the order stays.
+- **b. Home** (20%): each home groups its decisions.
+- **c. Chance** (10%): the most likely ruling comes first.
+
+**I predict you choose a**, because the order works today.
+
+**I recommend a (80%)**, because it costs nothing.
+
+**Delay costs:** nothing waits.
+
+**Next step:** Architect: rule on #1435D1.
+"""
+    ## Hold sign-off that asks one decision of three options, which ruling of Architect answers.
   PREDICTION_REVIEWER = """## Prediction
 
 **Subagent:** reviewer of the diff, fresh context.
@@ -809,6 +839,69 @@ suite "Log of claims":
     check protoc("--encode", "prior { tallies { hit: 1 } }\n").code != 0  # misspelt field
 
 
+  test "row of pick writes its choice, and protoc and reader read it back (#1435)":
+    let
+      pick = Claim(date: "2026-12-14", delegate: DELEGATE, project: "curator", kind: KIND_PICK,
+        call: "#1435D2", text: "Log the count of matches too?", confidence: 0.55,
+        state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u1/1",
+        key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
+        choice: some(Choice(chances: @[0.55, 0.45], chosen: 1)))
+      first = Claim(text: "a", state: State.Hit, marker: Marker.Delegate,
+        choice: some(Choice(chances: @[0.7, 0.2, 0.1])))
+      lines = [pick.lineClaim, first.lineClaim]
+    check lines[0].endsWith(" choice { chances: 0.55 chances: 0.45 chosen: 1 } }")
+    check lines[1].endsWith(" choice { chances: 0.7 chances: 0.2 chances: 0.1 } }")  # chosen 0
+    check lines.mapIt(it.claimLine) == @[pick, first]
+    let (encoded, code) = protoc("--encode", HEADER_LOG & lines.mapIt(it & "\n").join)
+    check code == 0
+    let (decoded, back) = protoc("--decode", encoded)
+    check back == 0
+    for field in ["chances: 0.55", "chances: 0.45", "chosen: 1", "chances: 0.1",
+        "key: \"s1/#1435D2/1/STATE_MISS\"", "kind: \"pick\""]:
+      check decoded.splitLines.anyIt(it.strip == field)
+
+
+  test "ruling of current model turn is row of pick with its choice, and earlier turn none":
+    let picks = [
+      Pick(name: "#1435D1", question: "Order the decisions by home?", chances: @[0.7, 0.2, 0.1],
+        chosen: 0, label: "Keep", turn: 1, position: 1, uuid: "u1", timestamp: STAMP,
+        delegate: DELEGATE),
+      Pick(name: "#1435D2", question: "Log the count of matches too?", chances: @[0.55, 0.45],
+        chosen: 1, label: "Count", turn: 2, position: 2, uuid: "u2",
+        timestamp: "2026-12-14T02:11:48.752Z", delegate: DELEGATE),
+    ]
+    check claimsPicks(picks, 3, "curator") == @[Claim(date: "2026-12-14", delegate: DELEGATE,
+      project: "curator", kind: KIND_PICK, call: "#1435D2", text: "Log the count of matches too?",
+      confidence: 0.55, state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u2/2",
+      key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
+      choice: some(Choice(chances: @[0.55, 0.45], chosen: 1)))]
+    check claimsPicks(picks, 2, "curator").mapIt((it.call, it.state, it.result)) ==
+      @[("#1435D1", State.Hit, "a. Keep")]
+    check claimsPicks(picks, 3, "curator", is_reply = true).mapIt(it.call) ==
+      @["#1435D1", "#1435D2"]  # reply reads refused turn too
+    check claimsPicks(picks, 4, "curator").len == 0
+
+
+  test "stop logs ruling of Architect on decision of sign-off once, as row of pick (#1435)":
+    let
+      root = rootTemplates()
+      waiting = root / "outside" / FILE_WAITING
+      ruled = lineSaid(SIGNOFF_DECISION, "u1") &
+        $(%*{"type": "user", "uuid": "u2", "timestamp": STAMP, "sessionId": DELEGATE,
+          "origin": {"kind": "human"}, "message": {"content": "5D1 b"}}) & "\n" &
+        lineSaid("Done.", "u3")
+      turn = ruled.parseTurn
+    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 1
+    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 0  # same key
+    check logStop(root, BRANCH, waiting, turn.subagents, "Refused.", picks = turn.picks) == 0
+    let row = readFile(root / pathLog(BRANCH)).claimsLog[0]
+    check (row.kind, row.call, row.state, row.result) ==
+      (KIND_PICK, "#1435D1", State.Miss, "b. Home")
+    check row.choice == some(Choice(chances: @[0.7, 0.2, 0.1], chosen: 1))
+    check (row.project, row.address) == (PROJECT, DELEGATE & "/u2/1")
+    removeDir(root)
+
+
   test "log reads prior wherever merge puts it, and refuses two priors where none holds other":
     # Merge by `union` puts rows before prior, or joins two rolls, as their order of merge falls.
     let
@@ -857,6 +950,7 @@ suite "Log of claims":
     let schema = readFile(currentSourcePath().parentDir / "../../src/claims.proto")
     check schema.fieldsMessage("Claim") == @FIELDS_CLAIM
     check schema.fieldsMessage("Number") == @FIELDS_NUMBER
+    check schema.fieldsMessage("Choice") == @FIELDS_CHOICE
     check schema.fieldsMessage("Log") == @["claims", "prior"]
     check schema.fieldsMessage("Prior") == @FIELDS_PRIOR
     check schema.fieldsMessage("Tally") == @FIELDS_TALLY
@@ -870,6 +964,8 @@ suite "Log of claims":
     expect ValueError: discard claimLine("claims { result { low: 1 } }")
     expect ValueError: discard claimLine("claims { number { mean: 1 } }")
     expect ValueError: discard claimLine("claims { number { unit: UNIT_GOOD } }")
+    expect ValueError: discard claimLine("claims { choice { mean: 1 } }")
+    expect ValueError: discard claimLine("claims { choice { chosen: b } }")
     expect ValueError: discard claimLine("claims { } text: \"a\" }")  # text after closing brace
     expect ValueError: discard claimLine("claims { number { number { low: 1 } } }")  # in block
     expect ValueError: discard claimLine("claims { text \"a\" }")  # no colon after name

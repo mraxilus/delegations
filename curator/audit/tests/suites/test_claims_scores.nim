@@ -53,6 +53,15 @@ func initClaim(confidence: float, state: State, kind = "reviewer", effort = "hig
   Claim(kind: kind, effort: effort, confidence: confidence, state: state)
 
 
+func initChoice(chances: seq[float]; chosen: int; state = State.Unspecified): Claim =
+  ## Build claim of decision of chances, whose ruling names option `chosen`.
+  ##   State is hit where ruling names top option, else miss, as `claimsPicks` marks it.
+  ##     Other state stands where one is given.
+  let marked = (if state != State.Unspecified: state elif chosen == 0: State.Hit else: State.Miss)
+  Claim(kind: KIND_PICK, confidence: chances[0], state: marked,
+    choice: some(Choice(chances: chances, chosen: chosen)))
+
+
 func initClaimCall(call: string; confidence: float; state: State; delegate = "d"): Claim =
   ## Build claim of reviewer at confidence, marked in state, in call of delegate.
   result = initClaim(confidence, state)
@@ -116,6 +125,34 @@ suite "baseline score":
     check initClaim(0.75, State.Unspecified).scoreBaseline.isNone
     check initClaim(0.0, State.Hit).scoreBaseline.isNone
     check initClaim(1.0, State.Miss).scoreBaseline.isNone
+
+
+  test "decision scores as Metaculus scores question of several outcomes, 100 × ln(N p) / ln N":
+    check initChoice(@[0.7, 0.2, 0.1], 0).scoreBaseline.get.isNear(67.53404748720374)
+    check initChoice(@[0.7, 0.2, 0.1], 2).scoreBaseline.get.isNear(-109.59032742893844)
+    check initChoice(@[0.55, 0.45], 1).scoreBaseline.get.isNear(-15.200309344504996)
+    check initChoice(@[1 / 3, 1 / 3, 1 / 3], 1).scoreBaseline.get.isNear(0.0)  # even chances
+
+    # Score option at 0% as at `FLOOR_CHANCE`.
+    check initChoice(@[0.97, 0.03, 0.0, 0.0], 3).scoreBaseline.get.isNear(-232.19280948873623)
+
+
+  test "decision of two options scores as claim of yes or no, at each chance in whole percent":
+    for percent in 1..99:
+      let chance = percent / 100
+      for chosen in 0..1:
+        let
+          choice = initChoice(@[chance, 1 - chance], chosen)
+          plain = initClaim(chance, choice.state)
+        check choice.scoreBaseline.get.isNear(plain.scoreBaseline.get)
+
+
+  test "decision annulled or waiting, of one option, or of option it lacks, takes none":
+    for state in [State.Annulled, State.Waiting]:
+      check initChoice(@[0.7, 0.3], 0, state).scoreBaseline.isNone
+    check initChoice(@[0.7], 0).scoreBaseline.isNone
+    check initChoice(@[0.7, 0.3], 2).scoreBaseline.isNone
+    check initChoice(@[0.7, 0.3], -1).scoreBaseline.isNone
 
 
   test "number takes no baseline score, since it scores as continuous question (D2 a)":

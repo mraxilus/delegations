@@ -3,6 +3,14 @@
 ##     `p` is confidence of hit, and one minus it of miss.
 ##     Claim annulled, waiting or unmarked takes none.
 ##     So does confidence outside 0 to 1, which no cell gives.
+##   Decision that ruling resolves scores as Metaculus scores question of several outcomes
+##       (#1435).
+##     Score is `100 × ln(N p) / ln N`, for `N` options and chance `p` of option ruled.
+##       Source is `score_math.py` of Metaculus, as its function of baseline score gives it.
+##     So two options score as claim of yes or no, and even chances score 0.
+##     Chance under 1% scores as 1%, least whole percent above 0 (`FLOOR_CHANCE`, choice).
+##       Source sets no floor, and chance of 0% would score minus infinity.
+##     Band reads its top option as claim of yes or no, at its chance.
 ##   Number scores as Metaculus scores continuous question, from its source at `8e413fb`.
 ##     `D2 a` of #964 rules so (comment 7189788889).
 ##     So it takes no baseline score, and no band.
@@ -129,6 +137,9 @@ type  #  TODO: Document.
 
 const  #  TODO: Document.
   CONFIDENCE_EVEN = 0.5  ## Hold confidence of coin, against which baseline score counts.
+  FLOOR_CHANCE = 0.01
+    ## Bound chance of option ruled from below, so option at 0% scores as at 1%.
+    ##   Decision writes whole percent, so 1% is least chance above 0 that it can state.
   SCALE_SCORE = 100.0  ## Scale baseline score by points for each bit above coin (#964).
   BANDS_PERCENT = [(51, 60), (61, 70), (71, 80), (81, 90), (91, 98)]
     ## List bands of confidence of track record, in percent, each bound inside (#964).
@@ -210,10 +221,22 @@ const  #  TODO: Document.
 func scoreBaseline*(claim: Claim): Option[float] =
   ## Compute baseline score of claim of yes or no, `100 × (ln p − ln 0.5) / ln 2` (#964).
   ##   `p` is its confidence for hit, and one minus it for miss.
+  ##   Decision of `N` options scores `100 × ln(N p) / ln N` instead (#1435).
+  ##     `p` is its chance of option ruled.
+  ##     `score_math.py` of Metaculus scores question of several outcomes so.
+  ##     So two options score as claim of yes or no, and even chances score 0.
+  ##     `p` takes floor `FLOOR_CHANCE`, so option at 0% scores no infinity.
   ##   Score is none for number, for claim annulled, waiting or unmarked,
   ##       or at confidence outside 0 to 1.
+  ##     So is score of choice of fewer than two options, or whose option ruled it lacks.
   let confidence = claim.confidence
   if claim.number.isSome or confidence <= 0 or confidence >= 1: return none(float)
+  if claim.choice.isSome and claim.state in {State.Hit, State.Miss}:
+    let choice = claim.choice.get
+    if choice.chances.len < 2 or choice.chosen notin 0 ..< choice.chances.len: return none(float)
+    let options = float(choice.chances.len)
+    return some(SCALE_SCORE * ln(options * max(choice.chances[choice.chosen], FLOOR_CHANCE)) /
+      ln(options))
   case claim.state
   of State.Hit: some(SCALE_SCORE * (ln(confidence) - ln(CONFIDENCE_EVEN)) / ln(2.0))
   of State.Miss: some(SCALE_SCORE * (ln(1 - confidence) - ln(CONFIDENCE_EVEN)) / ln(2.0))

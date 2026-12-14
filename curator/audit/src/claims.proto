@@ -70,6 +70,14 @@ message Claim {
   Number number = 16;  // Percentiles and outcome of claim that is number; absent otherwise.
   string result = 17;  // Cell under `Result`.
   string cause = 18;  // Cell under `Cause`: why claim missed, or why delegate doubted it.
+  Choice choice = 19;  // Chances of options of decision that ruling resolves; absent otherwise.
+}
+
+// Define decision as question of several outcomes: chance of pick of each option, and option ruled
+//   (#1435).
+message Choice {
+  repeated double chances = 1;  // Chance of pick of each option, in order of letters, as fraction.
+  int32 chosen = 2;  // Index from 0 of option that ruling of Architect names.
 }
 
 // Define number claim: its three percentiles, value its result gives, and unit that fixes range.
