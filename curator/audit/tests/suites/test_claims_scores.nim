@@ -136,6 +136,11 @@ suite "baseline score":
     # Score option at 0% as at `FLOOR_CHANCE`.
     check initChoice(@[0.97, 0.03, 0.0, 0.0], 3).scoreBaseline.get.isNear(-232.19280948873623)
 
+    # Score decision whose top option holds 100%, as reader of picks takes it (#1441).
+    check initChoice(@[1.0, 0.0], 0).scoreBaseline.get.isNear(100.0)
+    check initChoice(@[1.0, 0.0], 1).scoreBaseline.get.isNear(-564.3856189774725)
+    check initChoice(@[1.0, 0.0, 0.0], 2).scoreBaseline.get.isNear(-319.1806548578769)
+
 
   test "decision of two options scores as claim of yes or no, at each chance in whole percent":
     for percent in 1..99:
@@ -153,6 +158,8 @@ suite "baseline score":
     check initChoice(@[0.7], 0).scoreBaseline.isNone
     check initChoice(@[0.7, 0.3], 2).scoreBaseline.isNone
     check initChoice(@[0.7, 0.3], -1).scoreBaseline.isNone
+    for chance in [1.3, -0.3, NaN]:  # chance of option ruled outside 0 to 1
+      check initChoice(@[0.7, chance], 1).scoreBaseline.isNone
 
 
   test "number takes no baseline score, since it scores as continuous question (D2 a)":
