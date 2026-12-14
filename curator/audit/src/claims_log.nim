@@ -580,7 +580,7 @@ func hashKey*(key: string): uint64 =
 
 
 func lineTally(tally: Tally): string =
-  ## Write tally as block `tallies` of line of prior, fields in order of their numbers.
+  ## Write tally as block of list `tallies` of line of prior, fields in order of their numbers.
   ##   Partials of each sum take one list, as `D6` of #1441 records.
   ##   Empty string, zero and empty list stay out, as `lineClaim` leaves them.
   var fields: seq[string]
@@ -607,17 +607,19 @@ func lineTally(tally: Tally): string =
   if tally.count_number != 0: put "count_number", $tally.count_number
   putPartials "score_number", tally.score_number
   if tally.is_doubted: put "is_doubted", "true"
-  FIELD_TALLIES & " { " & fields.join(" ") & " }"
+  "{" & fields.join(" ") & "}"
 
 
 func linePrior*(prior: Prior): string =
-  ## Write prior as one line for head of log: field `prior` of `Log`, each tally block of its own.
+  ## Write prior as one line for head of log: field `prior` of `Log`.
   ##   Keys take one list, as `D6` of #1441 records; empty list stays out.
+  ##   Tallies take one list of blocks, as options of choice do, as `D7` there records.
   var fields: seq[string]
   if prior.date_first.len > 0: fields.add "date_first: " & prior.date_first.quotedText
   if prior.date_last.len > 0: fields.add "date_last: " & prior.date_last.quotedText
   if prior.keys.len > 0: fields.add "keys: " & prior.keys.lineList
-  for tally in prior.tallies: fields.add tally.lineTally
+  if prior.tallies.len > 0:
+    fields.add FIELD_TALLIES & ": " & prior.tallies.mapIt(it.lineTally).lineList
   OPENING_PRIOR & fields.join(" ") & CLOSING_ROW
 
 

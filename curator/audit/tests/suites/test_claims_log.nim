@@ -837,7 +837,7 @@ suite "Log of claims":
     ]:
       check decoded.splitLines.anyIt(it.strip == field)
     check line.priorLine == prior  # each partial to last bit
-    for field in ["keys", "confidence", "score", "score_number"]:  # one list each (#1441D6)
+    for field in ["keys", "tallies", "confidence", "score", "score_number"]:  # one list each
       check line.count(" " & field & ": ") == 1 and line.count(" " & field & ": [") == 1
     check Prior().linePrior.priorLine == Prior()
     check protoc("--encode", "prior { tallies { hit: 1 } }\n").code != 0  # misspelt field
