@@ -134,8 +134,8 @@ type  #  TODO: Document.
     date*: string  ## Name day of reflection, as `2026-11-20`.
     delegate*: string  ## Name delegate by `sessionId` of entry of reflection.
     project*: string  ## Name role string of branch that writes row, as `curator/audit`.
-    kind*: string  ## Name kind of call claim takes.
-    call*: string  ## Name id of tool use of that call.
+    kind*: string  ## Name kind of call claim takes, or `pick` for ruling of Architect (#1435).
+    call*: string  ## Name id of tool use of that call, or decision of pick, as `#1435D2`.
     model*: string  ## Name model of that call; `stop` leaves it empty (`D1 b` of #1025).
     effort*: string  ## Name effort of that call, else of template of its kind.
     text*: string  ## Quote claim, as cell of reflection quotes it.
@@ -159,7 +159,7 @@ type  #  TODO: Document.
     model*: string  ## Name model of call of each row.
     effort*: string  ## Name effort of call of each row.
     project*: string  ## Name role string of branch that wrote each row.
-    kind*: string  ## Name kind of call of each row.
+    kind*: string  ## Name kind of call of each row, or `pick`.
     marker*: Marker  ## Name who marked state of each row.
     band*: int  ## Bound band of claim taking baseline score by its lowest percentage; 0 for other.
     rows*: int  ## Count rows tally holds.
