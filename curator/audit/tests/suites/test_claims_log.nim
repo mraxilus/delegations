@@ -1055,7 +1055,10 @@ suite "Log of claims":
       "claims { options: [{chance: 0.5}] }",  # option outside choice
     ]:
       expect ValueError: discard row.claimLine
-    expect ValueError: discard priorLine("prior { date_first: 2026-11-20 }")
+      check protoc("--encode", row & "\n").code != 0
+    let unquoted = "prior { date_first: 2026-11-20 }"
+    expect ValueError: discard unquoted.priorLine
+    check protoc("--encode", unquoted & "\n").code != 0
 
 
   test "tree joins rows of each log it holds, by order of path, and reads no other file":
