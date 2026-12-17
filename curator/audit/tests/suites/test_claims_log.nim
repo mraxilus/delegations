@@ -25,6 +25,36 @@ const  #  TODO: Document.
   MODEL = "model-a"  ## Name model result of each call names, unless test names other.
   PROJECT = "contributor/bangu/rictadni"  ## Name project rows of `BRANCH` belong to.
   BRANCH = "contributor/bangu/rictadni/outside-names"  ## Name branch whose log suite writes.
+  SIGNOFF_DECISION = """## Sign-off
+
+**Role:** contributor/bangu/rictadni, branch `outside-names`
+
+**Context:** The log of picks waits on one decision.
+
+---
+
+**Summary:** One decision waits.
+
+**State:** blocked, at `3f2a9c1`, pushed
+
+**Decisions:**
+
+**⚠️ #1435D1. Order the decisions by home?** It blocks this delegate, and its ruling goes on
+#1435.
+
+- **a. Keep** (70%): the order stays.
+- **b. Home** (20%): each home groups its decisions.
+- **c. Chance** (10%): the most likely ruling comes first.
+
+**I predict you choose a**, because the order works today.
+
+**I recommend a (80%)**, because it costs nothing.
+
+**Delay costs:** nothing waits.
+
+**Next step:** Architect: rule on #1435D1.
+"""
+    ## Hold sign-off that asks one decision of three options, which ruling of Architect answers.
   PREDICTION_REVIEWER = """## Prediction
 
 **Subagent:** reviewer of the diff, fresh context.
@@ -291,8 +321,9 @@ proc protoc(verb, input: string): tuple[output: string, code: int] =
   process.close
 
 
-func fieldsMessage(schema, message: string): seq[string] =
+func fieldsMessage(schema, message: string; label = ""): seq[string] =
   ## Read name of each field of message of schema text, in order of lines.
+  ##   Label, as `repeated`, keeps each field that it opens alone; empty label keeps each.
   var is_inside = false
   for line in schema.splitLines:
     let row = line.strip
@@ -304,6 +335,7 @@ func fieldsMessage(schema, message: string): seq[string] =
       let
         words = row.split({' ', '='}).filterIt(it.len > 0)
         at = (if words[0] in ["optional", "repeated"]: 2 else: 1)
+      if label.len > 0 and words[0] != label: continue
       if words.len > at: result.add words[at]
 
 
@@ -805,8 +837,112 @@ suite "Log of claims":
     ]:
       check decoded.splitLines.anyIt(it.strip == field)
     check line.priorLine == prior  # each partial to last bit
+    for field in ["keys", "tallies", "confidence", "score", "score_number"]:  # one list each
+      check line.count(" " & field & ": ") == 1 and line.count(" " & field & ": [") == 1
     check Prior().linePrior.priorLine == Prior()
     check protoc("--encode", "prior { tallies { hit: 1 } }\n").code != 0  # misspelt field
+
+
+  test "row of pick writes each option as block of chance and label, and option chosen as letter":
+    let
+      pick = Claim(date: "2026-12-14", delegate: DELEGATE, project: "curator", kind: KIND_PICK,
+        call: "#1435D2", text: "Log the count of matches too?", confidence: 0.55,
+        state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u1/1",
+        key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
+        choice: some(Choice(options: @[OptionChoice(chance: 0.55, label: "Score both"),
+          OptionChoice(chance: 0.45, label: "Count \"all\"")], chosen: 1)))
+      first = Claim(text: "a", state: State.Hit, marker: Marker.Delegate, choice: some(Choice(
+        options: @[OptionChoice(chance: 0.7), OptionChoice(label: "Home"), OptionChoice()])))
+      lines = [pick.lineClaim, first.lineClaim]
+    check lines[0].endsWith(" choice { options: [{chance: 0.55 label: \"Score both\"}, " &
+      "{chance: 0.45 label: \"Count \\\"all\\\"\"}] chosen: \"b\" } }")  # 7700438449
+    check lines[1].endsWith(" choice { options: [{chance: 0.7}, {label: \"Home\"}, {}] " &
+      "chosen: \"a\" } }")  # defaults stay out, and `a` stands
+    check lines.mapIt(it.claimLine) == @[pick, first]
+    let (encoded, code) = protoc("--encode", HEADER_LOG & lines.mapIt(it & "\n").join)
+    check code == 0
+    let (decoded, back) = protoc("--decode", encoded)
+    check back == 0
+    let blocks = decoded.splitLines.mapIt(it.strip).join("\n")  # Each line of `protoc` bare.
+    for option in ["chance: 0.55\nlabel: \"Score both\"",
+        "chance: 0.45\nlabel: \"Count \\\"all\\\"\"", "chance: 0.7", "label: \"Home\""]:
+      check "options {\n" & option & "\n}" in blocks  # `protoc` reads chance and label as pair
+    check "options {\n}" in blocks
+    for field in ["chosen: \"b\"", "chosen: \"a\"", "key: \"s1/#1435D2/1/STATE_MISS\"",
+        "kind: \"pick\""]:
+      check decoded.splitLines.anyIt(it.strip == field)
+
+    # Read each form of list of blocks that `protoc` reads, and empty list as none.
+    let choice_expected =
+      some(Choice(options: @[OptionChoice(chance: 0.55), OptionChoice(chance: 0.45)], chosen: 1))
+    for options in ["options: [ {chance: 0.55} , {chance: 0.45} ]",
+        "options [{chance: 0.55}, {chance: 0.45}]",
+        "options { chance: 0.55 } options { chance: 0.45 }",
+        "options: {chance: 0.55} options: [{chance: 0.45}]",
+        "options: [{chance: 0.55}] options: [] options {chance: 0.45}"]:
+      let row = "claims { choice: { " & options & " chosen: \"b\" } }"
+      check row.claimLine.choice == choice_expected
+      check protoc("--encode", row & "\n").code == 0
+
+    # Read back option of each letter as written, and hold no option without letter.
+    for chosen in 0 .. ord('z') - ord('a'):
+      let row = Claim(choice: some(Choice(chosen: chosen))).lineClaim
+      check row.claimLine.choice.get.chosen == chosen
+    check low(Choice.chosen) == 0
+    check high(Choice.chosen) == ord('z') - ord('a')
+
+
+  test "ruling of current model turn is row of pick with its choice, and earlier turn none":
+    let picks = [
+      Pick(name: "#1435D1", question: "Order the decisions by home?",
+        options: @[OptionChoice(chance: 0.7, label: "Keep"),
+          OptionChoice(chance: 0.2, label: "Home"), OptionChoice(chance: 0.1, label: "Chance")],
+        chosen: 0, turn: 1, position: 1, uuid: "u1", timestamp: STAMP, delegate: DELEGATE),
+      Pick(name: "#1435D2", question: "Log the count of matches too?",
+        options: @[OptionChoice(chance: 0.55, label: "Score"),
+          OptionChoice(chance: 0.45, label: "Count")], chosen: 1, turn: 2, position: 2,
+        uuid: "u2", timestamp: "2026-12-14T02:11:48.752Z", delegate: DELEGATE),
+    ]
+    check claimsPicks(picks, 3, "curator") == @[Claim(date: "2026-12-14", delegate: DELEGATE,
+      project: "curator", kind: KIND_PICK, call: "#1435D2", text: "Log the count of matches too?",
+      confidence: 0.55, state: State.Miss, marker: Marker.Delegate, address: DELEGATE & "/u2/2",
+      key: DELEGATE & "/#1435D2/1/STATE_MISS", result: "b. Count",
+      choice: some(Choice(options: @[OptionChoice(chance: 0.55, label: "Score"),
+        OptionChoice(chance: 0.45, label: "Count")], chosen: 1)))]
+    check claimsPicks(picks, 2, "curator").mapIt((it.call, it.state, it.result)) ==
+      @[("#1435D1", State.Hit, "a. Keep")]
+    check claimsPicks(picks, 3, "curator", is_reply = true).mapIt(it.call) ==
+      @["#1435D1", "#1435D2"]  # reply reads refused turn too
+    check claimsPicks(picks, 4, "curator").len == 0
+
+    # Write no row for pick that holds no chance of option it names, since none scores it (#1441).
+    for (count, chosen) in [(0, 0), (2, 2), (2, -1), (30, 27)]:  # option past `z` takes no letter
+      var faulty = picks[1]
+      (faulty.options, faulty.chosen) =
+        (newSeqWith(count, OptionChoice(chance: 1 / count, label: "Score")), chosen)
+      check claimsPicks([faulty], 3, "curator").len == 0
+
+
+  test "stop logs ruling of Architect on decision of sign-off once, as row of pick (#1435)":
+    let
+      root = rootTemplates()
+      waiting = root / "outside" / FILE_WAITING
+      ruled = lineSaid(SIGNOFF_DECISION, "u1") &
+        $(%*{"type": "user", "uuid": "u2", "timestamp": STAMP, "sessionId": DELEGATE,
+          "origin": {"kind": "human"}, "message": {"content": "5D1 b"}}) & "\n" &
+        lineSaid("Done.", "u3")
+      turn = ruled.parseTurn
+    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 1
+    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 0  # same key
+    check logStop(root, BRANCH, waiting, turn.subagents, "Refused.", picks = turn.picks) == 0
+    let row = readFile(root / pathLog(BRANCH)).claimsLog[0]
+    check (row.kind, row.call, row.state, row.result) ==
+      (KIND_PICK, "#1435D1", State.Miss, "b. Home")
+    check row.choice == some(Choice(options: @[OptionChoice(chance: 0.7, label: "Keep"),
+      OptionChoice(chance: 0.2, label: "Home"), OptionChoice(chance: 0.1, label: "Chance")],
+      chosen: 1))
+    check (row.project, row.address) == (PROJECT, DELEGATE & "/u2/1")
+    removeDir(root)
 
 
   test "log reads prior wherever merge puts it, and refuses two priors where none holds other":
@@ -857,9 +993,16 @@ suite "Log of claims":
     let schema = readFile(currentSourcePath().parentDir / "../../src/claims.proto")
     check schema.fieldsMessage("Claim") == @FIELDS_CLAIM
     check schema.fieldsMessage("Number") == @FIELDS_NUMBER
+    check schema.fieldsMessage("Choice") == @FIELDS_CHOICE
+    check schema.fieldsMessage("OptionChoice") == @FIELDS_OPTION_CHOICE
     check schema.fieldsMessage("Log") == @["claims", "prior"]
     check schema.fieldsMessage("Prior") == @FIELDS_PRIOR
     check schema.fieldsMessage("Tally") == @FIELDS_TALLY
+    check schema.fieldsMessage("Choice", label = "repeated") == @FIELDS_REPEATED_CHOICE
+    check schema.fieldsMessage("Prior", label = "repeated") == @FIELDS_REPEATED_PRIOR
+    check schema.fieldsMessage("Tally", label = "repeated") == @FIELDS_REPEATED_TALLY
+    for message in ["Claim", "Number", "OptionChoice"]:
+      check schema.fieldsMessage(message, label = "repeated").len == 0
 
 
   test "reader refuses row that writer writes no way, and unknown field, value or block":
@@ -870,6 +1013,16 @@ suite "Log of claims":
     expect ValueError: discard claimLine("claims { result { low: 1 } }")
     expect ValueError: discard claimLine("claims { number { mean: 1 } }")
     expect ValueError: discard claimLine("claims { number { unit: UNIT_GOOD } }")
+    expect ValueError: discard claimLine("claims { choice { chosen: \"a\" mean: 1 } }")
+    for chosen in ["1", "\"B\"", "\"ab\"", "\"\""]:  # index, or no lowercase letter alone
+      expect ValueError: discard claimLine("claims { choice { chosen: " & chosen & " } }")
+    expect ValueError:  # no option chosen
+      discard claimLine("claims { choice { options: [{chance: 0.5}] } }")
+    for list in ["[{chance: 0.5} {}]", "[{chance: 0.5},", "[{chance: 0.5}"]:  # no comma, item, end
+      let row = "claims { choice { chosen: \"a\" options: " & list & " } }"
+      expect ValueError: discard row.claimLine
+    for list in ["[1 2]", "[1,", "[1, 2"]:
+      expect ValueError: discard priorLine("prior { keys: " & list & " }")
     expect ValueError: discard claimLine("claims { } text: \"a\" }")  # text after closing brace
     expect ValueError: discard claimLine("claims { number { number { low: 1 } } }")  # in block
     expect ValueError: discard claimLine("claims { text \"a\" }")  # no colon after name
@@ -880,6 +1033,68 @@ suite "Log of claims":
     expect ValueError: discard claimLine("claims { confidence 0.7 }")
     expect ValueError: discard claimLine("claims { text: \"\\x\" }")  # escape cut short
     expect ValueError: discard claimLine("claims { text: \"\\x0\" }")
+
+    # Refuse each row of one fault that `protoc` refuses too (#1441).
+    for row in [
+      "claims { text: [\"a\", \"b\"] }",  # list for field of one value
+      "claims { choice { chosen: [\"a\"] } }",
+      "claims { choice { chosen: \"a\" options: [{chance: 0.5}, ] } }",  # empty item of list
+      "claims { choice { chosen: \"a\" options: [, {chance: 0.5}] } }",
+      "claims { text: \"a\" text: \"b\" }",  # field of one value twice
+      "claims { choice { chosen: \"a\" chosen: \"b\" } }",
+      "claims { number { low: 1 } number { low: 2 } }",
+      "claims { text: a }",  # text with no quotes, and number or enum in quotes
+      "claims { choice { chosen: b } }",
+      "claims { confidence: \"0.5\" }",
+      "claims { state: \"STATE_HIT\" }",
+      "claims { choice { options: [{chance: 0.5}] chosen: \"b\" : \"c\" } }",  # field of no name
+      "claims { number { low: 1 : 2 } }",
+      "claims { choice { options: [{chance: 0.5}, 0.4] chosen: \"a\" } }",  # value for block
+      "claims { choice { options: 0.4 chosen: \"a\" } }",
+      "claims { choice: [{chosen: \"a\"}] }",  # list of blocks for block of one value
+      "claims { choice { options: [{chance: 0.5 chance: 0.4}] chosen: \"a\" } }",  # in option
+      "claims { choice { options: [{chance: [0.5]}] chosen: \"a\" } }",
+      "claims { choice { options: [{label: x}] chosen: \"a\" } }",
+      "claims { choice { options: [{chance: 0.5 {}}] chosen: \"a\" } }",
+      "claims { options: [{chance: 0.5}] }",  # option outside choice
+      "claims { text: \"a\\qb\" }",  # escape that writer never writes
+      "claims { text: \"\\xx1\" }",  # escape of hex with no hex digit
+      "claims { text: \"\\x_1\" }",
+      "claims { tokens: +5 }",  # `+` that opens number, `_` in it, or 0 that opens double
+      "claims { tokens: 1_000 }",
+      "claims { confidence: +0.5 }",
+      "claims { confidence: 1_0.5 }",
+      "claims { confidence: 010 }",
+      "claims { confidence: 05.5 }",
+    ]:
+      expect ValueError: discard row.claimLine
+      check protoc("--encode", row & "\n").code != 0
+    for row in [
+      "prior { date_first: 2026-11-20 }",  # text with no quotes
+      "prior { keys: [+5] }",
+      "prior { keys: [1_0] }",
+      "prior { tallies: [{band: 2147483648}] }",  # past range of `int32`, at either end
+      "prior { tallies: [{band: -2147483649}] }",
+      "prior { tallies: [{is_doubted: yes}] }",  # truth that `parseBool` of Nim reads
+      "prior { tallies: [{is_doubted: on}] }",
+    ]:
+      expect ValueError: discard row.priorLine
+      check protoc("--encode", row & "\n").code != 0
+    for band in [-2147483648, 2147483647]:  # each end of range of `int32` reads
+      check priorLine("prior { tallies: [{band: " & $band & "}] }").tallies[0].band == band
+
+    # Refuse each value that writer never writes and `protoc` reads otherwise, as octal `010`.
+    for (row, field) in [
+      ("claims { text: \"a\\101b\" }", "text: \"aAb\""),
+      ("claims { text: \"a\\ab\" }", "text: \"a\\007b\""),
+      ("claims { text: \"a\\u0041b\" }", "text: \"aAb\""),
+      ("claims { tokens: 010 }", "tokens: 8"),
+      ("claims { tokens: -010 }", "tokens: -8"),
+    ]:
+      expect ValueError: discard row.claimLine
+      let encoded = protoc("--encode", row & "\n")
+      check encoded.code == 0
+      check protoc("--decode", encoded.output).output.splitLines.anyIt(it.strip == field)
 
 
   test "tree joins rows of each log it holds, by order of path, and reads no other file":
