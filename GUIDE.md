@@ -921,7 +921,8 @@ The authority names its algebras so, and the root glossary lacks both names.
   - The chance is how likely you think it is that the Architect picks the option. The most
     likely option comes first, and the chances sum to 100%. The log of claims scores these
     chances against the ruling (#1435).
-  - A label is at most three words.
+  - A label is at most three words. The log of claims keeps each label with the chance of its
+    option, so the row of a pick shows what each option was (#1441).
   - The explanation is two or three sentences: what happens, what follows from it, and what it
     costs.
   - Where no option fits, the last one takes the label `Other`, and its explanation asks the
