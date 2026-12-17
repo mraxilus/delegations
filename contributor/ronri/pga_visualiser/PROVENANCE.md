@@ -582,10 +582,10 @@ basis at once. Verified by a break on purpose, 2026-11-26: with that read undone
 each count returned to its reading at `3d9696e`.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
-build its baseline names. Verified by `counted.ts` on Nim 2.4.0 and 2.4.2, 2026-11-29, and at
-`681633c`, 2026-12-17: each count read the same. Verified by runs on 2026-10-22: each stand-in read
-over its repair, as the table gives, and no count of the other span moved. Assumed: each fault still
-reads over the baselines of 2026-11-26, as each stand-in only adds work and the band is zero.
+build its baseline names. Verified by `counted.ts` on Nim 2.4.0 and 2.4.2, 2026-11-29, and on 2.4.4
+at `681633c`, 2026-12-17: each count read the same. Verified by runs on 2026-10-22: each stand-in
+read over its repair, as the table gives, and no count of the other span moved. Assumed: each fault
+still reads over the baselines of 2026-11-26, as each stand-in only adds work and the band is zero.
 
 ## Browser front-end
 
@@ -4841,21 +4841,21 @@ build driver holds git and the network, and it compiles no project code. Rejecte
 commits, which opens an issue for each commit to another directory of `replications`. Rejected: the
 verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
 
-**The compiler is pinned to release 2.4.2, a patch release of the first series that lexes the
+**The compiler is pinned to release 2.4.4, a patch release of the first series that lexes the
 operators of head.** Head spells its operators in prefix and compound form (`☆m`, `m ∧☆ n`). That
 needs seven Unicode operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull request 26074.
-Release 2.4.0 carries them first. The pin is `requires "nim == 2.4.2"`, the pin of `curator/audit`,
+Release 2.4.0 carries them first. The pin is `requires "nim == 2.4.4"`, the pin of `curator/audit`,
 for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and checks its digest.
 
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
 compiler, in minutes where a tarball takes seconds.
 
-**The releases 2.4.0 and 2.4.2 reach the own source of this project twice.** The lexer reads `-☆(m)`
-as one operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a `cstring`
-constant converted from a string that a call returns, as "a value that refers to invalid memory". So
+**The releases 2.4.0, 2.4.2 and 2.4.4 reach the own source of this project twice.** The lexer reads
+`-☆(m)` as one operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a
+`cstring` constant converted from a string that a call returns, as "refers to invalid memory". So
 `TEXT_SCENE_EMPTY` in `panel.nim` folds the call with `static` first, and stays a C string that each
-frame reads without a conversion. Verified by `nim check` on 2026-11-29: without `static`, both
-refuse `panel.nim(89, 43)`, and both read `-☆(3)` as the call of `-☆`.
+frame reads without a conversion. Verified by `nim check` of 2.4.0 on 2026-11-29, and of 2.4.2 and
+2.4.4 on 2026-12-17: without `static`, each refuses the constant, and reads `-☆(3)` as `-☆`.
 
 **The pin carries the four projections, so the project calls them from `pga`.** `projectCentral`,
 `projectCentralAnti`, `projectOrthogonal` and `projectOrthogonalAnti` have bodies at the pin. Each
@@ -4875,9 +4875,9 @@ each pin by hand. The stored nimble of the lock must equal the committed one exa
 reverts the pin silently (repository issue 25). The static pass refuses the difference, and the
 suite holds the commit of the lock to the requirement of the nimble file.
 
-*Checked.* Verified by `koch test` at the pin, 2026-12-17: every suite passes on C, on JS and at
-reduced capacities. On 2026-12-12, at `4e2765c`, `atlas pin` of Atlas 0.16.3 on a copy kept the lock
-entry, moved a checkout elsewhere to `replications`, and left `nim.cfg`. On 2026-12-17,
+*Checked.* Verified by `koch test` at the pin on 2.4.4, 2026-12-17: each suite passes on C, on JS
+and at reduced capacities. On 2026-12-12, at `4e2765c`, `atlas pin` of Atlas 0.16.3 on a copy kept
+the lock entry, moved a checkout elsewhere to `replications`, and left `nim.cfg`. On 2026-12-17,
 `koch fetch-deps` restored `681633c` in a worktree with no `dependencies/`, and left it clean.
 
 Verified by `suites.nim`: the comparison, and the commit of the lock against the nimble file.
@@ -4885,7 +4885,7 @@ Verified by runs of the verb on 2026-10-22, 2026-11-15, 2026-11-26, 2026-12-03, 
 2026-12-17: it exits 0 at the pin. With the lock set to `295bafc`, it exits 1 and names both
 commits. With a commit that the checkout lacks, it exits 1 and names the pin.
 
-Verified: the pinned compiler reports `Nim Compiler Version 2.4.2`, which `compilers.isServedBy` of
+Verified: the pinned compiler reports `Nim Compiler Version 2.4.4`, which `compilers.isServedBy` of
 knoller compares with the pin, and `atlas.lock` records its hash. Tag `v2.4.0` holds commit
 `27763495b` of pull request 26074, and tag `v2.2.14`, the latest of 2.2, does not. Verified by a
 run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and 2.2.14 refuses `☆m`.
