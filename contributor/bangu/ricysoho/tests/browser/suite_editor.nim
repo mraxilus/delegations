@@ -2706,6 +2706,9 @@ proc runSuite() {.async.} =
     let units = shownAll("#editor .unit:not(.off)")
     loaded.add [shownAll("#editor .unit:not(.off) [data-s]").len, units.foldl(a + b.len, 0),
         text.len]
+    expectThat queryAll("#editor .unit:not(.off) > .brk").len == units.len,
+        "each unit near view breaks after it, also where it holds no word; got `" &
+        $queryAll("#editor .unit:not(.off) > .brk").len & "` of `" & $units.len & "`"
   expectThat loaded[0][0] == loaded[1][0],
       "part builds same words and pieces of text near view, whatever count of paragraphs waits " &
       "after it; got `" &
@@ -2713,7 +2716,14 @@ proc runSuite() {.async.} =
   expectThat loaded[1][1] * 10 < loaded[1][2],
       "part builds text near view alone, and not text that waits far from it; got `" &
       $loaded[1][1] & "` of `" & $loaded[1][2] & "` characters"
-  ended "Part builds paragraphs near view alone, whatever count of paragraphs waits after it"
+  drawn(cstring(" \n\nmi klama").toModel(true), none((int, int, bool)))
+  expectThat queryAll("#editor .unit").len == 1,
+      "line of spaces that opens text stays in first unit; got `" &
+      $queryAll("#editor .unit").len & "` units"
+  ended "Part draws words of paragraphs near view alone, and each unit breaks after it, " &
+      "whatever count of paragraphs waits after it"
+  report "  [SKIPPED] Part builds no element for each far paragraph: page builds one " &
+      "placeholder for each far paragraph, an open question of PROVENANCE.md"
 
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   for text in TEXTS_ALONE:
@@ -2739,8 +2749,10 @@ proc runSuite() {.async.} =
   ended "Tree draws each paragraph as parser reads it alone, and merge keeps each place and sign"
 
   if is_refused:
-    report "  [SKIPPED] Tree draws paragraphs of first part while rest waits: page without " &
-        "worker reads whole text at once"
+    report "  [SKIPPED] Tree draws paragraphs of first part while rest waits, and copy as NIF " &
+        "waits for whole read: page without worker reads whole text at once"
+    report "  [SKIPPED] Worker reads paragraph that repeats another once, whatever part goes " &
+        "out before it: page without worker reads whole text at once"
   else:
     # le tricu cu pixra le pamoi pagbu be le se spuda pu lo nu le gunka cu tcidu ro ju'agri
     #   .i le tricu be le pamoi ju'agri cu mintu le pamoi tricu be le mulno se spuda
@@ -2770,10 +2782,40 @@ proc runSuite() {.async.} =
         $DOCUMENT.getElementById("view-tree").innerHTML.to(cstring) == tree_first,
         "tree of first part draws first paragraph alone, as tree of whole read draws it; got `" &
         $figures_part & "` of `" & $figures_whole.len & "` figures"
+    # le selci'a be fi `NIF` cu denpa le se spuda poi mulno to `#1457D1` toi
+    clipboardFaked()
+    expectThat pressed("#palette-open"), "button opens palette for NIF while part shows"
+    let input_nif = DOCUMENT.getElementById("palette-input")
+    input_nif.searched("NIF")
+    input_nif.keyed("Enter", "Enter", false, false)
+    let copied_part = $clipboardHeld()
+    await settled()
+    expectThat copied_part.len == 0 and current().waiting == 0 and
+        $clipboardHeld() == $current().nif and ($clipboardHeld()).len > 0,
+        "copy as NIF waits for whole read, and copies NIF of whole text; got `" &
+        $copied_part.len & "` characters while part showed"
     discard DOCUMENT.getElementById("tab-boxes").click()
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
     await settled()
-    ended "Tree draws paragraphs of first part while rest waits"
+    ended "Tree draws paragraphs of first part while rest waits, and copy as NIF waits for " &
+        "whole read"
+
+    # le gunka cu tcidu pa roi po'o pa ju'agri poi mintu pa drata to `#1457D1` toi
+    #   .i le pamoi pagbu cu se benji pu lo nu le gunka cu tcidu le pamoi ju'agri poi mintu
+    let
+      repeated = "mi klama lo cmana li 1 .i do citka lo plise"
+      text_repeated = ["mi klama lo cmana li 0 .i do citka lo plise", repeated,
+          "mi klama lo cmana li 2 .i do citka lo plise", repeated].join("\n\n")
+    drawn(cstring(text_repeated).toModel(true), none((int, int, bool)))
+    await settled()
+    scrolledTo(0)
+    editor.focused
+    selected(0, 0)
+    editor.inputted("insertText", " ")
+    await settled()
+    expectThat paragraphsRead() == 3, "worker reads paragraph that repeats another once, also " &
+        "where part goes out before it reads either; got `" & $paragraphsRead() & "` reads"
+    ended "Worker reads paragraph that repeats another once, whatever part goes out before it"
 
   drawn(cstring(TEXT_OPEN & "\n\n" & TEXT_OPEN).toModel(true), none((int, int, bool)))
   await settled()
