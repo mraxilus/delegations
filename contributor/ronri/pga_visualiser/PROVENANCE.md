@@ -582,10 +582,10 @@ basis at once. Verified by a break on purpose, 2026-11-26: with that read undone
 each count returned to its reading at `3d9696e`.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
-build its baseline names. Verified by `counted.ts` on Nim 2.4.0 and 2.4.2, 2026-11-29, and on 2.4.4
-at `681633c`, 2026-12-17: each count read the same. Verified by runs on 2026-10-22: each stand-in
-read over its repair, as the table gives, and no count of the other span moved. Assumed: each fault
-still reads over the baselines of 2026-11-26, as each stand-in only adds work and the band is zero.
+build its baseline names. It read each count on 2.4.2 as on 2.4.0, 2026-11-29, and on 2.4.4 as on
+2.4.2 at `681633c`, 2026-12-17. Verified by runs, 2026-10-22: each stand-in read over its repair as
+the table gives, and no count of the other span moved. Assumed: each fault still reads over the
+baselines of 2026-11-26, as each stand-in only adds work and the band is zero.
 
 ## Browser front-end
 
@@ -4885,10 +4885,10 @@ Verified by runs of the verb on 2026-10-22, 2026-11-15, 2026-11-26, 2026-12-03, 
 2026-12-17: it exits 0 at the pin. With the lock set to `295bafc`, it exits 1 and names both
 commits. With a commit that the checkout lacks, it exits 1 and names the pin.
 
-Verified: the pinned compiler reports `Nim Compiler Version 2.4.4`, which `compilers.isServedBy` of
-knoller compares with the pin, and `atlas.lock` records its hash. Tag `v2.4.0` holds commit
-`27763495b` of pull request 26074, and tag `v2.2.14`, the latest of 2.2, does not. Verified by a
-run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and 2.2.14 refuses `☆m`.
+Verified by `nim --version`, 2026-12-17: the pinned compiler reports `Nim Compiler Version 2.4.4`,
+which `compilers.isServedBy` of knoller compares with the pin, and `atlas.lock` records its hash.
+Tag `v2.4.0` holds commit `27763495b` of pull request 26074, and tag `v2.2.14`, the latest of 2.2,
+does not. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and 2.2.14 refuses `☆m`.
 
 ## Comparison mockups
 
