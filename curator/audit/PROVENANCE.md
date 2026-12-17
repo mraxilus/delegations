@@ -3825,8 +3825,7 @@ as a card whose class says what blocks. The coordinator lifts each card unchange
 
 The block carries seven parts in order: `Role`, `Context`, the work, `Summary`, `State`,
 `Decisions` and `Next step`. The Architect set the order of the parts on 2026-10-04, and the
-rule line `---` that opens the work on #844. The work ends where `Summary` starts. Verified by
-`suites/test_hooks.nim`: work before the context, a state before the summary, and no rule line.
+rule line `---` that opens the work on #844. The work ends where `Summary` starts.
 
 - The role line gives the role string, then the word `branch` and the last part of the branch. A
   rest branch gives the last part of its role. No other branch outside the grammar fixes a role.
@@ -3846,9 +3845,10 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   no decision, and stands alone over its decisions.
 - Rejected: numbers across open items (#1240), as a delegate read each to number one. Rejected by
   the Architect: a hyphen, as `#1138-D2`. Cost: a name carries the digits of its home.
-- A class is `It blocks this delegate`, that class with `and` and the role strings that wait too,
-  or `It has a workaround:` with the workaround. A fact opens `A fact on`, and gives `Chose:` and
-  `Alternatives:` alone. The marker opens the heading: ⚠️ asks for a ruling, and ℹ️ a fact (#1425).
+- Decisions stand by class, in the order of the queue (#1435): `It blocks this delegate and <role>`,
+  `It blocks this delegate`, `It has a workaround: <workaround>`, then a fact. A fact opens
+  `A fact on`, and gives `Chose:` and `Alternatives:` alone. A heading opens with ⚠️ for a ruling,
+  and ℹ️ for a fact (#1425). Inside one class, any order passes (#1435D4).
 - Every other decision asks a question that ends with `?`. It offers two to four options, since
   four is what a card holds, each with a label of at most three words. Their chances of a pick
   descend and sum to 100%, so the prediction names `a`. The recommendation gives its own chance,

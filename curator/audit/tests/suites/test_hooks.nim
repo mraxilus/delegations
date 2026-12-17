@@ -1849,6 +1849,50 @@ suite "Hooks":
     check checkSignoff(delays, BRANCH).messages.anyIt("gives no `Delay costs:`" in it)
 
 
+  test "sign-off decisions stand by class, as queue sorts them (#1435)":
+    # Ruling `#1435D3 a`: decision that blocks several roles comes first.
+    #   Then come one that blocks delegate alone, one with workaround, and each fact.
+    #   So Architect rules first on what costs most while it waits (COORDINATOR.md, section
+    #       `The queue`).
+    let
+      at_blocks = SIGNOFF.find("**⚠️ #310D1.")
+      at_fact = SIGNOFF.find("**ℹ️ #331D1.")
+      at_next = SIGNOFF.find("**Next step:**")
+      (head, tail) = (SIGNOFF[0..<at_blocks], SIGNOFF[at_next..^1])
+      blocks = SIGNOFF[at_blocks..<at_fact]
+      fact = SIGNOFF[at_fact..<at_next]
+      others = blocks
+        .replace("#310D1", "#310D2")
+        .replace("It blocks this delegate,", "It blocks this delegate and curator,")
+      workaround = blocks
+        .replace("#310D1", "#310D3")
+        .replace("It blocks this delegate,", "It has a workaround: a fork,")
+    check checkSignoff(head & others & blocks & workaround & fact & tail, BRANCH)
+      .messages == newSeq[string]()  # each class in order of queue
+    check checkSignoff(head & fact & blocks & tail, BRANCH)
+      .messages.anyIt("by class" in it and "got `#310D1` after `#331D1`" in it)  # fact first
+    check checkSignoff(head & workaround & blocks & fact & tail, BRANCH)
+      .messages.anyIt("got `#310D1` after `#310D3`" in it)  # workaround before block
+    check checkSignoff(head & blocks & others & fact & tail, BRANCH)
+      .messages.anyIt("got `#310D2` after `#310D1`" in it)  # several roles after one
+    check checkSignoff(head & blocks & workaround & others & fact & tail, BRANCH)
+      .messages.anyIt("got `#310D2` after `#310D3`" in it)  # several roles after workaround
+    check checkSignoff(head & fact & blocks & workaround & tail, BRANCH)
+      .messages.anyIt("got `#310D3` after `#331D1`" in it)  # highest class above, not last one
+    let twin = blocks.replace("#310D1", "#310D4")
+    check checkSignoff(head & twin & blocks & fact & tail, BRANCH)
+      .messages == newSeq[string]()  # one class keeps order of delegate
+
+    # Domain: decision whose class reads in neither form takes finding of its class alone.
+    let unread = blocks.replace("#310D1", "#310D5").replace("It blocks this delegate, and\n", "")
+    check checkSignoff(head & blocks & fact & unread & tail, BRANCH)
+      .messages.anyIt("gives class and home" in it)
+    check checkSignoff(head & blocks & fact & unread & tail, BRANCH)
+      .messages.allIt("by class" notin it)
+    check checkSignoff(head & fact & unread & blocks & tail, BRANCH)
+      .messages.anyIt("got `#310D1` after `#331D1`" in it)  # unread class keeps class above
+
+
   test "sign-off decision reads label of each option and its pick through bold (#844)":
     # Case as found: example of #844 sets each label and pick in bold.
     #   Hook read `D1` as offering no option, and its pick as `**a**`.
