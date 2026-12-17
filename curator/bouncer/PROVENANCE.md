@@ -21,6 +21,9 @@ the umbrella, and the modules sit under `src/bouncer/`. So a project can pin it 
 `curator/assayer` pins `curator/knoller`. A project that koch compiles can import the umbrella by
 a relative path instead, as `audit` reaches crier. No project pins or imports it yet.
 
+- Cost: Atlas writes a `--path` that drops the subfolder of the package (#1463). So a project that
+  pins bouncer writes that path into its own `nim.cfg`, as `curator/assayer` does.
+
 **Each import of bouncer is the standard library, or a module inside `src/`.** An import that
 leaves `src/` reaches a sibling project, which an install of the package does not carry. Verified
 by `suites/test_imports.nim`, which reads each import of each module under `src/`.
