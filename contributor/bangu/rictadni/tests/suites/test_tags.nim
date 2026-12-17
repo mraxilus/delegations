@@ -1,7 +1,7 @@
 ## Replicate tag reading of CLL chapters 3 and 4 against `tags.nim`, and hold laws CLL implies.
 ##   Spellings, tanru and scores are copied from CLL text, never from library output.
-##   So suite checks reading rather than repeating it. 4.13 misstates V of `gerzda` as 3; total 5878
-##       is right, and is what suite holds.
+##   So suite checks reading rather than repeating it.
+##   4.13 misstates V of `gerzda` as 3; total 5878 is right, and is what suite holds.
 ##   CLL lujvo given without rafsi split are marked split inferred.
 ##   Word no source holds is marked constructed.
 ##   Folding capitals and stripping commas are project's choice (`tags.nim` header).

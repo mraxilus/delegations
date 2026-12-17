@@ -1165,10 +1165,10 @@ suite "Internal: Suggester":
 
   test "command `examples` prints replays each worked example under any workspace, umask `000` too":
     # Recheck claims regressions-cli-2 and regressions-cli-3, 2026-10-29.
-    # Where shell exported workspace, each printed command of `openrouter` exited 2, ``Workspace
-    #     should be named for service `claude` alone; got `wrkspc_01AbCdEf` …``.
-    # Under umask `000`, each printed command exited 1, ``Recording should hold this request; got
-    #     `writable by every user at build/examples`.``.
+    # Where shell exported workspace, each printed command of `openrouter` exited 2,
+    #     ``Workspace should be named for service `claude` alone; got `wrkspc_01AbCdEf` …``.
+    # Under umask `000`, each printed command exited 1,
+    #     ``Recording should hold this request; got `writable by every user at build/examples`.``.
     let
       folder = directory / "tool"  # Project folder tool runs in, holding `binaries/suggester`.
       previous = umask(Mode(0o000))  # Umask leaving every mode open, so directory made is shared.
@@ -2223,8 +2223,8 @@ suite "Internal: Suggester":
   test "record writes no exchange replay would refuse by size, naming it in note, and sends again":
     # Recheck claim regressions-cli-4, 2026-10-29.
     # Page past `BYTES_PAGE_MAX`, typed by 70,000 bytes, was written as exchange of 4,264,502 bytes.
-    # Each later run refused it, as ``got
-    #     `larger than 4259874 bytes at …``, sending nothing, until file was removed.
+    # Each later run refused it, as ``got `larger than 4259874 bytes at …``, sending nothing, until
+    #     file was removed.
     let
       server = startServer()
       settings = Service.Claude.toSettings(server.port)

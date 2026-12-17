@@ -43,7 +43,8 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ## Bound from below meanings whose tanru holds cmavo, which ruling admits: 653 of 5491 read.
   FLOOR_KEYWORD = 600
     ## Bound from below lines of English notation whose words carry keywords parts write.
-    ##   Words carry them, case and hyphens aside. 631 of 755 that read.
+    ##   Words carry them, case and hyphens aside.
+    ##   631 of 755 that read.
     ##   Rest write phrase for cmavo (`2nd-place-of` for `se`), synonym (`old` for `slabu`), or
     ##       misspell.
     ##   Or they name gismu in lojban, or name rafsi of other gismu (`sakybasti` spells `sak` of
