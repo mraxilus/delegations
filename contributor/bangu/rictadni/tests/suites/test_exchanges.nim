@@ -1,81 +1,105 @@
-## Hold transport of `exchanges.nim` to its laws: stamp, exchange file, URL tests, proxy,
-##   redirect and credential by table and sample, and `send` over loopback, TLS included.
+## Hold transport of `exchanges.nim` to its laws.
+##   Stamp, exchange file, URL tests, proxy, redirect and credential are held by table and sample.
+##   `send` is held over loopback, TLS included.
 ##   CLL covers no transport, so suites are `Internal:`, tests named by behaviour (Article IX.10).
-##   Stamp meets published vectors of FNV-1a 64, and one law of its arithmetic: each step maps
-##     state one to one, so requests of one length that differ in one byte never share stamp.
-##   Random exchanges hold label, request and reply of any bytes, line breaks often and last
-##     often, and bytes of other exchange file; label reads back as `repairEncoding` makes it,
-##     every other field byte for byte; every status of one to three digits reads back.
-##   Checksum meets vectors of RFC 3720 appendix B.4 and check value of CRC-32C, and reference
-##     written apart here, bit by bit, over random bytes.
-##   Frame meets reference written apart here (`frameReference`), and writer meets `protoc`:
-##     suite encodes text format file `app/exchanges_example.txtpb` with `protoc
-##     --encode` at compile time into `build/`, then reads binary with `staticRead`, as STYLE.md
-##     section 4 gives; writer gives those bytes, and reader reads them back.
+##   Stamp meets published vectors of FNV-1a 64, and one law of its arithmetic.
+##   Each step maps state one to one.
+##   So requests of one length that differ in one byte never share stamp.
+##   Random exchanges hold label, request and reply of any bytes.
+##   They hold line breaks often and last often, and bytes of other exchange file.
+##   Label reads back as `repairEncoding` makes it, every other field byte for byte.
+##   Every status of one to three digits reads back.
+##   Checksum meets vectors of RFC 3720 appendix B.4 and check value of CRC-32C.
+##   It also meets reference written apart here, bit by bit, over random bytes.
+##   Frame meets reference written apart here (`frameReference`), and writer meets `protoc`.
+##   Suite encodes text format file `app/exchanges_example.txtpb` with `protoc --encode` at compile
+##       time into `build/`.
+##   It then reads binary with `staticRead`, as STYLE.md section 4 gives.
+##   Writer gives those bytes, and reader reads them back.
 ##     Cost: suite needs `protoc` to compile, which `system` of `tools/build.nim` declares.
-##     Under `nim check`, Nim runs no `gorgeEx`, so read takes guard `nimcheck` of that section,
-##       and reads nothing there, rather than binary that last compile left in `build/`.
-##   Faulty files take worked example, each byte of it, and random exchanges: each cut, bytes
-##     appended, each change of one bit and of one byte, and runs of up to 32 bits and odd counts
-##     of bits changed within message; each is refused naming part fault falls in, whose problem
-##     suite builds apart.
-##   Messages frame takes hold each fault of decoder, label ill-formed in each way Table 3-7 of
-##     Unicode Standard names, and status past three digits; each is refused naming it, as
-##     `protoc` refuses it, random messages read or refuse, never raising, and field of newer
-##     version is skipped.
-##     Page exchanges whose URL holds user part, query or fragment take same faults; problem
-##       shows URL as `dropSecrets` keeps it, words of secrets spelled so any leaking shows.
-##   Port of URL is held by table of its bounds and by random ports with zeros before them,
-##     through `isURL`, `isEndpoint` and `redirect`; scheme of URL and of proxy takes every
-##     spelling of `http` and `https` in any case.
-##     Each user part, host and port of authority split law, with each other, holds shaped URL
-##       port faulty where user part and host split and port alone fails; URL `std/uri` reads no
-##       host of is shaped by no reading, so guard skips it, counted against floor.
-##   Proxy URL is held through `send`, port by table of its bounds and by random ports; each
-##     opening, host, port and user part with each other is refused naming first part failing of
-##     host, scheme, port and user part, which https URL refuses; user part is spelled from
-##     symbols no problem holds, so any byte of it leaking into problem shows. Proxy `send` takes
-##     meets pin, which refuses https URL for want of context, so laws open no socket; loopback
-##     proxy shows what wraps and what is taken.
-##     Port `std/uri` joins from colons is named as RFC 3986 section 3.2 splits it from host, and
-##       authority where no port splits from host.
+##     Under `nim check`, Nim runs no `gorgeEx`, so read takes guard `nimcheck` of that section.
+##     It reads nothing there, rather than binary that last compile left in `build/`.
+##   Faulty files take worked example, each byte of it, and random exchanges.
+##   Faults are each cut, bytes appended, and each change of one bit and of one byte.
+##   Faults are also runs of up to 32 bits and odd counts of bits changed within message.
+##   Each is refused naming part fault falls in, whose problem suite builds apart.
+##   Messages frame takes hold each fault of decoder.
+##   They hold label ill-formed in each way Table 3-7 of Unicode Standard names.
+##   They hold status past three digits too.
+##   Each is refused naming it, as `protoc` refuses it.
+##   Random messages read or refuse, never raising, and field of newer version is skipped.
+##     Page exchanges whose URL holds user part, query or fragment take same faults.
+##     Problem shows URL as `dropSecrets` keeps it, words of secrets spelled so any leaking shows.
+##   Port of URL is held by table of its bounds and by random ports with zeros before them.
+##   It is held through `isURL`, `isEndpoint` and `redirect`.
+##   Scheme of URL and of proxy takes every spelling of `http` and `https` in any case.
+##     Authority split law takes each user part, host and port, with each other.
+##     It holds shaped URL port faulty where user part and host split and port alone fails.
+##     URL `std/uri` reads no host of is shaped by no reading, so guard skips it, counted against
+##         floor.
+##   Proxy URL is held through `send`, port by table of its bounds and by random ports.
+##   Each opening, host, port and user part with each other is refused.
+##   Problem names first part failing of host, scheme, port and user part, which https URL refuses.
+##   User part is spelled from symbols no problem holds, so any byte of it leaking into problem
+##       shows.
+##   Proxy `send` takes meets pin, which refuses https URL for want of context, so laws open no
+##       socket.
+##   Loopback proxy shows what wraps and what is taken.
+##     Port `std/uri` joins from colons is named as RFC 3986 section 3.2 splits it from host.
+##     Authority is named where no port splits from host.
 ##     Each user part, empty or holding user, password or both, goes with each spelling of `http`
-##       and `https` through tunnel to TLS server: https URL is refused where proxy holds user or
-##       password, else tunnelled, server reading no login; http URL is taken, proxy reading login.
-##   Redirect resolves every example of RFC 3986 section 5.4; `http:g` keeps its scheme, as
-##     strict parser reads it, so has no host and gives no redirect. References of one to three
-##     path segments, dot segments among them, hold laws: dot segments removed, target resolves
-##     to itself, and `./` before relative path names same place.
-##     `removeDotSegments` meets examples of section 5.2.4, and reference written apart here,
-##       which slices buffer as section 5.2.4 writes it, over every path of up to eight bytes of
-##       `/`, `.` and `a`, and over random paths of up to forty segments.
-##   URL holding whitespace or control character is refused by `redirect` and by `send`, each such
-##     byte at start, middle and end; `send` meets live server, so refusal shows nothing went out.
-##   Credential laws take every byte at start, middle and end of value; random secrets are spelled
-##     from symbols no problem text holds, so any byte of value leaking into problem shows.
+##         and `https`.
+##     Each goes through tunnel to TLS server.
+##     Where proxy holds user or password, https URL is refused, else tunnelled, server reading no
+##         login.
+##     Each http URL is taken, proxy reading login.
+##   Redirect resolves every example of RFC 3986 section 5.4.
+##   `http:g` keeps its scheme, as strict parser reads it, so has no host and gives no redirect.
+##   References of one to three path segments, dot segments among them, hold laws.
+##   Dot segments are removed, target resolves to itself, and `./` before relative path names same
+##       place.
+##     `removeDotSegments` meets examples of section 5.2.4.
+##     It meets reference written apart here too, which slices buffer as section 5.2.4 writes it.
+##     Comparison runs over every path of up to eight bytes of `/`, `.` and `a`.
+##     It runs too over random paths of up to forty segments.
+##   URL holding whitespace or control character is refused by `redirect` and by `send`.
+##   Each such byte stands at start, middle and end.
+##   `send` meets live server, so refusal shows nothing went out.
+##   Credential laws take every byte at start, middle and end of value.
+##   Random secrets are spelled from symbols no problem text holds.
+##   So any byte of value leaking into problem shows.
 ##   `send` meets servers of `std/asynchttpserver` in same process, on `127.0.0.1` at port system
-##     chooses; raw listener of `std/asyncnet` reads request head byte for byte, since server
-##     keeps last of repeated header lines, and gives answers server never writes: folded header
-##     lines, and status `099`. Futures are driven by `waitFor` and `poll`; test
-##     completes deadline itself once server holds request, so no test reads clock (Article
-##     IX.12).
-##     Test waits on future of its own beside `send`, never by `or` on deadline: `or` of
-##     `std/asyncdispatch` replaces callbacks of futures it waits on, so it would unhook `send`.
-##     Waiters that keep callbacks, `addCallback` and `await`, share deadline with sends, and
-##     every one wakes; deadline finished before `send` leaves server with no connection.
-##     Refused port is held by bound socket that never listens, open for whole test, so no other
-##     socket takes port.
-##   TLS runs in same process: suite makes test root and four leaves with `openssl` command at
-##     run time, in fresh directory it removes at end, so no key is committed, and serves each
-##     leaf on `127.0.0.1`; tunnel is raw proxy of `std/asyncnet` answering `CONNECT` and relaying
-##     bytes, and answering other request itself, as proxy of http URL does. Each leaf goes to
-##     name and to address after every other case, on one context, so pin of one send never
-##     decides next; refused handshake shows server read no byte. Listeners close once `send`
-##     ends, so send refused before any connection shows nothing read, never waits.
-##     Cost: suite needs `openssl` command, which `system` of `tools/build.nim` declares; each
-##     certificate holds one day from its making, as OpenSSL checks it against clock of machine.
-##     Cost: `localhost` resolves through host file, so name lookup runs for it, and socket of
-##     other process on `::1` at same port would answer first.
+##       chooses.
+##   Raw listener of `std/asyncnet` reads request head byte for byte, since server keeps last of
+##       repeated header lines.
+##   It gives answers server never writes: folded header lines, and status `099`.
+##   Futures are driven by `waitFor` and `poll`.
+##   Test completes deadline itself once server holds request, so no test reads clock (Article
+##       IX.12).
+##     Test waits on future of its own beside `send`, never by `or` on deadline.
+##     `or` of `std/asyncdispatch` replaces callbacks of futures it waits on, so it would unhook
+##         `send`.
+##     Waiters that keep callbacks, `addCallback` and `await`, share deadline with sends, and every
+##         one wakes.
+##     Deadline finished before `send` leaves server with no connection.
+##     Refused port is held by bound socket that never listens, open for whole test.
+##     So no other socket takes port.
+##   TLS runs in same process.
+##   Suite makes test root and four leaves with `openssl` command at run time.
+##   It makes them in fresh directory it removes at end, so no key is committed.
+##   It serves each leaf on `127.0.0.1`.
+##   Tunnel is raw proxy of `std/asyncnet` answering `CONNECT` and relaying bytes.
+##   It answers other request itself, as proxy of http URL does.
+##   Each leaf goes to name and to address after every other case, on one context.
+##   So pin of one send never decides next.
+##   Refused handshake shows server read no byte.
+##   Listeners close once `send` ends, so send refused before any connection shows nothing read,
+##       never waits.
+##     Cost: suite needs `openssl` command, which `system` of `tools/build.nim` declares.
+##     Each certificate holds one day from its making, as OpenSSL checks it against clock of
+##         machine.
+##     Cost: `localhost` resolves through host file, so name lookup runs for it.
+##     Socket of other process on `::1` at same port would answer first.
 ##     Cost: TLS needs `-d:ssl`, which stub gives; suite run alone without it skips TLS tests
 ##     (Article IX.9).
 ##   Samples are drawn into pools allocated once, after one seeding per test, and served by
@@ -161,32 +185,35 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ("", true), ("a@", true), ("a:b@", true), ("a:b:c@", true), ("@", true), ("a[b@", false),
     ("a]b@", false),
   ]
-    ## Hold user parts of authority, beside whether `isURL` takes each: none, user, user and
-    ##   password, password holding colon, and empty (RFC 3986 section 3.2.1); and brackets, which
-    ##   IP literal alone holds.
+    ## Hold user parts of authority, beside whether `isURL` takes each.
+    ##   None, user, user and password, password holding colon, and empty (RFC 3986 section
+    ##       3.2.1).
+    ##   Brackets, which IP literal alone holds.
   HOSTS_AUTHORITY = [
     ("example.org", true), ("127.0.0.1", true), ("[::1]", true), ("[2001:db8::7]", true),
     ("[example.org]", false), ("[127.0.0.1]", false), ("[v1.x]", false), ("[]", false),
     ("[::1", false), ("::1]", false), ("[[::1]]", false), ("exa[mple.org", false),
   ]
-    ## Hold hosts of authority, beside whether `isURL` takes each: name, IPv4 address, and IPv6
-    ##   address in brackets (RFC 3986 section 3.2.2); in brackets, name, IPv4 address,
-    ##   IPvFuture and nothing, which URL Standard of WHATWG refuses too; and brackets unclosed,
-    ##   unopened, doubled, and inside name.
+    ## Hold hosts of authority, beside whether `isURL` takes each.
+    ##   Name, IPv4 address, and IPv6 address in brackets (RFC 3986 section 3.2.2).
+    ##   In brackets, name, IPv4 address, IPvFuture and nothing, which URL Standard of WHATWG
+    ##       refuses too.
+    ##   Brackets unclosed, unopened, doubled, and inside name.
   PORTS_AUTHORITY = [
     ("", true), (":", true), (":80", true), (":8080", true), (":80:90", false), ("::80", false),
     (":6:5535", false), (":80:", false), (":1:2:3:4:5", false), (":8a", false), (":0", false),
     (":65536", false), (":000080", false),
   ]
-    ## Hold ports of authority, beside whether `isURL` takes each: none, empty (RFC 3986 section
-    ##   3.2.3), and two named; colons that `std/uri` joins into ports 8090, 80, 65535, 80 and
-    ##   12345; letter; zero and past 65535, which RFC 6335 section 6 refuses; and six digits.
+    ## Hold ports of authority, beside whether `isURL` takes each.
+    ##   None, empty (RFC 3986 section 3.2.3), and two named.
+    ##   Colons that `std/uri` joins into ports 8090, 80, 65535, 80 and 12345.
+    ##   Letter; zero and past 65535, which RFC 6335 section 6 refuses; and six digits.
   COUNT_AUTHORITIES = 1_092
-    ## Count authorities split law reads: each of `USERS_AUTHORITY`, `HOSTS_AUTHORITY` and
-    ##   `PORTS_AUTHORITY` with each other.
+    ## Count authorities split law reads.
+    ##   Each of `USERS_AUTHORITY`, `HOSTS_AUTHORITY` and `PORTS_AUTHORITY` with each other.
   FLOOR_SHAPED = 900
-    ## Bound from below authorities of split law whose URL `std/uri` reads host of, so shaped; 923
-    ##   read, as `[]` and `::1]` name none but after user part holding `[`.
+    ## Bound from below authorities of split law whose URL `std/uri` reads host of, so shaped.
+    ##   923 read, as `[]` and `::1]` name none but after user part holding `[`.
   TEXTS_SHAPED = [
     ("https://example.org:0/page", true, true), ("HTTP://example.org:99999/", true, true),
     ("https://example.org/page", true, false), ("", false, false),
@@ -194,9 +221,10 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ("//example.org:0/", false, false), ("example.org:0", false, false),
     ("http://exa mple.org:0/", false, false), ("http://:0/", false, false),
   ]
-    ## Hold texts beside whether each is shaped as URL, and port faulty: faulty port under scheme in
-    ##   either case; URL `isURL` takes; empty, other scheme, no `//`, no scheme, whitespace, and
-    ##   no host before port.
+    ## Hold texts beside whether each is shaped as URL, and port faulty.
+    ##   Faulty port under scheme in either case.
+    ##   URL `isURL` takes.
+    ##   Empty, other scheme, no `//`, no scheme, whitespace, and no host before port.
   FLOOR_CHANGED = 400  ## Bound from below requests holding byte to change; 449 read at seed `0`.
   FLOOR_READ = 350
     ## Bound from below values read as credential, over every service; 446 read at seed `0`.
@@ -212,8 +240,9 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   BYTES_SAMPLE_MAX = 4_096  ## Bound bytes of random request or body.
   BYTES_CAP = 10_000  ## Bound bytes of body `send` reads.
   BYTES_CHUNK = 1_000
-    ## Hold bytes of each chunk chunked route serves; divides `BYTES_CAP`, so piece of stream ends
-    ##   at cap, while length route reads pieces of `BufferSize`, 4,000 bytes, one spanning cap.
+    ## Hold bytes of each chunk chunked route serves.
+    ##   It divides `BYTES_CAP`, so piece of stream ends at cap.
+    ##   But length route reads pieces of `BufferSize`, 4,000 bytes, one spanning cap.
   CREDENTIAL_SUITE = "credential-for-suite"  ## Hold credential requests here carry, where one does.
   CREDENTIAL_GIVEN = some(Credential(CREDENTIAL_SUITE))
     ## Hold `CREDENTIAL_SUITE`, as `send` takes it.
@@ -233,15 +262,17 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     "a", "Z", " ", "\n", "\t", "\xC3\xA9", "\xE2\x80\xA6", "\xEF\xBF\xBD", "\xF0\x9F\x98\x80",
     "\xF4\x8F\xBF\xBF",
   ]
-    ## Hold characters well-formed random labels join: ASCII, line break and tab, then runes of two,
-    ##   three and four bytes, U+FFFD and U+10FFFF among them.
+    ## Hold characters well-formed random labels join.
+    ##   ASCII, line break and tab, then runes of two, three and four bytes, U+FFFD and U+10FFFF
+    ##       among them.
   SAMPLES_BYTES = 300  ## Count random bytes checksum meets its reference over.
   SAMPLES_MESSAGES = 1_000
     ## Count random messages framed, which reader reads or refuses, never raising.
   BYTES_MESSAGE_MAX = 48  ## Bound bytes of random message.
   KEYS_MESSAGE = ['\x08', '\x0A', '\x10', '\x12', '\x18', '\x1A']
-    ## Hold keys random messages draw: fields 1, 2 and 3, each of wire type varint and of length, so
-    ##   each key meets field of its wire type and of other.
+    ## Hold keys random messages draw.
+    ##   Fields 1, 2 and 3, each of wire type varint and of length.
+    ##   So each key meets field of its wire type and of other.
   POLYNOMIAL_CASTAGNOLI = 0x1EDC_6F41'u32
     ## Hold polynomial of CRC-32C as RFC 3720 section 12.1 gives it, `x^32` left out.
   POLYNOMIAL_REFERENCE = 0x82F6_3B78'u32
@@ -258,19 +289,23 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ("\x00", "Invalid field number: 0"), ("\x08", "Cannot read varint from stream"),
     ("\x0A\x80", "Cannot read varint from stream"),
   ]
-    ## Hold messages decoder refuses, beside error it gives: length past end of message, and of
-    ##   reply inside it; wire type no field takes, there and inside reply; group opening and
-    ##   closing, which proto3 holds none of; field number zero; varint cut after its key, and
-    ##   inside length.
+    ## Hold messages decoder refuses, beside error it gives.
+    ##   Length past end of message, and of reply inside it.
+    ##   Wire type no field takes, there and inside reply.
+    ##   Group opening and closing, which proto3 holds none of.
+    ##   Field number zero.
+    ##   Varint cut after its key, and inside length.
   LABELS_DECODER = ["\x80", "\xC0\xAF", "\xE2\x82", "\xFF", "\xFF".repeat(11)]
-    ## Hold labels decoder of Nim refuses as ill-formed UTF-8: continuation alone, overlong of two
-    ##   bytes, sequence cut, byte no sequence opens, and run of it.
+    ## Hold labels decoder of Nim refuses as ill-formed UTF-8.
+    ##   Continuation alone, overlong of two bytes, sequence cut, byte no sequence opens, and run
+    ##       of it.
   LABELS_READER = [
     "\xE0\x80\xAF", "\xF0\x80\x80\xAF", "\xED\xA0\x80", "\xF4\x90\x80\x80", "\xF5\x80\x80\x80",
   ]
     ## Hold labels decoder of Nim takes, which Table 3-7 of Unicode Standard refuses, as `protoc`
-    ##   does: overlong of three and of four bytes, surrogate, code point past U+10FFFF, and lead
-    ##   past `F4`.
+    ##     does.
+    ##   Overlong of three and of four bytes, surrogate, code point past U+10FFFF, and lead past
+    ##       `F4`.
   STATUSES_PAST = [-1, 1_000, int(int32.high), int(int32.low)]
     ## Hold statuses past three digits reader refuses: below zero, one past 999, and bounds
     ##   of `int32`.
@@ -287,7 +322,8 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
       quoteShell(PATH_EXAMPLE.parentDir / "exchanges.proto") & " < " & quoteShell(PATH_EXAMPLE) &
       " > " & quoteShell(PATH_EXAMPLE_ENCODED))
     ## Hold output and exit code of `protoc --encode` of worked example, run at compile time, as
-    ##   STYLE.md section 4 gives; never binary itself, which `staticExec` cuts.
+    ##     STYLE.md section 4 gives.
+    ##   Never binary itself, which `staticExec` cuts.
   URLS_PAGE = [
     ("https://docs.example.org/report", "https://docs.example.org/report"),
     ("https://docs.example.org/report?token=TOKEN", "https://docs.example.org/report"),
@@ -297,15 +333,17 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ("https://alice:hunter2@TOKEN@docs.example.org/", "https://docs.example.org/"),
     ("HTTP://alice:hunter2@example.org:8080/a?TOKEN#FRAGMENT", "HTTP://example.org:8080/a"),
   ]
-    ## Hold URLs of page exchanges malformed files hold, beside URL reader shows of each: scheme,
-    ##   host, port and path, as `dropSecrets` keeps them; none to drop, query, fragment, user,
-    ##   user and password, password holding `@`, and each with port and scheme in capitals.
+    ## Hold URLs of page exchanges malformed files hold, beside URL reader shows of each.
+    ##   Reader shows scheme, host, port and path, as `dropSecrets` keeps them.
+    ##   None to drop, query, fragment, user, user and password, and password holding `@`.
+    ##   Each also with port and scheme in capitals.
   SECRETS_PAGE = ["alice", "hunter2", "TOKEN", "FRAGMENT"]
     ## Hold words user part, query and fragment of `URLS_PAGE` are spelled from; no problem
     ##   holds one.
   LABELS_PAGE = ["recorded 2026-10-29", ""]
-    ## Hold labels of page exchanges secret law writes: as record mode writes one, and none, so
-    ##   message opens with request, which first line of file then holds where format line runs on.
+    ## Hold labels of page exchanges secret law writes.
+    ##   As record mode writes one, and none, so message opens with request.
+    ##   First line of file then holds it where format line runs on.
   ANSWER_RAW = "HTTP/1.1 201 Created\r\ncontent-type: text/plain; charset=utf-8\r\n" &
       "content-encoding: identity\r\nlocation: /next\r\ncontent-length: 5\r\n" &
       "connection: close\r\n\r\nhello"
@@ -336,8 +374,9 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   SEGMENTS_DOT = ["", ".", "..", "g", "g.", ".g", "..g", ";x"]
     ## Hold path segments references are built from: empty, dot segments, and names dots stand in.
   COUNT_REFERENCES = 2_175
-    ## Count references of one to three `SEGMENTS_DOT`: relative or absolute, with or without query
-    ##   and fragment, but none empty and none opening with `//`, which names authority.
+    ## Count references of one to three `SEGMENTS_DOT`.
+    ##   Relative or absolute, with or without query and fragment.
+    ##   But none empty and none opening with `//`, which names authority.
   BYTES_PATHS_MAX = 8  ## Bound bytes of path dot segment law enumerates over `/`, `.` and `a`.
   COUNT_PATHS = 9_841  ## Count paths dot segment law enumerates: sum of 3^k for k from 0 to 8.
   SAMPLES_PATHS = 2_000
@@ -354,8 +393,9 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ".", "..", ".example", ".EXAMPLE", ".wrong.example", "..wrong.example", ".localhost",
     ".127.0.0.1",
   ]
-    ## Hold hosts opening with dot: dot alone, two, parent of name leaf `Wrong` holds in two cases,
-    ##   that name itself behind one dot and two, name of other leaves, and address.
+    ## Hold hosts opening with dot.
+    ##   Dot alone, two, and parent of name leaf `Wrong` holds in two cases.
+    ##   That name itself behind one dot and two, name of other leaves, and address.
   COUNT_DOTTED = 64
     ## Count sends dot law makes: each of `HOSTS_DOTTED` with each leaf, directly and
     ##   through tunnel.
@@ -363,16 +403,19 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ("localhost.", "localhost"), ("wrong.example.", "wrong.example"), ("localhost..", ""),
     ("wrong.example..", ""),
   ]
-    ## Hold names closing with dot, beside name pin should hold: one dot dropped, as certificate
-    ##   names host without it; of two, one kept, so no leaf names it.
+    ## Hold names closing with dot, beside name pin should hold.
+    ##   One dot dropped, as certificate names host without it.
+    ##   Of two, one kept, so no leaf names it.
   COUNT_CLOSED = 20
-    ## Count sends closing law makes: each of `HOSTS_CLOSED` with each leaf through tunnel, and
-    ##   `localhost.` with each leaf directly.
+    ## Count sends closing law makes.
+    ##   Each of `HOSTS_CLOSED` with each leaf through tunnel, and `localhost.` with each leaf
+    ##       directly.
   COUNT_ADDRESS_CLOSED = 8
     ## Count sends address law makes: each leaf, directly and through tunnel.
   COUNT_SECURED = 256
-    ## Count sends TLS law makes: each of eight cases of leaf and host after each, two sends to
-    ##   pair, directly and through tunnel.
+    ## Count sends TLS law makes.
+    ##   Each of eight cases of leaf and host after each, two sends to pair, directly and through
+    ##       tunnel.
   CONFIGURATION_OPENSSL = "[req]\ndistinguished_name = name\n[name]\n"
     ## Hold configuration `openssl req` reads: bare but for what it demands, so no default of
     ##   machine adds extension.
@@ -389,14 +432,16 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   PROBLEM_PROXY_HOST = "Proxy should name host after `//`; got ``."
     ## Hold problem `send` gives for proxy URL naming no host after `//`.
   SYMBOLS_USER = "!$&*+=~"
-    ## Hold bytes user part of proxy URL here is spelled from: RFC 3986 takes each there, no problem
-    ##   holds one, and `+` reads as scheme where `//` is absent.
+    ## Hold bytes user part of proxy URL here is spelled from.
+    ##   RFC 3986 takes each there, no problem holds one, and `+` reads as scheme where `//` is
+    ##       absent.
   USERS_PROXY = [("+", "!$&*=~"), ("!$&*", "+=~"), ("~", "")]
-    ## Hold user and password each proxy URL of leak law holds: user of scheme characters alone,
-    ##   user of other symbols, and password empty.
+    ## Hold user and password each proxy URL of leak law holds.
+    ##   User of scheme characters alone, user of other symbols, and password empty.
   OPENINGS_PROXY = ["http://", "HTTP://", "https://", "socks5h://", "//", ""]
-    ## Hold openings of proxy URL before its user part: scheme `send` takes, in two cases; schemes
-    ##   it refuses; none before `//`; and no `//`, so curl reads text as `user:password@host`.
+    ## Hold openings of proxy URL before its user part.
+    ##   Scheme `send` takes, in two cases; schemes it refuses; none before `//`.
+    ##   No `//`, so curl reads text as `user:password@host`.
   HOSTS_PROXY = ["127.0.0.1", ""]  ## Hold hosts of proxy URL: address, and none.
   PORTS_PROXY = [
     ("", true), ("0", false), ("1", true), ("00080", true), ("65535", true), ("65536", false),
@@ -407,40 +452,46 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ##   Ports: none, zero, five digits with zeros leading, past 65535, six digits, no digits.
     ##   Sibling of `PORTS_URL` in `test_suggester.nim`, since neither suite imports other (II.9).
   COUNT_PROXIES = 432
-    ## Count proxy URLs leak law sends: each of `OPENINGS_PROXY`, `HOSTS_PROXY`, `PORTS_PROXY` and
-    ##   `USERS_PROXY` with each other.
+    ## Count proxy URLs leak law sends.
+    ##   Each of `OPENINGS_PROXY`, `HOSTS_PROXY`, `PORTS_PROXY` and `USERS_PROXY` with each other.
   PORTS_JOINED = ["65536", "70000", "99999", "123456", "8a0"]
     ## Hold ports whose colons, put between their digits by `splitsPort`, `std/uri` joins into port
-    ##   `isPort` refuses: past 65535, six digits, and letter.
+    ##     `isPort` refuses.
+    ##   Past 65535, six digits, and letter.
   HOSTS_JOINED = [("127.0.0.1", true), ("[::1]", true), ("[v1.x]", false), ("exa]mple.org", false)]
-    ## Hold hosts of proxy URL joined port law sends, beside whether RFC 3986 section 3.2 splits
-    ##   port from each: IPv4 address, IPv6 address in brackets; IPvFuture, and bracket inside name.
+    ## Hold hosts of proxy URL joined port law sends.
+    ##   Beside each stands whether RFC 3986 section 3.2 splits port from it.
+    ##   IPv4 address, IPv6 address in brackets; IPvFuture, and bracket inside name.
   COUNT_JOINED = 576
-    ## Count proxy URLs joined port law sends: each split of `PORTS_JOINED` with each of
-    ##   `HOSTS_JOINED` and `USERS_PROXY`.
+    ## Count proxy URLs joined port law sends.
+    ##   Each split of `PORTS_JOINED` with each of `HOSTS_JOINED` and `USERS_PROXY`.
   PROBLEM_PROXY_SPILLED = "Proxy should percent-encode `/`, `?` and `#` in user part; got ``."
     ## Hold problem `send` gives for proxy URL holding `@` past its authority, which user part
     ##   ran past.
   BYTES_SPILLING = ['/', '?', '#']  ## Hold bytes ending authority, which user part holds unencoded.
   PASSWORDS_SPILLED = ["!$", "12", "1:2", "", "+@~:12"]
     ## Hold bytes of password before byte of `BYTES_SPILLING`, each reaching check whose problem
-    ##   echoed it: port `std/uri` refuses; port taken, so client dialed user as host; port
-    ##   split refuses; none, taken too; and `@`, so user part refusal named rest as host.
+    ##     echoed it.
+    ##   Port `std/uri` refuses; port taken, so client dialed user as host; port split refuses.
+    ##   None, taken too; and `@`, so user part refusal named rest as host.
   COUNT_SPILLED = 540
-    ## Count proxy URLs spill law sends: each of `OPENINGS_PROXY`, `PASSWORDS_SPILLED`,
-    ##   `BYTES_SPILLING`, users of `USERS_PROXY` and `HOSTS_PROXY` with each other.
+    ## Count proxy URLs spill law sends.
+    ##   Each of `OPENINGS_PROXY`, `PASSWORDS_SPILLED`, `BYTES_SPILLING`, users of `USERS_PROXY` and
+    ##       `HOSTS_PROXY`.
+    ##   Law sends them with each other.
   LOGINS_PROXY = [
     ("", "", ""), ("@", "", ""), (":@", "", ""), (":+=~@", "", "+=~"), ("!$&*@", "!$&*", ""),
     ("!$&*:@", "!$&*", ""), ("!$&*:+=~@", "!$&*", "+=~"),
   ]
-    ## Hold user part opening authority of proxy URL login law sends through, beside user and
-    ##   password it holds: none, empty, empty pair, password alone, user alone, user with empty
-    ##   password, and both; spelled from `SYMBOLS_USER`, so any byte leaking into problem shows.
+    ## Hold user part opening authority of proxy URL login law sends through.
+    ##   Each stands beside user and password it holds.
+    ##   None, empty, empty pair, password alone, user alone, user with empty password, and both.
+    ##   Each is spelled from `SYMBOLS_USER`, so any byte leaking into problem shows.
   COUNT_LOGINS = 336
     ## Count sends login law makes: each of `LOGINS_PROXY` with each spelling of `http` and `https`.
   OPENINGS_VALUE = ["", "http://", "HTTP://", "socks5h://"]
-    ## Hold openings of proxy value port law reads: none, which `proxy` reads as `http://`, scheme
-    ##   in two cases, and other scheme.
+    ## Hold openings of proxy value port law reads.
+    ##   None, which `proxy` reads as `http://`, scheme in two cases, and other scheme.
   USERS_VALUE = ["", "alice@", "alice:secret@", ":secret@", "a:b:c@"]
     ## Hold user parts of proxy value: none, user, both, password alone, and password holding colon.
   HOSTS_VALUE = ["proxy.example", "203.0.113.7", "[2001:db8::7]"]
@@ -449,13 +500,15 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ## Hold ports of proxy value: none, empty, and three named, 1080 among them.
   CLOSINGS_VALUE = ["", "/"]  ## Hold closings of proxy value: none, and path.
   COUNT_VALUES = 600
-    ## Count proxy values port law reads: each of `OPENINGS_VALUE`, `USERS_VALUE`, `HOSTS_VALUE`,
-    ##   `PORTS_VALUE` and `CLOSINGS_VALUE` with each other.
+    ## Count proxy values port law reads.
+    ##   Each of `OPENINGS_VALUE`, `USERS_VALUE`, `HOSTS_VALUE`, `PORTS_VALUE` and `CLOSINGS_VALUE`
+    ##       with each other.
   PORT_CURL = "1080"
     ## Port curl assumes where proxy string specifies none (curl manual, option `--proxy`).
   COUNT_VALUES_SPLIT = 4_368
-    ## Count proxy values split law reads: each authority `COUNT_AUTHORITIES` counts, with no scheme
-    ##   and with `http://`, and with each of `CLOSINGS_VALUE`.
+    ## Count proxy values split law reads.
+    ##   Each authority `COUNT_AUTHORITIES` counts, with no scheme and with `http://`, and with each
+    ##       of `CLOSINGS_VALUE`.
 
 
 static:
@@ -484,7 +537,8 @@ func bytesCounted(first, last: int): string =
 
 func checksumReference(bytes: string): uint32 =
   ## Compute CRC-32C bit by bit, dividing by `POLYNOMIAL_REFERENCE` lowest bit first, as RFC 3720
-  ##   section 12.1 defines it: reference sharing no table with `checksum`.
+  ##     section 12.1 defines it.
+  ##   Reference sharing no table with `checksum`.
   var register = 0xFFFF_FFFF'u32
   for character in bytes:
     register = register xor uint32(ord(character))
@@ -504,15 +558,15 @@ func readFixedReference(bytes: string, at: int): uint32 =
 
 
 func frameReference(message: string): string =
-  ## Build frame of message as exchange file holds it, built apart from `toBytes`: format line,
-  ##   length, and checksum of `checksumReference`, then message.
+  ## Build frame of message as exchange file holds it, built apart from `toBytes`.
+  ##   Format line, length, and checksum of `checksumReference`, then message.
   LINE_FORMAT_EXCHANGE & uint32(message.len).toFixedReference &
       checksumReference(message).toFixedReference & message
 
 
 func toVarint(value: uint64): string =
-  ## Render value as varint of protobuf: seven bits to byte, lowest first, high bit set on each
-  ##   byte but last.
+  ## Render value as varint of protobuf.
+  ##   Seven bits to byte, lowest first, high bit set on each byte but last.
   var rest = value
   while rest >= 0x80:
     result.add char((rest and 0x7F) or 0x80)
@@ -526,8 +580,8 @@ func toFieldBytes(number: int, bytes: string): string =
 
 
 func toFieldVarint(number: int, value: int64): string =
-  ## Render field of wire type 0, varint: key, then value; negative one takes ten bytes, as
-  ##   protobuf writes `int32`.
+  ## Render field of wire type 0, varint: key, then value.
+  ##   Negative one takes ten bytes, as protobuf writes `int32`.
   uint64(number shl 3).toVarint & toVarint(cast[uint64](value))
 
 
@@ -546,14 +600,15 @@ func flipBit(bytes: string, at: int): string =
 
 
 func toEcho(text: string): string =
-  ## Show text as reader echoes it: each URL by scheme, host, port and path alone, wherever it
-  ##   stands (`dropSecretsText`), then made printable and cut at `RUNES_ANSWER_SHOWN`.
+  ## Show text as reader echoes it.
+  ##   Each URL shows by scheme, host, port and path alone, wherever it stands (`dropSecretsText`).
+  ##   Text is then made printable and cut at `RUNES_ANSWER_SHOWN`.
   text.dropSecretsText.toPrintable(RUNES_ANSWER_SHOWN)
 
 
 func problemLineFormat(bytes: string): string =
-  ## Build problem reader gives for file whose format line differs: first line file holds, line
-  ##   break included, as `toEcho` shows it.
+  ## Build problem reader gives for file whose format line differs.
+  ##   First line file holds, line break included, as `toEcho` shows it.
   let close = bytes.find('\n')
   "Exchange should open with `rictadni exchange 2\\u{A}`; got `" &
       bytes[0..(if close<0: bytes.high else: close)].toEcho & "`."
@@ -591,16 +646,16 @@ func problemStatus(status: int): string =
 
 
 func problemCut(bytes: string, count: int): string =
-  ## Build problem reader gives for first `count` bytes of whole file `bytes`: format line where
-  ##   cut falls before line break closing it, frame before message, else length.
+  ## Build problem reader gives for first `count` bytes of whole file `bytes`.
+  ##   Format line where cut falls before line break closing it, frame before message, else length.
   if count < AT_LENGTH: problemLineFormat(bytes[0..<count])
   elif count < AT_MESSAGE: problemFrame(count - AT_LENGTH)
   else: problemLength(bytes.readFixedReference(AT_LENGTH), count - AT_MESSAGE)
 
 
 func problemChanged(bytes: string, at: int): string =
-  ## Build problem reader gives for file whose byte `at` alone changed, by part holding it;
-  ##   change within message shows as checksum message no longer holds.
+  ## Build problem reader gives for file whose byte `at` alone changed, by part holding it.
+  ##   Change within message shows as checksum message no longer holds.
   case part(at)
   of Part.LineFormat: problemLineFormat(bytes)
   of Part.Length: problemLength(bytes.readFixedReference(AT_LENGTH), bytes.len - AT_MESSAGE)
@@ -610,8 +665,8 @@ func problemChanged(bytes: string, at: int): string =
 
 
 func referencesDotted(): seq[string] =
-  ## Build each reference of one to three `SEGMENTS_DOT` joined by `/`, relative or absolute,
-  ##   with or without query and fragment holding dot segments; none empty, none opening `//`.
+  ## Build each reference of one to three `SEGMENTS_DOT` joined by `/`, relative or absolute.
+  ##   With or without query and fragment holding dot segments; none empty, none opening `//`.
   var paths: seq[string]
   for a in SEGMENTS_DOT:
     paths.add a
@@ -638,9 +693,9 @@ func pathsEnumerated(): seq[string] =
 
 
 func removeDotSegmentsReference(path: string): string =
-  ## Remove dot segments as RFC 3986 section 5.2.4 writes it: input buffer sliced by each of
-  ##   steps `A` to `E`, prefix replaced where step says so, and output buffer losing last
-  ##   segment and `/` before it at `..`.
+  ## Remove dot segments as RFC 3986 section 5.2.4 writes it.
+  ##   Input buffer sliced by each of steps `A` to `E`, prefix replaced where step says so.
+  ##   Output buffer losing last segment and `/` before it at `..`.
   var input = path
   while input.len > 0:
     if input.startsWith("../"): input = input[3 .. ^1]  # 5.2.4 `A`
@@ -665,15 +720,18 @@ proc textRandom(length_max: int): string =
 
 
 proc labelRandom(): string =
-  ## Draw label: well-formed one time in two, up to twenty of `RUNES_LABEL`, line breaks among
-  ##   them; else bytes of `textRandom`, mostly ill-formed.
+  ## Draw label.
+  ##   Well-formed one time in two, up to twenty of `RUNES_LABEL`, line breaks among them.
+  ##   Else bytes of `textRandom`, mostly ill-formed.
   if rand(1) == 0: return textRandom(40)
   for _ in 1..rand(20): result.add RUNES_LABEL.sample
 
 
 proc bytesRandom(): string =
-  ## Draw bytes of request or body: empty, line breaks alone, bytes of other exchange file, or up
-  ##   to `BYTES_SAMPLE_MAX` of any byte, line break one time in eight and last one time in four.
+  ## Draw bytes of request or body.
+  ##   Empty, line breaks alone, bytes of other exchange file, or up to `BYTES_SAMPLE_MAX` of any
+  ##       byte.
+  ##   Line break one time in eight and last one time in four.
   case rand(7)
   of 0: return ""
   of 1: return "\n".repeat(rand(1..3))
@@ -685,8 +743,9 @@ proc bytesRandom(): string =
 
 
 proc exchangeRandom(): Exchange =
-  ## Draw exchange: label of `labelRandom`, header values of `textRandom`, status of one to three
-  ##   digits, request and body of any bytes, cut half time.
+  ## Draw exchange.
+  ##   Label of `labelRandom`, header values of `textRandom`, status of one to three digits.
+  ##   Request and body of any bytes, cut half time.
   Exchange(
     label: labelRandom(),
     request: bytesRandom(),
@@ -709,9 +768,10 @@ proc messageRandom(): string =
 
 
 proc valueRandom(): string =
-  ## Draw credential value: empty one time in sixteen; else opening of random service, then
-  ##   eight to forty bytes of `SYMBOLS_SECRET`, holding byte outside visible ASCII one time in
-  ##   three, then whitespace at either end one time in four.
+  ## Draw credential value: empty one time in sixteen.
+  ##   Else opening of random service, then eight to forty bytes of `SYMBOLS_SECRET`.
+  ##   They hold byte outside visible ASCII one time in three.
+  ##   Then whitespace at either end one time in four.
   if rand(15) == 0: return ""
   var secret = newString(rand(8..40))
   for character in secret.mitems: character = SYMBOLS_SECRET.sample
@@ -722,8 +782,8 @@ proc valueRandom(): string =
 
 
 proc poolStamps(): seq[Stamped] =
-  ## Draw `SAMPLES_STAMPS` random requests into pool allocated once, each beside copy with one
-  ##   byte changed to other byte; caller seeds first.
+  ## Draw `SAMPLES_STAMPS` random requests into pool allocated once.
+  ##   Each beside copy with one byte changed to other byte; caller seeds first.
   result = newSeqOfCap[Stamped](SAMPLES_STAMPS)
   for _ in 1..SAMPLES_STAMPS:
     var sample = Stamped(request: bytesRandom())
@@ -767,8 +827,8 @@ proc poolBodies(): seq[string] =
 
 
 proc poolPaths(): seq[string] =
-  ## Draw `SAMPLES_PATHS` random paths into pool allocated once: one to forty of `SEGMENTS_DOT`
-  ##   joined by `/`, after `/` half time; caller seeds first.
+  ## Draw `SAMPLES_PATHS` random paths into pool allocated once.
+  ##   One to forty of `SEGMENTS_DOT` joined by `/`, after `/` half time; caller seeds first.
   result = newSeqOfCap[string](SAMPLES_PATHS)
   for _ in 1..SAMPLES_PATHS:
     var path = if rand(1) == 0: "/" else: ""
@@ -779,8 +839,8 @@ proc poolPaths(): seq[string] =
 
 
 proc poolPorts(): seq[string] =
-  ## Draw `SAMPLES_PORTS` random ports into pool allocated once: number up to 999,999, under
-  ##   70,000 half time, after up to two zeros; caller seeds first.
+  ## Draw `SAMPLES_PORTS` random ports into pool allocated once.
+  ##   Number up to 999,999, under 70,000 half time, after up to two zeros; caller seeds first.
   ##   Sibling of `poolPorts` in `test_suggester.nim`, which draws port same way (II.9).
   result = newSeqOfCap[string](SAMPLES_PORTS)
   for _ in 1..SAMPLES_PORTS:
@@ -815,8 +875,9 @@ func outcome(sent: Sent): string =
 
 
 func isEchoing(problem: string): bool =
-  ## Test problem has form Article IV.4 gives: what should be, then `; got`, ending in value in
-  ##   backticks, empty backticks where value is absent, as `readCredential` writes it.
+  ## Test problem has form Article IV.4 gives.
+  ##   What should be, then `; got`, ending in value in backticks.
+  ##   Empty backticks where value is absent, as `readCredential` writes it.
   let at = problem.find("; got ")
   at > 0 and " should " in problem[0..<at] and problem.endsWith("`.")
 
@@ -827,8 +888,8 @@ func problemProxy(scheme: string): string =
 
 
 func problemProxyUser(host: string): string =
-  ## Build problem `send` gives for https URL through proxy URL holding user or password: names
-  ##   host of proxy, never its user part.
+  ## Build problem `send` gives for https URL through proxy URL holding user or password.
+  ##   It names host of proxy, never its user part.
   "Proxy should hold no user part for https URL, since client repeats `Proxy-Authorization` " &
       "inside tunnel; got user part for `" & host & "`."
 
@@ -845,8 +906,8 @@ func problemProxyAuthority(hosted: string): string =
 
 
 func splitsPort(digits: string): seq[string] =
-  ## Build port text with one or two colons put between its digits, each way: `C(n-1, 1)` and
-  ##   `C(n-1, 2)` of them for `n` digits.
+  ## Build port text with one or two colons put between its digits, each way.
+  ##   `C(n-1, 1)` and `C(n-1, 2)` of them for `n` digits.
   for first in 1..<digits.len:
     result.add digits[0..<first] & ":" & digits[first .. ^1]
     for second in first + 1 ..< digits.len:
@@ -864,8 +925,9 @@ func spellingsCase(word: string): seq[string] =
 
 
 func casesSecured(): seq[tuple[leaf: Leaf, host: string, should_tunnel: bool]] =
-  ## Build each leaf with each host of `HOSTS_SECURED`, every case after every case, directly
-  ##   then through tunnel, so each ordered pair stands next to each other once in each way.
+  ## Build each leaf with each host of `HOSTS_SECURED`, every case after every case.
+  ##   Directly then through tunnel, so each ordered pair stands next to each other once in each
+  ##       way.
   var cases: seq[(Leaf, string)]
   for leaf in Leaf:
     for host in HOSTS_SECURED: cases.add (leaf, host)
@@ -876,9 +938,10 @@ func casesSecured(): seq[tuple[leaf: Leaf, host: string, should_tunnel: bool]] =
 
 
 func casesProxy(): seq[tuple[url, problem: string]] =
-  ## Build proxy URL of each opening, host, port and user part with each other, beside outcome
-  ##   `sendProxied` should give: first part failing of host, scheme, port and user part named,
-  ##   user part failing for https URL `sendProxied` sends, as each of `USERS_PROXY` holds user.
+  ## Build proxy URL of each opening, host, port and user part with each other.
+  ##   Beside it stands outcome `sendProxied` should give.
+  ##   First part failing of host, scheme, port and user part named.
+  ##   User part failing for https URL `sendProxied` sends, as each of `USERS_PROXY` holds user.
   for opening in OPENINGS_PROXY:
     let scheme = if "://" in opening: opening[0..<opening.find("://")] else: ""
     for host in HOSTS_PROXY:
@@ -894,9 +957,11 @@ func casesProxy(): seq[tuple[url, problem: string]] =
 
 func casesAuthority(): seq[tuple[value, expected: string]] =
   ## Build proxy value of each user part, host and port of `USERS_AUTHORITY`, `HOSTS_AUTHORITY`
-  ##   and `PORTS_AUTHORITY`, with no scheme and with `http://`, and each of `CLOSINGS_VALUE`;
-  ##   beside value `proxy` should give: `http://` added where no scheme stands, and port 1080
-  ##   where user part and host split as RFC 3986 section 3.2 splits them and port is none.
+  ##     and `PORTS_AUTHORITY`.
+  ##   With no scheme and with `http://`, and each of `CLOSINGS_VALUE`.
+  ##   Beside value `proxy` should give: `http://` added where no scheme stands.
+  ##   Port 1080 added where user part and host split as RFC 3986 section 3.2 splits them and port
+  ##       is none.
   var authorities: seq[tuple[text, added: string]]
   for (user_part, is_user) in USERS_AUTHORITY:
     for (host, is_host) in HOSTS_AUTHORITY:
@@ -913,9 +978,9 @@ func casesAuthority(): seq[tuple[value, expected: string]] =
 
 
 func casesSpilled(): seq[tuple[url, problem: string]] =
-  ## Build proxy URL of each opening, user, password and host with each other, password closing
-  ##   in byte of `BYTES_SPILLING` then `~`, so `@` and host stand past authority; beside problem
-  ##   `sendProxied` should give: first part failing of host and scheme, else spill.
+  ## Build proxy URL of each opening, user, password and host with each other.
+  ##   Password closes in byte of `BYTES_SPILLING` then `~`, so `@` and host stand past authority.
+  ##   Beside problem `sendProxied` should give: first part failing of host and scheme, else spill.
   var passwords: seq[string]
   for before in PASSWORDS_SPILLED:
     for spilling in BYTES_SPILLING: passwords.add before & spilling & "~"
@@ -934,8 +999,9 @@ func casesSpilled(): seq[tuple[url, problem: string]] =
 
 func casesJoined(): seq[tuple[url, problem: string]] =
   ## Build proxy URL of each split of `PORTS_JOINED` with each of `HOSTS_JOINED` and
-  ##   `USERS_PROXY`, beside problem `sendProxied` should give: port as RFC 3986 section 3.2
-  ##   splits it from host, or authority past user part where no port splits from host.
+  ##     `USERS_PROXY`.
+  ##   Beside problem `sendProxied` should give: port as RFC 3986 section 3.2 splits it from host.
+  ##   Or authority past user part where no port splits from host.
   for split in PORTS_JOINED.mapIt(splitsPort(it)).concat:
     for (host, is_host) in HOSTS_JOINED:
       let
@@ -965,8 +1031,9 @@ func toChunked(bytes: string): string =
 
 
 proc listenRaw(is_buffered = true): AsyncSocket =
-  ## Open listener of `std/asyncnet` on `127.0.0.1` at port system chooses; connection it accepts
-  ##   unbuffered gives each read what arrived, where buffered one waits for every byte asked.
+  ## Open listener of `std/asyncnet` on `127.0.0.1` at port system chooses.
+  ##   Connection it accepts unbuffered gives each read what arrived.
+  ##   Buffered one instead waits for every byte asked.
   result = newAsyncSocket(buffered = is_buffered)
   result.setSockOpt(OptReuseAddr, true)
   result.bindAddr(Port(0), "127.0.0.1")
@@ -976,9 +1043,9 @@ proc listenRaw(is_buffered = true): AsyncSocket =
 proc readHead(
   listener: AsyncSocket, answer: string = ANSWER_RAW, context: SslContext = nil
 ): Future[Head] {.async.} =
-  ## Accept one connection, as server of TLS where `context` is given, read its request byte for
-  ##   byte, give it `answer`, then close; connection ending before any line, as refused
-  ##   handshake ends it, gets no answer.
+  ## Accept one connection, as server of TLS where `context` is given.
+  ##   Read its request byte for byte, give it `answer`, then close.
+  ##   Connection ending before any line, as refused handshake ends it, gets no answer.
   let client = await listener.accept()
   when defined(ssl):
     if not context.isNil: context.wrapConnectedSocket(client, handshakeAsServer)
@@ -997,7 +1064,8 @@ proc readHead(
 
 proc readHeads(listener: AsyncSocket): Future[seq[Head]] {.async.} =
   ## Read head of each connection listener accepts, one at time, answering each `ANSWER_RAW`,
-  ##   until listener closes; give heads in order, so count shows each connection.
+  ##     until listener closes.
+  ##   Give heads in order, so count shows each connection.
   var heads: seq[Head]
   while true:
     try:
@@ -1007,8 +1075,8 @@ proc readHeads(listener: AsyncSocket): Future[seq[Head]] {.async.} =
 
 
 proc closeEach(listener: AsyncSocket): Future[int] {.async.} =
-  ## Accept each connection and close it at once, reading nothing, until listener closes; give
-  ##   count accepted, so any connection shows, and no client waits on answer that never comes.
+  ## Accept each connection and close it at once, reading nothing, until listener closes.
+  ##   Give count accepted, so any connection shows, and no client waits on answer that never comes.
   var count = 0
   while true:
     try:
@@ -1032,10 +1100,13 @@ proc relay(source, sink: AsyncSocket) {.async.} =
 
 
 proc tunnel(listener: AsyncSocket): Future[seq[string]] {.async.} =
-  ## Accept one connection of unbuffered listener and read its head; for `CONNECT`, connect to
-  ##   `127.0.0.1` at port it names, whatever host it names, answer `200`, and relay bytes both
-  ##   ways until either way ends; for other request, as proxy takes http URL, read body
-  ##   `content-length` names and answer `ANSWER_RAW`; give head read.
+  ## Accept one connection of unbuffered listener and read its head.
+  ##   For `CONNECT`, connect to `127.0.0.1` at port it names, whatever host it names, and answer
+  ##       `200`.
+  ##   Then relay bytes both ways until either way ends.
+  ##   For other request, as proxy takes http URL, read body `content-length` names and answer
+  ##       `ANSWER_RAW`.
+  ##   Give head read.
   let client = await listener.accept()
   var lines: seq[string]
   while true:
@@ -1071,7 +1142,8 @@ proc tunnel(listener: AsyncSocket): Future[seq[string]] {.async.} =
 
 proc answer(server: Server, request: Request) {.async.} =
   ## Answer request by its path: `/moved/<status>`, `/sized/<n>`, `/chunked/<n>` and `/held`,
-  ##   else `204`; keep target its request line names.
+  ##     else `204`.
+  ##   Keep target its request line names.
   server.targets.add $request.url
   let parts = request.url.path.split('/')
   case parts[1]
@@ -1115,8 +1187,8 @@ proc stopServer(server: Server) =
 
 
 proc bindRefusing(): AsyncSocket =
-  ## Bind socket on `127.0.0.1` at port system chooses, never listening and never reused, so its
-  ##   port refuses each connection, and no other socket takes port, until caller closes it.
+  ## Bind socket on `127.0.0.1` at port system chooses, never listening and never reused.
+  ##   So its port refuses each connection, and no other socket takes port, until caller closes it.
   ##   Sibling of copy in `test_suggester.nim`, which binds same refusing socket (II.9).
   result = newAsyncSocket()
   result.bindAddr(Port(0), "127.0.0.1")
@@ -1128,9 +1200,9 @@ proc awaitDeadline(deadline: Future[void]) {.async.} =
 
 
 proc sendSharing(count: int): Shared =
-  ## Hold `count` sends, each at server of its own, sharing one deadline with waiters of caller:
-  ##   callback put on it before sends, callback put on it after them, and coroutine awaiting it;
-  ##   then complete deadline, and run callbacks it queues once.
+  ## Hold `count` sends, each at server of its own, sharing one deadline with waiters of caller.
+  ##   Callback put on it before sends, callback put on it after them, and coroutine awaiting it.
+  ##   Then complete deadline, and run callbacks it queues once.
   let deadline = newFuture[void]("deadline")
   var
     servers: seq[Server]
@@ -1172,7 +1244,8 @@ proc sendLoopback(
   proxy_url = none(string);
 ): Sent =
   ## Send through `send` with cap `BYTES_CAP` and deadline no one completes, driving loop until
-  ##   it ends; problem goes to checkpoint, so failing check names it.
+  ##     it ends.
+  ##   Problem goes to checkpoint, so failing check names it.
   result = waitFor send(
     url,
     body,
@@ -1189,12 +1262,13 @@ proc sendLoopback(
 when defined(ssl):
   proc makeAuthority(): Authority =
     ## Make test root and each leaf it signs, by `openssl` in fresh directory at run time, so no
-    ##   key is committed: keys on curve P-256, each certificate valid one day; first command
-    ##   that fails names problem, and no context is made.
+    ##     key is committed.
+    ##   Keys on curve P-256, each certificate valid one day.
+    ##   First command that fails names problem, and no context is made.
 
     proc run(directory: string, arguments: seq[string]): string =
-      ## Run `openssl` in directory with arguments as list, so no shell reads them; command, exit
-      ##   code and output, each in backticks, where it fails, else empty.
+      ## Run `openssl` in directory with arguments as list, so no shell reads them.
+      ##   Command, exit code and output, each in backticks, where it fails, else empty.
       try:
         let process = startProcess(
           "openssl",
@@ -1255,13 +1329,13 @@ when defined(ssl):
     scheme = "https",
     user_part = "",
   ): Secured =
-    ## Send request with credential to server presenting `leaf` at `<scheme>://<host>:<port>`,
-    ##   directly or through tunnel of `CONNECT` proxy whose URL opens authority with `user_part`,
-    ##   by context every call shares; close listeners once `send` ends, then drive loop until
-    ##   server and tunnel end.
-    ##   Server and tunnel accept before `send` ends, as handshake and tunnel need them, or
-    ##     never: closing listener fails accept still waiting, which reads as nothing read, so
-    ##     refusal before any connection ends red, never waiting on connection that never comes.
+    ## Send request with credential to server presenting `leaf` at `<scheme>://<host>:<port>`.
+    ##   Directly or through tunnel of `CONNECT` proxy whose URL opens authority with `user_part`.
+    ##   Send takes context every call shares.
+    ##   Close listeners once `send` ends, then drive loop until server and tunnel end.
+    ##   Server and tunnel accept before `send` ends, as handshake and tunnel need them, or never.
+    ##   Closing listener fails accept still waiting, which reads as nothing read.
+    ##   So refusal before any connection ends red, never waiting on connection that never comes.
     let listener = listenRaw()
     result.port = int(listener.getLocalAddr[1])
     let
@@ -1295,8 +1369,8 @@ when defined(ssl):
 
 
   proc sendProxied(proxy_url: string): Sent =
-    ## Send request with credential to https URL through `proxy_url`, with no TLS context, so
-    ##   proxy `send` takes meets pin, which refuses for want of context, and no socket opens.
+    ## Send request with credential to https URL through `proxy_url`, with no TLS context.
+    ##   So proxy `send` takes meets pin, which refuses for want of context, and no socket opens.
     waitFor send(
       "https://api.example.test/v1/messages",
       "{}",
@@ -1387,8 +1461,9 @@ suite "Internal: Exchange":
 
 
   test "exchange reads back as written: request and reply of any bytes, label well-formed":
-    # Cases of regression of text format, found in review: label holding line break, and status
-    #   of two digits, which text reader refused; message of schema holds both as written.
+    # Cases of regression of text format, found in review.
+    # Label holding line break, and status of two digits, which text reader refused.
+    # Message of schema holds both as written.
     let
       folded = Exchange(label: "a\nb", reply: Reply(status: 200)).toBytes.readExchange
       short = Exchange(reply: Reply(status: 99)).toBytes.readExchange
@@ -1452,8 +1527,9 @@ suite "Internal: Exchange":
 
 
   test "writer opens file with `rictadni exchange 2`, and reader takes `lojban_tagger exchange 2`":
-    # Ruling of D1 on #946: tools write new name alone, and each reader still takes old one, so
-    #   exchange recorded before rename still replays; frame past old line is read as whole.
+    # Ruling of D1 on #946: tools write new name alone, and each reader still takes old one.
+    # So exchange recorded before rename still replays.
+    # Frame past old line is read as whole.
     let
       hop = example("page").toExchanges(Service.Claude)[0]
       line_old = "lojban_tagger exchange 2\n"
@@ -1475,8 +1551,8 @@ suite "Internal: Exchange":
     check changed.readExchange.problem == problemChecksum(0,
         checksumReference(MESSAGE_EXAMPLE))  # checksum read past old line
 
-    # Review finding F7 of #982: frame past old line held at three points alone; each cut, and
-    #   each byte changed, is held now, as for file of new line.
+    # Review finding F7 of #982: frame past old line held at three points alone.
+    # Each cut, and each byte changed, is held now, as for file of new line.
     let at_old = line_old.len  # Byte length of message opens at, past old line.
     for count in 0..<older.len:
       let
@@ -1622,9 +1698,10 @@ suite "Internal: Exchange":
 
 
   test "refusal of malformed page exchange shows no user part, query or fragment of its URL":
-    # Regression, found in recheck claim regressions-lib-1, 2026-10-29: refusal of request block
-    #   echoed bytes left from where block opens, and page exchange keeps whole URL, so request
-    #   counted one byte long gave `GET https://docs.example.org/report?token=SECRET-7f3a91c2…`.
+    # Regression, found in recheck claim regressions-lib-1, 2026-10-29.
+    # Refusal of request block echoed bytes left from where block opens.
+    # Page exchange keeps whole URL, so request counted one byte long gave
+    #     `GET https://docs.example.org/report?token=SECRET-7f3a91c2…`.
     let
       reply = Reply(status: 200, content_type: "text/html", body: "<p>\n</p>")
       found = Exchange(
@@ -1659,9 +1736,11 @@ suite "Internal: Exchange":
 
 
   test "refusal shows no user part, query or fragment of URL standing after other text in line":
-    # Regression, found in port of exchange files, 2026-11-04: echo dropped secrets of each line
-    #   as of one URL, so URL after `:` or `/` of its line kept its user part, as file opening
-    #   `a/b https://alice:hunter2@docs.example.org/report` echoed `alice:hunter2` whole.
+    # Regression, found in port of exchange files, 2026-11-04.
+    # Echo dropped secrets of each line as of one URL.
+    # So URL after `:` or `/` of its line kept its user part.
+    # E.g. file opening `a/b https://alice:hunter2@docs.example.org/report` echoed `alice:hunter2`
+    #     whole.
     let found = readExchange("a/b https://alice:hunter2@docs.example.org/report\n")
     check not found.is_read and "hunter2" notin found.problem  # case as found: password shown
     for (url, _) in URLS_PAGE:
@@ -1733,8 +1812,9 @@ suite "Internal: Exchange":
 
 
   test "URL authority splits as RFC 3986 section 3.2 splits it, so no colon joins other port":
-    # Regression, found in recheck claim regressions-app-4, 2026-10-29: `std/uri` joins digits
-    #   after each colon of authority into one port, so URL naming `450:29` reached port 45029.
+    # Regression, found in recheck claim regressions-app-4, 2026-10-29.
+    # `std/uri` joins digits after each colon of authority into one port.
+    # So URL naming `450:29` reached port 45029.
     let
       found = "http://127.0.0.1:450:29/page-by-split-port"
       moved = "http://127.0.0.1/a".redirect(Reply(status: 302, location: found))
@@ -1866,8 +1946,9 @@ suite "Internal: Exchange":
 
 
   test "proxy choice reads host without its one closing dot, as dial does and curl bypass does":
-    # Regression, found in review of #779, 2026-11-04: `https://localhost./v1` went through
-    #   proxy, whose tunnel then named `localhost`, though loopback always goes direct.
+    # Regression, found in review of #779, 2026-11-04.
+    # `https://localhost./v1` went through proxy, whose tunnel then named `localhost`, though
+    #     loopback always goes direct.
     let
       proxied = ("https_proxy", "http://lower.example:3128")
       plain = ("http_proxy", "http://plain.example:3128")
@@ -1886,14 +1967,15 @@ suite "Internal: Exchange":
 
 
   test "proxy value naming no port takes 1080, as curl assumes, whatever else value holds":
-    # Regression, found in recheck of transport, 2026-10-29: header says proxy follows curl, which
-    #   assumes port 1080 where value names none, yet client dialed 80 for such value.
+    # Regression, found in recheck of transport, 2026-10-29.
+    # Header says proxy follows curl, which assumes port 1080 where value names none.
+    # Yet client dialed 80 for such value.
     let found = "https://api.example.org/v1".proxy(@[("https_proxy", "proxy.example")])
     check found == some("http://proxy.example:1080")  # case as found: was `http://proxy.example`
     check found.isSome and found.get.parseUri.port == PORT_CURL  # case as found: client read ``
     var count = 0
-    # One loop for each axis of value: opening, user part, host, port and closing. Split would
-    #   hide its shape (Article X.4).
+    # One loop for each axis of value: opening, user part, host, port and closing.
+    # Split would hide its shape (Article X.4).
     for opening in OPENINGS_VALUE:
       for user_part in USERS_VALUE:
         for host in HOSTS_VALUE:
@@ -1915,9 +1997,10 @@ suite "Internal: Exchange":
 
 
   test "proxy value takes port 1080 only where authority splits as RFC 3986 section 3.2 splits it":
-    # Regression, found in recheck claim regressions-lib-4, 2026-10-29: `proxy` read port as
-    #   `parseUri` reads it, which takes every colon after unclosed `[` into host, so it added
-    #   port 1080 to authority naming port, or refused, and `send` then echoed `1080`.
+    # Regression, found in recheck claim regressions-lib-4, 2026-10-29.
+    # `proxy` read port as `parseUri` reads it, which takes every colon after unclosed `[` into
+    #     host.
+    # So it added port 1080 to authority naming port, or refused, and `send` then echoed `1080`.
     let
       unclosed = "https://api.example.org/v1".proxy(@[("https_proxy", "[fd00::1")])
       named = "https://api.example.org/v1".proxy(
@@ -2006,8 +2089,9 @@ suite "Internal: Exchange":
 
 
   test "redirect removes dot segments of any path, and resolves its own target to itself":
-    # Regression, found in review: `combine` of `std/uri` kept dot segments that end path, as `.`
-    #   and `..`, and gave `http://a/.g` for `../../../../g`.
+    # Regression, found in review.
+    # `combine` of `std/uri` kept dot segments that end path, as `.` and `..`.
+    # It gave `http://a/.g` for `../../../../g`.
     let references = referencesDotted()
     check references.len == COUNT_REFERENCES  # guard leaves every reference but `//` and empty
     for reference in references:
@@ -2363,8 +2447,9 @@ suite "Internal: Send":
 
 
   test "deadline shared with other waiters ends each send, and wakes each other waiter":
-    # Regression, found in review: `or` in `send` cleared callbacks put on deadline before it,
-    #   so of two sends sharing one deadline, first never ended.
+    # Regression, found in review.
+    # `or` in `send` cleared callbacks put on deadline before it.
+    # So of two sends sharing one deadline, first never ended.
     let found = sendSharing(2)
     check found.is_held  # case as found: two requests held
     check found.problems == @["deadline passed", "deadline passed"]  # case as found: both end
@@ -2377,8 +2462,9 @@ suite "Internal: Send":
 
 
   test "deadline finished before send sends nothing, whether completed or failed":
-    # Regression, found in review: `send` gave `deadline passed`, yet its request went out later
-    #   on same loop, since closing client still connecting closes nothing.
+    # Regression, found in review.
+    # `send` gave `deadline passed`, yet its request went out later on same loop.
+    # It went out since closing client still connecting closes nothing.
     let
       server = startServer()
       deadline_early = newFuture[void]("deadline")
@@ -2432,10 +2518,12 @@ suite "Internal: Send":
 
 
   test "proxy whose scheme is other than `http`, in any case, is refused before client exists":
-    # Regression, found in review: http URL through `https://` proxy made client open TLS to
-    #   proxy on nil context, so program ended with `SIGSEGV`.
-    #   Refused scheme meets listener closing each connection unread, so scheme let through ends
-    #     red, never waiting on answer no server of http gives to SOCKS greeting.
+    # Regression, found in review.
+    # Http URL through `https://` proxy made client open TLS to proxy on nil context.
+    # So program ended with `SIGSEGV`.
+    #   Refused scheme meets listener closing each connection unread.
+    #   So scheme let through ends red, never waiting on answer no server of http gives to SOCKS
+    #       greeting.
     let
       server = startServer()
       closing = listenRaw()
@@ -2474,8 +2562,9 @@ suite "Internal: Send":
 
 
   test "proxy port past 65535 is refused naming it, and port it would wrap onto hears nothing":
-    # Regression, found in review: client reads port of proxy modulo 65536, as it reads port of
-    #   URL, so proxy named at `P + 65536` was reached at `P`.
+    # Regression, found in review.
+    # Client reads port of proxy modulo 65536, as it reads port of URL.
+    # So proxy named at `P + 65536` was reached at `P`.
     let
       server = startServer()
       wrapped = $(server.port + 65_536)
@@ -2512,8 +2601,9 @@ suite "Internal: Send":
 
 
   test "proxy authority whose colons `std/uri` joins into one port is refused, reaching nothing":
-    # Regression, found in recheck of review fixes: check of proxy read port `std/uri` joins from
-    #   digits after each colon, so proxy named `127.0.0.1:41:234` was reached at port `41234`.
+    # Regression, found in recheck of review fixes.
+    # Check of proxy read port `std/uri` joins from digits after each colon.
+    # So proxy named `127.0.0.1:41:234` was reached at port `41234`.
     let
       server = startServer()
       splits = splitsPort($server.port)
@@ -2548,8 +2638,8 @@ suite "Internal: Send":
 
 
   test "proxy port joined past its bounds is refused naming it as RFC 3986 section 3.2 splits it":
-    # Regression, found in recheck claim completeness-6, 2026-10-29: problem named port `std/uri`
-    #   joins from digits after each colon, which proxy never holds.
+    # Regression, found in recheck claim completeness-6, 2026-10-29.
+    # Problem named port `std/uri` joins from digits after each colon, which proxy never holds.
     when not defined(ssl): skip()  # Article IX.9: proxy taken meets pin, which needs `-d:ssl`
     else:
       check sendProxied("http://127.0.0.1:99999:1").outcome ==
@@ -2616,9 +2706,10 @@ suite "Internal: Send":
 
 
   test "proxy whose user part runs past `/`, `?` or `#` is refused, echoing no byte of it":
-    # Regression, found in recheck claim regressions-lib-2, 2026-10-29: authority ends at first
-    #   `/`, `?` or `#`, so bytes of password stood where host and port stand, and problems
-    #   echoed them: `http://alice:hunter2#x@proxy.example:3128` gave port problem `hunter2`.
+    # Regression, found in recheck claim regressions-lib-2, 2026-10-29.
+    # Authority ends at first `/`, `?` or `#`.
+    # So bytes of password stood where host and port stand, and problems echoed them.
+    # `http://alice:hunter2#x@proxy.example:3128` gave port problem `hunter2`.
     when not defined(ssl): skip()  # Article IX.9: proxy taken meets pin, which needs `-d:ssl`
     else:
       let asked = "https://api.example.test/v1/messages".proxy(
@@ -2645,9 +2736,9 @@ suite "Internal: Send":
 
 
   test "proxy holding user or password is refused for https URL, so login never enters tunnel":
-    # Regression, found in recheck claim regressions-app-7, 2026-10-29: client of
-    #   `std/httpclient` writes `Proxy-Authorization` on each request it builds, so request
-    #   inside tunnel took proxy login to service and page.
+    # Regression, found in recheck claim regressions-app-7, 2026-10-29.
+    # Client of `std/httpclient` writes `Proxy-Authorization` on each request it builds.
+    # So request inside tunnel took proxy login to service and page.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -2700,8 +2791,9 @@ suite "Internal: Send":
 
 
   test "https URL in any case opens tunnel through proxy, so proxy never sees credential":
-    # Regression, found in review: client compares scheme with case, so `HTTPS://` endpoint sent
-    #   whole request, bearer included, to proxy in clear.
+    # Regression, found in review.
+    # Client compares scheme with case.
+    # So `HTTPS://` endpoint sent whole request, bearer included, to proxy in clear.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -2761,8 +2853,9 @@ suite "Internal: Send":
 
 
   test "folded header comes back on one line, and exchange of reply reads back as sent":
-    # Regression, found in review: folded `content-type` and status `099` gave reply whose
-    #   exchange `readExchange` refused, so replay refused file record mode wrote.
+    # Regression, found in review.
+    # Folded `content-type` and status `099` gave reply whose exchange `readExchange` refused.
+    # So replay refused file record mode wrote.
     let
       listener = listenRaw()
       url = urlLoopback(int(listener.getLocalAddr[1]), "/odd")
@@ -2826,9 +2919,10 @@ suite "Internal: Send":
 
 
   test "TLS refuses leaf naming other host before request leaves, directly and through tunnel":
-    # Regression, found in review: client sets host for SNI alone, so leaf naming `wrong.example`
-    #   alone received bearer at `https://localhost:P/v1/messages`, and so did proxy ending tunnel
-    #   for `api.example.test` with that leaf.
+    # Regression, found in review.
+    # Client sets host for SNI alone, so leaf naming `wrong.example` alone received bearer at
+    #     `https://localhost:P/v1/messages`.
+    # So did proxy ending tunnel for `api.example.test` with that leaf.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -2863,9 +2957,10 @@ suite "Internal: Send":
 
 
   test "host opening with dot is refused before any connection, as OpenSSL reads any subdomain":
-    # Regression, found in recheck claim regressions-app-2, 2026-10-29: OpenSSL reads pinned
-    #   name opening with `.` as any subdomain of rest, so leaf naming `api.example.test` alone
-    #   received bearer at `https://.example.test`, through proxy that routes such name.
+    # Regression, found in recheck claim regressions-app-2, 2026-10-29.
+    # OpenSSL reads pinned name opening with `.` as any subdomain of rest.
+    # So leaf naming `api.example.test` alone received bearer at `https://.example.test`, through
+    #     proxy that routes such name.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -2890,11 +2985,12 @@ suite "Internal: Send":
 
 
   test "name closing with dot pins without that dot, as certificate names host without it":
-    # Regression, found in recheck claim regressions-app-3, 2026-10-29: pin kept dot closing
-    #   absolute name, so OpenSSL refused leaf naming same host without it, which curl takes.
-    # Regression, found in check of #786, 2026-11-03: under Nim 2.4.0, client checked
-    #   certificate against `localhost.` and refused it, giving `SSL Certificate check failed.`
-    #   in place of `replied`.
+    # Regression, found in recheck claim regressions-app-3, 2026-10-29.
+    # Pin kept dot closing absolute name.
+    # So OpenSSL refused leaf naming same host without it, which curl takes.
+    # Regression, found in check of #786, 2026-11-03.
+    # Under Nim 2.4.0, client checked certificate against `localhost.` and refused it.
+    # It gave `SSL Certificate check failed.` in place of `replied`.
     #   Law drives tunnel, whose `CONNECT` names host client dials: without that dot, as pin
     #     holds it.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
@@ -2944,9 +3040,10 @@ suite "Internal: Send":
 
 
   test "address closing with dot is refused before any byte leaves, as client dials address":
-    # Regression, found in review of #779, 2026-11-04: pin read `127.0.0.1.` as name, but
-    #   client dialled address `127.0.0.1`, so leaf `Address` naming it was refused with
-    #   `certificate verify failed`, and leaf naming `DNS:127.0.0.1` alone passed Nim 2.2.12.
+    # Regression, found in review of #779, 2026-11-04.
+    # Pin read `127.0.0.1.` as name, but client dialled address `127.0.0.1`.
+    # So leaf `Address` naming it was refused with `certificate verify failed`.
+    # Leaf naming `DNS:127.0.0.1` alone passed Nim 2.2.12.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -2968,9 +3065,9 @@ suite "Internal: Send":
 
 
   test "https URL with no context, or with host TLS cannot pin, is refused, and nothing goes out":
-    # Regression, found while fixing review finding security-1, 2026-10-29: https URL with no
-    #   context made client wrap socket on nil context, so program ended with `SIGSEGV` in
-    #   `wrapSocket`.
+    # Regression, found while fixing review finding security-1, 2026-10-29.
+    # Https URL with no context made client wrap socket on nil context.
+    # So program ended with `SIGSEGV` in `wrapSocket`.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -3013,8 +3110,10 @@ suite "Internal: Send":
 
 
   test "each refusal of input `send` makes ends in value refused, in backticks, empty where none":
-    # Regression, found in review: https URL with no context gave problem ending `got none.`,
-    #   where Article IV.4 echoes value in backticks, as `readCredential` writes absent one.
+    # Regression, found in review.
+    # Https URL with no context gave problem ending `got none.`, where Article IV.4 echoes value in
+    #     backticks.
+    # `readCredential` writes absent one that way.
     when not defined(ssl): skip()  # Article IX.9: TLS refusals need `-d:ssl`, which stub gives
     else:
       let found = sendLoopback("https://127.0.0.1:9/v1", "{}", credential = CREDENTIAL_GIVEN)

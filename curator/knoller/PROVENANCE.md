@@ -1345,8 +1345,30 @@ the same tree.
 - Pure routines: 150 reports, by koch built at `0ca2555c` (2026-11-21). Of them, 49 make a `proc` a
   `func`: 33 in `pga_visualiser`, 13 in `dance_ontology` and 3 in `rictadni`. The ruling counts 22,
   as 16 and 6. The page names a short list of pure routines of the standard library, and does not
-  give it. So `TRANSFORMS` is the list of this rule. The cause of the difference is unmeasured
-  (`## Open questions`).
+  give it. So `TRANSFORMS` is the list of this rule. The cause of the difference stays open
+  (`## Open questions`), and the facts below bound it.
+  - The tree of the day of the ruling does not cause it. The three projects are the same at
+    `838611fd1`, the last `main` before the ruling, and at `16a573cc`, save each `PROVENANCE.md`.
+  - At `c8a7a413`, knoller gives 30, 13 and none, since `rictadni` is not in that tree. So that
+    tree explains at most 6 of the 27.
+  - No compiler that ran changes the count. Nim 2.2.12 and Nim 2.4.0 give the same 13 routines of
+    `dance_ontology` at `c8a7a413`. The pin of `pga_visualiser` there, `27763495b`, gives the same
+    reports as Nim 2.4.0.
+  - Of the 33 of `pga_visualiser`, 17 stand two blocks deep or more: in a `test`, in a routine, or
+    in a `suite` under `when`. The other 16 stand at module level or directly in a `suite`. At
+    `c8a7a413`, that split is 15 against 15.
+  - Strict funcs over the whole build refuses `design/reference_page.nim` of `dance_ontology` as
+    given, through its own `confirmedIn`. It refuses `tests/suites/test_suggestions.nim` of
+    `rictadni` through `toSchema` of a module that it imports. That removes 2 routines of
+    `dance_ontology` and 3 of `rictadni`, and none of `pga_visualiser`.
+  - `design/rig_view.nim` of `dance_ontology` imports `std/dom`, so it checks with the JavaScript
+    backend alone. Four routines of `simulation/answers.nim` call `doAssert`, and no other routine
+    of the standard library.
+  - Verified by hand, 2026-12-17, with knoller built at `0ca2555cc` and Nim 2.4.0. It read a
+    worktree of `16a573cc` with the checkouts of its locks, and one of `c8a7a413`. The checkout of
+    `replications` that the second took is not recorded.
+  - A second reader checked the figures of this record against the saved output. It ran the checks
+    of strict funcs and of the backend again.
 - The other 101 are of a `func` that points: 65 in `pga_benchmark`, 24 in `dance_ontology`, 11 in
   `rictadni` and 1 in `pga_visualiser`.
 - The ruling of 2026-11-20 keeps `mergeAllocations` of `pga_benchmark` a `proc`. Koch built at
@@ -3904,10 +3926,24 @@ no text gives the reason (`checkSkips`).
   `tests/suites/test_scene.nim` and 3 in `tests/suites/test_share.nim`.
 - The 27 that pass stand under a gate around a whole suite. They are 19 in `test_orrery.nim`, 4 in
   `test_arenas_frame.nim` and 4 in `test_image.nim`, under `tests/suites`.
-- The ruling of rule 17 counts 17 places in `pga_visualiser`. Of them, 16 are a test under a
-  gate, and 1 is a skip. That skip gives its reason above the head of its branch, so it passes
-  here. So knoller reports one test more than the ruling counts. The cause of the difference is
-  unmeasured (`## Open questions`).
+- The ruling of rule 17 counts 17 reports in `pga_visualiser`, with the library at `3d9696e`
+  (#443, comment 6986984707). It says that 16 are tests under a bare `when not defined(js):`, and
+  names no gate for the 17th. Knoller gives 17 at `16a573cc`: those 16, and one test under
+  `when IS_SAMPLER_BUILT:`. So the counts agree, where the 17th report of the ruling is that test.
+- That test is `the sampler counts a loop of PGA calls as PGA's`, at line 153 of
+  `tests/suites/test_share.nim`. It stands under `when IS_SAMPLER_BUILT:`, inside
+  `when not defined(js):`, and its report names the inner gate. The constant is
+  `defined(linux) and compileOption("stacktrace")` (`src/desktop/sampler.nim:25`), so the test
+  leaves the run on each other build. Verified by `suites/test_skips.nim`, for the inner gate.
+- The tests of `pga_visualiser` are the same at `838611fd1`, the last `main` before the ruling,
+  and at `16a573cc`. At `c8a7a413`, knoller gives 16: 15 under `when not defined(js):`, and the
+  same test. So the 16 of the ruling under that gate fit the tree of its day, and not
+  `c8a7a413`.
+- Verified by hand with knoller built at `b0fdc772a`, 2026-12-17. In `pga_visualiser`, it ran
+  `knoller --check --rules:skip-reason --form:line tests`. It gives the 17 reports above at
+  `16a573cc`, and the 16 above at `c8a7a413`. At `b0fdc772a` it gives 19: 18 under
+  `when not defined(js):`, 16 of them in `test_scene.nim`, and the same test under
+  `when IS_SAMPLER_BUILT:`.
 - Cost: knoller reads the lines with a scanner, and never with a parser. A test reads from a line
   that opens with `test` and ends in `:`, and a line at its indent or shallower ends it. So a
   test on one line, as `test "a": skip()`, and a head as `test("a"):` are unread. A line of a
@@ -4231,8 +4267,17 @@ there is unverified.
 ## Open questions
 
 - Why does rule 11 make 49 routines a `func` where the ruling counts 22? `pga_visualiser` takes
-  33 against 16, and `dance_ontology` 13 against 6.
-- Why does rule 17 report one test more in `pga_visualiser` than the ruling counts?
+  33 against 16, and `dance_ontology` 13 against 6. The tree and the compiler do not explain it
+  (`## Pure routines`).
+  - Depth of nesting, strict funcs over the whole build, the backend and `doAssert` each fit a
+    part. They give 22 at `16a573cc`, but the page cites line 810 of `test_camera.nim`. Only
+    `c8a7a413` holds that line there (`## Names of a package`), and depth gives 15 on it.
+  - A second set gives 6 in `dance_ontology` with no strict funcs. A routine inside a routine
+    drops `facingNote`, and `doAssert` and the backend drop six more.
+  - The count of rule 17 fits the tree of the day of the ruling, and not `c8a7a413` (`## Skips`).
+    So the counts of #443 may not all read one tree.
+  - The 22 names of the page, or its short list, would decide it. Until one comes to light, the
+    question stays open.
 - Should the fast rules that ask the compiler where a file asks be expensive? That holds 1 s on
   each input, and takes these rules out of each default run. One such file takes the standard run
   of the library past 1 s (`## Classes of rules`).

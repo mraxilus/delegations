@@ -671,7 +671,7 @@ proc pickWalk(
   for handle in 0..<scene.bound:
     if not scene.isAlive(handle) or not scene.isVisible(handle): continue
     # Read in place, never bound.
-    #   `Placement` holds five multivectors, and binding to `let` deep-copies on JS backend.
+    #   Template copies on no backend, where `let` of `geometryAt` copies on JS (`scene`).
     #   Both aliases expand to read at each use; confirmed in generated JavaScript that
     #   neither copies.
     when placed is PlacementsWhole:

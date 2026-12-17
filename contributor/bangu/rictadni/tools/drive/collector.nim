@@ -1,15 +1,19 @@
-## Collect, inside page, each run of text it draws with font browser used, and each font face it
-##   declares; post all to server of `tools/drive.nim` once page has loaded, then post end.
+## Collect, inside page, each run of text it draws with font browser used.
+##   Collect each font face it declares too.
+##   Post all to server of `tools/drive.nim` once page has loaded, then post end.
 ##   `koch drive` judges what this posts against font faces page ships (CONTRIBUTOR.md, Pages and
-##     assets); this file judges nothing.
+##       assets).
+##   This file judges nothing.
 ##   Compiled to JavaScript, as rest of page is, so no step of drive runs in Node (D1 on #859).
 ##   Siblings: `ricysoho/tools/drive/collector.nim`, whose logic this file takes, and
-##     `ronri/pga_benchmark/tools/drive/text.ts`, which collects same in TypeScript under
-##     Playwright (II.9). Each project drives its own pages, as D1 on #1058 ruled; copy takes fix
-##     of original when pin of `ricysoho` moves.
+##       `ronri/pga_benchmark/tools/drive/text.ts`.
+##   `text.ts` collects same in TypeScript under Playwright (II.9).
+##   Each project drives its own pages, as D1 on #1058 ruled.
+##   Copy takes fix of original when pin of `ricysoho` moves.
 ##
-##   Reads every text node outside script, style and their kin, with its computed family, weight
-##     and transform; reads placeholder, value of button input, and content of each pseudo.
+##   Reads every text node outside script, style and their kin.
+##   Reads each with its computed family, weight and transform.
+##   Reads placeholder, value of button input, and content of each pseudo.
 ##   Each codepoint counts once per run, ASCII included, as `koch drive` asks.
 ##   Opens each `details` and reveals each element first, so text hidden at load counts too.
 ##     Cost: page is left in state no viewer sees; drive reads nothing after collector.
