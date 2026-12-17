@@ -3,11 +3,11 @@ action: run
 cmd: "nim c --hints:off -d:ssl -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $options $file"
 """
 ## Run every suite under `suites/` as one program, so lists and standard library compile once.
-##   Shape of `curator/audit/tests/test_suites.nim`, which STYLE.md §6 names as worked example;
-##     written again here, since project imports nothing of curator's, so fix to one is finished
-##     only when other is checked (Article II.9).
+##   Shape of `curator/audit/tests/test_suites.nim`, which STYLE.md §6 names as worked
+##       example. Written again here, since project imports nothing of curator's. So fix to one
+##       is finished only when other is checked (Article II.9).
 ##   Suite stays own module, imported rather than included, so helpers of two suites never
-##     clash, and each still runs alone: `nim r tests/suites/test_<module>.nim`.
+##     clash. Each still runs alone: `nim r tests/suites/test_<module>.nim`.
 ##   Import list is read from directory at compile time, never written: suite added is run.
 ##   Abort define is left out, so every failing test reports in one run, not first alone.
 ##   Stub builds with `-d:ssl`: `send` speaks TLS, so its suite drives TLS.
@@ -26,8 +26,8 @@ import std/[algorithm, macros, os, strutils]
 
 
 macro importSuites(): untyped =
-  ## Import each `suites/test_*.nim`, sorted, by absolute path; relative path resolves against
-  ##   `macros.nim` rather than this file.
+  ## Import each `suites/test_*.nim`, sorted, by absolute path.
+  ##   Relative path resolves against `macros.nim` rather than this file.
   let directory = currentSourcePath().parentDir / "suites"
   var names: seq[string]
   for kind, name in walkDir(directory, relative = true):
