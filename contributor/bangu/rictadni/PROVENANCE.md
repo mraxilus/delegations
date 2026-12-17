@@ -754,18 +754,18 @@ proxy, the tunnel to the host carries the same pin. Cost: sends that share a con
 time, as `suggester` runs them. Verified by `suites/test_exchanges.nim`, against a test root that
 `openssl` makes for each run.
 
-The async client of Nim 2.4.0 checks the name too, after the handshake. It reads the common name
-of the subject even where the leaf holds DNS names, which RFC 6125 section 6.4.4 forbids. So it
-takes a leaf whose common name alone names the host, and the pin refuses that leaf. Verified by
-hand with Nim 2.4.0, 2026-11-04, for `localhost` and a leaf that names `wrong.example` by DNS. Its
-common name is `localhost`, so the client alone takes it, and the pin refuses it.
+The async client of Nim 2.4.0 and later checks the name too, after the handshake. It reads the
+common name of the subject even where the leaf holds DNS names, which RFC 6125 section 6.4.4
+forbids. So it takes a leaf whose common name alone names the host, and the pin refuses that leaf.
+Verified by hand with Nim 2.4.0, 2026-11-04, for `localhost` and a leaf that names `wrong.example`
+by DNS. Its common name is `localhost`, so the client alone takes it, and the pin refuses it.
 
 **An https host loses one closing dot before the client dials it.** A certificate names a host
 without the dot that closes an absolute name, and curl pins the name without it too. The async
-client of Nim 2.4.0 checks the certificate against the host that it dials, after the handshake.
-So `pinHost` and `send` both drop one closing dot from the name. Of two closing dots, one stays,
-and no leaf names that host. Verified by `suites/test_exchanges.nim`, over each name that closes
-with one dot or two through a tunnel, and over `localhost.` directly, with each leaf.
+client of Nim 2.4.0 and later checks the certificate against the host that it dials, after the
+handshake. So `pinHost` and `send` both drop one closing dot from the name. Of two closing dots, one
+stays, and no leaf names that host. Verified by `suites/test_exchanges.nim`, over each name that
+closes with one dot or two through a tunnel, and over `localhost.` directly, with each leaf.
 
 An address that closes with a dot, as `127.0.0.1.` does, is refused before any connection. The
 client would dial the address, while the pin would hold a name. Verified by
@@ -1059,9 +1059,9 @@ holds the committed lujvo list to no rule of form. It holds each word only to th
 ## Toolchain
 
 **The compiler is pinned exactly**: `requires "nim == 2.4.4"` in `rictadni.nimble`, as every
-project of the repository pins it (D1 a on #775). It is the newest patch release of the 2.4
-series, and the pin of `curator/audit` (`GUIDE.md`, Toolchain). Verified by `koch test` and
-`koch check` on 2.4.4, 2026-12-17: each suite passes.
+project of the repository pins it (D1 a on #775). It is the pin of `curator/audit` (`GUIDE.md`,
+Toolchain). Verified by `koch test` and `koch check` on 2.4.4, 2026-12-17: each suite passes. A
+claim verified by hand names the compiler that it ran on, and no such check ran again on 2.4.4.
 
 The verbs `lists` and `head` also need `lojban-common` and `sha256sum`, which the verb `system`
 declares. `suggester` and the stub compile with `-d:ssl`, so each needs `libssl3` when it starts.
@@ -1125,7 +1125,8 @@ Nim 2.4.0 adds a check of the host name of a certificate to `std/asyncnet`. The 
 sockets through that client, so `send` dials an https host without its one closing dot, as
 `pinHost` holds it (Transport). Verified by `suites/test_exchanges.nim`, which holds the host that
 the tunnel names. Verified by hand with Nim 2.4.0, 2026-11-04: where the client dials
-`localhost.`, it refuses a leaf that names `localhost`.
+`localhost.`, it refuses a leaf that names `localhost`. Nim 2.4.4 keeps that check, since its
+`checkCertName` of `std/asyncnet` reads as in 2.4.0, by a diff of the two sources, 2026-12-17.
 
 ## Figures
 
