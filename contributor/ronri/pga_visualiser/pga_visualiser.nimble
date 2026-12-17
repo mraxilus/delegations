@@ -17,4 +17,4 @@ srcDir = "src"
 #     Library's head spells its operators with them.
 #   See PROVENANCE.md, Dependencies and vendoring.
 requires "nim == 2.4.2"
-requires "https://gitlab.com/mraxilus/replications#4e2765c"
+requires "https://gitlab.com/mraxilus/replications#681633c"
