@@ -56,10 +56,9 @@ jobs:
       head: ${{ steps.select.outputs.head }}
     steps:
       - uses: actions/checkout@v7
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - id: select
         # Assigned before echoed, as in `check.yml`: substitution inside `echo` cannot fail step.
         run: |
@@ -80,10 +79,9 @@ jobs:
 
       # Same two compiler arms as `test` and `drive` in `check.yml`.
       - if: matrix.kind == 'version'
-        uses: jiro4989/setup-nim-action@v2
+        uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ matrix.nim }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - if: matrix.kind == 'commit'
         id: built
         uses: actions/cache@v6

@@ -105,10 +105,9 @@ jobs:
       ROLE_TITLE: ${{ github.event.pull_request.title }}
     steps:
       - uses: actions/checkout@v7
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

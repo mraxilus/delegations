@@ -1,0 +1,64 @@
+# Install released Nim compiler, restored from cache keyed on its version where entry exists.
+#   Every job that installs released compiler calls this action, in every workflow.
+#   Download of release archive from `nim-lang.org` can fail before any check runs.
+#     Seen as `curl` stream error, and as `curl` timeout after 120 s at 5,517,905 of 27,904,128 B.
+#     Either reddens run on code it never read.
+#     Cache entry replaces that download in each job but first of each version, os and arch.
+#   Key holds what pins compiler, never run, as `check.yml` header says of every cache.
+#     Release archive of one version does not change, so entry holds bytes pin would fetch.
+#     Prefix `nim-release-` stands beside `nim-commit-` of compiler built from source.
+#   Entry is saved right after install, before job runs anything else, so it holds install alone.
+#     Failed install saves nothing, since save runs only after install succeeds.
+#   Restore that fails counts as miss, so job downloads archive, as it did before this action.
+#   Hit skips `jiro4989/setup-nim-action@v2`, so its two steps that set `PATH` stand copied here.
+#     Original: steps `Set PATH for Unix` and `Set PATH for Windows` of that action.
+#     Move to its next major reads both again.
+#   Hit prints compiler version, as action does on miss, so log names what restore gave.
+#   Rejected: retry of download (CONTRIBUTOR.md, Tests are paramount).
+#     It answers variance of check with retry; check waits on archive of its pin instead.
+#   Cost: first run after new pin still downloads, in each job that misses.
+#     Entry saved by pull request serves that pull request alone.
+#     Entry saved on `main` serves every branch, so first push run after new pin downloads too.
+#     Jobs that miss together race to save one key, and each loser prints warning naming it.
+#   Cost: GitHub evicts entry nobody restored for 7 days, so next job downloads again.
+
+name: setup-nim
+description: Install released Nim compiler, restored from cache keyed on its version.
+
+inputs:
+  nim-version:
+    description: Released version of Nim, as `2.4.4`.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: restore
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/.nim_runtime
+        key: nim-release-${{ runner.os }}-${{ runner.arch }}-${{ inputs.nim-version }}
+    - if: steps.restore.outputs.cache-hit != 'true'
+      uses: jiro4989/setup-nim-action@v2
+      with:
+        nim-version: ${{ inputs.nim-version }}
+        parent-nim-install-directory: ${{ runner.temp }}
+    - if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/.nim_runtime
+        key: ${{ steps.restore.outputs.cache-primary-key }}
+    - if: steps.restore.outputs.cache-hit == 'true' && runner.os != 'Windows'
+      shell: bash
+      run: |
+        echo "$RUNNER_TEMP/.nim_runtime/bin" >> "$GITHUB_PATH"
+        echo "$HOME/.nimble/bin" >> "$GITHUB_PATH"
+    - if: steps.restore.outputs.cache-hit == 'true' && runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        echo "$Env:RUNNER_TEMP\.nim_runtime\bin" >> $Env:GITHUB_PATH
+        mkdir -Force ~\.nimble\bin | Out-Null
+        (Resolve-Path ~\.nimble\bin).Path >> $Env:GITHUB_PATH
+    - if: steps.restore.outputs.cache-hit == 'true'
+      shell: bash
+      run: nim -v
