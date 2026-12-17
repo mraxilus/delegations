@@ -2087,8 +2087,11 @@ proc nimDragTint(): FlatBuffer {.exportc.} =
   ## Report colour rubber-band wears right now, as `[r, g, b]` triple.
   ##   From `interaction.inkOfDrag`, so this file keeps no copy of operation-to-ink table.
   ##   View over `FLAT_TINT`, refilled per frame of drag.
-  let ink = inkOfDrag(INTERACTION_PAGE, SCENE_PAGE.inkNext)
-  FLAT_TINT.fill3(ink.colour.red, ink.colour.green, ink.colour.blue)
+  # Bind colour once: each `colour` call builds default `Rgba` on JS, and `let` of it aliases.
+  let
+    ink = inkOfDrag(INTERACTION_PAGE, SCENE_PAGE.inkNext)
+    tint = ink.colour
+  FLAT_TINT.fill3(tint.red, tint.green, tint.blue)
 
 
 proc nimDragComet(width, height: cint): FlatBuffer {.exportc.} =
