@@ -1,12 +1,15 @@
-## Run tag page, compiled to JavaScript: ask `sample` of Artifact runtime, or let form post to
-##   `suggester --serve`, and show what `shown.nim` reads (II.9: page holds no script but this).
-##   One source serves both front ends: prompt is `toPromptAlone`, and reader `readAnswer`, as
-##     `suggester` builds and reads them.
+## Run tag page, compiled to JavaScript.
+##   Ask `sample` of Artifact runtime, or let form post to `suggester --serve`.
+##   Show what `shown.nim` reads (II.9: page holds no script but this).
+##   One source serves both front ends: prompt is `toPromptAlone`, and reader `readAnswer`.
+##   `suggester` builds and reads them same way.
 ##     Cost: page carries gismu list twice, in prompt and in reader; size read in PROVENANCE.md.
-##   Without runtime, form posts natively, and served page holds run of child in hidden elements
-##     `served`, `served-output` and attribute `data-code`; page shows that run.
-##   Elsewhere page shows worked example that build put in `example-text` and `example-answer`,
-##     read by same reader as live answer.
+##   Without runtime, form posts natively.
+##   Served page holds run of child in hidden elements `served`, `served-output` and attribute
+##       `data-code`.
+##   Page shows that run.
+##   Elsewhere page shows worked example that build put in `example-text` and `example-answer`.
+##   Same reader as live answer reads it.
 ##   Each promise of runtime settles into object `{ok, value, error}`, so no exception of browser
 ##     crosses into Nim.
 ##

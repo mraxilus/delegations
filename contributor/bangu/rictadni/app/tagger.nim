@@ -1,17 +1,19 @@
 ## Run `tagger`: read index file, answer one verb, write index back where verb changed it.
-##   `nim r tools/build.nim tagger` compiles it to `binaries/tagger`; verbs are in
-##   `commands.nim`, which this file only wires to files, environment and streams.
+##   `nim r tools/build.nim tagger` compiles it to `binaries/tagger`.
+##   Verbs are in `commands.nim`, which this file only wires to files, environment and streams.
 ##
-##   Index path is `--index:<path>` where first argument names it, else environment's
-##     `RICTADNI_INDEX`, else `rictadni/index` under data directory of XDG, which `getDataDir`
-##     resolves; nothing names path of one machine (CONTRIBUTOR.md, System). Empty variable
-##     reads as unset.
+##   Index path is `--index:<path>` where first argument names it.
+##   Else it is environment's `RICTADNI_INDEX`.
+##   Else it is `rictadni/index` under data directory of XDG, which `getDataDir` resolves.
+##   Nothing names path of one machine (CONTRIBUTOR.md, System).
+##   Empty variable reads as unset.
 ##   Names before project took name `rictadni` still read, as D1 on #946 ruled:
 ##     `LOJBAN_TAGGER_INDEX` where `RICTADNI_INDEX` is unset, and `lojban_tagger/index` where
 ##     new folder holds no index. Change writes new folder, and old file stays as it was.
 ##   Absent file reads as empty index, so first `tag` makes it.
-##   Write goes to sibling file, then renames over index, so interrupted write never leaves
-##     half index; rename within one directory is atomic on POSIX.
+##   Write goes to sibling file, then renames over index.
+##   So interrupted write never leaves half index.
+##   Rename within one directory is atomic on POSIX.
 ##   Cost: concurrent `tagger` runs race; last rename wins and other change is lost.
 
 {.experimental: "strictFuncs".}
@@ -31,11 +33,11 @@ type  #  Define where index is read and written.
 
 const  #  Name environment and folders that locate index.
   KEYS_INDEX = ["RICTADNI_INDEX", "LOJBAN_TAGGER_INDEX"]
-    ## Hold environment names overriding where index is read, first nonempty winning; second is name
-    ##   before rename (#946).
+    ## Hold environment names overriding where index is read, first nonempty winning.
+    ##   Second is name before rename (#946).
   FOLDERS_INDEX = ["rictadni", "lojban_tagger"]
-    ## Hold folders of data directory holding index: first written, second read where first holds
-    ##   none, as folder before rename (#946).
+    ## Hold folders of data directory holding index: first written.
+    ##   Second read where first holds none, as folder before rename (#946).
   FILE_INDEX = "index"  ## Hold name of index file in its folder.
   FLAG_INDEX = "--index:"  ## Hold prefix of first argument naming index path.
 

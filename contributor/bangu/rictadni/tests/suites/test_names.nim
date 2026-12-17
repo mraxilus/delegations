@@ -1,17 +1,21 @@
 ## Hold that this project exports no type, constant or variable whose name `ricysoho` exports.
-##   Suites and tools import umbrella of parser beside modules of this project, and Nim refuses
-##     bare name that two of their modules export: #878 found `HEADER` of `index.nim` and of
-##     `nif.nim` of parser, refused at line 74 of `test_index.nim`.
-##   Names of parser are read from each module that `export` statement of its umbrella lists;
-##     lists of parser stay off its surface, so their names never meet these.
-##   Names are read from source text, as each section of `const`, `let`, `var` or `type` at top
-##     level declares them: one level in, or on line of its keyword; `nim jsondoc` of both
-##     projects listed same names on 2026-11-11.
-##     Cost: routines, fields and enum members go unread, as do declarations inside `when` and
-##       second declaration on one line. Nim tells routines apart by their parameters; bare
-##       member that meets type of parser reads as that type (`Hyphen`), so code qualifies it.
-##   Nim compares names by first letter as written, then by rest with case and `_` ignored
-##     (manual, Identifier equality), so each name is compared in that form.
+##   Suites and tools import umbrella of parser beside modules of this project.
+##   Nim refuses bare name that two of their modules export.
+##   Issue #878 found `HEADER` of `index.nim` and of `nif.nim` of parser, refused at line 74 of
+##       `test_index.nim`.
+##   Names of parser are read from each module that `export` statement of its umbrella lists.
+##   Lists of parser stay off its surface, so their names never meet these.
+##   Names are read from source text, as sections of `const`, `let`, `var` or `type` at top level
+##       declare them.
+##   Each declares them one level in, or on line of its keyword.
+##   `nim jsondoc` of both projects listed same names on 2026-11-11.
+##     Cost: routines, fields and enum members go unread.
+##     So do declarations inside `when` and second declaration on one line.
+##     Nim tells routines apart by their parameters.
+##     Bare member that meets type of parser reads as that type (`Hyphen`), so code qualifies it.
+##   Nim compares names by first letter as written, then by rest with case and `_` ignored.
+##   Manual gives it under Identifier equality.
+##   So each name is compared in that form.
 
 {.experimental: "strictFuncs".}
 
@@ -31,7 +35,8 @@ const  #  Locate project and parser, and fix floors and section keywords that su
       DIRECTORY_PROJECT / "dependencies" / "ricysoho" / "contributor" / "bangu" /
       "ricysoho" / "src"
     ## Hold folder of umbrella of `ricysoho`, and of folder of its modules, in clone Atlas
-    ##   restores from `atlas.lock`: search path of `nim.cfg`, so names read are names compiled.
+    ##     restores from `atlas.lock`.
+    ##   Folder is search path of `nim.cfg`, so names read are names compiled.
   PATH_UMBRELLA_PARSER = DIRECTORY_PARSER / "ricysoho.nim"  ## Hold umbrella of parser.
   FLOOR_MODULES_PARSER = 14
     ## Bound from below modules umbrella of parser exports: 16 read on 2026-11-11.
@@ -48,8 +53,10 @@ func normalized(name: string): string =
 
 func namesExported(text: string): seq[string] =
   ## Read each exported name that section of `const`, `let`, `var` or `type` at top level of text
-  ##   declares, one level in or on line of its keyword: type takes `=`, past any generic
-  ##   parameters and pragma, and constant or variable takes `:` or `=`.
+  ##     declares.
+  ##   Section declares them one level in or on line of its keyword.
+  ##   Type takes `=`, past any generic parameters and pragma, and constant or variable takes `:` or
+  ##       `=`.
   var section = ""
   for line in text.splitLines:
     var body = line

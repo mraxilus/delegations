@@ -12,34 +12,42 @@
 ##   | toTanru, readTanru  | words joined by `+`, as lujvo list writes tanru             |
 ##   |---------------------|-------------------------------------------------------------|
 ##
-##   Reader of `ricysoho` reads each word by rules of CLL alone, and so do its rendering and
-##     fold of tanru; this module holds policy of tag. Architect ruled that tagger alone restricts
-##     words: tag holds words of list, last one gismu.
-##   Text that reader refuses, or reads as no gismu nor lujvo, is no tag. Its refusal is `Hyphen`
-##     where its letters split into rafsi that 4.11 joins with other hyphens, as `ro'ire'o`,
-##     which 4.6 reads as two cmavo; `Shape` otherwise.
+##   Reader of `ricysoho` reads each word by rules of CLL alone.
+##   So do its rendering and fold of tanru.
+##   This module holds policy of tag.
+##   Architect ruled that tagger alone restricts words: tag holds words of list, last one gismu.
+##   Text that reader refuses, or reads as no gismu nor lujvo, is no tag.
+##   Its refusal is `Hyphen` where its letters split into rafsi that 4.11 joins with other hyphens.
+##   E.g. `ro'ire'o`, which 4.6 reads as two cmavo.
+##   Its refusal is `Shape` otherwise.
 ##     Cost: class reader gives, as cmavo no list holds, cmene or fu'ivla, goes unnamed in report.
-##   Tag is words of its tanru, never its spelling: rafsi chosen do not change lujvo (CLL 4.5),
-##     so `brivla`, `brivalsi`, `bridyvla` and `bridyvalsi` read as one tag, and `$` renders form
-##     4.12 prefers. Order of words stays, since tanru is modifier then head (4.5).
-##   Lujvo holding rafsi of cmavo is tag, keeping cmavo: Architect ruled that `selci'a` tags, acts
-##     as `ciska` in search, and ranks first where searched for itself. So tag keeps `se`, and
-##     `gismu` gives what search matches on. `selci'a` and `ciska` are two tags.
-##   Cmavo alone is no tag, nor lujvo of cmavo alone, nor lujvo ending in cmavo: 4.11 step 2
-##     ends tanru in gismu, and tag holding no gismu would match every entity.
-##   Text is trimmed, folded to lowercase, and stripped of commas before reading. Capital marks
-##     irregular stress, which no brivla carries (3.1, 3.9); comma marks syllable break, and no
-##     two words differ by comma alone (3.3). Folding is project's choice; CLL writes neither.
-##     Space and period are refused as `Letter`, since tag is one word, and reader would name
-##     them marks of stream (3.3).
+##   Tag is words of its tanru, never its spelling: rafsi chosen do not change lujvo (CLL 4.5).
+##   So `brivla`, `brivalsi`, `bridyvla` and `bridyvalsi` read as one tag.
+##   `$` renders form 4.12 prefers.
+##   Order of words stays, since tanru is modifier then head (4.5).
+##   Lujvo holding rafsi of cmavo is tag, keeping cmavo.
+##   Architect ruled that `selci'a` tags, acts as `ciska` in search, and ranks first where
+##       searched for itself.
+##   So tag keeps `se`, and `gismu` gives what search matches on.
+##   `selci'a` and `ciska` are two tags.
+##   Cmavo alone is no tag, nor lujvo of cmavo alone, nor lujvo ending in cmavo.
+##   4.11 step 2 ends tanru in gismu, and tag holding no gismu would match every entity.
+##   Text is trimmed, folded to lowercase, and stripped of commas before reading.
+##   Capital marks irregular stress, which no brivla carries (3.1, 3.9).
+##   Comma marks syllable break, and no two words differ by comma alone (3.3).
+##   Folding is project's choice; CLL writes neither.
+##     Space and period are refused as `Letter`, since tag is one word.
+##     Reader would also name them marks of stream (3.3).
 ##   `h` never stands for apostrophe: 3.3 says letter `h` is not used for it, so `h` is refused.
-##   `$` rejects 4-letter rafsi several gismu share (`brod`) wherever gismu has other rafsi,
-##     so rendered tag reads back as itself; `brodi`, `brodo` and `brodu` have none, so their
-##     lujvo render with `brod` and read as `RefusalTag.Ambiguous` (open question in PROVENANCE).
-##   Cost: `$` is render of `ricysoho`, which searches choices of rafsi by dynamic
-##     programming in time linear in words of tag (PROVENANCE of `ricysoho`); lujvo of 18
-##     words that `test_suggestions.nim` holds renders in under 0.1 ms in release (measured,
-##     Figures of PROVENANCE). `readTag` caps no words.
+##   `$` rejects 4-letter rafsi several gismu share (`brod`) wherever gismu has other rafsi.
+##   So rendered tag reads back as itself.
+##   `brodi`, `brodo` and `brodu` have none, so their lujvo render with `brod`.
+##   Those lujvo read as `RefusalTag.Ambiguous` (open question in PROVENANCE).
+##   Cost: `$` is render of `ricysoho`, which searches choices of rafsi by dynamic programming.
+##   Time is linear in words of tag (PROVENANCE of `ricysoho`).
+##   Lujvo of 18 words that `test_suggestions.nim` holds renders in under 0.1 ms in release.
+##   That is measured (Figures of PROVENANCE).
+##   `readTag` caps no words.
 
 {.experimental: "strictFuncs".}
 
@@ -94,16 +102,18 @@ func refuse(text: string, refusal: RefusalTag, detail = ""): ReadingTag =
 
 
 func refuseOther(text: string): ReadingTag =
-  ## Refuse text read as no gismu nor lujvo: as `Hyphen` where its letters split into rafsi that
-  ##   4.11 joins with other hyphens, naming form 4.11 gives, else as `Shape`.
+  ## Refuse text read as no gismu nor lujvo.
+  ##   Refuse it as `Hyphen` where its letters split into rafsi that 4.11 joins with other hyphens.
+  ##   Name form 4.11 gives then; else refuse it as `Shape`.
   let segments = text.segmentLujvo
   if segments.len == 0: return refuse(text, RefusalTag.Shape)
   refuse(text, RefusalTag.Hyphen, joinRafsi(segments[0].mapIt(it.rafsi)))
 
 
 func refusalUnnamed(piece: Piece): RefusalTag =
-  ## Name why list names no one word for rafsi of lujvo: short rafsi or 4-letter rafsi list assigns
-  ##   to none, 4-letter rafsi several gismu share, or gismu list lacks (4.6).
+  ## Name why list names no one word for rafsi of lujvo.
+  ##   Cause is short rafsi, or 4-letter rafsi list assigns to none.
+  ##   Or it is 4-letter rafsi several gismu share, or gismu list lacks (4.6).
   case piece.form
   of Form.Cvc, Form.Ccv, Form.Cvv: RefusalTag.Rafsi
   of Form.Cvcc, Form.Ccvc:
@@ -113,9 +123,9 @@ func refusalUnnamed(piece: Piece): RefusalTag =
 
 func readTag*(text: string): ReadingTag =
   ## Read text as tag: gismu of list, or lujvo whose rafsi stand for listed words, last gismu.
-  ##   Character refused is named whole, so report of UTF-8 text stays UTF-8; held by test
-  ##     "Character outside letters is named whole, so report of UTF-8 stays UTF-8" of
-  ##     `test_tags.nim`.
+  ##   Character refused is named whole, so report of UTF-8 text stays UTF-8.
+  ##   Test "Character outside letters is named whole, so report of UTF-8 stays UTF-8" of
+  ##       `test_tags.nim` holds it.
   let letters = text.strip.toLowerAscii.replace(",", "")
   if letters.len == 0: return refuse(letters, RefusalTag.Empty)
   for at in 0..<letters.len:
@@ -164,8 +174,8 @@ func toTanru*(tag: Tag): string =
 
 
 func readTanru*(text: string): Option[Tag] =
-  ## Read listed words joined by `+` as tag; `none` where any part is unlisted, or last part
-  ##   is no gismu (4.11 step 2).
+  ## Read listed words joined by `+` as tag.
+  ##   `none` where any part is unlisted, or last part is no gismu (4.11 step 2).
   var words: seq[Word]
   for part in text.split('+'):
     let found = part.word

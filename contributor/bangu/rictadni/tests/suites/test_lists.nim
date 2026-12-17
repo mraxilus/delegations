@@ -1,16 +1,20 @@
-## Hold converter of `tools/lists.nim` to its laws: each field read from its columns or fields,
-##   odd lujvo line left out and counted, rendered module kept to 100 columns and read back, and
-##   committed modules equal to committed lists rendered again.
+## Hold converter of `tools/lists.nim` to its laws.
+##   Each field is read from its columns or fields, and odd lujvo line is left out and counted.
+##   Rendered module is kept to 100 columns and read back.
+##   Committed modules are equal to committed lists rendered again.
 ##   CLL covers no word list file, so suite is `Internal:`, tests named by behaviour (IX.10).
-##   Sample lines are copied byte for byte from `gismu.txt` and `lujvo.txt` that `DIGEST_GISMU`
-##     and `DIGEST_LUJVO` pin, carriage return removed as `readSource` removes it; doc of each
-##     names its line. No law needs `lojban-common` installed, though CI installs it, as
-##     `system` names it: one test compares with installed gismu list and one with lujvo list
-##     where present, and each skips with reason where absent (IX.9).
-##   Random entries hold words of one to twenty characters, `"` among them, one space apart;
-##     spaced texts hold runs of one to five spaces, at either end too.
-##     Corpus holds no backslash, which `toLiteral` leaves unescaped since lists hold none, and
-##     no word too long for any line, which no wrap at spaces can split (Article IX.4).
+##   Sample lines are copied byte for byte from `gismu.txt` and `lujvo.txt` that `DIGEST_GISMU` and
+##       `DIGEST_LUJVO` pin.
+##   Carriage return is removed as `readSource` removes it.
+##   Doc of each names its line.
+##   No law needs `lojban-common` installed, though CI installs it, as `system` names it.
+##   One test compares with installed gismu list and one with lujvo list where present.
+##   Each skips with reason where absent (IX.9).
+##   Random entries hold words of one to twenty characters, `"` among them, one space apart.
+##   Spaced texts hold runs of one to five spaces, at either end too.
+##     Corpus leaves out two cases (Article IX.4).
+##       It holds no backslash, which `toLiteral` leaves unescaped since lists hold none.
+##       It holds no word too long for any line, which no wrap at spaces can split.
 ##   Regression test of wrapping draws its spaced texts inside its loop, after one seeding.
 ##   Other samples are drawn into pools allocated once, after one seeding per test, and served by
 ##     `served`.
@@ -305,8 +309,8 @@ proc entryLujvoRandom(): EntryLujvo =
 
 
 proc poolOrders(): seq[seq[string]] =
-  ## Draw `SAMPLES` shuffled orders of sample lines of `lujvo.txt`, two blank lines among them,
-  ##   into pool allocated once; caller seeds first.
+  ## Draw `SAMPLES` shuffled orders of sample lines of `lujvo.txt`, two blank lines among them.
+  ##   Orders go into pool allocated once; caller seeds first.
   result = newSeqOfCap[seq[string]](SAMPLES)
   for _ in 1..SAMPLES:
     var lines = @LINES_LUJVO_KEPT & @LINES_LUJVO_LEFT & @["", "  "]
@@ -316,7 +320,8 @@ proc poolOrders(): seq[seq[string]] =
 
 proc poolEntries(): seq[(seq[EntryGismuEnglish], seq[EntryLujvo])] =
   ## Draw `SAMPLES` cases of two random gismu entries and two random lujvo entries into pool
-  ##   allocated once; caller seeds first.
+  ##     allocated once.
+  ##   Caller seeds first.
   result = newSeqOfCap[(seq[EntryGismuEnglish], seq[EntryLujvo])](SAMPLES)
   for _ in 1..SAMPLES:
     let gismu = @[entryGismuRandom(), entryGismuRandom()]
@@ -468,8 +473,8 @@ suite "Internal: Lists":
 
 
   test "wrapped string keeps every space, runs included":
-    # Regression: `toLinesWrapped` split text by `splitWhitespace` and joined it with one space,
-    #   so committed definitions of `co'a`, `co'u`, `sirji` and `za'o` lost runs of spaces.
+    # Regression: `toLinesWrapped` split text by `splitWhitespace` and joined it with one space.
+    # So committed definitions of `co'a`, `co'u`, `sirji` and `za'o` lost runs of spaces.
     let entries = TEXT_SPACED.toEntriesGismu
     check entries.len == 4  # four sample lines read
     for entry in entries:

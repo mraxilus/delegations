@@ -1,22 +1,28 @@
-## Hold index of `index.nim` to its laws: text written reads back as index it came from, and
-##   canonical text read writes back as it was; changes keep names sorted and distinct, and touch
-##   named entity alone; reader refuses bad line by its number and its text.
+## Hold index of `index.nim` to its laws.
+##   Text written reads back as index it came from, and canonical text read writes back as it was.
+##   Changes keep names sorted and distinct, and touch named entity alone.
+##   Reader refuses bad line by its number and its text.
 ##   CLL covers no index, so suite is `Internal:`, tests named by behaviour (Article IX.10).
-##   Random indexes are built through `addTags` alone, so corpus holds what changes make. Names
-##     are spelled from five pieces, space, `/` and `é` among them, so names collide and share
-##     prefixes often; tags draw one to three gismu from every gismu of list (Article IX.3).
-##   Canonical text is written by suite, never by `toText`: names sorted and distinct, tags
-##     distinct and spelled as gismu joined by `+`. One text is also read into values written
-##     out by hand, so reader is held apart from writer, and no fault both share cancels.
-##   Steps of random walk change entity index holds three times in four, and removal takes tags
-##     entity holds three times in four, all of them one time in three, so removals that change
-##     index and that drop entity are common; floors hold both counts.
+##   Random indexes are built through `addTags` alone, so corpus holds what changes make.
+##   Names are spelled from five pieces, space, `/` and `é` among them.
+##   So names collide and share prefixes often.
+##   Tags draw one to three gismu from every gismu of list (Article IX.3).
+##   Canonical text is written by suite, never by `toText`.
+##   Its names are sorted and distinct, and its tags are distinct and spelled as gismu joined by
+##       `+`.
+##   One text is also read into values written out by hand.
+##   So reader is held apart from writer, and no fault both share cancels.
+##   Steps of random walk change entity index holds three times in four.
+##   Removal takes tags entity holds three times in four, all of them one time in three.
+##   So removals that change index and that drop entity are common.
+##   Floors hold both counts.
 ##   Samples are drawn into pools allocated once, after one seeding per test, and served by
-##     `served`; steps of walk are drawn before walk reads index they change. Regression test
-##     of adding no tag draws inside its loop, after one seeding.
-##   Corpus holds no name of more than four pieces, and no tag of more than three gismu. Entity
-##     holds at most 9 tags in random indexes and 19 in walks, measured at `SEED`, since names
-##     collide and changes merge.
+##       `served`.
+##   Steps of walk are drawn before walk reads index they change.
+##   Regression test of adding no tag draws inside its loop, after one seeding.
+##   Corpus holds no name of more than four pieces, and no tag of more than three gismu.
+##   Entity holds at most 9 tags in random indexes and 19 in walks, measured at `SEED`.
+##   It holds that many since names collide and changes merge.
 
 {.experimental: "strictFuncs".}
 
@@ -109,8 +115,9 @@ proc indexRandom(): Index =
 
 
 proc textCanonicalRandom(): string =
-  ## Write canonical text by hand, never through `toText`: up to eight names, sorted and
-  ##   distinct, each with one to three distinct tags spelled as gismu joined by `+`.
+  ## Write canonical text by hand, never through `toText`.
+  ##   Text holds up to eight names, sorted and distinct.
+  ##   Each has one to three distinct tags spelled as gismu joined by `+`.
   var names: seq[string]
   for _ in 1..rand(0..8): names.add nameRandom()
   result = HEADER_INDEX & "\n"
@@ -141,8 +148,8 @@ proc poolTexts(): seq[string] =
 
 proc poolWalks(): seq[Walk] =
   ## Draw `WALKS` random walks of `CHANGES` steps into pool allocated once; caller seeds first.
-  ##   Step changes entity held three times in four; removal takes tags held three times in
-  ##   four, every one of them one time in three.
+  ##   Step changes entity held three times in four.
+  ##   Removal takes tags held three times in four, every one of them one time in three.
   result = newSeqOfCap[Walk](WALKS)
   for _ in 1..WALKS:
     var walk = Walk(start: indexRandom(), steps: newSeqOfCap[Step](CHANGES))
@@ -348,8 +355,8 @@ suite "Internal: Index":
 
 
   test "writer opens file with `rictadni index 1`, and reader takes `lojban_tagger index 1` too":
-    # Ruling of D1 on #946: tools write new name alone, and each reader still takes old one, so
-    #   index written before rename still opens, then writes back under new name.
+    # Ruling of D1 on #946: tools write new name alone, and each reader still takes old one.
+    # So index written before rename still opens, then writes back under new name.
     var index: Index
     index.addTags("notes", [readTanru("datni").get])
     check index.toText == "rictadni index 1\nnotes\tdatni\n"  # new name written
