@@ -2680,8 +2680,8 @@ proc runSuite() {.async.} =
     scrolledTo(0)
     ended "Worker reads paragraphs in view first"
   report "  [SKIPPED] Worker reads first paragraphs that scroll shows while it reads: worker " &
-      "takes notice of view between two slices of its read, so no count fixes when notice " &
-      "arrives"
+      "takes notice of view only between two slices of 50 ms, and read of text of test can " &
+      "end in its first slice, so no count fixes which paragraph notice reaches"
 
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   for text in TEXTS_ALONE:

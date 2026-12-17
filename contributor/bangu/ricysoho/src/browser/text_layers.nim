@@ -213,6 +213,7 @@ type  # lo klesi pe le se tcidu pe le papri
     source: string
     is_structured: bool
     paragraphs: seq[Slice[int]]  ## le stuzi be ro ju'agri ta'i `UTF-8`
+    keys: seq[string]  ## le selci'a be ro ju'agri to `PARAGRAPHS_HELD` toi
     units: seq[int]  ## le stuzi ta'i `UTF-16` pe ro lerfu to `unitsByByte` toi
     order: seq[int]  ## le porsi be lo nu tcidu ro ju'agri to `orderRead` toi
     at: int  ## le stuna'u pe le bavla'i ju'agri ne'i `order`
@@ -681,9 +682,9 @@ var  # le ju'agri poi le gunka .a le papri pu tcidu ke'a
     ##   .i pa nu tcidu poi cnino cu tcidu ro ju'agri poi na zvati po'o
   PARAGRAPHS_READ = 0  ## lo klani be lo ju'agri poi le romoi nu tcidu cu cnino tcidu ke'a
   JOB_CURRENT: Job  ## le nu tcidu poi le gunka ca'o zukte ke'a
-  IS_JOB = false  ## le gunka ca'o tcidu `JOB_CURRENT`
+  IS_READING = false  ## le gunka ca'o tcidu `JOB_CURRENT`
   IS_PART_TAKEN = true  ## le papri pu pixra le romoi pagbu be lo se spuda
-  TIME_PART = 0.0  ## le temci poi le gunka ka'e benji le bavla'i pagbu ca ke'a to `now` toi
+  TIME_PART_NEXT = 0.0  ## le temci poi le gunka ka'e benji le bavla'i pagbu ca ke'a to `now` toi
   COST_PART = 0.0  ## le temci poi le gunka cu pilno ke'a lo nu zbasu gi'e benji le romoi pagbu
 
 
@@ -720,12 +721,11 @@ proc toModelPart(job: Job): Model =
   ##   .i ki'u bo pa ju'agri pe pa nu tcidu poi se basti cu stali ze'a pa nu vimcu po'o
   var nif = ""
   result = Model(text: job.text, is_placed: true, nif: cstring(""))
-  for range in job.paragraphs:
-    let key = job.source[range]
-    if key notin PARAGRAPHS_HELD:
+  for k, range in job.paragraphs:
+    if job.keys[k] notin PARAGRAPHS_HELD:
       inc result.waiting
       continue
-    result.merged(PARAGRAPHS_HELD[key], range, job.units[range.a], nif, false)
+    result.merged(PARAGRAPHS_HELD[job.keys[k]], range, job.units[range.a], nif, false)
 
 
 proc posted(model: Model, is_part: bool) =
@@ -755,20 +755,25 @@ proc stepped() =
     ##   .i pa `let` cu fukpi le selci'a pe ri
   template isHeld(k: int): bool =
     ## jdice lo du'u le ju'agri pe `k` ne'i `order` cu zvati `PARAGRAPHS_HELD`
-    job.source[job.paragraphs[job.order[k]]] in PARAGRAPHS_HELD
+    job.keys[job.order[k]] in PARAGRAPHS_HELD
   let start = now()
 
   # tcidu ro ju'agri poi na se tcidu ta'i le porsi pe `order`
   #   .i le pamoi pagbu cu se benji ba lo nu tcidu le pamoi ju'agri
+  #   .i ti sutra pluta ca ro nu tcidu pa ju'agri
+  #   .i pa nu sisku pa ju'agri ne'i `PARAGRAPHS_HELD` cu pilno pa ckiku pe `keys` gi'e fukpi no da
+  #   .i pa nu tcidu pa ju'agri cu fukpi le selci'a be ri pa roi
+  #   .i pa pagbu cu fukpi ro valsi .e ro linji pe ro ju'agri poi se tcidu
+  #   .i se ki'u bo `RATIO_READ_PART` cu jdice lo temci be lo nu denpa
   while true:
     while job.at < job.order.len and isHeld(job.at): inc job.at
     if job.at >= job.order.len: break
-    let key = job.source[job.paragraphs[job.order[job.at]]]
-    PARAGRAPHS_HELD[key] = toParagraph(key, true)
+    let k = job.order[job.at]
+    PARAGRAPHS_HELD[job.keys[k]] = toParagraph(job.keys[k], true)
     inc job.reads
     while job.at < job.order.len and isHeld(job.at): inc job.at
     if job.at >= job.order.len: break
-    if IS_PART_TAKEN and now() >= TIME_PART:
+    if IS_PART_TAKEN and now() >= TIME_PART_NEXT:
       IS_PART_TAKEN = false
       let mark = now()
       job.toModelPart.posted(is_part = true)
@@ -781,7 +786,7 @@ proc stepped() =
   var count_read = 0
   toModelHeld(job.text, true, job.is_structured, PARAGRAPHS_HELD, count_read).posted(false)
   PARAGRAPHS_READ = job.reads
-  IS_JOB = false
+  IS_READING = false
 
 
 proc answered(event: JsObject) =
@@ -789,27 +794,31 @@ proc answered(event: JsObject) =
   ##   .i pa nu cpedu cu vasru `id` .e `text` .e le stuzi poi se viska
   ##   .i ri basti le nu tcidu poi le gunka ca'o zukte ke'a
   ##   .i pa notci pe `taken` cu cusku lo du'u le papri pu pixra le romoi pagbu
+  ##   .i pa notci pe `taken` pe pa nu cpedu poi se basti cu galfi no da
   ##   .i pa notci pe `view` cu cenba le porsi be lo nu tcidu
   let
     data = event.data
     kind = if data.kind.isUndefined: cstring("") else: data.kind.to(cstring)
   if kind == "taken":
+    if data.id.to(int) != JOB_CURRENT.id: return
     IS_PART_TAKEN = true
-    TIME_PART = now() + max([float(PAUSE_PART), data.cost.to(float), RATIO_READ_PART * COST_PART])
+    TIME_PART_NEXT = now() +
+        max([float(PAUSE_PART), data.cost.to(float), RATIO_READ_PART * COST_PART])
     return
   let view = data.view_a.to(int) .. data.view_b.to(int)
   if kind == "view":
-    if IS_JOB: JOB_CURRENT.ordered(view)
+    if IS_READING: JOB_CURRENT.ordered(view)
     return
   JOB_CURRENT = Job(id: data.id.to(int), text: data.text.to(cstring),
       is_structured: data.is_structured.to(bool))
   JOB_CURRENT.source = $JOB_CURRENT.text
   JOB_CURRENT.units = JOB_CURRENT.source.unitsByByte
   JOB_CURRENT.paragraphs = JOB_CURRENT.source.toParagraphsWhole
+  JOB_CURRENT.keys = JOB_CURRENT.paragraphs.mapIt(JOB_CURRENT.source[it])
   JOB_CURRENT.ordered(view)
-  (IS_PART_TAKEN, TIME_PART, COST_PART) = (true, 0.0, 0.0)
-  if IS_JOB: return
-  IS_JOB = true
+  (IS_PART_TAKEN, TIME_PART_NEXT, COST_PART) = (true, 0.0, 0.0)
+  if IS_READING: return
+  IS_READING = true
   stepped()
 
 
@@ -3630,7 +3639,7 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
     ## le stuzi poi `at` cu muvdu fi ke'a
     if at >= high: at + d else: min(at, low)
   result = Model(text: text, rows: model.rows, nodes: model.nodes, sentences: model.sentences,
-      is_moved: true, nif: model.nif, is_placed: model.is_placed)
+      is_moved: true, nif: model.nif, is_placed: model.is_placed, waiting: model.waiting)
   for stop in model.stops:
     var found = stop
     (found.at, found.ending, found.opened) = (moved(stop.at), moved(stop.ending),
@@ -4257,6 +4266,7 @@ proc started*(script: cstring) =
   worker.onmessage = proc(event: JsObject) =
     if event.data.isNull or event.data.id.isUndefined: return
     PARAGRAPHS_READ = event.data.reads.to(int)
+    let is_latest = event.data.id.to(int) == ASKED
 
     # le papri cu pixra pa pagbu gi'e benji pa notci pe `taken` le gunka to `#1430` toi
     #   .i le notci cu vasru le temci poi le nu pixra cu pilno ke'a
@@ -4264,19 +4274,22 @@ proc started*(script: cstring) =
     if event.data.is_part.to(bool):
       inc PARTS
       let part = event.data.model.to(Model)
-      if PART_FIRST[0] < 0: PART_FIRST = (PARAGRAPHS_READ, part)
+      if PART_FIRST[0] < 0 and is_latest: PART_FIRST = (PARAGRAPHS_READ, part)
       if IS_WANTED: sent()
       let start = now()
       took(part)
       let taken = emptyObject()
       taken.kind = cstring("taken")
+      taken.id = event.data.id
       taken.cost = now() - start
       worker.postMessage(taken)
       return
 
+    # le papri cu pixra le se spuda be lo pu nu cpedu kei gi'e na sisti lo nu denpa
+    #   .i ki'u bo le papri cu cpedu no da ca lo nu le gunka cu ca'o tcidu
     inc ANSWERS
-    IS_BUSY = false
-    if IS_WANTED: sent()
+    if is_latest: IS_BUSY = false
+    if IS_WANTED and not IS_BUSY: sent()
     took(event.data.model.to(Model))
   worker.onerror = proc(event: JsObject) =
     worker.terminate()
@@ -4502,6 +4515,9 @@ proc structured() =
     button.attribute("type", "button")
     button.attribute("data-b", cstring($bar))
     trail.append button.voiced
+  # pa pagbu be lo se spuda cu ponse no selci'a be fi `NIF`
+  #   .i se ki'u bo le tricu .e le selci'a be fi `NIF` cu stali ca ro pagbu
+  if model.waiting > 0: return
   if TAB_SHOWN == "tree":
     byId("view-tree").innerHTML = cstring(draw.drawn($model.nif, "", as_alone = true).html)
   if TAB_SHOWN == "nif": byId("view-nif").textContent = model.nif
