@@ -591,8 +591,8 @@ proc runLine(
 ): Exited =
   ## Run shell line in folder, or where suite runs where empty, under environment.
   ##   Sink named at `KEY_BASE` and as proxy of each scheme.
-  ##   Standard input read from file holding `input`, or from `path_input` where named, streams to
-  ##       files.
+  ##   Standard input read from file holding `input`, or from `path_input` where named.
+  ##   Standard output and error stream to files.
   ##   Drive servers by `poll` until child exits.
   ##   Standard input is always file, so run reading it meets end, never pipe left open.
   ##   Environment of test and assignment line opens with win over sink, as later assignment of
@@ -2159,7 +2159,8 @@ suite "Internal: Suggester":
   test "exchange and input past their caps are refused unread, under cap of address space":
     # Recheck claim rules-11, 2026-10-29. Binary reading whole exchange file before its size
     #     passed every test. So did binary reading whole input before its cap, though docs claim
-    #     neither fills memory. Replaying 256 MiB, it held 262 MiB where binary holds 12 MiB.
+    #     neither fills memory. Replaying 256 MiB, binary reading whole exchange file held 262 MiB
+    #     where binary holds 12 MiB.
     # Run under `ulimit -v`, so binary reading either whole runs out of memory, never of time.
     let
       settings = Service.Claude.toSettings

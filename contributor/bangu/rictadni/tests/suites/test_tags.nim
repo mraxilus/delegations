@@ -6,16 +6,17 @@
 ##   Folding capitals and stripping commas are project's choice (`tags.nim` header). Refusing
 ##       rafsi of cmavo is Architect's brief. So `Internal: ReadingTag` holds them. CLL there is
 ##       only source of word.
-##   Tags form unbounded domain. So laws run over seeded random tags of one to four gismu, drawn
-##       from every gismu of list. They run too over each entry of list exhaustively (Article IX.3).
+##   Tags form unbounded domain, so laws run two ways (Article IX.3).
+##     They run over seeded random tags of one to four gismu, drawn from every gismu of list.
+##     They run too over each entry of list exhaustively.
 ##   `tagger show` and `tagger find` print every tag through `$`. So round trip runs again over
 ##       seeded tags of one to six words, cmavo among them.
 ##   Reference for lowest score enumerates every rafsi 4.11 steps 1 and 2 allow, shared `brod`
 ##       included. It keeps spellings that read back. Rendering is held to their minimum.
-##     Cost: at most `4^n` joins and readings per tag of `n` gismu. Whole suite runs in 0.64 s to
-##         0.78 s with `SAMPLES` and `SAMPLES_CMAVO` tags, debug build. Figures are measured, five
-##         runs on each of Nim 2.2.12 and 2.4.0, 2026-11-08.
-##   Corpus does not cover yet: tags of seven words or more. Nor does it cover lowest score of
+##     Cost: at most `4^n` joins and readings per tag of `n` gismu.
+##       Whole suite runs in 0.64 s to 0.78 s with `SAMPLES` and `SAMPLES_CMAVO` tags, debug build.
+##       Those times are measured, five runs on each of Nim 2.2.12 and 2.4.0, 2026-11-08.
+##   Corpus does not cover yet: tags of seven words or more. Nor does it yet cover lowest score of
 ##       tags of five words or more or holding cmavo.
 
 {.experimental: "strictFuncs".}

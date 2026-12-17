@@ -1,10 +1,11 @@
 ## Hold English leading to gismu against `english.nim`: tokens, keywords, glosses and phrases.
 ##   CLL defines no English. So every suite is internal and every test is named by behaviour
 ##       (Article IX.10). Comment on each check names law it holds.
-##   Examples are lines of lists as committed (`cukta`, `ci'erkei`). Laws run exhaustively over
-##       every meaning, every gismu and every lujvo line. They run too over pool of seeded
-##       meanings that iterator serves (Article IX.3, STYLE.md §6). Each meaning of pool has its
-##       tokens shuffled.
+##   Examples are lines of lists as committed (`cukta`, `ci'erkei`).
+##   Laws run two ways (Article IX.3, STYLE.md §6).
+##     They run exhaustively over every meaning, every gismu and every lujvo line.
+##     They run too over pool of seeded meanings that iterator serves.
+##       Each meaning of pool has its tokens shuffled.
 ##   Words of lujvo line come two ways: parts named, and word read. For lojban notation, laws
 ##     hold one way against other. English notation names no word, so meaning comes from reader
 ##       itself there. Reader is held to keywords its parts write instead.
@@ -40,7 +41,7 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ## Bound from below meanings whose tanru holds cmavo, which ruling admits: 653 of 5491 read.
   FLOOR_KEYWORD = 600
     ## Bound from below lines of English notation whose words carry keywords parts write.
-    ##   Case and hyphens stand aside. 631 of 755 that read. Rest write phrase for cmavo
+    ##   Words carry them, case and hyphens aside. 631 of 755 that read. Rest write phrase for cmavo
     ##       (`2nd-place-of` for `se`), synonym (`old` for `slabu`), or misspell. Or they name gismu
     ##       in lojban, or name rafsi of other gismu (`sakybasti` spells `sak` of `sakci`). Or they
     ##       list other count of parts (`LUJVO_PARTS_ODD`).
@@ -65,8 +66,8 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ## Bound from below lines of English notation whose parts are all keywords, which exact
     ##   law reads.
   LUJVO_KEYWORDS_ODD = ["natmyrgu'e", "tolmipygau"]
-    ## Hold lines of English notation whose parts are all keywords; list data, not reader.
-    ##   Yet word of each reads as no tag of those keywords in order.
+    ## Hold lines of English notation whose word reads as no tag of its keywords in order.
+    ##   Parts of each are all keywords; list data, not reader.
     ##   `natmyrgu'e` holds `r` after `natmy`, which fits no rafsi; `natmygu'e` would read.
     ##   `tolmipygau` holds `tol` of cmavo `to'e`, which its parts leave out.
   DIGITS = ["bi", "ci", "mu", "no", "pa", "re", "so", "vo", "xa", "ze"]

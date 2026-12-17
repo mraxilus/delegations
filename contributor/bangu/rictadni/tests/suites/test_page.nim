@@ -1,6 +1,6 @@
 ## Hold that build of tag page fills worked example `alice` of `tools/examples.nim` into real
 ##     shell `pages/tagger.html`.
-##   Build fills text and answer each once, escaped; native build, no store.
+##   Suite holds too that build fills text and answer each once, escaped; native build, no store.
 ##   `tests/browser/suite_page.nim` holds that page shows what build put in. This suite holds
 ##     which example that is, so page names `alice` and shows `alice`.
 

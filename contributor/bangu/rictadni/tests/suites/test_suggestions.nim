@@ -1055,8 +1055,8 @@ func depth(nodes: openArray[Node]): int =
 
 func textsRaw(name: string): seq[string] =
   ## List raw texts element `name` may hold.
-  ##   `TEXTS_RAW`, closing element of each other raw element.
-  ##   Own name opened, cut, lengthened, spaced or left at end, none closing it.
+  ##   They are `TEXTS_RAW`, and closing element of each other raw element.
+  ##   They are also own name opened, cut, lengthened, spaced or left at end, none closing it.
   result = @TEXTS_RAW
   for other in NAMES_RAW:
     if other != name: result.add "</" & other & ">"

@@ -10,8 +10,9 @@
 ##       where present. Each skips with reason where absent (IX.9).
 ##   Random entries hold words of one to twenty characters, `"` among them, one space
 ##       apart. Spaced texts hold runs of one to five spaces, at either end too.
-##     Corpus holds no backslash, which `toLiteral` leaves unescaped since lists hold none. It
-##         holds no word too long for any line, which no wrap at spaces can split (Article IX.4).
+##     Corpus leaves out two cases (Article IX.4).
+##       It holds no backslash, which `toLiteral` leaves unescaped since lists hold none.
+##       It holds no word too long for any line, which no wrap at spaces can split.
 ##   Regression test of wrapping draws its spaced texts inside its loop, after one seeding.
 ##   Other samples are drawn into pools allocated once, after one seeding per test, and served by
 ##     `served`.
