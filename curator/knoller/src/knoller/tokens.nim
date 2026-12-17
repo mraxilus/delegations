@@ -14,7 +14,7 @@
 ##   - string after identifier character is raw (`r"…"`, generalized `fmt"…"`), so `\` escapes
 ##       nothing there;
 ##   - long string ends at last quote of run of three or more.
-##   Glyphs are largest set pinned compiler reads, that of 2.4.0 and 2.4.2.
+##   Glyphs are largest set pinned compiler reads, that of 2.4.0, 2.4.2 and 2.4.4.
 ##     That set adds `☆ ⟑ ⟇ ⩓ ⩔ ■ □` to glyphs of 2.2.12.
 ##     Commit `27763495` reads same set.
 ##   Cost: code on pin reading fewer that spells one in name scans otherwise here.
@@ -61,7 +61,7 @@ const  #  TODO: Document.
     "±", "×", "∘", "∙", "∧", "∨", "∩", "∪", "⊓", "⊔", "⊕", "⊖", "⊗", "⊘", "⊙", "⊛", "⊞", "⊟", "⊠",
     "⊡", "■", "□", "★", "☆", "⟇", "⟑", "⩓", "⩔",
   ]
-    ## List Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0 and 2.4.2.
+    ## List Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0 to 2.4.4.
   NEGATION_AFTER = {' ', '\t', '\n', '\r', ',', ';', '(', '[', '{'}
     ## List characters before `-` that make `-<digit>` number (`UnaryMinusWhitelist`).
   KEYWORDS = [
