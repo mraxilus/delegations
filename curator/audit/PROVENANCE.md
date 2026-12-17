@@ -3312,7 +3312,7 @@ the answers of the semantic pass. The record of knoller gives each rule (`## Sib
 - A file at the root lies in no project, so it asks for no fact. The readers of knoller read the
   whole tree as the project of such a file.
 - The readers name no define, as D2 a of #886 rules for the command line. So rules 7 and 11 read a
-  file under `tests/` without `-d:testing`, which the conversion pass names (`## Semantic pass`).
+  file under `tests/` without `-d:testing`, but the conversion pass names it (`## Semantic pass`).
 - Rejected: a second reading in the audit with the defines of the stubs, since the counts of the
   two callers would drift apart.
 - Cost: rules 7 and 11 read no branch that only `-d:testing` takes.
