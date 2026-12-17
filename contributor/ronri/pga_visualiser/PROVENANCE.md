@@ -583,7 +583,7 @@ each count returned to its reading at `3d9696e`.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
 build its baseline names. Verified by `counted.ts` on Nim 2.4.0 and 2.4.2, 2026-11-29, and at
-`4e2765c`, 2026-12-03: each count read the same. Verified by runs on 2026-10-22: each stand-in read
+`681633c`, 2026-12-17: each count read the same. Verified by runs on 2026-10-22: each stand-in read
 over its repair, as the table gives, and no count of the other span moved. Assumed: each fault still
 reads over the baselines of 2026-11-26, as each stand-in only adds work and the band is zero.
 
@@ -4817,7 +4817,7 @@ it, because koch restores the lock before each verb that compiles the code of a 
 Architect is to take the latest pga. Where the latest does not work, pin the most recent commit that
 does, record which and why, and move forward when it works again. Every pull request states which
 commit of pga it builds against, and whether that is head. The pin stands at
-`4e2765c6126da8097a7f310b263a480253a0b1cd`, which was the head of the library on 2026-12-03.
+`681633c6aa369902092d157e0cfa48ca1a4f6f39`, which was the head of the library on 2026-12-17.
 
 **The pin does not wait on a fix of the library, and two faults of the library stand at the pin.**
 At the pin, the generic `+` copies its constant set of bases at each call on the JS backend. So the
@@ -4875,15 +4875,15 @@ each pin by hand. The stored nimble of the lock must equal the committed one exa
 reverts the pin silently (repository issue 25). The static pass refuses the difference, and the
 suite holds the commit of the lock to the requirement of the nimble file.
 
-*Checked.* Verified by `koch test` at the pin, 2026-12-12: every suite passes on C, on JS and at
-reduced capacities. Verified the same day with Atlas 0.16.3, on a copy: `atlas pin` keeps the entry
-at `4e2765c`. It moves a checkout in another folder to `replications`, and leaves `nim.cfg`. In a
-worktree with no `dependencies/`, `koch fetch-deps` restores `4e2765c` and leaves the tree clean.
+*Checked.* Verified by `koch test` at the pin, 2026-12-17: every suite passes on C, on JS and at
+reduced capacities. On 2026-12-12, Atlas 0.16.3 on a copy kept the entry of the lock, moved a
+checkout in another folder to `replications`, and left `nim.cfg`. On 2026-12-17, `koch fetch-deps`
+restored `681633c` in a worktree with no `dependencies/`, and left it clean.
 
 Verified by `suites.nim`: the comparison, and the commit of the lock against the nimble file.
-Verified by runs of the verb on 2026-10-22, 2026-11-15, 2026-11-26, 2026-12-03 and 2026-12-12: it
-exits 0 at the pin. With the lock set to `295bafc`, it exits 1 and names both commits. With a commit
-that the checkout lacks, it exits 1 and names the pin.
+Verified by runs of the verb on 2026-10-22, 2026-11-15, 2026-11-26, 2026-12-03, 2026-12-12 and
+2026-12-17: it exits 0 at the pin. With the lock set to `295bafc`, it exits 1 and names both
+commits. With a commit that the checkout lacks, it exits 1 and names the pin.
 
 Verified: the pinned compiler reports `Nim Compiler Version 2.4.2`, which `compilers.isServedBy` of
 knoller compares with the pin, and `atlas.lock` records its hash. Tag `v2.4.0` holds commit
