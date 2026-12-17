@@ -1219,8 +1219,11 @@ merge passes, as `judgeMerged` decides.
   on `curator/second-tree`, the branch of #893. Before a merge of `origin/main`, it merged in the
   second tree and recorded the tree of the branch. After that merge, it ran in place and
   recorded the tree of HEAD.
-- Verified by hand on 2026-11-15: the suite fails on each fault put on purpose into a scratch copy
-  of `merge.nim`. The faults run from a key of `koch.nim` alone to a merge of each checkout.
+- Verified by hand on 2026-11-15: the suite fails on each of these faults, put on purpose into a
+  scratch copy of `merge.nim`. They key `koch.nim` and `koch.nim.cfg` alone, build inside the second
+  tree, or clean with no `-d`. They clean a folder that is no worktree, or add with no `--force`.
+  They mark on each exit, drop or zero the exit of a finding, or skip the run of a detached HEAD.
+  They judge in place no checkout, mark a detached HEAD in place, or merge each checkout.
 - Verified by hand on 2026-11-15, in the throwaway clone that Drift names. A passed merge records
   the tree of the branch, so `koch hook push` passes its head and refuses the merge commit. A
   conflict gives one finding, and no mark.
@@ -2160,8 +2163,9 @@ then by a zero exit of `atlas changed`.
 - A restore needs the network only where its checkouts are cold, since the verdict reads no cache.
   Verified by hand on the same copy, with the cache warm and the network cut. `atlas --noexec rep`
   and `atlas changed` each exited 0, also where `rep` moved the checkout from another commit to the
-  commit of the lock. Warm, `rep` took 0.10 s to 0.12 s in three runs on that copy. `date +%s.%N`
-  timed them on the four-core Intel Xeon 2.10 GHz container of Figures.
+  commit of the lock. Warm, `rep` took 0.10 s to 0.12 s in three runs on that copy, from the tree at
+  `eace8f13c`. `date +%s.%N` timed them on the four-core Intel Xeon 2.10 GHz container of Figures.
+  A run of 2026-11-15 without `dependencies/` exited 1, as it could not clone.
 - Cost: a dependency used by two projects is cloned twice, since each project restores into its
   own folder. Verified on 2026-11-16 by `git grep deps` over each `atlas.config` at `78c3e19f6`:
   each names `dependencies`, which Atlas reads inside its own project.
@@ -3709,8 +3713,10 @@ each symbolic link through the nearest part of the path that exists.
 - Verified by hand on 2026-11-12, by fake inputs to the built koch on a contributor branch. It
   refuses `<root>/./x`, `<root>//x`, `..` from a folder inside or outside, a link to the root,
   and a notebook at the top. It passes a notebook in the folder of the branch.
-- Verified by hand on 2026-11-12: each of eight faults put on purpose into `pathWritten`,
-  `pathReal`, `fileWritten` and `checkoutAt` fails a suite.
+- Verified by hand on 2026-11-12, by eight faults put on purpose into `pathWritten`, `pathReal`,
+  `fileWritten` and `checkoutAt` in a scratch worktree of `18eafee60`. Seven fail a suite by an
+  assertion. The eighth drops the guard of `fileWritten` for another repository, and only
+  `UnpackDefect` fails the suite there, since no assertion holds that guard.
 
 ## Hooks on messages
 
