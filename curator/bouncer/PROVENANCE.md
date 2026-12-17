@@ -59,7 +59,7 @@ Verified by `suites/test_uuids.nim`, which steps time past one such tick.
 - Cost: no counter, as Method 1 or 2 keeps. So two identifiers made in one tick sort at random.
 - Cost: a clock that steps back breaks the order. §6.1, Reliability, leaves that case to the
   maker. The maker keeps no last identifier, so it skips the check that §6.2, Monotonic Error
-  Checking, says it SHOULD make.
+  Checking, says it SHOULD make (#1454D3).
 
 **The clock is `getTime` of `std/times`, and the random bits come from `urandom` of
 `std/sysrand`.** The milliseconds keep their 48 low bits, as §6.1 truncates. So a clock past the
@@ -116,6 +116,12 @@ reads the regex of section Type Prefix group by group. Verified by `suites/test_
 `samples.nim` draws the identifiers that both suites sample. Nil, Max and each single bit come
 first, then random identifiers from a seed. Each suite names its count of samples as a constant.
 
+**The suite carries the cases of TypeID as data, with no copy of their licence (#1454D4).** The
+cases are short strings of test, and this record names their origin, hashes and licence.
+Rejected: a copy of the Apache License 2.0 in this folder, which Section 4 of that licence asks
+for with each derivative work. Cost: where short cases of test make such a work, the copy is
+missing.
+
 **Each suite fails where its module breaks.** Verified by hand on 2026-12-17, with Nim 2.4.4. Each
 fault was one `sed` on a copy of the package, and `nim r` of the suite of its module failed one
 test or more. In `uuids.nim` they were a fraction rounded up, an edge of the variant
@@ -125,10 +131,6 @@ before characters, and a first character of `8`. They were also two symbols swap
 
 ## Open questions
 
-- Does the tree need a copy of the Apache License 2.0? `suites/test_typeids.nim` carries the
-  cases of `valid.yml` and `invalid.yml` as data. Section 4 of that licence asks for a copy with
-  each derivative work. Whether short cases of test make such a work is a question for the
-  Architect.
 - Should the maker keep its last identifier, and check each new one against it? §6.2, Monotonic
   Error Checking, says it SHOULD. Two identifiers made in one tick would then also sort in the
   order made.
