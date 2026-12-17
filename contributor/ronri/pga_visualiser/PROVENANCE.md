@@ -2723,8 +2723,8 @@ objects. Verified by a read of the emitted code, 2026-10-24: no `nimCopy` stands
 **A read of a geometry or an anchor builds nothing.** On the JavaScript backend, `geometryAt` and
 `anchorOverrideAt` are templates that end in a `block`. Rejected: a `lent` func there, which builds
 its default result at each call, a multivector of 128 bytes or an `Option` and its `Position`.
-Placing reads each live object once in a frame, so such funcs build 5,038 of each in each still
-frame of the largest demo, for nothing. A `let` of a template copies as much.
+Placing reads each live object once in a frame. So in each still frame of the largest demo, such
+funcs build 5,038 of each, for nothing. A `let` of a template copies as much.
 
 **The `block` keeps the read a value.** A write through either template fails to compile, as a write
 through a `lent` func does, on both backends (`test_scene`). The slot alone, as the last line of a
@@ -2734,10 +2734,11 @@ both backends, since a `block` on C copies its value into a temporary and out. R
 the func, which leaves the default result built on the JavaScript backend.
 
 **A count holds the design, as it holds the copies.** `driveBuiltStill` wraps the constructor of
-`Float64Array`, and counts each array of one multivector's length over 3 still frames of the
-largest demo. The check fails at one multivector of the project's own code for each object. One
-that a function of the library builds is counted apart and reported, and never bound. That count
-above zero also shows that the wrapper saw multivectors at all.
+`Float64Array`, and counts each array of one multivector's length over 3 still frames of the largest
+demo. The check fails at one multivector of the project's own code for each object. One that a
+function of the library builds is counted apart and reported, and never bound. That count above zero
+also shows that the wrapper saw multivectors at all. The calls of a still frame in `counted.ts` hold
+the anchor: its template saves a call for each object.
 
 Over 3 frames at 5,038 objects the check reads 1,467 multivectors of the project and 7,605 of the
 library. On `64efd55d`, which adds the check to the page of `28c559ae`, it reads 16,581 and 7,605.
@@ -2821,8 +2822,7 @@ Verified by a read of the emitted code of the suite and of probes on 2026-10-24.
 returns a pointer, and a `block` copies its value into a temporary and out. On JavaScript, a `lent`
 func builds its default result, with `noinit` and without it. Verified by a probe on the same day:
 through a template that ends in the slot alone, a whole write compiles. So do a write of a field and
-a `var` argument. Probes on 2.4.2 and 2.4.4, 2026-12-17: a `let` of a template copies, even from an
-unchanged parameter. The anchor template saves a call per object in each frame of `counted.ts`.
+a `var` argument. Probes, 2026-12-17: a `let` of a template copies even from an unchanged parameter.
 
 ## Origins
 
