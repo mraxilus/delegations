@@ -7,6 +7,7 @@
 ##     - `m =~ n` equals `n =~ m`;
 ##     - `m =~ s` and `s =~ m` equal rule of P07 on widened m and scalar s;
 ##     - finite m equals itself;
+##     - each mode but drawn apart gives its verdict: equal under bound, unequal past it;
 ##     - `==` of two multivectors fails at build time, and `=~` builds.
 ##   Law of spelling: type of set spelled as range compares with named type of that set.
 ##   Law of edge: difference on bound of its part counts as equal, and twice that does not.
@@ -18,7 +19,12 @@
 ##       - copied, or shifted under or over bound of its part;
 ##       - stray under or over bound, in basis of one type alone;
 ##       - coefficient not finite, or drawn apart over each type.
-##   Figures it prints are evidence that never gates: comparisons equal and unequal.
+##     Mode that cannot apply to pair, as stray where both types hold same set, counts as copied.
+##     Corpus does not cover yet subnormal coefficients, coefficients near overflow, or -0.
+##   Figures it prints are evidence, and floors gate them:
+##     - each verdict, past `VERDICTS_FLOOR`;
+##     - each mode, past `MODES_FLOOR`, counted where it applies;
+##     - comparisons of finite multivector with itself, past `SELVES_FLOOR`.
 
 {.experimental: "strictFuncs".}
 
@@ -32,15 +38,21 @@ import pga
 
 type  # Define how right draw of pair differs from left one.
   Mode = enum
-    ## Define how right draw of pair differs from left one.
     Copied, Under, Over, StrayUnder, StrayOver, NotNumber, Infinite, Apart
 
-const  # Fix seed, scales and samples of laws, and floor of each verdict.
+const  # Fix seed, scales and samples of laws, and floor of each count.
   SEED = 0  ## Fix seed of sample generator, so every run reads same pairs.
   SCALES = [1.0, 1e3, 1e6]  ## Scale Gaussian coefficients of each part.
   SAMPLES = 48  ## Count pairs that each pair of types draws.
   VERDICTS_FLOOR = 1000
     ## Bound count of each verdict from below, so corpus cannot hold one verdict alone.
+    ##   Smallest corpus, rga3d, reads 2647 equal at each width.
+  MODES_FLOOR = 200
+    ## Bound count of each mode that applies from below, so no mode falls back for nearly all.
+    ##   Smallest count, cga4d, reads 362 of mode under bound at each width.
+  SELVES_FLOOR = 2000
+    ## Bound count of finite multivectors compared with themselves from below.
+    ##   Smallest corpus, rga3d, reads 4895 at each width.
   BASES_WHOLE = {Basis.scalar..Basis.scalarAnti}  ## Name bases of whole multivector.
   BASES_NONE: Bases = {}  ## Name bases of type of no bases.
 
@@ -96,9 +108,10 @@ const  # Derive grade sets, parts and types, so each law reads them as data.
     ## Spell bases of grade one as range, so type over it is other type than `Multivector1`.
 
 
-var COUNTS_VERDICT: array[bool, int]
-  ## Count comparisons by verdict.
-  ##   Mutable, since each comparison adds to it, and `main` prints it once laws end.
+var  # Count verdicts, modes and selves; mutable, as each comparison adds and `main` checks them.
+  COUNTS_VERDICT: array[bool, int]
+  COUNTS_MODE: array[Mode, int]
+  COUNT_SELVES: int
 
 
 
@@ -174,9 +187,8 @@ proc sampleDraw(bases: Bases): Multivector =
 
 proc samplePair(a, b: Bases): (Multivector, Multivector, Mode) =
   ## Draw left and right multivectors of pair of types, right one differing by mode.
-  let
-    mode = Mode(rand(Mode.high.ord))
-    (shared, either) = (a * b, a + b)
+  let (shared, either) = (a * b, a + b)
+  var mode = Mode(rand(Mode.high.ord))
 
   # Draw over shared bases, so both types hold draw, except where mode draws apart.
   var
@@ -190,10 +202,12 @@ proc samplePair(a, b: Bases): (Multivector, Multivector, Mode) =
     for c in shared:
       let bound = TOLERANCE_ABS * scales[LUT_PART_BY_BASIS[c]]
       right[c] += Coefficient(rand(-0.25..0.25) * bound)
+    if shared.card == 0: mode = Copied
   of Over:
     if shared.card > 0:
       let c = pickBasis(shared)
       right[c] += Coefficient(4 * TOLERANCE_ABS * scales[LUT_PART_BY_BASIS[c]])
+    else: mode = Copied
   of StrayUnder, StrayOver:
     let alone = either - shared
     if alone.card > 0:
@@ -202,12 +216,14 @@ proc samplePair(a, b: Bases): (Multivector, Multivector, Mode) =
         stray = Coefficient(
           (if mode == StrayUnder: 0.25 else: 4.0) * TOLERANCE_ABS * scales[LUT_PART_BY_BASIS[c]])
       if c in a: left[c] = stray else: right[c] = stray
+    else: mode = Copied
   of NotNumber, Infinite:
     if either.card > 0:
       let
         c = pickBasis(either)
         value = if mode == NotNumber: Coefficient(NaN) else: Coefficient(Inf)
       if c in a: left[c] = value else: right[c] = value
+    else: mode = Copied
   of Copied, Apart: discard
   (left, right, mode)
 
@@ -237,6 +253,15 @@ proc holdPair[A, B: static Bases]() =
     doAssert (n =~ m) == is_near,
       &"Comparison is symmetric; got `{n =~ m}` against `{is_near}` in mode `{mode}`."
     inc COUNTS_VERDICT[is_near]
+    inc COUNTS_MODE[mode]
+
+    # Hold verdict that mode fixes: equal under bound, unequal past it or not finite.
+    case mode
+    of Copied, Under, StrayUnder:
+      doAssert is_near, &"Mode under bound reads equal; got unequal in mode `{mode}`."
+    of Over, StrayOver, NotNumber, Infinite:
+      doAssert not is_near, &"Mode past bound reads unequal; got equal in mode `{mode}`."
+    of Apart: discard
 
     # Hold comparison with scalar to reference on widened multivector and scalar alone.
     let
@@ -251,6 +276,7 @@ proc holdPair[A, B: static Bases]() =
     # Hold that finite multivector equals itself.
     if isNearPartScale(m_whole, m_whole):
       doAssert m =~ m, &"Finite multivector equals itself; got none for `{m_whole}`."
+      inc COUNT_SELVES
 
 
 proc holdPairsWith[I, J: static int]() =
@@ -297,16 +323,24 @@ proc holdEdge() =
 
 
 proc main() =
-  ## Hold each law, then print count of each verdict.
+  ## Hold each law, then print each count and hold it past its floor.
   randomize(SEED)
   holdSpelling()
   holdEdge()
   holdPairs[0]()
   echo &"types {BASES_TYPES.len}, comparisons equal {COUNTS_VERDICT[true]}, " &
-    &"unequal {COUNTS_VERDICT[false]}"
+    &"unequal {COUNTS_VERDICT[false]}, selves {COUNT_SELVES}"
+  echo "modes ", COUNTS_MODE
+
+  # Hold each count past its floor, so guard and fallback cannot skip nearly every sample.
   for verdict in [false, true]:
     doAssert COUNTS_VERDICT[verdict] >= VERDICTS_FLOOR,
       &"Corpus holds each verdict past floor; got `{COUNTS_VERDICT[verdict]}` for `{verdict}`."
+  for mode in Mode:
+    doAssert COUNTS_MODE[mode] >= MODES_FLOOR,
+      &"Corpus holds each mode past floor; got `{COUNTS_MODE[mode]}` for `{mode}`."
+  doAssert COUNT_SELVES >= SELVES_FLOOR,
+    &"Corpus compares finite multivectors with themselves past floor; got `{COUNT_SELVES}`."
 
 
 main()
