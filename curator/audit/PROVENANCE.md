@@ -4700,11 +4700,9 @@ block omits, over every file under `.github/workflows/`. It is narrow on purpose
 steps call, rather than what they might. A workflow that declares no block is left alone,
 because to take the default of the repository is somebody's decision rather than drift. Cost:
 the marks are text, so a step that reaches the same endpoint by another spelling goes unseen.
-That is a floor rather than a ceiling, and the module says so.
-
-The marks of `gh` read only the lines that run. A comment and a `uses:` line call nothing. So the
-path of a local action, as `./.github/actions/setup-nim`, never reads as a call to the Actions API.
-The mark of checkout reads the whole text, because checkout stands on its `uses:` line.
+That is a floor rather than a ceiling, and the module says so. The marks of `gh` read only the lines
+that run, since a comment and a `uses:` line call nothing. So the path of a local action never reads
+as a call to the Actions API. The mark of checkout reads the whole text, as it stands on `uses:`.
 
 A workflow may hand `gh` a token other than the run token, a stored secret or one minted in a step.
 That token reaches by its own grant, which no block sets, so the `gh` marks are skipped and a
@@ -4897,17 +4895,17 @@ That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Runner caches
 
-**The released compiler is restored from a cache that is keyed on its version.** In two runs, the
-download of the release archive from `nim-lang.org` failed before any check ran. One stopped with a
-stream error of `curl`, and one timed out after 120 s at 5,517,905 of 27,904,128 B. So each run went
-red on code that it never read. Each job that installs a released compiler now calls
-`.github/actions/setup-nim`, whose header gives the key, the save and the steps that it copies.
+**The released compiler is restored from a cache that is keyed on its version.** On 2026-11-20 and
+2026-12-17, the download of the archive from `nim-lang.org` failed before any check ran. The first
+stopped with `curl: (92)`. In the second, one `curl` timed out after 120 s at 5,517,905 of
+27,904,128 B, and no second try followed. So each run went red on code that it never read. Each job
+that installs a released compiler calls `.github/actions/setup-nim`, whose header gives the design.
 
-- Rejected: a retry of the download. A retry answers the variance of a check with a second try
-  (CONTRIBUTOR.md, Tests are paramount). A job that hits reads no network for its compiler.
-- Cost: a job that misses still downloads. A miss comes in the first run after a new pin, and in
-  a pull request before `main` saves the entry. It also comes where no job restored it for 7 days.
-- Unverified on the runner.
+- Rejected: a retry of the download (CONTRIBUTOR.md, Tests are paramount).
+- Verified on the runner for Linux, 2026-12-17: six jobs restored the entry and ran `nim -v`, and
+  the suite of the audit passed on it. Of four jobs that missed, one saved, and three lost the race.
+- Cost: the entry holds 45,170,526 B. A restore took 1.2 s and 2.5 s, and an install 1.6 s and
+  2.1 s, so the cache saves no time. Unverified on Windows: `test-windows` was skipped.
 
 **The compiler is the cache that matters on the `drive` job.** The job restores the store of
 npm, the Atlas checkouts, the commit-pinned compiler, and the font faces. To restore the compiler is
