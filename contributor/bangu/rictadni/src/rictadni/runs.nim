@@ -7,20 +7,25 @@
 ##   | isHoldingUnchanged  | run stands unbroken, and no group around it changes it      |
 ##   |---------------------|-------------------------------------------------------------|
 ##
-##   Tanru units come from fold of `ricysoho` (`tanru_units.nim` there), which keeps `ke`
-##     and `ke'e` of each group that cmavo bind as tanru units of their own, and drops rest.
-##   Group that cmavo bind changes run inside it in three ways. Run ending where group ends holds
-##     its head, which conversion converts (5.11) and abstraction turns to event (12.12), so
-##     `se ke vreji se ciska` holds `se ciska` changed. Negation denies every part of group
-##     (15.4), so `na'e ke se ciska vreji` holds none unchanged. Group that run leaves open must
-##     end where run ends, else group in tag runs on, and its cmavo bind more than in run.
-##     Modifier inside converted group keeps its places: `se ke se ciska vreji` holds `se ciska`
-##     unchanged, yet `se ciska vreji` converted (12.11).
+##   Tanru units come from fold of `ricysoho` (`tanru_units.nim` there).
+##   It keeps `ke` and `ke'e` of each group that cmavo bind as tanru units of their own.
+##   It drops rest.
+##   Group that cmavo bind changes run inside it in three ways.
+##   Run ending where group ends holds its head.
+##   Conversion converts that head (5.11), and abstraction turns it to event (12.12).
+##   So `se ke vreji se ciska` holds `se ciska` changed.
+##   Negation denies every part of group (15.4), so `na'e ke se ciska vreji` holds none unchanged.
+##   Group that run leaves open must end where run ends.
+##   Else group in tag runs on, and its cmavo bind more than in run.
+##     Modifier inside converted group keeps its places.
+##     `se ke se ciska vreji` holds `se ciska` unchanged, yet `se ciska vreji` converted (12.11).
 ##   Role of each cmavo is read from its selma'o, as cmavo list of parser gives it (chapter 20):
-##     KE opens group, KEhE closes it, NA and NAhE deny. Fold makes no other cmavo deny, so test
-##     is exact, and runs name no word of fold, whose words parser keeps private.
-##   `ending` walks tanru units as `ending` of parser walks parts before fold, which parser keeps
-##     private (II.9); copy takes fix of parser when pin of `ricysoho` moves.
+##     KE opens group, KEhE closes it, NA and NAhE deny.
+##     Fold makes no other cmavo deny, so test is exact.
+##     Runs name no word of fold, whose words parser keeps private.
+##   `ending` walks tanru units as `ending` of parser walks parts before fold.
+##   Parser keeps it private (II.9).
+##   Copy takes fix of parser when pin of `ricysoho` moves.
 
 {.experimental: "strictFuncs".}
 
@@ -49,9 +54,10 @@ func positions*[T](items, run: openArray[T]): seq[int] =
 
 
 func isChanged(held: openArray[TanruUnit]; start, stop: int): bool =
-  ## Test group around tanru units from `start` to before `stop` changes them: group run leaves open
-  ##   runs on past it, or group that encloses run ends where run ends, so run holds its head
-  ##   (5.11, 12.12), or cmavo deny group that encloses run (15.4).
+  ## Test group around tanru units from `start` to before `stop` changes them.
+  ##   Group run leaves open runs on past it.
+  ##   Or group that encloses run ends where run ends, so run holds its head (5.11, 12.12).
+  ##   Or cmavo deny group that encloses run (15.4).
 
   func ending(held: openArray[TanruUnit], start: int): int =
     ## Find index of `ke'e` closing `ke` at `start`, or `held.len` where none does (5.5).
