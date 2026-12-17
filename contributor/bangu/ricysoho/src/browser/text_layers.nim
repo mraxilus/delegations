@@ -77,6 +77,10 @@ const  # lo stodi pe le papri
   PAUSE_PART = 50
     ## lo traji cmalu temci poi le gunka cu denpa ke'a pu lo nu benji pa cnino pagbu be lo se spuda
     ##   .i le temci cu cfari ca lo nu le papri cu pixra le romoi pagbu to `ms` .e `#1430` toi
+  RATIO_READ_PART = 9.0
+    ## lo frinu be le temci be lo nu tcidu bei le temci be lo nu zbasu pa pagbu to `#1430` toi
+    ##   .i ro pagbu cu fukpi ro ju'agri poi pu se tcidu
+    ##   .i se ki'u bo le temci be lo nu zbasu ro pagbu cu zenba ta'i lo tenfa be le klani bei li 2
   SLICE_READ = 50
     ## lo temci poi le gunka cu tcidu ke'a pu lo nu ri curmi lo notci pe le papri to `ms` toi
     ##   .i le gunka cu ka'e cfari lo cnino nu tcidu ca lo nu le papri cu cpedu
@@ -680,6 +684,7 @@ var  # le ju'agri poi le gunka .a le papri pu tcidu ke'a
   IS_JOB = false  ## le gunka ca'o tcidu `JOB_CURRENT`
   IS_PART_TAKEN = true  ## le papri pu pixra le romoi pagbu be lo se spuda
   TIME_PART = 0.0  ## le temci poi le gunka ka'e benji le bavla'i pagbu ca ke'a to `now` toi
+  COST_PART = 0.0  ## le temci poi le gunka cu pilno ke'a lo nu zbasu gi'e benji le romoi pagbu
 
 
 proc toModelCached*(text: cstring, is_structured: bool): Model =
@@ -765,7 +770,9 @@ proc stepped() =
     if job.at >= job.order.len: break
     if IS_PART_TAKEN and now() >= TIME_PART:
       IS_PART_TAKEN = false
+      let mark = now()
       job.toModelPart.posted(is_part = true)
+      COST_PART = now() - mark
     if now() - start >= SLICE_READ:
       discard later(stepped, 0)
       return
@@ -788,7 +795,7 @@ proc answered(event: JsObject) =
     kind = if data.kind.isUndefined: cstring("") else: data.kind.to(cstring)
   if kind == "taken":
     IS_PART_TAKEN = true
-    TIME_PART = now() + max(float(PAUSE_PART), data.cost.to(float))
+    TIME_PART = now() + max([float(PAUSE_PART), data.cost.to(float), RATIO_READ_PART * COST_PART])
     return
   let view = data.view_a.to(int) .. data.view_b.to(int)
   if kind == "view":
@@ -800,7 +807,7 @@ proc answered(event: JsObject) =
   JOB_CURRENT.units = JOB_CURRENT.source.unitsByByte
   JOB_CURRENT.paragraphs = JOB_CURRENT.source.toParagraphsWhole
   JOB_CURRENT.ordered(view)
-  (IS_PART_TAKEN, TIME_PART) = (true, 0.0)
+  (IS_PART_TAKEN, TIME_PART, COST_PART) = (true, 0.0, 0.0)
   if IS_JOB: return
   IS_JOB = true
   stepped()
