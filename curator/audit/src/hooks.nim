@@ -91,8 +91,12 @@
 ##       Options follow in order of chance that Architect picks each.
 ##       Prediction, recommendation with its chance, and cost of delay close it.
 ##     Coordinator lifts each decision onto card unchanged, once Architect trials it.
+##     Decisions stand by class, as queue sorts them, as Architect ruled (`#1435D3 a`).
+##       So Architect rules first on what costs most while it waits.
+##       Inside one class, delegate keeps own order, since hook sees no age of decision.
+##       Cost: two sign-offs can show decisions of one class in two orders.
 ##   So shape check holds what Architect decides on:
-##     State word, class and place of each decision.
+##     State word, class, place and order of each decision.
 ##     Two to four short options whose chances descend and sum to 100%.
 ##     Recommendation naming one, with chance that it is right.
 ##     Fact gives what delegate chose and its alternatives, and asks nothing.
@@ -211,6 +215,14 @@ type  #  TODO: Document.
     state: string  ## Hold word after link, such as `draft`; empty where none reads.
     header: string  ## Hold first line of table under bold line; empty where none.
     rows: seq[Row]  ## List rows under header, separator dropped.
+
+  ClassDecision {.pure.} = enum
+    ## Define class of decision, in order queue sorts it (COORDINATOR.md, section `The queue`).
+    ##   Decisions of sign-off stand in this order, as Architect ruled (`#1435D3 a`).
+    BlocksOthers  ## Mark decision that blocks delegate and each role its class names.
+    Blocks  ## Mark decision that blocks delegate alone.
+    Workaround  ## Mark decision that delegate works around until its ruling.
+    Fact  ## Mark choice delegate made alone, which asks for no ruling.
 
   Decision = object  ## Define one decision of sign-off, as its shape check reads its paragraph.
     home: int  ## Hold number of issue or pull request `#<home>D<n>` names; 0 for bare `D<n>`.
@@ -1799,6 +1811,18 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
       result[^1].options.add text.optionIn
 
 
+func classQueue(d: Decision): Option[ClassDecision] =
+  ## Read class of decision from its first sentence, as queue sorts it; none for other form.
+  ##   ℹ️ over sentence of neither form reads as fact, so missing sentence asks for no option.
+  if d.class.startsWith(CLASS_BLOCKS_OTHERS): some(ClassDecision.BlocksOthers)
+  elif d.class == CLASS_BLOCKS: some(ClassDecision.Blocks)
+  elif d.class.startsWith(CLASS_WORKAROUND) and d.class.len > CLASS_WORKAROUND.len:
+    some(ClassDecision.Workaround)
+  elif d.class == CLASS_FACT or (d.class.len == 0 and d.marker == MARKER_FACT):
+    some(ClassDecision.Fact)
+  else: none(ClassDecision)
+
+
 func findingsDecision(d: Decision): seq[Finding] =
   ## Report decision out of shape: name, class, place, options, chances, picks and question.
   ##   Name holds home, and first sentence names that home, so answer fits one decision.
@@ -1813,7 +1837,7 @@ func findingsDecision(d: Decision): seq[Finding] =
   ##     ℹ️ over sentence of neither form reads as fact, so missing sentence takes one finding.
   let
     quoted = "`" & d.name & "`"
-    is_fact = d.class == CLASS_FACT or (d.class.len == 0 and d.marker == MARKER_FACT)
+    is_fact = d.classQueue == some(ClassDecision.Fact)
   if d.home == 0:
     result.add finding(
       "",
@@ -1872,8 +1896,7 @@ func findingsDecision(d: Decision): seq[Finding] =
           Check.Decision,
           "Class names each role that waits too as role string; got `" & r.strip & "`.",
         )
-  elif d.class.len > 0 and d.class notin [CLASS_BLOCKS, CLASS_FACT] and
-      not (d.class.startsWith(CLASS_WORKAROUND) and d.class.len > CLASS_WORKAROUND.len):
+  elif d.class.len > 0 and d.classQueue.isNone:
     result.add finding(
       "",
       0,
@@ -2509,6 +2532,8 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       "Decisions label stands alone over its decisions; got `" & Part.Decisions.rest.shortened &
         "`.",
     )
+  var highest = none(tuple[class: ClassDecision, name: string])
+    # Highest class above, and name of its last decision.
   for i, d in decisions:
     result.add findingsDecision(d)
     # Name stays one decision across sign-offs, so second decision under it is error, not ask.
@@ -2519,6 +2544,20 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
         Check.Decision,
         "Each decision takes name of its own; got `" & d.name & "` twice.",
       )
+    # Keep order of queue, so Architect rules first on what costs most while it waits.
+    let class = d.classQueue
+    if class.isNone: continue  # Unread class takes finding of its own.
+    if highest.isSome and class.get < highest.get.class:
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Decisions stand by class, as queue sorts them: `" & SENTENCE_CLASS & CLASS_BLOCKS_OTHERS &
+          "<role>`, `" & SENTENCE_CLASS & CLASS_BLOCKS & "`, `" & SENTENCE_CLASS &
+          CLASS_WORKAROUND & "`, then `" & SENTENCE_FACT.strip & "` (#1435); got `" & d.name &
+          "` after `" & highest.get.name & "`.",
+      )
+    else: highest = some((class: class.get, name: d.name))
   result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.name))
   var k = starts[Part.Next] + 1
   while k < after.len and after[k].strip.len > 0: inc k

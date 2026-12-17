@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | c1e4b3fe1e2d4498 |
+| Rules   | 089ffb4759d73e8e |
 | Pruned  | 4bcc5eecf428fe1f4836d33d50463d80a950b795 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -4790,7 +4790,7 @@ the cyclic redundancy check, Lempel–Ziv–Welch and model-view-projection.
 - browser scripts and `shell.html` use snake_case for data bindings and camelCase for callables.
 
 The six overlay exports for each frame answer from module flat buffers. `nimDragTint` binds the ink,
-and not the colour, because a `lent` bound to a `let` copies. An array literal handed to an
+and not the colour: `colour` reads a global, so a `let` of it copies. An array literal handed to an
 `openArray` parameter is a `new Float32Array` for each call, which is why the fills are templates.
 
 The `pga` library is unmodified by request. There is one substantive deviation. `pga.nim:28` asserts
