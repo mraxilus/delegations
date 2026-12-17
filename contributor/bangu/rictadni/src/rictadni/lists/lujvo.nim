@@ -1,14 +1,14 @@
 ## Hold lujvo list of Logical Language Group as typed entries, one per well-formed line.
-##   Written by `nim r tools/build.nim lists` from `lujvo.txt` of Debian
-##   package `lojban-common`, SHA-256 `23c182f3534f4e33efbb4a3d92cd9434`
+##   Written by `nim r tools/build.nim lists` from `lujvo.txt` of Debian package `lojban-common`.
+##   File has SHA-256 `23c182f3534f4e33efbb4a3d92cd9434`
 ##   `27d5a6fdf3b061b07cd6bbc3d0e6b0cc`; never edit by hand, run verb again.
-##   Line is kept where word is letters, tanru has two parts or more, and gloss is present;
+##   Line is kept where word is letters, tanru has two parts or more, and gloss is present.
 ##     44 lines of other shapes left out, i.e. phrase for word, no gloss.
-##   Derived from material Logical Language Group placed in public domain; facts of
-##     derivation stated here as group asks: columns cut to fields of `entries.nim`,
-##     carriage returns removed, spaces at field ends trimmed. Further information about
-##     Lojban: Logical Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA,
-##     https://www.lojban.org/.
+##   Derived from material Logical Language Group placed in public domain.
+##   Facts of derivation stated here as group asks: columns cut to fields of `entries.nim`.
+##   Carriage returns removed, spaces at field ends trimmed.
+##   Further information about Lojban: Logical Language Group, Inc.
+##   Its address is 2904 Beau Lane, Fairfax VA 22031 USA, https://www.lojban.org/.
 
 {.experimental: "strictFuncs".}
 

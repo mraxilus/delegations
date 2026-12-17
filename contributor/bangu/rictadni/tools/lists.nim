@@ -50,11 +50,11 @@ const  #  Fix paths, width, letters and notice of lists rendered.
   WIDTH = 100  ## Hold column limit of Article X.1, which rendered lines keep.
   LETTERS_LOJBAN = {'a'..'z', '\''}  ## Hold characters word of kept lujvo line may hold.
   NOTICE = [
-    "Derived from material Logical Language Group placed in public domain; facts of",
-    "  derivation stated here as group asks: columns cut to fields of `entries.nim`,",
-    "  carriage returns removed, spaces at field ends trimmed. Further information about",
-    "  Lojban: Logical Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA,",
-    "  https://www.lojban.org/.",
+    "Derived from material Logical Language Group placed in public domain.",
+    "Facts of derivation stated here as group asks: columns cut to fields of `entries.nim`.",
+    "Carriage returns removed, spaces at field ends trimmed.",
+    "Further information about Lojban: Logical Language Group, Inc.",
+    "Its address is 2904 Beau Lane, Fairfax VA 22031 USA, https://www.lojban.org/.",
   ]
     ## Hold lines every rendered module carries, honouring request of public-domain notice.
 
@@ -172,8 +172,9 @@ func toLinesWrapped(head, text, tail: string; as_literal = true): seq[string] =
 func toHeader(purpose, source: string; digest: string; extra: openArray[string]): seq[string] =
   ## Render header shared by both modules: purpose, origin, digest, notice, extra lines.
   result.add "## " & purpose
-  result.add "##   Written by `nim r tools/build.nim lists` from `" & source & "` of Debian"
-  result.add "##   package `lojban-common`, SHA-256 `" & digest[0..31] & "`"
+  result.add "##   Written by `nim r tools/build.nim lists` from `" & source &
+      "` of Debian package `lojban-common`."
+  result.add "##   File has SHA-256 `" & digest[0..31] & "`"
   result.add "##   `" & digest[32 .. ^1] & "`; never edit by hand, run verb again."
   for line in extra: result.add "##   " & line
   for line in NOTICE: result.add "##   " & line
@@ -216,7 +217,7 @@ func toModuleLujvo*(entries: openArray[EntryLujvo], count_left: int, digest: str
     "lujvo.txt",
     digest,
     [
-      "Line is kept where word is letters, tanru has two parts or more, and gloss is present;",
+      "Line is kept where word is letters, tanru has two parts or more, and gloss is present.",
       "  " & $count_left & " lines of other shapes left out, i.e. phrase for word, no gloss.",
     ],
   )
