@@ -537,6 +537,20 @@ func toParagraphs*(text: string): seq[Slice[int]] =
   if first >= 0: result.add first..last
 
 
+func orderRead*(paragraphs: seq[Slice[int]], view: Slice[int]): seq[int] =
+  ## le porsi be lo nu le gunka cu tcidu ro ju'agri to `#1430` toi
+  ##   .i ro ju'agri poi pa lerfu be ke'a cu zvati `view` cu lidne ta'i le porsi pe le selci'a
+  ##   .i ba bo ro drata ju'agri cu se tcidu ta'i le porsi pe le selci'a
+  ##   .i ro stuzi cu stuzi ta'i `UTF-16` gi'e vasru le fanmo
+  template isSeen(paragraph: Slice[int]): bool =
+    ## jdice lo du'u pa lerfu be le ju'agri cu zvati `view`
+    paragraph.a <= view.b and paragraph.b >= view.a
+  for k, paragraph in paragraphs:
+    if paragraph.isSeen: result.add k
+  for k, paragraph in paragraphs:
+    if not paragraph.isSeen: result.add k
+
+
 func called*(
   language: Language, place: int, spoken: string, name: Option[string]
 ): Option[string] =
@@ -780,6 +794,14 @@ func openLine*(language: Language, count: int): string =
   ## le klani be lo jufra poi na mulno ne'i le sarji mu'u `2 unfinished`
   ##   .i ro ju'agri cu vasru pa jufra poi na mulno .a no da to `#1277D4` toi
   if language == Language.Lojban: $count & " na mulno" else: $count & " unfinished"
+
+
+func waitingLine*(language: Language, count: int): string =
+  ## le klani be lo ju'agri poi denpa lo nu le gunka cu tcidu mu'u `2 paragraphs to read`
+  ##   .i pa pagbu be lo se spuda cu jarco ri to `#1430` toi
+  if language == Language.Lojban: $count & " denpa"
+  elif count == 1: "1 paragraph to read"
+  else: $count & " paragraphs to read"
 
 
 func problemTitle*(language: Language, word: string, is_refused: bool): string =

@@ -74,6 +74,12 @@ const  # lo stodi pe le papri
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
     ##   .i ri zmadu `SCREENS_LOADED`
     ##   .i se ki'u bo pa nu muvdu fi le gapru .e le cnita cu pixra pa pagbu pa roi po'o
+  PAUSE_PART = 50
+    ## lo traji cmalu temci poi le gunka cu denpa ke'a pu lo nu benji pa cnino pagbu be lo se spuda
+    ##   .i le temci cu cfari ca lo nu le papri cu pixra le romoi pagbu to `ms` .e `#1430` toi
+  SLICE_READ = 50
+    ## lo temci poi le gunka cu tcidu ke'a pu lo nu ri curmi lo notci pe le papri to `ms` toi
+    ##   .i le gunka cu ka'e cfari lo cnino nu tcidu ca lo nu le papri cu cpedu
   PAUSE_DRAW* = 150
     ## lo temci poi le papri cu denpa ba lo nu ciska pu lo nu pixra le linji to `ms` toi
     ##   .i ca lo nu ciska le papri cu jarco le lerfu po'o
@@ -178,6 +184,9 @@ type  # lo klesi pe le se tcidu pe le papri
       ## ro stuzi poi le gerna cu sisti bu'u ke'a ta'i le porsi pe le selci'a
       ##   .i ro ju'agri cu ponse pa stuzi po'o .a no stuzi to `toModel` toi
     is_moved*: bool  ## le se tcidu cu muvdu ja'i pa cenba gi'e na se tcidu
+    waiting*: int
+      ## lo klani be lo ju'agri poi le gunka na pu tcidu ke'a to `#1430` toi
+      ##   .i pa pagbu be lo se spuda po'o cu ponse lo ju'agri poi denpa
     nif*: cstring
       ## le selci'a be fi `NIF` be'o poi le tricu cu jarco ke'a
       ##   .i lo kunti selci'a va'o lo nu le tricu na se jarco
@@ -193,6 +202,17 @@ type  # lo klesi pe le se tcidu pe le papri
       ## le linji pe le ju'agri ne'i le selci'a be fi `NIF` ta'i le stuzi `shift`
       ##   .i va'o lo nu ke'a kunti kei le papri na pu ciska ke'a
     is_present: bool  ## le ju'agri cu zvati le selci'a poi le papri ca'o tcidu ke'a
+
+  Job = object  ## pa nu tcidu poi le gunka ca'o zukte ke'a to `#1430` toi
+    id: int
+    text: cstring
+    source: string
+    is_structured: bool
+    paragraphs: seq[Slice[int]]  ## le stuzi be ro ju'agri ta'i `UTF-8`
+    units: seq[int]  ## le stuzi ta'i `UTF-16` pe ro lerfu to `unitsByByte` toi
+    order: seq[int]  ## le porsi be lo nu tcidu ro ju'agri to `orderRead` toi
+    at: int  ## le stuna'u pe le bavla'i ju'agri ne'i `order`
+    reads: int  ## lo klani be lo ju'agri poi le nu tcidu cu cnino tcidu ke'a
 
   Fill = ref object  ## pa pagbu be pa linji poi zvati pa linji be lo selci'a
     el: JsObject
@@ -594,6 +614,12 @@ proc merged(model: var Model, part: var Paragraph, range: Slice[int], shift: int
   nif.add '\n'
 
 
+func toParagraphsWhole(source: string): seq[Slice[int]] =
+  ## ro ju'agri be `source` .a pa ju'agri poi du le selci'a va'o lo nu ri vasru no ju'agri
+  let found = source.toParagraphs
+  if found.len > 0: found else: @[0..source.high]
+
+
 proc toModelHeld(text: cstring, is_placed, is_structured: bool,
     held: var Table[string, Paragraph], count_read: var int): Model =
   ## tcidu ro ju'agri be le selci'a ta'i `toParagraph` gi'e gunma ro se tcidu ta'i `merged`
@@ -608,8 +634,7 @@ proc toModelHeld(text: cstring, is_placed, is_structured: bool,
   let
     source = $text
     units = source.unitsByByte
-    found = source.toParagraphs
-    paragraphs = if found.len > 0: found else: @[0..source.high]
+    paragraphs = source.toParagraphsWhole
   var nif = if is_structured: HEADER else: ""
   result = Model(text: text, is_placed: is_placed)
   count_read = 0
@@ -651,6 +676,10 @@ var  # le ju'agri poi le gunka .a le papri pu tcidu ke'a
     ## ro ju'agri pe le romoi selci'a poi se tcidu
     ##   .i pa nu tcidu poi cnino cu tcidu ro ju'agri poi na zvati po'o
   PARAGRAPHS_READ = 0  ## lo klani be lo ju'agri poi le romoi nu tcidu cu cnino tcidu ke'a
+  JOB_CURRENT: Job  ## le nu tcidu poi le gunka ca'o zukte ke'a
+  IS_JOB = false  ## le gunka ca'o tcidu `JOB_CURRENT`
+  IS_PART_TAKEN = true  ## le papri pu pixra le romoi pagbu be lo se spuda
+  TIME_PART = 0.0  ## le temci poi le gunka ka'e benji le bavla'i pagbu ca ke'a to `now` toi
 
 
 proc toModelCached*(text: cstring, is_structured: bool): Model =
@@ -678,16 +707,103 @@ func isStop(model: Model, near, s: int): bool =
 
 #[ ni'o ni'o ni'o le gunka ]#
 
-proc answered(event: JsObject) =
-  ## spuda pa nu cpedu poi vasru `id` .e `text`
-  ##   .i le se spuda cu vasru ji'a le klani be lo ju'agri poi cnino se tcidu
-  let
-    model = toModelCached(event.data.text.to(cstring), event.data.is_structured.to(bool))
-    answer = emptyObject()
-  answer.id = event.data.id
+proc toModelPart(job: Job): Model =
+  ## gunma ro ju'agri pe `PARAGRAPHS_HELD` poi zvati le selci'a pe `job` to `#1430` toi
+  ##   .i pa ju'agri poi na se tcidu cu jmina no valsi gi'e se kancu fi `waiting`
+  ##   .i no linji pe `NIF` cu se ciska
+  ##   .i `merged` cu mipri ro ju'agri poi zvati gi'e na se vimcu ca le bavla'i nu vimcu
+  ##   .i ki'u bo pa ju'agri pe pa nu tcidu poi se basti cu stali ze'a pa nu vimcu po'o
+  var nif = ""
+  result = Model(text: job.text, is_placed: true, nif: cstring(""))
+  for range in job.paragraphs:
+    let key = job.source[range]
+    if key notin PARAGRAPHS_HELD:
+      inc result.waiting
+      continue
+    result.merged(PARAGRAPHS_HELD[key], range, job.units[range.a], nif, false)
+
+
+proc posted(model: Model, is_part: bool) =
+  ## benji pa se spuda pe `JOB_CURRENT` le papri
+  let answer = emptyObject()
+  answer.id = JOB_CURRENT.id
   answer.model = model.toJs
-  answer.reads = PARAGRAPHS_READ
+  answer.reads = JOB_CURRENT.reads
+  answer.is_part = is_part
   SELF.postMessage(answer)
+
+
+proc ordered(job: var Job, view: Slice[int]) =
+  ## porsi ro ju'agri pe `job` ta'i `orderRead` gi'e cfari le porsi
+  ##   .i `view` cu stuzi ta'i `UTF-16`
+  job.order = orderRead(job.paragraphs.mapIt(job.units[it.a] .. job.units[it.b + 1] - 1), view)
+  job.at = 0
+
+
+proc stepped() =
+  ## tcidu lo ju'agri pe `JOB_CURRENT` ze'a `SLICE_READ` gi'e benji lo pagbu be lo se spuda
+  ##   .i ba bo le gunka cu curmi lo notci pe le papri to `#1430` toi
+  ##   .i ba lo nu tcidu ro ju'agri kei le gunka cu benji le se spuda poi mulno
+  ##   .i pa pagbu cu se benji ba lo nu le papri cu pixra le romoi pagbu po'o to `PAUSE_PART` toi
+  template job: untyped = JOB_CURRENT
+    ## datcme `JOB_CURRENT`
+    ##   .i pa `let` cu fukpi le selci'a pe ri
+  template isHeld(k: int): bool =
+    ## jdice lo du'u le ju'agri pe `k` ne'i `order` cu zvati `PARAGRAPHS_HELD`
+    job.source[job.paragraphs[job.order[k]]] in PARAGRAPHS_HELD
+  let start = now()
+
+  # tcidu ro ju'agri poi na se tcidu ta'i le porsi pe `order`
+  #   .i le pamoi pagbu cu se benji ba lo nu tcidu le pamoi ju'agri
+  while true:
+    while job.at < job.order.len and isHeld(job.at): inc job.at
+    if job.at >= job.order.len: break
+    let key = job.source[job.paragraphs[job.order[job.at]]]
+    PARAGRAPHS_HELD[key] = toParagraph(key, true)
+    inc job.reads
+    while job.at < job.order.len and isHeld(job.at): inc job.at
+    if job.at >= job.order.len: break
+    if IS_PART_TAKEN and now() >= TIME_PART:
+      IS_PART_TAKEN = false
+      job.toModelPart.posted(is_part = true)
+    if now() - start >= SLICE_READ:
+      discard later(stepped, 0)
+      return
+
+  # benji le se spuda poi mulno gi'e vimcu ro ju'agri poi na zvati le selci'a
+  var count_read = 0
+  toModelHeld(job.text, true, job.is_structured, PARAGRAPHS_HELD, count_read).posted(false)
+  PARAGRAPHS_READ = job.reads
+  IS_JOB = false
+
+
+proc answered(event: JsObject) =
+  ## spuda pa nu cpedu .a pa notci pe le papri to `#1430` toi
+  ##   .i pa nu cpedu cu vasru `id` .e `text` .e le stuzi poi se viska
+  ##   .i ri basti le nu tcidu poi le gunka ca'o zukte ke'a
+  ##   .i pa notci pe `taken` cu cusku lo du'u le papri pu pixra le romoi pagbu
+  ##   .i pa notci pe `view` cu cenba le porsi be lo nu tcidu
+  let
+    data = event.data
+    kind = if data.kind.isUndefined: cstring("") else: data.kind.to(cstring)
+  if kind == "taken":
+    IS_PART_TAKEN = true
+    TIME_PART = now() + max(float(PAUSE_PART), data.cost.to(float))
+    return
+  let view = data.view_a.to(int) .. data.view_b.to(int)
+  if kind == "view":
+    if IS_JOB: JOB_CURRENT.ordered(view)
+    return
+  JOB_CURRENT = Job(id: data.id.to(int), text: data.text.to(cstring),
+      is_structured: data.is_structured.to(bool))
+  JOB_CURRENT.source = $JOB_CURRENT.text
+  JOB_CURRENT.units = JOB_CURRENT.source.unitsByByte
+  JOB_CURRENT.paragraphs = JOB_CURRENT.source.toParagraphsWhole
+  JOB_CURRENT.ordered(view)
+  (IS_PART_TAKEN, TIME_PART) = (true, 0.0)
+  if IS_JOB: return
+  IS_JOB = true
+  stepped()
 
 
 proc isWorkerLayers(): bool =
@@ -3229,7 +3345,13 @@ var  # lo selra'e pe le se ciska
     ## le stuzi pe le korbi ca le romoi nu le korbi cu zvati le selci'a
     ##   .i pa nu samcu'a pa batke cu muvdu le korbi fi lo bartu be le selci'a
     ##   .i ki'u bo le tricu cu pilno le stuzi
-  ANSWERS = 0  ## lo klani be lo se tcidu poi le gunka cu dunda ke'a
+  ANSWERS = 0  ## lo klani be lo se tcidu poi mulno gi'e se dunda le gunka
+  PARTS = 0  ## lo klani be lo pagbu be lo se tcidu poi le gunka cu dunda ke'a to `#1430` toi
+  PART_FIRST = (-1, Model())
+    ## le klani be lo ju'agri be'o .e le pamoi pagbu be le se spuda be le romoi nu cpedu
+    ##   .i li -1 va'o lo nu le gunka na pu dunda pa pagbu
+  VIEW_ASKED = 0..0  ## le stuzi poi se viska ca le romoi nu cpedu ta'i `UTF-16`
+  IS_VIEW_PENDING = false  ## le papri cu denpa pa pixra pu lo nu benji le stuzi poi se viska
   WORKER: JsObject  ## le gunka to `null` va'o lo nu le papri cu ponse no gunka toi
   IS_BUSY = false
   WANTED: cstring  ## le selci'a poi le papri cu cpedu lo nu tcidu ke'a
@@ -3596,7 +3718,9 @@ proc tallied(model: Model) =
     count = model.problems.len
     count_open = if IS_PAUSED: model.stops.countIt(it.is_open) else: 0
     is_open = count_open > 0
-  group.hidden = count == 0 and not is_open
+  group.hidden = count == 0 and not is_open and model.waiting == 0
+  byId("count-waiting").hidden = model.waiting == 0
+  byId("count-waiting-text").textContent = cstring(waitingLine(LANGUAGE_SHOWN, model.waiting))
   # le linji pe le klani be lo jufra cu zvati le liste pe le samtci poi tcidu le papri
   for node in DOCUMENT_PAGE.queryAll(".state"): node.toggled("hidden-text", count > 0 or is_open)
   byId("count-problems").hidden = count == 0
@@ -4041,6 +4165,46 @@ proc took(model: Model) =
   if not (IS_BUSY or IS_WANTED): asked(CURRENT.text)
 
 
+proc pointAt(x, y: float): JsObject {.importjs: "(function(x, y) { var d = document; " &
+    "if (d.caretPositionFromPoint) { var p = d.caretPositionFromPoint(x, y); " &
+    "return p ? { node: p.offsetNode, at: p.offset } : null; } " &
+    "if (d.caretRangeFromPoint) { var r = d.caretRangeFromPoint(x, y); " &
+    "return r ? { node: r.startContainer, at: r.startOffset } : null; } return null; })(#, #)".}
+  ## le stuzi pe le papri poi zvati le stuzi `x` `y` pe le se viska .a `null`
+
+
+proc viewShown(): Slice[int] =
+  ## le stuzi be le selci'a poi le papri cu jarco ke'a ta'i `UTF-16` to `#1430` toi
+  ##   .i ri cfari bu'u le gapru zunle be le se viska gi'e fanmo bu'u le cnita pritu
+  ##   .i va'o lo nu le papri cu jarco no selci'a kei dunda ro selci'a
+  let
+    rect = EDITOR.rect
+    whole = 0 .. CURRENT.text.lengthUnits
+    top = max(rect.top.to(float), 0.0) + 1
+    bottom = min(rect.bottom.to(float), heightView()) - 1
+  if bottom <= top: return whole
+  let
+    a = pointAt(rect.left.to(float) + 1, top)
+    b = pointAt(rect.right.to(float) - 1, bottom)
+  if a.isNull or b.isNull: return whole
+  let (s, e) = (toOffset(a.node, a.at.to(int)), toOffset(b.node, b.at.to(int)))
+  min(s, e) .. max(s, e)
+
+
+proc viewSent() =
+  ## benji le stuzi poi se viska le gunka ca lo nu ri ca'o tcidu to `#1430` toi
+  ##   .i pa notci po'o cu se benji ca pa pixra
+  if IS_VIEW_PENDING or WORKER.isNil: return
+  IS_VIEW_PENDING = true
+  discard framed(proc() =
+    IS_VIEW_PENDING = false
+    if not IS_BUSY or WORKER.isNil: return
+    let (view, notice) = (viewShown(), emptyObject())
+    notice.kind = cstring("view")
+    (notice.view_a, notice.view_b) = (view.a, view.b)
+    WORKER.postMessage(notice))
+
+
 proc sent() =
   ## dunda le selci'a poi cpedu lo nu tcidu le gunka
   IS_BUSY = true
@@ -4050,6 +4214,10 @@ proc sent() =
   ask.id = ASKED
   ask.text = WANTED
   ask.is_structured = IS_STRUCTURE or IS_NIF_WANTED
+  VIEW_ASKED = viewShown()
+  ask.view_a = VIEW_ASKED.a
+  ask.view_b = VIEW_ASKED.b
+  PART_FIRST = (-1, Model())
   WORKER.postMessage(ask)
 
 
@@ -4081,8 +4249,25 @@ proc started*(script: cstring) =
   if worker.isNull: return
   worker.onmessage = proc(event: JsObject) =
     if event.data.isNull or event.data.id.isUndefined: return
-    inc ANSWERS
     PARAGRAPHS_READ = event.data.reads.to(int)
+
+    # le papri cu pixra pa pagbu gi'e benji pa notci pe `taken` le gunka to `#1430` toi
+    #   .i le notci cu vasru le temci poi le nu pixra cu pilno ke'a
+    #   .i se ki'u bo le gunka cu denpa ze'a ri pu lo nu benji le bavla'i pagbu
+    if event.data.is_part.to(bool):
+      inc PARTS
+      let part = event.data.model.to(Model)
+      if PART_FIRST[0] < 0: PART_FIRST = (PARAGRAPHS_READ, part)
+      if IS_WANTED: sent()
+      let start = now()
+      took(part)
+      let taken = emptyObject()
+      taken.kind = cstring("taken")
+      taken.cost = now() - start
+      worker.postMessage(taken)
+      return
+
+    inc ANSWERS
     IS_BUSY = false
     if IS_WANTED: sent()
     took(event.data.model.to(Model))
@@ -4967,6 +5152,7 @@ proc wiredEditor() =
   #   .i se ki'u bo pa valsi poi le papri cu muvdu ke'a fi le pevycpu cu jarco no karda
   SELF.listened("scroll", proc(event: JsObject) =
     IS_SCROLLED = true
+    if IS_BUSY: viewSent()
     if DRAWING.isNil or DRAWING.hovered.isNone: return
     DRAWING.hovered = none(Key)
     DRAWING.highlighted(DRAWING.clicked))
@@ -5131,6 +5317,19 @@ proc rootsLabeled*(): (int, int) =
     if DRAWING.model.bars[k].parent >= 0: continue
     inc result[1]
     if DRAWING.is_rooted[k]: inc result[0]
+
+
+proc partsTaken*(): int = PARTS
+  ## lo klani be lo pagbu be lo se tcidu poi le gunka cu dunda ke'a to `#1430` toi
+
+
+proc partFirst*(): (int, Model) = PART_FIRST
+  ## le klani be lo ju'agri be'o .e le pamoi pagbu be le se spuda be le romoi nu cpedu
+  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
+
+
+proc viewAsked*(): Slice[int] = VIEW_ASKED
+  ## le stuzi poi se viska ca le romoi nu cpedu ta'i `UTF-16`
 
 
 proc isWorking*(): bool = not WORKER.isNil
