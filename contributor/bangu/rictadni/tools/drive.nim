@@ -1,21 +1,24 @@
 ## Drive one page in headless Chromium, served from loopback, and gather what page posts back.
-##   Serve page at `/` and files of one root beside it, start Chromium on page, then wait until
-##     page posts its end, Chromium exits, or `TIMEOUT_PAGE` passes.
-##   Page reports through requests alone: `POST /log` adds line, `POST /done` ends run with exit
-##     code, and `POST` to any other path keeps body under that path. So no shape of data stands
-##     between page and Nim beyond text (CONTRIBUTOR.md, Data).
-##   Sibling: `ricysoho/tools/drive.nim`, whose logic this file takes; each project drives its own
-##     pages, as D1 on #1058 ruled (II.9). Copy takes fix of original when pin of `ricysoho` moves.
+##   Serve page at `/` and files of one root beside it, and start Chromium on page.
+##   Then wait until page posts its end, Chromium exits, or `TIMEOUT_PAGE` passes.
+##   Page reports through requests alone.
+##   `POST /log` adds line, and `POST /done` ends run with exit code.
+##   `POST` to any other path keeps body under that path.
+##   So no shape of data stands between page and Nim beyond text (CONTRIBUTOR.md, Data).
+##   Sibling: `ricysoho/tools/drive.nim`, whose logic this file takes.
+##   Each project drives its own pages, as D1 on #1058 ruled (II.9).
+##   Copy takes fix of original when pin of `ricysoho` moves.
 ##
-##   Chromium runs in process group of its own, so end of run kills every process of group, then
-##     waits for each, then deletes profile directory.
-##     Chromium writes into profile after its first process exits, so profile goes only after
-##       group ends; sibling records same trap.
-##   On Linux this process is subreaper (`prctl(2)`), so Chromium process whose parent died comes
-##     here, and its wait ends.
+##   Chromium runs in process group of its own.
+##   So end of run kills every process of group, then waits for each.
+##   Then it deletes profile directory.
+##     Chromium writes into profile after its first process exits.
+##     So profile goes only after group ends; sibling records same trap.
+##   On Linux this process is subreaper (`prctl(2)`).
+##   So Chromium process whose parent died comes here, and its wait ends.
 ##     Cost: elsewhere, such process goes to `init`, and can race delete of profile.
-##   `TIMEOUT_PAGE` bounds page that never posts its end; every other wait is wait for exit, and
-##     no wait is span of time alone.
+##   `TIMEOUT_PAGE` bounds page that never posts its end.
+##   Every other wait is wait for exit, and no wait is span of time alone.
 ##   Rejected: Playwright, which runs in Node; D1 on #859 chose drive in Nim for this domain.
 
 {.experimental: "strictFuncs".}

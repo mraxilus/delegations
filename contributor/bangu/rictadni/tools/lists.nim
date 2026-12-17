@@ -1,29 +1,33 @@
 ## Convert English of gismu list, and lujvo list, into typed Nim modules project commits.
-##   Reads `gismu.txt` and `lujvo.txt` as Debian package `lojban-common` installs them, and
-##   renders `src/rictadni/lists/gismu.nim` and `lujvo.nim`; `build.nim` runs it.
+##   Reads `gismu.txt` and `lujvo.txt` as Debian package `lojban-common` installs them.
+##   Renders `src/rictadni/lists/gismu.nim` and `lujvo.nim`; `build.nim` runs it.
 ##   Runs as own program for verbs `lists` and `head` of `build.nim`, as
-##     `nim r tools/lists.nim <lists|head>`: module reads parser package, which driver imports
-##     none of, so `koch list-packages` runs driver before Atlas restores any package
-##     (`suites/test_build.nim`).
+##       `nim r tools/lists.nim <lists|head>`.
+##   Module reads parser package, which driver imports none of.
+##   So `koch list-packages` runs driver before Atlas restores any package
+##       (`suites/test_build.nim`).
 ##
-##   Columns of `gismu.txt` are fixed; `entries.nim` tables them, and every range here is
-##     measured over every line of file: no character of any line falls between two fields.
+##   Columns of `gismu.txt` are fixed; `entries.nim` tables them.
+##   Every range here is measured over every line of file.
+##   No character of any line falls between two fields.
 ##   `lujvo.txt` is `:`-separated, in two shapes: tanru in lojban after `:`, or in English
-##     keywords after `#`. Line is kept where word is lojban letters, tanru has two parts or
-##     more, and gloss is present. Other shapes (phrase for word, no gloss, `,` in tanru) are
-##     left out, and module header counts them, so cut stays visible.
+##       keywords after `#`.
+##   Line is kept where word is lojban letters, tanru has two parts or more, and gloss is present.
+##   Other shapes (phrase for word, no gloss, `,` in tanru) are left out.
+##   Module header counts them, so cut stays visible.
 ##   Reader of each source, key naming its directory, and SHA-256 pin of each file are those of
-##     `ricysoho/tools/lists.nim`, re-exported for suites: both projects
-##     read one `gismu.txt`, and English here follows parser's list entry for entry, so one pin
-##     serves both. Debian moving list makes `lists` refuse and `head` report, never silent
-##     rewrite of committed list.
-##     `field` stays here, as parser keeps its own private (II.9); fix to one is finished only
-##       when other is checked.
-##   Rendering is deterministic and wraps each string under 100 columns after runs of spaces,
-##     every space kept, so
-##     `head` compares rendered text byte for byte with what is committed.
-##   Cost: digest is read by shelling out to `sha256sum`, which `system` declares; standard
-##     library holds no SHA-256.
+##       `ricysoho/tools/lists.nim`.
+##   They are re-exported for suites.
+##   Both projects read one `gismu.txt`, and English here follows parser's list entry for entry.
+##   So one pin serves both.
+##   Debian moving list makes `lists` refuse and `head` report, never silent rewrite of committed
+##       list.
+##     `field` stays here, as parser keeps its own private (II.9).
+##     Fix to one is finished only when other is checked.
+##   Rendering is deterministic and wraps each string under 100 columns after runs of spaces.
+##   Every space is kept, so `head` compares rendered text byte for byte with what is committed.
+##   Cost: digest is read by shelling out to `sha256sum`, which `system` declares.
+##   Standard library holds no SHA-256.
 
 {.experimental: "strictFuncs".}
 
