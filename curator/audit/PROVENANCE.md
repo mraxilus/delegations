@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 089ffb4759d73e8e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 87500bab3aa8d4edd839f8f53ff76c665b69b1f8 |
+| Pruned  | 33208c458097bb8b170e761f65590d47b5f48ca7 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -1080,10 +1080,9 @@ of the checker alone meets the checker of its base, on the runner and on the del
   `git log --first-parent --merges --since=2026-10-02T00:00:00Z --format=%H c2e80da35` lists. Each
   merge was read with `git diff --name-only --no-renames <merge>^1 <merge>`. 96 of those 329 merges
   changed the charter or the checker: 17 the charter alone, 44 the checker alone, and 35 both.
-- The merges of `main` into a branch are what
-  `git rev-list --merges --since=2026-10-02T00:00:00Z c2e80da35` lists, off that first-parent
-  chain, with a second parent on it. Of those 258, 62 took changes of the checker alone, by the
-  same `git diff` of each.
+- The merges of `main` into a branch are what `git rev-list --merges --since=2026-10-02T00:00:00Z
+  c2e80da35` lists, off that first-parent chain, with a second parent on it. Of those 258, 62 took
+  changes of the checker alone, by the same `git diff` of each.
 - Cost: the hooks, `koch fix` and `koch stamp` keep the checker of the branch until it merges the
   base. A merge in the second tree changes none of them.
 - Cost: `check-drift` runs the `base.nim` of each branch. So a branch that predates this rule
@@ -1944,8 +1943,7 @@ is the failure it exists to catch.
   So the ledger reads the events of each issue that it would name, at the cost of one read each.
   It passes an issue with a `reopened` event after the merge, and still names one opened again
   before it. Verified by hand through a stub for `gh` and real `jq` 1.7, 2026-10-03.
-- Cost: about 30 runner-minutes a month, free while the repository is public. A private one
-  pays, and this repository used 1,909 of 2,000 free minutes while it was private.
+- Cost: about 30 runner-minutes a month, free while the repository is public. A private one pays.
 
 **The ledger names an issue titled as a commit.** A title is a fact that GitHub records, so the
 convention is a check, and never a carried rule. The convention sits in each issue template,
@@ -2197,9 +2195,8 @@ before koch reads the exit of `atlas changed`.
 - Verified by hand with Atlas 0.14.7, 2026-11-16, in a clone at `3dad30abe`, on the container of
   Figures. With the network cut, a lock that names a commit that the clone lacks gives one finding,
   which names `knoller`, `c5670c44c` and `0123456789`. With the network cut, the lock of the tree
-  gives none, since `rep` moves the checkout to `11403468a`. With the network,
-  `koch fetch-deps --all` cloned each package and gave no finding, and each checkout stood at the
-  commit of its lock.
+  gives none, since `rep` moves the checkout to `11403468a`. With the network, `koch fetch-deps
+  --all` cloned each package and gave no finding, and each checkout stood at the commit of its lock.
 - Verified by hand with Atlas 0.14.7, 2026-11-16, on a copy of `curator/assayer` with no checkout:
   `atlas changed` exited 0, and warned `repo missing!`.
 - Cost: koch parses the lock at each restore, beside `rep` and `changed`, which each parse it too.
