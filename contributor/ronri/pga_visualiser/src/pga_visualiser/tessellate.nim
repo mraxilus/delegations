@@ -686,7 +686,7 @@ proc tessellateObject*(
   ##       So star reads as dot whatever its object says.
   ##   `placed` is taken by value, since nothing here writes it (STYLE.md §7).
   ##     No call copies it: JS passes object as it is, and C passes its 128 bytes by pointer.
-  ##       Read in emitted JS and C of 2.4.2.
+  ##       Read in emitted JS and C of 2.4.4.
   ##   Two steps are still charged to placing side, deliberately.
   ##     Horizon marker's stand-off and line's two vanishing points are multivector arithmetic.
   ##       That arithmetic is about where eye is: placing work that depends on camera.

@@ -153,22 +153,30 @@ that it spells, as (VI.9).
 - **Targets:** on the C backend, a `let` of an object copies it, and `lent` and `var` are
   pointers. On the JavaScript backend, each copy is deep, and `index in a..<b` allocates. So
   write `index >= 0 and index < n` in a hot path. Read the emitted code for each new shape of
-  binding. Each rule below holds for `nim js -d:release` on Nim 2.4.0 and 2.4.2, by a probe of
-  each shape.
+  binding. Each rule below holds for `nim js -d:release` on Nim 2.4.0, 2.4.2 and 2.4.4, by a
+  probe of each shape.
   - On the JavaScript backend, a local `let` or `var` can alias its source and copy nothing, and
     so can a `for` item. Each does so where the compiler proves the source unchanged until the
     last use of the binding. Where the source can change before that use, the binding copies. A
     write through the variable that the source reads from is such a change. So is a call that
     takes that variable as a `ref` or a `var`.
   - On the JavaScript backend, a `let` or a `for` item from a global always copies. A `let` from a
-    `lent` or `var` result copies too, so read such a result inline. A `template` alias and an
-    index never copy.
+    `var` result copies too. A `let` from a `lent` result copies where its source can change, is
+    a global, or reaches the routine as a `ref`. It aliases a local, a parameter or a dereferenced
+    `ref` that does not change. Where a copy costs, read such a result inline. A `template` alias
+    and an index never copy.
   - On the JavaScript backend, a closure copies each object, `seq`, string, array or tuple that it
     captures, each time it is made. So capture the scalar fields that it reads, or an index.
+  - On the JavaScript backend of Nim 2.4.0 and 2.4.2, a `let` in a closure aliases a captured
+    object that the closure then changes. So the `let` shows that change, where value semantics
+    keep the old value. 2.4.4 and the C backend copy. On 2.4.0 or 2.4.2, bind such a value
+    through a routine that returns it.
   - The compiler reads names, and not the data that they point to. So a change through another
     name for the same data reaches a binding that copied nothing. That name can be a global, a
-    second `ref` or a call that takes nothing. Where another name can reach the source, bind the
-    value through a routine that returns it. That return copies.
+    call that takes nothing, or a second `ref`. A second `ref` that the compiler can trace to the
+    first name, as `let b = a` or `idRef(a)`, makes the binding copy instead. One from another
+    parameter, or from a call that does not take the first name, does not. Where another name can
+    reach the source, bind the value through a routine that returns it, since that return copies.
 - **Parameters:** on the C backend, an object or tuple parameter over 24 bytes is a pointer, with or
   without `var`, unless `{.bycopy.}` marks it. A final object of 24 bytes or less is a copy, and an
   inheritable object is always a pointer. That holds by `ccgIntroducedPtr` of Nim 2.4.2, and probes
