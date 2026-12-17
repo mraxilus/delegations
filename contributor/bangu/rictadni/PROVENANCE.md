@@ -1058,12 +1058,16 @@ holds the committed lujvo list to no rule of form. It holds each word only to th
 
 ## Toolchain
 
-**The compiler is pinned exactly**: `requires "nim == 2.4.0"` in `rictadni.nimble`, as every
-project of the repository pins it (D1 a on #775). The verbs `lists` and `head` also need
-`lojban-common` and `sha256sum`, which the verb `system` declares. `suggester` and the stub
-compile with `-d:ssl`, so each needs `libssl3` when it starts. `suggester` checks hosts against
-`ca-certificates`, and the transport suite runs `openssl`, which `system` declares too. The suite
-of exchanges runs `protoc` of `protobuf-compiler` when it compiles, and `system` declares it.
+**The compiler is pinned exactly**: `requires "nim == 2.4.4"` in `rictadni.nimble`, as every
+project of the repository pins it (D1 a on #775). It is the newest patch release of the 2.4
+series, and the pin of `curator/audit` (`GUIDE.md`, Toolchain). Verified by `koch test` and
+`koch check` on 2.4.4, 2026-12-17: each suite passes.
+
+The verbs `lists` and `head` also need `lojban-common` and `sha256sum`, which the verb `system`
+declares. `suggester` and the stub compile with `-d:ssl`, so each needs `libssl3` when it starts.
+`suggester` checks hosts against `ca-certificates`, and the transport suite runs `openssl`, which
+`system` declares too. The suite of exchanges runs `protoc` of `protobuf-compiler` when it compiles,
+and `system` declares it.
 
 A system package carries no pin, so its version is what the machine has. Here, OpenSSL is 3.0.13,
 and `protoc` is 3.21.12.
@@ -1126,11 +1130,13 @@ the tunnel names. Verified by hand with Nim 2.4.0, 2026-11-04: where the client 
 ## Figures
 
 Each figure below comes from an Intel Xeon at 2.10 GHz with four cores. The runs of each pair of
-compilers alternate between Nim 2.2.12 and the pin, 2.4.0, so both share the load of the machine.
-The machine runs at two speeds, and a process can change speed while it runs. So a figure of one
+compilers alternate between Nim 2.2.12 and 2.4.0, so both share the load of the machine. The
+machine runs at two speeds, and a process can change speed while it runs. So a figure of one
 process can move by up to 1.6 times between runs. Measured on 2026-11-07, with each search call
 pinned by `taskset` to each of the four cores in turn. A figure that names no compiler comes from
 Nim 2.2.12, and one that names no build comes from a release build.
+
+No figure here was taken on 2.4.4, the pin, so each is unmeasured there (Article VII.6).
 
 Each figure names its commit and its date. The figures of 2026-11-07 come from copies of the tree
 outside it, and each reads the inputs of `4b5b9ff1`, byte for byte. Each one names its pair at
