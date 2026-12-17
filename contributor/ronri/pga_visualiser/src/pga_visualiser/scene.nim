@@ -1034,12 +1034,27 @@ func handlesCreated*(scene: Scene, handles: var array[OBJECTS_MAX, int]): int =
     siftDown(scene, handles, 0, last)
 
 
-func anchorOverrideAt*(scene: Scene, handle: int): lent Option[Position] =
-  ## Read where object's circle should centre, by handle rather than through `Object`.
-  ##   See `inkAt`.
-  ##   `lent`, as `geometryAt` is, for same reason: placing whole scene reads it for each handle.
-  doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
-  scene.anchor_overrides[handle]
+when defined(js):
+  template anchorOverrideAt*(scene: Scene, handle: int): Option[Position] =
+    ## Read where object's circle should centre, by handle rather than through `Object`.
+    ##   See `inkAt`.
+    ##   Template on JS backend, as `geometryAt` is: `lent` func there builds its default result.
+    ##     Default is `Option` and its `Position`, two objects for each call (read in JS).
+    ##     Placing whole scene reads it for each live handle, each frame.
+    ##   Expansion ends in `block`, so write through it fails to compile; see `test_scene`.
+    ##   Message concatenated: `fmt` macro cannot see template's own `let`.
+    let handle_read = handle
+    doAssert scene.isAlive(handle_read),
+      "Object handle must be alive; got `" & $handle_read & "`."
+    (block: scene.anchor_overrides[handle_read])
+else:
+  func anchorOverrideAt*(scene: Scene, handle: int): lent Option[Position] =
+    ## Read where object's circle should centre, by handle rather than through `Object`.
+    ##   See `inkAt`.
+    ##   `lent` on C backend, as `geometryAt` is: pointer, and builds nothing.
+    ##     Placing whole scene reads it for each live handle, each frame.
+    doAssert scene.isAlive(handle), &"Object handle must be alive; got `{handle}`."
+    scene.anchor_overrides[handle]
 
 
 
