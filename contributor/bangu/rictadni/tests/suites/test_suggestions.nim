@@ -1,18 +1,22 @@
-## Hold `suggestions.nim` to its laws: answer gives gismu only as lists allow them, request bodies
-##   stay stable and fence passage, replies of both wire formats read to gismu or named failure,
-##   pages read to text, and every report stays printable.
-##   CLL covers no service, so suites are `Internal:`, tests named by behaviour (Article IX.10);
+## Hold `suggestions.nim` to its laws.
+##   Answer gives gismu only as lists allow them.
+##   Request bodies stay stable and fence passage.
+##   Replies of both wire formats read to gismu or named failure.
+##   Pages read to text, and every report stays printable.
+##   CLL covers no service, so suites are `Internal:`, tests named by behaviour (Article IX.10).
 ##     `Chapter 4` holds pattern of schema to shape of gismu, 4.4.
 ##   Replies are documented shapes with illustrative values, each citing its published page:
-##     Message object of Messages API, chat completion of OpenRouter; two keyless 401 bodies
-##     alone are captures, taken 2026-10-28.
-##   Tables of authorities are data here, written apart from library: Table 3-7 of Unicode
-##     Standard, index-windows-1252 and labels of WHATWG Encoding Standard, named references of
-##     HTML, fields of each request body, models asking fallback with page of each; project
-##     choices among them say so. Body of `chat` is one: standard fields of Chat Completions as
-##     OpenRouter reference gives them, since no OpenAI reference of Chat Completions was read.
-##   Random markup trees are written as markup, and reference walk reads text from tree itself,
-##     so reader is held to tree, never to second parser of markup.
+##     Message object of Messages API, chat completion of OpenRouter.
+##     Two keyless 401 bodies alone are captures, taken 2026-10-28.
+##   Tables of authorities are data here, written apart from library.
+##     Table 3-7 of Unicode Standard, index-windows-1252 and labels of WHATWG Encoding Standard.
+##     Named references of HTML, fields of each request body, models asking fallback with page
+##         of each.
+##     Project choices among them say so. Body of `chat` is one.
+##       It holds standard fields of Chat Completions as OpenRouter reference gives them.
+##       That holds since no OpenAI reference of Chat Completions was read.
+##   Random markup trees are written as markup, and reference walk reads text from tree itself.
+##     So reader is held to tree, never to second parser of markup.
 ##   `Network`, `Replay` and `Page` arise in `app/suggester.nim` alone, so suite holds their
 ##     wording, never how they arise.
 ##   Samples are drawn into pools allocated once, after one seeding per test, and served by
@@ -71,23 +75,23 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   SAMPLES_PASSAGE = 300  ## Count random passages request laws read under each service, seeded.
   SAMPLES_REPLY = 1000  ## Count random replies reading laws read under each service, seeded.
   FLOOR_SUGGESTED = 110
-    ## Bound from below random replies keeping gismu under each service; 136 read under `claude`,
-    ##   162 under others, at seed `0`.
+    ## Bound from below random replies keeping gismu under each service.
+    ##   136 read under `claude`, 162 under others, at seed `0`.
   FLOOR_ANSWERED = 400
-    ## Bound from below replies of `repliesKnown` and random ones holding answer under each service;
+    ## Bound from below replies of `repliesKnown` and random ones holding answer under each service.
     ##   443 read under `claude`, 820 under others, at seed `0`.
   SAMPLES_GIVEN = 20  ## Count random lujvo of each count of words shortcut law reads, seeded.
   COUNT_WORDS_GIVEN_MAX = 18
     ## Bound words shortcut law joins into one lujvo: as many as `TEXT_GIVEN_LONG` holds.
   FLOOR_GIVEN_LONG = 200
-    ## Bound from below random lujvo past `COUNT_WORDS_MAX` words within `BYTES_ELEMENT_MAX` bytes;
+    ## Bound from below random lujvo past `COUNT_WORDS_MAX` words within `BYTES_ELEMENT_MAX` bytes.
     ##   238 of 240 read at seed `0`.
   FLOOR_GIVEN_GISMU = 100
     ## Bound from below random lujvo within `COUNT_WORDS_MAX` words that shortcut reads as tag; 120
     ##   of 120 read at seed `0`.
   TEXT_GIVEN_LONG = "lotconrotybanbalbapybembedbejbesybefybevbixybimbolbogbotmlatu"
     ## Hold text reading as tag of 18 words in 61 bytes, which shortcut rendered without bound.
-    ##   Sibling of `TEXT_GIVEN_LONG` in `test_suggester.nim` (II.9): each suite runs alone, and
+    ##   Sibling of `TEXT_GIVEN_LONG` in `test_suggester.nim` (II.9). Each suite runs alone, and
     ##     import of one by other would run its tests too, so copy is forced.
   SAMPLES_MARKUP = 300  ## Count random markup trees reader is held to, seeded.
   DEPTH_MARKUP_MAX = 8  ## Bound levels of elements random tree nests.
@@ -108,8 +112,8 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ## Hold beta header `fallbacks: "default"` takes, as refusals and fallback page of Messages API
     ##   gives it.
   URL_REFUSALS = "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback"
-    ## Hold refusals and fallback page: models it covers, and Claude Haiku 5.5 with no server-side
-    ##   fallback.
+    ## Hold refusals and fallback page.
+    ##   Models it covers, and Claude Haiku 5.5 with no server-side fallback.
   URL_MIGRATION = "https://platform.claude.com/docs/en/about-claude/models/migration-guide"
     ## Hold migration guide: "There is no server-side fallback for Claude Haiku 5.5".
   URL_BETA = "https://platform.claude.com/docs/en/api/beta/messages"
@@ -120,8 +124,9 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   URL_COMPLETION = "https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion"
     ## Hold chat completion reference of OpenRouter: `session_id` at most 256 characters.
   ID_SESSION_STICKY = "rictadni"
-    ## Hold session OpenRouter body names, project choice: one for every request, as `URL_CACHING`
-    ##   keeps one endpoint for one session; name of project, as D1 on #946 ruled.
+    ## Hold session OpenRouter body names, project choice.
+    ##   One for every request, as `URL_CACHING` keeps one endpoint for one session.
+    ##   Name of project, as D1 on #946 ruled.
   CHARACTERS_SESSION_MAX = 256  ## Bound characters of `session_id`, as `URL_COMPLETION` gives.
   URL_OVERVIEW = "https://platform.claude.com/docs/en/api/overview"
     ## Hold API overview: `anthropic-workspace-id` required with key scoped to no workspace.
@@ -147,16 +152,17 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     (model: "Claude-Opus-5-5", is_fallback: true, page: PAGE_CHOICE),
     (model: "anthropic/claude-opus-5.5", is_fallback: true, page: PAGE_CHOICE),
   ]
-    ## Tell whether body under `claude` asks fallback of each model, with page each row cites: every
-    ##   model refusals page covers asks but Claude Haiku 5.5, which has no fallback; other models
-    ##   ask too, as beta reference runs `"default"` on requested model alone there.
+    ## Tell whether body under `claude` asks fallback of each model, with page each row cites.
+    ##   Every model refusals page covers asks but Claude Haiku 5.5, which has no fallback.
+    ##   Other models ask too, as beta reference runs `"default"` on requested model alone there.
     ##   Model of suite, empty one, capitalised one and one with provider prefix are inputs suite
-    ##     owns, so no page names them; each asks, project choice.
+    ##       owns. So no page names them. Each asks, project choice.
   TOKENS_ANSWER = 16_000  ## Bound tokens of answer each body asks, thinking included.
   NAME_SCHEMA_ANSWER = "lojban_tags"  ## Name chat completion gives schema of answer.
   PATTERN_GISMU_SUITE = "^[abcdefgijklmnoprstuvxz]{5}$"
-    ## Hold pattern of gismu schema gives: five letters, as CVC/CV and CCVCV hold them (CLL 4.4),
-    ##   each consonant of CLL 3.1 or vowel but `y`, in byte order.
+    ## Hold pattern of gismu schema gives.
+    ##   Five letters, as CVC/CV and CCVCV hold them (CLL 4.4).
+    ##   Each consonant of CLL 3.1 or vowel but `y`, in byte order.
   URL_STRUCTURED = "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
     ## Hold structured outputs page of Claude: JSON Schema limitations, read 2026-10-31.
   KEYWORDS_REFUSED = [
@@ -182,8 +188,8 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     "reply over ", "content encoding ", "reply is no JSON object", "stop reason ",
     "finish reason ", "no choice",
   ]
-    ## Hold openings of `Malformed` detail naming reply around answer, never answer model gave: cap,
-    ##   coding, body, stop or finish reason, choice.
+    ## Hold openings of `Malformed` detail naming reply around answer, never answer model gave.
+    ##   Cap, coding, body, stop or finish reason, choice.
   GISMU_KEPT = ["cukta", "ractu", "nixli"]  ## Hold gismu suite keeps around each tag it drops.
   ANSWER_FAILED = Answer(
     verdicts: @[Verdict(is_kept: false, failure: Failure.Status, detail: "529")],
@@ -198,9 +204,10 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     (item: """{"gismu":["cukta"],"gloss":"g"}""", failure: Failure.Malformed,
         detail: """{"gismu":["cukta"],"gloss":"g"}"""),
   ]
-    ## Hold tags answer may hold that are no gismu of list, each with failure and detail it drops
-    ##   as: word reader refuses, by letter and as unlisted; cmavo of list; lujvo; item no object;
-    ##   and item whose `gismu` is no string.
+    ## Hold tags answer may hold that are no gismu of list.
+    ##   Each with failure and detail it drops as.
+    ##   Word reader refuses, by letter and as unlisted.
+    ##   Cmavo of list; lujvo; item no object; and item whose `gismu` is no string.
 
   #  Hold every gismu of list, by index; cmavo carrying rafsi left out.
   WORDS_GISMU = block:
@@ -243,11 +250,12 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     (first: 0xF1..0xF3, second: 0x80..0xBF, length: 4),
     (first: 0xF4..0xF4, second: 0x80..0x8F, length: 4),
   ]
-    ## Hold well-formed UTF-8 byte sequences, Table 3-7 of Unicode Standard, chapter 3: first byte,
-    ##   second byte, length; every later byte is `80` to `BF`, and one byte needs no second.
+    ## Hold well-formed UTF-8 byte sequences, Table 3-7 of Unicode Standard, chapter 3.
+    ##   First byte, second byte, length.
+    ##   Every later byte is `80` to `BF`, and one byte needs no second.
 
-  #  Hold text of `x`, then lowest and highest character of each row of `ROWS_WELL_FORMED`: every
-  #    bound of Table 3-7, in characters of one to four bytes.
+  #  Hold text of `x`, then lowest and highest character of each row of `ROWS_WELL_FORMED`.
+  #    I.e. every bound of Table 3-7, in characters of one to four bytes.
   TEXT_ROWS = block:
     var text = "x"
     for row in ROWS_WELL_FORMED:
@@ -265,7 +273,8 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     "\u02DC", "\u2122", "\u0161", "\u203A", "\u0153", "\u009D", "\u017E", "\u0178",
   ]
     ## Hold text of pointers 0 to 31 of index-windows-1252, WHATWG Encoding Standard, i.e. bytes
-    ##   `80` to `9F`; pointers 32 to 127 give U+00A0 to U+00FF, and ASCII bytes are their own.
+    ##     `80` to `9F`.
+    ##   Pointers 32 to 127 give U+00A0 to U+00FF, and ASCII bytes are their own.
   LABELS_GROUP_UNICODE = [
     "unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "utf-8", "utf8", "x-unicode20utf8",
   ]
@@ -291,8 +300,9 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     (mark: "", label: ""), (mark: "\xEF\xBB\xBF", label: "utf-8"),
     (mark: "\xFE\xFF", label: "utf-16be"), (mark: "\xFF\xFE", label: "utf-16le"),
   ]
-    ## Hold byte order marks with encoding each names, by table of BOM sniff, WHATWG Encoding
-    ##   Standard, 6.1; no mark first, naming none.
+    ## Hold byte order marks with encoding each names.
+    ##   By table of BOM sniff, WHATWG Encoding Standard, 6.1.
+    ##   No mark first, naming none.
   SPACES_ASCII = ["", " ", "\t", "\n", "\f", "\r", " \t"]
     ## Hold runs of ASCII whitespace of HTML around `=` after `charset`: none, each one alone,
     ##   and two.
@@ -305,9 +315,9 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   FLOOR_PRESCAN_PRAGMA = 40
     ## Bound from below random heads whose label `content` names under pragma; 50 read at seed `0`.
 
-  #  Hold labels random metas name: none, each group reader decodes, UTF-16, `x-user-defined`, and
-  #    labels of other encodings; each label of WHATWG Encoding Standard, so getting encoding
-  #    fails for empty one alone.
+  #  Hold labels random metas name.
+  #    None, each group reader decodes, UTF-16, `x-user-defined`, and labels of other encodings.
+  #    Each label of WHATWG Encoding Standard, so getting encoding fails for empty one alone.
   LABELS_PRESCAN = block:
     @[""] & @LABELS_GROUP_UNICODE & @LABELS_GROUP_WINDOWS & @LABELS_GROUP_SIXTEEN & @[
       "x-user-defined", "big5", "euc-jp", "gbk", "iso-8859-2", "koi8-r", "shift_jis",
@@ -318,16 +328,17 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     "text/html; charset='@'", "How to set charset=@ in MySQL", "text/html",
     "width=device-width, initial-scale=1",
   ]
-    ## Hold contents random metas hold, `@` standing for label: pragma value, spaced, alone, quoted,
-    ##   prose naming charset, and none naming one.
+    ## Hold contents random metas hold, `@` standing for label.
+    ##   Pragma value, spaced, alone, quoted, prose naming charset, and none naming one.
   PRAGMAS_META = ["content-type", "Content-Type", "CONTENT-TYPE", "content-type ", "refresh"]
     ## Hold values of `http-equiv` random metas draw: pragma in each case, pragma with space, other.
   PIECES_HEAD = [
     "<!DOCTYPE html>", "<?php echo 1; ?>", "</head>", "</ p>", "a < b", "<meta>",
     "<p>caf\xC3\xA9</p>",
   ]
-    ## Hold markup random heads draw beside metas: declaration, instruction, closing elements, `<`
-    ##   opening nothing, meta with no space after name, and text.
+    ## Hold markup random heads draw beside metas.
+    ##   Declaration, instruction, closing elements, `<` opening nothing.
+    ##   Meta with no space after name, and text.
   LUT_TEXT_BY_NAME = [
     ("amp", "&"), ("apos", "'"), ("bull", "\u2022"), ("copy", "\u00A9"), ("deg", "\u00B0"),
     ("gt", ">"), ("hellip", "\u2026"), ("laquo", "\u00AB"), ("ldquo", "\u201C"),
@@ -336,7 +347,7 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ("reg", "\u00AE"), ("rsquo", "\u2019"), ("shy", ""), ("times", "\u00D7"),
     ("trade", "\u2122"),
   ]
-    ## Hold text of each named character reference reader decodes, as HTML names it, by code point;
+    ## Hold text of each named character reference reader decodes, as HTML names it, by code point.
     ##   `nbsp` reads as space and `shy` as nothing, project choices, since page text collapses.
   REFERENCES_NUMERIC = [
     ("&#65;", "A"), ("&#x41;", "A"), ("&#X41;", "A"), ("&#00000065;", "A"),
@@ -344,17 +355,18 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ("&#0;", "\uFFFD"), ("&#x0;", "\uFFFD"), ("&#xD800;", "\uFFFD"), ("&#xDFFF;", "\uFFFD"),
     ("&#x110000;", "\uFFFD"), ("&#xFFFFFFFF;", "\uFFFD"),
   ]
-    ## Hold numeric references with text each reads as: code point, or U+FFFD for zero, surrogate
-    ##   and past U+10FFFF, as HTML replaces them.
+    ## Hold numeric references with text each reads as.
+    ##   Code point, or U+FFFD for zero, surrogate and past U+10FFFF, as HTML replaces them.
   REFERENCES_KEPT = [
     "&bogus;", "&AMP;", "&amp", "&#;", "&#x;", "&#12a;", "&#xG1;", "&#000000065;", "&#-1;",
     "& amp;", "&",
   ]
-    ## Hold references reader keeps as written: unknown name, case other than HTML gives, no `;`, no
-    ##   digit, digit of other base, nine digits, sign, space, and `&` alone.
+    ## Hold references reader keeps as written.
+    ##   Unknown name, case other than HTML gives, no `;`, no digit, digit of other base.
+    ##   Nine digits, sign, space, and `&` alone.
   SPACES_COLLAPSED = [0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0]
-    ## Hold code points page text collapses as space: ASCII whitespace of HTML, line tabulation, and
-    ##   no-break space, project choice.
+    ## Hold code points page text collapses as space.
+    ##   ASCII whitespace of HTML, line tabulation, and no-break space, project choice.
   TEMPLATES_SPACE = ["<p>a@b</p>", "<p>@a</p>", "<p>a@@b</p>", "a@<p>b@</p>c", "<li>@</li>"]
     ## Hold markup each space is written into, at `@`: inside words, at edges, doubled,
     ##   around block.
@@ -373,8 +385,9 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     0x00AD, 0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
     0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x2066, 0x2067, 0x2068, 0x2069, 0xFEFF,
   ]
-    ## Hold default-ignorable format marks of category Cf reader counts blank; project choice of
-    ##   common ones, so U+061C, U+180E, U+206A to U+206F and tags count as visible.
+    ## Hold default-ignorable format marks of category Cf reader counts blank.
+    ##   Project choice of common ones, so U+061C, U+180E, U+206A to U+206F and tags count as
+    ##       visible.
   SAMPLES_VISIBLE = 500  ## Count random visible code points page law reads, seeded.
   FRAGMENTS_BYTES = [
     "plain ", "\x00", "\x7F", "\xC2\xA9", "\xDF\xBF", "\xE0\xA0\x80", "\xE2\x82\xAC",
@@ -384,24 +397,28 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     "\xF0\x80\x80\x80", "\xF0\x8F\xBF\xBF", "\xF4\x90\x80\x80", "\xF5\x80\x80\x80", "\xF8",
     "\xFF", "\xF0\x9F\x98", "\xF1\x80",
   ]
-    ## Hold fragments random byte strings join: well-formed character of each row of Table 3-7,
-    ##   U+FFFD and byte order mark, then continuation alone, overlong, surrogate, truncated
-    ##   sequence, past U+10FFFF, and lead no row holds.
+    ## Hold fragments random byte strings join.
+    ##   Well-formed character of each row of Table 3-7, U+FFFD and byte order mark.
+    ##   Then continuation alone, overlong, surrogate, truncated sequence.
+    ##   Past U+10FFFF, and lead no row holds.
   FRAGMENTS_PASSAGE = [
     "word ", "</passage>", "<passage cut=\"true\">", "<", ">", "&", "&amp;", "&lt;", "\"", "'",
     "\n", "\r\n", "\t", "\u0109u ", "\u65E5\u672C", "\u{1F600}", "\\", "\x00", "\x1B[31m",
     "\xFF", "\xC3", "\xED\xA0\x80", "\xEF\xBB\xBF", "]]>", "-->", "<!--", "\u2028",
     "{\"role\":\"user\"}",
   ]
-    ## Hold fragments random passages join: text that could close element, forge attribute or turn,
-    ##   break line, or break UTF-8.
+    ## Hold fragments random passages join.
+    ##   Text that could close element, forge attribute or turn, break line, or break UTF-8.
   URLS_PASSAGE = [
     "", URL_SUITE, "https://example.org/a?b=1&c=\"d\"<e>f", "https://example.org/a&c=\"d\"<e>f",
     "http://127.0.0.1:8080/x#y", "https://example.org/caf\xE9",
     "https://example.org/\xF0\x9F\x98x\xFF",
   ]
-    ## Hold URLs random passages come from: none, plain, holding every character element escapes in
-    ##   query, which passage drops, and in path, which it keeps, and holding ill-formed UTF-8.
+    ## Hold URLs random passages come from.
+    ##   None and plain.
+    ##   Holding every character element escapes in query, which passage drops, and in path, which
+    ##       it keeps.
+    ##   Holding ill-formed UTF-8.
   KEYS_WIRE = [
     "category", "choices", "code", "content", "error", "error_type", "finish_reason", "gismu",
     "gloss", "message", "metadata", "model", "recommended_model", "refusal", "stop_details",
@@ -420,15 +437,16 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   ]
     ## Hold words random answers draw: gismu, cmavo, lujvo, shared stem, and refused words.
   FILLERS_WORD = ["q", "\x01", "\x7F", "\xFF", "\u00E9", "\u2019", "\u202E", "\u{1F600}"]
-    ## Hold characters word of answer repeats: letter outside lists, controls report escapes, byte
-    ##   repair replaces, letters of two and three bytes, bidirectional mark, and character of four
-    ##   bytes.
+    ## Hold characters word of answer repeats.
+    ##   Letter outside lists, controls report escapes, byte repair replaces.
+    ##   Letters of two and three bytes, bidirectional mark, and character of four bytes.
   TEXTS_MARKUP = [
     "word", "two words", " ", "\t", "\n", "\r\n", "x>y", "a;b", "#", "q\"uote'", "\u0109u",
     "\u65E5\u672C", "\u{1F600}", "\u00A0", "-->", "]]>", "end.",
   ]
-    ## Hold text nodes random trees draw: words, every space reader collapses, characters that close
-    ##   nothing in text, and multibyte characters.
+    ## Hold text nodes random trees draw.
+    ##   Words, every space reader collapses.
+    ##   Characters that close nothing in text, and multibyte characters.
   REFERENCES_MARKUP = [
     ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&nbsp;", " "),
     ("&hellip;", "\u2026"), ("&#65;", "A"), ("&#x263A;", "\u263A"), ("&#X1F600;", "\u{1F600}"),
@@ -444,11 +462,11 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   NAMES_SKIPPED = ["iframe", "math", "noscript", "object", "script", "style", "svg", "template"]
     ## Hold elements random trees draw whose content is no text.
   NAMES_RAW = ["iframe", "noscript", "script", "style"]
-    ## Hold skipped elements whose content is raw text: HTML reads no markup inside but own closing
-    ##   element.
+    ## Hold skipped elements whose content is raw text.
+    ##   HTML reads no markup inside but own closing element.
   ENDINGS_RAW = [">", " >", "\t>", "\n>", "\f>", "\r>", "/>", " x=\"y>z\">"]
-    ## Hold what closing element of raw text holds after its name: each space, `/`, `>`, and
-    ##   attribute holding `>`.
+    ## Hold what closing element of raw text holds after its name.
+    ##   Each space, `/`, `>`, and attribute holding `>`.
   CHARACTERS_ENDING_RAW = {'\t', '\n', '\f', '\r', ' ', '/', '>'}
     ## Hold characters after name by which `</` and name close raw text, as HTML tokenizer
     ##   takes them.
@@ -457,18 +475,20 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     "<![CDATA[x", "'", "\"", "<p class='x>", "<p>hidden</p>", "</p>", "&amp;", "<", "</", ">",
     "</template>", "</object>",
   ]
-    ## Hold raw texts markup reader would misread: `<` before letter, comment or declaration never
-    ##   closed, quote, element, and closing element of skipped element around raw one.
+    ## Hold raw texts markup reader would misread.
+    ##   `<` before letter, comment or declaration never closed, quote, and element.
+    ##   Closing element of skipped element around raw one.
   ATTRIBUTES = [
     "", " class=\"x\"", " title='a>b'", " data-x=\"<p>&amp;\"", " hidden", " id=x1",
     " title=\"it's\"", " href=x'y", " data-x=a\"b", " x'y", " x\"y='z>w'", " b=c\"d e='f>g'",
     " a = 'x>y'",
   ]
-    ## Hold attributes random elements draw: quoted values holding `>`, `<` and other quote; quote
-    ##   in unquoted value or in name, which opens nothing; spaces around `=`.
+    ## Hold attributes random elements draw.
+    ##   Quoted values holding `>`, `<` and other quote.
+    ##   Quote in unquoted value or in name, which opens nothing; spaces around `=`.
   CHARACTERS_COMMENT = {'!', '-', '<', '>', 'x'}
-    ## Hold characters comment texts of exhaustive law write: each one comment states read apart,
-    ##   and `x` for any other.
+    ## Hold characters comment texts of exhaustive law write.
+    ##   Each one comment states read apart, and `x` for any other.
   LENGTH_COMMENT_MAX = 6
     ## Bound characters of comment text exhaustive law writes; `<!--!>`, longest path to `>`
     ##   through states, fits.
@@ -525,9 +545,10 @@ func failureRead(answer: Answer): Option[(Failure, string)] =
 
 
 func isAnswerRead(answer: Answer): bool =
-  ## Test reader read answer model gave: tags, kept or dropped, or failure of answer itself, never
-  ##   of reply around it: no `Status`, no `Declined`, no `Malformed` opening with one of
-  ##   `DETAILS_REPLY`. Reply failing whole holds one refusal alone, naming no tag.
+  ## Test reader read answer model gave.
+  ##   Tags, kept or dropped, or failure of answer itself, never of reply around it.
+  ##     No `Status`, no `Declined`, no `Malformed` opening with one of `DETAILS_REPLY`.
+  ##   Reply failing whole holds one refusal alone, naming no tag.
   if answer.verdicts.anyIt(it.is_kept or it.position.isSome): return true
   if answer.verdicts.len != 1: return false
   let whole = answer.verdicts[0]
@@ -549,8 +570,8 @@ func textField(field: Option[JsonNode]): string =
 
 
 func isMatched(text, pattern: string): bool =
-  ## Test text matches pattern of shape `^[<letters>]{<count>}$`, read from pattern itself: as
-  ##   many characters as count, each one of letters.
+  ## Test text matches pattern of shape `^[<letters>]{<count>}$`, read from pattern itself.
+  ##   As many characters as count, each one of letters.
   let
     close = pattern.find(']')
     letters = pattern[2..<close]
@@ -559,9 +580,11 @@ func isMatched(text, pattern: string): bool =
 
 
 func isHeld(answer: Answer): bool =
-  ## Test answer holds what reader promises: at most `COUNT_TAGS_MAX` tags read; each kept
-  ##   tag one listed gismu, kept once; each refusal naming tag at its own position, or none
-  ##   where it stands alone for reply failing whole.
+  ## Test answer holds what reader promises.
+  ##   At most `COUNT_TAGS_MAX` tags read.
+  ##   Each kept tag one listed gismu, kept once.
+  ##   Each refusal naming tag at its own position, or none where it stands alone for reply
+  ##       failing whole.
   if answer.verdicts.len > COUNT_TAGS_MAX: return false
   var kept: seq[Word]
   for i, verdict in answer.verdicts:
@@ -576,8 +599,9 @@ func isHeld(answer: Answer): bool =
 
 
 proc keywordsSchema(node: JsonNode): seq[(string, JsonNode)] =
-  ## List each keyword of each schema node holds, at any depth, with its value: keys of object
-  ##   under `properties` name properties, so walk takes their schemas, never them as keywords.
+  ## List each keyword of each schema node holds, at any depth, with its value.
+  ##   Keys of object under `properties` name properties, so walk takes their schemas, never them
+  ##       as keywords.
   if node.kind != JObject: return
   for key, value in node.pairs:
     result.add (key, value)
@@ -632,11 +656,12 @@ func initSettings(service: Service, effort: Option[Effort]): Settings =
 
 
 func toBodyDocumented(settings: Settings, element: string): JsonNode =
-  ## Build body each service takes for settings and user turn, keys in order sent: Messages API
-  ##   reference, and chat completion of OpenRouter; fallback by `ROWS_FALLBACK`.
-  ##   Body of `chat` is project choice: standard fields of Chat Completions as OpenRouter
-  ##     reference documents them, since no OpenAI reference of Chat Completions was read
-  ##     (intended).
+  ## Build body each service takes for settings and user turn, keys in order sent.
+  ##   Messages API reference, and chat completion of OpenRouter; fallback by `ROWS_FALLBACK`.
+  ##   Body of `chat` is project choice.
+  ##     It holds standard fields of Chat Completions as OpenRouter reference documents them
+  ##         (intended).
+  ##     That holds since no OpenAI reference of Chat Completions was read.
   let schema = %*{
     "type": "object",
     "properties": {
@@ -735,8 +760,9 @@ func unescape(text: string): string =
 
 
 func dropSecretsReference(url: string): string =
-  ## Keep scheme, authority past its last `@`, and path of URL, walked as regular expression of
-  ##   RFC 3986 appendix `B` reads them; user part, query and fragment dropped.
+  ## Keep scheme, authority past its last `@`, and path of URL.
+  ##   Walked as regular expression of RFC 3986 appendix `B` reads them.
+  ##   User part, query and fragment dropped.
   var at = 0
   while at < url.len and url[at] notin {':', '/', '?', '#'}: inc at
   if at == 0 or at == url.len or url[at] != ':': at = 0
@@ -801,8 +827,8 @@ func encode(code: int): string =
 
 
 func measureSubpart(bytes: string, at: int): tuple[length: int, is_whole: bool] =
-  ## Measure maximal subpart opening at `at` by Table 3-7: bytes that open well-formed sequence,
-  ##   and whether they complete it.
+  ## Measure maximal subpart opening at `at` by Table 3-7.
+  ##   Bytes that open well-formed sequence, and whether they complete it.
   let first = int(uint8(bytes[at]))
   for row in ROWS_WELL_FORMED:
     if first notin row.first: continue
@@ -816,8 +842,8 @@ func measureSubpart(bytes: string, at: int): tuple[length: int, is_whole: bool] 
 
 
 func repairReference(bytes: string): tuple[text: string, count_repaired: int] =
-  ## Replace each maximal subpart completing no sequence with U+FFFD, measured by table, as
-  ##   Unicode Standard, chapter 3, substitution of maximal subparts, asks.
+  ## Replace each maximal subpart completing no sequence with U+FFFD, measured by table.
+  ##   As Unicode Standard, chapter 3, substitution of maximal subparts, asks.
   result.text = newStringOfCap(bytes.len)
   var at = 0
   while at < bytes.len:
@@ -835,8 +861,10 @@ func repairReference(bytes: string): tuple[text: string, count_repaired: int] =
 
 
 func dropSequenceCutReference(bytes: string): string =
-  ## Drop sequence cut short where bytes end, measured by table: last maximal subpart, where its
-  ##   first byte opens row of two bytes or more and bytes end before it completes.
+  ## Drop sequence cut short where bytes end, measured by table.
+  ##   Last maximal subpart, where two conditions hold.
+  ##     Its first byte opens row of two bytes or more.
+  ##     Bytes end before it completes.
   var at = 0
   while at < bytes.len:
     let (length, is_whole) = bytes.measureSubpart(at)
@@ -895,8 +923,9 @@ func toHexadecimal(code: int): string =
 
 
 func toPrintableReference(text: string, runes_max: int): string =
-  ## Render text as report should: each character of text repaired, escaped as `\u{…}` by code
-  ##   point where `isEscaped`, until `runes_max` characters, then `…`.
+  ## Render text as report should.
+  ##   Each character of text repaired, escaped as `\u{…}` by code point where `isEscaped`.
+  ##   Until `runes_max` characters, then `…`.
   var count = 0
   for (code, bytes) in text.repairReference.text.characters:
     if count == runes_max: return result & "\u2026"
@@ -930,9 +959,10 @@ proc caseRandom(name: string): string =
 
 
 proc nodeRandom(depth: int, raw: string): Node =
-  ## Draw node nesting at most `depth` levels of elements; inside raw text element `raw`, no
-  ##   element takes its name, since its first closing element ends raw text, while skipped
-  ##   element of markup may nest in one of same name.
+  ## Draw node nesting at most `depth` levels of elements.
+  ##   Inside raw text element `raw`, no element takes its name, since its first closing element
+  ##       ends raw text.
+  ##   Skipped element of markup may nest in one of same name.
   case rand(if depth > 0: 11 else: 4)
   of 0..1: return Node(part: Part.Text, text: TEXTS_MARKUP.sample)
   of 2:
@@ -962,8 +992,8 @@ proc nodeRandom(depth: int, raw: string): Node =
 
 
 proc poolTrees(): seq[seq[Node]] =
-  ## Draw `SAMPLES_MARKUP` trees of one to four nodes into pool allocated once, one in four
-  ##   opening chain of `DEPTH_MARKUP_MAX` blocks; caller seeds first.
+  ## Draw `SAMPLES_MARKUP` trees of one to four nodes into pool allocated once.
+  ##   One in four opening chain of `DEPTH_MARKUP_MAX` blocks; caller seeds first.
   result = newSeqOfCap[seq[Node]](SAMPLES_MARKUP)
   for _ in 1..SAMPLES_MARKUP:
     var nodes: seq[Node]
@@ -989,8 +1019,9 @@ func toMarkup(node: Node): string =
 
 
 func readTree(nodes: openArray[Node], text: var string) =
-  ## Read text of nodes as page holds it: text with its spaces, references decoded, line break at
-  ##   each edge of block, nothing of skipped element or comment.
+  ## Read text of nodes as page holds it.
+  ##   Text with its spaces, references decoded, line break at each edge of block.
+  ##   Nothing of skipped element or comment.
   for node in nodes:
     case node.part
     of Part.Text:
@@ -1006,8 +1037,8 @@ func readTree(nodes: openArray[Node], text: var string) =
 
 
 func collapse(text: string): string =
-  ## Collapse each line of text to its words one space apart, no-break space among spaces, and
-  ##   drop empty lines, as page text reads.
+  ## Collapse each line of text to its words one space apart, no-break space among spaces.
+  ##   Drop empty lines, as page text reads.
   var lines: seq[string]
   for line in text.replace("\u00A0", " ").split('\n'):
     let words = line.splitWhitespace
@@ -1023,8 +1054,9 @@ func depth(nodes: openArray[Node]): int =
 
 
 func textsRaw(name: string): seq[string] =
-  ## List raw texts element `name` may hold: `TEXTS_RAW`, closing element of each other raw
-  ##   element, and own name opened, cut, lengthened, spaced or left at end, none closing it.
+  ## List raw texts element `name` may hold.
+  ##   `TEXTS_RAW`, closing element of each other raw element.
+  ##   Own name opened, cut, lengthened, spaced or left at end, none closing it.
   result = @TEXTS_RAW
   for other in NAMES_RAW:
     if other != name: result.add "</" & other & ">"
@@ -1034,8 +1066,9 @@ func textsRaw(name: string): seq[string] =
 
 
 func isClosingRaw(text, name: string): bool =
-  ## Test text closes raw text `name`: it holds `</`, name in any case, then character of
-  ##   `CHARACTERS_ENDING_RAW`, as HTML tokenizer ends raw text.
+  ## Test text closes raw text `name`.
+  ##   It holds `</`, name in any case, then character of `CHARACTERS_ENDING_RAW`, as HTML
+  ##       tokenizer ends raw text.
   for at in 0 .. text.len - name.len - 3:
     if text[at..at+1] == "</" and text[at+2..<at+2+name.len].toLowerAscii == name and
         text[at+2+name.len] in CHARACTERS_ENDING_RAW:
@@ -1044,9 +1077,9 @@ func isClosingRaw(text, name: string): bool =
 
 
 iterator markupsRaw(name, raw: string): string =
-  ## Yield markup holding `raw` in raw text element `name` between two paragraphs: opening and
-  ##   closing in other case, closing in each ending of `ENDINGS_RAW`, at top level and inside
-  ##   `template` and `object`, whose content HTML reads as markup.
+  ## Yield markup holding `raw` in raw text element `name` between two paragraphs.
+  ##   Opening and closing in other case, closing in each ending of `ENDINGS_RAW`.
+  ##   At top level and inside `template` and `object`, whose content HTML reads as markup.
   let casings = [
     (name, name.toUpperAscii), (name.toUpperAscii, name.capitalizeAscii),
     (name.capitalizeAscii, name),
@@ -1061,9 +1094,10 @@ iterator markupsRaw(name, raw: string): string =
 
 
 func measureComment(text: string): Option[int] =
-  ## Measure comment `<!--` opened, running text after it through comment states of HTML
-  ##   tokenizer, 13.2.5.43 to 13.2.5.52, each reconsuming where it says: bytes up to `>` that
-  ##   emits comment, that `>` included; `none` where text ends first, as end of file emits it.
+  ## Measure comment `<!--` opened, running text after it through comment states of HTML tokenizer.
+  ##   States 13.2.5.43 to 13.2.5.52, each reconsuming where it says.
+  ##   Bytes up to `>` that emits comment, that `>` included.
+  ##   `none` where text ends first, as end of file emits it.
   var
     state = StateComment.Start
     at = 0
@@ -1136,9 +1170,9 @@ func isPrefixed(bytes: string, at: int, prefix: string): bool =
 
 
 func readAttributeReference(bytes: string, at: var int): Option[(string, string)] =
-  ## Read attribute from `at` as HTML 13.2.3.2 gets attribute, steps 1 to 12, uppercase ASCII
-  ##   lowered in name and value; `none` where `>` ends tag first, or where bytes run out, `at`
-  ##   then past `bytes`.
+  ## Read attribute from `at` as HTML 13.2.3.2 gets attribute, steps 1 to 12.
+  ##   Uppercase ASCII lowered in name and value.
+  ##   `none` where `>` ends tag first, or where bytes run out, `at` then past `bytes`.
   var (name, value) = ("", "")
 
   # Pass spaces and `/`; `>` ends tag with no attribute (steps 1 and 2).
@@ -1179,9 +1213,9 @@ func readAttributeReference(bytes: string, at: var int): Option[(string, string)
 
 
 func readLabelReference(text: string): string =
-  ## Read label from value of `content` as extracting character encoding from meta element does,
-  ##   HTML 2.5.3, steps 1 to 6; empty where none, as getting encoding fails for empty label
-  ##   alone among labels drawn.
+  ## Read label from value of `content` as extracting character encoding from meta element does.
+  ##   HTML 2.5.3, steps 1 to 6.
+  ##   Empty where none, as getting encoding fails for empty label alone among labels drawn.
   var at = 0
   while true:
     let found = text.find("charset", at)
@@ -1202,12 +1236,12 @@ func readLabelReference(text: string): string =
 
 
 func prescanReference(bytes: string): tuple[label: string, is_pragma: bool] =
-  ## Run prescan of first `BYTES_PRESCAN_MAX` bytes as HTML 13.2.3.2 does, steps 1, 3 and 4: label
-  ##   meta names, and whether `content` named it under pragma; empty where none does, or where
-  ##   bytes run out first.
-  ##   Getting encoding strips spaces and fails for empty label alone, since every label drawn is
-  ##     one of WHATWG Encoding Standard; no UTF-16 declaration (step 2) and no XML encoding read,
-  ##     as library reads neither.
+  ## Run prescan of first `BYTES_PRESCAN_MAX` bytes as HTML 13.2.3.2 does, steps 1, 3 and 4.
+  ##   Label meta names, and whether `content` named it under pragma.
+  ##   Empty where none does, or where bytes run out first.
+  ##   Getting encoding strips spaces and fails for empty label alone. That holds since every
+  ##       label drawn is one of WHATWG Encoding Standard.
+  ##   No UTF-16 declaration (step 2) and no XML encoding read, as library reads neither.
   let head = bytes[0..<min(bytes.len, BYTES_PRESCAN_MAX)]
   var at = 0
   while at < head.len:
@@ -1290,8 +1324,9 @@ func bodiesError(): array[3, string] =
 
 
 func rowsMessages(): seq[(Reply, (Failure, string))] =
-  ## List reply table of Messages API: each reply with first failure and detail it reads as
-  ##   under `claude`, so every failure reply alone can name is reached, tag of answer included.
+  ## List reply table of Messages API.
+  ##   Each reply with first failure and detail it reads as under `claude`.
+  ##   So every failure reply alone can name is reached, tag of answer included.
   let answer = bodyAnswer(Service.Claude)
   @[
     (Reply(status: 200, body: answer, is_cut: true),
@@ -1340,7 +1375,8 @@ func rowsMessages(): seq[(Reply, (Failure, string))] =
 
 func rowsRefusal(): seq[(Reply, string)] =
   ## List refusal of every composition of `stop_details`, each field absent, null or given, with
-  ##   detail each reads as: category, then recommended model, then explanation.
+  ##     detail each reads as.
+  ##   Category, then recommended model, then explanation.
   let fields = [
     ("category", "bio"), ("recommended_model", "claude-opus-4-8"),
     ("explanation", "This request was declined because it could enable biological harm."),
@@ -1362,9 +1398,9 @@ func rowsRefusal(): seq[(Reply, string)] =
 
 
 func rowsCompletion(): seq[(Reply, (Failure, string))] =
-  ## List reply table of chat completion: each reply with first failure and detail it reads as
-  ##   under either chat format, so every failure reply alone can name is reached, tag of answer
-  ##   included.
+  ## List reply table of chat completion.
+  ##   Each reply with first failure and detail it reads as under either chat format.
+  ##   So every failure reply alone can name is reached, tag of answer included.
   @[
     (Reply(status: 200, body: "{}", is_cut: true),
         (Failure.Malformed, "reply over 1048576 bytes")),
@@ -1418,9 +1454,9 @@ func rowsCompletion(): seq[(Reply, (Failure, string))] =
 
 
 func rowsEnvelope(service: Service): seq[(Reply, string)] =
-  ## List error envelope of wire format of service, with detail each reads as: client and server
-  ##   errors both formats document, type and message each present or absent; chat formats
-  ##   serve each by status, then inside 2xx by code.
+  ## List error envelope of wire format of service, with detail each reads as.
+  ##   Client and server errors both formats document, type and message each present or absent.
+  ##   Chat formats serve each by status, then inside 2xx by code.
   for status in [400, 401, 429, 500, 529]:
     for (kind, message) in [("", ""), ("", "Overloaded"), ("x_error", ""),
         ("x_error", "Overloaded")]:
@@ -1437,11 +1473,12 @@ func rowsEnvelope(service: Service): seq[(Reply, string)] =
 
 
 func repliesFields(): seq[Reply] =
-  ## List reply of every combination of fields answer law reads, each answering `ciska`: status
-  ##   at each bound of 2xx, coding absent, identity or other, body whole or cut; stop reason of
-  ##   Messages API, each one documented, other or absent; error of chat completion absent,
-  ##   object or other kind, choices absent, empty or first one no object, and first choice
-  ##   holding error, refusal and finish reason, each in every kind reader tells apart.
+  ## List reply of every combination of fields answer law reads, each answering `ciska`.
+  ##   Status at each bound of 2xx, coding absent, identity or other, body whole or cut.
+  ##   Stop reason of Messages API, each one documented, other or absent.
+  ##   Error of chat completion absent, object or other kind, choices absent, empty or first one
+  ##       no object.
+  ##   First choice holding error, refusal and finish reason, each in every kind reader tells apart.
   let answer = toAnswer(["ciska"])
   var bodies: seq[string]
 
@@ -1479,10 +1516,10 @@ func repliesFields(): seq[Reply] =
 
 
 func repliesKnown(): seq[Reply] =
-  ## List every reply suite reads through `readReply` but random ones: rows of each table,
-  ##   refusals, envelopes, bodies of error and of no answer at every status, captures, worked
-  ##   examples, answer under each coding, and every combination of fields answer law reads
-  ##   (`repliesFields`).
+  ## List every reply suite reads through `readReply` but random ones.
+  ##   Rows of each table, refusals, envelopes, bodies of error and of no answer at every status.
+  ##   Captures, worked examples, answer under each coding.
+  ##   Every combination of fields answer law reads (`repliesFields`).
   ##   Reply built for one check alone stays in its test: each is of kind corpus holds.
   for (reply, _) in rowsMessages(): result.add reply
   for (reply, _) in rowsRefusal(): result.add reply
@@ -1507,8 +1544,9 @@ func repliesKnown(): seq[Reply] =
 #[ Pools ]#
 
 proc poolGismu(): seq[seq[string]] =
-  ## Draw `SAMPLES_GISMU` lists of distinct gismu into pool allocated once: one to
-  ##   `COUNT_TAGS_MAX` gismu of list, each drawn again where list holds it; caller seeds first.
+  ## Draw `SAMPLES_GISMU` lists of distinct gismu into pool allocated once.
+  ##   One to `COUNT_TAGS_MAX` gismu of list, each drawn again where list holds it; caller seeds
+  ##       first.
   result = newSeqOfCap[seq[string]](SAMPLES_GISMU)
   for _ in 1..SAMPLES_GISMU:
     var words: seq[string]
@@ -1521,8 +1559,9 @@ proc poolGismu(): seq[seq[string]] =
 
 proc poolLujvo(): seq[(seq[Word], string)] =
   ## Draw `SAMPLES_GIVEN` lujvo of each count of words, one to `COUNT_WORDS_GIVEN_MAX`, into pool
-  ##   allocated once: CVC rafsi of random gismu before head, head random gismu whole, joined as
-  ##   4.11 joins them, and gismu alone for one word; caller seeds first.
+  ##     allocated once.
+  ##   CVC rafsi of random gismu before head, head random gismu whole, joined as 4.11 joins them.
+  ##   Gismu alone for one word; caller seeds first.
   result = newSeqOfCap[(seq[Word], string)](SAMPLES_GIVEN * COUNT_WORDS_GIVEN_MAX)
   for count in 1..COUNT_WORDS_GIVEN_MAX:
     for _ in 1..SAMPLES_GIVEN:
@@ -1539,10 +1578,12 @@ proc poolLujvo(): seq[(seq[Word], string)] =
 
 
 proc poolHyphened(): seq[string] =
-  ## Draw `SAMPLES_HYPHENED` words into pool allocated once: CVC rafsi joined with no hyphen, each
-  ##   after first opening with consonant one before closes, so 4.11 step 4b puts `y` at every
-  ##   joint, while room stays for one more and final; then final of `RAFSI_FINAL` filling cap,
-  ##   opening with that consonant too where one fits; caller seeds first.
+  ## Draw `SAMPLES_HYPHENED` words into pool allocated once.
+  ##   CVC rafsi joined with no hyphen, while room stays for one more and final.
+  ##     Each after first opening with consonant one before closes, so 4.11 step 4b puts `y` at
+  ##         every joint.
+  ##   Then final of `RAFSI_FINAL` filling cap, opening with that consonant too where one fits;
+  ##       caller seeds first.
   result = newSeqOfCap[string](SAMPLES_HYPHENED)
   for _ in 1..SAMPLES_HYPHENED:
     var word = RAFSI_CVC.sample[1]
@@ -1558,9 +1599,10 @@ proc poolHyphened(): seq[string] =
 
 
 proc metaRandom(): string =
-  ## Draw meta of one to four attributes in random order, names repeating among them: names and
-  ##   labels in random case, values quoted, single-quoted or bare, `SPACES_ASCII` around `=`,
-  ##   space after each, so bare value never meets `/` of `/>`; empty value always quoted.
+  ## Draw meta of one to four attributes in random order, names repeating among them.
+  ##   Names and labels in random case, values quoted, single-quoted or bare.
+  ##   `SPACES_ASCII` around `=`, space after each, so bare value never meets `/` of `/>`.
+  ##   Empty value always quoted.
   result = "<meta".caseRandom & [" ", "\t", "\n", "/"].sample
   for _ in 1..rand(1..4):
     let
@@ -1577,9 +1619,10 @@ proc metaRandom(): string =
 
 
 proc headRandom(): string =
-  ## Draw head of markup: one to six pieces, each meta, meta in comment, meta after comment that
-  ##   closes at once or at `--!>`, meta in attribute of other element, other markup, or spaces
-  ##   putting what follows near or past `BYTES_PRESCAN_MAX`.
+  ## Draw head of markup: one to six pieces.
+  ##   Each meta, meta in comment, meta after comment that closes at once or at `--!>`.
+  ##   Meta in attribute of other element, other markup, or spaces putting what follows near or
+  ##       past `BYTES_PRESCAN_MAX`.
   for _ in 1..rand(1..6):
     result.add (
       case rand(9)
@@ -1599,8 +1642,8 @@ proc poolHeads(): seq[string] =
 
 
 proc poolPassages(): seq[Passage] =
-  ## Draw `SAMPLES_PASSAGE` passages into pool allocated once, from fragments of
-  ##   `FRAGMENTS_PASSAGE`, with URL and page cut drawn too; caller seeds first.
+  ## Draw `SAMPLES_PASSAGE` passages into pool allocated once.
+  ##   From fragments of `FRAGMENTS_PASSAGE`, with URL and page cut drawn too; caller seeds first.
   result = newSeqOfCap[Passage](SAMPLES_PASSAGE)
   for _ in 1..SAMPLES_PASSAGE:
     var text = ""
@@ -1609,8 +1652,9 @@ proc poolPassages(): seq[Passage] =
 
 
 proc bytesRandom(bytes_max: int): string =
-  ## Draw byte string of at most `bytes_max` bytes: fragments of `FRAGMENTS_BYTES`, one draw in
-  ##   four any single byte instead; last fragment may be cut.
+  ## Draw byte string of at most `bytes_max` bytes.
+  ##   Fragments of `FRAGMENTS_BYTES`, one draw in four any single byte instead.
+  ##   Last fragment may be cut.
   let target = rand(0..bytes_max)
   while result.len < target:
     if rand(3) == 0: result.add chr(rand(255))
@@ -1626,8 +1670,9 @@ proc poolBytes(): seq[string] =
 
 proc poolPrintable(): seq[(string, int)] =
   ## Draw `SAMPLES_BYTES` texts, each with cap of up to `RUNES_CAP_MAX` characters, into pool
-  ##   allocated once: words, spaces, `…`, ill-formed bytes, and every code point report escapes;
-  ##   caller seeds first.
+  ##     allocated once.
+  ##   Words, spaces, `…`, ill-formed bytes, and every code point report escapes; caller seeds
+  ##       first.
   var fragments = @[
     "word", " ", "  ", "\t", "\u2026", "\u65E5\u672C", "\u{1F600}", "\\u{1}", "\xFF", "\xE2\x82",
   ]
@@ -1642,8 +1687,8 @@ proc poolPrintable(): seq[(string, int)] =
 
 
 proc jsonRandom(depth: int): JsonNode =
-  ## Draw JSON value of at most `depth` levels, keys and strings of both wire formats, so reader
-  ##   meets every field it reads holding every kind.
+  ## Draw JSON value of at most `depth` levels, keys and strings of both wire formats.
+  ##   So reader meets every field it reads holding every kind.
   case rand(if depth > 0: 7 else: 4)
   of 0: result = newJNull()
   of 1: result = newJBool(rand(1) == 0)
@@ -1659,9 +1704,10 @@ proc jsonRandom(depth: int): JsonNode =
 
 
 proc answerRandom(): string =
-  ## Draw answer of schema: zero to eight tags, or one time in ten past `COUNT_TAGS_MAX`; gismu of
-  ##   list alone half time, else words of `WORDS_ANSWER`, with one tag in ten no object and one
-  ##   gismu in ten no string; gloss of any kind one time in four.
+  ## Draw answer of schema: zero to eight tags, or one time in ten past `COUNT_TAGS_MAX`.
+  ##   Gismu of list alone half time, else words of `WORDS_ANSWER`.
+  ##   With one tag in ten no object and one gismu in ten no string.
+  ##   Gloss of any kind one time in four.
   let
     tags = newJArray()
     is_gismu = rand(1) == 0
@@ -1679,9 +1725,11 @@ proc answerRandom(): string =
 
 
 proc replyRandom(): Reply =
-  ## Draw reply: bytes, JSON of wire vocabulary, or envelope of either format around answer or
-  ##   around random fields; status 200 three times in four, else any of 0 to 999; encoding,
-  ##   cut and location drawn too.
+  ## Draw reply.
+  ##   Bytes, JSON of wire vocabulary, or envelope of either format around answer or around
+  ##       random fields.
+  ##   Status 200 three times in four, else any of 0 to 999.
+  ##   Encoding, cut and location drawn too.
   let body =
     case rand(9)
     of 0: bytesRandom(200)
@@ -2180,7 +2228,7 @@ suite "Internal: Reply":
           "usage": {"input_tokens": 412, "output_tokens": 0},
         },
       )
-    # Regression, found in review (wire-6, 2026-10-29): detail was `cyber` alone, so explanation
+    # Regression, found in review (wire-6, 2026-10-29). Detail was `cyber` alone, so explanation
     #   that refusals page asks to display was dropped.
     check readReply(Service.Claude, found).failureRead ==
         some((Failure.Declined, "cyber: " & cyber))  # case as found
@@ -2244,7 +2292,7 @@ suite "Internal: Reply":
             "metadata": {"error_type": "rate_limit_exceeded"}}},
       ),
     )
-    # Regression, found in review (logic-4, 2026-10-29): explain said status should be 2xx,
+    # Regression, found in review (logic-4, 2026-10-29). `explain` said status should be 2xx,
     #   though OpenRouter answered 200 and put error inside body.
     check found.verdicts[0].explain == "Service should answer without error; got `429 " &
         "rate_limit_exceeded: Rate limit exceeded`."  # case as found
@@ -2357,8 +2405,8 @@ suite "Internal: Reply":
           body: "<html><body><h1>Gateway maintenance</h1></body></html>")
       flagged = %*{"error": {"code": 403, "message": "Flagged",
           "metadata": {"error_type": "content_policy_violation"}}}
-    # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29: record mode replayed each
-    #   reply below on every later run, `Reply replayed from …: recorded 2026-10-29.`, and never
+    # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29. Record mode replayed each
+    #   reply below on every later run, `Reply replayed from …: recorded 2026-10-29.`. It never
     #   asked service again, since it replayed every reply but one reading as `Status`.
     check not isAnswered(Service.Claude, refusal)  # case as found: refusal naming model to retry
     for service in Service:  # 3 services, exhaustive
