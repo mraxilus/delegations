@@ -54,8 +54,8 @@ const BYTES_LATTICE = 219136;
  *  span above reads it, as move of library pin can. Opening scene holds points and plane.
  */
 const FRAMES_PICKED = [
-  { kind: 'point', calls: 30896, copies: 4859 },
-  { kind: 'plane', calls: 93926, copies: 10017 },
+  { kind: 'point', calls: 30891, copies: 4859 },
+  { kind: 'plane', calls: 93921, copies: 10017 },
 ];
 
 /** Frames page draws after pick before one is counted, so pick's own first frames pass. */
