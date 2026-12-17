@@ -873,15 +873,15 @@ suite "Log of claims":
       check decoded.splitLines.anyIt(it.strip == field)
 
     # Read each form of list of blocks that `protoc` reads, and empty list as none.
-    let split = some(Choice(options: @[OptionChoice(chance: 0.55), OptionChoice(chance: 0.45)],
-      chosen: 1))
+    let choice_expected =
+      some(Choice(options: @[OptionChoice(chance: 0.55), OptionChoice(chance: 0.45)], chosen: 1))
     for options in ["options: [ {chance: 0.55} , {chance: 0.45} ]",
         "options [{chance: 0.55}, {chance: 0.45}]",
         "options { chance: 0.55 } options { chance: 0.45 }",
         "options: {chance: 0.55} options: [{chance: 0.45}]",
         "options: [{chance: 0.55}] options: [] options {chance: 0.45}"]:
       let row = "claims { choice: { " & options & " chosen: \"b\" } }"
-      check row.claimLine.choice == split
+      check row.claimLine.choice == choice_expected
       check protoc("--encode", row & "\n").code == 0
 
     # Read back option of each letter as written, and hold no option without letter.
@@ -1016,7 +1016,8 @@ suite "Log of claims":
     expect ValueError: discard claimLine("claims { choice { chosen: \"a\" mean: 1 } }")
     for chosen in ["1", "\"B\"", "\"ab\"", "\"\""]:  # index, or no lowercase letter alone
       expect ValueError: discard claimLine("claims { choice { chosen: " & chosen & " } }")
-    expect ValueError: discard claimLine("claims { choice { options: [{chance: 0.5}] } }")  # none
+    expect ValueError:  # no option chosen
+      discard claimLine("claims { choice { options: [{chance: 0.5}] } }")
     for list in ["[{chance: 0.5} {}]", "[{chance: 0.5},", "[{chance: 0.5}"]:  # no comma, item, end
       let row = "claims { choice { chosen: \"a\" options: " & list & " } }"
       expect ValueError: discard row.claimLine
