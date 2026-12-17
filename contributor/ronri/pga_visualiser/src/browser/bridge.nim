@@ -2941,7 +2941,7 @@ proc nimBuildFrame(
   #   Reader learns one "not committed yet" appearance; mirrors
   #   `main.assembleMeshes`.
   if INTERACTION_PAGE.preview.isSome:
-    var placement_derived = placeObject(
+    let placement_derived = placeObject(
       INTERACTION_PAGE.preview.get.geometry,
       INTERACTION_PAGE.preview.get.anchor,
     )
