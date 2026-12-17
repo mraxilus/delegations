@@ -2720,18 +2720,18 @@ anchors past, near and between the edges of the canvas. It counts the outermost 
 fails at one. Rejected: a bound in `driveCopiesStill`, which passes fewer copies than the scene has
 objects. Verified by a read of the emitted code, 2026-10-24: no `nimCopy` stands in `pointMenuHung`.
 
-**A read of a geometry builds no multivector.** On the JavaScript backend, `geometryAt` is a
-template whose expansion ends in a `block`. Rejected: a `lent` func there, which builds its default
-result, a fresh multivector of 128 bytes, at each call. It then returns the slot of the scene over
-that result. Placing reads each live object once in a frame, so such a func builds 5,038 in each
-still frame of the largest demo, for nothing. A `let` of the template copies as much.
+**A read of a geometry or an anchor builds nothing.** On the JavaScript backend, `geometryAt` and
+`anchorOverrideAt` are templates that end in a `block`. Rejected: a `lent` func there, which builds
+its default result at each call, a multivector of 128 bytes or an `Option` and its `Position`.
+Placing reads each live object once in a frame, so such funcs build 5,038 of each in each still
+frame of the largest demo, for nothing. A `let` of a template copies as much.
 
-**The `block` keeps the read a value.** A write through the template fails to compile, as a write
-through a `lent` func does, on both backends (`test_scene`). The slot alone, as the last line of
-the template, is a location that a caller could write with nothing recorded (Scene storage). On the
-C backend `geometryAt` is a `lent` func, which returns a pointer and builds nothing. Rejected: the
-template on both backends, since a `block` on C copies its value into a temporary and out.
-Rejected: `noinit` on the func, which leaves the default result built on the JavaScript backend.
+**The `block` keeps the read a value.** A write through either template fails to compile, as a write
+through a `lent` func does, on both backends (`test_scene`). The slot alone, as the last line of a
+template, is a location that a caller could write with nothing recorded (Scene storage). On the C
+backend both are `lent` funcs, which return a pointer and build nothing. Rejected: the templates on
+both backends, since a `block` on C copies its value into a temporary and out. Rejected: `noinit` on
+the func, which leaves the default result built on the JavaScript backend.
 
 **A count holds the design, as it holds the copies.** `driveBuiltStill` wraps the constructor of
 `Float64Array`, and counts each array of one multivector's length over 3 still frames of the
@@ -2821,8 +2821,8 @@ Verified by a read of the emitted code of the suite and of probes on 2026-10-24.
 returns a pointer, and a `block` copies its value into a temporary and out. On JavaScript, a `lent`
 func builds its default result, with `noinit` and without it. Verified by a probe on the same day:
 through a template that ends in the slot alone, a whole write compiles. So do a write of a field and
-a `var` argument. Probes on 2.4.2 and 2.4.4, 2026-12-17: a `let` of the template copies, even from a
-parameter that does not change.
+a `var` argument. Probes on 2.4.2 and 2.4.4, 2026-12-17: a `let` of a template copies, even from an
+unchanged parameter. The anchor template saves a call per object in each frame of `counted.ts`.
 
 ## Origins
 
