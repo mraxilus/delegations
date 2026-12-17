@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | c1e4b3fe1e2d4498 |
+| Rules   | 089ffb4759d73e8e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
@@ -24,14 +24,31 @@ installs knoller from a clone of this one, as Atlas makes it.
 **Atlas installs knoller by its name, through an override that gives its address and folder.**
 Knoller sits in the folder `curator/knoller` of this repository. So a project that requires it maps
 the name `knoller` to `https://github.com/mraxilus/delegations?subdir=curator/knoller` in its
-`atlas.config`. Its requirement names a commit, as `knoller#<commit>`. Its `nim.cfg` names
-`curator/knoller/src` inside the clone by hand, since Atlas 0.14.7 writes a path without that
-folder. `curator/assayer` requires knoller so, and its record gives each rejected form and each
-cost (`curator/assayer/PROVENANCE.md`, Package).
+`atlas.config`. Its requirement names a commit, as `knoller#<commit>`. `curator/assayer` requires
+knoller so, and its record gives each rejected form and each cost (`curator/assayer/PROVENANCE.md`,
+Package).
 
 - Verified by hand with Atlas 0.14.7 and Nim 2.4.0, 2026-11-15, in a scratch project outside this
   repository. The lock restored into a fresh clone, and a program that imports `compilers` and
   `pins` built and ran.
+
+**Each caller names `curator/knoller/src` inside the clone by hand, in its `nim.cfg`.** Atlas
+joins `srcDir` to the root of the clone, so the path in its own section reaches nothing. No file
+of this repository can change the path that Atlas writes. So the README gives each caller the
+line, above the section of Atlas, which Atlas leaves as it is.
+
+- Rejected: `srcDir = "curator/knoller/src"` in `knoller.nimble`. Atlas would write the right
+  path, but each other reader of the file would take a wrong one. Expected, and not run: it
+  breaks once Atlas adds the folder.
+- Verified by hand with Atlas 0.16.3, 2026-12-17, in scratch projects outside this repository. One
+  took Nim 2.4.2 and knoller at `b0fdc772a`, and one took Nim 2.4.4 and knoller at `be8bead8b`.
+  Atlas wrote `--path:"dependencies/knoller/src"` in each. With Nim 2.4.2, `import knoller` failed
+  until the hand line stood.
+- With the hand line, a program that imports knoller built and ran in each, and so did the command
+  line, built from the clone. A second `atlas install` kept the hand line.
+- The path comes from `src/atlas.nim:524` of Atlas 0.16.3, `CfgPath(pkg.ondisk / pkg.srcDir)`.
+  Atlas 0.17.2 keeps that line at 529, which this delegate read at `de6445af6`, 2026-12-17, and
+  did not run.
 
 **`audit` reaches knoller by a relative import, as `koch.nim` reaches `audit`.** A sibling
 project imported by its path is not a package, so it needs no requirement and no lock.
@@ -55,7 +72,18 @@ crier stands beside knoller in this repository and in each clone that Atlas make
   (Article I.6). The umbrella of knoller exports none of crier, so each caller imports crier too.
 - Rejected: crier as a package that `knoller.nimble` requires. Koch compiles knoller, so koch and
   the suites of `audit` would each need a `--path` to its clone (`curator/crier/PROVENANCE.md`,
-  Package).
+  Package). Each change of crier would also move the commit of the requirement.
+- Rejected: Nimble as a route of install, by the ruling on #1449. Nimble builds a copy of the
+  folder of knoller alone, and that copy lacks crier. Of the routes that ran, only the requirement
+  above built.
+- Rejected: symbolic links to crier inside `src/`. Nimble copies each link as a link, so the
+  import fails the same way.
+- Verified by hand with Nimble 0.26.2 and Nim 2.4.2, 2026-12-17, in a scratch project outside
+  this repository. `nimble install` of the folder of knoller failed to open
+  `../../../crier/src/crier`, with and without the links. With `import crier` and a requirement
+  of crier by address, folder and full commit, it built the command line, and `--help` ran.
+  Nimble read the `?subdir=` form of that address. It needs its package list, which the proxy of
+  the machine of a delegate refuses with status 405. So an empty list stood in its folder.
 - Verified by hand with Nim 2.4.2, 2026-12-07, in a scratch project outside this repository. The
   whole tree lay under `dependencies/knoller`, as Atlas lays out its clone. A program that imports
   `knoller` built there, and printed the short text of a report through crier.
@@ -4250,9 +4278,6 @@ there is unverified.
     So the counts of #443 may not all read one tree.
   - The 22 names of the page, or its short list, would decide it. Until one comes to light, the
     question stays open.
-- Nimble 0.26.2, which 2.4.0 ships, is not verified with the `?subdir=curator/knoller` form of a
-  git URL. Its check needs the package list of nimble, which the proxy of the machine of a
-  delegate refuses with status 405. Atlas reads the form through an override (`## Package`).
 - Should the fast rules that ask the compiler where a file asks be expensive? That holds 1 s on
   each input, and takes these rules out of each default run. One such file takes the standard run
   of the library past 1 s (`## Classes of rules`).

@@ -63,8 +63,8 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   on one line. One blank line still stands between the last of them and a stage or a longer
   routine.
 - Hand a stored value out with no copy. Return `lent T` from an accessor into storage. A `lent`
-  result saves the copy only where the caller reads the call inline, and bound to a `let` it
-  copies again.
+  result saves the copy where the caller reads the call inline. Where a `let` of it copies
+  depends on the backend (§7).
 
 ## 2. Pragma discipline
 
@@ -519,8 +519,8 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
   variable of its procedure type. The C compiler then emits its body out of line, and cannot
   inline it into the caller.
 - **JS backend.** Each copy of an object, a `seq`, a string, an array or a tuple is deep
-  (`nimCopy`). Each rule below holds for `nim js -d:release` on Nim 2.4.0 and 2.4.2, by a
-  probe of each shape.
+  (`nimCopy`). Each rule below holds for `nim js -d:release` on Nim 2.4.0, 2.4.2 and 2.4.4, by
+  a probe of each shape.
   - A local `let` or `var` of such a type can alias its source, and copy nothing. It does so
     where the compiler proves the source unchanged until the last use (`computeCursors`). The
     item of a `for` over such values does the same.
@@ -528,14 +528,22 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
     through the variable that the source reads from is such a change. So is a call that takes
     that variable as a `ref` or a `var`, as `view.touched` after `let model = view.model`.
   - The compiler reads names, and not the data that they point to. So a change through another
-    name for the same data reaches the alias: a second `ref`, a global, or a call that takes
-    nothing. A copy never shows that change. Where another name can reach the source, bind the
-    value through a routine that returns it, since that return copies.
-  - A `let`, or the item of a `for`, from a global always copies. A `let` from a `lent` or a
-    `var` result copies too, so read such a result inline. A `template` alias and an index
-    never copy.
+    name for the same data reaches the alias: a global, a call that takes nothing, or a second
+    `ref`. A copy never shows that change. A second `ref` that the compiler can trace to the
+    first name, as `let b = a` or `idRef(a)`, makes the binding copy instead. One from another
+    parameter, or from a call that does not take the first name, stays an alias. Where another
+    name can reach the source, bind the value through a routine that returns it, since that
+    return copies.
+  - A `let`, or the item of a `for`, from a global always copies. A `let` from a `var` result
+    copies too. A `let` from a `lent` result copies where its source can change, is a global, or
+    reaches the routine as a `ref`. It aliases a local, a parameter or a dereferenced `ref` that
+    does not change. Where a copy costs, read such a result inline. A `template` alias and an
+    index never copy.
   - A closure copies each value of such a type that it captures, a parameter or a local, each
     time it is made. Capture the scalar fields that it reads, or an index.
+  - On Nim 2.4.0 and 2.4.2, a `let` in a closure aliases a captured object that the closure then
+    changes. So the `let` shows that change, where value semantics keep the old value. 2.4.4 and
+    the C backend copy. On 2.4.0 or 2.4.2, bind such a value through a routine that returns it.
   - A by-value parameter copies nothing at the call. A by-value return copies inside the
     callee, a constructor included.
   - A copy inside a loop runs once for each pass. So a scan of the emitted file counts the
