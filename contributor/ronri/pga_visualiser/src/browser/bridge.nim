@@ -2877,7 +2877,7 @@ proc nimBuildFrame(
   for handle in 0..<SCENE_PAGE.bound:
     if not SCENE_PAGE.isAlive(handle) or MARKS_PICKED[handle]: continue
     if SCENE_PAGE.isVisible(handle):
-      # Index in place, never bind to local; see `tessellateObject`.
+      # Index in place, never bind to local; see STYLE.md §7, JS backend.
       #   `let placed = placements[handle]` is deep copy under JS backend, once per object
       #   per frame.
       if placements[handle].kind == Case.PlaneEverywhere:
@@ -2927,7 +2927,7 @@ proc nimBuildFrame(
   #   `preview` read once in prologue; nothing since has touched session.
   if preview.isSome:
     # Place here: preview is not handle, so `placeScene` never reaches it.
-    var placement_staged = placeObject(preview.get.geometry, preview.get.anchor)
+    let placement_staged = placeObject(preview.get.geometry, preview.get.anchor)
     discard tessellateObject(
       MESHES_SCENE,
       placement_staged,
