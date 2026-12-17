@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | f60891c5126c78a067050af8de2d556403eaf71c |
+| Pruned  | d65e16c01eb9c3fb2256174cfe1ec1fe2355840c |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -825,11 +825,10 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
   500, it looks upward to 500, then downward, then upward past 500. Below 400 it looks downward
   first, and above 500 upward first.
 - **Text that asks for 600 or more, from a family with lighter font faces alone, draws in a bold
-  that the browser synthesises.** The Architect ruled this finding on 2026-10-24 (D1 a of #730).
-  Each engine thickens the glyphs of the lighter font face its own way, so no file of the page
-  holds what it draws. CSS Fonts 4 names no bound (2.2.2), and Chromium (`kBoldThreshold`) and
-  Firefox (`SupportsBold`) both set 600. The family that draws the character is judged, once for
-  each element.
+  that the browser synthesises.** The Architect ruled it on 2026-10-24 (D1 a of #730). Each engine
+  thickens the glyphs of the lighter font face its own way, so no file of the page holds what it
+  draws. CSS Fonts 4 names no bound (2.2.2), and Chromium (`kBoldThreshold`) and Firefox
+  (`SupportsBold`) set 600. The family that draws the character is judged once for each element.
 - **Each collector writes every run, ASCII included, so that a bold over ASCII is seen.** The
   Architect ruled this on 2026-11-03 (D1 b of #751). The pages of pga_benchmark held 267 runs of
   ASCII that asked a font face of 400 for 600 or 700. The verdict saw none of them. The check of
@@ -941,10 +940,9 @@ and the move is visible in review, so the cost is disorder rather than damage.
 - Rejected: a move that leaves the lock line stale. The next pull request of the project would
   then clear a finding that the move made.
 - Rejected: an ignore line for the stray nimble copy, which hides a file from the audit.
-- The `path` hook passes the same line before the write, so the Edit tool writes it (section Hooks
-  on tool calls). It reads the rename from git, staged or committed, and judges the text that the
-  write leaves. Verified by `suites/test_hooks.nim`, for the move of `lojban_tagger` to `rictadni`
-  as found.
+- The `path` hook passes the same line before the write, so the Edit tool writes it (Hooks on tool
+  calls). It reads the rename from git, staged or committed, and judges the text after the write.
+  Verified by `suites/test_hooks.nim`, for the move of `lojban_tagger` to `rictadni` as found.
 - Verified by `suites/test_scope.nim`: a moved path is exempt on the curator root alone, and a move
   never widens a project branch. The name line of a lock passes. Another name, a second edit, an
   edit in place and a file other than a lock each fail.
@@ -1063,11 +1061,10 @@ to the file beside it, so a rename of that module fails the build.
 - Assumed: a merge that changes no `Rules` row moves no stamp. Duty 1 writes each row in the pull
   request that moves the stamp.
 - Cost: code outside `provenance.nim` feeds the stamp too, and drift names no change of it.
-  `sections` of `markdown.nim` cuts each document for the stamp (`textStamped`).
-  `documentsRules` and `stampRules` of `audit.nim` read each document from the tree and digest
-  them. Where such a change moves the stamp, the check of the merge reports a stale stamp in
-  each record that the branch wrote. `koch stamp` of the branch then writes the old stamp, until
-  the branch merges `main`.
+  `sections` of `markdown.nim` cuts each document for the stamp (`textStamped`). `documentsRules`
+  and `stampRules` of `audit.nim` read and digest each document from the tree. Where such a change
+  moves the stamp, the check of the merge reports a stale stamp in each record that the branch
+  wrote. `koch stamp` of the branch then writes the old stamp, until the branch merges `main`.
 - Over the same merges, 6 changed `markdown.nim`. 1 of those left the charter alone, and changed
   no `Rules` row. 2 changed the body of `documentsRules` or `stampRules`, read with `git show` at
   each end, and each of those changed the charter too.
@@ -1485,8 +1482,7 @@ nothing, since a body edited on GitHub ends each line with `\r\n`.
 
 - Each mark is read outside code. So a tag of a fold, a comment or a link inside a code span or
   a fence shows whole.
-- A closing tag of a fold with no fold open closes nothing, so the fold after it shows its
-  summary alone.
+- A closing tag of a fold with no fold open does nothing, so the next fold shows its summary alone.
 - Blank lines may stand between the `---` rule and the footer.
 - The credit of the harness at the end of a body counts, at 85 characters by its link text, as
   the Architect ruled on #845. So `role.nim` holds no words of a harness.
@@ -1699,9 +1695,8 @@ format, and each build turns it into binary. `CONTRIBUTOR.md`, Data, states the 
 
 - Rejected: a Nim module that the writing program emits, for a text format file. The Architect
   ruled against it, because it leaves us to keep our own code for reading and for versions.
-- Measured for that option, 2026-10-25: `design/rig.json` of dance_ontology, 1.36 MB, compiled
-  as a typed constant in 3.2 s at 203 MiB peak. As JSON read through `staticRead`, it took 2.9 s
-  at 82 MiB.
+- Measured for that option, 2026-10-25: `design/rig.json` of dance_ontology, 1.36 MB, compiled as a
+  typed constant in 3.2 s at 203 MiB peak. Read as JSON by `staticRead`, it took 2.9 s at 82 MiB.
 - Rejected: a committed binary, because binaries are never committed. A review of one shows
   only that the files differ.
 - Rejected: FlatBuffers. Its Nim code has five faults at release 25.12.19, which took seven
@@ -1734,8 +1729,7 @@ committed. A page reads the same schema through `protobufjs` 8.8.1. Its `dist/pr
 is one script of 104,182 B, so a page needs no bundler. Measured 2026-10-25 on the scene file of
 pga_visualiser, written as a schema at its versions 3, 7 and 8.
 
-- Nested and repeated messages read back whole. Nim and JavaScript each read the bytes that the
-  other wrote.
+- Nested and repeated messages read back whole. Nim and JavaScript each read the bytes of the other.
 - A reader of version 7 reads a file of version 3, with the new field absent. A reader of
   version 3 reads a file of version 7, and skips the field that it lacks.
 - A cut file is refused, in Nim with `SerializationError`, and in JavaScript with an error.
@@ -2064,15 +2058,15 @@ workflows state a version. Verified by `suites/test_toolchain.nim` over both pat
 
 **A pin moves on evidence, and the evidence is a run rather than a release note.** Nim assigns
 no CVE, so the reason to move is what the release notes carry, or a ruling. The curator projects
-pin 2.4.2, the first patch release of 2.4. Each project keeps up with the patch releases of that
+pin 2.4.4, the second patch release of 2.4. Each project keeps up with the patch releases of that
 series, security fixes first, as the Architect asked on 2026-11-26. Nothing fails while a pin
 lags, and a project leaves the series only when the Architect asks.
 
-- Verified by `check.yml` on the runner at `d4f7e2b1`, 2026-11-26: the suites of audit, knoller,
-  assayer and probe pass on 2.4.2, and `nim r koch check` gives 0 findings.
+- Verified by each job of `check.yml` at `061b3083`, 2026-12-17, with each curator suite on 2.4.4.
 - Atlas moved with the toolchain, from 0.14.7 to 0.16.3. Its claims below were verified on 0.14.7.
   On 0.16.3 a restore of assayer joins `srcDir` to the root of the clone, warns that the remote
-  differs, and `atlas changed` exits 0, 2026-11-26.
+  differs, and `atlas changed` exits 0, 2026-11-26. Nim 2.4.4 ships the same Atlas, at `fa19ace5`,
+  and a restore with it keeps each byte of `nim.cfg`, the nimble file and the lock, 2026-12-17.
 - Cost: koch compiles under each pin, as each project installs its own, which the matrix shows.
 
 **Two mechanisms name a pin that lags, and neither blocks a branch** (CURATOR.md, duty 8).
@@ -2105,11 +2099,10 @@ lags, and a project leaves the series only when the Architect asks.
 
 **The `nim` workflow runs both verdicts each Monday, as the Architect asked, and keeps an issue open
 for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone hides a
-newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict as a job
-of its own, so a failure of one never edits the issue of the other. Each issue is labelled
-`curator`, edited to the latest run, commented where the output changed, and closed by exit 0. Each
-other exit turns the job red, and so does exit 1 with no count of findings, which a crash of koch
-gives.
+newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict as its
+own job, so a failure of one never edits the issue of the other. Each issue is labelled `curator`,
+edited to the latest run, commented where the output changed, and closed by exit 0. Each other exit
+turns the job red, as does exit 1 with no count of findings, which a crash of koch gives.
 
 - Rejected: one issue for both, which a newer series would edit, and a moved pin would close.
 - Cost: a pin may lag a release for a week, and a moved pin adds a comment while its issue is open.
@@ -2216,7 +2209,7 @@ before koch reads the exit of `atlas changed`.
 - Cost: koch parses the lock at each restore, beside `rep` and `changed`, which each parse it too.
   One parse of koch serves both demands.
 - Cost: one run of git for each item of each lock, at each restore. Its time is unmeasured on Nim
-  2.4.2, the pin of the audit (VII.6).
+  2.4.4, the pin of the audit (VII.6).
 - Verified by `suites/test_dependencies.nim` over a project with and without the directory, and
   over a lock that is not JSON. It also holds a checkout at the commit of its lock, at another
   commit and at none, through real git.
@@ -2251,10 +2244,9 @@ at the line that names the copy.
   name, and a lock that will not parse.
 
 **A package in a folder of its repository restores as any other package.** `curator/assayer`
-requires knoller so, through a name override in its `atlas.config`. Atlas clones the whole
-repository, and `checkCheckouts` finds the directory that the lock names. `atlas changed` then warns
-that the remote of the clone lacks the query of the address in the lock. It exits 0, so the verdict
-stands.
+requires knoller so, by a name override in its `atlas.config`. Atlas clones the whole repository,
+and `checkCheckouts` finds the folder that the lock names. `atlas changed` then warns that the
+remote of the clone lacks the query of the address in the lock. It exits 0, so the verdict stands.
 
 - Verified by `nim r koch test curator/assayer` with Atlas 0.14.7, 2026-11-15, after a delete of
   `dependencies/`.
@@ -2303,7 +2295,7 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   one package there (`curator/assayer/PROVENANCE.md`, Package).
 - Cost: git lists the tree once and reads the base once. It then runs two times for each item of
   this repository, and once more for each item whose folder the base no longer holds. Its time is
-  unmeasured on Nim 2.4.2, the pin of the audit (VII.6).
+  unmeasured on Nim 2.4.4, the pin of the audit (VII.6).
 - Verified by `suites/test_lags.nim`, for each form of address and each line, and by real git on a
   throwaway repository. There it holds a move of the folder, a branch past the base, and each record
   that changes alone. Verified by `suites/test_hooks.nim`: the start hook prints the lines after the
@@ -2392,8 +2384,7 @@ So rules propagation compiles no project but a listed one, while every stamp is 
   seconds to minutes for the suites of one project (Figures). A scope saves a part of that, and
   costs a second code path and the whole-tree layout and stamp guarantees.
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
-  nothing compiles it sooner. To run that suite is the work of that project, which is the
-  point of the rule.
+  nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
   compiles `curator/audit`: one project, seconds. `comments.nim` already extracts comments for
   each kind, so `list-projects` could ask whether anything but comments changed.
@@ -2479,8 +2470,7 @@ pin. Tools come from that `bin` rather than from `PATH`, because two projects on
 would otherwise share one compiler in silence. Verified by `suites/test_projects.nim` with a
 passing and a failing fixture, driven through real testament.
 
-- Cost: projects and their stubs run one at a time. A project in another language needs its
-  own runner arm.
+- Cost: projects and stubs run one by one. A project in another language needs its own runner arm.
 - Rejected: one testament for each stub, four at a time. It took `dance_ontology` without
   `trigid` from 52 s to 17 s, measured 2026-09-24 on the Figures machine. But concurrent runs
   share `testresults/` and interleave their output, and the slowest stub bounds each project.
@@ -2507,12 +2497,11 @@ driver, where the compiler says why. It goes to stderr, since the runner pipes s
 
 - Rejected: a failed driver that gives no finding. The verb then prints nothing and exits 0, so the
   runner installs nothing, and a suite stops at the tool it lacks (`protoc: not found`, #934).
-- The exit is 1, so the step of the runner that installs goes red. The step names no `shell`, so
-  GitHub Actions runs it as `bash -e {0}`. Under `-e`, the assignment of the packages fails the step
-  where koch exits 1. Verified by hand, 2026-11-16, under `bash -e`, with the lines of that step and
-  `echo` in place of `apt-get`. The clone was at `eace8f13c`, with `tools/build.nim` and
-  `tools/lists.nim` of lojban_tagger at `c83a6a204`. The step stopped at the assignment, before any
-  install.
+- The exit is 1, so the install step of the runner goes red. The step names no `shell`, so GitHub
+  Actions runs it as `bash -e {0}`. Under `-e`, the assignment of the packages fails the step where
+  koch exits 1. Verified by hand, 2026-11-16, under `bash -e`, with the lines of that step, `echo`
+  in place of `apt-get`. The clone was at `eace8f13c`, with `tools/build.nim` and `tools/lists.nim`
+  of lojban_tagger at `c83a6a204`. The step stopped at the assignment, before any install.
 - Cost: no suite runs `main` of koch, so its print of the finding and its exit hold by hand.
   Verified by hand in the same clone: koch named the driver on stderr and exited 1, with
   lojban_tagger named and with no project named. With the driver as committed, it printed the
@@ -2575,8 +2564,7 @@ declaration is the only statement and nothing can drift from it.
 
 - Rejected: an exemption stated in `CONTRIBUTOR.md`, which leaves the rule true and the
   repository still answering its own question in prose.
-- Cost: the packages of koch itself are unconditional, so a machine that needs none of them
-  still installs them.
+- Cost: the packages of koch are unconditional, so a machine that needs none still installs them.
 - Verified by `suites/test_plan.nim`: koch declares what it needs, as the rule asks of each project.
 
 ## Tests
@@ -2687,8 +2675,7 @@ named project with no lock, so the issue never closes for work not done.
   faults planted by the curator and six reviews, and the one missed changes no verdict. With npm
   10.9.9, the verb exits 0 over the tree, and `list-projects --all --node` names the three. It exits
   1 on a copy whose lock holds `lodash` 4.17.15. It exits 2 with the registry at a dead address, and
-  on a named project with no lock. The issue step held in ten cases under a stub `gh`, GNU bash
-  5.2.21.
+  on a named project with no lock. The issue step held in ten cases under a stub `gh`, bash 5.2.21.
 
 ## Driven checks
 
@@ -2737,10 +2724,9 @@ fetch is 6.6 s cold, and the copy into `build/fonts` is milliseconds, recorded 2
 a plain binary, and Playwright launches it. Where a package does not serve the runner, the
 declaration of the project changes. A name is never substituted here in silence.
 
-Verified on the runner, 2026-09-07, which is the only place the claim means anything. Every driven
-check passed with 0 findings, in a real Chromium over real gestures, with the gate reading its
-verdict. Verified by breaking it on purpose: on the compiler of koch the same command fails inside
-`pga`.
+Verified on the runner, 2026-09-07, the only place where the claim means anything. Each driven check
+passed with 0 findings, in a real Chromium over real gestures, with the gate reading its verdict.
+Verified by a break on purpose: on the compiler of koch the same command fails in `pga`.
 
 ## Head checks
 
@@ -3326,8 +3312,7 @@ the answers of the semantic pass. The record of knoller gives each rule (`## Sib
 - A file at the root lies in no project, so it asks for no fact. The readers of knoller read the
   whole tree as the project of such a file.
 - The readers name no define, as D2 a of #886 rules for the command line. So rules 7 and 11 read a
-  file under `tests/` without `-d:testing`, though the conversion pass names it (`## Semantic
-  pass`).
+  file under `tests/` without `-d:testing`, but the conversion pass names it (`## Semantic pass`).
 - Rejected: a second reading in the audit with the defines of the stubs, since the counts of the
   two callers would drift apart.
 - Cost: rules 7 and 11 read no branch that only `-d:testing` takes.
@@ -3443,10 +3428,9 @@ that holds it. The events, each one a verb argument:
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
-  refuses an issue titled as a commit, or one with no role label or with the label
-  `coordinator`. It refuses a pull request body out of the form of the template, on each create
-  and each update (section Body of a pull request). It refuses a closing keyword before an issue
-  outside a line of its own.
+  refuses an issue titled as a commit, or one with no role label or with the label `coordinator`. It
+  refuses a pull request body out of the form of the template, on each create and each update (Body
+  of a pull request). It refuses a closing keyword before an issue outside a line of its own.
 - `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
   the working line. It logs a sign-off out of shape in any turn, or one whose group holds fewer
   items than the last that passed. It logs `#N` outside a link, and an article or a duty cited with
@@ -3853,9 +3837,8 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   coordinator. No check reports a line above the rule line, so reading holds this rule. Verified
   by hand through the built hook, 2026-11-14: a brief line under the role line passes.
 - A decision is a short paragraph (#1433). Its bold heading holds the marker, the name, a period and
-  the question, and a first sentence of class and home follows. Options follow it, then a
-  prediction, a recommendation and the cost of delay. A heading opens a paragraph, and any other
-  passes unread.
+  the question, then a first sentence of class and home. Options, a prediction, a recommendation and
+  the cost of delay follow. A heading opens a paragraph, and any other passes unread.
 - A decision takes a name that holds its home, as `#1138D2`, so an answer fits one decision. A fact
   takes a home too (`#1255D3 a`, `#1255D4 c`, `#1255D5 a`). The hook reports a bare `D2`, a name
   that two decisions share, and a first sentence that names no `#<home>` or `/<home>`. Reading
@@ -3869,7 +3852,7 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
 - Every other decision asks a question that ends with `?`. It offers two to four options, since
   four is what a card holds, each with a label of at most three words. Their chances of a pick
   descend and sum to 100%, so the prediction names `a`. The recommendation gives its own chance,
-  since it can name another option. Cost: no log scores these chances yet.
+  since it can name another option. The log of claims scores each chance of a pick (#1435).
 - The label of an option and the letter of the pick may stand in bold, as the card of #844 sets
   them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
@@ -4018,9 +4001,8 @@ group comes back inside that span alone.
   `origin/main` names its merge. The subject ends with `(#N)` or opens with `Merge pull request #N`.
   Each merge here is a merge commit, so git answers at no cost to the shared allowance. Read with
   git, 2026-11-14: each first-parent commit of `main` after 2026-09-05 has two parents.
-- A close shows on GitHub alone. So the group of a closed pull request shows `closed` on its bold
-  line once, and may drop after it. The word `merged` alone lets no group drop, as `main` holds
-  that fact.
+- A close shows on GitHub alone. So the group of a closed pull request shows `closed` once on its
+  bold line, then may drop. The word `merged` alone lets no group drop, as `main` holds that fact.
 - The hook matches a group by the number of its pull request, and counts its items. An item
   keeps its place when its words change, as the Architect ruled (#844, question 2). So a row
   that moves to another group leaves the group that it left one item short. The work outside a
@@ -4397,6 +4379,22 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   `koch hook stop` at `176d9e7a` read the input `effort` of a background call on #963. Assumed: so
   does a foreground call. Both suites hold the cause, and `suites/test_hooks.nim` each refusal.
 
+**`stop` adds a row of kind `pick` for each ruling on a ⚠️ decision of the last sign-off before
+it.** D2 b of #1435 rules it (comment 7685360788). `choice` holds each option as one block of its
+chance and label (#1441D3 a), and the letter ruled (#1441D2 b). The confidence is the chance of
+option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of the recommendation.
+
+- A block ties each chance to its label, and a letter shows the option ruled, `a` too. Rejected:
+  two lists, which a writer can fill to two lengths, and an index from 0, which text format leaves
+  out for `a`. Each repeated field takes one list, in a prior too (#1441D6, #1441D7).
+- Cost: a ruling in other words, as `Go with D1 b`, gives no row, nor does one on a decision whose
+  chances fail the sign-off check. A later `a` reads as an article, so `D1 b, unless a is cheaper`
+  rules `b`. Assumed: a harness may write a typed `/rule` in tags, as `suites/test_hooks.nim`
+  models, though each transcript read on 2026-12-14 holds plain text.
+- Verified by `suites/test_hooks.nim` and `suites/test_claims_log.nim`. By hand on 2026-12-17,
+  `koch hook stop` at `eafaaacb0` wrote one row for `/rule 35D1 b` and committed the log alone. A
+  second stop and a reply wrote none.
+
 **The branch of the checkout names the log, in the scope that its role may write.**
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
 root of the project. A root branch `curator/<name>` writes `curator/audit/claims.txtpb`, as
@@ -4518,6 +4516,10 @@ the confidence for a hit, else one minus it. A claim annulled, waiting or unmark
   on 2026-11-21, it fails on each of four faults put into the module on purpose.
 - Rejected: the bins and the band of a perfect forecaster of Metaculus. Its bins of 0.05 hold 2 to
   6 claims of a kind, where that band runs from 0 to 1.
+- A pick scores `100 × ln(N p) / ln N` for `N` options and the chance `p` of the option ruled
+  (#1435). `score_math.py` of Metaculus at `a88d843` scores several outcomes so. A chance under 1%
+  scores as 1%, with no floor in the source (choice), and one outside 0 to 1 takes none. Verified by
+  `suites/test_claims_scores.nim`.
 
 **A number scores as Metaculus scores a continuous question, as D2 a of #964 rules (comment
 7189788889).** Each step copies a step of the source of Metaculus at `8e413fb`, which was read
@@ -4633,8 +4635,7 @@ is a hint, and it refuses nothing.
 - Cost: Claude Code ignores a key of the front matter that its documentation does not list, as
   it ignores `invokeAs` of `steward`.
 - Cost: `prompt` runs before each message of the Architect, so each costs one run of the hook.
-- The keys of the front matter are those that the Skills page of Claude Code lists, read on
-  2026-11-11.
+- The keys of the front matter are those that the Skills page of Claude Code listed on 2026-11-11.
 - Verified by hand in Claude Code at `main`, 2026-11-11: it listed `explain` among its skills,
   with its description and its moment.
 
@@ -4918,9 +4919,8 @@ runner, recorded 2026-09-07.
 SDL3, so `sdl3` clones, configures and builds it from source. That is 55.8 s of a 357 s
 `drive` job, the largest step that nothing else caches (runner, recorded 2026-09-10).
 
-- The install directory is what makes the verb return early, because `versionSdl3` reads
-  `build/sdl3/lib/pkgconfig`. So a cache of the product is enough, and a cache of the cmake
-  tree is unnecessary.
+- The install directory makes the verb return early, because `versionSdl3` reads
+  `build/sdl3/lib/pkgconfig`. So a cache of the product is enough, with no cache of the cmake tree.
 - The product is also what makes it safe. A cmake build tree carried over from a configure
   that found no X11 goes on reporting `SDL not configured with OpenGL/GLX support` after the
   headers arrive. Verified by hand on a container, recorded 2026-09-10.

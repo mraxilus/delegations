@@ -7,4 +7,4 @@ description = "Renderer of each finding of any tool, in form for terminal or for
 license = "Prosperity-3.0.0"
 srcDir = "src"
 
-requires "nim == 2.4.2"
+requires "nim == 2.4.4"

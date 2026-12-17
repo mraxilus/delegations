@@ -42,6 +42,18 @@
 ##     Placeholder (`isPlaceholderCause`) and table with no such column give none.
 ##     Stop that refuses writes no row, and its reply reads refused turn too (`logStop`, #1380).
 ##       So cause that reply adds reaches log, where reply writes its row again.
+##   Ruling of Architect on decision of sign-off is claim too, of kind `pick` (`claimsPicks`).
+##     Architect asked for it on #1435, as `D2 b` there rules.
+##       Row logs what ruling chose, against chance of each option.
+##     Stop reads ruling in each form GUIDE.md gives, and no other (`rulingsIn`).
+##     Text is question, call is name of decision, and confidence is chance of top option.
+##       So band reads claim of yes or no on top option.
+##     `choice` holds each option, as pair of chance and label, and letter of option ruled.
+##       `D3 a` of #1441 rules pair, so no chance stands without its label.
+##       `D2 b` there rules letter, so row shows option ruled, `a` too.
+##       Score reads count of options, and chance of option ruled.
+##     Row takes no tokens, cost, effort or cause, since no subagent ran.
+##     Rejected: claim of recommendation, which `D2 b` of #1435 leaves out.
 ##   Date, delegate and address come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
 ##   Key is delegate, id of call, number or position of claim in its block, and state (`keysIn`).
 ##     So reflection written again in later turn adds no row.
@@ -61,6 +73,9 @@
 ##     Suite reads it back through `protoc`, which refuses misspelt field.
 ##   Text format is read here too, by `claimLine`, as `D1 a` of #964 rules (comment 7189788889):
 ##     each field by name, each escape of `quotedText` undone, and unknown field refused.
+##     Each value reads in form that writer writes alone, as `numeral` holds for number.
+##       So reader takes no row that `protoc` refuses or reads otherwise, as `010` for 8 (#1441).
+##     Cost: reader refuses rows that `protoc` reads alike, as `\?` or `-05`; writer writes none.
 ##   Prior of rows rolled out of log is one line, which roll writes at head of log (`linePrior`,
 ##       #1049).
 ##     Merge by `union` can put rows before it, or join two rolls into two priors.
@@ -107,12 +122,19 @@ type  #  TODO: Document.
     unit*: UnitNumber
       ## Name unit cells of estimate or text of bullet name; unspecified where none.
 
+  Choice* = object
+    ## Define decision as question of several outcomes: each option, and option ruled.
+    options*: seq[OptionChoice]  ## List each option, in order of letters, as `Pick` holds them.
+    chosen*: range[0..ord('z')-ord('a')]
+      ## Locate option that ruling of Architect names, from 0; row writes its letter.
+      ##   Type holds only option of letter, so writer writes letter of each (IV.8).
+
   Claim* = object  ## Define one row of log: message `Claim` of `claims.proto`.
     date*: string  ## Name day of reflection, as `2026-11-20`.
     delegate*: string  ## Name delegate by `sessionId` of entry of reflection.
     project*: string  ## Name role string of branch that writes row, as `curator/audit`.
-    kind*: string  ## Name kind of call claim takes.
-    call*: string  ## Name id of tool use of that call.
+    kind*: string  ## Name kind of call claim takes, or `pick` for ruling of Architect (#1435).
+    call*: string  ## Name id of tool use of that call, or decision of pick, as `#1435D2`.
     model*: string  ## Name model of that call; `stop` leaves it empty (`D1 b` of #1025).
     effort*: string  ## Name effort of that call, else of template of its kind.
     text*: string  ## Quote claim, as cell of reflection quotes it.
@@ -128,6 +150,7 @@ type  #  TODO: Document.
     number*: Option[Number]  ## Hold percentiles and outcome; none where claim is no number.
     result*: string  ## Quote cell under `Result`.
     cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
+    choice*: Option[Choice]  ## Hold options of decision that ruling resolves; none otherwise.
 
   Tally* = object
     ## Define tally of prior, as message `Tally` of `claims.proto`.
@@ -135,7 +158,7 @@ type  #  TODO: Document.
     model*: string  ## Name model of call of each row.
     effort*: string  ## Name effort of call of each row.
     project*: string  ## Name role string of branch that wrote each row.
-    kind*: string  ## Name kind of call of each row.
+    kind*: string  ## Name kind of call of each row, or `pick`.
     marker*: Marker  ## Name who marked state of each row.
     band*: int  ## Bound band of claim taking baseline score by its lowest percentage; 0 for other.
     rows*: int  ## Count rows tally holds.
@@ -176,6 +199,8 @@ const  #  TODO: Document.
   DIRECTORY_CLAIMS* = ".cache/koch/claims"
     ## Name default folder of rows outside tree, under home, in koch's own directory.
   FILE_WAITING* = "waiting.txtpb"  ## Name file of rows that wait outside tree for branch.
+  KIND_PICK* = "pick"
+    ## Name kind of row that ruling of Architect resolves, where no call stands (#1435).
   HEADER_LOG* = "# Log of claims of this project: one row of reflection to line, as `stop` " &
     "writes it (#964).\n#   Text format of message `Log` of `curator/audit/src/claims.proto`.\n"
     ## Open new log with comment naming its schema.
@@ -185,19 +210,39 @@ const  #  TODO: Document.
   PART_POSITION = 2  ## Locate position of claim among parts of key: delegate, call, then position.
   PART_STATE = 3  ## Locate state among parts of key: delegate, call, position, then state.
   FIELD_NUMBER = "number"  ## Name field of `Claim` that holds message `Number`.
+  FIELD_CHOICE = "choice"  ## Name field of `Claim` that holds message `Choice`.
+  FIELD_OPTIONS = "options"  ## Name field of `Choice` that holds each message `OptionChoice`.
   FIELDS_CLAIM* = ["date", "delegate", "project", "kind", "call", "model", "effort", "text",
     "confidence", "state", "marker", "tokens", "cost", "address", "key", FIELD_NUMBER, "result",
-    "cause"]
+    "cause", FIELD_CHOICE]
     ## List fields of message `Claim` of `claims.proto` that reader of row knows.
   FIELDS_NUMBER* = ["low", "median", "high", "outcome", "unit"]
     ## List fields of message `Number` of `claims.proto` that reader of row knows.
+  FIELDS_CHOICE* = [FIELD_OPTIONS, "chosen"]
+    ## List fields of message `Choice` of `claims.proto` that reader of row knows.
+  FIELDS_REPEATED_CHOICE* = [FIELD_OPTIONS]
+    ## List repeated fields of message `Choice`, each of which takes list or second value.
+  FIELDS_OPTION_CHOICE* = ["chance", "label"]
+    ## List fields of message `OptionChoice` of `claims.proto` that reader of row knows.
   FIELD_PRIOR = "prior"  ## Name field of `Log` that holds message `Prior`.
   FIELD_TALLIES = "tallies"  ## Name field of `Prior` that holds each message `Tally`.
   FIELDS_PRIOR* = ["date_first", "date_last", "keys", FIELD_TALLIES]
     ## List fields of message `Prior` of `claims.proto` that reader of prior knows.
+  FIELDS_REPEATED_PRIOR* = ["keys", FIELD_TALLIES]  ## List repeated fields of message `Prior`.
   FIELDS_TALLY* = ["model", "effort", "project", "kind", "marker", "band", "rows", "count", "hits",
     "hits_band", "confidence", "score", "count_number", "score_number", "is_doubted"]
     ## List fields of message `Tally` of `claims.proto` that reader of prior knows.
+  FIELDS_REPEATED_TALLY* = ["confidence", "score", "score_number"]
+    ## List repeated fields of message `Tally`.
+  MARK_NEST = "."  ## Join field of block to field that holds block, as in `choice.options`.
+  PATH_OPTIONS = FIELD_CHOICE & MARK_NEST & FIELD_OPTIONS  ## Name path of block of each option.
+  PATHS_BLOCK_ROW = [FIELD_NUMBER, FIELD_CHOICE, PATH_OPTIONS]
+    ## List path of each field of row that holds block.
+  PATHS_REPEATED_ROW = FIELDS_REPEATED_CHOICE.mapIt(FIELD_CHOICE & MARK_NEST & it)
+    ## List path of each repeated field of row, by block that holds it.
+  PATHS_REPEATED_PRIOR = @FIELDS_REPEATED_PRIOR &
+    FIELDS_REPEATED_TALLY.mapIt(FIELD_TALLIES & MARK_NEST & it)
+    ## List path of each repeated field of prior, by block that holds it.
   OPENING_PRIOR* = FIELD_PRIOR & " { "  ## Open line of prior, as `linePrior` writes it.
   OPENING_ROW* = FIELD_LOG & " { "  ## Open each row, as `lineClaim` writes it.
   CLOSING_ROW = " }"  ## Close each row, as `lineClaim` writes it.
@@ -385,6 +430,48 @@ func claimsTurn*(
       result.add claim
 
 
+func claimsPicks*(
+  picks: openArray[Pick]; turns: int; project: string; is_reply = false
+): seq[Claim] =
+  ## Read claim of each ruling of Architect in current model turn, each of project (#1435).
+  ##   Reply to refusal reads turn that `stop` refused too, as `claimsTurn` does.
+  ##   Confidence is chance of top option, so band of claim of yes or no holds it.
+  ##     State is hit where ruling names top option, and miss elsewhere.
+  ##   `choice` holds chance and label of each option, and baseline score reads chances
+  ##       (`claims_scores.nim`).
+  ##   Key is delegate, name of decision, 1 and state, so later stop adds no row.
+  ##     Name holds home, so no name names two decisions (GUIDE.md).
+  ##   Pick that holds no chance of option it names gives no row, since none scores it.
+  ##     So does pick whose option lies past `z`, which takes no letter.
+  ##     `parseTurn` builds none such, yet `Pick` is public (#1441).
+  let
+    current = turns - 1
+    turn_first = (if is_reply: current - 1 else: current)
+  for pick in picks:
+    if pick.turn notin turn_first..current or pick.chosen notin 0..<pick.options.len or
+        pick.chosen > high(Choice.chosen):
+      continue
+    let state = (if pick.chosen == 0: State.Hit else: State.Miss)
+    result.add Claim(
+      date: pick.timestamp[0..<min(LENGTH_DATE, pick.timestamp.len)],
+      delegate: pick.delegate,
+      project: project,
+      kind: KIND_PICK,
+      call: pick.name,
+      text: pick.question,
+      confidence: pick.options[0].chance,
+      state: state,
+      marker: Marker.Delegate,
+      address: [pick.delegate, pick.uuid, $pick.position].join($MARK_KEY),
+      key: [pick.delegate, pick.name, "1", NAMES_STATE[state]].join($MARK_KEY),
+      result: char(ord('a') + pick.chosen) & ". " & pick.options[pick.chosen].label,
+      choice: some(Choice(
+        options: pick.options,
+        chosen: pick.chosen,
+      )),
+    )
+
+
 func quotedText(s: string): string =
   ## Write string as text format quotes it: `\`, `"` and each control character escaped.
   ##   UTF-8 stays as it is, which text format reads.
@@ -402,10 +489,27 @@ func quotedText(s: string): string =
   result.add "\""
 
 
+func lineList[T](items: openArray[T]): string =
+  ## Write items as one list of text format, each by `$`, as `[0.55, 0.45]` (#1441).
+  "[" & items.mapIt($it).join(", ") & "]"
+
+
+func lineOption(option: OptionChoice): string =
+  ## Write option of choice as block of its list: `{chance: 0.55 label: "Score both"}`.
+  ##   Zero chance and empty label stay out, as text format leaves defaults.
+  var inside: seq[string]
+  if option.chance != 0: inside.add "chance: " & $option.chance
+  if option.label.len > 0: inside.add "label: " & option.label.quotedText
+  "{" & inside.join(" ") & "}"
+
+
 func lineClaim*(claim: Claim): string =
   ## Write claim as one line of log: field `claims` of `Log`, fields in order of their numbers.
   ##   Empty string, zero number, and unspecified state and unit stay out, as text format leaves
   ##     defaults.
+  ##   Options of `choice` take list form of blocks (`lineOption`), as `D3 a` of #1441 rules.
+  ##     Empty list stays out.
+  ##   Option ruled takes its letter, as `D2 b` there rules.
   var fields: seq[string]
   template put(name, value: string) =
     ## Add field of name and its value, as text format writes it.
@@ -434,6 +538,13 @@ func lineClaim*(claim: Claim): string =
     fields.add FIELD_NUMBER & " { " & inside.join(" ") & " }"
   if claim.result.len > 0: put "result", claim.result.quotedText
   if claim.cause.len > 0: put "cause", claim.cause.quotedText
+  if claim.choice.isSome:
+    let choice = claim.choice.get
+    var inside: seq[string]
+    if choice.options.len > 0:
+      inside.add FIELD_OPTIONS & ": " & choice.options.mapIt(it.lineOption).lineList
+    inside.add "chosen: " & quotedText($char(ord('a') + choice.chosen))
+    fields.add FIELD_CHOICE & " { " & inside.join(" ") & " }"
   FIELD_LOG & " { " & fields.join(" ") & " }"
 
 
@@ -468,13 +579,17 @@ func hashKey*(key: string): uint64 =
 
 
 func lineTally(tally: Tally): string =
-  ## Write tally as block `tallies` of line of prior, fields in order of their numbers.
-  ##   Each partial of sum is one value.
-  ##   Empty string and zero stay out, as `lineClaim` leaves them.
+  ## Write tally as block of list `tallies` of line of prior, fields in order of their numbers.
+  ##   Partials of each sum take one list, as `D6` of #1441 records.
+  ##   Empty string, zero and empty list stay out, as `lineClaim` leaves them.
   var fields: seq[string]
   template put(name, value: string) =
     ## Add field of name and its value, as text format writes it.
     fields.add name & ": " & value
+  template putPartials(name: string; sum: SumExact) =
+    ## Add field of name as one list of partials of sum, where sum holds any.
+    let partials = sum.partials  # Bound once; each call splits sum again.
+    if partials.len > 0: put name, partials.lineList
   if tally.model.len > 0: put "model", tally.model.quotedText
   if tally.effort.len > 0: put "effort", tally.effort.quotedText
   if tally.project.len > 0: put "project", tally.project.quotedText
@@ -486,21 +601,24 @@ func lineTally(tally: Tally): string =
   if tally.count != 0: put "count", $tally.count
   if tally.hits != 0: put "hits", $tally.hits
   if tally.hits_band != 0: put "hits_band", $tally.hits_band
-  for partial in tally.confidence.partials: put "confidence", $partial
-  for partial in tally.score.partials: put "score", $partial
+  putPartials "confidence", tally.confidence
+  putPartials "score", tally.score
   if tally.count_number != 0: put "count_number", $tally.count_number
-  for partial in tally.score_number.partials: put "score_number", $partial
+  putPartials "score_number", tally.score_number
   if tally.is_doubted: put "is_doubted", "true"
-  FIELD_TALLIES & " { " & fields.join(" ") & " }"
+  "{" & fields.join(" ") & "}"
 
 
 func linePrior*(prior: Prior): string =
-  ## Write prior as one line for head of log: field `prior` of `Log`, each tally block of its own.
+  ## Write prior as one line for head of log: field `prior` of `Log`.
+  ##   Keys take one list, as `D6` of #1441 records; empty list stays out.
+  ##   Tallies take one list of blocks, as options of choice do, as `D7` there records.
   var fields: seq[string]
   if prior.date_first.len > 0: fields.add "date_first: " & prior.date_first.quotedText
   if prior.date_last.len > 0: fields.add "date_last: " & prior.date_last.quotedText
-  for key in prior.keys: fields.add "keys: " & $key
-  for tally in prior.tallies: fields.add tally.lineTally
+  if prior.keys.len > 0: fields.add "keys: " & prior.keys.lineList
+  if prior.tallies.len > 0:
+    fields.add FIELD_TALLIES & ": " & prior.tallies.mapIt(it.lineTally).lineList
   OPENING_PRIOR & fields.join(" ") & CLOSING_ROW
 
 
@@ -510,8 +628,9 @@ func skipSpaces(cursor: var Cursor) =
 
 
 func word(cursor: var Cursor): string =
-  ## Read run of characters up to space, colon, brace or quote.
-  while cursor.at < cursor.line.len and cursor.line[cursor.at] notin {' ', ':', '{', '}', '"'}:
+  ## Read run of characters up to space, colon, brace, quote, comma or bracket.
+  while cursor.at < cursor.line.len and
+      cursor.line[cursor.at] notin {' ', '"', ',', ':', '[', ']', '{', '}'}:
     result.add cursor.line[cursor.at]
     inc cursor.at
 
@@ -523,18 +642,107 @@ func quoted(cursor: var Cursor): string =
     if cursor.line[cursor.at] == '\\' and cursor.at + 1 < cursor.line.len:
       inc cursor.at
       case cursor.line[cursor.at]
+      of '\\', '"': result.add cursor.line[cursor.at]
       of 'n': result.add '\n'
       of 'r': result.add '\r'
       of 't': result.add '\t'
-      of 'x':  # Slice stays inside line: short escape fails in `parseHexInt`, or at closing quote.
-        result.add char(parseHexInt(cursor.line.substr(cursor.at + 1, cursor.at + 2)))
+      of 'x':  # Two hex digits alone, since `parseHexInt` reads `_`, `x` and `#` too.
+        let digits = cursor.line.substr(cursor.at + 1, cursor.at + 2)
+        if digits.len < 2 or not digits.allCharsInSet(HexDigits):
+          raise newException(ValueError,
+            &"Quoted text of row cuts escape of hex short; got `{cursor.line}`.")
+        result.add char(parseHexInt(digits))
         cursor.at += 2
-      else: result.add cursor.line[cursor.at]
+      else:  # Escape that `protoc` refuses, or reads otherwise, as `\101` for `A`.
+        raise newException(ValueError,
+          &"Quoted text of row holds escape that `quotedText` never writes; got `{cursor.line}`.")
     else: result.add cursor.line[cursor.at]
     inc cursor.at
   if cursor.at >= cursor.line.len:
     raise newException(ValueError, &"Quoted text of row has no closing quote; got `{cursor.line}`.")
   inc cursor.at
+
+
+func value(cursor: var Cursor): string =
+  ## Read value of field as it stands: quoted text with its quotes and escapes, else `word`.
+  ##   So reader of each field reads text only where it is quoted, as `protoc` does (`toText`).
+  if cursor.at >= cursor.line.len or cursor.line[cursor.at] != '"': return cursor.word
+  let start = cursor.at
+  inc cursor.at
+  while cursor.at < cursor.line.len and cursor.line[cursor.at] != '"':
+    if cursor.line[cursor.at] == '\\': inc cursor.at
+    inc cursor.at
+  if cursor.at >= cursor.line.len:
+    raise newException(ValueError, &"Quoted text of row has no closing quote; got `{cursor.line}`.")
+  inc cursor.at
+  cursor.line[start..<cursor.at]
+
+
+func toText(value: string): string =
+  ## Read text of quoted value, undoing each escape that `quotedText` writes.
+  ##   `ValueError` for value with no quotes, as `protoc` refuses it (#1441).
+  if value.len < 2 or value[0] != '"' or value[^1] != '"':
+    raise newException(ValueError, &"Field of text holds no quoted text; got `{value}`.")
+  var cursor = Cursor(line: value)
+  cursor.quoted
+
+
+func numeral(value: string): string =
+  ## Give value of number where it stands as `$` writes it, as `0.55`, `-3` or `1e-300`.
+  ##   `ValueError` for `+` that opens it, `_` in it, or 0 before digit after any `-`.
+  ##     `protoc` refuses each, or reads `010` as octal 8 where `parseInt` reads 10 (#1441).
+  let unsigned = (if value.startsWith('-'): value[1..^1] else: value)
+  if value.startsWith('+') or '_' in value or
+      (unsigned.len > 1 and unsigned[0] == '0' and unsigned[1] in Digits):
+    raise newException(ValueError, &"Number of row stands in form of no writer; got `{value}`.")
+  value
+
+
+func isTrue(value: string): bool =
+  ## Decide whether value of truth is `true`, where it is `true` or `false` alone.
+  ##   `ValueError` for other, as `yes` or `on`, which `parseBool` reads and `protoc` refuses.
+  case value
+  of "true": true
+  of "false": false
+  else: raise newException(ValueError, &"Truth of row is neither true nor false; got `{value}`.")
+
+
+iterator itemsList(cursor: var Cursor): int =
+  ## Yield index of each item of list that opens at cursor, from 0, as caller reads item there.
+  ##   Cursor then passes closing bracket, as text format reads `[0.55, 0.45]` (#1441).
+  ##   Empty list yields none.
+  ##   Raise `ValueError` for list that does one of these, as `protoc` refuses each:
+  ##     Holds empty item, as `[, 0.5]` or `[0.5, ]`.
+  ##     Holds no comma between two items.
+  ##     Ends where line does.
+  inc cursor.at
+  cursor.skipSpaces
+  if cursor.at < cursor.line.len and cursor.line[cursor.at] == ']':
+    inc cursor.at
+  else:
+    var index = 0
+    while true:
+      cursor.skipSpaces
+      if cursor.at < cursor.line.len and cursor.line[cursor.at] in {',', ']'}:
+        raise newException(ValueError, &"List of log holds empty value; got `{cursor.line}`.")
+      yield index
+      inc index
+      cursor.skipSpaces
+      if cursor.at >= cursor.line.len:
+        raise newException(ValueError, &"Line of log ends inside list; got `{cursor.line}`.")
+      if cursor.line[cursor.at] == ']':
+        inc cursor.at
+        break
+      if cursor.line[cursor.at] != ',':
+        raise newException(ValueError,
+          &"List of log has no comma between values; got `{cursor.line}`.")
+      inc cursor.at
+
+
+func values(cursor: var Cursor): seq[string] =
+  ## Read value of field, or each value of its list (`itemsList`).
+  if cursor.at >= cursor.line.len or cursor.line[cursor.at] != '[': return @[cursor.value]
+  for _ in cursor.itemsList: result.add cursor.value
 
 
 func valueName[E: enum](names: array[E, string], value: string): E =
@@ -544,48 +752,94 @@ func valueName[E: enum](names: array[E, string], value: string): E =
   raise newException(ValueError, &"Row of log holds no known value of enum; got `{value}`.")
 
 
-func fieldsLine(line, opening, nested: string): seq[tuple[block_at: int, name, value: string]] =
+func indexLetter(value: string): int =
+  ## Locate option that letter names, from 0, as `b` gives 1; `ValueError` for other value.
+  if value.len != 1 or value[0] notin 'a'..'z':
+    raise newException(ValueError, &"Choice of row names no option by letter; got `{value}`.")
+  ord(value[0]) - ord('a')
+
+
+func markField(names: var HashSet[string]; path: string; repeated: openArray[string]) =
+  ## Mark field of path as read in its block; `ValueError` where field of one value comes twice.
+  if path notin repeated and names.containsOrIncl(path):
+    raise newException(ValueError, &"Field of log holds one value but comes twice; got `{path}`.")
+
+
+func fieldsBlock(
+  cursor: var Cursor;
+  nest: string;
+  nested, repeated: openArray[string];
+  fields: var seq[tuple[nest, name, value: string]]
+) =
+  ## Read each field of block that cursor stands in, then pass its closing brace (`fieldsLine`).
+  ##   Nest is path of block, empty for line itself.
+  template readBlock(path: string) =
+    ## Read block of field of path that opens at cursor, after field of empty name opening it.
+    if cursor.at >= cursor.line.len or cursor.line[cursor.at] != '{':
+      raise newException(ValueError, &"Field of log holds no block; got `{path}`.")
+    inc cursor.at
+    fields.add (path, "", "")
+    cursor.fieldsBlock(path, nested, repeated, fields)
+
+  var names: HashSet[string]
+  while true:
+    cursor.skipSpaces
+    if cursor.at >= cursor.line.len:
+      raise newException(ValueError, &"Line of log ends inside field; got `{cursor.line}`.")
+    if cursor.line[cursor.at] == '}':
+      inc cursor.at
+      return
+    let name = cursor.word
+    if name.len == 0:
+      raise newException(ValueError, &"Field of log has no name; got `{cursor.line}`.")
+    let path = (if nest.len == 0: name else: nest & MARK_NEST & name)
+    names.markField(path, repeated)
+    cursor.skipSpaces
+    let has_colon = cursor.at < cursor.line.len and cursor.line[cursor.at] == ':'
+    if has_colon:
+      inc cursor.at
+      cursor.skipSpaces
+    let is_list = cursor.at < cursor.line.len and cursor.line[cursor.at] == '['
+    if is_list and path notin repeated:
+      raise newException(ValueError, &"Field of log holds one value but gives list; got `{path}`.")
+    if path in nested:
+      if is_list:
+        for _ in cursor.itemsList: readBlock(path)
+      else: readBlock(path)
+      continue
+    if cursor.at < cursor.line.len and cursor.line[cursor.at] == '{':
+      raise newException(ValueError, &"Line of log opens block of no known field; got `{path}`.")
+    if not has_colon:
+      raise newException(ValueError, &"Field of log has no colon after its name; got `{name}`.")
+    for value in cursor.values: fields.add (nest, name, value)
+
+
+func fieldsLine(
+  line, opening: string; nested, repeated: openArray[string]
+): seq[tuple[nest, name, value: string]] =
   ## Read each field of one line of text format that opens with opening, in order.
-  ##   Each comes with index from 0 of block `nested` that holds it, or -1 outside each.
-  ##   Each block opens with field of empty name.
-  ##   Raise `ValueError` for line that does one of these:
+  ##   Each comes with path of block that holds it, as `choice.options`; empty outside each.
+  ##   Field of `nested` holds block, by path.
+  ##     Block opens with field of empty name, which no other field takes.
+  ##     Its colon is optional, as in text format.
+  ##     Rejected: block in angle brackets, which `protoc` reads too, since writer writes none.
+  ##   Field whose value is list comes once for each value, in order (`values`).
+  ##   Each value comes as it stands, with quotes and escapes of text (`value`).
+  ##   Field of `repeated` takes list or second value, by path as `choice.options` (#1441).
+  ##     Field of both takes list of blocks, as `options: [{chance: 0.55}, {chance: 0.45}]`.
+  ##   Raise `ValueError` for line that does one of these, as `protoc` refuses each:
   ##     Opens or closes otherwise.
   ##     Ends inside field.
-  ##     Opens block of other field, or block in block.
-  ##     Names field with no colon.
+  ##     Holds field of no name, as `: 1`.
+  ##     Opens block of field outside `nested`, or gives value of no block to field of it.
+  ##     Names field outside `nested` with no colon.
+  ##     Gives list, or second value, to field outside `repeated` (`markField`).
+  ##     Holds list that `itemsList` refuses.
   ##     Holds text after its closing brace.
   if not (line.startsWith(opening) and line.endsWith(CLOSING_ROW)):
     raise newException(ValueError, &"Line of log opens or closes in no known way; got `{line}`.")
-  var
-    cursor = Cursor(line: line, at: opening.len)
-    block_at = -1
-    blocks = 0
-  while true:
-    cursor.skipSpaces
-    if cursor.at >= line.len:
-      raise newException(ValueError, &"Line of log ends inside field; got `{line}`.")
-    if line[cursor.at] == '}':
-      inc cursor.at
-      if block_at < 0: break
-      block_at = -1
-      continue
-    let name = cursor.word
-    cursor.skipSpaces
-    if cursor.at < line.len and line[cursor.at] == '{':
-      if name != nested or block_at >= 0:
-        raise newException(ValueError, &"Line of log opens block of no known field; got `{name}`.")
-      block_at = blocks
-      inc blocks
-      inc cursor.at
-      result.add (block_at, "", "")
-      continue
-    if cursor.at >= line.len or line[cursor.at] != ':':
-      raise newException(ValueError, &"Field of log has no colon after its name; got `{name}`.")
-    inc cursor.at
-    cursor.skipSpaces
-    let value = (if cursor.at < line.len and line[cursor.at] == '"': cursor.quoted
-      else: cursor.word)
-    result.add (block_at, name, value)
+  var cursor = Cursor(line: line, at: opening.len)
+  cursor.fieldsBlock("", nested, repeated, result)
   if cursor.at != line.len:
     raise newException(ValueError, &"Line of log holds text after its closing brace; got `{line}`.")
 
@@ -593,70 +847,101 @@ func fieldsLine(line, opening, nested: string): seq[tuple[block_at: int, name, v
 func claimLine*(line: string): Claim =
   ## Read claim of one row that `lineClaim` writes, each field by its name.
   ##   `ValueError` for row that `fieldsLine` refuses, or that holds unknown field or value.
-  for (block_at, name, value) in line.fieldsLine(OPENING_ROW, FIELD_NUMBER):
-    if block_at >= 0:
+  ##   `ValueError` too for choice that names no option chosen, which default reads as `a` (#1441).
+  ##   Field of text takes quoted value alone, as `protoc` reads it (`toText`).
+  ##   Number takes form that writer writes alone (`numeral`).
+  ##   Field of option goes to option opened last, since option holds no block.
+  var has_chosen = false
+  for (nest, name, value) in line.fieldsLine(OPENING_ROW, PATHS_BLOCK_ROW, PATHS_REPEATED_ROW):
+    if nest == FIELD_NUMBER:
       case name
       of "": result.number = some(Number())
-      of "low": result.number.get.low = value.parseFloat
-      of "median": result.number.get.median = value.parseFloat
-      of "high": result.number.get.high = value.parseFloat
-      of "outcome": result.number.get.outcome = some(value.parseFloat)
+      of "low": result.number.get.low = value.numeral.parseFloat
+      of "median": result.number.get.median = value.numeral.parseFloat
+      of "high": result.number.get.high = value.numeral.parseFloat
+      of "outcome": result.number.get.outcome = some(value.numeral.parseFloat)
       of "unit": result.number.get.unit = NAMES_UNIT.valueName(value)
       else: raise newException(ValueError, &"Number of row holds unknown field; got `{name}`.")
       continue
+    if nest == FIELD_CHOICE:
+      case name
+      of "": result.choice = some(Choice())
+      of "chosen":
+        result.choice.get.chosen = value.toText.indexLetter
+        has_chosen = true
+      else: raise newException(ValueError, &"Choice of row holds unknown field; got `{name}`.")
+      continue
+    if nest == PATH_OPTIONS:
+      case name
+      of "": result.choice.get.options.add OptionChoice()
+      of "chance": result.choice.get.options[^1].chance = value.numeral.parseFloat
+      of "label": result.choice.get.options[^1].label = value.toText
+      else: raise newException(ValueError, &"Option of row holds unknown field; got `{name}`.")
+      continue
     case name
-    of "date": result.date = value
-    of "delegate": result.delegate = value
-    of "project": result.project = value
-    of "kind": result.kind = value
-    of "call": result.call = value
-    of "model": result.model = value
-    of "effort": result.effort = value
-    of "text": result.text = value
-    of "confidence": result.confidence = value.parseFloat
+    of "date": result.date = value.toText
+    of "delegate": result.delegate = value.toText
+    of "project": result.project = value.toText
+    of "kind": result.kind = value.toText
+    of "call": result.call = value.toText
+    of "model": result.model = value.toText
+    of "effort": result.effort = value.toText
+    of "text": result.text = value.toText
+    of "confidence": result.confidence = value.numeral.parseFloat
     of "state": result.state = NAMES_STATE.valueName(value)
     of "marker": result.marker = NAMES_MARKER.valueName(value)
-    of "tokens": result.tokens = value.parseInt
-    of "cost": result.cost = value.parseFloat
-    of "address": result.address = value
-    of "key": result.key = value
-    of "result": result.result = value
-    of "cause": result.cause = value
+    of "tokens": result.tokens = value.numeral.parseInt
+    of "cost": result.cost = value.numeral.parseFloat
+    of "address": result.address = value.toText
+    of "key": result.key = value.toText
+    of "result": result.result = value.toText
+    of "cause": result.cause = value.toText
     else: raise newException(ValueError, &"Row of log holds unknown field; got `{name}`.")
+
+  # Refuse choice whose option ruled would read as `a`, its default.
+  if result.choice.isSome and not has_chosen:
+    raise newException(ValueError, &"Choice of row names no option chosen; got `{line}`.")
 
 
 func priorLine*(line: string): Prior =
   ## Read prior of line that `linePrior` writes, each field by its name.
   ##   `ValueError` for line that `fieldsLine` refuses, or that holds unknown field or value.
+  ##   Field of text takes quoted value alone, as `protoc` reads it (`toText`).
+  ##   Number and truth take form that writer writes alone (`numeral`, `isTrue`).
+  ##   Field of tally goes to tally opened last, since tally holds no block.
   var tallies: seq[Tally]
-  for (block_at, name, value) in line.fieldsLine(OPENING_PRIOR, FIELD_TALLIES):
-    if block_at >= 0:
+  let fields = line.fieldsLine(OPENING_PRIOR, [FIELD_TALLIES], PATHS_REPEATED_PRIOR)
+  for (nest, name, value) in fields:
+    if nest == FIELD_TALLIES:
       if name.len == 0:
         tallies.add Tally()
         continue
-      template tally: untyped = tallies[block_at]  # Alias; `let` would copy tally written.
+      template tally: untyped = tallies[^1]  # Alias; `let` would copy tally written.
       case name
-      of "model": tally.model = value
-      of "effort": tally.effort = value
-      of "project": tally.project = value
-      of "kind": tally.kind = value
+      of "model": tally.model = value.toText
+      of "effort": tally.effort = value.toText
+      of "project": tally.project = value.toText
+      of "kind": tally.kind = value.toText
       of "marker": tally.marker = NAMES_MARKER.valueName(value)
-      of "band": tally.band = value.parseInt
-      of "rows": tally.rows = value.parseInt
-      of "count": tally.count = value.parseInt
-      of "hits": tally.hits = value.parseInt
-      of "hits_band": tally.hits_band = value.parseInt
-      of "confidence": tally.confidence.add value.parseFloat
-      of "score": tally.score.add value.parseFloat
-      of "count_number": tally.count_number = value.parseInt
-      of "score_number": tally.score_number.add value.parseFloat
-      of "is_doubted": tally.is_doubted = value.parseBool
+      of "band":
+        tally.band = value.numeral.parseInt
+        if tally.band notin int(int32.low)..int(int32.high):  # Field `int32` of `claims.proto`.
+          raise newException(ValueError, &"Band of tally passes range of `int32`; got `{value}`.")
+      of "rows": tally.rows = value.numeral.parseInt
+      of "count": tally.count = value.numeral.parseInt
+      of "hits": tally.hits = value.numeral.parseInt
+      of "hits_band": tally.hits_band = value.numeral.parseInt
+      of "confidence": tally.confidence.add value.numeral.parseFloat
+      of "score": tally.score.add value.numeral.parseFloat
+      of "count_number": tally.count_number = value.numeral.parseInt
+      of "score_number": tally.score_number.add value.numeral.parseFloat
+      of "is_doubted": tally.is_doubted = value.isTrue
       else: raise newException(ValueError, &"Tally of prior holds unknown field; got `{name}`.")
       continue
     case name
-    of "date_first": result.date_first = value
-    of "date_last": result.date_last = value
-    of "keys": result.keys.add value.parseBiggestUInt
+    of "date_first": result.date_first = value.toText
+    of "date_last": result.date_last = value.toText
+    of "keys": result.keys.add value.numeral.parseBiggestUInt
     else: raise newException(ValueError, &"Prior of log holds unknown field; got `{name}`.")
   result.tallies = tallies
 
@@ -834,19 +1119,26 @@ proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string]
 
 
 proc logStop*(
-  root, branch, waiting: string; subagents: Subagents; refusal = ""; is_reply = false
+  root, branch, waiting: string;
+  subagents: Subagents;
+  refusal = "";
+  is_reply = false;
+  picks: openArray[Pick] = []
 ): int =
   ## Add claims of current model turn to log of branch, as `stop` does at each stop that passes.
   ##   Else add them to `waiting`.
+  ##   Claims of reflections come first, then claim of each ruling of Architect (`claimsPicks`).
   ##   Stop that refuses, by `refusal`, writes none, so reflection written again stands (#1380).
   ##     Reply to refusal always passes (`verdictStop`), and reads refused turn too (`claimsTurn`).
   ##   Count claims written, or -1 where read or write fails.
   ##   Error goes to stderr, so log that cannot be written refuses no turn.
   if refusal.len > 0: return 0
   try:
-    let claims = subagents.claimsTurn(
-      readKinds(root), readEfforts(root), branch.projectBranch, is_reply = is_reply
-    )
+    let
+      project = branch.projectBranch
+      claims = subagents.claimsTurn(
+        readKinds(root), readEfforts(root), project, is_reply = is_reply
+      ) & claimsPicks(picks, subagents.turns, project, is_reply = is_reply)
     appendClaims(root, branch, waiting, claims)
   except IOError, OSError:
     stderr.writeLine "Log of claims is not written; got `" & getCurrentExceptionMsg() & "`."

@@ -668,7 +668,7 @@ func isPointInView*(placed: Placement, radius: float, bounds: ViewBounds): bool 
 
 proc tessellateObject*(
   meshes: var Meshes,
-  placed: var Placement,
+  placed: Placement,
   tint: Rgba,
   scale: DrawExtent,
   progress = 1.0,
@@ -684,10 +684,9 @@ proc tessellateObject*(
   ##   `radius` is how large point is drawn, in world units; every other kind ignores it.
   ##     Horizon point stands at `radius_horizon`, where any radius falls to least on-screen size.
   ##       So star reads as dot whatever its object says.
-  ##   `placed` is `var` though nothing here writes it, as STYLE.md §1 asks of large value read.
-  ##     On JS backend, 2.4.2 copies no by-value parameter at call either (STYLE.md §7).
-  ##       So `var` saves no copy there, and costs each caller mutable placement.
-  ##     Nothing here assigns to it, and nothing may.
+  ##   `placed` is taken by value, since nothing here writes it (STYLE.md §7).
+  ##     No call copies it: JS passes object as it is, and C passes its 128 bytes by pointer.
+  ##       Read in emitted JS and C of 2.4.2.
   ##   Two steps are still charged to placing side, deliberately.
   ##     Horizon marker's stand-off and line's two vanishing points are multivector arithmetic.
   ##       That arithmetic is about where eye is: placing work that depends on camera.
@@ -818,6 +817,6 @@ proc addObject*(
   ##   then. See `isPointInView`.
   ##   `radius` is point's drawn radius; see `tessellateObject`.
   discard scratch
-  var placed = placeObject(geometry, anchor_override)
+  let placed = placeObject(geometry, anchor_override)
   if bounds.isSome and not isPointInView(placed, radius, bounds.get): return Outcome.Empty
   tessellateObject(meshes, placed, tint, scale, progress, radius)
