@@ -3,49 +3,51 @@
 ##   build (IX.5-6).
 ##   CLL covers no service, so suite is `Internal:`, tests named by behaviour (Article IX.10).
 ##   Binary builds with `-d:ssl`, as it ships, but without `-d:release`, so checks of debug build
-##     stay on: sibling of `compileSuggester` in `tools/build.nim` (II.9). Binary, exchanges and
-##     compiler cache live in fresh directory under `getTempDir`, named by fixed prefix and
+##     stay on. Sibling of `compileSuggester` in `tools/build.nim` (II.9). Binary, exchanges and
+##     compiler cache live in fresh directory under `getTempDir`. It is named by fixed prefix and
 ##     process, and removed at end. Cost: compile adds seconds to every run of suite.
-##   Environment reaches binary as shell prefix, never through `putEnv`: each run blanks every
-##     variable binary reads, usual name of each credential and every proxy variable, so
-##     environment of host never reaches run. It names sink at `ANTHROPIC_BASE_URL`, which binary
-##     never reads, and as proxy of each scheme, unless test names its own, so request that
-##     fails to replay meets sink on loopback, never host off it; no run may reach sink.
-##     Standard output and error go to files, so gismu and report are read apart; standard input
+##   Environment reaches binary as shell prefix, never through `putEnv`. Each run blanks every
+##       variable binary reads, usual name of each credential and every proxy variable. So
+##       environment of host never reaches run. It names sink at `ANTHROPIC_BASE_URL`, which binary
+##       never reads. It names sink as proxy of each scheme too, unless test names its own. So
+##       request that fails to replay meets sink on loopback, never host off it. No run may reach
+##       sink.
+##     Standard output and error go to files, so gismu and report are read apart. Standard input
 ##     comes from file, so run reading it meets end, never pipe left open.
-##   `SSL_CERT_FILE` and `SSL_CERT_DIR` pass from host on purpose: `newContext` reads them for
-##     trusted roots, which tunnel test needs, and prefix can set either empty, never unset it,
+##   `SSL_CERT_FILE` and `SSL_CERT_DIR` pass from host on purpose. `newContext` reads them for
+##     trusted roots, which tunnel test needs. Prefix can set either empty, never unset it,
 ##     while empty one names no root, so context fails.
 ##     Cost: verdict of tunnel test rests on roots of host, as every https request does.
-##   Expected `Exited` comes from pure pipeline: `toPassage` or `readPage`, `toBody` within
-##     `requestService`, `stamp`, `readReply`, `toReport` and `explain`; so suite holds wiring,
-##     `test_suggestions.nim` holds each step, and `test_exchanges.nim` holds transport. Problems
-##     of settings and credential, and details of refused exchanges (`pathShown`,
-##     `detailMalformed`), are written out in full: `readSettings`, `findCredential` and
-##     `exchange` are private to binary, so suite holds their wording.
-##   Servers are raw listeners of `std/asyncnet` on `127.0.0.1`, at port system chooses: each
+##   Expected `Exited` comes from pure pipeline. I.e. `toPassage` or `readPage`, `toBody` within
+##       `requestService`, `stamp`, `readReply`, `toReport` and `explain`. So suite holds wiring,
+##       `test_suggestions.nim` holds each step, and `test_exchanges.nim` holds transport. Problems
+##       of settings and credential are written out in full. So are details of refused exchanges
+##       (`pathShown`, `detailMalformed`). `readSettings`, `findCredential` and `exchange` are
+##       private to binary, so suite holds their wording.
+##   Servers are raw listeners of `std/asyncnet` on `127.0.0.1`, at port system chooses. Each
 ##     reads request byte for byte, since `std/asynchttpserver` keeps last of repeated header
-##     lines, answers reply its target routes to, then closes connection. Suite drives them by
-##     `poll` while child runs, and exit of child ends wait, so no verdict reads clock (Article
+##     lines. Each answers reply its target routes to, then closes connection. Suite drives them by
+##     `poll` while child runs, and exit of child ends wait. So no verdict reads clock (Article
 ##     IX.12).
 ##   Replies are documented shapes of `tools/examples.nim`, or shapes built here after them;
 ##     none is captured.
 ##   Random passages, settings and replies, and random texts given, are drawn into pools
-##     allocated once, after one seeding per test, and served by `served`.
-##   Labels of exchanges suite writes hold control bytes, bidirectional marks, ill-formed UTF-8,
-##     which writer repairs, and more than `RUNES_SHOWN` characters: replay note names label made
-##     printable and cut, as report names other outside text.
+##       allocated once. They are drawn after one seeding per test, and served by `served`.
+##   Labels of exchanges suite writes hold control bytes and bidirectional marks. They hold
+##       ill-formed UTF-8 too, which writer repairs, and more than `RUNES_SHOWN` characters. Replay
+##       note names label made printable and cut, as report names other outside text.
 ##   Record makes its directory before it sends, refusing where it cannot, so nothing is paid
-##     for; exchange file it cannot write after reply is named in note, and reply is read still.
+##     for. Exchange file it cannot write after reply is named in note, and reply is read still.
 ##     Error text is system's, so checks read its frame: problem, one line of error, then path.
-##     Cost: write refused by permission stays undriven, since suite may run as root, whom no
-##     permission refuses, so file or directory in way of exchange file stands in for it; read of
-##     exchange file of mode `0000` is driven where suite runs as other user, and skips under root
-##     (IX.9), since link, which `/proc/self/mem` could stand in by, is refused before read.
+##     Cost: write refused by permission stays undriven, since suite may run as root. No
+##         permission refuses root, so file or directory in way of exchange file stands in for
+##         it. Read of exchange file of mode `0000` is driven where suite runs as other user. It
+##         skips under root (IX.9), since link, which `/proc/self/mem` could stand in by, is
+##         refused before read.
 ##   Modes of directories and exchange files record makes are read back as set, whatever umask of
-##     host, since binary names mode where it makes each.
+##       host. That holds since binary names mode where it makes each.
 ##   Cost: no root signs loopback server, so TLS past tunnel request and name lookup stay
-##     undriven; deadline reads real clock, so its placeholder skips (Article IX.9).
+##     undriven. Deadline reads real clock, so its placeholder skips (Article IX.9).
 
 {.experimental: "strictFuncs".}
 
@@ -90,8 +92,8 @@ type  #  Define run of `suggester`, its binary, random sample, and sink that hea
   Binary = object  ## Define built `suggester`, beside sink each run names at `KEY_BASE`.
     path: string  ## Hold binary built.
     sink: Server
-      ## Hold server no run may reach, named at `KEY_BASE` and as proxy where test names none, so
-      ##   request off loopback meets it.
+      ## Hold server no run may reach, named at `KEY_BASE` and as proxy where test names none.
+      ##   So request off loopback meets it.
 
   Sample = object  ## Define one random replay: text given, settings and environment, exchange.
     arguments: seq[string]  ## Hold text given, as arguments binary joins by one space.
@@ -124,16 +126,16 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   NAMES_PROXY = ["HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"]
     ## Hold proxy variables, in both cases curl and host set.
 
-  #  Hold variables each run blanks where test gives no value: each binary reads, old name of each
-  #    too, and every proxy.
+  #  Hold variables each run blanks where test gives no value.
+  #    Each binary reads, old name of each too, and every proxy.
   NAMES_BLANK = block:
     let names = @[KEY_EFFORT, KEY_ENDPOINT, KEY_MODEL, KEY_SERVICE, KEY_WORKSPACE] &
         NAMES_CREDENTIAL & @NAMES_PROXY
     names & names.filterIt(it.startsWith(OPENING_KEY)).mapIt(it.replace(OPENING_KEY,
         OPENING_KEY_OLD))
   MS_POLL = 5
-    ## Bound milliseconds `poll` waits for event while child runs; exit of child ends loop, so
-    ##   no verdict reads time.
+    ## Bound milliseconds `poll` waits for event while child runs.
+    ##   Exit of child ends loop, so no verdict reads time.
   CREDENTIAL_SUITE = "credential-for-suite"  ## Hold credential live and record runs carry.
   WORKSPACE_LONG = "wrkspc_" & "a".repeat(122)  ## Hold workspace of 129 bytes, one past cap.
   PROBLEM_WORKSPACE = "Workspace should open with `wrkspc_` and hold at most 128 bytes of " &
@@ -151,13 +153,13 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   OUTPUT_GIVEN = "datni\nvreji\n"  ## Hold gismu binary prints for `TEXT_GIVEN`, one to line.
   TEXT_GIVEN_LONG = "lotconrotybanbalbapybembedbejbesybefybevbixybimbolbogbotmlatu"
     ## Hold text reading as tag of 18 words in 61 bytes, which binary rendered without bound.
-    ##   Sibling of `TEXT_GIVEN_LONG` in `test_suggestions.nim` (II.9): each suite runs alone, and
+    ##   Sibling of `TEXT_GIVEN_LONG` in `test_suggestions.nim` (II.9). Each suite runs alone, and
     ##     import of one by other would run its tests too, so copy is forced.
   PIECE_PAGE = "Alice was beginning to get very tired. "  ## Hold text large page repeats.
   SAMPLES_REPLAY = 200  ## Count random replays wiring law reads, seeded.
   FLOOR_REPLAYED = 180
-    ## Bound from below random replays whose text reads as no tag and holds visible character; 199
-    ##   read at seed `0`.
+    ## Bound from below random replays whose text reads as no tag and holds visible character.
+    ##   199 read at seed `0`.
   FLOOR_SUGGESTED = 70  ## Bound from below random replays printing gismu; 92 read at seed `0`.
   FLOOR_REFUSED = 90  ## Bound from below random replays keeping none; 107 read at seed `0`.
   FLOOR_CUT = 8  ## Bound from below random replays whose passage is cut; 12 read at seed `0`.
@@ -170,39 +172,44 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   FLOOR_FLAGS_AFTER = 40
     ## Bound from below random flags after first word of text; 60 read at seed `0`.
   PIECES_FLAG = ["-", "h", "help", "record", "replay", ":", "=", " ", "dir", "R", "\xC3\xA9", "\t"]
-    ## Hold pieces random flag joins after its `-`: dashes, names of help and of modes, their
-    ##   separators and wrong ones, directory, capital, multibyte and whitespace.
+    ## Hold pieces random flag joins after its `-`.
+    ##   Dashes, names of help and of modes, and their separators and wrong ones.
+    ##   Directory, capital, multibyte and whitespace.
   SAMPLES_BLANK = 100  ## Count random texts of one to three code points blank law reads, seeded.
   FLOOR_BLANK = 50  ## Bound from below random texts `isBlank` reads as blank; 65 read at seed `0`.
   FLOOR_VISIBLE = 25
     ## Bound from below random texts holding visible character; 35 read at seed `0`.
   CODE_LOW_MAX = 0x3100
-    ## Bound from above code point of low run random texts draw from: C0, Latin, C1, general
-    ##   punctuation, spaces and marks up to ideographic space; no zero, which no argument carries.
+    ## Bound from above code point of low run random texts draw from.
+    ##   C0, Latin, C1, general punctuation, spaces and marks up to ideographic space.
+    ##   No zero, which no argument carries.
   CODES_HIGH = [0xFEFF, 0xFFFD, 0x1F600]
     ## Hold code points past low run random texts draw too: byte order mark, replacement, emoji.
   PADS_BLANK = [" ", "\xC2\xA0", "\xE3\x80\x80"]
-    ## Hold blank characters of one, two and three bytes padding text up to cut of passage: space,
-    ##   NBSP and ideographic space.
+    ## Hold blank characters of one, two and three bytes padding text up to cut of passage.
+    ##   Space, NBSP and ideographic space.
   TAILS_VISIBLE = ["c", "\xC3\xA9", "\xE2\x82\xAC", "\xF0\x9F\x98\x80"]
     ## Hold visible characters of one to four bytes standing after pad: before cut, across it,
     ##   past it.
   OFFSETS_CUT = -4..4
-    ## Hold bytes each pad reaches past `BYTES_PASSAGE_MAX`, rounded down to whole characters; with
-    ##   3 pads, 4 tails and 2 routes, 216 runs, exhaustive over alignments of tail to cut.
+    ## Hold bytes each pad reaches past `BYTES_PASSAGE_MAX`, rounded down to whole characters.
+    ##   With 3 pads, 4 tails and 2 routes, 216 runs, exhaustive over alignments of tail to cut.
   BYTES_SPARSE = 8_589_934_592
     ## Hold bytes of sparse exchange and input, i.e. 8 GiB, past every cap; sparse, so disk
     ##   holds none.
   KIB_ADDRESS_MAX = 1_048_576
-    ## Bound address space of run holding memory bounds, in KiB, i.e. 1 GiB: 64 MiB served
-    ##   binary measured 2026-10-30, debug build on x86-64; read whole, sparse file passes it.
+    ## Bound address space of run holding memory bounds, in KiB, i.e. 1 GiB.
+    ##   64 MiB served binary measured 2026-10-30, debug build on x86-64; read whole, sparse file
+    ##       passes it.
   WORDS_PASSAGE = [
     "Alice", "was", "tired", "mi", "ciska", "<passage>", "</passage>", "&amp;", "\"sister\"",
     "it's", "line\nbreak", "tab\there", "caf\xC3\xA9", "\xE2\x80\xA6", "\xC4\x89u", "\xFF",
     "\xE2\x80", "\xED\xA0\x80", "\x01", "\x7F", "\xE2\x80\xAE",
   ]
-    ## Hold words random passages draw: markup, quotes, line breaks, multibyte, ill-formed bytes,
-    ##   control and bidirectional marks, lojban; no zero byte, which no argument carries.
+    ## Hold words random passages draw.
+    ##   Markup, quotes, line breaks, multibyte, ill-formed bytes, control and bidirectional marks,
+    ##       lojban.
+    ##   No zero byte, which no argument carries.
   PIECE_LONG = "Alice \xC3\xA9 "
     ## Hold text long passage repeats: ASCII, then two bytes of one rune.
   COUNT_LONG_MIN = BYTES_PASSAGE_MAX div PIECE_LONG.len + 1
@@ -253,8 +260,9 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
     "ill-formed \xFF \xE2\x80 \xED\xA0\x80 \xC0\xAF",
     "\xC3\xA9".repeat(RUNES_SHOWN + 1),
   ]
-    ## Hold labels note makes printable or cuts: as found, controls, every bidirectional mark,
-    ##   ill-formed UTF-8, and one character past `RUNES_SHOWN`.
+    ## Hold labels note makes printable or cuts.
+    ##   As found, controls, every bidirectional mark, ill-formed UTF-8, and one character past
+    ##       `RUNES_SHOWN`.
   LABELS = @[LABEL_MESSAGES, LABEL_CHAT, LABEL_SUITE, "recorded 2026-10-29", ""] &
       @LABELS_UNPRINTABLE
     ## Hold labels random exchanges carry: documented shapes, date, empty, and each unprintable.
@@ -266,8 +274,9 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
     "se", "lo", "file", "lojban", "mi ciska lo xatra", "datni+vreji", "datni vreji", "datna",
     "cihska", "qwzx",
   ]
-    ## Hold texts reading as no tag: cmavo alone, English, lojban prose, tanru joined by `+` or by
-    ##   space, unlisted word, unknown letter.
+    ## Hold texts reading as no tag.
+    ##   Cmavo alone, English, lojban prose, tanru joined by `+` or by space, unlisted word, unknown
+    ##       letter.
   USERS_REDIRECT = ["", "alice@", "alice:SECRET-PASSWORD@"]
     ## Hold user parts redirect URLs hold: none, name alone, and name with password.
   QUERIES_REDIRECT = ["", "?", "?access_token=SECRET-TOKEN"]
@@ -275,8 +284,9 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   FRAGMENTS_REDIRECT = ["", "#", "#SECRET-FRAGMENT"]
     ## Hold fragments redirect URLs hold: none, empty, and token.
   SCHEMES_REDIRECT = [("http", true), ("https", true), ("http", false), ("ftp", false)]
-    ## Hold scheme of redirect URL beside whether it loops: loop by http and by https; else location
-    ##   refused, falling from https to http, or naming ftp.
+    ## Hold scheme of redirect URL beside whether it loops.
+    ##   Loop by http and by https; else location refused, falling from https to http, or naming
+    ##       ftp.
   OPENINGS_PORT = ["http://127.0.0.1:", "https://example.org:", "HTTP://[::1]:"]
     ## Hold openings of URL argument before its port: each scheme, in either case, and each kind
     ##   of host.
@@ -285,10 +295,11 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
     ("65616", false), ("70000", false), ("99999", false), ("109821", false), ("000080", false),
     ("8a", false), ("-1", false),
   ]
-    ## Hold ports of URL argument at bounds of one to five digits from 1 to 65535, beside whether
-    ##   `isURL` takes each: none, zero, five digits with zeros leading, past 65535, case as found,
-    ##   six digits, no digits. Bounds of `PORTS_PROXY` in `test_exchanges.nim`, since neither
-    ##   suite imports other (II.9).
+    ## Hold ports of URL argument at bounds of one to five digits from 1 to 65535.
+    ##   Beside each stands whether `isURL` takes it.
+    ##   None, zero, five digits with zeros leading, past 65535, case as found, six digits, no
+    ##       digits.
+    ##   Bounds of `PORTS_PROXY` in `test_exchanges.nim`, since neither suite imports other (II.9).
   SAMPLES_PORTS = 100  ## Count random URL arguments port law reads, seeded.
   FLOOR_PORTS_TAKEN = 15
     ## Bound from below random URL arguments whose port is taken; 22 read at seed `0`.
@@ -298,8 +309,8 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
     ("https://api.example.org:", true), ("HTTPS://api.example.org:", true),
     ("http://127.0.0.1:", true), ("http://[::1]:", true), ("http://api.example.org:", false),
   ]
-    ## Hold openings of endpoint before its port, beside whether URL may carry credential: https in
-    ##   either case, http to loopback address of each kind, and http to other host.
+    ## Hold openings of endpoint before its port, beside whether URL may carry credential.
+    ##   Https in either case, http to loopback address of each kind, and http to other host.
   PROBLEM_ENDPOINT_PORT = "Endpoint should name port of one to five digits from 1 to 65535, " &
       "or none; got "
     ## Hold opening of problem binary gives where port of endpoint is refused, whatever its scheme.
@@ -311,19 +322,21 @@ const  #  Fix build, environment, sample counts and fixtures of suite.
   PROBLEM_ENDPOINT_SCHEME = "Endpoint should be https, or http to loopback host; got "
     ## Hold opening of problem binary gives where endpoint is URL that may not carry credential.
   USERS_AUTHORITY = [("", true), ("alice@", true), ("user[1]@", false)]
-    ## Hold user parts of authority beside whether RFC 3986 section 3.2 splits them: none, name, and
-    ##   name holding bracket, as recheck found.
+    ## Hold user parts of authority beside whether RFC 3986 section 3.2 splits them.
+    ##   None, name, and name holding bracket, as recheck found.
   HOSTS_AUTHORITY = [
     ("example.org", true), ("127.0.0.1", true), ("[::1]", true), ("[example.org]", false),
     ("[127.0.0.1]", false), ("[v1.fe]", false), ("[::1%25lo]", false), ("exa]mple.org", false),
     ("[::1", false),
   ]
-    ## Hold hosts of authority beside whether `isURL` takes them: name, IPv4 and IPv6 address;
-    ##   brackets holding name or IPv4 address, IPvFuture, zone, stray bracket, and bracket
-    ##   left open.
+    ## Hold hosts of authority beside whether `isURL` takes them.
+    ##   Name, IPv4 and IPv6 address.
+    ##   Brackets holding name or IPv4 address, IPvFuture, zone, stray bracket, and bracket left
+    ##       open.
   PORTS_AUTHORITY = [("", true), (":8080", true), (":99999", false), (":80:90", false)]
-    ## Hold ports of authority beside whether `isURL` takes them: none, taken, past 65535, and two
-    ##   colons `std/uri` joins; bounds of each port stand in `PORTS_URL`.
+    ## Hold ports of authority beside whether `isURL` takes them.
+    ##   None, taken, past 65535, and two colons `std/uri` joins.
+    ##   Bounds of each port stand in `PORTS_URL`.
 
 
 
@@ -337,9 +350,9 @@ func example(name: string): Example =
 
 
 func escapedSuite(text: string): string =
-  ## Escape text for content of element, as server of tag page escapes it; sibling of
-  ##   `escapeMarkup` of `suggestions.nim`, written apart so test reads no code it tests; copy in
-  ##   `test_page.nim` (II.9).
+  ## Escape text for content of element, as server of tag page escapes it.
+  ##   Sibling of `escapeMarkup` of `suggestions.nim`, written apart so test reads no code it
+  ##       tests. Copy in `test_page.nim` (II.9).
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"))
 
 
@@ -349,8 +362,8 @@ func urlLoopback(port: int, path: string): string =
 
 
 func toSettings(service: Service, port: int): Settings =
-  ## Build default settings of service sending to fake service at port; `chat`, which has no
-  ##   model by default, names `MODEL_SUITE`.
+  ## Build default settings of service sending to fake service at port.
+  ##   `chat`, which has no model by default, names `MODEL_SUITE`.
   result = service.toSettings
   result.endpoint = urlLoopback(port, PATH_SERVICE)
   if service == Service.Chat: result.model = MODEL_SUITE
@@ -406,9 +419,10 @@ func toReplyStopped(service: Service; reason, model: string): Reply =
 
 
 func toReplyRefused(service: Service, model: string): Reply =
-  ## Build 200 reply in wire format of service refusing in words: stop details naming category,
-  ##   model to retry and explanation for `claude`, as recheck found it; refusal text of message
-  ##   for chat formats.
+  ## Build 200 reply in wire format of service refusing in words.
+  ##   Stop details naming category, model to retry and explanation for `claude`, as recheck found
+  ##       it.
+  ##   Refusal text of message for chat formats.
   let body =
     if service == Service.Claude:
       %*{
@@ -431,12 +445,14 @@ func toReplyRefused(service: Service, model: string): Reply =
 
 
 func toReplies(service: Service, model: string): seq[Reply] =
-  ## Build reply of each outcome `readReply` gives, in wire format of service: gismu kept, error by
-  ##   status, error inside 2xx, choice ending in error, redirect, refusal, stop at limit, body of
-  ##   no reply, and answer whose every tag is dropped, whose cmavo is dropped beside gismu kept,
-  ##   whose gismu repeats past cap, or whose tag is no object; then each shape recheck found
-  ##   replayed: refusal in words, page of gateway, moderation envelope by status and inside 200,
-  ##   and error coded in gzip.
+  ## Build reply of each outcome `readReply` gives, in wire format of service.
+  ##   Gismu kept, error by status, error inside 2xx, choice ending in error, and redirect.
+  ##   Refusal, stop at limit, and body of no reply.
+  ##   Answer whose every tag is dropped, or whose cmavo is dropped beside gismu kept.
+  ##   Answer whose gismu repeats past cap, or whose tag is no object.
+  ##   Then each shape recheck found replayed.
+  ##     Refusal in words, page of gateway, and moderation envelope by status and inside 200.
+  ##     Error coded in gzip.
   @[
     toReplyAnswer(service, toAnswer(["xatra", "ciska"]), model),
     toReplyError(service, 401),
@@ -463,8 +479,8 @@ func toReplies(service: Service, model: string): seq[Reply] =
 #[ Servers ]#
 
 func toMessage(reply: Reply): string =
-  ## Render reply as server writes it: status line with no reason, each header reply holds,
-  ##   length, close, then whole body.
+  ## Render reply as server writes it.
+  ##   Status line with no reason, each header reply holds, length, close, then whole body.
   result = "HTTP/1.1 " & $reply.status & " \r\n"
   for (name, value) in [
     ("content-type", reply.content_type),
@@ -538,8 +554,8 @@ proc stopServer(server: Server) =
 
 
 proc bindRefusing(): AsyncSocket =
-  ## Bind socket on `127.0.0.1` at port system chooses, never listening and never reused, so its
-  ##   port refuses each connection, and no other socket takes port, until caller closes it.
+  ## Bind socket on `127.0.0.1` at port system chooses, never listening and never reused.
+  ##   So its port refuses each connection, and no other socket takes port, until caller closes it.
   ##   Sibling of `bindRefusing` in `test_exchanges.nim`, which binds same refusing socket (II.9).
   result = newAsyncSocket()
   result.bindAddr(Port(0), "127.0.0.1")
@@ -554,8 +570,9 @@ func toKeyOld(key: string): string =
 
 
 func toPrefix(environment: openArray[(string, string)]): string =
-  ## Render shell prefix: each name of `NAMES_BLANK` blank unless environment gives it value,
-  ##   then each other name environment gives; later value of one name wins.
+  ## Render shell prefix.
+  ##   Each name of `NAMES_BLANK` blank unless environment gives it value, then each other name
+  ##       environment gives. Later value of one name wins.
   var assignments = NAMES_BLANK.mapIt((it, ""))
   for (name, value) in environment:
     let at = assignments.mapIt(it[0]).find(name)
@@ -572,15 +589,17 @@ proc runLine(
   path_input = "",
   folder = "",
 ): Exited =
-  ## Run shell line in folder, or where suite runs where empty, under environment, sink named at
-  ##   `KEY_BASE` and as proxy of each scheme, standard input read from file holding `input`, or
-  ##   from `path_input` where named, streams to files; drive servers by `poll` until child exits.
+  ## Run shell line in folder, or where suite runs where empty, under environment.
+  ##   Sink named at `KEY_BASE` and as proxy of each scheme.
+  ##   Standard input read from file holding `input`, or from `path_input` where named, streams to
+  ##       files.
+  ##   Drive servers by `poll` until child exits.
   ##   Standard input is always file, so run reading it meets end, never pipe left open.
   ##   Environment of test and assignment line opens with win over sink, as later assignment of
-  ##     shell does, so test naming its own proxy reaches it.
-  ##   Sink as proxy meets request that regression lets past replay or refusal, as of default
-  ##     endpoint with exchange missed, on loopback at once: no third-party host hears it, and
-  ##     no wait rests on network.
+  ##     shell does. So test naming its own proxy reaches it.
+  ##   Sink as proxy meets request that regression lets past replay or refusal, on loopback at
+  ##       once. One such is request of default endpoint with exchange missed. No third-party host
+  ##       hears it, and no wait rests on network.
   let path_read = if path_input.len > 0: path_input else: binary.path.parentDir / "input"
   if path_input.len == 0: writeFile(path_read, input)
   let
@@ -613,15 +632,15 @@ proc run(
 
 
 func requestService(settings: Settings, passage: Passage): string =
-  ## Build request of service exchange as binary stamps and keeps it: method and endpoint, then
-  ##   body on next line, so exchange replays for its endpoint alone.
+  ## Build request of service exchange as binary stamps and keeps it.
+  ##   Method and endpoint, then body on next line, so exchange replays for its endpoint alone.
   "POST " & settings.endpoint & "\n" & settings.toBody(passage)
 
 
 func joinVerbatim(directory, name: string): string =
-  ## Join directory and name as binary joins path of exchange file: one `/` between them, `..`
-  ##   and `.` kept as written, never dropped as `joinPath` drops them, so kernel resolves
-  ##   directory.
+  ## Join directory and name as binary joins path of exchange file.
+  ##   One `/` between them, `..` and `.` kept as written, never dropped as `joinPath` drops
+  ##       them. So kernel resolves directory.
   if directory.endsWith('/'): directory & name else: directory & "/" & name
 
 
@@ -631,8 +650,8 @@ func pathExchange(directory, request: string): string =
 
 
 func pathShown(directory, request: string): string =
-  ## Render path of exchange of request as refusal and note show it: directory made printable
-  ##   and cut alone, then name holding stamp, whole.
+  ## Render path of exchange of request as refusal and note show it.
+  ##   Directory made printable and cut alone, then name holding stamp, whole.
   directory.toPrintable(RUNES_SHOWN).joinVerbatim(request.stamp & ".exchange")
 
 
@@ -644,8 +663,9 @@ proc writeExchanges(directory: string, exchanges: openArray[Exchange]) =
 
 
 func sizeFilePage(request, content_type, body: string): int =
-  ## Count bytes of exchange file record writes for page request whose reply of 200 holds type
-  ##   and body cut at its cap, labelled as record labels it, through `toBytes`.
+  ## Count bytes of exchange file record writes for page request, through `toBytes`.
+  ##   Reply of 200 to request holds type and body cut at its cap.
+  ##   File is labelled as record labels it.
   Exchange(
     label: LABEL_DATED,
     request: request,
@@ -659,8 +679,8 @@ func noteCredential(name: string): string =
 
 
 func noteReplayed(directory, request, label: string): string =
-  ## Render note naming exchange of request replayed, at path shown, then its label made
-  ##   printable and cut, as report makes outside text.
+  ## Render note naming exchange of request replayed, at path shown.
+  ##   Then its label made printable and cut, as report makes outside text.
   "Reply replayed from `" & pathShown(directory, request) & "`: " &
       label.toPrintable(RUNES_SHOWN) & "."
 
@@ -671,21 +691,22 @@ func noteWritten(directory, request: string): string =
 
 
 func noteLarger(directory, request: string; bytes_file_max: int): string =
-  ## Render note naming exchange of request left unwritten, since its file would pass
-  ##   `bytes_file_max`, which replay refuses.
+  ## Render note naming exchange of request left unwritten.
+  ##   It is left unwritten since its file would pass `bytes_file_max`, which replay refuses.
   "Reply should be written to `" & pathShown(directory, request) & "`; got `larger than " &
       $bytes_file_max & " bytes`."
 
 
 func problemAuthority(url: string): string =
-  ## Render problem binary gives for one argument shaped as URL whose authority `isURL` refuses
-  ##   past its port alone, naming `url`, which caller gives by scheme, host, port and path alone.
+  ## Render problem binary gives for one argument shaped as URL whose authority `isURL` refuses.
+  ##   `isURL` refuses it past its port alone.
+  ##   Problem names `url`, which caller gives by scheme, host, port and path alone.
   "URL should name host and port as RFC 3986 section 3.2 splits them; got `" & url & "`."
 
 
 func problemPort(url: string): string =
-  ## Render problem binary gives for one argument shaped as URL whose port `isURL` refuses, naming
-  ##   `url`, which caller gives by scheme, host, port and path alone.
+  ## Render problem binary gives for one argument shaped as URL whose port `isURL` refuses.
+  ##   Problem names `url`, which caller gives by scheme, host, port and path alone.
   "URL should name port of one to five digits from 1 to 65535, or none; got `" & url & "`."
 
 
@@ -707,8 +728,9 @@ func detailMalformed(recorded: Recorded; directory, request: string): string =
 
 
 func toExited(answer: Answer, passage: Passage, model: string, notes: openArray[string]): Exited =
-  ## Build `Exited` pure pipeline gives once passage exists: each note, then report of answer;
-  ##   each gismu kept on its own line and exit 0, or nothing and exit 1.
+  ## Build `Exited` pure pipeline gives once passage exists.
+  ##   Each note, then report of answer. Each gismu kept on its own line and exit 0, or nothing and
+  ##       exit 1.
   let kept = answer.verdicts.gismu
   Exited(
     output: kept.mapIt($it & "\n").join,
@@ -733,8 +755,8 @@ func toExited(failure: Failure, detail: string, notes: openArray[string]): Exite
 
 
 func toExitedGiven(text: string): Exited =
-  ## Build `Exited` of text reading as tag already: each gismu of tag once on its own line, report
-  ##   naming tanru; failure explained alone, exit 1.
+  ## Build `Exited` of text reading as tag already.
+  ##   Each gismu of tag once on its own line, report naming tanru; failure explained alone, exit 1.
   let given = text.readTagGiven.get
   if not given.is_kept: return Exited(report: given.explain & "\n", code: 1)
   Exited(
@@ -762,8 +784,8 @@ func readFramed(text, opening, closing: string): Option[string] =
 #[ Samples ]#
 
 proc argumentsRandom(): seq[string] =
-  ## Draw text given as one to four arguments of one to six words of `WORDS_PASSAGE` each; one
-  ##   time in twenty, one argument past `BYTES_PASSAGE_MAX`, so passage is cut.
+  ## Draw text given as one to four arguments of one to six words of `WORDS_PASSAGE` each.
+  ##   One time in twenty, one argument past `BYTES_PASSAGE_MAX`, so passage is cut.
   if rand(19) == 0: return @[PIECE_LONG.repeat(COUNT_LONG_MIN + rand(COUNT_LONG_EXTRA))]
   for _ in 1..rand(1..4):
     var words: seq[string]
@@ -772,9 +794,10 @@ proc argumentsRandom(): seq[string] =
 
 
 proc replyRandom(service: Service, model: string): Reply =
-  ## Draw reply in wire format of service: answer of one to seven tags of `WORDS_ANSWER`, or one
-  ##   time in ten past `COUNT_TAGS_MAX`, by model asked or other, most often; else error status,
-  ##   refusal, stop at limit, body of no reply, or answer cut or coded.
+  ## Draw reply in wire format of service.
+  ##   Most often, answer of one to seven tags of `WORDS_ANSWER`, or one time in ten past
+  ##       `COUNT_TAGS_MAX`. Answer is by model asked or other.
+  ##   Else error status, refusal, stop at limit, body of no reply, or answer cut or coded.
   let served = if rand(3) == 0: MODEL_SERVED else: model
   var words: seq[string]
   let count = if rand(9) == 0: rand(COUNT_TAGS_MAX + 1 .. COUNT_TAGS_MAX + 4) else: rand(1..7)
@@ -792,8 +815,9 @@ proc replyRandom(service: Service, model: string): Reply =
 
 
 proc sampleRandom(endpoint: string): Sample =
-  ## Draw random replay: arguments; service, naming endpoint, model and effort one time in two
-  ##   each, and `chat` naming endpoint and model always; reply in its wire format; label.
+  ## Draw random replay: arguments, service, reply in its wire format, and label.
+  ##   Service names endpoint, model and effort one time in two each. `chat` names endpoint and
+  ##       model always.
   let service = rand(Service)
   result = Sample(
     arguments: argumentsRandom(),
@@ -815,9 +839,11 @@ proc sampleRandom(endpoint: string): Sample =
 
 
 proc textGivenRandom(): string =
-  ## Draw text given: tag of one to three gismu of `GISMU_GIVEN` in form `$` renders, its case,
-  ##   commas or whitespace changed, or padded past `BYTES_ELEMENT_MAX`, one time in eight each;
-  ##   else, one time in four, text of `TEXTS_ASKED`.
+  ## Draw text given.
+  ##   Tag of one to three gismu of `GISMU_GIVEN` in form `$` renders.
+  ##     Its case, commas or whitespace changed, or padded past `BYTES_ELEMENT_MAX`, one time in
+  ##         eight each.
+  ##   Else, one time in four, text of `TEXTS_ASKED`.
   if rand(3) == 0: return TEXTS_ASKED.sample
   var words: seq[string]
   for _ in 1..rand(1..3): words.add GISMU_GIVEN.sample
@@ -843,17 +869,17 @@ proc poolGiven(): seq[string] =
 
 
 proc flagRandom(): string =
-  ## Draw flag: `-`, then one to four pieces of `PIECES_FLAG`, so it may spell `--`, help, mode
-  ##   with `:`, `=` or space, or none of them.
+  ## Draw flag: `-`, then one to four pieces of `PIECES_FLAG`.
+  ##   So it may spell `--`, help, mode with `:`, `=` or space, or none of them.
   result = "-"
   for _ in 1..rand(1..4): result.add PIECES_FLAG.sample
 
 
 proc poolFlags(directory: string): seq[(seq[string], string, bool)] =
-  ## Draw `SAMPLES_FLAGS` random argument lists into pool allocated once, each beside its random
-  ##   flag and whether that flag leads text: flag of replay into directory one time in two, then
-  ##   words `mi` and `ciska`, random flag before them, between them or after them; caller seeds
-  ##   first.
+  ## Draw `SAMPLES_FLAGS` random argument lists into pool allocated once.
+  ##   Each beside its random flag and whether that flag leads text.
+  ##   Flag of replay into directory one time in two, then words `mi` and `ciska`.
+  ##   Random flag before them, between them or after them; caller seeds first.
   result = newSeqOfCap[(seq[string], string, bool)](SAMPLES_FLAGS)
   for _ in 1..SAMPLES_FLAGS:
     let
@@ -866,9 +892,9 @@ proc poolFlags(directory: string): seq[(seq[string], string, bool)] =
 
 
 proc poolBlank(): seq[string] =
-  ## Draw `SAMPLES_BLANK` random texts into pool allocated once: one to three code points, each
-  ##   one exported `isBlank` reads as blank three times in four, else any code point drawn;
-  ##   caller seeds first.
+  ## Draw `SAMPLES_BLANK` random texts into pool allocated once.
+  ##   One to three code points, each one exported `isBlank` reads as blank three times in four.
+  ##       Else any code point drawn; caller seeds first.
   let
     codes = toSeq(1..CODE_LOW_MAX) & @CODES_HIGH
     blanks = codes.filterIt(Rune(it).toUTF8.isBlank)
@@ -880,9 +906,10 @@ proc poolBlank(): seq[string] =
 
 
 proc poolPorts(): seq[(string, string)] =
-  ## Draw `SAMPLES_PORTS` random URL arguments into pool allocated once, each beside its port:
-  ##   opening of `OPENINGS_PORT`, then number up to 999,999, under 70,000 half time, after up to
-  ##   two zeros, as `poolPorts` of `test_exchanges.nim` draws port (II.9); caller seeds first.
+  ## Draw `SAMPLES_PORTS` random URL arguments into pool allocated once, each beside its port.
+  ##   Opening of `OPENINGS_PORT`, then number up to 999,999, under 70,000 half time, after up to
+  ##       two zeros. Port is drawn as `poolPorts` of `test_exchanges.nim` draws it (II.9); caller
+  ##       seeds first.
   result = newSeqOfCap[(string, string)](SAMPLES_PORTS)
   for _ in 1..SAMPLES_PORTS:
     let
@@ -1122,9 +1149,9 @@ suite "Internal: Suggester":
 
 
   test "command `examples` prints replays each worked example under any workspace, umask `000` too":
-    # Recheck claims regressions-cli-2 and regressions-cli-3, 2026-10-29: where shell exported
+    # Recheck claims regressions-cli-2 and regressions-cli-3, 2026-10-29. Where shell exported
     #   workspace, each printed command of `openrouter` exited 2, ``Workspace should be named for
-    #   service `claude` alone; got `wrkspc_01AbCdEf` …``; under umask `000`, each printed command
+    #   service `claude` alone; got `wrkspc_01AbCdEf` …``. Under umask `000`, each printed command
     #   exited 1, ``Recording should hold this request; got `writable by every user at
     #   build/examples`.``.
     let
@@ -1329,7 +1356,7 @@ suite "Internal: Suggester":
 
 
   test "refusal of exchange names problem, then path whose directory alone is cut":
-    # Review finding logic-10, 2026-10-29: detail was path then problem, cut whole at
+    # Review finding logic-10, 2026-10-29. Detail was path then problem, cut whole at
     #   `RUNES_SHOWN`, so long directory hid stamp and problem.
     let
       server = startServer()
@@ -1368,7 +1395,7 @@ suite "Internal: Suggester":
 
 
   test "note of exchange names path whose directory alone is made printable and cut":
-    # Report of second suggester ladders, 2026-10-29: notes of replay, of write and of failed write
+    # Report of second suggester ladders, 2026-10-29. Notes of replay, of write and of failed write
     #   named path whole and raw, unlike refusal of exchange.
     let
       server = startServer()
@@ -1409,7 +1436,7 @@ suite "Internal: Suggester":
 
 
   test "exchange replays for endpoint it was made for alone, as its request names endpoint":
-    # Review finding logic-9, 2026-10-29: request stamped and kept was `POST` and body alone, so
+    # Review finding logic-9, 2026-10-29. Request stamped and kept was `POST` and body alone. So
     #   reply recorded from one server replayed as reply of other.
     let
       text = example("lojban")
@@ -1436,8 +1463,8 @@ suite "Internal: Suggester":
 
 
   test "exchange recorded under session `lojban_tagger` before rename still replays":
-    # Review finding F1 of #982: stamp and compare of replay read whole body, which names session
-    #   of OpenRouter, so exchange recorded before rename went missing; reader takes old session
+    # Review finding F1 of #982. Stamp and compare of replay read whole body, which names session
+    #   of OpenRouter. So exchange recorded before rename went missing. Reader takes old session
     #   too, as D1 on #946 rules, and nothing is written under either request.
     let
       text = example("lojban")
@@ -1542,8 +1569,8 @@ suite "Internal: Suggester":
 
 
   test "workspace of `RICTADNI_WORKSPACE` goes in header of `claude`, and none where empty":
-    # Review finding wire-2, 2026-10-29: key scoped to no workspace got 400 on every request, and
-    #   no variable named workspace, so `anthropic-workspace-id` never went.
+    # Review finding wire-2, 2026-10-29. Key scoped to no workspace got 400 on every request, and
+    #   no variable named workspace. So `anthropic-workspace-id` never went.
     let
       server = startServer()
       text = example("lojban")
@@ -1566,8 +1593,8 @@ suite "Internal: Suggester":
 
 
   test "workspace takes `wrkspc_` then visible ASCII alone, over every byte from 1 to 255":
-    # Sibling of test "byte outside visible ASCII is refused where it stands, and whitespace at
-    #   ends trimmed" of `test_exchanges.nim`, which holds same bytes in credential (II.9).
+    # Sibling of "byte outside visible ASCII is refused where it stands, and whitespace at ends
+    #     trimmed". That test of `test_exchanges.nim` holds same bytes in credential (II.9).
     let
       text = example("lojban")
       settings = Service.Claude.toSettings
@@ -1643,9 +1670,9 @@ suite "Internal: Suggester":
 
 
   test "usual name of credential is read for host of default endpoint of service alone":
-    # Review finding security-6, 2026-10-29: key in `ANTHROPIC_API_KEY` went as Bearer to
+    # Review finding security-6, 2026-10-29. Key in `ANTHROPIC_API_KEY` went as Bearer to
     #   endpoint of any host, where `LOJBAN_TAGGER_API_KEY` was unset.
-    # Review finding rules-3, 2026-10-29: problem of credential unset ended `got none.`, where
+    # Review finding rules-3, 2026-10-29. Problem of credential unset ended `got none.`, where
     #   IV.4 echoes empty value as empty backticks.
     let
       server = startServer()
@@ -1700,10 +1727,10 @@ suite "Internal: Suggester":
 
 
   test "record writes reply of any status, replays answer model produced alone, and replay any":
-    # Review findings wire-1 and logic-4, 2026-10-29: record replayed service reply by status
-    #   alone, so error inside 2xx, which service bills not, was replayed on every later run.
-    # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29: record replayed each reply
-    #   but one reading as `Status`, so refusal and body of no JSON object stayed pinned too.
+    # Review findings wire-1 and logic-4, 2026-10-29. Record replayed service reply by status
+    #   alone. So error inside 2xx, which service bills not, was replayed on every later run.
+    # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29. Record replayed each reply
+    #   but one reading as `Status`. So refusal and body of no JSON object stayed pinned too.
     let text = example("lojban")
     var
       covered: set[Failure]
@@ -1754,9 +1781,9 @@ suite "Internal: Suggester":
 
 
   test "record sends again refusal, gateway page and error past cap or coded, never replaying them":
-    # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29: second record run of each
-    #   reply below printed `Reply replayed from …: recorded 2026-10-29.` and its failure, and
-    #   service heard one request over both runs, though none holds answer model produced.
+    # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29. Second record run of each
+    #     reply below printed `Reply replayed from …: recorded 2026-10-29.` and its failure. Service
+    #     heard one request over both runs, though none holds answer model produced.
     let
       server = startServer()
       text = example("lojban")
@@ -1919,8 +1946,8 @@ suite "Internal: Suggester":
 
 
   test "record keeps reply whose exchange file it cannot write, naming path and error in note":
-    # Regression, found in suite review: record raised where it could not write exchange file,
-    #   after service answered, so tag paid for was lost.
+    # Regression, found in suite review. Record raised where it could not write exchange file,
+    #   after service answered. So tag paid for was lost.
     let
       server = startServer()
       settings = Service.Claude.toSettings(server.port)
@@ -1974,8 +2001,8 @@ suite "Internal: Suggester":
 
 
   test "record makes each directory it makes with mode 0700, and each exchange file with 0600":
-    # Review finding security-5, 2026-10-29: under umask `0022`, directory and exchange file,
-    #   which hold passage, page and reply, were readable by every user.
+    # Review finding security-5, 2026-10-29. Under umask `0022`, directory and exchange file were
+    #     readable by every user. Both hold passage, page and reply.
     let
       server = startServer()
       settings = Service.Claude.toSettings(server.port)
@@ -1999,7 +2026,7 @@ suite "Internal: Suggester":
 
 
   test "directory every user may write is refused, naming it, before any send or read":
-    # Review finding security-4, 2026-10-29: other user may plant link in such directory, so
+    # Review finding security-4, 2026-10-29. Other user may plant link in such directory. So
     #   replay printed file it named, and record wrote over it.
     let
       server = startServer()
@@ -2031,9 +2058,10 @@ suite "Internal: Suggester":
 
 
   test "exchange file and its parents are reached as kernel resolves directory, never lexically":
-    # Recheck claim regressions-cli-5, 2026-10-29: `joinPath` dropped `<link>/..` lexically, so
-    #   `--record:shared/s/..` passed check of directory every user may write, which stats target
-    #   of link, then wrote ``Reply written to `…/shared/179607a355e3d42c.recording`.`` in `shared`.
+    # Recheck claim regressions-cli-5, 2026-10-29. `joinPath` dropped `<link>/..` lexically. So
+    #     `--record:shared/s/..` passed check of directory every user may write, which stats
+    #     target of link. It then wrote
+    #     ``Reply written to `…/shared/179607a355e3d42c.recording`.`` in `shared`.
     let
       server = startServer()
       settings = Service.Claude.toSettings(server.port)
@@ -2094,7 +2122,7 @@ suite "Internal: Suggester":
 
 
   test "exchange past its caps is refused: file before it is read, and body past its cap":
-    # Review finding security-4, 2026-10-29: replay read exchange file of any size, and replayed
+    # Review finding security-4, 2026-10-29. Replay read exchange file of any size, and replayed
     #   body past cap of reply.
     let
       text = example("lojban")
@@ -2129,9 +2157,9 @@ suite "Internal: Suggester":
 
 
   test "exchange and input past their caps are refused unread, under cap of address space":
-    # Recheck claim rules-11, 2026-10-29: binary reading whole exchange file before its size, or
-    #   whole input before its cap, passed every test, though docs claim neither fills memory;
-    #   replaying 256 MiB, it held 262 MiB where binary holds 12 MiB.
+    # Recheck claim rules-11, 2026-10-29. Binary reading whole exchange file before its size
+    #     passed every test. So did binary reading whole input before its cap, though docs claim
+    #     neither fills memory. Replaying 256 MiB, it held 262 MiB where binary holds 12 MiB.
     # Run under `ulimit -v`, so binary reading either whole runs out of memory, never of time.
     let
       settings = Service.Claude.toSettings
@@ -2161,8 +2189,8 @@ suite "Internal: Suggester":
 
 
   test "record writes no exchange replay would refuse by size, naming it in note, and sends again":
-    # Recheck claim regressions-cli-4, 2026-10-29: page past `BYTES_PAGE_MAX`, typed by 70,000
-    #   bytes, was written as exchange of 4,264,502 bytes, and each later run refused it, as ``got
+    # Recheck claim regressions-cli-4, 2026-10-29. Page past `BYTES_PAGE_MAX`, typed by 70,000
+    #   bytes, was written as exchange of 4,264,502 bytes. Each later run refused it, as ``got
     #   `larger than 4259874 bytes at …``, sending nothing, until file was removed.
     let
       server = startServer()
@@ -2225,8 +2253,8 @@ suite "Internal: Suggester":
   test "exchange file that stands but cannot be read exits 1 with `Replay`, never traceback":
     # Review finding logic-5, 2026-10-29: run ended in traceback ``Error: unhandled exception:
     #   errno: 5 `Input/output error` [IOError]``, exit 1, naming no `Replay`.
-    # Exchange file of mode `0000` at its path: `fileExists` takes it, and open fails for user other
-    #   than root; suite reading it as well runs as root, whom no permission refuses, so skips.
+    # Exchange file of mode `0000` at its path. `fileExists` takes it, and open fails for user other
+    #   than root. Suite reading it as well runs as root, whom no permission refuses, so skips.
     let
       server = startServer()
       settings = Service.Claude.toSettings(server.port)
@@ -2262,8 +2290,8 @@ suite "Internal: Suggester":
 
 
   test "link at path of exchange file is refused, naming it, before any read or send":
-    # Recheck claim completeness-3, 2026-10-29: replay and record followed link, as clone keeps
-    #   it, to file outside directory, and refusal echoed its first line, as ``got `machine
+    # Recheck claim completeness-3, 2026-10-29. Replay and record followed link, as clone keeps
+    #   it, to file outside directory. Refusal echoed its first line, as ``got `machine
     #   api.example.com login me password S3cretPassw0rd-from-netrc` at line 1 of …``.
     let
       server = startServer()
@@ -2457,8 +2485,8 @@ suite "Internal: Suggester":
 
 
   test "refused or looping redirect names URL by scheme, host, port and path alone":
-    # Recheck claim completeness-2, 2026-10-29: detail named whole URL, so token capability or
-    #   presigned URL holds in query reached report, though `toPassage` keeps it from passage URL.
+    # Recheck claim completeness-2, 2026-10-29. Detail named whole URL. So token capability or
+    #   presigned URL holds in query reached report. Yet `toPassage` keeps it from passage URL.
     let
       server = startServer()
       environment = Service.Claude.toSettings(server.port).toEnvironment
@@ -2533,10 +2561,11 @@ suite "Internal: Suggester":
 
 
   test "page redirect chooses proxy again for each hop, through proxy to loopback and back":
-    # Recheck claim records-10, 2026-10-29: record said each hop chooses proxy again, and no test
-    #   held it, so build choosing proxy once, for URL given, passed every suite.
-    # `0.0.0.0` is no loopback host by name, so proxy serves it; kernel reaches it on loopback,
-    #   so build choosing no proxy for it meets server of suite, never host off loopback.
+    # Recheck claim records-10, 2026-10-29. Record said each hop chooses proxy again, and no test
+    #   held it. So build choosing proxy once, for URL given, passed every suite.
+    # `0.0.0.0` is no loopback host by name, so proxy serves it. Kernel reaches it on
+    #     loopback. So build choosing no proxy for it meets server of suite, never host off
+    #     loopback.
     let
       direct = startServer()
       proxy = startServer()
@@ -2654,8 +2683,8 @@ suite "Internal: Suggester":
 
 
   test "each name `LOJBAN_TAGGER_*` is read where its name `RICTADNI_*` is unset or empty":
-    # Ruling of D1 on #946: each reader still takes old name, so variable set before rename still
-    #   works, and problem names variable read; new name wins where both are set.
+    # Ruling of D1 on #946: each reader still takes old name. So variable set before rename still
+    #   works, and problem names variable read. New name wins where both are set.
     let
       server = startServer()
       endpoint = urlLoopback(server.port, PATH_SERVICE)
@@ -2689,8 +2718,8 @@ suite "Internal: Suggester":
 
 
   test "endpoint refused names fault of its port, and of its scheme where URL is well formed":
-    # Recheck claim regressions-app-5, 2026-10-29: every refusal said endpoint should be https,
-    #   though value was https, or http to loopback host, and its port alone was refused.
+    # Recheck claim regressions-app-5, 2026-10-29. Every refusal said endpoint should be
+    #     https. Yet value was https, or http to loopback host, and its port alone was refused.
     let
       text = example("lojban")
       passage = text.argument.toPassage
@@ -2767,8 +2796,8 @@ suite "Internal: Suggester":
       for environment in [live, live & @[(KEY_SERVICE, "bogus")]]:  # credential, then bad service
         check binary.run(environment, arguments) == Exited(report: USAGE,
             code: 2)  # review finding logic-3, 2026-10-29: each sent paid request with credential
-    # Recheck claim completeness-2, 2026-10-29: each flag below, after text, went out in passage of
-    #   paid request with credential, as `mi ciska lo xatra --replay=…`, and tag printed, exit 0.
+    # Recheck claim completeness-2, 2026-10-29. Each flag below, after text, went out in passage of
+    #   paid request with credential, as `mi ciska lo xatra --replay=…`. Tag printed, exit 0.
     for arguments in [
       @["mi ciska lo xatra", "--replay=" & directory_case],
       @["mi ciska lo xatra", "--replay", directory_case],
@@ -2813,8 +2842,8 @@ suite "Internal: Suggester":
 
 
   test "one argument shaped as URL whose port `isURL` refuses exits 2 naming URL, then usage":
-    # Recheck claims completeness-4 and regressions-app-1, 2026-10-29: argument went as passage of
-    #   paid request, and tag of its text printed with exit 0; page was never asked.
+    # Recheck claims completeness-4 and regressions-app-1, 2026-10-29. Argument went as passage of
+    #   paid request, and tag of its text printed with exit 0. Page was never asked.
     randomize(0)
     let
       server = startServer()
@@ -2874,10 +2903,10 @@ suite "Internal: Suggester":
 
 
   test "URL argument and endpoint refused for host or user part name authority, never port":
-    # Recheck claims regressions-cli-6 and completeness-5, 2026-10-29: argument
+    # Recheck claims regressions-cli-6 and completeness-5, 2026-10-29. Argument
     #   `http://user[1]@example.org/page` gave ``URL should name port of one to five digits from 1
-    #   to 65535, or none; got `http://example.org/page`.``, and endpoint
-    #   `https://[api.anthropic.com]/v1/messages` same rule, though neither names port.
+    #   to 65535, or none; got `http://example.org/page`.``. Endpoint
+    #   `https://[api.anthropic.com]/v1/messages` gave same rule, though neither names port.
     let
       text = example("lojban")
       passage = text.argument.toPassage
@@ -2961,8 +2990,8 @@ suite "Internal: Suggester":
 
 
   test "text blank up to its cut at `BYTES_PASSAGE_MAX` exits 2 with usage, on argument or input":
-    # Recheck claim completeness-4, 2026-10-29: `suggester - <f`, `f` holding 70,000 spaces then
-    #   `mi ciska lo xatra`, sent `<passage cut="true">` of 65,536 spaces, paid, and printed tag.
+    # Recheck claim completeness-4, 2026-10-29. `suggester - <f`, `f` holding 70,000 spaces then
+    #   `mi ciska lo xatra`, sent `<passage cut="true">` of 65,536 spaces. It paid, and printed tag.
     let
       server = startServer()
       live = Service.Claude.toSettings(server.port).toEnvironment
@@ -3155,9 +3184,9 @@ suite "Internal: Suggester":
 
 
   test "no run reaches sink, which `ANTHROPIC_BASE_URL` and each proxy name where test names none":
-    # Recheck claim tests-1, 2026-10-29: with request of service built as `POST` and body alone,
-    #   each run of default endpoint missed its exchange and sent request off loopback, as to
-    #   `api.anthropic.com` with Bearer `credential-for-suite`, and red rested on third party.
+    # Recheck claim tests-1, 2026-10-29. With request of service built as `POST` and body alone,
+    #   each run of default endpoint missed its exchange. It sent request off loopback, as to
+    #   `api.anthropic.com` with Bearer `credential-for-suite`. Red rested on third party.
     check binary.sink.heard.len == 0  # sink heard nothing, over every run of suite
 
 
