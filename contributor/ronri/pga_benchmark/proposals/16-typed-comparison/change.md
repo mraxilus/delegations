@@ -1,18 +1,19 @@
 # Compare multivectors of any two types
 
 At P07, `=~` of two multivectors takes two operands of one type. So a caller who compares two
-types widens both to one type first, and two copies of one set, spelled in two ways, are two types.
-Exact `==` is poisoned for the whole multivector alone. So `==` of two typed values builds, and it
-reaches the generic `==` of Nim for objects, which compares computed floats exactly.
+types widens both to one type first. One set spelled in two ways also gives two types. Exact `==` is
+poisoned for the whole multivector alone. So `==` of two typed values builds, and it reaches the
+generic `==` of Nim for objects, which compares computed floats exactly.
 
 This change lets `=~` take two multivectors of any two types. It compares them over the bases that
-either type holds, by the rule of P07: each difference is weighed against the largest absolute value
-of its part in either multivector. A basis that one type lacks reads zero in that type. So the
-result is the result of both operands widened to one type, and a law holds that equality.
+either type holds, by the rule of P07. That rule weighs each difference against the largest absolute
+value of its part in either multivector. A basis that one type lacks reads zero in that type. So the
+result is that of both operands widened to one type, and a law holds that equality.
 
-The comparison walks three sets of bases in each part, each known at build time: the bases of both
-types, and the bases that one type alone holds. So it reads no basis that its type lacks, since such
-a read asserts. A part that holds no compared basis reads no scale, and its bound is never infinite.
+In each part, the comparison walks three sets of bases, each known at build time. They are the bases
+of both types, and the bases that each type alone holds. So no read reaches a basis that its type
+lacks, since such a read asserts. A part that holds no compared basis reads no scale. Its bound
+would be finite, so the result stays the same.
 
 `m =~ s` now compares m with the scalar s as a multivector of the scalar alone. So the widening by
 hand of P07 goes, and one rule of two types holds for every comparison.
@@ -92,7 +93,7 @@ func `=~`*[A, B: static Bases](m: MultivectorOf[A], n: MultivectorOf[B]): bool =
         if bound == Inf: return false
 
         # Compare each basis of both types, then each basis of one type against zero.
-        when bases_both.card > 0:  # Skip empty set: its `index` returns empty range.
+        when bases_both.card > 0:  # Skip where `A` or `B` is empty: its `index` is empty range.
           for b in part.bases(bases_both):
             if not (abs(m[b] - n[b]) <= bound): return false
         when bases_left.card > 0:
