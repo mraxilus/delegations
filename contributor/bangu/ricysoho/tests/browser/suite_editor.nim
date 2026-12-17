@@ -80,6 +80,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo selci'a poi vasru lo ju'agri poi na mulno ku'o ne'i lo stuzi poi drata
     ##   .i re ju'agri pe pa selci'a cu mintu
     ##   .i pa ju'agri cu vasru zo se .e pa namcu
+  COUNT_PARAGRAPHS_PARTS = 40
+    ## lo klani be lo ju'agri pe le selci'a poi le gunka cu spuda ke'a ta'i lo pagbu to `#1430` toi
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
   WAIT_BOOK = 12000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
@@ -880,6 +882,12 @@ proc barsHolding(word: int): string =
   result = " "
   for k, bar in current().bars:
     if bar.first <= word and word <= bar.last: result.add $k & " "
+
+
+func textParts(lead: string): string =
+  ## pa selci'a poi vasru lo ju'agri poi na mintu to `COUNT_PARAGRAPHS_PARTS` toi
+  ##   .i ro ju'agri cu cfari fi `lead` gi'e vasru pa drata namcu
+  (0..<COUNT_PARAGRAPHS_PARTS).mapIt(lead & " li " & $it & " .i do citka lo plise").join("\n\n")
 
 
 proc paragraphsAmiss(model: Model): string =
@@ -2607,6 +2615,70 @@ proc runSuite() {.async.} =
   expectThat edited.len == 0, "each paragraph of edited text holds what it holds when read " &
       "alone; got `" & edited & "`"
   ended "Edit reads again only paragraph that it changes, and holds what fresh read holds"
+
+  if is_refused:
+    report "  [SKIPPED] Worker answers with each part that it reads, and page counts paragraphs " &
+        "that wait: page without worker reads whole text at once"
+    report "  [SKIPPED] Worker reads paragraphs in view first: page without worker reads whole " &
+        "text at once"
+  else:
+    drawn(cstring(textParts("mi klama le zarci")).toModel(true), none((int, int, bool)))
+    await settled()
+    scrolledTo(0)
+    editor.focused
+    selected(0, 0)
+    editor.inputted("insertText", " ")
+    await settled()
+    let
+      (reads_top, part_top) = partFirst()
+      paragraphs_top = ($current().text).toParagraphs
+      fresh_top = current().text.toModel(true)
+    expectThat partsTaken() > 0 and reads_top == 1 and
+        part_top.waiting == COUNT_PARAGRAPHS_PARTS - 1,
+        "worker answers with part after first paragraph that it reads, and counts rest as " &
+        "waiting; got `" & $reads_top & "` reads and `" & $part_top.waiting & "` waiting"
+    expectThat part_top.words.len > 0 and part_top.words.allIt(
+        it.s >= paragraphs_top[0].a and it.e <= paragraphs_top[0].b + 1),
+        "part holds words of first paragraph alone"
+    expectThat current().words == fresh_top.words and current().bars == fresh_top.bars and
+        current().stops == fresh_top.stops and current().waiting == 0 and
+        DOCUMENT.getElementById("count-waiting").hidden.to(bool),
+        "last answer holds what fresh read holds, and shows no paragraph as waiting"
+    if reads_top >= 0: drawn(part_top, none((int, int, bool)))
+    expectThat not DOCUMENT.getElementById("count-waiting").hidden.to(bool) and
+        shown("#count-waiting-text") == waitingLine(Language.English, COUNT_PARAGRAPHS_PARTS - 1),
+        "drawn part counts paragraphs that wait; got `" & shown("#count-waiting-text") & "`"
+    expectThat current().words.len == part_top.words.len and current().text == fresh_top.text,
+        "drawn part shows whole text, and words of paragraphs that it read alone"
+    drawn(fresh_top, none((int, int, bool)))
+    ended "Worker answers with each part that it reads, and page counts paragraphs that wait"
+
+    drawn(cstring(textParts("do klama le zdani")).toModel(true), none((int, int, bool)))
+    await settled()
+    scrolledTo(heightPage())
+    await nextFrame()
+    let text_ending = current().text.unitsCounted
+    editor.focused
+    selected(text_ending, text_ending)
+    editor.inputted("insertText", " ")
+    await settled()
+    let
+      (reads_end, part_end) = partFirst()
+      paragraphs_end = ($current().text).toParagraphs
+      view = viewAsked()
+      read_end = paragraphs_end.findIt(part_end.words.len > 0 and it.a <= part_end.words[0].s and
+          part_end.words[0].s <= it.b)
+    expectThat reads_end == 1 and read_end > 0 and paragraphs_end[read_end].a <= view.b and
+        paragraphs_end[read_end].b >= view.a,
+        "worker reads first paragraph in view, and not first paragraph of text, when view shows " &
+        "end; got paragraph `" & $read_end & "` for view `" & $view & "`"
+    expectThat part_end.words.allIt(it.s >= paragraphs_end[read_end].a and
+        it.e <= paragraphs_end[read_end].b + 1), "part holds words of that paragraph alone"
+    scrolledTo(0)
+    ended "Worker reads paragraphs in view first"
+  report "  [SKIPPED] Worker reads first paragraphs that scroll shows while it reads: worker " &
+      "takes notice of view between two slices of its read, so no count fixes when notice " &
+      "arrives"
 
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   for text in TEXTS_ALONE:
