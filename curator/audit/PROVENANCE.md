@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 089ffb4759d73e8e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | d65e16c01eb9c3fb2256174cfe1ec1fe2355840c |
+| Pruned  | 87500bab3aa8d4edd839f8f53ff76c665b69b1f8 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -1126,12 +1126,8 @@ on the same merge ref is what holds a stale stamp there.
   real git on a throwaway repository. There a branch older than a change of the checker alone
   passes. One older than a change of the charter, or of the code of the stamp, fails. Verified
   by `suites/test_hooks.nim`: the start hook prints each finding.
-- Verified by hand with `nim r koch check-drift`, 2026-11-12. A scratch branch older than an edit
-  of Output contract reported one finding at `GUIDE.md`. It named `## Output contract` and the
-  command, and said that sections of process move no stamp.
-- Verified by hand, 2026-11-12, with `main` of that scratch repository edited at Toolchain too.
-  A stale head reported one finding, which named both sections and asked for a new stamp. A
-  synthetic merge of that head into `main`, with `main` as the first parent, reported nothing.
+- Verified by hand, 2026-11-12: a merge of a stale head into `main`, with `main` as the first
+  parent, reported nothing.
 - Verified by hand on 2026-11-15, in a throwaway clone at `d4e302682`, whose `main` holds a line
   of `audit.nim` that reports a finding in each tree. A branch older than a change of `audit.nim`
   alone passes `check-drift`, and its `koch check` reports the finding of the base. One older
@@ -1223,11 +1219,8 @@ merge passes, as `judgeMerged` decides.
   on `curator/second-tree`, the branch of #893. Before a merge of `origin/main`, it merged in the
   second tree and recorded the tree of the branch. After that merge, it ran in place and
   recorded the tree of HEAD.
-- Verified by hand on 2026-11-15: the suite fails on each of these faults, put on purpose into a
-  scratch copy of `merge.nim`. They key `koch.nim` and `koch.nim.cfg` alone, build inside the second
-  tree, or clean with no `-d`. They clean a folder that is no worktree, or add with no `--force`.
-  They mark on each exit, drop or zero the exit of a finding, or skip the run of a detached HEAD.
-  They judge in place no checkout, mark a detached HEAD in place, or merge each checkout.
+- Verified by hand on 2026-11-15: the suite fails on each fault put on purpose into a scratch copy
+  of `merge.nim`. The faults run from a key of `koch.nim` alone to a merge of each checkout.
 - Verified by hand on 2026-11-15, in the throwaway clone that Drift names. A passed merge records
   the tree of the branch, so `koch hook push` passes its head and refuses the merge commit. A
   conflict gives one finding, and no mark.
@@ -2167,9 +2160,8 @@ then by a zero exit of `atlas changed`.
 - A restore needs the network only where its checkouts are cold, since the verdict reads no cache.
   Verified by hand on the same copy, with the cache warm and the network cut. `atlas --noexec rep`
   and `atlas changed` each exited 0, also where `rep` moved the checkout from another commit to the
-  commit of the lock. In three runs on that copy, from the tree at `eace8f13c`, `rep` took 0.12 s,
-  0.10 s and 0.10 s. Each run was timed with `date +%s.%N`, on the four-core Intel Xeon 2.10 GHz
-  container of Figures. A run of 2026-11-15 without `dependencies/` exited 1, as it could not clone.
+  commit of the lock. Warm, `rep` took 0.10 s to 0.12 s in three runs on that copy. `date +%s.%N`
+  timed them on the four-core Intel Xeon 2.10 GHz container of Figures.
 - Cost: a dependency used by two projects is cloned twice, since each project restores into its
   own folder. Verified on 2026-11-16 by `git grep deps` over each `atlas.config` at `78c3e19f6`:
   each names `dependencies`, which Atlas reads inside its own project.
@@ -2510,9 +2502,6 @@ driver, where the compiler says why. It goes to stderr, since the runner pipes s
 - Each driver that compiles prints what it printed, and the verb exits 0 for it. Verified by hand,
   2026-11-15, for each project with a `system` verb, on a checkout with no `dependencies/`, as the
   runner holds one.
-- Verified by hand, 2026-11-15, on a copy of `c83a6a204`, the test commit of #934. The verb named
-  `tools/build.nim` of lojban_tagger, with the error of the compiler, and exited 1. The check of
-  section Imports names that driver before any run.
 - Verified by `suites/test_projects.nim`, for a driver that prints, one that the compiler refuses, a
   verb that exits other than 0, and one that prints nothing. Verified by `suites/test_plan.nim`: the
   form that reads the tree and `systemRepository`, which koch calls, each give the finding.
@@ -3564,10 +3553,8 @@ or a read fails.
   refuses the name line with exit 2, and at `d1fe51d42` it passes it with exit 0. Another line still
   exits 2, as does the name line after `mv` alone, until `git add`. `koch check-scope` then passes
   the committed line.
-- Verified by hand on 2026-11-17, on the container of Figures. Each of 17 faults was put on purpose
-  into a scratch copy of `hooks.nim` at `d1fe51d42`, and run against `suites/test_hooks.nim`.
-  Sixteen fail a test of #950, by an assertion or an exception. The one that passes drops the guard
-  on the shape of the path, which saves the runs of git and changes no verdict.
+- Verified by hand on 2026-11-17: 16 of 17 faults put on purpose into `hooks.nim` fail a test of
+  #950. The one that passes drops the guard on the shape of the path, which changes no verdict.
 
 **`hooks.sh` is the one shell file Claude Code runs, and it exists because no Nim can run
 before it.** It reads the pin from the nimble file of this project, so the pin is stated once.
@@ -3722,12 +3709,8 @@ each symbolic link through the nearest part of the path that exists.
 - Verified by hand on 2026-11-12, by fake inputs to the built koch on a contributor branch. It
   refuses `<root>/./x`, `<root>//x`, `..` from a folder inside or outside, a link to the root,
   and a notebook at the top. It passes a notebook in the folder of the branch.
-- Verified by hand on 2026-11-12, by eight faults put on purpose into a scratch worktree of
-  `18eafee60`. Seven fail a suite by an assertion. Four of them break `pathWritten` or
-  `pathReal`: no normal form, `file_path` alone, no link resolved, and the whole path alone. Two
-  break `fileWritten`: no `pathReal`, and a file outside judged. One reads the fallback of
-  `checkoutAt` as spelt. The eighth drops the guard of `fileWritten` for another repository, and
-  fails the suite by `UnpackDefect`.
+- Verified by hand on 2026-11-12: each of eight faults put on purpose into `pathWritten`,
+  `pathReal`, `fileWritten` and `checkoutAt` fails a suite.
 
 ## Hooks on messages
 
