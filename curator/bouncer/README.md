@@ -3,8 +3,8 @@
 The checker of identifiers. It checks each identifier against its type. It reads and writes the
 TypeID of the TypeID specification 0.3.0. Inside each TypeID is a universally unique identifier
 (UUID), as Request for Comments (RFC) 9562 defines it. It makes each new UUIDv7 from the clock
-and the random source of the system. A project that keeps an identifier imports
-`src/bouncer.nim`.
+and the random source of the system. A project pins it through Atlas, or imports
+`src/bouncer.nim` by a relative path where koch compiles both.
 
 Authority replicated: the TypeID specification 0.3.0 of Jetify, with its files of cases, and RFC
 9562 of the Internet Engineering Task Force (IETF), May 2024. The Architect asked for a shared

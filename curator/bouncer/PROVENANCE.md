@@ -17,8 +17,9 @@ source.
 ## Package
 
 **Bouncer is a nimble package that requires its compiler and nothing else.** `src/bouncer.nim` is
-the umbrella, and the modules sit under `src/bouncer/`. A project that keeps an identifier imports
-the umbrella by a relative path, as `audit` reaches crier.
+the umbrella, and the modules sit under `src/bouncer/`. So a project can pin it through Atlas, as
+`curator/assayer` pins `curator/knoller`. A project that koch compiles can import the umbrella by
+a relative path instead, as `audit` reaches crier. No project pins or imports it yet.
 
 **Each import of bouncer is the standard library, or a module inside `src/`.** An import that
 leaves `src/` reaches a sibling project, which an install of the package does not carry. Verified
@@ -121,9 +122,10 @@ before characters, and a first character of `8`. They were also two symbols swap
 
 ## Open questions
 
-- Does the tree need a copy of the Apache License 2.0? `suites/test_typeids.nim` carries the cases of
-  `valid.yml` and `invalid.yml` as data. Section 4 of that licence asks for a copy with each
-  derivative work. Whether short cases of test make such a work is a question for the Architect.
+- Does the tree need a copy of the Apache License 2.0? `suites/test_typeids.nim` carries the
+  cases of `valid.yml` and `invalid.yml` as data. Section 4 of that licence asks for a copy with
+  each derivative work. Whether short cases of test make such a work is a question for the
+  Architect.
 - Should the maker keep its last identifier, and check each new one against it? §6.2, Monotonic
   Error Checking, says it SHOULD. Two identifiers made in one tick would then also sort in the
   order made.
