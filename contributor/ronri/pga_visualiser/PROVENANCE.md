@@ -2724,7 +2724,7 @@ objects. Verified by a read of the emitted code, 2026-10-24: no `nimCopy` stands
 template whose expansion ends in a `block`. Rejected: a `lent` func there, which builds its default
 result, a fresh multivector of 128 bytes, at each call. It then returns the slot of the scene over
 that result. Placing reads each live object once in a frame, so such a func builds 5,038 in each
-still frame of the largest demo, for nothing.
+still frame of the largest demo, for nothing. A `let` of the template copies as much.
 
 **The `block` keeps the read a value.** A write through the template fails to compile, as a write
 through a `lent` func does, on both backends (`test_scene`). The slot alone, as the last line of
@@ -2820,8 +2820,8 @@ stores with no fill.
 Verified by a read of the emitted code of the suite and of probes on 2026-10-24. On C, `geometryAt`
 returns a pointer, and a `block` copies its value into a temporary and out. On JavaScript, a `lent`
 func builds its default result, with `noinit` and without it. Verified by a probe on the same day:
-through a template that ends in the slot alone, a whole write compiles. So do a write of a field
-and a `var` argument.
+through a template that ends in the slot alone, a whole write compiles. So do a write of a field and
+a `var` argument. Probes on 2.4.4, 2026-12-17: a `let` of the template copies from a parameter.
 
 ## Origins
 
@@ -4789,9 +4789,9 @@ the cyclic redundancy check, Lempel–Ziv–Welch and model-view-projection.
 - the FFI-boundary cases of the bridge translate through one `SLOT_NONE` at the return of each proc;
 - browser scripts and `shell.html` use snake_case for data bindings and camelCase for callables.
 
-The six overlay exports for each frame answer from module flat buffers. `nimDragTint` binds the ink,
-and not the colour: `colour` reads a global, so a `let` of it copies. An array literal handed to an
-`openArray` parameter is a `new Float32Array` for each call, which is why the fills are templates.
+The six overlay exports for each frame answer from module flat buffers. An array literal handed to
+an `openArray` parameter is a `new Float32Array` for each call, which is why the fills are
+templates.
 
 The `pga` library is unmodified by request. There is one substantive deviation. `pga.nim:28` asserts
 that its own module doc is the source of truth for names, which makes the notation trap easy to fall
