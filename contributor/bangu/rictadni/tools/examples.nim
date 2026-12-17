@@ -12,8 +12,8 @@
 ##   |---------|-----------------------------------------------------------------------|
 ##
 ##   Every reply of service here is documented shape with illustrative values.
-##   It is never reply captured from service.
-##   Label of each exchange says so, and replay report prints label.
+##     It is never reply captured from service.
+##     Label of each exchange says so, and replay report prints label.
 ##     Reply captured live replaces it once credential exists (open question in PROVENANCE).
 ##   Page sample holds what reader must handle.
 ##   That is redirect, `<meta>` charset of windows-1252, and bytes `93` and `94`.

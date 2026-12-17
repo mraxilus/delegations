@@ -5,8 +5,9 @@
 ##   Entries keep order of list: gismu and cmavo carrying rafsi, alphabetically.
 ##   Rafsi of each word stand in gismu list of `ricysoho`, entry for entry.
 ##   Derived from material Logical Language Group placed in public domain.
-##   Facts of derivation stated here as group asks: columns cut to fields of `entries.nim`.
-##   Carriage returns removed, spaces at field ends trimmed.
+##   Facts of derivation stated here as group asks:
+##     Columns cut to fields of `entries.nim`.
+##     Carriage returns removed, spaces at field ends trimmed.
 ##   Further information about Lojban: Logical Language Group, Inc.
 ##   Its address is 2904 Beau Lane, Fairfax VA 22031 USA, https://www.lojban.org/.
 

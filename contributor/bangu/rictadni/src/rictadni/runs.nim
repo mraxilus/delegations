@@ -14,11 +14,11 @@
 ##   Run ending where group ends holds its head.
 ##   Conversion converts that head (5.11), and abstraction turns it to event (12.12).
 ##   So `se ke vreji se ciska` holds `se ciska` changed.
+##     Modifier inside converted group keeps its places.
+##     `se ke se ciska vreji` holds `se ciska` unchanged, yet `se ciska vreji` converted (12.11).
 ##   Negation denies every part of group (15.4), so `na'e ke se ciska vreji` holds none unchanged.
 ##   Group that run leaves open must end where run ends.
 ##   Else group in tag runs on, and its cmavo bind more than in run.
-##     Modifier inside converted group keeps its places.
-##     `se ke se ciska vreji` holds `se ciska` unchanged, yet `se ciska vreji` converted (12.11).
 ##   Role of each cmavo is read from its selma'o, as cmavo list of parser gives it (chapter 20):
 ##     KE opens group, KEhE closes it, NA and NAhE deny.
 ##     Fold makes no other cmavo deny, so test is exact.

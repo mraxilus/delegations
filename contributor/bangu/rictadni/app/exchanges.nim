@@ -46,10 +46,10 @@
 ##     Cost: each hop and service request opens new connection, and new TLS handshake for https.
 ##     No connection is reused.
 ##   `send` pins host of https URL on its context before client exists.
-##   Async client of `std/httpclient` checks no name on Nim 2.2.12.
-##   On 2.4.0 it reads common name of subject even where leaf holds DNS names
-##       (`X509_CHECK_FLAG_ALWAYS_CHECK_SUBJECT`).
-##   RFC 6125 section 6.4.4 forbids that.
+##     It does so since async client of `std/httpclient` checks no name on Nim 2.2.12.
+##     On 2.4.0 that client reads common name of subject even where leaf holds DNS names
+##         (`X509_CHECK_FLAG_ALWAYS_CHECK_SUBJECT`).
+##     RFC 6125 section 6.4.4 forbids that.
 ##   Name pins as name, address as address, other kind cleared.
 ##   So trusted leaf naming other host is refused before any byte of request leaves.
 ##   Test of `test_exchanges.nim` holds that over each leaf and host.
@@ -61,7 +61,7 @@
 ##   Absolute name pins without dot that closes it, as certificate names host without it.
 ##   Curl pins it so too.
 ##   Client takes host without that dot too.
-##   Async client of Nim 2.4.0, unlike that of 2.2.12, checks certificate against host it dials.
+##   It does so since on Nim 2.4.0, unlike 2.2.12, it checks certificate against host it dials.
 ##   It checks host it tunnels to and names for SNI too.
 ##   Address closing with dot is refused, since client would dial address where pin holds name.
 ##     Cost: lookup, tunnel and `Host` take absolute name without its dot.
@@ -122,8 +122,8 @@
 ##   `isURL` takes URL alone whose authority splits as RFC 3986 section 3.2 splits it
 ##       (`isAuthority`).
 ##   `isEndpoint`, `redirect` and proxy check of `send` follow it.
-##   Client of `std/uri` joins digits after each colon into one port, and drops each bracket of
-##       host.
+##   They do so since client of `std/uri` joins digits after each colon into one port.
+##   That client drops each bracket of host too.
 ##   So `127.0.0.1:80:90` would reach port 8090, which URL never names.
 ##     Cost: IPvFuture and zone of IPv6 address are refused, as URL Standard of WHATWG refuses them.
 ##     So is proxy at either, or at name in brackets.
@@ -154,8 +154,8 @@
 ##     Cost: service reading key from `x-api-key` alone answers 401.
 ##   Exchange file is frame, then message of `exchanges.proto`.
 ##   `exchanges_schema.nim` declares types of that message.
-##   `protobuf_serialization` writes and reads message.
 ##   Data one program writes and another reads is Protocol Buffers (CONTRIBUTOR.md, Data).
+##   So `protobuf_serialization` writes and reads message.
 ##   Decoder reads message cut between two fields as fewer fields.
 ##   So frame opens file, and reader checks it whole before any byte decodes.
 ##   Frame is `LINE_FORMAT_EXCHANGE`, then length and checksum of message.
@@ -215,7 +215,7 @@
 ##   Value naming no port, or empty one, takes port 1080, as curl assumes, where client would dial
 ##       80.
 ##   Port is read as RFC 3986 section 3.2 splits it (`readPort`).
-##   `parseUri` reads every colon after unclosed `[` into host.
+##   It is read so since `parseUri` reads every colon after unclosed `[` into host.
 ##   Value from which no port splits stays as written.
 ##     Host is read without its one closing dot, as pin and dial read it.
 ##     Curl reads it so against bypass list too.
@@ -485,10 +485,9 @@ func removeDotSegments(path: string): string =
   ## Remove segments `.` and `..` from path, i.e. remove_dot_segments of RFC 3986 section 5.2.4.
   ##   Branches run its steps `A` to `E` in order, input buffer being path from index `at`.
   ##   No step copies rest of path, and step `C` scans back over segment it drops alone.
-  ##   So time grows linearly with path.
-  ##   Location of up to 1,000,000 bytes `send` reads may fill path.
-  ##   Location of 128 KiB of `/a` resolved within 5 ms.
-  ##   That is measured 2026-10-29, release build on x86-64.
+  ##   So time grows linearly with path, as measured 2026-10-29, release build on x86-64.
+  ##     Location of up to 1,000,000 bytes `send` reads may fill path.
+  ##     Location of 128 KiB of `/a` resolved within 5 ms.
   ##   `/.` and `/..` closing path leave `/` as input, which step `E` moves to output.
   ##   So branch adds it and ends.
   var at = 0
@@ -541,8 +540,8 @@ func resolve(reference, base: Reference): Reference =
 func lowercaseScheme(url: string): string =
   ## Convert scheme of URL to lowercase as `toReference` splits it.
   ##   RFC 3986 section 6.2.2.1 normalizes it so.
-  ##   Section 3.1 compares scheme without case.
-  ##   Client of `std/httpclient` compares it with case.
+  ##   It converts since section 3.1 compares scheme without case, and client of `std/httpclient`
+  ##       with case.
   ##   Rest of URL kept as written, since `toText` recomposes what `toReference` splits.
   var reference = url.toReference
   if reference.scheme.isSome: reference.scheme = some(reference.scheme.get.toLowerAscii)

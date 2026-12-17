@@ -26,12 +26,13 @@
 ##   Rafsi of each word stand in gismu list of `ricysoho`, which reads them by rules of CLL.
 ##   English gives meaning, never validity, so it stays here, as Architect ruled.
 ##   Type takes qualifier `English`.
-##   Parser exports its own `EntryGismu` from module of this name, which no qualifier tells apart.
+##   It does so since parser exports its own `EntryGismu` from module of this name.
+##   No qualifier tells two modules of one name apart.
 ##   Word stays beside English, so `english.nim` holds both lists to one order.
 ##   Fields every line holds take `{.requiresInit.}` (CONTRIBUTOR.md, Data).
-##   So constructor lacking one fails compile, naming entry.
-##   Fields are word, keyword and definition of gismu; word, notation, parts and gloss of lujvo.
-##   Hint is empty by right, so stays unmarked.
+##     So constructor lacking one fails compile, naming entry.
+##     Fields are word, keyword and definition of gismu; word, notation, parts and gloss of lujvo.
+##     Hint is empty by right, so stays unmarked.
 ##     Notation needs it most: its zero value `Lojban` would read English line as lojban.
 ##     Cost: `var` of entry needs value, and `mapIt` over entries fails compile.
 ##     `mapIt` fails since it declares `var it`; suites read fields by loop or `collect`.

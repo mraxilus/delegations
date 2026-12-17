@@ -100,7 +100,7 @@
 ##   Then it renames sibling.
 ##     Cost: no other user, group included, reads exchange file; sharing one takes copy or `chmod`.
 ##   Record and replay refuse directory every user may write, as `/tmp`, before any read or send.
-##   Other user could plant link where exchange file goes.
+##   They do so since other user could plant link where exchange file goes.
 ##     Path of exchange file joins directory and name as written.
 ##     Each parent made is directory cut at its last `/`, never normalized.
 ##     So kernel resolves what that check stats.

@@ -51,8 +51,9 @@ const  #  Fix paths, width, letters and notice of lists rendered.
   LETTERS_LOJBAN = {'a'..'z', '\''}  ## Hold characters word of kept lujvo line may hold.
   NOTICE = [
     "Derived from material Logical Language Group placed in public domain.",
-    "Facts of derivation stated here as group asks: columns cut to fields of `entries.nim`.",
-    "Carriage returns removed, spaces at field ends trimmed.",
+    "Facts of derivation stated here as group asks:",
+    "  Columns cut to fields of `entries.nim`.",
+    "  Carriage returns removed, spaces at field ends trimmed.",
     "Further information about Lojban: Logical Language Group, Inc.",
     "Its address is 2904 Beau Lane, Fairfax VA 22031 USA, https://www.lojban.org/.",
   ]
@@ -88,7 +89,8 @@ func isLetters(text: string): bool =
 func toEntryLujvo(line: string): Option[EntryLujvo] =
   ## Read one line of `lujvo.txt`; `none` where it has neither well-formed shape.
   ##   `word:part+part:gloss:places` writes tanru in lojban; `word#keyword+keyword:gloss:places`
-  ##   writes it in English keywords. Gloss opening `$` is place structure, so no gloss.
+  ##       writes it in English keywords.
+  ##   Gloss opening `$` is place structure, so no gloss.
   let fields = line.split(':', maxsplit = 3)
   if fields.len < 2 or ' ' in fields[0]: return none(EntryLujvo)
   let entry =

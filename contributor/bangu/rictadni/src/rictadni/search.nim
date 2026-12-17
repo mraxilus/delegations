@@ -23,12 +23,12 @@
 ##   Tag matches where its tanru units hold tanru units of term unbroken, in order.
 ##   Architect ruled that search for `selci'a` lists first each entity whose tag holds `se` right
 ##       before `ciska`.
-##   That holds wherever pair stands, as `selci'a`, `selci'avei` and `veirselci'a` do.
+##   Ruling holds wherever pair stands, as `selci'a`, `selci'avei` and `veirselci'a` do.
 ##   By same ruling, net result of cmavo around pair decides.
 ##   By same ruling, longer term ranks by unbroken run too.
 ##   By same ruling, search for `ciska` gives no priority.
 ##   English term ranks nothing, as Architect ruled.
-##   Ruling on rank names term typed in lojban.
+##   That holds since ruling on rank names term typed in lojban.
 ##   Word may lead to several meanings, and one holding cmavo would rank what user may not mean.
 ##   E.g. `writing` would rank jokes by `xajmi se finti`.
 ##     Tanru units, not words: SE binds only following brivla or "equivalent unit" (CLL 9.4).

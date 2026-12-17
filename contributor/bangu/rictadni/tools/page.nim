@@ -232,8 +232,8 @@ proc collected(chromium, page: string): JsonNode =
 proc passesSuite(chromium, page: string): bool =
   ## Run suite on page in each mode, before script of page, and print what it logged; each passes.
   ##   Suite runs inside function of its own.
-  ##   Each program Nim compiles to JavaScript declares same global names.
-  ##   So second program on page would replace those of first.
+  ##     It does so since each program Nim compiles to JavaScript declares same global names.
+  ##     So second program on page would replace those of first.
   result = true
   let
     at = page.rfind("<script>")

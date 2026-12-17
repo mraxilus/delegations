@@ -100,8 +100,8 @@
 ##   Text given is capped at `COUNT_WORDS_MAX` words too, since bytes cap no words.
 ##   64 bytes hold lujvo of 18.
 ##     Cost: lujvo of more words given as text fails as `Long`, though count follows `readTag`.
-##     So word cap saves none of its time, only listing and printing of gismu and report:
-##     2.81 µs at most for 18 words, over four runs (measured, PROVENANCE, Figures).
+##       So word cap saves none of its time, only listing and printing of gismu and report.
+##       Those take 2.81 µs at most for 18 words, over four runs (measured, PROVENANCE, Figures).
 ##     Cap is project choice (open question in PROVENANCE).
 ##   Failure keeps reason of reader whole, made printable as word is read.
 ##   So `explain` reads no value again: escape of detail never reaches reader.
@@ -303,11 +303,11 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
   ELEMENTS_RAW = ["iframe", "noscript", "script", "style"]
     ## Hold elements whose content is raw text, and no text of page.
     ##   HTML tokenizer reads no markup inside them until own closing element.
-    ##   Cost: `title` and `textarea` read as markup.
-    ##   HTML tokenizer reads their content as text, decoding references alone (RCDATA state).
-    ##   So tag or comment inside them drops.
-    ##   Raw element opened inside them runs to own closing element.
-    ##   It drops rest of page where none follows (open question in PROVENANCE).
+    ##   Cost: `title` and `textarea` read as markup here, whereas HTML reads them as text.
+    ##     So tag or comment inside them drops.
+    ##     Raw element opened inside them runs to own closing element.
+    ##       It drops rest of page where none follows (open question in PROVENANCE).
+    ##     HTML tokenizer decodes references alone in their content (RCDATA state).
   ELEMENTS_SKIPPED = ["math", "object", "svg", "template"]
     ## Hold elements whose content is markup, and no text of page.
   SPACES_MARKUP = {'\t', '\n', '\f', '\r', ' '}
@@ -367,7 +367,7 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     0x2028..0x202F, 0x205F..0x2064, 0x2066..0x2069, 0x3000..0x3000, 0xFEFF..0xFEFF,
   ]
     ## Hold code points no reader sees, merged as ranges.
-    ##   `White_Space` of Unicode, i.e. `9`-`D`, `20`, `85`, `A0` and `1680`.
+    ##   `White_Space` of Unicode, which holds `9`-`D`, `20`, `85`, `A0` and `1680`.
     ##   `White_Space` holds `2000`-`200A`, `2028`, `2029`, `202F`, `205F` and `3000` too.
     ##   Controls of category Cc, `0`-`1F` and `7F`-`9F`.
     ##   Default-ignorable format marks `AD`, `200B`-`200F` and `202A`-`202E`.
@@ -710,7 +710,7 @@ func findCloseComment(markup: string, at: int): int =
   ##   So does `>` after `--!` past `<!--`.
   ##   `markup.len` where none closes.
   ##   Rejected: one search for `-->` and one for `--!>`.
-  ##   Page lacking either sends that search to its end for every comment.
+  ##     It is rejected since page lacking either sends that search to its end for every comment.
   var close = markup.find('>', at + 4)
   while close >= 0:
     if markup.continuesWith("--", close - 2) or
@@ -889,8 +889,8 @@ func readMeta(head: string, at: var int): string =
   ##   Label is that of `charset`, or of `content` where `http-equiv` is `content-type`.
   ##   UTF-16 read as `utf-8`, `x-user-defined` as `windows-1252`.
   ##   Empty where meta names none, or where bytes run out.
-  ##   Label is first token of value (`readLabel`), failing where empty alone.
   ##   Lists here hold labels of three encodings, not every label of WHATWG Encoding Standard.
+  ##   So label is first token of value (`readLabel`), failing where empty alone.
   ##     Cost: value naming no encoding is taken, where HTML reads on to next meta (step 13):
   ##       `latin1/` reads as `latin1`, and `bogus` refuses page.
   var
@@ -1056,7 +1056,8 @@ func toElement*(passage: Passage): string =
 func toPromptAlone*(passage: Passage): string =
   ## Render one user turn for service with no system role and no schema, i.e. `sample` of page.
   ##   System text first, then passage element, then shape of answer in words.
-  ##   No schema holds that shape; reader still checks each element (`readAnswer`).
+  ##   Shape goes in words since no schema holds it.
+  ##   Reader still checks each element (`readAnswer`).
   ##   Cost: system text goes uncached with each call.
   ##   Pattern of five letters is asked, not held, so more elements can drop.
   PROMPT_SYSTEM & "\n\n" & passage.toElement & "\n\n" & SHAPE_ANSWER_WORDS
@@ -1292,7 +1293,7 @@ func readClaude(status: int, parsed: Option[JsonNode]): Answer =
   ## Read reply of Messages API: error by status, then stop reason, then text blocks by type.
   ##   Refusal names category, recommended model and explanation, each where given.
   ##   Explanation is shown, never parsed, as refusals and fallback page asks.
-  ##   Its text is unstable.
+  ##   That holds since its text is unstable.
   if status notin 200..299:
     return readError(status, if parsed.isSome: parsed.get else: newJNull())
   if parsed.isNone or parsed.get.kind != JObject:

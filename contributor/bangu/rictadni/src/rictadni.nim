@@ -31,7 +31,7 @@
 ##   English here follows that list entry for entry (`english.nim`).
 ##   `Reference`, `toReference` and its `toText` stay off surface.
 ##   `suggestions` exports them for `app/exchanges.nim` alone.
-##   It imports that module itself (Article I.6).
+##   `app/exchanges.nim` imports that module itself (Article I.6).
 
 {.experimental: "strictFuncs".}
 
