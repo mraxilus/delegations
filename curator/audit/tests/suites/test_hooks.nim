@@ -208,6 +208,28 @@ The gap list reads the baseline of each algebra.
     "5th, 50th and 95th percentiles.\n- Count: findings that the report ranks: 3, 6 and 11, as " &
     "the 5th, 50th and 95th percentiles.\n"
     ## Hold block of bullets of number of each unit, as GUIDE.md wrote it before tables.
+  DECISION_SECOND = """
+
+**⚠️ #310D2. Keep the glossary of the book?** It blocks this delegate, and its ruling goes on
+#310. The book defines each term.
+
+- **a. Keep** (60%): the glossary stays.
+- **b. Drop** (40%): the glossary goes.
+
+**I predict you choose a**, because you kept it before.
+
+**I recommend a (70%)**, because the book defines each term.
+
+**Delay costs:** #331 stays a draft.
+"""
+    ## Hold second decision of #310, which `SIGNOFF` gains before its fact.
+  TIMESTAMP_RULING = "2026-12-14T02:11:48.752Z"  ## Hold `timestamp` of each message of ruling.
+  COMMAND_RULE = "<command-name>/rule</command-name>\n            " &
+    "<command-message>rule</command-message>\n            <command-args>10D1 b</command-args>"
+    ## Hold `/rule` typed with ruling, in tags of order harness writes for `/compact`.
+  COMMAND_RULE_MESSAGE = "<command-message>rule</command-message>\n" &
+    "<command-name>/rule</command-name>\n<command-args>#310D1 b</command-args>"
+    ## Hold `/rule` typed with ruling, in tags whose order opens with message.
   CLAIMS_BULLETS = ["tokens summed over its requests: 100,000, 160,000 and 300,000",
     "cost at list price: $0.40, $0.90 and $2.00", "time to its report, in minutes: 5, 12 and 30",
     "Count: findings that the report ranks: 3, 6 and 11"]
@@ -236,6 +258,19 @@ func lineUser(text: string, kind = ""): string =
   let entry =
     if kind.len == 0: %*{"type": "user", "message": {"content": text}}
     else: %*{"type": "user", "origin": {"kind": kind}, "message": {"content": text}}
+  $entry & "\n"
+
+
+func lineArchitect(text: string; uuid = "u1"; is_queued = false): string =
+  ## Write transcript line of message Architect typed, with `uuid`, `timestamp` and `sessionId`.
+  ##   Message typed inside model turn arrives queued, as attachment `queued_command`.
+  let entry =
+    if is_queued:
+      %*{"type": "attachment", "uuid": uuid, "timestamp": TIMESTAMP_RULING, "sessionId": "s1",
+        "attachment": {"type": "queued_command", "prompt": text, "origin": {"kind": "human"}}}
+    else:
+      %*{"type": "user", "uuid": uuid, "timestamp": TIMESTAMP_RULING, "sessionId": "s1",
+        "origin": {"kind": "human"}, "message": {"content": text}}
   $entry & "\n"
 
 
@@ -2975,6 +3010,85 @@ suite "Hooks":
     for plain in ["why is capnproto excluded?", "Is decide already a skill", "yes, build it",
         "show it in 3d", "a 2d view", "read the file", "the page refreshes", "show it again"]:
       check contextPrompt(plain).len == 0
+
+
+  test "turn reads ruling in each form of GUIDE.md as pick of decision of last sign-off (#1435)":
+    for ruling in ["#310D1 b", "10D1 b", "0D1 b", "D1 b", "d1b", "b", "B", "b.", "**b**", "D1: b",
+        "D1 = b", "Fine. D1 b", "D1 b, since the glossary costs little", "D1 b, since b costs less",
+        "D1 b, but a performance claim can be a time", "/rule #310D1 b", COMMAND_RULE,
+        COMMAND_RULE_MESSAGE]:
+      let picks = (lineSaid(SIGNOFF) & lineArchitect(ruling) & lineSaid("Done.")).parseTurn.picks
+      check picks.len == 1
+      if picks.len == 1:
+        check picks[0] == Pick(
+          name: "#310D1",
+          question: "Keep the names `rga4d` and `cga5d` in the tests?",
+          options: @[OptionChoice(chance: 0.75, label: "Keep"),
+            OptionChoice(chance: 0.25, label: "Rename")],
+          chosen: 1,
+          turn: 1,
+          position: 1,
+          uuid: "u1",
+          timestamp: TIMESTAMP_RULING,
+          delegate: "s1",
+        )  # each form of ruling GUIDE.md gives, and `/rule` in each form harness writes
+
+
+  test "ruling that leaves choice open, names no option or fits no decision gives no pick":
+    for open in ["D1 explain", "5D1 explain", "D1 a bit more", "D1 a?", "D1 a or b", "D1 a/b",
+        "D1 c", "D2 a", "#311D1 a", "what does a mean", "a bit more", "D1 a, then D1 b",
+        "a or b", "So just log what I chose", "D1", ""]:
+      check (lineSaid(SIGNOFF) & lineArchitect(open) & lineSaid("Done.")).parseTurn.picks.len == 0
+    check (lineArchitect("D1 a") & lineSaid("Done.")).parseTurn.picks.len == 0  # no sign-off
+
+    # Read word before name, or other option later in its sentence, as one that binds ruling.
+    #   Cost: ruling in prose, as `Go with D1 b.`, and letter beside other words give none too.
+    for bound in ["Not D1 a.", "Don't pick D1 a.", "I would not choose D1 a.", "Explain D1 a.",
+        "Why D1 a.", "/explain D1 a", COMMAND_RULE.replace("rule", "explain"), "D1 a, b",
+        "D1 a, then b", "D1 a, unless b is cheaper", "A, please explain the cost.", "b, thanks",
+        "Go with D1 b."]:
+      check (lineSaid(SIGNOFF) & lineArchitect(bound) & lineSaid("Done.")).parseTurn.picks.len == 0
+
+    # Read later sign-off that asks nothing, so ruling fits none.
+    let none = SIGNOFF.split("**Decisions:**")[0] & "**Decisions:** None.\n\n**Next step:** Done.\n"
+    check (lineSaid(SIGNOFF) & lineSaid(none) & lineArchitect("D1 a")).parseTurn.picks.len == 0
+
+
+  test "ruling ends wait of its decision, so later letter alone answers one that still waits":
+    let
+      two = SIGNOFF.replace("\n**ℹ️ #331D1.", DECISION_SECOND & "\n**ℹ️ #331D1.")
+      named = (lineSaid(two) & lineArchitect("D1 a and D2 b") & lineSaid("Done.")).parseTurn.picks
+    check named.mapIt((it.name, it.chosen, it.position)) == @[("#310D1", 0, 1), ("#310D2", 1, 2)]
+    check named[1].options.mapIt(it.chance) == @[0.6, 0.4]
+    check (lineSaid(two) & lineArchitect("a")).parseTurn.picks.len == 0  # two decisions wait
+    let later = (lineSaid(two) & lineArchitect("D2 b") & lineSaid("Done.") &
+      lineArchitect("a", uuid = "u2") & lineSaid("Done.")).parseTurn.picks
+    check later.mapIt((it.name, it.chosen, it.turn, it.uuid)) ==
+      @[("#310D2", 1, 1, "u1"), ("#310D1", 0, 2, "u2")]
+    check (lineSaid(two) & lineArchitect("#310D1 a\n#310D2 b")).parseTurn.picks.len == 2
+    for both in ["D1a D2b", "D1 a D2 b", "D1 a; D2 b"]:  # name after ruling opens next one
+      check (lineSaid(two) & lineArchitect(both)).parseTurn.picks.len == 2
+    check (lineSaid(two) & lineArchitect("D1 a or D2 b")).parseTurn.picks.len == 0
+
+
+  test "message typed inside turn rules as any other, and fact neither waits nor gives pick":
+    let queued = lineSaid(SIGNOFF) & linesCall("ls") & lineArchitect("D1 a", is_queued = true)
+    check queued.parseTurn.picks.mapIt(it.name) == @["#310D1"]
+    check (lineSaid(SIGNOFF) & lineArchitect("#331D1 a")).parseTurn.picks.len == 0
+    check (lineSaid(SIGNOFF) & lineArchitect("a")).parseTurn.picks.mapIt(it.name) == @["#310D1"]
+    check (lineSaid(SIGNOFF) & lineUser("D1 a")).parseTurn.picks.len == 0  # wake, no Architect
+
+
+  test "decision whose options forecast no ruling gives no pick, yet waits as any other":
+    let
+      two = SIGNOFF.replace("\n**ℹ️ #331D1.", DECISION_SECOND & "\n**ℹ️ #331D1.")
+      unsummed = two.replace("(25%)", "(20%)")
+      unordered = two.replace("(75%)", "(15%)").replace("(25%)", "(85%)")
+    for faulty in [unsummed, unordered, two.replace("#310D1.", "D1.")]:
+      check (lineSaid(faulty) & lineArchitect("D1 a")).parseTurn.picks.len == 0
+      check (lineSaid(faulty) & lineArchitect("a")).parseTurn.picks.len == 0  # two still wait
+      check (lineSaid(faulty) & lineArchitect("D2 b")).parseTurn.picks.mapIt(it.name) ==
+        @["#310D2"]
 
 
   test "turn reads each skill harness loaded, and each read, since last message of Architect":

@@ -356,6 +356,25 @@ type  #  TODO: Document.
     thinking*: seq[Place]  ## Locate each item of type `thinking` or `redacted_thinking`.
     texts*: seq[Place]  ## Locate each item of type `text`.
 
+  Pick* = object
+    ## Define ruling of Architect on decision of sign-off, with chance of pick of each option.
+    ##   Log of claims scores it as question of several outcomes (#1435).
+    name*: string  ## Name decision whole, as `#1435D2`.
+    question*: string  ## Hold question of its heading.
+    options*: seq[OptionChoice]  ## List each option, in order of letters (#1441).
+    chosen*: int  ## Locate option that ruling names, from 0, so `0` is `a`.
+    turn*: int  ## Locate model turn holding message of ruling, by index from 0.
+    position*: int  ## Count rulings of that message up to this one, from 1.
+    uuid*: string  ## Hold `uuid` of entry of message; empty where entry gives none.
+    timestamp*: string  ## Hold `timestamp` of that entry, in ISO 8601; empty where it gives none.
+    delegate*: string  ## Hold `sessionId` of that entry, which names delegate; empty where none.
+
+  OptionChoice* = object
+    ## Define one option of decision: chance of its pick, and its label.
+    ##   Log of claims writes it as message `OptionChoice` of `claims.proto` (`claims_log.nim`).
+    chance*: float  ## Hold chance of pick of option, as fraction.
+    label*: string  ## Name option, as decision of sign-off gives it.
+
   Turn* = object  ## Define what transcript says about turn since last message of person.
     calls*: seq[Call]  ## List tool calls in order.
     skills*: seq[string]
@@ -370,6 +389,8 @@ type  #  TODO: Document.
       ##   Oldest comes first.
       ##   Empty where no entry names message of Architect by `origin.kind`.
     subagents*: Subagents  ## Hold what whole transcript says about subagents, by model turn.
+    picks*: seq[Pick]
+      ## List each ruling of Architect on decision of last sign-off before it, in order (#1435).
 
   Word = object  ## Define one word of shell text, as shell passes it to command.
     text: string  ## Hold word with quotes and escapes taken out.
@@ -583,6 +604,26 @@ const  #  TODO: Document.
   MARK_SKILL = "Base directory for this skill: "
     ## Open text harness writes in user entry as it loads skill, before path of its folder.
   LETTERS_OPTION = {'a' .. 'd'}  ## List letters that name option of decision.
+  LETTERS_WORD = {'a'..'z', '0'..'9'}
+    ## List characters of lowercase word of message, as `wordsPrompt` reads it.
+  SEPARATORS_RULING = Whitespace + {':', '=', ','}
+    ## List characters that may stand between name of decision and letter of its ruling.
+  CLOSINGS_RULING = {'\n', '!', '(', ')', ',', '.', ';'}
+    ## List characters after letter of ruling that end it, before any word that follows.
+  OPENINGS_RULING = {'\n', '!', '&', ',', '.', ':', ';', '?'}
+    ## List characters before name of decision that open its ruling, as line or clause opens.
+  ENDINGS_SENTENCE = {'\n', '!', '.', ';', '?'}
+    ## List characters that end sentence of ruling, past which no letter leaves it open.
+  LETTERS_ALTERNATIVE = LETTERS_OPTION - {'a'}
+    ## List letters alone later in sentence of ruling that name other option, so leave it open.
+    ##   `a` reads as article there, as in `D4 a, but a performance claim can be a time`.
+  WORD_AND = "and"  ## Spell word that joins two rulings, as `D1 a and D2 b`.
+  WORD_OR = "or"  ## Spell word after letter that leaves choice open, as `D2 a or b`.
+  COMMAND_RULE = "/rule"  ## Spell command of skill whose words Architect may type as ruling.
+  TAG_COMMAND = "<command-"  ## Open tag harness may write around command typed.
+  TAG_NAME_RULE = "<command-name>/rule</command-name>"  ## Spell tag of name of `/rule`.
+  TAG_ARGUMENTS_OPEN = "<command-args>"  ## Open words typed after command, in tags.
+  TAG_ARGUMENTS_CLOSE = "</command-args>"  ## Close words typed after command, in tags.
   DIRECTORY_AGENTS* = ".claude/agents"
     ## Name folder whose `*.md` templates name each kind of subagent by `name:` of front matter.
   TOOL_AGENT = "Agent"  ## Name tool that starts subagent.
@@ -4787,14 +4828,24 @@ func wordsPrompt(message: string): seq[string] =
       word = ""
 
 
-func isNamingDecision(word: string): bool =
-  ## Decide whether lowercase word opens with name of decision, as `d2`, `38d2` or `1138d2`.
-  ##   `wordsPrompt` drops `#` of whole name, and letter of ruling may follow glued, as `d1a`.
-  ##   Cost: hash that opens with digits, then `d` and digit, as `1d4e9f0`, names `/rule` too.
-  ##     Line is hint and refuses nothing.
+func nameRuling(word: string): tuple[home: string, number, stop: int] =
+  ## Read name of decision that opens lowercase word, as `38d2` of `38d2a`, and index past it.
+  ##   Home holds digits Architect typed before `d`, maybe last ones alone, as `38` of `#1138`.
+  ##     `wordsPrompt` drops `#` of whole name.
+  ##   `stop` is 0 where word opens with no name.
   var at = 0
   while at < word.len and word[at] in Digits: inc at
-  at + 1 < word.len and word[at] == 'd' and word[at + 1] in Digits
+  if at >= word.len or word[at] != 'd': return
+  let (number, stop) = word.numberAt(at + 1)
+  if stop > at + 1: result = (home: word[0..<at], number: number, stop: stop)
+
+
+func isNamingDecision(word: string): bool =
+  ## Decide whether lowercase word opens with name of decision, as `d2`, `38d2` or `1138d2`.
+  ##   Letter of ruling may follow glued, as `d1a`.
+  ##   Cost: hash that opens with digits, then `d` and digit, as `1d4e9f0`, names `/rule` too.
+  ##     Line is hint and refuses nothing.
+  word.nameRuling.stop > 0
 
 
 func isRuling(words: openArray[string]): bool =
@@ -4802,6 +4853,177 @@ func isRuling(words: openArray[string]): bool =
   ##   It names one, in any form Architect may type, or is one option letter alone.
   if words.len == 1 and words[0].len == 1 and words[0][0] in LETTERS_OPTION: return true
   words.anyIt(it.isNamingDecision)
+
+
+func isOpeningRuling(words: openArray[tuple[text, before: string]]; k: int): bool =
+  ## Decide whether name of decision at word `k` of message opens ruling, as `rulingsIn` reads it.
+  ##   It opens message, or line or clause after one of `OPENINGS_RULING`.
+  ##   It follows `and`, or ruling before it, as `D2` of `D1 a D2 b` or of `d1a d2b`.
+  ##   Any other word before it binds it, as `Not D1 a`, `Explain D1 a` and `Go with D1 b` do.
+  if k == 0 or words[k].before.anyIt(it in OPENINGS_RULING): return true
+  let (prev, name) = (words[k-1].text, words[k-1].text.nameRuling)
+  if prev == WORD_AND: return true
+  if name.stop > 0: return prev.len == name.stop + 1 and prev[^1] in LETTERS_OPTION
+  k >= 2 and prev.len == 1 and prev[0] in LETTERS_OPTION and words[k-2].text.isNamingDecision and
+    words[k-1].before.allCharsInSet(SEPARATORS_RULING)
+
+
+func isClosingRuling(
+  words: openArray[tuple[text, before: string]]; afters: openArray[string]; k: int
+): bool =
+  ## Decide whether letter of word `k` of message ends ruling, as `rulingsIn` reads it.
+  ##   Line end or one of `CLOSINGS_RULING` follows it, or name of next decision, alone or after
+  ##       `and`.
+  ##   `?`, `/` and `or` after it leave choice open, so none ends there.
+  ##   Other letter alone later in its sentence leaves it open too, as `b` of `D1 a, then b`.
+  ##     Letter after name is that name's, as `b` of `D1 a, D2 b` (`rulingsIn`).
+  let after = afters[k]
+  if '?' in after or '/' in after: return false
+  if k < words.high:
+    let next = words[k+1].text
+    if next == WORD_OR: return false
+    if not (after.anyIt(it in CLOSINGS_RULING) or next.isNamingDecision or
+        (next == WORD_AND and k + 2 < words.len and words[k+2].text.isNamingDecision)):
+      return false
+
+  # Find other option named later in sentence of ruling.
+  let letter = words[k].text[^1]
+  for j in k + 1 .. words.high:
+    if words[j].before.anyIt(it in ENDINGS_SENTENCE): break
+    let w = words[j].text
+    if w.len == 1 and w[0] in LETTERS_ALTERNATIVE - {letter} and
+        not words[j-1].text.isNamingDecision:
+      return false
+  true
+
+
+func textRuling(message: string): string =
+  ## Read words of message that may rule: words typed after `/rule`, else whole message.
+  ##   Harness writes command typed as plain text, as `/refresh` of delegate `c2bb26f2`.
+  ##     `test_hooks.nim` models form in tags too, whose words stand in `<command-args>`.
+  ##   Command in tags other than `/rule` rules nothing.
+  let text = message.strip
+  if text.startsWith(TAG_COMMAND):
+    let (at, stop) = (text.find(TAG_ARGUMENTS_OPEN), text.find(TAG_ARGUMENTS_CLOSE))
+    if TAG_NAME_RULE notin text or at < 0 or stop < at: return ""
+    return text[at+TAG_ARGUMENTS_OPEN.len..<stop]
+  let is_rule = text.startsWith(COMMAND_RULE) and
+    (text.len == COMMAND_RULE.len or text[COMMAND_RULE.len] in Whitespace)
+  if is_rule: text[COMMAND_RULE.len..^1] else: message
+
+
+func rulingsIn(
+  message: string; waiting: openArray[Decision]
+): seq[tuple[decision, option: int]] =
+  ## Read each ruling of message of Architect on decision that waits, as GUIDE.md gives its forms.
+  ##   Ruling is index of decision in `waiting`, and of option that it names (#1435).
+  ##   Name is whole, as `#1435D2`, or last digits of its home, as `35D2` or `5D2`, or bare `D2`.
+  ##     Letter follows it after spaces, `:`, `=` or `,`, or glued, as `d2a`; case reads alike.
+  ##   Name rules only where it opens ruling (`isOpeningRuling`), as `Not D1 a` does not.
+  ##     Letter ends ruling only where `isClosingRuling` holds.
+  ##       So `D2 a bit more` gives none, and so do `?`, `/` and `or` after letter (GUIDE.md).
+  ##   Letter alone answers only decision that waits, where it is whole message.
+  ##   `/rule` that opens message rules by words typed after it (`textRuling`).
+  ##   Name that fits two decisions or none gives none, as does letter that names no option.
+  ##     Decision whose names take two letters gives none, wherever they stand.
+  ##       So `D1 a, then D1 b` gives none, though second name opens no ruling.
+  ##   Rulings come in order of first name that opens one.
+  ##   Cost: ruling in other words gives none, as `Go with D1 b` or `b, thanks`.
+  ##     So delegate logs it by hand, as #1435D2 of `So just log what I chose`.
+  ##   Cost: `a` later in sentence reads as article, so `D1 b, unless a is cheaper` rules `b`.
+  ##   Cost: hash of commit shaped as name and letter, as `52d3a`, reads as ruling where it fits.
+  var
+    words: seq[tuple[text, before: string]]
+    word, gap: string
+    lut_letters_by_decision: Table[int, set[char]]  # Letters that name each decision anywhere.
+    ruled: seq[int]  # Decisions whose ruling opens, in order of first.
+
+  template take(decision: int; letter: char; is_ruling: bool) =
+    ## Record letter that names decision, and ruling of decision, where decision holds option.
+    if ord(letter) - ord('a') < waiting[decision].options.len:
+      lut_letters_by_decision.mgetOrPut(decision, {}).incl letter
+      if is_ruling and decision notin ruled: ruled.add decision
+
+  # Split message into lowercase words, each with text before it.
+  for c in message.textRuling.toLowerAscii & "\n":
+    if c in LETTERS_WORD:
+      word.add c
+      continue
+    if word.len > 0:
+      words.add (text: word, before: gap)
+      (word, gap) = ("", "")
+    gap.add c
+  if words.len == 0: return
+  let afters = words.toOpenArray(1, words.high).mapIt(it.before) & gap  # Text after each word.
+
+  # Read letter that is whole message, then each name with its letter.
+  let first = words[0].text
+  if words.len == 1 and first.len == 1 and first[0] in LETTERS_OPTION and waiting.len == 1 and
+      isClosingRuling(words, afters, 0):
+    take(0, first[0], is_ruling = true)
+  for k, w in words:
+    let name = w.text.nameRuling
+    if name.stop == 0: continue
+    var (letters, at) = (w.text[name.stop..^1], k)
+    if letters.len == 0 and k < words.high and words[k+1].before.allCharsInSet(SEPARATORS_RULING):
+      (letters, at) = (words[k+1].text, k + 1)
+    if letters.len != 1 or letters[0] notin LETTERS_OPTION: continue
+    var fits: seq[int]
+    for i, d in waiting:
+      if d.number == name.number and
+          (name.home.len == 0 or (d.home > 0 and ($d.home).endsWith(name.home))):
+        fits.add i
+    if fits.len != 1: continue
+    let is_ruling = isOpeningRuling(words, k) and isClosingRuling(words, afters, at)
+    take(fits[0], letters[0], is_ruling = is_ruling)
+
+  # Keep each ruling whose decision takes one letter alone.
+  for decision in ruled:
+    let letters = lut_letters_by_decision[decision]
+    if letters.card != 1: continue
+    for letter in letters: result.add (decision: decision, option: ord(letter) - ord('a'))
+
+
+func decisionsSignoff(message: string): seq[Decision] =
+  ## Read each decision of last sign-off of message, as `checkSignoff` reads it; empty where none.
+  let at = message.atSignoff
+  if at < 0: return
+  let
+    after = message.splitLines[at+1..^1]
+    starts = after.partsAt
+  if starts[Part.Decisions] < 0 or starts[Part.Next] < 0: return
+  decisionsIn(after[starts[Part.Decisions]+1..<starts[Part.Next]])
+
+
+func isForecast(d: Decision): bool =
+  ## Decide whether options of decision forecast its ruling, as log of claims scores it (#1435).
+  ##   Options are two to four, with letters in order from `a`.
+  ##   Each holds chance, highest first, and chances sum to `CHANCES_SUM`.
+  let chances = d.options.mapIt(it.chance)
+  d.options.len in OPTIONS_MIN..OPTIONS_MAX and chances.allIt(it >= 0) and
+    chances.sum == CHANCES_SUM and chances.isSorted(SortOrder.Descending) and
+    (0..<d.options.len).toSeq.allIt(d.options[it].letter == char(ord('a') + it))
+
+
+func textArchitect(e: JsonNode): string =
+  ## Read text of message that Architect typed, which entry holds; empty where it holds none.
+  ##   `user` entry whose `origin.kind` is `human` holds it, as string or as items of text.
+  ##   Message typed inside turn arrives as attachment `queued_command` of that kind, as its
+  ##       `prompt`.
+  let content =
+    case e{"type"}.getStr
+    of "user":
+      if e{"origin", "kind"}.getStr != KIND_HUMAN: return ""
+      e{"message", "content"}
+    of "attachment":
+      if e{"attachment", "type"}.getStr != TYPE_QUEUED or
+          e{"attachment", "origin", "kind"}.getStr != KIND_HUMAN:
+        return ""
+      e{"attachment", "prompt"}
+    else: return ""
+  if content == nil: return ""
+  if content.kind == JString: return content.getStr
+  content.getElems.filterIt(it{"type"}.getStr == "text").mapIt(it{"text"}.getStr).join("\n")
 
 
 func contextPrompt*(message: string): string =
@@ -5082,6 +5304,7 @@ func toSubagents(entries: openArray[JsonNode]): Subagents =
 proc parseTurn*(transcript: string): Turn =
   ## Read tool calls since last message person wrote, and text of last assistant message.
   ##   Read each earlier sign-off too: since last message of Architect, and before it by window.
+  ##   Read each ruling of Architect on decision of sign-off too, as pick (`rulingsIn`, #1435).
   ##   Transcript is JSON lines.
   ##     Message of person is `user` entry holding text and no tool result.
   ##       Tool results arrive as `user` entries too.
@@ -5193,6 +5416,38 @@ proc parseTurn*(transcript: string): Turn =
     if opened != opened_last: result.signoffs_before.add newSeq[string]()
     opened_last = opened
     result.signoffs_before[^1].add text
+
+  # Read each ruling of Architect on decision of last sign-off before its message (#1435).
+  #   Ruling ends wait of its decision, so later letter alone answers one that still waits.
+  #   Decision whose options forecast no ruling gives no pick, yet waits as any other.
+  let turns = entries.turnsModel
+  var
+    waiting: seq[Decision]  # Decisions of last sign-off that no ruling has answered yet.
+    next = 0  # Text of `texts` to read next.
+  for i, e in entries:
+    while next < texts.len and texts[next].at < i:
+      if texts[next].text.isSignoff:
+        waiting = texts[next].text.decisionsSignoff.filterIt(it.marker == MARKER_INPUT)
+      inc next
+    let message = e.textArchitect
+    if message.len == 0: continue
+    let rulings = message.rulingsIn(waiting)
+    for n, (k, option) in rulings:
+      let d = waiting[k]
+      if d.home == 0 or not d.isForecast: continue
+      result.picks.add Pick(
+        name: d.name,
+        question: d.question,
+        options: d.options.mapIt(OptionChoice(chance: it.chance / CHANCES_SUM, label: it.label)),
+        chosen: option,
+        turn: turns[i],
+        position: n + 1,
+        uuid: e{"uuid"}.getStr,
+        timestamp: e{"timestamp"}.getStr,
+        delegate: e{"sessionId"}.getStr,
+      )
+    let ruled = rulings.mapIt(it.decision)
+    waiting = (0..<waiting.len).toSeq.filterIt(it notin ruled).mapIt(waiting[it])
 
 
 func isSignoffEarlier*(turn: Turn): bool =
