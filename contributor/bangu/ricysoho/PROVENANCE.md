@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 86bf25153cf9a6abb5322c2f8728a8c2d5f10308 |
+| Pruned  | eb0afdfde1d2bffa1ed79dd15bd2265a08a8d4a0 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3958,11 +3958,18 @@ ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu
   .i pa pagbu cu se benji ba lo nu tcidu pa ju'agri Verified by `browser/suite_editor.nim`.
   .i le gunka cu tcidu ro ju'agri poi se viska pu ro drata Verified by `browser/suite_editor.nim`.
   .i le gunka cu benji le bavla'i pagbu ba lo nu le papri cu pixra le romoi pagbu to `#1430` toi
-  .i de'i `2026-12-17` ne'i `headless Chromium` le pamoi pagbu pe `Alice` cu klama ze'a `208 ms` ce
-      `244 ms` ca `6b9bf2c3f`
-  .i le gunka cu tcidu ro ju'agri ze'a `134.2 s` ce `138.7 s`
-  .i va'o lo nu no pagbu cu se benji kei le gunka cu tcidu ro ju'agri ze'a `135.0 s` ce `136.0 s`
-  .i le papri cu pilno ro pagbu ze'a `25.9 s` ce `26.2 s`
+
+ni'o **pa ju'agri poi le gunka na pu tcidu ke'a cu pagbu pa pagbu poi vasru no valsi to
+    `#1457D1` toi** Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo pa pagbu be le se spuda cu zbasu lo ju'agri poi jibni le se viska po'o
+  .i pa selci'a poi vasru pa kunti lerfu cu pagbu no valsi Verified by `browser/suite_editor.nim`.
+  .i le papri cu na stuzi le selci'a pe pa pagbu poi darno le se viska to `content-visibility` toi
+  .i pa pagbu cu vasru le linji pe `NIF` pe ro ju'agri poi se tcidu
+      Verified by `browser/suite_editor.nim`.
+  .i le selci'a be fi `NIF` cu denpa le se spuda poi mulno ki'u lo nu ri se fukpi
+  .i de'i `2026-12-17` ne'i `headless Chromium` le pamoi linji cu se pixra ze'a `137 ms` ce
+      `329 ms` ca `685cae509` va'o lo nu le selci'a cu vasru `7` ce `66212` valsi
+  .i ri du `135 ms` ce `710 ms` ca `57547eabb`
 
 ni'o **le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi**
     Verified by `suites/test_samples.nim`.
@@ -4419,18 +4426,6 @@ ni'o le jicmu cu du `40718874` no'u le romoi cenba pe `#828`
   .i ca `954d51af` le mintu samtci cu ciska le vo krapau ze'a `0.008 ms` .e `0.011 ms` .e `0.011 ms`
       .e `0.013 ms` gi'e ciska le tanru poi vasru ro le 18 valsi ku'o ze'a `0.019 ms`
   .i ro krapau poi le re nu sisku cu ciska ke'a selci'a ta'i pa tarmi
-- ny.mai **lo selci'a pe `Tatoeba`**
-  .i de'i `2026-11-06` ca `6a44ab94` pa samtci poi selzba sepi'o `-d:release` tcidu le 17495
-      jufra sepi'o `readText`
-  .i le samtci cu gunka ze'a `10.2 s` .e `10.4 s` sepi'o le stofanva
-  .i se ki'u bo pa jufra cu se tcidu ze'a lo jibni be `0.6 ms`
-  .i le samtci cu tcidu 16469 le jufra
-- ny.mai **lo nu tcidu le selci'agri ta'i lo pagbu be le genturfa'i**
-  .i de'i `2026-11-06` ca `67b4773b` pa samtci cu tcidu ro linji pe le selci'agri
-  .i le stofanva cu zbasu le samtci sepi'o `nim c` gi'e na troci lo nu le samtci cu sutra
-  .i le samtci cu tcidu le linji ze'a `0.10 s` .e `0.14 s` sepi'o `readStream` gi'e tcidu le linji
-      ze'a `3.97 s` .e `4.01 s` sepi'o `readText`
-  .i se ki'u bo le gerna cu pilno so'e le temci pe `readText`
 - ny.mai **pa claselci'a**
   .i de'i `2026-11-06` pa samtci poi selzba ta'i le mitytadji cu tcidu 86 pagbu be ci prosa pe
       `Wikipedia` pe la lojban.
@@ -4998,3 +4993,8 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i se ki'u bo le gerna cu to'e curmi zoi gy. zo €5 cu valsi .gy. .e zoi gy. zo ½ cu valsi .gy.
       Verified by `suites/test_prose.nim`.
   .i `Architect` jdice no da fi le nu zo zo sitna ro valsi pe le sinxa
+- ny.mai **lo temci be lo nu pixra le pamoi linji cu zenba ca lo nu le se ciska cu zenba**
+  .i ro ju'agri poi darno cu ponse pa dacti to `placeheld` toi
+  .i le gunka cu fukpi ro lerfu pa roi pu le pamoi pagbu to `unitsByByte` toi
+  .i lo cumki cu du lo nu pa dacti cu basti ro ju'agri poi darno
+  .i `Architect` jdice no da
