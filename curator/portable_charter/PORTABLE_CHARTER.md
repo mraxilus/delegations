@@ -754,6 +754,8 @@ and its ruling goes on #140.
   and its first sentence is `A fact on <home>, which you can still overturn`. Two items follow:
   `Chose:` says what you chose and why, and `Alternatives:` says what else you could do and why
   not.
+- Put each decision that blocks you first, then each one with a workaround, then each fact. So
+  the Architect rules first on what costs most while it waits.
 - The Architect may answer with the whole name, as `#140D2 a`, or with the last two digits of
   its home, as `40D2 a`. A bare `D2 a` answers where no other decision that waits has that
   number, and a bare letter answers the only decision that waits. Write each name whole
