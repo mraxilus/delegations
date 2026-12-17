@@ -4790,7 +4790,7 @@ the cyclic redundancy check, Lempel–Ziv–Welch and model-view-projection.
 - browser scripts and `shell.html` use snake_case for data bindings and camelCase for callables.
 
 The six overlay exports for each frame answer from module flat buffers. `nimDragTint` binds the ink,
-and not the colour, because a `lent` bound to a `let` copies. An array literal handed to an
+and not the colour: `colour` reads a global, so a `let` of it copies. An array literal handed to an
 `openArray` parameter is a `new Float32Array` for each call, which is why the fills are templates.
 
 The `pga` library is unmodified by request. There is one substantive deviation. `pga.nim:28` asserts
