@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | ff700b1dd97e163865f8fb56ccb92d44a6557306 |
+| Pruned  | 86bf25153cf9a6abb5322c2f8728a8c2d5f10308 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3955,9 +3955,14 @@ ni'o **le gunka cu tcidu ro ju'agri pa roi gi'e ralte ro ju'agri poi pu se tcidu
   .i le se jdima cu du lo nu pa jufra poi pa kunti linji cu katna ke'a cu binxo re jufra
   .i le pamoi bivjetka pe ro lerfu cu jarco le klani be lo bivjetka ki'u lo nu `runeLenAt` cu fukpi
       le selci'a ne'i `JavaScript` Verified by `suites/test_editor.nim`.
-  .i de'i `2026-12-12` ne'i `headless Chromium` le gunka cu tcidu ro ju'agri pe `Alice` ze'a
-      `101.9 s` ce `102.0 s` gi'e tcidu pa batke ze'a `343 ms` ce `431 ms` ca `0e87a814f`
-  .i le papri cu pilno le se spuda be le gunka ze'a `341 ms` ce `472 ms`
+  .i pa pagbu be lo se spuda cu se benji ba lo nu tcidu pa ju'agri
+      Verified by `browser/suite_editor.nim`.
+  .i le gunka cu tcidu ro ju'agri poi se viska pu ro drata Verified by `suites/test_editor.nim`.
+  .i le gunka cu benji le bavla'i pagbu ba lo nu le papri cu pixra le romoi pagbu to `#1430` toi
+  .i de'i `2026-12-17` ne'i `headless Chromium` le pamoi pagbu pe `Alice` cu klama ze'a `208 ms` ce
+      `244 ms` ca `6b9bf2c3f`
+  .i le gunka cu tcidu ro ju'agri ze'a `134.2 s` ce `138.7 s` gi'e pilno ze'a `25.9 s` ce `26.2 s`
+      le papri lo nu pixra ro pagbu
 
 ni'o **le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi**
     Verified by `suites/test_samples.nim`.
@@ -4787,9 +4792,6 @@ ni'o lo namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi
   .i `suites/test_draw.nim` tcidu le 243 selci'a poi bimoi ne'i lo bimei gi'e pagbu le 1941
       selci'a pe le selci'agri
 - ny.mai **lo flalu pe lo nu jmina**
-  .i `suites/test_merge.nim` gunka ze'a lo temci poi jbini `30.9 s` ce `31.2 s` ku'o sepi'o lo
-      selzba poi le fanva na troci lo nu ke'a sutra
-  .i le temci na vasru lo nu fanva le cipra
   .i le cipra cu tcidu ro le 1941 selci'a pe le selci'agri ta'i ci tadji pa roi gi'e tcidu
       1500 selci'a poi selzba
   .i 1831 le selci'a pe le selci'agri ge'u .e 263 le selci'a poi selzba cu se tcidu ta'i lo
