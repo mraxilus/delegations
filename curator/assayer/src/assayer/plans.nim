@@ -1,7 +1,7 @@
 ## Plan each run of test file: one compile for each backend under each configuration.
 ##   Each compile goes into cache of its own.
 ##   Command is built as testament builds it (`prepareTestCmd` of `testament/testament.nim`, same
-##       in Nim 2.4.0 and 2.4.2).
+##       in Nim 2.4.0, 2.4.2 and 2.4.4).
 ##   Command is template of header with these replaced, as testament replaces each:
 ##     `$target`, `$options`, `$file`, `$filedir` and `$nim`.
 ##     Leading `nim `, replaced by compiler.

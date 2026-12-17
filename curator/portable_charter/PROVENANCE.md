@@ -7,7 +7,7 @@
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
-| Ported  | 55ebf1f2c34bb081 |
+| Ported  | dc9e7918720a6b2f |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The
@@ -172,14 +172,14 @@ size: commutativity, associativity, identity, inverse and involution. Cost: only
 equality of the code blocks and the files (Open questions).
 
 The command that the style names, `testament pattern 'tests/test_*.nim'`, passes both stubs in a
-copy of this project. Verified by hand on 2026-12-07, with Nim 2.4.2 on `PATH`.
+copy of this project. Verified by hand on 2026-12-17, with Nim 2.4.4 on `PATH`.
 
 ## Toolchain
 
 **The compiler is pinned exactly, at the version that this project was verified on**:
-`requires "nim == 2.4.2"` in `portable_charter.nimble`. The pin moves with `curator/audit`, which
+`requires "nim == 2.4.4"` in `portable_charter.nimble`. The pin moves with `curator/audit`, which
 holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_modulus_5.nim` on Nim
-2.4.2.
+2.4.4.
 
 ## Python style
 

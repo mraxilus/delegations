@@ -36,7 +36,7 @@ message Tally {
   string model = 1;  // Model of call of each row.
   string effort = 2;  // Effort of call of each row.
   string project = 3;  // Role of branch that wrote each row.
-  string kind = 4;  // Kind of subagent of call of each row.
+  string kind = 4;  // Kind of subagent of call of each row, or `pick`.
   Marker marker = 5;  // Who marked state of each row.
   int32 band = 6;  // Lowest percentage of band of claim that takes baseline score; 0 for other.
   int64 rows = 7;  // Rows tally holds.
@@ -55,8 +55,8 @@ message Claim {
   string date = 1;  // Day of reflection, as `2026-11-20`, in UTC.
   string delegate = 2;  // Id of delegate: `sessionId` of its transcript.
   string project = 3;  // Role of branch that writes row, as `curator/audit`; `curator` outside it.
-  string kind = 4;  // Kind of subagent, as `reviewer`.
-  string call = 5;  // Id of tool use of call that claim takes.
+  string kind = 4;  // Kind of subagent, as `reviewer`; `pick` for ruling of Architect (#1435).
+  string call = 5;  // Id of tool use of call that claim takes; name of decision of pick.
   string model = 6;  // Model harness ran subagent on; `stop` leaves it empty (`D1 b` of #1025).
   string effort = 7;  // Effort of call, else of template of its kind, as `high`.
   string text = 8;  // Claim, as cell of reflection quotes it.
@@ -70,6 +70,22 @@ message Claim {
   Number number = 16;  // Percentiles and outcome of claim that is number; absent otherwise.
   string result = 17;  // Cell under `Result`.
   string cause = 18;  // Cell under `Cause`: why claim missed, or why delegate doubted it.
+  Choice choice = 19;  // Options of decision that ruling resolves, and option ruled; else absent.
+}
+
+// Define decision as question of several outcomes: each option, and option ruled (#1435).
+//   Row writes options as list of blocks, as `options: [{chance: 0.55 label: "Score both"}]`.
+//     So no chance stands without its label, as `D3 a` of #1441 rules.
+//   Letter names option ruled, so row shows it for `a` too, as `D2 b` of #1441 rules.
+message Choice {
+  repeated OptionChoice options = 1;  // Each option, in order of letters.
+  string chosen = 2;  // Letter of option that ruling of Architect names, as `b`.
+}
+
+// Define one option of decision: chance of its pick, and its label (#1441).
+message OptionChoice {
+  double chance = 1;  // Chance of pick of option, as fraction.
+  string label = 2;  // Label of option, as decision of sign-off gives it.
 }
 
 // Define number claim: its three percentiles, value its result gives, and unit that fixes range.

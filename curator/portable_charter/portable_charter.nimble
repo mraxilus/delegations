@@ -6,4 +6,4 @@ description = "Charter of one delegate who works alone, with its tested ring exa
 license = "Prosperity-3.0.0"
 srcDir = "src"
 
-requires "nim == 2.4.2"
+requires "nim == 2.4.4"

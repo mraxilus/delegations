@@ -422,8 +422,12 @@ proc runHook(root, event, input: string): int =
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
+      #   Each ruling of Architect on decision of sign-off adds row too (#1435).
       #   Key skips row whose key log holds, and failed write blocks no turn.
-      discard logStop(root, branch_root, pathWaiting(), turn.subagents, reason, is_reply = is_reply)
+      discard logStop(
+        root, branch_root, pathWaiting(), turn.subagents, reason, is_reply = is_reply,
+        picks = turn.picks
+      )
       # Log that holds new rows commits alone, by its path, where guards allow (`commitClaims`).
       discard commitClaims(root, branch_root)
       if reason.len == 0: return 0
