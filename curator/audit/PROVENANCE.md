@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 089ffb4759d73e8e |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | d65e16c01eb9c3fb2256174cfe1ec1fe2355840c |
+| Pruned  | 33208c458097bb8b170e761f65590d47b5f48ca7 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -1080,10 +1080,9 @@ of the checker alone meets the checker of its base, on the runner and on the del
   `git log --first-parent --merges --since=2026-10-02T00:00:00Z --format=%H c2e80da35` lists. Each
   merge was read with `git diff --name-only --no-renames <merge>^1 <merge>`. 96 of those 329 merges
   changed the charter or the checker: 17 the charter alone, 44 the checker alone, and 35 both.
-- The merges of `main` into a branch are what
-  `git rev-list --merges --since=2026-10-02T00:00:00Z c2e80da35` lists, off that first-parent
-  chain, with a second parent on it. Of those 258, 62 took changes of the checker alone, by the
-  same `git diff` of each.
+- The merges of `main` into a branch are what `git rev-list --merges --since=2026-10-02T00:00:00Z
+  c2e80da35` lists, off that first-parent chain, with a second parent on it. Of those 258, 62 took
+  changes of the checker alone, by the same `git diff` of each.
 - Cost: the hooks, `koch fix` and `koch stamp` keep the checker of the branch until it merges the
   base. A merge in the second tree changes none of them.
 - Cost: `check-drift` runs the `base.nim` of each branch. So a branch that predates this rule
@@ -1126,12 +1125,8 @@ on the same merge ref is what holds a stale stamp there.
   real git on a throwaway repository. There a branch older than a change of the checker alone
   passes. One older than a change of the charter, or of the code of the stamp, fails. Verified
   by `suites/test_hooks.nim`: the start hook prints each finding.
-- Verified by hand with `nim r koch check-drift`, 2026-11-12. A scratch branch older than an edit
-  of Output contract reported one finding at `GUIDE.md`. It named `## Output contract` and the
-  command, and said that sections of process move no stamp.
-- Verified by hand, 2026-11-12, with `main` of that scratch repository edited at Toolchain too.
-  A stale head reported one finding, which named both sections and asked for a new stamp. A
-  synthetic merge of that head into `main`, with `main` as the first parent, reported nothing.
+- Verified by hand, 2026-11-12: a merge of a stale head into `main`, with `main` as the first
+  parent, reported nothing.
 - Verified by hand on 2026-11-15, in a throwaway clone at `d4e302682`, whose `main` holds a line
   of `audit.nim` that reports a finding in each tree. A branch older than a change of `audit.nim`
   alone passes `check-drift`, and its `koch check` reports the finding of the base. One older
@@ -1948,8 +1943,7 @@ is the failure it exists to catch.
   So the ledger reads the events of each issue that it would name, at the cost of one read each.
   It passes an issue with a `reopened` event after the merge, and still names one opened again
   before it. Verified by hand through a stub for `gh` and real `jq` 1.7, 2026-10-03.
-- Cost: about 30 runner-minutes a month, free while the repository is public. A private one
-  pays, and this repository used 1,909 of 2,000 free minutes while it was private.
+- Cost: about 30 runner-minutes a month, free while the repository is public. A private one pays.
 
 **The ledger names an issue titled as a commit.** A title is a fact that GitHub records, so the
 convention is a check, and never a carried rule. The convention sits in each issue template,
@@ -2167,9 +2161,9 @@ then by a zero exit of `atlas changed`.
 - A restore needs the network only where its checkouts are cold, since the verdict reads no cache.
   Verified by hand on the same copy, with the cache warm and the network cut. `atlas --noexec rep`
   and `atlas changed` each exited 0, also where `rep` moved the checkout from another commit to the
-  commit of the lock. In three runs on that copy, from the tree at `eace8f13c`, `rep` took 0.12 s,
-  0.10 s and 0.10 s. Each run was timed with `date +%s.%N`, on the four-core Intel Xeon 2.10 GHz
-  container of Figures. A run of 2026-11-15 without `dependencies/` exited 1, as it could not clone.
+  commit of the lock. Warm, `rep` took 0.10 s to 0.12 s in three runs on that copy, from the tree at
+  `eace8f13c`. `date +%s.%N` timed them on the four-core Intel Xeon 2.10 GHz container of Figures.
+  A run of 2026-11-15 without `dependencies/` exited 1, as it could not clone.
 - Cost: a dependency used by two projects is cloned twice, since each project restores into its
   own folder. Verified on 2026-11-16 by `git grep deps` over each `atlas.config` at `78c3e19f6`:
   each names `dependencies`, which Atlas reads inside its own project.
@@ -2201,9 +2195,8 @@ before koch reads the exit of `atlas changed`.
 - Verified by hand with Atlas 0.14.7, 2026-11-16, in a clone at `3dad30abe`, on the container of
   Figures. With the network cut, a lock that names a commit that the clone lacks gives one finding,
   which names `knoller`, `c5670c44c` and `0123456789`. With the network cut, the lock of the tree
-  gives none, since `rep` moves the checkout to `11403468a`. With the network,
-  `koch fetch-deps --all` cloned each package and gave no finding, and each checkout stood at the
-  commit of its lock.
+  gives none, since `rep` moves the checkout to `11403468a`. With the network, `koch fetch-deps
+  --all` cloned each package and gave no finding, and each checkout stood at the commit of its lock.
 - Verified by hand with Atlas 0.14.7, 2026-11-16, on a copy of `curator/assayer` with no checkout:
   `atlas changed` exited 0, and warned `repo missing!`.
 - Cost: koch parses the lock at each restore, beside `rep` and `changed`, which each parse it too.
@@ -2510,9 +2503,6 @@ driver, where the compiler says why. It goes to stderr, since the runner pipes s
 - Each driver that compiles prints what it printed, and the verb exits 0 for it. Verified by hand,
   2026-11-15, for each project with a `system` verb, on a checkout with no `dependencies/`, as the
   runner holds one.
-- Verified by hand, 2026-11-15, on a copy of `c83a6a204`, the test commit of #934. The verb named
-  `tools/build.nim` of lojban_tagger, with the error of the compiler, and exited 1. The check of
-  section Imports names that driver before any run.
 - Verified by `suites/test_projects.nim`, for a driver that prints, one that the compiler refuses, a
   verb that exits other than 0, and one that prints nothing. Verified by `suites/test_plan.nim`: the
   form that reads the tree and `systemRepository`, which koch calls, each give the finding.
@@ -3564,10 +3554,8 @@ or a read fails.
   refuses the name line with exit 2, and at `d1fe51d42` it passes it with exit 0. Another line still
   exits 2, as does the name line after `mv` alone, until `git add`. `koch check-scope` then passes
   the committed line.
-- Verified by hand on 2026-11-17, on the container of Figures. Each of 17 faults was put on purpose
-  into a scratch copy of `hooks.nim` at `d1fe51d42`, and run against `suites/test_hooks.nim`.
-  Sixteen fail a test of #950, by an assertion or an exception. The one that passes drops the guard
-  on the shape of the path, which saves the runs of git and changes no verdict.
+- Verified by hand on 2026-11-17: 16 of 17 faults put on purpose into `hooks.nim` fail a test of
+  #950. The one that passes drops the guard on the shape of the path, which changes no verdict.
 
 **`hooks.sh` is the one shell file Claude Code runs, and it exists because no Nim can run
 before it.** It reads the pin from the nimble file of this project, so the pin is stated once.
@@ -3722,12 +3710,10 @@ each symbolic link through the nearest part of the path that exists.
 - Verified by hand on 2026-11-12, by fake inputs to the built koch on a contributor branch. It
   refuses `<root>/./x`, `<root>//x`, `..` from a folder inside or outside, a link to the root,
   and a notebook at the top. It passes a notebook in the folder of the branch.
-- Verified by hand on 2026-11-12, by eight faults put on purpose into a scratch worktree of
-  `18eafee60`. Seven fail a suite by an assertion. Four of them break `pathWritten` or
-  `pathReal`: no normal form, `file_path` alone, no link resolved, and the whole path alone. Two
-  break `fileWritten`: no `pathReal`, and a file outside judged. One reads the fallback of
-  `checkoutAt` as spelt. The eighth drops the guard of `fileWritten` for another repository, and
-  fails the suite by `UnpackDefect`.
+- Verified by hand on 2026-11-12, by eight faults put on purpose into `pathWritten`, `pathReal`,
+  `fileWritten` and `checkoutAt` in a scratch worktree of `18eafee60`. Seven fail a suite by an
+  assertion. The eighth drops the guard of `fileWritten` for another repository, and only
+  `UnpackDefect` fails the suite there, since no assertion holds that guard.
 
 ## Hooks on messages
 
@@ -4713,6 +4699,9 @@ because to take the default of the repository is somebody's decision rather than
 the marks are text, so a step that reaches the same endpoint by another spelling goes unseen.
 That is a floor rather than a ceiling, and the module says so.
 
+The marks of `gh` read only the lines that run, since a comment and a `uses:` line call nothing. So
+a local action is no call to the Actions API. Checkout stands on `uses:`, so its mark reads it all.
+
 A workflow may hand `gh` a token other than the run token, a stored secret or one minted in a step.
 That token reaches by its own grant, which no block sets, so the `gh` marks are skipped and a
 checkout still wants `contents`. The `draft` workflow is the case: GitHub refuses
@@ -4903,6 +4892,17 @@ run). Cost: they start once `list-projects` reports, 16 s into a run on the runn
 That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Runner caches
+
+**The released compiler is restored from a cache that is keyed on its version.** On 2026-11-20 and
+2026-12-17, the download from `nim-lang.org` failed before any check ran, so each run went red on
+code that it never read. The first stopped with `curl: (92)`, and in the second one `curl` timed
+out after 120 s, with no second try. `.github/actions/setup-nim` holds the design in its header.
+
+- Rejected: a retry of the download (CONTRIBUTOR.md, Tests are paramount).
+- Verified on the runner for Linux, 2026-12-17: six jobs restored the entry and ran `nim -v`, and
+  the suite of the audit passed on it. Of four jobs that missed, one saved, and three lost the race.
+- Cost: the entry holds 45,170,526 B. A restore took 1.2 s and 2.5 s, and an install 1.6 s and
+  2.1 s, so the cache saves no time. Unverified on Windows: `test-windows` was skipped.
 
 **The compiler is the cache that matters on the `drive` job.** The job restores the store of
 npm, the Atlas checkouts, the commit-pinned compiler, and the font faces. To restore the compiler is
