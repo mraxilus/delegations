@@ -1319,23 +1319,28 @@ the same tree.
   as 16 and 6. The page names a short list of pure routines of the standard library, and does not
   give it. So `TRANSFORMS` is the list of this rule. The cause of the difference stays open
   (`## Open questions`), and the facts below bound it.
-  - The tree does not cause it. The three projects are the same at `838611fd1`, the last `main`
-    before the ruling, save each `PROVENANCE.md`. At `c8a7a413`, knoller gives 30 and 13.
-  - The compiler does not cause it. Nim 2.2.12 and Nim 2.4.0 give the same 13 routines of
+  - The tree of the day of the ruling does not cause it. The three projects are the same at
+    `838611fd1`, the last `main` before the ruling, and at `16a573cc`, save each `PROVENANCE.md`.
+  - At `c8a7a413`, knoller gives 30, 13 and none, since `rictadni` is not in that tree. So that
+    tree explains at most 6 of the 27.
+  - No compiler that ran changes the count. Nim 2.2.12 and Nim 2.4.0 give the same 13 routines of
     `dance_ontology` at `c8a7a413`. The pin of `pga_visualiser` there, `27763495b`, gives the same
     reports as Nim 2.4.0.
   - Of the 33 of `pga_visualiser`, 17 stand two blocks deep or more: in a `test`, in a routine, or
     in a `suite` under `when`. The other 16 stand at module level or directly in a `suite`. At
     `c8a7a413`, that split is 15 against 15.
-  - Strict funcs over the whole build refuses `design/reference_page.nim` of `dance_ontology` and
-    `tests/suites/test_suggestions.nim` of `rictadni` as given, through a routine of a module that
-    each imports. That reaches 2 and 3 of the routines, and none of `pga_visualiser`.
+  - Strict funcs over the whole build refuses `design/reference_page.nim` of `dance_ontology` as
+    given, through its own `confirmedIn`. It refuses `tests/suites/test_suggestions.nim` of
+    `rictadni` through `toSchema` of a module that it imports. That removes 2 routines of
+    `dance_ontology` and 3 of `rictadni`, and none of `pga_visualiser`.
   - `design/rig_view.nim` of `dance_ontology` imports `std/dom`, so it checks with the JavaScript
     backend alone. Four routines of `simulation/answers.nim` call `doAssert`, and no other routine
     of the standard library.
-  - Verified by hand, 2026-12-17, with knoller built at `0ca2555cc` and Nim 2.4.0, over worktrees
-    of `16a573cc` and `c8a7a413` with the checkouts of their locks. A second reader checked each
-    figure against the saved output, and ran the checks of strict funcs and of the backend again.
+  - Verified by hand, 2026-12-17, with knoller built at `0ca2555cc` and Nim 2.4.0. It read a
+    worktree of `16a573cc` with the checkouts of its locks, and one of `c8a7a413`. The checkout of
+    `replications` that the second took is not recorded.
+  - A second reader checked the figures of this record against the saved output. It ran the checks
+    of strict funcs and of the backend again.
 - The other 101 are of a `func` that points: 65 in `pga_benchmark`, 24 in `dance_ontology`, 11 in
   `rictadni` and 1 in `pga_visualiser`.
 - The ruling of 2026-11-20 keeps `mergeAllocations` of `pga_benchmark` a `proc`. Koch built at
@@ -4239,6 +4244,10 @@ there is unverified.
   - Depth of nesting, strict funcs over the whole build, the backend and `doAssert` each fit a
     part. They give 22 at `16a573cc`, but the page cites line 810 of `test_camera.nim`. Only
     `c8a7a413` holds that line there (`## Names of a package`), and depth gives 15 on it.
+  - A second set gives 6 in `dance_ontology` with no strict funcs. A routine inside a routine
+    drops `facingNote`, and `doAssert` and the backend drop six more.
+  - The count of rule 17 fits the tree of the day of the ruling, and not `c8a7a413` (`## Skips`).
+    So the counts of #443 may not all read one tree.
   - The 22 names of the page, or its short list, would decide it. Until one comes to light, the
     question stays open.
 - Nimble 0.26.2, which 2.4.0 ships, is not verified with the `?subdir=curator/knoller` form of a
