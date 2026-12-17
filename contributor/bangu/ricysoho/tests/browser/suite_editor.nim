@@ -82,6 +82,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i pa ju'agri cu vasru zo se .e pa namcu
   COUNT_PARAGRAPHS_PARTS = 40
     ## lo klani be lo ju'agri pe le selci'a poi le gunka cu spuda ke'a ta'i lo pagbu to `#1430` toi
+  COUNT_PARAGRAPHS_FAR = 200
+    ## lo klani be lo ju'agri pe pa selci'a poi zmadu le se viska to `#1457D1` toi
+    ##   .i le ni clani be ro ju'agri kei cu zmadu le ni clani be le se viska
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
   WAIT_BOOK = 12000
     ## lo klani be lo nu le cipra cu denpa le se tcidu be le selfi'i pe `Alice` ta'i pa pixra
@@ -884,10 +887,10 @@ proc barsHolding(word: int): string =
     if bar.first <= word and word <= bar.last: result.add $k & " "
 
 
-func textParts(lead: string): string =
-  ## pa selci'a poi vasru lo ju'agri poi na mintu to `COUNT_PARAGRAPHS_PARTS` toi
+func textParts(lead: string, count: int = COUNT_PARAGRAPHS_PARTS): string =
+  ## pa selci'a poi vasru lo ju'agri poi na mintu to `count` toi
   ##   .i ro ju'agri cu cfari fi `lead` gi'e vasru pa drata namcu
-  (0..<COUNT_PARAGRAPHS_PARTS).mapIt(lead & " li " & $it & " .i do citka lo plise").join("\n\n")
+  (0..<count).mapIt(lead & " li " & $it & " .i do citka lo plise").join("\n\n")
 
 
 proc paragraphsAmiss(model: Model): string =
@@ -2683,6 +2686,35 @@ proc runSuite() {.async.} =
       "takes notice of view only between two slices of 50 ms, and read of text of test can " &
       "end in its first slice, so no count fixes which paragraph notice reaches"
 
+  # pa pagbu poi le gunka cu tcidu le pamoi ju'agri be ke'a po'o cu se pixra to `#1457D1` toi
+  #   .i re selci'a cu ponse le mintu pamoi ju'agri
+  #   .i ku'i le remoi selci'a cu ponse lo ju'agri poi zmadu lo ju'agri pe le pamoi
+  #   .i le pagbu cu se zbasu ta'i le se tcidu be le pamoi ju'agri .e le selci'a be le mulno
+  #   .i pa cmalu selci'a cu se pixra pu ro pagbu
+  #   .i se ki'u bo le papri cu ralte no ni clani be pa pagbu be le pu pagbu
+  #   .i le cipra cu kancu le dacti ca le nu pixra pu lo nu lo jitro cu jmina lo pagbu
+  await settled()
+  var loaded: seq[array[3, int]]
+  for count in [COUNT_PARAGRAPHS_FAR, 10 * COUNT_PARAGRAPHS_FAR]:
+    drawn(cstring("coi").toModel(true), none((int, int, bool)))
+    scrolledTo(0)
+    await nextFrame()
+    let text = textParts("mi klama le zarci", count)
+    var part = cstring(text[text.toParagraphs[0]]).toModel(true)
+    (part.text, part.waiting) = (cstring(text), count - 1)
+    drawn(part, none((int, int, bool)))
+    let units = shownAll("#editor .unit:not(.off)")
+    loaded.add [shownAll("#editor .unit:not(.off) [data-s]").len, units.foldl(a + b.len, 0),
+        text.len]
+  expectThat loaded[0][0] == loaded[1][0],
+      "part builds same words and pieces of text near view, whatever count of paragraphs waits " &
+      "after it; got `" &
+      $loaded[0][0] & "` and `" & $loaded[1][0] & "`"
+  expectThat loaded[1][1] * 10 < loaded[1][2],
+      "part builds text near view alone, and not text that waits far from it; got `" &
+      $loaded[1][1] & "` of `" & $loaded[1][2] & "` characters"
+  ended "Part builds paragraphs near view alone, whatever count of paragraphs waits after it"
+
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   for text in TEXTS_ALONE:
     drawn(cstring(text).toModel(true, is_structured = true), none((int, int, bool)))
@@ -2705,6 +2737,43 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   await settled()
   ended "Tree draws each paragraph as parser reads it alone, and merge keeps each place and sign"
+
+  if is_refused:
+    report "  [SKIPPED] Tree draws paragraphs of first part while rest waits: page without " &
+        "worker reads whole text at once"
+  else:
+    # le tricu cu pixra le pamoi pagbu be le se spuda pu lo nu le gunka cu tcidu ro ju'agri
+    #   .i le tricu be le pamoi ju'agri cu mintu le pamoi tricu be le mulno se spuda
+    #   .i le selci'a cu na mintu lo selci'a be lo drata cipra
+    #   .i se ki'u bo le gunka cu ralte no ju'agri be ri gi'e benji pa pagbu
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    discard DOCUMENT.getElementById("tab-tree").click()
+    drawn(cstring(textParts("mi klama lo zdani")).toModel(true), none((int, int, bool)))
+    await settled()
+    scrolledTo(0)
+    editor.focused
+    selected(0, 0)
+    editor.inputted("insertText", " ")
+    await settled()
+    let
+      (reads_tree, part_tree) = partFirst()
+      units_tree = if part_tree.nif.isNil: 0 else: part_tree.nif.unitsCounted
+      figures_whole = queryAll("#view-tree figure")
+      tree_first = if figures_whole.len > 0: $figures_whole[0].outerHTML.to(cstring) else: ""
+    expectThat reads_tree == 1 and units_tree > 0,
+        "worker writes tree of paragraphs that it read into first part; got `" & $units_tree &
+        "` characters"
+    drawn(part_tree, none((int, int, bool)))
+    discard DOCUMENT.getElementById("tab-tree").click()
+    let figures_part = queryAll("#view-tree figure").len
+    expectThat figures_whole.len > 1 and figures_part == 1 and
+        $DOCUMENT.getElementById("view-tree").innerHTML.to(cstring) == tree_first,
+        "tree of first part draws first paragraph alone, as tree of whole read draws it; got `" &
+        $figures_part & "` of `" & $figures_whole.len & "` figures"
+    discard DOCUMENT.getElementById("tab-boxes").click()
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await settled()
+    ended "Tree draws paragraphs of first part while rest waits"
 
   drawn(cstring(TEXT_OPEN & "\n\n" & TEXT_OPEN).toModel(true), none((int, int, bool)))
   await settled()
@@ -3270,8 +3339,8 @@ proc runSuite() {.async.} =
   #   .i le papri na denpa le nu tcidu
   let
     works = worksBuilt()
-    name_works = "Chip of book loads its text at once, names its source, and worker reads " &
-        "each paragraph alone"
+    name_works = "Chip of book loads its text at once, draws paragraphs near view alone, names " &
+        "its source, and worker reads each paragraph alone"
   if works.len == 0:
     # le zbasu cu punji no selfi'i ki'u lo nu le stopapri cu na zvati to `#819D3 a` toi
     report "  [SKIPPED] " & name_works & ": page holds no work, since no translation is fetched"
@@ -3291,6 +3360,13 @@ proc runSuite() {.async.} =
       discard chip.click()
       expectThat current().text == work.text.to(cstring) and current().is_moved and isAsking(),
           "chip replaces text with whole work at once, and leaves its read to worker"
+      # no valsi pe le pu selci'a cu banro le selci'a pe le selfi'i to `#1457D1` toi
+      #   .i se ki'u bo le papri cu pixra le ju'agri poi jibni le se viska po'o
+      let
+        loaded = shownAll("#editor .unit:not(.off)").foldl(a + b.len, 0)
+        size = ($work.text.to(cstring)).len
+      expectThat loaded * 10 < size, "chip draws paragraphs near view alone before worker " &
+          "reads them; got `" & $loaded & "` of `" & $size & "` characters"
       for k in 0..<WAIT_BOOK:
         if not isAsking() and not current().is_moved: break
         await nextFrame()
