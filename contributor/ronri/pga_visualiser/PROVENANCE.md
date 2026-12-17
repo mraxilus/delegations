@@ -552,7 +552,7 @@ read each count the same. A count under its baseline passes, and the baseline is
 the marker reports the copy sites in the functions that its span reaches: 50 sites in 84 functions.
 The check of the lattice reports those that only the lattice reaches: 12 sites in 16 functions.
 
-| Count | Baseline, at `7ef9f4d` and `4e2765c` | Repair, 2026-10-22 | With its fault, 2026-10-22 |
+| Count | Baseline, at `7ef9f4d` and `681633c` | Repair, 2026-10-22 | With its fault, 2026-10-22 |
 |-------|-------------------------------------|--------------------|----------------------------|
 | Copies of a marker and its pulse, over 5 objects | 15,888 | 15,883 | 16,523 |
 | Calls of a marker and its pulse, over 5 objects | 48,654 | 48,642 | 79,810 |
@@ -4876,9 +4876,9 @@ reverts the pin silently (repository issue 25). The static pass refuses the diff
 suite holds the commit of the lock to the requirement of the nimble file.
 
 *Checked.* Verified by `koch test` at the pin, 2026-12-17: every suite passes on C, on JS and at
-reduced capacities. On 2026-12-12, Atlas 0.16.3 on a copy kept the entry of the lock, moved a
-checkout in another folder to `replications`, and left `nim.cfg`. On 2026-12-17, `koch fetch-deps`
-restored `681633c` in a worktree with no `dependencies/`, and left it clean.
+reduced capacities. On 2026-12-12, at `4e2765c`, `atlas pin` of Atlas 0.16.3 on a copy kept the lock
+entry, moved a checkout elsewhere to `replications`, and left `nim.cfg`. On 2026-12-17,
+`koch fetch-deps` restored `681633c` in a worktree with no `dependencies/`, and left it clean.
 
 Verified by `suites.nim`: the comparison, and the commit of the lock against the nimble file.
 Verified by runs of the verb on 2026-10-22, 2026-11-15, 2026-11-26, 2026-12-03, 2026-12-12 and
