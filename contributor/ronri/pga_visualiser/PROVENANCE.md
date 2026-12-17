@@ -2821,7 +2821,8 @@ Verified by a read of the emitted code of the suite and of probes on 2026-10-24.
 returns a pointer, and a `block` copies its value into a temporary and out. On JavaScript, a `lent`
 func builds its default result, with `noinit` and without it. Verified by a probe on the same day:
 through a template that ends in the slot alone, a whole write compiles. So do a write of a field and
-a `var` argument. Probes on 2.4.4, 2026-12-17: a `let` of the template copies from a parameter.
+a `var` argument. Probes on 2.4.2 and 2.4.4, 2026-12-17: a `let` of the template copies, even from a
+parameter that does not change.
 
 ## Origins
 
@@ -4790,8 +4791,7 @@ the cyclic redundancy check, Lempel–Ziv–Welch and model-view-projection.
 - browser scripts and `shell.html` use snake_case for data bindings and camelCase for callables.
 
 The six overlay exports for each frame answer from module flat buffers. An array literal handed to
-an `openArray` parameter is a `new Float32Array` for each call, which is why the fills are
-templates.
+an `openArray` parameter is a `new Float32Array` for each call, so the fills are templates.
 
 The `pga` library is unmodified by request. There is one substantive deviation. `pga.nim:28` asserts
 that its own module doc is the source of truth for names, which makes the notation trap easy to fall
