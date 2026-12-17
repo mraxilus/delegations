@@ -93,6 +93,14 @@ suite "Scene":
     check not compiles(scene.geometryAt(0)[Basis.E1] = 1.0)
 
 
+  test "an anchor read by handle cannot be written through":
+    # Same refusal as geometry read above, for same reason, on both backends.
+    var scene = initScene()
+    discard scene.addObject(POINTS[0], "a", Ink.Rose)
+    check not compiles(scene.anchorOverrideAt(0) = none(Position))
+    check not compiles(scene.anchorOverrideAt(0).get.x = 1.0)
+
+
   test "scene fills to capacity and reports it":
     var scene = initScene()
     for i in 0..<OBJECTS_MAX:
