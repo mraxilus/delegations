@@ -16,7 +16,7 @@ that it spells, as (VI.9).
   `engines`, as `"node": "22.23.5"` and `"npm": "10.9.9"`. `.npmrc` sets `engine-strict=true` and
   `save-exact=true`. Commit `package-lock.json`, and never `node_modules/`.
 - The manifest is `<project>.nimble`. It holds `version`, `author`, `description`, `license`,
-  `srcDir = "src"`, and the pin `requires "nim == 2.4.2"`. Where a dependency forces `devel`, pin
+  `srcDir = "src"`, and the pin `requires "nim == 2.4.4"`. Where a dependency forces `devel`, pin
   the commit of the compiler, as `requires "nim == <forty hex characters>"`.
 - The package manager is Atlas. Run `atlas init --deps=dependencies` once, and move
   `atlas.config` to the root. Then run `atlas use <package>` and `atlas pin`. Commit the nimble
@@ -190,7 +190,7 @@ that it spells, as (VI.9).
 
 ## Worked example
 
-The example below follows each rule of form of `AGENTS.md` and of this file. With Nim 2.4.2 on
+The example below follows each rule of form of `AGENTS.md` and of this file. With Nim 2.4.4 on
 `PATH`, this command passes both stubs:
 
 ```sh

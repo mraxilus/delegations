@@ -60,7 +60,7 @@ const  #  TODO: Document.
     ## Name suffix of digest nim-lang.org publishes beside each tarball, in `sha256sum` format.
     ##   Format is digest, two spaces, file name.
     ##   Read from site rather than assumed.
-    ##     Same sidecar exists for 2.2.4, 2.2.12, 2.4.0 and 2.4.2.
+    ##     Same sidecar exists for 2.2.4, 2.2.12, 2.4.0, 2.4.2 and 2.4.4.
     ##     No `.asc` is published for any.
   SOURCE* = "https://github.com/nim-lang/Nim"
     ## Locate repository to build from where no tarball serves pin.

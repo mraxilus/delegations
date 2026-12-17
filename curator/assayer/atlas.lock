@@ -38,14 +38,14 @@
       "license = \"Prosperity-3.0.0\"",
       "srcDir = \"src\"",
       "",
-      "requires \"nim == 2.4.2\"",
+      "requires \"nim == 2.4.4\"",
       "requires \"knoller#11403468a97c0d3ae922182d894606e2688504e9\"",
       ""
     ]
   },
   "hostOS": "linux",
   "hostCPU": "amd64",
-  "nimVersion": "2.4.2 b27dcb4f70883978e984e427cc24b64eeb7c875f",
+  "nimVersion": "2.4.4 fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
   "gccVersion": "13.3.0",
   "clangVersion": ""
 }
