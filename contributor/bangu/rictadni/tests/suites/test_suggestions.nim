@@ -2406,8 +2406,8 @@ suite "Internal: Reply":
       flagged = %*{"error": {"code": 403, "message": "Flagged",
           "metadata": {"error_type": "content_policy_violation"}}}
     # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29. Record mode replayed each
-    #   reply below on every later run, `Reply replayed from …: recorded 2026-10-29.`. It never
-    #   asked service again, since it replayed every reply but one reading as `Status`.
+    #     reply below on every later run, `Reply replayed from …: recorded 2026-10-29.`. It never
+    #     asked service again, since it replayed every reply but one reading as `Status`.
     check not isAnswered(Service.Claude, refusal)  # case as found: refusal naming model to retry
     for service in Service:  # 3 services, exhaustive
       check not isAnswered(service, gateway)  # case as found: page of gateway, no JSON object

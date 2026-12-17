@@ -4,18 +4,18 @@
 ##   Reader refuses bad line by its number and its text.
 ##   CLL covers no index, so suite is `Internal:`, tests named by behaviour (Article IX.10).
 ##   Random indexes are built through `addTags` alone, so corpus holds what changes make. Names
-##     are spelled from five pieces, space, `/` and `é` among them. So names collide and share
-##     prefixes often. Tags draw one to three gismu from every gismu of list (Article IX.3).
+##       are spelled from five pieces, space, `/` and `é` among them. So names collide and share
+##       prefixes often. Tags draw one to three gismu from every gismu of list (Article IX.3).
 ##   Canonical text is written by suite, never by `toText`. Its names are sorted and distinct, and
 ##       its tags are distinct and spelled as gismu joined by `+`. One text is also read into
 ##       values written out by hand. So reader is held apart from writer, and no fault both
 ##       share cancels.
 ##   Steps of random walk change entity index holds three times in four. Removal takes tags
-##     entity holds three times in four, all of them one time in three. So removals that change
-##     index and that drop entity are common. Floors hold both counts.
+##       entity holds three times in four, all of them one time in three. So removals that change
+##       index and that drop entity are common. Floors hold both counts.
 ##   Samples are drawn into pools allocated once, after one seeding per test, and served by
-##     `served`. Steps of walk are drawn before walk reads index they change. Regression test
-##     of adding no tag draws inside its loop, after one seeding.
+##       `served`. Steps of walk are drawn before walk reads index they change. Regression test
+##       of adding no tag draws inside its loop, after one seeding.
 ##   Corpus holds no name of more than four pieces, and no tag of more than three gismu. Entity
 ##       holds at most 9 tags in random indexes and 19 in walks, measured at `SEED`. It holds
 ##       that many since names collide and changes merge.

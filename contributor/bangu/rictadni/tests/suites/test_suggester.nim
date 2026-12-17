@@ -3,9 +3,9 @@
 ##   build (IX.5-6).
 ##   CLL covers no service, so suite is `Internal:`, tests named by behaviour (Article IX.10).
 ##   Binary builds with `-d:ssl`, as it ships, but without `-d:release`, so checks of debug build
-##     stay on. Sibling of `compileSuggester` in `tools/build.nim` (II.9). Binary, exchanges and
-##     compiler cache live in fresh directory under `getTempDir`. It is named by fixed prefix and
-##     process, and removed at end. Cost: compile adds seconds to every run of suite.
+##       stay on. Sibling of `compileSuggester` in `tools/build.nim` (II.9). Binary, exchanges and
+##       compiler cache live in fresh directory under `getTempDir`. It is named by fixed prefix and
+##       process, and removed at end. Cost: compile adds seconds to every run of suite.
 ##   Environment reaches binary as shell prefix, never through `putEnv`. Each run blanks every
 ##       variable binary reads, usual name of each credential and every proxy variable. So
 ##       environment of host never reaches run. It names sink at `ANTHROPIC_BASE_URL`, which binary
@@ -15,8 +15,8 @@
 ##     Standard output and error go to files, so gismu and report are read apart. Standard input
 ##     comes from file, so run reading it meets end, never pipe left open.
 ##   `SSL_CERT_FILE` and `SSL_CERT_DIR` pass from host on purpose. `newContext` reads them for
-##     trusted roots, which tunnel test needs. Prefix can set either empty, never unset it,
-##     while empty one names no root, so context fails.
+##       trusted roots, which tunnel test needs. Prefix can set either empty, never unset it,
+##       while empty one names no root, so context fails.
 ##     Cost: verdict of tunnel test rests on roots of host, as every https request does.
 ##   Expected `Exited` comes from pure pipeline. I.e. `toPassage` or `readPage`, `toBody` within
 ##       `requestService`, `stamp`, `readReply`, `toReport` and `explain`. So suite holds wiring,
@@ -26,9 +26,9 @@
 ##       private to binary, so suite holds their wording.
 ##   Servers are raw listeners of `std/asyncnet` on `127.0.0.1`, at port system chooses. Each
 ##     reads request byte for byte, since `std/asynchttpserver` keeps last of repeated header
-##     lines. Each answers reply its target routes to, then closes connection. Suite drives them by
-##     `poll` while child runs, and exit of child ends wait. So no verdict reads clock (Article
-##     IX.12).
+##       lines. Each answers reply its target routes to, then closes connection. Suite drives them
+##       by `poll` while child runs, and exit of child ends wait. So no verdict reads clock (Article
+##       IX.12).
 ##   Replies are documented shapes of `tools/examples.nim`, or shapes built here after them;
 ##     none is captured.
 ##   Random passages, settings and replies, and random texts given, are drawn into pools
@@ -37,7 +37,7 @@
 ##       ill-formed UTF-8 too, which writer repairs, and more than `RUNES_SHOWN` characters. Replay
 ##       note names label made printable and cut, as report names other outside text.
 ##   Record makes its directory before it sends, refusing where it cannot, so nothing is paid
-##     for. Exchange file it cannot write after reply is named in note, and reply is read still.
+##       for. Exchange file it cannot write after reply is named in note, and reply is read still.
 ##     Error text is system's, so checks read its frame: problem, one line of error, then path.
 ##     Cost: write refused by permission stays undriven, since suite may run as root. No
 ##         permission refuses root, so file or directory in way of exchange file stands in for
@@ -47,7 +47,7 @@
 ##   Modes of directories and exchange files record makes are read back as set, whatever umask of
 ##       host. That holds since binary names mode where it makes each.
 ##   Cost: no root signs loopback server, so TLS past tunnel request and name lookup stay
-##     undriven. Deadline reads real clock, so its placeholder skips (Article IX.9).
+##       undriven. Deadline reads real clock, so its placeholder skips (Article IX.9).
 
 {.experimental: "strictFuncs".}
 
@@ -596,7 +596,7 @@ proc runLine(
   ##   Drive servers by `poll` until child exits.
   ##   Standard input is always file, so run reading it meets end, never pipe left open.
   ##   Environment of test and assignment line opens with win over sink, as later assignment of
-  ##     shell does. So test naming its own proxy reaches it.
+  ##       shell does. So test naming its own proxy reaches it.
   ##   Sink as proxy meets request that regression lets past replay or refusal, on loopback at
   ##       once. One such is request of default endpoint with exchange missed. No third-party host
   ##       hears it, and no wait rests on network.
@@ -894,7 +894,7 @@ proc poolFlags(directory: string): seq[(seq[string], string, bool)] =
 proc poolBlank(): seq[string] =
   ## Draw `SAMPLES_BLANK` random texts into pool allocated once.
   ##   One to three code points, each one exported `isBlank` reads as blank three times in four.
-  ##       Else any code point drawn; caller seeds first.
+  ##     Else any code point drawn; caller seeds first.
   let
     codes = toSeq(1..CODE_LOW_MAX) & @CODES_HIGH
     blanks = codes.filterIt(Rune(it).toUTF8.isBlank)
@@ -1151,9 +1151,9 @@ suite "Internal: Suggester":
   test "command `examples` prints replays each worked example under any workspace, umask `000` too":
     # Recheck claims regressions-cli-2 and regressions-cli-3, 2026-10-29. Where shell exported
     #   workspace, each printed command of `openrouter` exited 2, ``Workspace should be named for
-    #   service `claude` alone; got `wrkspc_01AbCdEf` …``. Under umask `000`, each printed command
-    #   exited 1, ``Recording should hold this request; got `writable by every user at
-    #   build/examples`.``.
+    #     service `claude` alone; got `wrkspc_01AbCdEf` …``. Under umask `000`, each printed command
+    #     exited 1, ``Recording should hold this request; got `writable by every user at
+    #     build/examples`.``.
     let
       folder = directory / "tool"  # Project folder tool runs in, holding `binaries/suggester`.
       previous = umask(Mode(0o000))  # Umask leaving every mode open, so directory made is shared.
@@ -1464,8 +1464,8 @@ suite "Internal: Suggester":
 
   test "exchange recorded under session `lojban_tagger` before rename still replays":
     # Review finding F1 of #982. Stamp and compare of replay read whole body, which names session
-    #   of OpenRouter. So exchange recorded before rename went missing. Reader takes old session
-    #   too, as D1 on #946 rules, and nothing is written under either request.
+    #     of OpenRouter. So exchange recorded before rename went missing. Reader takes old session
+    #     too, as D1 on #946 rules, and nothing is written under either request.
     let
       text = example("lojban")
       passage = text.argument.toPassage
@@ -1570,7 +1570,7 @@ suite "Internal: Suggester":
 
   test "workspace of `RICTADNI_WORKSPACE` goes in header of `claude`, and none where empty":
     # Review finding wire-2, 2026-10-29. Key scoped to no workspace got 400 on every request, and
-    #   no variable named workspace. So `anthropic-workspace-id` never went.
+    #     no variable named workspace. So `anthropic-workspace-id` never went.
     let
       server = startServer()
       text = example("lojban")
@@ -1728,9 +1728,9 @@ suite "Internal: Suggester":
 
   test "record writes reply of any status, replays answer model produced alone, and replay any":
     # Review findings wire-1 and logic-4, 2026-10-29. Record replayed service reply by status
-    #   alone. So error inside 2xx, which service bills not, was replayed on every later run.
+    #     alone. So error inside 2xx, which service bills not, was replayed on every later run.
     # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29. Record replayed each reply
-    #   but one reading as `Status`. So refusal and body of no JSON object stayed pinned too.
+    #     but one reading as `Status`. So refusal and body of no JSON object stayed pinned too.
     let text = example("lojban")
     var
       covered: set[Failure]
@@ -1947,7 +1947,7 @@ suite "Internal: Suggester":
 
   test "record keeps reply whose exchange file it cannot write, naming path and error in note":
     # Regression, found in suite review. Record raised where it could not write exchange file,
-    #   after service answered. So tag paid for was lost.
+    #     after service answered. So tag paid for was lost.
     let
       server = startServer()
       settings = Service.Claude.toSettings(server.port)
@@ -2190,8 +2190,8 @@ suite "Internal: Suggester":
 
   test "record writes no exchange replay would refuse by size, naming it in note, and sends again":
     # Recheck claim regressions-cli-4, 2026-10-29. Page past `BYTES_PAGE_MAX`, typed by 70,000
-    #   bytes, was written as exchange of 4,264,502 bytes. Each later run refused it, as ``got
-    #   `larger than 4259874 bytes at …``, sending nothing, until file was removed.
+    #     bytes, was written as exchange of 4,264,502 bytes. Each later run refused it, as ``got
+    #     `larger than 4259874 bytes at …``, sending nothing, until file was removed.
     let
       server = startServer()
       settings = Service.Claude.toSettings(server.port)
@@ -2254,7 +2254,7 @@ suite "Internal: Suggester":
     # Review finding logic-5, 2026-10-29: run ended in traceback ``Error: unhandled exception:
     #   errno: 5 `Input/output error` [IOError]``, exit 1, naming no `Replay`.
     # Exchange file of mode `0000` at its path. `fileExists` takes it, and open fails for user other
-    #   than root. Suite reading it as well runs as root, whom no permission refuses, so skips.
+    #     than root. Suite reading it as well runs as root, whom no permission refuses, so skips.
     let
       server = startServer()
       settings = Service.Claude.toSettings(server.port)
@@ -2291,8 +2291,8 @@ suite "Internal: Suggester":
 
   test "link at path of exchange file is refused, naming it, before any read or send":
     # Recheck claim completeness-3, 2026-10-29. Replay and record followed link, as clone keeps
-    #   it, to file outside directory. Refusal echoed its first line, as ``got `machine
-    #   api.example.com login me password S3cretPassw0rd-from-netrc` at line 1 of …``.
+    #     it, to file outside directory. Refusal echoed its first line, as ``got `machine
+    #     api.example.com login me password S3cretPassw0rd-from-netrc` at line 1 of …``.
     let
       server = startServer()
       settings = Service.Claude.toSettings(server.port)
@@ -2486,7 +2486,7 @@ suite "Internal: Suggester":
 
   test "refused or looping redirect names URL by scheme, host, port and path alone":
     # Recheck claim completeness-2, 2026-10-29. Detail named whole URL. So token capability or
-    #   presigned URL holds in query reached report. Yet `toPassage` keeps it from passage URL.
+    #     presigned URL holds in query reached report. Yet `toPassage` keeps it from passage URL.
     let
       server = startServer()
       environment = Service.Claude.toSettings(server.port).toEnvironment
@@ -2562,7 +2562,7 @@ suite "Internal: Suggester":
 
   test "page redirect chooses proxy again for each hop, through proxy to loopback and back":
     # Recheck claim records-10, 2026-10-29. Record said each hop chooses proxy again, and no test
-    #   held it. So build choosing proxy once, for URL given, passed every suite.
+    #     held it. So build choosing proxy once, for URL given, passed every suite.
     # `0.0.0.0` is no loopback host by name, so proxy serves it. Kernel reaches it on
     #     loopback. So build choosing no proxy for it meets server of suite, never host off
     #     loopback.
@@ -2684,7 +2684,7 @@ suite "Internal: Suggester":
 
   test "each name `LOJBAN_TAGGER_*` is read where its name `RICTADNI_*` is unset or empty":
     # Ruling of D1 on #946: each reader still takes old name. So variable set before rename still
-    #   works, and problem names variable read. New name wins where both are set.
+    #     works, and problem names variable read. New name wins where both are set.
     let
       server = startServer()
       endpoint = urlLoopback(server.port, PATH_SERVICE)
@@ -2797,7 +2797,7 @@ suite "Internal: Suggester":
         check binary.run(environment, arguments) == Exited(report: USAGE,
             code: 2)  # review finding logic-3, 2026-10-29: each sent paid request with credential
     # Recheck claim completeness-2, 2026-10-29. Each flag below, after text, went out in passage of
-    #   paid request with credential, as `mi ciska lo xatra --replay=…`. Tag printed, exit 0.
+    #     paid request with credential, as `mi ciska lo xatra --replay=…`. Tag printed, exit 0.
     for arguments in [
       @["mi ciska lo xatra", "--replay=" & directory_case],
       @["mi ciska lo xatra", "--replay", directory_case],
@@ -2843,7 +2843,7 @@ suite "Internal: Suggester":
 
   test "one argument shaped as URL whose port `isURL` refuses exits 2 naming URL, then usage":
     # Recheck claims completeness-4 and regressions-app-1, 2026-10-29. Argument went as passage of
-    #   paid request, and tag of its text printed with exit 0. Page was never asked.
+    #     paid request, and tag of its text printed with exit 0. Page was never asked.
     randomize(0)
     let
       server = startServer()
@@ -2905,8 +2905,8 @@ suite "Internal: Suggester":
   test "URL argument and endpoint refused for host or user part name authority, never port":
     # Recheck claims regressions-cli-6 and completeness-5, 2026-10-29. Argument
     #   `http://user[1]@example.org/page` gave ``URL should name port of one to five digits from 1
-    #   to 65535, or none; got `http://example.org/page`.``. Endpoint
-    #   `https://[api.anthropic.com]/v1/messages` gave same rule, though neither names port.
+    #     to 65535, or none; got `http://example.org/page`.``. Endpoint
+    #     `https://[api.anthropic.com]/v1/messages` gave same rule, though neither names port.
     let
       text = example("lojban")
       passage = text.argument.toPassage
@@ -2991,7 +2991,8 @@ suite "Internal: Suggester":
 
   test "text blank up to its cut at `BYTES_PASSAGE_MAX` exits 2 with usage, on argument or input":
     # Recheck claim completeness-4, 2026-10-29. `suggester - <f`, `f` holding 70,000 spaces then
-    #   `mi ciska lo xatra`, sent `<passage cut="true">` of 65,536 spaces. It paid, and printed tag.
+    #     `mi ciska lo xatra`, sent `<passage cut="true">` of 65,536 spaces.
+    #   It paid, and printed tag.
     let
       server = startServer()
       live = Service.Claude.toSettings(server.port).toEnvironment
@@ -3185,8 +3186,8 @@ suite "Internal: Suggester":
 
   test "no run reaches sink, which `ANTHROPIC_BASE_URL` and each proxy name where test names none":
     # Recheck claim tests-1, 2026-10-29. With request of service built as `POST` and body alone,
-    #   each run of default endpoint missed its exchange. It sent request off loopback, as to
-    #   `api.anthropic.com` with Bearer `credential-for-suite`. Red rested on third party.
+    #     each run of default endpoint missed its exchange. It sent request off loopback, as to
+    #     `api.anthropic.com` with Bearer `credential-for-suite`. Red rested on third party.
     check binary.sink.heard.len == 0  # sink heard nothing, over every run of suite
 
 

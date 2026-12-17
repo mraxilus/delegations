@@ -2,16 +2,16 @@
 ##   Spellings, tanru and scores are copied from CLL text, never from library output. So suite
 ##     checks reading rather than repeating it. 4.13 misstates V of `gerzda` as 3; total 5878 is
 ##     right, and is what suite holds. CLL lujvo given without rafsi split are marked split
-##     inferred. Word no source holds is marked constructed.
+##       inferred. Word no source holds is marked constructed.
 ##   Folding capitals and stripping commas are project's choice (`tags.nim` header). Refusing
-##     rafsi of cmavo is Architect's brief. So `Internal: ReadingTag` holds them. CLL there is only
-##     source of word.
+##       rafsi of cmavo is Architect's brief. So `Internal: ReadingTag` holds them. CLL there is
+##       only source of word.
 ##   Tags form unbounded domain. So laws run over seeded random tags of one to four gismu, drawn
 ##       from every gismu of list. They run too over each entry of list exhaustively (Article IX.3).
 ##   `tagger show` and `tagger find` print every tag through `$`. So round trip runs again over
 ##       seeded tags of one to six words, cmavo among them.
 ##   Reference for lowest score enumerates every rafsi 4.11 steps 1 and 2 allow, shared `brod`
-##     included. It keeps spellings that read back. Rendering is held to their minimum.
+##       included. It keeps spellings that read back. Rendering is held to their minimum.
 ##     Cost: at most `4^n` joins and readings per tag of `n` gismu. Whole suite runs in 0.64 s to
 ##         0.78 s with `SAMPLES` and `SAMPLES_CMAVO` tags, debug build. Figures are measured, five
 ##         runs on each of Nim 2.2.12 and 2.4.0, 2026-11-08.

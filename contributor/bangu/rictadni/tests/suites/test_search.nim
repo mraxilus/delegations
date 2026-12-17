@@ -6,9 +6,9 @@
 ##   English finds union of meanings.
 ##   CLL covers no search, so suite is `Internal:`, tests named by behaviour (Article IX.10).
 ##   Random tags draw from twelve gismu of `POOL` alone, so entities share gismu and terms find
-##     often. With every gismu of list, nearly every query would find nothing (Article IX.3).
+##       often. With every gismu of list, nearly every query would find nothing (Article IX.3).
 ##   Half of queries name gismu of one entity index holds. So tag removed from it, and tag
-##     holding every gismu query names, change what query finds often. Floors hold both counts.
+##       holding every gismu query names, change what query finds often. Floors hold both counts.
 ##   English terms are every word that keyword, hint or gloss of meaning made of `POOL`
 ##       holds. They are enumerated whole. Each may lead to gismu outside `POOL` too, which finds
 ##       nothing here.

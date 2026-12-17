@@ -1,15 +1,15 @@
 ## Hold that this project exports no type, constant or variable whose name `ricysoho` exports.
 ##   Suites and tools import umbrella of parser beside modules of this project. Nim refuses
-##     bare name that two of their modules export. Issue #878 found `HEADER` of `index.nim` and of
-##     `nif.nim` of parser, refused at line 74 of `test_index.nim`.
+##       bare name that two of their modules export. Issue #878 found `HEADER` of `index.nim` and of
+##       `nif.nim` of parser, refused at line 74 of `test_index.nim`.
 ##   Names of parser are read from each module that `export` statement of its umbrella
 ##       lists. Lists of parser stay off its surface, so their names never meet these.
 ##   Names are read from source text, as sections of `const`, `let`, `var` or `type` at
 ##       top level declare them. Each declares them one level in, or on line of its
 ##       keyword. `nim jsondoc` of both projects listed same names on 2026-11-11.
 ##     Cost: routines, fields and enum members go unread. So do declarations inside `when` and
-##       second declaration on one line. Nim tells routines apart by their parameters. Bare
-##       member that meets type of parser reads as that type (`Hyphen`), so code qualifies it.
+##         second declaration on one line. Nim tells routines apart by their parameters. Bare
+##         member that meets type of parser reads as that type (`Hyphen`), so code qualifies it.
 ##   Nim compares names by first letter as written, then by rest with case and `_` ignored. Manual
 ##       gives it under Identifier equality. So each name is compared in that form.
 

@@ -3,9 +3,9 @@
 ##     nothing, and stub stopped at `test_exchanges.nim:449` with
 ##     `/bin/sh: 1: protoc: not found`.
 ##   CI installs each package that `system` prints before it restores `dependencies/`
-##     (`.github/workflows/check.yml`). Driver that does not compile there prints none.
+##       (`.github/workflows/check.yml`). Driver that does not compile there prints none.
 ##   Copy of project without `dependencies/` stands in for that checkout. Relative import into
-##     clone resolves wherever clone stands. So compile in project itself proves nothing.
+##       clone resolves wherever clone stands. So compile in project itself proves nothing.
 ##   Cost: copy, compile and run of driver took 1.30 s to 1.53 s over three runs on
 ##       2026-11-15. It stands against 94.72 s for whole stub.
 

@@ -1,13 +1,13 @@
 ## Hold English leading to gismu against `english.nim`: tokens, keywords, glosses and phrases.
 ##   CLL defines no English. So every suite is internal and every test is named by behaviour
-##     (Article IX.10). Comment on each check names law it holds.
+##       (Article IX.10). Comment on each check names law it holds.
 ##   Examples are lines of lists as committed (`cukta`, `ci'erkei`). Laws run exhaustively over
 ##       every meaning, every gismu and every lujvo line. They run too over pool of seeded
 ##       meanings that iterator serves (Article IX.3, STYLE.md §6). Each meaning of pool has its
 ##       tokens shuffled.
 ##   Words of lujvo line come two ways: parts named, and word read. For lojban notation, laws
 ##     hold one way against other. English notation names no word, so meaning comes from reader
-##     itself there. Reader is held to keywords its parts write instead.
+##       itself there. Reader is held to keywords its parts write instead.
 ##   Corpus does not cover yet: phrases of three words or more, and English no list holds.
 
 {.experimental: "strictFuncs".}

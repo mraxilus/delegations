@@ -3,7 +3,7 @@
 ##   `send` is held over loopback, TLS included.
 ##   CLL covers no transport, so suites are `Internal:`, tests named by behaviour (Article IX.10).
 ##   Stamp meets published vectors of FNV-1a 64, and one law of its arithmetic. Each step maps
-##     state one to one. So requests of one length that differ in one byte never share stamp.
+##       state one to one. So requests of one length that differ in one byte never share stamp.
 ##   Random exchanges hold label, request and reply of any bytes. They hold line breaks often and
 ##       last often, and bytes of other exchange file. Label reads back as `repairEncoding` makes
 ##       it, every other field byte for byte. Every status of one to three digits reads back.
@@ -46,8 +46,8 @@
 ##         proxy reading login.
 ##   Redirect resolves every example of RFC 3986 section 5.4. `http:g` keeps its scheme, as
 ##     strict parser reads it, so has no host and gives no redirect. References of one to three
-##     path segments, dot segments among them, hold laws. Dot segments are removed, target resolves
-##     to itself, and `./` before relative path names same place.
+##       path segments, dot segments among them, hold laws. Dot segments are removed, target
+##       resolves to itself, and `./` before relative path names same place.
 ##     `removeDotSegments` meets examples of section 5.2.4. It meets reference written apart here
 ##         too, which slices buffer as section 5.2.4 writes it. Comparison runs over every path of
 ##         up to eight bytes of `/`, `.` and `a`. It runs too over random paths of up to forty
@@ -56,18 +56,18 @@
 ##       byte stands at start, middle and end. `send` meets live server, so refusal shows nothing
 ##       went out.
 ##   Credential laws take every byte at start, middle and end of value. Random secrets are spelled
-##     from symbols no problem text holds. So any byte of value leaking into problem shows.
+##       from symbols no problem text holds. So any byte of value leaking into problem shows.
 ##   `send` meets servers of `std/asynchttpserver` in same process, on `127.0.0.1` at port system
 ##       chooses. Raw listener of `std/asyncnet` reads request head byte for byte, since server
 ##       keeps last of repeated header lines. It gives answers server never writes: folded header
 ##       lines, and status `099`. Futures are driven by `waitFor` and `poll`. Test completes
 ##       deadline itself once server holds request, so no test reads clock (Article IX.12).
 ##     Test waits on future of its own beside `send`, never by `or` on deadline. `or` of
-##       `std/asyncdispatch` replaces callbacks of futures it waits on, so it would unhook `send`.
+##         `std/asyncdispatch` replaces callbacks of futures it waits on, so it would unhook `send`.
 ##     Waiters that keep callbacks, `addCallback` and `await`, share deadline with sends, and
-##       every one wakes. Deadline finished before `send` leaves server with no connection.
+##         every one wakes. Deadline finished before `send` leaves server with no connection.
 ##     Refused port is held by bound socket that never listens, open for whole test. So no other
-##       socket takes port.
+##         socket takes port.
 ##   TLS runs in same process. Suite makes test root and four leaves with `openssl` command at run
 ##       time. It makes them in fresh directory it removes at end, so no key is committed. It
 ##       serves each leaf on `127.0.0.1`. Tunnel is raw proxy of `std/asyncnet` answering `CONNECT`
@@ -1437,7 +1437,7 @@ suite "Internal: Exchange":
 
   test "exchange reads back as written: request and reply of any bytes, label well-formed":
     # Cases of regression of text format, found in review. Label holding line break, and status
-    #   of two digits, which text reader refused. Message of schema holds both as written.
+    #     of two digits, which text reader refused. Message of schema holds both as written.
     let
       folded = Exchange(label: "a\nb", reply: Reply(status: 200)).toBytes.readExchange
       short = Exchange(reply: Reply(status: 99)).toBytes.readExchange
@@ -1502,7 +1502,7 @@ suite "Internal: Exchange":
 
   test "writer opens file with `rictadni exchange 2`, and reader takes `lojban_tagger exchange 2`":
     # Ruling of D1 on #946: tools write new name alone, and each reader still takes old one. So
-    #   exchange recorded before rename still replays. Frame past old line is read as whole.
+    #     exchange recorded before rename still replays. Frame past old line is read as whole.
     let
       hop = example("page").toExchanges(Service.Claude)[0]
       line_old = "lojban_tagger exchange 2\n"
@@ -1672,8 +1672,8 @@ suite "Internal: Exchange":
 
   test "refusal of malformed page exchange shows no user part, query or fragment of its URL":
     # Regression, found in recheck claim regressions-lib-1, 2026-10-29. Refusal of request block
-    #   echoed bytes left from where block opens. Page exchange keeps whole URL, so request
-    #   counted one byte long gave `GET https://docs.example.org/report?token=SECRET-7f3a91c2…`.
+    #     echoed bytes left from where block opens. Page exchange keeps whole URL, so request
+    #     counted one byte long gave `GET https://docs.example.org/report?token=SECRET-7f3a91c2…`.
     let
       reply = Reply(status: 200, content_type: "text/html", body: "<p>\n</p>")
       found = Exchange(
@@ -1709,8 +1709,8 @@ suite "Internal: Exchange":
 
   test "refusal shows no user part, query or fragment of URL standing after other text in line":
     # Regression, found in port of exchange files, 2026-11-04. Echo dropped secrets of each line
-    #   as of one URL. So URL after `:` or `/` of its line kept its user part. E.g. file opening
-    #   `a/b https://alice:hunter2@docs.example.org/report` echoed `alice:hunter2` whole.
+    #     as of one URL. So URL after `:` or `/` of its line kept its user part. E.g. file opening
+    #     `a/b https://alice:hunter2@docs.example.org/report` echoed `alice:hunter2` whole.
     let found = readExchange("a/b https://alice:hunter2@docs.example.org/report\n")
     check not found.is_read and "hunter2" notin found.problem  # case as found: password shown
     for (url, _) in URLS_PAGE:
@@ -1783,7 +1783,7 @@ suite "Internal: Exchange":
 
   test "URL authority splits as RFC 3986 section 3.2 splits it, so no colon joins other port":
     # Regression, found in recheck claim regressions-app-4, 2026-10-29. `std/uri` joins digits
-    #   after each colon of authority into one port. So URL naming `450:29` reached port 45029.
+    #     after each colon of authority into one port. So URL naming `450:29` reached port 45029.
     let
       found = "http://127.0.0.1:450:29/page-by-split-port"
       moved = "http://127.0.0.1/a".redirect(Reply(status: 302, location: found))
@@ -1936,7 +1936,7 @@ suite "Internal: Exchange":
 
   test "proxy value naming no port takes 1080, as curl assumes, whatever else value holds":
     # Regression, found in recheck of transport, 2026-10-29. Header says proxy follows curl, which
-    #   assumes port 1080 where value names none. Yet client dialed 80 for such value.
+    #     assumes port 1080 where value names none. Yet client dialed 80 for such value.
     let found = "https://api.example.org/v1".proxy(@[("https_proxy", "proxy.example")])
     check found == some("http://proxy.example:1080")  # case as found: was `http://proxy.example`
     check found.isSome and found.get.parseUri.port == PORT_CURL  # case as found: client read ``
@@ -1965,8 +1965,8 @@ suite "Internal: Exchange":
 
   test "proxy value takes port 1080 only where authority splits as RFC 3986 section 3.2 splits it":
     # Regression, found in recheck claim regressions-lib-4, 2026-10-29. `proxy` read port as
-    #   `parseUri` reads it, which takes every colon after unclosed `[` into host. So it added
-    #   port 1080 to authority naming port, or refused, and `send` then echoed `1080`.
+    #     `parseUri` reads it, which takes every colon after unclosed `[` into host. So it added
+    #     port 1080 to authority naming port, or refused, and `send` then echoed `1080`.
     let
       unclosed = "https://api.example.org/v1".proxy(@[("https_proxy", "[fd00::1")])
       named = "https://api.example.org/v1".proxy(
@@ -2056,7 +2056,7 @@ suite "Internal: Exchange":
 
   test "redirect removes dot segments of any path, and resolves its own target to itself":
     # Regression, found in review. `combine` of `std/uri` kept dot segments that end path, as `.`
-    #   and `..`. It gave `http://a/.g` for `../../../../g`.
+    #     and `..`. It gave `http://a/.g` for `../../../../g`.
     let references = referencesDotted()
     check references.len == COUNT_REFERENCES  # guard leaves every reference but `//` and empty
     for reference in references:
@@ -2482,7 +2482,7 @@ suite "Internal: Send":
 
   test "proxy whose scheme is other than `http`, in any case, is refused before client exists":
     # Regression, found in review. Http URL through `https://` proxy made client open TLS to
-    #   proxy on nil context. So program ended with `SIGSEGV`.
+    #     proxy on nil context. So program ended with `SIGSEGV`.
     #   Refused scheme meets listener closing each connection unread. So scheme let through ends
     #     red, never waiting on answer no server of http gives to SOCKS greeting.
     let
@@ -2524,7 +2524,7 @@ suite "Internal: Send":
 
   test "proxy port past 65535 is refused naming it, and port it would wrap onto hears nothing":
     # Regression, found in review. Client reads port of proxy modulo 65536, as it reads port of
-    #   URL. So proxy named at `P + 65536` was reached at `P`.
+    #     URL. So proxy named at `P + 65536` was reached at `P`.
     let
       server = startServer()
       wrapped = $(server.port + 65_536)
@@ -2562,7 +2562,7 @@ suite "Internal: Send":
 
   test "proxy authority whose colons `std/uri` joins into one port is refused, reaching nothing":
     # Regression, found in recheck of review fixes. Check of proxy read port `std/uri` joins from
-    #   digits after each colon. So proxy named `127.0.0.1:41:234` was reached at port `41234`.
+    #     digits after each colon. So proxy named `127.0.0.1:41:234` was reached at port `41234`.
     let
       server = startServer()
       splits = splitsPort($server.port)
@@ -2666,8 +2666,8 @@ suite "Internal: Send":
 
   test "proxy whose user part runs past `/`, `?` or `#` is refused, echoing no byte of it":
     # Regression, found in recheck claim regressions-lib-2, 2026-10-29. Authority ends at first
-    #   `/`, `?` or `#`. So bytes of password stood where host and port stand, and problems
-    #   echoed them. `http://alice:hunter2#x@proxy.example:3128` gave port problem `hunter2`.
+    #     `/`, `?` or `#`. So bytes of password stood where host and port stand, and problems
+    #     echoed them. `http://alice:hunter2#x@proxy.example:3128` gave port problem `hunter2`.
     when not defined(ssl): skip()  # Article IX.9: proxy taken meets pin, which needs `-d:ssl`
     else:
       let asked = "https://api.example.test/v1/messages".proxy(
@@ -2695,8 +2695,8 @@ suite "Internal: Send":
 
   test "proxy holding user or password is refused for https URL, so login never enters tunnel":
     # Regression, found in recheck claim regressions-app-7, 2026-10-29. Client of
-    #   `std/httpclient` writes `Proxy-Authorization` on each request it builds. So request
-    #   inside tunnel took proxy login to service and page.
+    #     `std/httpclient` writes `Proxy-Authorization` on each request it builds. So request
+    #     inside tunnel took proxy login to service and page.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -2811,7 +2811,7 @@ suite "Internal: Send":
 
   test "folded header comes back on one line, and exchange of reply reads back as sent":
     # Regression, found in review. Folded `content-type` and status `099` gave reply whose
-    #   exchange `readExchange` refused. So replay refused file record mode wrote.
+    #     exchange `readExchange` refused. So replay refused file record mode wrote.
     let
       listener = listenRaw()
       url = urlLoopback(int(listener.getLocalAddr[1]), "/odd")
@@ -2876,8 +2876,8 @@ suite "Internal: Send":
 
   test "TLS refuses leaf naming other host before request leaves, directly and through tunnel":
     # Regression, found in review. Client sets host for SNI alone, so leaf naming `wrong.example`
-    #   alone received bearer at `https://localhost:P/v1/messages`. So did proxy ending tunnel
-    #   for `api.example.test` with that leaf.
+    #     alone received bearer at `https://localhost:P/v1/messages`. So did proxy ending tunnel
+    #     for `api.example.test` with that leaf.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -2913,8 +2913,8 @@ suite "Internal: Send":
 
   test "host opening with dot is refused before any connection, as OpenSSL reads any subdomain":
     # Regression, found in recheck claim regressions-app-2, 2026-10-29. OpenSSL reads pinned
-    #   name opening with `.` as any subdomain of rest. So leaf naming `api.example.test` alone
-    #   received bearer at `https://.example.test`, through proxy that routes such name.
+    #     name opening with `.` as any subdomain of rest. So leaf naming `api.example.test` alone
+    #     received bearer at `https://.example.test`, through proxy that routes such name.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -2940,10 +2940,10 @@ suite "Internal: Send":
 
   test "name closing with dot pins without that dot, as certificate names host without it":
     # Regression, found in recheck claim regressions-app-3, 2026-10-29. Pin kept dot closing
-    #   absolute name. So OpenSSL refused leaf naming same host without it, which curl takes.
+    #     absolute name. So OpenSSL refused leaf naming same host without it, which curl takes.
     # Regression, found in check of #786, 2026-11-03. Under Nim 2.4.0, client checked
-    #   certificate against `localhost.` and refused it. It gave `SSL Certificate check failed.`
-    #   in place of `replied`.
+    #     certificate against `localhost.` and refused it. It gave `SSL Certificate check failed.`
+    #     in place of `replied`.
     #   Law drives tunnel, whose `CONNECT` names host client dials: without that dot, as pin
     #     holds it.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
@@ -2994,8 +2994,8 @@ suite "Internal: Send":
 
   test "address closing with dot is refused before any byte leaves, as client dials address":
     # Regression, found in review of #779, 2026-11-04. Pin read `127.0.0.1.` as name, but
-    #   client dialled address `127.0.0.1`. So leaf `Address` naming it was refused with
-    #   `certificate verify failed`. Leaf naming `DNS:127.0.0.1` alone passed Nim 2.2.12.
+    #     client dialled address `127.0.0.1`. So leaf `Address` naming it was refused with
+    #     `certificate verify failed`. Leaf naming `DNS:127.0.0.1` alone passed Nim 2.2.12.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -3018,8 +3018,8 @@ suite "Internal: Send":
 
   test "https URL with no context, or with host TLS cannot pin, is refused, and nothing goes out":
     # Regression, found while fixing review finding security-1, 2026-10-29. Https URL with no
-    #   context made client wrap socket on nil context. So program ended with `SIGSEGV` in
-    #   `wrapSocket`.
+    #     context made client wrap socket on nil context. So program ended with `SIGSEGV` in
+    #     `wrapSocket`.
     when not defined(ssl): skip()  # Article IX.9: TLS needs `-d:ssl`, which stub gives
     else:
       check authority.problem == ""  # `openssl` made root and leaves
@@ -3063,7 +3063,7 @@ suite "Internal: Send":
 
   test "each refusal of input `send` makes ends in value refused, in backticks, empty where none":
     # Regression, found in review. Https URL with no context gave problem ending `got none.`,
-    #   where Article IV.4 echoes value in backticks. `readCredential` writes absent one that way.
+    #     where Article IV.4 echoes value in backticks. `readCredential` writes absent one that way.
     when not defined(ssl): skip()  # Article IX.9: TLS refusals need `-d:ssl`, which stub gives
     else:
       let found = sendLoopback("https://127.0.0.1:9/v1", "{}", credential = CREDENTIAL_GIVEN)

@@ -7,7 +7,7 @@ cmd: "nim c --hints:off -d:ssl -d:testing -d:nimUnittestOutputLevel:PRINT_FAILUR
 ##       example. Written again here, since project imports nothing of curator's. So fix to one
 ##       is finished only when other is checked (Article II.9).
 ##   Suite stays own module, imported rather than included, so helpers of two suites never
-##     clash. Each still runs alone: `nim r tests/suites/test_<module>.nim`.
+##       clash. Each still runs alone: `nim r tests/suites/test_<module>.nim`.
 ##   Import list is read from directory at compile time, never written: suite added is run.
 ##   Abort define is left out, so every failing test reports in one run, not first alone.
 ##   Stub builds with `-d:ssl`: `send` speaks TLS, so its suite drives TLS.
