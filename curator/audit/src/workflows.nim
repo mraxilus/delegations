@@ -21,6 +21,10 @@
 ##     Both name one window.
 ##     Interval is read for two shapes alone, one weekday (7) and every day (1).
 ##       Other shape reads as 0 and fails, so new shape is taught here first.
+##   Marks of `gh` read lines that run alone (`textRun`).
+##     `uses:` line names action, never endpoint, and comment runs nothing.
+##     So path of local action, as `./.github/actions/setup-nim`, never reads as Actions API call.
+##     Checkout mark reads whole text, since checkout stands on its `uses:` line.
 ##   Cost: marks below are text, so step reaching same endpoint by other spelling goes unseen.
 ##   That is floor, never ceiling -- check catches what it names and claims nothing else.
 
@@ -84,14 +88,25 @@ func scopesPermission*(workflow: string): Option[seq[string]] =
   if is_inside: some(scopes) else: none(seq[string])
 
 
+func textRun(workflow: string): string =
+  ## Keep lines of workflow that run, dropping each comment and each `uses:` line.
+  for line in workflow.splitLines:
+    let s = line.strip
+    if s.startsWith('#') or s.startsWith("uses:") or s.startsWith("- uses:"): continue
+    result.add line & "\n"
+
+
 func checkScopes*(path, workflow: string): seq[Finding] =
   ## Report scope workflow's steps use that its own `permissions` block leaves out.
   let granted = workflow.scopesPermission
   if granted.isNone: return
-  let is_token_other = workflow.isTokenOtherHanded
+  let
+    is_token_other = workflow.isTokenOtherHanded
+    text_run = workflow.textRun
   var reported: seq[string]
   for (scope, mark) in MARKS_SCOPE:
-    if mark notin workflow or scope in granted.get or scope in reported: continue
+    let text = if mark == MARK_CHECKOUT: workflow else: text_run
+    if mark notin text or scope in granted.get or scope in reported: continue
     if mark != MARK_CHECKOUT and is_token_other: continue  # `gh` reaches by its own token
     reported.add scope
     result.add finding(
