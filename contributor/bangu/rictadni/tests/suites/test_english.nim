@@ -67,7 +67,8 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ##   law reads.
   LUJVO_KEYWORDS_ODD = ["natmyrgu'e", "tolmipygau"]
     ## Hold lines of English notation whose word reads as no tag of its keywords in order.
-    ##   Parts of each are all keywords; list data, not reader.
+    ##   Parts of each are all keywords.
+    ##   Fault lies in list data, not reader.
     ##   `natmyrgu'e` holds `r` after `natmy`, which fits no rafsi; `natmygu'e` would read.
     ##   `tolmipygau` holds `tol` of cmavo `to'e`, which its parts leave out.
   DIGITS = ["bi", "ci", "mu", "no", "pa", "re", "so", "vo", "xa", "ze"]

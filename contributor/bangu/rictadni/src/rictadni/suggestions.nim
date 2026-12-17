@@ -304,10 +304,10 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ## Hold elements whose content is raw text, and no text of page.
     ##   HTML tokenizer reads no markup inside them until own closing element.
     ##   Cost: `title` and `textarea` read as markup here, whereas HTML reads them as text.
+    ##     HTML tokenizer decodes references alone in their content (RCDATA state).
     ##     So tag or comment inside them drops.
     ##     Raw element opened inside them runs to own closing element.
     ##       It drops rest of page where none follows (open question in PROVENANCE).
-    ##     HTML tokenizer decodes references alone in their content (RCDATA state).
   ELEMENTS_SKIPPED = ["math", "object", "svg", "template"]
     ## Hold elements whose content is markup, and no text of page.
   SPACES_MARKUP = {'\t', '\n', '\f', '\r', ' '}

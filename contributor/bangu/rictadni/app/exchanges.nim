@@ -122,9 +122,9 @@
 ##   `isURL` takes URL alone whose authority splits as RFC 3986 section 3.2 splits it
 ##       (`isAuthority`).
 ##   `isEndpoint`, `redirect` and proxy check of `send` follow it.
-##   They do so since client of `std/uri` joins digits after each colon into one port.
-##   That client drops each bracket of host too.
+##   All four do so since client of `std/uri` joins digits after each colon into one port.
 ##   So `127.0.0.1:80:90` would reach port 8090, which URL never names.
+##   That client drops each bracket of host too.
 ##     Cost: IPvFuture and zone of IPv6 address are refused, as URL Standard of WHATWG refuses them.
 ##     So is proxy at either, or at name in brackets.
 ##   Deadline is future caller passes, so suite completes it itself and reads no clock.
@@ -485,9 +485,10 @@ func removeDotSegments(path: string): string =
   ## Remove segments `.` and `..` from path, i.e. remove_dot_segments of RFC 3986 section 5.2.4.
   ##   Branches run its steps `A` to `E` in order, input buffer being path from index `at`.
   ##   No step copies rest of path, and step `C` scans back over segment it drops alone.
-  ##   So time grows linearly with path, as measured 2026-10-29, release build on x86-64.
+  ##   So time grows linearly with path (expected from steps above; no test holds it).
   ##     Location of up to 1,000,000 bytes `send` reads may fill path.
   ##     Location of 128 KiB of `/a` resolved within 5 ms.
+  ##       Measured 2026-10-29, release build on x86-64.
   ##   `/.` and `/..` closing path leave `/` as input, which step `E` moves to output.
   ##   So branch adds it and ends.
   var at = 0

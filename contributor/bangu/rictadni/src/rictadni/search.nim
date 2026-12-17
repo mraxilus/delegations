@@ -29,7 +29,8 @@
 ##   By same ruling, search for `ciska` gives no priority.
 ##   English term ranks nothing, as Architect ruled.
 ##   That holds since ruling on rank names term typed in lojban.
-##   Word may lead to several meanings, and one holding cmavo would rank what user may not mean.
+##   English word may lead to several meanings.
+##   One holding cmavo would rank what user may not mean.
 ##   E.g. `writing` would rank jokes by `xajmi se finti`.
 ##     Tanru units, not words: SE binds only following brivla or "equivalent unit" (CLL 9.4).
 ##     So `se ciska` is one tanru unit wherever it stands.

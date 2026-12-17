@@ -30,7 +30,7 @@
 ##     Cost: list is judgement, not standard; word it holds cannot be searched alone.
 ##     Cost: no stemming, so `files` finds nothing `file` finds (open question in PROVENANCE).
 ##   Cost: every module importing this one compiles longer (PROVENANCE.md, Figures).
-##   Reading every word of English notation at compile time, and both sorted tables, add that time.
+##     Reading every word of English notation, and both sorted tables, add that time.
 
 {.experimental: "strictFuncs".}
 
