@@ -3893,24 +3893,24 @@ no text gives the reason (`checkSkips`).
   `tests/suites/test_scene.nim` and 3 in `tests/suites/test_share.nim`.
 - The 27 that pass stand under a gate around a whole suite. They are 19 in `test_orrery.nim`, 4 in
   `test_arenas_frame.nim` and 4 in `test_image.nim`, under `tests/suites`.
-- The ruling of rule 17 counts 17 places in `pga_visualiser`. Of them, 16 stand under a bare
-  `when not defined(js):`, and 1 is a skip. Knoller gives 17 reports there at `16a573cc`, each a
-  test under a gate, and no skip. So the totals agree, and knoller reports one test more.
+- The ruling of rule 17 counts 17 reports in `pga_visualiser`, with the library at `3d9696e`
+  (#443, comment 6986984707). It says that 16 are tests under a bare `when not defined(js):`, and
+  names no gate for the 17th. Knoller gives 17 at `16a573cc`: those 16, and one test under
+  `when IS_SAMPLER_BUILT:`. So the counts agree, where the 17th report of the ruling is that test.
 - That test is `the sampler counts a loop of PGA calls as PGA's`, at line 153 of
   `tests/suites/test_share.nim`. It stands under `when IS_SAMPLER_BUILT:`, inside
-  `when not defined(js):`. The constant is `defined(linux) and compileOption("stacktrace")`
-  (`src/desktop/sampler.nim:25`), so the test leaves the run on each other build. The ruling
-  names no gate but `when not defined(js):`, so its count lacks this test.
-- The other 16 reports name the gate `when not defined(js):`, as the ruling does.
-- Each skip of `tests/suites/test_picking.nim`, at lines 122 and 221, gives its reason above the
-  head of its branch, so both pass here. The ruling counts one skip, and gives no line. The page
-  that counted it cannot be read from a delegate, so which skip it counted stays unknown.
-- No commit changed the tests of `pga_visualiser` between `838611fd1`, the last `main` before the
-  ruling, and `16a573cc`. So both counts read one tree, and the difference is one of reading.
+  `when not defined(js):`, and its report names the inner gate. The constant is
+  `defined(linux) and compileOption("stacktrace")` (`src/desktop/sampler.nim:25`), so the test
+  leaves the run on each other build. Verified by `suites/test_skips.nim`, for the inner gate.
+- The tests of `pga_visualiser` are the same at `838611fd1`, the last `main` before the ruling,
+  and at `16a573cc`. At `c8a7a413`, knoller gives 16: 15 under `when not defined(js):`, and the
+  same test. So the 16 of the ruling under that gate fit the tree of its day, and not
+  `c8a7a413`.
 - Verified by hand with knoller built at `b0fdc772a`, 2026-12-17. In `pga_visualiser`, it ran
-  `knoller --check --rules:skip-reason --form:line tests`. At `16a573cc` it gives the 17 reports
-  above. At `b0fdc772a` it gives 19: 18 under `when not defined(js):`, 16 of them in
-  `test_scene.nim`, and the same test under `when IS_SAMPLER_BUILT:`.
+  `knoller --check --rules:skip-reason --form:line tests`. It gives the 17 reports above at
+  `16a573cc`, and the 16 above at `c8a7a413`. At `b0fdc772a` it gives 19: 18 under
+  `when not defined(js):`, 16 of them in `test_scene.nim`, and the same test under
+  `when IS_SAMPLER_BUILT:`.
 - Cost: knoller reads the lines with a scanner, and never with a parser. A test reads from a line
   that opens with `test` and ends in `:`, and a line at its indent or shallower ends it. So a
   test on one line, as `test "a": skip()`, and a head as `test("a"):` are unread. A line of a
