@@ -3023,7 +3023,8 @@ suite "Hooks":
         check picks[0] == Pick(
           name: "#310D1",
           question: "Keep the names `rga4d` and `cga5d` in the tests?",
-          options: @[(0.75, "Keep"), (0.25, "Rename")],
+          options: @[OptionChoice(chance: 0.75, label: "Keep"),
+            OptionChoice(chance: 0.25, label: "Rename")],
           chosen: 1,
           turn: 1,
           position: 1,

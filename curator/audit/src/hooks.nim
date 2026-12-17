@@ -361,14 +361,19 @@ type  #  TODO: Document.
     ##   Log of claims scores it as question of several outcomes (#1435).
     name*: string  ## Name decision whole, as `#1435D2`.
     question*: string  ## Hold question of its heading.
-    options*: seq[tuple[chance: float, label: string]]
-      ## List chance of pick, as fraction, and label of each option, in order of letters (#1441).
+    options*: seq[OptionChoice]  ## List each option, in order of letters (#1441).
     chosen*: int  ## Locate option that ruling names, from 0, so `0` is `a`.
     turn*: int  ## Locate model turn holding message of ruling, by index from 0.
     position*: int  ## Count rulings of that message up to this one, from 1.
     uuid*: string  ## Hold `uuid` of entry of message; empty where entry gives none.
     timestamp*: string  ## Hold `timestamp` of that entry, in ISO 8601; empty where it gives none.
     delegate*: string  ## Hold `sessionId` of that entry, which names delegate; empty where none.
+
+  OptionChoice* = object
+    ## Define one option of decision: chance of its pick, and its label.
+    ##   Log of claims writes it as message `OptionChoice` of `claims.proto` (`claims_log.nim`).
+    chance*: float  ## Hold chance of pick of option, as fraction.
+    label*: string  ## Name option, as decision of sign-off gives it.
 
   Turn* = object  ## Define what transcript says about turn since last message of person.
     calls*: seq[Call]  ## List tool calls in order.
@@ -5433,7 +5438,7 @@ proc parseTurn*(transcript: string): Turn =
       result.picks.add Pick(
         name: d.name,
         question: d.question,
-        options: d.options.mapIt((chance: it.chance / CHANCES_SUM, label: it.label)),
+        options: d.options.mapIt(OptionChoice(chance: it.chance / CHANCES_SUM, label: it.label)),
         chosen: option,
         turn: turns[i],
         position: n + 1,

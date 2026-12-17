@@ -895,10 +895,12 @@ suite "Log of claims":
   test "ruling of current model turn is row of pick with its choice, and earlier turn none":
     let picks = [
       Pick(name: "#1435D1", question: "Order the decisions by home?",
-        options: @[(0.7, "Keep"), (0.2, "Home"), (0.1, "Chance")], chosen: 0, turn: 1,
-        position: 1, uuid: "u1", timestamp: STAMP, delegate: DELEGATE),
+        options: @[OptionChoice(chance: 0.7, label: "Keep"),
+          OptionChoice(chance: 0.2, label: "Home"), OptionChoice(chance: 0.1, label: "Chance")],
+        chosen: 0, turn: 1, position: 1, uuid: "u1", timestamp: STAMP, delegate: DELEGATE),
       Pick(name: "#1435D2", question: "Log the count of matches too?",
-        options: @[(0.55, "Score"), (0.45, "Count")], chosen: 1, turn: 2, position: 2,
+        options: @[OptionChoice(chance: 0.55, label: "Score"),
+          OptionChoice(chance: 0.45, label: "Count")], chosen: 1, turn: 2, position: 2,
         uuid: "u2", timestamp: "2026-12-14T02:11:48.752Z", delegate: DELEGATE),
     ]
     check claimsPicks(picks, 3, "curator") == @[Claim(date: "2026-12-14", delegate: DELEGATE,
@@ -916,7 +918,8 @@ suite "Log of claims":
     # Write no row for pick that holds no chance of option it names, since none scores it (#1441).
     for (count, chosen) in [(0, 0), (2, 2), (2, -1), (30, 27)]:  # option past `z` takes no letter
       var faulty = picks[1]
-      (faulty.options, faulty.chosen) = (newSeqWith(count, (1 / count, "Score")), chosen)
+      (faulty.options, faulty.chosen) =
+        (newSeqWith(count, OptionChoice(chance: 1 / count, label: "Score")), chosen)
       check claimsPicks([faulty], 3, "curator").len == 0
 
 

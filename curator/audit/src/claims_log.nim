@@ -124,14 +124,10 @@ type  #  TODO: Document.
 
   Choice* = object
     ## Define decision as question of several outcomes: each option, and option ruled.
-    options*: seq[OptionChoice]  ## List each option, in order of letters.
+    options*: seq[OptionChoice]  ## List each option, in order of letters, as `Pick` holds them.
     chosen*: range[0..ord('z')-ord('a')]
       ## Locate option that ruling of Architect names, from 0; row writes its letter.
       ##   Type holds only option of letter, so writer writes letter of each (IV.8).
-
-  OptionChoice* = object  ## Define one option of decision: chance of its pick, and its label.
-    chance*: float  ## Hold chance of pick of option, as fraction.
-    label*: string  ## Name option, as decision of sign-off gives it.
 
   Claim* = object  ## Define one row of log: message `Claim` of `claims.proto`.
     date*: string  ## Name day of reflection, as `2026-11-20`.
@@ -470,7 +466,7 @@ func claimsPicks*(
       key: [pick.delegate, pick.name, "1", NAMES_STATE[state]].join($MARK_KEY),
       result: char(ord('a') + pick.chosen) & ". " & pick.options[pick.chosen].label,
       choice: some(Choice(
-        options: pick.options.mapIt(OptionChoice(chance: it.chance, label: it.label)),
+        options: pick.options,
         chosen: pick.chosen,
       )),
     )
