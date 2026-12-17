@@ -3844,11 +3844,10 @@ rule line `---` that opens the work on #844. The work ends where `Summary` start
   no decision, and stands alone over its decisions.
 - Rejected: numbers across open items (#1240), as a delegate read each to number one. Rejected by
   the Architect: a hyphen, as `#1138-D2`. Cost: a name carries the digits of its home.
-- A class is, in the order of the queue: `It blocks this delegate and` the role strings that wait
-  too, `It blocks this delegate`, or `It has a workaround:` with the workaround. A fact opens
-  `A fact on`, and gives `Chose:` and `Alternatives:` alone. The marker opens the heading: ⚠️ asks
-  for a ruling, and ℹ️ a fact (#1425). Decisions stand by class in that order, each fact last
-  (#1435). Inside one class the order is free, since the hook sees no age of a decision.
+- Decisions stand by class, in the order of the queue (#1435): `It blocks this delegate and` the
+  role strings that wait too, `It blocks this delegate`, `It has a workaround:` with the workaround,
+  then a fact, which opens `A fact on` and gives `Chose:` and `Alternatives:` alone. A heading opens
+  with ⚠️ for a ruling, and ℹ️ for a fact (#1425). Inside one class, any order passes (#1435D4).
 - Every other decision asks a question that ends with `?`. It offers two to four options, since
   four is what a card holds, each with a label of at most three words. Their chances of a pick
   descend and sum to 100%, so the prediction names `a`. The recommendation gives its own chance,
