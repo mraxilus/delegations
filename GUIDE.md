@@ -861,10 +861,14 @@ turn did. Its parts come in this order:
    - Each home numbers its own decisions from 1. A new decision takes the number after the
      highest decision that its home ever held, so no name ever names two decisions.
    - No decision stands outside a home, so a fact takes the home that it concerns.
+   - The decisions stand by class, as the queue sorts its items (`COORDINATOR.md`, The queue). A
+     decision that blocks several roles comes first. Then come each one that blocks this
+     delegate, each one with a workaround, and each fact. So the Architect rules first on what
+     costs most while it waits (#1435). Inside one class, you choose the order.
 
    The `stop` hook reports a name without its home, a name that two decisions share, and a first
-   sentence that does not name its home. Reading alone holds the number, since the hook reads no
-   issue.
+   sentence that does not name its home. It also reports a decision that stands after one of a
+   later class. Reading alone holds the number, since the hook reads no issue.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
    string. No forecast.
 
