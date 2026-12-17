@@ -770,7 +770,9 @@ func markField(names: var HashSet[string]; path: string; repeated: openArray[str
 
 
 func fieldsBlock(
-  cursor: var Cursor; nest: string; nested, repeated: openArray[string];
+  cursor: var Cursor;
+  nest: string;
+  nested, repeated: openArray[string];
   fields: var seq[tuple[nest, name, value: string]]
 ) =
   ## Read each field of block that cursor stands in, then pass its closing brace (`fieldsLine`).
