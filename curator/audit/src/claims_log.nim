@@ -73,6 +73,9 @@
 ##     Suite reads it back through `protoc`, which refuses misspelt field.
 ##   Text format is read here too, by `claimLine`, as `D1 a` of #964 rules (comment 7189788889):
 ##     each field by name, each escape of `quotedText` undone, and unknown field refused.
+##     Each value reads in form that writer writes alone, as `numeral` holds for number.
+##       So reader takes no row that `protoc` refuses or reads otherwise, as `010` for 8 (#1441).
+##     Cost: reader refuses rows that `protoc` reads alike, as `\?` or `-05`; writer writes none.
 ##   Prior of rows rolled out of log is one line, which roll writes at head of log (`linePrior`,
 ##       #1049).
 ##     Merge by `union` can put rows before it, or join two rolls into two priors.
@@ -643,13 +646,20 @@ func quoted(cursor: var Cursor): string =
     if cursor.line[cursor.at] == '\\' and cursor.at + 1 < cursor.line.len:
       inc cursor.at
       case cursor.line[cursor.at]
+      of '\\', '"': result.add cursor.line[cursor.at]
       of 'n': result.add '\n'
       of 'r': result.add '\r'
       of 't': result.add '\t'
-      of 'x':  # Slice stays inside line: short escape fails in `parseHexInt`, or at closing quote.
-        result.add char(parseHexInt(cursor.line.substr(cursor.at + 1, cursor.at + 2)))
+      of 'x':  # Two hex digits alone, since `parseHexInt` reads `_`, `x` and `#` too.
+        let digits = cursor.line.substr(cursor.at + 1, cursor.at + 2)
+        if digits.len < 2 or not digits.allCharsInSet(HexDigits):
+          raise newException(ValueError,
+            &"Quoted text of row cuts escape of hex short; got `{cursor.line}`.")
+        result.add char(parseHexInt(digits))
         cursor.at += 2
-      else: result.add cursor.line[cursor.at]
+      else:  # Escape that `protoc` refuses, or reads otherwise, as `\101` for `A`.
+        raise newException(ValueError,
+          &"Quoted text of row holds escape that `quotedText` never writes; got `{cursor.line}`.")
     else: result.add cursor.line[cursor.at]
     inc cursor.at
   if cursor.at >= cursor.line.len:
@@ -679,6 +689,26 @@ func toText(value: string): string =
     raise newException(ValueError, &"Field of text holds no quoted text; got `{value}`.")
   var cursor = Cursor(line: value)
   cursor.quoted
+
+
+func numeral(value: string): string =
+  ## Give value of number where it stands as `$` writes it, as `0.55`, `-3` or `1e-300`.
+  ##   `ValueError` for `+` that opens it, `_` in it, or 0 before digit after any `-`.
+  ##     `protoc` refuses each, or reads `010` as octal 8 where `parseInt` reads 10 (#1441).
+  let unsigned = (if value.startsWith('-'): value[1..^1] else: value)
+  if value.startsWith('+') or '_' in value or
+      (unsigned.len > 1 and unsigned[0] == '0' and unsigned[1] in Digits):
+    raise newException(ValueError, &"Number of row stands in form of no writer; got `{value}`.")
+  value
+
+
+func isTrue(value: string): bool =
+  ## Decide whether value of truth is `true`, where it is `true` or `false` alone.
+  ##   `ValueError` for other, as `yes` or `on`, which `parseBool` reads and `protoc` refuses.
+  case value
+  of "true": true
+  of "false": false
+  else: raise newException(ValueError, &"Truth of row is neither true nor false; got `{value}`.")
 
 
 iterator itemsList(cursor: var Cursor): int =
@@ -821,16 +851,17 @@ func claimLine*(line: string): Claim =
   ##   `ValueError` for row that `fieldsLine` refuses, or that holds unknown field or value.
   ##   `ValueError` too for choice that names no option chosen, which default reads as `a` (#1441).
   ##   Field of text takes quoted value alone, as `protoc` reads it (`toText`).
+  ##   Number takes form that writer writes alone (`numeral`).
   ##   Field of option goes to option opened last, since option holds no block.
   var has_chosen = false
   for (nest, name, value) in line.fieldsLine(OPENING_ROW, PATHS_BLOCK_ROW, PATHS_REPEATED_ROW):
     if nest == FIELD_NUMBER:
       case name
       of "": result.number = some(Number())
-      of "low": result.number.get.low = value.parseFloat
-      of "median": result.number.get.median = value.parseFloat
-      of "high": result.number.get.high = value.parseFloat
-      of "outcome": result.number.get.outcome = some(value.parseFloat)
+      of "low": result.number.get.low = value.numeral.parseFloat
+      of "median": result.number.get.median = value.numeral.parseFloat
+      of "high": result.number.get.high = value.numeral.parseFloat
+      of "outcome": result.number.get.outcome = some(value.numeral.parseFloat)
       of "unit": result.number.get.unit = NAMES_UNIT.valueName(value)
       else: raise newException(ValueError, &"Number of row holds unknown field; got `{name}`.")
       continue
@@ -845,7 +876,7 @@ func claimLine*(line: string): Claim =
     if nest == PATH_OPTIONS:
       case name
       of "": result.choice.get.options.add OptionChoice()
-      of "chance": result.choice.get.options[^1].chance = value.parseFloat
+      of "chance": result.choice.get.options[^1].chance = value.numeral.parseFloat
       of "label": result.choice.get.options[^1].label = value.toText
       else: raise newException(ValueError, &"Option of row holds unknown field; got `{name}`.")
       continue
@@ -858,11 +889,11 @@ func claimLine*(line: string): Claim =
     of "model": result.model = value.toText
     of "effort": result.effort = value.toText
     of "text": result.text = value.toText
-    of "confidence": result.confidence = value.parseFloat
+    of "confidence": result.confidence = value.numeral.parseFloat
     of "state": result.state = NAMES_STATE.valueName(value)
     of "marker": result.marker = NAMES_MARKER.valueName(value)
-    of "tokens": result.tokens = value.parseInt
-    of "cost": result.cost = value.parseFloat
+    of "tokens": result.tokens = value.numeral.parseInt
+    of "cost": result.cost = value.numeral.parseFloat
     of "address": result.address = value.toText
     of "key": result.key = value.toText
     of "result": result.result = value.toText
@@ -878,6 +909,7 @@ func priorLine*(line: string): Prior =
   ## Read prior of line that `linePrior` writes, each field by its name.
   ##   `ValueError` for line that `fieldsLine` refuses, or that holds unknown field or value.
   ##   Field of text takes quoted value alone, as `protoc` reads it (`toText`).
+  ##   Number and truth take form that writer writes alone (`numeral`, `isTrue`).
   ##   Field of tally goes to tally opened last, since tally holds no block.
   var tallies: seq[Tally]
   let fields = line.fieldsLine(OPENING_PRIOR, [FIELD_TALLIES], PATHS_REPEATED_PRIOR)
@@ -893,22 +925,25 @@ func priorLine*(line: string): Prior =
       of "project": tally.project = value.toText
       of "kind": tally.kind = value.toText
       of "marker": tally.marker = NAMES_MARKER.valueName(value)
-      of "band": tally.band = value.parseInt
-      of "rows": tally.rows = value.parseInt
-      of "count": tally.count = value.parseInt
-      of "hits": tally.hits = value.parseInt
-      of "hits_band": tally.hits_band = value.parseInt
-      of "confidence": tally.confidence.add value.parseFloat
-      of "score": tally.score.add value.parseFloat
-      of "count_number": tally.count_number = value.parseInt
-      of "score_number": tally.score_number.add value.parseFloat
-      of "is_doubted": tally.is_doubted = value.parseBool
+      of "band":
+        tally.band = value.numeral.parseInt
+        if tally.band notin int(int32.low)..int(int32.high):  # Field `int32` of `claims.proto`.
+          raise newException(ValueError, &"Band of tally passes range of `int32`; got `{value}`.")
+      of "rows": tally.rows = value.numeral.parseInt
+      of "count": tally.count = value.numeral.parseInt
+      of "hits": tally.hits = value.numeral.parseInt
+      of "hits_band": tally.hits_band = value.numeral.parseInt
+      of "confidence": tally.confidence.add value.numeral.parseFloat
+      of "score": tally.score.add value.numeral.parseFloat
+      of "count_number": tally.count_number = value.numeral.parseInt
+      of "score_number": tally.score_number.add value.numeral.parseFloat
+      of "is_doubted": tally.is_doubted = value.isTrue
       else: raise newException(ValueError, &"Tally of prior holds unknown field; got `{name}`.")
       continue
     case name
     of "date_first": result.date_first = value.toText
     of "date_last": result.date_last = value.toText
-    of "keys": result.keys.add value.parseBiggestUInt
+    of "keys": result.keys.add value.numeral.parseBiggestUInt
     else: raise newException(ValueError, &"Prior of log holds unknown field; got `{name}`.")
   result.tallies = tallies
 
