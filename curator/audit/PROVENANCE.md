@@ -881,6 +881,10 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
 - Verified by a run on font faces of the store, 2026-10-22. Noto Sans and Noto Sans Math drew
   "é", "→" and "∧" down one stack. "é" after `Inter` was reported, and so was an emoji in a
   stack of Noto Sans alone.
+- Verified by a run of the resolver over the `written.json` that the drive of each project with
+  pages wrote on `main` at `9b6c445d`, 2026-10-24. It reported Noto Sans Math at 600 and 700 in
+  pga_benchmark, and Commit Mono at 600 and 700 in the ruler of pga_visualiser. dance_ontology
+  gave no finding.
 
 ## Branch scope
 
@@ -1523,7 +1527,7 @@ that the shape is settled for all time.
   container of Claude Code, at `32b589292`. Each range holds three runs, from the start of the
   suite to its exit. Into an empty store, it fetched 5,670,612 bytes in 3.8 to 5.0 s, and warm it
   took 0.078 to 0.085 s. With one entry removed, it took 0.32 to 0.47 s, and wrote that entry
-  alone. The `test` job of `curator/audit` restores an entry of its own (below).
+  alone. The `test` job of `curator/audit` restores an entry of its own (`## Driven checks`).
 
 The name is general, and names no class of file. So a second class needs no rename across
 projects that a curator may not edit.
@@ -2682,7 +2686,7 @@ already selected. It inherits the scoping, `--all` and `--recent` from there.
 **The shared store is cached, and `build/fonts` is not.** `koch fetch-assets` fetches into
 `~/.cache/koch/assets`, and that store is the repository's. So the cache keys on its
 declaration, `curator/audit/src/assets.nim`, and the entry of `drive` serves each `drive` job.
-The `test` job of `curator/audit` keeps an entry of its own, as Assets says. On the runner the
+The `test` job of `curator/audit` keeps an entry of its own. On the runner the
 fetch is 6.6 s cold, and the copy into `build/fonts` is milliseconds, recorded 2026-09-11.
 
 - Verified on the runner, 2026-11-16: the `drive` job of ricyso'o restored the entry of its key
@@ -4735,7 +4739,8 @@ and impossible to see afterwards.
 - `check.yml` declares `permissions: contents: read`, because checkout is the only use of the token
   and nothing in it writes. The caches take their own runtime token, and no step calls `gh`. Cost: a
   step that later reaches the API needs its scope named, which `workflows.nim` reports for the steps
-  that it can read. Verified on the runner for each job, `drive` on 2026-11-16 among them.
+  that it can read. Verified on the runner for each job: in run 50147958754 of 2026-12-17, and
+  `drive` in run 50183726086 the same day.
 - Verified on the runner, recorded 2026-09-08: a record-only change emits `[]`, `test` is
   skipped, and the gate passes on a skipped dependency. The gate passes on `skipped`, and fails
   on `failure` or `cancelled`.
