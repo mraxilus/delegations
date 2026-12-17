@@ -61,7 +61,7 @@ const  #  TODO: Document.
     "±", "×", "∘", "∙", "∧", "∨", "∩", "∪", "⊓", "⊔", "⊕", "⊖", "⊗", "⊘", "⊙", "⊛", "⊞", "⊟", "⊠",
     "⊡", "■", "□", "★", "☆", "⟇", "⟑", "⩓", "⩔",
   ]
-    ## List Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0 to 2.4.4.
+    ## List Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0, 2.4.2 and 2.4.4.
   NEGATION_AFTER = {' ', '\t', '\n', '\r', ',', ';', '(', '[', '{'}
     ## List characters before `-` that make `-<digit>` number (`UnaryMinusWhitelist`).
   KEYWORDS = [

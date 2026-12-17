@@ -1,5 +1,5 @@
 ## Read testament header of test file: `action`, `cmd`, `matrix` and `targets`.
-##   Keys read as testament reads them (`testament/specs.nim`, same in Nim 2.4.0 to 2.4.4).
+##   Keys read as testament reads them (`testament/specs.nim`, same in Nim 2.4.0, 2.4.2 and 2.4.4).
 ##   Every other key is refusal.
 ##   Header is text between `discard """` and next `"""` (`textHeader`). Opening counts only where
 ##     no space stands before it, so indented one is code, and only by line `LINE_OPENING_MAX`.
