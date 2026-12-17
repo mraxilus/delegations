@@ -9,13 +9,16 @@
 ##     So optimiser sees neither timed loop nor values that wrapper reads.
 ##     Twin of wrapper of P16 holds same code, so its gap to P16 is spread of unchanged code.
 ##   Cases:
-##     - cross: point type against odd type, both of which caller under P07 widens first;
+##     - cross: point type against odd type, under P07 by two routes, each timed:
+##       - widest, which widens both to whole type;
+##       - narrowest, which widens point alone to odd type.
 ##     - same: odd type against odd type, which both rules compare as one type;
 ##     - scalar: point type against scalar zero, which P07 widens by hand.
-##   Each pair is equal, so each rule reads every coefficient it compares.
+##   Each pair is equal, so each rule reads every coefficient it compares; assert holds it.
 ##     Points have Gaussian coordinates of deviation 1000 units: unit points in RGA, round points
 ##       in CGA. Scalar case reads coefficients of deviation tenth of tolerance.
 ##   Loops of one case sit in one procedure, and run in turn: P07, P16, then twin.
+##     Cross case runs P07 widened to whole type, then P07 widened to odd type, first.
 ##   `timeRounds` mirrors that of `timing.nim` in P07; fix to one reaches each.
 ##
 ##   Cost: `noipa` is gcc's; clang ignores it and may inline wrapper, so figures hold for gcc.
@@ -74,9 +77,20 @@ func isNearScalarOneType[B: static Bases](m: MultivectorOf[B], s: Coefficient): 
 
 #[ Wrappers ]#
 
-func isNearCrossPin(m: Multivector1, n: MultivectorOdd): bool {.codegenDecl: DECLARATION.} =
-  ## Compare point and odd value as caller does under P07: widen both, then compare one type.
+func widen[A, B: static Bases](m: MultivectorOf[A], n: MultivectorOf[B]): MultivectorOf[B] =
+  ## Widen m to type of n, as caller under P07 does before it compares one type.
+  toMultivectorOf[A, B](m)
+
+
+func isNearCrossWholeP07(m: Multivector1, n: MultivectorOdd): bool {.
+    codegenDecl: DECLARATION.} =
+  ## Compare point and odd value under P07 by widest route: widen both to whole type.
   isNearOneType(m.toMultivector, n.toMultivector)
+
+
+func isNearCrossOddP07(m: Multivector1, n: MultivectorOdd): bool {.codegenDecl: DECLARATION.} =
+  ## Compare point and odd value under P07 by narrowest route: widen point alone to odd type.
+  isNearOneType(m.widen(n), n)
 
 
 func isNearCross(m: Multivector1, n: MultivectorOdd): bool {.codegenDecl: DECLARATION.} =
@@ -89,7 +103,7 @@ func isNearCrossTwin(m: Multivector1, n: MultivectorOdd): bool {.codegenDecl: DE
   m =~ n
 
 
-func isNearSamePin(m, n: MultivectorOdd): bool {.codegenDecl: DECLARATION.} =
+func isNearSameP07(m, n: MultivectorOdd): bool {.codegenDecl: DECLARATION.} =
   ## Compare two odd values under rule of P07, behind boundary.
   isNearOneType(m, n)
 
@@ -104,7 +118,7 @@ func isNearSameTwin(m, n: MultivectorOdd): bool {.codegenDecl: DECLARATION.} =
   m =~ n
 
 
-func isNearScalarPin(m: Multivector1, s: Coefficient): bool {.codegenDecl: DECLARATION.} =
+func isNearScalarP07(m: Multivector1, s: Coefficient): bool {.codegenDecl: DECLARATION.} =
   ## Compare point value and scalar under rule of P07, behind boundary.
   isNearScalarOneType(m, s)
 
@@ -133,43 +147,49 @@ template timeRounds(label: string, loop: untyped) =
   echo label, " ", formatFloat(rounds[ROUNDS div 2], ffDecimal, 2)
 
 
+proc holdCounts(counts: openArray[int]) =
+  ## Hold that each rule counts every pair of each round equal, so each read every coefficient.
+  for count in counts:
+    doAssert count == OBJECTS * ROUNDS,
+      &"Each rule counts every pair equal; got `{count}` of `{OBJECTS * ROUNDS}`."
+
+
 proc timeCross(points: seq[Multivector1], odds: seq[MultivectorOdd]) {.noinline.} =
   ## Measure each wrapper of cross case, counting equal pairs so no loop folds away.
-  var count_pin, count_p16, count_twin: int
-  timeRounds("cross pin"):
-    for i in 0..<OBJECTS: count_pin += ord(isNearCrossPin(points[i], odds[i]))
+  var count_whole, count_odd, count_p16, count_twin: int
+  timeRounds("cross P07 whole"):
+    for i in 0..<OBJECTS: count_whole += ord(isNearCrossWholeP07(points[i], odds[i]))
+  timeRounds("cross P07 odd"):
+    for i in 0..<OBJECTS: count_odd += ord(isNearCrossOddP07(points[i], odds[i]))
   timeRounds("cross P16"):
     for i in 0..<OBJECTS: count_p16 += ord(isNearCross(points[i], odds[i]))
   timeRounds("cross twin"):
     for i in 0..<OBJECTS: count_twin += ord(isNearCrossTwin(points[i], odds[i]))
-  doAssert count_pin == count_p16 and count_p16 == count_twin,
-    &"Each rule counts same pairs equal; got `{count_pin}`, `{count_p16}` and `{count_twin}`."
+  holdCounts([count_whole, count_odd, count_p16, count_twin])
 
 
 proc timeSame(odds, odds_copied: seq[MultivectorOdd]) {.noinline.} =
   ## Measure each wrapper of same case, counting equal pairs so no loop folds away.
-  var count_pin, count_p16, count_twin: int
-  timeRounds("same pin"):
-    for i in 0..<OBJECTS: count_pin += ord(isNearSamePin(odds[i], odds_copied[i]))
+  var count_p07, count_p16, count_twin: int
+  timeRounds("same P07"):
+    for i in 0..<OBJECTS: count_p07 += ord(isNearSameP07(odds[i], odds_copied[i]))
   timeRounds("same P16"):
     for i in 0..<OBJECTS: count_p16 += ord(isNearSame(odds[i], odds_copied[i]))
   timeRounds("same twin"):
     for i in 0..<OBJECTS: count_twin += ord(isNearSameTwin(odds[i], odds_copied[i]))
-  doAssert count_pin == count_p16 and count_p16 == count_twin,
-    &"Each rule counts same pairs equal; got `{count_pin}`, `{count_p16}` and `{count_twin}`."
+  holdCounts([count_p07, count_p16, count_twin])
 
 
 proc timeScalar(smalls: seq[Multivector1]) {.noinline.} =
   ## Measure each wrapper of scalar case, counting equal pairs so no loop folds away.
-  var count_pin, count_p16, count_twin: int
-  timeRounds("scalar pin"):
-    for i in 0..<OBJECTS: count_pin += ord(isNearScalarPin(smalls[i], 0))
+  var count_p07, count_p16, count_twin: int
+  timeRounds("scalar P07"):
+    for i in 0..<OBJECTS: count_p07 += ord(isNearScalarP07(smalls[i], 0))
   timeRounds("scalar P16"):
     for i in 0..<OBJECTS: count_p16 += ord(isNearScalar(smalls[i], 0))
   timeRounds("scalar twin"):
     for i in 0..<OBJECTS: count_twin += ord(isNearScalarTwin(smalls[i], 0))
-  doAssert count_pin == count_p16 and count_p16 == count_twin,
-    &"Each rule counts same pairs equal; got `{count_pin}`, `{count_p16}` and `{count_twin}`."
+  holdCounts([count_p07, count_p16, count_twin])
 
 
 proc main() =
