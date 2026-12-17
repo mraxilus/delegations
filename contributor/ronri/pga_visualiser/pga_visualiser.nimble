@@ -1,6 +1,6 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 
-version = "0.1.4"
+version = "0.1.6"
 author = "Emmanuel M. Smith"
 description = "Interactive visualiser of rigid geometric algebra objects and operations."
 license = "Prosperity-3.0.0"
@@ -11,10 +11,10 @@ srcDir = "src"
 #   It lives inside replications repository rather than at its root.
 #   That repository carries no nimble file.
 #     So requirement pins commit, and `nim.cfg` names path Atlas restores it to.
-# Compiler is pinned by release: 2.4.2.
+# Compiler is pinned by release: 2.4.4.
 #   It is patch release of 2.4 series.
 #     That series first lexes seven operator characters (Nim pull request 26074).
 #     Library's head spells its operators with them.
 #   See PROVENANCE.md, Dependencies and vendoring.
-requires "nim == 2.4.2"
+requires "nim == 2.4.4"
 requires "https://gitlab.com/mraxilus/replications#681633c"

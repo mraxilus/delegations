@@ -472,7 +472,7 @@ func multiplyExterior(a, b: BasisSigned): ... =
 ```nim
 func elements*(m: Multivector): lent array[Basis, float] = m.elements
   ## Read elements of multivector.
-  ##   `lent` saves copy only when read inline; `let e = m.elements` copies again (read in JS).
+  ##   `lent` saves copy inline; `let e = m.elements` copies only where `m` can change (read in JS).
 
 
 func `∧`*(s: float, m: Multivector): Multivector {.inline, noinit.} =  # Every element written.

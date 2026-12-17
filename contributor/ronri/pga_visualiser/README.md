@@ -38,8 +38,9 @@ nim r tools/build.nim system                     # this project: what to install
 nim r tools/build.nim endian                     # this project: the C suite on a big-endian host
 ```
 
-It builds on **Nim 2.4.2**. Nothing has to be installed, because koch resolves the pin (`GUIDE.md`,
-Toolchain). See Dependencies and vendoring in `PROVENANCE.md` for why no earlier release will serve.
+It builds on **Nim 2.4.4**. Nothing has to be installed, because koch resolves the pin (`GUIDE.md`,
+Toolchain). See Dependencies and vendoring in `PROVENANCE.md` for why the pin is 2.4.4, and why no
+release before 2.4.0 will serve.
 
 System packages are declared in `tools/build.nim`, and printed by its `system` verb. So this README
 names no list that could drift from the one the build reads (issue 60):

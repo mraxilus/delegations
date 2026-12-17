@@ -11,27 +11,32 @@
 ##   | page    | sample page at reserved domain `example.org`, behind one redirect     |
 ##   |---------|-----------------------------------------------------------------------|
 ##
-##   Every reply of service here is documented shape with illustrative values, never reply
-##     captured from service; label of each exchange says so, and replay report prints label.
+##   Every reply of service here is documented shape with illustrative values.
+##     It is never reply captured from service.
+##     Label of each exchange says so, and replay report prints label.
 ##     Reply captured live replaces it once credential exists (open question in PROVENANCE).
-##   Page sample holds what reader must handle: redirect, `<meta>` charset of windows-1252,
-##     bytes `93` and `94`, title, script, style, comment and character references.
+##   Page sample holds what reader must handle.
+##   That is redirect, `<meta>` charset of windows-1252, and bytes `93` and `94`.
+##   It is also title, script, style, comment and character references.
 ##   Exchanges hold requests this build sends under default settings of each service, endpoint
-##     included, so they replay only while endpoint, prompt, schema and passage reading stay;
-##     suite holds that.
-##   Data person writes is typed Nim, as committed lists are; exchange files are written at
-##     run time and never committed.
-##     First hop of `page` is committed as `app/exchanges_example.txtpb`, in text format that
-##       `protoc --decode` makes from file this verb writes (README); `test_exchanges.nim` holds
-##       writer to bytes `protoc --encode` makes of it.
+##       included.
+##   So they replay only while endpoint, prompt, schema and passage reading stay.
+##   Suite holds that.
+##   Data person writes is typed Nim, as committed lists are.
+##   Exchange files are written at run time and never committed.
+##     First hop of `page` is committed as `app/exchanges_example.txtpb`.
+##     It is in text format that `protoc --decode` makes from file this verb writes (README).
+##     `test_exchanges.nim` holds writer to bytes `protoc --encode` makes of it.
 ##     Name, argument and tags take `{.requiresInit.}`, so example lacking one fails compile:
 ##       suites find example by name, `suggester` reads argument, and answer of no tags fails
 ##       whole. Hops stay unmarked, empty by right for text given.
 ##       Cost: `mapIt` over examples fails compile, as `entries.nim` says of entries.
-##   Command printed names service and sets every other variable of settings `suggester` reads
-##     empty, workspace included, so no setting shell exports changes replay; directory of
-##     examples takes mode `0755` whatever umask, since `suggester` refuses directory every user
-##     may write. Suite holds both, running each command printed under umask `000`.
+##   Command printed names service.
+##   It sets every other variable of settings `suggester` reads empty, workspace included.
+##   So no setting shell exports changes replay.
+##   Directory of examples takes mode `0755` whatever umask.
+##   It does so since `suggester` refuses directory every user may write.
+##   Suite holds both, running each command printed under umask `000`.
 ##     Cost: mode set on that directory by hand is set again on each run.
 
 {.experimental: "strictFuncs".}
@@ -51,8 +56,8 @@ type  #  Define one worked example.
     argument* {.requiresInit.}: string  ## Hold text or URL `suggester` reads.
     hops*: seq[(string, Reply)]  ## Hold each page URL with its reply, in order; empty for text.
     tags* {.requiresInit.}: seq[tuple[gismu, gloss: string]]
-      ## Hold tags answer names, most likely search first, each gismu with its gloss: documented
-      ##   shape, values illustrative; `suggester` prints each gismu, one to line.
+      ## Hold tags answer names, most likely search first, each gismu with its gloss.
+      ##   Documented shape, values illustrative; `suggester` prints each gismu, one to line.
 
 const  #  Fix labels, texts and worked examples that verb writes.
   LABEL_MESSAGES* = "documented shape of Message object, " &
@@ -67,8 +72,8 @@ const  #  Fix labels, texts and worked examples that verb writes.
   MODE_EXAMPLES = {
     fpUserRead, fpUserWrite, fpUserExec, fpGroupRead, fpGroupExec, fpOthersRead, fpOthersExec,
   }
-    ## Hold mode of directory of examples, i.e. `0755`, whatever umask: `suggester` refuses
-    ##   directory every user may write.
+    ## Hold mode of directory of examples, i.e. `0755`, whatever umask.
+    ##   `suggester` refuses directory every user may write.
   TEXT_ALICE = "Alice was beginning to get very tired of sitting by her sister on the bank, " &
       "and of having nothing to do: once or twice she had peeped into the book her sister " &
       "was reading, but it had no pictures or conversations in it, " &
@@ -116,9 +121,9 @@ const  #  Fix labels, texts and worked examples that verb writes.
       ],
     ),
   ]
-    ## Hold worked examples, each replayed under `claude` and `openrouter`: tags of text and page of
-    ##   Alice name what passage holds and what model knows of book, as prompt asks, most likely
-    ##   search first.
+    ## Hold worked examples, each replayed under `claude` and `openrouter`.
+    ##   Tags of text and page of Alice name what passage holds and what model knows of book.
+    ##   They do so as prompt asks, most likely search first.
 
 
 
@@ -178,8 +183,8 @@ func toPassage*(example: Example): Passage =
 
 
 func toExchanges*(example: Example, service: Service): seq[Exchange] =
-  ## Build exchanges replaying example under default settings of service: each page hop,
-  ##   then service exchange answering documented answer.
+  ## Build exchanges replaying example under default settings of service.
+  ##   They are each page hop, then service exchange answering documented answer.
   for (url, reply) in example.hops:
     result.add Exchange(label: LABEL_PAGE, request: "GET " & url, reply: reply)
   let
@@ -198,10 +203,11 @@ func toExchanges*(example: Example, service: Service): seq[Exchange] =
 #[ Entry ]#
 
 func toCommand*(example: Example, service: Service): string =
-  ## Render shell command replaying example under service from `DIRECTORY_EXAMPLES`, which
-  ##   project folder runs: service named, and endpoint, model, effort and workspace set empty,
-  ##   under new name and under old one that `suggester` still reads (#946), so no setting
-  ##   shell exports reaches run.
+  ## Render shell command replaying example under service from `DIRECTORY_EXAMPLES`.
+  ##   Project folder runs command.
+  ##   Service is named, and endpoint, model, effort and workspace are set empty.
+  ##   Each is set under new name and under old one that `suggester` still reads (#946).
+  ##   So no setting shell exports reaches run.
   "RICTADNI_SERVICE=" & $service & " RICTADNI_ENDPOINT= RICTADNI_MODEL= RICTADNI_EFFORT= " &
       "RICTADNI_WORKSPACE= LOJBAN_TAGGER_ENDPOINT= LOJBAN_TAGGER_MODEL= LOJBAN_TAGGER_EFFORT= " &
       "LOJBAN_TAGGER_WORKSPACE= binaries/suggester --replay:" & DIRECTORY_EXAMPLES & " " &
@@ -209,8 +215,8 @@ func toCommand*(example: Example, service: Service): string =
 
 
 proc writeExamples*(directory: string) =
-  ## Write exchange files of every example under `claude` and `openrouter` into directory, made
-  ##   with each parent where missing, and given `MODE_EXAMPLES` whatever umask.
+  ## Write exchange files of every example under `claude` and `openrouter` into directory.
+  ##   Directory is made with each parent where missing, and given `MODE_EXAMPLES` whatever umask.
   createDir(directory)
   setFilePermissions(directory, MODE_EXAMPLES)
   for example in EXAMPLES:

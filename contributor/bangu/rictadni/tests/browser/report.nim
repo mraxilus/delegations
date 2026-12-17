@@ -1,10 +1,11 @@
 ## Report checks of suite page to server of `tools/drive.nim`, in place of console.
-##   `POST /log` adds line, and `POST /done` ends run with exit code; each post is synchronous,
-##     so end follows every line.
+##   `POST /log` adds line, and `POST /done` ends run with exit code.
+##   Each post is synchronous, so end follows every line.
 ##   Error page throws, or promise it rejects and no routine handles, fails run at once.
-##   Sibling: `ricysoho/tests/browser/report.nim`, whose logic this file takes, less formatter of
-##     `unittest`, since no suite here runs `unittest`; each project drives its own pages, as D1 on
-##     #1058 ruled (II.9). Copy takes fix of original when pin of `ricysoho` moves.
+##   Sibling: `ricysoho/tests/browser/report.nim`, whose logic this file takes.
+##   Copy drops formatter of `unittest`, since no suite here runs `unittest`.
+##   Each project drives its own pages, as D1 on #1058 ruled (II.9).
+##   Copy takes fix of original when pin of `ricysoho` moves.
 
 {.experimental: "strictFuncs".}
 

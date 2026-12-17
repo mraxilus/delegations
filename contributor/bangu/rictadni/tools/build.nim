@@ -20,21 +20,22 @@
 ##   |-----------|--------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed or lists differ, 2 usage error.
 ##
-##   `head` is verb CONTRIBUTOR.md gives check against outside reference that moves: package
-##     can carry new list with no commit here, and no merge waits on it.
-##   Sibling: `lists` and `head` of `ricysoho/tools/build.nim` take same steps over lists of
-##     parser, and read same sources by same pins (`tools/lists.nim`). Each driver renders and
-##     watches lists of its own project, and no driver exports verb, so steps stand in both,
-##     here in `tools/lists.nim` (II.9); copy takes fix of original when pin of `ricysoho` moves.
-##   Rejected: reading lists at compile time from package directory, which would make every
-##     build need package; list changes seldom, so committed copy serves every build and `head`
-##     watches upstream.
-##   `head` holds no check of language model service: CI gives project jobs no secret, and live
-##     call would cost money every day.
+##   `head` is verb CONTRIBUTOR.md gives check against outside reference that moves.
+##   Package can carry new list with no commit here, and no merge waits on it.
+##   Sibling: `lists` and `head` of `ricysoho/tools/build.nim` take same steps over lists of parser.
+##   Both read same sources by same pins (`tools/lists.nim`).
+##   Each driver renders and watches lists of its own project, and no driver exports verb.
+##   So steps stand in both, here in `tools/lists.nim` (II.9).
+##   Copy takes fix of original when pin of `ricysoho` moves.
+##   Rejected: reading lists at compile time from package directory.
+##   That would make every build need package.
+##   List changes seldom, so committed copy serves every build and `head` watches upstream.
+##   `head` holds no check of language model service.
+##   CI gives project jobs no secret, and live call would cost money every day.
 ##   `lists`, `head`, `examples`, `page` and `drive` run as own programs, so driver imports no
-##     package:
-##     `koch list-packages` compiles and runs driver before Atlas restores any, and CI installs
-##     what `system` prints (`suites/test_build.nim`).
+##       package:
+##     `koch list-packages` compiles and runs driver before Atlas restores any.
+##     CI installs what `system` prints (`suites/test_build.nim`).
 ##   Cost: driver runs from project directory, since every path here is relative to it.
 
 {.experimental: "strictFuncs".}

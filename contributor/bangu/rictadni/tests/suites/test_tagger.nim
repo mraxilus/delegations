@@ -1,13 +1,14 @@
-## Drive built `tagger` through real index file, environment and streams: suite compiles
-##   `app/tagger.nim`, then drives binary it built, so verdict holds for that build (IX.5-6).
+## Drive built `tagger` through real index file, environment and streams.
+##   Suite compiles `app/tagger.nim`, then drives binary it built, so verdict holds for that build
+##       (IX.5-6).
 ##   CLL covers no binary, so suite is `Internal:`, tests named by behaviour (Article IX.10).
-##   Binary, index files and compiler cache live in fresh directory under `getTempDir`, named by
-##     fixed prefix and process, and removed at end.
-##   Environment reaches binary as shell prefix, never through `putEnv`, so process running suite
-##     keeps environment it started with; standard error goes to file, so output and report are
-##     read apart.
-##   Index file written by binary is compared with `toText` of index expected, byte for byte, so
-##     writer is checked through file, not through `run`.
+##   Binary, index files and compiler cache live in fresh directory under `getTempDir`.
+##   It is named by fixed prefix and process, and removed at end.
+##   Environment reaches binary as shell prefix, never through `putEnv`.
+##   So process running suite keeps environment it started with.
+##   Standard error goes to file, so output and report are read apart.
+##   Index file written by binary is compared with `toText` of index expected, byte for byte.
+##   So writer is checked through file, not through `run`.
 ##   Cost: compile of `tagger` with fresh cache adds seconds to every run of suite.
 
 {.experimental: "strictFuncs".}
@@ -147,8 +148,9 @@ suite "Internal: Tagger":
 
 
   test "`LOJBAN_TAGGER_INDEX` names index where `RICTADNI_INDEX` is unset or empty":
-    # Ruling of D1 on #946: each reader still takes old name, so variable set before rename
-    #   still names index; new name wins where both are set.
+    # Ruling of D1 on #946: each reader still takes old name.
+    # So variable set before rename still names index.
+    # New name wins where both are set.
     let
       (path_new, path_old) = (directory / "named_new", directory / "named_old")
       kept = "lojban_tagger index 1\nnotes\tdatni\n"  # file as person holds it, old header too
@@ -165,8 +167,9 @@ suite "Internal: Tagger":
 
 
   test "index lives in `rictadni` of data directory, and one in `lojban_tagger` reads till then":
-    # Ruling of D1 on #946: folder takes new name, and index of old folder still reads where new
-    #   folder holds none; first change writes new folder, and old file stays as artifact.
+    # Ruling of D1 on #946: folder takes new name.
+    # Index of old folder still reads where new folder holds none.
+    # First change writes new folder, and old file stays as artifact.
     let
       data = directory / "data"
       (path_new, path_old) = (data / "rictadni" / "index", data / "lojban_tagger" / "index")
@@ -184,8 +187,9 @@ suite "Internal: Tagger":
     check binary.runTaggerUnder(prefix, ["show"]).output ==
         "notes\tdatni\nphoto\tpixra\n"  # new folder wins once it holds index
 
-    # Review finding F5 of #982: empty variable reads as unset, so both names empty name
-    #   folder of data; before change, empty `LOJBAN_TAGGER_INDEX` named path `""`.
+    # Review finding F5 of #982: empty variable reads as unset, so both names empty name folder of
+    #     data.
+    # Before change, empty `LOJBAN_TAGGER_INDEX` named path `""`.
     let
       data_empty = directory / "data_empty"
       emptied = KEY_INDEX & "= " & KEY_INDEX_OLD & "= XDG_DATA_HOME=" & quoteShell(data_empty)
