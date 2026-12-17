@@ -936,7 +936,7 @@ proc poolPorts(): seq[(string, string)] =
 func isFlagTaken(flag: string): bool =
   ## Test usage takes flag leading text: `--`, or mode naming nonempty directory; `-` alone is
   ##     passage.
-  ## Flag after first word of text is never taken.
+  ##   Flag after first word of text is never taken.
   flag == "--" or ((flag.startsWith("--record:") or flag.startsWith("--replay:")) and
       flag.len > "--record:".len)
 
