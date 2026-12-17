@@ -1,0 +1,132 @@
+# Provenance
+
+| Field   | Value |
+|---------|-------|
+| Harness | Claude Code |
+| Author  | Claude |
+| Date    | 2026-12-17 |
+| Style   | CONSTITUTION.md and STYLE.md, followed. |
+| Rules   | c1e4b3fe1e2d4498 |
+| Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
+
+Origin: a curator project, from the request of the Architect on #1454 for one shared TypeID in
+Nim. The Architect named it `bouncer`, since it checks identifiers. It replicates two
+authorities, and section Tests names each file read, with its date and hash. There is no vendored
+source.
+
+## Package
+
+**Bouncer is a nimble package that requires its compiler and nothing else.** `src/bouncer.nim` is
+the umbrella, and the modules sit under `src/bouncer/`. A project that keeps an identifier imports
+the umbrella by a relative path, as `audit` reaches crier.
+
+**Each import of bouncer is the standard library, or a module inside `src/`.** An import that
+leaves `src/` reaches a sibling project, which an install of the package does not carry. Verified
+by `suites/test_imports.nim`, which reads each import of each module under `src/`.
+
+- Cost: a project that imports the umbrella also takes `std/times` and `std/sysrand`. The maker of
+  each UUIDv7 needs both.
+
+**Each build of bouncer fails on an unused import.** `nim.cfg` at the root of the package makes
+the warning `UnusedImport` an error, as it does for crier and knoller.
+
+## UUID
+
+**`uuids.nim` holds the 128 bits of RFC 9562 as 16 octets, in network byte order.** That is the
+order in which §4 saves the binary form. So equality reads all 16 octets, and the order of the
+octets of a UUIDv7 is the order of time (§6.11). The header of the module maps each code name to
+the field of the RFC.
+
+**The fields of version 7 work on two halves of 64 bits, as Figure 11 lays them out.** So no octet
+of the layout takes an index of its own (Article V.8). `typeids.nim` reads the same halves for its
+base32.
+
+**Text is written in lowercase, and read in any case.** §4 allows either case, and the note under
+its grammar reads any case. Lowercase output gives each identifier one text. Text that breaks the
+grammar of §4 reads as none, and so do the URN form of Figure 4 and a form in braces. Verified by
+`suites/test_uuids.nim`.
+
+**Each UUIDv7 fills `rand_a` with the fraction of its millisecond, as Method 3 of §6.2 does.** So
+identifiers that one process makes sort by time to one 4096th of a millisecond, about 244 ns.
+Verified by `suites/test_uuids.nim`, which steps time past one such tick.
+
+- Cost: 62 random bits stay, where 74 stand without the method. So two identifiers made in one
+  tick match with a chance of 1 in 2^62.
+- Cost: no counter, as Method 1 or 2 keeps. So two identifiers made in one tick sort at random.
+- Cost: a clock that steps back breaks the order. §6.1, Reliability, leaves that case to the
+  maker. The maker keeps no last identifier, so it skips the check that §6.2, Monotonic Error
+  Checking, says it SHOULD make.
+
+**The clock is `getTime` of `std/times`, and the random bits come from `urandom` of
+`std/sysrand`.** The milliseconds keep their 48 low bits, as §6.1 truncates. So a clock past the
+year 10889 wraps, and so does a time before the Unix epoch. The maker raises `OSError` where the
+random source of the system fails. Verified by `suites/test_uuids.nim`.
+
+## TypeID
+
+**`typeids.nim` takes the prefix as a static parameter of the type, as `TypeId["user"]` does.** So
+an identifier of one type where the code asks for another fails the build. The prefix also takes
+no byte at run time. Verified by `suites/test_typeids.nim`, which holds each misuse with `compiles`.
+
+- Cost: a prefix read from text at run time has no type. `flaw` names what the text breaks, and
+  the caller picks the type.
+- Trap: a prefix that breaks section Type Prefix fails the build only at the first routine that
+  reads it. The type alone builds. Verified by `suites/test_typeids.nim`.
+
+**The reader names the first rule that a text breaks, in the order of `Flaw`.** It reads the
+separator, then the prefix, then the characters of the suffix, its length and its first
+character. Characters come before length, so each case of `invalid.yml` reads as the flaw that
+its description names. Verified by `suites/test_typeids.nim`.
+
+**The suffix holds 128 bits of any version and variant, and the maker writes UUIDv7 alone.**
+Section Compatibility with UUID asks for both. A prefix of 1 or 2 letters passes, as the
+specification allows. Its advice of 3 letters or more binds the caller.
+
+**Base32 shifts 5 bits at a time through the two halves of 64 bits.** It takes 26 steps for each
+identifier.
+
+- Cost: unmeasured. No caller makes identifiers on a hot path yet.
+
+## Tests
+
+**Each suite replicates one authority, and transcribes its cases, so no suite reads the network.**
+Each assertion cites its section, figure or table. Each source was read on 2026-12-17:
+
+- RFC 9562, IETF, May 2024, in text form from `www.rfc-editor.org/rfc/rfc9562.txt`: sha256
+  `041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042`. `suites/test_uuids.nim`
+  replicates it.
+- TypeID specification 0.3.0 of Jetify, from branch `main` of `github.com/jetify-com/typeid`,
+  under the Apache License 2.0 of its `LICENSE`. `suites/test_typeids.nim` replicates it.
+  - `spec/README.md`: sha256 `c48f563a66b0e176874d1a6195032a4801ba72e572b90bcfefae08ce894081a8`.
+  - `spec/valid.yml`: sha256 `2b712a1323875eceb00a4cfd574d865e95d6aa17070e40f5a7ec783aaa9fd4df`.
+  - `spec/invalid.yml`: sha256 `ab01bad4be62eda6783805cfcf9644acdfab02ce57a3b061d54653361dde0759`.
+  - `LICENSE`: sha256 `43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1`. Its
+    line of copyright stays a blank template.
+
+**A law holds each module against a reference that reads the authority, and not the module.** The
+base32 of the module is held against `toSuffixReference`. It splits 130 bits written as text, by
+the table of section Base32 Encoding. The rule of the prefix is held against `isMatch`, which
+reads the regex of section Type Prefix group by group. Verified by `suites/test_typeids.nim`.
+
+**Each law runs over seeded samples, and over every value where the domain is small.**
+`samples.nim` draws the identifiers that both suites sample. Nil, Max and each single bit come
+first, then random identifiers from a seed. Each suite names its count of samples as a constant.
+
+**Each suite fails where its module breaks.** Verified by hand on 2026-12-17, with Nim 2.4.4. Each
+fault was one `sed` on a copy of the package, and `nim r` of the suite of its module failed one
+test or more. In `uuids.nim` they were a fraction rounded up, an edge of the variant
+moved, uppercase text, and the version shifted by one bit. In `typeids.nim` they were length read
+before characters, and a first character of `8`. They were also two symbols swapped, a prefix of
+64 characters, and a `_` at the end of a prefix left unread.
+
+## Open questions
+
+- Does the tree need a copy of the Apache License 2.0? `suites/test_typeids.nim` carries the cases of
+  `valid.yml` and `invalid.yml` as data. Section 4 of that licence asks for a copy with each
+  derivative work. Whether short cases of test make such a work is a question for the Architect.
+- Should the maker keep its last identifier, and check each new one against it? §6.2, Monotonic
+  Error Checking, says it SHOULD. Two identifiers made in one tick would then also sort in the
+  order made.
+  - The question waits on a caller that needs that order.
+- Should `toUuid` read the URN form of Figure 4, or a form in braces? Each now reads as none.
+  - The question waits on a caller that holds such text.
