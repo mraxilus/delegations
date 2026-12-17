@@ -42,17 +42,19 @@
 #
 #   `NIM_VERSION` builds koch and runs whole-tree checks. It is `curator/audit`'s pin, never
 #   second pin, and `toolchain.nim` fails audit when any workflow disagrees with it. Every
-#   project pins its own compiler: release version, which setup action installs, or full
-#   commit, which is built from source here and cached by commit, so bootstrap is paid once.
+#   project pins its own compiler: release version, which `.github/actions/setup-nim` restores
+#   or installs, or full commit, which is built from source here and cached by commit, so
+#   bootstrap is paid once.
 #   Every compiler installs under runner temp, never in workspace: audit reads untracked
 #   files, so toolchain inside checkout would be audited.
 #
-#   What runner fetches or builds is cached on thing that pins it, never on run: commit for
-#   compiler built from source, `atlas.lock` for that project's checkouts, every
-#   `package-lock.json` for npm's own store and Playwright's browsers. Changing lock changes
-#   key, so stale entry is unreachable rather than wrong. Store and SDL3 prefix are keyed
-#   loosely, with `restore-keys`, since each entry there is named by digest or commit and
-#   checked on restore, so stale entry heals rather than ships; their steps say why.
+#   What runner fetches or builds is cached on thing that pins it, never on run: version for
+#   released compiler, commit for compiler built from source, `atlas.lock` for that project's
+#   checkouts, every `package-lock.json` for npm's own store and Playwright's browsers.
+#   Changing lock changes key, so stale entry is unreachable rather than wrong. Store and SDL3
+#   prefix are keyed loosely, with `restore-keys`, since each entry there is named by digest
+#   or commit and checked on restore, so stale entry heals rather than ships; their steps say
+#   why.
 #   Rejected: caching apt archives, `nimcache` and `buf`, each small beside job it serves
 #   (curator/audit/PROVENANCE.md, Runner caches).
 #   Actions are pinned to majors running node24, since runner retires node20. `cache@v5` and
@@ -96,10 +98,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - id: select
         # Assigned before echoed: substitution inside `echo` argument cannot fail step, so
         #   crashing `list-projects` would hand empty matrices on and fail at `test` instead.
@@ -118,10 +119,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # `koch check-files` reads each record's `Pruned` row against its log
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - run: nim r koch check-files
 
   test:
@@ -136,12 +136,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Released compiler: setup action installs it.
+      # Released compiler: `setup-nim` restores it, or setup action installs it on miss.
       - if: matrix.kind == 'version'
-        uses: jiro4989/setup-nim-action@v2
+        uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ matrix.nim }}
-          parent-nim-install-directory: ${{ runner.temp }}
 
       # Commit-pinned compiler: no action installs one, so build it, once per commit.
       - if: matrix.kind == 'commit'
@@ -229,10 +228,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - run: >-
           nim c -r --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES
           curator/knoller/tests/test_suites.nim
@@ -258,10 +256,9 @@ jobs:
 
       # Same two compiler arms as `test`, for reason header gives.
       - if: matrix.kind == 'version'
-        uses: jiro4989/setup-nim-action@v2
+        uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ matrix.nim }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - if: matrix.kind == 'commit'
         id: built
         uses: actions/cache@v6
@@ -378,10 +375,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       # Node packages: `npm ci` refetches every run. Cache npm's own store rather than
       #   `node_modules`, which `npm ci` deletes before installing; lock names exact version
       #   of each, so hash of every lock is key that cannot serve wrong tree.
@@ -406,10 +402,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - run: nim r koch check-scope
 
   check-commits:
@@ -422,10 +417,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - run: nim r koch check-commits
 
   check-drift:
@@ -440,10 +434,9 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       - run: nim r koch check-drift
 
   check-schemas:
@@ -458,10 +451,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: jiro4989/setup-nim-action@v2
+      - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-          parent-nim-install-directory: ${{ runner.temp }}
       # `koch` fetches `buf` (`curator/audit/src/bufbuild.nim`) only where branch changed schema
       #   in folder base also holds; fetch takes seconds, so no cache serves it.
       - run: nim r koch check-schemas

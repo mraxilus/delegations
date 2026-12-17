@@ -91,7 +91,7 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
     ## Refuse apply for want of operand, in words page refuses it in.
     ##   Folded at compile time: section redraws this every frame scene is empty.
     ##   `static` folds call to literal before conversion.
-    ##     Nim 2.4.0 and 2.4.2 refuse `cstring` into string their compile-time evaluator built.
+    ##     Nim 2.4.0, 2.4.2 and 2.4.4 refuse `cstring` into string compile-time evaluator built.
     ##     Their error reads "refers to invalid memory".
   MARGIN_MESSAGE = 60.0'f32
     ## Drop outcome this far below window's top, centred across it.
