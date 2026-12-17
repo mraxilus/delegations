@@ -1,8 +1,9 @@
 ## Replicate which run of tanru units tag holds unchanged, against `runs.nim`.
 ##   I.e. what group around run changes, as CLL chapters 5, 12 and 15 give it.
-##   Each assertion folds example CLL gives. Where section gives none holding SE, it folds tanru
-##       of `ciska`, `vreji` and `gunka`. Tanru is read as text, so no rafsi choice enters. Where
-##       CLL gives lujvo, its words are those reader gives it.
+##   Each assertion folds example CLL gives.
+##   Where section gives none holding SE, it folds tanru of `ciska`, `vreji` and `gunka`.
+##   Tanru is read as text, so no rafsi choice enters.
+##   Where CLL gives lujvo, its words are those reader gives it.
 ##   Fold itself is that of `ricysoho`, whose suite `test_tanru_units.nim` holds it; this
 ##     suite holds runs alone.
 

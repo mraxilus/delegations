@@ -3,13 +3,15 @@
 ##   Rendered module is kept to 100 columns and read back.
 ##   Committed modules are equal to committed lists rendered again.
 ##   CLL covers no word list file, so suite is `Internal:`, tests named by behaviour (IX.10).
-##   Sample lines are copied byte for byte from `gismu.txt` and `lujvo.txt` that `DIGEST_GISMU`
-##       and `DIGEST_LUJVO` pin. Carriage return is removed as `readSource` removes it. Doc of
-##       each names its line. No law needs `lojban-common` installed, though CI installs it, as
-##       `system` names it. One test compares with installed gismu list and one with lujvo list
-##       where present. Each skips with reason where absent (IX.9).
-##   Random entries hold words of one to twenty characters, `"` among them, one space
-##       apart. Spaced texts hold runs of one to five spaces, at either end too.
+##   Sample lines are copied byte for byte from `gismu.txt` and `lujvo.txt` that `DIGEST_GISMU` and
+##       `DIGEST_LUJVO` pin.
+##   Carriage return is removed as `readSource` removes it.
+##   Doc of each names its line.
+##   No law needs `lojban-common` installed, though CI installs it, as `system` names it.
+##   One test compares with installed gismu list and one with lujvo list where present.
+##   Each skips with reason where absent (IX.9).
+##   Random entries hold words of one to twenty characters, `"` among them, one space apart.
+##   Spaced texts hold runs of one to five spaces, at either end too.
 ##     Corpus leaves out two cases (Article IX.4).
 ##       It holds no backslash, which `toLiteral` leaves unescaped since lists hold none.
 ##       It holds no word too long for any line, which no wrap at spaces can split.
@@ -471,9 +473,8 @@ suite "Internal: Lists":
 
 
   test "wrapped string keeps every space, runs included":
-    # Regression: `toLinesWrapped` split text by `splitWhitespace` and joined it with one
-    #     space. So committed definitions of `co'a`, `co'u`, `sirji` and `za'o` lost runs of
-    #     spaces.
+    # Regression: `toLinesWrapped` split text by `splitWhitespace` and joined it with one space.
+    # So committed definitions of `co'a`, `co'u`, `sirji` and `za'o` lost runs of spaces.
     let entries = TEXT_SPACED.toEntriesGismu
     check entries.len == 4  # four sample lines read
     for entry in entries:

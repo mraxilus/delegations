@@ -12,7 +12,8 @@
 ##     Table 3-7 of Unicode Standard, index-windows-1252 and labels of WHATWG Encoding Standard.
 ##     Named references of HTML, fields of each request body, models asking fallback with page
 ##         of each.
-##     Project choices among them say so. Body of `chat` is one.
+##     Project choices among them say so.
+##     Body of `chat` is one.
 ##       It holds standard fields of Chat Completions as OpenRouter reference gives them.
 ##       That holds since no OpenAI reference of Chat Completions was read.
 ##   Random markup trees are written as markup, and reference walk reads text from tree itself.
@@ -91,8 +92,9 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ##   of 120 read at seed `0`.
   TEXT_GIVEN_LONG = "lotconrotybanbalbapybembedbejbesybefybevbixybimbolbogbotmlatu"
     ## Hold text reading as tag of 18 words in 61 bytes, which shortcut rendered without bound.
-    ##   Sibling of `TEXT_GIVEN_LONG` in `test_suggester.nim` (II.9). Each suite runs alone, and
-    ##     import of one by other would run its tests too, so copy is forced.
+    ##   Sibling of `TEXT_GIVEN_LONG` in `test_suggester.nim` (II.9).
+    ##   Each suite runs alone, and import of one by other would run its tests too, so copy is
+    ##       forced.
   SAMPLES_MARKUP = 300  ## Count random markup trees reader is held to, seeded.
   DEPTH_MARKUP_MAX = 8  ## Bound levels of elements random tree nests.
   FLOOR_DEEP = 80
@@ -156,7 +158,9 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
     ##   Every model refusals page covers asks but Claude Haiku 5.5, which has no fallback.
     ##   Other models ask too, as beta reference runs `"default"` on requested model alone there.
     ##   Model of suite, empty one, capitalised one and one with provider prefix are inputs suite
-    ##       owns. So no page names them. Each asks, project choice.
+    ##       owns.
+    ##   So no page names them.
+    ##   Each asks, project choice.
   TOKENS_ANSWER = 16_000  ## Bound tokens of answer each body asks, thinking included.
   NAME_SCHEMA_ANSWER = "lojban_tags"  ## Name chat completion gives schema of answer.
   PATTERN_GISMU_SUITE = "^[abcdefgijklmnoprstuvxz]{5}$"
@@ -1239,8 +1243,8 @@ func prescanReference(bytes: string): tuple[label: string, is_pragma: bool] =
   ## Run prescan of first `BYTES_PRESCAN_MAX` bytes as HTML 13.2.3.2 does, steps 1, 3 and 4.
   ##   Label meta names, and whether `content` named it under pragma.
   ##   Empty where none does, or where bytes run out first.
-  ##   Getting encoding strips spaces and fails for empty label alone. That holds since every
-  ##       label drawn is one of WHATWG Encoding Standard.
+  ##   Getting encoding strips spaces and fails for empty label alone.
+  ##   That holds since every label drawn is one of WHATWG Encoding Standard.
   ##   No UTF-16 declaration (step 2) and no XML encoding read, as library reads neither.
   let head = bytes[0..<min(bytes.len, BYTES_PRESCAN_MAX)]
   var at = 0
@@ -2228,8 +2232,8 @@ suite "Internal: Reply":
           "usage": {"input_tokens": 412, "output_tokens": 0},
         },
       )
-    # Regression, found in review (wire-6, 2026-10-29). Detail was `cyber` alone, so explanation
-    #   that refusals page asks to display was dropped.
+    # Regression, found in review (wire-6, 2026-10-29).
+    # Detail was `cyber` alone, so explanation that refusals page asks to display was dropped.
     check readReply(Service.Claude, found).failureRead ==
         some((Failure.Declined, "cyber: " & cyber))  # case as found
 
@@ -2292,8 +2296,8 @@ suite "Internal: Reply":
             "metadata": {"error_type": "rate_limit_exceeded"}}},
       ),
     )
-    # Regression, found in review (logic-4, 2026-10-29). `explain` said status should be 2xx,
-    #   though OpenRouter answered 200 and put error inside body.
+    # Regression, found in review (logic-4, 2026-10-29).
+    # `explain` said status should be 2xx, though OpenRouter answered 200 and put error inside body.
     check found.verdicts[0].explain == "Service should answer without error; got `429 " &
         "rate_limit_exceeded: Rate limit exceeded`."  # case as found
     var count_inside = 0
@@ -2405,9 +2409,10 @@ suite "Internal: Reply":
           body: "<html><body><h1>Gateway maintenance</h1></body></html>")
       flagged = %*{"error": {"code": 403, "message": "Flagged",
           "metadata": {"error_type": "content_policy_violation"}}}
-    # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29. Record mode replayed each
-    #     reply below on every later run, `Reply replayed from …: recorded 2026-10-29.`. It never
-    #     asked service again, since it replayed every reply but one reading as `Status`.
+    # Recheck claims completeness-1 and regressions-cli-1, 2026-10-29.
+    # Record mode replayed each reply below on every later run,
+    #     `Reply replayed from …: recorded 2026-10-29.`.
+    # It never asked service again, since it replayed every reply but one reading as `Status`.
     check not isAnswered(Service.Claude, refusal)  # case as found: refusal naming model to retry
     for service in Service:  # 3 services, exhaustive
       check not isAnswered(service, gateway)  # case as found: page of gateway, no JSON object

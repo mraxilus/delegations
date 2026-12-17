@@ -10,10 +10,11 @@
 ##   | `server`  | no runtime, no run: page shows worked example and posts form natively        |
 ##   |-----------|------------------------------------------------------------------------------|
 ##
-##   Answer of stub holds what reader must drop and keep. I.e. words around object, cmavo, repeat,
-##       word of four letters and gloss holding backtick. Reading report back would miss these.
-##   Each wait ends on change of status, never on span of time. Page that never answers ends at
-##     `TIMEOUT_PAGE` of `tools/drive.nim`.
+##   Answer of stub holds what reader must drop and keep.
+##   I.e. words around object, cmavo, repeat, word of four letters and gloss holding backtick.
+##   Reading report back would miss these.
+##   Each wait ends on change of status, never on span of time.
+##   Page that never answers ends at `TIMEOUT_PAGE` of `tools/drive.nim`.
 
 {.experimental: "strictFuncs".}
 

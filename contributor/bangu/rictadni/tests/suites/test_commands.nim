@@ -1,12 +1,12 @@
 ## Hold each verb of `commands.nim` to what its header promises.
-##   I.e. what `run` prints, reports, exits with, and does to index. Each is held for `tag`,
-##       `untag`, `find`, `show`, `read` and every usage error.
+##   I.e. what `run` prints, reports, exits with, and does to index.
+##   Each is held for `tag`, `untag`, `find`, `show`, `read` and every usage error.
 ##   CLL covers no verb, so suite is `Internal:`, tests named by behaviour (Article IX.10).
-##   Verbs are driven through `run` alone, with index built in memory. `test_tagger.nim` drives
-##     built binary for wiring to file and streams (Article IX.5).
-##   Random argument lists draw verb, name and word from small vocabularies. Vocabularies hold
-##       refused, misspelt and usage-breaking choices. So every exit code is reached
-##       (Article IX.3).
+##   Verbs are driven through `run` alone, with index built in memory.
+##   `test_tagger.nim` drives built binary for wiring to file and streams (Article IX.5).
+##   Random argument lists draw verb, name and word from small vocabularies.
+##   Vocabularies hold refused, misspelt and usage-breaking choices.
+##   So every exit code is reached (Article IX.3).
 ##   Samples are drawn into pools allocated once, after one seeding per test, and served by
 ##     `served`.
 ##   Corpus holds no argument list of more than four arguments after verb.
@@ -74,8 +74,8 @@ func indexSample(): Index =
 
 proc argumentsRandom(): seq[string] =
   ## Draw verb, then zero to four arguments: name first, then words.
-  ##   Tagging verb is drawn half time, and refused name or word one time in eight. So verb done
-  ##       tagging is common.
+  ##   Tagging verb is drawn half time, and refused name or word one time in eight.
+  ##   So verb done tagging is common.
   result.add (if rand(1) == 0: VERBS_TAGGING.sample else: VERBS.sample)
   for i in 1..rand(0..4):
     let is_refused = rand(7) == 0

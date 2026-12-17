@@ -1,14 +1,16 @@
 ## Hold English leading to gismu against `english.nim`: tokens, keywords, glosses and phrases.
-##   CLL defines no English. So every suite is internal and every test is named by behaviour
-##       (Article IX.10). Comment on each check names law it holds.
+##   CLL defines no English.
+##   So every suite is internal and every test is named by behaviour (Article IX.10).
+##   Comment on each check names law it holds.
 ##   Examples are lines of lists as committed (`cukta`, `ci'erkei`).
 ##   Laws run two ways (Article IX.3, STYLE.md §6).
 ##     They run exhaustively over every meaning, every gismu and every lujvo line.
 ##     They run too over pool of seeded meanings that iterator serves.
 ##       Each meaning of pool has its tokens shuffled.
-##   Words of lujvo line come two ways: parts named, and word read. For lojban notation, laws
-##     hold one way against other. English notation names no word, so meaning comes from reader
-##       itself there. Reader is held to keywords its parts write instead.
+##   Words of lujvo line come two ways: parts named, and word read.
+##   For lojban notation, laws hold one way against other.
+##   English notation names no word, so meaning comes from reader itself there.
+##   Reader is held to keywords its parts write instead.
 ##   Corpus does not cover yet: phrases of three words or more, and English no list holds.
 
 {.experimental: "strictFuncs".}
@@ -41,10 +43,12 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ## Bound from below meanings whose tanru holds cmavo, which ruling admits: 653 of 5491 read.
   FLOOR_KEYWORD = 600
     ## Bound from below lines of English notation whose words carry keywords parts write.
-    ##   Words carry them, case and hyphens aside. 631 of 755 that read. Rest write phrase for cmavo
-    ##       (`2nd-place-of` for `se`), synonym (`old` for `slabu`), or misspell. Or they name gismu
-    ##       in lojban, or name rafsi of other gismu (`sakybasti` spells `sak` of `sakci`). Or they
-    ##       list other count of parts (`LUJVO_PARTS_ODD`).
+    ##   Words carry them, case and hyphens aside. 631 of 755 that read.
+    ##   Rest write phrase for cmavo (`2nd-place-of` for `se`), synonym (`old` for `slabu`), or
+    ##       misspell.
+    ##   Or they name gismu in lojban, or name rafsi of other gismu (`sakybasti` spells `sak` of
+    ##       `sakci`).
+    ##   Or they list other count of parts (`LUJVO_PARTS_ODD`).
   LUJVO_PARTS_ODD = ["tolmipygau", "vikmau"]
     ## Hold lines of English notation whose parts and words differ in count; list data, not reader.
     ##   `tolmipygau` writes `secret` and `do` for `to'e`, `mipri` and `gasnu`.
@@ -153,8 +157,8 @@ suite "Internal: English":
 
 
   test "Every function word is dropped, since list is sorted for binary search":
-    # Regression: `english.nim` held `something` before `someone`. So binary search missed
-    #   `someone`, and `meanings` of it found 62.
+    # Regression: `english.nim` held `something` before `someone`.
+    # So binary search missed `someone`, and `meanings` of it found 62.
     check WORDS_FUNCTION.isSorted  # binary search reads sorted list
     check "someone".toTokens.len == 0  # case as found: search missed it
     check "someone".meanings.len == 0  # case as found: it led to 62 meanings

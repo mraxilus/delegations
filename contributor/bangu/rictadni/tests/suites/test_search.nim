@@ -1,35 +1,42 @@
 ## Hold search of `search.nim` to its laws.
-##   Query shows what any of its terms finds, most terms first. So entities satisfying every term
-##       lead as conjunction finds them.
+##   Query shows what any of its terms finds, most terms first.
+##   So entities satisfying every term lead as conjunction finds them.
 ##   More tags never lose entity.
 ##   Lujvo term finds what its gismu find together.
 ##   English finds union of meanings.
 ##   CLL covers no search, so suite is `Internal:`, tests named by behaviour (Article IX.10).
 ##   Random tags draw from twelve gismu of `POOL` alone, so entities share gismu and terms find
-##       often. With every gismu of list, nearly every query would find nothing (Article IX.3).
-##   Half of queries name gismu of one entity index holds. So tag removed from it, and tag
-##       holding every gismu query names, change what query finds often. Floors hold both counts.
-##   English terms are every word that keyword, hint or gloss of meaning made of `POOL`
-##       holds. They are enumerated whole. Each may lead to gismu outside `POOL` too, which finds
-##       nothing here.
-##   Union law adds two or three entities, each tagged with gismu of one meaning of English
-##       word. Meanings of that word hold two gismu sets, neither inside other. So union outgrows
-##       every meaning alone often. Floor holds that count.
-##   Ranking law adds tag of `se` or `te` and one gismu of `POOL` to one to three names. So term
-##       holding cmavo ranks some entity often. To up to two names it adds that run inside tanru
-##       of three words. To up to two more, tanru of three holding same cmavo and gismu apart. So
-##       entity ranked by run in longer tanru alone comes often. So does entity holding both
-##       words yet unranked. Floors hold both counts, and count where order moved.
-##   Laws of tiers add same kind of tag, alone or inside tanru of three words. They add it to one
-##       to three names of first pool, and its lujvo to query half time. So term holding cmavo
-##       ranks at each count of terms satisfied often. Floors hold counts that make each law bite.
-##   Oracles share no code with what they check. Conjunction reads gismu of tags itself, never
-##       through `find`. Ranking compares tanru as text joined by `+`, never through
-##       `positions`. Text stands for tanru units only as corpus holds no `ke` and no SE after SE.
+##       often.
+##   With every gismu of list, nearly every query would find nothing (Article IX.3).
+##   Half of queries name gismu of one entity index holds.
+##   So tag removed from it, and tag holding every gismu query names, change what query finds often.
+##   Floors hold both counts.
+##   English terms are every word that keyword, hint or gloss of meaning made of `POOL` holds.
+##   They are enumerated whole.
+##   Each may lead to gismu outside `POOL` too, which finds nothing here.
+##   Union law adds two or three entities, each tagged with gismu of one meaning of English word.
+##   Meanings of that word hold two gismu sets, neither inside other.
+##   So union outgrows every meaning alone often.
+##   Floor holds that count.
+##   Ranking law adds tag of `se` or `te` and one gismu of `POOL` to one to three names.
+##   So term holding cmavo ranks some entity often.
+##   To up to two names it adds that run inside tanru of three words.
+##   To up to two more, tanru of three holding same cmavo and gismu apart.
+##   So entity ranked by run in longer tanru alone comes often.
+##   So does entity holding both words yet unranked.
+##   Floors hold both counts, and count where order moved.
+##   Laws of tiers add same kind of tag, alone or inside tanru of three words.
+##   They add it to one to three names of first pool, and its lujvo to query half time.
+##   So term holding cmavo ranks at each count of terms satisfied often.
+##   Floors hold counts that make each law bite.
+##   Oracles share no code with what they check.
+##   Conjunction reads gismu of tags itself, never through `find`.
+##   Ranking compares tanru as text joined by `+`, never through `positions`.
+##   Text stands for tanru units only as corpus holds no `ke` and no SE after SE.
 ##   Samples are drawn into pools allocated once, after one seeding per test, and served by
 ##     `served`.
-##   Corpus holds no index of more than thirteen names: ten random, three tagged by meanings. No
-##     query holds more than eight terms: four drawn, doubled where repetition is tested.
+##   Corpus holds no index of more than thirteen names: ten random, three tagged by meanings.
+##   No query holds more than eight terms: four drawn, doubled where repetition is tested.
 
 {.experimental: "strictFuncs".}
 
@@ -194,8 +201,8 @@ proc poolUnion(wide: openArray[string]): seq[Sample] =
 proc poolRanked(english: openArray[string]): seq[Sample] =
   ## Draw `SAMPLES` cases as `poolSamples` does, then tag one to three names with `se` or `te`
   ##     before gismu of `POOL`.
-  ##   Tag stands alone or inside tanru of three words. Its lujvo is added to query half time;
-  ##       caller seeds first.
+  ##   Tag stands alone or inside tanru of three words.
+  ##   Its lujvo is added to query half time; caller seeds first.
   result = poolSamples(english)
   for sample in result.mitems:
     let converted = readTanru(["se", "te"].sample & "+" & POOL.sample).get
@@ -254,8 +261,8 @@ func isRankedText(entity: Entity, terms: openArray[Term]): bool =
 
 func findConjunction(index: Index, terms: openArray[Term]): seq[string] =
   ## Find names of entities satisfying every term, ranked ones first, then rest.
-  ##   Each tier is in order of index. Oracle of conjunction, sharing no code with `find`; none
-  ##       where no term given.
+  ##   Each tier is in order of index.
+  ##   Oracle of conjunction, sharing no code with `find`; none where no term given.
   if terms.len == 0: return
   var rest: seq[string]
   for entity in index.entities:
