@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | c1e4b3fe1e2d4498 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 160b2915a661497063ae3f725dcda955ce3a4ca7 |
+| Pruned  | d65e16c01eb9c3fb2256174cfe1ec1fe2355840c |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -1695,9 +1695,8 @@ format, and each build turns it into binary. `CONTRIBUTOR.md`, Data, states the 
 
 - Rejected: a Nim module that the writing program emits, for a text format file. The Architect
   ruled against it, because it leaves us to keep our own code for reading and for versions.
-- Measured for that option, 2026-10-25: `design/rig.json` of dance_ontology, 1.36 MB, compiled
-  as a typed constant in 3.2 s at 203 MiB peak. As JSON read through `staticRead`, it took 2.9 s
-  at 82 MiB.
+- Measured for that option, 2026-10-25: `design/rig.json` of dance_ontology, 1.36 MB, compiled as a
+  typed constant in 3.2 s at 203 MiB peak. Read as JSON by `staticRead`, it took 2.9 s at 82 MiB.
 - Rejected: a committed binary, because binaries are never committed. A review of one shows
   only that the files differ.
 - Rejected: FlatBuffers. Its Nim code has five faults at release 25.12.19, which took seven
@@ -2676,8 +2675,7 @@ named project with no lock, so the issue never closes for work not done.
   faults planted by the curator and six reviews, and the one missed changes no verdict. With npm
   10.9.9, the verb exits 0 over the tree, and `list-projects --all --node` names the three. It exits
   1 on a copy whose lock holds `lodash` 4.17.15. It exits 2 with the registry at a dead address, and
-  on a named project with no lock. The issue step held in ten cases under a stub `gh`, GNU bash
-  5.2.21.
+  on a named project with no lock. The issue step held in ten cases under a stub `gh`, bash 5.2.21.
 
 ## Driven checks
 
@@ -3314,8 +3312,7 @@ the answers of the semantic pass. The record of knoller gives each rule (`## Sib
 - A file at the root lies in no project, so it asks for no fact. The readers of knoller read the
   whole tree as the project of such a file.
 - The readers name no define, as D2 a of #886 rules for the command line. So rules 7 and 11 read a
-  file under `tests/` without `-d:testing`, though the conversion pass names it (`## Semantic
-  pass`).
+  file under `tests/` without `-d:testing`, which the conversion pass names (`## Semantic pass`).
 - Rejected: a second reading in the audit with the defines of the stubs, since the counts of the
   two callers would drift apart.
 - Cost: rules 7 and 11 read no branch that only `-d:testing` takes.
@@ -4387,6 +4384,9 @@ it.** D2 b of #1435 rules it (comment 7685360788). `choice` holds each option as
 chance and label (#1441D3 a), and the letter ruled (#1441D2 b). The confidence is the chance of
 option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of the recommendation.
 
+- A block ties each chance to its label, and a letter shows the option ruled, `a` too. Rejected:
+  two lists, which a writer can fill to two lengths, and an index from 0, which text format leaves
+  out for `a`. Each repeated field takes one list, in a prior too (#1441D6, #1441D7).
 - Cost: a ruling in other words, as `Go with D1 b`, gives no row, nor does one on a decision whose
   chances fail the sign-off check. A later `a` reads as an article, so `D1 b, unless a is cheaper`
   rules `b`. Assumed: a harness may write a typed `/rule` in tags, as `suites/test_hooks.nim`
