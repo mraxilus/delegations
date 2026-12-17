@@ -2644,6 +2644,9 @@ proc runSuite() {.async.} =
         current().stops == fresh_top.stops and current().waiting == 0 and
         DOCUMENT.getElementById("count-waiting").hidden.to(bool),
         "last answer holds what fresh read holds, and shows no paragraph as waiting"
+    expectThat reads_top >= 0 and part_top.shifted(0, 0, cstring(" "),
+        cstring(" " & $part_top.text)).waiting == part_top.waiting,
+        "part that edit shifts keeps its count of paragraphs that wait"
     if reads_top >= 0: drawn(part_top, none((int, int, bool)))
     expectThat not DOCUMENT.getElementById("count-waiting").hidden.to(bool) and
         shown("#count-waiting-text") == waitingLine(Language.English, COUNT_PARAGRAPHS_PARTS - 1),
