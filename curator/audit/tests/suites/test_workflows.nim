@@ -310,6 +310,36 @@ jobs:
     check checkScopes("draft.yml", minted).len == 0
 
 
+  test "a `uses:` line and a comment call nothing, so neither wants a scope of `gh`":
+    # Case: `uses: ./.github/actions/setup-nim` in `check.yml` read as call of Actions API.
+    #   So it wanted `actions` (branch `curator/nim-cache`, 2026-12-17).
+    #   `uses:` line names action, never endpoint, and comment runs nothing.
+    const local = """
+name: check
+
+permissions:
+  contents: read
+
+jobs:
+  a:
+    steps:
+      - uses: actions/checkout@v7
+      # Install compiler through `.github/actions/setup-nim`; `gh run view` shows its log.
+      - if: matrix.kind == 'version'
+        uses: ./.github/actions/setup-nim
+      - uses: owner/actions/step@v1
+"""
+    check checkScopes("check.yml", local).len == 0
+    # Same mark on line that runs still wants its scope.
+    let calling = local & "      - run: gh api \"repos/$REPO/actions/runs/$RUN_ID\"\n"
+    check checkScopes("check.yml", calling).len == 1
+    check "actions" in checkScopes("check.yml", calling)[0].brief
+    # Checkout stands on its `uses:` line, so block dropping `contents` is still finding.
+    let bare = local.replace("  contents: read\n", "  issues: write\n")
+    check checkScopes("check.yml", bare).len == 1
+    check "`contents`" in checkScopes("check.yml", bare)[0].brief
+
+
   test "weekly schedule and DAYS_RECENT name one window":
     # Window is named twice, as cron and as constant, so change of one alone is finding.
     const weekly =
