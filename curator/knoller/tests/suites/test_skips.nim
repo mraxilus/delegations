@@ -110,7 +110,10 @@ suite "Skips":
     ]
     check (gated & "else:\n  test \"a\":\n    skip()  # Needs browser.\n").found.len == 0
     check "when isMainModule:\n  test \"a\":\n    check b\n".found.len == 0  # entry of module
-    check "when A:\n  when B:\n    test \"a\":\n      check b\n".found.len == 1  # test reports once
+    check "when A:\n  when B:\n    test \"a\":\n      check b\n".found == @[
+      (3, "test that cannot run under configuration skips there, so run keeps it; got " &
+        "`test \"a\":` under `when B:`" & HELP_GATE),
+    ]  # test reports once, and names its inner gate
 
 
   test "test under bare `when` around whole suite passes, and under one inside suite reports":
